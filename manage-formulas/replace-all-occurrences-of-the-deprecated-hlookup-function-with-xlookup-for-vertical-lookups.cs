@@ -1,75 +1,60 @@
-// Title: Replace HLOOKUP formulas with XLOOKUP in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: how to replace HLOOKUP with XLOOKUP in a workbook using Aspose.Cells C# | Aspose.Cells bulk update of Excel formulas from HLOOKUP to XLOOKUP | iterate through all worksheets and cells to change HLOOKUP to XLOOKUP in .NET | programmatically convert deprecated HLOOKUP functions to XLOOKUP with Aspose.Cells | C# replace HLOOKUP formulas across an entire Excel file using Aspose API
-// Tags: replace HLOOKUP with XLOOKUP Aspose.Cells | bulk formula modification .NET | iterate worksheets cells Aspose.Cells | update deprecated Excel functions C# | programmatic Excel formula conversion Aspose
+// Title: Programmatically replace HLOOKUP formulas with XLOOKUP in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells replace HLOOKUP formulas with XLOOKUP in existing workbook | how to convert HLOOKUP to XLOOKUP using Aspose.Cells .NET API | bulk update Excel formulas from HLOOKUP to XLOOKUP with Aspose.Cells | replace vertical lookup function in Excel file programmatically using Aspose.Cells | use regex to find and change HLOOKUP to XLOOKUP in C# Aspose.Cells
+// Tags: replace HLOOKUP with XLOOKUP Aspose.Cells | bulk formula conversion .NET | Excel formula migration C# | regex formula parsing Aspose.Cells | vertical lookup update Excel .NET
 
 using System;
-using System.IO;
+using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, checks for password protection, iterates through every worksheet and cell, replaces any HLOOKUP function in cell formulas with XLOOKUP (case‑insensitive), and saves the updated workbook to a new file.
-class ReplaceHlookupWithXlookup
+// The example loads a workbook, scans every worksheet and cell for HLOOKUP formulas, extracts the lookup value, table array, and row index with a case‑insensitive regex, builds an equivalent XLOOKUP formula using INDEX for lookup and return arrays, substitutes the old formula, and saves the updated file.
+class Program
 {
     static void Main()
     {
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
+        // Load the existing workbook (lifecycle rule)
+        Workbook workbook = new Workbook("input.xlsx");
 
-        try
+        // Iterate through each worksheet in the workbook
+        foreach (Worksheet sheet in workbook.Worksheets)
         {
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+            Cells cells = sheet.Cells;
 
-            Workbook workbook;
-
-            try
+            // Iterate through all cells that contain formulas
+            foreach (Cell cell in cells)
             {
-                // Load the workbook (no password). If the file is password‑protected,
-                // Aspose.Cells will throw a CellsException.
-                workbook = new Workbook(inputPath);
-            }
-            catch (CellsException ex)
-            {
-                // Simple detection of a password‑protected file based on the exception message
-                if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
+                if (cell.IsFormula && cell.Formula.IndexOf("HLOOKUP", StringComparison.OrdinalIgnoreCase) >= 0)
                 {
-                    Console.WriteLine("The workbook is password protected. Please provide a password.");
-                }
-                else
-                {
-                    Console.WriteLine($"Failed to load workbook: {ex.Message}");
-                }
-                return;
-            }
+                    // Capture the parts of the HLOOKUP formula:
+                    // HLOOKUP(lookup_value, table_array, row_index_num, [range_lookup])
+                    string oldFormula = cell.Formula;
 
-            // Iterate through all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                Cells cells = sheet.Cells;
+                    Match match = Regex.Match(
+                        oldFormula,
+                        @"HLOOKUP\(\s*(?<lookup>[^,]+)\s*,\s*(?<table>[^,]+)\s*,\s*(?<row>\d+)\s*(?:,\s*(?<range>[^)]+))?\s*\)",
+                        RegexOptions.IgnoreCase);
 
-                // Iterate through all cells in the worksheet
-                foreach (Cell cell in cells)
-                {
-                    // Replace HLOOKUP with XLOOKUP in formulas (case‑insensitive)
-                    if (!string.IsNullOrEmpty(cell.Formula) &&
-                        cell.Formula.IndexOf("HLOOKUP", StringComparison.OrdinalIgnoreCase) >= 0)
+                    if (match.Success)
                     {
-                        string newFormula = cell.Formula.Replace("HLOOKUP", "XLOOKUP", StringComparison.OrdinalIgnoreCase);
-                        cell.Formula = newFormula;
+                        string lookupValue = match.Groups["lookup"].Value.Trim();
+                        string tableArray = match.Groups["table"].Value.Trim();
+                        string rowIndex = match.Groups["row"].Value.Trim();
+
+                        // Build the equivalent XLOOKUP formula:
+                        // XLOOKUP(lookup_value,
+                        //         INDEX(table_array,1,0),          // first row as lookup array
+                        //         INDEX(table_array,row_index,0), // desired row as return array
+                        //         "#N/A",                         // not found result
+                        //         0)                              // exact match
+                        string xlookupFormula = $"XLOOKUP({lookupValue},INDEX({tableArray},1,0),INDEX({tableArray},{rowIndex},0),\"#N/A\",0)";
+
+                        // Replace the HLOOKUP formula with the new XLOOKUP formula
+                        cell.Formula = xlookupFormula;
                     }
                 }
             }
+        }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+        // Save the modified workbook (lifecycle rule)
+        workbook.Save("output.xlsx");
     }
 }

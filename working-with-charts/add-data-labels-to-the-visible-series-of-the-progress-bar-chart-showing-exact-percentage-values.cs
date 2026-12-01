@@ -1,22 +1,21 @@
-// Title: Add percentage data labels to each series of a Progress Bar chart in an existing Excel file using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads a .xlsx workbook, finds the first chart, and enables data labels to show both value and percentage for every series with a 0% number format using Aspose.Cells. | Show how to loop through a chart's NSeries collection and set Series.DataLabels.ShowValue, Series.DataLabels.ShowPercentage, and Series.DataLabels.NumberFormat to "0%" in Aspose.Cells. | Provide a complete example that saves the modified workbook to a new file after applying percentage data labels to a progress bar chart.
-// Common Searches: aspocells c# add data labels showing percentage to progress bar chart | how to display whole percent values on Excel chart series using Aspose.Cells .NET | enable data labels for each series in an existing chart with Aspose.Cells | format chart data label as 0% without decimal places in Aspose.Cells C#
-// Tags: add percentage data labels to chart series Aspose.Cells | configure chart series data labels Aspose.Cells .NET | progress bar chart data label formatting Aspose.Cells | set series data label number format 0% Aspose.Cells | modify existing Excel chart with Aspose.Cells C#
+// Title: Add percentage data labels to a visible series in an Excel Progress Bar chart using Aspose.Cells for .NET
+// Common Searches: how to display percentage data labels on a progress bar chart with Aspose.Cells C# | Aspose.Cells C# add data labels showing only percentages to chart series | set number format for chart data labels to percent in Aspose.Cells | enable data labels for each series of an Excel chart using Aspose.Cells .NET | add data labels to the first chart in a workbook with Aspose.Cells
+// Tags: Aspose.Cells chart data labels percentage | C# Aspose.Cells set data label number format | Excel progress bar chart series data labels | enable data labels visible series Aspose.Cells | Aspose.Cells chart series formatting
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsExample
+// The example loads an Excel workbook, locates the first chart (a progress bar), iterates through its series, enables data labels to show only the percentage value, formats the labels as whole percentages, and saves the updated file.
+class Program
 {
-    // Loads ProgressBarChart.xlsx, accesses the first chart, enables data labels for each series to show values and percentages formatted as whole percentages (0%), and saves the workbook as ProgressBarChart_WithDataLabels.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            const string inputPath = "ProgressBarChart.xlsx";
-            const string outputPath = "ProgressBarChart_WithDataLabels.xlsx";
+            const string inputPath = "ProgressBar.xlsx";
+            const string outputPath = "ProgressBar_WithDataLabels.xlsx";
 
             // Verify that the input workbook exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
@@ -25,45 +24,47 @@ namespace AsposeCellsExample
                 return;
             }
 
-            try
+            // Load the workbook that contains the Progress Bar chart
+            Workbook workbook = new Workbook(inputPath);
+
+            // Assume the chart is on the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Ensure there is at least one chart on the sheet
+            if (sheet.Charts.Count == 0)
             {
-                // Load the workbook that contains the Progress Bar chart
-                Workbook workbook = new Workbook(inputPath);
-
-                // Access the first worksheet (adjust index/name as needed)
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Ensure the worksheet contains at least one chart
-                if (worksheet.Charts.Count == 0)
-                {
-                    Console.WriteLine("No charts found on the first worksheet.");
-                    return;
-                }
-
-                // Get the chart (assumed to be the first chart on the sheet)
-                Chart progressBarChart = worksheet.Charts[0];
-
-                // Iterate through all series in the chart
-                foreach (Series series in progressBarChart.NSeries)
-                {
-                    // Enable data labels for the series (HasDataLabel property is not required in newer API versions)
-                    // Configure the data label to show value and percentage
-                    series.DataLabels.ShowValue = true;
-                    series.DataLabels.ShowPercentage = true;
-
-                    // Format the label to display as a percentage with no decimal places
-                    series.DataLabels.NumberFormat = "0%";
-                }
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+                Console.WriteLine("No charts found on the first worksheet.");
+                return;
             }
-            catch (Exception ex)
+
+            Chart progressChart = sheet.Charts[0];
+
+            // Add data labels showing exact percentage values to each series
+            foreach (Series series in progressChart.NSeries)
             {
-                // Catch any unexpected errors during processing
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Enable data labels for the series
+                series.DataLabels.ShowPercentage = true;
+                series.DataLabels.ShowValue = false;
+
+                // Format the percentage display (e.g., 75%)
+                series.DataLabels.NumberFormat = "0%";
             }
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            // Log any unexpected errors
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

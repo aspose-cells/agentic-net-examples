@@ -1,68 +1,123 @@
-// Title: C# example: Load XML data into an Excel workbook and export to XLSX with Aspose.Cells
-// Common Searches: how to load an XML file into an Aspose.Cells workbook in C# | Aspose.Cells C# convert XML document to XLSX file | sample code for importing XML data into Excel using Aspose.Cells for .NET | C# program to read XML and save as Excel workbook with Aspose.Cells | using a temporary XML file with Aspose.Cells to generate an XLSX workbook
-// Tags: load XML into Aspose.Cells workbook C# | export workbook to XLSX Aspose.Cells | temporary XML file handling Aspose.Cells | rename worksheet after XML import Aspose.Cells | Aspose.Cells XML map import example
+// Title: Import XML data into an Excel workbook and link worksheet cells to XML map elements with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells import XML file into worksheet using an XML map | How to bind Excel cells to XML schema elements with Aspose.Cells | Retrieve cells linked to a specific XML map query path in Aspose.Cells C# | Save workbook after importing XML stream using Aspose.Cells .NET | GetAreasOfXmlMapQuery example for locating linked cells in Aspose.Cells
+// Tags: Aspose.Cells XML map import C# | link worksheet cells to XML schema elements | GetAreasOfXmlMapQuery usage | import XML stream into Excel workbook | save workbook as XLSX after XML import | XML map query path cell retrieval Aspose.Cells | add XML map from XSD string Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using System.Collections;
 
-// The sample writes XML content to a temporary file, loads that file directly into an Aspose.Cells Workbook, optionally renames the first worksheet, saves the workbook as an XLSX file, and then cleans up the temporary XML file.
+// The example creates a new workbook, adds an XML map from an XSD string, imports XML data from a memory stream into the first worksheet, uses GetAreasOfXmlMapQuery to find cells linked to the '/Products/Product/Name' path, prints the linked cell values, and saves the result as an XLSX file.
 class Program
 {
     static void Main()
     {
+        // Path to the output workbook
+        const string outputFile = "XmlMapLinkedWorkbook.xlsx";
+
+        // Sample XML schema (XSD) defining the structure of the XML data
+        string xmlSchema = @"
+<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>
+  <xs:element name='Products'>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name='Product' maxOccurs='unbounded'>
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name='Name' type='xs:string'/>
+              <xs:element name='Price' type='xs:decimal'/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>";
+
+        // Sample XML data that conforms to the above schema
+        string xmlData = @"
+<Products>
+    <Product>
+        <Name>Laptop</Name>
+        <Price>999.99</Price>
+    </Product>
+    <Product>
+        <Name>Phone</Name>
+        <Price>699.99</Price>
+    </Product>
+    <Product>
+        <Name>Tablet</Name>
+        <Price>399.99</Price>
+    </Product>
+</Products>";
+
+        // Create a new workbook and get the first worksheet
+        Workbook workbook = new Workbook();
+        Worksheet worksheet = workbook.Worksheets[0];
+        worksheet.Name = "Products";
+
         try
         {
-            // Sample XML data that matches the schema
-            string xmlData = @"<?xml version='1.0'?>
-<Root>
-  <Item>
-    <Name>Alpha</Name>
-    <Value>10</Value>
-  </Item>
-  <Item>
-    <Name>Beta</Name>
-    <Value>20</Value>
-  </Item>
-</Root>";
+            // ------------------------------------------------------------
+            // 1. Add the XML map to the workbook using the schema string.
+            // ------------------------------------------------------------
+            int mapIndex = workbook.Worksheets.XmlMaps.Add(xmlSchema);
+            XmlMap xmlMap = workbook.Worksheets.XmlMaps[mapIndex];
+            Console.WriteLine($"XML Map added. Name: {xmlMap.Name}, Root element: {xmlMap.RootElementName}");
 
-            // Save XML data to a temporary file (Workbook can load XML directly)
-            string tempXmlPath = Path.Combine(Path.GetTempPath(), "tempData.xml");
-            File.WriteAllText(tempXmlPath, xmlData);
+            // ------------------------------------------------------------
+            // 2. Import the XML data into the worksheet starting at cell A1.
+            //    ImportXml will use the previously added XmlMap to map elements.
+            // ------------------------------------------------------------
+            using (MemoryStream xmlStream = new MemoryStream())
+            using (StreamWriter writer = new StreamWriter(xmlStream))
+            {
+                writer.Write(xmlData);
+                writer.Flush();
+                xmlStream.Position = 0; // Reset stream position for reading
 
-            // Ensure the temporary XML file exists before loading
-            if (!File.Exists(tempXmlPath))
-                throw new FileNotFoundException("Temporary XML file was not created.", tempXmlPath);
+                // Import XML data into the worksheet. The map is automatically applied.
+                workbook.ImportXml(xmlStream, worksheet.Name, 0, 0);
+            }
 
-            // Load the XML file into a workbook
-            Workbook workbook = new Workbook(tempXmlPath);
+            // ------------------------------------------------------------
+            // 3. Verify the linking by querying the map for a specific element path.
+            //    Use the modern GetAreasOfXmlMapQuery method.
+            // ------------------------------------------------------------
+            // Path to the <Name> element inside each <Product>
+            string queryPath = "/Products/Product/Name";
 
-            // Optionally, rename the first worksheet
-            if (workbook.Worksheets.Count > 0)
-                workbook.Worksheets[0].Name = "Data";
+            CellArea[] linkedAreas = worksheet.GetAreasOfXmlMapQuery(queryPath, xmlMap);
+            if (linkedAreas.Length > 0)
+            {
+                Console.WriteLine($"Found {linkedAreas.Length} cell area(s) linked to path '{queryPath}':");
+                foreach (CellArea area in linkedAreas)
+                {
+                    // The area may span multiple rows; iterate through each cell.
+                    for (int row = area.StartRow; row <= area.EndRow; row++)
+                    {
+                        for (int col = area.StartColumn; col <= area.EndColumn; col++)
+                        {
+                            Cell cell = worksheet.Cells[row, col];
+                            Console.WriteLine($"  Cell {cell.Name}: \"{cell.StringValue}\"");
+                        }
+                    }
+                }
+            }
+            else
+            {
+                Console.WriteLine($"No cells linked to path '{queryPath}'.");
+            }
 
-            // Save the workbook to an Excel file
-            workbook.Save("Output.xlsx");
+            // ------------------------------------------------------------
+            // 4. Save the workbook to verify the result.
+            // ------------------------------------------------------------
+            workbook.Save(outputFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{outputFile}'.");
         }
         catch (Exception ex)
         {
             Console.WriteLine($"Error: {ex.Message}");
-        }
-        finally
-        {
-            // Clean up the temporary XML file if it still exists
-            string tempXmlPath = Path.Combine(Path.GetTempPath(), "tempData.xml");
-            if (File.Exists(tempXmlPath))
-            {
-                try
-                {
-                    File.Delete(tempXmlPath);
-                }
-                catch
-                {
-                    // Ignored – best effort cleanup
-                }
-            }
         }
     }
 }

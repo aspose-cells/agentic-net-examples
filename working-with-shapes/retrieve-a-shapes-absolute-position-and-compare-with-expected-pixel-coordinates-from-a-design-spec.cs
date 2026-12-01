@@ -1,87 +1,82 @@
-// Title: Determine a named shape's absolute pixel coordinates in an Excel worksheet using Aspose.Cells for .NET and validate against design spec
-// AI Prompts: Write C# code with Aspose.Cells to locate a shape by its name, calculate its absolute X and Y pixel positions by summing preceding row heights and column widths, and store the results. | Add logic that compares the calculated pixel coordinates with expected design values using a 1‑pixel tolerance and prints a match or mismatch message.
-// Common Searches: aspocells get absolute pixel position of a shape in C# | how to calculate Excel shape coordinates in pixels using Aspose.Cells | verify Excel shape location matches design spec with .NET | C# sum row heights and column widths to find shape top‑left pixel offset | Aspose.Cells shape position tolerance check example
-// Tags: retrieve shape absolute pixel coordinates Aspose.Cells | calculate shape top-left offset from rows columns .NET | compare shape position with design spec using tolerance | excel worksheet shape location verification C# | sum row heights column widths pixel calculation Aspose.Cells
+// Title: Calculate and verify a shape's absolute pixel position in an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: how to get the absolute pixel coordinates of a shape in an Excel file with Aspose.Cells C# | Aspose.Cells C# calculate shape top left position in pixels | compare Excel shape location to design specification using Aspose.Cells | determine shape row and column offsets and convert to pixels with Aspose.Cells | validate shape placement tolerance in an Excel worksheet programmatically
+// Tags: Aspose.Cells shape pixel position calculation | Excel shape absolute coordinates .NET | convert shape cell indices to pixels Aspose.Cells | shape location validation against design spec | pixel tolerance comparison for Excel shapes
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The program loads an Excel workbook, finds a shape by its name, computes the shape's absolute X and Y pixel coordinates by aggregating the heights of preceding rows and the widths of preceding columns, then checks those coordinates against expected design values with a 1‑pixel tolerance, reporting a match or mismatch.
+// The example loads an Excel workbook with Aspose.Cells, accesses the first worksheet, retrieves the first shape, computes its top‑left corner's absolute X and Y pixel coordinates by converting the shape's row and column indices using the worksheet's row height and column width in pixels, compares the results to expected design‑spec coordinates within a 0.5‑pixel tolerance, and outputs whether the shape position matches the specification.
 class ShapePositionChecker
 {
     static void Main()
     {
-        const string inputFile = "input.xlsx";
-        const string shapeName = "MyShape"; // replace with actual shape name
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputFile))
-        {
-            Console.WriteLine($"Error: The file \"{inputFile}\" was not found.");
-            return;
-        }
-
         try
         {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputFile);
+            const string inputPath = "input.xlsx";
 
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Retrieve the shape by name
-            Shape shape = worksheet.Shapes[shapeName];
-            if (shape == null)
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Shape \"{shapeName}\" not found in the worksheet.");
+                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
                 return;
             }
 
-            // Get the cell indices where the shape's top‑left corner is anchored
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Access the first worksheet (adjust index as needed)
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Ensure there is at least one shape in the worksheet
+            if (sheet.Shapes.Count == 0)
+            {
+                Console.WriteLine("No shapes were found in the worksheet.");
+                return;
+            }
+
+            // Retrieve the first shape (or modify to select by name/index as required)
+            Shape shape = sheet.Shapes[0];
+
+            // Get the shape's top‑left cell indices (zero‑based)
             int rowIndex = shape.UpperLeftRow;
             int columnIndex = shape.UpperLeftColumn;
 
-            // Offsets inside the cell (in pixels) – not available in older API versions, default to 0
-            int rowOffsetPixels = 0;
-            int columnOffsetPixels = 0;
+            // Offsets inside the cell (in pixels) – not available in this API version, assume 0
+            int rowOffsetPx = 0;
+            int columnOffsetPx = 0;
 
-            // Calculate absolute Y coordinate (pixels) by summing heights of all preceding rows
-            double absoluteY = 0;
-            for (int i = 0; i < rowIndex; i++)
-            {
-                absoluteY += worksheet.Cells.GetRowHeightPixel(i);
-            }
-            absoluteY += rowOffsetPixels;
+            // Convert column width and row height to pixels
+            double columnWidthPx = sheet.Cells.GetColumnWidthPixel(columnIndex);
+            double rowHeightPx = sheet.Cells.GetRowHeightPixel(rowIndex);
 
-            // Calculate absolute X coordinate (pixels) by summing widths of all preceding columns
-            double absoluteX = 0;
-            for (int i = 0; i < columnIndex; i++)
-            {
-                absoluteX += worksheet.Cells.GetColumnWidthPixel(i);
-            }
-            absoluteX += columnOffsetPixels;
+            // Calculate absolute pixel coordinates of the shape's top‑left corner
+            double absoluteX = columnIndex * columnWidthPx + columnOffsetPx;
+            double absoluteY = rowIndex * rowHeightPx + rowOffsetPx;
 
-            // Expected pixel coordinates from the design specification
-            int expectedX = 150; // replace with actual expected X
-            int expectedY = 200; // replace with actual expected Y
+            // Expected pixel coordinates from design specification (replace with actual values)
+            double expectedX = 150.0;
+            double expectedY = 200.0;
 
-            // Compare with a tolerance of 1 pixel
-            const double tolerance = 1.0;
+            // Compare the actual position with the expected position
+            const double tolerance = 0.5; // allowable deviation in pixels
             bool xMatches = Math.Abs(absoluteX - expectedX) <= tolerance;
             bool yMatches = Math.Abs(absoluteY - expectedY) <= tolerance;
 
-            // Output the result
             if (xMatches && yMatches)
             {
-                Console.WriteLine("Shape position matches the expected coordinates.");
+                Console.WriteLine("Shape position matches the design specification.");
             }
             else
             {
-                Console.WriteLine($"Shape position mismatch. Actual: ({absoluteX:F2}, {absoluteY:F2}) " +
-                                  $"Expected: ({expectedX}, {expectedY})");
+                Console.WriteLine("Shape position does NOT match the design specification.");
+                Console.WriteLine($"Actual X: {absoluteX}, Expected X: {expectedX}");
+                Console.WriteLine($"Actual Y: {absoluteY}, Expected Y: {expectedY}");
             }
+
+            // Save the workbook if any modifications were made
+            // workbook.Save("output.xlsx");
         }
         catch (Exception ex)
         {

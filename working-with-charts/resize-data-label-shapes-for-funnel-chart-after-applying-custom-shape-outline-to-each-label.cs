@@ -1,94 +1,86 @@
-// Title: Enable data label values and set label font color for a funnel chart using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an Excel workbook with Aspose.Cells, locates the first funnel chart, turns on data label values for each series, changes the label font color to dark blue, and saves the workbook. | Provide a snippet that iterates over all series of a funnel chart, sets ShowValue = true and Font.Color = Color.DarkBlue for the data labels, and includes error handling for missing charts.
-// Common Searches: how to turn on data labels for funnel chart using Aspose.Cells C# | Aspose.Cells set data label font color in funnel chart .NET | C# example to display values on funnel chart labels with Aspose.Cells | modify funnel chart series data labels Aspose.Cells workbook
-// Tags: funnel chart label appearance customization Aspose.Cells | display data label values Aspose.Cells .NET | set data label font color Aspose.Cells | iterate funnel chart series Aspose.Cells | save workbook after chart modifications Aspose.Cells
+// Title: How to resize funnel chart data label shapes and add a custom outline using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set fixed width and height for funnel chart data labels | Apply custom border to individual funnel chart data label shapes in .NET | Disable auto‑resize of chart data label shapes for each point with Aspose.Cells | Change background mode of funnel chart data labels to opaque using Aspose.Cells | Resize and style data labels in a funnel chart programmatically with Aspose.Cells
+// Tags: funnel chart data label resizing Aspose.Cells | chart data label border styling C# | disable automatic label shape resize Aspose.Cells | explicit label width height .NET | opaque background mode for chart data labels Aspose.Cells
 
 using System;
 using System.Drawing;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+namespace FunnelChartDataLabelResize
 {
-    // Loads an Excel file, accesses the first chart (expected to be a funnel chart), verifies its type, iterates each series to enable data label values and set the label font color to dark blue, then saves the updated workbook.
+    // The example creates a workbook, adds a funnel chart with sample data, enables data labels, and for each chart point disables automatic shape resizing, sets a fixed width and height, applies a visible dark‑blue border, and makes the label background opaque before saving the file as an XLSX workbook.
     class Program
     {
         static void Main(string[] args)
         {
-            // Define input and output file paths (replace with actual paths or pass via args)
-            string inputPath = "{InputFilePath}";
-            string outputPath = "{OutputFilePath}";
-
-            // Validate input file existence
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Ensure the output directory exists
             try
             {
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to prepare output directory: {ex.Message}");
-                return;
-            }
-
-            try
-            {
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Access the first worksheet and its first chart (assumed to be a funnel chart)
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
-                if (sheet.Charts.Count == 0)
+
+                // Populate sample data for the funnel chart
+                // Column A – Categories, Column B – Values
+                sheet.Cells["A1"].PutValue("Stage");
+                sheet.Cells["B1"].PutValue("Count");
+                sheet.Cells["A2"].PutValue("Prospects");
+                sheet.Cells["B2"].PutValue(120);
+                sheet.Cells["A3"].PutValue("Qualified Leads");
+                sheet.Cells["B3"].PutValue(80);
+                sheet.Cells["A4"].PutValue("Proposals");
+                sheet.Cells["B4"].PutValue(45);
+                sheet.Cells["A5"].PutValue("Negotiations");
+                sheet.Cells["B5"].PutValue(20);
+                sheet.Cells["A6"].PutValue("Closed Deals");
+                sheet.Cells["B6"].PutValue(10);
+
+                // Add a Funnel chart (rows 8‑20, columns 0‑6)
+                int chartIndex = sheet.Charts.Add(ChartType.Funnel, 8, 0, 20, 6);
+                Chart funnelChart = sheet.Charts[chartIndex];
+
+                // Set the series data (values) and category data (labels)
+                funnelChart.NSeries.Add("B2:B6", true);
+                funnelChart.NSeries.CategoryData = "A2:A6";
+
+                // Enable data labels and set a basic position
+                DataLabels seriesLabels = funnelChart.NSeries[0].DataLabels;
+                seriesLabels.ShowValue = true;
+                seriesLabels.Position = LabelPositionType.Center;
+
+                // Apply custom outline and resize each individual data label shape
+                foreach (ChartPoint point in funnelChart.NSeries[0].Points)
                 {
-                    Console.WriteLine("No charts found in the first worksheet.");
-                    return;
+                    // Access the DataLabels object for the specific point
+                    DataLabels pointLabel = point.DataLabels;
+
+                    // Disable automatic resizing to fit the text
+                    pointLabel.IsResizeShapeToFitText = false;
+
+                    // Set explicit size for the label shape (in points)
+                    pointLabel.Width = 80;   // width in points
+                    pointLabel.Height = 30;  // height in points
+
+                    // Apply a custom outline (border) to the label shape
+                    pointLabel.Border.IsVisible = true;
+                    pointLabel.Border.Color = Color.DarkBlue;
+                    pointLabel.Border.Weight = WeightType.MediumLine; // line thickness
+
+                    // Optional: make the background opaque to highlight the outline
+                    pointLabel.BackgroundMode = BackgroundMode.Opaque;
                 }
 
-                Chart funnelChart = sheet.Charts[0];
+                // Save the workbook to a file
+                string outputPath = "FunnelChartDataLabelsResized.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
 
-                // Verify that the chart is a funnel chart before proceeding
-                if (funnelChart.Type == ChartType.Funnel)
-                {
-                    // Iterate through each series in the chart
-                    foreach (Series series in funnelChart.NSeries)
-                    {
-                        try
-                        {
-                            // Show values for data labels (use ShowValue property compatible with current API)
-                            series.DataLabels.ShowValue = true;
-
-                            // Optional: customize label font color as an example of styling
-                            series.DataLabels.Font.Color = Color.DarkBlue;
-                        }
-                        catch (Exception exSeries)
-                        {
-                            Console.WriteLine($"Warning: could not modify series '{series.Name}': {exSeries.Message}");
-                        }
-                    }
-                }
-                else
-                {
-                    Console.WriteLine("The first chart is not a funnel chart.");
-                }
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Console.WriteLine("Each data label now has a custom outline and a fixed size.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred: " + ex.Message);
             }
         }
     }

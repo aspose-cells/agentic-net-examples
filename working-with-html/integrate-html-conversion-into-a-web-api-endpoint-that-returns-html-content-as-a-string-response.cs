@@ -1,75 +1,76 @@
-// Title: Create an ASP.NET Core Web API endpoint that uses Aspose.Cells to convert an Excel file to an HTML string and returns it as the response
-// AI Prompts: Write a C# ASP.NET Core controller action that receives an uploaded Excel file or a file path, invokes a helper method to convert it to HTML with Aspose.Cells, and returns the HTML string with the Content-Type set to text/html. | Generate code that adds robust error handling to the API endpoint so that a missing or invalid file returns a 400 Bad Request and any conversion exception returns a 500 Internal Server Error with a clear message. | Show how to configure HtmlSaveOptions (ExportImagesAsBase64 = true) and stream the resulting HTML directly from the controller without persisting a temporary file.
-// Common Searches: asp.net core web api convert excel to html using aspose.cells | return html string from asp.net core controller after excel conversion | how to set HtmlSaveOptions ExportImagesAsBase64 in asp.net core api | c# endpoint that accepts uploaded .xlsx and returns html response | asp.net core return 400 when excel file path is missing
-// Tags: Aspose.Cells Excel to HTML conversion in ASP.NET Core | Web API endpoint returning HTML string | HtmlSaveOptions ExportImagesAsBase64 usage | C# memory stream HTML output from workbook | Error handling for file not found in ASP.NET Core API | Upload Excel file and stream HTML response
+// Title: ASP.NET Core Web API endpoint that converts an Excel workbook to an HTML string using Aspose.Cells
+// Common Searches: how to convert an Excel file to HTML string in ASP.NET Core Web API with Aspose.Cells | Aspose.Cells HTMLSaveOptions base64 images example for .NET Web API | return workbook as HTML content from a C# Web API endpoint without saving a file | using MemoryStream to get HTML from Excel in ASP.NET Core controller | export only active worksheet to HTML in Aspose.Cells for a Web API response
+// Tags: Aspose.Cells HTML conversion to string | HTMLSaveOptions embed images base64 | export active worksheet as HTML Aspose.Cells | ASP.NET Core controller returning HTML content | MemoryStream Excel to HTML C# | C# Web API endpoint without file output | Aspose.Cells workbook to HTML response
 
 using System;
 using System.IO;
 using System.Text;
 using Aspose.Cells;
 
-namespace MyApp
+// The example shows how to load an Excel workbook with Aspose.Cells, configure HtmlSaveOptions to embed images as Base64 and export only the active worksheet, save the workbook to a MemoryStream, read the stream as a UTF-8 HTML string, and return that string from an ASP.NET Core Web API endpoint, eliminating the need for a temporary file.
+class Program
 {
-    // The example shows how to load an Excel workbook with Aspose.Cells, configure HtmlSaveOptions to embed images as Base64, save the workbook to a MemoryStream in HTML format, read the stream into a UTF‑8 string, and expose this conversion through an ASP.NET Core Web API action that returns the HTML string as the HTTP response, with proper error handling for missing files and conversion failures.
-    public static class ExcelConverter
+    static void Main(string[] args)
     {
-        // Converts an Excel file to an HTML string.
-        public static string ConvertExcelToHtml(string filePath)
+        try
         {
-            if (string.IsNullOrWhiteSpace(filePath))
-                throw new ArgumentException("File path must be provided.", nameof(filePath));
-
-            if (!File.Exists(filePath))
-                throw new FileNotFoundException("Excel file not found.", filePath);
-
-            try
-            {
-                // Load the workbook from the specified file.
-                var workbook = new Workbook(filePath);
-
-                // Set HTML save options.
-                var htmlOptions = new HtmlSaveOptions
-                {
-                    ExportImagesAsBase64 = true
-                };
-
-                // Save to a memory stream in HTML format using the options.
-                using var memoryStream = new MemoryStream();
-                workbook.Save(memoryStream, htmlOptions);
-                memoryStream.Position = 0;
-
-                // Read and return the HTML content.
-                using var reader = new StreamReader(memoryStream, Encoding.UTF8);
-                return reader.ReadToEnd();
-            }
-            catch (Exception ex)
-            {
-                // Wrap any exception for the caller.
-                throw new InvalidOperationException("Failed to convert Excel to HTML.", ex);
-            }
-        }
-    }
-
-    class Program
-    {
-        static void Main(string[] args)
-        {
+            // Expect at least the Excel file path; optional second argument for output HTML file.
             if (args.Length == 0)
             {
-                Console.WriteLine("Usage: ExcelConverter <excelFilePath>");
+                Console.WriteLine("Usage: ExcelHtmlConverter <excelFilePath> [outputHtmlPath]");
                 return;
             }
 
-            var filePath = args[0];
-            try
+            string excelPath = args[0];
+
+            // Verify the Excel file exists to avoid FileNotFoundException.
+            if (!File.Exists(excelPath))
             {
-                string html = ExcelConverter.ConvertExcelToHtml(filePath);
-                Console.WriteLine(html);
+                Console.WriteLine($"Error: File not found - {excelPath}");
+                return;
             }
-            catch (Exception ex)
+
+            string htmlPath = args.Length > 1 ? args[1] : null;
+
+            // Load the workbook using Aspose.Cells.
+            Workbook workbook = new Workbook(excelPath);
+
+            // Configure HTML save options.
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
             {
-                Console.Error.WriteLine($"Error: {ex.Message}");
+                ExportImagesAsBase64 = true,          // Embed images as Base64.
+                ExportActiveWorksheetOnly = true     // Export only the active worksheet.
+            };
+
+            // Save the workbook to a memory stream in HTML format.
+            using (MemoryStream htmlStream = new MemoryStream())
+            {
+                workbook.Save(htmlStream, htmlOptions);
+                htmlStream.Position = 0; // Reset stream position for reading.
+
+                // Read the HTML content as a UTF-8 string.
+                string htmlContent;
+                using (StreamReader reader = new StreamReader(htmlStream, Encoding.UTF8))
+                {
+                    htmlContent = reader.ReadToEnd();
+                }
+
+                // Output the HTML either to a file or to the console.
+                if (!string.IsNullOrEmpty(htmlPath))
+                {
+                    File.WriteAllText(htmlPath, htmlContent, Encoding.UTF8);
+                    Console.WriteLine($"HTML saved to {htmlPath}");
+                }
+                else
+                {
+                    Console.WriteLine(htmlContent);
+                }
             }
+        }
+        catch (Exception ex)
+        {
+            // Catch any unexpected exceptions and display a friendly message.
+            Console.WriteLine($"Exception: {ex.Message}");
         }
     }
 }

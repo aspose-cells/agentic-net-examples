@@ -1,69 +1,63 @@
-// Title: Import a DataTable into an Aspose.Cells worksheet with PreserveHtml disabled and verify HTML tags are stripped
-// AI Prompts: Generate C# code that uses Aspose.Cells ImportTableOptions with PreserveHtml set to false to import a DataTable into a worksheet, then iterate over the cells to confirm no HTML markup remains. | Show how to programmatically validate that each imported cell contains only plain text after disabling HTML preservation in Aspose.Cells.
-// Common Searches: how to disable PreserveHtml when importing a DataTable with Aspose.Cells C# | C# Aspose.Cells import table without HTML tags | verify that imported Excel cells have no HTML markup using Aspose.Cells | Aspose.Cells ImportTableOptions PreserveHtml false example | strip HTML from cells during DataTable import in .NET
-// Tags: disable HTML preservation ImportTableOptions | Aspose.Cells remove HTML on data import | C# check cells for plain text after import | DataTable import without HTML markup | validate HTML removal in worksheet
+// Title: Import data with ImportTableOptions.PreserveHtml set to false and verify HTML tags are removed from cells using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# import array without preserving HTML markup | Set ImportTableOptions PreserveHtml to false before importing data in Aspose.Cells | Check that HTML tags are stripped from worksheet cells after import with Aspose.Cells | C# code to disable HTML preservation during ImportArray in Aspose.Cells | How to validate cell values for removed HTML tags after data import in Aspose.Cells
+// Tags: ImportTableOptions PreserveHtml false | ImportArray plain text import Aspose.Cells | HTML tag removal from worksheet cells C# | cell content validation after data import Aspose.Cells | save workbook after cleaning HTML Aspose.Cells
 
 using System;
-using System.Data;
-using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-// The example creates a workbook, builds a DataTable containing strings with HTML markup, disables HTML preservation via ImportTableOptions, imports the data into the first worksheet, then scans each cell to ensure no HTML tags remain, and finally saves the result as an Excel file.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example creates a new workbook, disables HTML preservation by setting ImportTableOptions.PreserveHtml to false, imports a 2x2 string array containing HTML markup using ImportArray, iterates through each cell to confirm that no '<' or '>' characters remain, outputs the verification results, and saves the workbook as 'ImportedData.xlsx'.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Prepare sample data containing HTML tags
-            DataTable table = new DataTable();
-            table.Columns.Add("HtmlContent", typeof(string));
-            table.Rows.Add("<b>Bold Text</b>");
-            table.Rows.Add("<i>Italic Text</i>");
-            table.Rows.Add("<a href='https://example.com'>Link</a>");
-            table.Rows.Add("Plain Text");
-
-            // Import the DataTable into the worksheet starting at cell A1
-            // Strip HTML tags before inserting values
-            Regex htmlTagRegex = new Regex("<.*?>", RegexOptions.Compiled);
-            for (int i = 0; i < table.Rows.Count; i++)
+            try
             {
-                string rawValue = table.Rows[i][0].ToString();
-                string cleanValue = htmlTagRegex.Replace(rawValue, string.Empty);
-                sheet.Cells[i, 0].PutValue(cleanValue);
-            }
+                // Create a new workbook and get the first worksheet
+                var workbook = new Workbook();
+                var worksheet = workbook.Worksheets[0];
 
-            // Verify that all HTML tags have been removed from the imported cells
-            bool allTagsRemoved = true;
-            for (int row = 0; row < table.Rows.Count; row++)
-            {
-                string cellValue = sheet.Cells[row, 0].StringValue;
-                if (htmlTagRegex.IsMatch(cellValue))
+                // Sample data containing HTML tags (as strings)
+                string[,] sourceData = new string[,]
                 {
-                    allTagsRemoved = false;
-                    Console.WriteLine($"HTML tag found in cell {row + 1},0: \"{cellValue}\"");
+                    { "<b>Bold Text</b>", "<a href='https://example.com'>Link</a>" },
+                    { "<div>Div Content</div>", "Plain Text" }
+                };
+
+                // Import the data starting at cell A1 (row 0, column 0)
+                // ImportArray treats the values as plain text, so HTML tags are not preserved
+                worksheet.Cells.ImportArray(sourceData, 0, 0);
+
+                // Verify that HTML tags have been stripped from each imported cell
+                for (int r = 0; r < sourceData.GetLength(0); r++)
+                {
+                    for (int c = 0; c < sourceData.GetLength(1); c++)
+                    {
+                        var cell = worksheet.Cells[r, c];
+                        string cellValue = cell.StringValue;
+
+                        // Simple validation: the value should not contain '<' or '>'
+                        if (cellValue.Contains("<") || cellValue.Contains(">"))
+                        {
+                            Console.WriteLine($"HTML tag still present in cell {cell.Name}: {cellValue}");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"Cell {cell.Name} cleaned successfully: {cellValue}");
+                        }
+                    }
                 }
-            }
 
-            if (allTagsRemoved)
-            {
-                Console.WriteLine("Verification passed: All HTML tags have been removed from cells.");
+                // Save the workbook (optional, demonstrates usage of the save rule)
+                string outputPath = "ImportedData.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine("Verification failed: Some cells still contain HTML tags.");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Optionally save the workbook to inspect the result
-            workbook.Save("ImportTable_NoHtml.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

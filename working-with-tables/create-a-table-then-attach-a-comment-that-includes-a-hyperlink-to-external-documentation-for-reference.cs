@@ -1,14 +1,14 @@
-// Title: Create an Excel ListObject table and add a visible comment containing a hyperlink using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# how to add a ListObject table and display a comment containing a URL | programmatically create an Excel table and attach a visible comment with a link using Aspose.Cells for .NET | C# example for saving a workbook that includes a table and a cell comment with a hyperlink | add a comment with a hyperlink to cell A1 in an Aspose.Cells worksheet | make a cell comment visible by default when generating Excel files with Aspose.Cells
-// Tags: create ListObject table Aspose.Cells | insert cell comment with URL C# | set comment visibility Aspose.Cells | populate worksheet range for table Aspose.Cells | save Excel file with table and comment Aspose.Cells
+// Title: Create an Excel ListObject table and add a hyperlink comment to a cell with Aspose.Cells for .NET (C#)
+// Common Searches: how to create an Excel ListObject table with Aspose.Cells in C# | adding a comment that contains a URL to a specific cell using Aspose.Cells .NET | example of setting the Note property for a comment in Aspose.Cells C# | saving a workbook after inserting a table and a hyperlink comment with Aspose.Cells | checking and creating the output folder before saving an Excel file in Aspose.Cells C#
+// Tags: Aspose.Cells add ListObject to worksheet C# | Aspose.Cells set comment Note property C# | Aspose.Cells embed hyperlink in cell comment | Aspose.Cells save workbook with table and comment | Aspose.Cells ensure output directory exists C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-// The sample program creates a new workbook, fills cells A1:B3 with sample data, defines that range as a ListObject table named "SampleTable", adds a visible comment to cell A1 that includes a documentation hyperlink, ensures the output directory exists, saves the file as TableWithComment.xlsx, and writes a success message to the console.
-class Program
+// The example demonstrates how to: | Step | Action | |------|--------| | 1 | Instantiate a `Workbook` and obtain the first `Worksheet`. | | 2 | Populate header and data cells (ID, Name). | | 3 | Define the range and add a `ListObject` (table) with headers. | | 4 | Add a comment to cell **B2** and set its `Note` property to a documentation URL. | | 5 | Verify the output directory exists and save the workbook as `TableWithComment.xlsx`. | Reference: [Aspose.Cells .NET documentation](https://docs.aspose.com/cells/net/)
+class TableWithCommentExample
 {
     static void Main()
     {
@@ -18,7 +18,7 @@ class Program
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate data that will be converted into a table
+            // Populate sample data for the table
             sheet.Cells["A1"].PutValue("ID");
             sheet.Cells["B1"].PutValue("Name");
             sheet.Cells["A2"].PutValue(1);
@@ -26,53 +26,43 @@ class Program
             sheet.Cells["A3"].PutValue(2);
             sheet.Cells["B3"].PutValue("Bob");
 
-            // Define the range for the table (A1:B3)
-            int firstRow = 0;          // zero‑based index for row 1
-            int firstColumn = 0;       // zero‑based index for column A
-            int totalRows = 3;         // rows 1‑3
-            int totalColumns = 2;      // columns A‑B
+            // Define the range of the table (including header row)
+            int firstRow = 0;      // zero‑based index
+            int firstColumn = 0;
+            int totalRows = 3;     // header + 2 data rows
+            int totalColumns = 2;
 
-            // Add a ListObject (table) to the worksheet
-            int tableIndex = sheet.ListObjects.Add(
-                firstRow,
-                firstColumn,
-                firstRow + totalRows - 1,
-                firstColumn + totalColumns - 1,
-                true);
+            // Add a ListObject (table) to the worksheet; the last argument indicates that the range has headers
+            int tableIndex = sheet.ListObjects.Add(firstRow, firstColumn, totalRows, totalColumns, true);
             ListObject table = sheet.ListObjects[tableIndex];
-            table.DisplayName = "SampleTable";
+            table.DisplayName = "SampleTable";   // set a friendly name
             table.ShowHeaderRow = true;
-            // ShowTotalRow property is not available in this version; omitted.
+            table.ShowTotals = false;            // hide the total row
 
-            // Add a comment to cell A1
-            int commentRow = 0;   // row 1
-            int commentColumn = 0; // column A
+            // Add a simple comment to cell B2 (row 1, column 1)
+            int commentRow = 1;
+            int commentColumn = 1;
             int commentIndex = sheet.Comments.Add(commentRow, commentColumn);
             Comment comment = sheet.Comments[commentIndex];
-            comment.Note = "For more information, see documentation: https://example.com/docs";
-            comment.IsVisible = true; // make the comment visible by default
+            // Use the Note property to set the comment text (compatible with current Aspose.Cells versions)
+            comment.Note = "For more information, see the documentation: https://example.com/docs";
 
-            // Determine output file path
+            // Save the workbook to a file
             string outputPath = "TableWithComment.xlsx";
 
-            // Ensure the output directory exists
+            // Ensure the directory exists before saving
             string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (string.IsNullOrEmpty(outputDir))
-            {
-                outputDir = Directory.GetCurrentDirectory();
-            }
             if (!Directory.Exists(outputDir))
             {
                 Directory.CreateDirectory(outputDir);
             }
 
-            // Save the workbook
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

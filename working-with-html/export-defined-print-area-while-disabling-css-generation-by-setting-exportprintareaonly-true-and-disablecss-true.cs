@@ -1,50 +1,43 @@
-// Title: Export a specific print area to HTML without CSS using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that loads an Excel workbook, defines a print area on a worksheet, and saves the selected range as a plain HTML file with no CSS using Aspose.Cells. | Show how to set HtmlSaveOptions.ExportPrintAreaOnly to true and HtmlSaveOptions.DisableCss to true for a clean HTML export in Aspose.Cells.
-// Common Searches: asp.net export defined print area to html without css using aspose.cells | c# aspose.cells htmlsaveoptions exportprintareaonly disablecss example | how to save only a range (e.g., A1:D10) as html from excel with aspose.cells | aspose.cells generate html without style sheets from workbook | export excel print area to html without css classes c#
-// Tags: aspose.cells htmlsaveoptions exportprintareaonly | aspose.cells disablecss html export | c# export excel print area to html | aspose.cells save workbook range as html | html export without css styles aspose.cells
+// Title: Export a specific print area to HTML with inline styles using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells export only the defined print area to HTML | How to disable CSS file generation when saving a workbook as HTML with Aspose.Cells | Aspose.Cells HtmlSaveOptions ExportPrintAreaOnly true example | Save worksheet as HTML with inline styles using Aspose.Cells .NET | Aspose.Cells C# export print area A1:B3 to HTML without external CSS
+// Tags: ExportPrintAreaOnly HtmlSaveOptions Aspose.Cells | DisableCss Aspose.Cells HTML export | print area HTML export C# Aspose.Cells | inline styles HtmlSaveOptions Aspose.Cells | worksheet print area to HTML Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example loads an Excel file, sets a print area (A1:D10) on the first worksheet, configures HtmlSaveOptions with ExportPrintAreaOnly = true and DisableCss = true, and saves the workbook as an HTML file that contains only the defined range and no CSS styling.
-class ExportPrintArea
+// The example creates a workbook, sets a print area (A1:B3) on the first worksheet, configures HtmlSaveOptions to export only that print area and embed styles inline by disabling CSS generation, and saves the result as an HTML file.
+class ExportPrintAreaExample
 {
     static void Main()
     {
-        try
+        // Create a new workbook
+        Workbook workbook = new Workbook();
+
+        // Access the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
+
+        // Populate some data in the worksheet
+        sheet.Cells["A1"].PutValue("Header1");
+        sheet.Cells["B1"].PutValue("Header2");
+        sheet.Cells["A2"].PutValue(10);
+        sheet.Cells["B2"].PutValue(20);
+        sheet.Cells["A3"].PutValue(30);
+        sheet.Cells["B3"].PutValue(40);
+
+        // Define the print area (e.g., A1:B3)
+        sheet.PageSetup.PrintArea = "A1:B3";
+
+        // Configure HTML save options
+        HtmlSaveOptions saveOptions = new HtmlSaveOptions
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.html";
+            // Export only the defined print area
+            ExportPrintAreaOnly = true,
+            // Disable generation of CSS files (styles will be inline)
+            DisableCss = true
+        };
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
-            }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Define the print area for the first worksheet (e.g., A1:D10)
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.PageSetup.PrintArea = "A1:D10";
-
-            // Configure HTML export options
-            HtmlSaveOptions options = new HtmlSaveOptions
-            {
-                ExportPrintAreaOnly = true   // Export only the defined print area
-                // ExportCssClass property is not available in current API version
-            };
-
-            // Export the workbook to HTML using the configured options
-            workbook.Save(outputPath, options);
-            Console.WriteLine($"Workbook successfully exported to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+        // Export the worksheet to HTML
+        workbook.Save("PrintAreaExport.html", saveOptions);
     }
 }

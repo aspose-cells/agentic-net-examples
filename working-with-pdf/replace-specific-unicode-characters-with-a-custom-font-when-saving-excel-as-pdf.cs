@@ -1,71 +1,105 @@
-// Title: Replace EM DASH and smart quotes with a custom font in Excel cells before saving as PDF using Aspose.Cells for .NET
-// AI Prompts: Search the workbook for cells containing EM DASH (U+2014) or smart quotes (U+201C/U+201D), set their Font.Name to MyCustomFont, and generate a PDF file. | Iterate over all worksheets in a .xlsx, detect any of the specified Unicode characters, apply a custom font style to those cells, then export the workbook to PDF with Aspose.Cells.
-// Common Searches: Aspose.Cells C# replace EM DASH with custom font before PDF conversion | How to change font for cells that contain smart quotes in an Excel file using Aspose.Cells | Detect specific Unicode characters and apply a different font when exporting to PDF with Aspose.Cells | C# iterate through Excel cells and set custom font for Unicode characters for PDF output | Aspose.Cells selective font styling for Unicode characters during PDF save
-// Tags: unicode character font replacement Aspose.Cells | apply custom font to Excel cells Aspose.Cells | selective font styling during PDF export Aspose.Cells | detect EM DASH smart quotes Aspose.Cells | excel to pdf custom font mapping Aspose.Cells
+// Title: Replace EM DASH and BULLET Unicode characters with a custom font when converting an Excel workbook to PDF using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# replace EM DASH Unicode character with Arial Unicode MS during PDF export | how to apply a custom font to cells that contain bullet symbols before saving Excel as PDF | enable font substitution granularity for specific Unicode symbols in Aspose.Cells PDF conversion | detect and style cells with target Unicode characters in a .NET workbook prior to PDF generation | set PdfSaveOptions to embed custom fonts for Unicode characters in Excel to PDF conversion
+// Tags: unicode character font substitution Aspose.Cells | excel to pdf custom font for specific symbols | pdfsaveoptions font substitution granularity .NET | c# scan workbook cells for target unicode chars | apply custom font to cells containing bullet character
 
 using System;
-using System.Collections.Generic;
+using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example loads an .xlsx file, scans each cell for EM DASH and smart‑quote characters, assigns a custom font (MyCustomFont) to those cells, and then saves the workbook as a PDF using Aspose.Cells.
-class ReplaceUnicodeAndSavePdf
+namespace ReplaceUnicodeWithCustomFontPdf
 {
-    static void Main()
+    // The example loads an Excel workbook, iterates through all string cells to find EM DASH (U+2014) and BULLET (U+2022) characters, applies the "Arial Unicode MS" font to those cells, configures PdfSaveOptions to enable character‑level font substitution and embed standard Windows fonts, and finally saves the workbook as a PDF with the custom font correctly rendered.
+    class Program
     {
-        // Load the existing Excel file
-        Workbook workbook = new Workbook("input.xlsx");
+        // Unicode characters to replace (e.g., EM DASH and BULLET)
+        private static readonly char[] TargetUnicodeChars = new char[] { '\u2014', '\u2022' };
 
-        // Define the Unicode characters that need a custom font
-        // Example: replace EM DASH (U+2014) and LEFT DOUBLE QUOTATION MARK (U+201C)
-        var targetChars = new HashSet<char> { '\u2014', '\u201C', '\u201D' };
+        // Custom font that supports the target characters (must be installed or accessible)
+        private const string CustomFontName = "Arial Unicode MS";
 
-        // Define the custom font name to apply
-        const string customFontName = "MyCustomFont";
-
-        // Iterate through all worksheets
-        foreach (Worksheet sheet in workbook.Worksheets)
+        static void Main(string[] args)
         {
-            // Get the used range of the worksheet
-            var cells = sheet.Cells;
-            var maxRow = cells.MaxDataRow;
-            var maxCol = cells.MaxDataColumn;
+            const string inputPath = "input.xlsx";
+            const string outputPdfPath = "output.pdf";
 
-            // Loop through each cell in the used range
-            for (int row = 0; row <= maxRow; row++)
+            // Verify that the input workbook exists
+            if (!File.Exists(inputPath))
             {
-                for (int col = 0; col <= maxCol; col++)
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Iterate through each worksheet
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    Cell cell = cells[row, col];
+                    Cells cells = sheet.Cells;
 
-                    // Process only string cells
-                    if (cell.Type == CellValueType.IsString)
+                    // Determine the used range boundaries
+                    var usedRange = cells.MaxDisplayRange;
+                    int startRow = usedRange.FirstRow;
+                    int startCol = usedRange.FirstColumn;
+                    int endRow = startRow + usedRange.RowCount - 1;
+                    int endCol = startCol + usedRange.ColumnCount - 1;
+
+                    // Scan each cell in the used range
+                    for (int row = startRow; row <= endRow; row++)
                     {
-                        string text = cell.StringValue;
-                        bool containsTarget = false;
-
-                        // Check if the cell contains any of the target Unicode characters
-                        foreach (char ch in text)
+                        for (int col = startCol; col <= endCol; col++)
                         {
-                            if (targetChars.Contains(ch))
+                            Cell cell = cells[row, col];
+                            if (cell.Type != CellValueType.IsString)
+                                continue; // Only string cells can contain the target Unicode chars.
+
+                            string cellText = cell.StringValue;
+                            if (string.IsNullOrEmpty(cellText))
+                                continue;
+
+                            if (ContainsTargetChar(cellText))
                             {
-                                containsTarget = true;
-                                break;
+                                // Apply the custom font to the cell style
+                                Style style = cell.GetStyle();
+                                style.Font.Name = CustomFontName;
+                                cell.SetStyle(style);
                             }
-                        }
-
-                        if (containsTarget)
-                        {
-                            // Apply the custom font to the entire cell
-                            Style style = cell.GetStyle();
-                            style.Font.Name = customFontName;
-                            cell.SetStyle(style);
                         }
                     }
                 }
+
+                // Configure PDF save options
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Substitute only the characters that cannot be rendered with the original font
+                    IsFontSubstitutionCharGranularity = true,
+                    // Embed standard Windows fonts to ensure the custom font appears in the PDF
+                    EmbedStandardWindowsFonts = true
+                };
+
+                // Save the workbook as PDF
+                workbook.Save(outputPdfPath, pdfOptions);
+                Console.WriteLine($"PDF successfully saved to \"{outputPdfPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
             }
         }
 
-        // Save the workbook as PDF
-        workbook.Save("output.pdf", SaveFormat.Pdf);
+        // Helper method to detect any target Unicode character in a string
+        private static bool ContainsTargetChar(string text)
+        {
+            foreach (char c in TargetUnicodeChars)
+            {
+                if (text.IndexOf(c) >= 0)
+                    return true;
+            }
+            return false;
+        }
     }
 }

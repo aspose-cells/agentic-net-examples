@@ -1,59 +1,77 @@
-// Title: Save an Aspose.Cells workbook containing a column chart to a chosen directory as an XLSX file using C#
-// AI Prompts: Generate C# code that creates a new workbook, fills sample data, adds a column chart, and saves the file as XLSX to a user‑specified folder with Aspose.Cells. | Adapt the example to insert a line chart, name the output file with the current date, and write it to a configurable path using Aspose.Cells in .NET.
-// Common Searches: asp.net aspocells create column chart and save workbook to custom folder | c# how to export an Excel file with a chart to a specific directory using Aspose.Cells | save workbook with chart as xlsx programmatically Aspose.Cells .NET | specify output path when saving Aspose.Cells workbook containing a chart | example of adding a chart to a worksheet and writing the file to C:\Data folder with Aspose.Cells
-// Tags: create column chart Aspose.Cells C# | save workbook as xlsx Aspose.Cells | specify output directory Aspose.Cells | add chart to worksheet Aspose.Cells | export chart workbook .NET
+// Title: Create a column chart in a new workbook and save it as an XLSX file to a custom output folder using Aspose.Cells for .NET
+// Common Searches: how to generate a column chart with Aspose.Cells and write the workbook to a specific directory in C# | Aspose.Cells C# save workbook containing a chart to a user-defined folder | C# example for creating a chart and exporting the workbook as XLSX with Aspose.Cells | saving an Aspose.Cells workbook with an embedded chart to a dynamic output path | Aspose.Cells .NET create chart and specify SaveFormat.Xlsx location
+// Tags: Aspose.Cells create column chart C# | Aspose.Cells save workbook to XLSX | Aspose.Cells specify output directory | Aspose.Cells chart NSeries binding | Aspose.Cells workbook.Save with SaveFormat.Xlsx
 
-using Aspose.Cells;
-using Aspose.Cells.Charts;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Charts;
 
-// The program builds a new workbook, populates cells A1:B4 with sample data, inserts a column chart based on the values, and saves the workbook as 'ChartWorkbook.xlsx' in the specified output directory.
-class Program
+namespace AsposeCellsChartSaveExample
 {
-    static void Main()
+    // The sample determines an output folder (default "Output" or a path passed via command line), creates the directory if needed, builds a new workbook, fills cells A1:A5 and B1:B5 with category labels and numeric values, adds a column chart linked to that data, sets a title and legend position, and finally saves the workbook as "ChartWorkbook.xlsx" in XLSX format to the chosen directory using Aspose.Cells for .NET.
+    class Program
     {
-        try
+        static int Main(string[] args)
         {
-            // Output directory for the generated workbook
-            string outputDir = @"C:\Output";
+            // Determine the output directory (first argument or default "Output")
+            string outputDirectory = args.Length > 0 ? args[0] : "Output";
 
-            // Ensure the output directory exists
-            Directory.CreateDirectory(outputDir);
+            try
+            {
+                // Ensure the output directory exists
+                Directory.CreateDirectory(outputDirectory);
 
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+                // Define the full path for the resulting XLSX file
+                string outputPath = Path.Combine(outputDirectory, "ChartWorkbook.xlsx");
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-            // Populate sample data
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("A");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["A3"].PutValue("B");
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["A4"].PutValue("C");
-            sheet.Cells["B4"].PutValue(30);
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Add a column chart
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 5);
-            Chart chart = sheet.Charts[chartIndex];
-            chart.NSeries.Add("B2:B4", true); // Values series
-            // Category data can be set via CategoryData property if available.
-            // If the property is not present in the used version, the chart will use default categories.
+                // Populate sample data for the chart
+                // A1:A5 - Categories, B1:B5 - Values
+                worksheet.Cells["A1"].PutValue("Category 1");
+                worksheet.Cells["A2"].PutValue("Category 2");
+                worksheet.Cells["A3"].PutValue("Category 3");
+                worksheet.Cells["A4"].PutValue("Category 4");
+                worksheet.Cells["A5"].PutValue("Category 5");
 
-            // Build full file path
-            string filePath = Path.Combine(outputDir, "ChartWorkbook.xlsx");
+                worksheet.Cells["B1"].PutValue(10);
+                worksheet.Cells["B2"].PutValue(20);
+                worksheet.Cells["B3"].PutValue(30);
+                worksheet.Cells["B4"].PutValue(25);
+                worksheet.Cells["B5"].PutValue(15);
 
-            // Save the workbook
-            workbook.Save(filePath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to: {filePath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Add a column chart to the worksheet
+                // Parameters: ChartType, upper left row, upper left column, lower right row, lower right column
+                int chartIndex = worksheet.Charts.Add(ChartType.Column, 7, 0, 20, 7);
+                Chart chart = worksheet.Charts[chartIndex];
+
+                // Set the data series (values) and category (X axis) data
+                chart.NSeries.Add("B1:B5", true);
+                chart.NSeries.CategoryData = "A1:A5";
+
+                // Set chart title
+                chart.Title.Text = "Sample Column Chart";
+
+                // Optional: format the chart (e.g., set legend position)
+                chart.Legend.Position = LegendPositionType.Right;
+
+                // Save the workbook as XLSX
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook with chart saved successfully to: {outputPath}");
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while creating or saving the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                return 1;
+            }
         }
     }
 }

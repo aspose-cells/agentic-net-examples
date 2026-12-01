@@ -1,121 +1,78 @@
-// Title: Create a C# console utility with Aspose.Cells to batch encrypt Excel files in a directory and generate a processing summary
-// Common Searches: how to batch encrypt .xlsx files with Aspose.Cells in a C# console app | C# program to add password protection to all Excel workbooks in a folder | using Aspose.Cells to encrypt multiple Excel files and output a summary report | recursive directory scan for Excel files and apply workbook password in .NET | command line tool for encrypting .xls .xlsx .xlsm files with Aspose.Cells
-// Tags: Aspose.Cells batch workbook encryption | C# console Excel password protection | encrypt .xls .xlsx .xlsm files programmatically | recursive file system scan for Excel workbooks | encryption summary reporting in .NET
+// Title: Create a C# console application that recursively encrypts Excel workbooks in a folder using Aspose.Cells and prints an encryption summary
+// Common Searches: C# console program to encrypt all .xlsx files in a directory with Aspose.Cells | How to batch protect Excel workbooks with a password using Aspose.Cells in .NET | Recursive folder scan for Excel files and apply Workbook.Settings.Password in C# | Command‑line tool to set a fixed password on .xls, .xlsx, .xlsm, .xlsb files | Aspose.Cells encrypt multiple Excel files and generate a summary report
+// Tags: batch Excel encryption Aspose.Cells | Workbook.Settings.Password C# | recursive Excel file processing .NET | command line Excel password protection | encryption summary report console app
 
 using System;
 using System.IO;
-using System.Collections.Generic;
 using Aspose.Cells;
 
 namespace ExcelEncryptor
 {
-    // A C# console application that recursively scans a given directory for .xls, .xlsx, and .xlsm files, loads each workbook with Aspose.Cells, applies a fixed password for encryption, saves the file in its original format, and prints a summary of total files processed, successfully encrypted, and failures.
+    // The utility accepts a directory path as a command‑line argument, recursively locates all Excel files (.xls, .xlsx, .xlsm, .xlsb), loads each workbook with Aspose.Cells, assigns a fixed password via Workbook.Settings.Password, saves the workbook overwriting the original, and tracks total, successful, and failed encryptions. At the end it prints a concise summary report to the console.
     class Program
     {
-        // Password used for encrypting all Excel files.
-        private const string EncryptionPassword = "StrongPassword123";
+        // Fixed password for encryption – modify as needed
+        private const string EncryptionPassword = "Secret123";
 
         static void Main(string[] args)
         {
-            try
+            // Validate input arguments
+            if (args.Length != 1)
             {
-                // Validate command‑line arguments.
-                if (args.Length == 0)
+                Console.WriteLine("Usage: ExcelEncryptor <directory_path>");
+                return;
+            }
+
+            string directoryPath = args[0];
+
+            if (!Directory.Exists(directoryPath))
+            {
+                Console.WriteLine($"Error: Directory \"{directoryPath}\" does not exist.");
+                return;
+            }
+
+            // Supported Excel extensions
+            string[] extensions = new[] { ".xls", ".xlsx", ".xlsm", ".xlsb" };
+
+            // Summary counters
+            int totalFiles = 0;
+            int encryptedCount = 0;
+            int failedCount = 0;
+
+            // Iterate through all files with supported extensions
+            foreach (string filePath in Directory.EnumerateFiles(directoryPath, "*.*", SearchOption.AllDirectories))
+            {
+                if (Array.Exists(extensions, ext => ext.Equals(Path.GetExtension(filePath), StringComparison.OrdinalIgnoreCase)))
                 {
-                    Console.WriteLine("Usage: ExcelEncryptor <directoryPath>");
-                    return;
-                }
-
-                string directoryPath = args[0];
-
-                if (!Directory.Exists(directoryPath))
-                {
-                    Console.WriteLine($"Error: Directory \"{directoryPath}\" does not exist.");
-                    return;
-                }
-
-                // Supported Excel extensions.
-                string[] extensions = new[] { ".xls", ".xlsx", ".xlsm" };
-
-                // Collect all Excel files recursively.
-                var excelFiles = Directory.GetFiles(directoryPath, "*.*", SearchOption.AllDirectories);
-                var targetFiles = new List<string>();
-
-                foreach (var file in excelFiles)
-                {
-                    if (Array.Exists(extensions, ext => ext.Equals(Path.GetExtension(file), StringComparison.OrdinalIgnoreCase)))
-                    {
-                        targetFiles.Add(file);
-                    }
-                }
-
-                int totalFiles = targetFiles.Count;
-                int successCount = 0;
-                int failureCount = 0;
-
-                Console.WriteLine($"Found {totalFiles} Excel file(s) to encrypt.");
-
-                foreach (var filePath in targetFiles)
-                {
+                    totalFiles++;
                     try
                     {
-                        // Ensure the file still exists before loading.
-                        if (!File.Exists(filePath))
-                        {
-                            Console.WriteLine($"Skipped (not found): {filePath}");
-                            failureCount++;
-                            continue;
-                        }
-
-                        // Load the workbook.
+                        // Load the workbook
                         Workbook workbook = new Workbook(filePath);
 
-                        // Set password for encryption.
+                        // Set the password to encrypt the file
                         workbook.Settings.Password = EncryptionPassword;
 
-                        // Determine original extension and save with appropriate format.
-                        string ext = Path.GetExtension(filePath).ToLowerInvariant();
-                        switch (ext)
-                        {
-                            case ".xls":
-                                workbook.Save(filePath, SaveFormat.Excel97To2003);
-                                break;
+                        // Save the workbook, overwriting the original file
+                        workbook.Save(filePath);
 
-                            case ".xlsx":
-                                workbook.Save(filePath, SaveFormat.Xlsx);
-                                break;
-
-                            case ".xlsm":
-                                workbook.Save(filePath, SaveFormat.Xlsm);
-                                break;
-
-                            default:
-                                // Fallback to Xlsx if an unexpected extension appears.
-                                workbook.Save(filePath, SaveFormat.Xlsx);
-                                break;
-                        }
-
-                        successCount++;
+                        encryptedCount++;
                         Console.WriteLine($"Encrypted: {filePath}");
                     }
                     catch (Exception ex)
                     {
-                        failureCount++;
+                        failedCount++;
                         Console.WriteLine($"Failed to encrypt \"{filePath}\": {ex.Message}");
                     }
                 }
+            }
 
-                // Summary report.
-                Console.WriteLine();
-                Console.WriteLine("Encryption Summary:");
-                Console.WriteLine($"Total files processed : {totalFiles}");
-                Console.WriteLine($"Successfully encrypted: {successCount}");
-                Console.WriteLine($"Failed encryptions    : {failureCount}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Unexpected error: {ex.Message}");
-            }
+            // Output summary report
+            Console.WriteLine();
+            Console.WriteLine("=== Encryption Summary ===");
+            Console.WriteLine($"Total Excel files found: {totalFiles}");
+            Console.WriteLine($"Successfully encrypted: {encryptedCount}");
+            Console.WriteLine($"Failed encryptions: {failedCount}");
         }
     }
 }

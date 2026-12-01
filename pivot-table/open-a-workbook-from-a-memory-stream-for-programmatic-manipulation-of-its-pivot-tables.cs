@@ -1,71 +1,62 @@
-// Title: Load an Excel workbook from a MemoryStream and rename/refresh its pivot tables using Aspose.Cells for .NET
-// Common Searches: how to open an Excel file from a byte array with Aspose.Cells in C# | rename pivot tables programmatically with Aspose.Cells .NET | refresh pivot table data after modifying a workbook in memory using Aspose.Cells | save a workbook to a file after processing pivot tables in C#
-// Tags: open workbook from memory stream Aspose.Cells | pivot table rename operation Aspose.Cells | pivot table refresh operation Aspose.Cells | save workbook to byte array C# | in‑memory pivot table manipulation Aspose.Cells
+// Title: Open an Excel workbook from a MemoryStream and enumerate its pivot tables using Aspose.Cells for .NET (C#)
+// Common Searches: c# load excel file from byte array using Aspose.Cells | asp.net read excel from memory stream and retrieve pivot table names | aspose.cells get list of pivot tables after opening workbook from stream | programmatically enumerate pivot tables in a worksheet with Aspose.Cells | save updated excel workbook to a memory stream in C#
+// Tags: load workbook from memory stream Aspose.Cells | access worksheet pivot tables Aspose.Cells | list pivot table names C# Aspose.Cells | save workbook to memory stream Aspose.Cells | modify pivot table fields Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot; // Required for PivotTable classes
+using Aspose.Cells.Pivot;   // Required for PivotTable and PivotTableCollection
 
-// The example reads an existing Excel file (or creates a blank one if missing), loads it into a byte array, opens the workbook from a MemoryStream, accesses the first worksheet, iterates through all pivot tables to append "_Modified" to each name, refreshes and recalculates the pivot data, and finally saves the updated workbook to a new file via another MemoryStream.
-class Program
+// The example reads an Excel file into a byte array, loads it into an Aspose.Cells Workbook via a MemoryStream, accesses the first worksheet, iterates through its PivotTableCollection to print each pivot table's name, and optionally saves the modified workbook back into a new MemoryStream.
+class PivotTableExample
 {
     static void Main()
     {
+        const string inputFile = "SamplePivot.xlsx";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputFile))
+        {
+            Console.WriteLine($"Input file \"{inputFile}\" not found.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Read the Excel file into a byte array (e.g., from a database or network)
+            byte[] excelBytes = File.ReadAllBytes(inputFile);
 
-            // Ensure the input file exists; if not, create a blank workbook as a fallback
-            if (!File.Exists(inputPath))
+            // Load the workbook from a memory stream
+            using (MemoryStream memoryStream = new MemoryStream(excelBytes))
             {
-                // Create a new workbook with a single worksheet
-                var newWb = new Workbook();
-                newWb.Worksheets[0].Name = "Sheet1";
-                newWb.Save(inputPath, SaveFormat.Xlsx);
-            }
+                Workbook workbook = new Workbook(memoryStream);
 
-            // Load the Excel file into a byte array
-            byte[] excelBytes = File.ReadAllBytes(inputPath);
-
-            // Open the workbook from a memory stream
-            using (MemoryStream inputStream = new MemoryStream(excelBytes))
-            {
-                // Create a Workbook instance from the stream
-                Workbook workbook = new Workbook(inputStream);
-
-                // Access the first worksheet (adjust index if needed)
-                Worksheet sheet = workbook.Worksheets[0];
+                // Access the first worksheet (adjust index as needed)
+                Worksheet worksheet = workbook.Worksheets[0];
 
                 // Get the collection of pivot tables on the worksheet
-                PivotTableCollection pivotTables = sheet.PivotTables;
+                PivotTableCollection pivotTables = worksheet.PivotTables;
 
-                // Example manipulation: rename each pivot table and refresh it
-                foreach (PivotTable pt in pivotTables)
+                // Iterate through all pivot tables and print their names
+                foreach (PivotTable pivotTable in pivotTables)
                 {
-                    // Append a suffix to the pivot table name
-                    pt.Name = pt.Name + "_Modified";
-
-                    // Refresh data and recalculate the pivot table after changes
-                    pt.RefreshData();
-                    pt.CalculateData();
+                    Console.WriteLine($"Pivot Table Name: {pivotTable.Name}");
+                    // Additional manipulation can be performed here, e.g., refresh data, modify fields, etc.
+                    // pivotTable.RefreshData();
                 }
 
-                // Save the modified workbook back to a memory stream
+                // (Optional) Save the modified workbook back to a memory stream
                 using (MemoryStream outputStream = new MemoryStream())
                 {
                     workbook.Save(outputStream, SaveFormat.Xlsx);
-                    File.WriteAllBytes(outputPath, outputStream.ToArray());
+                    // The outputStream now contains the updated Excel file.
+                    // It can be written back to a file, sent over a network, etc.
                 }
             }
-
-            Console.WriteLine("Processing completed successfully.");
         }
         catch (Exception ex)
         {
-            // Log or display the error details
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

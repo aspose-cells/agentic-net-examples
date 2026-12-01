@@ -1,56 +1,74 @@
-// Title: Create a summary worksheet that totals column B from each smart‑marker generated sheet using Aspose.Cells for .NET
-// AI Prompts: Add a new worksheet named "Summary", write each existing sheet name in column A, and insert a SUM formula for column B of that sheet using the Aspose.Cells C# API. | Loop through all worksheets in the workbook, skip the sheet named "Summary", and assign a formula like =SUM('SheetName'!B:B) to the corresponding row in the summary sheet. | Auto‑fit the columns of the summary sheet and save the workbook to a new file after the dynamic formulas have been added.
-// Common Searches: how to generate a summary sheet that sums column B from multiple smart marker worksheets using Aspose.Cells C# | Aspose.Cells C# create summary worksheet with SUM formulas referencing other sheets | C# iterate workbook worksheets and add total row using Excel formulas via Aspose.Cells | aggregate totals from smart marker populated sheets into a single summary page in .NET | auto‑fit columns after adding data with Aspose.Cells API
-// Tags: Aspose.Cells add summary worksheet with formulas | C# sum column across multiple Excel sheets | smart markers generate sheet totals Aspose.Cells | dynamic worksheet reference in Excel formula C# | auto-fit columns Aspose.Cells workbook
+// Title: Generate a summary worksheet that aggregates totals from multiple smart‑marker sheets using Aspose.Cells for .NET (C#)
+// Common Searches: how to create a summary sheet that pulls totals from different worksheets using Aspose.Cells C# | Aspose.Cells formula to reference another sheet's total cell in C# code | C# example for adding a grand total row that sums values from several smart‑marker worksheets with Aspose.Cells | using Aspose.Cells .NET to build a summary worksheet that links to B10 totals on each month sheet | Aspose.Cells tutorial for aggregating smart‑marker sheet totals into a single summary workbook
+// Tags: cross-sheet total aggregation Aspose.Cells C# | summary worksheet generation Aspose.Cells .NET | formula reference other worksheet Aspose.Cells | grand total calculation Aspose.Cells workbook | smart marker sheet total consolidation C#
 
-using System;
 using Aspose.Cells;
+using System;
 
-// The code loads an existing workbook, adds a "Summary" worksheet, lists each sheet name in column A, inserts a SUM formula for column B of each sheet, auto‑fits the columns, and saves the updated workbook.
+// The example creates a workbook, adds three month worksheets (January, February, March) each containing sample data and a total calculated in cell B10. It then adds a Summary worksheet that lists each month and uses formulas like ='January'!B10 to pull the totals. A Grand Total row sums the listed month totals with a SUM formula. Finally, the workbook is saved as 'SummaryWorkbook.xlsx'.
 class Program
 {
     static void Main()
     {
-        // Load the workbook that already contains worksheets populated via Smart Markers
-        Workbook workbook = new Workbook("input.xlsx");
+        // Create a new workbook
+        Workbook workbook = new Workbook();
 
-        // Add a new worksheet that will serve as the summary sheet
-        int summaryIndex = workbook.Worksheets.Add();
-        Worksheet summarySheet = workbook.Worksheets[summaryIndex];
-        summarySheet.Name = "Summary";
-
-        // Header row for the summary sheet
-        summarySheet.Cells["A1"].PutValue("Worksheet");
-        summarySheet.Cells["B1"].PutValue("Total Amount");
-
-        // Start writing summary data from row 2
-        int summaryRow = 2;
-
-        // Iterate through all worksheets except the summary sheet itself
-        for (int i = 0; i < workbook.Worksheets.Count; i++)
+        // -----------------------------------------------------------------
+        // Sample data worksheets (in a real scenario these would be filled
+        // by smart markers). Each sheet contains a total in cell B10.
+        // -----------------------------------------------------------------
+        string[] dataSheetNames = { "January", "February", "March" };
+        foreach (string sheetName in dataSheetNames)
         {
-            Worksheet ws = workbook.Worksheets[i];
+            // Add a new worksheet and set its name
+            Worksheet ws = workbook.Worksheets[workbook.Worksheets.Add()];
+            ws.Name = sheetName;
 
-            // Skip the summary sheet
-            if (ws.Name == "Summary")
-                continue;
+            // Sample data
+            ws.Cells["A1"].PutValue("Item");
+            ws.Cells["B1"].PutValue("Amount");
+            ws.Cells["A2"].PutValue("Product A");
+            ws.Cells["B2"].PutValue(120);
+            ws.Cells["A3"].PutValue("Product B");
+            ws.Cells["B3"].PutValue(250);
 
-            // Write the worksheet name in column A
-            summarySheet.Cells[summaryRow - 1, 0].PutValue(ws.Name);
-
-            // Assume that each worksheet has a column "Amount" in column B (index 1)
-            // Use an Excel formula to sum the entire column B of the current worksheet
-            // The formula will be: =SUM('SheetName'!B:B)
-            string formula = $"=SUM('{ws.Name}'!B:B)";
-            summarySheet.Cells[summaryRow - 1, 1].Formula = formula;
-
-            summaryRow++;
+            // Total for the sheet (placed in B10)
+            ws.Cells["B10"].Formula = "SUM(B2:B3)";
         }
 
-        // Auto-fit the columns for better readability
-        summarySheet.AutoFitColumns();
+        // -----------------------------------------------------------------
+        // Create the summary sheet that aggregates totals from the data sheets
+        // -----------------------------------------------------------------
+        Worksheet summarySheet = workbook.Worksheets[workbook.Worksheets.Add()];
+        summarySheet.Name = "Summary";
 
-        // Save the workbook with the new summary sheet
-        workbook.Save("output.xlsx");
+        // Header row
+        summarySheet.Cells["A1"].PutValue("Month");
+        summarySheet.Cells["B1"].PutValue("Total");
+
+        // Populate summary rows with formulas that reference each sheet's total cell (B10)
+        for (int i = 0; i < dataSheetNames.Length; i++)
+        {
+            int rowIndex = i + 2; // Data starts at row 2 (A2, B2)
+
+            // Month name
+            summarySheet.Cells[rowIndex, 0].PutValue(dataSheetNames[i]);
+
+            // Formula linking to the corresponding sheet's total
+            // Example: ='January'!B10
+            string sheetRef = dataSheetNames[i];
+            summarySheet.Cells[rowIndex, 1].Formula = $"='{sheetRef}'!B10";
+        }
+
+        // Optional: Grand total of all months
+        int grandTotalRow = dataSheetNames.Length + 2;
+        summarySheet.Cells[grandTotalRow, 0].PutValue("Grand Total");
+        // Sum the totals column (B2:B{last data row})
+        summarySheet.Cells[grandTotalRow, 1].Formula = $"SUM(B2:B{grandTotalRow - 1})";
+
+        // -----------------------------------------------------------------
+        // Save the workbook to a file
+        // -----------------------------------------------------------------
+        workbook.Save("SummaryWorkbook.xlsx");
     }
 }

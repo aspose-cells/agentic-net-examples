@@ -1,106 +1,115 @@
-// Title: C# example: protect an XLSM VBA project with a password using Aspose.Cells and verify enforcement by attempting to read its code
-// Common Searches: c# protect vba project in xlsm using aspose.cells | asp.net read vba module source code after workbook protection | how to test if vba project password protection is active with aspose.cells | example of Workbook.VbaProject.Protect and verification in C# | retrieve vba source code from protected workbook using reflection
-// Tags: Aspose.Cells VBA project password protection C# | Aspose.Cells VBA module source retrieval via reflection | Workbook.VbaProject.Protect method usage | detect protected VBA project exception handling | verify VBA protection after saving workbook
+// Title: Protect a VBA project in an XLSM workbook and verify protection by attempting to read module code using Aspose.Cells for .NET (C#)
+// Common Searches: how to protect a VBA project in an XLSM file with Aspose.Cells for .NET | C# example to test VBA project protection after saving workbook using Aspose.Cells | read VBA module source from a password‑protected workbook with Aspose.Cells C# | verify that VBA code is inaccessible after applying protection via Aspose.Cells | Aspose.Cells VBA project protection and code‑retrieval validation in C#
+// Tags: Aspose.Cells protect VBA project C# | retrieve VBA module code Aspose.Cells | programmatic VBA protection verification | XLSM workbook VBA security Aspose.Cells | VbaProject GetCode reflection fallback
 
 using System;
 using System.IO;
-using System.Reflection;
 using Aspose.Cells;
-using Aspose.Cells.Vba; // For VbaProject and VbaModule
+using Aspose.Cells.Vba;
 
-namespace AsposeCellsVbaProtectionDemo
+// The sample loads an XLSM workbook, applies password‑protected read‑only protection to its VbaProject using Aspose.Cells, saves the file, reloads it, and iterates through each VbaModule attempting to obtain the code via GetCode or the Code property. Exceptions are caught to confirm that protected VBA code cannot be accessed, thereby validating the protection.
+class Program
 {
-    // The sample loads an XLSM workbook, applies password protection to its VBA project with Workbook.VbaProject.Protect, saves the file, reloads it, and iterates through each VbaModule. It attempts to obtain the SourceCode property via reflection; successful retrieval indicates protection is not enforced, while an exception confirms that the password protection is active.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            const string inputPath = "input.xlsm";
-            const string protectedPath = "protected.xlsm";
-            const string vbaPassword = "MySecretPassword";
+            // Input workbook that contains a VBA project.
+            string inputPath = "SampleWithVba.xlsm";
 
-            // Verify the input workbook exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            try
+            // Load the workbook.
+            Workbook workbook = new Workbook(inputPath);
+
+            // Access the VBA project.
+            VbaProject vbaProject = workbook.VbaProject;
+            if (vbaProject == null)
             {
-                // Load an existing workbook that contains a VBA project
-                Workbook workbook = new Workbook(inputPath);
-
-                // Ensure the workbook actually has a VBA project
-                if (workbook.VbaProject == null)
-                {
-                    Console.WriteLine("The workbook does not contain a VBA project.");
-                    return;
-                }
-
-                // Protect the VBA project with a password (first argument: isReadOnly flag)
-                workbook.VbaProject.Protect(true, vbaPassword);
-
-                // Save the workbook after protection
-                workbook.Save(protectedPath);
-                Console.WriteLine($"Workbook saved as '{protectedPath}' with VBA protection.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("Error during protection/saving:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine("No VBA project found in the input workbook.");
                 return;
             }
 
-            // Attempt to read VBA code after protection
+            // Protect the VBA project with a password (read‑only flag set to true).
+            string password = "MySecretPassword";
+            vbaProject.Protect(true, password);
+
+            // Save the workbook with the protected VBA project.
+            string protectedPath = "SampleWithVba_Protected.xlsm";
+            workbook.Save(protectedPath, SaveFormat.Xlsm);
+
+            // Verify that protection is enforced.
             try
             {
-                // Verify the protected workbook exists
                 if (!File.Exists(protectedPath))
                 {
-                    Console.WriteLine($"Protected file '{protectedPath}' not found.");
+                    Console.WriteLine($"Protected file not found: {protectedPath}");
                     return;
                 }
 
-                // Reload the protected workbook to simulate a fresh read
+                // Reload the protected workbook.
                 Workbook protectedWorkbook = new Workbook(protectedPath);
-
-                // Access the VBA project
-                var vbaProject = protectedWorkbook.VbaProject;
-                if (vbaProject == null)
+                VbaProject protectedVba = protectedWorkbook.VbaProject;
+                if (protectedVba == null)
                 {
-                    Console.WriteLine("Protected workbook does not contain a VBA project.");
+                    Console.WriteLine("No VBA project found in the protected workbook.");
                     return;
                 }
 
-                // Iterate through all VBA modules
-                foreach (VbaModule module in vbaProject.Modules)
+                // Iterate through all VBA modules and attempt to read their code.
+                foreach (VbaModule module in protectedVba.Modules)
                 {
-                    // Retrieve source code via reflection (avoids compile‑time dependency on the property)
-                    string code = null;
-                    PropertyInfo srcProp = typeof(VbaModule).GetProperty("SourceCode", BindingFlags.Public | BindingFlags.Instance);
-                    if (srcProp != null)
+                    try
                     {
-                        code = srcProp.GetValue(module) as string;
-                    }
-                    else
-                    {
-                        code = "[SourceCode property not available in this Aspose.Cells version]";
-                    }
+                        // The Code property may not be available in older versions;
+                        // use GetCode() if present, otherwise fall back to reflection.
+                        string code = null;
 
-                    Console.WriteLine($"Module: {module.Name}");
-                    Console.WriteLine(code);
+                        // Prefer the GetCode() method if it exists.
+                        var getCodeMethod = typeof(VbaModule).GetMethod("GetCode");
+                        if (getCodeMethod != null)
+                        {
+                            code = (string)getCodeMethod.Invoke(module, null);
+                        }
+                        else
+                        {
+                            // Fallback to the Code property via reflection.
+                            var codeProp = typeof(VbaModule).GetProperty("Code");
+                            if (codeProp != null)
+                            {
+                                code = (string)codeProp.GetValue(module);
+                            }
+                        }
+
+                        Console.WriteLine($"Module: {module.Name}");
+                        Console.WriteLine(code ?? "[Unable to retrieve code]");
+                    }
+                    catch (Exception innerEx)
+                    {
+                        // Expected when the project is protected.
+                        Console.WriteLine($"Failed to read code from module '{module.Name}' as expected.");
+                        Console.WriteLine($"Exception: {innerEx.Message}");
+                    }
                 }
 
-                // If we reach this point without exception, the protection may not be enforced
-                Console.WriteLine("VBA code was read successfully. Protection may not be active.");
+                // If we reach this point without any exception, protection may not be effective.
+                Console.WriteLine("VBA code was read without exception – protection may not be applied.");
             }
             catch (Exception ex)
             {
-                // Expected path: an exception is thrown because the VBA project is protected
-                Console.WriteLine("Failed to read VBA code as expected. Protection is enforced.");
+                // Any unexpected error while verifying protection.
+                Console.WriteLine("An error occurred while verifying VBA protection.");
                 Console.WriteLine($"Exception message: {ex.Message}");
             }
+        }
+        catch (Exception ex)
+        {
+            // General error handling.
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

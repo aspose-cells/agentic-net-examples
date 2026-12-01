@@ -1,44 +1,32 @@
-// Title: How to count and log custom document properties in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# count custom document properties in an Excel file | Get total number of custom properties from a workbook with Aspose.Cells | Log custom document property count using Aspose.Cells .NET | Retrieve custom document property collection size from .xlsx in C# | How to read custom document properties count with Aspose.Cells
-// Tags: Aspose.Cells count custom document properties | C# retrieve custom document property collection size | log custom document properties count Aspose.Cells | Excel workbook custom properties enumeration .NET | DocumentPropertyCollection Count method usage
+// Title: Retrieve and log the total number of custom document properties using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to get the number of custom document properties in an Excel workbook with Aspose.Cells | how to count custom document properties in a .NET Excel file using Aspose.Cells | log the count of workbook custom properties in a C# console application | Aspose.Cells API to retrieve custom document properties count | example of accessing CustomDocumentProperties.Count in C#
+// Tags: Aspose.Cells custom document properties count | C# retrieve workbook custom properties | log custom document properties Aspose.Cells | Aspose.Cells CustomDocumentProperties enumeration | Excel custom properties count .NET
 
-using System;
-using System.IO;
 using Aspose.Cells;
+using System;
 
-// Loads an Excel workbook, accesses its CustomDocumentProperties collection via Aspose.Cells, obtains the total count of custom properties, and writes the count to the console.
+// The example creates or loads a Workbook, accesses its CustomDocumentProperties collection, reads the Count property to determine how many custom properties exist, and writes that number to the console using C# and Aspose.Cells.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Path to the workbook file
-            string filePath = "sample.xlsx";
+            // Create a new workbook (or load an existing one)
+            Workbook workbook = new Workbook();
 
-            // Ensure the file exists to avoid FileNotFoundException
-            if (!File.Exists(filePath))
-            {
-                Console.WriteLine($"Error: The file \"{filePath}\" was not found.");
-                return;
-            }
+            // Access the collection of custom document properties
+            var properties = workbook.CustomDocumentProperties;
 
-            // Load the workbook
-            Workbook workbook = new Workbook(filePath);
+            // Retrieve the total count of properties
+            int totalCount = properties.Count;
 
-            // Access custom document properties directly from the workbook
-            var customProps = workbook.CustomDocumentProperties;
-
-            // Get the total number of custom properties
-            int totalProperties = customProps.Count;
-
-            // Output the count
-            Console.WriteLine($"Total custom document properties: {totalProperties}");
+            // Log the count
+            Console.WriteLine($"Total document properties count: {totalCount}");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

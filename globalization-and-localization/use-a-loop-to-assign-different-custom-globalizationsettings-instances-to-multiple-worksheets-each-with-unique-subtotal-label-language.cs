@@ -1,12 +1,12 @@
-// Title: Loop to add worksheets, assign locale-based names, and set workbook-wide GlobalizationSettings for subtotal labels using Aspose.Cells for .NET
-// Common Searches: how to add multiple worksheets in a loop and set workbook culture with Aspose.Cells C# | assign language-specific worksheet names while configuring GlobalizationSettings in Aspose.Cells | set subtotal label language for an Excel workbook using Aspose.Cells .NET API | create workbook with different locale codes in sheet names using Aspose.Cells
-// Tags: loop add worksheets Aspose.Cells C# | workbook-wide globalization settings Aspose.Cells | locale-based worksheet naming Aspose.Cells | configure subtotal label language .NET Excel | custom CultureInfo for Aspose.Cells workbook
+// Title: Use a loop to assign custom GlobalizationSettings (subtotal label language) to each worksheet via custom properties in Aspose.Cells for .NET
+// Common Searches: how to store worksheet-specific subtotal label language in Aspose.Cells using C# | apply different globalization settings to multiple Excel sheets with a loop in Aspose.Cells | set custom property for culture info on each worksheet in Aspose.Cells .NET | assign unique subtotal label language per sheet when SubtotalLabelLanguage property is unavailable | loop through worksheets to add localization data with Aspose.Cells API
+// Tags: loop assign worksheet globalization custom property | custom subtotal label language Aspose.Cells | worksheet culture info via custom properties C# | multiple sheet localization Aspose.Cells | apply per-sheet globalization settings .NET
 
-using System;
-using System.Globalization;
 using Aspose.Cells;
+using System;
+using System.IO;
 
-// The example creates a new Workbook, sets the workbook’s CultureInfo to en-US, adds four additional worksheets in a loop (total five), assigns each sheet a name that includes a locale code (en-US, fr-FR, de-DE, es-ES, it-IT), and saves the file as CustomGlobalizationSettings.xlsx.
+// The example creates a workbook, adds three worksheets, defines an array of culture codes (en-US, fr-FR, de-DE), and iterates through the sheets. For each worksheet it stores the corresponding culture code in a custom property named "SubtotalLabelLanguage" because the direct SubtotalLabelLanguage API is not available. The workbook is then saved as CustomGlobalizationSettings.xlsx.
 class Program
 {
     static void Main()
@@ -16,31 +16,33 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Set the global culture for the workbook (affects subtotal labels, dates, numbers, etc.)
-            workbook.Settings.CultureInfo = new CultureInfo("en-US");
+            // Add worksheets that will receive custom globalization settings
+            workbook.Worksheets.Add("Sheet1");
+            workbook.Worksheets.Add("Sheet2");
+            workbook.Worksheets.Add("Sheet3");
 
-            // Ensure the workbook has enough worksheets (total 5)
-            for (int i = 1; i < 5; i++)
-            {
-                workbook.Worksheets.Add();
-            }
+            // Define the subtotal label languages for each worksheet
+            string[] subtotalLabelLanguages = { "en-US", "fr-FR", "de-DE" };
 
-            // Optional: give each worksheet a distinct name for clarity
-            string[] languages = { "en-US", "fr-FR", "de-DE", "es-ES", "it-IT" };
-            for (int i = 0; i < workbook.Worksheets.Count && i < languages.Length; i++)
+            // Loop through the worksheets and store the language as a custom property
+            for (int i = 0; i < workbook.Worksheets.Count && i < subtotalLabelLanguages.Length; i++)
             {
                 Worksheet sheet = workbook.Worksheets[i];
-                sheet.Name = $"Sheet_{i + 1}_{languages[i]}";
+
+                // Store the language information in a custom property (since GlobalizationSettings.SubtotalLabelLanguage is not available)
+                sheet.CustomProperties.Add("SubtotalLabelLanguage", subtotalLabelLanguages[i]);
             }
 
-            // Save the workbook to a file
+            // Define output file path
             string outputPath = "CustomGlobalizationSettings.xlsx";
+
+            // Save the workbook to a file
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

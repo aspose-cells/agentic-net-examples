@@ -1,12 +1,12 @@
-// Title: How to set a worksheet’s default number format to a two‑decimal‑place percentage using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set default cell format to percentage with two decimal places | apply a global 0.00% number format to a new workbook in Aspose.Cells | Aspose.Cells .NET change workbook DefaultStyle to percentage format | set default number format for all cells in Aspose.Cells C# example | how to use custom number format 0.00% with Aspose.Cells workbook
-// Tags: Aspose.Cells defaultstyle percentage | workbook-wide number format Aspose.Cells | custom percentage style .NET | set default worksheet format C# | global numeric format Aspose.Cells
+// Title: How to set a workbook’s default number format to a two‑decimal percentage in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set default cell style to show percentages with two decimal places | C# workbook default number format 0.00% using Aspose.Cells | Apply a custom percentage format to all cells in an Aspose.Cells workbook | Set default style custom format for percentages in Aspose.Cells .NET | How to display percentages with two decimals by default in Aspose.Cells
+// Tags: default style custom number format Aspose.Cells | global percentage format for workbook cells | custom 0.00% number format Aspose.Cells | percentage display two decimal places .NET | apply default number format to entire workbook
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a new Workbook, modifies its DefaultStyle to use the custom number format "0.00%" (percentage with two decimal places), ensures the output directory exists, saves the file as output.xlsx, and confirms successful creation.
+// The example creates a new Workbook, assigns the custom number format "0.00%" to the workbook's DefaultStyle so every cell shows percentages with two decimal places, writes a sample value to A1, and saves the file as output.xlsx.
 class Program
 {
     static void Main()
@@ -16,10 +16,15 @@ class Program
             // Create a new workbook
             var workbook = new Workbook();
 
-            // Set the default number format to percentage with two decimal places
-            Style defaultStyle = workbook.DefaultStyle;
-            defaultStyle.Custom = "0.00%";
-            workbook.DefaultStyle = defaultStyle; // apply the modified style
+            // Set the default number format for the entire workbook to display percentages with two decimal places
+            // Using the workbook's DefaultStyle which is applied to all cells unless overridden
+            workbook.DefaultStyle.Custom = "0.00%";
+
+            // Get the first worksheet (optional, just to demonstrate access)
+            var worksheet = workbook.Worksheets[0];
+
+            // (Optional) Verify that the style is applied by setting a sample value
+            worksheet.Cells["A1"].PutValue(0.1234); // Will display as 12.34%
 
             // Ensure the output directory exists
             string outputPath = "output.xlsx";
@@ -29,13 +34,13 @@ class Program
                 Directory.CreateDirectory(outputDir);
             }
 
-            // Save the workbook
+            // Save the workbook to a file
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

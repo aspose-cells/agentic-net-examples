@@ -1,52 +1,32 @@
-// Title: Load an Excel workbook with automatic row height autofit using Aspose.Cells LoadOptions.AutoFitterOptions.OnlyAuto in C#
-// Common Searches: C# Aspose.Cells load workbook with AutoFitterOptions to autofit row heights | How to enable automatic row height adjustment when opening an Excel file with Aspose.Cells | Using LoadOptions.AutoFitterOptions.OnlyAuto true to fit rows on workbook load in .NET | Aspose.Cells load existing .xlsx and auto‑fit all rows without calling AutoFitRows | Create a workbook that automatically adjusts row heights on load with Aspose.Cells
-// Tags: Aspose.Cells LoadOptions AutoFitterOptions | automatic row height autofit on load | C# load Excel workbook with OnlyAuto | row height adjustment during workbook import | Excel file loading with auto‑fit rows
+// Title: Auto-fit all row heights when loading an Excel workbook with Aspose.Cells for .NET using LoadOptions.AutoFitterOptions.OnlyAuto
+// Common Searches: Aspose.Cells load workbook with automatic row height adjustment in C# | Set LoadOptions.AutoFitterOptions.OnlyAuto to true for auto row sizing in .NET | How to enable auto row height fitting during Excel file load using Aspose.Cells | C# load Excel file and auto-fit rows with LoadOptions AutoFitterOptions | Automatically adjust row heights on workbook import with Aspose.Cells
+// Tags: LoadOptions.AutoFitterOptions OnlyAuto | auto-fit rows on workbook load | Aspose.Cells row height auto-sizing | C# Excel import auto row fit | configure AutoFitterOptions for loading
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example demonstrates how to configure LoadOptions with AutoFitterOptions.OnlyAuto set to true so that Aspose.Cells automatically adjusts all row heights when an existing Excel workbook is loaded, then saves the workbook to a new file.
+// Loads an Excel workbook with LoadOptions configured to set AutoFitterOptions.OnlyAuto = true, causing Aspose.Cells to automatically adjust all row heights during loading, then saves the workbook.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        // Specify the path to the source Excel file
+        string inputPath = "input.xlsx";
 
-        try
+        // Create LoadOptions and enable OnlyAuto for AutoFitterOptions
+        LoadOptions loadOptions = new LoadOptions();
+        loadOptions.AutoFitterOptions = new AutoFitterOptions
         {
-            Workbook workbook;
+            // When set to true, Aspose.Cells automatically adjusts all row heights
+            // based on the content during the load operation.
+            OnlyAuto = true
+        };
 
-            // Check if the input file exists; if not, create a new workbook.
-            if (File.Exists(inputPath))
-            {
-                // Configure load options to automatically adjust all row heights on load.
-                LoadOptions loadOptions = new LoadOptions
-                {
-                    AutoFitterOptions = new AutoFitterOptions
-                    {
-                        OnlyAuto = true
-                    }
-                };
+        // Load the workbook with the configured LoadOptions
+        Workbook workbook = new Workbook(inputPath, loadOptions);
 
-                // Load the workbook with the specified options.
-                workbook = new Workbook(inputPath, loadOptions);
-            }
-            else
-            {
-                // Input file not found – create an empty workbook.
-                workbook = new Workbook();
-            }
-
-            // Save the workbook (row heights are already adjusted if loaded).
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors (e.g., password protection, I/O issues).
-            Console.WriteLine($"Error: {ex.Message}");
-        }
+        // (Optional) Save the workbook to a new file to verify the changes
+        string outputPath = "output.xlsx";
+        workbook.Save(outputPath);
     }
 }

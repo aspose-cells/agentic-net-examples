@@ -1,48 +1,55 @@
-// Title: Export a styled worksheet to HTML with embedded CSS and Base64 images using Aspose.Cells for C#
-// AI Prompts: Write C# code that uses Aspose.Cells to save a workbook as an HTML file with inline CSS so that all cell formatting (fonts, colors, patterns) is retained. | Show how to enable HtmlSaveOptions.ExportImagesAsBase64 in Aspose.Cells to embed worksheet images directly as Base64 strings in the generated HTML.
-// Common Searches: C# Aspose.Cells export worksheet to HTML with inline CSS preserving cell styles | How to embed images as Base64 in HTML output using Aspose.Cells HtmlSaveOptions | Save Excel workbook as HTML with embedded CSS using Aspose.Cells .NET | Aspose.Cells HtmlSaveOptions ExportImagesAsBase64 example in C# | Retain background and font colors when converting Excel to HTML with Aspose.Cells
-// Tags: Aspose.Cells HTML export inline CSS | C# Aspose.Cells export with cell styling | Base64 image embedding Aspose.Cells HTML | Preserve Excel formatting in HTML output | Save workbook as HTML using Aspose.Cells
+// Title: Export a single worksheet to an HTML file with inline CSS and Base64‑encoded images using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells export active worksheet to HTML with embedded CSS | How to create a single HTML file from an Excel workbook using Base64 images in Aspose.Cells | Preserve Excel cell formatting when converting to HTML with Aspose.Cells .NET | Aspose.Cells HtmlSaveOptions ExportImagesAsBase64 example in C# | Save only the active sheet as HTML using Aspose.Cells for .NET
+// Tags: HtmlSaveOptions ExportImagesAsBase64 | Aspose.Cells export worksheet to HTML | inline CSS in HTML export Aspose.Cells | single HTML file from Excel C# | active worksheet only HTML conversion Aspose.Cells
 
 using System;
-using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 
-// The example creates a workbook, applies styling to a cell, configures HtmlSaveOptions to embed CSS and optionally encode images as Base64, and saves the worksheet as an HTML file that retains the original Excel cell formatting and embeds images directly in the markup.
-class Program
+namespace AsposeCellsHtmlExport
 {
-    static void Main()
+    // The sample loads an existing .xlsx workbook, configures HtmlSaveOptions to embed images as Base64 strings and to export only the active worksheet, then saves the result as an HTML file that contains inline CSS, ensuring the original cell styling is retained.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (or load an existing one)
-            Workbook workbook = new Workbook();
+            // Path to the source Excel file
+            string sourceFile = @"C:\Data\SampleWorkbook.xlsx";
 
-            // Access the first worksheet and add some data with styling
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "SampleData";
+            // Path for the output HTML file
+            string outputFile = @"C:\Data\SampleWorkbook.html";
 
-            // Example cell with value and style
-            Cell cell = sheet.Cells["A1"];
-            cell.PutValue("Hello Aspose.Cells");
+            // Verify that the source file exists to avoid FileNotFoundException
+            if (!File.Exists(sourceFile))
+            {
+                Console.WriteLine($"Source file not found: {sourceFile}");
+                return;
+            }
 
-            // Apply a simple style to retain in HTML
-            Style style = cell.GetStyle();
-            style.Font.Color = Color.White;
-            style.ForegroundColor = Color.Blue;
-            style.Pattern = BackgroundType.Solid;
-            cell.SetStyle(style);
+            try
+            {
+                // Load the workbook from the file system
+                Workbook workbook = new Workbook(sourceFile);
 
-            // Configure HTML save options to embed CSS (and optionally images) directly in the HTML file
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-            // Embed images as Base64 strings (optional)
-            htmlOptions.ExportImagesAsBase64 = true;
+                // Configure HTML save options
+                HtmlSaveOptions saveOptions = new HtmlSaveOptions
+                {
+                    // Embed images as Base64 strings to keep everything in a single file
+                    ExportImagesAsBase64 = true,
 
-            // Save the workbook as an HTML file with embedded CSS
-            workbook.Save("WorksheetExport.html", htmlOptions);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                    // Export only the active worksheet; set to false to export all worksheets
+                    ExportActiveWorksheetOnly = true
+                };
+
+                // Save the workbook as an HTML file with the specified options
+                workbook.Save(outputFile, saveOptions);
+
+                Console.WriteLine("Worksheet exported to HTML successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred during export: {ex.Message}");
+            }
         }
     }
 }

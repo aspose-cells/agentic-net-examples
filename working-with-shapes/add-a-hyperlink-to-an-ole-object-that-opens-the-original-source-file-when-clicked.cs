@@ -1,51 +1,50 @@
-// Title: Generate an Excel file with an embedded PDF OLE object that opens the original PDF via a file hyperlink using Aspose.Cells for .NET
-// AI Prompts: Write C# code that reads a PDF file, inserts it as an OLE object into cell B2 of a new workbook, sets the OleObject.Hyperlink.Address to a file:// URL of the PDF, and saves the workbook. | Show how to adjust the width and height of an OLE object after embedding a PDF and assign a hyperlink that points to the source document using Aspose.Cells. | Demonstrate error handling for missing source files when adding a PDF OLE object with a hyperlink in an Aspose.Cells worksheet.
-// Common Searches: aspnet embed pdf as ole object in excel and link to original file | c# aspose.cells add hyperlink to oleobject pointing to local file | how to set file:// hyperlink for embedded pdf in excel using aspose cells | save workbook with pdf ole object and clickable link c# | aspose.cells oleobject hyperlink address property example
-// Tags: Aspose.Cells embed PDF OLE object | OleObject hyperlink file URL | C# set OleObject.Hyperlink.Address | Excel OLE object size adjustment Aspose | handle missing source file Aspose.Cells
+// Title: How to add a hyperlink to an embedded OLE object that opens the original source file using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# add hyperlink to an embedded OLE object | How to open the original DOCX from an OLE object in Excel using Aspose.Cells | Create an OLE object with a link to the source file in Aspose.Cells for .NET | C# example of embedding a DOCX as OLE and adding a hyperlink in Excel | Add a hyperlink to the cell that contains an OLE object with Aspose.Cells
+// Tags: embed docx as OLE object Aspose.Cells | OleObjects.Add embed file Aspose.Cells | hyperlink to source file Aspose.Cells | cell hyperlink for OLE object Aspose.Cells | C# Excel OLE embedding Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The program creates a new workbook, embeds a PDF file as an OLE object in cell B2, assigns a file:// hyperlink that opens the original PDF, optionally resizes the object, handles missing source files, and saves the workbook to the specified location.
+// The example creates a new workbook, embeds a DOCX file as an OLE object at cell B2, adds a hyperlink on the same cell that points to the original source file path, and saves the workbook as an XLSX file using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Path to the source PDF file
-            string sourceFilePath = @"C:\Files\Document.pdf";
+            // Create a new workbook
+            Workbook workbook = new Workbook();
+
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Path to the original source file that will be embedded as OLE object
+            string sourceFilePath = @"C:\Temp\SampleDocument.docx";
+
+            // Verify that the source file exists
             if (!File.Exists(sourceFilePath))
                 throw new FileNotFoundException("Source file not found.", sourceFilePath);
 
-            // Path for the output workbook
-            string outputPath = @"C:\Output\WorkbookWithOleHyperlink.xlsx";
-            string outputDir = Path.GetDirectoryName(outputPath);
+            // Read the source file into a byte array (required by OleObjects.Add)
+            byte[] sourceFileBytes = File.ReadAllBytes(sourceFilePath);
+
+            // Insert the OLE object at cell B2 (row 1, column 1) with specified size
+            int oleIndex = sheet.OleObjects.Add(1, 1, 100, 200, sourceFileBytes);
+            OleObject ole = sheet.OleObjects[oleIndex];
+
+            // Add a hyperlink to the same cell that points to the original source file
+            // Note: Hyperlinks.Add(string hyperlink, int firstRow, int firstColumn, string screenTip)
+            sheet.Hyperlinks.Add(sourceFilePath, 1, 1, "Open original source file");
+
+            // Ensure the output directory exists
+            string outputPath = @"C:\Temp\HyperlinkedOleObject.xlsx";
+            string? outputDir = Path.GetDirectoryName(outputPath);
             if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 Directory.CreateDirectory(outputDir);
 
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Read the source file into a byte array (required by OleObjects.Add)
-            byte[] oleData = File.ReadAllBytes(sourceFilePath);
-
-            // Add the OLE object (PDF) to cell B2 (row 1, column 1) with initial size
-            // Add returns the index of the newly added object
-            int oleIndex = sheet.OleObjects.Add(1, 1, 150, 200, oleData);
-            OleObject ole = sheet.OleObjects[oleIndex];
-
-            // Assign a hyperlink that points to the original file
-            ole.Hyperlink.Address = $"file:///{sourceFilePath.Replace("\\", "/")}";
-
-            // Optionally adjust the size of the OLE object (in points)
-            ole.Width = 200;
-            ole.Height = 150;
-
-            // Save the workbook
+            // Save the workbook to a file
             workbook.Save(outputPath);
         }
         catch (Exception ex)

@@ -1,6 +1,6 @@
-// Title: Apply a yellow glow effect to every Excel shape whose name contains "Important" using Aspose.Cells for .NET
-// Common Searches: c# Aspose.Cells set glow effect on shapes with specific name | how to add yellow glow to Excel shapes containing Important using Aspose.Cells | filter Excel shapes by name and apply EffectFormat glow in C# | handle missing EffectFormat support when applying shape effects with Aspose.Cells | apply uniform glow radius to multiple shapes in a workbook using Aspose.Cells
-// Tags: Aspose.Cells shape EffectFormat glow | apply glow to Excel shapes C# | filter shapes by name Aspose.Cells | dynamic EffectFormat handling Aspose.Cells | set glow radius for Excel shape
+// Title: Add a uniform yellow glow to every shape whose name contains "Important" in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set glow effect on shapes with a specific name | add yellow glow to Excel shapes that contain 'Important' using Aspose.Cells | C# iterate through workbook shapes and apply uniform glow based on shape name | how to use EffectFormat.Glow with Aspose.Cells for .NET | apply visual effect to selected shapes in an .xlsx file via Aspose.Cells API
+// Tags: Aspose.Cells shape glow effect | apply EffectFormat.Glow to Excel shapes | filter shapes by name in workbook | C# set shape visual style in .xlsx | reflection access EffectFormat property Aspose.Cells
 
 using System;
 using System.Drawing;
@@ -8,8 +8,8 @@ using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The C# program loads an Excel workbook, scans each worksheet for shapes whose Name includes "Important", and applies a yellow glow with a 5‑point radius via the shape's EffectFormat. It uses dynamic access to gracefully skip shapes or library versions that lack EffectFormat, then saves the updated workbook.
-class ApplyGlowToImportantShapes
+// The example loads an existing Excel workbook, defines a 5‑point yellow glow, loops through each worksheet and its shapes, and for every shape whose Name contains the word "Important" (case‑insensitive) it obtains the EffectFormat.Glow object via reflection and sets its Size and Color before saving the modified file.
+class Program
 {
     static void Main()
     {
@@ -19,64 +19,61 @@ class ApplyGlowToImportantShapes
         // Verify that the input file exists to avoid FileNotFoundException
         if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
+            Console.WriteLine($"Input file not found: {inputPath}");
             return;
         }
 
-        Workbook workbook = null;
         try
         {
             // Load the workbook
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to load workbook: {ex.Message}");
-            return;
-        }
+            Workbook workbook = new Workbook(inputPath);
 
-        // Glow settings
-        Color glowColor = Color.Yellow;
-        float glowRadius = 5f; // points
+            // Define the uniform glow effect parameters
+            float glowSize = 5f;                 // Glow size in points
+            Color glowColor = Color.Yellow;      // Glow color
 
-        // Iterate through worksheets and shapes
-        foreach (Worksheet sheet in workbook.Worksheets)
-        {
-            foreach (Shape shape in sheet.Shapes)
+            // Iterate through all worksheets in the workbook
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Process only shapes whose name contains "Important"
-                if (!string.IsNullOrEmpty(shape.Name) &&
-                    shape.Name.IndexOf("Important", StringComparison.OrdinalIgnoreCase) >= 0)
+                // Iterate through all shapes on the current worksheet
+                foreach (Shape shape in sheet.Shapes)
                 {
-                    try
+                    // Apply the glow only to shapes whose name contains 'Important' (case‑insensitive)
+                    if (!string.IsNullOrEmpty(shape.Name) &&
+                        shape.Name.IndexOf("Important", StringComparison.OrdinalIgnoreCase) >= 0)
                     {
-                        // Use dynamic to access EffectFormat which may not be present in older versions
-                        dynamic dynShape = shape;
-                        dynShape.EffectFormat.Glow.Color = glowColor;
-                        dynShape.EffectFormat.Glow.Radius = glowRadius;
-                    }
-                    catch (Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
-                    {
-                        // EffectFormat not supported in this version; skip gracefully
-                        Console.WriteLine($"Shape '{shape.Name}' does not support EffectFormat. Skipping.");
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Error applying glow to shape '{shape.Name}': {ex.Message}");
+                        // Use reflection to access EffectFormat (may not exist in older Aspose.Cells versions)
+                        var effectFormatProp = shape.GetType().GetProperty("EffectFormat");
+                        if (effectFormatProp != null)
+                        {
+                            var effectFormat = effectFormatProp.GetValue(shape);
+                            if (effectFormat != null)
+                            {
+                                var glowProp = effectFormat.GetType().GetProperty("Glow");
+                                if (glowProp != null)
+                                {
+                                    var glow = glowProp.GetValue(effectFormat);
+                                    if (glow != null)
+                                    {
+                                        var sizeProp = glow.GetType().GetProperty("Size");
+                                        var colorProp = glow.GetType().GetProperty("Color");
+                                        sizeProp?.SetValue(glow, glowSize);
+                                        colorProp?.SetValue(glow, glowColor);
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
-        }
 
-        try
-        {
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {Path.GetFullPath(outputPath)}");
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

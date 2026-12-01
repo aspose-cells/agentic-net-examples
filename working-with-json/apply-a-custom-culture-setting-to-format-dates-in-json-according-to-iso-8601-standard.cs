@@ -1,51 +1,46 @@
-// Title: How to apply a custom ISO‑8601 CultureInfo to format dates when saving an Excel workbook as JSON with Aspose.Cells for .NET
-// AI Prompts: Generate C# code that clones InvariantCulture, sets ISO‑8601 date patterns, assigns it to Workbook.Settings.CultureInfo, and saves the workbook to JSON. | Show the steps to configure a custom CultureInfo for ISO‑8601 date formatting in Aspose.Cells before calling Workbook.Save with SaveFormat.Json. | Provide an example that creates a workbook, applies ISO‑8601 short and long date/time patterns via CultureInfo, and exports the data to a JSON file.
-// Common Searches: Aspose.Cells set ISO 8601 date format for JSON export in C# | C# save Excel workbook to JSON with dates in yyyy-MM-ddTHH:mm:ss | How to change workbook culture to ISO 8601 before JSON serialization using Aspose.Cells | Custom CultureInfo for date formatting when using Aspose.Cells SaveFormat.Json | Export Excel to JSON with ISO date strings using Aspose.Cells .NET
-// Tags: Workbook.Settings.CultureInfo ISO 8601 | Aspose.Cells JSON date formatting | custom CultureInfo for JSON export | C# Excel to JSON with ISO dates | SaveFormat.Json date pattern customization
+// Title: How to enforce ISO‑8601 date format when saving an Aspose.Cells workbook to JSON using InvariantCulture in C#
+// Common Searches: c# Aspose.Cells save workbook to JSON with ISO 8601 dates | how to use InvariantCulture with Aspose.Cells JsonSaveOptions | set workbook Settings.CultureInfo before exporting to JSON in .NET | Aspose.Cells date formatting in JSON output using culture settings | export Excel dates as ISO 8601 string with Aspose.Cells C#
+// Tags: Aspose.Cells workbook cultureinfo configuration | JSON export date format ISO 8601 Aspose.Cells | C# JsonSaveOptions invariant culture | Excel to JSON conversion with standardized dates | Aspose.Cells date serialization settings
 
 using System;
 using System.Globalization;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Saving;
 
-// The example loads or creates an Excel workbook, clones the invariant culture, sets its date and time patterns to ISO‑8601 formats, assigns this CultureInfo to the workbook's Settings, and then saves the workbook as a JSON file so all dates appear in the ISO‑8601 style.
+// The example creates a workbook, inserts DateTime values, sets the workbook's Settings.CultureInfo to InvariantCulture to guarantee culture‑independent formatting, configures JsonSaveOptions, and saves the workbook as JSON where dates are automatically rendered in ISO‑8601 format.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.json";
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-            // Load existing workbook or create a new one if the file is missing
-            Workbook workbook;
-            if (File.Exists(inputPath))
-            {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook();
-                // Example data to demonstrate date formatting
-                workbook.Worksheets[0].Cells["A1"].PutValue(DateTime.Now);
-            }
+            // Get the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Configure ISO 8601 date/time patterns via a custom culture
-            CultureInfo isoCulture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
-            isoCulture.DateTimeFormat.FullDateTimePattern = "yyyy-MM-ddTHH:mm:ss";
-            isoCulture.DateTimeFormat.ShortDatePattern = "yyyy-MM-dd";
-            isoCulture.DateTimeFormat.LongTimePattern = "HH:mm:ss";
+            // Insert sample date values
+            sheet.Cells["A1"].PutValue(DateTime.Now);
+            sheet.Cells["A2"].PutValue(new DateTime(2023, 5, 15, 13, 45, 30));
 
-            // Apply the custom culture to the workbook
-            workbook.Settings.CultureInfo = isoCulture;
+            // Apply invariant culture to ensure culture‑independent formatting
+            workbook.Settings.CultureInfo = CultureInfo.InvariantCulture;
 
-            // Save the workbook as JSON; dates will be formatted according to the ISO culture
-            workbook.Save(outputPath, SaveFormat.Json);
+            // Configure JSON save options (default ISO 8601 format is used)
+            JsonSaveOptions jsonOptions = new JsonSaveOptions();
+
+            // Define output file path
+            string outputPath = "output.json";
+
+            // Save the workbook as JSON using the specified options
+            workbook.Save(outputPath, jsonOptions);
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

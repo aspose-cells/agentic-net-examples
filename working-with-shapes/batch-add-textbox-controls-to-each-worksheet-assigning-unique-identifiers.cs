@@ -1,67 +1,88 @@
-// Title: How to batch add uniquely named TextBox shapes to every worksheet in an Excel workbook using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that iterates through all worksheets in an Aspose.Cells Workbook and inserts a TextBox shape with a sequential Name and Text at a fixed cell location. | Create a reusable method that receives a Workbook object, adds a numbered TextBox to each sheet at row 0, column 0, and saves the workbook to a specified file path.
-// Common Searches: aspnet c# add textbox shape to each sheet in existing Excel file using Aspose.Cells | batch insert TextBox controls with unique identifiers across all worksheets Aspose.Cells .NET | how to assign sequential names to Excel TextBox shapes programmatically with Aspose.Cells | loop through worksheets and add TextBox at specific cell coordinates Aspose.Cells C# example
-// Tags: add textbox shape Aspose.Cells .NET | batch insert shapes Excel workbook | assign sequential names to textbox Aspose.Cells | iterate worksheets add shapes C# | text box positioning Aspose.Cells
+// Title: How to batch add uniquely named TextBox shapes to every worksheet using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# add a TextBox to each worksheet in a loop | create TextBox shapes with unique identifiers across multiple sheets using Aspose.Cells | set TextBox placement to MoveAndSize for all worksheets in Aspose.Cells | apply font and fill formatting to TextBox shapes in an Aspose.Cells workbook | add a hyperlink to a TextBox shape with Aspose.Cells in C#
+// Tags: add textbox shape to worksheets Aspose.Cells | assign unique textbox name Aspose.Cells C# | textbox placement moveandsize Aspose.Cells | textbox font formatting fill Aspose.Cells | textbox hyperlink Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using System.Drawing;
 
-namespace AsposeCellsExamples
+namespace BatchAddTextBoxes
 {
-    // The example loads an existing Excel file (or creates a new workbook), loops through every worksheet, and adds a TextBox shape at a predefined location. Each TextBox receives a unique Name and Text based on a global counter, ensuring distinct identifiers across sheets. The modified workbook is then saved to the designated output file.
-    class BatchAddTextBoxes
+    // The example loads an existing workbook or creates a new one, then iterates through every worksheet and adds a TextBox at row 2, column 2 with a 200 × 80 pixel size. Each TextBox receives a unique name composed of the sheet index and a GUID, displays custom text, uses Arial bold formatting, is set to MoveAndSize placement, gets a light‑yellow fill, and includes a hyperlink to Aspose.com. Finally, the workbook is saved to the specified output file.
+    class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
+            // Path to the input workbook (if it exists). If not, a new workbook will be created.
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
+
+            Workbook workbook = null;
+
             try
             {
-                string inputPath = "input.xlsx";
-                string outputPath = "output.xlsx";
-
-                Workbook workbook;
-
-                // Load existing workbook if it exists; otherwise create a new one
                 if (File.Exists(inputPath))
                 {
+                    Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
                     workbook = new Workbook(inputPath);
                 }
                 else
                 {
-                    workbook = new Workbook(); // creates a workbook with a default sheet
+                    Console.WriteLine($"Input file not found. Creating a new workbook with sample worksheets.");
+                    workbook = new Workbook();
+                    // Add a few extra worksheets for demonstration
+                    workbook.Worksheets.Add("Sheet2");
+                    workbook.Worksheets.Add("Sheet3");
                 }
 
-                int globalTextBoxCounter = 1;
-
-                // Iterate through all worksheets
-                foreach (Worksheet sheet in workbook.Worksheets)
+                // Iterate through each worksheet and add a TextBox
+                for (int i = 0; i < workbook.Worksheets.Count; i++)
                 {
-                    // Position and size for the TextBox (in points)
-                    int upperLeftRow = 0;      // 0‑based row index
-                    int upperLeftColumn = 0;   // 0‑based column index
-                    int top = 5;               // offset from top of the cell
-                    int left = 5;              // offset from left of the cell
-                    int width = 150;
-                    int height = 50;
+                    Worksheet ws = workbook.Worksheets[i];
+                    Console.WriteLine($"Processing worksheet \"{ws.Name}\" (index {i})...");
 
-                    // Add a TextBox shape; the method returns a TextBox object
-                    TextBox textBox = sheet.Shapes.AddTextBox(upperLeftRow, upperLeftColumn, top, left, width, height);
+                    // Define position and size (row, column, width, height) in pixels
+                    // Here we place the textbox at row 2, column 2 with a size of 200x80 pixels
+                    int textboxIndex = ws.TextBoxes.Add(2, 2, 200, 80);
+                    TextBox tb = ws.TextBoxes[textboxIndex];
 
-                    // Assign a unique name and default text
-                    textBox.Name = $"TextBox_{globalTextBoxCounter}";
-                    textBox.Text = $"Box {globalTextBoxCounter}";
+                    // Assign a unique name (identifier) to the textbox
+                    string uniqueName = $"TB_{i}_{Guid.NewGuid():N}";
+                    tb.Name = uniqueName;
 
-                    globalTextBoxCounter++;
+                    // Set the displayed text
+                    tb.Text = $"TextBox on \"{ws.Name}\"";
+
+                    // Optional formatting
+                    tb.Font.Name = "Arial";
+                    tb.Font.Size = 12;
+                    tb.Font.IsBold = true;
+                    tb.Font.Color = Color.DarkBlue;
+
+                    // Set placement so the textbox moves and resizes with cells
+                    tb.Placement = PlacementType.MoveAndSize;
+
+                    // Fill background color for visibility
+                    tb.Fill.SolidFill.Color = Color.LightYellow;
+
+                    // Add a hyperlink to demonstrate additional features (optional)
+                    tb.AddHyperlink("https://www.aspose.com");
+
+                    Console.WriteLine($"  Added TextBox \"{uniqueName}\" at row 2, column 2.");
                 }
 
                 // Save the modified workbook
+                Console.WriteLine($"Saving workbook to \"{outputPath}\"...");
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Console.WriteLine("Operation completed successfully.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.Error.WriteLine("An error occurred:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

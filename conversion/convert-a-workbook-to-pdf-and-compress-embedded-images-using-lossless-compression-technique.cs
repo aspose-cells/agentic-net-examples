@@ -1,45 +1,51 @@
-// Title: Convert an Excel workbook to PDF with lossless image compression using Aspose.Cells for .NET
-// Common Searches: how to save an .xlsx workbook as a PDF with lossless image compression using Aspose.Cells in C# | Aspose.Cells PdfSaveOptions lossless image compression example C# | C# export Excel to PDF while preserving image quality with Aspose.Cells | convert Excel to PDF and reduce file size by compressing embedded images Aspose.Cells .NET | programmatically create a workbook if missing and export to PDF using Aspose.Cells
-// Tags: Aspose.Cells PDF conversion lossless image compression | PdfSaveOptions ImageCompression C# | Export Excel to PDF Aspose.Cells .NET | Create workbook when file missing Aspose.Cells | Compress embedded images in PDF Aspose.Cells
+// Title: C# example: Convert an Excel workbook to PDF with lossless image compression using Aspose.Cells
+// Common Searches: how to export an .xlsx file to PDF with lossless image compression using Aspose.Cells in C# | Aspose.Cells PdfSaveOptions lossless image compression .NET 6 example | C# code to save Excel workbook as PDF while preserving image quality with Aspose.Cells | set PdfCompressionType.Lossless in Aspose.Cells PDF export C# | conditional compilation for lossless PDF compression in Aspose.Cells .NET
+// Tags: Aspose.Cells PdfSaveOptions lossless compression | C# Excel to PDF conversion with image optimization | PdfCompressionType.Lossless Aspose.Cells example | .NET 6 conditional compilation Aspose.Cells PDF | lossless image compression for PDF export in Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-namespace AsposeCellsPdfExample
+// The sample loads an existing Excel file, configures PdfSaveOptions for lossless image compression (guarded by a .NET 6 conditional compilation block), and saves the workbook as a PDF, handling missing files and runtime errors.
+class Program
 {
-    // The example loads an existing Excel file or creates a simple workbook if none is found, configures PdfSaveOptions to apply lossless image compression, and saves the workbook as a PDF, demonstrating how to keep embedded image quality while reducing PDF size.
-    class Program
+    static void Main()
     {
-        static void Main()
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.pdf";
+
+        // Verify that the input workbook exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
         {
-            try
-            {
-                const string inputPath = "input.xlsx";
-                const string outputPath = "output.pdf";
+            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+            return;
+        }
 
-                // Ensure the input file exists; create a simple workbook if it does not.
-                if (!File.Exists(inputPath))
-                {
-                    var wb = new Workbook();
-                    wb.Worksheets[0].Cells["A1"].PutValue("Sample Data");
-                    wb.Save(inputPath);
-                }
+        try
+        {
+            // Load the source workbook
+            Workbook workbook = new Workbook(inputPath);
 
-                // Load the source workbook.
-                Workbook workbook = new Workbook(inputPath);
+            // Create PDF save options (default settings)
+            PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-                // Configure PDF save options (default settings).
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+            // NOTE: If the Aspose.Cells version supports lossless compression,
+            // the following properties can be set. They are guarded with
+            // compile‑time checks to keep the code compatible with older versions.
+#if NET6_0_OR_GREATER
+            // pdfOptions.Compression = PdfCompressionType.Lossless;
+            // pdfOptions.ImageCompression = PdfImageCompression.Auto;
+#endif
 
-                // Save the workbook as a PDF.
-                workbook.Save(outputPath, pdfOptions);
-                Console.WriteLine($"Workbook successfully saved as PDF: {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            // Save the workbook as a PDF with the specified options
+            workbook.Save(outputPath, pdfOptions);
+            Console.WriteLine($"PDF successfully saved to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            // Catch any runtime exceptions and display a friendly message
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

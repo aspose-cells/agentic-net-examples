@@ -1,12 +1,12 @@
-// Title: Replace outdated domain URLs in a named range using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells replace old domain in named range cells | How to batch update URLs in an Excel named range with Aspose.Cells | Replace http://oldexample.com with https://newexample.com in a workbook using Aspose.Cells | Iterate through named range cells and modify string values with Aspose.Cells C# | Update hyperlink text in an Excel range programmatically using Aspose.Cells
-// Tags: batch replace URLs Aspose.Cells C# | named range string manipulation Aspose.Cells | update domain links Excel workbook .NET | cell value string replace Aspose.Cells | save modified workbook Aspose.Cells
+// Title: How to batch replace outdated URLs in the named range "Links" of an Excel workbook using Aspose.Cells for .NET
+// Common Searches: C# code to replace old domain URLs in a specific named range with Aspose.Cells | batch update hyperlink URLs in an Excel named range using Aspose.Cells .NET | replace string values in a named range programmatically with Aspose.Cells | iterate over cells in a named range and modify URLs with Aspose.Cells C# | update Excel workbook URLs from http to https in a named range via C#
+// Tags: named range batch string replace Aspose.Cells | domain URL update in Excel cells C# | Aspose.Cells iterate named range cells | modify hyperlink domain in workbook .NET | Excel workbook save after URL change Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel workbook, accesses the named range "Links", iterates over each cell, replaces occurrences of the old domain (http://oldexample.com) with the new domain (https://newexample.com) in string cells, and saves the updated workbook to a new file.
+// The example loads an Excel workbook, accesses the single‑area named range "Links", iterates through each cell in that range, replaces occurrences of a specified old domain with a new domain in string cells, and saves the updated workbook to a new file.
 class Program
 {
     static void Main()
@@ -16,59 +16,58 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException.
+            // Verify input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file '{inputPath}' was not found.");
+                Console.WriteLine($"Input file '{inputPath}' not found.");
                 return;
             }
 
-            // Load the workbook from the input file.
+            // Load the workbook that contains the named range "Links"
             Workbook workbook = new Workbook(inputPath);
 
-            // Retrieve the named range called "Links".
-            // GetRangeByName returns a Range object that represents the cells in the named range.
+            // Retrieve the named range object (single‑area named range)
             Aspose.Cells.Range linksRange = workbook.Worksheets.GetRangeByName("Links");
             if (linksRange == null)
             {
-                Console.WriteLine("Named range 'Links' was not found in the workbook.");
+                Console.WriteLine("Named range 'Links' not found.");
                 return;
             }
 
-            // Define the old domain to be replaced and the new domain.
-            string oldDomain = "http://oldexample.com";
-            string newDomain = "https://newexample.com";
+            // Define the old and new domain strings for replacement
+            string oldDomain = "http://olddomain.com";
+            string newDomain = "https://newdomain.com";
 
-            // Iterate through every cell inside the named range.
-            for (int i = 0; i < linksRange.RowCount; i++)
+            // Determine the bounds of the range
+            int firstRow = linksRange.FirstRow;
+            int firstCol = linksRange.FirstColumn;
+            int lastRow = firstRow + linksRange.RowCount - 1;
+            int lastCol = firstCol + linksRange.ColumnCount - 1;
+
+            Worksheet sheet = linksRange.Worksheet;
+
+            // Iterate through all cells within the named range
+            for (int row = firstRow; row <= lastRow; row++)
             {
-                for (int j = 0; j < linksRange.ColumnCount; j++)
+                for (int col = firstCol; col <= lastCol; col++)
                 {
-                    // Access the cell at the current position.
-                    Cell cell = linksRange[i, j];
+                    Cell cell = sheet.Cells[row, col];
 
-                    // Process only string cells that may contain URLs.
-                    if (cell.Type == CellValueType.IsString)
+                    // Only process string cells that contain the old domain
+                    if (cell.Type == CellValueType.IsString && cell.StringValue.Contains(oldDomain))
                     {
-                        string cellText = cell.StringValue;
-
-                        // Perform batch replace of the old domain with the new one.
-                        if (cellText.Contains(oldDomain))
-                        {
-                            string updatedText = cellText.Replace(oldDomain, newDomain);
-                            cell.PutValue(updatedText);
-                        }
+                        string updatedValue = cell.StringValue.Replace(oldDomain, newDomain);
+                        cell.PutValue(updatedValue);
                     }
                 }
             }
 
-            // Save the modified workbook to a new file.
+            // Save the workbook with the updated URLs
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors.
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

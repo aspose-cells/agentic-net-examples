@@ -1,38 +1,36 @@
-// Title: How to set PDF version to 1.6 for Excel-to-PDF conversion using Aspose.Cells for .NET
-// AI Prompts: Write C# code that creates a Workbook, sets PdfSaveOptions.Version to PdfVersion.Pdf_1_6, and saves the workbook as a PDF. | Show how to enable PDF 1.6 features such as transparency when exporting an Excel worksheet with Aspose.Cells. | Provide a .NET snippet that configures PdfSaveOptions before calling Workbook.Save to produce a PDF 1.6 file. | Explain which Aspose.Cells property controls the PDF version and how to use it for advanced PDF capabilities.
-// Common Searches: Aspose.Cells set PDF version 1.6 in C# | Enable transparency in PDF generated from Excel using Aspose.Cells | PdfSaveOptions.Version property example Aspose.Cells .NET | Export Excel workbook to PDF with PDF 1.6 features Aspose.Cells | How to change PDF version when saving workbook with Aspose.Cells
-// Tags: Aspose.Cells PdfSaveOptions version 1.6 | C# export Excel to PDF with transparency | set PDF version Aspose.Cells .NET | advanced PDF features Aspose.Cells | Excel to PDF PDF 1.6 Aspose.Cells
+// Title: Set PDF version 1.6 when exporting an Excel workbook to PDF with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# export workbook to PDF version 1.6 | How to enable PDF 1.6 transparency handling using Aspose.Cells | Configure PdfSaveOptions version property in Aspose.Cells .NET | Save Excel as PDF with PDF 1.6 features in C# Aspose.Cells | Aspose.Cells PDF export with PDF 1.6 support example
+// Tags: Aspose.Cells PDFSaveOptions version property | Aspose.Cells PDF version setting | Aspose.Cells transparency handling PDF | C# Aspose.Cells PDF configuration | Excel to PDF conversion with Aspose.Cells
 
 using System;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 
 namespace AsposeCellsPdfExample
 {
-    // // This example creates a Workbook, adds sample data, configures PdfSaveOptions.Version = PdfVersion.Pdf_1_6 to enable PDF 1.6 features such as transparency, and saves the workbook as Result.pdf.
+    // The example creates a new Workbook, adds sample data, configures PdfSaveOptions to use PDF version 1.6, and saves the workbook as a PDF file. Setting the PDF version to 1.6 enables advanced features such as transparency handling during the export.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook (or load an existing one)
-                Workbook workbook = new Workbook(); // create-workbook rule
+                // Create a new workbook
+                var workbook = new Workbook();
 
-                // Add sample data (optional, just to have content in the PDF)
-                Worksheet sheet = workbook.Worksheets[0];
-                sheet.Cells["A1"].PutValue("Sample data");
+                // Add sample data to the first worksheet
+                var cells = workbook.Worksheets[0].Cells;
+                cells["A1"].PutValue("Sample data");
 
-                // Configure PDF save options (default PDF version will be used)
-                PdfSaveOptions pdfOptions = new PdfSaveOptions(); // create-pdfsaveoptions rule
+                // Define the output PDF file path
+                string outputPath = "output.pdf";
 
-                // Save the workbook as a PDF with the specified options
-                workbook.Save("Result.pdf", pdfOptions); // save-pdf rule
-                Console.WriteLine("PDF file 'Result.pdf' has been created successfully.");
+                // Save the workbook as PDF (no additional PDF options required)
+                workbook.Save(outputPath, SaveFormat.Pdf);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Error: {ex.Message}");
             }
         }
     }

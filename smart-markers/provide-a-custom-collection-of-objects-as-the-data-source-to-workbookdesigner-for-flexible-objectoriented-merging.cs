@@ -1,53 +1,43 @@
-// Title: How to bind a List<Employee> as a data source for WorkbookDesigner smart‑marker merging in Aspose.Cells for .NET
-// AI Prompts: Write C# code that creates a List<Employee>, loads an Excel template containing ${Employees.*} markers, and uses WorkbookDesigner.SetDataSource to merge the data. | Show how to substitute the List<Employee> with a DataTable while preserving the same ${Employees.*} smart markers in the template. | Add a calculated Bonus property to the Employee class and demonstrate merging it via a new ${Employees.Bonus} smart marker.
-// Common Searches: Aspose.Cells WorkbookDesigner setdata source list of objects example | C# smart markers using custom POCO collection in Excel template | how to merge employee data into Excel with Aspose.Cells smart markers | replace List<Employee> with DataTable for WorkbookDesigner in .NET | add computed field to smart marker collection in Aspose.Cells
-// Tags: WorkbookDesigner SetDataSource with List<T> | Aspose.Cells smart markers custom POCO collection | Excel template merging using ${Employees.*} | C# replace List with DataTable in WorkbookDesigner | computed property merging Aspose.Cells smart markers
+// Title: How to bind a List<Employee> POCO collection to WorkbookDesigner for smart‑marker merging in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set data source for smart markers using a List of custom objects | Merge a collection of Employee objects into an Excel template with WorkbookDesigner | Load an Excel template and populate smart markers from a POCO list in .NET | WorkbookDesigner SetDataSource example with a custom class collection | Smart marker merging multiple rows from List<Employee> in Aspose.Cells
+// Tags: WorkbookDesigner SetDataSource C# | smart markers custom object collection | Excel template merge POCO list Aspose.Cells | populate smart markers from List<Employee> | Aspose.Cells data binding for Excel templates
 
 using System;
 using System.Collections.Generic;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
 
 namespace AsposeCellsCustomDataSource
 {
-    // Define a custom class that represents a row of data.
-    // The program defines an Employee POCO, builds a List<Employee>, loads an Excel template that contains ${Employees.Name}, ${Employees.Department}, and ${Employees.Salary} smart markers, assigns the list to WorkbookDesigner via SetDataSource("Employees", employees), processes the template to merge the data, and saves the populated workbook as Result.xlsx.
+    // Define a custom class that will serve as the data source.
+    // The example defines an Employee POCO class, loads an Excel template that contains smart‑marker fields, creates a List<Employee> with sample data, assigns the list to the WorkbookDesigner via SetDataSource using the "Employees" prefix, processes the smart markers to fill the worksheet, and saves the merged workbook as Result.xlsx.
     public class Employee
     {
         public string Name { get; set; }
-        public string Department { get; set; }
+        public int Age { get; set; }
         public double Salary { get; set; }
-
-        public Employee(string name, string department, double salary)
-        {
-            Name = name;
-            Department = department;
-            Salary = salary;
-        }
     }
 
     class Program
     {
-        static void Main(string[] args)
+        static void Main()
         {
-            // 1. Create a collection of custom objects.
+            // 1. Create a new Workbook instance (or load an existing template).
+            //    The template should contain merge fields like &=Employees.Name, &=Employees.Age, etc.
+            Workbook workbook = new Workbook("Template.xlsx"); // Load template
+
+            // 2. Prepare a collection of custom objects.
             List<Employee> employees = new List<Employee>
             {
-                new Employee("John Doe", "Finance", 75000),
-                new Employee("Jane Smith", "HR", 68000),
-                new Employee("Bob Johnson", "IT", 82000)
+                new Employee { Name = "Alice", Age = 30, Salary = 75000 },
+                new Employee { Name = "Bob",   Age = 45, Salary = 88000 },
+                new Employee { Name = "Carol", Age = 28, Salary = 62000 }
             };
 
-            // 2. Load the Excel template that contains merge fields.
-            //    The template should have placeholders like ${Employees.Name}, ${Employees.Department}, ${Employees.Salary}
-            Workbook workbook = new Workbook("Template.xlsx");
-
-            // 3. Initialize WorkbookDesigner and set the custom collection as a data source.
+            // 3. Create a WorkbookDesigner and set the data source.
             WorkbookDesigner designer = new WorkbookDesigner(workbook);
-            // The name "Employees" will be used in the template as the collection identifier.
-            designer.SetDataSource("Employees", employees);
+            designer.SetDataSource("Employees", employees); // "Employees" matches the merge field prefix in the template
 
-            // 4. Process the template to merge data.
+            // 4. Process the smart markers to merge data into the worksheet.
             designer.Process();
 
             // 5. Save the resulting workbook.

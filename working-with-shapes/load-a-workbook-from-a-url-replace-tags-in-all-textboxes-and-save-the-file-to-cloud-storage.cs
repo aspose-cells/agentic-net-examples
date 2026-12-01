@@ -1,102 +1,113 @@
-// Title: Download an Excel workbook from a URL, replace placeholders in all TextBox shapes, and upload the modified file to cloud storage using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells replace {{Name}} placeholder in TextBox shapes after loading workbook from HTTP stream | C# download Excel file from URL, edit TextBox text, and upload back to cloud storage | How to iterate over worksheet shapes and modify TextBox content with Aspose.Cells in .NET | Upload modified Excel workbook to REST endpoint using HttpClient and Aspose.Cells | Process Excel workbook in memory stream to replace tags in shapes with Aspose.Cells
-// Tags: replace text in Excel TextBox shapes Aspose.Cells | download and load Excel workbook via HttpClient Aspose.Cells | upload Excel file via HTTP PUT C# | iterate worksheet shapes Aspose.Cells | memory stream Excel processing Aspose.Cells
+// Title: Download an Excel workbook from a URL, replace placeholder tags in all TextBox shapes, and save the modified file locally with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# replace placeholder text in all TextBox shapes of a workbook downloaded from a URL | How to load an Excel file from a web address into a MemoryStream and modify TextBox content using Aspose.Cells | C# program to download an XLSX file, update TextBox tags, and save the result to a local folder with Aspose.Cells | Replace custom tags in Excel TextBox objects across worksheets using Aspose.Cells for .NET
+// Tags: download workbook via HttpClient Aspose.Cells | replace tag in TextBoxCollection Aspose.Cells | save workbook as Xlsx after shape text update | load workbook from MemoryStream Aspose.Cells | iterate worksheets TextBox shapes C# | modify Excel TextBox placeholder Aspose.Cells
 
 using System;
 using System.IO;
 using System.Net.Http;
-using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example downloads an Excel workbook from a remote URL into a memory stream, uses Aspose.Cells to iterate through each worksheet and its shapes, replaces {{Name}} and {{Date}} placeholders in TextBox shapes, saves the updated workbook back to a memory stream, and uploads the result to a cloud storage endpoint with an HTTP PUT request.
-class Program
+namespace AsposeCellsTextBoxTagReplacer
 {
-    // Entry point
-    static async Task Main(string[] args)
+    // The example downloads an Excel workbook from a specified URL using HttpClient, loads it into Aspose.Cells from a MemoryStream, iterates through every worksheet to replace a given placeholder tag inside each TextBox shape, and then saves the updated workbook as an XLSX file to a local path.
+    class Program
     {
-        // URLs for source workbook and destination upload
-        string sourceUrl = "https://example.com/source.xlsx";
-        string destinationUrl = "https://cloudstorage.example.com/upload/modified.xlsx";
-
-        try
+        static async Task Main(string[] args)
         {
-            // Download the workbook into a memory stream
-            using (HttpClient httpClient = new HttpClient())
-            using (Stream downloadStream = await httpClient.GetStreamAsync(sourceUrl))
-            using (MemoryStream workbookStream = new MemoryStream())
+            // Expect exactly four arguments: sourceUrl, tag, replacement, outputFilePath
+            if (args.Length < 4)
             {
-                await downloadStream.CopyToAsync(workbookStream);
-                workbookStream.Position = 0; // Reset stream position for reading
+                Console.WriteLine("Insufficient arguments. Usage:");
+                Console.WriteLine("AsposeCellsTextBoxTagReplacer <sourceUrl> <tag> <replacement> <outputFilePath>");
+                return;
+            }
 
-                // Load workbook from the memory stream
-                Workbook workbook = new Workbook(workbookStream);
+            // Arguments
+            string sourceUrl = args[0];
+            string tagToReplace = args[1];
+            string replacementText = args[2];
+            string outputFilePath = args[3]; // Local path where the modified workbook will be saved
 
-                // Iterate through all worksheets
-                foreach (Worksheet sheet in workbook.Worksheets)
+            try
+            {
+                // 1. Download the workbook from the URL
+                byte[] workbookBytes = await DownloadWorkbookAsync(sourceUrl);
+                Console.WriteLine($"Downloaded {workbookBytes.Length} bytes from {sourceUrl}.");
+
+                // 2. Load the workbook into Aspose.Cells
+                using (MemoryStream workbookStream = new MemoryStream(workbookBytes))
                 {
-                    // Iterate through all shapes in the worksheet
-                    foreach (Shape shape in sheet.Shapes)
-                    {
-                        try
-                        {
-                            // Process shapes that contain text (e.g., TextBox)
-                            if (!string.IsNullOrEmpty(shape.Text))
-                            {
-                                // Get current text
-                                string originalText = shape.Text;
+                    Workbook workbook = new Workbook(workbookStream);
+                    Console.WriteLine("Workbook loaded successfully.");
 
-                                // Example tag replacement
-                                string replacedText = originalText
-                                    .Replace("{{Name}}", "John Doe")
-                                    .Replace("{{Date}}", DateTime.Now.ToShortDateString());
+                    // 3. Replace tags in all TextBoxes across all worksheets
+                    int totalReplacements = ReplaceTagsInTextBoxes(workbook, tagToReplace, replacementText);
+                    Console.WriteLine($"Tag replacement completed. Total TextBoxes modified: {totalReplacements}");
 
-                                // Update the TextBox text if any changes were made
-                                if (!originalText.Equals(replacedText))
-                                {
-                                    shape.Text = replacedText;
-                                }
-                            }
-                        }
-                        catch (Exception shapeEx)
-                        {
-                            Console.Error.WriteLine($"Shape processing error in sheet '{sheet.Name}': {shapeEx.Message}");
-                        }
-                    }
+                    // 4. Save the modified workbook to the specified local file
+                    SaveWorkbook(workbook, outputFilePath);
+                    Console.WriteLine($"Workbook saved locally as '{outputFilePath}'.");
                 }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.ToString());
+            }
+        }
 
-                // Save the modified workbook into a new memory stream
-                using (MemoryStream outputStream = new MemoryStream())
+        private static async Task<byte[]> DownloadWorkbookAsync(string url)
+        {
+            using (HttpClient httpClient = new HttpClient())
+            {
+                HttpResponseMessage response = await httpClient.GetAsync(url);
+                response.EnsureSuccessStatusCode();
+                return await response.Content.ReadAsByteArrayAsync();
+            }
+        }
+
+        private static int ReplaceTagsInTextBoxes(Workbook workbook, string tag, string replacement)
+        {
+            int modifiedCount = 0;
+
+            foreach (Worksheet ws in workbook.Worksheets)
+            {
+                TextBoxCollection textBoxes = ws.TextBoxes;
+                for (int i = 0; i < textBoxes.Count; i++)
                 {
-                    workbook.Save(outputStream, SaveFormat.Xlsx);
-                    outputStream.Position = 0; // Reset for reading
-
-                    // Upload the modified workbook to cloud storage via HTTP PUT
-                    using (HttpContent content = new StreamContent(outputStream))
+                    TextBox tb = textBoxes[i];
+                    if (!string.IsNullOrEmpty(tb.Text) && tb.Text.Contains(tag))
                     {
-                        content.Headers.ContentType = new MediaTypeHeaderValue(
-                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-
-                        HttpResponseMessage response = await httpClient.PutAsync(destinationUrl, content);
-                        response.EnsureSuccessStatusCode();
+                        tb.Text = tb.Text.Replace(tag, replacement);
+                        modifiedCount++;
                     }
                 }
             }
 
-            Console.WriteLine("Workbook processed and uploaded successfully.");
+            return modifiedCount;
         }
-        catch (HttpRequestException httpEx)
+
+        private static void SaveWorkbook(Workbook workbook, string filePath)
         {
-            Console.Error.WriteLine($"HTTP error: {httpEx.Message}");
-        }
-        catch (IOException ioEx)
-        {
-            Console.Error.WriteLine($"I/O error: {ioEx.Message}");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Unexpected error: {ex.Message}");
+            try
+            {
+                // Ensure the directory exists
+                string directory = Path.GetDirectoryName(filePath);
+                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+                {
+                    Directory.CreateDirectory(directory);
+                }
+
+                // Save the workbook
+                workbook.Save(filePath, SaveFormat.Xlsx);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook to '{filePath}': {ex.Message}");
+                throw;
+            }
         }
     }
 }

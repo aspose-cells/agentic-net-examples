@@ -1,43 +1,53 @@
-// Title: Export every worksheet from an Excel workbook into a single CSV file with Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that loads an .xlsx file using Aspose.Cells, sets the TxtSaveOptions.ExportAllSheets flag, and writes all worksheets to one CSV file. | Demonstrate how to configure Aspose.Cells TxtSaveOptions for CSV to combine multiple sheets into a single output stream in a .NET application.
-// Common Searches: Aspose.Cells how to save all Excel sheets as one CSV in C# | C# combine multiple worksheets into a single CSV using Aspose.Cells | TxtSaveOptions ExportAllSheets true example for CSV export | Save workbook with all sheets to one CSV file Aspose .NET | Export Excel workbook to combined CSV file programmatically
-// Tags: Aspose.Cells CSV export all sheets | TxtSaveOptions CSV multiple worksheets | combine Excel worksheets into single CSV .NET | save workbook as combined CSV Aspose | C# Aspose.Cells CSV export options
+// Title: How to combine all worksheets of an Excel workbook into a single CSV file using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export every worksheet to a single CSV file | combine multiple Excel sheets into one CSV using TxtSaveOptions | set ExportAllSheets = true when saving workbook as CSV in .NET | save workbook with all sheets concatenated to CSV with Aspose.Cells | C# code to export all sheets from .xlsx to combined .csv
+// Tags: ExportAllSheets TxtSaveOptions CSV Aspose.Cells | save workbook as single CSV multiple worksheets | combine Excel sheets into one CSV .NET | Aspose.Cells CSV export all sheets | C# TxtSaveOptions SaveFormat.Csv configuration
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example checks for the input.xlsx file, loads it into an Aspose.Cells Workbook, configures TxtSaveOptions with SaveFormat.Csv and ExportAllSheets enabled, and saves all worksheets together into output.csv while handling potential exceptions.
-class Program
+namespace AsposeCellsExportAllSheetsToCsv
 {
-    static void Main()
+    // The example loads an Excel workbook, configures TxtSaveOptions with SaveFormat.Csv, enables ExportAllSheets, sets a comma separator, and saves all worksheets concatenated into a single CSV file, handling missing files and runtime errors.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.csv";
+            // Path to the source workbook (can be .xlsx, .xls, etc.)
+            string sourcePath = "input.xlsx";
 
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+            // Path for the combined CSV output
+            string outputPath = "combined_output.csv";
+
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Verify that the source file exists to avoid FileNotFoundException
+                if (!File.Exists(sourcePath))
+                {
+                    Console.WriteLine($"Error: The source file \"{sourcePath}\" was not found.");
+                    return;
+                }
+
+                // Load the workbook from the specified file
+                Workbook workbook = new Workbook(sourcePath);
+
+                // Configure TXT save options to export all worksheets into a single CSV file
+                TxtSaveOptions saveOptions = new TxtSaveOptions(SaveFormat.Csv)
+                {
+                    ExportAllSheets = true,
+                    Separator = ','
+                };
+
+                // Save the workbook as CSV; all sheets will be concatenated into one file
+                workbook.Save(outputPath, saveOptions);
+
+                Console.WriteLine("All worksheets have been exported to a single CSV file successfully.");
             }
-
-            // Load the source workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure CSV save options to export all worksheets into one file
-            TxtSaveOptions csvOptions = new TxtSaveOptions(SaveFormat.Csv);
-            csvOptions.ExportAllSheets = true;
-
-            // Save the combined CSV
-            workbook.Save(outputPath, csvOptions);
-            Console.WriteLine($"Workbook successfully saved as CSV to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Handle any unexpected errors gracefully
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

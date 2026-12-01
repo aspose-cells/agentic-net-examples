@@ -1,68 +1,73 @@
-// Title: How to remove asterisk characters from string cells within a named range using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells replace asterisk in cells of a named range | remove * characters from Excel named range using Aspose.Cells .NET | iterate over named range cells and clean string values with Aspose.Cells | Aspose.Cells delete specific characters from workbook cells C# | clean up special characters in Excel named range with Aspose.Cells
-// Tags: asterisk removal from named range Aspose.Cells | Excel string cell sanitization C# | named range cell iteration Aspose.Cells | character stripping from workbook cells .NET | named range value transformation Aspose.Cells
+// Title: Remove asterisk (*) characters from every cell in a named range with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells replace asterisk in all cells of a named range | How to delete * characters from an Excel named range using Aspose.Cells | Iterate through GetRangeByName and remove specific symbols in C# | Aspose.Cells example to clean string values in a named range | Save workbook after modifying cells in a named range with Aspose.Cells
+// Tags: replace asterisk in named range Aspose.Cells | Aspose.Cells GetRangeByName string cleanup | iterate over cells in Excel named range C# | remove specific character from Excel cells Aspose.Cells | save modified workbook Aspose.Cells .NET
 
-using Aspose.Cells;
 using System;
 using System.IO;
-
-// Alias to avoid conflict with System.Range introduced in C# 8.0
+using Aspose.Cells;
 using AsposeRange = Aspose.Cells.Range;
 
-// The example loads an Excel workbook, obtains the named range "MyNamedRange", iterates through each cell in that range, and for any string cell replaces all asterisk (*) characters with an empty string before saving the modified workbook to a new file.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an Excel workbook, obtains a named range called "MyRange" via GetRangeByName, iterates through each cell, removes any asterisk (*) characters from string values, and saves the updated workbook to a new file.
+    class ReplaceAsteriskInNamedRange
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+            const string rangeName = "MyRange";
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Retrieve the named range (use GetRangeByName)
-            AsposeRange namedRange = workbook.Worksheets.GetRangeByName("MyNamedRange");
-            if (namedRange == null)
+            try
             {
-                Console.WriteLine("Named range 'MyNamedRange' not found.");
-                return;
-            }
-
-            // Iterate through all cells in the named range
-            foreach (Cell cell in namedRange)
-            {
-                // Process only string values
-                if (cell.Value != null && cell.Value is string)
+                // Verify that the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
                 {
-                    string original = (string)cell.Value;
-                    string replaced = original.Replace("*", string.Empty);
-                    cell.PutValue(replaced);
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Retrieve the named range using the correct API
+                AsposeRange? namedRange = workbook.Worksheets.GetRangeByName(rangeName);
+
+                if (namedRange != null)
+                {
+                    // Iterate through each cell in the named range
+                    foreach (Cell cell in namedRange)
+                    {
+                        // Process only string cells
+                        if (cell.Type == CellValueType.IsString && cell.Value != null)
+                        {
+                            string original = cell.StringValue;
+                            string replaced = original.Replace("*", string.Empty);
+                            cell.PutValue(replaced);
+                        }
+                    }
+
+                    // Ensure the output directory exists
+                    string outputDir = Path.GetDirectoryName(outputPath);
+                    if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                    {
+                        Directory.CreateDirectory(outputDir);
+                    }
+
+                    // Save the modified workbook
+                    workbook.Save(outputPath);
+                    Console.WriteLine($"Workbook saved successfully to {outputPath}");
+                }
+                else
+                {
+                    Console.WriteLine($"Named range '{rangeName}' was not found in the workbook.");
                 }
             }
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                // Catch any unexpected errors
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

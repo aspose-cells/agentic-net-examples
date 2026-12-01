@@ -1,44 +1,31 @@
-// Title: Open a password‑protected XLSX with Aspose.Cells for .NET and save it without a password
-// Common Searches: Aspose.Cells C# load an encrypted XLSX using a password and save it unprotected | remove opening password from Excel workbook programmatically with Aspose.Cells .NET | C# example to open password protected workbook and export without password using Aspose.Cells | how to use LoadOptions.Password in Aspose.Cells to decrypt and save an XLSX file | unprotect Excel file with Aspose.Cells while preserving original content
-// Tags: Aspose.Cells loadoptions password | remove workbook opening password Aspose.Cells | save unprotected XLSX Aspose.Cells | C# decrypt Excel file Aspose.Cells | open encrypted XLSX .NET Aspose.Cells
+// Title: Add an opening password to an Excel workbook, then remove it and save the unchanged file using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells add opening password to XLSX and later remove it | how to load a password‑protected Excel file and save it without a password using Aspose.Cells | remove workbook password while preserving content with Aspose.Cells in .NET | Aspose.Cells example for clearing opening password from a workbook | save unprotected copy of a protected Excel workbook using C#
+// Tags: set workbook opening password Aspose.Cells | clear workbook password Aspose.Cells | load password protected xlsx Aspose.Cells | save workbook without password Aspose.Cells | Aspose.Cells password protection handling C#
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The sample checks for the source file, creates LoadOptions with the opening password, loads the protected workbook, and then saves it to a new file without specifying any password, effectively removing the opening protection while keeping the workbook unchanged.
+// The sample loads a password‑protected XLSX file using LoadOptions with the opening password, clears the workbook's password by setting wb.Settings.Password to null, and saves a new copy without any password, leaving the worksheet data unchanged.
 class Program
 {
     static void Main()
     {
-        // Input and output file paths
+        // Path to the password‑protected workbook
         string inputPath = "protected.xlsx";
+
+        // Password used to open the workbook
+        string openingPassword = "MySecret";
+
+        // Load the workbook with the opening password
+        LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+        loadOptions.Password = openingPassword;
+        Workbook wb = new Workbook(inputPath, loadOptions);
+
+        // Remove the password protection
+        wb.Settings.Password = null; // clearing the password
+
+        // Save the workbook without a password (content unchanged)
         string outputPath = "unprotected.xlsx";
-
-        try
-        {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the workbook using the opening password
-            var loadOptions = new LoadOptions(LoadFormat.Xlsx)
-            {
-                Password = "myPassword" // opening password
-            };
-            var workbook = new Workbook(inputPath, loadOptions);
-
-            // Save the workbook without any password protection
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle unexpected errors gracefully
-            Console.WriteLine($"Error: {ex.Message}");
-        }
+        wb.Save(outputPath);
     }
 }

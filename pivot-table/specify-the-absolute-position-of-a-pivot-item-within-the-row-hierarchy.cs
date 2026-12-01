@@ -1,67 +1,58 @@
-// Title: Setting the absolute position of a specific pivot item in a row field with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# move pivot row field item to first position | Set pivot item Position property in Aspose.Cells .NET example | Change order of a pivot item programmatically using Aspose.Cells | Reorder row hierarchy items in an Excel pivot table with C# | Adjust pivot table row field item index using Aspose.Cells API
-// Tags: Aspose.Cells pivot item Position property | C# reorder pivot row field items | Aspose.Cells modify pivot hierarchy order | Excel pivot table item positioning .NET | Aspose.Cells set pivot item index
+// Title: How to set the absolute position of a pivot item in a row field using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set pivot row item position to first | change order of pivot table row items programmatically with Aspose.Cells | move a specific pivot item to top of row hierarchy in .NET | C# code to reorder pivot field items using Aspose.Cells | set PivotItem.Position property in Aspose.Cells example
+// Tags: pivot item position Aspose.Cells C# | row field item reorder Aspose.Cells | set PivotItem.Position .NET | modify pivot table row hierarchy Aspose.Cells | Aspose.Cells move pivot row item | C# Excel pivot table item ordering
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-// The sample loads an Excel workbook, accesses the first worksheet and its first pivot table, finds the row field named "Category" and the pivot item "Beverages", sets the item's zero‑based Position to 0 to move it to the top of the row hierarchy, and saves the workbook, with error handling for missing files and loading issues.
+// The example loads an existing workbook, accesses the first pivot table, finds the row field named "Category", locates the pivot item "Beverages", sets its Position property to 0 to place it at the top of the row hierarchy, and saves the updated file.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
-
-        Workbook workbook = null;
-
         try
         {
-            // Load the workbook (if the file is password‑protected, an exception will be thrown)
-            workbook = new Workbook(inputPath);
-        }
-        catch (CellsException ex)
-        {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return;
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
-            return;
-        }
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-        try
-        {
-            // Get the first worksheet (adjust index if needed)
+            // Ensure the input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file '{inputPath}' not found.");
+                return;
+            }
+
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Verify that the workbook contains at least one worksheet
+            if (workbook.Worksheets.Count == 0)
+            {
+                Console.WriteLine("The workbook does not contain any worksheets.");
+                return;
+            }
+
             Worksheet worksheet = workbook.Worksheets[0];
 
-            // Access the first pivot table on the worksheet
-            if (worksheet.PivotTables.Count == 0)
+            // Verify that the worksheet contains at least one pivot table
+            if (worksheet.PivotTables == null || worksheet.PivotTables.Count == 0)
             {
-                Console.WriteLine("No pivot tables found on the first worksheet.");
+                Console.WriteLine("No pivot tables found in the first worksheet.");
                 return;
             }
 
             PivotTable pivotTable = worksheet.PivotTables[0];
 
-            // Name of the row field that contains the pivot item
+            // Name of the row field whose item position we want to set
             string rowFieldName = "Category";
 
-            // Locate the row field within the pivot table
+            // Locate the row field in the pivot table
             PivotField rowField = null;
             foreach (PivotField field in pivotTable.RowFields)
             {
-                if (field.Name == rowFieldName)
+                if (field.Name.Equals(rowFieldName, StringComparison.OrdinalIgnoreCase))
                 {
                     rowField = field;
                     break;
@@ -70,43 +61,42 @@ class Program
 
             if (rowField != null)
             {
-                // Name of the pivot item whose absolute position we want to set
-                string pivotItemName = "Beverages";
+                // Name of the pivot item to reposition
+                string itemName = "Beverages";
 
                 // Locate the pivot item within the row field
-                PivotItem pivotItem = null;
+                PivotItem targetItem = null;
                 foreach (PivotItem item in rowField.PivotItems)
                 {
-                    if (item.Name == pivotItemName)
+                    if (item.Name.Equals(itemName, StringComparison.OrdinalIgnoreCase))
                     {
-                        pivotItem = item;
+                        targetItem = item;
                         break;
                     }
                 }
 
-                if (pivotItem != null)
+                if (targetItem != null)
                 {
-                    // Set the absolute (zero‑based) position of the pivot item in the row hierarchy
-                    // For example, move it to the first position
-                    pivotItem.Position = 0;
+                    // Move the item to the first position (0‑based)
+                    targetItem.Position = 0;
                 }
                 else
                 {
-                    Console.WriteLine($"Pivot item \"{pivotItemName}\" not found in field \"{rowFieldName}\".");
+                    Console.WriteLine($"Pivot item '{itemName}' not found in field '{rowFieldName}'.");
                 }
             }
             else
             {
-                Console.WriteLine($"Row field \"{rowFieldName}\" not found in the pivot table.");
+                Console.WriteLine($"Row field '{rowFieldName}' not found in the pivot table.");
             }
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error processing workbook: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

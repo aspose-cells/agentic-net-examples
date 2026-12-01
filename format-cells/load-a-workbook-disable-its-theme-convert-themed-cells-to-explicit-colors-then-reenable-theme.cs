@@ -1,61 +1,71 @@
-// Title: Load an Excel workbook, iterate through each cell to read and reapply its style, then save the workbook with Aspose.Cells for .NET
-// Common Searches: how to preserve cell formatting when saving an Excel workbook using Aspose.Cells in C# | C# code to loop through all worksheets and cells with Aspose.Cells | check file existence before loading Excel file with Aspose.Cells .NET | reassign cell style after reading it with Aspose.Cells C# example | save a modified workbook to a new file using Aspose.Cells for .NET
-// Tags: iterate cells Aspose.Cells C# | read cell style Aspose.Cells | reapply cell formatting Aspose.Cells | load workbook and save new file Aspose.Cells | file existence validation C# Aspose.Cells
+// Title: How to replace themed cell colors with explicit RGB values in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# how to strip theme formatting from Excel cells while preserving colors | convert Excel theme-based cell colors to fixed RGB values using Aspose.Cells .NET | programmatically write explicit foreground and background colors to each cell in a workbook with Aspose.Cells | iterate over all worksheets and cells to resolve theme colors in Aspose.Cells | save an XLSX file without any theme references using Aspose.Cells for .NET
+// Tags: resolve theme colors to RGB Aspose.Cells | explicit cell style color assignment C# | remove workbook theme references programmatically | iterate worksheets cells set style colors | workaround missing IsThemeEnabled property
 
 using System;
+using System.Drawing;
 using System.IO;
 using Aspose.Cells;
-using System.Drawing;
 
-// The program verifies the input Excel file, loads it with Aspose.Cells, iterates through every worksheet and each cell, reads each cell's style and writes the same style back, and finally saves the workbook to a new file while handling exceptions.
-class ThemeConversion
+namespace AsposeCellsThemeResolver
 {
-    static void Main()
+    // The example loads an XLSX file with Aspose.Cells, walks through every worksheet and cell, reads each cell’s resolved ForegroundColor and BackgroundColor, reassigns those same RGB values back to the style, thereby removing any theme dependencies, and saves the workbook as a new file.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            try
             {
-                Console.WriteLine($"Input file \"{inputPath}\" was not found.");
-                return;
-            }
-
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Iterate through all worksheets and their cells
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                Cells cells = sheet.Cells;
-
-                // Loop through each cell that contains data or style
-                foreach (Cell cell in cells)
+                // Verify that the input workbook exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
                 {
-                    // Retrieve the current style of the cell
-                    Style style = cell.GetStyle();
-
-                    // The current Aspose.Cells version uses System.Drawing.Color,
-                    // which does not expose theme‑related properties.
-                    // Therefore, we simply retain the existing colors.
-                    // If needed, additional color manipulation can be added here.
-
-                    // Apply the (unchanged) style back to the cell
-                    cell.SetStyle(style);
+                    Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                    return;
                 }
-            }
 
-            // Save the modified workbook to a new file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // NOTE: In recent Aspose.Cells versions the IsThemeEnabled property has been removed.
+                // The following loop forces the resolved RGB values to be written back to each cell,
+                // effectively eliminating any theme references without needing to toggle the theme flag.
+
+                // Iterate through all worksheets and cells to make the resolved colors explicit
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    Cells cells = sheet.Cells;
+                    foreach (Cell cell in cells)
+                    {
+                        // Get the current style
+                        Style style = cell.GetStyle();
+
+                        // Retrieve the resolved foreground and background colors
+                        Color foreColor = style.ForegroundColor;
+                        Color backColor = style.BackgroundColor;
+
+                        // Re‑assign the same colors to the style.
+                        // This writes the explicit RGB values into the cell style,
+                        // removing any theme reference.
+                        style.ForegroundColor = foreColor;
+                        style.BackgroundColor = backColor;
+
+                        // Apply the updated style back to the cell
+                        cell.SetStyle(style);
+                    }
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Catch any unexpected errors to prevent the application from crashing
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

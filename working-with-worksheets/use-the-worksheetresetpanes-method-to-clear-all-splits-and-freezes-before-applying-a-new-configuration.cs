@@ -1,48 +1,88 @@
-// Title: Clear existing split and freeze panes with Worksheet.ResetPanes then set a new freeze on the first row and column using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an Excel workbook, calls Worksheet.ResetPanes to remove all split and freeze panes, then freezes the first row and column, and saves the file with Aspose.Cells. | Show how to safely reset pane settings in a worksheet before applying a custom freeze pane layout using the Aspose.Cells .NET API.
-// Common Searches: Aspose.Cells how to reset freeze panes before applying new freeze configuration in C# | C# remove existing split panes from Excel worksheet using Worksheet.ResetPanes | Example of clearing all pane splits and then freezing first row and column with Aspose.Cells | Worksheet.ResetPanes method usage for resetting pane layout in .NET | Reset and reapply freeze panes in an existing .xlsx file using Aspose.Cells
-// Tags: Worksheet.ResetPanes usage Aspose.Cells | clear freeze panes C# Aspose.Cells | apply new freeze pane first row column Aspose.Cells | reset split panes Excel .NET library | manage pane layout Aspose.Cells workbook
+// Title: Reset worksheet panes and clear splits before applying a new freeze configuration with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells reset worksheet panes before setting new freeze panes | C# remove split and frozen panes in Excel workbook using Aspose.Cells | clear all pane splits and freezes Aspose.Cells Worksheet example | reset panes then apply freeze panes Aspose.Cells .NET | how to use RemoveSplit and FreezePanes(0,0,0,0) in Aspose.Cells
+// Tags: Worksheet.RemoveSplit method Aspose.Cells | Worksheet.FreezePanes reset parameters Aspose.Cells | reset worksheet panes before new freeze Aspose.Cells | clear splits and frozen panes C# Aspose.Cells | apply new freeze configuration after pane reset Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The program loads an Excel workbook, accesses the first worksheet, removes any existing split or freeze panes by calling FreezePanes with all zero parameters, then freezes the first row and first column, and finally saves the modified workbook to a new file.
-class Program
+namespace ResetPanesDemo
 {
-    static void Main()
+    // The example creates a workbook, applies an initial split and freeze, then demonstrates how to clear all splits and frozen panes by calling RemoveSplit and FreezePanes(0,0,0,0). After resetting, a new freeze configuration is applied and the workbook is saved as ResetPanesDemo.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists before loading
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "DemoSheet";
+
+                // Populate some data so that split/freeze effects are visible
+                sheet.Cells["A1"].PutValue("Header");
+                for (int i = 1; i <= 30; i++)
+                {
+                    sheet.Cells[$"A{i + 1}"].PutValue($"Row {i}");
+                    sheet.Cells[$"B{i + 1}"].PutValue(i * 10);
+                }
+
+                // -----------------------------------------------------------------
+                // 2. Apply an initial split and freeze configuration
+                // -----------------------------------------------------------------
+                Console.WriteLine("Applying initial split and freeze...");
+
+                // Split the window (creates a horizontal/vertical split)
+                sheet.Split();
+
+                // Freeze panes at cell C3 (row index 2, column index 2) with 3 rows/columns frozen
+                sheet.FreezePanes("C3", 3, 3);
+
+                // Show the pane state after the initial configuration
+                Console.WriteLine($"PaneState after initial config: {sheet.PaneState}");
+
+                // -----------------------------------------------------------------
+                // 3. Reset all panes (clears splits and freezes)
+                // -----------------------------------------------------------------
+                Console.WriteLine("Resetting panes to clear all splits and freezes...");
+
+                // Remove any split window
+                sheet.RemoveSplit();
+
+                // Clear frozen panes by resetting freeze parameters to zero
+                sheet.FreezePanes(0, 0, 0, 0);
+
+                // Verify that the pane state is now Normal (no split/freeze)
+                Console.WriteLine($"PaneState after reset: {sheet.PaneState}");
+
+                // -----------------------------------------------------------------
+                // 4. Apply a new configuration after reset
+                // -----------------------------------------------------------------
+                Console.WriteLine("Applying new freeze configuration...");
+
+                // Freeze panes at row 2, column 2 with 2 rows and 2 columns frozen
+                sheet.FreezePanes(2, 2, 2, 2);
+
+                // Optionally, split the window again to demonstrate mixed usage
+                // sheet.Split(); // Uncomment if you also want a split after freezing
+
+                Console.WriteLine($"PaneState after new config: {sheet.PaneState}");
+
+                // -----------------------------------------------------------------
+                // 5. Save the workbook
+                // -----------------------------------------------------------------
+                string outputPath = "ResetPanesDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-
-            // Load the workbook from the input file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Clear any existing split or freeze panes
-            sheet.FreezePanes(0, 0, 0, 0);
-
-            // Freeze the first row and first column
-            sheet.FreezePanes(1, 1, 1, 1);
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Report any unexpected errors – no silent failures
+                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

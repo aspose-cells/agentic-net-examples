@@ -1,49 +1,66 @@
-// Title: Add a rectangle shape and set its Z‑order to bring it to the front in an Excel file using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# add rectangle shape and change ZOrderPosition | how to set shape Z-order in Excel with Aspose.Cells .NET | bring a worksheet shape to front using Aspose.Cells API | C# code to layer shapes in an Excel workbook with Aspose.Cells | Aspose.Cells shape layering example C#
-// Tags: add rectangle shape Aspose.Cells | set shape ZOrderPosition Aspose.Cells | worksheet shape front ordering | C# Excel shape layering | Aspose.Cells shape Z-order example
+// Title: How to change the Z‑order of a rectangle shape in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# move shape forward in a worksheet | Change Z order of a rectangle with Aspose.Cells Drawing API | Bring a shape to front after sending it to back using ToFrontOrBack | Adjust shape layering in an Excel file with Aspose.Cells .NET | Use ToFrontOrBack to reorder shapes in a workbook
+// Tags: Aspose.Cells shape Z-order | C# ToFrontOrBack method | Aspose.Cells rectangle layering | Excel workbook shape ordering .NET | Aspose.Cells Drawing API shape manipulation
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, adds a rectangle shape to the first worksheet, assigns its ZOrderPosition to the highest value to bring it forward, and saves the workbook as ShapeZOrder.xlsx.
-class Program
+namespace ZOrderDemo
 {
-    static void Main()
+    // The example creates a workbook, adds two rectangle shapes, uses the ToFrontOrBack method to send the foreground shape back and then bring it forward, and saves the file as ZOrderDemo.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // Add a first rectangle shape (will be the background shape)
+                // Parameters: upper left row, upper left column, top offset, left offset, height, width
+                Shape backgroundShape = worksheet.Shapes.AddRectangle(2, 0, 2, 0, 150, 150);
+                backgroundShape.Name = "BackgroundRect";
+                backgroundShape.Fill.FillType = FillType.Solid;
+                backgroundShape.Fill.SolidFill.Color = System.Drawing.Color.LightGray;
+                backgroundShape.Line.Weight = 1;
+                backgroundShape.Line.DashStyle = MsoLineDashStyle.Solid;
 
-            // Add a rectangle shape (row index 1, column index 0, offsetX 0, offsetY 0, width 100, height 50)
-            // The AddShape method returns the created Shape object
-            Shape shape = sheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle, // shape type
-                1,    // upper left row
-                0,    // upper left column
-                0,    // top offset (in pixels)
-                0,    // left offset (in pixels)
-                50,   // height (in pixels)
-                100); // width (in pixels)
+                // Add a second rectangle shape that will be placed on top of the first one
+                Shape foregroundShape = worksheet.Shapes.AddRectangle(3, 0, 3, 0, 150, 150);
+                foregroundShape.Name = "ForegroundRect";
+                foregroundShape.Fill.FillType = FillType.Solid;
+                foregroundShape.Fill.SolidFill.Color = System.Drawing.Color.CornflowerBlue;
+                foregroundShape.Line.Weight = 2;
+                foregroundShape.Line.DashStyle = MsoLineDashStyle.Solid;
 
-            // Bring the shape to the front by setting a high Z‑order position
-            shape.ZOrderPosition = sheet.Shapes.Count; // highest Z‑order
+                // At this point both shapes have the same Z‑order (the second added shape is already on top).
+                // To demonstrate Z‑order manipulation, we will send the foreground shape to the back
+                // and then bring it forward again.
 
-            // Define output file path
-            string outputPath = "ShapeZOrder.xlsx";
+                // Send the foreground shape 1 position back (negative orders)
+                foregroundShape.ToFrontOrBack(-1);
+                Console.WriteLine("Foreground shape sent to back.");
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Bring the foreground shape 2 positions forward (positive orders)
+                // Since there are only two shapes, this will place it at the very front.
+                foregroundShape.ToFrontOrBack(2);
+                Console.WriteLine("Foreground shape brought to front.");
+
+                // Save the workbook to a file
+                string outputPath = "ZOrderDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                // Output any unexpected errors
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

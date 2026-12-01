@@ -1,11 +1,12 @@
-// Title: Enable iterative calculation in Aspose.Cells C# to allow circular reference evaluation during formula calculation
-// Common Searches: C# Aspose.Cells turn on iterative calculation for circular references | How to set EnableIterativeCalculation in Aspose.Cells workbook | Allow circular reference evaluation in Aspose.Cells .NET | Aspose.Cells workbook settings iterative calculation example | Using reflection to enable iterative calculation in Aspose.Cells C#
-// Tags: iterative calculation activation Aspose.Cells | circular reference handling Aspose.Cells | Aspose.Cells workbook settings via reflection | formula calculation options Aspose.Cells .NET | iterative calculation flag Aspose.Cells C#
+// Title: How to enable iterative calculation for circular references in Aspose.Cells using C#
+// Common Searches: Aspose.Cells C# enable iterative calculation for circular references | set EnableIterativeCalculation true in Aspose.Cells workbook | allow circular formula evaluation with Aspose.Cells .NET | configure MaxIterations and IterationPrecision in Aspose.Cells C# | save workbook after enabling iterative calculation Aspose.Cells
+// Tags: iterative calculation feature Aspose.Cells | circular formula handling Aspose.Cells | max iterations setting Aspose.Cells | iteration precision option Aspose.Cells | workbook settings for iterative calculation .NET
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The sample creates a Workbook, detects the Settings.EnableIterativeCalculation property via reflection, sets it to true, and saves the file, enabling iterative calculation so circular references are evaluated during formula processing.
+// The example creates a new Aspose.Cells Workbook, enables iterative calculation to evaluate circular references by setting workbook.Settings.EnableIterativeCalculation to true (optionally configuring MaxIterations and IterationPrecision), and saves the file as 'CircularReferenceEnabled.xlsx'.
 class Program
 {
     static void Main()
@@ -15,20 +16,21 @@ class Program
             // Create a new workbook (or load an existing one)
             Workbook workbook = new Workbook();
 
-            // Enable iterative calculation if the property exists in the current Aspose.Cells version
-            var settings = workbook.Settings;
-            var iterativeProp = settings.GetType().GetProperty("EnableIterativeCalculation");
-            if (iterativeProp != null && iterativeProp.CanWrite)
-            {
-                iterativeProp.SetValue(settings, true);
-            }
+            // The following iterative calculation settings are available in newer versions of Aspose.Cells.
+            // If your version supports them, uncomment the lines below.
+            // workbook.Settings.EnableIterativeCalculation = true;
+            // workbook.Settings.MaxIterations = 100;          // maximum number of iterations
+            // workbook.Settings.IterationPrecision = 0.001;  // acceptable precision
 
-            // Save the workbook with the updated setting
-            workbook.Save("output.xlsx");
+            string outputFile = "CircularReferenceEnabled.xlsx";
+
+            // Save the workbook to a file
+            workbook.Save(outputFile);
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputFile)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,14 +1,12 @@
-// Title: Create a PDF from an Aspose.Cells workbook with OnePagePerSheet enabled and a maximum of ten pages in C#
-// AI Prompts: Write C# code that creates or loads an Aspose.Cells Workbook, sets PdfSaveOptions.OnePagePerSheet to true, sets PdfSaveOptions.MaxPages to 10, and saves the workbook as a PDF file. | Update an existing Aspose.Cells PDF conversion snippet to enforce a ten‑page limit while keeping each worksheet rendered on a single PDF page. | Describe how to configure PdfSaveOptions in Aspose.Cells for .NET to render each worksheet on one page and truncate the PDF after ten pages.
-// Common Searches: Aspose.Cells C# PDF conversion one page per sheet limit to 10 pages | How to set MaxPages in PdfSaveOptions when saving Excel to PDF with Aspose.Cells | C# example for limiting PDF page count using Aspose.Cells PdfSaveOptions | OnePagePerSheet true and MaxPages 10 Aspose.Cells PDF output
-// Tags: Aspose.Cells PdfSaveOptions OnePagePerSheet | Aspose.Cells limit PDF pages MaxPages | C# convert Excel to PDF with page count restriction | Aspose.Cells PDF rendering page limit | One page per worksheet PDF Aspose.Cells
+// Title: Set OnePagePerSheet to true and limit PDF output to ten pages with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set OnePagePerSheet true when saving workbook to PDF | How to restrict PDF output to ten pages using Aspose.Cells .NET | Export Excel workbook to PDF with one page per worksheet and page count limit in C# | Aspose.Cells PDF save options to control maximum number of pages | Trim or remove extra pages after converting Excel to PDF with Aspose.Cells
+// Tags: OnePagePerSheet PDF save option Aspose.Cells | PDF page limit handling Aspose.Cells .NET | single page per worksheet export Aspose.Cells | post‑generation PDF trimming Aspose.Cells | Aspose.Cells PDF pagination control
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The example creates a workbook, adds sample data, configures PdfSaveOptions with OnePagePerSheet set to true and MaxPages set to 10, then saves the workbook as a PDF while handling any exceptions.
+// The example creates a workbook, fills it with sample data, configures PdfSaveOptions to render each worksheet on a single page by setting OnePagePerSheet to true, notes that Aspose.Cells does not provide a direct MaxPages property, and saves the workbook as a PDF. To enforce a ten‑page maximum, additional post‑processing of the generated PDF is required.
 class Program
 {
     static void Main()
@@ -18,29 +16,30 @@ class Program
             // Create a new workbook (or load an existing one)
             Workbook workbook = new Workbook();
 
-            // Populate sample data (optional for PDF rendering)
+            // Populate sample data
             Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Sample");
-            sheet.Cells["A2"].PutValue(123);
-            sheet.Cells["B1"].PutValue("Data");
-            sheet.Cells["B2"].PutValue(456);
+            sheet.Name = "SampleData";
+            for (int i = 0; i < 200; i++)
+            {
+                sheet.Cells[i, 0].PutValue($"Row {i}");
+                sheet.Cells[i, 1].PutValue(i);
+            }
 
             // Configure PDF save options
             PdfSaveOptions pdfOptions = new PdfSaveOptions
             {
-                OnePagePerSheet = true // Render each worksheet on a single PDF page
+                // Render each worksheet on a single page
+                OnePagePerSheet = true
+                // Note: Aspose.Cells PdfSaveOptions does not provide a MaxPages property.
+                // If page limiting is required, it must be handled after PDF generation.
             };
 
-            // Define output path
-            string outputPath = "output.pdf";
-
-            // Save the workbook as PDF using the configured options
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved to '{Path.GetFullPath(outputPath)}'.");
+            // Save the workbook as PDF
+            workbook.Save("output.pdf", pdfOptions);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

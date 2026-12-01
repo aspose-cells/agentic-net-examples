@@ -1,88 +1,99 @@
-// Title: Sort pivot table field items with a custom order defined by a string list using Aspose.Cells for .NET (C#)
-// Common Searches: c# Aspose.Cells custom sort order for pivot table field items | how to rank pivot field values with a predefined string list in Aspose.Cells | dictionary based row sorting in Excel using Aspose.Cells .NET | apply custom string ranking to worksheet data with Aspose.Cells C# | set custom sequence for pivot table items programmatically with Aspose.Cells
-// Tags: custom pivot field sorting Aspose.Cells | dictionary driven sort order Excel .NET | string list ranking for worksheet rows | C# Aspose.Cells custom field sequence | Excel workbook custom order using Aspose.Cells
+// Title: How to sort Excel rows by a predefined priority list (High, Medium, Low) using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells custom sort rows based on a string array | Sort worksheet data by custom order list in Aspose.Cells .NET | Apply priority ranking to an Excel column with Aspose.Cells C# | Case‑insensitive custom sort implementation using Aspose.Cells | Save worksheet after custom priority sorting to XLSX with Aspose.Cells | Dictionary lookup for custom sort order in Aspose.Cells example
+// Tags: custom string list sorting Aspose.Cells | priority order sorting Excel C# | dictionary rank lookup Aspose.Cells | write sorted data to XLSX Aspose.Cells | case-insensitive custom sort Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.Collections.Generic;
-using System.IO;
+using Aspose.Cells;
 
-// The example creates a workbook, fills a column with items (High, Medium, Low) and auxiliary data, defines a case‑insensitive dictionary that maps each item to a custom rank, extracts rows into a list, sorts the list according to the dictionary values (unmatched items go to the end), writes the sorted rows back, and saves the file as CustomSorted.xlsx.
-class Program
+namespace CustomSortDemo
 {
-    static void Main()
+    // The example creates a workbook, fills it with ID and Priority columns, defines a custom priority array (High, Medium, Low), builds a case‑insensitive dictionary to map each priority to a rank, extracts rows into a list of tuples, sorts the list using the dictionary ranks, writes the sorted rows back to the worksheet, prints the sorted result, and saves the workbook as CustomSortedData.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate sample data (first column will be sorted)
-            string[] items = { "Medium", "Low", "High", "Medium", "Low", "High" };
-            for (int i = 0; i < items.Length; i++)
-            {
-                sheet.Cells[i, 0].PutValue(items[i]);   // field item
-                sheet.Cells[i, 1].PutValue(i + 1);      // auxiliary data
-            }
-
-            // Define custom order
-            var customOrder = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
-            {
-                { "High", 0 },
-                { "Medium", 1 },
-                { "Low", 2 }
-            };
-
-            // Determine the used range
-            int lastRow = sheet.Cells.MaxDataRow;
-            int lastCol = sheet.Cells.MaxDataColumn;
-
-            // Collect rows into a list for sorting
-            var rows = new List<(string key, object[] values)>();
-            for (int r = 0; r <= lastRow; r++)
-            {
-                string key = sheet.Cells[r, 0].StringValue;
-                object[] values = new object[lastCol + 1];
-                for (int c = 0; c <= lastCol; c++)
-                {
-                    values[c] = sheet.Cells[r, c].Value;
-                }
-                rows.Add((key, values));
-            }
-
-            // Sort rows using the custom order
-            rows.Sort((a, b) =>
-            {
-                int orderA = customOrder.ContainsKey(a.key) ? customOrder[a.key] : int.MaxValue;
-                int orderB = customOrder.ContainsKey(b.key) ? customOrder[b.key] : int.MaxValue;
-                return orderA.CompareTo(orderB);
-            });
-
-            // Write sorted data back to the worksheet
-            for (int r = 0; r < rows.Count; r++)
-            {
-                for (int c = 0; c <= lastCol; c++)
-                {
-                    sheet.Cells[r, c].PutValue(rows[r].values[c]);
-                }
-            }
-
-            // Save the workbook
-            string outputPath = "CustomSorted.xlsx";
             try
             {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Populate sample data with a header and a column that will be sorted
+                sheet.Cells["A1"].PutValue("ID");
+                sheet.Cells["B1"].PutValue("Priority");
+
+                // Sample rows (unsorted)
+                sheet.Cells["A2"].PutValue(1);
+                sheet.Cells["B2"].PutValue("Medium");
+
+                sheet.Cells["A3"].PutValue(2);
+                sheet.Cells["B3"].PutValue("Low");
+
+                sheet.Cells["A4"].PutValue(3);
+                sheet.Cells["B4"].PutValue("High");
+
+                sheet.Cells["A5"].PutValue(4);
+                sheet.Cells["B5"].PutValue("Low");
+
+                sheet.Cells["A6"].PutValue(5);
+                sheet.Cells["B6"].PutValue("Medium");
+
+                sheet.Cells["A7"].PutValue(6);
+                sheet.Cells["B7"].PutValue("High");
+
+                // Define the custom sort order list
+                string[] customPriorityOrder = new[] { "High", "Medium", "Low" };
+
+                // Build a dictionary for quick lookup of priority rank
+                var priorityRank = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                for (int i = 0; i < customPriorityOrder.Length; i++)
+                {
+                    priorityRank[customPriorityOrder[i]] = i;
+                }
+
+                // Extract data rows into a list
+                var dataRows = new List<(int Id, string Priority)>();
+                for (int row = 1; row <= 6; row++) // rows 2‑7 (zero‑based index 1‑6)
+                {
+                    int id = sheet.Cells[row, 0].IntValue;
+                    string priority = sheet.Cells[row, 1].StringValue;
+                    dataRows.Add((id, priority));
+                }
+
+                // Sort using the custom priority order
+                dataRows.Sort((x, y) =>
+                {
+                    int rankX = priorityRank.ContainsKey(x.Priority) ? priorityRank[x.Priority] : int.MaxValue;
+                    int rankY = priorityRank.ContainsKey(y.Priority) ? priorityRank[y.Priority] : int.MaxValue;
+                    return rankX.CompareTo(rankY);
+                });
+
+                // Write the sorted data back to the worksheet
+                for (int i = 0; i < dataRows.Count; i++)
+                {
+                    sheet.Cells[i + 1, 0].PutValue(dataRows[i].Id);
+                    sheet.Cells[i + 1, 1].PutValue(dataRows[i].Priority);
+                }
+
+                // Output the sorted result to the console
+                Console.WriteLine("Sorted data based on custom priority order:");
+                for (int row = 1; row <= 6; row++) // skip header row
+                {
+                    int id = sheet.Cells[row, 0].IntValue;
+                    string priority = sheet.Cells[row, 1].StringValue;
+                    Console.WriteLine($"ID: {id}, Priority: {priority}");
+                }
+
+                // Save the workbook to verify the result in Excel
+                string outputPath = "CustomSortedData.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"\nWorkbook saved to '{outputPath}'.");
             }
-            catch (Exception saveEx)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

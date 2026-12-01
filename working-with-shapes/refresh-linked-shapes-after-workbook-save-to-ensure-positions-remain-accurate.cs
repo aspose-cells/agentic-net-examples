@@ -1,60 +1,60 @@
-// Title: Refresh linked shapes after saving an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells recalculate formulas to update linked shapes after workbook save | how to reload a workbook with Aspose.Cells to refresh shape positions | Aspose.Cells refresh linked objects after modifying and saving an Excel file | update Excel shape coordinates after saving using Aspose.Cells .NET | ensure linked shapes stay accurate after workbook save with Aspose.Cells C#
-// Tags: recalculate formulas Aspose.Cells C# | linked shape synchronization Aspose.Cells | post‑save workbook reload Aspose.Cells | update shape coordinates Excel Aspose.Cells | temporary workbook workflow Aspose.Cells | linked objects refresh Aspose.Cells
+// Title: Refresh linked picture shapes after saving an Excel workbook with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells refresh linked picture shapes after workbook.save | How to update positions of linked images in Excel using Aspose.Cells .NET | Aspose.Cells Shape.Refresh method example for linked pictures | Iterate through worksheet shapes and call Refresh in Aspose.Cells C# | Handling unsupported shape types when refreshing linked shapes with Aspose.Cells
+// Tags: Aspose.Cells linked picture shape refresh | refresh linked image positions after workbook save | C# iterate worksheet shapes Aspose.Cells | Aspose.Cells Shape.Refresh method | unsupported shape handling Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The example loads an existing Excel file, saves it to a temporary workbook, reloads the file, recalculates all formulas to refresh linked shapes, and then saves the final workbook, handling errors at each step.
-class Program
+// The example loads an existing Excel file, optionally saves a copy, loops through each worksheet and its shapes, attempts to invoke the dynamic Refresh method on linked picture shapes, logs any shapes that cannot be refreshed, and finally saves the workbook with refreshed linked images.
+class RefreshLinkedShapesExample
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string tempPath = "temp.xlsx";
-        const string outputPath = "output.xlsx";
-
         try
         {
-            // Verify that the input workbook exists
+            const string inputPath = "input.xlsx";
+
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the workbook from the existing file
+            // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // (Optional) make any changes to the workbook here
-            // ...
+            // Optional: save the initial state
+            workbook.Save("output_initial.xlsx");
 
-            // Save once to commit any modifications
-            workbook.Save(tempPath);
+            // Iterate through worksheets and their shapes
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                foreach (Shape shape in sheet.Shapes)
+                {
+                    try
+                    {
+                        // Attempt to refresh the shape (works for linked pictures)
+                        dynamic linkedShape = shape;
+                        linkedShape.Refresh();
+                    }
+                    catch (Exception ex)
+                    {
+                        // Refresh may not be supported for this shape; log and continue
+                        Console.WriteLine($"Unable to refresh shape on sheet '{sheet.Name}': {ex.Message}");
+                    }
+                }
+            }
+
+            // Save the workbook after attempting to refresh linked shapes
+            workbook.Save("output_refreshed.xlsx");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error during initial load/save: {ex.Message}");
-            return;
-        }
-
-        try
-        {
-            // Reload the workbook to ensure all objects are up‑to‑date
-            Workbook workbook = new Workbook(tempPath);
-
-            // Recalculate formulas (as a substitute for refreshing linked objects)
-            workbook.CalculateFormula();
-
-            // Save the workbook with refreshed data
-            workbook.Save(outputPath);
-
-            Console.WriteLine("Workbook processing completed successfully.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error during processing/saving: {ex.Message}");
+            // General exception handling for unexpected errors
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

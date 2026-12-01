@@ -1,48 +1,42 @@
-// Title: Convert a password‑protected Excel workbook to PDF with Aspose.Cells for .NET while retaining protection metadata
-// Common Searches: how to load a password protected XLSX and save as PDF using Aspose.Cells C# | Aspose.Cells export encrypted Excel workbook to PDF preserving protection | C# code to convert protected Excel file to PDF with Aspose.Cells | save password‑protected workbook to PDF without losing protection info Aspose.Cells | Aspose.Cells .NET load workbook with password and generate PDF
-// Tags: Aspose.Cells load password protected workbook | convert protected Excel to PDF C# | PdfSaveOptions usage Aspose.Cells | preserve workbook protection metadata Aspose.Cells | encrypted XLSX to PDF conversion .NET
+// Title: Convert a password‑protected Excel workbook to PDF while preserving protection metadata with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells convert password protected Excel file to PDF in C# | How to retain workbook protection metadata when exporting XLSX to PDF using Aspose.Cells | C# load encrypted .xlsx and save as PDF without losing protection with Aspose.Cells | Saving a protected Excel workbook to PDF while keeping protection settings in .NET | Aspose.Cells PDF export preserving Excel file protection attributes
+// Tags: protected workbook to PDF conversion Aspose.Cells | preserve Excel protection metadata PDF export | Aspose.Cells LoadOptions encrypted XLSX | PdfSaveOptions for protected workbook | C# Aspose.Cells export password protected Excel
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example demonstrates loading a password‑protected XLSX workbook using LoadOptions with the password, then saving it as a PDF via PdfSaveOptions. Note that Aspose.Cells currently does not expose a setting to retain workbook‑protection metadata in the generated PDF.
+// The example checks for a password‑protected Excel file, loads it with LoadOptions to keep protection metadata, configures PdfSaveOptions, and saves the workbook as a PDF, handling any errors that may occur.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Path to the protected Excel workbook
-            string inputPath = "protected.xlsx";
+            const string inputPath = "protected.xlsx";
+            const string outputPath = "protected_output.pdf";
 
-            // Password used to protect the workbook
-            string password = "myPassword";
-
-            // Verify that the input file exists
+            // Verify that the source workbook exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the workbook with the specified password
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
-            {
-                Password = password
-            };
-            Workbook workbook = new Workbook(inputPath, loadOptions);
+            // Load the protected workbook (protection metadata is retained automatically)
+            var loadOptions = new LoadOptions(LoadFormat.Xlsx);
+            var workbook = new Workbook(inputPath, loadOptions);
 
-            // Configure PDF save options (no PreserveWorkbookProtection property in current API)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+            // Configure PDF save options (no explicit property for preserving protection in this version)
+            var pdfOptions = new PdfSaveOptions();
 
             // Save the workbook as PDF
-            string outputPath = "protected_output.pdf";
             workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved to PDF: {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
+            // Log any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

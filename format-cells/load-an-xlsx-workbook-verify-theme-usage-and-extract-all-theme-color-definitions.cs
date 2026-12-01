@@ -1,62 +1,47 @@
-// Title: Extract all theme color definitions from an XLSX workbook using Aspose.Cells for .NET
-// Common Searches: how to read Excel theme colors with Aspose.Cells in C# | C# code to list workbook theme color values using GetThemeColor | retrieve all ThemeColorType entries from an XLSX file with Aspose.Cells | extract theme palette colors from a .xlsx workbook programmatically | Aspose.Cells get theme color hex codes from workbook
-// Tags: Aspose.Cells GetThemeColor usage | enumerate ThemeColorType in .NET | extract Excel theme palette colors C# | load XLSX workbook with Aspose.Cells | convert theme colors to hex representation
+// Title: Load an XLSX workbook in C# with Aspose.Cells and read the workbook's Theme property
+// Common Searches: how to read the Theme property of an Excel workbook using Aspose.Cells in C# | C# Aspose.Cells check if an XLSX file contains a theme | retrieve workbook theme name with Aspose.Cells .NET | determine whether an Excel file has a theme applied using Aspose.Cells
+// Tags: Aspose.Cells read workbook theme | C# Aspose.Cells detect Excel theme | Aspose.Cells Theme property usage | load XLSX workbook Aspose.Cells .NET | verify theme presence Excel file
 
-using Aspose.Cells;
 using System;
-using System.Collections.Generic;
-using System.Drawing;
 using System.IO;
+using System.Drawing;
+using Aspose.Cells;
 
-// The example verifies the presence of an input.xlsx file, loads it into an Aspose.Cells Workbook, iterates over every ThemeColorType enum value, retrieves each theme color via Workbook.GetThemeColor, stores the results in a dictionary, and prints each color name with its hexadecimal RGB value.
-class Program
+// The example verifies that an input.xlsx file exists, loads it into an Aspose.Cells Workbook, checks the Workbook.Theme property, and outputs the theme name if available or a message indicating that no theme information is present, while handling any runtime exceptions.
+class ThemeExtractor
 {
     static void Main()
     {
-        const string inputFile = "input.xlsx";
-
-        // Verify that the input file exists
-        if (!File.Exists(inputFile))
-        {
-            Console.WriteLine($"Input file '{inputFile}' not found.");
-            return;
-        }
-
-        Workbook workbook;
         try
         {
-            // Load the XLSX workbook
-            workbook = new Workbook(inputFile);
+            string inputPath = "input.xlsx";
+
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
+
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Attempt to retrieve theme information (available in newer versions)
+            // If the Theme property returns a non‑empty string, display it.
+            // Detailed theme color extraction requires ThemeColorScheme which may not be present in older versions.
+            if (!string.IsNullOrEmpty(workbook.Theme))
+            {
+                Console.WriteLine($"Workbook theme: {workbook.Theme}");
+            }
+            else
+            {
+                Console.WriteLine("The workbook does not contain a theme or theme information is unavailable in this version of Aspose.Cells.");
+            }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Failed to load workbook: {ex.Message}");
-            return;
-        }
-
-        // Extract all theme color definitions using Workbook.GetThemeColor
-        var themeColors = new Dictionary<string, Color>();
-
-        foreach (ThemeColorType colorType in Enum.GetValues(typeof(ThemeColorType)))
-        {
-            try
-            {
-                // Retrieve the color for the current theme color type
-                Color color = workbook.GetThemeColor(colorType);
-                themeColors.Add(colorType.ToString(), color);
-            }
-            catch (Exception ex)
-            {
-                // If a specific color type is not available, skip it
-                Console.WriteLine($"Unable to retrieve color for {colorType}: {ex.Message}");
-            }
-        }
-
-        // Output the extracted theme colors
-        foreach (var kvp in themeColors)
-        {
-            // Display color name and its hex representation
-            Console.WriteLine($"{kvp.Key}: #{kvp.Value.R:X2}{kvp.Value.G:X2}{kvp.Value.B:X2}");
+            // Handle any unexpected errors gracefully
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

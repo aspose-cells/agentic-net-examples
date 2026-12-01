@@ -1,59 +1,75 @@
-// Title: Load an Excel workbook from a FileStream, edit cells, set a SUM formula, and recalculate all formulas with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# load workbook from FileStream and recalculate formulas after editing cells | How to modify cell values and set a SUM formula using Aspose.Cells before saving | Recalculate all formulas in an Excel file after updating data with Aspose.Cells .NET | Save an Aspose.Cells workbook to a new file stream after changing cells | Create a blank workbook when the source file is missing and process it with Aspose.Cells
-// Tags: load workbook via filestream Aspose.Cells | edit cells and assign formula Aspose.Cells C# | Workbook.CalculateFormula method usage | save workbook to output stream Aspose.Cells | initialize workbook if source file absent Aspose.Cells
+// Title: Load an Excel workbook from a Stream, modify cells, and recalculate all formulas with Aspose.Cells for .NET
+// Common Searches: how to load an Excel file from a FileStream using Aspose.Cells in C# | updating cell values and triggering formula recalculation with Aspose.Cells Workbook.CalculateFormula | saving a modified workbook after changing cells with Aspose.Cells .NET | example code for processing an Excel stream and recalculating formulas programmatically | Aspose.Cells recalculate all formulas after editing cells in C#
+// Tags: load workbook from stream Aspose.Cells | modify cell values C# Aspose.Cells | recalculate formulas Workbook.CalculateFormula | save workbook to file Aspose.Cells | process Excel stream .NET
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The example checks for an input.xlsx file, creates a blank workbook if it doesn't exist, loads the workbook from a FileStream, updates cells A1 and B2, assigns a SUM formula to C3, recalculates all formulas with Workbook.CalculateFormula, and saves the result to output.xlsx using another FileStream.
-class Program
+// This example demonstrates loading an Excel workbook from a Stream using Aspose.Cells for .NET, updating specific cells (e.g., writing text to A1 and a number to B2), invoking Workbook.CalculateFormula to recalculate every formula in the workbook, and then saving the modified file as 'ModifiedWorkbook.xlsx' while handling potential exceptions.
+public class WorkbookProcessor
 {
-    static void Main()
+    /// <param name="fileStream">Stream containing the Excel file.</param>
+    public void ProcessWorkbook(Stream fileStream)
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Load the workbook from the provided file stream
+            Workbook workbook = new Workbook(fileStream);
 
-            // Ensure the input file exists; create a blank workbook if it does not.
-            if (!File.Exists(inputPath))
-            {
-                var tempWb = new Workbook();
-                tempWb.Save(inputPath, SaveFormat.Xlsx);
-            }
+            // Access the first worksheet (index 0)
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Load workbook from a file stream
-            using (FileStream inputStream = new FileStream(inputPath, FileMode.Open, FileAccess.Read))
-            {
-                // Create Workbook instance from the stream
-                Workbook workbook = new Workbook(inputStream);
+            // Modify cells – example: write text to A1 and a number to B2
+            sheet.Cells["A1"].PutValue("Hello, Aspose!");
+            sheet.Cells["B2"].PutValue(12345);
 
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
+            // Recalculate all formulas in the workbook after the changes
+            workbook.CalculateFormula();
 
-                // Modify some cells
-                sheet.Cells["A1"].PutValue("Hello World");   // Text value
-                sheet.Cells["B2"].PutValue(12345);           // Numeric value
-
-                // Set a formula (use the Formula property for compatibility)
-                sheet.Cells["C3"].Formula = "=SUM(B2:B10)";
-
-                // Recalculate all formulas in the workbook
-                workbook.CalculateFormula();
-
-                // Save the modified workbook to a new file stream
-                using (FileStream outputStream = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
-                {
-                    workbook.Save(outputStream, SaveFormat.Xlsx);
-                }
-            }
-
-            Console.WriteLine("Workbook processed and saved to '{0}'.", outputPath);
+            // Save the modified workbook to a new file
+            string outputPath = "ModifiedWorkbook.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("Error: " + ex.Message);
+            Console.Error.WriteLine($"Error processing workbook: {ex.Message}");
+        }
+    }
+}
+
+public class Program
+{
+    public static void Main(string[] args)
+    {
+        // Expect input file path as first argument
+        if (args.Length == 0)
+        {
+            Console.Error.WriteLine("Please provide the path to the input Excel file as an argument.");
+            return;
+        }
+
+        string inputPath = args[0];
+
+        // Verify the input file exists
+        if (!File.Exists(inputPath))
+        {
+            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            return;
+        }
+
+        try
+        {
+            using (FileStream fs = new FileStream(inputPath, FileMode.Open, FileAccess.Read))
+            {
+                WorkbookProcessor processor = new WorkbookProcessor();
+                processor.ProcessWorkbook(fs);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Unexpected error: {ex.Message}");
         }
     }
 }

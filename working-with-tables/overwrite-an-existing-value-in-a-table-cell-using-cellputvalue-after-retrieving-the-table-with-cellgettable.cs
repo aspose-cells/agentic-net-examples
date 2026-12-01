@@ -1,14 +1,13 @@
-// Title: Overwrite a cell value in an Excel ListObject table using Cell.PutValue after retrieving it with Cell.GetTable (C# Aspose.Cells)
-// AI Prompts: Retrieve the ListObject that contains a specific cell via Cell.GetTable, then assign a new value to the desired data cell using Cell.PutValue and save the workbook. | Change the value of the second row, second column inside a table's DataRange by accessing the ListObject and invoking PutValue on the target cell. | Programmatically update any cell within an Aspose.Cells table: locate the table with GetTable, modify the cell with PutValue, and write the changes to a new file.
-// Common Searches: Aspose.Cells C# how to update a value in a ListObject table cell | using Cell.GetTable to modify a specific cell in an Excel table with Aspose | C# replace data in a table row using Aspose.Cells PutValue method | change cell value inside Excel table programmatically with Aspose.Cells .NET | retrieve table from cell A2 and edit its contents Aspose.Cells
-// Tags: Cell.GetTable obtain ListObject | Cell.PutValue modify table cell | Aspose.Cells update ListObject data | C# edit Excel table cell | Aspose.Cells overwrite table entry
+// Title: Update a specific Excel table cell using Cell.PutValue after locating its ListObject with Cell.GetTable in Aspose.Cells for .NET
+// Common Searches: how to change a cell value inside an Excel table using Aspose.Cells C# | using Cell.GetTable to find the ListObject and then update the cell with PutValue | replace existing data in a ListObject row cell programmatically with Aspose.Cells | Aspose.Cells C# overwrite value of a table cell after checking if it belongs to a table | C# sample to modify a table cell only when the cell is part of a ListObject
+// Tags: Cell.GetTable retrieve ListObject | Cell.PutValue update table cell | Aspose.Cells modify Excel table cell | C# overwrite ListObject cell value | check cell belongs to table Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-// The example creates a simple workbook with a table if it does not exist, loads the file, uses Cell.GetTable to get the ListObject containing cell A2, updates the value of the second data row and column to "New Value" with Cell.PutValue, and saves the modified workbook as output.xlsx.
+// The example loads an existing workbook, accesses cell B2, uses Cell.GetTable to obtain the containing ListObject, overwrites the cell's value with Cell.PutValue when the cell is part of a table, and saves the modified workbook to a new file.
 class Program
 {
     static void Main()
@@ -18,38 +17,37 @@ class Program
             string inputPath = "input.xlsx";
             string outputPath = "output.xlsx";
 
-            // Ensure the input file exists; create a simple workbook if it doesn't.
             if (!File.Exists(inputPath))
             {
-                Workbook tempWb = new Workbook();
-                Worksheet tempWs = tempWb.Worksheets[0];
-                tempWs.Cells["A1"].PutValue("Header1");
-                tempWs.Cells["B1"].PutValue("Header2");
-                tempWs.Cells["A2"].PutValue("Old Value1");
-                tempWs.Cells["B2"].PutValue("Old Value2");
-                // Create a table covering A1:B2 (hasHeaders = true)
-                tempWs.ListObjects.Add(0, 0, 2, 2, true);
-                tempWb.Save(inputPath);
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
             }
 
-            // Load the existing workbook
+            // Load the workbook from the existing file
             Workbook workbook = new Workbook(inputPath);
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Retrieve the table that contains cell A2
-            ListObject table = sheet.Cells["A2"].GetTable();
+            // Choose a cell that may be part of a table (e.g., B2)
+            Cell cell = worksheet.Cells["B2"];
 
+            // Retrieve the table (ListObject) that contains this cell
+            ListObject table = cell.GetTable();
+
+            // If the cell belongs to a table, overwrite its value
             if (table != null)
             {
-                // Access a specific cell inside the table (row 2, column 2 of the data range)
-                Cell targetCell = table.DataRange[1, 1];
-                targetCell.PutValue("New Value");
+                cell.PutValue("Updated Value");
+            }
+            else
+            {
+                Console.WriteLine("Cell B2 is not part of any table.");
             }
 
-            // Save the workbook with the updated value
+            // Save the modified workbook
             workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {

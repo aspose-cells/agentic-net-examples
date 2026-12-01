@@ -1,59 +1,69 @@
-// Title: Set PivotTable data fields to use the Average consolidation function with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# change pivot table data field aggregation to average | How to apply average consolidation function to existing PivotTable using Aspose.Cells .NET | Update Excel PivotTable data fields to average values programmatically with Aspose.Cells | C# code to set PivotTable data field function to Average in Aspose.Cells | Modify PivotTable aggregation method to average in a workbook with Aspose.Cells for .NET
-// Tags: set pivot table data field average Aspose.Cells | pivot table consolidation function average .NET | modify pivot table aggregation C# | Aspose.Cells change data field function | average aggregation in Excel pivot using Aspose.Cells
+// Title: Change PivotTable data field aggregation to Average using Aspose.Cells for .NET (C#)
+// Common Searches: how to set pivot table data field aggregation to average in C# with Aspose.Cells | Aspose.Cells set ConsolidationFunction.Average for Excel pivot tables | C# example of updating pivot table calculations to average using Aspose.Cells | modify pivot table data fields to average consolidation function in .NET | sample code to change pivot table aggregation method to average with Aspose.Cells
+// Tags: Aspose.Cells pivot table aggregation average | C# set ConsolidationFunction.Average | update Excel pivot data fields Aspose.Cells | modify pivot table calculations .NET | change pivot table data field function C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;   // Required for PivotTable and PivotField classes
+using Aspose.Cells.Pivot;
 
-// The program loads an existing Excel workbook, verifies that the first worksheet contains a PivotTable, iterates over each data field of that PivotTable, sets the field's Function property to ConsolidationFunction.Average, and saves the modified workbook to a new file.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an existing workbook, checks for worksheets and a pivot table, iterates over the pivot table's data fields, sets each field's ConsolidationFunction to Average, and saves the workbook with the updated aggregation settings.
+    class Program
     {
-        const string inputFile = "input.xlsx";
-        const string outputFile = "output.xlsx";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputFile))
+        static void Main()
         {
-            Console.WriteLine($"Error: Input file '{inputFile}' was not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputFile);
-
-            // Access the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one PivotTable
-            if (worksheet.PivotTables.Count == 0)
+            try
             {
-                Console.WriteLine("No PivotTables found on the first worksheet.");
-                return;
+                const string inputPath = "input.xlsx";
+                const string outputPath = "output.xlsx";
+
+                // Verify that the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file '{inputPath}' not found.");
+                    return;
+                }
+
+                // Load the existing workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Ensure the workbook contains at least one worksheet
+                if (workbook.Worksheets.Count == 0)
+                {
+                    Console.WriteLine("The workbook does not contain any worksheets.");
+                    return;
+                }
+
+                // Access the first worksheet (adjust index if needed)
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Ensure the worksheet contains at least one pivot table
+                if (worksheet.PivotTables.Count == 0)
+                {
+                    Console.WriteLine("No pivot tables found in the selected worksheet.");
+                    return;
+                }
+
+                // Retrieve the first pivot table on the worksheet
+                PivotTable pivotTable = worksheet.PivotTables[0];
+
+                // Set the consolidation function of each data field to Average
+                foreach (PivotField dataField in pivotTable.DataFields)
+                {
+                    dataField.Function = ConsolidationFunction.Average;
+                }
+
+                // Save the workbook with the updated pivot table
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-
-            // Get the first PivotTable on the worksheet
-            PivotTable pivotTable = worksheet.PivotTables[0];
-
-            // Change the consolidation function of each data field to Average
-            foreach (PivotField dataField in pivotTable.DataFields)
+            catch (Exception ex)
             {
-                dataField.Function = ConsolidationFunction.Average;
+                // Catch any unexpected errors
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Save the modified workbook
-            workbook.Save(outputFile);
-            Console.WriteLine($"Workbook saved successfully as '{outputFile}'.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any runtime exceptions and display an error message
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

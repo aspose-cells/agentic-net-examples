@@ -1,25 +1,44 @@
-// Title: How to set an Excel worksheet's page orientation to landscape using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that uses Aspose.Cells to change the first worksheet's PageSetup orientation to Landscape and then saves the workbook. | Show the steps to configure a worksheet's print orientation to landscape in a .NET application with Aspose.Cells. | Generate a minimal Aspose.Cells example that sets a worksheet's page layout to landscape before exporting to an XLSX file.
-// Common Searches: asp.net set worksheet page orientation to landscape with Aspose.Cells | c# Aspose.Cells change page setup orientation to landscape for existing workbook | how to print an Excel sheet in landscape mode using Aspose.Cells .NET | programmatically set worksheet print orientation to landscape in C# Aspose.Cells
-// Tags: Aspose.Cells page orientation landscape | C# worksheet PageSetup orientation Aspose.Cells | Excel workbook landscape printing .NET | Aspose.Cells set worksheet print layout
+// Title: How to set an Excel worksheet’s page orientation to landscape using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set worksheet print orientation to landscape | Change page setup orientation to landscape in an Excel file with Aspose.Cells | C# code to make Excel worksheet print in landscape mode using Aspose.Cells | Set landscape page orientation for a specific worksheet in Aspose.Cells .NET | Programmatically set Excel worksheet orientation to landscape with Aspose.Cells API
+// Tags: Aspose.Cells worksheet page setup orientation | C# configure Excel print layout landscape | Aspose.Cells API set page orientation | Save workbook with landscape orientation .NET | Excel worksheet landscape printing Aspose.Cells
 
+using System;
 using Aspose.Cells;
 
-// Creates a new workbook (or loads one), accesses the first worksheet, sets its PageSetup.Orientation to Landscape, and saves the file as Result.xlsx.
+// Demonstrates creating a workbook, adding sample data, setting the worksheet’s page setup orientation to landscape, and saving the file as an .xlsx using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook (or load an existing one)
-        Workbook workbook = new Workbook(); // {CreateWorkbook}
+        try
+        {
+            // Create a new workbook (or you could load an existing file)
+            Workbook workbook = new Workbook();
 
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
+            worksheet.Name = "DataSheet";
 
-        // Set the page orientation to landscape for better wide data presentation
-        sheet.PageSetup.Orientation = PageOrientationType.Landscape;
+            // Add some sample data (optional, just to illustrate)
+            worksheet.Cells["A1"].PutValue("Item");
+            worksheet.Cells["B1"].PutValue("Quantity");
+            worksheet.Cells["A2"].PutValue("Apples");
+            worksheet.Cells["B2"].PutValue(10);
+            worksheet.Cells["A3"].PutValue("Oranges");
+            worksheet.Cells["B3"].PutValue(15);
 
-        // Save the workbook
-        workbook.Save("Result.xlsx"); // {SaveWorkbook}
+            // Set the page orientation of this worksheet to Landscape
+            worksheet.PageSetup.Orientation = PageOrientationType.Landscape;
+
+            // Save the workbook to a file
+            string outputFile = "LandscapeOrientation.xlsx";
+            workbook.Save(outputFile, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook saved successfully to '{outputFile}' with landscape orientation.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred: " + ex.Message);
+        }
     }
 }

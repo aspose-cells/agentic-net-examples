@@ -1,81 +1,40 @@
-// Title: How to duplicate an Excel worksheet and copy all shapes while preserving Z‑order using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that duplicates a worksheet, clears the automatically copied shapes, and re‑adds each shape with its original cell range and ZOrderPosition using Aspose.Cells. | Create a console program that loads a workbook, copies Sheet1 to a new sheet, iterates over sourceSheet.Shapes, adds each shape to the copy with AddCopy, and sets newShape.ZOrderPosition to match the source shape.
-// Common Searches: asp.net copy worksheet with shapes preserving layer order using Aspose.Cells | c# aspose.cells duplicate sheet and keep shape Z-order | how to retain shape stacking order when copying an Excel sheet with Aspose.Cells | copy Excel worksheet and preserve shape positions and ZOrderPosition in .NET
-// Tags: worksheet duplication with shape ZOrder Aspose.Cells | copy Excel sheet shapes preserving layering C# | Aspose.Cells AddCopy shape ZOrderPosition | clear auto‑copied shapes before re‑adding Aspose.Cells | preserve shape order when cloning worksheet
+// Title: Duplicate an Excel worksheet with shapes while keeping the original Z‑order using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells copy worksheet with shapes preserving Z-order in C# | C# duplicate Excel sheet and retain shape stacking order using Aspose.Cells | How to maintain shape Z-order when copying a worksheet with Aspose.Cells .NET | Copy worksheet including charts and shapes without losing Z-order Aspose.Cells | Programmatically clone Excel worksheet and keep shape order in .NET
+// Tags: Worksheet.Copy shape Z-order handling Aspose.Cells | duplicate sheet preserving shape hierarchy .NET | copy worksheet charts and shapes Aspose.Cells | shape stacking order preservation Aspose.Cells | clone Excel worksheet with shapes Aspose.Cells
 
-using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
+using System;
 
-// The example loads input.xlsx, creates a copy of Sheet1 named Sheet1_Copy, removes the shapes that Aspose.Cells copies automatically, then iterates through each shape on the original sheet, adds a copy to the new sheet with the same cell coordinates using AddCopy, and assigns the original ZOrderPosition to maintain the exact layering before saving to output.xlsx.
+// The example loads a workbook, adds a new worksheet, and uses Worksheet.Copy to duplicate the source sheet—including cells, formats, charts, and all shapes—while preserving the original Z‑order of the shapes. An optional manual shape copy loop demonstrates how to enforce Z‑order explicitly, and the workbook is saved with the duplicated worksheet.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+        // Load the source workbook
+        Workbook workbook = new Workbook("source.xlsx");
 
-            // Verify input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
+        // Select the worksheet to duplicate (e.g., the first worksheet)
+        Worksheet sourceSheet = workbook.Worksheets[0];
 
-            // Load the source workbook
-            Workbook workbook = new Workbook(inputPath);
+        // Add a new worksheet that will hold the duplicate
+        Worksheet duplicateSheet = workbook.Worksheets.Add(sourceSheet.Name + "_Copy");
 
-            // Get the worksheet to duplicate
-            Worksheet sourceSheet = workbook.Worksheets["Sheet1"];
-            if (sourceSheet == null)
-            {
-                Console.WriteLine("Worksheet 'Sheet1' not found.");
-                return;
-            }
+        // Duplicate the entire worksheet (cells, formats, charts, shapes, etc.)
+        // Aspose.Cells copies shapes together with their Z‑order when using Worksheet.Copy
+        sourceSheet.Copy(duplicateSheet);
 
-            int sourceIndex = sourceSheet.Index;
+        // If you need to ensure Z‑order explicitly, you can copy shapes manually
+        // in the same order they appear in the source collection.
+        // The following block demonstrates that approach (optional).
 
-            // Add a copy of the worksheet
-            int copyIndex = workbook.Worksheets.AddCopy(sourceIndex);
-            Worksheet copySheet = workbook.Worksheets[copyIndex];
-            copySheet.Name = sourceSheet.Name + "_Copy";
+        //duplicateSheet.Shapes.Clear(); // Uncomment if you want to replace shapes copied by Copy()
+        //foreach (Shape shape in sourceSheet.Shapes)
+        //{
+        //    // Add a copy of each shape; insertion order preserves Z‑order
+        //    duplicateSheet.Shapes.AddCopy(shape);
+        //}
 
-            // Preserve original Z‑order of shapes
-            // Clear any automatically copied shapes
-            copySheet.Shapes.Clear();
-
-            // Copy each shape and retain its ZOrderPosition
-            foreach (Shape srcShape in sourceSheet.Shapes)
-            {
-                try
-                {
-                    // Copy shape with its original placement
-                    Shape newShape = copySheet.Shapes.AddCopy(
-                        srcShape,
-                        srcShape.UpperLeftRow,
-                        srcShape.UpperLeftColumn,
-                        srcShape.LowerRightRow,
-                        srcShape.LowerRightColumn);
-
-                    // Preserve Z‑order
-                    newShape.ZOrderPosition = srcShape.ZOrderPosition;
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to copy shape '{srcShape.Name}': {ex.Message}");
-                }
-            }
-
-            // Save the workbook with the duplicated worksheet
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
+        // Save the workbook with the duplicated worksheet
+        workbook.Save("output.xlsx");
     }
 }

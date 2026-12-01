@@ -1,57 +1,67 @@
-// Title: Count cells with custom number formats per worksheet using Aspose.Cells for .NET
-// AI Prompts: Write C# code with Aspose.Cells that loops through every worksheet and prints the count of cells whose Style.Custom property is defined. | Create a reusable C# method that returns a Dictionary<string, int> mapping each worksheet name to the number of cells using a custom number format. | Extend the sample to collect the addresses (e.g., A1, B2) of cells that have a custom number format and output them grouped by worksheet.
-// Common Searches: Aspose.Cells C# count cells with custom number format in each sheet | How to get number of cells using custom number formats with Aspose.Cells for .NET | Enumerate cells that have a custom Style.Custom value in an Excel workbook using Aspose.Cells | C# Aspose.Cells report custom number format usage per worksheet | Find cells with custom number format in Excel using Aspose.Cells API
-// Tags: custom number format counting Aspose.Cells | enumerate cell styles .NET | worksheet custom format statistics C# | Aspose.Cells Style.Custom detection | C# Excel custom format cell enumeration
+// Title: Count cells with custom number formats on each worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells example to count cells that have custom number formats per worksheet | How to enumerate all cells in a workbook and detect custom number format styles with Aspose.Cells | Report the number of cells using user‑defined number formats for each sheet in an Excel file using Aspose.Cells .NET | Aspose.Cells C# code to list worksheets and tally cells with non‑built‑in number formats | Command‑line tool to find custom formatted cells in an Excel workbook with Aspose.Cells
+// Tags: custom number format counting Aspose.Cells | enumerate worksheet cells C# Aspose.Cells | detect user‑defined number formats Excel .NET | cell style Custom property Aspose.Cells | command line workbook processing Aspose.Cells | per‑sheet custom format statistics .NET
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// Loads an Excel workbook, iterates each worksheet, counts cells where the Style.Custom property is set, and prints the count (and optionally the cell addresses) for every sheet.
-class Program
+namespace CustomNumberFormatCounter
 {
-    static void Main()
+    // A C# console application that loads an Excel workbook, iterates through each worksheet, enumerates every cell, checks the Style.Custom property to identify user‑defined number formats, counts such cells, and prints the count per worksheet. Includes command‑line argument validation, file‑existence checks, and exception handling.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-
-        // Verify that the input file exists before attempting to load it
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: File \"{inputPath}\" not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Iterate through each worksheet in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Validate input arguments
+            if (args.Length == 0)
             {
-                int customFormatCount = 0;
-
-                // Enumerate only the cells that actually contain data
-                foreach (Cell cell in sheet.Cells)
-                {
-                    // Retrieve the cell's style
-                    Style style = cell.GetStyle();
-
-                    // Check if a custom number format string is defined
-                    if (!string.IsNullOrEmpty(style.Custom))
-                    {
-                        customFormatCount++;
-                    }
-                }
-
-                // Report the count for the current worksheet
-                Console.WriteLine($"Worksheet \"{sheet.Name}\" contains {customFormatCount} cells with custom number formats.");
+                Console.WriteLine("Usage: CustomNumberFormatCounter <input-workbook-path>");
+                return;
             }
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+
+            string inputPath = args[0];
+
+            if (!System.IO.File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: File not found - {inputPath}");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Workbook loaded: {inputPath}");
+                Console.WriteLine($"Number of worksheets: {workbook.Worksheets.Count}");
+                Console.WriteLine();
+
+                // Iterate through each worksheet
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    int customFormatCount = 0;
+
+                    // Enumerate all cells in the worksheet
+                    foreach (Cell cell in sheet.Cells)
+                    {
+                        // Retrieve the style of the cell
+                        Style style = cell.GetStyle();
+
+                        // The Custom property returns an empty string if the format is built‑in.
+                        // A non‑empty string indicates a custom number format.
+                        if (!string.IsNullOrEmpty(style.Custom))
+                        {
+                            customFormatCount++;
+                        }
+                    }
+
+                    Console.WriteLine($"Worksheet \"{sheet.Name}\": {customFormatCount} cell(s) with custom number formats.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

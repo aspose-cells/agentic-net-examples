@@ -1,34 +1,27 @@
-// Title: Set a cell formula that references an external workbook using Aspose.Cells in C#
-// Common Searches: how to set a formula that points to another workbook with Aspose.Cells C# | Aspose.Cells example for linking a cell to an external Excel file | C# code to assign external workbook reference in a cell using SetFormula | reference cell A1 from ExternalWorkbook.xlsx in Aspose.Cells | using Aspose.Cells SetFormula to create cross‑workbook formulas in C#
-// Tags: Aspose.Cells SetFormula external workbook linking | C# assign cross‑workbook formula | link cell to another Excel workbook Aspose.Cells | external workbook reference formula C# | Aspose.Cells formula referencing external file
+// Title: Set a cell formula that references an external workbook with Aspose.Cells in C#
+// Common Searches: Aspose.Cells C# set formula to external workbook cell | How to link a cell to another Excel file using SetFormula in Aspose.Cells | C# example of external workbook reference in Excel formula with Aspose.Cells | Assign external workbook reference to a cell using Aspose.Cells API
+// Tags: setformula external workbook reference c# | aspocells link cell to another workbook | c# assign external workbook formula | excel external workbook formula aspocells | save workbook after setting external formula c#
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example creates a new Workbook, accesses the first worksheet, and uses the SetFormula property to place a formula in cell B2 that points to cell A1 on Sheet1 of an external file named ExternalWorkbook.xlsx. The workbook is then saved as Output.xlsx, with exception handling included.
+// Demonstrates using Aspose.Cells in C# to set cell A1's formula to ='[ExternalWorkbook.xlsx]Sheet1'!B2, referencing another workbook, and then saving the result.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+        // Create a new workbook
+        Workbook workbook = new Workbook();
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+        // Access the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
 
-            // Assign a formula that references an external workbook.
-            // Example: reference cell A1 in Sheet1 of ExternalWorkbook.xlsx
-            // Formula syntax: ='[ExternalWorkbook.xlsx]Sheet1'!A1
-            sheet.Cells["B2"].Formula = "='[ExternalWorkbook.xlsx]Sheet1'!A1";
+        // Set a formula in cell A1 that references an external workbook
+        // Example: reference cell B2 from Sheet1 of ExternalWorkbook.xlsx located in the same folder
+        string externalFormula = "='[ExternalWorkbook.xlsx]Sheet1'!B2";
+        sheet.Cells["A1"].Formula = externalFormula; // using the Formula property (equivalent to SetFormula)
 
-            // Save the workbook to a file
-            workbook.Save("Output.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
+        // Save the workbook to a file
+        workbook.Save("Output.xlsx");
     }
 }

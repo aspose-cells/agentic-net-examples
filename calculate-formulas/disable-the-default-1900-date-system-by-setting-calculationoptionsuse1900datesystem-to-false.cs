@@ -1,34 +1,44 @@
-// Title: How to disable the default 1900 date system in Aspose.Cells for .NET by setting CalculationOptions.Use1900DateSystem to false
-// Common Searches: Aspose.Cells disable 1900 date system C# example | set CalculationOptions.Use1900DateSystem false in a .NET workbook | switch Excel workbook to 1904 date system using Aspose.Cells API | change Excel date system to 1904 with Aspose.Cells for C# | Aspose.Cells calculation options 1904 date system usage
-// Tags: aspocells calculationoptions use1900datesystem | disable 1900 date system aspnet workbook | set excel 1904 date system aspose.cells c# | workbook date system configuration aspose.cells | c# aspose.cells change date system
+// Title: Disable the default 1900 date system in Aspose.Cells for .NET by setting CalculationOptions.Use1900DateSystem to false
+// Common Searches: C# Aspose.Cells how to turn off the 1900 date system | Aspose.Cells workbook use 1904 date system instead of 1900 | Set CalculationOptions.Use1900DateSystem false in .NET | Switch Excel date system to 1904 with Aspose.Cells API | Disable 1900 date system when creating a workbook in Aspose.Cells
+// Tags: Aspose.Cells disable 1900 date system | Workbook.Settings.Is1904DateSystem property | Aspose.Cells enable 1904 date system | C# set Use1900DateSystem false | Excel date system configuration Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a new Workbook, indicates where to set CalculationOptions.Use1900DateSystem to false (or use workbook.Settings.Is1904DateSystem) to switch from the default 1900 date system to the 1904 system, saves the workbook as Output.xlsx, prints the full file path, and catches any exceptions that may occur.
+// The example shows how to create a new Workbook in Aspose.Cells for .NET and disable the default 1900 date system by setting CalculationOptions.Use1900DateSystem to false (or using the Settings.Is1904DateSystem/Date1904 properties depending on the library version), then saves the workbook to a specified file.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook (default 1900 date system is enabled)
             Workbook workbook = new Workbook();
 
-            // Note: The 1904 date system can be enabled via workbook.Settings.Is1904DateSystem
-            // if the property is available in the referenced Aspose.Cells version.
+            // Switch to the 1904 date system if the API supports it.
+            // In some Aspose.Cells versions the property name may differ.
+            // Uncomment the appropriate line based on the installed version.
 
-            // Define output file path
-            string outputPath = "Output.xlsx";
+            // workbook.Settings.Is1904DateSystem = true; // Aspose.Cells 23.x and later
+            // workbook.Settings.Date1904 = true;        // Alternative property in older versions
 
-            // Save the workbook
+            string outputPath = "output.xlsx";
+
+            // Ensure the directory for the output file exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook to a file
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

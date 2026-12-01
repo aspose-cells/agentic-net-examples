@@ -1,49 +1,60 @@
-// Title: Measure the time to apply FreezePanes on a worksheet with 50,000 rows using Aspose.Cells for .NET
-// AI Prompts: Write C# code that creates a workbook with 50,000 rows, applies FreezePanes to the first row, and prints the elapsed milliseconds. | Generate a .NET snippet that populates a large worksheet, times the FreezePanes call, and saves the workbook for verification.
-// Common Searches: asp.net benchmark freeze panes on large worksheet 50000 rows | how to measure freeze panes execution time with Aspose.Cells C# | performance of FreezePanes method on 50k rows Excel file | time taken to freeze top row in a 50,000‑row spreadsheet using Aspose.Cells
-// Tags: Aspose.Cells FreezePanes performance | benchmark FreezePanes .NET | large worksheet freeze panes timing | measure Excel freeze panes latency | populate 50000 rows Aspose.Cells
+// Title: Measure execution time of Worksheet.FreezePanes on a 50,000‑row Excel workbook using Aspose.Cells for .NET
+// Common Searches: C# how to time Worksheet.FreezePanes on a large Excel file with Aspose.Cells | benchmark freeze panes performance for 50000 rows using Aspose.Cells .NET | profile execution speed of FreezePanes method in Aspose.Cells workbook | measure latency of freezing top row and first column in a 50k row sheet | Aspose.Cells performance test for FreezePanes on big worksheets
+// Tags: Worksheet.FreezePanes execution timing | Aspose.Cells large worksheet performance | C# Excel freeze panes latency measurement | benchmarking Aspose.Cells worksheet operations | performance profiling of Excel freeze panes in .NET
 
 using System;
 using System.Diagnostics;
+using System.IO;
 using Aspose.Cells;
 
-// Creates a new workbook, fills column A with 50,000 rows, uses Stopwatch to time the FreezePanes(1,0,1,0) call, prints the elapsed milliseconds, and saves the file as FreezePanesBenchmark.xlsx.
-class Program
+namespace FreezePanesBenchmarkApp
 {
-    static void Main()
+    // The sample creates a new workbook, fills column A with 50,000 rows of text, starts a Stopwatch, calls Worksheet.FreezePanes to lock the first row and column, stops the timer, prints the elapsed milliseconds, and saves the file as FreezePanesBenchmark.xlsx.
+    class FreezePanesBenchmark
     {
-        try
+        static void Main()
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate the worksheet with 50,000 rows of sample data
-            for (int row = 0; row < 50000; row++)
+            try
             {
-                // Fill column A with the row index (or any data you prefer)
-                sheet.Cells[row, 0].PutValue(row + 1);
+                // Create a new workbook
+                Workbook workbook = new Workbook();
+
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Populate the worksheet with 50,000 rows of sample data
+                for (int row = 0; row < 50000; row++)
+                {
+                    // Fill column A with a simple text value
+                    sheet.Cells[row, 0].PutValue($"Row {row + 1}");
+                }
+
+                // Start timing the freeze panes operation
+                Stopwatch sw = Stopwatch.StartNew();
+
+                // Freeze the top row (row 1) and first column (column A)
+                // Parameters: first scrollable row (0‑based), first scrollable column,
+                // number of rows to freeze, number of columns to freeze
+                sheet.FreezePanes(1, 1, 1, 1);
+
+                // Stop timing
+                sw.Stop();
+
+                // Output the elapsed time in milliseconds
+                Console.WriteLine($"Time to freeze panes: {sw.ElapsedMilliseconds} ms");
+
+                // Define output file path
+                string outputPath = "FreezePanesBenchmark.xlsx";
+
+                // Save the workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to: {Path.GetFullPath(outputPath)}");
             }
-
-            // Benchmark the time required to apply freeze panes
-            Stopwatch sw = new Stopwatch();
-            sw.Start();
-
-            // Freeze the top row (row index 1 means the first row is frozen)
-            // Parameters: row, column, totalRows, totalColumns
-            sheet.FreezePanes(1, 0, 1, 0);
-
-            sw.Stop();
-
-            // Output the elapsed time in milliseconds
-            Console.WriteLine($"Time to freeze panes on a sheet with 50,000 rows: {sw.ElapsedMilliseconds} ms");
-
-            // Save the workbook (optional, ensures the operation is fully applied)
-            workbook.Save("FreezePanesBenchmark.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Log any unexpected errors
+                Console.Error.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

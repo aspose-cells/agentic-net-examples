@@ -1,42 +1,38 @@
-// Title: How to password‑protect an entire Excel workbook (structure and windows) using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# protect workbook structure and windows with password | C# code to apply ProtectionType.All on an Excel file using Aspose.Cells | Save a password‑protected Excel workbook with Aspose.Cells .NET | Prevent editing of workbook properties in Excel via Aspose.Cells protection | Apply full workbook protection before saving with Aspose.Cells
-// Tags: Aspose.Cells workbook full protection C# | ProtectionType.All usage Aspose.Cells | password protected Excel workbook .NET | protect workbook structure and windows Aspose.Cells | save protected workbook with Aspose.Cells
+// Title: How to add password‑protected structure protection to an Excel workbook using Aspose.Cells for .NET
+// Common Searches: C# code to protect Excel workbook structure with a password using Aspose.Cells | Aspose.Cells Workbook.Protect example for preventing sheet addition or deletion | Saving a password‑protected .xlsx file with Aspose.Cells in a .NET application | Apply workbook structure protection without affecting document properties in Aspose.Cells | Protecting Excel file against worksheet renaming using Aspose.Cells .NET API
+// Tags: Aspose.Cells workbook structure protection C# | password protect Excel workbook Aspose.Cells .NET | Workbook.Protect method example | prevent worksheet addition deletion Aspose.Cells | save protected .xlsx with Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example verifies that input.xlsx exists, loads it into an Aspose.Cells Workbook, applies full protection (structure and windows) with a password using workbook.Protect(ProtectionType.All, password), and saves the protected file as output.xlsx while handling any exceptions.
-class WorkbookProtectionExample
+// Demonstrates creating or loading a workbook, applying password‑protected structure protection via Workbook.Protect(ProtectionType.Structure, password), and saving the workbook as a protected .xlsx file.
+class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-        const string password = "StrongPassword123";
-
         try
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+            // Create a new workbook (or load an existing one)
+            Workbook workbook = new Workbook();
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // NOTE: In some versions of Aspose.Cells the DefaultFileProperties
+            // property is not available. If needed, document properties can be
+            // set via the built‑in file properties after saving the file.
+            // The following lines are omitted to keep the code compatible
+            // with all supported versions.
 
-            // Protect the entire workbook (structure and windows) with a password
-            workbook.Protect(ProtectionType.All, password);
+            // Apply workbook protection with a password.
+            // The Structure protection prevents changes to the workbook
+            // structure (e.g., adding, removing, or renaming worksheets).
+            workbook.Protect(ProtectionType.Structure, "StrongPassword123");
 
             // Save the protected workbook
+            string outputPath = "ProtectedWorkbook.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

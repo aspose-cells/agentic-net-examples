@@ -1,40 +1,43 @@
-// Title: C# console program using Aspose.Cells to display each worksheet’s paper size, width and height
-// Common Searches: aspocells c# get worksheet page setup paper size and dimensions | list paper width and height of all sheets in an Excel file using Aspose.Cells | how to read paper dimensions of worksheets in a workbook with Aspose.Cells C# | console app to output Excel sheet paper size properties via Aspose.Cells | retrieve page setup properties for each worksheet using Aspose.Cells in .NET
-// Tags: Aspose.Cells worksheet page setup extraction | C# read Excel paper dimensions | Aspose.Cells get paper size points | console application workbook sheet properties | iterate worksheets page setup Aspose
+// Title: C# console application with Aspose.Cells to load an Excel workbook and output each worksheet’s paper size enum and dimensions
+// Common Searches: how to read worksheet paper size and dimensions using Aspose.Cells in a C# console app | C# code to list Excel sheet page setup properties with Aspose.Cells | retrieve paper width and height in points for each worksheet via Aspose.Cells | command‑line tool for displaying worksheet paper size enum Aspose.Cells C# | Aspose.Cells example for iterating worksheets and printing page setup details
+// Tags: Aspose.Cells worksheet page setup retrieval | Aspose.Cells get paper size enumeration | Aspose.Cells extract paper width height points | C# load Excel workbook iterate worksheets | Aspose.Cells console application example | Aspose.Cells display worksheet dimensions
 
 using System;
 using Aspose.Cells;
 
-namespace AsposeCellsPaperDimensions
+// A C# console program that accepts a workbook path, loads the Excel file with Aspose.Cells, iterates through all worksheets, and writes each sheet's name, PaperSize enum value, PaperWidth, and PaperHeight (in points) to the console.
+class Program
 {
-    // The program loads an Excel workbook (default "input.xlsx" or a path supplied via command line), iterates through all worksheets, and writes each sheet's name along with its PageSetup PaperSize, PaperWidth, and PaperHeight (in points) to the console before exiting.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        // Verify that a workbook path was provided.
+        if (args.Length == 0)
         {
-            // Determine the workbook file path.
-            // If a path is provided as a command‑line argument it is used,
-            // otherwise a default file name is assumed.
-            string workbookPath = args.Length > 0 ? args[0] : "input.xlsx";
+            Console.WriteLine("Usage: dotnet run <workbook_path>");
+            return;
+        }
 
-            // Load the workbook from the specified file.
-            Workbook workbook = new Workbook(workbookPath);
+        string workbookPath = args[0];
 
-            // Iterate through each worksheet in the workbook.
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                // Access the PageSetup object which contains paper settings.
-                PageSetup pageSetup = sheet.PageSetup;
+        // Load the workbook from the specified file.
+        Workbook workbook = new Workbook(workbookPath);
 
-                // Output worksheet name and its paper dimensions.
-                Console.WriteLine($"Worksheet: {sheet.Name}");
-                Console.WriteLine($"Paper Size   : {pageSetup.PaperSize}");
-                Console.WriteLine($"Paper Width  : {pageSetup.PaperWidth} points");
-                Console.WriteLine($"Paper Height : {pageSetup.PaperHeight} points");
-                Console.WriteLine(); // Blank line for readability
-            }
+        // Iterate through each worksheet in the workbook.
+        foreach (Worksheet sheet in workbook.Worksheets)
+        {
+            // Access the page setup for the current worksheet.
+            PageSetup pageSetup = sheet.PageSetup;
 
-            // Application ends after printing the information.
+            // Print worksheet name.
+            Console.WriteLine($"Worksheet: {sheet.Name}");
+
+            // Print the paper size enumeration (e.g., A4, Letter).
+            Console.WriteLine($"Paper Size Enum: {pageSetup.PaperSize}");
+
+            // Print the actual width and height in points (1 point = 1/72 inch).
+            Console.WriteLine($"Paper Width: {pageSetup.PaperWidth} points");
+            Console.WriteLine($"Paper Height: {pageSetup.PaperHeight} points");
+            Console.WriteLine();
         }
     }
 }

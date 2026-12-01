@@ -1,63 +1,91 @@
-// Title: Add data labels (series name, category name, value) to the first chart in an Excel workbook and confirm they stay in the original language after localization with Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an existing .xlsx file, accesses the first worksheet's first chart, and enables series name, category name, and value data labels for every series using Aspose.Cells. | Show how to programmatically verify that chart data labels retain their original language after the workbook has been localized with Aspose.Cells. | Provide a snippet that adds data labels to a chart, saves the workbook to a new file, and logs a message confirming the label text was not altered by localization.
-// Common Searches: aspocells add series name and value data labels to chart after localization | C# verify Excel chart data labels keep original language using Aspose.Cells | how to enable category name data labels in Aspose.Cells chart | preserve data label language when localizing workbook with Aspose.Cells .NET | add data labels to first chart in workbook Aspose.Cells example
-// Tags: configure chart data labels Aspose.Cells .NET | display series name category name value in Excel chart C# | check data label language after workbook localization Aspose.Cells | preserve original language in chart data labels .NET | enable data labels for all series using Aspose.Cells API
+// Title: Add data labels to a column chart in Aspose.Cells and confirm they retain Chinese text after switching workbook culture to French (C#)
+// Common Searches: Aspose.Cells C# add data labels to column chart and keep original language after changing CultureInfo | how to preserve Chinese chart labels when setting workbook.Settings.CultureInfo to fr-FR in Aspose.Cells | verify that chart data label text remains unchanged after workbook culture change Aspose.Cells | C# example showing chart data labels before and after localization with Aspose.Cells | display and compare column chart data labels with different workbook cultures using Aspose.Cells
+// Tags: Aspose.Cells add chart data labels C# | column chart data label localization Aspose.Cells | preserve chart label language after CultureInfo change | recalculate chart after workbook culture modification Aspose.Cells | save workbook with chart data labels Xlsx Aspose.Cells
 
+using System;
+using System.Globalization;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
-using System.IO;
 
-// // Loads an existing Excel file, accesses the first worksheet's first chart, enables series name, category name, and value data labels for each series, saves the modified workbook, and can be used to confirm that labels remain in the original language after localization.
+// The sample creates a workbook containing Chinese category and value cells, adds a column chart with data labels that show both category names and values, prints the label texts, changes the workbook's CultureInfo to French (fr-FR), recalculates the chart, prints the label texts again to demonstrate that the labels stay in Chinese, and saves the workbook as an XLSX file.
 class Program
 {
     static void Main()
     {
-        try
+        // -----------------------------------------------------------------
+        // 1. Create a workbook and fill it with sample data in a foreign language.
+        // -----------------------------------------------------------------
+        Workbook workbook = new Workbook();
+        Worksheet sheet = workbook.Worksheets[0];
+        Cells cells = sheet.Cells;
+
+        // Header
+        cells["A1"].PutValue("类别");          // Chinese for "Category"
+        cells["B1"].PutValue("值");            // Chinese for "Value"
+
+        // Data rows (Chinese fruit names)
+        cells["A2"].PutValue("苹果");          // Apple
+        cells["B2"].PutValue(120);
+        cells["A3"].PutValue("香蕉");          // Banana
+        cells["B3"].PutValue(80);
+        cells["A4"].PutValue("樱桃");          // Cherry
+        cells["B4"].PutValue(150);
+
+        // -----------------------------------------------------------------
+        // 2. Add a column chart and enable data labels (show category name and value).
+        // -----------------------------------------------------------------
+        int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 25, 15);
+        Chart chart = sheet.Charts[chartIndex];
+
+        // Set the data source for the chart.
+        chart.NSeries.Add("B2:B4", true);
+        chart.NSeries.CategoryData = "A2:A4";
+
+        // Enable data labels for the first series.
+        Series series = chart.NSeries[0];
+        series.DataLabels.ShowCategoryName = true;
+        series.DataLabels.ShowValue = true;
+
+        // Calculate the chart to generate the data label texts.
+        chart.Calculate();
+
+        // -----------------------------------------------------------------
+        // 3. Capture and display the data label texts before any localization change.
+        // -----------------------------------------------------------------
+        Console.WriteLine("Data Labels BEFORE localization change:");
+        PrintDataLabelTexts(series);
+
+        // -----------------------------------------------------------------
+        // 4. Change the workbook's culture to French (fr-FR) to simulate localization.
+        //    This affects number/date formatting but should NOT change the language
+        //    of the data labels that were taken directly from cell values.
+        // -----------------------------------------------------------------
+        workbook.Settings.CultureInfo = new CultureInfo("fr-FR");
+
+        // Re‑calculate the chart after culture change.
+        chart.Calculate();
+
+        // -----------------------------------------------------------------
+        // 5. Capture and display the data label texts after localization.
+        // -----------------------------------------------------------------
+        Console.WriteLine("\nData Labels AFTER localization change (Culture = fr-FR):");
+        PrintDataLabelTexts(series);
+
+        // -----------------------------------------------------------------
+        // 6. Save the workbook for visual verification (optional).
+        // -----------------------------------------------------------------
+        workbook.Save("ChartDataLabelsLocalizationDemo.xlsx", SaveFormat.Xlsx);
+    }
+
+    /// <param name="series">The series whose points are inspected.</param>
+    private static void PrintDataLabelTexts(Series series)
+    {
+        ChartPointCollection points = series.Points;
+        for (int i = 0; i < points.Count; i++)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
-            }
-
-            // Load the workbook that contains the chart
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one chart
-            if (sheet.Charts.Count == 0)
-            {
-                Console.WriteLine("Error: No charts found on the first worksheet.");
-                return;
-            }
-
-            // Retrieve the first chart on the worksheet
-            Chart chart = sheet.Charts[0];
-
-            // Add data labels to each series in the chart
-            foreach (Series series in chart.NSeries)
-            {
-                // Configure which parts of the label should be shown
-                series.DataLabels.ShowSeriesName = true;      // Show series name
-                series.DataLabels.ShowCategoryName = true;    // Show category (X‑axis) name
-                series.DataLabels.ShowValue = true;           // Show the actual value
-            }
-
-            // Save the workbook with the newly added data labels
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Each point has its own DataLabels object after Calculate().
+            string labelText = points[i].DataLabels?.Text ?? "(no label)";
+            Console.WriteLine($"  Point {i}: {labelText}");
         }
     }
 }

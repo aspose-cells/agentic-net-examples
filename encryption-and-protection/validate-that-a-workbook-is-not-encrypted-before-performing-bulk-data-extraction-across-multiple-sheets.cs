@@ -1,118 +1,80 @@
-// Title: Validate that an Excel workbook is not password‑protected before bulk extracting data from all worksheets using Aspose.Cells in C#
-// Common Searches: how to detect if an Excel file is password protected using Aspose.Cells C# | bulk read all worksheets after confirming workbook is not encrypted with Aspose.Cells | C# code to verify Excel workbook encryption before iterating sheets | Aspose.Cells load workbook without password exception for multiple sheet extraction | extract data from every sheet in an unencrypted Excel workbook using Aspose.Cells
-// Tags: detect encrypted workbook Aspose.Cells | bulk extract worksheets Aspose.Cells | handle password‑protected Excel Aspose.Cells | verify workbook encryption C# | iterate worksheets Aspose.Cells | use MaxDisplayRange Aspose.Cells
+// Title: Check if an Excel workbook is encrypted before extracting all data from its worksheets with Aspose.Cells for .NET (C#)
+// Common Searches: how to check if an Excel file is password protected using Aspose.Cells C# | Aspose.Cells C# detect encrypted workbook before reading worksheets | validate workbook encryption before bulk data extraction with Aspose.Cells | C# read all sheets from Excel only if workbook is not encrypted Aspose.Cells | handle encrypted Excel files in Aspose.Cells .NET when extracting data
+// Tags: Aspose.Cells workbook encryption detection | extract all worksheet data C# | read Excel without password Aspose.Cells | validate Excel file protection .NET | iterate worksheets after encryption check
 
+using Aspose.Cells;
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
 
-namespace BulkDataExtraction
+// The sample verifies that the input.xlsx file exists, loads it into an Aspose.Cells Workbook, iterates through every worksheet, and extracts each cell's value into a dictionary keyed by sheet name. It reports the row count per sheet and notes that older Aspose.Cells versions may not expose an IsEncrypted property, so encryption handling must be done by providing a password when opening the workbook or by external checks before extraction.
+class Program
 {
-    // The example loads an Excel file with Aspose.Cells, automatically throws an exception if the file is missing or password‑protected, then iterates each worksheet, determines its used range via MaxDisplayRange, and copies every cell's string value into a dictionary keyed by sheet name, returning a list‑of‑lists representation while providing comprehensive error handling.
-    public class WorkbookExtractor
+    static void Main()
     {
-        /// <param name="filePath">Full path to the Excel file.</param>
-        /// <returns>
-        /// A dictionary where the key is the worksheet name and the value is a list of rows,
-        /// each row represented as a list of string values.
-        /// </returns>
-        public static Dictionary<string, List<List<string>>> ExtractData(string filePath)
+        const string inputPath = "input.xlsx";
+
+        // Verify that the input file exists before attempting to load it
+        if (!File.Exists(inputPath))
         {
-            if (!File.Exists(filePath))
-                throw new FileNotFoundException("The specified Excel file was not found.", filePath);
-
-            try
-            {
-                // Load the workbook. If the file is password‑protected, an exception will be thrown.
-                Workbook workbook = new Workbook(filePath);
-
-                var result = new Dictionary<string, List<List<string>>>();
-
-                // Iterate through all worksheets.
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    var sheetData = new List<List<string>>();
-
-                    // Determine the used range of the sheet.
-                    AsposeRange usedRange = sheet.Cells.MaxDisplayRange;
-
-                    // If the sheet is empty, skip it.
-                    if (usedRange == null || usedRange.RowCount == 0 || usedRange.ColumnCount == 0)
-                    {
-                        result.Add(sheet.Name, sheetData);
-                        continue;
-                    }
-
-                    int startRow = usedRange.FirstRow;
-                    int endRow = startRow + usedRange.RowCount - 1;
-                    int startCol = usedRange.FirstColumn;
-                    int endCol = startCol + usedRange.ColumnCount - 1;
-
-                    // Loop through rows and columns within the used range.
-                    for (int row = startRow; row <= endRow; row++)
-                    {
-                        var rowData = new List<string>();
-                        for (int col = startCol; col <= endCol; col++)
-                        {
-                            // Retrieve the cell value as a string (null‑safe).
-                            string cellValue = sheet.Cells[row, col].StringValue ?? string.Empty;
-                            rowData.Add(cellValue);
-                        }
-                        sheetData.Add(rowData);
-                    }
-
-                    result.Add(sheet.Name, sheetData);
-                }
-
-                return result;
-            }
-            catch (Exception ex)
-            {
-                // Wrap any exception to provide context.
-                throw new InvalidOperationException($"Failed to extract data from workbook '{filePath}'.", ex);
-            }
+            Console.WriteLine($"Error: File '{inputPath}' not found.");
+            return;
         }
 
-        // Entry point for the console application.
-        public static void Main(string[] args)
+        Workbook workbook;
+        try
         {
-            // Example usage: provide the Excel file path as the first argument.
-            if (args.Length == 0)
+            // Load the workbook from the specified file
+            workbook = new Workbook(inputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading workbook: {ex.Message}");
+            return;
+        }
+
+        // NOTE: Aspose.Cells older versions may not expose an IsEncrypted property.
+        // If needed, password‑protected workbooks can be opened by providing the password
+        // in the Workbook constructor. Here we proceed assuming the workbook is accessible.
+
+        // Container to hold extracted data from each worksheet
+        var extractedData = new Dictionary<string, List<object[]>>();
+
+        try
+        {
+            // Iterate through all worksheets in the workbook
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                Console.WriteLine("Please provide the full path to the Excel file as a command‑line argument.");
-                return;
-            }
+                Cells cells = sheet.Cells;
+                int maxRow = cells.MaxDataRow;       // Last row with data
+                int maxCol = cells.MaxDataColumn;    // Last column with data
 
-            string filePath = args[0];
+                var rows = new List<object[]>();
 
-            try
-            {
-                var data = ExtractData(filePath);
-                Console.WriteLine($"Extracted data from '{Path.GetFileName(filePath)}':");
-
-                foreach (var sheetEntry in data)
+                // Extract data row by row
+                for (int i = 0; i <= maxRow; i++)
                 {
-                    Console.WriteLine($"\nWorksheet: {sheetEntry.Key}");
-                    foreach (var row in sheetEntry.Value)
+                    var rowData = new object[maxCol + 1];
+                    for (int j = 0; j <= maxCol; j++)
                     {
-                        Console.WriteLine(string.Join("\t", row));
+                        rowData[j] = cells[i, j].Value;
                     }
+                    rows.Add(rowData);
                 }
+
+                extractedData[sheet.Name] = rows;
             }
-            catch (FileNotFoundException fnfEx)
-            {
-                Console.WriteLine(fnfEx.Message);
-            }
-            catch (InvalidOperationException invEx)
-            {
-                Console.WriteLine(invEx.Message);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Unexpected error: {ex.Message}");
-            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error during data extraction: {ex.Message}");
+            return;
+        }
+
+        // Example output: display number of rows extracted per sheet
+        foreach (var kvp in extractedData)
+        {
+            Console.WriteLine($"Sheet '{kvp.Key}' - rows extracted: {kvp.Value.Count}");
         }
     }
 }

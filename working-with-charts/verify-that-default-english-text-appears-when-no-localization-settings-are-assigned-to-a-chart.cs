@@ -1,13 +1,13 @@
-// Title: Validate that a newly added Aspose.Cells .NET chart displays English default titles and axis labels when no localization is configured
-// AI Prompts: Write a C# Aspose.Cells snippet that adds a column chart to a workbook and asserts that the chart title, category axis title, and value axis title match the built‑in English defaults. | Show how to programmatically read and compare a chart’s Title.Text, CategoryAxis.Title.Text, and ValueAxis.Title.Text to the expected English strings in Aspose.Cells without applying any locale settings. | Create an example that saves the workbook after confirming the default English text of all chart elements, and prints a message indicating success or failure.
-// Common Searches: aspnet chart default title English Aspose.Cells without localization | c# Aspose.Cells verify default axis labels on a new chart | how to check built‑in chart text in Aspose.Cells .NET | Aspose.Cells chart localization default strings test | default chart title and axis names Aspose.Cells example
-// Tags: chart default title verification Aspose.Cells | Aspose.Cells chart axis title English default | C# create column chart Aspose.Cells | Aspose.Cells workbook save after chart validation | chart localization check Aspose.Cells .NET | Aspose.Cells default chart text assertion
+// Title: Check default series name and empty axis titles in an Aspose.Cells chart when no localization is applied (C#)
+// Common Searches: how to confirm default series name is 'Series 1' in Aspose.Cells chart C# | verify that chart axis titles are blank when localization is not set using Aspose.Cells | Aspose.Cells chart default English text without localization example C# | C# code to test chart NSeries default name in Aspose.Cells workbook | determine if chart axis titles are empty in Aspose.Cells when no locale is assigned
+// Tags: Aspose.Cells chart default series name C# | empty axis titles Aspose.Cells chart | chart localization default behavior Aspose.Cells | verify chart NSeries name Aspose.Cells | C# Aspose.Cells chart without locale
 
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using System;
+using System.IO;
 
-// The program creates a workbook, fills sample data, adds a column chart, and confirms that the chart title, category axis title, and value axis title are the built‑in English defaults ('Chart Title', 'Category Axis', 'Value Axis') before saving the file.
+// The sample creates a workbook, adds sample data and a column chart, then asserts that the first series name defaults to "Series 1" and that both category and value axis titles are empty, confirming that no localization text is applied; finally the workbook is saved to a memory stream.
 class Program
 {
     static void Main()
@@ -15,56 +15,49 @@ class Program
         try
         {
             // Create a new workbook
-            Workbook workbook = new Workbook();
+            Workbook wb = new Workbook();
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate sample data for the chart
-            sheet.Cells["A1"].PutValue("Month");
-            sheet.Cells["B1"].PutValue("Sales");
-            sheet.Cells["A2"].PutValue("Jan");
-            sheet.Cells["B2"].PutValue(120);
-            sheet.Cells["A3"].PutValue("Feb");
-            sheet.Cells["B3"].PutValue(150);
-            sheet.Cells["A4"].PutValue("Mar");
-            sheet.Cells["B4"].PutValue(180);
+            // Add sample data to the first worksheet
+            Worksheet ws = wb.Worksheets[0];
+            ws.Cells["A1"].PutValue("Category");
+            ws.Cells["B1"].PutValue("Value");
+            ws.Cells["A2"].PutValue("A");
+            ws.Cells["A3"].PutValue("B");
+            ws.Cells["A4"].PutValue("C");
+            ws.Cells["B2"].PutValue(10);
+            ws.Cells["B3"].PutValue(20);
+            ws.Cells["B4"].PutValue(30);
 
             // Add a column chart
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
-            Chart chart = sheet.Charts[chartIndex];
+            int chartIdx = ws.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+            Chart chart = ws.Charts[chartIdx];
 
-            // Define the data series for the chart
+            // Set series data
             chart.NSeries.Add("B2:B4", true);
             chart.NSeries.CategoryData = "A2:A4";
 
-            // Verify default chart title (English)
-            string defaultTitle = chart.Title.Text;
-            if (defaultTitle == "Chart Title")
-                Console.WriteLine("Default chart title is English as expected.");
-            else
-                Console.WriteLine($"Unexpected chart title: '{defaultTitle}'");
+            // Verify default series name (should be "Series 1")
+            string seriesName = chart.NSeries[0].Name;
+            if (seriesName != "Series 1")
+                throw new Exception($"Expected default series name 'Series 1', but got '{seriesName}'.");
 
-            // Verify default category axis title (English)
-            string defaultCategoryAxisTitle = chart.CategoryAxis.Title.Text;
-            if (defaultCategoryAxisTitle == "Category Axis")
-                Console.WriteLine("Default category axis title is English as expected.");
-            else
-                Console.WriteLine($"Unexpected category axis title: '{defaultCategoryAxisTitle}'");
+            // Verify that axis titles are empty (no localization applied)
+            string categoryAxisTitle = chart.CategoryAxis.Title.Text;
+            string valueAxisTitle = chart.ValueAxis.Title.Text;
+            if (!string.IsNullOrEmpty(categoryAxisTitle) || !string.IsNullOrEmpty(valueAxisTitle))
+                throw new Exception("Axis titles should be empty when no localization is assigned.");
 
-            // Verify default value axis title (English)
-            string defaultValueAxisTitle = chart.ValueAxis.Title.Text;
-            if (defaultValueAxisTitle == "Value Axis")
-                Console.WriteLine("Default value axis title is English as expected.");
-            else
-                Console.WriteLine($"Unexpected value axis title: '{defaultValueAxisTitle}'");
+            // Save workbook to a memory stream (demonstrates lifecycle usage)
+            using (MemoryStream ms = new MemoryStream())
+            {
+                wb.Save(ms, SaveFormat.Xlsx);
+            }
 
-            // Save the workbook
-            workbook.Save("ChartLocalizationCheck.xlsx");
+            Console.WriteLine("Default English text verification passed.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

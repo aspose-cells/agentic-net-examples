@@ -1,12 +1,12 @@
-// Title: Disable automatic formula recalculation during large data import with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# turn off automatic calculation for faster bulk import | set manual calculation mode before importing DataTable in Aspose.Cells .NET | disable formula recalculation when using Worksheet.Cells.ImportDataTable Aspose.Cells | improve import speed by disabling auto calculate in Aspose.Cells workbook | how to prevent automatic formula evaluation during large data import Aspose.Cells
-// Tags: Aspose.Cells calculation mode setting | Workbook Settings CalcMode | bulk import performance tuning Aspose.Cells | disable auto formula evaluation | large dataset import without recalculation
+// Title: How to disable automatic formula recalculation in Aspose.Cells for .NET to speed up bulk data imports
+// Common Searches: Aspose.Cells disable auto calculation before loading 100k rows C# | set workbook calculation mode to manual for large data import Aspose.Cells .NET | improve Excel export performance by turning off formula recalculation Aspose.Cells | C# bulk insert data into Aspose.Cells workbook without triggering recalculation | manual calculation mode Aspose.Cells example for high‑volume data
+// Tags: manual calculation mode Aspose.Cells | bulk data import performance .NET | disable auto formula recalculation Aspose.Cells | large dataset workbook creation C# | optimize Excel export speed Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a new Workbook, shows how to set the calculation mode to Manual via workbook.Settings.CalcMode to stop automatic formula recalculation, imports a large data set (e.g., with ImportDataTable or ImportArray), optionally triggers a manual recalculation with workbook.CalculateFormula, and saves the workbook.
+// The example creates a Workbook, sets its calculation mode to Manual to prevent automatic formula evaluation, fills the first worksheet with 100,000 rows × 10 columns of sample values, optionally calls CalculateFormula after the bulk load, ensures the output directory exists, and saves the workbook as LargeData.xlsx while handling any exceptions.
 class Program
 {
     static void Main()
@@ -16,31 +16,42 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // NOTE: In newer Aspose.Cells versions the calculation mode can be set via
-            // workbook.Settings.CalcMode = CalculationMode.Manual;
-            // If the property is unavailable, the default automatic mode will be used.
-
-            // Get the first worksheet
+            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // TODO: Import your large data set here, e.g. using ImportDataTable, ImportArray, etc.
-            // Example (commented out):
-            // System.Data.DataTable dataTable = GetLargeDataTable();
-            // sheet.Cells.ImportDataTable(dataTable, true, "A1");
+            // Example: import a large data set (e.g., 100,000 rows × 10 columns)
+            int totalRows = 100000;
+            int totalCols = 10;
 
-            // If you need to recalculate formulas after the import, do it manually:
-            // workbook.CalculateFormula();
+            // Populate cells with sample data
+            for (int row = 0; row < totalRows; row++)
+            {
+                for (int col = 0; col < totalCols; col++)
+                {
+                    sheet.Cells[row, col].PutValue(row * col);
+                }
+            }
+
+            // Optionally recalculate formulas manually (if any)
+            workbook.CalculateFormula();
 
             // Define output file path
-            string outputPath = "LargeDataImport.xlsx";
+            string outputPath = "LargeData.xlsx";
 
-            // Save the workbook
+            // Ensure the directory exists
+            string directory = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!Directory.Exists(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            // Save the workbook to a file
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

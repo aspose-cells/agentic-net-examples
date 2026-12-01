@@ -1,42 +1,40 @@
-// Title: Export an Excel workbook containing conditional‑formatting DataBars to HTML with Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an .xlsx workbook, configures Aspose.Cells to retain DataBar conditional formatting, and saves the result as an HTML file. | Show a complete .NET example that uses HtmlSaveOptions to preserve DataBar visuals when converting a workbook to HTML.
-// Common Searches: asp.net convert excel to html keeping data bar conditional formatting | aspose.cells preserve data bars when saving workbook as html | c# htmlsaveoptions export workbook with conditional formatting data bars | how to keep Excel data bar colors in html output using aspose cells | example of exporting xlsx with data bars to html in a .NET application
-// Tags: aspose.cells htmlsaveoptions data bar preservation | c# export excel to html conditional formatting | convert workbook with data bars to html | excel data bar visual export asp.net | load workbook save as html aspose cells
+// Title: Export an Excel workbook with conditional formatting DataBars to HTML using Aspose.Cells for .NET
+// Common Searches: how to preserve conditional formatting databar when converting Excel to HTML with Aspose.Cells C# | Aspose.Cells export workbook to HTML keeping DataBar visual style | C# save Excel file as HTML with DataBar conditional formatting using HtmlSaveOptions | load workbook containing DataBar conditional formatting and generate HTML output Aspose.Cells | Aspose.Cells HtmlSaveOptions default DataBar export enabled example
+// Tags: Aspose.Cells HtmlSaveOptions DataBar visualization | C# Excel to HTML conversion with conditional formatting | DataBar export enabled by default Aspose.Cells | HTML generation preserving Excel conditional formatting | Workbook loading and HTML saving Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample verifies the input file, loads the workbook with Aspose.Cells, uses default HtmlSaveOptions (which retain conditional formatting), and saves the workbook as an HTML file while preserving DataBar visuals, handling any errors that may occur.
+// The example loads an existing Excel workbook that contains conditional formatting DataBars, configures HtmlSaveOptions (which have DataBar export enabled by default), and saves the workbook as an HTML file while retaining the visual appearance of the DataBars. It includes basic file existence checking and error handling.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.html";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
-
         try
         {
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.html";
+
+            // Verify that the input workbook exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file '{inputPath}' not found.");
+                return;
+            }
+
             // Load the workbook that contains conditional formatting with DataBars
             Workbook workbook = new Workbook(inputPath);
 
-            // Configure HTML save options (conditional formatting is exported by default)
+            // Configure HTML save options (DataBar export is enabled by default)
             HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
 
-            // Save the workbook as HTML while preserving DataBar visuals
+            // Save the workbook as HTML with the specified options
             workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully saved as \"{outputPath}\".");
+            Console.WriteLine($"Workbook successfully saved as HTML to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors during processing
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

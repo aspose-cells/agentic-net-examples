@@ -1,46 +1,46 @@
-// Title: How to rename the active worksheet to "QuarterlyReport" in an Excel file using Aspose.Cells for .NET while keeping all cell data intact
-// AI Prompts: Use Aspose.Cells in C# to load a workbook, obtain the currently active sheet, assign "QuarterlyReport" to its Name property, and save the workbook without modifying any cell values. | Programmatically change the name of the active worksheet in an existing .xlsx file with Aspose.Cells, ensuring that all existing data remains unchanged after saving.
-// Common Searches: C# Aspose.Cells rename the active sheet to QuarterlyReport without losing data | How to change the name of the current worksheet in a loaded workbook using Aspose.Cells .NET | Preserve cell contents while renaming a worksheet with Aspose.Cells API | Get active worksheet index and rename it in Aspose.Cells C# example
-// Tags: Aspose.Cells programmatic worksheet renaming | retrieve active sheet index Aspose.Cells C# | save workbook preserving data after sheet rename | maintain cell values when renaming worksheet | worksheet Name property Aspose.Cells .NET
+// Title: Rename the active worksheet to "QuarterlyReport" in an Excel workbook using Aspose.Cells for .NET without losing cell data
+// Common Searches: C# Aspose.Cells rename active worksheet to specific name | How to change worksheet name while keeping data in Aspose.Cells | Set active sheet name Aspose.Cells .NET example | Preserve cell contents when renaming Excel sheet with Aspose.Cells | Rename active worksheet programmatically using Aspose.Cells for .NET
+// Tags: active sheet name change Aspose.Cells | worksheet name assignment C# Aspose.Cells | preserve cell data during sheet rename | ActiveSheetIndex usage Aspose.Cells | rename Excel sheet without data loss Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The sample loads an existing Excel file with Aspose.Cells, retrieves the active worksheet via the ActiveSheetIndex, sets its Name to "QuarterlyReport", and saves the workbook as a new file, ensuring that all original cell data is retained.
+// The example loads an Excel workbook, obtains the active worksheet via ActiveSheetIndex, sets its Name property to "QuarterlyReport", and saves the file, ensuring all existing cell data remains intact.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        // Expect two arguments: input Excel file path and output Excel file path
+        if (args.Length < 2)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" was not found.");
+            Console.WriteLine("Usage: Program.exe <input.xlsx> <output.xlsx>");
             return;
         }
 
+        string inputPath = args[0];
+        string outputPath = args[1];
+
         try
         {
-            // Load the existing workbook
+            // Load the workbook from the specified input file
             Workbook workbook = new Workbook(inputPath);
 
-            // Retrieve the active worksheet using the Worksheets collection's ActiveSheetIndex
-            int activeIndex = workbook.Worksheets.ActiveSheetIndex;
-            Worksheet activeSheet = workbook.Worksheets[activeIndex];
+            // Retrieve the index of the active worksheet
+            int activeSheetIndex = workbook.Worksheets.ActiveSheetIndex;
 
-            // Rename the active worksheet
+            // Access the active worksheet
+            Worksheet activeSheet = workbook.Worksheets[activeSheetIndex];
+
+            // Rename the active worksheet while preserving all cell data
             activeSheet.Name = "QuarterlyReport";
 
-            // Save the workbook, preserving all existing cell data
+            // Save the modified workbook to the specified output file
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully as \"{outputPath}\".");
+
+            Console.WriteLine($"Successfully renamed the active worksheet to 'QuarterlyReport' and saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Catch any runtime exceptions and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

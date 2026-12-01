@@ -1,90 +1,105 @@
-// Title: Send a merged Excel workbook created with Aspose.Cells as an email attachment using System.Net.Mail (C#)
-// AI Prompts: Write a C# method that accepts the path of an .xlsx workbook and sends it as an email attachment via SMTP, handling SSL and credential setup with System.Net.Mail. | Enhance the email routine to attach several Aspose.Cells‑generated workbooks, allow an optional HTML body, and reuse the existing SMTP configuration.
-// Common Searches: C# how to attach an Aspose.Cells generated .xlsx file to an email with SmtpClient | sending merged workbook via System.Net.Mail with SSL authentication | example of emailing Excel file after combining worksheets in Aspose.Cells | C# code to email multiple Excel workbooks using System.Net.Mail | attach generated Excel file to email and handle missing file exception in C#
-// Tags: SMTP email with Excel attachment | Aspose.Cells merged workbook email | C# send .xlsx via SmtpClient | handle missing attachment file C# | email multiple workbooks using SmtpClient
+// Title: Combine multiple Excel files with Aspose.Cells, save as a merged workbook, and email it using System.Net.Mail in C#
+// Common Searches: c# merge two .xlsx files with Aspose.Cells and send as email attachment | how to attach an Aspose.Cells generated workbook to an SMTP email in .NET | using System.Net.Mail to email a merged Excel workbook created by Aspose.Cells | combine worksheets from multiple workbooks and email the result in C# | save merged workbook to disk then send via SMTP with C# | aspocells workbook merging and email delivery example
+// Tags: aspocells workbook merging xlsx | c# attach excel file to smtp email | system.net.mail send merged workbook | save merged workbook to disk c# | combine worksheets aspocells | email attachment of generated excel c#
 
-using Aspose.Cells;
 using System;
 using System.IO;
 using System.Net;
 using System.Net.Mail;
+using Aspose.Cells;
 
-// The sample ensures a merged workbook exists (creating a simple one if needed), configures SMTP credentials, and uses System.Net.Mail to compose and send an email with the workbook attached, including file‑existence validation and SSL‑enabled authentication.
-class Program
+// The sample loads two existing .xlsx files, uses Aspose.Cells to copy all worksheets from the second workbook into the first, saves the combined workbook as a new file, verifies its existence, then creates a System.Net.Mail message, attaches the merged workbook, configures an SmtpClient with SSL and credentials, and sends the email while handling errors and disposing resources.
+class WorkbookEmailer
 {
     static void Main()
     {
-        // Path to the merged workbook that was created earlier
-        string mergedFilePath = "MergedWorkbook.xlsx";
+        // Paths for source workbooks and the merged output
+        string sourcePath1 = @"C:\Data\Source1.xlsx";
+        string sourcePath2 = @"C:\Data\Source2.xlsx";
+        string mergedPath = @"C:\Data\MergedWorkbook.xlsx";
 
-        // Ensure the workbook exists; create a simple one if it does not
-        try
+        // Verify source files exist
+        if (!File.Exists(sourcePath1))
         {
-            if (!File.Exists(mergedFilePath))
-            {
-                var wb = new Workbook();
-                wb.Worksheets[0].Cells["A1"].PutValue("Sample data");
-                wb.Save(mergedFilePath);
-            }
+            Console.WriteLine($"Source file not found: {sourcePath1}");
+            return;
         }
-        catch (Exception ex)
+        if (!File.Exists(sourcePath2))
         {
-            Console.WriteLine($"Error preparing workbook: {ex.Message}");
+            Console.WriteLine($"Source file not found: {sourcePath2}");
             return;
         }
 
-        // SMTP server configuration (replace with valid values for actual use)
-        string smtpHost = "smtp.example.com";
-        int smtpPort = 587;
-        string smtpUser = "user@example.com";
-        string smtpPass = "password";
+        Workbook mergedWorkbook = null;
+        Workbook wbToAppend = null;
 
-        // Email details
-        string fromAddress = "user@example.com";
-        string toAddress = "recipient@example.com";
-        string subject = "Merged Workbook";
-        string body = "Please find the merged workbook attached.";
-
-        // Send the email with the merged workbook attached
         try
         {
-            SendEmailWithAttachment(
-                smtpHost, smtpPort, smtpUser, smtpPass,
-                fromAddress, toAddress, subject, body,
-                mergedFilePath);
-            Console.WriteLine("Email sent successfully.");
+            // Load the first workbook (this will be the target workbook)
+            mergedWorkbook = new Workbook(sourcePath1);
+
+            // Load the second workbook
+            wbToAppend = new Workbook(sourcePath2);
+
+            // Append all worksheets from the second workbook to the merged workbook
+            foreach (Worksheet sheet in wbToAppend.Worksheets)
+            {
+                // Clone the worksheet into the target workbook by name
+                mergedWorkbook.Worksheets.AddCopy(sheet.Name);
+            }
+
+            // Save the merged workbook to disk
+            mergedWorkbook.Save(mergedPath, SaveFormat.Xlsx);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error sending email: {ex.Message}");
+            Console.WriteLine($"Error during workbook processing: {ex.Message}");
+            return;
         }
-    }
+        finally
+        {
+            // Release workbook resources
+            mergedWorkbook?.Dispose();
+            wbToAppend?.Dispose();
+        }
 
-    static void SendEmailWithAttachment(
-        string host, int port, string username, string password,
-        string from, string to, string subject, string body,
-        string attachmentPath)
-    {
-        // Verify attachment file exists before creating the MailMessage
-        if (!File.Exists(attachmentPath))
-            throw new FileNotFoundException("Attachment file not found.", attachmentPath);
+        // Verify that the merged file was created successfully
+        if (!File.Exists(mergedPath))
+        {
+            Console.WriteLine("Failed to create the merged workbook.");
+            return;
+        }
 
+        // Prepare the email message
         using (MailMessage mail = new MailMessage())
         {
-            mail.From = new MailAddress(from);
-            mail.To.Add(to);
-            mail.Subject = subject;
-            mail.Body = body;
-            mail.IsBodyHtml = false;
+            mail.From = new MailAddress("sender@example.com");
+            mail.To.Add("recipient@example.com");
+            mail.Subject = "Merged Workbook Attachment";
+            mail.Body = "Please find the merged workbook attached.";
 
             // Attach the merged workbook file
-            mail.Attachments.Add(new Attachment(attachmentPath));
-
-            using (SmtpClient smtp = new SmtpClient(host, port))
+            using (Attachment attachment = new Attachment(mergedPath))
             {
-                smtp.Credentials = new NetworkCredential(username, password);
-                smtp.EnableSsl = true; // Set to false if SSL is not required
-                smtp.Send(mail);
+                mail.Attachments.Add(attachment);
+
+                // Configure the SMTP client (adjust host, port, and credentials as needed)
+                using (SmtpClient smtp = new SmtpClient("smtp.example.com", 587))
+                {
+                    smtp.EnableSsl = true;
+                    smtp.Credentials = new NetworkCredential("smtp_user", "smtp_password");
+
+                    try
+                    {
+                        // Send the email with the attachment
+                        smtp.Send(mail);
+                        Console.WriteLine("Email sent successfully with the merged workbook attached.");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine("Error sending email: " + ex.Message);
+                    }
+                }
             }
         }
     }

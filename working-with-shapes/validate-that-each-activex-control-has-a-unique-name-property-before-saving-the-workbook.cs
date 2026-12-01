@@ -1,77 +1,91 @@
-// Title: Check for duplicate ActiveX (OLE) control names in an Aspose.Cells workbook before saving (C#)
-// AI Prompts: Write a C# method with Aspose.Cells that iterates all worksheets and throws an exception when two OleObject controls share the same Name. | Add a pre‑save validation step to an Aspose.Cells workbook that verifies each ActiveX control has a unique Name across the entire file. | Generate code that loads an Excel file, validates unique OleObject names case‑insensitively, and saves only if no duplicates are found.
-// Common Searches: Aspose.Cells C# how to ensure ActiveX control names are unique before saving workbook | detect duplicate OleObject names in Excel using Aspose.Cells library | C# validate unique ActiveX control Name property across all worksheets with Aspose.Cells | throw exception for duplicate OLE object names in Aspose.Cells workbook
-// Tags: validate unique OleObject names Aspose.Cells | duplicate ActiveX control detection C# | pre‑save workbook validation Aspose.Cells | case‑insensitive control name check Excel | throw exception on duplicate OLE objects
+// Title: Validate that each ActiveX control in an Excel workbook has a unique name using Aspose.Cells for .NET before saving
+// Common Searches: c# Aspose.Cells detect duplicate ActiveX control names before saving workbook | how to ensure unique ActiveX control names across worksheets with Aspose.Cells | validate shape name uniqueness for ActiveX controls in Excel using Aspose.Cells .NET | prevent Excel file save when ActiveX control names collide in Aspose.Cells | check for duplicate ActiveX control names in a workbook with Aspose.Cells C#
+// Tags: duplicate ActiveX control name detection Aspose.Cells | shape name uniqueness validation Aspose.Cells | prevent workbook save on duplicate ActiveX names | HashSet duplicate name check C# | ActiveX control name validation Aspose.Cells
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;   // Required for OleObject
+using Aspose.Cells.Drawing;
 
-// The example loads an Excel workbook with Aspose.Cells, scans every worksheet for OleObject (ActiveX) controls, tracks their Name properties in a case‑insensitive HashSet, and throws an InvalidOperationException if a duplicate name is found, ensuring the workbook is saved only after name uniqueness is confirmed.
-class Program
+namespace ActiveXControlNameValidator
 {
-    static void Main()
+    // The example loads an Excel workbook with Aspose.Cells, iterates each worksheet and its shapes, and uses a case‑insensitive HashSet to track the Name property of shapes that host ActiveX controls. If a name is encountered more than once, the control is flagged as a duplicate and the workbook is not saved; otherwise the workbook is saved to the specified output path.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            if (args == null || args.Length == 0)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine("Usage: ActiveXControlNameValidator <inputFilePath> [outputFilePath]");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            string inputPath = args[0];
+            string outputPath = args.Length > 1 ? args[1] : "ValidatedOutput.xlsx";
 
-            // Validate that each ActiveX (OLE) control has a unique Name property
-            ValidateActiveXControlNames(workbook);
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            if (!System.IO.File.Exists(inputPath))
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
             }
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
-
-    static void ValidateActiveXControlNames(Workbook workbook)
-    {
-        // Track encountered control names (case‑insensitive)
-        HashSet<string> controlNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        // Iterate through all worksheets
-        foreach (Worksheet sheet in workbook.Worksheets)
-        {
-            // Iterate through all OLE objects (ActiveX controls) on the worksheet
-            foreach (OleObject ole in sheet.OleObjects)
+            try
             {
-                string name = ole.Name;
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                bool hasDuplicates = false;
+                List<string> duplicateNames = new List<string>();
 
-                // Skip objects without a name
-                if (string.IsNullOrEmpty(name))
-                    continue;
-
-                // Detect duplicate names
-                if (!controlNames.Add(name))
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    throw new InvalidOperationException(
-                        $"Duplicate ActiveX control name detected: '{name}' in worksheet '{sheet.Name}'.");
+                    // Use a HashSet to track names within the current worksheet
+                    HashSet<string> namesInSheet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+                    // Iterate through all shapes in the worksheet
+                    foreach (Shape shape in sheet.Shapes)
+                    {
+                        // Only consider shapes that host an ActiveX control
+                        if (shape.ActiveXControl != null)
+                        {
+                            string shapeName = shape.Name;
+
+                            // If the shape has no name, treat it as an empty string (will be caught as duplicate if another unnamed shape exists)
+                            if (string.IsNullOrEmpty(shapeName))
+                            {
+                                shapeName = string.Empty;
+                            }
+
+                            if (!namesInSheet.Add(shapeName))
+                            {
+                                // Duplicate found
+                                hasDuplicates = true;
+                                duplicateNames.Add($"Worksheet \"{sheet.Name}\": duplicate ActiveX control name \"{shapeName}\"");
+                            }
+                        }
+                    }
                 }
+
+                if (hasDuplicates)
+                {
+                    Console.WriteLine("Validation failed: One or more ActiveX controls have duplicate names.");
+                    foreach (string msg in duplicateNames)
+                    {
+                        Console.WriteLine(msg);
+                    }
+                    Console.WriteLine("The workbook will NOT be saved.");
+                }
+                else
+                {
+                    // No duplicates – safe to save
+                    workbook.Save(outputPath);
+                    Console.WriteLine($"Validation succeeded. Workbook saved to \"{outputPath}\".");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

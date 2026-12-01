@@ -1,34 +1,41 @@
-// Title: How to explicitly dispose an Aspose.Cells Workbook in C# to free file handles and memory
-// Common Searches: how to call Workbook.Dispose after saving an Excel file with Aspose.Cells in C# | C# Aspose.Cells release file lock after workbook.Save | prevent memory usage growth when generating multiple workbooks with Aspose.Cells | best practice for disposing Aspose.Cells Workbook objects in .NET applications | why does Excel file remain locked after using Aspose.Cells Save method
-// Tags: Aspose.Cells workbook disposal pattern | prevent memory leaks Aspose.Cells .NET | explicit Workbook.Dispose usage | clean up Aspose.Cells resources | manage Excel file handles with Aspose.Cells
+// Title: How to explicitly dispose Aspose.Cells Workbook objects in C# to free file handles and memory
+// Common Searches: C# dispose Aspose.Cells workbook after saving to release file lock | how to free memory used by Aspose.Cells Workbook objects | explicitly close Excel workbook with Aspose.Cells to avoid locked file | using Workbook.Dispose instead of using statement in Aspose.Cells | best practice for releasing resources of Aspose.Cells workbooks in .NET
+// Tags: Aspose.Cells workbook disposal pattern | C# release Excel file handle | memory cleanup after Workbook.Save | avoid file lock Aspose.Cells | explicit Workbook.Dispose call | resource cleanup Aspose.Cells .NET
 
 using System;
 using Aspose.Cells;
 
-// The example creates an Aspose.Cells Workbook, fills a worksheet with sample data, saves it as Output.xlsx, and then calls workbook.Dispose() to explicitly release file handles and memory, ensuring no lingering locks or memory leaks.
+// The sample creates a workbook, writes data, saves it, then calls Workbook.Dispose to release file handles and memory. It then loads the saved file, updates cells, saves a modified version, and disposes the second workbook, demonstrating proper resource cleanup with Aspose.Cells in C#.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        // ---------- Create a new workbook ----------
+        Workbook wbCreate = new Workbook();                     // create workbook
+        Worksheet wsCreate = wbCreate.Worksheets[0];           // get first worksheet
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
-        sheet.Name = "SampleData";
+        // Populate some cells
+        wsCreate.Cells["A1"].PutValue("Sample Text");
+        wsCreate.Cells["B1"].PutValue(42);
 
-        // Add some data to cells
-        sheet.Cells["A1"].PutValue("Name");
-        sheet.Cells["B1"].PutValue("Score");
-        sheet.Cells["A2"].PutValue("Alice");
-        sheet.Cells["B2"].PutValue(85);
-        sheet.Cells["A3"].PutValue("Bob");
-        sheet.Cells["B3"].PutValue(92);
+        // Save the newly created workbook
+        wbCreate.Save("CreatedWorkbook.xlsx");
 
-        // Save the workbook to a file
-        workbook.Save("Output.xlsx");
+        // Explicitly release resources for the created workbook
+        wbCreate.Dispose();
 
-        // Explicitly release resources
-        workbook.Dispose();
+        // ---------- Load an existing workbook ----------
+        Workbook wbLoad = new Workbook("CreatedWorkbook.xlsx"); // load workbook from file
+        Worksheet wsLoad = wbLoad.Worksheets[0];               // get first worksheet
+
+        // Modify the workbook
+        wsLoad.Cells["A2"].PutValue(DateTime.Now);
+        wsLoad.Cells["B2"].PutValue(3.14159);
+
+        // Save the modified workbook
+        wbLoad.Save("ModifiedWorkbook.xlsx");
+
+        // Explicitly release resources for the loaded workbook
+        wbLoad.Dispose();
     }
 }

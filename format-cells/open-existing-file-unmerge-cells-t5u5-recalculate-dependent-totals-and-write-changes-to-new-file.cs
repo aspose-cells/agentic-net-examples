@@ -1,12 +1,13 @@
-// Title: Unmerge cells T5:U5 and recalculate dependent formulas in an existing Excel workbook using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells unmerge a merged range and refresh dependent formulas | Unmerge cells T5:U5 in an existing .xlsx and recalculate totals with Aspose.Cells | Aspose.Cells .NET load workbook, unmerge specific cells, recalculate all formulas | How to programmatically unmerge a range and update formulas in Excel using Aspose.Cells | Save modified workbook after unmerging cells with Aspose.Cells C#
-// Tags: unmerge merged cells Aspose.Cells C# | recalculate workbook formulas Aspose.Cells | load existing workbook and save as new file Aspose.Cells | modify merged cells Aspose.Cells | Excel formula refresh after unmerge Aspose.Cells
+// Title: Unmerge cells T5:U5 and recalculate dependent formulas in an existing Excel workbook with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# unmerge merged cells T5:U5 in an existing workbook | Recalculate all formulas after modifying a range with Aspose.Cells .NET | Save changes to a new Excel file after unmerging cells using Aspose.Cells | Check if input.xlsx exists before processing with Aspose.Cells in C# | Programmatically create and unmerge a specific range with Aspose.Cells
+// Tags: unmerge cells T5:U5 Aspose.Cells | recalculate dependent formulas Aspose.Cells | save workbook as new Excel file Aspose.Cells | load existing Excel workbook Aspose.Cells | create range T5:U5 Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using AsposeRange = Aspose.Cells.Range;
 
-// The example loads an existing Excel file, unmerges the merged range T5:U5, triggers a full formula recalculation to update dependent totals, and saves the result to a new workbook, handling errors gracefully.
+// The example verifies that input.xlsx exists, loads it into an Aspose.Cells Workbook, accesses the first worksheet, creates the range T5:U5 and calls UnMerge to split any merged cells, recalculates all formulas to update dependent totals, ensures the output directory is present, and saves the modified workbook as output.xlsx.
 class Program
 {
     static void Main()
@@ -17,7 +18,7 @@ class Program
         // Verify that the input file exists to avoid FileNotFoundException
         if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
+            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
             return;
         }
 
@@ -26,24 +27,29 @@ class Program
             // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Get the first worksheet (adjust index or name as needed)
+            // Access the first worksheet (adjust index or name as needed)
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Unmerge the cells in the range T5:U5
-            Aspose.Cells.Range range = sheet.Cells.CreateRange("T5:U5");
-            range.UnMerge();
+            // Unmerge the range T5:U5 (zero‑based indices: T=19, U=20, row 5 = 4)
+            AsposeRange mergedRange = sheet.Cells.CreateRange("T5:U5");
+            mergedRange.UnMerge(); // UnMerge works even if the range is not merged
 
-            // Recalculate all formulas so dependent totals are updated
+            // Recalculate all formulas to update dependent totals
             workbook.CalculateFormula();
+
+            // Ensure the output directory exists
+            string? outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
             // Save the modified workbook to a new file
             workbook.Save(outputPath);
-
             Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Handle any runtime errors gracefully
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

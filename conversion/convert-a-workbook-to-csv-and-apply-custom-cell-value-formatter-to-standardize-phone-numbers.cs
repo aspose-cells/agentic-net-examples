@@ -1,6 +1,6 @@
-// Title: Convert an Excel workbook to CSV while normalizing phone numbers using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export worksheet to CSV with custom cell formatting | How to reformat phone numbers in Excel before saving as CSV using Aspose.Cells | C# regex replace phone number patterns in workbook cells with Aspose.Cells | Save Excel file as CSV after standardizing US phone numbers in .NET | Iterate over worksheet cells to apply phone number format then convert to CSV with Aspose.Cells
-// Tags: Aspose.Cells CSV export with custom cell formatter | C# regex phone number formatting in Excel worksheets | Iterate over worksheet cells to modify values Aspose.Cells | Excel to CSV conversion with data cleanup using .NET | Standardize US phone numbers during workbook export
+// Title: Convert an Excel workbook to CSV and reformat US phone numbers using Aspose.Cells for .NET
+// Common Searches: how to export each worksheet to a separate CSV file with Aspose.Cells C# | standardize phone number format (###) ###-#### during Excel to CSV conversion in .NET | apply regex to cell values before saving workbook as CSV using Aspose.Cells | save workbook as UTF-8 CSV with custom cell formatting using TxtSaveOptions in C# | replace non-digit characters and format 10-digit phone numbers in Excel with Aspose.Cells
+// Tags: Aspose.Cells workbook to CSV conversion | custom cell value formatting Aspose.Cells | phone number normalization Excel C# | TxtSaveOptions UTF-8 CSV export | regex based cell transformation Aspose.Cells
 
 using System;
 using System.IO;
@@ -8,71 +8,77 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-// The example loads an .xlsx workbook with Aspose.Cells, scans all used cells, uses a regular expression to detect US‑style phone numbers, rewrites them to the (123) 456‑7890 format, and then saves the modified workbook as a CSV file.
-class WorkbookToCsvWithPhoneFormatter
+// The example loads an Excel workbook, scans all worksheets for string cells containing exactly ten digits, reformats those values to the (###) ###-#### pattern, and then saves each worksheet as a UTF‑8 CSV file using TxtSaveOptions.
+class Program
 {
     static void Main()
     {
-        // Define input and output file paths
-        string inputFile = @"C:\Input\Workbook.xlsx";
-        string outputFile = @"C:\Output\Workbook.csv";
-
-        // Verify that the input file exists
-        if (!File.Exists(inputFile))
-        {
-            Console.WriteLine($"Input file not found: {inputFile}");
-            return;
-        }
-
-        // Ensure the output directory exists
-        string outputDir = Path.GetDirectoryName(outputFile);
-        if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-        {
-            Directory.CreateDirectory(outputDir);
-        }
+        // Define input and output paths
+        string inputPath = @"C:\Input\Workbook.xlsx";
+        string outputPath = @"C:\Output\Worksheet1.csv";
 
         try
         {
-            // Load the workbook (lifecycle rule: load)
-            Workbook workbook = new Workbook(inputFile);
-
-            // Get the first worksheet (adjust index as needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Regex to detect various phone number formats
-            Regex phoneRegex = new Regex(@"\b(?:\+?1[-.\s]?)?(\(?\d{3}\)?)[-.\s]?(\d{3})[-.\s]?(\d{4})\b");
-
-            // Determine the used range of cells
-            int maxRow = sheet.Cells.MaxDataRow;
-            int maxCol = sheet.Cells.MaxDataColumn;
-
-            // Iterate through all used cells
-            for (int row = 0; row <= maxRow; row++)
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
             {
-                for (int col = 0; col <= maxCol; col++)
-                {
-                    Cell cell = sheet.Cells[row, col];
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
 
-                    // Process only non‑empty string cells that look like phone numbers
-                    if (cell.Type == CellValueType.IsString && !string.IsNullOrEmpty(cell.StringValue))
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Regular expression to match exactly 10 digits
+            Regex phoneRegex = new Regex(@"\d{10}");
+
+            // Iterate through all worksheets
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                // Get the used range of the worksheet
+                Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
+
+                // Loop through each cell in the used range
+                for (int row = usedRange.FirstRow; row <= usedRange.FirstRow + usedRange.RowCount - 1; row++)
+                {
+                    for (int col = usedRange.FirstColumn; col <= usedRange.FirstColumn + usedRange.ColumnCount - 1; col++)
                     {
-                        string original = cell.StringValue;
-                        Match match = phoneRegex.Match(original);
-                        if (match.Success)
+                        Cell cell = sheet.Cells[row, col];
+
+                        // Process only string values that could represent phone numbers
+                        if (cell.Type == CellValueType.IsString)
                         {
-                            // Standardize to format: (123) 456-7890
-                            string standardized = $"({match.Groups[1].Value.Trim('(', ')')}) {match.Groups[2].Value}-{match.Groups[3].Value}";
-                            cell.PutValue(standardized);
+                            string original = cell.StringValue;
+
+                            // Remove all non-digit characters
+                            string digitsOnly = Regex.Replace(original, @"\D", "");
+
+                            // If we have exactly 10 digits, format them as (###) ###-####
+                            if (phoneRegex.IsMatch(digitsOnly))
+                            {
+                                string formatted = $"({digitsOnly.Substring(0, 3)}) {digitsOnly.Substring(3, 3)}-{digitsOnly.Substring(6, 4)}";
+                                cell.PutValue(formatted);
+                            }
                         }
                     }
                 }
             }
 
-            // Save the workbook as CSV (lifecycle rule: save)
-            // Using SaveFormat.Csv; default options are sufficient for most scenarios.
-            workbook.Save(outputFile, SaveFormat.Csv);
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
-            Console.WriteLine($"Workbook successfully saved to CSV: {outputFile}");
+            // Save the workbook as CSV (each worksheet will be saved as a separate CSV file)
+            TxtSaveOptions saveOptions = new TxtSaveOptions(SaveFormat.Csv)
+            {
+                Encoding = Encoding.UTF8
+            };
+            workbook.Save(outputPath, saveOptions);
+
+            Console.WriteLine("Workbook converted to CSV with phone numbers standardized.");
         }
         catch (Exception ex)
         {

@@ -1,37 +1,37 @@
-// Title: Enable Flate compression for PDF output when converting an Excel workbook with Aspose.Cells in C#
-// Common Searches: how to set Flate compression in PdfSaveOptions with Aspose.Cells C# | reduce size of PDF generated from Excel using Aspose.Cells .NET | Aspose.Cells PDF compression options for Excel to PDF conversion | C# code to save workbook as compressed PDF using Aspose.Cells | Flate compression parameter for PDF export in Aspose.Cells library
-// Tags: Aspose.Cells PdfSaveOptions Flate compression | C# Excel to compressed PDF conversion | PDF size reduction Aspose.Cells .NET | Flate compression setting Aspose.Cells | compressed PDF export from workbook C#
+// Title: Save an Excel workbook as a Flate‑compressed PDF using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# save workbook as PDF with Flate compression | how to reduce PDF size when exporting Excel with Aspose.Cells .NET | set PdfSaveOptions compression to Flate in C# example | C# code to export .xlsx to a compressed PDF using Aspose.Cells | Flate compression for PDF output from an Aspose.Cells workbook
+// Tags: Aspose.Cells PDF compression Flate | C# Excel to PDF conversion Aspose.Cells | PdfSaveOptions compression property | reduce PDF file size Aspose.Cells | export workbook as compressed PDF .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The program verifies the presence of an input Excel file, loads it into an Aspose.Cells Workbook, creates a PdfSaveOptions object (default settings), and saves the workbook as a PDF to the specified output path. It includes basic error handling and demonstrates where PdfSaveOptions can be configured for Flate compression to reduce the resulting PDF file size.
-class PdfCompressionExample
+// The sample checks for the source .xlsx file, loads it into an Aspose.Cells Workbook, creates a PdfSaveOptions instance (using the default Flate compression), and saves the workbook as a PDF, handling any exceptions that may occur.
+class Program
 {
     static void Main()
     {
         try
         {
             const string inputPath = "input.xlsx";
-            const string outputPath = "output_compressed.pdf";
+            const string outputPath = "output.pdf";
 
             // Verify that the source Excel file exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
                 return;
             }
 
-            // Load the existing workbook
+            // Load the source workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Create PDF save options (compression setting not available in this version)
+            // Configure PDF save options (default compression)
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // Save the workbook as a PDF
+            // Save the workbook as a PDF file
             workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF saved successfully to \"{outputPath}\".");
+            Console.WriteLine($"PDF saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {

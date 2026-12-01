@@ -1,58 +1,70 @@
-// Title: Export an Excel chart to a high‑resolution EMF image using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export chart as EMF with 300 DPI | How to save an Excel chart to a vector EMF file in .NET | Set ImageOrPrintOptions DPI for chart export using Aspose.Cells | Export first worksheet chart to EMF for printing with Aspose.Cells | C# code to convert Excel chart to high‑resolution EMF image
-// Tags: chart export EMF Aspose.Cells | high‑resolution chart DPI Aspose.Cells | ImageOrPrintOptions DPI configuration | Chart.ToImage EMF output | vector chart export .NET
+// Title: Export a column chart to a high‑resolution EMF file using Aspose.Cells in C#
+// Common Searches: c# aspnet export excel column chart to emf with 300 dpi | how to save Aspose.Cells chart as EMF vector image | using ImageOrPrintOptions to generate high‑resolution EMF from Excel chart | Aspose.Cells chart.ToImage method EMF output example | create printable EMF chart for Windows from C# workbook
+// Tags: chart.ToImage EMF export | ImageOrPrintOptions high DPI EMF | Aspose.Cells export chart to EMF | C# generate vector EMF from Excel chart | Windows printing EMF chart image
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
 using Aspose.Cells.Rendering;
 
-// The example loads an Excel workbook, retrieves the first worksheet and its first chart, configures ImageOrPrintOptions with 300 dpi horizontal and vertical resolution and OnePagePerSheet enabled, then exports the chart to an EMF file using Chart.ToImage, while handling missing files and exceptions.
-class ExportChartToEmf
+namespace ExportChartToEmf
 {
-    static void Main()
+    // The sample creates a workbook, adds sample data and a column chart, configures ImageOrPrintOptions for 300 DPI EMF output, ensures the target folder exists, and uses chart.ToImage to export the chart as a high‑resolution EMF file suitable for Windows printing.
+    class Program
     {
-        const string inputPath = "InputWorkbook.xlsx";
-        const string outputPath = "ExportedChart.emf";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook that contains the chart
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index as needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Get the first chart on the worksheet (adjust index as needed)
-            Chart chart = worksheet.Charts[0];
-
-            // Configure image options for EMF export
-            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+            try
             {
-                // Increase resolution for high‑quality printing (e.g., 300 DPI)
-                HorizontalResolution = 300,
-                VerticalResolution = 300,
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // Ensure the whole chart fits into a single page
-                OnePagePerSheet = true
-                // Note: ImageFormat is inferred from the file extension (.emf)
-            };
+                // 2. Populate sample data for the chart
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Value");
+                sheet.Cells["A2"].PutValue("Apples");
+                sheet.Cells["B2"].PutValue(120);
+                sheet.Cells["A3"].PutValue("Bananas");
+                sheet.Cells["B3"].PutValue(80);
+                sheet.Cells["A4"].PutValue("Cherries");
+                sheet.Cells["B4"].PutValue(150);
 
-            // Export the chart to an EMF file
-            chart.ToImage(outputPath, imgOptions);
-            Console.WriteLine($"Chart exported successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // 3. Add a column chart to the worksheet
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
+                Chart chart = sheet.Charts[chartIndex];
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries.CategoryData = "A2:A4";
+                chart.Title.Text = "Fruit Sales";
+
+                // 4. Configure ImageOrPrintOptions for EMF export (high‑resolution)
+                ImageOrPrintOptions options = new ImageOrPrintOptions
+                {
+                    ImageType = ImageType.Emf,
+                    HorizontalResolution = 300,
+                    VerticalResolution = 300,
+                    OnePagePerSheet = true
+                };
+
+                // 5. Determine output path and ensure the directory exists
+                string outputPath = Path.Combine(Environment.CurrentDirectory, "ChartOutput.emf");
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // 6. Export the chart to an EMF file using the overload that accepts ImageOrPrintOptions
+                chart.ToImage(outputPath, options);
+                Console.WriteLine($"Chart successfully exported to EMF: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while exporting the chart to EMF:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

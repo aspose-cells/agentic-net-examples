@@ -1,83 +1,80 @@
-// Title: Replace a specific substring in CSV text cells with Aspose.Cells for .NET and save the cleaned file
-// Common Searches: Aspose.Cells C# replace text in CSV file and save as new CSV | How to load a CSV workbook with Aspose.Cells and update string values | C# example for replacing all occurrences of a word in CSV cells using Aspose.Cells | Iterate over used range of a CSV worksheet and modify cell text with Aspose.Cells .NET | Clean CSV data by substituting substrings in cells via Aspose.Cells API
-// Tags: csv cell string replacement using Aspose.Cells | load csv workbook with Aspose.Cells LoadOptions | iterate used range cells Aspose.Cells | save workbook to csv format Aspose.Cells | update worksheet cell string values Aspose.Cells
+// Title: Replace a specific substring in CSV text cells using Aspose.Cells for .NET and export the cleaned file
+// Common Searches: Aspose.Cells replace text in CSV cells C# | C# load CSV with Aspose.Cells and substitute a string in all rows | How to clean CSV data by replacing a substring using Aspose.Cells .NET | Saving modified CSV after string replacement with Aspose.Cells in C# | Iterate over used range of a CSV worksheet with Aspose.Cells to update cell values
+// Tags: Aspose.Cells CSV substring replacement | C# iterate worksheet used range Aspose.Cells | replace string in cell values Aspose.Cells | export workbook to CSV format Aspose.Cells | ensure output directory before saving CSV C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
 
-// The sample loads a CSV file into an Aspose.Cells Workbook, walks through the used range of each worksheet, replaces every occurrence of a specified old substring with a new one in string‑type cells, ensures the output directory exists, and saves the modified workbook back to CSV.
-class Program
+// The program loads a CSV file into an Aspose.Cells Workbook, iterates over the used range of the first worksheet, replaces occurrences of a specified old substring with a new one in string‑type cells, creates the output directory if needed, and saves the modified workbook back to CSV.
+class CsvCleaner
 {
     static void Main()
     {
-        // Path to the source CSV file
+        // Paths for input and output CSV files
         string inputPath = "input.csv";
-
-        // Path to the cleaned CSV file to be saved
         string outputPath = "output.csv";
 
         // Substring to find and its replacement
         string oldValue = "OldSubstring";
         string newValue = "NewSubstring";
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
         try
         {
-            // Load the CSV file into a Workbook using CSV load options
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Csv);
-            Workbook workbook = new Workbook(inputPath, loadOptions);
-
-            // Iterate through all worksheets (CSV typically has one sheet)
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Ensure the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                // Get the used range of the sheet
-                AsposeRange usedRange = sheet.Cells.MaxDisplayRange;
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
 
-                // Determine start and end indices
-                int startRow = usedRange.FirstRow;
-                int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
-                int startCol = usedRange.FirstColumn;
-                int endCol = usedRange.FirstColumn + usedRange.ColumnCount - 1;
+            // Load the CSV file into a Workbook (Aspose.Cells auto-detects CSV format)
+            Workbook workbook = new Workbook(inputPath);
 
-                // Loop through each cell in the used range
-                for (int row = startRow; row <= endRow; row++)
+            // CSV files are loaded into a single worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Get the used range of cells
+            Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
+            int startRow = usedRange.FirstRow;
+            int startColumn = usedRange.FirstColumn;
+            int endRow = startRow + usedRange.RowCount - 1;
+            int endColumn = startColumn + usedRange.ColumnCount - 1;
+
+            // Iterate through all used cells
+            for (int row = startRow; row <= endRow; row++)
+            {
+                for (int col = startColumn; col <= endColumn; col++)
                 {
-                    for (int col = startCol; col <= endCol; col++)
-                    {
-                        Cell cell = sheet.Cells[row, col];
+                    Cell cell = sheet.Cells[row, col];
 
-                        // Process only text (string) cells
-                        if (cell.Type == CellValueType.IsString && cell.StringValue != null)
+                    // Process only text cells
+                    if (cell.Type == CellValueType.IsString && cell.Value != null)
+                    {
+                        string text = cell.StringValue;
+                        if (text.Contains(oldValue))
                         {
-                            // Replace all occurrences of the target substring
-                            string updatedText = cell.StringValue.Replace(oldValue, newValue);
-                            cell.PutValue(updatedText);
+                            // Replace the specified substring
+                            cell.PutValue(text.Replace(oldValue, newValue));
                         }
                     }
                 }
             }
 
             // Ensure the output directory exists
-            string? outputDir = Path.GetDirectoryName(outputPath);
+            string outputDir = Path.GetDirectoryName(outputPath);
             if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
                 Directory.CreateDirectory(outputDir);
             }
 
-            // Save the cleaned workbook back to CSV format
+            // Save the modified workbook back to CSV format
             workbook.Save(outputPath, SaveFormat.Csv);
-            Console.WriteLine($"File saved successfully to {outputPath}");
+            Console.WriteLine($"Cleaned CSV saved to: {outputPath}");
         }
         catch (Exception ex)
         {
+            // Log any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

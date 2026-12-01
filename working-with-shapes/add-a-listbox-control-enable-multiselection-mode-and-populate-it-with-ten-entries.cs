@@ -1,63 +1,65 @@
-// Title: Create a multi‑select ListBox shape in an Excel worksheet and bind it to cells A1:A10 using Aspose.Cells for .NET
-// AI Prompts: Write C# code that adds a ListBox shape to a worksheet, enables its MultiSelect property, and sets its ListFillRange to A1:A10 with Aspose.Cells. | Generate a program that fills cells A1:A10, inserts a ListBox control, configures multi‑selection via reflection for version compatibility, and saves the workbook.
-// Common Searches: asp.net how to enable multiselect on a ListBox shape using Aspose.Cells | c# add ListBox control to Excel worksheet with Aspose.Cells and bind to a range | asp.net Aspose.Cells ListBox MultiSelect property reflection example | populate ListBox items from worksheet cells using Aspose.Cells for .NET
-// Tags: Aspose.Cells add ListBox shape | Aspose.Cells set ListBox MultiSelect | Aspose.Cells bind ListBox to cell range | Aspose.Cells populate ListBox from worksheet | Aspose.Cells reflection for ListBox properties
+// Title: Add a multi‑select ListBox shape populated with ten items to an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: how to create a ListBox shape with multi‑selection in an Excel file using Aspose.Cells C# | Aspose.Cells C# set ListBox InputRange to A1:A10 and link it to B1 | programmatically add a free‑floating ListBox to a worksheet with Aspose.Cells | enable multi‑select mode for a ListBox control in Aspose.Cells .NET example | populate ListBox items from a cell range in an Aspose.Cells workbook
+// Tags: add ListBox shape Aspose.Cells | set ListBox multi‑selection Aspose.Cells | populate ListBox using InputRange Aspose.Cells | bind ListBox selection to worksheet cell Aspose.Cells | free‑floating ListBox placement Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The program creates a new workbook, writes ten items into cells A1:A10, adds a ListBox shape at a specified location, enables multi‑selection (using reflection for compatibility), links the ListBox to the populated range, and saves the file as ListBoxExample.xlsx.
-class Program
+namespace ListBoxDemo
 {
-    static void Main()
+    // The example creates a new workbook, writes ten items (Item 1‑Item 10) into cells A1:A10, adds a ListBox shape at row 2 column 2, sets its InputRange to A1:A10, links the selected values to cell B1, enables multi‑selection, assigns a name and title, and saves the file as ListBoxMultiSelectDemo.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (lifecycle rule: create)
-            Workbook workbook = new Workbook();
+            // Path where the resulting Excel file will be saved.
+            const string outputPath = "ListBoxMultiSelectDemo.xlsx";
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate cells A1:A10 with ten entries
-            for (int i = 0; i < 10; i++)
+            try
             {
-                sheet.Cells[i, 0].PutValue($"Item {i + 1}");
+                // Create a new workbook.
+                Workbook workbook = new Workbook();
+
+                // Access the first worksheet.
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Populate ten entries in column A (A1:A10).
+                for (int i = 0; i < 10; i++)
+                {
+                    // Cells are zero‑based for row/column indexes.
+                    // Row i corresponds to cell A{i+1}.
+                    sheet.Cells[i, 0].PutValue($"Item {i + 1}");
+                }
+
+                // Add a ListBox shape.
+                // Parameters: upperLeftRow, top (pixel offset), upperLeftColumn, left (pixel offset), height (pixels), width (pixels)
+                // Place it starting at row 2 (index 1) and column 2 (index 1) for visibility.
+                ListBox listBox = sheet.Shapes.AddListBox(1, 0, 1, 0, 120, 200);
+
+                // Configure the ListBox.
+                listBox.InputRange = "A1:A10";          // Use the ten items as the source list.
+                listBox.LinkedCell = "B1";              // Cell that will receive the selected value(s).
+                listBox.SelectionType = SelectionType.Multi; // Enable multi‑selection mode.
+                listBox.Placement = PlacementType.FreeFloating; // Optional: keep it free‑floating.
+
+                // Optional: give the ListBox a name and a title.
+                listBox.Name = "MultiSelectListBox";
+                listBox.Title = "Select Items";
+
+                // Save the workbook.
+                workbook.Save(outputPath);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("ListBox created with multi‑selection enabled and ten entries populated.");
             }
-
-            // NOTE: The ListBox control API may vary between Aspose.Cells versions.
-            // If the ListBox class does not expose MultiSelect or ListFillRange,
-            // the following block can be omitted or adjusted according to the
-            // version-specific documentation.
-
-            // Add a ListBox control to the worksheet (if supported)
-            // Parameters: upper left row, upper left column, top offset, left offset, height, width
-            var listBox = sheet.Shapes.AddListBox(2, 2, 5, 5, 200, 100);
-
-            // Attempt to set properties that are available in newer versions
-            // Use reflection to avoid compile‑time errors on older versions
-            var type = listBox.GetType();
-
-            var multiSelectProp = type.GetProperty("MultiSelect");
-            if (multiSelectProp != null && multiSelectProp.CanWrite)
+            catch (Exception ex)
             {
-                multiSelectProp.SetValue(listBox, true);
+                // Output any errors that occur during processing.
+                Console.Error.WriteLine("An error occurred while creating the ListBox:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
-
-            var listFillRangeProp = type.GetProperty("ListFillRange");
-            if (listFillRangeProp != null && listFillRangeProp.CanWrite)
-            {
-                listFillRangeProp.SetValue(listBox, "A1:A10");
-            }
-
-            // Save the workbook (lifecycle rule: save)
-            string outputPath = "ListBoxExample.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

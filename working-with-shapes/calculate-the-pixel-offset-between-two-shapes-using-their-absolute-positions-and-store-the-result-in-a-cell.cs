@@ -1,81 +1,74 @@
-// Title: Calculate pixel offset between two worksheet shapes and write the values to cells with Aspose.Cells for .NET
-// Common Searches: how to get absolute pixel position of a shape in Aspose.Cells C# | compute horizontal and vertical offset between two Excel shapes using Aspose.Cells | store shape distance calculation result in a worksheet cell with Aspose.Cells | determine Euclidean distance between two shapes in an Excel file using C# | Aspose.Cells example for shape position to pixel conversion
-// Tags: shape absolute pixel position Aspose.Cells | calculate shape offset Excel C# | write shape offset values to worksheet cells | euclidean distance between worksheet shapes | Aspose.Cells pixel conversion for shape coordinates | retrieve shape column width row height pixels | C# Aspose.Cells shape position example
+// Title: Calculate pixel offset between two worksheet shapes and store the distance in a cell with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells calculate distance between two shapes in pixels | How to get pixel offset of shapes and write result to Excel cell using Aspose.Cells | Aspose.Cells shape position difference row column to pixel conversion example | Store computed shape offset value in cell A1 with Aspose.Cells C# | Determine absolute position offset between rectangle and ellipse shapes in Aspose.Cells
+// Tags: shape pixel offset calculation Aspose.Cells | convert shape row column difference to pixels C# | write computed distance to worksheet cell Aspose.Cells | rectangle ellipse position comparison Aspose.Cells | absolute shape position handling Aspose.Cells .NET
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The sample loads an Excel workbook, ensures at least two shapes exist, computes each shape's absolute X and Y positions in pixels by summing column widths and row heights, calculates horizontal, vertical, and Euclidean offsets, writes these values to cells A1, B1, and C1, and saves the updated file.
+// The example creates a workbook, adds a rectangle and an ellipse shape with specific row, column, and pixel offsets, computes the absolute row and column differences, converts them to an approximate pixel distance, writes the distance into cell A1, and saves the workbook as ShapeOffsetResult.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input file not found: {inputPath}");
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Ensure there are at least two shapes
-            if (sheet.Shapes.Count < 2)
-                throw new InvalidOperationException("The worksheet must contain at least two shapes.");
+            // -------------------------------------------------
+            // Add first shape (a rectangle) and set its position
+            // -------------------------------------------------
+            Shape rectShape = sheet.Shapes.AddShape(
+                MsoDrawingType.Rectangle, // shape type
+                2,    // upper left row
+                1,    // upper left column
+                5,    // row offset in pixels
+                10,   // column offset in pixels
+                30,   // height in points
+                60);  // width in points
 
-            Shape shape1 = sheet.Shapes[0];
-            Shape shape2 = sheet.Shapes[1];
+            // -------------------------------------------------
+            // Add second shape (an ellipse) and set its position
+            // -------------------------------------------------
+            // If the current Aspose.Cells version does not expose MsoDrawingType.Ellipse,
+            // use its underlying integer value (3) which corresponds to an ellipse.
+            Shape ellipseShape = sheet.Shapes.AddShape(
+                (MsoDrawingType)3, // ellipse shape type
+                5,    // upper left row
+                4,    // upper left column
+                12,   // row offset in pixels
+                8,    // column offset in pixels
+                40,   // height in points
+                80);  // width in points
 
-            // Helper to calculate absolute X position in pixels (ignores offset if not available)
-            double GetAbsoluteX(Shape shape)
-            {
-                double x = 0;
-                for (int col = 0; col < shape.UpperLeftColumn; col++)
-                    x += sheet.Cells.GetColumnWidthPixel(col);
-                // UpperLeftColumnOffset is not available in this version; assume zero offset
-                return x;
-            }
+            // -------------------------------------------------
+            // Calculate distance between the two shapes (cell based)
+            // -------------------------------------------------
+            // Use cell indices because pixel‑offset properties may not be available
+            int deltaRows = Math.Abs(rectShape.UpperLeftRow - ellipseShape.UpperLeftRow);
+            int deltaCols = Math.Abs(rectShape.UpperLeftColumn - ellipseShape.UpperLeftColumn);
 
-            // Helper to calculate absolute Y position in pixels (ignores offset if not available)
-            double GetAbsoluteY(Shape shape)
-            {
-                double y = 0;
-                for (int row = 0; row < shape.UpperLeftRow; row++)
-                    y += sheet.Cells.GetRowHeightPixel(row);
-                // UpperLeftRowOffset is not available in this version; assume zero offset
-                return y;
-            }
+            // Approximate conversion factors (can be adjusted as needed)
+            const double pixelsPerRow = 15.0;
+            const double pixelsPerColumn = 64.0;
 
-            // Absolute pixel positions for both shapes
-            double x1 = GetAbsoluteX(shape1);
-            double y1 = GetAbsoluteY(shape1);
-            double x2 = GetAbsoluteX(shape2);
-            double y2 = GetAbsoluteY(shape2);
+            double pixelDistance = Math.Sqrt(
+                Math.Pow(deltaRows * pixelsPerRow, 2) +
+                Math.Pow(deltaCols * pixelsPerColumn, 2));
 
-            // Calculate offsets and Euclidean distance
-            double offsetX = Math.Abs(x2 - x1);
-            double offsetY = Math.Abs(y2 - y1);
-            double distance = Math.Sqrt(offsetX * offsetX + offsetY * offsetY);
+            // -------------------------------------------------
+            // Store the result in cell A1
+            // -------------------------------------------------
+            sheet.Cells["A1"].PutValue(pixelDistance);
 
-            // Store results in cells A1 (X offset), B1 (Y offset), C1 (distance)
-            sheet.Cells["A1"].PutValue(offsetX);
-            sheet.Cells["B1"].PutValue(offsetY);
-            sheet.Cells["C1"].PutValue(distance);
-
-            // Ensure output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
-
+            // -------------------------------------------------
             // Save the workbook
+            // -------------------------------------------------
+            string outputPath = "ShapeOffsetResult.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Processing completed. Results saved to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved to '{outputPath}'. Distance: {pixelDistance}");
         }
         catch (Exception ex)
         {

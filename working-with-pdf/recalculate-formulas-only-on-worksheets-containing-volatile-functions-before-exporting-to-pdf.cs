@@ -1,85 +1,99 @@
-// Title: Recalculate formulas only when volatile functions are present before exporting an Excel workbook to PDF with Aspose.Cells for .NET
-// Common Searches: c# aspnet detect volatile Excel functions with Aspose.Cells before PDF conversion | how to trigger workbook.CalculateFormula only if sheet contains NOW or RAND in Aspose.Cells | selective formula calculation in Aspose.Cells prior to saving workbook as PDF | scan worksheets for volatile formulas using Aspose.Cells C# and recalc conditionally | conditional Excel to PDF export with Aspose.Cells based on presence of volatile functions
-// Tags: volatile function detection Aspose.Cells | conditional formula calculation .NET | Excel to PDF conversion Aspose.Cells | worksheet scanning for volatile formulas C# | calculate workbook formulas before PDF export
+// Title: Recalculate formulas only on worksheets containing volatile functions before saving to PDF with Aspose.Cells for .NET
+// Common Searches: C# detect volatile Excel functions and recalculate only those worksheets using Aspose.Cells | Selective worksheet calculation in Aspose.Cells prior to PDF export | How to use CalculationOptions with CalculateFormula for volatile functions in Aspose.Cells .NET | Export Excel workbook to PDF/A-1b after recalculating sheets that contain NOW or RAND | Iterate worksheets and recalculate formulas only when volatile functions are present in C#
+// Tags: volatile function detection Aspose.Cells | selective worksheet recalculation .NET | CalculateFormula with CalculationOptions Aspose.Cells | PdfSaveOptions PDF/A-1b Aspose.Cells | one page per sheet PDF export Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example loads an Excel file with Aspose.Cells, iterates through each worksheet to find formulas that contain volatile functions such as NOW(), RAND(), or OFFSET(). If any worksheet includes such functions, it triggers a full workbook recalculation using workbook.CalculateFormula() and then saves the workbook as a PDF.
-class Program
+namespace RecalculateVolatileFormulas
 {
-    static void Main()
+    // The example loads an Excel workbook, scans each worksheet for formulas that include volatile functions (e.g., NOW, TODAY, RAND, OFFSET, INDIRECT, INFO, CELL), recalculates formulas only on those worksheets using CalculationOptions with recursive mode, and then saves the workbook as a PDF/A‑1b file with one page per sheet via PdfSaveOptions.
+    class Program
     {
-        try
+        // List of common volatile functions (uppercase, without surrounding spaces)
+        private static readonly string[] VolatileFunctions = new[]
         {
+            "NOW()", "TODAY()", "RAND()", "RANDBETWEEN()", "OFFSET(", "INDIRECT(", "INFO(", "CELL(",
+            "NOW", "TODAY", "RAND", "RANDBETWEEN", "OFFSET", "INDIRECT", "INFO", "CELL"
+        };
+
+        static void Main(string[] args)
+        {
+            // Input and output file paths (adjust as needed)
             const string inputPath = "input.xlsx";
             const string outputPath = "output.pdf";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
-            }
+                // Load the workbook
+                var workbook = new Workbook(inputPath);
 
-            // Load the workbook from the file
-            Workbook workbook = new Workbook(inputPath);
-
-            // List of volatile functions to look for (case‑insensitive)
-            string[] volatileFunctions = new string[]
-            {
-                "NOW()", "TODAY()", "RAND()", "RANDBETWEEN()", "OFFSET()", "INDIRECT()", "CELL()", "INFO()", "AREAS()", "GETPIVOTDATA()"
-            };
-
-            bool anySheetNeedsRecalc = false;
-
-            // Iterate through each worksheet in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                bool containsVolatile = false;
-
-                // Scan all cells that have formulas
-                foreach (Cell cell in sheet.Cells)
+                // Iterate through each worksheet
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    if (cell.IsFormula)
-                    {
-                        string formula = cell.Formula.ToUpperInvariant();
+                    bool needsRecalc = false;
 
-                        // Check if the formula contains any volatile function
-                        foreach (string vf in volatileFunctions)
+                    // Scan cells that contain formulas
+                    int maxRow = sheet.Cells.MaxDataRow;
+                    int maxCol = sheet.Cells.MaxDataColumn;
+
+                    for (int row = 0; row <= maxRow && !needsRecalc; row++)
+                    {
+                        for (int col = 0; col <= maxCol && !needsRecalc; col++)
                         {
-                            if (formula.Contains(vf))
+                            var cell = sheet.Cells[row, col];
+                            string formula = cell.Formula;
+
+                            if (!string.IsNullOrEmpty(formula) && ContainsVolatileFunction(formula))
                             {
-                                containsVolatile = true;
-                                break;
+                                needsRecalc = true;
                             }
                         }
+                    }
 
-                        if (containsVolatile)
-                            break; // No need to continue scanning this sheet
+                    // Recalculate only if a volatile function was found
+                    if (needsRecalc)
+                    {
+                        Console.WriteLine($"Recalculating formulas in worksheet: {sheet.Name}");
+                        var calcOptions = new CalculationOptions();
+                        // true = recursive (recalculate dependent sheets as well)
+                        sheet.CalculateFormula(calcOptions, true);
                     }
                 }
 
-                if (containsVolatile)
+                // Prepare PDF save options (optional customizations)
+                var pdfOptions = new PdfSaveOptions
                 {
-                    anySheetNeedsRecalc = true;
-                }
-            }
+                    OnePagePerSheet = true,
+                    Compliance = PdfCompliance.PdfA1b // Example: generate PDF/A-1b compliant file
+                };
 
-            // Perform calculation if any sheet contained volatile functions
-            if (anySheetNeedsRecalc)
+                // Save the workbook as PDF
+                workbook.Save(outputPath, pdfOptions);
+                Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
+            }
+            catch (Exception ex)
             {
-                workbook.CalculateFormula(); // Recalculates all formulas in the workbook
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
+        }
+
+        private static bool ContainsVolatileFunction(string formula)
+        {
+            if (string.IsNullOrEmpty(formula))
+                return false;
+
+            string upperFormula = formula.ToUpperInvariant();
+
+            foreach (string volatileFunc in VolatileFunctions)
+            {
+                if (upperFormula.Contains(volatileFunc))
+                    return true;
             }
 
-            // Export the workbook to PDF
-            workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"Workbook successfully saved as \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            return false;
         }
     }
 }

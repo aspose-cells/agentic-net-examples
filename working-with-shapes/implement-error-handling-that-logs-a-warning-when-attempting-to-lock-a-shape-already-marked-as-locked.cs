@@ -1,35 +1,39 @@
-// Title: Log a warning when attempting to lock an already locked shape using Aspose.Cells for .NET
-// AI Prompts: Write C# code that checks a worksheet shape's IsLocked property and logs a warning instead of re‑locking it with Aspose.Cells. | Create a reusable C# method that locks an Aspose.Cells shape only if it is not already locked and writes a warning when the shape is already locked. | Show how to handle duplicate shape‑lock attempts in Aspose.Cells by using conditional logic and console logging.
-// Common Searches: Aspose.Cells C# how to avoid locking a shape that is already locked | C# log warning when shape.IsLocked is true in Aspose.Cells workbook | check shape lock status before setting IsLocked property Aspose.Cells .NET | prevent duplicate shape locking Aspose.Cells example code | Aspose.Cells shape lock validation and warning message
-// Tags: Aspose.Cells shape lock validation | C# check shape.IsLocked before setting | Aspose.Cells warning log for duplicate lock | Excel shape lock handling with Aspose.Cells | conditional shape locking Aspose.Cells .NET
+// Title: C# Aspose.Cells example: log a warning if a worksheet shape is already locked before setting IsLocked
+// Common Searches: how to check if a shape is locked before setting IsLocked in Aspose.Cells C# | Aspose.Cells C# log warning when trying to lock an already locked worksheet shape | prevent double locking of Excel shapes using Aspose.Cells API | C# console output warning for locked shape in an Aspose.Cells workbook | example of using shape.IsLocked property with Aspose.Cells in C#
+// Tags: Aspose.Cells shape lock validation | C# Aspose.Cells shape IsLocked check | logging warnings for Aspose.Cells shape operations | Excel workbook shape locking with Aspose.Cells | prevent duplicate shape lock Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an Excel workbook, verifies that a shape exists on the first worksheet, checks the shape's IsLocked property, logs a warning if the shape is already locked, otherwise locks it, and then saves the workbook, with basic file existence checks and exception handling.
-class ShapeLockHandler
+// The code creates a placeholder workbook if needed, loads an existing Excel file, retrieves the first shape on the first worksheet, checks the shape's IsLocked property, writes a console warning when the shape is already locked, otherwise locks the shape, saves the workbook, and handles any exceptions.
+class ShapeLockExample
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify input file exists to avoid FileNotFoundException
+            // Ensure the input workbook exists; create a simple one with a shape if missing
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Input file '{inputPath}' not found.");
-                return;
+                var newWb = new Workbook();
+                var ws = newWb.Worksheets[0];
+                // Add a rectangle shape as a placeholder
+                var placeholder = ws.Shapes.AddShape(MsoDrawingType.Rectangle, 1, 1, 0, 0, 100, 50);
+                placeholder.Name = "PlaceholderShape";
+                newWb.Save(inputPath);
+                Console.WriteLine($"Created placeholder workbook '{inputPath}'.");
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Load the existing workbook
+            var workbook = new Workbook(inputPath);
 
             // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            var sheet = workbook.Worksheets[0];
 
             // Ensure there is at least one shape on the sheet
             if (sheet.Shapes.Count == 0)
@@ -38,23 +42,23 @@ class ShapeLockHandler
                 return;
             }
 
-            // Get the first shape (you can select any shape by index)
+            // Get the first shape
             Shape shape = sheet.Shapes[0];
+            int shapeIndex = sheet.Shapes.IndexOf(shape); // Retrieve the shape's index safely
 
             // Check if the shape is already locked
             if (shape.IsLocked)
             {
-                // Log a warning instead of attempting to lock again
-                Console.WriteLine($"Warning: Shape '{shape.Name}' is already locked.");
+                Console.WriteLine($"Warning: Shape '{shape.Name}' (Index {shapeIndex}) is already locked.");
             }
             else
             {
                 // Lock the shape
                 shape.IsLocked = true;
-                Console.WriteLine($"Shape '{shape.Name}' has been locked.");
+                Console.WriteLine($"Shape '{shape.Name}' (Index {shapeIndex}) has been locked.");
             }
 
-            // Save the workbook
+            // Save the workbook to the desired output path
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }

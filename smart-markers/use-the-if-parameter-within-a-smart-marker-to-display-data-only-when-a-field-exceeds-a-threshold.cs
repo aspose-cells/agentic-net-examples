@@ -1,25 +1,57 @@
-// Title: Show rows only when a numeric field exceeds a threshold using an IF smart marker with Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an Excel template containing a smart marker like ${if:Amount>100}${Amount}${endif}, binds a DataTable as the data source, processes the markers with WorkbookDesigner, and saves the filtered workbook. | Adapt an existing Aspose.Cells workbook to include a conditional smart marker that outputs a column only when its value is greater than a specified limit, using WorkbookDesigner in C#.
-// Common Searches: Aspose.Cells WorkbookDesigner IF smart marker example C# | filter Excel rows with smart markers based on numeric value in .NET | how to use ${if:field>value} syntax in Aspose.Cells templates | conditional data rendering in Excel using Aspose.Cells smart markers | display only rows where Amount > 100 with Aspose.Cells smart markers
-// Tags: Aspose.Cells IF smart marker | WorkbookDesigner conditional row output | C# smart marker numeric threshold | Excel template conditional data rendering | Aspose.Cells data source filtering
+// Title: Use IF smart marker to display a field only when its value exceeds a threshold in Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# smart marker IF condition to display values greater than 80 | How to hide Excel cell content unless numeric value exceeds a threshold using Aspose.Cells | C# example of conditional smart marker processing with WorkbookDesigner | Smart marker syntax {IF:Score>80} in Aspose.Cells .NET | Generate Excel report with conditional rows based on score using Aspose.Cells
+// Tags: Aspose.Cells IF smart marker syntax | WorkbookDesigner conditional processing C# | Excel threshold filtering with smart markers | DataTable as smart marker data source | Conditional content generation Aspose.Cells
 
-// Create a DataTable with sample data
-System.Data.DataTable dt = new System.Data.DataTable();
-dt.Columns.Add("Amount", typeof(double));
-dt.Rows.Add(50);   // Below threshold, will not be displayed
-dt.Rows.Add(150);  // Above threshold, will be displayed
-dt.Rows.Add(250);  // Above threshold, will be displayed
+using System;
+using System.Data;
+using System.IO;
+using Aspose.Cells;
 
-// Load the Excel template that contains the smart marker
-// Template should have a smart marker like: ${if:Amount>100}${Amount}${endif}
-Aspose.Cells.WorkbookDesigner designer = new Aspose.Cells.WorkbookDesigner();
-designer.Workbook = new Aspose.Cells.Workbook("Template.xlsx");
+// The example creates an in‑memory workbook, inserts an IF smart marker that shows the Score only when it is greater than 80, fills a DataTable with score values, processes the markers with WorkbookDesigner, ensures the output directory exists, and saves the result as SmartMarkerIfResult.xlsx.
+class SmartMarkerIfExample
+{
+    static void Main()
+    {
+        try
+        {
+            // Create a new workbook (template) in memory
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-// Set the data source for the smart marker
-designer.SetDataSource(dt);
+            // Insert a smart marker with IF condition.
+            // Displays the score only when it exceeds the threshold (80).
+            // Syntax: {IF:Score>80}Score: {Score}{ENDIF}
+            sheet.Cells["A1"].PutValue("{IF:Score>80}Score: {Score}{ENDIF}");
 
-// Process the smart markers – the IF condition will evaluate for each row
-designer.Process();
+            // Prepare data source
+            DataTable dt = new DataTable("Data");
+            dt.Columns.Add("Score", typeof(int));
+            dt.Rows.Add(75); // Below threshold, will not be displayed
+            dt.Rows.Add(85); // Above threshold, will be displayed
+            dt.Rows.Add(90); // Above threshold, will be displayed
 
-// Save the resulting workbook
-designer.Workbook.Save("Output.xlsx");
+            // Process smart markers using WorkbookDesigner (compatible with all Aspose.Cells versions)
+            WorkbookDesigner designer = new WorkbookDesigner(workbook);
+            designer.SetDataSource(dt);
+            designer.Process();
+
+            // Define output file path
+            string outputPath = "SmartMarkerIfResult.xlsx";
+
+            // Ensure the directory exists before saving (handle cases where outputPath has no directory part)
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the result
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred: " + ex.Message);
+        }
+    }
+}

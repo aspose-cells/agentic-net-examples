@@ -1,7 +1,6 @@
-// Title: How to auto‑populate additional worksheets in an XLSX file when a DataTable exceeds the 1,048,576‑row limit using Aspose.Cells for .NET
-// AI Prompts: Generate C# code with Aspose.Cells that iterates through a DataTable and creates a new worksheet each time the row index reaches 1,048,576, copying the column headers to the new sheet. | Modify an existing Aspose.Cells workbook to monitor the current row count and programmatically insert a fresh worksheet with the same header row when the maximum rows per sheet are reached. | Implement a configurable MaxRowsPerSheet constant and export a multi‑sheet XLSX workbook from a DataTable containing millions of rows, ensuring each sheet starts with the header row.
-// Common Searches: Aspose.Cells split large DataTable across multiple worksheets when row limit is reached | C# export millions of rows to Excel using Aspose.Cells with automatic sheet creation | How to add header row to each new sheet in Aspose.Cells workbook | Configure maximum rows per sheet in Aspose.Cells .NET example | Auto‑populate next worksheet in XLSX when current sheet is full Aspose.Cells
-// Tags: auto‑populate worksheets Aspose.Cells | split data across multiple XLSX sheets .NET | row limit handling in Aspose.Cells | copy header row to new worksheet Aspose.Cells | export massive DataTable to multi‑sheet Excel C#
+// Title: Automatically create additional worksheets when a DataTable exceeds Excel’s 1,048,576‑row limit with Aspose.Cells for .NET
+// Common Searches: c# aspose.cells split large DataTable across multiple worksheets when row count exceeds Excel limit | how to auto‑add new sheets in an Excel workbook using Aspose.Cells after reaching max rows | populate Excel file from DataTable with automatic worksheet overflow in .NET | write headers to each new worksheet while exporting massive data with Aspose.Cells | handle Excel 2007+ row limit programmatically using Aspose.Cells in C#
+// Tags: Aspose.Cells automatic worksheet creation on row limit | export DataTable to multiple Excel sheets .NET | write column headers to each worksheet Aspose.Cells | manage Excel max rows 1048576 with Aspose.Cells | dynamic sheet addition based on data size C# | split large dataset across worksheets using Aspose.Cells
 
 using System;
 using System.Data;
@@ -10,99 +9,123 @@ using Aspose.Cells;
 
 namespace AutoPopulateWorksheets
 {
-    // The example creates a DataTable with over 2.5 million rows, then uses Aspose.Cells for .NET to write the data to an XLSX workbook. When the row count reaches the XLSX limit of 1,048,576, a new worksheet is added automatically, the header row is copied, and writing continues, resulting in a multi‑sheet file.
+    // The example demonstrates how to use Aspose.Cells for .NET to write a large DataTable to an Excel workbook, automatically adding new worksheets when the 1,048,576‑row limit per sheet is reached. It writes column headers on each sheet, names sheets sequentially (Data_1, Data_2, …), and saves the result as an .xlsx file.
     class Program
     {
-        // Maximum rows per worksheet for XLSX format
+        // Maximum rows per Excel worksheet (Excel 2007+)
         const int MaxRowsPerSheet = 1048576;
 
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook
+                // ---------- Create a new workbook ----------
+                // (Lifecycle rule: create)
                 Workbook workbook = new Workbook();
 
-                // Sample data source (replace with actual data retrieval)
-                DataTable data = GetSampleData();
+                // Add the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Data_1";
 
-                // Initialize first worksheet
-                int sheetIndex = 0;
-                Worksheet sheet = workbook.Worksheets[sheetIndex];
-                sheet.Name = $"Sheet{sheetIndex + 1}";
+                // Sample data source: a DataTable with many rows
+                DataTable data = GenerateSampleData(2500000); // 2.5 million rows
 
-                // Write header row
-                WriteHeader(sheet, data);
+                // Write data to worksheets, auto‑creating new sheets when row limit is reached
+                PopulateWorksheets(workbook, data);
 
-                // Start writing data from row 1 (0‑based index)
-                int currentRow = 1;
+                // ---------- Save the workbook ----------
+                // (Lifecycle rule: save)
+                string outputPath = "AutoPopulatedWorkbook.xlsx";
 
-                foreach (DataRow row in data.Rows)
+                // Ensure the directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!Directory.Exists(outputDir))
                 {
-                    // If current row exceeds the limit, create a new worksheet
-                    if (currentRow >= MaxRowsPerSheet)
-                    {
-                        sheetIndex++;
-                        int newSheetIdx = workbook.Worksheets.Add(); // returns index of new sheet
-                        sheet = workbook.Worksheets[newSheetIdx];
-                        sheet.Name = $"Sheet{sheetIndex + 1}";
-                        WriteHeader(sheet, data);
-                        currentRow = 1; // reset to first data row after header
-                    }
-
-                    // Populate cells for the current row
-                    for (int col = 0; col < data.Columns.Count; col++)
-                    {
-                        sheet.Cells[currentRow, col].PutValue(row[col]);
-                    }
-
-                    currentRow++;
+                    Directory.CreateDirectory(outputDir);
                 }
 
-                // Save the workbook
-                string outputPath = "AutoPopulatedWorkbook.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine($"Error: {ex.Message}");
             }
         }
 
-        // Writes column headers to the given worksheet
-        static void WriteHeader(Worksheet sheet, DataTable data)
+        /// <param name="workbook">The Aspose.Cells workbook.</param>
+        /// <param name="data">Data to write.</param>
+        static void PopulateWorksheets(Workbook workbook, DataTable data)
+        {
+            int sheetIndex = 0;               // Current worksheet index
+            int currentRow = 0;               // Row within the current worksheet (0‑based)
+
+            // Write column headers once per sheet
+            WriteHeaders(workbook.Worksheets[sheetIndex], data);
+
+            // Start writing data rows
+            foreach (DataRow dr in data.Rows)
+            {
+                // If we have reached the maximum rows, create a new sheet
+                if (currentRow >= MaxRowsPerSheet - 1) // -1 because row 0 holds headers
+                {
+                    sheetIndex++;
+
+                    // Worksheets.Add() returns the index of the new sheet in older API versions.
+                    int newSheetIdx = workbook.Worksheets.Add();
+                    Worksheet newSheet = workbook.Worksheets[newSheetIdx];
+                    newSheet.Name = $"Data_{sheetIndex + 1}";
+
+                    WriteHeaders(newSheet, data);
+                    currentRow = 0; // Reset for the new sheet (header will be row 0)
+                }
+
+                // Write the current data row
+                for (int col = 0; col < data.Columns.Count; col++)
+                {
+                    // Cells are addressed as (row, column) – both zero‑based
+                    workbook.Worksheets[sheetIndex].Cells[currentRow + 1, col].PutValue(dr[col]);
+                }
+
+                currentRow++;
+            }
+        }
+
+        /// <summary>
+        /// Writes column headers to the specified worksheet.
+        /// </summary>
+        /// <param name="sheet">Target worksheet.</param>
+        /// <param name="data">Data source containing column names.</param>
+        static void WriteHeaders(Worksheet sheet, DataTable data)
         {
             for (int col = 0; col < data.Columns.Count; col++)
             {
                 sheet.Cells[0, col].PutValue(data.Columns[col].ColumnName);
-                // Apply bold style to header
+                // Optional: make header bold
                 Style style = sheet.Cells[0, col].GetStyle();
                 style.Font.IsBold = true;
                 sheet.Cells[0, col].SetStyle(style);
             }
         }
 
-        // Generates a sample DataTable with more rows than a single sheet can hold
-        static DataTable GetSampleData()
+        /// <summary>
+        /// Generates a sample DataTable with the specified number of rows.
+        /// </summary>
+        /// <param name="rowCount">Number of rows to generate.</param>
+        /// <returns>Populated DataTable.</returns>
+        static DataTable GenerateSampleData(int rowCount)
         {
-            DataTable table = new DataTable();
-            table.Columns.Add("ID", typeof(int));
-            table.Columns.Add("Name", typeof(string));
-            table.Columns.Add("Value", typeof(double));
+            DataTable dt = new DataTable();
+            dt.Columns.Add("ID", typeof(int));
+            dt.Columns.Add("Name", typeof(string));
+            dt.Columns.Add("Value", typeof(double));
 
-            // Create enough rows to span multiple sheets (e.g., 2.5 million rows)
-            int totalRows = (int)(MaxRowsPerSheet * 2.5);
-            for (int i = 1; i <= totalRows; i++)
+            for (int i = 1; i <= rowCount; i++)
             {
-                DataRow dr = table.NewRow();
-                dr["ID"] = i;
-                dr["Name"] = $"Item {i}";
-                dr["Value"] = Math.Sin(i);
-                table.Rows.Add(dr);
+                dt.Rows.Add(i, $"Item_{i}", Math.Sin(i));
             }
 
-            return table;
+            return dt;
         }
     }
 }

@@ -1,37 +1,76 @@
-// Title: C# – Validate that every shape has a glow effect before saving an Aspose.Cells workbook to XLSX
-// AI Prompts: Loop through all worksheets in a Workbook, inspect each Shape's Glow property, and raise an InvalidOperationException if Glow is null or its Size equals zero. | Once every shape is confirmed to have a defined glow effect, invoke Workbook.Save with SaveFormat.Xlsx to export the file.
-// Common Searches: how to ensure all shapes have a glow effect in Aspose.Cells before exporting to xlsx | c# Aspose.Cells validate shape glow property and throw exception | iterate over worksheet shapes and check glow size using Aspose.Cells .NET | save workbook as xlsx only after shape formatting validation in Aspose.Cells | exception handling for missing shape glow in Excel automation with Aspose.Cells
-// Tags: shape glow validation Aspose.Cells | iterate worksheet shapes C# | check shape glow property .NET | save workbook as xlsx after validation | throw exception missing shape glow
+// Title: Validate that every shape has a glow effect and add a default yellow glow before saving the workbook to XLSX with Aspose.Cells for .NET
+// Common Searches: how to check and set a default glow effect for all shapes in an Excel workbook using Aspose.Cells C# | Aspose.Cells .NET iterate through worksheet shapes and apply missing glow before exporting to XLSX | C# code to ensure shape GlowEffect size is greater than zero in a workbook with Aspose.Cells | add semi‑transparent yellow glow to Excel shapes that lack glow using Aspose.Cells | validate shape formatting (glow) before saving workbook as XLSX in Aspose.Cells
+// Tags: validate shape glow Aspose.Cells | apply default glow to Excel shapes C# | check GlowEffect size before saving workbook | Aspose.Cells shape formatting for XLSX export | add yellow semi‑transparent glow to shapes
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// Loads an Excel file, iterates through each worksheet and its shapes, verifies that each shape's Glow property is non‑null and its Size is greater than zero, throws an InvalidOperationException if any shape lacks a glow effect, and finally saves the workbook as an XLSX file.
-class Program
+namespace ShapeGlowValidator
 {
-    static void Main()
+    // The example loads an existing XLSX file, iterates through each worksheet and its shapes, checks each shape's GlowEffect size, and applies a default 5‑point semi‑transparent yellow glow when the size is zero. After processing all shapes, the workbook is saved as a new XLSX file.
+    class Program
     {
-        // Load the workbook (replace with your source file)
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Iterate through each worksheet
-        foreach (Worksheet sheet in workbook.Worksheets)
+        static void Main(string[] args)
         {
-            // Iterate through each shape on the worksheet
-            foreach (Shape shape in sheet.Shapes)
+            // Input and output file paths – adjust as needed.
+            string inputPath = "input.xlsx";
+            string outputPath = "validated_output.xlsx";
+
+            // Verify that the input file exists.
+            if (!File.Exists(inputPath))
             {
-                // Validate that a glow effect is defined (non‑null and size > 0)
-                if (shape.Glow == null || shape.Glow.Size == 0)
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Workbook \"{inputPath}\" loaded successfully.");
+
+                // Iterate through all worksheets.
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // Throw an exception or handle the validation failure as needed
-                    throw new InvalidOperationException(
-                        $"Shape '{shape.Name}' on sheet '{sheet.Name}' does not have a glow effect defined.");
+                    // Iterate through all shapes on the current worksheet.
+                    foreach (Shape shape in sheet.Shapes)
+                    {
+                        // Access the GlowEffect object (always non‑null).
+                        GlowEffect glow = shape.Glow;
+
+                        // Determine if a glow is effectively defined.
+                        // A glow is considered defined when its size is greater than zero.
+                        bool hasGlow = glow.Size > 0;
+
+                        if (!hasGlow)
+                        {
+                            // Apply a default glow: size 5 points, semi‑transparent yellow.
+                            glow.Size = 5; // radius in points
+                            CellsColor glowColor = workbook.CreateCellsColor();
+                            glowColor.Color = System.Drawing.Color.Yellow;
+                            glow.Color = glowColor;
+                            glow.Transparency = 0.3; // 30% transparent
+
+                            Console.WriteLine($"Applied default glow to shape \"{shape.Name}\" (type: {shape.Type}) on sheet \"{sheet.Name}\".");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"Shape \"{shape.Name}\" already has a glow (size: {glow.Size}).");
+                        }
+                    }
                 }
+
+                // Save the validated workbook as XLSX.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Validated workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
-
-        // Export the workbook to XLSX after successful validation
-        workbook.Save("output.xlsx", SaveFormat.Xlsx);
     }
 }

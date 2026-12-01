@@ -1,54 +1,56 @@
-// Title: How to programmatically refresh Excel pivot tables on workbook open using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to refresh all pivot tables automatically when an Excel file is opened with Aspose.Cells | Aspose.Cells .NET refresh pivot table data on workbook load example | How to use Aspose.Cells to update pivot tables during workbook opening in C# | Programmatic pivot table refresh on Excel workbook open using Aspose.Cells for .NET | RefreshData method for Excel pivot tables with Aspose.Cells when opening a file
-// Tags: Aspose.Cells pivot RefreshData method usage | C# refresh Excel pivot tables on workbook load | programmatic pivot table update with Aspose.Cells | iterate worksheets and pivot tables Aspose.Cells | automatic pivot refresh on Excel file open .NET
+// Title: Refresh all PivotTables in an Excel workbook on open with Aspose.Cells for .NET
+// Common Searches: how to refresh all pivot tables in an Excel file using Aspose.Cells C# | Aspose.Cells C# refresh pivot tables before saving workbook | programmatically update pivot cache with Aspose.Cells .NET | auto refresh pivot tables on workbook open using Aspose.Cells | C# code to iterate worksheets and refresh pivot tables Aspose
+// Tags: Aspose.Cells PivotTable.RefreshData usage | C# refresh all pivot tables in workbook | update pivot cache before saving Excel | auto refresh pivot tables on workbook open Aspose | iterate worksheets refresh pivot tables C#
 
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 using System;
 using System.IO;
 
-// The sample loads an existing workbook, iterates through each worksheet and its PivotTable collection, calls PivotTable.RefreshData() to ensure pivot data is current (since RefreshDataOnOpen isn’t available), and saves the updated workbook.
+// The example loads an existing Excel workbook, loops through each worksheet and its PivotTables, calls the RefreshData method to update each pivot cache, and then saves the workbook. This ensures that all pivot tables reflect the latest source data when the file is opened.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
         try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            // Verify that the input file exists before loading
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
                 return;
             }
 
             // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Refresh each pivot table's data to ensure it is up‑to‑date
+            // Refresh all pivot tables in the workbook
             foreach (Worksheet sheet in workbook.Worksheets)
             {
                 foreach (PivotTable pivot in sheet.PivotTables)
                 {
                     try
                     {
-                        pivot.RefreshData(); // Refresh data now (property RefreshDataOnOpen not available)
+                        // Refresh the pivot table data immediately
+                        pivot.RefreshData();
                     }
-                    catch (Exception ex)
+                    catch (Exception exPivot)
                     {
-                        Console.WriteLine($"Failed to refresh pivot table '{pivot.Name}' on sheet '{sheet.Name}': {ex.Message}");
+                        Console.WriteLine($"Failed to refresh pivot table \"{pivot.Name}\": {exPivot.Message}");
                     }
                 }
             }
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
+            // Catch any unexpected errors and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

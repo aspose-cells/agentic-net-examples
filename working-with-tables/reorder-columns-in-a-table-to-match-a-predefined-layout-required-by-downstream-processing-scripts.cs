@@ -1,21 +1,22 @@
-// Title: Reorder Excel worksheet columns by header names using Aspose.Cells for .NET
-// Common Searches: asp.net reorder Excel columns by header using Aspose.Cells | c# move Excel column to specific position based on header text Aspose.Cells | how to change column order in an existing .xlsx file with Aspose.Cells C# | programmatically reorder table columns to match predefined sequence Aspose.Cells | Aspose.Cells C# reorder columns without losing data
-// Tags: reorder columns Aspose.Cells .xlsx | move column by header Aspose.Cells C# | insert column Aspose.Cells API | delete column Aspose.Cells API | find column index by header Aspose.Cells
+// Title: Reorder Excel worksheet columns by header names with Aspose.Cells in C#
+// Common Searches: c# reorder excel columns based on header row using Aspose.Cells | aspocells copy specific columns to a new sheet by header name | move worksheet columns to match a predefined order in Excel with Aspose.Cells | load workbook and rearrange columns according to a list of headers in C# | example of using Aspose.Cells CopyColumn for column reordering
+// Tags: aspocells copycolumn method | c# reorder excel columns aspocells | excel header based column ordering aspocells | aspocells create worksheet for reordered data | aspocells save workbook after column reordering
 
-using System;
-using System.IO;
 using Aspose.Cells;
+using System;
+using System.Collections.Generic;
+using System.IO;
 
-// The example loads an input.xlsx workbook, locates columns by their header names (ID, Name, Date, Amount) on the first row, and reorders them to the desired sequence by copying, inserting, and deleting columns using Aspose.Cells for .NET, then saves the result as output.xlsx.
-class ReorderTableColumns
+// The sample loads an existing Excel workbook, builds a dictionary that maps header names to source column indexes, adds a new worksheet, and uses Aspose.Cells' CopyColumn method to copy columns from the source sheet to the new sheet following a predefined header order, then saves the reordered workbook.
+class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
             // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
@@ -23,91 +24,53 @@ class ReorderTableColumns
                 return;
             }
 
-            // Load the workbook
+            // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Assume the data to reorder is on the first worksheet
+            Worksheet sourceSheet = workbook.Worksheets[0];
 
-            // Desired column order by header names
-            string[] desiredOrder = { "ID", "Name", "Date", "Amount" };
+            // Define the required column order by header names
+            string[] requiredOrder = new string[] { "ID", "Name", "Date", "Amount" };
 
-            // Header row index (0‑based)
-            int headerRowIndex = 0;
+            // Create a new worksheet that will hold the reordered columns
+            Worksheet targetSheet = workbook.Worksheets.Add("Reordered");
 
-            int targetPosition = 0;
-            foreach (string header in desiredOrder)
+            // Build a map of header name -> source column index (first row is the header)
+            Dictionary<string, int> headerToColumn = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            int maxColumn = sourceSheet.Cells.MaxColumn;
+            for (int col = 0; col <= maxColumn; col++)
             {
-                int currentColumn = FindColumnIndex(worksheet, headerRowIndex, header);
-                if (currentColumn == -1)
+                string header = sourceSheet.Cells[0, col].StringValue;
+                if (!string.IsNullOrEmpty(header) && !headerToColumn.ContainsKey(header))
                 {
-                    // Header not found; skip
-                    continue;
+                    headerToColumn[header] = col;
                 }
-
-                if (currentColumn != targetPosition)
-                {
-                    // Move the column manually (copy → insert → delete)
-                    MoveColumn(worksheet, currentColumn, targetPosition);
-                }
-
-                // After moving, the column is at targetPosition
-                targetPosition++;
             }
 
-            // Save the modified workbook
+            // Copy columns to the target sheet following the required order
+            for (int destCol = 0; destCol < requiredOrder.Length; destCol++)
+            {
+                string header = requiredOrder[destCol];
+                if (headerToColumn.TryGetValue(header, out int srcCol))
+                {
+                    // Copy the whole column (including header) from source to target
+                    // Correct overload: CopyColumn(sourceCells, sourceColumnIndex, destinationColumnIndex)
+                    targetSheet.Cells.CopyColumn(sourceSheet.Cells, srcCol, destCol);
+                }
+                else
+                {
+                    // Header not found in source – column left blank
+                }
+            }
+
+            // Save the workbook with the reordered layout
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Reordered workbook saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
-    }
-
-    // Locate a column index by header text in a specific row
-    static int FindColumnIndex(Worksheet sheet, int headerRow, string headerText)
-    {
-        int maxColumn = sheet.Cells.MaxColumn;
-        for (int col = 0; col <= maxColumn; col++)
-        {
-            Cell cell = sheet.Cells[headerRow, col];
-            if (cell != null && cell.Type == CellValueType.IsString &&
-                cell.StringValue.Equals(headerText, StringComparison.OrdinalIgnoreCase))
-            {
-                return col;
-            }
-        }
-        return -1; // Not found
-    }
-
-    // Manually move a column from sourceIndex to destinationIndex
-    static void MoveColumn(Worksheet sheet, int sourceIndex, int destinationIndex)
-    {
-        // Determine the number of rows that contain data
-        int maxRow = sheet.Cells.MaxDataRow;
-
-        // Store source column values
-        object[] columnData = new object[maxRow + 1];
-        for (int row = 0; row <= maxRow; row++)
-        {
-            Cell srcCell = sheet.Cells[row, sourceIndex];
-            columnData[row] = srcCell?.Value;
-        }
-
-        // Insert a new column at the destination index
-        sheet.Cells.InsertColumn(destinationIndex);
-
-        // Paste stored values into the new column
-        for (int row = 0; row <= maxRow; row++)
-        {
-            sheet.Cells[row, destinationIndex].PutValue(columnData[row]);
-        }
-
-        // Adjust the index of the original column after insertion
-        int deleteIndex = sourceIndex > destinationIndex ? sourceIndex + 1 : sourceIndex;
-
-        // Delete the original column
-        sheet.Cells.DeleteColumn(deleteIndex);
     }
 }

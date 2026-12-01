@@ -1,53 +1,52 @@
-// Title: Check that an Aspose.Cells formula string stays the same while its calculated value becomes zero in C#
-// AI Prompts: Generate C# code using Aspose.Cells that sets a formula in a cell, forces workbook recalculation, and asserts that the formula text has not changed after calculation. | Write a verification routine in C# with Aspose.Cells that confirms a cell's evaluated result is zero while preserving the original formula expression.
-// Common Searches: how to ensure a formula text is unchanged after Aspose.Cells workbook.CalculateFormula in C# | Aspose.Cells C# verify that cell B1 formula result is zero when referenced cells contain zeros | unit test for Aspose.Cells formula integrity and zero result in .NET | C# Aspose.Cells check that formula string remains 'A1+A2' after recalculation
-// Tags: Aspose.Cells formula integrity after CalculateFormula | C# check zero result of Excel formula with Aspose.Cells | Aspose.Cells workbook recalculation unit test | Validate Excel formula string preservation using Aspose.Cells | Aspose.Cells evaluate dependent cells returning zero
+// Title: Verify that a cell's formula stays unchanged and its evaluated value is zero using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# verify formula string does not change after CalculateFormula | How to test if an Excel cell evaluates to zero after recalculation with Aspose.Cells | C# compare original and post‑calculation formula in Aspose.Cells workbook | Determine zero result of a formula without modifying the original expression in Aspose.Cells | Validate cell A1 formula integrity and zero value after workbook calculation in .NET
+// Tags: preserve cell formula Aspose.Cells | recalculate workbook formulas Aspose.Cells | check cell value equals zero Aspose.Cells | compare original and updated formula strings Aspose.Cells | validate Excel cell calculation .NET
 
 using System;
 using Aspose.Cells;
 
-// The example creates a workbook, places zeros in A1 and A2, assigns the formula "A1+A2" to B1, recalculates the workbook, and then verifies that the formula text remains "A1+A2" and that the evaluated value in B1 is zero.
+// The example loads an Excel workbook, stores the original formula of cell A1, recalculates all formulas, then confirms that the formula text remains unchanged and that the resulting value is zero (handling both numeric and string representations). It outputs the verification results and saves the workbook.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        // Load an existing workbook (replace with your actual file path)
+        Workbook workbook = new Workbook("input.xlsx");
+
+        // Access the first worksheet
         Worksheet sheet = workbook.Worksheets[0];
 
-        // Set up cells that will be used in the formula
-        sheet.Cells["A1"].PutValue(0);
-        sheet.Cells["A2"].PutValue(0);
+        // Target cell that contains the formula to be tested
+        Cell targetCell = sheet.Cells["A1"];
 
-        // Define a formula in cell B1
-        Cell formulaCell = sheet.Cells["B1"];
-        string originalFormula = "A1+A2";
-        formulaCell.Formula = originalFormula;
+        // Preserve the original formula text
+        string originalFormula = targetCell.Formula;
 
-        // Recalculate the workbook to evaluate the formula
+        // Recalculate all formulas in the workbook
         workbook.CalculateFormula();
 
-        // Verify that the formula text remains unchanged
-        if (formulaCell.Formula != originalFormula)
+        // Retrieve the calculated value of the target cell
+        object calculatedValue = targetCell.Value;
+
+        // Verify that the formula text has not changed
+        bool formulaUnchanged = string.Equals(originalFormula, targetCell.Formula, StringComparison.Ordinal);
+
+        // Verify that the calculated value is zero (numeric zero or string "0")
+        bool valueIsZero = false;
+        if (calculatedValue is double d)
         {
-            Console.WriteLine("Formula has changed!");
+            valueIsZero = Math.Abs(d) < 1e-12;
         }
-        else
+        else if (calculatedValue is string s)
         {
-            Console.WriteLine("Formula unchanged: " + formulaCell.Formula);
+            valueIsZero = s.Trim() == "0";
         }
 
-        // Verify that the evaluated value of the formula is zero
-        if (formulaCell.Value is double numericValue && Math.Abs(numericValue) < 1e-10)
-        {
-            Console.WriteLine("Formula value is zero as expected.");
-        }
-        else
-        {
-            Console.WriteLine("Formula value is not zero. Value: " + formulaCell.Value);
-        }
+        // Output verification results
+        Console.WriteLine($"Formula unchanged: {formulaUnchanged}");
+        Console.WriteLine($"Value is zero: {valueIsZero}");
 
-        // Optionally save the workbook (not required for verification)
-        // workbook.Save("VerificationResult.xlsx");
+        // Optionally, save the workbook if further processing is needed
+        workbook.Save("output.xlsx");
     }
 }

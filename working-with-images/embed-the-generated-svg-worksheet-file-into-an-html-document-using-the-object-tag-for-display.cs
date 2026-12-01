@@ -1,63 +1,106 @@
-// Title: Create an SVG file from an Aspose.Cells worksheet and embed it in an HTML page using the <object> tag (C#)
-// AI Prompts: Write C# code that converts the first worksheet of a new Aspose.Cells workbook to an SVG file and generates an HTML file that embeds the SVG with an <object> element. | Adjust the generated HTML so the <object> tag includes width and height attributes that scale responsively with the browser window. | Add logic to verify that the SVG file was successfully created before writing the HTML file, and log an error if the file is missing.
-// Common Searches: C# Aspose.Cells export worksheet to SVG and embed in HTML page | How to display an SVG generated from Excel using the <object> tag in ASP.NET | Responsive HTML layout for SVG output from Aspose.Cells workbook | Validate SVG file existence before creating HTML with Aspose.Cells C# | One-page-per-sheet SVG rendering with Aspose.Cells and HTML embedding
-// Tags: Aspose.Cells worksheet to SVG conversion | C# embed SVG using object tag | generate HTML with embedded SVG from Excel | responsive SVG display in HTML | check SVG file existence Aspose.Cells | one-page-per-sheet SVG rendering
+// Title: Generate an SVG of an Excel worksheet with Aspose.Cells and embed it in an HTML page using the <object> tag (C#)
+// Common Searches: C# Aspose.Cells render worksheet to SVG and embed in HTML with object tag | how to use SheetRender to create SVG from an Excel workbook in .NET | display Aspose.Cells generated SVG in a web browser using <object> | Aspose.Cells ImageOrPrintOptions SVG output example C# | embed generated worksheet.svg into an HTML page programmatically
+// Tags: Aspose.Cells SheetRender SVG generation | C# render Excel to SVG | embed SVG in HTML using object element | ImageOrPrintOptions SVG rendering Aspose.Cells | display Excel worksheet as scalable vector graphics
 
-using Aspose.Cells;
-using Aspose.Cells.Rendering;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The program creates a new Aspose.Cells workbook, fills the first worksheet with sample data, renders that sheet to a single-page SVG file, and writes an HTML document that embeds the SVG via an <object> element for browser display.
-class Program
+namespace SvgEmbedExample
 {
-    static void Main()
+    // The example creates a Workbook, fills it with sample data, calculates formulas, and uses Aspose.Cells SheetRender with ImageOrPrintOptions (ImageType.Svg, OnePagePerSheet) to produce a worksheet SVG file. It then generates an HTML document that embeds the SVG via an <object> tag, writes both files to the current directory, and instructs the user to open the HTML file in a browser to view the embedded worksheet.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (lifecycle rule: create)
-            Workbook workbook = new Workbook();
+            // Define output folder (current directory)
+            string outputFolder = Directory.GetCurrentDirectory();
 
-            // Populate the first worksheet with sample data
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Sample");
-            sheet.Cells["B1"].PutValue("Data");
-            sheet.Cells["A2"].PutValue(100);
-            sheet.Cells["B2"].PutValue(200);
+            // File names
+            string svgFileName = "worksheet.svg";
+            string htmlFileName = "embed_svg.html";
 
-            // Define file paths for the SVG and the resulting HTML
-            string svgFile = "worksheet.svg";
-            string htmlFile = "worksheet.html";
+            // Full paths
+            string svgPath = Path.Combine(outputFolder, svgFileName);
+            string htmlPath = Path.Combine(outputFolder, htmlFileName);
 
-            // Save the worksheet as an SVG image (lifecycle rule: save)
-            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+            try
             {
-                SaveFormat = SaveFormat.Svg,
-                OnePagePerSheet = true
-            };
-            SheetRender renderer = new SheetRender(sheet, imgOptions);
-            renderer.ToImage(0, svgFile); // Generates the SVG file
+                // -------------------------------------------------
+                // 1. Create a workbook and populate it with sample data
+                // -------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Build an HTML document that embeds the SVG using the <object> tag
-            string htmlContent = $"<!DOCTYPE html>{Environment.NewLine}" +
-                                 $"<html>{Environment.NewLine}" +
-                                 $"<head>{Environment.NewLine}" +
-                                 $"    <meta charset=\"UTF-8\">{Environment.NewLine}" +
-                                 $"    <title>Worksheet SVG</title>{Environment.NewLine}" +
-                                 $"</head>{Environment.NewLine}" +
-                                 $"<body>{Environment.NewLine}" +
-                                 $"    <object data=\"{svgFile}\" type=\"image/svg+xml\" width=\"100%\" height=\"100%\">{Environment.NewLine}" +
-                                 $"        Your browser does not support SVG.{Environment.NewLine}" +
-                                 $"    </object>{Environment.NewLine}" +
-                                 $"</body>{Environment.NewLine}" +
-                                 $"</html>";
+                // Populate some cells
+                sheet.Cells["A1"].PutValue("Product");
+                sheet.Cells["B1"].PutValue("Quantity");
+                sheet.Cells["C1"].PutValue("Price");
 
-            // Write the HTML content to a file (lifecycle rule: save)
-            File.WriteAllText(htmlFile, htmlContent);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                sheet.Cells["A2"].PutValue("Apple");
+                sheet.Cells["B2"].PutValue(10);
+                sheet.Cells["C2"].PutValue(0.5);
+
+                sheet.Cells["A3"].PutValue("Banana");
+                sheet.Cells["B3"].PutValue(7);
+                sheet.Cells["C3"].PutValue(0.3);
+
+                sheet.Cells["A4"].PutValue("Total");
+                sheet.Cells["B4"].Formula = "=SUM(B2:B3)";
+                sheet.Cells["C4"].Formula = "=SUMPRODUCT(B2:B3,C2:C3)";
+
+                // Calculate formulas so that values are available in the SVG
+                workbook.CalculateFormula();
+
+                // -------------------------------------------------
+                // 2. Render the worksheet to an SVG file
+                // -------------------------------------------------
+                ImageOrPrintOptions options = new ImageOrPrintOptions
+                {
+                    ImageType = Aspose.Cells.Drawing.ImageType.Svg,
+                    OnePagePerSheet = true
+                };
+
+                // Use SheetRender to generate the SVG
+                SheetRender renderer = new SheetRender(sheet, options);
+                // Render the first (and only) page to the SVG file
+                renderer.ToImage(0, svgPath);
+
+                Console.WriteLine($"SVG file generated at: {svgPath}");
+
+                // -------------------------------------------------
+                // 3. Create an HTML document that embeds the SVG using <object>
+                // -------------------------------------------------
+                string htmlContent = $@"<!DOCTYPE html>
+<html>
+<head>
+    <meta charset=""UTF-8"">
+    <title>Embedded SVG Worksheet</title>
+    <style>
+        body, html {{ margin:0; padding:0; height:100%; }}
+        object {{ width:100%; height:100%; border:none; }}
+    </style>
+</head>
+<body>
+    <object data=""{svgFileName}"" type=""image/svg+xml""></object>
+</body>
+</html>";
+
+                File.WriteAllText(htmlPath, htmlContent);
+                Console.WriteLine($"HTML file generated at: {htmlPath}");
+
+                // -------------------------------------------------
+                // 4. Inform the user how to view the result
+                // -------------------------------------------------
+                Console.WriteLine("Open the generated HTML file in a web browser to view the embedded SVG worksheet.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while generating the SVG or HTML:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,58 +1,50 @@
-// Title: How to assign a different CultureInfo to each worksheet in an Aspose.Cells workbook using C#
-// Common Searches: C# Aspose.Cells set French locale for a specific worksheet while keeping English for others | How to change workbook.Settings.CultureInfo per sheet in Aspose.Cells .NET | Apply different number and date formats per worksheet with Aspose.Cells in C# | Save an Excel file with English and French worksheets using separate CultureInfo objects in Aspose.Cells | Switch culture between worksheets when populating data with Aspose.Cells for .NET
-// Tags: worksheet-specific CultureInfo Aspose.Cells | multilingual Excel workbook C# Aspose.Cells | set culture per sheet .NET | locale-aware number formatting Aspose.Cells | date formatting per worksheet Aspose.Cells
+// Title: How to apply French and German number formats to separate worksheets in an Aspose.Cells workbook using C#
+// Common Searches: C# Aspose.Cells set French number format on one worksheet and German on another | apply different culture-specific number styles per sheet in Aspose.Cells .NET | save workbook with localized number formatting for each worksheet using Aspose.Cells | Aspose.Cells custom number format per worksheet example C# | create Excel file with French and German numeric formats using Aspose.Cells
+// Tags: culture-specific number format worksheet Aspose.Cells | French number style Excel Aspose.Cells C# | German numeric format worksheet Aspose.Cells | per-sheet custom number format Aspose.Cells | Aspose.Cells workbook localization C#
 
+using Aspose.Cells;
 using System;
 using System.Globalization;
 using System.IO;
-using Aspose.Cells;
 
-// The example creates a workbook, sets the default culture to en‑US, adds an English worksheet and writes a numeric and date value, switches the workbook’s CultureInfo to fr‑FR before populating a French worksheet, restores en‑US for subsequent operations, and saves the file as LocalizedWorkbook.xlsx.
+// The sample creates a workbook, formats cell A1 on the first sheet with a French number pattern "#,##0.00" and on a second sheet with a German pattern "#.##0,00", writes the same value to both cells, and saves the file as LocalizedWorkbook.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and set default culture to English (US)
+            // Create a new workbook
             Workbook workbook = new Workbook();
-            workbook.Settings.CultureInfo = new CultureInfo("en-US");
 
-            // First worksheet: English (US) localization
-            Worksheet wsEnglish = workbook.Worksheets[0];
-            wsEnglish.Name = "English";
+            // First worksheet: French localization
+            Worksheet frenchSheet = workbook.Worksheets[0];
+            frenchSheet.Name = "FrenchSection";
 
-            // Populate English worksheet
-            wsEnglish.Cells["A1"].PutValue(12345.67);          // Number
-            wsEnglish.Cells["A2"].PutValue(DateTime.Now);    // Date
+            // Apply French number format to cell A1
+            Style frenchStyle = workbook.CreateStyle();
+            frenchStyle.Custom = "#,##0.00"; // French uses comma as decimal separator
+            frenchStyle.Number = 2;          // General number format
+            frenchSheet.Cells["A1"].SetStyle(frenchStyle);
+            frenchSheet.Cells["A1"].PutValue(12345.67);
 
-            // Second worksheet: French (France) localization
-            Worksheet wsFrench = workbook.Worksheets.Add("French");
+            // Second worksheet: German localization
+            Worksheet germanSheet = workbook.Worksheets.Add("GermanSection");
 
-            // Switch culture to French for French worksheet data entry
-            workbook.Settings.CultureInfo = new CultureInfo("fr-FR");
+            // Apply German number format to cell A1
+            Style germanStyle = workbook.CreateStyle();
+            germanStyle.Custom = "#.##0,00"; // German uses dot for thousands, comma for decimal
+            germanStyle.Number = 2;
+            germanSheet.Cells["A1"].SetStyle(germanStyle);
+            germanSheet.Cells["A1"].PutValue(12345.67);
 
-            // Populate French worksheet
-            wsFrench.Cells["A1"].PutValue(12345.67);
-            wsFrench.Cells["A2"].PutValue(DateTime.Now);
-
-            // Restore culture to English for any further operations
-            workbook.Settings.CultureInfo = new CultureInfo("en-US");
-
-            // Define output file path
+            // Determine output path and ensure directory exists
             string outputPath = "LocalizedWorkbook.xlsx";
-
-            // Delete existing file to avoid conflicts
-            try
+            string fullPath = Path.GetFullPath(outputPath);
+            string outputDir = Path.GetDirectoryName(fullPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
-                if (File.Exists(outputPath))
-                {
-                    File.Delete(outputPath);
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Warning: Could not delete existing file. {ex.Message}");
+                Directory.CreateDirectory(outputDir);
             }
 
             // Save the workbook
@@ -61,7 +53,7 @@ class Program
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,7 +1,6 @@
-// Title: Convert an Excel workbook to a multi-page TIFF with Aspose.Cells for .NET and send conversion details to an external webhook
-// AI Prompts: Write C# code that creates a workbook, fills it with sample data, saves it as a multi-page TIFF using Aspose.Cells, and posts a JSON payload containing the file name, size, status, and timestamp to a given webhook URL. | Enhance the Aspose.Cells TIFF export sample with async HttpClient POST logic that includes retry handling and detailed error logging for the webhook call.
-// Common Searches: how to export an Aspose.Cells workbook to a multi page TIFF and notify a webhook in C# | C# Aspose.Cells save workbook as TIFF then post file metadata to external API | async HttpClient POST after Aspose.Cells image conversion .NET | send JSON payload with file information to webhook after TIFF generation using Aspose.Cells
-// Tags: Aspose.Cells export workbook to TIFF | C# post JSON payload with HttpClient | async webhook notification after file creation | multi-page TIFF generation using Aspose.Cells | retry and error handling for HTTP POST in .NET
+// Title: Generate a multi‑page TIFF from an Excel workbook and send conversion status to a webhook using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells convert Excel to multi‑page TIFF and post result to webhook | how to render a workbook as TIFF with LZW compression and notify an external service in .NET | send JSON payload with conversion status after creating TIFF from .xlsx using Aspose.Cells | Aspose.Cells TIFF export with HttpClient webhook notification example | C# code to convert .xlsx to TIFF and call a REST webhook on success
+// Tags: Aspose.Cells workbook to TIFF conversion | C# TIFF rendering with ImageOrPrintOptions | LZW compression TIFF export Aspose.Cells | HttpClient JSON webhook notification | error handling workbook to image Aspose.Cells
 
 using System;
 using System.IO;
@@ -10,73 +9,123 @@ using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing;
 
-// The program creates an Excel workbook, populates it with data, saves it as a multi-page TIFF using Aspose.Cells, verifies the file exists, and then asynchronously sends a JSON payload with the file name, size, status, and timestamp to a specified external webhook.
-class Program
+namespace AsposeCellsTiffWebhook
 {
-    static async Task Main(string[] args)
+    // Simple DTO for webhook payload
+    // The sample loads an Excel workbook, renders it to a multi‑page TIFF using Aspose.Cells with LZW compression and 300 dpi resolution, verifies the output file, builds a JSON payload indicating success or failure, and posts this payload to a specified webhook URL via HttpClient regardless of the conversion outcome.
+    public class ConversionResult
     {
-        // Define the output TIFF file path
-        string tiffPath = "output.tiff";
+        public string Status { get; set; } = "failure";
+        public string? OutputFile { get; set; }
+        public string? Message { get; set; }
+        public string Timestamp { get; set; } = DateTime.UtcNow.ToString("o");
+    }
 
-        try
+    class Program
+    {
+        // Entry point
+        static async Task Main(string[] args)
         {
-            // Create a new workbook and access the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Data";
+            const string inputFile = "input.xlsx";
+            const string outputFile = "output.tiff";
+            const string webhookUrl = "https://example.com/webhook";
 
-            // Populate the worksheet with sample data
-            sheet.Cells["A1"].PutValue("Product");
-            sheet.Cells["B1"].PutValue("Quantity");
-            sheet.Cells["A2"].PutValue("Apple");
-            sheet.Cells["B2"].PutValue(120);
-            sheet.Cells["A3"].PutValue("Banana");
-            sheet.Cells["B3"].PutValue(85);
-
-            // Save the workbook as a TIFF image (each sheet becomes a page)
-            workbook.Save(tiffPath, SaveFormat.Tiff);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error during workbook creation or TIFF conversion: {ex.Message}");
-            return;
-        }
-
-        // Verify that the TIFF file was created successfully
-        if (File.Exists(tiffPath))
-        {
-            // Build the payload to send to the external webhook
-            var payload = new
-            {
-                fileName = Path.GetFileName(tiffPath),
-                fileSize = new FileInfo(tiffPath).Length,
-                status = "Success",
-                timestamp = DateTime.UtcNow
-            };
-
-            string jsonPayload = JsonSerializer.Serialize(payload);
-            var httpContent = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
-
-            // Replace with the actual webhook endpoint URL
-            string webhookUrl = "https://example.com/webhook";
-
-            using HttpClient httpClient = new HttpClient();
+            var result = new ConversionResult();
 
             try
             {
-                HttpResponseMessage response = await httpClient.PostAsync(webhookUrl, httpContent);
-                response.EnsureSuccessStatusCode();
-                Console.WriteLine("Webhook notified successfully.");
+                // Verify input file exists
+                if (!File.Exists(inputFile))
+                    throw new FileNotFoundException($"Input file not found: {inputFile}");
+
+                // Load workbook
+                using var workbook = new Workbook(inputFile);
+
+                // Configure TIFF rendering options
+                var options = new ImageOrPrintOptions
+                {
+                    ImageType = ImageType.Tiff,
+                    TiffCompression = TiffCompression.CompressionLZW,
+                    TiffColorDepth = ColorDepth.Format24bpp,
+                    OnePagePerSheet = true,
+                    HorizontalResolution = 300,
+                    VerticalResolution = 300
+                };
+
+                // Render the workbook to a TIFF file
+                var renderer = new WorkbookRender(workbook, options);
+                try
+                {
+                    renderer.ToImage(outputFile);
+                }
+                finally
+                {
+                    // Ensure resources are released
+                    renderer.Dispose();
+                }
+
+                // Verify that the TIFF file was created
+                if (!File.Exists(outputFile))
+                    throw new IOException($"Failed to create TIFF file: {outputFile}");
+
+                // Populate success payload
+                result.Status = "success";
+                result.OutputFile = Path.GetFullPath(outputFile);
+                result.Message = "TIFF conversion completed successfully.";
+                result.Timestamp = DateTime.UtcNow.ToString("o");
+
+                Console.WriteLine($"TIFF image saved to: {outputFile}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to notify webhook: {ex.Message}");
+                // Populate failure payload
+                result.Status = "failure";
+                result.OutputFile = null;
+                result.Message = ex.Message;
+                result.Timestamp = DateTime.UtcNow.ToString("o");
+
+                Console.Error.WriteLine($"Error: {ex.Message}");
+            }
+            finally
+            {
+                // Notify external webhook regardless of success or failure
+                await NotifyWebhookAsync(webhookUrl, result);
             }
         }
-        else
+
+        // Sends a JSON payload to the specified webhook URL via HTTP POST
+        private static async Task NotifyWebhookAsync(string url, ConversionResult payload)
         {
-            Console.WriteLine("TIFF conversion failed; file not found.");
+            try
+            {
+                using var httpClient = new HttpClient();
+
+                string json = JsonSerializer.Serialize(payload);
+                using var content = new StringContent(json, Encoding.UTF8, "application/json");
+
+                // Optional: set a custom User-Agent header
+                httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("AsposeCellsTiffWebhook/1.0");
+
+                HttpResponseMessage response = await httpClient.PostAsync(url, content);
+                string responseBody = await response.Content.ReadAsStringAsync();
+
+                if (response.IsSuccessStatusCode)
+                {
+                    Console.WriteLine($"Webhook notified successfully. Response: {responseBody}");
+                }
+                else
+                {
+                    Console.Error.WriteLine($"Webhook notification failed. Status: {(int)response.StatusCode} - {response.ReasonPhrase}");
+                    Console.Error.WriteLine($"Response body: {responseBody}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Exception while notifying webhook: {ex.Message}");
+            }
         }
     }
 }

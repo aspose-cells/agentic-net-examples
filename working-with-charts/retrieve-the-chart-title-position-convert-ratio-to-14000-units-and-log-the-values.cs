@@ -1,56 +1,75 @@
-// Title: Retrieve a chart title’s text, visibility, and position ratio, convert the ratio to 1/4000 units, and log the values using Aspose.Cells for .NET (C#)
-// AI Prompts: Load an .xlsx workbook with Aspose.Cells, access the first worksheet’s first chart, read the title Text, IsVisible flag, and PositionRatio, transform the ratio into a 1/4000‑unit scale, and output all values to the console. | Extend the sample to also obtain the chart title’s absolute X/Y coordinates (in points) and log them together with the converted position ratio. | Add error handling to gracefully report when a worksheet contains no charts or when the chart title is not visible.
-// Common Searches: how to get chart title position ratio Aspose.Cells C# | Aspose.Cells convert chart title position to 1/4000 units | read chart title visibility and coordinates from Excel using .NET | C# example for logging Excel chart title properties with Aspose.Cells | retrieve first chart title text and position in Aspose.Cells workbook
-// Tags: Aspose.Cells chart title position ratio conversion | C# read Excel chart title visibility Aspose.Cells | log chart title text and coordinates Aspose.Cells | convert chart title position to 1/4000 units C# | access first worksheet chart title properties Aspose.Cells | Aspose.Cells retrieve chart title position ratio
+// Title: How to read a chart title's position ratios and convert them to 1/4000 units using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells get chart title XRatioToChart and YRatioToChart values in C# | convert chart title position ratio to 1/4000 units Aspose.Cells example | log chart title coordinates after creating a column chart with Aspose.Cells | retrieve chart title position in an Excel workbook using Aspose.Cells .NET | calculate chart title location in 1/4000 of chart area with Aspose.Cells
+// Tags: chart title position ratios Aspose.Cells | title ratio to 4000 unit conversion | Aspose.Cells column chart title visibility | chart title coordinate extraction C# | Excel chart element position measurement
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// // Loads an Excel workbook, accesses the first worksheet's first chart, reads the chart title text, visibility flag, and position ratio, converts the ratio to a 1/4000‑unit scale, and writes all retrieved values to the console.
-class ChartTitleInfoLogger
+// The example creates a workbook, adds sample data, inserts a column chart with a visible title, reads the title's XRatioToChart and YRatioToChart properties, converts each ratio to 1/4000‑unit values, writes both the raw ratios and converted positions to the console, and saves the file as ChartWithTitlePosition.xlsx.
+class Program
 {
     static void Main()
     {
-        try
-        {
-            const string inputPath = "input.xlsx";
+        // -----------------------------------------------------------------
+        // 1. Create a workbook and add sample data for the chart.
+        // -----------------------------------------------------------------
+        Workbook workbook = new Workbook();
+        Worksheet sheet = workbook.Worksheets[0];
+        Cells cells = sheet.Cells;
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
-            }
+        // Sample data
+        cells["A1"].PutValue("Category");
+        cells["B1"].PutValue("Value");
+        cells["A2"].PutValue("Jan");
+        cells["A3"].PutValue("Feb");
+        cells["A4"].PutValue("Mar");
+        cells["B2"].PutValue(120);
+        cells["B3"].PutValue(150);
+        cells["B4"].PutValue(180);
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+        // -----------------------------------------------------------------
+        // 2. Add a chart and configure its title.
+        // -----------------------------------------------------------------
+        int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+        Chart chart = sheet.Charts[chartIndex];
+        chart.NSeries.Add("B2:B4", true);
+        chart.NSeries.CategoryData = "A2:A4";
 
-            // Work with the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+        // Ensure the chart has a title and set some text.
+        chart.Title.Text = "Quarterly Sales";
+        // Optionally set the title to be visible (default is true).
+        chart.Title.IsVisible = true;
 
-            // Ensure there is at least one chart in the worksheet
-            if (sheet.Charts.Count == 0)
-            {
-                Console.WriteLine("No charts found in the worksheet.");
-                return;
-            }
+        // -----------------------------------------------------------------
+        // 3. Retrieve the title position ratios (relative to the chart area).
+        //    These are expressed as fractions (0.0 – 1.0).
+        // -----------------------------------------------------------------
+        double xRatio = chart.Title.XRatioToChart; // Horizontal position ratio
+        double yRatio = chart.Title.YRatioToChart; // Vertical position ratio
 
-            // Get the first chart
-            Chart chart = sheet.Charts[0];
+        // -----------------------------------------------------------------
+        // 4. Convert the ratios to 1/4000 units.
+        //    1 unit = 1/4000 of the chart area, therefore:
+        //    positionInUnits = ratio * 4000
+        // -----------------------------------------------------------------
+        int xPositionUnits = (int)Math.Round(xRatio * 4000);
+        int yPositionUnits = (int)Math.Round(yRatio * 4000);
 
-            // Retrieve title information
-            Title title = chart.Title;
+        // -----------------------------------------------------------------
+        // 5. Log the retrieved values.
+        // -----------------------------------------------------------------
+        Console.WriteLine("Chart Title Position (Ratios):");
+        Console.WriteLine($"  X Ratio = {xRatio:F6}");
+        Console.WriteLine($"  Y Ratio = {yRatio:F6}");
+        Console.WriteLine();
+        Console.WriteLine("Chart Title Position (1/4000 units):");
+        Console.WriteLine($"  X Position = {xPositionUnits} (units of 1/4000 of chart area)");
+        Console.WriteLine($"  Y Position = {yPositionUnits} (units of 1/4000 of chart area)");
 
-            // Log the results
-            Console.WriteLine("Chart Title Information:");
-            Console.WriteLine($"  Text       : {title.Text}");
-            Console.WriteLine($"  Is Visible : {title.IsVisible}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+        // -----------------------------------------------------------------
+        // 6. Save the workbook (optional, just to verify the chart is correct).
+        // -----------------------------------------------------------------
+        workbook.Save("ChartWithTitlePosition.xlsx");
     }
 }

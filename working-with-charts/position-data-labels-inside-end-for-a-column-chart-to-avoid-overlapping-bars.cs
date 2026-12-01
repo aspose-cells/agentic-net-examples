@@ -1,72 +1,51 @@
-// Title: How to position data labels inside the end of columns in an Aspose.Cells clustered column chart using C#
-// AI Prompts: Write C# code with Aspose.Cells that creates a column chart, adds series data, enables data labels, and sets each label's placement to InsideEnd. | Demonstrate how to adjust the chart's GapWidth property to increase spacing between columns and avoid label overlap. | Show a version‑compatible approach that checks whether the label position property is supported and provides an alternative when it is not.
-// Common Searches: Aspose.Cells C# set column chart data label placement to end of column | prevent overlapping data labels in Aspose.Cells column chart | increase column spacing in column chart Aspose.Cells C# | Aspose.Cells PositionType enum missing in older versions | C# Aspose.Cells chart label at column tip
-// Tags: Aspose.Cells column chart data label positioning | C# Aspose.Cells label placement inside end | increase column spacing in clustered chart Aspose.Cells | handling missing label position enum Aspose.Cells | label overlap reduction Aspose.Cells column chart
+// Title: How to place column chart data labels inside the bar ends and avoid overlap using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set column chart data label position to InsideEnd | prevent overlapping data labels in a column chart with Aspose.Cells .NET | configure data label font size and bold style for Aspose.Cells column charts | add a column chart with data labels positioned at the inside end of bars using Aspose.Cells | Aspose.Cells chart label IsNeverOverlap property example in C#
+// Tags: Aspose.Cells column chart data label InsideEnd | Aspose.Cells prevent overlapping chart labels | Aspose.Cells set data label font properties C# | Aspose.Cells column chart creation .NET | Aspose.Cells chart label positioning
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// Creates a workbook, adds sample data, inserts a column chart, enables data labels, sets label placement to InsideEnd (with version fallback), adjusts column spacing via GapWidth, and saves the workbook as ColumnChart_With_InsideEnd_Labels.xlsx.
+// The example creates a workbook, adds a column chart from sample data, enables data labels, positions them inside the end of each bar, disables label overlap with IsNeverOverlap, and applies a larger bold font before saving the file as an XLSX document.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            // Create a new workbook.
-            Workbook workbook = new Workbook();
+        // Create a new workbook and get the first worksheet
+        Workbook workbook = new Workbook();
+        Worksheet worksheet = workbook.Worksheets[0];
 
-            // Access the first worksheet.
-            Worksheet sheet = workbook.Worksheets[0];
+        // Populate sample data for the column chart
+        worksheet.Cells["A1"].PutValue("Category");
+        worksheet.Cells["B1"].PutValue("Value");
+        worksheet.Cells["A2"].PutValue("A");
+        worksheet.Cells["A3"].PutValue("B");
+        worksheet.Cells["A4"].PutValue("C");
+        worksheet.Cells["B2"].PutValue(10);
+        worksheet.Cells["B3"].PutValue(20);
+        worksheet.Cells["B4"].PutValue(30);
 
-            // Populate sample data for the column chart.
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Series 1");
-            sheet.Cells["C1"].PutValue("Series 2");
+        // Add a column chart to the worksheet
+        int chartIndex = worksheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+        Chart chart = worksheet.Charts[chartIndex];
 
-            sheet.Cells["A2"].PutValue("Jan");
-            sheet.Cells["A3"].PutValue("Feb");
-            sheet.Cells["A4"].PutValue("Mar");
+        // Set the data source for the chart
+        chart.NSeries.Add("B2:B4", true);          // Values
+        chart.NSeries.CategoryData = "A2:A4";      // Categories
 
-            sheet.Cells["B2"].PutValue(30);
-            sheet.Cells["B3"].PutValue(40);
-            sheet.Cells["B4"].PutValue(35);
+        // Configure data labels for the first series
+        DataLabels dataLabels = chart.NSeries[0].DataLabels;
+        dataLabels.ShowValue = true;               // Show the numeric value
+        dataLabels.Position = LabelPositionType.InsideEnd; // Position inside the end of each bar
+        dataLabels.IsNeverOverlap = true;          // Prevent overlapping of labels
 
-            sheet.Cells["C2"].PutValue(20);
-            sheet.Cells["C3"].PutValue(25);
-            sheet.Cells["C4"].PutValue(30);
+        // Optional: make the labels a bit larger for readability
+        dataLabels.Font.Size = 10;
+        dataLabels.Font.IsBold = true;
 
-            // Add a clustered column chart to the worksheet.
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 10);
-            Chart chart = sheet.Charts[chartIndex];
-
-            // Set the data range for the chart.
-            chart.NSeries.Add("B2:C4", true);
-            chart.NSeries.CategoryData = "A2:A4";
-
-            // Enable data labels for each series and show values.
-            foreach (Series series in chart.NSeries)
-            {
-                // Show data values.
-                series.DataLabels.ShowValue = true;
-
-                // Position the labels inside the end of each column (if supported).
-                // Note: PositionType may not be available in older library versions; this line can be omitted if it causes a compile error.
-                // series.DataLabels.Position = PositionType.InsideEnd;
-            }
-
-            // Optional: Adjust the gap width to give more space between columns.
-            chart.GapWidth = 150; // Value between 0 and 500 (default 150)
-
-            // Save the workbook to a file.
-            string outputPath = "ColumnChart_With_InsideEnd_Labels.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+        // Save the workbook to a file
+        string outputPath = "ColumnChartDataLabelsInsideEnd.xlsx";
+        workbook.Save(outputPath, SaveFormat.Xlsx);
+        Console.WriteLine($"Workbook saved to '{outputPath}'.");
     }
 }

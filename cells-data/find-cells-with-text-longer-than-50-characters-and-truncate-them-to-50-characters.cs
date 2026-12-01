@@ -1,56 +1,81 @@
-// Title: Truncate Excel cell strings longer than 50 characters with Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code using Aspose.Cells that scans every used cell in all worksheets and replaces any string longer than 50 characters with its first 50 characters. | Create a method that receives a Workbook object and enforces a 50‑character maximum on all text cells, then saves the file. | Generate a loop that iterates through the used range of each worksheet and trims cell values exceeding 50 characters, preserving other data types.
-// Common Searches: Aspose.Cells C# truncate cell text to 50 characters | limit Excel cell string length using Aspose.Cells .NET | how to trim long strings in all worksheets with Aspose.Cells | C# code to cut cell values over 50 characters in an Excel file | process used range and shorten cell strings Aspose.Cells
-// Tags: cell text truncation Aspose.Cells | string length limit Excel .NET | iterate worksheets used range C# | cell value trimming Aspose.Cells | text length restriction workbook
+// Title: Truncate Excel cell strings longer than 50 characters with Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells truncate cell text to a specific length | How to limit Excel cell string length to 50 characters using Aspose.Cells | Iterate over used range and shorten long cell values in .NET | Remove characters beyond 50 in Excel cells with Aspose.Cells library | Save workbook after trimming long text in cells using C#
+// Tags: truncate cell string Aspose.Cells C# | limit Excel cell text length .NET | iterate used range cells Aspose.Cells | trim long cell values C# | save workbook after modifying cell content Aspose.Cells | maxdisplayrange cell iteration .NET
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The program loads an Excel workbook with Aspose.Cells, iterates through every used cell across all worksheets, truncates any string longer than 50 characters to the first 50 characters, and saves the modified file.
-class TruncateLongText
+// The example loads an XLSX workbook with Aspose.Cells, walks through each worksheet's used range, checks every string cell, and replaces any value exceeding 50 characters with its first 50 characters before saving the modified file.
+class Program
 {
     static void Main()
     {
-        // Path to the source workbook
+        // Define input and output file paths
         string inputPath = "input.xlsx";
-        // Path to save the modified workbook
         string outputPath = "output.xlsx";
 
-        // Load the workbook (create/load rule)
-        Workbook workbook = new Workbook(inputPath);
-
-        // Iterate through all worksheets
-        foreach (Worksheet sheet in workbook.Worksheets)
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
         {
-            Cells cells = sheet.Cells;
+            Console.WriteLine($"Input file not found: {inputPath}");
+            return;
+        }
 
-            // Determine the used range
-            int maxRow = cells.MaxDataRow;
-            int maxCol = cells.MaxDataColumn;
+        try
+        {
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Loop through each cell in the used range
-            for (int row = 0; row <= maxRow; row++)
+            // Iterate through all worksheets
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                for (int col = 0; col <= maxCol; col++)
+                // Get the used range of the worksheet
+                Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
+                if (usedRange == null)
+                    continue; // Skip empty sheets
+
+                int startRow = usedRange.FirstRow;
+                int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
+                int startCol = usedRange.FirstColumn;
+                int endCol = usedRange.FirstColumn + usedRange.ColumnCount - 1;
+
+                // Loop through each cell in the used range
+                for (int row = startRow; row <= endRow; row++)
                 {
-                    Cell cell = cells[row, col];
-
-                    // Process only string cells
-                    if (cell.Type == CellValueType.IsString)
+                    for (int col = startCol; col <= endCol; col++)
                     {
-                        string text = cell.StringValue;
+                        Cell cell = sheet.Cells[row, col];
 
-                        // Truncate if longer than 50 characters
-                        if (!string.IsNullOrEmpty(text) && text.Length > 50)
+                        // Process only string values
+                        if (cell.Type == CellValueType.IsString)
                         {
-                            cell.PutValue(text.Substring(0, 50));
+                            string text = cell.StringValue;
+                            if (!string.IsNullOrEmpty(text) && text.Length > 50)
+                            {
+                                // Truncate to 50 characters
+                                cell.PutValue(text.Substring(0, 50));
+                            }
                         }
                     }
                 }
             }
-        }
 
-        // Save the modified workbook (save rule)
-        workbook.Save(outputPath);
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            // Handle any runtime errors gracefully
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

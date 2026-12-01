@@ -1,72 +1,64 @@
-// Title: Set a 2‑point dark gray border on an Excel chart’s ChartArea with Aspose.Cells for .NET (C#)
-// AI Prompts: Apply a solid dark‑gray border of 2 points thickness to the ChartArea of an existing chart in a workbook using the Aspose.Cells C# API. | Programmatically modify a loaded Excel file so that its first chart receives a 2‑point dark gray border, creating the chart if it does not already exist.
-// Common Searches: Aspose.Cells C# set chart area border thickness to 2 points | how to change Excel chart border color to dark gray using Aspose.Cells | C# code to add solid border around chart in workbook with Aspose.Cells | set chart border line weight in Aspose.Cells .NET example | apply custom border style to Excel chart programmatically with Aspose.Cells
-// Tags: Aspose.Cells chartarea border lineweight | C# set chart border color Aspose.Cells | Excel chart formatting border Aspose.Cells | Aspose.Cells chart area border styling .NET | modify chart border thickness programmatically
+// Title: How to set a chart’s border thickness to 2 points and color it dark gray with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set chart border weight to 2 points | Change chart area border color to dark gray using Aspose.Cells .NET | C# code to format chart border thickness in Excel with Aspose.Cells | Set chart area line style in an Aspose.Cells workbook | Example for customizing chart border color and weight in Aspose.Cells | Apply dark gray border to a column chart with Aspose.Cells C#
+// Tags: chart area border weight Aspose.Cells | chart area border color Aspose.Cells | set chart border thickness .NET | customize chart border styling C# | Aspose.Cells chart formatting example | column chart border formatting Aspose.Cells
 
 using System;
 using System.Drawing;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;   // Required for WeightType enum
 
-// The sample loads an Excel workbook, retrieves the first chart (or adds a column chart if none exists), and shows how to set the ChartArea border to a solid dark‑gray line with a 2‑point weight using Aspose.Cells for .NET, then saves the updated workbook.
-class Program
+namespace AsposeCellsChartBorderDemo
 {
-    static void Main()
+    // The sample creates a new workbook, adds a column chart with sample data, and uses the ChartArea.Border property to set the border weight to WeightType.WideLine (2 points) and the border color to Color.DarkGray, then saves the workbook as ChartBorderDemo.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input workbook exists to prevent FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Populate sample data for the chart
+                worksheet.Cells["A1"].PutValue("Category");
+                worksheet.Cells["B1"].PutValue("Value");
+                worksheet.Cells["A2"].PutValue("Jan");
+                worksheet.Cells["A3"].PutValue("Feb");
+                worksheet.Cells["A4"].PutValue("Mar");
+                worksheet.Cells["B2"].PutValue(30);
+                worksheet.Cells["B3"].PutValue(45);
+                worksheet.Cells["B4"].PutValue(25);
+
+                // Add a column chart to the worksheet
+                int chartIndex = worksheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+                Chart chart = worksheet.Charts[chartIndex];
+
+                // Set the data range for the chart
+                chart.SetChartDataRange("A1:B4", true);
+
+                // ---- Set chart border thickness and color ----
+                // Use ChartArea.Border (Line) to define the outer border of the chart
+                chart.ChartArea.Border.Weight = WeightType.WideLine;   // 2 points thickness
+                chart.ChartArea.Border.Color = Color.DarkGray;        // Dark gray color
+
+                // Optional: give the chart a title to verify it was created
+                chart.Title.Text = "Sample Column Chart";
+
+                // Save the workbook to a file
+                string outputPath = "ChartBorderDemo.xlsx";
+                workbook.Save(outputPath);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Chart border thickness set to 2 points and color set to DarkGray.");
             }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure there is at least one chart; otherwise add a new one
-            Chart chart;
-            if (sheet.Charts.Count > 0)
+            catch (Exception ex)
             {
-                // Retrieve the first chart
-                chart = sheet.Charts[0];
+                Console.WriteLine("An error occurred while creating the chart:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-            else
-            {
-                // Add a default column chart and retrieve it
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 5);
-                chart = sheet.Charts[chartIndex];
-            }
-
-            // Optional: Set chart border color (if supported in the used version)
-            // Note: Some older versions of Aspose.Cells may not expose border properties directly.
-            // The following lines are commented out to maintain compatibility.
-            // chart.ChartArea.BorderLineWeight = 2;
-            // chart.ChartArea.BorderLineColor = Color.DarkGray;
-            // chart.ChartArea.BorderLineStyle = LineStyleType.Solid;
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook with the updated chart
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

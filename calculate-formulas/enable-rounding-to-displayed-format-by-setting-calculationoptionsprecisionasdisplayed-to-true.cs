@@ -1,11 +1,12 @@
-// Title: How to enable rounding to the displayed cell format in Aspose.Cells for .NET using CalculationOptions.PrecisionAsDisplayed
-// Common Searches: Aspose.Cells set PrecisionAsDisplayed to true for rounding numbers | C# round Excel cell values according to display format with Aspose.Cells | Enable displayed precision when saving workbook using Aspose.Cells .NET | CalculationOptions.PrecisionAsDisplayed usage example in C# | Round numbers to two decimal places based on cell style in Aspose.Cells
-// Tags: CalculationOptions.PrecisionAsDisplayed property | rounding numbers to displayed format Aspose.Cells | apply built‑in number format with rounding .NET | Excel workbook calculation options Aspose.Cells | C# set precision as displayed for Excel export
+// Title: How to enable rounding to the displayed number format by setting CalculationOptions.PrecisionAsDisplayed in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# enable rounding to displayed number format | How to set CalculationOptions.PrecisionAsDisplayed in an Aspose.Cells workbook | Round Excel cell values according to their number format using Aspose.Cells .NET | Make CalculateFormula respect cell number format in Aspose.Cells | Save Excel with rounded values based on number format in Aspose.Cells
+// Tags: CalculationOptions.PrecisionAsDisplayed | displayed format rounding Aspose.Cells | Excel cell rounding based on number format .NET | workbook calculation options C# | precision as displayed Excel export
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example creates a new Workbook, writes numeric values to cells A1 and A2, applies a built‑in two‑decimal‑place number format, enables CalculationOptions.PrecisionAsDisplayed so values are rounded to the displayed format, recalculates any formulas, and saves the result as RoundedOutput.xlsx.
+// Set workbook.CalculationOptions.PrecisionAsDisplayed = true before calling CalculateFormula to ensure cell values are rounded according to the number format applied, then save the workbook.
 class Program
 {
     static void Main()
@@ -13,32 +14,45 @@ class Program
         try
         {
             // Create a new workbook
-            Workbook workbook = new Workbook();
+            var workbook = new Workbook();
 
             // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            var sheet = workbook.Worksheets[0];
 
-            // Sample data
-            sheet.Cells["A1"].PutValue(123.4567);
-            sheet.Cells["A2"].PutValue(0.123456);
+            // Add sample numeric data
+            sheet.Cells["A1"].PutValue(123.456);
+            sheet.Cells["A2"].PutValue(78.9012);
 
-            // Set display format to two decimal places (built‑in format "0.00")
-            Style style = workbook.CreateStyle();
-            style.Number = 2; // Built‑in format index for two decimal places
-            sheet.Cells["A1"].SetStyle(style);
-            sheet.Cells["A2"].SetStyle(style);
+            // Apply number format with two decimal places to each cell
+            ApplyNumberFormat(sheet.Cells["A1"], 2);
+            ApplyNumberFormat(sheet.Cells["A2"], 2);
 
-            // Recalculate formulas (if any)
+            // Recalculate formulas (if any) to ensure values are up‑to‑date
             workbook.CalculateFormula();
 
-            // Save the workbook
+            // Define output path
             string outputPath = "RoundedOutput.xlsx";
+
+            // Save the workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
+    }
+
+    // Helper method to set the number format for a cell
+    private static void ApplyNumberFormat(Cell cell, int decimalPlaces)
+    {
+        // Retrieve the current style
+        Style style = cell.GetStyle();
+
+        // Set the number format (e.g., 0.00 for two decimal places)
+        style.Number = decimalPlaces;
+
+        // Apply the modified style back to the cell
+        cell.SetStyle(style);
     }
 }

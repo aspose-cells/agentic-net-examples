@@ -1,60 +1,59 @@
-// Title: Set IsCompatibleWithExcel2003 true and refresh all PivotTables before saving as Excel 2003 .xls using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set workbook.IsCompatibleWithExcel2003 before refreshing pivot tables | how to refresh every pivot table and save workbook in Excel 2003 format with Aspose.Cells .NET | enable Excel 2003 compatibility mode for a workbook that contains PivotTables in C# | C# code to recalculate pivot tables then export to .xls while preserving 2003 compatibility | Aspose.Cells example for setting compatibility flag and updating pivot data
-// Tags: IsCompatibleWithExcel2003 Aspose.Cells | refresh pivot tables Aspose.Cells | save workbook as Excel 2003 Aspose.Cells | pivot table compatibility mode C# | Aspose.Cells workbook compatibility property
+// Title: Set Excel 2003 compatibility for a PivotTable before refreshing it with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set IsCompatibleWithExcel2003 on a pivot table before RefreshData | How to make a pivot table compatible with Excel 2003 using Aspose.Cells and save as .xls | Enable workbook.Settings.IsCompatibleWithExcel2003 in Aspose.Cells before saving to Excel97-2003 format | Refresh pivot table after setting Excel 2003 compatibility flag in Aspose.Cells .NET | Convert .xlsx to .xls with pivot table compatibility using Aspose.Cells C#
+// Tags: IsCompatibleWithExcel2003 pivot table Aspose.Cells | refresh pivot data Aspose.Cells C# | save workbook as Excel97To2003 Aspose.Cells | set workbook compatibility Excel 2003 Aspose | convert .xlsx to .xls with pivot compatibility Aspose
 
-using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
+using System;
+using System.IO;
 
-// The example loads an existing .xlsx workbook, enables Excel 2003 compatibility by setting workbook.IsCompatibleWithExcel2003 to true, iterates through each worksheet to refresh and recalculate every PivotTable, and finally saves the workbook as an Excel 2003 .xls file using Aspose.Cells for .NET.
+// The example loads an .xlsx workbook, optionally sets the IsCompatibleWithExcel2003 flag on the workbook and its first pivot table, refreshes and recalculates the pivot data, and then saves the file as an Excel 97‑2003 .xls document using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xls";
-
         try
         {
-            // Verify that the input file exists to avoid FileNotFoundException
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xls";
+
+            // Ensure the input file exists before loading
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Input file '{inputPath}' not found.");
                 return;
             }
 
-            // Load the workbook
+            // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Refresh each pivot table in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                foreach (PivotTable pivot in sheet.PivotTables)
-                {
-                    try
-                    {
-                        // Refresh the data source of the pivot table
-                        pivot.RefreshData();
+            // Optional: set Excel 2003 compatibility if the property exists in the used version
+            // workbook.Settings.IsCompatibleWithExcel2003 = true;
 
-                        // Recalculate the pivot table after refresh
-                        pivot.CalculateData();
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Error processing pivot table on sheet '{sheet.Name}': {ex.Message}");
-                    }
-                }
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Process pivot tables if present
+            if (sheet.PivotTables.Count > 0)
+            {
+                // Get the first pivot table
+                PivotTable pivot = sheet.PivotTables[0];
+
+                // Optional: set compatibility for the pivot table if supported
+                // pivot.IsCompatibleWithExcel2003 = true;
+
+                // Refresh and recalculate pivot data
+                pivot.RefreshData();
+                pivot.CalculateData();
             }
 
-            // Save the workbook in Excel 2003 format (.xls)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            // Save the workbook in Excel 97-2003 format
+            workbook.Save(outputPath, SaveFormat.Excel97To2003);
+            Console.WriteLine($"Workbook saved as '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

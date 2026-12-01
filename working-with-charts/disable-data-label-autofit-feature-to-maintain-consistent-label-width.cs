@@ -1,52 +1,56 @@
-// Title: Disable automatic data label width fitting for a column chart using Aspose.Cells in C#
-// AI Prompts: Write C# code with Aspose.Cells that creates a column chart, shows data labels, and turns off the automatic width fitting of those labels. | Generate a C# Aspose.Cells snippet that sets DataLabels.AutoFit to false for a chart series and saves the workbook.
-// Common Searches: how to turn off data label auto fit in Aspose.Cells C# chart | Aspose.Cells keep data label width constant in Excel column chart | C# Aspose.Cells disable automatic resizing of chart data labels | set DataLabels.AutoFit false Aspose.Cells .NET example
-// Tags: Aspose.Cells disable data label auto fit | C# chart data label fixed width | Aspose.Cells column chart label settings | DataLabels.AutoFit property .NET | Excel chart label width consistency Aspose.Cells
+// Title: How to turn off data label auto‑fit and set a fixed width for chart labels in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells disable data label auto fit for column chart C# | set fixed width for chart data labels using Aspose.Cells .NET | prevent automatic resizing of data labels in Aspose.Cells chart | chart point data label size customization Aspose.Cells C# example | how to use IsResizeShapeToFitText property in Aspose.Cells
+// Tags: data label auto‑fit control Aspose.Cells | chart data label width customization .NET | column chart label size management C# | IsResizeShapeToFitText false usage Aspose.Cells | fixed label shape dimensions Aspose.Cells chart
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example creates a new workbook, populates it with sample data, adds a column chart, enables data labels, disables the automatic width fitting of those labels, and saves the workbook as Output.xlsx.
+// Creates a workbook, adds a column chart with data labels, disables the auto‑fit feature for each label, assigns a fixed width to the label shapes, and saves the workbook as an .xlsx file.
 class Program
 {
     static void Main()
     {
-        try
+        // Create a new workbook and get the first worksheet
+        Workbook workbook = new Workbook();
+        Worksheet worksheet = workbook.Worksheets[0];
+
+        // Populate sample data for the chart
+        worksheet.Cells["A1"].PutValue("Category");
+        worksheet.Cells["B1"].PutValue("Value");
+        worksheet.Cells["A2"].PutValue("A");
+        worksheet.Cells["B2"].PutValue(10);
+        worksheet.Cells["A3"].PutValue("B");
+        worksheet.Cells["B3"].PutValue(20);
+        worksheet.Cells["A4"].PutValue("C");
+        worksheet.Cells["B4"].PutValue(30);
+
+        // Add a column chart to the worksheet
+        int chartIndex = worksheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+        Chart chart = worksheet.Charts[chartIndex];
+
+        // Set the data range for the series
+        chart.NSeries.Add("B2:B4", true);
+        chart.NSeries.CategoryData = "A2:A4";
+
+        // Enable data labels and set basic properties
+        DataLabels dataLabels = chart.NSeries[0].DataLabels;
+        dataLabels.ShowValue = true;
+        dataLabels.Position = LabelPositionType.Center;
+
+        // Disable auto‑fit (auto‑resize) for each data label to keep a consistent width
+        foreach (ChartPoint point in chart.NSeries[0].Points)
         {
-            // Create a new workbook and get the first worksheet
-            var workbook = new Workbook();
-            var sheet = workbook.Worksheets[0];
+            // Turn off the auto‑fit feature
+            point.DataLabels.IsResizeShapeToFitText = false;
 
-            // Populate sample data
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("A");
-            sheet.Cells["A3"].PutValue("B");
-            sheet.Cells["A4"].PutValue("C");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["B4"].PutValue(30);
-
-            // Add a column chart (from row 5, column 0 to row 20, column 10)
-            int chartIdx = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-            var chart = sheet.Charts[chartIdx];
-
-            // Bind the values to the chart (B2:B4). The first argument is the data range,
-            // the second argument indicates that the series are in columns.
-            chart.NSeries.Add("B2:B4", true);
-
-            // Show data labels (values) on the chart
-            chart.NSeries[0].DataLabels.ShowValue = true;
-
-            // Save the workbook
-            string outputPath = "Output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            // Optionally set a fixed width (in points) for the label shape
+            point.DataLabels.Width = 60; // Adjust as needed
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
+
+        // Save the workbook to a file
+        string outputPath = "ChartDataLabelAutoFitDisabled.xlsx";
+        workbook.Save(outputPath);
+        Console.WriteLine($"Workbook saved to '{outputPath}'.");
     }
 }

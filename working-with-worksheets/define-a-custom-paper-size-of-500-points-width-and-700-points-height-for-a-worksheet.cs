@@ -1,11 +1,11 @@
-// Title: How to set a 500 pt × 700 pt custom paper size for a worksheet with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set worksheet custom paper size 500 points width 700 points height | SetCustomPaperSize method usage in Aspose.Cells .NET | Define custom page dimensions for an Excel worksheet using Aspose.Cells | C# Aspose.Cells page setup custom paper size example | Specify custom paper width and height in points with Aspose.Cells
-// Tags: SetCustomPaperSize method Aspose.Cells | worksheet custom paper size points | Aspose.Cells page setup custom dimensions | C# define worksheet paper width height | Aspose.Cells custom page size Excel
+// Title: Set a custom worksheet paper size of 500 × 700 points using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set worksheet custom paper size 500 points width 700 points height | C# Aspose.Cells custom page dimensions for Excel worksheet | Using PageSetup.CustomPaperSize method to define 500x700 point paper size in Aspose.Cells | How to configure a custom paper size in an Excel workbook with Aspose.Cells .NET | Programmatically set custom paper size for a worksheet in Aspose.Cells
+// Tags: Aspose.Cells PageSetup.CustomPaperSize API | C# worksheet page setup dimensions points | Excel workbook custom paper metrics | Aspose.Cells set worksheet page size programmatically | PageSetup custom size example .NET
 
-using System;
 using Aspose.Cells;
+using System;
 
-// The example creates a new Workbook, accesses the first Worksheet, sets its PageSetup.PaperSize to Custom, optionally calls SetCustomPaperSize(500, 700) to define the width and height in points (when supported), and saves the workbook as an XLSX file.
+// The example creates a new Workbook, accesses the first Worksheet, switches its PageSetup.PaperSize to Custom, applies a 500‑point width by 700‑point height using the CustomPaperSize method, and saves the file as 'CustomPaperSize.xlsx' while handling potential exceptions.
 class Program
 {
     static void Main()
@@ -18,19 +18,16 @@ class Program
             // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Configure page setup
-            PageSetup pageSetup = sheet.PageSetup;
-            // Attempt to use a custom paper size. In some Aspose.Cells versions
-            // PaperWidth and PaperHeight are read‑only, so we only set the enum here.
-            pageSetup.PaperSize = PaperSizeType.Custom;
+            // Set the paper size to custom
+            sheet.PageSetup.PaperSize = PaperSizeType.Custom;
 
-            // If the current Aspose.Cells version supports setting dimensions,
-            // uncomment the following line (available in newer releases):
-            // pageSetup.SetCustomPaperSize(500, 700); // width and height in points
+            // Define custom dimensions: 500 points width, 700 points height
+            // Use the overload that accepts width and height in points
+            sheet.PageSetup.CustomPaperSize(500.0, 700.0);
 
             // Save the workbook to a file
             string outputPath = "CustomPaperSize.xlsx";
-            workbook.Save(outputPath, SaveFormat.Xlsx);
+            workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)

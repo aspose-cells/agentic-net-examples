@@ -1,78 +1,113 @@
-// Title: Convert HTML with inline CSS font-size styles to Excel and set row heights based on font size using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an HTML string containing inline font-size styles into an Aspose.Cells Workbook and automatically adjusts each row's height to match the largest font size in that row. | Show how to calculate Excel row height from CSS point values with a configurable multiplier when importing HTML via Aspose.Cells. | Write a reusable C# method that accepts HTML content, imports it into a Workbook, and returns the workbook with row heights calibrated to the CSS font-size values.
-// Common Searches: asp.net convert html table with inline font-size to excel row height using Aspose.Cells | c# map css point font-size to excel row height aspose.cells | load html from memory stream and preserve font size in excel rows aspose.cells .net | adjust row heights after importing html with inline styles aspose.cells
-// Tags: html to excel conversion aspose.cells | inline css font-size mapping to row height | row height calculation from font size c# | memory stream html load aspose.cells | configurable row height multiplier aspose.cells
+// Title: Convert HTML containing inline CSS to an Excel workbook and set row heights based on CSS font sizes using Aspose.Cells for .NET
+// Common Searches: asp.net convert html with inline styles to xlsx preserving formatting | set excel row height from css font-size when importing html with Aspose.Cells | how to map html font size to excel row height in C# | load html file into Aspose.Cells workbook and adjust row heights programmatically | convert html to excel while keeping inline css styling using Aspose.Cells
+// Tags: Aspose.Cells HTML import row height adjustment | CSS font-size to Excel row height mapping | inline CSS styling preservation Aspose.Cells | C# calculate row height from cell font size | save workbook as XLSX after HTML conversion
 
-using Aspose.Cells;
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text;
+using Aspose.Cells;
 
-// // Loads an HTML string with inline font-size styles into an Aspose.Cells Workbook, determines the maximum font size per row, applies a multiplier to set each row's height accordingly, and saves the result as an XLSX file.
-class HtmlToExcelConverter
+namespace HtmlToExcelWithRowHeight
 {
-    static void Main()
+    // The example loads an HTML file with inline CSS into an Aspose.Cells Workbook using HtmlLoadOptions, scans each cell for non‑default font sizes, computes a row height (font size × 1.2 points) keeping the maximum per row, applies these heights to the worksheet rows, and saves the result as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Sample HTML with inline CSS font-size styles
-            string html = @"
-            <html>
-            <body>
-            <table>
-                <tr><td style='font-size:12pt;'>Small</td></tr>
-                <tr><td style='font-size:16pt;'>Medium</td></tr>
-                <tr><td style='font-size:20pt;'>Large</td></tr>
-            </table>
-            </body>
-            </html>";
+            // -----------------------------------------------------------------
+            // 1. Define input and output paths.
+            // -----------------------------------------------------------------
+            string htmlPath = "input.html";          // Path to the source HTML file.
+            string excelPath = "output.xlsx";        // Path where the Excel file will be saved.
 
-            // Load the HTML content into a new workbook using a memory stream
-            Workbook workbook;
-            using (MemoryStream ms = new MemoryStream(Encoding.UTF8.GetBytes(html)))
+            // Validate input file existence.
+            if (!File.Exists(htmlPath))
             {
-                HtmlLoadOptions loadOptions = new HtmlLoadOptions();
-                workbook = new Workbook(ms, loadOptions);
+                Console.WriteLine($"Error: HTML file not found at '{htmlPath}'.");
+                return;
             }
 
-            // Reference to the first worksheet where HTML was imported
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Store the maximum font size found in each row
-            Dictionary<int, double> rowMaxFontSize = new Dictionary<int, double>();
-
-            // Scan all cells to capture font sizes from inline styles
-            foreach (Cell cell in sheet.Cells)
+            try
             {
-                double fontSize = cell.GetStyle().Font.Size;
-                if (fontSize > 0)
+                // -----------------------------------------------------------------
+                // 2. Load the HTML into a Workbook using Aspose.Cells.
+                // -----------------------------------------------------------------
+                // HtmlLoadOptions allows us to keep the original formatting.
+                HtmlLoadOptions loadOptions = new HtmlLoadOptions();
+
+                // Use the constructor that accepts a file name and load options.
+                Workbook workbook = new Workbook(htmlPath, loadOptions);
+
+                // -----------------------------------------------------------------
+                // 3. Iterate through all worksheets and cells to map font size → row height.
+                // -----------------------------------------------------------------
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    int rowIndex = cell.Row;
-                    if (!rowMaxFontSize.ContainsKey(rowIndex) || fontSize > rowMaxFontSize[rowIndex])
+                    // Dictionary to keep the maximum required height per row.
+                    Dictionary<int, double> maxRowHeight = new Dictionary<int, double>();
+
+                    // Get the used range to limit iteration.
+                    Cells cells = sheet.Cells;
+                    int maxRow = cells.MaxDataRow;
+                    int maxCol = cells.MaxDataColumn;
+
+                    for (int row = 0; row <= maxRow; row++)
                     {
-                        rowMaxFontSize[rowIndex] = fontSize;
+                        for (int col = 0; col <= maxCol; col++)
+                        {
+                            Cell cell = cells[row, col];
+                            if (cell == null) continue;
+
+                            Style style = cell.GetStyle();
+                            // Font.Size is expressed in points. Zero means default (not set).
+                            if (style != null && style.Font != null && style.Font.Size > 0)
+                            {
+                                double fontSize = style.Font.Size; // points
+                                // Simple conversion factor: 1 point font → 1.2 points row height.
+                                double desiredHeight = fontSize * 1.2;
+
+                                // Keep the greatest height required for the row.
+                                if (maxRowHeight.TryGetValue(row, out double existingHeight))
+                                {
+                                    if (desiredHeight > existingHeight)
+                                        maxRowHeight[row] = desiredHeight;
+                                }
+                                else
+                                {
+                                    maxRowHeight[row] = desiredHeight;
+                                }
+                            }
+                        }
+                    }
+
+                    // Apply the calculated heights.
+                    foreach (var kvp in maxRowHeight)
+                    {
+                        int rowIndex = kvp.Key;
+                        double height = kvp.Value;
+                        // Row height is also in points.
+                        sheet.Cells.Rows[rowIndex].Height = height;
                     }
                 }
-            }
 
-            // Convert font size to row height using a multiplier for visual spacing
-            const double multiplier = 1.2;
-            foreach (var kvp in rowMaxFontSize)
+                // -----------------------------------------------------------------
+                // 4. Save the workbook as an Excel file.
+                // -----------------------------------------------------------------
+                // Ensure the output directory exists.
+                string outputDir = Path.GetDirectoryName(excelPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(excelPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Conversion completed successfully. Excel file saved to '{excelPath}'.");
+            }
+            catch (Exception ex)
             {
-                int rowIndex = kvp.Key;
-                double maxFontSize = kvp.Value;
-                sheet.Cells.Rows[rowIndex].Height = maxFontSize * multiplier;
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Save the workbook to an Excel file
-            string outputPath = "Output.xlsx";
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

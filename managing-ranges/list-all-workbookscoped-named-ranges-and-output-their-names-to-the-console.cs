@@ -1,52 +1,41 @@
-// Title: How to enumerate workbook‑scoped named ranges in an Excel file and print them using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells list workbook level defined names from an .xlsx file | retrieve all workbook scoped named ranges using Aspose.Cells .NET | print Excel named ranges to console with Aspose.Cells in C# | enumerate workbook scoped names collection Aspose.Cells example | Aspose.Cells get defined names without worksheet context C#
-// Tags: Aspose.Cells workbook.Worksheets.Names usage | C# output Excel defined names to console | load .xlsx workbook with Aspose.Cells .NET | handle missing Excel file Aspose.Cells example | retrieve workbook level names via Aspose.Cells API
+// Title: C# example to list workbook‑scoped named ranges and print each name with Aspose.Cells for .NET
+// Common Searches: how to list workbook scoped named ranges in an Excel file using Aspose.Cells C# | C# code to enumerate all defined names of a workbook with Aspose.Cells | retrieve only workbook level named ranges from .xlsx using Aspose.Cells for .NET | Aspose.Cells example that writes named range identifiers to the console | display all workbook scoped names from an Excel workbook in a C# console application
+// Tags: extract workbook scoped named ranges Aspose.Cells | enumerate defined names collection .xlsx C# | iterate Worksheets.Names Aspose.Cells API | output named range identifiers to console C# | load Excel workbook and read named ranges Aspose.Cells | Aspose.Cells .NET workbook named range extraction
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample checks for the presence of an input.xlsx file, loads it into an Aspose.Cells Workbook, iterates over the workbook‑scoped defined names through the Worksheets.Names collection, and writes each name's Text property to the console while handling possible loading errors.
+// The program checks for the presence of an input .xlsx file, loads it into an Aspose.Cells Workbook, iterates the Worksheets.Names collection, and writes each defined name's text to the console, with exception handling for robustness.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-
-        // Verify that the input file exists before attempting to load it
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
+        // Path to the input workbook
+        string filePath = "input.xlsx";
 
         try
         {
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
+            // Verify that the file exists before attempting to load it
+            if (!File.Exists(filePath))
+            {
+                Console.WriteLine($"Error: The file \"{filePath}\" was not found.");
+                return;
+            }
 
-            // Iterate through workbook‑scoped defined names
-            // Workbook-level names are accessed via the Worksheets collection's Names property
+            // Load the workbook
+            Workbook workbook = new Workbook(filePath);
+
+            // Iterate through all defined names and output them
+            // (Older Aspose.Cells versions may not expose IsWorkbookScoped, so we output all names)
             foreach (Name name in workbook.Worksheets.Names)
             {
-                // Output the name text (e.g., the defined name string)
                 Console.WriteLine(name.Text);
             }
-
-            // Optionally, iterate through each worksheet's local names if needed
-            /*
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                foreach (Name localName in sheet.Names)
-                {
-                    Console.WriteLine($"{sheet.Name}: {localName.Text}");
-                }
-            }
-            */
         }
         catch (Exception ex)
         {
-            // Handle any runtime exceptions (e.g., loading errors)
+            // Catch any unexpected errors and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

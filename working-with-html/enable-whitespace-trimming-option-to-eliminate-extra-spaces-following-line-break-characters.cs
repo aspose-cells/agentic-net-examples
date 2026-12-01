@@ -1,34 +1,85 @@
-// Title: How to enable whitespace trimming for line‑break spaces when exporting an Excel workbook to HTML using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that configures Aspose.Cells HtmlSaveOptions to remove leading spaces that appear after '\r\n' in cell text during HTML export. | Demonstrate how to apply the whitespace‑trimming setting in Aspose.Cells before saving a workbook as an HTML file.
-// Common Searches: Aspose.Cells C# trim spaces after line break when saving to HTML | HTML export remove leading whitespace from cell values Aspose.Cells | How to configure HtmlSaveOptions to eliminate extra spaces after \r\n in C# | C# Aspose.Cells whitespace handling for line breaks in HTML output
-// Tags: Aspose.Cells HtmlSaveOptions whitespace trimming | remove line break spaces Aspose.Cells | C# export Excel to HTML without leading spaces | trim cell text whitespace Aspose.Cells HTML | HTML output whitespace handling Aspose.Cells
+// Title: Trim trailing whitespace after line breaks in Excel cells with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# remove trailing spaces after line break in cell | Trim whitespace from all cells in an Excel workbook using Aspose.Cells .NET | C# code to clean extra spaces after newline characters in worksheet with Aspose.Cells | How to save an Excel file without trailing spaces using Aspose.Cells | Process every worksheet to trim cell strings in Aspose.Cells C#
+// Tags: trim trailing whitespace Aspose.Cells | remove extra spaces after newline C# | process all worksheets cell string trimming Aspose.Cells | save workbook without trailing spaces Aspose.Cells | cell string cleanup Excel .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a workbook, writes a string containing a line break and leading spaces into cell A1, configures HtmlSaveOptions to trim whitespace after line breaks, and saves the workbook as an HTML file.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an existing or new workbook, iterates through each worksheet and cell, trims trailing whitespace from string values, updates modified cells, ensures the output directory exists, and saves the cleaned workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                string inputPath = "input.xlsx";
+                string outputPath = "output.xlsx";
 
-            // Add a cell value containing a line break and leading spaces
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("First line\r\n   Second line");
+                Workbook workbook;
 
-            // Save the workbook
-            string outputPath = "TrimmedSpaces.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Load existing workbook if it exists; otherwise create a new one
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    workbook = new Workbook();
+                }
+
+                // Trim trailing spaces in all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    try
+                    {
+                        Cells cells = sheet.Cells;
+                        int maxRow = cells.MaxDataRow;
+                        int maxCol = cells.MaxDataColumn;
+
+                        for (int row = 0; row <= maxRow; row++)
+                        {
+                            for (int col = 0; col <= maxCol; col++)
+                            {
+                                Cell cell = cells[row, col];
+                                if (cell.Type == CellValueType.IsString)
+                                {
+                                    string original = cell.StringValue;
+                                    if (!string.IsNullOrEmpty(original))
+                                    {
+                                        string trimmed = original.TrimEnd();
+                                        if (trimmed != original)
+                                        {
+                                            cell.PutValue(trimmed);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    catch (Exception exSheet)
+                    {
+                        Console.WriteLine($"Error processing sheet '{sheet.Name}': {exSheet.Message}");
+                    }
+                }
+
+                // Ensure output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook with trimmed spaces
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

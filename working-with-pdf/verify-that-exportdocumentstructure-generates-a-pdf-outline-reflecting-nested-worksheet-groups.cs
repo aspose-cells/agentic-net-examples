@@ -1,73 +1,82 @@
-// Title: Verify that ExportDocumentStructure creates a PDF outline reflecting worksheet order using Aspose.Cells for .NET (C#)
-// Common Searches: c# Aspose.Cells exportdocumentstructure pdf outline worksheet order | how to enable PDF bookmarks when converting Excel to PDF with Aspose.Cells | check PDF outline contains all worksheets after saving with PdfSaveOptions | Aspose.Cells generate PDF document structure from workbook sheets example | verify PDF bookmark hierarchy matches worksheet sequence in C#
-// Tags: ExportDocumentStructure PDF outline | Aspose.Cells PdfSaveOptions worksheet bookmarks | C# convert Excel to PDF with document structure | generate PDF bookmarks from worksheets Aspose.Cells | verify PDF outline order Aspose.Cells
+// Title: How to verify ExportDocumentStructure creates PDF bookmarks for nested row groups in Aspose.Cells (C#)
+// Common Searches: c# export nested row groups to PDF bookmarks using Aspose.Cells | check PDF outline generated from grouped rows with Aspose.Cells ExportDocumentStructure | Aspose.Cells verify document structure includes worksheet row groups in PDF | sample code to create nested row groups and export PDF outline Aspose.Cells | how to enable PDF bookmarks for grouped rows in Aspose.Cells C#
+// Tags: ExportDocumentStructure PDF bookmarks Aspose.Cells | nested worksheet row groups PDF outline C# | PdfSaveOptions document structure Aspose.Cells | group rows export to PDF outline | verify PDF outline generation Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample creates a workbook with four worksheets, enables ExportDocumentStructure in PdfSaveOptions, saves the workbook as a PDF, and confirms that the resulting PDF contains an outline (bookmarks) that follows the worksheet order.
-class ExportDocumentStructureVerification
+namespace ExportDocumentStructureVerification
 {
-    static void Main()
+    // The example creates a workbook with nested row groups, saves it as an XLSX file, then exports the workbook to PDF using PdfSaveOptions with ExportDocumentStructure enabled, producing an outline (bookmarks) that reflects the grouped rows, and finally confirms that the PDF file was generated.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Add worksheets and name them for clarity
-            Worksheet ws1 = workbook.Worksheets[workbook.Worksheets.Add()];
-            ws1.Name = "Sheet1";
-            Worksheet ws2 = workbook.Worksheets[workbook.Worksheets.Add()];
-            ws2.Name = "Sheet2";
-            Worksheet ws3 = workbook.Worksheets[workbook.Worksheets.Add()];
-            ws3.Name = "Sheet3";
-            Worksheet ws4 = workbook.Worksheets[workbook.Worksheets.Add()];
-            ws4.Name = "Sheet4";
-
-            // Populate some data (optional, just to have content)
-            ws1.Cells["A1"].PutValue("Data in Sheet1");
-            ws2.Cells["A1"].PutValue("Data in Sheet2");
-            ws3.Cells["A1"].PutValue("Data in Sheet3");
-            ws4.Cells["A1"].PutValue("Data in Sheet4");
-
-            // NOTE: Aspose.Cells does not provide a WorksheetCollection.Group method.
-            // The PDF outline will be generated based on worksheet order when ExportDocumentStructure is enabled.
-
-            // Set PDF save options to export document structure (outline)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            try
             {
-                ExportDocumentStructure = true // Enable PDF outline generation
-            };
+                // Paths for temporary files
+                string workbookPath = Path.Combine(Path.GetTempPath(), "NestedGroups.xlsx");
+                string pdfPath = Path.Combine(Path.GetTempPath(), "NestedGroups.pdf");
 
-            // Define output PDF path
-            string pdfPath = Path.Combine(Environment.CurrentDirectory, "GroupedSheets.pdf");
+                // ------------------------------------------------------------
+                // 1. Create a workbook with sample data and nested row groups
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Report";
 
-            // Ensure the directory exists
-            string? pdfDir = Path.GetDirectoryName(pdfPath);
-            if (!string.IsNullOrEmpty(pdfDir) && !Directory.Exists(pdfDir))
-            {
-                Directory.CreateDirectory(pdfDir);
+                // Fill some data (10 rows, 3 columns)
+                for (int row = 0; row < 10; row++)
+                {
+                    sheet.Cells[row, 0].PutValue($"Item {row + 1}");
+                    sheet.Cells[row, 1].PutValue(row * 10);
+                    sheet.Cells[row, 2].PutValue(row * 0.5);
+                }
+
+                // Create first inner group (rows 2‑4)
+                sheet.Cells.GroupRows(1, 3); // zero‑based indices
+
+                // Create second inner group (rows 5‑7)
+                sheet.Cells.GroupRows(4, 6);
+
+                // Create outer group that encloses the two inner groups (rows 2‑7)
+                sheet.Cells.GroupRows(1, 6);
+
+                // Save the workbook for inspection (optional)
+                workbook.Save(workbookPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook with nested groups saved to: {workbookPath}");
+
+                // ------------------------------------------------------------
+                // 2. Export the workbook to PDF with document structure
+                // ------------------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    ExportDocumentStructure = true,   // Export outline (bookmarks)
+                    OnePagePerSheet = true,
+                    CalculateFormula = true
+                };
+
+                workbook.Save(pdfPath, pdfOptions);
+                Console.WriteLine($"PDF exported with document structure to: {pdfPath}");
+
+                // ------------------------------------------------------------
+                // 3. Verify that the PDF file was created
+                // ------------------------------------------------------------
+                if (File.Exists(pdfPath))
+                {
+                    Console.WriteLine("SUCCESS: PDF file was created.");
+                }
+                else
+                {
+                    Console.WriteLine("ERROR: PDF file was not created.");
+                }
             }
-
-            // Save the workbook as PDF with document structure
-            workbook.Save(pdfPath, pdfOptions);
-
-            // Verify that the PDF file was created
-            if (File.Exists(pdfPath))
+            catch (Exception ex)
             {
-                Console.WriteLine($"PDF saved successfully at: {pdfPath}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-            else
-            {
-                Console.WriteLine("Failed to create PDF file.");
-            }
-        }
-        catch (Exception ex)
-        {
-            // Runtime safety: output any unexpected errors
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

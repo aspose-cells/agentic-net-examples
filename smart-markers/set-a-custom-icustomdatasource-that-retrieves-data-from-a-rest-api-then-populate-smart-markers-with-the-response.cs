@@ -1,106 +1,97 @@
-// Title: Create a custom ICustomDataSource to load JSON from a REST endpoint and populate Aspose.Cells smart markers in C#
-// AI Prompts: Write C# code that implements ICustomDataSource, calls a specified REST URL, deserializes the returned JSON array into record objects, and exposes them for Aspose.Cells smart markers. | Show how to attach the custom data source to a workbook's smart marker processor, map JSON fields to markers, and save the populated Excel file.
-// Common Searches: how to use ICustomDataSource with Aspose.Cells to read data from a web API in C# | populate Aspose.Cells smart markers from JSON returned by a REST service | C# example for binding REST API response to Aspose.Cells smart markers | Aspose.Cells custom data source for dynamic Excel generation from API data | fetch customer list from REST endpoint and fill Excel using Aspose.Cells smart markers
-// Tags: custom ICustomDataSource for REST JSON | Aspose.Cells smart markers data binding | C# JSON to Excel using Aspose.Cells | populate Excel with web service data | dynamic workbook generation from API
+// Title: Populate Aspose.Cells smart markers from a REST API using a DataTable in C#
+// Common Searches: C# Aspose.Cells set smart marker data source from REST API JSON | How to use WorkbookDesigner SetDataSource with a DataTable retrieved via HTTP GET | Example of filling Excel smart markers with web service data in .NET | Load JSON array into a DataTable and bind it to Aspose.Cells smart markers
+// Tags: Aspose.Cells WorkbookDesigner SetDataSource DataTable | C# convert JSON array to DataTable for Excel | populate smart markers from REST API data | Excel template automation with web service JSON | Aspose.Cells smart markers using HTTP GET response
 
 using System;
-using System.Collections.Generic;
+using System.Data;
 using System.IO;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Aspose.Cells;
 
-// The sample demonstrates implementing a custom ICustomDataSource that synchronously retrieves JSON from a REST endpoint, deserializes it into a list of dictionaries, and supplies those records to Aspose.Cells smart markers to generate and save an Excel workbook.
-public class RestApiDataSource
+namespace AsposeCellsSmartMarkersExample
 {
-    private readonly List<Dictionary<string, object>> _records;
-
-    public RestApiDataSource(string requestUri)
+    // The program loads a template workbook, fetches JSON data from a REST endpoint, converts the JSON array into a DataTable, assigns this table as the "RestApiData" source for Aspose.Cells smart markers via WorkbookDesigner, processes the markers, and saves the populated workbook.
+    class Program
     {
-        try
+        static async Task Main(string[] args)
         {
-            var json = GetJsonAsync(requestUri).Result;
-            _records = JsonSerializer.Deserialize<List<Dictionary<string, object>>>(json) ?? new List<Dictionary<string, object>>();
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error fetching data from API: {ex.Message}");
-            _records = new List<Dictionary<string, object>>();
-        }
-    }
-
-    private async Task<string> GetJsonAsync(string uri)
-    {
-        using (HttpClient client = new HttpClient())
-        {
-            HttpResponseMessage response = await client.GetAsync(uri);
-            response.EnsureSuccessStatusCode();
-            return await response.Content.ReadAsStringAsync();
-        }
-    }
-
-    // Expose the fetched records
-    public List<Dictionary<string, object>> GetRecords()
-    {
-        return _records;
-    }
-}
-
-class Program
-{
-    static void Main()
-    {
-        try
-        {
-            // 1. Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // 2. Prepare the worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Customers";
-
-            // 3. Fetch data from the REST API
-            string apiUrl = "https://example.com/api/customers";
-            RestApiDataSource dataSource = new RestApiDataSource(apiUrl);
-            var records = dataSource.GetRecords();
-
-            // 4. Populate the worksheet (simple example using the first record)
-            if (records.Count > 0)
-            {
-                var first = records[0];
-                sheet.Cells["A1"].PutValue("Customer Name:");
-                sheet.Cells["B1"].PutValue(first.TryGetValue("Name", out var name) ? name?.ToString() : string.Empty);
-
-                sheet.Cells["A2"].PutValue("Customer Age:");
-                sheet.Cells["B2"].PutValue(first.TryGetValue("Age", out var age) ? age?.ToString() : string.Empty);
-            }
-            else
-            {
-                Console.WriteLine("No records retrieved from the API.");
-            }
-
-            // 5. Save the resulting workbook
-            string outputPath = "SmartMarkersFromRestApi.xlsx";
             try
             {
-                string directory = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+                const string templatePath = "Template.xlsx";
+                const string outputPath = "Output.xlsx";
+                const string apiUrl = "https://api.example.com/users";
+
+                // Verify that the template file exists
+                if (!File.Exists(templatePath))
                 {
-                    Directory.CreateDirectory(directory);
+                    Console.Error.WriteLine($"Template file not found: {templatePath}");
+                    return;
                 }
 
+                // Load the template workbook
+                var workbook = new Workbook(templatePath);
+
+                // Retrieve data from the REST API as a DataTable
+                DataTable apiData = await FetchDataTableFromApiAsync(apiUrl);
+
+                // Set the data source for smart markers
+                var designer = new WorkbookDesigner(workbook);
+                designer.SetDataSource("RestApiData", apiData);
+                designer.Process();
+
+                // Save the populated workbook
                 workbook.Save(outputPath);
                 Console.WriteLine($"Workbook saved to {outputPath}");
             }
-            catch (Exception saveEx)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
+                Console.Error.WriteLine($"An error occurred: {ex.Message}");
             }
         }
-        catch (Exception ex)
+
+        // Retrieves JSON from the API and converts it to a DataTable
+        private static async Task<DataTable> FetchDataTableFromApiAsync(string apiUrl)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            using var client = new HttpClient();
+            HttpResponseMessage response = await client.GetAsync(apiUrl);
+            response.EnsureSuccessStatusCode();
+
+            string json = await response.Content.ReadAsStringAsync();
+
+            // Expecting a JSON array of objects, e.g., [{ "Name":"John","Age":30 }, ...]
+            using JsonDocument doc = JsonDocument.Parse(json);
+            JsonElement root = doc.RootElement;
+
+            if (root.ValueKind != JsonValueKind.Array)
+                throw new InvalidOperationException("Expected JSON array from API.");
+
+            var table = new DataTable();
+            bool columnsDefined = false;
+
+            foreach (JsonElement element in root.EnumerateArray())
+            {
+                if (!columnsDefined)
+                {
+                    // Define columns based on the first object's properties
+                    foreach (JsonProperty prop in element.EnumerateObject())
+                    {
+                        table.Columns.Add(prop.Name, typeof(string));
+                    }
+                    columnsDefined = true;
+                }
+
+                var row = table.NewRow();
+                foreach (JsonProperty prop in element.EnumerateObject())
+                {
+                    // Store the raw JSON value as string (trim surrounding quotes if any)
+                    row[prop.Name] = prop.Value.GetRawText().Trim('\"');
+                }
+                table.Rows.Add(row);
+            }
+
+            return table;
         }
     }
 }

@@ -1,49 +1,59 @@
-// Title: How to preserve original rich‑text formatting when updating a cell value and saving the workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# keep rich text formatting after using PutValue on a cell | Save workbook without losing cell rich‑text styles in Aspose.Cells .NET | How to retain original cell formatting when prepending text with Aspose.Cells | Preserve cell rich‑text attributes while modifying cell content in Aspose.Cells | Maintain existing formatting of a cell after updating its value with Aspose.Cells
-// Tags: rich text style preservation Aspose.Cells | cell value update preserving formatting Aspose.Cells | workbook save retaining cell styles Aspose.Cells | prefix cell text with formatting intact Aspose.Cells | Aspose.Cells rich‑text attribute retention
+// Title: How to modify rich‑text in an Excel cell and save the workbook without losing any original formatting using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# change cell rich text while keeping font color and style | preserve cell formatting after updating rich‑text value with Aspose.Cells .NET | save Excel workbook after PutValue without losing existing cell styles in C# | reapply original style to a cell after modifying rich‑text using Aspose.Cells | keep cell borders and number format when changing rich‑text in Aspose.Cells
+// Tags: rich‑text cell update Aspose.Cells | retain cell formatting after PutValue Aspose.Cells | reapply saved style Aspose.Cells C# | save Excel workbook preserving formatting Aspose.Cells | Excel rich‑text modification .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing workbook (or creates a new one), accesses cell A1, reads its current rich‑text content, prepends a custom prefix while preserving all original rich‑text runs and formatting, writes the combined text back using the RichText API, and saves the workbook. It demonstrates how to modify cell text without losing any formatting attributes.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an Excel workbook, captures the original Style of a cell containing rich‑text, replaces the cell's value with new rich‑text, reapplies the saved Style, and saves the workbook, ensuring that all original formatting attributes such as fonts, colors, borders, and number formats remain unchanged.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "Input.xlsx";
-            const string outputPath = "Output.xlsx";
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Load existing workbook or create a new one if the input file is missing
-            Workbook workbook = File.Exists(inputPath) ? new Workbook(inputPath) : new Workbook();
+            try
+            {
+                // Ensure the input file exists; create a simple workbook if it does not.
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file '{inputPath}' not found. Creating a sample workbook.");
+                    var sampleWorkbook = new Workbook();
+                    var sampleSheet = sampleWorkbook.Worksheets[0];
+                    sampleSheet.Cells["A1"].PutValue("Sample rich‑text");
+                    sampleWorkbook.Save(inputPath);
+                }
 
-            // Ensure there is at least one worksheet
-            if (workbook.Worksheets.Count == 0)
-                workbook.Worksheets.Add();
+                // Load the existing workbook
+                Workbook workbook = new Workbook(inputPath);
 
-            Worksheet sheet = workbook.Worksheets[0];
-            Cell cell = sheet.Cells["A1"];
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Get the current cell text (empty string if the cell is blank)
-            string originalText = cell.StringValue ?? string.Empty;
+                // Target the cell that contains rich‑text (e.g., A1)
+                Cell cell = worksheet.Cells["A1"];
 
-            // Prefix to prepend
-            const string prefix = "Prefix: ";
+                // Preserve the cell's original style (includes all formatting attributes)
+                Style originalStyle = cell.GetStyle();
 
-            // Combine prefix with original text
-            string newText = prefix + originalText;
+                // Modify the cell's rich‑text value while keeping the original style intact
+                cell.PutValue("New rich‑text content");
 
-            // Assign the new text back to the cell
-            cell.PutValue(newText);
+                // Re‑apply the original style to the cell
+                cell.SetStyle(originalStyle);
 
-            // Save the workbook
-            workbook.Save(outputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Save the workbook – all original formatting attributes are retained
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

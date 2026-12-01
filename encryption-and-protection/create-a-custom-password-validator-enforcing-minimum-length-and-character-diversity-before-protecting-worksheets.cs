@@ -1,85 +1,71 @@
-// Title: Create a custom password strength validator and apply worksheet protection with Aspose.Cells for Excel files in C#
-// Common Searches: how to enforce password complexity before protecting an Excel worksheet using Aspose.Cells C# | C# example for validating password length and required character types prior to workbook protection with Aspose.Cells | Aspose.Cells Protect method with custom password validator in .NET | validate password contains uppercase, lowercase, digit and special character before Excel file protection | sample code to protect all worksheets after password strength check using Aspose.Cells
-// Tags: custom password validator Aspose.Cells C# | worksheet protection password Aspose.Cells | Excel workbook protection password complexity | Aspose.Cells Protect method usage | validate password strength before Excel protection
+// Title: Implement a custom password validator and protect an Excel worksheet with Aspose.Cells for .NET
+// Common Searches: how to add custom password complexity check before worksheet protection using Aspose.Cells C# | Aspose.Cells protect worksheet with password that meets length and character requirements | C# example for validating Excel sheet password before calling Worksheet.Protect | enforce uppercase, lowercase, digit, special character rules for Excel worksheet protection in .NET | validate password strength prior to saving protected workbook with Aspose.Cells
+// Tags: custom password validation Aspose.Cells .NET | worksheet protection with password criteria C# | Aspose.Cells Protect method password validation | Excel worksheet password strength enforcement | C# password complexity rules for Excel protection
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example creates a new Workbook, adds data, and defines a password. It runs a custom ValidatePassword method that checks for a minimum of eight characters, at least one uppercase letter, one lowercase letter, one digit, and one special character. If the password meets these criteria, each worksheet is secured with ws.Protect(ProtectionType.All, password, null). The protected workbook is saved to a specified path, with directory creation and exception handling included.
-class Program
+namespace AsposeCellsPasswordValidator
 {
-    static void Main()
+    // The sample creates a new workbook, defines a worksheet, validates a password for minimum length and required character types (uppercase, lowercase, digit, special character), protects the worksheet using Aspose.Cells with the validated password, and saves the workbook as ProtectedWorkbook.xlsx.
+    class Program
     {
-        try
+        // Minimum password length
+        private const int MinLength = 8;
+
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Add sample data to the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Sample Data");
-
-            // Password to protect the worksheets
-            string password = "P@ssw0rd123";
-
-            // Validate the password before applying protection
-            if (!ValidatePassword(password))
+            try
             {
-                Console.WriteLine("Password does not meet the required security criteria.");
-                return;
-            }
+                // Create a new workbook (lifecycle rule: create)
+                Workbook workbook = new Workbook();
 
-            // Protect each worksheet with the validated password
-            foreach (Worksheet ws in workbook.Worksheets)
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Data";
+
+                // Example password to protect the worksheet
+                string password = "P@ssw0rd!";
+
+                // Validate password before applying protection
+                if (!ValidatePassword(password))
+                {
+                    Console.WriteLine("Password does not meet the required criteria.");
+                    return;
+                }
+
+                // Protect the worksheet with the validated password
+                // The overload requires oldPassword; pass null when there is none
+                sheet.Protect(ProtectionType.All, password, null);
+
+                // Save the workbook (lifecycle rule: save)
+                workbook.Save("ProtectedWorkbook.xlsx");
+                Console.WriteLine("Workbook saved with protected worksheet.");
+            }
+            catch (Exception ex)
             {
-                // The third parameter is the old password; not needed here, so pass null
-                ws.Protect(ProtectionType.All, password, null);
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Determine output path and ensure directory exists
-            string outputPath = "ProtectedWorkbook.xlsx";
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the protected workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
-
-    // Custom password validator:
-    // - Minimum length: 8 characters
-    // - At least one uppercase letter
-    // - At least one lowercase letter
-    // - At least one digit
-    // - At least one special character
-    static bool ValidatePassword(string pwd)
-    {
-        if (string.IsNullOrEmpty(pwd) || pwd.Length < 8)
-            return false;
-
-        bool hasUpper = false, hasLower = false, hasDigit = false, hasSpecial = false;
-
-        foreach (char c in pwd)
-        {
-            if (char.IsUpper(c))
-                hasUpper = true;
-            else if (char.IsLower(c))
-                hasLower = true;
-            else if (char.IsDigit(c))
-                hasDigit = true;
-            else if (!char.IsWhiteSpace(c) && !char.IsLetterOrDigit(c))
-                hasSpecial = true;
         }
 
-        return hasUpper && hasLower && hasDigit && hasSpecial;
+        // Custom password validator enforcing minimum length and character diversity
+        private static bool ValidatePassword(string password)
+        {
+            if (string.IsNullOrEmpty(password) || password.Length < MinLength)
+                return false;
+
+            bool hasUpper = false, hasLower = false, hasDigit = false, hasSpecial = false;
+
+            foreach (char c in password)
+            {
+                if (char.IsUpper(c)) hasUpper = true;
+                else if (char.IsLower(c)) hasLower = true;
+                else if (char.IsDigit(c)) hasDigit = true;
+                else if (!char.IsLetterOrDigit(c)) hasSpecial = true;
+            }
+
+            // Require at least one uppercase, one lowercase, one digit, and one special character
+            return hasUpper && hasLower && hasDigit && hasSpecial;
+        }
     }
 }

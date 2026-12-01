@@ -1,11 +1,11 @@
-// Title: Create a mailto hyperlink in cell N3 of an Excel worksheet using Aspose.Cells for .NET
-// Common Searches: how to add a mailto link to a specific cell with Aspose.Cells C# | Aspose.Cells C# insert email hyperlink into Excel cell N3 | C# create clickable email address in Excel using Aspose.Cells | add email hyperlink to worksheet cell using Aspose.Cells .NET API | set mailto hyperlink for cell N3 in Aspose.Cells workbook
-// Tags: Aspose.Cells mailto hyperlink insertion | C# worksheet cell email link | Excel cell N3 clickable email using Aspose | generate email hyperlink in .xlsx with Aspose.Cells | save workbook containing email hyperlink
+// Title: Add a mailto hyperlink to cell N3 in an Excel worksheet with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# add email hyperlink to a specific cell | Create a mailto link in Excel cell N3 using .NET | How to insert a clickable email address in an Aspose.Cells worksheet | C# code to set a mailto hyperlink on a single cell in an XLSX file | Aspose.Cells example for adding a mailto hyperlink to a workbook
+// Tags: Aspose.Cells create mailto link | C# insert hyperlink into Excel cell | Excel N3 hyperlink Aspose.Cells | Aspose.Cells save workbook as xlsx | define 1x1 hyperlink range Aspose
 
 using Aspose.Cells;
 using System;
 
-// The example creates a new workbook, writes display text to cell N3, adds a mailto hyperlink that opens an email to john.doe@example.com, and saves the file as HyperlinkEmail.xlsx.
+// The sample creates a new workbook, writes "Send Email" into cell N3, adds a mailto hyperlink that opens support@example.com covering a 1 × 1 range, and saves the file as HyperlinkEmail.xlsx using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
@@ -18,13 +18,12 @@ class Program
             // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Set the display text in cell N3
+            // Target cell N3 (zero‑based indexing)
             Cell cell = sheet.Cells["N3"];
-            cell.PutValue("Email John Doe");
+            cell.PutValue("Send Email"); // Display text for the hyperlink
 
-            // Add a mailto hyperlink to the same cell
-            // Parameters: row, column, height (rows), width (columns), address
-            sheet.Hyperlinks.Add(cell.Row, cell.Column, 1, 1, "mailto:john.doe@example.com");
+            // Add a mailto hyperlink to the cell (1 row × 1 column span)
+            sheet.Hyperlinks.Add(cell.Row, cell.Column, 1, 1, "mailto:support@example.com");
 
             // Save the workbook
             workbook.Save("HyperlinkEmail.xlsx", SaveFormat.Xlsx);

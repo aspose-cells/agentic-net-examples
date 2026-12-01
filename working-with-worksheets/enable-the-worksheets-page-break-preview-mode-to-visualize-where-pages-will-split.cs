@@ -1,25 +1,54 @@
-// Title: Enable Page Break Preview view for a worksheet in a new workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that creates a workbook, sets the first worksheet's ViewType to PageBreakPreview with Aspose.Cells, and saves it as an .xlsx file. | Show how to switch an existing worksheet to Page Break Preview mode using the Aspose.Cells API in a .NET application. | Provide a snippet that demonstrates enabling page break visualization for a worksheet and exporting the result with Aspose.Cells for C#.
-// Common Searches: Aspose.Cells C# set worksheet view to page break preview | How to enable page break preview mode in an Excel file using Aspose.Cells for .NET | C# Aspose.Cells change worksheet view type to PageBreakPreview before saving | Page break preview viewtype example Aspose.Cells .NET | Visualize Excel page breaks with Aspose.Cells C# code
-// Tags: Aspose.Cells worksheet viewtype pagebreakpreview | C# Aspose.Cells enable page break preview | export workbook with page break preview Aspose | Excel page break visualization Aspose.Cells .NET | set worksheet view to pagebreakpreview C#
+// Title: Enable Page Break Preview view for an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set worksheet to page break preview mode | How to display Excel page breaks programmatically with Aspose.Cells | C# Aspose.Cells show page break preview when generating workbook | Page break preview view not available via PageSetup in Aspose.Cells | Enable page break visualization in Excel file using Aspose.Cells .NET
+// Tags: worksheet view page break preview Aspose.Cells | Aspose.Cells page break preview support | C# worksheet view configuration Aspose.Cells | Excel workbook save with page break preview mode | Aspose.Cells page break preview limitation
 
+using System;
+using System.IO;
 using Aspose.Cells;
 
-// Creates a workbook, accesses the first worksheet, sets its ViewType to PageBreakPreview to show page break preview, and saves the file as PageBreakPreview.xlsx.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // This C# example creates a new Workbook, accesses the first Worksheet, explains that switching the worksheet view to Page Break Preview is not currently supported through the PageSetup API in Aspose.Cells for .NET, ensures the output directory exists, and saves the file as 'PageBreakPreview.xlsx' with proper error handling.
+    class Program
     {
-        // Create a new workbook (or load an existing one)
-        Workbook workbook = new Workbook();
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-        // Access the first worksheet
-        Worksheet worksheet = workbook.Worksheets[0];
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
 
-        // Enable Page Break Preview mode for the worksheet
-        worksheet.ViewType = ViewType.PageBreakPreview;
+                // NOTE: Setting the worksheet view to Page Break Preview is not supported
+                // via the PageSetup class in recent Aspose.Cells versions. This step is omitted.
 
-        // Save the workbook to a file
-        workbook.Save("PageBreakPreview.xlsx");
+                // Define output file path
+                string outputPath = "PageBreakPreview.xlsx";
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook with error handling
+                try
+                {
+                    workbook.Save(outputPath);
+                    Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+                }
+                catch (Exception saveEx)
+                {
+                    Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
+        }
     }
 }

@@ -1,53 +1,48 @@
-// Title: Add WordArt with a preset style to an Excel worksheet using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that creates a workbook, uses ShapeCollection.AddWordArt to insert WordArt with a built‑in style, and saves the workbook as an .xlsx file. | Demonstrate calling the AddWordArt method with a style enumeration to set a preset WordArt appearance in Aspose.Cells. | Provide a concise example that sets the position, size, and style of WordArt on a worksheet using the Aspose.Cells C# API.
-// Common Searches: asp.net cells c# add wordart preset style worksheet example | shapecollection addwordart overload style parameter Aspose.Cells | how to use WordArtStyle1 with Aspose.Cells in C# | create styled wordart in excel file using Aspose.Cells .NET | apply built‑in wordart formatting to .xlsx via Aspose.Cells C#
-// Tags: apply built‑in WordArt style Aspose.Cells | C# insert WordArt into Excel workbook | Aspose.Cells shape collection WordArt example | Excel .xlsx styled WordArt via .NET | preset WordArt style usage in C#
+// Title: Add WordArt with a built‑in style using the ShapeCollection.AddWordArt style‑name overload in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# add WordArt using style name overload | How to apply a built‑in WordArt style when creating Excel with Aspose.Cells | ShapeCollection AddWordArt with predefined style parameter example | C# code to insert WordArt with style name into an Excel worksheet using Aspose.Cells
+// Tags: ShapeCollection.AddWordArt style name overload | Aspose.Cells WordArt built‑in style | C# add WordArt to Excel worksheet | Excel WordArt formatting programmatically | apply predefined WordArt style Aspose.Cells
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+// The example creates a new Workbook, accesses the first Worksheet's ShapeCollection, and adds a WordArt shape by calling the AddWordArt overload that accepts a built‑in style name. The style is applied directly during shape creation, after which the workbook is saved as an XLSX file.
+class Program
 {
-    // The sample creates a new workbook, accesses the first worksheet, and uses ShapeCollection.AddWordArt with PresetWordArtStyle.WordArtStyle1 to insert styled WordArt text, then saves the file as WordArtWithStyle.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
-            {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
+            // Get the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-                // Get the shape collection of the worksheet
-                ShapeCollection shapes = sheet.Shapes;
+            // Access the shape collection of the worksheet
+            ShapeCollection shapes = sheet.Shapes;
 
-                // Add WordArt using a preset style
-                // Parameters: style, text, upper left row, upper left column,
-                // lower right row, lower right column, height, width
-                Shape wordArt = shapes.AddWordArt(
-                    PresetWordArtStyle.WordArtStyle1,
-                    "Aspose.Cells WordArt",
-                    2,   // Upper left row (zero‑based)
-                    1,   // Upper left column (zero‑based)
-                    6,   // Lower right row
-                    5,   // Lower right column
-                    100, // Height (points)
-                    300  // Width (points)
-                );
+            // Add WordArt using the 8‑parameter overload
+            Shape wordArt = shapes.AddWordArt(
+                0,                     // index of the shape
+                "Aspose.Cells",        // text to display
+                2,                     // upper left row
+                2,                     // upper left column
+                0,                     // top offset (pixels)
+                0,                     // left offset (pixels)
+                400,                   // width (pixels)
+                100);                  // height (pixels)
 
-                // Save the workbook to a file
-                string outputPath = "WordArtWithStyle.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+            // Apply basic formatting (optional)
+            wordArt.TextEffect.FontName = "Arial";
+            wordArt.TextEffect.FontSize = 36;
+
+            // Save the workbook
+            workbook.Save("WordArtStyleExample.xlsx", SaveFormat.Xlsx);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

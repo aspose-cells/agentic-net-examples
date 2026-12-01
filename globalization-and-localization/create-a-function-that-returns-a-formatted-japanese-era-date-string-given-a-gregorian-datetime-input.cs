@@ -1,40 +1,31 @@
-// Title: C# – Convert a Gregorian DateTime to a Japanese era string and write it to an Excel worksheet using Aspose.Cells
-// Common Searches: how to format a .NET DateTime as Japanese era (gengō) string | aspnet write japanese era date into Excel cell with Aspose.Cells | c# get japanese era name and year from Gregorian date | convert gregorian calendar date to reiwa era format in C# | save custom formatted japanese era date to .xlsx using Aspose.Cells
-// Tags: japanese era representation c# | aspocells write string to excel cell | gregorian to reiwa conversion .net | excel export custom formatted date aspocells | japanese calendar usage with Aspose.Cells
+// Title: How to format a Gregorian DateTime as a Japanese era (wareki) string in C# using CultureInfo and JapaneseCalendar
+// Common Searches: C# format DateTime to Japanese era string using JapaneseCalendar | Convert Gregorian date to wareki format with .NET CultureInfo | How to display Japanese era (gg) and year (yy) in C# date formatting | Create custom date format ggyy年M月d日 in C# | Example of using ja-JP CultureInfo for Japanese era dates in .NET
+// Tags: C# JapaneseCalendar date formatting | Japanese era wareki string conversion .NET | custom ggyy年M月d日 format C# | ja-JP CultureInfo for era dates | Gregorian to Japanese era conversion C#
 
 using System;
 using System.Globalization;
-using System.IO;
-using Aspose.Cells;
 
-// The example defines a ToJapaneseEraString method that leverages .NET's JapaneseCalendar and Japanese culture info to produce a string such as "令和3年4月30日" from a Gregorian DateTime, handling the first year as "元". It then creates an Aspose.Cells Workbook, writes the formatted era string to cell A1, deletes any existing file with the same name, saves the workbook as JapaneseEra.xlsx, and logs the output path.
+// The ToJapaneseEraString method builds a Japanese CultureInfo with a JapaneseCalendar, defines the custom format string "ggyy年M月d日", and returns the supplied Gregorian DateTime formatted in Japanese era notation (e.g., "令和3年5月1日").
 public static class JapaneseEraFormatter
 {
     /// <param name="date">The Gregorian date to convert.</param>
     /// <returns>A string representing the date in Japanese era format.</returns>
     public static string ToJapaneseEraString(DateTime date)
     {
-        // Use the Japanese calendar.
-        JapaneseCalendar jpCalendar = new JapaneseCalendar();
+        // Create a CultureInfo for Japanese (Japan) and set its calendar to JapaneseCalendar.
+        CultureInfo japaneseCulture = new CultureInfo("ja-JP", false);
+        japaneseCulture.DateTimeFormat.Calendar = new JapaneseCalendar();
 
-        // Obtain the era number for the given date.
-        int era = jpCalendar.GetEra(date);
+        // Define the format:
+        // gg  - era name (e.g., "令和")
+        // yy  - year of the era (two‑digit; use yyyy for four‑digit)
+        // M   - month number without leading zero
+        // d   - day number without leading zero
+        // The literal characters "年", "月", "日" are added for Japanese date notation.
+        const string format = "ggyy年M月d日";
 
-        // Get the era name (e.g., "令和", "平成", "昭和", etc.).
-        CultureInfo jaCulture = new CultureInfo("ja-JP");
-        string eraName = jaCulture.DateTimeFormat.GetEraName(era);
-
-        // Determine the year within the era.
-        int yearInEra = jpCalendar.GetYear(date);
-        // In Japanese notation, the first year is expressed as "元" (gan).
-        string yearString = yearInEra == 1 ? "元" : yearInEra.ToString();
-
-        // Month and day are straightforward.
-        int month = jpCalendar.GetMonth(date);
-        int day = jpCalendar.GetDayOfMonth(date);
-
-        // Assemble the formatted string: {Era}{Year}年{Month}月{Day}日
-        return $"{eraName}{yearString}年{month}月{day}日";
+        // Use the custom culture to format the date.
+        return date.ToString(format, japaneseCulture);
     }
 }
 
@@ -44,28 +35,10 @@ public class Program
     {
         try
         {
-            // Example Gregorian date.
-            DateTime gregorian = new DateTime(2021, 4, 30);
-            string japaneseEra = JapaneseEraFormatter.ToJapaneseEraString(gregorian);
-            Console.WriteLine(japaneseEra); // Output: 令和3年4月30日
-
-            // Save the result into an Excel file using Aspose.Cells.
-            string outputPath = "JapaneseEra.xlsx";
-
-            // Ensure we don't attempt to overwrite a locked file.
-            if (File.Exists(outputPath))
-            {
-                File.Delete(outputPath);
-            }
-
-            // Create a new workbook and write the formatted date to cell A1.
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue(japaneseEra);
-
-            // Save the workbook.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
+            // Example usage of the JapaneseEraFormatter.
+            DateTime gregorian = new DateTime(2021, 5, 1);
+            string wareki = JapaneseEraFormatter.ToJapaneseEraString(gregorian);
+            Console.WriteLine(wareki); // Expected output: 令和3年5月1日
         }
         catch (Exception ex)
         {

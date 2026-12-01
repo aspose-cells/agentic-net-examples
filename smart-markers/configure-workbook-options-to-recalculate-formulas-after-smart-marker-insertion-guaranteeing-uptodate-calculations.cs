@@ -1,56 +1,60 @@
-// Title: How to recalculate all formulas after inserting smart markers with Aspose.Cells in C#
-// AI Prompts: Use WorkbookDesigner to populate a workbook via smart markers, then call CalculateFormula to update every formula before saving. | Process smart markers in an Aspose.Cells workbook and trigger automatic formula refresh prior to export in C#. | Force immediate evaluation of Excel formulas after WorkbookDesigner.Process() using Aspose.Cells for .NET.
-// Common Searches: Aspose.Cells C# recalculate formulas after WorkbookDesigner.Process | force formula calculation after smart marker data insertion Aspose.Cells | how to update Excel formulas after using smart markers with Aspose.Cells .NET
-// Tags: smart marker data binding with WorkbookDesigner | force formula calculation after smart marker processing | Aspose.Cells recalculate formulas C# | Excel template update using smart markers | automatic formula refresh Aspose.Cells
+// Title: How to recalculate Excel formulas after inserting smart markers with Aspose.Cells in C#
+// Common Searches: Aspose.Cells C# recalculate workbook formulas after WorkbookDesigner.Process | Update Excel calculations after smart marker processing using Aspose.Cells | C# example to call CalculateFormula after smart markers insertion | How to force formula evaluation after using WorkbookDesigner with a DataSet | Ensure formulas are refreshed in generated Excel file with Aspose.Cells
+// Tags: Aspose.Cells WorkbookDesigner calculate formulas | C# recalculate Excel after smart marker processing | post‑processing formula evaluation Aspose.Cells | Excel workbook formula refresh with WorkbookDesigner | smart markers workbook.CalculateFormula usage
 
+using Aspose.Cells;
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.IO;
-using Aspose.Cells;
 
-// The example loads an Excel template, creates a DataTable of employee data, processes smart markers with WorkbookDesigner, forces immediate formula calculation using CalculateFormula, and saves the result, ensuring all formulas reflect the inserted data.
+// Loads a template workbook, sets a DataSet as the data source for smart markers, processes them with WorkbookDesigner, calls workbook.CalculateFormula to update all formulas, and saves the resulting Excel file.
 class Program
 {
     static void Main()
     {
-        const string templatePath = "SmartMarkerTemplate.xlsx";
-        const string resultPath = "Result.xlsx";
-
-        // Verify that the template file exists to avoid FileNotFoundException
-        if (!File.Exists(templatePath))
-        {
-            Console.WriteLine($"Error: Template file \"{templatePath}\" not found.");
-            return;
-        }
-
         try
         {
+            const string templatePath = "Template.xlsx";
+
+            // Verify template file exists
+            if (!File.Exists(templatePath))
+            {
+                Console.WriteLine($"Template file not found: {templatePath}");
+                return;
+            }
+
             // Load the workbook that contains smart markers
             Workbook workbook = new Workbook(templatePath);
 
-            // Prepare a data source for the smart markers
-            DataTable dt = new DataTable("Employees");
-            dt.Columns.Add("Name");
-            dt.Columns.Add("Salary", typeof(double));
-            dt.Rows.Add("John Doe", 50000);
-            dt.Rows.Add("Jane Smith", 60000);
+            // Prepare data source for smart markers using a DataSet
+            DataSet dataSet = new DataSet();
+            DataTable employeeTable = new DataTable("Employees");
+            employeeTable.Columns.Add("Name", typeof(string));
+            employeeTable.Columns.Add("Salary", typeof(double));
 
-            // Process the smart markers with the data source
+            // Add sample rows
+            employeeTable.Rows.Add("John", 5000);
+            employeeTable.Rows.Add("Jane", 6000);
+
+            dataSet.Tables.Add(employeeTable);
+
+            // Process smart markers using WorkbookDesigner
             WorkbookDesigner designer = new WorkbookDesigner(workbook);
-            designer.SetDataSource(dt);
+            designer.SetDataSource(dataSet);
             designer.Process();
 
-            // Force immediate calculation of all formulas
+            // Ensure formulas are calculated after processing
             workbook.CalculateFormula();
 
             // Save the updated workbook
+            const string resultPath = "Result.xlsx";
             workbook.Save(resultPath);
-            Console.WriteLine($"Workbook saved successfully to \"{resultPath}\".");
+            Console.WriteLine($"Workbook saved to {resultPath}");
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

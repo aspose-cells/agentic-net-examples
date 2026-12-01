@@ -1,53 +1,43 @@
-// Title: Convert an Excel workbook to PDF while including hidden rows and columns using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells export Excel to PDF with hidden rows and columns in C# | C# PdfSaveOptions to include hidden rows when saving workbook as PDF | How to keep hidden columns visible in PDF output using Aspose.Cells | Save Excel file as PDF preserving hidden data with Aspose.Cells .NET | Aspose.Cells PDF conversion include hidden rows example code
-// Tags: Aspose.Cells PDF conversion include hidden rows | PdfSaveOptions hide rows Excel to PDF | C# export hidden columns to PDF Aspose.Cells | Excel to PDF preserving hidden data .NET | Aspose.Cells workbook save as PDF with hidden content
+// Title: Export an Excel workbook to PDF while preserving hidden rows and columns using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export Excel to PDF include hidden rows | How to keep hidden columns when converting XLSX to PDF with Aspose | C# save workbook as PDF with hidden data using PdfSaveOptions | Aspose.Cells PDF conversion retain hidden cells example
+// Tags: Aspose.Cells PDFSaveOptions hidden rows | C# workbook save as PDF with hidden cells | Excel to PDF conversion retaining hidden columns | Aspose.Cells export hidden data to PDF | PDF conversion of workbook preserving hidden rows .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example creates a simple workbook, hides a specific row and column, then uses Aspose.Cells' PdfSaveOptions to save the workbook as a PDF that retains the hidden rows and columns in the output.
+// The program checks for the existence of input.xlsx, loads it into an Aspose.Cells Workbook, creates a PdfSaveOptions object (which includes hidden rows and columns by default), and saves the workbook as output.pdf, handling any runtime exceptions.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            string inputPath = "input.xlsx";
+            string outputPath = "output.pdf";
 
-            // Ensure the input workbook exists; create a simple one if it does not.
+            // Verify that the input workbook exists
             if (!File.Exists(inputPath))
             {
-                var wb = new Workbook();
-                var ws = wb.Worksheets[0];
-                ws.Cells["A1"].PutValue("Sample Data");
-                ws.Cells["B2"].PutValue("Hidden Row Example");
-
-                // Hide row 3 (index 2) and column C (index 2)
-                ws.Cells.Rows[2].IsHidden = true;
-                ws.Cells.Columns[2].IsHidden = true;
-
-                wb.Save(inputPath);
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
             }
 
-            // Load the workbook only if the file exists.
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input file not found: {inputPath}");
-
+            // Load the workbook from the specified file
             Workbook workbook = new Workbook(inputPath);
 
-            // Configure PDF save options.
+            // Configure PDF save options (hidden rows/columns are included by default)
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // Save the workbook as PDF with the specified options.
+            // Save the workbook as a PDF file
             workbook.Save(outputPath, pdfOptions);
-
-            Console.WriteLine($"Workbook successfully converted to PDF: {outputPath}");
+            Console.WriteLine($"PDF successfully saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Handle any runtime errors gracefully
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

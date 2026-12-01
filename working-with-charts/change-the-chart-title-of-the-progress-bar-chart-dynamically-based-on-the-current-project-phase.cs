@@ -1,68 +1,82 @@
-// Title: How to dynamically set the title of a "Progress Bar" chart in an Excel workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code with Aspose.Cells that loads or creates an Excel workbook, locates a chart named "Progress Bar", makes its title visible, and assigns a formatted string containing a project phase variable. | Show how to programmatically add a placeholder column chart named "Progress Bar" when it is missing, then update its title text to reflect the current project phase using Aspose.Cells. | Demonstrate updating an Excel chart title at runtime with Aspose.Cells, including error handling for missing files and saving the modified workbook.
-// Common Searches: Aspose.Cells C# change chart title based on variable value | set dynamic title for specific chart in Excel using Aspose.Cells .NET | create or retrieve chart by name and update title in Aspose.Cells | make chart title visible and set text with Aspose.Cells C# | load existing workbook or create new one and modify chart title Aspose.Cells
-// Tags: Aspose.Cells chart title update | C# dynamic Excel chart title | Aspose.Cells retrieve chart by name | create placeholder column chart Aspose.Cells | load or create workbook Aspose.Cells
+// Title: How to programmatically change the title of a "Progress Bar" chart in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells set chart title based on project phase variable | Update Excel chart title dynamically with Aspose.Cells | Locate a specific chart by name and modify its title in Aspose.Cells | Make chart title visible and change its text using Aspose.Cells C# | Load workbook, find "Progress Bar" chart and rename its title programmatically
+// Tags: Aspose.Cells chart title modification | set chart title text Aspose.Cells C# | locate chart by name Aspose.Cells | dynamic Excel chart title .NET | progress bar chart title update Aspose.Cells
 
-using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using System;
+using System.IO;
 
-// The example loads an existing workbook or creates a new one, accesses the first worksheet, retrieves a chart named "Progress Bar" (creating a column chart placeholder if absent), makes the chart title visible, sets the title to "Project Phase: {currentPhase}" using a variable, and saves the workbook while handling potential exceptions.
+// The example loads an existing Excel workbook, searches the first worksheet for a chart named "Progress Bar", makes the chart title visible, sets the title text to include the current project phase, and saves the workbook to a new file while handling missing files and other exceptions.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Define the current project phase (could be sourced elsewhere)
-            string currentPhase = "Design";
+            // Current project phase – this could come from any source (e.g., database, UI)
+            string currentPhase = "Design Phase";
 
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Input and output file paths
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            Workbook workbook;
-
-            // Load existing workbook if it exists; otherwise create a new one
-            if (File.Exists(inputPath))
+            // Verify that the input workbook exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
             }
-            else
+
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Assume the chart is on the first worksheet; adjust index if needed
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Locate the chart named "Progress Bar"
+            Chart progressChart = null;
+            foreach (Chart chart in sheet.Charts)
             {
-                workbook = new Workbook();
-                // Ensure at least one worksheet exists
-                if (workbook.Worksheets.Count == 0)
+                if (chart.Name == "Progress Bar")
                 {
-                    workbook.Worksheets.Add("Sheet1");
+                    progressChart = chart;
+                    break;
                 }
             }
 
-            // Access the first worksheet (adjust index/name as needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Try to retrieve the chart by name
-            Chart progressBarChart = worksheet.Charts["Progress Bar"];
-
-            // If the chart does not exist, create a placeholder chart
-            if (progressBarChart == null)
+            if (progressChart != null)
             {
-                // Add a column chart; Add returns the chart index
-                int chartIndex = worksheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-                progressBarChart = worksheet.Charts[chartIndex];
-                progressBarChart.Name = "Progress Bar";
+                try
+                {
+                    // Ensure the chart title is visible and set its text dynamically
+                    progressChart.Title.IsVisible = true;
+                    progressChart.Title.Text = $"Progress Bar - {currentPhase}";
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error updating chart title: {ex.Message}");
+                }
+            }
+            else
+            {
+                Console.WriteLine("Chart 'Progress Bar' not found.");
             }
 
-            // Make the title visible and set its text dynamically
-            progressBarChart.Title.IsVisible = true;
-            progressBarChart.Title.Text = $"Project Phase: {currentPhase}";
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            // Save the workbook with the updated chart title
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error saving workbook: {ex.Message}");
+            }
         }
         catch (Exception ex)
         {
+            // Log unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

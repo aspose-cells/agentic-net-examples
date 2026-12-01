@@ -1,57 +1,83 @@
-// Title: Create a signature line placeholder shape and password‑protect an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: how to insert a signature line shape in an Excel file with Aspose.Cells C# | Aspose.Cells C# protect worksheet with password example | add rectangle shape as placeholder and lock sheet using Aspose.Cells | save a password‑protected workbook with Aspose.Cells .NET | C# code to create signature line and protect Excel sheet
-// Tags: add signature line shape Aspose.Cells | worksheet password protection Aspose.Cells | create rectangle shape in Excel C# | save protected Excel workbook Aspose.Cells | protect worksheet with ProtectionType.All C#
+// Title: Insert a digital signature line and password‑protect an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells add signature line to Excel worksheet at a specific cell | How to protect an Aspose.Cells worksheet with a password in .NET | Aspose.Cells example for inserting a signature line and then locking the sheet | Set worksheet protection to all types with a password using Aspose.Cells C# | Save a signed and protected workbook as .xlsx with Aspose.Cells
+// Tags: add signature line Aspose.Cells C# | protect worksheet with password Aspose.Cells | worksheet.Protect ProtectionType.All usage | signature line shape placement C# | save workbook as Xlsx Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, adds a rectangular shape labeled as a signature line placeholder on the first worksheet, applies full protection with a specified password, ensures the output directory exists, and saves the file as SignedAndProtected.xlsx.
+// The example creates a new workbook, fills it with sample data, inserts a SignatureLine shape at cell C5, configures its appearance, protects the entire worksheet with a password using ProtectionType.All, and saves the result as SignedAndProtected.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-
-            // Get the first worksheet
             Worksheet worksheet = workbook.Worksheets[0];
 
-            // Add a placeholder shape (rectangle) to simulate a signature line
-            // Parameters: type, upper left row, upper left column, lower right row, lower right column, height (pixels), width (pixels)
-            Shape placeholder = worksheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle,
-                1, // upper left row (zero‑based)
-                1, // upper left column
-                2, // lower right row
-                2, // lower right column
-                30, // height in pixels
-                200 // width in pixels
-            );
-            placeholder.Text = "Signature Line Placeholder";
+            // Populate sample data
+            worksheet.Cells["A1"].PutValue("Item");
+            worksheet.Cells["B1"].PutValue("Price");
+            worksheet.Cells["A2"].PutValue("Apple");
+            worksheet.Cells["B2"].PutValue(2.5);
+            worksheet.Cells["A3"].PutValue("Orange");
+            worksheet.Cells["B3"].PutValue(1.8);
+            worksheet.Cells["A4"].PutValue("Total:");
+            worksheet.Cells["B4"].Formula = "=SUM(B2:B3)";
 
-            // Protect the worksheet with a password
-            worksheet.Protect(ProtectionType.All, "MySecurePassword", string.Empty);
+            // Evaluate formulas
+            workbook.CalculateFormula();
 
-            // Define output path and ensure the directory exists
-            string outputPath = "SignedAndProtected.xlsx";
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            // -----------------------------------------------------------------
+            // 1. Add a signature line
+            // -----------------------------------------------------------------
+            SignatureLine signatureLine = new SignatureLine
             {
-                Directory.CreateDirectory(outputDir);
+                Signer = "John Doe",
+                Title = "Finance Manager",
+                Email = "john.doe@example.com",
+                IsLine = true,               // display as a line
+                AllowComments = true,        // allow comments after signing
+                ShowSignedDate = true,       // show the date when signed
+                Instructions = "Please sign here"
+            };
+
+            // Add the signature line to the worksheet at cell C5 (row index 4, column index 2)
+            Picture signaturePicture = worksheet.Shapes.AddSignatureLine(4, 2, signatureLine);
+            signaturePicture.Width = 150;   // width in points
+            signaturePicture.Height = 50;   // height in points
+
+            // -----------------------------------------------------------------
+            // 2. Protect (lock) the worksheet with a password
+            // -----------------------------------------------------------------
+            string password = "Secret123";
+            try
+            {
+                // Protect the entire worksheet (all protection types) with the password.
+                // The third parameter is the old password; null is used when there is no previous password.
+                worksheet.Protect(ProtectionType.All, password, null);
+            }
+            catch (Exception protectEx)
+            {
+                Console.WriteLine("Failed to protect worksheet: " + protectEx.Message);
+                throw;
             }
 
+            // -----------------------------------------------------------------
             // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+            // -----------------------------------------------------------------
+            string outputPath = "SignedAndProtected.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
+            Console.WriteLine($"Worksheet is protected with password: '{password}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

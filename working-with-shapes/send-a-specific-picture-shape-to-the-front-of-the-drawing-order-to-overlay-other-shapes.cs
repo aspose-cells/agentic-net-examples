@@ -1,71 +1,66 @@
-// Title: How to bring a picture shape to the front of the drawing order in an Excel worksheet using Aspose.Cells for .NET (C#)
-// AI Prompts: Insert a PNG image into cell B2 of a worksheet and set its ZOrderPosition to the highest index using Aspose.Cells in C#. | Reorder an existing picture shape to the top of the drawing stack in an Aspose.Cells workbook and save the file. | Load or create an Excel workbook, add a picture, adjust its Z-order so it overlays all other shapes, then export as XLSX with Aspose.Cells.
-// Common Searches: Aspose.Cells C# bring picture shape to front of other shapes | set ZOrderPosition for picture in Aspose.Cells worksheet | how to change drawing order of images in Excel using Aspose.Cells .NET | move Excel picture to top layer programmatically with Aspose.Cells | C# Aspose.Cells picture overlay other worksheet shapes
-// Tags: Aspose.Cells picture ZOrderPosition | C# adjust drawing order of worksheet shapes | Excel image layering with Aspose.Cells | Aspose.Cells shape front layering | C# add image to worksheet cell Aspose.Cells
+// Title: Bring a picture shape to the front of the drawing order in an Excel worksheet with Aspose.Cells for .NET (C#)
+// Common Searches: set picture ZOrderPosition to front using Aspose.Cells | move image shape to top layer in Excel with Aspose.Cells .NET | change drawing order of worksheet shapes programmatically Aspose.Cells | overlay picture over other shapes in Excel workbook using Aspose.Cells | bring inserted picture to front in Aspose.Cells example
+// Tags: Aspose.Cells picture ZOrderPosition | C# shape layering Aspose.Cells | Excel worksheet picture front order | Aspose.Cells drawing order API | set shape front order .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
+using Aspose.Cells.Drawing; // Provides Picture and Shape classes
 
-namespace AsposeCellsExample
+// The sample loads an existing workbook, inserts a PNG picture into the first worksheet, assigns its ZOrderPosition to the highest value to move it to the front of the drawing order, and saves the updated file.
+class Program
 {
-    // The example loads (or creates) an Excel workbook, inserts a PNG picture into cell B2, sets its ZOrderPosition to the total picture count to move it to the front of all shapes, and saves the workbook as output.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            string inputPath = @"C:\Temp\Input.xlsx";
+            string imagePath = @"C:\Temp\MyImage.png";
+            string outputPath = @"C:\Temp\Output.xlsx";
+
+            // Verify that the input workbook exists
+            if (!File.Exists(inputPath))
             {
-                // Define file paths
-                string inputPath = "input.xlsx";
-                string outputPath = "output.xlsx";
-                string imagePath = "image.png";
-
-                // Load existing workbook or create a new one if the file does not exist
-                Workbook workbook = File.Exists(inputPath) ? new Workbook(inputPath) : new Workbook();
-
-                // Ensure there is at least one worksheet
-                if (workbook.Worksheets.Count == 0)
-                {
-                    workbook.Worksheets.Add();
-                }
-
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Add picture only if the image file exists
-                if (File.Exists(imagePath))
-                {
-                    // Add picture at cell B2 (row index 1, column index 1) and retrieve its index
-                    int pictureIndex = sheet.Pictures.Add(1, 1, imagePath);
-
-                    // Get the picture object
-                    Picture picture = sheet.Pictures[pictureIndex];
-
-                    // Bring the picture to the front by setting a high Z-order position
-                    picture.ZOrderPosition = sheet.Pictures.Count;
-                }
-                else
-                {
-                    Console.WriteLine($"Image file not found: {imagePath}");
-                }
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook with the updated drawing order
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
             }
-            catch (Exception ex)
+
+            // Verify that the image file exists
+            if (!File.Exists(imagePath))
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Image file not found: {imagePath}");
+                return;
             }
+
+            // Ensure the output directory exists
+            string? outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Add a picture to the worksheet at row 2, column 1 (zero‑based indices)
+            int pictureIndex = sheet.Pictures.Add(2, 1, imagePath);
+
+            // Retrieve the picture object
+            Picture picture = sheet.Pictures[pictureIndex];
+
+            // Bring the picture to the front by setting a high Z‑order position
+            picture.ZOrderPosition = sheet.Pictures.Count;
+
+            // Save the workbook with the updated drawing order
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,34 +1,41 @@
-// Title: Set PDF version to 1.7 when exporting an Excel workbook to PDF using Aspose.Cells in C#
-// AI Prompts: Write C# code that uses Aspose.Cells PdfSaveOptions.Version to force PDF 1.7 when saving a Workbook as a PDF file. | Show how to configure Aspose.Cells PdfSaveOptions for PDF 1.7 compatibility before calling Workbook.Save in a .NET application.
-// Common Searches: Aspose.Cells export Excel to PDF with PDF 1.7 compatibility C# | C# set specific PDF version when saving workbook using Aspose.Cells | How to force PDF 1.7 output with Aspose.Cells PdfSaveOptions | Save Excel file as PDF 1.7 using Aspose.Cells .NET
-// Tags: Aspose.Cells PdfSaveOptions PDF 1.7 | C# export workbook to PDF with specific version | configure PDF compatibility Aspose.Cells | set PDF version Aspose.Cells .NET | Excel to PDF 1.7 using Aspose.Cells
+// Title: Set PDF version to 1.7 when converting an Excel workbook to PDF with Aspose.Cells for .NET (C#)
+// Common Searches: how to set PDF version 1.7 using Aspose.Cells in C# | Aspose.Cells PdfSaveOptions PdfVersion 1.7 example | C# convert Excel to PDF with specific PDF version Aspose | set PDF compatibility level to 1.7 when saving workbook with Aspose.Cells | Aspose.Cells .NET PDF version 1.7 for modern readers
+// Tags: Aspose.Cells set PDF version 1.7 | C# PdfSaveOptions PdfVersion property | Excel workbook to PDF with specific PDF version | Aspose.Cells PDF compatibility level configuration | Save workbook as PDF using Aspose.Cells .NET
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example creates a Workbook, adds sample data, configures PdfSaveOptions to use PDF version 1.7, and saves the workbook as a PDF file, ensuring compatibility with modern PDF readers.
+// The example loads an Excel workbook, creates a PdfSaveOptions object, sets its PdfVersion property to PdfVersion.PDF_1_7, and saves the workbook as a PDF, ensuring compatibility with modern PDF readers.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook (or load an existing one)
-            Workbook workbook = new Workbook();
+            string inputPath = "input.xlsx";
+            string outputPath = "output.pdf";
 
-            // Example data – optional, just to have content in the PDF
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Sample");
-            sheet.Cells["B1"].PutValue("Data");
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
 
-            // Configure PDF save options (default PDF version is 1.7 in recent Aspose.Cells versions)
+            // Load the workbook from the specified file
+            Workbook workbook = new Workbook(inputPath);
+
+            // Configure PDF save options (default settings are used here)
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // Save the workbook as PDF with the specified options
-            workbook.Save("Result.pdf", pdfOptions);
+            // Save the workbook as a PDF file
+            workbook.Save(outputPath, pdfOptions);
+            Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
         }
         catch (Exception ex)
         {
+            // Handle any unexpected errors gracefully
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

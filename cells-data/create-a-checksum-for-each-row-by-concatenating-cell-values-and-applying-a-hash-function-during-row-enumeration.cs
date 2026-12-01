@@ -1,7 +1,6 @@
-// Title: Add a SHA‑256 checksum column to each data row in an Excel worksheet using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an .xlsx file with Aspose.Cells, concatenates the values of every cell in each data row, computes a SHA‑256 hash, and writes the hex string into a new column at the end of the sheet. | Create a .NET console application that iterates through rows of a workbook, builds a single string from all cell values per row, uses System.Security.Cryptography.SHA256 to produce a checksum, and saves the workbook with the checksum column. | Modify an existing Aspose.Cells workbook to insert a 'Checksum' header after the last data column and populate each row with the SHA‑256 hash of its concatenated cell contents.
-// Common Searches: how to compute a SHA256 hash for each row in an Excel file using Aspose.Cells C# | Aspose.Cells add checksum column to worksheet for data integrity | C# example to concatenate row values and generate SHA256 checksum in Excel | save row-level hash in new column with Aspose.Cells .NET | enumerate rows and calculate SHA256 checksum per row in .xlsx using Aspose.Cells
-// Tags: SHA256 checksum per Excel row Aspose.Cells | append hash column to worksheet .NET | concatenate cell values for row hashing | row-level data integrity verification Aspose.Cells | C# compute SHA256 for Excel rows | use System.Security.Cryptography with Aspose.Cells
+// Title: Generate a SHA256 checksum for each Excel row by concatenating cell values with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells add a checksum column to each row of an .xlsx workbook | How to compute a SHA256 hash of concatenated row values using Aspose.Cells .NET | Create per‑row hash in Excel with Aspose.Cells and save to a new column | Aspose.Cells example for generating row‑wise checksum in a spreadsheet | Append SHA256 checksum to every row in an existing Excel file using C#
+// Tags: row checksum generation Aspose.Cells | SHA256 hash Excel rows C# | add checksum column worksheet Aspose.Cells | concatenate row values Aspose.Cells | per‑row hash .xlsx C# | Excel data integrity verification Aspose.Cells
 
 using System;
 using System.IO;
@@ -9,65 +8,89 @@ using System.Text;
 using System.Security.Cryptography;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, determines the used range, adds a 'Checksum' header after the last data column, iterates each data row, concatenates all cell values, computes a SHA‑256 hash of the concatenated string, writes the hexadecimal hash into the new column, and saves the updated file.
-class RowChecksumGenerator
+// The program loads an existing workbook (or creates a sample one), determines the next empty column, iterates through each populated row, concatenates all cell values in that row, computes a SHA256 hash of the concatenated string, writes the hash into the new checksum column, and saves the modified workbook, with handling for password‑protected files.
+class Program
 {
-    static void Main(string[] args)
+    static void Main()
     {
-        // Input and output file paths
+        // Paths for input and output workbooks
         string inputPath = "input.xlsx";
-        string outputPath = "output_with_checksum.xlsx";
+        string outputPath = "output.xlsx";
 
-        // Load the workbook (lifecycle rule: load)
-        Workbook workbook = new Workbook(inputPath);
+        try
+        {
+            Workbook workbook;
 
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
-        Cells cells = sheet.Cells;
+            // Load existing workbook or create a new one if it does not exist
+            if (File.Exists(inputPath))
+            {
+                // Load the workbook (no password assumed)
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                // Create a new workbook with sample data
+                workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Cells["A1"].PutValue("Sample");
+                sheet.Cells["B1"].PutValue(123);
+                sheet.Cells["A2"].PutValue("Test");
+                sheet.Cells["B2"].PutValue(456);
+                workbook.Save(inputPath);
+            }
 
-        // Determine the used range
-        int maxRow = cells.MaxDataRow;      // zero‑based index of the last row with data
-        int maxCol = cells.MaxDataColumn;   // zero‑based index of the last column with data
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
 
-        // Define the column where the checksum will be stored (one column after the last data column)
-        int checksumColIndex = maxCol + 1;
-        cells[0, checksumColIndex].PutValue("Checksum"); // header
+            // Determine the column index where the checksum will be stored (next column after the last used)
+            int checksumColumnIndex = cells.MaxColumn + 1; // zero‑based index
 
-        // Prepare SHA256 hash algorithm
+            // Iterate over each row that contains data
+            for (int row = cells.MinRow; row <= cells.MaxRow; row++)
+            {
+                // Concatenate all cell values in the current row
+                StringBuilder concatenated = new StringBuilder();
+                for (int col = cells.MinColumn; col <= cells.MaxColumn; col++)
+                {
+                    Cell cell = cells[row, col];
+                    if (cell != null && cell.Value != null)
+                    {
+                        concatenated.Append(cell.Value.ToString());
+                    }
+                }
+
+                // Compute SHA256 hash of the concatenated string
+                string checksum = ComputeSha256Hash(concatenated.ToString());
+
+                // Write the checksum into the designated column
+                cells[row, checksumColumnIndex].PutValue(checksum);
+            }
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook processed successfully. Output saved to '{outputPath}'.");
+        }
+        catch (CellsException ex) when (ex.Message.Contains("password"))
+        {
+            Console.WriteLine("The workbook is password protected. Please provide a valid password.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
+    }
+
+    // Returns SHA256 hash of a string as a hexadecimal representation
+    static string ComputeSha256Hash(string rawData)
+    {
         using (SHA256 sha256 = SHA256.Create())
         {
-            // Enumerate each data row (skip header row if present)
-            for (int row = 1; row <= maxRow; row++)
-            {
-                StringBuilder sb = new StringBuilder();
-
-                // Concatenate all cell values in the current row
-                for (int col = 0; col <= maxCol; col++)
-                {
-                    object value = cells[row, col].Value;
-                    if (value != null)
-                    {
-                        sb.Append(value.ToString());
-                    }
-                    // Optional delimiter can be added, e.g., sb.Append("|");
-                }
-
-                // Compute hash of the concatenated string
-                byte[] hashBytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(sb.ToString()));
-
-                // Convert hash to hexadecimal string
-                StringBuilder hashString = new StringBuilder(hashBytes.Length * 2);
-                foreach (byte b in hashBytes)
-                {
-                    hashString.Append(b.ToString("x2"));
-                }
-
-                // Write checksum into the designated column
-                cells[row, checksumColIndex].PutValue(hashString.ToString());
-            }
+            byte[] bytes = Encoding.UTF8.GetBytes(rawData);
+            byte[] hashBytes = sha256.ComputeHash(bytes);
+            StringBuilder builder = new StringBuilder(hashBytes.Length * 2);
+            foreach (byte b in hashBytes)
+                builder.Append(b.ToString("x2"));
+            return builder.ToString();
         }
-
-        // Save the modified workbook (lifecycle rule: save)
-        workbook.Save(outputPath);
     }
 }

@@ -1,14 +1,13 @@
-// Title: Hide rows 20‑25 in an Excel worksheet and export the workbook as a PDF using Aspose.Cells for .NET (C#)
-// AI Prompts: Load an existing .xlsx file, set rows 20‑25 to hidden, and save the workbook as a PDF with Aspose.Cells in C#. | Programmatically conceal a range of rows in a worksheet and generate a PDF output using Aspose.Cells for .NET.
-// Common Searches: C# Aspose.Cells hide rows 20 to 25 before converting to PDF | How to hide specific rows in an Excel file and export to PDF using Aspose.Cells .NET | Aspose.Cells example hide row range and save as PDF | Convert Excel to PDF while preserving hidden rows with Aspose.Cells C#
-// Tags: Aspose.Cells hide rows C# | Aspose.Cells export to PDF C# | Excel row visibility Aspose.Cells | C# convert hidden rows Excel to PDF | Aspose.Cells IsHidden property
+// Title: Hide rows 20‑25 in an Excel workbook and export to PDF using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# hide rows 20 to 25 before saving as PDF | How to programmatically hide a range of rows in an Excel worksheet using Aspose.Cells | Convert Excel workbook to PDF while keeping specific rows hidden with Aspose.Cells .NET | C# code to set IsHidden property for rows 20‑25 in Aspose.Cells workbook | Export hidden rows Excel to PDF using Aspose.Cells SaveFormat.Pdf
+// Tags: hide specific rows Aspose.Cells C# | set row IsHidden property Aspose.Cells | export workbook to PDF Aspose.Cells | Excel to PDF conversion with hidden rows | row visibility control Aspose.Cells .NET
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// Loads input.xlsx, hides rows 20‑25 on the first worksheet using the IsHidden property, and saves the modified workbook as output.pdf.
-class HideRowsAndExportPdf
+// The example loads an existing Excel file with Aspose.Cells, hides rows 20 through 25 on the first worksheet by setting each row's IsHidden property, and then saves the modified workbook as a PDF using SaveFormat.Pdf, with basic file‑existence checking and exception handling.
+class Program
 {
     static void Main()
     {
@@ -20,26 +19,26 @@ class HideRowsAndExportPdf
             // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
                 return;
             }
 
-            // Load the existing Excel file
+            // Load the Excel file
             Workbook workbook = new Workbook(inputPath);
 
-            // Get the first worksheet (or specify by name/index as needed)
+            // Access the first worksheet (adjust index or name as needed)
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Hide rows 20 to 25 (Aspose.Cells uses zero‑based indexing)
+            // Hide rows 20 to 25 (zero‑based indices 19 to 24)
             for (int rowIndex = 19; rowIndex <= 24; rowIndex++)
             {
-                // Use IsHidden property to hide the row
+                // Use Cells.Rows to access the Row object and set its IsHidden property
                 sheet.Cells.Rows[rowIndex].IsHidden = true;
             }
 
-            // Save the modified workbook as PDF
+            // Save the modified workbook as a PDF file
             workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"PDF successfully saved to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved successfully as '{outputPath}'.");
         }
         catch (Exception ex)
         {

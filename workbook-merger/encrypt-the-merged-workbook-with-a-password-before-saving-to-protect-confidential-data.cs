@@ -1,49 +1,70 @@
-// Title: Password‑protect a merged Excel workbook with Aspose.Cells for .NET (C#)
-// AI Prompts: Load two .xlsx files, copy all worksheets from the second workbook into the first, assign a password via Workbook.Settings.Password, and save the encrypted workbook using Aspose.Cells in C#. Apply workbook‑level encryption after merging worksheets by setting Workbook.Settings.Password before calling Workbook.Save in a .NET application. Combine multiple Excel workbooks and protect the resulting file with a custom password using Aspose.Cells' Settings.Password property in C#.
-// Common Searches: how to set a password on a merged Excel workbook using Aspose.Cells C# Aspose.Cells encrypt workbook after merging multiple .xlsx files C# code to protect merged workbook with password in Aspose.Cells Workbook.Settings.Password example after adding worksheets Aspose.Cells save merged Excel file as password‑protected using Aspose.Cells for .NET
-// Tags: merge worksheets Aspose.Cells C# | Workbook.Settings.Password usage | encrypt Excel workbook .NET | password protect merged workbook Aspose.Cells | combine Excel files with Aspose.Cells and set password
+// Title: Encrypt a merged Excel workbook with a password using Aspose.Cells for .NET (C#)
+// Common Searches: how to password protect a workbook after merging sheets with Aspose.Cells in C# | Aspose.Cells C# encrypt merged workbook before saving | set workbook password for merged Excel file using Aspose.Cells .NET | protect confidential data in merged workbook Aspose.Cells C# example | apply password protection to a workbook created by merging multiple Excel files with Aspose.Cells
+// Tags: Aspose.Cells workbook password encryption | C# merge worksheets and secure workbook | Workbook.Settings.Password usage Aspose.Cells | SaveFormat.Xlsx encrypted output Aspose.Cells | confidential Excel merge protection .NET
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// The program loads two Excel files, merges all worksheets from the second into the first, sets a password via Workbook.Settings.Password, and saves the result as a password‑protected workbook (merged_protected.xlsx) using Aspose.Cells for .NET.
+// The example loads two source Excel files, copies their first worksheets into a new workbook, removes the default empty sheet, sets a password via the Workbook.Settings.Password property, and saves the merged workbook as an encrypted MergedEncrypted.xlsx file.
 class Program
 {
     static void Main()
     {
         try
         {
+            // Create a new workbook that will contain the merged data
+            Workbook mergedWorkbook = new Workbook();
+
             // Paths to source workbooks
-            string sourcePath1 = "source1.xlsx";
-            string sourcePath2 = "source2.xlsx";
+            string srcPath1 = "Source1.xlsx";
+            string srcPath2 = "Source2.xlsx";
 
-            // Verify that source files exist
-            if (!File.Exists(sourcePath1) || !File.Exists(sourcePath2))
+            // Load source workbooks if they exist
+            Workbook src1 = null;
+            Workbook src2 = null;
+
+            if (File.Exists(srcPath1))
             {
-                Console.WriteLine("One or both source files are missing.");
-                return;
+                src1 = new Workbook(srcPath1);
+            }
+            else
+            {
+                Console.WriteLine($"File not found: {srcPath1}");
             }
 
-            // Load the first workbook (source)
-            Workbook wb1 = new Workbook(sourcePath1);
-
-            // Load the second workbook (source)
-            Workbook wb2 = new Workbook(sourcePath2);
-
-            // Merge all worksheets from wb2 into wb1
-            foreach (Worksheet sheet in wb2.Worksheets)
+            if (File.Exists(srcPath2))
             {
-                // Add a copy of each sheet to the first workbook using the sheet name
-                wb1.Worksheets.AddCopy(sheet.Name);
+                src2 = new Workbook(srcPath2);
+            }
+            else
+            {
+                Console.WriteLine($"File not found: {srcPath2}");
             }
 
-            // Encrypt the merged workbook with a password
-            wb1.Settings.Password = "Secret123";
+            // Copy worksheets from source workbooks into the merged workbook
+            if (src1 != null && src1.Worksheets.Count > 0)
+            {
+                mergedWorkbook.Worksheets.AddCopy(src1.Worksheets[0].Name);
+            }
+
+            if (src2 != null && src2.Worksheets.Count > 0)
+            {
+                mergedWorkbook.Worksheets.AddCopy(src2.Worksheets[0].Name);
+            }
+
+            // Remove the initially created empty sheet (optional)
+            if (mergedWorkbook.Worksheets.Count > 0)
+            {
+                mergedWorkbook.Worksheets.RemoveAt(0);
+            }
+
+            // Encrypt the workbook with a password
+            mergedWorkbook.Settings.Password = "Confidential123";
 
             // Save the encrypted workbook
-            string outputPath = "merged_protected.xlsx";
-            wb1.Save(outputPath);
+            string outputPath = "MergedEncrypted.xlsx";
+            mergedWorkbook.Save(outputPath, SaveFormat.Xlsx);
             Console.WriteLine($"Merged workbook saved to {outputPath}");
         }
         catch (Exception ex)

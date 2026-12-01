@@ -1,13 +1,13 @@
-// Title: C# – Load an existing Excel workbook and rename the first worksheet with Aspose.Cells
-// Common Searches: how to open an existing Excel file and rename the first sheet using Aspose.Cells for .NET | Aspose.Cells C# load workbook and change worksheet name example | rename worksheet after loading workbook with Aspose.Cells .NET code | C# code to load input.xlsx and set first worksheet name using Aspose.Cells | save modified workbook to a new file after renaming a sheet with Aspose.Cells
-// Tags: load workbook from file Aspose.Cells | access worksheets collection Aspose.Cells | rename first worksheet Aspose.Cells | save workbook to new file Aspose.Cells
+// Title: Load an existing Excel workbook and rename its first worksheet with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells load workbook and change first sheet name | How to rename the first worksheet after opening an Excel file using Aspose.Cells | Aspose.Cells .NET example for accessing WorksheetCollection and updating sheet name | Programmatically rename a sheet in an existing .xlsx using Aspose.Cells C# | Load input.xlsx, rename sheet to RenamedSheet, and save with Aspose.Cells
+// Tags: load workbook Aspose.Cells C# | access worksheets collection Aspose.Cells | update sheet name Aspose.Cells | save workbook Aspose.Cells | modify Excel sheet name .NET
 
 using System;
 using Aspose.Cells;
 
 namespace AsposeCellsExample
 {
-    // The sample loads 'input.xlsx' into an Aspose.Cells Workbook, retrieves its Worksheets collection, renames the first sheet to "FirstSheet" if present, and then saves the updated workbook as 'output.xlsx'.
+    // The code loads 'input.xlsx' into an Aspose.Cells Workbook, accesses its Worksheets collection, renames the first worksheet to 'RenamedSheet' if present, and saves the modified file as 'output.xlsx'.
     class Program
     {
         static void Main(string[] args)
@@ -24,10 +24,10 @@ namespace AsposeCellsExample
             // Example manipulation: rename the first worksheet
             if (worksheets.Count > 0)
             {
-                worksheets[0].Name = "FirstSheet";
+                worksheets[0].Name = "RenamedSheet";
             }
 
-            // (Optional) Save the workbook after manipulation
+            // (Optional) Save the modified workbook to a new file
             string outputPath = "output.xlsx";
             workbook.Save(outputPath);
         }

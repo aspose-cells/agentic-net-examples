@@ -1,80 +1,74 @@
-// Title: C# script to validate that every shape in an Excel workbook stays within a maximum width and height using Aspose.Cells
-// AI Prompts: Write a C# console program that loads an Excel workbook with Aspose.Cells, iterates all worksheets and their Shapes collections, and prints any shape whose Width or Height exceeds specified point limits. | Adapt the shape‑validation tool to accept custom max width and max height values via command‑line arguments and output the validation results to a log file. | Enhance the validator to skip hidden shapes (IsVisible = false) while still checking the dimensions of visible shapes.
-// Common Searches: aspocells c# check shape size limits in workbook | how to iterate over all shapes in an Excel file using Aspose.Cells | C# program to find oversized shapes in .xlsx with Aspose.Cells | validate shape dimensions against max width height in Aspose.Cells .NET | log shape dimension violations in Excel using Aspose.Cells API
-// Tags: Aspose.Cells iterate worksheet shapes | Aspose.Cells shape dimension validation | C# validate Excel shape size limits | Aspose.Cells shape size check .xlsx | console shape validation script .NET
+// Title: C# script to validate that no shape exceeds a specified width or height in an Excel workbook using Aspose.Cells
+// Common Searches: C# Aspose.Cells check shape dimensions across all worksheets | how to enforce maximum shape width and height in an Excel file with Aspose.Cells | validate shape size limits in .xlsx using Aspose.Cells for .NET | Aspose.Cells iterate shapes and report oversized objects in a workbook | C# code to list shapes larger than given dimensions in Excel
+// Tags: shape dimension validation Aspose.Cells | iterate worksheet shapes C# | max shape width height points | excel workbook shape size check | collect shape size errors Aspose.Cells
 
-using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using System;
+using System.Collections.Generic;
+using System.IO;
 
-// A C# console application that receives an Excel file path, loads the workbook with Aspose.Cells, walks through each worksheet and its Shapes collection, and reports any shape whose Width exceeds 500 points or Height exceeds 300 points. If no violations are found, it confirms all shapes meet the defined size constraints.
-class ShapeSizeValidator
+// The example loads an Excel workbook with Aspose.Cells, defines maximum width and height in points, iterates through every worksheet and each shape, records any shape whose Width or Height exceeds the limits, and outputs either a success message or a detailed list of oversized shapes while handling missing files and runtime exceptions.
+class ShapeValidator
 {
-    // Maximum allowed dimensions (in points)
-    const double MaxWidth = 500.0;
-    const double MaxHeight = 300.0;
-
     static void Main(string[] args)
     {
-        // Expect the workbook file path as the first argument
-        if (args.Length == 0)
+        // Path to the Excel file to validate
+        string filePath = "input.xlsx";
+
+        // Verify that the file exists to avoid FileNotFoundException
+        if (!File.Exists(filePath))
         {
-            Console.WriteLine("Usage: ShapeSizeValidator <workbook_path>");
+            Console.WriteLine($"Error: The file '{filePath}' was not found.");
             return;
         }
 
-        string workbookPath = args[0];
-
-        // Verify that the file exists before attempting to load
-        if (!File.Exists(workbookPath))
-        {
-            Console.WriteLine($"Error: File not found – \"{workbookPath}\"");
-            return;
-        }
-
-        Workbook workbook;
         try
         {
             // Load the workbook
-            workbook = new Workbook(workbookPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return;
-        }
+            Workbook workbook = new Workbook(filePath);
 
-        bool anyViolation = false;
+            // Define maximum allowed dimensions (in points)
+            double maxWidth = 200.0;   // Example width threshold
+            double maxHeight = 150.0;  // Example height threshold
 
-        try
-        {
-            // Iterate through all worksheets
+            // Collect validation messages
+            List<string> errors = new List<string>();
+
+            // Iterate through all worksheets in the workbook
             foreach (Worksheet sheet in workbook.Worksheets)
             {
                 // Iterate through all shapes on the current worksheet
                 foreach (Shape shape in sheet.Shapes)
                 {
-                    // Check width and height against the thresholds
-                    if (shape.Width > MaxWidth || shape.Height > MaxHeight)
+                    // Check if the shape exceeds the allowed width or height
+                    if (shape.Width > maxWidth || shape.Height > maxHeight)
                     {
-                        anyViolation = true;
-                        Console.WriteLine(
-                            $"Violation in sheet \"{sheet.Name}\": Shape \"{shape.Name}\" " +
-                            $"has size {shape.Width}x{shape.Height} points, " +
-                            $"exceeds allowed {MaxWidth}x{MaxHeight} points.");
+                        string message = $"Worksheet '{sheet.Name}', Shape '{shape.Name}' exceeds size limits. " +
+                                         $"Width: {shape.Width}, Height: {shape.Height}";
+                        errors.Add(message);
                     }
                 }
             }
 
-            if (!anyViolation)
+            // Output validation results
+            if (errors.Count == 0)
             {
                 Console.WriteLine("All shapes are within the specified size limits.");
+            }
+            else
+            {
+                Console.WriteLine("Shape size validation errors:");
+                foreach (string err in errors)
+                {
+                    Console.WriteLine(err);
+                }
             }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error processing shapes: {ex.Message}");
+            // Catch any unexpected errors during processing
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

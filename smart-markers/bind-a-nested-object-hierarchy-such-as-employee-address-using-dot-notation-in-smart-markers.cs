@@ -1,17 +1,19 @@
-// Title: Bind a list of Employee objects with nested Address properties to Excel smart markers using WorkbookDesigner and dot notation (C#)
-// Common Searches: c# bind list of objects with nested properties to Aspose.Cells smart markers | how to use dot notation in Aspose.Cells smart markers for address fields | populate Excel template with employee address hierarchy using WorkbookDesigner | example of setting data source for complex object hierarchy in Aspose.Cells | binding nested objects to smart markers in .NET Excel automation
-// Tags: WorkbookDesigner data source binding for nested objects | Aspose.Cells smart markers nested property access | Excel template population from C# object hierarchy | address property binding via dot notation in smart markers | complex type integration with Aspose.Cells smart markers
+// Title: Generate an Excel employee report with nested address fields using Aspose.Cells smart markers and dot notation in C#
+// Common Searches: how to use dot notation in Aspose.Cells smart markers to bind nested objects in C# | C# Aspose.Cells WorkbookDesigner populate employee address hierarchy from a List | binding hierarchical data to Excel template with smart markers Aspose.Cells | create Excel report from List<Employee> with nested Address using Aspose.Cells | Aspose.Cells smart markers example for nested object binding in .NET
+// Tags: Aspose.Cells WorkbookDesigner bind nested objects | smart markers nested object binding Excel C# | populate hierarchical data Excel using Aspose.Cells | C# generate employee address report with smart markers | Excel template nested object binding Aspose.Cells
 
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Tables;
 
-// The example loads an Excel workbook containing smart markers such as {Employee.Name} and {Employee.Address.Street}, creates a List<Employee> where each Employee has a nested Address object, binds the collection to the "Employee" smart marker using WorkbookDesigner.SetDataSource, processes the markers (dot notation navigates the nested Address properties), and saves the populated workbook.
+// The example defines Employee and Address classes, builds a simple Excel template with smart markers that use dot notation (Employees.Name, Employees.Address.City, Employees.Address.Street), binds a List<Employee> to the workbook via WorkbookDesigner.SetDataSource, processes the markers, and saves the populated report as EmployeeReport.xlsx.
 public class Address
 {
-    public string Street { get; set; } = string.Empty;
     public string City { get; set; } = string.Empty;
+    public string Street { get; set; } = string.Empty;
 }
 
 public class Employee
@@ -24,49 +26,61 @@ public class Program
 {
     public static void Main()
     {
+        const string templatePath = "EmployeeTemplate.xlsx";
+        const string outputPath = "EmployeeReport.xlsx";
+
         try
         {
-            const string templatePath = "Template.xlsx";
-            const string resultPath = "Result.xlsx";
-
-            // Ensure the template file exists before loading
+            // Ensure the template file exists; create a simple one if missing.
             if (!File.Exists(templatePath))
-                throw new FileNotFoundException($"Template file not found: {templatePath}");
+            {
+                var tempWb = new Workbook();
+                var ws = tempWb.Worksheets[0];
+                ws.Cells["A1"].PutValue("&=Employees.Name");
+                ws.Cells["B1"].PutValue("&=Employees.Address.City");
+                ws.Cells["C1"].PutValue("&=Employees.Address.Street");
+                tempWb.Save(templatePath);
+            }
 
-            // Load the workbook that contains smart markers like {Employee.Name}, {Employee.Address.Street}, {Employee.Address.City}
-            Workbook workbook = new Workbook(templatePath);
+            // Load the template workbook that contains smart markers.
+            var workbook = new Workbook(templatePath);
 
-            // Prepare a collection of employees with nested address objects
-            List<Employee> employees = new List<Employee>
+            // Prepare a list of employees with nested address objects.
+            var employees = new List<Employee>
             {
                 new Employee
                 {
                     Name = "John Doe",
-                    Address = new Address { Street = "123 Main St", City = "Seattle" }
+                    Address = new Address
+                    {
+                        City = "New York",
+                        Street = "5th Avenue"
+                    }
                 },
                 new Employee
                 {
                     Name = "Jane Smith",
-                    Address = new Address { Street = "456 Oak Ave", City = "Portland" }
+                    Address = new Address
+                    {
+                        City = "Los Angeles",
+                        Street = "Sunset Blvd"
+                    }
                 }
             };
 
-            // Bind the collection to the smart marker name "Employee" using WorkbookDesigner
-            WorkbookDesigner designer = new WorkbookDesigner(workbook);
-            designer.SetDataSource("Employee", employees);
-            designer.Process(); // Process smart markers; dot notation navigates nested Address object
+            // Bind the data source to the workbook using WorkbookDesigner (smart markers processor).
+            var designer = new WorkbookDesigner(workbook);
+            // The name "Employees" must match the smart marker prefix used in the template.
+            designer.SetDataSource("Employees", employees);
+            designer.Process(); // Process smart markers.
 
-            // Save the populated workbook
-            workbook.Save(resultPath);
-            Console.WriteLine($"Workbook saved successfully to '{resultPath}'.");
-        }
-        catch (FileNotFoundException ex)
-        {
-            Console.Error.WriteLine($"File error: {ex.Message}");
+            // Save the populated workbook.
+            workbook.Save(outputPath);
+            Console.WriteLine($"Report generated successfully: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An unexpected error occurred: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

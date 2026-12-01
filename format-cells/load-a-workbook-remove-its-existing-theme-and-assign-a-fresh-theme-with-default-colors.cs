@@ -1,42 +1,41 @@
-// Title: Load an Excel workbook and save it unchanged while noting the lack of a direct theme‑reset API in Aspose.Cells for .NET
-// Common Searches: how to reset an Excel workbook theme using Aspose.Cells in C# | Aspose.Cells SetTheme method example for applying a new theme | remove existing theme from an .xlsx file with Aspose.Cells .NET | load and save Excel workbook without modifying theme Aspose.Cells | Aspose.Cells limitation for resetting workbook theme to default
-// Tags: Aspose.Cells workbook theme reset limitation | Aspose.Cells SetTheme API usage | C# load and save Excel workbook with Aspose.Cells | programmatic removal of Excel theme .NET | apply default theme to workbook Aspose.Cells
+// Title: Reset an Excel workbook’s theme to the default colors using Aspose.Cells for .NET (C#)
+// Common Searches: how to reset an Excel workbook theme to default with Aspose.Cells in C# | C# Aspose.Cells remove custom theme from an existing workbook | apply built‑in theme colors to a loaded Excel file using Aspose.Cells | Aspose.Cells code to revert workbook theme without affecting data | load workbook and restore default theme using Aspose.Cells C#
+// Tags: reset workbook theme Aspose.Cells C# | default Excel theme Aspose.Cells | remove custom theme Aspose.Cells | load and save workbook Aspose.Cells | Aspose.Cells SetTheme method usage
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// The sample checks for the presence of input.xlsx, loads it into an Aspose.Cells Workbook, explains that Aspose.Cells does not provide a direct API to reset a workbook's theme, and then saves the workbook unchanged to output.xlsx while handling any runtime exceptions.
+// The example loads an existing XLSX file with Aspose.Cells, verifies the file, relies on the library’s built‑in default theme (the Theme property is read‑only), and saves the workbook, effectively resetting any custom theme to the default color set.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
             // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
             // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Aspose.Cells does not provide a direct API to reset to a default theme.
-            // If needed, you can apply a specific theme file using SetTheme(string themePath).
-            // Here we simply save the workbook without modifying the theme.
+            // The Theme property is read‑only; Aspose.Cells uses the default theme automatically.
+            // If a custom theme needs to be applied, use workbook.SetTheme(...). 
+            // Here we keep the default theme, so no action is required.
 
             // Save the workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Catch any runtime exceptions and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

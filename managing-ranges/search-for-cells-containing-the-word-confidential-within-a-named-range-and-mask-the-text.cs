@@ -1,13 +1,14 @@
-// Title: C# code to mask the word “confidential” in all cells of a named range using Aspose.Cells
-// Common Searches: how to replace a specific word in an Excel named range with Aspose.Cells C# | mask confidential text in cells of a named range using Aspose.Cells .NET | case‑insensitive string replacement in an Excel named range with Aspose.Cells | iterate through cells of a named range and modify their content in C# | Aspose.Cells find and mask keyword in a workbook named range
-// Tags: mask keyword in named range Aspose.Cells | case‑insensitive string replacement Aspose.Cells C# | iterate over named range cells Aspose.Cells | regex based text masking Excel Aspose.Cells | search cells by keyword Aspose.Cells workbook
+// Title: How to mask the word “confidential” in cells of a named range using Aspose.Cells for .NET (C#)
+// Common Searches: c# Aspose.Cells replace confidential text in a named range | search for confidential keyword and mask it in Excel using Aspose.Cells .NET | iterate over cells in a named range and hide sensitive words with Aspose.Cells | case‑insensitive string replacement in a named range with Aspose.Cells C# | mask sensitive words in an Excel workbook programmatically using Aspose.Cells
+// Tags: named range cell iteration Aspose.Cells C# | regex based text masking Excel Aspose.Cells | case‑insensitive word replace Aspose.Cells | sensitive data redaction Excel C# | replace confidential keyword Aspose.Cells workbook
 
 using System;
 using System.IO;
 using System.Text.RegularExpressions;
 using Aspose.Cells;
+using AsposeRange = Aspose.Cells.Range;
 
-// The example loads an Excel workbook, retrieves a named range called "MyNamedRange", iterates through each cell in that range, and for any string cell containing the word "confidential" (case‑insensitive) replaces it with ten asterisks using a regular expression, then saves the modified workbook.
+// The example loads an Excel workbook, retrieves a named range, iterates through each cell in that range, detects the word “confidential” (case‑insensitive) in string cells, replaces it with asterisks using a regular expression, writes the masked text back, and saves the modified workbook.
 class MaskConfidentialInNamedRange
 {
     static void Main()
@@ -16,58 +17,74 @@ class MaskConfidentialInNamedRange
         const string outputPath = "output.xlsx";
         const string namedRangeName = "MyNamedRange";
 
-        // Verify input file exists to avoid FileNotFoundException
+        // Verify that the input workbook exists
         if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+            Console.WriteLine($"Input file \"{inputPath}\" not found.");
             return;
         }
 
         try
         {
-            // Load the workbook
+            // Load the workbook from the file
             Workbook workbook = new Workbook(inputPath);
 
-            // Retrieve the named range (use GetRangeByName)
-            Aspose.Cells.Range namedRange = workbook.Worksheets.GetRangeByName(namedRangeName);
-            if (namedRange == null)
+            // Retrieve the named range
+            AsposeRange range = workbook.Worksheets.GetRangeByName(namedRangeName);
+            if (range == null)
             {
-                Console.WriteLine($"Error: Named range \"{namedRangeName}\" not found.");
+                Console.WriteLine($"Named range \"{namedRangeName}\" not found.");
                 return;
             }
 
+            // Get the worksheet that contains the range
+            Worksheet sheet = range.Worksheet;
+
             // Iterate through all cells in the named range
-            for (int row = namedRange.FirstRow; row <= namedRange.FirstRow + namedRange.RowCount - 1; row++)
+            for (int r = 0; r < range.RowCount; r++)
             {
-                for (int col = namedRange.FirstColumn; col <= namedRange.FirstColumn + namedRange.ColumnCount - 1; col++)
+                for (int c = 0; c < range.ColumnCount; c++)
                 {
-                    Cell cell = namedRange.Worksheet.Cells[row, col];
-
-                    // Process only string cells
-                    if (cell.Type == CellValueType.IsString)
+                    try
                     {
-                        string text = cell.StringValue;
+                        Cell cell = sheet.Cells[range.FirstRow + r, range.FirstColumn + c];
 
-                        // Check for the word "confidential" (case‑insensitive)
-                        if (text.IndexOf("confidential", StringComparison.OrdinalIgnoreCase) >= 0)
+                        // Process only string cells
+                        if (cell.Value != null && cell.Type == CellValueType.IsString)
                         {
-                            // Mask the word with asterisks
-                            string masked = Regex.Replace(
-                                text,
-                                "confidential",
-                                "**********",          // 10 asterisks as mask
-                                RegexOptions.IgnoreCase);
+                            string cellText = cell.StringValue;
+                            // Check for the word "confidential" (case‑insensitive)
+                            if (cellText.IndexOf("confidential", StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                // Mask the word "confidential" with asterisks while preserving other text
+                                string maskedText = Regex.Replace(
+                                    cellText,
+                                    "(confidential)",
+                                    new string('*', "confidential".Length),
+                                    RegexOptions.IgnoreCase);
 
-                            // Write the masked text back to the cell
-                            cell.PutValue(masked);
+                                // Write the masked text back to the cell
+                                cell.PutValue(maskedText);
+                            }
                         }
+                    }
+                    catch (Exception cellEx)
+                    {
+                        Console.WriteLine($"Error processing cell at row {range.FirstRow + r}, column {range.FirstColumn + c}: {cellEx.Message}");
                     }
                 }
             }
 
             // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception saveEx)
+            {
+                Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
+            }
         }
         catch (Exception ex)
         {

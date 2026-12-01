@@ -1,42 +1,48 @@
-// Title: How to include cell comments when converting an Excel workbook to PDF using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an .xlsx file, enables the comment printing option for PDF export, and saves it so comments appear in the PDF. | Show how to configure Aspose.Cells PDF save options to retain comment fonts, colors, and shapes during Excel‑to‑PDF conversion in .NET. | Provide a complete example that checks for the source file, turns on comment printing, and handles exceptions while exporting to PDF.
-// Common Searches: Aspose.Cells C# export Excel to PDF with cell comments displayed | PdfSaveOptions CommentPrinting true example for .NET | How to keep Excel comment formatting when saving as PDF using Aspose | Include worksheet comments in PDF output with Aspose.Cells for .NET | C# convert .xlsx to PDF and show comments using Aspose.Cells
-// Tags: Aspose.Cells PDF comment printing | PdfSaveOptions.CommentPrinting property | Excel comment to PDF conversion .NET | keep Excel comment style in PDF Aspose.Cells | export workbook with comments Aspose.Cells
+// Title: Print cell comments while converting an Excel workbook to PDF using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export Excel comments to PDF | include printable cell comments in PDF output with Aspose.Cells | preserve Excel comment formatting when saving as PDF in .NET | how to enable comment rendering in PdfSaveOptions Aspose.Cells | convert workbook to PDF with cell comments displayed using Aspose.Cells
+// Tags: Aspose.Cells PDFSaveOptions include comments | export Excel cell comments to PDF .NET | preserve comment formatting in PDF conversion | printable comments Aspose.Cells PDF export | save workbook as PDF with comments
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, enables the comment printing option in PdfSaveOptions to preserve comment formatting, and saves the workbook as a PDF while handling missing files and runtime exceptions.
+// The example loads an Excel workbook with Aspose.Cells, configures PdfSaveOptions (which by default includes printable comments), ensures the output directory exists, and saves the workbook as a PDF while preserving the original formatting of any cell comments.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: The input file '{inputPath}' was not found.");
-            return;
-        }
-
         try
         {
-            // Load the workbook from the existing file
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.pdf";
+
+            // Verify that the input workbook exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file '{inputPath}' not found.");
+                return;
+            }
+
+            // Load the workbook from the existing Excel file
             Workbook workbook = new Workbook(inputPath);
 
-            // Configure PDF save options (default options are sufficient for basic conversion)
+            // Prepare PDF save options (default options will include comments if they are set to be printed)
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // Save the workbook as a PDF file with the specified options
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook as a PDF file
             workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF successfully saved to '{outputPath}'.");
+
+            Console.WriteLine($"Workbook successfully converted to PDF: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Catch any runtime exceptions and display an informative message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

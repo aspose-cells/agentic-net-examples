@@ -1,26 +1,46 @@
-// Title: Convert an Excel workbook to HTML with default options and include hidden worksheets using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that loads an .xlsx file and saves it as an HTML document using Aspose.Cells with default HtmlSaveOptions while preserving hidden worksheets. | Demonstrate how to enable hidden worksheet export when converting a workbook to HTML with Aspose.Cells for .NET. | Provide a minimal example that converts an Excel workbook to HTML, using the default save options and ensuring hidden sheets appear in the output.
-// Common Searches: Aspose.Cells C# export hidden worksheets to HTML | how to save Excel as HTML with default HtmlSaveOptions using Aspose.Cells | include hidden sheets in HTML output Aspose.Cells .NET | HtmlSaveOptions ExportHiddenWorksheet usage example C# | convert .xlsx to .html preserving hidden worksheets Aspose.Cells
-// Tags: Aspose.Cells HtmlSaveOptions ExportHiddenWorksheet | Excel workbook to HTML conversion C# | preserve hidden sheets Aspose.Cells HTML output | default HTML save options Aspose.Cells | C# Aspose.Cells HTML export sample
+// Title: Export hidden worksheets to HTML from an Excel workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export hidden worksheets to HTML | How to save Excel workbook as HTML including hidden sheets in .NET | C# HtmlSaveOptions ExportHiddenWorksheet example code | Convert .xlsx to .html with hidden sheets using Aspose.Cells | Default HTML conversion with hidden worksheet export in Aspose.Cells
+// Tags: Aspose.Cells HtmlSaveOptions ExportHiddenWorksheet | C# Excel to HTML conversion default options | Aspose.Cells HTML conversion including hidden sheets | save workbook as HTML with default settings | Aspose.Cells hidden worksheet HTML output
 
+using System;
+using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 
-// Loads 'input.xlsx', creates HtmlSaveOptions with default settings, enables ExportHiddenWorksheet, and saves the workbook as 'output.html' using Aspose.Cells for .NET.
+// The example loads an .xlsx file, enables HtmlSaveOptions.ExportHiddenWorksheet, and saves the workbook as an .html file using Aspose.Cells for .NET, with input file validation and exception handling.
 class Program
 {
     static void Main()
     {
-        // Load the Excel workbook from a file
-        Workbook workbook = new Workbook("input.xlsx");
+        try
+        {
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.html";
 
-        // Create HTML save options with default settings
-        HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
+            // Verify that the input workbook exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                return;
+            }
 
-        // Export hidden worksheets as part of the HTML output
-        htmlOptions.ExportHiddenWorksheet = true;
+            // Load the Excel workbook from the specified file
+            var workbook = new Workbook(inputPath);
 
-        // Save the workbook as an HTML file using the specified options
-        workbook.Save("output.html", htmlOptions);
+            // Configure HTML save options to include hidden worksheets
+            var htmlOptions = new HtmlSaveOptions
+            {
+                ExportHiddenWorksheet = true // Export hidden worksheets in the HTML output
+            };
+
+            // Save the workbook as an HTML file using the configured options
+            workbook.Save(outputPath, htmlOptions);
+
+            Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            // Handle any unexpected errors gracefully
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

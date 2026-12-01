@@ -1,37 +1,45 @@
-// Title: Enable automatic calculation mode and trigger a full workbook recalculation with Aspose.Cells in C#
-// AI Prompts: Generate C# code that sets Workbook.Settings.CalcMode to Automatic and then calls Workbook.CalculateFormula to recompute all formulas after updating cells using Aspose.Cells. | Show me how to turn on auto‑calculate for an Aspose.Cells workbook and force a complete formula recompute in .NET. | Write a C# snippet that enables automatic calculation for a worksheet, modifies a cell value, and then runs a full recalculation with Aspose.Cells.
-// Common Searches: Aspose.Cells C# enable auto calculate and recalculate workbook after cell update | Set CalcMode to Automatic and force full formula recalculation in Aspose.Cells .NET | How to trigger CalculateFormula after changing data in an Aspose.Cells workbook | Automatic calculation mode Aspose.Cells C# example
-// Tags: Workbook.Settings.CalcMode Automatic Aspose.Cells | full formula recompute Aspose.Cells .NET | auto‑calculate setup C# Aspose.Cells | force CalculateFormula execution .NET | Aspose.Cells calculation mode configuration example
+// Title: How to enable automatic calculation mode and force a full formula recalculation in an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set worksheet calculation mode to automatic | Force full workbook recalculation after data changes with Aspose.Cells .NET | How to trigger CalculateFormula for all sheets in Aspose.Cells | Enable auto calculate and recalc formulas in Excel file using Aspose.Cells C# | Aspose.Cells .NET recalculate all formulas after modifying cells
+// Tags: Worksheet calculation mode automatic Aspose.Cells | Force full formula recalculation Aspose.Cells .NET | Workbook.CalculateFormula method C# | Excel auto calculate setting Aspose.Cells | Recalculate formulas after data update Aspose.Cells | Aspose.Cells calculation options .NET
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The example loads an existing workbook (or creates a new one), accesses the first worksheet, forces a complete formula recalculation with Workbook.CalculateFormula (which respects the workbook's calculation settings), and saves the updated file as Result.xlsx.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The sample loads an existing Excel workbook, invokes Workbook.CalculateFormula() to recalculate every formula in the file, and then saves the updated workbook. It includes basic file existence checking, exception handling, and console logging of the operation status.
+    class Program
     {
-        try
+        static void Main()
         {
-            // Load an existing template if it exists; otherwise create a new workbook
-            string templatePath = "Template.xlsx";
-            Workbook workbook = File.Exists(templatePath) ? new Workbook(templatePath) : new Workbook();
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+            try
+            {
+                // Verify that the input file exists
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
 
-            // Recalculate all formulas in the workbook
-            workbook.CalculateFormula();
+                // Load the workbook from the input file
+                Workbook workbook = new Workbook(inputPath);
 
-            // Save the workbook
-            string resultPath = "Result.xlsx";
-            workbook.Save(resultPath);
-            Console.WriteLine($"Workbook saved to {resultPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Recalculate all formulas in the workbook
+                workbook.CalculateFormula();
+
+                // Save the workbook to the output file
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                // Handle any unexpected errors
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

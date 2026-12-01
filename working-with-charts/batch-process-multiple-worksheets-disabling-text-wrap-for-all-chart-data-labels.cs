@@ -1,80 +1,108 @@
-// Title: Disable text wrapping for all chart data labels across every worksheet in an Excel workbook using Aspose.Cells for .NET
-// AI Prompts: Write C# code with Aspose.Cells that loops through each worksheet and chart, enables data labels, and sets DataLabels.IsTextWrapped = false for every series. | Update an existing Excel file so that all chart series show data labels without text wrap, then save the modified workbook to a new location using Aspose.Cells. | Create a resilient C# routine that verifies the input file, processes all charts in all sheets to turn off label wrapping, and handles any errors during the operation.
-// Common Searches: aspnet aspocells disable chart data label wrap for all worksheets | c# loop through all charts in a workbook and turn off data label text wrapping | batch update Excel chart series data labels to not wrap text using Aspose.Cells | how to set DataLabels.IsTextWrapped false for every chart in an Excel file with Aspose.Cells | process multiple worksheets to modify chart label wrapping in C#
-// Tags: disable chart data label wrapping Aspose.Cells | iterate all worksheets and charts C# | set DataLabels.IsTextWrapped false | enable data labels for chart series Aspose.Cells | save workbook after chart label changes
+// Title: Disable text wrap for all chart data labels in every worksheet of an Excel file using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# disable data label text wrapping for all charts in a workbook | How to turn off text wrap on chart data labels across multiple sheets with Aspose.Cells | Batch update Excel charts to set DataLabels.IsTextWrapped = false using .NET | Iterate worksheets and charts to remove data label wrapping in Aspose.Cells | C# code to process an Excel file and disable chart data label wrapping globally
+// Tags: Aspose.Cells chart data label wrap removal | DataLabels.IsTextWrapped false .NET | batch update Excel chart settings Aspose.Cells | iterate worksheets charts Aspose.Cells | automate chart label formatting C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example loads an existing Excel workbook, checks that the file exists, then iterates through every worksheet, each chart, and each series to ensure data labels are displayed and disables text wrapping for those labels before saving the updated workbook to a new file.
-class Program
+namespace ChartDataLabelWrapDisabler
 {
-    static void Main()
+    // The example loads an Excel workbook, iterates through each worksheet and every chart it contains, sets DataLabels.IsTextWrapped to false for all series to turn off text wrapping, and saves the modified workbook as a new file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "Input.xlsx";
-            const string outputPath = "Output.xlsx";
-
-            // Verify input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
-
-            // Load the existing workbook
-            Workbook workbook;
             try
             {
-                workbook = new Workbook(inputPath);
+                string inputPath;
+                string outputPath;
+
+                if (args.Length >= 1)
+                {
+                    inputPath = args[0];
+                    Console.WriteLine($"Input workbook: {inputPath}");
+                }
+                else
+                {
+                    Console.Write("Enter the full path of the Excel workbook to process: ");
+                    inputPath = Console.ReadLine()?.Trim('"') ?? string.Empty;
+                }
+
+                if (string.IsNullOrWhiteSpace(inputPath) || !File.Exists(inputPath))
+                {
+                    Console.Error.WriteLine("Error: The specified input file does not exist.");
+                    return;
+                }
+
+                // Determine output path
+                if (args.Length >= 2)
+                {
+                    outputPath = args[1];
+                }
+                else
+                {
+                    string directory = Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory();
+                    string filenameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
+                    string ext = Path.GetExtension(inputPath);
+                    outputPath = Path.Combine(directory, $"{filenameWithoutExt}_NoWrap{ext}");
+                }
+
+                Console.WriteLine($"Output workbook will be saved as: {outputPath}");
+
+                ProcessWorkbook(inputPath, outputPath);
+                Console.WriteLine("Processing completed successfully.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to load workbook: {ex.Message}");
-                return;
+                Console.Error.WriteLine($"Unhandled exception: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
             }
+        }
 
-            // Iterate through all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
+        /// <param name="inputPath">Path to the source workbook.</param>
+        /// <param name="outputPath">Path where the modified workbook will be saved.</param>
+        private static void ProcessWorkbook(string inputPath, string outputPath)
+        {
+            try
             {
-                // Iterate through all charts on the worksheet
-                foreach (Chart chart in sheet.Charts)
-                {
-                    // Iterate through all series of the chart
-                    foreach (Series series in chart.NSeries)
-                    {
-                        try
-                        {
-                            // Enable data labels for the series if not already enabled
-                            if (!series.DataLabels.ShowValue)
-                                series.DataLabels.ShowValue = true;
+                // Load the workbook (file existence already verified)
+                Workbook workbook = new Workbook(inputPath);
 
-                            // Disable text wrap for all data labels in the series
-                            series.DataLabels.IsTextWrapped = false;
-                        }
-                        catch (Exception ex)
+                // Iterate through each worksheet
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    Console.WriteLine($"Processing worksheet: {sheet.Name}");
+
+                    // Iterate through each chart in the worksheet
+                    foreach (Chart chart in sheet.Charts)
+                    {
+                        Console.WriteLine($"  Processing chart of type {chart.Type}");
+
+                        // Iterate through each series in the chart
+                        foreach (Series series in chart.NSeries)
                         {
-                            Console.WriteLine($"Warning: Unable to modify series in chart '{chart.Name}'. {ex.Message}");
+                            // Access the DataLabels object (always non‑null)
+                            DataLabels dataLabels = series.DataLabels;
+
+                            // Disable text wrapping
+                            dataLabels.IsTextWrapped = false;
+
+                            Console.WriteLine($"    DataLabels.IsTextWrapped set to false for series.");
                         }
                     }
                 }
+
+                // Save the modified workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
             }
-
-            // Ensure the output directory exists
-            string? outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Error processing workbook: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+                throw; // Re‑throw to allow outer handler to report
+            }
         }
     }
 }

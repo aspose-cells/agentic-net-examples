@@ -1,52 +1,58 @@
-// Title: How to set and read a shape's Z-order position in an Aspose.Cells workbook using C#
-// AI Prompts: Create a new workbook, add a rectangle shape to the first worksheet, set its ZOrderPosition to 5, then output the Z-order value with Aspose.Cells for .NET. | Show how to change a shape's stacking order and retrieve the ZOrderPosition property in a C# Aspose.Cells example.
-// Common Searches: Aspose.Cells C# set shape ZOrderPosition to specific value | Retrieve shape stacking order after setting ZOrderPosition in Aspose.Cells .NET | C# example for changing and confirming shape Z-order in Excel file using Aspose.Cells | How to programmatically control shape order in an Aspose.Cells workbook
-// Tags: Aspose.Cells shape ZOrderPosition set C# | Aspose.Cells retrieve shape Z-order .NET | Aspose.Cells add rectangle shape worksheet C# | Aspose.Cells workbook shape stacking order example | Aspose.Cells Z-order verification C#
+// Title: Programmatically set and verify a shape's Z‑order position in an Excel worksheet with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells how to assign a specific Z-order to a worksheet shape | retrieve ZOrderPosition of a shape after setting it in Aspose.Cells .NET | example code for changing shape stacking order in an Excel file using Aspose.Cells | Aspose.Cells set shape Z-order value and confirm it programmatically | save workbook after modifying shape Z-order with Aspose.Cells C#
+// Tags: Aspose.Cells shape ZOrderPosition property | set shape stacking order .NET | retrieve shape Z-order Aspose.Cells | add rectangle shape to worksheet Aspose.Cells | save workbook with modified shape order Aspose.Cells | Excel shape Z-order manipulation C#
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// Creates a new workbook, inserts a rectangle shape, assigns its ZOrderPosition property to a positive integer (5), reads the property back, prints the value, and saves the file as ZOrderDemo.xlsx.
-class Program
+namespace AsposeCellsZOrderDemo
 {
-    static void Main()
+    // The sample creates a new Workbook, adds a rectangle shape to the first worksheet, sets its ZOrderPosition to a specific value (5), reads the property back to confirm the assignment, writes the result to the console, and saves the workbook as ZOrderDemo.xlsx.
+    class Program
     {
-        try
+        static void Main()
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Get the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+                // Add a rectangle shape to the worksheet
+                // Parameters: shape type, upper left row, upper left column, top, left, height, width
+                Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 2, 0, 0, 100, 100);
 
-            // Add a rectangle shape to the worksheet
-            // Parameters: shape type, upper left row, upper left column, top, left, height, width
-            Shape shape = worksheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle, // shape type
-                1,   // upper left row
-                0,   // upper left column
-                0,   // top offset (pixels)
-                0,   // left offset (pixels)
-                100, // height (pixels)
-                100  // width (pixels)
-            );
+                // Set the shape's Z-order position (available as ZOrderPosition)
+                shape.ZOrderPosition = 5;
 
-            // Set the Z-order to a specific positive value (e.g., 5)
-            shape.ZOrderPosition = 5;
+                // Retrieve the Z-order position
+                int currentZOrder = shape.ZOrderPosition;
 
-            // Retrieve the Z-order to confirm it was set correctly
-            int currentZOrder = shape.ZOrderPosition;
+                // Output the Z-order to confirm it was set correctly
+                Console.WriteLine("Shape Z-order: " + currentZOrder);
+                if (currentZOrder == 5)
+                {
+                    Console.WriteLine("Z-order set correctly.");
+                }
+                else
+                {
+                    Console.WriteLine("Z-order mismatch.");
+                }
 
-            // Output the result
-            Console.WriteLine("Shape Z-order is set to: " + currentZOrder);
+                // Define output file path
+                string outputPath = "ZOrderDemo.xlsx";
 
-            // Save the workbook (optional, just to demonstrate full lifecycle)
-            workbook.Save("ZOrderDemo.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+                // Save the workbook (optional, demonstrates lifecycle usage)
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
+            }
+            catch (Exception ex)
+            {
+                // Log any unexpected errors
+                Console.WriteLine("An error occurred: " + ex.Message);
+            }
         }
     }
 }

@@ -1,56 +1,63 @@
-// Title: Get the root element name of the first XML map in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# get root element name of first XML map using Aspose.Cells | Aspose.Cells how to read XmlMap.RootElementName from an .xlsx file | example code for accessing XmlMaps collection in an Aspose.Cells workbook | check if a workbook contains XML maps with Aspose.Cells C# | handle RuntimeBinderException when XmlMaps property is unavailable in Aspose.Cells
-// Tags: Aspose.Cells XmlMap RootElementName C# | first XML map extraction Aspose.Cells | XmlMaps collection access Aspose.Cells | Excel workbook XML map root element | runtime binder exception handling Aspose.Cells
+// Title: How to get the root element name of the first XML map in a workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# get root element name from first XmlMap | retrieve root element of XML map added to workbook with Aspose.Cells | C# read XmlMap.RootElementName after adding XSD schema in Aspose.Cells | example code for accessing first XmlMap root element in an Excel workbook | how to use Aspose.Cells XmlMaps collection to obtain root element name
+// Tags: Aspose.Cells XmlMap RootElementName | C# retrieve first XmlMap root element | Aspose.Cells add XML map from XSD | Excel workbook XmlMaps collection access | read root element name from XSD schema using Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The sample verifies that the input Excel file exists, loads it into an Aspose.Cells Workbook, dynamically accesses the XmlMaps collection, ensures at least one XML map is present, and then reads the RootElementName of the first map. It outputs the root element name and includes handling for missing XmlMaps support in older Aspose.Cells versions and other runtime exceptions.
+// The example creates an empty Workbook, adds an XML map from an XSD schema, accesses the first XmlMap in the workbook's XmlMaps collection, reads its RootElementName property, and prints the root element name to the console.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-
         try
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Create a new workbook (empty)
+            Workbook workbook = new Workbook();
+
+            // Define a simple XML schema (XSD) as a string.
+            // This schema has a root element named "root".
+            string xsd = @"<?xml version='1.0' encoding='utf-8'?>
+<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>
+  <xs:element name='root'>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name='item' maxOccurs='unbounded'>
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name='Name' type='xs:string'/>
+              <xs:element name='Value' type='xs:int'/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>";
+
+            // Add the XML map to the workbook.
+            // The Add method returns the index of the newly added map.
+            int mapIndex = workbook.Worksheets.XmlMaps.Add(xsd);
+
+            // Verify that at least one XmlMap exists.
+            if (workbook.Worksheets.XmlMaps.Count == 0)
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                Console.WriteLine("No XML maps were added to the workbook.");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Retrieve the first XmlMap (index 0) – it is the same map we just added.
+            XmlMap firstMap = workbook.Worksheets.XmlMaps[0];
 
-            // Use dynamic to access XmlMaps (may not be available in older versions)
-            try
-            {
-                dynamic dynWorkbook = workbook;
-                dynamic xmlMaps = dynWorkbook.XmlMaps;
+            // Use the RootElementName property to get the name of the root element.
+            string rootElementName = firstMap.RootElementName;
 
-                if (xmlMaps != null && xmlMaps.Count > 0)
-                {
-                    // Retrieve the root element name of the first XML map
-                    string rootElementName = xmlMaps[0].RootElementName;
-                    Console.WriteLine("Root element name: " + rootElementName);
-                }
-                else
-                {
-                    Console.WriteLine("No XML maps found in the workbook.");
-                }
-            }
-            catch (Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
-            {
-                // XmlMaps property is not available in this version of Aspose.Cells
-                Console.WriteLine("The loaded Aspose.Cells version does not support XML maps.");
-            }
+            // Output the result.
+            Console.WriteLine("Root element name of the first XML map: " + rootElementName);
         }
         catch (Exception ex)
         {
-            // Catch any unexpected exceptions and display a friendly message
+            // Any unexpected errors are reported here.
             Console.WriteLine("An error occurred: " + ex.Message);
         }
     }

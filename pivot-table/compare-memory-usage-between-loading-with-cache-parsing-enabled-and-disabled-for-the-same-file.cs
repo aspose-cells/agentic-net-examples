@@ -1,80 +1,57 @@
-// Title: How to compare memory usage of loading an XLSX workbook with cache parsing enabled versus disabled using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads the same .xlsx file twice with Aspose.Cells—first using default LoadOptions and then with LoadOptions.MemorySetting set to MemoryPreference—while measuring memory before and after each load and printing the results. | Show a snippet that forces garbage collection, captures GC.GetTotalMemory, and calculates the memory delta for each workbook load to benchmark cache parsing impact. | Demonstrate how to disable internal caching in Aspose.Cells load options and output a side‑by‑side comparison of the memory footprint against the default loading behavior.
-// Common Searches: Aspose.Cells compare memory consumption cache parsing on and off | measure memory impact of disabling cache parsing when loading XLSX in C# | benchmark Aspose.Cells workbook load memory usage with MemorySetting.MemoryPreference | C# how to reduce memory usage of Aspose.Cells by turning off internal cache | difference in RAM usage between default load and memory‑optimized load in Aspose.Cells
-// Tags: Aspose.Cells load options memory setting | disable cache parsing Aspose.Cells | benchmark workbook load memory .NET | memory optimization XLSX loading Aspose.Cells | compare cache parsing memory usage
+// Title: Measure memory usage of Aspose.Cells Workbook loading with default caching vs MemoryPreference setting in C#
+// Common Searches: C# how to measure memory consumption when loading an Excel workbook with Aspose.Cells default options | Aspose.Cells load workbook with MemorySetting.MemoryPreference memory usage comparison | compare Aspose.Cells default load options memory impact versus reduced memory setting | benchmark GC.GetTotalMemory for Aspose.Cells workbook loading with and without cache | C# Aspose.Cells memory usage when disabling cache parsing while opening Excel file
+// Tags: Aspose.Cells workbook loading memory usage | LoadOptions MemorySetting MemoryPreference | Excel file loading memory optimization | GC.GetTotalMemory benchmark Aspose.Cells | disable cache parsing Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using System.Diagnostics;
 
-// // Loads the same XLSX file twice using Aspose.Cells: first with default LoadOptions (cache parsing enabled) and then with LoadOptions.MemorySetting = MemoryPreference (cache disabled). The program forces garbage collection before each load, captures GC.GetTotalMemory, computes the memory delta, and prints the memory used for each scenario in kilobytes.
-class Program
+// The example loads the same Excel file twice using Aspose.Cells for .NET: first with the default LoadOptions (caching enabled) and then with LoadOptions.MemorySetting set to MemoryPreference to lower memory consumption. GC.GetTotalMemory is called before and after each load to calculate the bytes allocated, and the results are printed to the console.
+class MemoryComparison
 {
     static void Main()
     {
         // Path to the Excel file to be loaded
         string filePath = "sample.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException
+        // Ensure the file exists before attempting to load
         if (!File.Exists(filePath))
         {
-            Console.WriteLine($"Error: The file \"{filePath}\" was not found.");
+            Console.WriteLine($"File not found: {filePath}");
             return;
         }
 
         try
         {
             // -------------------------------------------------
-            // Load with default memory settings (cache parsing enabled)
+            // Load with default options (caching enabled by default)
             // -------------------------------------------------
-            var loadOptionsEnabled = new LoadOptions(LoadFormat.Xlsx);
-            // No special settings – default behavior uses internal caching
-
-            // Clean up before measurement
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-            long beforeEnabled = GC.GetTotalMemory(true);
-
-            // Load the workbook using the enabled cache options
-            var workbookEnabled = new Workbook(filePath, loadOptionsEnabled);
-
-            // Measure memory after loading
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-            long afterEnabled = GC.GetTotalMemory(true);
-            long memoryUsedEnabled = afterEnabled - beforeEnabled;
+            var defaultLoadOptions = new LoadOptions(); // default behavior includes caching
+            long memoryBeforeDefault = GC.GetTotalMemory(true);
+            var workbookDefault = new Workbook(filePath, defaultLoadOptions);
+            long memoryAfterDefault = GC.GetTotalMemory(true);
+            long memoryUsedDefault = memoryAfterDefault - memoryBeforeDefault;
 
             // -------------------------------------------------
-            // Load with memory optimization (cache parsing disabled)
+            // Load with reduced memory usage using MemorySetting
             // -------------------------------------------------
-            var loadOptionsDisabled = new LoadOptions(LoadFormat.Xlsx)
+            var reducedLoadOptions = new LoadOptions
             {
-                // Reduce memory usage by disabling internal caching
+                // Prefer lower memory consumption (may affect performance)
                 MemorySetting = MemorySetting.MemoryPreference
             };
+            long memoryBeforeReduced = GC.GetTotalMemory(true);
+            var workbookReduced = new Workbook(filePath, reducedLoadOptions);
+            long memoryAfterReduced = GC.GetTotalMemory(true);
+            long memoryUsedReduced = memoryAfterReduced - memoryBeforeReduced;
 
-            // Clean up before measurement
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-            long beforeDisabled = GC.GetTotalMemory(true);
-
-            // Load the workbook using the disabled cache options
-            var workbookDisabled = new Workbook(filePath, loadOptionsDisabled);
-
-            // Measure memory after loading
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-            long afterDisabled = GC.GetTotalMemory(true);
-            long memoryUsedDisabled = afterDisabled - beforeDisabled;
-
-            // Output the comparison results
-            Console.WriteLine($"Memory used with cache parsing enabled : {memoryUsedEnabled / 1024} KB");
-            Console.WriteLine($"Memory used with cache parsing disabled: {memoryUsedDisabled / 1024} KB");
+            // Output the memory usage comparison
+            Console.WriteLine($"Memory used with default loading : {memoryUsedDefault} bytes");
+            Console.WriteLine($"Memory used with reduced memory : {memoryUsedReduced} bytes");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors during loading or measurement
+            // Handle any runtime exceptions gracefully
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

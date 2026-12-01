@@ -1,51 +1,48 @@
-// Title: How to convert an .xlsx workbook to HTML with embedded chart images using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export Excel workbook to HTML with charts embedded as Base64 | Save Excel file as HTML preserving chart graphics in Aspose.Cells .NET | Convert .xlsx to HTML and embed chart images using HtmlSaveOptions in C# | C# Aspose.Cells generate HTML output with inline chart images | How to embed Excel chart objects in HTML using Aspose.Cells for .NET
-// Tags: Aspose.Cells HtmlSaveOptions ExportImagesAsBase64 | C# export Excel to HTML with embedded charts | Aspose.Cells convert .xlsx to HTML with inline images | HTML output base64 chart images Aspose.Cells | Aspose.Cells chart rendering in HTML
+// Title: Export Excel workbook to HTML with charts saved as external image files using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export workbook to HTML without embedding images | How to save Excel chart images as separate files when converting to HTML with Aspose.Cells | HtmlSaveOptions ExportImagesAsBase64 false example in .NET | Generate HTML from an .xlsx file and keep chart graphics as external PNG files using Aspose.Cells | C# convert Excel to HTML while preserving chart objects as external images
+// Tags: Aspose.Cells HtmlSaveOptions ExportImagesAsBase64 false | C# export Excel to HTML external chart images | Aspose.Cells HTML conversion separate image files | Excel chart image extraction Aspose.Cells .NET | disable Base64 image embedding Aspose.Cells HTML
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Saving;
 
-namespace Example
+// The program verifies the input .xlsx file, loads it with Aspose.Cells, configures HtmlSaveOptions to set ExportImagesAsBase64 = false so charts and other images are saved as separate image files, and then writes the workbook out as an HTML page.
+class Program
 {
-    // Loads an Excel workbook, configures HtmlSaveOptions to embed all images—including charts—as Base64 strings, and saves the result as an HTML file.
-    class ExcelToHtmlWithSvgCharts
+    static void Main()
     {
-        static void Main()
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.html";
+
+        try
         {
-            try
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                // Path to the source Excel file
-                string excelPath = "input.xlsx";
-
-                // Path where the resulting HTML file will be saved
-                string htmlPath = "output.html";
-
-                // Verify that the input file exists
-                if (!File.Exists(excelPath))
-                {
-                    Console.WriteLine($"Input file not found: {excelPath}");
-                    return;
-                }
-
-                // Load the workbook from the Excel file
-                Workbook workbook = new Workbook(excelPath);
-
-                // Configure HTML save options
-                HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
-                {
-                    // Embed images (including charts) directly into the HTML as Base64 strings
-                    ExportImagesAsBase64 = true
-                };
-
-                // Save the workbook as an HTML file with the specified options
-                workbook.Save(htmlPath, htmlOptions);
-                Console.WriteLine($"HTML file saved successfully to: {htmlPath}");
+                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                return;
             }
-            catch (Exception ex)
+
+            // Load the source Excel workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Configure HTML save options
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+                // Save chart and other images as separate files (not embedded as Base64)
+                ExportImagesAsBase64 = false
+            };
+
+            // Export the workbook to HTML using the configured options
+            workbook.Save(outputPath, htmlOptions);
+
+            Console.WriteLine($"Workbook successfully saved as HTML to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            // Catch any unexpected errors and display a friendly message
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

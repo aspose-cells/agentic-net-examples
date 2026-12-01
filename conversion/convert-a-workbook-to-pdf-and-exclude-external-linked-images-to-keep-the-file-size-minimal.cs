@@ -1,53 +1,53 @@
-// Title: Convert Excel workbook to PDF while stripping all pictures using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export Excel to PDF without embedded images | How to remove all pictures from a workbook before PDF conversion in .NET | C# clear worksheet Pictures collection to reduce PDF size with Aspose.Cells | Generate minimal size PDF from Excel by excluding linked images using Aspose.Cells | Aspose.Cells remove external linked images from Excel before saving as PDF
-// Tags: worksheet pictures removal Aspose.Cells | excel to pdf conversion minimal size | clear pictures collection C# Aspose.Cells | exclude embedded images PDF export | optimize PDF output Aspose.Cells
+// Title: Convert an Excel workbook to PDF without embedded pictures using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# remove all worksheet pictures before saving as PDF | How to export Excel to PDF while excluding images with Aspose.Cells .NET | Minimize PDF size from Excel by stripping linked images using Aspose.Cells | Programmatically delete pictures from a workbook in C# prior to PDF conversion | Aspose.Cells save workbook as PDF without external image resources
+// Tags: remove worksheet pictures Aspose.Cells C# | export workbook to PDF without images Aspose.Cells | minimize PDF size Excel Aspose.Cells | strip linked images during Excel to PDF conversion .NET | Aspose.Cells picture removal before PDF export
 
-using Aspose.Cells;
 using System;
-using System.Collections.Generic;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The C# program loads an Excel file with Aspose.Cells, iterates through each worksheet to clear its Pictures collection, and then saves the workbook as a PDF. The resulting PDF omits all embedded or linked images, yielding a smaller file size.
+// The example loads an Excel file with Aspose.Cells, iterates through each worksheet to delete all pictures from the Pictures collection, and then saves the workbook as a PDF, resulting in a smaller PDF that contains no embedded or linked images.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
-
         try
         {
-            // Load the source workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Path to the source Excel file
+            string sourcePath = @"C:\Input\WorkbookWithLinkedImages.xlsx";
 
-            // Iterate through each worksheet and remove all pictures (external linked images cannot be distinguished via API)
+            // Path for the resulting PDF file
+            string pdfPath = @"C:\Output\Workbook_Minimized.pdf";
+
+            // Verify that the source file exists
+            if (!File.Exists(sourcePath))
+            {
+                Console.WriteLine($"Source file not found: {sourcePath}");
+                return;
+            }
+
+            // Ensure the output directory exists
+            string? outputDir = Path.GetDirectoryName(pdfPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                Directory.CreateDirectory(outputDir);
+
+            // Load the workbook
+            Workbook workbook = new Workbook(sourcePath);
+
+            // Remove all pictures from each worksheet (Aspose.Cells does not expose IsLinked property)
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                try
+                // Iterate backwards to safely remove items from the collection
+                for (int i = sheet.Pictures.Count - 1; i >= 0; i--)
                 {
-                    // Remove pictures safely
-                    if (sheet.Pictures.Count > 0)
-                    {
-                        // Clear the collection to avoid index shifting issues
-                        sheet.Pictures.Clear();
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Warning: Could not remove pictures from sheet \"{sheet.Name}\": {ex.Message}");
+                    sheet.Pictures.RemoveAt(i);
                 }
             }
 
-            // Save the workbook as PDF without the pictures
-            workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            // Save the workbook as PDF
+            workbook.Save(pdfPath, SaveFormat.Pdf);
+            Console.WriteLine($"PDF saved successfully to: {pdfPath}");
         }
         catch (Exception ex)
         {

@@ -1,62 +1,58 @@
-// Title: Insert a clickable signature line with a LinkedIn hyperlink into an Excel workbook using Aspose.Cells for .NET
-// Common Searches: how to insert a textbox signature line with a LinkedIn link using Aspose.Cells C# | Aspose.Cells C# add hyperlink to a shape in an .xlsx file | set display text for a hyperlink on a textbox in Excel with Aspose.Cells | create a signed Excel document with a clickable profile link using Aspose.Cells .NET
-// Tags: Aspose.Cells insert textbox hyperlink | C# add hyperlink to shape Excel | Excel signature line textbox Aspose.Cells | Aspose.Cells set hyperlink address on shape | save workbook with linked signature line
+// Title: Insert a signature line with a LinkedIn hyperlink and custom screen tip into an Excel .xlsx file using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# add a signature line with a hyperlink to a LinkedIn profile | how to set a screen tip for a signature line hyperlink in an Excel workbook using Aspose.Cells | C# create signature line shape and assign hyperlink address in .xlsx with Aspose.Cells | add clickable signature line that opens professional profile in Excel via Aspose.Cells | Aspose.Cells example for embedding a URL in a signature line picture shape
+// Tags: add signature line hyperlink Aspose.Cells | signature line picture shape hyperlink .xlsx | set screen tip for Excel signature line Aspose.Cells | embed LinkedIn URL in Excel signature line C# | Aspose.Cells create signature line with hyperlink
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, adds a TextBox shape named "SignatureLine" at row 10 column 2, sets its text to the signer's name, assigns a LinkedIn URL as a clickable hyperlink with a screen tip, centers the text, applies optional line formatting, and saves the file as SignatureLine.xlsx.
-class Program
+namespace SignatureLineHyperlinkDemo
 {
-    static void Main()
+    // Demonstrates how to create a new workbook, add a signature line shape to the first worksheet, attach a LinkedIn URL as a hyperlink with a custom screen tip, and save the result as an .xlsx file using Aspose.Cells for .NET.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            var workbook = new Workbook();
-            var sheet = workbook.Worksheets[0];
+            const string outputPath = "SignatureLineWithHyperlink.xlsx";
 
-            // Position and size for the signature line (row, column, width, height)
-            int row = 10;
-            int column = 2;
-            int width = 200;
-            int height = 50;
-
-            // Add a TextBox shape that will serve as the signature line
-            // Parameters: upperLeftRow, upperLeftColumn, upperLeftRowOffset, upperLeftColumnOffset, height, width
-            var shape = sheet.Shapes.AddTextBox(row, column, 0, 0, height, width);
-            shape.Name = "SignatureLine";
-            shape.Text = "John Doe";
-
-            // Configure hyperlink (read‑only property, set its members)
-            shape.Hyperlink.Address = "https://www.linkedin.com/in/johndoe";
-            shape.Hyperlink.ScreenTip = "View John's professional profile";
-
-            // Optional formatting
-            shape.Line.Weight = 1;
-            // DashStyle enum may not be available in some versions; omit if not supported
-            // shape.Line.DashStyle = Aspose.Cells.Drawing.LineDashStyle.Solid;
-            shape.TextHorizontalAlignment = TextAlignmentType.Center;
-            shape.TextVerticalAlignment = TextAlignmentType.Center;
-
-            // Determine full output path and ensure directory exists
-            string outputPath = "SignatureLine.xlsx";
-            string fullOutputPath = Path.GetFullPath(outputPath);
-            string outputDir = Path.GetDirectoryName(fullOutputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Save the workbook
-            workbook.Save(fullOutputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{fullOutputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Configure the signature line
+                SignatureLine sigLine = new SignatureLine
+                {
+                    Signer = "John Doe",
+                    Title = "Senior Software Engineer",
+                    Email = "john.doe@example.com",
+                    Id = Guid.NewGuid(),
+                    ProviderId = Guid.NewGuid(),
+                    IsLine = true,
+                    AllowComments = true,
+                    ShowSignedDate = true,
+                    Instructions = "Please sign here."
+                };
+
+                // Add the signature line shape (row 2, column 1 – zero‑based)
+                Picture signaturePicture = worksheet.Shapes.AddSignatureLine(2, 1, sigLine);
+
+                // Obtain the shape's hyperlink object and set its properties
+                Hyperlink hyperlink = signaturePicture.Hyperlink;
+                hyperlink.Address = "https://www.linkedin.com/in/johndoe";
+                hyperlink.ScreenTip = "Open John Doe's professional profile";
+
+                // Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Signature line with hyperlink has been added.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the signature line:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

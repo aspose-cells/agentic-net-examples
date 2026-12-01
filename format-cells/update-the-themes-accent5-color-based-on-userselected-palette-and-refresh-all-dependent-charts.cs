@@ -1,89 +1,57 @@
-// Title: Change the Accent5 color of an Excel workbook theme and refresh dependent charts with Aspose.Cells for .NET
-// Common Searches: how to set the Accent5 theme color in an existing .xlsx using Aspose.Cells C# | update Excel theme palette programmatically and refresh charts with Aspose.Cells .NET | use reflection to modify the theme ColorScheme Accent5 property in older Aspose.Cells versions | recalculate workbook to refresh charts after changing theme colors in Aspose.Cells | save a workbook after changing the theme accent color with Aspose.Cells for .NET
-// Tags: Aspose.Cells set theme Accent5 color | Excel theme palette update .NET | refresh charts after theme change Aspose.Cells | reflection modify theme ColorScheme Aspose.Cells | recalculate formulas to refresh charts Aspose.Cells
+// Title: Set the Accent5 color of an Excel workbook’s theme and refresh dependent charts using Aspose.Cells for .NET
+// Common Searches: c# asp.net change excel theme accent5 color with aspose.cells | how to update excel theme palette and refresh linked charts programmatically | asp.net modify workbook theme color and recalculate charts using aspose.cells | apply custom accent5 shade to excel file and refresh charts in .net | update excel theme colors dynamically and refresh dependent visuals with aspose.cells
+// Tags: set workbook theme accent5 color Aspose.Cells | update excel theme palette C# | refresh charts after theme modification Aspose.Cells | apply custom theme color to Excel workbook .NET | save workbook with modified theme Aspose.Cells
 
 using System;
 using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 
-namespace UpdateThemeAccent5App
+// The example loads an existing Excel workbook, changes its theme Accent5 color to a user‑specified System.Drawing.Color via Workbook.SetThemeColor, ensures the output directory exists, saves the modified file, and logs any errors. Updating the theme automatically refreshes charts that depend on the theme colors.
+class ThemeUpdater
 {
-    // The example loads an existing workbook, uses reflection to set the Theme's ColorScheme Accent5 property to a custom Color, recalculates formulas to ensure all charts reflect the new theme, and saves the updated workbook.
-    class UpdateThemeAccent5
+    // Updates the workbook's theme Accent5 color.
+    public static void UpdateAccent5(string inputFilePath, string outputFilePath, Color newAccent5Color)
     {
-        static void Main()
+        try
         {
-            try
-            {
-                string inputPath = "input.xlsx";
-                string outputPath = "output.xlsx";
+            // Verify the source file exists.
+            if (!File.Exists(inputFilePath))
+                throw new FileNotFoundException($"Input file not found: {inputFilePath}");
 
-                // Verify input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
+            // Load the existing workbook.
+            Workbook workbook = new Workbook(inputFilePath);
 
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
+            // Set the Accent5 color in the theme.
+            workbook.SetThemeColor(ThemeColorType.Accent5, newAccent5Color);
 
-                // User‑selected color for Accent5
-                Color userSelectedColor = Color.FromArgb(255, 100, 150, 200);
+            // Ensure the destination directory exists.
+            string destDir = Path.GetDirectoryName(outputFilePath);
+            if (!string.IsNullOrEmpty(destDir) && !Directory.Exists(destDir))
+                Directory.CreateDirectory(destDir);
 
-                // Attempt to update the theme's Accent5 color if the Theme object is available
-                try
-                {
-                    // In newer Aspose.Cells versions Workbook.Theme returns a Theme object.
-                    // If the property is a string (older versions), this block will be skipped.
-                    var theme = workbook.Theme;
-                    if (theme != null && theme.GetType().GetProperty("ColorScheme") != null)
-                    {
-                        // Use reflection to set Accent5 without breaking compilation on older versions
-                        var colorScheme = theme.GetType().GetProperty("ColorScheme")?.GetValue(theme);
-                        if (colorScheme != null)
-                        {
-                            var accent5Prop = colorScheme.GetType().GetProperty("Accent5");
-                            if (accent5Prop != null && accent5Prop.CanWrite)
-                            {
-                                accent5Prop.SetValue(colorScheme, userSelectedColor);
-                                Console.WriteLine("Accent5 color updated in the theme.");
-                            }
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Theme update skipped: {ex.Message}");
-                }
-
-                // Refresh charts – Aspose.Cells updates chart appearance automatically on Save.
-                // If explicit refresh is needed, recalculate the workbook.
-                try
-                {
-                    workbook.CalculateFormula();
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Chart refresh skipped: {ex.Message}");
-                }
-
-                // Ensure output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+            // Save the modified workbook.
+            workbook.Save(outputFilePath);
         }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error updating theme: {ex.Message}");
+        }
+    }
+
+    // Example usage.
+    static void Main()
+    {
+        // Path to the source workbook.
+        string sourcePath = @"C:\Docs\Sample.xlsx";
+
+        // Path where the updated workbook will be saved.
+        string destinationPath = @"C:\Docs\Sample_Updated.xlsx";
+
+        // User‑selected palette color for Accent5 (e.g., a shade of teal).
+        Color userSelectedAccent5 = Color.FromArgb(0, 128, 128);
+
+        // Perform the update.
+        UpdateAccent5(sourcePath, destinationPath, userSelectedAccent5);
     }
 }

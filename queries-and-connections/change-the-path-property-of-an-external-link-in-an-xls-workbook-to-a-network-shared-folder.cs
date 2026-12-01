@@ -1,69 +1,85 @@
-// Title: How to change the SourceFullName of external workbook links to a UNC network share in an XLS file using Aspose.Cells for .NET
-// AI Prompts: Write C# code that opens an .xls workbook with Aspose.Cells, enumerates its Worksheets.ExternalLinks collection, and updates each link's SourceFullName to a given UNC path. | Demonstrate using .NET reflection to set the read‑only SourceFullName property of an Aspose.Cells ExternalLink object to a network shared folder location.
-// Common Searches: C# Aspose.Cells change external link source to UNC path in .xls workbook | How to update external workbook references to a network share using Aspose.Cells | Set SourceFullName property for external links in legacy Excel file with Aspose.Cells | Programmatically modify external link paths in Excel XLS files via .NET | Using reflection to edit Aspose.Cells external link target folder
-// Tags: Aspose.Cells set external link UNC path | C# modify external workbook reference in XLS | update external link source for legacy Excel file | reflection assign SourceFullName Aspose.Cells | network share path for Excel external link
+// Title: Update external link DataSource to a network UNC path in an XLS workbook using Aspose.Cells for .NET
+// Common Searches: how to change the DataSource of external links in an XLS file with Aspose.Cells C# | set network UNC path for Excel external links in a .xls workbook using Aspose.Cells | adjust workbook AbsolutePath for relative external references in C# Aspose.Cells | save modified XLS workbook after updating external link paths with Aspose.Cells | C# code to iterate ExternalLinkCollection and modify link paths in an Excel 97-2003 file
+// Tags: external link DataSource update Aspose.Cells | network UNC path for Excel external links C# | workbook AbsolutePath configuration Aspose.Cells | save XLS workbook after external link modification | iterate ExternalLinkCollection to change paths
 
-using Aspose.Cells;
 using System;
 using System.IO;
-using System.Reflection;
+using Aspose.Cells;
 
-// The example loads an .xls workbook, accesses its ExternalLinkCollection, uses reflection to assign a new UNC network share path to each link's SourceFullName property, and saves the updated workbook.
-class Program
+namespace ChangeExternalLinkPath
 {
-    static void Main()
+    // The example loads an XLS workbook, enumerates its ExternalLinkCollection, replaces each link's DataSource with a specified network UNC path, sets the workbook's AbsolutePath to the UNC folder for relative reference resolution, ensures the output directory exists, and saves the updated workbook in Excel97To2003 format using Aspose.Cells for .NET.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xls";
-
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // New network shared folder path for the external link
-            string newNetworkPath = @"\\Server\SharedFolder\ExternalFile.xlsx";
-
-            // Update the source file name of each external workbook link
-            ExternalLinkCollection externalLinks = workbook.Worksheets.ExternalLinks;
-            foreach (ExternalLink link in externalLinks)
-            {
-                // Use reflection to set SourceFullName if the property exists
-                PropertyInfo prop = link.GetType().GetProperty("SourceFullName", BindingFlags.Public | BindingFlags.Instance);
-                if (prop != null && prop.CanWrite)
+                // Validate arguments
+                if (args.Length != 3)
                 {
-                    try
+                    Console.WriteLine("Usage: ChangeExternalLinkPath <sourceWorkbookPath> <newNetworkPath> <outputWorkbookPath>");
+                    return;
+                }
+
+                string sourceWorkbookPath = args[0];
+                string newNetworkPath = args[1];
+                string outputWorkbookPath = args[2];
+
+                // Verify source workbook exists
+                if (!File.Exists(sourceWorkbookPath))
+                {
+                    Console.WriteLine($"Error: Source workbook not found at \"{sourceWorkbookPath}\"");
+                    return;
+                }
+
+                // Load the workbook (XLS format is automatically detected)
+                Workbook workbook = new Workbook(sourceWorkbookPath);
+
+                // Access the collection of external links
+                ExternalLinkCollection externalLinks = workbook.Worksheets.ExternalLinks;
+
+                if (externalLinks == null || externalLinks.Count == 0)
+                {
+                    Console.WriteLine("The workbook does not contain any external links.");
+                }
+                else
+                {
+                    Console.WriteLine($"Found {externalLinks.Count} external link(s). Updating their paths...");
+
+                    for (int i = 0; i < externalLinks.Count; i++)
                     {
-                        prop.SetValue(link, newNetworkPath);
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Failed to set SourceFullName for a link: {ex.Message}");
+                        // Update the external link path to the provided network UNC path.
+                        externalLinks[i].DataSource = newNetworkPath;
+                        Console.WriteLine($"External link #{i + 1} path set to \"{newNetworkPath}\"");
                     }
                 }
-            }
 
-            // Ensure the output directory exists
-            string outputPath = "output.xls";
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Set the workbook's AbsolutePath to help resolve relative references, if any.
+                string networkFolder = Path.GetDirectoryName(newNetworkPath);
+                if (!string.IsNullOrEmpty(networkFolder))
+                {
+                    workbook.AbsolutePath = networkFolder;
+                    Console.WriteLine($"Workbook.AbsolutePath set to \"{networkFolder}\"");
+                }
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputWorkbookPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the modified workbook. Use Excel97To2003 for XLS format.
+                workbook.Save(outputWorkbookPath, SaveFormat.Excel97To2003);
+                Console.WriteLine($"Workbook saved successfully to \"{outputWorkbookPath}\"");
+            }
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

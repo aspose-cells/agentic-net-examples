@@ -1,54 +1,88 @@
-// Title: Load an Excel workbook, iterate through all used cells, and save it unchanged using Aspose.Cells for .NET
-// Common Searches: how to load an Excel file and loop through its used range with Aspose.Cells in C# | Aspose.Cells C# iterate over all worksheets and cells without modifying styles | checking if an Excel file exists before opening it with Aspose.Cells in .NET | save a workbook after processing cells using Aspose.Cells for .NET | read and write Excel workbook while preserving original formatting with Aspose.Cells C#
-// Tags: Aspose.Cells load workbook C# | Aspose.Cells iterate used cells | Aspose.Cells save workbook .NET | C# verify Excel file existence before loading | Aspose.Cells preserve cell formatting on save | process worksheet cells with Aspose.Cells C#
+// Title: How to disable workbook theme and convert all themed cell colors to explicit RGB values in an Excel file using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# replace theme colors with actual RGB values in a workbook | remove theme color references from Excel cells using Aspose.Cells .NET | convert themed background and foreground colors to explicit colors in C# Aspose.Cells | disable theme usage when saving an Excel file with Aspose.Cells | iterate through cells to change theme colors to solid colors Aspose.Cells
+// Tags: convert theme colors to explicit RGB Aspose.Cells | disable workbook theme Aspose.Cells | replace themed cell colors .NET | Aspose.Cells cell style theme conversion | save workbook without theme colors Aspose.Cells
 
 using System;
+using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 
-// The example checks for the presence of 'input.xlsx', loads it into an Aspose.Cells Workbook, loops through every worksheet and each cell within the used range (MaxDataRow/MaxDataColumn), and then saves the workbook as 'output.xlsx' without altering any cell data or formatting.
-class Program
+namespace ThemeConversionExample
 {
-    static void Main()
+    // The example loads an XLSX workbook, disables theme usage, iterates through every worksheet and used cell, detects any foreground or background theme colors, replaces them with the corresponding explicit RGB colors obtained from the workbook's theme, clears the theme references, applies the updated style, and saves the workbook as a new XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Input and output file paths (adjust as needed)
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Ensure the input file exists
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
+                Console.WriteLine($"Input file not found: '{inputPath}'.");
                 return;
             }
 
-            // Load the workbook
-            var workbook = new Workbook(inputPath);
-
-            // Iterate through each worksheet and its used cells
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
-                Cells cells = sheet.Cells;
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-                for (int row = 0; row <= cells.MaxDataRow; row++)
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    for (int col = 0; col <= cells.MaxDataColumn; col++)
+                    Cells cells = sheet.Cells;
+
+                    // Iterate through all used cells in the worksheet
+                    foreach (Cell cell in cells)
                     {
-                        // Access each cell (no theme conversion needed for this version)
-                        Cell cell = cells[row, col];
-                        // Placeholder for any future cell processing
+                        // Retrieve the current style of the cell
+                        Style style = cell.GetStyle();
+                        bool styleChanged = false;
+
+                        // Convert foreground theme color to explicit color
+                        ThemeColor fgTheme = style.ForegroundThemeColor;
+                        if (fgTheme != null)
+                        {
+                            // Get the base theme color (ignoring tint for simplicity)
+                            Color explicitFg = workbook.GetThemeColor(fgTheme.ColorType);
+                            style.ForegroundColor = explicitFg;
+                            // Clear the theme reference
+                            style.ForegroundThemeColor = null;
+                            styleChanged = true;
+                        }
+
+                        // Convert background theme color to explicit color
+                        ThemeColor bgTheme = style.BackgroundThemeColor;
+                        if (bgTheme != null)
+                        {
+                            // Get the base theme color (ignoring tint for simplicity)
+                            Color explicitBg = workbook.GetThemeColor(bgTheme.ColorType);
+                            style.BackgroundColor = explicitBg;
+                            // Clear the theme reference
+                            style.BackgroundThemeColor = null;
+                            styleChanged = true;
+                        }
+
+                        // Apply the updated style back to the cell if any conversion happened
+                        if (styleChanged)
+                        {
+                            cell.SetStyle(style);
+                        }
                     }
                 }
-            }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Save the modified workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

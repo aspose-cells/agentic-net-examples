@@ -1,56 +1,84 @@
-// Title: How to retrieve all TextBox controls from an Excel worksheet and output their row/column positions using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code using Aspose.Cells to load an existing .xlsx file, iterate through the worksheet's Shapes collection, filter for TextBox objects, and print each TextBox's UpperLeftRow and UpperLeftColumn values. | Show an example that extracts the cell indices of every TextBox shape in the first sheet of a workbook without modifying the file, using Aspose.Cells for .NET. | Provide a C# snippet that logs the name, type, and cell position (row and column) of all TextBox controls in an Excel worksheet, handling missing files gracefully.
-// Common Searches: Aspose.Cells C# get coordinates of TextBox shapes in Excel worksheet | How to list TextBox controls and their cell positions using Aspose.Cells .NET | Read‑only mode retrieve textbox row and column indices from .xlsx with Aspose.Cells | Filter worksheet shapes for TextBox and output UpperLeftRow UpperLeftColumn Aspose.Cells | C# Aspose.Cells example to enumerate TextBox objects in a sheet
-// Tags: Aspose.Cells filter TextBox shapes C# | extract textbox positions Excel .NET | enumerate worksheet shapes Aspose.Cells | read-only workbook shape extraction C# | output shape cell indices Aspose.Cells
+// Title: How to retrieve positions, sizes, and placement of all TextBox shapes in an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# list all TextBox shapes on a worksheet and get their row and column indices | How to read the width and height of Excel TextBox objects using Aspose.Cells .NET | C# code to output TextBox placement and coordinates from an .xlsx file with Aspose.Cells | Retrieve TextBox collection and print upper‑left cell indices in Aspose.Cells for .NET | Extract TextBox properties such as text, size, and placement from a workbook using Aspose.Cells
+// Tags: Aspose.Cells textbox position extraction | Aspose.Cells textbox size retrieval | C# enumerate worksheet TextBox collection | Aspose.Cells get textbox placement property | Aspose.Cells retrieve textbox row column indices
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// Loads an Excel workbook, iterates through the Shapes collection of the first worksheet, filters for TextBox objects, and writes each TextBox's name, type, UpperLeftRow, UpperLeftColumn, width, and height to the console.
-class Program
+namespace TextBoxPositionExtractor
 {
-    static void Main()
+    // The example loads an Excel workbook with Aspose.Cells, accesses the first worksheet, enumerates its TextBoxCollection, and prints each TextBox's text, upper‑left row and column, width, height (pixels), and placement setting.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Determine the input workbook path.
+            string workbookPath;
+            if (args.Length > 0 && File.Exists(args[0]))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
+                workbookPath = args[0];
+            }
+            else
+            {
+                // Default file name in the executable directory.
+                workbookPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "input.xlsx");
+                if (!File.Exists(workbookPath))
+                {
+                    Console.Error.WriteLine("Error: No input workbook found. Provide a valid path as a command‑line argument or place 'input.xlsx' beside the executable.");
+                    return;
+                }
             }
 
-            // Load the workbook (read‑only operation)
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Iterate through all shapes in the worksheet
-            foreach (Shape shape in sheet.Shapes)
+            try
             {
-                // Output basic shape information
-                Console.WriteLine($"Shape Name: {shape.Name}");
-                Console.WriteLine($"Shape Type: {shape.Type}");
+                // Load the workbook.
+                Workbook workbook = new Workbook(workbookPath);
 
-                // Position details (row/column)
-                Console.WriteLine($"Upper Left Row: {shape.UpperLeftRow}, Column: {shape.UpperLeftColumn}");
+                // Choose the first worksheet (modify if a specific sheet is required).
+                Worksheet worksheet = workbook.Worksheets[0];
+                Console.WriteLine($"Processing worksheet: \"{worksheet.Name}\"");
 
-                // Width and height (in pixels)
-                Console.WriteLine($"Width (pixels): {shape.Width}, Height (pixels): {shape.Height}");
-                Console.WriteLine();
+                // Retrieve the collection of TextBox objects.
+                TextBoxCollection textBoxes = worksheet.TextBoxes;
+
+                if (textBoxes.Count == 0)
+                {
+                    Console.WriteLine("No TextBox controls were found on this worksheet.");
+                    return;
+                }
+
+                Console.WriteLine($"Found {textBoxes.Count} TextBox(es).");
+
+                // Iterate through each TextBox and output its position and size.
+                for (int i = 0; i < textBoxes.Count; i++)
+                {
+                    TextBox tb = textBoxes[i];
+
+                    // Position properties (row/column indices).
+                    int upperRow = tb.UpperLeftRow;
+                    int upperColumn = tb.UpperLeftColumn;
+
+                    // Size properties (in pixels).
+                    int heightPixels = tb.Height;
+                    int widthPixels = tb.Width;
+
+                    Console.WriteLine($"TextBox #{i + 1}:");
+                    Console.WriteLine($"  Text               : \"{tb.Text}\"");
+                    Console.WriteLine($"  UpperLeftRow       : {upperRow}");
+                    Console.WriteLine($"  UpperLeftColumn    : {upperColumn}");
+                    Console.WriteLine($"  Width (pixels)     : {widthPixels}");
+                    Console.WriteLine($"  Height (pixels)    : {heightPixels}");
+                    Console.WriteLine($"  Placement          : {tb.Placement}");
+                    Console.WriteLine();
+                }
             }
-
-            // No saving required for this read‑only operation
-        }
-        catch (Exception ex)
-        {
-            // Handle unexpected exceptions gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"An exception occurred while processing the workbook: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

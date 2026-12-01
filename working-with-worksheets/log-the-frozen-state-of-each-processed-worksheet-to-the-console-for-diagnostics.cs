@@ -1,54 +1,118 @@
-// Title: Log freeze‑pane settings of each worksheet in an Excel workbook using Aspose.Cells for .NET
-// AI Prompts: Give me C# code that iterates through all worksheets in a Workbook and prints each sheet's frozen row and column indices using Aspose.Cells. | Create a method that reads the FreezePanes.RowSplit and FreezePanes.ColumnSplit values for every worksheet and writes them to the console for diagnostics. | Show how to safely log worksheet freeze‑pane information when some sheets have no frozen panes in Aspose.Cells.
-// Common Searches: how to retrieve freeze pane rows and columns with Aspose.Cells in C# | Aspose.Cells .NET log freeze pane configuration of each worksheet | C# print worksheet freeze pane details to console using Aspose.Cells | diagnostic logging of frozen rows/columns in Excel workbooks with Aspose.Cells
-// Tags: Aspose.Cells read freeze pane settings | C# log worksheet freeze pane state | Aspose.Cells iterate worksheets for diagnostics | console output freeze pane information Aspose.Cells
+// Title: How to log freeze pane settings of each worksheet to the console using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells read frozen pane coordinates from all worksheets | Aspose.Cells get PaneState and frozen rows/columns for each sheet | log worksheet freeze pane information to console in .NET | diagnose frozen panes in an Excel workbook using Aspose.Cells API | retrieve freeze pane details with Worksheet.GetFreezedPanes in C#
+// Tags: Aspose.Cells Worksheet.GetFreezedPanes usage | Aspose.Cells PaneState inspection | log worksheet freeze pane details C# | diagnostic freeze panes Aspose.Cells | Excel workbook freeze pane diagnostics .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel file with Aspose.Cells, verifies the input, iterates through every worksheet, and writes each sheet's name along with its frozen row and column indices to the console for diagnostic purposes, then saves the workbook while handling load and save errors.
-class Program
+namespace FreezePaneDiagnostics
 {
-    static void Main()
+    // The example loads an Excel workbook (from a file path or a generated sample), iterates through every worksheet, and writes to the console the worksheet name, PaneState, presence of frozen panes, and detailed freeze coordinates (row, column, frozen rows, frozen columns) using Worksheet.PaneState and Worksheet.GetFreezedPanes. An optional output path can be provided to save the workbook after diagnostics.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        /// <param name="args">
+        /// Optional command‑line arguments.
+        /// args[0] – path to an existing Excel file to process.
+        /// args[1] – (optional) path where the workbook will be saved after processing.
+        /// </param>
+        static void Main(string[] args)
+        {
+            try
+            {
+                Workbook workbook;
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
+                if (args.Length > 0 && File.Exists(args[0]))
+                {
+                    // Load workbook from the supplied file path.
+                    Console.WriteLine($"Loading workbook from \"{args[0]}\"...");
+                    workbook = new Workbook(args[0]);
+                }
+                else
+                {
+                    // No valid input file supplied – create a sample workbook.
+                    Console.WriteLine("No valid input file supplied. Creating a sample workbook for demonstration.");
+                    workbook = CreateSampleWorkbook();
+                }
+
+                // Iterate through all worksheets and log their frozen state.
+                Console.WriteLine("\n--- Freeze Pane Diagnostics ---");
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    LogFreezeState(sheet);
+                }
+
+                // If an output path is provided, save the workbook.
+                if (args.Length > 1)
+                {
+                    string outputPath = args[1];
+                    Console.WriteLine($"\nSaving workbook to \"{outputPath}\"...");
+                    workbook.Save(outputPath);
+                }
+
+                Console.WriteLine("\nProcessing completed successfully.");
+            }
+            catch (Exception ex)
+            {
+                // Do not hide failures – report the full exception.
+                Console.Error.WriteLine($"ERROR: {ex.GetType().Name} - {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+                Environment.Exit(1);
+            }
         }
 
-        Workbook workbook;
-        try
+        /// <summary>
+        /// Logs the frozen pane information for a single worksheet.
+        /// </summary>
+        /// <param name="worksheet">The worksheet to inspect.</param>
+        private static void LogFreezeState(Worksheet worksheet)
         {
-            // Load the workbook
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return;
+            // Retrieve the high‑level pane state (enum) and the detailed freeze information.
+            PaneStateType paneState = worksheet.PaneState;
+            bool hasFreeze = worksheet.GetFreezedPanes(
+                out int row,
+                out int column,
+                out int frozenRows,
+                out int frozenColumns);
+
+            Console.WriteLine($"Worksheet \"{worksheet.Name}\":");
+            Console.WriteLine($"  PaneState          : {paneState}");
+            Console.WriteLine($"  HasFreezePanes     : {hasFreeze}");
+
+            if (hasFreeze)
+            {
+                Console.WriteLine($"  Freeze Position    : Row={row}, Column={column}");
+                Console.WriteLine($"  Frozen Rows Count  : {frozenRows}");
+                Console.WriteLine($"  Frozen Columns Count: {frozenColumns}");
+            }
         }
 
-        // Iterate through each worksheet and log its name (freeze state APIs not available in this version)
-        foreach (Worksheet sheet in workbook.Worksheets)
+        /// <summary>
+        /// Creates a sample workbook with two worksheets:
+        ///   - Sheet1 has frozen panes (first row and first column).
+        ///   - Sheet2 has no frozen panes.
+        /// </summary>
+        /// <returns>A populated Workbook instance.</returns>
+        private static Workbook CreateSampleWorkbook()
         {
-            Console.WriteLine($"Worksheet '{sheet.Name}' processed.");
-        }
+            Workbook wb = new Workbook();
 
-        try
-        {
-            // Save the workbook (optional if no changes were made)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error saving workbook: {ex.Message}");
+            // Worksheet 1 – with frozen panes.
+            Worksheet ws1 = wb.Worksheets[0];
+            ws1.Name = "FrozenDemo";
+            ws1.Cells["A1"].PutValue("Header");
+            ws1.Cells["A2"].PutValue("Data 1");
+            ws1.Cells["B2"].PutValue("Data 2");
+            // Freeze first row and first column (cell B2 is the top‑left visible cell after freeze).
+            ws1.FreezePanes(1, 1, 1, 1);
+
+            // Worksheet 2 – without frozen panes.
+            Worksheet ws2 = wb.Worksheets.Add("NoFreeze");
+            ws2.Cells["A1"].PutValue("Just some data");
+            ws2.Cells["B1"].PutValue(123);
+            ws2.Cells["C1"].PutValue(DateTime.Now);
+
+            return wb;
         }
     }
 }

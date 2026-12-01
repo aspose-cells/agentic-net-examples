@@ -1,50 +1,59 @@
-// Title: Load an XLSX workbook, hide column B on every worksheet, and save the modified file using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that opens an existing XLSX file with Aspose.Cells, iterates through each worksheet, hides the second column, and writes the result to a new file. | Show how to use Aspose.Cells Workbook and Worksheet objects to conceal column B across all sheets and then save the workbook. | Explain how to verify the input file, hide the second column, and handle exceptions while processing an Excel workbook with Aspose.Cells in C#.
-// Common Searches: how to hide column B in every worksheet using Aspose.Cells C# | Aspose.Cells hide second column across all sheets and save workbook | C# load Excel file, hide column, and export with Aspose.Cells | display formulas not supported Aspose.Cells version hide column example
-// Tags: Aspose.Cells hide second column across worksheets | Aspose.Cells workbook load and save XLSX | Aspose.Cells iterate worksheets C# | Aspose.Cells formula display limitation | C# hide Excel column with Aspose.Cells
+// Title: Load an Excel workbook, hide column B in every worksheet, and save the file with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# hide column B in all worksheets | C# example to load an .xlsx, hide second column, and save using Aspose.Cells | How to hide a specific column across multiple sheets with Aspose.Cells .NET | Workaround for displaying formulas when ShowFormula is unavailable in Aspose.Cells | Ensure output folder exists before saving workbook with Aspose.Cells C#
+// Tags: hide column index Aspose.Cells C# | iterate worksheets hide column Aspose.Cells | load workbook modify hide column save Aspose.Cells | formula display workaround Aspose.Cells .NET | create output directory Aspose.Cells save
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// Loads an existing XLSX workbook, attempts to show formulas (unsupported in the current Aspose.Cells version), hides column B (index 1) on every worksheet, and saves the modified workbook to a new file.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The C# program loads an existing Excel file using Aspose.Cells, iterates through each worksheet to hide column B (the second column), ensures the target output directory exists, and saves the modified workbook. It also notes that the ShowFormula property is not available in the current version and suggests a workaround for displaying formulas.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main()
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" was not found.");
-                return;
+                const string inputPath = "input.xlsx";
+                const string outputPath = "output.xlsx";
+
+                // Verify that the input file exists
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
+
+                // Load the workbook from the input file
+                var workbook = new Workbook(inputPath);
+
+                // NOTE: The ShowFormula property is not available in this version of Aspose.Cells.
+                // If displaying formulas is required, consider using alternative approaches such as
+                // iterating cells and retrieving their Formula property.
+
+                // Process each worksheet in the workbook
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Hide the second column (zero‑based index 1)
+                    sheet.Cells.HideColumn(1);
+                }
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the modified workbook to the output file
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to {outputPath}");
             }
-
-            // Load the workbook from the existing file
-            Workbook workbook = new Workbook(inputPath);
-
-            // NOTE: The ShowFormula setting is not available in the current Aspose.Cells version.
-            // If needed, upgrade the library or use an alternative approach.
-
-            // Process each worksheet in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            catch (Exception ex)
             {
-                // Hide the second column (zero‑based index 1)
-                sheet.Cells.HideColumn(1);
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Save the modified workbook to a new file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,56 +1,28 @@
-// Title: Remove all empty rows from the first worksheet of an XLSX file using Aspose.Cells for .NET with DeleteOptions.UpdateReference enabled
-// AI Prompts: Generate C# code that opens an XLSX workbook with Aspose.Cells, deletes blank rows on the first sheet while keeping formulas updated, and saves the result. | Show how to configure DeleteOptions.UpdateReference = true and pass it to Cells.DeleteBlankRows in a .NET application. | Create a robust C# example that checks for the input file, removes empty rows from the first worksheet, handles exceptions, and writes the output file.
-// Common Searches: Aspose.Cells C# delete blank rows first worksheet update references | How to keep formulas intact when removing empty rows with Aspose.Cells .NET | DeleteBlankRows with DeleteOptions.UpdateReference true example in C# | Remove empty rows from an Excel sheet using Aspose.Cells and preserve cell references | C# code to delete blank rows in the first worksheet of an XLSX file using Aspose.Cells
-// Tags: Aspose.Cells DeleteBlankRows with DeleteOptions | update references after row deletion .NET | remove empty rows first worksheet XLSX | preserve formulas Aspose.Cells DeleteBlankRows | C# Aspose.Cells blank row removal
+// Title: Delete blank rows on the first worksheet with DeleteOptions.UpdateReference = true using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# delete blank rows on first sheet and keep formulas | DeleteBlankRows method with UpdateReference true example in .NET | How to remove empty rows from a worksheet while updating cell references using Aspose.Cells | C# code to delete completely blank rows in the first worksheet with DeleteOptions | Preserve formula references after deleting rows in Aspose.Cells workbook
+// Tags: DeleteBlankRows DeleteOptions UpdateReference | first worksheet blank row removal Aspose.Cells | preserve formulas after row deletion .NET | Aspose.Cells remove empty rows C# | cell reference update on row deletion
 
-using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The example loads an Excel workbook, accesses the first worksheet, configures DeleteOptions to update cell references, deletes all fully blank rows on that sheet, and saves the modified file.
+class Program
 {
-    // Loads input.xlsx, deletes all blank rows on the first worksheet with DeleteOptions.UpdateReference set to true to keep formulas and references correct, saves the modified workbook as output.xlsx, and includes file‑existence checking and exception handling.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
-        {
-            // Define input and output file paths
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+        // Load the workbook (replace with your actual file path)
+        Workbook workbook = new Workbook("input.xlsx");
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+        // Access the first worksheet (index 0)
+        Worksheet sheet = workbook.Worksheets[0];
 
-            try
-            {
-                // Load the workbook from the input file
-                Workbook workbook = new Workbook(inputPath);
+        // Configure delete options to update cell references after deletion
+        DeleteOptions deleteOptions = new DeleteOptions();
+        deleteOptions.UpdateReference = true;
 
-                // Get the first worksheet (index 0)
-                Worksheet firstSheet = workbook.Worksheets[0];
+        // Delete all completely blank rows in the first worksheet
+        sheet.Cells.DeleteBlankRows(deleteOptions);
 
-                // Configure delete options to update references after deletion
-                DeleteOptions deleteOptions = new DeleteOptions
-                {
-                    UpdateReference = true
-                };
-
-                // Delete all blank rows on the first worksheet using the specified options
-                firstSheet.Cells.DeleteBlankRows(deleteOptions);
-
-                // Save the modified workbook to the output file
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                // Handle any runtime errors gracefully
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
-        }
+        // Save the modified workbook (replace with your desired output path)
+        workbook.Save("output.xlsx");
     }
 }

@@ -1,14 +1,13 @@
-// Title: Insert a 3‑D column chart into an Aspose.Cells worksheet with C# and set its data source and appearance
-// AI Prompts: Create a 3‑D column chart on the first worksheet, bind the series to cells B2:C4, use A2:A4 for category labels, set the chart title to "Sales Overview", and apply a light gray plot‑area background using Aspose.Cells in C#. | Replace the existing chart data range with D2:E5, change the plot‑area background to LightBlue, and save the workbook as UpdatedChart.xlsx with Aspose.Cells C#.
-// Common Searches: aspnet how to add a three dimensional column chart to a worksheet with Aspose.Cells | c# Aspose.Cells set chart series range and category axis for 3D column chart | changing plot area background color of a chart in Aspose.Cells .NET | save workbook with embedded 3D column chart using Aspose.Cells C# example
-// Tags: Aspose.Cells create 3D column visualization | C# define chart data source Aspose.Cells | Aspose.Cells configure chart headings | Aspose.Cells modify chart visual style | Aspose.Cells save workbook with embedded chart
+// Title: How to add a three‑dimensional column chart to an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: how to add a 3d column chart to an Excel file with Aspose.Cells C# | Aspose.Cells C# example for creating a three dimensional column chart | setting data source for a 3D column chart using Aspose.Cells .NET | Aspose.Cells chart title and series configuration in C# | saving an Excel workbook with a 3D column chart using Aspose.Cells
+// Tags: Aspose.Cells create 3D column chart | C# set chart series range Aspose.Cells | Aspose.Cells define chart categories | Aspose.Cells position chart on worksheet | Aspose.Cells save workbook with chart
 
+using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
-using System.Drawing;
 
-// The program creates a new workbook, populates sample data in A1:C4, inserts a 3‑D column chart covering rows 5‑25 and columns 0‑10, sets the title to "3D Column Chart", binds the series to B2:C4 with categories from A2:A4, applies a light‑gray plot‑area background, and saves the file as ThreeDColumnChart.xlsx.
+// The sample creates a new workbook, fills it with sample data, adds a three‑dimensional column chart at a specified location, assigns the series values and category labels, sets a chart title, and saves the file as ThreeDColumnChart.xlsx.
 class Program
 {
     static void Main()
@@ -18,11 +17,12 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Get the first worksheet and rename it
+            // Get the first worksheet where the chart will be placed
             Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "DataSheet";
 
-            // Populate sample data for the chart
+            // -------------------------------------------------
+            // Prepare sample data for the chart
+            // -------------------------------------------------
             sheet.Cells["A1"].PutValue("Category");
             sheet.Cells["B1"].PutValue("Series1");
             sheet.Cells["C1"].PutValue("Series2");
@@ -38,30 +38,28 @@ class Program
             sheet.Cells["C2"].PutValue(15);
             sheet.Cells["C3"].PutValue(25);
             sheet.Cells["C4"].PutValue(35);
+            // -------------------------------------------------
 
-            // Insert a three‑dimensional column chart
-            // Parameters: chart type, upper-left row, upper-left column, lower-right row, lower-right column
-            int chartIndex = sheet.Charts.Add(ChartType.Column3D, 5, 0, 25, 10);
-            Chart chart = sheet.Charts[chartIndex];
+            // Add a three‑dimensional column chart to the worksheet
+            // Note: In some Aspose.Cells versions the Add method expects the ChartType as the first argument.
+            int chartIdx = sheet.Charts.Add(ChartType.Column3D, 5, 0, 400, 600);
+            Chart chart = sheet.Charts[chartIdx];
 
-            // Set chart title
-            chart.Title.Text = "3D Column Chart";
-
-            // Define the data range for the series (B2:C4) and enable categories
+            // Define the data range for the series (values) and categories (labels)
             chart.NSeries.Add("B2:C4", true);
-
-            // Set the category (X‑axis) labels range
             chart.NSeries.CategoryData = "A2:A4";
 
-            // Optional: format the chart appearance
-            chart.PlotArea.Area.ForegroundColor = Color.LightGray;
+            // Optional: give the chart a title
+            chart.Title.Text = "3‑D Column Chart";
 
             // Save the workbook with the chart embedded
-            workbook.Save("ThreeDColumnChart.xlsx");
+            string outputPath = "ThreeDColumnChart.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

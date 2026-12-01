@@ -1,44 +1,60 @@
-// Title: Configure HtmlSaveOptions to use "Courier New" as a fallback font when exporting an Excel workbook to HTML with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells set fallback font for HTML export when original font is unavailable C# | C# HtmlSaveOptions default font Courier New for missing Excel fonts | How to specify a backup font in Aspose.Cells HTML conversion .NET | Excel to HTML conversion missing font handling using Aspose.Cells | Configure Aspose.Cells HtmlSaveOptions to substitute unavailable fonts with Courier New
-// Tags: HtmlSaveOptions font substitution | Courier New backup typeface for HTML export | unavailable font handling Aspose.Cells | Excel to HTML conversion typeface mapping | Aspose.Cells HTML export font mapping
+// Title: How to set a fallback font (Courier New) using HtmlSaveOptions when converting Excel to HTML with Aspose.Cells for .NET
+// Common Searches: c# asp.net set default font in Aspose.Cells HtmlSaveOptions | how to use HtmlSaveOptions.DefaultFontName to specify Courier New | Aspose.Cells export Excel to HTML missing font handling example | configure default font when original font not installed in Aspose.Cells | Aspose.Cells HTML conversion default font C# code sample
+// Tags: Aspose.Cells HtmlSaveOptions fallback font configuration | fallback font for HTML export in C# | configure font mapping for Excel to HTML conversion | Courier New as fallback font Aspose.Cells | handling missing fonts during HTML export
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 
-// The example loads an Excel workbook, configures HtmlSaveOptions to use "Courier New" as a fallback typeface when the original font cannot be found, and saves the workbook as an HTML file while handling potential errors.
-class Program
+namespace AsposeCellsHtmlFallbackFontDemo
 {
-    static void Main()
+    // The sample loads an Excel workbook, creates HtmlSaveOptions, assigns "Courier New" to the DefaultFontName property to act as a fallback when the original font is unavailable, and saves the workbook as an HTML file using those options.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
+            // Path to the source Excel file. Adjust as needed.
             const string inputPath = "input.xlsx";
+            // Path for the generated HTML file.
             const string outputPath = "output.html";
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
+            // Verify that the input file exists.
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine($"Error: The input file \"{inputPath}\" was not found.");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            try
+            {
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
 
-            // Configure HTML save options
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-            // (Optional) Set additional options here if needed
+                // Create HtmlSaveOptions.
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
 
-            // Save the workbook as HTML using the configured options
-            workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully saved as HTML to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log or display the exception details for troubleshooting
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Set a fallback (default) font.
+                // When a cell references a font that is not available on the system,
+                // Aspose.Cells will use the font specified here.
+                htmlOptions.DefaultFontName = "Courier New";
+
+                // Optional: you can also control other HTML export settings here.
+                // For example, export grid lines, embed images as base64, etc.
+                // htmlOptions.ExportGridLines = true;
+                // htmlOptions.ExportImagesAsBase64 = true;
+
+                // Save the workbook as HTML using the configured options.
+                workbook.Save(outputPath, htmlOptions);
+
+                Console.WriteLine($"HTML file successfully saved to \"{outputPath}\" using \"Courier New\" as fallback font.");
+            }
+            catch (Exception ex)
+            {
+                // Output detailed error information.
+                Console.WriteLine("An exception occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

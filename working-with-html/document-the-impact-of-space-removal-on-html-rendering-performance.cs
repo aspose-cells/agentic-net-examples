@@ -1,78 +1,55 @@
-// Title: Compare Aspose.Cells HTML export speed and output size before and after whitespace removal using C#
-// AI Prompts: Generate C# code that loads an Excel workbook with Aspose.Cells, saves it to HTML, then creates a second HTML version by stripping redundant spaces with a regular expression, and records the elapsed time for each step. | Write a C# snippet that prints both the generation time and the file size of the original HTML and the whitespace‑collapsed HTML produced by Aspose.Cells.
-// Common Searches: how to benchmark Aspose.Cells HTML conversion time in C# | C# compare size of Aspose.Cells generated HTML with and without minification | measure performance impact of removing spaces from HTML saved by Aspose.Cells | regex to collapse whitespace between HTML tags after exporting Excel with Aspose.Cells | Aspose.Cells HTML export file size difference after whitespace cleanup
-// Tags: Aspose.Cells HTML export performance | C# whitespace removal from generated HTML | HTML file size comparison after Aspose.Cells conversion | benchmark Excel to HTML conversion timing | C# regex for HTML whitespace reduction
+// Title: Measure the effect of whitespace removal on HTML rendering performance for Aspose.Cells output using C#
+// Common Searches: how to benchmark HTML load time after minifying Aspose.Cells generated HTML in C# | C# code to compare original and minified HTML file sizes from an Aspose.Cells workbook | measure impact of whitespace reduction on HTML rendering speed with .NET | using Regex to minify Aspose.Cells HTML and evaluate performance | performance testing of reading Aspose.Cells HTML files before and after whitespace cleanup
+// Tags: Aspose.Cells HTML minification C# | measure HTML read latency .NET | regex whitespace collapse for HTML | compare original and minified HTML size | benchmark Aspose.Cells HTML output performance
 
 using System;
 using System.Diagnostics;
 using System.IO;
-using System.Text;
 using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, saves it to HTML twice, measures the time taken for each save, removes redundant whitespace from the second output using regular expressions, writes both versions to disk, and displays the generation times and file sizes to illustrate the impact of whitespace removal on performance and output size.
-class HtmlSpaceRemovalPerformance
+// The example creates a workbook, saves it as HTML, times the file read operation, minifies the HTML by collapsing whitespace with a regular expression, saves the minified file, and reports both original and minified file sizes along with the percentage reduction, illustrating the performance impact of whitespace removal.
+class Program
 {
     static void Main()
     {
-        // Path to the source Excel file
-        string excelPath = "Sample.xlsx";
-
-        // Load the workbook (lifecycle rule: load)
-        Workbook workbook = new Workbook(excelPath);
-
-        // Prepare HTML save options
-        HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+        // Create a workbook and populate it with sample data
+        Workbook workbook = new Workbook();
+        Worksheet sheet = workbook.Worksheets[0];
+        for (int row = 0; row < 1000; row++)
         {
-            // Export the entire workbook to a single HTML page
-            ExportActiveWorksheetOnly = false,
-            // Keep the original formatting
-            ExportImagesAsBase64 = true
-        };
-
-        // Measure time to save with default formatting (including spaces)
-        Stopwatch swDefault = Stopwatch.StartNew();
-        using (MemoryStream msDefault = new MemoryStream())
-        {
-            workbook.Save(msDefault, htmlOptions);
-            swDefault.Stop();
-
-            // Get the generated HTML as a string
-            string htmlDefault = Encoding.UTF8.GetString(msDefault.ToArray());
-
-            // Write the default HTML to a file for reference
-            File.WriteAllText("Output_Default.html", htmlDefault, Encoding.UTF8);
+            for (int col = 0; col < 10; col++)
+            {
+                sheet.Cells[row, col].PutValue($"R{row}C{col}");
+            }
         }
 
-        // Measure time to save and then remove unnecessary spaces
-        Stopwatch swTrimmed = Stopwatch.StartNew();
-        using (MemoryStream msTrimmed = new MemoryStream())
-        {
-            workbook.Save(msTrimmed, htmlOptions);
-            swTrimmed.Stop();
+        // Save the workbook as HTML (original version with default formatting)
+        string originalHtmlPath = "original.html";
+        workbook.Save(originalHtmlPath, SaveFormat.Html);
 
-            // Convert to string
-            string htmlTrimmed = Encoding.UTF8.GetString(msTrimmed.ToArray());
+        // Measure the time required to read the original HTML file (simulating rendering load time)
+        Stopwatch stopwatch = new Stopwatch();
+        stopwatch.Start();
+        string originalHtml = File.ReadAllText(originalHtmlPath);
+        stopwatch.Stop();
+        Console.WriteLine($"Read original HTML time: {stopwatch.ElapsedMilliseconds} ms");
 
-            // Remove redundant whitespace (spaces, tabs, line breaks) between tags
-            // This regex collapses multiple whitespace characters into a single space
-            // and removes spaces between '>' and '<' to tighten the markup.
-            htmlTrimmed = Regex.Replace(htmlTrimmed, @">\s+<", "><");
-            htmlTrimmed = Regex.Replace(htmlTrimmed, @"\s{2,}", " ");
+        // Remove unnecessary whitespace to reduce HTML size
+        stopwatch.Restart();
+        string minifiedHtml = Regex.Replace(originalHtml, @"\s+", " ");
+        stopwatch.Stop();
+        Console.WriteLine($"HTML minification time: {stopwatch.ElapsedMilliseconds} ms");
 
-            // Write the trimmed HTML to a file
-            File.WriteAllText("Output_Trimmed.html", htmlTrimmed, Encoding.UTF8);
-        }
+        // Save the minified HTML
+        string minifiedHtmlPath = "minified.html";
+        File.WriteAllText(minifiedHtmlPath, minifiedHtml);
 
-        // Output the measured times
-        Console.WriteLine($"HTML generation time (with spaces): {swDefault.ElapsedMilliseconds} ms");
-        Console.WriteLine($"HTML generation time (spaces removed): {swTrimmed.ElapsedMilliseconds} ms");
-        Console.WriteLine("Check Output_Default.html and Output_Trimmed.html for size differences.");
-
-        // Optionally, display file size comparison
-        FileInfo defaultInfo = new FileInfo("Output_Default.html");
-        FileInfo trimmedInfo = new FileInfo("Output_Trimmed.html");
-        Console.WriteLine($"Default HTML size: {defaultInfo.Length} bytes");
-        Console.WriteLine($"Trimmed HTML size: {trimmedInfo.Length} bytes");
+        // Compare file sizes to illustrate performance impact
+        long originalSize = new FileInfo(originalHtmlPath).Length;
+        long minifiedSize = new FileInfo(minifiedHtmlPath).Length;
+        Console.WriteLine($"Original HTML size: {originalSize} bytes");
+        Console.WriteLine($"Minified HTML size: {minifiedSize} bytes");
+        Console.WriteLine($"Size reduction: {originalSize - minifiedSize} bytes ({(originalSize - minifiedSize) * 100.0 / originalSize:0.##}%)");
     }
 }

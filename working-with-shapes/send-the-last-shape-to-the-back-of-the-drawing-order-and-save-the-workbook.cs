@@ -1,70 +1,64 @@
-// Title: Move the last shape to the back of the Z-order in an Excel worksheet and save the file with Aspose.Cells for .NET
-// Common Searches: how to move the last shape to the back of the drawing order in an Excel sheet using Aspose.Cells C# | Aspose.Cells example for setting shape ZOrderPosition to the lowest value | C# code to reorder worksheet shapes and save the workbook with Aspose.Cells | change shape Z-order programmatically in an Excel file using Aspose.Cells .NET | move a shape behind other objects in Excel via Aspose.Cells API
-// Tags: Aspose.Cells move shape Z-order | Aspose.Cells reorder worksheet shapes | C# set shape ZOrderPosition Aspose.Cells | Aspose.Cells save workbook after shape manipulation | Excel shape drawing order Aspose.Cells .NET
+// Title: Send the last added textbox to the back of the drawing order and save the workbook with Aspose.Cells for .NET
+// Common Searches: how to move the last shape to the back layer in an Excel worksheet using Aspose.Cells C# | Aspose.Cells C# send textbox behind other shapes | reorder shape layering programmatically with Aspose.Cells | place a shape at the back of the drawing order using Aspose.Cells .NET | save workbook after changing shape order with Aspose.Cells
+// Tags: Aspose.Cells shape layering manipulation | C# send shape to back | Aspose.Cells ToFrontOrBack method | Excel worksheet shape order control | save workbook after shape reordering Aspose.Cells | Aspose.Cells textbox layering
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
-using System;
-using System.IO;
 
-// The example loads an existing Excel workbook, checks for shapes on the first worksheet, retrieves the last shape, sets its ZOrderPosition to 0 to place it behind all other objects, ensures the output directory exists, and then saves the modified workbook, handling any errors that may occur.
-class Program
+namespace AsposeCellsShapeOrderDemo
 {
-    static void Main()
+    // The example creates a new workbook, adds a rectangle, an ellipse, and a textbox (the last shape) to the first worksheet, retrieves the Shapes collection, identifies the last shape, uses the ToFrontOrBack(-1) method to send it to the back of the drawing order, and then saves the workbook as 'LastShapeToBack.xlsx'.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            // Verify that the input file exists before loading
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+                // Add a rectangle shape
+                Shape rect = worksheet.Shapes.AddRectangle(2, 0, 2, 0, 150, 150);
+                rect.Name = "Rectangle1";
 
-            // Access the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
+                // Add an ellipse shape using AutoShapeType.Oval
+                Shape ellipse = worksheet.Shapes.AddAutoShape(AutoShapeType.Oval, 5, 0, 5, 0, 150, 150);
+                ellipse.Name = "Ellipse1";
 
-            // Check for at least one shape on the sheet
-            if (worksheet.Shapes.Count > 0)
-            {
-                // Get the last shape in the collection
-                Shape lastShape = worksheet.Shapes[worksheet.Shapes.Count - 1];
+                // Add a textbox (the last shape we add)
+                int textBoxIndex = worksheet.TextBoxes.Add(8, 1, 200, 80);
+                TextBox textBox = worksheet.TextBoxes[textBoxIndex];
+                textBox.Name = "TextBox1";
+                textBox.Text = "Last shape - will be sent to back";
 
-                try
+                // Retrieve the shapes collection (TextBox is also represented as a Shape)
+                ShapeCollection shapes = worksheet.Shapes;
+                if (shapes.Count == 0)
                 {
-                    // Move the shape to the back of the drawing order by setting Z-order to the lowest value
-                    lastShape.ZOrderPosition = 0;
+                    Console.WriteLine("No shapes found in the worksheet.");
+                    return;
                 }
-                catch (Exception shapeEx)
-                {
-                    Console.WriteLine($"Failed to change shape Z-order: {shapeEx.Message}");
-                }
-            }
-            else
-            {
-                Console.WriteLine("No shapes found on the worksheet.");
-            }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+                // Get the last shape (the textbox)
+                Shape lastShape = shapes[shapes.Count - 1];
+                Console.WriteLine($"Last shape before reordering: Name = {lastShape.Name}, Type = {lastShape.GetType().Name}");
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Send the last shape to the back of the drawing order
+                lastShape.ToFrontOrBack(-1);
+                Console.WriteLine("Last shape has been sent to the back of the drawing order.");
+
+                // Save the workbook
+                string outputPath = "LastShapeToBack.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

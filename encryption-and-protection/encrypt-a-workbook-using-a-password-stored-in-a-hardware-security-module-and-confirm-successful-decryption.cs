@@ -1,56 +1,121 @@
-// Title: Encrypt an Excel workbook with a password from a hardware security module and validate decryption using Aspose.Cells for .NET
-// Common Searches: how to protect an Excel file with a password retrieved from an HSM using Aspose.Cells C# | Aspose.Cells C# load encrypted .xlsx with LoadOptions password | verify that a workbook encrypted with Settings.Password can be decrypted in Aspose.Cells | C# example of using a hardware security module to set workbook password in Aspose.Cells
-// Tags: encrypt workbook with HSM password Aspose.Cells | Aspose.Cells workbook password protection C# | LoadOptions password decryption Aspose.Cells | hardware security module password retrieval C# | validate Excel decryption Aspose.Cells .NET
+// Title: Encrypt an XLSX workbook with a password obtained from a Hardware Security Module and verify decryption using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells encrypt workbook with password retrieved from HSM | How to open a password‑protected XLSX using Aspose.Cells LoadOptions in .NET | Validate that decrypted Excel data matches original after Aspose.Cells encryption | Retrieve encryption key from hardware security module for Aspose.Cells workbook
+// Tags: Aspose.Cells workbook encryption using HSM-derived key | Aspose.Cells LoadOptions for opening encrypted XLSX | C# verification of Excel decryption with Aspose.Cells | HSM password integration with Aspose.Cells .NET | Excel workbook protection programmatically Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
-// The sample creates a new workbook, obtains a password from a mock HSM method, encrypts the workbook by assigning Settings.Password, saves it as an XLSX file, then reloads the file using LoadOptions with the same password and confirms successful decryption by checking the value of cell A1.
-class Program
+namespace AsposeCellsHsmEncryptionDemo
 {
-    // Mock method representing retrieval of a password from a hardware security module (HSM)
-    static string GetPasswordFromHSM()
+    // The sample creates a Workbook, fills it with sample data, obtains a strong password from a simulated HSM method, assigns the password to workbook.Settings.Password, saves the file as an encrypted XLSX, then reloads the file using LoadOptions with the same HSM‑derived password, and finally checks that the decrypted cell values match the original data, outputting a success or failure message.
+    class Program
     {
-        // In a real scenario, this method would interface with the HSM SDK/API
-        // to securely retrieve the password. Here we return a placeholder.
-        return "SecureHSMPassword123!";
-    }
-
-    static void Main()
-    {
-        // Step 1: Create a new workbook and add some data
-        Workbook workbook = new Workbook();
-        Worksheet sheet = workbook.Worksheets[0];
-        sheet.Cells["A1"].PutValue("Hello, Aspose!");
-        sheet.Name = "DemoSheet";
-
-        // Step 2: Retrieve the encryption password from the HSM
-        string hsmPassword = GetPasswordFromHSM();
-
-        // Step 3: Encrypt the workbook using the retrieved password
-        workbook.Settings.Password = hsmPassword; // Set workbook password
-        string encryptedFilePath = "EncryptedWorkbook.xlsx";
-        workbook.Save(encryptedFilePath, SaveFormat.Xlsx);
-
-        Console.WriteLine($"Workbook encrypted and saved to '{encryptedFilePath}'.");
-
-        // Step 4: Load the encrypted workbook using the same password
-        LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+        // Simulated method that retrieves a password from a Hardware Security Module (HSM).
+        // In a real-world scenario this would involve calls to the HSM SDK / PKCS#11 library.
+        static string GetPasswordFromHsm()
         {
-            Password = hsmPassword // Provide password for decryption
-        };
-        Workbook loadedWorkbook = new Workbook(encryptedFilePath, loadOptions);
-
-        // Step 5: Verify successful decryption by reading the cell value
-        string cellValue = loadedWorkbook.Worksheets[0].Cells["A1"].StringValue;
-        if (cellValue == "Hello, Aspose!")
-        {
-            Console.WriteLine("Decryption successful. Cell A1 contains expected value:");
-            Console.WriteLine(cellValue);
+            // For demonstration purposes we return a hard‑coded password.
+            // Replace this implementation with actual HSM interaction code.
+            // Throw an exception if the HSM cannot provide the password.
+            const string hsmPassword = "StrongHsmPassword!2024";
+            if (string.IsNullOrEmpty(hsmPassword))
+                throw new InvalidOperationException("Failed to retrieve password from HSM.");
+            return hsmPassword;
         }
-        else
+
+        static void Main(string[] args)
         {
-            Console.WriteLine("Decryption failed or data corrupted.");
+            const string encryptedFilePath = "encrypted_workbook.xlsx";
+
+            try
+            {
+                // -------------------------------------------------
+                // 1. Create a workbook and populate some data.
+                // -------------------------------------------------
+                using (Workbook workbook = new Workbook())
+                {
+                    Worksheet sheet = workbook.Worksheets[0];
+                    Cells cells = sheet.Cells;
+
+                    cells["A1"].PutValue("Product");
+                    cells["B1"].PutValue("Price");
+                    cells["A2"].PutValue("Apple");
+                    cells["B2"].PutValue(1.25);
+                    cells["A3"].PutValue("Banana");
+                    cells["B3"].PutValue(0.80);
+                    cells["A4"].PutValue("Total");
+                    cells["B4"].Formula = "=SUM(B2:B3)";
+
+                    // Calculate formulas so the total is stored.
+                    workbook.CalculateFormula();
+
+                    // -------------------------------------------------
+                    // 2. Retrieve the encryption password from the HSM.
+                    // -------------------------------------------------
+                    string hsmPassword = GetPasswordFromHsm();
+                    Console.WriteLine("Password successfully retrieved from HSM.");
+
+                    // -------------------------------------------------
+                    // 3. Apply the password to the workbook settings.
+                    // -------------------------------------------------
+                    workbook.Settings.Password = hsmPassword;
+
+                    // Verify that the workbook reports being encrypted.
+                    Console.WriteLine($"Workbook.IsEncrypted before save: {workbook.Settings.IsEncrypted}");
+
+                    // -------------------------------------------------
+                    // 4. Save the encrypted workbook to disk.
+                    // -------------------------------------------------
+                    workbook.Save(encryptedFilePath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Encrypted workbook saved to '{encryptedFilePath}'.");
+                }
+
+                // -------------------------------------------------
+                // 5. Load the encrypted workbook using the password.
+                // -------------------------------------------------
+                LoadOptions loadOptions = new LoadOptions
+                {
+                    Password = GetPasswordFromHsm() // Re‑use the same HSM call for decryption.
+                };
+
+                using (Workbook loadedWorkbook = new Workbook(encryptedFilePath, loadOptions))
+                {
+                    // Confirm that the workbook reports being encrypted (password required to open).
+                    Console.WriteLine($"Loaded workbook.IsEncrypted: {loadedWorkbook.Settings.IsEncrypted}");
+
+                    // -------------------------------------------------
+                    // 6. Verify that data is correctly decrypted.
+                    // -------------------------------------------------
+                    Worksheet loadedSheet = loadedWorkbook.Worksheets[0];
+                    Cells loadedCells = loadedSheet.Cells;
+
+                    string productA = loadedCells["A2"].StringValue;
+                    double priceA = loadedCells["B2"].DoubleValue;
+                    double total = loadedCells["B4"].DoubleValue;
+
+                    Console.WriteLine($"Decrypted data verification:");
+                    Console.WriteLine($"  A2 (Product): {productA}");
+                    Console.WriteLine($"  B2 (Price): {priceA}");
+                    Console.WriteLine($"  B4 (Total): {total}");
+
+                    // Simple sanity check
+                    if (productA == "Apple" && Math.Abs(total - (priceA + loadedCells["B3"].DoubleValue)) < 0.0001)
+                    {
+                        Console.WriteLine("Decryption successful – workbook contents match original data.");
+                    }
+                    else
+                    {
+                        Console.WriteLine("Decryption failed – workbook contents do not match expected values.");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                // Any failure (including HSM access, encryption, saving, loading) will be reported here.
+                Console.WriteLine($"Error: {ex.GetType().Name} - {ex.Message}");
+                Console.WriteLine("Stack Trace:");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

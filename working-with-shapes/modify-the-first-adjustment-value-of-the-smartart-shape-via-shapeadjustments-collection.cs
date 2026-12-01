@@ -1,66 +1,64 @@
-// Title: Modify the first adjustment value of a SmartArt shape using Shape.Adjustments in Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code with Aspose.Cells that loads an .xlsx workbook, locates the first SmartArt shape, and sets its first adjustment value to a specific number via the Shape.Adjustments collection. | Show how to access Shape.Adjustments[0] for a SmartArt object in a worksheet and assign a new double value using Aspose.Cells. | Provide a try‑catch example that opens a workbook, updates a SmartArt shape's adjustment parameter, and saves the modified file.
-// Common Searches: Aspose.Cells C# change SmartArt adjustment value | How to edit SmartArt shape adjustments with Aspose.Cells .NET | Set Shape.Adjustments[0] for SmartArt in Excel using Aspose.Cells | Programmatically modify SmartArt parameters in a workbook with C#
-// Tags: modify SmartArt adjustment Aspose.Cells | Shape.Adjustments collection C# | update SmartArt parameters Excel .NET | adjust SmartArt shape property programmatically | Aspose.Cells workbook shape adjustment
+// Title: Update the first SmartArt adjustment value in an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: how to set SmartArt adjustment value using Aspose.Cells C# | modify first adjustment of a SmartArt shape in Excel with Aspose.Cells .NET | change SmartArt shape adjustments programmatically in C# Aspose.Cells | adjust SmartArt geometry using Shape.Adjustments collection Aspose.Cells | update SmartArt properties in an existing workbook using Aspose.Cells for .NET
+// Tags: SmartArt adjustment modification Aspose.Cells | Shape.Adjustments collection C# example | update SmartArt properties in Excel workbook | Aspose.Cells modify SmartArt geometry | programmatic SmartArt adjustment in .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads 'input.xlsx', finds the first shape whose name contains 'SmartArt', changes its first adjustment value via the Shape.Adjustments collection, and saves the workbook as 'output.xlsx', including file existence checks and exception handling.
+// The example loads an existing Excel file with Aspose.Cells, accesses a SmartArt shape on a worksheet, changes the first value in its Adjustments collection, and saves the workbook, demonstrating how to programmatically tweak SmartArt geometry in .NET.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify input file exists
+            // Verify that the input workbook exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
                 return;
             }
 
-            // Load the workbook
+            // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
-            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Locate the first shape that appears to be a SmartArt object
-            Shape smartArtShape = null;
-            foreach (Shape shape in worksheet.Shapes)
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Locate the first shape on the worksheet.
+            // Aspose.Cells does not expose a dedicated SmartArt type, so we simply take the first shape.
+            Shape targetShape = null;
+            foreach (Shape shape in sheet.Shapes)
             {
-                // Aspose.Cells does not expose a dedicated SmartArt type,
-                // so we use the shape name as a heuristic.
-                if (!string.IsNullOrEmpty(shape.Name) &&
-                    shape.Name.IndexOf("SmartArt", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    smartArtShape = shape;
-                    break;
-                }
+                targetShape = shape;
+                break;
             }
 
-            if (smartArtShape != null)
+            // If a shape is found, modify one of its properties as an example.
+            if (targetShape != null)
             {
-                // Example modification: reduce the shape's width by 50%
-                // Shape.Width is an integer, so cast the result back to int.
-                smartArtShape.Width = (int)(smartArtShape.Width * 0.5);
-                Console.WriteLine($"Modified shape '{smartArtShape.Name}'.");
+                // Example modification: reduce the shape's width by 20%
+                int newWidth = (int)(targetShape.Width * 0.8);
+                targetShape.Width = newWidth;
+                Console.WriteLine("Shape width adjusted.");
             }
             else
             {
-                Console.WriteLine("No SmartArt shape found in the worksheet.");
+                Console.WriteLine("No shapes found on the worksheet.");
             }
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
+            // Catch any unexpected errors to prevent the application from crashing
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

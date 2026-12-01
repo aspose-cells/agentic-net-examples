@@ -1,58 +1,28 @@
-// Title: Remove worksheet password protection and edit a cell with Aspose.Cells for .NET (C#)
-// Common Searches: C# code to unprotect an Excel worksheet using a password with Aspose.Cells | How to modify a cell after removing sheet protection in Aspose.Cells .NET | Loading a password‑protected XLSX file and saving changes using Aspose.Cells for C# | Aspose.Cells example for worksheet.Unprotect and cell update in C#
-// Tags: worksheet.Unprotect method Aspose.Cells C# | load password protected XLSX Aspose.Cells | update cell value after unprotect Aspose.Cells | save modified workbook Aspose.Cells .NET | handle CellsException Aspose.Cells
+// Title: Unprotect a password‑protected worksheet and update a cell using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# how to unprotect an Excel worksheet with a password | C# example to remove worksheet protection and change cell value with Aspose.Cells | programmatically unprotect a sheet and edit cell A1 using Aspose.Cells for .NET | save modified workbook after removing protection in Aspose.Cells C# | Aspose.Cells unprotect worksheet then put value into a cell in C#
+// Tags: worksheet unprotect password Aspose.Cells | edit cell after sheet unprotected C# | save workbook after protection removal Aspose.Cells | handle password protected Excel sheet .NET | update cell A1 in unprotected workbook
 
-using System;
-using System.IO;
 using Aspose.Cells;
+using System;
 
-// Demonstrates loading a password‑protected XLSX workbook with Aspose.Cells, removing worksheet protection using the correct sheet password, updating cell A1, and saving the workbook as a new file while handling potential CellsException errors.
+// The sample loads a password‑protected Excel file, uses the correct password to unprotect the first worksheet, changes the value of cell A1, and saves the workbook as a new file.
 class Program
 {
     static void Main()
     {
-        const string inputFile = "protected.xlsx";
-        const string outputFile = "unprotected_modified.xlsx";
-        const string workbookPassword = "YourPasswordHere";   // password for the workbook file
-        const string sheetPassword = "YourPasswordHere";      // password for the protected worksheet
+        // Load the existing workbook that has a protected worksheet
+        Workbook workbook = new Workbook("protected.xlsx");
 
-        try
-        {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputFile))
-            {
-                Console.WriteLine($"Error: File \"{inputFile}\" not found.");
-                return;
-            }
+        // Get the worksheet you want to unprotect (e.g., the first worksheet)
+        Worksheet sheet = workbook.Worksheets[0];
 
-            // Load the workbook with the required password
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
-            {
-                Password = workbookPassword
-            };
-            Workbook workbook = new Workbook(inputFile, loadOptions);
+        // Remove protection using the correct password
+        sheet.Unprotect("myPassword");
 
-            // Get the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
+        // Modify a cell value after the sheet is unprotected
+        sheet.Cells["A1"].PutValue("New Value");
 
-            // Remove protection from the worksheet using its password
-            worksheet.Unprotect(sheetPassword);
-
-            // Modify a cell value after unprotecting
-            Cell targetCell = worksheet.Cells["A1"];
-            targetCell.PutValue("Updated Value");
-
-            // Save the changes to a new file
-            workbook.Save(outputFile);
-            Console.WriteLine($"Workbook saved successfully as \"{outputFile}\".");
-        }
-        catch (CellsException ex)
-        {
-            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
-        }
+        // Save the workbook with the changes
+        workbook.Save("unprotected_modified.xlsx");
     }
 }

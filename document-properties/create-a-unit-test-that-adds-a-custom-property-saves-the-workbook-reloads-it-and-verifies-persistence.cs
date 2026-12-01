@@ -1,6 +1,6 @@
-// Title: C# unit test with Aspose.Cells that adds a custom document property, saves to XLSX, reloads, and verifies persistence
-// Common Searches: how to write a unit test for custom document properties using Aspose.Cells in C# | Aspose.Cells C# verify custom property remains after workbook save and load | unit testing workbook custom properties with temporary file in Aspose.Cells | C# Aspose.Cells test to ensure custom document property persists in saved Excel file | example of adding and retrieving custom document property in Aspose.Cells unit test
-// Tags: Aspose.Cells custom document property testing | C# workbook save reload verification | Excel custom property persistence Aspose.Cells | temporary file cleanup Aspose.Cells unit test | validate custom property value after load
+// Title: C# unit test for adding and persisting a custom document property with Aspose.Cells
+// Common Searches: how to write a C# unit test that adds a custom document property using Aspose.Cells | Aspose.Cells verify custom document property persists after saving workbook | C# Aspose.Cells round‑trip test for custom Excel property | unit testing temporary file cleanup when saving workbook with Aspose.Cells | assert custom property value after reloading an .xlsx file in Aspose.Cells
+// Tags: Aspose.Cells add custom document property | Aspose.Cells verify property persistence | Aspose.Cells save workbook as xlsx | Aspose.Cells reload workbook for validation | C# test file deletion after save
 
 using System;
 using System.IO;
@@ -8,7 +8,7 @@ using Aspose.Cells;
 
 namespace AsposeCellsTests
 {
-    // Demonstrates a C# unit test that creates a workbook, adds a custom document property, saves the file to a temporary XLSX, reloads the workbook, retrieves the property, asserts the value matches the original, and cleans up the temporary file.
+    // The example creates an in‑memory Workbook, adds a custom document property, saves the workbook to a temporary .xlsx file, reloads it, retrieves the property, and asserts that the property exists and its value matches the original, then removes the temporary file.
     public class Program
     {
         private const string PropertyName = "MyCustomProperty";
@@ -16,8 +16,8 @@ namespace AsposeCellsTests
 
         public static void Main()
         {
-            // Create a new workbook in memory
-            Workbook workbook = new Workbook();
+            // Create a new workbook (in-memory)
+            var workbook = new Workbook();
 
             // Add a custom document property
             workbook.CustomDocumentProperties.Add(PropertyName, PropertyValue);
@@ -30,33 +30,35 @@ namespace AsposeCellsTests
                 // Save the workbook to the temporary file
                 workbook.Save(tempFilePath, SaveFormat.Xlsx);
 
-                // Ensure the file exists before attempting to load
+                // Ensure the file was created before attempting to load
                 if (!File.Exists(tempFilePath))
                 {
-                    Console.WriteLine("Error: Temporary file was not created.");
-                    return;
+                    throw new FileNotFoundException("The workbook file was not found after saving.", tempFilePath);
                 }
 
-                // Load the workbook from the saved file
-                Workbook loadedWorkbook = new Workbook(tempFilePath);
+                // Reload the workbook from the saved file
+                var reloadedWorkbook = new Workbook(tempFilePath);
 
-                // Retrieve the custom property from the loaded workbook
-                string loadedValue = loadedWorkbook.CustomDocumentProperties[PropertyName]?.Value?.ToString();
+                // Retrieve the custom property from the reloaded workbook
+                var loadedProperty = reloadedWorkbook.CustomDocumentProperties[PropertyName];
 
-                // Verify that the property value persisted correctly
-                if (PropertyValue == loadedValue)
+                // Verify that the property exists
+                if (loadedProperty == null)
                 {
-                    Console.WriteLine("Success: The custom property value was persisted after save and load.");
+                    throw new InvalidOperationException("Custom property should exist after reload.");
                 }
-                else
+
+                // Verify that the property value matches the original
+                if (!PropertyValue.Equals(loadedProperty.Value?.ToString()))
                 {
-                    Console.WriteLine($"Failure: Expected '{PropertyValue}' but got '{loadedValue ?? "null"}'.");
+                    throw new InvalidOperationException($"Custom property value mismatch. Expected: {PropertyValue}, Actual: {loadedProperty.Value}");
                 }
+
+                Console.WriteLine("Custom property persisted successfully.");
             }
             catch (Exception ex)
             {
-                // Handle any unexpected errors
-                Console.WriteLine($"Exception occurred: {ex.Message}");
+                Console.WriteLine($"Error: {ex.Message}");
             }
             finally
             {
@@ -67,9 +69,9 @@ namespace AsposeCellsTests
                     {
                         File.Delete(tempFilePath);
                     }
-                    catch (Exception deleteEx)
+                    catch
                     {
-                        Console.WriteLine($"Failed to delete temporary file: {deleteEx.Message}");
+                        // Ignored - cleanup failure should not crash the program
                     }
                 }
             }

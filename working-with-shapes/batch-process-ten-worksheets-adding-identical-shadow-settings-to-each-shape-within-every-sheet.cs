@@ -1,58 +1,110 @@
-// Title: Apply the same drop‑shadow style to every shape on the first ten worksheets of an Excel workbook using Aspose.Cells for .NET
-// AI Prompts: Write C# code with Aspose.Cells that iterates over the first ten worksheets and assigns a predefined shadow effect to each shape. | Create a reusable C# method that accepts a Workbook and a shadow configuration, then applies that configuration to all shapes on up to ten sheets. | Show how to check for the source file, load the workbook, apply identical shadow formatting to shapes across multiple worksheets, and save the modified file.
-// Common Searches: Aspose.Cells C# set drop shadow for shapes on multiple worksheets | how to loop through first 10 sheets and modify shape formatting with Aspose.Cells | batch apply shadow effect to all shapes in an Excel file using .NET SDK | C# example for applying same visual style to shapes across several worksheets
-// Tags: apply shape shadow Aspose.Cells C# | iterate worksheets batch formatting Aspose.Cells | set drop shadow on Excel shapes .NET | process first ten worksheets Aspose.Cells | shape formatting loop workbook C#
+// Title: Apply the same shadow effect to every shape in the first ten worksheets of an Excel file using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells how to set a uniform shadow on all shapes across multiple worksheets | batch apply shadow effect to Excel shapes with Aspose.Cells .NET | iterate through first ten worksheets and add shadow to each shape using Aspose.Cells | set preset shadow type and color for shapes in a workbook with Aspose.Cells C# | apply identical shadow parameters to shapes in several Excel sheets programmatically
+// Tags: set shape shadow effect Aspose.Cells | batch apply shadow to Excel shapes | preset shadow type configuration C# | process multiple worksheets shapes | apply uniform shadow color to shapes | shadow distance blur transparency Aspose.Cells
 
 using System;
-using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using System.Drawing;
 
-// The example loads an existing Excel workbook, determines the smaller of ten or the total worksheet count, and loops through each of those worksheets. For every shape on each sheet, a placeholder is provided where a consistent drop‑shadow configuration can be applied using Aspose.Cells APIs. After processing, the workbook is saved to a new file, with checks for file existence and exception handling to ensure reliable execution.
-class Program
+namespace BatchShadowDemo
 {
-    static void Main()
+    // The example loads or creates a workbook, ensures at least ten worksheets, adds a rectangle shape where needed, defines a preset shadow (type, distance, blur, transparency, angle, gray color), then loops through the first ten worksheets applying the same shadow settings to every shape before saving the updated file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Input and output file paths (adjust as needed)
+            string inputPath = "input.xlsx";
+            string outputPath = "output_with_shadows.xlsx";
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
-                return;
-            }
+                Workbook workbook;
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Process up to the first ten worksheets
-            int sheetsToProcess = Math.Min(10, workbook.Worksheets.Count);
-
-            for (int i = 0; i < sheetsToProcess; i++)
-            {
-                Worksheet sheet = workbook.Worksheets[i];
-
-                // Iterate through all shapes on the worksheet
-                foreach (Shape shape in sheet.Shapes)
+                // Load existing workbook if it exists; otherwise create a new one
+                if (File.Exists(inputPath))
                 {
-                    // NOTE: Shadow manipulation APIs may not be available in older Aspose.Cells versions.
-                    // If needed, shadow settings can be applied using the appropriate API for the version in use.
-                    // The following block is intentionally left empty to maintain compatibility.
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
                 }
-            }
+                else
+                {
+                    workbook = new Workbook();
+                    Console.WriteLine("Created a new workbook.");
+                }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to: {Path.GetFullPath(outputPath)}");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Ensure there are at least 10 worksheets
+                const int requiredSheets = 10;
+                while (workbook.Worksheets.Count < requiredSheets)
+                {
+                    workbook.Worksheets.Add();
+                }
+
+                // Optional: Add a sample shape to each worksheet if it has none
+                for (int i = 0; i < requiredSheets; i++)
+                {
+                    Worksheet sheet = workbook.Worksheets[i];
+                    if (sheet.Shapes.Count == 0)
+                    {
+                        // Add a simple rectangle shape for demonstration
+                        // Parameters: upper left row, upper left column, top offset, left offset, height, width
+                        sheet.Shapes.AddRectangle(2, 0, 2, 0, 100, 150);
+                        Console.WriteLine($"Added a rectangle to worksheet \"{sheet.Name}\" (index {i}).");
+                    }
+                }
+
+                // Define the identical shadow settings to apply
+                // These settings will be applied to every shape in every of the first ten worksheets
+                PresetShadowType presetType = PresetShadowType.OffsetDiagonalBottomRight;
+                double shadowDistance = 10.0;   // points
+                double shadowBlur = 5.0;        // points
+                double shadowTransparency = 0.4; // 0 (opaque) to 1 (clear)
+                double shadowAngle = 45.0;      // degrees
+
+                // Create a semi‑transparent gray color for the shadow
+                // ARGB: Alpha (128) = 50% opacity, Gray (128,128,128)
+                CellsColor shadowColor = workbook.CreateCellsColor();
+                shadowColor.Argb = (128 << 24) | (128 << 16) | (128 << 8) | 128;
+
+                // Process the first ten worksheets
+                for (int sheetIndex = 0; sheetIndex < requiredSheets; sheetIndex++)
+                {
+                    Worksheet sheet = workbook.Worksheets[sheetIndex];
+                    ShapeCollection shapes = sheet.Shapes;
+
+                    Console.WriteLine($"Processing worksheet \"{sheet.Name}\" (index {sheetIndex}) with {shapes.Count} shape(s).");
+
+                    for (int shapeIdx = 0; shapeIdx < shapes.Count; shapeIdx++)
+                    {
+                        Shape shape = shapes[shapeIdx];
+
+                        // Access the ShadowEffect of the shape
+                        ShadowEffect shadow = shape.ShadowEffect;
+
+                        // Apply the predefined settings
+                        shadow.PresetType = presetType;
+                        shadow.Distance = shadowDistance;
+                        shadow.Blur = shadowBlur;
+                        shadow.Transparency = shadowTransparency;
+                        shadow.Angle = shadowAngle;
+                        shadow.Color = shadowColor;
+
+                        Console.WriteLine($"  Applied shadow to shape \"{shape.Name}\" (type {shape.Type}).");
+                    }
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved with shadow effects to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred during processing:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

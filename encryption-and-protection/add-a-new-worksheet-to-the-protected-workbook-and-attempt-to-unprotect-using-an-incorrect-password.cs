@@ -1,63 +1,35 @@
-// Title: Add a new worksheet to a password‑protected Excel workbook and attempt unprotect with an incorrect password using Aspose.Cells for .NET
-// Common Searches: how to add a sheet to a password protected Excel workbook with Aspose.Cells C# | Aspose.Cells unprotect workbook with wrong password handling in .NET | load protected xlsx using LoadOptions password then modify worksheet C# | add worksheet to protected workbook without removing protection Aspose.Cells | exception handling when unprotecting Excel file with incorrect password Aspose.Cells
-// Tags: add worksheet to protected workbook Aspose.Cells | unprotect Excel workbook with incorrect password C# | load protected Excel file using LoadOptions password | Aspose.Cells workbook protection API | save modified protected workbook Aspose.Cells
+// Title: Add a worksheet to a password‑protected Excel workbook and handle a failed unprotect attempt with an incorrect password using Aspose.Cells for .NET
+// Common Searches: how to add a new sheet to a password protected Excel file with Aspose.Cells C# | catch exception when unprotecting a workbook with wrong password using Aspose.Cells | Aspose.Cells example adding worksheet to protected.xlsx without removing protection | save workbook after failed unprotect attempt Aspose.Cells .NET | C# code to load protected workbook, add sheet, and test invalid unprotect password
+// Tags: add worksheet to protected workbook Aspose.Cells | unprotect workbook with invalid password C# | exception handling for workbook unprotect Aspose.Cells | save workbook after protection error Aspose.Cells | Aspose.Cells workbook protection workflow
 
-using System;
-using System.IO;
 using Aspose.Cells;
+using System;
 
-// The example creates a password‑protected workbook if missing, loads it with the correct password via LoadOptions, attempts to unprotect it using an incorrect password (which fails silently), adds a new worksheet named "NewSheet" with a value in A1, and saves the updated file, demonstrating protection handling and exception management in Aspose.Cells for .NET.
+// The sample loads a password‑protected Excel file (protected.xlsx), adds a new worksheet named "NewSheet", then attempts to unprotect the workbook using an incorrect password inside a try‑catch block, logs the exception message, and finally saves the modified workbook as output.xlsx.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "protected.xlsx";
-        const string outputPath = "output.xlsx";
-        const string correctPassword = "correctPassword";
-        const string wrongPassword = "incorrectPassword";
+        // Load the existing protected workbook
+        Workbook workbook = new Workbook("protected.xlsx");
 
+        // Add a new worksheet to the workbook
+        int newSheetIndex = workbook.Worksheets.Add();
+        Worksheet newSheet = workbook.Worksheets[newSheetIndex];
+        newSheet.Name = "NewSheet";
+
+        // Attempt to unprotect the workbook with an incorrect password
         try
         {
-            // Ensure the input file exists; if not, create a protected workbook for demo purposes
-            if (!File.Exists(inputPath))
-            {
-                var wb = new Workbook();
-                wb.Worksheets[0].Name = "Sheet1";
-
-                // Protect the workbook with a known password
-                wb.Protect(ProtectionType.All, correctPassword);
-                wb.Save(inputPath);
-            }
-
-            // Verify the input file still exists before loading
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input file '{inputPath}' was not found.");
-
-            // Load the protected workbook using the correct password
-            var loadOptions = new LoadOptions(LoadFormat.Xlsx)
-            {
-                Password = correctPassword
-            };
-            var workbook = new Workbook(inputPath, loadOptions);
-
-            // Attempt to unprotect with an incorrect password (will fail silently)
-            workbook.Unprotect(wrongPassword);
-
-            // Add a new worksheet
-            Worksheet newSheet = workbook.Worksheets.Add("NewSheet");
-            newSheet.Cells["A1"].PutValue("This is a new sheet.");
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (CellsException ex)
-        {
-            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
+            workbook.Unprotect("wrongPassword");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            // Expected failure because the password is incorrect
+            Console.WriteLine("Unprotect failed: " + ex.Message);
         }
+
+        // Save the workbook after the operation
+        workbook.Save("output.xlsx");
     }
 }

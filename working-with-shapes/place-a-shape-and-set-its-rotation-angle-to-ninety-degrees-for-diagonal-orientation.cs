@@ -1,40 +1,54 @@
-// Title: Create a rectangle shape and rotate it 90° for diagonal orientation in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: how to rotate an Excel shape 90 degrees with Aspose.Cells in C# | Aspose.Cells add rectangle shape and set rotation angle programmatically | C# example for setting shape RotationAngle to achieve diagonal orientation in Excel | rotate worksheet shape to 90 degrees using Aspose.Cells .NET API | Aspose.Cells shape rotation sample code for rectangle
-// Tags: Aspose.Cells Shapes.AddShape method | Shape.RotationAngle property usage | MsoDrawingType.Rectangle shape creation | Excel shape rotation with Aspose.Cells API | saving workbook after shape manipulation
+// Title: How to rotate an auto shape 90° to a diagonal position using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set shape rotation angle to 90 degrees | rotate rectangle auto shape diagonally in an Excel workbook with Aspose.Cells | Aspose.Cells .NET example for rotating shapes programmatically | how to apply rotation to a shape in an Aspose.Cells worksheet using C# | set diagonal orientation for a rectangle shape in Excel using Aspose.Cells
+// Tags: Aspose.Cells shape rotation | C# auto shape rotation | set rotation angle Aspose.Cells | diagonal shape orientation .NET | Excel workbook shape rotation example
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The sample creates a new workbook, adds a rectangle shape to the first worksheet, sets its RotationAngle to 90 degrees for a diagonal orientation, and saves the file as ShapeRotation.xlsx.
-class Program
+namespace ShapeRotationDemo
 {
-    static void Main()
+    // The sample creates a new workbook, adds a rectangle auto shape to the first worksheet, assigns text, sets its RotationAngle property to 90 degrees for a diagonal layout, and saves the file as ShapeRotationDemo.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Add a rectangle shape to the worksheet
-            // Parameters: shape type, upper left row, upper left column, top offset, left offset, height, width
-            Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 0, 2, 0, 100, 50);
+                // Add a rectangle auto shape to the worksheet
+                // Parameters: AutoShapeType, upperLeftRow, upperLeftColumn, top, left, height, width
+                Shape shape = worksheet.Shapes.AddAutoShape(
+                    AutoShapeType.Rectangle, // shape type
+                    2,    // upper left row (zero‑based)
+                    2,    // upper left column (zero‑based)
+                    5,    // top offset in pixels
+                    5,    // left offset in pixels
+                    100,  // height in pixels
+                    200   // width in pixels
+                );
 
-            // Rotate the shape 90 degrees for diagonal orientation
-            shape.RotationAngle = 90;
+                // Optional: give the shape some text so we can see it after rotation
+                shape.Text = "Diagonal Shape";
 
-            // Define output file path
-            string outputPath = "ShapeRotation.xlsx";
+                // Set the rotation angle to 90 degrees (clockwise)
+                shape.RotationAngle = 90f;
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Save the workbook to a file
+                string outputPath = "ShapeRotationDemo.xlsx";
+                workbook.Save(outputPath);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("The shape has been rotated 90 degrees for diagonal orientation.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the workbook or setting the shape:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

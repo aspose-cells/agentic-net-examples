@@ -1,74 +1,70 @@
-// Title: Create a diagonal semi‑transparent text watermark on an Excel worksheet and freeze the watermark rows using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells add diagonal text watermark to Excel worksheet | How to freeze rows that contain a watermark in Aspose.Cells .NET | Set transparency and rotation for a text effect shape with Aspose.Cells C# | Position a free‑floating shape to cover specific rows in an Aspose.Cells workbook | Save workbook with watermark and frozen panes using Aspose.Cells for .NET
-// Tags: add diagonal text watermark Aspose.Cells C# | freeze panes rows containing watermark Aspose.Cells | text effect shape transparency Aspose.Cells | free‑floating shape placement worksheet Aspose.Cells | save workbook with watermark Aspose.Cells .NET
+// Title: Create a semi‑transparent rotated WordArt watermark and freeze its rows in an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: how to insert a rotated WordArt watermark in an Excel file with Aspose.Cells C# | Aspose.Cells freeze rows that contain a shape watermark in .NET | set transparency for a WordArt shape using Aspose.Cells API | freeze top three rows after adding a watermark with Aspose.Cells | add CONFIDENTIAL WordArt watermark and lock rows in Excel via C#
+// Tags: add WordArt watermark Aspose.Cells C# | rotate WordArt shape Aspose.Cells | set shape transparency Aspose.Cells | freeze top rows Aspose.Cells | freeze panes after adding shape Aspose.Cells
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using System.Drawing;
 
-namespace AsposeCellsWatermarkExample
+// The example creates a new workbook, adds a WordArt shape with the text "CONFIDENTIAL" as a semi‑transparent, diagonally rotated watermark, sends the shape behind the cells, freezes the first three rows that contain the watermark using FreezePanes, and saves the result as WatermarkAndFreeze.xlsx.
+class Program
 {
-    // The example creates a new workbook, inserts a free‑floating text effect shape as a semi‑transparent diagonal watermark covering the first three rows, adjusts its size, position, rotation, and transparency, freezes those rows, and saves the file as Watermarked.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+            worksheet.Name = "DataSheet";
+
+            // Optional: populate some sample data
+            worksheet.Cells["A1"].PutValue("Item");
+            worksheet.Cells["B1"].PutValue("Quantity");
+            for (int i = 2; i <= 20; i++)
             {
-                // Create a new workbook and get the first worksheet
-                Workbook workbook = new Workbook();
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Add a text effect shape that will serve as the watermark
-                // The method returns the created Shape object directly
-                Shape watermarkShape = worksheet.Shapes.AddTextEffect(
-                    MsoPresetTextEffect.TextEffect1,   // preset effect
-                    "CONFIDENTIAL",                    // watermark text
-                    "Arial",                           // font name
-                    48,                                // font size
-                    false,                             // bold
-                    false,                             // italic
-                    0,                                 // left position (will be adjusted later)
-                    0,                                 // top position (will be adjusted later)
-                    0,                                 // width (auto)
-                    0,                                 // height (auto)
-                    0,                                 // shape rotation (default)
-                    0);                                // shape Z‑order (default)
-
-                // Make the shape free‑floating so it can be positioned anywhere
-                watermarkShape.Placement = PlacementType.FreeFloating;
-
-                // Position the watermark to cover the top three rows
-                watermarkShape.Left = 0;
-                watermarkShape.Top = 0;
-
-                // Approximate width to span the entire worksheet (using column count)
-                int approximateColumnWidth = 64; // approximate pixel width of a column
-                watermarkShape.Width = (worksheet.Cells.MaxColumn + 1) * approximateColumnWidth;
-
-                // Height to cover three rows (using row height)
-                int rowHeight = (int)worksheet.Cells.Rows[0].Height;
-                watermarkShape.Height = rowHeight * 3;
-
-                // Rotate the watermark for a typical diagonal appearance
-                watermarkShape.RotationAngle = -45;
-
-                // Make the watermark semi‑transparent (use Fill property)
-                watermarkShape.Fill.Transparency = 0.8; // 80% transparent
-
-                // Freeze the rows that contain the watermark (rows 1‑3)
-                // FreezePanes(row, column, freezableRows, freezableColumns)
-                worksheet.FreezePanes(4, 0, 3, 0);
-
-                // Save the workbook
-                string outputPath = "Watermarked.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                worksheet.Cells[i - 1, 0].PutValue($"Product {i - 1}");
+                worksheet.Cells[i - 1, 1].PutValue(i * 5);
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+
+            // -------------------------------------------------
+            // Add a WordArt shape that will act as a watermark
+            // -------------------------------------------------
+            ShapeCollection shapes = worksheet.Shapes;
+
+            // Parameters: style, text, topRow, top (pixel offset), leftColumn, left (pixel offset), height, width
+            Shape watermark = shapes.AddWordArt(
+                PresetWordArtStyle.WordArtStyle1,
+                "CONFIDENTIAL",
+                0,      // topRow (row index where the shape starts)
+                0,      // top offset in pixels
+                0,      // leftColumn (column index where the shape starts)
+                0,      // left offset in pixels
+                30,     // height in pixels
+                500);   // width in pixels
+
+            // Format the watermark: rotate, make semi‑transparent, hide border
+            watermark.RotationAngle = -45;                     // diagonal appearance
+            watermark.FillFormat.Transparency = 0.8;           // 80 % transparent
+            watermark.LineFormat.IsVisible = false;           // no outline
+            watermark.ZOrderPosition = 0;                     // send to back so cells are selectable
+
+            // -------------------------------------------------
+            // Freeze the rows that contain the watermark
+            // -------------------------------------------------
+            // The watermark is placed in rows 0‑2 (Excel rows 1‑3). Freeze the first three rows.
+            // FreezePanes(row, column, freezedRows, freezedColumns)
+            worksheet.FreezePanes(3, 0, 3, 0); // Freeze rows 1‑3, no frozen columns
+
+            // Save the workbook
+            string outputPath = "WatermarkAndFreeze.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

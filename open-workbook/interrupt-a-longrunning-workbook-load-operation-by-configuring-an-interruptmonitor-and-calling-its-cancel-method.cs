@@ -1,82 +1,92 @@
-// Title: Cancel a long‑running workbook load in Aspose.Cells for .NET with InterruptMonitor
-// Common Searches: c# cancel workbook load using Aspose.Cells InterruptMonitor | how to interrupt a large XLSX load in Aspose.Cells .NET | example of stopping Aspose.Cells workbook loading with Task and Interrupt() | aspose.cells loadoptions interruptmonitor usage to abort loading | timeout cancellation of Excel workbook load in C# with Aspose.Cells
-// Tags: interruptmonitor workbook load cancellation c# | aspose.cells loadoptions interruptmonitor integration | c# task based workbook loading with cancellation | aspose.cells cancel long running excel load | handling interrupt exception Aspose.Cells
+// Title: How to cancel a long‑running Excel workbook load with Aspose.Cells InterruptMonitor in C#
+// Common Searches: c# cancel Aspose.Cells workbook load using InterruptMonitor | stop loading large XLSX file with Aspose.Cells interrupt monitor | Aspose.Cells LoadOptions interrupt monitor example for .NET | cancel long running workbook loading thread Aspose.Cells | handle OperationCanceledException when aborting Aspose.Cells load
+// Tags: InterruptMonitor usage with LoadOptions | cancelling workbook load Aspose.Cells | threaded Excel load cancellation .NET | OperationCanceledException handling Aspose.Cells | large XLSX load abort Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
 using System.Threading;
-using System.Threading.Tasks;
+using Aspose.Cells;
 
-// The example creates an InterruptMonitor, assigns it to LoadOptions, and loads a large workbook on a background Task. After a short delay it calls monitor.Interrupt() to signal cancellation; the load operation checks the monitor periodically, throws an exception, and the task can be awaited with proper cancellation handling.
+// Demonstrates loading a large XLSX workbook on a separate thread with LoadOptions that reference an InterruptMonitor, then issuing monitor.Interrupt() after a short delay to cancel the operation. The code catches OperationCanceledException, reports cancellation, and only saves the workbook if the load completes successfully.
 class Program
 {
     static void Main()
     {
-        try
+        // Path to a large workbook that takes noticeable time to load
+        string filePath = @"C:\Data\LargeWorkbook.xlsx";
+
+        // Verify that the source file exists to avoid FileNotFoundException
+        if (!File.Exists(filePath))
         {
-            // Create an interrupt monitor that can cancel long‑running operations
-            InterruptMonitor monitor = new InterruptMonitor();
+            Console.WriteLine($"Source file not found: {filePath}");
+            return;
+        }
 
-            // Configure load options to use the interrupt monitor
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
-            {
-                InterruptMonitor = monitor
-            };
+        // Create an InterruptMonitor instance
+        InterruptMonitor monitor = new InterruptMonitor();
 
-            // Path to a large workbook that takes time to load
-            string filePath = "LargeWorkbook.xlsx";
+        // Configure LoadOptions to use the monitor
+        LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+        {
+            InterruptMonitor = monitor
+        };
 
-            // Verify that the workbook file exists before attempting to load it
-            if (!File.Exists(filePath))
-            {
-                Console.WriteLine($"Error: File \"{filePath}\" not found.");
-                return;
-            }
+        // Variable to hold the workbook reference
+        Workbook workbook = null;
 
-            // Start loading the workbook on a separate thread so we can cancel it
-            Task loadTask = Task.Run(() =>
-            {
-                try
-                {
-                    // The load operation will periodically check the monitor
-                    Workbook wb = new Workbook(filePath, loadOptions);
-                    // Loading completed successfully; you can work with the workbook here
-                    Console.WriteLine("Workbook loaded successfully.");
-                }
-                catch (Exception ex)
-                {
-                    // Handle loading errors or cancellation
-                    Console.WriteLine($"Workbook loading failed: {ex.Message}");
-                    throw;
-                }
-            });
-
-            // Wait briefly before issuing the cancel request
-            Thread.Sleep(2000); // e.g., wait 2 seconds
-
-            // Request cancellation of the loading operation
-            // The correct method to signal interruption is Interrupt()
-            monitor.Interrupt();
-
-            // Wait for the load task to finish and handle cancellation
+        // Start the load operation on a separate thread
+        Thread loadThread = new Thread(() =>
+        {
             try
             {
-                loadTask.Wait();
+                // This call will respect the InterruptMonitor
+                workbook = new Workbook(filePath, loadOptions);
+                Console.WriteLine("Workbook loaded successfully.");
             }
-            catch (AggregateException ae)
+            catch (OperationCanceledException)
             {
-                // Loading was cancelled or failed; handle as needed
-                foreach (var inner in ae.InnerExceptions)
-                {
-                    Console.WriteLine($"Task error: {inner.Message}");
-                }
+                Console.WriteLine("Workbook load was cancelled.");
             }
-        }
-        catch (Exception ex)
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Load failed: {ex.Message}");
+            }
+        });
+
+        loadThread.Start();
+
+        // Wait a short period before cancelling (simulating user interruption)
+        Thread.Sleep(2000); // 2 seconds
+
+        // Request cancellation of the long‑running load operation
+        monitor.Interrupt(); // Correct method to signal cancellation
+        Console.WriteLine("Cancel request sent to InterruptMonitor.");
+
+        // Wait for the load thread to finish
+        loadThread.Join();
+
+        // Proceed only if the workbook was loaded successfully
+        if (workbook != null)
         {
-            // Global exception handling
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            try
+            {
+                string outputPath = @"C:\Data\ProcessedWorkbook.xlsx";
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save to a new file (demonstrating normal lifecycle)
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
         }
     }
 }

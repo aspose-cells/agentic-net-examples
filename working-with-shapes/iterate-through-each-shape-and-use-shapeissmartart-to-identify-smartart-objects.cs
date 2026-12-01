@@ -1,67 +1,62 @@
-// Title: Iterate through worksheet shapes and detect SmartArt objects using Aspose.Cells for .NET
-// AI Prompts: Write C# code with Aspose.Cells that loops through every worksheet, examines each Shape, and prints the shape name together with its upper‑left row and column when the shape is SmartArt. | Modify the example to gather SmartArt shape information into a collection and write the details (sheet name, shape name, row, column) to a CSV file.
-// Common Searches: aspocells c# find smartart shapes in excel workbook | how to list smartart objects and their cell positions with Aspose.Cells .NET | enumerate worksheet shapes and check IsSmartArt property using Aspose.Cells
-// Tags: detect smartart shapes aspocells | enumerate worksheet shape collection c# | shape issmartart property aspocells | smartart position upperleftrow aspocells | aspocells shape collection example
+// Title: Identify SmartArt shapes in an Excel worksheet by iterating the Shapes collection with Aspose.Cells for .NET (C#)
+// Common Searches: C# code to list SmartArt shapes in an Excel file using Aspose.Cells | how to check if a worksheet shape is SmartArt with Aspose.Cells .NET | enumerate all shapes in a worksheet and find SmartArt objects Aspose.Cells | Aspose.Cells Shape.IsSmartArt example for .NET developers | retrieve SmartArt shape names and indexes from an XLSX using Aspose.Cells
+// Tags: Aspose.Cells SmartArt detection | Shape.IsSmartArt API | worksheet shapes iteration Aspose.Cells | SmartArt objects extraction from worksheet | C# Aspose.Cells shape enumeration | extract SmartArt name index .NET
 
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// Loads a workbook, iterates each worksheet's ShapeCollection, checks Shape.IsSmartArt, and outputs the SmartArt shape name with its upper‑left row and column; optionally saves the workbook.
-class Program
+// The sample loads an Excel workbook, accesses the first worksheet, iterates through its Shapes collection, uses the Shape.IsSmartArt property to spot SmartArt objects, prints each SmartArt shape's name and collection index, and finally saves the workbook unchanged.
+class SmartArtIdentifier
 {
     static void Main()
     {
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
+        // Define input and output file paths (replace placeholders with actual paths)
+        string inputPath = "{InputFilePath}";
+        string outputPath = "{OutputFilePath}";
 
         try
         {
-            // Verify input file exists
+            // Verify that the input file exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Iterate through each worksheet
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                // Get the collection of shapes on the current worksheet
-                ShapeCollection shapes = sheet.Shapes;
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
 
-                // Iterate through each shape
-                foreach (Shape shape in shapes)
+            // Iterate through all shapes in the worksheet
+            foreach (Shape shape in worksheet.Shapes)
+            {
+                // Check if the shape is a SmartArt object
+                if (shape.IsSmartArt)
                 {
-                    // Identify SmartArt objects
-                    if (shape.IsSmartArt)
-                    {
-                        // Use UpperLeftRow/UpperLeftColumn to obtain shape position
-                        int row = shape.UpperLeftRow;
-                        int column = shape.UpperLeftColumn;
-                        Console.WriteLine($"SmartArt found in sheet '{sheet.Name}': Shape Name = {shape.Name}, Row = {row}, Column = {column}");
-                    }
+                    // Get the shape's index within the collection
+                    int shapeIndex = worksheet.Shapes.IndexOf(shape);
+                    Console.WriteLine($"SmartArt found: Name = {shape.Name}, Index = {shapeIndex}");
                 }
             }
 
-            // Save the workbook (optional, if modifications were made)
-            try
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Directory.CreateDirectory(outputDir);
             }
-            catch (Exception saveEx)
-            {
-                Console.WriteLine($"Error saving workbook: {saveEx.Message}");
-            }
+
+            // Save the workbook (no modifications made in this example)
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

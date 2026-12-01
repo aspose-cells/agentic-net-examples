@@ -1,24 +1,25 @@
-// Title: Check that SmartArt nodes contain non‑empty text in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: how to iterate over SmartArt shapes in an Excel file with Aspose.Cells C# | C# code to detect empty SmartArt node text using Aspose.Cells | verify SmartArt node content is not blank in an Aspose.Cells workbook | Aspose.Cells .NET find SmartArt shapes with missing text | read SmartArt node text and check for emptiness with Aspose.Cells
-// Tags: Aspose.Cells SmartArt node text validation | C# iterate workbook shapes Aspose.Cells | detect empty SmartArt nodes Excel | validate SmartArt content .NET | process SmartArt shapes Aspose.Cells
+// Title: How to validate that every SmartArt shape contains non‑empty text in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells iterate worksheet shapes and find SmartArt items with blank text | detect empty or whitespace SmartArt shape text in an Excel file with Aspose.Cells | list all shapes that have null or empty Text property in a workbook using Aspose.Cells for .NET
+// Tags: Aspose.Cells iterate worksheet shapes | SmartArt shape text validation C# | detect empty shape text Aspose.Cells | list Excel shapes with blank text .NET | Excel workbook shape text check Aspose.Cells
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an Excel workbook, loops through each worksheet and its shapes, identifies SmartArt shapes, and demonstrates how to access SmartArt nodes to verify that their text is not empty before optionally saving the file.
-class Program
+// The example loads an Excel workbook with Aspose.Cells, walks through each worksheet and its collection of shapes, reads the Shape.Text property, flags any shape whose text is null, empty, or only whitespace, and prints a report of the worksheet and shape names that contain invalid (empty) text.
+class SmartArtValidator
 {
     static void Main()
     {
-        const string inputFile = "input.xlsx";
-        const string outputFile = "output.xlsx";
+        // Path to the input workbook
+        string inputPath = "input.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputFile))
+        // Verify that the file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Input file \"{inputFile}\" was not found.");
+            Console.WriteLine($"Error: The file '{inputPath}' was not found.");
             return;
         }
 
@@ -26,13 +27,16 @@ class Program
         try
         {
             // Load the workbook
-            workbook = new Workbook(inputFile);
+            workbook = new Workbook(inputPath);
         }
         catch (Exception ex)
         {
             Console.WriteLine($"Error loading workbook: {ex.Message}");
             return;
         }
+
+        // List to hold information about shapes with empty text
+        List<string> invalidShapes = new List<string>();
 
         try
         {
@@ -42,34 +46,36 @@ class Program
                 // Iterate through all shapes on the worksheet
                 foreach (Shape shape in sheet.Shapes)
                 {
-                    // Process only SmartArt shapes
-                    if (shape.IsSmartArt)
-                    {
-                        // Aspose.Cells may not expose SmartArt node details in all versions.
-                        // Here we simply report the presence of a SmartArt shape.
-                        Console.WriteLine($"SmartArt shape detected in sheet '{sheet.Name}', shape ID {shape.Id}.");
+                    // Retrieve the text of the shape; Shape.Text may be null
+                    string shapeText = shape.Text ?? string.Empty;
 
-                        // If SmartArt node access is supported, the following code can be used:
-                        // var smartArt = shape.SmartArt;
-                        // foreach (SmartArtNode node in smartArt.AllNodes)
-                        // {
-                        //     string nodeText = node.Text?.Trim();
-                        //     if (string.IsNullOrEmpty(nodeText))
-                        //     {
-                        //         Console.WriteLine($"Empty SmartArt node detected in sheet '{sheet.Name}', shape ID {shape.Id}.");
-                        //     }
-                        // }
+                    // Validate that the text is not null, empty, or whitespace
+                    if (string.IsNullOrWhiteSpace(shapeText))
+                    {
+                        // Record the worksheet name and shape name for reporting
+                        invalidShapes.Add($"Worksheet: '{sheet.Name}', Shape: '{shape.Name}'");
                     }
                 }
             }
-
-            // Save the workbook (optional, if modifications were made)
-            workbook.Save(outputFile);
-            Console.WriteLine($"Workbook saved to \"{outputFile}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred during processing: {ex.Message}");
+            Console.WriteLine($"Error during validation: {ex.Message}");
+            return;
+        }
+
+        // Output validation results
+        if (invalidShapes.Count == 0)
+        {
+            Console.WriteLine("All shapes contain non‑empty text.");
+        }
+        else
+        {
+            Console.WriteLine("The following shapes have empty or whitespace text:");
+            foreach (string info in invalidShapes)
+            {
+                Console.WriteLine(info);
+            }
         }
     }
 }

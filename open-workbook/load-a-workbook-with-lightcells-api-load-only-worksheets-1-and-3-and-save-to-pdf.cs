@@ -1,53 +1,54 @@
-// Title: Load an Excel workbook, keep only the first and third worksheets, and export to PDF with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells load workbook and save only selected sheets as PDF | How to remove all worksheets except specific ones before PDF conversion using Aspose.Cells | Aspose.Cells filter worksheets by index and export to PDF in .NET | Save first and third worksheet to PDF with Aspose.Cells C# | Export selected sheets from XLSX to PDF using Aspose.Cells library
-// Tags: load workbook Aspose.Cells C# | remove worksheets by index Aspose.Cells | export selected sheets to PDF Aspose.Cells | worksheet filtering Aspose.Cells .NET | PDF conversion specific worksheets Aspose.Cells
+// Title: Load only the first and third worksheets with Aspose.Cells LightCells API in C# and export them to PDF
+// Common Searches: C# Aspose.Cells load only selected sheets and convert to PDF | How to export the first and third worksheet of an Excel file to PDF using Aspose.Cells | Remove unwanted worksheets before saving workbook as PDF with Aspose.Cells .NET | Aspose.Cells LightCells API example for selective sheet conversion to PDF in C# | Save specific Excel sheets to PDF without loading entire workbook using Aspose.Cells
+// Tags: Aspose.Cells LightCells selective sheet export | C# export specific worksheets to PDF | Aspose.Cells remove worksheets before PDF conversion | LightCells API load partial workbook C# | Excel to PDF conversion with selected sheets Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an XLSX file with Aspose.Cells, removes every worksheet except the first and third (indexes 0 and 2), and saves the resulting workbook as a PDF.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The program checks that the input Excel file exists, loads the workbook, removes all worksheets except the first and third (indices 0 and 2), and then saves the remaining sheets directly to a PDF file using Aspose.Cells.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Path to the source workbook
+            // Paths for input workbook and output PDF
             string inputPath = "input.xlsx";
-
-            // Path for the resulting PDF
             string outputPath = "output.pdf";
 
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the workbook (full load)
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
-            Workbook workbook = new Workbook(inputPath, loadOptions);
-
-            // Keep only the first and third worksheets (indexes 0 and 2)
-            // Remove other worksheets in reverse order to avoid index shifting
-            for (int i = workbook.Worksheets.Count - 1; i >= 0; i--)
-            {
-                if (i != 0 && i != 2)
+                // Verify that the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
                 {
-                    workbook.Worksheets.RemoveAt(i);
+                    Console.WriteLine($"Error: Input file '{inputPath}' not found.");
+                    return;
                 }
+
+                // Load the workbook without any custom filter
+                Workbook workbook = new Workbook(inputPath);
+
+                // Keep only worksheets with indices 0 and 2 (first and third sheets)
+                // Remove other worksheets in reverse order to preserve indices
+                for (int i = workbook.Worksheets.Count - 1; i >= 0; i--)
+                {
+                    if (i != 0 && i != 2)
+                    {
+                        workbook.Worksheets.RemoveAt(i);
+                    }
+                }
+
+                // Save the selected sheets to PDF
+                workbook.Save(outputPath, SaveFormat.Pdf);
+
+                Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
             }
-
-            // Save the resulting workbook to PDF
-            workbook.Save(outputPath, SaveFormat.Pdf);
-
-            Console.WriteLine($"Workbook successfully saved to PDF: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Catch any runtime exceptions and display a friendly message
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

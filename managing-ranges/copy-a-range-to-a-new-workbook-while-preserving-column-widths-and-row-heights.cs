@@ -1,64 +1,82 @@
-// Title: Copy a cell range to a new workbook while preserving column widths and row heights with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# copy a range to another workbook keeping original column widths | how to retain row heights when copying Excel cells to a new file using Aspose.Cells | sample code for transferring a selected range and its formatting between workbooks in .NET | preserve column width and row height during range copy with Aspose.Cells API | copy A1:D10 range to new workbook and maintain layout using Aspose.Cells for C#
-// Tags: copy range preserving column width Aspose.Cells | retain row height during range copy .NET | transfer column widths between workbooks C# | copy worksheet range to new workbook Aspose.Cells | preserve formatting while copying Excel range .NET | set column width after range copy Aspose.Cells
+// Title: Copy a specific cell range to a new workbook while preserving column widths and row heights using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# copy range to another workbook keep column width and row height | How to duplicate a cell block with formatting and formulas preserving dimensions in .NET | Copy Excel range to new file preserving column pixel width using Aspose.Cells | Transfer A1:D10 range to a new workbook while maintaining row heights in C# | Preserve column widths when copying cells between workbooks with Aspose.Cells API
+// Tags: copy range to new workbook Aspose.Cells | preserve column width pixel Aspose.Cells | preserve row height pixel Aspose.Cells | duplicate cell styles and formulas Aspose.Cells | copy Excel range programmatically .NET
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// The example loads a source Excel workbook, defines a specific cell range, copies its values, formulas, formats, and merged cells to a new workbook, then iterates over the range's columns and rows to replicate the original column widths and row heights before saving the destination file.
+// The example loads source.xlsx, copies the A1:D10 range (including values, formulas, and styles) to a newly created workbook, replicates the original column widths and row heights using GetColumnWidthPixel/SetColumnWidthPixel and GetRowHeightPixel/SetRowHeightPixel, and saves the result as destination.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string srcPath = "source.xlsx";
-            const string destPath = "destination.xlsx";
+            const string sourcePath = "source.xlsx";
+            const string destinationPath = "destination.xlsx";
 
             // Verify source file exists
-            if (!File.Exists(srcPath))
+            if (!File.Exists(sourcePath))
             {
-                Console.WriteLine($"Source file '{srcPath}' not found.");
+                Console.WriteLine($"Source file not found: {sourcePath}");
                 return;
             }
 
             // Load the source workbook
-            Workbook srcWorkbook = new Workbook(srcPath);
+            Workbook srcWorkbook = new Workbook(sourcePath);
             Worksheet srcSheet = srcWorkbook.Worksheets[0];
 
             // Define the range to copy (example: A1:D10)
-            int startRow = 0;          // Row 1 (zero‑based)
-            int startColumn = 0;       // Column A
-            int rowCount = 10;         // Number of rows to copy
-            int columnCount = 4;       // Number of columns to copy
+            int startRow = 0;      // A1 -> row 0
+            int startColumn = 0;   // A1 -> column 0
+            int endRow = 9;        // row 10 (zero‑based)
+            int endColumn = 3;     // column D (zero‑based)
 
-            // Create the destination workbook
+            // Create a new workbook for the destination
             Workbook destWorkbook = new Workbook();
             Worksheet destSheet = destWorkbook.Worksheets[0];
 
-            // Copy cell values, formulas, formats, and merged cells
-            Aspose.Cells.Range srcRange = srcSheet.Cells.CreateRange(startRow, startColumn, rowCount, columnCount);
-            Aspose.Cells.Range destRange = destSheet.Cells.CreateRange(startRow, startColumn, rowCount, columnCount);
-            srcRange.Copy(destRange);
+            // Copy cells (values, formulas, styles) manually
+            for (int row = startRow; row <= endRow; row++)
+            {
+                for (int col = startColumn; col <= endColumn; col++)
+                {
+                    Cell srcCell = srcSheet.Cells[row, col];
+                    Cell destCell = destSheet.Cells[row, col];
+
+                    // Copy value
+                    destCell.PutValue(srcCell.Value);
+
+                    // Copy formula if present
+                    if (srcCell.IsFormula)
+                    {
+                        destCell.Formula = srcCell.Formula;
+                    }
+
+                    // Copy style (formatting)
+                    Style srcStyle = srcCell.GetStyle();
+                    destCell.SetStyle(srcStyle);
+                }
+            }
 
             // Preserve column widths
-            for (int col = startColumn; col < startColumn + columnCount; col++)
+            for (int col = startColumn; col <= endColumn; col++)
             {
-                double width = srcSheet.Cells.GetColumnWidth(col);
-                destSheet.Cells.SetColumnWidth(col, width);
+                int width = srcSheet.Cells.GetColumnWidthPixel(col);
+                destSheet.Cells.SetColumnWidthPixel(col, width);
             }
 
             // Preserve row heights
-            for (int row = startRow; row < startRow + rowCount; row++)
+            for (int row = startRow; row <= endRow; row++)
             {
-                double height = srcSheet.Cells.GetRowHeight(row);
-                destSheet.Cells.SetRowHeight(row, height);
+                int height = srcSheet.Cells.GetRowHeightPixel(row);
+                destSheet.Cells.SetRowHeightPixel(row, height);
             }
 
             // Save the new workbook
-            destWorkbook.Save(destPath);
-            Console.WriteLine($"Destination workbook saved as '{destPath}'.");
+            destWorkbook.Save(destinationPath);
+            Console.WriteLine($"Range copied successfully to {destinationPath}");
         }
         catch (Exception ex)
         {

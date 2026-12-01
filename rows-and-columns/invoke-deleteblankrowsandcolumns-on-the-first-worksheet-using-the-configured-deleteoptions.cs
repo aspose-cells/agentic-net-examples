@@ -1,37 +1,46 @@
-// Title: Delete blank rows and columns from the first worksheet of an Excel workbook using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that opens an Excel file with Aspose.Cells, configures DeleteOptions to target only fully empty rows and columns, applies the cleanup on the first worksheet, and writes the result to a new .xlsx file. | Show an example of using Aspose.Cells in .NET to eliminate blank rows and columns from the initial sheet while preserving cells that contain formulas or formatting.
-// Common Searches: how to clean empty rows and columns in Excel using Aspose.Cells C# | Aspose.Cells C# example for deleting blank rows from first worksheet | configure DeleteOptions to delete only completely empty columns with Aspose.Cells | remove blank rows from worksheet without affecting formatted cells Aspose.Cells | C# Aspose.Cells delete empty rows and columns from newly created workbook
-// Tags: Aspose.Cells DeleteBlankRows method | Aspose.Cells DeleteBlankColumns method | Aspose.Cells DeleteOptions for blank cleanup | C# remove empty worksheet rows | C# remove empty worksheet columns
+// Title: Delete all empty rows and columns from the first worksheet of an Excel file using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# delete empty rows and columns from the first sheet | How to remove blank rows and columns in an Excel workbook with Aspose.Cells | C# example for Cells.DeleteBlankRows and DeleteBlankColumns in Aspose.Cells | Save cleaned Excel file after deleting blank rows using Aspose.Cells | Check input file existence before processing with Aspose.Cells in C#
+// Tags: Aspose.Cells delete blank rows C# | Aspose.Cells delete blank columns .NET | remove empty rows worksheet Aspose.Cells | clean Excel worksheet blank cells Aspose | Aspose.Cells workbook save after cleanup
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example creates (or loads) a workbook, accesses the first worksheet, calls DeleteBlankRows and DeleteBlankColumns to purge empty rows and columns, and saves the result as output.xlsx.
+// The sample verifies the input Excel file, loads it with Aspose.Cells, accesses the first worksheet, removes all empty rows and columns using Cells.DeleteBlankRows and Cells.DeleteBlankColumns, then saves the cleaned workbook to a new file while handling possible exceptions.
 class Program
 {
     static void Main()
     {
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
+
         try
         {
-            // Create a new workbook (or load an existing one)
-            Workbook workbook = new Workbook();
+            // Verify input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
 
-            // Get the first worksheet (index 0)
+            // Load the workbook from the specified file
+            Workbook workbook = new Workbook(inputPath);
+
+            // Access the first worksheet (index 0)
             Worksheet sheet = workbook.Worksheets[0];
 
             // Delete blank rows and columns in the worksheet
             sheet.Cells.DeleteBlankRows();
             sheet.Cells.DeleteBlankColumns();
 
-            // Save the workbook to a file
-            string outputPath = "output.xlsx";
+            // Save the modified workbook to the desired output path
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Handle any runtime exceptions gracefully
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

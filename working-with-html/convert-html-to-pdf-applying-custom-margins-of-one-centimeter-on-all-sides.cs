@@ -1,51 +1,51 @@
-// Title: Convert an HTML file to PDF with 1 cm margins using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an HTML document into an Aspose.Cells Workbook, sets 1 cm top, bottom, left, and right margins, and saves the workbook as a PDF. | Demonstrate how to configure page margins in centimeters for a worksheet before exporting to PDF with Aspose.Cells. | Show the steps to verify the input HTML file exists and handle errors while converting to PDF with custom margins in C#.
-// Common Searches: Aspose.Cells C# convert html to pdf with 1 cm margins | how to set worksheet margins in centimeters before PDF export using Aspose.Cells | C# example loading HTML into workbook and exporting to PDF with uniform margins | custom page margins for PDF output from HTML in Aspose.Cells .NET | error handling when converting HTML to PDF with Aspose.Cells
-// Tags: Aspose.Cells HTML to PDF with custom margins | set worksheet margins centimeters Aspose.Cells | C# convert HTML workbook to PDF | page setup margins Aspose.Cells API | load HTML into Aspose.Cells workbook | export workbook as PDF .NET
+// Title: Convert HTML to PDF with 1 cm page margins using Aspose.Cells in C#
+// Common Searches: c# set 1 cm page margins when converting HTML to PDF with Aspose.Cells | Aspose.Cells HTML to PDF conversion with custom margins example | how to configure PageSetup margins in centimeters in Aspose.Cells | convert HTML tables to PDF and set uniform margins using Aspose.Cells .NET | sample code for HTML to PDF conversion with margin settings in Aspose.Cells
+// Tags: Aspose.Cells HTML to PDF with centimeter margins | PageSetup margin configuration Aspose.Cells C# | Workbook.Save PDF with custom margins Aspose.Cells | convert HTML tables to PDF using Aspose.Cells | set uniform page margins in Aspose.Cells workbook
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Loads an HTML file into an Aspose.Cells Workbook, applies 1 cm margins on all sides of the first worksheet, and saves the result as a PDF.
-class Program
+// The example verifies the input HTML file, loads it into an Aspose.Cells Workbook, accesses the first worksheet, sets all page margins to 1 cm (converted to inches) via PageSetup, and saves the workbook as a PDF, handling any runtime exceptions.
+class HtmlToPdfConverter
 {
     static void Main()
     {
         try
         {
-            string inputPath = "input.html";
-            string outputPath = "output.pdf";
+            const string inputPath = "input.html";
+            const string outputPath = "output.pdf";
 
-            // Verify input file exists
+            // Verify that the input HTML file exists to avoid FileNotFoundException.
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
+                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
                 return;
             }
 
-            // Load HTML document into a workbook
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Html);
-            Workbook workbook = new Workbook(inputPath, loadOptions);
+            // Load the HTML file into a workbook. Aspose.Cells can interpret HTML tables.
+            Workbook workbook = new Workbook(inputPath);
 
-            // Convert 1 centimeter to points (1 cm = 28.3465 points)
-            const double cmToPoints = 28.3465;
-
-            // Apply 1 cm margins on all sides to the first worksheet
+            // Get the first worksheet (or iterate if needed).
             Worksheet sheet = workbook.Worksheets[0];
-            PageSetup pageSetup = sheet.PageSetup;
-            pageSetup.TopMargin = cmToPoints;
-            pageSetup.BottomMargin = cmToPoints;
-            pageSetup.LeftMargin = cmToPoints;
-            pageSetup.RightMargin = cmToPoints;
 
-            // Save the workbook as PDF
+            // Set margins to 1 centimeter (≈0.3937 inches) on all sides.
+            // PageSetup margins are measured in inches in recent Aspose.Cells versions.
+            const double cmToInch = 0.393701; // 1 cm in inches
+            PageSetup pageSetup = sheet.PageSetup;
+            pageSetup.LeftMargin = cmToInch;
+            pageSetup.RightMargin = cmToInch;
+            pageSetup.TopMargin = cmToInch;
+            pageSetup.BottomMargin = cmToInch;
+
+            // Save the workbook as a PDF file.
             workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"PDF saved to '{outputPath}'.");
+            Console.WriteLine($"PDF successfully created at '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Catch any unexpected exceptions and display a friendly message.
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

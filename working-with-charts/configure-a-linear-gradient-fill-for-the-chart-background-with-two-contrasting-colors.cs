@@ -1,6 +1,6 @@
-// Title: Create a horizontal two‑color gradient background for an Excel chart using Aspose.Cells for .NET (C#)
-// Common Searches: how to add a horizontal two color gradient to a chart area with Aspose.Cells C# | Aspose.Cells SetTwoColorGradient example for chart background | C# code to apply linear gradient fill to an Excel chart using Aspose.Cells | set chart area fill format gradient style horizontal Aspose.Cells .NET
-// Tags: SetTwoColorGradient chart area Aspose.Cells | horizontal gradient fill Excel chart .NET | chart background linear gradient Aspose.Cells | Aspose.Cells chart area styling C# | Excel chart gradient background using Aspose.Cells
+// Title: Apply a two‑color horizontal linear gradient to an Excel chart background with Aspose.Cells for .NET (C#)
+// Common Searches: c# aspose.cells set chart background to horizontal two‑color gradient | how to use FillFormat.SetTwoColorGradient for Excel chart area in Aspose.Cells | example of applying dark blue and orange gradient to chart area using Aspose.Cells | Aspose.Cells chart area gradient fill tutorial for .NET developers | create column chart with gradient background in C# using Aspose.Cells | set chart area FillFormat gradient type to horizontal in Aspose.Cells
+// Tags: Aspose.Cells chart area two‑color gradient | C# FillFormat SetTwoColorGradient method | horizontal linear gradient fill Excel chart | chart background gradient Aspose.Cells .NET | Excel chart FillFormat gradient configuration | Aspose.Cells linear gradient style chart
 
 using System;
 using System.Drawing;
@@ -8,48 +8,73 @@ using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Drawing;
 
-// The sample creates a workbook, adds sample data, inserts a column chart, and then uses FillFormat.SetTwoColorGradient with GradientStyleType.Horizontal to apply a blue‑to‑yellow horizontal gradient to the chart's background before saving the file as ChartWithGradient.xlsx.
-class Program
+namespace ChartGradientBackgroundDemo
 {
-    static void Main()
+    // The example creates a workbook, adds a column chart with sample data, and configures the chart area's background to a horizontal two‑color linear gradient (DarkBlue to Orange) using the FillFormat API, then saves the file as ChartGradientBackground.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            var workbook = new Workbook();
+            try
+            {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-            // Access the first worksheet
-            var sheet = workbook.Worksheets[0];
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Populate sample data for the chart
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("A");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["A3"].PutValue("B");
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["A4"].PutValue("C");
-            sheet.Cells["B4"].PutValue(30);
+                // Populate sample data for the chart
+                worksheet.Cells["A1"].PutValue("Category");
+                worksheet.Cells["B1"].PutValue("Value");
+                worksheet.Cells["A2"].PutValue("Alpha");
+                worksheet.Cells["A3"].PutValue("Beta");
+                worksheet.Cells["A4"].PutValue("Gamma");
+                worksheet.Cells["B2"].PutValue(30);
+                worksheet.Cells["B3"].PutValue(55);
+                worksheet.Cells["B4"].PutValue(80);
 
-            // Add a column chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 7);
-            var chart = sheet.Charts[chartIndex];
+                // Add a column chart
+                int chartIndex = worksheet.Charts.Add(ChartType.Column, 5, 0, 20, 15);
+                Chart chart = worksheet.Charts[chartIndex];
 
-            // Set the data range for the chart
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
+                // Set the data range for the chart
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries.CategoryData = "A2:A4";
 
-            // Apply a horizontal two‑color gradient fill to the chart background
-            var fill = chart.ChartArea.Area.FillFormat;
-            // Use GradientStyleType.Horizontal for compatibility with the current Aspose.Cells version
-            fill.SetTwoColorGradient(Color.Blue, Color.Yellow, GradientStyleType.Horizontal, 0);
+                // Configure the chart title (optional)
+                chart.Title.Text = "Sample Column Chart";
 
-            // Save the workbook with the chart
-            workbook.Save("ChartWithGradient.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Access the chart area (the whole chart background)
+                // ChartArea is a ChartFrame; its Area property provides FillFormat
+                ChartArea chartArea = chart.ChartArea;
+                Area area = chartArea.Area;
+                FillFormat fill = area.FillFormat;
+
+                // Ensure the fill type is set to Gradient
+                fill.FillType = FillType.Gradient;
+
+                // Apply a two‑color linear gradient (horizontal) with contrasting colors
+                // Example colors: DarkBlue and Orange
+                Color colorStart = Color.DarkBlue;
+                Color colorEnd = Color.Orange;
+                GradientStyleType gradientStyle = GradientStyleType.Horizontal; // Linear horizontal gradient
+                int variant = 1; // Variant 1 corresponds to the first preset in the Fill Effects dialog
+
+                // Set the gradient fill
+                fill.SetTwoColorGradient(colorStart, colorEnd, gradientStyle, variant);
+
+                // Save the workbook to a file
+                string outputPath = "ChartGradientBackground.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the chart with gradient background:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

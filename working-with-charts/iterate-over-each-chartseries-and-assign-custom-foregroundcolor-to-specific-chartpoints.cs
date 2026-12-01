@@ -1,86 +1,81 @@
-// Title: Set custom foreground colors for each chart point in an Excel workbook with Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code using Aspose.Cells to loop through all worksheets, locate every chart, and assign Red to the first point, Blue to the second, and Green to all remaining points by setting point.Area.ForegroundColor. | Update an existing Aspose.Cells workbook so that each chart series' points are colored based on their index, handling multiple worksheets and charts, then save the modified file.
-// Common Searches: asp.net change color of individual data points in Excel chart using Aspose.Cells | c# set foreground color for chart point Aspose.Cells example | iterate over chart series and points to apply custom colors Aspose.Cells | how to color first two points differently in Excel chart with Aspose.Cells | Aspose.Cells programmatically customize chart point colors in .xlsx file
-// Tags: Aspose.Cells chart point foreground color | C# iterate chart series Aspose.Cells | set individual chart point color Excel | dynamic series points Aspose.Cells | customize chart colors .xlsx Aspose.Cells
+// Title: How to set custom foreground colors for each chart point in an Aspose.Cells column chart using C#
+// Common Searches: Aspose.Cells C# set individual column chart point color | change fill color of specific chart points using Aspose.Cells API | apply alternating foreground colors to chart points in .NET Excel chart | set solid fill pattern and border for chart points with Aspose.Cells | programmatically customize chart point appearance in Excel with C#
+// Tags: chart point fill color Aspose.Cells C# | set chart point foreground color .NET | solid fill pattern chart points Aspose.Cells | chart point border styling Aspose.Cells | column chart series point customization Excel C#
 
 using System;
-using System.IO;
 using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+namespace ChartPointForegroundColorDemo
 {
-    // The example loads an Excel workbook, iterates through each worksheet and its charts, walks every series and its points, and sets the Area.ForegroundColor of the first point to red, the second to blue, and all other points to green, then saves the updated workbook.
+    // The example creates a workbook, adds sample data, inserts a column chart, and then iterates through each series and its points to assign alternating red and green foreground colors using a solid fill pattern, while also applying a thin black border to every chart point before saving the file as an XLSX workbook.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                string inputPath = "input.xlsx";
-                string outputPath = "output.xlsx";
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // Verify input file exists
-                if (!File.Exists(inputPath))
+                // Populate sample data for the chart
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["A2"].PutValue("A");
+                sheet.Cells["A3"].PutValue("B");
+                sheet.Cells["A4"].PutValue("C");
+                sheet.Cells["A5"].PutValue("D");
+
+                sheet.Cells["B1"].PutValue("Value");
+                sheet.Cells["B2"].PutValue(10);
+                sheet.Cells["B3"].PutValue(20);
+                sheet.Cells["B4"].PutValue(30);
+                sheet.Cells["B5"].PutValue(40);
+
+                // Add a column chart to the worksheet
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 15);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Set the data source for the series
+                chart.NSeries.Add("B2:B5", true);          // Values
+                chart.NSeries.CategoryData = "A2:A5";      // Categories
+                chart.NSeries[0].Name = "Sample Series";
+
+                // Iterate over each series and customize its points
+                for (int s = 0; s < chart.NSeries.Count; s++)
                 {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
+                    Series series = chart.NSeries[s];
+                    ChartPointCollection points = series.Points;
 
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Iterate through worksheets and their charts
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    foreach (Chart chart in sheet.Charts)
+                    for (int p = 0; p < points.Count; p++)
                     {
-                        try
-                        {
-                            // Iterate through each series in the chart
-                            for (int s = 0; s < chart.NSeries.Count; s++)
-                            {
-                                // Use dynamic to avoid version‑specific type issues
-                                dynamic series = chart.NSeries[s];
+                        ChartPoint point = points[p];
 
-                                // Process each point in the series
-                                for (int i = 0; i < series.Points.Count; i++)
-                                {
-                                    dynamic point = series.Points[i];
+                        // Alternate colors: even index -> Red, odd index -> Green
+                        Color customColor = (p % 2 == 0) ? Color.Red : Color.Green;
 
-                                    if (i == 0)
-                                    {
-                                        // First point – Red
-                                        point.Area.ForegroundColor = Color.Red;
-                                    }
-                                    else if (i == 1)
-                                    {
-                                        // Second point – Blue
-                                        point.Area.ForegroundColor = Color.Blue;
-                                    }
-                                    else
-                                    {
-                                        // Other points – Green
-                                        point.Area.ForegroundColor = Color.Green;
-                                    }
-                                }
-                            }
-                        }
-                        catch (Exception exChart)
-                        {
-                            Console.WriteLine($"Error processing chart on sheet '{sheet.Name}': {exChart.Message}");
-                        }
+                        // Use solid fill pattern
+                        point.Area.FillFormat.Pattern = FillPattern.Solid;
+
+                        // Set the foreground color via PatternFill
+                        point.Area.FillFormat.PatternFill.ForegroundColor = customColor;
+
+                        // Add a black border with thin weight
+                        point.Border.Color = Color.Black;
+                        point.Border.Weight = WeightType.SingleLine;
                     }
                 }
 
-                // Save the modified workbook
+                // Save the workbook
+                string outputPath = "ChartPointForegroundColorDemo.xlsx";
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
     }

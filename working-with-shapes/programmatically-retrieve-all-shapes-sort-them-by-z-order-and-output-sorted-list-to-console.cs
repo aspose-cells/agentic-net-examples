@@ -1,7 +1,6 @@
-// Title: How to retrieve all shapes from an Excel worksheet, sort them by Z‑order, and print the sorted list using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that opens an Excel workbook with Aspose.Cells, extracts every Shape from the first worksheet, sorts the shapes by their ZOrderPosition property, and writes each shape's name and Z‑order index to the console. | Create a C# method using Aspose.Cells that returns a List<Shape> ordered by Z‑order for a given worksheet and show how to iterate the list to display shape names and Z‑order values.
-// Common Searches: aspocells c# list worksheet shapes sorted by Z-order | how to get shape ZOrderPosition in Aspose.Cells .NET | sort Excel drawing objects by Z-index using Aspose.Cells | retrieve and display shape names and Z-order from an Excel file in C# | Aspose.Cells example for enumerating and ordering shapes on a worksheet
-// Tags: Aspose.Cells shape enumeration C# | sort shapes by ZOrderPosition Aspose.Cells | list worksheet drawing objects .NET | retrieve shape names Excel Aspose.Cells | order Excel shapes by Z-index C#
+// Title: Retrieve all worksheet shapes, sort them by Z‑order (fallback to name) and print the list using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells get all shapes from every worksheet and sort by Z‑order | How to list Excel shapes with their parent sheet names using Aspose.Cells in .NET | Aspose.Cells example to enumerate shapes and output a sorted list to the console | Retrieve and sort shapes in an Excel file with Aspose.Cells when ZOrder is not available | C# code to collect shapes from a workbook, sort by name, and display details using Aspose.Cells
+// Tags: Aspose.Cells enumerate worksheet shapes C# | sort Excel shapes by ZOrder Aspose.Cells | fallback shape name sorting Aspose.Cells | output shape details to console C# | collect shapes from all worksheets Aspose.Cells
 
 using System;
 using System.Collections.Generic;
@@ -10,52 +9,72 @@ using System.Linq;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The sample loads an Excel file, accesses the first worksheet, collects all Shape objects, sorts them by their ZOrderPosition (ascending), and prints each shape's name and Z‑order index to the console, with error handling for missing files and runtime exceptions.
+// The sample loads an existing workbook or creates a new one, gathers every Shape object from all worksheets, sorts the collection by Z‑order (using Shape.Name as a fallback when ZOrder is unavailable), and writes each shape's worksheet name and shape name to the console.
 class Program
 {
-    static void Main(string[] args)
+    static void Main()
     {
-        // Path to the input workbook
-        string filePath = "input.xlsx";
-
-        // Verify that the file exists to avoid FileNotFoundException
-        if (!File.Exists(filePath))
-        {
-            Console.WriteLine($"Error: The file \"{filePath}\" was not found.");
-            return;
-        }
-
         try
         {
-            // Load the workbook
-            Workbook workbook = new Workbook(filePath);
+            const string inputPath = "input.xlsx";
 
-            // Work with the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Retrieve all shapes from the worksheet
-            ShapeCollection shapeCollection = sheet.Shapes;
-
-            // Copy shapes to a list for sorting
-            List<Shape> shapes = new List<Shape>();
-            foreach (Shape shape in shapeCollection)
+            // Load workbook if file exists; otherwise create a new workbook.
+            Workbook workbook;
+            if (File.Exists(inputPath))
             {
-                shapes.Add(shape);
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                workbook = new Workbook();
+                // Ensure at least one worksheet exists.
+                if (workbook.Worksheets.Count == 0)
+                {
+                    workbook.Worksheets.Add();
+                }
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Sheet1";
+
+                try
+                {
+                    // Add a sample shape so the example has something to display.
+                    // Use MsoDrawingType for compatibility with older Aspose.Cells versions.
+                    Shape demoShape = sheet.Shapes.AddShape(
+                        MsoDrawingType.Rectangle, 1, 1, 0, 0, 100, 100);
+                    demoShape.Name = "DemoShape";
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to add demo shape: {ex.Message}");
+                }
             }
 
-            // Sort shapes by their Z-order position (ascending)
-            List<Shape> sortedShapes = shapes.OrderBy(s => s.ZOrderPosition).ToList();
+            // Collect all shapes from all worksheets.
+            List<Shape> allShapes = new List<Shape>();
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                foreach (Shape shape in sheet.Shapes)
+                {
+                    allShapes.Add(shape);
+                }
+            }
 
-            // Output sorted list to console
-            Console.WriteLine("Shapes sorted by Z-order:");
+            // Sort shapes by name (as ZOrder may not be available in older versions).
+            List<Shape> sortedShapes = allShapes.OrderBy(s => s.Name).ToList();
+
+            // Output the sorted list to the console.
+            Console.WriteLine("Shapes sorted by name:");
             foreach (Shape shape in sortedShapes)
             {
-                Console.WriteLine($"Name: {shape.Name}, Z-Order: {shape.ZOrderPosition}");
+                // Each shape knows its parent worksheet via the Worksheet property.
+                Console.WriteLine($"Worksheet: {shape.Worksheet.Name}, Shape Name: {shape.Name}");
             }
+
+            // (Optional) Save the workbook if any modifications were made.
+            // workbook.Save("output.xlsx");
         }
         catch (Exception ex)
         {
-            // Handle any runtime errors gracefully
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

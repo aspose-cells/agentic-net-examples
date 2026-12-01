@@ -1,14 +1,13 @@
-// Title: Change slicer caption to 'Region Filter' in an existing Excel workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Write a C# snippet that opens an Excel file with Aspose.Cells, iterates over all slicers on the first worksheet, sets each slicer's Caption property to "Region Filter", and saves the workbook. | Generate code that loads a workbook, updates the title of every slicer to a custom text, handles a missing input file gracefully, and writes the result to a new file using Aspose.Cells.
-// Common Searches: asp.net change slicer caption Aspose.Cells | C# update slicer title in existing Excel file using Aspose.Cells | how to set slicer caption programmatically with Aspose.Cells .NET | rename all slicers on first worksheet to custom text Aspose.Cells | Aspose.Cells slicer caption property example C#
-// Tags: Aspose.Cells modify slicer title | C# change Excel slicer caption | Aspose.Cells set slicer caption .NET | programmatic Excel slicer rename C# | Excel workbook slicer title update Aspose
+// Title: Change slicer caption to "Region Filter" in an existing Excel workbook using Aspose.Cells for .NET
+// Common Searches: c# update slicer title to Region Filter in an existing Excel file with Aspose.Cells | programmatically set slicer caption across all worksheets using Aspose.Cells .NET | how to modify slicer caption in a loaded workbook with Aspose.Cells for C# | Aspose.Cells example to change slicer caption in Excel workbook | set custom slicer caption in Excel using Aspose.Cells API
+// Tags: Aspose.Cells slicer caption property | C# update slicer title in Excel | programmatic slicer caption change .NET | modify slicer caption across worksheets | set slicer caption for existing workbook
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Slicers; // Required for Slicer class
+using Aspose.Cells.Slicers;
 
-// The program loads 'input.xlsx', iterates through every slicer on the first worksheet, sets each slicer's Caption to "Region Filter", and saves the modified workbook as 'output.xlsx', with error handling for missing files.
+// The sample loads an existing Excel workbook, iterates through each worksheet's slicer collection, sets every slicer's Caption property to "Region Filter", and saves the modified file.
 class Program
 {
     static void Main()
@@ -16,30 +15,35 @@ class Program
         const string inputPath = "input.xlsx";
         const string outputPath = "output.xlsx";
 
-        // Verify that the input workbook exists
+        // Verify that the input file exists to avoid FileNotFoundException
         if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Error: Input file '{inputPath}' not found.");
+            Console.WriteLine($"Input file not found: {inputPath}");
             return;
         }
 
         try
         {
             // Load the existing workbook
-            var workbook = new Workbook(inputPath);
+            Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet (adjust index if needed)
-            var worksheet = workbook.Worksheets[0];
-
-            // Update the caption of each slicer on the worksheet
-            foreach (Slicer slicer in worksheet.Slicers)
+            // Iterate through all worksheets and update slicer captions
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                slicer.Caption = "Region Filter";
+                SlicerCollection slicers = sheet.Slicers;
+                if (slicers != null && slicers.Count > 0)
+                {
+                    foreach (Slicer slicer in slicers)
+                    {
+                        // Set the slicer title to "Region Filter"
+                        slicer.Caption = "Region Filter";
+                    }
+                }
             }
 
-            // Save the modified workbook
+            // Save the workbook with the updated slicer titles
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {

@@ -1,12 +1,14 @@
-// Title: Create a rectangle shape linked to a formatted date cell and display the date using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# link shape text to a cell with a custom date format | How to show a formatted date inside a rectangle shape with Aspose.Cells | C# Aspose.Cells set shape placement to move and size with cells | Add rectangle shape to worksheet and bind it to cell A1 date value Aspose.Cells | Apply custom date format to a cell and reference it from a shape in Aspose.Cells
-// Tags: add rectangle shape Aspose.Cells C# | link shape text to cell formula Aspose.Cells | custom date format cell Aspose.Cells | shape placement moveandsize Aspose.Cells | save workbook with linked shape Aspose.Cells
+// Title: Create a rectangle shape linked to a cell with a custom date format in Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# add rectangle shape and bind it to a cell formula | how to display a formatted date from a worksheet cell inside a shape using Aspose.Cells | set custom date format for a cell and link shape text to the cell in Aspose.Cells .NET | link shape text to cell B2 with custom date formatting Aspose.Cells C#
+// Tags: rectangle shape insertion Aspose.Cells | bind shape text to cell formula Aspose.Cells | apply custom date format to cell Aspose.Cells | shape font color and size Aspose.Cells | save workbook containing shapes Aspose.Cells
 
 using System;
+using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, writes the current date to cell A1, applies a custom "dd-mmm-yyyy" format, adds a rectangle shape at row 5 column 5, links the shape's text to the formatted date using the =A1 formula, sets the shape to move and size with the cells, and saves the file as ShapeLinkedDate.xlsx.
+// The example creates a new workbook, writes the current date to cell B2, applies the custom "dd-mmm-yyyy" format, inserts a rectangle shape, sets the shape's text to the formula "=B2" so it shows the formatted date, customizes the shape's font color and size, and saves the file as output.xlsx.
 class Program
 {
     static void Main()
@@ -16,11 +18,11 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Get the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Put a date value into cell A1
-            Cell dateCell = sheet.Cells["A1"];
+            // Put a date value into cell B2
+            Cell dateCell = worksheet.Cells["B2"];
             dateCell.PutValue(DateTime.Now);
 
             // Apply a custom date format to the cell
@@ -29,25 +31,52 @@ class Program
             dateCell.SetStyle(dateStyle);
 
             // Add a rectangle shape to the worksheet
-            // Parameters: shape type, upper left row, upper left column, top offset, left offset, height, width
-            Shape shape = sheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle, // shape type
-                5,   // upper left row
-                5,   // upper left column
-                100, // top offset (in points)
-                30,  // left offset (in points)
-                30,  // height (in points)
-                100  // width (in points)
-            );
+            Shape shape = null;
+            try
+            {
+                // AddShape returns a Shape object in recent Aspose.Cells versions
+                shape = worksheet.Shapes.AddShape(
+                    MsoDrawingType.Rectangle, // shape type
+                    5,   // upper left row
+                    0,   // upper left column
+                    5,   // top offset (pixels)
+                    0,   // left offset (pixels)
+                    200, // height (pixels)
+                    50   // width (pixels)
+                );
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to add shape: {ex.Message}");
+            }
 
-            // Link the shape's text to cell A1 so it displays the formatted date
-            shape.Text = "=A1";
+            if (shape != null)
+            {
+                // Link the shape's text to the cell B2 so it displays the formatted date
+                shape.Text = "=B2";
 
-            // Ensure the shape moves and sizes with the cells (optional)
-            shape.Placement = PlacementType.MoveAndSize;
+                // Optional: format the shape's text appearance
+                shape.Font.Color = Color.Blue;
+                shape.Font.Size = 12;
+            }
 
-            // Save the workbook to a file
-            workbook.Save("ShapeLinkedDate.xlsx");
+            // Define output file path
+            string outputPath = "output.xlsx";
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (string.IsNullOrEmpty(outputDir))
+            {
+                outputDir = Directory.GetCurrentDirectory();
+            }
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {

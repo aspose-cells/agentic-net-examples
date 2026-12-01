@@ -1,79 +1,135 @@
-// Title: Export an Excel worksheet to 1x and 2x PNG files for responsive design using Aspose.Cells for .NET
-// AI Prompts: Create C# code that loads a workbook, selects the first worksheet, and saves it as a 96 DPI PNG and a 192 DPI PNG using Aspose.Cells rendering. | Show how to configure ImageOrPrintOptions with different DPI values to produce standard and retina PNG assets from an Excel sheet. | Add robust error handling to a C# Aspose.Cells routine that exports multiple PNG resolutions and logs missing file or rendering exceptions.
-// Common Searches: C# Aspose.Cells export worksheet to PNG with custom DPI for retina displays | How to generate low and high resolution PNG images from Excel using Aspose.Cells | Aspose.Cells generate both 96 DPI and 192 DPI PNG files from a worksheet | Responsive web design assets from Excel sheet using Aspose.Cells .NET
-// Tags: Aspose.Cells render PNG with custom DPI | C# generate retina PNG from Excel worksheet | custom DPI settings in Aspose.Cells | export Excel to multiple PNG sizes .NET | responsive PNG assets from Excel
+// Title: Generate 1x and 2x PNG images from each Excel worksheet page using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells render worksheet pages to PNG at 150 DPI and 300 DPI | How to create responsive PNG assets from Excel sheets with Aspose.Cells | Export each sheet page as separate PNG files with custom DPI in .NET | Save Excel worksheet pages as high‑resolution PNG images using SheetRender | Command‑line tool to convert an Excel workbook to 1x and 2x PNG files in C# | Sanitize Excel sheet names for safe PNG file output using Aspose.Cells
+// Tags: SheetRender DPI configuration for PNG output | ImageOrPrintOptions high‑resolution PNG generation | Excel to responsive PNG conversion in .NET | file name sanitization for Excel sheet exports | batch PNG export of all workbook worksheets
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The example loads input.xlsx, accesses the first worksheet, and uses Aspose.Cells SheetRender with ImageOrPrintOptions set to 96 DPI and 192 DPI to create worksheet_1x.png and worksheet_2x.png. It includes file‑existence checks and try‑catch blocks for rendering errors.
-class GenerateResponsivePng
+namespace AsposeCellsResponsivePng
 {
-    static void Main()
+    // The console application validates input arguments, loads an Excel workbook with Aspose.Cells, iterates through every worksheet, and uses SheetRender together with ImageOrPrintOptions to export each worksheet page as separate PNG files at 150 DPI (1x) and 300 DPI (2x). Filenames are built from a sanitized sheet name, page index, and resolution suffix, and all images are saved to a configurable output folder.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            // Validate command‑line arguments
+            if (args.Length < 1)
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine("Error: Input Excel file path is required.");
+                Console.WriteLine("Usage: AsposeCellsResponsivePng.exe <input.xlsx> [outputFolder]");
                 return;
             }
 
-            // Load the workbook
-            using (Workbook workbook = new Workbook(inputPath))
+            string inputPath = args[0];
+
+            // Ensure the input file exists before attempting to load it
+            if (!File.Exists(inputPath))
             {
-                // Get the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // -------------------- 1x PNG (standard resolution) --------------------
-                ImageOrPrintOptions options1x = new ImageOrPrintOptions
-                {
-                    SaveFormat = SaveFormat.Png,          // Output format
-                    HorizontalResolution = 96,           // 1x horizontal DPI
-                    VerticalResolution = 96              // 1x vertical DPI
-                };
-
-                try
-                {
-                    // Render and save the 1x PNG
-                    SheetRender sr1 = new SheetRender(sheet, options1x);
-                    sr1.ToImage(0, "worksheet_1x.png");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error generating 1x PNG: {ex.Message}");
-                }
-
-                // -------------------- 2x PNG (high‑resolution) --------------------
-                ImageOrPrintOptions options2x = new ImageOrPrintOptions
-                {
-                    SaveFormat = SaveFormat.Png,          // Output format
-                    HorizontalResolution = 192,          // 2x horizontal DPI
-                    VerticalResolution = 192             // 2x vertical DPI
-                };
-
-                try
-                {
-                    // Render and save the 2x PNG
-                    SheetRender sr2 = new SheetRender(sheet, options2x);
-                    sr2.ToImage(0, "worksheet_2x.png");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error generating 2x PNG: {ex.Message}");
-                }
+                Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
+                return;
             }
 
-            Console.WriteLine("PNG images generated: worksheet_1x.png, worksheet_2x.png");
+            // Determine output folder (default is a subfolder named "PngOutputs")
+            string outputFolder = args.Length >= 2
+                ? args[1]
+                : Path.Combine(Path.GetDirectoryName(inputPath) ?? string.Empty, "PngOutputs");
+
+            try
+            {
+                Directory.CreateDirectory(outputFolder);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: Unable to create output directory \"{outputFolder}\". {ex.Message}");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                int sheetCount = workbook.Worksheets.Count;
+
+                // Process each worksheet
+                for (int i = 0; i < sheetCount; i++)
+                {
+                    Worksheet sheet = workbook.Worksheets[i];
+                    string sheetNameSanitized = SanitizeFileName(sheet.Name);
+
+                    // Render at standard resolution (1x, e.g., 150 DPI)
+                    RenderWorksheetPages(sheet, sheetNameSanitized, outputFolder, 150, "1x");
+
+                    // Render at high resolution (2x, e.g., 300 DPI)
+                    RenderWorksheetPages(sheet, sheetNameSanitized, outputFolder, 300, "2x");
+                }
+
+                Console.WriteLine($"PNG images have been generated in \"{outputFolder}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error during processing: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
-        catch (Exception ex)
+
+        private static void RenderWorksheetPages(Worksheet sheet, string sheetBaseName, string outputFolder, int dpi, string suffix)
         {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            // Configure image rendering options
+            ImageOrPrintOptions options = new ImageOrPrintOptions
+            {
+                ImageType = Aspose.Cells.Drawing.ImageType.Png,
+                HorizontalResolution = dpi,
+                VerticalResolution = dpi,
+                OnePagePerSheet = false // Render each page separately
+            };
+
+            SheetRender renderer = null;
+            try
+            {
+                // Create the SheetRender object (does not implement IDisposable)
+                renderer = new SheetRender(sheet, options);
+                int pageCount = renderer.PageCount;
+
+                // Render each page to a separate PNG file
+                for (int pageIndex = 0; pageIndex < pageCount; pageIndex++)
+                {
+                    string fileName = $"{sheetBaseName}_page{pageIndex + 1}_{suffix}.png";
+                    string fullPath = Path.Combine(outputFolder, fileName);
+
+                    try
+                    {
+                        renderer.ToImage(pageIndex, fullPath);
+                        Console.WriteLine($"Saved: {fullPath}");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Failed to render page {pageIndex + 1} of sheet \"{sheet.Name}\" at {dpi} DPI. {ex.Message}");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error creating SheetRender for sheet \"{sheet.Name}\": {ex.Message}");
+            }
+            finally
+            {
+                // Release resources explicitly if the renderer was created
+                renderer?.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Replaces characters that are invalid in file names with an underscore.
+        /// </summary>
+        private static string SanitizeFileName(string name)
+        {
+            foreach (char c in Path.GetInvalidFileNameChars())
+            {
+                name = name.Replace(c, '_');
+            }
+            return name;
         }
     }
 }

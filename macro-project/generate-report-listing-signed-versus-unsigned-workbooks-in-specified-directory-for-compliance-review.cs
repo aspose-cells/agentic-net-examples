@@ -1,58 +1,52 @@
-// Title: Generate a CSV report that lists digitally signed and unsigned Excel workbooks in a folder using Aspose.Cells for .NET
-// Common Searches: C# code to enumerate Excel files in a directory and check for digital signatures with Aspose.Cells | How to create a workbook signature compliance report in .NET using Aspose.Cells | Aspose.Cells detect signed vs unsigned .xlsx files and export results to CSV | Batch process Excel workbooks for digital signatures and generate a CSV summary in C# | Using reflection to read DigitalSignatureCollection in an Aspose.Cells workbook
-// Tags: Aspose.Cells digital signature enumeration | C# CSV generation for workbook signature status | process multiple Excel extensions with Aspose.Cells | reflection based access to DigitalSignatureCollection | compliance report of signed Excel workbooks .NET
+// Title: Generate a signed vs unsigned Excel workbook compliance report from a folder using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells code to list Excel workbooks that have digital signatures in a folder | How to create a compliance report of signed and unsigned Excel files with Aspose.Cells | Scan a directory for signed Excel workbooks using Aspose.Cells and output a text report | Aspose.Cells digital signature detection example for .xlsx and .xlsm files in C# | Generate workbook signature summary file for multiple Excel documents with Aspose.Cells
+// Tags: Aspose.Cells detect workbook digital signatures C# | C# generate signed workbook list from directory | Excel file signature compliance report using Aspose.Cells | Folder scan for signed Excel workbooks Aspose.Cells | Create text report of signed and unsigned workbooks C# | DigitalSignatureCollection reflection Aspose.Cells example
 
 using System;
-using System.Collections.Generic;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Cells;
 
-namespace WorkbookSignatureReport
+// The C# program scans a specified folder for Excel files, loads each workbook with Aspose.Cells, uses reflection to read the DigitalSignatureCollection count, classifies the files as signed or unsigned, and writes the results to a WorkbookSignatureReport.txt file for compliance review.
+class Program
 {
-    // The sample scans a given folder for Excel workbooks (.xls, .xlsx, .xlsm, .xlsb), loads each file with Aspose.Cells, uses reflection to read the DigitalSignatureCollection count to determine if the workbook is digitally signed, separates file names into signed and unsigned lists, and writes a WorkbookSignatureReport.csv that records each file name with a Yes/No flag for signature presence, while outputting processing statistics and handling errors gracefully.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        try
         {
-            // Specify the directory containing the workbooks
-            string directoryPath = @"C:\Workbooks"; // TODO: change to target directory
+            // Determine the directory to scan – command‑line argument or default.
+            string directoryPath = args.Length > 0 ? args[0] : @"C:\Workbooks";
 
-            // Verify that the directory exists
             if (!Directory.Exists(directoryPath))
             {
-                Console.WriteLine($"Directory not found: {directoryPath}");
+                Console.WriteLine($"Directory does not exist: {directoryPath}");
                 return;
             }
 
-            // Prepare collections for signed and unsigned workbook file names
-            List<string> signedFiles = new List<string>();
-            List<string> unsignedFiles = new List<string>();
+            // Lists to hold signed and unsigned workbook names.
+            List<string> signedWorkbooks = new List<string>();
+            List<string> unsignedWorkbooks = new List<string>();
 
-            // Define supported workbook extensions
+            // Supported Excel extensions.
             string[] extensions = new[] { ".xls", ".xlsx", ".xlsm", ".xlsb" };
 
-            // Iterate through each file in the directory
+            // Scan files in the directory.
             foreach (string filePath in Directory.GetFiles(directoryPath))
             {
-                // Process only supported workbook files
+                // Process only supported Excel files.
                 if (Array.IndexOf(extensions, Path.GetExtension(filePath).ToLower()) < 0)
                     continue;
 
-                // Ensure the file exists before loading
                 if (!File.Exists(filePath))
-                {
-                    Console.WriteLine($"File not found (skipped): {filePath}");
-                    continue;
-                }
+                    continue; // Safety check, though GetFiles should return existing files.
 
                 try
                 {
-                    // Load the workbook using Aspose.Cells
+                    // Load workbook.
                     Workbook workbook = new Workbook(filePath);
 
-                    bool isSigned = false;
-
-                    // Attempt to read DigitalSignatureCollection via reflection (avoids compile‑time dependency)
+                    // Attempt to read digital signatures via reflection (avoids compile‑time dependency on the property).
+                    int signatureCount = 0;
                     var dscProp = workbook.GetType().GetProperty("DigitalSignatureCollection");
                     if (dscProp != null)
                     {
@@ -60,55 +54,40 @@ namespace WorkbookSignatureReport
                         var countProp = dsc?.GetType().GetProperty("Count");
                         if (countProp != null)
                         {
-                            int count = (int)countProp.GetValue(dsc);
-                            isSigned = count > 0;
+                            signatureCount = (int)countProp.GetValue(dsc);
                         }
                     }
 
-                    // Add the file name to the appropriate list
-                    if (isSigned)
-                        signedFiles.Add(Path.GetFileName(filePath));
+                    if (signatureCount > 0)
+                        signedWorkbooks.Add(Path.GetFileName(filePath));
                     else
-                        unsignedFiles.Add(Path.GetFileName(filePath));
+                        unsignedWorkbooks.Add(Path.GetFileName(filePath));
                 }
                 catch (Exception ex)
                 {
-                    // If loading fails, treat as unsigned and log the error
-                    Console.WriteLine($"Error processing '{filePath}': {ex.Message}");
-                    unsignedFiles.Add(Path.GetFileName(filePath));
+                    Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
                 }
             }
 
-            // Generate a CSV report summarizing signed vs unsigned workbooks
-            string reportPath = Path.Combine(directoryPath, "WorkbookSignatureReport.csv");
-            try
+            // Create compliance report.
+            string reportFile = Path.Combine(directoryPath, "WorkbookSignatureReport.txt");
+            using (StreamWriter writer = new StreamWriter(reportFile))
             {
-                using (StreamWriter writer = new StreamWriter(reportPath, false))
-                {
-                    // Write header
-                    writer.WriteLine("FileName,Signed");
+                writer.WriteLine("Signed Workbooks:");
+                foreach (string name in signedWorkbooks)
+                    writer.WriteLine(name);
 
-                    // Write signed workbook entries
-                    foreach (string fileName in signedFiles)
-                    {
-                        writer.WriteLine($"{fileName},Yes");
-                    }
-
-                    // Write unsigned workbook entries
-                    foreach (string fileName in unsignedFiles)
-                    {
-                        writer.WriteLine($"{fileName},No");
-                    }
-                }
-
-                Console.WriteLine($"Signature report generated at: {reportPath}");
-                Console.WriteLine($"Signed workbooks: {signedFiles.Count}");
-                Console.WriteLine($"Unsigned workbooks: {unsignedFiles.Count}");
+                writer.WriteLine();
+                writer.WriteLine("Unsigned Workbooks:");
+                foreach (string name in unsignedWorkbooks)
+                    writer.WriteLine(name);
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to write report: {ex.Message}");
-            }
+
+            Console.WriteLine($"Compliance report generated: {reportFile}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Unexpected error: {ex.Message}");
         }
     }
 }

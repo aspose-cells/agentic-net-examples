@@ -1,66 +1,90 @@
-// Title: Refresh a QueryTable after changing its SqlStatement in an Excel workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that updates the SqlStatement of the first QueryTable in a workbook, invokes Refresh, and saves the workbook with Aspose.Cells. | Show how to programmatically modify a QueryTable's SQL query, handle missing SqlStatement or Refresh members in older Aspose.Cells versions, and persist the changes. | Explain the steps to verify worksheet and query table existence, change the underlying SQL command, refresh the data, and save the workbook using Aspose.Cells.
-// Common Searches: Aspose.Cells C# change QueryTable SQL and refresh data in existing Excel file | How to update SqlStatement of a QueryTable and refresh it with Aspose.Cells .NET | Refresh Excel query table after modifying its SQL using Aspose.Cells API | Aspose.Cells QueryTable Refresh method not available older version workaround | Programmatically refresh Excel query table after SQL change using C# Aspose.Cells
-// Tags: aspacells querytable sqlstatement update | aspacells querytable refresh method | c# modify excel query table sql | aspacells older version missing sqlstatement | excel workbook query table refresh c#
+// Title: Refresh a QueryTable after modifying its SQL command using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# refresh QueryTable after updating external connection command | How to re-execute a QueryTable with a new SQL statement in an .xlsx workbook using Aspose.Cells | C# code to change a QueryTable SQL query and refresh data with Workbook.RefreshAll | Update external connection command for a QueryTable and refresh the workbook in Aspose.Cells .NET | Refresh all external data sources after modifying a QueryTable query with Aspose.Cells
+// Tags: querytable sql command update Aspose.Cells | refresh workbook external connections .NET | modify externalconnection command C# | Workbook.RefreshAll querytable example | Aspose.Cells querytable refresh workflow
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.ExternalConnections;
 
-// The sample loads an existing workbook, checks for worksheets and query tables, accesses the first QueryTable, demonstrates how to set a new SqlStatement and call Refresh when supported, and saves the updated workbook to a new file.
-class Program
+namespace RefreshQueryTableDemo
 {
-    static void Main()
+    // The example loads a workbook containing a QueryTable, accesses its ExternalConnection, replaces the original SQL command with a new query, calls Workbook.RefreshAll to re‑run the external connection, and saves the refreshed workbook to a new file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Paths to the input and output workbooks.
+            // Ensure that the input file exists and contains at least one QueryTable.
+            const string inputFile = "QueryTableInput.xlsx";
+            const string outputFile = "QueryTableRefreshed.xlsx";
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                return;
+                // Verify that the input file exists to avoid FileNotFoundException.
+                if (!File.Exists(inputFile))
+                {
+                    Console.WriteLine($"Input file '{inputFile}' not found.");
+                    return;
+                }
+
+                // Load the workbook that already contains a QueryTable.
+                Workbook workbook = new Workbook(inputFile);
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Verify that the worksheet actually has a QueryTable.
+                if (worksheet.QueryTables.Count == 0)
+                {
+                    Console.WriteLine("No QueryTables were found in the first worksheet of the workbook.");
+                    return;
+                }
+
+                // Work with the first QueryTable.
+                QueryTable queryTable = worksheet.QueryTables[0];
+
+                // Retrieve the external connection associated with the QueryTable.
+                ExternalConnection extConn = queryTable.ExternalConnection;
+
+                if (extConn == null)
+                {
+                    Console.WriteLine("The QueryTable does not have an associated ExternalConnection.");
+                    return;
+                }
+
+                // Display the original command for reference.
+                Console.WriteLine("Original SQL Command:");
+                Console.WriteLine(extConn.Command ?? "<null>");
+
+                // Modify the SQL command.
+                // NOTE: The command must be compatible with the data source defined in the connection string.
+                string newSql = "SELECT * FROM Employees WHERE Salary > 50000";
+                extConn.Command = newSql;
+
+                Console.WriteLine("\nUpdated SQL Command:");
+                Console.WriteLine(extConn.Command);
+
+                // Refresh the workbook to re-execute external connections (including QueryTables).
+                // Aspose.Cells does not provide a direct Refresh method on QueryTable,
+                // but Workbook.RefreshAll updates external data sources.
+                try
+                {
+                    workbook.RefreshAll();
+                    Console.WriteLine("\nWorkbook refreshed successfully.");
+                }
+                catch (Exception refreshEx)
+                {
+                    Console.WriteLine($"\nError while refreshing the workbook: {refreshEx.Message}");
+                    return;
+                }
+
+                // Save the workbook with the refreshed data.
+                workbook.Save(outputFile, SaveFormat.Xlsx);
+                Console.WriteLine($"\nWorkbook saved as '{outputFile}'.");
             }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Ensure the workbook contains at least one worksheet
-            if (workbook.Worksheets.Count == 0)
+            catch (Exception ex)
             {
-                Console.WriteLine("Error: The workbook does not contain any worksheets.");
-                return;
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
             }
-
-            // Access the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one query table
-            if (sheet.QueryTables.Count == 0)
-            {
-                Console.WriteLine("Error: No query tables found in the worksheet.");
-                return;
-            }
-
-            // Retrieve the first query table
-            QueryTable queryTable = sheet.QueryTables[0];
-
-            // NOTE: In some Aspose.Cells versions the QueryTable class does not expose
-            // SqlStatement or Refresh members. If they are available, uncomment the
-            // following lines to update the SQL and refresh the data.
-
-            // queryTable.SqlStatement = "SELECT * FROM Employees WHERE Salary > 50000";
-            // queryTable.Refresh();
-
-            // Save the workbook (with or without refreshed data)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
         }
     }
 }

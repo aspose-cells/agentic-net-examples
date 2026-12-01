@@ -1,87 +1,87 @@
-// Title: How to update a cell formula in an Excel workbook stored in a MemoryStream using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# change formula of a specific cell in a workbook loaded from MemoryStream | update Excel cell formula without writing to a temporary file using Aspose.Cells | replace worksheet cell formula and rewrite the same MemoryStream with Aspose.Cells | reset MemoryStream position before saving modified workbook in Aspose.Cells | C# load workbook from MemoryStream, modify a formula, and save back to the stream
-// Tags: update cell formula Aspose.Cells | load workbook from MemoryStream Aspose.Cells | save workbook to MemoryStream SaveFormat.Xlsx | reset stream position before saving Aspose.Cells | modify worksheet cell formula C#
+// Title: Update a specific cell's formula in an Excel workbook loaded from a MemoryStream using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# change formula of a cell after loading workbook from MemoryStream | how to modify Excel cell formula in memory without saving to disk using Aspose.Cells | replace cell A1 formula with SUM function in a workbook stored in a MemoryStream | C# update worksheet cell formula and rewrite same MemoryStream with Aspose.Cells | set new formula for a cell in an in‑memory Excel file using Aspose.Cells API
+// Tags: update cell formula memory stream Aspose.Cells | modify worksheet cell formula C# | save workbook to same MemoryStream Aspose.Cells | load Excel from MemoryStream edit formula | set cell formula programmatically .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace WorkbookFormulaUpdaterApp
+// The example loads an Excel workbook from a MemoryStream, accesses a worksheet by index, changes the formula of a specified A1‑style cell, clears the original stream, saves the workbook back into the same stream in XLSX format, and resets the stream position for further reading.
+public class WorkbookFormulaUpdater
 {
-    // The UpdateFormula method positions the input MemoryStream at the start, loads it into an Aspose.Cells Workbook, accesses the specified worksheet and cell, assigns a new formula, clears the stream, saves the workbook back to the same stream in XLSX format, and finally resets the stream position for subsequent reading.
-    public class WorkbookFormulaUpdater
+    /// <param name="stream">MemoryStream containing the workbook data. The stream will be reset to the beginning after saving.</param>
+    /// <param name="sheetIndex">Zero‑based index of the worksheet to modify.</param>
+    /// <param name="cellName">A1‑style address of the cell whose formula should be changed (e.g., "A1").</param>
+    /// <param name="newFormula">The new formula string (e.g., "=SUM(B1:B10)").</param>
+    public static void UpdateFormula(MemoryStream stream, int sheetIndex, string cellName, string newFormula)
     {
-        /// <param name="stream">MemoryStream containing the workbook data.</param>
-        /// <param name="sheetIndex">Zero‑based index of the worksheet to modify.</param>
-        /// <param name="cellName">A1‑style address of the cell whose formula will be changed.</param>
-        /// <param name="newFormula">The new formula string (e.g., "=SUM(B1:B10)").</param>
-        public void UpdateFormula(MemoryStream stream, int sheetIndex, string cellName, string newFormula)
+        if (stream == null) throw new ArgumentNullException(nameof(stream));
+        if (string.IsNullOrEmpty(cellName)) throw new ArgumentException("Cell name must be provided.", nameof(cellName));
+        if (newFormula == null) throw new ArgumentNullException(nameof(newFormula));
+
+        try
         {
-            try
-            {
-                // Ensure the stream is positioned at the beginning before loading.
-                stream.Position = 0;
+            // Ensure the stream position is at the beginning before loading.
+            stream.Position = 0;
 
-                // Load the workbook from the memory stream.
-                Workbook workbook = new Workbook(stream);
+            // Load the workbook from the memory stream.
+            Workbook workbook = new Workbook(stream);
 
-                // Access the target worksheet.
-                Worksheet worksheet = workbook.Worksheets[sheetIndex];
+            // Access the target worksheet.
+            Worksheet worksheet = workbook.Worksheets[sheetIndex];
 
-                // Update the formula of the specified cell.
-                Cell targetCell = worksheet.Cells[cellName];
-                targetCell.Formula = newFormula;
+            // Get the target cell and set the new formula.
+            Cell targetCell = worksheet.Cells[cellName];
+            targetCell.Formula = newFormula;
 
-                // Prepare the stream for writing: reset position and truncate existing content.
-                stream.Position = 0;
-                stream.SetLength(0);
+            // Prepare the stream for saving: clear existing content.
+            stream.SetLength(0);
+            stream.Position = 0;
 
-                // Save the modified workbook back into the same memory stream.
-                workbook.Save(stream, SaveFormat.Xlsx);
+            // Save the modified workbook back into the same stream.
+            workbook.Save(stream, SaveFormat.Xlsx);
 
-                // Reset the position so the caller can read from the beginning.
-                stream.Position = 0;
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Error updating formula: {ex.Message}");
-                throw;
-            }
+            // Reset the stream position so callers can read from the beginning.
+            stream.Position = 0;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error updating formula: {ex.Message}");
+            throw;
         }
     }
+}
 
-    class Program
+public class Program
+{
+    public static void Main(string[] args)
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
+
+            // Verify input file exists to avoid FileNotFoundException.
+            if (!File.Exists(inputPath))
             {
-                // Create a sample workbook with some data.
-                Workbook wb = new Workbook();
-                Worksheet ws = wb.Worksheets[0];
-                ws.Cells["A1"].PutValue(10);
-                ws.Cells["A2"].PutValue(20);
-                ws.Cells["A3"].PutValue(30);
-
-                // Save the workbook to a memory stream.
-                using (MemoryStream ms = new MemoryStream())
-                {
-                    wb.Save(ms, SaveFormat.Xlsx);
-
-                    // Update the formula in cell B1.
-                    WorkbookFormulaUpdater updater = new WorkbookFormulaUpdater();
-                    updater.UpdateFormula(ms, 0, "B1", "=SUM(A1:A3)");
-
-                    // Write the modified workbook to a file.
-                    string outputPath = "UpdatedWorkbook.xlsx";
-                    File.WriteAllBytes(outputPath, ms.ToArray());
-                    Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
-                }
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
             }
-            catch (Exception ex)
+
+            // Load the workbook into a memory stream.
+            using (MemoryStream ms = new MemoryStream(File.ReadAllBytes(inputPath)))
             {
-                Console.Error.WriteLine($"Unhandled exception: {ex.Message}");
+                // Update the formula in the first worksheet, cell A1.
+                WorkbookFormulaUpdater.UpdateFormula(ms, 0, "A1", "=SUM(B1:B10)");
+
+                // Write the modified workbook back to disk.
+                File.WriteAllBytes(outputPath, ms.ToArray());
+                Console.WriteLine($"Workbook saved to {outputPath}");
             }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Unhandled error: {ex.Message}");
         }
     }
 }

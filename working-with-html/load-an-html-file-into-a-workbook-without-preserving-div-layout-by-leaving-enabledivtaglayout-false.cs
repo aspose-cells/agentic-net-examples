@@ -1,39 +1,38 @@
-// Title: How to load an HTML file into an Aspose.Cells workbook in C# without preserving DIV layout
-// AI Prompts: Load an HTML document into a Workbook with EnableDivTagLayout set to false using Aspose.Cells. | Convert an HTML file to XLSX in C# while ignoring DIV tags with Aspose.Cells. | Import HTML into a workbook and save as Excel without retaining the original DIV structure.
-// Common Searches: Aspose.Cells C# load html without preserving div layout | disable EnableDivTagLayout when importing HTML to a workbook with Aspose.Cells | convert HTML to Excel using Aspose.Cells ignoring div tags
-// Tags: Aspose.Cells HtmlLoadOptions disable div layout | C# load html into workbook without div tags | Convert html to xlsx with EnableDivTagLayout false | Aspose.Cells import html ignoring div structure
+// Title: Load HTML into an Aspose.Cells Workbook while disabling DIV tag layout (C#)
+// Common Searches: C# Aspose.Cells load HTML file without preserving DIV tags | How to disable DIV layout when importing HTML into Aspose.Cells workbook | Aspose.Cells HtmlLoadOptions default behavior ignore DIV layout C# | Convert HTML to XLSX with Aspose.Cells while ignoring DIV elements
+// Tags: HtmlLoadOptions EnableDivTagLayout false | Aspose.Cells HTML to Excel conversion | C# import HTML into workbook ignoring DIV tags | Disable DIV layout during HTML import | Load HTML file into workbook using Aspose.Cells
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The example checks for an input HTML file, loads it into an Aspose.Cells Workbook using HtmlLoadOptions with EnableDivTagLayout disabled (default), and saves the result as an XLSX workbook.
+// The example checks for the input HTML file, creates a default HtmlLoadOptions instance where EnableDivTagLayout is false, loads the HTML into an Aspose.Cells Workbook, and saves the result as an XLSX file, handling any errors that may occur.
 class Program
 {
     static void Main()
     {
+        // Path to the source HTML file
+        string htmlFilePath = "input.html";
+
+        // Verify that the input HTML file exists
+        if (!File.Exists(htmlFilePath))
+        {
+            Console.WriteLine($"Error: The file '{htmlFilePath}' was not found.");
+            return;
+        }
+
         try
         {
-            // Path to the HTML file to be loaded.
-            string htmlPath = "input.html";
-
-            // Ensure the input file exists.
-            if (!File.Exists(htmlPath))
-            {
-                Console.WriteLine($"Input file not found: {htmlPath}");
-                return;
-            }
-
-            // Load HTML with default options (DIV layout is not preserved by default).
+            // Configure HTML load options (default behavior does not preserve DIV layout)
             HtmlLoadOptions loadOptions = new HtmlLoadOptions();
 
-            // Load the HTML file into a workbook.
-            Workbook workbook = new Workbook(htmlPath, loadOptions);
+            // Load the HTML file into a workbook using the specified options
+            Workbook workbook = new Workbook(htmlFilePath, loadOptions);
 
-            // Save the workbook to verify the load.
+            // Save the workbook to an Excel file (XLSX format)
             string outputPath = "output.xlsx";
             workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {

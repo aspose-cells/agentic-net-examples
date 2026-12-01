@@ -1,44 +1,45 @@
-// Title: Password‑protect an entire Excel workbook for read‑only external access with Aspose.Cells in C#
-// AI Prompts: Create C# code that loads an .xlsx file, checks its existence, applies workbook‑level protection using ProtectionType.All with a password, and saves the result with Aspose.Cells. | Demonstrate how to use Aspose.Cells' Workbook.Protect method to enforce read‑only access for external users in a .NET application. | Write a robust C# snippet that handles missing input files and exceptions while password‑protecting an Excel workbook using Aspose.Cells.
-// Common Searches: how to use Aspose.Cells to set a password for an entire workbook in C# | Aspose.Cells protect Excel file read only for external users .NET example | C# workbook.Protect with ProtectionType.All and password Aspose | prevent editing of an Excel workbook by external users using Aspose.Cells | save password‑protected .xlsx using Aspose.Cells C# code sample
-// Tags: Aspose.Cells workbook password protection | C# protect entire Excel workbook | ProtectionType.All Aspose.Cells example | read‑only Excel file external users .NET | Workbook.Protect method C#
+// Title: Password‑protect a whole worksheet and workbook for read‑only access with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# protect worksheet read only with password | Set workbook level read‑only protection using Aspose.Cells .NET | How to apply password protection to an entire Excel file in C# with Aspose.Cells | Protect all cells in a worksheet and enforce read‑only mode Aspose.Cells example | C# code to protect Excel workbook and sheet with the same password using Aspose.Cells
+// Tags: worksheet password protection Aspose.Cells .NET | workbook read‑only protection C# | ProtectionType.All usage Aspose.Cells | Excel file password protection C# Aspose | protect entire table Aspose.Cells API
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// // Loads input.xlsx, verifies its presence, applies workbook‑level protection (ProtectionType.All) with password "SecurePassword123" to make the file read‑only for external users, and saves the protected workbook as output_protected.xlsx while handling errors.
-class Program
+// The example creates a workbook, fills a small table, then uses ProtectionType.All to apply the same password to the worksheet and the workbook, forcing read‑only access for external users, and saves the file as ProtectedTable.xlsx.
+class ProtectWorkbookExample
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output_protected.xlsx";
-        const string password = "SecurePassword123";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
-
         try
         {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // 1. Create a new workbook (or load an existing one)
+            Workbook workbook = new Workbook();
 
-            // Protect the entire workbook with a password (read‑only for external users)
-            workbook.Protect(ProtectionType.All, password);
+            // 2. Populate the workbook with sample data
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Cells["A1"].PutValue("ID");
+            sheet.Cells["B1"].PutValue("Name");
+            sheet.Cells["A2"].PutValue(1);
+            sheet.Cells["B2"].PutValue("Alice");
+            sheet.Cells["A3"].PutValue(2);
+            sheet.Cells["B3"].PutValue("Bob");
 
-            // Save the protected workbook
+            // 3. Protect the entire worksheet (read‑only for external users)
+            // Provide an empty old password for compatibility with the API signature.
+            sheet.Protect(ProtectionType.All, "MySecretPassword", string.Empty);
+
+            // 4. Apply workbook‑level protection (forces read‑only mode on open)
+            // Use the overload that accepts protection type and password.
+            workbook.Protect(ProtectionType.All, "MySecretPassword");
+
+            // 5. Save the workbook
+            string outputPath = "ProtectedTable.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook successfully protected and saved as \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

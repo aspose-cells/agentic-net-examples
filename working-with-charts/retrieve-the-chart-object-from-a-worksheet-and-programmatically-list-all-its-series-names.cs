@@ -1,55 +1,62 @@
-// Title: How to retrieve a chart from an Excel worksheet and list all its series names using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# get chart object from worksheet and read series names | list series names of the first chart in an Excel file using Aspose.Cells | enumerate NSeries collection in Aspose.Cells chart C# example | C# code to extract chart series labels from an .xlsx workbook with Aspose.Cells | how to iterate over chart series in Aspose.Cells for .NET
-// Tags: Aspose.Cells retrieve chart from worksheet | Aspose.Cells enumerate chart series names | C# Aspose.Cells NSeries iteration | Excel .xlsx chart series extraction C# | Aspose.Cells chart series enumeration example
+// Title: How to retrieve a chart from a worksheet and list all its series names using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells get first chart from a worksheet and read its series names | How to list series names of an Excel chart with Aspose.Cells .NET | Example code to iterate over NSeries collection in Aspose.Cells | Retrieve chart object and print each series title using Aspose.Cells C#
+// Tags: Aspose.Cells retrieve chart object | Aspose.Cells enumerate chart series names | C# read Excel chart series | Aspose.Cells NSeries iteration | Excel chart series extraction .NET
 
-using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using System;
+using System.IO;
 
-// The sample loads an Excel workbook, accesses the first worksheet, checks for charts, retrieves the first chart, and iterates through its NSeries collection to output each series' Name, with error handling for missing files or absent charts.
-class ListChartSeriesNames
+// The sample loads an existing workbook (or creates a new one), accesses the first worksheet, checks for charts, retrieves the first chart, iterates through its NSeries collection, prints each series name to the console, and saves the workbook.
+class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
         try
         {
-            // Path to the input workbook
-            string workbookPath = "input.xlsx";
+            // Load workbook if the file exists; otherwise create a new workbook.
+            Workbook workbook = File.Exists(inputPath) ? new Workbook(inputPath) : new Workbook();
 
-            // Verify that the file exists before loading
-            if (!File.Exists(workbookPath))
-            {
-                Console.WriteLine($"File not found: {workbookPath}");
-                return;
-            }
+            // Ensure at least one worksheet exists.
+            if (workbook.Worksheets.Count == 0)
+                workbook.Worksheets.Add("Sheet1");
 
-            // Load the workbook
-            Workbook workbook = new Workbook(workbookPath);
-
-            // Access the first worksheet
+            // Access the first worksheet.
             Worksheet worksheet = workbook.Worksheets[0];
 
-            // Ensure the worksheet contains at least one chart
-            if (worksheet.Charts.Count == 0)
+            // Check for charts in the worksheet.
+            if (worksheet.Charts.Count > 0)
+            {
+                // Retrieve the first chart.
+                Chart chart = worksheet.Charts[0];
+
+                // Iterate through all series in the chart.
+                for (int i = 0; i < chart.NSeries.Count; i++)
+                {
+                    string seriesName = chart.NSeries[i].Name;
+                    Console.WriteLine($"Series {i + 1}: {seriesName}");
+                }
+            }
+            else
             {
                 Console.WriteLine("No charts found in the worksheet.");
-                return;
             }
 
-            // Retrieve the first chart
-            Chart chart = worksheet.Charts[0];
+            // Ensure the output directory exists.
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                Directory.CreateDirectory(outputDir);
 
-            // Output the names of all series in the chart
-            foreach (var series in chart.NSeries)
-            {
-                Console.WriteLine(series.Name);
-            }
+            // Save the workbook (optional if no changes were made).
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Handle any runtime errors
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

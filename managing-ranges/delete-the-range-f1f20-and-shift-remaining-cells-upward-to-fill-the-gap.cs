@@ -1,51 +1,52 @@
-// Title: Delete cells F1:F20 and shift remaining rows upward with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells delete range F1:F20 and shift cells up | Aspose.Cells DeleteRange example shifting rows upward in .NET | Remove vertical range F1 to F20 from Excel worksheet using Aspose.Cells | How to shift rows up after deleting a range with Aspose.Cells C# | Delete specific rows in Excel with Aspose.Cells DeleteRange ShiftType.Up
-// Tags: Aspose.Cells DeleteRange ShiftType.Up | C# delete Excel range F1:F20 | remove vertical cell block Aspose.Cells | shift rows upward after deletion .NET | Excel worksheet range deletion Aspose.Cells
+// Title: Delete cells in range F1:F20 and shift remaining rows upward with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells delete cells F1 to F20 and move rows up | Remove a column range and shift rows upward using Aspose.Cells .NET | How to delete rows 1‑20 in Excel workbook with Aspose.Cells and preserve data | Aspose.Cells delete specific cell range and shift remaining cells up in C# | Shift cells up after deleting range F1:F20 with Aspose.Cells API
+// Tags: Aspose.Cells DeleteRows shift up | C# delete Excel column F range | remove first twenty rows Aspose.Cells | shift remaining cells upward Aspose.Cells | Excel range deletion using Aspose.Cells .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing workbook (or creates a new one), accesses the first worksheet, defines the vertical range F1:F20, deletes that range while shifting the remaining cells upward, and saves the modified file as output.xlsx, with error handling.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an Excel workbook, creates a range for cells F1:F20, deletes those rows using worksheet.Cells.DeleteRows (which shifts subsequent rows upward), and saves the updated file.
+    class Program
     {
-        try
+        static void Main()
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Load existing workbook or create a new one if it does not exist
-            Workbook workbook;
-            if (File.Exists(inputPath))
+            try
             {
-                workbook = new Workbook(inputPath);
+                const string inputPath = "input.xlsx";
+                const string outputPath = "output.xlsx";
+
+                // Verify that the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
+
+                // Load the workbook
+                var workbook = new Workbook(inputPath);
+                var worksheet = workbook.Worksheets[0];
+
+                // Define the range F1:F20 (column F, rows 1‑20)
+                var range = worksheet.Cells.CreateRange("F1", "F20");
+
+                // Delete the cells in the range and shift remaining cells upward.
+                // Aspose.Cells does not provide DeleteRows on Range, so we delete the rows
+                // directly on the worksheet's Cells collection. This removes rows 1‑20
+                // and shifts the rest of the sheet up.
+                worksheet.Cells.DeleteRows(0, range.RowCount, true);
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-            else
+            catch (Exception ex)
             {
-                workbook = new Workbook(); // creates a default workbook with one worksheet
-                workbook.Save(inputPath);
+                // Catch any unexpected errors
+                Console.WriteLine($"Error: {ex.Message}");
             }
-
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Define the range F1:F20 (zero‑based indices)
-            int firstRow = 0;      // Row 1
-            int totalRows = 20;    // 20 rows
-            int firstColumn = 5;   // Column F
-            int totalColumns = 1;  // Single column
-
-            // Delete the range and shift remaining cells upward
-            sheet.Cells.DeleteRange(firstRow, totalRows, firstColumn, totalColumns, ShiftType.Up);
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

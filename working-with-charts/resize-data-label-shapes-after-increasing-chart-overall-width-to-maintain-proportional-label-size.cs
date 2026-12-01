@@ -1,99 +1,106 @@
-// Title: Proportionally resize Excel chart data label fonts after expanding chart width using Aspose.Cells for .NET
-// AI Prompts: Resize a chart's width by a factor and automatically adjust each series' data label font size to keep the labels proportional with Aspose.Cells in C#. | Read a scaling factor from a JSON configuration file, apply it to both the chart dimensions and the data label fonts, and save the updated workbook.
-// Common Searches: C# Aspose.Cells how to keep data label font size proportional when changing chart size | scale Excel chart width and automatically adjust data label fonts with Aspose.Cells | programmatically resize chart and data labels in a .NET workbook using Aspose.Cells
-// Tags: chart width scaling Aspose.Cells | data label font resizing Aspose.Cells C# | proportional chart label scaling Excel | adjust chart dimensions and label sizes .NET | automate chart formatting Aspose.Cells
+// Title: How to proportionally resize chart data label shapes after expanding chart width using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# resize data label shape after changing chart width | scale chart data labels proportionally when increasing chart area size with Aspose.Cells | disable auto‑fit and set custom width height for chart data labels in Aspose.Cells | calculate scaling factor for data label shapes after expanding a column chart in .NET | increase column chart width while keeping data label dimensions consistent using Aspose.Cells
+// Tags: chart data label shape resizing Aspose.Cells | auto‑fit disabled data labels .NET | scale chart area width with proportional label size | column chart label dimensions adjustment Aspose.Cells | calculate label scaling factor C# Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace ChartLabelResizeExample
+namespace ResizeDataLabelShapes
 {
-    // The example creates a workbook with a column chart if needed, loads it, enlarges the chart width by a factor, scales each series' data label font size proportionally, and saves the result to a new file.
+    // The example creates a workbook, adds a column chart with sample data, disables auto‑fit for data labels, records each label's original width and height, doubles the chart's width, computes a scaling factor, and then resizes each data label shape proportionally before saving the file.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
             try
             {
-                const string inputPath = "input.xlsx";
-                const string outputPath = "output.xlsx";
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // Ensure the input file exists; create a simple workbook if it does not.
-                if (!File.Exists(inputPath))
+                // -------------------------------------------------
+                // 1. Populate sample data for the chart
+                // -------------------------------------------------
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Value");
+                sheet.Cells["A2"].PutValue("A");
+                sheet.Cells["A3"].PutValue("B");
+                sheet.Cells["A4"].PutValue("C");
+                sheet.Cells["B2"].PutValue(10);
+                sheet.Cells["B3"].PutValue(20);
+                sheet.Cells["B4"].PutValue(30);
+
+                // -------------------------------------------------
+                // 2. Add a column chart
+                // -------------------------------------------------
+                // Parameters: type, upper left row, upper left column, lower right row, lower right column
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Set the data range for the chart
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries.CategoryData = "A2:A4";
+
+                // -------------------------------------------------
+                // 3. Configure data labels for the first series
+                // -------------------------------------------------
+                DataLabels seriesLabels = chart.NSeries[0].DataLabels;
+                seriesLabels.ShowValue = true;
+                seriesLabels.Position = LabelPositionType.Center;
+
+                // Disable auto‑fit so we can control the shape size manually
+                seriesLabels.IsResizeShapeToFitText = false;
+
+                // Define an initial width/height for the data label shape (points)
+                const int initialLabelWidth = 80;
+                const int initialLabelHeight = 30;
+
+                // Store original sizes per point
+                var originalLabelSizes = new System.Collections.Generic.Dictionary<int, (int width, int height)>();
+
+                // Apply the initial size to each point's label
+                for (int i = 0; i < chart.NSeries[0].Points.Count; i++)
                 {
-                    try
-                    {
-                        var tempWb = new Workbook();
-                        var ws = tempWb.Worksheets[0];
-                        ws.Name = "Sheet1";
+                    ChartPoint point = chart.NSeries[0].Points[i];
+                    point.DataLabels.IsResizeShapeToFitText = false;
+                    point.DataLabels.Width = initialLabelWidth;
+                    point.DataLabels.Height = initialLabelHeight;
 
-                        // Add sample data.
-                        ws.Cells["A1"].PutValue("Category");
-                        ws.Cells["B1"].PutValue("Value");
-                        ws.Cells["A2"].PutValue("A");
-                        ws.Cells["B2"].PutValue(10);
-                        ws.Cells["A3"].PutValue("B");
-                        ws.Cells["B3"].PutValue(20);
-                        ws.Cells["A4"].PutValue("C");
-                        ws.Cells["B4"].PutValue(30);
-
-                        // Create a chart to work with.
-                        int chartIdx = ws.Charts.Add(ChartType.Column, 5, 0, 20, 5);
-                        Chart createdChart = ws.Charts[chartIdx];
-                        createdChart.NSeries.Add("B2:B4", true);
-                        // Category data is automatically taken from the first column when the second argument is true.
-                        // If explicit assignment is needed, uncomment the line below (requires a version that supports CategoryData).
-                        // createdChart.NSeries[0].CategoryData = "A2:A4";
-
-                        tempWb.Save(inputPath);
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Failed to create template workbook: {ex.Message}");
-                        return;
-                    }
+                    originalLabelSizes[i] = (initialLabelWidth, initialLabelHeight);
                 }
 
-                // Load the workbook (ensure the file exists before loading).
-                if (!File.Exists(inputPath))
+                // -------------------------------------------------
+                // 4. Record the original chart width (in points)
+                // -------------------------------------------------
+                int originalChartWidth = chart.ChartArea.Width;
+
+                // -------------------------------------------------
+                // 5. Increase the chart width (e.g., double it)
+                // -------------------------------------------------
+                int newChartWidth = originalChartWidth * 2;
+                chart.ChartArea.Width = newChartWidth;
+
+                // -------------------------------------------------
+                // 6. Compute scaling factor and resize data label shapes proportionally
+                // -------------------------------------------------
+                double widthScale = (double)newChartWidth / originalChartWidth;
+
+                for (int i = 0; i < chart.NSeries[0].Points.Count; i++)
                 {
-                    Console.WriteLine($"Input file '{inputPath}' not found.");
-                    return;
+                    ChartPoint point = chart.NSeries[0].Points[i];
+                    var (origW, origH) = originalLabelSizes[i];
+
+                    point.DataLabels.Width = (int)Math.Round(origW * widthScale);
+                    point.DataLabels.Height = (int)Math.Round(origH * widthScale);
                 }
 
-                var workbook = new Workbook(inputPath);
-                var sheet = workbook.Worksheets[0];
-
-                // Ensure there is at least one chart.
-                if (sheet.Charts.Count == 0)
-                {
-                    Console.WriteLine("No charts found in the worksheet.");
-                    return;
-                }
-
-                // Assume the first chart is the target.
-                Chart targetChart = sheet.Charts[0];
-
-                // Define a scaling factor (e.g., 150% increase).
-                const double scaleFactor = 1.5;
-
-                // Resize data label fonts proportionally.
-                foreach (Series series in targetChart.NSeries)
-                {
-                    var dataLabels = series.DataLabels;
-                    if (dataLabels?.Font != null)
-                    {
-                        int originalFontSize = dataLabels.Font.Size; // Font.Size is an integer.
-                        int newFontSize = (int)Math.Round(originalFontSize * scaleFactor);
-                        dataLabels.Font.Size = newFontSize;
-                    }
-                }
-
-                // Save the modified workbook.
+                // -------------------------------------------------
+                // 7. Save the workbook
+                // -------------------------------------------------
+                string outputPath = "ResizeDataLabelsDemo.xlsx";
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Console.WriteLine($"Workbook saved to {outputPath}");
             }
             catch (Exception ex)
             {

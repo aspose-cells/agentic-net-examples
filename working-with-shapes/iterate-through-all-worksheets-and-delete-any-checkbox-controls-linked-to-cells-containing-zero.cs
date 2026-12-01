@@ -1,83 +1,97 @@
-// Title: Remove all CheckBox form controls linked to zero-valued cells from every worksheet with Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an Excel workbook with Aspose.Cells, scans each worksheet for CheckBox shapes, evaluates the LinkedCell value, and deletes the shape when the cell contains numeric zero. | Create a reusable method that collects CheckBox shapes whose LinkedCell points to a zero cell, then removes them from the worksheet's Shapes collection without altering the collection during iteration. | Provide an example that logs the addresses of removed CheckBox controls while processing all worksheets in a workbook using Aspose.Cells.
-// Common Searches: asp.net aspose.cells delete checkbox shape linked to zero cell | c# remove form control checkbox when linked cell equals 0 using Aspose.Cells | how to iterate all worksheets and delete specific checkbox controls in Excel with Aspose.Cells | safe removal of shapes collection in Aspose.Cells C# | filter checkbox controls by linked cell value Aspose.Cells example
-// Tags: Aspose.Cells remove checkbox shapes | C# delete form controls based on linked cell value | Iterate worksheets to filter shapes Aspose.Cells | Safe shape collection modification Aspose.Cells | CheckBox LinkedCell zero removal
+// Title: Remove CheckBox shapes whose linked cells contain zero across all worksheets with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells remove checkboxes linked to cells with value 0 | iterate all worksheets and delete check box shapes when linked cell equals zero using Aspose.Cells | programmatically delete Excel checkboxes that reference zero cells in .NET | how to clean up zero‑linked checkboxes in an Excel workbook with Aspose.Cells | Aspose.Cells C# delete CheckBox if linked cell is numeric zero
+// Tags: Aspose.Cells check box collection manipulation | delete Excel check boxes based on linked cell content | iterate worksheets to clean up shape objects | zero-value linked cell detection in Aspose.Cells | C# programmatic removal of Excel shapes
 
 using System;
-using System.Collections.Generic;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+// The example loads an Excel workbook, loops through each worksheet, examines every CheckBox's LinkedCell, determines if the linked cell's value is numeric zero (including string parsing), removes the CheckBox when the condition is met, and saves the updated workbook.
+class Program
 {
-    // Loads an Excel workbook, iterates through every worksheet, finds CheckBox shapes whose LinkedCell points to a numeric cell equal to 0, collects those shapes, removes them safely from the Shapes collection, and saves the updated file.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        // Validate input arguments
+        if (args.Length < 2)
         {
-            // Define input and output file paths
-            string inputPath = "{InputPath}";
-            string outputPath = "{OutputPath}";
+            Console.WriteLine("Usage: Program.exe <input.xlsx> <output.xlsx>");
+            return;
+        }
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+        string inputPath = args[0];
+        string outputPath = args[1];
+
+        try
+        {
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+            Console.WriteLine($"Loaded workbook: {inputPath}");
+
+            // Iterate through each worksheet
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+                Console.WriteLine($"Processing worksheet: {sheet.Name}");
 
-            try
-            {
-                // Load the workbook
-                var workbook = new Workbook(inputPath);
+                // Get the collection of check boxes on the current sheet
+                CheckBoxCollection checkBoxes = sheet.CheckBoxes;
 
-                // Iterate through all worksheets
-                foreach (Worksheet worksheet in workbook.Worksheets)
+                // Iterate backwards so that removal does not affect the loop index
+                for (int i = checkBoxes.Count - 1; i >= 0; i--)
                 {
-                    // Collect shapes to remove to avoid modifying the collection while iterating
-                    var shapesToRemove = new List<Shape>();
+                    CheckBox cb = checkBoxes[i];
+                    string linkedCellAddress = cb.LinkedCell;
 
-                    // Iterate through all shapes in the worksheet
-                    foreach (Shape shape in worksheet.Shapes)
+                    // If the checkbox is not linked to any cell, skip it
+                    if (string.IsNullOrWhiteSpace(linkedCellAddress))
+                        continue;
+
+                    // Retrieve the cell that the checkbox is linked to
+                    Cell linkedCell = sheet.Cells[linkedCellAddress];
+                    if (linkedCell == null || linkedCell.Value == null)
+                        continue;
+
+                    // Determine if the cell's value is numeric zero
+                    bool isZero = false;
+                    object cellValue = linkedCell.Value;
+
+                    if (cellValue is double d)
                     {
-                        // Check if the shape is a CheckBox
-                        if (shape is CheckBox checkBox)
+                        isZero = d == 0.0;
+                    }
+                    else if (cellValue is int iVal)
+                    {
+                        isZero = iVal == 0;
+                    }
+                    else if (cellValue is long lVal)
+                    {
+                        isZero = lVal == 0L;
+                    }
+                    else
+                    {
+                        // Attempt to parse any other representation as a double
+                        if (double.TryParse(cellValue.ToString(), out double parsed))
                         {
-                            // Get the cell address linked to the CheckBox (e.g., "A1")
-                            string linkedCellAddress = checkBox.LinkedCell;
-
-                            if (!string.IsNullOrEmpty(linkedCellAddress))
-                            {
-                                // Retrieve the linked cell
-                                Cell linkedCell = worksheet.Cells[linkedCellAddress];
-
-                                // Determine if the cell contains numeric zero
-                                if (linkedCell.Type == CellValueType.IsNumeric && linkedCell.IntValue == 0)
-                                {
-                                    // Mark this CheckBox for removal
-                                    shapesToRemove.Add(shape);
-                                }
-                            }
+                            isZero = parsed == 0.0;
                         }
                     }
 
-                    // Remove the identified CheckBox shapes
-                    foreach (Shape shape in shapesToRemove)
+                    // If the linked cell contains zero, delete the checkbox
+                    if (isZero)
                     {
-                        worksheet.Shapes.Remove(shape);
+                        Console.WriteLine($"Deleting CheckBox linked to {linkedCellAddress} (value=0) on sheet \"{sheet.Name}\".");
+                        checkBoxes.RemoveAt(i);
                     }
                 }
+            }
 
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                // Handle any runtime exceptions
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved after removal: {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred while processing the workbook:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

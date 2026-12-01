@@ -1,71 +1,81 @@
-// Title: Find the highest numeric value in an Excel worksheet and write it to a cell using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code with Aspose.Cells that opens an .xlsx file, scans every cell in the first worksheet, and returns the maximum numeric value. | Modify the program to insert the computed maximum into cell A1 and save the workbook as a new file. | Add robust error handling to report a missing input file and catch runtime exceptions in an Aspose.Cells script.
-// Common Searches: c# aspose.cells get maximum numeric value from worksheet | how to write a calculated value back to a specific cell using Aspose.Cells | asp.net read all cells in Excel and find highest number with Aspose.Cells | saving modified Excel workbook after processing cells with Aspose.Cells
-// Tags: Aspose.Cells maximum numeric value | C# iterate worksheet cells Aspose.Cells | write computed value to cell Aspose.Cells | load and save Excel workbook Aspose.Cells .NET | error handling missing file Aspose.Cells
+// Title: How to enumerate columns in an Excel worksheet and get the maximum numeric value per column using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# iterate columns and find column max numeric value | C# read Excel file and compute maximum number in each column with Aspose.Cells | Get per‑column maximum numeric cell value from a workbook using Aspose.Cells .NET | How to loop through columns in Aspose.Cells and record highest numeric value | Extract column-wise numeric maxima from an Excel sheet in C#
+// Tags: enumerate columns Aspose.Cells | column-wise max numeric value C# | iterate rows and columns Aspose.Cells | extract numeric maxima from Excel worksheet | Aspose.Cells per column max calculation
 
-using Aspose.Cells;
 using System;
+using System.Collections.Generic;
 using System.IO;
+using Aspose.Cells;
 
-// // Loads "input.xlsx" with Aspose.Cells, iterates every cell in the first worksheet to locate the largest numeric entry, writes that value into cell A1, and saves the result as "output.xlsx" while handling missing files and runtime errors.
+// The example loads an Excel workbook with Aspose.Cells, accesses the first worksheet, and enumerates each column up to the last data column. For every column it scans all rows, checks for numeric cells, tracks the highest numeric value, stores the result in a dictionary, and finally prints each column index alongside its maximum numeric value.
 class Program
 {
     static void Main()
     {
         const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException
+        // Verify that the input file exists before attempting to load it
         if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
+            Console.WriteLine($"Error: File not found - {inputPath}");
             return;
         }
 
+        Workbook workbook;
         try
         {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Load the workbook
+            workbook = new Workbook(inputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading workbook: {ex.Message}");
+            return;
+        }
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+        // Get the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
 
-            double maxNumeric = double.MinValue;
+        // Dictionary to hold maximum numeric value per column (key = column index)
+        Dictionary<int, double> columnMaxValues = new Dictionary<int, double>();
 
-            // Iterate over all cells in the worksheet
-            foreach (Cell cell in sheet.Cells)
+        // Iterate through all columns that have data
+        int maxColumn = sheet.Cells.MaxDataColumn; // last column with data
+        for (int colIndex = 0; colIndex <= maxColumn; colIndex++)
+        {
+            double maxInColumn = double.MinValue;
+            bool hasNumeric = false;
+
+            // Iterate through all rows that have data in the worksheet
+            int maxRow = sheet.Cells.MaxDataRow; // last row with data
+            for (int row = 0; row <= maxRow; row++)
             {
-                // Consider only numeric cells
+                // Get the cell at the current row and column
+                Cell cell = sheet.Cells[row, colIndex];
+
+                // Check if the cell contains a numeric value
                 if (cell.Type == CellValueType.IsNumeric)
                 {
-                    double value = cell.DoubleValue;
-                    if (value > maxNumeric)
+                    double val = cell.DoubleValue;
+                    if (!hasNumeric || val > maxInColumn)
                     {
-                        maxNumeric = value;
+                        maxInColumn = val;
+                        hasNumeric = true;
                     }
                 }
             }
 
-            // If no numeric cells were found, set max to 0 (or handle as needed)
-            if (maxNumeric == double.MinValue)
+            // Record the maximum if at least one numeric cell was found
+            if (hasNumeric)
             {
-                maxNumeric = 0;
+                columnMaxValues[colIndex] = maxInColumn;
             }
-
-            // Output the maximum numeric value
-            Console.WriteLine("Maximum numeric value: " + maxNumeric);
-
-            // Optionally write the result back into the worksheet
-            sheet.Cells["A1"].PutValue(maxNumeric);
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to: {outputPath}");
         }
-        catch (Exception ex)
+
+        // Output the results
+        foreach (var kvp in columnMaxValues)
         {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Column {kvp.Key}: Max Numeric Value = {kvp.Value}");
         }
     }
 }

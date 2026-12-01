@@ -1,53 +1,52 @@
 // Title: How to clone built‑in document properties from a template Excel workbook to a new workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells copy built‑in document properties from one workbook to another | how to clone Excel file metadata using Aspose.Cells .NET | transfer template workbook properties to a new workbook with Aspose.Cells | Aspose.Cells example for duplicating built‑in properties when creating a workbook | load a template Excel file and copy its document properties in C#
-// Tags: copy built‑in properties Aspose.Cells | clone workbook metadata .NET | Aspose.Cells BuiltInDocumentProperties iteration | duplicate Excel template properties C# | transfer workbook metadata using Aspose.Cells
+// Common Searches: C# Aspose.Cells copy built‑in document properties from one Excel file to another | clone template workbook metadata to a new workbook with Aspose.Cells .NET | transfer Excel built‑in properties using Aspose.Cells API in C# | copy workbook built‑in document properties programmatically with Aspose.Cells | Aspose.Cells example for duplicating built‑in document properties in a new workbook
+// Tags: copy built‑in document properties Aspose.Cells C# | clone Excel workbook metadata Aspose.Cells .NET | transfer built‑in properties between workbooks C# | Aspose.Cells built‑in document properties assignment | duplicate template workbook properties Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The code loads a template workbook (or creates an empty one if missing), creates a new workbook, iterates through the template's BuiltInDocumentProperties collection, copies each property's value to the matching property in the new workbook, and saves the result.
+// The example loads a template Excel file, creates a new empty workbook, iterates over the template's BuiltInDocumentProperties, assigns each existing property's value to the matching property in the new workbook, and saves the new workbook with the cloned properties.
 class Program
 {
     static void Main()
     {
+        const string templatePath = "Template.xlsx";
+        const string outputPath = "ClonedWorkbook.xlsx";
+
+        // Verify that the template file exists to avoid FileNotFoundException
+        if (!File.Exists(templatePath))
+        {
+            Console.WriteLine($"Error: Template file not found at '{templatePath}'.");
+            return;
+        }
+
         try
         {
-            const string templatePath = "Template.xlsx";
-            const string outputPath = "ClonedPropertiesWorkbook.xlsx";
+            // Load the template workbook
+            Workbook templateWb = new Workbook(templatePath);
 
-            // Load the template workbook if it exists; otherwise use an empty workbook
-            Workbook templateWorkbook;
-            if (File.Exists(templatePath))
-            {
-                templateWorkbook = new Workbook(templatePath);
-            }
-            else
-            {
-                Console.WriteLine($"Template file '{templatePath}' not found. Using an empty workbook as source.");
-                templateWorkbook = new Workbook();
-            }
+            // Create a new empty workbook
+            Workbook newWb = new Workbook();
 
-            // Create a new workbook where the properties will be cloned
-            Workbook newWorkbook = new Workbook();
-
-            // Clone each built‑in property from the template to the new workbook
-            foreach (var prop in templateWorkbook.BuiltInDocumentProperties)
+            // Clone built‑in document properties from the template to the new workbook
+            foreach (dynamic srcProp in templateWb.BuiltInDocumentProperties)
             {
-                // Ensure the target property exists before assigning the value
-                if (newWorkbook.BuiltInDocumentProperties.Contains(prop.Name))
+                // The target workbook already contains all built‑in properties,
+                // so we can directly assign the value if the property exists.
+                if (newWb.BuiltInDocumentProperties.Contains(srcProp.Name))
                 {
-                    newWorkbook.BuiltInDocumentProperties[prop.Name].Value = prop.Value;
+                    newWb.BuiltInDocumentProperties[srcProp.Name].Value = srcProp.Value;
                 }
             }
 
-            // Save the newly created workbook with the cloned properties
-            newWorkbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            // Save the new workbook with the cloned properties
+            newWb.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

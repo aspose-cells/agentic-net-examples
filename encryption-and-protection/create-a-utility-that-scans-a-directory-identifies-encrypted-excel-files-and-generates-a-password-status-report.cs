@@ -1,24 +1,23 @@
-// Title: C# program using Aspose.Cells to scan folders for password‑protected Excel files and export a CSV encryption status report
-// Common Searches: how to list encrypted Excel files in a directory with Aspose.Cells C# | C# generate CSV report of password‑protected .xlsx files using Aspose.Cells | detect if an Excel workbook is password protected without providing a password in .NET | recursive scan for protected Excel workbooks and create status report in C# | Aspose.Cells check workbook encryption and export results to CSV
-// Tags: Aspose.Cells detect encrypted workbook | C# scan directory for password protected Excel | generate CSV report of Excel encryption status | recursive file enumeration .xlsx Aspose.Cells | Workbook load without password exception handling | Excel file encryption detection using Aspose.Cells
+// Title: Generate a CSV report of password‑protected Excel files in a directory using Aspose.Cells for .NET
+// Common Searches: how to list encrypted Excel workbooks in a folder with Aspose.Cells C# | C# code to scan directories for password protected .xlsx files using Aspose.Cells | create CSV file showing which Excel files require a password in .NET | detect Excel workbook encryption without opening the file using Aspose.Cells | Aspose.Cells load options to check for password protection in bulk
+// Tags: Aspose.Cells detect encrypted workbook | CSV password status report C# | directory scan for protected Excel files | LoadOptions password detection Aspose.Cells | CellsException handling for encrypted Excel
 
 using System;
-using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using Aspose.Cells;
 
 namespace ExcelPasswordStatusReport
 {
-    // The utility enumerates Excel files (.xls, .xlsx, .xlsm, .xlsb, .xls2003, .xls2007) in a specified or current folder, attempts to open each workbook with Aspose.Cells without a password, treats a CellsException containing "password" as an encrypted file, records the file path and encryption flag, and writes a PasswordStatusReport.csv containing FilePath and IsEncrypted columns.
+    // A C# utility that recursively scans a specified folder for Excel files, attempts to open each workbook with Aspose.Cells without a password, catches CellsException to determine if the file is password‑protected, and writes a UTF‑8 CSV report listing the full file path and a Yes/No flag indicating encryption status, with proper CSV escaping and error handling.
     class Program
     {
-        // Entry point of the utility
         static void Main(string[] args)
         {
             try
             {
-                // Determine the target directory (first argument or current directory)
-                string targetDirectory = args.Length > 0 ? args[0] : Directory.GetCurrentDirectory();
+                // Directory to scan – change as needed or pass via args
+                string targetDirectory = args.Length > 0 ? args[0] : @"C:\ExcelFiles";
 
                 if (!Directory.Exists(targetDirectory))
                 {
@@ -26,106 +25,84 @@ namespace ExcelPasswordStatusReport
                     return;
                 }
 
+                // Output report file
+                string reportPath = Path.Combine(targetDirectory, "PasswordStatusReport.csv");
+
+                // Prepare CSV header
+                var sb = new StringBuilder();
+                sb.AppendLine("FilePath,IsEncrypted");
+
                 // Supported Excel extensions
-                string[] extensions = new[] { ".xls", ".xlsx", ".xlsm", ".xlsb", ".xls2003", ".xls2007" };
+                string[] extensions = new[] { ".xls", ".xlsx", ".xlsm", ".xlsb" };
 
-                // List to hold report entries
-                var reportEntries = new List<ReportEntry>();
-
-                // Scan the directory recursively for Excel files
-                foreach (string filePath in Directory.EnumerateFiles(targetDirectory, "*.*", SearchOption.AllDirectories))
+                // Enumerate files recursively
+                foreach (string file in Directory.EnumerateFiles(targetDirectory, "*.*", SearchOption.AllDirectories))
                 {
-                    if (!Array.Exists(extensions, ext => ext.Equals(Path.GetExtension(filePath), StringComparison.OrdinalIgnoreCase)))
-                        continue;
+                    if (Array.IndexOf(extensions, Path.GetExtension(file).ToLower()) < 0)
+                        continue; // Skip non‑Excel files
 
-                    if (!File.Exists(filePath))
-                    {
-                        Console.WriteLine($"File not found (skipped): {filePath}");
-                        continue;
-                    }
+                    if (!File.Exists(file))
+                        continue; // Safety check
 
-                    bool isEncrypted;
+                    bool isEncrypted = false;
+
                     try
                     {
-                        isEncrypted = IsFileEncrypted(filePath);
+                        // Attempt to load without a password; will throw if protected
+                        LoadOptions loadOptions = new LoadOptions(LoadFormat.Auto);
+                        Workbook wb = new Workbook(file, loadOptions);
+                        // Load succeeded – not encrypted
+                        isEncrypted = false;
                     }
-                    catch (Exception ex)
+                    catch (CellsException ex)
                     {
-                        // Log unexpected errors and treat the file as not encrypted for reporting purposes
-                        Console.WriteLine($"Error processing '{filePath}': {ex.Message}");
+                        // Check message for password requirement
+                        if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            isEncrypted = true;
+                        }
+                        else
+                        {
+                            // Other CellsException – treat as not encrypted
+                            isEncrypted = false;
+                        }
+                    }
+                    catch (Exception)
+                    {
+                        // Unexpected exception – treat as not encrypted to keep processing
                         isEncrypted = false;
                     }
 
-                    reportEntries.Add(new ReportEntry
-                    {
-                        FilePath = filePath,
-                        IsEncrypted = isEncrypted
-                    });
+                    // Append result to CSV
+                    sb.AppendLine($"{EscapeCsv(file)},{(isEncrypted ? "Yes" : "No")}");
                 }
 
-                // Generate CSV report
-                string reportPath = Path.Combine(targetDirectory, "PasswordStatusReport.csv");
-                WriteCsvReport(reportPath, reportEntries);
-
-                Console.WriteLine($"Report generated at: {reportPath}");
+                // Write the report to disk
+                try
+                {
+                    File.WriteAllText(reportPath, sb.ToString(), Encoding.UTF8);
+                    Console.WriteLine($"Password status report generated at: {reportPath}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to write report: {ex.Message}");
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Fatal error: {ex.Message}");
+                Console.WriteLine($"Unexpected error: {ex.Message}");
             }
         }
 
-        // Determines whether an Excel file is encrypted (password protected)
-        private static bool IsFileEncrypted(string filePath)
+        // Helper to escape CSV fields that may contain commas or quotes
+        private static string EscapeCsv(string field)
         {
-            try
+            if (field.Contains(",") || field.Contains("\"") || field.Contains("\n"))
             {
-                // Attempt to load the workbook without providing a password
-                // If the file is encrypted, Aspose.Cells will throw a CellsException
-                var workbook = new Workbook(filePath);
-                // Load succeeded, file is not encrypted
-                return false;
+                field = field.Replace("\"", "\"\"");
+                return $"\"{field}\"";
             }
-            catch (CellsException ex)
-            {
-                // Aspose.Cells uses the message containing "password" for encrypted files
-                if (!string.IsNullOrEmpty(ex.Message) &&
-                    ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    return true;
-                }
-
-                // Re‑throw for other CellsException types (e.g., corrupted file)
-                throw;
-            }
-        }
-
-        // Writes the collected report entries to a CSV file
-        private static void WriteCsvReport(string reportPath, List<ReportEntry> entries)
-        {
-            using (var writer = new StreamWriter(reportPath, false))
-            {
-                // Header line
-                writer.WriteLine("FilePath,IsEncrypted");
-
-                // Data lines
-                foreach (var entry in entries)
-                {
-                    // Escape double quotes in file path and wrap with quotes if needed
-                    string escapedPath = entry.FilePath.Contains(",") || entry.FilePath.Contains("\"")
-                        ? $"\"{entry.FilePath.Replace("\"", "\"\"")}\""
-                        : entry.FilePath;
-
-                    writer.WriteLine($"{escapedPath},{entry.IsEncrypted}");
-                }
-            }
-        }
-
-        // Simple DTO to hold report data for each file
-        private class ReportEntry
-        {
-            public string FilePath { get; set; }
-            public bool IsEncrypted { get; set; }
+            return field;
         }
     }
 }

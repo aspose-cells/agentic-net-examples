@@ -1,72 +1,73 @@
-// Title: Generate an Excel workbook with bold, italic, and bold‑italic cells and export it to HTML while preserving font styles using Aspose.Cells for .NET
-// AI Prompts: Write C# code that creates a workbook, applies bold, italic, and combined bold‑italic formatting to specific cells, and saves the file as HTML using Aspose.Cells with CSS styling enabled. | Show how to set up Aspose.Cells HtmlSaveOptions to export all worksheets and retain cell font styles in the generated HTML document. | Provide a version that inlines the CSS in the HTML output instead of using an external stylesheet, while keeping the bold and italic formatting intact.
-// Common Searches: Aspose.Cells C# export workbook to HTML keep bold and italic formatting | How to preserve cell font styles when converting Excel to HTML with Aspose.Cells | HtmlSaveOptions ExportActiveWorksheetOnly false example in .NET | Generate HTML from Excel with inline CSS using Aspose.Cells | Save multiple worksheets as a single HTML file Aspose.Cells C#
-// Tags: Aspose.Cells HTML export with font styling | C# HtmlSaveOptions preserve bold italic | export Excel to HTML all worksheets Aspose.Cells | inline CSS generation Aspose.Cells HTML output | cell formatting to HTML using Aspose.Cells
+// Title: Export an Excel workbook to HTML with bold and italic text preserved via CSS using Aspose.Cells for .NET
+// Common Searches: how to save an Aspose.Cells workbook as HTML with bold and italic formatting in C# | Aspose.Cells HtmlSaveOptions ExportWorksheetCSSSeparately example C# | C# export Excel to HTML retaining font styles using CSS classes Aspose.Cells | generate HTML from workbook with separate CSS file and Base64 images using Aspose.Cells | preserve cell font bold/italic when converting Excel to HTML with Aspose.Cells .NET
+// Tags: Aspose.Cells HtmlSaveOptions CSS output | Excel to HTML conversion with bold/italic retention | ExportWorksheetCSSSeparately usage example | Base64 image embedding in HTML export | grid line visibility in HTML workbook export
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example creates a workbook, formats cells with bold, italic, and bold‑italic text, configures HtmlSaveOptions to export all worksheets, and saves the workbook as an HTML file that retains the font styles via CSS.
-class Program
+namespace AsposeCellsHtmlExport
 {
-    static void Main()
+    // The sample creates a workbook, applies bold, italic, and combined bold‑italic styles to cells, and saves the workbook as HTML using HtmlSaveOptions configured to export worksheet CSS separately, keep grid lines visible, and embed images as Base64, ensuring the font styles are retained through generated CSS classes.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Get the first worksheet and set its name
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Sample";
-
-            // Cell A1 - Bold text
-            Cell cellA1 = sheet.Cells["A1"];
-            cellA1.PutValue("Bold Text");
-            Style styleA1 = cellA1.GetStyle();
-            styleA1.Font.IsBold = true;
-            cellA1.SetStyle(styleA1);
-
-            // Cell A2 - Italic text
-            Cell cellA2 = sheet.Cells["A2"];
-            cellA2.PutValue("Italic Text");
-            Style styleA2 = cellA2.GetStyle();
-            styleA2.Font.IsItalic = true;
-            cellA2.SetStyle(styleA2);
-
-            // Cell A3 - Bold and Italic text
-            Cell cellA3 = sheet.Cells["A3"];
-            cellA3.PutValue("Bold Italic");
-            Style styleA3 = cellA3.GetStyle();
-            styleA3.Font.IsBold = true;
-            styleA3.Font.IsItalic = true;
-            cellA3.SetStyle(styleA3);
-
-            // Configure HTML save options
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+            try
             {
-                // Export all worksheets (not only the active one)
-                ExportActiveWorksheetOnly = false
-                // Additional options such as CSS handling or font resources can be set here
-                // if supported by the specific Aspose.Cells version in use.
-            };
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Ensure the output directory exists
-            string outputPath = "output.html";
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
+                // Populate cells with sample text
+                sheet.Cells["A1"].PutValue("Normal Text");
+                sheet.Cells["A2"].PutValue("Bold Text");
+                sheet.Cells["A3"].PutValue("Italic Text");
+                sheet.Cells["A4"].PutValue("Bold & Italic Text");
+
+                // Apply bold style to A2
+                Style boldStyle = workbook.CreateStyle();
+                boldStyle.Font.IsBold = true;
+                sheet.Cells["A2"].SetStyle(boldStyle);
+
+                // Apply italic style to A3
+                Style italicStyle = workbook.CreateStyle();
+                italicStyle.Font.IsItalic = true;
+                sheet.Cells["A3"].SetStyle(italicStyle);
+
+                // Apply both bold and italic to A4
+                Style boldItalicStyle = workbook.CreateStyle();
+                boldItalicStyle.Font.IsBold = true;
+                boldItalicStyle.Font.IsItalic = true;
+                sheet.Cells["A4"].SetStyle(boldItalicStyle);
+
+                // Configure HTML save options to retain font styles via CSS
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    // Export the worksheet CSS into a separate file (demonstrates CSS usage)
+                    ExportWorksheetCSSSeparately = true,
+
+                    // Keep grid lines visible for easier visual verification
+                    ExportGridLines = true,
+
+                    // Export images as Base64 to keep the HTML self‑contained
+                    ExportImagesAsBase64 = true
+                };
+
+                // Define output path for the HTML file (CSS will be generated automatically)
+                string outputHtml = "ExportedWorkbook.html";
+
+                // Save the workbook as HTML
+                workbook.Save(outputHtml, htmlOptions);
+
+                Console.WriteLine($"HTML file saved to: {outputHtml}");
+                Console.WriteLine("Bold and italic formatting are retained via CSS classes.");
             }
-
-            // Save the workbook as HTML
-            workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during HTML export:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

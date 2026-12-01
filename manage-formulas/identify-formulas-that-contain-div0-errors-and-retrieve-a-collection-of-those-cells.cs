@@ -1,67 +1,55 @@
-// Title: Locate #DIV/0! formula errors in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# find cells that return #DIV/0! error | C# iterate worksheets to collect division by zero formula errors using Aspose.Cells | Get list of cell addresses with #DIV/0! result in an Excel file with Aspose.Cells .NET
-// Tags: Aspose.Cells detect division by zero error | C# collect formula error cells | Aspose.Cells iterate used range | Excel #DIV/0! error extraction .NET | list error cell addresses Aspose.Cells
+// Title: Identify and list all cells containing #DIV/0! formula errors in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to locate #DIV/0! errors in an Excel workbook with Aspose.Cells | Aspose.Cells iterate used range to collect formula error cells | How to get addresses of cells that return #DIV/0! after calculation in .NET | Retrieve list of division by zero error cells from Excel using Aspose.Cells | Identify and count #DIV/0! cells in all worksheets with Aspose.Cells C#
+// Tags: Aspose.Cells locate division by zero error cells | C# enumerate Excel formula error cells using Aspose | scan used range for #DIV/0! errors Aspose.Cells | list cell addresses of formula errors in .NET | collect error cells from workbook with Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.Collections.Generic;
-using System.IO;
+using Aspose.Cells;
 
-// Alias to avoid conflict with System.Range
-using AsposeRange = Aspose.Cells.Range;
-
-// The example loads an Excel file with Aspose.Cells, walks through each worksheet's used range, checks each formula cell for a #DIV/0! error by verifying Cell.Type is IsError and StringValue equals "#DIV/0!", adds matching cells to a list, and prints the worksheet name and cell address for every division‑by‑zero error found.
-class Program
+namespace AsposeCellsDivZeroFinder
 {
-    static void Main()
+    // The example loads an Excel file with Aspose.Cells, forces formula calculation, scans each worksheet's used range, checks each cell for the IsError type with a StringValue of "#DIV/0!", gathers those cells into a list, and outputs the total count along with worksheet names and cell addresses.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-
-        // Verify that the input file exists before attempting to load it
-        if (!File.Exists(inputPath))
+        /// <param name="args">Command‑line arguments.</param>
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-            return;
-        }
-
-        Workbook workbook;
-        try
-        {
-            // Load the workbook
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return;
-        }
-
-        // Collection to store cells that contain #DIV/0! errors
-        List<Cell> divZeroCells = new List<Cell>();
-
-        try
-        {
-            // Iterate through all worksheets in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            if (args.Length == 0)
             {
-                // Determine the used range of the worksheet
-                AsposeRange usedRange = sheet.Cells.MaxDisplayRange;
-                int startRow = usedRange.FirstRow;
-                int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
-                int startCol = usedRange.FirstColumn;
-                int endCol = usedRange.FirstColumn + usedRange.ColumnCount - 1;
+                Console.WriteLine("Usage: AsposeCellsDivZeroFinder <input‑excel‑file>");
+                return;
+            }
 
-                // Loop through each cell in the used range
-                for (int row = startRow; row <= endRow; row++)
+            string inputPath = args[0];
+
+            try
+            {
+                // Load the workbook from the supplied file.
+                Workbook workbook = new Workbook(inputPath);
+
+                // Ensure all formulas are evaluated so that error values are materialised.
+                workbook.CalculateFormula();
+
+                // Collection that will hold cells containing the #DIV/0! error.
+                List<Cell> divZeroCells = new List<Cell>();
+
+                // Iterate through each worksheet.
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    for (int col = startCol; col <= endCol; col++)
-                    {
-                        Cell cell = sheet.Cells[row, col];
+                    Cells cells = sheet.Cells;
 
-                        // Process only cells that contain a formula
-                        if (cell.IsFormula)
+                    // Determine the used range to avoid scanning the entire sheet.
+                    int maxRow = cells.MaxDataRow;
+                    int maxCol = cells.MaxDataColumn;
+
+                    for (int row = 0; row <= maxRow; row++)
+                    {
+                        for (int col = 0; col <= maxCol; col++)
                         {
-                            // Check if the formula result is a #DIV/0! error
+                            Cell cell = cells[row, col];
+
+                            // A cell that results in an error has the type IsError.
+                            // The string representation of the error is stored in StringValue.
                             if (cell.Type == CellValueType.IsError && cell.StringValue == "#DIV/0!")
                             {
                                 divZeroCells.Add(cell);
@@ -69,21 +57,22 @@ class Program
                         }
                     }
                 }
+
+                // Output the results.
+                Console.WriteLine($"Total cells with #DIV/0! error: {divZeroCells.Count}");
+                foreach (Cell errCell in divZeroCells)
+                {
+                    // The cell's Name property gives the address (e.g., "B5").
+                    Console.WriteLine($"Worksheet: \"{errCell.Worksheet.Name}\", Cell: {errCell.Name}");
+                }
+
+                // Optionally, you could save the workbook after processing.
+                // workbook.Save("Processed_" + System.IO.Path.GetFileName(inputPath));
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred while processing the file: {ex.Message}");
             }
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error processing workbook: {ex.Message}");
-            return;
-        }
-
-        // Output the addresses of cells with #DIV/0! errors
-        foreach (Cell errCell in divZeroCells)
-        {
-            Console.WriteLine($"Sheet: {errCell.Worksheet.Name}, Cell: {errCell.Name}");
-        }
-
-        // If you need to save any changes, uncomment the line below
-        // workbook.Save("output.xlsx");
     }
 }

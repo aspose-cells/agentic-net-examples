@@ -1,58 +1,80 @@
-// Title: Create a column chart on a hidden worksheet, link series to cell ranges, enable cell‑based labels, and unhide the sheet using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code with Aspose.Cells that adds a hidden worksheet, populates it with sample data, creates a column chart whose values and category labels are taken from cell ranges, then makes the worksheet visible and saves the workbook. | Show how to change the example to generate a line chart instead of a column chart while keeping the worksheet hidden until after the chart is created, using Aspose.Cells in C#.
-// Common Searches: how to add a chart to a hidden worksheet with Aspose.Cells in C# | C# Aspose.Cells link chart series to specific cell ranges for values and categories | enable category labels from cells for a chart using Aspose.Cells .NET | unhide a worksheet after creating a chart programmatically with Aspose.Cells | save workbook after generating column chart on a hidden sheet Aspose.Cells
-// Tags: Aspose.Cells hidden sheet chart generation | cell‑based labels for Aspose chart series | bind chart series to worksheet cells C# | make worksheet visible after chart Aspose | column chart from worksheet data Aspose.Cells
+// Title: Generate a column chart with cell‑based data labels on a hidden worksheet and then reveal the sheet using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# add column chart to hidden worksheet with cell based labels | How to enable linked source data labels for a chart on a hidden sheet in Aspose.Cells | Unhide a worksheet after creating a chart that uses custom label range with Aspose.Cells .NET | Set DataLabels.ShowCellRange true for chart series in Aspose.Cells C# example | Create chart on a hidden sheet then make the sheet visible using Aspose.Cells
+// Tags: column chart with cell‑based labels Aspose.Cells | hidden worksheet chart generation .NET | linked source data labels Aspose.Cells | unhide worksheet after chart creation Aspose.Cells | Aspose.Cells chart on hidden sheet example
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using System.Drawing;
 
-// Demonstrates adding a hidden worksheet, filling it with data, creating a column chart whose series values and category labels are linked to cell ranges, setting a chart title, unhiding the worksheet, and saving the workbook as ChartOnHiddenSheet.xlsx using Aspose.Cells for .NET.
-class Program
+namespace AsposeCellsChartOnHiddenSheet
 {
-    static void Main()
+    // The sample creates a new workbook, adds a hidden worksheet, populates it with category, value, and custom label data, inserts a column chart, configures the series to display cell‑based data labels linked to a label range, makes the worksheet visible again, and saves the file as ChartOnHiddenSheet.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-            // Add a hidden worksheet and obtain its reference
-            Worksheet ws = workbook.Worksheets.Add("DataSheet");
-            ws.IsVisible = false; // Hide the worksheet
+                // Add a new worksheet that will be hidden initially
+                int hiddenSheetIndex = workbook.Worksheets.Add();
+                Worksheet hiddenSheet = workbook.Worksheets[hiddenSheetIndex];
+                hiddenSheet.Name = "HiddenChartSheet";
 
-            // Populate sample data
-            ws.Cells["A1"].PutValue("Category");
-            ws.Cells["B1"].PutValue("Value");
-            ws.Cells["A2"].PutValue("Jan");
-            ws.Cells["A3"].PutValue("Feb");
-            ws.Cells["A4"].PutValue("Mar");
-            ws.Cells["A5"].PutValue("Apr");
-            ws.Cells["B2"].PutValue(10);
-            ws.Cells["B3"].PutValue(20);
-            ws.Cells["B4"].PutValue(15);
-            ws.Cells["B5"].PutValue(25);
+                // Hide the worksheet
+                hiddenSheet.IsVisible = false;
 
-            // Add a column chart to the hidden worksheet
-            int chartIndex = ws.Charts.Add(ChartType.Column, 7, 0, 20, 10);
-            Chart chart = ws.Charts[chartIndex];
+                // Populate sample data
+                // Column A – Category
+                // Column B – Value
+                // Column C – Custom label (cell‑based label)
+                hiddenSheet.Cells["A1"].PutValue("Category");
+                hiddenSheet.Cells["B1"].PutValue("Value");
+                hiddenSheet.Cells["C1"].PutValue("Label");
 
-            // Link series to cell ranges for values and categories
-            chart.NSeries.Add("DataSheet!B2:B5", true);               // Values
-            chart.NSeries[0].XValues = "DataSheet!A2:A5";            // Category labels
+                hiddenSheet.Cells["A2"].PutValue("Apple");
+                hiddenSheet.Cells["B2"].PutValue(120);
+                hiddenSheet.Cells["C2"].PutValue("120 units");
 
-            // Optional chart title
-            chart.Title.Text = "Monthly Sales";
+                hiddenSheet.Cells["A3"].PutValue("Orange");
+                hiddenSheet.Cells["B3"].PutValue(80);
+                hiddenSheet.Cells["C3"].PutValue("80 units");
 
-            // Make the worksheet visible after chart creation
-            ws.IsVisible = true;
+                // Add a column chart on the hidden worksheet
+                int chartIndex = hiddenSheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+                Chart chart = hiddenSheet.Charts[chartIndex];
 
-            // Save the workbook
-            workbook.Save("ChartOnHiddenSheet.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Set the data range for the series and categories
+                chart.NSeries.Add("B2:B3", true);          // Values
+                chart.NSeries.CategoryData = "A2:A3";      // Categories
+
+                // Enable cell‑based data labels
+                Series series = chart.NSeries[0];
+                series.DataLabels.ShowValue = true;        // Show the numeric value (optional)
+                series.DataLabels.ShowCellRange = true;    // Enable cell‑range labels
+                series.DataLabels.LinkedSource = "C2:C3";  // Range that contains the custom labels
+                series.DataLabels.Font.Color = Color.Blue; // Optional styling
+
+                // Optionally give the chart a title
+                chart.Title.Text = "Fruit Sales (Cell‑Based Labels)";
+
+                // Make the hidden worksheet visible again
+                hiddenSheet.IsVisible = true;
+
+                // Save the workbook
+                string outputPath = "ChartOnHiddenSheet.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

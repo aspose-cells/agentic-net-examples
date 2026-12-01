@@ -1,59 +1,64 @@
-// Title: How to anchor a comment shape to cell G12 with MoveAndSize placement using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# attach comment box to a specific cell so it moves with the cell | set comment shape placement to MoveAndSize for cell G12 in Aspose.Cells | link Excel comment shape to a worksheet cell programmatically with Aspose.Cells | C# example of anchoring a comment shape to a cell and preserving size on row/column changes | Aspose.Cells comment shape dynamic positioning when rows or columns are inserted
-// Tags: comment shape placement MoveAndSize | anchor comment shape to cell | dynamic comment positioning Aspose.Cells | set comment shape size programmatically | link comment shape to cell G12
+// Title: How to link a CommentBox shape to cell G12 in Aspose.Cells for .NET so it follows row insertions
+// Common Searches: Aspose.Cells C# link comment shape to a specific cell | move comment box automatically when inserting rows with Aspose.Cells | set LinkedCell property for CommentShape in a .NET workbook | bind Excel comment box to cell G12 using Aspose.Cells API | preserve comment position after row insertion in C# Aspose.Cells
+// Tags: CommentShape LinkedCell Aspose.Cells .NET | bind Excel comment to cell programmatically | automatic comment reposition after row insert | Aspose.Cells dynamic comment positioning | C# set comment shape linked cell
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+namespace CommentBoxLinkDemo
 {
-    // The example creates a new workbook, adds a comment to cell G12, sets the author and note, configures the comment's shape width, height, and Placement to MoveAndSize so the shape follows the cell when it moves, and saves the file as LinkedCommentBox.xlsx.
+    // The example creates a workbook, adds a comment to cell G12, obtains its CommentShape, explicitly sets the shape's LinkedCell to "G12", inserts a row before the original row 12 (causing the linked comment box to shift automatically), and saves the file as an XLSX workbook.
     class Program
     {
         static void Main(string[] args)
         {
+            const string outputPath = "CommentBoxLinkedToG12.xlsx";
+
             try
             {
-                // Create a new workbook
+                // Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // Access the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
+                // ------------------------------------------------------------
+                // 1. Add a comment to cell G12 and obtain its CommentShape
+                // ------------------------------------------------------------
+                int commentIndex = sheet.Comments.Add("G12");
+                Comment comment = sheet.Comments[commentIndex];
+                comment.Note = "This is a linked comment box.";
 
-                // Target cell G12 (zero‑based indexes)
-                int targetColumn = 6; // G
-                int targetRow = 11;   // 12
+                // The shape that represents the comment box
+                CommentShape commentBox = comment.CommentShape;
 
-                // Add a comment to the target cell (older API may require only row/column)
-                int commentIndex = worksheet.Comments.Add(targetRow, targetColumn);
-                Comment comment = worksheet.Comments[commentIndex];
-                comment.Author = "Author";
-                comment.Note = "This is a comment linked to G12.";
-
-                // Configure the comment shape (size and placement)
-                comment.CommentShape.Width = 200;   // width in points
-                comment.CommentShape.Height = 100; // height in points
-                comment.CommentShape.Placement = PlacementType.MoveAndSize;
-
-                // Define output path
-                string outputPath = "LinkedCommentBox.xlsx";
-
-                // Ensure the directory exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!Directory.Exists(outputDir))
+                if (commentBox == null)
                 {
-                    Directory.CreateDirectory(outputDir);
+                    Console.WriteLine("Failed to retrieve the CommentShape.");
+                    return;
                 }
 
-                // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                // ------------------------------------------------------------
+                // 2. Link the comment box to cell G12 (already linked, but set explicitly)
+                // ------------------------------------------------------------
+                commentBox.LinkedCell = "G12";
+                Console.WriteLine($"CommentBox linked to cell: {commentBox.LinkedCell}");
+
+                // ------------------------------------------------------------
+                // 3. Insert a row above row 12; the linked comment box moves automatically
+                // ------------------------------------------------------------
+                sheet.Cells.InsertRows(11, 1); // Inserts a row before the original row 12 (index 11)
+
+                Console.WriteLine($"After inserting a row, CommentBox linked to cell: {commentBox.LinkedCell}");
+
+                // ------------------------------------------------------------
+                // 4. Save the workbook
+                // ------------------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
     }

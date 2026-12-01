@@ -1,81 +1,81 @@
-// Title: C# console program to merge multiple Excel workbooks into one .xlsx file with Aspose.Cells
-// AI Prompts: Write a C# console application that accepts an output file path and a list of input .xlsx files as command‑line arguments, loads each workbook with Aspose.Cells, and copies all its worksheets into a new workbook. | Add robust error handling: skip any source file that does not exist, log a warning, create the output directory if it is missing, and catch exceptions during workbook loading and saving. | Use Aspose.Cells.Workbook.Worksheets.AddCopy to duplicate each worksheet by name while preserving the original sheet order, then save the merged workbook in Xlsx format.
-// Common Searches: c# console merge several xlsx files using Aspose.Cells library | how to combine multiple Excel workbooks into one workbook in a .NET console app | aspocells copy worksheet by name example for merging workbooks | skip missing Excel files when merging workbooks with Aspose.Cells C# | create output folder automatically before saving merged workbook Aspose.Cells
-// Tags: Aspose.Cells merge workbooks C# console | Aspose.Cells AddCopy worksheet duplication | merge multiple .xlsx files programmatically | handle missing source files Aspose.Cells | ensure output directory exists C# Aspose.Cells
+// Title: Create a C# console application using Aspose.Cells to merge multiple .xlsx workbooks into a single file
+// Common Searches: how to build a .NET console program that merges several Excel workbooks with Aspose.Cells | Aspose.Cells C# command line utility to combine multiple .xlsx files into one workbook | copy worksheets from multiple source workbooks into a new workbook using Aspose.Cells API | C# program to merge Excel files and ensure the output folder is created automatically | using Aspose.Cells AddCopy method to merge worksheets from different workbooks
+// Tags: Aspose.Cells merge workbooks console app | C# Aspose.Cells AddCopy worksheets | command line Excel workbook merger .NET | create output directory Aspose.Cells save workbook | validate command line arguments C# Excel merge
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace WorkbookMergeDemo
+namespace WorkbookMergingApp
 {
-    // A C# console application that validates command‑line arguments, loads each specified .xlsx workbook with Aspose.Cells, copies all worksheets into a new workbook using the AddCopy method, creates the output folder if needed, and saves the merged workbook while logging warnings for missing files and handling load/save errors.
+    // A console application that validates command‑line arguments, creates an empty Workbook, clears the default sheet, loads each input .xlsx file, copies every worksheet into the new workbook using AddCopy, ensures the output directory exists, and saves the merged workbook to the specified path.
     class Program
     {
         static void Main(string[] args)
         {
-            // Validate input arguments
-            if (args.Length < 2)
-            {
-                Console.WriteLine("Usage: WorkbookMergeDemo <output.xlsx> <input1.xlsx> [<input2.xlsx> ...]");
-                return;
-            }
-
-            // Output file path
-            string outputPath = args[0];
-
-            // Source workbook files (C# 8 range operator)
-            string[] sourceFiles = args[1..];
-
-            // Create a new workbook to hold merged content
-            Workbook mergedWorkbook = new Workbook();
-
-            // Remove the default empty sheet created by Aspose.Cells
-            mergedWorkbook.Worksheets.Clear();
-
-            foreach (string sourceFile in sourceFiles)
-            {
-                try
-                {
-                    // Verify source file exists
-                    if (!File.Exists(sourceFile))
-                    {
-                        Console.WriteLine($"Warning: Source file '{sourceFile}' not found. Skipping.");
-                        continue;
-                    }
-
-                    // Load the source workbook
-                    Workbook sourceWorkbook = new Workbook(sourceFile);
-
-                    // Copy each worksheet into the merged workbook
-                    foreach (Worksheet sheet in sourceWorkbook.Worksheets)
-                    {
-                        // AddCopy expects the source sheet name, not the Worksheet object
-                        mergedWorkbook.Worksheets.AddCopy(sheet.Name);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error processing '{sourceFile}': {ex.Message}");
-                }
-            }
-
             try
             {
-                // Ensure output directory exists
-                string? outputDir = Path.GetDirectoryName(outputPath);
+                // Validate input arguments
+                if (args.Length < 3)
+                {
+                    Console.WriteLine("Usage: WorkbookMergingApp <output.xlsx> <input1.xlsx> <input2.xlsx> [<input3.xlsx> ...]");
+                    return;
+                }
+
+                // First argument is the output workbook path
+                string outputPath = args[0];
+
+                // Remaining arguments are input workbooks to merge
+                string[] inputPaths = new string[args.Length - 1];
+                Array.Copy(args, 1, inputPaths, 0, inputPaths.Length);
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath) ?? string.Empty;
                 if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 {
                     Directory.CreateDirectory(outputDir);
                 }
 
-                // Save the merged workbook
+                // Create a new empty workbook that will hold the merged result
+                Workbook mergedWorkbook = new Workbook();
+
+                // Remove the default empty worksheet created by Aspose.Cells
+                mergedWorkbook.Worksheets.Clear();
+
+                // Iterate over each input workbook
+                foreach (string inputPath in inputPaths)
+                {
+                    if (!File.Exists(inputPath))
+                    {
+                        Console.WriteLine($"Input file not found: {inputPath}");
+                        continue;
+                    }
+
+                    try
+                    {
+                        // Load the source workbook
+                        Workbook sourceWorkbook = new Workbook(inputPath);
+
+                        // Copy each worksheet from the source workbook into the merged workbook
+                        foreach (Worksheet sheet in sourceWorkbook.Worksheets)
+                        {
+                            // AddCopy expects the source sheet name (string) in this API version
+                            mergedWorkbook.Worksheets.AddCopy(sheet.Name);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Failed to process '{inputPath}': {ex.Message}");
+                    }
+                }
+
+                // Save the merged workbook to the specified output path
                 mergedWorkbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Merged {sourceFiles.Length} workbook(s) into '{outputPath}'.");
+                Console.WriteLine($"Merged workbook saved to: {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to save merged workbook: {ex.Message}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
     }

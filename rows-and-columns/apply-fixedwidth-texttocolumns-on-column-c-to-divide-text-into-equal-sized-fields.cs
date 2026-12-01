@@ -1,66 +1,87 @@
-// Title: Split column C into three 10‑character fields using Aspose.Cells TextToColumns in C#
-// AI Prompts: Write C# code that loads an Excel workbook, reads each cell in column C, and applies a fixed‑width TextToColumns operation to divide the text into three 10‑character columns starting at column D with Aspose.Cells. | Generate a C# example that iterates over all rows, uses widths {10,10,10} on column C, trims each extracted segment, and saves the updated workbook using Aspose.Cells.
-// Common Searches: Aspose.Cells C# how to apply fixed width TextToColumns to a specific column | split Excel column into multiple columns by character count using Aspose.Cells | C# code sample for dividing text in column C into three equal parts with Aspose.Cells | extract substrings of length 10 from column C and write to columns D E F in .xlsx using Aspose.Cells | process all rows in a worksheet with MaxDataRow and fixed-width columns Aspose.Cells
-// Tags: fixed-width column splitting Aspose.Cells C# | split column C into three columns Aspose.Cells | extract equal-length substrings Excel C# | iterate rows MaxDataRow Aspose.Cells | write trimmed parts to adjacent cells Aspose.Cells
+// Title: C# example: split column C into three 5‑character fixed‑width fields with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# split Excel column into fixed width parts | How to use TextToColumns for fixed width on column C in Aspose.Cells | Divide cell text into equal 5‑character segments using Aspose.Cells .NET | C# code to extract substrings from column C and write to adjacent columns in Excel | Aspose.Cells .NET example for fixed‑length field extraction from a worksheet
+// Tags: Aspose.Cells fixed-width TextToColumns C# | extract fixed-length substrings Excel Aspose.Cells | write split parts to adjacent columns Aspose.Cells | C# Excel column segmentation Aspose.Cells | process column C fixed-width fields .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Loads input.xlsx, reads each cell in column C, splits its text into three 10‑character segments, trims each segment, writes the results into columns D, E, and F, and saves the workbook as output.xlsx.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The sample loads an Excel workbook, finds the data range in column C, and for each cell extracts three substrings of five characters each. The parts are written back to columns C, D, and E, and the workbook is saved as a new file.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Ensure the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Determine the last row that contains data
-            int lastRow = worksheet.Cells.MaxDataRow;
-
-            // Fixed width segments (10 characters each)
-            int[] widths = new int[] { 10, 10, 10 };
-            int startColumn = 2; // Column C (zero‑based index)
-            int destinationStartColumn = 3; // Column D
-
-            // Process each row in the source range
-            for (int row = 0; row <= lastRow; row++)
+            try
             {
-                string sourceText = worksheet.Cells[row, startColumn].StringValue ?? string.Empty;
-
-                for (int i = 0; i < widths.Length; i++)
+                // Ensure the input file exists; create a simple one if missing.
+                if (!File.Exists(inputPath))
                 {
-                    int startPos = i * widths[i];
-                    string part = sourceText.Length > startPos
-                        ? sourceText.Substring(startPos, Math.Min(widths[i], sourceText.Length - startPos))
-                        : string.Empty;
-
-                    // Trim the part and place it into the destination cell
-                    worksheet.Cells[row, destinationStartColumn + i].PutValue(part.Trim());
+                    CreateSampleWorkbook(inputPath);
                 }
-            }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Determine the data range in column C (zero‑based index 2).
+                int startRow = sheet.Cells.GetFirstDataRow(2);
+                int endRow = sheet.Cells.GetLastDataRow(2);
+
+                // If no data found, exit gracefully.
+                if (startRow < 0 || endRow < 0)
+                {
+                    Console.WriteLine("No data found in column C.");
+                    return;
+                }
+
+                // Split each cell into three fixed‑width parts (5 characters each).
+                const int fieldCount = 3;
+                const int fieldWidth = 5;
+
+                for (int row = startRow; row <= endRow; row++)
+                {
+                    Cell sourceCell = sheet.Cells[row, 2]; // Column C
+                    string cellText = sourceCell.StringValue ?? string.Empty;
+
+                    for (int i = 0; i < fieldCount; i++)
+                    {
+                        int startIdx = i * fieldWidth;
+                        string part = startIdx < cellText.Length
+                            ? cellText.Substring(startIdx, Math.Min(fieldWidth, cellText.Length - startIdx))
+                            : string.Empty;
+
+                        // Write the part to the adjacent columns (C, D, E).
+                        sheet.Cells[row, 2 + i].PutValue(part);
+                    }
+                }
+
+                // Save the modified workbook.
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+
+        // Creates a simple workbook with sample data in column C for demonstration.
+        private static void CreateSampleWorkbook(string path)
         {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+
+            // Sample strings longer than 15 characters to demonstrate splitting.
+            ws.Cells[0, 2].PutValue("ABCDEFGHIJKLMNO");
+            ws.Cells[1, 2].PutValue("123456789012345");
+            ws.Cells[2, 2].PutValue("HelloWorldAgain!");
+
+            wb.Save(path);
         }
     }
 }

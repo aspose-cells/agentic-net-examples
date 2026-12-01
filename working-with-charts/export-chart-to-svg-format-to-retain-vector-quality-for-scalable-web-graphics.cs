@@ -1,7 +1,6 @@
-// Title: Export the first chart from an Excel workbook to a scalable SVG file using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an .xlsx file with Aspose.Cells, retrieves the first worksheet chart, and saves it as an SVG image using ImageOrPrintOptions. | Show how to add robust error handling for missing workbook files or absent charts before exporting a chart to SVG. | Demonstrate configuring ImageOrPrintOptions for vector output when calling Chart.ToImage to produce an SVG file.
-// Common Searches: Aspose.Cells C# export chart to SVG vector format | How to save Excel chart as SVG using Aspose.Cells .NET library | C# example converting worksheet chart to scalable SVG with Aspose.Cells | Export first chart from workbook to SVG file Aspose.Cells | ImageOrPrintOptions SVG output for chart Aspose.Cells .NET
-// Tags: chart to SVG export Aspose.Cells | ImageOrPrintOptions SVG rendering C# | Excel chart vector graphic conversion | Aspose.Cells chart image generation | save worksheet chart as scalable SVG
+// Title: Export an Excel chart to SVG with Aspose.Cells for .NET (C#) while preserving vector quality
+// Common Searches: C# Aspose.Cells export chart to SVG for web display | How to save an Excel chart as scalable SVG using Aspose.Cells .NET | Aspose.Cells chart.ToImage SVG output example in C# | Convert first worksheet chart to vector SVG with Aspose.Cells | Export Excel chart to SVG file using ImageOrPrintOptions in C#
+// Tags: Aspose.Cells chart SVG export | C# export Excel chart to vector | chart.ToImage method SVG | ImageOrPrintOptions SVG configuration | save Excel chart as scalable SVG
 
 using System;
 using System.IO;
@@ -9,50 +8,48 @@ using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Rendering;
 
-// Loads an .xlsx workbook, verifies that the first worksheet contains at least one chart, and uses Aspose.Cells' ImageOrPrintOptions with Chart.ToImage to export the first chart as a vector SVG file, including error handling for missing files or absent charts.
+// The sample loads an Excel workbook, checks for a chart on the first worksheet, and uses Aspose.Cells' ImageOrPrintOptions with the chart.ToImage method to write the chart directly to an SVG file, ensuring vector quality and handling missing files or runtime errors.
 class ExportChartToSvg
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "chart.svg";
-
         try
         {
-            // Verify that the input workbook exists
+            const string inputPath = "input.xlsx";
+            const string outputPath = "chart.svg";
+
+            // Verify input file exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine($"Input file '{inputPath}' not found.");
                 return;
             }
 
-            // Load the workbook that contains a chart
+            // Load the workbook containing the chart
             Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index if needed)
             Worksheet worksheet = workbook.Worksheets[0];
 
             // Ensure the worksheet contains at least one chart
             if (worksheet.Charts.Count == 0)
             {
-                Console.WriteLine("Error: No charts found in the worksheet.");
+                Console.WriteLine("No charts found in the worksheet.");
                 return;
             }
 
-            // Retrieve the first chart on the worksheet
+            // Get the first chart
             Chart chart = worksheet.Charts[0];
 
-            // Set image options (no need to set ImageFormat explicitly; extension determines format)
+            // Configure image options for SVG export (format inferred from file extension)
             ImageOrPrintOptions imgOptions = new ImageOrPrintOptions();
 
-            // Export the chart to an SVG file
+            // Export the chart directly to the SVG file
             chart.ToImage(outputPath, imgOptions);
-            Console.WriteLine($"Chart exported successfully to '{outputPath}'.");
+
+            Console.WriteLine($"Chart successfully exported to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

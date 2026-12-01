@@ -1,69 +1,58 @@
-// Title: Update the first cell of a named range in an Excel workbook and save as a new file using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells change value of the first cell in a named range and save as new workbook | How to modify a named range cell in an existing Excel file with Aspose.Cells .NET | Aspose.Cells .NET retrieve named range coordinates and update cell value | Save modified Excel workbook under a different name using Aspose.Cells C# | Check if a named range exists before updating its cell with Aspose.Cells
-// Tags: named range cell update Aspose.Cells | named range coordinate extraction .NET | workbook save with new filename Aspose.Cells | file existence validation C# Aspose | first cell modification in Excel named range
+// Title: Load an Excel workbook, edit a named range, and save as a new file with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells example to change a value in a named range and save as a different workbook | How to access and modify a named range in an existing .xlsx file using Aspose.Cells | Aspose.Cells load workbook, update first cell of MyRange, and export to ReportUpdated.xlsx | Retrieve named range object in C# and set cell value with Aspose.Cells | Save modified Excel file under new name after editing named range with Aspose.Cells .NET
+// Tags: Aspose.Cells load workbook C# | modify named range Aspose.Cells | save workbook with new filename Aspose.Cells | named range GetRange method | update cell value Aspose.Cells C#
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The C# program checks that 'Report.xlsx' exists, loads it with Aspose.Cells, obtains the coordinates of the named range 'MyNamedRange', updates the first cell of that range to "Updated", and saves the result as 'ReportUpdated.xlsx', handling missing files, absent worksheets, and other exceptions.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The C# program verifies the presence of Report.xlsx, loads it with Aspose.Cells, obtains the named range "MyRange", updates the first cell's value to "Updated Value", and saves the result as ReportUpdated.xlsx while handling missing files and runtime exceptions.
+    class Program
     {
-        const string inputPath = "Report.xlsx";
-        const string outputPath = "ReportUpdated.xlsx";
-        const string rangeName = "MyNamedRange";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            const string inputFile = "Report.xlsx";
+            const string outputFile = "ReportUpdated.xlsx";
+
+            // Verify that the source workbook exists to avoid FileNotFoundException
+            if (!File.Exists(inputFile))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
+                Console.WriteLine($"Error: Input file \"{inputFile}\" was not found.");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Retrieve the named range from the workbook's name collection
-            Name namedRange = workbook.Worksheets.Names[rangeName];
-
-            if (namedRange != null)
+            try
             {
-                // Obtain the first cell coordinates of the named range
-                int firstRow = namedRange.GetRange().FirstRow;
-                int firstColumn = namedRange.GetRange().FirstColumn;
+                // Load the existing workbook
+                Workbook workbook = new Workbook(inputFile);
 
-                // Ensure the worksheet exists
-                if (workbook.Worksheets.Count > 0)
+                // Retrieve the named range (replace "MyRange" with your actual range name)
+                Name namedRange = workbook.Worksheets.Names["MyRange"];
+                if (namedRange != null)
                 {
-                    // Access the first cell in the first worksheet (named ranges are workbook‑wide)
-                    Cell firstCell = workbook.Worksheets[0].Cells[firstRow, firstColumn];
+                    // Get the Aspose.Cells.Range object associated with the name
+                    Aspose.Cells.Range range = namedRange.GetRange();
 
-                    // Modify the cell value
-                    firstCell.PutValue("Updated");
-                    Console.WriteLine($"Named range '{rangeName}' first cell updated.");
+                    // Modify the first cell in the range (adjust as needed)
+                    Cell firstCell = range[0, 0];
+                    firstCell.PutValue("Updated Value");
                 }
                 else
                 {
-                    Console.WriteLine("The workbook does not contain any worksheets.");
+                    Console.WriteLine("Named range \"MyRange\" was not found in the workbook.");
                 }
-            }
-            else
-            {
-                Console.WriteLine($"Named range '{rangeName}' not found.");
-            }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved as '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Save the modified workbook under a new file name
+                workbook.Save(outputFile);
+                Console.WriteLine($"Workbook saved successfully as \"{outputFile}\".");
+            }
+            catch (Exception ex)
+            {
+                // Handle any runtime exceptions gracefully
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

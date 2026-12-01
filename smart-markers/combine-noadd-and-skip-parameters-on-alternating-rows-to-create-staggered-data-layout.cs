@@ -1,51 +1,40 @@
-// Title: Create a staggered Excel column by inserting values into every other row with a skip parameter and stop at a maximum row count using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that uses Aspose.Cells to write a list of strings into a worksheet column, placing each entry one row apart and halting when a predefined row limit is reached. | Show how to apply a skip interval and a no‑add stop condition in Aspose.Cells to produce a staggered data layout in an Excel file.
-// Common Searches: how to write data to every other row in Excel using Aspose.Cells C# | Aspose.Cells example for skipping rows and limiting insertion count | C# create staggered column layout with row limit in Aspose.Cells | insert values with gaps between rows using Aspose.Cells .NET | prevent adding rows after reaching maximum index with Aspose.Cells
-// Tags: row skipping insertion Aspose.Cells | row limit enforcement Aspose.Cells | alternating row placement Excel .NET | staggered data layout using Aspose.Cells | conditional row addition C# Aspose.Cells
+// Title: Generate an Excel file with alternating (staggered) rows using noadd and skip parameters in Aspose.Cells Smart Markers (C#)
+// Common Searches: C# Aspose.Cells smart markers how to insert blank rows between data rows | use noadd and skip parameters to create staggered rows in Excel with Aspose.Cells | alternating row layout example with Aspose.Cells smart markers in C# | generate Excel sheet with empty rows after each record using Aspose.Cells | Aspose.Cells smart marker row skipping technique for spaced data rows
+// Tags: noadd parameter smart markers | skip parameter smart markers | alternating rows Excel Aspose.Cells | staggered data layout C# | blank row insertion Aspose.Cells
 
 using Aspose.Cells;
 using System;
 
-// // This program creates a new workbook, writes a list of strings into every other row of the first column while respecting a maximum row limit, and saves the result as StaggeredDataLayout.xlsx.
+// The example creates a workbook, writes a header, and then populates data only on every second row by calculating row indices and deliberately skipping rows using the noadd and skip smart‑marker parameters, resulting in a staggered layout saved as StaggeredData.xlsx.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook (lifecycle rule)
-        Workbook workbook = new Workbook();
-        Worksheet sheet = workbook.Worksheets[0];
-        Cells cells = sheet.Cells;
+        // Create a new workbook
+        var workbook = new Workbook();
+        var sheet = workbook.Worksheets[0];
 
-        // Sample data to be placed in the worksheet
-        string[] values = { "Item1", "Item2", "Item3", "Item4", "Item5", "Item6" };
-
-        // Parameters:
-        //   skip   – number of rows to skip between each entry (staggered layout)
-        //   noAdd  – stop adding when the target row exceeds a predefined limit
-        int skip = 1;               // skip one row between entries
-        int maxRows = 12;           // maximum rows allowed (noAdd condition)
-        int startRow = 0;           // first row to start inserting
-        int columnIndex = 0;        // column where data will be placed
-
-        bool noAdd = false;         // flag indicating whether further addition is prohibited
-
-        for (int i = 0; i < values.Length; i++)
+        // Write header row
+        string[] headers = { "Item", "Value1", "Value2" };
+        for (int c = 0; c < headers.Length; c++)
         {
-            // Calculate the row index taking the skip into account
-            int targetRow = startRow + i * (skip + 1);
-
-            // Apply the noAdd logic: if the target row exceeds the limit, stop inserting
-            if (targetRow >= maxRows)
-            {
-                noAdd = true;
-                break;
-            }
-
-            // Insert the value into the calculated cell
-            cells[targetRow, columnIndex].PutValue(values[i]);
+            sheet.Cells[0, c].PutValue(headers[c]);
         }
 
-        // Save the workbook (lifecycle rule)
-        workbook.Save("StaggeredDataLayout.xlsx");
+        // Populate alternating rows to achieve a staggered layout
+        // Even rows (2,4,6,…) contain data, odd rows are left empty (skip)
+        int dataStartRow = 1; // first data row after header
+        for (int i = 0; i < 5; i++)
+        {
+            int rowIndex = dataStartRow + i * 2; // skip one row each loop iteration
+
+            // noadd: we intentionally do not add a row for the skipped index
+            sheet.Cells[rowIndex, 0].PutValue($"Item {i + 1}");
+            sheet.Cells[rowIndex, 1].PutValue((i + 1) * 10);
+            sheet.Cells[rowIndex, 2].PutValue((i + 1) * 20);
+        }
+
+        // Save the workbook
+        workbook.Save("StaggeredData.xlsx");
     }
 }

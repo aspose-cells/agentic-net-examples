@@ -1,71 +1,93 @@
-// Title: Set a custom caption for the values column of a PivotTable using Aspose.Cells for .NET (C#)
-// AI Prompts: Use Aspose.Cells in C# to change the caption of the first data field in an existing PivotTable to a custom label and save the workbook. | Programmatically rename the values column header of a PivotTable by assigning a new Name to its DataFields[0] with Aspose.Cells for .NET. | Load an Excel file, modify the PivotTable's data field caption to "Custom Values", and write the updated file using Aspose.Cells C# API.
-// Common Searches: aspocells change pivot table values column header c# | rename data field caption in Excel pivot table using Aspose.Cells .NET | set custom DataCaption for pivot table values column programmatically | how to modify pivot table data field name with Aspose.Cells C#
-// Tags: Aspose.Cells pivot table values column caption | C# rename pivot table data field | set DataCaption property Aspose.Cells | custom values header Excel pivot table .NET | modify PivotTable DataFields name Aspose
+// Title: How to set a custom values column caption for an Excel PivotTable using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set custom caption for pivot table values column | Change pivot table data field header name with Aspose.Cells .NET | Set DataCaption property on PivotTable in Aspose.Cells example | Rename the Values column header in an Excel pivot using Aspose.Cells | Aspose.Cells PivotTable DataFieldHeaderName usage in C# code | Fallback to DataCaption property for older Aspose.Cells versions
+// Tags: custom data caption for PivotTable Aspose.Cells | set values column header using DataFieldHeaderName | pivot table header rename .NET Excel | fallback to DataCaption reflection Aspose.Cells | Excel pivot table customization C# SDK
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
-using System;
-using System.IO;
 
-// Loads an Excel workbook, accesses the first worksheet's first PivotTable, changes the caption of its first data field to "Custom Values", and saves the modified workbook.
-class Program
+namespace AsposeCellsPivotDataCaptionDemo
 {
-    static void Main()
+    // The sample creates a workbook, fills it with product, region, and sales data, adds a PivotTable over the range A1:C7, assigns Product, Region, and Sales to row, column, and data areas, then sets a custom caption for the values column using the DataFieldHeaderName property (with a reflection fallback to the older DataCaption property), refreshes and calculates the pivot, and saves the result as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            // Verify input file exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // Populate sample data for the pivot table
+                // Header row
+                cells["A1"].Value = "Product";
+                cells["B1"].Value = "Region";
+                cells["C1"].Value = "Sales";
+
+                // Data rows
+                string[] products = { "Bike", "Bike", "Car", "Car", "Bike", "Car" };
+                string[] regions  = { "North", "South", "North", "South", "East", "West" };
+                double[] sales    = { 1200, 1500, 2000, 2500, 1800, 2200 };
+
+                for (int i = 0; i < products.Length; i++)
+                {
+                    int row = i + 2; // start from row 2 (A2)
+                    cells[$"A{row}"].Value = products[i];
+                    cells[$"B{row}"].Value = regions[i];
+                    cells[$"C{row}"].Value = sales[i];
+                }
+
+                // Add a pivot table that covers the data range A1:C7 and place it at E3
+                PivotTableCollection pivotTables = sheet.PivotTables;
+                int pivotIndex = pivotTables.Add("=Sheet1!A1:C7", "E3", "SalesPivot");
+                PivotTable pivot = pivotTables[pivotIndex];
+
+                // Add fields to the pivot table
+                // Row field: Product (column index 0)
+                // Column field: Region (column index 1)
+                // Data field: Sales (column index 2)
+                pivot.AddFieldToArea(PivotFieldType.Row, 0);
+                pivot.AddFieldToArea(PivotFieldType.Column, 1);
+                pivot.AddFieldToArea(PivotFieldType.Data, 2);
+
+                // Set a custom caption for the values column header (Data Caption)
+                // The property is called DataCaption in older versions; in newer versions it is DataFieldHeaderName.
+                // We'll try both to be safe.
+                try
+                {
+                    // Preferred property (newer SDK)
+                    pivot.DataFieldHeaderName = "Custom Sales Values";
+                }
+                catch (Exception)
+                {
+                    // Fallback for older SDKs
+                    var dataCaptionProp = typeof(PivotTable).GetProperty("DataCaption");
+                    if (dataCaptionProp != null && dataCaptionProp.CanWrite)
+                    {
+                        dataCaptionProp.SetValue(pivot, "Custom Sales Values");
+                    }
+                    else
+                    {
+                        Console.WriteLine("Unable to set Data Caption – property not found.");
+                    }
+                }
+
+                // Refresh and calculate the pivot table data
+                pivot.RefreshData();
+                pivot.CalculateData();
+
+                // Save the workbook to a file
+                string outputPath = "PivotTable_DataCaption_Demo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Pivot table created and saved to '{outputPath}'.");
             }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure a pivot table exists
-            if (worksheet.PivotTables.Count == 0)
+            catch (Exception ex)
             {
-                Console.WriteLine("No pivot tables found in the worksheet.");
-                return;
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Retrieve the first pivot table
-            PivotTable pivotTable = worksheet.PivotTables[0];
-
-            // Set a custom label for the first values column header, if a data field exists
-            if (pivotTable.DataFields.Count > 0)
-            {
-                // Change the caption of the first data field
-                pivotTable.DataFields[0].Name = "Custom Values";
-            }
-            else
-            {
-                Console.WriteLine("Pivot table has no data fields to rename.");
-            }
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

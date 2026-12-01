@@ -1,60 +1,50 @@
-// Title: Create a rectangle shape with custom width and height and anchor it to a cell range using Aspose.Cells for .NET (C#)
-// Common Searches: how to add a rectangle shape with custom dimensions to a specific cell range using Aspose.Cells C# | Aspose.Cells C# set shape width and height and anchor to range A2:B4 | C# Aspose.Cells place shape with PlacementType.MoveAndSize on a worksheet | example of adding a rectangle shape to a workbook and resizing it in points with Aspose.Cells | Aspose.Cells add shape anchored to cells and define size programmatically
-// Tags: Aspose.Cells rectangle shape C# | set shape width height Aspose.Cells | anchor shape to cell range Aspose.Cells | PlacementType.MoveAndSize usage Aspose.Cells | add shape to worksheet Aspose.Cells .NET
+// Title: Create a rectangle shape with specific width and height anchored to a cell range in Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# add rectangle shape with custom size to a specific cell range | how to anchor a shape to cells B2:C3 and set its width and height using Aspose.Cells | set PlacementType.MoveAndSize for a shape added with AddShape in Aspose.Cells .NET | define shape dimensions in points when adding a rectangle to an Excel worksheet with Aspose.Cells | C# example for adding a shape that moves and resizes with cells in Aspose.Cells
+// Tags: AddShape rectangle custom dimensions Aspose.Cells | anchor shape to cell range C# | PlacementType.MoveAndSize Aspose.Cells | shape width height points Aspose.Cells | Excel shape positioning B2:C3 Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsShapeExample
+// Demonstrates adding a rectangle shape of 150 × 80 points anchored to the B2:C3 range, configuring it to move and size with the cells, and saving the workbook as output.xlsx.
+class Program
 {
-    // The example creates a new workbook, adds a rectangle shape anchored to the cell range A2:B4 on the first worksheet, sets its width to 200 points and height to 100 points, applies the MoveAndSize placement, and saves the file as OutputWithShape.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
-            {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
+            // Get the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-                // Define the cell range that will anchor the shape (e.g., A2:B4)
-                int upperLeftRow = 1;      // Row index for A2 (zero‑based)
-                int upperLeftColumn = 0;   // Column index for A2
+            // Define the cell range to which the shape will be anchored (e.g., B2:C3)
+            // Row and column indexes are zero‑based.
+            int upperRow = 1;      // Row for cell B2
+            int upperColumn = 1;   // Column for cell B2
+            int lowerRow = 2;      // Row for cell C3
+            int lowerColumn = 2;   // Column for cell C3
 
-                // Add a rectangle shape anchored to the upper‑left cell of the range
-                // (top, left, height, width are initially set to 0; we'll set custom size later)
-                Shape shape = sheet.Shapes.AddShape(
-                    MsoDrawingType.Rectangle,
-                    upperLeftRow,
-                    upperLeftColumn,
-                    0,    // top offset in pixels
-                    0,    // left offset in pixels
-                    0,    // initial height
-                    0);   // initial width
+            // Add a rectangle shape anchored to the specified cell range
+            // Parameters: drawing type, upper row, upper column, lower row, lower column, width, height
+            Shape shape = sheet.Shapes.AddShape(
+                MsoDrawingType.Rectangle,
+                upperRow, upperColumn,
+                lowerRow, lowerColumn,
+                150, // width in points
+                80   // height in points
+            );
 
-                // Set custom dimensions (width and height in points)
-                shape.Width = 200;   // custom width
-                shape.Height = 100;  // custom height
+            // Ensure the shape moves and sizes with the cells
+            shape.Placement = PlacementType.MoveAndSize;
 
-                // Keep the shape anchored to the defined cell range
-                shape.Placement = PlacementType.MoveAndSize;
-
-                // Define output file path
-                string outputPath = "OutputWithShape.xlsx";
-
-                // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            // Save the workbook
+            workbook.Save("output.xlsx");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,12 +1,11 @@
-// Title: Group columns B‑D, auto‑fit rows, and save worksheet as PDF with Aspose.Cells for .NET (C#)
-// AI Prompts: Use Aspose.Cells in C# to collapse columns B through D, auto‑fit every row, and generate a PDF file of the worksheet. | Create a .NET workbook, apply column grouping with collapse, adjust row heights automatically, then export the sheet to a PDF using Aspose.Cells.
-// Common Searches: aspnet how to collapse a range of columns and export to PDF with Aspose.Cells | c# auto fit rows after grouping columns in Aspose.Cells | save worksheet as PDF after grouping columns B to D using Aspose.Cells | Aspose.Cells .NET group columns and auto fit rows before PDF conversion
-// Tags: group columns collapse Aspose.Cells .NET | auto-fit rows Aspose.Cells | export worksheet to PDF Aspose.Cells | column grouping with collapse C# | pdf conversion after column grouping Aspose.Cells
+// Title: Group columns B‑D, auto‑fit rows, and save the worksheet as a PDF using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# group specific columns and auto‑fit rows before PDF export | C# code to collapse columns B to D and adjust row heights with Aspose.Cells | How to generate a PDF from a worksheet after grouping columns in Aspose.Cells .NET | AutoFitRows after GroupColumns example using Aspose.Cells for .NET
+// Tags: group columns Aspose.Cells C# | auto‑fit rows Aspose.Cells | export worksheet to PDF Aspose.Cells | column grouping PDF conversion .NET | adjust row height after column grouping Aspose.Cells
 
 using Aspose.Cells;
 using System;
 
-// The example creates a workbook, fills it with data, collapses columns B‑D, auto‑fits all rows, and saves the worksheet as a PDF using Aspose.Cells for .NET.
+// Demonstrates creating a workbook, filling sample data, grouping columns B‑D, auto‑fitting all rows to show grouped content, and saving the worksheet as a PDF file with Aspose.Cells for .NET.
 class Program
 {
     static void Main()
@@ -24,13 +23,12 @@ class Program
             }
         }
 
-        // Group columns B to D (column indexes 1 to 3)
-        // The third parameter 'true' indicates that the grouped columns will be collapsed
-        sheet.Cells.GroupColumns(1, 3, true);
+        // Group columns B to D (column indexes 1, 2, 3)
+        // Parameters: start column index, total number of columns to group
+        sheet.Cells.GroupColumns(1, 3);
 
-        // Auto‑fit all rows so that row heights adjust to the content,
-        // including rows that intersect the grouped columns
-        sheet.AutoFitRows(0, sheet.Cells.MaxDataRow);
+        // Auto‑fit all rows so that content within the grouped columns is fully visible
+        sheet.AutoFitRows();
 
         // Export the worksheet to a PDF file
         workbook.Save("GroupedColumns.pdf", SaveFormat.Pdf);

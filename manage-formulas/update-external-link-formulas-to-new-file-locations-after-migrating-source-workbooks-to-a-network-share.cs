@@ -1,60 +1,71 @@
-// Title: Replace old external workbook paths with a new UNC network share in Excel files using Aspose.Cells for .NET (C#)
-// Common Searches: how to update external workbook references to a UNC path with Aspose.Cells C# | replace old file share path in Excel formulas using Aspose.Cells .NET | change external link base folder in a workbook programmatically with Aspose.Cells | migrate external link formulas to a new network share in C# | Aspose.Cells update formulas that contain old folder path
-// Tags: update external link formulas Aspose.Cells | replace file share path in Excel workbook C# | modify cell formulas programmatically .NET | UNC path conversion for external references Aspose.Cells | batch update workbook formulas after migration
+// Title: How to update external link file paths to a network share in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells update external link source file path after moving workbook to network share | replace local file references in Excel external links with UNC paths using Aspose.Cells .NET | modify ExternalLinkCollection SourceFileName property programmatically in C# | bulk remap external workbook links to network location with Aspose.Cells | handle missing external link files after migration using Aspose.Cells C#
+// Tags: Aspose.Cells external link path update | C# ExternalLinkCollection SourceFileName modification | Excel external links UNC path migration | Aspose.Cells workbook external link remapping | dynamic property access Aspose.Cells external link
 
-using Aspose.Cells;
 using System;
+using System.Collections.Generic;
 using System.IO;
+using Aspose.Cells;
 
-namespace Example
+// The example loads an Excel workbook, defines a dictionary that maps old local source file paths to new UNC network share locations, iterates through the workbook's ExternalLinkCollection, and updates each link's SourceFileName property (using dynamic access) when a matching mapping exists, then saves the modified workbook to a new file.
+class Program
 {
-    // The example loads a target workbook, checks its existence, defines the old and new base directories, iterates through all worksheets and cells, replaces any formula containing the old share path with the new UNC network share path, and saves the updated workbook to a new file while handling potential errors.
-    class UpdateExternalLinks
+    static void Main()
     {
-        static void Main()
+        try
         {
-            try
+            const string inputPath = @"C:\Reports\Report.xlsx";
+            const string outputPath = @"C:\Reports\Report_Updated.xlsx";
+
+            // Verify that the source workbook exists
+            if (!File.Exists(inputPath))
+                throw new FileNotFoundException("Input workbook not found.", inputPath);
+
+            // Load the workbook that contains external link formulas
+            Workbook workbook = new Workbook(inputPath);
+
+            // Mapping of old source file paths to new network share locations
+            var pathMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
-                // Path to the workbook that contains external link formulas
-                string sourcePath = @"C:\Workbooks\Target.xlsx";
+                { @"C:\Data\Source1.xlsx", @"\\NetworkShare\Data\Source1.xlsx" },
+                { @"C:\Data\Source2.xlsx", @"\\NetworkShare\Data\Source2.xlsx" }
+                // Add more mappings as needed
+            };
 
-                // Verify that the source file exists before loading
-                if (!File.Exists(sourcePath))
+            // Access the collection of external links in the workbook
+            ExternalLinkCollection externalLinks = workbook.Worksheets.ExternalLinks;
+
+            // Iterate through each external link and update its file path if a mapping exists
+            foreach (ExternalLink link in externalLinks)
+            {
+                try
                 {
-                    Console.WriteLine($"Source file not found: {sourcePath}");
-                    return;
-                }
+                    // Use dynamic to access SourceFileName (property may vary across versions)
+                    dynamic dynLink = link;
+                    string oldPath = dynLink.SourceFileName as string;
 
-                // Load the workbook
-                Workbook workbook = new Workbook(sourcePath);
-
-                // Old and new base paths for the source workbooks
-                string oldBasePath = @"C:\OldShare\";
-                string newBasePath = @"\\NetworkShare\NewFolder\";
-
-                // Iterate through all worksheets and cells to update formulas
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    Cells cells = sheet.Cells;
-                    foreach (Cell cell in cells)
+                    if (oldPath != null && pathMap.TryGetValue(oldPath, out string newPath))
                     {
-                        if (!string.IsNullOrEmpty(cell.Formula) && cell.Formula.Contains(oldBasePath))
-                        {
-                            cell.Formula = cell.Formula.Replace(oldBasePath, newBasePath);
-                        }
+                        dynLink.SourceFileName = newPath;
                     }
                 }
+                catch (Exception exLink)
+                {
+                    Console.WriteLine($"Failed to process an external link: {exLink.Message}");
+                }
+            }
 
-                // Save the updated workbook
-                string outputPath = @"C:\Workbooks\Target_Updated.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                // Handle any unexpected errors
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+            // Ensure the output directory exists
+            string? outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                Directory.CreateDirectory(outputDir);
+
+            // Save the updated workbook
+            workbook.Save(outputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

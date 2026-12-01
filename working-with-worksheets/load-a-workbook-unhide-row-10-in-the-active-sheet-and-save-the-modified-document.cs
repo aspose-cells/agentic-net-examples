@@ -1,46 +1,46 @@
-// Title: Unhide row 10 in the active worksheet of an Excel workbook using Aspose.Cells for .NET and save the result
-// AI Prompts: Write C# code that opens an existing XLSX file with Aspose.Cells, makes row 10 visible in the currently active sheet, and writes the changes to a new file. | Show how to verify the presence of an input Excel file, access the active worksheet, set the IsHidden property of row 10 to false, and save the workbook using Aspose.Cells for .NET with exception handling. | Provide a step‑by‑step example that loads a workbook, retrieves the active worksheet, unhides row index 9, and saves the updated workbook to a specified output path.
-// Common Searches: Aspose.Cells C# unhide specific row in active worksheet and save workbook | How to make row 10 visible in an Excel file using Aspose.Cells for .NET | C# code to load XLSX, change row hidden flag, and export to new file with Aspose.Cells | Unhide hidden rows programmatically with Aspose.Cells .NET API
-// Tags: Aspose.Cells unhide row | C# Aspose.Cells modify row visibility | Excel workbook row IsHidden property .NET | active worksheet row manipulation Aspose.Cells | save modified XLSX with Aspose.Cells
+// Title: Unhide row 10 in the active worksheet and save the workbook with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# code to unhide a hidden row in the active sheet | C# example for changing row visibility and saving an Excel file using Aspose.Cells | How to programmatically reveal row 10 in an existing .xlsx and write to a new file with Aspose.Cells | Load workbook, modify row IsHidden property, and save output using Aspose.Cells .NET | Unhide specific row in active worksheet and export workbook in C#
+// Tags: row visibility manipulation Aspose.Cells C# | active worksheet unhide operation .NET | load workbook and modify IsHidden property Aspose.Cells | save modified Excel file Aspose.Cells C# | file existence check before loading Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Loads 'input.xlsx', unhides row 10 (zero‑based index 9) in the active worksheet, and saves the updated workbook as 'output.xlsx' using Aspose.Cells for .NET.
+// The sample verifies that input.xlsx exists, loads it into an Aspose.Cells Workbook, retrieves the active worksheet, sets the IsHidden property of row 10 (zero‑based index 9) to false, and saves the updated workbook as output.xlsx while handling potential exceptions.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
         try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            // Verify input file exists
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
                 return;
             }
 
-            // Load the workbook
+            // Load the workbook from the existing file
             var workbook = new Workbook(inputPath);
 
             // Get the active worksheet
-            var worksheet = workbook.Worksheets[workbook.Worksheets.ActiveSheetIndex];
+            int activeIndex = workbook.Worksheets.ActiveSheetIndex;
+            var sheet = workbook.Worksheets[activeIndex];
 
-            // Unhide row 10 (zero‑based index 9)
-            var row = worksheet.Cells.Rows[9];
-            row.IsHidden = false; // Correct property to control row visibility
+            // Unhide row 10 (zero‑based index 9) via the Cells.Rows collection
+            sheet.Cells.Rows[9].IsHidden = false;
 
-            // Save the modified workbook
+            // Save the modified workbook to a new file
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to {Path.GetFullPath(outputPath)}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Catch any unexpected errors and display a friendly message
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

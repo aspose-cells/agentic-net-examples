@@ -1,50 +1,98 @@
-// Title: Export an Excel worksheet to a UTF-8 CSV file as plain text while preserving cell data types using Aspose.Cells for .NET
-// Common Searches: how to save an Excel worksheet as CSV with text format using Aspose.Cells C# | preserve numeric and date values as text when exporting to CSV with Aspose.Cells | Aspose.Cells C# export active worksheet to UTF-8 CSV file | set TxtSaveOptions for CSV export to keep cell data types in Aspose.Cells | convert XLSX to CSV without losing cell formatting using Aspose.Cells .NET
-// Tags: Aspose.Cells TxtSaveOptions CSV example | CSV export preserving cell data types Aspose.Cells | UTF8 encoding for CSV output Aspose.Cells | active worksheet CSV save Aspose.Cells | C# Aspose.Cells SaveFormat.Csv usage
+// Title: Export a worksheet to CSV as plain text using Aspose.Cells TxtSaveOptions in C#
+// Common Searches: Aspose.Cells C# export worksheet to CSV preserving data types as text | How to save an Excel sheet as comma‑separated values with TxtSaveOptions in .NET | Export only the active worksheet to UTF‑8 CSV using Aspose.Cells | C# generate CSV from a workbook with quoting only when required | Convert Aspose.Cells workbook to CSV while keeping numbers and dates as strings
+// Tags: TxtSaveOptions CSV configuration | active sheet CSV export | UTF-8 CSV encoding Aspose.Cells | normal quoting for CSV fields | C# plain text CSV from workbook
 
 using System;
 using System.IO;
 using System.Text;
 using Aspose.Cells;
 
-// The code verifies the input XLSX file, loads it into an Aspose.Cells Workbook, activates the first worksheet, configures TxtSaveOptions for CSV format with UTF-8 encoding, and saves the active worksheet as a CSV file while retaining the original cell data types as text.
-class Program
+namespace ExportWorksheetToCsv
 {
-    static void Main()
+    // The example creates a Workbook, fills the first worksheet with mixed data types (text, numbers, dates, booleans), configures TxtSaveOptions to use a comma separator, UTF‑8 encoding, export only the active sheet, and apply normal quoting. It then saves the worksheet as a plain‑text CSV file and demonstrates reading the generated file for preview while handling possible I/O or Aspose.Cells exceptions.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.csv";
+            // Define output CSV file path
+            string outputCsvPath = "ExportedData.csv";
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // ------------------------------------------------------------
+                // 1. Create a workbook and populate a worksheet with mixed data
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Header row
+                sheet.Cells["A1"].PutValue("Text");
+                sheet.Cells["B1"].PutValue("Number");
+                sheet.Cells["C1"].PutValue("Date");
+                sheet.Cells["D1"].PutValue("Boolean");
+
+                // Data rows
+                sheet.Cells["A2"].PutValue("Sample text");
+                sheet.Cells["B2"].PutValue(12345.67);               // numeric
+                sheet.Cells["C2"].PutValue(new DateTime(2023, 12, 31)); // date
+                sheet.Cells["D2"].PutValue(true);                  // boolean
+
+                sheet.Cells["A3"].PutValue("Another string");
+                sheet.Cells["B3"].PutValue(-9876);                 // integer
+                sheet.Cells["C3"].PutValue(DateTime.Now);          // current date/time
+                sheet.Cells["D3"].PutValue(false);                 // boolean
+
+                // ------------------------------------------------------------
+                // 2. Configure TxtSaveOptions to export everything as text
+                // ------------------------------------------------------------
+                TxtSaveOptions saveOptions = new TxtSaveOptions
+                {
+                    // Use comma as CSV separator
+                    Separator = ',',
+                    // Ensure UTF-8 encoding (handles any characters)
+                    Encoding = Encoding.UTF8,
+                    // Export only the active sheet (behaviour similar to Excel)
+                    ExportAllSheets = false,
+                    // Quote fields only when required (replaces obsolete AlwaysQuoted)
+                    QuoteType = TxtValueQuoteType.Normal
+                };
+
+                // ------------------------------------------------------------
+                // 3. Save the worksheet as CSV using the configured options
+                // ------------------------------------------------------------
+                workbook.Save(outputCsvPath, saveOptions);
+
+                Console.WriteLine($"Worksheet successfully exported to CSV at: {Path.GetFullPath(outputCsvPath)}");
+                Console.WriteLine("CSV content preview:");
+                Console.WriteLine("----------------------------------------");
+
+                // Safely read the generated CSV file
+                if (File.Exists(outputCsvPath))
+                {
+                    try
+                    {
+                        Console.WriteLine(File.ReadAllText(outputCsvPath));
+                    }
+                    catch (Exception readEx)
+                    {
+                        Console.Error.WriteLine("Error reading the generated CSV file:");
+                        Console.Error.WriteLine(readEx.Message);
+                    }
+                }
+                else
+                {
+                    Console.Error.WriteLine("CSV file was not created.");
+                }
+
+                Console.WriteLine("----------------------------------------");
             }
-
-            // Load the workbook from the existing file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Ensure the first worksheet is the active one (CSV export uses the active sheet)
-            workbook.Worksheets.ActiveSheetIndex = 0;
-
-            // Configure CSV (text) save options
-            TxtSaveOptions csvOptions = new TxtSaveOptions(SaveFormat.Csv)
+            catch (Exception ex)
             {
-                Encoding = Encoding.UTF8   // set desired encoding
-                // Additional options can be set here if needed
-            };
-
-            // Export the selected worksheet to a CSV file
-            workbook.Save(outputPath, csvOptions);
-
-            Console.WriteLine($"Worksheet exported successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Report any exception (e.g., file I/O, Aspose.Cells errors)
+                Console.Error.WriteLine("An error occurred while exporting the worksheet to CSV:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

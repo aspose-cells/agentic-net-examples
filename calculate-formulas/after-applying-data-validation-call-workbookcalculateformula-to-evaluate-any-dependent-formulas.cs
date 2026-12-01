@@ -1,52 +1,40 @@
-// Title: C# example: add whole-number data validation to A1:A10 and recalculate dependent formulas with Aspose.Cells
-// Common Searches: how to apply integer data validation to a column and recalculate formulas using Aspose.Cells in C# | Aspose.Cells C# example for adding whole number validation to A1:A10 and updating dependent formulas | C# code to set data validation for cells A1 to A10 and trigger Workbook.CalculateFormula in Aspose.Cells | recalculate formulas after adding data validation with Aspose.Cells .NET
-// Tags: whole number validation Aspose.Cells C# | Workbook.CalculateFormula recalculate formulas | CellArea range definition Aspose.Cells | apply data validation to range Aspose.Cells | save workbook to xlsx Aspose.Cells
+// Title: Add list data validation to cells A1:A10 and recalculate dependent formulas with Aspose.Cells for .NET (C#)
+// Common Searches: how to add list validation to a range of cells using Aspose.Cells in C# | recalculate workbook formulas after setting data validation with Aspose.Cells | Aspose.Cells C# example for applying list validation and refreshing formulas | update dependent formulas after applying Excel validation via Aspose.Cells | C# code to apply list validation to A1:A10 and trigger formula calculation
+// Tags: list data validation Aspose.Cells C# | Workbook.CalculateFormula method usage | refresh dependent formulas after validation | apply validation to cell range Aspose.Cells | Excel list validation with Aspose.Cells .NET
 
-using System;
-using System.IO;
 using Aspose.Cells;
 
-// The sample creates a new Workbook, defines a CellArea covering A1:A10, adds whole-number validation (values 1‑100) to that range, calls Workbook.CalculateFormula to update any formulas that depend on the validated cells, and saves the result as output.xlsx.
+// The sample creates a new workbook, adds a list‑type data validation to cells A1 through A10 on the first worksheet, calls Workbook.CalculateFormula to update any formulas that depend on those cells, and saves the workbook as Result.xlsx.
 class Program
 {
     static void Main()
     {
-        try
+        // Create a new workbook (create rule)
+        Workbook workbook = new Workbook();
+
+        // Get the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
+
+        // Define the cell area to which the validation will be applied (e.g., A1:A10)
+        CellArea area = new CellArea
         {
-            // Create a new workbook
-            var workbook = new Workbook();
+            StartRow = 0,    // Row 1 (zero‑based)
+            EndRow = 9,      // Row 10
+            StartColumn = 0, // Column A
+            EndColumn = 0    // Column A
+        };
 
-            // Get the first worksheet
-            var sheet = workbook.Worksheets[0];
+        // Add a validation to the defined area (list validation as an example)
+        int validationIndex = sheet.Validations.Add(area);
+        Validation validation = sheet.Validations[validationIndex];
+        validation.Type = ValidationType.List;
+        validation.Operator = OperatorType.Between;
+        validation.Formula1 = "\"Option1,Option2,Option3\"";
 
-            // Define the range for validation (A1:A10)
-            var area = new CellArea
-            {
-                StartRow = 0,      // Row 1 (zero‑based)
-                StartColumn = 0,   // Column A (zero‑based)
-                EndRow = 9,        // Row 10
-                EndColumn = 0      // Column A
-            };
+        // Recalculate all formulas that may depend on the validated cells
+        workbook.CalculateFormula();
 
-            // Add integer (whole number) validation to the specified range
-            int validationIndex = sheet.Validations.Add(area);
-            var validation = sheet.Validations[validationIndex];
-            validation.Type = ValidationType.WholeNumber;   // whole numbers between 1 and 100
-            validation.Operator = OperatorType.Between;
-            validation.Formula1 = "1";
-            validation.Formula2 = "100";
-
-            // Recalculate formulas that depend on the validated cells
-            workbook.CalculateFormula();
-
-            // Save the workbook
-            string outputPath = "output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+        // Save the workbook (save rule)
+        workbook.Save("Result.xlsx");
     }
 }

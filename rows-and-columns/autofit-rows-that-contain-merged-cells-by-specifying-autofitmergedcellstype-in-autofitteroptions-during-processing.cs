@@ -1,55 +1,68 @@
-// Title: Auto‑fit worksheet rows that contain merged cells using AutoFitterOptions.AutoFitMergedCellsType in Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an existing XLSX workbook with Aspose.Cells, creates an AutoFitterOptions object with AutoFitMergedCellsType set to IncludeMergedCells, applies AutoFitRows to the first worksheet, and saves the updated file. | Show how to replace the deprecated AutoFitMergedCells property with the AutoFitMergedCellsType enum when auto‑sizing rows that have merged cells in an Aspose.Cells .NET project. | Generate a robust C# example that verifies the input file, configures AutoFitterOptions to consider merged cells, auto‑fits all rows, and handles any runtime exceptions.
-// Common Searches: aspnet c# how to auto size rows that have merged cells using aspose.cells | using AutoFitterOptions AutoFitMergedCellsType to fit rows in an Excel worksheet | example code for Aspose.Cells AutoFitRows with merged cells in .NET | c# autosize row height including merged cells Aspose.Cells 2023
-// Tags: row auto‑fit with merged cells Aspose.Cells | AutoFitterOptions AutoFitMergedCellsType .NET | C# Excel row height autosizing merged cells | Aspose.Cells worksheet row height adjustment example | handling merged cells during row autosizing .NET
+// Title: Auto‑fit row height for merged cells using AutoFitterOptions.AutoFitMergedCellsType in Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells auto fit row height when cells are merged across columns | How to configure AutoFitterOptions.AutoFitMergedCellsType to adjust merged row height in .NET | Aspose.Cells example of AutoFitRow with merged cells and text wrapping | Enable AutoFitMergedCells for merged rows in an Excel workbook using C# | Adjust row height for merged cells in Aspose.Cells without losing formatting
+// Tags: auto fit merged row height Aspose.Cells | AutoFitterOptions AutoFitMergedCellsType C# | worksheet.AutoFitRow merged cells example | text wrapped merged cells row auto‑fit | Excel row height adjustment Aspose.Cells .NET
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The program loads an existing XLSX workbook, configures AutoFitterOptions with AutoFitMergedCellsType to include merged cells, auto‑fits all rows in the first worksheet, and saves the modified workbook, while checking for a missing input file and handling exceptions.
+// Demonstrates how to merge cells, enable text wrapping, configure AutoFitterOptions with AutoFitMergedCells and AutoFitMergedCellsType (EachLine), and call worksheet.AutoFitRow to automatically adjust the height of rows containing merged cells in a .NET Excel workbook using Aspose.Cells.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
-            }
+            // Populate cells with sample data
+            worksheet.Cells["A1"].PutValue("Header");
+            worksheet.Cells["A2"].PutValue("This is a long piece of text that will be merged across several columns and should cause the row height to increase when auto‑fitted.");
+            worksheet.Cells["A3"].PutValue("Normal cell");
+            worksheet.Cells["B3"].PutValue("Short");
 
-            // Load the workbook from the existing file
-            Workbook workbook = new Workbook(inputPath);
+            // Merge cells A2:C2 (row 2, columns 0‑2)
+            worksheet.Cells.Merge(1, 0, 1, 3); // Merge from row index 1, column 0, spanning 1 row and 3 columns
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Enable text wrapping for the merged cell to allow multi‑line display
+            Style mergedStyle = worksheet.Cells["A2"].GetStyle();
+            mergedStyle.IsTextWrapped = true;
+            worksheet.Cells["A2"].SetStyle(mergedStyle);
+
+            // Display original row heights
+            Console.WriteLine($"Original height of row 2 (index 1): {worksheet.Cells.GetRowHeight(1)}");
+            Console.WriteLine($"Original height of row 3 (index 2): {worksheet.Cells.GetRowHeight(2)}");
 
             // Configure AutoFitterOptions to handle merged cells
             AutoFitterOptions options = new AutoFitterOptions
             {
-                // Include merged cells when auto‑fitting rows (obsolete but functional)
-                AutoFitMergedCells = true
-                // The newer AutoFitMergedCellsType property is omitted because the enum value
-                // varies across Aspose.Cells versions and may cause compilation errors.
+                AutoFitMergedCells = true,
+                AutoFitMergedCellsType = AutoFitMergedCellsType.EachLine,
+                IgnoreHidden = false,
+                OnlyAuto = false
             };
 
-            // Auto‑fit all rows in the worksheet using the specified options
-            sheet.AutoFitRows(options);
+            // Auto‑fit the row that contains the merged cells (row index 1)
+            // The range covers columns 0 to 2 (A to C)
+            worksheet.AutoFitRow(1, 0, 2, options);
 
-            // Save the modified workbook to a new file
+            // Optionally auto‑fit other rows without merged cells
+            worksheet.AutoFitRow(2); // Row 3 (index 2)
+
+            // Display new row heights after auto‑fit
+            Console.WriteLine($"New height of row 2 (index 1) after AutoFit: {worksheet.Cells.GetRowHeight(1)}");
+            Console.WriteLine($"New height of row 3 (index 2) after AutoFit: {worksheet.Cells.GetRowHeight(2)}");
+
+            // Save the workbook
+            string outputPath = "AutoFitMergedRowsDemo.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

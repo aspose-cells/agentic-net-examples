@@ -1,65 +1,98 @@
-// Title: How to set the same left header on every worksheet in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set left header for all worksheets in a workbook | batch apply identical page header to each sheet with Aspose.Cells .NET | loop through worksheets and set page setup header using Aspose.Cells | update worksheet headers in a large Excel file programmatically Aspose.Cells | save workbook after modifying headers across multiple sheets in C#
-// Tags: set left header Aspose.Cells page setup | iterate workbook worksheets C# Aspose.Cells | batch header update Excel workbook | dynamic pageSetup property handling Aspose.Cells | save modified workbook after header change Aspose.Cells
+// Title: Apply identical left, center, and right page headers to every worksheet in a large XLSX workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set same page header for all worksheets in an XLSX file | batch update worksheet headers with PageSetup.SetHeader in a large workbook | how to apply uniform headers to multiple sheets using Aspose.Cells .NET | save modified workbook safely after changing headers with Aspose.Cells | C# example for setting left, center, right headers across all worksheets
+// Tags: Aspose.Cells PageSetup.SetHeader batch worksheet | uniform worksheet headers .NET | apply left center right headers Excel workbook | large XLSX workbook header modification Aspose | safe workbook overwrite temporary file Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing Excel file, iterates over every worksheet, and assigns the same left header text ("Confidential Report") to each sheet using a dynamic PageSetup reference. After updating all sheets, the workbook is saved to a new file, with error handling for missing files and unavailable header properties.
-class Program
+namespace BatchHeaderSetter
 {
-    static void Main()
+    // The sample loads an XLSX workbook via a FileStream, defines left, center, and right header strings, iterates through each worksheet to set the headers using PageSetup.SetHeader, and then saves the workbook—either overwriting the original safely with a temporary file or writing to a specified output path.
+    class Program
     {
-        // Paths for input and output workbooks
-        string sourcePath = "input.xlsx";
-        string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the source file exists before loading
-            if (!File.Exists(sourcePath))
+            // Validate arguments
+            if (args.Length == 0)
             {
-                Console.WriteLine($"Source file not found: {sourcePath}");
+                Console.WriteLine("Usage: BatchHeaderSetter <inputWorkbookPath> [outputWorkbookPath]");
                 return;
             }
 
-            // Load the workbook from the file system
-            Workbook workbook = new Workbook(sourcePath);
+            string inputPath = args[0];
+            string outputPath = args.Length > 1 ? args[1] : inputPath;
 
-            // Header text to apply to every worksheet
-            string headerText = "Confidential Report";
-
-            // Apply the header to each worksheet using dynamic to avoid compile‑time binding issues
-            foreach (Worksheet sheet in workbook.Worksheets)
+            if (!File.Exists(inputPath))
             {
-                try
-                {
-                    dynamic pageSetup = sheet.PageSetup;
-                    pageSetup.LeftHeader = headerText; // Set left header
-                }
-                catch (Exception ex)
-                {
-                    // Log if the header property is unavailable
-                    Console.WriteLine($"Unable to set header for sheet '{sheet.Name}': {ex.Message}");
-                }
+                Console.WriteLine($"Error: Input file does not exist – \"{inputPath}\"");
+                return;
             }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                // Load the workbook using a stream to avoid file lock issues on large files
+                using (FileStream fs = new FileStream(inputPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                {
+                    LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+                    using (Workbook workbook = new Workbook(fs, loadOptions))
+                    {
+                        // Define the header strings (Excel header codes can be used)
+                        string leftHeader   = "&\"Arial,Bold\"&12 Company Confidential";
+                        string centerHeader = "&\"Calibri,Bold\"&14 Monthly Report";
+                        string rightHeader  = "&\"Arial\"&10 Page &P of &N";
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                        // Apply the same header to every worksheet
+                        foreach (Worksheet sheet in workbook.Worksheets)
+                        {
+                            // Set left, center and right headers
+                            sheet.PageSetup.SetHeader(0, leftHeader);   // 0 = left
+                            sheet.PageSetup.SetHeader(1, centerHeader); // 1 = center
+                            sheet.PageSetup.SetHeader(2, rightHeader);  // 2 = right
+                        }
+
+                        // Save the modified workbook
+                        if (string.Equals(Path.GetFullPath(outputPath), Path.GetFullPath(inputPath), StringComparison.OrdinalIgnoreCase))
+                        {
+                            // Overwrite original safely via a temporary file
+                            string tempPath = Path.Combine(Path.GetDirectoryName(outputPath) ?? "", Guid.NewGuid().ToString() + ".tmp");
+                            workbook.Save(tempPath, SaveFormat.Xlsx);
+
+                            try
+                            {
+                                File.Copy(tempPath, outputPath, overwrite: true);
+                                File.Delete(tempPath);
+                            }
+                            catch (Exception ex)
+                            {
+                                Console.WriteLine("Error while replacing the original file:");
+                                Console.WriteLine(ex.Message);
+                            }
+                        }
+                        else
+                        {
+                            // Ensure the output directory exists
+                            string outDir = Path.GetDirectoryName(outputPath);
+                            if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
+                            {
+                                Directory.CreateDirectory(outDir);
+                            }
+
+                            workbook.Save(outputPath, SaveFormat.Xlsx);
+                        }
+
+                        Console.WriteLine($"Headers applied to {workbook.Worksheets.Count} worksheets.");
+                        Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                // Report any unexpected errors without swallowing them
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

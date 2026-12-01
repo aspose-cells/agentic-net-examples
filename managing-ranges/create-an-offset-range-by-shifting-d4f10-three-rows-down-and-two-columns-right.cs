@@ -1,6 +1,6 @@
-// Title: Shift an existing range D4:F10 by three rows and two columns using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells how to move a range down three rows and right two columns in C# | C# create offset range from D4:F10 with Aspose.Cells | offsetting Excel cell range programmatically using Aspose.Cells .NET | shift range coordinates in an Aspose.Cells workbook example | Aspose.Cells create new range based on existing range start position
-// Tags: Aspose.Cells offset range C# | create range from existing range Aspose.Cells | shift Excel cells programmatically .NET | range coordinate manipulation Aspose.Cells | Excel workbook range offset example
+// Title: Shift range D4:F10 three rows down and two columns right using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# how to move a range down three rows and right two columns | Create a new range from D4:F10 with offset using Aspose.Cells .NET | Offset an existing Excel range programmatically with Aspose.Cells | C# code to shift a cell range by rows and columns in Aspose.Cells | Aspose.Cells example for creating a range based on another range's position
+// Tags: Aspose.Cells offset range creation | CreateRange with row and column offset .NET | Excel range shift rows columns Aspose.Cells | Aspose.Cells range manipulation example | C# Aspose.Cells offset range D4:F10 | Aspose.Cells workbook range offset operation
 
 using Aspose.Cells;
 using System;
@@ -9,7 +9,7 @@ using System.IO;
 // Alias to avoid conflict with System.Range introduced in C# 8.0
 using AsposeRange = Aspose.Cells.Range;
 
-// The sample creates a new workbook, defines the original range D4:F10 on the first worksheet, then generates an offset range by adding three rows and two columns to the original start cell while preserving the original size, writes a value to the top‑left cell of the offset range, and saves the file as OffsetRangeDemo.xlsx.
+// The sample creates a workbook, defines the original range D4:F10, computes an offset range three rows lower and two columns to the right, writes "Offset Start" into the first cell of the offset range, and saves the file as OffsetRangeDemo.xlsx.
 class Program
 {
     static void Main()
@@ -20,38 +20,30 @@ class Program
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Define the original range D4:F10
-            AsposeRange originalRange = sheet.Cells.CreateRange("D4", "F10");
+            // Define the original range D4:F10 (zero‑based indices)
+            // Row 3 (D4), Column 3 (D), 7 rows, 3 columns (D to F)
+            AsposeRange originalRange = sheet.Cells.CreateRange(3, 3, 7, 3);
 
-            // Offset the range 3 rows down and 2 columns right
+            // Calculate the offset range (3 rows down, 2 columns right)
             int offsetRows = 3;
-            int offsetColumns = 2;
+            int offsetCols = 2;
             AsposeRange offsetRange = sheet.Cells.CreateRange(
                 originalRange.FirstRow + offsetRows,
-                originalRange.FirstColumn + offsetColumns,
+                originalRange.FirstColumn + offsetCols,
                 originalRange.RowCount,
                 originalRange.ColumnCount);
 
-            // Set a value in the top‑left cell of the offset range to verify the shift
+            // Put a value in the first cell of the offset range
             offsetRange[0, 0].PutValue("Offset Start");
 
-            // Determine output file path
-            string outputPath = "OffsetRangeDemo.xlsx";
-
-            // Ensure the output directory exists
-            string? outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
             // Save the workbook
+            string outputPath = "OffsetRangeDemo.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,37 +1,37 @@
-// Title: C# batch job to process up to 100 Excel workbooks with Aspose.Cells: add optional custom metadata and remove unused styles
-// Common Searches: how to batch process up to 100 Excel workbooks using Aspose.Cells in C# | add a custom document property to multiple Excel files with Aspose.Cells C# | remove unused styles from a workbook programmatically with Aspose.Cells | save processed Excel workbooks to a separate folder using Aspose.Cells C# | limit Aspose.Cells workbook processing loop to first 100 files in C#
-// Tags: excel batch processing Aspose.Cells C# | custom document property addition Aspose.Cells | unused style cleanup Aspose.Cells | process first 100 workbooks limit | output directory saving Aspose.Cells
+// Title: C# batch processing of up to 100 Excel workbooks with Aspose.Cells: add custom document properties and clean unused styles
+// Common Searches: How to add the same custom document property to many Excel files using Aspose.Cells in C# | Aspose.Cells C# remove unused styles from a workbook to reduce file size | Batch load and save the first 100 Excel workbooks from a folder with Aspose.Cells | Preserve original Excel format while injecting metadata in a C# Aspose.Cells batch job | Create an output folder and process multiple workbooks automatically with Aspose.Cells
+// Tags: metadata injection with custom document properties Aspose.Cells C# | remove unused styles to shrink workbook Aspose.Cells | batch processing of Excel workbooks C# Aspose.Cells | limit processing to first 100 files Aspose.Cells | save workbook preserving original format Aspose.Cells
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsBatchJob
+namespace BatchWorkbookProcessor
 {
-    // The WorkbookProcessor class loads up to 100 Excel workbooks from a source folder, optionally adds a custom document property, removes any unused styles, and saves each workbook to a specified output directory using Aspose.Cells in C#.
-    public class WorkbookProcessor
+    // The example loads up to 100 Excel workbooks from a source directory, adds specified custom document properties as metadata, removes any unused styles to minimize file size, and saves each workbook in its original format to an output folder using Aspose.Cells for .NET.
+    class Program
     {
-        // Path to the folder containing source workbooks
-        private readonly string _sourceFolder;
-        // Path to the folder where processed workbooks will be saved
-        private readonly string _outputFolder;
-        // Optional metadata to add (key/value). Set to null if not needed.
-        private readonly (string Key, string Value)? _optionalMetadata;
-
-        public WorkbookProcessor(string sourceFolder, string outputFolder, (string Key, string Value)? optionalMetadata = null)
+        static void Main(string[] args)
         {
-            _sourceFolder = sourceFolder;
-            _outputFolder = outputFolder;
-            _optionalMetadata = optionalMetadata;
-        }
+            // Folder containing the source workbooks
+            string sourceFolder = @"C:\Workbooks\Input";
+            // Folder where processed workbooks will be saved
+            string outputFolder = @"C:\Workbooks\Output";
 
-        public void ProcessAll()
-        {
             // Ensure output directory exists
-            Directory.CreateDirectory(_outputFolder);
+            Directory.CreateDirectory(outputFolder);
 
-            // Get first 100 workbook files (any supported format)
-            string[] workbookFiles = Directory.GetFiles(_sourceFolder, "*.*", SearchOption.TopDirectoryOnly);
+            // Optional metadata to add to each workbook (key-value pairs)
+            var optionalMetadata = new Dictionary<string, string>
+            {
+                { "ProcessedBy", "BatchWorkbookProcessor" },
+                { "ProcessedDate", DateTime.UtcNow.ToString("u") }
+                // Add more metadata entries as needed
+            };
+
+            // Get the first 100 workbook files (any supported format) from the source folder
+            string[] workbookFiles = Directory.GetFiles(sourceFolder, "*.*", SearchOption.TopDirectoryOnly);
             int processedCount = 0;
 
             foreach (string filePath in workbookFiles)
@@ -39,62 +39,38 @@ namespace AsposeCellsBatchJob
                 if (processedCount >= 100)
                     break;
 
-                // Load workbook (using provided load rule)
-                Workbook workbook = LoadWorkbook(filePath);
+                // Load the workbook
+                Workbook workbook = new Workbook(filePath);
 
-                // Add optional metadata if supplied
-                if (_optionalMetadata.HasValue)
+                // Add optional metadata as custom document properties
+                foreach (var kvp in optionalMetadata)
                 {
-                    // Use custom document property to store metadata
-                    workbook.CustomDocumentProperties.Add(_optionalMetadata.Value.Key, _optionalMetadata.Value.Value);
+                    // If the property already exists, update its value; otherwise, add a new one
+                    if (workbook.CustomDocumentProperties.Contains(kvp.Key))
+                    {
+                        workbook.CustomDocumentProperties[kvp.Key].Value = kvp.Value;
+                    }
+                    else
+                    {
+                        workbook.CustomDocumentProperties.Add(kvp.Key, kvp.Value);
+                    }
                 }
 
-                // Remove styles that are not used in the workbook (using provided rule)
+                // Remove unused styles to reduce file size
                 workbook.RemoveUnusedStyles();
 
-                // Determine output file path
+                // Determine output file path (preserve original file name)
                 string fileName = Path.GetFileName(filePath);
-                string outputPath = Path.Combine(_outputFolder, fileName);
+                string outputPath = Path.Combine(outputFolder, fileName);
 
-                // Save workbook (using provided save rule)
-                SaveWorkbook(workbook, outputPath);
+                // Save the processed workbook (preserve original format)
+                workbook.Save(outputPath);
 
                 processedCount++;
+                Console.WriteLine($"Processed {processedCount}: {fileName}");
             }
-        }
 
-        // Load rule placeholder – loads a workbook from a file path
-        private Workbook LoadWorkbook(string path)
-        {
-            // The actual rule implementation is assumed to be provided elsewhere.
-            // Here we invoke the standard Aspose.Cells load method.
-            return new Workbook(path);
-        }
-
-        // Save rule placeholder – saves a workbook to a file path
-        private void SaveWorkbook(Workbook workbook, string path)
-        {
-            // The actual rule implementation is assumed to be provided elsewhere.
-            // Here we invoke the standard Aspose.Cells save method.
-            workbook.Save(path);
-        }
-    }
-
-    // Example usage
-    class Program
-    {
-        static void Main()
-        {
-            string sourceFolder = @"C:\Workbooks\Input";
-            string outputFolder = @"C:\Workbooks\Processed";
-
-            // Optional metadata example: add a custom property "ProcessedBy" with value "BatchJob"
-            var metadata = ("ProcessedBy", "BatchJob");
-
-            var processor = new WorkbookProcessor(sourceFolder, outputFolder, metadata);
-            processor.ProcessAll();
-
-            Console.WriteLine("Batch processing completed.");
+            Console.WriteLine($"Batch processing completed. Total workbooks processed: {processedCount}");
         }
     }
 }

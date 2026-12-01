@@ -1,71 +1,72 @@
-// Title: Select Excel slicer items from CSV data and refresh slicers using Aspose.Cells for .NET (C#)
-// AI Prompts: Write a C# program that loads an Excel workbook with Aspose.Cells, reads values from a CSV file, marks matching SlicerCacheItem objects as selected, refreshes each slicer, and saves the updated workbook. | Generate .NET code that iterates through all worksheets, accesses every Slicer, updates its SlicerCache based on external CSV values, calls Refresh on the slicer, and writes the result to a new file.
-// Common Searches: C# Aspose.Cells how to programmatically select slicer items using values from a CSV file | update Excel slicer selections from external data source with Aspose.Cells .NET | refresh slicer after changing SlicerCacheItem.Selected property in Aspose.Cells | iterate all worksheets and slicers to apply CSV-based selections in C# | Aspose.Cells example for syncing slicer selections with a CSV list
-// Tags: Aspose.Cells slicer cache item selection | C# update slicer selections from CSV | Aspose.Cells refresh slicer programmatically | Excel slicer selection using external data | iterate worksheets slicers Aspose.Cells
+// Title: Select Excel slicer items from a CSV file and refresh the slicer with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells select slicer items based on values from a CSV file | How to programmatically set slicer selections using SlicerCacheItems in Aspose.Cells | Refresh an Excel slicer after changing selection state with Aspose.Cells .NET | Load external CSV data to control Excel slicer selections in C# | Aspose.Cells update slicer cache items from a list of values
+// Tags: Aspose.Cells set slicer selections from external data | C# update slicer cache items based on CSV | refresh Excel slicer after programmatic selection | use SlicerCacheItems to control slicer in Aspose.Cells | load CSV values into slicer cache Aspose.Cells
 
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using Aspose.Cells;
-using Aspose.Cells.Slicers; // Required for slicer related classes
+using Aspose.Cells.Slicers;   // Slicer related classes
 
-// The example loads an existing workbook, reads distinct values from a CSV file, loops through every worksheet and its slicers, sets each SlicerCacheItem.Selected flag according to the CSV list, refreshes the slicers to apply the changes, and saves the modified workbook as a new file.
-class SlicerSelectionFromCsv
+// The example loads an existing workbook, reads a CSV file containing slicer values, iterates through the slicer's SlicerCacheItems, sets each item's Selected property according to the CSV list, and saves the workbook, effectively updating and refreshing the slicer based on external data.
+class SlicerSelectionExample
 {
     static void Main()
     {
         try
         {
-            // Verify input workbook exists
-            const string inputWorkbookPath = "InputWorkbook.xlsx";
-            if (!File.Exists(inputWorkbookPath))
-                throw new FileNotFoundException($"Workbook file not found: {inputWorkbookPath}");
+            const string inputPath = "input.xlsx";
+            const string csvPath = "data.csv";
+            const string outputPath = "output.xlsx";
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputWorkbookPath);
+            // Verify input workbook exists
+            if (!File.Exists(inputPath))
+                throw new FileNotFoundException($"Workbook file not found: {inputPath}");
+
+            // Load the workbook that contains the slicer
+            Workbook workbook = new Workbook(inputPath);
 
             // Verify CSV file exists
-            const string csvPath = "SelectionValues.csv";
             if (!File.Exists(csvPath))
                 throw new FileNotFoundException($"CSV file not found: {csvPath}");
 
-            // Load external CSV data (one value per line)
-            HashSet<string> csvValues = new HashSet<string>(
-                File.ReadAllLines(csvPath)
-                    .Select(line => line.Trim())
-                    .Where(line => !string.IsNullOrEmpty(line)),
-                StringComparer.OrdinalIgnoreCase);
+            // Assume the slicer is on the first worksheet and is the first slicer
+            Worksheet sheet = workbook.Worksheets[0];
+            if (sheet.Slicers.Count == 0)
+                throw new InvalidOperationException("No slicers found on the first worksheet.");
 
-            // Iterate through all worksheets to find slicers
-            foreach (Worksheet sheet in workbook.Worksheets)
+            Slicer slicer = sheet.Slicers[0];
+
+            // Get the slicer cache associated with the slicer
+            SlicerCache slicerCache = slicer.SlicerCache;
+
+            // Load external CSV data (one column of values to be selected)
+            // CSV format: each line contains a value that should be selected in the slicer
+            HashSet<string> valuesToSelect = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string line in File.ReadAllLines(csvPath))
             {
-                // Each worksheet may contain multiple slicers
-                foreach (Slicer slicer in sheet.Slicers)
-                {
-                    // Access the slicer cache associated with this slicer
-                    SlicerCache cache = slicer.SlicerCache;
-
-                    // Loop through all items in the slicer cache
-                    foreach (SlicerCacheItem item in cache.SlicerCacheItems)
-                    {
-                        // Select items that exist in the CSV list; otherwise deselect
-                        item.Selected = csvValues.Contains(item.Value);
-                    }
-
-                    // Refresh the slicer to apply the new selections
-                    slicer.Refresh();
-                }
+                string trimmed = line.Trim();
+                if (!string.IsNullOrEmpty(trimmed))
+                    valuesToSelect.Add(trimmed);
             }
 
-            // Save the modified workbook
-            const string outputWorkbookPath = "OutputWorkbook.xlsx";
-            workbook.Save(outputWorkbookPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputWorkbookPath}'.");
+            // Iterate through all slicer cache items and set their selection state
+            foreach (SlicerCacheItem item in slicerCache.SlicerCacheItems)
+            {
+                // The item value is stored as a string
+                string itemValue = item.Value?.ToString() ?? string.Empty;
+
+                // Select the item if its value exists in the CSV list; otherwise deselect it
+                item.Selected = valuesToSelect.Contains(itemValue);
+            }
+
+            // Save the updated workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

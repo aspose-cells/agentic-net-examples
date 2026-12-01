@@ -1,72 +1,89 @@
-// Title: Compare original and modified cell formula text in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells compare original and new formula text in a cell | How to detect if an Excel cell formula was changed after editing with Aspose.Cells | Replace SUM function with AVERAGE in a formula using Aspose.Cells .NET | Retrieve cell formula string before modification in Aspose.Cells C# | Save workbook after updating cell formula with Aspose.Cells in C#
-// Tags: Aspose.Cells read formula string C# | Aspose.Cells replace function in Excel formula | Aspose.Cells compare original and updated formulas | Aspose.Cells detect formula modification | Aspose.Cells save workbook after formula edit | Aspose.Cells load or create workbook C#
+// Title: Compare an Excel cell's original and modified formula text using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# compare original and updated cell formula | detect changes in Excel formula after edit with Aspose.Cells | retrieve cell formula before and after modification in .NET | how to verify if a formula was altered using Aspose.Cells | save workbook after changing formula and check difference Aspose.Cells
+// Tags: Aspose.Cells get cell formula text | C# check formula equality | Aspose.Cells replace operator in formula | Aspose.Cells save workbook after formula edit | detect formula modification .NET
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an existing workbook (or creates a new one), reads the formula in cell A1, replaces the SUM function with AVERAGE, captures both the original and modified formula strings, compares them to determine if a change occurred, outputs the results, and saves the workbook with the updated formula.
-class Program
+// The example loads an existing workbook (or creates a new one), reads the formula from cell B2, optionally replaces '+' with '-', assigns a new formula if none exists, captures the updated formula, compares the original and new formula strings for equality, reports whether the formula changed, and saves the workbook to a new file.
+class FormulaComparison
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
+        Workbook workbook = null;
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            Workbook workbook;
-
-            // Load existing workbook if it exists; otherwise create a new one.
+            // Load existing workbook if it exists; otherwise create a new one
             if (File.Exists(inputPath))
             {
-                // Load without password (assumes file is not password‑protected).
+                // Attempt to load the workbook (no password)
                 workbook = new Workbook(inputPath);
             }
             else
             {
-                // Create a new workbook with a default worksheet.
+                // Create a new workbook with a default worksheet
                 workbook = new Workbook();
-                Worksheet defaultSheet = workbook.Worksheets[0];
-                // Set a sample formula for demonstration.
-                defaultSheet.Cells["A1"].Formula = "SUM(B1:B5)";
+                workbook.Worksheets[0].Name = "Sheet1";
+
+                // Optionally add a sample formula to B2 for demonstration
+                workbook.Worksheets[0].Cells["B2"].Formula = "=A1+A2";
             }
-
-            Worksheet sheet = workbook.Worksheets[0];
-            Cell cell = sheet.Cells["A1"];
-
-            // Capture the original formula text.
-            string originalFormula = cell.Formula;
-
-            // Example modification: replace SUM with AVERAGE.
-            if (!string.IsNullOrEmpty(originalFormula))
-            {
-                string modifiedFormula = originalFormula.Replace("SUM", "AVERAGE");
-                cell.Formula = modifiedFormula;
-            }
-
-            // Capture the new formula text after modification.
-            string newFormula = cell.Formula;
-
-            // Compare before and after formula texts.
-            bool formulaChanged = !string.Equals(originalFormula, newFormula, StringComparison.Ordinal);
-
-            // Output the comparison results.
-            Console.WriteLine($"Original formula: {originalFormula}");
-            Console.WriteLine($"New formula: {newFormula}");
-            Console.WriteLine($"Formula changed: {formulaChanged}");
-
-            // Save the workbook with the updated formula.
-            workbook.Save(outputPath);
         }
         catch (CellsException ex)
         {
-            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
+            Console.WriteLine($"Error loading workbook: {ex.Message}");
+            return;
+        }
+
+        // Work with the first worksheet
+        Worksheet worksheet = workbook.Worksheets[0];
+
+        // Specify the cell to work with (e.g., B2)
+        Cell cell = worksheet.Cells["B2"];
+
+        // Capture the original formula text (if any)
+        string originalFormula = cell.Formula;
+
+        // Display the original formula
+        Console.WriteLine($"Original formula in {cell.Name}: {originalFormula}");
+
+        // Modify the formula (example: change addition to subtraction)
+        if (!string.IsNullOrEmpty(originalFormula))
+        {
+            // Simple replacement logic for demonstration
+            string modifiedFormula = originalFormula.Replace("+", "-");
+            cell.Formula = modifiedFormula;
+        }
+        else
+        {
+            // If the cell had no formula, assign a new one
+            cell.Formula = "=SUM(A1:A5)";
+        }
+
+        // Capture the formula after modification
+        string newFormula = cell.Formula;
+
+        // Display the new formula
+        Console.WriteLine($"Modified formula in {cell.Name}: {newFormula}");
+
+        // Compare the original and new formula texts
+        bool formulasChanged = !string.Equals(originalFormula, newFormula, StringComparison.Ordinal);
+        Console.WriteLine($"Formula changed: {formulasChanged}");
+
+        // Save the workbook to persist changes (optional)
+        try
+        {
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            Console.WriteLine($"Error saving workbook: {ex.Message}");
         }
     }
 }

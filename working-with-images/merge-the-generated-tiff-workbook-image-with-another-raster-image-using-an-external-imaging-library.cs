@@ -1,50 +1,90 @@
-// Title: Add a PNG picture to a specific cell in an Aspose.Cells workbook and export it as a single‑page TIFF using C#
-// Common Searches: C# Aspose.Cells insert PNG image at cell Z100 and save workbook as TIFF | how to embed an overlay picture into an Excel worksheet with Aspose.Cells before TIFF conversion | export a single-page TIFF from a workbook that contains a picture using Aspose.Cells in C# | Aspose.Cells picture placement on worksheet then convert to TIFF in .NET | C# generate TIFF from Excel with embedded PNG overlay using Aspose.Cells
-// Tags: add picture to worksheet cell Aspose.Cells | convert workbook with embedded image to TIFF C# | place PNG overlay in Excel sheet using Aspose.Cells | single-page TIFF export from Aspose.Cells workbook | C# image merging workflow with Aspose.Cells
+// Title: Create a single‑page TIFF from an Excel worksheet and overlay a PNG image using Aspose.Cells for .NET
+// Common Searches: how to export an Excel worksheet to a single page TIFF with Aspose.Cells C# | add a PNG picture to an Excel sheet before converting to TIFF using Aspose.Cells | merge external raster image with workbook TIFF output in .NET | C# code to overlay a PNG on an Excel‑generated TIFF with Aspose.Cells | render worksheet to TIFF and combine with overlay image in Aspose.Cells
+// Tags: Aspose.Cells worksheet to TIFF | C# add picture shape | overlay PNG on TIFF | single-page TIFF Aspose.Cells | merge external image with workbook TIFF
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example creates a new workbook, writes text to cells A1 and A2, checks for an overlay PNG file, inserts the picture at cell Z100, and saves the worksheet as a single‑page TIFF named MergedResult.tiff, handling errors and disposing resources properly.
-class WorkbookImageMerger
+namespace AsposeCellsTiffMerge
 {
-    static void Main()
+    // The sample loads or creates an Excel workbook, renders its first worksheet to a single‑page TIFF using ImageOrPrintOptions, optionally inserts a PNG picture as a shape on the sheet, and renders again to produce a merged TIFF; if the overlay image is missing, the original TIFF is copied as the final result.
+    class Program
     {
-        Workbook workbook = null;
-        try
+        static void Main(string[] args)
         {
-            // 1. Create a workbook and add some data
-            workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Aspose.Cells TIFF Example");
-            sheet.Cells["A2"].PutValue(DateTime.Now.ToString());
+            // Paths for input and output files
+            string workbookPath = "SampleWorkbook.xlsx";          // Input Excel file (created if missing)
+            string tiffPath = "WorkbookOutput.tiff";             // TIFF generated from the workbook
+            string overlayImagePath = "OverlayImage.png";        // External raster image to merge
+            string mergedOutputPath = "MergedResult.tiff";       // Final merged image
 
-            // 2. Verify the overlay image exists
-            const string overlayPath = "overlay.png";
-            if (!File.Exists(overlayPath))
+            try
             {
-                Console.WriteLine($"Overlay image not found: {overlayPath}");
-                return;
+                // -------------------------------------------------
+                // 1. Prepare a workbook (create if the file does not exist)
+                // -------------------------------------------------
+                Workbook workbook;
+                if (File.Exists(workbookPath))
+                {
+                    workbook = new Workbook(workbookPath);
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
+                    ws.Name = "Demo";
+                    ws.Cells["A1"].PutValue("Aspose.Cells TIFF Merge Demo");
+                    ws.Cells["A2"].PutValue(DateTime.Now);
+                    ws.Cells["B2"].PutValue(12345);
+                    workbook.Save(workbookPath, SaveFormat.Xlsx);
+                }
+
+                // -------------------------------------------------
+                // 2. Render the workbook to a single-page TIFF image
+                // -------------------------------------------------
+                ImageOrPrintOptions renderOptions = new ImageOrPrintOptions
+                {
+                    ImageType = Aspose.Cells.Drawing.ImageType.Tiff,
+                    TiffCompression = TiffCompression.CompressionLZW,
+                    HorizontalResolution = 300,
+                    VerticalResolution = 300,
+                    OnePagePerSheet = true
+                };
+
+                Worksheet firstSheet = workbook.Worksheets[0];
+                SheetRender sheetRender = new SheetRender(firstSheet, renderOptions);
+                sheetRender.ToTiff(tiffPath);
+                Console.WriteLine($"Workbook rendered to TIFF: {tiffPath}");
+
+                // -------------------------------------------------
+                // 3. Merge overlay image if it exists
+                // -------------------------------------------------
+                if (!File.Exists(overlayImagePath))
+                {
+                    Console.WriteLine($"Overlay image not found at '{overlayImagePath}'. Skipping merge step.");
+                    // No overlay – copy the original TIFF as the final result
+                    File.Copy(tiffPath, mergedOutputPath, true);
+                }
+                else
+                {
+                    // Add the overlay image as a picture shape on the worksheet
+                    // Position it at the top‑left cell (A1). Adjust as needed.
+                    firstSheet.Pictures.Add(0, 0, overlayImagePath);
+
+                    // Render again to obtain the merged image
+                    SheetRender mergedRender = new SheetRender(firstSheet, renderOptions);
+                    mergedRender.ToTiff(mergedOutputPath);
+                    Console.WriteLine($"Merged image saved to: {mergedOutputPath}");
+                }
             }
-
-            // 3. Insert the overlay picture into the worksheet (positioned at cell Z100)
-            // Row and column indices are zero‑based
-            sheet.Pictures.Add(99, 25, overlayPath);
-
-            // 4. Save the workbook as a single‑page TIFF image
-            const string resultPath = "MergedResult.tiff";
-            workbook.Save(resultPath, SaveFormat.Tiff);
-            Console.WriteLine($"Merged image saved to {resultPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
-        finally
-        {
-            // Cleanup Aspose.Cells objects
-            workbook?.Dispose();
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

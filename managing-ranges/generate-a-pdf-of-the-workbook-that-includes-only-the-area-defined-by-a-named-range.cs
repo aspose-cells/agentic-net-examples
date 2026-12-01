@@ -1,58 +1,84 @@
-// Title: Create a PDF from a specific named range in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells export only a named range to PDF | How to set print area from a named range before saving Excel as PDF with Aspose.Cells | Generate PDF of a selected range in Excel using Aspose.Cells .NET | Aspose.Cells .NET save workbook as PDF limited to MyRange | Retrieve named range and convert to PDF with Aspose.Cells C#
-// Tags: Aspose.Cells named range PDF conversion | C# GetRangeByName method Aspose.Cells | assign worksheet print area programmatically | Aspose.Cells SaveFormat.Pdf with selected range | export Excel worksheet to PDF limited area C#
+// Title: Export a specific named range from an Excel workbook to a PDF file using Aspose.Cells for .NET
+// Common Searches: how to convert a named range in an Excel file to PDF using Aspose.Cells C# | Aspose.Cells set print area to named range before saving as PDF in .NET | C# code to export only the MyRange named range to PDF with Aspose.Cells | using PdfSaveOptions to generate PDF from a specific worksheet range in Aspose.Cells | parse RefersTo property of a named range for PDF export with Aspose.Cells
+// Tags: named range PDF export Aspose.Cells | worksheet print area configuration Aspose.Cells | PdfSaveOptions OnePagePerSheet usage | extract range address from RefersTo Aspose.Cells | export specific range to PDF .NET
 
-using Aspose.Cells;
 using System;
 using System.IO;
-using AsposeRange = Aspose.Cells.Range;
+using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example loads an Excel file, locates the named range “MyRange”, sets the worksheet’s print area to that range, activates the sheet, and saves the workbook as a PDF so only the named range appears in the output, with error handling for missing files or ranges.
-class Program
+namespace ExportNamedRangeToPdf
 {
-    static void Main()
+    // The example loads an Excel workbook, retrieves a named range, extracts its sheet and address from the RefersTo string, sets the worksheet's print area to that range, configures PdfSaveOptions with OnePagePerSheet, and saves the selected area as a PDF file.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
+            // Input and output file paths
+            const string inputFile = "input.xlsx";
+            const string outputFile = "named_range_output.pdf";
+            const string namedRangeName = "MyRange";
 
-        try
-        {
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Retrieve the named range (replace "MyRange" with your actual range name)
-            Name namedRange = workbook.Worksheets.Names["MyRange"];
-            if (namedRange == null)
+            // Verify that the input workbook exists
+            if (!File.Exists(inputFile))
             {
-                Console.WriteLine("Named range \"MyRange\" not found.");
+                Console.WriteLine($"Input file \"{inputFile}\" was not found.");
                 return;
             }
 
-            // Get the worksheet that contains the named range via the Range object
-            AsposeRange range = workbook.Worksheets.GetRangeByName("MyRange");
-            Worksheet sheet = range?.Worksheet ?? workbook.Worksheets[0];
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputFile);
 
-            // Set the print area of the worksheet to the named range's reference
-            sheet.PageSetup.PrintArea = namedRange.RefersTo;
+                // Retrieve the named range object
+                Name namedRange = workbook.Worksheets.Names[namedRangeName];
+                if (namedRange == null)
+                {
+                    Console.WriteLine($"Named range \"{namedRangeName}\" was not found in the workbook.");
+                    return;
+                }
 
-            // Make this worksheet the active sheet so it is the one rendered to PDF
-            workbook.Worksheets.ActiveSheetIndex = sheet.Index;
+                // The RefersTo string includes the sheet name, e.g. "Sheet1!$A$1:$C$10"
+                // Extract the range part after the '!' character.
+                string refersTo = namedRange.RefersTo;
+                int exclPos = refersTo.IndexOf('!');
+                if (exclPos == -1 || exclPos == refersTo.Length - 1)
+                {
+                    Console.WriteLine($"Unable to parse the RefersTo property of the named range: {refersTo}");
+                    return;
+                }
 
-            // Save the workbook as a PDF; only the defined print area will be included
-            workbook.Save(outputPath, SaveFormat.Pdf);
+                string sheetName = refersTo.Substring(0, exclPos);
+                string rangeAddress = refersTo.Substring(exclPos + 1).Trim('\'');
 
-            Console.WriteLine($"PDF saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Get the worksheet that contains the named range
+                Worksheet targetSheet = workbook.Worksheets[sheetName];
+                if (targetSheet == null)
+                {
+                    Console.WriteLine($"Worksheet \"{sheetName}\" referenced by the named range does not exist.");
+                    return;
+                }
+
+                // Set the print area of the target worksheet to the named range
+                targetSheet.PageSetup.PrintArea = rangeAddress;
+
+                // Configure PDF save options (OnePagePerSheet keeps each sheet on a separate page)
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    OnePagePerSheet = true
+                };
+
+                // Save the workbook as PDF using the configured options
+                workbook.Save(outputFile, pdfOptions);
+
+                Console.WriteLine($"PDF successfully created: {outputFile}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while exporting the named range to PDF:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

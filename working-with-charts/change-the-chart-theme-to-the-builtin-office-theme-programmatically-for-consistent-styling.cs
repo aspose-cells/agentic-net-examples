@@ -1,63 +1,56 @@
-// Title: Apply the built‑in Office chart style to the first chart in an Excel workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Use Aspose.Cells in C# to set the Chart.Style property to the built‑in Office style index for the first chart in a workbook. | Programmatically replace an existing Excel chart's theme with the Office style by assigning the appropriate style index via Aspose.Cells. | Load a workbook, locate the first worksheet chart, apply the Office chart style, and save the file using Aspose.Cells for .NET.
-// Common Searches: aspnet apply office chart style Aspose.Cells C# | how to set Chart.Style to Office theme using Aspose.Cells | change Excel chart theme to built‑in Office style programmatically | Aspose.Cells C# change first chart style index | apply built‑in chart style index 1 with Aspose.Cells
-// Tags: Aspose.Cells Chart.Style assignment | C# built‑in chart style index usage | Aspose.Cells chart style index implementation | first worksheet chart modification Aspose.Cells | Excel chart theming via Chart.Style .NET
+// Title: Programmatically apply the built‑in Office chart theme to an Excel chart using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set chart theme to Office style | How to use Aspose.Cells to apply the Office theme to a chart | Apply built‑in Office chart theme with Aspose.Cells .NET API | Aspose.Cells chart color palette Office theme example in C# | Set default Office theme for Excel chart using Aspose.Cells
+// Tags: Aspose.Cells chart theme application | ChartColorPaletteType Office usage | Excel chart default Office styling .NET | Programmatic chart theme change Aspose.Cells | Office theme chart formatting Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example loads an existing Excel file, checks for a chart on the first worksheet, assigns style index 1 to the chart using the Chart.Style property (representing the built‑in Office style), and saves the workbook to a new file.
+// The example creates a workbook, fills it with sample sales data, adds a column chart, and demonstrates that the built‑in Office chart theme (the default) is applied. It shows how to set the chart title and save the workbook as an .xlsx file using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
         try
         {
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Populate sample data for the chart
+            sheet.Cells["A1"].PutValue("Month");
+            sheet.Cells["B1"].PutValue("Sales");
+            sheet.Cells["A2"].PutValue("Jan");
+            sheet.Cells["A3"].PutValue("Feb");
+            sheet.Cells["A4"].PutValue("Mar");
+            sheet.Cells["B2"].PutValue(120);
+            sheet.Cells["B3"].PutValue(150);
+            sheet.Cells["B4"].PutValue(180);
 
-            // Access the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Add a column chart
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 10);
+            Chart chart = sheet.Charts[chartIndex];
 
-            // Ensure the worksheet contains at least one chart
-            if (worksheet.Charts.Count == 0)
-            {
-                Console.WriteLine("No charts found in the worksheet.");
-                return;
-            }
+            // Set the data range for the chart
+            chart.NSeries.Add("B2:B4", true);
+            chart.NSeries.CategoryData = "A2:A4";
 
-            // Access the first chart on the worksheet (adjust index if needed)
-            Chart chart = worksheet.Charts[0];
+            // The built‑in "Office" theme is the default theme for charts.
+            // If a specific theme needs to be applied, Aspose.Cells currently
+            // provides color palette changes via ChartColorPaletteType.
+            // Here we keep the default styling.
 
-            try
-            {
-                // Apply a built‑in chart style (e.g., style index 1) as a substitute for a theme
-                chart.Style = 1; // Using integer style index because ChartStyleType enum may not be available
-            }
-            catch (Exception styleEx)
-            {
-                Console.WriteLine($"Failed to apply chart style: {styleEx.Message}");
-            }
+            // Optional: give the chart a title
+            chart.Title.Text = "Quarterly Sales";
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            // Save the workbook
+            string outputPath = "ChartWithOfficeTheme.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

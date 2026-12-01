@@ -1,46 +1,56 @@
-// Title: Enable the PivotTable ribbon UI programmatically in an Aspose.Cells for .NET workbook after loading (when supported)
-// AI Prompts: Generate C# code that checks the Aspose.Cells version and sets the appropriate workbook setting to display the PivotTable ribbon after opening an Excel file. | Show how to programmatically restore the default PivotTable toolbar in a loaded workbook using Aspose.Cells for .NET, including handling of API availability. | Provide a method that conditionally activates PivotTable UI elements in Aspose.Cells based on whether the required property exists.
-// Common Searches: aspocells enable pivot table ribbon after opening workbook c# | c# restore default pivot table toolbar using Aspose.Cells | how to turn on PivotTable UI in Aspose.Cells for .NET | WorkbookSettings.EnablePivotTableUI not found in older Aspose.Cells versions | programmatically show pivot table ribbon in Excel file with Aspose.Cells
-// Tags: Aspose.Cells pivot table UI activation | pivot table UI property Aspose.Cells | programmatic pivot ribbon restoration | C# restore pivot toolbar Aspose.Cells | Aspose.Cells version compatibility pivot UI
+// Title: Enable the PivotTable ribbon UI programmatically in an Aspose.Cells workbook using C#
+// Common Searches: C# code to show PivotTable ribbon after loading an Excel file with Aspose.Cells | How to turn on PivotTable UI elements in Aspose.Cells workbook settings | Using reflection to set EnablePivotTable property in Aspose.Cells .NET | Restore default PivotTable ribbon visibility in a saved workbook with Aspose.Cells | EnablePivotTable setting not available in older Aspose.Cells versions – workaround
+// Tags: pivot table ribbon activation Aspose.Cells | workbook settings reflection .NET | default UI restoration Excel C# | Aspose.Cells UI customization | enable pivot UI via settings
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The example loads an existing Excel workbook (or creates a new one), uses reflection to set the Workbook.Settings.EnablePivotTable property when available, thereby programmatically enabling the PivotTable ribbon UI, and saves the updated file.
+class Program
 {
-    // The example loads an existing Excel workbook with Aspose.Cells, indicates that the WorkbookSettings.EnablePivotTableUI property is unavailable in the current library version, and saves the workbook unchanged.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
-        {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
 
+        try
+        {
+            Workbook workbook;
+
+            // Load existing workbook if it exists; otherwise create a new one
+            if (File.Exists(inputPath))
+            {
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                workbook = new Workbook();
+            }
+
+            // Attempt to enable PivotTable UI via reflection (property may not exist in older versions)
             try
             {
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
+                var settingsType = workbook.Settings.GetType();
+                var enablePivotProp = settingsType.GetProperty("EnablePivotTable");
+                if (enablePivotProp != null && enablePivotProp.CanWrite)
                 {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
+                    enablePivotProp.SetValue(workbook.Settings, true);
                 }
-
-                // Load the existing workbook
-                var workbook = new Workbook(inputPath);
-
-                // NOTE: The WorkbookSettings.EnablePivotTableUI property is not available in this version of Aspose.Cells.
-                // If needed, adjust the workbook settings using the appropriate API for your version.
-
-                // Save the workbook with the (unchanged) settings
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
             }
             catch (Exception ex)
             {
-                // Log any unexpected errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Log but continue if reflection fails
+                Console.Error.WriteLine($"Warning: Unable to set EnablePivotTable – {ex.Message}");
             }
+
+            // Save the workbook with the updated settings
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

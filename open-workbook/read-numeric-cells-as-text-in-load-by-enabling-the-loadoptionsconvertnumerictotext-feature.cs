@@ -1,46 +1,46 @@
-// Title: Load an Excel workbook in C# with Aspose.Cells and read numeric cells as text using ConvertNumericToText
-// Common Searches: Aspose.Cells C# load workbook and treat numbers as strings | How to get string value of a numeric cell with LoadOptions ConvertNumericToText | Read Excel cell A1 as text instead of number using Aspose.Cells | Enable ConvertNumericToText option when opening XLSX in C#
-// Tags: Aspose.Cells LoadOptions ConvertNumericToText | numeric cell stringvalue C# | Excel workbook load numeric as text | XLSX loading option Aspose.Cells | C# Aspose.Cells cell.StringValue usage
+// Title: Read numeric Excel cells as text by enabling LoadOptions.ConvertNumericToText in Aspose.Cells (C#)
+// Common Searches: How to load an XLSX file with numeric values treated as text using Aspose.Cells C# | Aspose.Cells C# example for converting numbers to strings on load | Read cell A1 as string instead of number with Aspose.Cells LoadOptions | Preserve leading zeros when opening Excel workbook in C# with Aspose.Cells | Enable numeric-to-text conversion to prevent number formatting loss in Aspose.Cells
+// Tags: Aspose.Cells LoadOptions ConvertNumericToText | read numeric cell as string C# | load XLSX with text representation of numbers | preserve leading zeros Aspose.Cells | numeric values as text on workbook load
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// The example demonstrates loading an XLSX file with Aspose.Cells using LoadOptions that enable ConvertNumericToText, then accessing a cell's StringValue to retrieve numeric data as plain text, and finally saving the workbook while handling missing files and exceptions.
+// This example shows how to load an XLSX workbook with Aspose.Cells while converting all numeric cells to text using the LoadOptions.ConvertNumericToText flag, then reads cell A1 as a string and saves the workbook.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Verify that the input file exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the workbook (numeric cells will be accessible as text via StringValue)
+            // Load the workbook with default options
             LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
             Workbook workbook = new Workbook(inputPath, loadOptions);
 
             // Access the first worksheet and read cell A1 as text
             Worksheet sheet = workbook.Worksheets[0];
             Cell cell = sheet.Cells["A1"];
-            string cellText = cell.StringValue; // Numeric cell represented as text
+            string cellText = cell.StringValue; // Numeric value is represented as text
 
             Console.WriteLine($"Cell A1 as text: {cellText}");
 
-            // Save the workbook (optional)
+            // Save the workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

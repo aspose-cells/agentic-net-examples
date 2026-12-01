@@ -1,53 +1,70 @@
-// Title: C# error handling to distinguish wrong password from corrupted encrypted Excel workbook with Aspose.Cells
-// Common Searches: how to catch wrong password error when opening an encrypted .xlsx using Aspose.Cells in C# | detect corrupted encrypted Excel file versus invalid password with Aspose.Cells LoadOptions | Aspose.Cells CellsException message check for password mismatch in .NET | C# load encrypted workbook and differentiate password mismatch from file corruption | handle encrypted Excel file errors and provide specific messages with Aspose.Cells
-// Tags: Aspose.Cells load encrypted workbook error handling | CellsException password mismatch detection | encrypted .xlsx file corruption handling Aspose.Cells | C# differentiate password error from file corruption | LoadOptions password validation Aspose.Cells
+// Title: Handle incorrect password and corrupted file errors separately when opening an encrypted Excel workbook with Aspose.Cells in C#
+// Common Searches: Aspose.Cells differentiate wrong password from corrupted encrypted Excel file in C# | C# catch CellsException to identify invalid password versus file corruption | How to detect corrupted encrypted workbook when loading with Aspose.Cells LoadOptions | Error handling for encrypted Excel files using Aspose.Cells password protection | Check file existence before opening encrypted workbook with Aspose.Cells
+// Tags: password validation error handling Aspose.Cells | corrupted encrypted workbook detection Aspose.Cells | CellsException message parsing for Excel encryption | load encrypted Excel workbook with LoadOptions C# | file existence verification before Aspose.Cells load
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example loads an encrypted Excel workbook using Aspose.Cells LoadOptions with a user‑supplied password, then catches CellsException to examine its message. If the message contains the word "password" a specific wrong‑password error is reported; otherwise a corrupted or unreadable file error is shown, with a generic catch for any other exceptions.
+// Shows how to load an encrypted Excel file with Aspose.Cells in C#, verify the file exists, supply a password via LoadOptions, and use CellsException message analysis to distinguish between an incorrect password and a corrupted or invalid workbook.
 class Program
 {
     static void Main()
     {
-        // Path to the encrypted workbook
+        // Path to the encrypted Excel file
         string filePath = "encrypted.xlsx";
 
-        // The password supplied by the user (could be wrong)
-        string suppliedPassword = "UserSuppliedPassword";
+        // Verify that the file exists to avoid FileNotFoundException
+        if (!File.Exists(filePath))
+        {
+            Console.WriteLine($"Error: The file \"{filePath}\" was not found.");
+            return;
+        }
 
-        // Prepare load options with the supplied password
-        LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
-        loadOptions.Password = suppliedPassword;
+        // The password supplied by the user (could be empty or wrong)
+        string password = "userSuppliedPassword";
+
+        // LoadOptions with the password to open an encrypted workbook
+        LoadOptions loadOptions = new LoadOptions
+        {
+            Password = password
+        };
 
         try
         {
-            // Attempt to load the encrypted workbook
+            // Attempt to load the workbook using the provided password
             Workbook workbook = new Workbook(filePath, loadOptions);
 
-            // If we reach this point the password is correct and the file is not corrupted
+            // If loading succeeds, proceed with normal processing
             Console.WriteLine("Workbook loaded successfully.");
-            // Further processing can be done here...
+            // ... (additional processing)
         }
         catch (CellsException ex)
         {
-            // Aspose.Cells throws CellsException for both incorrect password and corrupted file scenarios.
-            // Distinguish based on the exception message or error code.
+            // Aspose.Cells may not expose an ErrorCode property in some versions.
+            // Use the exception message to differentiate common scenarios.
+            string msg = ex.Message ?? string.Empty;
 
-            // Incorrect password typically contains this phrase in the message.
-            if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
+            if (msg.IndexOf("incorrect password", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                Console.WriteLine("Error: The supplied password is incorrect.");
+                Console.WriteLine("Error: The password provided is incorrect.");
+                // Prompt user for a new password or abort operation
             }
-            // Corrupted or unreadable file will have a different message.
+            else if (msg.IndexOf("corrupt", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                     msg.IndexOf("invalid", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                Console.WriteLine("Error: The file appears to be corrupted or not a valid Excel file.");
+                // Log details, notify user, or attempt recovery steps
+            }
             else
             {
-                Console.WriteLine("Error: The encrypted file appears to be corrupted or unreadable.");
+                // Re‑throw unexpected exceptions for higher‑level handling
+                throw;
             }
         }
         catch (Exception ex)
         {
-            // Catch any other unexpected exceptions.
+            // Catch any other unexpected exceptions
             Console.WriteLine($"Unexpected error: {ex.Message}");
         }
     }

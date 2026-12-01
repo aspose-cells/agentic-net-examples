@@ -1,61 +1,60 @@
-// Title: Set radar chart data label font size to 12 points and color to blue with Aspose.Cells for .NET (C#)
-// AI Prompts: Create a new workbook, add sample data, generate a radar chart, and apply a 12‑pt blue font to all data labels using Aspose.Cells in C#. | Modify an existing radar chart so that its series data labels display values in a twelve‑point blue typeface with Aspose.Cells for .NET. | Write C# code that builds a radar chart and formats the data labels to use a 12‑point blue font.
-// Common Searches: Aspose.Cells how to change radar chart data label font size to 12 points | C# set data label color to blue in Excel radar chart using Aspose.Cells | formatting data labels on a radar chart with Aspose.Cells .NET example | sample code for customizing radar chart labels font and color in Aspose.Cells
-// Tags: Aspose.Cells radar chart data label formatting | C# set data label font size Aspose.Cells | Aspose.Cells data label color blue | Excel radar chart label styling with Aspose | Aspose.Cells chart series label customization
+// Title: Changing radar chart data label font size to 12 pt and color to blue with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set radar chart data label font size 12 | Change radar chart label color to blue using Aspose.Cells .NET | C# code to format data labels on a radar chart with Aspose.Cells | How to customize radar chart data label appearance in Aspose.Cells for .NET | Set font size and color of radar chart labels in a generated Excel file using Aspose.Cells
+// Tags: radar chart data label formatting Aspose.Cells | set data label font size 12 Aspose.Cells | change data label color blue Aspose.Cells | Aspose.Cells radar chart label styling .NET | customize chart data labels C# Aspose.Cells
 
 using System;
 using System.Drawing;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// Creates a workbook, fills sample data, adds a radar chart, enables data labels, and sets their font to 12 pt blue before saving as RadarChartWithLabels.xlsx.
+// The example creates a workbook, populates it with sample data, adds a radar chart, enables data labels for the first series, sets the data label font size to 12 points and the color to blue, and saves the file as RadarChart.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
-            Workbook wb = new Workbook();
-
-            // Access the first worksheet
-            Worksheet ws = wb.Worksheets[0];
+            // Create a new workbook (lifecycle create rule)
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
             // Populate sample data for the radar chart
-            ws.Cells["A1"].PutValue("Category");
-            ws.Cells["B1"].PutValue("Series1");
-            ws.Cells["C1"].PutValue("Series2");
-            ws.Cells["A2"].PutValue("A");
-            ws.Cells["A3"].PutValue("B");
-            ws.Cells["A4"].PutValue("C");
-            ws.Cells["B2"].PutValue(10);
-            ws.Cells["B3"].PutValue(20);
-            ws.Cells["B4"].PutValue(30);
-            ws.Cells["C2"].PutValue(15);
-            ws.Cells["C3"].PutValue(25);
-            ws.Cells["C4"].PutValue(35);
+            cells["A1"].PutValue("Category");
+            cells["B1"].PutValue("Series1");
+            cells["C1"].PutValue("Series2");
+            cells["A2"].PutValue("A");
+            cells["A3"].PutValue("B");
+            cells["A4"].PutValue("C");
+            cells["A5"].PutValue("D");
+            cells["B2"].PutValue(4);
+            cells["B3"].PutValue(5);
+            cells["B4"].PutValue(3);
+            cells["B5"].PutValue(7);
+            cells["C2"].PutValue(6);
+            cells["C3"].PutValue(2);
+            cells["C4"].PutValue(8);
+            cells["C5"].PutValue(5);
 
             // Add a radar chart to the worksheet
-            int chartIndex = ws.Charts.Add(ChartType.Radar, 5, 0, 20, 10);
-            Chart chart = ws.Charts[chartIndex];
+            int chartIndex = sheet.Charts.Add(ChartType.Radar, 5, 0, 20, 10);
+            Chart chart = sheet.Charts[chartIndex];
 
-            // Set the data range for the series (including categories)
-            chart.NSeries.Add("B2:C4", true);
+            // Define the data series for the chart
+            chart.NSeries.Add("B2:C5", true);
 
-            // Show data labels for each series
-            foreach (Series series in chart.NSeries)
-            {
-                series.DataLabels.ShowValue = true;               // display values
-                series.DataLabels.Font.Size = 12;                 // set font size
-                series.DataLabels.Font.Color = Color.Blue;       // set font color
-            }
+            // Enable data labels for the first series
+            chart.NSeries[0].DataLabels.ShowValue = true;
 
-            // Define output file name
-            string outputPath = "RadarChartWithLabels.xlsx";
+            // Set data label font size to 12 points and color to blue
+            chart.NSeries[0].DataLabels.Font.Size = 12;
+            chart.NSeries[0].DataLabels.Font.Color = Color.Blue;
 
-            // Save the workbook with the radar chart
-            wb.Save(outputPath);
+            // Determine output file path
+            string outputPath = "RadarChart.xlsx";
+
+            // Save the workbook (lifecycle save rule)
+            workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)

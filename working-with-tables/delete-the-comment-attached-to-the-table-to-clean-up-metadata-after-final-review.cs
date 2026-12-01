@@ -1,25 +1,25 @@
-// Title: Delete a comment from an Excel table (ListObject) using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells remove comment from ListObject table | how to clear table comment in an .xlsx file with Aspose.Cells | programmatically delete Excel table comment using Aspose.Cells .NET | Aspose.Cells delete ListObject comment before saving workbook | remove metadata comment from Excel table in C# Aspose.Cells
-// Tags: Aspose.Cells ListObject comment removal | C# clear Excel table comment | Aspose.Cells delete table comment .xlsx | programmatic comment cleanup Aspose.Cells | remove ListObject metadata comment C#
+// Title: Remove a comment from a ListObject (Excel table) using Aspose.Cells for .NET (C#)
+// Common Searches: how to clear a table comment with Aspose.Cells C# | Aspose.Cells remove ListObject comment programmatically | delete comment attached to Excel table using .NET SDK | set ListObject.Comment to null Aspose.Cells example | remove metadata comment from Excel table in C#
+// Tags: Aspose.Cells ListObject comment removal | C# clear Excel table comment property | Aspose.Cells delete table comment .NET | Excel table metadata cleanup Aspose.Cells | set ListObject.Comment null C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Tables;
 
 namespace AsposeCellsExample
 {
-    // The example loads an Excel workbook, iterates over each ListObject (table) on the first worksheet, clears the Comment property when it contains text, and saves the updated workbook to a new file.
+    // The sample loads an existing workbook, accesses the first worksheet, finds the ListObject named "Table1", checks for an attached comment, clears it by assigning null to the Comment property, and saves the modified file.
     class Program
     {
         static void Main(string[] args)
         {
-            // Define input and output file paths
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            string inputPath = "Input.xlsx";
+            string outputPath = "Output.xlsx";
 
             try
             {
-                // Verify that the input file exists to avoid FileNotFoundException
+                // Verify input file exists
                 if (!File.Exists(inputPath))
                 {
                     Console.WriteLine($"Input file not found: {inputPath}");
@@ -29,27 +29,31 @@ namespace AsposeCellsExample
                 // Load the workbook
                 Workbook workbook = new Workbook(inputPath);
 
-                // Access the first worksheet (adjust index if needed)
-                Worksheet sheet = workbook.Worksheets[0];
+                // Get the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                // Iterate through all tables (ListObjects) on the worksheet
-                foreach (var table in sheet.ListObjects)
+                // Locate the table named "Table1"
+                ListObject table = worksheet.ListObjects["Table1"];
+                if (table == null)
                 {
-                    // If the table has a comment, clear it to delete the comment
+                    Console.WriteLine("Table 'Table1' not found.");
+                }
+                else
+                {
+                    // Delete the comment attached to the table, if it exists
                     if (!string.IsNullOrEmpty(table.Comment))
                     {
-                        table.Comment = string.Empty;
+                        table.Comment = null;
                     }
                 }
 
                 // Save the modified workbook
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+                Console.WriteLine($"Workbook saved to {outputPath}");
             }
             catch (Exception ex)
             {
-                // Handle any unexpected errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Error: {ex.Message}");
             }
         }
     }

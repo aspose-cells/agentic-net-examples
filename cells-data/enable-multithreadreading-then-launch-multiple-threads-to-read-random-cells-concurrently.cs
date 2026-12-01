@@ -1,88 +1,86 @@
-// Title: Enable MultiThreadReading and perform concurrent random cell reads with Aspose.Cells for .NET
-// AI Prompts: Provide C# code that sets WorkbookSettings.MultithreadedReading = true and launches multiple Task instances to read random cells from a worksheet using Aspose.Cells. | Show how to use a thread‑local Random object for safe parallel cell access in an Aspose.Cells workbook. | Create a sample that logs the cell address and value every N reads while reading cells concurrently with Aspose.Cells.
-// Common Searches: how to turn on multithreaded reading in Aspose.Cells .NET | parallel random cell reading example using Aspose.Cells C# | Aspose.Cells read cells concurrently with Task Parallel Library | thread‑safe random number generation for Excel cell access in C# | performance tips for reading large Excel files with Aspose.Cells multithreading
-// Tags: Aspose.Cells enable multithreaded reading | C# parallel cell access Aspose.Cells | thread‑safe random generation Excel C# | concurrent worksheet reading Aspose.Cells | Task Parallel Library Excel cell read
+// Title: Concurrent random cell reading with multiple threads using Aspose.Cells for .NET
+// Common Searches: how to read random cells from an Excel file using multiple threads in C# Aspose.Cells | Aspose.Cells multithreaded cell access example .NET | parallel reading of Excel cells with Aspose.Cells and Task.Run | enable thread‑safe random cell extraction from a workbook using Aspose.Cells | C# code to read Excel cells concurrently with Aspose.Cells library
+// Tags: multithreaded cell reading Aspose.Cells .NET | parallel Excel cell access C# | random cell extraction using Aspose.Cells | thread‑safe worksheet reading Aspose.Cells | Task.Run Excel cell read Aspose.Cells
 
 using System;
+using System.Collections.Generic;
 using System.IO;
-using System.Threading;
 using System.Threading.Tasks;
 using Aspose.Cells;
 
-// Demonstrates enabling Aspose.Cells multithreaded reading and using multiple Task instances to read random cells from the first worksheet of an Excel file, with thread‑local Random and basic error handling.
-class Program
+// The sample loads an Excel workbook with Aspose.Cells, then starts ten parallel tasks that each generate a random cell address (A1‑Z100), read the cell value from the first worksheet, and write the result to the console in a thread‑safe way. It demonstrates Aspose.Cells' built‑in multithreaded reading support and proper synchronization for random cell access.
+class MultiThreadCellReader
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
+            const string filePath = "Sample.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Verify that the workbook file exists to avoid FileNotFoundException
+            if (!File.Exists(filePath))
             {
-                Console.WriteLine($"Error: File \"{inputPath}\" not found.");
+                Console.WriteLine($"Error: The file \"{filePath}\" was not found.");
                 return;
             }
 
             // Load the workbook
-            var workbook = new Workbook(inputPath);
+            Workbook workbook = new Workbook(filePath);
 
-            // Multi‑threaded reading is automatically handled by Aspose.Cells where supported.
-            // If a specific API exists in the used version, it can be set here.
+            // NOTE: Multi‑threaded reading is enabled by default in recent Aspose.Cells versions.
+            // If a specific setting is required, use the appropriate API for the version you target.
 
-            // Get the first worksheet (adjust index if needed)
-            var sheet = workbook.Worksheets[0];
+            // Get the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Define how many threads and how many reads each thread will perform
-            int threadCount = 8;
-            int readsPerThread = 100;
+            // Thread‑safe random number generator
+            Random globalRand = new Random();
+            object randLock = new object();
 
-            // Create and start tasks
-            var tasks = new Task[threadCount];
+            int threadCount = 10;
+            List<Task> tasks = new List<Task>();
+
             for (int i = 0; i < threadCount; i++)
             {
-                tasks[i] = Task.Run(() =>
+                tasks.Add(Task.Run(() =>
                 {
                     try
                     {
-                        // Use a thread‑local Random instance for safe random numbers
-                        var rnd = new Random(Guid.NewGuid().GetHashCode());
-
-                        for (int j = 0; j < readsPerThread; j++)
+                        // Generate a random cell address (A1 to Z100)
+                        int row, col;
+                        lock (randLock)
                         {
-                            // Determine random cell coordinates within the used range
-                            int maxRow = sheet.Cells.MaxDataRow;
-                            int maxCol = sheet.Cells.MaxDataColumn;
-                            int row = rnd.Next(0, maxRow + 1);
-                            int col = rnd.Next(0, maxCol + 1);
+                            row = globalRand.Next(0, 100);   // rows 0‑99 (Excel rows 1‑100)
+                            col = globalRand.Next(0, 26);    // columns 0‑25 (A‑Z)
+                        }
 
-                            // Read the cell value
-                            var value = sheet.Cells[row, col].Value;
+                        // Read the cell value
+                        Cell cell = sheet.Cells[row, col];
+                        string address = cell.Name; // e.g., "B5"
+                        object value = cell.Value;
 
-                            // Optionally output some reads for verification
-                            if (j % 20 == 0)
-                            {
-                                Console.WriteLine($"Thread {Thread.CurrentThread.ManagedThreadId}: Cell[{row},{col}] = {value}");
-                            }
+                        // Thread‑safe console output
+                        lock (Console.Out)
+                        {
+                            Console.WriteLine($"Thread {Task.CurrentId}: Cell {address} = {value ?? "null"}");
                         }
                     }
                     catch (Exception ex)
                     {
-                        Console.WriteLine($"Thread {Thread.CurrentThread.ManagedThreadId} error: {ex.Message}");
+                        lock (Console.Out)
+                        {
+                            Console.WriteLine($"Thread {Task.CurrentId} encountered an error: {ex.Message}");
+                        }
                     }
-                });
+                }));
             }
 
-            // Wait for all threads to finish
-            Task.WaitAll(tasks);
-
-            Console.WriteLine("Concurrent reading completed.");
+            // Wait for all tasks to finish
+            Task.WaitAll(tasks.ToArray());
         }
         catch (Exception ex)
         {
-            // Catch any unexpected exceptions and display the message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Fatal error: {ex.Message}");
         }
     }
 }

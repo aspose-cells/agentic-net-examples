@@ -1,71 +1,117 @@
-// Title: How to set a 2‑point custom line weight for a sparkline group that includes cell K7 using Aspose.Cells for .NET
-// AI Prompts: Generate C# code with Aspose.Cells that finds the sparkline group covering cell K7 and sets ShowCustomLineWeight to true and CustomLineWeight to 2. | Show an example of iterating over Worksheet.SparklineGroups in Aspose.Cells to apply a two‑point custom line weight to the group whose LocationRange contains K7.
-// Common Searches: aspnet cells c# set sparkline custom line weight for cell K7 | how to change sparkline line thickness in an Excel file using Aspose.Cells | apply two point line weight to sparkline group located at K7 with Aspose.Cells .NET | C# code to enable custom line weight for sparkline groups in an Aspose.Cells workbook
-// Tags: Aspose.Cells set sparkline custom line weight | C# sparkline group line thickness | modify sparkline line weight in Excel workbook | Aspose.Cells SparklineGroups iteration | custom line weight for sparkline in .NET
+// Title: Set a two‑point line weight for a line sparkline group located in cell K7 using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set sparkline line weight to 2 points | How to change line thickness of a sparkline in cell K7 with Aspose.Cells | C# code to apply custom line weight to an Excel sparkline group | Adjust sparkline appearance programmatically using Aspose.Cells .NET API | Configure line weight for a line sparkline placed at a specific cell in Excel
+// Tags: Aspose.Cells sparkline line weight configuration | C# sparkline group appearance customization | line sparkline styling Aspose.Cells | Excel sparkline formatting .NET | sparkline group cell placement Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Charts;
 
-// Loads an Excel workbook, locates any sparkline group that includes cell K7, enables a custom line weight, sets it to 2 points, and saves the updated file.
-class SparklineWeightExample
+// The example loads or creates a workbook, writes sample data to A1:D1, defines cell K7 as the sparkline location, retrieves or adds a line sparkline group for that range, ensures a sparkline exists at K7, sets the group's LineWeight property to 2.0 points, and saves the workbook.
+class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        // Path to the workbook. If the file does not exist, a new workbook will be created.
+        string workbookPath = "SparklineLineWeightDemo.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        Workbook workbook;
+        if (System.IO.File.Exists(workbookPath))
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
+            // Load existing workbook
+            workbook = new Workbook(workbookPath);
+        }
+        else
+        {
+            // Create a new workbook
+            workbook = new Workbook();
         }
 
-        try
+        // Get the first worksheet (you can change the index or name as needed)
+        Worksheet sheet = workbook.Worksheets[0];
+
+        // ------------------------------------------------------------
+        // Prepare sample data for the sparkline (A1:D1)
+        // ------------------------------------------------------------
+        sheet.Cells["A1"].PutValue(5);
+        sheet.Cells["B1"].PutValue(2);
+        sheet.Cells["C1"].PutValue(8);
+        sheet.Cells["D1"].PutValue(3);
+
+        // ------------------------------------------------------------
+        // Define the cell area where the sparkline will be placed.
+        // The sparkline group is to be situated in cell K7.
+        // Column K = index 10 (0‑based), Row 7 = index 6 (0‑based)
+        // ------------------------------------------------------------
+        CellArea sparklineArea = new CellArea
         {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            StartColumn = 10, // K
+            EndColumn   = 10, // K
+            StartRow    = 6,  // 7
+            EndRow      = 6   // 7
+        };
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Zero‑based indices for cell K7
-            int targetRow = 6;      // Row 7 in Excel
-            int targetColumn = 10;  // Column K in Excel
-
-            // Attempt to process sparkline groups using dynamic to avoid compile‑time dependency
-            try
+        // ------------------------------------------------------------
+        // Add a line sparkline group if it does not already exist.
+        // If a sparkline group already occupies K7, we retrieve it.
+        // ------------------------------------------------------------
+        SparklineGroup group = null;
+        // Check existing groups for a sparkline that occupies K7
+        foreach (SparklineGroup existingGroup in sheet.SparklineGroups)
+        {
+            foreach (Sparkline sp in existingGroup.Sparklines)
             {
-                dynamic sheetDyn = sheet;
-                foreach (var group in sheetDyn.SparklineGroups)
+                if (sp.Row == sparklineArea.StartRow && sp.Column == sparklineArea.StartColumn)
                 {
-                    // Determine if the group's location range includes cell K7
-                    var loc = group.LocationRange;
-                    bool containsK7 = targetRow >= loc.StartRow && targetRow <= loc.EndRow &&
-                                      targetColumn >= loc.StartColumn && targetColumn <= loc.EndColumn;
-
-                    if (containsK7)
-                    {
-                        // Enable custom line weight and set it to 2 points
-                        group.ShowCustomLineWeight = true;
-                        group.CustomLineWeight = 2;
-                    }
+                    group = existingGroup;
+                    break;
                 }
             }
-            catch (Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
-            {
-                // Sparkline feature not available in this version of Aspose.Cells
-                Console.WriteLine("Sparkline functionality is not supported by the current Aspose.Cells library.");
-            }
+            if (group != null) break;
+        }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
+        if (group == null)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // No existing sparkline at K7 – create a new group
+            int groupIndex = sheet.SparklineGroups.Add(
+                SparklineType.Line,          // line sparkline
+                "A1:D1",                     // source data range
+                false,                       // plot right‑to‑left
+                sparklineArea);              // location of the sparkline(s)
+
+            group = sheet.SparklineGroups[groupIndex];
         }
+
+        // ------------------------------------------------------------
+        // Ensure the sparkline itself exists at K7.
+        // If the group already contains a sparkline at K7, we skip adding.
+        // ------------------------------------------------------------
+        bool sparklineExists = false;
+        foreach (Sparkline sp in group.Sparklines)
+        {
+            if (sp.Row == sparklineArea.StartRow && sp.Column == sparklineArea.StartColumn)
+            {
+                sparklineExists = true;
+                break;
+            }
+        }
+
+        if (!sparklineExists)
+        {
+            // Add the sparkline to the group (source range, row, column)
+            group.Sparklines.Add("A1:D1", sparklineArea.StartRow, sparklineArea.StartColumn);
+        }
+
+        // ------------------------------------------------------------
+        // Apply custom line weight of two points to the sparkline group.
+        // The property expects a double value representing points.
+        // ------------------------------------------------------------
+        group.LineWeight = 2.0; // two points
+
+        // ------------------------------------------------------------
+        // Save the workbook
+        // ------------------------------------------------------------
+        workbook.Save(workbookPath, SaveFormat.Xlsx);
+
+        Console.WriteLine($"Sparkline group in cell K7 now has a line weight of {group.LineWeight} points.");
     }
 }

@@ -1,80 +1,88 @@
-// Title: Refresh all child pivot tables of a parent pivot table in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells refresh child pivot tables after data change | How to programmatically refresh nested pivot tables with Aspose.Cells | Refresh every pivot table in an Excel workbook using Aspose.Cells .NET | Iterate worksheets and call RefreshData on each pivot table Aspose.Cells example | Update parent‑child pivot table hierarchy with Aspose.Cells C# code
-// Tags: Aspose.Cells RefreshData pivot tables | C# refresh nested pivot tables Excel | Iterate pivot tables workbook Aspose.Cells | Parent child pivot table synchronization Aspose.Cells | Refresh all pivot tables in Excel using .NET
+// Title: Recursively refresh all nested child pivot tables of a parent pivot table with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells refresh dependent pivot tables recursively | How to update child pivot tables after parent refresh using Aspose.Cells | GetDependentPivotTables method example in Aspose.Cells for .NET | Refresh and calculate data for nested pivot tables in Excel using C# | Programmatically synchronize hierarchy of pivot tables with Aspose.Cells
+// Tags: Aspose.Cells RefreshData for pivot tables | GetDependentPivotTables API usage | recursive pivot table refresh C# | nested pivot tables synchronization Aspose.Cells | Excel workbook save after pivot update .NET
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
-using System;
-using System.IO;
 
-// The example loads an Excel workbook with Aspose.Cells, finds a specified parent pivot table, then loops through all worksheets and their pivot tables, invoking RefreshData on each to synchronize caches for parent and child pivots, and finally saves the updated file.
-class Program
+namespace RefreshNestedPivotTables
 {
-    static void Main()
+    // Loads an Excel workbook, locates a parent pivot table, refreshes and recalculates it, then recursively refreshes and recalculates all dependent child pivot tables using the GetDependentPivotTables method, and finally saves the updated workbook.
+    class Program
     {
-        try
+        /// <param name="parentPivot">The parent pivot table whose dependent pivot tables will be refreshed.</param>
+        private static void RefreshDependentPivotTables(PivotTable parentPivot)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Get all direct dependent pivot tables (children) of the current pivot table.
+            // The method GetDependentPivotTables() replaces the obsolete GetChildren().
+            PivotTable[] childPivots = parentPivot.GetDependentPivotTables();
 
-            // Verify input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+            if (childPivots == null || childPivots.Length == 0)
                 return;
-            }
 
-            // Load the workbook that contains the pivot tables
-            Workbook workbook = new Workbook(inputPath);
-
-            // Name of the parent pivot table whose child pivots need to be refreshed
-            const string parentPivotName = "ParentPivot";
-
-            // Locate the parent pivot table in the workbook
-            PivotTable parentPivot = null;
-            foreach (Worksheet sheet in workbook.Worksheets)
+            foreach (PivotTable child in childPivots)
             {
+                // Refresh the data source of the child pivot table.
+                child.RefreshData();
+
+                // Recalculate the pivot table after refreshing.
+                child.CalculateData();
+
+                // Recursively process any nested children of this child pivot table.
+                RefreshDependentPivotTables(child);
+            }
+        }
+
+        static void Main(string[] args)
+        {
+            // Path to the source workbook. Adjust as needed.
+            string inputPath = "input.xlsx";
+            // Path where the updated workbook will be saved.
+            string outputPath = "output.xlsx";
+
+            try
+            {
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
+                Worksheet sheet = workbook.Worksheets[0]; // Assuming the pivot tables are on the first sheet.
+
+                // Identify the parent pivot table by name.
+                // Replace "ParentPivotTable" with the actual name of your parent pivot table.
+                string parentPivotName = "ParentPivotTable";
+
+                PivotTable parentPivot = null;
                 foreach (PivotTable pt in sheet.PivotTables)
                 {
-                    if (pt.Name == parentPivotName)
+                    if (pt.Name.Equals(parentPivotName, StringComparison.OrdinalIgnoreCase))
                     {
                         parentPivot = pt;
                         break;
                     }
                 }
-                if (parentPivot != null)
-                    break;
-            }
 
-            if (parentPivot == null)
-            {
-                Console.WriteLine($"Parent pivot table \"{parentPivotName}\" not found.");
-                return;
-            }
-
-            // Refresh all pivot tables (including any child pivots) in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                foreach (PivotTable pt in sheet.PivotTables)
+                if (parentPivot == null)
                 {
-                    try
-                    {
-                        pt.RefreshData(); // Refreshes the pivot cache and data
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Failed to refresh pivot table \"{pt.Name}\": {ex.Message}");
-                    }
+                    Console.WriteLine($"Parent pivot table \"{parentPivotName}\" not found on sheet \"{sheet.Name}\".");
+                    return;
                 }
-            }
 
-            // Save the updated workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Refresh and recalculate the parent pivot table first.
+                parentPivot.RefreshData();
+                parentPivot.CalculateData();
+
+                // Refresh all nested child pivot tables recursively.
+                RefreshDependentPivotTables(parentPivot);
+
+                // Save the updated workbook.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

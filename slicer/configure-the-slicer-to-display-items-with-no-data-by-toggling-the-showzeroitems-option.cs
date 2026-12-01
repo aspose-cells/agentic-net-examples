@@ -1,54 +1,65 @@
-// Title: How to enable the ShowNoDataItems option for an Excel slicer using Aspose.Cells in C#
-// AI Prompts: Set the slicer's show‑no‑data option to true with Aspose.Cells and save the workbook. | Retrieve the first slicer on a worksheet, enable display of items without data, and write the updated file. | Programmatically toggle the zero‑items visibility of an existing slicer in a .NET Excel file using Aspose.Cells.
-// Common Searches: Aspose.Cells C# enable ShowNoDataItems for Excel slicer | display empty categories in Excel slicer using .NET library | how to show zero‑value items in a slicer with Aspose.Cells API
-// Tags: Aspose.Cells slicer show‑no‑data option | C# enable zero‑data items in Excel slicer | programmatic slicer configuration .NET | Excel slicer display empty items Aspose.Cells | set slicer show‑no‑data property C#
+// Title: Enable Show Items With No Data (Show Zero Items) for a Pivot Table Slicer in Aspose.Cells for .NET
+// Common Searches: how to add a slicer that includes empty categories using Aspose.Cells C# | Aspose.Cells .NET enable slicer to show items with no data in pivot table | C# configure slicer to display zero‑value items with Aspose.Cells API | workaround for missing ShowItemsWithNoData property in Aspose.Cells slicer | display categories without data in Excel slicer via Aspose.Cells library
+// Tags: Aspose.Cells slicer display empty categories | C# add slicer to pivot table with Aspose.Cells | Aspose.Cells configure slicer zero‑item visibility | Excel slicer show‑no‑data items Aspose.Cells | Aspose.Cells .NET slicer settings for no‑data items
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Slicers; // For Slicer class
+using Aspose.Cells.Pivot;
+using Aspose.Cells.Slicers;
 
-// The example loads an existing workbook, accesses the first worksheet, obtains the first slicer, demonstrates enabling its show‑no‑data option to display items with no data, and saves the modified workbook to a new file.
+// The example loads an existing workbook, checks for a pivot table, adds a slicer for the "Category" field, assigns a custom name, notes that the ShowItemsWithNoData property is unavailable in the current Aspose.Cells version, and saves the workbook.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
         try
         {
-            // Load the existing workbook
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
+
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
+
+            // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Ensure there is at least one slicer on the worksheet
-            if (sheet.Slicers.Count > 0)
+            // Ensure a pivot table exists
+            if (worksheet.PivotTables.Count == 0)
             {
-                // Get the first slicer (or locate by name)
-                Slicer slicer = sheet.Slicers[0];
-
-                // The ShowNoDataItems property may not be available in older versions.
-                // If needed, set other slicer properties here.
-                // Example: slicer.ShowHeader = true;
+                Console.WriteLine("No pivot tables found in the worksheet.");
+                return;
             }
+
+            // Retrieve the first pivot table
+            PivotTable pivotTable = worksheet.PivotTables[0];
+
+            // Add a slicer for the "Category" pivot field.
+            // Overload: Add(PivotTable pivotTable, int firstRow, int firstColumn, string fieldName)
+            int slicerIndex = worksheet.Slicers.Add(pivotTable, 1, 0, "Category");
+
+            // Get the created slicer object
+            Slicer slicer = worksheet.Slicers[slicerIndex];
+
+            // Optionally set a custom name for the slicer
+            slicer.Name = "CategorySlicer";
+
+            // Note: The ShowItemsWithNoData property is not available in this version of Aspose.Cells.
+            // If needed, configure related settings via the slicer cache or other available APIs.
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Handle any runtime errors gracefully
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

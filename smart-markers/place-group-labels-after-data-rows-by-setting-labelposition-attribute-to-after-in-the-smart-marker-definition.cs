@@ -1,60 +1,60 @@
-// Title: Set smart marker group label to appear after data rows with Aspose.Cells in C#
-// AI Prompts: Write C# code that opens an Excel template, finds the smart marker group definition, sets its LabelPosition attribute to "After", processes a DataSet with employee data using WorkbookDesigner, and saves the result workbook. | Show how to edit the smart marker XML inside a workbook to move the group label to the bottom of the generated rows using Aspose.Cells.
-// Common Searches: Aspose.Cells C# set smart marker group label after rows | change smart marker LabelPosition to After in Excel template | how to place group labels after data rows with Aspose.Cells | modify smart marker XML labelposition attribute Aspose.Cells | C# Aspose.Cells group label placement after generated rows
-// Tags: Aspose.Cells set smart marker labelposition | C# edit smart marker XML | group label after rows Aspose.Cells | WorkbookDesigner process smart markers with after label | Excel template smart marker label placement
+// Title: Place a group label after data rows with LabelPosition='After' in Aspose.Cells smart markers (C#)
+// Common Searches: C# Aspose.Cells smart marker labelposition after to put group header after rows | How to add a group label after data rows using smart markers in Aspose.Cells | Setting the LabelPosition attribute to After in WorkbookDesigner for smart markers | Aspose.Cells example for exporting a DataTable with a trailing group label
+// Tags: group label placement after rows smart marker | configure smart marker label position in Aspose.Cells | Aspose.Cells WorkbookDesigner data grouping with smart markers | C# generate Excel using smart markers and DataTable
 
-using Aspose.Cells;
 using System;
-using System.Collections.Generic;
 using System.Data;
 using System.IO;
+using Aspose.Cells;
 
-// This example demonstrates loading an Excel template, updating the smart marker definition to set LabelPosition="After" so that group labels appear after the data rows, binding a DataSet containing employee information, processing the smart markers with WorkbookDesigner, and saving the resulting workbook.
+// The sample loads a template workbook (or creates a new one), defines a smart marker in cell A1 using '&=Employees.Name[LabelPosition=After]' to place the group label after the data rows, fills a DataTable with employee names, assigns it as the data source for the smart marker via WorkbookDesigner, processes the markers, and saves the result to 'Result.xlsx'.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string templatePath = "Template.xlsx";
+            // Path to the template workbook
+            string templatePath = "Template.xlsx";
 
-            // Verify that the template file exists before attempting to load it
-            if (!File.Exists(templatePath))
+            // Load existing template or create a new workbook if the file is missing
+            Workbook workbook;
+            if (File.Exists(templatePath))
             {
-                Console.WriteLine($"Template file not found: {templatePath}");
-                return;
+                workbook = new Workbook(templatePath);
+            }
+            else
+            {
+                workbook = new Workbook(); // creates a default workbook with one worksheet
+                Console.WriteLine($"Template file not found. A new workbook has been created.");
             }
 
-            // Load the workbook that contains the smart marker definitions
-            Workbook workbook = new Workbook(templatePath);
+            // Define the smart marker with LabelPosition set to "After"
+            // This places the group label after the data rows.
+            Worksheet sheet = workbook.Worksheets[0];
+            Cell smartMarkerCell = sheet.Cells["A1"];
+            smartMarkerCell.PutValue("&=Employees.Name[LabelPosition=After]");
 
-            // Prepare data for the smart markers using a DataSet (required by WorkbookDesigner)
-            DataSet dataSet = new DataSet();
+            // Prepare sample data source
+            DataTable dt = new DataTable("Employees");
+            dt.Columns.Add("Name", typeof(string));
+            dt.Rows.Add("Alice");
+            dt.Rows.Add("Bob");
+            dt.Rows.Add("Charlie");
 
-            DataTable employeeTable = new DataTable("Employees");
-            employeeTable.Columns.Add("Name", typeof(string));
-            employeeTable.Columns.Add("Age", typeof(int));
-
-            employeeTable.Rows.Add("John", 30);
-            employeeTable.Rows.Add("Jane", 25);
-
-            dataSet.Tables.Add(employeeTable);
-
-            // Create a WorkbookDesigner to process smart markers
+            // Set the data source for the smart marker and process it
             WorkbookDesigner designer = new WorkbookDesigner(workbook);
-
-            // Assign the data source and process the smart markers
-            designer.SetDataSource(dataSet);
+            designer.SetDataSource("Employees", dt);
             designer.Process();
 
             // Save the resulting workbook
-            const string resultPath = "Result.xlsx";
+            string resultPath = "Result.xlsx";
             workbook.Save(resultPath);
-            Console.WriteLine($"Workbook saved to {resultPath}");
+            Console.WriteLine($"Workbook saved successfully to '{resultPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

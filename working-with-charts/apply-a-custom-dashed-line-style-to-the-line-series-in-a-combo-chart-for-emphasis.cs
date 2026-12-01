@@ -1,7 +1,6 @@
-// Title: Create a combo chart with column and line series and format the line series as a red dashed line using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that builds a combo chart with column and line series, then configures the line series to use a red dash pattern and a weight of 2 points via Aspose.Cells. | Write a function that takes an existing Aspose.Cells workbook and updates the line series of a combo chart to have a custom dash style, specific line thickness, and a chosen color.
-// Common Searches: how to set a dashed line for the second series in an Aspose.Cells combo chart using C# | Aspose.Cells example for changing line series dash pattern and thickness in a combo chart | C# code to format line series with red color and dash style in an Aspose.Cells chart | programmatically apply custom line weight and dash style to a combo chart series in Aspose.Cells .NET
-// Tags: Aspose.Cells combo chart line series styling | C# set line dash pattern Aspose.Cells | Aspose.Cells chart series line weight color | Aspose.Cells .NET customize line series appearance | Aspose.Cells apply red dashed line to chart series
+// Title: How to apply a custom dashed line style to a line series in a Combo (Column‑Line) chart using Aspose.Cells for C#
+// Common Searches: Aspose.Cells C# set dash style for line series in combo chart | Create a combo chart with column and line series and custom line border in .NET | Change line series border to dashed dark red in Aspose.Cells Excel chart | Set marker size and colors for a line series in an Aspose.Cells combo chart | Use MsoLineDashStyle.Dash with Aspose.Cells to style chart lines in C#
+// Tags: Aspose.Cells combo chart line series dash style | C# Aspose.Cells set chart series border dash | Aspose.Cells line series custom border color | Aspose.Cells chart marker size adjustment .NET | MsoLineDashStyle usage in Aspose.Cells charts
 
 using System;
 using System.Drawing;
@@ -9,62 +8,103 @@ using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, adds sample data, inserts a combo chart (column + line) on the first worksheet, defines a column series and a line series, switches the second series to a line type, and demonstrates how to apply a red dashed line style with custom weight using Aspose.Cells before saving the file as ComboChart_DashedLine.xlsx.
-class Program
+namespace ComboChartCustomLineStyle
 {
-    static void Main()
+    // The example creates a workbook, adds quarterly sales and profit data, inserts a Combo chart (column for sales, line for profit), and customizes the line series by applying a dashed border with medium weight and dark‑red color using MsoLineDashStyle.Dash. It also sets a circular marker, adjusts its size, and defines marker colors, then adds titles and saves the file as ComboChartWithDashedLine.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook wb = new Workbook();
-            Worksheet ws = wb.Worksheets[0];
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate sample data for the combo chart
-            ws.Cells["A1"].PutValue("Category");
-            ws.Cells["B1"].PutValue("ColumnSeries");
-            ws.Cells["C1"].PutValue("LineSeries");
+                // Populate sample data
+                sheet.Cells["A2"].PutValue("Q1");
+                sheet.Cells["A3"].PutValue("Q2");
+                sheet.Cells["A4"].PutValue("Q3");
+                sheet.Cells["A5"].PutValue("Q4");
 
-            ws.Cells["A2"].PutValue("Jan");
-            ws.Cells["A3"].PutValue("Feb");
-            ws.Cells["A4"].PutValue("Mar");
+                sheet.Cells["B2"].PutValue(120);
+                sheet.Cells["B3"].PutValue(150);
+                sheet.Cells["B4"].PutValue(180);
+                sheet.Cells["B5"].PutValue(200);
 
-            ws.Cells["B2"].PutValue(10);
-            ws.Cells["B3"].PutValue(20);
-            ws.Cells["B4"].PutValue(30);
+                sheet.Cells["C2"].PutValue(30);
+                sheet.Cells["C3"].PutValue(45);
+                sheet.Cells["C4"].PutValue(55);
+                sheet.Cells["C5"].PutValue(70);
 
-            ws.Cells["C2"].PutValue(15);
-            ws.Cells["C3"].PutValue(25);
-            ws.Cells["C4"].PutValue(35);
+                // Add a Combo chart (Column + Line)
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
+                Chart chart = sheet.Charts[chartIndex];
 
-            // Add a combo chart (Column + Line) to the worksheet
-            int chartIndex = ws.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-            Chart chart = ws.Charts[chartIndex];
-            chart.Title.Text = "Combo Chart with Dashed Line Series";
+                // First series – Column
+                int colSeriesIdx = chart.NSeries.Add("B2:B5", true);
+                Series colSeries = chart.NSeries[colSeriesIdx];
+                colSeries.Name = "Sales";
+                colSeries.Type = ChartType.Column;
 
-            // Add the column series (first series)
-            int columnSeriesIdx = chart.NSeries.Add("B2:B4", true);
-            chart.NSeries[columnSeriesIdx].Name = "ColumnSeries";
+                // Second series – Line
+                int lineSeriesIdx = chart.NSeries.Add("C2:C5", true);
+                Series lineSeries = chart.NSeries[lineSeriesIdx];
+                lineSeries.Name = "Profit";
+                lineSeries.Type = ChartType.Line;
 
-            // Add the line series (second series)
-            int lineSeriesIdx = chart.NSeries.Add("C2:C4", true);
-            chart.NSeries[lineSeriesIdx].Name = "LineSeries";
+                // Set category (X‑axis) data
+                chart.NSeries.CategoryData = "A2:A5";
 
-            // Set the second series to be a line chart type
-            chart.NSeries[lineSeriesIdx].Type = ChartType.Line;
+                // Apply a custom dashed line style to the line series
+                try
+                {
+                    // Use MsoLineDashStyle for dash patterns
+                    lineSeries.Border.DashType = MsoLineDashStyle.Dash;
+                    lineSeries.Border.Weight = WeightType.MediumLine;
+                    lineSeries.Border.Color = Color.DarkRed;
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Warning: Unable to set line style – {ex.Message}");
+                }
 
-            // NOTE: In some versions of Aspose.Cells the Series class does not expose a Line property.
-            // If available, you could customize the line style as shown below:
-            // chart.NSeries[lineSeriesIdx].Line.DashStyle = MsoLineDashStyle.Dash;
-            // chart.NSeries[lineSeriesIdx].Line.Weight = 2.0;
-            // chart.NSeries[lineSeriesIdx].Line.Color = Color.Red;
+                // Optional: increase marker size for better visibility (if supported)
+                try
+                {
+                    lineSeries.Marker.MarkerStyle = ChartMarkerType.Circle;
+                    var sizeProp = lineSeries.Marker.GetType().GetProperty("Size");
+                    if (sizeProp != null && sizeProp.CanWrite)
+                    {
+                        sizeProp.SetValue(lineSeries.Marker, 8, null);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Warning: Unable to set marker size – {ex.Message}");
+                }
 
-            // Save the workbook with the chart
-            wb.Save("ComboChart_DashedLine.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+                lineSeries.Marker.ForegroundColor = Color.DarkRed;
+                lineSeries.Marker.BackgroundColor = Color.White;
+
+                // Set chart title and axis titles
+                chart.Title.Text = "Quarterly Sales and Profit";
+                chart.Title.IsVisible = true;
+                chart.CategoryAxis.Title.Text = "Quarter";
+                chart.CategoryAxis.Title.IsVisible = true;
+                chart.ValueAxis.Title.Text = "Amount";
+                chart.ValueAxis.Title.IsVisible = true;
+
+                // Save the workbook
+                string outputPath = "ComboChartWithDashedLine.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved to {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

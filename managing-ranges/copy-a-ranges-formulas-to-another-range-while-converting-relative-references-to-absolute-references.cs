@@ -1,62 +1,109 @@
-// Title: Copy a range of cells with formulas to another location while converting relative references to absolute references using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells copy range formulas to new location preserving formatting C# | how to convert relative cell references to absolute when copying a range with Aspose.Cells | C# example copying Excel range A1:C3 to E1 using Aspose.Cells Cell.Copy | preserve formulas and styles while duplicating a cell block in Aspose.Cells | Aspose.Cells copy cells and fix formula references for .NET applications
-// Tags: copy range formulas Aspose.Cells | convert relative to absolute references C# | cell copy method Aspose.Cells | preserve formatting during range duplication .NET | Excel range duplication Aspose.Cells
+// Title: Copy a range of formulas to another location with absolute references using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells copy formulas to a new range and convert them to absolute references in C# | C# Aspose.Cells how to lock cell references when copying formulas | convert relative references to absolute while copying a range with Aspose.Cells .NET | copy a row of formulas and make them absolute using Aspose.Cells API
+// Tags: copy range formulas with absolute references Aspose.Cells | convert relative cell references to absolute Aspose.Cells | Aspose.Cells copy formulas between ranges C# | Excel formula absolute reference conversion Aspose.Cells | Aspose.Cells set formula programmatically C#
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using System.Text.RegularExpressions;
+using Aspose.Cells;
 
-// The code loads a workbook, defines a source range (A1:C3), and uses the Cell.Copy method to duplicate each cell—including its formula, value, and style—to a destination starting at E1, automatically converting relative references to absolute ones, then saves the updated file.
+// The example loads or creates an Excel workbook, defines a source range containing formulas, and specifies a destination start cell. It iterates through each cell, converts any relative references in the formula to absolute ones using a regex helper, writes the transformed formula (or value) to the target range, and saves the workbook as output.xlsx.
 class Program
 {
+    /// <param name="formula">The original formula string (must start with '=')</param>
+    /// <returns>The formula with absolute references.</returns>
+    private static string ConvertFormulaToAbsolute(string formula)
+    {
+        if (string.IsNullOrEmpty(formula) || !formula.StartsWith("="))
+            return formula;
+
+        // Regex to match column letters followed by row numbers (e.g., A1, BC23)
+        // It ignores any $ characters that may already be present.
+        string pattern = @"(?<!\$)([A-Z]+)(?<!\$)(\d+)";
+        return Regex.Replace(formula, pattern, m => $"${m.Groups[1].Value}${m.Groups[2].Value}");
+    }
+
     static void Main()
     {
-        try
+        // -----------------------------------------------------------------
+        // 1. Load or create a workbook with sample data and formulas.
+        // -----------------------------------------------------------------
+        string inputPath = "input.xlsx";
+        Workbook workbook;
+
+        if (System.IO.File.Exists(inputPath))
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            workbook = new Workbook(inputPath);
+        }
+        else
+        {
+            // Create a simple workbook with formulas for the demo.
+            workbook = new Workbook();
+            Worksheet ws = workbook.Worksheets[0];
+            Cells cells = ws.Cells;
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Fill some numbers.
+            cells["A1"].PutValue(10);
+            cells["B1"].PutValue(20);
+            cells["C1"].PutValue(30);
+
+            // Add formulas that use relative references.
+            cells["A2"].Formula = "=A1*2";
+            cells["B2"].Formula = "=B1+A2";
+            cells["C2"].Formula = "=SUM(A1:C1)";
+
+            // Save the source workbook so you can inspect it later.
+            workbook.Save(inputPath);
+        }
+
+        // -----------------------------------------------------------------
+        // 2. Define source and destination ranges.
+        // -----------------------------------------------------------------
+        Worksheet sheet = workbook.Worksheets[0];
+        Cells srcCells = sheet.Cells;
+
+        // Source range: A2:C2 (the row with formulas)
+        int srcFirstRow = 1;   // zero‑based index (row 2 in Excel)
+        int srcFirstCol = 0;   // column A
+        int srcRowCount = 1;
+        int srcColCount = 3;
+
+        // Destination start cell (top‑left corner of the target range)
+        int destFirstRow = 4;  // row 5 in Excel (E5 will be the first cell)
+        int destFirstCol = 4;  // column E
+
+        // -----------------------------------------------------------------
+        // 3. Copy each formula, converting relative references to absolute.
+        // -----------------------------------------------------------------
+        for (int r = 0; r < srcRowCount; r++)
+        {
+            for (int c = 0; c < srcColCount; c++)
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" was not found.");
-                return;
-            }
+                Cell srcCell = srcCells[srcFirstRow + r, srcFirstCol + c];
+                string srcFormula = srcCell.Formula;
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Define source range (A1:C3) and destination start cell (E1)
-            CellArea sourceArea = CellArea.CreateCellArea("A1", "C3");
-            int destStartRow = 0;      // Row index for E1 (0‑based)
-            int destStartColumn = 4;   // Column index for E1 (0‑based)
-
-            // Copy each cell from source to destination, preserving formulas, values, and styles
-            for (int rowOffset = 0; rowOffset <= sourceArea.EndRow - sourceArea.StartRow; rowOffset++)
-            {
-                for (int colOffset = 0; colOffset <= sourceArea.EndColumn - sourceArea.StartColumn; colOffset++)
+                if (!string.IsNullOrEmpty(srcFormula))
                 {
-                    int srcRow = sourceArea.StartRow + rowOffset;
-                    int srcCol = sourceArea.StartColumn + colOffset;
-                    int destRow = destStartRow + rowOffset;
-                    int destCol = destStartColumn + colOffset;
+                    // Convert to absolute references.
+                    string absFormula = ConvertFormulaToAbsolute(srcFormula);
 
-                    Cell srcCell = sheet.Cells[srcRow, srcCol];
-                    Cell destCell = sheet.Cells[destRow, destCol];
-
-                    // Use the built‑in Copy method to handle formulas, values, and formatting correctly
-                    srcCell.Copy(destCell);
+                    // Place the converted formula into the destination cell.
+                    Cell destCell = srcCells[destFirstRow + r, destFirstCol + c];
+                    destCell.Formula = absFormula;
+                }
+                else
+                {
+                    // If there is no formula, just copy the value.
+                    Cell destCell = srcCells[destFirstRow + r, destFirstCol + c];
+                    destCell.PutValue(srcCell.Value);
                 }
             }
+        }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+        // -----------------------------------------------------------------
+        // 4. Save the result.
+        // -----------------------------------------------------------------
+        string outputPath = "output.xlsx";
+        workbook.Save(outputPath, SaveFormat.Xlsx);
+        Console.WriteLine($"Formulas copied with absolute references and saved to '{outputPath}'.");
     }
 }

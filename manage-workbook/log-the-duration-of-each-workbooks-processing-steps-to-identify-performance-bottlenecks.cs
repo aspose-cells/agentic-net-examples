@@ -1,126 +1,95 @@
-// Title: Measure and log each processing step (load, calculate formulas, auto‑fit columns, save) of an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: how to benchmark workbook loading time with Aspose.Cells in C# | C# code to time formula calculation in an Aspose.Cells workbook | measure auto‑fit column performance using Aspose.Cells .NET | log Excel file save duration with Aspose.Cells library | profile Aspose.Cells workbook processing steps in a .NET application
-// Tags: Aspose.Cells workbook load timing | Aspose.Cells formula calculation performance | Aspose.Cells auto‑fit columns duration | Aspose.Cells workbook save latency | C# Stopwatch performance logging for Excel files
+// Title: Log load, processing, and save durations for each Excel workbook using Aspose.Cells in C#
+// Common Searches: how to record load, processing, and save times for Excel files with Aspose.Cells in C# | using Stopwatch to profile workbook operations in Aspose.Cells C# example | log performance metrics of formula calculation and auto‑fit columns in Aspose.Cells | measure individual step durations when processing multiple .xlsx files with Aspose.Cells | create a processing log for batch Excel workbook conversion using Aspose.Cells C#
+// Tags: measure workbook load time Aspose.Cells | log Excel processing duration C# | benchmark workbook save performance Aspose.Cells | track formula calculation timing Aspose.Cells | auto‑fit column execution time Aspose.Cells | batch workbook performance logging Aspose.Cells
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using Aspose.Cells;
 
-// The example demonstrates how to use Aspose.Cells in C# to load an Excel workbook, calculate its formulas, auto‑fit columns, and save the result while measuring each operation with Stopwatch. It logs the elapsed milliseconds for loading, formula calculation, column auto‑fit, and saving, and includes error handling for missing files, password‑protected workbooks, and I/O issues.
+// The WorkbookProcessor iterates over .xlsx files, uses Stopwatch to capture elapsed milliseconds for loading, recalculating formulas, auto‑fitting columns, and saving each workbook, and writes these timings to a log file for performance analysis.
 class WorkbookProcessor
 {
-    // Process a workbook and log the duration of each step
-    public static void ProcessWorkbook(string inputPath, string outputPath)
+    // Path to folder containing workbooks to process
+    private readonly string _inputFolder;
+    // Path to folder where processed workbooks will be saved
+    private readonly string _outputFolder;
+    // Path to log file
+    private readonly string _logFilePath;
+
+    public WorkbookProcessor(string inputFolder, string outputFolder, string logFilePath)
     {
-        // Verify input file exists
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: Input file not found – \"{inputPath}\"");
-            return;
-        }
+        _inputFolder = inputFolder;
+        _outputFolder = outputFolder;
+        _logFilePath = logFilePath;
+    }
 
-        Workbook workbook = null;
+    public void ProcessAll()
+    {
+        // Ensure output folder exists
+        Directory.CreateDirectory(_outputFolder);
+        // Initialize log file
+        File.WriteAllText(_logFilePath, $"Workbook processing log - {DateTime.Now}\r\n\r\n");
 
-        // Load workbook with error handling (e.g., password‑protected files)
-        try
+        // Get all Excel files in the input folder
+        var files = Directory.GetFiles(_inputFolder, "*.xlsx");
+        foreach (var filePath in files)
         {
-            Stopwatch swLoad = Stopwatch.StartNew();
-            // LOAD_WORKBOOK rule
-            workbook = new Workbook(inputPath);
-            swLoad.Stop();
-            Console.WriteLine($"Load time: {swLoad.ElapsedMilliseconds} ms");
-        }
-        catch (CellsException ex)
-        {
-            // Aspose.Cells may throw a generic CellsException for password‑protected files
-            if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                Console.WriteLine("Error: The workbook is password protected. Provide a valid password.");
-            }
-            else
-            {
-                Console.WriteLine($"Error loading workbook: {ex.Message}");
-            }
-            return;
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return;
-        }
-
-        // Ensure workbook was loaded before proceeding
-        if (workbook == null)
-        {
-            Console.WriteLine("Error: Workbook could not be loaded.");
-            return;
-        }
-
-        // Calculate formulas
-        try
-        {
-            Stopwatch swCalc = Stopwatch.StartNew();
-            workbook.CalculateFormula();
-            swCalc.Stop();
-            Console.WriteLine($"Formula calculation time: {swCalc.ElapsedMilliseconds} ms");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error during formula calculation: {ex.Message}");
-        }
-
-        // Auto-fit columns (example of an additional processing step)
-        try
-        {
-            Stopwatch swAutoFit = Stopwatch.StartNew();
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.AutoFitColumns();
-            swAutoFit.Stop();
-            Console.WriteLine($"Auto-fit columns time: {swAutoFit.ElapsedMilliseconds} ms");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error during auto‑fit columns: {ex.Message}");
-        }
-
-        // Ensure output directory exists
-        try
-        {
-            string outDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
-            {
-                Directory.CreateDirectory(outDir);
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error preparing output directory: {ex.Message}");
-            return;
-        }
-
-        // Save workbook
-        try
-        {
-            Stopwatch swSave = Stopwatch.StartNew();
-            // SAVE_WORKBOOK rule
-            workbook.Save(outputPath);
-            swSave.Stop();
-            Console.WriteLine($"Save time: {swSave.ElapsedMilliseconds} ms");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error saving workbook: {ex.Message}");
+            ProcessSingleWorkbook(filePath);
         }
     }
 
-    static void Main(string[] args)
+    private void ProcessSingleWorkbook(string inputFilePath)
     {
-        // Example usage
-        string inputFile = "input.xlsx";
-        string outputFile = "output.xlsx";
+        var fileName = Path.GetFileName(inputFilePath);
+        var outputFilePath = Path.Combine(_outputFolder, fileName);
 
-        // Process the workbook and log durations
-        ProcessWorkbook(inputFile, outputFile);
+        // Stopwatch for loading
+        var swLoad = Stopwatch.StartNew();
+        // --- Load workbook (use provided load rule) ---
+        var workbook = new Workbook(inputFilePath);
+        swLoad.Stop();
+
+        // Stopwatch for processing (example: calculate formulas, auto-fit columns)
+        var swProcess = Stopwatch.StartNew();
+        // --- Example processing steps ---
+        workbook.CalculateFormula();                     // Recalculate all formulas
+        foreach (Worksheet sheet in workbook.Worksheets) // Auto-fit columns for each sheet
+        {
+            sheet.AutoFitColumns();
+        }
+        swProcess.Stop();
+
+        // Stopwatch for saving
+        var swSave = Stopwatch.StartNew();
+        // --- Save workbook (use provided save rule) ---
+        workbook.Save(outputFilePath);
+        swSave.Stop();
+
+        // Log durations
+        var logEntry = $"File: {fileName}\r\n" +
+                       $"  Load Time:    {swLoad.ElapsedMilliseconds} ms\r\n" +
+                       $"  Process Time: {swProcess.ElapsedMilliseconds} ms\r\n" +
+                       $"  Save Time:    {swSave.ElapsedMilliseconds} ms\r\n\r\n";
+
+        File.AppendAllText(_logFilePath, logEntry);
+    }
+}
+
+// Example usage
+class Program
+{
+    static void Main()
+    {
+        // Adjust paths as needed
+        string inputFolder = @"C:\Workbooks\Input";
+        string outputFolder = @"C:\Workbooks\Output";
+        string logFile = @"C:\Workbooks\processing_log.txt";
+
+        var processor = new WorkbookProcessor(inputFolder, outputFolder, logFile);
+        processor.ProcessAll();
+
+        Console.WriteLine("Processing completed. Check the log file for duration details.");
     }
 }

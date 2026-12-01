@@ -1,7 +1,6 @@
-// Title: Set a maximum row height after auto‑fitting rows using Aspose.Cells for .NET (C#)
-// AI Prompts: Auto‑fit all rows in a worksheet then limit any row height to 30 points with Aspose.Cells in C#. | Apply text wrapping to a cell, auto‑fit rows, and enforce a custom maximum row height before saving the workbook using Aspose.Cells.
-// Common Searches: Aspose.Cells C# how to cap row height after autofit rows | prevent Excel rows from expanding too much when using AutoFitRows in Aspose.Cells | set a maximum row height limit in a generated workbook with Aspose.Cells for .NET | C# Aspose.Cells set row height ceiling after auto‑fitting rows
-// Tags: post‑autofit row height cap Aspose.Cells | configure row height ceiling .NET Excel | cell wrap with row height restriction Aspose.Cells | excel row height cap C#
+// Title: C# – Set a maximum row height after AutoFitRows to prevent overly tall rows with Aspose.Cells
+// Common Searches: how to restrict row height after calling AutoFitRows in Aspose.Cells for .NET | Aspose.Cells C# limit row height when text wrapping creates tall rows | set maximum row height programmatically after auto‑fit rows in Excel using Aspose.Cells | prevent rows from expanding beyond a certain height after AutoFitRows in C# | apply custom row height cap after AutoFitRows with Aspose.Cells .NET
+// Tags: auto‑fit rows with maximum height Aspose.Cells | c# limit row height Aspose.Cells | enforce row height cap after AutoFitRows | wrap text and cap row height Aspose.Cells | custom row height constraint Aspose.Cells .NET
 
 using System;
 using System.IO;
@@ -9,59 +8,78 @@ using Aspose.Cells;
 
 namespace AsposeCellsExample
 {
-    // Creates a workbook, adds short and long wrapped text, auto‑fits all rows, then caps any row height exceeding 30 points before saving to output.xlsx.
+    // The example loads or creates a workbook, writes short and long text, enables text wrapping for the long cell, auto‑fits all rows, then iterates through each row to enforce a maximum height of 30 points before saving the file.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook (or load an existing one if needed)
-                Workbook workbook = new Workbook(); // For loading: new Workbook("input.xlsx")
+                // Load existing workbook if present; otherwise create a new one
+                Workbook workbook;
+                string inputPath = "input.xlsx";
 
-                // Get the first worksheet
+                if (File.Exists(inputPath))
+                {
+                    try
+                    {
+                        workbook = new Workbook(inputPath);
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Failed to load '{inputPath}': {ex.Message}");
+                        workbook = new Workbook();
+                    }
+                }
+                else
+                {
+                    workbook = new Workbook();
+                }
+
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // Populate sample data that may cause tall rows
+                // Sample data
                 sheet.Cells["A1"].PutValue("Short text");
-                sheet.Cells["A2"].PutValue("This is a very long text that will wrap and potentially make the row height very large when auto‑fitted.");
+                sheet.Cells["A2"].PutValue("This is a very long text that will normally cause the row to become very tall when auto‑fitted.");
 
-                // Enable text wrapping for the long text cell
-                Style style = sheet.Cells["A2"].GetStyle();
-                style.IsTextWrapped = true;
-                sheet.Cells["A2"].SetStyle(style);
+                // Enable text wrapping for the long cell
+                Style wrapStyle = sheet.Cells["A2"].GetStyle();
+                wrapStyle.IsTextWrapped = true; // Correct property name
+                sheet.Cells["A2"].SetStyle(wrapStyle);
 
-                // Define a custom maximum row height (in points)
-                double maxRowHeight = 30.0; // Adjust as needed
+                // Maximum allowed row height (points)
+                double maxRowHeight = 30.0;
 
-                // Auto‑fit all rows in the worksheet
+                // Auto‑fit rows based on content
                 sheet.AutoFitRows();
 
-                // Enforce the maximum row height
-                foreach (Row row in sheet.Cells.Rows)
+                // Enforce maximum height
+                int lastRow = sheet.Cells.MaxDataRow;
+                for (int i = 0; i <= lastRow; i++)
                 {
+                    Row row = sheet.Cells.Rows[i];
                     if (row.Height > maxRowHeight)
                     {
                         row.Height = maxRowHeight;
+                        // Setting Height automatically marks the row as having a custom height
                     }
                 }
 
-                // Prepare output path and ensure directory exists
-                string outputPath = "output.xlsx";
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
                 // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+                string outputPath = "output.xlsx";
+                try
+                {
+                    workbook.Save(outputPath);
+                    Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to save workbook: {ex.Message}");
+                }
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
             }
         }
     }

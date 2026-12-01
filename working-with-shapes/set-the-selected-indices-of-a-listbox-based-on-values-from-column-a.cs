@@ -1,149 +1,92 @@
-// Title: Select ListBox items in C# by matching values from column A of an Excel workbook using Aspose.Cells
-// AI Prompts: Write C# code that loads an .xlsx file with Aspose.Cells, iterates through each non‑empty cell in column A, and marks the matching entries as selected in a ListBox‑like collection. | Update the selection routine to perform case‑insensitive matching and correctly handle duplicate values when syncing Excel column A data with ListBox items. | Create a console utility that accepts an Excel file path as a command‑line argument, uses Aspose.Cells to read column A, and outputs the indices of ListBox items that match the spreadsheet values.
-// Common Searches: c# aspose.cells read column a and select matching items in a listbox control | how to sync excel column values with listbox selections in a .net console application | select multiple items in a ListBox based on values from an xlsx file using Aspose.Cells
-// Tags: Aspose.Cells read column A from XLSX | C# select ListBox items by matching Excel values | listbox selection based on spreadsheet data | console app Excel to ListBox synchronization | case-insensitive matching ListBox Aspose.Cells
+// Title: Set the SelectedIndex of an Aspose.Cells ListBox shape from values in column A using C#
+// Common Searches: Aspose.Cells C# set ListBox selected item from worksheet range | programmatically select a ListBox entry by matching a cell value in Aspose.Cells | bind a ListBox to column A and set SelectedIndex with Aspose.Cells .NET | retrieve index of a target value in an Aspose.Cells ListBox shape | C# Aspose.Cells ListBox InputRange selection based on worksheet data
+// Tags: Aspose.Cells ListBox SelectedIndex | Aspose.Cells ListBox InputRange binding | C# set ListBox selection from worksheet | Aspose.Cells populate ListBox from column A | Aspose.Cells workbook shape selection
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+namespace ListBoxSelectionDemo
 {
-    // Minimal ListBox replacement for console applications
-    // Loads an Excel workbook with Aspose.Cells, walks down column A until a blank cell, finds exact (or case‑insensitive) matches in a SimpleListBox, and marks those indices as selected.
-    public class SimpleListBox
+    // The example creates a workbook, fills cells A2:A7 with department names, adds a ListBox shape bound to that range, searches for a target value (e.g., "MIS"), calculates its zero‑based position within the range, assigns that position to the ListBox's SelectedIndex property, and saves the workbook.
+    class Program
     {
-        public List<string> Items { get; } = new List<string>();
-        private readonly HashSet<int> _selectedIndices = new HashSet<int>();
-
-        public const int NoMatches = -1;
-
-        // Finds the exact string in Items and returns its index or NoMatches
-        public int FindStringExact(string value)
+        static void Main(string[] args)
         {
-            for (int i = 0; i < Items.Count; i++)
+            // Path to save the generated workbook
+            const string outputPath = "ListBoxSelectionDemo.xlsx";
+
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
+
+            // ------------------------------------------------------------
+            // 1. Populate column A with sample data (A2:A7)
+            // ------------------------------------------------------------
+            string[] sampleValues = { "Sales", "Finance", "MIS", "R&D", "Marketing", "HR" };
+            for (int i = 0; i < sampleValues.Length; i++)
             {
-                if (string.Equals(Items[i], value, StringComparison.Ordinal))
-                    return i;
+                // Row index is 1‑based for Excel, so start at row 2 (index 1)
+                cells[i + 1, 0].PutValue(sampleValues[i]); // column 0 = "A"
             }
-            return NoMatches;
-        }
 
-        // Marks the item at index as selected
-        public void SetSelected(int index, bool selected)
-        {
-            if (selected)
-                _selectedIndices.Add(index);
+            // ------------------------------------------------------------
+            // 2. Add a ListBox shape and configure it
+            // ------------------------------------------------------------
+            // Parameters: topRow, top (pixel offset), leftColumn, left (pixel offset), height (px), width (px)
+            ListBox listBox = sheet.Shapes.AddListBox(1, 0, 0, 0, 120, 200);
+            listBox.Placement = PlacementType.FreeFloating;
+            listBox.InputRange = "A2:A7";          // Bind the list box to the values we just added
+            listBox.LinkedCell = "B1";             // Cell that will receive the selected value
+            listBox.SelectionType = SelectionType.Single; // Single selection for this demo
+            listBox.Title = "Department List";
+
+            // ------------------------------------------------------------
+            // 3. Determine which items should be selected based on column A
+            // ------------------------------------------------------------
+            // Example scenario: select the item whose text equals a target value.
+            // In a real scenario the target values could come from another source.
+            string targetValue = "MIS";
+
+            // Find the zero‑based index of the target value within the input range.
+            // The input range starts at row 2 (Excel row index 2, zero‑based 1).
+            int startRow = 2; // Excel row number where the input range begins
+            int selectedIndex = -1; // -1 means not found
+
+            for (int i = 0; i < sampleValues.Length; i++)
+            {
+                if (string.Equals(sampleValues[i], targetValue, StringComparison.OrdinalIgnoreCase))
+                {
+                    selectedIndex = i; // zero‑based index relative to the input range
+                    break;
+                }
+            }
+
+            if (selectedIndex >= 0)
+            {
+                // Set the selected index on the ListBox.
+                // SelectedIndex is zero‑based, matching the index we calculated.
+                listBox.SelectedIndex = selectedIndex;
+                Console.WriteLine($"Selected \"{targetValue}\" at index {selectedIndex}.");
+            }
             else
-                _selectedIndices.Remove(index);
-        }
-
-        // Clears all selections
-        public void ClearSelected()
-        {
-            _selectedIndices.Clear();
-        }
-
-        // Returns the currently selected items
-        public IEnumerable<string> GetSelectedItems()
-        {
-            foreach (int idx in _selectedIndices)
             {
-                if (idx >= 0 && idx < Items.Count)
-                    yield return Items[idx];
+                Console.WriteLine($"Value \"{targetValue}\" not found in column A. No selection applied.");
             }
-        }
-    }
 
-    // Handles selection of ListBox items based on Excel column A values
-    public class ListBoxSelector
-    {
-        private readonly SimpleListBox _listBox;
-        private readonly string _excelFilePath;
-
-        public ListBoxSelector(SimpleListBox listBox, string excelFilePath)
-        {
-            _listBox = listBox;
-            _excelFilePath = excelFilePath;
-        }
-
-        public void SelectItemsFromColumnA()
-        {
+            // ------------------------------------------------------------
+            // 4. Save the workbook
+            // ------------------------------------------------------------
             try
             {
-                // Verify that the Excel file exists
-                if (!File.Exists(_excelFilePath))
-                {
-                    Console.WriteLine($"Error: File not found - {_excelFilePath}");
-                    return;
-                }
-
-                // Load the workbook from the specified file
-                Workbook workbook = new Workbook(_excelFilePath);
-
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-                Cells cells = sheet.Cells;
-
-                // Clear any previous selections
-                _listBox.ClearSelected();
-
-                // Iterate through column A until a blank cell is encountered
-                int row = 0;
-                while (true)
-                {
-                    Cell cell = cells[row, 0];
-                    // Stop when the cell is null, has a null value, or its string representation is empty/whitespace
-                    if (cell == null ||
-                        cell.Type == CellValueType.IsNull ||
-                        string.IsNullOrWhiteSpace(cell.StringValue))
-                    {
-                        break;
-                    }
-
-                    string cellValue = cell.StringValue?.Trim();
-                    if (!string.IsNullOrEmpty(cellValue))
-                    {
-                        int index = _listBox.FindStringExact(cellValue);
-                        if (index != SimpleListBox.NoMatches)
-                        {
-                            _listBox.SetSelected(index, true);
-                        }
-                    }
-
-                    row++;
-                }
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Exception during selection: {ex.Message}");
-            }
-        }
-    }
-
-    // Console application entry point
-    public static class Program
-    {
-        [STAThread]
-        public static void Main()
-        {
-            // Initialize a simple ListBox with sample items
-            var listBox = new SimpleListBox();
-            listBox.Items.AddRange(new[] { "Apple", "Banana", "Cherry", "Date", "Elderberry" });
-
-            // Path to the Excel file containing values in column A
-            string excelPath = @"C:\Data\Values.xlsx";
-
-            // Perform selection based on Excel data
-            var selector = new ListBoxSelector(listBox, excelPath);
-            selector.SelectItemsFromColumnA();
-
-            // Output selected items
-            Console.WriteLine("Selected items:");
-            foreach (var item in listBox.GetSelectedItems())
-            {
-                Console.WriteLine($"- {item}");
+                Console.WriteLine("Error saving workbook: " + ex.Message);
             }
         }
     }

@@ -1,70 +1,87 @@
 // Title: Save each worksheet of an Excel workbook as a separate HTML file with gridlines using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells export each worksheet to individual HTML files while keeping gridlines | How to generate separate HTML pages for every sheet in an Excel file using Aspose.Cells .NET | Aspose.Cells HtmlSaveOptions ExportGridLines true for multiple worksheets in C# | Iterate workbook worksheets and save them as HTML with safe filenames in .NET | Preserve Excel gridlines when converting worksheets to HTML with Aspose.Cells
-// Tags: Aspose.Cells HtmlSaveOptions ExportActiveWorksheetOnly | export worksheet to HTML with gridlines Aspose.Cells | generate separate HTML files per worksheet C# | sanitize worksheet name for file system Aspose.Cells | batch convert Excel sheets to HTML Aspose.Cells
+// Common Searches: C# Aspose.Cells loop through worksheets and export each to HTML with gridlines | How to generate individual HTML files for every sheet in an Excel file using Aspose.Cells | Saving Excel worksheets as separate HTML pages while preserving gridlines in .NET | Aspose.Cells HtmlSaveOptions ExportActiveWorksheetOnly example for multiple sheets | Create safe filenames for worksheet HTML export in C# Aspose.Cells
+// Tags: export worksheet to HTML Aspose.Cells | HtmlSaveOptions ExportGridLines | batch convert Excel sheets to HTML C# | set active worksheet index Aspose.Cells | sanitize worksheet name for file system C# | save each sheet as separate HTML file Aspose | create output directory for HTML exports .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The C# program loads an Excel workbook, creates an output folder, iterates through all worksheets, sets each as the active sheet, and saves it as an individual HTML file with gridlines enabled via HtmlSaveOptions, using a helper method to generate safe file names.
+class Program
 {
-    // The example loads an Excel workbook, iterates through all worksheets, sets each as the active sheet, configures HtmlSaveOptions to export only the active worksheet and include gridlines, creates a file‑system‑safe HTML filename from the worksheet name, and saves each sheet as an individual HTML file while logging the process.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main()
-        {
-            const string inputPath = "input.xlsx";
+        // Determine the input workbook path.
+        string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
 
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file not found at '{inputPath}'.");
+            return;
+        }
+
+        // Load the workbook.
+        Workbook workbook;
+        try
+        {
+            workbook = new Workbook(inputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading workbook: {ex.Message}");
+            return;
+        }
+
+        // Create an output directory for the HTML files.
+        string outputDir = "HtmlSheets";
+        try
+        {
+            Directory.CreateDirectory(outputDir);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error creating output directory '{outputDir}': {ex.Message}");
+            return;
+        }
+
+        // Iterate through each worksheet and save it as an individual HTML file.
+        for (int i = 0; i < workbook.Worksheets.Count; i++)
+        {
+            Worksheet sheet = workbook.Worksheets[i];
+            string sheetName = sheet.Name;
+            string safeSheetName = GetSafeFileName(sheetName);
+            string outputPath = Path.Combine(outputDir, $"{safeSheetName}.html");
+
+            // Configure HTML save options.
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
+                ExportActiveWorksheetOnly = true,
+                ExportGridLines = true
+            };
+
+            // Set the current worksheet as the active one before saving.
+            workbook.Worksheets.ActiveSheetIndex = i;
 
             try
             {
-                // Load the workbook from the file
-                Workbook workbook = new Workbook(inputPath);
-
-                // Iterate over a snapshot of worksheet indices to avoid collection-modification issues
-                int sheetCount = workbook.Worksheets.Count;
-                for (int i = 0; i < sheetCount; i++)
-                {
-                    Worksheet sheet = workbook.Worksheets[i];
-
-                    // Set the current worksheet as the active one
-                    workbook.Worksheets.ActiveSheetIndex = sheet.Index;
-
-                    // Configure HTML save options for the active sheet
-                    HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
-                    {
-                        ExportActiveWorksheetOnly = true,
-                        ExportGridLines = true
-                    };
-
-                    // Build a safe file name based on the worksheet name
-                    string fileName = MakeSafeFileName(sheet.Name) + ".html";
-
-                    // Save the active worksheet as an individual HTML file
-                    workbook.Save(fileName, htmlOptions);
-                    Console.WriteLine($"Saved sheet '{sheet.Name}' to '{fileName}'.");
-                }
+                // Save using the overload that accepts SaveOptions.
+                workbook.Save(outputPath, htmlOptions);
+                Console.WriteLine($"Worksheet '{sheetName}' saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Error saving worksheet '{sheetName}': {ex.Message}");
             }
         }
+    }
 
-        // Helper method to replace invalid filename characters with an underscore
-        static string MakeSafeFileName(string name)
+    // Helper method to replace invalid filename characters.
+    private static string GetSafeFileName(string name)
+    {
+        foreach (char c in Path.GetInvalidFileNameChars())
         {
-            foreach (char invalidChar in Path.GetInvalidFileNameChars())
-            {
-                name = name.Replace(invalidChar, '_');
-            }
-            return name;
+            name = name.Replace(c, '_');
         }
+        return name;
     }
 }

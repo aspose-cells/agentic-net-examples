@@ -1,131 +1,115 @@
-// Title: Convert an Excel workbook to HTML with Aspose.Cells and add a client‑side column‑sorting script in C#
-// AI Prompts: Write C# code that loads an .xlsx file using Aspose.Cells, saves it as HTML with HtmlSaveOptions (embedding images as Base64), and writes the file to disk. | Implement a helper method that reads the generated HTML, finds the closing </body> tag case‑insensitively, and injects a JavaScript block that enables click‑to‑sort on all table columns, appending the script if the tag is absent. | Provide a lightweight JavaScript snippet that attaches click handlers to <th> elements to sort their column in ascending or descending order.
-// Common Searches: how to export Excel to HTML with Aspose.Cells and include a custom JavaScript sorter | c# inject JavaScript into Aspose.Cells generated HTML before the closing body tag | Aspose.Cells HtmlSaveOptions embed images as base64 and add client side table sorting | add click to sort functionality to tables in HTML produced from an Excel workbook using C# | save workbook as HTML then programmatically insert a script for column sorting
-// Tags: Aspose.Cells HTML export with custom script | C# inject JavaScript into generated HTML | Excel to HTML conversion base64 images | client‑side table column sorter JavaScript | post‑process Aspose.Cells HTML output
+// Title: Convert Excel workbook to HTML with Aspose.Cells and embed client‑side JavaScript for sortable columns (C#)
+// Common Searches: how to export an .xlsx file to HTML with Aspose.Cells and include custom JavaScript for column sorting | C# Aspose.Cells HTML export inject JavaScript before </head> tag | add client side table sorting to HTML generated from Excel using Aspose.Cells .NET | Aspose.Cells save workbook as HTML and embed sortable table script | inject JavaScript into Aspose.Cells HTML output for interactive column headers
+// Tags: Aspose.Cells HtmlSaveOptions with custom script | C# generate sortable HTML table from Excel workbook | inject JavaScript into Aspose.Cells HTML output | client‑side column sorting for exported Excel HTML | HTML export of .xlsx with interactive table headers
 
 using System;
 using System.IO;
+using System.Text;
 using Aspose.Cells;
 
-// The example loads an Excel file with Aspose.Cells, saves it as an HTML document using HtmlSaveOptions that embed images as Base64, and then reads the HTML file to inject a JavaScript snippet before the closing </body> tag (or appends it if the tag is missing). The injected script adds click‑to‑sort behavior to every table column, providing interactive sorting in the generated HTML.
+// The example loads an existing .xlsx file with Aspose.Cells, saves it to HTML using HtmlSaveOptions into a memory stream, converts the stream to a UTF‑8 string, defines a JavaScript function that sorts table rows when header cells are clicked, inserts the script before the closing </head> tag (or appends it if the tag is missing), and writes the final HTML file. It includes file‑existence checks and generic exception handling.
 class ExcelToHtmlWithSorting
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.html";
+
         try
         {
-            string inputPath = "Input.xlsx";
-            string outputPath = "Output.html";
-
-            // Ensure the input file exists before loading
+            // Verify that the source Excel file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
+                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
                 return;
             }
 
-            // Load the Excel workbook
+            // Load the source Excel workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Configure HTML save options (without CustomScripts)
-            HtmlSaveOptions saveOptions = new HtmlSaveOptions
+            // Configure HTML save options
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
+
+            // Save the workbook to a memory stream first
+            using (MemoryStream ms = new MemoryStream())
             {
-                ExportActiveWorksheetOnly = false,   // Export entire workbook
-                ExportImagesAsBase64 = true          // Embed images as Base64
-            };
+                workbook.Save(ms, htmlOptions);
+                ms.Position = 0;
 
-            // Save the workbook as HTML
-            workbook.Save(outputPath, saveOptions);
-            Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
+                // Convert the generated HTML to a string
+                string htmlContent = Encoding.UTF8.GetString(ms.ToArray());
 
-            // Inject sorting script into the generated HTML
-            InjectSortingScript(outputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
-    }
-
-    // Inserts the JavaScript snippet before the closing </body> tag
-    private static void InjectSortingScript(string htmlPath)
-    {
-        try
-        {
-            if (!File.Exists(htmlPath))
-            {
-                Console.WriteLine($"HTML file '{htmlPath}' not found for script injection.");
-                return;
-            }
-
-            string htmlContent = File.ReadAllText(htmlPath);
-            string script = GetSortingScript();
-
-            // Find the closing </body> tag (case‑insensitive) and insert the script before it
-            int bodyCloseIndex = htmlContent.LastIndexOf("</body>", StringComparison.OrdinalIgnoreCase);
-            if (bodyCloseIndex >= 0)
-            {
-                htmlContent = htmlContent.Insert(bodyCloseIndex, script + Environment.NewLine);
-                File.WriteAllText(htmlPath, htmlContent);
-                Console.WriteLine("Sorting script injected into HTML.");
-            }
-            else
-            {
-                // If </body> not found, append the script at the end
-                File.AppendAllText(htmlPath, Environment.NewLine + script);
-                Console.WriteLine("Sorting script appended to HTML (no </body> tag found).");
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to inject sorting script: {ex.Message}");
-        }
-    }
-
-    // Returns a JavaScript snippet that adds click‑to‑sort functionality to all tables
-    private static string GetSortingScript()
-    {
-        return @"
+                // JavaScript for interactive column sorting
+                string sortingScript = @"
 <script type='text/javascript'>
-// Simple table column sorter
-document.addEventListener('DOMContentLoaded', function () {
-    var tables = document.querySelectorAll('table');
-    tables.forEach(function (table) {
-        var headers = table.querySelectorAll('th');
-        headers.forEach(function (header, index) {
-            header.style.cursor = 'pointer';
-            header.addEventListener('click', function () {
-                sortTableByColumn(table, index);
-            });
-        });
-    });
-});
-
-function sortTableByColumn(table, columnIndex) {
-    var tbody = table.tBodies[0];
-    var rows = Array.from(tbody.querySelectorAll('tr'));
-
-    var asc = table.getAttribute('data-sort-dir') !== 'asc';
-    table.setAttribute('data-sort-dir', asc ? 'asc' : 'desc');
-
-    rows.sort(function (a, b) {
-        var aText = a.cells[columnIndex].textContent.trim();
-        var bText = b.cells[columnIndex].textContent.trim();
-
-        var aNum = parseFloat(aText.replace(/[^0-9.-]+/g, ''));
-        var bNum = parseFloat(bText.replace(/[^0-9.-]+/g, ''));
-
-        if (!isNaN(aNum) && !isNaN(bNum)) {
-            return asc ? aNum - bNum : bNum - aNum;
+function sortTable(colIndex) {
+    var table = document.getElementsByTagName('table')[0];
+    var rows, switching, i, x, y, shouldSwitch, dir = 'asc', switchcount = 0;
+    switching = true;
+    while (switching) {
+        switching = false;
+        rows = table.rows;
+        for (i = 1; i < (rows.length - 1); i++) {
+            shouldSwitch = false;
+            x = rows[i].getElementsByTagName('TD')[colIndex];
+            y = rows[i + 1].getElementsByTagName('TD')[colIndex];
+            if (dir == 'asc') {
+                if (x.innerHTML.toLowerCase() > y.innerHTML.toLowerCase()) {
+                    shouldSwitch = true;
+                    break;
+                }
+            } else if (dir == 'desc') {
+                if (x.innerHTML.toLowerCase() < y.innerHTML.toLowerCase()) {
+                    shouldSwitch = true;
+                    break;
+                }
+            }
         }
-
-        return asc ? aText.localeCompare(bText) : bText.localeCompare(aText);
-    });
-
-    rows.forEach(function (row) {
-        tbody.appendChild(row);
-    });
+        if (shouldSwitch) {
+            rows[i].parentNode.insertBefore(rows[i + 1], rows[i]);
+            switching = true;
+            switchcount++;
+        } else {
+            if (switchcount == 0 && dir == 'asc') {
+                dir = 'desc';
+                switching = true;
+            }
+        }
+    }
 }
+
+// Attach click events to header cells after the document loads
+document.addEventListener('DOMContentLoaded', function () {
+    var headers = document.getElementsByTagName('th');
+    for (let i = 0; i < headers.length; i++) {
+        headers[i].style.cursor = 'pointer';
+        headers[i].addEventListener('click', (function (index) {
+            return function () { sortTable(index); };
+        })(i));
+    }
+});
 </script>";
+
+                // Insert the script just before the closing </head> tag; if not found, append at the end
+                int headCloseIndex = htmlContent.IndexOf("</head>", StringComparison.OrdinalIgnoreCase);
+                if (headCloseIndex >= 0)
+                {
+                    htmlContent = htmlContent.Insert(headCloseIndex, sortingScript);
+                }
+                else
+                {
+                    htmlContent += sortingScript;
+                }
+
+                // Write the final HTML to the output file
+                File.WriteAllText(outputPath, htmlContent, Encoding.UTF8);
+                Console.WriteLine($"HTML file with sorting script saved to '{outputPath}'.");
+            }
+        }
+        catch (Exception ex)
+        {
+            // Catch any unexpected exceptions to prevent the program from crashing
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

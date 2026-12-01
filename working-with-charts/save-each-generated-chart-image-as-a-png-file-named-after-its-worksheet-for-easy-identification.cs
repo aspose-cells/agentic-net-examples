@@ -1,57 +1,104 @@
-// Title: Export Excel worksheet charts to PNG files named after each worksheet using Aspose.Cells for .NET
-// AI Prompts: Write C# code that opens an Excel workbook with Aspose.Cells, loops through each worksheet, and saves every chart as a PNG file whose name is derived from the worksheet title, adding an index when a sheet has more than one chart. | Show a robust C# example that checks for the source .xlsx file, catches errors, and uses Aspose.Cells to generate PNG images for all charts while creating unique filenames per worksheet.
-// Common Searches: C# Aspose.Cells save each chart from an Excel file as a separate PNG using worksheet names | How to export multiple charts on one sheet to PNG with distinct filenames in .NET | Aspose.Cells generate PNG images for all charts in a workbook programmatically | Create unique image files for Excel charts based on sheet name in C# | Iterate over worksheets and export charts to PNG with Aspose.Cells example
-// Tags: Aspose.Cells export chart to PNG | chart image naming by worksheet | C# iterate workbook charts | multiple chart PNG export Aspose.Cells | dynamic filename generation for Excel chart images
+// Title: Export each worksheet's charts to high‑resolution PNG files named after the sheet using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells export each worksheet chart to separate PNG file with sheet name | How to save Excel chart images as 300 dpi PNG using Aspose.Cells .NET | Generate PNG images for all charts in a workbook and include worksheet name in filename | Aspose.Cells chart.ToImage high resolution PNG per worksheet example | Command‑line tool to extract charts from Excel to PNG with Aspose.Cells
+// Tags: chart export to PNG Aspose.Cells | worksheet iteration for chart extraction .NET | high‑resolution chart image options C# | safe filename generation for Excel sheet names | batch chart image generation Aspose.Cells
 
-using Aspose.Cells;
-using Aspose.Cells.Charts;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Charts;
+using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing; // For ImageType enum
 
-// The sample verifies that 'input.xlsx' exists, loads it with Aspose.Cells, iterates through every worksheet and each chart on those sheets, and uses Chart.ToImage to export each chart as a PNG file named after its worksheet (appending an index when a sheet contains several charts). It logs each export and handles exceptions gracefully.
-class Program
+namespace AsposeCellsChartExport
 {
-    static void Main()
+    // The console application validates command‑line arguments, loads an Excel workbook with Aspose.Cells, creates the output folder, and iterates through every worksheet. For each chart it builds a safe filename that combines the worksheet name and chart index, configures ImageOrPrintOptions for 300 dpi PNG output, and calls chart.ToImage to save the chart as a high‑resolution PNG file. Progress and errors are logged, and the workbook is disposed after processing.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Validate input arguments
+            if (args.Length < 1)
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine("Usage: AsposeCellsChartExport <input_excel_file_path> [output_directory]");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            string inputPath = args[0];
+            string outputDir = args.Length >= 2 ? args[1] : Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory();
 
-            // Iterate through all worksheets in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            if (!File.Exists(inputPath))
             {
-                int chartIndex = 0; // counter for multiple charts on the same sheet
-
-                // Iterate through all charts on the current worksheet
-                foreach (Chart chart in sheet.Charts)
-                {
-                    // Build the PNG file name using the worksheet name (and index if needed)
-                    string fileName = chartIndex == 0
-                        ? $"{sheet.Name}.png"
-                        : $"{sheet.Name}_{chartIndex}.png";
-
-                    // Export the chart to a PNG image
-                    chart.ToImage(fileName);
-
-                    Console.WriteLine($"Chart exported to '{fileName}'.");
-                    chartIndex++;
-                }
+                Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
+                return;
             }
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+
+            Workbook workbook = null;
+            try
+            {
+                // Load the workbook
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Workbook \"{Path.GetFileName(inputPath)}\" loaded successfully.");
+
+                // Ensure output directory exists
+                Directory.CreateDirectory(outputDir);
+
+                // Iterate through each worksheet
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    string sheetName = sheet.Name;
+                    int chartCount = sheet.Charts.Count;
+
+                    if (chartCount == 0)
+                    {
+                        Console.WriteLine($"Worksheet \"{sheetName}\" contains no charts. Skipping.");
+                        continue;
+                    }
+
+                    Console.WriteLine($"Worksheet \"{sheetName}\" contains {chartCount} chart(s).");
+
+                    // Iterate through each chart in the worksheet
+                    for (int i = 0; i < chartCount; i++)
+                    {
+                        try
+                        {
+                            Chart chart = sheet.Charts[i];
+
+                            // Build a safe file name that includes the worksheet name and chart index
+                            string safeSheetName = string.Concat(sheetName.Split(Path.GetInvalidFileNameChars()));
+                            string outputFileName = $"{safeSheetName}_Chart{i + 1}.png";
+                            string outputPath = Path.Combine(outputDir, outputFileName);
+
+                            // Set image options (high resolution PNG)
+                            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+                            {
+                                ImageType = ImageType.Png,
+                                HorizontalResolution = 300,
+                                VerticalResolution = 300
+                            };
+
+                            // Export the chart to PNG
+                            chart.ToImage(outputPath, imgOptions);
+                            Console.WriteLine($"Saved chart {i + 1} of worksheet \"{sheetName}\" to \"{outputPath}\".");
+                        }
+                        catch (Exception chartEx)
+                        {
+                            Console.WriteLine($"Failed to export chart {i + 1} on worksheet \"{sheetName}\": {chartEx.Message}");
+                        }
+                    }
+                }
+
+                Console.WriteLine("Processing completed successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
+            finally
+            {
+                // Clean up resources
+                workbook?.Dispose();
+            }
         }
     }
 }

@@ -1,95 +1,90 @@
-// Title: Combine multiple Excel templates into a single WorkbookDesigner and assign distinct smart‑marker data sources per worksheet (Aspose.Cells for .NET)
-// AI Prompts: Load two Excel template files, copy all their worksheets into one WorkbookDesigner instance, bind a List<Person> to Sheet1 and a List<Product> to Sheet2, process the smart markers, and save the merged workbook. | Merge any number of smart‑marker templates by copying their sheets into a shared WorkbookDesigner, set a different POCO collection as the data source for each sheet, run Process(), and output the combined result.
-// Common Searches: how to merge several Excel templates with different smart marker data sources using Aspose.Cells | Aspose.Cells set separate data source for each worksheet in WorkbookDesigner | combine multiple smart marker templates into one workbook .NET | copy worksheets from multiple workbooks into a single WorkbookDesigner Aspose.Cells | process smart markers after merging Excel templates Aspose.Cells
-// Tags: merge worksheets WorkbookDesigner Aspose.Cells | worksheet‑specific smart marker data source | process smart markers combined workbook | copy template sheets between workbooks | use POCO collections with smart markers Aspose.Cells
+// Title: Using Aspose.Cells WorkbookDesigner to load a multi‑sheet template and apply separate smart‑marker data sources per worksheet in C#
+// Common Searches: Aspose.Cells C# load workbook with multiple template sheets and process smart markers | How to assign different data sources to each worksheet using WorkbookDesigner | Processing smart markers on separate sheets in the same workbook with Aspose.Cells | C# example for multi‑template Excel using WorkbookDesigner and smart markers | Set data source for People and Products sheets in Aspose.Cells WorkbookDesigner
+// Tags: WorkbookDesigner load multiple worksheets | smart markers per sheet | assign distinct data sources Aspose.Cells | process multi‑template Excel workbook | C# Aspose.Cells template sheets
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// Shows how to load two Excel template files, copy their worksheets into a single WorkbookDesigner, assign List<Person> to Sheet1 and List<Product> to Sheet2 as separate smart‑marker data sources, process all markers, and save the merged result as MergedResult.xlsx.
-class Program
+namespace AsposeCellsMultipleTemplates
 {
-    static void Main()
-    {
-        try
-        {
-            // Verify template files exist to avoid FileNotFoundException
-            const string templatePath1 = "Template1.xlsx";
-            const string templatePath2 = "Template2.xlsx";
-
-            if (!File.Exists(templatePath1))
-                throw new FileNotFoundException($"Template file not found: {templatePath1}");
-            if (!File.Exists(templatePath2))
-                throw new FileNotFoundException($"Template file not found: {templatePath2}");
-
-            // Create a WorkbookDesigner instance
-            WorkbookDesigner designer = new WorkbookDesigner
-            {
-                // Initialize an empty workbook that will hold all templates
-                Workbook = new Workbook()
-            };
-
-            // ---------- Load first template ----------
-            Workbook template1 = new Workbook(templatePath1);
-            // Copy all worksheets from the first template into the designer's workbook
-            foreach (Worksheet ws in template1.Worksheets)
-            {
-                designer.Workbook.Worksheets.AddCopy(ws.Name);
-            }
-
-            // ---------- Load second template ----------
-            Workbook template2 = new Workbook(templatePath2);
-            // Copy all worksheets from the second template into the designer's workbook
-            foreach (Worksheet ws in template2.Worksheets)
-            {
-                designer.Workbook.Worksheets.AddCopy(ws.Name);
-            }
-
-            // ---------- Prepare data sources ----------
-            // Data for the first sheet (assumed to be named "Sheet1" in Template1.xlsx)
-            List<Person> persons = new List<Person>
-            {
-                new Person { Name = "John", Age = 30 },
-                new Person { Name = "Jane", Age = 25 }
-            };
-
-            // Data for the second sheet (assumed to be named "Sheet2" in Template2.xlsx)
-            List<Product> products = new List<Product>
-            {
-                new Product { Id = 1, Name = "Apple",  Price = 0.5 },
-                new Product { Id = 2, Name = "Banana", Price = 0.3 }
-            };
-
-            // ---------- Set data sources for each sheet ----------
-            designer.SetDataSource("Sheet1", persons);
-            designer.SetDataSource("Sheet2", products);
-
-            // Process all smart markers in the combined workbook
-            designer.Process();
-
-            // Save the final workbook containing both processed sheets
-            designer.Workbook.Save("MergedResult.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
-    }
-
-    // Sample data class for the first sheet
+    // Sample data classes
+    // The sample loads a multi‑sheet Excel template (MultiTemplate.xlsx) into a Workbook, creates a WorkbookDesigner, and assigns two separate data sources—a list of Person objects named "People" and a list of Product objects named "Products". Calling Process() populates the smart markers on each corresponding worksheet, and the result is saved as Result.xlsx. The code includes basic error handling for missing files and processing exceptions.
     public class Person
     {
-        public string Name { get; set; } = null!;
+        public string Name { get; set; } = string.Empty;
         public int Age { get; set; }
     }
 
-    // Sample data class for the second sheet
     public class Product
     {
         public int Id { get; set; }
-        public string Name { get; set; } = null!;
+        public string Name { get; set; } = string.Empty;
         public double Price { get; set; }
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            const string templatePath = "MultiTemplate.xlsx";
+            const string resultPath = "Result.xlsx";
+
+            // Verify that the template file exists
+            if (!File.Exists(templatePath))
+            {
+                Console.WriteLine($"Template file \"{templatePath}\" not found.");
+                return;
+            }
+
+            Workbook workbook;
+            try
+            {
+                // Load the workbook that contains multiple template sheets
+                workbook = new Workbook(templatePath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load template workbook: {ex.Message}");
+                return;
+            }
+
+            try
+            {
+                var designer = new WorkbookDesigner
+                {
+                    Workbook = workbook
+                };
+
+                // Prepare data sources for each sheet
+                var people = new List<Person>
+                {
+                    new Person { Name = "John", Age = 30 },
+                    new Person { Name = "Alice", Age = 25 }
+                };
+
+                var products = new List<Product>
+                {
+                    new Product { Id = 1, Name = "Apple", Price = 1.20 },
+                    new Product { Id = 2, Name = "Banana", Price = 0.80 }
+                };
+
+                // Set data sources
+                designer.SetDataSource("People", people);
+                designer.SetDataSource("Products", products);
+
+                // Process all worksheets (markers will be applied to the appropriate sheets)
+                designer.Process();
+
+                // Save the resulting workbook
+                designer.Workbook.Save(resultPath);
+                Console.WriteLine($"Workbook saved successfully to \"{resultPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred during processing: {ex.Message}");
+            }
+        }
     }
 }

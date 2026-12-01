@@ -1,69 +1,60 @@
-// Title: Make chart legend text transparent in an Excel workbook using Aspose.Cells for .NET
-// AI Prompts: Loop through each worksheet and chart, assign Color.Transparent to LegendEntry.Font.Color, then save the workbook. | Apply a transparent font to every legend entry of all charts in a workbook with Aspose.Cells, handling missing legends safely. | Update an existing XLSX file so that chart legends have no visible text by setting each legend entry's font color to transparent in C#.
-// Common Searches: c# aspnet hide legend text in Excel charts using Aspose.Cells | how to make chart legend invisible programmatically with Aspose.Cells | Aspose.Cells set legend entry font to transparent in .NET | iterate over all charts and remove legend background in Excel workbook C#
-// Tags: legend entry font color Aspose.Cells | hide chart legend text .NET | iterate worksheets charts C# | chart legend appearance customization | process all charts in workbook Aspose.Cells
+// Title: Make chart legend entries fully transparent in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to set Excel chart legend entries transparent with Aspose.Cells | Aspose.Cells .NET how to hide legend background color in a chart | remove legend entry fill color in Excel chart using Aspose.Cells C# | make chart legend font invisible Aspose.Cells example | transparent legend entries Aspose.Cells chart manipulation C#
+// Tags: transparent legend entry font Aspose.Cells | chart legend background removal C# Aspose.Cells | set legend entry color to transparent Aspose.Cells .NET | modify Excel chart legend fill Aspose.Cells | Aspose.Cells legend transparency example | Excel chart legend styling Aspose.Cells C#
 
 using System;
-using System.IO;
 using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsExample
+// The sample loads an existing workbook, accesses the first worksheet's first chart, iterates through each legend entry, and sets its font color to fully transparent using Color.FromArgb(0,0,0,0) before saving the workbook.
+class Program
 {
-    // Loads an existing XLSX workbook, iterates through every worksheet and chart, sets each legend entry's font color to transparent, and saves the modified file.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
-        {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
 
-            // Verify that the input file exists before attempting to load it
+        try
+        {
+            // Verify that the input workbook exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
                 return;
             }
 
-            try
-            {
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
 
-                // Iterate through all worksheets
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    // Iterate through all charts in the worksheet
-                    foreach (Chart chart in sheet.Charts)
-                    {
-                        try
-                        {
-                            // Process only if the chart's legend is displayed
-                            if (chart.ShowLegend && chart.Legend != null)
-                            {
-                                // Loop through each legend entry and make its font transparent
-                                foreach (LegendEntry entry in chart.Legend.LegendEntries)
-                                {
-                                    entry.Font.Color = Color.Transparent;
-                                }
-                            }
-                        }
-                        catch (Exception exChart)
-                        {
-                            Console.WriteLine($"Error processing chart on sheet '{sheet.Name}': {exChart.Message}");
-                        }
-                    }
-                }
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
 
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
-            }
-            catch (Exception ex)
+            // Ensure the worksheet contains at least one chart
+            if (worksheet.Charts.Count == 0)
             {
-                Console.WriteLine($"Error processing workbook: {ex.Message}");
+                Console.WriteLine("Error: No charts found on the first worksheet.");
+                return;
             }
+
+            // Access the first chart
+            Chart chart = worksheet.Charts[0];
+
+            // Iterate through all legend entries and make them fully transparent
+            foreach (LegendEntry legendEntry in chart.Legend.LegendEntries)
+            {
+                // Set the legend entry font color to fully transparent
+                legendEntry.Font.Color = Color.FromArgb(0, 0, 0, 0);
+            }
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

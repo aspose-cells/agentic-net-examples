@@ -1,39 +1,40 @@
-// Title: Save an Excel workbook as XLSX using Aspose.Cells for .NET with MemoryPreference to minimize disk I/O
-// Common Searches: how to use MemoryPreference in Aspose.Cells to save large workbook as xlsx in C# | C# Aspose.Cells example for reducing disk I/O during workbook save | setting temporary file usage when saving Excel files with Aspose.Cells | Aspose.Cells save workbook to xlsx with custom memory settings in .NET | optimizing Excel generation performance using Aspose.Cells MemorySetting
-// Tags: Aspose.Cells MemoryPreference workbook saving | save workbook as xlsx with temporary files | disk I/O optimization for Excel generation | configure temporary folder for Aspose.Cells output | memory management in Aspose.Cells C#
+// Title: Save an Aspose.Cells workbook as XLSX in C# while directing temporary files to a custom folder to reduce disk I/O
+// Common Searches: C# Aspose.Cells save workbook as xlsx using a specific temporary folder | how to configure TempFolderPath in Aspose.Cells to limit disk writes | Aspose.Cells .NET reduce I/O by setting custom temp directory before saving | set custom temp folder for Aspose.Cells workbook export in C# | Aspose.Cells workbook export performance tuning with temporary folder path
+// Tags: Aspose.Cells temporary folder path setting | export workbook to xlsx with reduced I/O | C# configure Aspose.Cells temp location | WorkbookSettings TempFolderPath usage | Aspose.Cells Excel export performance
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The sample creates a new Workbook, sets Settings.MemorySetting to MemoryPreference so Aspose.Cells uses temporary files instead of keeping everything in memory, ensures the output directory exists, and saves the workbook as an XLSX file, thereby reducing disk I/O during the save operation.
+// The example creates a custom directory, ensures it exists, instantiates a Workbook, sets the TempFolderPath on WorkbookSettings via reflection (when available), and saves the workbook as Result.xlsx. This directs intermediate files to the specified folder, lowering disk I/O and improving export performance.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Define output file path
-            string outputPath = Path.Combine(Environment.CurrentDirectory, "Output.xlsx");
+            // Define a custom temporary folder and ensure it exists
+            string tempFolder = @"C:\MyCustomTempFolder";
+            if (!Directory.Exists(tempFolder))
+                Directory.CreateDirectory(tempFolder);
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
-
-            // Create a new workbook
+            // Create a new empty workbook
             Workbook workbook = new Workbook();
 
-            // Set memory preference to use temporary files when needed
-            workbook.Settings.MemorySetting = MemorySetting.MemoryPreference;
+            // If the TempFolderPath property exists, set it via reflection (compatible with different library versions)
+            var settings = workbook.Settings;
+            var tempFolderProp = typeof(WorkbookSettings).GetProperty("TempFolderPath");
+            if (tempFolderProp != null && tempFolderProp.CanWrite)
+                tempFolderProp.SetValue(settings, tempFolder);
 
             // Save the workbook as XLSX
+            string outputPath = "Result.xlsx";
             workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

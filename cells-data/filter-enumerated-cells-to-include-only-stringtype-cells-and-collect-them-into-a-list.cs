@@ -1,41 +1,77 @@
-// Title: Extract only string‑type cells from an Excel worksheet into a List<string> using Aspose.Cells for .NET
-// AI Prompts: Write C# code with Aspose.Cells that scans every cell in a worksheet and appends only cells whose Type equals IsString to a List<string>. | Adapt an Aspose.Cells example to skip numeric, date, and formula cells and return a collection of the cells' StringValue properties.
-// Common Searches: Aspose.Cells C# get text values from all cells in a worksheet | How to filter Excel cells by string type using Aspose.Cells .NET | Collect only string cells into a List in C# with Aspose.Cells | Iterate worksheet cells and retrieve only string values Aspose.Cells example | C# Aspose.Cells enumerate cells and extract only string entries
-// Tags: filter string cells Aspose.Cells | extract text values from Excel worksheet .NET | enumerate worksheet cells Aspose.Cells C# | list<string> of Excel string cells Aspose.Cells | cell type checking IsString Aspose.Cells
+// Title: How to filter and collect only string‑type cells from an Excel worksheet into a List<string> using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# iterate worksheet cells and get only string values | filter Excel cells by CellValueType.IsString and return list of strings | collect string cells from used range in .NET with Aspose.Cells | retrieve all text cells from a workbook using Aspose.Cells API | C# code to extract only textual cell values from an .xlsx file
+// Tags: string type cell filtering Aspose.Cells | extract text values from worksheet Aspose.Cells | enumerate used range cells Aspose.Cells | collect Excel string cells into List<string> | C# workbook text cell extraction Aspose.Cells
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, iterates through every cell in the first worksheet, checks each cell's Type for IsString, adds the StringValue of matching cells to a List<string>, and outputs the collected strings.
-class Program
+// Loads a workbook, iterates over the used range of the first worksheet, checks each cell's Type for string values, and adds the cell's StringValue to a List<string> that is returned.
+public class StringCellCollector
 {
-    static void Main()
+    // Loads the workbook, enumerates all cells, filters string‑type cells and returns their values.
+    public static List<string> CollectStringCells(string workbookPath)
     {
-        // Load an existing workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
+        // Prevent FileNotFoundException
+        if (!File.Exists(workbookPath))
+            throw new FileNotFoundException($"Workbook file not found: {workbookPath}");
 
-        // Get the first worksheet (or specify the desired one)
+        // Load the workbook (lifecycle rule)
+        Workbook workbook = new Workbook(workbookPath);
+
+        // Assume we work with the first worksheet
         Worksheet sheet = workbook.Worksheets[0];
+        Cells cells = sheet.Cells;
 
-        // List to hold string‑type cell values
         List<string> stringValues = new List<string>();
 
-        // Iterate through all cells in the worksheet
-        foreach (Cell cell in sheet.Cells)
+        // Iterate through the used range of cells
+        int maxRow = cells.MaxDataRow;
+        int maxColumn = cells.MaxDataColumn;
+
+        for (int row = 0; row <= maxRow; row++)
         {
-            // Check if the cell contains a string value
-            if (cell.Type == CellValueType.IsString)
+            for (int col = 0; col <= maxColumn; col++)
             {
-                // Add the string value to the list
-                stringValues.Add(cell.StringValue);
+                Cell cell = cells[row, col];
+
+                // Filter only cells that contain string values
+                if (cell.Type == CellValueType.IsString)
+                {
+                    stringValues.Add(cell.StringValue);
+                }
             }
         }
 
-        // Example usage: print collected strings
-        foreach (string s in stringValues)
+        return stringValues;
+    }
+}
+
+public class Program
+{
+    public static void Main(string[] args)
+    {
+        try
         {
-            Console.WriteLine(s);
+            // Use first argument as workbook path or fallback to a default file name
+            string workbookPath = args.Length > 0 ? args[0] : "sample.xlsx";
+
+            List<string> strings = StringCellCollector.CollectStringCells(workbookPath);
+
+            Console.WriteLine($"Collected {strings.Count} string cells:");
+            foreach (var s in strings)
+            {
+                Console.WriteLine(s);
+            }
+        }
+        catch (FileNotFoundException ex)
+        {
+            Console.Error.WriteLine(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

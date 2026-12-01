@@ -1,85 +1,87 @@
-// Title: Detect Excel file format and prompt for password to decrypt workbook using Aspose.Cells in C#
-// Common Searches: how to automatically detect Excel file format and open password‑protected workbook with Aspose.Cells C# | Aspose.Cells load workbook of unknown format and ask user for password if encrypted | C# code to open encrypted Excel file after auto format detection using Aspose.Cells | prompt for workbook password when loading Excel file with LoadOptions Auto in Aspose.Cells | detect and decrypt password‑protected Excel workbook before processing in C#
-// Tags: auto format detection LoadOptions Aspose.Cells | load encrypted Excel workbook C# | decrypt workbook using Aspose.Cells | handle unknown Excel format Aspose.Cells | save decrypted workbook C# | user password prompt for workbook Aspose.Cells
+// Title: Detect Excel file format and decrypt encrypted workbook with Aspose.Cells LoadOptions in C#
+// Common Searches: C# load Excel file with unknown format and decrypt if password protected using Aspose.Cells | How to automatically detect workbook format and handle encrypted Excel files in Aspose.Cells | Aspose.Cells LoadOptions Auto format detection with password fallback in C# | Process encrypted Excel workbook after format detection with Aspose.Cells | C# example for catching CellsException to load password protected Excel file
+// Tags: loadoptions automatic format detection Aspose.Cells | decrypt password protected workbook C# | conditional workbook loading based on encryption Aspose.Cells | catch CellsException for encrypted Excel files | save processed workbook Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example checks that the source Excel file exists, uses Aspose.Cells LoadOptions with LoadFormat.Auto to automatically determine the workbook format, catches exceptions that indicate password protection, prompts the user for the password, reloads the workbook with the supplied password, lists worksheet names, and finally saves a decrypted copy of the workbook to a specified output path.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The ExcelProcessor class checks the input file, uses LoadOptions with LoadFormat.Auto to detect the Excel format, attempts to open the workbook, catches a CellsException for encrypted files, and if a password is provided reloads the workbook with the password. It then makes the first worksheet visible, ensures the output directory exists, and saves the processed workbook.
+    public class ExcelProcessor
     {
-        // Path to the source workbook (any supported format)
-        string sourcePath = @"C:\Data\inputFile.xlsx";
-
-        // Verify that the source file exists to avoid FileNotFoundException
-        if (!File.Exists(sourcePath))
+        /// <param name="inputPath">Path to the source Excel file.</param>
+        /// <param name="outputPath">Path where the processed file will be saved.</param>
+        /// <param name="password">Password for decryption (null or empty if not needed).</param>
+        public void ProcessFile(string inputPath, string outputPath, string? password = null)
         {
-            Console.WriteLine($"Source file not found: {sourcePath}");
-            return;
-        }
+            // Verify that the input file exists to avoid FileNotFoundException.
+            if (!File.Exists(inputPath))
+                throw new FileNotFoundException($"Input file not found: {inputPath}");
 
-        Workbook workbook = null;
-
-        // Attempt to load the workbook; if password is required, prompt the user
-        try
-        {
-            // 1. Detect file format automatically
+            // Load options with automatic format detection.
             LoadOptions loadOptions = new LoadOptions(LoadFormat.Auto);
-            workbook = new Workbook(sourcePath, loadOptions);
-        }
-        catch (Exception ex)
-        {
-            // Check if the exception indicates a password‑protected file
-            if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                Console.Write("Enter password for the workbook: ");
-                string password = Console.ReadLine();
+            Workbook workbook = null;
 
-                try
+            try
+            {
+                // Attempt to load without a password.
+                workbook = new Workbook(inputPath, loadOptions);
+            }
+            catch (CellsException ex)
+            {
+                // If the workbook is encrypted and a password is supplied, retry with the password.
+                if (!string.IsNullOrEmpty(password) && ex.Message.Contains("encrypted", StringComparison.OrdinalIgnoreCase))
                 {
-                    // Reload the workbook with the supplied password
-                    LoadOptions pwdOptions = new LoadOptions(LoadFormat.Auto) { Password = password };
-                    workbook = new Workbook(sourcePath, pwdOptions);
+                    loadOptions.Password = password;
+                    workbook = new Workbook(inputPath, loadOptions);
                 }
-                catch (Exception pwdEx)
+                else
                 {
-                    Console.WriteLine($"Failed to load workbook with password: {pwdEx.Message}");
-                    return;
+                    // Re‑throw if it's not an encryption issue or no password was provided.
+                    throw;
                 }
             }
-            else
+
+            // Example processing: ensure the first worksheet is visible.
+            if (workbook?.Worksheets?.Count > 0)
             {
-                Console.WriteLine($"Failed to load workbook: {ex.Message}");
-                return;
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.IsVisible = true;
             }
+
+            // Ensure the output directory exists.
+            string? outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the processed workbook.
+            workbook?.Save(outputPath);
         }
+    }
 
-        // At this point the workbook is loaded (and decrypted if it was protected)
-        Console.WriteLine("Worksheets in the workbook:");
-        foreach (Worksheet ws in workbook.Worksheets)
+    internal class Program
+    {
+        static void Main(string[] args)
         {
-            Console.WriteLine("- " + ws.Name);
-        }
+            // Adjust these paths as needed for testing.
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
+            string? password = null; // Set password if the file is encrypted.
 
-        // Save the processed workbook (optional – here we save a copy)
-        string outputPath = @"C:\Data\outputFile.xlsx";
-
-        try
-        {
-            // Ensure the output directory exists
-            string outDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
-                Directory.CreateDirectory(outDir);
-
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            try
+            {
+                var processor = new ExcelProcessor();
+                processor.ProcessFile(inputPath, outputPath, password);
+                Console.WriteLine("Excel file processed successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

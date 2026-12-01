@@ -1,80 +1,72 @@
-// Title: Read formatted X and Y axis labels from an Excel chart after calling Chart.Calculate() with Aspose.Cells for .NET
-// AI Prompts: Write C# code that opens an .xlsx workbook using Aspose.Cells, invokes Chart.Calculate() on the first chart, and prints the category and value axis texts via Axis.GetAxisTexts(). | Show how to capture the formatted axis label strings from a chart after calculation and store them in string arrays for further processing. | Adapt the example to export the retrieved X‑axis and Y‑axis labels to a CSV file instead of writing them to the console.
-// Common Searches: Aspose.Cells C# get chart axis labels after Chart.Calculate | How to retrieve formatted axis texts from an Excel chart using Aspose.Cells | Example of using Axis.GetAxisTexts() in .NET | Read X and Y axis values from a chart in an .xlsx workbook with Aspose.Cells | C# chart calculation before extracting axis labels Aspose.Cells
-// Tags: Chart.Calculate with Aspose.Cells | Axis.GetAxisTexts C# | extract formatted axis labels from Excel chart | read chart axis texts after calculation | Aspose.Cells chart axis retrieval | C# Excel chart label extraction
+// Title: How to read category and value axis labels from an Aspose.Cells chart after calling Chart.Calculate in C#
+// Common Searches: Aspose.Cells C# get chart axis labels after Chart.Calculate | retrieve category axis text from an Excel chart using Aspose.Cells | read value axis tick labels from a calculated chart in .NET | C# code to extract chart axis texts after updating chart data with Aspose.Cells | how to use GetAxisTexts with Aspose.Cells chart objects
+// Tags: chart.Calculate axis label extraction | CategoryAxis.GetAxisTexts usage | ValueAxis.GetAxisTexts usage | Aspose.Cells chart axis text retrieval | C# read Excel chart axis labels
 
-using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using System;
+using System.IO;
 
-// Loads an Excel workbook, selects the first worksheet and its first chart, runs Chart.Calculate() to update the chart, then obtains the formatted category (X) and value (Y) axis labels via Axis.GetAxisTexts() and writes them to the console.
+// The example loads an Excel workbook, accesses the first worksheet, ensures a chart exists, calls Chart.Calculate() to refresh the chart data, then obtains the category and value axis labels via CategoryAxis.GetAxisTexts() and ValueAxis.GetAxisTexts(), prints them to the console, and optionally saves the workbook.
 class Program
 {
     static void Main()
     {
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
+
         try
         {
-            const string inputPath = "input.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Verify input file exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the workbook from the file
+            // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Ensure the workbook contains at least one worksheet
-            if (workbook.Worksheets.Count == 0)
-            {
-                Console.WriteLine("Error: The workbook does not contain any worksheets.");
-                return;
-            }
-
-            // Get the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
             // Ensure the worksheet contains at least one chart
-            if (worksheet.Charts.Count == 0)
+            if (sheet.Charts.Count == 0)
             {
-                Console.WriteLine("Error: The worksheet does not contain any charts.");
+                Console.WriteLine("No charts found in the worksheet.");
                 return;
             }
 
-            // Get the first chart on the worksheet (adjust index if needed)
-            Chart chart = worksheet.Charts[0];
+            // Retrieve the first chart
+            Chart chart = sheet.Charts[0];
 
-            // Perform chart calculations to ensure axis data is up‑to‑date
+            // Calculate the chart to update axis values
             chart.Calculate();
 
-            // Retrieve the category (X) axis and value (Y) axis
-            Axis xAxis = chart.CategoryAxis;
-            Axis yAxis = chart.ValueAxis;
-
-            // Get the formatted axis labels after calculation
-            string[] xAxisLabels = xAxis.GetAxisTexts();
-            string[] yAxisLabels = yAxis.GetAxisTexts();
+            // Get axis labels
+            string[] categoryAxisLabels = chart.CategoryAxis.GetAxisTexts();
+            string[] valueAxisLabels = chart.ValueAxis.GetAxisTexts();
 
             // Output the axis labels
-            Console.WriteLine("X Axis Labels:");
-            foreach (string label in xAxisLabels)
+            Console.WriteLine("Category Axis Labels:");
+            foreach (string label in categoryAxisLabels)
             {
                 Console.WriteLine(label);
             }
 
-            Console.WriteLine("\nY Axis Labels:");
-            foreach (string label in yAxisLabels)
+            Console.WriteLine("Value Axis Labels:");
+            foreach (string label in valueAxisLabels)
             {
                 Console.WriteLine(label);
             }
+
+            // Save the workbook (optional)
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

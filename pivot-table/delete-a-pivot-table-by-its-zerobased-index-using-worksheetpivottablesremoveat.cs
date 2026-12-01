@@ -1,12 +1,12 @@
-// Title: Delete a pivot table at a specific zero‑based index using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# remove pivot table by its zero based index | Worksheet.PivotTables.RemoveAt example code for .NET | How to delete the first pivot table in an Excel worksheet with Aspose.Cells | Check pivot table count before calling RemoveAt in C# | Programmatically delete a pivot table and save the workbook using Aspose.Cells
-// Tags: Aspose.Cells pivot table removal by index | Worksheet.PivotTables.RemoveAt usage | Excel workbook pivot table deletion .NET | validate pivot table index Aspose.Cells | remove pivot table and save workbook C#
+// Title: Remove a pivot table at a specific zero‑based index from a worksheet using Aspose.Cells for .NET
+// Common Searches: how to remove a pivot table by index with Aspose.Cells C# | Aspose.Cells delete pivot table at position 0 in worksheet | C# code to check pivot table count before calling RemoveAt | saving workbook after removing pivot table using Aspose.Cells | verify input Excel file exists before loading with Aspose.Cells
+// Tags: remove pivot table by index Aspose.Cells | Worksheet.PivotTables.RemoveAt method | pivot table count validation Aspose.Cells | output workbook path handling Aspose.Cells | exception handling for Excel file operations C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an existing Excel file (or creates a new workbook if missing), accesses the first worksheet, verifies that a zero‑based pivot table index is within the collection bounds, removes the pivot table at that index with Worksheet.PivotTables.RemoveAt, and saves the modified workbook, handling Aspose.Cells‑specific and generic exceptions.
+// The example checks that the source Excel file exists, loads it into a Workbook, accesses the first worksheet, verifies that at least one pivot table is present, and then removes the pivot table at zero‑based index 0 using Worksheet.PivotTables.RemoveAt. After removal it ensures the output directory exists, saves the workbook, and catches any runtime exceptions.
 class Program
 {
     static void Main()
@@ -14,47 +14,48 @@ class Program
         const string inputPath = "input.xlsx";
         const string outputPath = "output.xlsx";
 
-        Workbook workbook = null;
-
         try
         {
-            if (File.Exists(inputPath))
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                // Load the workbook. If the file is password‑protected, set the password in LoadOptions.
-                var loadOptions = new LoadOptions();
-                // loadOptions.Password = "yourPassword"; // uncomment and set if needed
-                workbook = new Workbook(inputPath, loadOptions);
+                Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
+                return;
+            }
+
+            // Load the existing workbook
+            var workbook = new Workbook(inputPath);
+
+            // Access the first worksheet (adjust if needed)
+            var worksheet = workbook.Worksheets[0];
+
+            // Ensure there is at least one pivot table before attempting removal
+            if (worksheet.PivotTables.Count > 0)
+            {
+                // Delete the pivot table at the specified zero‑based index (0 = first pivot table)
+                worksheet.PivotTables.RemoveAt(0);
+                Console.WriteLine("Pivot table removed successfully.");
             }
             else
             {
-                // Create a new workbook when the input file is missing.
-                workbook = new Workbook();
-                workbook.Worksheets.Add("Sheet1");
+                Console.WriteLine("No pivot tables found in the worksheet.");
             }
 
-            // Get the first worksheet (adjust index or name as required).
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Zero‑based index of the pivot table to delete.
-            int pivotIndex = 0;
-
-            // Delete the pivot table if the index is valid.
-            if (pivotIndex >= 0 && pivotIndex < worksheet.PivotTables.Count)
+            // Ensure the output directory exists
+            var outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
-                worksheet.PivotTables.RemoveAt(pivotIndex);
+                Directory.CreateDirectory(outputDir);
             }
 
-            // Save the modified workbook.
+            // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (CellsException ex)
-        {
-            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
+            Console.WriteLine($"Workbook saved to: {Path.GetFullPath(outputPath)}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            // Catch any unexpected exceptions and display a friendly message
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

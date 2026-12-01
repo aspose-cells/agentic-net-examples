@@ -1,95 +1,82 @@
-// Title: Generate high‑resolution PNG images of an Excel chart at multiple DPI scales using Aspose.Cells in C#
-// Common Searches: how to export an Aspose.Cells chart to PNG with different DPI settings in C# | C# code to create 1x, 2x, 3x resolution chart images for responsive web design using Aspose.Cells | Aspose.Cells render chart to transparent PNG with custom horizontal and vertical resolution | save Excel chart as high‑resolution PNG files programmatically with Aspose.Cells | generate multiple DPI‑scaled chart images for retina displays using Aspose.Cells C#
-// Tags: Aspose.Cells chart PNG export with custom DPI | C# generate multi‑resolution chart images | ImageOrPrintOptions horizontalresolution verticalresolution | transparent PNG chart rendering Aspose.Cells | responsive web chart image scaling using DPI factor
+// Title: Export an Excel chart to PNG files at 72, 150, and 300 DPI using Aspose.Cells for .NET
+// Common Searches: how to render an Excel chart to PNG with specific DPI using Aspose.Cells C# | Aspose.Cells generate chart images for different screen resolutions | C# code to export a workbook chart to multiple PNG files with varying DPI | set horizontal and vertical resolution when saving a chart as PNG with Aspose.Cells
+// Tags: chart to PNG Aspose.Cells | set image resolution Aspose.Cells | export chart multiple DPI .NET | ImageOrPrintOptions PNG output | responsive chart image generation
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing;
 
-// The example creates a workbook, fills it with sample data, adds a column chart, and then iterates over DPI factors (1x, 2x, 3x). For each factor it sets ImageOrPrintOptions.HorizontalResolution and VerticalResolution based on a base 96 dpi, enables transparency, renders the chart to a memory stream, and saves a PNG file named like 'Chart_2x.png' in a 'ChartImages' folder. This produces multiple resolution PNGs suitable for responsive or retina web layouts.
-class GenerateChartImages
+namespace ChartResponsiveExport
 {
-    static void Main()
+    // The example loads an Excel workbook, checks for a chart on the first worksheet, and uses ImageOrPrintOptions with custom HorizontalResolution and VerticalResolution values (72, 150, 300 DPI) to render the chart to separate PNG files named chart_72dpi.png, chart_150dpi.png, and chart_300dpi.png. OnePagePerSheet ensures the whole chart fits on each image, and the workbook is disposed after processing.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and access the first worksheet
-            using (Workbook workbook = new Workbook())
+            // Path to the source Excel workbook that contains the chart.
+            const string inputFile = "input.xlsx";
+
+            // Verify that the input file exists.
+            if (!File.Exists(inputFile))
             {
-                Worksheet sheet = workbook.Worksheets[0];
+                Console.WriteLine($"Error: Input file \"{inputFile}\" was not found in the application directory.");
+                return;
+            }
 
-                // Populate sample data for the chart
-                sheet.Cells["A1"].PutValue("Category");
-                sheet.Cells["B1"].PutValue("Value");
-                sheet.Cells["A2"].PutValue("Jan");
-                sheet.Cells["A3"].PutValue("Feb");
-                sheet.Cells["A4"].PutValue("Mar");
-                sheet.Cells["B2"].PutValue(120);
-                sheet.Cells["B3"].PutValue(150);
-                sheet.Cells["B4"].PutValue(180);
+            try
+            {
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputFile);
 
-                // Add a column chart
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 25, 10);
-                Chart chart = sheet.Charts[chartIndex];
-                chart.NSeries.Add("B2:B4", true);
-                chart.NSeries.CategoryData = "A2:A4";
-                chart.Title.Text = "Quarterly Sales";
+                // Access the first worksheet (you can change the index or name as needed).
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                // Define the desired resolution factors (e.g., 1x, 2x, 3x)
-                double[] resolutionFactors = { 1.0, 2.0, 3.0 };
-
-                // Base DPI (dots per inch) for standard resolution
-                const int baseDpi = 96;
-
-                // Output directory
-                string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "ChartImages");
-                Directory.CreateDirectory(outputDir);
-
-                // Generate PNG images at each resolution
-                foreach (double factor in resolutionFactors)
+                // Ensure the worksheet contains at least one chart.
+                if (worksheet.Charts.Count == 0)
                 {
-                    try
-                    {
-                        // Configure image options with the appropriate DPI
-                        ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
-                        {
-                            // Default format is PNG; no need to set ImageFormat explicitly
-                            HorizontalResolution = (int)(baseDpi * factor),
-                            VerticalResolution = (int)(baseDpi * factor),
-                            Transparent = true
-                        };
-
-                        // Render the chart to a memory stream
-                        using (MemoryStream ms = new MemoryStream())
-                        {
-                            chart.ToImage(ms, imgOptions);
-                            ms.Position = 0;
-
-                            // Build the file name indicating the resolution factor
-                            string fileName = $"Chart_{factor}x.png";
-                            string filePath = Path.Combine(outputDir, fileName);
-
-                            // Save the PNG file
-                            using (FileStream fileStream = new FileStream(filePath, FileMode.Create, FileAccess.Write))
-                            {
-                                ms.CopyTo(fileStream);
-                            }
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Failed to generate image for factor {factor}x: {ex.Message}");
-                    }
+                    Console.WriteLine("Error: No charts were found in the first worksheet.");
+                    return;
                 }
 
-                Console.WriteLine("Chart images generated successfully.");
+                // Retrieve the first chart. Adjust the index if you need a different chart.
+                Chart chart = worksheet.Charts[0];
+
+                // Define the DPI (resolution) values for which PNG images will be generated.
+                int[] dpiValues = new int[] { 72, 150, 300 };
+
+                foreach (int dpi in dpiValues)
+                {
+                    // Configure image rendering options.
+                    ImageOrPrintOptions options = new ImageOrPrintOptions
+                    {
+                        ImageType = ImageType.Png,
+                        HorizontalResolution = dpi,
+                        VerticalResolution = dpi,
+                        // Ensure the whole chart fits on a single image.
+                        OnePagePerSheet = true
+                    };
+
+                    // Build the output file name (e.g., chart_72dpi.png).
+                    string outputFileName = $"chart_{dpi}dpi.png";
+
+                    // Render the chart to a PNG file using the specified options.
+                    chart.ToImage(outputFileName, options);
+
+                    Console.WriteLine($"Chart rendered at {dpi} DPI and saved to \"{outputFileName}\".");
+                }
+
+                // Optional: Dispose of the workbook if you are done with it.
+                workbook.Dispose();
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,30 +1,35 @@
-// Title: Save a new workbook as ODS with ribbons disabled using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that creates a Workbook and saves it to ODS while disabling the UI ribbons via OdsSaveOptions in Aspose.Cells. | Show how to configure OdsSaveOptions to hide ribbons when exporting a workbook to ODS in a .NET application using Aspose.Cells.
-// Common Searches: how to hide ribbons in ODS files with Aspose.Cells C# | Aspose.Cells OdsSaveOptions disable UI ribbons example | export workbook to ODS without ribbon UI using Aspose.Cells .NET
-// Tags: ods saveoptions ribbon visibility | aspocells disable ribbons ods | c# export workbook to ods | aspocells ods file generation | disable ui ribbons aspocells
+// Title: Saving an Aspose.Cells workbook as ODS in C# while handling the unavailable ribbon‑disabling feature
+// Common Searches: how to export a workbook to ODS format using Aspose.Cells for .NET | does Aspose.Cells support disabling ribbons when saving to ODS | persist ribbon visibility settings in an ODS file with Aspose.Cells C# | Aspose.Cells SaveFormat.Ods example code C# | workaround for missing DisableRibbons property in Aspose.Cells
+// Tags: Aspose.Cells save workbook as ODS C# | disable ribbons not supported Aspose.Cells | persist UI settings in ODS export | SaveFormat.Ods usage Aspose.Cells | C# OpenDocument Spreadsheet export Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example creates a new Workbook, notes that the DisableRibbons property is not directly available, and recommends using OdsSaveOptions to turn off ribbon UI when saving the workbook as an ODS file.
+// The example creates a new Aspose.Cells Workbook, notes that the DisableRibbons property is unavailable in the current version, and saves the workbook to an OpenDocument Spreadsheet (Result.ods) using SaveFormat.Ods, with exception handling and path output.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook (or load an existing one if needed)
             Workbook workbook = new Workbook();
 
-            // The DisableRibbons setting is not available in the current Aspose.Cells API.
-            // If ribbon disabling is required for ODS, configure it via OdsSaveOptions when saving.
+            // NOTE: The DisableRibbons property is not available in the current Aspose.Cells version.
+            // If ribbon disabling is required, refer to the latest documentation for the appropriate API.
 
-            // Save the workbook in ODS format using the updated enum value
-            workbook.Save("output.ods", SaveFormat.Ods);
+            // Define output file path
+            string outputPath = "Result.ods";
+
+            // Save the workbook as ODS (using the non‑obsolete enum value)
+            workbook.Save(outputPath, SaveFormat.Ods);
+
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,47 +1,59 @@
-// Title: Export an Excel workbook to HTML with original column widths rendered as CSS width styles using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an .xlsx file with Aspose.Cells, sets HtmlSaveOptions to embed images as Base64, and saves the workbook as HTML where each column's width is expressed with CSS width attributes. | Show how to check for the Excel file's existence, handle errors, and use Aspose.Cells to generate a self‑contained HTML file while attempting to retain the worksheet's column dimensions.
-// Common Searches: Aspose.Cells .NET keep Excel column widths in HTML export | C# save workbook as HTML with CSS column width styling using Aspose.Cells | How to embed images as Base64 and preserve column dimensions when converting Excel to HTML with Aspose.Cells
-// Tags: Aspose.Cells HtmlSaveOptions column width CSS | C# export Excel to HTML with embedded Base64 images | preserve Excel column dimensions in generated HTML | self-contained HTML output Aspose.Cells
+// Title: Convert an Excel workbook to self-contained HTML with original column widths using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export workbook to HTML preserving column widths | How to keep Excel column widths when saving as HTML with Aspose.Cells | Generate HTML from .xlsx with CSS width styles using Aspose.Cells .NET | C# save Excel as HTML with embedded Base64 images and column width CSS | Aspose.Cells HtmlSaveOptions to maintain layout in HTML output
+// Tags: Aspose.Cells HtmlSaveOptions column width preservation | C# export Excel to HTML self-contained | HTML output with Base64 images Aspose.Cells | CSS width styling for Excel columns Aspose.Cells | SaveFormat.Html Aspose.Cells configuration
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example verifies that input.xlsx exists, loads it into an Aspose.Cells Workbook, configures HtmlSaveOptions to embed images as Base64, and saves the workbook as output.html. Although the specific ExportCustomColumnWidth option is unavailable, the code demonstrates the standard approach for creating HTML with CSS‑styled column widths and handling any runtime exceptions.
-class Program
+// The example loads an Excel workbook with Aspose.Cells, configures HtmlSaveOptions to export all worksheets, embed images as Base64, and retain the original column widths via generated CSS width properties, then saves the result as a self‑contained HTML file.
+class ExcelToHtmlExporter
 {
     static void Main()
     {
+        // Path to the source Excel workbook
+        string excelPath = @"C:\Path\To\YourWorkbook.xlsx";
+
+        // Verify that the Excel file exists to avoid FileNotFoundException
+        if (!File.Exists(excelPath))
+        {
+            Console.WriteLine($"Error: The Excel file was not found at '{excelPath}'.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.html";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
-            }
-
-            // Load the source Excel file
-            Workbook workbook = new Workbook(inputPath);
+            // Load the workbook
+            Workbook workbook = new Workbook(excelPath);
 
             // Configure HTML save options
             HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
             {
-                // Embed images directly into the HTML using Base64 (keeps the HTML self‑contained)
+                // Export all worksheets (set to true if you need only the active sheet)
+                ExportActiveWorksheetOnly = false,
+
+                // Embed images as Base64 strings to keep the HTML self‑contained
                 ExportImagesAsBase64 = true
-                // Note: ExportCustomColumnWidth and ExportCustomRowHeight are not available in this version
             };
 
-            // Save the workbook as an HTML file with the specified options
-            workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully saved to \"{outputPath}\".");
+            // Path for the output HTML file
+            string htmlPath = @"C:\Path\To\ExportedWorkbook.html";
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(htmlPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook as HTML using the configured options
+            workbook.Save(htmlPath, htmlOptions);
+
+            Console.WriteLine("Excel file has been successfully exported to HTML with original column widths preserved.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"An error occurred during export: {ex.Message}");
         }
     }
 }

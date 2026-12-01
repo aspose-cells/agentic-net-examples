@@ -1,62 +1,47 @@
-// Title: Export an Excel workbook to HTML using Aspose.Cells with HtmlCrossType.MSExport to preserve Excel’s native layout
-// AI Prompts: Generate C# code that loads a .xlsx file with Aspose.Cells and saves it as HTML using HtmlSaveOptions configured for the Microsoft‑style export mode. | Show how to set up Aspose.Cells HtmlSaveOptions to use the MSExport cross type and export a workbook to an HTML file while handling missing input files.
-// Common Searches: asp.net convert Excel workbook to HTML while keeping cell styles | using Aspose.Cells to generate HTML that matches Excel's built‑in HTML output | C# code example for saving .xlsx as HTML with Microsoft‑style cross type
-// Tags: Aspose.Cells HTML conversion with Microsoft‑style rendering | C# workbook to HTML preserving Excel layout | HtmlCrossType configuration for native Excel HTML | Aspose.Cells save options for HTML output | Export .xlsx to HTML using Aspose.Cells
+// Title: Export an Excel workbook to native‑style HTML using Aspose.Cells HtmlCrossType.MSExport in C#
+// Common Searches: Aspose.Cells C# export workbook to HTML with HtmlCrossType.MSExport | How to generate Excel‑compatible HTML using HtmlSaveOptions in .NET | Save an Excel workbook as native style HTML preserving formatting with Aspose.Cells | Example code for HtmlCrossType MSExport HTML export in C# Aspose.Cells | Convert worksheet to HTML retaining Excel styles using Aspose.Cells API
+// Tags: HtmlCrossType.MSExport Aspose.Cells HTML export | C# HtmlSaveOptions preserving Excel formatting | export workbook to native style HTML .NET | Aspose.Cells generate Excel compatible HTML | save worksheet as HTML with original styles
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The program verifies that input.xlsx exists, loads it into an Aspose.Cells Workbook, creates HtmlSaveOptions (which default to HtmlCrossType.MSExport), and saves the workbook as output.html, handling any load or save exceptions.
-class Program
+// The example creates a Workbook, adds sample data, configures HtmlSaveOptions with HtmlCrossType.MSExport to mimic Excel's native HTML output, and saves the workbook as an HTML file, demonstrating how to preserve Excel formatting when exporting to HTML using Aspose.Cells for .NET.
+class ExportWorkbookToHtml
 {
     static void Main()
     {
         try
         {
-            // Path to the source Excel file
-            string inputPath = "input.xlsx";
+            // Create a new workbook (or load an existing one)
+            Workbook workbook = new Workbook();
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+            // Add some sample data to the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Cells["A1"].PutValue("Product");
+            sheet.Cells["B1"].PutValue("Quantity");
+            sheet.Cells["A2"].PutValue("Apples");
+            sheet.Cells["B2"].PutValue(120);
+            sheet.Cells["A3"].PutValue("Bananas");
+            sheet.Cells["B3"].PutValue(85);
 
-            // Load the workbook
-            Workbook workbook;
-            try
-            {
-                workbook = new Workbook(inputPath);
-            }
-            catch (Exception loadEx)
-            {
-                Console.WriteLine($"Failed to load workbook: {loadEx.Message}");
-                return;
-            }
+            // Configure HTML save options
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
+            // Optional: export only the active worksheet
+            // htmlOptions.ExportActiveWorksheetOnly = true;
+            // Optional: embed images as Base64
+            // htmlOptions.ExportImagesAsBase64 = true;
 
-            // Configure HTML save options (default cross type is MSExport)
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
+            // Define output file path
+            string outputPath = "ExportedWorkbook.html";
 
-            // Path for the output HTML file
-            string outputPath = "output.html";
-
-            // Save the workbook as HTML
-            try
-            {
-                workbook.Save(outputPath, htmlOptions);
-                Console.WriteLine($"Workbook successfully saved as HTML to: {outputPath}");
-            }
-            catch (Exception saveEx)
-            {
-                Console.WriteLine($"Failed to save HTML: {saveEx.Message}");
-            }
+            // Save the workbook as an HTML file using the specified options
+            workbook.Save(outputPath, htmlOptions);
+            Console.WriteLine($"Workbook successfully exported to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

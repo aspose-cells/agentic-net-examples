@@ -1,111 +1,152 @@
-// Title: Check that a pivot table reflects updated slicer selections using Aspose.Cells for .NET (C#)
-// AI Prompts: Select the first two items of a slicer, deselect the remaining items, refresh the linked pivot table, and output a verification message with Aspose.Cells in C#. | Count the selected slicer cache items and compare the count to the number of visible row items in the pivot table to confirm filter synchronization. | Adapt the code to locate a slicer by its name, apply custom selections, refresh the associated pivot table, and validate the result.
-// Common Searches: Aspose.Cells C# how to programmatically change slicer items and refresh linked pivot table | verify slicer filter updates pivot table rows using Aspose.Cells .NET | count visible pivot items after applying slicer selections with Aspose.Cells | C# example for refreshing pivot table after slicer cache item selection Aspose.Cells | Aspose.Cells verify that slicer selections match pivot row items
-// Tags: update slicer cache items Aspose.Cells | refresh pivot table after slicer change .NET | verify slicer filter synchronization with pivot table | count visible pivot items C# Aspose.Cells | select slicer items programmatically Excel .NET | pivot table data refresh Aspose.Cells C#
+// Title: Programmatically deselect a slicer item and confirm pivot table filter using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# how to deselect a slicer value and refresh linked pivot table | verify that a pivot table excludes a category after updating slicer selection with Aspose.Cells | C# code sample for checking pivot table rows after changing slicer filter in Aspose.Cells | remove Apple from slicer and ensure pivot table data updates using Aspose.Cells .NET | Aspose.Cells programmatic slicer manipulation and pivot table validation example
+// Tags: Aspose.Cells slicer item deselection | Aspose.Cells pivot table refresh after slicer change | C# verify pivot table row removal | Aspose.Cells slicer cache manipulation | pivot table filter validation Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Slicers;
 using Aspose.Cells.Pivot;
+using Aspose.Cells.Slicers;
 
-// The example loads an Excel workbook, accesses the first slicer on the first worksheet, selects the first two slicer items while deselecting the rest, refreshes the first pivot table on the sheet, counts both the selected slicer items and the visible row items in the pivot table, compares the counts to verify that the pivot reflects the slicer filter, outputs the verification result, and saves the workbook.
-class SlicerPivotVerification
+namespace SlicerPivotVerification
 {
-    static void Main()
+    // The example creates a workbook with sample data, adds a pivot table, links a slicer to the "Category" field, programmatically deselects the "Apple" slicer item, refreshes and recalculates the pivot table, then scans the pivot rows to confirm that the "Apple" category is no longer present before saving the file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify input file exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
+                // 1. Create a new workbook and fill it with sample data
+                Workbook workbook = new Workbook();
+                Worksheet dataSheet = workbook.Worksheets[0];
+                dataSheet.Name = "Data";
+
+                // Header
+                dataSheet.Cells["A1"].PutValue("Category");
+                dataSheet.Cells["B1"].PutValue("Year");
+                dataSheet.Cells["C1"].PutValue("Amount");
+
+                // Sample rows
+                string[,] rows = new string[,]
+                {
+                    { "Apple",  "2020", "50" },
+                    { "Orange", "2020", "60" },
+                    { "Apple",  "2021", "70" },
+                    { "Banana", "2020", "80" },
+                    { "Banana", "2021", "90" },
+                    { "Orange", "2021", "100" }
+                };
+
+                for (int i = 0; i < rows.GetLength(0); i++)
+                {
+                    dataSheet.Cells[i + 1, 0].PutValue(rows[i, 0]); // Category
+                    dataSheet.Cells[i + 1, 1].PutValue(rows[i, 1]); // Year
+                    dataSheet.Cells[i + 1, 2].PutValue(rows[i, 2]); // Amount
+                }
+
+                // 2. Add a pivot table based on the data
+                Worksheet pivotSheet = workbook.Worksheets.Add("Pivot");
+                string sourceRange = "=Data!A1:C7";
+                string pivotDestination = "A12";
+
+                // Use the classic overload (still functional)
+                int pivotIndex = pivotSheet.PivotTables.Add(sourceRange, pivotDestination, "CategoryPivot");
+                PivotTable pivot = pivotSheet.PivotTables[pivotIndex];
+
+                // Configure pivot fields
+                pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+                pivot.AddFieldToArea(PivotFieldType.Column, "Year");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
+                pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
+
+                // Refresh and calculate the pivot table
+                pivot.RefreshData();               // Refreshes data from source to cache
+                pivot.CalculateData();             // Calculates the pivot values
+
+                // 3. Add a slicer linked to the pivot table for the "Category" field
+                int slicerIndex = pivotSheet.Slicers.Add(pivot, "Category", "CategorySlicer");
+                Slicer slicer = pivotSheet.Slicers[slicerIndex];
+
+                // 4. Display initial slicer items state
+                Console.WriteLine("Initial slicer items (all selected):");
+                PrintSlicerItems(slicer);
+
+                // 5. Update slicer items – deselect "Apple"
+                SlicerCache cache = slicer.SlicerCache;
+                SlicerCacheItemCollection items = cache.SlicerCacheItems;
+
+                foreach (SlicerCacheItem item in items)
+                {
+                    if (item.Value.Equals("Apple", StringComparison.OrdinalIgnoreCase))
+                    {
+                        item.Selected = false; // Deselect Apple
+                        Console.WriteLine($"Item \"{item.Value}\" deselected.");
+                    }
+                    else
+                    {
+                        item.Selected = true; // Ensure other items are selected
+                    }
+                }
+
+                // 6. Refresh the pivot table so it reflects the new slicer filter
+                pivot.RefreshData();
+                pivot.CalculateData();
+
+                // 7. Verify that the pivot table no longer contains data for "Apple"
+                Console.WriteLine();
+                Console.WriteLine("Verifying pivot table after slicer update...");
+
+                // The pivot table starts at cell A12 (as defined above)
+                Cell startCell = pivotSheet.Cells[pivotDestination];
+                int startRow = startCell.Row;          // zero‑based row index
+                int startColumn = startCell.Column;    // zero‑based column index
+
+                bool appleRowFound = false;
+                // Scan the first column of the pivot (Category axis) until an empty cell is hit
+                for (int row = startRow + 1; ; row++)
+                {
+                    Cell categoryCell = pivotSheet.Cells[row, startColumn];
+                    string category = categoryCell.StringValue?.Trim();
+
+                    // Stop when we reach an empty row (pivot data finished)
+                    if (string.IsNullOrEmpty(category))
+                        break;
+
+                    if (category.Equals("Apple", StringComparison.OrdinalIgnoreCase))
+                    {
+                        appleRowFound = true;
+                        break;
+                    }
+                }
+
+                if (appleRowFound)
+                {
+                    Console.WriteLine("Verification FAILED: \"Apple\" row is still present in the pivot table.");
+                }
+                else
+                {
+                    Console.WriteLine("Verification PASSED: \"Apple\" row is not present – slicer filter applied correctly.");
+                }
+
+                // 8. Save the workbook (optional – useful for visual inspection)
+                string outPath = "SlicerPivotVerification.xlsx";
+                workbook.Save(outPath);
+                Console.WriteLine($"\nWorkbook saved to \"{outPath}\".");
             }
-
-            // Load the workbook containing the slicer and pivot table
-            Workbook workbook = new Workbook(inputPath);
-
-            // Assume the slicer is on the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure there is at least one slicer
-            if (sheet.Slicers.Count == 0)
+            catch (Exception ex)
             {
-                Console.WriteLine("No slicers found on the first worksheet.");
-                return;
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Access the first slicer
-            Slicer slicer = sheet.Slicers[0];
-
-            // Update slicer items: select the first two items and deselect the rest
-            SlicerCache slicerCache = slicer.SlicerCache;
-            var cacheItems = slicerCache.SlicerCacheItems;
-            for (int i = 0; i < cacheItems.Count; i++)
-            {
-                cacheItems[i].Selected = i < 2;
-            }
-
-            // Retrieve a linked pivot table (use the first pivot table on the sheet)
-            if (sheet.PivotTables.Count == 0)
-            {
-                Console.WriteLine("No pivot tables found on the first worksheet.");
-                return;
-            }
-
-            PivotTable pivotTable = sheet.PivotTables[0];
-
-            // Refresh the pivot table to apply the slicer filter
-            pivotTable.RefreshData();
-
-            // Count selected slicer items
-            int selectedSlicerCount = 0;
-            foreach (SlicerCacheItem item in cacheItems)
-            {
-                if (item.Selected)
-                    selectedSlicerCount++;
-            }
-
-            // Ensure the pivot table has at least one row field
-            if (pivotTable.RowFields.Count == 0)
-            {
-                Console.WriteLine("Pivot table has no row fields to verify.");
-                return;
-            }
-
-            // Get the first row field of the pivot table
-            PivotField rowField = pivotTable.RowFields[0];
-
-            // Count visible items in the row field after filtering
-            int visibleRowItemCount = 0;
-            foreach (PivotItem pivotItem in rowField.PivotItems)
-            {
-                if (!pivotItem.IsHidden) // IsHidden = false means the item is visible after filter
-                    visibleRowItemCount++;
-            }
-
-            // Output verification result
-            if (selectedSlicerCount == visibleRowItemCount)
-            {
-                Console.WriteLine("Verification succeeded: Pivot table reflects slicer filter.");
-            }
-            else
-            {
-                Console.WriteLine($"Verification failed: Selected slicer items = {selectedSlicerCount}, " +
-                                  $"visible pivot items = {visibleRowItemCount}");
-            }
-
-            // Save the workbook if needed
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
-        catch (Exception ex)
+
+        private static void PrintSlicerItems(Slicer slicer)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            SlicerCacheItemCollection items = slicer.SlicerCache.SlicerCacheItems;
+            for (int i = 0; i < items.Count; i++)
+            {
+                SlicerCacheItem item = items[i];
+                Console.WriteLine($"  [{i}] Value = \"{item.Value}\", Selected = {item.Selected}");
+            }
         }
     }
 }

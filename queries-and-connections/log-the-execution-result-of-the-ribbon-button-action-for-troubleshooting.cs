@@ -1,82 +1,67 @@
-// Title: Record success or failure of an Aspose.Cells custom ribbon button in a timestamped log file using C#
-// AI Prompts: Write C# code that appends a timestamped success or error message to a text file when an Aspose.Cells ribbon button is clicked. | Add robust exception handling to the ribbon button handler so any thrown exception is captured and logged with a timestamp. | Refactor the LogResult method to write CSV rows containing timestamp, status, and worksheet name for each ribbon button execution.
-// Common Searches: C# how to create a log file for Aspose.Cells ribbon button actions | Aspose.Cells add worksheet and write execution result to a text log | timestamped logging of custom Excel ribbon button using Aspose.Cells .NET | exception handling and logging pattern for Aspose.Cells UI ribbon events | save log of ribbon button click to file in Aspose.Cells C# add-in
-// Tags: aspocells ribbon button execution logging | timestamped text log c# aspocells | add worksheet and log result aspocells | exception handling aspocells ribbon handler | c# aspocells file logging for excel automation
+// Title: Log execution of a custom Excel ribbon button that adds a worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: c# Aspose.Cells log ribbon button execution to text file | how to write timestamped log when adding worksheet via ribbon in Aspose.Cells | Aspose.Cells .NET check file existence before loading workbook in ribbon handler | catch exceptions and log errors for Excel ribbon custom action using Aspose.Cells | save modified workbook and create log entry after ribbon button click in C#
+// Tags: ribbon button logging Aspose.Cells C# | add worksheet and save workbook Aspose.Cells | timestamped text file logging .NET | file existence validation before loading Excel workbook | exception handling with Aspose.Cells operations
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example defines a RibbonHandler class that ensures a workbook exists, adds a new worksheet named "LogSheet", saves the workbook, and writes a timestamped success or error entry to a text log file, creating the log directory if needed. It demonstrates logging, exception handling, and basic worksheet manipulation with Aspose.Cells in a C# console scenario.
+// The example shows a RibbonHandler class that validates the source Excel file, loads it with Aspose.Cells, adds a new worksheet, saves the workbook, and writes a timestamped success or error message to a text log, including handling missing files and unexpected exceptions.
 public class RibbonHandler
 {
-    // Path to the workbook that the ribbon button will work with
-    private const string WorkbookPath = @"C:\Temp\Sample.xlsx";
-
-    // Path to the log file where execution results are recorded
-    private const string LogPath = @"C:\Temp\RibbonActionLog.txt";
-
-    // Method to be called when the ribbon button is clicked
+    // This method should be bound to the ribbon button click event.
     public void OnRibbonButtonClick()
     {
+        // Paths for the source workbook, the result workbook, and the log file.
+        string sourcePath = "input.xlsx";
+        string resultPath = "output.xlsx";
+        string logPath = "ribbon_log.txt";
+
         try
         {
-            // Ensure the workbook file exists; create a new one if it doesn't
-            Workbook workbook;
-            if (File.Exists(WorkbookPath))
+            // Verify that the source file exists to avoid FileNotFoundException.
+            if (!File.Exists(sourcePath))
             {
-                workbook = new Workbook(WorkbookPath);
-            }
-            else
-            {
-                workbook = new Workbook(); // creates a default workbook
-                workbook.Save(WorkbookPath);
+                string notFoundMsg = $"{DateTime.Now}: Source file '{sourcePath}' not found.{Environment.NewLine}";
+                File.AppendAllText(logPath, notFoundMsg);
+                return;
             }
 
-            // Example operation: add a new worksheet
+            // Load the existing workbook.
+            Workbook workbook = new Workbook(sourcePath);
+
+            // Example operation: add a new worksheet named "LogSheet".
             int newSheetIndex = workbook.Worksheets.Add();
-            Worksheet newSheet = workbook.Worksheets[newSheetIndex];
-            newSheet.Name = "LogSheet";
+            workbook.Worksheets[newSheetIndex].Name = "LogSheet";
 
-            // Save the workbook after modification
-            workbook.Save(WorkbookPath);
+            // Save the modified workbook.
+            workbook.Save(resultPath);
 
-            // Log successful execution
-            LogResult($"Ribbon button executed successfully. Added worksheet '{newSheet.Name}' at index {newSheetIndex}.");
+            // Log successful execution with timestamp.
+            string successMessage = $"{DateTime.Now}: Ribbon button executed successfully. Added worksheet at index {newSheetIndex}.{Environment.NewLine}";
+            File.AppendAllText(logPath, successMessage);
         }
         catch (Exception ex)
         {
-            // Log any error that occurs during execution
-            LogResult($"Ribbon button execution failed: {ex.Message}");
+            // Log any errors that occur during execution.
+            string errorMessage = $"{DateTime.Now}: Ribbon button execution failed. Error: {ex.Message}{Environment.NewLine}";
+            File.AppendAllText(logPath, errorMessage);
         }
     }
 
-    // Helper method to append a timestamped entry to the log file
-    private void LogResult(string message)
+    // Entry point for the console application.
+    public static void Main(string[] args)
     {
         try
         {
-            // Ensure the log directory exists
-            string logDir = Path.GetDirectoryName(LogPath);
-            if (!Directory.Exists(logDir))
-                Directory.CreateDirectory(logDir);
-
-            string entry = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - {message}{Environment.NewLine}";
-            File.AppendAllText(LogPath, entry);
+            RibbonHandler handler = new RibbonHandler();
+            handler.OnRibbonButtonClick();
         }
-        catch
+        catch (Exception ex)
         {
-            // Suppress any logging exceptions to avoid secondary failures
+            // Fallback logging if unexpected exception occurs.
+            string fallbackLog = $"Unexpected error: {ex.Message}{Environment.NewLine}";
+            File.AppendAllText("ribbon_log.txt", fallbackLog);
         }
-    }
-}
-
-// Entry point for the console application
-public class Program
-{
-    public static void Main()
-    {
-        RibbonHandler handler = new RibbonHandler();
-        handler.OnRibbonButtonClick();
     }
 }

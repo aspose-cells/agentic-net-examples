@@ -1,58 +1,29 @@
-// Title: Remove blank worksheets from an Excel file before converting to PDF using Aspose.Cells for .NET
-// AI Prompts: Generate C# code with Aspose.Cells that scans each worksheet, filters out those that have no data, and then exports the remaining sheets to a PDF file. | Create a method in C# that identifies worksheets without any content in an Aspose.Cells workbook and excludes them from the PDF conversion process.
-// Common Searches: how to skip blank sheets when converting Excel to PDF with Aspose.Cells | remove empty worksheets before saving workbook as PDF using Aspose.Cells for .NET | Aspose.Cells detect empty worksheet and exclude from PDF output | C# Aspose.Cells delete worksheets with no data | skip sheets without data during Aspose.Cells PDF export
-// Tags: Aspose.Cells workbook remove empty sheets | Aspose.Cells PDF conversion ignore blank worksheets | C# identify blank worksheet Aspose.Cells | Aspose.Cells clean up workbook before PDF export | Aspose.Cells skip sheets without data
+// Title: Skip empty worksheets when converting an Excel workbook to PDF using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to ignore blank sheets during Aspose.Cells Excel to PDF conversion | remove empty worksheets before saving PDF with Aspose.Cells .NET | how to prevent blank pages in PDF generated from Excel using Aspose.Cells | detect worksheets with no data using MaxDataRow MaxDataColumn Aspose.Cells | Aspose.Cells PDF export skip sheets without content C#
+// Tags: skip empty worksheets Aspose.Cells PDF conversion | detect blank sheet MaxDataRow MaxDataColumn Aspose.Cells | delete empty worksheets prior to PDF generation .NET | Aspose.Cells workbook.Save PDF without blank pages | filter worksheets by data presence C# Aspose.Cells
 
-using Aspose.Cells;
-using System;
-using System.Collections.Generic;
+// Load the workbook from an existing Excel file
+Aspose.Cells.Workbook workbook = new Aspose.Cells.Workbook("input.xlsx");
 
-// The program loads an Excel workbook, detects worksheets that contain no data, removes those blank sheets, and then saves the cleaned workbook as a PDF using Aspose.Cells.
-class Program
+// Iterate through all worksheets and collect indexes of empty sheets
+System.Collections.Generic.List<int> emptySheetIndexes = new System.Collections.Generic.List<int>();
+for (int i = 0; i < workbook.Worksheets.Count; i++)
 {
-    static void Main()
+    Aspose.Cells.Worksheet sheet = workbook.Worksheets[i];
+
+    // A worksheet is considered empty when it has no used cells
+    // MaxDataRow and MaxDataColumn return -1 when there is no data
+    if (sheet.Cells.MaxDataRow < 0 || sheet.Cells.MaxDataColumn < 0)
     {
-        // Load the Excel workbook (load rule)
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Identify empty worksheets
-        List<int> emptySheetIndexes = new List<int>();
-        for (int i = 0; i < workbook.Worksheets.Count; i++)
-        {
-            Worksheet sheet = workbook.Worksheets[i];
-
-            // If there are no data rows/columns, the sheet is empty
-            if (sheet.Cells.MaxDataRow < 0 || sheet.Cells.MaxDataColumn < 0)
-            {
-                emptySheetIndexes.Add(i);
-                continue;
-            }
-
-            // Verify that all cells are actually empty
-            bool hasData = false;
-            for (int row = 0; row <= sheet.Cells.MaxDataRow && !hasData; row++)
-            {
-                for (int col = 0; col <= sheet.Cells.MaxDataColumn; col++)
-                {
-                    if (!string.IsNullOrEmpty(sheet.Cells[row, col].StringValue))
-                    {
-                        hasData = true;
-                        break;
-                    }
-                }
-            }
-
-            if (!hasData)
-                emptySheetIndexes.Add(i);
-        }
-
-        // Remove empty worksheets starting from the highest index
-        for (int i = emptySheetIndexes.Count - 1; i >= 0; i--)
-        {
-            workbook.Worksheets.RemoveAt(emptySheetIndexes[i]);
-        }
-
-        // Save the workbook as PDF (save rule)
-        workbook.Save("output.pdf", SaveFormat.Pdf);
+        emptySheetIndexes.Add(i);
     }
 }
+
+// Remove empty worksheets in reverse order to keep indexes valid
+for (int i = emptySheetIndexes.Count - 1; i >= 0; i--)
+{
+    workbook.Worksheets.RemoveAt(emptySheetIndexes[i]);
+}
+
+// Save the workbook as PDF; only non‑empty worksheets will be rendered
+workbook.Save("output.pdf", Aspose.Cells.SaveFormat.Pdf);

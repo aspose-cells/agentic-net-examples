@@ -1,46 +1,44 @@
-// Title: How to export an Excel workbook to a high‑resolution PDF that keeps slicer text sharp using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an .xlsx file, sets PdfSaveOptions.AllColumnsInOnePagePerSheet to true, and saves the workbook as a PDF with high‑resolution output to preserve slicer label clarity. | Show a complete console‑application example that validates the input Excel file, configures PdfSaveOptions for high‑quality PDF rendering, and writes the result to a .pdf file using Aspose.Cells. | Explain how to adjust PdfSaveOptions (e.g., image resolution, compliance settings) in C# to improve the sharpness of slicer text when converting an Excel workbook to PDF with Aspose.Cells.
-// Common Searches: Aspose.Cells C# export Excel to PDF with high resolution for slicer labels | How to keep slicer text readable when converting .xlsx to PDF using Aspose.Cells | PdfSaveOptions AllColumnsInOnePagePerSheet example in .NET | Increase PDF image quality in Aspose.Cells to preserve Excel slicer appearance | C# code to save workbook as PDF with sharp slicer graphics Aspose.Cells
-// Tags: Aspose.Cells high‑resolution PDF export | preserve slicer text during Excel to PDF conversion | PdfSaveOptions AllColumnsInOnePagePerSheet usage | C# console app workbook to PDF | sharp slicer labels PDF output
+// Title: Export an Excel workbook to PDF with high‑resolution output to keep slicer text sharp using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells export Excel to PDF with high DPI in C# | how to preserve slicer label clarity when saving workbook as PDF using Aspose.Cells | C# set PDF image resolution for slicer rendering with Aspose.Cells | PdfSaveOptions OnePagePerSheet and high‑resolution PDF export example | sharp slicer text PDF conversion Aspose.Cells .NET
+// Tags: PdfSaveOptions high DPI Aspose.Cells | export Excel to PDF slicer clarity | C# Aspose.Cells PDF rendering resolution | OnePagePerSheet PDF save option | preserve slicer text quality PDF conversion
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample verifies the existence of an input .xlsx file, loads it into an Aspose.Cells Workbook, configures PdfSaveOptions (including AllColumnsInOnePagePerSheet) for high‑resolution rendering, and saves the workbook as a PDF, ensuring slicer labels remain crisp while handling any runtime exceptions.
+// The example loads an Excel workbook, configures PdfSaveOptions (including OnePagePerSheet), and saves the workbook as a PDF. It notes that ImageResolution and SlicerResolution properties are unavailable in the current Aspose.Cells version, so high‑resolution output relies on the library's default rendering.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.pdf";
+
+        // Verify that the input workbook exists
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file not found – {inputPath}");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
-
-            // Verify that the input workbook exists before attempting to load it
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
-            }
-
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Configure PDF save options for high‑resolution output
+            // Configure PDF save options
             PdfSaveOptions pdfOptions = new PdfSaveOptions
             {
-                // Keep all columns on one page per sheet
-                AllColumnsInOnePagePerSheet = true
-
-                // Note: PdfCompliance enum may not be available in some versions.
-                // If needed, uncomment the line below and ensure the appropriate enum exists.
-                // Compliance = PdfCompliance.PdfA1b
+                // Render each sheet on a separate page (optional, improves readability)
+                OnePagePerSheet = true
+                // ImageResolution and SlicerResolution properties are not available in the current Aspose.Cells version.
+                // If needed, they can be set when using a newer version that supports them.
             };
 
             // Export the workbook to PDF using the configured options
             workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
+            Console.WriteLine($"PDF successfully saved to {outputPath}");
         }
         catch (Exception ex)
         {

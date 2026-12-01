@@ -1,68 +1,53 @@
-// Title: Copy page setup from a source worksheet to multiple target worksheets in a loop using Aspose.Cells for .NET (C#)
-// AI Prompts: Load a workbook, retrieve the print settings (PageSetup) of a worksheet named 'Source', and apply them to a list of target worksheets, creating any that are missing, with Aspose.Cells in C#. | Use Aspose.Cells CopyOptions to replicate the worksheet's print settings (orientation, margins, headers/footers) from one sheet to several others within the same workbook. | After copying the print settings to all target sheets, save the workbook to a new file path using Aspose.Cells.
-// Common Searches: Aspose.Cells copy page setup from one sheet to many sheets in C# | C# loop to apply same page setup to multiple worksheets using Aspose.Cells | How to add missing worksheets and duplicate page setup with Aspose.Cells .NET
-// Tags: Aspose.Cells worksheet print settings replication | C# batch copy worksheet print configuration | worksheet print settings copy with Aspose.Cells | add missing worksheets programmatically Aspose.Cells | save modified workbook Aspose.Cells .NET
+// Title: Copy page setup settings from a source worksheet to multiple worksheets in a loop using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells copy page setup from a source sheet to multiple target sheets | How to duplicate print margins and orientation across worksheets with Aspose.Cells | Loop through worksheets and apply identical page layout settings in Aspose.Cells .NET | Aspose.Cells set same paper size and fit‑to‑page for several sheets programmatically | Copy print area and title rows to other worksheets using Aspose.Cells C#
+// Tags: Aspose.Cells copy page setup between worksheets | C# loop set page margins for multiple sheets | duplicate print area Aspose.Cells | apply same paper size to several worksheets C# | transfer page orientation across worksheets Aspose.Cells
 
-using System;
-using System.IO;
 using Aspose.Cells;
+using System;
 
-// The program loads 'source.xlsx', checks for a worksheet named 'Source', iterates over an array of target sheet names, adds any missing worksheets, copies the source worksheet's PageSetup to each target using default CopyOptions, and saves the updated workbook as 'output.xlsx'.
+// The example loads a workbook, reads the PageSetup of a source worksheet, iterates over a list of target worksheet names, and copies all page‑setup properties—including orientation, paper size, margins, print area, title rows/columns, and fit‑to‑page settings—to each target sheet before saving the workbook.
 class Program
 {
     static void Main()
     {
-        try
+        // Load the workbook (using the provided load rule)
+        Workbook workbook = new Workbook("SourceWorkbook.xlsx");
+
+        // Source worksheet whose page setup will be copied
+        Worksheet sourceSheet = workbook.Worksheets["Sheet1"]; // adjust the name as needed
+
+        // Names of target worksheets
+        string[] targetSheetNames = { "Sheet2", "Sheet3", "Sheet4" };
+
+        foreach (string sheetName in targetSheetNames)
         {
-            // Path to the source workbook
-            string sourcePath = "source.xlsx";
-
-            // Verify that the source file exists to avoid FileNotFoundException
-            if (!File.Exists(sourcePath))
+            Worksheet targetSheet = workbook.Worksheets[sheetName];
+            if (targetSheet != null)
             {
-                Console.WriteLine($"Error: The source file '{sourcePath}' was not found.");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(sourcePath);
-
-            // Source worksheet whose page setup will be copied
-            Worksheet sourceSheet = workbook.Worksheets["Source"];
-            if (sourceSheet == null)
-            {
-                Console.WriteLine("Error: Worksheet named 'Source' does not exist in the workbook.");
-                return;
-            }
-
-            // Names of target worksheets
-            string[] targetSheetNames = { "Target1", "Target2", "Target3" };
-
-            // Options for copying page setup (default settings)
-            CopyOptions copyOptions = new CopyOptions();
-
-            foreach (string sheetName in targetSheetNames)
-            {
-                // Get the target worksheet if it exists; otherwise, add a new one
-                Worksheet targetSheet = workbook.Worksheets[sheetName];
-                if (targetSheet == null)
-                {
-                    targetSheet = workbook.Worksheets.Add(sheetName);
-                }
-
                 // Copy page setup settings from source to target
-                targetSheet.PageSetup.Copy(sourceSheet.PageSetup, copyOptions);
-            }
+                PageSetup src = sourceSheet.PageSetup;
+                PageSetup dst = targetSheet.PageSetup;
 
-            // Save the workbook
-            string outputPath = "output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                dst.Orientation = src.Orientation;
+                dst.PaperSize = src.PaperSize;
+                dst.TopMargin = src.TopMargin;
+                dst.BottomMargin = src.BottomMargin;
+                dst.LeftMargin = src.LeftMargin;
+                dst.RightMargin = src.RightMargin;
+                dst.HeaderMargin = src.HeaderMargin;
+                dst.FooterMargin = src.FooterMargin;
+                dst.PrintArea = src.PrintArea;
+                dst.PrintTitleRows = src.PrintTitleRows;
+                dst.PrintTitleColumns = src.PrintTitleColumns;
+                dst.FitToPagesWide = src.FitToPagesWide;
+                dst.FitToPagesTall = src.FitToPagesTall;
+                dst.CenterHorizontally = src.CenterHorizontally;
+                dst.CenterVertically = src.CenterVertically;
+                // Add additional properties here if more settings are required
+            }
         }
-        catch (Exception ex)
-        {
-            // Handle unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+
+        // Save the workbook (using the provided save rule)
+        workbook.Save("ResultWorkbook.xlsx");
     }
 }

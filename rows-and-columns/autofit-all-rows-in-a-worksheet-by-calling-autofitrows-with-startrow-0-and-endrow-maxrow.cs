@@ -1,31 +1,50 @@
-// Title: How to auto‑fit every row in an Aspose.Cells worksheet from the first row to the last populated row using C#
-// AI Prompts: Write C# code that loads a workbook with Aspose.Cells, retrieves the maximum data row via MaxDataRow, and calls Worksheet.AutoFitRows(0, maxRow) to auto‑size all rows. | Create a C# example that checks if a worksheet contains data and, when it does, auto‑fits rows from index 0 through the last used row using Aspose.Cells.
-// Common Searches: C# Aspose.Cells auto fit rows from first to last used row | How to use MaxDataRow with AutoFitRows in Aspose.Cells | Auto‑size all rows in an Excel sheet using Aspose.Cells .NET | Worksheet.AutoFitRows range example C# | Determine last populated row in Aspose.Cells worksheet
-// Tags: Aspose.Cells row height auto‑adjustment | Worksheet.AutoFitRows using MaxDataRow | C# find last populated row Aspose.Cells | auto‑size all rows Excel .NET | Excel worksheet row auto‑fit C#
+// Title: Auto‑fit every row in an Excel worksheet with Aspose.Cells for .NET using AutoFitRows from the first to the last data row
+// Common Searches: C# Aspose.Cells auto fit rows from first to last data row | How to use AutoFitRows to adjust all row heights in a .NET Excel workbook | Aspose.Cells AutoFitRows startRow 0 endRow MaxDataRow example | Auto‑fit rows in an existing Excel file using Aspose.Cells C# | Set row height automatically for all rows in a worksheet with Aspose.Cells
+// Tags: auto-fit rows Aspose.Cells C# | AutoFitRows startRow endRow usage | MaxDataRow determination for row auto-fit | adjust row height Excel worksheet .NET | load or create workbook Aspose.Cells
 
 using Aspose.Cells;
+using System;
+using System.IO;
 
-// The program creates or loads a workbook, accesses the first worksheet, obtains the last row containing data with MaxDataRow, auto‑fits rows from index 0 to that row using Worksheet.AutoFitRows, and saves the result as AutoFitRowsResult.xlsx.
+// The sample loads an existing Excel file (or creates a new workbook if none exists), accesses the first worksheet, determines the last populated row using MaxDataRow, and calls AutoFitRows(0, lastRow) to automatically adjust the height of every row based on its content before saving the workbook.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook (or load an existing one)
-        Workbook workbook = new Workbook(); // create rule
-
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
-
-        // Find the last row that contains data
-        int maxRow = sheet.Cells.MaxDataRow; // returns -1 if the sheet is empty
-
-        // Auto‑fit all rows from the first row (0) to the last used row
-        if (maxRow >= 0)
+        try
         {
-            sheet.AutoFitRows(0, maxRow);
-        }
+            string inputPath = "input.xlsx";
+            Workbook workbook;
 
-        // Save the workbook
-        workbook.Save("AutoFitRowsResult.xlsx"); // save rule
+            // Load an existing workbook if it exists; otherwise create a new one
+            if (File.Exists(inputPath))
+            {
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                workbook = new Workbook(); // creates a default workbook with one empty sheet
+            }
+
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Find the index of the last row that contains data (zero‑based)
+            int lastRow = sheet.Cells.MaxDataRow;
+
+            // Auto‑fit rows only when there is at least one data row
+            if (lastRow >= 0)
+            {
+                sheet.AutoFitRows(0, lastRow);
+            }
+
+            // Save the workbook
+            string outputPath = "output.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
+        }
     }
 }

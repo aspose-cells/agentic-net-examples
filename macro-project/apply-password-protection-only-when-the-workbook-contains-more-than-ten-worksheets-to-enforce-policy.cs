@@ -1,77 +1,25 @@
-// Title: Conditionally add opening password and protect workbook structure in Aspose.Cells for .NET when workbook has more than 10 worksheets
-// Common Searches: Aspose.Cells C# set workbook password only if worksheet count exceeds 10 | How to protect Excel workbook structure conditionally with Aspose.Cells .NET | C# code to apply opening password to Excel file when it contains more than ten sheets using Aspose.Cells | Load password‑protected Excel file with fallback to unprotected load in Aspose.Cells | Check worksheet count before applying protection in Aspose.Cells workbook
-// Tags: conditional workbook password protection Aspose.Cells | protect workbook structure Aspose.Cells C# | set opening password Aspose.Cells workbook | worksheet count based protection Aspose.Cells | load workbook with optional password Aspose.Cells
+// Title: Apply password protection to an Excel workbook's structure with Aspose.Cells for .NET only when it contains more than ten worksheets
+// Common Searches: C# Aspose.Cells protect workbook structure with password if worksheet count > 10 | How to conditionally set Excel file password based on number of sheets using Aspose.Cells | Aspose.Cells .NET example for applying workbook protection only when more than ten worksheets exist | Conditional workbook security policy in C# with Aspose.Cells and worksheet threshold | Protect Excel workbook structure programmatically when sheet count exceeds ten in .NET
+// Tags: Aspose.Cells workbook structure protection | C# conditional Excel password protection | protect workbook when sheet count exceeds limit | Excel security policy enforcement with Aspose.Cells | apply password to workbook structure programmatically
 
-using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel file, handling both unprotected and password‑protected workbooks, checks if the workbook contains more than ten worksheets, and if so applies an opening password and protects the workbook structure before saving the file.
+// The code loads an Excel workbook, checks if it has more than ten worksheets, and if so protects the workbook's structure with a password using Aspose.Cells before saving the file.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        // Load the workbook (replace with your actual file path)
+        Workbook workbook = new Workbook("input.xlsx");
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        // Apply password protection only if there are more than ten worksheets
+        if (workbook.Worksheets.Count > 10)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
+            // Protect the workbook structure with a password
+            workbook.Protect(ProtectionType.Structure, "StrongPassword123");
         }
 
-        Workbook workbook = null;
-
-        try
-        {
-            // Attempt to load the workbook without a password
-            workbook = new Workbook(inputPath);
-        }
-        catch (CellsException ex) when (ex.Message.Contains("Please provide password"))
-        {
-            // If the workbook is password‑protected, provide the password here
-            // Replace "YourPasswordHere" with the actual password if known
-            var loadOptions = new LoadOptions(LoadFormat.Xlsx)
-            {
-                Password = "YourPasswordHere"
-            };
-
-            try
-            {
-                workbook = new Workbook(inputPath, loadOptions);
-            }
-            catch (Exception innerEx)
-            {
-                Console.WriteLine($"Failed to load password‑protected workbook: {innerEx.Message}");
-                return;
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to load workbook: {ex.Message}");
-            return;
-        }
-
-        try
-        {
-            // If the workbook has more than 10 worksheets, apply protection
-            if (workbook.Worksheets.Count > 10)
-            {
-                // Set opening password
-                workbook.Settings.Password = "StrongPassword123";
-
-                // Protect workbook structure (prevent adding/removing/renaming sheets)
-                workbook.Protect(ProtectionType.Structure, "StrongPassword123");
-            }
-
-            // Save the workbook (overwrites or creates a new file)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error during processing or saving: {ex.Message}");
-        }
+        // Save the workbook (replace with your desired output path)
+        workbook.Save("output.xlsx");
     }
 }

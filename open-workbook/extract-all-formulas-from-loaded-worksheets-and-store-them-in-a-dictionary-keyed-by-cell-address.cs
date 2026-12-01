@@ -1,91 +1,65 @@
-// Title: C# code to extract all formulas from an Excel workbook using Aspose.Cells and store them in a Dictionary keyed by SheetName!CellAddress
-// Common Searches: how to get formula strings from each cell in an Excel file with Aspose.Cells C# | Aspose.Cells iterate worksheets and collect formulas into a dictionary | C# extract formulas from used range of workbook and map to sheet name and cell address | retrieve A1‑style formula references from Excel using Aspose.Cells API | list all cell formulas in a .xlsx file with Aspose.Cells for .NET
-// Tags: Aspose.Cells extract workbook formulas C# | dictionary keyed by sheet name and cell address | enumerate used range cells Aspose.Cells | cell.IsFormula usage Aspose.Cells | load Excel file and read formula strings .NET
+// Title: Extract all formulas from an Excel workbook into a SheetName!CellAddress dictionary with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells extract formulas from every worksheet into a dictionary | How to get a list of cell formulas with sheet name as key using Aspose.Cells | Iterate used range of Excel file and collect formulas with Aspose.Cells .NET | Retrieve formula strings from Excel workbook programmatically in C#
+// Tags: extract formulas Aspose.Cells C# | dictionary keyed by sheet name and cell address | iterate worksheets used range Aspose.Cells | cell.IsFormula property usage | retrieve formula string Excel .NET
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, iterates through each worksheet's used range, checks each cell for a formula via the IsFormula property, and stores the formula text in a Dictionary where the key combines the worksheet name and the cell's A1 address.
-public class FormulaExtractor
+// The example shows how to load an Excel file with Aspose.Cells, loop through each worksheet’s used rows and columns, detect cells that contain formulas via Cell.IsFormula, build a key in the form "SheetName!A1", store the formula text (Cell.Formula) in a Dictionary<string,string>, and return the collection. The Main method demonstrates calling the method and printing the results.
+class FormulaExtractor
 {
-    // Extracts all formulas from every worksheet in the workbook.
-    // Returns a dictionary where the key is "SheetName!CellAddress" (e.g., "Sheet1!B2")
-    // and the value is the formula string (e.g., "=SUM(A1:A10)").
-    public static Dictionary<string, string> ExtractFormulas(string filePath)
+    // Extracts all formulas from all worksheets in the given workbook.
+    // Returns a dictionary where the key is "SheetName!CellAddress" (e.g., "Sheet1!A1")
+    // and the value is the formula string (e.g., "=SUM(B1:B10)").
+    public static Dictionary<string, string> ExtractFormulas(string workbookPath)
     {
-        var formulas = new Dictionary<string, string>();
+        // Load the workbook from the specified file.
+        Workbook workbook = new Workbook(workbookPath);
 
-        try
+        // Dictionary to hold the formulas.
+        Dictionary<string, string> formulas = new Dictionary<string, string>();
+
+        // Iterate through each worksheet in the workbook.
+        foreach (Worksheet sheet in workbook.Worksheets)
         {
-            // Load the workbook from the specified file.
-            Workbook workbook = new Workbook(filePath);
+            // Determine the used range of the sheet.
+            int maxRow = sheet.Cells.MaxDataRow;
+            int maxCol = sheet.Cells.MaxDataColumn;
 
-            // Iterate through each worksheet in the workbook.
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Loop through all cells within the used range.
+            for (int row = 0; row <= maxRow; row++)
             {
-                Cells cells = sheet.Cells;
-                int maxRow = cells.MaxDataRow;
-                int maxColumn = cells.MaxDataColumn;
-
-                // Scan each cell within the used range.
-                for (int row = 0; row <= maxRow; row++)
+                for (int col = 0; col <= maxCol; col++)
                 {
-                    for (int col = 0; col <= maxColumn; col++)
+                    Cell cell = sheet.Cells[row, col];
+
+                    // Check if the cell contains a formula.
+                    if (cell.IsFormula)
                     {
-                        Cell cell = cells[row, col];
+                        // Build a unique key that includes the sheet name.
+                        string key = $"{sheet.Name}!{cell.Name}";
 
-                        // Check if the cell actually contains a formula.
-                        if (cell != null && cell.IsFormula)
-                        {
-                            // Build a unique key using sheet name and cell address (A1 style).
-                            string key = $"{sheet.Name}!{cell.Name}";
-
-                            // Store the formula text.
-                            formulas[key] = cell.Formula;
-                        }
+                        // Store the formula text.
+                        formulas[key] = cell.Formula;
                     }
                 }
             }
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error extracting formulas: {ex.Message}");
-        }
 
         return formulas;
     }
-}
 
-public class Program
-{
-    // Entry point for the console application.
-    public static void Main(string[] args)
+    // Example usage.
+    static void Main()
     {
-        string filePath = args.Length > 0 ? args[0] : "sample.xlsx";
+        string path = "input.xlsx"; // Replace with your workbook file path.
+        Dictionary<string, string> allFormulas = ExtractFormulas(path);
 
-        // Ensure the input file exists before attempting to load it.
-        if (!File.Exists(filePath))
+        // Output the extracted formulas.
+        foreach (var kvp in allFormulas)
         {
-            Console.WriteLine($"File not found: {filePath}");
-            return;
-        }
-
-        try
-        {
-            // Extract formulas from the workbook.
-            Dictionary<string, string> formulas = FormulaExtractor.ExtractFormulas(filePath);
-
-            // Output the extracted formulas.
-            foreach (KeyValuePair<string, string> kvp in formulas)
-            {
-                Console.WriteLine($"{kvp.Key} = {kvp.Value}");
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            Console.WriteLine($"{kvp.Key} => {kvp.Value}");
         }
     }
 }

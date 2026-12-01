@@ -1,26 +1,22 @@
-// Title: How to set FitToPagesTall = 1 to fit all rows on a single printed page with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set worksheet FitToPagesTall to 1 for single-page print | Fit all rows on one printed page using Aspose.Cells PageSetup | C# code to scale Excel worksheet vertically to one page with Aspose.Cells | Configure page setup to fit rows to one page in Aspose.Cells .NET | Print Excel sheet with all rows on one page using Aspose.Cells API
-// Tags: FitToPagesTall property Aspose.Cells | worksheet vertical page fit Aspose.Cells | single-page row printing .NET | Aspose.Cells page setup scaling | C# Excel print scaling to one page
+// Title: How to set FitToPagesTall = 1 in Aspose.Cells for .NET to print all rows on a single page
+// Common Searches: Aspose.Cells C# set FitToPagesTall to 1 for single-page row printing | C# page setup fit all rows to one page using Aspose.Cells | Print worksheet with all rows on one page Aspose.Cells .NET example | Configure FitToPagesTall property in Aspose.Cells workbook | Aspose.Cells FitToPagesWide 0 and FitToPagesTall 1 usage
+// Tags: FitToPagesTall property Aspose.Cells .NET | page setup fit rows single page | worksheet print scaling Aspose.Cells | FitToPagesWide zero automatic width | export workbook single page layout
 
-using Aspose.Cells;
+// Create a new workbook (or load an existing one)
+Aspose.Cells.Workbook workbook = new Aspose.Cells.Workbook();
 
-// The example loads an existing workbook, accesses the first worksheet, sets its PageSetup.FitToPagesTall property to 1 so that all rows are compressed onto a single printed page, and then saves the workbook.
-class Program
-{
-    static void Main()
-    {
-        // Load an existing workbook (replace with your file path)
-        Workbook workbook = new Workbook("input.xlsx");
+// Access the first worksheet
+Aspose.Cells.Worksheet sheet = workbook.Worksheets[0];
 
-        // Get the first worksheet (or any specific worksheet you need)
-        Worksheet sheet = workbook.Worksheets[0];
+// Example data (optional, just to have something to print)
+sheet.Cells["A1"].PutValue("Header");
+sheet.Cells["A2"].PutValue("Row 1");
+sheet.Cells["A3"].PutValue("Row 2");
+sheet.Cells["A4"].PutValue("Row 3");
 
-        // Configure the page setup to fit all rows on a single printed page
-        // Setting FitToPagesTall to 1 forces the printer to scale the sheet so that
-        // all rows are contained within one page vertically.
-        sheet.PageSetup.FitToPagesTall = 1;
+// Configure the page setup to fit all rows on a single printed page
+sheet.PageSetup.FitToPagesTall = 1;   // Fit all rows (tall) to 1 page
+sheet.PageSetup.FitToPagesWide = 0;   // Keep the original width (0 = automatic)
 
-        // Save the modified workbook (replace with your desired output path)
-        workbook.Save("output.xlsx");
-    }
-}
+// Save the workbook to a file
+workbook.Save("FitToPagesTallExample.xlsx");

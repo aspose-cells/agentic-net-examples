@@ -1,115 +1,113 @@
-// Title: Implement a custom calculation engine by subclassing AbstractCalculationEngine to replace ICustomFunction in Aspose.Cells for .NET
-// Common Searches: replace ICustomFunction with AbstractCalculationEngine subclass in Aspose.Cells C# example | create custom calculation engine for Excel formulas using Aspose.Cells .NET | how to implement GetValue and SetValue methods in an AbstractCalculationEngine for Aspose.Cells | using AbstractCalculationEngine to handle custom functions without ICustomEngine in Aspose.Cells | sample code for custom function engine subclassing AbstractCalculationEngine in Aspose.Cells
-// Tags: AbstractCalculationEngine subclass implementation | custom calculation engine Aspose.Cells | custom function handling Aspose.Cells .NET | replace ICustomFunction Aspose.Cells | Excel formula custom engine C#
+// Title: Replace ICustomFunction with an AbstractCalculationEngine subclass to implement MYFUNC in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells replace ICustomFunction with AbstractCalculationEngine example C# | create custom user-defined function MYFUNC using CalculationOptions.CustomEngine in .NET | C# calculate workbook formulas with a custom AbstractCalculationEngine subclass | how to sum scalar arguments and range values in a custom Aspose.Cells function | using ReferredArea inside a custom calculation engine in Aspose.Cells
+// Tags: AbstractCalculationEngine subclass for custom formulas | Aspose.Cells custom calculation engine C# | CalculationOptions.CustomEngine usage | user-defined function MYFUNC implementation | handling ReferredArea in Aspose.Cells custom engine
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// Demonstrates how to replace the legacy ICustomFunction interface by creating a MyCalculationEngine class that inherits from AbstractCalculationEngine, implements GetValue, SetValue, GetRangeValue, and SetRangeValue for custom Excel functions, and shows its usage with a Workbook in Aspose.Cells for .NET.
-public class MyCalculationEngine
+namespace CustomFunctionDemo
 {
-    // Optional identifier for the custom engine.
-    public string Name => "MyCustomEngine";
-
-    // Retrieves a single cell value for a given custom function name.
-    public object GetValue(string name, Cell cell)
+    // The example shows how to replace the legacy ICustomFunction interface by subclassing AbstractCalculationEngine. A MyCustomEngine class overrides Calculate to evaluate the MYFUNC function, summing numeric arguments and the first cell of any ReferredArea. The engine is assigned to CalculationOptions.CustomEngine, a workbook is populated, the formula =MYFUNC(A1,A2,A3) is set, and workbook.CalculateFormula computes and prints the result.
+    class Program
     {
-        // Example: return the sum of the cell's row and column indexes.
-        return cell.Row + cell.Column;
-    }
-
-    // Sets a single cell value for a given custom function name.
-    public void SetValue(string name, Cell cell, object value)
-    {
-        // Directly assign the value to the cell.
-        cell.PutValue(value);
-    }
-
-    // Retrieves a range of values for a given custom function name.
-    public object[,] GetRangeValue(string name, Aspose.Cells.Range range)
-    {
-        int rows = range.RowCount;
-        int cols = range.ColumnCount;
-        var result = new object[rows, cols];
-
-        for (int i = 0; i < rows; i++)
+        // Helper to safely convert an object to double (treat non‑numeric as 0)
+        private static double ConvertToDouble(object obj)
         {
-            for (int j = 0; j < cols; j++)
-            {
-                result[i, j] = range[i, j].Value;
-            }
+            if (obj == null)
+                return 0.0;
+
+            if (obj is double d)
+                return d;
+
+            if (obj is int i)
+                return i;
+
+            if (double.TryParse(obj.ToString(), out double result))
+                return result;
+
+            return 0.0;
         }
 
-        return result;
-    }
-
-    // Sets a range of values for a given custom function name.
-    public void SetRangeValue(string name, Aspose.Cells.Range range, object value)
-    {
-        if (value is object[,] values)
+        // Custom calculation engine that implements MYFUNC
+        private class MyCustomEngine : AbstractCalculationEngine
         {
-            int rows = Math.Min(range.RowCount, values.GetLength(0));
-            int cols = Math.Min(range.ColumnCount, values.GetLength(1));
-
-            for (int i = 0; i < rows; i++)
+            public override void Calculate(CalculationData data)
             {
-                for (int j = 0; j < cols; j++)
+                try
                 {
-                    range[i, j].PutValue(values[i, j]);
+                    if (string.Equals(data.FunctionName, "MYFUNC", StringComparison.OrdinalIgnoreCase))
+                    {
+                        double sum = 0.0;
+
+                        for (int i = 0; i < data.ParamCount; i++)
+                        {
+                            object param = data.GetParamValue(i);
+
+                            if (param is ReferredArea area)
+                            {
+                                // Take the first cell's value from the referred area
+                                object val = area.GetValue(0, 0);
+                                sum += ConvertToDouble(val);
+                            }
+                            else
+                            {
+                                sum += ConvertToDouble(param);
+                            }
+                        }
+
+                        // Set the calculated result
+                        data.CalculatedValue = sum;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Error in custom engine: " + ex.Message);
                 }
             }
         }
-        else
+
+        static void Main(string[] args)
         {
-            throw new ArgumentException("Value must be a two‑dimensional object array.", nameof(value));
-        }
-    }
-}
-
-// Example usage of the custom calculation engine.
-public class Program
-{
-    public static void Main()
-    {
-        try
-        {
-            // Create a new workbook.
-            var workbook = new Workbook();
-
-            // NOTE: The ICustomEngine interface may not be available in older Aspose.Cells versions.
-            // Therefore, we instantiate the engine without assigning it to the workbook settings.
-            var customEngine = new MyCalculationEngine();
-
-            // Access a worksheet and a cell to demonstrate GetValue/SetValue.
-            Worksheet sheet = workbook.Worksheets[0];
-            Cell cellA1 = sheet.Cells["A1"];
-            cellA1.PutValue(10); // Initial value.
-
-            // Trigger calculation (standard calculation; custom engine not hooked).
-            workbook.CalculateFormula();
-
-            // Demonstrate using the custom engine directly.
-            object customResult = customEngine.GetValue("MyFunc", cellA1);
-            Console.WriteLine($"Custom engine result for A1: {customResult}");
-
-            // Define output file path.
-            string outputPath = "CustomEngineDemo.xlsx";
-
-            // Ensure the directory exists.
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                // ------------------------------------------------------------
+                // 1. Prepare a workbook with sample data and a custom formula
+                // ------------------------------------------------------------
+                var workbook = new Workbook();
+                var sheet = workbook.Worksheets[0];
 
-            // Save the workbook.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Populate cells used as arguments
+                sheet.Cells["A1"].PutValue(10);
+                sheet.Cells["A2"].PutValue(20);
+                sheet.Cells["A3"].PutValue(30);
+
+                // Insert a formula that uses the custom function MYFUNC
+                sheet.Cells["B1"].Formula = "=MYFUNC(A1,A2,A3)";
+
+                // ------------------------------------------------------------
+                // 2. Set up calculation options with the custom engine
+                // ------------------------------------------------------------
+                var options = new CalculationOptions
+                {
+                    CustomEngine = new MyCustomEngine()
+                };
+
+                // ------------------------------------------------------------
+                // 3. Perform calculation using the custom engine
+                // ------------------------------------------------------------
+                workbook.CalculateFormula(options);
+
+                // ------------------------------------------------------------
+                // 4. Output the result
+                // ------------------------------------------------------------
+                Console.WriteLine("Result of MYFUNC(A1,A2,A3): " + sheet.Cells["B1"].Value);
+            }
+            catch (Exception ex)
+            {
+                // Any unexpected errors are reported here
+                Console.WriteLine("An error occurred: " + ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

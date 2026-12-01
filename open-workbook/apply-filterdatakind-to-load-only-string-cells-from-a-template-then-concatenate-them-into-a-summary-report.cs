@@ -1,13 +1,13 @@
-// Title: C# example: Use Aspose.Cells FilterDataKind to load only string cells from an Excel template and create a concatenated summary report
-// Common Searches: Aspose.Cells FilterDataKind load only text cells from an existing .xlsx in C# | concatenate all string values from multiple worksheets using Aspose.Cells .NET | generate a summary workbook with combined text from a template Excel file in C# | filter Excel cells by type and export merged text with Aspose.Cells API | C# code to read only string cells and write them to a new Excel report
-// Tags: Aspose.Cells FilterDataKind string cell extraction | load Excel template text-only cells .NET | concatenate worksheet string values Aspose.Cells | create summary report workbook from filtered data | C# extract and merge Excel text using Aspose.Cells
+// Title: Extract only string cells from an Excel template and concatenate them into a summary workbook using Aspose.Cells for .NET (C#)
+// Common Searches: how to read only text cells from an Excel template using Aspose.Cells in C# | concatenate all string values from multiple worksheets into a single cell with Aspose.Cells .NET | create a summary Excel file by merging text cells from a template workbook in C# | Aspose.Cells example for extracting string values and generating a combined report | C# code to iterate used range and collect string cells with Aspose.Cells
+// Tags: collect string values Aspose.Cells | concatenate text cells Aspose.Cells | generate summary workbook Aspose.Cells | iterate used range Aspose.Cells | write concatenated text Aspose.Cells
 
 using System;
 using System.IO;
 using System.Text;
 using Aspose.Cells;
 
-// The sample verifies the template file, loads it with Aspose.Cells using FilterDataKind to include only string cells, iterates through all worksheets to collect and concatenate those text values, writes the combined string into the first cell of a new workbook, and saves the result as a summary report.
+// The C# program checks for a template Excel file, loads it with Aspose.Cells, iterates through each worksheet's used range, gathers cells whose type is string, concatenates their text separated by spaces, creates a new workbook named "Summary", writes the combined string into the first cell, saves the file as SummaryReport.xlsx, and includes basic error handling.
 class Program
 {
     static void Main()
@@ -16,35 +16,37 @@ class Program
         {
             const string templatePath = "Template.xlsx";
 
-            // Verify template file exists
+            // Ensure the template file exists before loading
             if (!File.Exists(templatePath))
             {
-                Console.WriteLine($"Template file not found: {templatePath}");
+                Console.WriteLine($"Template file '{templatePath}' not found.");
                 return;
             }
 
-            // Load the template workbook
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
-            Workbook templateWb = new Workbook(templatePath, loadOptions);
+            // Load the workbook (no filtering needed for string cells)
+            Workbook templateWb = new Workbook(templatePath);
 
             // Collect all string values from the workbook
-            StringBuilder concatenated = new StringBuilder();
-
+            StringBuilder sb = new StringBuilder();
             foreach (Worksheet sheet in templateWb.Worksheets)
             {
                 Cells cells = sheet.Cells;
-                int maxRow = cells.MaxDataRow;
-                int maxCol = cells.MaxDataColumn;
+                Aspose.Cells.Range usedRange = cells.MaxDisplayRange;
 
-                for (int row = 0; row <= maxRow; row++)
+                int startRow = usedRange.FirstRow;
+                int endRow = startRow + usedRange.RowCount - 1;
+                int startCol = usedRange.FirstColumn;
+                int endCol = startCol + usedRange.ColumnCount - 1;
+
+                for (int row = startRow; row <= endRow; row++)
                 {
-                    for (int col = 0; col <= maxCol; col++)
+                    for (int col = startCol; col <= endCol; col++)
                     {
                         Cell cell = cells[row, col];
-                        if (cell.Type == CellValueType.IsString)
+                        if (cell != null && cell.Type == CellValueType.IsString)
                         {
-                            concatenated.Append(cell.StringValue);
-                            concatenated.Append(' ');
+                            sb.Append(cell.StringValue);
+                            sb.Append(' ');
                         }
                     }
                 }
@@ -53,14 +55,15 @@ class Program
             // Create a new workbook for the summary report
             Workbook summaryWb = new Workbook();
             Worksheet summarySheet = summaryWb.Worksheets[0];
+            summarySheet.Name = "Summary";
 
             // Write the concatenated string into the first cell
-            summarySheet.Cells[0, 0].PutValue(concatenated.ToString().Trim());
+            summarySheet.Cells[0, 0].PutValue(sb.ToString().Trim());
 
             // Save the summary report
             const string summaryPath = "SummaryReport.xlsx";
-            summaryWb.Save(summaryPath);
-            Console.WriteLine($"Summary report saved to {summaryPath}");
+            summaryWb.Save(summaryPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Summary report saved to '{summaryPath}'.");
         }
         catch (Exception ex)
         {

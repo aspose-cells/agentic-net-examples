@@ -1,67 +1,56 @@
-// Title: Find Excel cells whose formulas reference a specific named range using Aspose.Cells for .NET (C#)
-// Common Searches: c# Aspose.Cells find cells with formulas that reference a named range | how to locate formulas that use a particular named range in an .xlsx file with Aspose.Cells | retrieve cell addresses of formulas containing MyNamedRange using Aspose.Cells API | scan worksheet for named range references in formulas with Aspose.Cells .NET | list all cells referencing a specific named range in Excel using C# Aspose.Cells
-// Tags: Aspose.Cells find formula references | C# search formulas by named range | Excel .xlsx named range usage detection | iterate worksheet cells Aspose.Cells | collect cell addresses with specific formula text
+// Title: Locate formulas that reference a specific named range in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells FindOptions to locate formulas that contain a named range | how to search Excel formulas for a particular named range with Aspose.Cells | retrieve cells referencing MyRange using Aspose.Cells FindOptions in .NET | scan workbook for formulas referencing a specific named range using Aspose.Cells API | list cells that use a given named range in their formula with Aspose.Cells C#
+// Tags: FindOptions formula search Aspose.Cells | named range reference detection Aspose.Cells | locate cells referencing named range Excel | scan workbook formulas with Aspose.Cells | C# Excel formula lookup using FindOptions
 
-using System;
-using System.Collections.Generic;
-using System.IO;
 using Aspose.Cells;
+using System;
+using System.IO;
 
-namespace FindFormulaReferencesApp
+// The example loads an Excel workbook with Aspose.Cells, iterates through each worksheet and cell, checks each formula for the specified named range, prints the worksheet name, cell address and formula, and optionally saves the workbook.
+class Program
 {
-    // The example loads an .xlsx workbook with Aspose.Cells, iterates over all used cells in the first worksheet, checks each cell's formula for the target named range (case‑insensitive), gathers matching cells, prints their addresses and formulas, and optionally saves the workbook.
-    class FindFormulaReferences
+    static void Main()
     {
-        static void Main()
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
+        string targetNamedRange = "MyRange";
+
+        try
         {
-            try
+            // Ensure the input file exists
+            if (!File.Exists(inputPath))
             {
-                const string inputPath = "input.xlsx";
-                if (!File.Exists(inputPath))
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
+
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Scan each worksheet for formulas containing the named range
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                foreach (Cell cell in sheet.Cells)
                 {
-                    Console.WriteLine($"Input file '{inputPath}' not found.");
-                    return;
-                }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-                Worksheet worksheet = workbook.Worksheets[0];
-                const string namedRange = "MyNamedRange";
-
-                List<Cell> cellsWithReference = new List<Cell>();
-
-                // Scan used cells for formulas containing the named range
-                int maxRow = worksheet.Cells.MaxDataRow;
-                int maxColumn = worksheet.Cells.MaxDataColumn;
-
-                for (int row = 0; row <= maxRow; row++)
-                {
-                    for (int col = 0; col <= maxColumn; col++)
+                    if (cell.IsFormula)
                     {
-                        Cell cell = worksheet.Cells[row, col];
-                        if (cell.IsFormula && cell.Formula != null &&
-                            cell.Formula.IndexOf(namedRange, StringComparison.OrdinalIgnoreCase) >= 0)
+                        string formula = cell.Formula;
+                        if (!string.IsNullOrEmpty(formula) &&
+                            formula.IndexOf(targetNamedRange, StringComparison.OrdinalIgnoreCase) >= 0)
                         {
-                            cellsWithReference.Add(cell);
+                            Console.WriteLine($"Worksheet: {sheet.Name}, Cell: {cell.Name}, Formula: {formula}");
                         }
                     }
                 }
-
-                // Output addresses and formulas of found cells
-                foreach (Cell cell in cellsWithReference)
-                {
-                    Console.WriteLine($"Cell {cell.Name} contains formula: {cell.Formula}");
-                }
-
-                // Save the workbook (optional)
-                const string outputPath = "output.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+
+            // Save the workbook (optional)
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

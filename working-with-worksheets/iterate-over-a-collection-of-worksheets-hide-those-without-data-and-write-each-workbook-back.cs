@@ -1,7 +1,6 @@
-// Title: Batch hide empty worksheets in multiple Excel workbooks and overwrite files using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that receives an IEnumerable of Excel file paths, loads each workbook with Aspose.Cells, evaluates each worksheet’s Cells.MaxDataRow and Cells.MaxDataColumn to determine emptiness, sets Worksheet.IsVisible to false for empty sheets, and saves the workbook back to its original location. | Create a reusable method in C# that iterates through all worksheets of a workbook, hides any sheet that contains no data, and overwrites the source .xlsx file using the Aspose.Cells API.
-// Common Searches: Aspose.Cells C# hide blank sheets in a batch of Excel files | programmatically set worksheet visibility based on MaxDataRow MaxDataColumn Aspose.Cells | overwrite original workbook after changing sheet visibility with Aspose.Cells .NET | how to iterate through worksheets and conceal empty ones using Aspose.Cells | C# process multiple .xlsx files to remove empty worksheets automatically
-// Tags: conceal empty worksheets Aspose.Cells C# | batch process Excel workbooks Aspose.Cells | Worksheet.IsVisible based on Cells.MaxDataRow MaxDataColumn | overwrite original .xlsx file Aspose.Cells | detect blank sheet using Cells.MaxDataRow Cells.MaxDataColumn
+// Title: Batch hide blank worksheets in Excel workbooks and overwrite the files with Aspose.Cells for .NET
+// Common Searches: C# code to hide empty sheets in multiple Excel files using Aspose.Cells | how to detect and hide blank worksheets with MaxDataRow in Aspose.Cells | process a list of workbook paths and save changes in place with Aspose.Cells .NET | batch hide worksheets without data and overwrite original XLSX files in C# | Aspose.Cells hide worksheet visibility based on cell content programmatically
+// Tags: hide blank worksheets Aspose.Cells | detect empty sheet MaxDataRow C# | batch hide empty sheets Aspose.Cells | save workbook in place Aspose.Cells | set worksheet visibility programmatically .NET
 
 using System;
 using System.Collections.Generic;
@@ -10,11 +9,11 @@ using Aspose.Cells;
 
 namespace WorkbookProcessor
 {
-    // // Loads each workbook from a list of file paths, checks every worksheet for data using MaxDataRow/MaxDataColumn, hides worksheets that are empty, and saves the workbook back, overwriting the original file.
+    // The WorksheetHider class iterates through a collection of Excel file paths, loads each workbook with Aspose.Cells, checks each worksheet for data using Cells.MaxDataRow, hides worksheets that are empty by setting IsVisible to false, and saves the modified workbook back to the original XLSX file while handling missing files and runtime errors.
     public class WorksheetHider
     {
-        /// <param name="workbookPaths">Full paths to the workbook files to process.</param>
-        public void ProcessWorkbooks(IEnumerable<string> workbookPaths)
+        /// <param name="workbookPaths">Collection of full file paths to the workbooks.</param>
+        public void HideEmptyWorksheets(IEnumerable<string> workbookPaths)
         {
             foreach (var path in workbookPaths)
             {
@@ -26,22 +25,23 @@ namespace WorkbookProcessor
 
                 try
                 {
-                    // Load the workbook from the file system
-                    var workbook = new Workbook(path);
+                    // Load the workbook from the specified file.
+                    Workbook workbook = new Workbook(path);
 
-                    // Iterate through all worksheets in the workbook
+                    // Iterate through all worksheets in the workbook.
                     foreach (Worksheet sheet in workbook.Worksheets)
                     {
-                        // Determine if the worksheet contains any data
-                        // MaxDataRow and MaxDataColumn return -1 when the sheet is empty
-                        bool hasData = sheet.Cells.MaxDataRow >= 0 && sheet.Cells.MaxDataColumn >= 0;
+                        // Determine if the worksheet contains any data.
+                        // MaxDataRow returns -1 when there are no cells with data.
+                        bool isEmpty = sheet.Cells.MaxDataRow == -1;
 
-                        // Hide the worksheet if it has no data
-                        sheet.IsVisible = hasData;
+                        // Hide the worksheet if it is empty.
+                        sheet.IsVisible = !isEmpty;
                     }
 
-                    // Save the modified workbook back to the original file (overwrite)
-                    workbook.Save(path);
+                    // Save the modified workbook back to the original file.
+                    workbook.Save(path, SaveFormat.Xlsx);
+                    Console.WriteLine($"Processed workbook: {path}");
                 }
                 catch (Exception ex)
                 {
@@ -51,22 +51,20 @@ namespace WorkbookProcessor
         }
     }
 
-    // Example usage
-    class Program
+    public class Program
     {
-        static void Main()
+        // Entry point for the console application.
+        public static void Main(string[] args)
         {
-            var processor = new WorksheetHider();
-
-            // List of workbook file paths to process
-            var workbooks = new List<string>
+            // If no arguments provided, inform the user.
+            if (args == null || args.Length == 0)
             {
-                @"C:\Data\Report1.xlsx",
-                @"C:\Data\Report2.xlsx",
-                @"C:\Data\Report3.xlsx"
-            };
+                Console.WriteLine("Please provide at least one workbook file path as an argument.");
+                return;
+            }
 
-            processor.ProcessWorkbooks(workbooks);
+            var hider = new WorksheetHider();
+            hider.HideEmptyWorksheets(args);
         }
     }
 }

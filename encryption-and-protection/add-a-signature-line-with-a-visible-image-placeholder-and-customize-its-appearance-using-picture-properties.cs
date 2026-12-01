@@ -1,14 +1,13 @@
-// Title: Add a signature line with a placeholder PNG image and format its size, position, and border using Aspose.Cells for .NET (C#)
-// Common Searches: how to insert a placeholder PNG as a signature line in an Excel file using Aspose.Cells C# | Aspose.Cells set picture width height and border thickness for a signature image | position a picture at a specific cell location in a workbook with Aspose.Cells .NET | add and format a signature picture on a worksheet using Aspose.Cells API | save workbook after adding signature line image with Aspose.Cells for .NET
-// Tags: insert picture as signature line Aspose.Cells | set picture dimensions Aspose.Cells C# | format picture border Aspose.Cells | position picture on worksheet Aspose.Cells | add placeholder image to Excel workbook Aspose.Cells
+// Title: Insert a PNG placeholder image, customize its appearance, and attach a signature line in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: how to add a PNG placeholder image to a worksheet and attach a signature line with Aspose.Cells C# | setting picture border color, weight, and size for a signature line in Aspose.Cells .NET | assigning a SignatureLine object to a worksheet picture in Aspose.Cells example | customizing signature line appearance with picture properties in C# Excel generation | creating a signature line with signer details and placeholder image using Aspose.Cells
+// Tags: add picture placeholder to worksheet Aspose.Cells | customize picture border color and weight C# | set picture dimensions for signature line Aspose.Cells | configure SignatureLine properties programmatically Aspose.Cells | attach signature line to picture Excel Aspose.Cells
 
 using System;
-using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, checks for a placeholder PNG file, inserts it as a picture at cell A1, customizes its width, height, left, top, rotation angle, and border thickness, and then saves the workbook as SignatureLine.xlsx.
+// The example creates a new workbook, inserts a small PNG placeholder image into cell B2, customizes its border color, weight, height, and width, builds a SignatureLine with signer information, links the signature line to the picture, and saves the result as SignatureLineWithPlaceholder.xlsx.
 class Program
 {
     static void Main()
@@ -17,49 +16,59 @@ class Program
         {
             // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Path to the placeholder image (ensure the file exists)
-            string imagePath = "placeholder.png";
+            // ------------------------------------------------------------
+            // 1. Prepare a simple PNG placeholder image (20x20 pixels)
+            // ------------------------------------------------------------
+            // This is a base64‑encoded PNG (a small gray square)
+            const string base64Png = "iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAADUlEQVQ4T2NkYGD4DwABBAEAU6XK5wAAAABJRU5ErkJggg==";
+            byte[] pngBytes = Convert.FromBase64String(base64Png);
 
-            if (File.Exists(imagePath))
+            // ------------------------------------------------------------
+            // 2. Add the picture (placeholder) to the worksheet at B2 (row 1, column 1)
+            // ------------------------------------------------------------
+            using (MemoryStream ms = new MemoryStream(pngBytes))
             {
-                try
+                int pictureIndex = worksheet.Pictures.Add(1, 1, ms);
+                Picture picture = worksheet.Pictures[pictureIndex];
+
+                // ------------------------------------------------------------
+                // 3. Customize picture appearance using picture properties
+                // ------------------------------------------------------------
+                picture.BorderLineColor = System.Drawing.Color.DarkBlue; // Border color
+                picture.BorderWeight = 2;                                 // Border weight in points
+                picture.Height = 60;                                      // Height in pixels
+                picture.Width = 250;                                      // Width in pixels
+
+                // ------------------------------------------------------------
+                // 4. Create and configure a SignatureLine object
+                // ------------------------------------------------------------
+                SignatureLine signatureLine = new SignatureLine
                 {
-                    // Add the picture to the worksheet at cell A1 (row 0, column 0)
-                    int pictureIndex = sheet.Pictures.Add(0, 0, imagePath);
-                    Picture pic = sheet.Pictures[pictureIndex];
+                    Signer = "John Doe",
+                    Title = "Chief Executive Officer",
+                    Email = "john.doe@example.com",
+                    Id = Guid.NewGuid(),
+                    ProviderId = Guid.NewGuid(),
+                    IsLine = true,
+                    AllowComments = true,
+                    ShowSignedDate = true,
+                    Instructions = "Please sign here."
+                };
 
-                    // Set picture size (pixels)
-                    pic.Width = 150;
-                    pic.Height = 50;
-
-                    // Position the picture (pixels from the top‑left corner of the sheet)
-                    pic.Left = 100;
-                    pic.Top = 200;
-
-                    // Additional formatting
-                    pic.RotationAngle = 0; // No rotation
-
-                    // Set border thickness
-                    pic.Line.Weight = 1; // Border thickness
-
-                    // Note: Setting border color is not supported directly via LineFormat in some versions.
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to insert picture: {ex.Message}");
-                }
-            }
-            else
-            {
-                Console.WriteLine($"Image file '{imagePath}' not found. Skipping picture insertion.");
+                // ------------------------------------------------------------
+                // 5. Assign the signature line to the picture
+                // ------------------------------------------------------------
+                picture.SignatureLine = signatureLine;
             }
 
-            // Save the workbook
-            string outputPath = "SignatureLine.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            // ------------------------------------------------------------
+            // 6. Save the workbook
+            // ------------------------------------------------------------
+            string outputPath = "SignatureLineWithPlaceholder.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {

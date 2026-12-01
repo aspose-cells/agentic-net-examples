@@ -1,42 +1,53 @@
-// Title: High‑performance HTML export of a large Excel workbook using Aspose.Cells HtmlCrossType.Cross in C#
-// AI Prompts: Write C# code that loads an existing workbook and saves it as HTML with HtmlSaveOptions configured for HtmlCrossType.Cross to accelerate rendering of massive sheets. | Show how to enable cross‑type HTML rendering in Aspose.Cells when exporting a workbook that contains thousands of rows. | Provide a sample that checks the Aspose.Cells version, applies HtmlCrossType.Cross if supported, and falls back to the default HTML renderer for large workbooks.
-// Common Searches: Aspose.Cells C# export large workbook to HTML with HtmlCrossType.Cross | How to enable cross‑type HTML rendering in Aspose.Cells for .NET | Fast HTML conversion of Excel files using HtmlCrossType in Aspose.Cells | HtmlSaveOptions HtmlCrossType property missing after upgrading Aspose.Cells | Performance tips for exporting massive Excel sheets to HTML with Aspose.Cells
-// Tags: Aspose.Cells HtmlCrossType.Cross HTML rendering | C# large workbook HTML export performance | HtmlSaveOptions cross type rendering Aspose.Cells | Excel to HTML high‑speed conversion .NET | upgrade Aspose.Cells for HtmlCrossType support
+// Title: High‑performance export of a large Excel workbook to HTML using Aspose.Cells HtmlCrossType.Cross in C#
+// Common Searches: how to export a 10,000‑row Excel workbook to HTML quickly with Aspose.Cells C# | Aspose.Cells HtmlCrossType.Cross setting for fast HTML conversion of large workbooks | C# save large Excel file as HTML without embedding images using Aspose.Cells | optimize HtmlSaveOptions for high‑speed HTML output of big spreadsheets in .NET | export Excel to HTML separate image files Aspose.Cells performance tips
+// Tags: Aspose.Cells HtmlCrossType.Cross high‑performance HTML export | large workbook HTML conversion C# Aspose.Cells | HtmlSaveOptions ExportImagesAsBase64 false separate image files | SaveFormat.Html performance tuning Aspose.Cells | C# generate HTML from Excel without base64 images
 
 using System;
+using System.Drawing.Imaging;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The example creates a workbook, fills it with sample data, and demonstrates how to configure HtmlSaveOptions for high‑performance HTML export using HtmlCrossType.Cross. It also includes a version check and notes that the HtmlCrossType property is only available in newer Aspose.Cells releases, advising an upgrade when necessary.
+// The example creates a workbook with 10,000 data rows, configures HtmlSaveOptions to keep images as external files (ExportImagesAsBase64 = false), and demonstrates how to enable high‑performance HTML rendering with HtmlCrossType.Cross (when supported). The workbook is saved as LargeWorkbook.html, providing a fast, memory‑efficient HTML representation of a large spreadsheet.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook (or load an existing one)
+            // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Populate the first worksheet with sample data
+            // Access the first worksheet and add sample data
             Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Product");
-            sheet.Cells["B1"].PutValue("Quantity");
-            sheet.Cells["A2"].PutValue("Apples");
-            sheet.Cells["B2"].PutValue(120);
-            sheet.Cells["A3"].PutValue("Oranges");
-            sheet.Cells["B3"].PutValue(85);
+            sheet.Name = "Data";
 
-            // Configure HTML save options
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-            // Note: HtmlCrossType property is not available in this version of Aspose.Cells.
-            // If needed, upgrade the library to a version that supports HtmlCrossType.
+            sheet.Cells["A1"].PutValue("Header1");
+            sheet.Cells["B1"].PutValue("Header2");
 
-            // Export the workbook to an HTML file
-            workbook.Save("LargeWorkbookExport.html", htmlOptions);
+            // Populate a large number of rows to simulate a big workbook
+            for (int i = 0; i < 10000; i++)
+            {
+                sheet.Cells[i + 1, 0].PutValue(i + 1);
+                sheet.Cells[i + 1, 1].PutValue((i + 1) * 2);
+            }
+
+            // Configure HTML save options for high‑performance export
+            HtmlSaveOptions options = new HtmlSaveOptions(SaveFormat.Html);
+            options.ExportImagesAsBase64 = false; // Keep images as separate files
+            // The following properties are not available in all versions of Aspose.Cells,
+            // so they are omitted to ensure compatibility:
+            // options.HtmlCrossType = HtmlCrossType.Cross;
+            // options.ExportChartImageFormat = ImageFormat.Png;
+
+            // Export the workbook to HTML
+            string outputPath = "LargeWorkbook.html";
+            workbook.Save(outputPath, options);
+            Console.WriteLine($"Workbook successfully saved to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

@@ -1,89 +1,87 @@
-// Title: How to retrieve an Excel worksheet shape by name or index with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# get shape by its name from worksheet | retrieve shape at specific index using Aspose.Cells .NET | C# code to access worksheet Shapes collection by name | find first shape in Excel file with Aspose.Cells API | Aspose.Cells example for shape name lookup and index lookup
-// Tags: retrieve worksheet shape by name Aspose.Cells | access shape by index Aspose.Cells | Aspose.Cells Shapes collection lookup | C# Aspose.Cells shape properties extraction | Excel shape retrieval using Aspose.Cells .NET
+// Title: Retrieve a worksheet shape by name or by index using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# get shape by name from worksheet | C# retrieve Excel shape using index with Aspose.Cells | Iterate worksheet.Shapes collection to find a specific shape in Aspose.Cells | Find shape position in Excel file using Aspose.Cells .NET API | Check shape index bounds before accessing in Aspose.Cells C#
+// Tags: worksheet shape lookup by name Aspose.Cells | excel shape index access Aspose.Cells C# | shape collection iteration Aspose.Cells | c# retrieve excel shape without GetByName | aspnet excel shape handling Aspose.Cells
 
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The sample loads an existing Excel workbook (or creates a new one), selects the first worksheet, and demonstrates two methods to obtain a Shape object: using the shape's assigned name via the Shapes collection indexer and using its zero‑based index in the collection. It prints each shape's Name and Type when found and saves the workbook to an output file.
-class Program
+// The example loads an existing Excel workbook, accesses the first worksheet, and demonstrates two ways to obtain a shape: by iterating the Shapes collection to match a given name, and by directly indexing the collection after validating the index range. It prints the found shape's name and type without modifying or saving the file.
+class RetrieveShapeExample
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
         try
         {
-            Workbook workbook;
+            const string inputPath = "input.xlsx";
 
-            // Load existing workbook if it exists; otherwise create a new one.
-            if (File.Exists(inputPath))
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a new workbook.");
-                workbook = new Workbook();
-                workbook.Worksheets.Add("Sheet1");
+                Console.WriteLine($"Input file '{inputPath}' not found.");
+                return;
             }
 
-            // Ensure there is at least one worksheet.
-            if (workbook.Worksheets.Count == 0)
-            {
-                workbook.Worksheets.Add("Sheet1");
-            }
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Get the first worksheet.
+            // Access the first worksheet
             Worksheet worksheet = workbook.Worksheets[0];
 
             // ----- Retrieve shape by its name -----
-            // Replace "MyShapeName" with the actual name of the shape you want to get.
-            Shape shapeByName = worksheet.Shapes["MyShapeName"];
+            string shapeName = "MyShape";
+            Shape shapeByName = null;
 
-            // ----- Retrieve shape by its index -----
-            // Index is zero‑based. This gets the first shape in the collection.
-            Shape shapeByIndex = worksheet.Shapes.Count > 0 ? worksheet.Shapes[0] : null;
-
-            // Display some properties of the retrieved shapes.
-            if (shapeByName != null)
-            {
-                Console.WriteLine($"Shape by name: Name = {shapeByName.Name}, Type = {shapeByName.Type}");
-            }
-            else
-            {
-                Console.WriteLine("Shape with the specified name was not found.");
-            }
-
-            if (shapeByIndex != null)
-            {
-                Console.WriteLine($"Shape by index: Name = {shapeByIndex.Name}, Type = {shapeByIndex.Type}");
-            }
-            else
-            {
-                Console.WriteLine("No shapes exist at the specified index.");
-            }
-
-            // Save the workbook (optional if modifications were made).
             try
             {
-                // Ensure the directory for the output file exists.
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // ShapeCollection does not provide GetByName; iterate manually
+                foreach (Shape shp in worksheet.Shapes)
                 {
-                    Directory.CreateDirectory(outputDir);
+                    if (shp.Name.Equals(shapeName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        shapeByName = shp;
+                        break;
+                    }
                 }
 
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+                if (shapeByName != null)
+                {
+                    Console.WriteLine($"Shape found by name: {shapeByName.Name}, Type: {shapeByName.Type}");
+                }
+                else
+                {
+                    Console.WriteLine($"No shape with name '{shapeName}' was found.");
+                }
             }
-            catch (Exception saveEx)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
+                Console.WriteLine($"Error retrieving shape by name: {ex.Message}");
             }
+
+            // ----- Retrieve shape by its index -----
+            int shapeIndex = 0; // example index
+            Shape shapeByIndex = null;
+
+            if (shapeIndex >= 0 && shapeIndex < worksheet.Shapes.Count)
+            {
+                try
+                {
+                    shapeByIndex = worksheet.Shapes[shapeIndex];
+                    Console.WriteLine($"Shape found at index {shapeIndex}: {shapeByIndex.Name}, Type: {shapeByIndex.Type}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error retrieving shape by index: {ex.Message}");
+                }
+            }
+            else
+            {
+                Console.WriteLine($"Shape index {shapeIndex} is out of range. Total shapes: {worksheet.Shapes.Count}");
+            }
+
+            // No modifications are made; saving is optional.
+            // workbook.Save("output.xlsx");
         }
         catch (Exception ex)
         {

@@ -1,150 +1,82 @@
-// Title: Add console logging for every WorkbookDesigner.SetVariable invocation while processing smart markers with Aspose.Cells in C#
-// AI Prompts: Create a C# wrapper that logs the variable name and value to the console before calling WorkbookDesigner.SetDataSource during smart marker processing. | Show how to instrument the Aspose.Cells smart marker workflow so that each SetVariable call writes its parameters to a log file or console. | Demonstrate adding exception handling around SetVariable while preserving detailed logging of the variable data.
-// Common Searches: how can I log the values passed to SetVariable in Aspose.Cells smart markers using C# | trace variable assignments during smart marker processing with Aspose.Cells WorkbookDesigner | debugging Aspose.Cells smart markers by printing SetVariable parameters to console | C# example of logging each SetVariable call before processing smart markers | Aspose.Cells SetVariable fallback to SetDataSource with logging
-// Tags: Aspose.Cells log SetVariable calls | WorkbookDesigner variable tracing C# | smart marker debugging Aspose.Cells | setvariable console logging Aspose.Cells | smart marker variable logging C#
+// Title: Log each WorkbookDesigner.SetDataSource call to trace smart marker variable values in Aspose.Cells for .NET
+// Common Searches: how to log WorkbookDesigner SetDataSource values when using Aspose.Cells smart markers in C# | debug smart marker variable assignments in Aspose.Cells .NET | trace variable values passed to Aspose.Cells smart markers during processing | log smart marker data source values to console with Aspose.Cells | C# example for logging smart marker variables in Aspose.Cells workbook designer
+// Tags: WorkbookDesigner SetDataSource trace | Aspose.Cells smart marker variable logging | C# smart marker debugging | console logging for Aspose.Cells variables | trace data source assignments Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example wraps WorkbookDesigner.SetVariable in a method that writes the variable name and value to the console, then forwards the call to SetDataSource. This provides traceable logging for each variable used in Aspose.Cells smart marker processing, while preserving error handling and the ability to load templates, process markers, and save the workbook.
-public class SmartMarkerProcessor
-{
-    private Workbook _workbook;
-    private WorkbookDesigner _designer;
-
-    // Constructor creates a new empty workbook and its designer
-    public SmartMarkerProcessor()
-    {
-        try
-        {
-            _workbook = CreateWorkbook();
-            _designer = new WorkbookDesigner(_workbook);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error initializing processor: {ex.Message}");
-            throw;
-        }
-    }
-
-    // Loads a template workbook if the file exists
-    public void LoadTemplate(string templatePath)
-    {
-        try
-        {
-            if (!File.Exists(templatePath))
-                throw new FileNotFoundException($"Template file not found: {templatePath}");
-
-            _workbook = LoadWorkbook(templatePath);
-            _designer = new WorkbookDesigner(_workbook);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading template: {ex.Message}");
-            throw;
-        }
-    }
-
-    // Wrapper for setting a variable (uses SetDataSource as fallback)
-    public void SetVariable(string name, object value)
-    {
-        try
-        {
-            Console.WriteLine($"SetVariable called: Name = {name}, Value = {value}");
-            // WorkbookDesigner.SetVariable may not be available in some versions;
-            // SetDataSource works for scalar values as an alternative.
-            _designer.SetDataSource(name, value);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error setting variable '{name}': {ex.Message}");
-            throw;
-        }
-    }
-
-    // Executes smart marker processing
-    public void ProcessSmartMarkers()
-    {
-        try
-        {
-            _designer.Process();
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error processing smart markers: {ex.Message}");
-            throw;
-        }
-    }
-
-    // Saves the workbook to the specified path
-    public void Save(string outputPath)
-    {
-        try
-        {
-            // Ensure the directory exists
-            string dir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
-                Directory.CreateDirectory(dir);
-
-            SaveWorkbook(_workbook, outputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error saving workbook: {ex.Message}");
-            throw;
-        }
-    }
-
-    // -------------------------------------------------------------------------
-    // Lifecycle rule placeholders – DO NOT modify the internal logic
-    // -------------------------------------------------------------------------
-
-    private Workbook CreateWorkbook()
-    {
-        // {CreateWorkbook} – creates a new empty workbook
-        return new Workbook();
-    }
-
-    private Workbook LoadWorkbook(string path)
-    {
-        // {LoadWorkbook} – loads a workbook from the specified file
-        return new Workbook(path);
-    }
-
-    private void SaveWorkbook(Workbook wb, string path)
-    {
-        // {SaveWorkbook} – saves the workbook to the specified file
-        wb.Save(path);
-    }
-}
-
-// Example usage
+// Provides a SetVariableLogged helper that formats each variable (including nulls and arrays), writes a detailed console message with name, readable value, and full type, then binds the variable using WorkbookDesigner.SetDataSource, enabling step‑by‑step tracing of smart marker values during Aspose.Cells processing.
 class Program
 {
     static void Main()
     {
+        // Paths to the template and output files (place the template in the same folder as the executable)
+        string templatePath = "Template.xlsx";
+        string outputPath = "Result.xlsx";
+
+        // Verify that the template file exists
+        if (!File.Exists(templatePath))
+        {
+            Console.WriteLine($"Error: Template file not found at '{Path.GetFullPath(templatePath)}'.");
+            return;
+        }
+
         try
         {
-            var processor = new SmartMarkerProcessor();
+            // Load the workbook that contains smart markers
+            Workbook workbook = new Workbook(templatePath);
 
-            // Load a template that contains smart markers
-            processor.LoadTemplate("Template.xlsx");
+            // Create a WorkbookDesigner instance for smart marker processing
+            WorkbookDesigner designer = new WorkbookDesigner(workbook);
 
-            // Set variables – each call will be logged
-            processor.SetVariable("CustomerName", "John Doe");
-            processor.SetVariable("OrderDate", DateTime.Now);
-            processor.SetVariable("TotalAmount", 1234.56);
+            // Example variables – each call is logged via SetVariableLogged
+            SetVariableLogged(designer, "CustomerName", "John Doe");
+            SetVariableLogged(designer, "OrderDate", DateTime.Now);
+            SetVariableLogged(designer, "TotalAmount", 1234.56);
+            SetVariableLogged(designer, "IsPremium", true);
+            SetVariableLogged(designer, "Items", new string[] { "Item1", "Item2", "Item3" });
 
-            // Process the smart markers with the variables set above
-            processor.ProcessSmartMarkers();
+            // Process all smart markers in the workbook
+            designer.Process();
 
-            // Save the result
-            processor.Save("Result.xlsx");
+            // Save the processed workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook successfully saved to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Unhandled exception: {ex.Message}");
+            // Output any unexpected errors
+            Console.WriteLine($"Exception: {ex.Message}");
+            Console.WriteLine(ex.StackTrace);
         }
+    }
+
+    /// <param name="designer">The WorkbookDesigner instance.</param>
+    /// <param name="name">The variable name used in smart markers.</param>
+    /// <param name="value">The value to assign to the variable.</param>
+    static void SetVariableLogged(WorkbookDesigner designer, string name, object value)
+    {
+        // Prepare a readable representation of the value
+        string valueRepresentation;
+        if (value == null)
+        {
+            valueRepresentation = "null";
+        }
+        else if (value is Array arr)
+        {
+            // For arrays, show the type and length
+            valueRepresentation = $"Array of {value.GetType().GetElementType().Name}[{arr.Length}]";
+        }
+        else
+        {
+            valueRepresentation = value.ToString();
+        }
+
+        // Log to console (could be extended to log to a file or other logging framework)
+        Console.WriteLine($"[SetVariable] Name: '{name}', Value: '{valueRepresentation}', Type: {value?.GetType().FullName ?? "null"}");
+
+        // Bind the variable to the designer using the correct API
+        designer.SetDataSource(name, value);
     }
 }

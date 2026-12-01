@@ -1,53 +1,65 @@
-// Title: Export a specific worksheet to a PNG image at 300 DPI with a transparent background using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells export Sheet1 to PNG with 300 DPI and transparent background | How to render an Excel worksheet as a high‑resolution PNG using Aspose.Cells .NET | Set transparent background when saving an Excel sheet as an image with Aspose.Cells | ImageOrPrintOptions 300 DPI transparent PNG example in C# | Export a single Excel worksheet to PNG file using SheetRender in C#
-// Tags: export worksheet to PNG with 300 DPI Aspose.Cells | transparent background image export ImageOrPrintOptions | SheetRender render Excel sheet as high‑resolution PNG | Aspose.Cells C# save specific sheet as PNG image | set horizontal and vertical resolution 300 DPI Aspose.Cells
+// Title: Export a single worksheet to a high‑resolution PNG with transparent background using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export specific worksheet to PNG with 300 DPI | How to render an Excel sheet as a transparent PNG using Aspose.Cells .NET | Set image resolution and enable transparency when converting Excel to image in C# | C# code example to save a worksheet as a high‑resolution PNG with transparent background | Aspose.Cells SheetRender transparent background PNG example
+// Tags: worksheet to PNG conversion Aspose.Cells | ImageOrPrintOptions 300 DPI | transparent PNG rendering Aspose.Cells | SheetRender single worksheet export | high resolution Excel image export .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 using Aspose.Cells.Rendering;
 
-// The example verifies the input Excel file, loads it into a Workbook, selects a specific worksheet, configures ImageOrPrintOptions to enable a transparent background and set both horizontal and vertical resolutions to 300 DPI, then uses SheetRender to export the worksheet as a single PNG image to the designated output path, with error handling for missing files or runtime exceptions.
+// The sample loads an Excel workbook, selects a worksheet by name (or defaults to the first sheet), configures ImageOrPrintOptions for PNG format with 300 DPI horizontal and vertical resolution and enables transparency, then uses SheetRender to export the first page of that worksheet as a PNG image.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.png";
+        // Input Excel file path (ensure this file exists in the working directory)
+        string inputFile = "input.xlsx";
 
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        // Name of the worksheet to export (change as needed)
+        string worksheetName = "Sheet1";
+
+        // Output image file path (PNG supports transparency)
+        string outputImage = "Sheet1.png";
+
+        // Verify that the input file exists
+        if (!File.Exists(inputFile))
         {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+            Console.WriteLine($"Error: Input file \"{inputFile}\" not found.");
             return;
         }
 
         try
         {
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
+            // Load the workbook
+            Workbook workbook = new Workbook(inputFile);
 
-            // Select the worksheet to export (by name or index)
-            Worksheet sheet = workbook.Worksheets["Sheet1"]; // change name or use workbook.Worksheets[0] as needed
+            // Retrieve the worksheet by name; fallback to the first sheet if not found
+            Worksheet worksheet;
+            try
+            {
+                worksheet = workbook.Worksheets[worksheetName];
+            }
+            catch (ArgumentException)
+            {
+                Console.WriteLine($"Warning: Worksheet \"{worksheetName}\" not found. Using the first worksheet instead.");
+                worksheet = workbook.Worksheets[0];
+            }
 
-            // Configure image export options
+            // Configure image rendering options
             ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
             {
-                // ImageFormat property removed because it may not be available in some versions;
-                // the default format is PNG, which supports transparency.
-                OnePagePerSheet = true,   // Export the whole sheet as one image
-                Transparent = true,       // Enable transparent background
-                HorizontalResolution = 300, // 300 DPI horizontal
-                VerticalResolution = 300    // 300 DPI vertical
+                ImageType = ImageType.Png,          // PNG supports transparent background
+                HorizontalResolution = 300,         // 300 DPI horizontally
+                VerticalResolution = 300,           // 300 DPI vertically
+                Transparent = true                  // Enable transparent background
             };
 
-            // Render the worksheet to an image using the specified options
-            SheetRender sheetRender = new SheetRender(sheet, imgOptions);
+            // Render the specified worksheet to an image
+            SheetRender renderer = new SheetRender(worksheet, imgOptions);
+            renderer.ToImage(0, outputImage);
 
-            // Export the first (and only) page to a PNG file
-            sheetRender.ToImage(0, outputPath);
-
-            Console.WriteLine($"Worksheet exported successfully to \"{outputPath}\".");
+            Console.WriteLine($"Worksheet \"{worksheet.Name}\" successfully exported to \"{outputImage}\" with 300 DPI and transparent background.");
         }
         catch (Exception ex)
         {

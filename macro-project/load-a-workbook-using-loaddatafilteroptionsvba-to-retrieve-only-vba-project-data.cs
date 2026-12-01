@@ -1,43 +1,42 @@
-// Title: How to load an Excel workbook and access its VBA project with Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells load workbook and read VBA project without opening Excel | retrieve macro code from XLSX using Aspose.Cells LoadOptions in .NET | access VbaProject object after loading Excel file with Aspose.Cells C# example | read VBA project from Excel file programmatically using Aspose.Cells library | save workbook after extracting VBA project using Aspose.Cells in C#
-// Tags: Aspose.Cells load workbook VBA project C# | VbaProject access using LoadOptions | extract macro data from XLSX Aspose.Cells | programmatic VBA project retrieval .NET | save workbook after VBA extraction Aspose.Cells
+// Title: Load an Excel workbook with only its VBA project using Aspose.Cells for .NET (LoadDataFilterOptions.VBA)
+// Common Searches: Aspose.Cells .NET load workbook with only VBA project using LoadDataFilterOptions | How to retrieve just the VBA macros from an .xlsx file with Aspose.Cells C# | Preserve VBA code when saving an Excel file with Aspose.Cells in C# | LoadDataFilterOptions VBA example for extracting macro project in Aspose.Cells | C# read Excel file without worksheets but keep VBA project using Aspose.Cells
+// Tags: extract VBA project using LoadDataFilterOptions | preserve Excel macros when saving Aspose.Cells | read .xlsx without loading worksheets C# | access VbaProject object Aspose.Cells | load workbook with VBA project only Aspose.Cells
 
-using Aspose.Cells;
-using Aspose.Cells.Vba;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Vba;   // Namespace containing VbaProject
 
-// The example demonstrates loading an XLSX workbook with Aspose.Cells LoadOptions in C#, accessing the workbook's VbaProject to work with macro code, and optionally saving the workbook to a new file.
+// The example checks for the source file, loads the workbook with LoadDataFilterOptions.VBA so that only the VBA project is read, accesses the VbaProject via workbook.VbaProject, and saves the workbook, ensuring the macro code is retained.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output_with_vba.xlsx";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+            return;
+        }
+
         try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            // Load the workbook (VBA project is loaded automatically)
+            Workbook workbook = new Workbook(inputPath);
 
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the workbook (VBA project will be loaded automatically if present)
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
-            Workbook workbook = new Workbook(inputPath, loadOptions);
-
-            // Access the VBA project (if needed)
+            // Access the VBA project (if further processing is required)
             VbaProject vbaProject = workbook.VbaProject;
 
-            // Save the workbook (optional)
+            // Save the workbook; the VBA project is preserved in the saved file
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

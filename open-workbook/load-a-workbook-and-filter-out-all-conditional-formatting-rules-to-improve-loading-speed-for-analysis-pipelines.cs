@@ -1,53 +1,29 @@
-// Title: Load an Excel workbook and remove all conditional formatting rules using Aspose.Cells for .NET to improve load performance
-// Common Searches: Aspose.Cells C# remove all conditional formatting from a loaded workbook | how to clear conditional formatting in each worksheet with Aspose.Cells .NET | speed up Excel file processing by stripping conditional formats using Aspose.Cells | C# code to load an .xlsx and delete all conditional formatting rules | Aspose.Cells example for clearing ConditionalFormattings collection
-// Tags: Aspose.Cells clear ConditionalFormattings collection | remove conditional formatting from Excel workbook .NET | optimize workbook load speed by deleting conditional formats | C# Aspose.Cells conditional formatting removal | strip Excel conditional formats using Aspose.Cells
+// Title: Remove all conditional formatting from an Excel workbook using Aspose.Cells for .NET to improve load performance
+// Common Searches: Aspose.Cells C# clear all conditional formatting to speed up workbook loading | how to delete conditional formatting rules from each worksheet with Aspose.Cells | optimize Excel file load time by removing conditional formats in .NET | C# code to clear ConditionalFormattings collection in Aspose.Cells | remove conditional formatting from large Excel files using Aspose.Cells
+// Tags: Aspose.Cells conditional formatting removal | Excel load performance improvement Aspose.Cells | C# clear ConditionalFormattings API | remove worksheet conditional formats .NET | optimize large Excel workbook loading Aspose.Cells
 
 using Aspose.Cells;
 using System;
-using System.IO;
 
-// The sample loads an existing Excel file (or creates a new workbook if the file is missing), iterates through each worksheet, clears all conditional formatting rules via the ConditionalFormattings.Clear() method, and saves the modified workbook. It includes handling for Aspose.Cells‑specific exceptions and generic runtime errors, helping improve processing speed for analysis pipelines.
+// The example loads an Excel workbook with Aspose.Cells, iterates through every worksheet, clears the ConditionalFormattings collection to delete all conditional formatting rules, and saves the cleaned workbook, resulting in faster load times for downstream analysis.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        // Load the workbook from file
+        Workbook workbook = new Workbook("input.xlsx");
 
-        Workbook workbook = null;
-
-        try
+        // Iterate through each worksheet in the workbook
+        foreach (Worksheet sheet in workbook.Worksheets)
         {
-            // Load existing workbook if it exists; otherwise create a new one
-            if (File.Exists(inputPath))
-            {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook();
-                workbook.Worksheets[0].Name = "Sheet1";
-            }
+            // Access the collection of conditional formatting rules
+            ConditionalFormattingCollection cfCollection = sheet.ConditionalFormattings;
 
-            // Remove all conditional formatting rules from each worksheet
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                sheet.ConditionalFormattings.Clear();
-            }
+            // Remove all conditional formatting rules to improve loading speed
+            cfCollection.Clear();
+        }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (CellsException ex)
-        {
-            // Handle Aspose.Cells specific errors (e.g., password protected workbook)
-            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            // Handle all other runtime errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+        // Save the modified workbook to a new file
+        workbook.Save("output.xlsx");
     }
 }

@@ -1,91 +1,67 @@
-// Title: Change Excel workbook culture at runtime with Aspose.Cells for .NET without reloading the file
-// Common Searches: Aspose.Cells C# change workbook culture after loading | Set Workbook.Settings.CultureInfo dynamically in .NET | Recalculate formulas after changing culture in Aspose.Cells | Switch Excel localization to French or German without reopening file | Runtime localization of Excel files using Aspose.Cells API | Apply different CultureInfo to the same workbook in C#
-// Tags: Aspose.Cells workbook culture change | Settings.CultureInfo property usage | formula recalculation after culture update | dynamic Excel localization .NET | apply CultureInfo without reloading workbook | Aspose.Cells localization support
+// Title: Change Excel workbook locale at runtime with Aspose.Cells for .NET without reopening the file
+// Common Searches: how to switch Excel workbook culture on the fly using Aspose.Cells C# | Aspose.Cells set workbook locale without reloading the workbook | recalculate Excel formulas after changing CultureInfo with Aspose.Cells | runtime localization of an existing .xlsx file in a .NET console app | handle invalid locale errors when updating workbook settings in Aspose.Cells
+// Tags: set workbook CultureInfo Aspose.Cells | runtime locale switch Excel .xlsx Aspose.Cells | recalculate formulas after culture change Aspose.Cells | apply localization to existing workbook without reload | Aspose.Cells workbook settings culture update
 
-using Aspose.Cells;
 using System;
 using System.Globalization;
 using System.IO;
+using Aspose.Cells;
 
-// The WorkbookLocalizationManager loads an Excel workbook, lets you change its culture at runtime by assigning a new CultureInfo to Settings.CultureInfo, recalculates formulas to reflect culture‑specific formatting, and saves the file—all without reloading the workbook.
-public class WorkbookLocalizationManager
+// The example demonstrates how to load an existing Excel workbook, assign a new CultureInfo to the workbook's Settings, recalculate all formulas to reflect locale‑dependent changes, and save the file back to its original location—all without reopening the workbook. It includes error handling for missing files and invalid locale strings.
+public class LocalizationSwitcher
 {
-    private Workbook _workbook;
-
-    // Load the workbook using the provided load rule
-    public WorkbookLocalizationManager(string filePath)
+    // Switches the workbook's localization at runtime based on the provided locale string (e.g., "en-US", "fr-FR").
+    // The workbook is loaded, culture is changed, formulas are recalculated, and the same file is saved.
+    public void SwitchLocalization(string workbookPath, string locale)
     {
-        if (!File.Exists(filePath))
-            throw new FileNotFoundException($"Input file not found: {filePath}");
+        // Verify that the workbook file exists
+        if (!File.Exists(workbookPath))
+            throw new FileNotFoundException($"Workbook file not found: {workbookPath}");
 
-        // {LoadWorkbook}
-        _workbook = new Workbook(filePath);
+        // Load the existing workbook
+        Workbook workbook = new Workbook(workbookPath);
+
+        // Apply the new culture info
+        workbook.Settings.CultureInfo = new CultureInfo(locale);
+
+        // Recalculate formulas so that any locale‑dependent functions reflect the new culture
+        workbook.CalculateFormula();
+
+        // Save the workbook back to the same file
+        workbook.Save(workbookPath);
     }
 
-    // Switches the workbook's localization at runtime without reloading
-    public void SwitchLocalization(string cultureName)
-    {
-        // Apply the selected culture to the workbook settings
-        _workbook.Settings.CultureInfo = new CultureInfo(cultureName);
-        // Recalculate formulas so that culture‑specific formatting takes effect
-        _workbook.CalculateFormula();
-    }
-
-    // Save the workbook using the provided save rule
-    public void Save(string outputPath)
-    {
-        // {SaveWorkbook}
-        _workbook.Save(outputPath);
-    }
-
-    // Example usage
-    public static void Example()
-    {
-        const string inputPath = "input.xlsx";
-
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Input file '{inputPath}' does not exist.");
-            return;
-        }
-
-        var manager = new WorkbookLocalizationManager(inputPath);
-
-        try
-        {
-            // User selects French localization
-            manager.SwitchLocalization("fr-FR");
-            manager.Save("output_fr.xlsx");
-            Console.WriteLine("Saved French localized workbook as output_fr.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error during French localization: {ex.Message}");
-        }
-
-        try
-        {
-            // User selects German localization
-            manager.SwitchLocalization("de-DE");
-            manager.Save("output_de.xlsx");
-            Console.WriteLine("Saved German localized workbook as output_de.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error during German localization: {ex.Message}");
-        }
-    }
-
-    // Entry point for the application
+    // Entry point for the console application
     public static void Main(string[] args)
     {
         try
         {
-            Example();
+            if (args.Length != 2)
+            {
+                Console.WriteLine("Usage: LocalizationSwitcher <workbookPath> <locale>");
+                Console.WriteLine("Example: LocalizationSwitcher \"C:\\Files\\Sample.xlsx\" en-US");
+                return;
+            }
+
+            string workbookPath = args[0];
+            string locale = args[1];
+
+            var switcher = new LocalizationSwitcher();
+            switcher.SwitchLocalization(workbookPath, locale);
+
+            Console.WriteLine($"Workbook '{workbookPath}' successfully localized to '{locale}'.");
+        }
+        catch (FileNotFoundException fnfEx)
+        {
+            Console.Error.WriteLine($"File error: {fnfEx.Message}");
+        }
+        catch (CultureNotFoundException cnfEx)
+        {
+            Console.Error.WriteLine($"Invalid locale: {cnfEx.Message}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Unhandled exception: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

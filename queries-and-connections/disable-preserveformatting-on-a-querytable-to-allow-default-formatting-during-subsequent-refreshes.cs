@@ -1,29 +1,28 @@
-// Title: How to turn off PreserveFormatting for a QueryTable in Aspose.Cells for .NET to use default formatting on refresh
-// AI Prompts: Set queryTable.PreserveFormatting = false and save the workbook with Aspose.Cells. | Iterate over every QueryTable in a worksheet, disable PreserveFormatting, then refresh the table using C#. | Modify an existing Excel file so that its QueryTable applies default cell styles after each refresh with Aspose.Cells.
-// Common Searches: aspocells c# turn off preserveformatting for querytable before refresh | how to make querytable use default styles after refresh using Aspose.Cells | c# Aspose.Cells example disabling formatting preservation on Excel querytable | remove formatting lock on querytable refresh Aspose.Cells .NET
-// Tags: aspocells querytable preserveformatting flag | disable formatting preservation on querytable .net | default cell style on querytable refresh aspocells | c# modify querytable properties workbook | excel querytable refresh formatting control aspocells
+// Title: Disable PreserveFormatting on a QueryTable using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# disable PreserveFormatting for Excel query tables | set QueryTable PreserveFormatting to false before refreshing workbook | remove formatting preservation on QueryTable refresh using Aspose.Cells | how to allow default formatting when refreshing a QueryTable in .NET | change QueryTable formatting behavior with Aspose.Cells API
+// Tags: Aspose.Cells QueryTable PreserveFormatting property | disable formatting preservation on Excel query table | C# modify QueryTable refresh settings | Excel workbook query table default formatting | Aspose.Cells workbook save after QueryTable update
 
 using Aspose.Cells;
 using System;
 
-// The sample loads an Excel workbook, accesses the first worksheet, checks for a QueryTable, disables its PreserveFormatting property so that default formatting is applied on subsequent refreshes, and saves the updated workbook.
+// Loads an Excel workbook, accesses the first worksheet, checks for a QueryTable, sets its PreserveFormatting property to false so that default formatting is applied on subsequent refreshes, and saves the modified workbook.
 class Program
 {
     static void Main()
     {
-        // Load the workbook
+        // Load the workbook from a file
         Workbook workbook = new Workbook("input.xlsx");
 
-        // Access the worksheet containing the QueryTable
-        Worksheet sheet = workbook.Worksheets[0];
+        // Access the worksheet that contains the query table
+        Worksheet sheet = workbook.Worksheets[0]; // adjust index or name as needed
 
-        // Ensure there is at least one QueryTable
+        // Ensure the worksheet has at least one query table
         if (sheet.QueryTables.Count > 0)
         {
-            // Get the first QueryTable (adjust index as needed)
+            // Get the first query table (or select by name/index as required)
             QueryTable queryTable = sheet.QueryTables[0];
 
-            // Disable PreserveFormatting so default formatting is applied on refresh
+            // Disable PreserveFormatting so that default formatting is applied on refresh
             queryTable.PreserveFormatting = false;
         }
 

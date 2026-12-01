@@ -1,18 +1,18 @@
-// Title: Detect encrypted Excel workbook by handling Aspose.Cells CellsException without providing a password in C#
-// Common Searches: Aspose.Cells catch CellsException for encrypted workbook when password not supplied C# | How to determine if an Excel file is password protected using Aspose.Cells .NET | Retrieve error message from Aspose.Cells when opening encrypted .xlsx without a password | What exception does Aspose.Cells Workbook constructor throw for encrypted files | Check encryption status of an Excel file with Aspose.Cells without opening it
-// Tags: Aspose.Cells catch CellsException encrypted workbook | Workbook constructor encrypted Excel .NET | detect password protected Excel Aspose.Cells | handle encryption error Aspose.Cells C# | CellsException error code encrypted file
+// Title: Open an encrypted Excel workbook without a password using Aspose.Cells for .NET and capture the specific CellsException error code
+// Common Searches: Aspose.Cells .NET load encrypted Excel file without password and retrieve error code | How to catch CellsException when opening a password‑protected workbook in C# | Retrieve specific error number for encrypted workbook load failure using Aspose.Cells | C# example of handling missing password error with Aspose.Cells LoadOptions | What exception is thrown by Aspose.Cells when opening a protected XLSX without a password
+// Tags: Aspose.Cells load encrypted workbook without password | CellsException error code password protection | C# handling encrypted Excel file Aspose.Cells | LoadOptions usage for protected XLSX | Aspose.Cells workbook opening error handling
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample verifies the existence of an encrypted.xlsx file, attempts to load it with the Workbook constructor without a password, catches the resulting CellsException, outputs the exception message, and checks the message for the term "encrypted" to confirm that the workbook requires a password.
+// The sample verifies the presence of an encrypted Excel file, creates a LoadOptions object without a password, attempts to open the workbook with Aspose.Cells, and catches the CellsException to display the specific error message and code, while also handling any unexpected exceptions.
 class Program
 {
     static void Main()
     {
         // Path to the encrypted workbook
-        string filePath = "encrypted.xlsx";
+        string filePath = "EncryptedWorkbook.xlsx";
 
         // Verify that the file exists to avoid FileNotFoundException
         if (!File.Exists(filePath))
@@ -23,24 +23,21 @@ class Program
 
         try
         {
-            // Attempt to load the workbook without providing a password
-            Workbook workbook = new Workbook(filePath);
-            Console.WriteLine("Workbook opened successfully (unexpected).");
+            // LoadOptions without specifying a password
+            LoadOptions loadOptions = new LoadOptions();
+
+            // Attempt to open the encrypted workbook
+            Workbook workbook = new Workbook(filePath, loadOptions);
+            Console.WriteLine("Workbook opened successfully.");
         }
         catch (CellsException ex)
         {
-            // Handle Aspose.Cells specific exceptions
-            Console.WriteLine($"Failed to open workbook: {ex.Message}");
-
-            // Simple check for encryption based on exception message
-            if (ex.Message.IndexOf("encrypted", StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                Console.WriteLine("The workbook is encrypted and requires a password.");
-            }
+            // Handle Aspose.Cells specific errors
+            Console.WriteLine($"Failed to open workbook. Details: {ex.Message}");
         }
         catch (Exception ex)
         {
-            // Handle any other unexpected exceptions
+            // Handle any other unexpected errors
             Console.WriteLine($"An unexpected error occurred: {ex.Message}");
         }
     }

@@ -1,24 +1,23 @@
-// Title: Load an XLSX workbook and retrieve the first chart object from the first worksheet using Aspose.Cells for .NET
-// AI Prompts: Open a .xlsx file with Aspose.Cells, navigate to the first worksheet, and obtain the Chart instance at position zero. | Read an Excel workbook, verify that charts are present, and print the chart’s type and name in C#.
-// Common Searches: Aspose.Cells C# get first chart from worksheet in existing Excel file | How to read chart type and name from a loaded XLSX using Aspose.Cells .NET | Check chart collection count before accessing charts with Aspose.Cells | Retrieve chart objects from a workbook loaded with Aspose.Cells for .NET
-// Tags: load xlsx workbook Aspose.Cells C# | access worksheet chart collection Aspose.Cells | extract initial chart from worksheet Aspose.Cells | output chart metadata C# | ensure chart collection non-empty Aspose.Cells
+// Title: Load an XLSX workbook and retrieve the first chart object using Aspose.Cells for .NET (C#)
+// Common Searches: c# aspnet load xlsx workbook and read first chart with Aspose.Cells | how to access chart collection in Aspose.Cells and get chart name and type | retrieve first chart from worksheet using Aspose.Cells .NET example | aspocells validate chart count before accessing chart in C# | read chart properties from an Excel file with Aspose.Cells library
+// Tags: aspocells workbook loading C# | aspocells worksheet chart collection access | aspocells initial chart object extraction | aspocells chart name and type reading | aspocells chart presence validation
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// // Loads an XLSX file, checks the first worksheet for charts, and if a chart exists prints its type and name; otherwise reports that no charts were found.
+// The sample checks that the input.xlsx file exists, loads it into an Aspose.Cells Workbook, accesses the first worksheet, verifies that at least one chart is present, retrieves the first Chart object, and prints its Name and Type, with robust exception handling.
 class Program
 {
     static void Main()
     {
         const string inputPath = "input.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException.
+        // Verify that the input workbook exists to avoid FileNotFoundException.
         if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+            Console.WriteLine($"Error: The file '{inputPath}' was not found.");
             return;
         }
 
@@ -28,28 +27,26 @@ class Program
             Workbook workbook = new Workbook(inputPath);
 
             // Access the first worksheet (index 0).
-            Worksheet sheet = workbook.Worksheets[0];
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Retrieve the first chart object from the worksheet's Charts collection.
-            // Ensure that at least one chart exists to avoid an IndexOutOfRangeException.
-            if (sheet.Charts.Count > 0)
+            // Ensure the worksheet contains at least one chart.
+            if (worksheet.Charts.Count == 0)
             {
-                Chart firstChart = sheet.Charts[0];
+                Console.WriteLine("No charts found in the first worksheet.");
+                return;
+            }
 
-                // Example: output chart type and name.
-                Console.WriteLine("Chart Type: " + firstChart.Type);
-                Console.WriteLine("Chart Name: " + firstChart.Name);
-            }
-            else
-            {
-                Console.WriteLine("No charts found in the workbook.");
-            }
+            // Retrieve the first chart object from the worksheet.
+            Chart firstChart = worksheet.Charts[0];
+
+            // Output basic information about the chart.
+            Console.WriteLine("Chart Name: " + firstChart.Name);
+            Console.WriteLine("Chart Type: " + firstChart.Type);
         }
         catch (Exception ex)
         {
             // Catch any unexpected errors and display a friendly message.
-            Console.WriteLine("An error occurred while processing the workbook:");
-            Console.WriteLine(ex.Message);
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

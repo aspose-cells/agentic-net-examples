@@ -1,59 +1,71 @@
-// Title: Programmatically add default column headers to Excel tables lacking a header row using Aspose.Cells for .NET
-// Common Searches: c# aspnet add generic column names to Excel ListObject tables that have hidden headers | detect Excel tables without visible header row and insert Column1 Column2 using Aspose.Cells | show header row for tables in a workbook and assign default names with Aspose.Cells C# | iterate worksheets and listobjects to set missing table headers in .NET | how to automatically create column headers for tables that hide the header in Aspose.Cells
-// Tags: add default column headers to ListObject tables | detect tables with hidden header rows using Aspose.Cells | show header row and set generic column names in C# | iterate worksheets to fix missing table headers | Aspose.Cells table header row handling
+// Title: Add a default header row with generic column names to Excel tables missing headers using Aspose.Cells for .NET (C#)
+// Common Searches: how to add a header row to an Excel ListObject that has no headers using Aspose.Cells C# | detect Excel tables without a header row and assign generic column names with Aspose.Cells | C# code to enable ShowHeaderRow for tables in a workbook using Aspose.Cells | automatically generate Column1 Column2 names for tables lacking headers in .xlsx files | Aspose.Cells example for iterating worksheets and adding missing table headers programmatically
+// Tags: add missing table header Aspose.Cells C# | identify tables lacking header row Aspose.Cells | set ShowHeaderRow property programmatically | generate generic column names for Excel tables | populate default headers in .xlsx using Aspose.Cells
 
-using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
+using System;
+using System.IO;
 
-// The example loads an Excel workbook, loops through each worksheet and its ListObject tables, reveals any hidden header rows, assigns generic names like Column1, Column2, etc., and saves the updated file.
-class Program
+// The sample loads an input XLSX workbook, loops through each worksheet and its ListObject tables, checks the ShowHeaderRow flag, and for tables where it is false enables the header row and assigns generic names (Column1, Column2, …) to each column, writing those names into the header cells before saving the modified workbook.
+class TableHeaderAdder
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file not found at '{Path.GetFullPath(inputPath)}'.");
+            return;
+        }
+
         try
         {
-            // Input workbook path
-            string inputPath = "input.xlsx";
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load workbook
+            // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Process each worksheet
+            // Iterate through all worksheets
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Process each table (ListObject) in the worksheet
+                // Iterate through all tables (ListObjects) in the worksheet
                 foreach (ListObject table in sheet.ListObjects)
                 {
-                    // If header row is hidden, show it and assign generic column names
+                    // If the table does not have a header row, add one
                     if (!table.ShowHeaderRow)
                     {
                         table.ShowHeaderRow = true;
 
-                        int columnCount = table.ListColumns.Count;
-                        for (int i = 0; i < columnCount; i++)
+                        int headerRow = table.StartRow;
+                        int startColumn = table.StartColumn;
+
+                        // Generate generic column names and assign them
+                        for (int i = 0; i < table.ListColumns.Count; i++)
                         {
-                            string headerName = $"Column{i + 1}";
-                            table.ListColumns[i].Name = headerName;
+                            string columnName = $"Column{i + 1}";
+                            table.ListColumns[i].Name = columnName;
+                            sheet.Cells[headerRow, startColumn + i].PutValue(columnName);
                         }
                     }
                 }
             }
 
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
             // Save the modified workbook
-            string outputPath = "output.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

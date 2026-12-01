@@ -1,14 +1,13 @@
-// Title: Create a pie chart with percentage data labels in an Excel file using Aspose.Cells for .NET (C#)
-// AI Prompts: Write a C# snippet that adds a pie chart to a workbook and turns on data labels to show percentages with Aspose.Cells. | Show how to enable ChartDataLabel.ShowPercentage for a pie chart series in Aspose.Cells. | Generate code that saves an .xlsx file containing a pie chart where each slice displays its percentage value.
-// Common Searches: Aspose.Cells C# how to show percentages on pie chart data labels | set ChartDataLabel.ShowPercentage true in Aspose.Cells example | C# create Excel pie chart with percentage labels using Aspose.Cells | enable data labels percentage for pie chart in Aspose.Cells .NET | Aspose.Cells chart data labels display percentage values
-// Tags: Aspose.Cells pie chart percentage data labels | C# ChartDataLabel.ShowPercentage usage | Excel workbook pie chart with percentages Aspose | Enable data labels on Aspose.Cells chart | Aspose.Cells chart data label configuration C#
+// Title: Display percentage data labels on a pie chart using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells how to show percentages on pie chart data labels | set ChartDataLabel.ShowPercentage true example Aspose.Cells | add value and percentage labels to Excel pie chart with Aspose.Cells .NET | display both value and percent in chart data labels using Aspose.Cells | enable percentage labels for a chart series in C# Aspose.Cells
+// Tags: ChartDataLabel.ShowPercentage property | pie chart data label configuration Aspose.Cells | C# Aspose.Cells chart series label settings | Excel chart percentage label example .NET | Aspose.Cells chart data label formatting
 
-using Aspose.Cells;
-using Aspose.Cells.Charts;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Charts;
 
-// The sample creates a new workbook, populates it with category and value data, adds a pie chart, and includes code (commented for illustration) that enables data labels and sets ShowPercentage to true before saving the workbook as ChartWithPercentages.xlsx.
+// The sample creates a workbook, inserts sample data, adds a pie chart, and configures the first series to show both numeric values and percentages on its data labels using ChartDataLabel.ShowPercentage before saving the file as an XLSX workbook.
 class Program
 {
     static void Main()
@@ -21,7 +20,7 @@ class Program
             // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate sample data for the chart
+            // Add sample data for the chart
             sheet.Cells["A1"].PutValue("Category");
             sheet.Cells["B1"].PutValue("Value");
             sheet.Cells["A2"].PutValue("A");
@@ -33,25 +32,32 @@ class Program
 
             // Add a pie chart to the worksheet
             int chartIndex = sheet.Charts.Add(ChartType.Pie, 5, 0, 20, 10);
-            Aspose.Cells.Charts.Chart chart = sheet.Charts[chartIndex];
+            Chart chart = sheet.Charts[chartIndex];
 
-            // Set the data range for the chart series
+            // Set the data range for the chart (values)
             chart.NSeries.Add("B2:B4", true);
-            // If the Series class supports CategoryData, uncomment the next line
-            // chart.NSeries[0].CategoryData = "A2:A4";
 
-            // If the Chart class supports data labels, uncomment the next lines
-            // chart.ShowDataLabels = true;
-            // chart.DataLabels.ShowPercentage = true;
+            // Enable data labels and show values and percentages
+            chart.NSeries[0].DataLabels.ShowValue = true;
+            chart.NSeries[0].DataLabels.ShowPercentage = true;
+
+            // Determine output file path
+            string outputFile = "ChartWithPercentages.xlsx";
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputFile)) ?? string.Empty;
+
+            // Ensure the output directory exists (if any)
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
             // Save the workbook to a file
-            string outputPath = "ChartWithPercentages.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+            workbook.Save(outputFile);
+            Console.WriteLine($"Workbook saved successfully to '{outputFile}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

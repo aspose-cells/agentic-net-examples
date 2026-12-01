@@ -1,69 +1,85 @@
-// Title: How to insert category‑specific images into Excel rows with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# add picture based on cell content | C# loop through Excel rows and display different PNGs with Aspose.Cells | How to use a dictionary to select images for product categories in Aspose.Cells | Conditional image rendering in .xlsx files using Aspose.Cells for .NET | Example of inserting category specific pictures into Excel using Aspose.Cells C#
-// Tags: conditional picture insertion Aspose.Cells | category image mapping C# | insert picture into worksheet cell Aspose.Cells | excel row image rendering .xlsx | dictionary driven image lookup Aspose.Cells
+// Title: Add category‑specific images to Excel cells with Aspose.Cells C# using conditional If logic
+// Common Searches: Aspose.Cells C# insert image into cell based on column value | how to display different pictures for product categories in Excel using Aspose.Cells | C# conditional picture insertion in worksheet with Aspose.Cells API | add PNG image to Excel row when category equals Electronics using Aspose.Cells | Aspose.Cells example for mapping product category to picture in Excel
+// Tags: conditional image insertion Aspose.Cells C# | add picture to worksheet cell Aspose.Cells | map product category to PNG in Excel using Aspose.Cells | Aspose.Cells picture handling C# example | Excel cell image based on value Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-namespace ConditionalImageDemo
+namespace AsposeCellsExamples
 {
-    // The sample creates a workbook, adds product and category columns, defines a case‑insensitive dictionary that maps category names to PNG files, iterates over each data row, and inserts the matching picture into column C using the Aspose.Cells Pictures.Add method. Missing images are logged, and the final file is saved as ProductsWithConditionalImages.xlsx.
+    // The sample creates a workbook, writes product categories in column A, then iterates rows and inserts a matching PNG image into column B using Aspose.Cells' picture API and If‑based conditional logic, finally saving the file as an Excel workbook.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook and get the first worksheet.
+                // Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // Add header row.
-                sheet.Cells["A1"].PutValue("Product");
-                sheet.Cells["B1"].PutValue("Category");
+                // Sample data: Product Category in column A (starting from row 1)
+                sheet.Cells["A1"].PutValue("Product Category");
+                sheet.Cells["A2"].PutValue("Electronics");
+                sheet.Cells["A3"].PutValue("Clothing");
+                sheet.Cells["A4"].PutValue("Food");
+                sheet.Cells["A5"].PutValue("Electronics");
 
-                // Sample data.
-                sheet.Cells["A2"].PutValue("Laptop");
-                sheet.Cells["B2"].PutValue("Electronics");
-                sheet.Cells["A3"].PutValue("T‑Shirt");
-                sheet.Cells["B3"].PutValue("Clothing");
-                sheet.Cells["A4"].PutValue("Apple");
-                sheet.Cells["B4"].PutValue("Food");
+                // Paths to picture files
+                string electronicsPath = "Electronics.png";
+                string clothingPath = "Clothing.png";
+                string foodPath = "Food.png";
 
-                // Define the mapping between category and image file.
-                var categoryImages = new System.Collections.Generic.Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                // Helper to add a picture at a specific cell if the file exists
+                void AddPictureAt(int row, int column, string path)
                 {
-                    { "Electronics", "Electronics.png" },
-                    { "Clothing",    "Clothing.png" },
-                    { "Food",        "Food.png" }
-                };
-
-                // Insert the appropriate picture for each data row.
-                int firstDataRow = 1; // zero‑based index (row 2 in Excel)
-                int lastDataRow = sheet.Cells.MaxDataRow;
-
-                for (int row = firstDataRow; row <= lastDataRow; row++)
-                {
-                    string category = sheet.Cells[row, 1].StringValue; // Column B (index 1)
-
-                    if (categoryImages.TryGetValue(category, out string imagePath) && File.Exists(imagePath))
+                    try
                     {
-                        // Add picture anchored to the cell in column C (index 2) of the same row.
-                        // Adjust the picture's placement as needed.
-                        sheet.Pictures.Add(row, 2, imagePath);
+                        if (!File.Exists(path))
+                        {
+                            Console.WriteLine($"Picture file not found: {path}");
+                            return;
+                        }
+
+                        int index = sheet.Pictures.Add(row, column, path);
+                        Picture picture = sheet.Pictures[index];
+                        picture.Width = 80;
+                        picture.Height = 80;
                     }
-                    else
+                    catch (Exception ex)
                     {
-                        // Image file missing – optionally log or ignore.
-                        Console.WriteLine($"Image for category \"{category}\" not found at path \"{imagePath}\".");
+                        Console.WriteLine($"Failed to add picture '{path}' at ({row},{column}): {ex.Message}");
                     }
                 }
 
-                // Save the workbook.
-                string outputPath = "ProductsWithConditionalImages.xlsx";
+                // Apply conditional logic: add the picture that matches the product category
+                int firstDataRow = 1; // Excel row 2 (zero‑based)
+                int lastDataRow = sheet.Cells.MaxDataRow; // zero‑based index of last row with data
+
+                for (int row = firstDataRow; row <= lastDataRow; row++)
+                {
+                    string category = sheet.Cells[row, 0].StringValue; // Column A
+
+                    if (category.Equals("Electronics", StringComparison.OrdinalIgnoreCase))
+                    {
+                        AddPictureAt(row, 1, electronicsPath); // Column B
+                    }
+                    else if (category.Equals("Clothing", StringComparison.OrdinalIgnoreCase))
+                    {
+                        AddPictureAt(row, 1, clothingPath);
+                    }
+                    else if (category.Equals("Food", StringComparison.OrdinalIgnoreCase))
+                    {
+                        AddPictureAt(row, 1, foodPath);
+                    }
+                }
+
+                // Save the workbook
+                string outputPath = "ProductCategoriesWithImages.xlsx";
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {

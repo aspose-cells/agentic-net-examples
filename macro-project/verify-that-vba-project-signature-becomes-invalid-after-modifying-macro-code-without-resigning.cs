@@ -1,116 +1,113 @@
-// Title: How to confirm a VBA project signature is invalidated after editing macro code without re‑signing using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# verify VBA project digital signature after changing macro code | detect invalid VBA signature after modifying macro in a signed .xlsm workbook with Aspose.Cells | C# example to read and compare VBA project signature using Aspose.Cells | how to check if editing a VBA module breaks its digital signature in Aspose.Cells .NET | sample code to load a signed macro workbook and test signature integrity with Aspose.Cells
-// Tags: Aspose.Cells VBA project signature validation | C# read VBA digital signature Aspose.Cells | modify VBA module without re‑signing Aspose.Cells | compare original and modified VBA signatures .NET | detect broken VBA signature after macro edit
+// Title: How to detect a broken VBA project signature after modifying macro code with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells check VBA project signature validity after editing macro | verify IsValidSigned becomes false when VBA code is changed in an XLSM workbook | detect broken digital signature of a signed VBA module using Aspose.Cells .NET | programmatically sign a VBA project and test signature integrity with Aspose.Cells | Aspose.Cells example for validating VBA project signature after code modification
+// Tags: Aspose.Cells sign VBA project | VBA project digital signature validation | IsValidSigned property Aspose.Cells | modify VBA module after signing | XLSM workbook VBA signature integrity | self-signed certificate for VBA signing
 
 using System;
 using System.IO;
-using System.Linq;
+using System.Text;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using Aspose.Cells;
 using Aspose.Cells.Vba;
+using Aspose.Cells.DigitalSignatures;
 
-// The example loads a signed .xlsm workbook, uses reflection to obtain the VBA project's digital signature, modifies the first VBA module's code without re‑signing, retrieves the signature again, compares the original and new signatures, reports whether the signature is still valid, and saves the altered workbook as a new file.
-class VbaSignatureVerification
+// The sample creates an XLSM workbook, adds a VBA class module, generates a self‑signed RSA certificate, signs the VBA project with Aspose.Cells DigitalSignature, saves and reloads to confirm the signature is valid, then edits the macro code without re‑signing, saves again, and finally shows that while the project remains marked as signed, the IsValidSigned property reports false, indicating a broken VBA digital signature.
+class Program
 {
     static void Main()
     {
-        const string inputFile = "SignedMacro.xlsm";
-        const string outputFile = "ModifiedMacro.xlsm";
+        // Path for temporary files
+        string signedPath = Path.Combine(Path.GetTempPath(), "SignedVbaProject.xlsm");
+        string modifiedPath = Path.Combine(Path.GetTempPath(), "ModifiedVbaProject.xlsm");
 
+        // 1. Create a workbook with a VBA module
+        Workbook wb = new Workbook();
+        VbaProject vbaProject = wb.VbaProject;
+
+        // Add a simple module
+        int moduleIndex = vbaProject.Modules.Add(VbaModuleType.Class, "TestModule");
+        VbaModule module = vbaProject.Modules[moduleIndex];
+        module.Codes = "Sub HelloWorld()\r\n    MsgBox \"Hello World\"\r\nEnd Sub";
+
+        // 2. Generate a self‑signed certificate (RSA 2048) for signing
+        using (RSA rsa = RSA.Create(2048))
+        {
+            var certReq = new CertificateRequest(
+                "CN=AsposeDemoCertificate",
+                rsa,
+                HashAlgorithmName.SHA256,
+                RSASignaturePadding.Pkcs1);
+
+            // Basic constraints - not a CA
+            certReq.CertificateExtensions.Add(
+                new X509BasicConstraintsExtension(false, false, 0, false));
+
+            // Key usage
+            certReq.CertificateExtensions.Add(
+                new X509KeyUsageExtension(
+                    X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.KeyEncipherment,
+                    false));
+
+            // Subject key identifier
+            certReq.CertificateExtensions.Add(
+                new X509SubjectKeyIdentifierExtension(certReq.PublicKey, false));
+
+            // Self‑sign (valid for 1 year)
+            DateTimeOffset notBefore = DateTimeOffset.UtcNow.AddDays(-1);
+            DateTimeOffset notAfter = notBefore.AddYears(1);
+            using (X509Certificate2 cert = certReq.CreateSelfSigned(notBefore, notAfter))
+            {
+                // Export as PFX (include private key) with a password
+                string pfxPassword = "pfxPassword123!";
+                byte[] pfxBytes = cert.Export(X509ContentType.Pfx, pfxPassword);
+
+                // 3. Create Aspose DigitalSignature from the PFX bytes
+                DigitalSignature signature = new DigitalSignature(
+                    pfxBytes,
+                    pfxPassword,
+                    "Demo VBA Project Signature",
+                    DateTime.Now);
+
+                // 4. Sign the VBA project
+                vbaProject.Sign(signature);
+            }
+        }
+
+        // 5. Save the signed workbook
+        wb.Save(signedPath, SaveFormat.Xlsm);
+        Console.WriteLine($"Signed workbook saved to: {signedPath}");
+
+        // 6. Reload and verify signature is valid
+        Workbook signedWb = new Workbook(signedPath);
+        VbaProject signedVba = signedWb.VbaProject;
+        Console.WriteLine($"After initial save - IsSigned: {signedVba.IsSigned}");
+        Console.WriteLine($"After initial save - IsValidSigned: {signedVba.IsValidSigned}");
+
+        // 7. Modify the VBA code without re‑signing
+        VbaModule modToEdit = signedVba.Modules[0];
+        string originalCode = modToEdit.Codes;
+        string appendedCode = originalCode + "\r\nSub NewMacro()\r\n    MsgBox \"Added after signing\"\r\nEnd Sub";
+        modToEdit.Codes = appendedCode;
+
+        // 8. Save the modified workbook
+        signedWb.Save(modifiedPath, SaveFormat.Xlsm);
+        Console.WriteLine($"Modified workbook saved to: {modifiedPath}");
+
+        // 9. Reload the modified workbook and check signature validity
+        Workbook modifiedWb = new Workbook(modifiedPath);
+        VbaProject modifiedVba = modifiedWb.VbaProject;
+        Console.WriteLine($"After modification - IsSigned: {modifiedVba.IsSigned}");
+        Console.WriteLine($"After modification - IsValidSigned: {modifiedVba.IsValidSigned}");
+
+        // Clean up temporary files (optional)
         try
         {
-            // Ensure the input workbook exists.
-            if (!File.Exists(inputFile))
-            {
-                Console.WriteLine($"Input file '{inputFile}' not found.");
-                return;
-            }
-
-            // Load the workbook that contains a VBA project.
-            Workbook workbook = new Workbook(inputFile);
-            VbaProject vbaProject = workbook.VbaProject;
-
-            if (vbaProject == null)
-            {
-                Console.WriteLine("The workbook does not contain a VBA project.");
-                return;
-            }
-
-            // Try to obtain the original digital signature (byte array).
-            // Use reflection to stay compatible with different library versions.
-            var signatureProp = typeof(VbaProject).GetProperty("Signature");
-            byte[] originalSignature = null;
-            bool isSigned = false;
-
-            if (signatureProp != null)
-            {
-                originalSignature = signatureProp.GetValue(vbaProject) as byte[];
-                isSigned = originalSignature != null && originalSignature.Length > 0;
-            }
-            else
-            {
-                // Fallback: check an IsSigned property if it exists.
-                var isSignedProp = typeof(VbaProject).GetProperty("IsSigned");
-                if (isSignedProp != null)
-                {
-                    isSigned = (bool)isSignedProp.GetValue(vbaProject);
-                }
-            }
-
-            if (!isSigned)
-            {
-                Console.WriteLine("The VBA project is not signed. Test cannot proceed.");
-                return;
-            }
-
-            Console.WriteLine($"Original signature length: {originalSignature?.Length ?? 0} bytes.");
-
-            // Modify the code of the first VBA module without re‑signing.
-            if (vbaProject.Modules.Count > 0)
-            {
-                VbaModule module = vbaProject.Modules[0];
-
-                // Use reflection to set the Code property (may not be directly accessible).
-                var codeProp = module.GetType().GetProperty("Code");
-                if (codeProp != null && codeProp.CanWrite)
-                {
-                    codeProp.SetValue(module, @"
-Sub Test()
-    MsgBox ""Macro code has been modified!""
-End Sub");
-                }
-                else
-                {
-                    Console.WriteLine("Unable to modify VBA module code with the current API.");
-                    return;
-                }
-            }
-            else
-            {
-                Console.WriteLine("No VBA modules found in the project.");
-                return;
-            }
-
-            // Retrieve the signature after modification (if possible).
-            byte[] modifiedSignature = null;
-            if (signatureProp != null)
-            {
-                modifiedSignature = signatureProp.GetValue(vbaProject) as byte[];
-            }
-
-            bool signaturesMatch = originalSignature != null &&
-                                   originalSignature.SequenceEqual(modifiedSignature ?? Array.Empty<byte>());
-
-            Console.WriteLine(signaturesMatch
-                ? "Signature is still valid (unexpected)."
-                : "Signature is invalid after macro modification (expected).");
-
-            // Save the modified workbook.
-            workbook.Save(outputFile);
-            Console.WriteLine($"Modified workbook saved as '{outputFile}'.");
+            if (File.Exists(signedPath)) File.Delete(signedPath);
+            if (File.Exists(modifiedPath)) File.Delete(modifiedPath);
         }
-        catch (Exception ex)
+        catch
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Ignore any cleanup errors
         }
     }
 }

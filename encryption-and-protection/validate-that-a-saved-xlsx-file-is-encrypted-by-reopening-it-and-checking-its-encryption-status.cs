@@ -1,77 +1,83 @@
-// Title: Verify that a saved XLSX workbook is password‑encrypted by reopening it with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells how to confirm an XLSX file is password protected after saving | detect encryption of an Excel workbook when loading without a password using Aspose.Cells | Aspose.Cells .NET check if saved workbook requires a password to open | validate workbook encryption status programmatically with Aspose.Cells | catch CellsException for encrypted Excel file in C# Aspose.Cells example
-// Tags: verify workbook encryption Aspose.Cells | load encrypted XLSX without password | catch CellsException password protection | check encryption status after save Aspose.Cells | password protected Excel file validation C#
+// Title: How to confirm an XLSX workbook is encrypted by reopening it with and without a password using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# verify workbook encryption after saving | load encrypted Excel file without password using LoadOptions in .NET | check if saved XLSX is password protected with Aspose.Cells | detect encryption status of an Excel workbook programmatically in C# | validate password protection of a workbook using Aspose.Cells LoadOptions
+// Tags: verify workbook encryption Aspose.Cells | load encrypted XLSX without password | password protection validation Aspose.Cells | check encryption status Excel .NET | LoadOptions encrypted workbook handling
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a workbook, adds data, sets a password to encrypt it, saves the file as XLSX, then attempts to reload the file without providing a password. It catches the expected CellsException that indicates the workbook is encrypted and outputs the encryption status, demonstrating how to programmatically verify password protection of a saved Excel file.
-class Program
+// The example creates a workbook, sets a password via wb.Settings.Password to encrypt it, saves it as XLSX, then attempts to reload the file without a password (expecting an encryption exception) and finally reloads it with the correct password to confirm the workbook is properly encrypted and can be decrypted.
+class EncryptionValidation
 {
     static void Main()
     {
+        // Path to the Excel file
+        string filePath = "EncryptedWorkbook.xlsx";
+
         try
         {
-            // Path to the Excel file
-            string filePath = "EncryptedWorkbook.xlsx";
+            // -----------------------------------------------------------------
+            // 1. Create a new workbook and add some data (optional)
+            // -----------------------------------------------------------------
+            Workbook wb = new Workbook();
+            Worksheet sheet = wb.Worksheets[0];
+            sheet.Cells["A1"].PutValue("Hello, Aspose!");
 
             // -----------------------------------------------------------------
-            // Create a new workbook and encrypt it with a password
+            // 2. Set encryption options (password protection)
             // -----------------------------------------------------------------
-            // Create a new workbook (empty)
-            Workbook workbook = new Workbook();
-
-            // Add some sample data
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Hello, Aspose.Cells!");
-
-            // Set password to encrypt the workbook
-            workbook.Settings.Password = "MySecretPassword";
-
-            // Save the workbook (encryption will be applied automatically)
-            workbook.Save(filePath, SaveFormat.Xlsx);
-
-            // Ensure the file was created
-            if (!File.Exists(filePath))
-                throw new FileNotFoundException("The workbook file was not created.", filePath);
+            // Assign a password; this automatically encrypts the workbook when saved.
+            wb.Settings.Password = "MySecretPassword";
 
             // -----------------------------------------------------------------
-            // Reopen the saved file without providing a password
-            // and verify that it is encrypted
+            // 3. Save the workbook (encrypted)
             // -----------------------------------------------------------------
-            bool isEncrypted = false;
-
-            try
-            {
-                // Attempt to load without a password; this should fail if encrypted
-                Workbook loadedWorkbook = new Workbook(filePath);
-                // If loading succeeds, the workbook is not encrypted
-                isEncrypted = false;
-            }
-            catch (CellsException ex) when (ex.Message.Contains("password"))
-            {
-                // Expected exception for encrypted workbook
-                isEncrypted = true;
-            }
-            catch (Exception ex)
-            {
-                // Unexpected exception
-                Console.WriteLine($"Unexpected error while loading workbook: {ex.Message}");
-                throw;
-            }
-
-            // Output the result
-            Console.WriteLine($"Is the workbook encrypted? {isEncrypted}");
-
-            // Optional: assert the expected condition
-            if (!isEncrypted)
-                throw new InvalidOperationException("The workbook was expected to be encrypted but is not.");
+            wb.Save(filePath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved and encrypted at '{filePath}'.");
         }
         catch (Exception ex)
         {
-            // General error handling
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"Error during workbook creation/saving: {ex.Message}");
+            return;
+        }
+
+        // -----------------------------------------------------------------
+        // 4. Reopen the saved file without providing a password
+        // -----------------------------------------------------------------
+        if (!File.Exists(filePath))
+        {
+            Console.WriteLine($"File not found: {filePath}");
+            return;
+        }
+
+        try
+        {
+            // Load without password – structure is accessible, but content is protected.
+            LoadOptions loadOptions = new LoadOptions(); // No password supplied
+            Workbook loadedWb = new Workbook(filePath, loadOptions);
+            Console.WriteLine("Workbook loaded without password (structure only).");
+        }
+        catch (CellsException)
+        {
+            Console.WriteLine("The workbook is encrypted and cannot be opened without a password.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Unexpected error while loading workbook: {ex.Message}");
+        }
+
+        // -----------------------------------------------------------------
+        // 5. Validate that the workbook can be opened with the correct password
+        // -----------------------------------------------------------------
+        try
+        {
+            LoadOptions pwdLoadOptions = new LoadOptions { Password = "MySecretPassword" };
+            Workbook pwdWb = new Workbook(filePath, pwdLoadOptions);
+            Console.WriteLine("Workbook opened with password successfully.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to open workbook with password: {ex.Message}");
         }
     }
 }

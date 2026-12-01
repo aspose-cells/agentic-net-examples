@@ -1,102 +1,76 @@
-// Title: Hide tick marks and axis line on the secondary Y‑axis of a mixed column‑line chart with Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that builds a mixed column and line chart using Aspose.Cells, moves the line series to the secondary Y‑axis, and disables major/minor tick marks and the axis line on that secondary axis. | Demonstrate how to employ reflection to set IsSecondaryAxis (or PlotOnSecondAxis) and hide secondary axis tick marks for compatibility across different Aspose.Cells versions.
-// Common Searches: Aspose.Cells C# hide secondary Y axis tick marks in mixed column line chart | remove major and minor tick marks from secondary value axis Aspose.Cells .NET | programmatically assign line series to secondary axis Aspose.Cells | reflection to set IsSecondaryAxis property Aspose.Cells version compatibility | how to hide axis line on secondary value axis in Aspose.Cells chart
-// Tags: hide secondary axis tick marks Aspose.Cells | mixed column and line chart Aspose.Cells C# | assign series to secondary Y axis Aspose.Cells | reflection for axis property compatibility Aspose.Cells | remove secondary axis line Aspose.Cells
+// Title: Programmatically hide tick marks on the secondary Y‑axis of a mixed column‑line chart with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# hide secondary axis tick marks in mixed chart | remove major and minor tick marks from secondary value axis using Aspose.Cells | how to suppress secondary Y axis tick marks in Excel chart via Aspose.Cells API | C# Aspose.Cells set secondary axis MajorTickMark to None | customize secondary axis appearance in mixed column line chart Aspose.Cells
+// Tags: secondary value axis tick mark removal Aspose.Cells | mixed column line chart secondary axis styling Aspose.Cells | Chart.SecondValueAxis MajorTickMark None C# example | Aspose.Cells programmatic axis tick suppression | Excel chart secondary axis customization using Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example creates a workbook, populates sample data, adds a mixed column‑line chart, assigns the line series to the secondary Y‑axis, and uses reflection to turn off major/minor tick marks and the axis line on that secondary axis before saving the file as an XLSX document.
+// The example creates a workbook, adds sales and profit data, builds a mixed column‑line chart, plots the profit series on the secondary Y‑axis, and programmatically sets both MajorTickMark and MinorTickMark of the secondary value axis to TickMarkType.None while keeping the axis visible and titled, then saves the file as an XLSX workbook.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            // Create a new workbook and get the first worksheet's cells
-            var workbook = new Workbook();
-            var cells = workbook.Worksheets[0].Cells;
+        // Create a new workbook and get the first worksheet
+        Workbook workbook = new Workbook();
+        Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate sample data
-            cells["A1"].PutValue("Month");
-            cells["B1"].PutValue("Primary");
-            cells["C1"].PutValue("Secondary");
-            cells["A2"].PutValue("Jan");
-            cells["A3"].PutValue("Feb");
-            cells["A4"].PutValue("Mar");
-            cells["B2"].PutValue(10);
-            cells["B3"].PutValue(20);
-            cells["B4"].PutValue(30);
-            cells["C2"].PutValue(100);
-            cells["C3"].PutValue(200);
-            cells["C4"].PutValue(300);
+        // Populate sample data for a mixed chart (Column + Line)
+        // Categories
+        sheet.Cells["A1"].PutValue("Month");
+        sheet.Cells["A2"].PutValue("Jan");
+        sheet.Cells["A3"].PutValue("Feb");
+        sheet.Cells["A4"].PutValue("Mar");
+        sheet.Cells["A5"].PutValue("Apr");
 
-            // Add a mixed chart (column + line) to the first worksheet
-            var sheet = workbook.Worksheets[0];
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-            var chart = sheet.Charts[chartIndex];
+        // Primary series (Column) - Sales
+        sheet.Cells["B1"].PutValue("Sales");
+        sheet.Cells["B2"].PutValue(120);
+        sheet.Cells["B3"].PutValue(150);
+        sheet.Cells["B4"].PutValue(180);
+        sheet.Cells["B5"].PutValue(200);
 
-            // Primary series (column) – first data column
-            int primarySeriesIndex = chart.NSeries.Add("B2:B4", true);
-            var primarySeries = chart.NSeries[primarySeriesIndex];
-            primarySeries.Name = "Primary";
+        // Secondary series (Line) - Profit
+        sheet.Cells["C1"].PutValue("Profit");
+        sheet.Cells["C2"].PutValue(30);
+        sheet.Cells["C3"].PutValue(45);
+        sheet.Cells["C4"].PutValue(55);
+        sheet.Cells["C5"].PutValue(70);
 
-            // Secondary series (line) – second data column
-            int secondarySeriesIndex = chart.NSeries.Add("C2:C4", true);
-            var secondarySeries = chart.NSeries[secondarySeriesIndex];
-            secondarySeries.Name = "Secondary";
-            secondarySeries.Type = ChartType.Line;
+        // Add a mixed chart (Column for primary series, Line for secondary series)
+        int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 15);
+        Chart chart = sheet.Charts[chartIndex];
 
-            // Assign series to secondary axis using reflection (covers different API versions)
-            var isSecProp = secondarySeries.GetType().GetProperty("IsSecondaryAxis");
-            if (isSecProp != null && isSecProp.CanWrite)
-            {
-                isSecProp.SetValue(secondarySeries, true);
-            }
-            else
-            {
-                var plotOnSecondProp = secondarySeries.GetType().GetProperty("PlotOnSecondAxis");
-                if (plotOnSecondProp != null && plotOnSecondProp.CanWrite)
-                {
-                    plotOnSecondProp.SetValue(secondarySeries, true);
-                }
-            }
+        // Add primary series (Column) and bind it to the first data range
+        chart.NSeries.Add("B2:B5", true);
+        chart.NSeries[0].Name = "Sales";
 
-            // Hide tick marks on the secondary Y axis (if supported) using reflection
-            var secondaryAxisProp = chart.GetType().GetProperty("SecondaryValueAxis");
-            if (secondaryAxisProp != null)
-            {
-                var secondaryAxis = secondaryAxisProp.GetValue(chart);
-                var axisType = secondaryAxis.GetType();
+        // Add secondary series (Line) and bind it to the second data range
+        chart.NSeries.Add("C2:C5", true);
+        chart.NSeries[1].Name = "Profit";
 
-                var majorTickProp = axisType.GetProperty("HasMajorTickMark");
-                var minorTickProp = axisType.GetProperty("HasMinorTickMark");
-                var axisLineProp = axisType.GetProperty("HasAxisLine");
+        // Set the category (X) axis data
+        chart.NSeries.CategoryData = "A2:A5";
 
-                if (majorTickProp != null && majorTickProp.CanWrite) majorTickProp.SetValue(secondaryAxis, false);
-                if (minorTickProp != null && minorTickProp.CanWrite) minorTickProp.SetValue(secondaryAxis, false);
-                if (axisLineProp != null && axisLineProp.CanWrite) axisLineProp.SetValue(secondaryAxis, false);
-            }
+        // Plot the second series on the secondary Y axis
+        chart.NSeries[1].PlotOnSecondAxis = true;
 
-            // Define output file path
-            string outputPath = "MixedChartWithHiddenSecondaryTicks.xlsx";
+        // Change the chart type of the second series to Line
+        chart.NSeries[1].Type = ChartType.Line;
 
-            // Ensure output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+        // Hide tick marks on the secondary Y axis
+        Axis secondaryValueAxis = chart.SecondValueAxis;
+        secondaryValueAxis.MajorTickMark = TickMarkType.None;
+        secondaryValueAxis.MinorTickMark = TickMarkType.None;
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+        // (Optional) Keep the secondary axis visible so the data is still readable
+        secondaryValueAxis.IsVisible = true;
+        secondaryValueAxis.Title.Text = "Profit (Secondary Axis)";
+
+        // Save the workbook
+        string outputPath = "MixedChartSecondaryAxisTickMarksHidden.xlsx";
+        workbook.Save(outputPath, SaveFormat.Xlsx);
+
+        Console.WriteLine($"Workbook saved to {outputPath}");
     }
 }

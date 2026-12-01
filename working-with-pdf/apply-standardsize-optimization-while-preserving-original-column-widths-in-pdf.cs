@@ -1,51 +1,51 @@
-// Title: Convert an Excel workbook to PDF with StandardSize optimization while preserving column widths using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an .xlsx file, sets PdfSaveOptions.StandardSize = true, disables AllColumnsInOnePage, and saves the workbook as a PDF with Aspose.Cells. | Show how to programmatically detect the AllColumnsInOnePage property in PdfSaveOptions and set it to false before exporting to PDF. | Provide a complete example that converts an Excel file to PDF, keeps the original column widths, and enables the StandardSize optimization for better page layout.
-// Common Searches: Aspose.Cells PDF conversion keep original column widths | How to disable AllColumnsInOnePage when saving Excel as PDF in C# | Enable StandardSize option in PdfSaveOptions for Aspose.Cells | Convert XLSX to PDF without scaling columns to one page using Aspose.Cells | C# Aspose.Cells preserve layout during Excel to PDF export
-// Tags: Aspose.Cells PdfSaveOptions StandardSize | Aspose.Cells preserve column widths PDF | Aspose.Cells disable AllColumnsInOnePage | Excel to PDF layout preservation .NET | runtime check PdfSaveOptions property C#
+// Title: Keeping Excel column widths unchanged during PDF conversion with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# keep column widths when saving workbook as PDF | PdfSaveOptions AllColumnsInOnePagePerSheet false example in .NET | Convert Excel to PDF without scaling columns using Aspose.Cells | Reduce PDF file size while preserving layout in Aspose.Cells C# | How to prevent column compression in PDF export with Aspose.Cells
+// Tags: Aspose.Cells PDF column width preservation | PdfSaveOptions AllColumnsInOnePagePerSheet false | Excel to PDF conversion without column scaling | C# Aspose.Cells PDF size optimization | preserve layout during PDF export Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// Loads 'input.xlsx', configures PdfSaveOptions to enable StandardSize and preserve column widths by setting AllColumnsInOnePage to false (when the property exists), then saves the workbook as 'output.pdf' using Aspose.Cells for .NET.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an Excel workbook, configures PdfSaveOptions with AllColumnsInOnePagePerSheet set to false to retain the original column widths, and saves the workbook as a PDF, ensuring the layout is unchanged and the PDF size is optimized.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputFile = "input.xlsx";
-            const string outputFile = "output.pdf";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.pdf";
 
-            // Ensure the input workbook exists
-            if (!File.Exists(inputFile))
+            try
             {
-                Console.WriteLine($"Input file '{inputFile}' not found.");
-                return;
+                // Ensure the input file exists; create a simple workbook if it does not.
+                if (!File.Exists(inputPath))
+                {
+                    var sampleWorkbook = new Workbook();
+                    var sheet = sampleWorkbook.Worksheets[0];
+                    sheet.Cells["A1"].PutValue("Sample Data");
+                    sampleWorkbook.Save(inputPath);
+                }
+
+                // Load the workbook.
+                var workbook = new Workbook(inputPath);
+
+                // Configure PDF save options.
+                var pdfOptions = new PdfSaveOptions
+                {
+                    // Preserve original column widths by not forcing all columns onto one page.
+                    AllColumnsInOnePagePerSheet = false
+                };
+
+                // Save the workbook as PDF.
+                workbook.Save(outputPath, pdfOptions);
+                Console.WriteLine($"Workbook successfully converted to PDF: {outputPath}");
             }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputFile);
-
-            // Configure PDF save options
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-            // Preserve original column widths (do not force all columns onto one page)
-            // The AllColumnsInOnePage property may not be present in all versions;
-            // if it exists, set it to false.
-            var allColsProp = typeof(PdfSaveOptions).GetProperty("AllColumnsInOnePage");
-            if (allColsProp != null && allColsProp.CanWrite)
+            catch (Exception ex)
             {
-                allColsProp.SetValue(pdfOptions, false);
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Save the workbook as PDF
-            workbook.Save(outputFile, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved as PDF to '{outputFile}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

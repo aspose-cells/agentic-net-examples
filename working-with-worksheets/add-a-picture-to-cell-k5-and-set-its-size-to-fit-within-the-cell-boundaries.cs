@@ -1,72 +1,64 @@
-// Title: Insert a PNG image into cell K5 and automatically resize it to fit the cell using Aspose.Cells for .NET
-// Common Searches: c# insert PNG image into Excel cell K5 with Aspose.Cells | resize picture to match Excel cell dimensions using Aspose.Cells .NET | set picture placement to MoveAndSize so it moves with the cell in Aspose.Cells | get pixel width and height of a worksheet cell for image scaling in C# | anchor an image to a specific cell and fit it inside the cell boundaries Aspose.Cells
-// Tags: add picture to specific worksheet cell Aspose.Cells | scale image to cell pixel size .NET | picture placement MoveAndSize Aspose.Cells example | retrieve column width pixel Aspose.Cells API | anchor PNG to cell K5 C#
+// Title: Insert a PNG image into cell K5 and automatically resize it to the cell dimensions using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells insert image into specific cell and fit it to cell size | how to place a picture in Excel cell K5 with Aspose.Cells .NET | resize picture to match Excel cell dimensions using Aspose.Cells API | set picture placement to MoveAndSize in Aspose.Cells C# example | retrieve column width in pixels Aspose.Cells for image scaling
+// Tags: insert picture into worksheet cell Aspose.Cells | fit image to Excel cell dimensions .NET | picture placement MoveAndSize Aspose.Cells | get column width pixel Aspose.Cells | resize picture to cell size C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+// The sample creates a new Workbook, accesses the first Worksheet, adds a PNG image to cell K5, marks the picture as placed in the cell, obtains the cell's pixel width and height, resizes the picture to those dimensions, sets the placement to MoveAndSize so it moves and scales with the cell, and saves the workbook as output.xlsx.
+class Program
 {
-    // The example creates a new workbook, calculates the pixel width and height of cell K5, adds a PNG picture anchored to that cell, resizes the picture to exactly fill the cell, sets its placement to MoveAndSize so it moves and scales with the cell, and saves the workbook as Result.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        // Path to the image that will be inserted.
+        string imagePath = "sample.png";
+
+        // Verify that the image file exists.
+        if (!File.Exists(imagePath))
         {
-            try
-            {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
+            Console.WriteLine($"Error: Image file not found at '{Path.GetFullPath(imagePath)}'.");
+            return;
+        }
 
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
+        try
+        {
+            // Create a new workbook and get the first worksheet.
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-                // Define the target cell K5 (zero‑based indices)
-                int targetRow = 4;      // Row 5
-                int targetColumn = 10; // Column K
+            // Target cell: K5 (zero‑based indices: row 4, column 10)
+            int targetRow = 4;      // Row 5
+            int targetColumn = 10;  // Column K
 
-                // Get the pixel dimensions of the target cell
-                double cellWidthPx = sheet.Cells.GetColumnWidthPixel(targetColumn);
-                double cellHeightPx = sheet.Cells.GetRowHeightPixel(targetRow);
+            // Add the picture to the worksheet.
+            int pictureIndex = sheet.Pictures.Add(targetRow, targetColumn, imagePath);
+            Picture picture = sheet.Pictures[pictureIndex];
 
-                // Path to the image file
-                string imagePath = @"C:\Images\MyPicture.png";
+            // Place the picture inside the cell.
+            picture.IsPlacedInCell = true;
 
-                if (File.Exists(imagePath))
-                {
-                    // Add the picture anchored to K5
-                    int pictureIdx = sheet.Pictures.Add(targetRow, targetColumn, imagePath);
-                    Picture picture = sheet.Pictures[pictureIdx];
+            // Retrieve the pixel dimensions of the target cell.
+            double cellWidth = sheet.Cells.GetColumnWidthPixel(targetColumn);
+            double cellHeight = sheet.Cells.GetRowHeightPixel(targetRow);
 
-                    // Resize the picture to fit exactly within the cell boundaries
-                    picture.Width = (int)cellWidthPx;
-                    picture.Height = (int)cellHeightPx;
+            // Resize the picture to match the cell dimensions (cast to int).
+            picture.Width = (int)cellWidth;
+            picture.Height = (int)cellHeight;
 
-                    // Ensure the picture moves and resizes with the cell
-                    picture.Placement = PlacementType.MoveAndSize;
-                }
-                else
-                {
-                    Console.WriteLine($"Image file not found: {imagePath}");
-                }
+            // Ensure the picture moves and resizes with the cell.
+            picture.Placement = PlacementType.MoveAndSize;
 
-                // Ensure the output directory exists
-                string outputPath = @"C:\Output\Result.xlsx";
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+            // Save the workbook.
+            string outputPath = "output.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An unexpected error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

@@ -1,59 +1,62 @@
-// Title: Lock formula cells and unlock data entry cells in an Excel workbook with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells lock cells that contain formulas while leaving other cells editable | How to protect an Excel worksheet without a password using Aspose.Cells in .NET | Set IsLocked property for formula cells only with Aspose.Cells C# example | Unlock user input cells and lock calculated cells in a workbook using Aspose.Cells | Iterate through all cells in Aspose.Cells to apply protection based on formula presence
-// Tags: lock formula cells Aspose.Cells .NET | unlock data entry cells Aspose.Cells | worksheet protection without password Aspose.Cells | set cell IsLocked property C# | iterate cells to apply protection Aspose.Cells
+// Title: Lock formula cells and unlock input cells in an Excel workbook with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# lock cells that contain formulas and keep other cells editable | How to protect an Excel worksheet while allowing data entry in non‑formula cells using Aspose.Cells | C# code to lock all formula cells and unlock user input cells in a workbook with Aspose.Cells | Apply worksheet protection in Aspose.Cells and unlock cells without formulas | Programmatically set IsLocked property for formula cells only with Aspose.Cells .NET
+// Tags: lock formula cells Aspose.Cells | unlock non‑formula cells C# | worksheet protection Aspose.Cells | apply locked style to entire sheet | styleflag locked property Aspose.Cells | protect worksheet after locking cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing workbook, loops through each worksheet and every used cell, sets the IsLocked style flag to true for cells containing formulas and false for all other cells, reapplies the style, protects each sheet without a password, and saves the modified workbook to a new file.
+// The example loads an existing Excel file, applies a locked style to every cell, then iterates through each cell to unlock those that are not formulas, protects each worksheet with full protection, and saves the result to a new workbook.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
-
         try
         {
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            // Verify that the input workbook exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                return;
+            }
+
             // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Iterate through all worksheets in the workbook
+            // Process each worksheet
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                Cells cells = sheet.Cells;
+                // Create a style that locks all cells
+                Style lockedStyle = workbook.CreateStyle();
+                lockedStyle.IsLocked = true;
 
-                // Iterate through all used cells in the worksheet
-                foreach (Cell cell in cells)
+                // Apply the locked style to the entire sheet
+                StyleFlag lockFlag = new StyleFlag { Locked = true };
+                sheet.Cells.ApplyStyle(lockedStyle, lockFlag);
+
+                // Unlock cells that do NOT contain formulas (input cells)
+                foreach (Cell cell in sheet.Cells)
                 {
-                    // Retrieve the current style
-                    Style style = cell.GetStyle();
-
-                    // Lock formula cells, unlock others
-                    if (cell.IsFormula)
+                    if (!cell.IsFormula)
                     {
-                        style.IsLocked = true;   // Lock formula cells
+                        Style cellStyle = cell.GetStyle();
+                        cellStyle.IsLocked = false;
+                        cell.SetStyle(cellStyle);
                     }
-                    else
-                    {
-                        style.IsLocked = false;  // Unlock input cells
-                    }
-
-                    // Apply the modified style back to the cell
-                    cell.SetStyle(style);
                 }
 
-                // Protect the worksheet (no password)
-                // The overload requires both password and oldPassword parameters
-                sheet.Protect(ProtectionType.All, null, null);
+                // Protect the worksheet to enforce the lock settings
+                sheet.Protect(ProtectionType.All);
+            }
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
             }
 
             // Save the modified workbook
@@ -62,7 +65,6 @@ class Program
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

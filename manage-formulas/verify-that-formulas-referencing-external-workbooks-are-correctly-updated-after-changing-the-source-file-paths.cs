@@ -1,117 +1,104 @@
-// Title: How to verify that formulas referencing an external workbook are updated after renaming the source file with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# update external workbook link after moving source file | Recalculate Excel formula that points to a renamed workbook using Aspose.Cells | Programmatically replace external reference path in Aspose.Cells formula | Validate result of external reference after source workbook rename in .NET | Change external workbook reference in saved Excel file with Aspose.Cells API
-// Tags: external reference path update Aspose.Cells | replace workbook name in Excel formula C# | recalculate formulas after external link change Aspose.Cells | validate external link result Aspose.Cells .NET | manage external workbook references Aspose.Cells
+// Title: Updating external workbook links after moving the source file and verifying formula results with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# update external workbook link after moving source file | verify external reference formula value after changing source path using Aspose.Cells | recalculate Excel formulas with new external file location in C# | how to modify external reference to full file path in Aspose.Cells workbook | check external link update success programmatically with Aspose.Cells .NET
+// Tags: update external workbook link Aspose.Cells | recalculate formulas after external reference change C# | set full file path in external Excel reference Aspose.Cells | validate external reference result .NET | adjust external link file location programmatically
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a source workbook (source1.xlsx) containing a value, builds a target workbook with a formula that references the source, moves the source file to source2.xlsx, reloads the target workbook, replaces the old file name in the formula, recalculates the workbook, and confirms that the cell value reflects the updated external reference (expected value: 10).
-class Program
+// The example creates a source workbook, adds a value, saves a destination workbook with an external reference to the source, moves the source file to a new folder, updates the destination workbook's formula to use the full new path, recalculates the formula, and verifies that the result matches the original value before cleaning up temporary files.
+class ExternalReferenceVerification
 {
     static void Main()
     {
-        try
-        {
-            // -------------------------------------------------
-            // 1. Create the source workbook (source1.xlsx)
-            // -------------------------------------------------
-            var sourceWb = new Workbook();
-            var sourceWs = sourceWb.Worksheets[0];
-            sourceWs.Cells["A1"].PutValue(10); // A1 = 10
-
-            const string sourceFile1 = "source1.xlsx";
-            sourceWb.Save(sourceFile1);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("Error creating source workbook: " + ex.Message);
-            return;
-        }
+        // Paths for the source and destination workbooks
+        string sourcePath = "source.xlsx";
+        string destPath = "dest.xlsx";
+        string newFolder = "NewSourceFolder";
+        string newSourcePath = Path.Combine(newFolder, "source.xlsx");
 
         try
         {
             // -------------------------------------------------
-            // 2. Create the target workbook that references the source workbook
+            // Create source workbook with a value in A1
             // -------------------------------------------------
-            var targetWb = new Workbook();
-            var targetWs = targetWb.Worksheets[0];
-            // Formula that points to source1.xlsx
-            targetWs.Cells["A1"].Formula = "='[source1.xlsx]Sheet1'!A1";
+            Workbook sourceWb = new Workbook(); // create
+            Worksheet sourceSheet = sourceWb.Worksheets[0];
+            sourceSheet.Cells["A1"].PutValue(123.45); // sample value
+            sourceWb.Save(sourcePath); // save
 
-            const string targetFile = "target.xlsx";
-            targetWb.Save(targetFile);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("Error creating target workbook: " + ex.Message);
-            return;
-        }
-
-        try
-        {
             // -------------------------------------------------
-            // 3. Simulate moving/renaming the source workbook
+            // Create destination workbook with a formula referencing the source workbook
             // -------------------------------------------------
-            const string sourceFile1 = "source1.xlsx";
-            const string sourceFile2 = "source2.xlsx";
+            Workbook destWb = new Workbook(); // create
+            Worksheet destSheet = destWb.Worksheets[0];
+            // External reference formula: ='[source.xlsx]Sheet1'!A1
+            destSheet.Cells["A1"].Formula = $"='[{Path.GetFileName(sourcePath)}]Sheet1'!A1";
+            destWb.Save(destPath); // save
 
-            if (File.Exists(sourceFile1))
+            // -------------------------------------------------
+            // Move the source workbook to a new folder (simulating a path change)
+            // -------------------------------------------------
+            Directory.CreateDirectory(newFolder);
+            if (File.Exists(sourcePath))
             {
-                // Ensure the destination does not already exist
-                if (File.Exists(sourceFile2))
-                {
-                    File.Delete(sourceFile2);
-                }
+                File.Move(sourcePath, newSourcePath);
+            }
 
-                File.Move(sourceFile1, sourceFile2);
+            // -------------------------------------------------
+            // Load the destination workbook and update external links to the new source path
+            // -------------------------------------------------
+            if (!File.Exists(destPath))
+                throw new FileNotFoundException($"Destination workbook not found: {destPath}");
+
+            Workbook loadedDestWb = new Workbook(destPath); // load
+
+            // Update the external reference formula to point to the new location
+            Worksheet loadedDestSheet = loadedDestWb.Worksheets[0];
+            // Construct a formula with full path to the moved source workbook
+            // Excel external reference format: ='C:\Path\Folder\[FileName.xlsx]Sheet1'!A1
+            string fullPathFormula = $"='[{newSourcePath}]Sheet1'!A1";
+            loadedDestSheet.Cells["A1"].Formula = fullPathFormula;
+
+            // Recalculate formulas after updating the reference
+            loadedDestWb.CalculateFormula();
+
+            // -------------------------------------------------
+            // Verify that the formula result reflects the value from the moved source workbook
+            // -------------------------------------------------
+            double result = loadedDestWb.Worksheets[0].Cells["A1"].DoubleValue;
+            Console.WriteLine($"Formula result after updating external link: {result}");
+
+            // Expected result should be 123.45
+            if (Math.Abs(result - 123.45) < 0.0001)
+            {
+                Console.WriteLine("Verification succeeded: external reference updated correctly.");
             }
             else
             {
-                Console.WriteLine($"File '{sourceFile1}' not found. Skipping move operation.");
+                Console.WriteLine("Verification failed: external reference not updated as expected.");
             }
         }
         catch (Exception ex)
         {
-            Console.WriteLine("Error moving source workbook: " + ex.Message);
-            return;
+            Console.WriteLine($"Error: {ex.Message}");
         }
-
-        try
+        finally
         {
-            // -------------------------------------------------
-            // 4. Load the target workbook again and update the external reference
-            // -------------------------------------------------
-            const string targetFile = "target.xlsx";
-            if (!File.Exists(targetFile))
+            // Clean up (optional)
+            try
             {
-                Console.WriteLine($"Target file '{targetFile}' not found.");
-                return;
+                if (File.Exists(newSourcePath))
+                    File.Delete(newSourcePath);
+                if (File.Exists(destPath))
+                    File.Delete(destPath);
+                if (Directory.Exists(newFolder))
+                    Directory.Delete(newFolder);
             }
-
-            var loadedTarget = new Workbook(targetFile);
-
-            // Update the external reference manually (ChangeExternalReference not available in this version)
-            var ws = loadedTarget.Worksheets[0];
-            string oldFormula = ws.Cells["A1"].Formula;
-            if (!string.IsNullOrEmpty(oldFormula))
+            catch
             {
-                ws.Cells["A1"].Formula = oldFormula.Replace("source1.xlsx", "source2.xlsx");
+                // Suppress any cleanup errors
             }
-
-            // Recalculate formulas so the new external value is taken into account
-            loadedTarget.CalculateFormula();
-
-            // -------------------------------------------------
-            // 5. Verify that the formula result reflects the updated source
-            // -------------------------------------------------
-            object result = ws.Cells["A1"].Value;
-            Console.WriteLine("Result after updating external reference: " + result);
-            // Expected output: 10
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("Error processing target workbook: " + ex.Message);
         }
     }
 }

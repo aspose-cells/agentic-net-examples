@@ -1,54 +1,51 @@
 // Title: Insert an image into an Excel worksheet using Aspose.Cells smart markers with a byte[] data source (C#)
-// AI Prompts: Write C# code that loads a PNG file into a byte array, adds it to a DataTable, and uses WorkbookDesigner to replace a smart marker '&=Image' with the picture in an Excel file. | Show how to bind a DataTable containing a byte[] column to Aspose.Cells WorkbookDesigner and process smart markers to embed images. | Provide a complete example that creates a workbook, places a smart marker for an image, supplies the image bytes, processes the marker, and saves the result as an .xlsx file.
-// Common Searches: Aspose.Cells C# smart marker image from byte array example | How to embed a PNG into Excel using WorkbookDesigner and smart markers | Insert pictures into Excel cells with Aspose.Cells smart markers and DataTable | C# load image as byte[] and use it as smart marker source in Aspose.Cells
-// Tags: Aspose.Cells WorkbookDesigner image smart marker | C# byte[] image data source for Excel | smart marker picture insertion Excel | load PNG into byte array Aspose.Cells | process smart markers with image data
+// Common Searches: how to embed a picture in Excel using Aspose.Cells smart markers C# | using a byte array as image source for Aspose.Cells WorkbookDesigner | populate smart marker {Image} with image bytes in C# | Aspose.Cells insert image from DataTable column byte[] | C# generate Excel file with embedded image via smart markers
+// Tags: smart marker image insertion Aspose.Cells | WorkbookDesigner embed picture using image bytes | DataTable column for image bytes Excel | C# generate Excel with embedded image via smart markers | Aspose.Cells load image bytes into worksheet
 
+using Aspose.Cells;
 using System;
 using System.Data;
 using System.IO;
-using Aspose.Cells;
 
-// The sample creates a new workbook, adds a smart marker '&=Image' to cell A1, reads a PNG file into a byte array, stores the bytes in a DataTable column named 'Image', binds the table to a WorkbookDesigner, processes the smart marker to embed the picture, and saves the workbook as OutputWithImage.xlsx.
-class InsertImageWithSmartMarker
+// The example creates a workbook, places a smart marker tag {Image} in cell A1, reads an image file into a byte array, adds the byte array to a DataTable column named "Image", sets this table as the data source for a WorkbookDesigner, processes the smart marker to embed the picture, and saves the result as an XLSX file.
+class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-
-            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Add a smart marker tag that expects an image.
-            // The tag name "Image" will be matched with a column named "Image" in the data source.
-            sheet.Cells["A1"].PutValue("&=Image");
+            // Insert a smart marker that expects an image parameter.
+            sheet.Cells["A1"].PutValue("{Image}");
 
-            // Prepare a DataTable as the data source for the smart marker.
+            // Prepare a data source with a byte[] column for the image
             DataTable dt = new DataTable();
-            // The column must be of type byte[] to hold the image data.
             dt.Columns.Add("Image", typeof(byte[]));
 
-            // Load an image file into a byte array.
-            string imagePath = @"C:\Images\sample.png";
+            // Load image bytes safely
+            string imagePath = "sample.png";
             if (!File.Exists(imagePath))
-                throw new FileNotFoundException("Image file not found.", imagePath);
+                throw new FileNotFoundException($"Image file not found: {imagePath}");
 
-            byte[] imageBytes = File.ReadAllBytes(imagePath);
+            byte[] imgBytes = File.ReadAllBytes(imagePath);
+            dt.Rows.Add(imgBytes);
 
-            // Add a row containing the image byte array.
-            DataRow row = dt.NewRow();
-            row["Image"] = imageBytes;
-            dt.Rows.Add(row);
-
-            // Process the smart markers using WorkbookDesigner (the correct API for smart markers).
+            // Process the smart marker using WorkbookDesigner
             WorkbookDesigner designer = new WorkbookDesigner(workbook);
             designer.SetDataSource(dt);
+            // KeepSmartMarkers property is not available in this version; omitted.
             designer.Process();
 
-            // Save the resulting workbook.
-            string outputPath = "OutputWithImage.xlsx";
+            // Ensure output directory exists
+            string outputPath = "output.xlsx";
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!Directory.Exists(outputDir))
+                Directory.CreateDirectory(outputDir);
+
+            // Save the workbook to a file
             workbook.Save(outputPath, SaveFormat.Xlsx);
             Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }

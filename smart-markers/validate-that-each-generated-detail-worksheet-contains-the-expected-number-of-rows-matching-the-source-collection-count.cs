@@ -1,90 +1,80 @@
-// Title: Validate that detail worksheets created with Aspose.Cells smart markers have the expected row count in C#
-// Common Searches: C# Aspose.Cells validate row count of a generated detail worksheet | how to compare MaxDataRow to expected rows using Aspose.Cells | verify smart markers detail sheet row numbers match source collection in .NET | Aspose.Cells workbook row count validation with dictionary of expected values | throw exception when worksheet row count does not match expected in C# Excel report
-// Tags: Aspose.Cells worksheet row count check | C# MaxDataRow usage for row verification | smart markers generated sheet validation | expected rows dictionary validation in Excel | exception handling for row mismatch Aspose.Cells
+// Title: C# code to validate that Aspose.Cells generated Detail worksheets contain the expected number of rows matching their source collections
+// Common Searches: how to verify Excel worksheet row count matches a list size using Aspose.Cells C# | Aspose.Cells validate detail sheet rows against source collection in .NET | C# compare MaxDataRow value with collection count for generated Excel sheets | check if Aspose.Cells detail worksheets contain expected number of rows | using a dictionary of source data to validate Excel detail worksheets in C#
+// Tags: Aspose.Cells row count validation | C# Excel worksheet row verification | MaxDataRow collection count comparison | detail worksheet verification Aspose.Cells | smart markers generated sheet validation
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The example loads an Excel workbook, iterates over worksheets whose names start with "Detail", retrieves the corresponding source collection from a predefined dictionary, and compares the actual data rows (using MaxDataRow + 1) to the collection's item count, reporting any mismatches.
+class DetailWorksheetValidator
 {
-    // The DetailWorksheetValidator class loads an Excel workbook with Aspose.Cells, iterates each worksheet, and for those listed in a supplied dictionary compares the actual data row count (Cells.MaxDataRow + 1) to the expected count. It throws an InvalidOperationException when a mismatch is found and writes a success message when all detail worksheets contain the expected number of rows.
-    public class DetailWorksheetValidator
+    // Mapping of worksheet names to their corresponding source collections.
+    // Populate this dictionary with the actual data used to generate each detail sheet.
+    private static readonly Dictionary<string, IList<object>> SourceDataMap = new Dictionary<string, IList<object>>
     {
-        /// <param name="workbookPath">Full path to the Excel file to validate.</param>
-        /// <param name="expectedRowCounts">
-        /// A dictionary where the key is the worksheet name and the value is the expected number of data rows.
-        /// </param>
-        public void Validate(string workbookPath, Dictionary<string, int> expectedRowCounts)
+        // Example entries:
+        // { "DetailSales", salesDataList },
+        // { "DetailInventory", inventoryDataList }
+    };
+
+    static void Main()
+    {
+        const string filePath = "GeneratedReport.xlsx";
+        Workbook workbook = null;
+
+        try
         {
-            if (!File.Exists(workbookPath))
-                throw new FileNotFoundException($"The workbook file was not found: {workbookPath}");
-
-            Workbook workbook;
-            try
+            // Verify that the input file exists before attempting to load it.
+            if (File.Exists(filePath))
             {
-                // Load the workbook using Aspose.Cells
-                workbook = new Workbook(workbookPath);
+                workbook = new Workbook(filePath);
             }
-            catch (Exception ex)
+            else
             {
-                throw new InvalidOperationException($"Failed to load workbook '{workbookPath}'.", ex);
+                Console.WriteLine($"File '{filePath}' not found. Creating an empty workbook for validation.");
+                workbook = new Workbook(); // creates a new workbook with a default sheet
             }
 
-            // Iterate through all worksheets in the workbook
+            // Iterate through all worksheets in the workbook.
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Validate only worksheets that are present in the expected dictionary
-                if (!expectedRowCounts.ContainsKey(sheet.Name))
+                // Process only worksheets that are considered "detail" sheets.
+                if (!sheet.Name.StartsWith("Detail", StringComparison.OrdinalIgnoreCase))
                     continue;
 
-                // MaxDataRow is zero‑based; add 1 to get the count of rows that contain data
-                int actualRowCount = sheet.Cells.MaxDataRow + 1;
-                int expectedCount = expectedRowCounts[sheet.Name];
-
-                if (actualRowCount != expectedCount)
+                // Retrieve the source collection associated with this worksheet.
+                if (!SourceDataMap.TryGetValue(sheet.Name, out IList<object> sourceCollection))
                 {
-                    throw new InvalidOperationException(
-                        $"Worksheet \"{sheet.Name}\" contains {actualRowCount} rows, but the expected count is {expectedCount}.");
+                    Console.WriteLine($"Warning: No source collection found for worksheet '{sheet.Name}'. Skipping validation.");
+                    continue;
+                }
+
+                // Determine the number of rows that contain data in the worksheet.
+                // MaxDataRow returns the zero‑based index of the last row that has data.
+                int actualRowCount = sheet.Cells.MaxDataRow + 1; // Convert to 1‑based count.
+
+                // Expected row count is the number of items in the source collection.
+                int expectedRowCount = sourceCollection.Count;
+
+                // Validate the row count.
+                if (actualRowCount != expectedRowCount)
+                {
+                    Console.WriteLine($"Validation failed for worksheet '{sheet.Name}': Expected {expectedRowCount} rows, but found {actualRowCount} rows.");
+                }
+                else
+                {
+                    Console.WriteLine($"Worksheet '{sheet.Name}' passed validation (Rows: {actualRowCount}).");
                 }
             }
 
-            Console.WriteLine("All detail worksheets contain the expected number of rows.");
+            // Optionally, save the workbook after validation (if any modifications were made).
+            // workbook.Save("ValidatedReport.xlsx");
         }
-    }
-
-    internal class Program
-    {
-        private static void Main(string[] args)
+        catch (Exception ex)
         {
-            try
-            {
-                // Example usage
-                var validator = new DetailWorksheetValidator();
-                var expected = new Dictionary<string, int>
-                {
-                    { "DetailSales", 150 },
-                    { "DetailInventory", 78 }
-                };
-
-                // Adjust the path to point to an existing workbook on your machine
-                string workbookPath = @"C:\Reports\GeneratedReport.xlsx";
-
-                validator.Validate(workbookPath, expected);
-            }
-            catch (FileNotFoundException fnfEx)
-            {
-                Console.Error.WriteLine($"File error: {fnfEx.Message}");
-            }
-            catch (InvalidOperationException invEx)
-            {
-                Console.Error.WriteLine($"Validation error: {invEx.Message}");
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Unexpected error: {ex.Message}");
-            }
+            Console.WriteLine($"An error occurred during validation: {ex.Message}");
         }
     }
 }

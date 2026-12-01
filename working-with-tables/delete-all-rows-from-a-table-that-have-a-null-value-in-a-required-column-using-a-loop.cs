@@ -1,93 +1,66 @@
-// Title: Delete rows with null values in a required column from an Excel ListObject using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# delete rows where a specific column is empty in a ListObject | Remove rows with blank required column from an Excel table using Aspose.Cells .NET | Iterate backwards to safely delete Excel table rows with null cells in Aspose.Cells | C# code to filter out rows with null values in a required column in an Excel worksheet | Aspose.Cells delete rows based on column content without affecting table range
-// Tags: delete rows based on column value Aspose.Cells | Aspose.Cells ListObject row removal | C# Excel table null column filter | backward iteration row deletion Aspose.Cells | required column null check Excel .NET
+// Title: How to delete rows with null or blank values in a required column using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# delete rows where column A is empty | remove Excel rows with null values in a specific column using Aspose.Cells | loop through worksheet rows from bottom up and delete blank cells Aspose.Cells C# | C# code to delete rows with blank required column in an .xlsx file using Aspose.Cells | Aspose.Cells delete rows based on null cell value example
+// Tags: delete rows based on null column Aspose.Cells | bottom‑up row deletion loop C# | Cells.DeleteRows method Aspose.Cells | check blank cell Aspose.Cells | save workbook after row removal Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Tables;
 
-// The example loads a workbook, locates a ListObject named "Table1", finds the index of a required column, iterates the data rows in reverse, deletes any row whose cell in that column is null or whitespace, and saves the cleaned workbook.
-class Program
+namespace DeleteRowsWithNullColumn
 {
-    static void Main()
+    // The example loads an Excel workbook with Aspose.Cells, iterates rows from the last used row upward, checks the cell in a specified required column for null, blank, or whitespace, deletes any matching rows using Cells.DeleteRows, and saves the modified workbook to a new file.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+            // Path to the input Excel file
+            const string inputPath = "input.xlsx";
+            // Path to the output Excel file
+            const string outputPath = "output.xlsx";
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Index of the required column (0‑based). Change as needed.
+            const int requiredColumnIndex = 0; // e.g., column A
 
-            // Get the table (ListObject) by its name – replace "Table1" with your table's name
-            ListObject table = worksheet.ListObjects["Table1"];
-            if (table == null)
+            try
             {
-                Console.WriteLine("Table 'Table1' not found in the worksheet.");
-                return;
-            }
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                // Get the first worksheet (adjust if needed)
+                Worksheet worksheet = workbook.Worksheets[0];
+                // Access the cells collection
+                Cells cells = worksheet.Cells;
 
-            // Find the position of the required column inside the table
-            const string requiredColumnName = "RequiredColumn";
-            int requiredColumnPosition = -1;
-            for (int i = 0; i < table.ListColumns.Count; i++)
-            {
-                if (string.Equals(table.ListColumns[i].Name, requiredColumnName, StringComparison.OrdinalIgnoreCase))
+                // Determine the last used row in the worksheet
+                int maxRow = cells.MaxDataRow; // zero‑based index of the last row that contains data
+
+                // Loop from the bottom up to avoid index shifting when rows are deleted
+                for (int rowIndex = maxRow; rowIndex >= 0; rowIndex--)
                 {
-                    requiredColumnPosition = i;
-                    break;
+                    // Get the cell in the required column for the current row
+                    Cell cell = cells[rowIndex, requiredColumnIndex];
+
+                    // Determine if the cell is "null" (blank, empty string, or contains only whitespace)
+                    bool isNullOrBlank = cell == null ||
+                                         cell.Type == CellValueType.IsNull ||
+                                         string.IsNullOrWhiteSpace(cell.StringValue);
+
+                    if (isNullOrBlank)
+                    {
+                        // Delete the entire row
+                        // Cells.DeleteRows(rowIndex, totalRows) deletes 'totalRows' rows starting at 'rowIndex'
+                        cells.DeleteRows(rowIndex, 1);
+                        Console.WriteLine($"Deleted row {rowIndex + 1} (1‑based index) because column {requiredColumnIndex + 1} is null/blank.");
+                    }
                 }
-            }
 
-            if (requiredColumnPosition == -1)
+                // Save the modified workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Processing complete. Modified file saved as '{outputPath}'.");
+            }
+            catch (Exception ex)
             {
-                Console.WriteLine($"Column '{requiredColumnName}' not found in the table.");
-                return;
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Absolute column index in the worksheet
-            int requiredColumnIndex = table.StartColumn + requiredColumnPosition;
-
-            // Determine the data rows range (excluding header)
-            int dataStartRow = table.StartRow + 1;
-            int dataEndRow = table.EndRow;
-
-            // Iterate backwards to safely remove rows
-            for (int row = dataEndRow; row >= dataStartRow; row--)
-            {
-                Cell cell = worksheet.Cells[row, requiredColumnIndex];
-                bool isEmpty = cell.Value == null || string.IsNullOrWhiteSpace(cell.StringValue);
-
-                if (isEmpty)
-                {
-                    // Remove the entire row; the table range updates automatically
-                    worksheet.Cells.DeleteRow(row);
-                }
-            }
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

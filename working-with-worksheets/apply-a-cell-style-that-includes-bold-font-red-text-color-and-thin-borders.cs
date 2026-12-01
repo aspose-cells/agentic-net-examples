@@ -1,12 +1,12 @@
-// Title: Apply a bold red font and thin borders to a single Excel cell with Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that creates a custom Style in Aspose.Cells with a bold red font and thin borders on all sides, then applies it to cell A1. | Show how to use StyleFlag in Aspose.Cells to apply all style attributes (font, color, borders) to a specific cell. | Provide an example that saves the workbook after styling the cell as an .xlsx file using Aspose.Cells.
-// Common Searches: Aspose.Cells C# set cell font to bold red and add thin borders | How to apply a style with borders to a single cell using Aspose.Cells .NET | Using StyleFlag to apply full formatting to a cell in Aspose.Cells C# | Save styled Excel workbook after applying custom cell style with Aspose.Cells
-// Tags: custom cell style bold red font Aspose.Cells | thin border formatting Aspose.Cells C# | StyleFlag apply all attributes .NET | save styled workbook as xlsx Aspose.Cells | apply formatting to single Excel cell C#
+// Title: Apply a bold red font and thin borders to an Excel cell with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set cell font to bold red and add thin borders | programmatically style Excel cell with bold red text using Aspose.Cells | C# example for applying thin borders to a cell in Aspose.Cells workbook | how to create and assign a custom style to a worksheet cell in Aspose.Cells .NET | set cell style with red font and borders in Aspose.Cells for .NET
+// Tags: Aspose.Cells bold red font style | apply thin borders using CellBorderType.Thin | C# workbook.CreateStyle custom cell style | SetStyle method cell formatting Aspose.Cells | Excel cell formatting with Aspose.Cells .NET
 
+using System;
 using Aspose.Cells;
 using System.Drawing;
 
-// Creates a new workbook, defines a style with bold red text and thin borders, applies it to cell A1 using a StyleFlag that enables all attributes, and saves the file as StyledCell.xlsx.
+// The example creates a new workbook, writes "Styled Text" to cell A1, defines a style with a bold red font and thin borders on all sides, applies this style to the cell, and saves the workbook as StyledWorkbook.xlsx.
 class Program
 {
     static void Main()
@@ -14,18 +14,20 @@ class Program
         // Create a new workbook
         Workbook workbook = new Workbook();
 
-        // Access the first worksheet
+        // Get the first worksheet
         Worksheet sheet = workbook.Worksheets[0];
 
-        // Get cell A1 and set a sample value
+        // Access a specific cell (e.g., A1)
         Cell cell = sheet.Cells["A1"];
         cell.PutValue("Styled Text");
 
-        // Create a new style
+        // Create a new style object
         Style style = workbook.CreateStyle();
 
-        // Set font to bold and red color
+        // Set font to bold
         style.Font.IsBold = true;
+
+        // Set font color to red
         style.Font.Color = Color.Red;
 
         // Apply thin borders on all sides
@@ -35,11 +37,9 @@ class Program
         style.Borders[BorderType.RightBorder].LineStyle = CellBorderType.Thin;
 
         // Apply the style to the cell
-        StyleFlag flag = new StyleFlag();
-        flag.All = true; // apply all style attributes
-        cell.SetStyle(style, flag);
+        cell.SetStyle(style);
 
-        // Save the workbook
-        workbook.Save("StyledCell.xlsx");
+        // Save the workbook to a file
+        workbook.Save("StyledWorkbook.xlsx");
     }
 }

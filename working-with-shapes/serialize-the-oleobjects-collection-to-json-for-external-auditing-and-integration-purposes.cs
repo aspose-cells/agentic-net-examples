@@ -1,93 +1,142 @@
-// Title: Serialize worksheet OleObject collection to indented JSON for auditing with Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an Excel workbook using Aspose.Cells, iterates over the OleObjects in the first worksheet, and outputs their Name, IsLocked, IsPrintable, UpperLeftRow, UpperLeftColumn, Height, and Width as a formatted JSON array. | Create a reusable method ExportOleObjectsToJson(string workbookPath, string jsonPath) that returns a JSON string containing the selected properties of each OleObject, leveraging System.Text.Json for serialization. | Adjust the serialization to also include the OleObjectType property while preserving compatibility with older Aspose.Cells versions, using conditional checks or compile‑time directives.
-// Common Searches: aspnet core how to extract ole object properties from Excel using Aspose.Cells and save to json | c# Aspose.Cells serialize embedded OLE objects metadata to a JSON file | example code for iterating OleObjectCollection and exporting details to JSON | export ole objects from worksheet to json for audit purposes with Aspose.Cells .NET
-// Tags: Aspose.Cells serialize OleObjectCollection to JSON | export OLE object metadata Excel .NET | C# write worksheet embedded objects audit file | System.Text.Json Aspose.Cells OLE extraction | Excel OLE objects JSON export using Aspose
+// Title: Export OleObject collection from an Excel workbook to JSON using Aspose.Cells in C#
+// Common Searches: how to extract ole objects from an Excel file to json with Aspose.Cells C# | c# Aspose.Cells serialize embedded OLE object metadata to a JSON file | export worksheet oleobject properties to JSON using Aspose.Cells library | save oleobject details from a workbook as indented JSON in .NET | command line tool to dump Excel OLE objects to JSON with Aspose.Cells
+// Tags: Aspose.Cells export OleObject metadata to JSON | C# serialize Excel OLE objects with Aspose.Cells | OleObject collection JSON dump Aspose.Cells | Excel embedded object extraction Aspose.Cells C# | Workbook OleObject properties JSON serialization
 
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// Loads an Excel workbook, reads the OleObject collection from the first worksheet, captures each object's name, lock and printable flags, position, height, and width, and writes the data as an indented JSON array to a file.
-class Program
+namespace OleObjectsJsonExport
 {
-    static void Main()
+    // The example loads an Excel workbook via Aspose.Cells, iterates each worksheet's OleObject collection, captures properties such as name, ProgID, source paths, positioning, and display settings into a custom POCO, then serializes the list to an indented JSON file. It supports command‑line arguments for input and output paths, creates missing directories, and includes basic error handling.
+    class Program
     {
-        try
+        public class OleObjectInfo
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "OleObjects.json";
+            public string WorksheetName { get; set; }
+            public int Index { get; set; }
+            public string Name { get; set; }
+            public string ProgID { get; set; }
+            public string ObjectSourceFullName { get; set; }
+            public string ImageSourceFullName { get; set; }
+            public bool DisplayAsIcon { get; set; }
+            public bool AutoLoad { get; set; }
+            public bool AutoUpdate { get; set; }
+            public string Label { get; set; }
+            public string Title { get; set; }
+            public string AlternativeText { get; set; }
+            public int UpperLeftRow { get; set; }
+            public int UpperLeftColumn { get; set; }
+            public int LowerRightRow { get; set; }
+            public int LowerRightColumn { get; set; }
+            public double Width { get; set; }
+            public double Height { get; set; }
+        }
 
-            // Verify that the input workbook exists
+        static void Main(string[] args)
+        {
+            // Determine input and output paths.
+            string inputPath;
+            string outputPath;
+
+            if (args.Length >= 2)
+            {
+                inputPath = args[0];
+                outputPath = args[1];
+            }
+            else
+            {
+                // Fallback to sample files in the current directory.
+                inputPath = Path.Combine(Directory.GetCurrentDirectory(), "sample.xlsx");
+                outputPath = Path.Combine(Directory.GetCurrentDirectory(), "oleobjects.json");
+
+                Console.WriteLine("Usage: OleObjectsJsonExport <inputWorkbookPath> <outputJsonPath>");
+                Console.WriteLine($"Insufficient arguments supplied. Falling back to defaults:");
+                Console.WriteLine($"  Input  : {inputPath}");
+                Console.WriteLine($"  Output : {outputPath}");
+            }
+
+            // Validate input file existence.
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.Error.WriteLine($"Error: Input workbook not found at '{inputPath}'.");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Get the collection of OLE objects in the worksheet
-            OleObjectCollection oleObjects = worksheet.OleObjects;
-
-            // Prepare a list to hold serializable information about each OLE object
-            List<OleObjectInfo> oleInfoList = new List<OleObjectInfo>();
-
-            foreach (OleObject ole in oleObjects)
-            {
-                OleObjectInfo info = new OleObjectInfo
-                {
-                    Name = ole.Name,
-                    IsLocked = ole.IsLocked,
-                    IsPrintable = ole.IsPrintable,
-                    UpperLeftRow = ole.UpperLeftRow,
-                    UpperLeftColumn = ole.UpperLeftColumn,
-                    Height = ole.Height,
-                    Width = ole.Width
-                    // OleObjectType property is omitted for compatibility with older API versions
-                };
-
-                oleInfoList.Add(info);
-            }
-
-            // Serialize the list to JSON with indentation for readability
-            JsonSerializerOptions options = new JsonSerializerOptions { WriteIndented = true };
-            string json = JsonSerializer.Serialize(oleInfoList, options);
-
-            // Write JSON to the output file safely
             try
             {
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
+
+                // Prepare a list to hold serialized information.
+                List<OleObjectInfo> oleInfos = new List<OleObjectInfo>();
+
+                // Iterate through each worksheet.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    OleObjectCollection oleCollection = sheet.OleObjects;
+
+                    // Iterate through each OleObject in the collection.
+                    for (int i = 0; i < oleCollection.Count; i++)
+                    {
+                        OleObject ole = oleCollection[i];
+
+                        OleObjectInfo info = new OleObjectInfo
+                        {
+                            WorksheetName = sheet.Name,
+                            Index = i,
+                            Name = ole.Name,
+                            ProgID = ole.ProgID,
+                            ObjectSourceFullName = ole.ObjectSourceFullName,
+                            ImageSourceFullName = ole.ImageSourceFullName,
+                            DisplayAsIcon = ole.DisplayAsIcon,
+                            AutoLoad = ole.AutoLoad,
+                            AutoUpdate = ole.AutoUpdate,
+                            Label = ole.Label,
+                            Title = ole.Title,
+                            AlternativeText = ole.AlternativeText,
+                            UpperLeftRow = ole.UpperLeftRow,
+                            UpperLeftColumn = ole.UpperLeftColumn,
+                            LowerRightRow = ole.LowerRightRow,
+                            LowerRightColumn = ole.LowerRightColumn,
+                            Width = ole.Width,
+                            Height = ole.Height
+                        };
+
+                        oleInfos.Add(info);
+                    }
+                }
+
+                // Serialize the list to JSON with indentation for readability.
+                JsonSerializerOptions jsonOptions = new JsonSerializerOptions
+                {
+                    WriteIndented = true
+                };
+
+                string json = JsonSerializer.Serialize(oleInfos, jsonOptions);
+
+                // Ensure the output directory exists.
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Write JSON to file.
                 File.WriteAllText(outputPath, json);
-                Console.WriteLine($"OLE object information saved to {outputPath}");
+
+                Console.WriteLine($"Successfully exported {oleInfos.Count} OleObject(s) to JSON:");
+                Console.WriteLine(outputPath);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to write output file: {ex.Message}");
+                Console.Error.WriteLine("An unexpected error occurred during processing:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
-
-    // Helper class that defines the JSON structure for an OLE object
-    public class OleObjectInfo
-    {
-        public string? Name { get; set; }
-        public bool IsLocked { get; set; }
-        public bool IsPrintable { get; set; }
-        public int UpperLeftRow { get; set; }
-        public int UpperLeftColumn { get; set; }
-        public double Height { get; set; }
-        public double Width { get; set; }
-        // public string? OleObjectType { get; set; } // Omitted for compatibility
     }
 }

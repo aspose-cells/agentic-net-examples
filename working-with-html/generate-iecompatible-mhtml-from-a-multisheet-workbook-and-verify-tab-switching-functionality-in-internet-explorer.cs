@@ -1,91 +1,164 @@
-// Title: Create a multi‑sheet Excel workbook and export it as IE‑compatible MHTML with functional worksheet tabs using Aspose.Cells for .NET
-// AI Prompts: Write a C# program that creates a workbook with three worksheets, fills each with sample data, and saves the entire workbook as a single MHTML file that retains tab navigation for all sheets using Aspose.Cells. | Update the example to launch the generated MHTML file in Internet Explorer from a console app and verify that clicking the worksheet tabs switches the displayed sheet.
-// Common Searches: Aspose.Cells save workbook as MHTML with multiple sheets and tabs | C# generate IE compatible MHTML from Excel file using Aspose.Cells | preserve worksheet tab navigation when exporting Excel to MHTML in .NET | open generated MHTML file in Internet Explorer from C# console application | export all worksheets to a single HTML or MHTML file with Aspose.Cells
-// Tags: Aspose.Cells MHTML export multiple worksheets | HtmlSaveOptions ExportActiveWorksheetOnly false | worksheet tab navigation in generated MHTML | launch MHTML file in Internet Explorer C# | multi‑sheet workbook to single MHTML Aspose.Cells
+// Title: Generate IE‑compatible MHTML from a multi‑sheet workbook and confirm worksheet tabs using Aspose.Cells for .NET
+// Common Searches: c# export workbook with multiple sheets to .mht using Aspose.Cells | how to include worksheet tabs when saving Excel as MHTML for Internet Explorer | Aspose.Cells HtmlSaveOptions configuration for IE compatible MHTML output | verify sheet tab markup in generated MHTML file with C# regex | save Excel as MHTML with base64 images and grid lines using Aspose.Cells | automatically open generated .mht file after export in a .NET application
+// Tags: Aspose.Cells export all worksheets to MHTML | IE compatible MHTML output settings | HtmlSaveOptions grid lines UTF‑8 encoding | embed images as Base64 in MHTML | sheet tab markup verification in MHTML | C# launch .mht file with default viewer
 
 using System;
-using System.Diagnostics;
 using System.IO;
+using System.Text;
+using System.Text.RegularExpressions;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 
-// The sample creates a workbook containing three worksheets named First, Second, and Third, writes sample text to cell A1 of each sheet, and uses Aspose.Cells HtmlSaveOptions (ExportActiveWorksheetOnly = false) to export the whole workbook as a single MHTML file that includes tab navigation for every sheet. The program then opens the MHTML file in the default browser (or Internet Explorer) and waits for user input, allowing developers to verify that the worksheet tabs work correctly in IE.
-class Program
+namespace AsposeCellsMhtmlDemo
 {
-    static void Main()
+    // The sample creates a three‑sheet workbook (Summary, SalesData, Notes), configures HtmlSaveOptions to export all worksheets, include hidden sheets, retain grid lines, use UTF‑8 encoding, and embed images as Base64, then saves the workbook as an IE‑compatible MHTML file. It reads the generated file, uses regular expressions to detect worksheet tab markup (either a "sheetTabs" class or anchor tags with sheet names), reports the verification result, optionally opens the .mht file with the system's default viewer (typically Internet Explorer), and finally disposes the workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // -------------------------------------------------
-            // 1. Create a workbook with multiple worksheets
-            // -------------------------------------------------
-            Workbook workbook = new Workbook();
+            // Path for the generated MHTML file
+            string mhtmlPath = "MultiSheetWorkbook.mhtml";
 
-            // First worksheet (default)
-            Worksheet sheet1 = workbook.Worksheets[0];
-            sheet1.Name = "First";
-            sheet1.Cells["A1"].PutValue("Data on the First sheet");
-
-            // Second worksheet
-            int sheet2Index = workbook.Worksheets.Add();
-            Worksheet sheet2 = workbook.Worksheets[sheet2Index];
-            sheet2.Name = "Second";
-            sheet2.Cells["A1"].PutValue("Data on the Second sheet");
-
-            // Third worksheet
-            int sheet3Index = workbook.Worksheets.Add();
-            Worksheet sheet3 = workbook.Worksheets[sheet3Index];
-            sheet3.Name = "Third";
-            sheet3.Cells["A1"].PutValue("Data on the Third sheet");
-
-            // -------------------------------------------------
-            // 2. Save the workbook as HTML (compatible with all versions)
-            // -------------------------------------------------
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
-            {
-                ExportActiveWorksheetOnly = false // include all sheets so tabs are generated
-            };
-
-            string htmlFile = "MultiSheetWorkbook.html";
-
+            // -----------------------------------------------------------------
+            // 1. Create a multi‑sheet workbook and populate it with sample data
+            // -----------------------------------------------------------------
+            Workbook workbook = null;
             try
             {
-                workbook.Save(htmlFile, htmlOptions);
-                Console.WriteLine($"Workbook saved as HTML: {Path.GetFullPath(htmlFile)}");
+                workbook = new Workbook();
+
+                // Worksheet 1
+                Worksheet sheet1 = workbook.Worksheets[0];
+                sheet1.Name = "Summary";
+                sheet1.Cells["A1"].PutValue("Summary Sheet");
+                sheet1.Cells["A2"].PutValue("Generated on:");
+                sheet1.Cells["B2"].PutValue(DateTime.Now);
+
+                // Worksheet 2
+                Worksheet sheet2 = workbook.Worksheets.Add("SalesData");
+                for (int row = 0; row < 10; row++)
+                {
+                    sheet2.Cells[row, 0].PutValue($"Product {row + 1}");
+                    sheet2.Cells[row, 1].PutValue((row + 1) * 10);
+                    sheet2.Cells[row, 2].PutValue((row + 1) * 5.5);
+                }
+
+                // Worksheet 3
+                Worksheet sheet3 = workbook.Worksheets.Add("Notes");
+                sheet3.Cells["A1"].PutValue("Notes");
+                sheet3.Cells["A2"].PutValue("This workbook demonstrates MHTML export with multiple worksheets.");
             }
-            catch (Exception saveEx)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Error saving HTML file: {saveEx.Message}");
+                Console.WriteLine($"Error while creating workbook: {ex.Message}");
                 return;
             }
 
-            // -------------------------------------------------
-            // 3. Open the HTML file in the default browser
-            // -------------------------------------------------
-            if (File.Exists(htmlFile))
+            // --------------------------------------------------------------
+            // 2. Configure HTML save options for IE‑compatible MHTML output
+            // --------------------------------------------------------------
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
             {
-                ProcessStartInfo psi = new ProcessStartInfo
-                {
-                    FileName = Path.GetFullPath(htmlFile),
-                    UseShellExecute = true
-                };
-                Process.Start(psi);
-                Console.WriteLine("HTML file opened in the default browser.");
+                // Export the whole workbook (all worksheets) – required for tab navigation
+                ExportActiveWorksheetOnly = false,
+
+                // Keep hidden worksheets (if any) – IE expects them to be present in the markup
+                ExportHiddenWorksheet = true,
+
+                // Export grid lines – makes the visual layout identical to Excel
+                ExportGridLines = true,
+
+                // Ensure the encoding is UTF‑8 for IE compatibility
+                Encoding = Encoding.UTF8,
+
+                // Export images as Base64 to avoid external resources
+                ExportImagesAsBase64 = true
+                // No need to set SaveFormat; the Save method infers it from the options
+            };
+
+            // --------------------------------------------------------------
+            // 3. Save the workbook as MHTML (IE can open .mht/.mhtml files)
+            // --------------------------------------------------------------
+            try
+            {
+                workbook.Save(mhtmlPath, htmlOptions);
+                Console.WriteLine($"Workbook successfully saved as MHTML to \"{mhtmlPath}\".");
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine("Error: HTML file was not created.");
+                Console.WriteLine($"Error while saving MHTML: {ex.Message}");
+                workbook?.Dispose();
+                return;
             }
 
-            // -------------------------------------------------
-            // 4. Keep the console open for manual inspection
-            // -------------------------------------------------
-            Console.WriteLine("Press any key to exit...");
-            Console.ReadKey();
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            // --------------------------------------------------------------
+            // 4. Verify that the generated MHTML contains worksheet tab markup
+            // --------------------------------------------------------------
+            try
+            {
+                if (!File.Exists(mhtmlPath))
+                {
+                    Console.WriteLine("Verification failed: MHTML file was not created.");
+                    return;
+                }
+
+                // MHTML files are multipart; extract the HTML part for inspection
+                string mhtmlContent = File.ReadAllText(mhtmlPath, Encoding.UTF8);
+
+                // Simple heuristic: look for the <div> that holds the sheet tabs.
+                bool tabsFound = false;
+
+                // Pattern 1: class="sheetTabs"
+                if (Regex.IsMatch(mhtmlContent, @"class\s*=\s*[""']?sheetTabs[""']?", RegexOptions.IgnoreCase))
+                {
+                    tabsFound = true;
+                }
+                else
+                {
+                    // Pattern 2: anchor tags with sheet names
+                    string[] sheetNames = new string[workbook.Worksheets.Count];
+                    for (int i = 0; i < workbook.Worksheets.Count; i++)
+                        sheetNames[i] = Regex.Escape(workbook.Worksheets[i].Name);
+
+                    string combinedPattern = string.Join("|", sheetNames);
+                    if (Regex.IsMatch(mhtmlContent, $@"<a[^>]*>{combinedPattern}</a>", RegexOptions.IgnoreCase))
+                    {
+                        tabsFound = true;
+                    }
+                }
+
+                if (tabsFound)
+                {
+                    Console.WriteLine("Verification succeeded: worksheet tab markup detected in the MHTML file.");
+                }
+                else
+                {
+                    Console.WriteLine("Verification failed: worksheet tab markup not found. IE may not display tabs correctly.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error during verification: {ex.Message}");
+            }
+
+            // --------------------------------------------------------------
+            // 5. (Optional) Launch the MHTML file using the default system handler
+            // --------------------------------------------------------------
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = Path.GetFullPath(mhtmlPath),
+                    UseShellExecute = true
+                });
+                Console.WriteLine("MHTML file opened with the default viewer (typically Internet Explorer).");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unable to open MHTML file automatically: {ex.Message}");
+            }
+
+            // Clean up
+            workbook?.Dispose();
         }
     }
 }

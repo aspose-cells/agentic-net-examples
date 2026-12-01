@@ -1,73 +1,67 @@
-// Title: How to delete all slicers linked to a specific table in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# remove slicers that reference a table name | delete slicer objects from a worksheet based on table association in .NET | C# code to clear slicer cache for a given Excel table using Aspose.Cells | remove all slicers tied to a particular table in an Excel file with Aspose.Cells | how to programmatically purge table slicers in a workbook using Aspose.Cells
-// Tags: Aspose.Cells remove slicers by table name | C# delete worksheet slicer objects | Aspose.Cells slicer cache removal | Excel worksheet slicer cleanup .NET | programmatic slicer deletion Aspose.Cells
+// Title: How to remove all slicers linked to a specific table in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells remove slicers associated with a table name | delete Excel slicers for Table1 programmatically with Aspose.Cells | iterate slicer collection and remove slicers by table in Aspose.Cells .NET | how to clear slicer cache for a specific table using Aspose.Cells | remove table-linked slicers from all worksheets with Aspose.Cells C#
+// Tags: Aspose.Cells SlicerCache removal C# | Delete Excel slicers programmatically with Aspose.Cells | Iterate worksheet slicer collection Aspose.Cells | C# remove table-linked slicers from workbook | Aspose.Cells worksheet slicer cleanup
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Slicers;   // Required for Slicer classes
+using Aspose.Cells.Slicers; // Required for Slicer and SlicerCollection types
 
-// The example loads an Excel workbook, selects a worksheet (by name or the first sheet), identifies slicers whose SlicerCache name matches a specified table, removes those slicers from the worksheet, and saves the updated workbook to the output path.
-class Program
+// The code loads an Excel workbook, iterates each worksheet, examines each slicer's SlicerCache name, removes slicers that belong to the specified table, and saves the updated workbook.
+class RemoveTableSlicers
 {
     static void Main()
     {
-        // Define input and output paths (replace placeholders with actual paths)
-        string inputPath = "{InputFilePath}";
-        string outputPath = "{OutputFilePath}";
-        string worksheetName = "{WorksheetName}";
-        string targetTableName = "{TableName}";
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+        const string targetTableName = "Table1";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+            return;
+        }
 
         try
         {
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input file not found: {inputPath}");
-
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Get the worksheet by name (or fallback to the first worksheet)
-            Worksheet sheet = null;
-            if (!string.IsNullOrEmpty(worksheetName) && workbook.Worksheets[worksheetName] != null)
-                sheet = workbook.Worksheets[worksheetName];
-            else
-                sheet = workbook.Worksheets[0];
-
-            if (sheet == null)
-                throw new InvalidOperationException("Worksheet could not be determined.");
-
-            // Collect indices of slicers linked to the specified table
-            List<int> slicerIndices = new List<int>();
-            for (int i = 0; i < sheet.Slicers.Count; i++)
+            // Iterate through all worksheets
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                Slicer slicer = sheet.Slicers[i];
-                // Use the SlicerCache name (or other identifiable property) to match the table
-                string slicerCacheName = slicer.SlicerCache?.Name;
-                if (!string.IsNullOrEmpty(slicerCacheName) &&
-                    string.Equals(slicerCacheName, targetTableName, StringComparison.OrdinalIgnoreCase))
+                // Access the slicer collection of the current worksheet
+                SlicerCollection slicers = sheet.Slicers;
+
+                // Remove slicers linked to the specified table (iterate backwards)
+                for (int i = slicers.Count - 1; i >= 0; i--)
                 {
-                    slicerIndices.Add(i);
+                    Slicer slicer = slicers[i];
+                    // Use the slicer's cache name as an identifier (fallback if TableName not available)
+                    if (slicer.SlicerCache != null &&
+                        string.Equals(slicer.SlicerCache.Name, targetTableName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        slicers.RemoveAt(i);
+                    }
                 }
             }
 
-            // Remove slicers in reverse order to avoid index shifting
-            for (int i = slicerIndices.Count - 1; i >= 0; i--)
-                sheet.Slicers.RemoveAt(slicerIndices[i]);
-
             // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
             if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
                 Directory.CreateDirectory(outputDir);
+            }
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine("Workbook saved successfully.");
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Catch any runtime exceptions and display a friendly message
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

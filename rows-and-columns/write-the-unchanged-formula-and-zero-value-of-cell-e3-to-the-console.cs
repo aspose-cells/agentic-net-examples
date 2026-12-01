@@ -1,12 +1,11 @@
-// Title: Print the original formula and its zero result from cell E3 using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that reads a cell's Formula property and its evaluated numeric value, then writes both to the console with Aspose.Cells. | Show how to retrieve the unchanged formula string and the calculated zero result after calling Workbook.CalculateFormula in Aspose.Cells for .NET.
-// Common Searches: Aspose.Cells how to display a cell's formula and calculated value in console | C# retrieve original formula text after workbook.CalculateFormula | Get zero result of SUM formula from specific cell using Aspose.Cells | Read cell E3 formula and value with Aspose.Cells .NET example | Console output of formula and value for a worksheet cell in Aspose.Cells
-// Tags: Aspose.Cells read cell formula | Aspose.Cells get calculated cell value | Aspose.Cells console output cell details | Aspose.Cells evaluate SUM formula | Aspose.Cells C# workbook calculation
+// Title: Print the original formula and its zero result from cell E3 using Aspose.Cells for .NET (C#)
+// Common Searches: how to retrieve and print a cell's original formula with Aspose.Cells in C# | Aspose.Cells C# display evaluated zero value of a specific Excel cell | read formula string and calculated value from cell E3 using Aspose.Cells .NET | console output of Excel cell formula and result with Aspose.Cells library
+// Tags: read cell formula Aspose.Cells C# | evaluate cell value Aspose.Cells .NET | output Excel formula to console using Aspose.Cells | calculate workbook formulas before reading values Aspose.Cells | display zero result from SUM formula Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
-// The example creates a new workbook, assigns the formula "=SUM(A1:A2)" to cell E3, runs Workbook.CalculateFormula, then reads the unchanged Formula property and the evaluated numeric value (zero) and writes both to the console.
+// Creates a new workbook, assigns the formula "=SUM(A1:A2)" to cell E3, forces formula calculation, and writes both the unchanged formula string and its evaluated zero value to the console using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
@@ -17,22 +16,18 @@ class Program
         // Access the first worksheet
         Worksheet sheet = workbook.Worksheets[0];
 
-        // Set a formula in cell E3 (row 2, column 4)
-        // The formula SUM(A1:A2) will evaluate to 0 because A1 and A2 are empty
-        Cell cell = sheet.Cells["E3"];
-        cell.Formula = "=SUM(A1:A2)";
+        // Set a formula in cell E3 that currently evaluates to zero
+        // (A1 and A2 are empty, so SUM returns 0)
+        Cell targetCell = sheet.Cells["E3"];
+        targetCell.Formula = "=SUM(A1:A2)";
 
-        // Calculate all formulas in the workbook
+        // Calculate the formulas to ensure the value is up‑to‑date
         workbook.CalculateFormula();
 
-        // Retrieve the unchanged formula text
-        string formula = cell.Formula;
+        // Output the unchanged formula string
+        Console.WriteLine("Formula in E3: " + targetCell.Formula);
 
-        // Retrieve the calculated value (zero in this case)
-        double value = cell.Value is double d ? d : 0.0;
-
-        // Write the formula and its value to the console
-        Console.WriteLine($"Formula: {formula}");
-        Console.WriteLine($"Value: {value}");
+        // Output the evaluated value (should be zero)
+        Console.WriteLine("Value in E3: " + targetCell.Value);
     }
 }

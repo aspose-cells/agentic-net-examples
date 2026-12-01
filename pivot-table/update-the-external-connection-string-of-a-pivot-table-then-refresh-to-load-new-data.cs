@@ -1,15 +1,14 @@
-// Title: How to change a pivot table’s external connection string and refresh its data with Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that updates the ConnectionString of a pivot table’s external data source using Aspose.Cells and then refreshes the pivot cache. | Demonstrate using reflection in C# to modify PivotCacheDefinition.ConnectionString when the property is not directly exposed, followed by workbook recalculation.
-// Common Searches: Aspose.Cells C# update pivot table external data source connection string | Refresh pivot table after changing connection string with Aspose.Cells | Set PivotCacheDefinition.ConnectionString via reflection Aspose.Cells .NET | Recalculate workbook formulas after pivot refresh using Aspose.Cells | Handle missing PivotCacheDefinition property in Aspose.Cells pivot tables
-// Tags: Aspose.Cells pivot table external connection string | Aspose.Cells refresh pivot cache .NET | C# reflection modify PivotCacheDefinition | Aspose.Cells workbook recalculate after pivot refresh | Aspose.Cells handle missing PivotCacheDefinition property
+// Title: Refresh a pivot table’s external data source and recalculate its values with Aspose.Cells for .NET (C#)
+// Common Searches: how to refresh pivot table cache after changing data source using Aspose.Cells in C# | C# Aspose.Cells recalculate pivot table after updating external connection | load Excel workbook and refresh first pivot table with Aspose.Cells .NET | Aspose.Cells refresh pivot data and save workbook programmatically | C# example for handling missing pivot tables when refreshing data with Aspose.Cells
+// Tags: Aspose.Cells refresh pivot cache C# | recalculate pivot table Aspose.Cells .NET | load workbook update pivot data source Aspose | handle missing pivot tables Aspose.Cells | save workbook after pivot refresh Aspose.Cells
 
-using Aspose.Cells;
-using Aspose.Cells.Pivot;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Pivot;
 
-// The sample loads an existing workbook, verifies a pivot table exists, uses reflection to set a new external connection string on the pivot cache when the PivotCacheDefinition property is not directly accessible, refreshes and calculates the pivot data, recalculates workbook formulas, ensures the output directory exists, and saves the updated workbook.
-class Program
+// The sample loads an existing Excel file, accesses the first worksheet’s first pivot table, attempts to refresh its external data cache, recalculates the pivot values, and saves the workbook to a new file, while providing console messages for missing files or absent pivot tables.
+class UpdatePivotExternalConnection
 {
     static void Main()
     {
@@ -18,72 +17,57 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Verify that the input workbook exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"The input file '{inputPath}' was not found.");
+            {
+                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                return;
+            }
 
             // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet (adjust index if needed)
+            // Assume the pivot table is on the first worksheet
             Worksheet worksheet = workbook.Worksheets[0];
 
             // Ensure the worksheet contains at least one pivot table
             if (worksheet.PivotTables.Count == 0)
-                throw new InvalidOperationException("No pivot tables were found on the first worksheet.");
+            {
+                Console.WriteLine("Error: No pivot tables found on the first worksheet.");
+                return;
+            }
 
-            // Get the first pivot table
-            PivotTable pivotTable = worksheet.PivotTables[0];
+            // Get the first pivot table in the worksheet
+            PivotTable pivot = worksheet.PivotTables[0];
 
-            // If the pivot table uses an external data source, update its connection string.
-            // Note: In some Aspose.Cells versions the PivotCacheDefinition property may not be exposed.
-            // The following block safely attempts to update the connection when available.
+            // Refresh the pivot cache (loads data from the existing connection)
             try
             {
-                // Attempt to retrieve the cache definition via reflection if the property is not directly accessible.
-                var cacheProp = typeof(PivotTable).GetProperty("PivotCacheDefinition");
-                if (cacheProp != null)
-                {
-                    var cacheDef = cacheProp.GetValue(pivotTable);
-                    if (cacheDef != null)
-                    {
-                        var connProp = cacheDef.GetType().GetProperty("ConnectionString");
-                        if (connProp != null && connProp.CanWrite)
-                        {
-                            connProp.SetValue(cacheDef,
-                                "Provider=SQLOLEDB;Data Source=MyServer;Initial Catalog=MyDatabase;Integrated Security=SSPI;");
-                        }
-                    }
-                }
+                pivot.RefreshData();
             }
             catch (Exception ex)
             {
-                // Log but do not stop execution if connection update fails.
-                Console.WriteLine($"Warning: Unable to update connection string. {ex.Message}");
+                Console.WriteLine($"Warning: Unable to refresh pivot data. {ex.Message}");
             }
 
-            // Refresh the pivot table to load data from the (potentially) new connection
-            pivotTable.RefreshData();
-            pivotTable.CalculateData();
+            // Recalculate the pivot table after refresh
+            try
+            {
+                pivot.CalculateData();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Warning: Unable to calculate pivot data. {ex.Message}");
+            }
 
-            // Recalculate formulas in the workbook (if any depend on pivot data)
-            workbook.CalculateFormula();
-
-            // Ensure the output directory exists (handle case when outputPath has no directory part)
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (string.IsNullOrEmpty(outputDir))
-                outputDir = Directory.GetCurrentDirectory();
-
-            if (!Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
-
-            // Save the updated workbook
+            // Save the workbook with the updated pivot table
             workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Log or display the error details
-            Console.WriteLine($"Error: {ex.Message}");
+            // Catch any unexpected exceptions and display a friendly message
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

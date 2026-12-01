@@ -1,46 +1,39 @@
-// Title: Retrieve the row address of a range after using the EntireRow property with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# get address of rows returned by EntireRow | How to read RefersTo string after applying EntireRow to a range in Aspose.Cells | C# obtain row numbers from a selected Excel range using Aspose.Cells | Get intersecting whole rows of a range with Aspose.Cells .NET | Extract row range (e.g., 2:4) from a range object in Aspose.Cells
-// Tags: EntireRow RefersTo extraction with Aspose.Cells | C# row index extraction from Excel range | Aspose.Cells whole‑row range retrieval | Excel row address generation using Aspose.Cells | Convert range to row address Aspose.Cells
+// Title: How to retrieve the address of a range’s entire rows using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# get full row address from a cell range | Retrieve RefersTo value after applying EntireRow property in Aspose.Cells | C# example to obtain row range address like 2:4 with Aspose.Cells | Expand a range to its entire rows and read the address using Aspose.Cells | Get entire row range reference in Aspose.Cells for .NET
+// Tags: Aspose.Cells EntireRow usage | C# RefersTo property extraction | Excel full row range address | Aspose.Cells range address retrieval | C# expand range to rows
 
-using System;
-using System.IO;
 using Aspose.Cells;
+using System;
 
-// The example loads an Excel workbook, creates a B2:D4 range, uses the EntireRow property to get the intersecting whole rows, reads the RefersTo address (e.g., "2:4"), and prints the row address.
+// The sample creates an in‑memory workbook, defines a B2:D4 range, expands it to full rows with the EntireRow property, reads the resulting address via the RefersTo property (e.g., "2:4"), and writes the address to the console.
 class Program
 {
     static void Main()
     {
         try
         {
-            string filePath = "input.xlsx";
+            // Create a new workbook (in-memory, no file needed)
+            Workbook workbook = new Workbook();
 
-            // Ensure the input file exists to avoid FileNotFoundException
-            if (!File.Exists(filePath))
-            {
-                Console.WriteLine($"File not found: {filePath}");
-                return;
-            }
+            // Get the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Load the workbook
-            Workbook workbook = new Workbook(filePath);
+            // Define a sample range (e.g., B2:D4)
+            Aspose.Cells.Range range = sheet.Cells.CreateRange("B2", "D4");
 
-            // Create a sample range (e.g., B2:D4)
-            Aspose.Cells.Range range = workbook.Worksheets[0].Cells.CreateRange("B2:D4");
-
-            // Get the entire rows that intersect the range
+            // Obtain the rows that cover the range using the EntireRow property
             Aspose.Cells.Range entireRowRange = range.EntireRow;
 
-            // Retrieve the address of the entire‑row range (e.g., "2:4")
+            // Retrieve the address of the entire row range (e.g., "2:4")
             string address = entireRowRange.RefersTo;
 
             // Display the address
-            Console.WriteLine(address);
+            Console.WriteLine("Entire row address: " + address);
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors
-            Console.WriteLine($"Error: {ex.Message}");
+            // Log any unexpected errors
+            Console.WriteLine("Error: " + ex.Message);
         }
     }
 }

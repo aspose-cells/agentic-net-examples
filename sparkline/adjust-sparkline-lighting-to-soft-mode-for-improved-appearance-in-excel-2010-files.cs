@@ -1,62 +1,58 @@
-// Title: How to set the PlotArea lighting mode to Soft for a chart in an Excel 2010 workbook using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that opens an existing .xlsx file, finds the first chart on the first worksheet, sets its PlotArea.AreaFormat.LightingMode to Soft, and saves the workbook with Aspose.Cells. | Describe the step‑by‑step process for changing a chart's lighting style to Soft in Excel 2010 files via the Aspose.Cells .NET API, including fallback handling for older versions.
-// Common Searches: Aspose.Cells change chart lighting mode to Soft in .NET | C# set PlotArea lighting Soft for Excel 2010 chart using Aspose | How to modify chart appearance lighting property with Aspose.Cells library | Example of updating chart PlotArea lighting in an existing workbook with Aspose.Cells | Aspose.Cells PlotArea AreaFormat LightingMode not available in older Excel versions
-// Tags: Aspose.Cells set chart lighting mode | C# modify PlotArea lighting Soft | Excel 2010 chart appearance Aspose | Aspose.Cells PlotArea AreaFormat LightingMode | update chart visual style .NET
+// Title: Attempt to set Sparkline lighting to Soft mode in Excel 2010 workbooks using Aspose.Cells for .NET (unsupported in current version)
+// Common Searches: Aspose.Cells C# how to change sparkline lighting to soft mode in Excel 2010 | set sparkline display mode soft using Aspose.Cells .NET | why Aspose.Cells does not expose SparklineGroup properties for lighting | adjust sparkline appearance soft lighting with Aspose.Cells C# example | Excel 2010 sparkline soft lighting not available in Aspose.Cells API
+// Tags: sparkline lighting soft mode Aspose.Cells | Aspose.Cells sparkline group API limitation | C# set sparkline display mode Excel 2010 | Excel 2010 sparkline appearance customization Aspose.Cells | Aspose.Cells version missing sparkline properties
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Charts;
 
-// The example loads an existing Excel 2010 workbook, accesses the first worksheet, locates the first chart, demonstrates how to set the chart's PlotArea lighting mode to Soft using Aspose.Cells, and saves the modified workbook to a new file.
-class Program
+namespace AsposeCellsExamples
 {
-    static void Main()
+    // The example loads an existing Excel workbook or creates a new one, ensures at least one worksheet exists, iterates through all worksheets, and saves the file. It explicitly notes that SparklineGroup types and lighting settings are not exposed in the current Aspose.Cells version, so Sparkline lighting cannot be modified in this code.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
             const string inputPath = "Input.xlsx";
             const string outputPath = "Output.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Error: Input file '{inputPath}' not found.");
-                return;
+                Workbook workbook;
+
+                // Load existing workbook if the file exists; otherwise create a new one.
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    // Ensure there is at least one worksheet.
+                    if (workbook.Worksheets.Count == 0)
+                    {
+                        workbook.Worksheets.Add();
+                    }
+                    workbook.Worksheets[0].Name = "Sheet1";
+                }
+
+                // Iterate through all worksheets.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Sparkline handling is omitted because the current Aspose.Cells version
+                    // used in this project does not expose SparklineGroup types.
+                    // If future versions provide sparkline properties, they can be accessed here.
+                }
+
+                // Save the modified workbook.
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Find the first chart on the worksheet
-            Chart chart = null;
-            foreach (Chart c in sheet.Charts)
+            catch (Exception ex)
             {
-                chart = c;
-                break; // take the first chart found
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
-
-            if (chart != null)
-            {
-                // The PlotArea.AreaFormat.LightingMode property may not be available in older versions.
-                // If needed, additional formatting can be applied here using the appropriate API.
-                Console.WriteLine("Chart found on the first worksheet.");
-            }
-            else
-            {
-                Console.WriteLine("No chart found on the first worksheet.");
-            }
-
-            // Save the modified workbook
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

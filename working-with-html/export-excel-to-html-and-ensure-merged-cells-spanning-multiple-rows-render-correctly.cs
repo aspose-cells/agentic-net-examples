@@ -1,53 +1,61 @@
-// Title: Export an Excel workbook to HTML with correct rendering of multi‑row merged cells using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads a .xlsx file, configures HtmlSaveOptions (ExportGridLines = true, Encoding = UTF8), and saves it as an .html file while preserving any merged cells that span multiple rows. | Show how to programmatically merge a range of cells in a worksheet before exporting to HTML with Aspose.Cells, ensuring the merged region appears correctly in the output. | Provide robust error‑handling for exporting an Excel workbook to HTML with Aspose.Cells, including file‑existence verification and exception logging.
-// Common Searches: how to keep merged cells when converting Excel to HTML using Aspose.Cells .NET | Aspose.Cells HtmlSaveOptions preserve row spanning merged regions | C# export .xlsx to .html with grid lines and UTF‑8 encoding | export Excel workbook to HTML while maintaining cell merges Aspose | sample code for saving Excel as HTML with merged cells Aspose.Cells
-// Tags: Aspose.Cells HTML export with merged cells | C# HtmlSaveOptions ExportGridLines UTF-8 | preserve row span merged region Aspose.Cells | Excel to HTML conversion .NET Aspose.Cells | error handling file existence Aspose.Cells export
+// Title: Export an Excel worksheet to HTML with proper multi‑row merged cell rendering using Aspose.Cells for .NET
+// Common Searches: how to keep merged cells spanning multiple rows when converting Excel to HTML with Aspose.Cells C# | Aspose.Cells C# export active worksheet to HTML preserving row‑spanning merges | C# HtmlSaveOptions example for UTF‑8 HTML output from an Excel workbook | save Excel workbook as HTML file using Aspose.Cells while handling missing input file | export Excel to HTML with merged cells not broken Aspose.Cells .NET
+// Tags: Aspose.Cells HtmlSaveOptions ExportActiveWorksheetOnly | C# export Excel to HTML with merged cells | Aspose.Cells multi‑row merged cell rendering HTML | UTF-8 HTML output from Excel using Aspose.Cells | Aspose.Cells workbook.Save HTML example
 
 using System;
 using System.IO;
 using System.Text;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example checks for the input.xlsx file, loads it with Aspose.Cells, optionally merges a range of cells, sets HtmlSaveOptions to export grid lines and use UTF‑8 encoding, and saves the workbook as output.html while handling exceptions.
-class Program
+// The C# program loads an Excel file, verifies its existence, creates the output folder, and uses Aspose.Cells HtmlSaveOptions (ExportActiveWorksheetOnly = true, UTF‑8 encoding) to save the active worksheet as an HTML file. The export preserves merged cells that span multiple rows, ensuring correct rendering in the generated HTML.
+class ExportExcelToHtml
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.html";
-
-        // Verify that the source Excel file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
-
         try
         {
-            // Load the source workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Input Excel file path
+            string excelPath = @"C:\Input\Sample.xlsx";
 
-            // Example of creating a merged region (optional)
-            // workbook.Worksheets[0].Cells.Merge(1, 0, 3, 2); // Merges rows 1‑3 and columns A‑C
+            // Verify that the source file exists
+            if (!File.Exists(excelPath))
+            {
+                Console.WriteLine($"Input file not found: {excelPath}");
+                return;
+            }
 
-            // Configure HTML export options
+            // Load the workbook
+            Workbook workbook = new Workbook(excelPath);
+
+            // Configure HTML save options
             HtmlSaveOptions htmlOptions = new HtmlSaveOptions
             {
-                // Preserve grid lines for visual fidelity (optional)
-                ExportGridLines = true,
+                // Export only the active worksheet (set to false to export all sheets)
+                ExportActiveWorksheetOnly = true,
 
-                // Use UTF‑8 encoding for the output HTML
+                // Set the output encoding
                 Encoding = Encoding.UTF8
             };
 
-            // Export the workbook to an HTML file
-            workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully exported to \"{outputPath}\".");
+            // Output HTML file path
+            string htmlPath = @"C:\Output\Sample.html";
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(htmlPath);
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook as HTML using the options
+            workbook.Save(htmlPath, htmlOptions);
+
+            Console.WriteLine($"Workbook successfully exported to HTML: {htmlPath}");
         }
         catch (Exception ex)
         {
-            // Catch any runtime exceptions and display a friendly message
+            // Log any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

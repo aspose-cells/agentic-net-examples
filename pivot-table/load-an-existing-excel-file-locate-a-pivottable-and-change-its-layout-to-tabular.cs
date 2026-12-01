@@ -1,58 +1,82 @@
-// Title: Load an Excel workbook, locate the first PivotTable, and set its layout to Tabular using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# load workbook and change pivot table layout to Tabular | How to set the RowLayout of a PivotTable to Tabular using Aspose.Cells .NET | Find the first PivotTable in an Excel file with Aspose.Cells and modify its layout | Iterate through worksheets to locate pivot tables programmatically in C# | Example code for updating pivot table layout in an existing Excel workbook with Aspose.Cells
-// Tags: load workbook with Aspose.Cells C# | retrieve first pivot table Aspose.Cells | set pivot table RowLayout to Tabular Aspose.Cells | enumerate worksheets for pivot tables .NET | programmatic pivot layout modification Aspose.Cells
+// Title: How to change a PivotTable to Tabular layout in an existing Excel file using Aspose.Cells for .NET (C#)
+// Common Searches: aspnet cells set pivot table layout to tabular programmatically | c# load excel workbook and convert pivot table to tabular form using Aspose | how to refresh pivot data after changing layout with Aspose.Cells | find first pivot table in workbook and change its display mode to tabular in C# | Aspose.Cells ShowInTabularForm example for existing Excel file
+// Tags: aspocells pivot showintabularform | c# change pivot layout to tabular | aspocells refresh pivot data | load excel workbook modify pivot | excel pivot table tabular form c#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-// The sample checks that the input Excel file exists, loads it into an Aspose.Cells Workbook, iterates over each worksheet to find the first sheet containing a PivotTable, accesses that PivotTable (noting that the RowLayout property can be used to switch to Tabular layout when supported), and then saves the workbook to a new file.
-class Program
+namespace PivotTableLayoutChanger
 {
-    static void Main()
+    // The C# program validates input paths, loads an Excel workbook with Aspose.Cells, locates the first PivotTable, switches its layout to Tabular form via ShowInTabularForm(), refreshes and recalculates the pivot data, and saves the updated workbook, handling any errors that occur.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Validate input arguments
+            if (args.Length < 2)
             {
-                Console.WriteLine($"Error: The input file \"{inputPath}\" was not found.");
+                Console.WriteLine("Usage: PivotTableLayoutChanger <input_excel_path> <output_excel_path>");
                 return;
             }
 
-            // Load the existing Excel workbook
-            Workbook workbook = new Workbook(inputPath);
+            string inputPath = args[0];
+            string outputPath = args[1];
 
-            // Search for the first worksheet that contains at least one PivotTable
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
             {
-                PivotTableCollection pivotTables = sheet.PivotTables;
-
-                if (pivotTables.Count > 0)
-                {
-                    // Access the first PivotTable found
-                    PivotTable pivot = pivotTables[0];
-
-                    // NOTE: The RowLayout property may not be available in older Aspose.Cells versions.
-                    // If needed, adjust other pivot settings here.
-
-                    // Exit after processing the first PivotTable (remove break to process all)
-                    break;
-                }
+                Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
+                return;
             }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                bool pivotFound = false;
+
+                // Iterate through all worksheets to find the first PivotTable
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    PivotTableCollection pivots = sheet.PivotTables;
+                    if (pivots != null && pivots.Count > 0)
+                    {
+                        // Use the first PivotTable in this worksheet
+                        PivotTable pivot = pivots[0];
+                        Console.WriteLine($"Found PivotTable \"{pivot.Name}\" in worksheet \"{sheet.Name}\".");
+
+                        // Change layout to Tabular form
+                        pivot.ShowInTabularForm();
+                        Console.WriteLine("PivotTable layout changed to Tabular form.");
+
+                        // Refresh and recalculate the pivot data
+                        pivot.RefreshData();
+                        pivot.CalculateData();
+                        Console.WriteLine("PivotTable data refreshed and calculated.");
+
+                        pivotFound = true;
+                        break; // Stop after handling the first PivotTable
+                    }
+                }
+
+                if (!pivotFound)
+                {
+                    Console.WriteLine("No PivotTable was found in the workbook.");
+                    return;
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

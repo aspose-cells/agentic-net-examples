@@ -1,93 +1,138 @@
-// Title: Export an Excel chart to SVG with Aspose.Cells (C#) and generate a React TypeScript component that renders the SVG
-// AI Prompts: Write C# code that creates a workbook, adds a column chart, and saves the worksheet as an SVG string using Aspose.Cells ImageSaveOptions. | Create a React TypeScript functional component that accepts SVG markup as a prop and renders it with dangerouslySetInnerHTML. | Combine the SVG export and component generation so the C# program writes a .tsx file containing a React component with the embedded SVG markup.
-// Common Searches: how to use Aspose.Cells in C# to export an Excel chart as SVG for a React app | C# generate SVG from Excel chart and embed it in a TypeScript React component | React component that displays SVG markup from Aspose.Cells export | export multiple worksheets to separate SVG files with Aspose.Cells and create React components | dangerouslySetInnerHTML example for inline SVG in a React TSX file
-// Tags: Aspose.Cells ImageSaveOptions SVG export | C# Excel chart to SVG conversion | React TypeScript component rendering inline SVG | dangerouslySetInnerHTML SVG embedding in React | generate .tsx file from C# code | multiple worksheet SVG export Aspose.Cells
+// Title: Create an SVG column chart with Aspose.Cells in C# and generate a React JSX component
+// Common Searches: how to export an Aspose.Cells chart to SVG in C# | convert Excel chart to JSX component using Aspose.Cells | generate React functional component from SVG markup in C# | replace class attributes with className in SVG for React | remove XML declaration from SVG when embedding in React
+// Tags: Aspose.Cells chart SVG export | C# worksheet rendering to SVG | SVG markup adaptation for React JSX | class attribute to className conversion in SVG | XML declaration removal from SVG content
 
 using System;
 using System.IO;
 using System.Text;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using Aspose.Cells.Saving;
+using Aspose.Cells.Drawing;
+using Aspose.Cells.Rendering;
 
-// The program builds a workbook with sample data, adds a column chart, and uses Aspose.Cells ImageSaveOptions to export the chart as SVG. It then constructs a React TypeScript functional component that embeds the SVG markup via dangerouslySetInnerHTML and writes the component to a .tsx file, enabling seamless integration of Excel charts into web applications.
-class Program
+namespace SvgChartToReact
 {
-    static void Main()
+    // The example creates a workbook with sample sales data, adds a column chart, renders the worksheet to SVG using Aspose.Cells, strips any XML declaration, converts 'class' attributes to 'className', and writes a React functional component (ChartSvg.jsx) that returns the cleaned SVG markup.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            var workbook = new Workbook();
-            var sheet = workbook.Worksheets[0];
-
-            // Populate sample data for the chart
-            sheet.Cells["A1"].PutValue("Month");
-            sheet.Cells["B1"].PutValue("Sales");
-            sheet.Cells["A2"].PutValue("Jan");
-            sheet.Cells["B2"].PutValue(120);
-            sheet.Cells["A3"].PutValue("Feb");
-            sheet.Cells["B3"].PutValue(150);
-            sheet.Cells["A4"].PutValue("Mar");
-            sheet.Cells["B4"].PutValue(180);
-
-            // Add a column chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-            var chart = sheet.Charts[chartIndex];
-            chart.NSeries.Add("B2:B4", true); // Values
-            chart.Title.Text = "Quarterly Sales";
-
-            // Configure SVG export using ImageSaveOptions (recommended API)
-            var svgOptions = new ImageSaveOptions(SaveFormat.Svg);
-            svgOptions.ImageOrPrintOptions.OnePagePerSheet = true;
-
-            // Export the worksheet (which contains the chart) to SVG in memory
-            using (var ms = new MemoryStream())
+            try
             {
-                try
+                // -----------------------------------------------------------------
+                // 1. Create a workbook and populate it with sample data
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Header
+                sheet.Cells["A1"].PutValue("Product");
+                sheet.Cells["B1"].PutValue("Sales");
+
+                // Sample rows
+                sheet.Cells["A2"].PutValue("Apple");
+                sheet.Cells["B2"].PutValue(1200);
+                sheet.Cells["A3"].PutValue("Orange");
+                sheet.Cells["B3"].PutValue(800);
+                sheet.Cells["A4"].PutValue("Banana");
+                sheet.Cells["B4"].PutValue(1500);
+
+                // -----------------------------------------------------------------
+                // 2. Add a column chart that uses the data above
+                // -----------------------------------------------------------------
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 8);
+                Chart chart = sheet.Charts[chartIndex];
+                chart.SetChartDataRange("A1:B4", true); // include headers
+                chart.Title.Text = "Product Sales";
+
+                // -----------------------------------------------------------------
+                // 3. Render the worksheet (first page) to SVG using Aspose.Cells
+                // -----------------------------------------------------------------
+                ImageOrPrintOptions options = new ImageOrPrintOptions
                 {
-                    workbook.Save(ms, svgOptions);
-                }
-                catch (Exception ex)
+                    ImageType = ImageType.Svg,
+                    OnePagePerSheet = true,
+                    // Optional: make the SVG fit the viewport (more React‑friendly)
+                    SVGFitToViewPort = true // obsolete but still functional
+                };
+
+                SheetRender renderer = new SheetRender(sheet, options);
+                string svgContent;
+                using (MemoryStream svgStream = new MemoryStream())
                 {
-                    Console.Error.WriteLine($"Failed to save workbook as SVG: {ex.Message}");
-                    return;
+                    // Render page 0 (the only page) to the memory stream
+                    renderer.ToImage(0, svgStream);
+                    svgStream.Position = 0;
+                    using (StreamReader reader = new StreamReader(svgStream, Encoding.UTF8))
+                    {
+                        svgContent = reader.ReadToEnd();
+                    }
                 }
 
-                ms.Position = 0;
-                string svgContent = new StreamReader(ms).ReadToEnd();
-
-                // Prepare a React functional component that embeds the SVG using dangerouslySetInnerHTML
-                string componentName = "ChartComponent";
-                string reactFilePath = $"{componentName}.tsx";
-
-                var sb = new StringBuilder();
-                sb.AppendLine("import * as React from \"react\";");
-                sb.AppendLine();
-                sb.AppendLine($"export const {componentName}: React.FC = () => (");
-                sb.AppendLine("  <div");
-                sb.AppendLine("    dangerouslySetInnerHTML={{ __html: `");
-                // Escape backticks to keep the template literal valid
-                sb.AppendLine(svgContent.Replace("`", "\\`"));
-                sb.AppendLine("` }}");
-                sb.AppendLine("  />");
-                sb.AppendLine(");");
-
-                // Write the component to a .tsx file
-                try
+                // -----------------------------------------------------------------
+                // 4. Prepare the SVG for JSX:
+                //    - Remove XML declaration if present
+                //    - Replace 'class' attributes with 'className'
+                //    - Trim leading/trailing whitespace
+                // -----------------------------------------------------------------
+                if (!string.IsNullOrEmpty(svgContent) &&
+                    svgContent.StartsWith("<?xml", StringComparison.Ordinal))
                 {
-                    File.WriteAllText(reactFilePath, sb.ToString());
-                    Console.WriteLine($"React component written to {reactFilePath}");
+                    int endDecl = svgContent.IndexOf("?>", StringComparison.Ordinal);
+                    if (endDecl > -1)
+                    {
+                        svgContent = svgContent.Substring(endDecl + 2);
+                    }
                 }
-                catch (Exception ex)
+
+                svgContent = (svgContent ?? string.Empty).Trim();
+                svgContent = svgContent.Replace("class=", "className=");
+
+                // -----------------------------------------------------------------
+                // 5. Write a React functional component that returns the SVG markup
+                // -----------------------------------------------------------------
+                string reactComponentPath = Path.Combine(Directory.GetCurrentDirectory(), "ChartSvg.jsx");
+                // Ensure the directory exists
+                string reactDir = Path.GetDirectoryName(reactComponentPath);
+                if (!Directory.Exists(reactDir))
                 {
-                    Console.Error.WriteLine($"Failed to write React component: {ex.Message}");
+                    Directory.CreateDirectory(reactDir);
                 }
+
+                using (StreamWriter writer = new StreamWriter(reactComponentPath, false, new UTF8Encoding(false)))
+                {
+                    writer.WriteLine("import React from 'react';");
+                    writer.WriteLine();
+                    writer.WriteLine("const ChartSvg = () => (");
+                    writer.WriteLine("  <>");
+
+                    // Write each line of the SVG as a separate line in the file
+                    using (StringReader sr = new StringReader(svgContent))
+                    {
+                        string line;
+                        while ((line = sr.ReadLine()) != null)
+                        {
+                            // Indent the SVG lines for readability
+                            writer.WriteLine("    " + line);
+                        }
+                    }
+
+                    writer.WriteLine("  </>");
+                    writer.WriteLine(");");
+                    writer.WriteLine();
+                    writer.WriteLine("export default ChartSvg;");
+                }
+
+                Console.WriteLine($"SVG chart successfully generated and saved to \"{reactComponentPath}\"");
             }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Any failure should be reported – do not hide errors
+                Console.Error.WriteLine("An error occurred while generating the SVG React component:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+                Environment.Exit(1);
+            }
         }
     }
 }

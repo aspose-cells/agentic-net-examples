@@ -1,52 +1,47 @@
 // Title: Convert an Excel workbook to a fillable PDF while preserving form fields using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export Excel to PDF with fillable form fields | How to keep Excel form controls when saving as PDF using Aspose.Cells | C# save .xlsx as PDF preserving interactive form elements | PdfSaveOptions keep form fields in exported PDF Aspose.Cells | Convert workbook to PDF while retaining user input fields .NET
-// Tags: Aspose.Cells PDFSaveOptions retain form fields | C# generate fillable PDF from .xlsx using Aspose.Cells | preserve interactive controls when converting Excel to PDF | save workbook as PDF with editable form elements | Aspose.Cells convert workbook to PDF with form preservation
+// Common Searches: how to generate a fillable PDF from an .xlsx file with Aspose.Cells C# | preserve Excel form controls when saving as PDF using Aspose.Cells .NET | Aspose.Cells PdfSaveOptions keep interactive fields in exported PDF | C# code to export workbook to PDF with fillable form fields | convert Excel to PDF without losing data validation drop‑downs using Aspose
+// Tags: Aspose.Cells PDFSaveOptions fillable PDF | export Excel workbook to PDF with interactive fields C# | keep Excel form controls in PDF export using Aspose | convert .xlsx to fillable PDF .NET | retain data validation drop-downs in PDF conversion
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The example loads an Excel workbook, ensures the output folder exists, configures PdfSaveOptions (which keep form fields by default), and saves the workbook as a PDF that retains interactive form fields for user input, with error handling for missing files and other exceptions.
-class Program
+namespace AsposeCellsPdfExport
 {
-    static void Main()
+    // The example verifies the source Excel file, loads it into an Aspose.Cells Workbook, creates a PdfSaveOptions object (default settings preserve fillable form fields), and saves the workbook as a PDF, handling any runtime exceptions.
+    class Program
     {
-        // Path to the source Excel workbook
-        string excelPath = @"C:\Input\SampleWorkbook.xlsx";
-
-        // Path where the PDF will be saved
-        string pdfPath = @"C:\Output\SampleWorkbook.pdf";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the source file exists
-            if (!File.Exists(excelPath))
-                throw new FileNotFoundException($"Input file not found: {excelPath}");
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.pdf";
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(pdfPath);
-            if (!Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
-
-            // Load the workbook from the file system
-            Workbook workbook = new Workbook(excelPath);
-
-            // Configure PDF save options (form fields are preserved by default)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            // Verify that the input workbook exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                // Example: set PDF/A compliance if required
-                // Compliance = PdfCompliance.PdfA1b
-            };
+                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                return;
+            }
 
-            // Save the workbook as PDF with the specified options
-            workbook.Save(pdfPath, pdfOptions);
+            try
+            {
+                // Load the existing Excel workbook
+                Workbook workbook = new Workbook(inputPath);
 
-            Console.WriteLine("Workbook successfully converted to PDF with interactive form fields.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Configure PDF save options (default options are sufficient for preserving form fields)
+                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+
+                // Save the workbook as a PDF with the specified options
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                // Handle any runtime exceptions gracefully
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

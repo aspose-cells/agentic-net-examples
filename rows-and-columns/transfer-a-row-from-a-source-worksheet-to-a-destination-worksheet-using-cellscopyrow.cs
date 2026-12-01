@@ -1,34 +1,56 @@
-// Title: Copy a row from one workbook to another using Aspose.Cells Cells.CopyRow in C#
-// AI Prompts: Copy row 3 from source.xlsx into row 6 of destination.xlsx with Aspose.Cells Cells.CopyRow in C#. | Transfer an entire row between worksheets of different workbooks using the Cells.CopyRow method in C#. | Duplicate a specific Excel row from a source workbook to a target workbook programmatically with Aspose.Cells.
-// Common Searches: asp.net core copy row from source.xlsx to destination.xlsx using Aspose.Cells | C# Aspose.Cells example for copying rows across workbooks | how to use Cells.CopyRow to move a row between Excel files in C# | copy specific Excel row to another workbook Aspose.Cells tutorial
-// Tags: copy row using Cells.CopyRow C# | transfer Excel row between workbooks Aspose.Cells | copy row across worksheets Aspose.Cells | Aspose.Cells row copy example C#
+// Title: Copy a specific row from one worksheet to another using Aspose.Cells Cells.CopyRow in C#
+// Common Searches: Aspose.Cells copy row from Sheet1 to Sheet2 C# example | How to use Cells.CopyRow to transfer a row between worksheets in .NET | Copy row by index to a different worksheet with Aspose.Cells | Create destination worksheet if missing and copy row Aspose.Cells | Save workbook after copying a row with Aspose.Cells C#
+// Tags: Aspose.Cells copy row between worksheets | Cells.CopyRow C# usage | copy row by index Aspose.Cells | transfer Excel row to another sheet .NET | create missing worksheet Aspose.Cells | save workbook after row copy Aspose.Cells
 
 using Aspose.Cells;
+using System;
+using System.IO;
 
-// The sample loads source.xlsx and destination.xlsx, accesses their first worksheets, and uses Cells.CopyRow to copy the third row (index 2) from the source sheet to the sixth row (index 5) of the destination sheet, then saves the result as destination_updated.xlsx.
+// The example loads an existing Excel file, ensures a destination worksheet exists, then copies a specified row from the source sheet to a target row in the destination sheet using Cells.CopyRow, and finally saves the modified workbook to a new file.
 class Program
 {
     static void Main()
     {
-        // Load the source workbook
-        Workbook sourceWorkbook = new Workbook("source.xlsx");
-        // Load (or create) the destination workbook
-        Workbook destinationWorkbook = new Workbook("destination.xlsx");
+        const string sourcePath = "source.xlsx";
+        const string outputPath = "output.xlsx";
 
-        // Access the first worksheet in each workbook (adjust index as needed)
-        Worksheet sourceSheet = sourceWorkbook.Worksheets[0];
-        Worksheet destinationSheet = destinationWorkbook.Worksheets[0];
+        try
+        {
+            // Verify that the source workbook exists
+            if (!File.Exists(sourcePath))
+            {
+                Console.WriteLine($"Source file not found: {sourcePath}");
+                return;
+            }
 
-        // Define the zero‑based row index to copy from the source sheet
-        int sourceRowIndex = 2; // e.g., third row
+            // Load the workbook
+            Workbook workbook = new Workbook(sourcePath);
 
-        // Define the zero‑based row index where the row will be placed in the destination sheet
-        int destinationRowIndex = 5; // e.g., sixth row
+            // Get the source worksheet (by name or index)
+            Worksheet sourceSheet = workbook.Worksheets["Sheet1"] ?? workbook.Worksheets[0];
 
-        // Copy the entire row from the source sheet to the destination sheet
-        destinationSheet.Cells.CopyRow(sourceSheet.Cells, sourceRowIndex, destinationRowIndex);
+            // Get or create the destination worksheet
+            Worksheet destinationSheet = workbook.Worksheets["Sheet2"];
+            if (destinationSheet == null)
+            {
+                destinationSheet = workbook.Worksheets.Add("Sheet2");
+            }
 
-        // Save the updated destination workbook
-        destinationWorkbook.Save("destination_updated.xlsx");
+            // Define the row indices (0‑based)
+            int sourceRowIndex = 2;        // Row to copy from (e.g., third row)
+            int destinationRowIndex = 5;   // Row to copy to (e.g., sixth row)
+
+            // Copy the entire row from the source worksheet to the destination worksheet
+            // Note: CopyRow is invoked on the destination Cells collection.
+            destinationSheet.Cells.CopyRow(sourceSheet.Cells, sourceRowIndex, destinationRowIndex);
+
+            // Save the workbook with the changes
+            workbook.Save(outputPath);
+            Console.WriteLine($"Row copied successfully. Output saved to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

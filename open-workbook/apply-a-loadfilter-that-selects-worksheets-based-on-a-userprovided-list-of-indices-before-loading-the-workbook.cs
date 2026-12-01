@@ -1,37 +1,38 @@
-// Title: C# example: Remove unwanted worksheets by index list using Aspose.Cells and save a filtered workbook
-// Common Searches: how to keep only specific worksheets by index when processing an Excel file with Aspose.Cells in C# | C# Aspose.Cells remove sheets not in a given index array | filter Excel worksheets using a list of zero‑based indices before saving with Aspose.Cells | programmatically prune Excel workbook sheets by index using Aspose.Cells .NET | Aspose.Cells load workbook then delete sheets based on user supplied indices C#
-// Tags: Aspose.Cells worksheet removal by index C# | filter Excel sheets using index list Aspose.Cells | selective worksheet pruning .NET Excel | load workbook and delete sheets Aspose.Cells | C# Excel workbook sheet filtering Aspose.Cells
+// Title: Load an Excel workbook with Aspose.Cells in C# and keep only selected worksheets by index
+// Common Searches: c# aspnet load excel file with aspose.cells and retain only worksheets at indexes 0 2 4 | how to filter worksheets by index when opening a workbook using Aspose.Cells for .NET | remove unwanted sheets after loading workbook with Aspose.Cells C# example | select specific worksheets during workbook load aspnet aspose.cells | aspose.cells load workbook then delete sheets not in keep list c#
+// Tags: load workbook with selected worksheets Aspose.Cells | filter worksheets by index C# | remove sheets not in keep list Aspose.Cells | select worksheets during load Aspose.Cells | worksheet index based filtering Aspose.Cells
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The sample verifies the source file, defines a zero‑based list of worksheet indices to retain, loads the workbook with Aspose.Cells, iterates the worksheets in reverse order removing any sheet whose index is not in the list, and saves the resulting filtered workbook to a new file while handling exceptions.
+// The example checks for the input Excel file, defines a zero‑based list of worksheet indices to keep, loads the workbook with Aspose.Cells, iterates backward through the worksheets removing any whose index is not in the list, and saves the filtered workbook to a new file.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Path to the source workbook
+            // Path to the input workbook
             const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
             // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
                 return;
             }
 
-            // User‑provided list of worksheet indices to keep (0‑based)
+            // Example user‑provided list of worksheet indices to keep (zero‑based)
             List<int> sheetsToKeep = new List<int> { 0, 2, 4 };
 
             // Load the workbook normally
             Workbook workbook = new Workbook(inputPath);
 
-            // Remove worksheets whose indices are NOT in the allowed list
-            // Iterate in reverse order to avoid index shifting when removing sheets
+            // Remove worksheets whose indices are NOT in the keep list
+            // Iterate backwards to avoid index shifting when removing sheets
             for (int i = workbook.Worksheets.Count - 1; i >= 0; i--)
             {
                 if (!sheetsToKeep.Contains(i))
@@ -40,10 +41,9 @@ class Program
                 }
             }
 
-            // Save the filtered workbook to a new file
-            const string outputPath = "filtered_output.xlsx";
+            // Save the resulting workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Filtered workbook saved to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {

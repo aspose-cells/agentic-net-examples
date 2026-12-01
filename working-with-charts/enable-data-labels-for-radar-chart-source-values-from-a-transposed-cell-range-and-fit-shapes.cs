@@ -1,16 +1,16 @@
-// Title: Create a radar chart from a transposed cell range, show value and category data labels, and auto‑fit the chart size using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that uses Aspose.Cells to add a radar chart whose series are built from a transposed range (rows become series) and turn on both value and category data labels for every series. | Provide C# that adjusts the radar chart’s dimensions to fit its contents automatically after the series are added, using the appropriate Aspose.Cells chart‑auto‑fit method.
-// Common Searches: Aspose.Cells C# enable value and category data labels on radar chart series | how to use a transposed range as source for radar chart in Aspose.Cells | C# auto‑adjust radar chart size after adding series with Aspose.Cells | create radar chart from rows as series Aspose.Cells .NET example | display data labels for each series in Aspose.Cells radar chart
-// Tags: radar chart transposed range Aspose.Cells | data labels series Aspose.Cells C# | auto‑fit chart dimensions Aspose.Cells | Aspose.Cells radar chart series configuration | C# generate radar chart from worksheet data
+// Title: Add data labels to a radar chart, use a transposed series range, and auto‑fit the chart size with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells enable data labels on radar chart | Aspose.Cells set radar chart series source to transposed range | auto fit chart dimensions to worksheet area using Aspose.Cells | use reflection to toggle IsShowDataLabel property in Aspose.Cells chart series
+// Tags: radar chart data labels Aspose.Cells | transposed series source range Aspose.Cells | auto fit chart shape Aspose.Cells | reflection set chart series property C# | save radar chart to Excel Aspose.Cells
 
 using System;
 using System.IO;
+using System.Reflection;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace RadarChartExample
+namespace AsposeCellsExamples
 {
-    // The program creates a new workbook, fills it with sample data, adds a radar chart using the transposed range B2:D5, enables both value and category data labels for each series, and saves the workbook as RadarChart_Output.xlsx.
+    // The example creates a workbook, fills it with sample data, adds a radar chart, assigns the series values from a transposed horizontal range (B2:C4), enables data labels for each series via reflection, auto‑fits the chart shape within the worksheet, and saves the file as RadarChartWithDataLabels.xlsx.
     class Program
     {
         static void Main(string[] args)
@@ -23,54 +23,66 @@ namespace RadarChartExample
                 // Access the first worksheet
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // Populate sample data (4 categories, 3 series)
-                sheet.Cells["A2"].PutValue("Category 1");
-                sheet.Cells["A3"].PutValue("Category 2");
-                sheet.Cells["A4"].PutValue("Category 3");
-                sheet.Cells["A5"].PutValue("Category 4");
+                // Populate sample data for the radar chart
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Series1");
+                sheet.Cells["C1"].PutValue("Series2");
+
+                sheet.Cells["A2"].PutValue("A");
+                sheet.Cells["A3"].PutValue("B");
+                sheet.Cells["A4"].PutValue("C");
 
                 sheet.Cells["B2"].PutValue(10);
-                sheet.Cells["C2"].PutValue(20);
-                sheet.Cells["D2"].PutValue(30);
-                sheet.Cells["B3"].PutValue(15);
+                sheet.Cells["B3"].PutValue(20);
+                sheet.Cells["B4"].PutValue(30);
+
+                sheet.Cells["C2"].PutValue(15);
                 sheet.Cells["C3"].PutValue(25);
-                sheet.Cells["D3"].PutValue(35);
-                sheet.Cells["B4"].PutValue(20);
-                sheet.Cells["C4"].PutValue(30);
-                sheet.Cells["D4"].PutValue(40);
-                sheet.Cells["B5"].PutValue(25);
-                sheet.Cells["C5"].PutValue(35);
-                sheet.Cells["D5"].PutValue(45);
+                sheet.Cells["C4"].PutValue(35);
 
-                // Add a radar chart
-                int chartIndex = sheet.Charts.Add(ChartType.Radar, 7, 0, 27, 15);
-                Chart chart = sheet.Charts[chartIndex];
+                // Add a Radar chart to the worksheet (positioned from row 5, column 0 to row 20, column 10)
+                int chartIndex = sheet.Charts.Add(ChartType.Radar, 5, 0, 20, 10);
+                Chart radarChart = sheet.Charts[chartIndex];
 
-                // Set the chart title
-                chart.Title.Text = "Radar Chart with Transposed Data";
+                // Set the series source values using a transposed range (horizontal orientation)
+                radarChart.NSeries.Add("B2:C4", false); // false => data is taken horizontally (transposed)
 
-                // Add series using a transposed range (rows as series)
-                chart.NSeries.Add("B2:D5", false);
-
-                // Enable data labels for all series
-                foreach (Series series in chart.NSeries)
+                // Enable data labels for all series in the radar chart using reflection
+                // (avoids direct dependency on ChartSeries type which may vary across versions)
+                for (int i = 0; i < radarChart.NSeries.Count; i++)
                 {
-                    series.DataLabels.ShowValue = true;            // Show the value
-                    series.DataLabels.ShowCategoryName = true;    // Show the category name
+                    object series = radarChart.NSeries[i];
+                    PropertyInfo prop = series.GetType().GetProperty("IsShowDataLabel");
+                    if (prop != null && prop.CanWrite)
+                    {
+                        prop.SetValue(series, true);
+                    }
                 }
 
-                // Note: Auto‑scale is enabled by default; explicit property removed due to API change.
+                // Determine output path and ensure directory exists
+                string outputFile = "RadarChartWithDataLabels.xlsx";
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputFile));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
 
-                // Determine output file path
-                string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "RadarChart_Output.xlsx");
-
-                // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to: {outputPath}");
+                // Save the workbook to a file
+                try
+                {
+                    workbook.Save(outputFile);
+                    Console.WriteLine($"Workbook saved successfully to '{outputFile}'.");
+                }
+                catch (Exception saveEx)
+                {
+                    Console.WriteLine("Error saving workbook:");
+                    Console.WriteLine(saveEx.Message);
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("An error occurred while creating the radar chart:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

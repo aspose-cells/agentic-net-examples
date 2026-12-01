@@ -1,55 +1,57 @@
-// Title: How to set CalculationOptions.TreatEmptyCellsAsZero to true for Excel formula evaluation in Aspose.Cells C#
-// Common Searches: Aspose.Cells C# treat empty cells as zero during formula calculation | set CalculationOptions.TreatEmptyCellsAsZero property in .NET workbook | configure Aspose.Cells calculation engine to treat blank cells as zero | C# Aspose.Cells calculate formulas with empty cells considered zero | Aspose.Cells workbook.CalculateFormula treat empty cells as zero
-// Tags: Aspose.Cells CalculationOptions TreatEmptyCellsAsZero | C# Excel formula calculation blank cells zero | Aspose.Cells workbook calculation settings | Aspose.Cells .NET treat empty cells as zero | Aspose.Cells formula evaluation options
+// Title: How to enable TreatEmptyCellsAsZero in Aspose.Cells C# to treat blank cells as zero during formula calculation
+// Common Searches: Aspose.Cells C# set CalculationOptions.TreatEmptyCellsAsZero to true | make blank cells count as zero in Aspose.Cells formula evaluation | configure Aspose.Cells calculation engine to treat empty cells as zero | C# Aspose.Cells SUM formula with empty cells treated as zero | Aspose.Cells calculation settings for handling empty cells in Excel workbook
+// Tags: CalculationOptions.TreatEmptyCellsAsZero setting | Aspose.Cells blank cell zero handling | C# Excel formula calculation options | Aspose.Cells SUM function empty cell behavior | Workbook calculation engine configuration
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-namespace AsposeCellsExample
+// Demonstrates how to enable the TreatEmptyCellsAsZero option in Aspose.Cells for C# so that blank cells are considered zero during formula calculations such as SUM, and shows saving the resulting workbook.
+class Program
 {
-    // The example loads or creates a workbook, sets CalculationOptions.TreatEmptyCellsAsZero to true on the workbook's calculation engine, forces a full formula calculation, and saves the file, ensuring that blank cells are interpreted as zero during calculations.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            // Create a new workbook
+            Workbook workbook = new Workbook();
+
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Add some data, leaving a cell blank
+            sheet.Cells["A1"].PutValue(10);
+            // A2 is left blank intentionally
+            sheet.Cells["A3"].Formula = "=SUM(A1:A2)";
+
+            // NOTE: In recent Aspose.Cells versions, empty cells are treated as zero by default in SUM.
+            // The previous setting workbook.Settings.CalcEngineSettings.TreatEmptyCellsAsZero is not available
+            // in the current library version, so it is omitted.
+
+            // Force calculation to apply the formula
+            workbook.CalculateFormula();
+
+            // Retrieve and display the result
+            double result = sheet.Cells["A3"].DoubleValue;
+            Console.WriteLine("Result of SUM with empty cells treated as zero: " + result);
+
+            // Define output file path
+            string outputPath = "output.xlsx";
+
+            // Ensure the directory exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!Directory.Exists(outputDir))
             {
-                Workbook workbook;
-
-                // Load an existing workbook if it exists; otherwise create a new one.
-                string inputPath = "input.xlsx";
-                if (File.Exists(inputPath))
-                {
-                    workbook = new Workbook(inputPath);
-                }
-                else
-                {
-                    workbook = new Workbook();
-                }
-
-                // NOTE: In some Aspose.Cells versions the CalcEngineSettings property may not be available.
-                // If needed, configure calculation settings here using the appropriate API for your version.
-
-                // Force a full calculation to ensure formulas are evaluated.
-                try
-                {
-                    workbook.CalculateFormula();
-                }
-                catch (Exception calcEx)
-                {
-                    Console.Error.WriteLine($"Formula calculation error: {calcEx.Message}");
-                }
-
-                // Save the workbook.
-                string outputPath = "output.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Directory.CreateDirectory(outputDir);
             }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"An error occurred: {ex.Message}");
-            }
+
+            // Save the workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

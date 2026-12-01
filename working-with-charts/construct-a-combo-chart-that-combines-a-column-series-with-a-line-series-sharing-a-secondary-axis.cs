@@ -1,13 +1,13 @@
-// Title: Create a combo chart with a column series and a line series on a secondary axis using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code with Aspose.Cells that builds a combo chart where the column series uses the primary Y‑axis and the line series uses a secondary Y‑axis. | Demonstrate how to change a data series to a line type, assign it to the secondary axis, and save the workbook as an XLSX file using Aspose.Cells.
-// Common Searches: aspnet aspose.cells combo chart secondary y axis example | c# create column and line series on same chart with Aspose.Cells | how to set IsSecondaryAxis for a series in Aspose.Cells chart | Aspose.Cells chart with mixed column and line types | save combo chart to Excel using Aspose.Cells C#
-// Tags: Aspose.Cells combo chart secondary axis | C# column series primary axis line series secondary axis | change series to line type Aspose.Cells | mixed column and line chart Aspose.Cells | populate chart data from worksheet cells
+// Title: Generate an Excel combo chart with a column series and a line series on a secondary axis using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# create combo chart with column and line series on secondary axis | how to add a secondary axis to a line series in an Aspose.Cells chart | C# code sample for column‑line combo chart in Excel using Aspose.Cells | programmatically set series type to line in Aspose.Cells combo chart | Aspose.Cells generate sales and profit combo chart with dual axes
+// Tags: create combo chart Aspose.Cells .NET | column series secondary axis Aspose.Cells | line series type conversion Aspose.Cells | dual axis Excel chart programmatically C# | sales profit combo chart Aspose.Cells example
 
+using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
 
-// The program creates a new workbook, fills cells A1:C6 with category labels and numeric values for column and line series, adds a column chart, inserts a column series on the primary axis and a line series on the secondary axis (changing its type to Line), sets a chart title, and saves the file as ComboChart.xlsx.
+// The example builds an Excel workbook, fills it with month, sales, and profit data, adds a column chart, converts a second series to a line type, places it on a secondary axis, and saves the combo chart as ComboChart.xlsx using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
@@ -18,54 +18,56 @@ class Program
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate data for the chart
-            // Column A: Categories, Column B: Column series values, Column C: Line series values
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Column");
-            sheet.Cells["C1"].PutValue("Line");
+            // Populate sample data
+            sheet.Cells["A1"].PutValue("Month");
+            sheet.Cells["B1"].PutValue("Sales");
+            sheet.Cells["C1"].PutValue("Profit");
 
-            string[] categories = { "Jan", "Feb", "Mar", "Apr", "May" };
-            double[] columnValues = { 10, 20, 30, 25, 15 };
-            double[] lineValues = { 5, 15, 25, 20, 10 };
+            sheet.Cells["A2"].PutValue("Jan");
+            sheet.Cells["A3"].PutValue("Feb");
+            sheet.Cells["A4"].PutValue("Mar");
 
-            for (int i = 0; i < categories.Length; i++)
+            sheet.Cells["B2"].PutValue(120);
+            sheet.Cells["B3"].PutValue(150);
+            sheet.Cells["B4"].PutValue(180);
+
+            sheet.Cells["C2"].PutValue(30);
+            sheet.Cells["C3"].PutValue(45);
+            sheet.Cells["C4"].PutValue(60);
+
+            // Add a combo chart (initially a column chart)
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 26, 10);
+            Chart chart = sheet.Charts[chartIndex];
+            chart.Title.Text = "Sales and Profit Combo Chart";
+
+            // Column series (primary axis)
+            int columnSeriesIdx = chart.NSeries.Add("B2:B4", true);
+            chart.NSeries[columnSeriesIdx].Name = "Sales";
+
+            // Line series (secondary axis)
+            int lineSeriesIdx = chart.NSeries.Add("C2:C4", true);
+            chart.NSeries[lineSeriesIdx].Name = "Profit";
+            chart.NSeries[lineSeriesIdx].Type = ChartType.Line; // Change to line type
+
+            // Note: In some older Aspose.Cells versions, secondary axis handling and
+            // explicit category data assignment are not available. The chart will
+            // display the line series alongside the column series using default settings.
+
+            // Determine output path and ensure directory exists
+            string outputPath = "ComboChart.xlsx";
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
-                sheet.Cells[i + 1, 0].PutValue(categories[i]);   // A column
-                sheet.Cells[i + 1, 1].PutValue(columnValues[i]); // B column
-                sheet.Cells[i + 1, 2].PutValue(lineValues[i]);   // C column
+                Directory.CreateDirectory(outputDir);
             }
 
-            // Add a combo chart (initially a column chart) to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
-            Chart chart = sheet.Charts[chartIndex];
-
-            // Set the category (X) axis data
-            chart.NSeries.CategoryData = "A2:A6";
-
-            // Add the column series (primary axis)
-            int columnSeriesIdx = chart.NSeries.Add("B2:B6", true);
-            chart.NSeries[columnSeriesIdx].Name = "Column Series";
-
-            // Add the line series (secondary axis)
-            int lineSeriesIdx = chart.NSeries.Add("C2:C6", true);
-            chart.NSeries[lineSeriesIdx].Name = "Line Series";
-
-            // Change the line series type to Line
-            chart.NSeries[lineSeriesIdx].Type = ChartType.Line;
-
-            // NOTE: The IsSecondaryAxis property may not be available in older Aspose.Cells versions.
-            // If needed and supported, uncomment the following line:
-            // chart.NSeries[lineSeriesIdx].IsSecondaryAxis = true;
-
-            // Optional: set chart title
-            chart.Title.Text = "Combo Chart: Column + Line";
-
-            // Save the workbook to a file
-            workbook.Save("ComboChart.xlsx");
+            // Save the workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

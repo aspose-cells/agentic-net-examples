@@ -1,24 +1,37 @@
-// Title: Load an Excel workbook from a file path and list its data connections using Aspose.Cells for .NET
-// AI Prompts: Write C# code that opens a workbook from a specified path with Aspose.Cells, verifies the file exists, and prints each data connection's name and type. | Show how to obtain the DataConnections collection from a loaded workbook and safely iterate over it in a .NET application.
-// Common Searches: aspnet cells get list of data connections from existing .xlsx file c# | c# aspose.cells enumerate workbook data connections after loading file | how to check workbook file exists before accessing DataConnections in Aspose.Cells | retrieve connection name and type from Excel workbook using Aspose.Cells .NET
-// Tags: load workbook and access DataConnections Aspose.Cells | enumerate Excel data connections C# | ensure workbook file exists prior to loading Aspose.Cells | display data connection details Aspose.Cells | handle DataConnections collection errors Aspose.Cells
+// Title: Load an Excel workbook from a file path and enumerate its DataConnections using Aspose.Cells for .NET
+// Common Searches: how to load an Excel file from a path and list its data connections with Aspose.Cells C# | retrieve external connections from a workbook using Aspose.Cells .NET API | C# code to get DataConnections collection after opening an Excel workbook | enumerate DataConnections in an Excel file with Aspose.Cells for .NET | Aspose.Cells example for reading workbook data connections from disk
+// Tags: open Excel workbook by file path Aspose.Cells | access workbook external data sources C# | loop through workbook connections .NET | print connection attributes Aspose.Cells | check file existence before workbook load
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.ExternalConnections;
 
-// // Loads an Excel workbook from a given path, confirms the file is present, accesses the workbook's DataConnections collection, and outputs each connection's name and type while handling potential runtime exceptions.
+// The sample reads an Excel file path from arguments or user input, verifies the file exists, loads it into an Aspose.Cells Workbook, accesses the workbook's DataConnections collection, and prints each connection's name, class type, source type, and command.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Path to the workbook file
-        string filePath = @"C:\Path\To\Your\Workbook.xlsx";
-
-        // Verify that the file exists to avoid FileNotFoundException
-        if (!File.Exists(filePath))
+        // Determine the workbook file path
+        string filePath;
+        if (args.Length > 0)
         {
-            Console.WriteLine($"Error: The file \"{filePath}\" was not found.");
+            filePath = args[0];
+        }
+        else
+        {
+            Console.Write("Enter the full path to the Excel file: ");
+            filePath = Console.ReadLine();
+        }
+
+        if (string.IsNullOrWhiteSpace(filePath))
+        {
+            Console.WriteLine("No file path provided. Exiting.");
+            return;
+        }
+
+        if (!System.IO.File.Exists(filePath))
+        {
+            Console.WriteLine($"File not found: {filePath}");
             return;
         }
 
@@ -27,19 +40,24 @@ class Program
             // Load the workbook from the specified file
             Workbook workbook = new Workbook(filePath);
 
-            // Get the collection of data connections in the workbook
-            var dataConnections = workbook.DataConnections;
+            // Obtain the DataConnections collection
+            ExternalConnectionCollection dataConnections = workbook.DataConnections;
 
-            // Iterate through the connections and display their names and types
-            foreach (var connection in dataConnections)
+            // Display information about each connection
+            Console.WriteLine($"DataConnections count: {dataConnections.Count}");
+            for (int i = 0; i < dataConnections.Count; i++)
             {
-                Console.WriteLine($"Connection Name: {connection.Name}, Type: {connection.Type}");
+                ExternalConnection conn = dataConnections[i];
+                Console.WriteLine($"Connection {i + 1}:");
+                Console.WriteLine($"  Name       : {conn.Name}");
+                Console.WriteLine($"  Class Type : {conn.ClassType}");
+                Console.WriteLine($"  Source Type: {conn.SourceType}");
+                Console.WriteLine($"  Command    : {conn.Command}");
             }
         }
         catch (Exception ex)
         {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

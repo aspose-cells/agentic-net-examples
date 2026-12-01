@@ -1,33 +1,33 @@
-// Title: How to protect an Excel workbook's structure with a password and verify that adding a new worksheet is blocked using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# protect workbook structure with password and block new sheets | C# code to apply password protection to Excel workbook structure using Aspose.Cells | How to test workbook structure protection by trying to add a worksheet in Aspose.Cells | Exception thrown when adding worksheet to password‑protected workbook in Aspose.Cells .NET | Save an Excel file after applying structure protection with Aspose.Cells for .NET
-// Tags: protect workbook structure Aspose.Cells | password protected Excel workbook .NET | block worksheet addition Aspose.Cells | workbook protection exception handling C# | save protected workbook Aspose.Cells
+// Title: Protect an Excel workbook's structure with a password and verify that adding new worksheets is blocked using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells protect workbook structure with password and prevent new sheet creation | How to test workbook structure protection enforcement when adding worksheets in Aspose.Cells | Aspose.Cells example catching exception for adding worksheet to a password-protected workbook | Verify that workbook protection blocks worksheet addition using Aspose.Cells for .NET | Apply password protection to Excel workbook structure and check restriction with Aspose.Cells
+// Tags: Aspose.Cells workbook structure protection C# | Excel password protection using Aspose.Cells | disallow new worksheet addition after protection | catch protection exception Aspose.Cells | ProtectionType.Structure usage Aspose.Cells
 
-using System;
 using Aspose.Cells;
+using System;
 
-// The example creates a new Workbook, applies structure protection with the password "MySecretPwd", attempts to add a worksheet (which fails and throws an exception due to the protection), catches and logs the error, and finally saves the workbook as a password‑protected Excel file.
+// The sample creates a new Workbook, applies structure protection with a password via wb.Protect(ProtectionType.Structure, "MySecretPassword"), then attempts to add a worksheet inside a try/catch block to confirm that the protection prevents the operation. It logs the outcome and saves the protected file as ProtectedWorkbook.xlsx.
 class Program
 {
     static void Main()
     {
         // Create a new workbook
-        Workbook workbook = new Workbook();
+        Workbook wb = new Workbook();
 
-        // Apply workbook protection (structure) with a password
-        workbook.Protect(ProtectionType.Structure, "MySecretPwd");
+        // Apply workbook protection with a password (protect structure)
+        wb.Protect(ProtectionType.Structure, "MySecretPassword");
 
-        // Attempt to add a new worksheet; this should be blocked by the protection
+        // Attempt to add a new worksheet to verify the restriction
         try
         {
-            workbook.Worksheets.Add("NewSheet");
-            Console.WriteLine("Worksheet added successfully (unexpected).");
+            wb.Worksheets.Add("NewSheet");
+            Console.WriteLine("Worksheet added successfully - protection not enforced.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("Failed to add worksheet as expected: " + ex.Message);
+            Console.WriteLine("Failed to add worksheet due to protection: " + ex.Message);
         }
 
-        // Save the protected workbook
-        workbook.Save("ProtectedWorkbook.xlsx");
+        // Save the workbook
+        wb.Save("ProtectedWorkbook.xlsx");
     }
 }

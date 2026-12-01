@@ -1,68 +1,108 @@
-// Title: Import HTML into Excel with Aspose.Cells and keep <a> tag text as hyperlink display text (C#)
-// Common Searches: Aspose.Cells C# import HTML and retain anchor text as hyperlink label | How to preserve <a> tag display text when converting HTML to XLSX using Aspose.Cells | C# code to map HTML hyperlinks to Excel cells with original link text using Aspose.Cells | Load HTML file into Workbook and keep hyperlink text in Excel with Aspose.Cells | Aspose.Cells hyperlink collection after HTML import to set cell value to link text
-// Tags: HTML anchor to Excel hyperlink conversion Aspose.Cells | preserve hyperlink display text during HTML import | Workbook Hyperlink collection iteration C# | dynamic casting for Hyperlink row column Aspose.Cells | save workbook as XLSX with hyperlinks Aspose.Cells
+// Title: C# program to import HTML into an Aspose.Cells workbook and convert <a> tags into Excel hyperlinks while keeping the link text
+// Common Searches: how to transform HTML anchor elements into Excel hyperlinks using Aspose.Cells in C# | preserving link display text when loading HTML files into an Aspose.Cells workbook | add hyperlinks to cells after importing HTML with Aspose.Cells .NET library | extract href attribute from <a> tag and create Excel hyperlink programmatically in C# | convert HTML tables with links to Excel while keeping link text using Aspose.Cells
+// Tags: Aspose.Cells HTML import hyperlink conversion | C# regex href extraction for Excel cells | cell hyperlink insertion after HTML load Aspose.Cells | preserve anchor text during HTML to XLSX conversion | Workbook.Save Xlsx with hyperlinks Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using System.Text.RegularExpressions;
+using Aspose.Cells;
 
-// The example loads an HTML file into an Aspose.Cells Workbook, iterates each worksheet's Hyperlink collection, uses dynamic access to retrieve the hyperlink's first row and column, writes the original anchor's display text into the corresponding cell, and saves the result as an XLSX file with functional hyperlinks.
+// The example loads an HTML file into an Aspose.Cells Workbook, scans each cell for simple <a> tags using a regular expression, replaces the cell content with the anchor's display text, adds a hyperlink pointing to the extracted href, and saves the workbook as an XLSX file.
 class Program
 {
-    static void Main()
-    {
-        const string inputFile = "input.html";
-        const string outputFile = "output.xlsx";
+    // Regular expression to capture href attribute and inner text of an <a> tag.
+    // Works for simple anchor tags like: <a href="url">display text</a>
+    private static readonly Regex AnchorRegex = new Regex(
+        @"<a\s+(?:[^>]*?\s)?href\s*=\s*[""'](?<url>[^""']+)[""'][^>]*>(?<text>.*?)</a>",
+        RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.Compiled);
 
-        // Verify that the input HTML file exists
-        if (!File.Exists(inputFile))
+    static void Main(string[] args)
+    {
+        // Validate arguments.
+        if (args.Length < 2)
         {
-            Console.WriteLine($"Input file \"{inputFile}\" not found.");
+            Console.WriteLine("Usage: Program.exe <inputHtmlPath> <outputExcelPath>");
+            return;
+        }
+
+        string inputHtmlPath = args[0];
+        string outputExcelPath = args[1];
+
+        // Verify input file exists.
+        if (!File.Exists(inputHtmlPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputHtmlPath}\" does not exist.");
+            return;
+        }
+
+        // Ensure output directory exists.
+        try
+        {
+            string outputDir = Path.GetDirectoryName(outputExcelPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Failed to prepare output directory:");
+            Console.WriteLine(ex.Message);
             return;
         }
 
         try
         {
-            // Load the HTML file into a workbook
-            var loadOptions = new LoadOptions(LoadFormat.Html);
-            var workbook = new Workbook(inputFile, loadOptions);
+            // Load the HTML file into a workbook using HtmlLoadOptions.
+            HtmlLoadOptions loadOptions = new HtmlLoadOptions();
+            Workbook workbook = new Workbook(inputHtmlPath, loadOptions);
 
-            // Iterate through all worksheets
+            // Process each worksheet.
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Process each hyperlink that was created from an <a> tag
-                foreach (Hyperlink link in sheet.Hyperlinks)
-                {
-                    try
-                    {
-                        // Use dynamic to access FirstRow/FirstColumn (avoids compile‑time binding issues)
-                        dynamic dLink = link;
-                        int row = dLink.FirstRow;
-                        int col = dLink.FirstColumn;
+                Cells cells = sheet.Cells;
+                int maxRow = cells.MaxDataRow;
+                int maxCol = cells.MaxDataColumn;
 
-                        // Preserve the anchor's display text as the cell value
-                        Cell cell = sheet.Cells[row, col];
-                        cell.PutValue(dLink.TextToDisplay);
-                    }
-                    catch (Exception ex)
+                for (int row = 0; row <= maxRow; row++)
+                {
+                    for (int col = 0; col <= maxCol; col++)
                     {
-                        Console.WriteLine($"Failed to process a hyperlink: {ex.Message}");
+                        Cell cell = cells[row, col];
+                        if (cell.Type != CellValueType.IsString)
+                            continue;
+
+                        string cellText = cell.StringValue;
+                        if (string.IsNullOrEmpty(cellText))
+                            continue;
+
+                        // Look for an anchor tag in the cell text.
+                        Match match = AnchorRegex.Match(cellText);
+                        if (match.Success)
+                        {
+                            string url = match.Groups["url"].Value;
+                            string displayText = match.Groups["text"].Value;
+
+                            // Replace cell content with display text.
+                            cell.PutValue(displayText);
+
+                            // Add a hyperlink pointing to the extracted URL.
+                            sheet.Hyperlinks.Add(row, col, row, col, url);
+
+                            Console.WriteLine($"Converted anchor at Sheet \"{sheet.Name}\" Cell [{row},{col}] to hyperlink: {url}");
+                        }
                     }
                 }
             }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputFile);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
-
-            // Save the workbook as an Excel file
-            workbook.Save(outputFile, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to \"{outputFile}\".");
+            // Save the resulting workbook as an Excel file.
+            workbook.Save(outputExcelPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to \"{outputExcelPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred during processing:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

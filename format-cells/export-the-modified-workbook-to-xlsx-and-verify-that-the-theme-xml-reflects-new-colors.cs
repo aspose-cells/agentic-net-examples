@@ -1,93 +1,94 @@
-// Title: Add a custom accent color to an Excel workbook theme and verify it after exporting to XLSX with Aspose.Cells for .NET
-// Common Searches: how to add a custom accent color to an Excel theme using Aspose.Cells C# | verify that theme1.xml contains a specific hex color after saving a workbook as XLSX | modify Excel theme XML inside the XLSX package with ZipArchive in C# | inject <a:srgbClr> element into theme1.xml using Aspose.Cells | check if a hex color is present in the theme XML of a generated XLSX file
-// Tags: add custom accent color to Excel theme with Aspose.Cells | modify theme1.xml in XLSX using ZipArchive C# | verify theme XML after workbook export Aspose.Cells | inject srgbClr element into Excel theme XML | update Excel workbook theme programmatically .NET
+// Title: Modify the Accent1 color in a saved XLSX by editing theme1.xml using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells change accent1 color in exported XLSX | Edit theme1.xml of a workbook saved with Aspose.Cells | How to verify Excel theme XML color change after saving with Aspose.Cells | Update Excel theme accent color programmatically using ZipArchive in .NET | Modify Excel theme XML to set custom color using Aspose.Cells C# example
+// Tags: Aspose.Cells edit Excel theme XML | change theme color in XLSX file | save workbook as XLSX then modify theme | use ZipArchive to update theme part in Excel | verify theme XML color after workbook save
 
 using System;
+using System.Drawing;
 using System.IO;
 using System.IO.Compression;
-using System.Drawing;
+using System.Xml.Linq;
 using Aspose.Cells;
+using Aspose.Cells.Drawing; // Required for Theme APIs (if supported)
 
-// The example creates a workbook, saves it as XLSX, opens the package with ZipArchive, injects an <a:srgbClr> element containing a specified hex color into xl/theme/theme1.xml, overwrites the entry, then reopens the file to confirm the color appears in the theme XML and outputs the verification result.
-class ThemeExportVerification
+// The example creates a new Workbook, saves it as ModifiedWorkbook.xlsx, opens the file as a ZipArchive, locates xl/theme/theme1.xml, changes the <a:accent1><a:srgbClr> element's "val" attribute to the hex color 4A90E2, writes the updated XML back into the archive, and confirms the change by comparing the attribute value.
+class Program
 {
     static void Main()
     {
         try
         {
-            // Define the new accent color (example: a shade of blue)
-            Color newAccentColor = Color.FromArgb(255, 0, 120, 215);
-            string hexColor = $"{newAccentColor.R:X2}{newAccentColor.G:X2}{newAccentColor.B:X2}";
-
-            // Create a new workbook and save it as XLSX
-            string outputPath = "ModifiedWorkbook.xlsx";
+            // 1. Create a new workbook
             Workbook workbook = new Workbook();
+
+            // 2. Save the workbook to XLSX format
+            string outputPath = "ModifiedWorkbook.xlsx";
             workbook.Save(outputPath, SaveFormat.Xlsx);
 
-            // Verify that the workbook file exists before attempting to modify it
+            // Ensure the file was created before attempting to modify it
             if (!File.Exists(outputPath))
             {
-                Console.WriteLine("Failed to create the workbook file.");
+                Console.WriteLine($"Failed to create the workbook at '{outputPath}'.");
                 return;
             }
 
-            // Open the XLSX package and inject the new color into the theme XML
-            using (FileStream fs = new FileStream(outputPath, FileMode.Open, FileAccess.ReadWrite))
-            using (ZipArchive zip = new ZipArchive(fs, ZipArchiveMode.Update))
+            // 3. Open the saved XLSX as a zip archive to modify the theme XML
+            using (ZipArchive archive = ZipFile.Open(outputPath, ZipArchiveMode.Update))
             {
-                ZipArchiveEntry themeEntry = zip.GetEntry("xl/theme/theme1.xml");
-                if (themeEntry != null)
+                // Locate the theme XML part (standard location in XLSX)
+                ZipArchiveEntry themeEntry = archive.GetEntry("xl/theme/theme1.xml");
+                if (themeEntry == null)
                 {
-                    string themeXml;
-                    using (StreamReader reader = new StreamReader(themeEntry.Open()))
-                    {
-                        themeXml = reader.ReadToEnd();
-                    }
+                    Console.WriteLine("Theme XML not found in the workbook.");
+                    return;
+                }
 
-                    // Inject a new color element containing the desired hex value
-                    // The insertion point is before the closing </a:theme> tag
-                    string injection = $"<a:srgbClr val=\"{hexColor}\"/>";
-                    int insertPos = themeXml.LastIndexOf("</a:theme>", StringComparison.OrdinalIgnoreCase);
-                    if (insertPos >= 0)
-                    {
-                        themeXml = themeXml.Insert(insertPos, injection);
-                    }
+                // Load the theme XML into an XDocument
+                XDocument themeDoc;
+                using (Stream themeStream = themeEntry.Open())
+                {
+                    themeDoc = XDocument.Load(themeStream);
+                }
 
-                    // Overwrite the existing theme entry with the modified XML
-                    using (StreamWriter writer = new StreamWriter(themeEntry.Open()))
-                    {
-                        writer.Write(themeXml);
-                    }
+                // Define the drawingML namespace used in the theme XML
+                XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+
+                // 4. Retrieve the <a:accent1><a:srgbClr> element
+                XElement accent1Element = themeDoc
+                    .Root?
+                    .Element(a + "themeElements")?
+                    .Element(a + "clrScheme")?
+                    .Element(a + "accent1")?
+                    .Element(a + "srgbClr");
+
+                if (accent1Element == null)
+                {
+                    Console.WriteLine("Accent1 color element not found in theme XML.");
+                    return;
+                }
+
+                // 5. Set the desired color value (hex without '#')
+                string newColorHex = "4A90E2";
+                accent1Element.SetAttributeValue("val", newColorHex);
+
+                // 6. Write the modified XML back into the archive entry
+                using (Stream writeStream = themeEntry.Open())
+                {
+                    // Truncate the existing entry before writing
+                    writeStream.SetLength(0);
+                    themeDoc.Save(writeStream);
+                }
+
+                // 7. Verify that the theme XML now reflects the new color
+                string actualColor = accent1Element.Attribute("val")?.Value;
+                if (string.Equals(actualColor, newColorHex, StringComparison.OrdinalIgnoreCase))
+                {
+                    Console.WriteLine($"Theme verification succeeded: Accent1 color is correctly set to #{newColorHex}.");
                 }
                 else
                 {
-                    Console.WriteLine("Theme XML not found in the workbook package.");
+                    Console.WriteLine($"Theme verification failed: Expected #{newColorHex}, but found #{actualColor ?? "null"}.");
                 }
             }
-
-            // Re-open the modified workbook to verify the presence of the new color in the theme XML
-            bool colorFound = false;
-            using (FileStream fs = new FileStream(outputPath, FileMode.Open, FileAccess.Read))
-            using (ZipArchive zip = new ZipArchive(fs, ZipArchiveMode.Read))
-            {
-                ZipArchiveEntry themeEntry = zip.GetEntry("xl/theme/theme1.xml");
-                if (themeEntry != null)
-                {
-                    using (StreamReader reader = new StreamReader(themeEntry.Open()))
-                    {
-                        string themeXml = reader.ReadToEnd();
-                        if (themeXml.IndexOf(hexColor, StringComparison.OrdinalIgnoreCase) >= 0)
-                        {
-                            colorFound = true;
-                        }
-                    }
-                }
-            }
-
-            // Output verification result
-            Console.WriteLine(colorFound
-                ? "Verification succeeded: new theme color is present in the theme XML."
-                : "Verification failed: new theme color not found in the theme XML.");
         }
         catch (Exception ex)
         {

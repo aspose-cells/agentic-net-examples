@@ -1,57 +1,84 @@
-// Title: Refresh all PivotTables in a workbook and save it as Excel 97‑2003 (.xls) using Aspose.Cells for .NET
-// Common Searches: how to refresh pivot tables with Aspose.Cells before saving as .xls in C# | Aspose.Cells C# refresh pivot cache and convert workbook to Excel 2003 format | C# iterate worksheets and refresh each PivotTable using Aspose.Cells | save workbook as Excel 97-2003 after updating pivot tables with Aspose.Cells | enable Excel 2003 compatibility and refresh pivot tables in Aspose.Cells .NET
-// Tags: pivot table refresh Aspose.Cells | save as Excel 97-2003 Aspose.Cells | recalculate pivot cache C# | xlsx to xls conversion with pivot update | Excel 2003 compatibility truncation Aspose
+// Title: Refresh all pivot tables after enabling Excel 2003 compatibility with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set Excel 2003 compatibility and refresh pivot tables | How to programmatically refresh pivot tables after changing CompatibilityOptions in Aspose.Cells | Enable Excel2003 mode and update pivot cache using Aspose.Cells .NET | Set RefreshDataOnOpen for pivot tables with Aspose.Cells C# example | Refresh pivot tables in a workbook after applying Excel 2003 compatibility with Aspose.Cells
+// Tags: Excel2003 compatibility option Aspose.Cells | pivot table data refresh Aspose.Cells | RefreshData method Aspose.Cells | RefreshDataOnOpen property Aspose.Cells | programmatic pivot cache update .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;   // Required for PivotTable class
+using Aspose.Cells.Pivot;
 
-// The example loads an existing .xlsx workbook, iterates through every worksheet and its PivotTable collection, calls RefreshData and CalculateData on each pivot table to update the cache, then saves the workbook in Excel 97‑2003 (.xls) format, handling output directories and exceptions.
-class PivotTableRefresh
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The sample loads a workbook, uses reflection to set the CompatibilityOptions to Excel2003 when available, iterates through each worksheet and its pivot tables to call RefreshData, optionally enables RefreshDataOnOpen, and saves the updated file.
+    class Program
     {
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xls";
-
-        try
+        static void Main()
         {
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
             // Verify that the input file exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Input file '{inputPath}' not found.");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Refresh all pivot tables in each worksheet
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
-                foreach (PivotTable pt in sheet.PivotTables)
+                // Load the existing workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Set Excel 2003 compatibility if the property exists
+                var settings = workbook.Settings;
+                var compatProp = settings.GetType().GetProperty("CompatibilityOptions");
+                if (compatProp != null && compatProp.CanWrite)
                 {
-                    pt.RefreshData();      // Refresh source data
-                    pt.CalculateData();   // Recalculate the pivot cache
+                    var enumType = compatProp.PropertyType;
+                    var enumValue = Enum.Parse(enumType, "Excel2003");
+                    compatProp.SetValue(settings, enumValue);
                 }
-            }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Refresh all pivot tables in the workbook
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    foreach (PivotTable pivot in sheet.PivotTables)
+                    {
+                        try
+                        {
+                            // Refresh the pivot table data
+                            pivot.RefreshData();
+
+                            // If the RefreshDataOnOpen property exists, set it to true
+                            var refreshProp = pivot.GetType().GetProperty("RefreshDataOnOpen");
+                            if (refreshProp != null && refreshProp.CanWrite)
+                            {
+                                refreshProp.SetValue(pivot, true);
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Failed to refresh pivot '{pivot.Name}' on sheet '{sheet.Name}': {ex.Message}");
+                        }
+                    }
+                }
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the updated workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                // Handle any unexpected errors
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Save the workbook in Excel 97-2003 format
-            workbook.Save(outputPath, SaveFormat.Excel97To2003);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

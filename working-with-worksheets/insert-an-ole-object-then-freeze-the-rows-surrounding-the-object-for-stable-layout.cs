@@ -1,73 +1,95 @@
-// Title: How to embed a DOCX file as an OLE object in an Excel worksheet and freeze the rows above it using Aspose.Cells for .NET (C#)
-// AI Prompts: Read a DOCX file into a byte array, add it as an OLE object at row 5 column 2 with Aspose.Cells, then call FreezePanes to lock rows 0‑4 in the same worksheet. | Create a new workbook, insert a Word document as an OLE object with specific dimensions, and apply FreezePanes so the top five rows remain static while scrolling.
-// Common Searches: C# Aspose.Cells embed Word document as OLE object and freeze top rows | Aspose.Cells FreezePanes after inserting OLE object example | How to add a DOCX OLE object to Excel using Aspose.Cells .NET | Freeze rows above an embedded OLE object in an Excel file with C# | Aspose.Cells add OLE object from byte array and set pane freeze
-// Tags: insert Word document OLE object Aspose.Cells | freeze rows after OLE embed Aspose.Cells | add OLE object from byte array C# | worksheet FreezePanes API Aspose.Cells | read DOCX file to byte array C#
+// Title: How to embed an OLE object as an icon and freeze surrounding rows and columns in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: asp.net aspose.cells embed ole object and freeze panes example | c# add ole object to excel worksheet and lock top rows | how to display embedded file as an icon with aspose.cells | freeze rows above an ole object in aspose.cells workbook | set custom label for ole object in excel using aspose.cells c#
+// Tags: OleObjects.Add with icon image Aspose.Cells | freeze panes based on OLE object position Aspose.Cells | embed external file as OLE object C# | display OLE object as icon Aspose.Cells | set OleObject.ObjectData property C# | custom label for OleObject Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The example verifies a DOCX file, reads it into a byte array, creates a new workbook, inserts the file as an OLE object at row 5 column 2 with defined height and width, freezes the first five rows using FreezePanes, and saves the workbook as OutputWithOleAndFrozenRows.xlsx.
-class Program
+namespace OleObjectFreezeDemo
 {
-    static void Main()
+    // Demonstrates creating a new workbook, embedding an external file as an OLE object displayed as an icon with a custom label, freezing all rows and columns above and to the left of the object, and saving the result as an XLSX file using Aspose.Cells for .NET.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Verify that the OLE source file exists to avoid FileNotFoundException
-            const string oleFilePath = "sample.docx";
-            if (!File.Exists(oleFilePath))
-            {
-                Console.WriteLine($"Error: Required file \"{oleFilePath}\" not found.");
-                return;
-            }
+            // Paths to the source files – adjust these paths to point to real files on your machine.
+            const string imagePath = "icon.png";          // Image that will be shown as the OLE icon.
+            const string oleDataPath = "sample.xlsx";    // The actual file to embed (can be any supported format).
 
-            // Read the OLE file into a byte array (required by OleObjects.Add)
-            byte[] oleData;
+            // Output workbook path.
+            const string outputPath = "OleObjectWithFreeze.xlsx";
+
             try
             {
-                oleData = File.ReadAllBytes(oleFilePath);
+                // Verify that the required files exist.
+                if (!File.Exists(imagePath))
+                    throw new FileNotFoundException($"Image file not found: {imagePath}");
+                if (!File.Exists(oleDataPath))
+                    throw new FileNotFoundException($"OLE data file not found: {oleDataPath}");
+
+                // Load the image and OLE data into byte arrays.
+                byte[] imageBytes = File.ReadAllBytes(imagePath);
+                byte[] oleBytes   = File.ReadAllBytes(oleDataPath);
+
+                // Create a new workbook and get the first worksheet.
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Define where the OLE object will be placed.
+                // Row and column are zero‑based indexes.
+                int startRow    = 5;   // Row 6 in Excel UI
+                int startColumn = 2;   // Column C in Excel UI
+                int width       = 150; // Width in pixels
+                int height      = 120; // Height in pixels
+
+                // Add the OLE object with the image that will be displayed.
+                int oleIndex = sheet.OleObjects.Add(startRow, startColumn, width, height, imageBytes);
+                OleObject oleObject = sheet.OleObjects[oleIndex];
+
+                // Assign the embedded file data.
+                oleObject.ObjectData = oleBytes;
+
+                // Optional: set a friendly label that appears when the object is selected.
+                oleObject.Label = Path.GetFileName(oleDataPath);
+
+                // Optional: display the object as an icon (common for embedded files).
+                oleObject.DisplayAsIcon = true;
+
+                // Freeze rows and columns that are above/left of the OLE object.
+                // FreezePanes(row, column, freezedRows, freezedColumns)
+                sheet.FreezePanes(startRow, startColumn, startRow, startColumn);
+
+                // Save the workbook.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"OLE object inserted at row {startRow + 1}, column {startColumn + 1}.");
+                Console.WriteLine($"Rows 1‑{startRow} and columns A‑{GetColumnLetter(startColumn)} are frozen.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to read OLE file: {ex.Message}");
-                return;
+                Console.Error.WriteLine("An error occurred while creating the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
+        }
+
+        private static string GetColumnLetter(int columnIndex)
+        {
+            const string letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            string result = string.Empty;
+            int dividend = columnIndex + 1;
+
+            while (dividend > 0)
+            {
+                int modulo = (dividend - 1) % 26;
+                result = letters[modulo] + result;
+                dividend = (dividend - modulo) / 26;
             }
 
-            // Create a new workbook
-            var workbook = new Workbook();
-
-            // Access the first worksheet
-            var worksheet = workbook.Worksheets[0];
-
-            // Add an OLE object (e.g., a Word document) at row 5, column 2.
-            // The Add method returns the index of the newly added object.
-            int oleIndex = worksheet.OleObjects.Add(
-                5,          // upperLeftRow (0‑based)
-                2,          // upperLeftColumn (0‑based)
-                150,        // height in points
-                200,        // width in points
-                oleData     // file data as byte[]
-            );
-
-            // Retrieve the OleObject to adjust its properties if needed
-            var oleObject = worksheet.OleObjects[oleIndex];
-            // Example: you can modify display properties here
-            // oleObject.Width = 200;
-            // oleObject.Height = 150;
-
-            // Freeze rows above the OLE object (rows 0‑4) while keeping columns unfrozen
-            // Use the overload with four parameters: row, column, totalRows, totalColumns
-            worksheet.FreezePanes(5, 0, 5, 0);
-
-            // Save the workbook to a file
-            const string outputPath = "OutputWithOleAndFrozenRows.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            return result;
         }
     }
 }

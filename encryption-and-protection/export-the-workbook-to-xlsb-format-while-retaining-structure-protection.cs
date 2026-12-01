@@ -1,38 +1,42 @@
-// Title: Export an XLSX workbook to XLSB while preserving structure protection with Aspose.Cells for .NET
-// Common Searches: how to convert an .xlsx file to .xlsb and keep workbook structure protection using Aspose.Cells C# | Aspose.Cells C# protect workbook structure before saving as binary XLSB | save workbook as XLSB with password‑protected structure in .NET | C# Aspose.Cells example for protecting workbook structure and exporting to XLSB
-// Tags: Aspose.Cells protect workbook structure C# | export workbook to XLSB Aspose.Cells | Workbook.Protect with ProtectionType.Structure | SaveFormat.Xlsb binary Excel export | convert XLSX to XLSB preserving protection
+// Title: Convert an XLSX workbook to XLSB while preserving structure protection with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells export XLSX to XLSB keeping workbook structure protection | How to save a protected Excel workbook as binary (XLSB) using Aspose.Cells .NET | Aspose.Cells protect workbook structure then convert to XLSB in C# | Preserve workbook protection when converting XLSX to XLSB with Aspose.Cells | Save Excel file as XLSB with password‑protected structure using Aspose.Cells
+// Tags: Aspose.Cells workbook.Protect API | XLSB file generation with Aspose.Cells | C# Excel binary format conversion | Maintain protection on XLSB output | Apply structure lock during XLSB save
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing XLSX file, applies structure protection with Workbook.Protect using a password, and saves the workbook as a binary XLSB file via SaveFormat.Xlsb, including basic exception handling.
-class ExportWorkbook
+// The example loads an existing XLSX file, applies structure protection with a password via workbook.Protect, and then saves the workbook as an XLSB file using Aspose.Cells, ensuring the protection remains intact while handling file existence checks and exceptions.
+class ExportToXlsb
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsb";
+        const string password = "myPassword";
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsb";
-            const string password = "MyPassword";
-
-            // Verify that the source workbook exists to avoid FileNotFoundException
+            // Ensure the source file exists
             if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"The input file '{inputPath}' was not found.");
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
 
-            // Load the existing workbook
+            // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
             // Protect the workbook structure with a password
             workbook.Protect(ProtectionType.Structure, password);
 
-            // Save the workbook in XLSB format while retaining the structure protection
+            // Save the workbook in XLSB format, preserving protection
             workbook.Save(outputPath, SaveFormat.Xlsb);
+
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Log or display the error details
             Console.WriteLine($"Error: {ex.Message}");
         }
     }

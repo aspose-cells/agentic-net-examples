@@ -1,14 +1,13 @@
-// Title: Change the data source range of an existing pivot table in an Excel workbook with Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that opens an .xlsx file using Aspose.Cells, locates the first pivot table on the first worksheet, and updates its data source to a specified range. | Show how to call PivotTable.ChangeDataSource to replace the source range of a pivot cache and then save the modified workbook to a new file. | Provide a robust C# example that verifies the input file exists, changes the pivot table source range, creates missing output directories, and handles any exceptions.
-// Common Searches: aspnet aspose.cells how to change pivot table source range in C# | c# update pivot cache data source for existing Excel workbook using Aspose.Cells | load workbook modify first pivot table source range aspose.cells | change pivot table data source to new range and save workbook with Aspose.Cells .NET | example code for Aspose.Cells ChangeDataSource method C#
-// Tags: aspose.cells pivot table source range change | c# aspose.cells update pivot cache | excel workbook modify pivot source | aspose.cells pivot table source update example | c# load workbook edit pivot table
+// Title: Changing the data source range of a pivot table in an existing Excel workbook with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells change pivot table source range in existing workbook | Update pivot table data source to new range programmatically with Aspose.Cells | Refresh pivot table after modifying data source using Aspose.Cells .NET | Load Excel file and adjust pivot table source range with Aspose.Cells C# | Aspose.Cells ChangeDataSource method example for pivot tables
+// Tags: Aspose.Cells ChangeDataSource method for pivot tables | update pivot table source range in Excel using Aspose.Cells | refresh pivot table after data source modification Aspose.Cells | load existing workbook and modify pivot table C# | adjust Excel pivot table data source programmatically .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot; // Required for PivotTable classes
+using Aspose.Cells.Pivot;
 
-// The sample checks for an input.xlsx file, loads it into an Aspose.Cells Workbook, accesses the first worksheet, retrieves its first PivotTable, changes the pivot's data source to "Sheet1!A1:D100" using ChangeDataSource, ensures the output directory exists, saves the workbook as output.xlsx, and includes exception handling for robustness.
+// The example loads an existing Excel workbook, accesses its first worksheet, verifies that a pivot table exists, selects the first pivot table, changes its data source to the range "A1:D100" using the ChangeDataSource method, refreshes the pivot table, and saves the updated workbook to a new file, with basic error handling.
 class Program
 {
     static void Main()
@@ -21,60 +20,44 @@ class Program
             // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the existing workbook from file
+            // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Assume the pivot table is on the first worksheet (adjust index if needed)
+            // Get the first worksheet (adjust index or name as needed)
             Worksheet worksheet = workbook.Worksheets[0];
 
-            // Get the collection of pivot tables on this worksheet
-            PivotTableCollection pivotTables = worksheet.PivotTables;
-
-            // Ensure there is at least one pivot table to work with
-            if (pivotTables.Count > 0)
+            // Ensure the worksheet contains at least one pivot table
+            if (worksheet.PivotTables.Count == 0)
             {
-                // Retrieve the first pivot table (or locate by name if known)
-                PivotTable pivot = pivotTables[0];
-
-                // Define the new data source range.
-                // Format: "SheetName!StartCell:EndCell"
-                // Example changes the source to cells A1 through D100 on Sheet1.
-                string[] newDataSource = new string[] { "Sheet1!A1:D100" };
-
-                try
-                {
-                    // Apply the new data source to the pivot table.
-                    // This updates the pivot cache to reference the new range.
-                    pivot.ChangeDataSource(newDataSource);
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to change pivot data source: {ex.Message}");
-                }
-            }
-            else
-            {
-                Console.WriteLine("No pivot tables found in the workbook.");
+                Console.WriteLine("No pivot tables found in the worksheet.");
+                return;
             }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+            // Locate the pivot table (by index; you can also use the name)
+            PivotTable pivotTable = worksheet.PivotTables[0];
+            // Example using name:
+            // PivotTable pivotTable = worksheet.PivotTables["MyPivotTable"];
 
-            // Save the modified workbook to a new file (or overwrite the original)
+            // Define the new data source range as a string (e.g., A1:D100)
+            string newDataSource = "A1:D100";
+
+            // Change the pivot table's data source to the new range (expects string[])
+            pivotTable.ChangeDataSource(new[] { newDataSource });
+
+            // Refresh the pivot table to apply the new source
+            pivotTable.RefreshData();
+
+            // Save the workbook with the updated pivot table
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors and display a friendly message
+            // Log any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

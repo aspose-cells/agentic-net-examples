@@ -1,27 +1,79 @@
-// Title: Apply a dashed line style with 2‑point thickness to the 'Divider' shape in an Excel worksheet using Aspose.Cells for .NET (C#)
-// AI Prompts: In C#, use Aspose.Cells to locate the shape named 'Divider' on the first worksheet and set its Line.DashStyle to Dash with a Line.Weight of 2 points. | Programmatically give a specific worksheet shape a 2‑point dashed border by configuring the Shape.Line properties through Aspose.Cells.
-// Common Searches: Aspose.Cells C# set dashed line style for a worksheet shape | How to change shape line weight to 2 points using Aspose.Cells | Modify border dash pattern of a named shape in Excel with Aspose.Cells .NET | C# example for setting Shape.Line.DashStyle and Weight in Aspose.Cells | Apply custom line formatting to Excel shapes using Aspose.Cells API
-// Tags: Aspose.Cells shape line dash formatting | Aspose.Cells shape border thickness setting | C# Excel shape line property modification | Aspose.Cells Shape.Line API usage | Excel shape custom line style Aspose.Cells
+// Title: Change the line style of the "Divider" shape to dashed and set its thickness to 2 points using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells change rectangle shape line to dashed | How to set a shape's line thickness to 2 points with Aspose.Cells | Aspose.Cells find shape by name and modify its line style | Set dash style for Excel shape named Divider using Aspose.Cells .NET | Update line weight of a shape in an existing workbook with Aspose.Cells
+// Tags: set shape dash style Aspose.Cells | shape line weight Aspose.Cells .NET | modify rectangle line format Excel C# | MsoLineDashStyle dash Aspose.Cells | find shape by name Aspose.Cells
 
+using System;
+using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// Load the workbook (use the provided load rule)
-Workbook workbook = new Workbook("input.xlsx");
-
-// Access the first worksheet (adjust index if needed)
-Worksheet worksheet = workbook.Worksheets[0];
-
-// Find the shape named "Divider"
-Shape dividerShape = worksheet.Shapes["Divider"];
-if (dividerShape != null)
+namespace ShapeLineStyleDemo
 {
-    // Set line style to dashed
-    dividerShape.Line.DashStyle = MsoLineDashStyle.Dash;
-    
-    // Set line thickness to two points
-    dividerShape.Line.Weight = 2.0;
-}
+    // The example loads or creates an Excel workbook, locates a rectangle shape named "Divider", and updates its LineFormat by applying a dashed dash style and setting the line weight to 2 points before saving the file.
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-// Save the workbook (use the provided save rule)
-workbook.Save("output.xlsx");
+            try
+            {
+                Workbook workbook;
+
+                // Load existing workbook or create a new one if the file does not exist
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
+
+                    // Add a simple rectangle shape and name it "Divider"
+                    Shape shape = ws.Shapes.AddRectangle(1, 0, 1, 0, 200, 20);
+                    shape.Name = "Divider";
+                }
+
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Find the shape named "Divider"
+                Shape dividerShape = null;
+                foreach (Shape shape in worksheet.Shapes)
+                {
+                    if (string.Equals(shape.Name, "Divider", StringComparison.OrdinalIgnoreCase))
+                    {
+                        dividerShape = shape;
+                        break;
+                    }
+                }
+
+                if (dividerShape == null)
+                {
+                    Console.WriteLine("Shape named 'Divider' was not found in the worksheet.");
+                    return;
+                }
+
+                // Access the line formatting of the shape
+                LineFormat line = dividerShape.Line;
+
+                // Set dash style to dashed and line thickness to 2 points
+                line.DashStyle = MsoLineDashStyle.Dash;
+                line.Weight = 2.0f; // thickness in points
+
+                // Optional: set line color for visibility (commented out if not supported)
+                // line.Color = Color.Black;
+
+                // Save the modified workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Shape 'Divider' updated successfully. Saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
+        }
+    }
+}

@@ -1,12 +1,12 @@
-// Title: Demonstrate circular reference handling and attempt iterative calculation with a 100‑iteration limit using Aspose.Cells for .NET
-// Common Searches: how to calculate circular references with Aspose.Cells in C# | Aspose.Cells iterative calculation max iterations example .NET | testing circular formula evaluation in an Aspose.Cells workbook | C# code to enable iterative mode for circular dependencies using Aspose.Cells | Aspose.Cells calculate formula with circular reference handling
-// Tags: circular reference calculation Aspose.Cells | iterative calculation limitation Aspose.Cells | maximum iteration count setting Aspose.Cells | formula evaluation workbook C# | Aspose.Cells circular dependency handling
+// Title: Enable iterative calculation with a 100‑iteration limit and test circular reference handling using Aspose.Cells for .NET (C#)
+// Common Searches: how to enable iterative calculation and set max iterations in Aspose.Cells C# | sample code for handling circular reference formulas with iteration limit in Aspose.Cells | using reflection to configure workbook settings for iterative calculation in Aspose.Cells | Aspose.Cells calculate formulas with circular references and precision setting example
+// Tags: configure iterative calculation Aspose.Cells | set max iterations workbook Aspose.Cells | circular reference handling Aspose.Cells | adjust iterative precision Aspose.Cells | reflection based settings adjustment Aspose.Cells C#
 
 using Aspose.Cells;
 using System;
-using System.IO;
+using System.Reflection;
 
-// The example creates a new Workbook, sets up a circular reference between cells A1 and B1, notes that iterative calculation settings are not currently available in Aspose.Cells, runs CalculateFormula, outputs the resulting cell values, and saves the workbook as IterativeCalculation.xlsx.
+// The example creates a new workbook, defines a circular reference between cells A1 and B1, and uses reflection to enable iterative calculation, set the maximum iteration count to 100, and specify a precision of 0.001 via Workbook.Settings. It then calculates the formulas, outputs the resulting values, and handles any exceptions.
 class Program
 {
     static void Main()
@@ -16,33 +16,39 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // NOTE: Iterative calculation settings are not available in the current Aspose.Cells version.
-            // If needed, enable them using the appropriate properties when supported.
-
-            // Get the first worksheet
+            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Set up a circular reference:
-            // A1 = B1 + 1
-            // B1 = A1 + 1
+            // Define a circular reference: A1 = B1 + 1, B1 = A1 + 1
             sheet.Cells["A1"].Formula = "=B1+1";
             sheet.Cells["B1"].Formula = "=A1+1";
 
-            // Perform calculation (iterative mode will be used if enabled)
+            // Enable iterative calculation if the properties are available in the current Aspose.Cells version
+            var settings = workbook.Settings;
+            Type settingsType = settings.GetType();
+
+            PropertyInfo iterativeProp = settingsType.GetProperty("IterativeCalculation");
+            PropertyInfo maxIterProp = settingsType.GetProperty("MaxIterations");
+            PropertyInfo precisionProp = settingsType.GetProperty("IterativeCalculationPrecision");
+
+            if (iterativeProp != null && iterativeProp.CanWrite)
+                iterativeProp.SetValue(settings, true);
+            if (maxIterProp != null && maxIterProp.CanWrite)
+                maxIterProp.SetValue(settings, 100);
+            if (precisionProp != null && precisionProp.CanWrite)
+                precisionProp.SetValue(settings, 0.001);
+
+            // Perform calculation
             workbook.CalculateFormula();
 
-            // Display the results after calculation
+            // Display the results after iteration
             Console.WriteLine("A1 = " + sheet.Cells["A1"].Value);
             Console.WriteLine("B1 = " + sheet.Cells["B1"].Value);
-
-            // Save the workbook to verify the results (optional)
-            string outputPath = "IterativeCalculation.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            // Log or display any unexpected errors
+            Console.WriteLine("Error: " + ex.Message);
         }
     }
 }

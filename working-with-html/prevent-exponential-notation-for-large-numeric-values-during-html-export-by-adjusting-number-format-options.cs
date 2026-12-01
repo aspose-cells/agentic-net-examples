@@ -1,73 +1,49 @@
-// Title: Prevent scientific notation for large numeric values when exporting an Excel workbook to HTML using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loops through every cell in a workbook and sets a plain integer format ("0") for numeric cells before saving the file as HTML with Aspose.Cells. | Show how to configure the HTML export options in Aspose.Cells so that the generated HTML respects the integer format and does not display numbers in exponential form. | Demonstrate a technique to identify numeric cells and apply an integer display style to avoid scientific notation during Excel‑to‑HTML conversion in .NET.
-// Common Searches: Aspose.Cells C# export Excel to HTML without scientific notation for large numbers | How to keep large numeric values from showing as 1E+09 in HTML output using Aspose.Cells | Set integer format for numeric cells before saving workbook as HTML in .NET | Prevent exponential notation when converting Excel to HTML with Aspose.Cells library | C# Aspose.Cells HTML export preserve integer display for big numbers
-// Tags: Aspose.Cells custom number format for HTML export | C# suppress scientific notation in HTML output | Excel HTML export large numbers Aspose.Cells | HtmlSaveOptions numeric formatting Aspose.Cells | apply integer format to numeric cells Aspose.Cells
+// Title: How to export large numeric values to HTML without scientific notation using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export large integer to HTML without scientific notation | How to keep full numeric value in HTML output using Aspose.Cells .NET | Set custom number format for a cell before saving as HTML in Aspose.Cells | Prevent exponential format for big numbers in Aspose.Cells HTMLSaveOptions | C# Aspose.Cells HTML export retain decimal representation for large numbers
+// Tags: HTML export custom number format Aspose.Cells | suppress scientific notation Aspose.Cells | large integer HTML output .NET | cell style custom format Aspose.Cells | HtmlSaveOptions number format control
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, iterates over all worksheets and cells, applies a plain integer format ("0") to every numeric cell to stop scientific notation, and then saves the workbook as HTML using HtmlSaveOptions.
-class Program
+namespace LargeNumberExportExample
 {
-    static void Main()
+    // The example creates a workbook, writes a very large double to cell A1, applies a custom style with the format "0" to force plain decimal display, and saves the workbook as HTML using HtmlSaveOptions, ensuring the exported HTML shows the full number without scientific (exponential) notation.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.html";
-
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
-                return;
+                // Create a new workbook
+                Workbook workbook = new Workbook();
+
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Insert a large numeric value that would normally be shown in exponential notation
+                double largeNumber = 123456789012345.0;
+                sheet.Cells["A1"].PutValue(largeNumber);
+
+                // Define a custom number format that forces plain decimal representation (no scientific notation)
+                Style style = workbook.CreateStyle();
+                style.Custom = "0"; // Shows the full integer without exponent
+                sheet.Cells["A1"].SetStyle(style);
+
+                // Prepare HTML save options
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
+                // The default behavior exports the cell's formatted value, which preserves the custom format.
+
+                // Save the workbook as HTML
+                string outputPath = "LargeNumberExport.html";
+                workbook.Save(outputPath, htmlOptions);
+
+                Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
             }
-
-            // Load the source workbook
-            var workbook = new Workbook(inputPath);
-
-            // Iterate through all worksheets and their used cells
-            foreach (Worksheet sheet in workbook.Worksheets)
+            catch (Exception ex)
             {
-                int maxRow = sheet.Cells.MaxDataRow;
-                int maxCol = sheet.Cells.MaxDataColumn;
-
-                for (int row = 0; row <= maxRow; row++)
-                {
-                    for (int col = 0; col <= maxCol; col++)
-                    {
-                        Cell cell = sheet.Cells[row, col];
-
-                        // Apply custom number format only to numeric cells
-                        if (cell.Type == CellValueType.IsNumeric)
-                        {
-                            Style style = cell.GetStyle();
-                            // Use a plain integer format to suppress scientific notation
-                            style.Custom = "0";
-                            cell.SetStyle(style);
-                        }
-                    }
-                }
+                Console.WriteLine("An error occurred while exporting the workbook:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Configure HTML export options (default settings already respect cell formats)
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook as HTML
-            workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully saved as HTML to: {Path.GetFullPath(outputPath)}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

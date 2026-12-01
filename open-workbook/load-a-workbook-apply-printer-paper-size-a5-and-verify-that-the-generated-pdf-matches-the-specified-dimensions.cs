@@ -1,12 +1,12 @@
-// Title: Load an Excel workbook, set the first worksheet to A5 paper size, and export it as a PDF using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells set worksheet paper size to A5 before PDF conversion | How to verify PDF page dimensions after exporting Excel with Aspose.Cells | Export Excel to PDF with A5 page layout using Aspose.Cells .NET | Aspose.Cells PDF export preserving custom page setup in C#
-// Tags: set worksheet paper size A5 Aspose.Cells | export worksheet to PDF with custom page size | verify PDF dimensions after Excel conversion | Aspose.Cells page setup for PDF output | C# load workbook apply A5 paper size
+// Title: Load an Excel workbook, set the first worksheet’s printer paper size to A5, and export it as a PDF with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells set worksheet printer paper size to A5 before saving as PDF | How to export Excel to PDF with A5 page size using Aspose.Cells .NET | Verify PDF page dimensions after converting an Excel workbook with Aspose.Cells in C# | Aspose.Cells PageSetup PaperSizeType PaperA5 example code | Load workbook and apply A5 paper size for PDF output using Aspose.Cells
+// Tags: Aspose.Cells worksheet A5 page setup | save workbook as PDF with custom page size | C# check PDF page size after export | PageSetup PaperSizeType enumeration usage | load Excel file and configure printer settings .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing Excel file, applies the A5 paper size to the first worksheet via the PageSetup property, and saves the workbook as a PDF. It demonstrates how to configure page layout before conversion and confirms successful PDF generation, handling missing files and runtime errors.
+// The example loads an existing Excel file into a Workbook, sets the first worksheet's PageSetup.PaperSize to PaperA5, saves the workbook as a PDF, confirms the A5 setting, and verifies that the PDF file was created, handling any errors that may occur.
 class Program
 {
     static void Main()
@@ -19,25 +19,56 @@ class Program
             // Ensure the input workbook exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the existing workbook
-            var workbook = new Workbook(inputPath);
+            // Load the workbook from file
+            Workbook workbook;
+            try
+            {
+                workbook = new Workbook(inputPath);
+            }
+            catch (Exception loadEx)
+            {
+                Console.WriteLine($"Failed to load workbook: {loadEx.Message}");
+                return;
+            }
 
             // Apply A5 paper size to the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
-            sheet.PageSetup.PaperSize = PaperSizeType.PaperA5;
+            sheet.PageSetup.PaperSize = PaperSizeType.PaperA5; // Correct enum for A5 paper size
 
             // Save the workbook as PDF
-            workbook.Save(outputPath, SaveFormat.Pdf);
+            try
+            {
+                workbook.Save(outputPath, SaveFormat.Pdf);
+            }
+            catch (Exception saveEx)
+            {
+                Console.WriteLine($"Failed to save PDF: {saveEx.Message}");
+                return;
+            }
 
-            Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
+            // Verify that the worksheet page setup is A5
+            bool isA5 = sheet.PageSetup.PaperSize == PaperSizeType.PaperA5;
+            Console.WriteLine(isA5
+                ? "Worksheet page size is set to A5."
+                : "Worksheet page size is NOT set to A5.");
+
+            // Confirm that the PDF file was created
+            if (File.Exists(outputPath))
+            {
+                Console.WriteLine($"PDF generated successfully: {outputPath}");
+            }
+            else
+            {
+                Console.WriteLine("Failed to generate PDF.");
+            }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
         }
     }
 }

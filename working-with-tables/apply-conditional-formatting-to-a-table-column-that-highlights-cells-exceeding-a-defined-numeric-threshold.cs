@@ -1,81 +1,71 @@
-// Title: Apply conditional formatting to a worksheet column to highlight cells greater than a numeric threshold with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# add conditional formatting to column based on value | highlight cells greater than 50 in Excel using Aspose.Cells .NET | set red background for cells exceeding threshold with Aspose.Cells C# | create conditional formatting rule for numeric values in a specific column using Aspose.Cells | conditional formatting B1:B10 Aspose.Cells example
-// Tags: apply conditional format to worksheet column Aspose.Cells | greater than numeric threshold condition Aspose.Cells | solid red fill style for conditional format .NET | format condition type CellValue operator GreaterThan | excel .xlsx conditional formatting using C# Aspose.Cells
+// Title: Apply conditional formatting in Aspose.Cells for .NET (C#) to highlight column cells that exceed a numeric threshold
+// Common Searches: Aspose.Cells C# conditional formatting highlight cells greater than 100 | Add greater‑than conditional format to column B using Aspose.Cells .NET | C# code to apply yellow background to Excel cells above a threshold with Aspose | Create conditional formatting rule for numeric values in an Aspose.Cells workbook | Set conditional formatting range B1:B10 in Aspose.Cells C# example | How to use FormatConditionCollection to color cells in Aspose.Cells
+// Tags: conditional formatting with Aspose.Cells C# | highlight cells exceeding numeric threshold Excel | FormatConditionCollection add greater than condition | apply style to conditional format Aspose.Cells | CellArea range B1:B10 Aspose.Cells | Excel workbook conditional formatting .NET
 
 using System;
 using System.Drawing;
-using System.IO;
 using Aspose.Cells;
 
-// The sample creates a new workbook, fills column B (B1:B10) with values 0‑90, defines a threshold of 50, and adds a conditional formatting rule that applies a solid red background to any cell in that column whose value exceeds the threshold, then saves the file as an .xlsx workbook.
+// The example creates a new workbook, fills column B (B1:B10) with incremental numbers, defines a threshold of 100, builds a yellow solid‑fill style, adds a conditional formatting rule to the B column that colors cells with values greater than the threshold, and saves the workbook as ConditionalFormattingDemo.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and get the first worksheet
+            // Create a new workbook (lifecycle rule)
             Workbook workbook = new Workbook();
+
+            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
             // Populate sample numeric data in column B (index 1)
             for (int i = 0; i < 10; i++)
             {
-                sheet.Cells[i, 1].PutValue(i * 10); // Values: 0,10,20,...,90
+                // Example values: 0, 30, 60, ..., 270
+                sheet.Cells[i, 1].PutValue(i * 30);
             }
 
             // Define the numeric threshold
-            double threshold = 50;
+            double threshold = 100;
 
-            // Define the range for the conditional formatting (B1:B10)
-            int startRow = 0;
-            int endRow = 9;
-            int columnIndex = 1; // Column B
+            // Create a style that will be applied to cells exceeding the threshold
+            Style highlightStyle = workbook.CreateStyle();
+            highlightStyle.ForegroundColor = Color.Yellow;
+            highlightStyle.Pattern = BackgroundType.Solid;
+
+            // Define the range to which the conditional formatting will be applied (B1:B10)
+            int firstRow = 0;   // Row 1 (zero‑based index)
+            int lastRow = 9;    // Row 10
+            int column = 1;     // Column B (zero‑based index)
 
             // Add a new conditional formatting collection to the worksheet
             int cfIndex = sheet.ConditionalFormattings.Add();
-            var conditionalFormatting = sheet.ConditionalFormattings[cfIndex];
+            FormatConditionCollection cfCollection = sheet.ConditionalFormattings[cfIndex];
 
-            // Set the area that the formatting will apply to
+            // Specify the area for the conditional formatting
             CellArea area = new CellArea
             {
-                StartRow = startRow,
-                StartColumn = columnIndex,
-                EndRow = endRow,
-                EndColumn = columnIndex
+                StartRow = firstRow,
+                StartColumn = column,
+                EndRow = lastRow,
+                EndColumn = column
             };
-            conditionalFormatting.AddArea(area);
+            cfCollection.AddArea(area);
 
-            // Create a condition: cell value greater than the threshold
-            // The AddCondition method requires two formula strings; the second can be empty for this case
-            int conditionIndex = conditionalFormatting.AddCondition(
+            // Add a condition: cell value greater than the threshold
+            // The AddCondition overload requires a second formula argument; pass empty string when not needed
+            int conditionIndex = cfCollection.AddCondition(
                 FormatConditionType.CellValue,
                 OperatorType.GreaterThan,
                 threshold.ToString(),
                 string.Empty);
 
-            // Retrieve the created condition
-            FormatCondition condition = conditionalFormatting[conditionIndex];
+            // Apply the highlight style to the condition
+            cfCollection[conditionIndex].Style = highlightStyle;
 
-            // Define the style to apply when the condition is met (red background)
-            Style style = workbook.CreateStyle();
-            style.ForegroundColor = Color.Red;
-            style.Pattern = BackgroundType.Solid;
-            condition.Style = style;
-
-            // Prepare output path
-            string outputFile = "ConditionalFormattingExample.xlsx";
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputFile)) ?? Directory.GetCurrentDirectory();
-
-            // Ensure the output directory exists
-            if (!Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook to a file
-            workbook.Save(outputFile);
-            Console.WriteLine($"Workbook saved successfully to '{outputFile}'.");
+            // Save the workbook (lifecycle rule)
+            workbook.Save("ConditionalFormattingDemo.xlsx");
         }
         catch (Exception ex)
         {

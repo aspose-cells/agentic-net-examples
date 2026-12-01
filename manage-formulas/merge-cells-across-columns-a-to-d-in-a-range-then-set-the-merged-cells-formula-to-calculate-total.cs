@@ -1,35 +1,29 @@
-// Title: Merging cells A1:D1 and setting a SUM formula using Aspose.Cells for .NET in C#
-// Common Searches: Aspose.Cells C# merge a range of cells and add a SUM formula | C# code to merge A1:D1 in Excel and calculate total of A2:D2 with Aspose.Cells | How to set a formula in a merged cell using Aspose.Cells for .NET | Create a merged header row with total calculation in Aspose.Cells C# example | Saving workbook after merging cells and applying a formula with Aspose.Cells
-// Tags: merge cells range Aspose.Cells C# | assign SUM formula to merged cell Aspose.Cells | populate sample values A2:D2 Aspose.Cells | save workbook as XLSX using Aspose.Cells .NET | Excel header row merging with formula Aspose.Cells
+// Title: Merge cells A1:D1 and apply a SUM formula using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# merge a range and set a SUM formula | C# example for merging cells A1 to D1 and adding a total calculation in Aspose.Cells | How to assign a formula to a merged cell with Aspose.Cells .NET | Create a workbook, merge cells, and set a formula using Aspose.Cells in C#
+// Tags: merge cells range Aspose.Cells C# | set SUM formula merged cell Aspose.Cells | Aspose.Cells workbook creation and cell merging | apply formula to merged range .NET | Aspose.Cells cell merging with formula assignment
 
-using System;
 using Aspose.Cells;
 
-// The example creates a new workbook, merges cells A1 through D1 on the first worksheet, assigns a SUM formula that totals the values in A2:D2, inserts sample numeric values into those cells, and saves the file as MergedCellWithFormula.xlsx.
-class MergeCellsAndSetFormula
+// The sample creates a new workbook, merges cells A1:D1 on the first worksheet, assigns the formula "=SUM(E1:E10)" to the merged cell, and saves the file as MergedCellTotal.xlsx.
+class Program
 {
     static void Main()
     {
-        // Create a new workbook.
+        // Create a new workbook (lifecycle: create)
         Workbook workbook = new Workbook();
 
-        // Access the first worksheet.
-        Worksheet worksheet = workbook.Worksheets[0];
+        // Access the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
 
-        // Merge cells across columns A to D in the first row (A1:D1).
-        // Parameters: firstRow, firstColumn, totalRows, totalColumns
-        worksheet.Cells.Merge(0, 0, 1, 4); // Merges A1:D1
+        // Merge cells from column A to D in the first row (A1:D1)
+        // Parameters: startRow, startColumn, totalRows, totalColumns
+        sheet.Cells.Merge(0, 0, 1, 4);
 
-        // Set a formula in the merged cell to calculate the total of the cells below (A2:D2).
-        worksheet.Cells["A1"].Formula = "=SUM(A2:D2)";
+        // Set a formula in the merged cell to calculate a total.
+        // Example: sum of values in column E from row 1 to row 10.
+        sheet.Cells["A1"].Formula = "=SUM(E1:E10)";
 
-        // Optionally, put some sample numbers in A2:D2 for demonstration.
-        worksheet.Cells["A2"].PutValue(10);
-        worksheet.Cells["B2"].PutValue(20);
-        worksheet.Cells["C2"].PutValue(30);
-        worksheet.Cells["D2"].PutValue(40);
-
-        // Save the workbook to a file.
-        workbook.Save("MergedCellWithFormula.xlsx");
+        // Save the workbook (lifecycle: save)
+        workbook.Save("MergedCellTotal.xlsx");
     }
 }

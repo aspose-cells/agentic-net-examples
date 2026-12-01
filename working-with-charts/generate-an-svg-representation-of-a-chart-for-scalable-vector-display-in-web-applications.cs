@@ -1,66 +1,56 @@
-// Title: Generate and Export a Column Chart as SVG Using Aspose.Cells in C#
-// AI Prompts: Write C# code that creates a column chart from worksheet data and saves it directly to an SVG file with Aspose.Cells. | Implement a method that accepts a Worksheet object and returns the rendered chart as an SVG byte array using Aspose.Cells ImageOrPrintOptions. | Adjust the SVG export to specify a custom canvas size and apply a transparent background for the chart rendered by Aspose.Cells.
-// Common Searches: how to save an Aspose.Cells chart as an SVG file in C# | Aspose.Cells export column chart to scalable vector graphic example | C# code for rendering Excel chart to SVG using ImageOrPrintOptions | set custom SVG canvas dimensions when exporting chart with Aspose.Cells | retrieve chart SVG bytes from Aspose.Cells without writing to disk
-// Tags: Aspose.Cells column chart SVG rendering | C# ImageOrPrintOptions SaveFormat Svg usage | chart.ToImage method for SVG output | Excel worksheet data to scalable vector graphic | custom SVG canvas size Aspose.Cells
+// Title: Save an Excel worksheet containing a column chart as an SVG file using Aspose.Cells for .NET
+// Common Searches: c# aspnet save excel worksheet chart to svg with aspose.cells | how to export column chart from workbook to svg using Aspose.Cells .NET | convert Excel chart to scalable vector graphic programmatically in C# | Aspose.Cells SaveFormat.Svg example for chart export | generate SVG image of Excel column chart in a .NET application
+// Tags: Aspose.Cells SaveFormat.Svg usage | C# Excel chart SVG generation | Aspose.Cells worksheet SVG export | column chart to SVG with Aspose.Cells | SVG output for Excel charts .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using Aspose.Cells.Rendering;
 
-// The example creates a new workbook, fills cells A1:B4 with month and sales data, adds a column chart, sets its title and data series, configures ImageOrPrintOptions to use the SVG save format, renders the chart to a memory stream, and writes the SVG bytes to a file named "Chart.svg".
-class Program
+// The sample creates a workbook, fills cells A1:B5 with category and value data, adds a column chart linked to that range, sets a chart title, and saves the entire worksheet—including the chart—as an SVG file by using Workbook.Save with SaveFormat.Svg.
+class ChartToSvgExample
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             using (Workbook workbook = new Workbook())
             {
-                // Access the first worksheet
                 Worksheet sheet = workbook.Worksheets[0];
 
                 // Populate sample data for the chart
-                sheet.Cells["A1"].PutValue("Month");
-                sheet.Cells["B1"].PutValue("Sales");
+                // A1:A5 - Categories, B1:B5 - Values
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Value");
                 sheet.Cells["A2"].PutValue("Jan");
                 sheet.Cells["A3"].PutValue("Feb");
                 sheet.Cells["A4"].PutValue("Mar");
+                sheet.Cells["A5"].PutValue("Apr");
                 sheet.Cells["B2"].PutValue(120);
                 sheet.Cells["B3"].PutValue(150);
-                sheet.Cells["B4"].PutValue(130);
+                sheet.Cells["B4"].PutValue(180);
+                sheet.Cells["B5"].PutValue(130);
 
                 // Add a column chart to the worksheet
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 7);
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 27, 10);
                 Chart chart = sheet.Charts[chartIndex];
 
-                // Set chart title
+                // Set the data range for the chart series
+                chart.NSeries.Add("B2:B5", true);
+                chart.NSeries.CategoryData = "A2:A5";
+
+                // Optional: set chart title
                 chart.Title.Text = "Monthly Sales";
 
-                // Define the data range for the series and categories
-                chart.NSeries.Add("B2:B4", true);
-                chart.NSeries.CategoryData = "A2:A4";
-
-                // Configure image options to export as SVG
-                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
-                {
-                    SaveFormat = SaveFormat.Svg,
-                    OnePagePerSheet = true
-                };
-
-                // Export the chart to an SVG file
-                using (MemoryStream ms = new MemoryStream())
-                {
-                    chart.ToImage(ms, imgOptions);
-                    File.WriteAllBytes("Chart.svg", ms.ToArray());
-                }
+                // Save the entire worksheet (including the chart) as SVG
+                string svgPath = "Worksheet.svg";
+                workbook.Save(svgPath, SaveFormat.Svg);
+                Console.WriteLine($"Worksheet saved as SVG: {Path.GetFullPath(svgPath)}");
             }
         }
         catch (Exception ex)
         {
-            // Log or display the error
             Console.WriteLine($"Error: {ex.Message}");
         }
     }

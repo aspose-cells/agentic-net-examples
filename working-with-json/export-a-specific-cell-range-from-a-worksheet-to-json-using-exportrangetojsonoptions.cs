@@ -1,62 +1,128 @@
-// Title: Export a selected cell range from an Aspose.Cells worksheet to an indented JSON file using C#
-// AI Prompts: Generate C# code that uses Aspose.Cells to export the range A1:C3 from a worksheet into a DataTable, then serialize it with System.Text.Json into a pretty‑printed JSON file. | Show how to ensure the target directory exists and write the formatted JSON string to ExportedRange.json after exporting a worksheet range with Aspose.Cells.
-// Common Searches: aspocells c# export worksheet range A1:C3 to json file with indentation | how to use ExportDataTable and System.Text.Json to convert Excel range to JSON in C# | save selected cells from Aspose.Cells workbook as pretty printed JSON using .NET | C# example for exporting Excel range to JSON with Aspose.Cells and System.Text.Json
-// Tags: aspocells exportrange to json c# | exportdata table json serialization aspocells | write indented json file from excel range c# | system.text.json datatable serialization aspocells | create output directory before writing json c#
+// Title: Export a specific cell range from an Excel worksheet to a JSON file using Aspose.Cells in C#
+// Common Searches: Aspose.Cells C# export selected range to JSON file | How to convert Excel range A1:C5 to JSON with Aspose.Cells | Export worksheet cells with column headers to JSON in .NET | Aspose.Cells ExportRangeToJsonOptions example code | C# generate JSON from Excel range using Aspose.Cells library
+// Tags: Aspose.Cells ExportRangeToJsonOptions usage | C# export Excel cell area to JSON | Excel range to JSON with column headers | Aspose.Cells CellArea JSON serialization | Generate JSON file from worksheet range .NET
 
 using System;
-using System.Data;
+using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using Aspose.Cells;
 
-// The example creates a workbook, fills cells A1:C3 with sample data, exports that range to a DataTable using Aspose.Cells, serializes the DataTable to indented JSON with System.Text.Json, ensures the output folder exists, and writes the result to ExportedRange.json.
-class ExportRangeToJsonExample
+// The sample loads or creates an Excel workbook, selects a cell area (e.g., A1:C5) on the first worksheet, uses Aspose.Cells ExportRangeToJsonOptions to convert the range into a formatted JSON string (optionally using the first row as column headers), and writes the JSON to an output file.
+class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook (or load an existing one)
-            Workbook workbook = new Workbook();
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.json";
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate sample data
-            sheet.Cells["A1"].PutValue("Name");
-            sheet.Cells["B1"].PutValue("Age");
-            sheet.Cells["C1"].PutValue("City");
-            sheet.Cells["A2"].PutValue("Alice");
-            sheet.Cells["B2"].PutValue(30);
-            sheet.Cells["C2"].PutValue("New York");
-            sheet.Cells["A3"].PutValue("Bob");
-            sheet.Cells["B3"].PutValue(25);
-            sheet.Cells["C3"].PutValue("London");
-
-            // Define the cell range to export (A1:C3)
-            // Export the range to a DataTable first
-            DataTable dt = sheet.Cells.ExportDataTable(0, 0, 3, 3, true);
-
-            // Serialize the DataTable to JSON
-            string json = JsonSerializer.Serialize(dt, new JsonSerializerOptions { WriteIndented = true });
-
-            // Write the JSON string to a file
-            string outputPath = "ExportedRange.json";
-
-            // Ensure the directory exists (if a directory part is present)
-            string directory = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+            // Load workbook if it exists; otherwise create a simple workbook.
+            Workbook workbook;
+            if (File.Exists(inputPath))
             {
-                Directory.CreateDirectory(directory);
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                workbook = new Workbook();
+                Worksheet ws = workbook.Worksheets[0];
+                ws.Cells["A1"].PutValue("Header1");
+                ws.Cells["B1"].PutValue("Header2");
+                ws.Cells["C1"].PutValue("Header3");
+                ws.Cells["A2"].PutValue("Data1");
+                ws.Cells["B2"].PutValue(123);
+                ws.Cells["C2"].PutValue(DateTime.Now);
+                workbook.Save(inputPath);
             }
 
-            File.WriteAllText(outputPath, json);
+            // Get the first worksheet.
+            Worksheet sheet = workbook.Worksheets[0];
 
-            Console.WriteLine("Range exported to JSON successfully.");
+            // Define the cell range to export (A1:C5).
+            CellArea range = CellArea.CreateCellArea("A1", "C5");
+
+            // Export the range to a JSON string.
+            string json = ExportRangeToJson(sheet, range, includeColumnNames: true);
+
+            // Write JSON to file.
+            File.WriteAllText(outputPath, json);
+            Console.WriteLine($"Export completed successfully. JSON saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
+    }
+
+    /// <param name="sheet">Worksheet containing the range.</param>
+    /// <param name="range">Cell area to export.</param>
+    /// <param name="includeColumnNames">If true, first row is treated as column headers.</param>
+    /// <returns>JSON representation of the range.</returns>
+    private static string ExportRangeToJson(Worksheet sheet, CellArea range, bool includeColumnNames)
+    {
+        var cells = sheet.Cells;
+        int startRow = range.StartRow;
+        int endRow = range.EndRow;
+        int startCol = range.StartColumn;
+        int endCol = range.EndColumn;
+
+        List<Dictionary<string, object>> rows = new List<Dictionary<string, object>>();
+        List<string> headers = new List<string>();
+
+        // If column names are required, read the first row as headers.
+        if (includeColumnNames)
+        {
+            for (int col = startCol; col <= endCol; col++)
+            {
+                var headerValue = cells[startRow, col].Value?.ToString() ?? $"Column{col - startCol + 1}";
+                headers.Add(headerValue);
+            }
+            startRow++; // Data starts from the next row.
+        }
+        else
+        {
+            // Generate default headers if not provided.
+            for (int col = startCol; col <= endCol; col++)
+            {
+                headers.Add($"Column{col - startCol + 1}");
+            }
+        }
+
+        // Iterate through each data row.
+        for (int row = startRow; row <= endRow; row++)
+        {
+            var rowDict = new Dictionary<string, object>();
+            bool isEmptyRow = true;
+
+            for (int col = startCol; col <= endCol; col++)
+            {
+                var cell = cells[row, col];
+                object value = cell.Value;
+
+                // Treat empty cells as null.
+                if (value == null)
+                {
+                    value = null;
+                }
+                else
+                {
+                    isEmptyRow = false;
+                }
+
+                rowDict[headers[col - startCol]] = value;
+            }
+
+            // Skip completely empty rows.
+            if (!isEmptyRow)
+            {
+                rows.Add(rowDict);
+            }
+        }
+
+        // Serialize the list of rows to JSON.
+        var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
+        return JsonSerializer.Serialize(rows, jsonOptions);
     }
 }

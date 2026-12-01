@@ -1,7 +1,6 @@
-// Title: Export a localized Excel chart to a 300 DPI PNG with transparent background using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that opens an existing .xlsx file, verifies the first worksheet contains a chart, and saves that chart as a 300 DPI PNG with a transparent background using Aspose.Cells. | Show how to configure ImageOrPrintOptions.HorizontalResolution and VerticalResolution to 300 DPI and enable transparency before calling Chart.ToImage in Aspose.Cells. | Write a robust C# snippet that checks for file existence and chart count, then exports the first chart to a high‑resolution PNG while handling possible exceptions.
-// Common Searches: Aspose.Cells C# export chart to PNG with 300 DPI resolution | How to save Excel chart as high‑resolution PNG using Aspose.Cells .NET | Set transparent background when converting Excel chart to image with Aspose.Cells | Check if worksheet contains charts before exporting image in Aspose.Cells
-// Tags: chart to PNG high‑resolution Aspose.Cells | ImageOrPrintOptions DPI setting .NET | export Excel chart transparent background | validate chart existence Aspose.Cells | load workbook and render chart image
+// Title: Export a Japanese‑localized column chart to a high‑resolution PNG file with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells export column chart with Japanese text to 300 DPI PNG | How to set chart title font for Japanese characters in Aspose.Cells | Render high‑resolution chart image using ImageOrPrintOptions in .NET | Save localized chart as PNG with specific DPI using Aspose.Cells | Aspose.Cells chart ToImage high DPI PNG example
+// Tags: export chart to PNG Aspose.Cells | high DPI chart rendering ImageOrPrintOptions | Japanese font support chart title Aspose.Cells | column chart image generation C# | localized chart image export .NET
 
 using System;
 using System.IO;
@@ -10,54 +9,86 @@ using Aspose.Cells.Charts;
 using Aspose.Cells.Rendering;
 using Aspose.Cells.Drawing;
 
-// Loads an .xlsx workbook, verifies the first worksheet has a chart, configures ImageOrPrintOptions for 300 DPI and transparency, and exports the chart to a PNG file using Aspose.Cells.
-class ExportChart
+namespace ExportLocalizedChartHighRes
 {
-    static void Main()
+    // The sample creates a workbook with Japanese category labels, builds a column chart with a Japanese title and legend using the MS Gothic font, configures ImageOrPrintOptions for 300 DPI PNG output, and saves the chart as a high‑resolution PNG file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "chart_highres.png";
-
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and obtain the first worksheet.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // -----------------------------------------------------------------
+                // 2. Populate sample data that will be used by the chart.
+                // -----------------------------------------------------------------
+                // Header row
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Value");
+
+                // Sample data rows
+                sheet.Cells["A2"].PutValue("製品A"); // Japanese text for "Product A"
+                sheet.Cells["B2"].PutValue(120);
+                sheet.Cells["A3"].PutValue("製品B");
+                sheet.Cells["B3"].PutValue(85);
+                sheet.Cells["A4"].PutValue("製品C");
+                sheet.Cells["B4"].PutValue(150);
+
+                // -----------------------------------------------------------------
+                // 3. Add a column chart that references the data range.
+                // -----------------------------------------------------------------
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 10);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Define the data series and categories.
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries.CategoryData = "A2:A4";
+
+                // Localize the chart title (e.g., Japanese).
+                chart.Title.Text = "売上高"; // "Sales Amount" in Japanese
+                chart.Title.Font.Name = "MS Gothic"; // Ensure a font that supports Japanese characters.
+                chart.Title.Font.Size = 14;
+                chart.Title.Font.IsBold = true;
+
+                // Optional: set legend font to support localization.
+                chart.Legend.Font.Name = "MS Gothic";
+                chart.Legend.Font.Size = 12;
+
+                // -----------------------------------------------------------------
+                // 4. Configure high‑resolution image rendering options.
+                // -----------------------------------------------------------------
+                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+                {
+                    ImageType = ImageType.Png,
+                    HorizontalResolution = 300, // 300 DPI horizontal
+                    VerticalResolution = 300,   // 300 DPI vertical
+                    // Ensure the chart is rendered with the same DPI settings.
+                    // The following properties are optional but help keep the output size predictable.
+                    OnePagePerSheet = true,
+                    Transparent = false
+                };
+
+                // -----------------------------------------------------------------
+                // 5. Export the chart to a PNG file with the specified DPI.
+                // -----------------------------------------------------------------
+                string outputPath = Path.Combine(Environment.CurrentDirectory, "localized_chart_highres.png");
+                chart.ToImage(outputPath, imgOptions);
+
+                Console.WriteLine($"Chart successfully exported to high‑resolution PNG:");
+                Console.WriteLine(outputPath);
+                Console.WriteLine($"Resolution: {imgOptions.HorizontalResolution} DPI (Horizontal), {imgOptions.VerticalResolution} DPI (Vertical)");
             }
-
-            // Load the workbook that contains the chart
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one chart
-            if (worksheet.Charts.Count == 0)
+            catch (Exception ex)
             {
-                Console.WriteLine("Error: No charts found in the worksheet.");
-                return;
+                Console.Error.WriteLine("An error occurred while exporting the chart:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
-
-            // Retrieve the first chart on the sheet
-            Chart chart = worksheet.Charts[0];
-
-            // Configure image options for high‑resolution PNG (e.g., 300 DPI)
-            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
-            {
-                HorizontalResolution = 300, // DPI
-                VerticalResolution = 300,   // DPI
-                Transparent = true          // optional: keep background transparent
-            };
-
-            // Export the chart to a PNG file with the specified resolution
-            chart.ToImage(outputPath, imgOptions);
-            Console.WriteLine($"Chart exported successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
         }
     }
 }

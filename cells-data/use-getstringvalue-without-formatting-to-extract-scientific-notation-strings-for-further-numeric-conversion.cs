@@ -1,68 +1,74 @@
-// Title: Extract raw scientific‑notation text from an Excel cell using Aspose.Cells GetStringValue and convert it to a double in C#
-// AI Prompts: Use Aspose.Cells GetStringValue to read the exact text of a cell (e.g., A1) without applying any number format, then parse the resulting scientific‑notation string to a double with InvariantCulture in C#. | Show how to safely handle cases where GetStringValue returns a non‑numeric string and convert only valid scientific‑notation values to double using TryParse in a .NET application.
-// Common Searches: Aspose.Cells GetStringValue returns scientific notation string C# | How to read an Excel cell value as raw text without formatting using Aspose.Cells | Parse scientific notation from Excel cell to double in .NET | GetStringValue vs Value property Aspose.Cells example | Convert raw Excel cell string to double with invariant culture C#
-// Tags: raw cell text extraction GetStringValue | scientific notation parsing double C# | read unformatted Excel cell value .NET | convert raw Excel string to numeric Aspose.Cells | handle non‑numeric cell content C#
+// Title: Read raw scientific notation string from an Excel cell using Aspose.Cells GetStringValue in C#
+// Common Searches: how to get the original scientific notation text of a cell with Aspose.Cells in C# | using GetStringValue to retrieve unformatted cell values in Aspose.Cells | parse a double from a scientific notation string returned by Aspose.Cells | Aspose.Cells C# example for reading cell value without number formatting | extract raw string from Excel cell that contains 1.23E+04 using Aspose.Cells
+// Tags: Aspose.Cells GetStringValue raw string extraction | read scientific notation cell value C# | parse double from unformatted Excel string Aspose | retrieve cell text without formatting Aspose.Cells | handle Excel scientific notation using Aspose.Cells API
 
 using Aspose.Cells;
 using System;
 using System.Globalization;
 using System.IO;
 
-// The example loads an input.xlsx workbook, accesses cell A1 on the first worksheet, retrieves the cell's raw string using GetStringValue (bypassing any number formatting), attempts to parse that string as a double with invariant culture, reports success or failure, and finally saves the workbook to output.xlsx.
+// The sample loads an Excel workbook, accesses a target cell, attempts to read its numeric value directly, and if needed falls back to GetStringValue to obtain the raw scientific notation string, trims it, parses it to a double with invariant culture, and saves the workbook.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists before attempting to load it
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Input file '{inputPath}' not found.");
-            return;
-        }
-
-        Workbook workbook;
         try
         {
-            // Load the workbook from the specified file
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to load workbook: {ex.Message}");
-            return;
-        }
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file '{inputPath}' not found.");
+                return;
+            }
 
-        // Read cell A1
-        Cell cell = sheet.Cells["A1"];
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
+            Worksheet sheet = workbook.Worksheets[0];
 
-        // Retrieve the cell's raw value as a string (without applying any number format)
-        string rawValue = cell.Value?.ToString() ?? string.Empty;
+            // Access the cell that contains a number in scientific notation (e.g., "1.23E+04")
+            Cell cell = sheet.Cells["A1"];
 
-        // Attempt to parse the raw string as a double using invariant culture
-        if (double.TryParse(rawValue, NumberStyles.Float, CultureInfo.InvariantCulture, out double numericValue))
-        {
-            Console.WriteLine($"Parsed numeric value: {numericValue}");
-        }
-        else
-        {
-            Console.WriteLine($"Failed to parse '{rawValue}' as a number.");
-        }
+            double numericValue;
 
-        // Save the workbook (if any modifications were made)
-        try
-        {
+            // Try to obtain the numeric value directly from the cell
+            if (cell.Value is double d)
+            {
+                numericValue = d;
+                Console.WriteLine($"Extracted numeric value: {numericValue}");
+            }
+            else
+            {
+                // Fallback: get the cell's string representation and parse it
+                string rawString = cell.StringValue?.Trim();
+
+                if (double.TryParse(rawString, NumberStyles.Float, CultureInfo.InvariantCulture, out numericValue))
+                {
+                    Console.WriteLine($"Extracted numeric value from string: {numericValue}");
+                }
+                else
+                {
+                    Console.WriteLine($"Unable to parse the string '{rawString}' as a number.");
+                }
+            }
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook if any modifications were made (optional)
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            // Catch any unexpected exceptions and display a friendly message
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

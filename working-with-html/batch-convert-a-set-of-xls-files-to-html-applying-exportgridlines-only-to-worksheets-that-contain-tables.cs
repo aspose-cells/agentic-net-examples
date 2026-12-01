@@ -1,85 +1,110 @@
-// Title: Batch convert multiple XLS workbooks to HTML with grid lines only on worksheets that contain tables using Aspose.Cells for .NET
-// Common Searches: c# aspnet convert all xls files in a folder to html with aspose.cells | how to export gridlines only for sheets that have tables when saving workbook as html using aspose.cells | batch processing excel to html with conditional gridline visibility in c# | aspose.cells htmlsaveoptions exportimagesasbase64 example c#
-// Tags: batch xls to html conversion aspose.cells | conditional worksheet gridlines aspose.cells | detect tables listobjects aspose.cells | htmlsaveoptions embed images base64 c# | c# iterate workbooks save as html aspose
+// Title: Batch convert multiple XLS/XLSX worksheets to individual HTML files with ExportGridLines enabled only for sheets that contain tables using Aspose.Cells for .NET
+// Common Searches: c# batch convert all Excel files in a folder to HTML with Aspose.Cells | export grid lines only for worksheets that have tables when saving to HTML using Aspose.Cells | save each worksheet as a separate HTML file and sanitize sheet name in Aspose.Cells C# | detect ListObjects in a worksheet before HTML export with Aspose.Cells .NET | process both .xls and .xlsx files in bulk to HTML with conditional options
+// Tags: Aspose.Cells bulk workbook to html conversion | ExportGridLines only when worksheet contains ListObjects | Generate separate html per worksheet Aspose.Cells | File-system safe worksheet name for html output | Iterate over .xls and .xlsx files with Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Charts; // Added to resolve Chart related types if present elsewhere
 
 namespace BatchXlsToHtml
 {
-    // The C# program scans a specified input directory for .xls files, loads each workbook with Aspose.Cells, and configures HtmlSaveOptions to embed images as Base64. It iterates through every worksheet, checks the ListObjects collection to determine if a table exists, and sets IsGridlinesVisible accordingly—enabling grid lines only on sheets that contain tables. Each workbook is then saved as an HTML file with the same base name in an output folder, with comprehensive error handling and console logging for batch processing.
+    // The utility validates input and output directories, scans the source folder for .xls and .xlsx workbooks, and processes each file sequentially. For every worksheet it checks for ListObjects (tables) and sets HtmlSaveOptions.ExportGridLines accordingly, exporting only the active sheet to an HTML file. The output filename combines the original workbook name with a sanitized worksheet name to ensure file‑system compatibility. Each worksheet is saved as an individual HTML file in the target folder, and any processing errors are logged to the console.
     class Program
     {
         static void Main(string[] args)
         {
-            // Folder containing the source XLS files
-            string sourceFolder = @"C:\InputXls";
-            // Folder where the HTML files will be saved
-            string outputFolder = @"C:\OutputHtml";
-
-            // Verify source folder exists
-            if (!Directory.Exists(sourceFolder))
+            // Validate arguments
+            if (args.Length < 2)
             {
-                Console.WriteLine($"Source folder does not exist: {sourceFolder}");
+                Console.WriteLine("Usage: BatchXlsToHtml <input_folder> <output_folder>");
                 return;
             }
 
-            // Ensure output directory exists
+            string inputFolder = args[0];
+            string outputFolder = args[1];
+
+            if (!Directory.Exists(inputFolder))
+            {
+                Console.WriteLine($"Input folder does not exist: {inputFolder}");
+                return;
+            }
+
+            // Ensure output folder exists
             Directory.CreateDirectory(outputFolder);
 
-            // Get all .xls files in the source folder (including .xlsx if needed)
-            string[] xlsFiles = Directory.GetFiles(sourceFolder, "*.xls", SearchOption.TopDirectoryOnly);
+            // Get all .xls and .xlsx files
+            string[] xlsFiles = Directory.GetFiles(inputFolder, "*.xls", SearchOption.TopDirectoryOnly);
+            string[] xlsxFiles = Directory.GetFiles(inputFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
+            string[] allFiles = new string[xlsFiles.Length + xlsxFiles.Length];
+            xlsFiles.CopyTo(allFiles, 0);
+            xlsxFiles.CopyTo(allFiles, xlsFiles.Length);
 
-            foreach (string xlsPath in xlsFiles)
+            if (allFiles.Length == 0)
             {
-                // Guard against missing files (should not happen with GetFiles, but added for safety)
-                if (!File.Exists(xlsPath))
-                {
-                    Console.WriteLine($"File not found: {xlsPath}");
-                    continue;
-                }
+                Console.WriteLine("No XLS/XLSX files found in the input folder.");
+                return;
+            }
 
+            foreach (string filePath in allFiles)
+            {
                 try
                 {
-                    // Load the workbook
-                    Workbook workbook = new Workbook(xlsPath);
-
-                    // Prepare HTML save options
-                    HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                    if (!File.Exists(filePath))
                     {
-                        // Export grid lines globally; per‑worksheet visibility will be controlled via IsGridlinesVisible
-                        ExportGridLines = true,
-                        // Embed images as base64 to avoid external files
-                        ExportImagesAsBase64 = true
-                        // Note: SingleFile option is not available in this version of Aspose.Cells
-                    };
-
-                    // Iterate through each worksheet to set grid line visibility based on presence of tables
-                    foreach (Worksheet sheet in workbook.Worksheets)
-                    {
-                        // A worksheet contains tables if its ListObjects collection has any items
-                        bool hasTable = sheet.ListObjects.Count > 0;
-
-                        // Enable grid lines only for worksheets that contain tables
-                        sheet.IsGridlinesVisible = hasTable;
+                        Console.WriteLine($"File not found: {filePath}");
+                        continue;
                     }
 
-                    // Determine output HTML file name (same base name as the XLS file)
-                    string htmlFileName = Path.GetFileNameWithoutExtension(xlsPath) + ".html";
-                    string htmlPath = Path.Combine(outputFolder, htmlFileName);
+                    Console.WriteLine($"Processing file: {Path.GetFileName(filePath)}");
+                    Workbook workbook = new Workbook(filePath);
 
-                    // Save the workbook as HTML using the configured options
-                    workbook.Save(htmlPath, htmlOptions);
-                    Console.WriteLine($"Converted: {xlsPath} -> {htmlPath}");
+                    int sheetCount = workbook.Worksheets.Count;
+                    for (int i = 0; i < sheetCount; i++)
+                    {
+                        Worksheet sheet = workbook.Worksheets[i];
+
+                        // Determine if the worksheet contains any tables (ListObjects)
+                        bool containsTable = sheet.ListObjects.Count > 0;
+
+                        // Configure HTML save options
+                        HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                        {
+                            ExportActiveWorksheetOnly = true,
+                            ExportGridLines = containsTable // Export grid lines only when a table exists
+                        };
+
+                        // Set the active sheet to the one we are exporting
+                        workbook.Worksheets.ActiveSheetIndex = i;
+
+                        // Build output file name: originalname_sheetname.html
+                        string safeSheetName = MakeFileSystemSafe(sheet.Name);
+                        string outputFileName = $"{Path.GetFileNameWithoutExtension(filePath)}_{safeSheetName}.html";
+                        string outputPath = Path.Combine(outputFolder, outputFileName);
+
+                        // Save as HTML
+                        workbook.Save(outputPath, htmlOptions);
+
+                        Console.WriteLine($"  Saved worksheet '{sheet.Name}' to '{outputFileName}' (ExportGridLines={(containsTable ? "true" : "false")})");
+                    }
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error processing file '{xlsPath}': {ex.Message}");
+                    Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
                 }
             }
 
             Console.WriteLine("Batch conversion completed.");
+        }
+
+        // Replaces invalid filename characters with underscores
+        private static string MakeFileSystemSafe(string name)
+        {
+            foreach (char c in Path.GetInvalidFileNameChars())
+            {
+                name = name.Replace(c, '_');
+            }
+            return name;
         }
     }
 }

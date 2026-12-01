@@ -1,12 +1,12 @@
-// Title: Disable gridlines when converting an XLSM workbook to PDF using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export XLSM to PDF without gridlines | How to hide Excel gridlines in PDF output with PdfSaveOptions | C# remove solid gridlines from PDF generated from a macro-enabled workbook | PdfSaveOptions set to hide gridlines in Aspose.Cells PDF conversion | Convert macro-enabled Excel file to PDF without showing gridlines in .NET
-// Tags: Aspose.Cells PDFSaveOptions hide gridlines | XLSM to PDF conversion without gridlines | disable Excel gridlines in PDF export C# | macro workbook PDF export settings Aspose.Cells | gridlines off PDF conversion Aspose.Cells
+// Title: Disable solid gridlines while converting an XLSM workbook to PDF with Aspose.Cells for .NET
+// Common Searches: how to hide gridlines in PDF output when exporting an XLSM file with Aspose.Cells C# | Aspose.Cells C# export XLSM to PDF without showing solid gridlines | PdfSaveOptions to remove gridlines during XLSM to PDF conversion in .NET | disable solid gridlines in PDF generated from an Excel macro-enabled workbook using Aspose.Cells | C# code sample for saving an XLSM workbook as PDF without gridlines using Aspose.Cells
+// Tags: Aspose.Cells PDF export hide gridlines | PdfSaveOptions gridlines disabled | XLSM to PDF conversion without gridlines | .NET workbook save as PDF Aspose.Cells | solid gridlines removal Aspose.Cells PDF
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an XLSM workbook, creates a PdfSaveOptions object (gridlines are disabled by default), and saves the workbook as a PDF, resulting in a PDF file that does not display solid gridlines.
+// The example loads an XLSM workbook, creates a PdfSaveOptions object (gridlines are hidden by default), and saves the workbook as a PDF, demonstrating how to disable solid gridlines during the conversion while handling file existence and exceptions.
 class Program
 {
     static void Main()
@@ -16,26 +16,26 @@ class Program
             const string inputPath = "input.xlsm";
             const string outputPath = "output.pdf";
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
+            // Verify that the input workbook exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
                 return;
             }
 
             // Load the XLSM workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Configure PDF save options (gridlines are disabled by default)
+            // Configure PDF save options (gridlines are hidden by default)
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // Save the workbook as a PDF file
+            // Save the workbook as PDF with the specified options
             workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF saved successfully to '{outputPath}'.");
+            Console.WriteLine($"PDF saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors gracefully
+            // Log any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

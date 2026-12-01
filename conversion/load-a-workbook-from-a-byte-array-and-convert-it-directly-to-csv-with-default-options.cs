@@ -1,28 +1,28 @@
-// Title: Convert an Excel workbook from a byte array to CSV using Aspose.Cells in C#
-// Common Searches: Aspose.Cells convert Excel byte array to CSV in C# without writing to disk | How to load an Excel file from a MemoryStream and export as CSV with Aspose.Cells | C# example for reading .xlsx from byte[] and generating .csv using Aspose.Cells | In‑memory Excel to CSV conversion using Aspose.Cells SaveFormat.Csv | Aspose.Cells C# code to transform workbook loaded from byte[] into CSV stream
-// Tags: Aspose.Cells load workbook from byte array | Aspose.Cells save workbook as CSV | in-memory Excel to CSV conversion C# | Workbook.Save with SaveFormat.Csv | MemoryStream Excel conversion Aspose.Cells
+// Title: Convert an Excel workbook from a byte array to CSV with Aspose.Cells for .NET
+// Common Searches: C# how to load Excel file from byte[] and export to CSV using Aspose.Cells | Aspose.Cells convert in-memory Excel workbook to CSV without saving to disk | example of saving first worksheet as CSV from MemoryStream with Aspose.Cells | byte array to CSV conversion using Aspose.Cells SaveFormat.Csv in .NET | load workbook from byte array and get CSV bytes with Aspose.Cells API
+// Tags: Aspose.Cells load workbook from byte array | Aspose.Cells export worksheet to CSV | C# memory stream Excel to CSV conversion | SaveFormat.Csv usage Aspose.Cells | default CSV options Aspose.Cells conversion
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace ExcelToCsvApp
+namespace WorkbookConversionApp
 {
-    // Loads an Excel workbook from a byte array via a MemoryStream, saves it directly to CSV using Aspose.Cells default settings into another MemoryStream, and returns the CSV data as a byte array.
-    public class ExcelToCsvConverter
+    // The ConvertExcelToCsv method reads an Excel file supplied as a byte array via a MemoryStream, creates an Aspose.Cells Workbook, saves the first worksheet directly to CSV using the default SaveFormat.Csv settings into another MemoryStream, and returns the CSV data as a byte array.
+    public class WorkbookConverter
     {
-        /// <param name="excelBytes">Byte array representing the source Excel file.</param>
-        /// <returns>Byte array containing the generated CSV data.</returns>
-        public static byte[] ConvertToCsv(byte[] excelBytes)
+        /// <param name="excelBytes">The byte array containing the Excel file.</param>
+        /// <returns>A byte array containing the CSV representation of the first worksheet.</returns>
+        public static byte[] ConvertExcelToCsv(byte[] excelBytes)
         {
             try
             {
-                // Load the workbook from the provided byte array using a memory stream.
+                // Load the workbook from the provided byte array.
                 using (var inputStream = new MemoryStream(excelBytes))
                 {
                     var workbook = new Workbook(inputStream);
 
-                    // Save the workbook directly to CSV format into another memory stream.
+                    // Save the first worksheet as CSV into a memory stream.
                     using (var outputStream = new MemoryStream())
                     {
                         workbook.Save(outputStream, SaveFormat.Csv);
@@ -32,7 +32,7 @@ namespace ExcelToCsvApp
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"Error converting Excel to CSV: {ex.Message}");
+                Console.Error.WriteLine($"Error during conversion: {ex.Message}");
                 throw;
             }
         }
@@ -42,38 +42,37 @@ namespace ExcelToCsvApp
     {
         public static void Main(string[] args)
         {
-            // Expect first argument as input Excel file path, second as output CSV path.
-            if (args.Length < 2)
-            {
-                Console.WriteLine("Usage: ExcelToCsvApp <input.xlsx> <output.csv>");
-                return;
-            }
-
-            string inputPath = args[0];
-            string outputPath = args[1];
-
-            // Verify input file exists to prevent FileNotFoundException.
-            if (!File.Exists(inputPath))
-            {
-                Console.Error.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
             try
             {
-                // Read Excel file into byte array.
+                if (args.Length < 2)
+                {
+                    Console.WriteLine("Usage: WorkbookConverter <inputExcelPath> <outputCsvPath>");
+                    return;
+                }
+
+                string inputPath = args[0];
+                string outputPath = args[1];
+
+                // Verify input file exists.
+                if (!File.Exists(inputPath))
+                {
+                    Console.Error.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
+
+                // Read Excel file bytes.
                 byte[] excelBytes = File.ReadAllBytes(inputPath);
 
                 // Convert to CSV.
-                byte[] csvBytes = ExcelToCsvConverter.ConvertToCsv(excelBytes);
+                byte[] csvBytes = WorkbookConverter.ConvertExcelToCsv(excelBytes);
 
-                // Write CSV data to output file.
+                // Write CSV bytes to output file.
                 File.WriteAllBytes(outputPath, csvBytes);
-                Console.WriteLine($"CSV file generated successfully at: {outputPath}");
+                Console.WriteLine($"CSV file saved to: {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"Operation failed: {ex.Message}");
+                Console.Error.WriteLine($"Unhandled exception: {ex.Message}");
             }
         }
     }

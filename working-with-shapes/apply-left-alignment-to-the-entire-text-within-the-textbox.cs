@@ -1,53 +1,50 @@
-// Title: Apply left horizontal alignment to textbox shape text using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that creates a textbox on a worksheet with Aspose.Cells and sets its TextHorizontalAlignment property to Left. | Show how to modify an existing Aspose.Cells workbook to change the horizontal alignment of a textbox's text to left. | Provide a step‑by‑step example that adds a textbox shape, assigns text, and left‑aligns the content using Aspose.Cells for .NET.
-// Common Searches: Aspose.Cells C# left align text inside a textbox shape in Excel | How to set TextHorizontalAlignment to Left for a textbox using Aspose.Cells .NET | C# code to add a textbox to an Excel worksheet and align its text to the left with Aspose.Cells | Changing horizontal alignment of textbox content in an existing workbook with Aspose.Cells for .NET
-// Tags: Aspose.Cells textbox TextHorizontalAlignment left | C# set textbox horizontal alignment Aspose.Cells | Excel shape text alignment Aspose.Cells .NET | Add textbox shape left align text Aspose.Cells | Modify textbox alignment in existing workbook Aspose.Cells
+// Title: How to left‑align text inside a TextBox shape using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set left horizontal alignment for a TextBox shape | apply left alignment to textbox content in an Excel workbook with Aspose.Cells | Aspose.Cells TextHorizontalAlignment property example in C# | auto‑size a TextBox after aligning its text left using Aspose.Cells .NET | left align all text in a worksheet TextBox via Aspose.Cells API
+// Tags: Aspose.Cells TextBox left alignment C# | TextHorizontalAlignment property Aspose.Cells | auto size TextBox content Aspose.Cells | Excel textbox shape alignment .NET | Aspose.Cells shape text formatting
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using Aspose.Cells.Drawing.Texts;
 
-// // Loads or creates an Excel workbook, adds a textbox shape to the first worksheet, sets its text, applies left horizontal alignment via TextHorizontalAlignment, and saves the workbook.
-class Program
+namespace ApplyLeftAlignmentToTextBox
 {
-    static void Main()
+    // The sample creates a new workbook, adds a TextBox shape to the first worksheet, sets sample text, applies left horizontal alignment using the TextHorizontalAlignment property, enables auto‑size for the text body, and saves the file as an XLSX workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Load existing workbook or create a new one if the file is missing.
-            Workbook workbook;
-            if (File.Exists(inputPath))
+            try
             {
-                workbook = new Workbook(inputPath);
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Add a textbox to the worksheet (row, column, width, height)
+                int textboxIndex = worksheet.TextBoxes.Add(2, 1, 160, 200);
+                TextBox textBox = worksheet.TextBoxes[textboxIndex];
+
+                // Set sample text
+                textBox.Text = "This is a sample text that will be left‑aligned inside the textbox.";
+
+                // Apply left alignment to the entire text within the textbox
+                // TextBox inherits from Shape, which provides TextHorizontalAlignment property
+                textBox.TextHorizontalAlignment = TextAlignmentType.Left;
+
+                // Optional: enable auto‑size so the textbox fits its content
+                textBox.TextBody.TextAlignment.AutoSize = true;
+
+                // Save the workbook
+                string outputPath = "LeftAlignedTextBox.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-            else
+            catch (Exception ex)
             {
-                workbook = new Workbook();
-                workbook.Worksheets.Add("Sheet1");
+                Console.WriteLine("An error occurred while applying left alignment to the textbox:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Work with the first worksheet.
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Add a textbox shape (creates a new one each run).
-            // Parameters: upper left row, upper left column, top, left, height, width
-            Shape textbox = sheet.Shapes.AddTextBox(0, 0, 0, 0, 100, 200);
-            textbox.Text = "Sample Text";
-
-            // Apply left alignment to the entire text within the textbox.
-            textbox.TextHorizontalAlignment = TextAlignmentType.Left;
-
-            // Save the workbook.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

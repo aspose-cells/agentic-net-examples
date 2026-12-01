@@ -1,91 +1,80 @@
-// Title: Generate an attendance matrix in an Excel file using indexed smart markers with Aspose.Cells for C#
-// Common Searches: how to fill a multi‑day attendance table in Excel using Aspose.Cells smart markers with index syntax | C# Aspose.Cells WorkbookDesigner populate boolean array columns from a list of objects | using indexed smart markers to map array elements to separate Excel columns in .NET | create attendance report Excel template and bind it to a DataSet with Aspose.Cells | Aspose.Cells smart marker example for dynamic column generation based on array length
-// Tags: smart marker indexing Aspose.Cells C# | populate Excel matrix from boolean array | WorkbookDesigner DataSet binding | attendance report generation Excel | dynamic column mapping with smart markers
+// Title: Create an attendance matrix in Excel using Aspose.Cells smart markers with index syntax in C#
+// Common Searches: C# Aspose.Cells smart markers index syntax example for 2D array | How to generate an attendance report in Excel with Aspose.Cells WorkbookDesigner | Using WorkbookDesigner SetDataSource with a custom matrix object in C# | Fill Excel cells from a two‑dimensional string array using Aspose.Cells | Insert smart markers with row and column placeholders in Aspose.Cells
+// Tags: Aspose.Cells smart markers index syntax | WorkbookDesigner SetDataSource matrix | C# generate attendance report Excel | populate Excel from 2D string array | Excel smart marker placeholders i j
 
 using System;
-using System.Collections.Generic;
-using System.Data;
 using System.IO;
 using Aspose.Cells;
 
-namespace AttendanceSmartMarkerDemo
+// The sample creates a workbook, adds person and day headers, places smart markers that reference a 2‑D string array via index syntax (${i}, ${j}), sets the AttendanceMatrix object as the "Matrix" data source with WorkbookDesigner, processes the markers to fill the attendance values, and saves the file as AttendanceReport.xlsx.
+public class AttendanceMatrix
 {
-    // Represents attendance for a single day.
-    // The sample loads an Excel template that contains indexed smart markers, builds a DataSet with an Attendance table (Day and separate Present columns), converts a list of Attendance objects into rows, assigns the DataSet to WorkbookDesigner, processes the smart markers to expand the matrix, and saves the populated report as a new Excel file.
-    public class Attendance
-    {
-        // Day label (e.g., "2023-09-01").
-        public string Day { get; set; } = string.Empty;
+    // 2‑dimensional array holding attendance status
+    public string[,] Values;
+    public AttendanceMatrix(string[,] values) { Values = values; }
+}
 
-        // Attendance status for each employee (true = present, false = absent).
-        public bool[] Present { get; set; } = Array.Empty<bool>();
-    }
-
-    class Program
+class Program
+{
+    static void Main()
     {
-        static void Main()
+        try
         {
-            try
+            // ---------- Create a new workbook ----------
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // ---------- Define headers ----------
+            string[] persons = { "Alice", "Bob", "Charlie" };
+            string[] days    = { "Mon", "Tue", "Wed" };
+
+            // Top‑left corner label
+            sheet.Cells[0, 0].PutValue("Person/Day");
+
+            // Day headers (first row)
+            for (int j = 0; j < days.Length; j++)
+                sheet.Cells[0, j + 1].PutValue(days[j]);
+
+            // Person names (first column)
+            for (int i = 0; i < persons.Length; i++)
+                sheet.Cells[i + 1, 0].PutValue(persons[i]);
+
+            // ---------- Insert smart markers using index syntax ----------
+            // Each cell in the matrix receives a marker that references the 2‑D array
+            for (int i = 0; i < persons.Length; i++)
             {
-                const string templatePath = "AttendanceTemplate.xlsx";
-                const string outputPath = "AttendanceReport.xlsx";
-
-                // Verify that the template file exists to avoid FileNotFoundException.
-                if (!File.Exists(templatePath))
+                for (int j = 0; j < days.Length; j++)
                 {
-                    Console.WriteLine($"Template file not found: {templatePath}");
-                    return;
+                    // ${i} and ${j} are placeholders for the current row/column index
+                    sheet.Cells[i + 1, j + 1].PutValue("&=Matrix.Values[${i}][${j}]");
                 }
-
-                // Load the Excel template that contains smart markers.
-                Workbook workbook = new Workbook(templatePath);
-
-                // Prepare sample attendance data.
-                var attendanceData = new List<Attendance>
-                {
-                    new Attendance { Day = "2023-09-01", Present = new bool[] { true, false, true } },
-                    new Attendance { Day = "2023-09-02", Present = new bool[] { true, true, true } },
-                    new Attendance { Day = "2023-09-03", Present = new bool[] { false, true, false } },
-                    new Attendance { Day = "2023-09-04", Present = new bool[] { true, true, false } },
-                    new Attendance { Day = "2023-09-05", Present = new bool[] { false, false, true } }
-                };
-
-                // Convert the list to a DataSet because WorkbookDesigner.SetDataSource expects a DataSet.
-                DataSet dataSet = new DataSet();
-                DataTable attendanceTable = new DataTable("Attendance");
-
-                // Define columns: Day and three presence columns (adjust count as needed).
-                attendanceTable.Columns.Add("Day", typeof(string));
-                attendanceTable.Columns.Add("Present0", typeof(bool));
-                attendanceTable.Columns.Add("Present1", typeof(bool));
-                attendanceTable.Columns.Add("Present2", typeof(bool));
-
-                // Populate rows.
-                foreach (var a in attendanceData)
-                {
-                    DataRow row = attendanceTable.NewRow();
-                    row["Day"] = a.Day;
-                    row["Present0"] = a.Present.Length > 0 ? a.Present[0] : false;
-                    row["Present1"] = a.Present.Length > 1 ? a.Present[1] : false;
-                    row["Present2"] = a.Present.Length > 2 ? a.Present[2] : false;
-                    attendanceTable.Rows.Add(row);
-                }
-
-                dataSet.Tables.Add(attendanceTable);
-
-                // Process the smart markers using WorkbookDesigner.
-                WorkbookDesigner designer = new WorkbookDesigner(workbook);
-                designer.SetDataSource(dataSet);
-                designer.Process();
-
-                // Save the filled workbook.
-                workbook.Save(outputPath);
-                Console.WriteLine($"Report generated successfully: {outputPath}");
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+
+            // ---------- Prepare the data source ----------
+            string[,] attendance = new string[persons.Length, days.Length];
+
+            // Sample attendance data
+            attendance[0, 0] = "Present";  attendance[0, 1] = "Absent";   attendance[0, 2] = "Present";
+            attendance[1, 0] = "Absent";   attendance[1, 1] = "Present";  attendance[1, 2] = "Present";
+            attendance[2, 0] = "Present";  attendance[2, 1] = "Present";  attendance[2, 2] = "Absent";
+
+            AttendanceMatrix matrix = new AttendanceMatrix(attendance);
+
+            // ---------- Process smart markers ----------
+            // Use WorkbookDesigner (the correct API for smart markers)
+            WorkbookDesigner designer = new WorkbookDesigner(workbook);
+            // Correct overload: first argument is the name used in the smart marker, second is the data source object
+            designer.SetDataSource("Matrix", matrix);
+            designer.Process();
+
+            // ---------- Save the result ----------
+            string outputPath = "AttendanceReport.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Report saved to {Path.GetFullPath(outputPath)}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

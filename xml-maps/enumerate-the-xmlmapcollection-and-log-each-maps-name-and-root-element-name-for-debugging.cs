@@ -1,67 +1,94 @@
-// Title: List all XML maps in an Excel workbook and print each map’s name and root element using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that opens an .xlsx file with Aspose.Cells, iterates through the workbook's XmlMapCollection, and writes each map’s Name and RootElementName to the console. | Show how to use dynamic binding in C# to safely access the XmlMaps property when the Aspose.Cells version does not expose it directly, including fallback error handling. | Create a robust example that checks for file existence, catches RuntimeBinderException for missing XmlMaps, and logs XML map details for debugging purposes.
-// Common Searches: C# Aspose.Cells how to get list of XML maps from workbook | retrieve XmlMap name and root element using Aspose.Cells .NET | debug xml maps in Excel file with Aspose.Cells dynamic XmlMaps | enumerate XmlMapCollection when XmlMaps property not available in Aspose.Cells | list XML map definitions in an .xlsx using Aspose.Cells API
-// Tags: enumerate xml maps Aspose.Cells | log xml map name root element C# | dynamic access XmlMaps Aspose.Cells | handle RuntimeBinderException Aspose.Cells | debug excel xml maps .NET
+// Title: Enumerate XmlMapCollection and log each XML map’s Name and RootElementName with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells enumerate all XML maps in a workbook and display their names | How to retrieve root element names of XmlMapCollection using Aspose.Cells .NET | Debugging XML maps in an Excel file with Aspose.Cells C# example | List XmlMap names and root elements from a workbook programmatically | Aspose.Cells .NET code to iterate XmlMapCollection for troubleshooting
+// Tags: Aspose.Cells XmlMapCollection iteration | C# retrieve xml map name | Aspose.Cells root element extraction | debugging Excel xml maps .NET | list workbook xml maps programmatically
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, uses dynamic binding to obtain the XmlMapCollection, iterates over each XML map, and writes the map's Name and RootElementName to the console. It includes checks for missing files and graceful handling of versions that lack the XmlMaps property.
-class Program
+namespace XmlMapDebugger
 {
-    static void Main()
+    // The sample loads an existing workbook or creates a new one with a sample XML map, accesses the workbook's XmlMapCollection, iterates through each XmlMap, and writes the map's Name and RootElementName to the console (handling unnamed maps). It then saves the workbook and outputs any errors.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-
-        // Ensure the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Use dynamic to access XmlMaps (available in newer versions)
-            dynamic dynWorkbook = workbook;
-
             try
             {
-                // Retrieve the XML map collection
-                var xmlMaps = dynWorkbook.XmlMaps as System.Collections.IEnumerable;
-
-                if (xmlMaps != null)
+                // Determine the workbook to work with.
+                // If a file path is supplied as the first argument and the file exists, load it.
+                // Otherwise, create a new workbook and add a sample XML map.
+                Workbook workbook;
+                if (args.Length > 0 && File.Exists(args[0]))
                 {
-                    // Enumerate each XML map and output its details
-                    foreach (var map in xmlMaps)
-                    {
-                        // Use dynamic again to access map properties safely
-                        dynamic dynMap = map;
-                        Console.WriteLine($"Map Name: {dynMap.Name}, Root Element: {dynMap.RootElementName}");
-                    }
+                    string inputPath = args[0];
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
                 }
                 else
                 {
-                    Console.WriteLine("No XML maps are attached to this workbook.");
-                }
-            }
-            catch (Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
-            {
-                // XmlMaps property is not available in the referenced Aspose.Cells version
-                Console.WriteLine("The XmlMaps feature is not supported by the current Aspose.Cells version.");
-            }
+                    workbook = new Workbook();
+                    Console.WriteLine("Created a new workbook (no input file supplied).");
 
-            // Uncomment the line below to save any changes made to the workbook
-            // workbook.Save("output.xlsx");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected runtime errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                    // Create a temporary XML file to serve as a sample map.
+                    // The XmlMapCollection.Add method expects a file path, not a raw XML string.
+                    string sampleXml = @"<?xml version=""1.0"" encoding=""utf-8""?>
+<root>
+    <item>
+        <Name>Item1</Name>
+        <Value>100</Value>
+    </item>
+    <item>
+        <Name>Item2</Name>
+        <Value>200</Value>
+    </item>
+</root>";
+
+                    string tempXmlPath = Path.Combine(Path.GetTempPath(), "SampleMap.xml");
+                    File.WriteAllText(tempXmlPath, sampleXml);
+                    Console.WriteLine($"Temporary XML file created at \"{tempXmlPath}\".");
+
+                    // Add the XML map to the workbook.
+                    int mapIndex = workbook.Worksheets.XmlMaps.Add(tempXmlPath);
+                    XmlMap addedMap = workbook.Worksheets.XmlMaps[mapIndex];
+                    addedMap.Name = "SampleMap";
+                    Console.WriteLine($"Added XML map \"{addedMap.Name}\" with root element \"{addedMap.RootElementName}\".");
+                }
+
+                // Retrieve the XmlMapCollection from the workbook.
+                XmlMapCollection xmlMaps = workbook.Worksheets.XmlMaps;
+
+                // Debug output: enumerate each map and log its Name and RootElementName.
+                if (xmlMaps.Count == 0)
+                {
+                    Console.WriteLine("No XML maps are present in the workbook.");
+                }
+                else
+                {
+                    Console.WriteLine($"Found {xmlMaps.Count} XML map(s) in the workbook:");
+                    for (int i = 0; i < xmlMaps.Count; i++)
+                    {
+                        XmlMap map = xmlMaps[i];
+                        // Name may be empty if not explicitly set; handle gracefully.
+                        string mapName = string.IsNullOrEmpty(map.Name) ? "(unnamed)" : map.Name;
+                        string rootName = string.IsNullOrEmpty(map.RootElementName) ? "(no root element)" : map.RootElementName;
+
+                        Console.WriteLine($"  Map #{i + 1}: Name = \"{mapName}\", RootElementName = \"{rootName}\"");
+                    }
+                }
+
+                // Save the workbook so that the added map (if any) can be inspected later.
+                string outputPath = "XmlMapDebugOutput.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Do not hide failures – output full error information.
+                Console.Error.WriteLine("An unexpected error occurred:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

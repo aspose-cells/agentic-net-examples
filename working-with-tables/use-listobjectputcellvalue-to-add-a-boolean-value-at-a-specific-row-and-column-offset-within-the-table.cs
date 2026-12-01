@@ -1,13 +1,13 @@
-// Title: Insert a Boolean flag into a specific row and column of an Aspose.Cells ListObject table with C#
-// AI Prompts: Generate C# code that creates a ListObject, then uses ListObject.PutCellValue to set a true value at row offset 1 and column offset 1. | Show how to add a boolean value to the 'Flag' column of an Aspose.Cells table by specifying row and column offsets. | Provide a C# example that defines a table range, creates a ListObject, and inserts a true flag into a cell using PutCellValue.
-// Common Searches: Aspose.Cells C# put boolean value in ListObject table cell by offset | How to set true flag in a specific column of an Excel table using Aspose.Cells | C# ListObject.PutCellValue row offset column offset example | Insert boolean into Aspose.Cells table without referencing cell address | Add flag column value to Aspose.Cells ListObject programmatically
-// Tags: Aspose.Cells ListObject PutCellValue boolean | C# insert boolean into Excel table cell | row offset column offset Aspose.Cells | populate Flag column ListObject C# | programmatic table data entry Aspose.Cells
+// Title: Insert a Boolean value into a specific row and column of an Aspose.Cells ListObject table using C# PutCellValue
+// Common Searches: how to write true to a ListObject cell by row and column offset in Aspose.Cells C# | Aspose.Cells C# set boolean value in Excel table without using a cell address | using ListObject.PutCellValue to update a flag column in a generated worksheet | add boolean data to a table column in Aspose.Cells workbook programmatically | C# Aspose.Cells example for inserting true into the third data row of a table
+// Tags: Aspose.Cells ListObject PutCellValue example | C# insert boolean into Excel table | zero‑based row offset table cell update | Aspose.Cells write true to table column | programmatic Excel table modification C#
 
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 using System;
+using System.IO;
 
-// Demonstrates creating a workbook, defining a ListObject range, and using ListObject.PutCellValue with row and column offsets to insert a true boolean into the 'Flag' column, then saving the workbook as output.xlsx.
+// The sample creates a new workbook, defines a two‑column ListObject with a header row, and uses ListObject.PutCellValue with zero‑based row and column offsets to write the Boolean value true into the 'Flag' column of the third data row, then saves the workbook as output.xlsx.
 class Program
 {
     static void Main()
@@ -18,43 +18,46 @@ class Program
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate some sample data to define the table range
-            sheet.Cells["A1"].PutValue("ID");   // Header for first column
-            sheet.Cells["B1"].PutValue("Flag"); // Header for second column
+            // Populate sample data that will become the table
+            sheet.Cells["A1"].PutValue("ID");
+            sheet.Cells["B1"].PutValue("Flag");
             sheet.Cells["A2"].PutValue(1);
             sheet.Cells["A3"].PutValue(2);
             sheet.Cells["A4"].PutValue(3);
 
-            // Define the range of the ListObject (table) including headers
-            int firstRow = 0;          // Row index for A1 (zero‑based)
-            int firstColumn = 0;       // Column index for A1
-            int totalRows = 4;         // A1:B4 (including header)
-            int totalColumns = 2;      // Two columns: A and B
+            // Define the range for the ListObject (table) – includes header row
+            int firstRow = 0;          // zero‑based index for row 1 (A1)
+            int firstColumn = 0;       // zero‑based index for column A
+            int totalRows = 4;         // rows A1:B4
+            int totalColumns = 2;      // columns A and B
 
-            // Add the ListObject to the worksheet and give it a name
-            int listObjectIndex = sheet.ListObjects.Add(
-                firstRow,
-                firstColumn,
-                firstRow + totalRows - 1,
-                firstColumn + totalColumns - 1,
-                true);
-
+            // Add the ListObject to the worksheet
+            int listObjectIndex = sheet.ListObjects.Add(firstRow, firstColumn, totalRows, totalColumns, true);
             ListObject table = sheet.ListObjects[listObjectIndex];
             table.DisplayName = "MyTable";
 
             // Add a boolean value using PutCellValue
-            // rowOffset = 1 -> second data row (row 3 in the sheet, because row 0 is header)
-            // columnOffset = 1 -> second column of the table ("Flag")
-            int rowOffset = 1;
-            int columnOffset = 1;
+            // rowOffset: zero‑based offset from the first data row (excluding header)
+            // columnOffset: zero‑based offset within the table columns
+            int rowOffset = 2;      // third data row (row 4 in the sheet)
+            int columnOffset = 1;   // second column of the table ("Flag")
             table.PutCellValue(rowOffset, columnOffset, true);
 
-            // Save the workbook to a file
-            workbook.Save("output.xlsx");
+            // Determine output path and ensure the directory exists
+            string outputPath = "output.xlsx";
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

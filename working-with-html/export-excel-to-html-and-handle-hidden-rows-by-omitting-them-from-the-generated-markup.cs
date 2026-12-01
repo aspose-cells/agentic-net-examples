@@ -1,43 +1,43 @@
-// Title: Convert an Excel .xlsx file to HTML with Aspose.Cells for .NET while excluding hidden rows
-// AI Prompts: Write C# code that loads an .xlsx workbook using Aspose.Cells, removes every row whose IsHidden flag is true, and then saves the workbook as an HTML file with HtmlSaveOptions. | Show how to iterate through a Worksheet in Aspose.Cells, detect hidden rows, delete them from the sheet, and export the cleaned workbook to HTML. | Provide a C# example that verifies the input Excel file, filters out hidden rows, and generates an HTML representation that contains only visible rows using Aspose.Cells.
-// Common Searches: Aspose.Cells .NET export to HTML without hidden rows | C# remove hidden rows before saving Excel as HTML using Aspose.Cells | How to skip hidden rows when converting XLSX to HTML with Aspose.Cells | HtmlSaveOptions hide rows Aspose.Cells .NET example | Convert Excel to HTML and exclude hidden rows programmatically
-// Tags: Aspose.Cells HTML export exclude hidden rows | C# delete hidden rows Aspose.Cells | HtmlSaveOptions usage Aspose.Cells .NET | Excel to HTML conversion Aspose.Cells | Workbook row visibility handling Aspose.Cells
+// Title: Convert an Excel workbook to HTML with Aspose.Cells for .NET while excluding hidden rows
+// Common Searches: Aspose.Cells export Excel to HTML without hidden rows in C# | How to skip hidden rows when saving a workbook as HTML using Aspose.Cells .NET | C# generate HTML from .xlsx and ignore rows that are hidden | Aspose.Cells HtmlSaveOptions hide rows from HTML output | Export Excel to HTML and omit hidden rows programmatically with Aspose.Cells
+// Tags: Aspose.Cells HtmlSaveOptions for HTML export | C# export workbook to HTML excluding hidden rows | HTML conversion of .xlsx with hidden rows omitted | Aspose.Cells generate HTML markup without hidden rows | save Excel as HTML using Aspose.Cells .NET
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The sample loads an input.xlsx workbook, iterates through its rows to delete any that are hidden, configures HtmlSaveOptions, and saves the result as output.html. It demonstrates how to omit hidden rows from the generated HTML markup using Aspose.Cells for .NET.
-class Program
+// The example loads an input.xlsx file into an Aspose.Cells Workbook, uses HtmlSaveOptions (which by default do not export hidden rows), and saves the workbook as output.html. It includes file existence checking and exception handling to ensure a smooth conversion while hidden rows are omitted from the generated HTML markup.
+class ExportExcelToHtml
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.html";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file '{inputPath}' not found.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.html";
-
-            // Ensure the input file exists before attempting to load it
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the existing Excel workbook
+            // Load the Excel workbook from the specified file
             Workbook workbook = new Workbook(inputPath);
 
             // Configure HTML save options
             HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
-            // The ExportHiddenRows property is not available in this version of Aspose.Cells.
-            // Hidden rows will be handled according to the default behavior.
+            // Note: In this version of Aspose.Cells, hidden rows are not exported by default.
+            // If a newer version provides ExportHiddenRows, it can be set here.
 
-            // Save the workbook as an HTML file
+            // Export the workbook to HTML
             workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully saved to {outputPath}");
+            Console.WriteLine($"Workbook successfully saved as HTML to '{outputPath}'.");
         }
         catch (Exception ex)
         {
+            // Handle any runtime errors gracefully
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

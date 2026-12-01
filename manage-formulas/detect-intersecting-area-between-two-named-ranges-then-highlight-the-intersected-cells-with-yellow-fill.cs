@@ -1,14 +1,16 @@
-// Title: Highlight intersecting cells of two named ranges with yellow fill using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# find overlapping cells of two named ranges | how to calculate intersection of named ranges in an Excel workbook with Aspose.Cells | C# code to apply yellow background to intersected range using Aspose.Cells | retrieve worksheet from a named range reference in Aspose.Cells | Aspose.Cells create style with solid fill and apply to a range
-// Tags: named range intersection Aspose.Cells | apply yellow fill style Aspose.Cells | CellArea overlap calculation C# | retrieve worksheet from Name object Aspose.Cells | create solid background style Aspose.Cells | Excel range intersection C#
+// Title: How to highlight the intersecting area of two named ranges with a yellow fill using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# find overlapping cells of two named ranges | C# apply yellow background to intersected range in Excel using Aspose.Cells | How to get intersection of named ranges and style cells with Aspose.Cells .NET | Detect intersecting area of named ranges and set fill color with Aspose.Cells | Calculate CellArea overlap and highlight cells in Aspose.Cells for .NET
+// Tags: named range intersection calculation Aspose.Cells | apply solid yellow fill style Aspose.Cells | CellArea overlap detection C# | highlight intersecting cells Excel Aspose.Cells | programmatic cell styling Aspose.Cells .NET
 
 using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
 using System;
 using System.Drawing;
 using System.IO;
 
-// The example loads an Excel workbook, obtains two named ranges, parses their references into CellArea objects, computes the intersecting rectangle, creates a solid yellow style, applies the style to the intersected cells on the appropriate worksheet, and saves the updated workbook.
+// Alias to avoid conflict with System.Range introduced in C# 8.0
+using AsposeRange = Aspose.Cells.Range;
+
+// The example loads a workbook, retrieves two named ranges, converts them to CellArea objects, computes their overlapping region, creates a solid yellow style, applies the style to each cell in the intersected area, and saves the modified workbook.
 class Program
 {
     static void Main()
@@ -18,107 +20,91 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Verify that the input file exists
+            // Verify that the input workbook exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the workbook from the input file
-            var workbook = new Workbook(inputPath);
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Retrieve the two named ranges from the workbook's Names collection
-            var namedRange1 = workbook.Worksheets.Names["Range1"];
-            var namedRange2 = workbook.Worksheets.Names["Range2"];
+            // Retrieve the two named ranges (ensure the names exist in the workbook)
+            AsposeRange range1 = workbook.Worksheets.GetRangeByName("Range1");
+            AsposeRange range2 = workbook.Worksheets.GetRangeByName("Range2");
 
-            if (namedRange1 == null || namedRange2 == null)
+            if (range1 == null || range2 == null)
             {
-                Console.WriteLine("One or both named ranges were not found.");
+                Console.WriteLine("One or both named ranges (Range1, Range2) were not found.");
                 return;
             }
 
-            // Convert the reference strings of the named ranges into CellArea structures
-            CellArea area1 = GetCellAreaFromName(namedRange1);
-            CellArea area2 = GetCellAreaFromName(namedRange2);
-
-            // Compute the intersecting rectangle
-            int intersectStartRow = Math.Max(area1.StartRow, area2.StartRow);
-            int intersectStartCol = Math.Max(area1.StartColumn, area2.StartColumn);
-            int intersectEndRow   = Math.Min(area1.EndRow,   area2.EndRow);
-            int intersectEndCol   = Math.Min(area1.EndColumn,area2.EndColumn);
-
-            // Verify that an intersection exists
-            if (intersectStartRow <= intersectEndRow && intersectStartCol <= intersectEndCol)
+            // Convert ranges to CellArea objects using FirstRow/FirstColumn and RowCount/ColumnCount
+            CellArea area1 = new CellArea
             {
-                // Get the worksheet that contains the first named range
-                Worksheet worksheet = GetWorksheetFromName(namedRange1, workbook);
+                StartRow = range1.FirstRow,
+                StartColumn = range1.FirstColumn,
+                EndRow = range1.FirstRow + range1.RowCount - 1,
+                EndColumn = range1.FirstColumn + range1.ColumnCount - 1
+            };
 
-                // Create a style with solid yellow fill
+            CellArea area2 = new CellArea
+            {
+                StartRow = range2.FirstRow,
+                StartColumn = range2.FirstColumn,
+                EndRow = range2.FirstRow + range2.RowCount - 1,
+                EndColumn = range2.FirstColumn + range2.ColumnCount - 1
+            };
+
+            // Calculate the intersecting area
+            CellArea intersect = new CellArea
+            {
+                StartRow = Math.Max(area1.StartRow, area2.StartRow),
+                StartColumn = Math.Max(area1.StartColumn, area2.StartColumn),
+                EndRow = Math.Min(area1.EndRow, area2.EndRow),
+                EndColumn = Math.Min(area1.EndColumn, area2.EndColumn)
+            };
+
+            // Verify that an intersection actually exists
+            if (intersect.StartRow <= intersect.EndRow && intersect.StartColumn <= intersect.EndColumn)
+            {
+                // Create a style with yellow fill
                 Style yellowStyle = workbook.CreateStyle();
                 yellowStyle.ForegroundColor = Color.Yellow;
                 yellowStyle.Pattern = BackgroundType.Solid;
 
-                StyleFlag styleFlag = new StyleFlag { CellShading = true };
+                // Assume both ranges are on the same worksheet; use the worksheet of the first range
+                Worksheet sheet = range1.Worksheet;
 
-                // Define the intersecting range and apply the style
-                int rows = intersectEndRow - intersectStartRow + 1;
-                int cols = intersectEndCol - intersectStartCol + 1;
-                AsposeRange intersectRange = worksheet.Cells.CreateRange(intersectStartRow, intersectStartCol, rows, cols);
-                intersectRange.ApplyStyle(yellowStyle, styleFlag);
+                // Apply the yellow style to each cell in the intersected area
+                for (int row = intersect.StartRow; row <= intersect.EndRow; row++)
+                {
+                    for (int col = intersect.StartColumn; col <= intersect.EndColumn; col++)
+                    {
+                        sheet.Cells[row, col].SetStyle(yellowStyle);
+                    }
+                }
             }
             else
             {
                 Console.WriteLine("The named ranges do not intersect.");
             }
 
+            // Ensure the directory for the output file exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
-    }
-
-    // Parses a Name.RefersTo string and returns a CellArea representing the range.
-    private static CellArea GetCellAreaFromName(Name name)
-    {
-        // RefersTo format: SheetName!$A$1:$C$5 (or a single cell)
-        string refersTo = name.RefersTo;
-        int exclPos = refersTo.IndexOf('!');
-        string rangePart = exclPos >= 0 ? refersTo.Substring(exclPos + 1) : refersTo;
-
-        // Remove any leading '$' characters
-        rangePart = rangePart.Replace("$", string.Empty);
-
-        // Split start and end cells
-        string[] cells = rangePart.Split(':');
-        if (cells.Length == 1)
-        {
-            // Single cell range
-            return CellArea.CreateCellArea(cells[0], cells[0]);
-        }
-        else
-        {
-            return CellArea.CreateCellArea(cells[0], cells[1]);
-        }
-    }
-
-    // Retrieves the worksheet referenced by a Name object.
-    private static Worksheet GetWorksheetFromName(Name name, Workbook workbook)
-    {
-        string refersTo = name.RefersTo;
-        int exclPos = refersTo.IndexOf('!');
-        if (exclPos > 0)
-        {
-            string sheetName = refersTo.Substring(0, exclPos);
-            // Trim possible surrounding single quotes
-            sheetName = sheetName.Trim('\'');
-            return workbook.Worksheets[sheetName];
-        }
-        // Fallback to the first worksheet if the sheet name cannot be determined
-        return workbook.Worksheets[0];
     }
 }

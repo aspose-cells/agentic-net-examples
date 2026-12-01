@@ -1,52 +1,50 @@
-// Title: Create a rectangle shape, assign a REPLACE formula linked to cell A1, evaluate it, and save the workbook with Aspose.Cells for .NET
-// AI Prompts: Add a rectangle shape to the first worksheet, set its Text property to =REPLACE(A1,1,5,"Hi"), call workbook.CalculateFormula(), and output the evaluated shape text. | Replace the shape's Text with a SUBSTITUTE formula that changes "World" to "Universe", recalculate the workbook, and display the updated shape text. | After formula evaluation, save the workbook as ShapeReplaceResult.xlsx and print the full file path.
-// Common Searches: how to bind a shape's text to an Excel formula using Aspose.Cells C# | evaluate REPLACE function inside a shape with Aspose.Cells .NET | Aspose.Cells calculate formulas in shapes after adding them | set rectangle shape text to reference cell A1 in C# Aspose.Cells | save workbook after shape formula evaluation Aspose.Cells
-// Tags: add rectangle shape Aspose.Cells C# | shape text REPLACE formula evaluation | calculate workbook formulas Aspose.Cells | save workbook with evaluated shape text .xlsx | link shape text to worksheet cell using formula
+// Title: Create a textbox shape linked to a REPLACE formula and validate its displayed text with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# add textbox shape and bind it to a REPLACE formula | How to show REPLACE function result inside a shape using Aspose.Cells .NET | Verify shape text after calling Workbook.CalculateFormula in C# | Link a shape's text to a cell formula and retrieve the evaluated value with Aspose.Cells | Save workbook with a textbox shape that displays a formula result in Aspose.Cells
+// Tags: textbox shape formula binding Aspose.Cells | shape text REPLACE function .NET | Workbook.CalculateFormula for shapes | validate shape displayed text C# | persist shape formula result in XLSX
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, writes "HelloWorld" to cell A1, adds a rectangle shape, assigns a REPLACE formula to the shape's Text property, forces formula calculation, reads and prints the evaluated shape text, and saves the result as ShapeReplaceResult.xlsx.
-class ShapeReplaceExample
+// The example creates a new workbook, inserts a textbox shape on the first worksheet, assigns a REPLACE formula to the shape's Text property to modify the value in cell A1, recalculates formulas so the shape shows the evaluated result, prints the shape's text to the console for verification, and saves the workbook as an .xlsx file.
+class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Put a sample value in cell A1
+            worksheet.Cells["A1"].PutValue("Hello");
 
-            // Put sample text into cell A1
-            Cell cellA1 = sheet.Cells["A1"];
-            cellA1.PutValue("HelloWorld");
+            // Add a textbox shape to the worksheet
+            // Parameters: upper left row, upper left column, top offset, left offset, width, height
+            // In recent Aspose.Cells versions AddTextBox returns a TextBox object
+            TextBox textBox = worksheet.Shapes.AddTextBox(2, 0, 2, 0, 200, 50);
+            Shape shape = textBox; // Cast to base Shape for further operations
 
-            // Add a rectangle shape to the worksheet
-            // Parameters: upper left row, upper left column, upper left row offset, upper left column offset, lower right row, lower right column offset
-            Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 1, 1, 0, 0, 4, 200);
+            // Link the shape's text to a REPLACE formula that references cell A1
+            // This will replace the first character of "Hello" with "J", resulting in "Jello"
+            shape.Text = "=REPLACE(A1,1,1,\"J\")";
 
-            // Set the shape's text to a REPLACE formula that operates on A1
-            shape.Text = "=REPLACE(A1,1,5,\"Hi\")";
-
-            // Calculate all formulas in the workbook so the shape's text is evaluated
+            // Recalculate formulas so the shape displays the evaluated result
             workbook.CalculateFormula();
 
-            // Retrieve the evaluated text from the shape
-            string shapeText = shape.Text;
-            Console.WriteLine("Shape text after REPLACE: " + shapeText);
+            // Verify that the shape now shows the replaced text
+            Console.WriteLine("Shape text after REPLACE: " + shape.Text);
 
-            // Save the workbook
-            string outputPath = "ShapeReplaceResult.xlsx";
+            // Save the workbook (optional, demonstrates that the shape is persisted)
+            string outputPath = "ShapeReplaceDemo.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine("Workbook saved to " + Path.GetFullPath(outputPath));
+            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("Error: " + ex.Message);
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

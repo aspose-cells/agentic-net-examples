@@ -1,88 +1,56 @@
-// Title: How to replace the source range of a FILTER dynamic array formula and recalculate the workbook using Aspose.Cells in C#
-// Common Searches: aspnet replace source range in Excel FILTER formula using Aspose.Cells | c# update FILTER dynamic array source range and recalculate workbook | programmatically modify FILTER function range with Aspose.Cells .NET | recalculate Excel workbook after changing a formula with Aspose.Cells C# | Aspose.Cells change FILTER formula arguments and refresh results
-// Tags: filter formula source range modification Aspose.Cells | workbook recalculation after formula edit .NET | dynamic array update using Aspose.Cells C# | replace formula substring Aspose.Cells API | excel filter function programmatic change
+// Title: Updating the source range of a FILTER dynamic array formula and recalculating the workbook with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# replace FILTER formula source range | Change array argument of FILTER function in Excel file using Aspose.Cells | Recalculate workbook after modifying dynamic array formula with Aspose.Cells .NET | Update FILTER formula range programmatically in .xlsx using Aspose.Cells | Use Regex to edit Excel formula in Aspose.Cells C#
+// Tags: modify FILTER function array argument Aspose.Cells | recalculate workbook formulas Aspose.Cells .NET | dynamic array formula update Aspose.Cells | regex-based formula editing Aspose.Cells | assign updated formula to cell Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using System.Text.RegularExpressions;
+using Aspose.Cells;
 
-// The example loads an Excel workbook, finds the FILTER dynamic array formula in cell A1, replaces its source range with "D2:D10", triggers a full workbook recalculation to update the array results, and saves the modified file.
-class Program
+// The example loads an existing workbook, locates a cell containing a FILTER dynamic array formula, replaces the first argument (the source range) using a regular expression, writes the updated formula back to the cell, forces a full workbook recalculation to refresh the dynamic array results, and saves the modified file.
+class FilterFormulaUpdater
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        // Load the existing workbook
+        Workbook workbook = new Workbook("input.xlsx");
 
-        try
+        // Access the first worksheet (adjust index or name as needed)
+        Worksheet sheet = workbook.Worksheets[0];
+
+        // Locate the cell that contains the FILTER dynamic array formula.
+        // For this example we assume it is in cell A1.
+        // If the location is unknown, you could iterate through cells and check for "FILTER(" in the formula.
+        Cell filterCell = sheet.Cells["A1"];
+
+        // Ensure the cell actually contains a formula
+        if (filterCell.IsFormula && filterCell.Formula.Contains("FILTER("))
         {
-            // Ensure the input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
-
-            // Load the workbook (no password required)
-            var loadOptions = new LoadOptions();
-            Workbook workbook = new Workbook(inputPath, loadOptions);
-
-            // Get the worksheet that contains the FILTER formula
-            Worksheet sheet = workbook.Worksheets["Sheet1"];
-            if (sheet == null)
-            {
-                Console.WriteLine("Worksheet 'Sheet1' not found.");
-                return;
-            }
-
-            // Locate the cell with the FILTER dynamic array formula (example: A1)
-            Cell filterCell = sheet.Cells["A1"];
-            if (filterCell == null)
-            {
-                Console.WriteLine("Cell A1 not found.");
-                return;
-            }
-
+            // Original formula, e.g., =FILTER(Sheet1!$B$2:$B$10, Sheet1!$C$2:$C$10)
             string originalFormula = filterCell.Formula;
-            if (string.IsNullOrEmpty(originalFormula) ||
-                originalFormula.IndexOf("FILTER(", StringComparison.OrdinalIgnoreCase) < 0)
-            {
-                Console.WriteLine("No FILTER formula found in cell A1.");
-                return;
-            }
 
-            // Define the new source range you want the FILTER to use
-            string newSourceRange = "D2:D10";
+            // Define the new source range you want the FILTER function to use.
+            // Example: change the array argument to Sheet1!$D$2:$D$20
+            string newArrayRange = "Sheet1!$D$2:$D$20";
 
-            // Replace the source range part of the FILTER formula
-            int filterPos = originalFormula.IndexOf("FILTER(", StringComparison.OrdinalIgnoreCase);
-            if (filterPos >= 0)
-            {
-                int openParen = originalFormula.IndexOf('(', filterPos);
-                int firstComma = originalFormula.IndexOf(',', openParen);
-                if (firstComma > openParen)
-                {
-                    string beforeSource = originalFormula.Substring(0, openParen + 1);
-                    string afterSource = originalFormula.Substring(firstComma);
-                    string newFormula = beforeSource + newSourceRange + afterSource;
-                    filterCell.Formula = newFormula;
-                }
-            }
+            // Use a regular expression to replace the first argument of FILTER (the array range)
+            // FILTER\(\s*([^,]+) captures the first argument up to the first comma.
+            string pattern = @"FILTER\(\s*([^,]+)";
+            string replacement = $"FILTER({newArrayRange}";
+            string updatedFormula = Regex.Replace(originalFormula, pattern, replacement, RegexOptions.IgnoreCase);
 
-            // Recalculate the workbook so the dynamic array updates
-            workbook.CalculateFormula();
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            // Apply the updated formula back to the cell
+            filterCell.Formula = updatedFormula;
         }
-        catch (CellsException ex)
+        else
         {
-            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
+            Console.WriteLine("The specified cell does not contain a FILTER formula.");
+            return;
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
-        }
+
+        // Recalculate the workbook so that the dynamic array results are refreshed
+        workbook.CalculateFormula();
+
+        // Save the modified workbook
+        workbook.Save("output.xlsx");
     }
 }

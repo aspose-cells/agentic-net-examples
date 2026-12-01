@@ -1,76 +1,78 @@
-// Title: Apply alternating row colors (banded rows) to an Excel table with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells how to enable banded rows in an Excel ListObject | Set ShowTableStyleRowStripes property using Aspose.Cells .NET | Apply TableStyleMedium2 to a worksheet table with Aspose.Cells | Create an Excel table with alternating row colors in C# | Aspose.Cells example for styling Excel tables with row banding
-// Tags: Aspose.Cells ListObject row banding | C# apply TableStyleMedium2 | Excel table alternating colors Aspose.Cells | Set ShowTableStyleRowStripes in .NET | Create styled ListObject with Aspose.Cells
+// Title: Apply alternating row colors to an Excel table using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells how to add banded rows to an Excel table | set alternating row colors in a ListObject with Aspose.Cells .NET | use TableStyleMedium2 to enable row stripes in Aspose.Cells workbook | Aspose.Cells example for creating a table with row stripe formatting in C#
+// Tags: Aspose.Cells apply table style banded rows | C# ListObject ShowTableStyleRowStripes | TableStyleMedium2 Excel table formatting Aspose | create Excel table with alternating row colors Aspose.Cells | Aspose.Cells .NET row stripe table style
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-// Demonstrates creating a new workbook, populating it with sample data, adding a ListObject (Excel table), assigning a display name, applying the built‑in TableStyleMedium2, enabling row banding via ShowTableStyleRowStripes, and saving the result as AlternatingRowColors.xlsx.
+// The sample creates a new workbook, fills it with data, adds a ListObject covering A1:D10, sets the table's style to TableStyleMedium2, enables row stripe banding via ShowTableStyleRowStripes, and saves the file as AlternatingRows.xlsx.
 class ApplyAlternatingRowColors
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook (lifecycle rule: create)
+            // Create a new workbook.
             Workbook workbook = new Workbook();
 
-            // Access the first worksheet and give it a friendly name
+            // Access the first worksheet.
             Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Data";
 
-            // Populate the worksheet with sample data (header + 100 rows)
-            sheet.Cells["A1"].PutValue("ID");
-            sheet.Cells["B1"].PutValue("Name");
-            sheet.Cells["C1"].PutValue("Score");
-
-            Random rnd = new Random();
-            for (int i = 2; i <= 101; i++) // rows 2‑101 contain data
+            // Populate the worksheet with sample data (10 rows, 4 columns).
+            for (int row = 0; row < 10; row++)
             {
-                sheet.Cells[i, 0].PutValue(i - 1);               // ID
-                sheet.Cells[i, 1].PutValue($"Item {i - 1}");    // Name
-                sheet.Cells[i, 2].PutValue(rnd.Next(0, 100));   // Score
+                if (row == 0) // Header row.
+                {
+                    sheet.Cells[row, 0].PutValue("ID");
+                    sheet.Cells[row, 1].PutValue("Name");
+                    sheet.Cells[row, 2].PutValue("Category");
+                    sheet.Cells[row, 3].PutValue("Amount");
+                }
+                else
+                {
+                    sheet.Cells[row, 0].PutValue(row);                     // ID
+                    sheet.Cells[row, 1].PutValue($"Item {row}");           // Name
+                    sheet.Cells[row, 2].PutValue($"Group {row % 3 + 1}"); // Category
+                    sheet.Cells[row, 3].PutValue(row * 10.5);              // Amount
+                }
             }
 
-            // Define the range that will become a table (ListObject)
-            int totalRows = 101; // header + 100 data rows
-            int totalCols = 3;   // ID, Name, Score
-            CellArea tableArea = new CellArea
-            {
-                StartRow = 0,
-                StartColumn = 0,
-                EndRow = totalRows - 1,
-                EndColumn = totalCols - 1
-            };
+            // Define the range that will become a table (including headers).
+            int firstRow = 0;   // A1
+            int firstColumn = 0;
+            int lastRow = 9;    // Row 10 (0‑based index)
+            int lastColumn = 3; // Column D
 
-            // Add a ListObject (table) to the worksheet
-            int tableIndex = sheet.ListObjects.Add(
-                tableArea.StartRow,
-                tableArea.StartColumn,
-                tableArea.EndRow,
-                tableArea.EndColumn,
-                true);
-
+            // Add a ListObject (table) to the worksheet.
+            int tableIndex = sheet.ListObjects.Add(firstRow, firstColumn, lastRow, lastColumn, true);
             ListObject table = sheet.ListObjects[tableIndex];
 
-            // Set a display name for the table (Name property is not available in this API version)
-            table.DisplayName = "DataTable";
-
-            // Apply a built‑in table style that includes alternating (banded) row colors
+            // Apply a built‑in table style that uses alternating row colors.
             table.TableStyleType = TableStyleType.TableStyleMedium2;
 
-            // Enable row banding (alternating colors)
-            table.ShowTableStyleRowStripes = true;
+            // Enable banded rows (alternating colors) explicitly.
+            table.ShowTableStyleFirstColumn = false;
+            table.ShowTableStyleLastColumn = false;
+            table.ShowTableStyleRowStripes = true;   // ensures alternating row colors
+            table.ShowTableStyleColumnStripes = false;
 
-            // Save the workbook (lifecycle rule: save)
-            string outputPath = "AlternatingRowColors.xlsx";
+            // Determine output path and ensure the directory exists.
+            string outputPath = "AlternatingRows.xlsx";
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook.
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

@@ -1,12 +1,12 @@
-// Title: How to export Excel worksheet comments to HTML with Aspose.Cells using HtmlSaveOptions.IncludeComments in C#
-// Common Searches: C# Aspose.Cells save workbook as HTML with cell comments included | Set HtmlSaveOptions.IncludeComments true to preserve comments in HTML export | Export Excel comments to HTML using Aspose.Cells .NET library | Include worksheet comments when converting Excel to HTML with Aspose.Cells | Aspose.Cells HtmlSaveOptions IncludeComments property example in C#
-// Tags: Aspose.Cells HtmlSaveOptions IncludeComments | export worksheet comments to HTML C# | Excel to HTML conversion with comments Aspose.Cells | C# Aspose.Cells HTML export settings | preserve cell comments in HTML output Aspose.Cells
+// Title: How to include worksheet comments when converting an Excel workbook to HTML with Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells export Excel worksheet comments to HTML | Set HtmlSaveOptions.IncludeComments true example Aspose.Cells | Save Excel file as HTML preserving cell notes using Aspose.Cells .NET | Aspose.Cells HTML conversion include comments option C# code sample | Convert .xlsx to .html with comments using Aspose.Cells library
+// Tags: HtmlSaveOptions IncludeComments property | Excel to HTML conversion preserving comments | Aspose.Cells HTML export settings C# | Workbook save as HTML with cell notes | C# Aspose.Cells preserve worksheet comments
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The example loads an Excel workbook, configures HtmlSaveOptions.IncludeComments = true (when supported), and saves the workbook as an HTML file, ensuring that any worksheet comments are rendered in the generated HTML output.
+// The example loads an Excel workbook, configures HtmlSaveOptions (which includes worksheet comments when IncludeComments is true), and saves the workbook as an HTML file, demonstrating how to retain cell comments in the HTML output while handling missing files and runtime errors.
 class Program
 {
     static void Main()
@@ -16,28 +16,26 @@ class Program
 
         try
         {
-            // Ensure the input file exists; create a simple workbook if it does not.
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                var tempWb = new Workbook();
-                tempWb.Worksheets[0].Cells["A1"].PutValue("Sample Data");
-                tempWb.Save(inputPath);
+                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                return;
             }
 
-            // Load the workbook.
-            var workbook = new Workbook(inputPath);
+            // Load the Excel workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Configure HTML save options.
-            var htmlOptions = new HtmlSaveOptions();
-            // Note: ExportCellComments property is not available in this version of Aspose.Cells.
-            // If comment export is required, use a version that supports the property.
+            // Configure HTML save options (default behavior includes cell comments)
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
 
-            // Save as HTML.
+            // Save the workbook as HTML
             workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully saved as HTML to '{outputPath}'.");
+            Console.WriteLine($"Workbook successfully saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
+            // Handle any unexpected errors gracefully
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

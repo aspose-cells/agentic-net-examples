@@ -1,71 +1,116 @@
-// Title: Generate separate PDF files for each worksheet in an Excel workbook with custom safe filenames using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells export each worksheet to its own PDF file with custom naming | How to split an Excel workbook into multiple PDFs per sheet using Aspose.Cells .NET | Save individual worksheets as PDF with safe file names in C# Aspose.Cells | Aspose.Cells create one‑page‑per‑sheet PDF for each worksheet programmatically | C# generate PDF per Excel sheet and replace invalid filename characters
-// Tags: export worksheet to PDF Aspose.Cells | PdfSaveOptions OnePagePerSheet C# | create single‑sheet workbook Aspose.Cells | sanitize worksheet name for file system C# | split Excel workbook into multiple PDFs
+// Title: Split an Excel workbook into individual PDF files per worksheet with safe filenames using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells export each worksheet to a separate PDF file | How to generate a PDF for every sheet in an Excel workbook using Aspose.Cells .NET | Save Excel worksheets as individual PDFs with custom file names in C# | Aspose.Cells hide other sheets when saving a single worksheet to PDF | Create filesystem‑safe PDF filenames from worksheet names in C#
+// Tags: export worksheet to PDF Aspose.Cells | individual PDF per Excel sheet C# | PdfSaveOptions OnePagePerSheet Aspose.Cells | safe file name generation C# | temporarily hide worksheets Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example loads an Excel workbook, iterates through its worksheets, creates a new single‑sheet workbook for each sheet, applies PdfSaveOptions with OnePagePerSheet enabled, sanitizes the worksheet name to produce a safe file name, and saves each sheet as an individual PDF named "Report_<safeSheetName>.pdf" while handling missing files and runtime exceptions.
-class Program
+namespace SplitPdfPerWorksheet
 {
-    static void Main()
+    // The example loads an Excel workbook, iterates through its worksheets, temporarily hides all non‑target sheets, and saves each visible sheet as a separate PDF using Aspose.Cells. PdfSaveOptions are configured (OnePagePerSheet and PDF/A‑1b compliance) and the output files are named with a filesystem‑safe version of each worksheet's name.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-
-            // Verify that the source file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Validate arguments
+            if (args.Length < 2)
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine("Usage: SplitPdfPerWorksheet <input_excel_path> <output_folder>");
                 return;
             }
 
-            // Load the source Excel workbook
-            Workbook sourceWorkbook = new Workbook(inputPath);
+            string inputExcelPath = args[0];
+            string outputFolder = args[1];
 
-            // Iterate through each worksheet in the source workbook
-            foreach (Worksheet sheet in sourceWorkbook.Worksheets)
+            // Verify input file exists
+            if (!File.Exists(inputExcelPath))
             {
-                // Create a new workbook that will contain only the current worksheet
-                Workbook singleSheetWorkbook = new Workbook();
+                Console.WriteLine($"Error: Input file \"{inputExcelPath}\" does not exist.");
+                return;
+            }
 
-                // Remove the default empty sheet that Aspose.Cells creates
-                singleSheetWorkbook.Worksheets.Clear();
+            // Ensure output folder exists
+            try
+            {
+                Directory.CreateDirectory(outputFolder);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: Could not create output folder \"{outputFolder}\". {ex.Message}");
+                return;
+            }
 
-                // Add a copy of the current worksheet to the new workbook (by name)
-                singleSheetWorkbook.Worksheets.AddCopy(sheet.Name);
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputExcelPath);
 
-                // Set PDF save options (e.g., one page per sheet)
-                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                // Loop through each worksheet and save it as an individual PDF
+                for (int i = 0; i < workbook.Worksheets.Count; i++)
                 {
-                    OnePagePerSheet = true
-                };
+                    Worksheet sheet = workbook.Worksheets[i];
 
-                // Build a safe file name using the worksheet name
-                string safeSheetName = MakeFileNameSafe(sheet.Name);
-                string outputFileName = $"Report_{safeSheetName}.pdf";
+                    // Build a safe file name: replace invalid path characters
+                    string safeSheetName = GetSafeFileName(sheet.Name);
+                    string outputPdfPath = Path.Combine(outputFolder, $"{safeSheetName}.pdf");
 
-                // Save the single‑sheet workbook as a PDF file using the options
-                singleSheetWorkbook.Save(outputFileName, pdfOptions);
+                    // Configure PDF save options (customize as needed)
+                    PdfSaveOptions pdfOptions = new PdfSaveOptions
+                    {
+                        // Example: set compliance level, you can adjust or remove
+                        Compliance = PdfCompliance.PdfA1b,
+                        // Ensure each worksheet is saved on a single page (optional)
+                        OnePagePerSheet = true
+                    };
+
+                    // Save only the current worksheet to PDF
+                    // The Save method with PdfSaveOptions saves the whole workbook,
+                    // so we temporarily hide all other sheets.
+                    HideAllWorksheetsExcept(workbook, i);
+                    workbook.Save(outputPdfPath, pdfOptions);
+                    UnhideAllWorksheets(workbook);
+
+                    Console.WriteLine($"Saved worksheet \"{sheet.Name}\" to \"{outputPdfPath}\"");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
-        catch (Exception ex)
-        {
-            // Log unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
 
-    // Helper method to replace characters that cannot be used in file names
-    static string MakeFileNameSafe(string name)
-    {
-        char[] invalidChars = Path.GetInvalidFileNameChars();
-        foreach (char c in invalidChars)
+        private static void HideAllWorksheetsExcept(Workbook workbook, int visibleSheetIndex)
         {
-            name = name.Replace(c, '_');
+            for (int i = 0; i < workbook.Worksheets.Count; i++)
+            {
+                workbook.Worksheets[i].IsVisible = i == visibleSheetIndex;
+            }
         }
-        return name;
+
+        /// <summary>
+        /// Restores visibility of all worksheets after a single‑sheet PDF export.
+        /// </summary>
+        private static void UnhideAllWorksheets(Workbook workbook)
+        {
+            for (int i = 0; i < workbook.Worksheets.Count; i++)
+            {
+                workbook.Worksheets[i].IsVisible = true;
+            }
+        }
+
+        /// <summary>
+        /// Returns a file‑system safe version of a string by removing or replacing invalid characters.
+        /// </summary>
+        private static string GetSafeFileName(string name)
+        {
+            foreach (char c in Path.GetInvalidFileNameChars())
+            {
+                name = name.Replace(c, '_');
+            }
+            return name;
+        }
     }
 }

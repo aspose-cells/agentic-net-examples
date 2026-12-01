@@ -1,71 +1,48 @@
-// Title: Replace TODAY() formulas with a static snapshot date in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells replace TODAY() function with a fixed DATE value in Excel | How to substitute dynamic TODAY() formulas with a snapshot date using Aspose.Cells | Iterate all cells in a workbook and change TODAY() to DATE(2023,10,20) with Aspose.Cells | Aspose.Cells recalculate formulas after modifying TODAY() to static date | Create Excel file with static date instead of TODAY() using Aspose.Cells .NET
-// Tags: replace TODAY() formula Aspose.Cells | static DATE literal Excel C# | Aspose.Cells calculate formulas after edit | iterate worksheets cells Aspose.Cells | snapshot date substitution Excel formulas
+// Title: How to replace Excel TODAY() formulas with a fixed snapshot date using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# replace TODAY() function with a specific date in an existing workbook | Convert dynamic TODAY() formulas to static dates when processing Excel files with Aspose.Cells | C# code to scan all cells and substitute TODAY() formulas with a snapshot date using Aspose.Cells | Set a fixed date for TODAY() formulas in Excel before saving with Aspose.Cells .NET | Replace volatile date formulas with constant values in Excel via Aspose.Cells API
+// Tags: replace TODAY() formula Aspose.Cells | static date substitution Excel C# | iterate worksheet cells Aspose.Cells | clear cell formula after setting value Aspose | snapshot date replacement Excel workbook
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The example loads an Excel workbook, iterates through every used cell, replaces any formula containing TODAY() with a provided snapshot DateTime, clears the formula to make the cell a constant, and saves the updated file.
+class Program
 {
-    // The example loads an Excel workbook (creating a blank file if missing), defines a snapshot DateTime (2023‑10‑20), iterates through every worksheet and cell, replaces any formula containing the TODAY() function with a DATE(year,month,day) literal based on the snapshot, recalculates all formulas, and saves the modified workbook to a new file.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        // Snapshot date to replace TODAY() with
+        DateTime snapshotDate = new DateTime(2023, 10, 1); // <-- set your snapshot date here
+
+        // Load the workbook (lifecycle rule)
+        Workbook workbook = new Workbook("input.xlsx");
+
+        // Iterate through all worksheets
+        foreach (Worksheet sheet in workbook.Worksheets)
         {
-            try
+            // Determine the used range
+            int maxRow = sheet.Cells.MaxDataRow;
+            int maxCol = sheet.Cells.MaxDataColumn;
+
+            // Scan each cell in the used range
+            for (int row = 0; row <= maxRow; row++)
             {
-                string inputPath = "input.xlsx";
-                string outputPath = "output.xlsx";
-
-                // Ensure the input file exists; create a blank workbook if it does not.
-                if (!File.Exists(inputPath))
+                for (int col = 0; col <= maxCol; col++)
                 {
-                    Console.WriteLine($"Input file '{inputPath}' not found. Creating a new workbook.");
-                    var tempWorkbook = new Workbook();
-                    tempWorkbook.Save(inputPath);
-                }
+                    Cell cell = sheet.Cells[row, col];
 
-                // Load the workbook.
-                Workbook workbook = new Workbook(inputPath);
-
-                // Snapshot date to replace TODAY().
-                DateTime snapshotDate = new DateTime(2023, 10, 20);
-                string dateLiteral = $"DATE({snapshotDate.Year},{snapshotDate.Month},{snapshotDate.Day})";
-
-                // Iterate through all worksheets and cells.
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    Cells cells = sheet.Cells;
-                    int maxRow = cells.MaxDataRow;
-                    int maxCol = cells.MaxDataColumn;
-
-                    for (int row = 0; row <= maxRow; row++)
+                    // Check if the cell contains a formula with TODAY()
+                    if (cell.IsFormula && cell.Formula.IndexOf("TODAY()", StringComparison.OrdinalIgnoreCase) >= 0)
                     {
-                        for (int col = 0; col <= maxCol; col++)
-                        {
-                            Cell cell = cells[row, col];
-                            if (!string.IsNullOrEmpty(cell.Formula) && cell.Formula.Contains("TODAY()"))
-                            {
-                                // Replace TODAY() with the static DATE literal.
-                                string newFormula = cell.Formula.Replace("TODAY()", dateLiteral);
-                                cell.Formula = newFormula;
-                            }
-                        }
+                        // Replace the formula with the static snapshot date
+                        cell.PutValue(snapshotDate);
+                        // Clear the formula to make it a constant value
+                        cell.Formula = string.Empty;
                     }
                 }
-
-                // Recalculate all formulas.
-                workbook.CalculateFormula();
-
-                // Save the modified workbook.
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
             }
         }
+
+        // Save the modified workbook (lifecycle rule)
+        workbook.Save("output.xlsx");
     }
 }

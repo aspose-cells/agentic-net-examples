@@ -1,98 +1,100 @@
-// Title: Measure memory usage of Worksheet PageSetup cloning versus manual property assignment for 50 sheets with Aspose.Cells for .NET
-// Common Searches: how to benchmark memory usage when copying worksheet page setup in Aspose.Cells C# | Aspose.Cells compare PageSetup.Copy and manual property setting memory impact for many sheets | C# example to profile memory consumption of adding 50 worksheets with page setup duplication | best practice for using GC.GetTotalMemory to evaluate page setup cloning performance | measure memory differences between PageSetup.Copy and individual property assignments in Aspose.Cells
-// Tags: worksheet page setup copy performance | page setup property assignment impact | Aspose.Cells page setup duplication benchmark | GC.GetTotalMemory profiling Aspose.Cells worksheets | CopyOptions usage with PageSetup cloning
+// Title: Measure memory usage of cloning PageSetup versus setting properties for 50 worksheets in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# benchmark memory usage when copying PageSetup to many worksheets | How to compare memory impact of PageSetup.Clone versus manual property setting in .NET | Measure GC total memory for PageSetup cloning across 50 worksheets using Aspose.Cells | Performance test for setting worksheet page orientation and print area programmatically in C# | Memory consumption differences between PageSetup copy helper method and direct assignments in Aspose.Cells
+// Tags: page setup cloning memory benchmark | worksheet page setup property assignment performance | Aspose.Cells memory usage comparison | GC total memory measurement for workbook | copy page setup helper method vs manual set
 
 using System;
 using Aspose.Cells;
 
-// The sample creates a template worksheet with custom page setup settings, then benchmarks memory consumption for adding 50 worksheets by either cloning the PageSetup via the Copy method with default CopyOptions or by assigning each PageSetup property individually. It forces garbage collection before and after each operation, uses GC.GetTotalMemory to capture memory deltas, and outputs the memory differences.
-class PageSetupBenchmark
+namespace AsposeCellsExamples
 {
-    static void Main()
+    // The example creates a template worksheet with specific PageSetup settings, then measures memory consumption when cloning those settings to 49 additional worksheets versus assigning the same properties individually on each of 50 worksheets, reporting the bytes used by each approach.
+    class PageSetupBenchmark
     {
-        try
+        static void Main()
         {
-            // Prepare a source worksheet with custom page setup settings
-            Workbook sourceWb = new Workbook();
-            Worksheet sourceWs = sourceWb.Worksheets[0];
-            sourceWs.Name = "Template";
-            sourceWs.PageSetup.Orientation = PageOrientationType.Landscape;
-            sourceWs.PageSetup.PaperSize = PaperSizeType.PaperA4;
-            sourceWs.PageSetup.FitToPagesWide = 1;
-            sourceWs.PageSetup.FitToPagesTall = 1;
-            sourceWs.PageSetup.PrintArea = "A1:D20";
+            try
+            {
+                // Create a workbook with a template worksheet
+                Workbook wb = new Workbook();
+                Worksheet templateSheet = wb.Worksheets[0];
 
-            // Benchmark cloning (Copy) of PageSetup for 50 worksheets
-            long memoryClone = BenchmarkClone(sourceWs);
-            // Benchmark direct property assignment for 50 worksheets
-            long memoryDirect = BenchmarkDirectAssign(sourceWs);
+                // Configure page setup on the template sheet
+                templateSheet.PageSetup.Orientation = PageOrientationType.Landscape;
+                templateSheet.PageSetup.PaperSize = PaperSizeType.PaperA4;
+                templateSheet.PageSetup.FitToPagesWide = 1;
+                templateSheet.PageSetup.FitToPagesTall = 0;
+                templateSheet.PageSetup.PrintArea = "A1:D20";
 
-            Console.WriteLine($"Memory used after cloning PageSetup for 50 sheets: {memoryClone:N0} bytes");
-            Console.WriteLine($"Memory used after direct property assignment for 50 sheets: {memoryDirect:N0} bytes");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
-    }
+                const int sheetCount = 50;
 
-    // Creates a new workbook, adds 50 worksheets and copies the PageSetup using the Copy method.
-    // Returns the memory usage after the operation.
-    private static long BenchmarkClone(Worksheet template)
-    {
-        // Force garbage collection and get baseline memory
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
-        long before = GC.GetTotalMemory(true);
+                // ---------- Approach 1: Clone (copy) PageSetup object ----------
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                long memBeforeClone = GC.GetTotalMemory(true);
 
-        Workbook wb = new Workbook();
-        // Remove the default sheet (we will add our own)
-        wb.Worksheets.Clear();
+                // Add worksheets and copy page setup from the template
+                for (int i = 1; i < sheetCount; i++)
+                {
+                    // Worksheets.Add() may return an index (int) depending on the Aspose.Cells version.
+                    // Retrieve the newly added worksheet via its index.
+                    int newIndex = wb.Worksheets.Add();
+                    Worksheet ws = wb.Worksheets[newIndex];
+                    CopyPageSetup(templateSheet.PageSetup, ws.PageSetup);
+                }
 
-        // Prepare copy options (default settings)
-        CopyOptions copyOptions = new CopyOptions();
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                long memAfterClone = GC.GetTotalMemory(true);
+                long memUsedClone = memAfterClone - memBeforeClone;
 
-        for (int i = 0; i < 50; i++)
-        {
-            Worksheet ws = wb.Worksheets.Add($"Sheet_{i + 1}");
-            // Clone the PageSetup from the template worksheet
-            ws.PageSetup.Copy(template.PageSetup, copyOptions);
-        }
+                // ---------- Approach 2: Direct property assignment ----------
+                Workbook wbDirect = new Workbook();
 
-        // Force garbage collection again and measure memory
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
-        long after = GC.GetTotalMemory(true);
-        return after - before;
-    }
+                // Ensure the workbook has the required number of worksheets
+                for (int i = 1; i < sheetCount; i++)
+                {
+                    wbDirect.Worksheets.Add();
+                }
 
-    // Creates a new workbook, adds 50 worksheets and assigns each PageSetup property individually.
-    // Returns the memory usage after the operation.
-    private static long BenchmarkDirectAssign(Worksheet template)
-    {
-        // Force garbage collection and get baseline memory
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
-        long before = GC.GetTotalMemory(true);
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                long memBeforeDirect = GC.GetTotalMemory(true);
 
-        Workbook wb = new Workbook();
-        wb.Worksheets.Clear();
+                // Set page‑setup properties on each worksheet individually
+                for (int i = 0; i < sheetCount; i++)
+                {
+                    Worksheet ws = wbDirect.Worksheets[i];
+                    ws.PageSetup.Orientation = PageOrientationType.Landscape;
+                    ws.PageSetup.PaperSize = PaperSizeType.PaperA4;
+                    ws.PageSetup.FitToPagesWide = 1;
+                    ws.PageSetup.FitToPagesTall = 0;
+                    ws.PageSetup.PrintArea = "A1:D20";
+                }
 
-        for (int i = 0; i < 50; i++)
-        {
-            Worksheet ws = wb.Worksheets.Add($"Sheet_{i + 1}");
-            // Directly assign each property from the template
-            ws.PageSetup.Orientation = template.PageSetup.Orientation;
-            ws.PageSetup.PaperSize = template.PageSetup.PaperSize;
-            ws.PageSetup.FitToPagesWide = template.PageSetup.FitToPagesWide;
-            ws.PageSetup.FitToPagesTall = template.PageSetup.FitToPagesTall;
-            ws.PageSetup.PrintArea = template.PageSetup.PrintArea;
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                long memAfterDirect = GC.GetTotalMemory(true);
+                long memUsedDirect = memAfterDirect - memBeforeDirect;
+
+                // Output results
+                Console.WriteLine("Memory used with cloning (copy): {0} bytes", memUsedClone);
+                Console.WriteLine("Memory used with direct assignment: {0} bytes", memUsedDirect);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred: " + ex.Message);
+            }
         }
 
-        // Force garbage collection again and measure memory
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
-        long after = GC.GetTotalMemory(true);
-        return after - before;
+        // Helper method to copy relevant PageSetup properties from source to destination
+        private static void CopyPageSetup(PageSetup src, PageSetup dest)
+        {
+            dest.Orientation = src.Orientation;
+            dest.PaperSize = src.PaperSize;
+            dest.FitToPagesWide = src.FitToPagesWide;
+            dest.FitToPagesTall = src.FitToPagesTall;
+            dest.PrintArea = src.PrintArea;
+            // Extend this method if additional properties need to be copied
+        }
     }
 }

@@ -1,55 +1,58 @@
-// Title: Delete a specific PivotTable from an Excel worksheet with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# remove pivot table by object reference | Delete PivotTable named "PivotTable1" from a worksheet using Aspose.Cells | How to programmatically remove a pivot table from an Excel file in .NET | C# code to delete a specific pivot table in a workbook with Aspose.Cells | Remove pivot table from the first worksheet and save the workbook using Aspose.Cells
-// Tags: Aspose.Cells PivotTables.Remove usage | C# delete specific pivot table | Excel workbook pivot table removal .NET | pivot table deletion via object reference | Aspose.Cells delete pivot table from worksheet
+// Title: How to delete a specific PivotTable from an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# remove a pivot table by object reference | Delete a particular PivotTable from a worksheet with Aspose.Cells .NET | C# code to remove the first PivotTable in an Excel file using Aspose.Cells | Worksheet.PivotTables.Remove method example in Aspose.Cells | Programmatically delete a pivot table in an .xlsx file using Aspose.Cells
+// Tags: Aspose.Cells PivotTables.Remove method | C# delete pivot table from .xlsx | remove specific PivotTable object Aspose.Cells | Excel worksheet pivot table deletion .NET | programmatic pivot table removal Aspose.Cells
 
-using Aspose.Cells;
-using Aspose.Cells.Pivot;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Pivot;
 
-// The example loads an existing Excel workbook, checks for a pivot table named "PivotTable1" on the first worksheet, removes that PivotTable using the Worksheet.PivotTables.Remove method, and saves the updated workbook to a new file.
+// The example loads an existing workbook, checks for a worksheet named "Sheet1" and ensures it contains at least one pivot table, then retrieves the first PivotTable object and removes it with worksheet.PivotTables.Remove before saving the updated file.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Get the target worksheet (by name or index)
+            Worksheet worksheet = workbook.Worksheets["Sheet1"];
+            if (worksheet == null)
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found. Operation aborted.");
+                Console.WriteLine("Error: Worksheet \"Sheet1\" not found.");
                 return;
             }
 
-            // Load the workbook containing the pivot table
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index or name as needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Retrieve the pivot table by name; ensure it exists before removal
-            PivotTable pivot = sheet.PivotTables["PivotTable1"];
-            if (pivot == null)
+            // Ensure there is at least one pivot table
+            if (worksheet.PivotTables.Count == 0)
             {
-                Console.WriteLine("Pivot table \"PivotTable1\" not found. No action taken.");
+                Console.WriteLine("No pivot tables found in the worksheet.");
+                return;
             }
-            else
-            {
-                // Remove the pivot table from the worksheet
-                sheet.PivotTables.Remove(pivot);
-                Console.WriteLine("Pivot table \"PivotTable1\" removed successfully.");
-            }
+
+            // Retrieve the first pivot table and remove it
+            PivotTable pivotTable = worksheet.PivotTables[0];
+            worksheet.PivotTables.Remove(pivotTable);
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved as \"{outputPath}\".");
+            Console.WriteLine($"Pivot table removed successfully. Output saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors and display a friendly message
+            // Catch any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

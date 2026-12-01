@@ -1,56 +1,80 @@
-// Title: Set column B to currency format "#,##0.00" in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells how to apply "#,##0.00" numeric format to a column | format Excel cells as currency with thousands separator using Aspose.Cells .NET | apply custom number format to specific cells in a workbook with Aspose.Cells C# | set cell style Custom property for currency display in Aspose.Cells | save modified Excel file after applying numeric format with Aspose.Cells in C#
-// Tags: Aspose.Cells set custom numeric format C# | apply currency number format Excel column .NET | cell style Custom property Aspose.Cells | format column B as currency Aspose.Cells | save workbook after style changes Aspose.Cells
+// Title: How to format an Excel cell as currency with the '#,##0.00' custom numeric format using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set custom numeric format for a cell | display currency in Excel workbook using '#,##0.00' with Aspose.Cells | apply number style to a specific cell in .NET Excel file | format cell value as currency programmatically with Aspose.Cells | C# example of setting custom number format in Excel worksheet
+// Tags: Aspose.Cells cell number format customization | currency display format '#,##0.00' in Excel via .NET | programmatic cell style application Aspose.Cells | Excel worksheet cell formatting C# Aspose | set custom number pattern for Excel cell using Aspose
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an existing Excel file with Aspose.Cells, iterates over the first ten rows of column B, assigns the custom numeric format "#,##0.00" to each cell's style to show currency with thousands separators and two decimal places, and then saves the workbook to a new file while handling potential Aspose.Cells and generic exceptions.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example creates a workbook, writes a numeric value to cell A1, retrieves its style, assigns the custom numeric format '#,##0.00' to display the value as currency, reapplies the style, and saves the file as output.xlsx.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists before attempting to load it.
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook. If the file is password‑protected, a CellsException will be thrown.
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet.
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Apply the numeric format '#,##0.00' to column B (index 1), rows 1‑10.
-            for (int row = 0; row < 10; row++)
+            try
             {
-                Cell cell = sheet.Cells[row, 1]; // Column B
-                Style style = cell.GetStyle();
-                style.Custom = "#,##0.00";      // Numeric format with thousands separator and two decimals
-                cell.SetStyle(style);
-            }
+                // Create a new workbook (or load an existing one if needed)
+                Workbook workbook = CreateWorkbook();
 
-            // Save the modified workbook.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Put a sample numeric value into cell A1
+                Cell cell = sheet.Cells["A1"];
+                cell.PutValue(1234.56);
+
+                // Retrieve the cell's current style
+                Style style = cell.GetStyle();
+
+                // Set a custom numeric format to display currency values
+                style.Custom = "#,##0.00";
+
+                // Apply the updated style back to the cell
+                cell.SetStyle(style);
+
+                // Save the workbook to the specified file
+                SaveWorkbook(workbook, "output.xlsx");
+                Console.WriteLine("Workbook saved successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
-        catch (CellsException ex)
+
+        // Creates a new workbook; replace with loading logic if a template file is required
+        private static Workbook CreateWorkbook()
         {
-            // Handles errors such as missing password, corrupted file, etc.
-            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
+            // Example of loading a template if it exists:
+            // string templatePath = "template.xlsx";
+            // if (File.Exists(templatePath))
+            //     return new Workbook(templatePath);
+            // else
+            //     return new Workbook();
+
+            return new Workbook();
         }
-        catch (Exception ex)
+
+        // Saves the workbook to the given path, ensuring the directory exists
+        private static void SaveWorkbook(Workbook workbook, string filePath)
         {
-            // Handles any other unexpected errors.
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            try
+            {
+                string directory = Path.GetDirectoryName(filePath);
+                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+                {
+                    Directory.CreateDirectory(directory);
+                }
+
+                workbook.Save(filePath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+                throw;
+            }
         }
     }
 }

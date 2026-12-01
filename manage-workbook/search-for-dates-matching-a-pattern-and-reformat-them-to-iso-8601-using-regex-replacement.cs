@@ -1,71 +1,55 @@
-// Title: Replace dd/MM/yyyy and dd-MM-yyyy strings with ISO 8601 (yyyy‑MM‑dd) in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: how to convert date strings dd/MM/yyyy to yyyy-MM-dd in an Excel file with Aspose.Cells C# | using regular expressions to reformat dates in Excel cells via Aspose.Cells .NET | iterate over used range and update string cells to ISO 8601 format with Aspose.Cells | replace date patterns in worksheet cells using Aspose.Cells and Regex in C# | convert mixed date formats to ISO 8601 in an .xlsx using Aspose.Cells library
-// Tags: regex date reformatting Aspose.Cells | replace string cell values Excel .NET | maxdisplayrange iteration Aspose.Cells | ISO 8601 conversion Excel workbook C# | handle varied date patterns Aspose.Cells
+// Title: Replace MM/dd/yyyy strings with ISO 8601 (yyyy-MM-dd) in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells replace date strings in Excel cells using regex | How to convert MM/dd/yyyy text to yyyy-MM-dd in an Excel file with Aspose.Cells | Iterate over used range and update string cells in an Aspose.Cells workbook | Regex pattern for reformatting dates in Aspose.Cells C# example | Save modified workbook after date format conversion with Aspose.Cells
+// Tags: regex date reformat Aspose.Cells C# | replace string cell values Aspose.Cells | iterate used range worksheets Aspose.Cells | convert MMddyyyy to ISO8601 Excel Aspose.Cells | save workbook after cell updates Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
 using System.Text.RegularExpressions;
+using Aspose.Cells;
 
-// The example loads an input.xlsx workbook with Aspose.Cells, scans the used range of the first worksheet, uses a regular expression to find dates in dd/MM/yyyy or dd‑MM‑yyyy format, converts each match to ISO 8601 (yyyy‑MM‑dd) via DateTime, updates the cell only when a change occurs, and saves the modified workbook as output.xlsx.
+// The example loads an Excel file with Aspose.Cells, scans each worksheet's used range, and uses a regular expression to transform text dates from MM/dd/yyyy to ISO 8601 (yyyy-MM-dd) in string cells, then saves the updated workbook to a new file.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
         try
         {
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
+
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Regex pattern for dates in MM/dd/yyyy format and ISO 8601 replacement
+            string pattern = @"\b(\d{2})/(\d{2})/(\d{4})\b";
+            string replacement = "$3-$1-$2";
 
-            // Regex pattern to match dates like dd/MM/yyyy or dd-MM-yyyy
-            string pattern = @"\b(?<day>\d{2})[\/\-](?<month>\d{2})[\/\-](?<year>\d{4})\b";
-
-            // Get the used range of the worksheet (fully qualified to avoid ambiguity)
-            Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
-            int startRow = usedRange.FirstRow;
-            int endRow = startRow + usedRange.RowCount - 1;
-            int startCol = usedRange.FirstColumn;
-            int endCol = startCol + usedRange.ColumnCount - 1;
-
-            // Iterate through each cell in the used range
-            for (int row = startRow; row <= endRow; row++)
+            // Iterate through all worksheets
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                for (int col = startCol; col <= endCol; col++)
+                // Get the used range of the worksheet
+                Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
+
+                // Iterate through each cell in the used range
+                foreach (Cell cell in usedRange)
                 {
-                    Cell cell = sheet.Cells[row, col];
-
-                    // Process only string cells
-                    if (cell.Type == CellValueType.IsString && !string.IsNullOrEmpty(cell.StringValue))
+                    // Process only cells that contain string values
+                    if (cell.Type == CellValueType.IsString)
                     {
-                        string originalText = cell.StringValue;
-
-                        // Replace matched dates with ISO 8601 format (yyyy-MM-dd)
-                        string newText = Regex.Replace(originalText, pattern, match =>
+                        string original = cell.StringValue;
+                        // Perform regex replacement
+                        string updated = Regex.Replace(original, pattern, replacement);
+                        // If a change occurred, write the new value back to the cell
+                        if (!original.Equals(updated, StringComparison.Ordinal))
                         {
-                            int day = int.Parse(match.Groups["day"].Value);
-                            int month = int.Parse(match.Groups["month"].Value);
-                            int year = int.Parse(match.Groups["year"].Value);
-                            DateTime dt = new DateTime(year, month, day);
-                            return dt.ToString("yyyy-MM-dd");
-                        });
-
-                        // Update the cell only if a replacement occurred
-                        if (!newText.Equals(originalText))
-                        {
-                            cell.PutValue(newText);
+                            cell.PutValue(updated);
                         }
                     }
                 }
@@ -77,6 +61,7 @@ class Program
         }
         catch (Exception ex)
         {
+            // Log unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

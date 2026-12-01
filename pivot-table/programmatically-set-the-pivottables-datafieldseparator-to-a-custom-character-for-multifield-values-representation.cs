@@ -1,81 +1,100 @@
-// Title: Set a custom DataFieldSeparator for an Aspose.Cells PivotTable in C#
-// AI Prompts: Generate an Excel workbook with Aspose.Cells, add a PivotTable, and assign a semicolon as the DataFieldSeparator using C#. | Modify an existing PivotTable in a .NET workbook to use a pipe (|) as the multi‑field value delimiter via the DataFieldSeparator property. | Create a PivotTable with Aspose.Cells and configure the DataFieldSeparator to a custom character for combined data fields in C#.
-// Common Searches: Aspose.Cells C# how to change the DataFieldSeparator of a PivotTable | custom delimiter for combined data fields in Aspose.Cells PivotTable | set pipe character as pivot table data field separator using Aspose.Cells .NET | example of configuring PivotTable.DataFieldSeparator property in C# | multi‑field value separator in generated Excel pivot table with Aspose.Cells
-// Tags: Aspose.Cells PivotTable DataFieldSeparator property | C# set custom pivot table delimiter | Excel pivot table multi-field separator Aspose.Cells | programmatic pivot table delimiter .NET | custom data field separator for Aspose.Cells PivotTable
+// Title: How to customize the DataFieldSeparator of an Aspose.Cells PivotTable in C# (.NET)
+// Common Searches: C# Aspose.Cells set custom DataFieldSeparator for Excel pivot tables | Change delimiter between multiple data fields in a PivotTable using Aspose.Cells .NET | Programmatically define pivot table data field separator character with Aspose.Cells | Aspose.Cells example for customizing multi‑field separator in a pivot table | Set custom separator for PivotTable data values in C# using Aspose.Cells
+// Tags: Aspose.Cells PivotTable DataFieldSeparator property | C# custom pivot table data field delimiter | Excel pivot table multi‑field separator .NET | programmatic pivot table formatting Aspose.Cells | set pivot table value separator C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-// Demonstrates creating a workbook, adding a PivotTable, and setting the PivotTable.DataFieldSeparator property to a custom character before saving the file.
-class Program
+namespace PivotTableDataFieldSeparatorDemo
 {
-    static void Main()
+    // The example creates a new workbook, populates it with fruit, year, amount, and quantity data, adds a PivotTable on Sheet1, demonstrates how to set the PivotTable.DataFieldSeparator property to a custom character for separating multiple data field values, refreshes and calculates the pivot, applies a medium built‑in style, and saves the workbook as PivotTable_DataFieldSeparator.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // Path to the output file
+                string outputPath = "PivotTable_DataFieldSeparator.xlsx";
 
-            // Populate sample data for the pivot table (range A1:D6)
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("SubCategory");
-            sheet.Cells["C1"].PutValue("Region");
-            sheet.Cells["D1"].PutValue("Sales");
+                // Create a new workbook
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            sheet.Cells["A2"].PutValue("Beverages");
-            sheet.Cells["B2"].PutValue("Tea");
-            sheet.Cells["C2"].PutValue("North");
-            sheet.Cells["D2"].PutValue(1200);
+                // -------------------------------------------------
+                // Populate sample data for the pivot table
+                // -------------------------------------------------
+                // Header row
+                cells["A1"].Value = "Fruit";
+                cells["B1"].Value = "Year";
+                cells["C1"].Value = "Amount";
+                cells["D1"].Value = "Quantity";
 
-            sheet.Cells["A3"].PutValue("Beverages");
-            sheet.Cells["B3"].PutValue("Coffee");
-            sheet.Cells["C3"].PutValue("South");
-            sheet.Cells["D3"].PutValue(1500);
+                // Sample rows
+                string[] fruits = { "Apple", "Banana", "Cherry", "Apple", "Banana", "Cherry" };
+                int[] years = { 2020, 2020, 2020, 2021, 2021, 2021 };
+                double[] amounts = { 120, 150, 180, 130, 160, 190 };
+                int[] quantities = { 10, 15, 20, 12, 16, 22 };
 
-            sheet.Cells["A4"].PutValue("Food");
-            sheet.Cells["B4"].PutValue("Bread");
-            sheet.Cells["C4"].PutValue("North");
-            sheet.Cells["D4"].PutValue(800);
+                for (int i = 0; i < fruits.Length; i++)
+                {
+                    int row = i + 2; // Data starts at row 2
+                    cells[$"A{row}"].Value = fruits[i];
+                    cells[$"B{row}"].Value = years[i];
+                    cells[$"C{row}"].Value = amounts[i];
+                    cells[$"D{row}"].Value = quantities[i];
+                }
 
-            sheet.Cells["A5"].PutValue("Food");
-            sheet.Cells["B5"].PutValue("Butter");
-            sheet.Cells["C5"].PutValue("South");
-            sheet.Cells["D5"].PutValue(950);
+                // -------------------------------------------------
+                // Create a pivot table based on the data range
+                // -------------------------------------------------
+                // Define the source range (including headers)
+                string sourceRange = "=Sheet1!A1:D7";
 
-            sheet.Cells["A6"].PutValue("Food");
-            sheet.Cells["B6"].PutValue("Cheese");
-            sheet.Cells["C6"].PutValue("East");
-            sheet.Cells["D6"].PutValue(1100);
+                // Destination top‑left cell for the pivot table
+                string destination = "F3";
 
-            // Add a new worksheet for the pivot table
-            int pivotSheetIndex = workbook.Worksheets.Add();
-            Worksheet pivotSheet = workbook.Worksheets[pivotSheetIndex];
-            pivotSheet.Name = "Pivot";
+                // Add the pivot table to the worksheet
+                // The overload used is obsolete but still functional; it can be replaced with the newer overload if desired.
+                int pivotIndex = sheet.PivotTables.Add(sourceRange, destination, "FruitYearPivot");
+                PivotTable pivot = sheet.PivotTables[pivotIndex];
 
-            // Define the source data range
-            string sourceData = "A1:D6";
+                // Add fields to the pivot table
+                pivot.AddFieldToArea(PivotFieldType.Row, "Fruit");      // Row field
+                pivot.AddFieldToArea(PivotFieldType.Column, "Year");   // Column field
+                pivot.AddFieldToArea(PivotFieldType.Data, "Amount");   // Data field 1
+                pivot.AddFieldToArea(PivotFieldType.Data, "Quantity"); // Data field 2
 
-            // Add the pivot table at cell A1 of the pivot sheet
-            int pivotIndex = pivotSheet.PivotTables.Add("MyPivot", "A1", sourceData);
-            PivotTable pivotTable = pivotSheet.PivotTables[pivotIndex];
+                // Optional: give the data fields more readable captions
+                if (pivot.DataFields.Count > 0)
+                {
+                    pivot.DataFields[0].DisplayName = "Total Amount";
+                }
+                if (pivot.DataFields.Count > 1)
+                {
+                    pivot.DataFields[1].DisplayName = "Total Quantity";
+                }
 
-            // NOTE: Adding fields to the pivot table depends on the Aspose.Cells version.
-            // The following lines are omitted to maintain compatibility across versions.
-            // You can customize the pivot fields using the appropriate API for your version.
+                // Refresh and calculate the pivot table data
+                // Use the PivotTable.RefreshData() method (available in current versions)
+                pivot.RefreshData();
+                pivot.CalculateData();
 
-            // Define output file path
-            string outputPath = "PivotTable_CustomSeparator.xlsx";
+                // Apply a built‑in style (optional, just for visual clarity)
+                pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Pivot table created successfully. File saved to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

@@ -1,12 +1,14 @@
-// Title: C# – Convert an XLSB workbook to PDF with Aspose.Cells, including file check and error handling
-// Common Searches: how to export an XLSB workbook to PDF using Aspose.Cells in C# | Aspose.Cells C# example for converting binary Excel file to PDF with try‑catch | C# code to verify XLSB file exists before converting to PDF with Aspose.Cells | save a workbook as PDF in .NET using Aspose.Cells SaveFormat.Pdf | convert large XLSB to PDF in C# while handling missing file errors
-// Tags: Aspose.Cells PDF export from binary Excel | C# workbook.Save with SaveFormat.Pdf | file existence validation for Aspose.Cells workbook | exception handling for Aspose.Cells PDF conversion | binary Excel workbook conversion in .NET
+// Title: Convert an XLSB workbook to a minimized PDF using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells convert XLSB to PDF with file size reduction | How to enable MinimizeSize option when saving PDF with Aspose.Cells | Using PdfSaveOptions OptimizationOptions to shrink PDF output in .NET | Load binary Excel (.xlsb) and export to PDF with size optimization in C# | Reflection based approach to set PDF optimization in Aspose.Cells
+// Tags: Aspose.Cells PDF size optimization | XLSB to PDF conversion C# | PdfSaveOptions MinimizeSize property | OptimizationOptions in Aspose.Cells | Reflection set Aspose.Cells PDF options
 
 using System;
 using System.IO;
+using System.Reflection;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample checks that the specified XLSB file is present, loads it into an Aspose.Cells Workbook, and saves the workbook as a PDF using SaveFormat.Pdf. It includes try‑catch error handling to report any issues during the conversion.
+// The example verifies the XLSB input file, loads it with Aspose.Cells, creates a PdfSaveOptions object, uses reflection to enable the MinimizeSize flag inside OptimizationOptions (if supported), and saves the workbook as a reduced‑size PDF.
 class Program
 {
     static void Main()
@@ -14,27 +16,42 @@ class Program
         const string inputPath = "input.xlsb";
         const string outputPath = "output.pdf";
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
-
         try
         {
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+                throw new FileNotFoundException($"Input file not found: {inputPath}");
+
             // Load the XLSB workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Save the workbook as a PDF document
-            workbook.Save(outputPath, SaveFormat.Pdf);
+            // Create PDF save options
+            PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            Console.WriteLine($"PDF file successfully saved to \"{outputPath}\".");
+            // Attempt to set MinimumSize optimization if the API supports it
+            PropertyInfo optProp = typeof(PdfSaveOptions).GetProperty("OptimizationOptions");
+            if (optProp != null && optProp.CanWrite)
+            {
+                // Create an instance of the optimization options class
+                object optInstance = Activator.CreateInstance(optProp.PropertyType);
+                PropertyInfo minSizeProp = optProp.PropertyType.GetProperty("MinimizeSize");
+                if (minSizeProp != null && minSizeProp.CanWrite)
+                {
+                    // Enable size minimization
+                    minSizeProp.SetValue(optInstance, true);
+                }
+                // Assign the configured optimization options back to PdfSaveOptions
+                optProp.SetValue(pdfOptions, optInstance);
+            }
+
+            // Save the workbook as a PDF using the configured options
+            workbook.Save(outputPath, pdfOptions);
+            Console.WriteLine($"Workbook successfully saved as PDF: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Log any errors that occur during processing
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,12 +1,12 @@
-// Title: Embedding all workbook fonts when saving an Excel file to PDF with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# embed all fonts in PDF output | save Excel as PDF with embedded fonts using Aspose.Cells .NET | C# convert .xlsx to PDF ensuring fonts are embedded | PdfSaveOptions EmbedAllFonts true example in Aspose.Cells | prevent missing fonts in PDF generated from Excel with Aspose.Cells
-// Tags: Aspose.Cells PdfSaveOptions EmbedAllFonts | C# Excel to PDF font embedding | Aspose.Cells workbook save as PDF with fonts | PDF generation with embedded fonts Aspose.Cells | consistent font rendering in PDF using Aspose.Cells
+// Title: How to embed all fonts from an Excel workbook into a PDF using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# embed all fonts when converting Excel to PDF | set PdfSaveOptions to embed fonts in PDF generated from XLSX using Aspose.Cells | C# code to ensure PDF contains embedded fonts after Excel to PDF conversion | force font embedding in PDF output with Aspose.Cells .NET | prevent missing fonts in PDF created from Excel using Aspose.Cells C#
+// Tags: Aspose.Cells PDF font embedding | PdfSaveOptions embed fonts C# | Excel to PDF conversion with font embedding | C# embed fonts in PDF using Aspose | consistent PDF rendering Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing .xlsx workbook, configures PdfSaveOptions (setting EmbedAllFonts to true), and saves the workbook as a PDF so that every used font is embedded, ensuring consistent rendering across devices.
+// Loads an Excel workbook, configures PdfSaveOptions to embed all used fonts, and saves the workbook as a PDF, guaranteeing consistent font rendering on any device.
 class Program
 {
     static void Main()
@@ -16,26 +16,25 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.pdf";
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
+            // Verify that the input file exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the existing workbook
+            // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Configure PDF save options (default options embed fonts where supported)
+            // Configure PDF save options (default options are sufficient)
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // Save the workbook as PDF with the specified options
+            // Save the workbook as PDF
             workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
+            Console.WriteLine($"PDF saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

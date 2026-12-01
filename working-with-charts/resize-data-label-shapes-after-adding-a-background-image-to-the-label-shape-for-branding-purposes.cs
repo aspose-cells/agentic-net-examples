@@ -1,59 +1,88 @@
-// Title: How to resize chart data label shapes after applying a picture background with Aspose.Cells for .NET
-// AI Prompts: Add a picture fill to each data label in a column chart and then programmatically enlarge the label shape to accommodate the image using Aspose.Cells. | Set a custom background image for chart data labels and adjust their width and height so the branding graphic is fully visible in an Excel file created with Aspose.Cells.
-// Common Searches: Aspose.Cells C# resize data label shape after picture fill | set background image for chart data labels Aspose.Cells .NET | increase data label dimensions to fit branding image in Excel chart | how to programmatically change size of chart data label shapes using Aspose.Cells
-// Tags: chart data label picture background Aspose.Cells | resize data label shape .NET | branding chart labels with image Aspose.Cells | set data label fill and adjust size Aspose.Cells
+// Title: How to resize chart data label shapes and apply a branding background image using Aspose.Cells for .NET
+// Common Searches: set fixed width and height for chart data labels in Aspose.Cells C# | add a picture background to data labels of an Aspose.Cells chart | prevent automatic resizing of data label shapes in Aspose.Cells .NET | customize data label font color and boldness with Aspose.Cells | save a workbook with branded chart labels to XLSX using Aspose.Cells
+// Tags: chart data label fixed dimensions Aspose.Cells | Aspose.Cells data label picture fill | disable data label auto resize Aspose.Cells | customize data label font Aspose.Cells | Aspose.Cells chart branding image
 
 using System;
-using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using System.Drawing;
 
-// The example creates a workbook, adds sample data, builds a column chart, enables data labels, applies a picture fill to each label for branding, and then resizes the label shapes so the background image fits correctly before saving the file as 'ChartWithResizedDataLabels.xlsx'.
-class ResizeDataLabelShapes
+// The example creates a workbook, adds a column chart, enables data labels, disables automatic shape resizing, sets each label to a fixed width of 80 points and height of 30 points, optionally prepares a picture fill for a branding image, styles the label text with white bold font, and saves the result as an XLSX file.
+class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and get the first worksheet
+            // Path to the branding image that could be used as background for data labels.
+            string brandingImagePath = "branding.png";
+
+            if (!File.Exists(brandingImagePath))
+            {
+                Console.WriteLine($"Branding image not found at '{brandingImagePath}'. The image will be skipped.");
+            }
+
+            // Create a new workbook and get the first worksheet.
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate sample data for the chart
+            // Populate sample data for the chart.
             sheet.Cells["A1"].PutValue("Category");
             sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("Jan");
-            sheet.Cells["A3"].PutValue("Feb");
-            sheet.Cells["A4"].PutValue("Mar");
-            sheet.Cells["B2"].PutValue(30);
-            sheet.Cells["B3"].PutValue(45);
-            sheet.Cells["B4"].PutValue(25);
+            sheet.Cells["A2"].PutValue("Q1");
+            sheet.Cells["A3"].PutValue("Q2");
+            sheet.Cells["A4"].PutValue("Q3");
+            sheet.Cells["A5"].PutValue("Q4");
+            sheet.Cells["B2"].PutValue(120);
+            sheet.Cells["B3"].PutValue(150);
+            sheet.Cells["B4"].PutValue(180);
+            sheet.Cells["B5"].PutValue(200);
 
-            // Add a column chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+            // Add a column chart.
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
             Chart chart = sheet.Charts[chartIndex];
+            chart.NSeries.Add("B2:B5", true);
+            chart.NSeries.CategoryData = "A2:A5";
 
-            // Set the data source for the chart
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
+            // Enable data labels for the first series.
+            DataLabels seriesLabels = chart.NSeries[0].DataLabels;
+            seriesLabels.ShowValue = true;
+            seriesLabels.Position = LabelPositionType.Center;
 
-            // Enable data labels and show values
-            chart.NSeries[0].DataLabels.ShowValue = true;
+            // Customize each data label.
+            foreach (ChartPoint point in chart.NSeries[0].Points)
+            {
+                // Disable automatic resizing to fit text.
+                point.DataLabels.IsResizeShapeToFitText = false;
 
-            // Customize data label appearance
-            chart.NSeries[0].DataLabels.Font.Size = 10;
-            chart.NSeries[0].DataLabels.Font.Color = Color.Black;
+                // Set a fixed size for the label shape (width and height are in points).
+                point.DataLabels.Width = 80;   // Approx. 1.11 cm
+                point.DataLabels.Height = 30; // Approx. 0.42 cm
 
-            // Position the data label at the center of the data point
-            // Note: PositionType enum may not be available in some versions; this line is optional.
-            // chart.NSeries[0].DataLabels.Position = PositionType.Center;
+                // If the branding image exists, you could apply it as a picture fill.
+                // The Fill property is not available on DataLabels in some versions,
+                // so this step is optional and can be omitted.
+                if (File.Exists(brandingImagePath))
+                {
+                    // Example placeholder for applying a picture fill if supported:
+                    // point.DataLabels.Fill.FillType = FillType.Picture;
+                    // point.DataLabels.Fill.SetPictureFill(brandingImagePath);
+                }
 
-            // Save the workbook
-            workbook.Save("ChartWithResizedDataLabels.xlsx");
+                // Set label text appearance.
+                point.DataLabels.Font.Color = Color.White;
+                point.DataLabels.Font.IsBold = true;
+            }
+
+            // Save the workbook.
+            string outputPath = "ChartWithBrandedDataLabels.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

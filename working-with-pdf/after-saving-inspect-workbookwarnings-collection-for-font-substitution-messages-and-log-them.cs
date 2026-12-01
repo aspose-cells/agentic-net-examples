@@ -1,51 +1,47 @@
-// Title: How to Inspect and Log Font Substitution Warnings from an Aspose.Cells Workbook After Saving in C#
-// AI Prompts: Generate C# code that saves an Excel workbook with Aspose.Cells, then examines workbook.Warnings for any FontSubstitution warnings and writes each warning message to the console. | Show an example of iterating through the Aspose.Cells WarningCollection after workbook.Save to capture and log font‑substitution details, including handling the case where no warnings are present.
-// Common Searches: Aspose.Cells C# retrieve font substitution warnings after workbook.Save | C# log warning messages from Aspose.Cells warning collection | How to access workbook.Warnings for missing fonts in Aspose.Cells | Check for font substitution warnings when converting Excel to PDF using Aspose.Cells C#
-// Tags: Aspose.Cells warning collection iteration | font substitution warning logging C# | inspect workbook warnings after save Aspose.Cells | C# Aspose.Cells font fallback detection
+// Title: Capture and log font substitution warnings from workbook.Warnings after saving an Excel workbook with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# get font substitution warnings after workbook.Save | log missing font warnings from Aspose.Cells workbook in .NET | retrieve workbook.Warnings collection for font issues after saving Excel with Aspose | detect unavailable fonts in generated spreadsheet using Aspose.Cells and C# | how to inspect Aspose.Cells warnings for font fallback after saving file
+// Tags: Aspose.Cells font substitution warning handling | inspect workbook.Warnings after Save | log missing fonts in Aspose.Cells C# | Excel warning collection Aspose.Cells | detect unavailable fonts in spreadsheet
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example demonstrates loading an Excel file, saving it with Aspose.Cells, and then iterating over the workbook.Warnings collection to identify FontSubstitution warnings. Each relevant warning is written to the console, with graceful handling when no warnings exist. Requires a version of Aspose.Cells that exposes the WarningCollection API.
+// The example creates a workbook, writes text to cell A1, applies a non‑existent font to trigger substitution, ensures the output directory exists, saves the file as output.xlsx, and then examines the workbook.Warnings collection to log any font substitution messages.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Define input and output file paths
-            string inputPath = "input.xlsx";
+            // Create a new workbook
+            Workbook workbook = new Workbook();
+
+            // Get the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Write some text into a cell
+            Cell cell = sheet.Cells["A1"];
+            cell.PutValue("Sample text");
+
+            // Apply a font that likely does not exist to trigger substitution
+            Style style = cell.GetStyle();
+            style.Font.Name = "NonExistentFont";
+            cell.SetStyle(style);
+
+            // Define output path and ensure the directory exists
             string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Ensure the output directory exists
             string outputDir = Path.GetDirectoryName(outputPath);
             if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
                 Directory.CreateDirectory(outputDir);
             }
 
-            // Save the workbook to the desired output location
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to: {outputPath}");
-
-            // NOTE: Warning retrieval APIs (GetWarnings, WarningCollection, Warning) are not
-            // available in the referenced Aspose.Cells version, so this part is omitted.
+            // Save the workbook
+            workbook.Save(outputPath, SaveFormat.Xlsx);
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

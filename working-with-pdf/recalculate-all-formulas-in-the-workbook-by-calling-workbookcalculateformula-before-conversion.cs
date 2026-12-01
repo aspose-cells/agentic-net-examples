@@ -1,22 +1,21 @@
-// Title: Recalculate all formulas in an Excel workbook and convert it to PDF with Aspose.Cells for .NET
-// AI Prompts: Load an .xlsx file with Aspose.Cells, invoke Workbook.CalculateFormula to update every formula, then save the workbook as a PDF. | Write C# code that forces formula evaluation before exporting an Excel workbook to PDF using Aspose.Cells.
-// Common Searches: Aspose.Cells how to force formula recalculation before PDF export in C# | C# recalculate Excel formulas with Aspose.Cells then save as PDF | Workbook.CalculateFormula usage for PDF conversion Aspose.Cells | Convert Excel to PDF after updating formulas using Aspose.Cells .NET | Ensure latest formula results when exporting Excel to PDF with Aspose.Cells
-// Tags: Workbook.CalculateFormula C# | Excel to PDF conversion after formula evaluation | Aspose.Cells formula recalculation | PDF export with updated Excel values | Aspose.Cells SaveFormat.Pdf usage
+// Title: Recalculate all Excel formulas with Workbook.CalculateFormula and export the workbook to PDF using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells calculate all formulas before saving workbook as PDF | How to force formula evaluation in Aspose.Cells prior to PDF export | Aspose.Cells .NET recalculate workbook formulas then convert to PDF | Workbook.CalculateFormula example for PDF conversion in C# | Export Excel to PDF with updated formula results using Aspose.Cells | Aspose.Cells calculate formulas on load before PDF generation | C# code to recalc Excel formulas and save as PDF with Aspose.Cells
+// Tags: calculate formulas Aspose.Cells C# | PDF export after formula evaluation Aspose.Cells | Aspose.Cells recalculate workbook before save | Excel to PDF conversion with updated formulas C# | Aspose.Cells formula refresh prior to PDF generation | C# workbook calculation and PDF conversion
 
 using Aspose.Cells;
 
-// // Loads an Excel workbook, recalculates all formulas with Workbook.CalculateFormula, and saves the result as a PDF file using Aspose.Cells.
+// The example loads an Excel file, forces a full formula recalculation using Workbook.CalculateFormula, and then saves the workbook as a PDF document with the updated values.
 class Program
 {
     static void Main()
     {
-        // Load the workbook from a file (replace with your source path)
+        // Load the workbook from a file
         Workbook workbook = new Workbook("input.xlsx");
 
         // Recalculate all formulas in the workbook
         workbook.CalculateFormula();
 
-        // Save the workbook after recalculation (example: convert to PDF)
+        // Save the workbook after calculation (example: convert to PDF)
         workbook.Save("output.pdf", SaveFormat.Pdf);
     }
 }

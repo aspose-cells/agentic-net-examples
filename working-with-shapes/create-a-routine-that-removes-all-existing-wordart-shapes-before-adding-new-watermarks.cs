@@ -1,101 +1,147 @@
-// Title: How to remove existing WordArt shapes and add a centered semi‑transparent text watermark in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# remove all WordArt objects from a worksheet before adding a watermark | C# code to delete WordArt shapes in an Excel file using Aspose.Cells | Add a diagonal text watermark in Excel after clearing existing WordArt with Aspose.Cells | How to iterate the Shapes collection and identify WordArt in Aspose.Cells .NET | Center a WordArt watermark in the used range of an Excel sheet with Aspose.Cells
-// Tags: delete WordArt objects Aspose.Cells | insert centered text watermark Aspose.Cells | identify WordArt via IsWordArt Aspose.Cells | compute worksheet used range center Aspose.Cells | apply shape transparency rotation Aspose.Cells
+// Title: Remove existing WordArt shapes and insert a rotated semi‑transparent WordArt watermark in each worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells delete all WordArt shapes from a worksheet before adding a watermark | Add a diagonal semi‑transparent WordArt watermark to every sheet in an Excel file with Aspose.Cells | Iterate Aspose.Cells shape collection to remove WordArt programmatically | Replace existing WordArt with a new watermark in an Excel workbook using Aspose.Cells .NET | Aspose.Cells sample for clearing WordArt and creating a rotated watermark in C#
+// Tags: delete WordArt shapes Aspose.Cells | add rotated WordArt watermark Aspose.Cells | shape collection iteration Aspose.Cells C# | WordArt transparency Aspose.Cells | Excel worksheet watermark automation C#
 
 using System;
 using System.IO;
-using System.Collections.Generic;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace Example
+namespace AsposeCellsWordArtWatermark
 {
-    // The example loads an Excel workbook, loops through each worksheet, gathers indices of shapes where the IsWordArt property is true, removes those shapes in reverse order, calculates the center of the used range, adds a new WordArt shape as a watermark with preset style, 50% fill transparency, -45° rotation, and no border, then saves the updated workbook.
-    public class WatermarkHelper
-    {
-        /// <param name="inputPath">Full path to the source Excel file.</param>
-        /// <param name="outputPath">Full path where the modified file will be saved.</param>
-        /// <param name="watermarkText">Text to use for the new watermark.</param>
-        public static void RemoveWordArtAndAddWatermark(string inputPath, string outputPath, string watermarkText)
-        {
-            try
-            {
-                if (!File.Exists(inputPath))
-                    throw new FileNotFoundException($"Input file not found: {inputPath}");
-
-                // Load the workbook (lifecycle rule: load)
-                Workbook workbook = new Workbook(inputPath);
-
-                // Iterate through all worksheets
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    // Collect indices of WordArt shapes to remove
-                    List<int> indicesToRemove = new List<int>();
-
-                    // Examine each shape on the worksheet
-                    for (int i = 0; i < sheet.Shapes.Count; i++)
-                    {
-                        Shape shape = sheet.Shapes[i];
-
-                        // Use IsWordArt property to identify WordArt objects
-                        if (shape.IsWordArt)
-                        {
-                            indicesToRemove.Add(i);
-                        }
-                    }
-
-                    // Remove shapes in reverse order to keep indices valid
-                    for (int i = indicesToRemove.Count - 1; i >= 0; i--)
-                    {
-                        sheet.Shapes.RemoveAt(indicesToRemove[i]);
-                    }
-
-                    // Determine approximate center of the used range
-                    int firstRow = sheet.Cells.MinRow;
-                    int firstColumn = sheet.Cells.MinColumn;
-                    int lastRow = sheet.Cells.MaxRow;
-                    int lastColumn = sheet.Cells.MaxColumn;
-                    int centerRow = (firstRow + lastRow) / 2;
-                    int centerColumn = (firstColumn + lastColumn) / 2;
-
-                    // Add a new WordArt shape as watermark
-                    Shape watermark = sheet.Shapes.AddWordArt(
-                        PresetWordArtStyle.WordArtStyle1, // preset style
-                        watermarkText,                    // text
-                        centerRow,                        // upper left row
-                        centerColumn,                     // upper left column
-                        0,                                // offset from top of the cell (pixels)
-                        0,                                // offset from left of the cell (pixels)
-                        400,                              // width (pixels)
-                        100                               // height (pixels)
-                    );
-
-                    // Format the watermark (semi‑transparent, rotated, no border)
-                    watermark.Fill.Transparency = 0.5; // 50% transparent
-                    watermark.RotationAngle = -45;     // diagonal
-                    watermark.Line.Transparency = 1;   // hide border
-                }
-
-                // Save the modified workbook (lifecycle rule: save)
-                workbook.Save(outputPath);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error processing workbook: {ex.Message}");
-            }
-        }
-    }
-
+    // The example loads an Excel workbook, loops through each worksheet, removes any WordArt shapes by checking the IsWordArt property, then adds a semi‑transparent, light‑gray WordArt shape rotated -45° as a watermark, and saves the file. If the input file is missing, a simple sample workbook is created before processing.
     class Program
     {
         static void Main(string[] args)
         {
-            // Example usage – replace with actual file paths as needed
+            // Default file names – can be overridden via command‑line arguments.
             string inputPath = "input.xlsx";
             string outputPath = "output.xlsx";
             string watermarkText = "CONFIDENTIAL";
 
-            WatermarkHelper.RemoveWordArtAndAddWatermark(inputPath, outputPath, watermarkText);
+            if (args.Length >= 1)
+                inputPath = args[0];
+            if (args.Length >= 2)
+                outputPath = args[1];
+            if (args.Length >= 3)
+                watermarkText = args[2];
+
+            try
+            {
+                // Ensure the input file exists; if not, create a simple workbook.
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a sample workbook.");
+                    CreateSampleWorkbook(inputPath);
+                }
+
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
+
+                // Process each worksheet.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    RemoveAllWordArt(sheet);
+                    AddWatermarkWordArt(sheet, watermarkText);
+                }
+
+                // Save the modified workbook.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Processing completed. Output saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
+
+        /// <summary>
+        /// Removes every shape that is identified as WordArt from the given worksheet.
+        /// </summary>
+        /// <param name="worksheet">The worksheet to clean.</param>
+        private static void RemoveAllWordArt(Worksheet worksheet)
+        {
+            ShapeCollection shapes = worksheet.Shapes;
+
+            // Iterate in reverse order so removal does not affect the index of remaining items.
+            for (int i = shapes.Count - 1; i >= 0; i--)
+            {
+                Shape shape = shapes[i];
+                // The IsWordArt property is only meaningful for legacy XLS shapes,
+                // but it works for any shape that was added as WordArt via the API.
+                if (shape.IsWordArt)
+                {
+                    shapes.RemoveAt(i);
+                    Console.WriteLine($"Removed WordArt shape at index {i} on sheet \"{worksheet.Name}\".");
+                }
+            }
+        }
+
+        /// <summary>
+        /// Adds a semi‑transparent WordArt watermark to the worksheet.
+        /// </summary>
+        /// <param name="worksheet">The worksheet where the watermark will be placed.</param>
+        /// <param name="text">The watermark text.</param>
+        private static void AddWatermarkWordArt(Worksheet worksheet, string text)
+        {
+            // Position the watermark roughly in the centre of the sheet.
+            // Row/column indices are zero‑based. Offsets are in pixels.
+            int topRow = 5;
+            int topOffset = 0;
+            int leftColumn = 2;
+            int leftOffset = 0;
+            int height = 200;
+            int width = 600;
+
+            // Add the WordArt shape.
+            Shape watermark = worksheet.Shapes.AddWordArt(
+                PresetWordArtStyle.WordArtStyle1,
+                text,
+                topRow,
+                topOffset,
+                leftColumn,
+                leftOffset,
+                height,
+                width);
+
+            // Configure appearance: light gray, 30% transparency, rotated.
+            watermark.Fill.FillType = FillType.Solid;
+            watermark.Fill.SolidFill.Color = System.Drawing.Color.LightGray;
+            watermark.Fill.Transparency = 0.7; // 0 = opaque, 1 = fully transparent
+
+            // Rotate the watermark for a typical diagonal look.
+            watermark.RotationAngle = -45;
+
+            // Send the watermark to the back so it does not obscure data.
+            watermark.ZOrderPosition = 0;
+
+            Console.WriteLine($"Added watermark \"{text}\" to sheet \"{worksheet.Name}\".");
+        }
+
+        /// <summary>
+        /// Creates a simple workbook with a few cells populated, used when the input file does not exist.
+        /// </summary>
+        /// <param name="path">File path where the workbook will be saved.</param>
+        private static void CreateSampleWorkbook(string path)
+        {
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+            Cells cells = ws.Cells;
+
+            cells["A1"].PutValue("Product");
+            cells["B1"].PutValue("Price");
+            cells["A2"].PutValue("Apple");
+            cells["B2"].PutValue(1.20);
+            cells["A3"].PutValue("Banana");
+            cells["B3"].PutValue(0.80);
+            cells["A4"].PutValue("Total");
+            cells["B4"].Formula = "=SUM(B2:B3)";
+
+            wb.CalculateFormula();
+            wb.Save(path, SaveFormat.Xlsx);
+            Console.WriteLine($"Sample workbook created at \"{path}\".");
         }
     }
 }

@@ -1,43 +1,46 @@
-// Title: Protect only the workbook structure while keeping cells editable on unlocked worksheets using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells protect workbook structure without password in C# | Allow cell editing on unlocked sheets while workbook structure is locked using Aspose.Cells | C# code to prevent adding or deleting worksheets but keep cell editing enabled | How to apply structure‑only protection to an Excel file with Aspose.Cells | Save Excel workbook with structure protection and no password using Aspose.Cells .NET
-// Tags: Workbook.Protect structure protection Aspose.Cells | Excel workbook structure lock C# | Editable cells on unlocked worksheets Aspose.Cells | Prevent sheet addition deletion Aspose.Cells | Save protected workbook without password .NET
+// Title: Protect workbook structure only while keeping cells editable with Aspose.Cells for .NET
+// Common Searches: asp.net protect workbook structure only using Aspose.Cells C# | allow users to edit cells on unlocked sheets while workbook is protected Aspose.Cells | protect Excel workbook structure programmatically with a password using Aspose.Cells .NET | how to lock workbook structure but keep cell content editable Aspose.Cells
+// Tags: Workbook.Protect structure password C# | Aspose.Cells workbook structure lock | editable cells on unprotected sheets Aspose.Cells | Excel file structure protection .NET | prevent sheet addition removal Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Loads an existing Excel file, applies structure‑only protection (preventing sheet add, delete, rename, or move) with an empty password via Workbook.Protect, and saves the protected workbook while leaving cells on unlocked sheets editable.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads or creates an Excel workbook, applies structure‑only protection with a password via Workbook.Protect(ProtectionType.Structure, "StrongPassword123"), and saves the file, allowing users to edit cells on sheets that are not locked.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main()
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+            try
+            {
+                const string inputPath = "input.xlsx";
+                const string outputPath = "output.xlsx";
 
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+                Workbook workbook;
 
-            // Protect only the workbook structure (prevents adding, deleting, renaming, or moving worksheets)
-            // An empty password is supplied because the overload requires it.
-            workbook.Protect(ProtectionType.Structure, string.Empty);
+                // Load existing workbook if it exists; otherwise create a new one.
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    workbook = new Workbook();
+                }
 
-            // Save the workbook with the applied protection
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Protect only the workbook structure with a password.
+                workbook.Protect(ProtectionType.Structure, "StrongPassword123");
+
+                // Save the protected workbook.
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

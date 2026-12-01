@@ -1,64 +1,142 @@
-// Title: Locate a cell containing a specific XML map attribute (e.g., CustomerID) using Worksheet.Cells.Find in Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an Excel workbook, uses Worksheet.Cells.Find with FindOptions.LookInType.Values to locate the cell holding the XML map attribute 'CustomerID', and prints the cell address. | Generate a C# example that searches the first worksheet for any exact XML attribute name supplied at runtime, using Aspose.Cells FindOptions, and returns the corresponding cell reference.
-// Common Searches: how to use Worksheet.Cells.Find to locate an XML map attribute in an Excel file with Aspose.Cells C# | Aspose.Cells FindOptions LookInType.Values example for searching XML attribute names | retrieve cell address of a specific XML mapped column header using Aspose.Cells | search for exact XML attribute value in worksheet cells with Aspose.Cells .NET | C# code to find the cell that contains a given XML attribute name in an .xlsx workbook
-// Tags: Worksheet.Cells.Find XML attribute lookup | FindOptions LookInType.Values Aspose.Cells | search XML mapped attribute cell C# | locate XML attribute in .xlsx using Aspose.Cells | Aspose.Cells cell address retrieval for XML map
+// Title: Find a cell mapped to a specific XML attribute in an Excel worksheet using Aspose.Cells C# (Worksheet.Cells.Find)
+// Common Searches: c# find cell that corresponds to an XML attribute using Aspose.Cells | how to use GetAreasOfXmlMapQuery with Worksheet.Cells.Find in Aspose.Cells | search for XML attribute id value in Excel sheet with Aspose.Cells .NET | locate mapped XML attribute cell in workbook programmatically Aspose.Cells | retrieve cell address for XML attribute value using Aspose.Cells C#
+// Tags: Worksheet.Cells.Find with XML map | GetAreasOfXmlMapQuery attribute mapping | search XML attribute values in Excel workbook | map XML attribute to worksheet cells | find cell by XML attribute id Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads 'input.xlsx', searches the first worksheet for the exact XML map attribute name (e.g., CustomerID) using Worksheet.Cells.Find with LookInType.Values, prints the found cell's address, and saves the workbook as 'output.xlsx'.
-class Program
+namespace AsposeCellsXmlAttributeFind
 {
-    static void Main()
+    // The example creates sample XML and XSD files, adds an XML map to a new workbook, imports the XML data, obtains the cell areas linked to the '/Root/Item/@id' attribute via GetAreasOfXmlMapQuery, and then uses Worksheet.Cells.Find with appropriate FindOptions to locate the cell containing the attribute value "102". It confirms the cell belongs to a mapped area and saves the workbook as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
+                // Prepare sample XML and XSD files (written to the execution folder)
+                string xmlContent = @"<?xml version='1.0' encoding='UTF-8'?>
+<Root>
+    <Item id='101'>Apple</Item>
+    <Item id='102'>Orange</Item>
+    <Item id='103'>Banana</Item>
+</Root>";
+
+                string xsdContent = @"<?xml version='1.0' encoding='utf-8'?>
+<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>
+  <xs:element name='Root'>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name='Item' maxOccurs='unbounded'>
+          <xs:complexType>
+            <xs:simpleContent>
+              <xs:extension base='xs:string'>
+                <xs:attribute name='id' type='xs:string' use='required' />
+              </xs:extension>
+            </xs:simpleContent>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>";
+
+                string xmlPath = Path.Combine(Environment.CurrentDirectory, "sample.xml");
+                string xsdPath = Path.Combine(Environment.CurrentDirectory, "sample.xsd");
+
+                // Write files (overwrites if they already exist)
+                File.WriteAllText(xmlPath, xmlContent);
+                File.WriteAllText(xsdPath, xsdContent);
+
+                // Verify that the required files exist
+                if (!File.Exists(xmlPath))
+                {
+                    Console.WriteLine($"XML file not found: {xmlPath}");
+                    return;
+                }
+
+                if (!File.Exists(xsdPath))
+                {
+                    Console.WriteLine($"XSD file not found: {xsdPath}");
+                    return;
+                }
+
+                // Create a new workbook
+                Workbook workbook = new Workbook();
+
+                // Add the XML map based on the XSD schema
+                int mapIndex = workbook.Worksheets.XmlMaps.Add(xsdPath);
+                XmlMap xmlMap = workbook.Worksheets.XmlMaps[mapIndex];
+
+                // Import the XML data into the first worksheet (Sheet1)
+                workbook.ImportXml(xmlPath, "Sheet1", 0, 0);
+
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Define the XML attribute path we are interested in
+                string attributePath = "/Root/Item/@id";
+
+                // Query the worksheet for all cell areas that are mapped to the specified attribute
+                CellArea[] mappedAreas = worksheet.GetAreasOfXmlMapQuery(attributePath, xmlMap);
+
+                Console.WriteLine($"Number of cell areas mapped to attribute '{attributePath}': {mappedAreas.Length}");
+                foreach (var area in mappedAreas)
+                {
+                    Console.WriteLine($"Mapped Area: Rows {area.StartRow}-{area.EndRow}, Columns {area.StartColumn}-{area.EndColumn}");
+                }
+
+                // The value we want to locate – for example, the attribute value "102"
+                string valueToFind = "102";
+
+                // Configure find options (search whole sheet, whole cell content)
+                FindOptions findOptions = new FindOptions
+                {
+                    LookInType = LookInType.Values
+                    // The default LookAtType performs a whole‑cell match; no explicit enum value is required.
+                };
+
+                // Perform the search
+                Cell foundCell = worksheet.Cells.Find(valueToFind, null, findOptions);
+
+                if (foundCell != null)
+                {
+                    Console.WriteLine($"Found value '{valueToFind}' in cell {foundCell.Name} (Row {foundCell.Row}, Column {foundCell.Column})");
+
+                    // Verify that the found cell belongs to one of the mapped areas
+                    bool isMapped = IsCellInAnyArea(foundCell.Row, foundCell.Column, mappedAreas);
+                    Console.WriteLine(isMapped
+                        ? "The found cell is correctly mapped to the specified XML attribute."
+                        : "The found cell is NOT mapped to the specified XML attribute.");
+                }
+                else
+                {
+                    Console.WriteLine($"Value '{valueToFind}' was not found in the worksheet.");
+                }
+
+                // Save the workbook for visual inspection (optional)
+                string outputPath = Path.Combine(Environment.CurrentDirectory, "MappedWorkbook.xlsx");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to: {outputPath}");
             }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // The XML attribute name we want to locate in the worksheet
-            string xmlAttributeName = "CustomerID";
-
-            // Configure find options:
-            // - LookInType.Values searches cell values (not formulas or notes)
-            // - Default LookAtType matches the whole cell content; no explicit setting needed
-            FindOptions findOptions = new FindOptions
+            catch (Exception ex)
             {
-                LookInType = LookInType.Values
-            };
-
-            // Perform the search starting from the first cell (null startCell)
-            Cell foundCell = worksheet.Cells.Find(xmlAttributeName, null, findOptions);
-
-            if (foundCell != null)
-            {
-                Console.WriteLine($"Attribute '{xmlAttributeName}' found at cell {foundCell.Name}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-            else
-            {
-                Console.WriteLine($"Attribute '{xmlAttributeName}' not found in the worksheet.");
-            }
-
-            // Save the workbook (optional if modifications were made)
-            workbook.Save(outputPath);
         }
-        catch (Exception ex)
+
+        private static bool IsCellInAnyArea(int row, int column, CellArea[] areas)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            foreach (var area in areas)
+            {
+                if (row >= area.StartRow && row <= area.EndRow &&
+                    column >= area.StartColumn && column <= area.EndColumn)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
     }
 }

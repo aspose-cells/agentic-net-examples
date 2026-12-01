@@ -1,31 +1,31 @@
-// Title: Retrieve and log the external connection string of the first pivot table in an Excel workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that loads an .xlsx file, obtains the first PivotTable, extracts its external connection object, and prints the connection string to the console with Aspose.Cells. | Update the existing Aspose.Cells example to check if the PivotTable uses an external data source and output its connection string for debugging. | Show how to access PivotTable.DataSource in C# and log the external connection details of an Excel pivot table.
-// Common Searches: Aspose.Cells C# get external connection string from pivot table | How to read pivot table data source connection in a .NET workbook | C# code to print Excel pivot table external data source using Aspose.Cells | Retrieve PivotTable.DataSource property Aspose.Cells example | Log connection string of pivot table external source in C#
-// Tags: Aspose.Cells C# retrieve pivot table external connection | log pivot table connection string Aspose.Cells | read PivotTable.DataSource property .NET | access external data source of Excel pivot table | debug pivot table data source Aspose.Cells
+// Title: How to retrieve a PivotTable's external connection string in C# using Aspose.Cells
+// Common Searches: asp.net get external connection string from Excel pivot table using Aspose.Cells | c# retrieve external data source of a pivot table with Aspose.Cells | how to use reflection to read pivot table connection string in Aspose.Cells | read external connection of Excel pivot table in C# Aspose.Cells example | Aspose.Cells code to extract pivot table external connection string
+// Tags: Aspose.Cells pivot external connection | C# reflection external data source | Excel pivot external connection string | Aspose.Cells get pivot data source | Workbook pivot connection retrieval
 
 using System;
 using System.IO;
+using System.Reflection;
 using Aspose.Cells;
-using Aspose.Cells.Pivot; // Provides PivotTable related classes
+using Aspose.Cells.Pivot;   // Required for PivotTable related classes
 
-// The sample loads an Excel workbook, ensures the file exists, accesses the first worksheet, verifies a pivot table is present, retrieves the first PivotTable object, and writes its DataSource (which contains the external connection information) to the console, with exception handling for robustness.
+// The sample loads an Excel workbook, checks for a PivotTable, and uses reflection to access the internal 'ExternalDataSource' property of the PivotTable. It then navigates to the 'Connection' object and reads its 'ConnectionString', outputting the value to the console while handling missing properties and errors.
 class Program
 {
     static void Main()
     {
-        const string filePath = "input.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(filePath))
-        {
-            Console.WriteLine($"File not found: {filePath}");
-            return;
-        }
-
         try
         {
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(filePath);
+            const string inputPath = "input.xlsx";
+
+            // Verify that the input workbook exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                return;
+            }
+
+            // Load the workbook containing the pivot table
+            Workbook workbook = new Workbook(inputPath);
 
             // Access the first worksheet (adjust index if needed)
             Worksheet worksheet = workbook.Worksheets[0];
@@ -37,17 +37,67 @@ class Program
                 return;
             }
 
-            // Retrieve the first pivot table on the worksheet
+            // Retrieve the first pivot table
             PivotTable pivotTable = worksheet.PivotTables[0];
 
-            // Display the data source of the pivot table
-            // Aspose.Cells provides the DataSource property for both internal and external sources
-            Console.WriteLine("Pivot Table Data Source: " + pivotTable.DataSource);
+            // Attempt to obtain external connection information via reflection
+            try
+            {
+                PropertyInfo externalProp = typeof(PivotTable).GetProperty("ExternalDataSource", BindingFlags.Public | BindingFlags.Instance);
+                if (externalProp != null)
+                {
+                    object externalDataSource = externalProp.GetValue(pivotTable);
+                    if (externalDataSource != null)
+                    {
+                        // Try to get the Connection property from the external data source object
+                        PropertyInfo connectionProp = externalDataSource.GetType().GetProperty("Connection", BindingFlags.Public | BindingFlags.Instance);
+                        if (connectionProp != null)
+                        {
+                            object connectionObj = connectionProp.GetValue(externalDataSource);
+                            if (connectionObj != null)
+                            {
+                                // Finally, get the ConnectionString property
+                                PropertyInfo connStrProp = connectionObj.GetType().GetProperty("ConnectionString", BindingFlags.Public | BindingFlags.Instance);
+                                if (connStrProp != null)
+                                {
+                                    string connStr = connStrProp.GetValue(connectionObj) as string;
+                                    Console.WriteLine("External Connection String: " + connStr);
+                                }
+                                else
+                                {
+                                    Console.WriteLine("ConnectionString property not found.");
+                                }
+                            }
+                            else
+                            {
+                                Console.WriteLine("Connection object is null.");
+                            }
+                        }
+                        else
+                        {
+                            Console.WriteLine("Connection property not found on external data source.");
+                        }
+                    }
+                    else
+                    {
+                        Console.WriteLine("The pivot table is not linked to an external connection.");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("External data source information is not supported in this Aspose.Cells version.");
+                }
+            }
+            catch (Exception ex)
+            {
+                // Any reflection-related errors are caught here
+                Console.WriteLine("Error while retrieving external data source: " + ex.Message);
+            }
         }
         catch (Exception ex)
         {
-            // Catch any runtime exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Catch any unexpected errors and display a friendly message
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

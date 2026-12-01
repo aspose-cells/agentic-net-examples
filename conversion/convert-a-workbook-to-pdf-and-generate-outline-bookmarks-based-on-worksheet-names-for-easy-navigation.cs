@@ -1,13 +1,14 @@
 // Title: Generate a PDF from an Excel workbook with worksheet‑based outline bookmarks using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export Excel to PDF with bookmarks for each sheet | how to enable outline bookmarks when saving a workbook as PDF in .NET | C# code to add worksheet names as PDF bookmarks using Aspose.Cells | set PdfSaveOptions outline options via reflection Aspose.Cells | convert .xlsx to .pdf with navigation bookmarks using Aspose.Cells
-// Tags: Aspose.Cells PDF export outline bookmarks | PdfSaveOptions outline configuration C# | Excel worksheet names as PDF navigation bookmarks | reflection for conditional PdfSaveOptions properties | workbook to PDF conversion with navigation outline
+// Common Searches: Aspose.Cells C# create PDF with bookmarks for each worksheet | How to add Excel sheet names as PDF outline entries using Aspose.Cells | C# convert .xlsx to PDF with navigation bookmarks via PdfSaveOptions | Set BookmarksOutlineLevel in Aspose.Cells PDF export example | One page per sheet PDF export Aspose.Cells C# with bookmarks
+// Tags: Aspose.Cells PDF conversion with worksheet bookmarks | PdfSaveOptions BookmarksOutlineLevel usage | C# export Excel to PDF one page per sheet | outline bookmarks generation from sheet names | Aspose.Cells navigation bookmarks in PDF
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Rendering; // Required for PdfSaveOptions
 
-// The example verifies the source XLSX file, loads it into an Aspose.Cells Workbook, creates a PdfSaveOptions object, and uses reflection to enable outline bookmarks (IsOutlineEnabled = true, OutlineLevels = 1) when the OutlineOptions property is present. The workbook is then saved as a PDF with sheet‑based bookmarks, providing easy navigation in the generated document.
-class Program
+// The sample loads an input.xlsx workbook, verifies its existence, configures PdfSaveOptions (enabling one page per sheet and optionally setting BookmarksOutlineLevel), and saves the workbook as output.pdf, producing a PDF where each worksheet appears as an outline bookmark for easy navigation.
+class WorkbookToPdfWithBookmarks
 {
     static void Main()
     {
@@ -16,37 +17,27 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.pdf";
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
+            // Verify that the input workbook exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" was not found.");
                 return;
             }
 
-            // Load the source workbook
+            // Load the existing workbook from file
             Workbook workbook = new Workbook(inputPath);
 
             // Configure PDF save options
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-            // NOTE: Outline (bookmark) support may depend on the Aspose.Cells version.
-            // If the OutlineOptions property is available, enable it to create bookmarks
-            // for each worksheet. Otherwise, the PDF will be generated without bookmarks.
-            // The following block uses reflection to set the properties safely when they exist.
-            var outlineProp = typeof(PdfSaveOptions).GetProperty("OutlineOptions");
-            if (outlineProp != null)
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
             {
-                var outlineValue = outlineProp.GetValue(pdfOptions);
-                var isEnabledProp = outlineValue?.GetType().GetProperty("IsOutlineEnabled");
-                var levelsProp = outlineValue?.GetType().GetProperty("OutlineLevels");
+                OnePagePerSheet = true
+                // Uncomment the following line if the property is available in your Aspose.Cells version
+                // BookmarksOutlineLevel = 1
+            };
 
-                isEnabledProp?.SetValue(outlineValue, true);
-                levelsProp?.SetValue(outlineValue, 1);
-            }
-
-            // Save the workbook as PDF with the specified options
+            // Save the workbook as PDF using the configured options
             workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF successfully saved to \"{outputPath}\".");
+            Console.WriteLine($"Workbook successfully saved as PDF to \"{outputPath}\".");
         }
         catch (Exception ex)
         {

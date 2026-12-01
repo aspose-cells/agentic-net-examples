@@ -1,50 +1,48 @@
-// Title: Insert a PNG image into an Excel worksheet and freeze rows above it using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that adds a PNG picture to cell A1 of a worksheet and then freezes every row above the picture using Aspose.Cells. | Create a method that reads a picture’s UpperLeftRow and applies FreezePanes so the image stays visible while scrolling.
-// Common Searches: Aspose.Cells C# insert image at A1 and freeze rows above picture | how to keep an inserted picture anchored while scrolling in Excel with Aspose.Cells | programmatically apply FreezePanes based on picture position in a .NET workbook | freeze rows above a picture using Aspose.Cells FreezePanes method
-// Tags: add PNG picture to worksheet Aspose.Cells | apply FreezePanes based on picture UpperLeftRow C# | anchor image with frozen rows Aspose.Cells | picture positioning and row freezing .NET | insert image and lock rows in Excel using Aspose.Cells
+// Title: Insert a picture into an Excel worksheet and freeze the rows above it with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells insert image at specific cell and freeze top rows | How to use FreezePanes after adding a picture in Aspose.Cells .NET | Aspose.Cells picture insertion with row freeze for Excel workbook | Freeze rows above an inserted image using Aspose.Cells in C# | Add PNG to worksheet and keep it anchored by freezing rows with Aspose.Cells
+// Tags: insert picture worksheet Aspose.Cells C# | freeze panes rows above image Aspose.Cells | anchor image with FreezePanes .NET | add PNG to Excel using Aspose.Cells | programmatic row freeze after picture insertion
 
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example creates a new workbook, inserts a PNG image at cell A1, determines the picture's UpperLeftRow, freezes all rows above that row with FreezePanes, and saves the file as output.xlsx.
+// The example creates a new workbook, checks for an image file, inserts the PNG at row 5 column A, freezes the rows above the picture using the FreezePanes method, and saves the workbook as an XLSX file, handling missing files and runtime errors.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and get the first worksheet
+            // Create a new workbook
             Workbook workbook = new Workbook();
+
+            // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Path to the image file to be inserted
-            string imagePath = "sample.png";
+            // Path to the image to insert
+            string imagePath = "image.png";
 
-            // Ensure the image file exists before attempting to insert
-            if (!File.Exists(imagePath))
+            // Verify that the image file exists before attempting to add it
+            if (File.Exists(imagePath))
             {
-                Console.WriteLine($"Image file not found: {imagePath}");
-                return;
+                // Insert the image. Place its top‑left corner at row index 4 (5th row) and column index 0 (first column)
+                int pictureRow = 4;      // zero‑based row index
+                int pictureColumn = 0;   // zero‑based column index
+                sheet.Pictures.Add(pictureRow, pictureColumn, imagePath);
+
+                // Freeze rows above the inserted image (rows 0‑4) and no columns
+                // FreezePanes(row, column, totalRows, totalColumns)
+                sheet.FreezePanes(pictureRow + 1, 0, pictureRow + 1, 0);
             }
-
-            // Insert the image at cell A1 (row 0, column 0)
-            int pictureIndex = sheet.Pictures.Add(0, 0, imagePath);
-            Picture picture = sheet.Pictures[pictureIndex];
-
-            // Determine the row index where the picture starts (UpperLeftRow)
-            // Freeze all rows above this row so the image stays anchored visually
-            int freezeRow = picture.UpperLeftRow; // rows with index < freezeRow will be frozen
-
-            // Apply freeze panes: freeze rows above freezeRow, no columns are frozen
-            // Parameters: (freezeRows, freezeColumns, topRow, leftColumn)
-            sheet.FreezePanes(freezeRow, 0, freezeRow, 0);
+            else
+            {
+                Console.WriteLine($"Image file not found: {imagePath}. Skipping image insertion.");
+            }
 
             // Save the workbook to a file
             string outputPath = "output.xlsx";
             workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {

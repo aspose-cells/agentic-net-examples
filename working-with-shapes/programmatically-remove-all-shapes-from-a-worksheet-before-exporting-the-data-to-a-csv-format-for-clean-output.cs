@@ -1,30 +1,50 @@
-// Title: Delete all shapes from an Excel worksheet with Aspose.Cells for .NET and then export to CSV
-// AI Prompts: Generate C# code that iterates the Shapes collection in reverse, removes each shape, and saves the workbook as a CSV file using Aspose.Cells. | Provide a method that accepts an .xlsx file path, clears all drawings from the first worksheet, and writes the cleaned data to a .csv file with Aspose.Cells. | Show how to programmatically delete pictures, charts, and other shapes from a worksheet before exporting the sheet to CSV in .NET.
-// Common Searches: how to programmatically delete all drawings from an Excel worksheet using Aspose.Cells .NET | export Excel to CSV without embedded shapes Aspose.Cells example | remove charts and pictures from worksheet before CSV conversion C# Aspose.Cells | best way to clear Shapes collection in Aspose.Cells prior to saving as CSV
-// Tags: Aspose.Cells remove worksheet shapes | reverse iteration shape deletion Aspose.Cells | export cleaned worksheet to CSV Aspose.Cells | clear drawings before CSV conversion .NET | delete all shapes from Excel worksheet C#
+// Title: Remove all shapes from each worksheet and save the workbook as CSV using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# delete all worksheet shapes before exporting to CSV | How to clear the Shapes collection in an Excel workbook with Aspose.Cells and save as CSV | Remove drawings from Excel sheets using Aspose.Cells and generate CSV output | C# code to strip images and charts from worksheets then convert workbook to CSV with Aspose.Cells
+// Tags: clear worksheet shapes Aspose.Cells | save workbook as CSV Aspose.Cells | remove drawings prior to CSV export | Shapes.Clear API Aspose.Cells | CSV conversion without images Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
-// Loads an Excel workbook, iterates the Shapes collection backward to delete every shape from the first worksheet, and saves the cleaned worksheet as a CSV file.
-class Program
+namespace RemoveShapesAndExportCsv
 {
-    static void Main()
+    // The example loads an Excel workbook, iterates through all worksheets to clear their Shapes collections using the Shapes.Clear method, and then saves the cleaned workbook directly to a CSV file.
+    class Program
     {
-        // Load the existing workbook
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Get the first worksheet (or specify by name/index)
-        Worksheet worksheet = workbook.Worksheets[0];
-
-        // Remove all shapes from the worksheet
-        // Iterate backwards because removing items shifts the collection indices
-        for (int i = worksheet.Shapes.Count - 1; i >= 0; i--)
+        static void Main(string[] args)
         {
-            worksheet.Shapes.RemoveAt(i);
-        }
+            // Validate arguments
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: RemoveShapesAndExportCsv <inputWorkbookPath> <outputCsvPath>");
+                return;
+            }
 
-        // Export the cleaned worksheet to CSV format
-        workbook.Save("output.csv", SaveFormat.Csv);
+            string inputPath = args[0];
+            string outputPath = args[1];
+
+            try
+            {
+                // Load the workbook from the specified file
+                Workbook workbook = new Workbook(inputPath);
+
+                // Iterate through all worksheets and clear their shapes
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // The Shapes collection provides a Clear method that removes all shapes
+                    sheet.Shapes.Clear();
+                }
+
+                // Save the cleaned workbook as CSV
+                // SaveFormat.Csv ensures the file is written in CSV format
+                workbook.Save(outputPath, SaveFormat.Csv);
+
+                Console.WriteLine($"Successfully removed all shapes and saved CSV to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
+        }
     }
 }

@@ -4,8 +4,8 @@ description: Build-validated C# examples for calculating, recalculating, monitor
 product: Aspose.Cells for .NET
 category: calculate-formulas
 language: C#
-last_reviewed: 2026-09-23
-last_updated: 2026-09-23
+last_reviewed: 2026-11-14
+last_updated: 2026-11-14
 ---
 
 # Calculate Excel Formulas in C# with Aspose.Cells for .NET

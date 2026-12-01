@@ -1,57 +1,71 @@
-// Title: How to export a specific worksheet to HTML using HtmlSaveOptions.WorksheetIndex in Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an Excel workbook with Aspose.Cells, sets HtmlSaveOptions.WorksheetIndex to 1, and saves only that worksheet as an HTML file. | Refactor the given program to replace ExportActiveWorksheetOnly with HtmlSaveOptions.WorksheetIndex so the second sheet is exported to HTML. | Provide a C# console example that exports the third worksheet (index 2) to HTML using Aspose.Cells HtmlSaveOptions, including checks for sheet existence.
-// Common Searches: Aspose.Cells export only one worksheet to HTML by index | C# HtmlSaveOptions WorksheetIndex property example | Save a specific Excel sheet as HTML using Aspose.Cells .NET | How to export the second worksheet to HTML with Aspose.Cells | HtmlSaveOptions ExportActiveWorksheetOnly vs WorksheetIndex comparison
-// Tags: Aspose.Cells HtmlSaveOptions WorksheetIndex | export specific worksheet to HTML .NET | selective sheet export Aspose.Cells | zero‑based worksheet index HTML conversion | C# Aspose.Cells HTML save options
+// Title: Export a specific worksheet to HTML by setting ActiveSheetIndex and using HtmlSaveOptions in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export only the second worksheet to HTML | how to use HtmlSaveOptions ExportActiveWorksheetOnly with worksheet index | C# set active sheet index before saving workbook as HTML Aspose.Cells | export specific worksheet by zero‑based index to HTML using Aspose.Cells | save one sheet as HTML file Aspose.Cells .NET example
+// Tags: HtmlSaveOptions active worksheet export Aspose.Cells | ActiveSheetIndex workbook property Aspose.Cells | export single worksheet to HTML C# | zero‑based worksheet index selection Aspose.Cells | Aspose.Cells specific sheet HTML conversion
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel workbook, verifies the file exists, and uses HtmlSaveOptions.WorksheetIndex to specify which zero‑based worksheet should be saved as HTML. It configures the save options, writes the selected sheet to an HTML file, and includes error handling for missing files or insufficient worksheets.
-class Program
+namespace ExportSpecificWorksheetToHtml
 {
-    static void Main()
+    // The example creates a workbook with three worksheets, sets the workbook's ActiveSheetIndex to 1 (the second sheet), configures HtmlSaveOptions with ExportActiveWorksheetOnly = true, and saves only that worksheet as an HTML file named 'SecondSheetExport.html'.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and add sample data to multiple sheets
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
 
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
+                // Worksheet 0 (default)
+                Worksheet sheet0 = workbook.Worksheets[0];
+                sheet0.Name = "FirstSheet";
+                sheet0.Cells["A1"].PutValue("This is the first worksheet.");
+                sheet0.Cells["A2"].PutValue(123);
+                sheet0.Cells["B2"].PutValue(456);
 
-            // Set HTML export options
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
-            {
-                // Export only the active worksheet
-                ExportActiveWorksheetOnly = true
-            };
+                // Worksheet 1 (second sheet)
+                Worksheet sheet1 = workbook.Worksheets.Add("SecondSheet");
+                sheet1.Cells["A1"].PutValue("This is the second worksheet.");
+                sheet1.Cells["A2"].PutValue("Hello");
+                sheet1.Cells["B2"].PutValue("World");
 
-            // Activate the second worksheet (zero‑based index)
-            if (workbook.Worksheets.Count > 1)
-            {
+                // Worksheet 2 (third sheet)
+                Worksheet sheet2 = workbook.Worksheets.Add("ThirdSheet");
+                sheet2.Cells["A1"].PutValue("This is the third worksheet.");
+                sheet2.Cells["A2"].PutValue(DateTime.Now);
+                sheet2.Cells["B2"].PutValue(3.14159);
+
+                // ---------------------------------------------------------------
+                // 2. Configure HtmlSaveOptions to export only the second worksheet
+                //    (zero‑based index 1)
+                // ---------------------------------------------------------------
+                // Set the active sheet to the one we want to export
                 workbook.Worksheets.ActiveSheetIndex = 1;
-            }
-            else
-            {
-                Console.WriteLine("The workbook does not contain a second worksheet.");
-                return;
-            }
 
-            // Save the selected worksheet as an HTML file
-            string outputPath = "output.html";
-            workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Worksheet exported successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    // Export only the active worksheet
+                    ExportActiveWorksheetOnly = true
+                };
+
+                // ---------------------------------------------------------------
+                // 3. Save the workbook as HTML using the configured options
+                // ---------------------------------------------------------------
+                string outputPath = "SecondSheetExport.html";
+                workbook.Save(outputPath, htmlOptions);
+
+                Console.WriteLine($"Successfully exported worksheet index 1 to HTML file: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                // Report any runtime errors (e.g., licensing, I/O)
+                Console.WriteLine("An error occurred while exporting the worksheet to HTML:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

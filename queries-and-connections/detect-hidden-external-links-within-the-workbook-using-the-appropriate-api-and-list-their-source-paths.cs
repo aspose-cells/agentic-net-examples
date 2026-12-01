@@ -1,71 +1,64 @@
-// Title: How to detect and list hidden external links in an Excel workbook using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an Excel file with Aspose.Cells, accesses the ExternalLinks collection via reflection, and prints the SourceFullName of each link where IsHidden is true. | Show a robust .NET method that checks for the presence of the ExternalLinks property, safely reads hidden external connections, and returns their source paths as a string list. | Provide a sample program that handles missing files and absent ExternalLinks members while enumerating hidden workbook links with Aspose.Cells.
-// Common Searches: aspocells list hidden external links in workbook c# | c# detect hidden external connections in xlsx using Aspose.Cells | how to read ExternalLinks collection with reflection Aspose.Cells older version | enumerate hidden external link source paths .NET Excel file | handle missing ExternalLinks property Aspose.Cells example
-// Tags: list hidden external links Aspose.Cells | retrieve ExternalLinks collection via reflection | filter external links by IsHidden property | enumerate workbook external connections .NET | handle absent ExternalLinks property Aspose.Cells
+// Title: Detect hidden external links in an Excel workbook and list their source file paths using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# find hidden external links in an .xlsx workbook | list source file paths of hidden external connections with Aspose.Cells .NET | retrieve hidden external link information from worksheets using Aspose.Cells API | C# code to enumerate hidden external links in Excel using Aspose.Cells | detect hidden external links in Excel file via Aspose.Cells reflection
+// Tags: hidden external link detection Aspose.Cells | external link source path extraction .NET | worksheet ExternalLinks collection usage C# | reflection access to ExternalLinks Aspose.Cells | enumerate hidden connections in Excel workbook
 
 using System;
-using System.IO;
 using System.Collections;
+using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The sample checks that the input.xlsx file exists, loads it with Aspose.Cells, iterates each worksheet, uses reflection to obtain the ExternalLinks collection, filters links where IsHidden is true, and prints their SourceFilePath, handling missing properties and runtime errors.
+class Program
 {
-    // The example loads an Excel workbook, iterates through each worksheet, uses reflection to obtain the ExternalLinks collection when available, checks the IsHidden flag on each link, and outputs the SourceFullName of hidden links. It includes file‑existence validation and graceful handling of missing properties for compatibility with older Aspose.Cells versions.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        const string inputPath = "input.xlsx";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
         {
-            const string inputPath = "input.xlsx";
+            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+            return;
+        }
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+        try
+        {
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Iterate through each worksheet
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+                // Use reflection to obtain the ExternalLinks property (may not exist in older versions)
+                var externalLinksProp = sheet.GetType().GetProperty("ExternalLinks");
+                if (externalLinksProp == null) continue;
 
-            try
-            {
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Iterate through all worksheets and attempt to read external links via reflection
-                foreach (Worksheet sheet in workbook.Worksheets)
+                var externalLinksObj = externalLinksProp.GetValue(sheet);
+                if (externalLinksObj is IEnumerable externalLinks)
                 {
-                    // Use reflection to get the ExternalLinks property (may not exist in older versions)
-                    var externalLinksProp = sheet.GetType().GetProperty("ExternalLinks");
-                    if (externalLinksProp == null)
+                    foreach (var linkInfo in externalLinks)
                     {
-                        // Property not available – skip this worksheet
-                        continue;
-                    }
+                        // Use reflection to read IsHidden and SourceFilePath properties
+                        var isHiddenProp = linkInfo.GetType().GetProperty("IsHidden");
+                        var sourcePathProp = linkInfo.GetType().GetProperty("SourceFilePath");
 
-                    var externalLinks = externalLinksProp.GetValue(sheet) as IEnumerable;
-                    if (externalLinks == null) continue;
-
-                    foreach (var linkObj in externalLinks)
-                    {
-                        // Use reflection to access IsHidden and SourceFullName safely
-                        var linkType = linkObj.GetType();
-
-                        var isHiddenProp = linkType.GetProperty("IsHidden");
-                        var sourceFullNameProp = linkType.GetProperty("SourceFullName");
-
-                        bool isHidden = isHiddenProp != null && (bool)isHiddenProp.GetValue(linkObj);
-                        string sourceFullName = sourceFullNameProp != null ? sourceFullNameProp.GetValue(linkObj)?.ToString() : string.Empty;
-
-                        if (isHidden && !string.IsNullOrEmpty(sourceFullName))
+                        if (isHiddenProp != null && sourcePathProp != null)
                         {
-                            Console.WriteLine(sourceFullName);
+                            bool isHidden = (bool)isHiddenProp.GetValue(linkInfo);
+                            if (isHidden)
+                            {
+                                string sourcePath = sourcePathProp.GetValue(linkInfo) as string;
+                                Console.WriteLine(sourcePath);
+                            }
                         }
                     }
                 }
             }
-            catch (Exception ex)
-            {
-                // Handle any runtime exceptions gracefully
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+        }
+        catch (Exception ex)
+        {
+            // Catch any unexpected errors and display a friendly message
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

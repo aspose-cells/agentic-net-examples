@@ -1,53 +1,39 @@
 // Title: Copy a worksheet from one Excel workbook to another while preserving formulas using Aspose.Cells for .NET (C#)
-// AI Prompts: Use Aspose.Cells in C# to duplicate the first sheet of source.xlsx into target.xlsx, keep all formulas, rename the copied sheet, and delete the default Sheet1. | Create a new workbook, add a copy of a specific worksheet from an existing workbook with Worksheets.AddCopy, ensure formulas stay intact, and save the result.
-// Common Searches: Aspose.Cells C# copy worksheet to new workbook keep formulas | How to preserve Excel formulas when copying sheets between workbooks with Aspose.Cells | Worksheets.AddCopy example preserving formulas in .NET | Remove default Sheet1 after adding copied worksheet Aspose.Cells
-// Tags: Worksheets.AddCopy method C# | copy worksheet with formulas Aspose.Cells | remove default Sheet1 Aspose.Cells | rename copied worksheet Aspose.Cells | duplicate Excel sheet between workbooks .NET
+// Common Searches: asp.net copy worksheet to another workbook preserving formulas with Aspose.Cells C# | how to duplicate a worksheet from source Excel file to target workbook using Aspose.Cells | C# example of copying first worksheet by name to existing workbook with formulas intact | Aspose.Cells AddCopy method usage for moving worksheets between workbooks
+// Tags: Worksheet.AddCopy method Aspose.Cells | copy worksheet between workbooks C# | preserve formulas during worksheet copy | load existing workbook or create new Aspose.Cells | copy first worksheet by name C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The code checks for the source file, loads it into a Workbook, creates an empty target Workbook, copies the first worksheet using Worksheets.AddCopy (renaming it with a _Copy suffix), removes the automatically created Sheet1 if present, and saves the target file, ensuring all formulas are retained.
-class Program
+// The example loads a source Excel file, opens or creates a target workbook, retrieves the first worksheet from the source, copies it to the target using the Worksheet.AddCopy method (which retains all formulas), and saves the target workbook, with error handling for missing files.
+class WorksheetCopyExample
 {
     static void Main()
     {
         try
         {
-            const string sourcePath = "source.xlsx";
-            const string targetPath = "target.xlsx";
+            // Paths for source and target workbooks
+            string sourcePath = "SourceWorkbook.xlsx";
+            string targetPath = "TargetWorkbook.xlsx";
 
-            // Ensure the source file exists before loading
+            // Load the source workbook if it exists; otherwise throw an informative exception
             if (!File.Exists(sourcePath))
-            {
-                Console.WriteLine($"Source file not found: {sourcePath}");
-                return;
-            }
+                throw new FileNotFoundException($"Source workbook not found: {sourcePath}");
 
-            // Load the source workbook
             Workbook sourceWorkbook = new Workbook(sourcePath);
 
-            // Create a new (empty) target workbook
-            Workbook targetWorkbook = new Workbook();
+            // Load the target workbook if it exists; otherwise create a new empty workbook
+            Workbook targetWorkbook = File.Exists(targetPath) ? new Workbook(targetPath) : new Workbook();
 
-            // Get the first worksheet from the source workbook
-            Worksheet sourceSheet = sourceWorkbook.Worksheets[0];
+            // Get the worksheet to be copied from the source workbook (e.g., the first worksheet)
+            Worksheet sourceWorksheet = sourceWorkbook.Worksheets[0];
 
-            // Copy the worksheet to the target workbook using the overload that accepts arrays
-            string copiedSheetName = sourceSheet.Name + "_Copy";
-            targetWorkbook.Worksheets.AddCopy(
-                new Worksheet[] { sourceSheet },
-                new string[] { copiedSheetName });
+            // Copy the worksheet to the target workbook using the worksheet name overload
+            targetWorkbook.Worksheets.AddCopy(sourceWorksheet.Name);
 
-            // Remove the default empty sheet that Aspose.Cells creates in a new workbook
-            if (targetWorkbook.Worksheets.Count > 1 && targetWorkbook.Worksheets[0].Name == "Sheet1")
-            {
-                targetWorkbook.Worksheets.RemoveAt(0);
-            }
-
-            // Save the target workbook with the copied worksheet
+            // Save the target workbook with the newly copied worksheet
             targetWorkbook.Save(targetPath);
-            Console.WriteLine($"Worksheet copied successfully to {targetPath}");
         }
         catch (Exception ex)
         {

@@ -1,50 +1,43 @@
-// Title: Ignore #REF! errors while evaluating Excel formulas using Aspose.Cells CalculationOptions in C#
-// Common Searches: Aspose.Cells C# calculate formula with #REF! reference ignored | set CalculationOptions.IgnoreError to true for Excel formula evaluation in .NET | evaluate Excel formula that points to a missing sheet using Aspose.Cells | how to prevent exceptions when calculating formulas with invalid references in Aspose.Cells | use Workbook.CalculateFormula with error‑handling options in C#
-// Tags: CalculationOptions.IgnoreError property | Aspose.Cells formula calculation without errors | C# evaluate formula referencing non‑existent sheet | Workbook.CalculateFormula error suppression | handling #REF! errors in Aspose.Cells
+// Title: How to ignore #REF! errors using CalculationOptions when evaluating formulas in Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# calculate formula while ignoring #REF! errors | use CalculationOptions.IgnoreError to suppress reference errors during workbook calculation | evaluate Excel formula after deleting a column that creates #REF! with Aspose.Cells | skip #REF! errors when calling Workbook.CalculateFormula in .NET | configure Aspose.Cells to ignore errors in formula evaluation
+// Tags: CalculationOptions.IgnoreError usage | handling #REF! during formula calculation | deleting column to generate #REF! in Aspose.Cells | Workbook.CalculateFormula with error suppression | C# Aspose.Cells formula evaluation options
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example creates a workbook, inserts a formula that references a missing sheet (producing #REF!), configures CalculationOptions.IgnoreError to true, evaluates all formulas, retrieves the resulting value (0), and saves the file as Result.xlsx.
+// The example creates a workbook, assigns a formula to A1, deletes column B to turn the B1 reference into a #REF! error, sets CalculationOptions.IgnoreError to true, calculates all formulas with Workbook.CalculateFormula, reads the resulting value from A1, and saves the file.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+        // Create a new workbook (using the provided create rule)
+        Workbook workbook = new Workbook();
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+        // Access the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
+        Cells cells = sheet.Cells;
 
-            // Insert a formula that references a non‑existent sheet (will cause #REF! error)
-            sheet.Cells["A1"].Formula = "=Sheet2!A1";
+        // Set up a formula that will later contain a #REF! error
+        // Initially, A1 = B1 + C1 (both cells are empty, so result is 0)
+        cells["A1"].Formula = "=B1+C1";
 
-            // Set calculation options to ignore errors during evaluation
-            CalculationOptions calcOptions = new CalculationOptions
-            {
-                IgnoreError = true
-            };
+        // Delete column B to turn the reference to B1 into #REF!
+        sheet.Cells.DeleteColumn(0); // Column B is index 1, after deletion of column A (index 0) it becomes index 0
 
-            // Evaluate all formulas using the specified options
-            workbook.CalculateFormula(calcOptions);
+        // At this point, the formula in A1 becomes something like =#REF!+C1
 
-            // Retrieve the evaluated value (error is ignored, result will be 0)
-            object result = sheet.Cells["A1"].Value;
-            Console.WriteLine($"Evaluated value in A1: {result}");
+        // Configure calculation options to ignore errors like #REF!
+        CalculationOptions calcOptions = new CalculationOptions();
+        calcOptions.IgnoreError = true; // Instruct Aspose.Cells to ignore errors during calculation
 
-            // Define output file path
-            string outputPath = "Result.xlsx";
+        // Evaluate all formulas in the workbook using the configured options
+        workbook.CalculateFormula(calcOptions);
 
-            // Save the workbook (overwrite if it already exists)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+        // Retrieve the evaluated value from A1
+        var result = cells["A1"].Value;
+        Console.WriteLine($"Evaluated result of A1 (ignoring errors): {result}");
+
+        // Save the workbook (using the provided save rule)
+        workbook.Save("ResultWorkbook.xlsx");
     }
 }

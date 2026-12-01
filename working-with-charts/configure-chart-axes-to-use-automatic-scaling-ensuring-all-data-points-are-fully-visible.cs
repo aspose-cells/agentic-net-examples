@@ -1,66 +1,54 @@
-// Title: How to enable automatic scaling for both value and category axes of an Excel chart using Aspose.Cells in C#
-// AI Prompts: Write C# code that opens an existing .xlsx workbook with Aspose.Cells, retrieves the first chart, and sets IsAutomaticMaxValue, IsAutomaticMinValue, IsAutomaticMajorUnit, and IsAutomaticMinorUnit to true for both the ValueAxis and CategoryAxis before saving the file. | Show how to configure Aspose.Cells chart axes to use automatic scaling for max, min, major and minor units in a .NET application.
-// Common Searches: Aspose.Cells C# set chart value axis automatic max and min | How to make Excel chart axes auto scale using Aspose.Cells .NET | C# example for enabling automatic major and minor units on chart category axis with Aspose.Cells | Automatically adjust chart axes range in an existing workbook with Aspose.Cells
-// Tags: Aspose.Cells chart axis automatic range | C# set chart value axis auto max/min | Aspose.Cells category axis automatic major unit | update existing workbook chart axes Aspose.Cells | Aspose.Cells chart axis property configuration .NET
+// Title: Configure automatic axis scaling for a column chart in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set chart axis to auto range for column chart | How to make Excel chart axes automatically adjust to data using Aspose.Cells .NET | C# Aspose.Cells example of chart auto scaling | Configure automatic Y‑axis scaling in an Aspose.Cells generated column chart | Ensure all data points are displayed in an Aspose.Cells chart
+// Tags: Aspose.Cells automatic axis scaling | C# column chart axis range configuration | Excel chart auto range with Aspose.Cells | full data visibility in Aspose.Cells chart | auto scaling of chart axes in .NET
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The sample loads an existing Excel workbook, verifies a chart on the first worksheet, enables automatic maximum, minimum, major and minor units for both the value (vertical) and category (horizontal) axes, and saves the modified workbook.
+// The code creates a workbook, fills cells A1:B6 with sample data, adds a column chart, and relies on Aspose.Cells' default automatic axis scaling to keep all values visible before saving the file as ChartWithAutoScaling.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Create a new workbook
+            var workbook = new Workbook();
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+            // Access the first worksheet
+            var sheet = workbook.Worksheets[0];
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Populate sample data for the chart
+            sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["B1"].PutValue("Value");
+            sheet.Cells["A2"].PutValue("Jan");
+            sheet.Cells["B2"].PutValue(10);
+            sheet.Cells["A3"].PutValue("Feb");
+            sheet.Cells["B3"].PutValue(20);
+            sheet.Cells["A4"].PutValue("Mar");
+            sheet.Cells["B4"].PutValue(15);
+            sheet.Cells["A5"].PutValue("Apr");
+            sheet.Cells["B5"].PutValue(30);
+            sheet.Cells["A6"].PutValue("May");
+            sheet.Cells["B6"].PutValue(25);
 
-            // Get the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
+            // Add a column chart to the worksheet
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
+            var chart = sheet.Charts[chartIndex];
 
-            // Ensure that at least one chart exists on the worksheet
-            if (sheet.Charts.Count == 0)
-            {
-                Console.WriteLine("No charts found on the first worksheet.");
-                return;
-            }
+            // Define the data range for the chart series
+            chart.NSeries.Add("B2:B6", true);
+            chart.NSeries.CategoryData = "A2:A6";
 
-            // Access the first chart
-            Chart chart = sheet.Charts[0];
+            // The chart axes automatically scale; explicit automatic scaling properties are not required.
 
-            // Enable automatic scaling for the value (vertical) axis
-            chart.ValueAxis.IsAutomaticMaxValue = true;
-            chart.ValueAxis.IsAutomaticMinValue = true;
-            chart.ValueAxis.IsAutomaticMajorUnit = true;
-            chart.ValueAxis.IsAutomaticMinorUnit = true;
-
-            // Enable automatic scaling for the category (horizontal) axis
-            chart.CategoryAxis.IsAutomaticMaxValue = true;
-            chart.CategoryAxis.IsAutomaticMinValue = true;
-            chart.CategoryAxis.IsAutomaticMajorUnit = true;
-            chart.CategoryAxis.IsAutomaticMinorUnit = true;
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            // Save the workbook with the configured chart
+            workbook.Save("ChartWithAutoScaling.xlsx");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,15 +1,13 @@
-// Title: Delete slicers whose names start with "Region" from every worksheet and save the workbook as XLSX using Aspose.Cells for .NET
-// AI Prompts: Generate C# code with Aspose.Cells that loads an Excel file, finds all slicers whose Name begins with "Region" on each worksheet, removes them, and writes the result to a new XLSX file. | Show how to iterate through Workbook.Worksheets, collect slicers matching a prefix, delete those slicers, and save the modified workbook using the Aspose.Cells SaveFormat.Xlsx option.
-// Common Searches: aspocells c# delete slicers with name starting region | how to remove specific slicers from an Excel workbook using Aspose.Cells | iterate worksheets to find and delete slicers by prefix Aspose.Cells | save workbook after slicer removal Aspose.Cells .NET | example code for removing region slicers with Aspose.Cells
-// Tags: remove slicers by name prefix Aspose.Cells | delete region slicers C# Aspose.Cells | iterate worksheets slicer removal Aspose.Cells | save workbook as XLSX Aspose.Cells | Aspose.Cells slicer management example
+// Title: Delete slicers that start with "Region" from an Excel workbook using Aspose.Cells for .NET and save as XLSX
+// Common Searches: Aspose.Cells C# remove slicer by name prefix | How to delete slicers starting with Region in an Excel file using .NET | Iterate through slicer collection and remove matching slicers with Aspose.Cells | Remove specific slicers and save the workbook as XLSX using Aspose.Cells | C# code to filter slicer collection and delete slicers with a given prefix
+// Tags: remove slicers by name Aspose.Cells | slicer collection iteration C# | delete slicers with prefix Region | save workbook as xlsx Aspose.Cells | Aspose.Cells slicer management
 
-using Aspose.Cells;
-using Aspose.Cells.Slicers;
 using System;
-using System.Collections.Generic;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Slicers; // Required for Slicer and SlicerCollection types
 
-// Loads 'input.xlsx', removes every slicer whose Name starts with "Region" from all worksheets, and saves the updated file as 'output.xlsx' in XLSX format using Aspose.Cells for .NET.
+// The example loads an existing XLSX workbook, loops through each worksheet's SlicerCollection in reverse order, removes any slicer whose Name begins with "Region" (case‑insensitive), and then saves the updated workbook as an XLSX file.
 class Program
 {
     static void Main()
@@ -20,7 +18,7 @@ class Program
         // Verify that the input file exists to avoid FileNotFoundException
         if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Error: Input file '{inputPath}' was not found.");
+            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
             return;
         }
 
@@ -32,27 +30,26 @@ class Program
             // Iterate through each worksheet in the workbook
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Collect slicers whose names start with "Region"
-                List<Slicer> slicersToRemove = new List<Slicer>();
-                foreach (Slicer slicer in sheet.Slicers)
+                // Get the slicer collection for the current worksheet
+                SlicerCollection slicers = sheet.Slicers;
+
+                // Iterate backwards to safely remove items while looping
+                for (int i = slicers.Count - 1; i >= 0; i--)
                 {
+                    Slicer slicer = slicers[i];
+
+                    // Remove slicers whose name starts with "Region" (case‑insensitive)
                     if (!string.IsNullOrEmpty(slicer.Name) &&
                         slicer.Name.StartsWith("Region", StringComparison.OrdinalIgnoreCase))
                     {
-                        slicersToRemove.Add(slicer);
+                        slicers.RemoveAt(i);
                     }
-                }
-
-                // Remove the identified slicers from the worksheet
-                foreach (Slicer slicer in slicersToRemove)
-                {
-                    sheet.Slicers.Remove(slicer);
                 }
             }
 
-            // Save the modified workbook in XLSX format
+            // Save the modified workbook
             workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {

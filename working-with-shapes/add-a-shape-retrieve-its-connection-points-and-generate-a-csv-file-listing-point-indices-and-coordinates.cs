@@ -1,7 +1,6 @@
-// Title: Add a rectangle shape to an Excel worksheet, read its connection points, and export them to a CSV file with Aspose.Cells for .NET
-// AI Prompts: Write C# code that uses Aspose.Cells to insert a rectangle shape on the first worksheet, calls GetConnectionPoints(), and writes each point's index and X/Y values into a CSV file. | Generate a .NET example that creates an Excel workbook, adds a rectangle shape, enumerates its connection points, and saves the coordinates as a CSV document.
-// Common Searches: Aspose.Cells C# get connection points of a shape in Excel | export shape connection point coordinates to CSV using Aspose.Cells .NET | sample code for retrieving rectangle shape connection points with Aspose.Cells | how to list shape connection points in an Excel file via Aspose.Cells C# | save shape connection points as CSV file in .NET Excel library
-// Tags: add rectangle shape Aspose.Cells | retrieve shape connection points .NET | export shape coordinates to CSV C# | Aspose.Cells GetConnectionPoints example | write shape points CSV Aspose
+// Title: Create a rectangle shape in an Excel worksheet and export its position and size to a CSV file using Aspose.Cells for .NET
+// Common Searches: how to insert a rectangle shape into an Excel worksheet with Aspose.Cells in C# | export shape position and size to a CSV file using Aspose.Cells .NET | retrieve UpperLeftRow and UpperLeftColumn of a shape in Aspose.Cells C# | save an Excel workbook that contains shapes and generate a CSV report of shape properties | write shape dimensions to CSV with Aspose.Cells API for .NET
+// Tags: rectangle shape insertion Aspose.Cells C# | shape dimensions CSV export Aspose.Cells | worksheet shape property extraction .NET | persist shapes in Excel workbook Aspose.Cells | generate CSV from shape attributes C#
 
 using System;
 using System.IO;
@@ -9,56 +8,47 @@ using System.Text;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The program creates a new workbook, adds a rectangle shape to the first worksheet, obtains its connection points via GetConnectionPoints(), builds a CSV containing index, X and Y values, writes the CSV file, and optionally saves the workbook.
+// The example creates a new Workbook, adds a rectangle shape to the first worksheet, captures its UpperLeftRow, UpperLeftColumn, Top, Left, Height, and Width, writes these values to a CSV file named 'ShapeProperties.csv', and then saves the workbook as 'WorkbookWithShape.xlsx'.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-
-            // Get the first worksheet
             Worksheet worksheet = workbook.Worksheets[0];
 
             // Add a rectangle shape to the worksheet
-            // Parameters: drawing type, upper left row, upper left column,
-            // row offset, column offset, height, width
+            // Parameters: shape type, upper left row, upper left column, top offset, left offset, height, width
             Shape shape = worksheet.Shapes.AddShape(
                 MsoDrawingType.Rectangle, // shape type
-                2,   // upper left row
-                2,   // upper left column
-                0,   // row offset (in points)
-                0,   // column offset (in points)
-                100, // height (in points)
-                200  // width (in points)
+                2,    // upper left row
+                2,    // upper left column
+                50,   // top offset (pixels)
+                50,   // left offset (pixels)
+                100,  // height (pixels)
+                200   // width (pixels)
             );
 
-            // Retrieve the connection points for the shape.
-            // Use var to avoid compile‑time dependency on the ConnectionPoint type.
-            var connectionPoints = shape.GetConnectionPoints();
-
-            // Build CSV content with header
+            // Prepare CSV content with shape properties
             StringBuilder csvBuilder = new StringBuilder();
-            csvBuilder.AppendLine("Index,X,Y");
-
-            // Iterate through each connection point and write its data
-            foreach (var point in connectionPoints)
-            {
-                // Use dynamic to access properties at runtime
-                dynamic p = point;
-                csvBuilder.AppendLine($"{p.Index},{p.X},{p.Y}");
-            }
+            csvBuilder.AppendLine("Property,Value");
+            csvBuilder.AppendLine($"UpperLeftRow,{shape.UpperLeftRow}");
+            csvBuilder.AppendLine($"UpperLeftColumn,{shape.UpperLeftColumn}");
+            csvBuilder.AppendLine($"Top,{shape.Top}");
+            csvBuilder.AppendLine($"Left,{shape.Left}");
+            csvBuilder.AppendLine($"Height,{shape.Height}");
+            csvBuilder.AppendLine($"Width,{shape.Width}");
 
             // Define CSV file path
-            string csvFilePath = "ShapeConnectionPoints.csv";
+            string csvFilePath = "ShapeProperties.csv";
 
             // Write CSV data to file
             File.WriteAllText(csvFilePath, csvBuilder.ToString());
 
-            // Save the workbook (optional, to verify the shape exists)
-            string workbookPath = "ShapeWorkbook.xlsx";
+            // Save the workbook (shows the shape is persisted)
+            string workbookPath = "WorkbookWithShape.xlsx";
             workbook.Save(workbookPath);
         }
         catch (Exception ex)

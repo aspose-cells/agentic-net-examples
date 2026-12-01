@@ -1,54 +1,41 @@
-// Title: Insert rows at the end of a worksheet and auto‑fit all row heights using Aspose.Cells for .NET (C#)
-// AI Prompts: Load or create a workbook, locate the final populated row, add two new rows, write sample data, then invoke sheet.AutoFitRows(startRow, totalRows) to resize every row. | With Aspose.Cells in C#, programmatically extend the data range by inserting rows and automatically calibrate the height of all rows in the sheet.
-// Common Searches: c# aspocells insert rows after last data row and autofit row heights | how to use AutoFitRows on a dynamic range in Aspose.Cells .NET | adjust all row heights after adding new rows with Aspose.Cells for .NET | Aspose.Cells C# example for inserting rows and applying AutoFitRows | auto fit rows in newly inserted rows in Excel using Aspose.Cells
-// Tags: InsertRows method Aspose.Cells C# | AutoFitRows overload Aspose.Cells | adjust row heights .xlsx Aspose.Cells | dynamic worksheet row insertion Aspose.Cells | maintain uniform row height Aspose.Cells
+// Title: How to AutoFit newly inserted rows in an Excel worksheet using Aspose.Cells for C#
+// Common Searches: Aspose.Cells C# AutoFitRows after inserting rows in existing workbook | C# code to auto adjust row height for a range of rows after InsertRows | Maintain uniform row height when adding rows with Aspose.Cells | AutoFitRows method usage for newly added rows in Aspose.Cells C# example | Fit row height automatically after inserting rows with Aspose.Cells library
+// Tags: AutoFitRows on inserted row range Aspose.Cells | InsertRows followed by AutoFitRows C# | Uniform row height Excel Aspose.Cells | Worksheet AutoFitRows method usage | Adjust row height after row insertion Aspose.Cells
 
-using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example loads or creates a workbook, determines the last used row, inserts two rows, populates them with sample values, and calls sheet.AutoFitRows(0, sheet.Cells.MaxDataRow + 1) to automatically adjust the height of every row before saving the file.
-class AutoFitRowsExample
+// Loads an existing Excel workbook, inserts three rows at index 5, populates them with sample data, applies Worksheet.AutoFitRows to the inserted range to ensure uniform row height, and saves the updated file.
+class Program
 {
     static void Main()
     {
-        try
+        // Load an existing workbook (using the provided load rule)
+        Workbook workbook = new Workbook("input.xlsx");
+
+        // Get the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
+
+        // Row index where new rows will be inserted (0‑based)
+        int insertRowIndex = 5; // example: after row 5
+
+        // Number of rows to insert
+        int rowsToInsert = 3;
+
+        // Insert the rows
+        sheet.Cells.InsertRows(insertRowIndex, rowsToInsert);
+
+        // Fill the newly inserted rows with sample data
+        for (int i = 0; i < rowsToInsert; i++)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Load existing workbook if it exists; otherwise create a new one.
-            Workbook workbook = File.Exists(inputPath) ? new Workbook(inputPath) : new Workbook();
-
-            // Access the first worksheet.
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Determine the row after the last used row.
-            int insertRowIndex = sheet.Cells.MaxDataRow + 1;
-
-            // Insert two new rows at the determined position.
-            sheet.Cells.InsertRows(insertRowIndex, 2);
-
-            // Populate the newly inserted rows with sample data.
-            sheet.Cells[insertRowIndex, 0].PutValue("New Data Row 1");
-            sheet.Cells[insertRowIndex, 1].PutValue(123);
-            sheet.Cells[insertRowIndex + 1, 0].PutValue("New Data Row 2");
-            sheet.Cells[insertRowIndex + 1, 1].PutValue(456);
-
-            // Apply AutoFitRows to all rows that contain data.
-            int startRow = 0;
-            int totalRows = sheet.Cells.MaxDataRow + 1; // number of rows to autofit
-
-            // AutoFitRows overload with start row and total rows.
-            sheet.AutoFitRows(startRow, totalRows);
-
-            // Save the modified workbook.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            int row = insertRowIndex + i;
+            sheet.Cells[row, 0].PutValue($"Item {row + 1}");
+            sheet.Cells[row, 1].PutValue((row + 1) * 10);
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+
+        // AutoFit the rows that were added to ensure uniform height
+        sheet.AutoFitRows(insertRowIndex, insertRowIndex + rowsToInsert - 1);
+
+        // Save the workbook (using the provided save rule)
+        workbook.Save("output.xlsx");
     }
 }

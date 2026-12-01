@@ -1,52 +1,94 @@
-// Title: How to position a column chart legend at the bottom using Aspose.Cells for .NET (C#)
-// AI Prompts: Create an Excel workbook with sample data, add a column chart, and set its legend to the bottom using Aspose.Cells in C#. | Write C# code that generates a workbook, inserts a column chart, and moves the chart legend to the bottom of the chart area with the Aspose.Cells API. | Produce a file named ChartWithBottomLegend.xlsx where the column chart's legend is positioned at the bottom, leveraging Aspose.Cells for .NET.
-// Common Searches: Aspose.Cells C# set chart legend position to bottom | programmatically move Excel chart legend to bottom using Aspose.Cells | column chart legend placement bottom Aspose.Cells .NET example | how to change legend position in Aspose.Cells chart | C# Aspose.Cells place chart legend below chart area
-// Tags: Aspose.Cells set chart legend position | C# column chart legend bottom | Aspose.Cells chart legend placement | Excel chart legend positioning .NET | Aspose.Cells generate column chart with bottom legend
+// Title: Place the legend at the bottom of a column chart using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells move chart legend to bottom of column chart | Set bottom legend position for Excel chart with Aspose.Cells .NET | Adjust legend size and horizontal alignment in an Aspose.Cells chart | Disable automatic legend sizing and define width ratio in Aspose.Cells | Center a bottom legend in a column chart using Aspose.Cells C# example
+// Tags: Aspose.Cells set chart legend position | C# column chart legend bottom alignment | Aspose.Cells disable automatic legend size | Excel chart legend width ratio Aspose.Cells | center bottom legend Aspose.Cells C#
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The program creates a workbook, adds sample data, inserts a column chart, positions its legend at the bottom of the chart area, and saves the result as ChartWithBottomLegend.xlsx using Aspose.Cells for .NET.
-class Program
+namespace ChartLegendBottomDemo
 {
-    static void Main()
+    // The sample creates a workbook, adds quarterly sales data, generates a column chart, assigns series and categories, sets a chart title, then moves the legend to the bottom of the chart area, disables automatic sizing, specifies width and height ratios, centers the legend horizontally, and saves the file as ChartWithBottomLegend.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook.
+                Workbook workbook = new Workbook();
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // Access the first worksheet.
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Add sample data for the chart
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("Jan");
-            sheet.Cells["A3"].PutValue("Feb");
-            sheet.Cells["A4"].PutValue("Mar");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["B4"].PutValue(15);
+                // Populate sample data for the chart.
+                // Category column.
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["A2"].PutValue("Q1");
+                sheet.Cells["A3"].PutValue("Q2");
+                sheet.Cells["A4"].PutValue("Q3");
+                sheet.Cells["A5"].PutValue("Q4");
 
-            // Add a column chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-            Chart chart = sheet.Charts[chartIndex];
+                // Series 1 values.
+                sheet.Cells["B1"].PutValue("Product A");
+                sheet.Cells["B2"].PutValue(120);
+                sheet.Cells["B3"].PutValue(150);
+                sheet.Cells["B4"].PutValue(180);
+                sheet.Cells["B5"].PutValue(200);
 
-            // Set the data source for the chart
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
+                // Series 2 values.
+                sheet.Cells["C1"].PutValue("Product B");
+                sheet.Cells["C2"].PutValue(100);
+                sheet.Cells["C3"].PutValue(130);
+                sheet.Cells["C4"].PutValue(160);
+                sheet.Cells["C5"].PutValue(190);
 
-            // Place the legend at the bottom of the chart area
-            chart.Legend.Position = Aspose.Cells.Charts.LegendPositionType.Bottom;
+                // Add a column chart to the worksheet.
+                // Parameters: chart type, upper-left row, upper-left column, lower-right row, lower-right column.
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
+                Chart chart = sheet.Charts[chartIndex];
 
-            // Save the workbook to a file
-            workbook.Save("ChartWithBottomLegend.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+                // Set the data source for the chart.
+                chart.NSeries.Add("B2:B5", true);
+                chart.NSeries[0].Name = "Product A";
+
+                chart.NSeries.Add("C2:C5", true);
+                chart.NSeries[1].Name = "Product B";
+
+                // Set category data for all series.
+                chart.NSeries.CategoryData = "A2:A5";
+
+                // Set a title for the chart (optional, just for completeness).
+                chart.Title.Text = "Quarterly Sales Comparison";
+
+                // ---- Legend positioning ----
+                Legend legend = chart.Legend;
+
+                // Place the legend at the bottom of the chart area.
+                legend.Position = LegendPositionType.Bottom;
+
+                // Disable automatic sizing and define explicit dimensions using ratio properties.
+                legend.IsAutomaticSize = false;
+                legend.WidthRatioToChart = 0.4;   // Approx. 40% of chart width
+                legend.HeightRatioToChart = 0.03; // Approx. 3% of chart height
+
+                // Center the legend horizontally within the chart area.
+                legend.XRatioToChart = 0.5 - (legend.WidthRatioToChart / 2.0);
+
+                // Save the workbook to a file.
+                string outFile = "ChartWithBottomLegend.xlsx";
+                workbook.Save(outFile, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outFile}'.");
+                Console.WriteLine("Legend is positioned at the bottom with a balanced layout.");
+            }
+            catch (Exception ex)
+            {
+                // Output any errors that occur during processing.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

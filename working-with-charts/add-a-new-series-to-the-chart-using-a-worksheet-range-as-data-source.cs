@@ -1,62 +1,80 @@
-// Title: Add a new data series to an existing Excel chart from a worksheet range using Aspose.Cells for .NET (C#)
-// AI Prompts: Write a C# program that loads an existing workbook, selects the first chart, adds a new series whose Y‑values come from a specified worksheet range, assigns a custom name to the series, and saves the workbook. | Update an Aspose.Cells chart to bind a new series to a dynamic cell range and change the series name without recreating the chart.
-// Common Searches: asp.net add series to existing chart using Aspose.Cells C# | how to use NSeries.Add with a worksheet range in Aspose.Cells | set custom name for chart series programmatically Aspose.Cells | bind multiple data series to Excel chart from cell ranges Aspose.Cells C# | load workbook, modify chart data source and save with Aspose.Cells
-// Tags: add chart series using NSeries.Add Aspose.Cells | bind chart series to worksheet range C# | set series name Aspose.Cells chart | update existing Excel chart data source Aspose.Cells | load and save workbook with modified chart Aspose.Cells
+// Title: How to add a second data series to an Aspose.Cells column chart from a worksheet range in C#
+// Common Searches: Aspose.Cells C# add another series to an existing column chart using cell range | set category axis and multiple series for a column chart with Aspose.Cells .NET | add series to chart from worksheet range Aspose.Cells C# example | populate Aspose.Cells chart series with data from cells B2:B6 and C2:C6 | create column chart with two series in Aspose.Cells using NSeries.Add
+// Tags: NSeries.Add range source Aspose.Cells | assign chart category range Aspose.Cells | column chart series addition Aspose.Cells | export workbook with chart to XLSX Aspose.Cells | C# Aspose.Cells chart series from worksheet cells
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
-using System.IO;
 
-// The example loads an existing Excel file, accesses the first worksheet and its first chart, adds a new series using the cell range B2:B5 for Y‑values, sets the series name to "New Series", and saves the workbook to a new file.
-class Program
+namespace AddSeriesToChartExample
 {
-    static void Main()
+    // The example creates a workbook, fills cells A1:C6 with month and product sales data, adds a column chart, sets the X‑axis category range to A2:A6, adds two series using the ranges B2:B6 and C2:C6 (named "Product A" and "Product B"), and saves the result as ChartWithTwoSeries.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // 1. Create a new workbook and get the first worksheet.
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // 2. Populate sample data.
+                // Column A – Category (e.g., months)
+                // Column B – Sales for Product A
+                // Column C – Sales for Product B
+                string[] categories = { "Jan", "Feb", "Mar", "Apr", "May" };
+                double[] productA = { 1200, 1500, 1800, 1300, 1700 };
+                double[] productB = { 1000, 1400, 1600, 1100, 1500 };
+
+                cells["A1"].PutValue("Month");
+                cells["B1"].PutValue("Product A");
+                cells["C1"].PutValue("Product B");
+
+                for (int i = 0; i < categories.Length; i++)
+                {
+                    cells[$"A{i + 2}"].PutValue(categories[i]);
+                    cells[$"B{i + 2}"].PutValue(productA[i]);
+                    cells[$"C{i + 2}"].PutValue(productB[i]);
+                }
+
+                // 3. Add a chart to the worksheet.
+                // Parameters: chart type, top row, left column, bottom row, right column.
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // 4. Set the category (X‑axis) data for the chart.
+                // This tells the chart which cells contain the category labels.
+                chart.NSeries.CategoryData = "A2:A6";
+
+                // 5. Add the first series using a worksheet range as the data source.
+                // The range "B2:B6" contains the values for Product A.
+                // The second parameter (true) indicates that the data is plotted by column.
+                chart.NSeries.Add("B2:B6", true);
+                // Optionally set a name for the series.
+                chart.NSeries[0].Name = "Product A";
+
+                // 6. Add a new series to the same chart using another worksheet range.
+                // Here we use the SeriesCollection.Add method, which also accepts a range string.
+                // The added series will use the same category data already defined.
+                SeriesCollection seriesCollection = chart.NSeries;
+                // Add a series for Product B (range C2:C6). The boolean 'true' means vertical plotting.
+                seriesCollection.Add("C2:C6", true);
+                // The newly added series is at index 1.
+                seriesCollection[1].Name = "Product B";
+
+                // 7. Save the workbook to a file.
+                string outputPath = "ChartWithTwoSeries.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one chart
-            if (worksheet.Charts.Count == 0)
+            catch (Exception ex)
             {
-                Console.WriteLine("No charts found in the worksheet.");
-                return;
+                // Output any errors that occur during processing.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Get the first chart on the worksheet
-            Chart chart = worksheet.Charts[0];
-
-            // Define the range that holds the Y‑values for the new series (e.g., B2:B5)
-            string dataRange = $"{worksheet.Name}!$B$2:$B$5";
-
-            // Add a new series to the chart using the worksheet range as the data source.
-            // The Add method returns the index of the newly added series.
-            int seriesIndex = chart.NSeries.Add(dataRange, false);
-            Series newSeries = chart.NSeries[seriesIndex];
-            newSeries.Name = "New Series";
-
-            // Save the workbook with the updated chart
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

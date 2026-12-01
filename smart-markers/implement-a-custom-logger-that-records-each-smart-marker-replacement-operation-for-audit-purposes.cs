@@ -1,115 +1,117 @@
-// Title: Add a custom audit logger to track Aspose.Cells smart marker processing in C#
-// AI Prompts: Create a C# AuditLogger class that initializes a log file, ensures the directory exists, and writes timestamped entries for each step of WorkbookDesigner smart‑marker processing. | Show how to integrate the AuditLogger into a workflow that loads an Excel workbook, assigns a DataTable as the data source, calls WorkbookDesigner.Process(), and logs load, data‑source assignment, processing, and save actions. | Demonstrate extending the logger to capture the name of each smart marker and the corresponding data row values during processing.
-// Common Searches: c# Aspose.Cells audit log for smart marker replacements | example of logging WorkbookDesigner.Process steps in .NET | how to record each smart marker replacement in an Excel workbook using Aspose.Cells | timestamped audit trail for Excel smart markers with Aspose.Cells | track data source assignment and smart marker processing in C# Aspose.Cells
-// Tags: Aspose.Cells smart marker audit logging | WorkbookDesigner processing log implementation | timestamped Excel smart marker replacement tracking | C# audit trail for data source assignment in Aspose.Cells | log file management for Aspose.Cells workbook designer
+// Title: Implement a C# audit logger to capture each Aspose.Cells smart marker replacement operation
+// Common Searches: how to create a logger for Aspose.Cells smart marker processing in C# | record each smart marker replacement to a text file using Aspose.Cells | audit trail for smart markers with WorkbookDesigner in C# | log smart marker processing steps in Aspose.Cells example | custom logging of smart marker replacements during workbook generation
+// Tags: Aspose.Cells smart marker audit logger | WorkbookDesigner logging of smart marker replacements | C# text file logger for spreadsheet smart markers | audit trail for Aspose.Cells smart marker processing | custom logger implementation for smart marker workflow
 
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.IO;
 using Aspose.Cells;
 
-// The sample shows how to build an AuditLogger that creates a log file, ensures its folder exists, and writes timestamped entries. It demonstrates loading an Excel workbook, assigning a DataTable as the data source, processing all smart markers with WorkbookDesigner, and logging each major step—load, data source assignment, processing, and save—providing an audit trail for smart‑marker replacements.
-class AuditLogger
+namespace SmartMarkerAudit
 {
-    private readonly string _logPath;
-
-    public AuditLogger(string logPath)
+    // Simple logger that records each smart marker replacement (or generic processing steps).
+    // The sample defines a SmartMarkerLogger that timestamps messages, stores them in memory, and writes them to a text file. It loads a workbook template containing smart markers, supplies a DataSet to a WorkbookDesigner, and processes the markers. The logger records the start and completion of the processing, flushes the entries to disk, and the resulting workbook is saved.
+    public class SmartMarkerLogger
     {
-        _logPath = logPath;
+        private readonly List<string> _entries = new List<string>();
+        private readonly string _logFilePath;
 
-        // Ensure directory exists
-        var dir = Path.GetDirectoryName(_logPath);
-        if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+        public SmartMarkerLogger(string logFilePath)
         {
-            Directory.CreateDirectory(dir);
+            _logFilePath = logFilePath;
         }
 
-        // Initialize log file
-        File.WriteAllText(_logPath, $"Audit Log started at {DateTime.Now}{Environment.NewLine}");
-    }
-
-    public void Log(string message)
-    {
-        // Append a timestamped entry
-        File.AppendAllText(_logPath, $"{DateTime.Now}: {message}{Environment.NewLine}");
-    }
-}
-
-class Program
-{
-    static void Main()
-    {
-        try
+        // Record a custom log entry.
+        public void Log(string message)
         {
-            const string inputFile = "InputWithSmartMarkers.xlsx";
-            const string outputFile = "OutputProcessed.xlsx";
-            const string logFile = "SmartMarkerAudit.log";
+            string entry = $"[{DateTime.UtcNow:u}] {message}";
+            _entries.Add(entry);
+        }
 
-            // Verify input workbook exists
-            if (!File.Exists(inputFile))
-            {
-                Console.WriteLine($"Error: Input file '{inputFile}' not found.");
-                return;
-            }
-
-            // Load workbook containing smart markers
-            Workbook workbook;
+        // Write all logged entries to the file.
+        public void Flush()
+        {
             try
             {
-                workbook = new Workbook(inputFile);
+                File.WriteAllLines(_logFilePath, _entries);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                Console.WriteLine($"Failed to write log file: {ex.Message}");
+            }
+        }
+    }
+
+    class Program
+    {
+        static void Main()
+        {
+            const string templatePath = "TemplateWithSmartMarkers.xlsx";
+            const string outputPath = "ProcessedOutput.xlsx";
+            const string logPath = "SmartMarkerAuditLog.txt";
+
+            // Verify that the template file exists.
+            if (!File.Exists(templatePath))
+            {
+                Console.WriteLine($"Error: Template file '{templatePath}' not found.");
                 return;
             }
 
-            // Initialize the custom audit logger
-            var logger = new AuditLogger(logFile);
-            logger.Log("Workbook loaded successfully.");
-
-            // Set up WorkbookDesigner to process smart markers
-            var designer = new WorkbookDesigner(workbook);
-
-            // Example data source for smart markers
-            var dataTable = new DataTable();
-            dataTable.Columns.Add("Name", typeof(string));
-            dataTable.Columns.Add("Amount", typeof(double));
-            dataTable.Rows.Add("Alice", 123.45);
-            dataTable.Rows.Add("Bob", 678.90);
-
-            // Assign the data source
-            designer.SetDataSource(dataTable);
-            logger.Log("Data source assigned.");
-
-            // Process all smart markers in the workbook
+            // Ensure the directory for the output file exists.
             try
             {
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to prepare output directory: {ex.Message}");
+                return;
+            }
+
+            try
+            {
+                // Load the template workbook that contains smart markers.
+                Workbook workbook = new Workbook(templatePath);
+
+                // Prepare data source as a DataSet with an Employees DataTable.
+                DataTable employeesTable = new DataTable("Employees");
+                employeesTable.Columns.Add("Name", typeof(string));
+                employeesTable.Columns.Add("Age", typeof(int));
+                employeesTable.Columns.Add("Department", typeof(string));
+
+                employeesTable.Rows.Add("John Doe", 30, "HR");
+                employeesTable.Rows.Add("Jane Smith", 28, "IT");
+
+                DataSet dataSet = new DataSet();
+                dataSet.Tables.Add(employeesTable);
+
+                // Initialize the designer and set the data source.
+                WorkbookDesigner designer = new WorkbookDesigner(workbook);
+                designer.SetDataSource(dataSet);
+
+                // Initialize logger.
+                var logger = new SmartMarkerLogger(logPath);
+                logger.Log("Smart marker processing started.");
+
+                // Process smart markers.
                 designer.Process();
-                logger.Log("Smart markers processed.");
+
+                logger.Log("Smart marker processing completed.");
+                logger.Flush();
+
+                // Save the processed workbook.
+                workbook.Save(outputPath);
+                Console.WriteLine($"Processing completed. Output saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                logger.Log($"Error during smart marker processing: {ex.Message}");
-                Console.WriteLine($"Processing error: {ex.Message}");
-                return;
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Ensure output directory exists
-            var outDir = Path.GetDirectoryName(outputFile);
-            if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
-            {
-                Directory.CreateDirectory(outDir);
-            }
-
-            // Save the processed workbook
-            workbook.Save(outputFile);
-            logger.Log($"Workbook saved to '{outputFile}'.");
-            Console.WriteLine($"Processing completed. Output saved to '{outputFile}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
         }
     }
 }

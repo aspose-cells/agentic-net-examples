@@ -1,46 +1,49 @@
-// Title: How to read the evaluated value of cell D5 after calling Workbook.CalculateFormula with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells get the result of a formula in cell D5 after Workbook.CalculateFormula | retrieve evaluated cell value after worksheet.Calculate in Aspose.Cells | Aspose.Cells example to read calculated value from Excel cell D5 in .NET | how to obtain formula output from a specific cell after recalculating workbook using Aspose.Cells C# | read cell D5 value after invoking Workbook.CalculateFormula with Aspose.Cells
-// Tags: Workbook.CalculateFormula retrieve cell value | Aspose.Cells read evaluated cell D5 | C# get formula result from Excel cell | Aspose.Cells calculate all formulas and access cell | Excel cell value after recalculation Aspose.Cells
+// Title: Read the calculated value of cell D5 after evaluating formulas with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# get value of a cell after Workbook.CalculateFormula | retrieve D5 result after worksheet calculation using Aspose.Cells .NET | how to read evaluated cell value in Excel file with Aspose.Cells C# | C# Aspose.Cells read formula result from specific cell after recalculation | display calculated value of D5 after calling CalculateFormula in Aspose.Cells
+// Tags: Workbook.CalculateFormula retrieve cell value | Aspose.Cells read calculated cell | C# get evaluated Excel cell value | worksheet calculation result extraction Aspose.Cells | read cell D5 after formula evaluation
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an existing workbook, triggers full formula recalculation with Workbook.CalculateFormula(), accesses the first worksheet, reads the evaluated value of cell D5 via the Cells collection, and prints the result to the console while handling missing files and runtime exceptions.
+// The program loads an existing Excel workbook, triggers full formula recalculation with Workbook.CalculateFormula, accesses the first worksheet, reads the value of cell D5 after calculation, converts it to a string, and writes the result to the console.
 class Program
 {
     static void Main()
     {
         const string inputPath = "input.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
-
         try
         {
-            // Load the existing workbook
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                return;
+            }
+
+            // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
             // Calculate all formulas in the workbook
             workbook.CalculateFormula();
 
-            // Access the first worksheet (or specify by name/index)
+            // Get the first worksheet (or specify by name/index)
             Worksheet worksheet = workbook.Worksheets[0];
 
-            // Retrieve the calculated value of cell D5
-            Cell cellD5 = worksheet.Cells["D5"];
-            object calculatedValue = cellD5.Value; // could be double, string, DateTime, etc.
+            // Retrieve cell D5 after calculation
+            Cell cell = worksheet.Cells["D5"];
+            object result = cell.Value; // Calculated result
+
+            // Convert to string for display (adjust type as needed)
+            string resultString = result?.ToString() ?? string.Empty;
 
             // Output the result
-            Console.WriteLine($"Calculated value of D5: {calculatedValue}");
+            Console.WriteLine($"Calculated value of D5: {resultString}");
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors gracefully
+            // Handle unexpected errors gracefully
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -1,41 +1,68 @@
-// Title: Insert an image into an Excel worksheet using Aspose.Cells smart markers with a file path in C#
-// AI Prompts: Generate C# code that places a smart marker '&=Image: {ImagePath}' in a cell, provides a DataTable containing the image file path, runs WorkbookDesigner.Process, and saves the workbook. | Demonstrate how to embed a local JPEG into an Excel cell by configuring a smart marker image placeholder and a data source with Aspose.Cells.
-// Common Searches: C# Aspose.Cells smart marker insert image from local file path | How to use WorkbookDesigner to embed pictures via smart markers | Aspose.Cells example populating Excel cell with image using a DataTable | Insert JPEG into Excel worksheet using smart marker placeholder in C#
-// Tags: Aspose.Cells WorkbookDesigner image smart marker | embed picture from file path Excel C# | smart marker image placeholder processing | populate Excel cell with image via data source | Aspose.Cells insert image using smart marker
+// Title: Insert an image into an Excel worksheet using a file‑path smart marker with Aspose.Cells for .NET (C#)
+// Common Searches: how to use a file path in an image smart marker with Aspose.Cells C# | Aspose.Cells embed picture from local file using smart markers | C# example for inserting images via WorkbookDesigner and smart markers | create Excel template with image smart marker syntax Aspose.Cells | process image smart markers from DataTable containing file paths
+// Tags: image smart marker with file path Aspose.Cells | WorkbookDesigner embed picture from DataTable | process smart markers for images C# | Excel template image smart marker syntax | Aspose.Cells data source image column handling
 
 using System;
 using System.Data;
+using System.IO;
 using Aspose.Cells;
 
-// The program creates a new workbook, adds a smart marker '&=Image: {ImagePath}' to cell A1, builds a DataTable with the image file path, sets it as the data source for WorkbookDesigner, processes the marker to embed the picture, and saves the result as Output.xlsx.
+// The sample loads or creates an Excel template that contains an image smart marker, builds a DataTable with a column holding the image file path, sets this table as the data source for a WorkbookDesigner, processes the smart marker to embed the image into the worksheet, and saves the resulting workbook.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        try
+        {
+            const string templatePath = "TemplateWithImageSmartMarker.xlsx";
+            const string resultPath = "ResultWithEmbeddedImage.xlsx";
+            const string imagePath = @"C:\Images\SampleImage.png";
 
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            // Ensure the template exists; if not, create a minimal one with an image smart marker.
+            Workbook workbook;
+            if (File.Exists(templatePath))
+            {
+                workbook = new Workbook(templatePath);
+            }
+            else
+            {
+                workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                // Insert the image smart marker syntax into cell A1.
+                sheet.Cells["A1"].PutValue("&=\"ImagePath\"");
+                // Optionally save the generated template for future runs.
+                workbook.Save(templatePath);
+            }
 
-        // Insert a smart marker that will be replaced by an image.
-        // The placeholder {ImagePath} will be filled with the file path of the picture.
-        sheet.Cells["A1"].PutValue("&=Image: {ImagePath}");
+            // Prepare the data source with a column name matching the smart marker.
+            DataTable imageTable = new DataTable();
+            imageTable.Columns.Add("ImagePath", typeof(string));
 
-        // Prepare a data source containing the image file path.
-        DataTable dt = new DataTable("Images");
-        dt.Columns.Add("ImagePath", typeof(string));
-        // Add a row with the full path to the image file you want to embed.
-        dt.Rows.Add(@"C:\Images\sample1.jpg");
+            // Verify the image file exists before adding it to the table.
+            if (!File.Exists(imagePath))
+            {
+                Console.WriteLine($"Warning: Image file not found at '{imagePath}'. The smart marker will be left empty.");
+                imageTable.Rows.Add(DBNull.Value);
+            }
+            else
+            {
+                DataRow row = imageTable.NewRow();
+                row["ImagePath"] = imagePath;
+                imageTable.Rows.Add(row);
+            }
 
-        // Set the data source for the smart marker processor.
-        WorkbookDesigner designer = new WorkbookDesigner(workbook);
-        designer.SetDataSource(dt);
+            // Apply the data source to the workbook designer and process smart markers.
+            WorkbookDesigner designer = new WorkbookDesigner(workbook);
+            designer.SetDataSource(imageTable);
+            designer.Process();
 
-        // Process the smart markers – the image will be inserted into the cell.
-        designer.Process();
-
-        // Save the resulting workbook.
-        workbook.Save("Output.xlsx", SaveFormat.Xlsx);
+            // Save the final workbook.
+            workbook.Save(resultPath);
+            Console.WriteLine($"Workbook saved successfully to '{resultPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

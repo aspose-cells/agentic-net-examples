@@ -1,52 +1,73 @@
-// Title: How to use English Excel formulas as a fallback when a locale has no mapping in Aspose.Cells for C#
-// Common Searches: Aspose.Cells C# use English formulas when locale mapping is missing | fallback to English function names in Aspose.Cells for unsupported culture | calculate workbook formulas with undefined locale in Aspose.Cells | set workbook CultureInfo to de-DE but keep English formulas Aspose.Cells | handle missing locale mapping for Excel functions in Aspose.Cells C#
-// Tags: Aspose.Cells default English formulas | Aspose.Cells locale mapping absence handling | Workbook CultureInfo configuration Aspose.Cells | Excel formula localization strategy Aspose.Cells | C# fallback for undefined culture in Aspose.Cells
+// Title: Fallback to English Excel function names for missing locale mappings with Aspose.Cells in C#
+// Common Searches: Aspose.Cells get localized Excel function name with fallback to English in C# | C# dictionary for Excel formula translations using Aspose.Cells | How to handle missing locale mapping for Excel functions in Aspose.Cells .NET | Insert localized formula in workbook and default to English when translation not found | Retrieve French or German Excel function name with Aspose.Cells and fallback logic
+// Tags: Aspose.Cells localized formula fallback | C# Excel function name translation dictionary | Aspose.Cells locale function mapping | Excel formula internationalization .NET | fallback to English function Aspose.Cells
 
 using System;
-using System.Globalization;
-using System.IO;
+using System.Collections.Generic;
 using Aspose.Cells;
 
-// The example creates a workbook, sets its CultureInfo to German (de-DE), writes English formulas (SUM and AVERAGE) directly into cells, calculates the formulas, displays the results, and saves the file as FallbackExample.xlsx, demonstrating how English function names act as a fallback when a locale lacks a specific mapping.
+// The example creates a Workbook, defines a dictionary of locale‑specific Excel function translations, and uses a GetFunctionName method that returns the localized name when available or falls back to the English name. It then inserts a formula with the resolved function, calculates the result, and saves the file as Result.xlsx.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+        // Create a new workbook (using the mandated create rule)
+        Workbook workbook = new Workbook();
 
-            // Set the workbook locale to German (de-DE)
-            workbook.Settings.CultureInfo = new CultureInfo("de-DE");
+        // Example locale requested by the user
+        string requestedLocale = "fr-FR";
 
-            // Populate some data
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue(10);
-            sheet.Cells["A2"].PutValue(20);
-            sheet.Cells["A3"].PutValue(30);
+        // The logical (English) function name we want to use
+        string functionKey = "SUM";
 
-            // Use English function names (fallback behavior is not needed without custom mapping)
-            sheet.Cells["B1"].Formula = "SUM(A1:A3)";
-            sheet.Cells["B2"].Formula = "AVERAGE(A1:A3)";
+        // Resolve the function name, falling back to English if the locale lacks a mapping
+        string functionName = GetFunctionName(requestedLocale, functionKey);
 
-            // Calculate all formulas
-            workbook.CalculateFormula();
+        // Populate some sample data
+        Worksheet sheet = workbook.Worksheets[0];
+        sheet.Cells["A1"].PutValue(10);
+        sheet.Cells["A2"].PutValue(20);
 
-            // Output the results
-            Console.WriteLine("SUM result (should be 60): " + sheet.Cells["B1"].Value);
-            Console.WriteLine("AVERAGE result (should be 20): " + sheet.Cells["B2"].Value);
+        // Insert a formula using the resolved (localized or fallback) function name
+        sheet.Cells["A3"].Formula = $"{functionName}(A1:A2)";
 
-            // Define output file path
-            string outputPath = "FallbackExample.xlsx";
+        // Calculate the formula so the result is stored in the cell
+        workbook.CalculateFormula();
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
+        // Save the workbook (using the mandated save rule)
+        workbook.Save("Result.xlsx");
+    }
+
+    // Dictionary containing known translations of function names per locale
+    static readonly Dictionary<string, Dictionary<string, string>> LocaleFunctionMap = new()
+    {
+        // French translations
+        { "fr-FR", new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "SUM", "SOMME" },
+                { "AVERAGE", "MOYENNE" }
+            }
+        },
+        // German translations
+        { "de-DE", new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "SUM", "SUMME" },
+                { "AVERAGE", "MITTELWERT" }
+            }
         }
-        catch (Exception ex)
+        // Additional locales can be added here
+    };
+
+    // Returns the localized function name if it exists; otherwise returns the English name
+    static string GetFunctionName(string locale, string englishName)
+    {
+        if (LocaleFunctionMap.TryGetValue(locale, out var translations) &&
+            translations.TryGetValue(englishName, out var localizedName))
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            return localizedName;
         }
+
+        // Fallback to English function name
+        return englishName;
     }
 }

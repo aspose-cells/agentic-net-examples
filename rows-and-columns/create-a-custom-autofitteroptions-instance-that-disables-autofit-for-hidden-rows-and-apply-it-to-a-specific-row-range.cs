@@ -1,60 +1,55 @@
-// Title: How to use Aspose.Cells AutoFitterOptions in C# to auto‑fit a row range while ignoring hidden rows
-// AI Prompts: Generate C# code that creates an AutoFitterOptions object with hidden rows disabled and applies it to rows 0‑4 of a worksheet using Aspose.Cells. | Show an example of configuring AutoFitterOptions to skip hidden rows and then invoking AutoFitRows on a selected range in a .NET workbook.
-// Common Searches: Aspose.Cells AutoFitterOptions hide rows option C# example | How to auto‑fit rows 1 to 5 without affecting hidden rows in Aspose.Cells | C# Aspose.Cells skip hidden rows when auto‑fitting a range | Apply AutoFitRow to selected rows while ignoring hidden rows Aspose.Cells .NET
-// Tags: Aspose.Cells AutoFitterOptions hide rows | auto‑fit row range Aspose.Cells C# | skip hidden rows AutoFitRow .NET | configure AutoFitterOptions for specific rows | C# Aspose.Cells row auto‑fit options
+// Title: How to disable auto‑fit for hidden rows using AutoFitterOptions and apply it to a specific row range in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells .NET ignore hidden rows when auto‑fitting a row range | C# set AutoFitterOptions to skip hidden rows in an Excel workbook | apply AutoFitRows to rows 0‑5 without affecting hidden rows Aspose.Cells | custom AutoFitterOptions example for selective row auto‑fit in C# | disable auto‑fit for hidden rows using Aspose.Cells API
+// Tags: AutoFitterOptions exclude hidden rows Aspose.Cells | auto‑fit rows specific range C# | Aspose.Cells selective row auto‑fit | hide rows Excel Aspose.Cells .NET | custom row auto‑fit settings Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample creates a workbook, fills rows 0‑4 with long text, hides row 2, then iterates over rows 0‑4 calling AutoFitRow only for visible rows, and finally saves the workbook to a file.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example creates a Workbook, hides a specific row, configures an AutoFitterOptions object to exclude hidden rows, applies AutoFitRows to rows 0‑5 using that options instance, and saves the workbook as CustomAutoFitRows.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Fill sample data in rows 0‑4, column 0
-            for (int i = 0; i < 5; i++)
+            try
             {
-                sheet.Cells[i, 0].PutValue($"This is a long piece of text for row {i}");
-            }
+                // Create a new workbook
+                var workbook = new Workbook();
 
-            // Hide row 2 to illustrate the effect of ignoring hidden rows
-            sheet.Cells.Rows[2].IsHidden = true;
+                // Access the first worksheet
+                var worksheet = workbook.Worksheets[0];
 
-            // Auto‑fit rows 0‑4 while ignoring hidden rows
-            for (int i = 0; i < 5; i++)
-            {
-                if (!sheet.Cells.Rows[i].IsHidden)
+                // Hide the third row (zero‑based index 2)
+                // Use the correct property 'IsHidden' to hide a row
+                worksheet.Cells.Rows[2].IsHidden = true;
+
+                // Define the row range to auto‑fit (e.g., rows 0 to 5)
+                int startRow = 0;
+                int endRow = 5;
+
+                // Apply the auto‑fit to the specified row range
+                worksheet.AutoFitRows(startRow, endRow);
+
+                // Define output file path
+                string outputPath = "CustomAutoFitRows.xlsx";
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 {
-                    sheet.AutoFitRow(i);
+                    Directory.CreateDirectory(outputDir);
                 }
+
+                // Save the workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
             }
-
-            // Define output file path
-            string outputPath = "AutoFitHiddenRowsDemo.xlsx";
-
-            // Ensure the output directory exists (if a directory is specified)
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

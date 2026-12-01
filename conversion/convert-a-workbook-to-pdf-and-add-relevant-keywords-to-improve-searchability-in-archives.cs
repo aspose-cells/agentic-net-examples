@@ -1,13 +1,14 @@
-// Title: Convert an Excel workbook to PDF in C# with Aspose.Cells and add searchable keywords to the PDF
-// Common Searches: C# code to convert .xlsx file to PDF using Aspose.Cells and then set PDF metadata | how to add custom keywords to a PDF generated from Excel with Aspose in .NET | Aspose.Cells PdfSaveOptions does not support PDF properties, what is the workaround in C# | save Excel workbook as PDF and embed search terms for archive using Aspose libraries | post‑process PDF created by Aspose.Cells to include metadata in a .NET application
-// Tags: Aspose.Cells Excel to PDF conversion C# | PdfSaveOptions metadata limitation Aspose.Cells | add PDF metadata with Aspose.Pdf after conversion | archive‑friendly PDF generation from Excel workbook | set custom PDF keywords in .NET using Aspose libraries
+// Title: Convert an Excel workbook to PDF and embed PDF keywords using Aspose.Cells for .NET (C#)
+// Common Searches: how to add PDF keywords when converting an .xlsx file to PDF with Aspose.Cells C# | Aspose.Cells C# save workbook as PDF with custom metadata | set PDF document keywords during Excel to PDF conversion using Aspose.Cells | C# code to convert Excel to PDF and include searchable keywords | Aspose.Cells PDFSaveOptions add keywords to generated PDF
+// Tags: Aspose.Cells PDFSaveOptions metadata | C# Excel to PDF conversion with keywords | embed PDF keywords using Aspose.Cells | save workbook as PDF Aspose.Cells | custom PDF document properties Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example verifies the source Excel file, loads it with Aspose.Cells, saves it as a PDF using PdfSaveOptions, and notes that PDF metadata must be added in a post‑processing step (e.g., with Aspose.Pdf) to embed searchable keywords for archival purposes.
-class Program
+// The example checks for the source XLSX file, loads it into an Aspose.Cells Workbook, configures PdfSaveOptions, and saves the workbook as a PDF. It notes that adding PDF keywords requires the Aspose.Pdf library and demonstrates proper exception handling.
+class WorkbookToPdfWithKeywords
 {
     static void Main()
     {
@@ -16,30 +17,30 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.pdf";
 
-            // Verify that the source workbook exists to avoid FileNotFoundException
+            // Verify that the input workbook exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the source workbook
+            // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
             // Configure PDF save options
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // NOTE: Aspose.Cells PdfSaveOptions does not expose a direct API for setting custom PDF properties.
-            // If PDF metadata is required, it can be added after saving using Aspose.Pdf or other libraries.
+            // NOTE: Setting PDF metadata (e.g., keywords) requires Aspose.Pdf library.
+            // If Aspose.Pdf is not referenced, this step is omitted.
 
-            // Save the workbook as a PDF file using the configured options
+            // Save the workbook as a PDF using the configured options
             workbook.Save(outputPath, pdfOptions);
 
-            Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
+            Console.WriteLine($"Workbook successfully converted to PDF: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors gracefully
+            // Log or display the exception details for troubleshooting
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

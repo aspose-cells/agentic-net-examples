@@ -1,58 +1,115 @@
-// Title: Hide OLE objects in an Excel worksheet by setting OleObject.Visible = false using Aspose.Cells for .NET
-// AI Prompts: Write C# code with Aspose.Cells that loads an Excel workbook and sets the Visible property of every OleObject to false. | Generate a method that iterates through all worksheets and hides OLE objects while preserving their data using the OleObject.Visible property. | Provide error‑handling code that logs any OleObject that cannot be hidden because the property is unsupported.
-// Common Searches: asp.net hide ole objects in excel with aspose.cells | set oleobject visible false using Aspose.Cells C# | how to make embedded OLE objects invisible in an Excel file programmatically | Aspose.Cells hide background OLE objects without deleting them
-// Tags: hide OLE objects Aspose.Cells | OleObject Visible property C# | set OLE object visibility Aspose.Cells | background OLE objects Excel .NET | Aspose.Cells hide embedded objects
+// Title: Set OleObject.IsHidden to true for icon‑displayed OLE objects in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# hide OLE objects that are displayed as icons | How to set OleObject.IsHidden property in a .NET Excel file | Programmatically hide background OLE objects in an Aspose.Cells workbook | C# code to hide embedded OLE icons in Excel using Aspose.Cells | Make OLE objects invisible in an Excel worksheet with Aspose.Cells for .NET
+// Tags: Aspose.Cells OleObject IsHidden | C# hide OLE icon objects Excel | Aspose.Cells set OLE object visibility | Excel workbook hide embedded OLE objects | OleObject DisplayAsIcon handling Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// Shows how to load an Excel file with Aspose.Cells for .NET, iterate through each worksheet, and attempt to hide embedded OLE objects by setting OleObject.Visible = false (or remove them when hiding is not supported), including basic file existence checks and error logging.
-class Program
+namespace OleObjectVisibilityDemo
 {
-    static void Main()
+    // The example loads or creates an Excel workbook, adds sample OLE objects (one shown as an icon, one displayed directly), iterates through all OleObject instances on the first worksheet, sets IsHidden to true for those with DisplayAsIcon enabled, ensures other objects stay visible, and saves the workbook with the updated OLE object visibility.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+                // -----------------------------------------------------------------
+                // 1. Prepare a workbook.
+                // -----------------------------------------------------------------
+                Workbook workbook;
+                string inputPath = "InputWorkbook.xlsx";
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+                if (File.Exists(inputPath))
+                {
+                    // Load an existing workbook if present.
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                else
+                {
+                    // Otherwise create a new workbook with a single worksheet.
+                    workbook = new Workbook();
+                    workbook.Worksheets[0].Name = "Sheet1";
+                    Console.WriteLine("Created a new workbook.");
+                }
 
-            // Iterate through each worksheet
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                // Remove all OLE objects (hiding is not supported in this version)
-                for (int i = sheet.OleObjects.Count - 1; i >= 0; i--)
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // -----------------------------------------------------------------
+                // 2. Add sample OLE objects (if the worksheet does not already contain any).
+                // -----------------------------------------------------------------
+                if (sheet.OleObjects.Count == 0)
+                {
+                    // Prepare dummy data for the OLE objects.
+                    // In a real scenario replace these with actual file bytes.
+                    byte[] dummyImage = CreateDummyImageBytes();
+                    byte[] dummyExcel = new Workbook().SaveToStream().ToArray();
+
+                    // Add an OLE object that displays as an icon.
+                    int oleIndex1 = sheet.OleObjects.Add(5, 2, 150, 150, dummyImage);
+                    OleObject ole1 = sheet.OleObjects[oleIndex1];
+                    ole1.DisplayAsIcon = true;
+                    ole1.Label = "Embedded Excel File";
+                    ole1.ObjectData = dummyExcel;
+                    ole1.ProgID = "Excel.Sheet.12";
+
+                    // Add a second OLE object that shows the image directly.
+                    int oleIndex2 = sheet.OleObjects.Add(15, 2, 200, 200, dummyImage);
+                    OleObject ole2 = sheet.OleObjects[oleIndex2];
+                    ole2.DisplayAsIcon = false;
+                    ole2.ObjectData = dummyExcel;
+                    ole2.ProgID = "Excel.Sheet.12";
+
+                    Console.WriteLine("Added two sample OLE objects to the worksheet.");
+                }
+
+                // -----------------------------------------------------------------
+                // 3. Hide background OLE objects (those displayed as icons).
+                // -----------------------------------------------------------------
+                foreach (OleObject ole in sheet.OleObjects)
                 {
                     try
                     {
-                        sheet.OleObjects.RemoveAt(i);
+                        if (ole.DisplayAsIcon)
+                        {
+                            // Hide the object using the IsHidden property.
+                            ole.IsHidden = true;
+                            Console.WriteLine($"OleObject \"{ole.Name}\" (icon) hidden via IsHidden = true.");
+                        }
+                        else
+                        {
+                            // Ensure non‑icon objects are visible.
+                            ole.IsHidden = false;
+                        }
                     }
                     catch (Exception ex)
                     {
-                        Console.WriteLine($"Failed to remove OLE object at index {i}: {ex.Message}");
+                        Console.WriteLine($"Error processing OleObject \"{ole.Name}\": {ex.Message}");
                     }
                 }
-            }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+                // -----------------------------------------------------------------
+                // 4. Save the modified workbook.
+                // -----------------------------------------------------------------
+                string outputPath = "OutputWorkbook.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\" with OLE object visibility updated.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
-        catch (Exception ex)
+
+        private static byte[] CreateDummyImageBytes()
         {
-            // Handle any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Empty byte array used as placeholder image data.
+            return new byte[0];
         }
     }
 }

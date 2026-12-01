@@ -4,8 +4,8 @@ description: C# examples for template-driven Excel reports, Smart Marker syntax,
 product: Aspose.Cells for .NET
 category: smart-markers
 language: C#
-last_reviewed: 2026-09-23
-last_updated: 2026-09-23
+last_reviewed: 2026-11-14
+last_updated: 2026-11-14
 ---
 
 # Generate Excel Reports with Smart Markers in C# and Aspose.Cells

@@ -1,13 +1,14 @@
-// Title: How to protect an entire workbook with a password, disable editing changes, and save it in the default .xlsx format using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# protect whole workbook with password and prevent edits before saving | Save a password‑protected Excel file in default .xlsx format using Aspose.Cells for .NET | Disable workbook changes by applying full protection in Aspose.Cells and export as .xlsx | C# code to apply workbook protection and export protected workbook with default Excel extension | Aspose.Cells protect workbook and keep default file format when calling Save
-// Tags: workbook password protection Aspose.Cells | save protected workbook as xlsx Aspose.Cells | disable workbook editing changes C# Aspose.Cells | full workbook protection API Aspose.Cells | Aspose.Cells default file format save
+// Title: Password‑protect an Excel workbook’s structure and windows and save it as .xlsx using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells protect workbook structure and windows with password and save as xlsx | how to create a password‑protected Excel file using Aspose.Cells .NET | Aspose.Cells Workbook.Protect example for disabling changes before export | save a protected workbook to the default .xlsx format with Aspose.Cells in C# | protect all workbook elements and write to .xlsx using Aspose.Cells for .NET
+// Tags: protect workbook structure Aspose.Cells C# | password protect Excel workbook Aspose.Cells | save protected workbook as xlsx Aspose.Cells | Workbook.Protect API usage Aspose.Cells | disable workbook changes before saving C#
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
 namespace AsposeCellsExample
 {
-    // Demonstrates creating or loading a Workbook, applying full protection with a password using ProtectionType.All to block all editing changes, and saving the protected workbook in the default .xlsx format while handling potential exceptions.
+    // The example demonstrates how to apply full protection (structure and windows) with a password to an Excel workbook using Aspose.Cells for .NET and then save the protected file in the default .xlsx format.
     class Program
     {
         static void Main()
@@ -17,16 +18,17 @@ namespace AsposeCellsExample
                 // Create a new workbook (or load an existing one)
                 Workbook workbook = new Workbook();
 
-                // Protect the entire workbook with a password
-                workbook.Protect(ProtectionType.All, "MySecurePassword");
+                // Protect the workbook (structure and windows) with a password
+                workbook.Protect(ProtectionType.All, "StrongPassword123");
 
-                // Granular protection options (e.g., AllowEditObject) are not exposed in this API version.
                 // Save the protected workbook
-                workbook.Save("ProtectedWorkbook.xlsx");
+                string outputPath = "ProtectedWorkbook.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to {Path.GetFullPath(outputPath)}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Error: {ex.Message}");
             }
         }
     }

@@ -1,67 +1,85 @@
-// Title: Load an Excel .xlsx workbook and attach an XSD schema map with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells load workbook from .xlsx and add XML schema map | How to bind an XSD file to an Excel workbook using Aspose.Cells in .NET | Attach XML map to existing .xlsx file with Aspose.Cells API C# | Read XSD schema and associate it with a workbook using Aspose.Cells for .NET | Save Excel workbook after adding XML map with Aspose.Cells C# example
-// Tags: Aspose.Cells XSD schema integration | C# xml map creation for Excel workbook | Aspose.Cells workbook save after xml mapping | Excel file handling with Aspose.Cells .NET | Aspose.Cells map XSD to xlsx file
+// Title: Programmatically load an .xlsx workbook and attach an XSD schema map with Aspose.Cells for .NET (C#)
+// Common Searches: how to add an XML schema (XSD) to an existing Excel workbook using Aspose.Cells in C# | C# code to load a .xlsx file and attach an XmlMap from an XSD file with Aspose.Cells | Aspose.Cells XmlMaps.Add example for attaching XSD to a workbook and saving it | assign friendly name to XML map when adding schema to Excel workbook using Aspose.Cells | save workbook after attaching XML schema map with Aspose.Cells .NET
+// Tags: load workbook and add XML schema map Aspose.Cells | XmlMaps.Add XSD attachment C# | assign name to XmlMap from schema file | save workbook with attached XML map Aspose.Cells | display XML map details Aspose.Cells
 
 using System;
 using System.IO;
-using System.Xml.Schema;
 using Aspose.Cells;
 
-// The example checks for the presence of an .xlsx workbook and an XSD schema file, loads the workbook with Aspose.Cells, reads the XML schema via XmlSchema.Read, notes version‑specific XmlMaps usage, and saves the workbook after the (optional) XML map attachment.
-class Program
+namespace XmlMapAttachmentDemo
 {
-    static void Main()
+    // Loads an existing .xlsx workbook, adds an XML schema map from an .xsd file using Workbook.Worksheets.XmlMaps.Add, optionally sets a friendly map name, prints map details, and saves the workbook with the attached XML map.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string schemaPath = "schema.xsd";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input Excel file exists
-            if (!File.Exists(inputPath))
+            // Validate command‑line arguments
+            if (args.Length != 3)
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine("Incorrect number of arguments.");
+                Console.WriteLine("Usage: XmlMapAttachmentDemo.exe <inputWorkbook.xlsx> <schemaFile.xsd> <outputWorkbook.xlsx>");
                 return;
             }
 
-            // Verify that the XSD schema file exists
+            string inputWorkbookPath = args[0];
+            string schemaPath = args[1];
+            string outputWorkbookPath = args[2];
+
+            // Verify that the input files exist
+            if (!File.Exists(inputWorkbookPath))
+            {
+                Console.WriteLine($"Error: Input workbook not found at \"{inputWorkbookPath}\"");
+                return;
+            }
+
             if (!File.Exists(schemaPath))
             {
-                Console.WriteLine($"Error: The file '{schemaPath}' was not found.");
+                Console.WriteLine($"Error: XML schema file not found at \"{schemaPath}\"");
                 return;
             }
 
-            // Load the Excel workbook from a .xlsx file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Load the XML schema (XSD) from a file
-            XmlSchema schema;
             try
             {
-                using (FileStream schemaStream = new FileStream(schemaPath, FileMode.Open, FileAccess.Read))
+                // Load the existing workbook
+                Console.WriteLine($"Loading workbook \"{inputWorkbookPath}\"...");
+                Workbook workbook = new Workbook(inputWorkbookPath);
+
+                // Add the XML schema map to the workbook's XmlMaps collection
+                Console.WriteLine($"Adding XML schema map from \"{schemaPath}\"...");
+                int mapIndex = workbook.Worksheets.XmlMaps.Add(schemaPath);
+                XmlMap xmlMap = workbook.Worksheets.XmlMaps[mapIndex];
+
+                // Optionally set a friendly name for the map (if not already set)
+                if (string.IsNullOrEmpty(xmlMap.Name))
                 {
-                    schema = XmlSchema.Read(schemaStream, null);
+                    string mapName = Path.GetFileNameWithoutExtension(schemaPath);
+                    xmlMap.Name = mapName;
+                    Console.WriteLine($"Assigned map name: \"{xmlMap.Name}\"");
                 }
+                else
+                {
+                    Console.WriteLine($"Map name already defined: \"{xmlMap.Name}\"");
+                }
+
+                // Display some information about the attached map
+                Console.WriteLine("XML Map Details:");
+                Console.WriteLine($"  Index          : {mapIndex}");
+                Console.WriteLine($"  Name           : {xmlMap.Name}");
+                Console.WriteLine($"  RootElement    : {xmlMap.RootElementName}");
+                Console.WriteLine($"  DataBinding    : {(xmlMap.DataBinding != null ? "Exists" : "None")}");
+
+                // Save the workbook with the attached XML map
+                Console.WriteLine($"Saving workbook with attached XML map to \"{outputWorkbookPath}\"...");
+                workbook.Save(outputWorkbookPath, SaveFormat.Xlsx);
+
+                Console.WriteLine("Operation completed successfully.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to read schema file: {ex.Message}");
-                return;
+                Console.WriteLine("An exception occurred during processing:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // NOTE: The XmlMaps property may not be available in some versions of Aspose.Cells.
-            // If needed, XML mapping can be added using the appropriate API for the installed version.
-            // The following line is commented out to ensure compilation across all versions.
-            // XmlMap xmlMap = workbook.XmlMaps.Add("MyXmlMap", schema);
-
-            // Save the workbook (optionally after processing)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
         }
     }
 }

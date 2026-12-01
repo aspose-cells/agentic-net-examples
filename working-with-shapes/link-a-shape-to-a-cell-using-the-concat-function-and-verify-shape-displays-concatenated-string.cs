@@ -1,51 +1,62 @@
-// Title: Bind a rectangle shape’s text to a CONCAT formula and verify the result using Aspose.Cells for .NET (C#)
-// AI Prompts: Create a rectangle shape on a worksheet and assign its Text property to the formula =CONCAT(A1,B1) with Aspose.Cells in C#. | Run Workbook.CalculateFormula to evaluate the shape’s formula, then read Shape.Text to verify the concatenated output. | Save the workbook to an .xlsx file and print the absolute file path after linking the shape to the cell values.
-// Common Searches: asp.net how to bind a shape’s text to a CONCAT formula using Aspose.Cells | c# display concatenated cell values inside a rectangle shape with Aspose.Cells | retrieve evaluated shape text after calling CalculateFormula in Aspose.Cells | link shape to worksheet cells via formula and save as xlsx Aspose.Cells C#
-// Tags: Aspose.Cells set shape text to formula | C# rectangle shape CONCAT cell values | calculate workbook formulas Aspose.Cells | read evaluated shape text Aspose.Cells | save workbook as xlsx Aspose.Cells
+// Title: Link a textbox shape to worksheet cells with a CONCAT formula and verify the displayed text using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set textbox shape text to CONCAT(A1,B1) formula | verify that a shape shows concatenated cell values after workbook.CalculateFormula | link Excel shape to cells using CONCAT function with Aspose.Cells | read textbox shape text after formula evaluation in Aspose.Cells .NET | save workbook with a shape linked to cell values using Aspose.Cells
+// Tags: Aspose.Cells textbox shape formula binding | C# shape text CONCAT function | shape displayed text verification after calculation | link shape to worksheet cells Aspose.Cells | save workbook with linked shape .xlsx
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
-using System;
-using System.IO;
 
-// The example creates a new workbook, writes "Hello " to A1 and "World!" to B1, adds a rectangle shape, sets its Text to the CONCAT formula referencing those cells, recalculates formulas, reads the shape's displayed text (expected "Hello World!"), and saves the file as ShapeConcat.xlsx.
-class Program
+// The example creates a workbook, writes "Hello" and "World" to cells A1 and B1, adds a textbox shape, assigns its Text property to the formula "=CONCAT(A1,B1)", forces formula recalculation, reads the shape's displayed text, compares it with the expected concatenated string, outputs the verification result, and saves the file as ShapeLinkedToCell.xlsx.
+class ShapeLinkExample
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-
-            // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Put sample values into cells A1 and B1
-            sheet.Cells["A1"].PutValue("Hello ");
-            sheet.Cells["B1"].PutValue("World!");
+            // Populate cells A1 and B1 with sample data
+            sheet.Cells["A1"].PutValue("Hello");
+            sheet.Cells["B1"].PutValue("World");
 
-            // Add a rectangle shape to the worksheet
-            Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 1, 0, 0, 0, 100, 30);
+            // Define shape bounds (rows and columns) and size (width, height in points)
+            int upperLeftRow = 2;
+            int upperLeftColumn = 1;
+            int lowerRightRow = 5;
+            int lowerRightColumn = 5;
+            int width = 200;   // width in points
+            int height = 100;  // height in points
 
-            // Set the shape's text to a formula that concatenates A1 and B1
+            // Add a textbox shape to the worksheet
+            Shape shape = sheet.Shapes.AddTextBox(upperLeftRow, upperLeftColumn, lowerRightRow, lowerRightColumn, width, height);
+
+            // Link the shape's text to a CONCAT formula referencing cells A1 and B1
             shape.Text = "=CONCAT(A1,B1)";
 
-            // Recalculate all formulas so the shape displays the result
+            // Recalculate formulas so the shape displays the result
             workbook.CalculateFormula();
 
-            // Retrieve the displayed text from the shape after calculation
+            // Retrieve the displayed text from the shape
             string displayedText = shape.Text;
-            Console.WriteLine("Shape displays: " + displayedText); // Expected: "Hello World!"
 
-            // Save the workbook
-            string outputPath = "ShapeConcat.xlsx";
+            // Verify that the shape displays the concatenated string
+            string expectedText = sheet.Cells["A1"].StringValue + sheet.Cells["B1"].StringValue;
+            bool isCorrect = displayedText == expectedText;
+
+            Console.WriteLine($"Shape displayed text: \"{displayedText}\"");
+            Console.WriteLine($"Expected text: \"{expectedText}\"");
+            Console.WriteLine($"Verification result: {(isCorrect ? "Success" : "Failure")}");
+
+            // Save the workbook (optional, for visual inspection)
+            string outputPath = "ShapeLinkedToCell.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

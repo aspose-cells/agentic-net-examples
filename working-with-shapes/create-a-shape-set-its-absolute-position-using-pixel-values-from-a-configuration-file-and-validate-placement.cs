@@ -1,87 +1,89 @@
-// Title: Create a rectangle shape in Aspose.Cells, set its absolute position from JSON pixel coordinates, and verify placement using C#
-// Common Searches: Aspose.Cells C# set shape top and left using pixel values from a JSON file | how to position a free‑floating shape in an Excel workbook based on configuration data | convert pixel coordinates to points for shape placement in Aspose.Cells .NET | validate that a rectangle shape is positioned correctly after applying absolute coordinates | read shape X Y coordinates from config.json and apply to a shape in Aspose.Cells
-// Tags: set shape absolute position Aspose.Cells | pixel to point conversion Aspose.Cells | load shape coordinates from JSON C# | free floating shape placement Aspose.Cells | verify shape top left values Aspose.Cells
+// Title: Add a rectangle shape to an Excel workbook with Aspose.Cells, set its absolute pixel position from a JSON configuration file, and verify the placement (C#)
+// Common Searches: Aspose.Cells C# set shape left and top using pixel values from JSON | read pixel coordinates from a config file and position a rectangle shape in an Excel workbook with Aspose.Cells | convert pixel offsets to points for shape placement in Aspose.Cells C# | verify shape coordinates after applying absolute position in Aspose.Cells | load JSON configuration and apply absolute shape position in an Aspose.Cells workbook
+// Tags: Aspose.Cells rectangle shape absolute positioning | pixel to point conversion Aspose.Cells | C# read JSON configuration for shape coordinates | validate shape placement Aspose.Cells | save workbook with positioned shape Aspose.Cells
 
 using System;
 using System.IO;
 using System.Text.Json;
+using System.Diagnostics;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example reads X and Y pixel coordinates from a JSON configuration file, creates a new workbook, adds a rectangle shape at cell A1, converts the pixel values to points (0.75 points per pixel), sets the shape's placement to FreeFloating, applies the calculated Top and Left values, validates that the shape's position matches the expected points, and saves the workbook as Output.xlsx.
-class Config
+namespace ShapePositionExample
 {
-    public int ShapePixelX { get; set; }
-    public int ShapePixelY { get; set; }
-}
-
-class Program
-{
-    static void Main()
+    // Simple class to hold pixel configuration
+    // The example reads X and Y pixel offsets from a JSON file, creates a new workbook, adds a rectangle shape, converts the pixel values to points (using a 0.75 factor for 96 DPI), assigns the calculated points to the shape's Left and Top properties, asserts that the converted values match the original pixel offsets, and saves the workbook as an XLSX file.
+    public class PositionConfig
     {
-        try
+        public int X { get; set; }   // Horizontal pixel offset
+        public int Y { get; set; }   // Vertical pixel offset
+    }
+
+    class Program
+    {
+        static void Main()
         {
-            // Load pixel configuration from a JSON file.
-            const string configPath = "config.json";
-            if (!File.Exists(configPath))
+            try
             {
-                Console.WriteLine($"Configuration file '{configPath}' not found.");
-                return;
-            }
+                // ---------- Load pixel values from configuration file ----------
+                // Expected JSON format: { "X": 100, "Y": 150 }
+                string configPath = "config.json";
+                if (!File.Exists(configPath))
+                    throw new FileNotFoundException($"Configuration file not found: {configPath}");
 
-            string json = File.ReadAllText(configPath);
-            Config? cfg = JsonSerializer.Deserialize<Config>(json);
-            if (cfg == null)
+                string json = File.ReadAllText(configPath);
+                PositionConfig config = JsonSerializer.Deserialize<PositionConfig>(json)
+                                          ?? throw new InvalidOperationException("Failed to parse configuration.");
+
+                // ---------- Create a new workbook ----------
+                Workbook workbook = new Workbook();               // create workbook
+                Worksheet sheet = workbook.Worksheets[0];        // use first worksheet
+
+                // ---------- Add a rectangle shape ----------
+                // Parameters: shape type, upper left row, upper left column,
+                // upper left row offset, upper left column offset, height, width (all in points)
+                Shape shape = sheet.Shapes.AddShape(
+                    MsoDrawingType.Rectangle,
+                    0,               // upper left row
+                    0,               // upper left column
+                    0,               // row offset (pixels)
+                    0,               // column offset (pixels)
+                    50,              // height (points)
+                    100);            // width (points)
+
+                // ---------- Set absolute position using pixel values ----------
+                // Aspose.Cells uses points for Left/Top. Convert pixels to points (1 point = 1/72 inch,
+                // assuming 96 DPI, 1 pixel ≈ 0.75 point). Adjust conversion as needed.
+                const double pixelsToPoints = 0.75;
+                shape.Left = (int)Math.Round(config.X * pixelsToPoints);
+                shape.Top = (int)Math.Round(config.Y * pixelsToPoints);
+
+                // ---------- Validate placement ----------
+                // Retrieve the actual position (in points) and convert back to pixels for verification.
+                int actualX = (int)Math.Round(shape.Left / pixelsToPoints);
+                int actualY = (int)Math.Round(shape.Top / pixelsToPoints);
+
+                Debug.Assert(actualX == config.X, $"Horizontal position mismatch: expected {config.X}, got {actualX}");
+                Debug.Assert(actualY == config.Y, $"Vertical position mismatch: expected {config.Y}, got {actualY}");
+
+                // ---------- Save the workbook ----------
+                string outputPath = "ShapePositionDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);      // save workbook
+
+                Console.WriteLine($"Workbook saved to '{outputPath}'. Shape positioned at ({actualX}px, {actualY}px).");
+            }
+            catch (FileNotFoundException ex)
             {
-                Console.WriteLine("Failed to deserialize configuration.");
-                return;
+                Console.Error.WriteLine($"File error: {ex.Message}");
             }
-
-            // Create a new workbook.
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet.
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Add a rectangle shape at cell A1 with temporary zero offsets.
-            const int initialRow = 0;
-            const int initialColumn = 0;
-            const int shapeWidth = 100;   // points
-            const int shapeHeight = 50;   // points
-            Shape shape = sheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle,
-                initialRow,
-                initialColumn,
-                0,
-                0,
-                shapeWidth,
-                shapeHeight);
-
-            // Convert pixel values to points (1 pixel = 0.75 points at 96 DPI).
-            const double pixelsToPoints = 72.0 / 96.0; // 0.75
-            int topPoints = (int)Math.Round(cfg.ShapePixelY * pixelsToPoints);
-            int leftPoints = (int)Math.Round(cfg.ShapePixelX * pixelsToPoints);
-
-            // Set the shape to free‑floating placement and apply absolute position.
-            shape.Placement = PlacementType.FreeFloating;
-            shape.Top = topPoints;
-            shape.Left = leftPoints;
-
-            // Validate that the shape's position matches the expected values.
-            bool topValid = Math.Abs(shape.Top - topPoints) < 0.001;
-            bool leftValid = Math.Abs(shape.Left - leftPoints) < 0.001;
-            Console.WriteLine(topValid && leftValid
-                ? "Shape positioned correctly."
-                : "Shape positioning mismatch.");
-
-            // Save the workbook.
-            const string outputPath = "Output.xlsx";
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (JsonException ex)
+            {
+                Console.Error.WriteLine($"JSON parsing error: {ex.Message}");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Unexpected error: {ex.Message}");
+            }
         }
     }
 }

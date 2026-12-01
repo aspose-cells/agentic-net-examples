@@ -1,14 +1,12 @@
-// Title: Set a custom subtitle for a column chart and read it back using Aspose.Cells for .NET
-// AI Prompts: Create a new workbook, add a column chart, assign a custom subtitle string to the chart title, then output the subtitle value to the console. | Modify the subtitle of an existing column chart in an Excel file with Aspose.Cells, retrieve the Title.Text property, and display it. | Generate sample data, bind it to a column chart, set a custom subtitle, verify the change by reading the chart's title, and save the workbook.
-// Common Searches: Aspose.Cells C# change chart subtitle and get title text | how to read chart title after setting subtitle with Aspose.Cells .NET | example of setting column chart subtitle programmatically in Excel using Aspose.Cells | retrieve chart Title.Text property after modification in C# | set and verify chart subtitle in Aspose.Cells workbook
-// Tags: set chart subtitle Aspose.Cells | read chart title text .NET | column chart subtitle manipulation | Aspose.Cells chart title verification | Excel workbook chart subtitle example
+// Title: How to set a custom subtitle on a chart and read back the title text using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# how to add a subtitle to a chart title | read chart title after setting subtitle using Aspose.Cells | example of column chart with custom subtitle in .NET | verify chart title text contains subtitle Aspose.Cells | include line break in chart title with Aspose.Cells C#
+// Tags: custom chart subtitle Aspose.Cells C# | retrieve chart title text Aspose.Cells | generate column chart Aspose.Cells | newline in chart title Aspose.Cells | validate chart title update Aspose.Cells | save workbook with chart subtitle Aspose.Cells
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
-using System.IO;
 
-// Demonstrates creating a workbook, adding a column chart, setting a custom subtitle via the chart title, reading the Title.Text property to verify the change, and saving the file.
+// The sample creates a new workbook, adds a column chart, sets the chart's Title.Text to include a newline separating the main title and a custom subtitle, reads back the Title.Text to confirm the change, prints it to the console, and saves the workbook as ChartSubtitle.xlsx.
 class Program
 {
     static void Main()
@@ -17,38 +15,28 @@ class Program
         {
             // Create a new workbook
             Workbook workbook = new Workbook();
+
+            // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate sample data for the chart
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("A");
-            sheet.Cells["A3"].PutValue("B");
-            sheet.Cells["A4"].PutValue("C");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["B4"].PutValue(30);
+            // Populate some data for the chart
+            sheet.Cells["A1"].PutValue(10);
+            sheet.Cells["A2"].PutValue(20);
+            sheet.Cells["A3"].PutValue(30);
 
             // Add a column chart to the worksheet
             int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
             Chart chart = sheet.Charts[chartIndex];
 
-            // Set the data range for the chart
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
+            // Set the main title (including a subtitle using a line break)
+            chart.Title.Text = "Sample Chart\nCustom subtitle text";
 
-            // Set the chart title (used here as a subtitle substitute)
-            chart.Title.IsVisible = true;
-            chart.Title.Text = "Custom subtitle for the chart";
+            // Verify the title (which now contains the subtitle)
+            string title = chart.Title.Text;
+            Console.WriteLine("Chart Title (with subtitle): " + title);
 
-            // Verify the update by reading the title property
-            string currentTitle = chart.Title.Text;
-            Console.WriteLine("Chart title (used as subtitle): " + currentTitle);
-
-            // Save the workbook
-            string outputPath = "ChartWithSubtitle.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+            // Save the workbook (optional, just to persist the chart)
+            workbook.Save("ChartSubtitle.xlsx");
         }
         catch (Exception ex)
         {

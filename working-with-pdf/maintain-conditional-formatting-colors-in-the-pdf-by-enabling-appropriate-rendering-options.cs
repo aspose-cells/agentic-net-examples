@@ -1,44 +1,47 @@
-// Title: Convert an Excel workbook to PDF in C# while preserving conditional formatting colors using Aspose.Cells
-// AI Prompts: Write C# code that loads an .xlsx file with Aspose.Cells and saves it as a PDF, ensuring that conditional formatting colors appear in the PDF. | Show how to configure PdfSaveOptions in Aspose.Cells to retain visual styling from conditional rules during PDF export.
-// Common Searches: Aspose.Cells .NET keep conditional formatting when exporting Excel to PDF | C# PDF export from workbook preserving color rules | PdfSaveOptions disable color loss for conditional formatting Aspose | How to retain Excel conditional formatting in generated PDF using Aspose.Cells
-// Tags: Aspose.Cells PDF export with conditional styling | C# workbook to PDF preserving cell styles | PdfSaveOptions keep visual rules | export Excel to PDF maintaining formatting | conditional formatting rendering in PDF via Aspose
+// Title: Maintain conditional formatting colors while converting an Excel workbook to PDF with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# save workbook to PDF without losing conditional formatting colors | How to export Excel to PDF preserving cell color rules using PdfSaveOptions | C# code example for keeping conditional formatting when converting XLSX to PDF with Aspose.Cells | PDF conversion from Excel with conditional formatting intact in .NET | Aspose.Cells PDF rendering options to retain conditional formatting
+// Tags: Aspose.Cells PdfSaveOptions conditional formatting | Excel to PDF conversion preserving colors .NET | C# conditional formatting rendering in PDF | PDF export with cell color rules Aspose.Cells | maintain formatting during Excel PDF save
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The example verifies that input.xlsx exists, loads it into an Aspose.Cells Workbook, creates a PdfSaveOptions object (which renders conditional formatting by default), and saves the workbook as output.pdf, with exception handling for any errors.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an existing XLSX file using Aspose.Cells, creates a PdfSaveOptions object (which renders conditional formatting by default), and saves the workbook as a PDF while handling missing file and runtime errors.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.pdf";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.pdf";
 
-            // Verify that the input workbook exists
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: Input file '{inputPath}' not found.");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            try
+            {
+                // Load the workbook from the existing Excel file
+                Workbook workbook = new Workbook(inputPath);
 
-            // Configure PDF save options (conditional formatting is rendered by default)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                // Configure PDF save options (conditional formatting is rendered by default)
+                PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // Save the workbook as PDF with the specified options
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved to PDF: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Save the workbook as a PDF with the specified options
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"Successfully saved PDF to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                // Handle any runtime errors gracefully
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

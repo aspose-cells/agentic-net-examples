@@ -1,71 +1,61 @@
-// Title: How to read a cell’s data‑validation type and formulas (Formula1, Formula2) with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells get data validation type of a specific cell | read validation Formula1 and Formula2 from cell J5 using Aspose.Cells | Aspose.Cells retrieve data validation details for an Excel cell in .NET | how to check if a worksheet cell has data validation with Aspose.Cells C# | extract data validation rules from a worksheet cell using Aspose.Cells API
-// Tags: Aspose.Cells read cell validation .NET | data validation extraction Aspose.Cells C# | cell validation type retrieval Excel .NET | GetValidation API usage Aspose.Cells | read validation formulas Excel workbook C#
+// Title: How to read and log a cell’s data‑validation type and formulas (J5) with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# read data validation type of cell J5 | Get Validation.Formula1 and Validation.Formula2 from a specific cell using Aspose.Cells | Check if a worksheet cell has data validation and output its details in a .NET console app | Retrieve data‑validation settings for a cell in an existing Excel workbook with Aspose.Cells | Log Excel cell validation properties (type, formula1, formula2) using Aspose.Cells in C#
+// Tags: Aspose.Cells read cell validation | C# retrieve validation type Aspose | Aspose.Cells extract validation formulas | Excel data validation extraction .NET | log validation details console Aspose
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The example loads an existing workbook, accesses the first worksheet, obtains the Validation object for cell J5, and writes the validation type along with Formula1 and Formula2 to the console. It demonstrates how to read and log data‑validation settings using Aspose.Cells for .NET.
+class Program
 {
-    // The example loads an existing XLSX workbook, accesses the first worksheet, obtains cell J5, and uses the GetValidation method to fetch any data‑validation applied. It then prints the validation type along with Formula1 and Formula2, handling cases where no validation exists and catching CellsException for password‑protected or corrupted files.
-    class Program
+    static void Main()
     {
-        static void Main()
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
         {
-            string inputPath = "input.xlsx";
+            Console.WriteLine($"Input file \"{inputPath}\" not found.");
+            return;
+        }
 
-            // Verify that the input file exists before attempting to load it
-            if (!File.Exists(inputPath))
+        try
+        {
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Retrieve cell J5
+            Cell cell = worksheet.Cells["J5"];
+
+            // Get the validation object associated with the cell
+            Validation validation = cell.GetValidation();
+
+            // Log validation details
+            if (validation != null)
             {
-                Console.WriteLine($"File not found: {inputPath}");
-                return;
+                // Use the correct property name for validation type
+                Console.WriteLine($"Validation Type: {validation.Type}");
+                Console.WriteLine($"Formula1: {validation.Formula1}");
+                Console.WriteLine($"Formula2: {validation.Formula2}");
+            }
+            else
+            {
+                Console.WriteLine("No validation set on cell J5.");
             }
 
-            try
-            {
-                // Load the workbook (no password). If the file is password‑protected,
-                // a CellsException will be thrown and handled in the catch block below.
-                Workbook workbook = new Workbook(inputPath);
-
-                // Access the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Get cell J5
-                Cell cell = worksheet.Cells["J5"];
-
-                // Retrieve any data validation applied to the cell
-                Validation validation = cell.GetValidation();
-
-                if (validation != null)
-                {
-                    Console.WriteLine($"Validation Type: {validation.Type}");
-                    Console.WriteLine($"Formula1: {validation.Formula1}");
-                    Console.WriteLine($"Formula2: {validation.Formula2}");
-                }
-                else
-                {
-                    Console.WriteLine("Cell J5 does not have any data validation applied.");
-                }
-
-                // (Optional) Save the workbook if any changes were made
-                // workbook.Save("output.xlsx");
-            }
-            catch (CellsException ce)
-            {
-                // Handle password‑protected workbook or other CellsException cases
-                Console.WriteLine($"CellsException: {ce.Message}");
-
-                // Example of loading a password‑protected workbook:
-                // string password = "yourPassword";
-                // LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx) { Password = password };
-                // Workbook workbook = new Workbook(inputPath, loadOptions);
-            }
-            catch (Exception ex)
-            {
-                // General exception handling
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            // Save the workbook (optional, only if changes were made)
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            // Catch any runtime exceptions and display a friendly message
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

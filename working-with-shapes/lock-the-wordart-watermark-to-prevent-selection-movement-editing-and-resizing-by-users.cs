@@ -1,55 +1,75 @@
-// Title: How to lock a WordArt watermark shape in an Excel file using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# lock WordArt shape so users cannot move or edit it | prevent selection of watermark shape in an Excel workbook with Aspose.Cells | make WordArt watermark read‑only in generated .xlsx using Aspose.Cells | C# set IsLocked true on text effect shape in Aspose.Cells | add non‑editable WordArt watermark to Excel sheet programmatically
-// Tags: Aspose.Cells shape lock API | WordArt text effect watermark Excel | C# free floating shape placement | read‑only watermark in generated .xlsx | disable shape editing Aspose.Cells
+// Title: Lock a WordArt watermark shape in an Excel workbook with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# lock WordArt shape so it cannot be selected or moved | prevent editing of Excel WordArt watermark using Aspose.Cells API | set shape lock properties for WordArt watermark in .NET workbook | protect worksheet to enforce locked WordArt watermark with Aspose.Cells | add and lock semi‑transparent diagonal WordArt watermark in C# Excel file
+// Tags: Aspose.Cells shape lock API | Excel WordArt watermark protection C# | SetLockedProperty ShapeLockType usage | worksheet.Protect to enforce shape locks | add diagonal WordArt watermark Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new Workbook, adds a WordArt shape with the text "CONFIDENTIAL" as a watermark on the first worksheet, sets the shape's placement to FreeFloating, locks the shape using the IsLocked property to stop selection, movement, editing, and resizing, and saves the result as WatermarkedLocked.xlsx.
-class Program
+namespace WordArtWatermarkLock
 {
-    static void Main()
+    // The example creates or loads an Excel workbook, inserts a WordArt shape as a semi‑transparent diagonal watermark, configures its fill and rotation, applies locked properties (selection, move, resize, adjust handles) via SetLockedProperty, protects the worksheet to enforce those locks, and saves the result as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook (or load an existing one if the file exists)
+                Workbook workbook;
+                string templatePath = "Template.xlsx";
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                if (File.Exists(templatePath))
+                {
+                    workbook = new Workbook(templatePath);
+                }
+                else
+                {
+                    workbook = new Workbook();
+                }
 
-            // Add a WordArt shape that will serve as a watermark
-            // Parameters: preset text effect, text, font name, font size, bold, italic,
-            // upper left row, upper left column, lower right row, lower right column,
-            // width, height
-            Shape wordArt = sheet.Shapes.AddTextEffect(
-                MsoPresetTextEffect.TextEffect1, // preset WordArt effect
-                "CONFIDENTIAL",
-                "Arial",
-                72,
-                false,
-                false,
-                0,   // upper row
-                0,   // upper column
-                30,  // lower row
-                10,  // lower column
-                400, // width
-                100  // height
-            );
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Ensure the shape floats freely over the sheet
-            wordArt.Placement = PlacementType.FreeFloating;
+                // Add a WordArt shape that will act as a watermark
+                // Parameters: style, text, topRow, top, leftColumn, left, height, width
+                Shape watermark = worksheet.Shapes.AddWordArt(
+                    PresetWordArtStyle.WordArtStyle1,
+                    "CONFIDENTIAL",
+                    0,   // topRow
+                    0,   // top (pixel offset)
+                    0,   // leftColumn
+                    0,   // left (pixel offset)
+                    100, // height (pixels)
+                    500  // width (pixels)
+                );
 
-            // Lock the shape to prevent selection, movement, editing, and resizing
-            wordArt.IsLocked = true;
+                // Format the watermark (semi‑transparent, diagonal)
+                watermark.Fill.FillType = FillType.Solid;
+                watermark.Fill.SolidFill.Color = System.Drawing.Color.FromArgb(50, System.Drawing.Color.Gray);
+                watermark.RotationAngle = -45;
 
-            // Save the workbook with the locked WordArt watermark
-            workbook.Save("WatermarkedLocked.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Lock the shape so that users cannot select, move, resize or edit it
+                watermark.SetLockedProperty(ShapeLockType.Selection, true);
+                watermark.SetLockedProperty(ShapeLockType.Move, true);
+                watermark.SetLockedProperty(ShapeLockType.Resize, true);
+                watermark.SetLockedProperty(ShapeLockType.AdjustHandles, true);
+                // Note: ShapeLockType.Delete is not available in the current API; omitted.
+
+                // Protect the worksheet to enforce the locked properties
+                worksheet.Protect(ProtectionType.All);
+
+                // Save the workbook
+                string outputPath = "WatermarkedLocked.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved to '{outputPath}'. The WordArt watermark is locked.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred: " + ex.Message);
+            }
         }
     }
 }

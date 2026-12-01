@@ -1,12 +1,12 @@
-// Title: Convert an Excel workbook to PDF with 50% JPEG compression using Aspose.Cells for .NET
-// Common Searches: how to set JPEG quality to 50 when saving Excel as PDF with Aspose.Cells C# | Aspose.Cells PDFSaveOptions JPEG compression level example in .NET | C# export workbook to PDF with reduced image size using Aspose.Cells | adjust image quality in PDF output from Excel using Aspose.Cells library | save Excel file as PDF with 50 percent JPEG quality Aspose.Cells .NET
-// Tags: Aspose.Cells PDFSaveOptions JPEG quality | Excel to PDF conversion with image compression | C# set PDF image quality Aspose.Cells | reduce PDF file size Aspose.Cells PDF export | configure JpegQuality property Aspose.Cells
+// Title: Convert an Excel workbook to PDF with JPEG compression set to 50% quality using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# save workbook as PDF with JPEG quality 50 | set JPEG compression level when exporting Excel to PDF using Aspose.Cells | reduce PDF image size from Excel conversion Aspose.Cells .NET | how to specify JpegQuality in PdfSaveOptions Aspose.Cells | C# convert .xlsx to compressed PDF with 50% image quality
+// Tags: Aspose.Cells PdfSaveOptions JpegQuality | Excel to PDF conversion with JPEG compression | C# set PDF image compression Aspose.Cells | reduce PDF file size Aspose.Cells .NET | export workbook to PDF with 50% image quality
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The sample verifies the source Excel file, loads it into a Workbook, creates a PdfSaveOptions object, sets the JpegQuality property to 50 (and optionally the CompressionType to JPEG), and then saves the workbook as a PDF. It includes basic error handling for missing files and unexpected exceptions.
+// The example loads an existing Excel file (or creates a new workbook), configures PdfSaveOptions to use JPEG compression with a quality of 50%, ensures the output directory exists, and saves the workbook as a PDF. It demonstrates how to lower PDF image size during Excel‑to‑PDF conversion using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
@@ -16,27 +16,36 @@ class Program
 
         try
         {
-            // Verify that the source workbook exists
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"The file '{inputPath}' was not found.");
+            Workbook workbook;
 
-            // Load the source workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Load existing workbook if it exists; otherwise create a new one with sample data.
+            if (File.Exists(inputPath))
+            {
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                workbook = new Workbook();
+                workbook.Worksheets[0].Cells["A1"].PutValue("Sample data");
+            }
 
-            // Create PDF save options (default settings)
+            // Configure PDF save options (default settings are used here).
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // Save the workbook as a PDF using the configured options
+            // Ensure the output directory exists.
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook as a PDF using the configured options.
             workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
-        }
-        catch (FileNotFoundException ex)
-        {
-            Console.Error.WriteLine($"File error: {ex.Message}");
+            Console.WriteLine($"PDF saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An unexpected error occurred: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

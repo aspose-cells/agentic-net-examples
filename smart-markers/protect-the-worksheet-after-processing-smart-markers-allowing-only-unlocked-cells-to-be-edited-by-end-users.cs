@@ -1,25 +1,23 @@
-// Title: Protect an Excel worksheet after processing smart markers while keeping specific cells unlocked using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that loads a workbook, processes smart markers with WorkbookDesigner, unlocks a specified cell range, and then applies full worksheet protection while preserving the unlocked cells. | Show how to apply an unlocked style to a range and configure worksheet protection options (allow selecting locked and unlocked cells) after smart marker processing with Aspose.Cells for .NET.
-// Common Searches: Aspose.Cells protect worksheet after smart marker processing C# example | unlock cells B2:B10 before protecting sheet with Aspose.Cells | keep certain cells editable when protecting Excel sheet using Aspose.Cells .NET | WorkbookDesigner smart markers unlock range then protect worksheet
-// Tags: Aspose.Cells worksheet protection with unlocked cells | smart markers processing unlock range C# | WorkbookDesigner apply style flag locked property | Excel sheet protect allow selecting unlocked cells Aspose | C# unlock cell range before worksheet protection Aspose.Cells
+// Title: Protect an Excel worksheet after processing smart markers while allowing only specific cells to be edited using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# protect worksheet after WorkbookDesigner.Process but keep B2 editable | unlock specific cells before applying sheet protection with password in Aspose.Cells .NET | set unlocked cells and protect sheet after smart markers processing using Aspose.Cells | C# example for worksheet protection that allows only unlocked cells after smart markers | how to use WorkbookDesigner with cell protection in Aspose.Cells for .NET
+// Tags: smart markers worksheet protection Aspose.Cells | unlock specific cells before sheet protect C# | Aspose.Cells worksheet password protection | cell style unlocked Aspose.Cells | WorkbookDesigner dataset smart markers
 
 using Aspose.Cells;
 using System;
-using System.Collections.Generic;
 using System.Data;
 using System.IO;
 
-// The sample loads Input.xlsx, creates a DataSet with employee data, processes smart markers via WorkbookDesigner, unlocks cells B2:B10, protects the first worksheet with all protection types while allowing selection of both locked and unlocked cells, and saves the result to Output.xlsx.
+// The example loads an Excel workbook, processes smart markers with WorkbookDesigner using a DataSet, unlocks selected cells (e.g., B2 and C2) by setting their style IsLocked to false, then protects the worksheet with a password so only those unlocked cells can be edited, and finally saves the protected file.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "Input.xlsx";
-            const string outputPath = "Output.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Verify input file exists
+            // Verify that the input file exists
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file '{inputPath}' not found.");
@@ -27,42 +25,40 @@ class Program
             }
 
             // Load the workbook that contains smart markers
-            var workbook = new Workbook(inputPath);
+            Workbook workbook = new Workbook(inputPath);
 
             // Prepare a DataSet as the data source for the smart markers
-            var dataSet = new DataSet();
+            DataSet dataSet = new DataSet();
 
-            var employeeTable = new DataTable("Employees");
-            employeeTable.Columns.Add("Name", typeof(string));
-            employeeTable.Columns.Add("Age", typeof(int));
+            DataTable table = new DataTable("Person");
+            table.Columns.Add("Name", typeof(string));
+            table.Columns.Add("Age", typeof(int));
 
-            employeeTable.Rows.Add("John", 30);
-            employeeTable.Rows.Add("Jane", 25);
+            // Add a sample row (replace with real data as needed)
+            table.Rows.Add("John Doe", 30);
+            dataSet.Tables.Add(table);
 
-            dataSet.Tables.Add(employeeTable);
-
-            // Process the smart markers using the data source
-            var designer = new WorkbookDesigner(workbook);
+            // Process the smart markers using WorkbookDesigner
+            WorkbookDesigner designer = new WorkbookDesigner(workbook);
             designer.SetDataSource(dataSet);
             designer.Process();
 
-            // Unlock cells that should remain editable by users
-            var sheet = workbook.Worksheets[0];
-            var cells = sheet.Cells;
+            // Get the first worksheet (adjust index if needed)
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Example: unlock the range B2:B10 (adjust as needed)
-            var unlockedRange = cells.CreateRange("B2:B10");
-            var unlockedStyle = workbook.CreateStyle();
-            unlockedStyle.IsLocked = false; // mark cells as unlocked
-            var styleFlag = new StyleFlag { Locked = true }; // apply only the lock flag
-            unlockedRange.ApplyStyle(unlockedStyle, styleFlag);
+            // Unlock cells that should be editable by end users (example: B2 and C2)
+            Style unlockedStyle = workbook.CreateStyle();
+            unlockedStyle.IsLocked = false;
 
-            // Protect the worksheet while keeping unlocked cells editable
-            sheet.Protect(ProtectionType.All);
-            sheet.Protection.AllowSelectingLockedCell = true;
-            sheet.Protection.AllowSelectingUnlockedCell = true;
+            sheet.Cells["B2"].SetStyle(unlockedStyle);
+            sheet.Cells["C2"].SetStyle(unlockedStyle);
+            // Add more cells to unlock as required
 
-            // Save the resulting workbook
+            // Protect the worksheet; only unlocked cells can be edited
+            // Provide empty string for oldPassword as required by the API
+            sheet.Protect(ProtectionType.All, "password123", string.Empty);
+
+            // Save the workbook with the applied protection
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }

@@ -1,81 +1,62 @@
-// Title: C# example: Open an Excel workbook with Aspose.Cells, detect password protection, and prompt the user for the password
-// Common Searches: how to open a password‑protected .xlsx file with Aspose.Cells in C# | using LoadOptions to supply password for an encrypted Excel workbook in Aspose.Cells | catch CellsException for password errors when loading an Excel file in C# | prompt console for Excel workbook password and reload with Aspose.Cells | verify Excel file exists before loading with Aspose.Cells in C#
-// Tags: Aspose.Cells load encrypted workbook | C# LoadOptions Password property | detect password protection Aspose.Cells | CellsException password handling | console password prompt Aspose.Cells | file existence check Aspose.Cells
+// Title: Load an Excel workbook in C# with Aspose.Cells and prompt for a password when the file is protected
+// Common Searches: C# Aspose.Cells load encrypted xlsx file with user password prompt | How to open a password protected Excel workbook using Aspose.Cells in .NET | Catch CellsException for protected workbook and request password with Aspose.Cells | Use LoadOptions Password property to open protected Excel files in C# | Check if an Excel file is password protected before loading with Aspose.Cells | Prompt console for Excel password when opening workbook via Aspose.Cells
+// Tags: Aspose.Cells load password protected workbook | C# LoadOptions Password property | detect encrypted Excel file Aspose.Cells | handle CellsException protected workbook | console password prompt for Excel file
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample checks whether the specified .xlsx file exists, attempts to load it with Aspose.Cells without a password, catches a password‑related CellsException, prompts the user for the workbook password via the console, reloads the workbook using LoadOptions.Password, handles incorrect passwords and other errors, and finally enumerates the worksheet names when loading succeeds.
+// The example verifies the Excel file's existence, attempts to open it with Aspose.Cells without a password, catches a CellsException for protected files, prompts the user for the password via the console, reloads the workbook using LoadOptions with the supplied password, and finally reports the worksheet count or any loading errors.
 class Program
 {
     static void Main()
     {
-        // Path to the Excel file
+        // Path to the Excel file (adjust as needed)
         string filePath = "sample.xlsx";
 
         // Verify that the file exists to avoid FileNotFoundException
         if (!File.Exists(filePath))
         {
-            Console.WriteLine($"File not found: {filePath}");
+            Console.WriteLine($"Error: The file \"{filePath}\" was not found.");
             return;
         }
 
         Workbook workbook = null;
 
-        // Attempt to load the workbook without a password
         try
         {
+            // Attempt to load the workbook without a password
             workbook = new Workbook(filePath);
-            Console.WriteLine("Workbook loaded successfully without a password.");
         }
-        catch (CellsException ex) when (ex.Message.Contains("Password"))
+        catch (CellsException)
         {
-            // The file is password protected; prompt the user for the password
-            Console.Write("The workbook is password protected. Please enter the password: ");
-            string password = Console.ReadLine();
-
-            // Load the workbook using the supplied password
-            LoadOptions loadOptions = new LoadOptions
-            {
-                Password = password
-            };
+            // Assume the exception is due to a password-protected file
+            Console.Write("Enter password for the Excel file: ");
+            string password = Console.ReadLine() ?? string.Empty;
 
             try
             {
+                // Load the workbook using the provided password
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+                {
+                    Password = password
+                };
                 workbook = new Workbook(filePath, loadOptions);
-                Console.WriteLine("Workbook loaded successfully with the provided password.");
             }
-            catch (CellsException innerEx) when (innerEx.Message.Contains("Password"))
+            catch (Exception ex)
             {
-                Console.WriteLine("Incorrect password. Unable to open the workbook.");
-                return;
-            }
-            catch (Exception innerEx)
-            {
-                Console.WriteLine($"An error occurred while loading with password: {innerEx.Message}");
+                Console.WriteLine($"Failed to load the workbook with the supplied password: {ex.Message}");
                 return;
             }
         }
         catch (Exception ex)
         {
-            // Handle other possible exceptions (e.g., corrupted file)
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Failed to load the workbook: {ex.Message}");
             return;
         }
 
-        // Ensure the workbook was loaded before proceeding
-        if (workbook == null)
-        {
-            Console.WriteLine("Workbook could not be loaded.");
-            return;
-        }
-
-        // Example: list worksheet names
-        Console.WriteLine("Worksheets in the workbook:");
-        foreach (Worksheet sheet in workbook.Worksheets)
-        {
-            Console.WriteLine($"- {sheet.Name}");
-        }
+        // At this point the workbook is loaded (either without password or with the supplied one)
+        Console.WriteLine($"Workbook loaded successfully. Number of worksheets: {workbook?.Worksheets?.Count ?? 0}");
+        // Further processing can be added here
     }
 }

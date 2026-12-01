@@ -1,52 +1,32 @@
-// Title: Unhide columns H‑J, set a 50‑point width, and export the workbook to PDF using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells hide columns then unhide specific range before PDF export | set column width in points with Aspose.Cells .NET | export Excel to PDF after adjusting column visibility using Aspose.Cells | how to make columns H to J visible and set width in Aspose.Cells C# | Aspose.Cells column width 50 points conversion to PDF example
-// Tags: Aspose.Cells column unhide range C# | Aspose.Cells column width setting C# | Aspose.Cells generate PDF from worksheet | worksheet column visibility manipulation Aspose.Cells | C# set column width characters Aspose.Cells | Aspose.Cells save workbook as PDF
+// Title: Unhide columns H‑J, set each to a 50‑point width, and export the workbook to PDF using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# unhide columns H J and set column width | Set column width in points with Aspose.Cells before PDF export | Export Excel to PDF after adjusting column visibility using Aspose.Cells | C# code to change column visibility and width then save as PDF with Aspose.Cells | How to convert Excel to PDF with specific column widths in Aspose.Cells .NET
+// Tags: unhide specific columns Aspose.Cells | set column width in points Aspose.Cells | convert Excel to PDF Aspose.Cells | adjust column visibility before PDF export Aspose.Cells | column width pixel conversion Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The C# program loads an existing Excel file, unhides columns H through J, sets each column's width to approximately 50 points (7.5 characters), and then saves the workbook as a PDF using Aspose.Cells for .NET.
+// The example loads an existing Excel workbook, unhides columns H through J on the first worksheet, sets each column's width to approximately 50 points (using pixel conversion), and then saves the workbook as a PDF file.
 class Program
 {
     static void Main()
     {
-        try
+        // Load the existing workbook
+        Workbook workbook = new Workbook("input.xlsx"); // replace with your source file path
+
+        // Get the first worksheet (adjust index if needed)
+        Worksheet sheet = workbook.Worksheets[0];
+
+        // Unhide columns H (index 7) through J (index 9) and set their width to 50 points
+        // Aspose.Cells column width is measured in characters; to approximate 50 points,
+        // we can use SetColumnWidthPixel (1 point ≈ 1.333 pixels at 96 DPI).
+        // 50 points ≈ 67 pixels.
+        for (int col = 7; col <= 9; col++)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
-
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
-            }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Unhide columns H (index 7) through J (index 9) and set their width to ~7.5 characters
-            for (int col = 7; col <= 9; col++)
-            {
-                // Ensure the column is visible
-                sheet.Cells.Columns[col].IsHidden = false;
-
-                // Set column width (character width; 7.5 approximates 50 points)
-                sheet.Cells.SetColumnWidth(col, 7.5);
-            }
-
-            // Save the workbook as PDF
-            workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
+            sheet.Cells.Columns[col].IsHidden = false;               // unhide column
+            sheet.Cells.SetColumnWidthPixel(col, 67);                // set width ~50 points
         }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+
+        // Save the workbook as PDF
+        workbook.Save("output.pdf", SaveFormat.Pdf); // replace with desired output path
     }
 }

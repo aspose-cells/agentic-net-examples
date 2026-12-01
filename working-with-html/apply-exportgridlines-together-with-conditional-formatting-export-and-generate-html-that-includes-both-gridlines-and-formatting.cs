@@ -1,85 +1,87 @@
-// Title: Export an Excel worksheet to HTML with gridlines and conditional formatting using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that adds conditional formatting to a range and saves the workbook as HTML with gridlines enabled via Aspose.Cells. | Demonstrate how to configure HtmlSaveOptions to include gridlines and embed images as Base64 while preserving conditional formatting in the HTML output.
-// Common Searches: how to export Excel to HTML with gridlines using Aspose.Cells C# | Aspose.Cells conditional formatting retained in HTML export | HtmlSaveOptions ExportGridLines true example for .NET | embed images as Base64 in Aspose.Cells HTML output | save only active worksheet as HTML with gridlines Aspose.Cells
-// Tags: Aspose.Cells gridlines HTML export | conditional formatting HTML export .NET | HtmlSaveOptions gridlines option C# | embed images Base64 Aspose.Cells | export active worksheet only HTML Aspose.Cells
+// Title: How to export Excel grid lines and conditional formatting to HTML with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells export worksheet to HTML with grid lines and conditional formatting | Save Excel file as HTML preserving grid lines using Aspose.Cells .NET | Aspose.Cells HtmlSaveOptions ExportGridLines with conditional formatting example | Generate HTML from Excel that shows cell borders and conditional colors in C# | Export Excel conditional formatting to HTML while keeping grid lines using Aspose.Cells
+// Tags: ExportGridLines HtmlSaveOptions | conditional formatting HTML export | grid lines in HTML output | Aspose.Cells HTML conversion with styles | presentation preference option
 
 using System;
+using System.IO;
 using System.Drawing;
 using Aspose.Cells;
 
-namespace AsposeCellsExportExample
+namespace ExportGridLinesWithConditionalFormatting
 {
-    // The program creates a workbook, adds sample scores, applies two conditional formatting rules (green for scores ≥80 and coral for scores <60) to the range A2:A5, configures HtmlSaveOptions to export gridlines and embed images as Base64, and saves the active worksheet as an HTML file.
+    // The example creates a workbook, fills cells A1:C10 with numeric data, adds a conditional formatting rule that highlights values greater than 30 with a light‑salmon background, configures HtmlSaveOptions to export grid lines, embed images as Base64, export only the active worksheet, set a page title, and enable presentation preference, then saves the workbook as an HTML file.
     class Program
     {
         static void Main(string[] args)
         {
+            // Output HTML file path
+            string outputHtmlPath = Path.Combine(Directory.GetCurrentDirectory(), "ConditionalFormattingWithGridLines.html");
+
             try
             {
-                // Create a new workbook and get the first worksheet
+                // Ensure the output directory exists
+                Directory.CreateDirectory(Path.GetDirectoryName(outputHtmlPath));
+
+                // ------------------------------------------------------------
+                // 1. Create a workbook and populate it with sample data
+                // ------------------------------------------------------------
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
-                sheet.Name = "Data";
+                Cells cells = sheet.Cells;
 
-                // Populate sample data
-                sheet.Cells["A1"].PutValue("Score");
-                sheet.Cells["A2"].PutValue(85);
-                sheet.Cells["A3"].PutValue(70);
-                sheet.Cells["A4"].PutValue(55);
-                sheet.Cells["A5"].PutValue(40);
-
-                // Define the range for conditional formatting (A2:A5)
-                CellArea area = new CellArea
+                // Fill numeric data in range A1:C10
+                for (int row = 0; row < 10; row++)
                 {
-                    StartRow = 1,   // Row 2 (zero‑based)
-                    EndRow = 4,     // Row 5
-                    StartColumn = 0,
-                    EndColumn = 0
-                };
+                    for (int col = 0; col < 3; col++)
+                    {
+                        cells[row, col].PutValue(row * 10 + col * 5);
+                    }
+                }
 
-                // Add a new ConditionalFormatting object to the worksheet
-                int cfIndex = sheet.ConditionalFormattings.Add();
-                var cf = sheet.ConditionalFormattings[cfIndex];
-                cf.AddArea(area);
+                // ------------------------------------------------------------
+                // 2. Add a conditional formatting rule (value > 30, light salmon fill)
+                // ------------------------------------------------------------
+                // Ensure the ConditionalFormattings collection exists
+                sheet.ConditionalFormattings.Add();
+                var cf = sheet.ConditionalFormattings[0];
 
-                // Condition: scores >= 80 → light green background
-                // Using GreaterThan with 79 to emulate >=80 (compatible with older API versions)
-                int highCondIdx = cf.AddCondition(
-                    FormatConditionType.CellValue,
-                    OperatorType.GreaterThan,
-                    "79",
-                    null);
-                FormatCondition conditionHigh = cf[highCondIdx];
-                conditionHigh.Style.ForegroundColor = Color.LightGreen;
-                conditionHigh.Style.Pattern = BackgroundType.Solid;
+                // Apply the rule to the range A1:C10
+                cf.AddArea(new CellArea { StartRow = 0, StartColumn = 0, EndRow = 9, EndColumn = 2 });
 
-                // Condition: scores < 60 → light coral background
-                int lowCondIdx = cf.AddCondition(
-                    FormatConditionType.CellValue,
-                    OperatorType.LessThan,
-                    "60",
-                    null);
-                FormatCondition conditionLow = cf[lowCondIdx];
-                conditionLow.Style.ForegroundColor = Color.LightCoral;
-                conditionLow.Style.Pattern = BackgroundType.Solid;
+                // Add condition: Cell Value > 30
+                int conditionIndex = cf.AddCondition(FormatConditionType.CellValue, OperatorType.GreaterThan, "30", null);
+                FormatCondition condition = cf[conditionIndex];
 
-                // Set HTML save options (grid lines and images as Base64)
+                // Define the style (light salmon background)
+                Style style = workbook.CreateStyle();
+                style.ForegroundColor = Color.LightSalmon;
+                style.Pattern = BackgroundType.Solid;
+                condition.Style = style;
+
+                // ------------------------------------------------------------
+                // 3. Configure HTML save options (export grid lines & conditional formatting)
+                // ------------------------------------------------------------
                 HtmlSaveOptions htmlOptions = new HtmlSaveOptions
                 {
-                    ExportGridLines = true,
-                    ExportImagesAsBase64 = true,
-                    ExportActiveWorksheetOnly = true
+                    ExportGridLines = true,                     // Show grid lines
+                    ExportActiveWorksheetOnly = true,           // Export only the active sheet
+                    ExportImagesAsBase64 = true,                // Embed images as Base64
+                    PageTitle = "Conditional Formatting with Grid Lines",
+                    PresentationPreference = true               // Better visual layout
                 };
 
-                // Save the workbook as HTML
-                string outputPath = "ExportedWithGridLinesAndFormatting.html";
-                workbook.Save(outputPath, htmlOptions);
+                // ------------------------------------------------------------
+                // 4. Save the workbook as HTML
+                // ------------------------------------------------------------
+                workbook.Save(outputHtmlPath, htmlOptions);
 
-                Console.WriteLine($"Workbook exported to HTML at: {outputPath}");
+                Console.WriteLine($"HTML file successfully saved to: {outputHtmlPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while exporting HTML:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

@@ -1,115 +1,57 @@
-// Title: Highlight Excel rows with totals above a threshold using Aspose.Cells for .NET (C#)
-// Common Searches: c# aspose.cells highlight rows where column value exceeds 1000 | apply custom yellow style to entire row based on numeric threshold in Aspose.Cells | how to programmatically set background color for rows with total greater than a limit using Aspose.Cells .NET | conditional formatting rows by value with Aspose.Cells C# example | load an Excel workbook with optional password and process rows in Aspose.Cells
-// Tags: row highlighting based on numeric threshold Aspose.Cells | apply custom style to entire row Aspose.Cells .NET | conditional formatting using Aspose.Cells C# | set background color for Excel rows Aspose.Cells | load workbook with optional password Aspose.Cells
+// Title: Apply a custom highlight style to rows where the total exceeds a threshold using Aspose.Cells for .NET
+// Common Searches: c# aspocells highlight entire row when column D value is greater than 1000 | how to apply a custom style to rows based on a numeric threshold in Aspose.Cells | aspocells set row background color after checking total column value | iterate through worksheet rows and style rows that exceed a limit with Aspose.Cells | conditional row formatting in Excel using Aspose.Cells .NET API
+// Tags: apply custom row style Aspose.Cells | highlight rows exceeding numeric threshold C# | setstyle for entire row Aspose.Cells | conditional formatting based on cell value Aspose.Cells | iterate rows and apply style Aspose.Cells
 
 using System;
 using System.Drawing;
-using System.IO;
 using Aspose.Cells;
 
-// The sample loads an existing Excel file (or creates one with sample data), defines a numeric threshold, creates a yellow solid‑fill style, iterates through each data row checking the total in column E, and applies the style to every cell in rows where the total exceeds the threshold before saving the workbook.
+// The example loads an Excel workbook, defines a numeric threshold, creates a yellow background with red bold font style, and iterates through each data row. For rows where the total in column D exceeds the threshold, the custom style is applied to every cell in that row before saving the workbook.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        // Load the workbook (replace with your actual file path)
+        Workbook workbook = new Workbook("input.xlsx");
+        Worksheet worksheet = workbook.Worksheets[0];
+        Cells cells = worksheet.Cells;
 
-        Workbook workbook = null;
+        // Define the threshold for highlighting
+        double threshold = 1000.0;
 
-        try
+        // Create a custom style for rows that exceed the threshold
+        Style highlightStyle = workbook.CreateStyle();
+        highlightStyle.ForegroundColor = Color.Yellow;
+        highlightStyle.Pattern = BackgroundType.Solid;
+        highlightStyle.Font.Color = Color.Red;
+        highlightStyle.Font.IsBold = true;
+
+        // Assume totals are in column D (zero‑based index 3) starting from row 2 (zero‑based index 1)
+        int totalColumnIndex = 3;
+        int startRow = 1;
+
+        // Determine the last row and column that contain data
+        int lastRow = cells.MaxDataRow;
+        int lastColumn = cells.MaxDataColumn;
+
+        // Iterate through each row, check the total, and apply the style if needed
+        for (int row = startRow; row <= lastRow; row++)
         {
-            // Load existing workbook if it exists; otherwise create a new one with sample data
-            if (File.Exists(inputPath))
+            Cell totalCell = cells[row, totalColumnIndex];
+            if (totalCell.Value != null && double.TryParse(totalCell.Value.ToString(), out double total))
             {
-                try
+                if (total > threshold)
                 {
-                    // Attempt to load without password
-                    workbook = new Workbook(inputPath);
-                }
-                catch (CellsException ex) when (ex.Message.Contains("password"))
-                {
-                    // If the file is password‑protected, try loading with an empty password
-                    var loadOptions = new LoadOptions(LoadFormat.Xlsx) { Password = string.Empty };
-                    workbook = new Workbook(inputPath, loadOptions);
-                }
-            }
-            else
-            {
-                // Create a new workbook with sample data
-                workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
-                Cells sheetCells = sheet.Cells;
-
-                // Header
-                sheetCells[0, 0].PutValue("Item");
-                sheetCells[0, 4].PutValue("Total");
-
-                // Sample rows
-                sheetCells[1, 0].PutValue("A");
-                sheetCells[1, 4].PutValue(500);
-                sheetCells[2, 0].PutValue("B");
-                sheetCells[2, 4].PutValue(1500);
-            }
-
-            if (workbook == null)
-                throw new InvalidOperationException("Workbook could not be initialized.");
-
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-            Cells cells = worksheet.Cells;
-
-            // Threshold for highlighting
-            double threshold = 1000.0;
-
-            // Style for rows that exceed the threshold
-            Style highlightStyle = workbook.CreateStyle();
-            highlightStyle.ForegroundColor = Color.Yellow;
-            highlightStyle.Pattern = BackgroundType.Solid;
-
-            // Column E (zero‑based index 4) holds totals
-            int totalColumnIndex = 4;
-            int startRow = 1; // skip header
-            int maxRow = cells.MaxDataRow;
-
-            // Apply highlighting where total > threshold
-            for (int row = startRow; row <= maxRow; row++)
-            {
-                Cell totalCell = cells[row, totalColumnIndex];
-                double totalValue = 0;
-
-                if (totalCell.Type == CellValueType.IsNumeric)
-                {
-                    totalValue = totalCell.DoubleValue;
-                }
-                else
-                {
-                    double.TryParse(totalCell.StringValue, out totalValue);
-                }
-
-                if (totalValue > threshold)
-                {
-                    for (int col = 0; col <= cells.MaxDataColumn; col++)
+                    // Apply the highlight style to every cell in the current row
+                    for (int col = 0; col <= lastColumn; col++)
                     {
                         cells[row, col].SetStyle(highlightStyle);
                     }
                 }
             }
+        }
 
-            // Save the modified workbook
-            try
-            {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook processed and saved to '{outputPath}'.");
-            }
-            catch (Exception saveEx)
-            {
-                Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+        // Save the modified workbook (replace with your desired output path)
+        workbook.Save("output.xlsx");
     }
 }

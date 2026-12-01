@@ -1,60 +1,104 @@
-// Title: How to set PivotTable MissingItemsLimit to Max using Aspose.Cells in C# (.NET)
-// Common Searches: Aspose.Cells C# set PivotTable MissingItemsLimit to include all items | C# example using PivotMissingItemLimitType.Max with Aspose.Cells | Refresh an Aspose.Cells pivot table so it shows every possible item | Configure missing items limit for a pivot table in Aspose.Cells .NET
-// Tags: Aspose.Cells PivotTable MissingItemsLimit Max | C# PivotMissingItemLimitType usage | Aspose.Cells refresh pivot table all items | set missing items limit Aspose.Cells | pivot table configuration Aspose.Cells .NET
+// Title: Set PivotTable MissingItemsLimit to Max in Aspose.Cells for .NET to include all items
+// Common Searches: Aspose.Cells C# how to set PivotTable MissingItemsLimit to Max | include every distinct row item in an Aspose.Cells pivot table | refresh pivot cache after changing MissingItemsLimit with Aspose.Cells | C# example of configuring MissingItemsLimit for large pivot tables | why are some categories omitted in Aspose.Cells pivot tables and how to fix
+// Tags: Aspose.Cells PivotTable MissingItemsLimit Max | C# set pivot missing items limit | Aspose.Cells refresh pivot data cache | include all unique items in pivot table | Aspose.Cells pivot table configuration .xlsx
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
-using System;
 
-// The sample creates a workbook, adds sample data, inserts a PivotTable, sets its MissingItemsLimit property to PivotMissingItemLimitType.Max to ensure all possible items appear after a refresh, refreshes and calculates the pivot data, and saves the file as PivotTableMissingItemsLimit.xlsx.
-class Program
+namespace PivotMissingItemsLimitDemo
 {
-    static void Main()
+    // The sample creates a workbook, fills it with category, subcategory, year, and amount data, adds a PivotTable, sets its MissingItemsLimit to Max to retain every distinct item, refreshes and calculates the pivot, and saves the result as an XLSX file using Aspose.Cells for .NET.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Access the first worksheet and add sample data
-            Worksheet dataSheet = workbook.Worksheets[0];
-            dataSheet.Name = "Data";
+                // ------------------------------------------------------------
+                // 1. Populate sample data that will be used for the pivot table
+                // ------------------------------------------------------------
+                // Header row
+                cells["A1"].Value = "Category";
+                cells["B1"].Value = "SubCategory";
+                cells["C1"].Value = "Year";
+                cells["D1"].Value = "Amount";
 
-            dataSheet.Cells["A1"].PutValue("Category");
-            dataSheet.Cells["B1"].PutValue("Amount");
-            dataSheet.Cells["A2"].PutValue("A");
-            dataSheet.Cells["B2"].PutValue(100);
-            dataSheet.Cells["A3"].PutValue("B");
-            dataSheet.Cells["B3"].PutValue(200);
-            dataSheet.Cells["A4"].PutValue("C");
-            dataSheet.Cells["B4"].PutValue(300);
-            // Additional rows can be added as needed
+                // Data rows (intentionally include more distinct items than the default limit)
+                string[] categories = { "Fruit", "Vegetable", "Grain", "Protein", "Dairy" };
+                string[] subCategories = { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
+                int startRow = 1;
+                Random rnd = new Random();
 
-            // Add a new worksheet for the pivot table
-            int pivotSheetIndex = workbook.Worksheets.Add();
-            Worksheet pivotSheet = workbook.Worksheets[pivotSheetIndex];
-            pivotSheet.Name = "Pivot";
+                foreach (string cat in categories)
+                {
+                    foreach (string sub in subCategories)
+                    {
+                        // Create a few rows for each combination with random years and amounts
+                        for (int i = 0; i < 3; i++)
+                        {
+                            int row = startRow++;
+                            cells[row, 0].Value = cat;
+                            cells[row, 1].Value = sub;
+                            cells[row, 2].Value = 2018 + rnd.Next(0, 5); // Year between 2018-2022
+                            cells[row, 3].Value = rnd.Next(10, 1000);   // Random amount
+                        }
+                    }
+                }
 
-            // Define the source data range for the pivot table
-            string sourceData = "Data!A1:B4";
+                // ------------------------------------------------------------
+                // 2. Add a PivotTable based on the data range
+                // ------------------------------------------------------------
+                // Define the data range string (e.g., A1:D<lastRow>)
+                string dataRange = $"=Sheet1!A1:D{startRow}";
+                // Destination cell for the pivot table
+                string pivotDestination = "F3";
 
-            // Add the pivot table to the pivot sheet
-            int pivotTableIndex = pivotSheet.PivotTables.Add(sourceData, "C1", "PivotTable1");
-            PivotTable pivotTable = pivotSheet.PivotTables[pivotTableIndex];
+                // Add the pivot table to the worksheet
+                int pivotIndex = sheet.PivotTables.Add(dataRange, pivotDestination, "DemoPivot");
+                PivotTable pivot = sheet.PivotTables[pivotIndex];
 
-            // Set MissingItemsLimit to include all possible items during refresh
-            pivotTable.MissingItemsLimit = PivotMissingItemLimitType.Max;
+                // Add fields to the pivot table
+                // Row fields: Category and SubCategory
+                pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+                pivot.AddFieldToArea(PivotFieldType.Row, "SubCategory");
+                // Column field: Year
+                pivot.AddFieldToArea(PivotFieldType.Column, "Year");
+                // Data field: Amount (sum)
+                pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
 
-            // Refresh and calculate the pivot table data
-            pivotTable.RefreshData();
-            pivotTable.CalculateData();
+                // ------------------------------------------------------------
+                // 3. Set MissingItemsLimit to Max to retain all unique items
+                // ------------------------------------------------------------
+                pivot.MissingItemsLimit = PivotMissingItemLimitType.Max;
 
-            // Save the workbook to a file
-            workbook.Save("PivotTableMissingItemsLimit.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // ------------------------------------------------------------
+                // 4. Refresh and calculate the pivot table data
+                // ------------------------------------------------------------
+                // RefreshData pulls the latest source data into the pivot cache.
+                // CalculateData computes the results and writes them to the worksheet.
+                pivot.RefreshData();
+                pivot.CalculateData();
+
+                // ------------------------------------------------------------
+                // 5. Save the workbook to a file
+                // ------------------------------------------------------------
+                string outputPath = "PivotMissingItemsLimitDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                // Output any unexpected errors to the console
+                Console.WriteLine("An error occurred while creating the pivot table:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

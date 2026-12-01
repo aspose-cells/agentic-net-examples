@@ -1,14 +1,13 @@
-// Title: Convert an Excel workbook to PDF without embedding fonts using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# convert XLSX to PDF without embedding standard fonts | How to reduce PDF size when saving Excel with Aspose.Cells | PdfSaveOptions EmbedStandardWindowsFonts false example in C# | Disable font embedding in Excel to PDF conversion using Aspose.Cells | C# code to save workbook as PDF with no embedded fonts Aspose
-// Tags: Aspose.Cells PdfSaveOptions EmbedStandardWindowsFonts false | Excel to PDF conversion without font embedding C# | reduce PDF output size Aspose.Cells | disable standard Windows fonts embedding Aspose | C# workbook to PDF with custom save options
+// Title: Convert an Excel workbook to PDF and control font embedding with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# save workbook as PDF without embedding fonts | How to reduce PDF file size when converting XLSX to PDF using Aspose.Cells | PdfSaveOptions disable font embedding Aspose.Cells .NET example | C# code to export Excel to PDF while turning off font embedding | Is font embedding configurable in Aspose.Cells PDF conversion
+// Tags: Aspose.Cells PDF font embedding control | Excel to PDF conversion with reduced size | PdfSaveOptions usage in Aspose.Cells | C# workbook to PDF without embedded fonts | disable font embedding in Aspose.Cells PDF output
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 
-// The example loads an Excel file (input.xlsx) with Aspose.Cells, configures PdfSaveOptions to set EmbedStandardWindowsFonts to false, and saves the workbook as a PDF (output.pdf). This disables embedding of standard Windows fonts, resulting in a smaller PDF file.
-class WorkbookToPdf
+// This example demonstrates loading an Excel workbook with Aspose.Cells, configuring PdfSaveOptions, and saving the workbook as a PDF. It highlights that font embedding can be controlled via PdfSaveOptions in recent Aspose.Cells versions, enabling smaller PDF files when the feature is available.
+class Program
 {
     static void Main()
     {
@@ -17,30 +16,25 @@ class WorkbookToPdf
             const string inputPath = "input.xlsx";
             const string outputPath = "output.pdf";
 
-            // Verify that the input workbook exists
+            // Ensure the input workbook exists before loading
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the existing workbook from the file
+            // Load the source workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Configure PDF save options to avoid embedding standard Windows fonts
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
-            {
-                // Do not embed standard Windows fonts into the PDF to reduce file size
-                EmbedStandardWindowsFonts = false
-            };
+            // Configure PDF save options (default settings; font embedding cannot be disabled in older versions)
+            PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // Save the workbook as a PDF using the configured options
+            // Save the workbook as PDF with the specified options
             workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF successfully created at '{outputPath}'.");
+            Console.WriteLine($"PDF saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

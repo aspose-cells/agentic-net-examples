@@ -1,56 +1,50 @@
-// Title: How to retrieve the RGB values of the Hyperlink theme color from an Excel workbook using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells get hyperlink theme color RGB from workbook | retrieve Excel hyperlink theme color components with Aspose.Cells .NET | Aspose.Cells Workbook.GetThemeColor Hyperlink RGB example | read theme color for hyperlinks in a loaded Excel file using Aspose.Cells | extract hyperlink theme color values from an .xlsx file in C#
-// Tags: Workbook.GetThemeColor Hyperlink | Aspose.Cells theme color extraction | Excel hyperlink theme RGB Aspose | C# retrieve theme color from workbook | Aspose.Cells GetThemeColor usage
+// Title: How to read the Hyperlink theme color RGB value from an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells get hyperlink theme color RGB from workbook | retrieve Excel theme hyperlink color using Aspose.Cells .NET API | Aspose.Cells GetThemeColor Hyperlink example in C# | read workbook theme colors as RGB values with Aspose.Cells | extract hyperlink theme color hex code from Excel file using Aspose.Cells
+// Tags: Aspose.Cells GetThemeColor Hyperlink | Excel workbook theme color extraction C# | hyperlink theme RGB retrieval Aspose.Cells | C# read Excel theme colors Aspose | convert theme color to hex Aspose.Cells
 
 using System;
-using System.IO;
 using System.Drawing;
+using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The code loads an Excel workbook (creating a simple one if it doesn't exist), optionally handling password‑protected files, then uses Workbook.GetThemeColor with ThemeColorType.Hyperlink to obtain the hyperlink theme color as a System.Drawing.Color and outputs its red, green, and blue components.
+// The sample loads an Excel workbook with Aspose.Cells, calls GetThemeColor(ThemeColorType.Hyperlink) to obtain the hyperlink theme color, extracts its R, G, B components, combines them into a 0xRRGGBB value, and outputs both the individual RGB values and the hexadecimal representation.
 class Program
 {
-    static void Main(string[] args)
+    static void Main()
     {
-        const string filePath = "input.xlsx";
-
         try
         {
-            // Ensure the input file exists; create a simple workbook if it does not.
-            if (!File.Exists(filePath))
+            string inputPath = "input.xlsx";
+
+            // Ensure the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                var wb = new Workbook();
-                wb.Worksheets[0].Name = "Sheet1";
-                wb.Save(filePath);
+                Console.WriteLine($"File not found: {inputPath}");
+                return;
             }
 
-            Workbook workbook = null;
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Try to load the workbook without a password.
-            try
-            {
-                workbook = new Workbook(filePath);
-            }
-            catch (Exception)
-            {
-                // If loading fails (e.g., password‑protected), retry with an empty password.
-                var loadOptions = new LoadOptions(LoadFormat.Xlsx) { Password = "" };
-                workbook = new Workbook(filePath, loadOptions);
-            }
-
-            // Retrieve the Hyperlink theme color.
+            // Get the Hyperlink theme color from the workbook's theme
             Color hyperlinkColor = workbook.GetThemeColor(ThemeColorType.Hyperlink);
 
-            // Extract RGB components.
+            // Retrieve individual RGB components
             int red = hyperlinkColor.R;
             int green = hyperlinkColor.G;
             int blue = hyperlinkColor.B;
 
-            Console.WriteLine($"Hyperlink Theme Color RGB: ({red}, {green}, {blue})");
+            // Combine into a single RGB integer (0xRRGGBB)
+            int rgbValue = (red << 16) | (green << 8) | blue;
+
+            // Output the RGB values
+            Console.WriteLine($"Hyperlink Theme Color - R:{red} G:{green} B:{blue}");
+            Console.WriteLine($"RGB Hex: #{rgbValue:X6}");
         }
-        catch (Exception e)
+        catch (Exception ex)
         {
-            Console.WriteLine($"Error: {e.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

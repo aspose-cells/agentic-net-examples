@@ -1,49 +1,43 @@
-// Title: Export the active worksheet of an Excel workbook to JSON with Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that loads an .xlsx file, identifies the active worksheet, copies it into a new workbook, and saves the result as a JSON file using Aspose.Cells default SaveFormat. | Show how to add file‑existence validation and try‑catch error handling when exporting the active sheet of an Excel workbook to JSON with Aspose.Cells. | Demonstrate copying only the active worksheet to a temporary workbook and invoking Workbook.Save to produce a JSON output without affecting other sheets.
-// Common Searches: C# Aspose.Cells export only the active sheet to JSON file | How to save an Excel worksheet as JSON using Aspose.Cells .NET | Aspose.Cells copy active worksheet to new workbook before JSON conversion | Check if input Excel file exists before exporting to JSON with Aspose.Cells | Default SaveFormat Json example in Aspose.Cells C#
-// Tags: export active worksheet to JSON Aspose.Cells | Workbook.Save with SaveFormat.Json C# | copy active sheet to temporary workbook Aspose.Cells | file existence validation Aspose.Cells | exception handling Aspose.Cells export
+// Title: Export an Excel workbook to JSON using Aspose.Cells for .NET with default JsonSaveOptions (C#)
+// Common Searches: how to save an .xlsx file as .json using Aspose.Cells in C# | Aspose.Cells default JsonSaveOptions export all worksheets to JSON | C# convert Excel workbook to JSON with Aspose.Cells library | save workbook to JSON file using Aspose.Cells .NET API | export Excel data to JSON without custom settings Aspose.Cells
+// Tags: Aspose.Cells JsonSaveOptions export | C# workbook.Save JSON | Aspose.Cells convert Excel to JSON | default JSON serialization Aspose.Cells | export Excel workbook as JSON .NET | Aspose.Cells save format JSON
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Saving;
 
-// The example verifies that the input Excel file exists, loads it with Aspose.Cells, retrieves the active worksheet, copies that sheet into a new temporary workbook, and saves the temporary workbook as a JSON file using the default SaveFormat, while handling any runtime exceptions.
+// The program loads an Excel workbook from "input.xlsx", creates a JsonSaveOptions instance with default settings (which serializes all worksheets), and saves the workbook as a JSON file "activeWorksheet.json" using workbook.Save. It includes file‑existence checking and exception handling.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "activeWorksheet.json";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Input file \"{inputPath}\" not found.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.json";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
-                return;
-            }
-
             // Load the workbook from the specified file
             Workbook workbook = new Workbook(inputPath);
 
-            // Get the index of the active worksheet
-            int activeWorksheetIndex = workbook.Worksheets.ActiveSheetIndex;
-            string activeSheetName = workbook.Worksheets[activeWorksheetIndex].Name;
+            // Create JSON save options (default exports all worksheets)
+            JsonSaveOptions jsonOptions = new JsonSaveOptions();
 
-            // Create a temporary workbook containing only the active worksheet
-            Workbook tempWorkbook = new Workbook();
-            tempWorkbook.Worksheets.Clear(); // remove default sheet
-            // Add a copy of the active worksheet by name (compatible overload)
-            tempWorkbook.Worksheets.AddCopy(activeSheetName);
+            // Save the workbook as a JSON file
+            workbook.Save(outputPath, jsonOptions);
 
-            // Save the active worksheet to a JSON file
-            tempWorkbook.Save(outputPath, SaveFormat.Json);
-            Console.WriteLine($"Active worksheet exported to JSON successfully: {Path.GetFullPath(outputPath)}");
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors
+            // Handle any runtime errors gracefully
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

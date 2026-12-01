@@ -1,59 +1,47 @@
-// Title: Add a WordArt shape with custom curvature to an Excel worksheet and save the file using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# add WordArt shape with custom curvature adjustments | How to set WordArt adjustment values in an Excel file using Aspose.Cells .NET | Create WordArt with preset style and save workbook in C# Aspose.Cells | C# code to insert WordArt into worksheet and export to .xlsx with Aspose.Cells | Adjust WordArt shape properties programmatically with Aspose.Cells for .NET
-// Tags: WordArt shape insertion Aspose.Cells | WordArt adjustment collection .NET | preset WordArtStyle1 usage | export workbook to .xlsx Aspose.Cells | C# Excel shape manipulation
+// Title: Create a WordArt (TextEffect) shape in an Excel worksheet and save the workbook as XLSX with Aspose.Cells for .NET
+// Common Searches: how to insert a WordArt TextEffect shape into an Excel file using Aspose.Cells C# | Aspose.Cells example for adding WordArt to a worksheet | saving an Excel workbook that contains a WordArt shape with Aspose.Cells .NET | setting font and size for a WordArt shape in Aspose.Cells C# code | why adjustment values for WordArt curvature are not available in Aspose.Cells
+// Tags: add TextEffect shape Aspose.Cells C# | WordArt shape Excel Aspose.Cells | save workbook with shapes XLSX Aspose.Cells | Aspose.Cells shape API limitation adjustment values | Excel WordArt curvature unsupported Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new Workbook, accesses the first worksheet, inserts a WordArt shape using a preset style, specifies its text, position, and size, notes that curvature can be modified via the Adjustments collection, ensures the output directory exists, and saves the workbook as 'WordArtExample.xlsx'.
+// The example demonstrates creating a new Workbook, adding a WordArt (TextEffect) shape with specific text, font, size, and positioning to the first worksheet using Aspose.Cells for .NET, notes that curvature adjustment values are not supported, and saves the file as 'WordArtExample.xlsx' in XLSX format.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook (lifecycle rule: create)
+            // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Access the first worksheet
+            // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Add a WordArt shape to the worksheet
-            // Parameters: preset style, text, upper left row, upper left column,
-            // top offset, left offset, height, width (all in points)
-            Shape wordArt = sheet.Shapes.AddWordArt(
-                PresetWordArtStyle.WordArtStyle1, // preset style
-                "Custom WordArt",                 // text
-                5,   // upper left row (zero‑based)
-                1,   // upper left column (zero‑based)
-                0,   // top offset
-                0,   // left offset
-                100, // height
-                300  // width
-            );
+            // Add a WordArt shape (TextEffect) to the worksheet
+            // Parameters: preset, text, font name, font size, bold, italic,
+            // upper left row, upper left column, lower right row, lower right column,
+            // width, height
+            Shape wordArt = sheet.Shapes.AddTextEffect(
+                MsoPresetTextEffect.TextEffect1,
+                "Aspose.Cells",
+                "Arial",
+                36,
+                false,
+                false,
+                2, 1, 10, 5,
+                200, 100);
 
-            // Adjustments are not available in all versions; skip if unsupported.
-            // If needed, you can explore the Adjustments collection in newer releases.
+            // Note: AdjustmentValues are not available in Aspose.Cells Shape API.
+            // The default curvature of the WordArt will be used.
 
-            // Determine output file path
-            string outputPath = "WordArtExample.xlsx";
-
-            // Ensure the directory for the output file exists (if a directory is specified)
-            string? outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook (lifecycle rule: save)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            // Save the workbook
+            workbook.Save("WordArtExample.xlsx", SaveFormat.Xlsx);
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

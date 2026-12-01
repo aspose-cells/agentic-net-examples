@@ -1,68 +1,71 @@
-// Title: Convert an XLS workbook to a password-protected PDF with owner password and formula recalculation using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an .xls file with Aspose.Cells, recalculates all workbook formulas, and saves the result as a PDF protected by an owner password. | Update the existing program to configure PdfSaveOptions.OwnerPassword and enable PDF encryption before calling Workbook.Save.
-// Common Searches: Aspose.Cells C# how to set an owner password when saving Excel as PDF | recalculate Excel formulas before exporting to encrypted PDF using Aspose.Cells | convert .xls file to password-protected PDF in .NET | PdfSaveOptions encryption settings Aspose.Cells example
-// Tags: Aspose.Cells PDF encryption OwnerPassword | C# recalculate formulas before PDF export | convert XLS to password-protected PDF Aspose.Cells | PdfSaveOptions security configuration .NET | Excel workbook to encrypted PDF using Aspose.Cells
+// Title: Recalculate formulas in an XLS workbook and save it as an owner‑password‑protected PDF using Aspose.Cells for .NET
+// Common Searches: C# recalculate all formulas in an Excel file before exporting to PDF with Aspose.Cells | How to create an encrypted PDF with only an owner password using Aspose.Cells .NET | Set specific PDF permissions (print, fill forms) when converting XLS to PDF in C# | Aspose.Cells example for saving a workbook as a password‑protected PDF without a user password
+// Tags: Aspose.Cells calculate formulas before PDF export | owner password PDF encryption Aspose.Cells | PdfSaveOptions security configuration C# | XLS to encrypted PDF conversion Aspose.Cells | PDF permissions setup Aspose.Cells .NET
 
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
+using Aspose.Cells.Rendering.PdfSecurity;
 
-// This C# example shows how to verify an input XLS file, load it into an Aspose.Cells Workbook, recalculate all formulas, and save the workbook as a PDF. By setting PdfSaveOptions.OwnerPassword (and optionally the encryption type), the generated PDF is secured with an owner password. The code also creates the output directory if needed and includes basic error handling.
-class Program
+namespace AsposeCellsPdfEncryptionDemo
 {
-    static void Main()
+    // The sample loads an XLS workbook with Aspose.Cells, recalculates all formulas, configures PdfSaveOptions and PdfSecurityOptions (owner password, no user password, custom permissions), and saves the workbook as an encrypted PDF.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xls";
-            string outputPath = "output.pdf";
+            // Paths to the input XLS file and the output encrypted PDF file.
+            const string inputXlsPath = "input.xls";
+            const string outputPdfPath = "encrypted_output.pdf";
 
-            // Verify input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+            // Owner password for the encrypted PDF. The user password is left empty,
+            // which means the PDF can be opened without a password but cannot be modified
+            // without the owner password.
+            const string ownerPassword = "OwnerSecret123";
 
-            // Load the XLS workbook
-            Workbook workbook;
             try
             {
-                workbook = new Workbook(inputPath);
-            }
-            catch (Exception loadEx)
-            {
-                Console.WriteLine($"Failed to load workbook: {loadEx.Message}");
-                return;
-            }
+                // Load the XLS workbook.
+                Workbook workbook = new Workbook(inputXlsPath);
+                Console.WriteLine($"Loaded workbook from '{inputXlsPath}'.");
 
-            // Recalculate all formulas
-            workbook.CalculateFormula();
+                // Recalculate all formulas in the workbook.
+                workbook.CalculateFormula();
+                Console.WriteLine("All formulas have been recalculated.");
 
-            // Set up PDF save options (no encryption)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                // Prepare PDF save options with security settings.
+                PdfSaveOptions pdfSaveOptions = new PdfSaveOptions();
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+                // Configure PDF security options.
+                PdfSecurityOptions securityOptions = new PdfSecurityOptions
+                {
+                    OwnerPassword = ownerPassword,
+                    // No user password – the document can be opened without a password.
+                    UserPassword = string.Empty,
 
-            // Save as PDF
-            try
-            {
-                workbook.Save(outputPath, pdfOptions);
-                Console.WriteLine($"PDF saved successfully to {outputPath}");
+                    // Example permissions – adjust as needed.
+                    PrintPermission = true,
+                    ModifyDocumentPermission = false,
+                    ExtractContentPermission = false,
+                    AnnotationsPermission = true,
+                    FillFormsPermission = true,
+                    AssembleDocumentPermission = false,
+                    FullQualityPrintPermission = true,
+                    AccessibilityExtractContent = true
+                };
+
+                pdfSaveOptions.SecurityOptions = securityOptions;
+
+                // Save the workbook as an encrypted PDF.
+                workbook.Save(outputPdfPath, pdfSaveOptions);
+                Console.WriteLine($"Workbook saved as encrypted PDF to '{outputPdfPath}'.");
+                Console.WriteLine($"Owner password set to: '{ownerPassword}'.");
             }
-            catch (Exception saveEx)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Failed to save PDF: {saveEx.Message}");
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

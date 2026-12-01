@@ -1,72 +1,61 @@
-// Title: Apply top three‑dimensional lighting and set specular power to 80 on an Excel shape using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that loads an Excel workbook with Aspose.Cells, accesses the first shape, and sets its ThreeDFormat.LightingDirection to Top and SpecularPower to 80. | Show how to safely apply three‑dimensional lighting properties to a shape in Aspose.Cells, including a version‑check for the LightingDirection enum before setting the values. | Generate a minimal Aspose.Cells example that demonstrates configuring top lighting and a specular power of 80 for a worksheet shape, then saves the modified file.
-// Common Searches: Aspose.Cells C# set shape lighting direction to top | How to change specular power of an Excel shape with Aspose.Cells | ThreeDFormat LightingDirection enum usage in Aspose.Cells .NET | Apply 3D lighting effects to shapes in an Excel workbook using Aspose.Cells | C# example for configuring shape ThreeDFormat properties in Aspose.Cells
-// Tags: Aspose.Cells shape lighting direction top | C# configure shape specular effect Aspose.Cells | Excel shape 3D lighting configuration | Aspose.Cells version compatibility for 3D properties | apply three‑dimensional format to worksheet shape
+// Title: Apply top lighting direction to a shape’s 3‑D format and handle missing specular‑power property using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set LightRigDirectionType.Top for a shape | how to apply top lighting direction in Aspose.Cells ThreeDFormat | C# example for configuring shape lighting direction and extrusion in Aspose.Cells | Aspose.Cells shape specular power not available workaround | set metal preset material and extrusion height for a shape in Aspose.Cells
+// Tags: Aspose.Cells ThreeDFormat lighting direction top | C# LightRigDirectionType Top usage | Aspose.Cells shape extrusion height example | Aspose.Cells preset material metal application | Aspose.Cells specular power property limitation
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+namespace AsposeCellsThreeDLightingDemo
 {
-    // Loads an Excel workbook, retrieves the first shape on the first worksheet, and uses Aspose.Cells.Drawing.ThreeDFormat to set the lighting direction to Top and the specular power to 80 before saving the file.
+    // The sample creates a workbook, adds a rectangle shape, accesses its ThreeDFormat, sets the LightRigType to ThreePoint, applies a top lighting direction, notes that the specular‑power property is unavailable, adds extrusion height and a metal preset material, and saves the file as an XLSX workbook.
     class Program
     {
         static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
             try
             {
-                // Verify input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Access the first worksheet
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
                 Worksheet worksheet = workbook.Worksheets[0];
 
-                // Ensure there is at least one shape
-                if (worksheet.Shapes.Count == 0)
-                {
-                    Console.WriteLine("No shapes found in the worksheet.");
-                    return;
-                }
+                // Add a rectangle shape to the worksheet
+                // Parameters: drawing type, upper left row, upper left column, top, left, height, width
+                Shape shape = worksheet.Shapes.AddShape(
+                    MsoDrawingType.Rectangle, // shape type
+                    2,   // upper left row
+                    2,   // upper left column
+                    100, // top (pixels)
+                    100, // left (pixels)
+                    150, // height (pixels)
+                    250  // width (pixels)
+                );
 
-                // Retrieve the first shape
-                Shape shape = worksheet.Shapes[0];
+                // Access the 3‑D format of the shape
+                ThreeDFormat threeD = shape.ThreeDFormat;
 
-                try
-                {
-                    // Apply three‑dimensional lighting direction if the enum is available.
-                    // The LightingDirection enum may not exist in older versions, so this line is omitted
-                    // to maintain compatibility across different Aspose.Cells releases.
+                // Set a light rig type (required for lighting direction to have effect)
+                threeD.Lighting = LightRigType.ThreePoint;
 
-                    // Example for newer versions:
-                    // shape.ThreeDFormat.LightingDirection = Aspose.Cells.Drawing.LightingDirection.Top;
+                // Apply the lighting direction "Top"
+                threeD.LightingDirection = LightRigDirectionType.Top;
 
-                    // SpecularPower property may not be available in older versions; omit if not supported
-                    // shape.ThreeDFormat.SpecularPower = 80;
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error applying 3D format: {ex.Message}");
-                }
+                // SpecularPower property does not exist in Aspose.Cells; this line is omitted.
 
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                // Optional: make the effect visible by adding some extrusion and material
+                threeD.ExtrusionHeight = 30;
+                threeD.Material = PresetMaterialType.Metal;
+
+                // Save the workbook
+                string outputPath = "ThreeDLightingTopSpecular80.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

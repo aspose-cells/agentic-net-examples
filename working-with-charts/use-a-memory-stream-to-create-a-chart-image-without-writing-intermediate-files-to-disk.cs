@@ -1,63 +1,101 @@
-// Title: Create a column chart with Aspose.Cells and render it to a MemoryStream as PNG in C#
-// AI Prompts: Generate a column chart from worksheet data and write the chart image to a MemoryStream using Aspose.Cells ImageOrPrintOptions in C#. | Change the rendering options to produce a JPEG stream and return the resulting byte array from the chart. | Add proper disposal and comprehensive error handling around the MemoryStream when converting a chart to an image.
-// Common Searches: aspocells render chart to memory stream c# example | how to get chart image bytes from Aspose.Cells without saving to disk | c# Aspose.Cells column chart to png in memory | convert Aspose.Cells chart to byte array using MemoryStream
-// Tags: Aspose.Cells chart rendering to MemoryStream | C# column chart PNG generation with ImageOrPrintOptions | in‑memory chart image conversion Aspose.Cells | avoid disk I/O when exporting chart Aspose.Cells | retrieve chart byte array from workbook C#
+// Title: Create a PNG chart image from an Aspose.Cells workbook using a MemoryStream in C# (no temporary files)
+// Common Searches: how to export an Aspose.Cells chart to a PNG stream in C# | render chart from workbook to memory without saving a file Aspose.Cells | Aspose.Cells C# generate chart image in a memory stream | save Aspose.Cells chart as PNG directly to a byte array | convert worksheet chart to image using SheetRender and MemoryStream
+// Tags: Aspose.Cells chart to PNG via MemoryStream | C# SheetRender export chart image | in‑memory chart rendering with Aspose.Cells | column chart image generation Aspose.Cells | eliminate temporary files chart export C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using Aspose.Cells.Rendering;   // Required for ImageOrPrintOptions
+using Aspose.Cells.Drawing;
+using Aspose.Cells.Rendering;
 
-// The example builds a workbook in memory, fills it with sample data, adds a column chart, and uses ImageOrPrintOptions to render the chart directly into a MemoryStream as a PNG, then extracts the image bytes for further use.
-class ChartToMemoryStreamExample
+namespace ChartImageToMemoryStream
 {
-    static void Main()
+    // The example creates a workbook, adds sample data and a column chart, configures PNG rendering options, and uses SheetRender to render the worksheet (including the chart) directly into a MemoryStream, avoiding any intermediate file writes. The resulting stream can be saved, sent over a network, or processed further.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook in memory
-            using (Workbook workbook = new Workbook())
+            try
             {
-                // Get the first worksheet
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // Populate sample data for the chart
+                // 2. Populate sample data for the chart
                 sheet.Cells["A1"].PutValue("Category");
                 sheet.Cells["B1"].PutValue("Value");
+
                 sheet.Cells["A2"].PutValue("A");
                 sheet.Cells["B2"].PutValue(10);
                 sheet.Cells["A3"].PutValue("B");
                 sheet.Cells["B3"].PutValue(20);
                 sheet.Cells["A4"].PutValue("C");
                 sheet.Cells["B4"].PutValue(30);
+                sheet.Cells["A5"].PutValue("D");
+                sheet.Cells["B5"].PutValue(40);
 
-                // Add a column chart (rows 5‑20, columns 0‑10)
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+                // 3. Add a column chart to the worksheet
+                // Parameters: chart type, top row, left column, bottom row, right column
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 8);
                 Chart chart = sheet.Charts[chartIndex];
 
-                // Set data range for series and categories
-                chart.NSeries.Add("B2:B4", true);
-                chart.NSeries.CategoryData = "A2:A4";
+                // Set the data source for the chart
+                chart.NSeries.Add("B2:B5", true);
+                chart.NSeries.CategoryData = "A2:A5";
 
-                // Prepare image options (default format is PNG)
-                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions();
+                // Optional: give the chart a title
+                chart.Title.Text = "Sample Column Chart";
 
-                // Render chart to a memory stream
-                using (MemoryStream chartStream = new MemoryStream())
+                // 4. Prepare rendering options to output a PNG image
+                ImageOrPrintOptions renderOptions = new ImageOrPrintOptions
                 {
-                    chart.ToImage(chartStream, imgOptions);
-                    chartStream.Position = 0; // Reset for reading
+                    ImageType = ImageType.Png,
+                    OnePagePerSheet = true
+                };
 
-                    // Obtain byte array of the PNG image
-                    byte[] imageBytes = chartStream.ToArray();
-                    Console.WriteLine($"Chart image generated, size = {imageBytes.Length} bytes.");
+                // 5. Render the worksheet (which contains the chart) to a memory stream
+                using (MemoryStream imageStream = new MemoryStream())
+                {
+                    try
+                    {
+                        SheetRender sheetRender = new SheetRender(sheet, renderOptions);
+                        sheetRender.ToImage(0, imageStream);
+                    }
+                    catch (Exception renderEx)
+                    {
+                        Console.WriteLine("Error during rendering: " + renderEx.Message);
+                        return;
+                    }
+
+                    if (imageStream.Length == 0)
+                    {
+                        Console.WriteLine("Failed to render chart image: stream is empty.");
+                        return;
+                    }
+
+                    // 6. (Optional) Save the image to disk for verification.
+                    // This step is only for demonstration and can be removed.
+                    string outputPath = Path.Combine(Environment.CurrentDirectory, "ChartImage.png");
+                    try
+                    {
+                        File.WriteAllBytes(outputPath, imageStream.ToArray());
+                        Console.WriteLine($"Chart image successfully rendered to memory stream ({imageStream.Length} bytes).");
+                        Console.WriteLine($"Image saved to: {outputPath}");
+                    }
+                    catch (Exception ioEx)
+                    {
+                        Console.WriteLine("Error writing image to disk: " + ioEx.Message);
+                    }
                 }
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Output any unexpected errors
+                Console.WriteLine("An error occurred while creating the chart image:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

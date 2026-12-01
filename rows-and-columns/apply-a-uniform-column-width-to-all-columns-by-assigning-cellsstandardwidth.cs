@@ -1,24 +1,26 @@
-// Title: Set a uniform column width for every column in an Excel worksheet using Cells.StandardWidth with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells how to apply the same column width to all columns in a worksheet | using Cells.StandardWidth to set default column width for an entire sheet in Aspose.Cells | Aspose.Cells set uniform column width across all columns programmatically in .NET
-// Tags: Cells.StandardWidth property usage | uniform column width Aspose.Cells C# | apply column width to entire worksheet Aspose.Cells | Excel column width setting Aspose.Cells .NET | standard column width property Aspose.Cells
+// Title: How to set a uniform column width for all columns in every worksheet using Cells.StandardWidth in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells set same column width for all columns in C# | apply uniform column width to every worksheet using Cells.StandardWidth | C# code to set default column width across all sheets in an Excel file with Aspose.Cells | standard width property example for Aspose.Cells workbook columns
+// Tags: standard column width setting Aspose.Cells | Cells.StandardWidth usage C# | apply column width to every sheet | automate Excel column width with Aspose | default column width configuration .NET
 
 using Aspose.Cells;
-using System;
 
-// The example creates or loads a workbook, accesses the first worksheet, assigns Cells.StandardWidth = 12 to give every column the same width measured in characters, and saves the file as UniformColumnWidth.xlsx.
+// Loads a workbook, iterates through each worksheet, sets Cells.StandardWidth to 15 characters to give all columns the same width, and saves the modified workbook.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook (or load an existing one)
-        Workbook workbook = new Workbook(); // default workbook with one worksheet
+        // Load an existing workbook (replace with your file path)
+        var workbook = new Workbook("input.xlsx");
 
-        // Apply a uniform column width to all columns in the first worksheet
-        // StandardWidth is measured in characters of the default font
-        Worksheet sheet = workbook.Worksheets[0];
-        sheet.Cells.StandardWidth = 12; // set width to 12 characters
+        // Apply a uniform column width to all columns in every worksheet
+        foreach (Worksheet sheet in workbook.Worksheets)
+        {
+            // StandardWidth is measured in characters of the default font.
+            // Set to the desired width (e.g., 15 characters).
+            sheet.Cells.StandardWidth = 15;
+        }
 
-        // Save the workbook
-        workbook.Save("UniformColumnWidth.xlsx", SaveFormat.Xlsx);
+        // Save the modified workbook (replace with your desired output path)
+        workbook.Save("output.xlsx");
     }
 }

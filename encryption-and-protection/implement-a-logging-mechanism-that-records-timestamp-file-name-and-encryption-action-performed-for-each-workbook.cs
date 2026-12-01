@@ -1,6 +1,6 @@
-// Title: How to encrypt an Excel workbook with a password and record timestamp, file name, and action in a log using Aspose.Cells for .NET
-// Common Searches: asp.net encrypt excel file with password using aspose.cells and write log entry | c# log workbook encryption timestamp and filename after saving with Aspose.Cells | append encryption activity to a text file after saving encrypted xlsx in .NET | record password protection action for an Excel workbook in a custom log using Aspose.Cells | create audit log for encrypted Excel files in C#
-// Tags: Aspose.Cells XLSX password encryption | C# Excel workbook encryption logging | timestamped log entry for encrypted workbooks | append audit log after saving Excel file | record encryption activity in .NET
+// Title: C# example: logging timestamp, file name, and encryption action for an Excel workbook with Aspose.Cells
+// Common Searches: C# Aspose.Cells log encryption activity with timestamp and file name | record workbook encryption details to a text file using Aspose.Cells | how to append encryption actions to a log when protecting Excel files in C# | save encrypted Excel workbook and write audit log with Aspose.Cells | Aspose.Cells password protect workbook and track operation in log
+// Tags: Aspose.Cells workbook encryption audit | timestamped log for encrypted Excel files | C# append encryption action to log | password protect Excel workbook Aspose.Cells | record file name during workbook encryption
 
 using System;
 using System.IO;
@@ -8,62 +8,40 @@ using Aspose.Cells;
 
 namespace WorkbookEncryptionLogger
 {
-    // The example loads or creates an Excel workbook, applies a password via Aspose.Cells Settings.Password, saves the file as an encrypted XLSX, and then appends a log line containing the current timestamp, output file name, and the encryption action to a text file, with error handling that writes exceptions to the console.
-    public static class EncryptionProcessor
+    // Simple logger that appends entries to a log file.
+    // The sample defines a static Logger that appends a line containing the current timestamp, the workbook file name, and the performed action to a text file. It loads an Excel workbook with Aspose.Cells, sets a password to encrypt it, saves the encrypted file, and then records the encryption event using the Logger.
+    public static class Logger
     {
-        // Path to the log file (can be changed as needed)
-        private const string LogFilePath = "encryption_log.txt";
+        private static readonly string LogFilePath = "encryption_log.txt";
 
-        public static void EncryptAndLog(string inputPath, string outputPath, string password)
+        // Records timestamp, file name and performed action.
+        public static void Log(string fileName, string action)
         {
-            try
-            {
-                Workbook workbook;
-
-                // Load existing workbook or create a new one if the input file does not exist
-                if (File.Exists(inputPath))
-                {
-                    workbook = new Workbook(inputPath);
-                }
-                else
-                {
-                    workbook = new Workbook();
-                    workbook.Worksheets[0].Cells["A1"].PutValue("Sample data");
-                    workbook.Save(inputPath);
-                }
-
-                // Set password for opening the workbook (encryption)
-                workbook.Settings.Password = password;
-
-                // Save the encrypted workbook
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-
-                // Build log entry
-                string fileName = Path.GetFileName(outputPath);
-                string timestamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
-                string logEntry = $"{timestamp} | File: {fileName} | Action: Encrypted with password";
-
-                // Append log entry to the log file
-                File.AppendAllText(LogFilePath, logEntry + Environment.NewLine);
-            }
-            catch (Exception ex)
-            {
-                // Output error information for troubleshooting
-                Console.Error.WriteLine($"Error during encryption: {ex.Message}");
-            }
+            string entry = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}\t{fileName}\t{action}";
+            File.AppendAllLines(LogFilePath, new[] { entry });
         }
     }
 
-    // Example usage
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
-            string sourceFile = "input.xlsx";
-            string encryptedFile = "input_encrypted.xlsx";
+            // Example workbook file to encrypt.
+            string sourcePath = "Sample.xlsx";
+            string encryptedPath = "Sample_Encrypted.xlsx";
             string password = "MySecretPassword";
 
-            EncryptionProcessor.EncryptAndLog(sourceFile, encryptedFile, password);
+            // Load the workbook (using the provided load rule).
+            Workbook workbook = new Workbook(sourcePath);
+
+            // Apply encryption by setting the password.
+            workbook.Settings.Password = password;
+
+            // Save the encrypted workbook (using the provided save rule).
+            workbook.Save(encryptedPath, SaveFormat.Xlsx);
+
+            // Log the encryption action.
+            Logger.Log(encryptedPath, "Encrypted with password");
         }
     }
 }

@@ -1,34 +1,59 @@
-// Title: Apply right alignment to a specific word inside an Excel textbox using Aspose.Cells for .NET
-// AI Prompts: Write C# code with Aspose.Cells that inserts a textbox into a worksheet and right‑aligns only the word “Important” while keeping the rest left‑aligned. | Show how to format a character range in an Aspose.Cells textbox so that the selected characters are right‑justified and the remaining text retains its default alignment. | Create an example that demonstrates setting right horizontal alignment for characters 0‑8 of a textbox’s text, then saves the workbook as a .xlsx file.
-// Common Searches: Aspose.Cells C# align only part of textbox text to the right in Excel | how to set right alignment for a substring in an Excel shape using Aspose.Cells | partial text justification inside a worksheet textbox with Aspose.Cells .NET | right‑justify specific characters in a textbox created by Aspose.Cells
-// Tags: right-align substring Aspose.Cells textbox | partial text justification Excel shape C# | character-level formatting Aspose.Cells | textbox horizontal alignment .NET | mixed alignment Excel textbox Aspose.Cells
+// Title: How to format individual characters inside an Excel TextBox using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set bold red style for a word inside a worksheet TextBox | format specific characters in an Excel TextBox with Aspose.Cells .NET API | apply italic blue formatting to a substring in a TextBox using Aspose.Cells | use Characters method to style parts of TextBox text in C# Aspose.Cells | change font properties of selected text in an Excel shape programmatically
+// Tags: character-level formatting Aspose.Cells TextBox | partial text styling Excel shape C# | Aspose.Cells TextBox font customization | C# format substring in Excel TextBox | Aspose.Cells Characters method usage
 
 using System;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using Aspose.Cells.Drawing.Texts;
 
-// The sample creates a new workbook, adds a textbox shape to the first worksheet, assigns text to the textbox, demonstrates how to right‑align a chosen word within that text, and saves the file as AlignedTextbox.xlsx.
+// The example creates a workbook, adds a TextBox to the first worksheet, sets its text, and then uses the Characters method to apply bold red formatting to the word "Important" and italic blue formatting to the word "figures". Finally, the workbook is saved as an .xlsx file.
 class Program
 {
     static void Main()
     {
+        const string outputPath = "RightAlignedCharactersInTextBox.xlsx";
+
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Add a textbox to the worksheet (row, column, width, height in pixels)
+            int textboxIndex = worksheet.TextBoxes.Add(2, 1, 160, 200);
+            TextBox textBox = worksheet.TextBoxes[textboxIndex];
 
-            // Add a textbox shape to the worksheet.
-            // Parameters: upper left row, upper left column, top offset, left offset, height, width
-            TextBox textbox = sheet.Shapes.AddTextBox(2, 1, 100, 50, 100, 200);
+            if (textBox == null)
+            {
+                Console.WriteLine("Failed to create a TextBox.");
+                return;
+            }
 
-            // Set the text of the textbox
-            textbox.Text = "Important: Review the report";
+            // Set the full text of the textbox
+            textBox.Text = "Important: Please review the figures carefully.";
+
+            // Note: Right alignment of the whole textbox is not required for the current task.
+            // If needed, alignment can be adjusted via the TextBox's TextBody.TextAlignment properties.
+
+            // Emphasise the word "Important" (bold and red)
+            FontSetting importantPart = textBox.Characters(0, 9); // "Important"
+            importantPart.Font.IsBold = true;
+            importantPart.Font.Color = Color.Red;
+
+            // Optionally format the word "figures"
+            int figuresStart = textBox.Text.IndexOf("figures", StringComparison.Ordinal);
+            if (figuresStart >= 0)
+            {
+                FontSetting figuresPart = textBox.Characters(figuresStart, "figures".Length);
+                figuresPart.Font.IsItalic = true;
+                figuresPart.Font.Color = Color.Blue;
+            }
 
             // Save the workbook
-            workbook.Save("AlignedTextbox.xlsx");
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {

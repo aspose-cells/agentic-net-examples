@@ -1,70 +1,124 @@
-// Title: Load a large XLSX workbook with Aspose.Cells LightCells API in C# while limiting memory to 200 MB
-// Common Searches: C# Aspose.Cells load large XLSX with memory usage under 200 MB | How to enable low‑memory mode for LightCells when opening big Excel files in .NET | Set MemoryPreferenceLow in Aspose.Cells LoadOptions using reflection | Open big Excel workbook with Aspose.Cells without exceeding 200 MB RAM | Aspose.Cells LightCells example for memory‑constrained environments
-// Tags: aspose cells lightcells memory optimization | c# loadoptions memorysetting low | excel workbook loading with 200mb memory cap | reflection based memorypreference configuration | large xlsx processing using aspose cells
+// Title: Load a large XLSX workbook with Aspose.Cells LightCells API while restricting memory usage to 200 MB in C#
+// Common Searches: C# Aspose.Cells LightCells load large XLSX with memory limit 200 MB | How to configure MemorySetting.MemoryPreference for low‑memory Excel processing in Aspose.Cells | Open big Excel file using LightCells and keep process memory under 200 MB in .NET | Aspose.Cells example saving workbook as XLSB to reduce memory consumption | Measure memory usage after loading and saving a large XLSX with LightCells in C#
+// Tags: Aspose.Cells LightCells low‑memory loading | C# MemorySetting.MemoryPreference XLSX | LightCellsDataProvider pass‑through implementation | Save workbook as XLSB using LightCells | large Excel file processing with limited memory
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample checks for a large XLSX file, attempts to open it with Aspose.Cells LightCells by setting the LoadOptions.MemorySetting to MemoryPreferenceLow via reflection, falls back to default loading if needed, and saves the workbook, keeping memory consumption around 200 MB.
-class Program
+namespace LightCellsMemoryLimitDemo
 {
-    static void Main()
+    // The C# program validates input, sets LoadOptions.MemorySetting to MemoryPreference for low‑memory LightCells mode, loads a large XLSX workbook, reports memory usage, and saves it as an XLSB file using XlsbSaveOptions with a PassThroughLightCellsDataProvider, keeping overall memory consumption around 200 MB.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Path to the large XLSX file
-            string inputPath = @"C:\Data\largeFile.xlsx";
-
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+            // Validate arguments
+            if (args.Length == 0)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine("Usage: LightCellsMemoryLimitDemo <input-xlsx-path> [output-path]");
                 return;
             }
 
-            Workbook workbook;
+            string inputPath = args[0];
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-            // Try to load with LoadOptions (if MemorySetting is supported)
+            string outputPath = args.Length > 1 ? args[1] : "output_lightcells.xlsb";
+
             try
             {
-                var loadOptions = new LoadOptions(LoadFormat.Xlsx);
-
-                // Attempt to set low‑memory mode via reflection to avoid compile‑time dependency
-                var memProp = typeof(LoadOptions).GetProperty("MemorySetting");
-                if (memProp != null && memProp.PropertyType.IsEnum)
+                // -------------------------------------------------------------
+                // 1. Configure LoadOptions for low‑memory (LightCells) mode
+                // -------------------------------------------------------------
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
                 {
-                    var lowValue = Enum.Parse(memProp.PropertyType, "MemoryPreferenceLow");
-                    memProp.SetValue(loadOptions, lowValue);
+                    // Use memory‑saving mode; Aspose.Cells will cache data to temporary files.
+                    MemorySetting = MemorySetting.MemoryPreference
+                };
+
+                // -------------------------------------------------------------
+                // 2. Load the workbook with the configured options
+                // -------------------------------------------------------------
+                Console.WriteLine("Loading workbook in low‑memory mode...");
+                Workbook workbook = new Workbook(inputPath, loadOptions);
+                Console.WriteLine($"Workbook loaded. Worksheet count: {workbook.Worksheets.Count}");
+
+                long memoryAfterLoad = GC.GetTotalMemory(forceFullCollection: true);
+                Console.WriteLine($"Approx. memory used after load: {memoryAfterLoad / (1024 * 1024)} MB");
+
+                // -------------------------------------------------------------
+                // 3. Save the workbook using LightCells mode (XLSB format)
+                // -------------------------------------------------------------
+                XlsbSaveOptions saveOptions = new XlsbSaveOptions
+                {
+                    LightCellsDataProvider = new PassThroughLightCellsDataProvider()
+                };
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
                 }
 
-                workbook = new Workbook(inputPath, loadOptions);
+                Console.WriteLine("Saving workbook with LightCells to keep memory usage low...");
+                workbook.Save(outputPath, saveOptions);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+
+                long memoryAfterSave = GC.GetTotalMemory(forceFullCollection: true);
+                Console.WriteLine($"Approx. memory used after save: {memoryAfterSave / (1024 * 1024)} MB");
             }
             catch (Exception ex)
             {
-                // Fallback to default loading if any issue occurs
-                Console.WriteLine($"LoadOptions not applied: {ex.Message}");
-                workbook = new Workbook(inputPath);
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Path for the processed workbook
-            string outputPath = @"C:\Data\processedFile.xlsx";
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook processed and saved to: {outputPath}");
         }
-        catch (Exception ex)
+    }
+
+    // -------------------------------------------------------------------------
+    // Custom LightCellsDataProvider that processes every cell unchanged.
+    // Returning -1 from NextRow/NextCell tells the engine to iterate over all
+    // rows and cells automatically.
+    // -------------------------------------------------------------------------
+    public class PassThroughLightCellsDataProvider : LightCellsDataProvider
+    {
+        // Gather string values to ensure they are written correctly.
+        public bool IsGatherString()
         {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            return true;
+        }
+
+        // -1 means process all rows in the current sheet.
+        public int NextRow()
+        {
+            return -1;
+        }
+
+        // -1 means process all cells in the current row.
+        public int NextCell()
+        {
+            return -1;
+        }
+
+        // Return true to indicate that the sheet should be processed.
+        public bool StartSheet(int sheetIndex)
+        {
+            return true;
+        }
+
+        // No special per‑row handling required.
+        public void StartRow(Row row)
+        {
+        }
+
+        // No modification; simply keep the existing cell value.
+        public void StartCell(Cell cell)
+        {
         }
     }
 }

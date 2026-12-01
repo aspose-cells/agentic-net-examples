@@ -1,98 +1,82 @@
-// Title: How to benchmark the execution time of Aspose.Cells RemoveUnusedStyles on workbooks of different sizes in C#
-// Common Searches: C# benchmark RemoveUnusedStyles method for large Excel workbooks using Aspose.Cells | measure performance of Aspose.Cells style cleanup as workbook rows and columns increase | determine scaling of RemoveUnusedStyles with workbook dimensions in .NET | time how long Aspose.Cells takes to delete unused styles in a 2000x2000 sheet | profile Aspose.Cells RemoveUnusedStyles for varying workbook sizes in C#
-// Tags: Aspose.Cells RemoveUnusedStyles performance benchmark | C# workbook style cleanup timing | scaling analysis of style removal in large Excel files | measure Aspose.Cells style removal latency .NET | benchmarking workbook size impact on RemoveUnusedStyles | performance testing of Aspose.Cells style optimization
+// Title: Benchmarking Aspose.Cells RemoveUnusedStyles method on C# workbooks of varying row counts
+// Common Searches: C# benchmark RemoveUnusedStyles execution time for a 10,000 row Excel workbook using Aspose.Cells | how to measure Aspose.Cells style cleanup performance with different workbook sizes | profile RemoveUnusedStyles scaling behavior in large Excel files with Aspose.Cells C# | time taken to delete unused styles in a 20,000 row workbook using Aspose.Cells | Aspose.Cells RemoveUnusedStyles speed test for varying numbers of rows in C#
+// Tags: remove unused styles performance Aspose.Cells | benchmark RemoveUnusedStyles C# | style cleanup scaling Aspose.Cells | large workbook style optimization Aspose.Cells | measure RemoveUnusedStyles execution time | Aspose.Cells workbook performance testing
 
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
+using System.Drawing;
 using Aspose.Cells;
 
-namespace AsposeCellsBenchmark
+// The sample creates workbooks ranging from 1,000 to 20,000 rows, applies random styles to each cell, adds 500 unused styles, and measures the elapsed milliseconds of workbook.RemoveUnusedStyles() for each size, providing a clear scaling benchmark of the style‑cleanup operation.
+class RemoveUnusedStylesBenchmark
 {
-    // The sample creates workbooks of several dimensions, applies a pool of random styles to every cell, optionally warms up the workbook, then measures and outputs the elapsed milliseconds for the RemoveUnusedStyles call, allowing developers to see how the cleanup time scales with workbook size.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            // Define workbook sizes (number of rows) to test
+            int[] rowCounts = new int[] { 1000, 5000, 10000, 20000 };
+
+            // Number of columns to fill (fixed)
+            int columnCount = 10;
+
+            // Random generator used for style variations
+            Random rnd = new Random();
+
+            foreach (int rows in rowCounts)
             {
-                // Define workbook sizes to test (rows x columns)
-                var sizes = new List<(int rows, int cols)>
+                // Create a new workbook
+                Workbook workbook = new Workbook();
+
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Populate the worksheet with data and apply random styles
+                for (int r = 0; r < rows; r++)
                 {
-                    (100, 100),
-                    (500, 500),
-                    (1000, 1000),
-                    (2000, 2000)
-                };
+                    for (int c = 0; c < columnCount; c++)
+                    {
+                        // Write a simple value
+                        sheet.Cells[r, c].PutValue($"R{r}C{c}");
 
-                // Number of distinct styles to apply before cleanup
-                const int styleCount = 50;
+                        // Create a new style and randomize its appearance
+                        Style style = workbook.CreateStyle();
+                        style.Font.Color = Color.FromArgb(rnd.Next(256), rnd.Next(256), rnd.Next(256));
+                        style.Font.Size = rnd.Next(8, 15);               // Font.Size expects an int
+                        style.ForegroundColor = Color.FromArgb(rnd.Next(256), rnd.Next(256), rnd.Next(256));
+                        style.Pattern = BackgroundType.Solid;
+                        style.Font.IsBold = rnd.Next(2) == 0;            // Use Font.IsBold instead of Style.IsBold
 
-                foreach (var (rows, cols) in sizes)
-                {
-                    // Create workbook and populate with data and styles
-                    var workbook = CreateWorkbook(rows, cols, styleCount);
-
-                    // Warm up (optional)
-                    workbook.CalculateFormula();
-
-                    // Benchmark RemoveUnusedStyles
-                    var sw = Stopwatch.StartNew();
-                    workbook.RemoveUnusedStyles();
-                    sw.Stop();
-
-                    Console.WriteLine(
-                        $"Size: {rows}x{cols}, Styles Applied: {styleCount}, RemoveUnusedStyles Time: {sw.ElapsedMilliseconds} ms");
+                        // Assign the style to the cell
+                        sheet.Cells[r, c].SetStyle(style);
+                    }
                 }
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+
+                // Create additional styles that are never applied (to simulate unused styles)
+                for (int i = 0; i < 500; i++)
+                {
+                    Style unusedStyle = workbook.CreateStyle();
+                    unusedStyle.Font.Color = Color.FromArgb(rnd.Next(256), rnd.Next(256), rnd.Next(256));
+                    unusedStyle.Font.Size = rnd.Next(8, 15);
+                    // Do NOT assign this style to any cell
+                }
+
+                // Measure the time taken to remove unused styles
+                Stopwatch sw = Stopwatch.StartNew();
+                workbook.RemoveUnusedStyles();
+                sw.Stop();
+
+                // Output the benchmark result
+                Console.WriteLine($"Rows: {rows}, Columns: {columnCount}, Time to remove unused styles: {sw.ElapsedMilliseconds} ms");
+
+                // Optional: Save the workbook to verify the operation (can be omitted for pure benchmarking)
+                // string fileName = $"Benchmark_{rows}Rows.xlsx";
+                // workbook.Save(fileName);
             }
         }
-
-        // Creates a workbook with the specified number of rows and columns,
-        // and applies a set of random styles to cells.
-        private static Workbook CreateWorkbook(int rows, int cols, int styleCount)
+        catch (Exception ex)
         {
-            var workbook = new Workbook();
-            var sheet = workbook.Worksheets[0];
-
-            // Generate a pool of distinct styles
-            var styles = new List<Style>();
-            var random = new Random();
-
-            for (int i = 0; i < styleCount; i++)
-            {
-                var s = workbook.CreateStyle();
-
-                // Randomly set some style properties
-                s.Font.Color = System.Drawing.Color.FromArgb(
-                    random.Next(256), random.Next(256), random.Next(256));
-                s.Font.IsBold = random.Next(2) == 0;
-                s.ForegroundColor = System.Drawing.Color.FromArgb(
-                    random.Next(256), random.Next(256), random.Next(256));
-                s.Pattern = random.Next(2) == 0 ? BackgroundType.Solid : BackgroundType.None;
-
-                // The 'Custom' property is read‑only or of a different type; omit setting it.
-                styles.Add(s);
-            }
-
-            // Populate cells with data and assign random styles
-            for (int r = 0; r < rows; r++)
-            {
-                for (int c = 0; c < cols; c++)
-                {
-                    var cell = sheet.Cells[r, c];
-                    cell.PutValue($"R{r}C{c}");
-
-                    // Assign a random style from the pool
-                    int styleIndex = random.Next(styleCount);
-                    cell.SetStyle(styles[styleIndex]);
-                }
-            }
-
-            return workbook;
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,52 +1,84 @@
-// Title: Apply a duplicate‑values conditional format with a light orange fill to column N using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an Excel workbook, creates a DuplicateValues conditional formatting rule for column N, sets a solid light orange background style, and saves the file with Aspose.Cells. | Write a C# snippet using Aspose.Cells to highlight duplicate entries in column N by applying a light orange fill through conditional formatting.
-// Common Searches: Aspose.Cells C# highlight duplicate cells in a specific column with orange background | How to add duplicate values conditional formatting to column N in a .NET Excel workbook | C# code sample for applying light orange fill to duplicate values using Aspose.Cells | Conditional formatting duplicate values column N Aspose.Cells example
-// Tags: duplicate values conditional formatting Aspose.Cells .NET | apply solid fill style Aspose.Cells | conditional format column N Excel C# | highlight duplicate entries Aspose.Cells | light orange background style Aspose.Cells
+// Title: C# Aspose.Cells example: add conditional formatting to highlight duplicate values in column N with a light orange fill
+// Common Searches: Aspose.Cells C# highlight duplicate entries in column N | How to apply orange fill to duplicate cells using Aspose.Cells .NET | Create conditional formatting for duplicate values in Excel with Aspose.Cells C# | Add duplicate value conditional formatting to a specific column in C# Aspose.Cells | Set solid orange background for duplicate values in Excel via Aspose.Cells API
+// Tags: Aspose.Cells duplicate values conditional formatting | C# conditional formatting orange fill Excel | highlight duplicates column N Aspose.Cells | set solid background color Aspose.Cells style | Excel conditional formatting API .NET
 
-using Aspose.Cells;
+using System;
 using System.Drawing;
+using System.IO;
+using Aspose.Cells;
 
-// // Loads input.xlsx, adds a DuplicateValues conditional formatting rule to column N (index 13) with a solid light orange fill, and saves the workbook as output.xlsx using Aspose.Cells for .NET.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The sample creates a workbook (if missing), fills column N with duplicate values, then uses Aspose.Cells for .NET to add a conditional formatting rule that highlights those duplicates with a light orange solid fill, and saves the result as output.xlsx.
+    class Program
     {
-        // Load the workbook
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
-
-        // Define the range for column N (zero‑based column index 13)
-        CellArea area = new CellArea
+        static void Main(string[] args)
         {
-            StartRow = 0,
-            EndRow = sheet.Cells.MaxDataRow,
-            StartColumn = 13,
-            EndColumn = 13
-        };
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-        // Add a new conditional formatting collection
-        int cfIndex = sheet.ConditionalFormattings.Add();
-        FormatConditionCollection cfCollection = sheet.ConditionalFormattings[cfIndex];
-        cfCollection.AddArea(area);
+            // Ensure the input file exists; create a sample workbook if it does not.
+            if (!File.Exists(inputPath))
+            {
+                try
+                {
+                    var sampleWorkbook = new Workbook();
+                    var sheet = sampleWorkbook.Worksheets[0];
+                    sheet.Name = "Sheet1";
 
-        // Add a duplicate‑values condition
-        int conditionIndex = cfCollection.AddCondition(
-            FormatConditionType.DuplicateValues,
-            OperatorType.None,
-            string.Empty,
-            string.Empty);
+                    // Populate column N (index 13) with some duplicate values for demonstration.
+                    for (int row = 0; row < 10; row++)
+                    {
+                        sheet.Cells[row, 13].PutValue(row % 3);
+                    }
 
-        // Create a style with a light orange fill
-        Style orangeStyle = workbook.CreateStyle();
-        orangeStyle.Pattern = BackgroundType.Solid;
-        orangeStyle.ForegroundColor = Color.FromArgb(255, 255, 200, 0); // light orange
+                    sampleWorkbook.Save(inputPath);
+                    Console.WriteLine($"Sample input file created at '{inputPath}'.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to create sample input file: {ex.Message}");
+                    return;
+                }
+            }
 
-        // Apply the style to the conditional format
-        cfCollection[conditionIndex].Style = orangeStyle;
+            try
+            {
+                // Load the workbook.
+                var workbook = new Workbook(inputPath);
+                var worksheet = workbook.Worksheets[0];
 
-        // Save the modified workbook
-        workbook.Save("output.xlsx");
+                // Add a new conditional formatting rule.
+                int cfIndex = worksheet.ConditionalFormattings.Add();
+                var conditionalFormatting = worksheet.ConditionalFormattings[cfIndex];
+
+                // Define the range for column N (entire column).
+                int lastRow = worksheet.Cells.MaxDataRow;
+                var area = new CellArea
+                {
+                    StartRow = 0,
+                    StartColumn = 13,
+                    EndRow = lastRow,
+                    EndColumn = 13
+                };
+                conditionalFormatting.AddArea(area);
+
+                // Create a condition that highlights duplicate values.
+                int conditionIndex = conditionalFormatting.AddCondition(FormatConditionType.DuplicateValues);
+
+                // Set the style for the condition (light orange fill).
+                Style style = conditionalFormatting[conditionIndex].Style;
+                style.ForegroundColor = Color.FromArgb(255, 255, 230, 153);
+                style.Pattern = BackgroundType.Solid;
+
+                // Save the modified workbook.
+                workbook.Save(outputPath);
+                Console.WriteLine($"Conditional formatting applied and saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
+        }
     }
 }

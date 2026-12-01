@@ -1,6 +1,6 @@
-// Title: Preserve original thread culture while loading an Excel workbook with French CultureInfo using Aspose.Cells LoadOptions in C#
-// Common Searches: c# load excel workbook with specific cultureinfo using aspose.cells loadoptions | preserve thread culture after switching to French locale in Aspose.Cells | set French culture for workbook loading without affecting global thread settings | how to restore original CultureInfo after loading an Excel file with Aspose.Cells | use LoadOptions.CultureInfo to read localized numbers in Excel with Aspose.Cells
-// Tags: loadoptions cultureinfo excel c# | aspose.cells thread culture management | french locale workbook loading | cultureinfo reset after workbook load | excel globalization with aspose.cells
+// Title: Preserve the original thread culture while loading an Excel workbook with French CultureInfo using Aspose.Cells LoadOptions in C#
+// Common Searches: c# aspocells load workbook with french cultureinfo and keep original thread culture | how to set CultureInfo on LoadOptions for Aspose.Cells and restore thread culture afterwards | aspocells create fallback workbook when file is missing in c# example | restore original thread culture after loading an Excel file with Aspose.Cells LoadOptions | load an xlsx file with French locale using Aspose.Cells without affecting current thread culture
+// Tags: load workbook with CultureInfo Aspose.Cells | preserve thread culture Aspose.Cells | fallback workbook creation Aspose.Cells | French locale loading Excel Aspose.Cells | restore original thread culture after workbook load
 
 using System;
 using System.Globalization;
@@ -8,53 +8,64 @@ using System.IO;
 using System.Threading;
 using Aspose.Cells;
 
-// The example saves the current thread's CultureInfo, switches the thread to French (fr-FR), verifies the Excel file exists, configures LoadOptions with French CultureInfo, loads the workbook, reads a cell value, and finally restores the original thread cultures while handling any exceptions.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example captures the current thread's CultureInfo, applies a French CultureInfo to LoadOptions, loads an Excel workbook with Aspose.Cells, creates a simple fallback workbook if the file is missing, and finally restores the original thread culture before accessing cell values.
+    class Program
     {
-        // Preserve original thread cultures
-        CultureInfo originalCulture = Thread.CurrentThread.CurrentCulture;
-        CultureInfo originalUICulture = Thread.CurrentThread.CurrentUICulture;
-
-        try
+        static void Main()
         {
-            // Switch thread culture to French (France)
-            Thread.CurrentThread.CurrentCulture = new CultureInfo("fr-FR");
-            Thread.CurrentThread.CurrentUICulture = new CultureInfo("fr-FR");
+            // Preserve the original thread culture
+            CultureInfo originalCulture = Thread.CurrentThread.CurrentCulture;
 
-            string filePath = "SampleFr.xlsx";
+            // Define French culture for loading the workbook
+            CultureInfo frenchCulture = new CultureInfo("fr-FR");
 
-            // Ensure the input file exists before loading
-            if (!File.Exists(filePath))
-            {
-                Console.WriteLine($"Error: File '{filePath}' not found.");
-                return;
-            }
-
-            // Configure LoadOptions with French culture
+            // Prepare load options with French culture
             LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
             {
-                CultureInfo = new CultureInfo("fr-FR")
+                CultureInfo = frenchCulture
             };
 
-            // Load the workbook using the specified options
-            Workbook workbook = new Workbook(filePath, loadOptions);
+            Workbook workbook = null;
+            string filePath = "SampleFrench.xlsx";
 
-            // Example operation: read a cell value
-            string cellValue = workbook.Worksheets[0].Cells["A1"].StringValue;
-            Console.WriteLine($"Value in A1: {cellValue}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime exceptions
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-        finally
-        {
-            // Restore the original thread cultures
-            Thread.CurrentThread.CurrentCulture = originalCulture;
-            Thread.CurrentThread.CurrentUICulture = originalUICulture;
+            try
+            {
+                // Ensure the file exists before attempting to load
+                if (!File.Exists(filePath))
+                {
+                    // If the file is missing, create a simple workbook as a fallback
+                    workbook = new Workbook();
+                    workbook.Worksheets[0].Cells["A1"].PutValue("Fallback");
+                    workbook.Save(filePath);
+                    Console.WriteLine($"File not found. Created a fallback workbook at '{Path.GetFullPath(filePath)}'.");
+                }
+                else
+                {
+                    // Load the workbook using the specified LoadOptions
+                    workbook = new Workbook(filePath, loadOptions);
+                }
+
+                // Restore the original thread culture after loading
+                Thread.CurrentThread.CurrentCulture = originalCulture;
+
+                // Verify that the culture has been restored
+                Console.WriteLine("Current thread culture after restore: " + Thread.CurrentThread.CurrentCulture.Name);
+
+                // Example usage of the loaded workbook
+                Console.WriteLine("Value of A1: " + workbook.Worksheets[0].Cells["A1"].StringValue);
+            }
+            catch (Exception ex)
+            {
+                // Handle any unexpected errors gracefully
+                Console.WriteLine("An error occurred: " + ex.Message);
+            }
+            finally
+            {
+                // Ensure the original culture is restored even if an exception occurs
+                Thread.CurrentThread.CurrentCulture = originalCulture;
+            }
         }
     }
 }

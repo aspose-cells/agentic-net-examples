@@ -1,75 +1,72 @@
-// Title: Replace #N/A error values with a custom placeholder in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# replace #N/A error cells with custom text | How to change Excel #N/A results to a user defined string using Aspose.Cells | Iterate through worksheet cells to handle error values in Aspose.Cells .NET | Custom error handler for NA() formula results in a C# Aspose.Cells workbook | Replace all error type cells in an Excel file with placeholder text via Aspose.Cells API
-// Tags: Aspose.Cells error cell replacement technique | custom placeholder for NA errors in Excel | worksheet cell iteration for error detection C# | set cell value for error type using Aspose.Cells | handle #N/A results with user defined text .NET
+// Title: Replace #N/A and other Excel error values with a custom placeholder in a .NET workbook using Aspose.Cells
+// Common Searches: Aspose.Cells C# replace #N/A error with custom text in Excel file | C# iterate through workbook cells and change error values to placeholder using Aspose.Cells | How to handle Excel error values like #N/A when saving with Aspose.Cells .NET | Replace all error cells in an XLSX using Aspose.Cells and save to a new file | Custom error handler for Excel formulas in Aspose.Cells C# example
+// Tags: replace Excel error values Aspose.Cells C# | custom placeholder for #N/A cells Aspose.Cells | iterate workbook cells error handling Aspose.Cells | save modified workbook Aspose.Cells .NET | detect CellValueType.IsError Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// Demonstrates creating a workbook, generating a #N/A error with the NA() formula, recalculating, then scanning all cells in the first worksheet and replacing any error cells with a developer‑specified placeholder string before saving the file.
-class Program
+namespace AsposeCellsErrorHandler
 {
-    static void Main()
+    // The example loads an input XLSX workbook with Aspose.Cells, iterates over each worksheet's used range, checks each cell for the IsError type (including #N/A), replaces any error value with a user‑defined placeholder string, and saves the updated workbook to a new file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            const string placeholder = "Data Not Available";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Example data: a formula that generates #N/A
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue(0);
-            sheet.Cells["A2"].Formula = "=NA()";
-
-            // Recalculate formulas so the error appears
-            workbook.CalculateFormula();
-
-            // Replace #N/A errors with custom text
-            ReplaceNAErrors(sheet, "Data not available");
-
-            // Save the workbook
-            string outputPath = "output.xlsx";
-
-            // Ensure the directory exists before saving
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            // Verify that the input file exists to avoid FileNotFoundException.
+            if (!File.Exists(inputPath))
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                return;
             }
 
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
-    }
-
-    // Replaces all error cells (including #N/A) in the given worksheet with the specified replacement text
-    private static void ReplaceNAErrors(Worksheet sheet, string replacement)
-    {
-        try
-        {
-            Cells cells = sheet.Cells;
-            int maxRow = cells.MaxDataRow;
-            int maxCol = cells.MaxDataColumn;
-
-            for (int row = 0; row <= maxRow; row++)
+            try
             {
-                for (int col = 0; col <= maxCol; col++)
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
+
+                // Iterate through each worksheet.
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    Cell cell = cells[row, col];
-                    if (cell.Type == CellValueType.IsError)
+                    Cells cells = sheet.Cells;
+
+                    // Get the used range of the worksheet.
+                    Aspose.Cells.Range usedRange = cells.MaxDisplayRange;
+                    int startRow = usedRange.FirstRow;
+                    int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
+                    int startCol = usedRange.FirstColumn;
+                    int endCol = usedRange.FirstColumn + usedRange.ColumnCount - 1;
+
+                    // Loop through the used cells.
+                    for (int row = startRow; row <= endRow; row++)
                     {
-                        cell.PutValue(replacement);
+                        for (int col = startCol; col <= endCol; col++)
+                        {
+                            Cell cell = cells[row, col];
+
+                            // Identify cells that contain an error value.
+                            if (cell.Type == CellValueType.IsError)
+                            {
+                                // Replace any error (including #N/A) with the placeholder.
+                                cell.PutValue(placeholder);
+                            }
+                        }
                     }
                 }
+
+                // Save the modified workbook.
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error while replacing NA errors: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Catch any runtime exceptions and display a friendly message.
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

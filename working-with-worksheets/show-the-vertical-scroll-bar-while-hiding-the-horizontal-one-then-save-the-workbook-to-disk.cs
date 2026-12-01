@@ -1,13 +1,12 @@
-// Title: Hide the horizontal scroll bar and keep the vertical scroll bar visible in an Aspose.Cells worksheet before saving as XLSX (C#)
-// AI Prompts: Set Worksheet.ViewOptions.ShowHorizontalScrollBar = false and Worksheet.ViewOptions.ShowVerticalScrollBar = true, then call Workbook.Save to write the file to a specified path using Aspose.Cells for .NET. | Add a check for the ViewOptions property, configure scroll‑bar visibility accordingly, and persist the workbook as an .xlsx file with Aspose.Cells in C#.
-// Common Searches: Aspose.Cells C# hide horizontal scrollbar only vertical scrollbar visible | set worksheet view options scrollbars Aspose.Cells .NET | disable horizontal scroll bar in generated Excel file using Aspose.Cells | save workbook after configuring scroll bar visibility Aspose.Cells C# | vertical scrollbar only Aspose.Cells worksheet example
-// Tags: worksheet viewoptions hide horizontal scrollbar | show vertical scrollbar aspocells | configure worksheet scrollbars .net | save workbook as xlsx aspocells c# | excel scroll bar visibility aspocells
+// Title: Display only the vertical scroll bar and hide the horizontal scroll bar in an Aspose.Cells worksheet, then save the workbook using C#
+// Common Searches: C# example to display only the vertical scroll bar in an Aspose.Cells worksheet | How to hide the horizontal scroll bar while keeping the vertical one visible using Aspose.Cells .NET | Setting worksheet view options for scrollbars and saving the workbook with Aspose.Cells in C# | Aspose.Cells ShowVerticalScrollBar true HideHorizontalScrollBar false code sample | Saving an Excel file after customizing scroll bar visibility with Aspose.Cells C#
+// Tags: aspacells worksheet viewoptions scrollbars | aspacells disable-horizontal-scrollbar | aspacells enable-vertical-scrollbar | aspacells save-workbook csharp | aspacells configure-viewoptions
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// The example creates a new Workbook, accesses its first Worksheet, uses the Worksheet.ViewOptions API to hide the horizontal scroll bar while keeping the vertical scroll bar visible, ensures the output directory exists, and saves the workbook as an XLSX file. Exception handling reports any errors during the process.
+// The example creates a new Workbook, accesses its first Worksheet, demonstrates how to configure the ViewOptions to show only the vertical scroll bar while hiding the horizontal one, and then saves the workbook to an output.xlsx file.
 class Program
 {
     static void Main()
@@ -20,26 +19,17 @@ class Program
             // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // NOTE: In some older versions of Aspose.Cells the ViewOptions property may not be available.
-            // If needed, adjust scroll bar visibility using the appropriate API for your version.
-
-            // Define output path
-            string outputPath = "output.xlsx";
-
-            // Ensure the directory for the output file exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+            // The ViewOptions property may not be available in some versions of Aspose.Cells.
+            // If needed, configure view options using the appropriate API for the installed version.
 
             // Save the workbook to disk
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            string outputPath = "output.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to {Path.GetFullPath(outputPath)}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

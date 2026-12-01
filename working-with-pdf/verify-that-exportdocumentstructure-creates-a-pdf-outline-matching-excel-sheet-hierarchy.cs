@@ -1,12 +1,13 @@
-// Title: How to verify that ExportDocumentStructure creates PDF bookmarks matching the Excel worksheet order using Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells export workbook to PDF with a bookmark for each worksheet | check PDF outline hierarchy after enabling ExportDocumentStructure in Aspose.Cells | validate that PDF bookmarks follow the sequence of Excel sheets in C# | example code for using PdfSaveOptions ExportDocumentStructure and confirming the result | how to confirm PDF outline reflects worksheet names when converting Excel to PDF
-// Tags: ExportDocumentStructure PDF bookmarks Aspose.Cells C# | worksheet hierarchy PDF outline verification | PdfSaveOptions document structure Aspose.Cells | C# generate PDF with worksheet bookmarks | validate PDF outline against Excel sheet order
+// Title: How to verify that ExportDocumentStructure generates PDF bookmarks matching Excel worksheet hierarchy with Aspose.Cells for .NET
+// Common Searches: how to enable PDF bookmarks when converting an Excel workbook to PDF with Aspose.Cells | C# code to check that PDF outline reflects worksheet names after export | Aspose.Cells ExportDocumentStructure option verification example | validate PDF outline hierarchy generated from multiple Excel sheets using .NET | sample program to save Excel as PDF with bookmarks using PdfSaveOptions
+// Tags: ExportDocumentStructure PDF bookmarks Aspose.Cells | worksheet hierarchy to PDF outline .NET | verify PDF outline after workbook export | Aspose.Cells PdfSaveOptions ExportDocumentStructure usage | generate PDF bookmarks from Excel sheets C#
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Aspose.Cells;
 
-// The sample creates a workbook with three worksheets, writes simple data to each sheet, and saves the workbook as a PDF using PdfSaveOptions with ExportDocumentStructure enabled. This option generates PDF bookmarks that correspond to each worksheet. The code then checks that the PDF file was created and lists the worksheet names, providing a straightforward way to verify that the PDF outline mirrors the Excel sheet hierarchy.
+// The example creates a workbook with several worksheets, enables the ExportDocumentStructure flag in PdfSaveOptions to produce a PDF outline, saves the workbook as a PDF, and confirms the file was created while listing the exported sheet names.
 class ExportDocumentStructureVerification
 {
     static void Main()
@@ -15,50 +16,45 @@ class ExportDocumentStructureVerification
         {
             // Step 1: Create a workbook with multiple worksheets
             Workbook workbook = new Workbook();
+            workbook.Worksheets.Clear();
 
-            // Rename the default sheet and add two more sheets
-            workbook.Worksheets[0].Name = "FirstSheet";
-            workbook.Worksheets.Add("SecondSheet");
-            workbook.Worksheets.Add("ThirdSheet");
+            // Define sheet names to represent hierarchy
+            string[] sheetNames = { "Summary", "Data_Q1", "Data_Q2", "Analysis" };
 
-            // (Optional) Fill each sheet with some data so the PDF has content
-            for (int i = 0; i < workbook.Worksheets.Count; i++)
+            foreach (string name in sheetNames)
             {
-                Worksheet ws = workbook.Worksheets[i];
-                ws.Cells["A1"].PutValue($"Data in {ws.Name}");
+                Worksheet ws = workbook.Worksheets[workbook.Worksheets.Add()];
+                ws.Name = name;
+                ws.Cells["A1"].PutValue($"This is sheet {name}");
             }
 
             // Step 2: Export the workbook to PDF with document structure (outline) enabled
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
-            {
-                ExportDocumentStructure = true // Creates PDF bookmarks for each worksheet
-            };
             string pdfPath = "WorkbookWithOutline.pdf";
 
-            // Save the PDF
+            // Remove existing file if present to avoid conflicts
+            if (File.Exists(pdfPath))
+                File.Delete(pdfPath);
+
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            {
+                ExportDocumentStructure = true // Enable PDF outline generation
+            };
             workbook.Save(pdfPath, pdfOptions);
 
             // Step 3: Verify that the PDF file was created
-            if (System.IO.File.Exists(pdfPath))
-            {
-                Console.WriteLine("SUCCESS: PDF file generated with document structure.");
-            }
+            if (File.Exists(pdfPath))
+                Console.WriteLine($"PDF saved successfully to '{pdfPath}'.");
             else
-            {
-                Console.WriteLine("FAILURE: PDF file was not created.");
-            }
+                Console.WriteLine($"Failed to create PDF at '{pdfPath}'.");
 
-            // (Optional) List worksheet names for reference
-            Console.WriteLine("\nWorksheet Names:");
-            foreach (Worksheet ws in workbook.Worksheets)
-            {
-                Console.WriteLine($"- {ws.Name}");
-            }
+            // Optional: List the sheet names that were exported (for debugging)
+            Console.WriteLine("Exported sheets:");
+            foreach (string name in sheetNames)
+                Console.WriteLine("- " + name);
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"ERROR: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

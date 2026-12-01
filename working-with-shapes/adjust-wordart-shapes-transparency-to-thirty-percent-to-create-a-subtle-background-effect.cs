@@ -1,63 +1,58 @@
-// Title: Adjust WordArt shape fill transparency to 30% in an Excel workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Load a workbook, locate the first WordArt object, assign 0.3 to its Fill.Transparency, and save the file with Aspose.Cells in C#. | Iterate through worksheet.Shapes, identify shapes where IsWordArt is true, change the shape's fill opacity to 30 %, then write the updated workbook using Aspose.Cells.
-// Common Searches: Aspose.Cells .NET example for changing WordArt opacity in Excel | C# code to make a WordArt object semi‑transparent with Aspose.Cells | How to adjust fill transparency of a WordArt shape using Aspose.Cells library | Set 30 percent transparency on Excel WordArt via C# Aspose.Cells
-// Tags: Aspose.Cells shape fill transparency | C# WordArt opacity modification | Excel WordArt transparency example | set fill transparency Aspose.Cells .NET | programmatic shape opacity Excel C#
+// Title: Set 30% fill transparency on a WordArt (TextEffect) shape in an Excel worksheet with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set WordArt shape fill transparency to 30 percent | how to make TextEffect shape semi‑transparent in an Excel file using .NET | adjust opacity of WordArt background in Aspose.Cells workbook | C# code example for setting shape fill transparency in Excel with Aspose | make WordArt outline invisible Aspose.Cells .NET example
+// Tags: shape fill transparency Aspose.Cells | WordArt TextEffect opacity .NET | Excel shape transparency C# | transparent WordArt background Aspose | hide shape outline Aspose.Cells
 
 using System;
-using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The sample loads Input.xlsx, searches the first worksheet for a WordArt shape, sets its Fill.Transparency property to 0.3 (30 % transparency), saves the modified workbook as Output.xlsx, and prints status messages.
+// The sample creates a new workbook, adds a TextEffect (WordArt) shape, sets its fill transparency to 30 % (0.3) and makes the outline fully transparent, then saves the file as WordArtTransparency.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "Input.xlsx";
-            const string outputPath = "Output.xlsx";
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Load the workbook containing the WordArt shape
-            Workbook workbook = new Workbook(inputPath);
+            // Add a WordArt shape (TextEffect) to the worksheet
+            // Parameters: preset effect, text, font name, font size, isBold, isItalic,
+            // left, top, width, height, shape rotation, shape depth (in points)
+            Shape wordArt = sheet.Shapes.AddTextEffect(
+                MsoPresetTextEffect.TextEffect1,
+                "Subtle Background",
+                "Arial",
+                48,
+                false,
+                false,
+                0,
+                0,
+                400,
+                100,
+                0,   // rotation
+                0);  // depth
 
-            // Get the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Set the fill transparency to 30% (0.3). This makes the WordArt appear as a subtle background.
+            wordArt.Fill.Transparency = 0.3;
 
-            // Find the WordArt shape and set its transparency to 30%
-            bool wordArtFound = false;
-            foreach (Shape shape in worksheet.Shapes)
-            {
-                // Use the IsWordArt property to identify WordArt shapes
-                if (shape.IsWordArt)
-                {
-                    // Transparency value is between 0 (opaque) and 1 (fully transparent)
-                    shape.Fill.Transparency = 0.3; // 30% transparency
-                    wordArtFound = true;
-                    break; // Assuming only one WordArt needs adjustment
-                }
-            }
+            // Hide the outline by making it fully transparent
+            wordArt.Line.Transparency = 1.0;
+            // Alternatively, you could set the line color to transparent:
+            // wordArt.Line.Color = Color.Transparent;
 
-            if (!wordArtFound)
-            {
-                Console.WriteLine("No WordArt shape found in the worksheet.");
-            }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            // Save the workbook to a file
+            string outputPath = "WordArtTransparency.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Handle unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

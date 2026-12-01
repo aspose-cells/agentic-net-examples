@@ -1,14 +1,13 @@
-// Title: Link a textbox shape to a DATEVALUE formula cell and display the formatted date using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# link textbox shape to a cell with DATEVALUE formula | display formatted date in a linked shape textbox in Excel using Aspose.Cells | center text of a shape that references a date formula cell with Aspose.Cells | set built‑in date number format for a cell and bind it to a shape in C# | save workbook with shape text bound to DATEVALUE cell using Aspose.Cells
-// Tags: textbox shape cell binding Aspose.Cells C# | DATEVALUE formula cell formatting Aspose.Cells | centered shape text reference date cell | apply built‑in date number format Aspose.Cells | save workbook with linked shape Aspose.Cells
+// Title: Link a TextBox shape to a DATEVALUE formula cell and display the formatted date with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# link textbox shape to cell with DATEVALUE formula | display formatted date from linked shape in Excel workbook using Aspose.Cells | set shape text to cell A1 and keep date format when using Aspose.Cells .NET | move and size shape with cells after linking to date cell in Aspose.Cells | how to bind textbox shape to a date formula cell in Aspose.Cells for .NET
+// Tags: textbox shape linked to DATEVALUE cell Aspose.Cells | formatted date display in shape Aspose.Cells | shape placement moveandsize Aspose.Cells | apply built‑in date style to cell Aspose.Cells | shape text formula binding Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a workbook, writes a DATEVALUE formula to cell B1, applies a built‑in date format, adds a textbox shape, links the shape's text to the formatted date cell, centers the text, and saves the file as LinkedShapeDate.xlsx.
-class Program
+// The example creates a workbook, inserts a DATEVALUE formula in cell A1, applies a built‑in date number format, adds a TextBox shape, links the shape's text to the cell so the formatted date appears, sets the shape to move and size with cells, and saves the file as ShapeLinkedToDateValue.xlsx.
+class ShapeLinkExample
 {
     static void Main()
     {
@@ -17,32 +16,38 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Access the first worksheet
+            // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Set a DATEVALUE formula in cell B1
-            Cell dateCell = sheet.Cells["B1"];
-            dateCell.Formula = "DATEVALUE(\"2023-09-01\")";
+            // Put a DATEVALUE formula in cell A1
+            Cell dateCell = sheet.Cells["A1"];
+            dateCell.Formula = @"=DATEVALUE(""2023-09-01"")";
 
             // Apply a date format to the cell so it displays as a formatted date
             Style dateStyle = workbook.CreateStyle();
-            dateStyle.Number = 14; // Built‑in date format (mm-dd-yy)
+            dateStyle.Number = 14; // Built‑in date format (e.g., mm/dd/yyyy)
             dateCell.SetStyle(dateStyle);
 
-            // Add a textbox shape to the worksheet
+            // Add a TextBox shape to the worksheet
             // Parameters: upper left row, upper left column, top offset, left offset, height, width
-            TextBox shape = sheet.Shapes.AddTextBox(2, 2, 0, 0, 100, 200);
+            int upperLeftRow = 2;
+            int upperLeftColumn = 1;
+            int top = 5;
+            int left = 5;
+            int height = 50;
+            int width = 200;
+
+            Shape textBox = sheet.Shapes.AddTextBox(upperLeftRow, upperLeftColumn, top, left, height, width);
 
             // Link the shape's text to the cell containing the DATEVALUE formula
-            shape.Text = "=B1";
+            // The shape will display the cell's formatted value and update automatically
+            textBox.Text = "=A1";
 
-            // Align the shape's text to the center
-            shape.TextHorizontalAlignment = TextAlignmentType.Center;
+            // Optional: set the shape to move and size with cells
+            textBox.Placement = PlacementType.MoveAndSize;
 
             // Save the workbook
-            string outputPath = "LinkedShapeDate.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+            workbook.Save("ShapeLinkedToDateValue.xlsx");
         }
         catch (Exception ex)
         {

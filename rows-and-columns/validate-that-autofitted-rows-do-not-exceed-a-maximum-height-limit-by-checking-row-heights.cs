@@ -1,46 +1,46 @@
-// Title: C# example: enforce a maximum row height after auto‑fitting rows with Aspose.Cells
-// AI Prompts: Write a C# method that opens an Excel workbook with Aspose.Cells, calls AutoFitRows on each worksheet, and returns the addresses of rows whose Height property exceeds a specified point limit. | Create a reusable Aspose.Cells utility that iterates all worksheets, auto‑fits rows, checks each row's Height against a configurable maximum, and logs any rows that violate the limit.
-// Common Searches: Aspose.Cells C# enforce maximum row height after AutoFitRows | how to list rows taller than 45 points using Aspose.Cells | C# code to validate row height limits in an Excel workbook with Aspose.Cells | detect rows exceeding height threshold after auto‑fit in Aspose.Cells .NET | check row height after AutoFitRows and log oversized rows in C#
-// Tags: auto‑fit rows Aspose.Cells | row height limit Aspose.Cells | validate row height C# | detect oversized rows Excel | iterate worksheets Aspose.Cells
+// Title: Enforce a maximum row height after AutoFitRows with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# limit row height after AutoFitRows | Check and clamp Excel row height to 50 points using Aspose.Cells .NET | Validate row heights after auto‑fit in a workbook with Aspose.Cells | Set maximum row height when auto‑fitting rows in Aspose.Cells for .NET | Programmatically adjust rows that exceed height limit after AutoFitRows in C#
+// Tags: auto-fit rows maximum height Aspose.Cells | row height clamping after AutoFitRows C# | validate row height limit .NET workbook | programmatic row height adjustment Excel Aspose.Cells | iterate worksheet rows enforce height constraint
 
 using System;
 using Aspose.Cells;
 
-// The sample loads an Excel file, auto‑fits all rows on each worksheet, then scans rows up to the last data row. It reports any row whose Height (in points) exceeds a defined maximum (e.g., 50 pts) and finally saves the workbook.
-class AutoFitRowValidator
+// The example loads an Excel workbook, auto‑fits all rows in each worksheet, iterates through each row, and resets any row height exceeding 50 points to that limit, logging the changes before saving the updated file.
+class Program
 {
     static void Main()
     {
-        // Load the workbook (replace with your actual file path)
+        // Load the workbook (replace with your file path)
         Workbook workbook = new Workbook("input.xlsx");
 
-        // Define the maximum allowed row height (in points)
-        const double maxRowHeight = 50.0; // Example limit
+        // Maximum allowed row height in points
+        const double maxRowHeight = 50.0;
 
-        // Iterate through each worksheet in the workbook
+        // Process each worksheet
         foreach (Worksheet sheet in workbook.Worksheets)
         {
-            // Auto-fit all rows in the current worksheet
+            // Auto‑fit all rows in the current sheet
             sheet.AutoFitRows();
 
-            // Get the maximum row index that contains data
-            int maxRow = sheet.Cells.MaxDataRow;
-
-            // Validate each row's height
-            for (int rowIndex = 0; rowIndex <= maxRow; rowIndex++)
+            // Check each row's height after auto‑fit
+            foreach (Row row in sheet.Cells.Rows)
             {
-                Row row = sheet.Cells.Rows[rowIndex];
-                double currentHeight = row.Height; // Height is in points
+                // Skip rows that were never accessed (null)
+                if (row == null) continue;
 
-                // Check if the row height exceeds the defined limit
-                if (currentHeight > maxRowHeight)
+                // If the row height exceeds the limit, adjust it
+                if (row.Height > maxRowHeight)
                 {
-                    Console.WriteLine($"Worksheet '{sheet.Name}', Row {rowIndex + 1} exceeds max height: {currentHeight} pts (limit: {maxRowHeight} pts)");
+                    // Clamp the height to the maximum allowed value
+                    row.Height = maxRowHeight;
+
+                    // Optional: output information for debugging/validation
+                    Console.WriteLine($"Row {row.Index} in sheet \"{sheet.Name}\" exceeded max height. Height set to {maxRowHeight}.");
                 }
             }
         }
 
-        // Save the workbook if any modifications were made (optional)
+        // Save the modified workbook (replace with your desired output path)
         workbook.Save("output.xlsx");
     }
 }

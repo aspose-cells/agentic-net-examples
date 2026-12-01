@@ -1,86 +1,139 @@
-// Title: Compute SHA256 checksum of an encrypted Aspose.Cells workbook before and after decryption in C#
-// Common Searches: how to calculate SHA256 hash of a password‑protected XLSX file using Aspose.Cells C# | verify workbook integrity after decrypting an encrypted Excel workbook with Aspose.Cells | C# example for loading an encrypted workbook with LoadOptions password and generating checksum | compare encrypted and decrypted workbook hashes using Aspose.Cells | remove password from Aspose.Cells workbook and recompute file hash
-// Tags: calculate SHA256 hash of encrypted XLSX with Aspose.Cells | load encrypted workbook with password using LoadOptions | clear workbook password Aspose.Cells C# | checksum comparison of encrypted vs decrypted workbook | ensure Excel file integrity after decryption Aspose.Cells
+// Title: Calculate and compare SHA-256 checksums of a password‑protected Excel workbook before and after decryption using Aspose.Cells for C#
+// Common Searches: how to compute SHA-256 hash of an Aspose.Cells workbook in C# | verify integrity of an encrypted Excel file after decryption with Aspose.Cells | Aspose.Cells C# example for checksum validation of password protected workbook | compare original and decrypted workbook hashes using Aspose.Cells | C# code to generate checksum of encrypted XLSX and validate after loading
+// Tags: compute SHA-256 checksum Aspose.Cells workbook | encrypt Excel workbook with password Aspose.Cells | load password protected workbook LoadOptions C# | save workbook to memory stream Aspose.Cells | verify workbook data integrity after decryption
 
 using System;
 using System.IO;
 using System.Security.Cryptography;
-using System.Text;
 using Aspose.Cells;
 
-// The example creates a workbook, encrypts it with a password, computes a SHA256 checksum of the encrypted byte stream, loads the workbook using LoadOptions with the password, removes the password to decrypt, saves the decrypted workbook, computes a second SHA256 checksum, and compares the two checksums to demonstrate how encryption changes the file content while allowing integrity verification.
-class WorkbookChecksumDemo
+namespace WorkbookChecksumDemo
 {
-    static void Main()
+    // The example creates a sample workbook, calculates its SHA‑256 hash, encrypts it with a password, saves it, reloads it using LoadOptions with the password, recomputes the hash of the decrypted workbook, and confirms that the original and decrypted hashes match to ensure data integrity.
+    class Program
     {
-        // Create a new workbook and add some data
-        Workbook wb = new Workbook();
-        Worksheet sheet = wb.Worksheets[0];
-        sheet.Cells["A1"].PutValue("Hello");
-        sheet.Cells["B2"].PutValue(12345);
-        sheet.Cells["C3"].PutValue(DateTime.Now);
-
-        // Define password for encryption
-        string password = "SecretPwd";
-
-        // Save the workbook to a memory stream with encryption
-        using (MemoryStream encryptedStream = new MemoryStream())
+        static void Main(string[] args)
         {
-            // Set the password in the workbook's settings
-            wb.Settings.Password = password;
-            wb.Save(encryptedStream, SaveFormat.Xlsx);
-            byte[] encryptedBytes = encryptedStream.ToArray();
+            // Paths for the files
+            const string encryptedFilePath = "encrypted_workbook.xlsx";
 
-            // Compute checksum of the encrypted workbook
-            string encryptedChecksum = ComputeSha256(encryptedBytes);
-            Console.WriteLine($"Encrypted workbook checksum: {encryptedChecksum}");
+            // Password to protect the workbook
+            const string password = "Secret123";
 
-            // Load the encrypted workbook using the password
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+            try
             {
-                Password = password
-            };
-            using (MemoryStream loadStream = new MemoryStream(encryptedBytes))
-            {
-                Workbook loadedWb = new Workbook(loadStream, loadOptions);
+                // ------------------------------------------------------------
+                // 1. Create a sample workbook and fill it with some data
+                // ------------------------------------------------------------
+                Workbook originalWorkbook = new Workbook();
+                Worksheet sheet = originalWorkbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-                // Remove the password to decrypt the workbook
-                loadedWb.Settings.Password = null;
+                cells["A1"].PutValue("Item");
+                cells["B1"].PutValue("Price");
+                cells["A2"].PutValue("Apple");
+                cells["B2"].PutValue(2.5);
+                cells["A3"].PutValue("Orange");
+                cells["B3"].PutValue(1.8);
+                cells["A4"].PutValue("Total:");
+                cells["B4"].Formula = "=SUM(B2:B3)";
 
-                // Save the decrypted workbook to another memory stream
-                using (MemoryStream decryptedStream = new MemoryStream())
+                // Calculate formulas so that values are materialized
+                originalWorkbook.CalculateFormula();
+
+                // ------------------------------------------------------------
+                // 2. Compute checksum of the original (unencrypted) workbook
+                // ------------------------------------------------------------
+                byte[] originalBytes = SaveWorkbookToBytes(originalWorkbook, false, null);
+                string originalChecksum = ComputeSha256Checksum(originalBytes);
+                Console.WriteLine($"Original workbook checksum (SHA-256): {originalChecksum}");
+
+                // ------------------------------------------------------------
+                // 3. Encrypt the workbook with a password and save to disk
+                // ------------------------------------------------------------
+                originalWorkbook.Settings.Password = password;
+                originalWorkbook.Save(encryptedFilePath, SaveFormat.Xlsx);
+                Console.WriteLine($"Encrypted workbook saved to '{encryptedFilePath}'.");
+
+                // Optional: compute checksum of the encrypted file (will differ)
+                byte[] encryptedBytes = File.ReadAllBytes(encryptedFilePath);
+                string encryptedChecksum = ComputeSha256Checksum(encryptedBytes);
+                Console.WriteLine($"Encrypted file checksum (SHA-256): {encryptedChecksum}");
+
+                // ------------------------------------------------------------
+                // 4. Load the encrypted workbook using the password
+                // ------------------------------------------------------------
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
                 {
-                    loadedWb.Save(decryptedStream, SaveFormat.Xlsx);
-                    byte[] decryptedBytes = decryptedStream.ToArray();
+                    Password = password
+                };
+                Workbook decryptedWorkbook = new Workbook(encryptedFilePath, loadOptions);
 
-                    // Compute checksum of the decrypted workbook
-                    string decryptedChecksum = ComputeSha256(decryptedBytes);
-                    Console.WriteLine($"Decrypted workbook checksum: {decryptedChecksum}");
+                // ------------------------------------------------------------
+                // 5. Compute checksum of the decrypted workbook (saved without password)
+                // ------------------------------------------------------------
+                byte[] decryptedBytes = SaveWorkbookToBytes(decryptedWorkbook, false, null);
+                string decryptedChecksum = ComputeSha256Checksum(decryptedBytes);
+                Console.WriteLine($"Decrypted workbook checksum (SHA-256): {decryptedChecksum}");
 
-                    // Verify data consistency
-                    if (encryptedChecksum != decryptedChecksum)
-                    {
-                        Console.WriteLine("Checksums differ as expected (encryption changes file content).");
-                    }
-                    else
-                    {
-                        Console.WriteLine("Checksums are identical (unexpected).");
-                    }
+                // ------------------------------------------------------------
+                // 6. Verify data consistency
+                // ------------------------------------------------------------
+                if (originalChecksum.Equals(decryptedChecksum, StringComparison.OrdinalIgnoreCase))
+                {
+                    Console.WriteLine("SUCCESS: Checksums match. Data integrity verified after decryption.");
+                }
+                else
+                {
+                    Console.WriteLine("FAILURE: Checksums do NOT match. Data may have been altered.");
                 }
             }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
-    }
 
-    // Helper method to compute SHA256 checksum and return as hex string
-    private static string ComputeSha256(byte[] data)
-    {
-        using (SHA256 sha256 = SHA256.Create())
+        /// <param name="workbook">The workbook to save.</param>
+        /// <param name="usePassword">Whether to apply the workbook's password during save.</param>
+        /// <param name="password">Optional password; if null, the workbook's existing password is used.</param>
+        /// <returns>Byte array containing the workbook data.</returns>
+        private static byte[] SaveWorkbookToBytes(Workbook workbook, bool usePassword, string password)
         {
-            byte[] hash = sha256.ComputeHash(data);
-            StringBuilder sb = new StringBuilder();
-            foreach (byte b in hash)
-                sb.Append(b.ToString("x2"));
-            return sb.ToString();
+            using (MemoryStream ms = new MemoryStream())
+            {
+                if (usePassword && !string.IsNullOrEmpty(password))
+                {
+                    // Temporarily set the password for this save operation
+                    string originalPwd = workbook.Settings.Password;
+                    workbook.Settings.Password = password;
+                    workbook.Save(ms, SaveFormat.Xlsx);
+                    workbook.Settings.Password = originalPwd; // restore original setting
+                }
+                else
+                {
+                    // Ensure no password is applied
+                    string originalPwd = workbook.Settings.Password;
+                    workbook.Settings.Password = null;
+                    workbook.Save(ms, SaveFormat.Xlsx);
+                    workbook.Settings.Password = originalPwd; // restore original setting
+                }
+
+                return ms.ToArray();
+            }
+        }
+
+        /// <summary>
+        /// Computes the SHA-256 checksum of a byte array and returns it as a hex string.
+        /// </summary>
+        private static string ComputeSha256Checksum(byte[] data)
+        {
+            using (SHA256 sha = SHA256.Create())
+            {
+                byte[] hash = sha.ComputeHash(data);
+                return BitConverter.ToString(hash).Replace("-", string.Empty);
+            }
         }
     }
 }

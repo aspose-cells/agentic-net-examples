@@ -1,65 +1,58 @@
-// Title: Merge cells D5:F5, apply built‑in currency format, and save workbook as PDF using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells merge a range and set currency number format before exporting to PDF | How to apply built‑in currency style to merged cells in Aspose.Cells and generate a PDF | Aspose.Cells .NET export merged cells D5 to F5 with number format as PDF | Set number format 164 on a merged range and convert workbook to PDF with Aspose.Cells | Save an Excel workbook to PDF after merging cells and applying currency formatting in C#
-// Tags: merge cells with Aspose.Cells C# | apply currency number format Aspose.Cells | export workbook to PDF Aspose.Cells | built‑in number format 164 Aspose.Cells | merged range PDF conversion Aspose.Cells
+// Title: C# Aspose.Cells example: Merge cells D5‑F5, set a currency number format, and export the workbook to PDF
+// Common Searches: how to merge a range of cells and apply a currency format before converting to PDF with Aspose.Cells in C# | Aspose.Cells C# merge D5:F5 and set custom number format $#,##0.00 | export an Excel workbook to PDF after formatting merged cells using Aspose.Cells | C# code to apply a currency style to merged cells and save as PDF with Aspose.Cells
+// Tags: merge cells Aspose.Cells C# | currency number format style Aspose.Cells | export workbook to PDF Aspose.Cells | apply style to merged range Aspose.Cells | custom number format $#,##0.00 Aspose.Cells
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The example loads an existing Excel file or creates a new workbook, merges cells D5:F5 on the first worksheet, applies the built‑in currency number format (Number 164) to the merged cells, and then saves the workbook as a PDF document using Aspose.Cells for .NET.
+// The sample loads or creates an Excel workbook, merges cells D5 to F5 on the first worksheet, applies a custom currency number format to the merged cell, and saves the workbook as a PDF file using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
         try
         {
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.pdf";
+
             Workbook workbook;
 
             // Load existing workbook if it exists; otherwise create a new one.
             if (File.Exists(inputPath))
             {
-                try
-                {
-                    workbook = new Workbook(inputPath);
-                }
-                catch (CellsException ex) when (ex.Message.Contains("password"))
-                {
-                    Console.WriteLine("The workbook is password protected and cannot be opened without a password.");
-                    return;
-                }
+                // No password is required for the sample file.
+                workbook = new Workbook(inputPath);
             }
             else
             {
-                // Create a new workbook with a sample value in D5.
+                // Create a new workbook with a default worksheet.
                 workbook = new Workbook();
-                Worksheet wsNew = workbook.Worksheets[0];
-                wsNew.Cells["D5"].PutValue(1234.56);
+                workbook.Worksheets[0].Name = "Sheet1";
             }
 
-            // Access the first worksheet.
+            // Get the first worksheet (index 0)
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Merge cells D5:F5 (zero‑based indices: row 4, column 3).
+            // Merge cells D5:F5 (zero‑based row 4, column 3, 1 row, 3 columns)
             sheet.Cells.Merge(4, 3, 1, 3);
 
-            // Create a style with built‑in currency format.
+            // Create a style with currency number format
             Style currencyStyle = workbook.CreateStyle();
-            currencyStyle.Number = 164; // $#,##0.00
+            currencyStyle.Custom = "$#,##0.00";
 
-            // Apply the style to the top‑left cell of the merged range.
-            sheet.Cells["D5"].SetStyle(currencyStyle);
+            // Apply the style to the first cell of the merged range
+            StyleFlag flag = new StyleFlag { NumberFormat = true };
+            sheet.Cells[4, 3].SetStyle(currencyStyle, flag);
 
-            // Save the workbook as PDF.
+            // Export the workbook to PDF
             workbook.Save(outputPath, SaveFormat.Pdf);
 
-            Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
+            Console.WriteLine($"Workbook processed successfully. PDF saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

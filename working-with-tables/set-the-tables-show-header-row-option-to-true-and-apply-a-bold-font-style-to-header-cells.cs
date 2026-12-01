@@ -1,64 +1,83 @@
-// Title: Show Excel table header row and apply bold font to header cells using Aspose.Cells for .NET (C#)
-// Common Searches: how to enable ShowHeaderRow for a ListObject and make the header bold with Aspose.Cells C# | Aspose.Cells C# example to display table header row and set bold font on header cells | C# code to set Excel table header visibility and apply bold style using Aspose.Cells | formatting Excel table header row as bold with Aspose.Cells for .NET
-// Tags: Aspose.Cells set ListObject ShowHeaderRow true | Aspose.Cells apply bold style to table header | C# format Excel table header bold Aspose.Cells | Aspose.Cells ListObject header row formatting | Excel table header styling Aspose.Cells .NET
+// Title: How to enable a ListObject header row and set bold font on header cells with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set ListObject ShowHeaderRow to true and make header text bold | How to format Excel table header row with bold font using Aspose.Cells .NET | Apply bold style to table header in an Aspose.Cells workbook programmatically | Enable visible header row for a table created with Aspose.Cells ListObject in C# | Aspose.Cells example for styling header row of an Excel table
+// Tags: Aspose.Cells ListObject header formatting | C# set ShowHeaderRow true Aspose.Cells | apply bold font to Excel table header Aspose.Cells | create Excel table with visible header Aspose.Cells .NET | style header row range Aspose.Cells C#
 
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Tables;
+using AsposeRange = Aspose.Cells.Range;
 
-// The sample loads an existing workbook, checks for a table on the first worksheet, enables the table's ShowHeaderRow property, creates a bold font style, applies the style only to the header row cells of the table, and saves the updated workbook.
-class Program
+namespace AsposeCellsTableHeaderDemo
 {
-    static void Main()
+    // The C# example creates a new workbook, adds a header row and sample data, defines the range as a ListObject table, enables the header row visibility, creates a bold font style, applies it only to the header cells, and saves the file as TableWithBoldHeader.xlsx.
+    class Program
     {
-        // Define input and output file paths
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input file not found: {inputPath}");
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Load the workbook
-            var workbook = new Workbook(inputPath);
+                // Populate sample data with a header row
+                cells["A1"].PutValue("Product");
+                cells["B1"].PutValue("Quantity");
+                cells["C1"].PutValue("Price");
 
-            // Access the first worksheet
-            var worksheet = workbook.Worksheets[0];
+                object[,] data = {
+                    { "Apple",  10, 0.5 },
+                    { "Banana", 20, 0.3 },
+                    { "Orange", 15, 0.4 },
+                    { "Grape",  12, 0.6 }
+                };
 
-            // Ensure the worksheet contains at least one table (ListObject)
-            if (worksheet.ListObjects.Count == 0)
-                throw new InvalidOperationException("No tables (ListObjects) found in the worksheet.");
+                for (int i = 0; i < data.GetLength(0); i++)
+                {
+                    cells[i + 1, 0].PutValue(data[i, 0]);
+                    cells[i + 1, 1].PutValue(data[i, 1]);
+                    cells[i + 1, 2].PutValue(data[i, 2]);
+                }
 
-            var table = worksheet.ListObjects[0];
+                // Define the range that will become a table (ListObject)
+                int firstRow = 0;      // zero‑based index
+                int firstColumn = 0;
+                int totalRows = 5;     // header + 4 data rows
+                int totalColumns = 3;
+                bool hasHeaders = true; // the range already contains a header row
 
-            // Ensure the header row is displayed
-            table.ShowHeaderRow = true;
+                // Add the table to the worksheet
+                int tableIndex = sheet.ListObjects.Add(firstRow, firstColumn, totalRows, totalColumns, hasHeaders);
+                ListObject table = sheet.ListObjects[tableIndex];
 
-            // Create a style with bold font
-            var boldStyle = workbook.CreateStyle();
-            boldStyle.Font.IsBold = true;
+                // Ensure the header row is visible
+                table.ShowHeaderRow = true;
 
-            // Specify that only the font bold attribute should be applied
-            var styleFlag = new StyleFlag { FontBold = true };
+                // Create a style with bold font for the header row
+                Style headerStyle = workbook.CreateStyle();
+                headerStyle.Font.IsBold = true;
 
-            // Build a range that represents the header row of the table
-            int headerRow = table.StartRow;                     // Header row index
-            int startColumn = table.StartColumn;               // First column of the table
-            int columnCount = table.EndColumn - table.StartColumn + 1; // Number of columns in the table
-            var headerRange = worksheet.Cells.CreateRange(headerRow, startColumn, 1, columnCount);
+                // Define which style elements to apply (only font in this case)
+                StyleFlag styleFlag = new StyleFlag
+                {
+                    FontBold = true,
+                    All = false
+                };
 
-            // Apply the bold style to the header row cells of the table
-            headerRange.ApplyStyle(boldStyle, styleFlag);
+                // Apply the style to the header row range
+                AsposeRange headerRange = sheet.Cells.CreateRange(firstRow, firstColumn, 1, totalColumns);
+                headerRange.ApplyStyle(headerStyle, styleFlag);
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Save the workbook
+                string outputPath = "TableWithBoldHeader.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred: " + ex.Message);
+            }
         }
     }
 }

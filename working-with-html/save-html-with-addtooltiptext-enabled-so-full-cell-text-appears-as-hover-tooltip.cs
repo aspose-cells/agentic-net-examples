@@ -1,29 +1,29 @@
-// Title: Export an Excel workbook to HTML with full cell text displayed as hover tooltip using Aspose.Cells for .NET
-// AI Prompts: Generate an HTML file from a workbook and enable tooltips that show each cell’s complete value on mouse hover with Aspose.Cells. | Set HtmlSaveOptions.AddTooltipText to true in C# and save the workbook as HTML so truncated cells reveal their full text as a tooltip.
-// Common Searches: Aspose.Cells C# enable tooltip for full cell text when saving to HTML | how to use HtmlSaveOptions AddTooltipText property in Aspose.Cells | export Excel to HTML with hover tooltips for long cell values Aspose.Cells | C# Aspose.Cells HTML export truncated column width tooltip example | display full cell content on mouse over in generated HTML using Aspose.Cells
-// Tags: Aspose.Cells HTML export tooltip | HtmlSaveOptions AddTooltipText C# | hover tooltip for truncated cells | export Excel to HTML with full cell text | configure column width for tooltip display
+// Title: Save an Excel workbook as HTML with full cell text displayed as a hover tooltip using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# enable AddTooltipText when exporting to HTML | save Excel worksheet as HTML with cell hover tooltip using Aspose.Cells | how to show full cell value as tooltip in HTML output from Aspose.Cells | HtmlSaveOptions AddTooltipText property example in .NET | force column truncation and display tooltip in Aspose.Cells HTML export
+// Tags: Aspose.Cells HtmlSaveOptions AddTooltipText | export Excel to HTML with hover tooltip | C# set column width for tooltip display | generate HTML from workbook with full cell tooltip | Aspose.Cells tooltip for truncated cell content
 
 using Aspose.Cells;
+using System;
 
-// The example creates a workbook, writes a long string into cell A1, narrows the column width to cause truncation, enables the AddTooltipText option in HtmlSaveOptions, and saves the file as output.html. The resulting HTML shows the full cell content as a hover tooltip for cells whose displayed text is clipped.
+// The example creates a workbook, writes a long string to cell A1, narrows column A to cause truncation, enables the AddTooltipText flag in HtmlSaveOptions, and saves the file as output.html so the complete cell value appears as a hover tooltip in the generated HTML.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook (or load an existing one)
+        // Create a new workbook
         Workbook workbook = new Workbook();
 
-        // Access the first worksheet
+        // Get the first worksheet
         Worksheet sheet = workbook.Worksheets[0];
 
-        // Put a long text into a cell to demonstrate tooltip on overflow
-        sheet.Cells["A1"].PutValue("This is a very long text that will not fit in the cell width and should appear as a tooltip when hovered.");
+        // Put a long text into a cell to demonstrate tooltip
+        sheet.Cells["A1"].PutValue("This is a very long text that exceeds the cell width and should appear as a tooltip when hovering over the cell in the HTML output.");
 
-        // Set a small column width so the text is truncated in the view
-        sheet.Cells.SetColumnWidth(0, 10); // width in characters
+        // Set column width to force truncation in the HTML view
+        sheet.Cells.SetColumnWidth(0, 15); // Column A width
 
-        // Configure HTML save options to include tooltip text for cells
-        HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
+        // Configure HTML save options to add tooltip text
+        HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
         htmlOptions.AddTooltipText = true; // Enable full cell text as hover tooltip
 
         // Save the workbook as an HTML file with the specified options

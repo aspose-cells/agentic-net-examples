@@ -1,84 +1,74 @@
-// Title: Export a VBA project's digital certificate to a Base64 string using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells export VBA project certificate as Base64 string | How to read VBA macro digital signature from an Excel file with Aspose.Cells | Retrieve VBA project signature certificate bytes in .NET | Convert VBA project certificate to Base64 using reflection in C# | Aspose.Cells get VBA project certificate for configuration
-// Tags: Aspose.Cells export VBA certificate to Base64 | C# retrieve VBA project signature certificate | reflection access VBA signature property Aspose.Cells | Excel workbook VBA certificate extraction .NET | convert certificate byte array to Base64 C#
+// Title: Export a VBA project's certificate to a Base64 string using Aspose.Cells for .NET
+// Common Searches: C# export VBA project signature from .xlsm file to Base64 with Aspose.Cells | How to retrieve a macro-enabled workbook's VBA certificate as a Base64 string in .NET | Aspose.Cells VbaProject signature extraction to Base64 example | Convert VBA project signature to Base64 using reflection in C# | Get VBA project certificate from Excel macro file for configuration
+// Tags: aspocells vba project signature API | c# base64 encoding of vba certificate | excel macro workbook certificate extraction | reflection based ExportToStream usage | load vba project from xlsm with Aspose.Cells
 
 using System;
 using System.IO;
 using System.Reflection;
 using Aspose.Cells;
-using Aspose.Cells.Vba; // Required for VbaProject
+using Aspose.Cells.Vba; // Required for VbaProject type
 
-namespace ExportVbaCertificateApp
+// The VbaCertificateExporter class loads a macro‑enabled Excel workbook, accesses its VbaProject, uses reflection to obtain the Signature object, invokes ExportToStream to write the certificate into a memory stream, and returns the certificate as a Base64‑encoded string. It includes robust error handling for missing files, absent VBA projects, and unavailable API features.
+class VbaCertificateExporter
 {
-    // The example loads an Excel workbook, accesses its embedded VBA project, uses reflection to obtain the Signature object's Certificate byte array, converts the certificate to a Base64 string, and outputs the result.
-    class ExportVbaCertificate
+    // Exports the VBA project's signature from an Excel file to a Base64 string.
+    public static string ExportCertificateToBase64(string excelFilePath)
     {
-        static void Main()
+        // Verify that the file exists to avoid FileNotFoundException
+        if (!File.Exists(excelFilePath))
+            throw new FileNotFoundException($"The file '{excelFilePath}' was not found.");
+
+        try
         {
-            string filePath = "input.xlsx";
+            // Load the workbook (must be a macro-enabled file, e.g., .xlsm or .xlsb)
+            Workbook workbook = new Workbook(excelFilePath);
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(filePath))
+            // Access the VBA project; it may be null if the workbook has no VBA project
+            VbaProject vbaProject = workbook.VbaProject;
+            if (vbaProject == null)
+                throw new InvalidOperationException("The workbook does not contain a VBA project.");
+
+            // Use reflection to obtain the Signature property (may not exist in older versions)
+            PropertyInfo signatureProp = vbaProject.GetType().GetProperty("Signature", BindingFlags.Public | BindingFlags.Instance);
+            if (signatureProp == null)
+                throw new NotSupportedException("VBA signature functionality is not available in the current Aspose.Cells version.");
+
+            object signature = signatureProp.GetValue(vbaProject);
+            if (signature == null)
+                throw new InvalidOperationException("The VBA project does not have an associated signature.");
+
+            // Use reflection to call ExportToStream on the signature object
+            MethodInfo exportMethod = signature.GetType().GetMethod("ExportToStream", new[] { typeof(Stream) });
+            if (exportMethod == null)
+                throw new NotSupportedException("ExportToStream method is not available on the VBA signature object.");
+
+            using (MemoryStream ms = new MemoryStream())
             {
-                Console.WriteLine($"File not found: {filePath}");
-                return;
+                exportMethod.Invoke(signature, new object[] { ms });
+                return Convert.ToBase64String(ms.ToArray());
             }
+        }
+        catch (Exception ex)
+        {
+            // Wrap and rethrow to provide context while preserving stack trace
+            throw new ApplicationException("Failed to export VBA signature.", ex);
+        }
+    }
 
-            try
-            {
-                // Load the Excel workbook
-                Workbook workbook = new Workbook(filePath);
+    // Example usage
+    static void Main()
+    {
+        string excelPath = "SampleWithVba.xlsm";
 
-                // Access the VBA project embedded in the workbook
-                VbaProject vbaProject = workbook.VbaProject;
-
-                if (vbaProject == null)
-                {
-                    Console.WriteLine("No VBA project found in the workbook.");
-                    return;
-                }
-
-                // Use reflection to obtain the Signature property (may not exist in older versions)
-                PropertyInfo signatureProp = vbaProject.GetType().GetProperty("Signature", BindingFlags.Public | BindingFlags.Instance);
-                if (signatureProp == null)
-                {
-                    Console.WriteLine("VBA signature information is not available in this Aspose.Cells version.");
-                    return;
-                }
-
-                object signatureObj = signatureProp.GetValue(vbaProject);
-                if (signatureObj == null)
-                {
-                    Console.WriteLine("No VBA signature found in the workbook.");
-                    return;
-                }
-
-                // Use reflection to obtain the Certificate byte[] from the signature object
-                PropertyInfo certificateProp = signatureObj.GetType().GetProperty("Certificate", BindingFlags.Public | BindingFlags.Instance);
-                if (certificateProp == null)
-                {
-                    Console.WriteLine("Certificate property is not available in the VBA signature.");
-                    return;
-                }
-
-                byte[] certificateBytes = certificateProp.GetValue(signatureObj) as byte[];
-                if (certificateBytes != null && certificateBytes.Length > 0)
-                {
-                    // Convert the certificate byte array to a Base64 string
-                    string base64Certificate = Convert.ToBase64String(certificateBytes);
-                    Console.WriteLine("VBA Certificate (Base64):");
-                    Console.WriteLine(base64Certificate);
-                }
-                else
-                {
-                    Console.WriteLine("No VBA certificate found in the workbook.");
-                }
-            }
-            catch (Exception ex)
-            {
-                // Handle any runtime errors gracefully
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+        try
+        {
+            string base64Cert = ExportCertificateToBase64(excelPath);
+            Console.WriteLine("Signature Base64:");
+            Console.WriteLine(base64Cert);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Error: " + ex.Message);
         }
     }
 }

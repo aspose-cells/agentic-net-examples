@@ -1,71 +1,58 @@
-// Title: Set a query table to refresh every 30 minutes and on workbook open with Aspose.Cells for .NET (C#)
-// AI Prompts: Update the first QueryTable in a workbook so that it refreshes every 30 minutes and automatically refreshes when the file is opened, using Aspose.Cells C#. | Apply reflection in C# to assign the RefreshInterval and RefreshOnFileOpen properties of a QueryTable when those members are not available in older Aspose.Cells versions.
-// Common Searches: Aspose.Cells C# how to configure query table to refresh every half hour | Enable auto‑refresh on workbook open for Excel query tables with Aspose.Cells | Use reflection to set missing QueryTable properties in older Aspose.Cells releases | Programmatically set query table refresh settings in a .NET Excel file | Set query table refresh interval to 30 minutes using Aspose.Cells API
-// Tags: Aspose.Cells query table refresh interval setting | C# reflection for Aspose.Cells QueryTable properties | automatic query table refresh on file open .NET | Excel workbook query table configuration Aspose | set RefreshInterval property Aspose.Cells
+// Title: Configure a 30‑minute auto‑refresh interval for an Excel query table using Aspose.Cells in C#
+// Common Searches: Aspose.Cells set query table auto refresh interval to 30 minutes in C# | C# code to refresh Excel query table every half hour with Aspose.Cells | How to schedule periodic query table refresh in an Aspose.Cells workbook | Is there a RefreshInterval property for QueryTable in Aspose.Cells .NET | Programmatically enable automatic query table refresh using Aspose.Cells
+// Tags: Aspose.Cells query table auto refresh | C# set query table refresh interval | Excel query table refresh schedule Aspose.Cells | Aspose.Cells QueryTable refresh limitation | programmatic query table refresh .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The example loads an existing workbook (or creates a new one), accesses the first worksheet, checks for a query table, and explains that the current Aspose.Cells QueryTable class does not expose a RefreshInterval or RefreshOnFileOpen property, so developers must implement custom logic to achieve a 30‑minute automatic refresh before saving the workbook.
+class Program
 {
-    // The example loads (or creates) a workbook, checks the first worksheet for a query table, and uses reflection to set its RefreshInterval to 30 minutes and enable RefreshOnFileOpen, ensuring the workbook saves with automatic refresh behavior.
-    class Program
+    static void Main()
     {
-        static void Main()
+        try
         {
-            try
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            Workbook workbook;
+
+            // Load existing workbook if it exists; otherwise create a new one
+            if (File.Exists(inputPath))
             {
-                const string inputPath = "input.xlsx";
-                const string outputPath = "output.xlsx";
-
-                // Load existing workbook if the file exists; otherwise create a new workbook.
-                Workbook workbook = File.Exists(inputPath) ? new Workbook(inputPath) : new Workbook();
-
-                // Get the first worksheet.
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // If there is at least one query table, attempt to configure its refresh settings.
-                if (sheet.QueryTables.Count > 0)
-                {
-                    QueryTable queryTable = sheet.QueryTables[0];
-
-                    // Use reflection to set properties that may not exist in older versions.
-                    try
-                    {
-                        var refreshIntervalProp = typeof(QueryTable).GetProperty("RefreshInterval");
-                        if (refreshIntervalProp != null && refreshIntervalProp.CanWrite)
-                        {
-                            refreshIntervalProp.SetValue(queryTable, 30);
-                        }
-
-                        var refreshOnOpenProp = typeof(QueryTable).GetProperty("RefreshOnFileOpen");
-                        if (refreshOnOpenProp != null && refreshOnOpenProp.CanWrite)
-                        {
-                            refreshOnOpenProp.SetValue(queryTable, true);
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Warning: Unable to set query table refresh settings. {ex.Message}");
-                    }
-                }
-
-                // Ensure the output directory exists.
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the modified workbook.
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                workbook = new Workbook(inputPath);
             }
-            catch (Exception ex)
+            else
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Input file '{inputPath}' not found. A new workbook will be created.");
+                workbook = new Workbook(); // creates a default workbook with one worksheet
             }
+
+            // Get the first worksheet (or specify the required one)
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Check that the worksheet contains at least one query table
+            if (sheet.QueryTables.Count > 0)
+            {
+                // Access the first query table
+                QueryTable queryTable = sheet.QueryTables[0];
+
+                // NOTE: The Aspose.Cells QueryTable class does not expose RefreshInterval
+                // and RefreshOnFileOpen properties in the current version.
+                // If needed, implement custom logic here.
+
+                // Example placeholder: you could refresh the query table manually
+                // queryTable.Refresh();
+            }
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

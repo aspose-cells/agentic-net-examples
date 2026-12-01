@@ -1,69 +1,83 @@
-// Title: How to add a full‑page image watermark that scales to the worksheet size while preserving aspect ratio using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that inserts a PNG image as a watermark, calculates the printable page dimensions, and resizes the picture to fill the page without distorting its aspect ratio. | Create a method that iterates through all worksheets, adds a free‑floating locked picture, sets its rotation, and adjusts Width and Height based on the page setup to achieve a full‑page watermark.
-// Common Searches: Aspose.Cells C# scale watermark image to fit entire worksheet page | fit image watermark to printable area Excel using Aspose.Cells .NET | maintain aspect ratio when adding full page watermark with Aspose.Cells | C# code example for full‑page Excel watermark with Aspose.Cells | how to resize picture to page size in Aspose.Cells workbook
-// Tags: scale image watermark to worksheet page Aspose.Cells | preserve aspect ratio picture Aspose.Cells C# | full page Excel watermark .NET | adjust picture size based on page setup Aspose.Cells | add locked free‑floating picture Aspose.Cells
+// Title: Create a full‑page image watermark that preserves aspect ratio when exporting a workbook to PDF with Aspose.Cells for .NET
+// Common Searches: how to export a workbook to PDF with a full‑page image watermark using Aspose.Cells C# | scale image watermark to fill PDF page while keeping aspect ratio in Aspose.Cells | set background image watermark behind worksheet content in PDF output Aspose.Cells | adjust watermark opacity and alignment when saving Excel to PDF with Aspose.Cells | apply RenderingWatermark to PdfSaveOptions in C#
+// Tags: full page watermark rendering Aspose.Cells | watermark background behind worksheet PDF | aspect‑ratio preserving watermark export | PdfSaveOptions watermark settings | watermark opacity alignment C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
+using Aspose.Cells.Rendering;
 
-// The sample loads an existing workbook, checks that both the workbook and a PNG watermark file exist, and then adds the image to each worksheet as a free‑floating, locked picture. It computes the printable page width and height from the worksheet's PageSetup, scales the picture to fill the page while keeping its original aspect ratio, optionally rotates it for a typical watermark look, and finally saves the modified workbook.
-class WatermarkExample
+// The example loads a PNG image, creates a workbook with sample data, builds a RenderingWatermark from the image bytes, configures it as a background watermark centered on the page, scales it to fill the page while maintaining its original aspect ratio, sets 30 % opacity, attaches the watermark to PdfSaveOptions, and saves the workbook as a PDF.
+class Program
 {
     static void Main()
     {
+        // Path to the image that will be used as a watermark.
+        const string imagePath = "watermark.png";
+
+        // Path where the resulting PDF will be saved.
+        const string outputPath = "WorkbookWithWatermark.pdf";
+
+        // Verify that the image file exists.
+        if (!File.Exists(imagePath))
+        {
+            Console.WriteLine($"Error: Image file not found at '{imagePath}'.");
+            return;
+        }
+
         try
         {
-            string inputPath = "input.xlsx";
-            string watermarkPath = "watermark.png";
-            string outputPath = "output.xlsx";
+            // Load the image bytes.
+            byte[] imageData = File.ReadAllBytes(imagePath);
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input workbook not found: {inputPath}");
-                return;
-            }
-
-            // Verify that the watermark image exists
-            if (!File.Exists(watermarkPath))
-            {
-                Console.WriteLine($"Watermark image not found: {watermarkPath}");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet (apply to other sheets as needed)
+            // -----------------------------------------------------------------
+            // 1. Create a workbook and add some sample content.
+            // -----------------------------------------------------------------
+            Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "Demo";
 
-            // Add the watermark image to the worksheet
-            int pictureIndex = sheet.Pictures.Add(0, 0, watermarkPath);
-            Picture picture = sheet.Pictures[pictureIndex];
+            sheet.Cells["A1"].PutValue("This workbook contains an image watermark that fills the entire page.");
+            sheet.Cells["A2"].PutValue("The watermark maintains its original aspect ratio.");
+            sheet.Cells["A3"].PutValue("You can add more data here as needed.");
 
-            // Set picture properties to behave like a watermark
-            picture.IsLocked = true;
-            picture.Placement = PlacementType.FreeFloating;
-            // Aspose.Cells Picture does not expose a Transparency property in some versions.
-            // If needed, adjust the image itself before adding it as a watermark.
-            picture.RotationAngle = -45; // optional: rotate for typical watermark look
+            // -----------------------------------------------------------------
+            // 2. Create an image watermark.
+            // -----------------------------------------------------------------
+            RenderingWatermark watermark = new RenderingWatermark(imageData);
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            // Place the watermark behind the worksheet content.
+            watermark.IsBackground = true;
+
+            // Center the watermark horizontally and vertically.
+            watermark.HAlignment = TextAlignmentType.Center;
+            watermark.VAlignment = TextAlignmentType.Center;
+
+            // Scale the watermark to fill the page while preserving aspect ratio.
+            // 100% means the watermark will be as large as possible without cropping.
+            watermark.ScaleToPagePercent = 100;
+
+            // Optional: make the watermark semi‑transparent.
+            watermark.Opacity = 0.3f;
+
+            // -----------------------------------------------------------------
+            // 3. Configure PDF save options and attach the watermark.
+            // -----------------------------------------------------------------
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                Watermark = watermark
+            };
 
-            // Save the workbook with the watermark applied
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved with watermark: {outputPath}");
+            // -----------------------------------------------------------------
+            // 4. Save the workbook as a PDF with the watermark applied.
+            // -----------------------------------------------------------------
+            workbook.Save(outputPath, pdfOptions);
+
+            Console.WriteLine($"Success: Workbook saved with watermark to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"Exception occurred: {ex.Message}");
         }
     }
 }

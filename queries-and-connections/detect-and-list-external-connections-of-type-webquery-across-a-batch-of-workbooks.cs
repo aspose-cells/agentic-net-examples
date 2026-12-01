@@ -1,90 +1,103 @@
-// Title: Detect and list WebQuery external data connections in multiple Excel workbooks with Aspose.Cells for .NET
-// AI Prompts: Write C# code that opens a collection of .xlsx files using Aspose.Cells, iterates each worksheet, and prints the name, type, and URL of every WebQuery external data connection. | Extend the program to write the extracted WebQuery connection details (workbook path, worksheet name, connection name, URL) into a CSV file. | Add fallback logic that safely skips worksheets when the ExternalDataConnections property is unavailable in older Aspose.Cells versions. | Implement robust error handling so the script continues processing remaining workbooks if a file is missing, corrupted, or a connection cannot be read.
-// Common Searches: how to retrieve web query URLs from Excel files using Aspose.Cells C# | batch extract external data connections of type WebQuery across many workbooks | Aspose.Cells enumerate ExternalDataConnections collection with reflection | C# script to list WebQuery connections in each worksheet of multiple .xlsx files | skip missing ExternalDataConnections property when using older Aspose.Cells versions
-// Tags: Aspose.Cells read WebQuery external connections | C# iterate multiple Excel workbooks Aspose.Cells | reflection access ExternalDataConnections property | export WebQuery details to CSV in C# | handle missing ExternalDataConnections gracefully
+// Title: Batch detect and list WebQuery external connections in Excel workbooks using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells find WebQuery data connections in multiple Excel files | how to list WebQueryConnection details for all workbooks in a folder using Aspose.Cells | enumerate external WebQuery connections across a directory of .xlsx files with Aspose.Cells .NET | retrieve URL and settings of WebQuery connections from Excel workbooks programmatically | scan Excel workbooks for WebQuery external connections using Aspose.Cells API
+// Tags: batch enumerate WebQuery connections Aspose.Cells | extract WebQueryConnection properties .NET | scan Excel files for external data connections C# | list DataConnections in .xlsx workbooks using Aspose.Cells | detect WebQuery external connections programmatically
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.ExternalConnections;
 
-// The example loads a list of Excel workbook paths, uses Aspose.Cells to open each file, and via reflection accesses each worksheet's ExternalDataConnections collection. It filters for connections of type 'WebQuery' and outputs the workbook, worksheet, connection name, type, and URL. The code includes checks for missing files, absent properties in older library versions, and per‑connection error handling, making it suitable for batch processing of many workbooks.
+// The C# program scans a given folder (or a default "Workbooks" directory) for Excel files, loads each workbook with Aspose.Cells, iterates its DataConnections collection, and outputs details of any connections whose ClassType is WebQuery. It prints connection name, type, command, refresh settings, connection string, and WebQuery‑specific properties such as Url, IsHtmlTables, IsXml, HtmlFormat, and IsConsecutive, while handling missing files and load errors.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // List of workbook file paths to process
-        var workbookFiles = new List<string>
-        {
-            @"C:\Workbooks\Book1.xlsx",
-            @"C:\Workbooks\Book2.xlsx",
-            // Add more file paths as needed
-        };
+        // Determine the folder that contains the workbooks.
+        // If a folder path is supplied as the first argument, use it; otherwise use a default folder named "Workbooks" in the current directory.
+        string folderPath = args.Length > 0 ? args[0] : Path.Combine(Directory.GetCurrentDirectory(), "Workbooks");
 
-        foreach (var filePath in workbookFiles)
+        if (!Directory.Exists(folderPath))
         {
-            // Verify that the file exists before attempting to load it
-            if (!File.Exists(filePath))
-            {
-                Console.WriteLine($"File not found: {filePath}");
+            Console.WriteLine($"Error: The folder \"{folderPath}\" does not exist.");
+            return;
+        }
+
+        // Get all Excel files in the folder (including subfolders).
+        string[] workbookFiles = Directory.GetFiles(folderPath, "*.*", SearchOption.AllDirectories);
+        if (workbookFiles.Length == 0)
+        {
+            Console.WriteLine($"No workbook files found in \"{folderPath}\".");
+            return;
+        }
+
+        Console.WriteLine($"Scanning {workbookFiles.Length} file(s) for WebQuery external connections...\n");
+
+        foreach (string filePath in workbookFiles)
+        {
+            // Only attempt to load files with known Excel extensions.
+            string ext = Path.GetExtension(filePath).ToLowerInvariant();
+            if (ext != ".xlsx" && ext != ".xls" && ext != ".xlsm" && ext != ".xlsb")
                 continue;
-            }
+
+            Console.WriteLine($"Processing workbook: {Path.GetFileName(filePath)}");
 
             try
             {
-                // Load the workbook (Aspose.Cells handles the file format automatically)
-                var workbook = new Workbook(filePath);
-
-                // Iterate through each worksheet to examine its external data connections
-                foreach (Worksheet sheet in workbook.Worksheets)
+                // Ensure the file actually exists before loading.
+                if (!File.Exists(filePath))
                 {
-                    // Use reflection to access ExternalDataConnections (may not be available in older versions)
-                    var connectionsProp = sheet.GetType().GetProperty("ExternalDataConnections");
-                    if (connectionsProp == null)
+                    Console.WriteLine($"  File not found: {filePath}");
+                    continue;
+                }
+
+                // Load the workbook.
+                Workbook workbook = new Workbook(filePath);
+
+                // Access the collection of external connections.
+                ExternalConnectionCollection connections = workbook.DataConnections;
+
+                bool anyWebQuery = false;
+                for (int i = 0; i < connections.Count; i++)
+                {
+                    ExternalConnection conn = connections[i];
+
+                    // Identify WebQuery connections by their ClassType.
+                    if (conn.ClassType == ExternalConnectionClassType.WebQuery)
                     {
-                        // Property not available – skip this worksheet
-                        continue;
-                    }
+                        anyWebQuery = true;
+                        Console.WriteLine($"  Connection #{i + 1}:");
+                        Console.WriteLine($"    Name               : {conn.Name}");
+                        Console.WriteLine($"    ClassType          : {conn.ClassType}");
+                        Console.WriteLine($"    SourceType         : {conn.SourceType}");
+                        Console.WriteLine($"    Command            : {conn.Command}");
+                        Console.WriteLine($"    BackgroundRefresh  : {conn.BackgroundRefresh}");
+                        Console.WriteLine($"    ConnectionString   : {conn.ConnectionString}");
 
-                    var connectionsObj = connectionsProp.GetValue(sheet) as System.Collections.IEnumerable;
-                    if (connectionsObj == null)
-                        continue;
-
-                    foreach (var connection in connectionsObj)
-                    {
-                        try
+                        // Attempt to cast to WebQueryConnection for WebQuery‑specific properties.
+                        if (conn is WebQueryConnection webConn)
                         {
-                            // Retrieve the connection type via reflection
-                            var typeProp = connection.GetType().GetProperty("Type");
-                            var typeValue = typeProp?.GetValue(connection)?.ToString();
-
-                            // Filter only WebQuery type connections
-                            if (!string.Equals(typeValue, "WebQuery", StringComparison.OrdinalIgnoreCase))
-                                continue;
-
-                            var name = connection.GetType().GetProperty("Name")?.GetValue(connection);
-                            var connStr = connection.GetType().GetProperty("ConnectionString")?.GetValue(connection);
-
-                            Console.WriteLine($"Workbook: {filePath}");
-                            Console.WriteLine($"  Worksheet       : {sheet.Name}");
-                            Console.WriteLine($"  Connection Name : {name}");
-                            Console.WriteLine($"  Connection Type : {typeValue}");
-                            Console.WriteLine($"  Connection URL  : {connStr}");
-                            Console.WriteLine();
-                        }
-                        catch (Exception innerEx)
-                        {
-                            // Handle any issues retrieving individual connection details
-                            Console.WriteLine($"  Error reading a connection in worksheet '{sheet.Name}': {innerEx.Message}");
+                            Console.WriteLine($"    URL                : {webConn.Url}");
+                            Console.WriteLine($"    IsHtmlTables       : {webConn.IsHtmlTables}");
+                            Console.WriteLine($"    IsXml              : {webConn.IsXml}");
+                            Console.WriteLine($"    HtmlFormat         : {webConn.HtmlFormat}");
+                            Console.WriteLine($"    IsConsecutive      : {webConn.IsConsecutive}");
                         }
                     }
+                }
+
+                if (!anyWebQuery)
+                {
+                    Console.WriteLine("  No WebQuery external connections found in this workbook.");
                 }
             }
             catch (Exception ex)
             {
-                // Handle any runtime errors (e.g., corrupted file, unsupported format)
-                Console.WriteLine($"Error processing '{filePath}': {ex.Message}");
+                Console.WriteLine($"  Failed to process \"{Path.GetFileName(filePath)}\": {ex.Message}");
             }
+
+            Console.WriteLine(); // Blank line between workbooks.
         }
+
+        Console.WriteLine("Scanning completed.");
     }
 }

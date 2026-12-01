@@ -1,46 +1,47 @@
-// Title: Export an Excel workbook to HTML while preserving exact numeric formatting with Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an .xlsx workbook, configures HtmlSaveOptions to export numeric values as text, and saves the file as HTML while keeping the original number appearance. | Show how to set Aspose.Cells HTML export options so that Excel cell number formats are retained in the generated HTML. | Provide a .NET snippet that verifies the source file, applies ExportCellValueAsString when supported, and writes the formatted HTML output.
-// Common Searches: how to keep Excel number formatting when converting to HTML using Aspose.Cells C# | Aspose.Cells HtmlSaveOptions numeric data as string example | preserve numeric display in HTML export from .xlsx with Aspose.Cells | C# export workbook to HTML retaining original numeric values
-// Tags: Aspose.Cells HtmlSaveOptions ExportNumericDataAsString | C# Excel to HTML numeric formatting | Aspose.Cells numeric format preservation | SaveFormat.Html Aspose.Cells example | ExportCellValueAsString option C#
+// Title: Convert an Excel workbook to HTML in C# with Aspose.Cells while keeping original numeric formatting
+// Common Searches: C# Aspose.Cells export Excel to HTML preserving number formats | How to retain Excel cell numeric formatting when saving as HTML using Aspose.Cells | Aspose.Cells HtmlSaveOptions keep original number display in HTML output | Save workbook as HTML with exact numeric formatting in C# | Preserve Excel numeric formatting in generated HTML file with Aspose.Cells library
+// Tags: Aspose.Cells HtmlSaveOptions numeric formatting | C# Excel to HTML conversion preserving number format | export Excel workbook as HTML with original formatting | Aspose.Cells retain cell display in HTML output | HTML export of Excel with numeric format retention
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Saving;
 
-// The example loads an input.xlsx workbook, configures HtmlSaveOptions (including ExportNumericDataAsString and optionally ExportCellValueAsString) to retain the exact numeric display from Excel, and saves the result as output.html, with basic file existence checks and error handling.
+// The example loads an Excel file (default "input.xlsx" or a path supplied via command line), creates a Workbook object, configures HtmlSaveOptions, and saves the workbook as "output.html". The default Aspose.Cells HTML export preserves the original numeric formatting of cells, while handling missing files and conversion errors.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Determine the input Excel file path.
+        // If a path is supplied as a command‑line argument it is used,
+        // otherwise the program expects a file named "input.xlsx" in the same folder as the executable.
+        string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+        string outputPath = "output.html";
+
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: The input file \"{inputPath}\" does not exist.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.html";
-
-            // Ensure the input workbook exists before loading.
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the Excel workbook.
+            // Load the workbook from the Excel file.
             Workbook workbook = new Workbook(inputPath);
 
-            // Set up HTML save options.
+            // Configure HTML save options.
             HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-            // The following options are not available in older Aspose.Cells versions.
-            // If your version supports them, uncomment the lines.
-            // htmlOptions.ExportNumericDataAsString = true;
-            // htmlOptions.ExportCellValueAsString = true;
 
-            // Save the workbook as an HTML file.
+            // Save the workbook as HTML using the configured options.
             workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully saved to {outputPath}");
+
+            Console.WriteLine($"Successfully converted \"{Path.GetFileName(inputPath)}\" to HTML.");
+            Console.WriteLine($"HTML file saved as \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred while converting the workbook to HTML:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

@@ -1,77 +1,59 @@
-// Title: C# benchmark: comparing cell.Calculate vs Workbook.CalculateFormula for a 20,000‑row workbook in Aspose.Cells
-// Common Searches: how to measure Aspose.Cells formula calculation performance in C# | benchmark cell.Calculate versus Workbook.CalculateFormula in Aspose.Cells | performance test for evaluating 20k rows of formulas with Aspose.Cells | compare individual cell calculation and full workbook calculation speed Aspose.Cells .NET | timing Aspose.Cells formula engine for large worksheets in C#
-// Tags: cell.Calculate performance test | Workbook.CalculateFormula speed test | Aspose.Cells large workbook formula benchmark | C# formula calculation engine comparison | individual cell evaluation vs calculation chain
+// Title: Compare Aspose.Cells calculation chain vs per‑cell evaluation performance for a 1000‑row workbook in C#
+// Common Searches: Aspose.Cells how to measure calculation time of CalculateFormula versus Cell.Calculate in C# | benchmark formula recalculation speed for large worksheets using Aspose.Cells .NET | performance test for Aspose.Cells calculation chain on 1000 rows C# example | compare per‑cell formula evaluation and workbook calculation chain in Aspose.Cells | C# code to time Aspose.Cells formula evaluation methods
+// Tags: Aspose.Cells calculation chain performance | Cell.Calculate direct evaluation timing | benchmark workbook formula recalculation .NET | large worksheet formula performance Aspose.Cells | C# Aspose.Cells formula evaluation benchmark
 
 using System;
 using System.Diagnostics;
 using Aspose.Cells;
 
-// The example creates a 20,000‑row workbook, populates numeric values and two formula columns, clears cached results, then measures execution time for two approaches: iterating each formula cell with cell.Calculate(new CalculationOptions()) and invoking Workbook.CalculateFormula() for the whole sheet, outputting the elapsed milliseconds for each method.
-class Program
+namespace Example
 {
-    static void Main()
+    // The example creates a 1,000‑row workbook where column C contains formulas referencing columns A and B, builds the calculation chain once, then measures and compares the elapsed time of a full workbook recalculation using CalculateFormula() against individual cell calculations using Cell.Calculate(), outputting both timings.
+    class Program
     {
-        try
+        static void Main()
         {
-            // Create a workbook and fill it with data and formulas
-            Workbook original = new Workbook();
-            Worksheet ws = original.Worksheets[0];
-            int rowCount = 20000; // number of rows for the benchmark
-
-            // Column A: simple numeric values
-            for (int i = 0; i < rowCount; i++)
+            try
             {
-                ws.Cells[i, 0].PutValue(i + 1);
-            }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Column B: simple formula =A1*2
-            for (int i = 0; i < rowCount; i++)
-            {
-                ws.Cells[i, 1].Formula = $"A{i + 1}*2";
-            }
-
-            // Column C: more complex formula =B1+A1
-            for (int i = 0; i < rowCount; i++)
-            {
-                ws.Cells[i, 2].Formula = $"B{i + 1}+A{i + 1}";
-            }
-
-            // Ensure the workbook is in a known state (no cached results)
-            original.CalculateFormula();
-
-            // -------------------- Direct evaluation (cell.Calculate) --------------------
-            Workbook wbDirect = new Workbook();
-            wbDirect.Copy(original); // deep copy of the original workbook
-            Worksheet wsDirect = wbDirect.Worksheets[0];
-            Stopwatch swDirect = Stopwatch.StartNew();
-
-            foreach (Cell cell in wsDirect.Cells)
-            {
-                if (cell.IsFormula)
+                // Populate the sheet with data and formulas
+                // 1000 rows, column C contains a formula referencing columns A and B
+                for (int row = 0; row < 1000; row++)
                 {
-                    // Evaluate each formula individually using default calculation options
-                    cell.Calculate(new CalculationOptions());
+                    sheet.Cells[row, 0].PutValue(row);                     // Column A
+                    sheet.Cells[row, 1].PutValue(row * 2);                 // Column B
+                    sheet.Cells[row, 2].Formula = $"=A{row + 1}+B{row + 1}"; // Column C formula (1‑based Excel rows)
                 }
+
+                // Build the calculation chain once before benchmarking
+                workbook.CalculateFormula();
+
+                // Benchmark the calculation chain (recalculates the whole workbook)
+                Stopwatch swChain = Stopwatch.StartNew();
+                workbook.CalculateFormula(); // Uses the internal calculation chain
+                swChain.Stop();
+
+                // Benchmark direct evaluation (calculates each cell individually)
+                CalculationOptions calcOptions = new CalculationOptions();
+                Stopwatch swDirect = Stopwatch.StartNew();
+                for (int row = 0; row < 1000; row++)
+                {
+                    // Calculate the formula in the current cell directly
+                    sheet.Cells[row, 2].Calculate(calcOptions);
+                }
+                swDirect.Stop();
+
+                // Output the timing results
+                Console.WriteLine($"Calculation chain time: {swChain.ElapsedMilliseconds} ms");
+                Console.WriteLine($"Direct evaluation time: {swDirect.ElapsedMilliseconds} ms");
             }
-
-            swDirect.Stop();
-
-            // -------------------- Calculation chain (Workbook.CalculateFormula) --------------------
-            Workbook wbChain = new Workbook();
-            wbChain.Copy(original); // deep copy of the original workbook
-            Stopwatch swChain = Stopwatch.StartNew();
-
-            wbChain.CalculateFormula(); // evaluate the whole workbook using the calculation engine
-
-            swChain.Stop();
-
-            // Output the benchmark results
-            Console.WriteLine($"Direct evaluation time: {swDirect.ElapsedMilliseconds} ms");
-            Console.WriteLine($"Calculation chain time: {swChain.ElapsedMilliseconds} ms");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

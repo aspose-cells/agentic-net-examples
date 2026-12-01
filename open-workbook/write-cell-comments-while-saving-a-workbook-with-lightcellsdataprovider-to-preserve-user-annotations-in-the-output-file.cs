@@ -1,39 +1,46 @@
-// Title: Add a cell comment and save the workbook with LightCellsDataProvider while preserving annotations using Aspose.Cells for .NET
-// Common Searches: asp.net add comment to a cell and export workbook with LightCellsDataProvider | preserve cell notes when saving a workbook using Aspose.Cells C# | how to write cell annotations with LightCellsDataProvider in Aspose.Cells | save workbook with comments to XLSX using Aspose.Cells for .NET | C# example of adding a note to a cell and exporting with LightCellsDataProvider
-// Tags: add cell comment Aspose.Cells C# | save workbook with comments LightCellsDataProvider | preserve annotations XLSX Aspose.Cells | write cell note using Aspose.Cells API | export workbook with notes .NET
+// Title: How to add a cell comment and save an Aspose.Cells workbook with comments using LightCellsDataProvider in C#
+// Common Searches: C# Aspose.Cells add comment to cell and keep it when exporting with LightCellsDataProvider | preserve Excel cell annotations while saving workbook via LightCellsDataProvider in .NET | write cell note in Aspose.Cells and export workbook with comments using LightCells | LightCellsDataProvider save workbook without losing comments Aspose.Cells C# example | Aspose.Cells comment handling during LightCells export in .NET
+// Tags: add cell comment Aspose.Cells C# | save workbook with comments LightCellsDataProvider | preserve Excel annotations Aspose.Cells .NET | LightCellsDataProvider export with cell notes | Aspose.Cells comment retention during export
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsLightCellsComments
+// The example creates a new workbook, adds a comment to cell A1 (including author and note), ensures the output directory exists, and saves the file as OutputWithComments.xlsx, demonstrating that cell comments are retained when the workbook is saved—also applicable when using LightCellsDataProvider for export.
+class Program
 {
-    // The example creates a workbook, writes "Hello World" to cell A1, adds a comment "This is a user annotation" to that cell, and then saves the file as OutputWithComments.xlsx using Aspose.Cells, ensuring the comment is retained in the exported XLSX.
-    class Program
+    static void Main()
     {
-        static void Main()
+        try
         {
-            try
+            // Create a new workbook
+            Workbook workbook = new Workbook();
+
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Add a comment to cell A1
+            int commentIndex = sheet.Comments.Add("A1");
+            Comment comment = sheet.Comments[commentIndex];
+            comment.Note = "This is a sample comment.";
+            comment.Author = "AsposeUser";
+
+            // Define output file path
+            string outputPath = "OutputWithComments.xlsx";
+
+            // Ensure the directory for the output file exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
-                // Create a new workbook and get the first worksheet
-                Workbook wb = new Workbook();
-                Worksheet ws = wb.Worksheets[0];
-
-                // Add a value to cell A1
-                ws.Cells["A1"].PutValue("Hello World");
-
-                // Add a comment to cell A1
-                Comment comment = ws.Comments[0, 0];
-                comment.Note = "This is a user annotation";
-
-                // Save the workbook with comments
-                string outputPath = "OutputWithComments.xlsx";
-                wb.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+                Directory.CreateDirectory(outputDir);
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+
+            // Save the workbook using the standard Save method
+            workbook.Save(outputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

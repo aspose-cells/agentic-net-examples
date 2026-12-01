@@ -1,69 +1,74 @@
-// Title: How to auto‑fit Excel row heights for wrapped text using Aspose.Cells in C#
-// AI Prompts: Write C# code with Aspose.Cells that loops through each worksheet row, detects cells with text wrapping enabled, and calls AutoFitRow only for those rows. | Create a C# method that determines the used range of a workbook, checks each row for wrapped cells, adjusts the row height automatically, and saves the workbook. | Extend the example to also recalculate column widths after adjusting row heights for wrapped text in an Aspose.Cells workbook.
-// Common Searches: aspocells c# auto fit row height when text is wrapped | adjust Excel row height based on wrapped cell content using Aspose.Cells | c# iterate worksheet rows and apply AutoFitRow only for wrapped cells | measure required row height for wrapped text Aspose.Cells .NET | how to programmatically auto‑fit rows with text wrap in Aspose.Cells
-// Tags: auto-fit row height Aspose.Cells C# | detect wrapped text cells Aspose.Cells | conditional AutoFitRow based on text wrap | row height adjustment for wrapped text .NET | Excel row height auto‑fit using Aspose.Cells
+// Title: Auto‑fit Excel row heights for wrapped text using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells auto fit row height when cells have wrap text | How to adjust Excel row height based on wrapped content with Aspose.Cells | Programmatically set row height for wrapped cells in a .NET workbook | Measure required row pixel height for wrapped text using Aspose.Cells | Iterate rows and auto‑fit height for wrapped text in Aspose.Cells C#
+// Tags: auto-fit rows Aspose.Cells C# | detect wrapped text cell style | row height calculation Aspose.Cells | worksheet.AutoFitRow usage | excel row height optimization .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, iterates through each used row, checks if any cell in the row has text wrapping enabled, and calls AutoFitRow to automatically adjust the row height before saving the updated file.
-class RowHeightAdjuster
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads a workbook, scans each used row for cells with the Wrap Text style, and calls Worksheet.AutoFitRow to automatically set the row height so wrapped text is fully visible, then saves the updated file.
+    class Program
     {
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify input file exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+                string inputPath = "input.xlsx";
+                string outputPath = "output.xlsx";
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Determine the used range
-            int maxRow = sheet.Cells.MaxDataRow;
-            int maxCol = sheet.Cells.MaxDataColumn;
-
-            // Adjust row heights for rows that contain wrapped text
-            for (int row = 0; row <= maxRow; row++)
-            {
-                bool hasWrapped = false;
-
-                // Check each cell in the current row for text wrapping
-                for (int col = 0; col <= maxCol; col++)
+                // Ensure the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
                 {
-                    Cell cell = sheet.Cells[row, col];
-                    Style style = cell.GetStyle();
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
 
-                    if (style.IsTextWrapped && !string.IsNullOrEmpty(cell.StringValue))
+                // Load the existing workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Access the first worksheet (adjust index if needed)
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Determine the used range
+                int maxRow = worksheet.Cells.MaxDataRow;
+                int maxCol = worksheet.Cells.MaxDataColumn;
+
+                // Iterate through each row in the used range
+                for (int rowIndex = 0; rowIndex <= maxRow; rowIndex++)
+                {
+                    bool rowHasWrappedText = false;
+
+                    // Check each cell in the current row for the Wrap Text flag
+                    for (int colIndex = 0; colIndex <= maxCol; colIndex++)
                     {
-                        hasWrapped = true;
-                        break;
+                        Cell cell = worksheet.Cells[rowIndex, colIndex];
+                        Style style = cell.GetStyle();
+
+                        if (style.IsTextWrapped)
+                        {
+                            rowHasWrappedText = true;
+                            break; // No need to check further cells in this row
+                        }
+                    }
+
+                    // AutoFit the row height if any cell has wrapped text
+                    if (rowHasWrappedText)
+                    {
+                        // AutoFitRow with a single argument adjusts the row height.
+                        worksheet.AutoFitRow(rowIndex);
                     }
                 }
 
-                // Auto‑fit the row height if any wrapped cell is present
-                if (hasWrapped)
-                {
-                    sheet.AutoFitRow(row);
-                }
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

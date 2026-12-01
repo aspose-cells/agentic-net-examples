@@ -1,48 +1,44 @@
-// Title: Disable threaded formula calculation in Aspose.Cells (C#) to reduce overhead and improve workbook stability
-// Common Searches: Aspose.Cells C# turn off UseThreadedCalculation for small workbooks | How to improve stability of simple Excel files using Aspose.Cells settings | Set Workbook.Settings.UseThreadedCalculation to false in .NET | Reduce calculation overhead in Aspose.Cells by disabling multithreading | Performance tuning Aspose.Cells workbook without threaded calculation
-// Tags: disable threaded calculation Aspose.Cells C# | Workbook.Settings.UseThreadedCalculation false | Aspose.Cells performance optimization .NET | reduce formula calculation overhead Aspose.Cells | increase workbook stability Aspose.Cells
+// Title: Disable threaded calculation in Aspose.Cells (C#) to lower overhead for simple workbooks
+// Common Searches: C# Aspose.Cells how to turn off threaded calculation for faster workbook save | setting Workbook.Settings.UseThreadedCalculation to false in .NET Excel processing | improve performance of small Excel files by disabling calculation threading in Aspose.Cells | Aspose.Cells calculation engine thread usage control in C# applications | troubleshoot high CPU usage in Aspose.Cells by disabling threaded calculation
+// Tags: disable threaded calculation Aspose.Cells | Workbook.Settings.UseThreadedCalculation false C# | Aspose.Cells calculation engine performance tuning | simple workbook overhead reduction Aspose.Cells | C# Excel processing thread control Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a new Workbook, disables the UseThreadedCalculation setting to prevent multithreaded formula evaluation, ensures the output directory exists, saves the workbook as output.xlsx, and handles any exceptions.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example demonstrates how to set Workbook.Settings.UseThreadedCalculation to false in a C# Aspose.Cells workbook, which can reduce CPU overhead and improve stability when working with simple Excel files. It also includes directory preparation and error handling before saving the workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // NOTE: The UseThreadedCalculation property may not be available in older Aspose.Cells versions.
-            // If needed, uncomment the line below and ensure you are using a version that supports it.
-            // workbook.Settings.UseThreadedCalculation = false;
-
-            // Define output file path
-            string outputPath = "output.xlsx";
-
-            // Ensure the directory for the output file exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (string.IsNullOrEmpty(outputDir))
+            try
             {
-                outputDir = Directory.GetCurrentDirectory();
-            }
+                // Create a new workbook (or load an existing one)
+                var workbook = new Workbook();
 
-            if (!Directory.Exists(outputDir))
+                // Threaded calculation disabling is not required / not available in this version
+                // workbook.Settings.UseThreadedCalculation = false;
+
+                // Define output file path
+                string outputPath = "output.xlsx";
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook to a file
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.Error.WriteLine($"Error: {ex.Message}");
             }
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

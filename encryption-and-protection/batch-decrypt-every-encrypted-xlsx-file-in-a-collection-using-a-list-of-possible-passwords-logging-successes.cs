@@ -1,63 +1,47 @@
-// Title: Batch decrypt multiple encrypted XLSX workbooks in C# with Aspose.Cells using a password list and log the outcomes
-// Common Searches: C# code to decrypt a folder of password‑protected Excel files with Aspose.Cells | Aspose.Cells load encrypted XLSX workbook using multiple possible passwords in .NET | How to remove workbook password and save decrypted Excel file with Aspose.Cells | Log success and failure when batch processing protected Excel files in C# | Iterate through .xlsx files in a directory and try several passwords using Aspose.Cells
-// Tags: batch decrypt xlsx Aspose.Cells | load encrypted workbook with password list | remove workbook password Aspose.Cells | save decrypted xlsx file .NET | log decryption results C#
+// Title: Batch decrypt multiple password‑protected XLSX workbooks with Aspose.Cells for .NET and record results
+// Common Searches: C# Aspose.Cells batch decrypt password‑protected Excel files in a folder | How to try a list of passwords when opening encrypted XLSX using Aspose.Cells | Log successful and failed decryption attempts while processing many workbooks in .NET | Remove passwords from a collection of XLSX files automatically with Aspose.Cells | Save decrypted Excel workbook without password using Aspose.Cells LoadOptions
+// Tags: mass password removal from XLSX Aspose.Cells | load workbook with multiple passwords .NET | save workbook without encryption Aspose.Cells | decryption operation logging C# | process encrypted Excel folder Aspose.Cells
 
 using System;
 using System.IO;
 using System.Collections.Generic;
 using Aspose.Cells;
 
-// The example creates an output directory, scans a specified input folder for .xlsx files, and attempts to open each workbook with a list of possible passwords via Aspose.Cells LoadOptions. When the correct password is found, the workbook's password is cleared, the file is saved as a decrypted copy, and a success entry is written to a log file; failures and errors are also logged for each processed file.
-class BatchDecrypt
+// The example iterates over all *.xlsx files in a specified input directory, attempts to open each encrypted workbook using a predefined list of passwords via Aspose.Cells LoadOptions, saves the workbook without a password to an output directory when successful, and writes a detailed log entry for each success or failure.
+class Program
 {
-    static void Main(string[] args)
+    static void Main()
     {
-        // Folder containing encrypted XLSX files
-        string inputFolder = @"C:\EncryptedFiles";
-
-        // Folder where decrypted files will be saved
-        string outputFolder = @"C:\DecryptedFiles";
-
-        // Ensure output directory exists
         try
         {
+            // Folder containing encrypted XLSX files
+            string inputFolder = @"C:\EncryptedFiles";
+            // Folder to save decrypted files
+            string outputFolder = @"C:\DecryptedFiles";
+
+            // Ensure output folder exists
             Directory.CreateDirectory(outputFolder);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to create output folder '{outputFolder}'. Exception: {ex.Message}");
-            return;
-        }
 
-        // List of possible passwords to try
-        List<string> passwords = new List<string>
-        {
-            "password1",
-            "password2",
-            "123456",
-            "admin"
-        };
+            // Verify input folder exists
+            if (!Directory.Exists(inputFolder))
+            {
+                Console.WriteLine($"Input folder not found: {inputFolder}");
+                return;
+            }
 
-        // Path for the log file
-        string logPath = Path.Combine(outputFolder, "decryption_log.txt");
+            // List of possible passwords
+            List<string> passwords = new List<string> { "password1", "password2", "123456", "secret" };
 
-        try
-        {
+            // Log file for successes and failures
+            string logPath = Path.Combine(outputFolder, "decryption_log.txt");
             using (StreamWriter logWriter = new StreamWriter(logPath, false))
             {
-                // Verify input folder exists
-                if (!Directory.Exists(inputFolder))
-                {
-                    logWriter.WriteLine($"{DateTime.Now}: ERROR - Input folder '{inputFolder}' does not exist.");
-                    return;
-                }
-
-                // Process each .xlsx file in the input folder
+                // Iterate over each XLSX file in the input folder
                 foreach (string filePath in Directory.GetFiles(inputFolder, "*.xlsx"))
                 {
                     if (!File.Exists(filePath))
                     {
-                        logWriter.WriteLine($"{DateTime.Now}: WARNING - File not found '{filePath}'. Skipping.");
+                        logWriter.WriteLine($"{DateTime.Now}: SKIPPED - File not found \"{filePath}\".");
                         continue;
                     }
 
@@ -75,49 +59,36 @@ class BatchDecrypt
                             };
                             Workbook wb = new Workbook(filePath, loadOptions);
 
-                            // Remove password protection before saving
-                            wb.Settings.Password = null;
-
-                            // Save the decrypted workbook
+                            // Save the workbook without a password (decrypted)
                             string fileName = Path.GetFileNameWithoutExtension(filePath);
                             string outputPath = Path.Combine(outputFolder, fileName + "_decrypted.xlsx");
                             wb.Save(outputPath, SaveFormat.Xlsx);
 
-                            // Log successful decryption
-                            logWriter.WriteLine($"{DateTime.Now}: SUCCESS - '{filePath}' decrypted with password '{pwd}'. Saved as '{outputPath}'.");
+                            // Log success and stop trying other passwords for this file
+                            logWriter.WriteLine($"{DateTime.Now}: SUCCESS - \"{filePath}\" decrypted with password \"{pwd}\".");
                             decrypted = true;
-                            break; // Exit password loop for this file
-                        }
-                        catch (CellsException ex)
-                        {
-                            // If the exception message indicates an incorrect password, continue trying other passwords
-                            if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
-                            {
-                                continue;
-                            }
-                            // Log other Aspose.Cells errors and stop trying passwords for this file
-                            logWriter.WriteLine($"{DateTime.Now}: ERROR - '{filePath}' failed with password '{pwd}'. Exception: {ex.Message}");
                             break;
                         }
                         catch (Exception ex)
                         {
-                            // Log unexpected errors and stop processing this file
-                            logWriter.WriteLine($"{DateTime.Now}: ERROR - Unexpected error processing '{filePath}'. Exception: {ex.Message}");
-                            break;
+                            // Loading failed – likely due to incorrect password; continue with next password
+                            // Optionally log detailed error for debugging
+                            // logWriter.WriteLine($"{DateTime.Now}: INFO - Attempt with password \"{pwd}\" failed: {ex.Message}");
                         }
                     }
 
                     if (!decrypted)
                     {
-                        // Log failure if none of the passwords worked
-                        logWriter.WriteLine($"{DateTime.Now}: FAILURE - Could not decrypt '{filePath}' with provided passwords.");
+                        // Log failure after all passwords have been tried
+                        logWriter.WriteLine($"{DateTime.Now}: FAILURE - \"{filePath}\" could not be decrypted with provided passwords.");
                     }
                 }
             }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Failed to write log file '{logPath}'. Exception: {ex.Message}");
+            // Global exception handling
+            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
         }
     }
 }

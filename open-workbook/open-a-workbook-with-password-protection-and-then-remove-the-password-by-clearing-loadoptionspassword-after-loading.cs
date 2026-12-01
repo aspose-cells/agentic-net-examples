@@ -1,56 +1,35 @@
-// Title: Load a password‑protected Excel workbook and save it without a password using Aspose.Cells for .NET
-// Common Searches: C# load encrypted Excel file with Aspose.Cells and remove its password | how to save an Aspose.Cells workbook without password after opening | Aspose.Cells .NET clear workbook password after loading | remove workbook encryption using LoadOptions and Workbook.Settings in C# | unprotect Excel file programmatically with Aspose.Cells
-// Tags: load password protected workbook Aspose.Cells | clear LoadOptions.Password C# | remove workbook encryption Aspose.Cells | save unprotected Excel file Aspose.Cells | Workbook.Settings.Password null C#
+// Title: Open a password‑protected Excel workbook and remove its password with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# load an encrypted XLSX file | how to clear LoadOptions.Password after opening a workbook in Aspose.Cells | remove workbook‑level password before saving with Aspose.Cells | save Excel file without password using Aspose.Cells .NET | unprotect Excel workbook programmatically with Aspose.Cells
+// Tags: load encrypted XLSX using Aspose.Cells LoadOptions | clear LoadOptions password C# | strip workbook password Aspose.Cells | save unprotected Excel workbook Aspose.Cells | Aspose.Cells password removal workflow
 
-using System;
-using System.IO;
 using Aspose.Cells;
+using System;
 
-// Demonstrates how to open an Excel workbook that is protected with a password using Aspose.Cells LoadOptions, clear the password from both LoadOptions and Workbook.Settings, and then save the workbook as an unprotected file, with error handling for CellsException and general exceptions.
+// The example loads a password‑protected XLSX workbook using LoadOptions, clears the password from LoadOptions and the workbook's Settings, and then saves the file as an unprotected Excel workbook.
 class Program
 {
     static void Main()
     {
         // Path to the password‑protected workbook
-        string inputFile = "protected.xlsx";
-        // Path where the unprotected workbook will be saved
-        string outputFile = "unprotected.xlsx";
+        string inputPath = "protected.xlsx";
 
-        try
-        {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputFile))
-            {
-                Console.WriteLine($"Input file not found: {inputFile}");
-                return;
-            }
+        // Path for the workbook after removing the password
+        string outputPath = "unprotected.xlsx";
 
-            // Set load options with the password required to open the file
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
-            {
-                Password = "myPassword"
-            };
+        // Create LoadOptions and set the password required to open the file
+        LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+        loadOptions.Password = "myPassword";
 
-            // Load the workbook using the provided password
-            Workbook workbook = new Workbook(inputFile, loadOptions);
+        // Load the workbook using the provided password
+        Workbook workbook = new Workbook(inputPath, loadOptions);
 
-            // Clear the password from load options (optional cleanup)
-            loadOptions.Password = null;
+        // Clear the password from LoadOptions after loading (no longer needed)
+        loadOptions.Password = null;
 
-            // Remove encryption password from the workbook before saving
-            workbook.Settings.Password = null;
+        // Remove any workbook‑level password protection before saving
+        workbook.Settings.Password = string.Empty;
 
-            // Save the workbook without a password
-            workbook.Save(outputFile);
-            Console.WriteLine($"Workbook saved successfully to {outputFile}");
-        }
-        catch (CellsException ex)
-        {
-            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
-        }
+        // Save the workbook without a password
+        workbook.Save(outputPath);
     }
 }

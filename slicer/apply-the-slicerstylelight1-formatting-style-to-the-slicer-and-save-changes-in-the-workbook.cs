@@ -1,72 +1,71 @@
-// Title: How to apply the SlicerStyleLight1 formatting to a slicer and save the workbook with Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that loads an existing .xlsx file, checks for slicers on the first worksheet, sets the first slicer's style to SlicerStyleLight1 using Aspose.Cells, and saves the workbook to a new file. | Show a robust C# example that creates the output directory if missing, handles the case where no slicers are present, and applies a slicer style with version‑compatible error handling in Aspose.Cells. | Generate a snippet that retrieves the SlicerStyles collection from a Workbook, assigns the SlicerStyleLight1 style to a specific Slicer object, and persists the changes.
-// Common Searches: Aspose.Cells C# set slicer style to SlicerStyleLight1 in existing Excel file | programmatically change slicer formatting in .xlsx using Aspose.Cells for .NET | C# check if worksheet contains slicers before applying style with Aspose.Cells | save workbook after updating slicer style with Aspose.Cells
-// Tags: Aspose.Cells apply slicer style | C# set slicer formatting Excel | SlicerStyleLight1 Aspose.Cells | save workbook after slicer modification | verify slicer existence Aspose.Cells
+// Title: Applying the built‑in SlicerStyleLight1 to a slicer in an Excel workbook with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set slicer style to SlicerStyleLight1 | How to change slicer appearance using Aspose.Cells .NET API | Apply built‑in slicer style Light1 to a pivot table slicer in C# | Aspose.Cells example for formatting slicer after adding to worksheet | Saving Excel file with styled slicer using Aspose.Cells for .NET
+// Tags: Aspose.Cells slicer style application | SlicerStyleLight1 usage in .NET | pivot table slicer formatting with Aspose | C# workbook save with styled slicer | set slicer StyleType property Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Slicers; // Namespace for Slicer class
+using Aspose.Cells.Slicers;
+using Aspose.Cells.Pivot;
 
-// The example loads input.xlsx, verifies that the first worksheet has at least one slicer, assigns the SlicerStyleLight1 style from the workbook's SlicerStyles collection to the first slicer (with version‑compatibility handling), ensures the output directory exists, and saves the updated workbook as output.xlsx.
+// The example creates a workbook, adds sample data, builds a pivot table, inserts a slicer linked to the 'Category' field, sets the slicer's StyleType to the built‑in SlicerStyleLight1, optionally adjusts its position and size, and saves the workbook as an .xlsx file.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
         try
         {
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Populate sample data for a pivot table
+            sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["B1"].PutValue("Product");
+            sheet.Cells["C1"].PutValue("Quantity");
 
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+            sheet.Cells["A2"].PutValue("Fruits");
+            sheet.Cells["B2"].PutValue("Apple");
+            sheet.Cells["C2"].PutValue(10);
 
-            // Ensure there is at least one slicer on the worksheet
-            if (worksheet.Slicers.Count == 0)
-            {
-                Console.WriteLine("No slicers found on the first worksheet.");
-                return;
-            }
+            sheet.Cells["A3"].PutValue("Fruits");
+            sheet.Cells["B3"].PutValue("Banana");
+            sheet.Cells["C3"].PutValue(15);
 
-            // Get the first slicer
-            Slicer slicer = worksheet.Slicers[0];
+            sheet.Cells["A4"].PutValue("Vegetables");
+            sheet.Cells["B4"].PutValue("Carrot");
+            sheet.Cells["C4"].PutValue(20);
 
-            // NOTE: Applying a slicer style requires a newer Aspose.Cells version.
-            // If the current version supports it, uncomment the following lines:
-            // try
-            // {
-            //     slicer.Style = workbook.SlicerStyles["SlicerStyleLight1"];
-            // }
-            // catch (Exception styleEx)
-            // {
-            //     Console.WriteLine($"Failed to apply slicer style: {styleEx.Message}");
-            // }
+            // Create a pivot table based on the data range
+            int pivotIndex = sheet.PivotTables.Add("A1:C4", "E1", "PivotTable1");
+            PivotTable pivot = sheet.PivotTables[pivotIndex];
+            pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+            pivot.AddFieldToArea(PivotFieldType.Column, "Product");
+            pivot.AddFieldToArea(PivotFieldType.Data, "Quantity");
+            pivot.RefreshData();
+            pivot.CalculateData();
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+            // Add a slicer linked to the pivot table for the "Category" field.
+            // Destination cell (e.g., "G1") specifies where the slicer will be placed.
+            int slicerIndex = sheet.Slicers.Add(pivot, "G1", "Category");
+            Slicer slicer = sheet.Slicers[slicerIndex];
 
-            // Save the updated workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            // Apply the built‑in style SlicerStyleLight1 to the slicer
+            slicer.StyleType = SlicerStyleType.SlicerStyleLight1;
+
+            // Optional: set slicer position and size
+            slicer.TopPixel = 100;
+            slicer.LeftPixel = 400;
+            slicer.WidthPixel = 150;
+            slicer.HeightPixel = 200;
+
+            // Save the workbook with the styled slicer
+            string outputPath = "SlicerStyleLight1Demo.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,53 +1,145 @@
-// Title: Measure and log process memory before and after converting an Excel workbook to multi‑page TIFF with Aspose.Cells in C#
-// AI Prompts: Write C# code that captures the current process's private memory size, forces garbage collection, loads an .xlsx file using Aspose.Cells, saves it as a multi‑page TIFF, and prints the memory usage before and after the conversion. | Create a C# snippet that benchmarks memory consumption of Aspose.Cells when exporting a workbook to TIFF, including explicit GC calls and calculating the memory delta.
-// Common Searches: how to check memory usage in C# when saving Excel as TIFF with Aspose.Cells | C# profiling private memory before and after Aspose.Cells TIFF export | measure process memory impact of converting .xlsx to .tiff using Aspose.Cells | log memory consumption of Aspose.Cells workbook.Save to TIFF in .NET
-// Tags: Aspose.Cells TIFF export memory usage | C# process private memory measurement | force garbage collection for accurate memory reading | Excel workbook to multi-page TIFF performance | log memory delta after Aspose.Cells conversion
+// Title: Log memory consumption before and after converting an Excel workbook to TIFF using Aspose.Cells for .NET
+// Common Searches: C# measure memory before and after Aspose.Cells workbook to TIFF conversion | Aspose.Cells log memory usage during TIFF rendering in .NET | How to profile memory consumption of Excel to TIFF conversion with Aspose.Cells | Get total memory usage in C# before and after SheetRender ToTiff | Track GC memory delta when converting Excel to TIFF using Aspose.Cells
+// Tags: Aspose.Cells memory profiling | SheetRender ToTiff memory usage | ImageOrPrintOptions TIFF conversion performance | GC.GetTotalMemory Aspose.Cells | Excel to TIFF resource monitoring
 
 using System;
 using System.Diagnostics;
+using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing; // Needed for ImageType enum
 
-// // This example measures the private memory of the current process before and after loading an Excel workbook and saving it as a multi‑page TIFF with Aspose.Cells, using forced garbage collection to obtain accurate readings and outputting the memory delta.
-class Program
+namespace AsposeCellsTiffMemoryLogger
 {
-    static void Main()
+    // The example loads an Excel workbook (creating a sample file if none exists), forces garbage collection, records total memory, renders the first worksheet to a TIFF file with LZW compression and 300 dpi resolution using ImageOrPrintOptions, forces garbage collection again, records memory after rendering, and prints the before/after memory usage, the delta, and the generated TIFF file size.
+    class Program
     {
-        // Paths (adjust as needed)
-        string inputFile = "input.xlsx";
-        string outputFile = "output.tiff";
+        static void Main(string[] args)
+        {
+            // Determine input and output file paths
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "output.tiff";
 
-        // Ensure Aspose.Cells license is set if you have one
-        // License license = new License();
-        // license.SetLicense("Aspose.Cells.NET.lic");
+            try
+            {
+                // Ensure the input workbook exists; if not, create a simple one
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a sample workbook.");
+                    try
+                    {
+                        CreateSampleWorkbook(inputPath);
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine("Failed to create sample workbook:");
+                        Console.WriteLine(ex.Message);
+                        return;
+                    }
+                }
 
-        // Get current process for memory measurement
-        Process proc = Process.GetCurrentProcess();
+                // Load the workbook
+                using (Workbook workbook = new Workbook(inputPath))
+                {
+                    // Force a full garbage collection before measuring
+                    GC.Collect();
+                    GC.WaitForPendingFinalizers();
+                    GC.Collect();
 
-        // Force garbage collection before measurement
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
-        GC.Collect();
+                    long memoryBefore = GC.GetTotalMemory(forceFullCollection: true);
+                    Console.WriteLine($"Memory usage before TIFF conversion: {FormatBytes(memoryBefore)}");
 
-        // Memory before conversion (in MB)
-        long memoryBefore = proc.PrivateMemorySize64 / (1024 * 1024);
-        Console.WriteLine($"Memory before TIFF conversion: {memoryBefore} MB");
+                    // Configure TIFF rendering options
+                    ImageOrPrintOptions options = new ImageOrPrintOptions
+                    {
+                        ImageType = ImageType.Tiff,
+                        TiffCompression = TiffCompression.CompressionLZW,
+                        TiffColorDepth = ColorDepth.Format24bpp,
+                        HorizontalResolution = 300,
+                        VerticalResolution = 300
+                    };
 
-        // Load the workbook
-        Workbook workbook = new Workbook(inputFile);
+                    // Render the first worksheet to TIFF
+                    try
+                    {
+                        SheetRender renderer = new SheetRender(workbook.Worksheets[0], options);
+                        renderer.ToTiff(outputPath);
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine("Error during TIFF rendering:");
+                        Console.WriteLine(ex.Message);
+                        throw; // Re‑throw to be caught by outer handler
+                    }
 
-        // Save as TIFF (each worksheet will be saved as a separate page)
-        workbook.Save(outputFile, SaveFormat.Tiff);
+                    // Force another full garbage collection after rendering
+                    GC.Collect();
+                    GC.WaitForPendingFinalizers();
+                    GC.Collect();
 
-        // Force garbage collection again before second measurement
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
-        GC.Collect();
+                    long memoryAfter = GC.GetTotalMemory(forceFullCollection: true);
+                    Console.WriteLine($"Memory usage after TIFF conversion:  {FormatBytes(memoryAfter)}");
 
-        // Memory after conversion (in MB)
-        long memoryAfter = proc.PrivateMemorySize64 / (1024 * 1024);
-        Console.WriteLine($"Memory after TIFF conversion: {memoryAfter} MB");
+                    long diff = memoryAfter - memoryBefore;
+                    Console.WriteLine($"Memory delta (after - before): {FormatBytes(diff)}");
+                }
 
-        // Optional: display the difference
-        Console.WriteLine($"Memory change: {memoryAfter - memoryBefore} MB");
+                // Verify that the TIFF file was created
+                if (File.Exists(outputPath))
+                {
+                    FileInfo fi = new FileInfo(outputPath);
+                    Console.WriteLine($"TIFF file generated successfully: \"{outputPath}\" ({FormatBytes(fi.Length)}).");
+                }
+                else
+                {
+                    Console.WriteLine("Error: TIFF file was not created.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An exception occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
+
+        private static void CreateSampleWorkbook(string path)
+        {
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+
+            ws.Cells["A1"].PutValue("Sample Data");
+            for (int i = 2; i <= 100; i++)
+            {
+                ws.Cells[$"A{i}"].PutValue($"Row {i - 1}");
+                ws.Cells[$"B{i}"].PutValue(DateTime.Now.AddDays(i - 2).ToString("yyyy-MM-dd"));
+                ws.Cells[$"C{i}"].PutValue(i * 10);
+            }
+
+            // Apply a simple style to make the sheet a bit richer
+            Style style = wb.CreateStyle();
+            style.Font.Name = "Arial";
+            style.Font.Size = 10;
+            style.Font.IsBold = true;
+            ws.Cells.CreateRange("A1:C1").ApplyStyle(style, new StyleFlag { FontBold = true, FontSize = true, FontName = true });
+
+            wb.Save(path, SaveFormat.Xlsx);
+            Console.WriteLine($"Sample workbook created at \"{path}\".");
+        }
+
+        private static string FormatBytes(long bytes)
+        {
+            const double ONE_KB = 1024.0;
+            const double ONE_MB = ONE_KB * 1024.0;
+            const double ONE_GB = ONE_MB * 1024.0;
+
+            if (bytes >= ONE_GB)
+                return $"{bytes / ONE_GB:0.##} GB";
+            if (bytes >= ONE_MB)
+                return $"{bytes / ONE_MB:0.##} MB";
+            if (bytes >= ONE_KB)
+                return $"{bytes / ONE_KB:0.##} KB";
+            return $"{bytes} B";
+        }
     }
 }

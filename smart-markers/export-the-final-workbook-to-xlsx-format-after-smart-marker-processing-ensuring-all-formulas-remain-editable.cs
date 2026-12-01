@@ -1,70 +1,60 @@
-// Title: Save a workbook as XLSX after processing smart markers while keeping formulas editable using Aspose.Cells in C#
-// AI Prompts: Generate C# code that loads an XLSX file (or creates a new workbook), assigns a DataTable as the data source, runs the smart‑marker engine, and saves the workbook as a new XLSX file while leaving all formulas editable. | Adapt the sample to accept a DataSet with several tables, apply smart markers to matching worksheets, and write each sheet to its own XLSX file without converting formulas to static values.
-// Common Searches: how to retain formula editability after running Aspose.Cells smart markers in C# | C# export workbook to xlsx using Aspose.Cells designer without locking formulas | set calculation mode to manual after smart‑marker processing Aspose.Cells C# | initialize workbook for smart‑marker replacement when source file may be missing
-// Tags: save processed workbook as xlsx Aspose.Cells | keep formulas editable after smart marker run C# | set calculation mode manual post‑designer Aspose.Cells | conditional workbook creation for smart markers C# | assign DataTable to WorkbookDesigner Aspose.Cells
+// Title: Save a workbook after smart marker processing to XLSX while keeping formulas editable using Aspose.Cells for .NET
+// Common Searches: C# how to export a smart marker processed Excel file as .xlsx with formulas intact using Aspose.Cells | Aspose.Cells WorkbookDesigner export to XLSX preserving editable formulas | process smart markers and save result workbook without converting formulas to values in .NET | save smart marker template to XLSX while retaining formula cells in C#
+// Tags: WorkbookDesigner smart marker processing | export workbook to xlsx Aspose.Cells | preserve editable formulas Aspose.Cells | C# DataTable smart marker data source | save processed template as xlsx
 
 using System;
 using System.Data;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing XLSX file or creates a new workbook, places a placeholder smart marker, assigns a DataTable as the data source for WorkbookDesigner, processes the smart markers, optionally sets manual calculation mode, ensures the output directory exists, and saves the final workbook as an XLSX file with all formulas remaining editable.
-class Program
+// The example loads an Excel template containing smart markers (or creates one), assigns a DataTable as the data source via WorkbookDesigner, processes the smart markers, and then saves the resulting workbook as an XLSX file, ensuring that all formulas remain editable.
+class SmartMarkerExport
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
+            string templatePath = "TemplateWithSmartMarkers.xlsx";
             Workbook workbook;
 
-            // Load existing workbook if it exists; otherwise create a new one
-            if (File.Exists(inputPath))
+            // Load existing template if present; otherwise create a simple workbook with placeholder smart markers
+            if (File.Exists(templatePath))
             {
-                workbook = new Workbook(inputPath);
+                workbook = new Workbook(templatePath);
             }
             else
             {
                 workbook = new Workbook();
                 Worksheet ws = workbook.Worksheets[0];
-                // Placeholder cell for potential smart markers
-                ws.Cells["A1"].PutValue("&=SmartMarker");
+                ws.Cells["A1"].PutValue("Name: &=\"DataSource.Name\"");
+                ws.Cells["A2"].PutValue("Age: &=\"DataSource.Age\"");
             }
 
-            // Initialize designer for smart marker processing
+            // Initialize designer and set the data source
             WorkbookDesigner designer = new WorkbookDesigner(workbook);
+            DataTable dataSource = GetDataSource();
+            designer.SetDataSource(dataSource); // SetDataSource accepts DataTable
+            designer.Process(); // Process smart markers
 
-            // Sample data source
-            DataTable data = new DataTable();
-            data.Columns.Add("Name", typeof(string));
-            data.Columns.Add("Score", typeof(int));
-            data.Rows.Add("Alice", 85);
-            data.Rows.Add("Bob", 92);
-
-            // Assign data source to the designer
-            designer.SetDataSource(data);
-
-            // Process smart markers
-            designer.Process();
-
-            // Optional: set manual calculation mode if supported by the library version
-            // workbook.Settings.CalcMode = CalculationMode.Manual;
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the final workbook
-            workbook.Save(outputPath, SaveFormat.Xlsx);
+            // Save the result workbook
+            string resultPath = "Result.xlsx";
+            workbook.Save(resultPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to {resultPath}");
         }
         catch (Exception ex)
         {
             Console.WriteLine($"Error: {ex.Message}");
         }
+    }
+
+    // Sample data source for smart markers (DataTable with columns matching marker fields)
+    static DataTable GetDataSource()
+    {
+        DataTable dt = new DataTable("DataSource");
+        dt.Columns.Add("Name", typeof(string));
+        dt.Columns.Add("Age", typeof(int));
+        dt.Rows.Add("John Doe", 30);
+        dt.Rows.Add("Jane Smith", 25);
+        return dt;
     }
 }

@@ -1,42 +1,60 @@
-// Title: Add a clickable hyperlink to a cell while creating an Excel workbook with Aspose.Cells in C#
-// Common Searches: how to add a hyperlink to a specific cell using Aspose.Cells C# | Aspose.Cells C# example for inserting clickable links in Excel | C# code to create Excel file with hyperlink pointing to external URL using Aspose.Cells | Aspose.Cells Hyperlinks.Add method usage in C# | generate Excel workbook with navigation link in cell A1 using Aspose.Cells
-// Tags: Aspose.Cells add cell hyperlink C# | C# create Excel hyperlink Aspose.Cells | Aspose.Cells Hyperlinks.Add usage | generate clickable Excel link Aspose.Cells | Excel workbook hyperlink insertion C#
+// Title: How to add clickable hyperlinks with screen tips to Excel cells while populating a worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells add hyperlink to a specific cell with custom screen tip | programmatically insert URL links into an Excel worksheet using Aspose.Cells | Aspose.Cells example for writing cells and attaching hyperlinks in .NET | create clickable Excel cells with Aspose.Cells and set tooltip text | populate Excel sheet with data and add hyperlinks using Aspose.Cells C#
+// Tags: excel hyperlink creation Aspose.Cells | custom screen tip for hyperlinks Aspose.Cells | populate worksheet with URLs Aspose.Cells | save workbook as xlsx Aspose.Cells | hyperlink column handling Aspose.Cells
 
-using System;
 using Aspose.Cells;
+using System;
+using System.Collections.Generic;
+using System.IO;
 
-namespace LightCellsHyperlinkExample
+// The sample creates a new workbook, writes a header row and data rows containing display text and URLs, adds a hyperlink to each URL cell (excluding the header), assigns a custom screen tip based on the adjacent name, and saves the result as Hyperlinks.xlsx.
+class Program
 {
-    // The sample creates a new Workbook, writes display text "Google" to cell A1 and the URL to B1, adds a hyperlink to A1 that points to the URL using the Hyperlinks.Add method, and saves the file as LightCellsWithHyperlink.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main()
+        try
         {
-            try
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "Data";
+
+            // Sample data: first column is display text, second column is the hyperlink URL
+            var data = new List<string[]>
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
+                new[] { "Name", "URL" },
+                new[] { "Google",   "https://www.google.com" },
+                new[] { "Microsoft","https://www.microsoft.com" },
+                new[] { "OpenAI",   "https://www.openai.com" }
+            };
 
-                // Get the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Write display text in A1 and URL in B1
-                sheet.Cells["A1"].PutValue("Google");
-                sheet.Cells["B1"].PutValue("https://www.google.com");
-
-                // Add a hyperlink to cell A1 that points to the URL in B1
-                // Overload: Add(firstRow, firstColumn, firstRow2, firstColumn2, hyperlinkAddress)
-                sheet.Hyperlinks.Add(0, 0, 0, 0, "https://www.google.com");
-
-                // Save the workbook
-                string outputPath = "LightCellsWithHyperlink.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-            }
-            catch (Exception ex)
+            // Populate cells and add hyperlinks for the URL column (except header row)
+            for (int row = 0; row < data.Count; row++)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                for (int col = 0; col < data[row].Length; col++)
+                {
+                    Cell cell = sheet.Cells[row, col];
+                    cell.PutValue(data[row][col]);
+
+                    // Add hyperlink to the URL column (skip header)
+                    if (col == 1 && row > 0)
+                    {
+                        // Add a hyperlink to the single cell; Add returns the index of the hyperlink
+                        int linkIndex = sheet.Hyperlinks.Add(row, col, 1, 1, data[row][col]);
+                        Hyperlink link = sheet.Hyperlinks[linkIndex];
+                        link.ScreenTip = "Open " + data[row][0];
+                    }
+                }
             }
+
+            // Save the generated workbook
+            string outputPath = "Hyperlinks.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Error: " + ex.Message);
         }
     }
 }

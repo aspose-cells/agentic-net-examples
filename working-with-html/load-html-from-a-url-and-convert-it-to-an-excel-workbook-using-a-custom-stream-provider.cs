@@ -1,49 +1,77 @@
-// Title: Convert HTML from a Web URL to an Excel workbook using Aspose.Cells and a MemoryStream in C#
-// AI Prompts: Write C# code that downloads an HTML page from a specified URL, loads it into an Aspose.Cells Workbook via a MemoryStream, and saves the workbook as an XLSX file. | Refactor the example to use async/await with HttpClient, accept the source URL and destination file path as parameters, and ensure all disposable objects are properly released. | Demonstrate how to configure LoadOptions for HTML format when creating a Workbook from a stream with Aspose.Cells.
-// Common Searches: how to load html from a url into Aspose.Cells workbook using memory stream c# | aspocells convert web page to excel file programmatically | c# download html content and save as xlsx with Aspose.Cells | using LoadOptions Html with Aspose.Cells to import html stream
-// Tags: Aspose.Cells HTML stream import to workbook | MemoryStream based HTML to XLSX conversion | C# HttpClient fetch HTML for Aspose.Cells processing | LoadOptions Html usage in Aspose.Cells | Save Aspose.Cells workbook in XLSX format
+// Title: Load HTML from a web URL and convert it to an XLSX workbook using a custom IStreamProvider with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# load HTML from a URL with custom stream provider | convert remote HTML page to Excel workbook using HtmlLoadOptions in .NET | download images referenced in HTML during Excel conversion with Aspose.Cells | implement IStreamProvider for external resources in Aspose.Cells HTML import | save HTML stream as .xlsx using Aspose.Cells in C#
+// Tags: custom IStreamProvider implementation Aspose.Cells | HtmlLoadOptions with StreamProvider example | load HTML from URL into Workbook | HTML to XLSX conversion handling external images | save workbook as Xlsx using Aspose.Cells
 
 using System;
 using System.IO;
 using System.Net.Http;
+using System.Threading.Tasks;
 using Aspose.Cells;
 
-// The sample program uses HttpClient to download HTML from a given URL, copies the response into a MemoryStream, loads the HTML into an Aspose.Cells Workbook with LoadOptions set to Html, and saves the workbook as an XLSX file.
-class Program
+// The example shows how to implement a custom IStreamProvider that synchronously downloads external resources (such as images) referenced in HTML, fetches an HTML page from a URL with HttpClient, loads the HTML stream into an Aspose.Cells Workbook via HtmlLoadOptions, and saves the result as an XLSX file.
+class CustomStreamProvider : IStreamProvider
 {
-    static void Main()
+    // Called before any GetStream calls. No initialization needed for this provider.
+    public void InitStream(StreamProviderOptions options)
     {
-        const string htmlUrl = "https://example.com/sample.html";
-        const string outputPath = "ConvertedFromHtml.xlsx";
+        // No initialization required.
+    }
 
+    // Retrieves external resources (e.g., images) referenced in the HTML.
+    public Stream GetStream(string uri)
+    {
         try
         {
-            // Download HTML content from the URL
-            using (HttpClient client = new HttpClient())
-            {
-                HttpResponseMessage response = client.GetAsync(htmlUrl).Result;
-                response.EnsureSuccessStatusCode();
-
-                using (MemoryStream htmlStream = new MemoryStream())
-                {
-                    // Copy response content to a memory stream
-                    response.Content.CopyToAsync(htmlStream).Wait();
-                    htmlStream.Position = 0; // Reset stream position for reading
-
-                    // Load the HTML into a workbook
-                    LoadOptions loadOptions = new LoadOptions(LoadFormat.Html);
-                    using (Workbook workbook = new Workbook(htmlStream, loadOptions))
-                    {
-                        // Save the workbook as an Excel file
-                        workbook.Save(outputPath, SaveFormat.Xlsx);
-                        Console.WriteLine($"Workbook saved to '{outputPath}'.");
-                    }
-                }
-            }
+            // Synchronously download the resource and return it as a memory stream.
+            using var client = new HttpClient();
+            byte[] data = client.GetByteArrayAsync(uri).Result;
+            return new MemoryStream(data);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Return an empty stream on failure to avoid breaking the conversion.
+            Console.Error.WriteLine($"Failed to retrieve resource '{uri}': {ex.Message}");
+            return new MemoryStream();
+        }
+    }
+
+    // Called after processing is complete. No cleanup needed for this provider.
+    public void CloseStream(StreamProviderOptions options)
+    {
+        // No cleanup required.
+    }
+}
+
+class Program
+{
+    static async Task Main(string[] args)
+    {
+        try
+        {
+            // URL of the HTML page to convert.
+            const string htmlUrl = "https://example.com/page.html";
+
+            // Download the HTML content as a stream.
+            using var httpClient = new HttpClient();
+            using Stream htmlStream = await httpClient.GetStreamAsync(htmlUrl);
+
+            // Configure load options to use the custom stream provider.
+            var loadOptions = new HtmlLoadOptions
+            {
+                StreamProvider = new CustomStreamProvider()
+            };
+
+            // Load the HTML stream into an Aspose.Cells workbook.
+            var workbook = new Workbook(htmlStream, loadOptions);
+
+            // Save the workbook as an Excel file.
+            const string outputPath = "ConvertedFromHtml.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

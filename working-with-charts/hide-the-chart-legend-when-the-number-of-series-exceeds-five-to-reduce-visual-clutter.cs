@@ -1,68 +1,75 @@
-// Title: Hide chart legends in Excel files with Aspose.Cells for .NET when a chart contains more than five series
-// AI Prompts: Write C# code using Aspose.Cells to iterate all worksheets and set ShowLegend = false for charts where NSeries.Count > 5. | Update an existing Aspose.Cells workbook processing routine to conditionally suppress chart legends based on the number of data series. | Add robust error handling while automatically hiding legends for charts with more than five series in a .NET application.
-// Common Searches: aspnet hide excel chart legend if more than five series Aspose.Cells | c# Aspose.Cells hide legend for charts with many series | how to programmatically disable chart legend in Excel using Aspose.Cells .NET | iterate worksheets and charts to turn off legend when series count exceeds 5 in C#
-// Tags: chart legend suppression Aspose.Cells | conditional legend visibility Excel .NET | NSeries count based formatting Aspose.Cells | iterate worksheets charts Aspose.Cells | hide Excel chart legend C#
+// Title: Hide chart legend in Aspose.Cells for .NET when the series count exceeds five
+// Common Searches: Aspose.Cells C# hide chart legend if series count > 5 | conditionally remove legend from Excel chart using Aspose.Cells .NET | check number of series in Aspose.Cells chart and hide legend programmatically | Aspose.Cells column chart hide legend when more than five data series | C# set Legend.IsDeleted based on series count in Aspose.Cells
+// Tags: chart legend conditional visibility Aspose.Cells | Aspose.Cells hide legend based on series count | Legend.IsDeleted property usage Aspose.Cells | column chart series limit handling Aspose.Cells | Excel chart generation with dynamic legend Aspose.Cells | C# Aspose.Cells chart customization
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
-using System.IO;
 
-// // Loads an existing workbook, iterates each worksheet and its charts, hides the legend when a chart has more than five series, and saves the updated workbook.
-class Program
+namespace ChartLegendConditionalHide
 {
-    static void Main()
+    // The example creates a workbook with six data series, adds a column chart, checks if the series count exceeds five, and hides the chart legend by setting chart.Legend.IsDeleted to true before saving the file as an XLSX document.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+            // Populate sample data
+            // Column A – Category labels
+            sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["A2"].PutValue("Q1");
+            sheet.Cells["A3"].PutValue("Q2");
+            sheet.Cells["A4"].PutValue("Q3");
+            sheet.Cells["A5"].PutValue("Q4");
+
+            // Columns B to G – Six data series (more than five)
+            for (int col = 1; col <= 6; col++) // B=1, C=2, ... G=6
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Iterate through all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                // Iterate through all charts in the worksheet
-                foreach (Chart chart in sheet.Charts)
+                // Header for each series
+                sheet.Cells[0, col].PutValue($"Series {col}");
+                // Random data for demonstration
+                for (int row = 1; row <= 4; row++)
                 {
-                    try
-                    {
-                        // Hide legend if the chart has more than five series
-                        if (chart.NSeries.Count > 5)
-                        {
-                            chart.ShowLegend = false;
-                        }
-                    }
-                    catch (Exception exChart)
-                    {
-                        Console.WriteLine($"Error processing chart on sheet '{sheet.Name}': {exChart.Message}");
-                    }
+                    sheet.Cells[row, col].PutValue(10 * col + row * 5);
                 }
             }
 
-            // Save the modified workbook
-            try
+            // Add a column chart to the worksheet
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 15);
+            Chart chart = sheet.Charts[chartIndex];
+
+            // Add each series to the chart
+            for (int col = 1; col <= 6; col++)
             {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                // Data range for the current series (e.g., B2:B5, C2:C5, ...)
+                string dataRange = CellsHelper.CellIndexToName(1, col) + "2:" + CellsHelper.CellIndexToName(4, col);
+                chart.NSeries.Add(dataRange, true);
             }
-            catch (Exception exSave)
+
+            // Set the category (X) axis data
+            chart.NSeries.CategoryData = "A2:A5";
+
+            // Check the number of series and hide the legend if more than five
+            if (chart.NSeries.Count > 5)
             {
-                Console.WriteLine($"Error saving workbook: {exSave.Message}");
+                // Deleting the legend effectively hides it
+                chart.Legend.IsDeleted = true;
+                Console.WriteLine("Legend hidden because the chart contains more than five series.");
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            else
+            {
+                // Ensure the legend is visible when series count is five or fewer
+                chart.Legend.IsDeleted = false;
+                Console.WriteLine("Legend displayed (five or fewer series).");
+            }
+
+            // Save the workbook
+            string outputPath = "ChartWithConditionalLegend.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
     }
 }

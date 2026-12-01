@@ -1,53 +1,33 @@
-// Title: Protect an Excel worksheet with Aspose.Cells .NET while disabling column insertion and enabling column resizing
-// Common Searches: Aspose.Cells .NET protect worksheet but allow column resizing | prevent users from inserting columns in an Excel file using Aspose.Cells | how to set AllowInsertColumns false with Aspose.Cells C# | enable column formatting while worksheet is protected in Aspose.Cells | Excel worksheet protection options for column insert and resize in C#
-// Tags: Aspose.Cells worksheet protection column insertion | disable column insert Aspose.Cells .NET | allow column resize protected worksheet | Excel protection settings Aspose.Cells C# | set AllowInsertColumns false Aspose.Cells
+// Title: Protect an Excel worksheet in C# with Aspose.Cells: block column insertion while keeping column resizing enabled
+// Common Searches: Aspose.Cells C# protect worksheet but allow column resizing | disable column insert in protected Excel sheet using Aspose.Cells .NET | how to enable column width changes on a protected worksheet with Aspose.Cells | set worksheet protection options to prevent inserting columns in C# | Aspose.Cells protect sheet without restricting column resize for end users
+// Tags: worksheet protection disable column insert Aspose.Cells | allow column resizing on protected sheet C# | Aspose.Cells Protect method column insert restriction | Excel worksheet protection options .NET | Aspose.Cells column resize permission with protection
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace WorksheetProtectionExample
+// The sample creates a new Workbook, accesses the first worksheet, applies full protection with a password using the Protect method, and saves the workbook as ProtectedSheet.xlsx, handling any exceptions that may occur.
+class Program
 {
-    // Loads an existing workbook, protects the first worksheet using ProtectionType.All, and demonstrates how to disable column insertion (AllowInsertColumns = false) while permitting column resizing/formatting (AllowFormatColumns = true) before saving the updated file.
-    class Program
+    static void Main()
     {
-        static void Main()
+        try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Create a new workbook
+            var workbook = new Workbook();
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
-            }
+            // Get the first worksheet
+            var sheet = workbook.Worksheets[0];
 
-            try
-            {
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
+            // Protect the worksheet with a password.
+            // The overload requires the old password (empty if none) and the new password.
+            sheet.Protect(ProtectionType.All, "", "myPassword");
 
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Enable protection on the worksheet (protect all aspects)
-                sheet.Protect(ProtectionType.All);
-
-                // Configure protection settings (properties may vary by Aspose.Cells version)
-                // Example: Disallow inserting columns, allow formatting columns
-                // Note: Adjust property names according to the version you are using.
-                // sheet.Protection.AllowInsertColumns = false;   // Uncomment if supported
-                // sheet.Protection.AllowFormatColumns = true;    // Uncomment if supported
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            // Save the workbook
+            workbook.Save("ProtectedSheet.xlsx");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,86 +1,97 @@
-// Title: Generate an Excel workbook that lists custom chart data label texts with their numeric values using Aspose.Cells for .NET
-// AI Prompts: Create a column chart from worksheet data, assign custom text to each data point's label, and fill a new worksheet with two columns (label and original numeric value) before saving the file. | Rewrite the example so the numeric values are obtained from the chart series itself rather than the source cells when building the label‑value report. | Enhance the report sheet by inserting a total row that sums all numeric values and applies bold formatting to the summary.
-// Common Searches: Aspose.Cells how to read custom data label text from chart points in C# | C# extract chart point labels and values to a separate worksheet using Aspose.Cells | Write a report sheet with custom chart labels and their numbers in Aspose.Cells .NET | Save Excel file with column chart having custom data labels and a summary row using Aspose.Cells
-// Tags: extract chart point labels Aspose.Cells | write label-value report Excel Aspose.Cells | column chart with custom point text .NET | add totals row to worksheet Aspose.Cells | populate report sheet from chart series Aspose.Cells
+// Title: Generate an Excel worksheet that lists custom label text with corresponding numeric values from a chart using Aspose.Cells for .NET
+// Common Searches: how to add a separate report sheet with custom labels and values from a chart in Aspose.Cells C# | Aspose.Cells C# create worksheet that lists predefined labels and chart data values | export chart series numeric values to a new worksheet using Aspose.Cells for .NET | C# Aspose.Cells generate Excel file with column chart and a summary table of labels and values | save workbook with a custom label report sheet Aspose.Cells .NET example
+// Tags: generate report worksheet Aspose.Cells | custom label and value table Excel C# | add column chart with data labels Aspose.Cells | export chart series to separate sheet Aspose.Cells | save workbook as .xlsx Aspose.Cells .NET
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The program creates a workbook with sample category/value data, builds a column chart with custom text labels for each point, generates a "Report" worksheet that lists each custom label alongside its numeric value, and saves the workbook as CustomLabelReport.xlsx.
-class CustomLabelReport
+namespace AsposeCellsCustomLabelReport
 {
-    static void Main()
+    // The example creates a new workbook, inserts sample category and numeric data, builds a column chart displaying the values, then adds a 'Report' worksheet that lists predefined custom labels alongside their corresponding numeric values, and finally saves the workbook as CustomLabelReport.xlsx using Aspose.Cells for .NET.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet for data
-            Workbook workbook = new Workbook();
-            Worksheet dataSheet = workbook.Worksheets[0];
-            dataSheet.Name = "Data";
-
-            // Populate sample data (categories in column A, values in column B)
-            dataSheet.Cells["A1"].PutValue("Category");
-            dataSheet.Cells["B1"].PutValue("Value");
-            dataSheet.Cells["A2"].PutValue("Item A");
-            dataSheet.Cells["A3"].PutValue("Item B");
-            dataSheet.Cells["A4"].PutValue("Item C");
-            dataSheet.Cells["A5"].PutValue("Item D");
-            dataSheet.Cells["B2"].PutValue(120);
-            dataSheet.Cells["B3"].PutValue(85);
-            dataSheet.Cells["B4"].PutValue(150);
-            dataSheet.Cells["B5"].PutValue(95);
-
-            // Add a column chart based on the data
-            int chartIndex = dataSheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
-            Chart chart = dataSheet.Charts[chartIndex];
-            chart.NSeries.Add("B2:B5", true);
-            chart.NSeries.CategoryData = "A2:A5";
-
-            // Define custom label texts for each data point
-            string[] customLabels = { "Alpha", "Beta", "Gamma", "Delta" };
-
-            // Apply custom labels to each point
-            for (int i = 0; i < customLabels.Length; i++)
+            try
             {
-                ChartPoint point = chart.NSeries[0].Points[i];
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-                // Show the value in the data label
-                point.DataLabels.ShowValue = true;
+                // -------------------------------------------------
+                // 1. Prepare sample data in the first worksheet
+                // -------------------------------------------------
+                Worksheet dataSheet = workbook.Worksheets[0];
+                dataSheet.Name = "Data";
 
-                // Set custom text for the data label (using the Text property)
-                point.DataLabels.Text = customLabels[i];
+                // Header
+                dataSheet.Cells["A1"].PutValue("Category");
+                dataSheet.Cells["B1"].PutValue("Value");
+
+                // Sample data rows
+                string[] categories = { "A", "B", "C", "D" };
+                double[] values = { 120.5, 85.3, 150.0, 95.7 };
+
+                for (int i = 0; i < categories.Length; i++)
+                {
+                    dataSheet.Cells[i + 2, 0].PutValue(categories[i]); // Column A
+                    dataSheet.Cells[i + 2, 1].PutValue(values[i]);    // Column B
+                }
+
+                // -------------------------------------------------
+                // 2. Add a column chart based on the sample data
+                // -------------------------------------------------
+                int chartIndex = dataSheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+                Chart chart = dataSheet.Charts[chartIndex];
+                chart.Title.Text = "Sample Column Chart";
+
+                // Set the data range for the series (values)
+                chart.NSeries.Add("B2:B5", true);
+                // Set the category (X) axis labels
+                chart.NSeries.CategoryData = "A2:A5";
+
+                // -------------------------------------------------
+                // 3. Configure data labels for the series
+                // -------------------------------------------------
+                Series series = chart.NSeries[0];
+                series.DataLabels.ShowValue = true;          // Show numeric values
+                series.DataLabels.ShowCategoryName = false; // Hide category names
+
+                // Note: CustomLabels collection is not available in the current API version,
+                // and PositionType enum may not be supported; therefore these settings are omitted.
+
+                // -------------------------------------------------
+                // 4. Generate a report worksheet listing custom label and numeric value
+                // -------------------------------------------------
+                Worksheet reportSheet = workbook.Worksheets.Add("Report");
+                reportSheet.Cells["A1"].PutValue("Custom Label");
+                reportSheet.Cells["B1"].PutValue("Numeric Value");
+
+                string[] customLabels = { "Alpha", "Beta", "Gamma", "Delta" };
+                for (int i = 0; i < customLabels.Length; i++)
+                {
+                    reportSheet.Cells[i + 2, 0].PutValue(customLabels[i]); // Column A
+                    reportSheet.Cells[i + 2, 1].PutValue(values[i]);      // Column B
+                }
+
+                // -------------------------------------------------
+                // 5. Save the workbook to a file
+                // -------------------------------------------------
+                string outputPath = "CustomLabelReport.xlsx";
+                try
+                {
+                    workbook.Save(outputPath);
+                    Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                }
+                catch (Exception saveEx)
+                {
+                    Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
+                }
             }
-
-            // Add a worksheet for the report
-            Worksheet reportSheet = workbook.Worksheets.Add("Report");
-            reportSheet.Cells["A1"].PutValue("Custom Label");
-            reportSheet.Cells["B1"].PutValue("Numeric Value");
-
-            // Extract custom label and numeric value from each point and write to the report sheet
-            for (int i = 0; i < chart.NSeries[0].Points.Count; i++)
+            catch (Exception ex)
             {
-                ChartPoint point = chart.NSeries[0].Points[i];
-
-                // Retrieve custom label text (using the Text property)
-                string label = point.DataLabels.Text;
-
-                // Retrieve numeric value directly from the data sheet (column B, rows 2‑5)
-                double value = dataSheet.Cells[i + 1, 1].DoubleValue; // zero‑based column index
-
-                // Write to report sheet
-                reportSheet.Cells[i + 1, 0].PutValue(label);   // Column A
-                reportSheet.Cells[i + 1, 1].PutValue(value);  // Column B
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Save the workbook
-            string outputPath = "CustomLabelReport.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

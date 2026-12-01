@@ -1,49 +1,44 @@
-// Title: Sum a numeric column in a CSV file and write the total to a new cell with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells calculate total of a column in a CSV workbook | How to add a sum row after CSV data using Aspose.Cells .NET | Write aggregated value to a new cell in Excel after loading CSV with Aspose.Cells | Aspose.Cells iterate over CSV rows to compute column sum in C# | Export CSV to XLSX with summed column value using Aspose.Cells
-// Tags: column sum calculation Aspose.Cells C# | insert result cell after data Aspose.Cells | CSV to XLSX conversion with total row Aspose.Cells | load CSV workbook LoadOptions Aspose.Cells | aggregate numeric column Aspose.Cells worksheet
+// Title: Calculate column sum from a CSV file and write the total to a new cell with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells read CSV and sum values in a specific column | How to add a total row after CSV data using Aspose.Cells | Aspose.Cells .NET calculate numeric column total from CSV | Write computed sum to a new cell below data with Aspose.Cells C# | Convert CSV to Excel and include column sum using Aspose.Cells
+// Tags: calculate column sum Aspose.Cells C# | write total to new cell Aspose.Cells | load CSV into workbook Aspose.Cells | save workbook as Excel Aspose.Cells | iterate rows numeric cells Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example loads a CSV file into an Aspose.Cells Workbook using LoadOptions, iterates through a specified numeric column to compute the sum while skipping non‑numeric cells, writes a label and the calculated total a couple of rows below the existing data, and saves the result as an XLSX file.
-class Program
+// The example loads a CSV file into an Aspose.Cells Workbook, iterates through a chosen column to sum numeric values, writes the sum and a label in a new row beneath the data, and saves the result as an Excel workbook.
+class CsvSumExample
 {
     static void Main()
     {
-        // Path to the source CSV file
-        string csvPath = "input.csv";
+        // Load the CSV file into a workbook
+        Workbook workbook = new Workbook("input.csv");
 
-        // Load the CSV file into a workbook (Aspose.Cells automatically parses CSV)
-        LoadOptions loadOptions = new LoadOptions(LoadFormat.Csv);
-        Workbook workbook = new Workbook(csvPath, loadOptions);
-
-        // Get the first worksheet (the CSV data is placed here)
+        // Get the first worksheet (CSV data is loaded into the first sheet)
         Worksheet sheet = workbook.Worksheets[0];
 
-        // Index of the numeric column to sum (0‑based). Example: column B => index 1
-        int numericColumnIndex = 1;
+        // Define the zero‑based index of the column to sum (e.g., column B => index 1)
+        int columnToSum = 1;
 
-        // Calculate the sum of the numeric column
-        double sum = 0;
-        // Determine the last row that contains data
-        int lastDataRow = sheet.Cells.MaxDataRow;
-        for (int row = 0; row <= lastDataRow; row++)
+        // Calculate the sum of all numeric cells in the specified column
+        double sum = 0.0;
+        // MaxDataRow returns the last row that contains data
+        for (int row = 0; row <= sheet.Cells.MaxDataRow; row++)
         {
-            // Try to parse the cell value as a double; ignore non‑numeric cells
-            double value;
-            if (double.TryParse(sheet.Cells[row, numericColumnIndex].StringValue, out value))
+            Cell cell = sheet.Cells[row, columnToSum];
+            if (cell.Type == CellValueType.IsNumeric)
             {
-                sum += value;
+                sum += cell.DoubleValue;
             }
         }
 
-        // Write the result into a new cell.
-        // Place a label in column A and the sum in column B, two rows after the data.
-        int resultRow = lastDataRow + 2;
-        sheet.Cells[resultRow, 0].PutValue("Sum");
-        sheet.Cells[resultRow, 1].PutValue(sum);
+        // Write the sum into a new cell below the existing data
+        int resultRow = sheet.Cells.MaxDataRow + 2; // leave one empty row
+        sheet.Cells[resultRow, columnToSum].PutValue(sum);
 
-        // Save the workbook to an XLSX file (or any format you need)
+        // Optionally, add a label for the result in the adjacent column
+        sheet.Cells[resultRow, columnToSum - 1].PutValue("Sum:");
+
+        // Save the workbook to an Excel file (you can also save as CSV if needed)
         workbook.Save("output.xlsx");
     }
 }

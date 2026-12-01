@@ -1,11 +1,10 @@
-// Title: Set columns A and B as repeating print titles on each printed page using Aspose.Cells for .NET (C#)
-// AI Prompts: Use Aspose.Cells PageSetup.PrintTitleColumns to make columns A and B repeat as titles on every printed worksheet page in C#. | Write C# code that configures a workbook to repeat specific columns as print titles and then saves the file with Aspose.Cells. | Adjust the example to repeat columns A through C as print titles on each printed page using Aspose.Cells.
-// Common Searches: Aspose.Cells C# repeat columns A and B on every printed page | How to set print title columns in an Excel workbook with Aspose.Cells for .NET | PageSetup.PrintTitleColumns example in C# Aspose.Cells | Set repeating column headers for printing using Aspose.Cells .NET | Configure print titles for columns in Excel via Aspose.Cells C# code
-// Tags: Aspose.Cells PageSetup.PrintTitleColumns | C# repeat columns as print titles | Excel worksheet print title columns Aspose | configure worksheet print titles .NET | Aspose.Cells repeat column headers on print
+// Title: How to repeat columns A and B as print titles on every page with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set columns A:B as print titles for each printed page | repeat first two columns on every printed sheet using Aspose.Cells PageSetup | C# code to define print title columns in an Excel workbook with Aspose.Cells | example of PageSetup.PrintTitleColumns for .xlsx files in Aspose.Cells | programmatically set print title columns in an Aspose.Cells workbook
+// Tags: Aspose.Cells PageSetup PrintTitleColumns | C# repeat columns on printed pages | Excel workbook print titles Aspose.Cells | set print title columns .NET | Aspose.Cells header columns printing
 
 using Aspose.Cells;
 
-// // Creates a new workbook, accesses the first worksheet, sets columns A and B to repeat as print titles on every printed page via PageSetup.PrintTitleColumns, and saves the workbook as Output.xlsx.
+// Demonstrates creating a workbook, configuring the first worksheet to repeat columns A and B on each printed page via PageSetup.PrintTitleColumns, adding sample header and data cells, and saving the file as Output.xlsx.
 class Program
 {
     static void Main()
@@ -19,7 +18,13 @@ class Program
         // Set columns A and B to repeat as titles on each printed page
         sheet.PageSetup.PrintTitleColumns = "$A:$B";
 
-        // Save the workbook
-        workbook.Save("Output.xlsx");
+        // (Optional) Add sample data to demonstrate the titles
+        sheet.Cells["A1"].PutValue("Header A");
+        sheet.Cells["B1"].PutValue("Header B");
+        sheet.Cells["A2"].PutValue("Data A1");
+        sheet.Cells["B2"].PutValue("Data B1");
+
+        // Save the workbook to a file
+        workbook.Save("Output.xlsx", SaveFormat.Xlsx);
     }
 }

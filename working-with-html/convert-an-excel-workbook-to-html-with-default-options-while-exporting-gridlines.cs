@@ -1,24 +1,25 @@
-// Title: Convert an Excel workbook to HTML with default options and export gridlines using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an .xlsx file, sets HtmlSaveOptions.ExportGridLines to true, and saves it as an HTML file with Aspose.Cells. | Show how to use Aspose.Cells HtmlSaveOptions to export gridlines while converting a workbook to HTML with default settings. | Provide a minimal Aspose.Cells example that converts a workbook to HTML, preserving the original gridlines.
-// Common Searches: Aspose.Cells C# export Excel to HTML with gridlines | how to enable gridline export when saving workbook as HTML using Aspose.Cells | default HtmlSaveOptions settings for converting .xlsx to .html in .NET | sample code to convert Excel file to HTML preserving gridlines Aspose.Cells | HtmlSaveOptions ExportGridLines true example C#
-// Tags: Aspose.Cells HtmlSaveOptions ExportGridLines | C# convert Excel to HTML with gridlines | Aspose.Cells default HTML conversion options | export Excel gridlines to HTML .NET | save workbook as HTML using Aspose.Cells
+// Title: Export an Excel workbook to HTML with gridlines using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells how to export Excel gridlines to HTML | save workbook as HTML with gridlines using Aspose.Cells .NET | Aspose.Cells HtmlSaveOptions default settings export gridlines | convert input.xlsx to output.html preserving gridlines in C# | Aspose.Cells export Excel to HTML with default options and gridlines
+// Tags: Aspose.Cells HtmlSaveOptions ExportGridLines | C# Excel to HTML conversion with gridlines | default HTML save options Aspose.Cells | export gridlines to HTML using Aspose.Cells | save workbook as HTML C# Aspose
 
 using System;
 using Aspose.Cells;
 
-// // Loads 'input.xlsx', enables gridline export via HtmlSaveOptions, and saves the workbook as 'output.html' using Aspose.Cells.
-class ExcelToHtmlConverter
+// The code loads an Excel workbook, enables ExportGridLines on HtmlSaveOptions, and saves the file as HTML, producing an output that retains the original gridlines.
+class Program
 {
     static void Main()
     {
-        // Load the Excel workbook from a file
+        // Load the existing Excel workbook from file
         Workbook workbook = new Workbook("input.xlsx");
 
-        // Configure HTML save options to export gridlines
+        // Create HTML save options with default settings
         HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
-        htmlOptions.ExportGridLines = true; // Enable gridline export
 
-        // Save the workbook as an HTML file with the specified options
+        // Enable exporting of gridlines to the HTML output
+        htmlOptions.ExportGridLines = true;
+
+        // Save the workbook as an HTML file using the specified options
         workbook.Save("output.html", htmlOptions);
     }
 }

@@ -1,30 +1,53 @@
-// Title: Convert Excel to PDF in C# with Aspose.Cells while preserving merged cell spans across rows and columns
-// AI Prompts: Generate a PDF from an .xlsx workbook in C# using Aspose.Cells, ensuring merged cells retain their spanning layout. | Export an Excel worksheet to PDF with Aspose.Cells PdfSaveOptions, keeping merged ranges intact and placing each sheet on its own page. | Recalculate all formulas and export the workbook to PDF in C#, ensuring merged cells appear exactly as in Excel.
-// Common Searches: C# Aspose.Cells how to keep merged cells when converting Excel to PDF | preserve merged cell formatting during PDF export with Aspose.Cells .NET | Aspose.Cells PdfSaveOptions OnePagePerSheet merged cells issue | convert workbook to PDF and retain merged ranges using Aspose.Cells for .NET
-// Tags: Aspose.Cells PDF conversion merged cells | PdfSaveOptions OnePagePerSheet C# | Excel to PDF export preserving merged ranges | recalculate formulas before PDF export Aspose.Cells | C# export workbook as PDF with merged cell rendering
+// Title: Preserve merged cells when converting an Excel workbook to PDF using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# keep merged cells during Excel to PDF conversion | how to export merged ranges to PDF with Aspose.Cells .NET | C# save workbook as PDF preserving merged cell spanning Aspose.Cells | PDF output retains merged cells using Aspose.Cells SaveOptions | Aspose.Cells PdfSaveOptions merged cells not lost in PDF
+// Tags: Aspose.Cells PDF export merged cells | PdfSaveOptions preserve merged ranges | C# Excel to PDF conversion merged cells | Aspose.Cells workbook save as PDF | merged cell spanning PDF output
 
+using System;
+using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
+using Aspose.Cells.Saving;
 
-// Loads an Excel workbook, recalculates formulas, and saves it as a PDF using Aspose.Cells PdfSaveOptions with OnePagePerSheet enabled, ensuring merged cells are rendered correctly across rows and columns.
-class Program
+// Loads an Excel file, configures PdfSaveOptions (merged cells are retained by default), ensures the output folder exists, and saves the workbook as a PDF while preserving any merged cell spanning across rows and columns.
+class MergedCellsPdfExport
 {
     static void Main()
     {
-        // Load the Excel workbook
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Recalculate formulas to ensure all values are up‑to‑date
-        workbook.CalculateFormula();
-
-        // Configure PDF save options (merged cells are preserved by default)
-        PdfSaveOptions pdfOptions = new PdfSaveOptions
+        try
         {
-            // Optional: keep each worksheet on a separate PDF page
-            OnePagePerSheet = true
-        };
+            string inputPath = "input.xlsx";
+            string outputPath = "output.pdf";
 
-        // Save the workbook as a PDF with merged cells rendered correctly
-        workbook.Save("output.pdf", pdfOptions);
+            // Verify that the input workbook exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
+
+            // Load the workbook containing merged cells
+            Workbook workbook = new Workbook(inputPath);
+
+            // Configure PDF save options (merged cells are preserved by default)
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            {
+                OnePagePerSheet = false
+                // Compliance property removed to avoid missing enum reference
+            };
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook as a PDF file
+            workbook.Save(outputPath, pdfOptions);
+            Console.WriteLine($"Workbook successfully saved as PDF to: {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

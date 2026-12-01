@@ -1,58 +1,66 @@
-// Title: Replace smart marker '&=Name' in merged Excel cells while retaining merge settings using Aspose.Cells for .NET
-// AI Prompts: Use WorkbookDesigner to substitute the '&=Name' smart marker inside merged cells of an Excel workbook and keep the original merge ranges unchanged. | Load an .xlsx file, bind a DataSet with a Name column to smart markers, process the workbook, and save it preserving merged cell structures.
-// Common Searches: Aspose.Cells keep merged cells after processing smart markers in C# | How to replace smart marker text in merged Excel cells without losing merge layout | WorkbookDesigner replace '&=Name' placeholder while preserving cell merges .NET
-// Tags: WorkbookDesigner smart marker replacement | preserve merged cells Aspose.Cells | replace placeholder in merged Excel cells C# | smart markers with DataSet Aspose.Cells | retain merge layout after processing workbook
+// Title: Replace a smart‑marker placeholder in merged Excel cells while preserving the merge using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells replace smart marker in a merged range without losing merge | how to keep merged cells when processing smart markers with WorkbookDesigner | replace ${Name} placeholder in merged cells A1:C1 using Aspose.Cells | Aspose.Cells smart markers preserve cell merge after processing | example of merging cells and using smart markers in a C# workbook
+// Tags: smart marker replacement merged cells Aspose.Cells | WorkbookDesigner preserve merge settings | C# merge Excel range with smart marker | Aspose.Cells process smart markers in merged range | replace placeholder in merged Excel cells C#
 
 using System;
-using System.Collections.Generic;
 using System.Data;
-using System.IO;
 using Aspose.Cells;
 
-// The program loads Input.xlsx, creates a DataSet containing a Name column, assigns it as the data source for smart markers, processes the workbook with WorkbookDesigner to replace the '&=Name' placeholder in merged cells, and saves the result to Output.xlsx while preserving the original merged cell layout.
-class Program
+// Alias to avoid conflict with System.Range introduced in C# 8.0
+using AsposeRange = Aspose.Cells.Range;
+
+// The sample creates a workbook, merges cells A1:C1, inserts the smart‑marker ${Name} into the merged range, binds a DataTable with a Name column as the data source, processes the smart markers with WorkbookDesigner while retaining the original merge, and saves the result to Output.xlsx.
+class ReplaceSmartMarkerInMergedCells
 {
     static void Main()
     {
-        const string inputPath = "Input.xlsx";
-        const string outputPath = "Output.xlsx";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException.
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: Input file '{inputPath}' was not found.");
-            return;
-        }
-
         try
         {
-            // Load the workbook that contains merged cells with smart markers (e.g., "&=Name").
-            Workbook workbook = new Workbook(inputPath);
+            // Create a new workbook (no template file required)
+            Workbook workbook = new Workbook();
 
-            // Prepare the data source for the smart markers using a DataSet (required by WorkbookDesigner).
-            DataTable table = new DataTable("Data");
-            table.Columns.Add("Name", typeof(string));
-            table.Rows.Add("John Doe");
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-            DataSet dataSource = new DataSet();
-            dataSource.Tables.Add(table);
+            // Create and merge the range A1:C1
+            AsposeRange mergedRange = sheet.Cells.CreateRange("A1", "C1");
+            mergedRange.Merge();
 
-            // Initialize the WorkbookDesigner (smart marker processor) with the loaded workbook.
+            // Insert a smart marker placeholder into the merged cells
+            sheet.Cells["A1"].PutValue("${Name}");
+
+            // Prepare a simple data source
+            DataTable dt = new DataTable("Employees");
+            dt.Columns.Add("Name", typeof(string));
+            dt.Rows.Add("John Doe");
+
+            // Use WorkbookDesigner to process smart markers
             WorkbookDesigner designer = new WorkbookDesigner(workbook);
+            designer.SetDataSource(dt);
+            designer.Process(); // merged cells retain their merge settings
 
-            // Set the data source for smart markers.
-            designer.SetDataSource(dataSource);
+            // Define output path and ensure the directory exists
+            string outputPath = "Output.xlsx";
+            try
+            {
+                string directory = System.IO.Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(directory) && !System.IO.Directory.Exists(directory))
+                {
+                    System.IO.Directory.CreateDirectory(directory);
+                }
 
-            // Execute the smart marker replacement.
-            designer.Process();
-
-            // Save the updated workbook while keeping the original merge layout intact.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook processed and saved to '{outputPath}'.");
+                // Save the result
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception saveEx)
+            {
+                Console.WriteLine($"Error saving workbook: {saveEx.Message}");
+            }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

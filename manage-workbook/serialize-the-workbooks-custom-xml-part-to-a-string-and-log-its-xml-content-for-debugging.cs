@@ -1,56 +1,85 @@
-// Title: Read and log the first custom XML part from an Excel workbook using Aspose.Cells for .NET
-// Common Searches: how to get custom xml part data from an Excel file using Aspose.Cells C# | Aspose.Cells read custom XML part and output as string | debug custom xml content in workbook with Aspose.Cells .NET | retrieve first custom XML part from .xlsx using Aspose.Cells | convert custom XML part bytes to UTF8 string Aspose.Cells
-// Tags: read custom xml part Aspose.Cells | convert xml part bytes to UTF8 string | log workbook custom xml for debugging | load excel workbook with Aspose.Cells .NET | handle password protected workbook Aspose.Cells
+// Title: Serialize custom XML parts to string and log them from an Excel workbook using Aspose.Cells for .NET
+// Common Searches: c# serialize custom XML part to string with Aspose.Cells | how to log custom XML part content from an .xlsx using Aspose.Cells | read custom XML parts from workbook when GetXml method is unavailable Aspose.Cells | retrieve custom XML part Id or Name in Aspose.Cells C# | debug Excel custom XML parts using Aspose.Cells reflection
+// Tags: Aspose.Cells GetXml custom XML part | Aspose.Cells XmlData fallback reading | Aspose.Cells read custom XML from .xlsx | Aspose.Cells output custom XML to console | Aspose.Cells custom part Id extraction
 
 using Aspose.Cells;
 using System;
 using System.IO;
 using System.Text;
+using System.Reflection;
 
-// The example loads an Excel workbook with Aspose.Cells, checks for custom XML parts, converts the first part's binary data to a UTF‑8 string, and writes the XML to the console for debugging, while also handling password‑protected files and general errors.
+// The example loads an Excel workbook with Aspose.Cells, iterates through each CustomXmlPart, uses reflection to invoke the GetXml method or falls back to the XmlData property, converts the XML bytes to a UTF‑8 string, obtains the part's Id or Name, and writes both the identifier and the XML content to the console while handling errors at both the part and workbook levels.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
+        string filePath = "input.xlsx";
 
-        // Ensure the input file exists before attempting to load it
-        if (!File.Exists(inputPath))
+        // Verify that the input file exists before attempting to load it
+        if (!File.Exists(filePath))
         {
-            Console.WriteLine($"File not found: {inputPath}");
+            Console.WriteLine($"File not found: {filePath}");
             return;
         }
 
         try
         {
-            // Load the workbook (no password supplied). If the file is password‑protected,
-            // a CellsException will be thrown and handled in the catch block.
-            Workbook workbook = new Workbook(inputPath);
+            // Load the workbook
+            Workbook workbook = new Workbook(filePath);
 
-            // Check for custom XML parts
-            if (workbook.CustomXmlParts.Count > 0)
+            // Iterate through all custom XML parts in the workbook
+            foreach (var customXml in workbook.CustomXmlParts)
             {
-                // Serialize the first custom XML part to a string
-                var customXmlPart = workbook.CustomXmlParts[0];
-                string xmlContent = Encoding.UTF8.GetString(customXmlPart.Data);
+                try
+                {
+                    // Try to obtain the XML content using the available API
+                    string xmlContent = string.Empty;
+                    MethodInfo getXmlMethod = customXml.GetType().GetMethod("GetXml", BindingFlags.Public | BindingFlags.Instance);
+                    if (getXmlMethod != null)
+                    {
+                        xmlContent = (string)getXmlMethod.Invoke(customXml, null);
+                    }
+                    else
+                    {
+                        // Fallback: read raw XML data if GetXml is not present
+                        PropertyInfo xmlDataProp = customXml.GetType().GetProperty("XmlData", BindingFlags.Public | BindingFlags.Instance);
+                        if (xmlDataProp != null)
+                        {
+                            byte[] data = (byte[])xmlDataProp.GetValue(customXml);
+                            xmlContent = Encoding.UTF8.GetString(data);
+                        }
+                    }
 
-                // Output the XML content for debugging purposes
-                Console.WriteLine("Custom XML Part Content:");
-                Console.WriteLine(xmlContent);
+                    // Retrieve an identifier for the part (Id or Name)
+                    string partId = string.Empty;
+                    PropertyInfo idProp = customXml.GetType().GetProperty("Id", BindingFlags.Public | BindingFlags.Instance);
+                    if (idProp != null)
+                    {
+                        partId = idProp.GetValue(customXml)?.ToString();
+                    }
+                    else
+                    {
+                        PropertyInfo nameProp = customXml.GetType().GetProperty("Name", BindingFlags.Public | BindingFlags.Instance);
+                        if (nameProp != null)
+                        {
+                            partId = nameProp.GetValue(customXml)?.ToString();
+                        }
+                    }
+
+                    Console.WriteLine($"Custom XML Part ID/Name: {partId}");
+                    Console.WriteLine(xmlContent);
+                }
+                catch (Exception exPart)
+                {
+                    // Handle errors for individual custom XML parts
+                    Console.WriteLine($"Error processing a custom XML part: {exPart.Message}");
+                }
             }
-            else
-            {
-                Console.WriteLine("No custom XML parts found in the workbook.");
-            }
-        }
-        catch (CellsException ex) when (ex.Message.Contains("Please provide password"))
-        {
-            Console.WriteLine("The workbook is password protected. Please provide a valid password.");
-            // Optionally, you could prompt the user for a password and reload with LoadOptions.
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Handle any runtime errors gracefully
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

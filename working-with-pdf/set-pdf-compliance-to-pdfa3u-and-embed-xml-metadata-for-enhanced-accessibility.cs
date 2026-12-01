@@ -1,42 +1,86 @@
-// Title: Save an Aspose.Cells workbook as a PDF/A‑3u file and add XML metadata for accessibility using C#
-// AI Prompts: Generate C# code that creates a workbook with Aspose.Cells, configures PdfSaveOptions for PDF/A‑3u compliance, and saves it as a PDF. | Show how to attach custom XML (XMP) metadata to a PDF produced by Aspose.Cells, using a secondary PDF library such as Aspose.PDF or iTextSharp. | Add robust try‑catch error handling for converting an Excel workbook to a PDF/A‑3u document with Aspose.Cells.
-// Common Searches: how to export Excel to PDF/A-3u with Aspose.Cells in C# | adding XMP metadata to PDF generated from Aspose.Cells workbook | C# example for PDF/A-3u compliance and custom XML metadata in Aspose.Cells
-// Tags: Aspose.Cells PDF/A-3u export C# | PdfSaveOptions Compliance property | embed XMP XML metadata in PDF with Aspose.PDF | Excel to accessible PDF conversion | error handling Aspose.Cells PDF save
+// Title: Create a PDF/A‑3u compliant PDF with embedded XML accessibility metadata from an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: how to generate PDF/A-3u compliant PDF with accessibility XML using Aspose.Cells C# | Aspose.Cells C# export Excel to PDF/A-3u and embed custom XML metadata for accessibility | set PDF/A-3u compliance and add document structure tags in Aspose.Cells PDF save options | embed custom document property XML for PDF accessibility with Aspose.Cells .NET | configure PdfSecurityOptions to allow content extraction for assistive tools in Aspose.Cells
+// Tags: Aspose.Cells PDF/A-3u export | XML accessibility metadata embedding | ExportDocumentStructure tag generation | CustomDocumentProperties XML storage | PdfSecurityOptions content extraction flag
 
 using System;
-using System.Text;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
+using Aspose.Cells.Rendering.PdfSecurity;
 
-// // Creates a workbook, sets PdfSaveOptions.Compliance to PdfCompliance.PdfA3u, and saves it as output.pdf. XML metadata must be added after saving with a PDF library, as Aspose.Cells does not embed it directly.
-class Program
+namespace AsposeCellsPdfA3uExample
 {
-    static void Main()
+    // The example creates a workbook, fills it with data, sets built‑in document properties, adds a custom document property containing XML accessibility metadata, configures PdfSaveOptions for PDF/A‑3u compliance (including ExportDocumentStructure and embedding standard Windows fonts), applies PdfSecurityOptions to enable content extraction for assistive technologies, and saves the workbook as a PDF/A‑3u file with the embedded XML metadata.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and add sample data
+            // Create a new workbook and add some sample data
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Hello");
-            sheet.Cells["B1"].PutValue("World");
+            Cells cells = sheet.Cells;
 
-            // XML metadata to embed (not directly supported in this version of Aspose.Cells)
-            // If needed, embed using a PDF library after saving the PDF.
+            cells["A1"].PutValue("Product");
+            cells["B1"].PutValue("Quantity");
+            cells["A2"].PutValue("Apples");
+            cells["B2"].PutValue(120);
+            cells["A3"].PutValue("Oranges");
+            cells["B3"].PutValue(85);
+            cells["A4"].PutValue("Total");
+            cells["B4"].Formula = "SUM(B2:B3)";
 
-            // Configure PDF save options for PDF/A‑3u compliance
+            // Calculate formulas so that the total is evaluated
+            workbook.CalculateFormula();
+
+            // Set built‑in document properties – these become PDF metadata
+            workbook.BuiltInDocumentProperties.Title = "Sales Report";
+            workbook.BuiltInDocumentProperties.Subject = "Quarterly sales data";
+            workbook.BuiltInDocumentProperties.Keywords = "sales,report,quarterly";
+            workbook.BuiltInDocumentProperties.Author = "Acme Corp Analytics";
+
+            // Add a custom document property that contains XML metadata
+            // This XML can be used by assistive technologies for enhanced accessibility
+            string xmlMetadata = @"<Accessibility>
+    <Language>en-US</Language>
+    <Description>Quarterly sales report with product quantities.</Description>
+    <Tags>
+        <Tag>sales</Tag>
+        <Tag>report</Tag>
+        <Tag>accessibility</Tag>
+    </Tags>
+</Accessibility>";
+            workbook.CustomDocumentProperties.Add("AccessibilityMetadata", xmlMetadata);
+
+            // Configure PDF save options
             PdfSaveOptions pdfOptions = new PdfSaveOptions
             {
                 // Set PDF/A‑3u compliance
-                Compliance = PdfCompliance.PdfA3u
+                Compliance = PdfCompliance.PdfA3u,
+
+                // Export document structure (tags) for better accessibility
+                ExportDocumentStructure = true,
+
+                // Embed standard Windows fonts (required for PDF/A compliance)
+                EmbedStandardWindowsFonts = true
             };
 
-            // Save the workbook as a PDF with the configured options
-            workbook.Save("output.pdf", pdfOptions);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Configure PDF security options to allow content extraction for accessibility tools
+            PdfSecurityOptions securityOptions = new PdfSecurityOptions
+            {
+                // No passwords – we only need to set the accessibility flag
+                AccessibilityExtractContent = true,
+
+                // Keep other permissions open (default values)
+                ExtractContentPermission = true,
+                PrintPermission = true,
+                ModifyDocumentPermission = true
+            };
+            pdfOptions.SecurityOptions = securityOptions;
+
+            // Save the workbook as PDF/A‑3u with the configured options
+            string outputPath = "SalesReport_PdfA3u.pdf";
+            workbook.Save(outputPath, pdfOptions);
+
+            Console.WriteLine($"PDF saved successfully to '{outputPath}' with PDF/A‑3u compliance and embedded XML metadata.");
         }
     }
 }

@@ -1,110 +1,74 @@
-// Title: Generate a CSV report of workbook macro presence and digital signature status using Aspose.Cells for .NET
-// Common Searches: C# code to list Excel files with VBA macros and their digital signature results using Aspose.Cells | how to create a CSV file that shows macro detection and signature verification for multiple workbooks in .NET | batch process .xls* files to export macro flag and signature validity with Aspose.Cells | using reflection to read DigitalSignatureCollection in Aspose.Cells C# example | Aspose.Cells macro detection and signature check script for Windows folder
-// Tags: Aspose.Cells macro detection CSV export | digital signature verification Aspose.Cells .NET | VBA project enumeration Aspose.Cells | reflection access DigitalSignatureCollection C# | batch workbook analysis Aspose.Cells | UTF‑8 CSV generation C# Aspose.Cells
+// Title: Create a CSV report of Excel workbook names, macro detection, and signature verification status using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells code to export Excel file names and macro detection to CSV | How to list workbooks in a folder and check for VBA macros using Aspose.Cells | Generate workbook summary CSV with macro presence and digital signature check in .NET | Aspose.Cells .NET example for iterating .xls files and writing macro status to CSV | Export Excel macro detection results to CSV using Aspose.Cells library
+// Tags: Aspose.Cells VBA project presence extraction C# | CSV generation for Excel workbook inventory Aspose.Cells | identify VBA modules in .xls files using Aspose.Cells | signature verification not supported flag Aspose.Cells | batch workbook processing to summary CSV .NET
 
 using System;
 using System.IO;
-using System.Text;
 using Aspose.Cells;
 
-// The sample scans a directory for Excel workbooks, loads each file with Aspose.Cells, determines whether a VBA project exists, attempts to verify the first digital signature via reflection on the DigitalSignatureCollection, and writes a UTF‑8 CSV containing the workbook name, a macro‑presence flag, and the signature verification outcome.
-class Program
+// The sample scans a directory for Excel files, loads each workbook with Aspose.Cells, determines if a VBA project with modules exists, marks digital signature verification as NotSupported, and writes the workbook name, macro presence, and signature result into a CSV report.
+class WorkbookInfoExporter
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Folder containing the workbooks to process
+        string sourceFolder = @"C:\Workbooks";
+
+        // Verify source folder exists
+        if (!Directory.Exists(sourceFolder))
+        {
+            Console.WriteLine($"Source folder does not exist: {sourceFolder}");
+            return;
+        }
+
+        // Output CSV file path
+        string csvPath = @"C:\WorkbookReport.csv";
+
         try
         {
-            // Folder containing the Excel workbooks to analyze
-            string folderPath = @"C:\Workbooks";
-
-            // Path of the CSV file to generate
-            string csvPath = @"C:\Report\WorkbookReport.csv";
-
-            // Prepare CSV header
-            var sb = new StringBuilder();
-            sb.AppendLine("WorkbookName,HasMacros,SignatureVerification");
-
-            // Ensure the source folder exists
-            if (!Directory.Exists(folderPath))
+            // Prepare the CSV file with header
+            using (var writer = new StreamWriter(csvPath, false))
             {
-                Console.WriteLine($"Source folder does not exist: {folderPath}");
-                return;
-            }
+                writer.WriteLine("WorkbookName,HasMacros,SignatureVerification");
 
-            // Process each Excel file in the folder
-            foreach (string filePath in Directory.GetFiles(folderPath, "*.xls*"))
-            {
-                // Verify the file exists before loading
-                if (!File.Exists(filePath))
+                // Enumerate all Excel files in the source folder
+                foreach (string filePath in Directory.GetFiles(sourceFolder, "*.xls*"))
                 {
-                    Console.WriteLine($"File not found, skipping: {filePath}");
-                    continue;
-                }
-
-                try
-                {
-                    // Load the workbook (Aspose.Cells handles .xls, .xlsx, .xlsm, etc.)
-                    var workbook = new Workbook(filePath);
-
-                    // Determine whether the workbook contains VBA macros
-                    bool hasMacros = workbook.VbaProject != null && workbook.VbaProject.Modules.Count > 0;
-
-                    // Verify digital signatures (if supported by the library version)
-                    string signatureResult = "NotSupported";
-
-                    // Use reflection to access DigitalSignatureCollection safely
-                    var sigProp = workbook.GetType().GetProperty("DigitalSignatureCollection");
-                    if (sigProp != null)
+                    // Ensure the file still exists before loading
+                    if (!File.Exists(filePath))
                     {
-                        var signaturesObj = sigProp.GetValue(workbook);
-                        if (signaturesObj != null)
-                        {
-                            // Use dynamic to avoid compile‑time dependency on the type
-                            dynamic signatures = signaturesObj;
-                            try
-                            {
-                                if (signatures.Count > 0)
-                                {
-                                    var signature = signatures[0];
-                                    bool isValid = signature.Verify();
-                                    signatureResult = isValid ? "Valid" : "Invalid";
-                                }
-                                else
-                                {
-                                    signatureResult = "NoSignature";
-                                }
-                            }
-                            catch
-                            {
-                                // If any member is unavailable, fall back to NotSupported
-                                signatureResult = "NotSupported";
-                            }
-                        }
+                        Console.WriteLine($"File not found (skipped): {filePath}");
+                        continue;
                     }
 
-                    // Append the result line to the CSV content
-                    sb.AppendLine($"{Path.GetFileName(filePath)},{hasMacros},{signatureResult}");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                    try
+                    {
+                        // Load the workbook using Aspose.Cells
+                        Workbook workbook = new Workbook(filePath);
+
+                        // Determine macro assignment status
+                        bool hasMacros = workbook.VbaProject != null && workbook.VbaProject.Modules.Count > 0;
+
+                        // Digital signature verification is not available in the current Aspose.Cells version.
+                        // Set result to "NotSupported" to indicate this.
+                        string signatureResult = "NotSupported";
+
+                        // Write the information to the CSV
+                        string workbookName = Path.GetFileName(filePath);
+                        writer.WriteLine($"{workbookName},{(hasMacros ? "Yes" : "No")},{signatureResult}");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                    }
                 }
             }
 
-            // Ensure the output directory exists
-            string? outputDir = Path.GetDirectoryName(csvPath);
-            if (!string.IsNullOrEmpty(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Write the CSV file (UTF‑8 encoding)
-            File.WriteAllText(csvPath, sb.ToString(), Encoding.UTF8);
-            Console.WriteLine($"Report generated at: {csvPath}");
+            Console.WriteLine($"Workbook report generated at: {csvPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            Console.WriteLine($"Failed to generate report: {ex.Message}");
         }
     }
 }

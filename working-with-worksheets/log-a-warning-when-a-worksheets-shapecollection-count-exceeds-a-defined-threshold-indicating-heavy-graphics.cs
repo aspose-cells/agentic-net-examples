@@ -1,39 +1,72 @@
-// Title: Log a warning when a worksheet's shape count exceeds a threshold using Aspose.Cells for .NET
-// AI Prompts: Write C# code that opens an Excel file with Aspose.Cells, iterates all worksheets, and prints a warning for any worksheet whose Shapes.Count is greater than a specified limit. | Modify the HeavyGraphicsChecker example to read the shape limit from a configuration file and write the warnings to a log file instead of the console. | Create a reusable C# method that takes a Workbook and a maximum shape count, returns the names of worksheets that exceed the limit, and logs a warning using Aspose.Cells.
-// Common Searches: how to detect worksheets with many shapes using Aspose.Cells C# | Aspose.Cells warning for excessive graphics in Excel worksheets | C# check shape count threshold in Excel workbook with Aspose.Cells | log performance warnings for heavy graphics in Excel files .NET
-// Tags: worksheet shape count threshold Aspose.Cells | log warning for excessive Excel graphics .NET | detect heavy graphics in workbook using Aspose.Cells | validate shapes per worksheet Aspose.Cells | performance impact of many shapes Excel .NET
+// Title: Detect and log a warning in C# with Aspose.Cells when a worksheet's shape collection exceeds a performance threshold
+// Common Searches: Aspose.Cells C# check worksheet shape count and log warning | how to monitor number of shapes in an Excel worksheet using Aspose.Cells | log performance warning for worksheets with many shapes in C# Aspose.Cells | C# example for shape collection threshold validation with Aspose.Cells | detect heavy graphics in Excel files using Aspose.Cells C#
+// Tags: worksheet shape collection count check Aspose.Cells | log warning for excessive shapes C# | performance monitoring of Excel graphics Aspose.Cells | shape count threshold validation Aspose.Cells | detect heavy graphics in Excel using Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// C# program that loads an Excel workbook with Aspose.Cells, iterates each worksheet, checks the number of shapes, and writes a console warning when the shape count exceeds a defined threshold.
-class HeavyGraphicsChecker
+namespace ShapeCollectionMonitor
 {
-    static void Main()
+    // The sample loads an Excel workbook, iterates through each worksheet, retrieves the Shapes collection, and compares its Count to a predefined threshold (100). It writes a warning to the console when the shape count exceeds the threshold, indicating potential performance issues due to heavy graphics, otherwise it logs an informational message. Errors during processing are caught and displayed.
+    class Program
     {
-        // Define the path to the Excel file
-        string filePath = "input.xlsx";
+        // Threshold for heavy graphics (number of shapes in a worksheet)
+        private const int ShapeCountThreshold = 100;
 
-        // Load the workbook using Aspose.Cells
-        Workbook workbook = new Workbook(filePath);
-
-        // Define the threshold for heavy graphics (number of shapes)
-        int shapeThreshold = 50;
-
-        // Iterate through each worksheet in the workbook
-        foreach (Worksheet sheet in workbook.Worksheets)
+        static void Main(string[] args)
         {
-            // Get the count of shapes in the current worksheet
-            int shapeCount = sheet.Shapes.Count;
-
-            // If the count exceeds the defined threshold, log a warning
-            if (shapeCount > shapeThreshold)
+            // Determine the input workbook path
+            string workbookPath;
+            if (args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
             {
-                Console.WriteLine($"Warning: Worksheet \"{sheet.Name}\" contains {shapeCount} shapes, which exceeds the threshold of {shapeThreshold}. Consider reducing graphics to improve performance.");
+                workbookPath = args[0];
+            }
+            else
+            {
+                Console.WriteLine("Please provide the path to an Excel workbook as the first argument.");
+                return;
+            }
+
+            // Validate the file existence
+            if (!File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Error: The file \"{workbookPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(workbookPath);
+
+                // Iterate through each worksheet
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Access the ShapeCollection of the worksheet
+                    ShapeCollection shapes = sheet.Shapes;
+
+                    // Get the count of shapes
+                    int shapeCount = shapes.Count;
+
+                    // Log a warning if the count exceeds the defined threshold
+                    if (shapeCount > ShapeCountThreshold)
+                    {
+                        Console.WriteLine($"WARNING: Worksheet \"{sheet.Name}\" contains {shapeCount} shapes, which exceeds the threshold of {ShapeCountThreshold}. This may indicate heavy graphics and could affect performance.");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"INFO: Worksheet \"{sheet.Name}\" contains {shapeCount} shapes (within acceptable limits).");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                // Log any unexpected errors
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+                Console.WriteLine($"Stack Trace: {ex.StackTrace}");
             }
         }
-
-        // Optionally, save the workbook if any modifications were made
-        // workbook.Save("output.xlsx");
     }
 }

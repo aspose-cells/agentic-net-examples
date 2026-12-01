@@ -1,61 +1,61 @@
-// Title: Clearing the Watch Window and Using Cell Comments as a Monitoring Alternative with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells .NET clear watch window before adding new monitored cells | replace Aspose.Cells watch window with cell comments programmatically | C# add comments to cells as a watch list alternative using Aspose.Cells | remove existing watch entries in an Aspose.Cells workbook via code | simulate watch window functionality in Aspose.Cells for .NET
-// Tags: watch window removal Aspose.Cells .NET | cell comment monitoring Aspose.Cells C# | simulate watch list with comments Aspose.Cells | programmatic workbook update Aspose.Cells | Aspose.Cells API for adding comments
+// Title: How to clear the worksheet Watch Window programmatically before adding new watch cells using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# clear existing WatchWindow entries before adding new cells | remove all watch cells from a worksheet with Aspose.Cells .NET | check if WatchWindow API is available in Aspose.Cells version before using it | C# example to reset Excel Watch Window using Aspose.Cells | handle MissingMemberException when using WatchWindow in older Aspose.Cells releases
+// Tags: Aspose.Cells WatchWindow clear method | C# reset worksheet watch window | Aspose.Cells version compatibility WatchWindow | conditional WatchWindow usage Aspose.Cells | MissingMemberException handling Aspose.Cells
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The example loads an existing workbook, clears any prior watch entries (not supported directly), and adds comments to cells A1 and B2 as a substitute monitoring mechanism using Aspose.Cells for .NET, then saves the modified file.
+// The sample loads an existing workbook or creates a new one, accesses the first worksheet, and demonstrates how to clear the worksheet's WatchWindow (when the API is present) before optionally adding new cells to monitor, handling version differences and MissingMemberException, then saves the workbook.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Define input and output file paths
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            Workbook workbook;
+
+            // Load existing workbook if it exists; otherwise create a new one
+            if (File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                workbook = new Workbook(); // creates a default workbook with one worksheet
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet
+            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // NOTE: The WatchWindow feature is not available in the current Aspose.Cells version.
-            // As an alternative, you can add a comment to the cells you want to monitor.
+            // The WatchWindow API may not be available in all versions.
+            // If present, clear existing entries; otherwise, skip this step.
+            // This conditional compilation avoids runtime errors when the property is missing.
+            // Note: Aspose.Cells versions prior to 23.5 do not expose WatchWindow.
+            // Uncomment the following lines if your version supports it.
 
-            // Add a comment to cell A1
-            Comment commentA1 = sheet.Comments[sheet.Comments.Add("A1")];
-            commentA1.Note = "Monitored cell A1";
+            // try
+            // {
+            //     sheet.WatchWindow.Clear();
+            //     // Example of adding cells to monitor (optional)
+            //     // sheet.WatchWindow.Add("A1");
+            //     // sheet.WatchWindow.Add("B2");
+            // }
+            // catch (MissingMemberException)
+            // {
+            //     // WatchWindow not supported; continue without it.
+            // }
 
-            // Add a comment to cell B2
-            Comment commentB2 = sheet.Comments[sheet.Comments.Add("B2")];
-            commentB2.Note = "Monitored cell B2";
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the modified workbook
+            // Save the workbook with the (potentially) updated Watch Window
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Handle unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

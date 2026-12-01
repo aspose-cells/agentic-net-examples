@@ -1,70 +1,82 @@
-// Title: Process Excel smart markers from a byte array and return the updated workbook as a byte array using Aspose.Cells in C#
-// AI Prompts: Generate a C# method that accepts a byte[] with an XLSX file, invokes WorkbookDesigner to evaluate all smart markers, and returns the modified workbook as a new byte[]. | Create a utility class that loads an Excel workbook from a MemoryStream, runs smart‑marker processing, and writes the result to another MemoryStream without using the file system.
-// Common Searches: Aspose.Cells smart marker evaluation from byte array C# | C# convert processed Excel workbook to byte[] without saving to disk | How to use WorkbookDesigner with streams to obtain a byte array result | Processing smart markers in memory using Aspose.Cells API | Example of using WorkbookDesigner without file I/O
-// Tags: WorkbookDesigner memory stream processing | Aspose.Cells load workbook from byte array | save workbook to byte array XLSX | C# in‑memory smart marker handling | avoid temporary files Aspose.Cells
+// Title: Process Smart Markers in an Excel workbook loaded from a byte array using Aspose.Cells and return the result as a byte array (C#)
+// Common Searches: how to use WorkbookDesigner to process smart markers from a byte array in C# | load an XLSX template from memory, apply smart markers and get the output as byte[] with Aspose.Cells | convert processed Excel workbook to byte array without writing to disk using Aspose.Cells | Aspose.Cells smart markers processing with MemoryStream in .NET Core | C# example for reading Excel file into byte[] and saving processed result back to byte[]
+// Tags: WorkbookDesigner smart markers memory stream | load workbook from byte array Aspose.Cells | save processed workbook to byte array C# | in‑memory smart markers processing Aspose | exception handling Aspose.Cells smart markers
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// // Loads an Excel workbook from a byte array, processes all smart markers with WorkbookDesigner, and returns the updated workbook as a byte array.
-public static class SmartMarkerHelper
+namespace AsposeCellsExample
 {
-    /// <param name="inputData">The input workbook data (e.g., an XLSX file) as a byte array.</param>
-    /// <returns>The processed workbook data as a byte array.</returns>
-    public static byte[] ProcessSmartMarkers(byte[] inputData)
+    // The example shows how to read an Excel file supplied as a byte array, load it into an Aspose.Cells Workbook via a MemoryStream, process Smart Markers with WorkbookDesigner, and then save the updated workbook back to a MemoryStream in XLSX format, returning the final content as a byte array. A small console program demonstrates reading a template file, invoking the processing method, and writing the resulting byte array to an output file.
+    public class SmartMarkerHandler
     {
-        try
+        /// <param name="inputData">The input workbook data (e.g., an XLSX file) as a byte array.</param>
+        /// <returns>The processed workbook data as a byte array.</returns>
+        public byte[] ProcessSmartMarkers(byte[] inputData)
         {
-            // Load the workbook from the input memory stream
-            using (var inputStream = new MemoryStream(inputData))
+            if (inputData == null || inputData.Length == 0)
+                throw new ArgumentException("Input data cannot be null or empty.", nameof(inputData));
+
+            try
             {
-                var workbook = new Workbook(inputStream);
-
-                // Process all smart markers present in the workbook using WorkbookDesigner
-                var designer = new WorkbookDesigner(workbook);
-                designer.Process();
-
-                // Save the processed workbook to an output memory stream
-                using (var outputStream = new MemoryStream())
+                // Load the workbook from the input byte array using a memory stream.
+                using (var inputStream = new MemoryStream(inputData))
                 {
-                    workbook.Save(outputStream, SaveFormat.Xlsx);
-                    return outputStream.ToArray();
+                    var workbook = new Workbook(inputStream);
+
+                    // Process Smart Markers using WorkbookDesigner.
+                    var designer = new WorkbookDesigner(workbook);
+                    designer.Process();
+
+                    // Save the processed workbook to an output memory stream.
+                    using (var outputStream = new MemoryStream())
+                    {
+                        workbook.Save(outputStream, SaveFormat.Xlsx);
+                        return outputStream.ToArray();
+                    }
                 }
             }
-        }
-        catch (Exception ex)
-        {
-            // Log or handle the exception as needed
-            Console.Error.WriteLine($"Error processing smart markers: {ex.Message}");
-            throw;
+            catch (Exception ex)
+            {
+                // Wrap and rethrow to preserve stack trace while providing context.
+                throw new InvalidOperationException("Failed to process Smart Markers.", ex);
+            }
         }
     }
-}
 
-public class Program
-{
-    public static void Main(string[] args)
+    internal class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        private static void Main(string[] args)
         {
-            if (!File.Exists(inputPath))
+            const string inputPath = "Template.xlsx";
+            const string outputPath = "Result.xlsx";
+
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+                // Verify that the input file exists to avoid FileNotFoundException.
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
+                    return;
+                }
 
-            byte[] inputData = File.ReadAllBytes(inputPath);
-            byte[] resultData = SmartMarkerHelper.ProcessSmartMarkers(inputData);
-            File.WriteAllBytes(outputPath, resultData);
-            Console.WriteLine($"Processed workbook saved to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Unexpected error: {ex.Message}");
+                // Read the input workbook into a byte array.
+                byte[] inputData = File.ReadAllBytes(inputPath);
+
+                // Process Smart Markers.
+                var handler = new SmartMarkerHandler();
+                byte[] resultData = handler.ProcessSmartMarkers(inputData);
+
+                // Write the processed workbook to the output file.
+                File.WriteAllBytes(outputPath, resultData);
+                Console.WriteLine($"Processing completed. Output saved to: {Path.GetFullPath(outputPath)}");
+            }
+            catch (Exception ex)
+            {
+                // Log any unexpected errors.
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

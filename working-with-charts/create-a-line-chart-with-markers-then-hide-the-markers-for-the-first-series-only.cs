@@ -1,83 +1,67 @@
-// Title: Create a line chart with markers and hide the markers for the first series using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that uses Aspose.Cells to add a line chart, enable markers for all series, and then set Marker.Type = MarkerType.None for the first series. | Show how to configure per‑series marker visibility in an Aspose.Cells line chart, keeping markers on later series while removing them from the initial series. | Provide a complete example that creates an Excel workbook, populates data, inserts a line chart with markers, and disables markers only for the first data series.
-// Common Searches: Aspose.Cells C# line chart hide markers for first series | set marker type none for a series in Aspose.Cells line chart | add markers to line chart using Aspose.Cells .NET example | customize per‑series markers in Aspose.Cells chart | Aspose.Cells line chart marker visibility C# tutorial
-// Tags: Aspose.Cells line chart markers | Aspose.Cells hide first series markers | C# Aspose.Cells chart customization | Aspose.Cells marker type none | Aspose.Cells generate Excel line chart
+// Title: Create a line chart with data markers and hide the markers for the first series using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# hide markers for only the first series in a line chart | set marker style to none for a specific series in an Aspose.Cells line chart | add line chart with data markers and customize second series markers in C# | how to configure chart series markers in an Aspose.Cells workbook | generate Excel line chart with markers and hide them for one series using Aspose.Cells
+// Tags: line chart hide first series markers Aspose.Cells | set chart series marker style none C# | add line chart with data markers Aspose.Cells | customize second series marker color and size Aspose.Cells | save workbook as xlsx Aspose.Cells | configure chart title and axis titles Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using System.Drawing;
 
-// The example creates a new workbook, fills it with sample data for two series, adds a line chart, demonstrates how to enable markers for all series and then disables markers only for the first series by setting Marker.Type to None, and saves the file as LineChartWithMarkers.xlsx.
-class Program
+namespace AsposeCellsLineChartExample
 {
-    static void Main()
+    // The example creates a new workbook, populates sample data, adds a LineWithDataMarkers chart, assigns category data, adds two series, hides markers for the first series by setting MarkerStyle to None, customizes the second series markers (circle, size 8, blue), sets chart and axis titles, and saves the workbook as an .xlsx file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
             // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate sample data for two series
-            sheet.Cells["A1"].PutValue("Month");
-            sheet.Cells["B1"].PutValue("Series1");
-            sheet.Cells["C1"].PutValue("Series2");
+            // Populate sample data
+            // Column A: Categories (X‑axis)
+            // Column B: Series 1 values
+            // Column C: Series 2 values
+            sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["B1"].PutValue("Series 1");
+            sheet.Cells["C1"].PutValue("Series 2");
 
-            sheet.Cells["A2"].PutValue("Jan");
-            sheet.Cells["A3"].PutValue("Feb");
-            sheet.Cells["A4"].PutValue("Mar");
+            for (int i = 2; i <= 6; i++)
+            {
+                sheet.Cells[$"A{i}"].PutValue($"Item {i - 1}");
+                sheet.Cells[$"B{i}"].PutValue(i * 10);      // Series 1 data
+                sheet.Cells[$"C{i}"].PutValue(i * 12 + 5); // Series 2 data
+            }
 
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["B4"].PutValue(30);
-
-            sheet.Cells["C2"].PutValue(15);
-            sheet.Cells["C3"].PutValue(25);
-            sheet.Cells["C4"].PutValue(35);
-
-            // Add a line chart
-            int chartIndex = sheet.Charts.Add(ChartType.Line, 5, 0, 20, 10);
+            // Add a line chart with data markers
+            int chartIndex = sheet.Charts.Add(ChartType.LineWithDataMarkers, 8, 0, 25, 10);
             Chart chart = sheet.Charts[chartIndex];
 
-            // Set the data range for the chart (including categories)
-            chart.NSeries.Add("B2:C4", true);
+            // Set the category (X‑axis) data for the chart
+            chart.NSeries.CategoryData = "A2:A6";
 
-            // NOTE: In some Aspose.Cells versions the Marker properties are not exposed.
-            // If available, you can enable markers like this:
-            // foreach (var series in chart.NSeries)
-            // {
-            //     series.Marker.Type = MarkerType.Circle;
-            //     series.Marker.Size = 5;
-            // }
-            // // Hide markers for the first series
-            // if (chart.NSeries.Count > 0)
-            // {
-            //     chart.NSeries[0].Marker.Type = MarkerType.None;
-            // }
+            // Add the first series (Series 1)
+            int series1Idx = chart.NSeries.Add("B2:B6", false);
+            // Hide markers for the first series
+            chart.NSeries[series1Idx].Marker.MarkerStyle = ChartMarkerType.None;
 
-            // Determine output path and ensure directory exists
-            string outputPath = "LineChartWithMarkers.xlsx";
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+            // Add the second series (Series 2)
+            int series2Idx = chart.NSeries.Add("C2:C6", false);
+            // Keep default markers (automatic) or customize if desired
+            chart.NSeries[series2Idx].Marker.MarkerStyle = ChartMarkerType.Circle;
+            chart.NSeries[series2Idx].Marker.MarkerSize = 8;
+            chart.NSeries[series2Idx].Marker.ForegroundColor = Color.Blue;
 
-            // Save the workbook to a file
-            try
-            {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-            }
-            catch (Exception saveEx)
-            {
-                Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Optional: set chart title and axis titles
+            chart.Title.Text = "Line Chart – First Series Markers Hidden";
+            chart.CategoryAxis.Title.Text = "Category";
+            chart.ValueAxis.Title.Text = "Value";
+
+            // Save the workbook
+            string outputPath = "LineChartHideFirstSeriesMarkers.xlsx";
+            workbook.Save(outputPath);
+
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
     }
 }

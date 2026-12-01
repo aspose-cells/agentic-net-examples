@@ -1,61 +1,99 @@
-// Title: C# utility to prepend missing leading '=' to Excel formulas using Aspose.Cells
-// Common Searches: C# Aspose.Cells add missing equal sign to cell formulas in an existing workbook | how to fix formulas without leading '=' in Excel files with Aspose.Cells .NET | scan all worksheets and prepend '=' to formulas that lack it using Aspose.Cells | bulk correct Excel formulas missing '=' with Aspose.Cells in a console application | automate formula normalization for Excel workbooks using Aspose.Cells library
-// Tags: prepend missing equal sign to Excel formulas Aspose.Cells | detect formulas lacking leading '=' .NET | bulk update cell formulas Aspose.Cells C# | iterate worksheets and cells Aspose.Cells | normalize Excel formula syntax programmatically
+// Title: C# utility that scans an Excel workbook and automatically prefixes missing leading '=' to formula text using Aspose.Cells
+// Common Searches: C# code to add a leading equal sign to Excel formula strings using Aspose.Cells | how to batch fix missing '=' in Excel formulas with Aspose.Cells .NET | scan all worksheets and convert text that looks like a formula into a real formula in C# | regex pattern to detect Excel function syntax and prepend '=' via Aspose.Cells | automate correction of formula cells lacking '=' in .xlsx files with Aspose.Cells
+// Tags: batch prepend equal sign to Excel formulas Aspose.Cells | detect formula-like text with regex in .xlsx using C# | convert string cells to formulas Aspose.Cells .NET | iterate worksheets and cells to fix missing '=' Aspose.Cells | automated Excel formula correction utility C#
 
-using Aspose.Cells;
 using System;
+using System.IO;
+using System.Text.RegularExpressions;
+using Aspose.Cells;
 
-// The example loads a workbook, iterates through each worksheet's used range, checks each cell's Formula property, and if the formula does not start with '=', it prefixes the missing equal sign before saving the corrected workbook.
-class FormulaFixer
+namespace AsposeCellsUtilities
 {
-    static void Main(string[] args)
+    // Loads a workbook, iterates through every worksheet and used cell, identifies string cells that match a function‑style pattern but lack a leading '=', prefixes the '=', assigns the value as a formula, and saves the corrected workbook to the specified output path.
+    public static class FormulaFixer
     {
-        // Expect input and output file paths as arguments
-        if (args.Length < 2)
+        /// <param name="inputPath">Path to the source workbook.</param>
+        /// <param name="outputPath">Path where the corrected workbook will be saved.</param>
+        public static void FixMissingEqualSign(string inputPath, string outputPath)
         {
-            Console.WriteLine("Usage: FormulaFixer <input.xlsx> <output.xlsx>");
-            return;
-        }
+            // Load the workbook (provided load rule)
+            Workbook workbook = new Workbook(inputPath);
 
-        string inputPath = args[0];
-        string outputPath = args[1];
+            // Regular expression to identify text that looks like a formula (e.g., SUM(A1:B2))
+            // It matches a function name followed by parentheses.
+            Regex formulaPattern = new Regex(@"^[A-Za-z_][A-Za-z0-9_]*\s*\(.*\)$", RegexOptions.Compiled);
 
-        // Load the workbook
-        Workbook workbook = new Workbook(inputPath);
-
-        // Process each worksheet
-        foreach (Worksheet sheet in workbook.Worksheets)
-        {
-            Cells cells = sheet.Cells;
-
-            // Determine the used range to avoid scanning empty rows/columns
-            int maxRow = cells.MaxDataRow;
-            int maxCol = cells.MaxDataColumn;
-
-            for (int row = 0; row <= maxRow; row++)
+            // Iterate through all worksheets
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                for (int col = 0; col <= maxCol; col++)
+                // Iterate through all used cells in the worksheet
+                foreach (Cell cell in sheet.Cells)
                 {
-                    Cell cell = cells[row, col];
-
-                    // Skip cells without a formula
-                    if (cell == null || string.IsNullOrEmpty(cell.Formula))
-                        continue;
-
-                    string formula = cell.Formula;
-
-                    // If the formula does not start with '=', it is missing the leading equal sign
-                    if (!formula.StartsWith("="))
+                    // Process only string cells
+                    if (cell.Type == CellValueType.IsString)
                     {
-                        // Prefix the missing '=' and assign back as a proper formula
-                        cell.Formula = "=" + formula;
+                        string text = cell.StringValue;
+
+                        // Skip if the text already starts with '='
+                        if (text.StartsWith("="))
+                            continue;
+
+                        // If the text matches the formula pattern, treat it as a missing‑equal formula
+                        if (formulaPattern.IsMatch(text))
+                        {
+                            // Prefix the missing equal sign and assign as a formula
+                            cell.Formula = "=" + text;
+                        }
                     }
                 }
             }
+
+            // Save the corrected workbook (provided save rule)
+            workbook.Save(outputPath);
         }
 
-        // Save the corrected workbook
-        workbook.Save(outputPath);
-        Console.WriteLine($"Workbook saved to {outputPath}");
+        // Entry point for the console application
+        public static void Main(string[] args)
+        {
+            try
+            {
+                string inputFile;
+                string outputFile;
+
+                if (args.Length >= 2)
+                {
+                    inputFile = args[0];
+                    outputFile = args[1];
+                }
+                else
+                {
+                    // Default sample paths – adjust as needed
+                    inputFile = @"C:\Temp\Sample.xlsx";
+                    outputFile = @"C:\Temp\Sample_Fixed.xlsx";
+                }
+
+                // Verify that the input file exists
+                if (!File.Exists(inputFile))
+                {
+                    Console.WriteLine($"Error: Input file not found – {inputFile}");
+                    return;
+                }
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputFile);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Perform the formula fix
+                FixMissingEqualSign(inputFile, outputFile);
+                Console.WriteLine("Formula correction completed successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
+        }
     }
 }

@@ -1,22 +1,26 @@
-// Title: How to get a worksheet by zero‑based index and assign it to a variable with Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that accesses the first worksheet of a Workbook using its zero‑based index and stores it in a Worksheet variable. | Show an example of renaming a worksheet after retrieving it by numeric index with Aspose.Cells. | Explain how to loop through a workbook’s Worksheets collection by index positions in C#.
-// Common Searches: Aspose.Cells C# retrieve worksheet at index 0 | how to assign worksheet to variable using Aspose.Cells .NET | rename first sheet after accessing by numeric index in Aspose.Cells | C# get worksheet from workbook by zero based index Aspose.Cells | access worksheet collection by index position Aspose.Cells .NET
-// Tags: worksheet index access Aspose.Cells | assign worksheet variable C# | rename worksheet after index retrieval | Aspose.Cells workbook worksheets collection | zero based worksheet indexing .NET
+// Title: Access a worksheet by its zero‑based index and assign it to a variable with Aspose.Cells for C#
+// Common Searches: Aspose.Cells C# get worksheet by index from workbook | retrieve worksheet using zero based index Aspose.Cells C# example | how to assign a worksheet object to a variable in Aspose.Cells | C# Aspose.Cells access first sheet by position | using Worksheets collection index to reference sheet in Aspose.Cells
+// Tags: workbook Worksheets collection access Aspose.Cells C# | assign worksheet variable Aspose.Cells C# | modify worksheet name property Aspose.Cells | save workbook after sheet changes Aspose.Cells | zero‑based sheet indexing Aspose.Cells C#
 
+using System;
 using Aspose.Cells;
 
-// Creates a new Workbook, accesses the first worksheet via its zero‑based index, assigns it to a Worksheet variable, and renames it to "FirstSheet".
+// The example creates (or loads) a Workbook, accesses the first worksheet via its zero‑based index using the Worksheets collection, assigns the Worksheet to a variable, optionally changes its Name, and saves the workbook.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook (you could also load an existing file)
-        Workbook workbook = new Workbook();
+        // Create a new workbook (or load an existing one)
+        Workbook workbook = new Workbook(); // creates an empty workbook
 
-        // Access the worksheet at zero‑based index 0 and assign it to a variable
-        Worksheet worksheet = workbook.Worksheets[0];
+        // Access the first worksheet by its zero‑based index (0)
+        int sheetIndex = 0;
+        Worksheet worksheet = workbook.Worksheets[sheetIndex];
 
-        // Example usage: rename the worksheet
+        // Example: set the name of the accessed worksheet
         worksheet.Name = "FirstSheet";
+
+        // Save the workbook to verify changes (optional)
+        workbook.Save("Result.xlsx");
     }
 }

@@ -1,32 +1,66 @@
-// Title: Convert a macro‑enabled XLSM workbook to PDF/A‑2a with embedded images using Aspose.Cells for .NET
-// Common Searches: c# aspose.cells convert xlsm to pdfa-2a preserving all images | how to export macro enabled Excel file to PDF/A‑2a with Aspose.Cells | Aspose.Cells PDF/A‑2a compliance for workbooks containing images | save xlsm as PDF/A‑2a in .NET while keeping embedded pictures | set PdfSaveOptions compliance to PdfA2a in C# Aspose.Cells example
-// Tags: xlsm to pdfa2a conversion aspnet | aspose.cells pdfsaveoptions compliance pdfa2a | embed images in pdfa2a export aspnet | macro enabled workbook pdfa2a conversion | preserve excel images during pdf export c#
+// Title: Convert a macro‑enabled XLSM workbook to PDF/A‑2a with Aspose.Cells for .NET while keeping all embedded images
+// Common Searches: Aspose.Cells C# convert XLSM to PDF/A-2a preserving pictures | How to export a macro-enabled Excel file to PDF/A-2a using Aspose.Cells .NET | Save XLSM workbook as PDF/A-2a with embedded images using Aspose.Cells | C# code to generate PDF/A-2a from XLSM with Aspose.Cells PdfSaveOptions | Aspose.Cells PDF/A-2a compliance for Excel files that contain images
+// Tags: XLSM to PDF/A-2a conversion Aspose.Cells | PdfSaveOptions PdfA2a compliance C# | retain embedded pictures during PDF export Aspose.Cells | macro-enabled Excel PDF/A conversion .NET | Aspose.Cells image rendering in PDF/A output
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The example loads a macro‑enabled XLSM workbook, configures PdfSaveOptions.Compliance to PdfA2a (which automatically embeds all images), and saves the workbook as a PDF/A‑2a file using Aspose.Cells for .NET.
-class Program
+namespace AsposeCellsPdfAConversion
 {
-    static void Main()
+    // Loads a macro‑enabled XLSM workbook with Aspose.Cells, configures PdfSaveOptions.Compliance to PdfA2a for PDF/A‑2a compliance, and saves it as a PDF while retaining all embedded images; macros are ignored during the conversion.
+    class Program
     {
-        // Load the source XLSM workbook (macro-enabled Excel file)
-        Workbook workbook = new Workbook("input.xlsm");
-
-        // Configure PDF save options for PDF/A‑2a compliance
-        PdfSaveOptions pdfOptions = new PdfSaveOptions
+        static void Main(string[] args)
         {
-            // Set the PDF/A compliance level to PDF/A‑2a
-            Compliance = PdfCompliance.PdfA2a,
+            // Determine input XLSM file path
+            string inputPath;
+            if (args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
+            {
+                inputPath = args[0];
+            }
+            else
+            {
+                // Default sample file name (ensure this file exists in the executable directory)
+                inputPath = "sample.xlsm";
+            }
 
-            // Ensure that all images are embedded in the PDF (default behavior)
-            // No additional setting required; Aspose.Cells embeds images automatically.
-            // Optionally, you can control image resolution if needed:
-            // ImageResolution = 300
-        };
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.Error.WriteLine($"Error: The input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-        // Save the workbook as a PDF/A‑2a file while preserving embedded images
-        workbook.Save("output.pdf", pdfOptions);
+            // Prepare output PDF file path (same folder, same base name, .pdf extension)
+            string outputPath = Path.ChangeExtension(inputPath, ".pdf");
+
+            try
+            {
+                // Load the XLSM workbook (macros are ignored during conversion)
+                Workbook workbook = new Workbook(inputPath);
+
+                // Configure PDF save options for PDF/A‑2a compliance
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Set PDF/A‑2a compliance
+                    Compliance = PdfCompliance.PdfA2a
+
+                    // Additional options can be set here if needed, e.g. OnePagePerSheet = false
+                };
+
+                // Save the workbook as PDF/A‑2a
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"Conversion successful. PDF/A‑2a file saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred during conversion:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

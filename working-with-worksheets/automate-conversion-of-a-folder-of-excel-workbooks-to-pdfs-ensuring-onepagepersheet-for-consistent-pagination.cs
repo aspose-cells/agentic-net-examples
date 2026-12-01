@@ -1,65 +1,62 @@
-// Title: Convert all Excel files in a folder to PDF with one page per sheet using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells batch convert Excel files in a directory to PDF with one page per sheet | How to export multiple .xlsx workbooks to PDF using Aspose.Cells while preserving sheet pagination | Aspose.Cells PdfSaveOptions OnePagePerSheet example for processing a folder of workbooks in .NET | Automate conversion of .xls, .xlsx, .xlsm, and .xlsb files to PDF in C# | Save each worksheet as a separate PDF page using Aspose.Cells C#
-// Tags: batch Excel to PDF conversion Aspose.Cells | PdfSaveOptions pagination control | folder enumeration of Excel workbooks C# | convert .xls .xlsx .xlsm .xlsb to PDF | non‑recursive directory scan C#
+// Title: Convert a folder of Excel workbooks to PDF with one page per sheet using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells batch convert all Excel files in a directory to PDF with one page per worksheet | How to save multiple .xls and .xlsx workbooks as PDFs using PdfSaveOptions.OnePagePerSheet in .NET | Automate folder‑wide Excel to PDF conversion with Aspose.Cells and preserve single‑sheet pagination | Aspose.Cells code to export every workbook in a folder to PDF with one‑page‑per‑sheet layout | Convert Excel files to PDF in bulk using Aspose.Cells PDFSaveOptions in a console application
+// Tags: Aspose.Cells batch Excel to PDF conversion | PdfSaveOptions OnePagePerSheet setting | C# directory processing of Excel workbooks | export multiple workbooks as PDF Aspose.Cells | automated Excel to PDF conversion .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-namespace ExcelToPdfBatch
+// The console program scans a specified input folder for .xls and .xlsx files, creates the output folder if it does not exist, loads each workbook with Aspose.Cells, applies PdfSaveOptions with OnePagePerSheet set to true, and saves each workbook as a PDF using the same base name. It logs each conversion and handles any errors, enabling bulk conversion of Excel workbooks to PDFs with consistent one‑page‑per‑sheet pagination.
+class ExcelToPdfConverter
 {
-    // The program scans a specified input folder for .xls, .xlsx, .xlsm, and .xlsb files, loads each workbook with Aspose.Cells, and saves it as a PDF in an output folder using PdfSaveOptions configured with OnePagePerSheet = true, ensuring each worksheet appears on a single PDF page.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        // Input folder containing Excel workbooks
+        string inputFolder = @"C:\InputExcelFiles";
+        // Output folder for generated PDFs
+        string outputFolder = @"C:\OutputPdfFiles";
+
+        // Ensure the output directory exists
+        if (!Directory.Exists(outputFolder))
         {
-            // Define source folder containing Excel files and destination folder for PDFs
-            string sourceFolder = @"C:\InputExcelFiles";
-            string outputFolder = @"C:\OutputPdfFiles";
-
-            // Ensure the output directory exists
-            if (!Directory.Exists(outputFolder))
-                Directory.CreateDirectory(outputFolder);
-
-            // Perform the conversion
-            ConvertFolderToPdf(sourceFolder, outputFolder);
-
-            Console.WriteLine("Conversion completed.");
+            Directory.CreateDirectory(outputFolder);
         }
 
-        /// <param name="sourceFolder">Folder containing Excel files.</param>
-        /// <param name="outputFolder">Folder where PDF files will be saved.</param>
-        static void ConvertFolderToPdf(string sourceFolder, string outputFolder)
+        // Get all Excel files in the input folder (supports .xls and .xlsx)
+        string[] excelFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
+        foreach (string filePath in excelFiles)
         {
-            // Define supported Excel extensions
-            string[] extensions = new[] { "*.xls", "*.xlsx", "*.xlsm", "*.xlsb" };
+            string extension = Path.GetExtension(filePath).ToLowerInvariant();
+            if (extension != ".xls" && extension != ".xlsx")
+                continue; // Skip non‑Excel files
 
-            // Gather all Excel files from the source folder (non‑recursive)
-            var excelFiles = new System.Collections.Generic.List<string>();
-            foreach (var ext in extensions)
+            try
             {
-                excelFiles.AddRange(Directory.GetFiles(sourceFolder, ext, SearchOption.TopDirectoryOnly));
-            }
+                // Load the workbook
+                Workbook workbook = new Workbook(filePath);
 
-            // Configure PDF save options to force one page per sheet
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
-            {
-                OnePagePerSheet = true
-            };
+                // Configure PDF save options to force one page per worksheet
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    OnePagePerSheet = true
+                };
 
-            // Process each Excel file
-            foreach (string excelPath in excelFiles)
-            {
-                // Load the workbook using Aspose.Cells
-                Workbook workbook = new Workbook(excelPath);
-
-                // Build the output PDF file name (same base name, .pdf extension)
-                string pdfFileName = Path.GetFileNameWithoutExtension(excelPath) + ".pdf";
+                // Determine output PDF file name
+                string pdfFileName = Path.GetFileNameWithoutExtension(filePath) + ".pdf";
                 string pdfPath = Path.Combine(outputFolder, pdfFileName);
 
                 // Save the workbook as PDF with the specified options
                 workbook.Save(pdfPath, pdfOptions);
+
+                Console.WriteLine($"Converted: {Path.GetFileName(filePath)} -> {pdfFileName}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
             }
         }
+
+        Console.WriteLine("Conversion process completed.");
     }
 }

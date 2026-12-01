@@ -1,44 +1,43 @@
-// Title: Freeze rows and columns in an Excel worksheet and write the workbook to a MemoryStream using Aspose.Cells for .NET
-// AI Prompts: Freeze the first two rows and three columns of a worksheet, then save the workbook as an Xlsx stream with Aspose.Cells. | Update the example to accept variable row and column counts for FreezePanes and output the resulting workbook to a MemoryStream.
-// Common Searches: Aspose.Cells how to freeze specific rows and columns and get a memory stream | C# save Excel workbook to MemoryStream after applying FreezePanes with Aspose.Cells | example of using FreezePanes method and streaming the workbook in .NET
-// Tags: Aspose.Cells FreezePanes usage | freeze rows columns Aspose.Cells .NET | save workbook to MemoryStream Aspose.Cells | export frozen worksheet to Xlsx stream | dynamic FreezePanes parameters C#
+// Title: Freeze the first row and column of a worksheet and save the workbook to a MemoryStream with Aspose.Cells for .NET (C#)
+// Common Searches: C# code to freeze top row and left column using Aspose.Cells | How to export an Aspose.Cells workbook to a MemoryStream as XLSX | Aspose.Cells FreezePanes example for .NET developers | Saving Excel file to stream instead of disk with Aspose.Cells C# | Write Excel workbook to byte array using Aspose.Cells memory stream
+// Tags: Aspose.Cells freeze panes C# | write workbook to MemoryStream Aspose.Cells | export XLSX to stream .NET | freeze first row and column Aspose.Cells | Aspose.Cells in-memory Excel generation
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Demonstrates creating a new workbook, freezing the first two rows and three columns on the first worksheet using FreezePanes, and saving the workbook into a MemoryStream in Xlsx format with Aspose.Cells for .NET.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The sample creates a new Workbook, accesses its first Worksheet, freezes the first row and column with FreezePanes(1,1,1,1), and then saves the workbook as an XLSX file into a MemoryStream for in‑memory processing.
+    class Program
     {
-        try
+        static void Main()
         {
-            // Create a new workbook
-            using (var workbook = new Workbook())
+            try
             {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
+
                 // Access the first worksheet
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // Freeze the first 2 rows and the first 3 columns
-                // row = 2 (first row after frozen rows), column = 3 (first column after frozen columns)
-                // totalRows = 2, totalColumns = 3 specify how many rows/columns to freeze
-                sheet.FreezePanes(2, 3, 2, 3);
+                // Freeze the first row and the first column.
+                // FreezePanes(row, column, totalRows, totalColumns) uses zero‑based indices.
+                // row = 1, column = 1 -> split after the first row/column.
+                // totalRows = 1, totalColumns = 1 -> freeze that first row and column.
+                sheet.FreezePanes(1, 1, 1, 1);
 
                 // Save the workbook to a memory stream
-                using (var memoryStream = new MemoryStream())
+                using (MemoryStream ms = new MemoryStream())
                 {
-                    workbook.Save(memoryStream, SaveFormat.Xlsx);
-                    memoryStream.Position = 0;
-
-                    // Example: write to a file (optional)
-                    // File.WriteAllBytes("output.xlsx", memoryStream.ToArray());
+                    workbook.Save(ms, SaveFormat.Xlsx);
+                    // The MemoryStream now contains the XLSX file data.
                 }
             }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

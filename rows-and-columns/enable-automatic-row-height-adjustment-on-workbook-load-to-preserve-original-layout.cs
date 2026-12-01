@@ -1,35 +1,45 @@
-// Title: Automatically auto‑fit row heights for every worksheet when loading an Excel workbook using Aspose.Cells for .NET
-// AI Prompts: Load an .xlsx file with Aspose.Cells, loop through each worksheet, and invoke Worksheet.AutoFitRows to automatically adjust row heights based on cell content. | Use Cells.MaxDataRow to find the last populated row in a sheet, then call AutoFitRows from the first row to that row to keep the original layout intact. | After auto‑fitting rows on all worksheets, save the workbook to a new file while preserving formatting and layout.
-// Common Searches: how to auto‑fit row heights for all sheets when opening an Excel file with Aspose.Cells C# | Aspose.Cells auto adjust row height after loading workbook .NET | preserve original Excel layout by auto‑sizing rows programmatically in C#
-// Tags: Worksheet.AutoFitRows Aspose.Cells .NET | auto‑fit rows after workbook load | adjust row heights based on cell content C# | preserve Excel layout Aspose.Cells | iterate all worksheets auto‑fit rows
+// Title: Auto‑fit all rows on workbook load with Aspose.Cells for .NET to keep original layout
+// Common Searches: C# Aspose.Cells auto fit rows after opening an existing Excel workbook | How to preserve row height formatting when loading an XLSX file using Aspose.Cells | Automatically adjust row heights for each worksheet on workbook load in .NET | Aspose.Cells iterate worksheets and call AutoFitRows on load | Load Excel file and auto‑size rows programmatically with Aspose.Cells C#
+// Tags: Aspose.Cells AutoFitRows method | row height auto‑adjustment on workbook load | preserve Excel row height layout with Aspose.Cells | C# iterate worksheets for row sizing | load XLSX and apply row height scaling Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, iterates through each worksheet, determines the last row containing data, applies Worksheet.AutoFitRows to automatically adjust row heights from the first row to the last populated row, and saves the workbook with the updated layout.
+// The example checks for the input XLSX file, loads it into an Aspose.Cells Workbook, loops through each worksheet calling AutoFitRows() to automatically adjust row heights, and then saves the modified workbook, handling any exceptions that may occur.
 class Program
 {
     static void Main()
     {
-        // Load the workbook from a file
-        Workbook workbook = new Workbook("input.xlsx");
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
 
-        // Iterate through all worksheets in the workbook
-        foreach (Worksheet sheet in workbook.Worksheets)
+        try
         {
-            // Determine the last row that contains data
-            int lastDataRow = sheet.Cells.MaxDataRow;
-
-            // If there is at least one row with data, auto‑fit the row heights
-            if (lastDataRow >= 0)
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                // AutoFitRows(startRow, totalRows)
-                // startRow = 0 (first row), totalRows = lastDataRow + 1 (to include the last row)
-                sheet.AutoFitRows(0, lastDataRow + 1);
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
             }
-        }
 
-        // Save the workbook after adjusting row heights
-        workbook.Save("output.xlsx");
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Auto‑fit rows for each worksheet to adjust row heights
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                sheet.AutoFitRows();
+            }
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            // Handle any runtime errors gracefully
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

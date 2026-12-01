@@ -1,76 +1,99 @@
-// Title: Export each worksheet of an Excel workbook to separate HTML files using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an .xlsx workbook with Aspose.Cells, iterates through all worksheets, and saves each one as an individual .html file using HtmlSaveOptions with ExportActiveWorksheetOnly enabled. | Demonstrate how to configure HtmlSaveOptions to turn off Base64 image embedding and to export only the active worksheet when converting Excel to HTML. | Write a C# loop that sets each worksheet as the active sheet, builds a unique HTML filename from the sheet name, and writes the file to a specified output folder.
-// Common Searches: Aspose.Cells .NET export each worksheet to its own HTML file | How to save Excel sheets as separate HTML pages using C# | HtmlSaveOptions ExportActiveWorksheetOnly example Aspose.Cells | Disable Base64 images when exporting Excel to HTML with Aspose.Cells | Create output folder and save multiple HTML files from a workbook using Aspose.Cells
-// Tags: Aspose.Cells export worksheet to HTML | HtmlSaveOptions ExportActiveWorksheetOnly | Aspose.Cells disable Base64 image export | C# save Excel sheets as individual HTML files | Aspose.Cells output directory for HTML exports
+// Title: Export each worksheet of an Excel workbook to individual HTML files with Aspose.Cells using a custom IStreamProvider (C#)
+// Common Searches: C# Aspose.Cells export single worksheet to HTML using ExportActiveWorksheetOnly | How to save Excel worksheets as separate HTML files with resource folders in Aspose.Cells | Implement custom IStreamProvider for HTML resources when converting Excel to HTML in .NET | Aspose.Cells generate per‑sheet HTML output with images and CSS saved to folder | MemoryStream based HTML export for each sheet using Aspose.Cells C# example
+// Tags: ExportActiveWorksheetOnly HtmlSaveOptions | custom IStreamProvider Aspose.Cells | per‑sheet HTML export C# | Excel to HTML resource folder Aspose | worksheet HTML generation Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-namespace ExcelToHtmlSeparateSheets
+// The sample loads an Excel workbook, iterates through its worksheets, activates each one, and uses HtmlSaveOptions with ExportActiveWorksheetOnly set to true together with a custom FileStreamProvider that creates a dedicated resources folder for the sheet. Each worksheet is saved to a MemoryStream and written to a .html file named after the sheet, while embedded resources such as images and CSS are stored in the corresponding folder.
+class Program
 {
-    // The program loads an Excel workbook with Aspose.Cells, iterates over each worksheet, sets it as the active sheet, and saves it as a separate HTML file using HtmlSaveOptions configured to export only the active worksheet and to write images as external files.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            const string inputFile = "input.xlsx";
+
+            // Verify that the input workbook exists to avoid FileNotFoundException
+            if (!File.Exists(inputFile))
             {
-                // Path to the source Excel file.
-                string excelPath = @"C:\Input\SampleWorkbook.xlsx";
-
-                // Verify that the Excel file exists.
-                if (!File.Exists(excelPath))
-                {
-                    Console.WriteLine($"Error: Excel file not found at '{excelPath}'.");
-                    return;
-                }
-
-                // Folder where separate HTML files will be saved.
-                string htmlOutputFolder = @"C:\Output\HtmlSheets";
-
-                // Ensure the output directory exists.
-                Directory.CreateDirectory(htmlOutputFolder);
-
-                // Load the workbook.
-                using (Workbook workbook = new Workbook(excelPath))
-                {
-                    // Configure HTML save options.
-                    HtmlSaveOptions htmlOptions = new HtmlSaveOptions
-                    {
-                        // Export only the active worksheet each time.
-                        ExportActiveWorksheetOnly = true,
-                        // Do not embed images; they will be saved as separate files.
-                        ExportImagesAsBase64 = false
-                    };
-
-                    // Iterate through each worksheet and save it as an individual HTML file.
-                    foreach (Worksheet sheet in workbook.Worksheets)
-                    {
-                        try
-                        {
-                            // Set the active worksheet index.
-                            workbook.Worksheets.ActiveSheetIndex = sheet.Index;
-
-                            // Build the HTML file path for this worksheet.
-                            string htmlFilePath = Path.Combine(htmlOutputFolder, $"{sheet.Name}.html");
-
-                            // Save the active worksheet to the specified HTML file using the options.
-                            workbook.Save(htmlFilePath, htmlOptions);
-                        }
-                        catch (Exception exSheet)
-                        {
-                            Console.WriteLine($"Failed to export sheet '{sheet.Name}': {exSheet.Message}");
-                        }
-                    }
-                }
-
-                Console.WriteLine("Export completed. HTML files are located in: " + htmlOutputFolder);
+                Console.WriteLine($"Error: The file '{inputFile}' was not found.");
+                return;
             }
-            catch (Exception ex)
+
+            // Load the Excel workbook
+            Workbook workbook = new Workbook(inputFile);
+
+            // Iterate through each worksheet and export it as a separate HTML file
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                Console.WriteLine("An error occurred during export: " + ex.Message);
+                // Activate the current worksheet so ExportActiveWorksheetOnly works correctly
+                workbook.Worksheets.ActiveSheetIndex = sheet.Index;
+
+                // Configure HTML save options with a custom stream provider for resources
+                HtmlSaveOptions options = new HtmlSaveOptions
+                {
+                    ExportActiveWorksheetOnly = true,
+                    StreamProvider = new FileStreamProvider(sheet.Name)
+                };
+
+                // Save the worksheet HTML into a memory stream
+                using (MemoryStream htmlStream = new MemoryStream())
+                {
+                    workbook.Save(htmlStream, options);
+                    htmlStream.Position = 0; // Reset stream position for reading
+
+                    // Write the HTML content to a file named after the worksheet
+                    string htmlFileName = $"{sheet.Name}.html";
+                    File.WriteAllText(htmlFileName, new StreamReader(htmlStream).ReadToEnd());
+                }
             }
+
+            Console.WriteLine("HTML files generated successfully.");
         }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
+    }
+}
+
+// Custom stream provider that writes embedded resources to a folder specific to each worksheet
+class FileStreamProvider : IStreamProvider
+{
+    private readonly string _resourceFolder;
+
+    public FileStreamProvider(string sheetName)
+    {
+        // Create a folder to store resources for this worksheet (e.g., images, CSS)
+        _resourceFolder = $"{sheetName}_resources";
+        Directory.CreateDirectory(_resourceFolder);
+    }
+
+    // Called by Aspose.Cells when it needs a stream for a resource file
+    public Stream GetStream(string fileName, StreamProviderOptions options)
+    {
+        string fullPath = Path.Combine(_resourceFolder, fileName);
+        return new FileStream(fullPath, FileMode.Create, FileAccess.Write);
+    }
+
+    // Called after the resource has been written; no additional cleanup needed here
+    public void CloseStream(string fileName, StreamProviderOptions options)
+    {
+        // No action required
+    }
+
+    // Optional initialization method; not needed for this implementation
+    public void InitStream(StreamProviderOptions options)
+    {
+        // No action required
+    }
+
+    // Optional cleanup method; not needed for this implementation
+    public void CloseStream(StreamProviderOptions options)
+    {
+        // No action required
     }
 }

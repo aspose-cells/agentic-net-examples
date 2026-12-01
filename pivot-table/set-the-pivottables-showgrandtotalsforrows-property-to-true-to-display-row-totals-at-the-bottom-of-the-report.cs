@@ -1,76 +1,61 @@
-// Title: Enable row grand totals in an Excel PivotTable using Aspose.Cells for .NET (C#)
-// Common Searches: how to enable row grand totals in an Excel PivotTable using Aspose.Cells C# | Aspose.Cells C# set RowGrandTotals property for existing PivotTable | programmatically display row totals at the bottom of a PivotTable with .NET
-// Tags: Aspose.Cells enable row grand totals | C# PivotTable RowGrandTotals API | modify existing Excel workbook PivotTable | reflection based property setting Aspose.Cells | Excel PivotTable totals configuration .NET
+// Title: Set ShowRowGrandTotals = true on an existing PivotTable using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# enable row grand totals for a pivot table | set ShowRowGrandTotals property on an existing Excel pivot using Aspose | display row totals at the bottom of a pivot report with Aspose.Cells .NET | how to turn on row grand totals in a loaded workbook pivot via C#
+// Tags: Aspose.Cells pivot grand total flag | C# modify pivot table settings | Excel workbook pivot configuration Aspose | programmatic pivot table update .NET | Aspose.Cells workbook save after pivot change
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;
+using Aspose.Cells.Pivot; // Required for PivotTable class
 
-// The example loads an existing Excel workbook, checks for a PivotTable on the first worksheet, and uses reflection to set the PivotTable's RowGrandTotals (ShowGrandTotalsForRows) property to true when available, then saves the updated file.
-class Program
+namespace AsposeCellsExamples
 {
-    static void Main()
+    // The example loads an Excel workbook, verifies a PivotTable exists on the first worksheet, sets its ShowRowGrandTotals property to true so row grand totals appear at the bottom of the report, and saves the modified file.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (or specify the appropriate index/name)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure that at least one PivotTable exists on the worksheet
-            if (worksheet.PivotTables.Count == 0)
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine("No PivotTables found on the first worksheet.");
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved without changes to: {outputPath}");
+                Console.WriteLine($"Input file '{inputPath}' not found.");
                 return;
             }
 
-            // Retrieve the first PivotTable
-            PivotTable pivotTable = worksheet.PivotTables[0];
-
-            // Enable row grand totals if the property is available.
-            // In some older Aspose.Cells versions the RowGrandTotals property may not exist.
-            // If available, set it to true; otherwise, this step is skipped.
             try
             {
-                // Attempt to set RowGrandTotals using reflection to maintain compatibility across versions
-                var prop = typeof(PivotTable).GetProperty("RowGrandTotals");
-                if (prop != null && prop.CanWrite)
+                // Load the existing workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Access the first worksheet (adjust index if needed)
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Check for the presence of pivot tables
+                if (worksheet.PivotTables.Count == 0)
                 {
-                    prop.SetValue(pivotTable, true);
+                    Console.WriteLine("No pivot tables found in the first worksheet.");
                 }
                 else
                 {
-                    Console.WriteLine("RowGrandTotals property not available in this Aspose.Cells version.");
+                    // Retrieve the first pivot table
+                    PivotTable pivotTable = worksheet.PivotTables[0];
+
+                    // Enable row grand totals so they appear at the bottom of the report
+                    // Use ShowRowGrandTotals which is available across Aspose.Cells versions
+                    pivotTable.ShowRowGrandTotals = true;
                 }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to set RowGrandTotals: {ex.Message}");
+                // Handle any runtime errors gracefully
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Catch any runtime exceptions (e.g., Aspose.Cells specific errors)
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

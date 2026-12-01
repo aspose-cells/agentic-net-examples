@@ -1,12 +1,12 @@
-// Title: Rename an Excel worksheet and recalculate formulas with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells rename worksheet and update formulas | How to refresh formula references after sheet rename using Aspose.Cells | Workbook.CalculateFormula after changing worksheet name in .NET | Aspose.Cells recalculate all formulas when worksheet name changes | Example code to rename sheet and recalc formulas in Aspose.Cells C#
-// Tags: Aspose.Cells rename worksheet | Workbook.CalculateFormula method usage | refresh formula references C# | Excel sheet rename formula update | recalculate formulas Aspose.Cells .NET
+// Title: Rename a worksheet and recalculate formulas with Aspose.Cells for .NET (C#)
+// Common Searches: how to rename a worksheet and refresh formulas using Aspose.Cells in C# | Aspose.Cells Workbook.CalculateFormula after changing sheet name | update formula references after sheet rename Aspose.Cells C# | recalculate all formulas when worksheet name is changed in Aspose.Cells | C# Aspose.Cells rename worksheet then recalc workbook formulas
+// Tags: Worksheet rename Aspose.Cells C# | Workbook.CalculateFormula after worksheet rename | refresh formula references Aspose.Cells | recalculate all formulas Aspose.Cells workbook | save workbook after renaming sheet Aspose.Cells
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The sample loads an existing Excel file or creates a new workbook, ensures a worksheet exists, renames the first worksheet to "RenamedSheet", calls Workbook.CalculateFormula to refresh any formulas that reference the renamed sheet, and saves the updated workbook.
+// The example loads an existing Excel file (or creates a new workbook), renames the first worksheet, calls Workbook.CalculateFormula to update any formulas that reference the renamed sheet, and saves the modified workbook.
 class Program
 {
     static void Main()
@@ -14,52 +14,38 @@ class Program
         const string inputPath = "input.xlsx";
         const string outputPath = "output.xlsx";
 
-        Workbook workbook = null;
-
         try
         {
-            // Load workbook if the file exists; otherwise create a new one
+            Workbook workbook;
+
+            // Load existing workbook if it exists; otherwise create a new one.
             if (File.Exists(inputPath))
             {
-                try
-                {
-                    workbook = new Workbook(inputPath);
-                }
-                catch (CellsException ex)
-                {
-                    // Handle cases such as password‑protected files
-                    Console.WriteLine($"Failed to load '{inputPath}': {ex.Message}");
-                    Console.WriteLine("Creating a new workbook instead.");
-                    workbook = new Workbook();
-                }
+                workbook = new Workbook(inputPath);
             }
             else
             {
-                Console.WriteLine($"Input file '{inputPath}' not found. Creating a new workbook.");
-                workbook = new Workbook();
-            }
-
-            // Ensure there is at least one worksheet
-            if (workbook.Worksheets.Count == 0)
-            {
-                workbook.Worksheets.Add();
+                workbook = new Workbook(); // creates a workbook with a default worksheet
             }
 
             // Rename the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
             sheet.Name = "RenamedSheet";
 
-            // Recalculate all formulas to refresh references
+            // Recalculate all formulas to reflect the renamed sheet
             workbook.CalculateFormula();
 
             // Save the updated workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (CellsException ex)
+        {
+            Console.Error.WriteLine($"Aspose.Cells error: {ex.Message}");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected exceptions
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Unexpected error: {ex.Message}");
         }
     }
 }

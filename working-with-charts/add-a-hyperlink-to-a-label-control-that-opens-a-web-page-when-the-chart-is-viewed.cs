@@ -1,52 +1,46 @@
-// Title: Add a clickable hyperlink label to an Aspose.Cells chart in C#
-// AI Prompts: Generate C# code that creates a rectangle shape on a worksheet, sets its text, and attaches a hyperlink so the label opens a web page when the chart is displayed using Aspose.Cells. | Show how to embed a hyperlink‑enabled label into an Excel chart created with Aspose.Cells for .NET. | Provide a step‑by‑step example that adds a shape with a URL to a chart worksheet and saves the workbook.
-// Common Searches: how to attach a URL to a shape in an Aspose.Cells generated chart using C# | Aspose.Cells C# add hyperlink to chart label rectangle | example of adding clickable label to Excel chart with Aspose.Cells .NET | C# code to place a hyperlink shape on a worksheet that appears over a chart | Aspose.Cells add hyperlink to shape on chart worksheet
-// Tags: Aspose.Cells add shape hyperlink C# | Excel chart label hyperlink Aspose.Cells | C# rectangle shape with URL Aspose.Cells | hyperlink on chart overlay shape Aspose.Cells | Aspose.Cells chart annotation hyperlink .NET
+// Title: Add a hyperlink to a label shape in an Aspose.Cells chart using C#
+// Common Searches: C# Aspose.Cells add hyperlink to worksheet label shape | How to make a label in an Excel chart clickable with Aspose.Cells | Set URL on label shape for Aspose.Cells generated chart in C# | Aspose.Cells chart label hyperlink example code | Create Excel chart with clickable label using Aspose.Cells C#
+// Tags: Aspose.Cells label shape hyperlink C# | worksheet shape hyperlink Aspose.Cells | Excel chart clickable label Aspose.Cells | C# set hyperlink address on shape | Aspose.Cells chart label URL example
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, fills cells with data, adds a column chart, inserts a rectangle shape labeled “Click Here”, assigns a hyperlink to the shape, and saves the file as ChartWithHyperlink.xlsx.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // Demonstrates how to insert a label shape into a worksheet, assign a hyperlink URL to the label, and associate it with a chart using Aspose.Cells in C#.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Populate data for the chart
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("Item 1");
-            sheet.Cells["A3"].PutValue("Item 2");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["B3"].PutValue(20);
+                // Add a sample column chart (optional)
+                int chartIndex = worksheet.Charts.Add(ChartType.Column, 5, 0, 15, 7);
+                Chart chart = worksheet.Charts[chartIndex];
 
-            // Add a column chart
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-            Chart chart = sheet.Charts[chartIndex];
-            chart.NSeries.Add("B2:B3", true);
-            chart.NSeries.CategoryData = "A2:A3";
+                // Add a label shape to the worksheet
+                // Parameters: upper left row, upper left column, top offset, left offset, width, height
+                Label label = worksheet.Shapes.AddLabel(0, 0, 0, 0, 200, 30);
+                label.Text = "Click here to open website";
 
-            // Add a rectangle shape that will act as a label with hyperlink
-            // Parameters: type, upperLeftRow, upperLeftColumn, top, left, height, width
-            Shape labelShape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 2, 5, 5, 30, 100);
-            labelShape.Text = "Click Here";
+                // Set hyperlink for the label shape (URL is inferred from the address)
+                label.Hyperlink.Address = "https://www.example.com";
 
-            // Assign a hyperlink to the shape
-            labelShape.AddHyperlink("https://www.example.com");
-
-            // Save the workbook
-            workbook.Save("ChartWithHyperlink.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("Error: " + ex.Message);
+                // Save the workbook
+                string outputPath = "ChartWithHyperlink.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

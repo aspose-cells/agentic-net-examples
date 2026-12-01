@@ -1,72 +1,61 @@
-// Title: Create a double‑line outer border around a summary block range in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set double line border on the outer edges of a cell range | How to apply thick double borders around a summary block in Excel with Aspose.Cells .NET | Aspose.Cells example for adding top, bottom, left and right double borders to a range | Apply double border style to a specific range (B2:D5) using Aspose.Cells in C# | Set outer double borders for a table area in an Excel workbook with Aspose.Cells API
-// Tags: double line border styling Aspose.Cells | outer edge border configuration C# | range border application Excel .NET | styleflag usage for cell borders Aspose | create range and assign border style Aspose.Cells
+// Title: How to apply double‑line outer borders to a summary block range in an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set double line border on a range of cells | Apply only outer borders to a block of cells in Excel with Aspose.Cells .NET | Create black double‑border style for a summary section using Aspose.Cells API | Use StyleFlag to format borders without affecting cell values in Aspose.Cells C# | Set double line top, bottom, left, and right borders for a specific range in a .NET Excel library
+// Tags: outer cell border styling Aspose.Cells | range border style Aspose.Cells .NET | StyleFlag borders only | black cell border formatting | summary block formatting Excel
 
 using System;
+using System.Drawing;
 using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
 
-namespace AsposeCellsExample
+// The example creates a workbook, defines a range covering rows 5‑10 and columns B‑E, builds a style with black double‑line borders on the top, bottom, left, and right edges, applies the style to the range using a StyleFlag that targets borders only, and saves the result as output.xlsx.
+class SetSummaryBlockBorders
 {
-    // The sample creates a new workbook, defines a summary block range (B2:D5), and applies a double‑line border to the top, bottom, left, and right edges by configuring separate Style and StyleFlag objects for each side, then saves the file as SummaryBlock.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
-            {
-                // Create a new workbook (lifecycle rule: create)
-                Workbook workbook = new Workbook();
+            // Create a new workbook (or load an existing one)
+            Workbook workbook = new Workbook(); // creates a new workbook
 
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
 
-                // Define the summary block range (example: B2:D5)
-                int startRow = 1;      // B2 -> row index 1 (zero‑based)
-                int startColumn = 1;   // B2 -> column index 1
-                int endRow = 4;        // D5 -> row index 4
-                int endColumn = 3;     // D5 -> column index 3
+            // Define the summary block range (example: rows 5-10, columns B-E)
+            int startRow = 4;      // zero‑based index (row 5)
+            int startColumn = 1;   // zero‑based index (column B)
+            int endRow = 9;        // row 10
+            int endColumn = 4;     // column E
 
-                int totalRows = endRow - startRow + 1;
-                int totalColumns = endColumn - startColumn + 1;
+            // Create the range representing the summary block
+            int totalRows = endRow - startRow + 1;
+            int totalColumns = endColumn - startColumn + 1;
+            Aspose.Cells.Range summaryRange = worksheet.Cells.CreateRange(startRow, startColumn, totalRows, totalColumns);
 
-                // ---------- Top border ----------
-                Style topStyle = workbook.CreateStyle();
-                topStyle.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Double;
-                StyleFlag topFlag = new StyleFlag { Borders = true, TopBorder = true };
-                AsposeRange topRange = sheet.Cells.CreateRange(startRow, startColumn, 1, totalColumns);
-                topRange.ApplyStyle(topStyle, topFlag);
+            // Create a new style for the range
+            Style rangeStyle = workbook.CreateStyle();
 
-                // ---------- Bottom border ----------
-                Style bottomStyle = workbook.CreateStyle();
-                bottomStyle.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Double;
-                StyleFlag bottomFlag = new StyleFlag { Borders = true, BottomBorder = true };
-                AsposeRange bottomRange = sheet.Cells.CreateRange(endRow, startColumn, 1, totalColumns);
-                bottomRange.ApplyStyle(bottomStyle, bottomFlag);
+            // Set double line borders on the outer edges
+            rangeStyle.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Double;
+            rangeStyle.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Double;
+            rangeStyle.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Double;
+            rangeStyle.Borders[BorderType.RightBorder].LineStyle = CellBorderType.Double;
 
-                // ---------- Left border ----------
-                Style leftStyle = workbook.CreateStyle();
-                leftStyle.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Double;
-                StyleFlag leftFlag = new StyleFlag { Borders = true, LeftBorder = true };
-                AsposeRange leftRange = sheet.Cells.CreateRange(startRow, startColumn, totalRows, 1);
-                leftRange.ApplyStyle(leftStyle, leftFlag);
+            // Optionally set border color (e.g., black)
+            rangeStyle.Borders[BorderType.TopBorder].Color = Color.Black;
+            rangeStyle.Borders[BorderType.BottomBorder].Color = Color.Black;
+            rangeStyle.Borders[BorderType.LeftBorder].Color = Color.Black;
+            rangeStyle.Borders[BorderType.RightBorder].Color = Color.Black;
 
-                // ---------- Right border ----------
-                Style rightStyle = workbook.CreateStyle();
-                rightStyle.Borders[BorderType.RightBorder].LineStyle = CellBorderType.Double;
-                StyleFlag rightFlag = new StyleFlag { Borders = true, RightBorder = true };
-                AsposeRange rightRange = sheet.Cells.CreateRange(startRow, endColumn, totalRows, 1);
-                rightRange.ApplyStyle(rightStyle, rightFlag);
+            // Apply the style to the range (only borders)
+            summaryRange.ApplyStyle(rangeStyle, new StyleFlag { Borders = true });
 
-                // Save the workbook (lifecycle rule: save)
-                string outputPath = "SummaryBlock.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("An error occurred: " + ex.Message);
-            }
+            // Save the workbook
+            string outputPath = "output.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

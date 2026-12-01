@@ -1,30 +1,31 @@
-// Title: Apply accounting number format with red negatives to a specific cell using Aspose.Cells for .NET
-// Common Searches: how to apply accounting format with red negative numbers to a cell using Aspose.Cells C# | Aspose.Cells set custom accounting style for Excel cell C10 in .NET | format total sales column as accounting with red negatives in Aspose.Cells | C# Aspose.Cells apply custom number format string to a worksheet cell | save workbook after applying accounting number format using Aspose.Cells
-// Tags: accounting style customization Aspose.Cells | C# set cell number format | negative values displayed in red Excel | save workbook after styling Aspose.Cells | worksheet cell formatting .NET
+// Title: How to apply an accounting number format to a total sales cell using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# apply accounting number format to a specific cell | Set accounting style for total sales value in Excel with Aspose.Cells .NET | Use custom number format "$#,##0.00_);[Red]($#,##0.00)" in Aspose.Cells C# | Formatting a cell as accounting currency with negative numbers in red using Aspose.Cells | Apply accounting number format to a workbook cell in C#
+// Tags: accounting number format Aspose.Cells | custom number format C# | format cell as accounting Excel | apply style to workbook cell .NET | currency accounting format Aspose.Cells
 
 using Aspose.Cells;
 
-// The example loads an existing Excel workbook, accesses the first worksheet, retrieves cell C10, applies a custom accounting number format that shows negative values in red, and saves the workbook to a new file with the formatting applied.
+// The example creates a new workbook, writes a total sales amount to cell B2, applies a custom accounting number format "$#,##0.00_);[Red]($#,##0.00)" to that cell, and saves the file as Output.xlsx.
 class Program
 {
     static void Main()
     {
-        // Load the existing workbook (create/load rule)
-        Workbook workbook = new Workbook("SalesReport.xlsx");
+        // Create a new workbook (lifecycle rule: create)
+        Workbook workbook = new Workbook();
 
         // Access the first worksheet
         Worksheet sheet = workbook.Worksheets[0];
 
-        // Locate the total sales cell (example: cell C10)
-        Cell totalSalesCell = sheet.Cells["C10"];
+        // Put a sample total sales value into cell B2
+        Cell totalSalesCell = sheet.Cells["B2"];
+        totalSalesCell.PutValue(12345.67);
 
-        // Apply accounting number format
-        // Format: $#,##0.00_);[Red]($#,##0.00) – standard accounting format with red negative numbers
+        // Apply accounting number format to the cell
+        // Accounting format example: "$#,##0.00_);[Red]($#,##0.00)"
         Style style = totalSalesCell.GetStyle();
         style.Custom = "$#,##0.00_);[Red]($#,##0.00)";
         totalSalesCell.SetStyle(style);
 
-        // Save the workbook with the applied format (save rule)
-        workbook.Save("SalesReport_Formatted.xlsx");
+        // Save the workbook (lifecycle rule: save)
+        workbook.Save("Output.xlsx");
     }
 }

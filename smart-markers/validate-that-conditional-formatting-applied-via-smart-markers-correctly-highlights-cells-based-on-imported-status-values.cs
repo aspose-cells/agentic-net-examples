@@ -1,71 +1,128 @@
-// Title: Validate that conditional formatting applied via smart markers correctly highlights employee status cells using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an Excel template with smart markers, binds a DataTable of employee names and status values, runs WorkbookDesigner.Process, then iterates the Status column to assert that each cell's foreground color matches the predefined highlight color for Approved, Pending, and Rejected, logging any mismatches. | Write a C# method that receives a processed Worksheet, reads the text in the Status column, maps each status to its expected highlight color, retrieves the actual cell style foreground color, compares the two, and returns a collection of validation results indicating success or failure for each row.
-// Common Searches: how to test conditional formatting colors after applying smart markers with Aspose.Cells in C# | Aspose.Cells verify cell foreground color based on smart marker data source | C# code to compare expected and actual cell colors after WorkbookDesigner processing | checking conditional formatting results for a status column using Aspose.Cells .NET
-// Tags: smart markers conditional formatting verification | WorkbookDesigner status cell color validation | Aspose.Cells compare cell foreground color | C# data-driven conditional formatting test | Excel conditional formatting validation Aspose.Cells
+// Title: C# program to validate conditional formatting colors applied by smart markers in an Excel workbook using Aspose.Cells
+// Common Searches: how to programmatically verify conditional formatting colors after processing smart markers with Aspose.Cells in C# | C# Aspose.Cells check cell background color for status values using WorkbookDesigner | validate Excel conditional formatting applied by smart markers using Aspose.Cells .NET | Aspose.Cells example to test conditional formatting results for a status column in a generated workbook | verify foreground color of cells after smart marker data source processing with Aspose.Cells
+// Tags: smart markers conditional formatting validation Aspose.Cells | WorkbookDesigner data source processing C# | cell style foreground color comparison Aspose.Cells | Excel status column conditional formatting Aspose.Cells | conditional formatting color verification .NET | Aspose.Cells conditional formatting programmatic check
 
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 
-// The example loads a workbook containing smart markers and conditional formatting rules, populates a DataTable with employee names and status values, processes the smart markers via WorkbookDesigner, then iterates through the Status column to compare each cell's actual foreground color with the expected highlight color (Approved = LightGreen, Pending = Yellow, Rejected = LightSalmon), reporting any discrepancies before saving the result workbook.
-class Program
+namespace ConditionalFormattingValidation
 {
-    static void Main()
+    // The example loads a template workbook that contains a smart marker for a "Status" column, fills a DataTable with status values, and processes the smart markers using WorkbookDesigner. It defines the expected foreground colors for each status (Approved‑green, Pending‑yellow, Rejected‑red) and iterates through the populated cells, retrieving each cell's style to compare the actual color against the expected one, logging any mismatches, and optionally saves the resulting workbook.
+    class Program
     {
-        // Load the template workbook that contains smart markers and conditional formatting rules
-        Workbook workbook = new Workbook("TemplateWithSmartMarkers.xlsx");
-
-        // Prepare a data source with status values
-        DataTable dt = new DataTable("Employees");
-        dt.Columns.Add("Name", typeof(string));
-        dt.Columns.Add("Status", typeof(string));
-        dt.Rows.Add("John", "Approved");
-        dt.Rows.Add("Jane", "Pending");
-        dt.Rows.Add("Bob", "Rejected");
-
-        // Apply smart markers using WorkbookDesigner
-        WorkbookDesigner designer = new WorkbookDesigner(workbook);
-        designer.SetDataSource(dt);
-        designer.Process();
-
-        // Validate that conditional formatting highlights cells according to the Status values
-        Worksheet ws = workbook.Worksheets[0]; // assuming data is on the first sheet
-
-        // Assuming the Status column is column B (index 1) and data starts at row 2 (index 1)
-        for (int row = 1; row <= dt.Rows.Count; row++)
+        static void Main()
         {
-            string status = ws.Cells[row, 1].StringValue; // read the status text
-            Style cellStyle = ws.Cells[row, 1].GetStyle();
-            Color actualColor = cellStyle.ForegroundColor; // color applied by conditional formatting
+            try
+            {
+                const string templatePath = "Template.xlsx";
+                const string resultPath = "Result.xlsx";
 
-            // Determine the expected highlight color for each status
-            Color expectedColor = Color.Empty;
-            switch (status)
-            {
-                case "Approved":
-                    expectedColor = Color.LightGreen;
-                    break;
-                case "Pending":
-                    expectedColor = Color.Yellow;
-                    break;
-                case "Rejected":
-                    expectedColor = Color.LightSalmon;
-                    break;
-            }
+                // Verify that the template file exists to avoid FileNotFoundException
+                if (!File.Exists(templatePath))
+                {
+                    Console.WriteLine($"Template file \"{templatePath}\" not found.");
+                    return;
+                }
 
-            // Compare actual and expected colors
-            if (actualColor.ToArgb() != expectedColor.ToArgb())
-            {
-                Console.WriteLine($"Row {row + 1}: Status '{status}' has incorrect highlight. Expected {expectedColor}, got {actualColor}.");
+                // Load the template workbook that contains smart markers and conditional formatting
+                Workbook workbook = new Workbook(templatePath);
+
+                // Prepare data source for smart markers
+                // Assume the template has a smart marker like "&=Status" in column B starting from row 2
+                List<string> statusValues = new List<string>
+                {
+                    "Approved",
+                    "Pending",
+                    "Rejected",
+                    "Approved",
+                    "Pending"
+                };
+
+                // Create a DataTable with a single column "Status"
+                DataTable dt = new DataTable("Data");
+                dt.Columns.Add("Status", typeof(string));
+                foreach (var val in statusValues)
+                {
+                    dt.Rows.Add(val);
+                }
+
+                // Process smart markers using WorkbookDesigner (correct API)
+                try
+                {
+                    WorkbookDesigner designer = new WorkbookDesigner(workbook);
+                    designer.SetDataSource(dt);
+                    designer.Process();
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Smart marker processing failed: {ex.Message}");
+                    return;
+                }
+
+                // Define expected highlight colors for each status (ARGB format)
+                var expectedColors = new Dictionary<string, Color>
+                {
+                    { "Approved", Color.FromArgb(0, 255, 0) },   // Green
+                    { "Pending",  Color.FromArgb(255, 255, 0) }, // Yellow
+                    { "Rejected", Color.FromArgb(255, 0, 0) }    // Red
+                };
+
+                // Validate conditional formatting by checking the actual cell background color
+                Worksheet sheet = workbook.Worksheets[0];
+                bool allValid = true;
+
+                // Assuming status values are placed in column B (index 1) starting from row 2 (index 1)
+                for (int i = 0; i < statusValues.Count; i++)
+                {
+                    int row = i + 1; // zero‑based index for row 2 onward
+                    Cell cell = sheet.Cells[row, 1];
+                    string status = cell.StringValue;
+
+                    // Retrieve the cell's style after conditional formatting is applied
+                    Style style = cell.GetStyle();
+                    Color actualColor = style.ForegroundColor;
+
+                    // Get the expected color for the current status
+                    if (!expectedColors.TryGetValue(status, out Color expectedColor))
+                    {
+                        Console.WriteLine($"Unexpected status value '{status}' at cell {cell.Name}.");
+                        allValid = false;
+                        continue;
+                    }
+
+                    // Compare colors (ignoring alpha channel)
+                    if (actualColor.ToArgb() != expectedColor.ToArgb())
+                    {
+                        Console.WriteLine($"Validation failed at {cell.Name}: status='{status}', expected color={expectedColor}, actual color={actualColor}.");
+                        allValid = false;
+                    }
+                    else
+                    {
+                        Console.WriteLine($"Cell {cell.Name} correctly highlighted for status '{status}'.");
+                    }
+                }
+
+                Console.WriteLine(allValid ? "All conditional formatting validations passed." : "Some conditional formatting validations failed.");
+
+                // Save the workbook (optional, to inspect the result)
+                try
+                {
+                    workbook.Save(resultPath);
+                    Console.WriteLine($"Result workbook saved to \"{resultPath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to save result workbook: {ex.Message}");
+                }
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine($"Row {row + 1}: Status '{status}' correctly highlighted.");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
-
-        // Save the processed workbook
-        workbook.Save("Result.xlsx");
     }
 }

@@ -1,13 +1,13 @@
-// Title: Add a ProfitMargin calculated field (Profit ÷ Revenue) to an existing PivotTable using Aspose.Cells for .NET (C#)
-// Common Searches: how to create a profit margin calculated field in a pivot table with Aspose.Cells C# | Aspose.Cells add calculated field Profit/Revenue to an existing pivot table programmatically | C# code to insert a data field that calculates profit margin in an Excel pivot table using Aspose | using Aspose.Cells .NET to modify a pivot table and add a custom profit margin calculation | example of adding a calculated field to a pivot table in an Aspose.Cells workbook
-// Tags: calculated field addition using Aspose.Cells API | profit margin computation in Excel pivot via Aspose | programmatic pivot table modification .NET | Aspose.Cells pivot table data field API | C# Excel pivot calculated field example
+// Title: Add a ProfitMargin calculated field (Profit/Revenue) to an existing PivotTable using Aspose.Cells for .NET C#
+// Common Searches: C# Aspose.Cells add calculated field ProfitMargin to existing pivot table | How to create a profit margin field in Excel pivot using Aspose.Cells library | Aspose.Cells .NET example for adding custom calculation to pivot table | Add Profit/Revenue calculated field to pivot table in C# workbook | Using Aspose.Cells to modify pivot tables and include profit margin formula
+// Tags: aspnet cells pivot table calculated field addition | margin calculation field integration aspnet cells | c# update pivot table using aspnet cells | excel workbook pivot table profit revenue field | aspnet cells add profit revenue field to pivot
 
-using Aspose.Cells;
-using Aspose.Cells.Pivot;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Pivot; // Required for PivotTable class
 
-// The sample loads an existing workbook, checks for a pivot table on the first worksheet, adds a calculated field named "ProfitMargin" with the formula "Profit/Revenue" directly into the data area, and saves the updated workbook.
+// The example loads an existing Excel workbook, checks for a pivot table on the first worksheet, adds a calculated field named "ProfitMargin" with the formula "Profit/Revenue" to that pivot table, and saves the updated workbook to a new file.
 class Program
 {
     static void Main()
@@ -17,46 +17,36 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the workbook
+            // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Get the first worksheet (adjust index if needed)
+            // Access the first worksheet (index 0)
             Worksheet sheet = workbook.Worksheets[0];
 
             // Ensure the worksheet contains at least one pivot table
-            if (sheet.PivotTables.Count == 0)
+            if (sheet.PivotTables == null || sheet.PivotTables.Count == 0)
             {
                 Console.WriteLine("No pivot tables found on the first worksheet.");
                 return;
             }
 
-            // Retrieve the first pivot table
+            // Retrieve the first pivot table on the worksheet
             PivotTable pivotTable = sheet.PivotTables[0];
 
-            // Define the calculated field formula: Profit divided by Revenue
-            string formula = "Profit/Revenue";
+            // Add a calculated field named "ProfitMargin" with the formula Profit/Revenue
+            // Use AddCalculatedField method (available in Aspose.Cells)
+            pivotTable.AddCalculatedField("ProfitMargin", "Profit/Revenue");
 
-            // Add the calculated field named "ProfitMargin" and place it directly in the data area
-            // The overload with the third parameter adds the field as a data field automatically
-            pivotTable.AddCalculatedField("ProfitMargin", formula, true);
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the modified workbook
+            // Save the workbook with the new calculated field
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {

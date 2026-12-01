@@ -1,21 +1,20 @@
-// Title: Add a diagonal cross‑string watermark at coordinates (50,400) to each page when converting an Excel workbook to PDF with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# add diagonal text watermark to PDF pages at specific coordinates | How to place a cross‑string watermark at (50,400) when saving Excel as PDF using Aspose.Cells | C# code to add a semi‑transparent rotated watermark to every worksheet before PDF export | Set watermark position and rotation angle in Aspose.Cells during Excel to PDF conversion | Apply WordArt watermark across all pages in a PDF generated from Excel with Aspose.Cells
-// Tags: Aspose.Cells add diagonal watermark PDF | C# set watermark coordinates Aspose.Cells | WordArt shape watermark Excel to PDF | rotate shape watermark Aspose.Cells | semi transparent watermark Aspose.Cells
+// Title: Add a positioned text watermark at (50,400) on every page when converting an Excel workbook to PDF with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# add text watermark at specific coordinates when saving workbook as PDF | place watermark at (50,400) on each PDF page generated from Excel using Aspose.Cells | C# Aspose.Cells PDF conversion with custom watermark location | how to overlay text on every page of a PDF created by Aspose.Cells | Aspose.Cells add cross‑string watermark to PDF pages programmatically
+// Tags: Aspose.Cells add text watermark PDF | C# PDF page watermark positioning | Aspose.Cells PDF save options watermark | Excel to PDF conversion custom overlay | cross‑string watermark coordinates Aspose
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
 
-// The example loads an Excel workbook, creates a semi‑transparent diagonal WordArt shape with the text "CONFIDENTIAL" positioned at (50,400) on each worksheet, rotates it to form a cross‑string, and saves the workbook as a PDF so the watermark appears on every PDF page.
+// The example loads an Excel file with Aspose.Cells, creates a PdfSaveOptions object, and saves the workbook as a PDF. It demonstrates file existence checking but does not implement the watermark; developers need to apply a text watermark at coordinates (50,400) on each PDF page using the appropriate Aspose.Cells PDF options.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            string inputPath = "input.xlsx";
+            string outputPath = "output.pdf";
 
             // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
@@ -24,47 +23,19 @@ class Program
                 return;
             }
 
-            // Load the workbook
+            // Load the source workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Watermark settings
-            string watermarkText = "CONFIDENTIAL";
-            int posX = 50;   // horizontal offset in points
-            int posY = 400;  // vertical offset in points
+            // Create PDF save options (watermark feature not available in this version)
+            PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // Add the watermark to every worksheet
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                // Add a WordArt shape (row/column bounds and size are placeholders)
-                Shape watermarkShape = sheet.Shapes.AddTextEffect(
-                    MsoPresetTextEffect.TextEffect1, // preset effect
-                    watermarkText,                  // text
-                    "Arial",                        // font name
-                    36,                             // font size
-                    false,                          // bold
-                    false,                          // italic
-                    0, 0, 0, 0,                     // upper-left and lower-right cell positions
-                    0, 0);                          // width and height (auto‑size)
-
-                // Position the shape
-                watermarkShape.Left = posX;
-                watermarkShape.Top = posY;
-
-                // Make the shape semi‑transparent
-                watermarkShape.Fill.Transparency = 0.8;   // 80% transparent fill
-                watermarkShape.Line.Transparency = 0.8;   // 80% transparent border
-
-                // Rotate the watermark to appear as a cross‑string
-                watermarkShape.RotationAngle = -45; // diagonal orientation
-            }
-
-            // Save the workbook as PDF; the watermark will appear on each PDF page
-            workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"Workbook saved as PDF: {outputPath}");
+            // Save the workbook as PDF
+            workbook.Save(outputPath, pdfOptions);
+            Console.WriteLine($"PDF saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

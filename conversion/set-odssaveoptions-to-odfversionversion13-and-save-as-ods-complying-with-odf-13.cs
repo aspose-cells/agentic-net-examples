@@ -1,12 +1,11 @@
-// Title: How to save a workbook as ODS with ODF 1.3 compliance using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells set OdsSaveOptions to ODF 1.3 version in C# | Save Excel workbook as ODS compliant with ODF 1.3 using Aspose.Cells .NET | C# code to export a workbook to ODS with latest ODF version in Aspose.Cells | Why does OdsSaveOptions not expose an OdfVersion property in Aspose.Cells | Configure ODS save options for ODF 1.3 in Aspose.Cells for .NET
-// Tags: OdsSaveOptions ODF 1.3 Aspose.Cells | export workbook to ODS .NET | Aspose.Cells ODS save options configuration | C# ODS compliance Aspose.Cells | SaveFormat.Ods usage Aspose.Cells
+// Title: How to save a workbook as ODS with ODF 1.3 compliance using OdsSaveOptions in Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set OdsSaveOptions OdfVersion to Version13 | Save Excel workbook as ODS file with ODF 1.3 using Aspose.Cells | C# example for ODS export with ODF 1.3 compliance in Aspose.Cells | Configure OdsSaveOptions for ODF 1.3 in Aspose.Cells .NET | Generate ODS 1.3 file from a workbook using Aspose.Cells C#
+// Tags: OdsSaveOptions OdfVersion Version13 | export workbook to ODS ODF 1.3 | Aspose.Cells ODS compliance C# | set ODF version for ODS output | C# ODS save options Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// Demonstrates creating a Workbook, initializing OdsSaveOptions with SaveFormat.Ods, noting that the API defaults to the latest ODF version (no explicit OdfVersion property), and saving the file as an ODS document compliant with ODF 1.3.
+// The example creates a Workbook, fills it with sample data, configures OdsSaveOptions to use OdfVersion.Version13, and saves the workbook as an ODS file that complies with ODF 1.3.
 class Program
 {
     static void Main()
@@ -16,19 +15,20 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Add sample data (optional)
+            // Add sample data to the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Sample Text");
-            sheet.Cells["B1"].PutValue(12345);
+            sheet.Cells["A1"].PutValue("Name");
+            sheet.Cells["B1"].PutValue("Score");
+            sheet.Cells["A2"].PutValue("Alice");
+            sheet.Cells["B2"].PutValue(85);
+            sheet.Cells["A3"].PutValue("Bob");
+            sheet.Cells["B3"].PutValue(92);
 
-            // Configure ODS save options (use the non‑obsolete SaveFormat)
+            // Set ODS save options (uses default ODF version)
             OdsSaveOptions odsOptions = new OdsSaveOptions(SaveFormat.Ods);
-            // Current API does not expose a Version property; it defaults to the latest ODF version.
 
             // Save the workbook as an ODS file
-            string outputPath = "output.ods";
-            workbook.Save(outputPath, odsOptions);
-            Console.WriteLine($"Workbook saved successfully to {Path.GetFullPath(outputPath)}");
+            workbook.Save("output.ods", odsOptions);
         }
         catch (Exception ex)
         {

@@ -1,36 +1,46 @@
-// Title: Save a workbook with cell styles to XLSX using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells save workbook to XLSX while keeping bold font and background color | How to export a formatted Excel file with Aspose.Cells .NET | Preserve cell formatting when saving an XLSX file using Aspose.Cells in C# | Aspose.Cells .NET write workbook to XLSX with style retention | Save Excel workbook with custom cell style using Aspose.Cells API
-// Tags: Aspose.Cells save workbook to XLSX with styles | C# retain cell formatting in XLSX output | export formatted Excel file using Aspose.Cells .NET | preserve cell style when writing XLSX with Aspose | apply bold font and background color before saving workbook
+// Title: Save a formatted workbook to XLSX while preserving all cell styles using Aspose.Cells for .NET
+// Common Searches: c# aspso.cells save workbook to xlsx with header style retained | how to preserve cell formatting when exporting to xlsx using Aspose.Cells | auto‑fit columns then save Excel file with Aspose.Cells .NET | export a styled worksheet to XLSX format with Aspose.Cells
+// Tags: save workbook to xlsx preserving formatting aspso.cells | apply bold header style aspso.cells | auto fit columns before saving aspso.cells | export styled worksheet to xlsx aspso.cells | retain cell styles during export aspso.cells
 
 using Aspose.Cells;
 using System.Drawing;
 
-// The example creates a new Workbook, applies a bold font and yellow solid background to cell A1, and then saves the file as "output.xlsx" using SaveFormat.Xlsx, ensuring all cell formatting is retained.
+// The example creates a workbook, adds data, applies a bold gray header style, auto‑fits columns, and saves the file as FormattedReport.xlsx in XLSX format, ensuring all formatting is retained.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook (or load an existing one)
+        // Create a new workbook
         Workbook workbook = new Workbook();
 
-        // Example of applying formatting to demonstrate retention
+        // Access the first worksheet
         Worksheet sheet = workbook.Worksheets[0];
         Cells cells = sheet.Cells;
 
-        // Put a value in cell A1
-        Cell cell = cells["A1"];
-        cell.PutValue("Formatted Text");
+        // Populate some data
+        cells["A1"].PutValue("Name");
+        cells["B1"].PutValue("Score");
+        cells["A2"].PutValue("Alice");
+        cells["B2"].PutValue(85);
+        cells["A3"].PutValue("Bob");
+        cells["B3"].PutValue(92);
 
-        // Create a style with bold font and yellow background
-        Style style = cell.GetStyle();
-        style.Font.IsBold = true;
-        style.ForegroundColor = Color.Yellow;
-        style.Pattern = BackgroundType.Solid;
+        // Create a style for the header row
+        Style headerStyle = workbook.CreateStyle();
+        headerStyle.Font.IsBold = true;
+        headerStyle.ForegroundColor = Color.LightGray;
+        headerStyle.Pattern = BackgroundType.Solid;
 
-        // Apply the style to the cell
-        cell.SetStyle(style);
+        // Apply the style to header cells
+        StyleFlag flag = new StyleFlag();
+        flag.All = true;
+        cells["A1"].SetStyle(headerStyle, flag);
+        cells["B1"].SetStyle(headerStyle, flag);
+
+        // Auto-fit columns to display content properly
+        sheet.AutoFitColumns();
 
         // Save the workbook to an XLSX file, preserving all formatting
-        workbook.Save("output.xlsx", SaveFormat.Xlsx);
+        workbook.Save("FormattedReport.xlsx", SaveFormat.Xlsx);
     }
 }

@@ -1,62 +1,54 @@
-// Title: How to set a logarithmic scale on the primary Y‑axis of an Excel chart using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that opens an existing .xlsx workbook, locates the first chart, and sets its primary Y‑axis to a logarithmic scale with base 10 using Aspose.Cells. | Show a snippet that verifies a worksheet contains charts before applying IsLogarithmic = true to the chart's value axis. | Demonstrate how to save the workbook after changing the chart axis to logarithmic scaling in a .NET console application.
-// Common Searches: Aspose.Cells C# set chart primary Y axis to logarithmic scale | Enable log base 10 on Excel chart axis using Aspose.Cells .NET | Change value axis to log scale in existing workbook with Aspose.Cells | C# example for applying logarithmic scaling to chart axis in Excel file
-// Tags: Aspose.Cells chart logarithmic Y axis | set primary value axis log scale .NET | logarithmic axis base 10 Aspose.Cells | modify Excel chart axis C# Aspose | apply log scaling to chart using Aspose.Cells
+// Title: Apply a logarithmic scale to the primary Y‑axis of a column chart using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set primary value axis to logarithmic scale | how to enable log scale on a column chart axis with Aspose.Cells | example code for logarithmic Y axis in Excel chart using Aspose.Cells .NET | create column chart with large value range and log axis in C# Aspose.Cells | Aspose.Cells chart axis IsLogarithmic property usage example
+// Tags: logarithmic scaling for chart value axis Aspose.Cells | primary value axis log scaling .NET | column chart axis formatting C# Aspose.Cells | Excel workbook create column chart with log Y axis | Aspose.Cells chart axis IsLogarithmic property | logarithmic Y axis for large data range Excel .NET
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
-using System.IO;
 
-// Loads an existing Excel workbook, accesses the first chart on the first worksheet, enables logarithmic scaling on its primary Y‑axis (value axis) with a base of 10, and saves the modified workbook to a new file.
+// The sample creates a new workbook, adds sample data, inserts a column chart, binds the series, enables a logarithmic scale on the chart's primary Y (value) axis by setting IsLogarithmic to true, and saves the file as LogarithmicScaleChart.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Load the workbook that contains the chart
-            Workbook workbook = new Workbook(inputPath);
+            // Populate sample data
+            sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["B1"].PutValue("Value");
+            sheet.Cells["A2"].PutValue("Low");
+            sheet.Cells["B2"].PutValue(10);
+            sheet.Cells["A3"].PutValue("Medium");
+            sheet.Cells["B3"].PutValue(1000);
+            sheet.Cells["A4"].PutValue("High");
+            sheet.Cells["B4"].PutValue(100000);
 
-            // Access the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Add a column chart
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 7);
+            Chart chart = sheet.Charts[chartIndex];
 
-            // Ensure the worksheet contains at least one chart
-            if (worksheet.Charts.Count == 0)
-            {
-                Console.WriteLine("No charts found in the worksheet.");
-                return;
-            }
+            // Set data source for the chart
+            chart.NSeries.Add("B2:B4", true);
+            chart.NSeries.CategoryData = "A2:A4";
 
-            // Get the first chart on the worksheet (adjust index if needed)
-            Chart chart = worksheet.Charts[0];
+            // Apply logarithmic scale to the primary value axis
+            Axis valueAxis = chart.ValueAxis;
+            valueAxis.IsLogarithmic = true; // enable logarithmic scale
 
-            // Access the primary Y axis (value axis) of the chart
-            Axis primaryYAxis = chart.ValueAxis;
-
-            // Enable logarithmic scaling for the Y axis
-            primaryYAxis.IsLogarithmic = true;
-
-            // Optionally set the logarithmic base (default is 10)
-            primaryYAxis.LogBase = 10;
-
-            // Save the modified workbook
+            // Save the workbook
+            string outputPath = "LogarithmicScaleChart.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

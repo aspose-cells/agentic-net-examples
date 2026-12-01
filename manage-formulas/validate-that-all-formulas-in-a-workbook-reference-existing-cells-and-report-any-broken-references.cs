@@ -1,13 +1,14 @@
-// Title: Detect and list broken #REF! formula references in an Excel workbook with Aspose.Cells for C#
-// Common Searches: how to detect #REF! errors in an Excel file using Aspose.Cells C# | C# code to list cells with broken formula references in a workbook with Aspose.Cells | validate all formulas in an Excel workbook and find invalid references using Aspose.Cells .NET | Aspose.Cells calculate formulas and check for #REF! results in C# | enumerate cells containing #REF! after formula calculation with Aspose.Cells | report broken formula references in Excel using Aspose.Cells library
-// Tags: broken formula reference detection Aspose.Cells | formula cell enumeration C# | pre‑calculate workbook formulas Aspose.Cells | #REF! error listing Excel .NET | Excel formula validation Aspose.Cells C#
+// Title: Validate Excel workbook formulas for missing worksheets and out‑of‑range cell references using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells find broken formula references in an Excel file | detect missing worksheet references in Excel formulas with Aspose.Cells .NET | report out of range cell references in Excel formulas using Aspose.Cells C#
+// Tags: formula reference validation Aspose.Cells | missing worksheet detection in Excel formulas C# | out‑of‑range cell reference check Aspose.Cells | regex based formula parsing Aspose.Cells | broken formula detection .NET
 
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, forces a full formula calculation, then iterates through each worksheet and every cell that contains a formula. It checks the evaluated cell value for the "#REF!" error, collects the sheet name, cell address, and formula for any broken references, and outputs the list or reports that no broken references were found.
+// The example loads an Excel workbook, iterates through each worksheet and formula cell, extracts cell and range references with a regular expression, verifies that referenced worksheets exist, parses addresses to row/column indices, checks that they fall within Excel's maximum row and column limits, records missing sheets, invalid addresses, or out‑of‑range cells, and outputs a report of any broken formula references.
 class Program
 {
     static void Main()
@@ -16,64 +17,134 @@ class Program
         {
             const string inputPath = "input.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Ensure the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Force calculation of all formulas so that error values are up‑to‑date
-            try
-            {
-                workbook.CalculateFormula();
-            }
-            catch (Exception calcEx)
-            {
-                Console.WriteLine($"Formula calculation error: {calcEx.Message}");
-            }
+            // List to hold broken reference reports
+            List<string> brokenReferences = new List<string>();
 
-            // List to hold information about broken formula references
-            List<string> brokenFormulas = new List<string>();
+            // Regular expression to capture cell/range references (with optional sheet name)
+            Regex refRegex = new Regex(
+                @"(?:(?:'[^']+'|[A-Za-z0-9_]+)!)?[A-Za-z]{1,3}\d+(?::[A-Za-z]{1,3}\d+)?",
+                RegexOptions.Compiled);
 
             // Iterate through each worksheet
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Iterate through each cell that contains a formula
-                foreach (Cell cell in sheet.Cells)
+                Cells cells = sheet.Cells;
+
+                // Iterate through all cells in the worksheet
+                foreach (Cell cell in cells)
                 {
-                    if (cell.IsFormula)
+                    // Skip cells without a formula
+                    if (!cell.IsFormula) continue;
+
+                    string formula = cell.Formula;
+                    if (string.IsNullOrEmpty(formula)) continue;
+
+                    // Extract all cell/range references from the formula using regex
+                    MatchCollection matches = refRegex.Matches(formula);
+                    foreach (Match match in matches)
                     {
-                        // Check if the formula result is a #REF! error (string comparison)
-                        if (cell.Value != null && cell.Value.ToString() == "#REF!")
+                        string referenceRaw = match.Value;
+
+                        // Default to current sheet
+                        string targetSheetName = sheet.Name;
+                        string address = referenceRaw;
+
+                        // Handle sheet‑qualified references (e.g., 'Sheet2'!A1 or Sheet2!A1)
+                        if (referenceRaw.Contains("!"))
                         {
-                            brokenFormulas.Add($"{sheet.Name}!{cell.Name}: {cell.Formula}");
+                            string[] parts = referenceRaw.Split('!');
+                            targetSheetName = parts[0].Trim('\'');
+                            address = parts[1];
+                        }
+
+                        // Verify that the target sheet exists
+                        Worksheet targetSheet = workbook.Worksheets[targetSheetName];
+                        if (targetSheet == null)
+                        {
+                            brokenReferences.Add(
+                                $"Worksheet '{sheet.Name}'!{cell.Name} contains formula with missing sheet '{targetSheetName}'.");
+                            continue;
+                        }
+
+                        // Parse the address (single cell or range)
+                        try
+                        {
+                            int startRow, startColumn, endRow, endColumn;
+
+                            if (address.Contains(":"))
+                            {
+                                string[] rangeParts = address.Split(':');
+                                CellsHelper.CellNameToIndex(rangeParts[0], out startRow, out startColumn);
+                                CellsHelper.CellNameToIndex(rangeParts[1], out endRow, out endColumn);
+                            }
+                            else
+                            {
+                                CellsHelper.CellNameToIndex(address, out startRow, out startColumn);
+                                endRow = startRow;
+                                endColumn = startColumn;
+                            }
+
+                            // Validate each cell in the area against Excel limits
+                            for (int r = startRow; r <= endRow; r++)
+                            {
+                                for (int c = startColumn; c <= endColumn; c++)
+                                {
+                                    if (r < 0 || r > SpreadsheetDefaultMaxRow ||
+                                        c < 0 || c > SpreadsheetDefaultMaxColumn)
+                                    {
+                                        brokenReferences.Add(
+                                            $"Worksheet '{sheet.Name}'!{cell.Name} contains formula referencing out‑of‑range cell {targetSheetName}!{CellIndexToName(r, c)}.");
+                                    }
+                                }
+                            }
+                        }
+                        catch (Exception)
+                        {
+                            // If parsing the address fails, it's an invalid reference
+                            brokenReferences.Add(
+                                $"Worksheet '{sheet.Name}'!{cell.Name} contains formula with invalid reference '{referenceRaw}'.");
                         }
                     }
                 }
             }
 
             // Output the results
-            if (brokenFormulas.Count > 0)
+            if (brokenReferences.Count == 0)
             {
-                Console.WriteLine("Broken formula references found:");
-                foreach (string info in brokenFormulas)
-                {
-                    Console.WriteLine(info);
-                }
+                Console.WriteLine("No broken formula references were found.");
             }
             else
             {
-                Console.WriteLine("No broken formula references detected.");
+                Console.WriteLine("Broken formula references detected:");
+                foreach (string report in brokenReferences)
+                {
+                    Console.WriteLine(report);
+                }
             }
         }
         catch (Exception ex)
         {
-            // Catch any unexpected exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
         }
+    }
+
+    // Constants for maximum rows and columns in Excel (0‑based indices)
+    const int SpreadsheetDefaultMaxRow = 1048575;   // 1,048,576 rows
+    const int SpreadsheetDefaultMaxColumn = 16383; // 16,384 columns
+
+    // Helper to convert zero‑based row/column indices to A1 style address
+    static string CellIndexToName(int row, int column)
+    {
+        return CellsHelper.CellIndexToName(row, column);
     }
 }

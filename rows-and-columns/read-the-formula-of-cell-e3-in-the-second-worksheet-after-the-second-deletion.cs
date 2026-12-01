@@ -1,31 +1,62 @@
-// Title: Retrieve the formula of cell E3 from the second worksheet after deleting the first two rows using Aspose.Cells for .NET
-// AI Prompts: Delete the first two rows of the second worksheet and return the formula stored in cell E3 with Aspose.Cells in C#. | Provide C# code that removes the top two rows of the second sheet and then reads the formula from cell E3.
-// Common Searches: Aspose.Cells C# read formula from cell after deleting rows in second worksheet | how to get E3 formula after removing first rows using Aspose.Cells .NET | C# Aspose.Cells delete top rows then retrieve cell formula example
-// Tags: Aspose.Cells delete rows second worksheet | Aspose.Cells read cell formula C# | retrieve formula after row deletion .NET | cell E3 formula extraction Aspose.Cells
+// Title: Read the formula in cell E3 of the second worksheet after deleting rows in the first worksheet with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# read formula from E3 on second sheet after deleting rows in first sheet | how to retrieve a cell formula after row deletions using Aspose.Cells in .NET | C# Aspose.Cells get formula from a specific worksheet after modifying another worksheet | read cell formula from another worksheet after removing rows with Aspose.Cells
+// Tags: read cell formula Aspose.Cells C# | delete rows first worksheet Aspose.Cells | access second worksheet cell E3 Aspose.Cells | retrieve formula after row deletion Aspose.Cells | Aspose.Cells workbook row removal impact formula
 
 using Aspose.Cells;
+using System;
+using System.IO;
 
-// Loads a workbook, accesses the second worksheet, deletes the first two rows, reads the formula from cell E3, and writes it to the console.
+// The example creates or loads an Excel file, deletes the first two rows of the first worksheet, then accesses the second worksheet and reads the formula stored in cell E3 (e.g., "=SUM(A1:A2)"), outputting the formula to the console using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
-        // Load the workbook from a file
-        Workbook workbook = new Workbook("input.xlsx");
+        const string inputPath = "input.xlsx";
 
-        // Access the second worksheet (index 1)
-        Worksheet sheet = workbook.Worksheets[1];
+        try
+        {
+            // Ensure the input file exists; create a minimal workbook if it does not.
+            if (!File.Exists(inputPath))
+            {
+                var tempWb = new Workbook();
+                // Add a second worksheet with a sample formula in E3.
+                var ws2 = tempWb.Worksheets[tempWb.Worksheets.Add()];
+                ws2.Name = "SecondSheet";
+                ws2.Cells["E3"].Formula = "=SUM(A1:A2)";
+                tempWb.Save(inputPath);
+            }
 
-        // First deletion (e.g., delete the first row)
-        sheet.Cells.DeleteRows(0, 1);
+            // Load the workbook.
+            var workbook = new Workbook(inputPath);
 
-        // Second deletion (delete the new first row after the previous deletion)
-        sheet.Cells.DeleteRows(0, 1);
+            // First deletion: delete the first row of the first worksheet.
+            Worksheet wsFirst = workbook.Worksheets[0];
+            wsFirst.Cells.DeleteRows(0, 1); // startRow = 0, totalRows = 1
 
-        // Read the formula from cell E3 (row 2, column 4)
-        string formula = sheet.Cells["E3"].Formula;
+            // Second deletion: delete the new first row (originally the second row).
+            wsFirst.Cells.DeleteRows(0, 1);
 
-        // Output the formula
-        System.Console.WriteLine(formula);
+            // Access the second worksheet (index 1).
+            if (workbook.Worksheets.Count > 1)
+            {
+                Worksheet wsSecond = workbook.Worksheets[1];
+
+                // Retrieve the formula from cell E3.
+                Cell targetCell = wsSecond.Cells["E3"];
+                string formula = targetCell.Formula;
+
+                // Output the formula.
+                Console.WriteLine("Formula in E3 of the second worksheet: " + formula);
+            }
+            else
+            {
+                Console.WriteLine("The workbook does not contain a second worksheet.");
+            }
+        }
+        catch (Exception ex)
+        {
+            // Log or display any unexpected errors.
+            Console.WriteLine("An error occurred: " + ex.Message);
+        }
     }
 }

@@ -1,69 +1,114 @@
-// Title: Generate an HTML page with an embedded PNG image of an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: how to render an Excel worksheet to a PNG stream and embed it in HTML with Aspose.Cells C# | Aspose.Cells C# create base64 PNG from worksheet and display in <img> tag | C# convert Excel sheet to image and generate HTML file with embedded image using Aspose.Cells | save workbook as PNG in memory and embed as data URI in HTML using Aspose.Cells | Aspose.Cells render sheet to image and write HTML file with base64 image C#
-// Tags: Aspose.Cells render worksheet to PNG stream | C# embed base64 image in HTML img tag | SheetRender export Excel sheet as image memory stream | ImageOrPrintOptions OnePagePerSheet configuration | create HTML file with embedded workbook image
+// Title: Create a TIFF image from an Excel worksheet and embed it in an HTML page with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# render first worksheet page to TIFF and display in a web page | how to generate a 300 dpi LZW‑compressed TIFF from Excel using Aspose.Cells and embed it with an img tag | C# code to convert an Excel sheet to a TIFF file and write an HTML file that references the image | SheetRender ToTiff example with HTML output in Aspose.Cells for .NET | save Excel worksheet as TIFF and create a simple HTML viewer in C#
+// Tags: Aspose.Cells SheetRender TIFF export | C# Excel worksheet to TIFF conversion | ImageOrPrintOptions LZW compression settings | HTML img tag embedding generated TIFF | 300 DPI TIFF generation from Excel
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing;
 
-// The example creates a Workbook, adds sample data, uses ImageOrPrintOptions and SheetRender to render the first worksheet to a PNG image stored in a memory stream, converts the image bytes to a Base64 string, builds an HTML document containing an <img> tag with a data:image/png;base64 source, and writes the HTML to a file.
-class Program
+namespace AsposeCellsTiffToHtml
 {
-    static void Main()
+    // The sample program builds a workbook, fills it with data and formulas, calculates the values, configures ImageOrPrintOptions for a 300 dpi 24‑bit LZW‑compressed TIFF, uses SheetRender to export the first worksheet page to a TIFF file, and then creates an HTML file that embeds the TIFF via an <img> tag.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and add sample data
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Sample Text");
-            sheet.Cells["A2"].PutValue(12345);
+            // Define output file names
+            const string tiffFileName = "workbook_page.tiff";
+            const string htmlFileName = "workbook_page.html";
 
-            // Set image export options (default format is PNG)
-            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+            try
             {
-                OnePagePerSheet = true
-            };
+                // -------------------------------------------------
+                // 1. Create a sample workbook with some data
+                // -------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Render the worksheet to an image stored in a memory stream
-            SheetRender renderer = new SheetRender(sheet, imgOptions);
-            using (MemoryStream imageStream = new MemoryStream())
-            {
-                renderer.ToImage(0, imageStream);
-                byte[] imageBytes = imageStream.ToArray();
+                // Populate a few cells with sample data
+                sheet.Cells["A1"].PutValue("Product");
+                sheet.Cells["B1"].PutValue("Quantity");
+                sheet.Cells["C1"].PutValue("Price");
 
-                // Convert image bytes to Base64 for embedding
-                string base64Image = Convert.ToBase64String(imageBytes);
+                sheet.Cells["A2"].PutValue("Apple");
+                sheet.Cells["B2"].PutValue(10);
+                sheet.Cells["C2"].PutValue(0.5);
 
-                // Build HTML with an <img> tag referencing the Base64 PNG data
-                string htmlContent = $@"
-<!DOCTYPE html>
-<html>
+                sheet.Cells["A3"].PutValue("Banana");
+                sheet.Cells["B3"].PutValue(7);
+                sheet.Cells["C3"].PutValue(0.3);
+
+                // Add a simple total formula
+                sheet.Cells["A4"].PutValue("Total");
+                sheet.Cells["B4"].Formula = "=SUM(B2:B3)";
+                sheet.Cells["C4"].Formula = "=SUMPRODUCT(B2:B3,C2:C3)";
+
+                // Calculate formulas so that values are available for rendering
+                workbook.CalculateFormula();
+
+                // -------------------------------------------------
+                // 2. Configure image rendering options for TIFF
+                // -------------------------------------------------
+                ImageOrPrintOptions renderOptions = new ImageOrPrintOptions
+                {
+                    ImageType = ImageType.Tiff,                     // Output format
+                    TiffCompression = TiffCompression.CompressionLZW, // Reasonable compression
+                    HorizontalResolution = 300,                     // DPI
+                    VerticalResolution = 300,
+                    // Optional: set color depth to 24‑bit for richer colors
+                    TiffColorDepth = ColorDepth.Format24bpp
+                };
+
+                // -------------------------------------------------
+                // 3. Render the first worksheet page to a TIFF file
+                // -------------------------------------------------
+                SheetRender sheetRender = new SheetRender(sheet, renderOptions);
+
+                // Ensure the worksheet has at least one page
+                if (sheetRender.PageCount == 0)
+                {
+                    Console.WriteLine("No pages were generated for the worksheet. Exiting.");
+                    return;
+                }
+
+                // Render the first (and only) page to the TIFF file
+                sheetRender.ToTiff(tiffFileName);
+                sheetRender.Dispose();
+
+                Console.WriteLine($"TIFF image successfully created: {Path.GetFullPath(tiffFileName)}");
+
+                // -------------------------------------------------
+                // 4. Generate an HTML page that embeds the TIFF image
+                // -------------------------------------------------
+                string htmlContent = $@"<!DOCTYPE html>
+<html lang=""en"">
 <head>
     <meta charset=""UTF-8"">
-    <title>Workbook as Image</title>
+    <title>Workbook Page as TIFF</title>
+    <style>
+        body {{ font-family: Arial, Helvetica, sans-serif; margin: 20px; }}
+        img {{ border: 1px solid #ccc; max-width: 100%; height: auto; }}
+    </style>
 </head>
 <body>
-    <img src=""data:image/png;base64,{base64Image}"" alt=""Workbook Image"" />
+    <h1>Workbook Page Rendered as TIFF</h1>
+    <p>The following image is the rendered first page of the workbook:</p>
+    <img src=""{tiffFileName}"" alt=""Workbook page rendered as TIFF"" />
 </body>
 </html>";
 
-                // Determine output path and ensure directory exists
-                string outputPath = "WorkbookImage.html";
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the HTML to a file
-                File.WriteAllText(outputPath, htmlContent);
+                File.WriteAllText(htmlFileName, htmlContent);
+                Console.WriteLine($"HTML file successfully created: {Path.GetFullPath(htmlFileName)}");
+                Console.WriteLine("Open the HTML file in a browser to view the embedded TIFF image.");
             }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred during processing:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

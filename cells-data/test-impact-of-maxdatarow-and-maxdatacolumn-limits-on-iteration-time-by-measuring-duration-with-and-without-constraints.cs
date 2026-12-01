@@ -1,91 +1,87 @@
-// Title: Benchmark cell iteration speed with and without MaxDataRow/MaxDataColumn limits in Aspose.Cells for C#
-// AI Prompts: Write a C# console app that populates an Aspose.Cells worksheet with 5,000 rows and 100 columns of sample data, then uses Stopwatch to time a full‑range cell loop versus a loop bounded by Cells.MaxDataRow and Cells.MaxDataColumn. | Add try‑catch error handling to the benchmark program and output the elapsed milliseconds for both the unrestricted and limited iterations, clearly showing the time saved. | Extend the code to print the detected MaxDataRow and MaxDataColumn values, compare them to the total row and column counts, and then perform the performance measurement.
-// Common Searches: how to compare full worksheet iteration time to MaxDataRow limited loop using Aspose.Cells in C# | Aspose.Cells performance test for cell enumeration with MaxDataRow and MaxDataColumn | C# measure speed difference between Cells.Rows.Count loop and Cells.MaxDataRow loop | benchmarking Aspose.Cells cell traversal using Stopwatch in .NET
-// Tags: benchmark Aspose.Cells cell iteration performance | use MaxDataRow MaxDataColumn for efficient worksheet traversal | measure iteration time with Stopwatch in Aspose.Cells | optimize Excel data enumeration using data bounds in .NET | performance comparison full range vs bounded cell loops
+// Title: Measure Aspose.Cells C# worksheet iteration speed with and without MaxDataRow/MaxDataColumn limits
+// Common Searches: how to benchmark cell iteration time using Cells.MaxDataRow in Aspose.Cells C# | compare performance of iterating all used cells versus a limited range in Aspose.Cells | C# code to time worksheet traversal with artificial row and column limits Aspose.Cells | measure impact of MaxDataRow and MaxDataColumn constraints on iteration speed in .NET | Aspose.Cells performance test for reading a large Excel worksheet in C#
+// Tags: Aspose.Cells cell iteration performance | benchmark Cells.MaxDataRow traversal | measure worksheet traversal time C# | artificial row column limits performance Aspose.Cells | reading large Excel sheet timing Aspose.Cells
 
 using System;
 using System.Diagnostics;
 using Aspose.Cells;
 
-// The example creates a Workbook, fills a 5,000‑row by 100‑column worksheet with test values, recalculates formulas, and then measures two nested loops: one iterating over the full Rows.Count and Columns.Count range, and another iterating only up to Cells.MaxDataRow and Cells.MaxDataColumn. Stopwatch records the elapsed time for each approach, and the program outputs both timings and the time saved, with exception handling for robustness.
-class MaxDataLimitsPerformanceTest
+namespace AsposeCellsMaxDataLimitsTest
 {
-    static void Main()
+    // The example creates a workbook with 10,000 rows and 100 columns, fills it with sample data, then uses Stopwatch to record the time required to iterate over all used cells via Cells.MaxDataRow/MaxDataColumn. It repeats the traversal with artificial limits set to half the rows and columns, reports both durations, and saves the file as MaxDataLimitsTest.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Define size of test data
-            const int totalRows = 5000;
-            const int totalCols = 100;
-
-            // Fill the worksheet with sample data
-            for (int r = 0; r < totalRows; r++)
+            try
             {
-                for (int c = 0; c < totalCols; c++)
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // Define the size of the test data
+                const int totalRows = 10000;
+                const int totalColumns = 100;
+
+                // Populate the worksheet with sample data
+                for (int row = 0; row < totalRows; row++)
                 {
-                    sheet.Cells[r, c].PutValue($"R{r}C{c}");
+                    for (int col = 0; col < totalColumns; col++)
+                    {
+                        cells[row, col].PutValue($"R{row}C{col}");
+                    }
                 }
+
+                // -----------------------------------------------------------------
+                // Measure iteration time without any artificial limits
+                // -----------------------------------------------------------------
+                Stopwatch swNoLimits = Stopwatch.StartNew();
+
+                // Iterate through all used cells
+                for (int row = 0; row <= cells.MaxDataRow; row++)
+                {
+                    for (int col = 0; col <= cells.MaxDataColumn; col++)
+                    {
+                        // Access the cell value (no operation needed, just read)
+                        var value = cells[row, col].Value;
+                    }
+                }
+
+                swNoLimits.Stop();
+                Console.WriteLine($"Iteration without limits: {swNoLimits.ElapsedMilliseconds} ms");
+
+                // ---------------------------------------------------------------
+                // Apply artificial row/column limits and measure again
+                // ---------------------------------------------------------------
+                int limitedRows = totalRows / 2;      // 5000
+                int limitedCols = totalColumns / 2;   // 50
+
+                // Ensure limits do not exceed actual used range
+                int maxRow = Math.Min(limitedRows, cells.MaxDataRow);
+                int maxCol = Math.Min(limitedCols, cells.MaxDataColumn);
+
+                Stopwatch swWithLimits = Stopwatch.StartNew();
+
+                // Iterate respecting the artificial limits
+                for (int row = 0; row <= maxRow; row++)
+                {
+                    for (int col = 0; col <= maxCol; col++)
+                    {
+                        var value = cells[row, col].Value;
+                    }
+                }
+
+                swWithLimits.Stop();
+                Console.WriteLine($"Iteration with limits (Rows={maxRow + 1}, Columns={maxCol + 1}): {swWithLimits.ElapsedMilliseconds} ms");
+
+                // Optional: Save the workbook to verify data (not required for timing)
+                workbook.Save("MaxDataLimitsTest.xlsx");
             }
-
-            // Recalculate formulas (if any)
-            workbook.CalculateFormula();
-
-            // -----------------------------------------------------------------
-            // Measure iteration time without using MaxDataRow/MaxDataColumn limits
-            // (iterate over the full possible range of rows and columns)
-            // -----------------------------------------------------------------
-            Stopwatch swFull = Stopwatch.StartNew();
-
-            // Use the total rows/columns count from the Cells collection
-            int fullRowCount = sheet.Cells.Rows.Count;
-            int fullColCount = sheet.Cells.Columns.Count;
-
-            for (int r = 0; r < fullRowCount; r++)
+            catch (Exception ex)
             {
-                for (int c = 0; c < fullColCount; c++)
-                {
-                    // Access the cell value (no processing needed for timing)
-                    var val = sheet.Cells[r, c].Value;
-                }
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            swFull.Stop();
-            Console.WriteLine($"Full iteration time (rows={fullRowCount}, cols={fullColCount}): {swFull.ElapsedMilliseconds} ms");
-
-            // -----------------------------------------------------------------
-            // Measure iteration time using MaxDataRow and MaxDataColumn limits
-            // (iterate only over the region that actually contains data)
-            // -----------------------------------------------------------------
-            Stopwatch swLimited = Stopwatch.StartNew();
-
-            // MaxDataRow and MaxDataColumn are zero‑based indexes of the last cell that contains data
-            int maxDataRow = sheet.Cells.MaxDataRow;       // e.g., totalRows - 1
-            int maxDataCol = sheet.Cells.MaxDataColumn;   // e.g., totalCols - 1
-
-            for (int r = 0; r <= maxDataRow; r++)
-            {
-                for (int c = 0; c <= maxDataCol; c++)
-                {
-                    var val = sheet.Cells[r, c].Value;
-                }
-            }
-
-            swLimited.Stop();
-            Console.WriteLine($"Limited iteration time (maxRow={maxDataRow + 1}, maxCol={maxDataCol + 1}): {swLimited.ElapsedMilliseconds} ms");
-
-            // -----------------------------------------------------------------
-            // Output the difference
-            // -----------------------------------------------------------------
-            long diff = swFull.ElapsedMilliseconds - swLimited.ElapsedMilliseconds;
-            Console.WriteLine($"Time saved by using MaxData limits: {diff} ms");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

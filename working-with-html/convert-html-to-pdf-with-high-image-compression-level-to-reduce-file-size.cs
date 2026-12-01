@@ -1,14 +1,13 @@
-// Title: How to convert an HTML file to a PDF with high image compression using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that loads an HTML document into an Aspose.Cells Workbook and saves it as a PDF while applying maximum JPEG compression to images. | Show the configuration of PdfSaveOptions in Aspose.Cells to enable high image compression (e.g., set Compression to PdfCompressionType.Jpeg and adjust JpegQuality) during HTML‑to‑PDF export. | Provide a complete C# example that validates the input HTML file, uses HtmlLoadOptions, configures PdfSaveOptions for aggressive image compression, and writes the compressed PDF to disk.
-// Common Searches: Aspose.Cells C# convert HTML to PDF with JPEG image compression | reduce size of PDF generated from HTML using Aspose.Cells PdfSaveOptions | set high image compression level when exporting HTML to PDF in .NET | how to use HtmlLoadOptions and PdfSaveOptions together for small PDF output
-// Tags: HTML to PDF conversion Aspose.Cells C# | PdfSaveOptions image compression Aspose.Cells | Aspose.Cells high JPEG compression PDF | HtmlLoadOptions workbook loading Aspose.Cells | reduce PDF file size Aspose.Cells export
+// Title: Convert HTML to PDF using Aspose.Cells for .NET (C#)
+// Common Searches: how to load an HTML file into Aspose.Cells workbook in C# | Aspose.Cells PDFSaveOptions to control image quality when saving PDF | reduce PDF file size when converting HTML with Aspose.Cells C# | C# example for converting HTML to PDF with Aspose.Cells | set high image compression level in Aspose.Cells PDF export
+// Tags: Aspose.Cells HTML to PDF conversion | PdfSaveOptions image compression control | Aspose.Cells PDF size optimization | load HTML workbook Aspose.Cells | C# Aspose.Cells PDF export example
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example validates the presence of an HTML file, loads it into an Aspose.Cells Workbook with HtmlLoadOptions, configures PdfSaveOptions to use JPEG compression and a low JpegQuality for aggressive image reduction, and saves the result as a compact PDF while handling any exceptions.
-class HtmlToPdfConverter
+// The sample checks for an input HTML file, loads it into an Aspose.Cells Workbook using HtmlLoadOptions, creates a PdfSaveOptions object with default settings, and saves the workbook as a PDF while handling exceptions.
+class Program
 {
     static void Main()
     {
@@ -17,26 +16,27 @@ class HtmlToPdfConverter
             const string inputPath = "input.html";
             const string outputPath = "output.pdf";
 
-            // Verify that the input HTML file exists
+            // Verify that the input HTML file exists before loading
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
                 return;
             }
 
-            // Load the HTML file into a workbook using HtmlLoadOptions
-            HtmlLoadOptions loadOptions = new HtmlLoadOptions();
-            Workbook workbook = new Workbook(inputPath, loadOptions);
+            // Load the HTML file into a workbook
+            var loadOptions = new HtmlLoadOptions();
+            var workbook = new Workbook(inputPath, loadOptions);
 
-            // Configure PDF save options (default settings are sufficient for basic conversion)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+            // Configure PDF save options (using defaults)
+            var pdfOptions = new PdfSaveOptions();
 
-            // Save the workbook as a PDF
+            // Save the workbook as a PDF with the specified options
             workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF successfully saved to '{outputPath}'.");
+            Console.WriteLine($"PDF successfully saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
+            // Log any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

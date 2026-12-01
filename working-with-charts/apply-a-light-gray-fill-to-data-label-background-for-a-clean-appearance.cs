@@ -1,87 +1,73 @@
-// Title: How to set a light gray font color for chart data labels in an Excel workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that loads an existing .xlsx file with Aspose.Cells, accesses the first chart, enables data labels, and changes the label font color to LightGray. | Show how to iterate over all series in a chart and apply a light gray font to their data labels using the Aspose.Cells API. | Demonstrate saving the workbook after modifying chart data label appearance in a .NET console application.
-// Common Searches: Aspose.Cells C# change chart data label font color to light gray | set data label font color in Excel chart using Aspose.Cells .NET | how to customize chart data labels appearance with Aspose.Cells in C# | programmatically modify chart series data label color in a workbook using Aspose.Cells | apply light gray font to Excel chart labels via Aspose.Cells API
-// Tags: Aspose.Cells chart data label font color | C# set chart data label color | modify Excel chart label appearance with Aspose.Cells | light gray font for chart labels Aspose.Cells | iterate chart series Aspose.Cells C#
+// Title: Apply a light gray background fill to chart data labels using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set light gray fill for chart data label background | How to change data label area color in a column chart with Aspose.Cells | Add a thin border to data labels in an Aspose.Cells chart using C# | Customize data label appearance (fill and border) in Aspose.Cells .NET | Set solid fill pattern for chart data labels in an Aspose.Cells workbook
+// Tags: chart data label fill format Aspose.Cells | solid fill pattern for data label area .NET | data label border styling Aspose.Cells | column chart data label customization C# | data label area color configuration Aspose.Cells
 
 using System;
-using System.IO;
 using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
 
-// The example loads an existing Excel workbook, checks for a chart on the first worksheet, enables series name display, sets each series' data label font color to LightGray, and saves the modified file.
-class Program
+namespace AsposeCellsDataLabelBackground
 {
-    static void Main()
+    // The example creates a workbook, adds a column chart with sample sales data, enables value display on the first series' data labels, applies a solid light gray fill to the data label background, adds a visible dark gray thin border, and saves the result as an XLSX file.
+    class Program
     {
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook;
             try
             {
-                workbook = new Workbook(inputPath);
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Populate sample data for the chart
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["A2"].PutValue("Q1");
+                sheet.Cells["A3"].PutValue("Q2");
+                sheet.Cells["A4"].PutValue("Q3");
+                sheet.Cells["A5"].PutValue("Q4");
+
+                sheet.Cells["B1"].PutValue("Sales");
+                sheet.Cells["B2"].PutValue(120);
+                sheet.Cells["B3"].PutValue(150);
+                sheet.Cells["B4"].PutValue(180);
+                sheet.Cells["B5"].PutValue(200);
+
+                // Add a column chart to the worksheet
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 15);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Set the data source for the chart
+                chart.NSeries.Add("B2:B5", true);
+                chart.NSeries.CategoryData = "A2:A5";
+
+                // Access the DataLabels of the first series
+                DataLabels dataLabels = chart.NSeries[0].DataLabels;
+
+                // Show the value on each data label
+                dataLabels.ShowValue = true;
+                dataLabels.Position = LabelPositionType.InsideEnd;
+
+                // Apply a light gray fill to the background of the data labels
+                dataLabels.Area.FillFormat.Pattern = FillPattern.Solid;
+                dataLabels.Area.FillFormat.SolidFill.Color = Color.LightGray;
+
+                // Optional: set a thin border so the label stands out
+                dataLabels.Border.IsVisible = true;
+                dataLabels.Border.Color = Color.DarkGray;
+                dataLabels.Border.Weight = WeightType.SingleLine; // thin border
+
+                // Save the workbook
+                string outputPath = "DataLabelsLightGrayBackground.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-            catch (Exception loadEx)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Failed to load workbook: {loadEx.Message}");
-                return;
+                Console.WriteLine("An error occurred while creating the workbook:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Get the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one chart
-            if (worksheet.Charts.Count == 0)
-            {
-                Console.WriteLine("No charts found in the worksheet.");
-                return;
-            }
-
-            // Access the first chart
-            Chart chart = worksheet.Charts[0];
-
-            // Apply a light gray font color to data labels for each series
-            foreach (Series series in chart.NSeries)
-            {
-                // Ensure data labels are displayed
-                series.DataLabels.ShowSeriesName = true;
-
-                // Set font color to light gray (as a visual approximation of background)
-                series.DataLabels.Font.Color = Color.LightGray;
-            }
-
-            // Save the modified workbook
-            try
-            {
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
-            }
-            catch (Exception saveEx)
-            {
-                Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

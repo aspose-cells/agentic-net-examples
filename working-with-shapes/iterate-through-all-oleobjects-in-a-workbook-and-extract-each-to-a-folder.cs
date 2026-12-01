@@ -1,84 +1,86 @@
-// Title: Extract every embedded OLE object from an Excel workbook to separate files using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code with Aspose.Cells that loops through all worksheets, accesses each OleObject, and writes its ObjectData to a file named after the object in a given output directory. | Enhance the extraction routine to infer the original file extension of each OLE object from its binary stream and save the file with that extension instead of a generic .bin file. | Add comprehensive error handling and create a log file that records workbook name, worksheet, OLE object name, extraction path, and any exceptions that occur.
-// Common Searches: c# aspocells how to export embedded ole objects from excel to a folder | aspocells iterate oleobjects in all worksheets and save each to a file | extract ole object binary data from an Excel workbook using aspocells .net | save embedded excel objects as separate files with aspocells c# example
-// Tags: aspocells ole object extraction | c# write ole object binary | iterate worksheets oleobjects aspocells | save embedded excel objects c# | batch ole extraction aspocells
+// Title: Extract all embedded OLE objects from an Excel workbook to a folder with Aspose.Cells for .NET (C#)
+// Common Searches: how to save embedded OLE objects from an .xlsx file using Aspose.Cells C# | Aspose.Cells C# iterate through OleObjects collection and export files | C# code to extract OLE objects from each worksheet in a workbook | batch export OLE objects to disk with Aspose.Cells for .NET | determine file extension when exporting OLE objects using Aspose.Cells
+// Tags: Aspose.Cells export OLE objects to files | C# iterate worksheet OleObjects collection | save embedded OLE binary data from Excel | write OLE object data with Aspose.Cells | fallback .bin extension for unknown OLE format
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
+using Aspose.Cells.Drawing; // Required for OleObject handling
 
-// The sample iterates through every worksheet in a workbook, extracts each OleObject's binary data, and writes it to a file in a specified output folder, handling missing data and logging extraction results.
+// The example loads an Excel workbook with Aspose.Cells, creates an output directory, and loops through every worksheet and its OleObjects collection. For each OLE object it reads the raw ObjectData byte array, builds a unique filename using the workbook name, sheet name, object name, and a counter, assigns a default .bin extension (or custom logic), writes the data to disk, and tracks the number of successful extractions while handling errors.
 class OleObjectExtractor
 {
     static void Main()
     {
         // Path to the source workbook
-        string workbookPath = @"C:\Path\To\Your\Workbook.xlsx";
+        string workbookPath = "input.xlsx";
 
         // Folder where extracted OLE objects will be saved
-        string outputFolder = @"C:\Path\To\ExtractedOleObjects";
+        string outputFolder = "OleObjects";
 
         try
         {
-            // Ensure the output folder exists
-            if (!Directory.Exists(outputFolder))
-            {
-                Directory.CreateDirectory(outputFolder);
-            }
-
-            // Verify the workbook file exists before loading
+            // Verify that the input file exists
             if (!File.Exists(workbookPath))
             {
-                Console.WriteLine($"Error: Workbook file not found at '{workbookPath}'.");
+                Console.WriteLine($"Error: Workbook file \"{workbookPath}\" not found.");
                 return;
             }
 
             // Load the workbook
             Workbook workbook = new Workbook(workbookPath);
 
-            // Iterate through each worksheet in the workbook
+            // Ensure the output folder exists
+            if (!Directory.Exists(outputFolder))
+                Directory.CreateDirectory(outputFolder);
+
+            int oleCounter = 0;
+
+            // Iterate through all worksheets
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Iterate through each OLE object on the worksheet
-                foreach (OleObject oleObject in sheet.OleObjects)
+                // Iterate through all OLE objects in the current worksheet
+                foreach (OleObject ole in sheet.OleObjects)
                 {
                     try
                     {
-                        // Retrieve the raw binary data of the OLE object
-                        byte[] oleData = oleObject.ObjectData;
+                        // Retrieve the raw data of the OLE object
+                        byte[] oleData = ole.ObjectData;
 
-                        if (oleData == null || oleData.Length == 0)
-                        {
-                            Console.WriteLine($"Warning: OLE object '{oleObject.Name}' contains no data.");
-                            continue;
-                        }
+                        // Build a unique file name using workbook, sheet and OLE object names
+                        string baseFileName = $"{Path.GetFileNameWithoutExtension(workbookPath)}_{sheet.Name}_{ole.Name}_{oleCounter}";
 
-                        // Build a file name for the extracted object.
-                        // Using the OLE object's name and adding a generic .bin extension.
-                        string fileName = $"{oleObject.Name}.bin";
+                        // Determine a suitable file extension (fallback to .bin)
+                        string extension = GetExtensionFromOleObject(ole);
 
                         // Full path for the extracted file
-                        string outputPath = Path.Combine(outputFolder, fileName);
+                        string outputPath = Path.Combine(outputFolder, baseFileName + extension);
 
-                        // Write the binary data to the file system
+                        // Write the OLE object data to the file
                         File.WriteAllBytes(outputPath, oleData);
 
-                        // Output a message indicating success
-                        Console.WriteLine($"Extracted OLE object '{oleObject.Name}' to '{outputPath}'.");
+                        oleCounter++;
                     }
                     catch (Exception ex)
                     {
-                        Console.WriteLine($"Failed to extract OLE object '{oleObject.Name}': {ex.Message}");
+                        Console.WriteLine($"Failed to extract OLE object \"{ole.Name}\" from sheet \"{sheet.Name}\": {ex.Message}");
                     }
                 }
             }
 
-            Console.WriteLine("Extraction complete.");
+            Console.WriteLine($"Extraction complete. {oleCounter} OLE object(s) saved to \"{outputFolder}\".");
         }
         catch (Exception ex)
         {
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
+    }
+
+    // Helper method to determine a file extension for an OLE object.
+    // Aspose.Cells does not expose the original format directly, so we default to .bin.
+    private static string GetExtensionFromOleObject(OleObject ole)
+    {
+        // If needed, custom logic can be added here to infer the extension from the OLE object's data.
+        return ".bin";
     }
 }

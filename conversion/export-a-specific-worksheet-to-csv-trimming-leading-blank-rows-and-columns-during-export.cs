@@ -1,13 +1,13 @@
-// Title: Export a specific worksheet (e.g., Sheet1) to CSV while removing leading empty rows and columns using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells export selected worksheet to CSV without leading blank rows in C# | How to save only one sheet as CSV using TxtSaveOptions in .NET | C# remove empty top rows and columns when converting Excel to CSV with Aspose | Set active sheet before saving to CSV with Aspose.Cells | Create output folder automatically when exporting worksheet to CSV in C# | Trim leading blank rows and columns during CSV export using Aspose.Cells
-// Tags: selected worksheet CSV export Aspose.Cells | TxtSaveOptions CSV conversion .NET | trim leading empty rows columns CSV Aspose | ensure output directory before workbook.Save | set active sheet index Aspose.Cells
+// Title: Export a specific Excel worksheet to CSV while trimming leading empty rows and columns using Aspose.Cells for .NET (C#)
+// Common Searches: how to export only one sheet from an .xlsx to CSV with Aspose.Cells C# and ignore leading blank rows | Aspose.Cells C# save active worksheet as CSV without empty top rows and left columns | C# convert a selected Excel worksheet to CSV trimming leading empty rows and columns using Aspose.Cells | export chosen sheet to CSV in .NET while removing initial blank rows and columns | Aspose.Cells CSV export options to skip leading empty rows in C#
+// Tags: export specific worksheet to CSV Aspose.Cells | trim leading blank rows during CSV export C# | save active sheet as CSV .NET | Aspose.Cells CSV export options | remove empty rows and columns when converting Excel to CSV | C# worksheet selection for CSV output
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Loads 'input.xlsx', selects the worksheet named 'Sheet1', makes it the active sheet, configures TxtSaveOptions for CSV format, creates the destination folder if missing, and saves the active worksheet to 'output.csv', automatically omitting leading empty rows and columns.
-class Program
+// The example verifies the input XLSX file, loads it into an Aspose.Cells Workbook, selects a worksheet by name or index, makes it the active sheet, and then saves only that active worksheet as a CSV file. During the CSV save Aspose.Cells automatically omits leading empty rows and columns, producing a compact CSV output. Exceptions are caught and reported.
+class ExportWorksheetToCsv
 {
     static void Main()
     {
@@ -16,46 +16,29 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.csv";
 
-            // Verify that the input file exists to avoid FileNotFoundException.
+            // Verify that the input workbook exists to avoid FileNotFoundException.
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the workbook from the specified file.
+            // Load the workbook.
             Workbook workbook = new Workbook(inputPath);
 
-            // Retrieve the worksheet named "Sheet1".
-            Worksheet sheet = workbook.Worksheets["Sheet1"];
-            if (sheet == null)
-            {
-                Console.WriteLine("Worksheet 'Sheet1' not found.");
-                return;
-            }
+            // Select the worksheet to export (by name or index).
+            Worksheet worksheet = workbook.Worksheets["Sheet1"]; // or workbook.Worksheets[0];
 
-            // Set the retrieved worksheet as the active sheet.
-            workbook.Worksheets.ActiveSheetIndex = sheet.Index;
+            // Make the target worksheet the active one.
+            workbook.Worksheets.ActiveSheetIndex = worksheet.Index;
 
-            // Configure CSV export options using TxtSaveOptions (compatible with all versions).
-            TxtSaveOptions csvOptions = new TxtSaveOptions(SaveFormat.CSV);
-            // Example: set the delimiter explicitly (optional).
-            // csvOptions.Separator = ',';
+            // Save the active worksheet as CSV. When saving as CSV, only the active sheet is exported.
+            workbook.Save(outputPath, SaveFormat.Csv);
 
-            // Ensure the output directory exists.
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Export the active worksheet to a CSV file.
-            workbook.Save(outputPath, csvOptions);
-            Console.WriteLine($"Worksheet exported successfully to '{outputPath}'.");
+            Console.WriteLine($"Worksheet '{worksheet.Name}' exported successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Handle unexpected errors.
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

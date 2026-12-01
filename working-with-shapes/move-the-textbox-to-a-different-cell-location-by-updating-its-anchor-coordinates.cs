@@ -1,83 +1,72 @@
-// Title: Reposition an Excel TextBox to a new cell range by updating its anchor coordinates with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# move textbox to a specific cell range | How to set UpperLeftRow and UpperLeftColumn for a shape in Aspose.Cells | Change position of an Excel textbox programmatically using Aspose.Cells | Set shape anchor to B2:C5 with Aspose.Cells .NET | Update shape coordinates in an existing workbook using Aspose.Cells
-// Tags: Aspose.Cells shape anchor positioning | C# Excel textbox relocation | Aspose.Cells CellArea shape bounds | Set UpperLeftRow UpperLeftColumn Aspose.Cells | Programmatic shape movement in workbook | Aspose.Cells shape coordinate update
+// Title: Move an Excel TextBox to another cell by changing its anchor rows and columns with Aspose.Cells for .NET
+// Common Searches: how to change the anchor row and column of a TextBox shape in Aspose.Cells C# | Aspose.Cells move textbox from B2 to D5 programmatically | set UpperLeftRow UpperLeftColumn for Excel shape using Aspose.Cells .NET | reposition a textbox shape in an .xlsx file with Aspose.Cells API | C# code to update textbox anchor coordinates in Aspose.Cells workbook
+// Tags: textbox anchor reposition Aspose.Cells | update shape coordinates C# | move Excel textbox Aspose.Cells | set UpperLeftRow UpperLeftColumn Aspose.Cells | shape positioning in .xlsx with Aspose
 
 using System;
-using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads a workbook, retrieves the first shape (assumed to be a TextBox), defines a new CellArea covering cells B2:C5, assigns the shape's UpperLeftRow/UpperLeftColumn and LowerRightRow/LowerRightColumn to those coordinates, and saves the modified workbook.
-class Program
+namespace AsposeCellsTextboxMoveDemo
 {
-    static void Main()
+    // The example creates a workbook, adds a TextBox anchored to cell B2, prints its original anchor coordinates, then modifies UpperLeftRow, UpperLeftColumn, LowerRightRow, and LowerRightColumn to move the TextBox to cell D5, updates its text, displays the new coordinates, and saves the file as TextboxMoved.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            const string outputPath = "TextboxMoved.xlsx";
 
-            // Ensure the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // 2. Add a textbox anchored to cell B2 (row 1, column 1)
+                //    Returns a TextBox object (derived from Shape)
+                TextBox textBox = sheet.Shapes.AddTextBox(1, 1, 0, 0, 150, 50);
+
+                // Optional visual styling
+                textBox.Text = "Original Position (B2)";
+                textBox.Font.Color = Color.White;
+                textBox.Font.Size = 12;
+                // Set fill pattern (ForeColor may not be supported in all versions)
+                textBox.Fill.Pattern = FillPattern.Solid;
+                // If ForeColor is available, uncomment the following line:
+                // textBox.Fill.ForeColor = Color.DarkBlue;
+
+                // 4. Display the original anchor coordinates
+                Console.WriteLine("Original Anchor:");
+                Console.WriteLine($" UpperLeftRow    = {textBox.UpperLeftRow}");
+                Console.WriteLine($" UpperLeftColumn = {textBox.UpperLeftColumn}");
+                Console.WriteLine($" LowerRightRow   = {textBox.LowerRightRow}");
+                Console.WriteLine($" LowerRightColumn= {textBox.LowerRightColumn}");
+
+                // 5. Move the textbox to a new location (cell D5)
+                textBox.UpperLeftRow = 4;      // D5 row (zero‑based)
+                textBox.UpperLeftColumn = 3;   // D5 column
+                textBox.LowerRightRow = 6;     // two rows below
+                textBox.LowerRightColumn = 5;  // two columns to the right
+
+                // Update displayed text
+                textBox.Text = "Moved Position (D5)";
+
+                // 6. Display the new anchor coordinates
+                Console.WriteLine("\nAfter Move Anchor:");
+                Console.WriteLine($" UpperLeftRow    = {textBox.UpperLeftRow}");
+                Console.WriteLine($" UpperLeftColumn = {textBox.UpperLeftColumn}");
+                Console.WriteLine($" LowerRightRow   = {textBox.LowerRightRow}");
+                Console.WriteLine($" LowerRightColumn= {textBox.LowerRightColumn}");
+
+                // 7. Save the workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"\nWorkbook saved successfully to '{outputPath}'.");
             }
-
-            // Load the workbook
-            var workbook = new Workbook(inputPath);
-
-            // Get the first worksheet
-            var worksheet = workbook.Worksheets[0];
-
-            // Retrieve the first shape (covers TextBox, etc.)
-            Shape shape = worksheet.Shapes.Count > 0 ? worksheet.Shapes[0] : null;
-
-            if (shape != null)
+            catch (Exception ex)
             {
-                // Define the new anchor area for the shape (e.g., cells B2:C5)
-                var newAnchor = new CellArea
-                {
-                    StartRow = 1,    // Row 2 (zero‑based)
-                    StartColumn = 1, // Column B (zero‑based)
-                    EndRow = 4,      // Row 5
-                    EndColumn = 2    // Column C
-                };
-
-                try
-                {
-                    // Set the shape's anchor using row/column properties
-                    shape.UpperLeftRow = newAnchor.StartRow;
-                    shape.UpperLeftColumn = newAnchor.StartColumn;
-                    shape.LowerRightRow = newAnchor.EndRow;
-                    shape.LowerRightColumn = newAnchor.EndColumn;
-                    // Offsets are not required; they default to zero.
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to set shape anchor: {ex.Message}");
-                }
+                Console.WriteLine("An error occurred while moving the textbox:");
+                Console.WriteLine(ex.Message);
             }
-            else
-            {
-                Console.WriteLine("No shape found in the worksheet.");
-            }
-
-            // Ensure the output directory exists
-            var outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

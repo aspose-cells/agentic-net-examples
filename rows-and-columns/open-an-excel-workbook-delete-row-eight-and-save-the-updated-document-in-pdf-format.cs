@@ -1,12 +1,11 @@
-// Title: Delete row 8 from an Excel worksheet and export the workbook to PDF using Aspose.Cells in C#
-// AI Prompts: Generate C# code that loads an .xlsx file with Aspose.Cells, removes the eighth row, and saves the workbook as a PDF document. | Show the steps to use Aspose.Cells to delete a specific row in a worksheet and then perform a PDF conversion in a .NET application.
-// Common Searches: asp.net aspose.cells delete row 8 from excel and convert to pdf | c# remove specific row from xlsx before pdf export using aspose.cells | how to delete a row in an Excel file with Aspose.Cells and save as PDF | aspose.cells delete rows worksheet then export to pdf c# example | remove eighth row from workbook and generate pdf with aspose.cells
-// Tags: Aspose.Cells worksheet row deletion | Aspose.Cells PDF export | C# Excel row removal | Convert edited Excel to PDF with Aspose.Cells | Aspose.Cells delete rows API
+// Title: C# example: delete row 8 from the first worksheet of an Excel file and export to PDF using Aspose.Cells
+// Common Searches: how to remove the 8th row from an Excel worksheet with Aspose.Cells in C# | Aspose.Cells C# code to delete a specific row and save as PDF | export modified Excel workbook to PDF after deleting a row using Aspose.Cells .NET | C# delete row 8 in Excel and convert to PDF with Aspose.Cells library | Aspose.Cells delete rows example and PDF output in .NET
+// Tags: delete row 8 Aspose.Cells C# | remove specific worksheet row Aspose.Cells | export Excel to PDF Aspose.Cells .NET | save modified workbook as PDF C# Aspose.Cells | Aspose.Cells row deletion and PDF conversion | worksheet row removal and PDF export example
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The sample loads 'input.xlsx' with Aspose.Cells, accesses the first worksheet, deletes the eighth row (zero‑based index 7) using DeleteRows, and then saves the modified workbook as 'output.pdf' in PDF format.
+// The sample loads an existing Excel workbook (input.xlsx) with Aspose.Cells, accesses the first worksheet, deletes the eighth row (zero‑based index 7), and then saves the updated workbook directly as a PDF file (output.pdf) using the SaveFormat.Pdf option.
 class Program
 {
     static void Main()
@@ -14,13 +13,13 @@ class Program
         // Load the existing Excel workbook
         Workbook workbook = new Workbook("input.xlsx");
 
-        // Access the first worksheet (you can change the index or name as needed)
+        // Access the first worksheet (index 0)
         Worksheet sheet = workbook.Worksheets[0];
 
-        // Delete row 8 (zero‑based index is 7) and remove 1 row
+        // Delete row 8 (zero‑based index 7) – remove one row
         sheet.Cells.DeleteRows(7, 1);
 
-        // Save the updated workbook as a PDF file
+        // Save the modified workbook as a PDF file
         workbook.Save("output.pdf", SaveFormat.Pdf);
     }
 }

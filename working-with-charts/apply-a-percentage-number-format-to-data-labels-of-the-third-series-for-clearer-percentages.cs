@@ -1,70 +1,81 @@
-// Title: Format the data labels of the third series as percentages in an Excel chart using Aspose.Cells for .NET (C#)
-// AI Prompts: Use the Aspose.Cells C# API to set the NumberFormat of the third series' DataLabels to "0%" and enable ShowValue. | Load an existing workbook, locate the first chart, access series index 2, apply a percentage number format to its data labels, and save the file. | Programmatically change the data label display of a specific chart series to show percentages with Aspose.Cells and persist the changes.
-// Common Searches: Aspose.Cells C# format third chart series data labels as percentage | set number format for a specific series data labels in Excel chart using Aspose.Cells | C# change data label display to 0% for a particular series in an Excel workbook | how to show percentage values on chart series data labels with Aspose.Cells .NET
-// Tags: Aspose.Cells chart series data label percentage format | C# set data label number format Aspose.Cells | apply 0% format to third series chart Aspose.Cells | Excel chart data labels show value Aspose.Cells | modify existing workbook chart series Aspose.Cells
+// Title: Apply a percentage number format to the data labels of the third series in an Excel chart using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# format third chart series data labels as percentage | set percentage number format for chart series data labels in .NET | how to show percent values on specific series data labels with Aspose.Cells | C# code to apply custom number format to Excel chart series using Aspose.Cells | change data label format to 0.00% for third series in an Aspose.Cells chart
+// Tags: Aspose.Cells chart series data label formatting | C# apply percentage number format to Excel chart labels | third series data label custom format Aspose.Cells | custom number format for chart series in .NET | 0.00% data label format Aspose.Cells | Excel chart data label percentage formatting C#
 
-using Aspose.Cells;
-using Aspose.Cells.Charts;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Charts;
 
-// The example loads an existing Excel workbook, accesses the first worksheet's first chart, verifies that at least three series exist, then sets the third series' data labels to display values with a "0%" number format and enables label visibility before saving the workbook.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads a workbook, accesses the first worksheet and its first chart, verifies a third series exists, enables data labels for that series, applies the "0.00%" number format to the labels, and saves the updated file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Define input and output file paths
+            string inputPath = "{InputFilePath}";
+            string outputPath = "{OutputFilePath}";
 
-            // Verify the input file exists before loading
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: Input file not found at '{inputPath}'.");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one chart
-            if (worksheet.Charts.Count == 0)
+            try
             {
-                Console.WriteLine("No charts found in the worksheet.");
-                return;
-            }
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-            // Get the first chart
-            Chart chart = worksheet.Charts[0];
+                // Access the first worksheet (adjust index if needed)
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Ensure there are at least three series in the chart
-            if (chart.NSeries.Count > 2)
-            {
-                // Access the third series (zero‑based index)
+                // Ensure the worksheet contains at least one chart
+                if (worksheet.Charts.Count == 0)
+                {
+                    Console.WriteLine("Error: No charts found in the first worksheet.");
+                    return;
+                }
+
+                // Access the first chart on the worksheet (adjust index if needed)
+                Chart chart = worksheet.Charts[0];
+
+                // Ensure the chart has at least three series
+                if (chart.NSeries.Count <= 2)
+                {
+                    Console.WriteLine("Error: The chart does not contain a third series.");
+                    return;
+                }
+
+                // Access the third series (zero‑based index = 2)
                 Series thirdSeries = chart.NSeries[2];
 
-                // Apply percentage number format to its data labels
-                thirdSeries.DataLabels.NumberFormat = "0%";
+                // Enable data labels for the series
+                thirdSeries.DataLabels.ShowValue = true;        // show values
+                thirdSeries.DataLabels.ShowPercentage = true;   // show percentages (optional)
 
-                // Ensure data labels are displayed
-                thirdSeries.DataLabels.ShowValue = true;
+                // Apply percentage number format to the data labels
+                thirdSeries.DataLabels.NumberFormat = "0.00%";
+
+                // Ensure the output directory exists
+                string? outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine("The chart does not contain at least three series.");
+                // Catch any unexpected errors
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

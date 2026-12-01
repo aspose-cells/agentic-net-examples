@@ -1,57 +1,69 @@
-// Title: Insert WordArt into a cell range and lock it to move with cells using Aspose.Cells for .NET
-// Common Searches: how to add WordArt to a specific range in an Excel file with Aspose.Cells C# | Aspose.Cells set WordArt shape to move with cells | resize WordArt shape to match Excel range dimensions using Aspose.Cells | calculate WordArt width and height from column widths and row heights in C# | place WordArt at B2 and anchor it to cells with Aspose.Cells .NET
-// Tags: add WordArt shape Aspose.Cells | WordArt placement Move Aspose.Cells | anchor WordArt to cell range | adjust WordArt size to range dimensions | derive shape dimensions from column and row metrics C#
+// Title: Insert WordArt into a worksheet range and anchor it to move and resize with cells using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# add WordArt shape to a specific cell range | anchor WordArt shape to cells so it moves and resizes with them in Aspose.Cells | set shape placement to MoveAndSize in Aspose.Cells .NET example | position WordArt between B2 and D5 using Aspose.Cells C# | use UpperLeftRow UpperLeftColumn LowerRightRow LowerRightColumn to bind shape in Aspose.Cells
+// Tags: WordArt shape insertion Aspose.Cells | anchor shape to cell range in Excel workbook | configure shape to move and resize with cells | set shape coordinates UpperLeftRow UpperLeftColumn LowerRightRow LowerRightColumn | customize WordArt font and color using Aspose.Cells C#
 
 using System;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, inserts a WordArt shape anchored to the upper‑left cell of a defined range (B2:D5), sets its placement to Move so it follows cell shifts, computes the shape's width and height from column widths and row heights, applies these dimensions, and saves the file as WordArtExample.xlsx.
+// The example creates a new workbook, adds a WordArt shape to the B2:D5 range, anchors it by setting UpperLeftRow/Column and LowerRightRow/Column, sets the Placement to MoveAndSize so the shape moves and resizes with the cells, customizes the font appearance, and saves the file as WordArtAnchored.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-
-            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Define the target cell range (e.g., B2:D5)
-            int startRow = 1;      // Row 2 (zero‑based)
-            int startColumn = 1;   // Column B (zero‑based)
-            int endRow = 4;        // Row 5
-            int endColumn = 3;     // Column D
+            // Define the cell range that will anchor the WordArt (e.g., B2:D5)
+            // Row and column indices are zero‑based.
+            int startRow = 1;      // B2 row
+            int startColumn = 1;   // B2 column
+            int endRow = 4;        // D5 row
+            int endColumn = 3;     // D5 column
 
-            // Add a WordArt shape anchored to the upper‑left cell of the range
+            // Define the visual size of the WordArt in pixels.
+            // These values can be adjusted as needed.
+            int height = 100;
+            int width = 300;
+
+            // Add a WordArt shape to the worksheet.
+            // Parameters: style, text, topRow, top offset, leftColumn, left offset, height, width
             Shape wordArt = sheet.Shapes.AddWordArt(
-                PresetWordArtStyle.WordArtStyle1, // preset WordArt style
-                "Aspose WordArt",                 // text
-                startRow, startColumn,           // upper‑left cell
-                0, 0,                             // offsets within the cell
-                100, 300);                        // height, width in points
+                PresetWordArtStyle.WordArtStyle1,
+                "Aspose WordArt",
+                startRow,      // topRow
+                0,             // top offset (pixels)
+                startColumn,   // leftColumn
+                0,             // left offset (pixels)
+                height,
+                width);
 
-            // Make the shape move with cells (it will stay attached when rows/columns shift)
-            wordArt.Placement = PlacementType.Move;
+            // Anchor the shape to the desired cell range.
+            wordArt.UpperLeftRow = startRow;
+            wordArt.UpperLeftColumn = startColumn;
+            wordArt.LowerRightRow = endRow;
+            wordArt.LowerRightColumn = endColumn;
 
-            // Optionally resize the shape to fit the target range
-            // Approximate column width in points (1 character ≈ 7 points)
-            double width = (sheet.Cells.GetColumnWidth(endColumn) - sheet.Cells.GetColumnWidth(startColumn)) * 7;
-            // Row height is already in points
-            double height = sheet.Cells.GetRowHeight(endRow) - sheet.Cells.GetRowHeight(startRow);
+            // Set the placement so the shape moves and resizes with the cells.
+            wordArt.Placement = PlacementType.MoveAndSize;
 
-            // Shape.Width and Height expect integer values (points), so cast explicitly
-            wordArt.Width = (int)width;
-            wordArt.Height = (int)height;
+            // Optional: customize appearance.
+            wordArt.Font.Name = "Arial";
+            wordArt.Font.Size = 24;
+            wordArt.Font.Color = Color.Blue;
 
-            // Save the workbook
-            workbook.Save("WordArtExample.xlsx");
+            // Save the workbook.
+            const string outputPath = "WordArtAnchored.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

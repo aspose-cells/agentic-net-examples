@@ -1,63 +1,55 @@
-// Title: Load an Excel workbook from a MemoryStream and enumerate all charts in each worksheet using Aspose.Cells for .NET
-// AI Prompts: Read an Excel file into a byte array, create a MemoryStream, and use Aspose.Cells to list every chart's name, type, and position across all worksheets. | Open a workbook via a MemoryStream with Aspose.Cells, then loop through each sheet's ChartCollection to output the chart index, title, and chart kind. | When the target .xlsx file is absent, generate a simple workbook, load it from memory, and extract chart metadata using Aspose.Cells in C#.
-// Common Searches: aspocells load workbook from memory stream and retrieve chart collection | c# enumerate charts on each worksheet after opening Excel file from byte array | how to list chart names and types using Aspose.Cells with a MemoryStream
-// Tags: initialize workbook from MemoryStream Aspose.Cells | enumerate chart collection per worksheet .NET | extract chart metadata (name, type) C# | generate minimal workbook when missing Aspose.Cells | read Excel file bytes into MemoryStream
+// Title: Load an Excel workbook from a MemoryStream and list all worksheet charts using Aspose.Cells for .NET
+// Common Searches: how to read an Excel file into a MemoryStream and access its charts with Aspose.Cells C# | enumerate chart objects on each worksheet after loading workbook from byte array Aspose.Cells | Aspose.Cells example for iterating chart collection from a workbook loaded from memory
+// Tags: load workbook from memory stream Aspose.Cells | iterate worksheet chart collection C# | access charts in Excel workbook Aspose.Cells | process chart objects from byte array Aspose.Cells | read Excel file into byte array C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsExample
+// The sample reads an Excel file into a byte array, creates a MemoryStream, loads it into an Aspose.Cells Workbook, then iterates through each worksheet's ChartCollection, outputting the worksheet name, chart index, type, and name while handling potential exceptions.
+class Program
 {
-    // The example ensures a sample Excel file exists, reads it into a byte array, loads the workbook from a MemoryStream, then iterates each worksheet's ChartCollection, printing worksheet name, chart index, chart name, and chart type.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            const string inputPath = "input.xlsx";
+
+            // Verify that the input file exists to avoid FileNotFoundException.
+            if (!File.Exists(inputPath))
             {
-                const string filePath = "SampleWorkbook.xlsx";
+                Console.WriteLine($"Input file '{inputPath}' not found.");
+                return;
+            }
 
-                // Ensure the Excel file exists; create a minimal workbook if missing.
-                if (!File.Exists(filePath))
+            // Load the Excel file into a byte array.
+            byte[] excelData = File.ReadAllBytes(inputPath);
+
+            // Load a workbook from a memory stream.
+            using (MemoryStream ms = new MemoryStream(excelData))
+            {
+                Workbook workbook = new Workbook(ms);
+
+                // Iterate through all worksheets in the workbook.
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    var wb = new Workbook();
-                    wb.Worksheets[0].Name = "Sheet1";
-                    wb.Save(filePath);
-                }
+                    // Access the chart collection of the current worksheet.
+                    ChartCollection charts = sheet.Charts;
 
-                // Load the workbook bytes safely.
-                byte[] excelData = File.ReadAllBytes(filePath);
-
-                // Load the workbook from a memory stream.
-                using (MemoryStream memoryStream = new MemoryStream(excelData))
-                {
-                    Workbook workbook = new Workbook(memoryStream);
-
-                    // Iterate through each worksheet.
-                    foreach (Worksheet sheet in workbook.Worksheets)
+                    // Process each chart in the collection.
+                    for (int i = 0; i < charts.Count; i++)
                     {
-                        // Access the chart collection of the current worksheet.
-                        ChartCollection charts = sheet.Charts;
-
-                        // Process each chart in the collection using index-based loop.
-                        for (int i = 0; i < charts.Count; i++)
-                        {
-                            Chart chart = charts[i];
-                            Console.WriteLine($"Worksheet: {sheet.Name}");
-                            Console.WriteLine($"Chart Index: {i}");
-                            Console.WriteLine($"Chart Name: {chart.Name}");
-                            Console.WriteLine($"Chart Type: {chart.Type}");
-                            Console.WriteLine(new string('-', 40));
-                        }
+                        Chart chart = charts[i];
+                        Console.WriteLine($"Worksheet: {sheet.Name}, Chart Index: {i}, Type: {chart.Type}, Name: {chart.Name}");
                     }
                 }
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+        }
+        catch (Exception ex)
+        {
+            // Catch any runtime exceptions and display a friendly message.
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

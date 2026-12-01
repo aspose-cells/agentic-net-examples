@@ -1,50 +1,40 @@
-// Title: Load HTML with <br> tags into an Aspose.Cells workbook and confirm they appear as new line characters in the cell (C#)
-// AI Prompts: Use HtmlLoadOptions to import an HTML string that contains <br> elements into a Workbook and return the text of cell A1. | Check the retrieved cell value for newline characters (\n or \r) to verify that the <br> tags were converted to line breaks.
-// Common Searches: Aspose.Cells C# load HTML and keep <br> tags as line breaks in Excel cells | How to detect newline characters in a cell after importing HTML with HtmlLoadOptions | Preserve line breaks from HTML when converting to workbook using Aspose.Cells | Verify that <br> tags become actual new lines in a cell after HTML import in C#
-// Tags: html to workbook line break conversion | Aspose.Cells HtmlLoadOptions preserve newlines | detect newline in cell stringvalue c# | import html br as newline excel cell | verify line break rendering aspose cells
+// Title: Verify that <br> tags are converted to newline characters when importing HTML into an Excel worksheet cell using Aspose.Cells for .NET (C#)
+// Common Searches: how to keep line breaks from <br> tags when loading HTML into Excel with Aspose.Cells C# | Aspose.Cells import HTML table and preserve line breaks in cell values | check if cell A1 contains newline after HtmlLoadOptions HTML import in C# | C# code to detect \n characters in a worksheet cell after HTML import using Aspose.Cells | convert HTML <br> elements to line feeds in Excel cells with Aspose.Cells .NET
+// Tags: HtmlLoadOptions line break handling | Aspose.Cells HTML to Excel newline conversion | cell stringvalue newline verification C# | preserve br tags in worksheet cells | detect \n in imported HTML cell
 
 using System;
 using System.IO;
 using System.Text;
 using Aspose.Cells;
 
-// The example loads an HTML string containing a <br> tag into a Workbook via HtmlLoadOptions, accesses cell A1, retrieves its StringValue, checks for newline characters, and outputs whether the line break was rendered correctly.
+// The example loads an HTML string containing <br> tags into an Aspose.Cells Workbook via HtmlLoadOptions, accesses cell A1, reads its StringValue, checks for '\n' newline characters, and prints the cell content along with a verification flag indicating whether line breaks were preserved.
 class Program
 {
     static void Main()
     {
-        try
+        // HTML containing <br> tags
+        string html = "<html><body><table><tr><td>Line1<br>Line2<br/>Line3</td></tr></table></body></html>";
+
+        // Load the HTML into a workbook using HtmlLoadOptions
+        var loadOptions = new HtmlLoadOptions();
+        using (var stream = new MemoryStream(Encoding.UTF8.GetBytes(html)))
         {
-            // HTML containing a line break tag (<br>)
-            string html = "<html><body><table><tr><td>Line1<br>Line2</td></tr></table></body></html>";
+            Workbook workbook = new Workbook(stream, loadOptions);
 
-            // Convert HTML string to a memory stream
-            byte[] htmlBytes = Encoding.UTF8.GetBytes(html);
-            using (MemoryStream htmlStream = new MemoryStream(htmlBytes))
-            {
-                // Load the HTML into a new workbook using HtmlLoadOptions
-                HtmlLoadOptions loadOptions = new HtmlLoadOptions();
-                Workbook workbook = new Workbook(htmlStream, loadOptions);
+            // Get the first worksheet and the cell that contains the imported text
+            Worksheet sheet = workbook.Worksheets[0];
+            Cell cell = sheet.Cells["A1"]; // Aspose.Cells places the first cell at A1
 
-                // Get the first worksheet and the first cell (A1) where the HTML content is placed
-                Worksheet sheet = workbook.Worksheets[0];
-                Cell cell = sheet.Cells[0, 0]; // A1
+            // Retrieve the cell's string value
+            string cellText = cell.StringValue;
 
-                // Retrieve the cell's displayed text
-                string cellText = cell.StringValue;
+            // Check if the cell text contains newline characters (line breaks)
+            bool containsNewLine = cellText.Contains("\n");
 
-                // Verify that the <br> tag was rendered as an actual new line character
-                bool hasNewLine = cellText.Contains("\n") || cellText.Contains("\r");
-
-                // Output the result
-                Console.WriteLine("Cell content:");
-                Console.WriteLine(cellText);
-                Console.WriteLine("Line break rendered as new line: " + hasNewLine);
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            // Output the result
+            Console.WriteLine("Cell content:");
+            Console.WriteLine(cellText);
+            Console.WriteLine("Contains newline characters: " + containsNewLine);
         }
     }
 }

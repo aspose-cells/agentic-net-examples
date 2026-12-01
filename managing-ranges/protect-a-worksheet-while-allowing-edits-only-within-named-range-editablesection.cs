@@ -1,65 +1,60 @@
-// Title: How to protect an Excel worksheet while allowing edits only in a named range using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# protect worksheet while keeping a specific named range editable | how to unlock cells in a named range before protecting a sheet with Aspose.Cells | C# example to protect Excel sheet and allow edits only in the 'EditableSection' range using Aspose.Cells | retrieve a named range by name and set IsLocked false with Aspose.Cells .NET | apply an unlocked style to a range and then protect the worksheet using ProtectionType.All in Aspose.Cells
-// Tags: worksheet protection with selective unlocked range Aspose.Cells | style.IsLocked false for named range Aspose.Cells | range.ApplyStyle using StyleFlag.Locked Aspose.Cells | Workbook.GetRangeByName to retrieve named range Aspose.Cells | sheet.Protect with ProtectionType.All Aspose.Cells
+// Title: Protect an Excel worksheet with Aspose.Cells in C# while allowing edits only in the named range EditableSection
+// Common Searches: Aspose.Cells C# protect worksheet but keep range EditableSection editable | C# code to allow editing of specific cells in a protected Excel sheet using Aspose.Cells | Set AllowEditRange for A2:B10 while protecting the whole sheet with Aspose.Cells | Protect Excel worksheet with password and define an editable named range in C# | Aspose.Cells example for worksheet protection with an editable range
+// Tags: Aspose.Cells worksheet protection C# | AllowEditRange API Aspose.Cells | editable named range Excel Aspose.Cells | protect Excel sheet except specific cells C# | password protected editable range Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The C# program loads an existing workbook, retrieves the named range "EditableSection", creates a style with IsLocked set to false, applies this unlocked style to the range using a StyleFlag, then protects the worksheet with ProtectionType.All so only the unlocked cells remain editable, and finally saves the protected workbook.
+// The sample creates a workbook, defines cells A2:B10 as the named range "EditableSection", adds an AllowEditRange with an optional password, protects the entire worksheet using all protection types, and saves the file as ProtectedWithEditableSection.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Ensure the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "DataSheet";
 
-            // Retrieve the named range "EditableSection"
-            Aspose.Cells.Range editableRange = workbook.Worksheets.GetRangeByName("EditableSection");
-
-            if (editableRange != null)
+            // Populate some sample data
+            sheet.Cells["A1"].PutValue("Header1");
+            sheet.Cells["B1"].PutValue("Header2");
+            for (int i = 2; i <= 20; i++)
             {
-                // Create a style where cells are unlocked
-                Style unlockedStyle = workbook.CreateStyle();
-                unlockedStyle.IsLocked = false; // Unlock cells
-
-                // Specify that only the Locked attribute should be applied
-                StyleFlag flag = new StyleFlag();
-                flag.Locked = true;
-
-                // Apply the unlocked style to all cells in the named range
-                editableRange.ApplyStyle(unlockedStyle, flag);
-            }
-            else
-            {
-                Console.WriteLine("Named range 'EditableSection' not found.");
+                sheet.Cells[i - 1, 0].PutValue($"Item {i - 1}");
+                sheet.Cells[i - 1, 1].PutValue(i * 10);
             }
 
-            // Protect the worksheet; only unlocked cells can be edited
+            // Define the editable range "EditableSection" (cells A2:B10)
+            int startRow = 1;      // zero‑based index (row 2)
+            int startColumn = 0;   // column A
+            int totalRows = 9;     // rows 2‑10 inclusive
+            int totalColumns = 2;  // columns A‑B
+
+            // Create a Range object to obtain the address string (requires the Cells collection)
+            Aspose.Cells.Range range = new Aspose.Cells.Range(startRow, startColumn, totalRows, totalColumns, sheet.Cells);
+            string rangeAddress = range.RefersTo; // e.g. $A$2:$B$10
+
+            // (Optional) Add a named range to the workbook – not required for protection
+            // workbook.Names.Add("EditableSection", $"={sheet.Name}!{rangeAddress}");
+
+            // Add an AllowEditRange for the same area
+            int editRangeIndex = sheet.AllowEditRanges.Add("EditableSection", startRow, startColumn, totalRows, totalColumns);
+            ProtectedRange editRange = sheet.AllowEditRanges[editRangeIndex];
+            editRange.Password = "EditPwd123";   // optional password for the editable range
+
+            // Protect the worksheet (all protection types)
             sheet.Protect(ProtectionType.All);
 
-            // Save the workbook with the protection applied
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            // Save the workbook
+            string outFile = "ProtectedWithEditableSection.xlsx";
+            workbook.Save(outFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{outFile}'. Worksheet is protected; only the range 'EditableSection' is editable.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("Error: " + ex.Message);
         }
     }
 }

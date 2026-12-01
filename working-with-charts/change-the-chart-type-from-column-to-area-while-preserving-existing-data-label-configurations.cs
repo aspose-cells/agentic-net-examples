@@ -1,7 +1,6 @@
-// Title: Convert a column chart to an area chart while preserving series data label settings using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an Excel workbook, records each series' data label properties, switches the first chart's type to Area, and reapplies the saved label settings before saving. | Provide an Aspose.Cells script that changes a column chart to an area chart without losing any data label formatting for all series.
-// Common Searches: Aspose.Cells change chart type from column to area without losing data label formatting | C# preserve series data labels when converting Excel chart type | how to keep data label settings after switching chart type in Aspose.Cells | convert first worksheet chart to area chart while retaining label options using .NET
-// Tags: Aspose.Cells chart type conversion area | preserve series data labels Aspose.Cells | C# change Excel chart from column to area | data label settings retention .NET Excel chart | modify chart type programmatically Aspose.Cells
+// Title: C# example: Convert a column chart to an area chart while keeping data label settings with Aspose.Cells
+// Common Searches: Aspose.Cells C# change column chart to area chart keep data labels | how to retain data label configuration when switching chart type in Aspose.Cells | C# code to preserve series data labels after changing chart type in Excel | convert Excel column chart to area chart using Aspose.Cells .NET | sample program to modify chart type without losing label settings Aspose.Cells
+// Tags: aspose.cells area chart conversion | c# retain chart data label settings | excel chart type modification aspose | preserve series labels aspose.cells | chart series data label reuse c#
 
 using System;
 using System.Collections.Generic;
@@ -9,89 +8,100 @@ using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example loads an existing workbook, captures each series' data label configuration, changes the first chart's type to Area, restores the saved label settings, and saves the updated workbook.
-class Program
+namespace ChangeChartTypeExample
 {
-    static void Main()
-    {
-        try
-        {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
-            }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index as needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure there is at least one chart on the sheet
-            if (sheet.Charts.Count == 0)
-            {
-                Console.WriteLine("No charts found on the worksheet.");
-                return;
-            }
-
-            Chart chart = sheet.Charts[0];
-
-            // Preserve series‑level data label configurations
-            var seriesLabelConfigs = new List<SeriesLabelConfig>();
-            foreach (Series series in chart.NSeries)
-            {
-                SeriesLabelConfig cfg = new SeriesLabelConfig
-                {
-                    ShowValue = series.DataLabels.ShowValue,
-                    ShowCategoryName = series.DataLabels.ShowCategoryName,
-                    ShowSeriesName = series.DataLabels.ShowSeriesName,
-                    ShowPercentage = series.DataLabels.ShowPercentage,
-                    ShowBubbleSize = series.DataLabels.ShowBubbleSize,
-                    NumberFormat = series.DataLabels.NumberFormat
-                };
-                seriesLabelConfigs.Add(cfg);
-            }
-
-            // Change the chart type to Area
-            chart.Type = ChartType.Area;
-
-            // Restore series‑level data label configurations
-            for (int i = 0; i < chart.NSeries.Count; i++)
-            {
-                Series series = chart.NSeries[i];
-                SeriesLabelConfig cfg = seriesLabelConfigs[i];
-
-                series.DataLabels.ShowValue = cfg.ShowValue;
-                series.DataLabels.ShowCategoryName = cfg.ShowCategoryName;
-                series.DataLabels.ShowSeriesName = cfg.ShowSeriesName;
-                series.DataLabels.ShowPercentage = cfg.ShowPercentage;
-                series.DataLabels.ShowBubbleSize = cfg.ShowBubbleSize;
-                series.DataLabels.NumberFormat = cfg.NumberFormat;
-            }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
-
-    // Helper class to store a series' data label configuration
-    private class SeriesLabelConfig
+    // Helper class to store data label settings for a series
+    // The program loads an existing Excel workbook, extracts each series' data label settings from the first chart, changes the chart type from Column to Area, reapplies the saved label configurations, and saves the updated workbook to a new file.
+    internal class DataLabelSettings
     {
         public bool ShowValue { get; set; }
         public bool ShowCategoryName { get; set; }
         public bool ShowSeriesName { get; set; }
         public bool ShowPercentage { get; set; }
         public bool ShowBubbleSize { get; set; }
-        public string NumberFormat { get; set; } = string.Empty;
+        public bool ShowLegendKey { get; set; }
+        public LabelPositionType Position { get; set; } // Correct enum type
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            // Input and output file paths (adjust as needed)
+            string inputFile = "input.xlsx";
+            string outputFile = "output.xlsx";
+
+            try
+            {
+                // Verify that the input file exists
+                if (!File.Exists(inputFile))
+                {
+                    Console.WriteLine($"Input file '{inputFile}' not found.");
+                    return;
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputFile);
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Ensure there is at least one chart in the worksheet
+                if (worksheet.Charts.Count == 0)
+                {
+                    Console.WriteLine("No charts found in the first worksheet.");
+                    return;
+                }
+
+                // Get the first chart (assumed to be a column chart)
+                Chart chart = worksheet.Charts[0];
+
+                // Preserve existing data label configurations for each series
+                List<DataLabelSettings> labelSettings = new List<DataLabelSettings>();
+                for (int i = 0; i < chart.NSeries.Count; i++)
+                {
+                    Series series = chart.NSeries[i];
+                    DataLabels dl = series.DataLabels;
+
+                    DataLabelSettings settings = new DataLabelSettings
+                    {
+                        ShowValue = dl.ShowValue,
+                        ShowCategoryName = dl.ShowCategoryName,
+                        ShowSeriesName = dl.ShowSeriesName,
+                        ShowPercentage = dl.ShowPercentage,
+                        ShowBubbleSize = dl.ShowBubbleSize,
+                        ShowLegendKey = dl.ShowLegendKey,
+                        Position = dl.Position
+                    };
+
+                    labelSettings.Add(settings);
+                }
+
+                // Change the chart type from Column to Area
+                chart.Type = ChartType.Area;
+
+                // Reapply the preserved data label settings
+                for (int i = 0; i < chart.NSeries.Count && i < labelSettings.Count; i++)
+                {
+                    Series series = chart.NSeries[i];
+                    DataLabels dl = series.DataLabels;
+                    DataLabelSettings settings = labelSettings[i];
+
+                    dl.ShowValue = settings.ShowValue;
+                    dl.ShowCategoryName = settings.ShowCategoryName;
+                    dl.ShowSeriesName = settings.ShowSeriesName;
+                    dl.ShowPercentage = settings.ShowPercentage;
+                    dl.ShowBubbleSize = settings.ShowBubbleSize;
+                    dl.ShowLegendKey = settings.ShowLegendKey;
+                    dl.Position = settings.Position;
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputFile);
+                Console.WriteLine($"Chart type changed to Area and saved to '{outputFile}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
+        }
     }
 }

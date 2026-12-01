@@ -1,46 +1,47 @@
-// Title: Remove duplicate rows from an Excel worksheet based on columns A and B using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that loads an .xlsx file with Aspose.Cells, checks for duplicate values in columns A and B, removes those rows, and saves the result. | Provide a C# snippet demonstrating how to invoke Worksheet.Cells.RemoveDuplicates for the first two columns with proper error handling. | Create a reusable C# method that accepts input and output file paths and column indexes, then eliminates duplicate rows using Aspose.Cells.
-// Common Searches: asp.net aspose.cells remove duplicate rows based on two columns | c# example using Worksheet.Cells.RemoveDuplicates to clean Excel data | how to delete rows with identical values in columns A and B in an .xlsx file using Aspose.Cells | remove repeated rows from Excel workbook with Aspose.Cells .NET library
-// Tags: Aspose.Cells RemoveDuplicates columns A B | C# deduplicate Excel worksheet Aspose.Cells | Worksheet.Cells.RemoveDuplicates .NET usage | clean Excel data duplicate rows Aspose.Cells | duplicate row elimination .xlsx C# Aspose.Cells
+// Title: Remove duplicate rows based on columns A and B in an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to remove duplicate rows from an Excel file using Aspose.Cells | How to delete rows with duplicate values in columns A and B with Aspose.Cells .NET | Aspose.Cells RemoveDuplicates example for two columns in C# | Programmatically clean Excel data by eliminating duplicate rows in columns A and B | Using Aspose.Cells to deduplicate an Excel worksheet in a .NET application
+// Tags: Aspose.Cells RemoveDuplicates C# | Excel duplicate row removal .NET | deduplicate worksheet columns A B Aspose.Cells | C# clean Excel data duplicates | Aspose.Cells worksheet deduplication
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// // This C# program verifies the input.xlsx file, loads it with Aspose.Cells, removes rows that have identical values in columns A and B using Worksheet.Cells.RemoveDuplicates, and saves the cleaned workbook as output.xlsx while handling exceptions.
-class RemoveDuplicateRows
+// The example loads an Excel workbook with Aspose.Cells, accesses the first worksheet, determines the used row range, and calls worksheet.Cells.RemoveDuplicates starting at row 0, column 0 for the first two columns (A and B) to eliminate duplicate rows. The cleaned workbook is then saved as a new file.
+class Program
 {
     static void Main()
     {
         const string inputPath = "input.xlsx";
         const string outputPath = "output.xlsx";
 
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" was not found.");
+            return;
+        }
+
         try
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the workbook
+            // Load the workbook from the existing file
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Get the first worksheet (adjust index if needed)
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Determine the used range of rows (MaxDataRow is zero‑based)
-            int totalRows = sheet.Cells.MaxDataRow + 1;
-            int totalColumns = 2; // Columns A and B (0‑based index)
+            // Determine the range that includes all used rows and columns A and B
+            int firstRow = 0; // zero‑based index for the first row
+            int firstColumn = 0; // column A (zero‑based)
+            int totalRows = worksheet.Cells.MaxDataRow + 1; // total number of rows with data
+            int totalColumns = 2; // columns A and B
 
-            // Remove duplicate rows based on values in columns A and B
-            // The last parameter (columnOffsets) is set to null because no offsets are needed
-            sheet.Cells.RemoveDuplicates(0, 0, totalRows, totalColumns, false, null);
+            // Remove duplicate rows based on the values in columns A and B
+            // The last parameter (columnOffsets) is required; null means no additional columns
+            worksheet.Cells.RemoveDuplicates(firstRow, firstColumn, totalRows, totalColumns, false, null);
 
-            // Save the cleaned workbook
+            // Save the cleaned workbook to a new file
             workbook.Save(outputPath);
-            Console.WriteLine($"Duplicates removed. Output saved to {outputPath}");
+            Console.WriteLine($"Duplicate rows removed successfully. Output saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {

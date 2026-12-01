@@ -1,81 +1,114 @@
-// Title: Parallelize worksheet‑to‑PNG conversion with Aspose.Cells using C# Task Parallel Library
-// AI Prompts: Generate C# code that loads an Excel workbook with Aspose.Cells and uses Parallel.ForEach to render each worksheet to a PNG file. | Add a helper method that sanitizes worksheet names for safe file names while converting worksheets concurrently. | Configure ImageOrPrintOptions for single‑page PNG output and write each image to a designated output folder with per‑sheet error handling. | Show how to limit the degree of parallelism for the worksheet conversion to avoid excessive CPU usage.
-// Common Searches: c# aspose.cells convert all sheets to png in parallel | using Parallel.ForEach to render Excel worksheets as images with Aspose.Cells | task parallel library example for exporting Excel worksheets to PNG files | how to safely name PNG files generated from worksheet names in Aspose.Cells | control max concurrency when converting Excel sheets to images in C#
-// Tags: parallel worksheet PNG conversion Aspose.Cells | Task Parallel Library image rendering Excel | ImageOrPrintOptions PNG configuration Aspose.Cells | sanitize worksheet names for file output C# | limit degree of parallelism Excel sheet conversion | multi‑core Excel to image processing Aspose
+// Title: Parallel conversion of Excel worksheets to PNG images using Aspose.Cells and Task Parallel Library in C#
+// Common Searches: how to export each worksheet of an Excel file to separate PNG files using Aspose.Cells in C# | using Parallel.ForEach to speed up worksheet image rendering with Aspose.Cells | C# code sample for multi‑core PNG conversion of Excel sheets with Aspose.Cells | best practices for thread‑safe worksheet list when rendering Excel to PNG in .NET | set max degree of parallelism for Aspose.Cells SheetRender PNG export
+// Tags: parallel worksheet PNG rendering with Aspose.Cells | Task Parallel Library Excel to PNG conversion | SheetRender multi‑core image export | ImageOrPrintOptions PNG configuration Aspose.Cells | thread‑safe worksheet enumeration for parallel rendering
 
 using System;
 using System.IO;
+using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The example loads an Excel workbook, creates an output directory, and uses Parallel.ForEach (TPL) to render each worksheet to a PNG image with Aspose.Cells. It configures ImageOrPrintOptions for PNG, sanitizes worksheet names for safe filenames, handles errors per sheet, and demonstrates how to control parallelism for optimal multi‑core performance.
-class Program
+namespace WorksheetToPngParallel
 {
-    static void Main()
+    // The example validates input parameters, loads an Excel workbook with Aspose.Cells, creates a thread‑safe list of worksheets, and uses Parallel.ForEach (max degree set to the processor count) to render each sheet to PNG files. ImageOrPrintOptions are set for PNG format with OnePagePerSheet=true, and file names are sanitized for the file system. Errors are handled per worksheet to keep processing alive, and progress is logged with thread IDs.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Path to the input workbook
-            var workbookPath = "input.xlsx";
-
-            // Verify that the input file exists
-            if (!File.Exists(workbookPath))
+            // Validate arguments
+            if (args.Length < 2)
             {
-                Console.WriteLine($"Error: The file '{workbookPath}' was not found.");
+                Console.WriteLine("Usage: WorksheetToPngParallel.exe <inputWorkbookPath> <outputFolder>");
                 return;
             }
 
-            // Load the workbook
-            var workbook = new Workbook(workbookPath);
+            string inputPath = args[0];
+            string outputFolder = args[1];
 
-            // Ensure the output directory exists
-            var outputDir = "output_png";
-            Directory.CreateDirectory(outputDir);
-
-            // Convert each worksheet to a PNG image in parallel
-            Parallel.ForEach(workbook.Worksheets, worksheet =>
+            if (!File.Exists(inputPath))
             {
-                try
+                Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Ensure output directory exists
+                if (!Directory.Exists(outputFolder))
                 {
-                    // Set rendering options for PNG output
-                    var imgOptions = new ImageOrPrintOptions
+                    Directory.CreateDirectory(outputFolder);
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Create a list of worksheets to avoid collection modification issues during parallel execution
+                var worksheets = workbook.Worksheets.Cast<Worksheet>().ToList();
+
+                // Configure parallel options (use all logical processors)
+                ParallelOptions parallelOptions = new ParallelOptions
+                {
+                    MaxDegreeOfParallelism = Environment.ProcessorCount
+                };
+
+                // Parallel processing of each worksheet
+                Parallel.ForEach(worksheets, parallelOptions, sheet =>
+                {
+                    try
                     {
-                        OnePagePerSheet = true,
-                        Transparent = false
-                        // ImageFormat is inferred from the file extension (.png)
-                    };
+                        string sheetName = sheet.Name;
 
-                    // Render the worksheet to an image
-                    var sheetRender = new SheetRender(worksheet, imgOptions);
+                        // Set image options: PNG format, one page per sheet (entire sheet in a single image)
+                        ImageOrPrintOptions options = new ImageOrPrintOptions
+                        {
+                            ImageType = Aspose.Cells.Drawing.ImageType.Png,
+                            OnePagePerSheet = true
+                        };
 
-                    // Build a safe file name using worksheet index and name
-                    var safeName = SanitizeFileName(worksheet.Name);
-                    var filePath = Path.Combine(outputDir,
-                        $"Sheet_{worksheet.Index}_{safeName}.png");
+                        // Create a SheetRender for the current worksheet
+                        SheetRender renderer = new SheetRender(sheet, options);
+                        int pageCount = renderer.PageCount; // Usually 1 when OnePagePerSheet = true
 
-                    // Save the first (and only) page as PNG
-                    sheetRender.ToImage(0, filePath);
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to process sheet '{worksheet.Name}': {ex.Message}");
-                }
-            });
+                        for (int pageIndex = 0; pageIndex < pageCount; pageIndex++)
+                        {
+                            // Build a unique file name for each page
+                            string safeSheetName = MakeFileSystemSafe(sheetName);
+                            string outputFile = Path.Combine(
+                                outputFolder,
+                                $"{Path.GetFileNameWithoutExtension(inputPath)}_{safeSheetName}_Page{pageIndex + 1}.png");
 
-            Console.WriteLine("All worksheets have been converted to PNG.");
+                            // Render the page to a PNG file
+                            renderer.ToImage(pageIndex, outputFile);
+                        }
+
+                        Console.WriteLine($"[Thread {Thread.CurrentThread.ManagedThreadId}] Rendered sheet \"{sheetName}\" ({pageCount} page(s)).");
+                    }
+                    catch (Exception ex)
+                    {
+                        // Log any errors for the specific worksheet but continue processing others
+                        Console.Error.WriteLine($"[Thread {Thread.CurrentThread.ManagedThreadId}] Error rendering sheet \"{sheet.Name}\": {ex.Message}");
+                    }
+                });
+
+                Console.WriteLine("All worksheets have been processed successfully.");
+            }
+            catch (Exception ex)
+            {
+                // Catch any unexpected errors that occur outside the parallel loop
+                Console.Error.WriteLine($"Fatal error: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+
+        private static string MakeFileSystemSafe(string name)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            var invalidChars = Path.GetInvalidFileNameChars();
+            foreach (char c in invalidChars)
+            {
+                name = name.Replace(c, '_');
+            }
+            return name;
         }
-    }
-
-    // Helper method to replace invalid filename characters
-    static string SanitizeFileName(string name)
-    {
-        foreach (char c in Path.GetInvalidFileNameChars())
-            name = name.Replace(c, '_');
-        return name;
     }
 }

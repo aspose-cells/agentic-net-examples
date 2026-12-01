@@ -1,73 +1,60 @@
-// Title: How to load several Excel workbooks, switch each to manual calculation mode, and store them in a List with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells load multiple .xlsx files in a loop C# | set workbook calculation mode to manual for each workbook using Aspose.Cells | batch load Excel workbooks and disable automatic calculation with Aspose.Cells | C# reflection to change CalcMode to Manual in Aspose.Cells workbook | store loaded Aspose.Cells Workbook objects in a List collection
-// Tags: Aspose.Cells load multiple workbooks | manual calculation mode Aspose.Cells | C# reflection set CalcMode | batch process Excel workbooks Aspose.Cells | store Workbook objects in List
+// Title: Load multiple Excel workbooks in a loop, add them to a List<Workbook>, and optionally set manual calculation mode with Aspose.Cells for .NET
+// Common Searches: c# load several Excel files into a List<Workbook> using Aspose.Cells | aspnet cells set workbook calculation mode to manual for each file in a batch | how to handle missing Excel files when loading workbooks with Aspose.Cells | batch processing Excel workbooks with Aspose.Cells and disable automatic calculation
+// Tags: batch load Excel workbooks Aspose.Cells C# | set workbook calculation mode manual Aspose.Cells | handle missing Excel files Aspose.Cells | store Workbook instances in List Aspose.Cells | disable automatic formula calculation Aspose.Cells .NET
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The example shows how to define a list of Excel file paths, iterate through them, verify each file exists, load each workbook with Aspose.Cells, use reflection to set the workbook's calculation mode to Manual when the property is available, add the successfully loaded Workbook objects to a List, handle any loading or reflection errors, and finally report the total number of workbooks loaded.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example iterates over a predefined collection of Excel file paths, checks each file's existence, loads each workbook with Aspose.Cells, optionally switches its calculation mode to Manual (commented for version compatibility), adds the successfully loaded Workbook objects to a List<Workbook>, logs any loading errors, and finally reports the total number of workbooks loaded.
+    class Program
     {
-        // Define the paths of the workbooks to be loaded.
-        var filePaths = new List<string>
+        static void Main(string[] args)
         {
-            "Book1.xlsx",
-            "Book2.xlsx",
-            "Book3.xlsx"
-            // Add more file names as needed.
-        };
-
-        // List that will hold the loaded Workbook objects.
-        var workbooks = new List<Workbook>();
-
-        // Loop through each file path, load the workbook, set manual calculation (if supported), and store it.
-        foreach (var path in filePaths)
-        {
-            // Verify that the file exists before attempting to load it.
-            if (!File.Exists(path))
+            // List of workbook file paths to load
+            List<string> filePaths = new List<string>
             {
-                Console.WriteLine($"File not found: {path}");
-                continue;
-            }
+                "Workbook1.xlsx",
+                "Workbook2.xlsx",
+                "Workbook3.xlsx"
+            };
 
-            try
+            // Container for the loaded workbooks
+            List<Workbook> workbooks = new List<Workbook>();
+
+            foreach (string path in filePaths)
             {
-                // Load the workbook from the specified file.
-                var wb = new Workbook(path);
-
-                // Attempt to set the calculation mode to Manual using reflection.
-                // This avoids compile‑time dependencies on APIs that may not exist in older versions.
                 try
                 {
-                    var settings = wb.Settings;
-                    var prop = settings.GetType().GetProperty("CalcMode");
-                    if (prop != null && prop.CanWrite)
+                    // Verify that the file exists before attempting to load it
+                    if (!File.Exists(path))
                     {
-                        var enumType = prop.PropertyType;
-                        var manualValue = Enum.Parse(enumType, "Manual", ignoreCase: true);
-                        prop.SetValue(settings, manualValue);
+                        Console.WriteLine($"Warning: File not found – \"{path}\". Skipping this file.");
+                        continue;
                     }
+
+                    // Load the workbook from the specified file
+                    Workbook wb = new Workbook(path);
+
+                    // If the CalcMode property is available in the used Aspose.Cells version,
+                    // you can set it to Manual here. This line is omitted to maintain compatibility
+                    // with older versions where the property does not exist.
+
+                    // Store the workbook in the list
+                    workbooks.Add(wb);
                 }
                 catch (Exception ex)
                 {
-                    // If reflection fails or the enum value is unavailable, ignore and continue.
-                    Console.WriteLine($"Unable to set manual calculation mode for '{path}': {ex.Message}");
+                    // Log any unexpected errors and continue processing remaining files
+                    Console.WriteLine($"Error loading workbook \"{path}\": {ex.Message}");
                 }
+            }
 
-                // Add the workbook to the collection.
-                workbooks.Add(wb);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error loading workbook '{path}': {ex.Message}");
-            }
+            // At this point, 'workbooks' holds all successfully loaded workbooks.
+            Console.WriteLine($"Total workbooks loaded: {workbooks.Count}");
         }
-
-        // At this point, 'workbooks' contains all successfully loaded workbooks.
-        Console.WriteLine($"Total workbooks loaded: {workbooks.Count}");
     }
 }

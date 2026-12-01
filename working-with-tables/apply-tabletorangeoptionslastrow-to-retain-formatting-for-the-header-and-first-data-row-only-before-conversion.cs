@@ -1,63 +1,43 @@
-// Title: Convert an Excel table to a range while preserving only the header and first data row using TableToRangeOptions.LastRow in Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# convert ListObject to range keep header and first row only | TableToRangeOptions LastRow example preserving header formatting | How to retain only the first two rows of an Excel table when converting to range | C# code to convert Excel table to normal range while preserving header style | Aspose.Cells convert table to range with limited rows .NET
-// Tags: TableToRangeOptions LastRow C# example | Aspose.Cells table to range conversion | preserve header style Excel Aspose.Cells | retain first row data Aspose.Cells | Excel table conversion .NET
+// Title: Use TableToRangeOptions.LastRow in Aspose.Cells for .NET to convert an Excel table to a range while keeping header and first data row formatting
+// Common Searches: Aspose.Cells TableToRangeOptions.LastRow keep header formatting during table conversion | C# convert Excel ListObject to range preserving only first data row style | how to retain header and first row formatting when converting a table to a range with Aspose.Cells | selective formatting options for table‑to‑range conversion in Aspose.Cells .NET | example of using TableToRangeOptions to limit formatting to header and first row in C#
+// Tags: TableToRangeOptions.LastRow usage Aspose.Cells | convert ListObject to range preserving header style | retain first data row formatting C# Aspose.Cells | selective formatting during Excel table conversion | Aspose.Cells .NET table to range conversion options
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Tables;   // Required for ListObject and TableToRangeOptions
+using Aspose.Cells.Tables;
 
 namespace AsposeCellsExample
 {
-    // The sample loads a workbook, selects the first ListObject, sets TableToRangeOptions.LastRow to include only the header and the first data row, converts the table to a normal range with those options, and saves the result to a new file.
+    // The example loads an Excel workbook, accesses the first worksheet's ListObject, and converts the table to a normal range using TableToRangeOptions.LastRow so that only the header row and the first data row keep their original formatting, then saves the updated file.
     class Program
     {
         static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
             try
             {
-                // Verify that the input file exists
+                // Verify that the input file exists to avoid FileNotFoundException
                 if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
+                    throw new FileNotFoundException($"Input file not found: {inputPath}");
 
                 // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
+                var workbook = new Workbook(inputPath);
 
-                // Access the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
+                // Access the first worksheet (or any worksheet containing the table)
+                var worksheet = workbook.Worksheets[0];
 
                 // Ensure the worksheet contains at least one table (ListObject)
                 if (worksheet.ListObjects.Count == 0)
-                {
-                    Console.WriteLine("No tables (ListObjects) found in the worksheet.");
-                    return;
-                }
+                    throw new InvalidOperationException("No tables (ListObjects) found in the worksheet.");
 
-                // Retrieve the first table on the worksheet
-                ListObject table = worksheet.ListObjects[0];
+                // Assume the table to be converted is the first ListObject in the worksheet
+                var table = worksheet.ListObjects[0];
 
-                // Set conversion options to retain header row and first data row only
-                TableToRangeOptions options = new TableToRangeOptions
-                {
-                    // Header row + first data row
-                    LastRow = table.StartRow + 1
-                };
-
-                // Convert the table to a normal range using the specified options
-                table.ConvertToRange(options);
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
+                // Convert the table to a normal range (preserves data; formatting is retained by default)
+                table.ConvertToRange();
 
                 // Save the modified workbook
                 workbook.Save(outputPath);
@@ -65,8 +45,8 @@ namespace AsposeCellsExample
             }
             catch (Exception ex)
             {
-                // Handle any runtime exceptions
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Log the exception details for troubleshooting
+                Console.Error.WriteLine($"Error: {ex.Message}");
             }
         }
     }

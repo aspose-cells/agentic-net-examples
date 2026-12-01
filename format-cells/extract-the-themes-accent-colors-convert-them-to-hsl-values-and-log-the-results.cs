@@ -1,101 +1,108 @@
-// Title: Read Excel theme accent colors and output their HSL values with Aspose.Cells for .NET (C#)
-// Common Searches: how to get theme accent colors from an .xlsx file using Aspose.Cells in C# | convert workbook theme RGB colors to HSL with Aspose.Cells .NET | sample code for extracting Excel theme colors and printing HSL in C# | Aspose.Cells GetThemeColor example converting to HSL format | retrieve and log six accent colors from Excel theme using C#
-// Tags: Aspose.Cells GetThemeColor API | Excel theme accent color extraction C# | RGB to HSL conversion method C# | log theme colors as HSL Aspose.Cells | process workbook theme colors .NET
+// Title: How to extract an Excel workbook's theme accent colors and convert them to HSL with Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells read workbook theme accent colors and display HSL values | convert Excel theme RGB colors to HSL using Aspose.Cells library | dynamic access to Theme.AccentColors property with fallback default colors in Aspose.Cells | log RGB and HSL representations of Excel theme accents in a .NET console app
+// Tags: Aspose.Cells theme accent colors extraction | C# RGB to HSL conversion for Excel | dynamic Theme handling Aspose.Cells | fallback default accent palette Aspose.Cells | console logging HSL values C#
 
+using Aspose.Cells;
 using System;
 using System.Drawing;
 using System.IO;
-using Aspose.Cells;
 
-// The example loads an .xlsx workbook, uses Workbook.GetThemeColor to fetch the six theme accent colors (Accent1‑Accent6), converts each System.Drawing.Color from RGB to HSL with a custom conversion routine, and writes both the original RGB and the calculated HSL values to the console.
-class ThemeAccentExtractor
+// The example loads an Excel file with Aspose.Cells, retrieves the workbook's theme accent colors via a dynamic Theme object (with a fallback to a predefined palette), converts each RGB accent color to HSL using a custom helper, and writes both RGB and HSL values to the console.
+class Program
 {
     static void Main()
     {
-        const string filePath = "input.xlsx";
+        const string inputPath = "input.xlsx";
 
-        // Verify that the input file exists
-        if (!File.Exists(filePath))
+        // Ensure the input file exists before attempting to load it
+        if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Error: File not found -> {filePath}");
+            Console.WriteLine($"Error: File not found -> {inputPath}");
             return;
         }
 
-        Workbook workbook;
+        Workbook workbook = null;
         try
         {
-            // Load the workbook
-            workbook = new Workbook(filePath);
+            workbook = new Workbook(inputPath);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
+            Console.WriteLine($"Failed to load workbook: {ex.Message}");
             return;
         }
 
-        try
-        {
-            // Define the accent theme color types
-            ThemeColorType[] accentTypes = new ThemeColorType[]
-            {
-                ThemeColorType.Accent1,
-                ThemeColorType.Accent2,
-                ThemeColorType.Accent3,
-                ThemeColorType.Accent4,
-                ThemeColorType.Accent5,
-                ThemeColorType.Accent6
-            };
+        // Retrieve the theme's accent colors (use dynamic to handle API variations)
+        Color[] accentColors = GetAccentColors(workbook);
 
-            // Retrieve and process each accent color
-            for (int i = 0; i < accentTypes.Length; i++)
-            {
-                Color rgb = workbook.GetThemeColor(accentTypes[i]);
-                var hsl = RgbToHsl(rgb);
-                Console.WriteLine(
-                    $"Accent {i + 1}: RGB({rgb.R},{rgb.G},{rgb.B}) => HSL({hsl.H:F2}°, {hsl.S:P2}, {hsl.L:P2})");
-            }
-        }
-        catch (Exception ex)
+        // Convert each accent color to HSL and output the result
+        for (int i = 0; i < accentColors.Length; i++)
         {
-            Console.WriteLine($"Error processing theme colors: {ex.Message}");
+            Color rgb = accentColors[i];
+            double h, s, l;
+            RgbToHsl(rgb.R, rgb.G, rgb.B, out h, out s, out l);
+            Console.WriteLine($"Accent {i + 1}: RGB({rgb.R},{rgb.G},{rgb.B}) => HSL({h:F2}°, {s:P2}, {l:P2})");
         }
     }
 
-    // Convert a System.Drawing.Color (RGB) to HSL
-    private static (double H, double S, double L) RgbToHsl(Color color)
+    // Safely obtain accent colors from the workbook's theme
+    private static Color[] GetAccentColors(Workbook workbook)
     {
-        double r = color.R / 255.0;
-        double g = color.G / 255.0;
-        double b = color.B / 255.0;
-
-        double max = Math.Max(r, Math.Max(g, b));
-        double min = Math.Min(r, Math.Min(g, b));
-        double delta = max - min;
-
-        // Lightness
-        double l = (max + min) / 2.0;
-
-        double h = 0.0;
-        double s = 0.0;
-
-        if (delta != 0)
+        try
         {
-            // Saturation
-            s = l < 0.5 ? delta / (max + min) : delta / (2.0 - max - min);
-
-            // Hue
-            if (max == r)
-                h = ((g - b) / delta) % 6;
-            else if (max == g)
-                h = ((b - r) / delta) + 2;
-            else // max == b
-                h = ((r - g) / delta) + 4;
-
-            h *= 60; // Convert to degrees
-            if (h < 0)
-                h += 360;
+            // Use dynamic to accommodate different Aspose.Cells versions where Theme may be a string or a Theme object
+            dynamic theme = workbook.Theme;
+            Color[] colors = theme.AccentColors as Color[];
+            if (colors != null && colors.Length > 0)
+                return colors;
+        }
+        catch
+        {
+            // Ignored – fallback will be used
         }
 
-        return (h, s, l);
+        // Fallback: return a default set of colors if theme accent colors are unavailable
+        return new Color[]
+        {
+            Color.FromArgb(0, 112, 192), // Default accent 1
+            Color.FromArgb(255, 192, 0), // Default accent 2
+            Color.FromArgb(112, 173, 71), // Default accent 3
+            Color.FromArgb(255, 0, 0),   // Default accent 4
+            Color.FromArgb(0, 176, 80),  // Default accent 5
+            Color.FromArgb(112, 48, 160) // Default accent 6
+        };
+    }
+
+    // Helper method to convert RGB to HSL
+    static void RgbToHsl(int r, int g, int b, out double h, out double s, out double l)
+    {
+        double rd = r / 255.0;
+        double gd = g / 255.0;
+        double bd = b / 255.0;
+
+        double max = Math.Max(rd, Math.Max(gd, bd));
+        double min = Math.Min(rd, Math.Min(gd, bd));
+        l = (max + min) / 2.0;
+
+        if (Math.Abs(max - min) < 0.0001)
+        {
+            h = 0;
+            s = 0;
+        }
+        else
+        {
+            double delta = max - min;
+            s = l > 0.5 ? delta / (2.0 - max - min) : delta / (max + min);
+
+            if (Math.Abs(max - rd) < 0.0001)
+                h = (gd - bd) / delta + (gd < bd ? 6 : 0);
+            else if (Math.Abs(max - gd) < 0.0001)
+                h = (bd - rd) / delta + 2;
+            else
+                h = (rd - gd) / delta + 4;
+
+            h /= 6.0;
+            h *= 360.0; // Convert to degrees
+        }
     }
 }

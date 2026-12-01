@@ -1,85 +1,114 @@
-// Title: Conditionally add a worksheet to an Excel workbook only when a specific custom XML part is present using Aspose.Cells for .NET
-// Common Searches: how to check for a custom xml part in an Excel workbook with Aspose.Cells C# | add a worksheet in Aspose.Cells only if a custom xml part exists | filter Excel files by custom xml part before saving using Aspose.Cells .NET | use reflection to read custom xml part name in an Aspose.Cells workbook | process multiple workbooks and skip those without a specific custom xml part Aspose.Cells
-// Tags: conditional worksheet addition Aspose.Cells | custom xml part existence check Aspose.Cells | filter Excel workbooks by xml part .NET | reflection based custom xml part name retrieval Aspose.Cells | skip workbook processing without specific xml part
+// Title: C# code to filter Excel workbooks by a specific Custom XML Part ID and add a worksheet using Aspose.Cells
+// Common Searches: Aspose.Cells C# filter workbooks that contain a given custom XML part ID | process only .xlsx files with a particular custom XML part using Aspose.Cells | skip Excel files without a specific custom XML part in C# | add a new worksheet and comment after validating custom XML part with Aspose.Cells | batch modify Excel workbooks based on custom XML part presence in .NET
+// Tags: filter workbooks by custom XML part ID Aspose.Cells | add worksheet after custom XML validation C# | batch process Excel files with Aspose.Cells custom XML filter | check custom XML part existence .xlsx Aspose.Cells | insert comment in first cell after XML part check C#
 
 using System;
 using System.IO;
-using System.Linq;
 using Aspose.Cells;
+using Aspose.Cells.Markup;
 
-// The example loads an Excel workbook, uses reflection to determine whether a custom XML part with a given identifier exists, and adds a new worksheet named "FilteredSheet" containing a marker cell only when the part is present. It then ensures the output directory exists and saves the modified workbook.
-class Program
+namespace AsposeCellsCustomXmlFilter
 {
-    static void Main()
+    // The example scans a directory for .xlsx files, loads each workbook with Aspose.Cells, and checks its CustomXmlParts collection for a predefined part ID. Workbooks lacking the target part are skipped. For matching files, a new worksheet named "ProcessedInfo" with a timestamp is added, a comment is inserted into the first cell of the first sheet, and the modified workbook is saved to an output folder while preserving the original filename.
+    class Program
     {
-        // Define file paths and target custom XML part ID
-        string inputPath = "{InputFilePath}";
-        string outputPath = "{OutputFilePath}";
-        string targetPartId = "{CustomXmlPartId}";
+        // Adjust these constants as needed for your environment
+        private const string InputFolder = @"C:\InputWorkbooks";      // Folder containing source .xlsx files
+        private const string OutputFolder = @"C:\ProcessedWorkbooks"; // Folder where modified files will be saved
+        private const string TargetCustomXmlPartId = "12345678-90AB-CDEF-1234-567890ABCDEF"; // The ID of the custom XML part to filter on
 
-        // Verify input file exists
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Determine whether the workbook contains the specified custom XML part.
-            // Aspose.Cells' CustomXmlPart does not expose an Id property in some versions,
-            // so we check by name if available; otherwise, fall back to checking existence.
-            bool containsTargetPart = false;
-
-            // Attempt to match by Name (if supported)
-            if (workbook.CustomXmlParts.Count > 0)
+            try
             {
-                containsTargetPart = workbook.CustomXmlParts.Any(p =>
+                // Ensure input and output directories exist
+                if (!Directory.Exists(InputFolder))
                 {
-                    // Use reflection to safely access a possible Name property
-                    var nameProp = p.GetType().GetProperty("Name");
-                    if (nameProp != null)
-                    {
-                        var nameValue = nameProp.GetValue(p) as string;
-                        return string.Equals(nameValue, targetPartId, StringComparison.Ordinal);
-                    }
-                    return false;
-                });
-
-                // If no Name match found, consider any part as a match when Id check is unavailable
-                if (!containsTargetPart)
-                {
-                    containsTargetPart = workbook.CustomXmlParts.Count > 0;
+                    Console.WriteLine($"Input folder does not exist: \"{InputFolder}\"");
+                    return;
                 }
-            }
 
-            // Apply modifications only if the custom XML part exists
-            if (containsTargetPart)
+                Directory.CreateDirectory(OutputFolder);
+
+                // Get all Excel files in the input folder (non‑recursive)
+                string[] workbookFiles = Directory.GetFiles(InputFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
+                if (workbookFiles.Length == 0)
+                {
+                    Console.WriteLine($"No .xlsx files found in \"{InputFolder}\".");
+                    return;
+                }
+
+                foreach (string filePath in workbookFiles)
+                {
+                    // Guard against missing files (unlikely after GetFiles, but safe)
+                    if (!File.Exists(filePath))
+                    {
+                        Console.WriteLine($"File not found: \"{filePath}\" – skipping.");
+                        continue;
+                    }
+
+                    try
+                    {
+                        Console.WriteLine($"Processing \"{Path.GetFileName(filePath)}\"...");
+
+                        // Load the workbook
+                        Workbook wb = new Workbook(filePath);
+
+                        // Check if the workbook contains the target custom XML part
+                        bool hasTargetPart = false;
+                        foreach (CustomXmlPart part in wb.CustomXmlParts)
+                        {
+                            if (string.Equals(part.ID, TargetCustomXmlPartId, StringComparison.OrdinalIgnoreCase))
+                            {
+                                hasTargetPart = true;
+                                break;
+                            }
+                        }
+
+                        if (!hasTargetPart)
+                        {
+                            Console.WriteLine("  Skipped – does not contain the required custom XML part.");
+                            continue; // Skip modification for this workbook
+                        }
+
+                        // At this point the workbook meets the filter criteria.
+                        // Example modification: add a new worksheet with a note about the processing.
+                        int newSheetIndex = wb.Worksheets.Add();
+                        Worksheet newSheet = wb.Worksheets[newSheetIndex];
+                        newSheet.Name = "ProcessedInfo";
+
+                        // Write a simple message and the current timestamp
+                        newSheet.Cells["A1"].PutValue("Workbook processed on:");
+                        newSheet.Cells["B1"].PutValue(DateTime.Now.ToString("u"));
+
+                        // Add a comment to the first cell of the first worksheet
+                        Worksheet firstSheet = wb.Worksheets[0];
+                        Cell firstCell = firstSheet.Cells[0, 0];
+                        // Ensure a comment collection exists and add a comment
+                        int commentIndex = firstSheet.Comments.Add(firstCell.Name);
+                        Comment comment = firstSheet.Comments[commentIndex];
+                        comment.Note = "Processed because it contains the required custom XML part.";
+
+                        // Save the modified workbook to the output folder, preserving the original file name.
+                        string outputPath = Path.Combine(OutputFolder, Path.GetFileName(filePath));
+                        wb.Save(outputPath, SaveFormat.Xlsx);
+
+                        Console.WriteLine($"  Modified workbook saved to \"{outputPath}\".");
+                    }
+                    catch (Exception ex)
+                    {
+                        // Report processing errors for the current file
+                        Console.WriteLine($"  Error processing \"{Path.GetFileName(filePath)}\": {ex.Message}");
+                    }
+                }
+
+                Console.WriteLine("Processing complete.");
+            }
+            catch (Exception ex)
             {
-                // Add a new worksheet and write a marker value
-                int newSheetIndex = workbook.Worksheets.Add();
-                Worksheet newSheet = workbook.Worksheets[newSheetIndex];
-                newSheet.Name = "FilteredSheet";
-                newSheet.Cells["A1"].PutValue("Processed");
+                // Report any unexpected errors that occur outside per‑file processing
+                Console.WriteLine($"Fatal error: {ex.Message}");
             }
-
-            // Ensure output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

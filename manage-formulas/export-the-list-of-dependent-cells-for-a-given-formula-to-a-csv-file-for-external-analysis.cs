@@ -1,56 +1,74 @@
-// Title: Export dependent cells of a specific formula to a CSV file using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells get dependent cells of a formula and save to CSV | How to list all cells that reference a particular formula with Aspose.Cells .NET | Export formula dependency tree to CSV using Aspose.Cells in C# | Write dependent cell addresses and their formulas to a file with Aspose.Cells | Retrieve dependent cells for cell B2 and output as CSV in .NET
-// Tags: Aspose.Cells GetDependents CSV export | export formula dependents C# | list dependent cells Aspose.Cells | write cell addresses and formulas Aspose.Cells | CSV output of cell dependencies .NET
+// Title: Export dependent cells of a given formula to a CSV file with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# export formula precedents to CSV | How to list cells referenced by a formula and save as CSV using Aspose.Cells | C# get precedent cell addresses from a workbook and write to CSV | Export dependent cell addresses of B2 formula to CSV with Aspose.Cells | Save Excel formula dependent cells to CSV file in .NET
+// Tags: Aspose.Cells GetPrecedents to CSV | C# extract precedent cell addresses | write Excel cell references to CSV file | list dependent cells of a formula Aspose.Cells | save formula referenced cells as CSV .NET
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The example loads an Excel workbook, accesses a target formula cell (B2), uses GetDependents(true) to collect all cells that depend on that formula, and writes each dependent cell's address and its formula (if any) to a CSV file named dependents.csv.
-class Program
+// The example loads an XLSX workbook, verifies a target cell contains a formula, retrieves all precedent cell addresses via GetPrecedents, and writes each address to a CSV file with a header row.
+class ExportDependentCells
 {
     static void Main()
     {
+        // Paths
+        string sourcePath = "input.xlsx";
+        string csvPath = "dependent_cells.csv";
+        string formulaCellAddress = "B2";
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "dependents.csv";
-
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            // Verify source file exists
+            if (!File.Exists(sourcePath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Source file not found: {sourcePath}");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Load workbook
+            Workbook workbook = new Workbook(sourcePath);
 
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Get first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Define the cell that contains the formula whose dependents we want to export
-            Cell formulaCell = worksheet.Cells["B2"];
+            // Get the cell containing the formula
+            Cell formulaCell = sheet.Cells[formulaCellAddress];
 
-            // Retrieve all cells that depend on the specified formula cell (true = all dependents)
-            Cell[] dependentCells = formulaCell.GetDependents(true);
-
-            // Export the list of dependent cells to a CSV file
-            using (StreamWriter writer = new StreamWriter(outputPath))
+            // Ensure the cell has a formula
+            if (!formulaCell.IsFormula)
             {
-                // Write CSV header
-                writer.WriteLine("DependentCell,Formula");
+                Console.WriteLine($"Cell {formulaCellAddress} does not contain a formula.");
+                return;
+            }
 
-                // Write each dependent cell's address and its formula (if any)
-                foreach (Cell depCell in dependentCells)
+            // Retrieve precedent areas (cells referenced by the formula)
+            ReferredAreaCollection precedents = formulaCell.GetPrecedents();
+
+            if (precedents == null || precedents.Count == 0)
+            {
+                Console.WriteLine($"No precedent cells found for {formulaCellAddress}.");
+                return;
+            }
+
+            // Write dependent cell addresses to CSV
+            using (StreamWriter writer = new StreamWriter(csvPath))
+            {
+                writer.WriteLine("DependentCell");
+
+                foreach (ReferredArea area in precedents)
                 {
-                    string address = depCell.Name; // e.g., "C5"
-                    string formula = depCell.IsFormula ? depCell.Formula : string.Empty;
-                    writer.WriteLine($"{address},{formula}");
+                    for (int row = area.StartRow; row <= area.EndRow; row++)
+                    {
+                        for (int col = area.StartColumn; col <= area.EndColumn; col++)
+                        {
+                            string address = CellsHelper.CellIndexToName(row, col);
+                            writer.WriteLine(address);
+                        }
+                    }
                 }
             }
 
-            Console.WriteLine($"Dependent cells have been exported to {outputPath}");
+            Console.WriteLine($"Dependent cells exported to {csvPath}");
         }
         catch (Exception ex)
         {

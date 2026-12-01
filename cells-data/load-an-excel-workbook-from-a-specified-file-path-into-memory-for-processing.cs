@@ -1,25 +1,25 @@
-// Title: C# Aspose.Cells example: Load an Excel workbook from a file path into memory
-// AI Prompts: Write C# code that uses Aspose.Cells to open a .xlsx file from a given absolute path and prints the value of cell A1. | Show how to load an Excel workbook into a Workbook object using a FileStream with Aspose.Cells in C#. | Provide a C# snippet that loads a workbook, accesses the first worksheet, and catches FileNotFoundException when the file path is invalid.
-// Common Searches: how to open an existing Excel file with Aspose.Cells in C# | Aspose.Cells C# load workbook from specific path and read cell value | C# example for reading A1 from .xlsx using Aspose.Cells library | using Aspose.Cells to load workbook with FileStream instead of direct path | Aspose.Cells C# error handling when loading workbook from file
-// Tags: load workbook from file path Aspose.Cells C# | read cell A1 Aspose.Cells | initialize Workbook with FileStream Aspose.Cells | handle missing Excel file Aspose.Cells | access first worksheet Aspose.Cells API
+// Title: Load an Excel workbook from a file path into memory with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# load workbook from local file path | Read Excel file into memory using Aspose.Cells Workbook constructor | Get first worksheet name after opening .xlsx with Aspose.Cells in .NET | How to open an .xlsx file in C# without using Interop | Initialize Aspose.Cells Workbook with absolute path in C#
+// Tags: open workbook via file path Aspose.Cells | create Workbook instance C# | read .xlsx into memory Aspose.Cells | retrieve first worksheet name Aspose.Cells | Aspose.Cells workbook loading example
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// // Demonstrates loading an Excel workbook from a specified file path using Aspose.Cells in C#, accessing the first worksheet, reading the value of cell A1, and outputting it to the console.
-class Program
+// The sample defines a full file path to an .xlsx workbook, creates a Workbook object with that path to load the file into memory, and then accesses the first worksheet's Name property, outputting it to the console.
+class ExcelProcessor
 {
-    static void Main(string[] args)
+    static void Main()
     {
-        // Path to the Excel file to be loaded
-        string filePath = @"C:\Path\To\Your\File.xlsx";
+        // Specify the full path to the Excel file you want to load.
+        string filePath = @"C:\Data\SampleWorkbook.xlsx";
 
-        // Load the workbook from the specified file into memory
+        // Load the workbook into memory.
+        // The Workbook constructor reads the file and creates an in‑memory representation.
         Workbook workbook = new Workbook(filePath);
 
-        // Example processing: access the first worksheet and read a cell value
-        Worksheet worksheet = workbook.Worksheets[0];
-        string cellValue = worksheet.Cells["A1"].StringValue;
-        Console.WriteLine($"Value in A1: {cellValue}");
+        // At this point you can work with the workbook (e.g., read sheets, cells, etc.).
+        // Example: Get the name of the first worksheet.
+        string firstSheetName = workbook.Worksheets[0].Name;
+        Console.WriteLine($"First worksheet name: {firstSheetName}");
     }
 }

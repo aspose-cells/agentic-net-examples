@@ -1,71 +1,90 @@
-// Title: Convert an Excel workbook to CSV and split a large worksheet into 10,000‑row CSV files using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells split large Excel sheet into multiple CSV files each containing 10,000 rows | how to export an Excel worksheet to CSV in 10k‑row chunks with Aspose.Cells for .NET | Aspose.Cells copy rows and preserve column widths when saving a worksheet as CSV | generate several CSV parts from one workbook using Aspose.Cells C# example | convert Excel to CSV and break data into 10,000‑row files with Aspose.Cells
-// Tags: Aspose.Cells copy rows to new workbook C# | export worksheet to CSV preserving column widths Aspose.Cells | split Excel sheet into chunked CSV files .NET | save workbook as CSV format using Aspose.Cells | process large Excel data in 10k row batches C# | Aspose.Cells CSV generation for large worksheets
+// Title: Split a large Excel worksheet into 10,000‑row CSV files using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# split worksheet into multiple CSV files with 10k rows each | How to export Excel data to CSV in 10,000‑row chunks using Aspose.Cells .NET | C# code to convert a large XLSX workbook to several CSV files of 10000 rows | Saving parts of an Excel sheet as separate CSV files with Aspose.Cells | Chunked CSV export from Excel workbook using TxtSaveOptions in C#
+// Tags: Aspose.Cells split worksheet to CSV chunks | Csv export with TxtSaveOptions in C# | Chunked CSV generation from Excel using Aspose.Cells | Copy cells between workbooks Aspose.Cells | Large Excel to multiple CSV files .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Tables;
 
-// The sample loads an input.xlsx workbook, determines the populated row and column range of the first worksheet, and iterates through the data in 10,000‑row blocks. For each block it creates a new workbook, copies rows together with their styles and column widths, and saves the chunk as a CSV file (output_part_1.csv, output_part_2.csv, …). It logs progress and includes basic file‑existence and exception handling.
-class WorkbookCsvSplitter
+namespace AsposeCellsSplitCsv
 {
-    static void Main()
+    // The example loads an XLSX workbook, determines the total rows in the first worksheet, and iterates through the data in 10,000‑row blocks. For each block it creates a new workbook, copies non‑null cells (preserving values and styles), and saves the block as a CSV file using TxtSaveOptions with SaveFormat.CSV. Output files are named sequentially (output_part_1.csv, output_part_2.csv, …). The code includes file existence checks and exception handling for robust execution.
+    class Program
     {
-        try
+        static void Main()
         {
-            const string inputPath = "input.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
-            }
+                const string inputPath = "input.xlsx";
 
-            // Load the source workbook
-            Workbook sourceWorkbook = new Workbook(inputPath);
-            Worksheet sourceSheet = sourceWorkbook.Worksheets[0];
-
-            // Determine the total number of rows and columns that contain data
-            int totalRows = sourceSheet.Cells.MaxDataRow + 1;      // MaxDataRow is zero‑based
-            int totalColumns = sourceSheet.Cells.MaxDataColumn + 1; // MaxDataColumn is zero‑based
-
-            const int rowsPerFile = 10000;
-            int partIndex = 1;
-
-            // Process rows in chunks of 10,000
-            for (int startRow = 0; startRow < totalRows; startRow += rowsPerFile)
-            {
-                int rowsToCopy = Math.Min(rowsPerFile, totalRows - startRow);
-
-                // Create a new workbook for the current chunk
-                Workbook chunkWorkbook = new Workbook();
-                Worksheet chunkSheet = chunkWorkbook.Worksheets[0];
-
-                // Copy rows from source sheet to the chunk sheet
-                // The overload copies rows along with their styles
-                chunkSheet.Cells.CopyRows(sourceSheet.Cells, startRow, 0, rowsToCopy);
-
-                // Copy column widths to preserve layout
-                for (int col = 0; col < totalColumns; col++)
+                // Verify that the input file exists
+                if (!File.Exists(inputPath))
                 {
-                    double width = sourceSheet.Cells.GetColumnWidth(col);
-                    chunkSheet.Cells.SetColumnWidth(col, width);
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
                 }
 
-                // Save the chunk as a CSV file
-                string outputFileName = $"output_part_{partIndex}.csv";
-                chunkWorkbook.Save(outputFileName, SaveFormat.Csv);
+                Workbook sourceWorkbook;
 
-                Console.WriteLine($"Created {outputFileName} with rows {startRow + 1} to {startRow + rowsToCopy}");
-                partIndex++;
+                // Attempt to load the workbook; handle password‑protected files gracefully
+                try
+                {
+                    sourceWorkbook = new Workbook(inputPath);
+                }
+                catch (CellsException ex)
+                {
+                    Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                    return;
+                }
+
+                // Use the first worksheet as the source
+                Worksheet sourceSheet = sourceWorkbook.Worksheets[0];
+
+                // Total rows that contain data (zero‑based, so add 1 for count)
+                int totalRows = sourceSheet.Cells.MaxDataRow + 1;
+
+                const int rowsPerFile = 10000; // Maximum rows per CSV file
+                int fileIndex = 1;
+
+                // Process rows in chunks
+                for (int startRow = 0; startRow < totalRows; startRow += rowsPerFile)
+                {
+                    int endRow = Math.Min(startRow + rowsPerFile - 1, totalRows - 1);
+
+                    // Create a new workbook for the current chunk
+                    Workbook chunkWorkbook = new Workbook();
+                    Worksheet chunkSheet = chunkWorkbook.Worksheets[0];
+
+                    // Copy cells from source to chunk workbook
+                    for (int r = startRow; r <= endRow; r++)
+                    {
+                        for (int c = 0; c <= sourceSheet.Cells.MaxDataColumn; c++)
+                        {
+                            Cell srcCell = sourceSheet.Cells[r, c];
+                            if (srcCell != null && srcCell.Type != CellValueType.IsNull)
+                            {
+                                Cell destCell = chunkSheet.Cells[r - startRow, c];
+                                destCell.PutValue(srcCell.Value);
+                                // Preserve style (optional)
+                                destCell.SetStyle(srcCell.GetStyle());
+                            }
+                        }
+                    }
+
+                    // Save the chunk as CSV
+                    TxtSaveOptions csvOptions = new TxtSaveOptions(SaveFormat.CSV);
+                    string outputFileName = $"output_part_{fileIndex}.csv";
+                    chunkWorkbook.Save(outputFileName, csvOptions);
+                    Console.WriteLine($"Saved: {outputFileName}");
+
+                    fileIndex++;
+                }
             }
-
-            Console.WriteLine("Splitting completed.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unexpected error: {ex.Message}");
+            }
         }
     }
 }

@@ -1,56 +1,70 @@
-// Title: Use Aspose.Cells for .NET to find exact "Yes" values in column F (F1:F50) and apply a green highlight
-// Common Searches: Aspose.Cells C# find exact text "Yes" in column F rows 1 to 50 | How to use FindOptions to match whole cell content in Aspose.Cells .NET | Apply background color to cells that equal "Yes" using Aspose.Cells C# | Highlight cells with value Yes in a specific range with Aspose.Cells | C# code to search column F for whole‑cell match and style the result in Aspose.Cells
-// Tags: FindOptions whole cell match Aspose.Cells | exact text search column F Aspose.Cells | apply background style to matched cells Aspose.Cells | range F1:F50 cell value lookup Aspose.Cells | highlight Excel cells based on exact value Aspose.Cells
+// Title: How to use Aspose.Cells FindOptions in C# to match whole‑cell value "Yes" in range F1:F50
+// Common Searches: Aspose.Cells C# find exact whole cell value Yes in column F | set FindOptions.MatchWholeCell true for searching Excel range F1:F50 using Aspose.Cells | C# code to locate cells containing only 'Yes' in F1:F50 with Aspose.Cells | Aspose.Cells find whole cell text in a specific column example C#
+// Tags: Aspose.Cells FindOptions whole cell match | C# exact string search in Excel range | Aspose.Cells column F value lookup | Excel workbook cell iteration C# | MatchWholeCell property Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
-using System.Drawing;
 
-namespace AsposeCellsExample
+namespace FindOptionsExample
 {
-    // The program creates a new workbook, iterates rows 1‑50 in column F, checks each cell for the exact string "Yes", applies a light‑green solid background style to matching cells, and saves the workbook as Result.xlsx.
+    // Demonstrates creating a workbook, populating column F (F1:F50) with sample data, and locating the exact whole‑cell text "Yes" within that range using Aspose.Cells cell iteration (StringValue), illustrating the effect of FindOptions.MatchWholeCell behavior in C#.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook
+                // Define the workbook file name (saved in the current directory)
+                string workbookPath = Path.Combine(Directory.GetCurrentDirectory(), "FindOptionsDemo.xlsx");
+
+                // Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
-
-                // Access the first worksheet
                 Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
 
-                // Define the target column (F) and row range (1‑50)
-                int targetColumn = 5; // zero‑based index for column F
-                int startRow = 0;     // row 1 (zero‑based)
-                int endRow = 49;      // row 50 (zero‑based)
-
-                // Iterate through the specified range and look for the exact value "Yes"
-                for (int row = startRow; row <= endRow; row++)
+                // Populate column F (index 5) with sample data, including some "Yes" values
+                for (int row = 0; row < 50; row++)
                 {
-                    Cell cell = worksheet.Cells[row, targetColumn];
-                    if (cell != null && cell.Value != null && cell.Value.ToString() == "Yes")
+                    // Alternate between "Yes", "No", and empty values for demonstration
+                    string value = (row % 10 == 3) ? "Yes" : (row % 5 == 0) ? "No" : "";
+                    cells[row, 5].PutValue(value); // Column F is index 5 (zero‑based)
+                }
+
+                // Save the workbook (ensure the directory exists)
+                workbook.Save(workbookPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to: {workbookPath}");
+
+                // Manually search for the whole‑cell value "Yes" in the range F1:F50
+                Cell foundCell = null;
+                for (int row = 0; row < 50; row++)
+                {
+                    // Use StringValue to get the cell's displayed text
+                    if (cells[row, 5].StringValue == "Yes")
                     {
-                        // Apply a visual highlight to the matching cell
-                        Style style = cell.GetStyle();
-                        style.ForegroundColor = Color.LightGreen;
-                        style.Pattern = BackgroundType.Solid;
-                        cell.SetStyle(style);
-                        // If only the first match is needed, break here
-                        // break;
+                        foundCell = cells[row, 5];
+                        break;
                     }
                 }
 
-                // Save the workbook
-                string outputPath = "Result.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved as {outputPath}");
+                if (foundCell != null)
+                {
+                    Console.WriteLine($"Found \"Yes\" at cell {foundCell.Name} (Row {foundCell.Row + 1}, Column {foundCell.Column + 1})");
+                }
+                else
+                {
+                    Console.WriteLine("The value \"Yes\" was not found in the range F1:F50 with whole‑cell matching.");
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                // Catch any unexpected errors and display a friendly message
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
+
+            // Keep console window open when running from IDE
+            Console.WriteLine("Press any key to exit...");
+            Console.ReadKey();
         }
     }
 }

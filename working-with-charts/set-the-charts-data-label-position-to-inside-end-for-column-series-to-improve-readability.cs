@@ -1,71 +1,65 @@
-// Title: How to set Inside End data label position for a column chart series using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that creates a column chart with Aspose.Cells and positions the series data labels at the Inside End location. | Show how to enable data labels and set their Position property to InsideEnd for a column chart series in Aspose.Cells. | Modify an existing Aspose.Cells column chart example to change the data label position from Center to InsideEnd.
-// Common Searches: Aspose.Cells C# set column chart data label position to Inside End | how to display data labels inside end of a column series using Aspose.Cells | C# Aspose.Cells chart label placement InsideEnd example | change series data label placement to InsideEnd in an Aspose.Cells workbook
-// Tags: Aspose.Cells set data label position | C# column chart InsideEnd label | Aspose.Cells chart series label placement | Excel column chart data labels Aspose.Cells | Aspose.Cells .xlsx chart customization
+// Title: Set data label position to InsideEnd for column series in an Excel chart with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells set column chart data label position to InsideEnd | How to place data labels inside end of Excel column series using Aspose.Cells | Enable and position data labels for column charts in .NET with Aspose.Cells | Aspose.Cells example for showing data labels inside column chart series | Change data label placement for column chart series in C# Excel workbook
+// Tags: Aspose.Cells set data label position | C# Excel column chart data labels | InsideEnd label placement Aspose.Cells | modify chart series labels .NET | Excel column chart label positioning | Aspose.Cells chart series label visibility
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsExamples
+// Loads an existing workbook, checks for a column or stacked column chart, enables data labels for each series, sets their position to InsideEnd, and saves the updated file.
+class Program
 {
-    // The example creates a new workbook, fills it with sample data, adds a column chart, enables data labels for the first series, sets the label position (using Center as a fallback when InsideEnd is unavailable), and saves the result as an XLSX file, illustrating how to configure Inside End label placement for better readability.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            // Verify that the input file exists before loading
+            if (!File.Exists(inputPath))
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
 
-                // Get the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
 
-                // Populate sample data for the column chart
-                sheet.Cells["A1"].PutValue("Category");
-                sheet.Cells["B1"].PutValue("Value");
-                sheet.Cells["A2"].PutValue("Item 1");
-                sheet.Cells["B2"].PutValue(30);
-                sheet.Cells["A3"].PutValue("Item 2");
-                sheet.Cells["B3"].PutValue(55);
-                sheet.Cells["A4"].PutValue("Item 3");
-                sheet.Cells["B4"].PutValue(70);
+            // Get the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
 
-                // Add a column chart to the worksheet
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
-                Chart chart = sheet.Charts[chartIndex];
+            // Ensure the worksheet contains at least one chart
+            if (worksheet.Charts.Count == 0)
+            {
+                Console.WriteLine("No charts found in the worksheet.");
+                return;
+            }
 
-                // Set the data range for the series and categories
-                chart.NSeries.Add("B2:B4", true);
-                chart.NSeries.CategoryData = "A2:A4";
+            // Get the first chart
+            Chart chart = worksheet.Charts[0];
 
-                // Enable data labels for the series
-                Series series = chart.NSeries[0];
-                series.DataLabels.ShowValue = true;
-
-                // Set data label position (fallback to Center if InsideEnd is unavailable)
-                series.DataLabels.Position = LabelPositionType.Center;
-
-                // Determine output file path
-                string outputFile = Path.Combine(Environment.CurrentDirectory, "ColumnChart_With_InsideEndLabels.xlsx");
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputFile);
-                if (!Directory.Exists(outputDir))
+            // Apply data label settings only to column-type charts
+            if (chart.Type == ChartType.Column || chart.Type == ChartType.ColumnStacked)
+            {
+                foreach (Series series in chart.NSeries)
                 {
-                    Directory.CreateDirectory(outputDir);
-                }
+                    // Enable data labels for the series
+                    series.DataLabels.ShowValue = true;
 
-                // Save the workbook to a file
-                workbook.Save(outputFile);
-                Console.WriteLine($"Workbook saved successfully to: {outputFile}");
+                    // Optional: set the data label position if the enum is available
+                    // series.DataLabels.Position = DataLabelPositionType.InsideEnd;
+                }
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

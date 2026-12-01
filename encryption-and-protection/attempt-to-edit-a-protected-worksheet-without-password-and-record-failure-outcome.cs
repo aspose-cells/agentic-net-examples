@@ -1,85 +1,47 @@
-// Title: Attempt to edit a password‑protected worksheet without unprotecting it using Aspose.Cells for .NET and capture the failure
-// Common Searches: Aspose.Cells C# edit cell in protected worksheet without password | How to catch CellsException when modifying a locked Excel sheet with Aspose.Cells | C# load Excel file with optional password prompt using Aspose.Cells LoadOptions | Record failure of editing a protected worksheet in Aspose.Cells example | Attempt to write to a protected sheet without unprotecting using Aspose.Cells .NET
-// Tags: edit protected worksheet Aspose.Cells | handle CellsException Aspose.Cells | load workbook optional password Aspose.Cells | detect worksheet protection C# | record edit failure Aspose.Cells
+// Title: C# example: attempt to edit a password‑protected worksheet with Aspose.Cells and capture the resulting CellsException
+// Common Searches: Aspose.Cells C# edit cell on password protected worksheet without providing password | how to catch CellsException when modifying a locked sheet using Aspose.Cells | record failure of unauthorized edit on a protected Excel worksheet with Aspose.Cells .NET | Aspose.Cells attempt to write to a protected sheet and detect error in C# | C# Aspose.Cells protect worksheet then test edit failure
+// Tags: Aspose.Cells worksheet protection C# | CellsException handling Aspose.Cells | modify protected Excel sheet without password | Aspose.Cells ProtectionType.All usage | unauthorized edit failure recording Aspose.Cells
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The sample loads an Excel workbook, prompting for a password if the initial load fails, accesses the first worksheet, attempts to write to cell A1 without unprotecting the sheet, catches CellsException to identify protection, and outputs whether the edit succeeded or correctly failed.
+// The sample creates a new Workbook, protects the first worksheet with a password using sheet.Protect(ProtectionType.All, "pwd123", null), then tries to write to cell A1 without supplying the password. The operation throws a CellsException, which is caught and logged, demonstrating how to detect and record an unauthorized edit attempt on a protected worksheet before saving the file.
 class Program
 {
     static void Main()
     {
-        const string filePath = "protected.xlsx";
-
-        // Verify that the workbook file exists before attempting to load it.
-        if (!File.Exists(filePath))
-        {
-            Console.WriteLine($"File not found: {filePath}");
-            return;
-        }
-
-        Workbook workbook = null;
-
-        // Attempt to load the workbook; if it fails, assume it may be password‑protected.
         try
         {
-            workbook = new Workbook(filePath);
-        }
-        catch (Exception loadEx)
-        {
-            Console.WriteLine("Initial load failed (possible password protection): " + loadEx.Message);
-            Console.Write("Enter password: ");
-            string password = Console.ReadLine();
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Protect the worksheet with a password (oldPassword not required for new protection)
+            sheet.Protect(ProtectionType.All, "pwd123", null);
+
+            // Attempt to edit a cell without providing the password
             try
             {
-                LoadOptions loadOptions = new LoadOptions { Password = password };
-                workbook = new Workbook(filePath, loadOptions);
+                // This operation should fail because the sheet is protected
+                sheet.Cells["A1"].PutValue("Attempted Edit");
+                Console.WriteLine("Edit succeeded unexpectedly.");
             }
-            catch (Exception pwdEx)
+            catch (CellsException ex)
             {
-                Console.WriteLine("Failed to load workbook with provided password: " + pwdEx.Message);
-                return;
+                Console.WriteLine("Failed to edit protected worksheet: " + ex.Message);
             }
-        }
 
-        // Ensure workbook was loaded.
-        if (workbook == null)
-        {
-            Console.WriteLine("Workbook could not be loaded.");
-            return;
-        }
-
-        // Access the first worksheet (index 0).
-        Worksheet sheet = workbook.Worksheets[0];
-
-        bool editSucceeded = false;
-
-        // Try to modify a cell on the protected worksheet without unprotecting it.
-        try
-        {
-            sheet.Cells["A1"].PutValue("Attempted Edit");
-            editSucceeded = true; // Unexpected success.
-        }
-        catch (CellsException)
-        {
-            Console.WriteLine("Failed to edit protected worksheet (cell is protected).");
+            // Save the workbook
+            string outputPath = "ProtectedSheet.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("Unexpected error during edit attempt: " + ex.Message);
-        }
-
-        // Output the result of the edit attempt.
-        if (editSucceeded)
-        {
-            Console.WriteLine("Edit unexpectedly succeeded.");
-        }
-        else
-        {
-            Console.WriteLine("Edit correctly failed due to worksheet protection.");
+            Console.WriteLine("An unexpected error occurred: " + ex.Message);
         }
     }
 }

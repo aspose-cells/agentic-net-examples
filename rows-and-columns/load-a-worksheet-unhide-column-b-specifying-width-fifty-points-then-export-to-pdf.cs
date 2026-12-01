@@ -1,47 +1,49 @@
-// Title: Unhide column B, set its width to 50 points, and export the worksheet to PDF using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# unhide column B and set column width before saving as PDF | set column width to 50 points with Aspose.Cells and export worksheet to PDF | C# code to make a hidden column visible using Aspose.Cells | how to adjust column visibility and width in an Excel workbook then convert to PDF with Aspose.Cells | Aspose.Cells .NET export worksheet to PDF after column formatting
-// Tags: unhide column B Aspose.Cells | set column width 50 Aspose.Cells | column formatting for PDF export Aspose.Cells | worksheet to PDF conversion Aspose.Cells | C# Aspose.Cells column visibility
+// Title: Unhide column B, set its width to 50 characters, and export the worksheet to PDF with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells how to unhide a specific column and define its width before saving as PDF | set column B width to 50 characters using Aspose.Cells .NET | export Excel worksheet to PDF while preserving column visibility with Aspose.Cells | Aspose.Cells hide/unhide columns programmatically in C# | adjust column width in Aspose.Cells and generate PDF output
+// Tags: unhide column Aspose.Cells C# | set column width Aspose.Cells | column visibility PDF export Aspose.Cells | Aspose.Cells worksheet to PDF conversion | adjust column formatting before PDF save Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook (creating a blank file if missing), unhides column B, sets its width to 50 character units, and then saves the worksheet as a PDF using Aspose.Cells for .NET, with error handling.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an existing workbook, unhides column B, sets its width to 50 characters, and saves the worksheet as a PDF using Aspose.Cells for .NET.
+    class Program
     {
-        try
+        static void Main()
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
-
-            // Ensure the input file exists; create a blank workbook if it does not.
-            Workbook workbook;
-            if (File.Exists(inputPath))
+            try
             {
-                workbook = new Workbook(inputPath);
+                const string inputFile = "input.xlsx";
+                const string outputFile = "output.pdf";
+
+                // Verify that the input workbook exists
+                if (!File.Exists(inputFile))
+                {
+                    Console.WriteLine($"Input file not found: {inputFile}");
+                    return;
+                }
+
+                // Load the existing workbook
+                Workbook workbook = new Workbook(inputFile);
+
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Unhide column B (zero‑based index 1) and set its width
+                sheet.Cells.Columns[1].IsHidden = false;
+                // Width is specified in characters; 50 characters approximates the desired size
+                sheet.Cells.SetColumnWidth(1, 50);
+
+                // Save the workbook as PDF
+                workbook.Save(outputFile, SaveFormat.Pdf);
+                Console.WriteLine($"PDF saved successfully to {outputFile}");
             }
-            else
+            catch (Exception ex)
             {
-                workbook = new Workbook(); // creates a default workbook with one worksheet
-                workbook.Save(inputPath);   // optionally save the placeholder file
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Access the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Unhide column B (index 1) and set its width
-            Column columnB = sheet.Cells.Columns[1];
-            columnB.IsHidden = false;               // Ensure the column is visible
-            columnB.Width = 50;                      // Set width (in character units)
-
-            // Export the worksheet to PDF
-            workbook.Save(outputPath, SaveFormat.Pdf);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

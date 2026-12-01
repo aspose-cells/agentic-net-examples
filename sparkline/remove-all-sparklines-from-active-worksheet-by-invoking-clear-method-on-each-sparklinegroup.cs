@@ -1,46 +1,56 @@
-// Title: Remove all sparklines from the active worksheet of an Excel workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that loads an Excel file with Aspose.Cells, clears every SparklineGroup on the active worksheet, and saves the modified workbook to a new path. | Show a C# example that verifies the input file exists, accesses Workbook.Worksheets[Workbook.Worksheets.ActiveSheetIndex], calls SparklineGroups.Clear(), and includes basic exception handling.
-// Common Searches: C# Aspose.Cells delete sparkline groups on the current sheet | how to clear sparklines programmatically with Aspose.Cells .NET | Aspose.Cells SparklineGroups.Clear usage example | remove sparklines from an Excel workbook using C# Aspose.Cells
-// Tags: SparklineGroups.Clear Aspose.Cells | clear sparkline groups C# | Aspose.Cells delete all sparklines .NET | remove sparklines from active worksheet | Workbook.Save after sparkline removal
+// Title: How to remove all sparkline groups from the active worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells clear all sparkline groups in the active sheet | How to delete sparkline groups from an Excel workbook with Aspose.Cells | Remove sparklines from a worksheet programmatically using Aspose.Cells .NET | Aspose.Cells SparklineGroups.Clear example in C#
+// Tags: Aspose.Cells SparklineGroups.Clear method | C# remove Excel sparkline groups | clear sparkline groups active worksheet | Aspose.Cells delete sparklines from workbook | Excel sparkline removal using Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The program loads "input.xlsx" with Aspose.Cells, checks that the file exists, clears all SparklineGroup objects on the active worksheet via SparklineGroups.Clear(), saves the updated workbook as "output.xlsx", and handles any runtime exceptions.
-class RemoveSparklines
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an existing Excel file, accesses the active worksheet, clears every SparklineGroup on that sheet with the SparklineGroups.Clear() method, ensures the output directory exists, and saves the modified workbook to a new file.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            try
+            {
+                // Verify that the input file exists
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
 
-            // Get the active worksheet
-            Worksheet activeSheet = workbook.Worksheets[workbook.Worksheets.ActiveSheetIndex];
+                // Load the workbook from the input file
+                Workbook workbook = new Workbook(inputPath);
 
-            // Remove all sparkline groups from the active worksheet
-            activeSheet.SparklineGroups.Clear();
+                // Get the active worksheet
+                Worksheet activeSheet = workbook.Worksheets[workbook.Worksheets.ActiveSheetIndex];
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Sparklines removed and workbook saved to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Remove all sparkline groups from the active sheet
+                // SparklineGroup type may not be available in older versions; use collection Clear method
+                activeSheet.SparklineGroups.Clear();
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the modified workbook to the output file
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                // Handle any unexpected errors
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

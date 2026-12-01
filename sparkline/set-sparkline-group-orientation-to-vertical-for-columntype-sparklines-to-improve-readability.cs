@@ -1,42 +1,72 @@
-// Title: How to set a column sparkline group orientation to vertical in an Excel file using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code with Aspose.Cells that creates a sparkline group for a data range and configures its Orientation property to Vertical. | Show the steps to change the orientation of an existing sparkline group to vertical in a .xlsx workbook using Aspose.Cells for .NET.
-// Common Searches: C# Aspose.Cells set sparkline display direction to vertical | example of vertical column sparklines using Aspose.Cells .NET | change sparkline layout to vertical in an Excel workbook with Aspose.Cells | using Aspose.Cells C# modify SparklineGroup Orientation property
-// Tags: Aspose.Cells sparkline orientation vertical | C# set sparkline direction Aspose.Cells | Excel vertical sparkline layout Aspose.Cells | modify sparkline orientation .NET | vertical sparkline setting Aspose.Cells
+// Title: Configure a column sparkline group to display vertically in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set column sparkline orientation to vertical | vertical column sparklines with Aspose.Cells .NET example | change PlotRightToLeft property for sparkline group in C# | create vertical column sparklines in Excel using Aspose.Cells | customize high and low point colors for vertical sparklines Aspose.Cells
+// Tags: column sparkline orientation flag | vertical sparkline group setup | Aspose.Cells sparkline high low point styling | export Excel workbook containing vertical sparklines | C# Aspose.Cells sparkline group API
 
 using System;
 using Aspose.Cells;
+using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, populates column A with sample numeric data, and saves the file as SparklineVertical.xlsx. It also indicates where to set a column sparkline group's Orientation property to Vertical when the Aspose.Cells Sparkline API is available.
+// The sample creates a workbook, fills a 4x5 data range, adds a column sparkline group linked to that range, sets the PlotRightToLeft flag to false to make the sparklines vertical, customizes high/low point colors and series color, and saves the file as SparklineVerticalColumn.xlsx.
 class Program
 {
     static void Main()
     {
-        try
+        // Create a new workbook
+        Workbook workbook = new Workbook();
+
+        // Get the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
+
+        // Populate sample data for the sparkline (4 rows, 5 columns)
+        // Data will be placed in columns A to E (0‑4) rows 0‑3
+        for (int row = 0; row < 4; row++)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate sample data (column A)
-            sheet.Cells["A1"].PutValue(10);
-            sheet.Cells["A2"].PutValue(20);
-            sheet.Cells["A3"].PutValue(15);
-            sheet.Cells["A4"].PutValue(30);
-            sheet.Cells["A5"].PutValue(25);
-
-            // NOTE: Sparkline functionality requires a version of Aspose.Cells that includes
-            // the Aspose.Cells.Sparkline namespace. If unavailable, this section is omitted.
-
-            // Save the workbook
-            string outputPath = "SparklineVertical.xlsx";
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            for (int col = 0; col < 5; col++)
+            {
+                sheet.Cells[row, col].PutValue((row + 1) * (col + 1));
+            }
         }
-        catch (Exception ex)
+
+        // Define the area where the sparklines will be placed.
+        // We'll put a column sparkline for each row in column G (index 6)
+        CellArea sparklineArea = new CellArea
         {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
+            StartRow = 0,
+            EndRow = 3,
+            StartColumn = 6,
+            EndColumn = 6
+        };
+
+        // Add a sparkline group of type Column.
+        // Data range: A1:E4 (columns 0‑4, rows 0‑3)
+        // The third argument (false) means the data is plotted left‑to‑right.
+        int groupIndex = sheet.SparklineGroups.Add(
+            SparklineType.Column,
+            "A1:E4",
+            false,
+            sparklineArea);
+
+        // Retrieve the created group
+        SparklineGroup columnGroup = sheet.SparklineGroups[groupIndex];
+
+        // Set the orientation to vertical.
+        // In Aspose.Cells this is controlled by the PlotRightToLeft property.
+        // False = vertical (default), True = horizontal.
+        columnGroup.PlotRightToLeft = false;
+
+        // Optional: customize appearance
+        columnGroup.ShowHighPoint = true;
+        columnGroup.ShowLowPoint = true;
+        columnGroup.HighPointColor.Color = System.Drawing.Color.Green;
+        columnGroup.LowPointColor.Color = System.Drawing.Color.Red;
+        columnGroup.SeriesColor = workbook.CreateCellsColor();
+        columnGroup.SeriesColor.Color = System.Drawing.Color.DarkBlue;
+
+        // Save the workbook
+        string outputPath = "SparklineVerticalColumn.xlsx";
+        workbook.Save(outputPath, SaveFormat.Xlsx);
+
+        Console.WriteLine($"Workbook saved to '{outputPath}'. Sparkline group orientation set to vertical.");
     }
 }

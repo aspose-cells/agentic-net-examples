@@ -1,12 +1,12 @@
-// Title: Change all Excel comment text directions to LeftToRight in a worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set all comment text direction to left-to-right in a worksheet | How to loop through worksheet comments and change text direction with Aspose.Cells | Bulk update Excel comment layout to LeftToRight using .NET API | Aspose.Cells comment shape TextDirection property example in C# | Programmatically change Excel comment direction to LTR with Aspose.Cells
-// Tags: comment shape TextDirection Aspose.Cells | enumerate worksheet comment collection C# | apply LeftToRight direction to Excel comments | bulk comment layout modification .NET | using TextDirectionType LeftToRight in code | update comment orientation Aspose.Cells
+// Title: How to set comment text direction to LeftToRight for all comments in an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells change all worksheet comment text direction to left-to-right | Set left-to-right text direction for Excel comments with Aspose.Cells .NET | Iterate through comments and update TextDirection property in Aspose.Cells | Aspose.Cells comment shape TextDirection left to right example | Programmatically modify Excel comment orientation using Aspose.Cells C#
+// Tags: Aspose.Cells CommentShape TextDirection | C# update Excel comment direction | iterate worksheet comments Aspose.Cells | set left-to-right comment layout .NET | modify Excel comment orientation programmatically
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, accesses the first worksheet, iterates over each comment, and sets the CommentShape.TextDirection property to TextDirectionType.LeftToRight before saving the updated file.
+// The example loads an existing workbook (or creates one), accesses the first worksheet, loops through each comment, sets each CommentShape.TextDirection to TextDirectionType.LeftToRight, and saves the workbook as output.xlsx.
 class UpdateCommentTextDirection
 {
     static void Main()
@@ -16,23 +16,27 @@ class UpdateCommentTextDirection
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+            Workbook workbook;
+
+            // Load existing workbook if present; otherwise create a new one with a sample comment
+            if (File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                workbook = new Workbook();
+                Worksheet ws = workbook.Worksheets[0];
+                int commentIndex = ws.Comments.Add("A1");
+                Comment sampleComment = ws.Comments[commentIndex];
+                sampleComment.Note = "Sample comment";
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Iterate through all comments and set text direction
-            foreach (Comment comment in sheet.Comments)
+            // Update text direction for each comment in the worksheet
+            foreach (Comment comment in worksheet.Comments)
             {
-                // Ensure the comment has an associated shape
                 if (comment.CommentShape != null)
                 {
                     comment.CommentShape.TextDirection = TextDirectionType.LeftToRight;
@@ -41,7 +45,6 @@ class UpdateCommentTextDirection
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {

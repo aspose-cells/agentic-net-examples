@@ -1,56 +1,90 @@
-// Title: Hide specific chart data points in an Excel workbook using Aspose.Cells by setting series visibility to false (C#)
-// Common Searches: C# how to hide individual points in an Excel chart with Aspose.Cells without deleting them | Aspose.Cells set series visibility false for hidden rows in a chart | programmatically hide chart data points based on hidden rows using Aspose.Cells .NET | Aspose.Cells chart point visibility control via Series.IsVisible property C# | hide chart series points in Excel workbook using Aspose.Cells API
-// Tags: Aspose.Cells chart series visibility toggle | C# programmatic Excel chart point hiding | Aspose.Cells series visibility false setting | chart point hiding based on hidden rows .NET | Excel chart data point visibility control Aspose.Cells | Aspose.Cells chart manipulation C#
+// Title: C# Aspose.Cells: Hide rows in a column chart without removing the series using PlotVisibleCellsOnly
+// Common Searches: how to exclude hidden rows from an Aspose.Cells column chart in C# | Aspose.Cells C# hide rows in chart but keep the series intact | using PlotVisibleCellsOnly to display only visible data points in an Excel chart with Aspose.Cells | C# example of a chart that ignores hidden rows in Aspose.Cells | chart series visibility control with hidden rows Aspose.Cells C#
+// Tags: plotvisiblecellsonly property for Aspose.Cells chart | hide rows in Aspose.Cells column chart | preserve series while excluding hidden data points | Excel chart selective data visibility C# | Aspose.Cells chart ignore hidden rows
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example loads an Excel workbook, checks for charts on the first worksheet, and explains that the current Aspose.Cells version does not expose Series.DataPoints or YValues, so the logic to hide individual data points by setting series visibility to false is omitted. The workbook is then saved unchanged.
-class ChartVisibilityExample
+namespace AsposeCellsSeriesVisibilityDemo
 {
-    static void Main()
+    // The sample creates a workbook, populates category and value columns, hides rows that are not needed, adds a column chart covering the full range, sets PlotVisibleCellsOnly to true so hidden rows are omitted from the chart while the series remains, and saves the file as SeriesVisibilityDemo.xlsx.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook
-            var workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            var worksheet = workbook.Worksheets[0];
-
-            // Check if there is at least one chart on the sheet
-            if (worksheet.Charts.Count == 0)
+            try
             {
-                Console.WriteLine("No charts found on the first worksheet.");
-            }
-            else
-            {
-                // NOTE: The original example attempted to hide individual data points
-                // based on hidden rows/columns. The current Aspose.Cells version used
-                // in this environment does not expose Series.DataPoints or Series.YValues,
-                // so this part is omitted. You can implement custom logic here if needed.
-                Console.WriteLine($"Found {worksheet.Charts.Count} chart(s) on the first worksheet.");
-            }
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Save the (potentially unchanged) workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // -----------------------------------------------------------------
+                // 2. Populate sample data.
+                //    Column A – Category (used for X‑axis)
+                //    Column B – Value   (used for Y‑axis)
+                // -----------------------------------------------------------------
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Value");
+
+                string[] categories = { "A", "B", "C", "D", "E" };
+                int[] values = { 10, 20, 30, 40, 50 };
+
+                for (int i = 0; i < categories.Length; i++)
+                {
+                    // Row indices are zero‑based; data starts at row 1 (A2, B2)
+                    sheet.Cells[i + 1, 0].PutValue(categories[i]); // Column A
+                    sheet.Cells[i + 1, 1].PutValue(values[i]);    // Column B
+
+                    // Hide rows that are not "B" or "D"
+                    if (categories[i] != "B" && categories[i] != "D")
+                    {
+                        // Use Cells.Rows collection to hide the row
+                        sheet.Cells.Rows[i + 1].IsHidden = true;
+                    }
+                }
+
+                // -----------------------------------------------------------------
+                // 3. Add a chart that uses the whole data range.
+                // -----------------------------------------------------------------
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 8, 0, 25, 15);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Set the data source for the series (including hidden rows)
+                chart.NSeries.Add("=Sheet1!$A$2:$B$6", true);
+                chart.NSeries.CategoryData = "=Sheet1!$A$2:$A$6";
+
+                // -----------------------------------------------------------------
+                // 4. Plot only visible cells.
+                //    This makes the chart ignore rows that are hidden while keeping
+                //    the series itself intact.
+                // -----------------------------------------------------------------
+                chart.PlotVisibleCellsOnly = true;
+
+                // -----------------------------------------------------------------
+                // 5. Save the workbook.
+                // -----------------------------------------------------------------
+                string outFile = "SeriesVisibilityDemo.xlsx";
+
+                // Ensure the output directory exists
+                string outDir = Path.GetDirectoryName(Path.GetFullPath(outFile));
+                if (!Directory.Exists(outDir))
+                {
+                    Directory.CreateDirectory(outDir);
+                }
+
+                workbook.Save(outFile, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved to '{outFile}'.");
+                Console.WriteLine("Hidden data points are not displayed in the chart, but the series remains part of the chart.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

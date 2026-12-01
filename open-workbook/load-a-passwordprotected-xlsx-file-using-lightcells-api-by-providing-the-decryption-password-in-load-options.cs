@@ -1,67 +1,59 @@
-// Title: Opening a password‑protected XLSX workbook with Aspose.Cells LightCells API in C# using LoadOptions.Password
-// Common Searches: C# Aspose.Cells LightCells load password protected xlsx with LoadOptions | Load encrypted Excel workbook using Aspose.Cells LightCells API and password | Read protected XLSX file without user prompt using Aspose.Cells LoadOptions.Password | How to decrypt an XLSX file with Aspose.Cells LightCells in .NET | Open password protected Excel file and save unprotected copy using Aspose.Cells C#
-// Tags: Aspose.Cells LightCells load password protected XLSX | LoadOptions.Password for encrypted Excel files | C# read protected workbook with LightCells | Decrypt XLSX using Aspose.Cells LoadOptions | Save unprotected copy after loading encrypted workbook
+// Title: Open a password‑protected XLSX workbook with Aspose.Cells LightCells API in C# using LoadOptions.Password
+// Common Searches: C# how to load an encrypted XLSX file with Aspose.Cells LightCells API | Aspose.Cells LoadOptions password property example for protected Excel workbook | Read data from a password‑protected Excel file using LightCells in .NET | Open and save a secured XLSX workbook with Aspose.Cells for .NET | LoadOptions.Password usage for encrypted workbook in Aspose.Cells C#
+// Tags: Aspose.Cells LightCells load encrypted XLSX | LoadOptions password property C# | read cells from protected Excel workbook | open password protected workbook .NET | save copy of secured workbook Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example demonstrates how to open a password‑protected XLSX file with Aspose.Cells LightCells API in C#. It creates a LoadOptions object with the decryption password, loads the workbook, iterates through used cells to display their values, and optionally saves an unprotected copy, handling errors gracefully.
+// Demonstrates loading a password‑protected XLSX file with Aspose.Cells LightCells API in C# by setting LoadOptions.Password, iterating through the first 100 rows and 20 columns to print cell values, and saving a copy of the workbook.
 class Program
 {
     static void Main()
     {
+        // Path to the password‑protected XLSX file
+        string inputFile = "protected.xlsx";
+
+        // Verify that the input file exists
+        if (!File.Exists(inputFile))
+        {
+            Console.WriteLine($"Input file not found: {inputFile}");
+            return;
+        }
+
+        // Decryption password
+        string password = "myPassword";
+
         try
         {
-            // Path to the password‑protected XLSX file
-            string inputPath = "protected.xlsx";
-
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+            // Set load options with the password
+            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+                Password = password
+            };
 
-            // Decryption password
-            string password = "myPassword";
+            // Load the workbook using the password
+            Workbook workbook = new Workbook(inputFile, loadOptions);
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Load the workbook with the password
-            var loadOptions = new LoadOptions(LoadFormat.Xlsx) { Password = password };
-            var workbook = new Workbook(inputPath, loadOptions);
+            // Define the range to read (first 100 rows, first 20 columns)
+            int rowsToRead = Math.Min(100, cells.MaxDataRow + 1);
+            int colsToRead = Math.Min(20, cells.MaxDataColumn + 1);
 
-            // Ensure there is at least one worksheet
-            if (workbook.Worksheets.Count == 0)
+            // Process the retrieved cells
+            for (int row = 0; row < rowsToRead; row++)
             {
-                Console.WriteLine("The workbook contains no worksheets.");
-                return;
-            }
-
-            // Get the first worksheet
-            var worksheet = workbook.Worksheets[0];
-            var cells = worksheet.Cells;
-
-            // Determine the used range
-            int maxRow = cells.MaxDataRow;
-            int maxCol = cells.MaxDataColumn;
-
-            // Iterate through used cells and display their values
-            for (int row = 0; row <= maxRow; row++)
-            {
-                for (int col = 0; col <= maxCol; col++)
+                for (int col = 0; col < colsToRead; col++)
                 {
-                    var cell = cells[row, col];
-                    if (cell != null && cell.Value != null)
-                    {
-                        Console.WriteLine($"Cell {cell.Name}: {cell.Value}");
-                    }
+                    Console.WriteLine(cells[row, col].Value);
                 }
             }
 
-            // Save the workbook to a new file (optional)
-            string outputPath = "unprotected.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to: {outputPath}");
+            // Example: save a copy of the workbook (still password‑protected)
+            string outputFile = "copy.xlsx";
+            workbook.Save(outputFile);
+            Console.WriteLine($"Workbook saved as {outputFile}");
         }
         catch (Exception ex)
         {

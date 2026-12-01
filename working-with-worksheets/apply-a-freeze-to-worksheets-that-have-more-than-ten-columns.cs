@@ -1,53 +1,52 @@
-// Title: Freeze the first ten columns in worksheets that have more than ten columns using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# freeze first ten columns only when worksheet exceeds ten columns | conditionally apply FreezePanes based on column count in Aspose.Cells | detect populated column count and set freeze pane in Excel workbook with Aspose.Cells | C# code to freeze panes for sheets with more than 10 columns using Aspose.Cells | dynamic FreezePanes implementation for Excel worksheets in .NET
-// Tags: conditional FreezePanes Aspose.Cells .NET | freeze first ten columns Excel workbook C# | max data column detection Aspose.Cells | worksheet iteration for freeze pane Aspose.Cells | Excel column count based freeze pane C#
+// Title: Freeze the first ten columns of worksheets that exceed ten columns using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells freeze first ten columns when worksheet has more than 10 columns | How to apply FreezePanes conditionally based on column count in Aspose.Cells | Iterate all worksheets and set freeze pane for wide sheets using Aspose.Cells .NET | Programmatically freeze columns in Excel with Aspose.Cells if column count > 10 | Aspose.Cells .NET freeze pane only on sheets with over ten used columns
+// Tags: conditional freeze pane Aspose.Cells | detect max column Aspose.Cells | apply FreezePanes across worksheets | Excel column based freeze using .NET | Aspose.Cells worksheet iteration for freeze
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// The example loads an existing workbook, iterates through each worksheet, determines the number of populated columns, and if a sheet contains more than ten columns, it freezes the first ten columns (without freezing rows) using the FreezePanes method, then saves the updated workbook.
+// The C# program loads an input workbook, iterates each worksheet, determines the number of used columns, and if a sheet contains more than ten columns it freezes the first ten columns (no rows) using the FreezePanes method, then saves the modified workbook to an output file.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Input workbook path
+            string inputPath = "input.xlsx";
 
-            // Verify that the input file exists before attempting to load it
+            // Ensure the input file exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the existing workbook
+            // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Iterate through all worksheets in the workbook
+            // Iterate through each worksheet
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Determine the number of columns that contain data (zero‑based index + 1)
-                int columnCount = sheet.Cells.MaxDataColumn + 1;
+                // Get the number of columns that contain data (zero‑based index + 1)
+                int columnCount = sheet.Cells.MaxColumn + 1;
 
-                // Apply freeze pane only if the worksheet has more than ten columns
+                // If the worksheet has more than ten columns, apply a freeze pane
                 if (columnCount > 10)
                 {
-                    // Determine total rows and columns for the FreezePanes method
-                    int totalRows = sheet.Cells.MaxDataRow + 1;
-                    int totalColumns = columnCount; // same as sheet.Cells.MaxDataColumn + 1
-
                     // Freeze the first ten columns (no rows are frozen)
-                    // Parameters: totalRows, totalColumns, frozenRows, frozenColumns
-                    sheet.FreezePanes(totalRows, totalColumns, 0, 10);
+                    // FreezePanes(totalRows, totalColumns, row, column)
+                    sheet.FreezePanes(0, 10, 0, 10);
                 }
             }
 
+            // Output workbook path
+            string outputPath = "output.xlsx";
+
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to: {Path.GetFullPath(outputPath)}");
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {

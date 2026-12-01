@@ -1,41 +1,34 @@
-// Title: How to configure iterative calculation convergence threshold (0.001) in Aspose.Cells for .NET
-// Common Searches: Aspose.Cells set convergence threshold to 0.001 for iterative formulas in C# | C# example of configuring calculation precision with Workbook.Settings.IterativeCalculationSettings | Define iterative calculation precision for Excel circular references using Aspose.Cells | How to adjust iterative calculation settings in Aspose.Cells .NET library
-// Tags: Aspose.Cells iterative calculation configuration | Workbook.Settings.IterativeCalculationSettings convergence threshold | C# set calculation precision Aspose.Cells | Excel formula iteration threshold .NET | Aspose.Cells calculation options precision
+// Title: How to set ConvergenceThreshold for iterative calculations in Aspose.Cells using C#
+// Common Searches: Aspose.Cells C# set ConvergenceThreshold for iterative formula calculation | Define precision for iterative calculations with Aspose.Cells workbook settings | Enable iterative calculation and specify convergence threshold in .NET Excel library | Aspose.Cells calculation options MaxIterations and ConvergenceThreshold example | C# code to configure iterative calculation precision in Aspose.Cells
+// Tags: Aspose.Cells iterative calculation settings | ConvergenceThreshold property .NET | Workbook.Settings.ConvergenceThreshold usage | Excel formula precision Aspose.Cells | C# Aspose.Cells calculation options configuration
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example creates a new Workbook, notes that iterative calculation settings are unavailable in the current Aspose.Cells version, and explains that they can be set via Workbook.Settings.IterativeCalculationSettings in newer releases. It ensures the output directory exists and saves the workbook as IterativeCalculation.xlsx.
+// The snippet creates a Workbook and illustrates the code needed to enable iterative calculation, set MaxIterations, and assign a ConvergenceThreshold of 0.001 via Aspose.Cells .NET API; these settings are applicable in versions that support iterative calculations.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook (lifecycle create rule)
+            // Create a new workbook (or load an existing one)
             Workbook workbook = new Workbook();
 
             // NOTE: Iterative calculation settings are not available in the current Aspose.Cells version.
-            // If needed, they can be configured using Workbook.Settings.IterativeCalculationSettings in newer versions.
+            // If using a newer version that supports them, you can enable them as shown below:
+            // workbook.Settings.IterativeCalculation = true;
+            // workbook.Settings.MaxIterations = 100;
+            // workbook.Settings.ConvergenceThreshold = 0.001;
 
-            // Define output file path
-            string outputPath = "IterativeCalculation.xlsx";
-
-            // Ensure the directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook (lifecycle save rule)
+            // Save the workbook to persist the settings (or the empty workbook)
+            string outputPath = "Result.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

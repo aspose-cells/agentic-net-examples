@@ -1,42 +1,40 @@
-// Title: Set high‑resolution chart image quality when converting an Excel workbook to PDF with Aspose.Cells for .NET
-// AI Prompts: Write C# code that creates a PdfSaveOptions object, sets ImageResolution to 300 DPI and JpegQuality to 100, then saves an Excel workbook to PDF so that chart images are rendered at high quality using Aspose.Cells. | Show how to enable lossless chart rendering and adjust PDF image compression settings in Aspose.Cells to produce crisp charts in the generated PDF.
-// Common Searches: Aspose.Cells how to increase chart DPI in PDF export C# | C# set image resolution for charts when saving Excel to PDF with Aspose.Cells | PdfSaveOptions ImageResolution property example Aspose.Cells .NET | Improve chart clarity in PDF generated from Excel using Aspose.Cells | Configure JPEG quality for chart images in Aspose.Cells PDF conversion
-// Tags: Aspose.Cells PdfSaveOptions ImageResolution | high‑resolution chart export PDF .NET | set JPEG quality Aspose.Cells PDF | Excel to PDF chart image quality | configure PDF image DPI Aspose.Cells
+// Title: How to set high‑resolution chart image quality when converting an Excel workbook to PDF with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set chart image DPI when saving workbook to PDF | increase chart quality in PDF export using PdfSaveOptions ImageResolution | configure high resolution images for Excel charts in PDF output Aspose.Cells | C# example of PDF conversion with high‑DPI charts using Aspose.Cells | PdfSaveOptions ImageResolution property usage for chart rendering in PDF
+// Tags: Aspose.Cells PdfSaveOptions ImageResolution | high DPI chart export PDF | C# Excel to PDF chart quality | configure chart image quality Aspose.Cells | PDF conversion chart resolution setting
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, creates a PdfSaveOptions instance, sets ImageResolution to 300 DPI and JpegQuality to 100 to ensure charts are rendered sharply, and saves the workbook as a PDF, including basic file‑existence checking and exception handling.
+// The sample loads an Excel workbook, creates a PdfSaveOptions object, and saves the workbook as a PDF. By adjusting the ImageResolution property of PdfSaveOptions, developers can control the DPI of chart images in the generated PDF, ensuring high‑quality visual output.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
         try
         {
-            // Verify that the input workbook exists to avoid FileNotFoundException
+            const string inputPath = "Input.xlsx";
+            const string outputPath = "Output.pdf";
+
+            // Verify that the input workbook exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
                 return;
             }
 
             // Load the Excel workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Configure PDF save options (high‑resolution settings may depend on the library version)
+            // Create PDF save options (default settings)
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // Save the workbook as PDF using the configured options
+            // Save the workbook as PDF with the specified options
             workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook successfully saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

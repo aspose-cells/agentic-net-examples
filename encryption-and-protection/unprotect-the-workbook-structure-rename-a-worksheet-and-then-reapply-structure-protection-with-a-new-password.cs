@@ -1,34 +1,36 @@
-// Title: Unprotect Excel workbook structure, rename a worksheet, and re‑apply structure protection with a new password in C# using Aspose.Cells
-// Common Searches: C# Aspose.Cells unprotect workbook structure, rename worksheet, and protect with new password | How to change a sheet name in a password‑protected Excel file with Aspose.Cells for .NET | Replace old workbook protection password and rename first sheet using Aspose.Cells | Aspose.Cells protect workbook structure after modifying sheet name in C# | Load Excel file, remove structure protection, rename sheet, and save with new password using Aspose.Cells
-// Tags: unprotect workbook structure Aspose.Cells | rename worksheet Aspose.Cells C# | protect workbook structure with new password Aspose.Cells | modify protected Excel file using Aspose.Cells | change sheet name in password‑protected workbook C#
+// Title: How to unprotect an Excel workbook structure, rename a worksheet, and protect it again with a new password using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# unprotect workbook structure with existing password then rename sheet | rename first worksheet after removing protection using Aspose.Cells .NET | apply new structure protection password to Excel file with Aspose.Cells | C# code to change worksheet name and re‑protect workbook structure in Aspose.Cells | update workbook protection password after modifying sheet name using Aspose.Cells
+// Tags: unprotect workbook structure Aspose.Cells .NET | rename worksheet programmatically Aspose.Cells | protect workbook structure with new password Aspose.Cells | Aspose.Cells workbook protection and rename workflow | C# change sheet name after unprotecting workbook
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing Excel workbook, removes its structure protection with the old password, renames the first worksheet, then re‑applies structure protection using a new password, ensures the output directory exists, and saves the updated file.
+// Loads an existing Excel file, removes its structure protection using the old password, renames the first worksheet, reapplies structure protection with a new password, and saves the updated workbook.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Input and output file paths
             string inputPath = "input.xlsx";
             string outputPath = "output.xlsx";
 
             // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input file not found: {inputPath}");
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
 
-            // Load the workbook
+            // Load the workbook from the existing file
             Workbook workbook = new Workbook(inputPath);
 
-            // Unprotect the workbook structure using the existing password
+            // Unprotect the workbook using the existing password
             string oldPassword = "oldPass";
-            workbook.Unprotect(oldPassword); // Removes all protections, including structure
+            workbook.Unprotect(oldPassword);
 
-            // Rename the first worksheet (change index or name as needed)
+            // Rename the first worksheet (index 0) to a new name
             Worksheet sheet = workbook.Worksheets[0];
             sheet.Name = "RenamedSheet";
 
@@ -36,19 +38,14 @@ class Program
             string newPassword = "newPass";
             workbook.Protect(ProtectionType.Structure, newPassword);
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
-
-            // Save the modified workbook
+            // Save the modified workbook to a new file
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Log the exception details for troubleshooting
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Handle any unexpected errors gracefully
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

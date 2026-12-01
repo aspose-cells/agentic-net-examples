@@ -1,56 +1,83 @@
-// Title: Add rectangle shapes and control their Z-order layering in an Excel worksheet using Aspose.Cells for .NET
-// AI Prompts: Generate a C# program that adds three rectangle shapes to a worksheet and assigns ZOrderPosition values 0, 1, and 2 with Aspose.Cells. | Write C# code to create an Excel file, insert rectangle shapes at different cell positions, and adjust their Z-order to illustrate stacking order using Aspose.Cells.
-// Common Searches: Aspose.Cells C# set shape ZOrderPosition example | how to change shape stacking order in Excel using Aspose.Cells .NET | C# code to add multiple shapes with different Z-order in an Excel workbook | visualize shape layering in Excel with Aspose.Cells Z-order property
-// Tags: add rectangle shapes Aspose.Cells C# | set ZOrderPosition property Aspose.Cells | shape layering Excel Aspose.Cells | Z-order stacking Excel shapes .NET | create workbook with layered shapes Aspose.Cells
+// Title: Control Excel shape Z‑order with Aspose.Cells for .NET: send to back and bring forward stepwise (C#)
+// Common Searches: how to send a shape to the back in an Excel file using Aspose.Cells C# | incrementally change Z order of overlapping shapes with Aspose.Cells ToFrontOrBack method | C# example of moving Excel rectangle shapes forward and backward using Aspose.Cells | Aspose.Cells shape layering demonstration saving each Z‑order step | set shape Z‑order to zero then increase in Aspose.Cells workbook
+// Tags: Aspose.Cells shape Z-order manipulation | C# ToFrontOrBack method example | Excel overlapping shapes ordering | Aspose.Cells workbook shape layering | adjust shape front/back positions .NET
 
 using System;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, adds three rectangle shapes to the first worksheet, sets their ZOrderPosition to 0, 1, and 2 to define bottom, middle, and top layers, and saves the file as ZOrderDemo.xlsx while handling potential exceptions.
-class Program
+namespace ZOrderDemo
 {
-    static void Main()
+    // The sample creates a workbook, adds two overlapping rectangle shapes, and uses the Shape.ToFrontOrBack method with negative and positive offsets to send the red shape to the back, move the blue shape forward stepwise, and finally bring the red shape forward, saving the workbook after each change to illustrate the Z‑order effect.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Add a rectangle shape (bottom layer) and set its Z-order position
-            Shape bottomShape = sheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle, // shape type
-                2, 2,                     // upper left row & column
-                0, 0,                     // top & left offset (in pixels)
-                100, 200);                // height & width (in pixels)
-            bottomShape.Name = "BottomShape";
-            bottomShape.ZOrderPosition = 0; // lowest Z-order
+                // Add two overlapping rectangle shapes
+                // Shape 1 – Red rectangle
+                Shape shape1 = sheet.Shapes.AddRectangle(
+                    topRow: 2, top: 0,
+                    leftColumn: 2, left: 0,
+                    height: 120, width: 200);
+                shape1.Fill.FillType = FillType.Solid;
+                shape1.Fill.SolidFill.Color = Color.Red;
+                shape1.Line.Weight = 2;
+                shape1.Line.DashStyle = MsoLineDashStyle.Solid;
 
-            // Add a rectangle shape (middle layer) and set its Z-order position
-            Shape middleShape = sheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle,
-                3, 3,
-                0, 0,
-                100, 200);
-            middleShape.Name = "MiddleShape";
-            middleShape.ZOrderPosition = 1; // above BottomShape
+                // Shape 2 – Blue rectangle (will be moved in Z‑order)
+                Shape shape2 = sheet.Shapes.AddRectangle(
+                    topRow: 4, top: 0,
+                    leftColumn: 4, left: 0,
+                    height: 120, width: 200);
+                shape2.Fill.FillType = FillType.Solid;
+                shape2.Fill.SolidFill.Color = Color.Blue;
+                shape2.Line.Weight = 2;
+                shape2.Line.DashStyle = MsoLineDashStyle.Solid;
 
-            // Add a rectangle shape (top layer) and set its Z-order position
-            Shape topShape = sheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle,
-                4, 4,
-                0, 0,
-                100, 200);
-            topShape.Name = "TopShape";
-            topShape.ZOrderPosition = 2; // above MiddleShape
+                Console.WriteLine("Initial shapes added. Shape1 (Red) is behind Shape2 (Blue) by default.");
 
-            // Save the workbook to observe the layering effect
-            workbook.Save("ZOrderDemo.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // -----------------------------------------------------------------
+                // Step 1 – Send Shape1 to the very back (Z‑order = 0)
+                // -----------------------------------------------------------------
+                // Negative value moves the shape toward the back.
+                shape1.ToFrontOrBack(-10);
+                Console.WriteLine("Step 1: Shape1 sent to back (Z‑order set to lowest).");
+                workbook.Save("ZOrder_Step1_Back.xlsx");
+
+                // -----------------------------------------------------------------
+                // Step 2 – Bring Shape2 one level forward
+                // -----------------------------------------------------------------
+                shape2.ToFrontOrBack(1);
+                Console.WriteLine("Step 2: Shape2 moved one position forward in Z‑order.");
+                workbook.Save("ZOrder_Step2_Forward1.xlsx");
+
+                // -----------------------------------------------------------------
+                // Step 3 – Bring Shape2 another level forward (now on top)
+                // -----------------------------------------------------------------
+                shape2.ToFrontOrBack(1);
+                Console.WriteLine("Step 3: Shape2 moved another position forward (now on top).");
+                workbook.Save("ZOrder_Step3_Forward2.xlsx");
+
+                // -----------------------------------------------------------------
+                // Step 4 – Bring Shape1 forward to sit above Shape2
+                // -----------------------------------------------------------------
+                shape1.ToFrontOrBack(2);
+                Console.WriteLine("Step 4: Shape1 brought forward two positions (now on top).");
+                workbook.Save("ZOrder_Step4_Shape1OnTop.xlsx");
+
+                Console.WriteLine("All steps completed. Check the generated Excel files to observe the layering effect.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred: " + ex.Message);
+            }
         }
     }
 }

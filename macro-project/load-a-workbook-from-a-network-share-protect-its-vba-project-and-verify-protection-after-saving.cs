@@ -1,43 +1,37 @@
-// Title: How to load an XLSM workbook from a UNC network share, protect its VBA project with a password, and verify protection using Aspose.Cells for .NET
-// Common Searches: C# example for protecting a VBA project in an XLSM file stored on a UNC share with Aspose.Cells | Load workbook from a network path and set VBA password using Aspose.Cells .NET API | Verify VBA project protection after saving a macro-enabled workbook in C# | Aspose.Cells protect VBA project on a remote file server | Save a password‑protected macro workbook to a UNC location in C#
-// Tags: load XLSM from UNC path Aspose.Cells | protect VBA project password C# | save macro-enabled workbook with protection Aspose.Cells | check VBA IsProtected property C# | Aspose.Cells VBA project protection example
+// Title: Protect a VBA project in an .xlsm workbook stored on a UNC network share using Aspose.Cells for .NET and verify protection after saving
+// Common Searches: C# Aspose.Cells protect VBA project in workbook located on network share | How to load .xlsm file from UNC path and set VBA password with Aspose.Cells | Verify VBA project protection after saving workbook using Aspose.Cells .NET | Save protected VBA project back to same UNC location with Aspose.Cells | Check if workbook contains VBA project before applying protection in C#
+// Tags: apply VBA password Aspose.Cells .NET | load workbook from UNC network share C# | save workbook as Xlsm using Aspose.Cells | check VbaProject.IsProtected after saving | ensure VbaProject exists before applying password
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an XLSM workbook from a UNC network share, ensures the source file and destination directory exist, applies password protection to the workbook's VBA project via Aspose.Cells, saves the protected file back to a UNC location, reloads it, and confirms that the VBA project remains protected.
-class ProtectVbaProject
+// The example demonstrates loading an .xlsm workbook from a UNC network share with Aspose.Cells for .NET, confirming the presence of a VBA project, applying a password-protected read‑only lock to the VBA project, saving the workbook back to the same share, reloading it, and verifying that the VBA project remains protected.
+class ProtectVbaProjectExample
 {
     static void Main()
     {
-        // Paths to the workbook on a network share (UNC paths)
-        string sourcePath = @"\\ServerName\ShareFolder\MyWorkbook.xlsm";
-        string destinationPath = @"\\ServerName\ShareFolder\MyWorkbook_Protected.xlsm";
+        // Path to the workbook on a network share (UNC path)
+        string networkPath = @"\\ServerName\ShareFolder\SampleWorkbook.xlsm";
+
+        // Verify that the workbook file exists before attempting to load it
+        if (!File.Exists(networkPath))
+        {
+            Console.WriteLine($"File not found: {networkPath}");
+            return;
+        }
 
         try
         {
-            // Verify source file exists to avoid FileNotFoundException
-            if (!File.Exists(sourcePath))
-            {
-                Console.WriteLine($"Source file not found: {sourcePath}");
-                return;
-            }
+            // Load the workbook from the network location
+            Workbook workbook = new Workbook(networkPath);
 
-            // Ensure the destination directory exists
-            string destDir = Path.GetDirectoryName(destinationPath);
-            if (!Directory.Exists(destDir))
-                Directory.CreateDirectory(destDir);
-
-            // Load the workbook from the network share
-            Workbook workbook = new Workbook(sourcePath);
-
-            // Ensure the workbook contains a VBA project
+            // Ensure the workbook contains a VBA project before attempting protection
             if (workbook.VbaProject != null)
             {
-                // Protect the VBA project with a password (first argument: isReadOnly = false)
+                // Protect the VBA project with a password (first argument: isReadOnly flag)
                 string vbaPassword = "MySecretPassword";
-                workbook.VbaProject.Protect(false, vbaPassword);
+                workbook.VbaProject.Protect(true, vbaPassword);
             }
             else
             {
@@ -45,17 +39,16 @@ class ProtectVbaProject
                 return;
             }
 
-            // Save the workbook (preserving the VBA project protection)
-            workbook.Save(destinationPath, SaveFormat.Xlsm);
+            // Save the workbook back to the network share (overwrites the original file)
+            workbook.Save(networkPath, SaveFormat.Xlsm);
 
-            // Reload the saved workbook to verify protection
-            Workbook verifyWorkbook = new Workbook(destinationPath);
+            // Reload the workbook to verify that the VBA project is protected
+            Workbook verificationWorkbook = new Workbook(networkPath);
+            bool isProtected = verificationWorkbook.VbaProject != null && verificationWorkbook.VbaProject.IsProtected;
 
-            // Check if the VBA project is protected
-            bool isProtected = verifyWorkbook.VbaProject != null && verifyWorkbook.VbaProject.IsProtected;
-
+            // Output verification result
             Console.WriteLine(isProtected
-                ? "VBA project is successfully protected."
+                ? "VBA project is protected after saving."
                 : "VBA project protection failed.");
         }
         catch (Exception ex)

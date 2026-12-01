@@ -1,77 +1,74 @@
-// Title: Extract ODS worksheet page background image and save as JPEG using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# extract page background picture from ODS workbook | Save ODS worksheet background image as JPEG with Aspose.Cells | How to get ImageBytes of ODS page background using reflection in .NET | Convert ODS page background graphic to JPG programmatically | Read ODS file page setup background image using Aspose.Cells API
-// Tags: Aspose.Cells ODS background image extraction | C# export ODS background as JPEG | reflection access BackgroundPicture property Aspose.Cells | retrieve ImageBytes from worksheet background | ODS to JPEG conversion using Aspose.Cells .NET
+// Title: Extract page background image from an ODS workbook and save it as a JPEG using Aspose.Cells for .NET
+// Common Searches: how to get the page background picture from an ODS file with Aspose.Cells in C# | C# code to extract ODS worksheet background image and write to JPEG | using Aspose.Cells to read ODS page background graphic and save as jpg | retrieve ImageBytes of ODS background picture via reflection Aspose.Cells | save ODS page background as separate image file using .NET
+// Tags: Aspose.Cells ODS background extraction | write background picture to JPEG C# | PageSetup.BackgroundPicture via reflection | ImageBytes property usage Aspose.Cells | ODS workbook page background to image
 
 using System;
 using System.IO;
+using System.Reflection;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-namespace OdsPageBackgroundExport
+// The program loads an ODS workbook, uses reflection to access the worksheet's PageSetup.BackgroundPicture, reads the picture's ImageBytes, and writes the raw bytes to a JPEG file.
+class OdsPageBackgroundExtractor
 {
-    // The example loads an ODS workbook with Aspose.Cells, uses reflection to access the worksheet's PageSetup BackgroundPicture object, extracts its ImageBytes, and writes the bytes to a JPEG file, handling missing files and absent background graphics gracefully.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            // Paths for input ODS and output JPEG files
-            string odsPath = "input.ods";
-            string jpegPath = "page_background.jpg";
+            const string inputFile = "input.ods";
+            const string outputFile = "output.jpg";
 
-            try
+            // Verify that the input ODS file exists
+            if (!File.Exists(inputFile))
             {
-                // Verify that the source ODS file exists
-                if (!File.Exists(odsPath))
-                {
-                    Console.WriteLine($"Input file not found: '{odsPath}'.");
-                    return;
-                }
-
-                // Load the ODS workbook
-                using (Workbook workbook = new Workbook(odsPath))
-                {
-                    // Get the first worksheet (adjust index if needed)
-                    Worksheet sheet = workbook.Worksheets[0];
-
-                    // Attempt to retrieve the page background picture via reflection
-                    object backgroundPicture = sheet.PageSetup.GetType()
-                        .GetProperty("BackgroundPicture")?
-                        .GetValue(sheet.PageSetup, null);
-
-                    if (backgroundPicture != null)
-                    {
-                        // Try to get the image bytes from the picture object
-                        var imageBytesProp = backgroundPicture.GetType()
-                            .GetProperty("ImageBytes");
-
-                        if (imageBytesProp != null)
-                        {
-                            byte[] imageBytes = imageBytesProp.GetValue(backgroundPicture) as byte[];
-                            if (imageBytes != null && imageBytes.Length > 0)
-                            {
-                                // Save the image bytes as a JPEG file
-                                File.WriteAllBytes(jpegPath, imageBytes);
-                                Console.WriteLine($"Page background saved to '{jpegPath}'.");
-                            }
-                            else
-                            {
-                                Console.WriteLine("Background picture found but contains no image data.");
-                            }
-                        }
-                        else
-                        {
-                            Console.WriteLine("Background picture does not expose ImageBytes property.");
-                        }
-                    }
-                    else
-                    {
-                        Console.WriteLine("No page background graphic found in the ODS file.");
-                    }
-                }
+                Console.WriteLine($"Input file \"{inputFile}\" not found.");
+                return;
             }
-            catch (Exception ex)
+
+            // Load the ODS workbook
+            Workbook workbook = new Workbook(inputFile);
+
+            // Access the first worksheet (adjust index if needed)
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Use reflection to safely access PageSetup.BackgroundPicture (may not exist in older versions)
+            PropertyInfo bgPicProp = sheet.PageSetup.GetType().GetProperty("BackgroundPicture", BindingFlags.Public | BindingFlags.Instance);
+            if (bgPicProp == null)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("BackgroundPicture property is not available in this Aspose.Cells version.");
+                return;
             }
+
+            // Retrieve the Picture object
+            Picture background = bgPicProp.GetValue(sheet.PageSetup) as Picture;
+            if (background == null)
+            {
+                Console.WriteLine("No page background image found in the ODS file.");
+                return;
+            }
+
+            // Use reflection to get ImageBytes from the Picture object
+            PropertyInfo imgBytesProp = background.GetType().GetProperty("ImageBytes", BindingFlags.Public | BindingFlags.Instance);
+            if (imgBytesProp == null)
+            {
+                Console.WriteLine("ImageBytes property is not available on the Picture object.");
+                return;
+            }
+
+            byte[] imageBytes = imgBytesProp.GetValue(background) as byte[];
+            if (imageBytes == null || imageBytes.Length == 0)
+            {
+                Console.WriteLine("Background picture does not contain image data.");
+                return;
+            }
+
+            // Save the raw image bytes directly to a file
+            File.WriteAllBytes(outputFile, imageBytes);
+            Console.WriteLine($"Page background saved as {outputFile}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

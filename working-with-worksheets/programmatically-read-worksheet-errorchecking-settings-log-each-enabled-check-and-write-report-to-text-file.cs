@@ -1,86 +1,92 @@
-// Title: Read worksheet error‑checking options with Aspose.Cells for .NET and export enabled checks to a text report
-// Common Searches: how to retrieve enabled error checking rules from an Excel worksheet using Aspose.Cells in C# | using reflection to access the ErrorCheckingOptions object in Aspose.Cells .NET | generate a text file that lists worksheet error‑checking settings with Aspose.Cells | enumerate boolean properties of ErrorCheckingOptions for each sheet in a workbook | log Excel worksheet validation options to a report using C# and Aspose.Cells
-// Tags: Aspose.Cells read ErrorCheckingOptions via reflection | enumerate enabled error checks in Excel worksheet | export worksheet validation settings to text file C# | log worksheet error checking configuration Aspose.Cells | C# iterate worksheets error checking options
+// Title: Extract Excel worksheet error‑checking options with Aspose.Cells for .NET and generate a text report
+// Common Searches: Aspose.Cells C# read worksheet error checking settings and export to txt | How to get ErrorCheckingOptions from a workbook using Aspose.Cells .NET | Generate a report of Excel error‑checking flags with Aspose.Cells in C# | Retrieve and log Excel error checking configuration via Aspose.Cells reflection | Save Aspose.Cells worksheet validation settings to a text file
+// Tags: Aspose.Cells error checking options extraction | C# extract Excel worksheet error checking flags | Aspose.Cells Settings.ErrorCheckingOptions reflection access | text file report of Excel error checking status | audit Excel error checking configuration with Aspose.Cells
 
 using System;
 using System.IO;
-using System.Reflection;
 using System.Text;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, iterates through all worksheets, uses reflection to obtain each sheet's ErrorCheckingOptions object, enumerates its boolean properties, records the names of checks that are enabled, and writes a formatted report of these settings to a text file.
+// The sample loads an Excel workbook using Aspose.Cells for .NET, accesses the Settings.ErrorCheckingOptions object via reflection to handle version differences, enumerates each error‑checking flag (formula, number stored as text, inconsistent formula, etc.), builds a formatted text report indicating enabled or disabled status, and writes the report to a .txt file while gracefully handling unsupported library versions.
 class Program
 {
     static void Main()
     {
         try
         {
+            // Input and output file paths.
             const string inputPath = "input.xlsx";
-            const string reportPath = "ErrorCheckingReport.txt";
+            const string outputPath = "ErrorCheckingReport.txt";
 
-            // Ensure the input workbook exists before loading
+            // Verify that the input workbook exists.
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the workbook
+            // Load the workbook.
             Workbook workbook = new Workbook(inputPath);
 
-            StringBuilder reportBuilder = new StringBuilder();
+            // Attempt to obtain error‑checking options via reflection (API may differ between versions).
+            dynamic errorOptions = GetErrorCheckingOptions(workbook);
 
-            // Iterate through each worksheet
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Prepare a StringBuilder for the report.
+            StringBuilder report = new StringBuilder();
+
+            report.AppendLine("Worksheet Error‑Checking Settings Report");
+            report.AppendLine($"Generated on: {DateTime.Now}");
+            report.AppendLine();
+
+            if (errorOptions != null)
             {
-                reportBuilder.AppendLine($"Worksheet: {sheet.Name}");
-
-                // Try to obtain the ErrorCheckingOptions property via reflection
-                PropertyInfo optionsProp = sheet.GetType().GetProperty(
-                    "ErrorCheckingOptions",
-                    BindingFlags.Public | BindingFlags.Instance);
-
-                if (optionsProp != null)
-                {
-                    object options = optionsProp.GetValue(sheet);
-                    if (options != null)
-                    {
-                        // Enumerate all boolean properties of the options object
-                        PropertyInfo[] optionProperties = options.GetType().GetProperties(
-                            BindingFlags.Public | BindingFlags.Instance);
-
-                        foreach (PropertyInfo prop in optionProperties)
-                        {
-                            if (prop.PropertyType == typeof(bool))
-                            {
-                                bool isEnabled = (bool)prop.GetValue(options);
-                                if (isEnabled)
-                                {
-                                    reportBuilder.AppendLine($"  Enabled check: {prop.Name}");
-                                }
-                            }
-                        }
-                    }
-                    else
-                    {
-                        reportBuilder.AppendLine("  ErrorCheckingOptions instance is null.");
-                    }
-                }
-                else
-                {
-                    reportBuilder.AppendLine("  ErrorCheckingOptions property not available in this Aspose.Cells version.");
-                }
-
-                reportBuilder.AppendLine();
+                // Log each error‑checking option if available.
+                report.AppendLine($"Formula error checking: {(errorOptions.IsFormulaErrorCheckingEnabled ? "Enabled" : "Disabled")}");
+                report.AppendLine($"Number stored as text error checking: {(errorOptions.IsNumberStoredAsTextErrorCheckingEnabled ? "Enabled" : "Disabled")}");
+                report.AppendLine($"Inconsistent formula error checking: {(errorOptions.IsInconsistentFormulaErrorCheckingEnabled ? "Enabled" : "Disabled")}");
+                report.AppendLine($"Empty cell reference error checking: {(errorOptions.IsEmptyCellReferenceErrorCheckingEnabled ? "Enabled" : "Disabled")}");
+                report.AppendLine($"List data validation error checking: {(errorOptions.IsListDataValidationErrorCheckingEnabled ? "Enabled" : "Disabled")}");
+                report.AppendLine($"Unlocked formula error checking: {(errorOptions.IsUnlockedFormulaErrorCheckingEnabled ? "Enabled" : "Disabled")}");
+                report.AppendLine($"Smart tag error checking: {(errorOptions.IsSmartTagErrorCheckingEnabled ? "Enabled" : "Disabled")}");
+                report.AppendLine($"Background error checking: {(errorOptions.IsBackgroundErrorCheckingEnabled ? "Enabled" : "Disabled")}");
+            }
+            else
+            {
+                report.AppendLine("Error checking options are not supported in this Aspose.Cells version.");
             }
 
-            // Write the report to a text file
-            File.WriteAllText(reportPath, reportBuilder.ToString());
-            Console.WriteLine($"Report generated: {reportPath}");
+            // Write the report to the output file.
+            File.WriteAllText(outputPath, report.ToString());
+
+            Console.WriteLine($"Report generated successfully at: {outputPath}");
         }
         catch (Exception ex)
         {
+            // Catch any unexpected errors.
             Console.WriteLine($"An error occurred: {ex.Message}");
+        }
+    }
+
+    // Retrieves the ErrorCheckingOptions object via reflection to handle version differences.
+    private static dynamic GetErrorCheckingOptions(Workbook workbook)
+    {
+        try
+        {
+            var settingsProp = workbook.GetType().GetProperty("Settings");
+            if (settingsProp == null) return null;
+
+            var settingsObj = settingsProp.GetValue(workbook);
+            if (settingsObj == null) return null;
+
+            var errorProp = settingsObj.GetType().GetProperty("ErrorCheckingOptions");
+            if (errorProp == null) return null;
+
+            return errorProp.GetValue(settingsObj);
+        }
+        catch
+        {
+            // If any reflection step fails, return null indicating unsupported feature.
+            return null;
         }
     }
 }

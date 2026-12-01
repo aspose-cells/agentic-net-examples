@@ -1,91 +1,133 @@
-// Title: Generate a cell‑by‑cell diff report between two worksheets in an Excel file using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an Excel workbook with Aspose.Cells, iterates over every cell of the first two worksheets, and records any value mismatches in a newly added worksheet. | Apply a yellow background style to each row in the diff worksheet that contains a mismatched cell. | Modify the comparison logic so that null values and empty strings are treated as equal when building the diff report.
-// Common Searches: aspocells compare two worksheets and export differences to a new sheet | c# create excel diff report highlighting mismatched cells using Aspose.Cells | how to iterate over cells in two worksheets with Aspose.Cells and generate a diff worksheet
-// Tags: Aspose.Cells worksheet cell comparison | Excel diff report generation C# | highlight mismatched rows Aspose.Cells | enumerate cells Aspose.Cells API | null vs empty string handling Aspose.Cells
+// Title: Generate a cell‑by‑cell difference report between two Excel worksheets using Aspose.Cells enumerators in C#
+// Common Searches: C# compare two Excel worksheets cell by cell with Aspose.Cells and export mismatches to a new workbook | How to create a diff report of missing and changed cells between two .xlsx files using Aspose.Cells enumerator | Aspose.Cells C# enumerate worksheet cells to find value differences and generate diff report | Generate Excel diff report for two workbooks using Aspose.Cells IEnumerator in .NET | C# Aspose.Cells compare first worksheets of two workbooks and list cell address mismatches
+// Tags: Aspose.Cells cell enumerator comparison | Excel worksheet diff report generation | C# detect missing cells in workbooks | compare worksheet values with Aspose.Cells | enumerator based Excel diff in .NET
 
 using System;
-using System.Drawing;
+using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads a workbook, compares the first two worksheets cell by cell, logs any mismatched cells (address, sheet1 value, sheet2 value) into a new worksheet named "DiffReport", highlights those rows in yellow, and saves the diff report as an Excel file.
-class Program
+// The example loads two .xlsx files, uses IEnumerator to walk through the cells of the first worksheet in each workbook, compares cell addresses and values, records mismatches and cells that exist only in one sheet, and writes the differences to a new workbook (DiffReport.xlsx) with columns for cell reference, value from Workbook1, and value from Workbook2.
+class WorksheetDiff
 {
     static void Main()
     {
         try
         {
-            const string sourcePath = "Source.xlsx";
-            const string reportPath = "DiffReport.xlsx";
+            const string file1 = "Workbook1.xlsx";
+            const string file2 = "Workbook2.xlsx";
+            const string diffFile = "DiffReport.xlsx";
 
-            // Verify source file exists to avoid FileNotFoundException.
-            if (!File.Exists(sourcePath))
+            // Verify input files exist to avoid FileNotFoundException
+            if (!File.Exists(file1))
+                throw new FileNotFoundException($"Input file not found: {file1}");
+            if (!File.Exists(file2))
+                throw new FileNotFoundException($"Input file not found: {file2}");
+
+            // Load the two workbooks to compare
+            Workbook wb1 = new Workbook(file1);
+            Workbook wb2 = new Workbook(file2);
+
+            // Assume we compare the first worksheet of each workbook
+            Worksheet ws1 = wb1.Worksheets[0];
+            Worksheet ws2 = wb2.Worksheets[0];
+
+            // Create a new workbook that will hold the diff report
+            Workbook diffWb = new Workbook();
+            Worksheet diffWs = diffWb.Worksheets[0];
+            diffWs.Name = "DiffReport";
+
+            // Write header row for the report
+            diffWs.Cells["A1"].PutValue("Cell");
+            diffWs.Cells["B1"].PutValue("Value in Workbook1");
+            diffWs.Cells["C1"].PutValue("Value in Workbook2");
+
+            int diffRow = 1; // zero‑based index (row 2 in Excel)
+
+            // Enumerators to iterate through cells of each worksheet
+            IEnumerator enum1 = ws1.Cells.GetEnumerator();
+            IEnumerator enum2 = ws2.Cells.GetEnumerator();
+
+            bool hasCell1 = enum1.MoveNext();
+            bool hasCell2 = enum2.MoveNext();
+
+            // Walk through both enumerators simultaneously
+            while (hasCell1 && hasCell2)
             {
-                Console.WriteLine($"Source file not found: {sourcePath}");
-                return;
-            }
+                Cell cell1 = (Cell)enum1.Current;
+                Cell cell2 = (Cell)enum2.Current;
 
-            // Load the workbook containing the worksheets to compare.
-            Workbook workbook = new Workbook(sourcePath);
-            Worksheet sheet1 = workbook.Worksheets[0];
-            Worksheet sheet2 = workbook.Worksheets[1];
+                string addr1 = cell1.Name; // e.g. "A1"
+                string addr2 = cell2.Name;
 
-            // Add a new worksheet for the diff report.
-            int diffSheetIndex = workbook.Worksheets.Add();
-            Worksheet diffSheet = workbook.Worksheets[diffSheetIndex];
-            diffSheet.Name = "DiffReport";
-
-            // Write header row.
-            diffSheet.Cells["A1"].PutValue("Cell Address");
-            diffSheet.Cells["B1"].PutValue("Sheet1 Value");
-            diffSheet.Cells["C1"].PutValue("Sheet2 Value");
-
-            // Determine the range to compare.
-            int maxRow = Math.Max(sheet1.Cells.MaxDataRow, sheet2.Cells.MaxDataRow);
-            int maxCol = Math.Max(sheet1.Cells.MaxDataColumn, sheet2.Cells.MaxDataColumn);
-
-            int reportRow = 2; // Data starts after header (1‑based index).
-
-            // Iterate through each cell in the determined range.
-            for (int row = 0; row <= maxRow; row++)
-            {
-                for (int col = 0; col <= maxCol; col++)
+                int cmp = string.Compare(addr1, addr2, StringComparison.Ordinal);
+                if (cmp == 0)
                 {
-                    object val1 = sheet1.Cells[row, col].Value;
-                    object val2 = sheet2.Cells[row, col].Value;
+                    // Same address – compare values
+                    object val1 = cell1.Value;
+                    object val2 = cell2.Value;
 
-                    bool equal = (val1 == null && val2 == null) ||
-                                 (val1 != null && val1.Equals(val2));
-
-                    if (!equal)
+                    if (!Object.Equals(val1, val2))
                     {
-                        // Record mismatch.
-                        string address = CellsHelper.CellIndexToName(row, col);
-                        diffSheet.Cells[reportRow, 0].PutValue(address);
-                        diffSheet.Cells[reportRow, 1].PutValue(val1);
-                        diffSheet.Cells[reportRow, 2].PutValue(val2);
-
-                        // Highlight the row.
-                        Style highlightStyle = diffSheet.Cells[reportRow, 0].GetStyle();
-                        highlightStyle.ForegroundColor = Color.Yellow;
-                        highlightStyle.Pattern = BackgroundType.Solid;
-                        for (int c = 0; c < 3; c++)
-                        {
-                            diffSheet.Cells[reportRow, c].SetStyle(highlightStyle);
-                        }
-
-                        reportRow++;
+                        diffWs.Cells[diffRow, 0].PutValue(addr1);
+                        diffWs.Cells[diffRow, 1].PutValue(val1);
+                        diffWs.Cells[diffRow, 2].PutValue(val2);
+                        diffRow++;
                     }
+
+                    hasCell1 = enum1.MoveNext();
+                    hasCell2 = enum2.MoveNext();
+                }
+                else if (cmp < 0)
+                {
+                    // Cell exists only in ws1
+                    diffWs.Cells[diffRow, 0].PutValue(addr1);
+                    diffWs.Cells[diffRow, 1].PutValue(cell1.Value);
+                    diffWs.Cells[diffRow, 2].PutValue("<<Missing>>");
+                    diffRow++;
+                    hasCell1 = enum1.MoveNext();
+                }
+                else // cmp > 0
+                {
+                    // Cell exists only in ws2
+                    diffWs.Cells[diffRow, 0].PutValue(addr2);
+                    diffWs.Cells[diffRow, 1].PutValue("<<Missing>>");
+                    diffWs.Cells[diffRow, 2].PutValue(cell2.Value);
+                    diffRow++;
+                    hasCell2 = enum2.MoveNext();
                 }
             }
 
-            // Save the workbook with the diff report.
-            workbook.Save(reportPath);
-            Console.WriteLine($"Diff report saved to {reportPath}");
+            // Remaining cells in ws1 (no counterpart in ws2)
+            while (hasCell1)
+            {
+                Cell cell1 = (Cell)enum1.Current;
+                diffWs.Cells[diffRow, 0].PutValue(cell1.Name);
+                diffWs.Cells[diffRow, 1].PutValue(cell1.Value);
+                diffWs.Cells[diffRow, 2].PutValue("<<Missing>>");
+                diffRow++;
+                hasCell1 = enum1.MoveNext();
+            }
+
+            // Remaining cells in ws2 (no counterpart in ws1)
+            while (hasCell2)
+            {
+                Cell cell2 = (Cell)enum2.Current;
+                diffWs.Cells[diffRow, 0].PutValue(cell2.Name);
+                diffWs.Cells[diffRow, 1].PutValue("<<Missing>>");
+                diffWs.Cells[diffRow, 2].PutValue(cell2.Value);
+                diffRow++;
+                hasCell2 = enum2.MoveNext();
+            }
+
+            // Save the diff report workbook
+            diffWb.Save(diffFile);
+            Console.WriteLine($"Diff report saved to '{diffFile}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

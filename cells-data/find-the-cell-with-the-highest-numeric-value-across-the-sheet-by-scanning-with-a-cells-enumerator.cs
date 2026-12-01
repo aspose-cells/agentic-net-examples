@@ -1,55 +1,68 @@
-// Title: Locate and highlight the cell with the maximum numeric value in an Excel worksheet using Aspose.Cells Cells enumerator (C#)
-// AI Prompts: Write C# code with Aspose.Cells that iterates over all cells in the first worksheet, identifies the numeric cell with the greatest value, and outputs its address. | Enhance the previous code to set a solid yellow background on the identified cell and save the workbook to a new file.
-// Common Searches: aspocells c# find cell with highest number in worksheet | enumerate all cells in Excel using Aspose.Cells to get max numeric value | how to highlight the maximum numeric cell in an Excel file with Aspose.Cells C# | retrieve address of largest numeric entry in a spreadsheet using Aspose.Cells
-// Tags: cells enumerator maximum value Aspose.Cells | highlight cell background Aspose.Cells C# | numeric value detection Excel Aspose.Cells | cell address extraction max number Aspose.Cells | save modified workbook Aspose.Cells
+// Title: Find the cell with the highest numeric value in an Excel worksheet using Aspose.Cells Cells enumerator in C#
+// Common Searches: C# Aspose.Cells iterate all cells to get maximum numeric value | How to obtain the address of the largest number in an Excel sheet with Aspose.Cells | Find maximum numeric cell in first worksheet using Cells collection in C# | Enumerate worksheet cells and compare numeric values with Aspose.Cells | Retrieve row and column of highest numeric value in Excel using Aspose.Cells C#
+// Tags: find maximum numeric value cells enumerator Aspose.Cells | retrieve cell address of max numeric value C# | enumerate worksheet cells Aspose.Cells C# | filter numeric cells Aspose.Cells | output row column of highest number Excel C#
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel file, uses a Cells enumerator to scan every cell in the first worksheet, tracks the highest numeric value and its cell address, prints the result, applies a yellow solid background to that cell, and saves the updated workbook.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an Excel workbook with Aspose.Cells, uses the Cells enumerator to walk through every cell in the first worksheet, filters for numeric cells, tracks the greatest numeric value and its corresponding cell, and then prints the maximum value together with the cell's name, row, and column.
+    class Program
     {
-        // Load an existing workbook
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
-
-        // Variables to keep track of the highest numeric value and its cell address
-        double maxValue = double.MinValue;
-        string maxCellAddress = string.Empty;
-
-        // Enumerate all cells in the worksheet
-        foreach (Cell cell in sheet.Cells)
+        static void Main()
         {
-            // Consider only numeric cells
-            if (cell.Type == CellValueType.IsNumeric)
+            try
             {
-                double currentValue = cell.DoubleValue;
-                if (currentValue > maxValue)
+                string inputPath = "input.xlsx";
+
+                // Verify that the input file exists
+                if (!File.Exists(inputPath))
                 {
-                    maxValue = currentValue;
-                    maxCellAddress = cell.Name; // e.g., "C7"
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Get the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+
+                double maxValue = double.MinValue;
+                Cell maxCell = null;
+
+                // Iterate through all cells in the worksheet
+                foreach (Cell cell in sheet.Cells)
+                {
+                    // Consider only numeric cells
+                    if (cell.Type == CellValueType.IsNumeric)
+                    {
+                        double currentValue = cell.DoubleValue;
+                        if (currentValue > maxValue)
+                        {
+                            maxValue = currentValue;
+                            maxCell = cell;
+                        }
+                    }
+                }
+
+                // Output the result
+                if (maxCell != null)
+                {
+                    Console.WriteLine($"Maximum numeric value: {maxValue}");
+                    Console.WriteLine($"Location: {maxCell.Name} (Row {maxCell.Row}, Column {maxCell.Column})");
+                }
+                else
+                {
+                    Console.WriteLine("No numeric values found in the sheet.");
                 }
             }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
-
-        // Output the result
-        Console.WriteLine($"Highest numeric value: {maxValue} found at cell {maxCellAddress}");
-
-        // Optionally highlight the cell with the highest value
-        if (!string.IsNullOrEmpty(maxCellAddress))
-        {
-            Cell maxCell = sheet.Cells[maxCellAddress];
-            Style style = maxCell.GetStyle();
-            style.ForegroundColor = System.Drawing.Color.Yellow;
-            style.Pattern = BackgroundType.Solid;
-            maxCell.SetStyle(style);
-        }
-
-        // Save the workbook (if any modifications were made)
-        workbook.Save("output.xlsx");
     }
 }

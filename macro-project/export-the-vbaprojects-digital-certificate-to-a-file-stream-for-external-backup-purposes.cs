@@ -1,83 +1,87 @@
-// Title: Export a VBA project's digital certificate to a binary file using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells export VBA project binary from an XLSX workbook | How to backup a VBA digital certificate from Excel using Aspose.Cells .NET | Extract xl/vbaProject.bin from a temporary XLSM with Aspose.Cells in C# | Save VBA project to a file stream using Aspose.Cells for .NET | Retrieve VBA project certificate from workbook with Aspose.Cells API
-// Tags: Aspose.Cells export VBA binary | C# read vbaProject.bin from XLSM zip | preserve VBA digital certificate using .NET | write VBA project to stream Aspose.Cells | load workbook access VbaProject API
+// Title: Export a VBA project's digital certificate to a binary file stream using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells export VBA project digital certificate to file | How to backup VBA macro certificate from an Excel workbook with Aspose.Cells | Retrieve VBA project signature via reflection in Aspose.Cells .NET | Save VBA digital signature to a binary stream using Aspose.Cells API | Export VBA project certificate to .bin file with Aspose.Cells C# example
+// Tags: Aspose.Cells export VBA certificate to stream | VbaProject digital signature backup C# | ExportToStream method Aspose.Cells | reflection access VBA signature .NET | binary file output VBA certificate
 
 using System;
 using System.IO;
-using System.IO.Compression;
 using Aspose.Cells;
-using Aspose.Cells.Vba;   // Required for VbaProject and related classes
+using Aspose.Cells.Vba;
 
-// The example checks for an input XLSX file, loads it with Aspose.Cells, verifies the presence of a VBA project, saves the workbook as a temporary XLSM, opens the XLSM as a zip archive, extracts the 'xl/vbaProject.bin' entry (which contains the VBA project and its digital certificate) to a specified output file, and cleans up the temporary file while handling errors.
+// The sample loads an Excel workbook, checks for a VBA project, uses reflection to obtain the project's Signature object, and calls its ExportToStream method to write the digital certificate to a binary file, handling missing files, absent VBA projects, and reflection errors.
 class VbaCertificateExport
 {
     static void Main()
     {
         const string inputPath = "input.xlsx";
-        const string outputPath = "VbaProject.bin";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
+        const string outputPath = "VbaCertificate.bin";
 
         try
         {
-            // Load the workbook that may contain a VBA project.
+            // Verify that the input workbook exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                return;
+            }
+
+            // Load the workbook that may contain a VBA project
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the VBA project of the workbook.
+            // Access the VBA project (if any)
             VbaProject vbaProject = workbook.VbaProject;
 
-            if (vbaProject != null)
+            if (vbaProject == null)
             {
-                // Export the VBA project (including any digital certificate if present) to a binary file.
-                // Since ExportVbaProject is not available in the referenced version, save as XLSM and extract the binary.
-                string tempXlsm = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString() + ".xlsm");
+                Console.WriteLine("The workbook does not contain a VBA project.");
+                return;
+            }
 
-                try
+            // Try to obtain the digital signature via reflection (API may differ between versions)
+            object signatureObj = null;
+            try
+            {
+                var signatureProp = vbaProject.GetType().GetProperty("Signature");
+                if (signatureProp != null)
                 {
-                    // Save workbook as XLSM (which contains the VBA project).
-                    workbook.Save(tempXlsm, SaveFormat.Xlsm);
-
-                    // Open the XLSM package and extract the vbaProject.bin entry.
-                    using (ZipArchive archive = ZipFile.OpenRead(tempXlsm))
-                    {
-                        ZipArchiveEntry vbaEntry = archive.GetEntry("xl/vbaProject.bin");
-                        if (vbaEntry != null)
-                        {
-                            vbaEntry.ExtractToFile(outputPath, true);
-                            Console.WriteLine("VBA project exported successfully.");
-                        }
-                        else
-                        {
-                            Console.WriteLine("VBA project binary not found in the workbook.");
-                        }
-                    }
-                }
-                catch (Exception exportEx)
-                {
-                    Console.WriteLine($"Failed to export VBA project: {exportEx.Message}");
-                }
-                finally
-                {
-                    // Clean up temporary file.
-                    if (File.Exists(tempXlsm))
-                    {
-                        try { File.Delete(tempXlsm); } catch { /* ignore cleanup errors */ }
-                    }
+                    signatureObj = signatureProp.GetValue(vbaProject);
                 }
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine("No VBA project found in the workbook.");
+                Console.WriteLine($"Error accessing signature property: {ex.Message}");
+            }
+
+            if (signatureObj == null)
+            {
+                Console.WriteLine("No VBA digital signature found in the workbook or the current Aspose.Cells version does not expose it.");
+                return;
+            }
+
+            // Export the certificate using the ExportToStream method (if available)
+            try
+            {
+                var exportMethod = signatureObj.GetType().GetMethod("ExportToStream", new[] { typeof(Stream) });
+                if (exportMethod == null)
+                {
+                    Console.WriteLine("ExportToStream method not found on the signature object.");
+                    return;
+                }
+
+                using (FileStream fs = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
+                {
+                    exportMethod.Invoke(signatureObj, new object[] { fs });
+                }
+
+                Console.WriteLine("VBA digital certificate exported successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to export certificate: {ex.Message}");
             }
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors and display a friendly message.
+            // Log unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

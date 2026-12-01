@@ -1,42 +1,49 @@
-// Title: How to apply a 5‑point character spacing to a textbox shape's text using Aspose.Cells for .NET
-// AI Prompts: Write C# code that applies a 5‑point character spacing to the text of a textbox shape in an Aspose.Cells workbook. | Show how to modify the Font.CharSpacing property through a shape's TextOptions to change text spacing in Aspose.Cells. | Create a complete example that adds a textbox shape, sets its text, and adjusts the character spacing to 5 points with Aspose.Cells for .NET.
-// Common Searches: Aspose.Cells C# set character spacing for shape text | How to change font character spacing in a textbox shape with Aspose.Cells .NET | Adjust text spacing of an Excel shape using Aspose.Cells TextOptions | C# example of Font.CharSpacing property in Aspose.Cells
-// Tags: Aspose.Cells shape font charspacing | textbox shape text formatting .NET | adjust shape text options Aspose.Cells | Excel shape character spacing C# | TextOptions Font.CharSpacing usage
+// Title: How to set character spacing of shape text to 5 points using Aspose.Cells TextOptions in C#
+// Common Searches: C# Aspose.Cells set shape text character spacing to 5 points | Aspose.Cells TextOptions spacing property example for rectangle shape | Adjust character spacing of Excel shape text with Aspose.Cells API | Set text options spacing on a shape in an Aspose.Cells workbook | Increase shape text character spacing using Aspose.Cells in C#
+// Tags: Aspose.Cells TextOptions spacing API | adjust shape text spacing C# | rectangle shape character spacing Aspose.Cells | Excel shape text formatting Aspose.Cells | set character spacing points in workbook
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
-using System;
 
-// The sample creates a new Workbook, adds a textbox shape to the first worksheet, assigns text, and demonstrates how to apply a 5‑point character spacing by using the Font.CharSpacing property via the shape's TextOptions (when supported). The workbook is then saved as output.xlsx.
-class Program
+namespace ShapeCharacterSpacingDemo
 {
-    static void Main()
+    // Creates a workbook, adds a rectangle shape, assigns text, sets the shape's TextOptions.Spacing to 5 points, prints the value, and saves the file as an .xlsx workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Add a textbox shape at row 2, column 2 with specified position and size
-            // Parameters: upper left row, upper left column, top, left, width, height
-            Shape shape = sheet.Shapes.AddTextBox(2, 2, 50, 50, 200, 100);
+                // Add a rectangle shape to the worksheet
+                // Parameters: upper left row, upper left column, upper left offset X, upper left offset Y, width, height
+                Shape shape = worksheet.Shapes.AddRectangle(2, 1, 0, 0, 200, 100);
 
-            // Set the text displayed in the shape
-            shape.Text = "Sample Text";
+                // Set the text of the shape
+                shape.Text = "Aspose.Cells Character Spacing Demo";
 
-            // Note: Aspose.Cells TextOptions does not expose a CharacterSpacing property.
-            // If character spacing is required, it can be adjusted via the Font object if supported.
-            // shape.TextOptions.Font.CharSpacing = 5; // Uncomment if CharSpacing exists in your version.
+                // Set character spacing to 5 points using the shape's TextOptions
+                shape.TextOptions.Spacing = 5.0;
 
-            // Save the workbook to a file
-            workbook.Save("output.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Verify the setting by reading it back
+                Console.WriteLine($"Character spacing set to: {shape.TextOptions.Spacing} points");
+
+                // Save the workbook to a file
+                string outputPath = "ShapeCharacterSpacingDemo.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

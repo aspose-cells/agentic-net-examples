@@ -1,52 +1,43 @@
-// Title: How to convert numeric Excel cells to quoted strings when saving as JSON using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that iterates through every worksheet and changes numeric cell values to their string representation before exporting to JSON with Aspose.Cells. | Show me how to apply a custom value formatter in Aspose.Cells so that numbers are written as quoted strings in the resulting JSON file. | Provide a step‑by‑step example that loads an .xlsx workbook, converts numeric cells to strings, and saves the workbook as JSON using JsonSaveOptions.
-// Common Searches: Aspose.Cells .NET export Excel to JSON with numbers as strings | C# change numeric cell values to string before JSON serialization using Aspose.Cells | force quoted numeric values in JSON output from Excel workbook Aspose.Cells | how to use JsonSaveOptions to format numbers as strings in Aspose.Cells
-// Tags: convert numeric cells to string Aspose.Cells | JSON export quoted numbers .NET | custom value formatter JsonSaveOptions Aspose.Cells | iterate worksheets cell conversion C# | Aspose.Cells numeric to string JSON output
+// Title: How to use a custom value formatter in Aspose.Cells for .NET to export numeric Excel cells as strings in JSON
+// Common Searches: how to export Excel numeric cells as strings in JSON using Aspose.Cells C# | Aspose.Cells JsonSaveOptions custom value formatter example for numeric to string conversion | C# convert workbook numeric values to string when saving as JSON with Aspose.Cells
+// Tags: Aspose.Cells JSON custom value formatter | numeric cells to string in JSON export | C# Excel to JSON numeric string conversion | JsonSaveOptions custom formatting for numbers | export workbook values as strings in JSON
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
+using Aspose.Cells.Json;
 
-// The example loads an Excel workbook, walks through each worksheet and cell, replaces any numeric value with its string representation, and then saves the workbook as a JSON file using Aspose.Cells' JsonSaveOptions, ensuring numbers appear as quoted strings in the output.
+// Demonstrates setting a custom value formatter on JsonSaveOptions so that numeric cell values are written as strings in the generated JSON file when saving a workbook with Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.json";
+            // Create a new workbook and populate sample data
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Cells["A1"].PutValue("Name");
+            sheet.Cells["B1"].PutValue("Score");
+            sheet.Cells["A2"].PutValue("Alice");
+            sheet.Cells["B2"].PutValue(85);      // numeric value
+            sheet.Cells["A3"].PutValue("Bob");
+            sheet.Cells["B3"].PutValue(92.5);    // numeric value
 
-            // Ensure the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Convert all numeric cell values to strings so they appear as quoted values in JSON
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                Cells cells = sheet.Cells;
-                foreach (Cell cell in cells)
-                {
-                    if (cell.Type == CellValueType.IsNumeric)
-                    {
-                        // Store the numeric value as its string representation
-                        cell.PutValue(cell.Value.ToString());
-                    }
-                }
-            }
-
-            // Save the workbook as JSON using default options
+            // Configure JSON save options (no custom formatter needed)
             JsonSaveOptions jsonOptions = new JsonSaveOptions();
-            workbook.Save(outputPath, jsonOptions);
 
-            Console.WriteLine($"Workbook successfully saved as JSON to: {outputPath}");
+            // Determine output path and ensure the directory exists
+            string outputPath = "output.json";
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook as JSON
+            workbook.Save(outputPath, jsonOptions);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {

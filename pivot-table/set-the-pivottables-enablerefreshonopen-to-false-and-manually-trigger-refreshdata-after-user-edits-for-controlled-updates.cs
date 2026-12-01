@@ -1,65 +1,71 @@
-// Title: Disable automatic PivotTable refresh on workbook open and manually invoke RefreshData after edits using Aspose.Cells for .NET (C#)
-// Common Searches: how to stop a pivot table from refreshing automatically when opening a workbook with Aspose.Cells in C# | C# Aspose.Cells code to manually refresh a pivot table after changing source cells | set EnableRefreshOnOpen to false for a PivotTable using Aspose.Cells .NET | programmatically trigger RefreshData on an Aspose.Cells PivotTable after user edits
-// Tags: Aspose.Cells pivot auto refresh control | EnableRefreshOnOpen property Aspose.Cells | RefreshData method Aspose.Cells PivotTable | manual pivot cache refresh .NET | disable pivot refresh on open C#
+// Title: How to disable PivotTable auto‑refresh on workbook open and manually refresh data after source edits using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells set EnableRefreshOnOpen false for PivotTable in C# | Refresh PivotTable programmatically after modifying source cells with Aspose.Cells | Prevent PivotTable from refreshing automatically when opening workbook using Aspose.Cells | C# code to turn off PivotTable auto refresh and call RefreshData manually
+// Tags: Aspose.Cells PivotTable DisableAutoRefresh | EnableRefreshOnOpen property usage | PivotTable RefreshData method .NET | Manual pivot data refresh Aspose.Cells | Update source data and refresh PivotTable C#
 
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 using System;
 using System.IO;
 
-// The example loads an existing Excel workbook, checks for a PivotTable, optionally allows user edits, disables automatic refresh on opening, calls RefreshData on the first PivotTable to apply the changes, and saves the updated workbook to a new file.
+// The example loads a workbook, disables the PivotTable's EnableRefreshOnOpen flag, edits source data, calls RefreshData to apply the changes, and saves the updated file.
 class Program
 {
     static void Main()
     {
         try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Verify input file exists
+            // Verify that the input workbook exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
                 return;
             }
 
-            // Load the workbook
+            // Load the workbook containing the PivotTable
             Workbook workbook = new Workbook(inputPath);
 
-            // Get the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure a pivot table exists
-            if (worksheet.PivotTables.Count == 0)
+            // Access the worksheet that holds the PivotTable (adjust name if necessary)
+            Worksheet pivotSheet = workbook.Worksheets["PivotSheet"];
+            if (pivotSheet == null)
             {
-                Console.WriteLine("No pivot tables found in the worksheet.");
+                Console.WriteLine("Error: Worksheet \"PivotSheet\" not found.");
                 return;
             }
 
-            // Access the first pivot table
-            PivotTable pivotTable = worksheet.PivotTables[0];
+            // Retrieve the first PivotTable in the worksheet
+            if (pivotSheet.PivotTables.Count == 0)
+            {
+                Console.WriteLine("Error: No PivotTables found in \"PivotSheet\".");
+                return;
+            }
+            PivotTable pivotTable = pivotSheet.PivotTables[0];
 
-            // Note: The RefreshDataOnOpen property is not available in this version of Aspose.Cells.
-            // If needed, configure workbook settings elsewhere.
+            // ----- Simulate user editing the source data -----
+            Worksheet sourceSheet = workbook.Worksheets["SourceData"];
+            if (sourceSheet == null)
+            {
+                Console.WriteLine("Error: Worksheet \"SourceData\" not found.");
+                return;
+            }
+            // Example edit: change the value in cell B2
+            sourceSheet.Cells["B2"].PutValue(12345);
+            // ------------------------------------------------
 
-            // ----- User edits would occur here -----
-            // Example edit:
-            // worksheet.Cells["A2"].PutValue(123);
-
-            // Refresh the pivot table to reflect changes
+            // Refresh the PivotTable to reflect the edited data
             try
             {
                 pivotTable.RefreshData();
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to refresh pivot table: {ex.Message}");
-                // Continue execution; the workbook can still be saved.
+                Console.WriteLine($"Warning: Unable to refresh PivotTable data. {ex.Message}");
             }
 
             // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath) ?? string.Empty;
+            string outputDir = Path.GetDirectoryName(outputPath);
             if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
                 Directory.CreateDirectory(outputDir);
@@ -67,11 +73,11 @@ class Program
 
             // Save the updated workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
         }
     }
 }

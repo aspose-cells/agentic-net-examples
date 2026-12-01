@@ -1,69 +1,72 @@
-// Title: Bind a worksheet column of percentages to a progress‑bar style bar chart using Aspose.Cells for .NET
-// AI Prompts: Write C# code with Aspose.Cells that loads an existing Excel file, reads percentages from a column range, creates a bar chart, binds the range to the chart series, and configures the chart to resemble a progress bar. | Show how to set the GapWidth property to zero and assign a custom title when generating a progress‑bar style chart with Aspose.Cells. | Demonstrate adding a bar chart to a worksheet, binding data from B2:B10, and saving the updated workbook using the Aspose.Cells .NET API.
-// Common Searches: how to bind column B values to a bar chart series in Aspose.Cells C# | Aspose.Cells create progress bar chart from percentage data | remove gaps between bars in Aspose.Cells bar chart to simulate progress bar | add a bar chart to an existing Excel workbook using Aspose.Cells .NET
-// Tags: bind worksheet range to chart series Aspose.Cells | progress bar style bar chart Aspose.Cells | set chart gapwidth zero Aspose.Cells | add bar chart to existing workbook Aspose.Cells | configure chart title Aspose.Cells C#
+// Title: Bind an Excel column of progress percentages to a stacked column progress bar chart using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# bind column C2:C11 to stacked column chart series | How to set values of a progress bar chart from an Excel range with Aspose.Cells | Create or update a ColumnStacked chart as a progress bar in .NET | Assign worksheet range to chart series programmatically using Aspose.Cells | Load existing workbook and bind progress percentages to chart series in C#
+// Tags: bind worksheet range to chart series Aspose.Cells | column stacked progress bar chart .NET | set chart series values from Excel range C# | update existing chart series Aspose.Cells | create progress bar visualization Excel .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// Loads an existing workbook, creates a bar chart, binds the B2:B10 percentage range to the chart series, sets the chart title to "Progress Bar", removes gaps by setting GapWidth to 0, and saves the updated workbook.
-class ProgressBarChartExample
+// The example loads an Excel workbook, locates or creates a ColumnStacked chart, defines the range C2:C11 containing progress percentages, ensures the chart has a series, assigns the range to the series values, and saves the workbook with the updated progress‑bar visualization.
+class Program
 {
     static void Main()
     {
-        // Paths for input and output workbooks
-        string inputPath = @"C:\Data\ProgressData.xlsx";
-        string outputPath = @"C:\Data\ProgressData_WithChart.xlsx";
-
         try
         {
-            // Verify that the input file exists
+            const string inputPath = "Input.xlsx";
+            const string outputPath = "Output.xlsx";
+
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
                 return;
             }
 
-            // Load the workbook (lifecycle rule: load)
+            // Load the workbook
             Workbook workbook = new Workbook(inputPath);
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Get the first worksheet (adjust index if needed)
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Define the range that contains progress percentages (column B, rows 2‑10)
-            string dataRange = "B2:B10";
+            // Try to find an existing ColumnStacked chart (used as a progress‑bar placeholder)
+            Chart progressChart = null;
+            foreach (Chart c in sheet.Charts)
+            {
+                if (c.Type == ChartType.ColumnStacked)
+                {
+                    progressChart = c;
+                    break;
+                }
+            }
 
-            // Add a Bar chart to the worksheet (lifecycle rule: create)
-            // Parameters: chart type, upper‑left row, upper‑left column, lower‑right row, lower‑right column
-            int chartIndex = sheet.Charts.Add(ChartType.Bar, 5, 0, 20, 10);
-            Chart chart = sheet.Charts[chartIndex];
+            // If not found, create a new ColumnStacked chart
+            if (progressChart == null)
+            {
+                // Add a new chart; Add returns the index of the chart in the collection
+                int chartIndex = sheet.Charts.Add(ChartType.ColumnStacked, 5, 0, 15, 10);
+                progressChart = sheet.Charts[chartIndex];
+            }
 
-            // Set chart title (optional)
-            chart.Title.Text = "Progress Bar";
+            // Define the range that holds the progress percentages
+            const string progressRange = "C2:C11";
 
-            // Add a single series bound to the progress percentages column
-            // 'false' indicates that the data is arranged in columns
-            chart.NSeries.Add(dataRange, false);
+            // Ensure the chart has at least one series
+            if (progressChart.NSeries.Count == 0)
+            {
+                // Add a series; false indicates that data is in columns
+                progressChart.NSeries.Add(progressRange, false);
+            }
 
-            // Adjust appearance to resemble a progress bar
-            chart.GapWidth = 0; // Remove gaps between bars
+            // Bind the progress percentages to the first series
+            progressChart.NSeries[0].Values = progressRange;
 
-            // Save the modified workbook (lifecycle rule: save)
+            // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,6 +1,6 @@
-// Title: Convert multiple XLSX files to PDF/A‑1a in C# with Aspose.Cells using Parallel.ForEach
-// Common Searches: how to convert a folder of xlsx files to pdf/a-1a using Aspose.Cells C# | parallel processing of Excel to PDF/A conversion with Aspose.Cells | batch convert Excel workbooks to PDF/A-1a in .NET | Aspose.Cells example for saving workbook as PDF/A-1a | C# code to convert all .xlsx in a directory to PDF/A-1a
-// Tags: Aspose.Cells parallel processing | PDF/A-1a conversion with PdfSaveOptions | C# batch Excel to PDF conversion | directory based XLSX to PDF/A conversion | PdfSaveOptions Compliance PdfA1a
+// Title: Convert multiple XLSX files to PDF/A‑1a in parallel with Aspose.Cells and C#
+// Common Searches: c# convert all xlsx files in a folder to PDF/A-1a using Aspose.Cells | parallel processing of Excel to PDF/A conversion with Aspose.Cells in .NET | how to save an Aspose.Cells workbook as PDF/A-1a in C# | batch convert Excel workbooks to PDF/A-1a using multithreading in C# | Aspose.Cells example for PDF/A-1a compliance across many files
+// Tags: Aspose.Cells batch XLSX to PDF/A conversion | PdfSaveOptions PdfA1a compliance C# | Directory enumeration Excel files Aspose.Cells | Multithreaded workbook save Aspose.Cells | C# parallel file conversion Aspose.Cells
 
 using System;
 using System.IO;
@@ -8,66 +8,65 @@ using System.Threading.Tasks;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The sample enumerates every .xlsx file in a specified input folder, creates an output folder, and uses Parallel.ForEach to convert each workbook concurrently. For each file it loads the workbook with Aspose.Cells, sets PdfSaveOptions.Compliance to PdfA1a for PDF/A‑1a compliance, and saves the result as a .pdf file in the output directory, while handling per‑file and global exceptions.
-class BatchXlsxToPdfA
+// The sample enumerates all .xlsx files in a specified input directory, loads each workbook with Aspose.Cells, and saves it as a PDF/A‑1a document using PdfSaveOptions with Compliance set to PdfA1a. Files are processed concurrently with Parallel.ForEach, and the resulting PDFs are written to an output folder.
+class Program
 {
     static void Main(string[] args)
     {
-        try
+        // Input directory containing XLSX files
+        string inputDir = @"C:\InputXlsx";
+        // Output directory for PDF/A‑1a files
+        string outputDir = @"C:\OutputPdf";
+
+        // Verify input directory exists
+        if (!Directory.Exists(inputDir))
         {
-            // Input directory containing XLSX files
-            string inputDir = @"C:\InputXlsx";
-            // Output directory for PDF/A‑1a files
-            string outputDir = @"C:\OutputPdfA";
+            Console.Error.WriteLine($"Input directory does not exist: {inputDir}");
+            return;
+        }
 
-            // Ensure output directory exists
-            Directory.CreateDirectory(outputDir);
+        // Ensure output directory exists
+        Directory.CreateDirectory(outputDir);
 
-            // Get all .xlsx files in the input directory (non‑recursive)
-            string[] xlsxFiles = Directory.GetFiles(inputDir, "*.xlsx", SearchOption.TopDirectoryOnly);
+        // Get all XLSX files in the input directory (non‑recursive)
+        string[] xlsxFiles = Directory.GetFiles(inputDir, "*.xlsx", SearchOption.TopDirectoryOnly);
 
-            // Process files in parallel
-            Parallel.ForEach(xlsxFiles, xlsxPath =>
+        // Process files in parallel
+        Parallel.ForEach(xlsxFiles, xlsxPath =>
+        {
+            try
             {
-                try
+                // Verify the file still exists before loading
+                if (!File.Exists(xlsxPath))
                 {
-                    // Verify the file still exists before loading
-                    if (!File.Exists(xlsxPath))
-                    {
-                        Console.Error.WriteLine($"File not found: '{xlsxPath}'");
-                        return;
-                    }
-
-                    // Load the workbook
-                    Workbook workbook = new Workbook(xlsxPath);
-
-                    // Configure PDF save options for PDF/A‑1a compliance
-                    PdfSaveOptions saveOptions = new PdfSaveOptions
-                    {
-                        Compliance = PdfCompliance.PdfA1a
-                        // EmbedStandardFonts property is not available in this version
-                    };
-
-                    // Build output file path with same name but .pdf extension
-                    string outputFileName = Path.GetFileNameWithoutExtension(xlsxPath) + ".pdf";
-                    string outputPath = Path.Combine(outputDir, outputFileName);
-
-                    // Save the workbook as PDF/A‑1a
-                    workbook.Save(outputPath, saveOptions);
+                    Console.Error.WriteLine($"File not found: {xlsxPath}");
+                    return;
                 }
-                catch (Exception ex)
+
+                // Load the workbook
+                Workbook wb = new Workbook(xlsxPath);
+
+                // Configure PDF/A‑1a save options
+                PdfSaveOptions saveOptions = new PdfSaveOptions
                 {
-                    // Log or handle errors per file as needed
-                    Console.Error.WriteLine($"Error processing '{xlsxPath}': {ex.Message}");
-                }
-            });
+                    // Set compliance to PDF/A‑1a
+                    Compliance = PdfCompliance.PdfA1a
+                };
 
-            Console.WriteLine("Batch conversion completed.");
-        }
-        catch (Exception ex)
-        {
-            // Log unexpected errors
-            Console.Error.WriteLine($"Fatal error: {ex.Message}");
-        }
+                // Build output file path with .pdf extension
+                string fileName = Path.GetFileNameWithoutExtension(xlsxPath);
+                string pdfPath = Path.Combine(outputDir, fileName + ".pdf");
+
+                // Save the workbook as PDF/A‑1a
+                wb.Save(pdfPath, saveOptions);
+            }
+            catch (Exception ex)
+            {
+                // Log or handle errors per file
+                Console.Error.WriteLine($"Error processing '{xlsxPath}': {ex.Message}");
+            }
+        });
+
+        Console.WriteLine("Conversion completed.");
     }
 }

@@ -1,12 +1,12 @@
-// Title: Add a hyperlink in Aspose.Cells for .NET that opens a specific cell in another Excel workbook
-// Common Searches: Aspose.Cells C# add hyperlink to cell B5 in external workbook Book2.xlsx | How to use external reference syntax for hyperlinks with Aspose.Cells .NET | Create a blue underlined hyperlink in Excel using Aspose.Cells C# | Set hyperlink style programmatically with Aspose.Cells | Save workbook containing external cell link using Aspose.Cells
-// Tags: hyperlink to external workbook cell Aspose.Cells | Aspose.Cells external hyperlink reference | hyperlink visual style blue Aspose.Cells | programmatic hyperlink formatting Aspose.Cells | saving workbook with external cell link Aspose.Cells
+// Title: Add a hyperlink that points to a specific cell in another workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# add hyperlink to cell in external workbook | how to use external reference syntax for hyperlinks in Aspose.Cells | create link to another workbook's sheet cell with Aspose.Cells .NET | C# Aspose.Cells Hyperlinks.Add external workbook example | reference "[Workbook]Sheet'!Cell" in Aspose.Cells hyperlink
+// Tags: add external workbook hyperlink Aspose.Cells | Hyperlinks.Add external reference C# | Aspose.Cells external cell link syntax | C# create hyperlink to another workbook | Aspose.Cells workbook-to-workbook hyperlink
 
-using System;
-using System.Drawing;
 using Aspose.Cells;
+using System;
+using System.IO;
 
-// This C# example creates a new workbook, inserts a hyperlink in cell A1 that points to cell B5 on Sheet1 of an external file 'Book2.xlsx' using Aspose.Cells external reference syntax, applies a blue underlined style to mimic a typical hyperlink, and saves the file as 'HyperlinkExternalReference.xlsx'.
+// The example creates a new workbook, writes display text in cell A1, builds an external reference address using the "'[Workbook]Sheet'!Cell" syntax, adds a hyperlink to that address with Worksheet.Hyperlinks.Add, and saves the file as HyperlinkExternal.xlsx.
 class Program
 {
     static void Main()
@@ -16,40 +16,31 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Get the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Define the cell where the hyperlink will be placed (A1)
-            int firstRow = 0;      // Row index (0‑based)
-            int firstColumn = 0;   // Column index (0‑based)
+            // Set display text for the hyperlink in cell A1
+            worksheet.Cells["A1"].PutValue("Link to external cell");
 
-            // Text that will be displayed in the cell
-            string displayText = "Open External Cell";
+            // Define the external reference address.
+            // Syntax: '[WorkbookName]SheetName'!CellReference
+            string externalAddress = "'[ExternalWorkbook.xlsx]Sheet1'!B2";
 
-            // External reference syntax: '[WorkbookName]SheetName'!CellAddress
-            // Example: link to cell B5 in Sheet1 of Book2.xlsx
-            string externalReference = "'[Book2.xlsx]Sheet1'!B5";
+            // Add a hyperlink that points to the external cell.
+            // The Add method returns the index of the created hyperlink.
+            int hyperlinkIndex = worksheet.Hyperlinks.Add(0, 0, 0, 0, externalAddress);
 
-            // Add the hyperlink to the worksheet.
-            // Correct overload order: address, firstRow, firstColumn, displayText
-            sheet.Hyperlinks.Add(externalReference, firstRow, firstColumn, displayText);
-
-            // Optionally, set the cell style to look like a hyperlink (blue & underlined)
-            Style style = workbook.CreateStyle();
-            style.Font.Color = Color.Blue;
-            style.Font.Underline = FontUnderlineType.Single;
-
-            // Apply the style to the target cell
-            sheet.Cells[firstRow, firstColumn].SetStyle(style);
+            // (Optional) Retrieve the hyperlink object if further customization is needed
+            // Hyperlink hyperlink = worksheet.Hyperlinks[hyperlinkIndex];
 
             // Save the workbook
-            string outputPath = "HyperlinkExternalReference.xlsx";
+            string outputPath = "HyperlinkExternal.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

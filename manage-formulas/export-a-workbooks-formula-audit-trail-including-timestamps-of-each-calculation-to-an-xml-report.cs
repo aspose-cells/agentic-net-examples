@@ -1,80 +1,95 @@
-// Title: Generate an XML report of an Excel workbook's formula audit trail with timestamps using Aspose.Cells for .NET
-// Common Searches: how to create a formula audit log with timestamps in Aspose.Cells C# | export Excel cell formulas and calculation results to XML using Aspose.Cells | Aspose.Cells C# generate XML report of workbook formulas after recalculation | C# retrieve formula, result and evaluation time from Excel with Aspose.Cells | save formula audit trail to XML file in .NET using Aspose.Cells
-// Tags: Aspose.Cells export formula audit trail to XML | C# generate formula calculation log with timestamps | Excel workbook formula audit XML report | Aspose.Cells recalculate formulas and capture results | XML audit report for Excel formulas using .NET
+// Title: Generate an XML report of a workbook’s formula audit trail with calculation timestamps using Aspose.Cells for .NET
+// Common Searches: how to export formula audit trail with timestamps from an Excel file using Aspose.Cells C# | Aspose.Cells create XML log of all formula calculations in a workbook | C# generate XML report of formula cells including calculation time with Aspose.Cells | record formula evaluation timestamps in XML using Aspose.Cells .NET | export Excel formula audit data to XML report programmatically
+// Tags: Aspose.Cells XML audit log for formulas | C# formula calculation timestamp extraction | generate Excel formula audit XML using Aspose | record formula evaluation metadata Aspose.Cells | export workbook formula audit data .NET
 
 using System;
 using System.IO;
-using System.Xml.Linq;
+using System.Xml;
 using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, forces a full formula recalculation, iterates through all worksheets and cells to collect each formula, its evaluated result, and a UTC timestamp, and writes these entries into an XML document (<FormulaAuditTrail>) that includes a generation timestamp. The XML file is saved as FormulaAuditTrail.xml, with error handling for missing files and runtime exceptions.
-class Program
+namespace FormulaAuditTrailDemo
 {
-    static void Main()
+    // The example loads an Excel workbook, forces a full recalculation, iterates through each worksheet to find formula cells, and builds an XML document that captures the sheet name, cell address, formula text, calculated result, and a UTC timestamp for every calculation before saving the audit trail to a file.
+    class Program
     {
-        try
+        static void Main()
         {
-            // Path to the input workbook
-            string workbookPath = "input.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputXml = "FormulaAuditTrail.xml";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(workbookPath))
+            try
             {
-                Console.WriteLine($"Error: The file '{workbookPath}' was not found.");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(workbookPath);
-
-            // Recalculate all formulas in the workbook
-            workbook.CalculateFormula();
-
-            // Prepare the XML document for the audit trail
-            XDocument xmlReport = new XDocument(
-                new XElement("FormulaAuditTrail",
-                    new XAttribute("GeneratedOn", DateTime.UtcNow.ToString("o")),
-                    new XElement("Entries") // container for individual log entries
-                )
-            );
-
-            XElement entriesElement = xmlReport.Root.Element("Entries");
-
-            // Iterate through all worksheets and cells to collect formula information
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                Cells cells = sheet.Cells;
-                foreach (Cell cell in cells)
+                // Ensure the input workbook exists; create a simple one if missing.
+                if (!File.Exists(inputPath))
                 {
-                    if (cell.IsFormula)
-                    {
-                        string cellName = cell.Name;
-                        string formula = cell.Formula;
-                        string result = cell.Value?.ToString() ?? string.Empty;
-                        string timestamp = DateTime.UtcNow.ToString("o");
+                    CreateSampleWorkbook(inputPath);
+                }
 
-                        entriesElement.Add(
-                            new XElement("Entry",
-                                new XElement("Worksheet", sheet.Name),
-                                new XElement("Cell", cellName),
-                                new XElement("Formula", formula),
-                                new XElement("Result", result),
-                                new XElement("Timestamp", timestamp)
-                            )
-                        );
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
+
+                // Recalculate all formulas in the workbook.
+                workbook.CalculateFormula();
+
+                // Build XML audit trail for all formula cells.
+                XmlDocument xmlDoc = new XmlDocument();
+                XmlElement root = xmlDoc.CreateElement("FormulaAuditTrail");
+                xmlDoc.AppendChild(root);
+
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Determine the used range.
+                    int maxRow = sheet.Cells.MaxDataRow;
+                    int maxCol = sheet.Cells.MaxDataColumn;
+
+                    for (int row = 0; row <= maxRow; row++)
+                    {
+                        for (int col = 0; col <= maxCol; col++)
+                        {
+                            Cell cell = sheet.Cells[row, col];
+                            if (cell.IsFormula)
+                            {
+                                XmlElement calcNode = xmlDoc.CreateElement("Calculation");
+                                calcNode.SetAttribute("Sheet", sheet.Name);
+                                calcNode.SetAttribute("Cell", cell.Name);
+                                calcNode.SetAttribute("Formula", cell.Formula);
+                                calcNode.SetAttribute("Result", cell.Value?.ToString() ?? string.Empty);
+                                // Use the current time as the calculation timestamp.
+                                calcNode.SetAttribute("Timestamp", DateTime.UtcNow.ToString("o"));
+                                root.AppendChild(calcNode);
+                            }
+                        }
                     }
                 }
-            }
 
-            // Save the XML report to a file
-            string xmlPath = "FormulaAuditTrail.xml";
-            xmlReport.Save(xmlPath);
-            Console.WriteLine($"Audit trail saved to '{xmlPath}'.");
+                // Save the XML report.
+                xmlDoc.Save(outputXml);
+                Console.WriteLine($"Audit trail saved to '{outputXml}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+
+        // Creates a minimal workbook with a sample formula for demonstration purposes.
+        private static void CreateSampleWorkbook(string path)
         {
-            // Catch any unexpected exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                Workbook wb = new Workbook();
+                Worksheet ws = wb.Worksheets[0];
+                ws.Cells["A1"].PutValue(10);
+                ws.Cells["A2"].PutValue(20);
+                ws.Cells["A3"].Formula = "=A1+A2";
+                wb.Save(path);
+                Console.WriteLine($"Sample workbook created at '{path}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to create sample workbook: {ex.Message}");
+                throw;
+            }
         }
     }
 }

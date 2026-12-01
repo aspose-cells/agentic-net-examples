@@ -1,66 +1,76 @@
-// Title: Insert a total row with SUM formulas for columns M and N using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# add a total row after the last data row | C# code to sum columns M and N in an Excel file with Aspose.Cells | How to generate SUM formulas for multiple columns using Aspose.Cells .NET | Insert subtotal row for specific columns in Excel via Aspose.Cells C# | Programmatically calculate column totals in .xlsx with Aspose.Cells library
-// Tags: Aspose.Cells insert total row C# | SUM formula generation Aspose.Cells | calculate column M N totals Aspose.Cells | add subtotal for multiple columns .NET | Excel worksheet last data row detection Aspose.Cells
+// Title: Create Excel subtotals for columns M and N together with Aspose.Cells for .NET
+// Common Searches: how to generate subtotals for two columns in an Excel workbook using Aspose.Cells C# | Aspose.Cells C# subtotal multiple columns based on a grouping column | C# code example for Worksheet.Cells.Subtotal with columns M and N | apply sum subtotals to columns M and N while grouping by Category in Aspose.Cells | using CellArea to define range for subtotal of several columns in Aspose.Cells .NET
+// Tags: Aspose.Cells Worksheet.Cells.Subtotal multiple columns | C# subtotal columns M N Aspose.Cells | Excel subtotal by grouping column Aspose.Cells | CellArea range definition for subtotal Aspose.Cells | ConsolidationFunction.Sum multiple columns .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing workbook, finds the last populated row, inserts a new row below it, writes a "Total" label, and sets SUM formulas for columns M and N (indices 12 and 13) that sum the data from row 2 to the last data row, then saves the updated file.
-class Program
+namespace AsposeCellsSubtotalDemo
 {
-    static void Main()
+    // The sample creates a new workbook, fills column A with categories and columns M and N with random numbers, defines a CellArea covering A1:N11, groups rows by the Category column, and uses Worksheet.Cells.Subtotal with the Sum function to add subtotals for both columns M and N simultaneously before saving the file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            // Path to the output Excel file
+            string outputPath = Path.Combine(Environment.CurrentDirectory, "SubtotalDemo.xlsx");
 
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // ------------------------------------------------------------
+                // 1. Create a new Workbook and add sample data.
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // Header row (row 0)
+                cells[0, 0].PutValue("Category");   // Column A – grouping column
+                cells[0, 12].PutValue("Amount M"); // Column M
+                cells[0, 13].PutValue("Amount N"); // Column N
+
+                // Populate 10 rows of sample data
+                Random rnd = new Random();
+                for (int i = 1; i <= 10; i++)
+                {
+                    // Alternate categories for grouping
+                    string category = (i % 2 == 0) ? "Group A" : "Group B";
+                    cells[i, 0].PutValue(category);
+
+                    // Random numbers for columns M and N
+                    cells[i, 12].PutValue(rnd.Next(100, 500));
+                    cells[i, 13].PutValue(rnd.Next(100, 500));
+                }
+
+                // ------------------------------------------------------------
+                // 2. Add subtotals for columns M (index 12) and N (index 13)
+                //    using the Worksheet.Cells.Subtotal method.
+                // ------------------------------------------------------------
+                // Define the data area: from A1 (0,0) to N11 (10,13)
+                CellArea dataArea = CellArea.CreateCellArea(0, 0, 10, 13);
+
+                // Group by the first column (Category) – column index 0
+                int groupByColumnIndex = 0;
+
+                // Columns to subtotal: M and N
+                int[] subtotalColumns = new int[] { 12, 13 };
+
+                // Apply subtotal (SUM) for the selected columns
+                cells.Subtotal(dataArea, groupByColumnIndex, ConsolidationFunction.Sum, subtotalColumns);
+
+                // ------------------------------------------------------------
+                // 3. Save the workbook with subtotals to a file.
+                // ------------------------------------------------------------
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
             }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Columns to be summed: M (index 12) and N (index 13)
-            int[] totalColumns = new int[] { 12, 13 };
-
-            // Determine the last row that contains data
-            int lastDataRow = worksheet.Cells.MaxDataRow;
-            if (lastDataRow < 0)
+            catch (Exception ex)
             {
-                Console.WriteLine("The worksheet does not contain any data.");
-                return;
+                Console.WriteLine("An error occurred while creating subtotals:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Insert a new row after the last data row for totals
-            int totalRowIndex = lastDataRow + 1;
-            worksheet.Cells.InsertRows(totalRowIndex, 1);
-
-            // Add a label for the totals row (optional)
-            worksheet.Cells[totalRowIndex, 0].PutValue("Total");
-
-            // Set SUM formulas for each specified column
-            foreach (int colIndex in totalColumns)
-            {
-                string columnName = CellsHelper.ColumnIndexToName(colIndex);
-                // Assuming data starts at row 2 (index 1) after a header row
-                string formula = $"SUM({columnName}2:{columnName}{lastDataRow + 1})";
-                worksheet.Cells[totalRowIndex, colIndex].Formula = formula;
-            }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

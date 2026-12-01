@@ -1,51 +1,60 @@
-// Title: How to retrieve the worksheet that contains a specific chart using Aspose.Cells Chart.Worksheet property in C#
-// AI Prompts: Write C# code that creates a workbook, adds a column chart, and then uses the Chart.Worksheet property to obtain the chart's parent worksheet. | Show how to access the worksheet object of an existing chart in an Aspose.Cells workbook via the Chart.Worksheet member.
-// Common Searches: Aspose.Cells C# get parent worksheet of a chart | Chart.Worksheet property example for retrieving worksheet in .NET | How to find which worksheet a chart belongs to using Aspose.Cells | Retrieve worksheet from chart object Aspose.Cells C# code sample
-// Tags: Aspose.Cells chart worksheet retrieval | Chart.Worksheet property C# | retrieve parent worksheet from chart Aspose.Cells | Aspose.Cells chart to worksheet mapping
+// Title: Get the worksheet that contains a specific chart using the Chart.Worksheet property in Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# get worksheet of a chart | Chart.Worksheet property example in .NET | Find parent worksheet for a chart using Aspose.Cells | Determine which sheet a chart belongs to with Aspose.Cells C# | Retrieve chart owner worksheet from a workbook in C#
+// Tags: Chart.Worksheet property Aspose.Cells | retrieve chart parent worksheet C# | determine chart sheet Aspose.Cells | access chart's worksheet .NET | Aspose.Cells chart ownership
 
+using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
 
-// The example creates a workbook, populates data, adds a column chart, and demonstrates how to use the Chart.Worksheet property to get the worksheet that hosts the chart, then outputs the worksheet name and saves the file.
+// The example loads an Excel workbook, checks for at least one worksheet and chart, obtains the first chart, uses the Chart.Worksheet property to identify the worksheet that owns the chart, prints the worksheet name, and saves the workbook.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Access the first worksheet and give it a name
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "DataSheet";
+            // Verify input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file '{inputPath}' not found.");
+                return;
+            }
 
-            // Populate some sample data for the chart
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("A");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["A3"].PutValue("B");
-            sheet.Cells["B3"].PutValue(20);
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Add a column chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 25, 10);
-            Chart chart = sheet.Charts[chartIndex];
-            chart.Name = "SampleChart";
+            // Ensure there is at least one worksheet
+            if (workbook.Worksheets.Count == 0)
+            {
+                Console.WriteLine("The workbook contains no worksheets.");
+                return;
+            }
 
-            // Define the data range for the chart
-            chart.NSeries.Add("B2:B3", true);
-            chart.NSeries.CategoryData = "A2:A3";
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Retrieve the worksheet that contains this chart using Chart.Worksheet
-            Worksheet parentWorksheet = chart.Worksheet;
+            // Ensure the worksheet contains at least one chart
+            if (worksheet.Charts.Count == 0)
+            {
+                Console.WriteLine("The worksheet contains no charts.");
+                return;
+            }
 
-            // Display the name of the worksheet that holds the chart
-            Console.WriteLine("Chart is located in worksheet: " + parentWorksheet.Name);
+            // Retrieve the first chart
+            Chart chart = worksheet.Charts[0];
 
-            // Save the workbook to a file
-            workbook.Save("ChartDemo.xlsx");
+            // Get the worksheet that owns this chart
+            Worksheet chartOwnerWorksheet = chart.Worksheet;
+
+            // Display the worksheet name
+            Console.WriteLine("The chart is located on worksheet: " + chartOwnerWorksheet.Name);
+
+            // Save the workbook (optional)
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {

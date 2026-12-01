@@ -1,54 +1,77 @@
-// Title: Count non‑empty cells in column B rows 5‑200 and write subtotal to B201 using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# count non‑empty cells in column B between rows 5 and 200 | how to write a subtotal to cell B201 after counting cells with Aspose.Cells | C# iterate specific row range in Excel and save result using Aspose.Cells | save workbook as Output.xlsx after processing data with Aspose.Cells .NET | example of counting cells and inserting total in Excel using Aspose.Cells C#
-// Tags: non‑empty cell counting Aspose.Cells .NET | write subtotal to specific cell Aspose.Cells | iterate row range column B Aspose.Cells C# | save workbook Output.xlsx Aspose.Cells | exception handling Aspose.Cells C# example
+// Title: Create an Excel file with a count subtotal for column B (rows 5‑200) using outline grouping in Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# add count subtotal with outline grouping for a specific row range | How to generate a subtotal that counts values in column B rows 5 to 200 using Aspose.Cells | C# code to apply outline grouping and count subtotal on Excel column with Aspose.Cells | Using CellArea.Subtotal to count entries in a range with Aspose.Cells .NET | Create grouped rows and subtotal summary below in Excel via Aspose.Cells C#
+// Tags: Aspose.Cells count subtotal outline grouping | CellArea.Subtotal method C# example | Excel subtotal by column using Aspose.Cells | Generate random data column B Aspose.Cells | C# create grouped rows in Excel workbook
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The C# program creates a new workbook, iterates rows 5‑200 in column B counting cells that contain a non‑empty string, writes the total count to cell B201, and saves the file as Output.xlsx, with basic exception handling.
-class Program
+namespace AsposeCellsSubtotalExample
 {
-    static void Main()
+    // The example creates a new workbook, fills column B rows 5‑200 with random integers, defines a CellArea covering rows 5‑200 and columns A‑B, and applies the Aspose.Cells Subtotal method with the Count function and outline grouping. The subtotal row is placed below each group, column B width is adjusted, and the workbook is saved as SubtotalOutlineDemo.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Define the range for which we want to count non‑empty entries in column B (zero‑based index 1)
-            int startRow = 5;   // zero‑based index (row 6 in Excel)
-            int endRow = 200;   // zero‑based index (row 201 in Excel)
-            int columnIndex = 1; // column B
-
-            // Count non‑empty cells in the specified range
-            int count = 0;
-            for (int row = startRow; row <= endRow; row++)
+            try
             {
-                var cell = sheet.Cells[row, columnIndex];
-                if (cell != null && !string.IsNullOrEmpty(cell.StringValue))
+                // Path to the output Excel file
+                string outputPath = "SubtotalOutlineDemo.xlsx";
+
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // ------------------------------------------------------------
+                // Populate sample data in column B (index 1) for rows 5‑200
+                // ------------------------------------------------------------
+                // Row indices are zero‑based, so row 5 is index 4.
+                int startDataRow = 4;          // Row 5
+                int endDataRow = 199;          // Row 200
+                Random rnd = new Random();
+
+                for (int row = startDataRow; row <= endDataRow; row++)
                 {
-                    count++;
+                    // Put a random integer between 1 and 100 in column B
+                    cells[row, 1].PutValue(rnd.Next(1, 101));
                 }
+
+                // ------------------------------------------------------------
+                // Add a subtotal that counts the entries in column B (index 1)
+                // for the range rows 5‑200 and place the summary row below the group.
+                // ------------------------------------------------------------
+                // Define the area that contains the data (columns A‑B)
+                CellArea area = CellArea.CreateCellArea(startDataRow, 0, endDataRow, 1);
+
+                // Group by column A (index 0) – even if empty – and subtotal column B (index 1)
+                int groupByColumn = 0;
+                int[] subtotalColumns = new int[] { 1 };
+
+                // Apply subtotal: count function, do not replace existing subtotals,
+                // do not insert page breaks, place summary row below the group.
+                cells.Subtotal(area, groupByColumn, ConsolidationFunction.Count, subtotalColumns, false, false, true);
+
+                // ------------------------------------------------------------
+                // (Optional) Adjust column width for better visibility
+                // ------------------------------------------------------------
+                cells.SetColumnWidth(1, 15); // Column B
+
+                // Ensure the directory for the output file exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to: {Path.GetFullPath(outputPath)}");
             }
-
-            // Write the count result below the range (e.g., cell B201)
-            int resultRow = endRow + 1;
-            sheet.Cells[resultRow, columnIndex].PutValue(count);
-
-            // Prepare output file path
-            string outputPath = "Output.xlsx";
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

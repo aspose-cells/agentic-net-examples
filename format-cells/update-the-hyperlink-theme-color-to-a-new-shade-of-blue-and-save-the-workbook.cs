@@ -1,51 +1,52 @@
-// Title: Change the default hyperlink font color to a custom blue shade and save the workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# change default hyperlink color to RGB 0,112,192 | How to set a custom blue color for all hyperlinks in an Excel workbook with Aspose.Cells .NET | Programmatically update hyperlink theme color and save the workbook using Aspose.Cells | C# Aspose.Cells modify default style to change hyperlink font color and underline | Save Excel file after changing default hyperlink style with Aspose.Cells
-// Tags: modify default hyperlink style Aspose.Cells | set hyperlink font color RGB Aspose.Cells | apply single underline to hyperlink style C# | save workbook after style changes Aspose.Cells | custom blue hyperlink color Excel .NET
+// Title: Set a custom blue hyperlink theme color and save the Excel workbook with Aspose.Cells for .NET
+// Common Searches: how to change the hyperlink theme color to blue using Aspose.Cells in C# | C# example for setting a custom hyperlink theme color with Aspose.Cells SetThemeColor | saving an Excel file after updating the global hyperlink theme color in Aspose.Cells | retrieve the current hyperlink theme color from a workbook using Aspose.Cells .NET | apply a new shade of blue to all hyperlinks in an Excel workbook with Aspose.Cells
+// Tags: Aspose.Cells SetThemeColor method | modify workbook theme colors programmatically | global hyperlink appearance update Aspose | save workbook as Xlsx with Aspose.Cells | C# Excel theme customization using Aspose
 
 using System;
 using System.Drawing;
-using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing Excel file, accesses the workbook's default style, changes the hyperlink font color to the custom blue RGB value (0,112,192), ensures the hyperlinks remain underlined, reassigns the updated style, and saves the workbook to a new file while handling potential errors.
-class Program
+namespace HyperlinkThemeColorUpdater
 {
-    static void Main()
+    // The C# program creates a new workbook, adds a hyperlink in cell A1, defines a custom blue shade, updates the workbook's hyperlink theme color via SetThemeColor, verifies the change with GetThemeColor, and saves the file as HyperlinkThemeColorUpdated.xlsx.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
+            try
+            {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
 
-            // Access the default style (includes hyperlink formatting)
-            Style hyperlinkStyle = workbook.DefaultStyle;
+                // Add a sample hyperlink in cell A1
+                Cell hyperlinkCell = cells["A1"];
+                hyperlinkCell.PutValue("Visit Aspose");
+                // Add hyperlink to the cell (A1)
+                worksheet.Hyperlinks.Add(0, 0, 1, 1, "https://www.aspose.com");
 
-            // Set a new shade of blue for the hyperlink font color (RGB 0,112,192)
-            hyperlinkStyle.Font.Color = Color.FromArgb(0, 112, 192);
+                // Define a new shade of blue for the hyperlink theme color
+                Color newBlueShade = Color.FromArgb(0, 112, 192);
 
-            // Ensure underline is applied for hyperlinks
-            hyperlinkStyle.Font.Underline = FontUnderlineType.Single;
+                // Update the Hyperlink theme color globally in the workbook
+                workbook.SetThemeColor(ThemeColorType.Hyperlink, newBlueShade);
 
-            // Apply the modified style back to the workbook
-            workbook.DefaultStyle = hyperlinkStyle;
+                // Verify that the theme color was set correctly
+                Color retrievedColor = workbook.GetThemeColor(ThemeColorType.Hyperlink);
+                Console.WriteLine($"Hyperlink theme color set to: {retrievedColor}");
 
-            // Save the updated workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Save the workbook with the updated hyperlink theme color
+                string outputPath = "HyperlinkThemeColorUpdated.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

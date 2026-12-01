@@ -1,12 +1,12 @@
-// Title: Load an XLSX workbook with LoadOptions, assign an InterruptMonitor, and save as PDF using Aspose.Cells for .NET
-// Common Searches: how to load an Excel file with LoadOptions in Aspose.Cells C# | assign an InterruptMonitor to a Workbook before exporting to PDF with Aspose.Cells | export an XLSX workbook to PDF using Aspose.Cells while monitoring interruptions | Aspose.Cells C# example for loading workbook and saving as PDF | check file existence before loading workbook with Aspose.Cells
-// Tags: load workbook using LoadOptions Aspose.Cells | configure InterruptMonitor for Aspose.Cells workbook | save workbook as PDF Aspose.Cells | Aspose.Cells .NET Excel to PDF conversion | exception handling in Aspose.Cells file operations
+// Title: Load an XLSX workbook without charts using LoadOptions and InterruptMonitor, then export to PDF in C# with Aspose.Cells
+// Common Searches: C# Aspose.Cells load XLSX without charts using LoadOptions | How to set a timeout for workbook conversion with InterruptMonitor in Aspose.Cells | Skip chart data when opening an Excel file with LoadDataOnly in Aspose.Cells | Convert Excel to PDF in C# while disabling chart rendering with Aspose.Cells | Use LoadOptions and InterruptMonitor together for fast PDF export in Aspose.Cells
+// Tags: LoadOptions chart suppression | InterruptMonitor timeout configuration | Workbook to PDF conversion Aspose.Cells | disable charts on workbook load | C# Excel to PDF export Aspose.Cells
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// The sample verifies the input XLSX file, loads it into a Workbook with LoadOptions, attaches an InterruptMonitor to control execution, and then saves the workbook as a PDF, handling any runtime exceptions.
+// The example checks for the input XLSX file, creates LoadOptions for the XLSX format, enables LoadDataOnly to skip loading charts, loads the workbook, configures an InterruptMonitor with a 30‑second timeout (if supported), assigns it to the workbook, and finally saves the workbook as a PDF, handling any exceptions that may occur.
 class Program
 {
     static void Main()
@@ -16,24 +16,38 @@ class Program
             string inputPath = "input.xlsx";
             string outputPath = "output.pdf";
 
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Ensure the input file exists
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the workbook with default options (LoadDataOnly not available in this version)
+            // Load options for XLSX format
             LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+
+            // Set LoadDataOnly if the property exists in the current version
+            var loadDataOnlyProp = typeof(LoadOptions).GetProperty("LoadDataOnly");
+            if (loadDataOnlyProp != null && loadDataOnlyProp.CanWrite)
+            {
+                loadDataOnlyProp.SetValue(loadOptions, true);
+            }
+
+            // Load the workbook with the specified options
             Workbook workbook = new Workbook(inputPath, loadOptions);
 
-            // Configure an interrupt monitor (no interruption)
+            // Configure an InterruptMonitor (set timeout if supported)
             InterruptMonitor monitor = new InterruptMonitor();
+            var timeoutProp = typeof(InterruptMonitor).GetProperty("Timeout");
+            if (timeoutProp != null && timeoutProp.CanWrite)
+            {
+                timeoutProp.SetValue(monitor, 30000); // timeout in milliseconds
+            }
             workbook.InterruptMonitor = monitor;
 
             // Save the workbook as PDF
             workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"Workbook successfully saved as PDF: {outputPath}");
+            Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
         }
         catch (Exception ex)
         {

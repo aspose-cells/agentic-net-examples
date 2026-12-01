@@ -1,58 +1,92 @@
-// Title: Set custom colors for start, intermediate, and total points in a waterfall chart with Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code using Aspose.Cells to create a waterfall chart and assign a unique foreground color to the start point. | Show how to change the color of an intermediate point in an Aspose.Cells waterfall chart series. | Provide a complete example that colors the total point green in a waterfall chart generated with Aspose.Cells for .NET.
-// Common Searches: Aspose.Cells C# how to color individual points in a waterfall chart | set start point blue in Aspose.Cells waterfall chart example | change intermediate point color in Aspose.Cells waterfall series .NET | assign green color to total point of waterfall chart using Aspose.Cells | custom point colors waterfall chart Aspose.Cells tutorial
-// Tags: set waterfall chart point foreground color Aspose.Cells | customize series point color .NET | apply distinct colors to start intermediate total points Aspose.Cells | waterfall chart point formatting C# | Aspose.Cells chart series point styling
+// Title: How to create a Waterfall chart with start, intermediate, and total points and assign custom colors using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set custom color for start point in a waterfall chart | C# code to color positive and negative intermediate points in Aspose.Cells waterfall chart | Define total point color in Aspose.Cells waterfall chart example | Create and style a waterfall chart with Aspose.Cells for .NET | Aspose.Cells waterfall chart series point formatting C#
+// Tags: waterfall chart point color customization Aspose.Cells | custom start point styling Aspose.Cells C# | positive negative intermediate point colors Aspose.Cells | total point color formatting Aspose.Cells | export waterfall chart to XLSX Aspose.Cells | series point foreground color API Aspose.Cells
 
 using System;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System.Drawing;
 
-// Demonstrates creating a workbook, adding data, inserting a waterfall chart, and using the Series.Points[i].Area.ForegroundColor property to color the start point blue, an intermediate point orange, and the total point green, then saving the file as WaterfallChart.xlsx.
-class WaterfallChartExample
+namespace WaterfallChartDemo
 {
-    static void Main()
+    // The example creates a new workbook, fills it with category and value data for start, intermediate, and total points, adds a Waterfall chart, applies distinct foreground colors to each point type (light blue for start, green for positive intermediates, red for negative intermediates, dark gray for total), and saves the result as an XLSX file using Aspose.Cells for .NET.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Populate data for the waterfall chart
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("Start");
-            sheet.Cells["B2"].PutValue(0);
-            sheet.Cells["A3"].PutValue("Sales");
-            sheet.Cells["B3"].PutValue(200);
-            sheet.Cells["A4"].PutValue("Expenses");
-            sheet.Cells["B4"].PutValue(-150);
-            sheet.Cells["A5"].PutValue("Profit");
-            sheet.Cells["B5"].PutValue(0);
+                // ------------------------------------------------------------
+                // 1. Populate data for the waterfall chart
+                // ------------------------------------------------------------
+                // Column A – Categories
+                // Column B – Values (positive for increase, negative for decrease)
+                // The first row is the header
+                cells["A1"].PutValue("Category");
+                cells["B1"].PutValue("Value");
 
-            // Add a waterfall chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Waterfall, 5, 0, 20, 10);
-            Chart chart = sheet.Charts[chartIndex];
+                // Example data:
+                // Start point (initial balance)
+                cells["A2"].PutValue("Start");
+                cells["B2"].PutValue(5000);
 
-            // Set the series data range and categories
-            chart.NSeries.Add("B2:B5", true);
-            chart.NSeries.CategoryData = "A2:A5";
+                // Intermediate points (increase / decrease)
+                cells["A3"].PutValue("Sales");
+                cells["B3"].PutValue(3000);
+                cells["A4"].PutValue("Refunds");
+                cells["B4"].PutValue(-800);
+                cells["A5"].PutValue("Expenses");
+                cells["B5"].PutValue(-1200);
 
-            // Access the series (only one series in this case)
-            Series series = chart.NSeries[0];
+                // Total point (final balance)
+                cells["A6"].PutValue("Total");
+                cells["B6"].PutValue(0); // Value will be calculated by the chart
 
-            // Apply distinct colors for each point using the Area.ForegroundColor property
-            series.Points[0].Area.ForegroundColor = Color.Blue;     // Start point color
-            series.Points[2].Area.ForegroundColor = Color.Orange;   // Intermediate point color
-            series.Points[3].Area.ForegroundColor = Color.Green;    // Total point color
+                // ------------------------------------------------------------
+                // 2. Add a Waterfall chart
+                // ------------------------------------------------------------
+                // Parameters: chart type, upper left row, upper left column, lower right row, lower right column
+                int chartIndex = sheet.Charts.Add(ChartType.Waterfall, 8, 0, 25, 10);
+                Chart chart = sheet.Charts[chartIndex];
 
-            // Save the workbook with the chart
-            workbook.Save("WaterfallChart.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+                // Set the data range for the chart (including headers)
+                chart.SetChartDataRange("A1:B6", true);
+
+                // Set chart title
+                chart.Title.Text = "Company Financial Waterfall";
+
+                // ------------------------------------------------------------
+                // 3. Apply distinct colors for each point type
+                // ------------------------------------------------------------
+                Series series = chart.NSeries[0];
+
+                // Start point – light blue
+                series.Points[0].Area.ForegroundColor = Color.LightBlue;
+
+                // Intermediate points – green for positive, red for negative
+                series.Points[1].Area.ForegroundColor = Color.Green;   // Sales (positive)
+                series.Points[2].Area.ForegroundColor = Color.Red;     // Refunds (negative)
+                series.Points[3].Area.ForegroundColor = Color.Red;     // Expenses (negative)
+
+                // Total point – dark gray
+                series.Points[4].Area.ForegroundColor = Color.DarkGray;
+
+                // ------------------------------------------------------------
+                // 4. Save the workbook
+                // ------------------------------------------------------------
+                string outputPath = "WaterfallChartDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

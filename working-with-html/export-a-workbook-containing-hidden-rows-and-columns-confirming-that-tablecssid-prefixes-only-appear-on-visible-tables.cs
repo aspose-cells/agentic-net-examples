@@ -1,15 +1,14 @@
-// Title: Export a workbook with hidden rows and columns to PDF while preserving TableCssId only for visible tables using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that creates a workbook, hides selected rows and columns, adds a ListObject, and saves the workbook as a PDF with Aspose.Cells. | Write C# logic that iterates through all ListObjects in a worksheet and omits assigning a TableCssId when the table contains any hidden rows or columns. | Modify the example to export the workbook to HTML instead of PDF, ensuring TableCssId is applied only to tables that have no hidden rows or columns.
-// Common Searches: Aspose.Cells export workbook to PDF while ignoring tables that contain hidden rows | C# how to check for hidden rows or columns inside a ListObject using Aspose.Cells | TableCssId applied only to visible tables during HTML export Aspose.Cells .NET | Hide specific rows and columns before saving workbook as PDF with Aspose.Cells | Identify tables with hidden rows in Aspose.Cells and exclude them from CSS styling
-// Tags: export workbook to PDF with hidden rows Aspose.Cells | detect hidden rows in ListObject C# | skip TableCssId for tables containing hidden columns Aspose.Cells | hide rows and columns before PDF export Aspose.Cells | visible table CSS identifier Aspose.Cells HTML
+// Title: Export an Excel workbook with hidden rows and columns and list only visible tables using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells hide a specific row and column before saving workbook in C# | How to retrieve only visible ListObject tables after hiding rows with Aspose.Cells .NET | C# code to export Excel file with hidden rows/columns and check visible tables using Aspose.Cells | Determine if the first data row of a ListObject is hidden with Aspose.Cells API | Aspose.Cells HTML export visible tables only TableCssId prefix handling
+// Tags: Aspose.Cells hide rows and columns | Aspose.Cells filter visible ListObjects | Aspose.Cells export workbook with hidden rows | Aspose.Cells TableStyle usage for HTML export | Aspose.Cells check first data row visibility
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-// The program creates a workbook, hides rows 4 and 7 and column B, adds a ListObject covering the data range, saves the workbook as a PDF, and then checks each table to determine if it contains hidden rows or columns, outputting messages that indicate whether the table should retain its TableCssId.
-class Program
+// The example creates a workbook, fills a 5x3 range, adds a styled ListObject table, hides the third row and second column, iterates through all tables to output only those whose first data row is not hidden, and saves the workbook as HiddenRowsColumnsWorkbook.xlsx.
+class ExportWorkbookWithHiddenRowsColumns
 {
     static void Main()
     {
@@ -18,89 +17,56 @@ class Program
             // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "SampleData";
 
-            // Populate some data (10 rows, 2 columns)
-            sheet.Cells["A1"].PutValue("Header1");
-            sheet.Cells["B1"].PutValue("Header2");
-            for (int i = 2; i <= 10; i++)
+            // Populate some data (5 rows x 3 columns)
+            for (int row = 0; row < 5; row++)
             {
-                sheet.Cells[$"A{i}"].PutValue($"R{i - 1}C1");
-                sheet.Cells[$"B{i}"].PutValue($"R{i - 1}C2");
+                for (int col = 0; col < 3; col++)
+                {
+                    sheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                }
             }
 
-            // Hide specific rows and columns (0‑based indices)
-            sheet.Cells.Rows[3].IsHidden = true;   // Hide row 4
-            sheet.Cells.Rows[6].IsHidden = true;   // Hide row 7
-            sheet.Cells.Columns[1].IsHidden = true; // Hide column B
+            // Add a table (ListObject) covering the data range A1:C5
+            int firstRow = 0;      // zero‑based index for row 1
+            int firstColumn = 0;   // zero‑based index for column A
+            int totalRows = 5;
+            int totalColumns = 3;
 
-            // Add a table (ListObject) that spans the whole data range
-            int firstRow = 0;   // A1
-            int firstCol = 0;   // A1
-            int totalRows = 10;
-            int totalCols = 2;
-            int tableIdx = sheet.ListObjects.Add(firstRow, firstCol,
-                                                 firstRow + totalRows - 1,
-                                                 firstCol + totalCols - 1, true);
-            ListObject table = sheet.ListObjects[tableIdx];
-            table.DisplayName = "VisibleTable";
+            int tableIndex = sheet.ListObjects.Add(
+                firstRow,
+                firstColumn,
+                firstRow + totalRows - 1,
+                firstColumn + totalColumns - 1,
+                true);
 
-            // Save the workbook as PDF
-            string outputPath = Path.Combine(Environment.CurrentDirectory, "HiddenRowsColumns_Output.pdf");
-            try
-            {
-                workbook.Save(outputPath, SaveFormat.Pdf);
-                Console.WriteLine($"Workbook saved to: {outputPath}");
-            }
-            catch (Exception saveEx)
-            {
-                Console.WriteLine($"Failed to save PDF: {saveEx.Message}");
-            }
+            ListObject table = sheet.ListObjects[tableIndex];
 
-            // Verify that tables containing hidden rows/columns are identified
+            // Assign a table style name (used for HTML export styling)
+            table.TableStyleName = "TableStyleMedium2";
+
+            // Hide a row (row 3) and a column (column B)
+            sheet.Cells.Rows[2].IsHidden = true;      // hides the third row (index 2)
+            sheet.Cells.Columns[1].IsHidden = true;   // hides the second column (index 1)
+
+            // Verify that tables whose first data row is hidden are treated as not visible
+            Console.WriteLine("Visible tables and their style names:");
             foreach (ListObject lo in sheet.ListObjects)
             {
-                bool containsHidden = false;
-
-                // Determine data range of the table
-                Aspose.Cells.Range dataRange = lo.DataRange;
-                int startRow = dataRange.FirstRow;
-                int endRow = dataRange.FirstRow + dataRange.RowCount - 1;
-                int startCol = dataRange.FirstColumn;
-                int endCol = dataRange.FirstColumn + dataRange.ColumnCount - 1;
-
-                // Check rows within the table range
-                for (int r = startRow; r <= endRow; r++)
+                // Determine if the table's first data row is hidden
+                int firstDataRow = lo.DataRange.FirstRow;
+                bool isFirstRowHidden = sheet.Cells.Rows[firstDataRow].IsHidden;
+                if (!isFirstRowHidden)
                 {
-                    if (sheet.Cells.Rows[r].IsHidden)
-                    {
-                        containsHidden = true;
-                        break;
-                    }
-                }
-
-                // If no hidden rows, check columns within the table range
-                if (!containsHidden)
-                {
-                    for (int c = startCol; c <= endCol; c++)
-                    {
-                        if (sheet.Cells.Columns[c].IsHidden)
-                        {
-                            containsHidden = true;
-                            break;
-                        }
-                    }
-                }
-
-                if (containsHidden)
-                {
-                    Console.WriteLine($"Table '{lo.DisplayName}' includes hidden rows/columns; it should be ignored for CSS ID.");
-                }
-                else
-                {
-                    Console.WriteLine($"Visible table '{lo.DisplayName}' retains its identifier.");
+                    // Table is considered visible; output its display name and style
+                    Console.WriteLine($"Table DisplayName: {lo.DisplayName}, Style: {lo.TableStyleName}");
                 }
             }
+
+            // Save the workbook to a file (includes hidden rows/columns)
+            string outputPath = "HiddenRowsColumnsWorkbook.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {

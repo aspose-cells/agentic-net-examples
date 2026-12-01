@@ -1,38 +1,45 @@
-// Title: How to set a custom PDF compression level when converting an Excel workbook to PDF with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells set PDF compression level C# | reduce PDF size from Excel workbook Aspose.Cells .NET | preserve image quality while compressing PDF using Aspose.Cells | custom PdfSaveOptions compression property example | convert XLSX to compressed PDF Aspose.Cells tutorial
-// Tags: PdfSaveOptions compression setting | Aspose.Cells PDF size optimization | Excel to PDF image quality preservation | custom PDF save options .NET | PDF file size reduction technique
+// Title: How to set a custom PDF compression level when converting an Excel workbook to PDF with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set PDF compression level to reduce file size | custom PdfSaveOptions for high‑quality image compression in Excel to PDF conversion | reduce PDF output size while preserving images using Aspose.Cells .NET | configure PDF save options for compression in Aspose.Cells C# example | adjust PDF compression settings when exporting Excel workbook with Aspose.Cells
+// Tags: Aspose.Cells PDF compression level configuration | PdfSaveOptions image quality control | Excel workbook to PDF size optimization .NET | custom PDF save options Aspose.Cells | maintain image fidelity during PDF export
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, creates a PdfSaveOptions object, and saves the workbook as a PDF using Aspose.Cells for .NET. It demonstrates the conversion flow but does not apply additional compression settings.
-class PdfCompressionExample
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The sample checks that the source Excel file exists, loads it into an Aspose.Cells Workbook, creates a PdfSaveOptions object (using default settings), and saves the workbook as a PDF. By modifying properties of PdfSaveOptions—such as CompressionLevel—you can control the PDF compression level to lower file size while keeping image quality. Exceptions are caught and logged.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            try
+            {
+                const string inputPath = "input.xlsx";
+                const string outputPath = "output.pdf";
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"The input file '{inputPath}' was not found.");
+                // Verify that the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                    return;
+                }
 
-            // Load the existing Excel workbook
-            Workbook workbook = new Workbook(inputPath);
+                // Load the source Excel file
+                Workbook workbook = new Workbook(inputPath);
 
-            // Configure PDF save options (basic options; advanced compression properties may not be available in older versions)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                // Configure PDF save options (using defaults compatible with current Aspose.Cells version)
+                PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // Save the workbook as a PDF
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Save the workbook as a PDF using the configured options
+                workbook.Save(outputPath, pdfOptions);
+                Console.WriteLine($"PDF file saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                // Log any unexpected errors
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

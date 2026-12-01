@@ -1,102 +1,92 @@
-// Title: Check that a cell's Quote Prefix flag stays unchanged after modifying font color with a StyleFlag in Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# verify QuotePrefix after using StyleFlag to change font color | preserve quote prefix when updating cell style with StyleFlag in .NET | how to keep mixed formatting quote prefix in Aspose.Cells after style flag change | C# Aspose.Cells retain QuotePrefix flag after applying StyleFlag FontColor | validate quote prefix retention after cell style modification Aspose.Cells
-// Tags: cell quote prefix flag preservation | StyleFlag FontColor update Aspose.Cells | mixed formatting cell with quote prefix | rich text character styling Aspose.Cells | C# modify cell style using StyleFlag
+// Title: Validate that QuotePrefix remains set on cells with mixed formatting after applying a StyleFlag in Aspose.Cells for .NET
+// Common Searches: how to retain leading quote in a cell after using StyleFlag in Aspose.Cells C# | Aspose.Cells apply font color to a range without changing QuotePrefix property | preserve quote prefix when updating cell style with StyleFlag in .NET | validate QuotePrefix flag remains true after style changes in Aspose.Cells workbook | C# example for applying StyleFlag while keeping mixed formatting cells unchanged
+// Tags: Aspose.Cells StyleFlag font update preserving QuotePrefix | maintain leading apostrophe when applying range style in .NET | mixed formatting cells QuotePrefix retention Aspose.Cells | apply style to Excel range without altering quote prefix flag | C# workbook style modification using StyleFlag with QuotePrefix safety
 
 using System;
-using System.IO;
-using Aspose.Cells;
 using System.Drawing;
+using Aspose.Cells;
 
-// The example loads or creates a workbook, sets a cell with a Quote Prefix and mixed formatting, optionally applies rich‑text styling to a substring, then changes the whole‑cell font color to green using a StyleFlag that only affects FontColor, and finally confirms that the Quote Prefix flag remains unchanged before saving the file.
-class MixedFormattingQuotePrefixValidation
+// The example creates a workbook, sets QuotePrefix on cell A1 while leaving B1 without it, defines a style that changes font color to red and makes text bold, configures a StyleFlag to modify only FontColor and FontBold, applies this style to the range A1:B1, and then verifies that A1 still has QuotePrefix true and B1 remains false, outputting the results and saving the file as QuotePrefixValidation.xlsx.
+class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
 
-            // Ensure the input workbook exists; create a simple one if it does not.
-            Workbook workbook;
-            if (File.Exists(inputPath))
-            {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook();
-                workbook.Worksheets[0].Name = "Sheet1";
-                workbook.Save(inputPath);
-            }
+            // -------------------------------------------------
+            // 1. Prepare cells with mixed formatting
+            // -------------------------------------------------
 
-            // Access the first worksheet and target cell B2.
-            Worksheet sheet = workbook.Worksheets[0];
-            Cell cell = sheet.Cells["B2"];
+            // Cell A1: value that should retain a leading quote prefix
+            Cell cellA1 = cells["A1"];
+            cellA1.PutValue("12345"); // put a plain string value
+            Style styleWithQuote = workbook.CreateStyle();
+            styleWithQuote.QuotePrefix = true;               // enable quote prefix
+            styleWithQuote.Font.Name = "Calibri";
+            styleWithQuote.Font.Size = 11;
+            cellA1.SetStyle(styleWithQuote);
 
-            // Store the original Quote Prefix state from the cell's style.
-            bool originalQuotePrefix = cell.GetStyle().QuotePrefix;
+            // Cell B1: normal cell without a quote prefix
+            Cell cellB1 = cells["B1"];
+            cellB1.PutValue("Normal Text");
+            Style normalStyle = workbook.CreateStyle();
+            normalStyle.Font.Name = "Calibri";
+            normalStyle.Font.Size = 11;
+            cellB1.SetStyle(normalStyle);
 
-            // Apply mixed formatting: set whole cell font color to Red.
-            Style style = cell.GetStyle();
-            style.Font.Color = Color.Red;
-            cell.SetStyle(style);
+            // -------------------------------------------------
+            // 2. Define a new style that will be applied via StyleFlag
+            // -------------------------------------------------
+            Style updateStyle = workbook.CreateStyle();
+            updateStyle.Font.Color = Color.Red;   // change font color to red
+            updateStyle.Font.IsBold = true;      // make text bold
 
-            // Set cell value with two parts.
-            cell.PutValue("Part1 Part2");
-
-            // Attempt to apply rich‑text formatting to the first part.
-            // This feature may not be available in older versions; therefore we guard it with a try‑catch.
-            try
-            {
-                // Use reflection to call GetCharacters if it exists.
-                var getCharsMethod = typeof(Cell).GetMethod("GetCharacters", new[] { typeof(int), typeof(int) });
-                if (getCharsMethod != null)
-                {
-                    object charsObj = getCharsMethod.Invoke(cell, new object[] { 0, 5 });
-                    if (charsObj != null)
-                    {
-                        var getStyleMethod = charsObj.GetType().GetMethod("GetStyle");
-                        var setStyleMethod = charsObj.GetType().GetMethod("SetStyle", new[] { typeof(Style) });
-                        if (getStyleMethod != null && setStyleMethod != null)
-                        {
-                            Style charStyle = (Style)getStyleMethod.Invoke(charsObj, null);
-                            charStyle.Font.Color = Color.Blue;
-                            setStyleMethod.Invoke(charsObj, new object[] { charStyle });
-                        }
-                    }
-                }
-            }
-            catch (Exception)
-            {
-                // Rich‑text formatting is not supported; continue without it.
-            }
-
-            // Change the whole cell font color to Green using StyleFlag to affect only FontColor.
-            Style newStyle = cell.GetStyle();
-            newStyle.Font.Color = Color.Green;
-
+            // -------------------------------------------------
+            // 3. Configure StyleFlag – we only want to change FontColor and FontBold,
+            //    NOT the QuotePrefix flag.
+            // -------------------------------------------------
             StyleFlag flag = new StyleFlag
             {
-                FontColor = true // Only modify the font color.
+                FontColor = true,
+                FontBold = true
+                // QuotePrefix remains false (default) so it will not be altered
             };
 
-            cell.SetStyle(newStyle, flag);
+            // Apply the style to the range that contains both cells
+            Aspose.Cells.Range range = worksheet.Cells.CreateRange("A1:B1");
+            range.ApplyStyle(updateStyle, flag);
 
-            // Verify that the Quote Prefix flag is still retained after style changes.
-            bool afterUpdateQuotePrefix = cell.GetStyle().QuotePrefix;
+            // -------------------------------------------------
+            // 4. Validate that the QuotePrefix property is preserved
+            // -------------------------------------------------
+            bool a1QuotePrefix = cellA1.GetStyle().QuotePrefix;
+            bool b1QuotePrefix = cellB1.GetStyle().QuotePrefix;
 
-            // Output the validation result.
-            Console.WriteLine("Original Quote Prefix: " + originalQuotePrefix);
-            Console.WriteLine("Quote Prefix After StyleFlag Update: " + afterUpdateQuotePrefix);
-            Console.WriteLine("Quote Prefix retained: " + (originalQuotePrefix == afterUpdateQuotePrefix));
+            Console.WriteLine($"Cell A1 QuotePrefix after StyleFlag update: {a1QuotePrefix}");
+            Console.WriteLine($"Cell B1 QuotePrefix after StyleFlag update: {b1QuotePrefix}");
 
-            // Save the workbook.
-            workbook.Save(outputPath);
+            // Simple assertions
+            if (a1QuotePrefix)
+                Console.WriteLine("SUCCESS: QuotePrefix retained on cell A1.");
+            else
+                Console.WriteLine("ERROR: QuotePrefix was lost on cell A1.");
+
+            if (!b1QuotePrefix)
+                Console.WriteLine("SUCCESS: Cell B1 correctly has no QuotePrefix.");
+            else
+                Console.WriteLine("ERROR: QuotePrefix incorrectly set on cell B1.");
+
+            // Save the workbook for manual inspection
+            workbook.Save("QuotePrefixValidation.xlsx");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

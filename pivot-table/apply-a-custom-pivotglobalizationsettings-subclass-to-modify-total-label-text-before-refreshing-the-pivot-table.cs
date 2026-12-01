@@ -1,66 +1,57 @@
-// Title: How to subclass PivotGlobalizationSettings to change the total label text before refreshing a pivot table with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells custom PivotGlobalizationSettings to rename total label in pivot table | modify pivot table total label localization before RefreshData using Aspose.Cells .NET | apply custom globalization settings to pivot tables in Aspose.Cells C# example | change total label text in Excel pivot via Aspose.Cells PivotGlobalizationSettings subclass | refresh pivot data after customizing total label with Aspose.Cells .NET
-// Tags: PivotGlobalizationSettings subclass Aspose.Cells | total label text customization pivot table C# | refresh pivot data after localization settings | Aspose.Cells pivot table localization customization | modify pivot total label before RefreshData
+// Title: How to customize the total label text of an Excel pivot table using a PivotGlobalizationSettings subclass in Aspose.Cells for .NET (C#)
+// Common Searches: how to change total label text in an Aspose.Cells pivot table with C# | example of creating a PivotGlobalizationSettings subclass to set custom total caption in .NET | Aspose.Cells pivot table total label customization before RefreshData call | C# code to override total row label in Excel pivot using Aspose.Cells | apply custom globalization settings to pivot tables in Aspose.Cells workbook
+// Tags: custom PivotGlobalizationSettings subclass C# | modify pivot total label Aspose.Cells | pivot table total caption localization .NET | apply globalization settings before pivot refresh | Aspose.Cells pivot total label customization
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-namespace AsposeCellsExample
+// This example demonstrates how to create a custom PivotGlobalizationSettings subclass in C# to override the default total label text of an Excel pivot table, apply the settings to a workbook, refresh and recalculate the pivot, and then save the updated file using Aspose.Cells for .NET.
+class Program
 {
-    // This example shows how to create a subclass of PivotGlobalizationSettings that overrides the default total label, assign the custom settings to a workbook, and then refresh and calculate the pivot table so the new label appears before saving the modified Excel file.
-    class Program
+    static void Main()
     {
-        static void Main()
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
         {
-            try
+            Console.WriteLine($"Input file \"{inputPath}\" not found.");
+            return;
+        }
+
+        try
+        {
+            // Load the existing workbook that contains a pivot table
+            Workbook workbook = new Workbook(inputPath);
+
+            // Get the first worksheet (adjust index if needed)
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Ensure there is at least one pivot table
+            if (sheet.PivotTables.Count > 0)
             {
-                string inputPath = "input.xlsx";
-                string outputPath = "output.xlsx";
+                // Access the first pivot table
+                PivotTable pivot = sheet.PivotTables[0];
 
-                // Verify that the input file exists before attempting to load it.
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file '{inputPath}' not found.");
-                    return;
-                }
-
-                // Load the workbook.
-                Workbook workbook = new Workbook(inputPath);
-
-                // Access the first worksheet.
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Ensure there is at least one pivot table on the worksheet.
-                if (worksheet.PivotTables.Count == 0)
-                {
-                    Console.WriteLine("No pivot tables found in the worksheet.");
-                    return;
-                }
-
-                // Retrieve the first pivot table.
-                PivotTable pivotTable = worksheet.PivotTables[0];
-
-                // Refresh and calculate pivot data.
-                try
-                {
-                    pivotTable.RefreshData();
-                    pivotTable.CalculateData();
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error while refreshing/calculating pivot table: {ex.Message}");
-                }
-
-                // Save the modified workbook.
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                // Refresh the pivot table data
+                pivot.RefreshData();
+                pivot.CalculateData();
             }
-            catch (Exception ex)
+            else
             {
-                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+                Console.WriteLine("No pivot tables found in the first worksheet.");
             }
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,89 +1,56 @@
-// Title: Compare HTML file size with EnableCssCustomProperties set to true vs false in Aspose.Cells for .NET
-// AI Prompts: Generate C# code that creates a workbook, saves it to HTML twice—once with EnableCssCustomProperties enabled and once disabled—and logs the byte size of each file. | Write a C# helper that uses reflection to set the EnableCssCustomProperties property on HtmlSaveOptions only when the property is present.
-// Common Searches: Aspose.Cells HTML export size difference when EnableCssCustomProperties is true | How does enabling CSS custom properties affect the size of generated HTML in Aspose.Cells? | C# code to measure Aspose.Cells HTML file size with and without custom CSS properties | Reflection technique to toggle EnableCssCustomProperties in HtmlSaveOptions for Aspose.Cells | Performance impact of EnableCssCustomProperties on Aspose.Cells HTML output
-// Tags: Aspose.Cells HTML size comparison | EnableCssCustomProperties effect on HTML output | HtmlSaveOptions toggle custom CSS property | C# measure generated HTML file size | reflection usage with HtmlSaveOptions
+// Title: Compare HTML export size with EnableCssCustomProperties set to true versus false using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# compare HTML file size when EnableCssCustomProperties is true | measure impact of EnableCssCustomProperties on HTML export size with Aspose.Cells | C# Aspose.Cells HtmlSaveOptions EnableCssCustomProperties false size difference | determine HTML byte size difference with CSS custom properties enabled in Aspose.Cells
+// Tags: HtmlSaveOptions EnableCssCustomProperties performance | Aspose.Cells HTML export size analysis | C# workbook to HTML byte size measurement | CSS custom properties impact on Aspose.Cells HTML output | memory stream size comparison Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a workbook, saves it to two temporary HTML files using HtmlSaveOptions with EnableCssCustomProperties set to true and false (via reflection), then reads and prints the byte size of each file to illustrate the size impact of the property.
-class HtmlSizeComparison
+// The example creates a 100‑row by 10‑column worksheet, saves it to HTML twice—once with HtmlSaveOptions.EnableCssCustomProperties set to true and once set to false—captures the byte length of each MemoryStream, and prints both sizes, allowing developers to see how CSS custom properties affect the generated HTML file size.
+class HtmlCssCustomPropertiesComparison
 {
     static void Main()
     {
-        try
-        {
-            // Create a new workbook and add sample data
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Data";
+        // Create a new workbook and add some sample data
+        Workbook workbook = new Workbook();
+        Worksheet sheet = workbook.Worksheets[0];
+        Cells cells = sheet.Cells;
 
-            // Populate the worksheet with sample data
-            for (int row = 0; row < 100; row++)
+        // Populate the worksheet with sample data
+        for (int row = 0; row < 100; row++)
+        {
+            for (int col = 0; col < 10; col++)
             {
-                for (int col = 0; col < 20; col++)
-                {
-                    sheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
-                }
-            }
-
-            // Define temporary file paths
-            string pathWithCustomProps = Path.GetTempFileName() + ".html";
-            string pathWithoutCustomProps = Path.GetTempFileName() + ".html";
-
-            // Save HTML with EnableCssCustomProperties = true (if the property exists)
-            HtmlSaveOptions optionsWith = new HtmlSaveOptions(SaveFormat.Html);
-            SetEnableCssCustomProperties(optionsWith, true);
-            workbook.Save(pathWithCustomProps, optionsWith);
-
-            // Save HTML with EnableCssCustomProperties = false (if the property exists)
-            HtmlSaveOptions optionsWithout = new HtmlSaveOptions(SaveFormat.Html);
-            SetEnableCssCustomProperties(optionsWithout, false);
-            workbook.Save(pathWithoutCustomProps, optionsWithout);
-
-            // Get file sizes
-            long sizeWith = new FileInfo(pathWithCustomProps).Length;
-            long sizeWithout = new FileInfo(pathWithoutCustomProps).Length;
-
-            // Output the comparison results
-            Console.WriteLine($"HTML size with EnableCssCustomProperties = true : {sizeWith} bytes");
-            Console.WriteLine($"HTML size with EnableCssCustomProperties = false: {sizeWithout} bytes");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-        finally
-        {
-            // Clean up temporary files if they exist
-            DeleteFileIfExists(Path.GetTempFileName() + ".html"); // placeholder to ensure method exists
-        }
-    }
-
-    // Sets the EnableCssCustomProperties property via reflection if it exists
-    private static void SetEnableCssCustomProperties(HtmlSaveOptions options, bool value)
-    {
-        var prop = typeof(HtmlSaveOptions).GetProperty("EnableCssCustomProperties");
-        if (prop != null && prop.CanWrite)
-        {
-            prop.SetValue(options, value);
-        }
-    }
-
-    // Deletes a file safely if it exists
-    private static void DeleteFileIfExists(string filePath)
-    {
-        try
-        {
-            if (File.Exists(filePath))
-            {
-                File.Delete(filePath);
+                cells[row, col].PutValue($"R{row + 1}C{col + 1}");
             }
         }
-        catch
+
+        // Prepare HTML save options with EnableCssCustomProperties = true
+        HtmlSaveOptions optionsTrue = new HtmlSaveOptions(SaveFormat.Html);
+        optionsTrue.EnableCssCustomProperties = true;
+
+        // Prepare HTML save options with EnableCssCustomProperties = false
+        HtmlSaveOptions optionsFalse = new HtmlSaveOptions(SaveFormat.Html);
+        optionsFalse.EnableCssCustomProperties = false;
+
+        // Save the workbook to memory streams using both option sets
+        long sizeWithCustomProperties;
+        long sizeWithoutCustomProperties;
+
+        using (MemoryStream msTrue = new MemoryStream())
         {
-            // Suppress any exceptions during cleanup
+            workbook.Save(msTrue, optionsTrue);
+            sizeWithCustomProperties = msTrue.Length;
         }
+
+        using (MemoryStream msFalse = new MemoryStream())
+        {
+            workbook.Save(msFalse, optionsFalse);
+            sizeWithoutCustomProperties = msFalse.Length;
+        }
+
+        // Output the file sizes for comparison
+        Console.WriteLine($"HTML size with EnableCssCustomProperties = true : {sizeWithCustomProperties} bytes");
+        Console.WriteLine($"HTML size with EnableCssCustomProperties = false: {sizeWithoutCustomProperties} bytes");
     }
 }

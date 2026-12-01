@@ -1,57 +1,55 @@
-// Title: How to autofill a date series and apply a custom mm-dd-yyyy number format to a range using Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells fill date series down column until row 10 | Aspose.Cells apply custom date format to a specific range in Excel | programmatically extend sequential dates in Excel with Aspose.Cells C# | set number format mm-dd-yyyy for cells A1:A10 using Aspose.Cells | create date series and style range in Aspose.Cells workbook C#
-// Tags: autofill date series Aspose.Cells C# | custom number format range Aspose.Cells | date series generation Excel C# | apply mm-dd-yyyy style Aspose.Cells | range styling with Aspose.Cells API
+// Title: Autofill a date series from A1 to A10 and apply built‑in date format 14 using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells autofill date series to extend range A1:A10 | How to apply built‑in date number format 14 to a range with Aspose.Cells | Using AutoFillType.Default to fill dates in an Excel worksheet via Aspose.Cells | Set number format for a filled range with StyleFlag in Aspose.Cells C# | Create and style a date column programmatically with Aspose.Cells .NET
+// Tags: extend range with AutoFill Aspose.Cells | built‑in date format 14 styling Aspose.Cells | StyleFlag numberformat configuration Aspose.Cells | programmatic date column creation Aspose.Cells | Excel workbook save using Aspose.Cells .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using AsposeRange = Aspose.Cells.Range;
 
-// The example creates a new workbook, inserts three initial dates in column A, programmatically extends the series to A10 by adding one day to the previous date, defines a custom number format "mm-dd-yyyy", applies this format only to the range A1:A10, and saves the file as DateSeries.xlsx.
+// The example creates a workbook, writes a three‑day date series to cells A1‑A3, uses Aspose.Cells AutoFill to extend the series to A10, defines a style with built‑in number format 14, applies the style to the filled range via a StyleFlag, and saves the file as 'AutofillDateSequence.xlsx'.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-
-            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Initialize the first three dates in column A
-            sheet.Cells["A1"].PutValue(new DateTime(2023, 1, 1));
-            sheet.Cells["A2"].PutValue(new DateTime(2023, 1, 2));
-            sheet.Cells["A3"].PutValue(new DateTime(2023, 1, 3));
-
-            // Fill the rest of the series up to A10
-            for (int row = 4; row <= 10; row++)
+            // Initialize a date sequence in cells A1:A3
+            DateTime startDate = new DateTime(2023, 1, 1);
+            for (int i = 0; i < 3; i++)
             {
-                // Get the previous date (row-2 because rows are 0‑based)
-                DateTime previousDate = sheet.Cells[row - 2, 0].DateTimeValue;
-                // Write the next date
-                sheet.Cells[row - 1, 0].PutValue(previousDate.AddDays(1));
+                sheet.Cells[i, 0].PutValue(startDate.AddDays(i));
             }
 
-            // Create a style with the desired date number format
+            // Extend the date sequence to A10 using Autofill
+            AsposeRange source = sheet.Cells.CreateRange("A1:A3");
+            AsposeRange destination = sheet.Cells.CreateRange("A1:A10");
+            source.AutoFill(destination, AutoFillType.Default);
+
+            // Define a date number format (built‑in format 14 = "m/d/yyyy")
             Style dateStyle = workbook.CreateStyle();
-            dateStyle.Custom = "mm-dd-yyyy";
+            dateStyle.Number = 14; // or dateStyle.Custom = "mm-dd-yyyy";
 
-            // Apply the style only to the number format of the filled range
-            StyleFlag styleFlag = new StyleFlag { NumberFormat = true };
-            Aspose.Cells.Range targetRange = sheet.Cells.CreateRange("A1:A10");
-            targetRange.ApplyStyle(dateStyle, styleFlag);
+            // Apply the date format to the filled range
+            AsposeRange filledRange = sheet.Cells.CreateRange("A1:A10");
+            StyleFlag flag = new StyleFlag { NumberFormat = true };
+            filledRange.ApplyStyle(dateStyle, flag);
 
-            // Determine output path and ensure the directory exists
-            string outputPath = "DateSeries.xlsx";
+            // Determine output file path and ensure the directory exists
+            string outputPath = "AutofillDateSequence.xlsx";
             string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            if (!Directory.Exists(outputDir))
             {
                 Directory.CreateDirectory(outputDir);
             }
 
             // Save the workbook
             workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {

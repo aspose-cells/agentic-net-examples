@@ -1,58 +1,111 @@
-// Title: Create a PDF bookmark that links to the first visible cell (A1) of a worksheet using Aspose.Cells for .NET
-// AI Prompts: Write C# code with Aspose.Cells that adds a PDF bookmark pointing to cell A1 of the first worksheet when saving as PDF. | Show how to define a named destination for the first visible cell and attach it as a PDF outline entry using PdfSaveOptions. | Demonstrate checking the Aspose.Cells version before using the PdfSaveOptions.Bookmarks collection and provide a fallback if the feature is unavailable.
-// Common Searches: how to add a PDF bookmark to a specific cell using Aspose.Cells C# | Aspose.Cells PDF bookmark first visible cell A1 example | C# save workbook as PDF with outline entry linked to a worksheet cell | check Aspose.Cells version for PdfSaveOptions bookmark support
-// Tags: Aspose.Cells add PDF outline entry from worksheet | named destination PDF bookmark Aspose.Cells .NET | first visible cell PDF bookmark implementation | PdfSaveOptions bookmark feature detection | C# generate PDF with cell-linked bookmark using Aspose.Cells
+// Title: Add a PDF bookmark that links to the first visible cell of a worksheet using a named destination with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# create PDF bookmark to first visible worksheet cell | how to set a named destination for a PDF bookmark from a cell in Aspose.Cells | find first non‑hidden row and column in Aspose.Cells and add PDF bookmark | save workbook as PDF with bookmark pointing to specific cell using Aspose.Cells | C# Aspose.Cells PDFSaveOptions bookmark to a cell after hiding rows and columns
+// Tags: PDF bookmark from worksheet cell Aspose.Cells | named destination bookmark Aspose.Cells PDF | detect first visible cell Aspose.Cells C# | PdfSaveOptions bookmark setup C# | hide rows columns first visible cell Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Saving;
+using Aspose.Cells.Rendering;
 
-namespace AsposeCellsExample
+namespace AsposeCellsPdfBookmarkDemo
 {
-    // The example loads or creates a workbook, selects the first worksheet, identifies the first visible cell (A1), configures PdfSaveOptions, notes that the Bookmarks collection is unavailable in the current Aspose.Cells version, and saves the workbook as a PDF.
+    // The example scans a worksheet to locate the first non‑hidden row and column, returns that cell, and then creates a PdfBookmarkEntry that points to the cell using a named destination. The bookmark is attached to PdfSaveOptions, and the workbook is saved as a PDF containing the bookmark that navigates directly to the first visible cell.
     class Program
     {
+        private static Cell GetFirstVisibleCell(Worksheet sheet)
+        {
+            // Determine the first non‑hidden row
+            int firstRow = -1;
+            for (int r = 0; r <= sheet.Cells.MaxDataRow; r++)
+            {
+                if (!sheet.Cells.Rows[r].IsHidden)
+                {
+                    firstRow = r;
+                    break;
+                }
+            }
+
+            // Determine the first non‑hidden column
+            int firstColumn = -1;
+            for (int c = 0; c <= sheet.Cells.MaxDataColumn; c++)
+            {
+                if (!sheet.Cells.Columns[c].IsHidden)
+                {
+                    firstColumn = c;
+                    break;
+                }
+            }
+
+            if (firstRow >= 0 && firstColumn >= 0)
+            {
+                return sheet.Cells[firstRow, firstColumn];
+            }
+
+            return null;
+        }
+
         static void Main(string[] args)
         {
             try
             {
-                // Load an existing workbook if the file is present; otherwise create a new one.
-                string inputPath = "Template.xlsx";
-                Workbook workbook;
-
-                if (File.Exists(inputPath))
-                {
-                    workbook = new Workbook(inputPath);
-                }
-                else
-                {
-                    workbook = new Workbook(); // creates a default workbook with one worksheet
-                }
-
-                // Access the first worksheet.
+                // -----------------------------------------------------------------
+                // 1. Create a sample workbook and manipulate visibility to test.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "DemoSheet";
 
-                // Determine the first visible cell (A1 by default).
-                Cell firstVisibleCell = sheet.Cells[0, 0]; // A1
+                // Populate some data
+                sheet.Cells["A1"].PutValue("Hidden Row/Column");
+                sheet.Cells["B2"].PutValue("First Visible Cell");
+                sheet.Cells["C3"].PutValue("Another Cell");
 
-                // Prepare PDF save options.
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                // Hide first row and first column to make B2 the first visible cell
+                sheet.Cells.Rows[0].IsHidden = true;      // Row 1 (A)
+                sheet.Cells.Columns[0].IsHidden = true;   // Column A
 
-                // NOTE: PdfSaveOptions.Bookmarks is not available in the current Aspose.Cells version.
-                // If bookmark support is required, ensure you are using a version that provides it.
-                // The following line is omitted to keep the code compilable:
-                // pdfOptions.Bookmarks.Add("First Visible Cell", firstVisibleCell.Name);
+                // -----------------------------------------------------------------
+                // 2. Locate the first visible cell.
+                // -----------------------------------------------------------------
+                Cell firstVisible = GetFirstVisibleCell(sheet);
+                if (firstVisible == null)
+                {
+                    Console.WriteLine("No visible cell found in the worksheet.");
+                    return;
+                }
 
-                // Save the workbook as PDF.
-                string outputPath = "OutputWithBookmark.pdf";
+                Console.WriteLine($"First visible cell is {firstVisible.Name} with value \"{firstVisible.StringValue}\".");
+
+                // -----------------------------------------------------------------
+                // 3. Create a PDF bookmark that points to this cell using a named destination.
+                // -----------------------------------------------------------------
+                PdfBookmarkEntry bookmark = new PdfBookmarkEntry
+                {
+                    Text = "Go to First Visible Cell",
+                    Destination = firstVisible,
+                    DestinationName = "FirstCellDestination", // Named destination
+                    IsOpen = true
+                };
+
+                // -----------------------------------------------------------------
+                // 4. Configure PDF save options with the bookmark.
+                // -----------------------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    Bookmark = bookmark
+                };
+
+                // -----------------------------------------------------------------
+                // 5. Save the workbook as PDF.
+                // -----------------------------------------------------------------
+                string outputPath = "FirstVisibleCellBookmark.pdf";
                 workbook.Save(outputPath, pdfOptions);
 
-                Console.WriteLine($"PDF saved successfully to '{outputPath}'.");
+                Console.WriteLine($"PDF saved successfully to \"{outputPath}\" with the bookmark.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

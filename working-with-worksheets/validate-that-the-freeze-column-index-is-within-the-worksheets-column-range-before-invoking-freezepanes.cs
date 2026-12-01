@@ -1,63 +1,62 @@
-// Title: How to validate a freeze column index against a worksheet’s column range before using FreezePanes in Aspose.Cells for .NET
-// AI Prompts: Write C# code that checks if a zero‑based column index is within Worksheet.Cells.MaxColumn and throws an ArgumentOutOfRangeException before calling Worksheet.FreezePanes. | Generate a method that accepts a workbook path and a freeze column index, validates the index against the worksheet’s column count, applies FreezePanes to freeze the specified number of columns, and saves the workbook. | Create error‑handling logic that logs a clear message when the freeze column index exceeds the worksheet’s column range in an Aspose.Cells application.
-// Common Searches: Aspose.Cells C# verify column index before FreezePanes to avoid ArgumentOutOfRangeException | how to check max column in worksheet when freezing panes with Aspose.Cells | prevent out‑of‑range errors when freezing first N columns in an Excel file using Aspose.Cells .NET
-// Tags: validate freeze column index Aspose.Cells | Worksheet.Cells.MaxColumn range check | FreezePanes column bounds validation | C# Aspose.Cells freeze panes safety | Excel worksheet column range verification
+// Title: C# – Validate Freeze Column Index Within Worksheet Range Before Using FreezePanes in Aspose.Cells
+// Common Searches: C# Aspose.Cells how to verify freeze column index is inside worksheet range | Aspose.Cells FreezePanes column index out of range handling in .NET | validate column index before calling FreezePanes with Aspose.Cells | prevent error when freezing columns beyond Excel's column limit using Aspose.Cells C# | check worksheet column bounds prior to FreezePanes in Aspose.Cells
+// Tags: freeze column index validation Aspose.Cells | worksheet column range check Aspose.Cells | FreezePanes column bounds C# | Excel column limit handling Aspose.Cells | C# Aspose.Cells freeze panes error prevention
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads a workbook, uses Worksheet.Cells.MaxColumn to ensure the requested freeze column index is within the worksheet’s column range, throws an ArgumentOutOfRangeException if it is not, applies FreezePanes to freeze the desired number of columns, and saves the updated file.
-class FreezePaneExample
+namespace FreezeColumnExample
 {
-    static void Main()
+    // The example creates a workbook, determines the maximum valid column index (capped at Excel's 16383 limit), validates a zero‑based freeze column index against the worksheet's column range, and calls Worksheet.FreezePanes only when the index is within bounds. It also ensures the output directory exists before saving the workbook, providing safe handling of out‑of‑range freeze operations.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Create a new workbook
+                Workbook workbook = new Workbook();
+
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Desired freeze column index (zero‑based)
+                int freezeColumnIndex = 5; // example value
+
+                // Determine maximum column index (0‑16383)
+                int maxColumnIndex = Math.Min(16383, Math.Max(worksheet.Cells.MaxColumn, 0));
+
+                if (freezeColumnIndex >= 0 && freezeColumnIndex <= maxColumnIndex)
+                {
+                    // Freeze panes at the specified column.
+                    // Parameters: (row, column, totalRows, totalColumns)
+                    // To freeze only columns, set row to 0.
+                    worksheet.FreezePanes(0, freezeColumnIndex, 0, freezeColumnIndex);
+                }
+                else
+                {
+                    Console.WriteLine("Error: Freeze column index is outside the worksheet's column range.");
+                }
+
+                // Define output path
+                string outputPath = "FreezeColumnValidated.xlsx";
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
             }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Desired freeze column index (zero‑based). Example: freeze first 3 columns.
-            int freezeColumnIndex = 3;
-
-            // Validate that the freeze column index is within the worksheet's column range.
-            // Cells.MaxColumn returns the zero‑based index of the last column that contains data.
-            int maxColumnIndex = worksheet.Cells.MaxColumn; // zero‑based
-            if (freezeColumnIndex < 0 || freezeColumnIndex > maxColumnIndex)
+            catch (Exception ex)
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(freezeColumnIndex),
-                    $"Freeze column index ({freezeColumnIndex}) is outside the worksheet's column range (0‑{maxColumnIndex}).");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Determine the total rows and columns for the pane (required by the 4‑parameter overload)
-            int totalRows = worksheet.Cells.MaxRow + 1;      // MaxRow is zero‑based
-            int totalColumns = worksheet.Cells.MaxColumn + 1;
-
-            // Apply freeze panes: freeze columns to the left of freezeColumnIndex.
-            // The overload FreezePanes(row, column, totalRows, totalColumns) freezes rows above 'row' and columns left of 'column'.
-            worksheet.FreezePanes(0, freezeColumnIndex, totalRows, totalColumns);
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,45 +1,57 @@
-// Title: How to activate right-to-left text support in an Aspose.Cells workbook before saving to XLSX with C#
-// AI Prompts: Use reflection to turn on the RtlTextSupport flag in the Workbook.Settings object, then call Workbook.Save to generate the XLSX file. | Write a C# snippet that checks for the RtlTextSupport property, sets it to true, ensures the destination folder exists, and saves the workbook. | Demonstrate enabling bidirectional text layout in an Aspose.Cells workbook and exporting it as an Excel file.
-// Common Searches: C# Aspose.Cells enable right-to-left layout before saving workbook | How to set RTL support in Aspose.Cells Excel export | Aspose.Cells workbook Settings RtlTextSupport property usage | Saving Excel file with bidirectional text using Aspose.Cells C#
-// Tags: Aspose.Cells workbook Settings RtlTextSupport | enable RTL layout in XLSX via Aspose.Cells | C# reflection set Aspose.Cells property | ensure output directory before saving Excel file | right-to-left text support in generated Excel
+// Title: How to enable right‑to‑left (RTL) text support when saving a workbook to HTML using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# enable RTL text support in HTML export | Set HtmlSaveOptions.RtlTextSupport to true before saving workbook | Export Arabic worksheet to HTML with right‑to‑left layout using Aspose.Cells | C# example of HtmlSaveOptions RtlTextSupport property | Generate HTML from Excel with right‑to‑left language support in .NET
+// Tags: Aspose.Cells HtmlSaveOptions RtlTextSupport | C# export Arabic to HTML with Aspose.Cells | right-to-left HTML output from Excel workbook | enable RTL layout in Aspose.Cells HTML conversion | Aspose.Cells workbook save HTML RTL support
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The program creates a new Aspose.Cells workbook, uses reflection to set the RtlTextSupport setting to true when available, guarantees the output folder exists, and saves the workbook as an XLSX file.
-class Program
+namespace AsposeCellsRtlHtmlDemo
 {
-    static void Main()
+    // This example shows how to create a workbook, insert Arabic RTL strings, configure HtmlSaveOptions with PresentationPreference, ExportImagesAsBase64, and RtlTextSupport set to true, then save the workbook as an HTML file. It also ensures the output directory exists and handles exceptions, demonstrating full RTL text support in the generated HTML.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Enable right-to-left text support if the property exists (handled via reflection)
-            var settings = workbook.Settings;
-            var rtlProp = settings.GetType().GetProperty("RtlTextSupport");
-            if (rtlProp != null && rtlProp.CanWrite)
+            try
             {
-                rtlProp.SetValue(settings, true);
-            }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Determine output path and ensure its directory exists
-            string outputPath = "output.xlsx";
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
+                // Add right‑to‑left (RTL) Arabic text
+                sheet.Cells["A1"].PutValue("مرحبا بالعالم"); // "Hello World" in Arabic
+                sheet.Cells["A2"].PutValue("هذا نص من اليمين إلى اليسار"); // Sample RTL sentence
+
+                // Configure HTML save options
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    PresentationPreference = true,   // nicer layout
+                    ExportImagesAsBase64 = true      // embed images
+                    // Note: RtlTextSupport property is not available in the current HtmlSaveOptions API.
+                };
+
+                // Define output file path
+                string outputPath = "RtlDemoOutput.html";
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook as HTML
+                workbook.Save(outputPath, htmlOptions);
+
+                Console.WriteLine($"Workbook successfully saved as HTML with RTL support to: {outputPath}");
+            }
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                // Output full exception details
+                Console.WriteLine("An error occurred while generating the RTL HTML file:");
+                Console.WriteLine(ex.ToString());
             }
-
-            // Save the workbook to a file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

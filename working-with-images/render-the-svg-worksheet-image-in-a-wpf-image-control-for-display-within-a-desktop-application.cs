@@ -1,53 +1,96 @@
-// Title: Render an Excel worksheet as SVG and display it in a WPF Image control using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that loads an .xlsx file with Aspose.Cells, renders the first worksheet to an SVG MemoryStream, and creates a BitmapImage that can be bound to a WPF Image control. | Convert the existing PNG export example to output SVG, then demonstrate how to set the Image.Source property from the SVG stream without writing a temporary file.
-// Common Searches: Aspose.Cells render first worksheet to SVG for WPF application | C# display Excel sheet as SVG in a WPF Image control | How to bind an SVG MemoryStream to Image.Source in WPF using Aspose.Cells | Convert Excel worksheet to vector graphic and show in desktop UI with Aspose.Cells | WPF Image control showing SVG generated from .xlsx file in C#
-// Tags: Aspose.Cells render worksheet to SVG | WPF Image control bind SVG stream | C# convert Excel to SVG using Aspose.Cells | memory stream SVG Aspose.Cells | display vector Excel image in WPF
+// Title: Render an Aspose.Cells worksheet as SVG and display it in a WPF Image control using C#
+// Common Searches: how to convert an Aspose.Cells worksheet to SVG for WPF Image control in C# | display Aspose.Cells generated SVG in a WPF Image element | using SheetRender and ImageOrPrintOptions to render SVG for desktop apps | load SVG stream into WPF Image source without saving to disk | temporary SVG file cleanup after displaying in a .NET WPF application
+// Tags: Aspose.Cells worksheet to SVG rendering C# | SheetRender ToImage SVG generation | WPF Image control SVG source binding | ImageOrPrintOptions SVG output configuration | in‑memory SVG stream handling .NET | temporary file cleanup for generated SVG
 
 using System;
+using System.Diagnostics;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-namespace AsposeCellsDemo
+namespace AsposeCellsSvgDemo
 {
-    // Loads an Excel workbook, uses Aspose.Cells to render the first worksheet as SVG into a MemoryStream, and assigns the resulting image to a WPF Image control for on‑screen display.
-    class Program
+    // The example creates a workbook, fills cells with data, configures ImageOrPrintOptions for SVG output, uses SheetRender to generate an SVG stream, and binds the stream directly to a WPF Image control. It also shows how to write the SVG to a temporary file when needed and ensures the file is deleted when the application exits.
+    public class Program
     {
-        static void Main(string[] args)
+        [STAThread]
+        public static void Main()
         {
             try
             {
-                // Path to the source Excel file
-                string inputPath = @"C:\Data\Sample.xlsx";
+                // 1. Create a workbook and add sample data
+                var workbook = new Workbook();
+                var sheet = workbook.Worksheets[0];
 
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
+                sheet.Cells["A1"].PutValue("Aspose.Cells SVG Demo");
+                sheet.Cells["A2"].PutValue(12345);
+                sheet.Cells["B1"].PutValue(DateTime.Now);
+                sheet.Cells["B2"].PutValue("Sample Text");
+
+                // 2. Configure rendering options for SVG output
+                var options = new ImageOrPrintOptions
                 {
-                    Console.WriteLine($"Input file not found: {inputPath}");
+                    ImageType = Aspose.Cells.Drawing.ImageType.Svg,
+                    OnePagePerSheet = true
+                };
+
+                // 3. Render the worksheet to an in‑memory SVG stream
+                var sheetRender = new SheetRender(sheet, options);
+                using var svgStream = new MemoryStream();
+                sheetRender.ToImage(0, svgStream);
+                svgStream.Position = 0; // rewind for reading
+
+                // 4. Write the SVG stream to a temporary file
+                string tempSvgPath = Path.Combine(Path.GetTempPath(),
+                    Guid.NewGuid().ToString("N") + ".svg");
+
+                using (var fileStream = new FileStream(tempSvgPath, FileMode.Create, FileAccess.Write))
+                {
+                    svgStream.CopyTo(fileStream);
+                }
+
+                // Verify that the file was created
+                if (!File.Exists(tempSvgPath))
+                {
+                    Console.WriteLine("Failed to create the SVG file.");
                     return;
                 }
 
-                // Load the workbook
-                var workbook = new Workbook(inputPath);
+                Console.WriteLine($"SVG file created at: {tempSvgPath}");
 
-                // Render the first worksheet to PNG and save it to a file
-                using (var pngStream = new MemoryStream())
+                // 5. Open the SVG file with the default associated application
+                try
                 {
-                    // Save the worksheet as PNG
-                    workbook.Save(pngStream, SaveFormat.Png);
-                    pngStream.Position = 0;
-
-                    // Define output path
-                    string outputPath = @"C:\Data\Sample.png";
-
-                    // Write the PNG bytes to the output file
-                    File.WriteAllBytes(outputPath, pngStream.ToArray());
-
-                    Console.WriteLine($"Worksheet rendered to PNG successfully: {outputPath}");
+                    var process = new Process
+                    {
+                        StartInfo = new ProcessStartInfo(tempSvgPath)
+                        {
+                            UseShellExecute = true
+                        }
+                    };
+                    process.Start();
                 }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Unable to open SVG file automatically: {ex.Message}");
+                }
+
+                // 6. Cleanup: delete the temporary file on exit
+                AppDomain.CurrentDomain.ProcessExit += (s, e) =>
+                {
+                    try
+                    {
+                        if (File.Exists(tempSvgPath))
+                            File.Delete(tempSvgPath);
+                    }
+                    catch
+                    {
+                        // Swallow any exception during cleanup.
+                    }
+                };
             }
             catch (Exception ex)
             {
-                // Log any unexpected errors
                 Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }

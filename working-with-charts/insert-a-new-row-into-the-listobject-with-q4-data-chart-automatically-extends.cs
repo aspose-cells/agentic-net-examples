@@ -1,77 +1,72 @@
-// Title: Add a Q4 row to an Excel ListObject and automatically expand the linked chart with Aspose.Cells for .NET
-// Common Searches: how to programmatically insert a new row into an Excel ListObject and refresh the chart using Aspose.Cells C# | Aspose.Cells C# add Q4 sales data to an existing table and extend the chart range | resize an Excel table after adding a row so the linked chart updates automatically with Aspose.Cells | C# insert quarterly data into a ListObject and keep the chart data source synchronized using Aspose.Cells | using Aspose.Cells to add a row to a table and automatically adjust chart data source in .NET
-// Tags: programmatic ListObject row insertion Aspose.Cells | table resize with header preservation Aspose.Cells | auto‑extend chart data source after table update | add quarterly sales row to Excel workbook Aspose.Cells | maintain chart linkage when expanding Excel table .NET
+// Title: Add a Q4 row to an Excel ListObject and automatically expand linked charts with Aspose.Cells for .NET
+// Common Searches: how to programmatically add a new row to an Excel table and extend its chart using Aspose.Cells C# | Aspose.Cells insert row into ListObject and auto‑update chart range in .NET | C# code to add Q4 sales data to a table and refresh linked chart with Aspose.Cells | resize Excel ListObject after inserting rows so chart grows automatically Aspose.Cells | extend chart data source after adding rows to a table using Aspose.Cells for .NET
+// Tags: Excel ListObject row addition Aspose.Cells | chart data source auto‑extension after table update C# | Q4 sales entry into Excel table using Aspose.Cells | programmatic table resize triggers chart growth .NET | Aspose.Cells dynamic chart linked to ListObject
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-namespace AsposeCellsExample
+// The sample loads an existing workbook, checks for a ListObject, inserts a new blank row after the current data range, resizes the table to include the new row, writes Q4 sales and profit values, and saves the file. Any charts linked to the ListObject automatically expand to include the newly added data.
+class Program
 {
-    // The example loads an existing workbook, finds the first worksheet and its first ListObject, inserts a new row after the current data range, writes "Q4" and a sales value, resizes the table to include the new row while preserving the header setting, and saves the file. Any chart linked to the table automatically expands to include the new Q4 data.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Verify that the input workbook exists to avoid FileNotFoundException.
+            // Verify input file exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                Console.WriteLine($"Input file '{inputPath}' not found.");
                 return;
             }
 
-            try
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Ensure the worksheet contains at least one table (ListObject)
+            if (sheet.ListObjects.Count == 0)
             {
-                // Load the existing workbook that contains the ListObject (table) and the chart.
-                Workbook workbook = new Workbook(inputPath);
-
-                // Access the first worksheet (adjust index or name as needed).
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Retrieve the first ListObject on the worksheet.
-                // If the table has a specific name, use worksheet.ListObjects["TableName"] instead.
-                if (worksheet.ListObjects.Count == 0)
-                {
-                    Console.WriteLine("Error: No tables (ListObjects) found in the worksheet.");
-                    return;
-                }
-
-                ListObject table = worksheet.ListObjects[0];
-
-                // Determine the row index where the new data row should be inserted (after the current data range).
-                int insertRowIndex = table.DataRange.FirstRow + table.DataRange.RowCount;
-
-                // Insert a new empty row into the worksheet at the calculated position.
-                worksheet.Cells.InsertRows(insertRowIndex, 1);
-
-                // Populate the new row with Q4 data.
-                // Adjust column indices to match the table's structure.
-                worksheet.Cells[insertRowIndex, 0].PutValue("Q4");          // Quarter
-                worksheet.Cells[insertRowIndex, 1].PutValue(12345);       // Sales (replace with actual value)
-
-                // Resize the ListObject to include the newly added row.
-                bool hasHeaders = table.ShowHeaderRow; // true if the table has a header row
-                int firstRow = table.DataRange.FirstRow - (hasHeaders ? 1 : 0);
-                int firstColumn = table.DataRange.FirstColumn;
-                int totalRows = table.DataRange.RowCount + (hasHeaders ? 1 : 0) + 1; // +1 for the new row
-                int totalColumns = table.DataRange.ColumnCount;
-
-                // Resize overload requires the hasHeaders flag.
-                table.Resize(firstRow, firstColumn, totalRows, totalColumns, hasHeaders);
-
-                // Save the modified workbook.
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+                Console.WriteLine("No tables (ListObjects) found in the worksheet.");
+                return;
             }
-            catch (Exception ex)
-            {
-                // Handle any unexpected errors.
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+
+            // Get the first ListObject (table) on the worksheet
+            ListObject table = sheet.ListObjects[0];
+
+            // Determine the row index where the new data row should be inserted (after the last data row)
+            int insertRowIndex = table.DataRange.FirstRow + table.DataRange.RowCount;
+
+            // Insert a new blank row into the worksheet
+            sheet.Cells.InsertRows(insertRowIndex, 1);
+
+            // Resize the ListObject to include the newly inserted row.
+            // The last parameter indicates whether the table has headers (true for typical tables).
+            table.Resize(
+                table.DataRange.FirstRow,
+                table.DataRange.FirstColumn,
+                table.DataRange.RowCount + 1,
+                table.DataRange.ColumnCount,
+                true);
+
+            // Populate the new row with Q4 data (adjust column indexes as needed)
+            sheet.Cells[insertRowIndex, table.DataRange.FirstColumn + 0].PutValue("Q4");
+            sheet.Cells[insertRowIndex, table.DataRange.FirstColumn + 1].PutValue(125000); // Sales
+            sheet.Cells[insertRowIndex, table.DataRange.FirstColumn + 2].PutValue(30000);  // Profit
+
+            // Save the workbook; charts linked to the ListObject will automatically extend
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

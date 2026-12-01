@@ -1,58 +1,57 @@
-// Title: Add a rectangle shape to an Excel worksheet and set a high ZOrderPosition to bring it to the front using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set shape ZOrderPosition to bring shape to front | how to make a shape appear on top layer in Excel using Aspose.Cells | C# example for assigning a large Z-order value to a worksheet shape with Aspose.Cells | verify that a shape is the topmost object in an Aspose.Cells workbook
-// Tags: Aspose.Cells set shape ZOrderPosition | C# add rectangle shape to Excel worksheet | Excel shape layering with Aspose.Cells | topmost shape verification Aspose.Cells | worksheet shape Z-order manipulation
+// Title: Bring a worksheet shape to the front by assigning int.MaxValue to its Z‑order using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set shape Z-order to bring it to front | how to use ToFrontOrBack with int.MaxValue in Aspose.Cells | move overlapping rectangle to top layer in Excel with Aspose.Cells .NET | C# example for bringing a worksheet shape forward using Aspose.Cells | set large Z-order value for Excel shape with Aspose.Cells API
+// Tags: Aspose.Cells ToFrontOrBack Z-order | C# worksheet shape layering | Excel shape front ordering Aspose.Cells | int.MaxValue Z-order Aspose.Cells | overlapping shapes ordering .NET
 
 using System;
-using System.Linq;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The sample creates a new workbook, adds a rectangle shape to the first worksheet, assigns a ZOrderPosition of 1,000,000 to ensure the shape is rendered above all other objects, checks that it has the maximum Z-order among the sheet's shapes, and saves the file as ShapeZOrderDemo.xlsx.
-class Program
+namespace ZOrderDemo
 {
-    static void Main()
+    // This C# example creates a workbook, adds two overlapping rectangle shapes, and uses the ToFrontOrBack method with int.MaxValue to move the red rectangle to the front of the Z‑order. The workbook is saved as ZOrderDemo.xlsx, and console output confirms the shape ordering.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Add a rectangle shape to the worksheet
-            // Parameters: shape type, upper left row, upper left column, top offset, left offset, height, width
-            Shape shape = sheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle, // shape type
-                1,   // upper left row
-                0,   // upper left column
-                0,   // top offset (pixels)
-                0,   // left offset (pixels)
-                100, // height (pixels)
-                100  // width (pixels)
-            );
-
-            // Set a large Z-order value to ensure the shape appears above all other layers
-            shape.ZOrderPosition = 1_000_000;
-
-            // Verify that this shape has the highest Z-order among all shapes on the sheet
-            int maxZOrder = sheet.Shapes.Cast<Shape>().Max(s => s.ZOrderPosition);
-            if (shape.ZOrderPosition == maxZOrder)
+            try
             {
-                Console.WriteLine("The shape is on the top layer.");
-            }
-            else
-            {
-                Console.WriteLine("The shape is not on the top layer.");
-            }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Save the workbook to a file
-            workbook.Save("ShapeZOrderDemo.xlsx");
-            Console.WriteLine("Workbook saved successfully.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Add two overlapping rectangle shapes
+                // Shape 1 – Red rectangle
+                Shape redRect = worksheet.Shapes.AddRectangle(2, 0, 2, 0, 120, 200);
+                redRect.Fill.FillType = FillType.Solid;
+                redRect.Fill.SolidFill.Color = System.Drawing.Color.Red;
+                redRect.Line.Weight = 2;
+                redRect.Line.DashStyle = MsoLineDashStyle.Solid;
+
+                // Shape 2 – Blue rectangle (partially over the red one)
+                Shape blueRect = worksheet.Shapes.AddRectangle(3, 0, 3, 0, 120, 200);
+                blueRect.Fill.FillType = FillType.Solid;
+                blueRect.Fill.SolidFill.Color = System.Drawing.Color.Blue;
+                blueRect.Line.Weight = 2;
+                blueRect.Line.DashStyle = MsoLineDashStyle.Solid;
+
+                // Bring the red rectangle to the front using a large positive integer
+                int largePositiveOrder = int.MaxValue;
+                redRect.ToFrontOrBack(largePositiveOrder);
+
+                // Save the workbook
+                string outputPath = "ZOrderDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                // Confirmation output
+                Console.WriteLine("Created two overlapping shapes.");
+                Console.WriteLine($"Red rectangle (ID {redRect.CreateId}) moved to front with ToFrontOrBack({largePositiveOrder}).");
+                Console.WriteLine($"Blue rectangle (ID {blueRect.CreateId}) remains behind.");
+                Console.WriteLine($"Workbook saved to '{outputPath}'. Open the file to verify that the red rectangle is on top of the blue one.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

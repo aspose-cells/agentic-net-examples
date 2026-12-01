@@ -1,88 +1,77 @@
-// Title: How to list distinct column headers from the first row of an Excel file using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells read first row and get unique header names | extract distinct column names from Excel worksheet using Aspose.Cells .NET | enumerate header row in Excel and remove duplicates with Aspose.Cells | get list of non‑empty column headers from first row in C# Aspose.Cells | handle password‑protected workbook while extracting unique headers Aspose.Cells
-// Tags: Aspose.Cells distinct header extraction | C# read first row Excel | HashSet case‑insensitive header collection | Workbook load error handling Aspose.Cells | MaxDataColumn usage Aspose.Cells
+// Title: How to enumerate the first row of an Excel worksheet and retrieve distinct column headers with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells read first row and get unique header names from Excel | extract distinct column headings from the top row using Aspose.Cells .NET | list unique headers in an Excel sheet with Aspose.Cells C# example | avoid duplicate column names when reading Excel headers with Aspose.Cells | use MaxDataColumn to iterate first‑row cells in Aspose.Cells C#
+// Tags: enumerate first row cells Aspose.Cells | retrieve distinct Excel headers C# | case‑insensitive header collection Aspose.Cells | MaxDataColumn iteration Aspose.Cells | unique column names extraction .NET | hashset header deduplication C#
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The sample loads an Excel workbook with Aspose.Cells, accesses the first worksheet, determines the last populated column via MaxDataColumn, and iterates over each cell in the first row. It trims each cell value, skips blanks, and adds the header to a case‑insensitive HashSet, automatically discarding duplicates, then prints the distinct column headers.
+class UniqueColumnHeaders
 {
-    // The example loads an Excel workbook with Aspose.Cells, safely handles missing or password‑protected files, accesses the first worksheet, determines the last populated column in the first row, and uses a case‑insensitive HashSet to collect non‑empty, trimmed header strings, finally printing the distinct column headers.
-    class Program
+    static void Main()
     {
-        static void Main()
+        const string inputPath = "input.xlsx";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
         {
-            const string filePath = "input.xlsx";
+            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+            return;
+        }
 
-            // Verify that the input file exists
-            if (!File.Exists(filePath))
+        Workbook workbook;
+
+        try
+        {
+            // Load the workbook (any loading errors are caught below)
+            workbook = new Workbook(inputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading workbook: {ex.Message}");
+            return;
+        }
+
+        try
+        {
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // HashSet to store distinct header values (case‑insensitive)
+            HashSet<string> uniqueHeaders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            // Determine the last column with data in the first row
+            int lastColumn = sheet.Cells.MaxDataColumn;
+
+            // Enumerate cells in the first row (row index 0)
+            for (int col = 0; col <= lastColumn; col++)
             {
-                Console.WriteLine($"File not found: {filePath}");
-                return;
+                // Get the cell value as string and trim whitespace
+                string header = sheet.Cells[0, col].StringValue?.Trim();
+
+                // Skip empty cells
+                if (string.IsNullOrEmpty(header))
+                    continue;
+
+                // Add to the set (duplicates are ignored automatically)
+                uniqueHeaders.Add(header);
             }
 
-            Workbook workbook = null;
-            try
+            // Output the unique headers
+            Console.WriteLine("Unique column headers:");
+            foreach (string header in uniqueHeaders)
             {
-                // Attempt to load the workbook (no password supplied)
-                workbook = new Workbook(filePath);
-            }
-            catch (CellsException ex)
-            {
-                // Handle password‑protected files or other loading issues
-                if (!string.IsNullOrEmpty(ex.Message) &&
-                    ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    Console.WriteLine("The workbook is password protected and cannot be opened without a password.");
-                }
-                else
-                {
-                    Console.WriteLine($"Error loading workbook: {ex.Message}");
-                }
-                return;
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Unexpected error loading workbook: {ex.Message}");
-                return;
+                Console.WriteLine(header);
             }
 
-            try
-            {
-                // Get the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Determine the last column that contains data in the first row
-                int lastColumn = sheet.Cells.MaxDataColumn;
-
-                // Store unique header values (case‑insensitive)
-                HashSet<string> uniqueHeaders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-                // Enumerate the first row and collect distinct values
-                for (int col = 0; col <= lastColumn; col++)
-                {
-                    Cell cell = sheet.Cells[0, col];
-                    string header = cell.StringValue?.Trim();
-
-                    if (!string.IsNullOrEmpty(header))
-                    {
-                        uniqueHeaders.Add(header);
-                    }
-                }
-
-                // Output the unique column headers
-                Console.WriteLine("Unique column headers:");
-                foreach (string header in uniqueHeaders)
-                {
-                    Console.WriteLine(header);
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error processing workbook: {ex.Message}");
-            }
+            // Optionally, save the workbook if modifications were made
+            // workbook.Save("output.xlsx");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Runtime error: {ex.Message}");
         }
     }
 }

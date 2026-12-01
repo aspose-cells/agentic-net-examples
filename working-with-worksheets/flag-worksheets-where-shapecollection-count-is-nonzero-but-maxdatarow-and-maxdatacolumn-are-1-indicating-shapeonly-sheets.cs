@@ -1,64 +1,96 @@
-// Title: Identify and flag shape‑only worksheets (no data rows/columns) by coloring the tab and adding a note using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells find worksheets that contain only shapes and no data rows | how to mark shape‑only Excel sheets with a red tab using Aspose.Cells | set worksheet tab color programmatically for sheets that have drawings but no cell data in Aspose.Cells | add a warning label to cell A1 of shape‑only worksheets with Aspose.Cells .NET | detect empty data range with MaxDataRow -1 and MaxDataColumn -1 in Aspose.Cells
-// Tags: detect shape‑only worksheets Aspose.Cells | set worksheet tab color programmatically Aspose.Cells | add cell note to flag shape‑only sheet Aspose.Cells | use MaxDataRow and MaxDataColumn to identify empty data Aspose.Cells | iterate worksheets and check Shapes collection Aspose.Cells
+// Title: C# code to identify and flag Excel worksheets that contain only shapes (no cell data) using Aspose.Cells
+// Common Searches: Aspose.Cells C# find worksheets that have shapes but no cell values | how to detect shape‑only sheets in an Excel file with Aspose.Cells for .NET | C# program to list worksheets where MaxDataRow and MaxDataColumn are -1 and Shapes count > 0 | flag Excel worksheets that contain only drawings using Aspose.Cells API | scan workbook for worksheets without data cells but with drawing objects in C#
+// Tags: detect shape‑only worksheets Aspose.Cells | flag worksheets without cell data C# | shape collection count check Aspose.Cells | maxdatarow maxdatacolumn -1 detection | scan Excel workbook for drawing‑only sheets
 
 using System;
-using System.Drawing;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The C# program loads an Excel workbook (or creates a new one if the file is missing), iterates through each worksheet, and flags sheets where the Shapes collection is non‑empty while Cells.MaxDataRow and Cells.MaxDataColumn are both -1. For those shape‑only worksheets it sets the tab color to red, writes "Shape‑only sheet" in cell A1 with bold red formatting, and saves the workbook to the specified output file.
-class ShapeOnlySheetFlagger
+namespace ShapeOnlyWorksheetFlagger
 {
-    static void Main()
+    // The example loads an Excel workbook with Aspose.Cells, iterates through each worksheet, and flags any sheet where the Shapes collection count is greater than zero while Cells.MaxDataRow and Cells.MaxDataColumn both return -1, indicating the worksheet contains only shapes and no cell data.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        Workbook workbook = null;
-
-        try
+        /// <param name="args">Command‑line arguments.</param>
+        static void Main(string[] args)
         {
-            // Load workbook if the file exists; otherwise create a new empty workbook
-            if (File.Exists(inputPath))
+            try
             {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook(); // creates a workbook with a default sheet
-            }
-
-            // Iterate through all worksheets in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                // Determine if the sheet contains shapes but no data rows/columns
-                bool hasShapes = sheet.Shapes.Count > 0;
-                bool noDataRows = sheet.Cells.MaxDataRow == -1;
-                bool noDataColumns = sheet.Cells.MaxDataColumn == -1;
-
-                if (hasShapes && noDataRows && noDataColumns)
+                // Validate arguments
+                if (args == null || args.Length == 0)
                 {
-                    // Flag the sheet by setting its tab color to red
-                    sheet.TabColor = Color.Red;
+                    Console.WriteLine("Usage: ShapeOnlyWorksheetFlagger <path-to-workbook>");
+                    return;
+                }
 
-                    // Add a note in cell A1 for visual confirmation
-                    Cell flagCell = sheet.Cells["A1"];
-                    flagCell.PutValue("Shape‑only sheet");
+                string workbookPath = args[0];
 
-                    Style style = flagCell.GetStyle();
-                    style.ForegroundColor = Color.Red;
-                    style.Font.IsBold = true;
-                    flagCell.SetStyle(style);
+                if (string.IsNullOrWhiteSpace(workbookPath))
+                {
+                    Console.WriteLine("Error: The workbook path is empty.");
+                    return;
+                }
+
+                if (!File.Exists(workbookPath))
+                {
+                    Console.WriteLine($"Error: File not found – \"{workbookPath}\"");
+                    return;
+                }
+
+                // Load the workbook
+                Workbook workbook;
+                try
+                {
+                    workbook = new Workbook(workbookPath);
+                }
+                catch (Exception loadEx)
+                {
+                    Console.WriteLine($"Error loading workbook \"{workbookPath}\": {loadEx.Message}");
+                    return;
+                }
+
+                // Iterate through worksheets
+                bool anyFlagged = false;
+                Console.WriteLine($"Scanning workbook \"{Path.GetFileName(workbookPath)}\" for shape‑only worksheets...");
+
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Retrieve shape collection and cell data extents
+                    ShapeCollection shapes = sheet.Shapes;
+                    int shapeCount = shapes.Count;
+
+                    // Cells.MaxDataRow / MaxDataColumn return -1 when no data exists
+                    int maxDataRow = sheet.Cells.MaxDataRow;
+                    int maxDataColumn = sheet.Cells.MaxDataColumn;
+
+                    // Determine if the sheet is shape‑only
+                    bool isShapeOnly = shapeCount > 0 && maxDataRow == -1 && maxDataColumn == -1;
+
+                    if (isShapeOnly)
+                    {
+                        anyFlagged = true;
+                        Console.WriteLine($"[FLAGGED] Worksheet \"{sheet.Name}\" (Index {sheet.Index}) contains {shapeCount} shape(s) but no data cells.");
+                    }
+                    else
+                    {
+                        // Optional verbose output – uncomment if needed
+                        //Console.WriteLine($"Worksheet \"{sheet.Name}\": Shapes={shapeCount}, MaxDataRow={maxDataRow}, MaxDataColumn={maxDataColumn}");
+                    }
+                }
+
+                if (!anyFlagged)
+                {
+                    Console.WriteLine("No shape‑only worksheets were found.");
                 }
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Catch any unexpected exception and report it
+                Console.WriteLine($"Unexpected error: {ex.GetType().Name} – {ex.Message}");
+                Console.WriteLine("Stack Trace:");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

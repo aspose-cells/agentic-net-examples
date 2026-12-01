@@ -1,77 +1,89 @@
-// Title: How to stream an existing Excel workbook as an XLSX attachment in an ASP.NET Core response using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads a workbook from a file path with Aspose.Cells and returns it as a downloadable XLSX file from an ASP.NET Core controller, setting the Content‑Disposition header to attachment. | Show how to adapt the ExportAsAttachment method to accept an HttpResponse object and write the workbook directly to HttpResponse.Body in an ASP.NET Core MVC action. | Provide a minimal ASP.NET Core endpoint that uses Aspose.Cells to open a .xlsx file and streams it to the client as an attachment with the correct MIME type.
-// Common Searches: asp.net core download excel file as attachment using aspose.cells SaveFormat.Xlsx | c# Aspose.Cells stream workbook to HttpResponse.Body with content-disposition header | how to return generated Excel workbook from ASP.NET Core API as file download | Aspose.Cells export existing workbook to HTTP response without saving to disk | set Content-Disposition: attachment for Excel file in ASP.NET Core controller using Aspose.Cells
-// Tags: Aspose.Cells export workbook to HTTP response | stream XLSX file as attachment in ASP.NET Core | Content-Disposition header for Excel download | SaveFormat.Xlsx with Aspose.Cells | C# load workbook from file path Aspose.Cells
+// Title: Export an existing workbook to XLSX and deliver it as an attachment in an ASP.NET HTTP response using Aspose.Cells (C#)
+// Common Searches: how to return an Aspose.Cells workbook as a downloadable XLSX file in ASP.NET MVC | Aspose.Cells C# export workbook to MemoryStream and set Content-Disposition attachment | send generated Excel file as attachment using Aspose.Cells in Web API | save workbook to stream and trigger file download with Aspose.Cells in .NET Core | C# Aspose.Cells write XLSX to HttpResponse output stream
+// Tags: export workbook to MemoryStream Aspose.Cells | XLSX attachment response Aspose.Cells | ASP.NET Core Excel file download Aspose.Cells | save workbook as XLSX C# Aspose.Cells | set Content-Disposition for Excel download | write Excel to HttpResponse stream Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example defines a WorkbookExporter class that validates inputs, loads an existing workbook with Aspose.Cells, and saves it in XLSX format to a supplied stream. By passing HttpResponse.Body as the output stream, the workbook can be streamed directly to the client as a downloadable attachment, with the appropriate Content‑Disposition header set in an ASP.NET Core controller.
-public class WorkbookExporter
+namespace AsposeCellsExample
 {
-    /// <param name="outputStream">The stream to which the workbook will be written (e.g., HttpResponse.Body).</param>
-    /// <param name="filePath">Full path to the workbook to be opened.</param>
-    public void ExportAsAttachment(Stream outputStream, string filePath)
+    // Loads a workbook with Aspose.Cells, validates inputs, saves it directly to a provided stream in XLSX format, resets the stream position if possible, and can be used to send the file as an attachment in an ASP.NET HTTP response.
+    public class WorkbookExporter
     {
-        if (outputStream == null) throw new ArgumentNullException(nameof(outputStream));
-        if (string.IsNullOrWhiteSpace(filePath)) throw new ArgumentException("File path must be provided.", nameof(filePath));
-
-        try
+        // Exports an existing workbook as an XLSX to the provided output stream.
+        public void ExportWorkbook(Stream outputStream, string sourceFilePath, string suggestedFileName = "YourWorkbook.xlsx")
         {
-            // Verify that the workbook file exists.
-            if (!File.Exists(filePath))
-                throw new FileNotFoundException("Workbook file not found.", filePath);
+            if (outputStream == null) throw new ArgumentNullException(nameof(outputStream));
+            if (string.IsNullOrEmpty(sourceFilePath)) throw new ArgumentNullException(nameof(sourceFilePath));
 
-            // Load the workbook from the specified file.
-            Workbook workbook = new Workbook(filePath);
+            // Verify that the source workbook file exists to avoid FileNotFoundException.
+            if (!File.Exists(sourceFilePath))
+                throw new FileNotFoundException($"Workbook file not found: {sourceFilePath}");
 
-            // Write the workbook to the output stream in XLSX format.
-            workbook.Save(outputStream, SaveFormat.Xlsx);
-        }
-        catch (Exception)
-        {
-            // Rethrow after any necessary logging or handling.
-            throw;
+            try
+            {
+                // Load the workbook from the specified file.
+                Workbook workbook = new Workbook(sourceFilePath);
+
+                // Write the workbook directly to the provided stream in XLSX format.
+                workbook.Save(outputStream, SaveFormat.Xlsx);
+
+                // Reset stream position for callers that may read from the beginning.
+                if (outputStream.CanSeek)
+                    outputStream.Position = 0;
+            }
+            catch (Exception)
+            {
+                // Rethrow to let caller handle.
+                throw;
+            }
         }
     }
-}
 
-public class Program
-{
-    // Usage: dotnet run <inputWorkbookPath> <outputFilePath>
-    public static void Main(string[] args)
+    class Program
     {
-        if (args.Length < 2)
+        static void Main(string[] args)
         {
-            Console.WriteLine("Usage: <inputWorkbookPath> <outputFilePath>");
-            return;
-        }
+            // Define path to source workbook (adjust as needed).
+            string sourcePath = @"C:\Path\To\YourWorkbook.xlsx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        try
-        {
-            // Ensure the input workbook exists.
-            if (!File.Exists(inputPath))
+            // If source file does not exist, create a simple workbook for demonstration.
+            if (!File.Exists(sourcePath))
             {
-                Console.WriteLine($"Error: Input file not found: {inputPath}");
-                return;
+                try
+                {
+                    Workbook wb = new Workbook();
+                    wb.Worksheets[0].Cells["A1"].PutValue("Sample Data");
+                    // Ensure directory exists.
+                    Directory.CreateDirectory(Path.GetDirectoryName(sourcePath));
+                    wb.Save(sourcePath, SaveFormat.Xlsx);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to create sample workbook: {ex.Message}");
+                    return;
+                }
             }
 
-            // Create or overwrite the output file.
-            using (FileStream outputStream = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
+            // Export the workbook to a memory stream.
+            using (MemoryStream ms = new MemoryStream())
             {
-                WorkbookExporter exporter = new WorkbookExporter();
-                exporter.ExportAsAttachment(outputStream, inputPath);
-            }
+                try
+                {
+                    WorkbookExporter exporter = new WorkbookExporter();
+                    exporter.ExportWorkbook(ms, sourcePath);
 
-            Console.WriteLine($"Workbook exported successfully to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                    // For demonstration, write the exported bytes to a file.
+                    string outputPath = Path.Combine(Path.GetDirectoryName(sourcePath), "ExportedWorkbook.xlsx");
+                    File.WriteAllBytes(outputPath, ms.ToArray());
+                    Console.WriteLine($"Workbook exported successfully to: {outputPath}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error during export: {ex.Message}");
+                }
+            }
         }
     }
 }

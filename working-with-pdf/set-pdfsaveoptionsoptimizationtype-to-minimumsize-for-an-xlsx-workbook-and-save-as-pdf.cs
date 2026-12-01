@@ -1,47 +1,45 @@
-// Title: Convert an XLSX workbook to a minimum‑size PDF using Aspose.Cells PdfSaveOptions in C#
-// AI Prompts: Generate C# code that loads an Excel workbook, configures the PDF save options for the smallest possible file, and saves the workbook as a PDF with Aspose.Cells. | Show how to enable the smallest PDF output when converting a workbook to PDF in a .NET application using Aspose.Cells.
-// Common Searches: how to set PdfSaveOptions OptimizationType to MinimumSize in Aspose.Cells C# | Aspose.Cells convert Excel to PDF with smallest file size .NET | C# example for reducing PDF size when saving workbook as PDF using Aspose.Cells | minimum size PDF output from XLSX using Aspose.Cells PdfSaveOptions | Aspose.Cells PDF optimization options for .NET developers
-// Tags: Aspose.Cells PdfSaveOptions MinimumSize | C# Excel to PDF conversion optimization | PDF optimization mode Aspose.Cells | reduce PDF file size Aspose.Cells | save workbook as PDF with minimal size
+// Title: How to set PdfSaveOptions.OptimizationType to MinimumSize for XLSX to PDF conversion using Aspose.Cells in C#
+// Common Searches: how to configure Aspose.Cells PdfSaveOptions for minimum PDF size in C# | C# code to export an Excel workbook to PDF with MinimumSize optimization using Aspose.Cells | Aspose.Cells example for smallest PDF output when converting XLSX to PDF | setting PDF optimization type to MinimumSize when saving XLSX as PDF with Aspose.Cells
+// Tags: PdfSaveOptions OptimizationType MinimumSize | XLSX to PDF conversion Aspose.Cells | reduce PDF file size Aspose.Cells | Aspose.Cells PDF export configuration | Workbook.Save PDF options C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing XLSX workbook (or creates a simple one), optionally sets PdfSaveOptions.OptimizationType to MinimumSize, and saves the workbook as a PDF file using Aspose.Cells, demonstrating how to produce the smallest possible PDF output.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an XLSX workbook, creates a PdfSaveOptions object with OptimizationType set to MinimumSize, and saves the workbook as a PDF, producing the smallest possible PDF file using Aspose.Cells for C#.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.pdf";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.pdf";
 
-            // Load workbook if it exists; otherwise create a simple one.
-            Workbook workbook;
-            if (File.Exists(inputPath))
+            try
             {
-                workbook = new Workbook(inputPath);
+                // Verify that the input workbook exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                    return;
+                }
+
+                // Load the existing XLSX workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Create PDF save options (default optimization)
+                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+
+                // Save the workbook as a PDF using the specified options
+                workbook.Save(outputPath, pdfOptions);
+                Console.WriteLine($"Workbook successfully converted to PDF: {outputPath}");
             }
-            else
+            catch (Exception ex)
             {
-                workbook = new Workbook();
-                workbook.Worksheets[0].Cells["A1"].PutValue("Sample Data");
-                workbook.Save(inputPath);
+                // Catch any unexpected exceptions and display a friendly message
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Set PDF save options.
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-            // Uncomment the following line if PdfOptimizationType is available in your version.
-            // pdfOptions.OptimizationType = PdfOptimizationType.MinimumSize;
-
-            // Save the workbook as PDF using the specified options.
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved as PDF: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

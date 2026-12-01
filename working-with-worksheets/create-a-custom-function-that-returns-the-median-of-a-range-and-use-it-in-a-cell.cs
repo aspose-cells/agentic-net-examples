@@ -1,14 +1,14 @@
-// Title: How to calculate the median of a range and store the result in another cell using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells example applying MEDIAN function to a cell range | Set formula and evaluate median value in an Excel workbook with Aspose.Cells | Retrieve calculated median from a cell after calling CalculateFormula in Aspose.Cells | Save Excel file after formula evaluation using Aspose.Cells C# API | Populate worksheet with numeric data and compute median using Aspose.Cells
-// Tags: Aspose.Cells MEDIAN formula C# | evaluate workbook formulas Aspose.Cells | write calculated result to cell Aspose.Cells | save Excel workbook after formula calculation Aspose.Cells | populate worksheet range with numeric data Aspose.Cells
+// Title: Calculate the median of a range and store it in another cell using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells how to use MEDIAN worksheet function on a range | Aspose.Cells calculate median of A1:A10 and write result to B1 | Get numeric result from CalculateFormula in Aspose.Cells C# | Save workbook after computing statistical functions with Aspose.Cells | Populate cells with sequential numbers using Aspose.Cells C# example
+// Tags: median worksheet function aspose.cells c# | calculateformula numeric result aspose.cells | populate sequential values aspose.cells worksheet | write double value to cell aspose.cells | save workbook as xlsx aspose.cells .net
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsCustomMedian
+namespace AsposeCellsMedianExample
 {
-    // The sample creates a new Workbook, fills cells A1:A5 with numbers, assigns the built‑in MEDIAN formula to cell B1, forces calculation with CalculateFormula(), reads the resulting median value, and saves the workbook as CustomMedianResult.xlsx.
+    // The example creates a new Workbook, fills cells A1‑A10 with values 1‑10, uses the MEDIAN worksheet function via CalculateFormula to obtain the median, converts the result to a double, writes the median into cell B1, ensures the output directory exists, and saves the file as MedianExample.xlsx while handling exceptions.
     class Program
     {
         static void Main()
@@ -21,40 +21,37 @@ namespace AsposeCellsCustomMedian
                 // Access the first worksheet.
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // Fill some sample data in A1:A5.
-                sheet.Cells["A1"].PutValue(10);
-                sheet.Cells["A2"].PutValue(20);
-                sheet.Cells["A3"].PutValue(30);
-                sheet.Cells["A4"].PutValue(40);
-                sheet.Cells["A5"].PutValue(50);
+                // Populate sample data in A1:A10 (values 1 through 10).
+                for (int i = 0; i < 10; i++)
+                {
+                    sheet.Cells[i, 0].PutValue(i + 1);
+                }
 
-                // Use the built‑in MEDIAN function in cell B1.
-                sheet.Cells["B1"].Formula = "MEDIAN(A1:A5)";
+                // Calculate median using the built‑in worksheet function.
+                // CalculateFormula returns an object; convert it safely to double.
+                object medianResult = sheet.CalculateFormula("MEDIAN(A1:A10)");
+                double median = Convert.ToDouble(medianResult);
 
-                // Calculate the workbook to evaluate the formula.
-                workbook.CalculateFormula();
-
-                // Retrieve and display the result.
-                double medianResult = sheet.Cells["B1"].DoubleValue;
-                Console.WriteLine($"Median calculated by built‑in function: {medianResult}");
+                // Place the result in B1.
+                sheet.Cells["B1"].PutValue(median);
 
                 // Define output file path.
-                string outputPath = "CustomMedianResult.xlsx";
+                string outputPath = "MedianExample.xlsx";
 
-                // Ensure the directory exists before saving.
-                string directory = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!Directory.Exists(directory))
+                // Ensure the output directory exists.
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 {
-                    Directory.CreateDirectory(directory);
+                    Directory.CreateDirectory(outputDir);
                 }
 
                 // Save the workbook.
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to: {outputPath}");
+                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
     }

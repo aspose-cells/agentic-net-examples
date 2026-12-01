@@ -1,55 +1,71 @@
-// Title: Apply a solid background fill to every cell of the first worksheet while keeping Excel theme accent colors unchanged using Aspose.Cells for .NET (C#)
-// Common Searches: how to apply a solid fill to all cells in a worksheet with Aspose.Cells C# | preserve Excel theme accent colors when changing worksheet background using Aspose.Cells | bulk style application to entire sheet without affecting theme colors Aspose.Cells .NET | replace Light1 theme background with custom fill in C# Aspose.Cells example
-// Tags: Aspose.Cells solid fill entire worksheet | preserve theme accent colors Aspose.Cells | C# bulk cell styling StyleFlag All | use workbook default foreground color as fill Aspose.Cells | replace Light1 background with custom fill Aspose.Cells
+// Title: Change cells with white font to a light gray solid fill using Aspose.Cells for .NET
+// Common Searches: how to replace white font cells with light gray background in Excel using Aspose.Cells C# | Aspose.Cells iterate all worksheets and set solid background for specific cells | C# code to apply solid fill pattern to cells based on foreground color with Aspose.Cells | update cell style conditionally and save workbook using Aspose.Cells .NET | set background type solid and color light gray for cells in Aspose.Cells
+// Tags: Aspose.Cells conditional cell background C# | set solid fill pattern Aspose.Cells | iterate worksheets modify cell styles .NET | apply light gray background based on font color Aspose.Cells | save workbook after style changes Aspose.Cells
 
 using System;
-using System.Drawing;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
+using System.Drawing;
 
-// The sample loads an existing workbook, creates a solid‑fill style using the workbook's default foreground color, applies this style to every cell in the first worksheet via a StyleFlag, and saves the modified file while leaving the theme's accent colors untouched.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an XLSX workbook, loops through every worksheet and populated cell, checks for cells whose font color is white, applies a solid light gray background fill, and then saves the updated workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Ensure the input file exists to avoid FileNotFoundException
+            // Verify that the input workbook exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-            // Use a default foreground color (e.g., the workbook's default style color)
-            Color foregroundColor = workbook.DefaultStyle.ForegroundColor.IsEmpty
-                ? Color.Black
-                : workbook.DefaultStyle.ForegroundColor;
+                // Iterate through all worksheets and cells
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    Cells cells = sheet.Cells;
+                    int maxRow = cells.MaxDataRow;
+                    int maxCol = cells.MaxDataColumn;
 
-            // Create a new style with a solid background pattern
-            Style textureStyle = workbook.CreateStyle();
-            textureStyle.Pattern = BackgroundType.Solid;
-            textureStyle.ForegroundColor = foregroundColor;
-            textureStyle.BackgroundColor = Color.White;
+                    for (int row = 0; row <= maxRow; row++)
+                    {
+                        for (int col = 0; col <= maxCol; col++)
+                        {
+                            Cell cell = cells[row, col];
+                            Style style = cell.GetStyle();
 
-            // Apply the style to the entire first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-            StyleFlag flag = new StyleFlag { All = true };
-            sheet.Cells.ApplyStyle(textureStyle, flag);
+                            // Example condition: change background of cells with white foreground
+                            if (style.ForegroundColor.ToArgb() == Color.White.ToArgb())
+                            {
+                                // Apply a solid background pattern with a light gray color
+                                style.Pattern = BackgroundType.Solid;
+                                style.ForegroundColor = Color.LightGray;
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                                cell.SetStyle(style);
+                            }
+                        }
+                    }
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Handle any unexpected errors
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

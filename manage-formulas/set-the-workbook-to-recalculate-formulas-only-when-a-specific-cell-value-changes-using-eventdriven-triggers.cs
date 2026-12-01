@@ -1,42 +1,40 @@
-// Title: Recalculate workbook formulas only after a specific cell changes using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set calculation mode to manual and recalculate formulas after updating a cell | how to trigger workbook.CalculateFormula only when a particular cell value changes in .NET | event‑driven formula update with Aspose.Cells when cell B2 is modified | disable automatic formula calculation in Aspose.Cells and run manual calculation programmatically | C# example for conditional formula evaluation based on cell change using Aspose.Cells
-// Tags: manual calculation mode Aspose.Cells | trigger formula recalculation programmatically | conditional workbook calculation .NET | disable auto formula evaluation Aspose.Cells | calculate formulas after cell update C#
+// Title: Recalculate Aspose.Cells workbook formulas only after a specific cell value changes using C#
+// Common Searches: Aspose.Cells calculate formulas only when cell A1 changes C# | C# how to trigger Workbook.CalculateFormula after a particular cell update with Aspose.Cells | prevent automatic formula recalculation in Aspose.Cells until manual call in .NET | conditional formula evaluation based on cell change Aspose.Cells C# example | event‑free way to recalculate dependent formulas after setting a cell value in Aspose.Cells
+// Tags: manual formula calculation Aspose.Cells | cell‑specific recalculation C# | Workbook.CalculateFormula after cell update | conditional workbook recalculation .NET | dependent formula evaluation Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example creates a workbook, optionally switches the calculation mode to Manual, changes cell B2, explicitly calls workbook.CalculateFormula() to recalculate dependent formulas, and saves the file as an XLSX document.
+// The example creates a workbook, sets a formula in B1 that depends on A1, modifies an unrelated cell without triggering calculation, then updates A1 and calls Workbook.CalculateFormula() to recalculate dependent formulas before saving the file.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook (or load an existing one if needed)
+            // Create a new workbook (or load an existing one)
             Workbook workbook = new Workbook();
 
-            // OPTIONAL: Disable automatic calculation if the API version supports it
-            // Uncomment the following lines if CalcMode property is available in your Aspose.Cells version
-            // workbook.Settings.CalcMode = CalcMode.Manual;
-
-            // Get the first worksheet
+            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Modify the trigger cell value programmatically
-            sheet.Cells["B2"].PutValue(10);
+            // Put a formula that depends on cell A1
+            sheet.Cells["B1"].Formula = "=A1*2";
 
-            // Manually recalculate all formulas in the workbook
+            // Change a different cell (no recalculation will happen)
+            sheet.Cells["C1"].PutValue(10); // No trigger
+
+            // Change the specific cell A1 and recalculate formulas manually
+            sheet.Cells["A1"].PutValue(5);
             workbook.CalculateFormula();
 
-            // Save the workbook
-            string outputPath = "output.xlsx";
+            // Save the workbook to a file
+            string outputPath = "Output.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

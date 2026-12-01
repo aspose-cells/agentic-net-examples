@@ -1,15 +1,14 @@
-// Title: Compute the centroid of a shape's connection points in an Excel workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that opens an Excel file with Aspose.Cells, gets the first shape on the first worksheet, extracts its ConnectionPoints via GetConnectionPoints, and returns the average X and Y coordinates. | Show a complete Aspose.Cells example that iterates over a shape's ConnectionPoints collection, sums the PointF positions, and prints the centroid of those points. | Demonstrate how to safely handle missing shapes or connection points while calculating the mean position of a shape's connection points and then save the workbook.
-// Common Searches: aspocells calculate centroid of shape connection points c# | c# iterate shape connection points Aspose.Cells example | how to get average X Y of Excel shape connection points using Aspose.Cells | retrieve connection points positions from a shape in Aspose.Cells .NET
-// Tags: aspocells shape connectionpoints iteration | c# calculate shape connection points centroid | aspocells getconnectionpoints average coordinates | excel workbook shape connection points analysis | dynamic connectionpoints handling aspocells
+// Title: Calculate the average position of a shape's connection points using Aspose.Cells for .NET (C#)
+// Common Searches: how to get average X and Y coordinates of a shape's connection points with Aspose.Cells C# | iterate over Shape.ConnectionPoints collection in Aspose.Cells .NET | retrieve connection point positions from a named shape in an Excel workbook using Aspose.Cells | handle RuntimeBinderException when accessing ConnectionPoints property in Aspose.Cells | compute centroid of shape connection points in Excel with Aspose.Cells API
+// Tags: Aspose.Cells shape connection points enumeration | average coordinates calculation C# | dynamic ConnectionPoints access Aspose.Cells | runtime binder exception handling Aspose.Cells | Excel shape geometry processing Aspose.Cells
 
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 using System;
 using System.Drawing;
 using System.IO;
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 
-// The sample loads an Excel workbook, accesses the first worksheet and its first shape, obtains the shape's connection points via GetConnectionPoints, iterates through them to sum X and Y values, computes the average (centroid) position, prints the result, and saves the workbook.
+// The example loads an Excel workbook, finds a shape named "MyShape", and uses dynamic typing to access its ConnectionPoints collection. It iterates through each connection point, sums the X and Y values from the PointF Position property, computes the average X and Y coordinates, and prints the result. The code also demonstrates handling RuntimeBinderException for versions that do not support ConnectionPoints and saves the workbook.
 class Program
 {
     static void Main()
@@ -17,70 +16,82 @@ class Program
         const string inputPath = "input.xlsx";
         const string outputPath = "output.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
-
         try
         {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one shape
-            if (sheet.Shapes.Count == 0)
+            // Verify that the input workbook exists
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine("No shapes found on the first worksheet.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Assume the shape we are interested in is the first shape on the sheet
-            Shape shape = sheet.Shapes[0];
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Retrieve connection points collection using dynamic to avoid compile‑time type issues
-            dynamic connPoints = shape.GetConnectionPoints();
-
-            // Ensure the shape has connection points
-            if (connPoints != null && connPoints.Count > 0)
+            // Find the shape named "MyShape"
+            Shape targetShape = null;
+            foreach (Shape shp in worksheet.Shapes)
             {
-                float sumX = 0f;
-                float sumY = 0f;
-                int count = connPoints.Count;
-
-                // Iterate through all connection points
-                foreach (dynamic cp in connPoints)
+                if (shp.Name == "MyShape")
                 {
-                    // Position is a PointF (X, Y)
-                    PointF pos = cp.Position;
-                    sumX += pos.X;
-                    sumY += pos.Y;
+                    targetShape = shp;
+                    break;
                 }
+            }
 
-                // Calculate average position
-                float avgX = sumX / count;
-                float avgY = sumY / count;
-
-                // Output the result
-                Console.WriteLine($"Average Position: X = {avgX}, Y = {avgY}");
+            if (targetShape == null)
+            {
+                Console.WriteLine("Shape 'MyShape' not found.");
             }
             else
             {
-                Console.WriteLine("The selected shape has no connection points.");
+                // Attempt to work with connection points (may not be supported in older versions)
+                try
+                {
+                    dynamic dynShape = targetShape;
+                    dynamic connPoints = dynShape.ConnectionPoints;
+
+                    if (connPoints != null && connPoints.Count > 0)
+                    {
+                        float sumX = 0f;
+                        float sumY = 0f;
+                        int pointCount = connPoints.Count;
+
+                        foreach (dynamic cp in connPoints)
+                        {
+                            // Each connection point is expected to have a Position property of type PointF
+                            PointF pos = cp.Position;
+                            sumX += pos.X;
+                            sumY += pos.Y;
+                        }
+
+                        float avgX = sumX / pointCount;
+                        float avgY = sumY / pointCount;
+                        Console.WriteLine($"Average Position of Connection Points: X = {avgX}, Y = {avgY}");
+                    }
+                    else
+                    {
+                        Console.WriteLine("Shape has no connection points.");
+                    }
+                }
+                catch (Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
+                {
+                    Console.WriteLine("Connection points are not supported in the current Aspose.Cells version.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error while processing connection points: {ex.Message}");
+                }
             }
 
-            // Save the workbook (optional if modifications were made)
+            // Save the workbook (optional, if any changes were made)
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Handle unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
         }
     }
 }

@@ -1,35 +1,31 @@
-// Title: Use Worksheet.CalculateFormula with custom CalculationOptions to evaluate an Excel formula string in C# (Aspose.Cells)
-// Common Searches: how to evaluate an Excel formula string without writing it to a cell using Aspose.Cells C# | C# Aspose.Cells Worksheet.CalculateFormula with custom CalculationOptions example | evaluate SUM(1,2,3) using Aspose.Cells calculation options ignore errors | run a formula programmatically in Aspose.Cells without adding it to the worksheet | set CalculationOptions.IgnoreError while calculating a formula with Aspose.Cells
-// Tags: custom CalculationOptions for Worksheet.CalculateFormula | programmatic Excel formula evaluation in Aspose.Cells | ignore errors during formula calculation Aspose.Cells | evaluate formula without inserting into worksheet | C# Aspose.Cells SUM function calculation
+// Title: Evaluate an Excel formula string with custom CalculationOptions using Worksheet.CalculateFormula in Aspose.Cells for .NET
+// Common Searches: how to calculate a formula string with CalculationOptions in Aspose.Cells C# | using Worksheet.CalculateFormula to evaluate SUM without inserting into a worksheet | Aspose.Cells recursive calculation option for in‑memory formula evaluation | programmatically compute Excel formulas in .NET without creating cells | evaluate Excel expression with custom options using Aspose.Cells API
+// Tags: Worksheet.CalculateFormula with custom CalculationOptions | in‑memory Excel formula evaluation Aspose.Cells | recursive calculation mode Aspose.Cells | C# evaluate SUM function without worksheet cell | Aspose.Cells programmatic formula computation .NET
 
 using Aspose.Cells;
 using System;
 
-// The example creates an in‑memory workbook, obtains the first worksheet, defines a formula string (SUM(1,2,3)), configures a CalculationOptions object (e.g., IgnoreError = true), and calls Worksheet.CalculateFormula with the formula and options to compute the result without placing the formula in a cell, then prints the evaluated value.
+// The example creates an in‑memory Workbook, configures a CalculationOptions object (enabling recursive calculation), defines a formula string (e.g., SUM(1,2,3)), and calls Worksheet.CalculateFormula(formula, calcOptions) to evaluate the expression without adding it to the sheet, then outputs the result.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook in memory
+        // Create a new workbook (in-memory) and get the first worksheet
         Workbook workbook = new Workbook();
-
-        // Get the first worksheet
         Worksheet sheet = workbook.Worksheets[0];
-
-        // Formula to evaluate (does not need to be placed in a cell)
-        string formula = "SUM(1, 2, 3)";
 
         // Create custom calculation options
         CalculationOptions calcOptions = new CalculationOptions();
-        // Example option: ignore errors during calculation
-        calcOptions.IgnoreError = true;
-        // Additional options can be set here as needed, e.g.,
-        // calcOptions.EnableIterativeCalculation = true;
+        // Example option: enable recursive calculation
+        calcOptions.Recursive = true;
 
-        // Evaluate the formula using the worksheet's CalculateFormula method
+        // Formula string to evaluate
+        string formula = "SUM(1, 2, 3)";
+
+        // Evaluate the formula without adding it to the worksheet
         object result = sheet.CalculateFormula(formula, calcOptions);
 
         // Display the result
-        Console.WriteLine($"Result of formula '{formula}' is: {result}");
+        Console.WriteLine("Result: " + result);
     }
 }

@@ -1,53 +1,84 @@
-// Title: Unprotect a password‑protected worksheet in an XLSX workbook with Aspose.Cells for .NET and confirm cell editability
-// AI Prompts: Write C# code that opens a password‑protected XLSX file using Aspose.Cells, calls Worksheet.Unprotect with the supplied password, modifies a cell, and saves the workbook without protection. | Show how to verify that a worksheet has been successfully unprotected by writing a test value to a cell after invoking Unprotect in Aspose.Cells. | Demonstrate loading a protected Excel file, removing its worksheet protection, and exporting an unprotected copy using Aspose.Cells for .NET.
-// Common Searches: Aspose.Cells C# how to remove worksheet password protection from an XLSX file | load encrypted Excel workbook with password and save unprotected using Aspose.Cells | programmatically unprotect worksheet and edit cells with Aspose.Cells for .NET | verify worksheet is editable after calling Unprotect in Aspose.Cells C# | example code for Aspose.Cells Unprotect method with password
-// Tags: Aspose.Cells worksheet Unprotect method C# | load password‑protected XLSX Aspose.Cells | remove worksheet protection programmatically Aspose | edit cell after worksheet unprotected Aspose.Cells | save unprotected workbook Aspose.Cells
+// Title: How to unprotect a password‑protected Excel worksheet with Aspose.Cells for .NET and confirm edit access
+// Common Searches: Aspose.Cells C# unprotect worksheet with password and check IsProtected | remove worksheet protection in .NET and edit a cell after unprotecting | C# code to load protected XLSX, unprotect using password, and save unprotected file | verify cell editing is allowed after calling Worksheet.Unprotect in Aspose.Cells | example of creating a protected workbook then unprotecting it with Aspose.Cells
+// Tags: worksheet unprotect Aspose.Cells C# | remove password protection from Excel sheet | verify IsProtected flag after unprotect | edit cell A1 after worksheet unprotect | save workbook as unprotected XLSX using Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// // Loads a password‑protected XLSX workbook with Aspose.Cells, unprotects the first worksheet using the provided password, writes a test value to cell A1 to confirm editability, and saves the result as an unprotected file.
-class Program
+namespace UnprotectWorksheetDemo
 {
-    static void Main()
+    // Loads a password‑protected XLSX file, confirms the worksheet is protected, calls Worksheet.Unprotect with the correct password, rechecks the protection flag, edits cell A1 to demonstrate write access, and saves the workbook as an unprotected file.
+    class Program
     {
-        const string inputFile = "protected.xlsx";
-        const string outputFile = "unprotected.xlsx";
-        const string password = "myPassword";
+        // Path to the input workbook (protected) and output workbook (unprotected)
+        private const string InputFile = "protected.xlsx";
+        private const string OutputFile = "unprotected.xlsx";
+        // The password used to protect the worksheet
+        private const string WorksheetPassword = "SecretPwd123";
 
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists
-            if (!File.Exists(inputFile))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputFile}");
-                return;
+                // Ensure the Aspose.Cells license is set if you have one.
+                // License license = new License();
+                // license.SetLicense("Aspose.Cells.lic");
+
+                // Step 1: Prepare a protected workbook if it does not already exist.
+                if (!File.Exists(InputFile))
+                {
+                    CreateProtectedWorkbook(InputFile, WorksheetPassword);
+                    Console.WriteLine($"Created protected workbook '{InputFile}'.");
+                }
+
+                // Step 2: Load the workbook.
+                Workbook workbook = new Workbook(InputFile);
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Step 3: Verify that the worksheet is currently protected.
+                Console.WriteLine($"Worksheet '{sheet.Name}' IsProtected before unprotect: {sheet.IsProtected}");
+
+                // Step 4: Unprotect the worksheet using the correct password.
+                sheet.Unprotect(WorksheetPassword);
+                Console.WriteLine("Worksheet successfully unprotected with the correct password.");
+
+                // Step 5: Verify that the worksheet is no longer protected.
+                Console.WriteLine($"Worksheet '{sheet.Name}' IsProtected after unprotect: {sheet.IsProtected}");
+
+                // Step 6: Attempt to edit a cell to confirm editing is permitted.
+                sheet.Cells["A1"].PutValue("Edited after unprotect");
+                Console.WriteLine("Cell A1 edited successfully.");
+
+                // Step 7: Save the modified workbook.
+                workbook.Save(OutputFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Unprotected workbook saved as '{OutputFile}'.");
             }
-
-            // Load the password‑protected workbook
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+            catch (Exception ex)
             {
-                Password = password
-            };
-            Workbook workbook = new Workbook(inputFile, loadOptions);
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Unprotect the worksheet (if it has its own protection password)
-            sheet.Unprotect(password);
-
-            // Write a test value to verify editing is allowed
-            sheet.Cells["A1"].PutValue("Edited after unprotect");
-
-            // Save the modified workbook
-            workbook.Save(outputFile);
-            Console.WriteLine($"Workbook saved as {outputFile}");
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
-        catch (Exception ex)
+
+        /// <param name="path">File path to save the protected workbook.</param>
+        /// <param name="password">Password to protect the worksheet.</param>
+        private static void CreateProtectedWorkbook(string path, string password)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Create a new workbook with a single worksheet.
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+            ws.Name = "ProtectedSheet";
+
+            // Write a sample value before protection.
+            ws.Cells["A1"].PutValue("Original content");
+
+            // Protect the worksheet with the provided password.
+            ws.Protect(ProtectionType.All, password, null);
+
+            // Save the workbook.
+            wb.Save(path, SaveFormat.Xlsx);
         }
     }
 }

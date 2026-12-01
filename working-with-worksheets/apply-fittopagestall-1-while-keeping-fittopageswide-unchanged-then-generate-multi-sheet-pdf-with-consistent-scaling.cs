@@ -1,55 +1,34 @@
-// Title: Set FitToPagesTall = 1 while keeping FitToPagesWide default and export a multi‑sheet PDF with Aspose.Cells for .NET (C#)
-// AI Prompts: Configure each worksheet's PageSetup to set FitToPagesTall = 1, leave FitToPagesWide unchanged, and save the workbook as a multi‑sheet PDF using Aspose.Cells in C#. | Create a PDF where every sheet fits vertically on a single page while width scaling stays automatic by applying per‑sheet FitToPagesTall and using PdfSaveOptions with AllColumnsInOnePagePerSheet set to false.
-// Common Searches: Aspose.Cells C# set FitToPagesTall to 1 without changing FitToPagesWide for PDF export | How to export each Excel worksheet to a single‑page‑height PDF while preserving automatic width scaling | C# Aspose.Cells multi‑sheet PDF with vertical fit only per worksheet | PdfSaveOptions settings to respect worksheet FitToPagesTall in Aspose.Cells | FitToPagesTall 1 PDF conversion Aspose.Cells .NET example
-// Tags: page-setup vertical page fit per worksheet | maintain automatic width scaling during pdf export | multi-sheet pdf generation with per-sheet scaling | c# pdfsaveoptions allcolumnsononepagepersheet false | aspocells page-setup scaling example
+// Title: Configure FitToPagesTall = 1 while preserving FitToPagesWide and export a multi‑sheet PDF with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set page setup FitToPagesTall to 1 without changing FitToPagesWide | Export all worksheets to a single PDF while keeping vertical scaling consistent using Aspose.Cells | How to retain per‑sheet page scaling when saving a workbook as PDF with Aspose.Cells .NET | C# generate multi‑sheet PDF with FitToPagesTall = 1 and OnePagePerSheet false in Aspose.Cells | Aspose.Cells PdfSaveOptions keep worksheet scaling across pages
+// Tags: FitToPagesTall scaling Aspose.Cells C# | preserve FitToPagesWide Aspose.Cells | multi-sheet PDF export Aspose.Cells | PdfSaveOptions OnePagePerSheet false | per-sheet page scaling PDF Aspose.Cells
 
-using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The program loads input.xlsx, sets each worksheet's PageSetup.FitToPagesTall to 1 while leaving FitToPagesWide at its default, configures PdfSaveOptions to honor those per‑sheet settings, and saves the workbook as a multi‑sheet PDF (output.pdf) with consistent vertical scaling.
-class Program
+// Load an existing workbook (replace with your source file)
+Workbook workbook = new Workbook("input.xlsx");
+
+// Iterate through all worksheets to set page scaling
+foreach (Worksheet sheet in workbook.Worksheets)
 {
-    static void Main()
-    {
-        try
-        {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+    PageSetup pageSetup = sheet.PageSetup;
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
-            }
+    // Keep the current FitToPagesWide value unchanged.
+    // (If it was 0, it remains automatic; otherwise the existing value is preserved.)
 
-            // Load the source workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Apply FitToPagesTall = 1 to every worksheet while leaving FitToPagesWide unchanged
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                PageSetup pageSetup = sheet.PageSetup;
-                pageSetup.FitToPagesTall = 1; // Force each sheet to fit into one page vertically
-                // pageSetup.FitToPagesWide remains at its default (0) – automatic width scaling
-            }
-
-            // Configure PDF save options to preserve the per‑sheet scaling settings
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
-            {
-                AllColumnsInOnePagePerSheet = false, // Respect each sheet's width setting
-                OnePagePerSheet = false               // Allow multiple pages per sheet if needed
-            };
-
-            // Save the workbook as a multi‑sheet PDF with consistent scaling
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF successfully saved to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
+    // Set FitToPagesTall to 1 to force each sheet to fit vertically on a single page.
+    pageSetup.FitToPagesTall = 1;
 }
+
+// Configure PDF save options to preserve the per‑sheet scaling set above.
+PdfSaveOptions pdfOptions = new PdfSaveOptions
+{
+    // Do not force each sheet onto a single PDF page; keep the scaling defined by FitToPagesTall.
+    OnePagePerSheet = false,
+
+    // Do not combine all columns onto one page; retain the original layout.
+    AllColumnsInOnePagePerSheet = false
+};
+
+// Save the workbook as a multi‑sheet PDF with consistent scaling across sheets.
+workbook.Save("output.pdf", pdfOptions);

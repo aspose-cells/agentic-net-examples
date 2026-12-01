@@ -1,48 +1,57 @@
-// Title: Convert an Excel workbook to PDF with 0.5‑inch page margins using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set 0.5 inch margins before saving workbook as PDF | Export Excel to PDF with custom page margins using Aspose.Cells .NET | C# code to apply uniform half‑inch margins to all worksheets and convert to PDF | Set left, right, top, bottom margins in Aspose.Cells page setup for PDF output | Convert .xlsx to PDF with specific margin size using Aspose.Cells library
-// Tags: Aspose.Cells PDF conversion with custom margins | C# set worksheet page margins Aspose.Cells | Excel to PDF half inch margins Aspose.Cells | PageSetup margin configuration Aspose.Cells .NET | Workbook.Save PDF with margin settings C#
+// Title: Convert Excel workbook to PDF with 0.5‑inch page margins in C# using Aspose.Cells
+// Common Searches: c# aspnet set page margins to 0.5 inch before exporting Excel to PDF with Aspose.Cells | aspocells convert xlsx to pdf with custom 0.5 inch margins | how to apply the same margins to all worksheets when saving as PDF in Aspose.Cells | set left right top bottom margins in points for PDF output using Aspose.Cells C# | handle missing file error while converting Excel to PDF with Aspose.Cells
+// Tags: Aspose.Cells worksheet page setup margins | custom margins Excel to PDF conversion C# | uniform page margins Aspose.Cells PDF export | 0.5 inch margin points configuration Aspose.Cells | SaveFormat.Pdf margin settings Aspose.Cells
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// The example loads an existing Excel file, verifies its presence, applies a uniform 0.5‑inch (1.27 cm) margin to all sides of each worksheet via the PageSetup object, and then saves the workbook as a PDF using Aspose.Cells, with error handling for robustness.
-class WorkbookToPdfWithMargins
+// The example loads an .xlsx file, sets each worksheet's left, right, top, and bottom margins to 0.5 inches (36 points) via PageSetup, and saves the workbook as a PDF using Aspose.Cells, including checks for missing files and CellsException handling.
+class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.pdf";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
-
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"The input file '{inputPath}' was not found.");
-
-            // Load the existing workbook
+            // Load the source workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Define margin size in centimeters (0.5 inch = 1.27 cm)
-            const double marginInCentimeters = 0.5 * 2.54; // 1.27 cm
+            // Define margin size: 0.5 inches = 36 points (1 inch = 72 points)
+            const double marginPoints = 36.0;
 
-            // Apply the custom margins to each worksheet in the workbook
+            // Apply the custom margins to each worksheet
             foreach (Worksheet sheet in workbook.Worksheets)
             {
                 PageSetup pageSetup = sheet.PageSetup;
-                pageSetup.LeftMargin = marginInCentimeters;
-                pageSetup.RightMargin = marginInCentimeters;
-                pageSetup.TopMargin = marginInCentimeters;
-                pageSetup.BottomMargin = marginInCentimeters;
+                pageSetup.LeftMargin = marginPoints;
+                pageSetup.RightMargin = marginPoints;
+                pageSetup.TopMargin = marginPoints;
+                pageSetup.BottomMargin = marginPoints;
             }
 
             // Save the workbook as a PDF file
             workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
+            Console.WriteLine($"PDF file saved successfully to \"{outputPath}\".");
+        }
+        catch (CellsException ex)
+        {
+            // Handle password-protected files or other Cells-specific errors
+            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Handle any other unexpected errors
+            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
         }
     }
 }

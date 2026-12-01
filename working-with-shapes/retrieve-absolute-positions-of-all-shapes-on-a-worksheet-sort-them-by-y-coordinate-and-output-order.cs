@@ -1,17 +1,16 @@
-// Title: Retrieve absolute positions of all shapes on an Excel worksheet and sort them by Y coordinate using Aspose.Cells for .NET
-// AI Prompts: Write C# code with Aspose.Cells that iterates through every Shape in a worksheet, captures each shape's Top (Y) position in points, sorts the shapes from top to bottom, and prints their Name, Top and Left values. | Extend the shape‑sorting example to additionally order shapes by their Left (X) coordinate after the Y‑axis sort and write the sorted list to a new Excel file.
-// Common Searches: aspocells get absolute Y coordinate of shapes in worksheet c# | sort excel worksheet shapes by vertical position using Aspose.Cells | list shape names and positions in an Excel file with Aspose.Cells .NET | how to order shapes by top property in Aspose.Cells | retrieve shape top and left values from workbook using C#
-// Tags: Aspose.Cells enumerate worksheet shapes | Aspose.Cells retrieve shape top property | Aspose.Cells sort shapes by vertical coordinate | Aspose.Cells output shape name and position | Aspose.Cells save workbook after shape ordering
+// Title: C# example: Retrieve absolute positions of all worksheet shapes and sort them by vertical (Top) coordinate using Aspose.Cells
+// Common Searches: Aspose.Cells C# get shape top and left coordinates from a worksheet | How to list all shapes on an Excel sheet and sort them by Y position with Aspose.Cells | C# code to retrieve shape collection from a worksheet and order by vertical placement | Sorting worksheet shapes by top coordinate using Aspose.Cells for .NET | Get shape collection and sort by Top property in Aspose.Cells C#
+// Tags: Aspose.Cells shape top coordinate extraction | C# sort Excel shapes by vertical position | retrieve worksheet shape collection Aspose.Cells | order shapes by Y coordinate .NET | Aspose.Cells shape position sorting example
 
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The program loads an Excel workbook, gathers each shape on the first worksheet with its absolute Top (Y) and Left (X) coordinates, sorts the shapes by the Y coordinate, prints the sorted order (name, top, left), and saves the workbook.
-class Program
+// The sample loads an Excel workbook, accesses the first worksheet, gathers all shapes, records each shape's Top (Y) and Left coordinates, sorts the shapes in ascending order of the Top value, prints the sorted order with shape names and positions, and saves the workbook unchanged.
+class ShapePositionSorter
 {
     static void Main()
     {
@@ -30,36 +29,39 @@ class Program
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Collect each shape together with its absolute Y coordinate (Top)
-            var shapeData = new List<(Shape shape, double top)>();
+            // Retrieve all shapes on the worksheet
+            ShapeCollection shapes = sheet.Shapes;
 
-            foreach (Shape shape in worksheet.Shapes)
+            // Store each shape with its Y (Top) coordinate
+            List<(Shape shape, double top)> shapeList = new List<(Shape, double)>();
+            foreach (Shape shp in shapes)
             {
-                // Top property gives the absolute Y position in points
-                double topPosition = shape.Top;
-                shapeData.Add((shape, topPosition));
+                shapeList.Add((shp, shp.Top));
             }
 
-            // Sort the shapes by their Y coordinate (ascending)
-            var sortedShapes = shapeData.OrderBy(item => item.top).ToList();
+            // Sort shapes by Y coordinate (ascending)
+            List<(Shape shape, double top)> sortedShapes = shapeList
+                .OrderBy(item => item.top)
+                .ToList();
 
             // Output the sorted order
-            Console.WriteLine("Shapes sorted by Y coordinate (Top):");
-            for (int i = 0; i < sortedShapes.Count; i++)
+            int order = 1;
+            foreach (var item in sortedShapes)
             {
-                Shape s = sortedShapes[i].shape;
-                Console.WriteLine($"{i + 1}. Name: {s.Name}, Top: {s.Top}, Left: {s.Left}");
+                Console.WriteLine($"Order {order}: Shape Name = {item.shape.Name}, Top = {item.top}, Left = {item.shape.Left}");
+                order++;
             }
 
-            // Save the workbook if any changes were made (optional)
+            // Save the workbook (no modifications made, just preserving the file)
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
+            // Catch any unexpected exceptions and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

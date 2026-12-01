@@ -1,62 +1,78 @@
-// Title: Insert a PNG picture into a specific worksheet cell using Aspose.Cells for .NET and manage unsupported transparency
-// AI Prompts: Insert a PNG image into cell B2 of a new workbook with Aspose.Cells for .NET, then attempt to apply 50% opacity, and include code that detects the absence of a Transparency property and logs a fallback message. | Create C# code that validates an image file path, adds the picture to an Excel worksheet at a given cell, and tries to set its alpha value, providing alternative handling when the API does not expose picture transparency. | Generate an example that demonstrates adding a picture to a worksheet, checking for the Picture.Transparency member, and gracefully handling scenarios where the current Aspose.Cells version lacks transparency support.
-// Common Searches: asp.net insert png into excel cell with aspose.cells and set opacity | c# aspose.cells picture transparency not available | how to make an inserted picture semi transparent in excel using aspose.cells | aspose.cells add image to specific cell and adjust alpha channel | check for picture.Transparency property in Aspose.Cells C# example
-// Tags: add picture to worksheet cell Aspose.Cells | png image insertion Aspose.Cells .NET | picture transparency limitation Aspose.Cells | fallback handling missing Transparency property C# | set picture opacity Aspose.Cells API
+// Title: Insert a picture into an Excel worksheet and apply 50% fill transparency using Aspose.Cells for .NET (C#)
+// Common Searches: c# add image to excel cell with Aspose.Cells and set transparency | Aspose.Cells picture fill transparency example in .NET | render worksheet to png with transparent background using Aspose.Cells C# | how to make an inserted picture semi‑transparent in Aspose.Cells | Aspose.Cells set picture opacity when inserting into Excel
+// Tags: insert picture Aspose.Cells C# | picture fill transparency Aspose.Cells | render worksheet to PNG transparent background Aspose.Cells | semi transparent image Excel Aspose.Cells | add image to cell B2 Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using Aspose.Cells.Rendering;
 
-// The program creates a new workbook, verifies that a PNG file exists, inserts the picture into cell B2 of the first worksheet, notes that the Picture.Transparency property is unavailable in the current Aspose.Cells version, and saves the workbook as output.xlsx while handling file‑not‑found and unsupported‑feature errors.
-class Program
+namespace InsertPictureWithTransparency
 {
-    static void Main()
+    // The sample creates a placeholder PNG if needed, opens a new workbook, inserts the image at cell B2, resizes it, sets a 50 % fill transparency, adds alternative text, saves the file as XLSX, and then renders the worksheet to a PNG with a transparent background.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Path to the image you want to insert
-            string imagePath = "sample.png";
-
-            // Verify that the image file exists before attempting to load it
-            if (File.Exists(imagePath))
+            try
             {
-                try
-                {
-                    // Insert the picture at cell B2 (row index 1, column index 1)
-                    using (FileStream imageStream = new FileStream(imagePath, FileMode.Open, FileAccess.Read))
-                    {
-                        int pictureIndex = sheet.Pictures.Add(1, 1, imageStream);
-                        Picture picture = sheet.Pictures[pictureIndex];
+                // Path to the image that will be inserted.
+                string imagePath = "sample.png";
 
-                        // Note: Transparency property is not available in this version of Aspose.Cells.
-                        // If needed, adjust picture appearance using other available properties.
-                    }
-                }
-                catch (Exception ex)
+                // If the image does not exist, create a simple 1x1 transparent PNG.
+                if (!File.Exists(imagePath))
                 {
-                    Console.WriteLine($"Failed to insert picture: {ex.Message}");
+                    Console.WriteLine($"Image file \"{imagePath}\" not found. Creating a placeholder image.");
+
+                    // Base64 for a 1x1 transparent PNG.
+                    const string base64Png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+XK6cAAAAASUVORK5CYII=";
+                    byte[] pngBytes = Convert.FromBase64String(base64Png);
+                    File.WriteAllBytes(imagePath, pngBytes);
+
+                    Console.WriteLine($"Placeholder image saved as \"{imagePath}\".");
                 }
+
+                // Create a new workbook and get the first worksheet.
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Insert the picture at cell B2 (row index 1, column index 1).
+                int pictureIndex = sheet.Pictures.Add(1, 1, imagePath);
+                Picture picture = sheet.Pictures[pictureIndex];
+
+                // Set the picture's size (optional).
+                picture.Width = 200;   // pixels
+                picture.Height = 200;  // pixels
+
+                // Apply semi‑transparent effect (0 = opaque, 1 = fully transparent).
+                picture.Fill.Transparency = 0.5f; // 50 % transparent
+
+                // Optional caption.
+                picture.AlternativeText = "Semi‑transparent picture";
+
+                // Save the workbook.
+                string outputPath = "PictureWithTransparency.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+
+                // -----------------------------------------------------------------
+                // Render the worksheet to an image with a transparent background.
+                // -----------------------------------------------------------------
+                ImageOrPrintOptions renderOptions = new ImageOrPrintOptions
+                {
+                    ImageType = Aspose.Cells.Drawing.ImageType.Png,
+                    Transparent = true   // Makes the background of the rendered image transparent.
+                };
+
+                SheetRender sheetRender = new SheetRender(sheet, renderOptions);
+                sheetRender.ToImage(0, "RenderedSheet.png");
+                Console.WriteLine("Worksheet rendered to \"RenderedSheet.png\" with a transparent background.");
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine($"Image file not found: {imagePath}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Save the workbook to a file
-            string outputPath = "output.xlsx";
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

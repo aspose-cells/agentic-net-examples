@@ -1,67 +1,77 @@
-// Title: Export a VBA project's digital certificate to a .cer file and verify its existence with Aspose.Cells for .NET (C#)
-// Common Searches: how to export a VBA project's certificate to a .cer file using Aspose.Cells in C# | C# code to check if an Excel workbook contains a VBA project before exporting its certificate | using reflection to call ExportCertificate on Aspose.Cells VbaProject | verify that a certificate file was created after exporting from a macro-enabled workbook in .NET | Aspose.Cells export VBA project certificate and confirm file creation
-// Tags: Aspose.Cells VbaProject ExportCertificate | C# reflection invoke Aspose.Cells method | validate exported certificate file existence | detect VBA project in .xlsm workbook | export certificate to .cer using Aspose.Cells
+// Title: Export a signed VBA project's certificate to a .cer file and verify its existence using Aspose.Cells for .NET (C#)
+// Common Searches: C# export signed VBA project certificate to .cer file using Aspose.Cells | Aspose.Cells retrieve VbaProject CertRawData and save as certificate file | verify certificate file creation after exporting VBA project certificate in .NET | check if VBA project is signed before exporting certificate with Aspose.Cells | write certificate raw bytes to file in C# Aspose.Cells example
+// Tags: Aspose.Cells VBA certificate export C# | VbaProject CertRawData extraction | save certificate bytes as .cer | file existence check after write C# | signed VBA project detection Aspose.Cells
 
 using System;
 using System.IO;
-using System.Reflection;
 using Aspose.Cells;
-using Aspose.Cells.Vba;   // Required for VbaProject extension methods (if available)
+using Aspose.Cells.Vba;
 
-// The example loads a macro-enabled .xlsm workbook, ensures it contains a VBA project, uses reflection to invoke the VbaProject.ExportCertificate method to write the project's digital certificate to a specified .cer file, and then checks that the exported certificate file exists, handling any errors that may occur.
-class ExportVbaCertificate
+namespace AsposeCellsVbaCertificateExport
 {
-    static void Main()
+    // The example loads a macro‑enabled workbook, confirms the VBA project is signed, extracts the raw certificate data via VbaProject.CertRawData, writes the bytes to a .cer file, and then verifies that the certificate file was successfully created, handling missing files and exceptions.
+    class Program
     {
-        // Path to the Excel file containing the VBA project
-        string workbookPath = @"C:\Path\To\YourWorkbook.xlsm";
-
-        // Path where the certificate will be exported
-        string certificatePath = @"C:\Path\To\ExportedCertificate.cer";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the source workbook exists
-            if (!File.Exists(workbookPath))
+            // Input workbook path – change this to the path of a macro‑enabled workbook that contains a signed VBA project.
+            string inputWorkbookPath = "SignedWorkbook.xlsm";
+
+            // Output certificate file path.
+            string outputCertificatePath = "VbaCertificate.cer";
+
+            try
             {
-                Console.WriteLine($"Workbook not found: {workbookPath}");
-                return;
+                // Verify the input workbook exists.
+                if (!File.Exists(inputWorkbookPath))
+                {
+                    Console.WriteLine($"Error: Input workbook not found at \"{Path.GetFullPath(inputWorkbookPath)}\".");
+                    return;
+                }
+
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputWorkbookPath);
+
+                // Access the VBA project.
+                VbaProject vbaProject = workbook.VbaProject;
+
+                // Check whether the VBA project is signed.
+                if (!vbaProject.IsSigned)
+                {
+                    Console.WriteLine("The VBA project in the workbook is not signed. No certificate data to export.");
+                    return;
+                }
+
+                // Retrieve the raw certificate data.
+                byte[] certData = vbaProject.CertRawData;
+
+                if (certData == null || certData.Length == 0)
+                {
+                    Console.WriteLine("Certificate raw data is empty. Unable to export.");
+                    return;
+                }
+
+                // Write the certificate data to the specified file.
+                File.WriteAllBytes(outputCertificatePath, certData);
+                Console.WriteLine($"Certificate exported successfully to \"{Path.GetFullPath(outputCertificatePath)}\".");
+
+                // Verify that the file now exists.
+                if (File.Exists(outputCertificatePath))
+                {
+                    Console.WriteLine("Verification succeeded: Certificate file exists.");
+                }
+                else
+                {
+                    Console.WriteLine("Verification failed: Certificate file does not exist after write operation.");
+                }
             }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(workbookPath);
-
-            // Ensure the workbook actually contains a VBA project
-            if (workbook.VbaProject == null)
+            catch (Exception ex)
             {
-                Console.WriteLine("The workbook does not contain a VBA project.");
-                return;
+                // Output any unexpected errors.
+                Console.WriteLine("An exception occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Try to invoke ExportCertificate via reflection (covers different API versions)
-            MethodInfo exportMethod = workbook.VbaProject.GetType()
-                .GetMethod("ExportCertificate", new[] { typeof(string) });
-
-            if (exportMethod != null)
-            {
-                // Export the certificate
-                exportMethod.Invoke(workbook.VbaProject, new object[] { certificatePath });
-                Console.WriteLine("Certificate export method invoked successfully.");
-            }
-            else
-            {
-                Console.WriteLine("ExportCertificate method is not available in this Aspose.Cells version.");
-                return;
-            }
-
-            // Verify that the certificate file now exists
-            bool fileExists = File.Exists(certificatePath);
-            Console.WriteLine($"Certificate export successful: {fileExists}");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

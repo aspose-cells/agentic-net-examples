@@ -1,77 +1,90 @@
-// Title: Generate an Excel combo chart with column, line, and area series on separate axes using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that creates a new workbook, adds three data series (column, line, area), sets each series' ChartType accordingly, and saves the file as an Excel workbook with Aspose.Cells. | Configure a combo chart where the column series uses the primary axis, the line series uses a secondary axis, and the area series uses another axis (if supported), then export the workbook using Aspose.Cells for .NET.
-// Common Searches: Aspose.Cells C# example for creating a combo chart with column, line and area series | How to assign different chart types to each series in an Aspose.Cells chart | Setting secondary axis for a series in Aspose.Cells combo chart C# | Multi-type Excel chart generation using Aspose.Cells .NET library | Create combo chart with separate axes for each series in Aspose.Cells
-// Tags: combo chart series type configuration Aspose.Cells C# | assign secondary value axis Aspose.Cells chart | export workbook with multi-type chart Aspose.Cells | chart series type property Aspose.Cells .NET | create column line area combo chart Aspose.Cells
+// Title: Generate an Excel combo chart with column, line, and area series on primary and secondary axes using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# create combo chart with column, line and area series | How to plot a line series on the secondary axis in Aspose.Cells | Add multiple chart types to a single chart with Aspose.Cells .NET | Set secondary value axis for a series in an Aspose.Cells workbook | Create a combo chart with different series types using Aspose.Cells C#
+// Tags: combo chart multiple series Aspose.Cells | column line area chart secondary axis | plot series on second axis Aspose.Cells | Aspose.Cells chart type customization C# | Excel combo chart generation .NET
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
 
-// // This program creates a new workbook, populates category and three data series (column, line, area), adds a combo chart, sets each series to its specific chart type, and saves the file as ComboChart.xlsx.
-class Program
+namespace ComboChartExample
 {
-    static void Main()
+    // The example creates a new workbook, fills cells A2:D5 with quarterly data, adds a column‑based combo chart, and defines three series: a column series on the primary axis, and line and area series plotted on the secondary axis. It configures axis titles, chart title, legend position, and saves the file as ComboChart_ColumnLineArea.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-
-            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate data for three series
-            // Categories
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["A2"].PutValue("Jan");
-            sheet.Cells["A3"].PutValue("Feb");
-            sheet.Cells["A4"].PutValue("Mar");
-            sheet.Cells["A5"].PutValue("Apr");
+            // Populate sample data
+            // Category labels
+            sheet.Cells["A2"].PutValue("Q1");
+            sheet.Cells["A3"].PutValue("Q2");
+            sheet.Cells["A4"].PutValue("Q3");
+            sheet.Cells["A5"].PutValue("Q4");
 
-            // Series 1 – Column
-            sheet.Cells["B1"].PutValue("Column");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["B4"].PutValue(30);
-            sheet.Cells["B5"].PutValue(40);
+            // Column series data
+            sheet.Cells["B2"].PutValue(120);
+            sheet.Cells["B3"].PutValue(150);
+            sheet.Cells["B4"].PutValue(180);
+            sheet.Cells["B5"].PutValue(200);
 
-            // Series 2 – Line
-            sheet.Cells["C1"].PutValue("Line");
-            sheet.Cells["C2"].PutValue(15);
-            sheet.Cells["C3"].PutValue(25);
-            sheet.Cells["C4"].PutValue(35);
-            sheet.Cells["C5"].PutValue(45);
+            // Line series data
+            sheet.Cells["C2"].PutValue(80);
+            sheet.Cells["C3"].PutValue(130);
+            sheet.Cells["C4"].PutValue(170);
+            sheet.Cells["C5"].PutValue(210);
 
-            // Series 3 – Area
-            sheet.Cells["D1"].PutValue("Area");
-            sheet.Cells["D2"].PutValue(5);
-            sheet.Cells["D3"].PutValue(15);
-            sheet.Cells["D4"].PutValue(25);
-            sheet.Cells["D5"].PutValue(35);
+            // Area series data
+            sheet.Cells["D2"].PutValue(60);
+            sheet.Cells["D3"].PutValue(110);
+            sheet.Cells["D4"].PutValue(140);
+            sheet.Cells["D5"].PutValue(190);
 
-            // Add a combo chart (initial type can be Column)
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
+            // Add a combo chart (base type Column) to the worksheet
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 15);
             Chart chart = sheet.Charts[chartIndex];
 
-            // Add the three series to the chart
-            chart.NSeries.Add("B2:B5", true); // Column series
-            chart.NSeries.Add("C2:C5", true); // Line series
-            chart.NSeries.Add("D2:D5", true); // Area series
+            // Set the category (X) axis data
+            chart.NSeries.CategoryData = "A2:A5";
 
-            // Set each series to its specific chart type
-            chart.NSeries[0].Type = ChartType.Column;
-            chart.NSeries[1].Type = ChartType.Line;
-            chart.NSeries[2].Type = ChartType.Area;
+            // ----- Series 1: Column (Primary Axis) -----
+            int colSeriesIdx = chart.NSeries.Add("B2:B5", true);
+            Series colSeries = chart.NSeries[colSeriesIdx];
+            colSeries.Type = ChartType.Column;          // Explicitly set type (optional, default is Column)
+            colSeries.Name = "Sales (Column)";
+            colSeries.PlotOnSecondAxis = false;         // Primary axis
 
-            // Note: The IsSecondaryValueAxis property is not available in the current Aspose.Cells version.
-            // If secondary axis support is required, upgrade to a newer version where this property exists.
+            // ----- Series 2: Line (Secondary Axis) -----
+            int lineSeriesIdx = chart.NSeries.Add("C2:C5", true);
+            Series lineSeries = chart.NSeries[lineSeriesIdx];
+            lineSeries.Type = ChartType.Line;
+            lineSeries.Name = "Profit (Line)";
+            lineSeries.PlotOnSecondAxis = true;         // Secondary axis
 
-            // Save the workbook with the combo chart
-            workbook.Save("ComboChart.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // ----- Series 3: Area (Secondary Axis) -----
+            int areaSeriesIdx = chart.NSeries.Add("D2:D5", true);
+            Series areaSeries = chart.NSeries[areaSeriesIdx];
+            areaSeries.Type = ChartType.Area;
+            areaSeries.Name = "Cost (Area)";
+            areaSeries.PlotOnSecondAxis = true;         // Secondary axis (different visual axis from column)
+
+            // Optional: customize axes titles
+            chart.CategoryAxis.Title.Text = "Quarter";
+            chart.ValueAxis.Title.Text = "Primary Axis (Units)";
+            chart.SecondValueAxis.Title.Text = "Secondary Axis (Units)";
+
+            // Chart title and legend
+            chart.Title.Text = "Combo Chart: Column, Line, and Area";
+            chart.ShowLegend = true;
+            chart.Legend.Position = LegendPositionType.Bottom;
+
+            // Save the workbook
+            string outputPath = "ComboChart_ColumnLineArea.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
     }
 }

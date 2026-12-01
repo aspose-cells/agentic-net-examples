@@ -1,6 +1,6 @@
-// Title: Set a specific row height in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set height of row 5 to 30 points | How to change row height in an Excel sheet with Aspose.Cells .NET | Use Cells.SetRowHeight to adjust a single row in C# | Programmatically set Excel row height by index using Aspose.Cells | Example of setting row height in a workbook with Aspose.Cells for .NET
-// Tags: Aspose.Cells SetRowHeight C# | adjust Excel row height .NET | set row height points Aspose.Cells | modify worksheet row dimensions C# | row height customization Aspose.Cells
+// Title: How to set the height of row 5 to 30 points in an Excel file using Aspose.Cells SetRowHeight in C#
+// Common Searches: C# Aspose.Cells set row height to specific points example | Set height of row 5 in .xlsx using Aspose.Cells Cells.SetRowHeight | Programmatically change Excel row height in C# with Aspose.Cells | Adjust row dimensions in a workbook created with Aspose.Cells C# | How to use Cells.SetRowHeight to define row size in Aspose.Cells
+// Tags: Aspose.Cells Cells.SetRowHeight usage | C# set Excel row height points | modify specific row height Aspose.Cells | row height adjustment .xlsx C# | programmatic row dimension control Aspose.Cells
 
 using System;
 using System.IO;
@@ -8,7 +8,7 @@ using Aspose.Cells;
 
 namespace AsposeCellsExample
 {
-    // This C# example creates a workbook (or loads one), accesses the first worksheet, and uses Cells.SetRowHeight to set row 5 (zero‑based index 4) to 30 points, then saves the file as output.xlsx while handling potential exceptions.
+    // The example creates a new Workbook, accesses the first Worksheet, and calls sheet.Cells.SetRowHeight(4, 30) to set row 5 (zero‑based index 4) to a height of 30 points, then saves the workbook as output.xlsx while handling any exceptions.
     class Program
     {
         static void Main(string[] args)
@@ -24,14 +24,23 @@ namespace AsposeCellsExample
                 // Set the height of row 5 (zero‑based index 4) to 30 points
                 sheet.Cells.SetRowHeight(4, 30);
 
-                // Save the workbook to a file
+                // Define output file path
                 string outputPath = "output.xlsx";
+
+                // Ensure the directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook to a file
                 workbook.Save(outputPath);
                 Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
     }

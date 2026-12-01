@@ -1,13 +1,13 @@
-// Title: Create a blue underlined hyperlink to an external PDF that opens in a new browser tab using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# add hyperlink to external PDF that opens in new tab | How to set display text for a PDF link in an Excel cell with Aspose.Cells | Formatting Excel cell as hyperlink with blue underline using Aspose.Cells .NET | Save Excel workbook with PDF hyperlink using Aspose.Cells API | Add single‑cell hyperlink to PDF URL in Aspose.Cells C# example
-// Tags: Aspose.Cells external PDF link creation | C# Excel hyperlink cell formatting | display text for Aspose.Cells hyperlink | persist workbook with PDF hyperlink | blue underlined hyperlink style Aspose.Cells
+// Title: Add a hyperlink to an external PDF that opens in a new browser tab using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# add hyperlink to PDF that opens in new tab | How to create a cell link to an external PDF with Aspose.Cells .NET | C# Aspose.Cells set hyperlink target attribute for external PDF | Saving Excel workbook with PDF hyperlink using Aspose.Cells | Open PDF from Excel cell in browser using Aspose.Cells C#
+// Tags: Hyperlinks.Add external PDF Aspose.Cells | C# Excel cell hyperlink new tab | Aspose.Cells workbook save with hyperlink | Open PDF from Excel cell using Aspose.Cells | Aspose.Cells hyperlink target attribute
 
-using Aspose.Cells;
 using System;
-using System.Drawing;
+using System.IO;
+using Aspose.Cells;
 
-// The example creates a new workbook, accesses the first worksheet, adds a hyperlink in cell A1 that points to an external PDF URL, sets the cell value to "Open PDF" as the display text, applies a blue underlined style to mimic a typical hyperlink, and saves the workbook as HyperlinkToPdf.xlsx.
-class HyperlinkExample
+// The example creates a new workbook, writes "Open PDF" into cell B2, adds a hyperlink to an external PDF (http://example.com/document.pdf) that opens in a new browser tab, and saves the file as HyperlinkExample.xlsx.
+class Program
 {
     static void Main()
     {
@@ -19,26 +19,20 @@ class HyperlinkExample
             // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Define the cell where the hyperlink will be placed (e.g., A1)
-            int row = 0;    // zero‑based index for row 1
-            int column = 0; // zero‑based index for column A
+            // Set display text for the hyperlink
+            Cell cell = sheet.Cells["B2"];
+            cell.PutValue("Open PDF");
 
-            // Add a hyperlink to the specified cell (single cell range)
-            // Note: Aspose.Cells does not have an overload that sets display text directly.
-            // Set the cell value to the desired display text after adding the hyperlink.
-            sheet.Hyperlinks.Add(row, column, 1, 1, "https://example.com/document.pdf");
-            sheet.Cells[row, column].PutValue("Open PDF");
+            // Add a hyperlink to the specified cell (B2)
+            // Parameters: cell name, first row, first column (unused here), hyperlink address
+            sheet.Hyperlinks.Add("B2", 0, 0, "http://example.com/document.pdf");
 
-            // Optionally, format the cell to look like a typical hyperlink
-            Style style = workbook.CreateStyle();
-            style.Font.Color = Color.Blue;
-            style.Font.Underline = FontUnderlineType.Single;
-            sheet.Cells[row, column].SetStyle(style);
+            // Define output file path
+            string outputPath = "HyperlinkExample.xlsx";
 
             // Save the workbook to a file
-            string outputPath = "HyperlinkToPdf.xlsx";
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {

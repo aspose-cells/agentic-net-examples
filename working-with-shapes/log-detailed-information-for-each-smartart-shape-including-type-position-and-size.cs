@@ -1,25 +1,26 @@
-// Title: Log SmartArt shape type, position, and size from an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells get SmartArt shape coordinates and dimensions | list SmartArt objects in an Excel file with Aspose.Cells .NET | retrieve SmartArt type and size from a worksheet using Aspose.Cells | Aspose.Cells enumerate shapes and filter SmartArt in C# | how to output SmartArt shape details from an Excel workbook in .NET
-// Tags: Aspose.Cells enumerate SmartArt shapes | SmartArt shape metadata extraction .NET | retrieve SmartArt dimensions Excel | log SmartArt type and position C# | shape.IsSmartArt property usage
+// Title: How to log each SmartArt shape’s type, row/column position, and size in an Excel file with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells get SmartArt shape type and dimensions from worksheet | retrieve row and column of each shape in Excel using Aspose.Cells | log shape width and height in points with Aspose.Cells C# | enumerate all shapes including SmartArt in a workbook using Aspose.Cells | Aspose.Cells example to print shape coordinates and size to console | how to iterate worksheet shapes and output their properties in C#
+// Tags: Aspose.Cells enumerate worksheet shapes C# | retrieve SmartArt shape dimensions Aspose.Cells | log Excel shape type position size | extract shape coordinates Aspose.Cells API | SmartArt shape properties Aspose.Cells .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an Excel workbook, iterates through each worksheet and its shapes, identifies SmartArt shapes via the IsSmartArt property, and writes to the console the worksheet name, SmartArt name, type, upper‑left row and column, and height and width in points.
+// The sample loads an Excel workbook, loops through every worksheet, accesses the Shapes collection, and for each shape (including SmartArt) writes its type, upper‑left row and column, width, and height (in points) to the console, then optionally saves the file.
 class SmartArtInfoLogger
 {
     static void Main()
     {
-        string inputPath = "input.xlsx";
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
 
         try
         {
-            // Verify that the input file exists before attempting to load it
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"File not found: {inputPath}");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
@@ -29,28 +30,46 @@ class SmartArtInfoLogger
             // Iterate through all worksheets in the workbook
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Iterate through all shapes in the current worksheet
-                foreach (Shape shape in sheet.Shapes)
+                // Access the collection of shapes on the current worksheet
+                ShapeCollection shapes = sheet.Shapes;
+
+                // Loop through each shape
+                for (int i = 0; i < shapes.Count; i++)
                 {
-                    // Use the IsSmartArt property to identify SmartArt shapes
-                    if (shape.IsSmartArt)
-                    {
-                        // Log detailed information about the SmartArt shape
-                        Console.WriteLine($"Worksheet: {sheet.Name}");
-                        Console.WriteLine($"SmartArt Name: {shape.Name}");
-                        Console.WriteLine($"SmartArt Type: {shape.Type}");
-                        Console.WriteLine($"Position - Upper Left Row: {shape.UpperLeftRow}, Upper Left Column: {shape.UpperLeftColumn}");
-                        Console.WriteLine($"Size - Height: {shape.Height} points, Width: {shape.Width} points");
-                        Console.WriteLine(new string('-', 50));
-                    }
+                    Shape shape = shapes[i];
+
+                    // Retrieve position information (row/column indices)
+                    int upperLeftRow = shape.UpperLeftRow;
+                    int upperLeftColumn = shape.UpperLeftColumn;
+
+                    // Retrieve size information (in points)
+                    double width = shape.Width;
+                    double height = shape.Height;
+
+                    // Log detailed information
+                    Console.WriteLine($"Worksheet: {sheet.Name}");
+                    Console.WriteLine($"Shape Index: {i}");
+                    Console.WriteLine($"Type: {shape.Type}");
+                    Console.WriteLine($"Position - Row: {upperLeftRow}, Column: {upperLeftColumn}");
+                    Console.WriteLine($"Size - Width: {width} pts, Height: {height} pts");
+                    Console.WriteLine(new string('-', 50));
                 }
             }
 
-            // Optionally, save the workbook if any modifications were made
-            // workbook.Save("output.xlsx");
+            // Save the workbook (optional, if you made changes)
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to {outputPath}");
+            }
+            catch (Exception saveEx)
+            {
+                Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
+            }
         }
         catch (Exception ex)
         {
+            // Catch any unexpected exceptions and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

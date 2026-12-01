@@ -1,6 +1,6 @@
-// Title: Generate and use a JSON file that maps locale codes to custom GlobalizationSettings objects in C#
-// Common Searches: C# serialize a dictionary of custom objects to JSON with System.Text.Json preserving keys | How to store culture-specific date and number formats in a JSON configuration file in .NET | Load locale-specific globalization settings from a JSON file using C# | Create a case-insensitive dictionary of locale identifiers to formatting settings in .NET | Read and write custom GlobalizationSettings per culture with System.Text.Json | Save and retrieve currency format settings for multiple cultures in a .NET application
-// Tags: dictionary serialization to JSON with System.Text.Json | culture to formatting settings mapping .NET | custom GlobalizationSettings class C# | locale identifier JSON configuration file | case-insensitive dictionary for culture codes | currency and date format configuration .NET
+// Title: Generate a JSON file that maps locale identifiers to custom GlobalizationSettings objects using System.Text.Json in C#
+// Common Searches: how to serialize a Dictionary<string, GlobalizationSettings> to JSON in .NET | C# write locale configuration to a JSON file with System.Text.Json | create culture-specific settings file programmatically in .NET Core | store date, time, number formats per culture in a JSON config using C# | generate globalization configuration file at runtime in a .NET application
+// Tags: serialize dictionary of custom objects to JSON with System.Text.Json | culture identifier to globalization settings mapping in C# | write JSON configuration file to application base directory | custom GlobalizationSettings class for locale formatting | pretty‑printed JSON output for localization config
 
 using System;
 using System.Collections.Generic;
@@ -11,124 +11,70 @@ using System.Text.Json.Serialization;
 namespace LocalizationConfig
 {
     // Custom settings for globalization per locale
-    // The example defines a GlobalizationSettings class and builds a case‑insensitive Dictionary that maps locale identifiers (e.g., "en-US", "fr-FR") to formatting settings. It demonstrates saving this dictionary to an indented JSON file using System.Text.Json with camelCase property names, and loading the file back into a dictionary while handling missing files and case‑insensitive property names.
+    // The example defines a GlobalizationSettings class, builds a Dictionary<string, GlobalizationSettings> containing locale entries such as en-US, fr-FR, and de-DE, and uses System.Text.Json with indented formatting to serialize the dictionary to a JSON file named globalizationConfig.json placed in the application's base directory.
     public class GlobalizationSettings
     {
         public string DateFormat { get; set; }
+        public string TimeFormat { get; set; }
         public string NumberDecimalSeparator { get; set; }
         public string NumberGroupSeparator { get; set; }
         public string CurrencySymbol { get; set; }
-        public string CurrencyFormat { get; set; }
+        // Add other locale‑specific properties as needed
     }
 
     class Program
     {
-        // Path to the configuration file
-        private const string ConfigFilePath = "globalizationConfig.json";
-
         static void Main(string[] args)
         {
-            // Create sample configuration
-            var config = CreateSampleConfiguration();
-
-            // Save configuration to file
-            SaveConfiguration(config, ConfigFilePath);
-            Console.WriteLine($"Configuration saved to {ConfigFilePath}");
-
-            // Load configuration from file
-            var loadedConfig = LoadConfiguration(ConfigFilePath);
-            Console.WriteLine("Loaded configuration:");
-            foreach (var kvp in loadedConfig)
-            {
-                Console.WriteLine($"Locale: {kvp.Key}");
-                Console.WriteLine($"  DateFormat: {kvp.Value.DateFormat}");
-                Console.WriteLine($"  DecimalSeparator: {kvp.Value.NumberDecimalSeparator}");
-                Console.WriteLine($"  GroupSeparator: {kvp.Value.NumberGroupSeparator}");
-                Console.WriteLine($"  CurrencySymbol: {kvp.Value.CurrencySymbol}");
-                Console.WriteLine($"  CurrencyFormat: {kvp.Value.CurrencyFormat}");
-            }
-        }
-
-        // Creates a dictionary mapping locale identifiers to their settings
-        private static Dictionary<string, GlobalizationSettings> CreateSampleConfiguration()
-        {
-            var dict = new Dictionary<string, GlobalizationSettings>(StringComparer.OrdinalIgnoreCase)
+            // Build the mapping of locale identifiers to their settings
+            var localeSettings = new Dictionary<string, GlobalizationSettings>
             {
                 {
                     "en-US", new GlobalizationSettings
                     {
                         DateFormat = "MM/dd/yyyy",
+                        TimeFormat = "hh:mm tt",
                         NumberDecimalSeparator = ".",
                         NumberGroupSeparator = ",",
-                        CurrencySymbol = "$",
-                        CurrencyFormat = "¤#,##0.00"
-                    }
-                },
-                {
-                    "en-GB", new GlobalizationSettings
-                    {
-                        DateFormat = "dd/MM/yyyy",
-                        NumberDecimalSeparator = ".",
-                        NumberGroupSeparator = ",",
-                        CurrencySymbol = "£",
-                        CurrencyFormat = "¤#,##0.00"
+                        CurrencySymbol = "$"
                     }
                 },
                 {
                     "fr-FR", new GlobalizationSettings
                     {
                         DateFormat = "dd/MM/yyyy",
+                        TimeFormat = "HH:mm",
                         NumberDecimalSeparator = ",",
                         NumberGroupSeparator = " ",
-                        CurrencySymbol = "€",
-                        CurrencyFormat = "#,##0.00 ¤"
+                        CurrencySymbol = "€"
                     }
                 },
                 {
                     "de-DE", new GlobalizationSettings
                     {
                         DateFormat = "dd.MM.yyyy",
+                        TimeFormat = "HH:mm",
                         NumberDecimalSeparator = ",",
                         NumberGroupSeparator = ".",
-                        CurrencySymbol = "€",
-                        CurrencyFormat = "#,##0.00 ¤"
+                        CurrencySymbol = "€"
                     }
                 }
+                // Add additional locales here
             };
 
-            return dict;
-        }
-
-        // Serializes the configuration dictionary to a JSON file
-        private static void SaveConfiguration(Dictionary<string, GlobalizationSettings> config, string filePath)
-        {
+            // Serialize the dictionary to a JSON configuration file
             var options = new JsonSerializerOptions
             {
                 WriteIndented = true,
-                // Preserve dictionary keys as they are
-                DictionaryKeyPolicy = null,
-                // Ensure property names are camelCase in JSON (optional)
-                PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+                // Preserve the dictionary keys as they are
+                Converters = { new JsonStringEnumConverter() }
             };
 
-            string json = JsonSerializer.Serialize(config, options);
-            File.WriteAllText(filePath, json);
-        }
+            string json = JsonSerializer.Serialize(localeSettings, options);
+            string configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "globalizationConfig.json");
+            File.WriteAllText(configPath, json);
 
-        // Deserializes the configuration dictionary from a JSON file
-        private static Dictionary<string, GlobalizationSettings> LoadConfiguration(string filePath)
-        {
-            if (!File.Exists(filePath))
-                throw new FileNotFoundException($"Configuration file not found: {filePath}");
-
-            string json = File.ReadAllText(filePath);
-            var options = new JsonSerializerOptions
-            {
-                PropertyNameCaseInsensitive = true
-            };
-
-            var config = JsonSerializer.Deserialize<Dictionary<string, GlobalizationSettings>>(json, options);
-            return config ?? new Dictionary<string, GlobalizationSettings>();
+            Console.WriteLine($"Configuration file written to: {configPath}");
         }
     }
 }

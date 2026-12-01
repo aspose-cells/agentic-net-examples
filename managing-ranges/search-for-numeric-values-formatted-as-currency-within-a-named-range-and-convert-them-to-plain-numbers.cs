@@ -1,59 +1,69 @@
-// Title: Convert currency‑formatted numeric cells to General numbers within a named range using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# change currency formatted cells to General number in a specific named range | remove currency number format from cells in a named range with Aspose.Cells for .NET | detect built‑in and custom currency formats in Excel using Aspose.Cells C# | how to clear custom number format symbols like $ € £ from a named range with Aspose.Cells | iterate over cells in a named range and reset number format to General using Aspose.Cells
-// Tags: currency format detection Aspose.Cells | named range number format conversion C# | reset cell style to General Aspose.Cells | custom number format removal Excel C# | iterate named range cells Aspose.Cells
+// Title: How to strip currency formatting from numeric cells in a named range using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# remove currency format from cells in a named range | convert currency formatted numbers to general format in Excel workbook using Aspose.Cells | detect currency number format indices 164-179 with Aspose.Cells .NET | clear custom currency number format symbols in Excel using Aspose.Cells C# | iterate over named range cells and change number style to General with Aspose.Cells
+// Tags: remove currency number format Aspose.Cells | named range cell traversal Aspose.Cells C# | set cell style to General number format Aspose.Cells | identify built‑in currency format indices Aspose.Cells | clear custom currency format strings Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using AsposeRange = Aspose.Cells.Range;
 
-namespace CurrencyConversionExample
+// The example loads an Excel workbook, retrieves a named range, iterates through each cell in that range, detects numeric cells formatted as currency (both built‑in indices 164‑179 and custom formats containing currency symbols), clears the currency formatting by applying the General number style, and saves the updated workbook.
+class CurrencyToNumberConverter
 {
-    // The example loads an Excel workbook, retrieves a named range, iterates through each cell, identifies numeric cells formatted as currency (both built‑in format 164 and custom formats containing common currency symbols), and updates their style to the General number format (built‑in 0) while clearing any custom format, then saves the modified workbook.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+            const string namedRange = "MyNamedRange";
+
+            // Verify input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                const string inputPath = "input.xlsx";
-                const string outputPath = "output.xlsx";
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
 
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Get the named range
+            AsposeRange range = workbook.Worksheets.GetRangeByName(namedRange);
+            if (range == null)
+            {
+                Console.WriteLine($"Named range \"{namedRange}\" not found.");
+                return;
+            }
+
+            // Determine the worksheet that contains the range
+            Worksheet sheet = range.Worksheet;
+
+            // Iterate through all cells in the range
+            int firstRow = range.FirstRow;
+            int firstCol = range.FirstColumn;
+            int rowCount = range.RowCount;
+            int colCount = range.ColumnCount;
+
+            for (int r = 0; r < rowCount; r++)
+            {
+                for (int c = 0; c < colCount; c++)
                 {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
+                    Cell cell = sheet.Cells[firstRow + r, firstCol + c];
 
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Retrieve the named range (replace "MyNamedRange" with your actual named range)
-                AsposeRange namedRange = workbook.Worksheets.GetRangeByName("MyNamedRange");
-                if (namedRange == null)
-                {
-                    Console.WriteLine("Named range 'MyNamedRange' not found.");
-                    return;
-                }
-
-                // Iterate through each cell in the named range
-                foreach (Cell cell in namedRange)
-                {
                     // Process only numeric cells
                     if (cell.Type == CellValueType.IsNumeric)
                     {
-                        // Retrieve the cell's style
                         Style style = cell.GetStyle();
 
                         // Determine if the cell is formatted as currency
                         bool isCurrency = false;
 
-                        // Check built‑in number format for currency (164 is a typical built‑in currency format)
-                        if (style.Number == 164)
+                        // Built‑in currency formats typically have indices 164‑179
+                        if (style.Number >= 164 && style.Number <= 179)
                             isCurrency = true;
 
-                        // Check custom number format for currency symbols
+                        // Check custom format strings for currency symbols
                         if (!isCurrency && !string.IsNullOrEmpty(style.Custom))
                         {
                             string fmt = style.Custom;
@@ -61,28 +71,29 @@ namespace CurrencyConversionExample
                                 isCurrency = true;
                         }
 
-                        // If the cell is formatted as currency, convert it to a plain number format
                         if (isCurrency)
                         {
-                            // Set the number format to General (built‑in format 0)
-                            style.Number = 0;               // General format
-                            style.Custom = string.Empty;    // Clear any custom format
-
-                            // Apply the updated style back to the cell
+                            // Remove currency formatting – set to General format
+                            style.Number = 0;      // General format
+                            style.Custom = null;   // Clear custom format
                             cell.SetStyle(style);
                         }
                     }
                 }
+            }
 
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                // Log unexpected errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            // Ensure output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                Directory.CreateDirectory(outputDir);
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

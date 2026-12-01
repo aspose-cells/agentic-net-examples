@@ -1,43 +1,38 @@
-// Title: Merge cells A2:D2 into a single header and center the text with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells merge A2:D2 and center header text | How to create a merged header row across columns A to D using Aspose.Cells | Applying horizontal and vertical alignment to a merged range in Aspose.Cells C# | Set merged cell style for header in Aspose.Cells workbook | Aspose.Cells example for merging cells and centering content in .NET
-// Tags: cells.merge range Aspose.Cells C# | apply centered style to merged cells Aspose.Cells | header row spanning multiple columns Aspose.Cells | horizontal vertical alignment style Aspose.Cells | create merged header cell Aspose.Cells .NET
+// Title: How to merge cells A2:D2 into a single centered header using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# merge a row of cells and center the header text | Create a merged header spanning A2 to D2 with centered alignment in Excel using Aspose.Cells | Set horizontal and vertical alignment for a merged range in Aspose.Cells .NET | C# code to merge cells and apply StyleFlag for a centered header in a workbook | Aspose.Cells example for merging cells and centering text in a header row
+// Tags: merge range A2:D2 Aspose.Cells | apply centered alignment merged cells | StyleFlag usage for merged cell styling | Excel header row merge C# Aspose.Cells | horizontal vertical text alignment Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
-// The sample creates a new workbook, merges cells A2 through D2 on the first worksheet, writes "Header Text" into the merged cell, defines a style with both horizontal and vertical center alignment, applies this style to the merged range, and saves the workbook as output.xlsx.
-class Program
+// The example creates a new workbook, merges cells A2 through D2 on the first worksheet, inserts the text "Header", applies a style that centers the text both horizontally and vertically using StyleFlag, and saves the file as output.xlsx.
+class MergeHeaderExample
 {
     static void Main()
     {
-        try
-        {
-            // Create a new workbook and get the first worksheet
-            var workbook = new Workbook();
-            var worksheet = workbook.Worksheets[0];
+        // Create a new workbook (lifecycle create rule)
+        Workbook workbook = new Workbook();
 
-            // Merge cells A2:D2 (row index 1, column index 0, 1 row, 4 columns)
-            worksheet.Cells.Merge(1, 0, 1, 4);
+        // Access the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
 
-            // Set header text in the merged cell
-            worksheet.Cells["A2"].PutValue("Header Text");
+        // Merge cells A2:D2 to form a single header cell (range: row 1, column 0 to row 1, column 3)
+        sheet.Cells.Merge(1, 0, 1, 4); // Merge 1 row, 4 columns starting at A2
 
-            // Create a style that centers text horizontally and vertically
-            var style = workbook.CreateStyle();
-            style.HorizontalAlignment = TextAlignmentType.Center;
-            style.VerticalAlignment = TextAlignmentType.Center;
+        // Set the header text
+        sheet.Cells["A2"].PutValue("Header");
 
-            // Apply the style to the merged range using CreateRange
-            var styleFlag = new StyleFlag { All = true };
-            var range = worksheet.Cells.CreateRange("A2:D2");
-            range.ApplyStyle(style, styleFlag);
+        // Create a style to center the text horizontally and vertically
+        Style style = workbook.CreateStyle();
+        style.HorizontalAlignment = TextAlignmentType.Center;
+        style.VerticalAlignment = TextAlignmentType.Center;
 
-            // Save the workbook
-            workbook.Save("output.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
+        // Apply the style to the merged cell
+        StyleFlag flag = new StyleFlag();
+        flag.All = true; // Apply all style attributes
+        sheet.Cells["A2"].SetStyle(style, flag);
+
+        // Save the workbook (lifecycle save rule)
+        workbook.Save("output.xlsx");
     }
 }

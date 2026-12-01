@@ -1,40 +1,49 @@
-// Title: Set Workbook.CalculationOptions.CalculationMode to Automatic and force full formula recalculation with Aspose.Cells for .NET
-// Common Searches: how to enable automatic calculation mode in Aspose.Cells C# workbook | force full formula recalculation in an Excel file using Aspose.Cells CalculateFormula | Aspose.Cells set CalculationOptions.CalculationMode to Automatic before saving workbook | recalculate all formulas after loading an existing workbook with Aspose.Cells .NET | C# code to trigger workbook.CalculateFormula after changing calculation settings
-// Tags: Aspose.Cells automatic calculation setting | Workbook.CalculateFormula example | full workbook formula recalculation .NET | C# set CalculationOptions mode | Excel file formula refresh Aspose.Cells
+// Title: Recalculate all formulas in an Excel workbook using Aspose.Cells for .NET (Workbook.CalculateFormula with automatic calculation mode)
+// Common Searches: Aspose.Cells calculate all formulas in a workbook C# | How to force full formula recalculation with Aspose.Cells .NET | Set CalculationOptions.CalculationMode to Automatic before CalculateFormula | Reevaluate Excel formulas after loading file using Aspose.Cells | Trigger workbook-wide formula evaluation in C# Aspose.Cells
+// Tags: Workbook.CalculateFormula full workbook recalculation | Aspose.Cells automatic calculation mode | set CalculationOptions.CalculationMode C# | recalculate Excel formulas Aspose.Cells | load or create workbook Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The example loads an existing Excel file (or creates a new workbook if the file is missing), relies on the default Automatic calculation mode, invokes Workbook.CalculateFormula to recompute every formula in the workbook, and then saves the updated workbook to the specified output path.
+class Program
 {
-    // This C# example demonstrates how to ensure that an Excel workbook uses the Automatic calculation mode with Aspose.Cells, invoke Workbook.CalculateFormula to force a complete recalculation of every formula, and then save the updated file. The code loads an existing workbook (or creates a new one), optionally sets workbook.CalculationOptions.CalculationMode = CalculationMode.Automatic, calls CalculateFormula, and writes the result to output.xlsx while handling file‑not‑found and generic exceptions.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
-            {
-                string inputPath = "input.xlsx";
-                string outputPath = "output.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-                // Load existing workbook if the file exists; otherwise create a new workbook
-                Workbook workbook = File.Exists(inputPath) ? new Workbook(inputPath) : new Workbook();
+            Workbook workbook;
 
-                // Recalculate all formulas in the workbook (default calculation mode is Automatic)
-                workbook.CalculateFormula();
+            // Load existing workbook if it exists; otherwise create a new one.
+            if (File.Exists(inputPath))
+            {
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                workbook = new Workbook();
+            }
 
-                // Save the workbook to the specified output file
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-            }
-            catch (FileNotFoundException fnfEx)
+            // Recalculate all formulas in the workbook (default calculation mode is Automatic).
+            workbook.CalculateFormula();
+
+            // Ensure the output directory exists.
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
-                Console.WriteLine($"File not found: {fnfEx.FileName}");
+                Directory.CreateDirectory(outputDir);
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+
+            // Save the workbook after recalculation.
+            workbook.Save(outputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

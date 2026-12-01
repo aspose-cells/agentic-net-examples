@@ -1,12 +1,10 @@
-// Title: Export an Excel workbook to HTML while suppressing document, workbook, and worksheet properties using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an .xlsx file and saves it as HTML with HtmlSaveOptions configured to turn off ExportDocumentProperties, ExportWorkbookProperties, and ExportWorksheetProperties. | Demonstrate how to use Aspose.Cells HtmlSaveOptions to generate HTML output that excludes all Excel metadata.
-// Common Searches: Aspose.Cells how to save Excel as HTML without any properties | C# HtmlSaveOptions ExportDocumentProperties false example | Remove workbook and worksheet metadata when converting to HTML with Aspose.Cells | Export Excel to HTML omitting document properties using .NET SDK | Aspose.Cells HTML conversion hide Excel metadata
-// Tags: Aspose.Cells HtmlSaveOptions metadata suppression | C# export Excel to HTML without properties | HtmlSaveOptions ExportDocumentProperties false | Aspose.Cells omit workbook properties in HTML | Convert .xlsx to HTML without worksheet metadata
+// Title: Export an Excel workbook to HTML without document, workbook, or worksheet properties using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells export Excel to HTML without document properties | Save workbook as HTML and hide workbook metadata with Aspose.Cells | Aspose.Cells HtmlSaveOptions disable ExportWorksheetProperties example | Remove all properties when converting .xlsx to .html using Aspose.Cells | How to prevent Aspose.Cells from exporting workbook and worksheet properties to HTML | Aspose.Cells C# generate clean HTML from Excel without metadata
+// Tags: Aspose.Cells HtmlSaveOptions disable metadata | export Excel to HTML without properties C# | Aspose.Cells ExportDocumentProperties false | HTML conversion omit workbook properties | C# generate HTML from workbook without worksheet metadata
 
 using Aspose.Cells;
-using System;
 
-// // Loads an Excel workbook, configures HtmlSaveOptions to disable exporting of document, workbook, and worksheet properties, and saves the workbook as an HTML file.
+// Loads an existing Excel workbook, configures HtmlSaveOptions to set ExportDocumentProperties, ExportWorkbookProperties, and ExportWorksheetProperties to false, and saves the workbook as an HTML file, omitting all document, workbook, and worksheet metadata.
 class Program
 {
     static void Main()
@@ -14,13 +12,13 @@ class Program
         // Load an existing workbook (replace with your file path)
         Workbook workbook = new Workbook("input.xlsx");
 
-        // Set HTML save options to omit all properties
-        HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-        htmlOptions.ExportDocumentProperties = false;   // Omit document properties
-        htmlOptions.ExportWorkbookProperties = false;   // Omit workbook properties
-        htmlOptions.ExportWorksheetProperties = false; // Omit worksheet properties
+        // Configure HTML save options to omit all properties
+        HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
+        htmlOptions.ExportDocumentProperties = false;   // Do not export document properties
+        htmlOptions.ExportWorkbookProperties = false;   // Do not export workbook properties
+        htmlOptions.ExportWorksheetProperties = false; // Do not export worksheet properties
 
-        // Export the workbook to HTML
+        // Save the workbook as HTML with the specified options
         workbook.Save("output.html", htmlOptions);
     }
 }

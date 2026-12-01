@@ -1,25 +1,84 @@
-// Title: Load an Excel workbook and obtain a reference to cell B2 on Sheet1 using Aspose.Cells for .NET
-// AI Prompts: Write C# code that opens an .xlsx file with Aspose.Cells, selects the worksheet named "Sheet1", and retrieves the Cell object for address B2. | Show how to access a worksheet by its name and get a specific cell reference in Aspose.Cells, then read the cell's value. | Demonstrate retrieving a cell by address after opening a workbook with Aspose.Cells, including handling of workbook and worksheet objects.
-// Common Searches: aspnet aspose.cells get cell B2 from specific worksheet | c# read value of B2 in Excel using Aspose.Cells library | how to reference a cell by address after opening workbook with Aspose.Cells | select worksheet by name and access cell in Aspose.Cells C# example | retrieve cell value from Sheet1 using Aspose.Cells .NET API
-// Tags: open workbook Aspose.Cells C# | worksheet name selection Aspose.Cells | cell address access Aspose.Cells | read Excel cell value .NET | Aspose.Cells reference specific cell
+// Title: Load a password‑protected Excel workbook, select a worksheet by name, and write a value to cell B2 using Aspose.Cells for .NET
+// Common Searches: C# open encrypted Excel file with Aspose.Cells and update a cell | Aspose.Cells .NET retrieve worksheet "Sheet1" and set cell B2 value | how to prompt for password when loading an Excel workbook with Aspose.Cells | write data to a specific cell and save the workbook using Aspose.Cells C# example | handle load exceptions while modifying an Excel file with Aspose.Cells
+// Tags: load password protected Excel Aspose.Cells | select worksheet by name Aspose.Cells | write value to cell B2 Aspose.Cells | save modified workbook Aspose.Cells | handle workbook load exceptions Aspose.Cells
 
+using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example opens an existing .xlsx file with Aspose.Cells, selects the worksheet named "Sheet1", obtains a reference to cell B2, and reads its value.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The C# program verifies the input file, loads an Excel workbook with Aspose.Cells (prompting for a password if encrypted), selects the worksheet named "Sheet1" (or the first sheet as fallback), obtains cell B2, writes "Hello Aspose!" to it, and saves the updated workbook to a new file while handling possible I/O and loading errors.
+    class Program
     {
-        // Load an existing workbook (replace with your file path)
-        Workbook workbook = new Workbook("input.xlsx"); // load rule
+        static void Main(string[] args)
+        {
+            string inputPath = "input.xlsx";
 
-        // Access the desired worksheet by name (or use index: workbook.Worksheets[0])
-        Worksheet worksheet = workbook.Worksheets["Sheet1"]; // worksheet access
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
 
-        // Obtain a reference to the target cell (e.g., cell B2)
-        Cell targetCell = worksheet.Cells["B2"]; // cell reference
+            Workbook workbook = null;
 
-        // Example usage: read the cell's value
-        var cellValue = targetCell.Value;
+            // Try to load the workbook; if it is password‑protected, ask for the password
+            try
+            {
+                workbook = new Workbook(inputPath);
+            }
+            catch (CellsException)
+            {
+                // Workbook is encrypted – request password from the user
+                Console.Write("Workbook is password protected. Enter password: ");
+                string password = Console.ReadLine();
+
+                LoadOptions loadOptions = new LoadOptions
+                {
+                    Password = password
+                };
+
+                try
+                {
+                    workbook = new Workbook(inputPath, loadOptions);
+                }
+                catch (CellsException ce)
+                {
+                    Console.WriteLine($"Failed to open workbook with provided password: {ce.Message}");
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error loading workbook with password: {ex.Message}");
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                return;
+            }
+
+            // Access the desired worksheet (by name, fallback to first sheet)
+            Worksheet worksheet = workbook.Worksheets["Sheet1"] ?? workbook.Worksheets[0];
+
+            // Obtain reference to cell B2 and write a value
+            Cell targetCell = worksheet.Cells["B2"];
+            targetCell.PutValue("Hello Aspose!");
+
+            // Save the modified workbook
+            string outputPath = "output.xlsx";
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
+        }
     }
 }

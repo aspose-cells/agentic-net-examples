@@ -1,84 +1,61 @@
-// Title: How to set built‑in Author and Title properties and a custom Application property in an Excel workbook, then verify them with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# add custom document property named Application to an .xlsx file | C# read built‑in Author and Title properties from a saved workbook using Aspose.Cells | verify that a custom Application property persists after saving and reloading an Excel workbook with Aspose.Cells .NET
-// Tags: add custom document property Aspose.Cells .xlsx | set built‑in workbook properties Aspose.Cells C# | read workbook metadata after save Aspose.Cells | validate Excel file properties .NET | custom Application property Excel Aspose.Cells
+// Title: How to set and confirm the Application built‑in document property in an Excel workbook with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set Application built‑in document property in existing .xlsx | Read built‑in Application property from a workbook using Aspose.Cells | Check Excel file metadata after saving with Aspose.Cells .NET | Update and verify Excel document properties programmatically in C# | Persist workbook metadata when saving with Aspose.Cells
+// Tags: modify Application built‑in property Aspose.Cells | retrieve built‑in document properties Aspose.Cells | Excel file metadata persistence using Aspose.Cells | update workbook built‑in properties C# | verify document property after workbook save .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a new Workbook, assigns the Author and Title built‑in properties, adds a custom 'Application' property, saves the file, reloads it, reads back the Author, Title, and Application values, and confirms that all metadata fields are present.
+// The example loads an existing .xlsx file, changes the built‑in Application document property to "Aspose.Cells", saves the workbook, reloads it, and confirms that the Application property persists, handling missing files and exceptions.
 class Program
 {
     static void Main()
     {
-        // Path to the workbook file
-        string filePath = "output.xlsx";
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
 
         try
         {
-            // -------------------------------------------------
-            // Create a new workbook and set document metadata
-            // -------------------------------------------------
-            Workbook wb = new Workbook();
-
-            // Set built‑in document properties (metadata)
-            wb.BuiltInDocumentProperties.Author = "John Doe";
-            wb.BuiltInDocumentProperties.Title = "Sample Workbook";
-
-            // Set custom property for application name (Built‑in 'Application' not available in this version)
-            wb.CustomDocumentProperties.Add("Application", "MyAsposeApp");
-
-            // Save the workbook to disk
-            wb.Save(filePath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error creating or saving workbook: {ex.Message}");
-            return;
-        }
-
-        // -------------------------------------------------
-        // Load the saved workbook and verify metadata fields
-        // -------------------------------------------------
-        if (!File.Exists(filePath))
-        {
-            Console.WriteLine($"File not found: {filePath}");
-            return;
-        }
-
-        try
-        {
-            Workbook loadedWb = new Workbook(filePath);
-
-            // Retrieve built‑in properties
-            string author = loadedWb.BuiltInDocumentProperties.Author;
-            string title = loadedWb.BuiltInDocumentProperties.Title;
-
-            // Retrieve custom 'Application' property
-            string application = string.Empty;
-            if (loadedWb.CustomDocumentProperties.Contains("Application"))
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                var prop = loadedWb.CustomDocumentProperties["Application"];
-                application = prop?.Value?.ToString() ?? string.Empty;
+                Console.WriteLine($"Input file '{inputPath}' not found.");
+                return;
             }
 
-            // Output the results
-            Console.WriteLine("Author: " + (string.IsNullOrEmpty(author) ? "Missing" : author));
-            Console.WriteLine("Title: " + (string.IsNullOrEmpty(title) ? "Missing" : title));
-            Console.WriteLine("Application: " + (string.IsNullOrEmpty(application) ? "Missing" : application));
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Simple validation
-            bool allPresent = !string.IsNullOrEmpty(author) &&
-                              !string.IsNullOrEmpty(title) &&
-                              !string.IsNullOrEmpty(application);
+            // Set the built‑in Application property via its Value member
+            var appProp = workbook.BuiltInDocumentProperties["Application"];
+            if (appProp != null)
+            {
+                appProp.Value = "Aspose.Cells";
+            }
 
-            Console.WriteLine(allPresent
-                ? "All application metadata fields are present in the saved file."
-                : "One or more metadata fields are missing.");
+            // Save the workbook with the updated metadata
+            workbook.Save(outputPath);
+
+            // Reload the saved workbook to verify the metadata persisted
+            Workbook reloaded = new Workbook(outputPath);
+
+            // Retrieve the Application property value
+            string? appProperty = reloaded.BuiltInDocumentProperties["Application"]?.Value?.ToString();
+
+            // Output verification result
+            if (!string.IsNullOrEmpty(appProperty))
+            {
+                Console.WriteLine("Application metadata field found: " + appProperty);
+            }
+            else
+            {
+                Console.WriteLine("Application metadata field not found.");
+            }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error loading or processing workbook: {ex.Message}");
+            // Catch any unexpected errors and display a message
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

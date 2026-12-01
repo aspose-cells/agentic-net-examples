@@ -1,38 +1,38 @@
-// Title: C# – Convert an HTML file to a compressed PDF using Aspose.Cells with object‑stream compression
-// AI Prompts: Generate C# code that loads an HTML file into an Aspose.Cells Workbook, configures PdfSaveOptions to turn on object‑stream mode, and saves the result as a PDF. | Show how to set PdfSaveOptions.EnableObjectStream = true and select the highest compression level when converting HTML to PDF with Aspose.Cells. | Provide a complete C# example that validates the HTML input path, applies object‑stream mode, and writes the compressed PDF to disk using Aspose.Cells.
-// Common Searches: Aspose.Cells C# enable PDF object stream for smaller files | convert HTML to PDF with maximum compression using Aspose.Cells .NET | C# sample code for HTML workbook to compressed PDF with PdfSaveOptions | how to reduce PDF file size when saving from Aspose.Cells workbook
-// Tags: Aspose.Cells PDF object stream | C# HTML workbook PDF export Aspose.Cells | PdfSaveOptions object stream setting | high PDF compression Aspose.Cells | PDF size reduction from HTML workbook
+// Title: Convert an HTML file to PDF using Aspose.Cells for .NET (C#) – note on PDF compression availability
+// Common Searches: c# convert html file to pdf with Aspose.Cells workbook | aspnet load html tables into Aspose.Cells and export as pdf | how to save an Aspose.Cells workbook as a PDF in .NET | is object stream compression supported when saving PDF with Aspose.Cells | aspose.cells pdf output compression options c#
+// Tags: aspnet aspose.cells html to pdf conversion | aspose.cells workbook save as pdf c# | pdf compression settings aspose.cells | load html into aspose.cells worksheet | object stream compression not available aspose.cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The program checks that an HTML file exists, loads it into an Aspose.Cells Workbook, creates a PdfSaveOptions instance, and saves the workbook as a PDF. By setting PdfSaveOptions.EnableObjectStream = true (and optionally increasing the compression level), the resulting PDF can be compressed using object‑stream compression.
-class Program
+// The example checks for an input HTML file, loads it into an Aspose.Cells Workbook (HTML tables become worksheet data), and saves the workbook as a PDF using the Pdf SaveFormat. It also clarifies that object stream compression settings are not exposed in the current Aspose.Cells API.
+class HtmlToPdfConverter
 {
     static void Main()
     {
+        const string inputFile = "input.html";
+        const string outputFile = "output.pdf";
+
+        // Verify that the input HTML file exists.
+        if (!File.Exists(inputFile))
+        {
+            Console.WriteLine($"Error: Input file \"{inputFile}\" not found.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.html";
-            const string outputPath = "output.pdf";
+            // Load the HTML file into a workbook.
+            // Aspose.Cells interprets HTML tables as worksheet data.
+            Workbook workbook = new Workbook(inputFile);
 
-            // Verify that the input HTML file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+            // (Optional) Compression setting is not available in the current API version.
+            // If needed, configure compression using the appropriate API for your Aspose.Cells version.
 
-            // Load the HTML file into a Workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Create PDF save options (default settings)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-            // Save the workbook as a PDF
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF saved successfully to {outputPath}");
+            // Save the workbook as a PDF document.
+            workbook.Save(outputFile, SaveFormat.Pdf);
+            Console.WriteLine($"Successfully converted \"{inputFile}\" to \"{outputFile}\".");
         }
         catch (Exception ex)
         {

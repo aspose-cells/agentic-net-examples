@@ -1,66 +1,76 @@
-// Title: How to embed a PDF as an OLE object with a custom icon caption in an Excel worksheet using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# embed PDF as OLE object with custom icon caption | Add PDF OLE object to Excel sheet programmatically using Aspose.Cells | Set icon caption for OLE object in Aspose.Cells workbook | Create OLE object from PDF file in Aspose.Cells .NET example | Display PDF OLE object as icon in Excel using Aspose.Cells
-// Tags: embed pdf ole object Aspose.Cells | custom ole icon caption Aspose.Cells | add ole object to worksheet C# | oleobjects.add pdf parameters | display ole object as icon Aspose.Cells
+// Title: Add a PDF OLE object with a custom icon and caption to an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: how to embed a PDF as an OLE object with a custom icon in an Excel file using Aspose.Cells C# | Aspose.Cells C# set OLE object label and display as icon for PDF | create OLE object from PDF bytes and custom PNG icon in Aspose.Cells workbook | set ProgID for PDF OLE object when adding to worksheet with Aspose.Cells | save workbook with embedded PDF OLE object using Aspose.Cells .NET
+// Tags: PDF OLE embedding with custom icon Aspose.Cells | set OLE object caption in Excel using Aspose.Cells | display OLE as icon in .NET workbook | embed PDF byte array into worksheet OLE object | assign ProgID for PDF OLE in Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, reads a PDF file into a byte array, adds it as an OLE object at cell B2 with a 100 × 100 px size and the icon caption “Report”, optionally sets it to display as an icon, and saves the workbook as WorkbookWithPdfOle.xlsx.
+// The example loads a PDF file and a PNG icon into byte arrays, creates a new Workbook, adds an OLE object at a specific cell using the icon bytes, assigns the PDF bytes as the object's data, sets the file format to PDF, enables display as an icon, defines the caption "Report", optionally sets the ProgID and image source path, and saves the workbook as an XLSX file.
 class Program
 {
     static void Main()
     {
+        // Paths to the source PDF, the icon image and the output workbook.
+        // Adjust these paths to point to existing files on your machine.
+        string pdfPath = "sample.pdf";
+        string iconPath = "icon.png";
+        string outputPath = "WorkbookWithOle.xlsx";
+
+        // Verify that the required files exist.
+        if (!File.Exists(pdfPath))
+        {
+            Console.WriteLine($"Error: PDF file not found at '{pdfPath}'.");
+            return;
+        }
+
+        if (!File.Exists(iconPath))
+        {
+            Console.WriteLine($"Error: Icon image file not found at '{iconPath}'.");
+            return;
+        }
+
         try
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Load the PDF and icon image into byte arrays.
+            byte[] pdfBytes = File.ReadAllBytes(pdfPath);
+            byte[] iconBytes = File.ReadAllBytes(iconPath);
 
-            // Get the first worksheet
+            // Create a new workbook and get the first worksheet.
+            Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Path to the PDF file that will be embedded as an OLE object
-            string pdfFilePath = "Report.pdf";
-
-            // Ensure the PDF file exists before proceeding
-            if (!File.Exists(pdfFilePath))
-            {
-                Console.WriteLine($"File not found: {pdfFilePath}");
-                return;
-            }
-
-            // Read the PDF file into a byte array (required by the Add method)
-            byte[] pdfData = File.ReadAllBytes(pdfFilePath);
-
-            // Add the OLE object to the worksheet.
-            // Parameters: upper left row, upper left column, height (pixels), width (pixels), file data, icon caption
-            int oleIndex = sheet.OleObjects.Add(1, 1, 100, 100, pdfData, "Report");
-
-            // Retrieve the added OleObject
+            // Add an OLE object to the worksheet using the icon image.
+            // Parameters: upperLeftRow, upperLeftColumn, width (pixels), height (pixels), image data.
+            int oleIndex = sheet.OleObjects.Add(2, 2, 100, 100, iconBytes);
             OleObject oleObject = sheet.OleObjects[oleIndex];
 
-            // If the API version supports it, display the OLE object as an icon.
-            // Uncomment the following line if IsObjectIcon is available in your Aspose.Cells version.
-            // oleObject.IsObjectIcon = true;
+            // Embed the PDF data.
+            oleObject.ObjectData = pdfBytes;
 
-            // Prepare output path
-            string outputPath = "WorkbookWithPdfOle.xlsx";
+            // Set the file format type to PDF.
+            oleObject.FileFormatType = FileFormatType.Pdf;
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+            // Display the OLE object as an icon.
+            oleObject.DisplayAsIcon = true;
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            // Set the caption (label) that appears under the icon.
+            oleObject.Label = "Report";
+
+            // Optional: set the ProgID for PDF files (helps Excel choose the correct application).
+            oleObject.ProgID = "AcroExch.Document.DC";
+
+            // Optional: set the full path of the icon image (used by Excel when the file is opened).
+            oleObject.ImageSourceFullName = iconPath;
+
+            // Save the workbook.
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
         }
     }
 }

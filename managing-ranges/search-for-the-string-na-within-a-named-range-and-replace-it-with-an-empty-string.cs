@@ -1,58 +1,46 @@
-// Title: How to replace #N/A error values with blank cells in a specific named range using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# replace #N/A error in a named range | remove #N/A values from a defined name in Excel with Aspose.Cells | C# iterate over named range cells and clear error values using Aspose.Cells | search and replace #N/A in Excel workbook programmatically .NET | Aspose.Cells find and clear #N/A in a specific range
-// Tags: replace #N/A error Aspose.Cells C# | iterate named range cells Aspose.Cells | clear Excel error values programmatically | Aspose.Cells GetRange API example | save workbook after cell update Aspose.Cells
+// Title: How to replace "#N/A" error text with an empty string in a named range using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# replace #N/A error value in a named range | remove #N/A strings from specific Excel named range with Aspose.Cells | iterate over named range cells and clear #N/A using Aspose.Cells .NET | C# code to find and delete #N/A entries in a workbook named range | Aspose.Cells find exact string "#N/A" in range and set blank
+// Tags: replace #N/A in named range Aspose.Cells | clear error string in Excel range C# | Aspose.Cells iterate named range cells | set empty value for specific cell content Aspose.Cells | Excel workbook named range manipulation Aspose.Cells
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The example loads an Excel file, obtains a named range, loops through each cell in that range, replaces any cell containing the "#N/A" error string with an empty string, and then saves the workbook, handling missing files and missing named ranges gracefully.
+// The example loads an existing workbook (or creates a new one), obtains the named range "MyRange", walks through each cell in that range, and replaces any cell whose string value is exactly "#N/A" with an empty string, then saves the result to a new file.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Load workbook if the input file exists; otherwise create a new workbook
+            Workbook workbook = File.Exists(inputPath) ? new Workbook(inputPath) : new Workbook();
+
+            // Retrieve the range associated with the named range "MyRange"
+            Aspose.Cells.Range namedRange = workbook.Worksheets.GetRangeByName("MyRange");
+
+            if (namedRange != null)
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Retrieve the named range (replace "MyNamedRange" with your actual range name)
-            Name namedRange = workbook.Worksheets.Names["MyNamedRange"];
-            if (namedRange == null)
-            {
-                Console.WriteLine("Named range \"MyNamedRange\" not found.");
-                return;
-            }
-
-            // Get the actual cell range object from the named range
-            Aspose.Cells.Range range = namedRange.GetRange();
-
-            // Iterate over each cell in the range and replace "#N/A" with an empty string
-            foreach (Cell cell in range)
-            {
-                if (cell.StringValue == "#N/A")
+                // Iterate through each cell in the range
+                foreach (Cell cell in namedRange)
                 {
-                    cell.PutValue(string.Empty);
+                    // Replace exact "#N/A" string with an empty string
+                    if (cell.Type == CellValueType.IsString && cell.StringValue == "#N/A")
+                    {
+                        cell.PutValue(string.Empty);
+                    }
                 }
             }
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

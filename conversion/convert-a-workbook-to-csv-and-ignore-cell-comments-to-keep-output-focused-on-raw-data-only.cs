@@ -1,44 +1,46 @@
-// Title: Convert an Excel workbook to CSV while excluding cell comments using Aspose.Cells for .NET
-// Common Searches: how to export .xlsx to .csv without comments using Aspose.Cells C# | Aspose.Cells C# save workbook as CSV ignore cell comments | C# TxtSaveOptions ExportCellComments false example | convert Excel file to CSV with Aspose.Cells while dropping comments | Aspose.Cells .NET CSV export excluding comments from cells | save workbook as CSV in C# using Aspose.Cells TxtSaveOptions
-// Tags: Aspose.Cells TxtSaveOptions CSV conversion | C# export workbook to CSV ignoring comments | Aspose.Cells ExportCellComments property | .NET save Excel as CSV Aspose.Cells | CSV output without cell comments Aspose.Cells
+// Title: Convert an Excel workbook to CSV while excluding cell comments with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export workbook to CSV without including comments | How to save .xlsx as .csv using Aspose.Cells while ignoring cell notes | C# convert Excel file to CSV format and omit comments with TxtSaveOptions | Aspose.Cells CSV conversion ignore cell comments in .NET application | Save Excel workbook as CSV in C# and prevent comment export using Aspose.Cells
+// Tags: Aspose.Cells CSV export ignoring comments | TxtSaveOptions for CSV output in .NET | C# Excel to CSV conversion using Aspose.Cells | exclude cell comments during CSV save | SaveFormat.Csv with Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Saving;
 
-namespace AsposeCellsExamples
+// The example checks for the source .xlsx file, loads it into an Aspose.Cells Workbook, configures TxtSaveOptions with SaveFormat.Csv (comments are omitted by default), saves the workbook as a CSV file, and handles any errors, providing console feedback.
+class Program
 {
-    // Loads an XLSX workbook, configures TxtSaveOptions for CSV format (defaulting ExportCellComments to false), and saves the file as CSV, ensuring that cell comments are omitted from the output.
-    class WorkbookToCsv
+    static void Main()
     {
-        static void Main()
+        try
         {
-            try
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.csv";
+
+            // Verify that the source workbook exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                string inputPath = "input.xlsx";
-                string outputPath = "output.csv";
-
-                // Ensure the input workbook exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Configure CSV save options (using TxtSaveOptions for CSV format)
-                TxtSaveOptions saveOptions = new TxtSaveOptions(SaveFormat.Csv);
-
-                // Save the workbook as CSV
-                workbook.Save(outputPath, saveOptions);
-                Console.WriteLine($"Workbook successfully saved as CSV to '{outputPath}'.");
+                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                return;
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+
+            // Load the source workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Configure TXT save options for CSV output
+            TxtSaveOptions txtOptions = new TxtSaveOptions(SaveFormat.Csv);
+            // Note: ExportComments property is not available in the current API version.
+            // By default, comments are not exported in CSV format.
+
+            // Save the workbook as a CSV file
+            workbook.Save(outputPath, txtOptions);
+
+            Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            // Handle unexpected errors gracefully
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

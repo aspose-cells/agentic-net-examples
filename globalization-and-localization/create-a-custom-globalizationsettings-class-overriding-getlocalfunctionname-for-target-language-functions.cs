@@ -1,56 +1,65 @@
-// Title: Create a custom GlobalizationSettings class in C# to localize Excel formula function names with Aspose.Cells
-// Common Searches: C# Aspose.Cells override GetLocalFunctionName to translate Excel functions to Portuguese | How to map SUM to SOMA using custom GlobalizationSettings in Aspose.Cells | Assign custom GlobalizationSettings to a Workbook for localized formulas | Example of Excel formula localization with Aspose.Cells and custom globalization settings | Save workbook with localized function names using Aspose.Cells C# API
-// Tags: override GetLocalFunctionName Aspose.Cells | custom GlobalizationSettings C# | localize Excel formula functions Aspose.Cells | Portuguese function name mapping Aspose.Cells | assign GlobalizationSettings to Workbook
+// Title: Create a custom GlobalizationSettings class in C# to localize Excel function names with Aspose.Cells
+// Common Searches: how to localize Excel formulas to French using Aspose.Cells C# | override GetLocalFunctionName to map English functions to other languages in Aspose.Cells | custom globalization settings example for translating SUM to SOMME in Aspose.Cells | apply custom function name translation when saving workbook with Aspose.Cells .NET | C# dictionary based function name localization with Aspose.Cells GlobalizationSettings
+// Tags: custom GlobalizationSettings class Aspose.Cells | function name translation dictionary C# | localized Excel formula support Aspose.Cells | French function mapping for Excel formulas | workbook globalization settings override
 
 using System;
+using System.Collections.Generic;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// Custom globalization settings that maps English function names to localized equivalents.
+// Defines a CustomGlobalizationSettings class that inherits from GlobalizationSettings, uses a case‑insensitive dictionary to translate English Excel function names (e.g., SUM, AVERAGE) to French equivalents, overrides GetLocalFunctionName to return the localized name when available, applies the settings to a Workbook, and saves the file with formulas stored in the localized form.
+public class CustomGlobalizationSettings : GlobalizationSettings
 {
-    // Custom globalization settings that overrides function names for target language
-    // Shows how to implement a CustomGlobalizationSettings class that overrides GetLocalFunctionName to map English Excel functions (SUM, AVERAGE, MAX, MIN) to Portuguese equivalents, assign this settings object to a Workbook, add a formula using the English name, and save the file so the formula is stored with the localized function name.
-    public class CustomGlobalizationSettings : GlobalizationSettings
+    // Mapping of function names to their localized forms (example: French).
+    private readonly Dictionary<string, string> _functionMap;
+
+    public CustomGlobalizationSettings()
     {
-        // Override the method that returns the localized function name
-        public override string GetLocalFunctionName(string functionName)
+        // Initialize the dictionary with desired translations.
+        _functionMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            // Example: map English function names to Portuguese equivalents
-            // Add more mappings as needed
-            switch (functionName.ToUpperInvariant())
-            {
-                case "SUM":
-                    return "SOMA";
-                case "AVERAGE":
-                    return "MÉDIA";
-                case "MAX":
-                    return "MÁXIMO";
-                case "MIN":
-                    return "MÍNIMO";
-                default:
-                    // Fallback to the default implementation for unmapped functions
-                    return base.GetLocalFunctionName(functionName);
-            }
-        }
+            { "SUM", "SOMME" },
+            { "AVERAGE", "MOYENNE" },
+            { "MAX", "MAX" },
+            { "MIN", "MIN" }
+            // Add additional function mappings as needed.
+        };
     }
 
-    class Program
+    // Override to return the localized function name if a mapping exists.
+    public override string GetLocalFunctionName(string functionName)
     {
-        static void Main()
-        {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+        if (string.IsNullOrEmpty(functionName))
+            return functionName;
 
-            // Assign the custom globalization settings to the workbook
-            workbook.Settings.GlobalizationSettings = new CustomGlobalizationSettings();
+        if (_functionMap.TryGetValue(functionName, out string localizedName))
+            return localizedName;
 
-            // Example: add a formula using the English function name; it will be localized when saved
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue(10);
-            sheet.Cells["A2"].PutValue(20);
-            sheet.Cells["A3"].Formula = "SUM(A1:A2)";
+        // Fallback to the base implementation when no custom mapping is defined.
+        return base.GetLocalFunctionName(functionName);
+    }
+}
 
-            // Save the workbook (the formula will be stored using the localized name)
-            workbook.Save("CustomGlobalization.xlsx");
-        }
+// Example usage of the custom globalization settings.
+class Program
+{
+    static void Main()
+    {
+        // Create a new workbook.
+        Workbook workbook = new Workbook();
+
+        // Apply the custom globalization settings to the workbook.
+        workbook.Settings.GlobalizationSettings = new CustomGlobalizationSettings();
+
+        // Populate some cells.
+        Worksheet sheet = workbook.Worksheets[0];
+        sheet.Cells["A1"].PutValue(10);
+        sheet.Cells["A2"].PutValue(20);
+
+        // Use an English function name; it will be stored as the localized name defined above.
+        sheet.Cells["A3"].Formula = "SUM(A1:A2)";
+
+        // Save the workbook.
+        workbook.Save("LocalizedFormula.xlsx");
     }
 }

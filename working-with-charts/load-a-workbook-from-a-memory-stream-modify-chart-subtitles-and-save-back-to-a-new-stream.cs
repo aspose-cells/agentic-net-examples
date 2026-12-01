@@ -1,20 +1,19 @@
-// Title: Update all chart titles in an Excel workbook loaded from a Stream and save the result to a new MemoryStream using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads a Workbook from a Stream with Aspose.Cells, iterates through every worksheet and chart, makes the chart title visible, sets a specified subtitle text, and returns the modified workbook as a MemoryStream. | Generate a method that accepts an input Stream and a subtitle string, updates each chart's title in the workbook, and saves the workbook in its original format to an output MemoryStream. | Create a console example that reads an Excel file from disk, calls the subtitle‑updating method, and writes the resulting MemoryStream to a new file.
-// Common Searches: Aspose.Cells C# change chart title text for all charts in a workbook loaded from a stream | How to set chart subtitle programmatically when using a MemoryStream with Aspose.Cells | Save modified Excel workbook to MemoryStream while preserving original file format Aspose.Cells | Iterate through worksheets and charts to update titles using Aspose.Cells .NET
-// Tags: Aspose.Cells update chart titles from stream | C# modify chart subtitle memory stream | save workbook to MemoryStream preserving format Aspose.Cells | iterate worksheets charts Aspose.Cells .NET | chart title visibility Aspose.Cells API
+// Title: Update all chart titles in an Excel workbook loaded from a MemoryStream and save to a new MemoryStream using Aspose.Cells for .NET
+// Common Searches: how to programmatically change all chart titles in an Excel file using Aspose.Cells for .NET | update chart subtitle text when workbook is loaded from a MemoryStream with Aspose.Cells | save modified Excel workbook to a new MemoryStream after editing chart titles in C# | Aspose.Cells example for iterating charts and setting title visibility | C# code to load workbook from stream, modify chart titles, and export to stream
+// Tags: load workbook from stream Aspose.Cells .NET | iterate worksheets and charts Aspose.Cells | set chart title visibility Aspose.Cells | assign chart title text programmatically Aspose.Cells | save workbook to memory stream Aspose.Cells | update all chart subtitles Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// Loads an Excel workbook from a Stream, makes each chart title visible, sets a new subtitle text for all charts, and saves the updated workbook into a new MemoryStream while preserving the original file format.
-public class ChartSubtitleModifier
+// The sample loads an Excel workbook from an input stream, iterates through each worksheet and its charts, makes each chart title visible, sets a new subtitle text, and then saves the updated workbook into a new MemoryStream in XLSX format.
+public class ChartSubtitleUpdater
 {
     /// <param name="inputStream">Stream containing the original workbook.</param>
-    /// <param name="newSubtitle">The text to set as the subtitle for every chart.</param>
-    /// <returns>A MemoryStream with the updated workbook.</returns>
-    public static MemoryStream ModifyChartSubtitles(Stream inputStream, string newSubtitle)
+    /// <param name="newSubtitle">The text to set as the title for every chart.</param>
+    /// <returns>A memory stream with the updated workbook.</returns>
+    public static MemoryStream UpdateChartSubtitles(Stream inputStream, string newSubtitle)
     {
         try
         {
@@ -24,16 +23,11 @@ public class ChartSubtitleModifier
             // Iterate through all worksheets.
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Iterate through all charts in the worksheet.
+                // Iterate through all charts on the worksheet.
                 foreach (Chart chart in sheet.Charts)
                 {
-                    // Ensure the title is visible.
-                    if (!chart.Title.IsVisible)
-                    {
-                        chart.Title.IsVisible = true;
-                    }
-
-                    // Set the new subtitle text (using the title text property as Aspose.Cells does not expose a separate subtitle object).
+                    // Ensure the title is visible and set its text.
+                    chart.Title.IsVisible = true;
                     chart.Title.Text = newSubtitle;
                 }
             }
@@ -41,45 +35,43 @@ public class ChartSubtitleModifier
             // Save the modified workbook into a memory stream.
             MemoryStream outputStream = new MemoryStream();
             workbook.Save(outputStream, SaveFormat.Xlsx);
-            outputStream.Position = 0;
+            outputStream.Position = 0; // Reset for reading.
+
             return outputStream;
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error modifying chart subtitles: {ex.Message}");
+            Console.WriteLine($"Error updating chart subtitles: {ex.Message}");
             throw;
         }
     }
 
-    // Entry point for the console application.
+    // Entry point for demonstration / testing.
     public static void Main(string[] args)
     {
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
+        string subtitleText = "Updated Subtitle";
+
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Input file not found: {inputPath}");
+            return;
+        }
+
         try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            if (!File.Exists(inputPath))
+            using (FileStream inputStream = File.OpenRead(inputPath))
+            using (MemoryStream updatedStream = UpdateChartSubtitles(inputStream, subtitleText))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Write the updated workbook to disk.
+                File.WriteAllBytes(outputPath, updatedStream.ToArray());
+                Console.WriteLine($"Workbook saved with updated subtitles to: {outputPath}");
             }
-
-            using (FileStream inputFs = File.OpenRead(inputPath))
-            {
-                MemoryStream modifiedStream = ModifyChartSubtitles(inputFs, "New Subtitle");
-
-                using (FileStream outputFs = File.Create(outputPath))
-                {
-                    modifiedStream.CopyTo(outputFs);
-                }
-            }
-
-            Console.WriteLine($"Chart subtitles updated and saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Unhandled error: {ex.Message}");
+            Console.WriteLine($"Processing failed: {ex.Message}");
         }
     }
 }

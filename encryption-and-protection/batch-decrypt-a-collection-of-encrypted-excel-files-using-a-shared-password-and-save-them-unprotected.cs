@@ -1,86 +1,78 @@
-// Title: Decrypt multiple password‑protected Excel files in a folder using Aspose.Cells for .NET
-// Common Searches: C# code to decrypt all encrypted .xlsx files in a directory with Aspose.Cells | How to remove workbook password from a batch of Excel files using Aspose.Cells | Programmatically open password‑protected Excel workbooks and save them unprotected in .NET | Bulk decrypt Excel files with a shared password using Aspose.Cells LoadOptions | Decrypt a folder of protected Excel spreadsheets with a single password in C#
-// Tags: batch workbook decryption Aspose.Cells | load encrypted Excel with password .NET | remove workbook password Aspose.Cells | save unprotected xlsx Aspose.Cells | process multiple Excel files C#
+// Title: Batch decrypt multiple encrypted .xlsx workbooks using a shared password with Aspose.Cells for .NET (C#)
+// Common Searches: C# code to decrypt all password‑protected Excel files in a folder using Aspose.Cells | How to remove workbook encryption from many .xlsx files with a single password in .NET | Aspose.Cells example for loading encrypted Excel workbook and saving it unprotected | Automate batch decryption of encrypted Excel spreadsheets using a shared password | Process a directory of protected .xlsx files and output decrypted copies with Aspose.Cells
+// Tags: batch decrypt xlsx Aspose.Cells | load encrypted workbook with password C# | remove workbook password Aspose.Cells | save unprotected Excel file C# | process multiple Excel files Aspose.Cells
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The ExcelBatchDecryptor class iterates over .xls, .xlsx, and .xlsm files in a specified input folder, opens each workbook with a shared password via Aspose.Cells LoadOptions, clears any workbook‑level password, and saves the unprotected copy to an output folder.
-class ExcelBatchDecryptor
+namespace ExcelBatchProcessing
 {
-    /// <param name="inputFolder">Folder containing encrypted Excel files.</param>
-    /// <param name="outputFolder">Folder where decrypted files will be saved.</param>
-    /// <param name="password">Shared password used to open the encrypted files.</param>
-    public static void DecryptFolder(string inputFolder, string outputFolder, string password)
+    // The program enumerates .xlsx files in a source folder, loads each encrypted workbook with a shared password via Aspose.Cells LoadOptions, clears the workbook's password, and saves the decrypted version to a target folder with a '_decrypted.xlsx' suffix.
+    class BatchDecryptExcel
     {
-        // Verify input folder exists
-        if (!Directory.Exists(inputFolder))
+        static void Main()
         {
-            Console.WriteLine($"Input folder does not exist: {inputFolder}");
-            return;
-        }
+            // Shared password for all encrypted Excel files
+            const string sharedPassword = "YourSharedPassword";
 
-        // Ensure output directory exists
-        if (!Directory.Exists(outputFolder))
-            Directory.CreateDirectory(outputFolder);
+            // Folder containing the encrypted Excel files
+            string sourceFolder = @"C:\EncryptedExcels";
 
-        // Get all Excel files (xls, xlsx, xlsm) in the input folder
-        string[] files = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
-        foreach (string filePath in files)
-        {
-            string extension = Path.GetExtension(filePath).ToLowerInvariant();
-            if (extension != ".xls" && extension != ".xlsx" && extension != ".xlsm")
-                continue; // Skip non‑Excel files
+            // Folder to save the decrypted (unprotected) Excel files
+            string targetFolder = @"C:\DecryptedExcels";
 
-            // Verify the file still exists before processing
-            if (!File.Exists(filePath))
+            // Verify source folder exists
+            if (!Directory.Exists(sourceFolder))
             {
-                Console.WriteLine($"File not found (skipped): {filePath}");
-                continue;
+                Console.WriteLine($"Source folder not found: {sourceFolder}");
+                return;
             }
 
-            try
+            // Ensure the target folder exists
+            Directory.CreateDirectory(targetFolder);
+
+            // Get all Excel files in the source folder
+            IEnumerable<string> encryptedFiles = Directory.EnumerateFiles(sourceFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
+
+            foreach (string encryptedFilePath in encryptedFiles)
             {
-                // Load the workbook with the provided password
-                LoadOptions loadOptions = new LoadOptions(LoadFormat.Auto)
+                try
                 {
-                    Password = password
-                };
-                Workbook workbook = new Workbook(filePath, loadOptions);
+                    // Verify the file still exists before loading
+                    if (!File.Exists(encryptedFilePath))
+                    {
+                        Console.WriteLine($"File not found (skipped): {encryptedFilePath}");
+                        continue;
+                    }
 
-                // Remove any workbook-level password (if set)
-                workbook.Settings.Password = null;
+                    // Load the encrypted workbook using the shared password
+                    LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+                    {
+                        Password = sharedPassword
+                    };
+                    Workbook workbook = new Workbook(encryptedFilePath, loadOptions);
 
-                // Build output file path (same name, different folder)
-                string outputPath = Path.Combine(outputFolder, Path.GetFileName(filePath));
+                    // Remove workbook-level encryption
+                    workbook.Settings.Password = null;
 
-                // Save the workbook without any password (unprotected)
-                workbook.Save(outputPath);
-                Console.WriteLine($"Decrypted: {Path.GetFileName(filePath)}");
+                    // Build the output file path
+                    string fileName = Path.GetFileNameWithoutExtension(encryptedFilePath);
+                    string decryptedFilePath = Path.Combine(targetFolder, $"{fileName}_decrypted.xlsx");
+
+                    // Save the workbook without any password (unprotected)
+                    workbook.Save(decryptedFilePath, SaveFormat.Xlsx);
+
+                    Console.WriteLine($"Decrypted and saved: {decryptedFilePath}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error processing file '{encryptedFilePath}': {ex.Message}");
+                }
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
-            }
-        }
-    }
 
-    // Example usage
-    static void Main()
-    {
-        string inputFolder = @"C:\EncryptedExcels";
-        string outputFolder = @"C:\DecryptedExcels";
-        string sharedPassword = "MySecretPassword";
-
-        try
-        {
-            DecryptFolder(inputFolder, outputFolder, sharedPassword);
-            Console.WriteLine("Decryption completed.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            Console.WriteLine("Batch decryption completed.");
         }
     }
 }

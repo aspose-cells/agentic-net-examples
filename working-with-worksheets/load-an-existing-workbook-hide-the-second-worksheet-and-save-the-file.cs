@@ -1,12 +1,11 @@
-// Title: Hide the second worksheet of an existing Excel workbook and save the changes using Aspose.Cells for .NET (C#)
-// AI Prompts: Load an .xlsx file with Aspose.Cells, set the worksheet at index 1 to hidden by changing its IsVisible property, and save the workbook to a new file. | Write C# code that opens a workbook, hides the second sheet using Aspose.Cells, and writes the result as output.xlsx.
-// Common Searches: Aspose.Cells C# hide worksheet at index 1 and save workbook | How to set a specific sheet to hidden in an existing Excel file using Aspose.Cells .NET | C# example for hiding the second sheet in an Excel workbook with Aspose.Cells | Change worksheet visibility to hidden without opening Excel using Aspose.Cells | Save workbook after modifying sheet visibility with Aspose.Cells for .NET
-// Tags: worksheet IsVisible false Aspose.Cells | hide specific sheet .NET Aspose.Cells | modify workbook sheet visibility C# | save workbook after sheet hide Aspose.Cells | second worksheet hidden Aspose.Cells example
+// Title: Hide the second worksheet in an existing Excel workbook and save the file with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells hide specific worksheet and save workbook | How to make the second sheet invisible in an Excel file using Aspose.Cells | Aspose.Cells set worksheet visibility to hidden programmatically in .NET | Save a workbook after changing worksheet visibility with Aspose.Cells C# | Hide a worksheet by index using Aspose.Cells for .NET
+// Tags: hide worksheet Aspose.Cells | worksheet visibility C# | modify worksheet visibility Aspose.Cells | save workbook after changes Aspose.Cells | Excel sheet hidden by index .NET
 
 using Aspose.Cells;
 using System;
 
-// // Loads 'input.xlsx', hides the second worksheet by setting IsVisible = false, and saves the updated workbook as 'output.xlsx' using Aspose.Cells.
+// Loads 'input.xlsx', hides the second worksheet (index 1) by setting its visibility to hidden, and saves the updated workbook as 'output.xlsx' using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
@@ -14,9 +13,9 @@ class Program
         // Load the existing workbook from file
         Workbook workbook = new Workbook("input.xlsx");
 
-        // Access the second worksheet (index 1) and hide it
+        // Hide the second worksheet (index 1, zero‑based)
         Worksheet secondSheet = workbook.Worksheets[1];
-        secondSheet.IsVisible = false; // Alternatively: secondSheet.Visibility = VisibilityType.Hidden;
+        secondSheet.IsVisible = false;   // Alternatively: secondSheet.Visibility = VisibilityType.Hidden;
 
         // Save the modified workbook to a new file
         workbook.Save("output.xlsx");

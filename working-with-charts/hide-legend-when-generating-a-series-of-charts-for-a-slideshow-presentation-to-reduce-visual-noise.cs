@@ -1,64 +1,108 @@
-// Title: Generate three column charts without legends in an Excel workbook using Aspose.Cells for .NET
-// AI Prompts: Create three column charts on a worksheet, assign each a title, hide the legend, and save the file with Aspose.Cells in C#. | Iterate to add column charts, bind data ranges, set ShowLegend = false, and export as XLSX using Aspose.Cells.
-// Common Searches: how to hide chart legends when creating multiple charts with Aspose.Cells C# | aspnet generate series of column charts in one sheet using Aspose.Cells | c# loop to add charts to Excel workbook with Aspose.Cells | remove legend from Aspose.Cells chart programmatically | create slideshow-ready charts in Excel with Aspose.Cells .NET
-// Tags: Aspose.Cells hide chart legend | Aspose.Cells create multiple column charts | Aspose.Cells chart loop generation | Aspose.Cells set chart title C# | Aspose.Cells save workbook with charts XLSX
+// Title: How to hide legends in Aspose.Cells generated Column, Line, and Pie charts and save each as PNG using C#
+// Common Searches: C# Aspose.Cells hide chart legend before exporting to PNG | Generate column, line and pie charts without legends using Aspose.Cells .NET | Export multiple Aspose.Cells charts as PNG images for a slideshow in C# | Aspose.Cells ShowLegend property example in C# | Programmatically create chart series and hide legend with Aspose.Cells
+// Tags: Aspose.Cells chart ShowLegend false C# | Aspose.Cells export chart to PNG C# | Aspose.Cells generate column line pie charts C# | Aspose.Cells set chart data source C# | Aspose.Cells create multiple charts programmatically
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
 
-// The program creates a new workbook, fills sample data, loops to add three column charts each with a title, disables their legends, and saves the workbook as ChartsPresentation.xlsx.
-class Program
+namespace HideLegendInCharts
 {
-    static void Main()
+    // The sample creates a workbook, fills it with sample data, adds Column, Line and Pie charts, disables their legends via ShowLegend = false, assigns titles, exports each chart as a PNG image, and finally saves the workbook as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Get the first worksheet and name it
-            Worksheet dataSheet = workbook.Worksheets[0];
-            dataSheet.Name = "Data";
-
-            // Populate sample data for the charts
-            dataSheet.Cells["A1"].PutValue("Category");
-            dataSheet.Cells["B1"].PutValue("Series 1");
-            dataSheet.Cells["C1"].PutValue("Series 2");
-            dataSheet.Cells["A2"].PutValue("A");
-            dataSheet.Cells["A3"].PutValue("B");
-            dataSheet.Cells["A4"].PutValue("C");
-            dataSheet.Cells["B2"].PutValue(10);
-            dataSheet.Cells["B3"].PutValue(20);
-            dataSheet.Cells["B4"].PutValue(30);
-            dataSheet.Cells["C2"].PutValue(15);
-            dataSheet.Cells["C3"].PutValue(25);
-            dataSheet.Cells["C4"].PutValue(35);
-
-            // Generate a series of charts (e.g., three charts) for a slideshow
-            for (int i = 0; i < 3; i++)
+            try
             {
-                // Add a new column chart positioned vertically with spacing between charts
-                int chartIndex = dataSheet.Charts.Add(ChartType.Column, 5 + i * 15, 0, 20 + i * 15, 7);
-                Chart chart = dataSheet.Charts[chartIndex];
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // Set a descriptive title for each chart
-                chart.Title.Text = $"Chart {i + 1}";
+                // Populate sample data for the charts
+                // Columns: Category (A), Series1 (B), Series2 (C), Series3 (D)
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Series 1");
+                sheet.Cells["C1"].PutValue("Series 2");
+                sheet.Cells["D1"].PutValue("Series 3");
 
-                // Add data series (values) and categories to the chart
-                chart.NSeries.Add("B2:C4", true);
-                chart.NSeries.CategoryData = "A2:A4";
+                string[] categories = { "Jan", "Feb", "Mar", "Apr", "May", "Jun" };
+                Random rnd = new Random();
 
-                // Hide the legend to reduce visual noise in the slideshow
-                chart.ShowLegend = false;
+                for (int i = 0; i < categories.Length; i++)
+                {
+                    int row = i + 2; // Data starts at row 2
+                    sheet.Cells[row, 0].PutValue(categories[i]);               // Column A
+                    sheet.Cells[row, 1].PutValue(rnd.Next(10, 100));           // Column B
+                    sheet.Cells[row, 2].PutValue(rnd.Next(10, 100));           // Column C
+                    sheet.Cells[row, 3].PutValue(rnd.Next(10, 100));           // Column D
+                }
+
+                // Define chart types to generate a series of charts for a slideshow
+                ChartType[] chartTypes = new ChartType[]
+                {
+                    ChartType.Column,
+                    ChartType.Line,
+                    ChartType.Pie
+                };
+
+                // Directory to store exported chart images
+                string outputDir = Path.Combine(Environment.CurrentDirectory, "ChartImages");
+                Directory.CreateDirectory(outputDir);
+
+                // Loop to create each chart, hide its legend, and export as image
+                for (int i = 0; i < chartTypes.Length; i++)
+                {
+                    // Position each chart below the previous one to avoid overlap in the worksheet
+                    int upperRow = 2 + i * 20; // Adjust as needed
+                    int lowerRow = upperRow + 15;
+
+                    int chartIndex = sheet.Charts.Add(chartTypes[i], upperRow, 0, lowerRow, 8);
+                    Chart chart = sheet.Charts[chartIndex];
+
+                    // Set data source for the chart
+                    // For Pie chart we only need one series; for others we use all three series
+                    if (chartTypes[i] == ChartType.Pie)
+                    {
+                        chart.NSeries.Add("B2:B7", true);
+                        chart.NSeries.CategoryData = "A2:A7";
+                    }
+                    else
+                    {
+                        chart.NSeries.Add("B2:D7", true);
+                        chart.NSeries.CategoryData = "A2:A7";
+                    }
+
+                    // Common chart customizations
+                    chart.Title.Text = $"{chartTypes[i]} Chart";
+                    chart.Title.Font.IsBold = true;
+                    chart.Title.Font.Size = 12;
+
+                    // Hide the legend to reduce visual noise in a slideshow
+                    chart.ShowLegend = false;
+
+                    // Save each chart as a separate PNG image
+                    string imagePath = Path.Combine(outputDir, $"Chart_{i + 1}_{chartTypes[i]}.png");
+                    chart.ToImage(imagePath, ImageType.Png);
+
+                    Console.WriteLine($"Created {chartTypes[i]} chart and saved image to: {imagePath}");
+                }
+
+                // Save the workbook containing all charts
+                string workbookPath = Path.Combine(Environment.CurrentDirectory, "ChartsWorkbook.xlsx");
+                workbook.Save(workbookPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to: {workbookPath}");
+
+                Console.WriteLine("All charts generated with legends hidden. Press any key to exit.");
+                Console.ReadKey();
             }
-
-            // Save the workbook containing the charts
-            workbook.Save("ChartsPresentation.xlsx", SaveFormat.Xlsx);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

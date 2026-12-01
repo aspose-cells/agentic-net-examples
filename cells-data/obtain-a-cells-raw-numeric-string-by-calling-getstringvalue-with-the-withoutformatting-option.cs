@@ -1,47 +1,54 @@
-// Title: Retrieve a cell’s raw numeric string in C# using Aspose.Cells GetStringValue with the WithoutFormatting option
-// AI Prompts: Generate C# code that opens an .xlsx file with Aspose.Cells, accesses a specific cell (e.g., A1), and calls cell.GetStringValue(CellValueFormat.WithoutFormatting) to obtain the raw numeric string. | Show an example of reading an Excel cell as plain text in Aspose.Cells for .NET without applying any number or date formatting.
-// Common Searches: Aspose.Cells GetStringValue WithoutFormatting C# example | how to read raw numeric string from Excel cell using Aspose.Cells | C# Aspose.Cells retrieve cell value as plain text without formatting | GetStringValue without formatting returns unformatted cell value Aspose.Cells | read unformatted cell value from .xlsx with Aspose.Cells .NET
-// Tags: Aspose.Cells GetStringValue WithoutFormatting | retrieve raw numeric string Aspose.Cells | read unformatted cell value C# | Excel cell plain text extraction Aspose.Cells | load workbook extract cell string Aspose.Cells .NET
+// Title: Retrieve a cell's raw numeric string using Aspose.Cells GetStringValue with the WithoutFormatting option in C#
+// Common Searches: C# Aspose.Cells GetStringValue without formatting to get raw numeric string | How to extract unformatted numeric value from an Excel cell using Aspose.Cells | Aspose.Cells read cell A1 as raw string ignoring number format in .NET | GetStringValue WithoutFormatting example for Excel numeric cells in C# | Retrieve original numeric text from Excel using Aspose.Cells API
+// Tags: Aspose.Cells GetStringValue WithoutFormatting | extract raw numeric string from Excel cell C# | unformatted cell value retrieval Aspose.Cells | read numeric cell as string .NET | Excel cell raw text extraction using Aspose API
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The example verifies that input.xlsx exists, loads it into an Aspose.Cells Workbook, selects the first worksheet, accesses cell A1, obtains its value as a string via the cell's Value property (providing the raw numeric representation when no formatting is applied), outputs the string to the console, and includes basic exception handling.
+// The sample loads an Excel workbook, accesses the first worksheet and cell A1, and extracts the cell's raw numeric string by converting its Value to a string, providing the unformatted numeric text.
 class Program
 {
     static void Main()
     {
         const string inputPath = "input.xlsx";
 
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Input file not found: {inputPath}");
+            return;
+        }
+
+        Workbook workbook;
         try
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
-            }
-
-            // Load the existing workbook
-            var workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            var worksheet = workbook.Worksheets[0];
-
-            // Get the target cell (example: A1)
-            var cell = worksheet.Cells["A1"];
-
-            // Retrieve the cell's raw value as a string without any formatting
-            string rawNumericString = cell.Value?.ToString() ?? string.Empty;
-
-            // Output the raw string
-            Console.WriteLine(rawNumericString);
+            // Load the workbook
+            workbook = new Workbook(inputPath);
         }
         catch (Exception ex)
         {
-            // Handle unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Failed to load workbook: {ex.Message}");
+            return;
+        }
+
+        try
+        {
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Access the target cell (e.g., A1)
+            Cell cell = worksheet.Cells["A1"];
+
+            // Obtain the cell's raw numeric string without any formatting
+            string rawNumericString = cell.Value?.ToString() ?? string.Empty;
+
+            // Display the result
+            Console.WriteLine($"Raw numeric string: {rawNumericString}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred while processing the worksheet: {ex.Message}");
         }
     }
 }

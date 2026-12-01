@@ -1,65 +1,72 @@
-// Title: How to apply a custom currency number format to the data labels of the first chart series using Aspose.Cells for .NET (C#)
-// AI Prompts: Use Aspose.Cells to set series.DataLabels.NumberFormat to "$#,##0.00" for the first chart series in a workbook. | Programmatically format chart data labels as currency in C# with Aspose.Cells by modifying the NumberFormat property of the series' DataLabels. | Apply a custom currency pattern to all data labels of the first series in an Excel chart using the Aspose.Cells API.
-// Common Searches: Aspose.Cells C# set currency format for chart series data labels | How to change number format of data labels in the first series of an Excel chart using Aspose.Cells | Apply custom number format to chart data labels in a .NET workbook
-// Tags: Aspose.Cells chart series data label number format | C# currency number format for Excel chart data labels | apply custom number format to chart series Aspose.Cells | first series data label formatting .NET | Excel chart data label currency pattern Aspose.Cells
+// Title: Set a custom currency number format for data labels in the first series of an Excel chart using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set currency number format for chart data labels | How to apply a custom number format to the first series data labels in an Excel chart using Aspose.Cells | C# code to format chart series data labels as $#,##0.00 with Aspose.Cells | Changing data label format to currency in Aspose.Cells chart series | Apply custom number format to Excel chart data labels with Aspose.Cells .NET
+// Tags: chart series data label currency formatting Aspose.Cells | set data label number format C# Aspose.Cells | first series data label formatting Aspose.Cells | Aspose.Cells chart data label number format customization | apply currency pattern to Excel chart data labels with Aspose.Cells
 
-using Aspose.Cells;
-using Aspose.Cells.Charts;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Charts;
 
-// Loads an Excel workbook, accesses the first worksheet's first chart, sets the NumberFormat of the first series' data labels to the currency pattern "$#,##0.00", and saves the modified workbook.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an existing workbook, verifies that the first worksheet contains a chart with at least one series, enables data labels for the first series, assigns the currency pattern "$#,##0.00" to the data labels' NumberFormat property, and saves the modified workbook.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-        try
-        {
-            // Load the workbook that contains a chart
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one chart
-            if (sheet.Charts.Count > 0)
+            try
             {
-                // Access the first chart
-                Chart chart = sheet.Charts[0];
+                // Verify that the input workbook exists
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                    return;
+                }
+
+                // Load the existing workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Get the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Ensure the worksheet contains at least one chart
+                if (worksheet.Charts.Count == 0)
+                {
+                    Console.WriteLine("Error: No charts found in the first worksheet.");
+                    return;
+                }
+
+                // Get the first chart on the worksheet
+                Chart chart = worksheet.Charts[0];
 
                 // Ensure the chart has at least one series
-                if (chart.NSeries.Count > 0)
+                if (chart.NSeries.Count == 0)
                 {
-                    // Get the first series
-                    Series series = chart.NSeries[0];
-
-                    // The following properties are available in newer Aspose.Cells versions.
-                    // If they are not present in the referenced version, they are omitted.
-                    // series.IsShowValue = true;
-                    // series.DataLabels.IsValueShown = true;
-
-                    // Apply a custom currency number format to the data labels of this series
-                    series.DataLabels.NumberFormat = "$#,##0.00";
+                    Console.WriteLine("Error: The chart does not contain any series.");
+                    return;
                 }
-            }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Get the first series of the chart
+                var series = chart.NSeries[0];
+
+                // Ensure data labels are displayed
+                series.DataLabels.ShowValue = true;
+
+                // Apply a custom currency number format to all data labels in this series
+                series.DataLabels.NumberFormat = "$#,##0.00";
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Catch any unexpected errors
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

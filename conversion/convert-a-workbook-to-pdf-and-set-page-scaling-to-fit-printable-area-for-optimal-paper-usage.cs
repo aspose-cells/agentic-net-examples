@@ -1,28 +1,69 @@
-// Title: Convert an Excel workbook to PDF with page scaling to fit the printable area using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# export Excel to PDF with FitToPagesWide set to 1 | How to fit worksheet content to one page width when saving as PDF in Aspose.Cells | C# code to set page setup for PDF conversion to use printable area in Aspose.Cells | Scale Excel sheets to printable area before PDF generation with Aspose.Cells .NET | Adjust page scaling for PDF output of multiple worksheets using Aspose.Cells
-// Tags: Aspose.Cells PDF export page scaling | FitToPagesWide property Excel to PDF | set printable area before PDF save Aspose.Cells | C# workbook conversion to PDF with page setup | scale worksheets to single page width Aspose.Cells
+// Title: Convert an Excel workbook to PDF with fit‑to‑page scaling in C# using Aspose.Cells
+// Common Searches: c# aspnet convert excel file to pdf with fit to page width using Aspose.Cells | set worksheet page setup to fit one page wide before exporting to PDF with Aspose.Cells | Aspose.Cells PDF export fit to printable area example in C# | how to use FitToPagesWide and FitToPagesTall in Aspose.Cells when saving as PDF | generate PDF from Excel with optimal paper usage Aspose.Cells C#
+// Tags: Aspose.Cells PDF export with page scaling | FitToPagesWide worksheet scaling Aspose.Cells | Excel to PDF conversion C# Aspose.Cells | page setup fit-to-page before PDF save | optimize PDF paper usage Aspose.Cells
 
 using Aspose.Cells;
 using System;
+using System.IO;
 
-// The example loads an Excel workbook, configures each worksheet's PageSetup to fit one page wide (FitToPagesWide = 1) while allowing automatic height (FitToPagesTall = 0), and then saves the workbook as a PDF, ensuring the content uses the printable area efficiently.
+// The sample loads an existing Excel workbook (or creates a simple one if missing), configures each worksheet's PageSetup to fit the content to one page wide while allowing the height to adjust automatically, and then saves the workbook as a PDF using Aspose.Cells, ensuring optimal paper usage.
 class Program
 {
     static void Main()
     {
-        // Load the source workbook
-        Workbook workbook = new Workbook("input.xlsx");
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.pdf";
 
-        // Configure each worksheet to fit the printable area on a single page width
+        Workbook workbook = null;
+
+        // Ensure the input file exists; create a simple workbook if it does not.
+        if (File.Exists(inputPath))
+        {
+            try
+            {
+                workbook = new Workbook(inputPath);
+            }
+            catch (CellsException ex)
+            {
+                Console.WriteLine($"Failed to load workbook '{inputPath}': {ex.Message}");
+                return;
+            }
+        }
+        else
+        {
+            try
+            {
+                workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Sheet1";
+                sheet.Cells["A1"].PutValue("Sample data");
+                workbook.Save(inputPath);
+                Console.WriteLine($"Created sample workbook '{inputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error creating sample workbook: {ex.Message}");
+                return;
+            }
+        }
+
+        // Apply page setup to fit each worksheet to a single page width.
         foreach (Worksheet sheet in workbook.Worksheets)
         {
             PageSetup pageSetup = sheet.PageSetup;
-            // Fit to 1 page wide; 0 for tall means auto‑fit to the required number of pages
-            pageSetup.FitToPagesWide = 1;
-            pageSetup.FitToPagesTall = 0;
+            pageSetup.FitToPagesWide = 1;   // Fit to one page wide
+            pageSetup.FitToPagesTall = 0;   // Auto-adjust height
         }
 
-        // Save the workbook as a PDF with the scaling applied
-        workbook.Save("output.pdf", SaveFormat.Pdf);
+        // Save the workbook as PDF.
+        try
+        {
+            workbook.Save(outputPath, SaveFormat.Pdf);
+            Console.WriteLine($"Workbook saved as PDF to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error saving PDF: {ex.Message}");
+        }
     }
 }

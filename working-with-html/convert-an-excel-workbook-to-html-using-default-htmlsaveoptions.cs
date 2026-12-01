@@ -1,21 +1,22 @@
-// Title: Save an Excel workbook as HTML using Aspose.Cells default HtmlSaveOptions in C#
-// AI Prompts: Generate C# code that loads an .xlsx file with Aspose.Cells and calls Workbook.Save with SaveFormat.Html to produce an HTML file using the library's default options. | Show a minimal example of exporting a Workbook to HTML in C# without configuring any HtmlSaveOptions.
-// Common Searches: aspnet convert xlsx to html with Aspose.Cells default settings | c# Aspose.Cells export workbook to html without custom options | how to use Workbook.Save to generate html from excel in C#
-// Tags: Aspose.Cells save workbook as HTML C# | default HtmlSaveOptions export Excel to HTML | Workbook.Save with SaveFormat.Html example | convert .xlsx to .html using Aspose.Cells
+// Title: Convert an Excel workbook to HTML with default HtmlSaveOptions in C# using Aspose.Cells
+// Common Searches: Aspose.Cells C# export Excel to HTML using default settings | How to save .xlsx as .html with Aspose.Cells without custom options | C# code to convert workbook to HTML using Aspose.Cells HtmlSaveOptions | Default HTML conversion of an Excel file in Aspose.Cells C# example | Save Excel workbook as HTML file with Aspose.Cells library
+// Tags: Aspose.Cells HTML conversion C# | default HtmlSaveOptions export | Excel workbook to HTML save | C# Aspose.Cells save as HTML | export .xlsx to .html using Aspose
 
-using System;
 using Aspose.Cells;
+using Aspose.Cells.Saving;
 
-// The code loads 'input.xlsx' into an Aspose.Cells Workbook and saves it as 'output.html' by invoking Workbook.Save with SaveFormat.Html, which applies the default HtmlSaveOptions automatically.
+// Loads an Excel workbook from "input.xlsx", creates a default HtmlSaveOptions instance, and saves the workbook as "output.html" using Aspose.Cells.
 class Program
 {
     static void Main()
     {
-        // Load the Excel workbook from a file (replace with your actual file path)
+        // Load the Excel workbook from a file
         Workbook workbook = new Workbook("input.xlsx");
 
-        // Save the workbook as HTML using the default HtmlSaveOptions
-        // The Save method automatically applies default options when only format is specified
-        workbook.Save("output.html", SaveFormat.Html);
+        // Initialize default HTML save options
+        HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
+
+        // Save the workbook as an HTML file using the default options
+        workbook.Save("output.html", htmlOptions);
     }
 }

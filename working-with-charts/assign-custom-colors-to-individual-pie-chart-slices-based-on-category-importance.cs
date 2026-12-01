@@ -1,59 +1,73 @@
-// Title: Assign custom colors to each slice of a pie chart using Aspose.Cells for .NET
-// AI Prompts: Create a workbook, add a pie chart, enable IsColorVaried, and set a distinct ForegroundColor for each point from a Color array in C#. | Generate an Excel file with a pie chart where slice colors are mapped to importance levels by assigning colors to chart.NSeries[0].Points. | Show how to programmatically customize individual pie slice colors in Aspose.Cells without relying on the default palette.
-// Common Searches: Aspose.Cells set individual slice colors in a pie chart C# | C# how to use IsColorVaried for pie chart series in Aspose.Cells | assign custom foreground colors to chart points Aspose.Cells .NET example | change pie chart slice colors based on data importance using Aspose.Cells | create Excel pie chart with specific colors for each category Aspose.Cells
-// Tags: pie chart custom slice colors Aspose.Cells | IsColorVaried property C# chart | assign point foreground color Aspose.Cells | Excel pie chart color mapping .NET | generate colored pie chart workbook Aspose | color variation per data point Aspose.Cells
+// Title: How to assign custom colors to individual pie chart slices based on value thresholds using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set pie chart slice color based on cell value | programmatically change pie chart segment colors in Excel with Aspose.Cells | conditional coloring of pie chart slices using value thresholds in C# | apply custom foreground colors to chart points in Aspose.Cells .NET | C# example for value‑driven pie chart slice styling with Aspose.Cells
+// Tags: pie chart slice conditional coloring Aspose.Cells | chart point foreground color .NET | value based slice color mapping Excel Aspose | customize pie chart colors programmatically C# | Aspose.Cells chart series point styling | apply conditional formatting to chart slices C#
 
 using System;
 using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example creates a new workbook, fills category data, adds a pie chart, enables varied colors for the series, and applies a predefined Red‑Orange‑Green‑Blue color array to each slice before saving the file as PieChartCustomColors.xlsx.
-class Program
+// The sample creates a workbook, writes category names and numeric values, adds a pie chart, and then iterates through each data point to set the slice's foreground color (Red, Orange, or Green) according to defined value thresholds before saving the file as an XLSX workbook.
+class PieChartCustomColors
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and get the first worksheet
+            // Create a new workbook.
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate data: categories and their corresponding values
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-
-            string[] categories = { "A", "B", "C", "D" };
-            double[] values = { 30, 20, 25, 25 };
+            // Populate data: categories in column A and values in column B.
+            string[] categories = { "Category A", "Category B", "Category C", "Category D" };
+            double[] values = { 30, 20, 10, 40 };
 
             for (int i = 0; i < categories.Length; i++)
             {
-                sheet.Cells[i + 1, 0].PutValue(categories[i]); // Column A
-                sheet.Cells[i + 1, 1].PutValue(values[i]);    // Column B
+                // Category names.
+                sheet.Cells[i + 1, 0].PutValue(categories[i]);
+                // Corresponding values.
+                sheet.Cells[i + 1, 1].PutValue(values[i]);
             }
 
-            // Add a pie chart to the worksheet
-            // Parameters: chart type, upper-left row, upper-left column, lower-right row, lower-right column
-            int chartIndex = sheet.Charts.Add(ChartType.Pie, 5, 0, 25, 7);
+            // Add a pie chart to the worksheet.
+            int chartIndex = sheet.Charts.Add(ChartType.Pie, 5, 0, 20, 7);
             Chart chart = sheet.Charts[chartIndex];
 
-            // Set the data range for the series (values)
+            // Set the data range for the series (values) and categories.
             chart.NSeries.Add("B2:B5", true);
+            chart.NSeries.CategoryData = "A2:A5";
 
-            // Allow each slice to have its own color
-            chart.NSeries[0].IsColorVaried = true;
-
-            // Define custom colors for each slice based on importance
-            Color[] sliceColors = { Color.Red, Color.Orange, Color.Green, Color.Blue };
-
-            // Apply the custom colors to the individual points (slices)
-            for (int i = 0; i < sliceColors.Length; i++)
+            // Assign custom colors to each slice based on importance.
+            // Example rule: value > 25 => Red, 15 < value <= 25 => Orange, else => Green.
+            for (int i = 0; i < chart.NSeries[0].Points.Count; i++)
             {
-                chart.NSeries[0].Points[i].Area.ForegroundColor = sliceColors[i];
+                double pointValue = values[i];
+                Color sliceColor;
+
+                if (pointValue > 25)
+                    sliceColor = Color.Red;          // High importance
+                else if (pointValue > 15)
+                    sliceColor = Color.Orange;       // Medium importance
+                else
+                    sliceColor = Color.Green;        // Low importance
+
+                // Apply the color to the corresponding slice.
+                chart.NSeries[0].Points[i].Area.ForegroundColor = sliceColor;
             }
 
-            // Save the workbook with the customized pie chart
-            workbook.Save("PieChartCustomColors.xlsx");
+            // Ensure the output directory exists.
+            string outputPath = "PieChartCustomColors.xlsx";
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook to a file.
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {

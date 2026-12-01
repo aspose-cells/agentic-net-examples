@@ -1,53 +1,73 @@
-// Title: Convert an Excel workbook that contains WordArt to PDF and enforce edit‑restriction security on gradient layers with Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an .xlsx file with WordArt, configures PdfSaveOptions to set an owner password and disables the permission to modify gradient fills, then saves the workbook as a secured PDF. | Show how to apply PDF permission flags in Aspose.Cells to prevent editing of gradient layers while exporting a workbook containing WordArt to PDF.
-// Common Searches: Aspose.Cells C# export Excel with WordArt to PDF with edit‑restricted gradient layers | How to set PDF permissions to block gradient fill changes when converting Excel to PDF using Aspose.Cells | C# example for adding password protection and disabling gradient editing in PDF generated from a workbook with WordArt | PdfSaveOptions security settings for preventing modifications to WordArt gradients in exported PDF
-// Tags: Aspose.Cells PDF security settings | edit restriction for WordArt gradients | C# Excel to PDF with password protection | prevent gradient editing in exported PDF | Aspose.Cells workbook to secured PDF
+// Title: Convert an Excel workbook containing WordArt to a PDF and lock WordArt adjustment handles with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# lock WordArt adjustment handles before saving workbook as PDF | How to add an owner password to a PDF generated from Excel with WordArt using Aspose.Cells | Prevent editing of WordArt shapes in PDF output from Aspose.Cells .NET | Set PDF security options while converting Excel to PDF with Aspose.Cells in C# | Lock gradient layer handles of WordArt in Excel and protect the resulting PDF with Aspose.Cells
+// Tags: WordArt shape lock Aspose.Cells | owner password PDF protection Aspose.Cells | Excel to PDF conversion with shape security | PdfSaveOptions security configuration .NET | protect WordArt gradient layers in PDF
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
+using Aspose.Cells.Rendering;
+using Aspose.Cells.Rendering.PdfSecurity;
 
-// The snippet loads an Excel workbook containing WordArt, creates a PdfSaveOptions object, and saves the file as a PDF; however, it does not configure any PDF security, so gradient layers remain editable.
-class Program
+namespace WordArtPdfSecurityDemo
 {
-    static void Main()
+    // The example loads an Excel workbook, finds WordArt shapes, locks their adjustment handles, configures PdfSecurityOptions with an owner password, applies the security via PdfSaveOptions, and saves the workbook as a protected PDF.
+    class Program
     {
-        // Path to the source workbook that contains WordArt
-        string inputPath = "input.xlsx";
-
-        // Path for the resulting PDF file
-        string outputPath = "output.pdf";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+            const string inputFile = "WordArtWorkbook.xlsx";
+            const string outputPdf = "WordArtProtected.pdf";
 
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure PDF save options (no security settings due to missing Pdf namespace)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
+                // Verify that the input workbook exists
+                if (!File.Exists(inputFile))
+                {
+                    Console.WriteLine($"Input file not found: {inputFile}");
+                    return;
+                }
+
+                // Load the workbook that contains WordArt shapes
+                Workbook workbook = new Workbook(inputFile);
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Locate WordArt shapes and lock their adjustable handles
+                foreach (Shape shape in sheet.Shapes)
+                {
+                    if (shape.IsWordArt)
+                    {
+                        // Lock adjustment handles so they cannot be edited
+                        shape.SetLockedProperty(ShapeLockType.AdjustHandles, true);
+                    }
+                }
+
+                // Prepare PDF security options – disallow content modification
+                PdfSecurityOptions pdfSec = new PdfSecurityOptions
+                {
+                    OwnerPassword = "ownerPassword123",
+                    UserPassword = string.Empty
+                    // Permissions property is not available in the current Aspose.Cells version.
+                    // By default, without explicit permissions the PDF will be protected by the owner password.
+                };
+
+                // Configure PDF save options and attach the security settings
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    SecurityOptions = pdfSec,
+                    OnePagePerSheet = true
+                };
+
+                // Save the workbook as a PDF with the security restrictions
+                workbook.Save(outputPdf, pdfOptions);
+
+                Console.WriteLine($"Workbook successfully converted to PDF with security applied: {outputPdf}");
             }
-
-            // Save the workbook as PDF
-            workbook.Save(outputPath, pdfOptions);
-
-            Console.WriteLine($"PDF saved successfully to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

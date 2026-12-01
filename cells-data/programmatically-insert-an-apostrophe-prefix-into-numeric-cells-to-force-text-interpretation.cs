@@ -1,49 +1,41 @@
-// Title: Add a leading apostrophe to numeric cells to force text format using Aspose.Cells for .NET
-// Common Searches: how to force Excel numeric cells to be treated as text with Aspose.Cells C# | add apostrophe prefix to numbers in a workbook using Aspose.Cells .NET API | convert all numeric values to text in an Excel file programmatically with Aspose.Cells | iterate through worksheets and change cell type to text in C# Aspose.Cells | save workbook after prefixing numbers with an apostrophe in Aspose.Cells
-// Tags: add leading apostrophe to cells Aspose.Cells | numeric cells text conversion Excel .NET | force text interpretation for numbers Aspose.Cells | worksheet iteration and cell update C# | save modified workbook Aspose.Cells
+// Title: How to prepend an apostrophe to numeric cells in Excel using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells add leading apostrophe to numeric values in a worksheet | convert numeric cells to text with an apostrophe using Aspose.Cells .NET | force Excel to treat numbers as text programmatically with Aspose.Cells | iterate over cells and prefix numbers with an apostrophe in Aspose.Cells C# | save workbook after changing cell type to text with Aspose.Cells
+// Tags: Cell.PutValue with leading apostrophe Aspose.Cells | CellValueType.IsNumeric check Aspose.Cells | Iterate over Cells collection to modify values Aspose.Cells | Convert numeric cell to text in Excel using Aspose.Cells | Workbook.Save after text conversion Aspose.Cells .NET
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example loads an existing workbook, walks through each worksheet and its used range, detects numeric cells, prefixes each value with an apostrophe to make Excel treat it as text, writes the updated value back, and saves the workbook to a new file.
-class Program
+namespace AsposeCellsApostrophePrefix
 {
-    static void Main()
+    // The example loads an existing workbook, iterates through every used cell, detects numeric values via CellValueType.IsNumeric, prefixes each with an apostrophe using Cell.PutValue to force text interpretation, and saves the updated workbook.
+    class Program
     {
-        // Load the existing workbook
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Iterate through all worksheets in the workbook
-        foreach (Worksheet sheet in workbook.Worksheets)
+        static void Main(string[] args)
         {
-            // Get the cells collection of the current worksheet
+            // Load an existing workbook (replace with your file path)
+            Workbook workbook = new Workbook("Input.xlsx");
+
+            // Get the first worksheet (or iterate through all worksheets as needed)
+            Worksheet sheet = workbook.Worksheets[0];
             Cells cells = sheet.Cells;
 
-            // Determine the used range boundaries
-            int maxRow = cells.MaxDataRow;
-            int maxCol = cells.MaxDataColumn;
-
-            // Loop through each cell in the used range
-            for (int row = 0; row <= maxRow; row++)
+            // Iterate through all used cells in the worksheet
+            foreach (Cell cell in cells)
             {
-                for (int col = 0; col <= maxCol; col++)
+                // Check if the cell contains a numeric value (int, double, decimal, etc.)
+                if (cell.Type == CellValueType.IsNumeric)
                 {
-                    Cell cell = cells[row, col];
+                    // Retrieve the original numeric value as string
+                    string originalValue = cell.Value.ToString();
 
-                    // If the cell contains a numeric value, prefix it with an apostrophe
-                    if (cell.Type == CellValueType.IsNumeric)
-                    {
-                        // Convert the numeric value to string and add the apostrophe
-                        string textValue = "'" + cell.Value.ToString();
-
-                        // Set the cell's value as text
-                        cell.PutValue(textValue);
-                    }
+                    // Prefix with an apostrophe to force text interpretation
+                    // The apostrophe itself is not displayed in Excel, but forces the cell to be treated as text
+                    cell.PutValue("'" + originalValue);
                 }
             }
-        }
 
-        // Save the modified workbook
-        workbook.Save("output.xlsx");
+            // Save the modified workbook (replace with your desired output path)
+            workbook.Save("Output.xlsx");
+        }
     }
 }

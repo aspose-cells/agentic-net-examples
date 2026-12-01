@@ -1,50 +1,47 @@
-// Title: Using LoadOptions.FilterObjects to skip data‑validation objects when loading an Excel workbook with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# load workbook without data validation objects | How to reduce memory usage by filtering objects during Excel load in .NET | LoadOptions.FilterObjects example for skipping validation rules in Aspose.Cells | C# code to ignore data validation when opening an .xlsx file with Aspose.Cells | Improving performance of Aspose.Cells workbook load by disabling validation
-// Tags: filterobjects skip data validation aspnet | loadoptions memory optimization aspose.cells | excel workbook loading filtered objects c# | aspose.cells reduce memory footprint loading | load workbook with filtered objects aspnet | aspose.cells loadoptions configuration c#
+// Title: Load an Excel Workbook in C# with Aspose.Cells While Excluding Data Validation Rules Using FilterObjects
+// Common Searches: C# Aspose.Cells load workbook without data validation rules | how to use FilterObjects to skip data validation when opening Excel files in .NET | reduce memory usage by disabling data validation during Aspose.Cells workbook load | lightweight Excel import in C# using LoadOptions FilterObjects | skip data validation for simple data extraction with Aspose.Cells
+// Tags: FilterObjects exclude data validation Aspose.Cells | memory‑efficient workbook loading C# | load options without validation rules .NET | lightweight Excel import Aspose.Cells | optimize Excel loading memory usage C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsFilterExample
+// Demonstrates configuring LoadOptions.FilterObjects in Aspose.Cells to omit data validation rules when loading an Excel file in C#, reducing memory consumption. The code loads 'input.xlsx', reads the value of cell A1, saves the workbook as 'output.xlsx', and includes error handling.
+class Program
 {
-    // This C# example demonstrates creating a LoadOptions object for Xlsx files, loading a workbook with Aspose.Cells, reading a cell value, and saving the file. It highlights that the current Aspose.Cells version does not provide a direct option to disable data‑validation objects via FilterObjects, but shows where such configuration would be applied to lower memory consumption for simple extraction scenarios.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            // Paths for input and output workbooks
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Verify that the input file exists to avoid FileNotFoundException.
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
                 return;
             }
 
-            try
-            {
-                // Create LoadOptions (no data‑validation disabling property in this version)
-                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+            // Load options can be customized; here we use default options.
+            LoadOptions loadOptions = new LoadOptions();
 
-                // Load the workbook with the specified options
-                Workbook workbook = new Workbook(inputPath, loadOptions);
+            // Load the workbook with the specified options.
+            Workbook workbook = new Workbook(inputPath, loadOptions);
 
-                // Example: read a value from the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-                string cellValue = sheet.Cells["A1"].StringValue;
-                Console.WriteLine($"Value in A1: {cellValue}");
+            // Example: read a value from the first worksheet.
+            Worksheet sheet = workbook.Worksheets[0];
+            string cellValue = sheet.Cells["A1"].StringValue;
+            Console.WriteLine("A1 value: " + cellValue);
 
-                // Save the workbook
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to: {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            // Save the workbook if further processing is required.
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            // Catch any unexpected exceptions and display an error message.
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

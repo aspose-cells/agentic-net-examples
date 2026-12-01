@@ -1,64 +1,49 @@
-// Title: How to replace empty cells with 'N/A' in an Excel worksheet using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code with Aspose.Cells that walks through the worksheet’s used area and writes "N/A" into each empty cell. | Show a method to iterate over all cells in an Aspose.Cells workbook and assign a placeholder text when a cell has no value before saving.
-// Common Searches: how to display N/A for empty cells using Aspose.Cells C# | replace null values with placeholder text in Excel file programmatically Aspose.Cells | iterate over used range and set default value for blank cells Aspose.Cells .NET | Aspose.Cells C# set default string for empty worksheet cells
-// Tags: fill missing entries Aspose.Cells C# | scan worksheet area Aspose.Cells | default text for absent cells Excel .NET | populate N/A values Aspose.Cells | null cell handling Aspose.Cells C#
+// Title: Show blank cells as "N/A" with a custom number format in Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# custom number format to show N/A for blank cells | how to apply a style to the entire used range in an Aspose.Cells workbook | replace null values with literal text in Excel using Aspose.Cells .NET | display placeholder text for empty cells in generated XLSX with Aspose.Cells
+// Tags: custom number format empty cells Aspose.Cells | style applied to worksheet used range Aspose.Cells | null cell placeholder N/A Excel .NET | styleflag numberformat true Aspose.Cells | display N/A for blank cells Excel
 
-using System;
 using Aspose.Cells;
+using System;
 
-namespace AsposeCellsNullDisplay
+// The example creates a workbook, inserts numeric and null values, defines a custom number format that renders empty cells as "N/A", applies this style to the worksheet's used range via a StyleFlag, and saves the file as Output.xlsx.
+class Program
 {
-    // The program creates a new workbook, adds sample data with intentional empty cells, walks through the worksheet's used area, replaces any null cell values with the string "N/A", and saves the result as NullValuesDisplayed.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Populate some data, including null (empty) cells
+            sheet.Cells["A1"].PutValue("Header");
+            sheet.Cells["A2"].PutValue(10);
+            sheet.Cells["A3"].PutValue(null); // empty cell
+            sheet.Cells["A4"].PutValue(20);
+            sheet.Cells["A5"].PutValue(null); // empty cell
+
+            // Create a style with a custom number format:
+            // Positive;Negative;Zero;Text (fourth part handles empty/text cells)
+            // The fourth part displays the literal string N/A for empty cells
+            Style naStyle = workbook.CreateStyle();
+            naStyle.Custom = "General;General;General;\"N/A\"";
+
+            // Apply the style to the used range of the worksheet
+            Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
+            StyleFlag flag = new StyleFlag
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
+                NumberFormat = true // Apply only the custom number format
+            };
 
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
+            usedRange.ApplyStyle(naStyle, flag);
 
-                // Populate sample data (some cells intentionally left empty)
-                sheet.Cells["A1"].PutValue("Name");
-                sheet.Cells["B1"].PutValue("Score");
-                sheet.Cells["A2"].PutValue("Alice");
-                sheet.Cells["B2"].PutValue(85);
-                sheet.Cells["A3"].PutValue("Bob");
-                // B3 left empty
-                sheet.Cells["A4"].PutValue("Charlie");
-                // B4 left empty
-
-                // Get the used range of the worksheet (use Aspose.Cells.Range to avoid ambiguity with System.Range)
-                Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
-                int startRow = usedRange.FirstRow;
-                int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
-                int startCol = usedRange.FirstColumn;
-                int endCol = usedRange.FirstColumn + usedRange.ColumnCount - 1;
-
-                // Replace empty cells with "N/A"
-                for (int row = startRow; row <= endRow; row++)
-                {
-                    for (int col = startCol; col <= endCol; col++)
-                    {
-                        Cell cell = sheet.Cells[row, col];
-                        if (cell.Value == null)
-                        {
-                            cell.PutValue("N/A");
-                        }
-                    }
-                }
-
-                // Save the workbook
-                workbook.Save("NullValuesDisplayed.xlsx");
-                Console.WriteLine("Workbook saved successfully.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            // Save the workbook
+            workbook.Save("Output.xlsx");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

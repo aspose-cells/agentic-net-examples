@@ -1,94 +1,96 @@
-// Title: Create a case‑insensitive header‑to‑column index dictionary by iterating the first row with Aspose.Cells for .NET (C#)
-// Common Searches: how to generate a dictionary of column indexes from Excel header row using Aspose.Cells C# | Aspose.Cells iterate first worksheet row to map header names to column numbers | C# read Excel headers and get column index with case‑insensitive lookup | build header lookup table for .xlsx file using Aspose.Cells API | retrieve column position of 'Amount' header in workbook with Aspose.Cells
-// Tags: Aspose.Cells header index dictionary | case-insensitive column lookup in .NET | iterate worksheet first row cells | Excel .xlsx header mapping C# | column number extraction by header name
+// Title: Create a case‑insensitive header‑to‑column index lookup dictionary by iterating the first row with Aspose.Cells for .NET (C#)
+// Common Searches: how to build a header lookup dictionary from the first row in an Excel file using Aspose.Cells C# | C# code to get column index by header name with case‑insensitive matching in Aspose.Cells | iterate over Excel header row to map column names to indexes using Aspose.Cells .NET | load password protected workbook and create header‑to‑column map with Aspose.Cells | retrieve column number for a specific header value in a worksheet using Aspose.Cells C#
+// Tags: header row iteration Aspose.Cells | case-insensitive column index map C# | Excel header to column dictionary .NET | load password protected workbook Aspose.Cells | trimmed header text mapping Aspose.Cells | save workbook after header processing C#
 
+using Aspose.Cells;
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The example loads an Excel workbook (optionally prompting for a password), accesses the first worksheet, iterates the header row to build a case‑insensitive Dictionary<string,int> that maps each trimmed header text to its column index, demonstrates retrieving the index for a specific header, and saves the workbook.
+class Program
 {
-    // The example loads or creates an Excel workbook, iterates the first row to build a case‑insensitive Dictionary<string,int> that maps each non‑empty header to its column index, demonstrates fetching the index for the "Amount" column, and saves the workbook.
-    class Program
+    static void Main()
     {
-        static void Main()
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
+
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            const string inputPath = "input.xlsx";
-            Workbook workbook = null;
+            Console.WriteLine($"Input file not found: {inputPath}");
+            return;
+        }
 
+        Workbook workbook = null;
+
+        // First attempt: load without a password
+        try
+        {
+            workbook = new Workbook(inputPath);
+        }
+        catch (CellsException)
+        {
+            // Assume the workbook is password protected
+            Console.WriteLine("The workbook is password protected. Please provide a password.");
+            Console.Write("Password: ");
+            string pwd = Console.ReadLine() ?? string.Empty;
+
+            var loadOptions = new LoadOptions(LoadFormat.Xlsx) { Password = pwd };
             try
             {
-                if (File.Exists(inputPath))
-                {
-                    // Load existing workbook
-                    workbook = new Workbook(inputPath);
-                }
-                else
-                {
-                    // Create a new workbook with a sample header row
-                    workbook = new Workbook();
-                    Worksheet sheet = workbook.Worksheets[0];
-                    var sheetCells = sheet.Cells;
-
-                    string[] sampleHeaders = { "Id", "Name", "Amount", "Date" };
-                    for (int i = 0; i < sampleHeaders.Length; i++)
-                    {
-                        sheetCells[0, i].PutValue(sampleHeaders[i]);
-                    }
-                }
+                workbook = new Workbook(inputPath, loadOptions);
             }
-            catch (CellsException ex)
+            catch (Exception innerEx)
             {
-                Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                Console.WriteLine($"Failed to load workbook with the provided password: {innerEx.Message}");
                 return;
             }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to load workbook: {ex.Message}");
+            return;
+        }
 
-            // Ensure workbook was created/loaded
-            if (workbook == null)
+        // Access the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
+        Cells cells = sheet.Cells;
+
+        // Header row (0‑based index)
+        int headerRowIndex = 0;
+
+        // Map header text to column index
+        var headerLookup = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        int maxColumn = cells.MaxColumn;
+
+        // Build the header lookup dictionary
+        for (int col = 0; col <= maxColumn; col++)
+        {
+            Cell headerCell = cells[headerRowIndex, col];
+            string headerText = headerCell?.StringValue?.Trim();
+
+            if (!string.IsNullOrEmpty(headerText) && !headerLookup.ContainsKey(headerText))
             {
-                Console.WriteLine("Workbook is not initialized.");
-                return;
+                headerLookup[headerText] = col;
             }
+        }
 
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-            Cells cells = worksheet.Cells;
+        // Example: retrieve column index for "Name"
+        if (headerLookup.TryGetValue("Name", out int nameColumnIndex))
+        {
+            Console.WriteLine($"Column index for 'Name' is {nameColumnIndex}");
+        }
 
-            // Build a lookup dictionary for header names to column indexes
-            var headerLookup = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-            const int headerRowIndex = 0;
-            int maxColumn = cells.MaxColumn;
-
-            for (int col = 0; col <= maxColumn; col++)
-            {
-                string header = cells[headerRowIndex, col].StringValue?.Trim();
-                if (string.IsNullOrEmpty(header))
-                    continue;
-
-                if (!headerLookup.ContainsKey(header))
-                    headerLookup.Add(header, col);
-            }
-
-            // Example: retrieve column index for "Amount"
-            if (headerLookup.TryGetValue("Amount", out int amountColumn))
-            {
-                Console.WriteLine($"Column index for 'Amount' is {amountColumn}");
-            }
-            else
-            {
-                Console.WriteLine("Header 'Amount' not found.");
-            }
-
-            // Optional: save the workbook
-            try
-            {
-                workbook.Save("output.xlsx");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to save workbook: {ex.Message}");
-            }
+        // Save the workbook (optional)
+        try
+        {
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to save workbook: {ex.Message}");
         }
     }
 }

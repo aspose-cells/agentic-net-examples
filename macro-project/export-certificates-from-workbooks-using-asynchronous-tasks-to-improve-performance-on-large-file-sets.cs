@@ -1,111 +1,83 @@
-// Title: Export digital certificates from multiple Excel workbooks asynchronously with Aspose.Cells for .NET
-// Common Searches: how to extract X509 certificates from Excel files using Aspose.Cells in C# | async processing of workbook digital signatures with Aspose.Cells | parallel export of .cer files from .xlsx workbooks in .NET | using reflection to read DigitalSignatures collection in Aspose.Cells | batch certificate extraction from a folder of Excel workbooks C#
-// Tags: asynchronous workbook certificate extraction Aspose.Cells | digital signatures extraction .xlsx C# | parallel processing of Excel workbooks Aspose.Cells | export X509Certificate2 to .cer file C# | reflection access DigitalSignatures Aspose.Cells
+// Title: Asynchronously export digital certificates from multiple Excel .xlsx workbooks using Aspose.Cells for .NET
+// Common Searches: how to extract digital signature certificates from Excel files with Aspose.Cells in C# | using Task.WhenAll to process many .xlsx files in parallel with Aspose.Cells | C# code to export X509 certificates from workbook digital signatures asynchronously | batch export of certificates from Excel workbooks using Aspose.Cells .NET library | parallel extraction of digital signatures from multiple Excel workbooks C# Aspose.Cells
+// Tags: asynchronous certificate export Aspose.Cells | digital signature collection extraction .xlsx | parallel workbook processing C# | export X509Certificate2 from Excel workbook | batch certificate extraction Aspose.Cells .NET
 
 using System;
-using System.Collections.Generic;
 using System.IO;
+using System.Collections.Generic;
 using System.Security.Cryptography.X509Certificates;
 using System.Threading.Tasks;
 using Aspose.Cells;
+using Aspose.Cells.DigitalSignatures;
 
-// The example defines an async method that scans a directory for .xlsx files, loads each workbook with Aspose.Cells, uses reflection to obtain its DigitalSignatures collection, extracts any X509Certificate2 objects, exports each certificate in DER format as a .cer file with a unique name, and runs the extraction for all workbooks in parallel using Task.Run and Task.WhenAll.
-public class CertificateExporter
+// The utility scans a folder for .xlsx files, loads each workbook with Aspose.Cells, accesses its DigitalSignatureCollection, and writes each embedded X509Certificate2 to a separate .cer file in an output directory. Each workbook is processed on its own Task, and Task.WhenAll ensures all asynchronous operations complete before the program exits.
+class Program
 {
-    // Export certificates from all workbook files in the input folder to the output folder.
-    // Each certificate is saved as a .cer file named "<WorkbookName>_cert_<index>.cer".
-    public static async Task ExportCertificatesAsync(string inputFolder, string outputFolder)
+    static async Task Main(string[] args)
     {
-        // Ensure output directory exists.
+        // Input folder containing workbooks and output folder for certificates
+        string inputFolder = args.Length > 0 ? args[0] : "InputWorkbooks";
+        string outputFolder = args.Length > 1 ? args[1] : "ExportedCertificates";
+
         Directory.CreateDirectory(outputFolder);
 
-        // Get all Excel files (you can adjust the search pattern as needed).
-        string[] workbookFiles = Directory.GetFiles(inputFolder, "*.xlsx", SearchOption.AllDirectories);
+        // Get all Excel files in the input folder
+        string[] workbookFiles = Directory.GetFiles(inputFolder, "*.xlsx");
 
-        // List to hold all running tasks.
-        List<Task> exportTasks = new List<Task>();
+        var tasks = new List<Task>();
 
-        foreach (string workbookPath in workbookFiles)
+        // Process each workbook in its own task
+        foreach (string filePath in workbookFiles)
         {
-            // Start a task for each workbook to run in parallel.
-            exportTasks.Add(Task.Run(() =>
-            {
-                try
-                {
-                    // Verify the file exists before loading.
-                    if (!File.Exists(workbookPath))
-                    {
-                        Console.WriteLine($"File not found: {workbookPath}");
-                        return;
-                    }
-
-                    // Load the workbook.
-                    Workbook workbook = new Workbook(workbookPath);
-
-                    // Use reflection/dynamic to access digital signatures (avoids compile‑time dependency on the exact API version).
-                    var signaturesProp = workbook.GetType().GetProperty("DigitalSignatures");
-                    if (signaturesProp == null)
-                    {
-                        Console.WriteLine($"No digital signatures property found in workbook '{workbookPath}'.");
-                        return;
-                    }
-
-                    dynamic signatures = signaturesProp.GetValue(workbook);
-                    if (signatures == null)
-                    {
-                        Console.WriteLine($"No digital signatures present in workbook '{workbookPath}'.");
-                        return;
-                    }
-
-                    int count = signatures.Count;
-                    for (int i = 0; i < count; i++)
-                    {
-                        try
-                        {
-                            dynamic signature = signatures[i];
-                            X509Certificate2 cert = signature.Certificate as X509Certificate2;
-
-                            if (cert != null)
-                            {
-                                // Export the certificate in DER format.
-                                byte[] certBytes = cert.Export(X509ContentType.Cert);
-
-                                // Build a unique file name for the certificate.
-                                string certFileName = $"{Path.GetFileNameWithoutExtension(workbookPath)}_cert_{i + 1}.cer";
-                                string certFilePath = Path.Combine(outputFolder, certFileName);
-
-                                // Write the certificate to disk.
-                                File.WriteAllBytes(certFilePath, certBytes);
-                            }
-                        }
-                        catch (Exception innerEx)
-                        {
-                            Console.WriteLine($"Error processing signature {i + 1} in workbook '{workbookPath}': {innerEx.Message}");
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error processing workbook '{workbookPath}': {ex.Message}");
-                }
-            }));
+            tasks.Add(Task.Run(() => ExportCertificates(filePath, outputFolder)));
         }
 
-        // Await completion of all export tasks.
-        await Task.WhenAll(exportTasks);
+        // Wait for all tasks to complete
+        await Task.WhenAll(tasks);
     }
 
-    // Example usage.
-    public static async Task Main(string[] args)
+    static void ExportCertificates(string workbookPath, string outputFolder)
     {
-        // Input folder containing workbooks.
-        string inputFolder = @"C:\Workbooks";
+        try
+        {
+            // Ensure the workbook file exists before loading
+            if (!File.Exists(workbookPath))
+                return;
 
-        // Output folder where certificates will be saved.
-        string outputFolder = @"C:\Certificates";
+            // Load the workbook using dynamic to safely access DigitalSignatureCollection
+            dynamic workbook = new Workbook(workbookPath);
 
-        await ExportCertificatesAsync(inputFolder, outputFolder);
+            // Retrieve digital signatures; if the property does not exist, signatures will be null
+            var signatures = workbook.DigitalSignatureCollection as IEnumerable<object>;
 
-        Console.WriteLine("Certificate export completed.");
+            if (signatures == null)
+                return; // No signatures collection available
+
+            string workbookName = Path.GetFileNameWithoutExtension(workbookPath);
+            int certIndex = 1;
+
+            // Iterate through each digital signature
+            foreach (dynamic signature in signatures)
+            {
+                // Access the Certificate property dynamically
+                X509Certificate2 cert = signature.Certificate as X509Certificate2;
+                if (cert == null)
+                    continue;
+
+                // Build a unique file name for each exported certificate
+                string certFileName = $"{workbookName}_cert_{certIndex}.cer";
+                string certPath = Path.Combine(outputFolder, certFileName);
+
+                // Save the certificate in DER format
+                File.WriteAllBytes(certPath, cert.Export(X509ContentType.Cert));
+
+                certIndex++;
+            }
+        }
+        catch (Exception ex)
+        {
+            // Log or handle exceptions as needed; for now we just write to console
+            Console.WriteLine($"Error processing '{workbookPath}': {ex.Message}");
+        }
     }
 }

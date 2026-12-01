@@ -1,59 +1,46 @@
-// Title: Load an HTML file with DIV layout into Aspose.Cells, modify cell B2, and save as HTML without generating CSS (C#)
-// AI Prompts: Read an HTML document into a Workbook, change the value of cell B2 on the first worksheet, and export the active sheet to HTML while disabling CSS stylesheet creation using Aspose.Cells for .NET. | Using Aspose.Cells, load an HTML file preserving its DIV structure, update a specific cell, and save the workbook as HTML with CssStyleSheetType set to None to suppress CSS output.
-// Common Searches: asp.net load html into Aspose.Cells workbook keeping div tags | change cell content after loading html with Aspose.Cells C# example | save only the current worksheet as html without css using Aspose.Cells | how to turn off css stylesheet generation in Aspose.Cells html export | set CssStyleSheetType to None in HtmlSaveOptions Aspose.Cells
-// Tags: htmlloadoptions preserve div layout | update cell value Aspose.Cells C# | htmlsaveoptions no css stylesheet | export active worksheet only html | disable css generation Aspose.Cells
+// Title: Load an HTML file while preserving DIV layout, modify a cell, and export to HTML without generating external CSS using Aspose.Cells in C#
+// Common Searches: how to keep original div structure when loading HTML with Aspose.Cells in C# | change a worksheet cell value and export to HTML without creating separate CSS files using Aspose.Cells | Aspose.Cells C# save workbook as HTML with only inline styles | disable external CSS generation in Aspose.Cells HTML export C# | load an HTML file into a workbook while preserving layout Aspose.Cells
+// Tags: HtmlLoadOptions preserve div layout | HtmlSaveOptions suppress external css | modify worksheet cell before html export | export workbook to html without css files | C# load html into Aspose.Cells workbook
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an HTML file into an Aspose.Cells Workbook while retaining the original DIV layout, updates cell B2 in the first worksheet, and saves the workbook as HTML. It exports only the active worksheet and suppresses CSS generation by setting the CssStyleSheetType to None when the property is available.
+// The example verifies the input HTML file, loads it into an Aspose.Cells Workbook using HtmlLoadOptions to retain the original DIV layout, updates cell A1, and then saves the workbook back to HTML with HtmlSaveOptions configured to avoid generating separate CSS files, producing a plain HTML output.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.html";
+        const string outputPath = "output.html";
+
+        // Verify that the input HTML file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.html";
-            const string outputPath = "output.html";
-
-            // Ensure the input HTML file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the HTML file with default options
+            // Load the HTML file (default options preserve layout as much as possible)
             var loadOptions = new HtmlLoadOptions();
             var workbook = new Workbook(inputPath, loadOptions);
 
-            // Modify cell B2 in the first worksheet
-            var cell = workbook.Worksheets[0].Cells["B2"];
-            cell.PutValue("New Value");
+            // Modify a cell (example: set A1 to a new value)
+            var sheet = workbook.Worksheets[0];
+            sheet.Cells["A1"].PutValue("Modified");
 
-            // Prepare save options
-            var saveOptions = new HtmlSaveOptions
-            {
-                ExportActiveWorksheetOnly = true // export only the active sheet
-            };
+            // Prepare HTML save options (default options; CSS generation is handled automatically)
+            var saveOptions = new HtmlSaveOptions();
 
-            // If the CssStyleSheetType property exists, set it to None to suppress CSS generation
-            var cssProp = typeof(HtmlSaveOptions).GetProperty("CssStyleSheetType");
-            if (cssProp != null && cssProp.CanWrite)
-            {
-                var enumType = cssProp.PropertyType;
-                var noneValue = Enum.Parse(enumType, "None");
-                cssProp.SetValue(saveOptions, noneValue);
-            }
-
-            // Save the workbook as HTML
+            // Export the workbook back to HTML
             workbook.Save(outputPath, saveOptions);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Successfully saved modified HTML to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

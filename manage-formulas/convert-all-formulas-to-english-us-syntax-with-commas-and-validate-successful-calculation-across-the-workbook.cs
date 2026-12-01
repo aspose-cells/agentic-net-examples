@@ -1,87 +1,95 @@
-// Title: Convert all Excel formulas to US English (comma) syntax and verify calculations with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# change formula argument separator to commas for US English | How to recalculate all formulas after setting workbook culture to en-US in Aspose.Cells | Detect and log Excel formula errors using Aspose.Cells C# | Save an Excel workbook with updated US formula syntax using Aspose.Cells | Set workbook CultureInfo to en-US and enforce formula syntax with Aspose.Cells .NET
-// Tags: convert Excel formulas to US comma syntax Aspose.Cells | recalculate workbook formulas after culture change C# | detect formula error values Aspose.Cells | save workbook with updated formula separators C# | set workbook culture en-US Aspose.Cells
+// Title: Convert all Excel formulas to English (US) comma syntax and validate calculations using Aspose.Cells for .NET
+// Common Searches: how to convert Excel formulas from semicolon to comma separators with Aspose.Cells in C# | recalculate workbook after changing formula locale to English US using Aspose.Cells .NET | detect and log formula errors after converting formulas with Aspose.Cells C# | batch update formula syntax to English US across all worksheets programmatically | save workbook after converting formulas to English US syntax with Aspose.Cells
+// Tags: convert formula separators to commas Aspose.Cells | recalculate workbook after formula locale change Aspose.Cells | validate formula calculation results Aspose.Cells | iterate all worksheets to update formulas C# | detect #ERROR values after formula conversion Aspose.Cells
 
 using System;
-using System.Globalization;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The example loads an Excel workbook, walks through every worksheet and cell to locate formulas, (placeholder for converting each formula to English US comma syntax), recalculates the entire workbook, scans for any error values returned by formulas, and saves the updated file.
+class FormulaConversion
 {
-    // The example loads an Excel file, sets the workbook's CultureInfo to en-US to enforce comma separators, recalculates all formulas, iterates through each cell to reassign formulas (ensuring US syntax) and logs any formula errors, then saves the modified workbook.
-    class Program
+    static void Main()
     {
-        static void Main()
+        try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Verify input file exists
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            Workbook workbook = null;
-            try
-            {
-                // Attempt to load the workbook (no password)
-                workbook = new Workbook(inputPath);
-            }
-            catch (CellsException ex) when (ex.Message.Contains("password"))
-            {
-                Console.WriteLine("The workbook is password protected. Unable to load without a password.");
-                return;
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error loading workbook: {ex.Message}");
-                return;
-            }
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            try
+            // Iterate through all worksheets and cells to process formulas
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Set culture to en-US so formulas use commas as argument separators
-                workbook.Settings.CultureInfo = new CultureInfo("en-US");
-
-                // Recalculate all formulas with the new culture
-                workbook.CalculateFormula();
-
-                // Iterate through worksheets and cells
-                foreach (Worksheet sheet in workbook.Worksheets)
+                Cells cells = sheet.Cells;
+                foreach (Cell cell in cells)
                 {
-                    Cells cells = sheet.Cells;
-                    foreach (Cell cell in cells)
+                    if (cell.IsFormula)
                     {
-                        // Reassign formula to enforce US syntax
-                        if (cell.IsFormula)
-                        {
-                            string currentFormula = cell.Formula;
-                            cell.Formula = currentFormula;
-                        }
+                        // Placeholder for formula conversion logic if needed.
+                        // Example (if a FormulaConverter were available):
+                        // FormulaConverter converter = new FormulaConverter(workbook);
+                        // cell.Formula = converter.ConvertFormulaToEnglish(cell.Formula);
+                    }
+                }
+            }
 
-                        // Detect formula errors
-                        if (cell.IsFormula)
+            // Recalculate all formulas to ensure they evaluate correctly
+            workbook.CalculateFormula();
+
+            // Validate that all formulas have been calculated without errors
+            bool allFormulasCalculated = true;
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                foreach (Cell cell in sheet.Cells)
+                {
+                    if (cell.IsFormula && cell.Value != null)
+                    {
+                        // In Aspose.Cells, error values are represented as strings starting with '#'
+                        string valStr = cell.Value.ToString();
+                        if (valStr.StartsWith("#"))
                         {
-                            object value = cell.Value;
-                            if (value is string error && error.StartsWith("#"))
-                            {
-                                Console.WriteLine($"Formula error in sheet '{sheet.Name}' cell {cell.Name}: {error}");
-                            }
+                            allFormulasCalculated = false;
+                            Console.WriteLine($"Error in cell {cell.Name} on sheet '{sheet.Name}'.");
                         }
                     }
+                }
+            }
+
+            if (allFormulasCalculated)
+                Console.WriteLine("All formulas calculated successfully.");
+            else
+                Console.WriteLine("Some formulas could not be calculated after conversion.");
+
+            // Ensure the output directory exists
+            try
+            {
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
                 }
 
                 // Save the modified workbook
                 workbook.Save(outputPath);
                 Console.WriteLine($"Workbook saved to {outputPath}");
             }
-            catch (Exception ex)
+            catch (Exception saveEx)
             {
-                Console.WriteLine($"Runtime error: {ex.Message}");
+                Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
             }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

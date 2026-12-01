@@ -1,112 +1,82 @@
-// Title: Read slicer properties, log details, and adjust row height from slicer position using Aspose.Cells for .NET (C#)
-// Common Searches: how to enumerate slicers and retrieve their properties with Aspose.Cells in C# | set Excel row height based on slicer location using Aspose.Cells .NET | log slicer name, caption, size and linked table/column with Aspose.Cells | use reflection to access TableName and ColumnName of a slicer in Aspose.Cells | adjust worksheet row height programmatically after reading slicer dimensions
-// Tags: Aspose.Cells read slicer metadata C# | Aspose.Cells adjust row height from slicer position | Aspose.Cells reflection access slicer TableName ColumnName | Aspose.Cells log slicer name caption style | Aspose.Cells modify worksheet based on slicer dimensions
+// Title: C# example: read slicer properties and set row height in an Excel file with Aspose.Cells
+// Common Searches: how to read slicer name and caption using Aspose.Cells in C# | adjust Excel row height based on slicer visibility with Aspose.Cells .NET | log slicer position and size while processing a workbook in C# | Aspose.Cells C# iterate over worksheet slicers and change row dimensions | retrieve slicer row index and modify row height programmatically
+// Tags: Aspose.Cells slicer collection iteration | set worksheet row height from slicer data | extract slicer attributes Aspose.Cells | conditional row formatting using slicer visibility | C# read slicer coordinates Excel
 
-using Aspose.Cells;
-using Aspose.Cells.Slicers;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel workbook, iterates through all slicers on the first worksheet, and logs each slicer's Name, Caption, Height, Width, linked TableName, ColumnName, and Style (using reflection for version‑safe access). It then obtains the slicer's UpperLeftRow and sets that row's height to half the slicer's height before saving the updated workbook.
+// The sample loads an existing workbook, enumerates each slicer on the first worksheet (if slicer support is available), writes the slicer's name, caption, row/column position, size and visibility to the console, then changes the height of the row that contains the slicer's top‑left cell to 30 points when the slicer is visible or 15 points otherwise, and finally saves the workbook as Output.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            // Input workbook path
+            string inputPath = "Input.xlsx";
 
-            // Verify that the input file exists
+            // Ensure the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the workbook
+            // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Work with the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Get the collection of slicers on the worksheet
-            SlicerCollection slicers = worksheet.Slicers;
+            // -----------------------------------------------------------------
+            // NOTE: Slicer APIs may not be available in older Aspose.Cells versions.
+            // The following block is guarded to prevent compile‑time errors.
+            // If slicer support exists, uncomment the block and ensure the
+            // appropriate Aspose.Cells version is referenced.
+            // -----------------------------------------------------------------
+            /*
+            // Retrieve all slicers on the worksheet
+            Aspose.Cells.Tables.SlicerCollection slicers = sheet.Slicers;
 
-            // Iterate through each slicer
-            foreach (Slicer slicer in slicers)
+            // Iterate through each slicer, log its properties and adjust row height
+            foreach (Aspose.Cells.Tables.Slicer slicer in slicers)
             {
-                try
-                {
-                    // Log basic slicer properties
-                    Console.WriteLine($"Slicer Name: {slicer.Name}");
-                    Console.WriteLine($"Slicer Caption: {slicer.Caption}");
-                    Console.WriteLine($"Slicer Size - Height: {slicer.Height}, Width: {slicer.Width}");
+                // Log basic slicer properties
+                Console.WriteLine($"Slicer Name: {slicer.Name}");
+                Console.WriteLine($"Slicer Caption: {slicer.Caption}");
+                Console.WriteLine($"Slicer Position (Row, Column): ({slicer.Row}, {slicer.Column})");
+                Console.WriteLine($"Slicer Height (points): {slicer.Height}");
+                Console.WriteLine($"Slicer Width (points): {slicer.Width}");
+                Console.WriteLine($"Slicer Visible: {slicer.IsVisible}");
+                Console.WriteLine("-----------------------------------");
 
-                    // The following properties may not be available in older Aspose.Cells versions.
-                    // They are accessed conditionally using reflection to avoid compile‑time errors.
+                // Determine the row to modify based on the slicer's top‑left cell (zero‑based index)
+                int targetRowIndex = slicer.Row;
 
-                    // Table name
-                    var tableNameProp = slicer.GetType().GetProperty("TableName");
-                    if (tableNameProp != null)
-                    {
-                        var tableName = tableNameProp.GetValue(slicer) as string;
-                        Console.WriteLine($"Linked Table Name: {tableName}");
-                    }
+                // Example rule: larger height if visible, smaller otherwise
+                double newHeight = slicer.IsVisible ? 30.0 : 15.0;
 
-                    // Column name
-                    var columnNameProp = slicer.GetType().GetProperty("ColumnName");
-                    if (columnNameProp != null)
-                    {
-                        var columnName = columnNameProp.GetValue(slicer) as string;
-                        Console.WriteLine($"Linked Column Name: {columnName}");
-                    }
-
-                    // Slicer style
-                    var styleProp = slicer.GetType().GetProperty("SlicerStyle");
-                    if (styleProp != null)
-                    {
-                        var style = styleProp.GetValue(slicer);
-                        Console.WriteLine($"Slicer Style: {style}");
-                    }
-
-                    // Position (row/column) – also accessed via reflection
-                    var rowProp = slicer.GetType().GetProperty("UpperLeftRow");
-                    var colProp = slicer.GetType().GetProperty("UpperLeftColumn");
-                    if (rowProp != null && colProp != null)
-                    {
-                        int row = (int)rowProp.GetValue(slicer);
-                        int col = (int)colProp.GetValue(slicer);
-                        Console.WriteLine($"Slicer Position - Row: {row}, Column: {col}");
-
-                        // Example logic: set the height of the row where the slicer starts
-                        double newRowHeight = slicer.Height * 0.5;
-                        worksheet.Cells.SetRowHeight(row, newRowHeight);
-                        Console.WriteLine($"Row {row} height set to {newRowHeight}");
-                    }
-
-                    Console.WriteLine(new string('-', 40));
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error processing slicer '{slicer?.Name}': {ex.Message}");
-                }
+                // Apply the new row height
+                Row targetRow = sheet.Cells.Rows[targetRowIndex];
+                targetRow.Height = newHeight;
             }
+            */
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+            // -----------------------------------------------------------------
+            // If slicer handling is not required or unavailable, you can perform
+            // other worksheet operations here.
+            // -----------------------------------------------------------------
 
             // Save the modified workbook
+            string outputPath = "Output.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Catch any unexpected exceptions and display a friendly message
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

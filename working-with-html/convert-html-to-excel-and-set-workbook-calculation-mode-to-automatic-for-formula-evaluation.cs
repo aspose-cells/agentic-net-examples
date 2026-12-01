@@ -1,42 +1,45 @@
-// Title: Convert HTML to XLSX with Aspose.Cells in C# and enable automatic formula calculation
-// AI Prompts: Write a C# program that reads an HTML file, loads it into an Aspose.Cells Workbook using HTML LoadOptions, switches the workbook's calculation mode to Automatic, forces a full formula recomputation, and saves the workbook as an .xlsx file. | Show how to verify the existence of the source HTML file, handle possible exceptions, and confirm that all formulas are evaluated when the workbook is exported to Excel with Aspose.Cells.
-// Common Searches: C# example for loading an HTML file into Aspose.Cells and preserving formulas | Aspose.Cells .NET set workbook calculation mode after importing HTML | automatically recalculate all formulas during HTML to Excel conversion with Aspose.Cells | best practice for converting HTML tables to XLSX using Aspose.Cells in C#
-// Tags: convert HTML document to Excel workbook via Aspose.Cells C# | enable automatic formula calculation in Aspose.Cells workbook | trigger complete formula recomputation after HTML import | initialize workbook from HTML using Aspose.Cells options | export workbook as .xlsx with evaluated formulas
+// Title: Convert an HTML file to XLSX and enable automatic formula calculation with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells convert HTML to Excel workbook with formulas evaluated automatically | How to load an HTML file into Aspose.Cells and set calculation mode to automatic | Aspose.Cells calculate formulas after importing HTML in a .NET application | Saving HTML as .xlsx using Aspose.Cells while preserving formula results | C# code to force formula recalculation when converting HTML to XLSX with Aspose.Cells
+// Tags: Aspose.Cells HTML import to XLSX | automatic calculation mode workbook Aspose.Cells | calculate formulas after HTML load Aspose.Cells | HtmlLoadOptions for HTML to workbook conversion | save workbook as Xlsx using Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The sample checks for an input HTML file, loads it into an Aspose.Cells Workbook with HTML LoadOptions, forces a full formula recalculation, sets the calculation mode to Automatic, and saves the result as an XLSX workbook.
+// The example checks for an input HTML file, loads it into an Aspose.Cells Workbook with HtmlLoadOptions, forces formula evaluation via CalculateFormula, and saves the result as an XLSX file with automatic calculation mode enabled.
 class Program
 {
     static void Main()
     {
+        // Path to the source HTML file
+        string htmlPath = "input.html";
+
+        // Path to the output Excel file
+        string excelPath = "output.xlsx";
+
+        // Verify that the input HTML file exists
+        if (!File.Exists(htmlPath))
+        {
+            Console.WriteLine($"Error: The input file \"{htmlPath}\" was not found.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.html";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input HTML file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
             // Load the HTML file into a workbook
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Html);
-            Workbook workbook = new Workbook(inputPath, loadOptions);
+            Workbook workbook = new Workbook(htmlPath, new HtmlLoadOptions());
 
-            // Recalculate all formulas (optional but ensures up‑to‑date values)
+            // Force calculation of any formulas present in the workbook
             workbook.CalculateFormula();
 
             // Save the workbook as an Excel file
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            workbook.Save(excelPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Conversion successful. Excel file saved to \"{excelPath}\".");
         }
         catch (Exception ex)
         {
+            // Handle any unexpected errors during conversion
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

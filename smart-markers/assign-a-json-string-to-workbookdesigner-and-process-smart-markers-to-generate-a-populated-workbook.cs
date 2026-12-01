@@ -1,78 +1,53 @@
-// Title: Populate Excel smart markers from a JSON string using Aspose.Cells WorkbookDesigner in C#
-// AI Prompts: Load a JSON document, convert the employee list into a DataSet, assign it to a WorkbookDesigner, and call Process to replace the smart marker &=Employees.Name in the worksheet. | Create or load an Excel workbook, set a DataSet with Name, Age, and Department columns as the data source for WorkbookDesigner, and generate a populated Result.xlsx file.
-// Common Searches: asp.net how to bind JSON data to Aspose.Cells WorkbookDesigner smart markers | c# convert list of objects to DataSet for Aspose.Cells smart marker processing | using Aspose.Cells to fill Excel template with employee names from JSON | process smart markers in Aspose.Cells when template file is missing | populate Excel file with JSON array using WorkbookDesigner in .NET
-// Tags: Aspose.Cells WorkbookDesigner JSON data source | C# convert object list to DataSet for smart markers | populate Excel smart markers from JSON with Aspose | process smart markers without existing template workbook | generate Excel file using Aspose.Cells designer and DataSet
+// Title: Use WorkbookDesigner to populate Excel smart markers from a JSON string in C# with Aspose.Cells
+// Common Searches: C# Aspose.Cells WorkbookDesigner populate smart markers from JSON string | How to convert JSON to DataSet for Aspose.Cells smart marker processing | Load Excel template with smart markers and fill it using JSON data in C# | Aspose.Cells example for processing smart markers with a JSON dataset | Populate Excel template rows using WorkbookDesigner and a JSON array in C#
+// Tags: WorkbookDesigner SetDataSource DataSet example | JSON to DataSet conversion for Aspose.Cells | fill Excel smart markers via WorkbookDesigner | process smart markers in workbook template | load template.xlsx and save output.xlsx with Aspose.Cells
 
 using System;
-using System.IO;
-using System.Collections.Generic;
-using System.Text.Json;
 using System.Data;
+using System.IO;
+using System.Text.Json;
 using Aspose.Cells;
+using Aspose.Cells.Tables; // Required for WorkbookDesigner
 
-// Demonstrates how to deserialize a JSON string containing employee records, transform it into a DataSet, assign the DataSet to an Aspose.Cells WorkbookDesigner, process the smart marker &=Employees.Name in an Excel workbook (creating a simple template if none exists), and save the populated workbook as Result.xlsx.
+// The code loads an Excel template containing smart markers, converts a JSON string of employee records into a DataSet, assigns the DataSet to a WorkbookDesigner, processes the smart markers to populate the workbook, and saves the result, with error handling for missing files and invalid JSON.
 class Program
 {
     static void Main()
     {
         try
         {
-            // JSON data for smart markers.
-            string jsonData = @"{
+            // JSON data that will be used to populate the smart markers
+            string jsonData = @"
+            {
                 ""Employees"": [
                     { ""Name"": ""John Doe"", ""Age"": 30, ""Department"": ""Sales"" },
                     { ""Name"": ""Jane Smith"", ""Age"": 28, ""Department"": ""Marketing"" },
-                    { ""Name"": ""Bob Johnson"", ""Age"": 35, ""Department"": ""HR"" }
+                    { ""Name"": ""Bob Johnson"", ""Age"": 35, ""Department"": ""IT"" }
                 ]
             }";
 
-            // Load template if it exists; otherwise create a simple workbook.
-            const string templatePath = "Template.xlsx";
-            Workbook workbook;
-            if (File.Exists(templatePath))
-            {
-                workbook = new Workbook(templatePath);
-            }
-            else
-            {
-                workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
-                // Simple smart marker that will be replaced by employee names.
-                sheet.Cells["A1"].PutValue("Smart Marker: &=Employees.Name");
-            }
+            const string templatePath = "template.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Deserialize JSON using System.Text.Json.
-            var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-            Root? dataSource = JsonSerializer.Deserialize<Root>(jsonData, options);
-            if (dataSource == null || dataSource.Employees == null)
-                throw new InvalidOperationException("Failed to deserialize JSON data.");
+            // Ensure the template file exists before loading
+            if (!File.Exists(templatePath))
+                throw new FileNotFoundException($"Template file not found: {templatePath}");
 
-            // Convert the list of employees to a DataSet (required by older WorkbookDesigner API).
-            DataSet dataSet = new DataSet();
-            DataTable employeeTable = new DataTable("Employees");
-            employeeTable.Columns.Add("Name", typeof(string));
-            employeeTable.Columns.Add("Age", typeof(int));
-            employeeTable.Columns.Add("Department", typeof(string));
+            // Load the template workbook that contains smart markers (e.g., &=Employees.Name)
+            WorkbookDesigner designer = new WorkbookDesigner();
+            designer.Workbook = new Workbook(templatePath);
 
-            foreach (Employee emp in dataSource.Employees)
-            {
-                employeeTable.Rows.Add(emp.Name, emp.Age, emp.Department);
-            }
+            // Convert JSON to a DataSet compatible with WorkbookDesigner
+            DataSet dataSet = JsonToDataSet(jsonData);
 
-            dataSet.Tables.Add(employeeTable);
-
-            // Set up the designer and process smart markers.
-            WorkbookDesigner designer = new WorkbookDesigner
-            {
-                Workbook = workbook
-            };
+            // Assign the DataSet as the data source for the smart markers
             designer.SetDataSource(dataSet);
+
+            // Process the smart markers and populate the workbook with data from the JSON
             designer.Process();
 
-            // Save the populated workbook.
-            const string resultPath = "Result.xlsx";
-            designer.Workbook.Save(resultPath);
-            Console.WriteLine($"Workbook saved successfully to '{resultPath}'.");
+            // Save the populated workbook to a new file
+            designer.Workbook.Save(outputPath);
         }
         catch (Exception ex)
         {
@@ -80,16 +55,36 @@ class Program
         }
     }
 
-    // Classes matching the JSON structure.
-    public class Root
+    // Helper method to convert the specific JSON structure to a DataSet
+    private static DataSet JsonToDataSet(string json)
     {
-        public List<Employee> Employees { get; set; } = new();
-    }
+        DataSet ds = new DataSet();
+        using (JsonDocument doc = JsonDocument.Parse(json))
+        {
+            JsonElement root = doc.RootElement;
+            if (root.TryGetProperty("Employees", out JsonElement employees))
+            {
+                DataTable dt = new DataTable("Employees");
+                dt.Columns.Add("Name", typeof(string));
+                dt.Columns.Add("Age", typeof(int));
+                dt.Columns.Add("Department", typeof(string));
 
-    public class Employee
-    {
-        public string Name { get; set; } = string.Empty;
-        public int Age { get; set; }
-        public string Department { get; set; } = string.Empty;
+                foreach (JsonElement emp in employees.EnumerateArray())
+                {
+                    DataRow row = dt.NewRow();
+                    row["Name"] = emp.GetProperty("Name").GetString();
+                    row["Age"] = emp.GetProperty("Age").GetInt32();
+                    row["Department"] = emp.GetProperty("Department").GetString();
+                    dt.Rows.Add(row);
+                }
+
+                ds.Tables.Add(dt);
+            }
+            else
+            {
+                throw new InvalidOperationException("JSON does not contain 'Employees' array.");
+            }
+        }
+        return ds;
     }
 }

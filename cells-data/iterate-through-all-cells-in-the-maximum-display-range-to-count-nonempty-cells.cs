@@ -1,48 +1,60 @@
-// Title: Count non‑empty cells within the MaxDisplayRange of an Excel worksheet using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that loads an .xlsx file with Aspose.Cells, retrieves the worksheet's MaxDisplayRange, iterates every cell, and returns the total number of cells that contain any value. | Enhance the iteration to treat cells that contain formulas with a non‑empty evaluated result as non‑empty and include them in the count. | Add logic to place the computed non‑empty cell count into a target cell (e.g., A1) and save the workbook as a new file.
-// Common Searches: asp.net count cells with data in maxdisplayrange using Aspose.Cells | how to get number of populated cells in an Excel sheet with Aspose.Cells C# | c# iterate over worksheet MaxDisplayRange and count non‑blank cells | store result of cell count in another cell and save workbook Aspose.Cells
-// Tags: maxdisplayrange cell iteration aspose.cells | count non‑empty cells c# aspose.cells | write calculation result to worksheet cell aspose | save modified workbook aspose.cells c# | excel data presence detection aspose.cells
+// Title: How to count non‑empty cells in a worksheet’s MaxDisplayRange with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# count non empty cells in MaxDisplayRange | iterate through worksheet MaxDisplayRange to find populated cells using Aspose.Cells | C# get number of filled cells in Excel sheet with Aspose.Cells MaxDisplayRange | enumerate cells in MaxDisplayRange and count values in Aspose.Cells | count cells with data in Aspose.Cells workbook using MaxDisplayRange
+// Tags: maxdisplayrange cell enumeration Aspose.Cells | count nonempty cells Aspose.Cells .NET | worksheet populated cell counting Aspose.Cells | iterate over Excel cells using MaxDisplayRange | Aspose.Cells data presence detection
 
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The program loads an Excel workbook, accesses the first worksheet, obtains its MaxDisplayRange, loops through each cell in that range, increments a counter for cells whose Value is not null and whose StringValue is not empty, writes the final count to cell A1, and saves the updated workbook as output.xlsx.
+// The example loads an Excel workbook, retrieves the first worksheet's MaxDisplayRange, iterates through each cell in that range, increments a counter for cells whose Value is not null and whose StringValue is not empty, prints the total number of non‑empty cells, and saves the workbook.
 class Program
 {
     static void Main()
     {
-        // Load workbook (using provided rule)
-        var workbook = new Workbook("input.xlsx");
-
-        // Access the first worksheet
-        var sheet = workbook.Worksheets[0];
-
-        // Get the maximum display range of the worksheet
-        var range = sheet.Cells.MaxDisplayRange;
-
-        int nonEmptyCount = 0;
-
-        // Iterate through all rows in the range
-        for (int row = range.FirstRow; row <= range.FirstRow + range.RowCount - 1; row++)
+        try
         {
-            // Iterate through all columns in the range
-            for (int col = range.FirstColumn; col <= range.FirstColumn + range.ColumnCount - 1; col++)
-            {
-                var cell = sheet.Cells[row, col];
+            // Define input and output file paths
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-                // Count the cell if it is not empty
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
+
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Get the maximum display range of the worksheet (use fully qualified type to avoid ambiguity)
+            Aspose.Cells.Range maxDisplayRange = worksheet.Cells.MaxDisplayRange;
+
+            int nonEmptyCellCount = 0;
+
+            // Iterate through each cell in the maximum display range
+            foreach (Cell cell in maxDisplayRange)
+            {
+                // Count the cell if it contains a non‑null value and is not an empty string
                 if (cell.Value != null && !string.IsNullOrEmpty(cell.StringValue))
                 {
-                    nonEmptyCount++;
+                    nonEmptyCellCount++;
                 }
             }
+
+            // Output the result
+            Console.WriteLine($"Non‑empty cells count: {nonEmptyCellCount}");
+
+            // Save the workbook if needed (optional)
+            workbook.Save(outputPath);
         }
-
-        // Output the count to the console
-        Console.WriteLine("Non‑empty cells count: " + nonEmptyCount);
-
-        // Optionally store the result in a cell and save the workbook (using provided rule)
-        sheet.Cells["A1"].PutValue(nonEmptyCount);
-        workbook.Save("output.xlsx");
+        catch (Exception ex)
+        {
+            // Log any unexpected errors
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

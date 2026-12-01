@@ -1,66 +1,80 @@
-// Title: Add a rectangle shape linked to a cell with a TEXT formula for custom date formatting and verify the displayed date using Aspose.Cells for .NET
-// AI Prompts: Insert a rectangle shape on the first worksheet, assign its Text property the formula =TEXT(A1,"yyyy-MM-dd"), invoke workbook.CalculateFormula(), then read shape.Text and compare it to the formatted value of cell A1 to confirm the dates match. | Change the linked cell to B2, write a new DateTime value, update the shape's Text formula to =TEXT(B2,"dd MMM yyyy"), recalculate formulas, and verify that shape.Text reflects the new formatted date.
-// Common Searches: Aspose.Cells C# shape text linked to cell using TEXT function | how to bind shape text to a worksheet cell for date formatting | checking that shape displays same date as cell after calculation | example of shape with formula-driven text in Aspose.Cells | using TEXT function inside shape to format dates in .NET
-// Tags: shape insertion Aspose.Cells | text formula linking for shapes | date formatting via TEXT formula in shape | formula evaluation for shape content | date verification between shape and cell | shape-to-cell data binding Aspose.Cells
+// Title: Create a rectangle shape linked to a cell and show a custom formatted date using the TEXT function in Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# link a shape to a cell with a TEXT formula for custom date format | How to display a formatted date inside a rectangle shape using Aspose.Cells | Verify shape text after calling Workbook.CalculateFormula in Aspose.Cells | Add a shape and bind its text to cell A1 date value in Aspose.Cells .NET
+// Tags: add rectangle shape with formula Aspose.Cells | shape text bound to cell via TEXT function | custom date format in shape Aspose.Cells | recalculate formulas for shape text C# | validate shape displayed text Aspose.Cells | save workbook containing linked shape .NET
 
-using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using System;
+using System.IO;
 
-namespace AsposeCellsExample
+// The example creates a workbook, writes a DateTime to cell A1, applies a short date style, adds a rectangle shape, sets the shape's text to a TEXT formula that formats the cell value as "dd-MMM-yyyy", recalculates formulas, compares the shape's displayed text with the expected formatted date, and saves the file as output.xlsx.
+class Program
 {
-    // The example creates a workbook, writes a DateTime to cell A1, adds a rectangle shape, links the shape's text to A1 using the TEXT function with a custom "yyyy-MM-dd" format, forces formula calculation, retrieves the evaluated text, compares it to the cell's formatted value, records the verification result in B1, and saves the file as LinkedShapeWithDate.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Insert a date value into cell A1
+            DateTime sampleDate = new DateTime(2023, 12, 25);
+            worksheet.Cells["A1"].PutValue(sampleDate);
+
+            // Apply a short date number format to the cell (optional)
+            Style dateStyle = workbook.CreateStyle();
+            dateStyle.Number = 14; // built‑in short date format
+            worksheet.Cells["A1"].SetStyle(dateStyle);
+
+            // Add a rectangle shape to the worksheet
+            // In newer Aspose.Cells versions AddShape returns the created Shape directly
+            Shape shape = worksheet.Shapes.AddShape(
+                MsoDrawingType.Rectangle, // shape type
+                5,   // upper left row
+                0,   // upper left column
+                5,   // top offset (pixels)
+                0,   // left offset (pixels)
+                200, // width (pixels)
+                50   // height (pixels)
+            );
+
+            // Link the shape's text to cell A1 using TEXT for a custom date format
+            shape.Text = "=TEXT(A1,\"dd-MMM-yyyy\")";
+
+            // Recalculate formulas so the shape displays the evaluated text
+            workbook.CalculateFormula();
+
+            // Verify that the shape's displayed text matches the expected formatted date
+            string expectedText = sampleDate.ToString("dd-MMM-yyyy");
+            string actualText = shape.Text; // after calculation this holds the result
+
+            Console.WriteLine($"Expected: {expectedText}");
+            Console.WriteLine($"Actual  : {actualText}");
+            Console.WriteLine($"Verification: {(expectedText == actualText ? "Passed" : "Failed")}");
+
+            // Save the workbook (optional)
+            string outputPath = "output.xlsx";
             try
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
+                // Ensure the directory exists before saving
+                string directory = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!Directory.Exists(directory))
+                {
+                    Directory.CreateDirectory(directory);
+                }
 
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Put a date value into cell A1
-                sheet.Cells["A1"].PutValue(new DateTime(2023, 12, 25));
-
-                // Add a rectangle shape to the worksheet
-                Shape shape = sheet.Shapes.AddShape(
-                    MsoDrawingType.Rectangle, // shape type
-                    1,    // upper left row
-                    0,    // upper left column
-                    0,    // upper left row offset in pixels
-                    0,    // upper left column offset in pixels
-                    100,  // shape width in pixels
-                    30    // shape height in pixels
-                );
-
-                // Link the shape's text to cell A1 using the TEXT function for a custom date format
-                shape.Text = "=TEXT(A1,\"yyyy-MM-dd\")";
-
-                // Force calculation of all formulas so the TEXT function is evaluated
-                workbook.CalculateFormula();
-
-                // Retrieve the evaluated text from the shape
-                string shapeText = shape.Text;
-
-                // Verify that the shape displays the expected formatted date
-                string expectedDate = sheet.Cells["A1"].DateTimeValue.ToString("yyyy-MM-dd");
-                bool isDateCorrect = shapeText == expectedDate;
-
-                // Write verification result back to the workbook for reference
-                sheet.Cells["B1"].PutValue(isDateCorrect ? "Date verified" : "Date mismatch");
-
-                // Save the workbook
-                string outputPath = "LinkedShapeWithDate.xlsx";
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Workbook saved to {outputPath}");
             }
-            catch (Exception ex)
+            catch (Exception saveEx)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Error saving workbook: {saveEx.Message}");
             }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

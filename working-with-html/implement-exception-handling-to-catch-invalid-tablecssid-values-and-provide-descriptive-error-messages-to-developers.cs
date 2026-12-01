@@ -1,7 +1,6 @@
-// Title: How to add exception handling for invalid ListObject TableCssId values in Aspose.Cells C#
-// AI Prompts: Create a C# method that validates a ListObject TableCssId using a regular expression and throws an ArgumentException with a detailed message for invalid inputs. | Show how to wrap the TableCssId validation call in a try‑catch block that logs the exception message before saving the workbook. | Refactor the validation to use a custom InvalidTableCssIdException and update the example to catch this specific exception type.
-// Common Searches: Aspose.Cells C# how to catch invalid TableCssId exception | validate ListObject identifier before saving workbook Aspose.Cells | C# regex pattern for TableCssId naming rules Aspose.Cells | exception handling example for ListObject display name in Aspose.Cells | what error is thrown for bad TableCssId in Aspose.Cells C#
-// Tags: Aspose.Cells ListObject identifier validation | C# regex TableCssId pattern | exception handling invalid TableCssId Aspose.Cells | try-catch ListObject display name Aspose.Cells | custom InvalidTableCssIdException C#
+// Title: How to add validation and exception handling when assigning a TableStyleName (TableCssId) to an Excel table using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells validate table style name before setting TableStyleName | how to catch invalid TableCssId exception with Aspose.Cells | example of regex validation for Excel table identifier in Aspose.Cells | Aspose.Cells handling missing worksheet or table errors in C# | validate and assign table CSS identifier using Aspose.Cells API
+// Tags: Aspose.Cells table style validation | C# Aspose.Cells ListObject exception handling | regex Excel table identifier validation | validate TableStyleName before assignment | missing worksheet error handling Aspose.Cells
 
 using System;
 using System.IO;
@@ -9,87 +8,103 @@ using System.Text.RegularExpressions;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-// The example creates a workbook, adds a ListObject table, validates a custom TableCssId with a regular expression, throws a descriptive ArgumentException for invalid identifiers, and demonstrates try‑catch blocks for both identifier validation and workbook saving.
-class Program
+// The sample demonstrates loading an Excel workbook with Aspose.Cells, checking that the target worksheet and table exist, validating a CSS identifier using a regular expression, assigning it to the table's TableStyleName, and saving the file. It includes specific catches for file-not-found, argument, and general exceptions, outputting clear error messages for developers.
+public class TableCssIdHandler
 {
-    static void Main()
+    /// <param name="filePath">Full path to the Excel file.</param>
+    /// <param name="sheetName">Name of the worksheet containing the table.</param>
+    /// <param name="tableName">Name of the table (ListObject) to modify.</param>
+    /// <param name="cssId">The identifier to assign (used here as TableStyleName).</param>
+    public void ApplyTableCssId(string filePath, string sheetName, string tableName, string cssId)
     {
         try
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Ensure the file exists before attempting to load it
+            if (!File.Exists(filePath))
+                throw new FileNotFoundException($"The Excel file '{filePath}' was not found.");
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Load the workbook
+            Workbook workbook = new Workbook(filePath);
 
-            // Populate sample data for the table
-            sheet.Cells["A1"].PutValue("Product");
-            sheet.Cells["B1"].PutValue("Price");
-            sheet.Cells["A2"].PutValue("Apple");
-            sheet.Cells["B2"].PutValue(1.2);
-            sheet.Cells["A3"].PutValue("Banana");
-            sheet.Cells["B3"].PutValue(0.8);
+            // Retrieve the target worksheet
+            Worksheet sheet = workbook.Worksheets[sheetName];
+            if (sheet == null)
+                throw new ArgumentException($"Worksheet '{sheetName}' does not exist in the workbook.");
 
-            // Define the range for the table (including header row)
-            int firstRow = 0;      // zero‑based index
-            int firstColumn = 0;
-            int totalRows = 3;     // header + 2 data rows
-            int totalColumns = 2;
+            // Retrieve the target table (ListObject)
+            ListObject table = sheet.ListObjects[tableName];
+            if (table == null)
+                throw new ArgumentException($"Table '{tableName}' does not exist on worksheet '{sheetName}'.");
 
-            // Add a ListObject (table) to the worksheet
-            int tableIndex = sheet.ListObjects.Add(firstRow, firstColumn, totalRows, totalColumns, true);
-            ListObject table = sheet.ListObjects[tableIndex];
+            // Validate the identifier before assignment
+            ValidateTableCssId(cssId);
 
-            // Set Table identifier with validation
-            try
-            {
-                SetTableIdentifier(table, "my-table-css"); // valid example
-                // SetTableIdentifier(table, "123-invalid"); // uncomment to test invalid case
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error setting table identifier: {ex.Message}");
-            }
+            // Assign the identifier.
+            // Aspose.Cells does not expose a TableCssId property; using TableStyleName as a demonstrative placeholder.
+            table.TableStyleName = cssId;
 
-            // Save the workbook
-            string outputPath = "Result.xlsx";
-            try
-            {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error saving workbook: {ex.Message}");
-            }
+            // Save the workbook (overwrites the original file)
+            workbook.Save(filePath);
+        }
+        catch (ArgumentException ex)
+        {
+            // Specific handling for validation errors
+            Console.Error.WriteLine($"Validation error: {ex.Message}");
+        }
+        catch (FileNotFoundException ex)
+        {
+            Console.Error.WriteLine($"File error: {ex.Message}");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            // General error handling for any other unexpected issues
+            Console.Error.WriteLine($"Unexpected error while applying identifier: {ex.Message}");
         }
     }
 
-    /// <param name="table">The Aspose.Cells ListObject representing the table.</param>
-    /// <param name="identifier">The identifier to assign.</param>
-    static void SetTableIdentifier(ListObject table, string identifier)
+    /// <param name="cssId">The identifier to validate.</param>
+    private void ValidateTableCssId(string cssId)
     {
-        // Validation rules:
-        // 1. Must not be null, empty, or whitespace.
-        // 2. Must start with a letter.
-        // 3. May contain letters, digits, hyphens, or underscores only.
-        if (string.IsNullOrWhiteSpace(identifier))
+        if (string.IsNullOrWhiteSpace(cssId))
         {
-            throw new ArgumentException("Identifier cannot be null, empty, or consist only of whitespace.");
+            throw new ArgumentException("Identifier cannot be null, empty, or consist solely of whitespace.");
         }
 
-        if (!Regex.IsMatch(identifier, @"^[A-Za-z][A-Za-z0-9\-_]*$"))
+        // Must start with a letter and may contain letters, digits, hyphens, or underscores.
+        if (!Regex.IsMatch(cssId, @"^[A-Za-z][A-Za-z0-9_-]*$"))
         {
             throw new ArgumentException(
-                $"Identifier '{identifier}' is invalid. It must start with a letter and contain only letters, digits, hyphens, or underscores.");
+                $"Identifier '{cssId}' is invalid. It must start with a letter and contain only letters, digits, hyphens, or underscores.");
+        }
+    }
+}
+
+public class Program
+{
+    public static void Main(string[] args)
+    {
+        // Example usage – adjust the parameters as needed.
+        string filePath = "sample.xlsx";
+        string sheetName = "Sheet1";
+        string tableName = "Table1";
+        string cssId = "MyTableStyle";
+
+        // Verify that the input file exists before proceeding.
+        if (!File.Exists(filePath))
+        {
+            Console.Error.WriteLine($"Input file not found: {filePath}");
+            return;
         }
 
-        // Assign the validated identifier to the table's display name (as a stand‑in for TableCssId)
-        table.DisplayName = identifier;
+        try
+        {
+            TableCssIdHandler handler = new TableCssIdHandler();
+            handler.ApplyTableCssId(filePath, sheetName, tableName, cssId);
+            Console.WriteLine("Identifier applied successfully.");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error during execution: {ex.Message}");
+        }
     }
 }

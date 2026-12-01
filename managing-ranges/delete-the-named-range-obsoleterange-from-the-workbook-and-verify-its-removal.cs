@@ -1,61 +1,79 @@
-// Title: Delete the named range "ObsoleteRange" from an Excel workbook using Aspose.Cells for .NET and confirm its removal
-// Common Searches: Aspose.Cells C# remove named range ObsoleteRange from workbook | C# verify that a named range has been deleted with Aspose.Cells | How to delete a specific named range and check its existence using Aspose.Cells .NET | Remove a named range by name and save the workbook with Aspose.Cells | Aspose.Cells .NET confirm named range no longer present after deletion
-// Tags: delete named range Aspose.Cells .NET | named range removal Excel Aspose.Cells | verify named range absence C# | Aspose.Cells workbook save after range deletion | remove range by name Aspose.Cells API
+// Title: How to delete the named range "ObsoleteRange" from an Excel workbook and confirm its removal using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# delete specific named range and verify it no longer exists | remove a named range from an .xlsx file programmatically with Aspose.Cells | check if a named range was successfully deleted before saving workbook in .NET | C# code to find and delete "ObsoleteRange" using Aspose.Cells API | ensure named range removal after modifying an Excel workbook with Aspose.Cells
+// Tags: Aspose.Cells delete named range | C# remove Excel named range | named range existence verification Aspose.Cells | Aspose.Cells workbook save after range removal | programmatic Excel named range management .NET
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an existing Excel file, accesses the named range "ObsoleteRange" via the workbook's Names collection, removes it if present, checks that the range no longer exists, and saves the modified workbook to a new file, handling missing input files and creating output directories as needed.
-class Program
+// The example loads an Excel file with Aspose.Cells, searches for the named range "ObsoleteRange", removes it if present, iterates the workbook's names collection to confirm the range is gone, creates the output folder if needed, saves the modified workbook, and logs each step to the console.
+class DeleteNamedRangeExample
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-            const string targetRangeName = "ObsoleteRange";
-
-            // Ensure the input file exists to avoid FileNotFoundException
+            // Verify input file existence
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the workbook
+            // Load workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Retrieve the named range object by its name using the indexer
-            Name namedRange = workbook.Worksheets.Names[targetRangeName];
-
-            // Delete the named range if it exists
-            if (namedRange != null)
+            // Find the named range "ObsoleteRange"
+            Name? targetRange = null;
+            foreach (Name n in workbook.Worksheets.Names)
             {
-                // Remove by name (string) rather than Name object
-                workbook.Worksheets.Names.Remove(targetRangeName);
+                if (string.Equals(n.Text, "ObsoleteRange", StringComparison.OrdinalIgnoreCase))
+                {
+                    targetRange = n;
+                    break;
+                }
             }
 
-            // Verify that the named range has been removed
-            bool stillExists = workbook.Worksheets.Names[targetRangeName] != null;
-            Console.WriteLine($"ObsoleteRange exists after deletion: {stillExists}");
+            // Delete the named range if it exists
+            if (targetRange != null)
+            {
+                workbook.Worksheets.Names.Remove(targetRange.Text);
+                Console.WriteLine("ObsoleteRange has been removed.");
+            }
+            else
+            {
+                Console.WriteLine("ObsoleteRange not found; nothing to delete.");
+            }
+
+            // Verify removal
+            bool exists = false;
+            foreach (Name n in workbook.Worksheets.Names)
+            {
+                if (string.Equals(n.Text, "ObsoleteRange", StringComparison.OrdinalIgnoreCase))
+                {
+                    exists = true;
+                    break;
+                }
+            }
+            Console.WriteLine($"ObsoleteRange exists after deletion: {exists}");
 
             // Ensure output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
+            string? outputDir = Path.GetDirectoryName(outputPath);
             if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
                 Directory.CreateDirectory(outputDir);
             }
 
-            // Save the modified workbook
+            // Save modified workbook
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,79 +1,54 @@
-// Title: Apply red background conditional formatting to cells A1:A20 and export the workbook as HTML using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# apply conditional formatting to a specific range before saving as HTML | How to set a red background for cells with values greater than 100 using Aspose.Cells and generate HTML output | C# example adding a cell value > 100 conditional format and preserving it in HTML export with Aspose.Cells | Export Excel to HTML while retaining conditional formatting using Aspose.Cells for .NET | Aspose.Cells conditional formatting range A1:A20 red fill HTML conversion sample
-// Tags: conditional formatting range Aspose.Cells | red background style Aspose.Cells | HTML export preserving conditional formatting Aspose.Cells | cell value greater than 100 format Aspose.Cells | C# workbook to HTML Aspose.Cells
+// Title: Apply red background conditional formatting to cells > 50 and save worksheet as HTML with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# add conditional formatting rule for values greater than 50 before exporting to HTML | How to preserve cell background colors when converting Excel to HTML using Aspose.Cells | C# conditional formatting range A1:A10 red fill and save as HTML with Aspose.Cells | Apply cell value based conditional formatting and generate HTML output in Aspose.Cells .NET | Set solid red background for cells > 50 and export workbook to HTML using Aspose.Cells API
+// Tags: FormatConditionCollection conditional formatting Aspose.Cells | red background style for cell value greater than 50 C# | save workbook as HTML with conditional formats Aspose.Cells | apply conditional formatting to range A1:A10 Aspose.Cells | cell value based conditional formatting Aspose.Cells .NET
 
 using System;
-using System.IO;
 using System.Drawing;
 using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
 
-namespace ConditionalFormattingToHtml
+// The example loads an Excel workbook, defines the range A1:A10, creates a conditional formatting rule that applies a solid red background to cells with values greater than 50, and then saves the worksheet as an HTML file, ensuring the formatting is retained in the HTML output.
+class Program
 {
-    // The program loads an existing XLSX file, creates a conditional formatting rule for the range A1:A20 that highlights cells with values greater than 100 using a solid red background, and then saves the workbook as an HTML file while retaining the visual formatting.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        // Load an existing workbook (replace with your file path)
+        Workbook workbook = new Workbook("input.xlsx");
+
+        // Get the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
+
+        // Define the range to which the conditional formatting will be applied (e.g., A1:A10)
+        CellArea area = new CellArea
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.html";
+            StartRow = 0,      // Row 1 (zero‑based)
+            StartColumn = 0,   // Column A (zero‑based)
+            EndRow = 9,        // Row 10
+            EndColumn = 0      // Column A
+        };
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
-            }
+        // Add a new ConditionalFormatting collection to the worksheet
+        int cfIndex = sheet.ConditionalFormattings.Add();
+        FormatConditionCollection cfCollection = sheet.ConditionalFormattings[cfIndex];
 
-            try
-            {
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
+        // Associate the defined range with the collection
+        cfCollection.AddArea(area);
 
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
+        // Create a condition: cells with value > 50 will have a red background
+        int conditionIndex = cfCollection.AddCondition(
+            FormatConditionType.CellValue,          // Type of condition
+            OperatorType.GreaterThan,               // Operator
+            "50",                                   // First operand (value to compare)
+            null);                                  // Second operand (not used)
 
-                // Define the range for conditional formatting (A1:A20)
-                int firstRow = 0;      // zero‑based index
-                int firstColumn = 0;   // zero‑based index
-                int totalRows = 20;
-                int totalColumns = 1;
-                AsposeRange range = sheet.Cells.CreateRange(firstRow, firstColumn, totalRows, totalColumns);
+        FormatCondition condition = cfCollection[conditionIndex];
 
-                // Add a new conditional formatting collection to the worksheet
-                int cfIndex = sheet.ConditionalFormattings.Add();
-                FormatConditionCollection collection = sheet.ConditionalFormattings[cfIndex];
+        // Define the style for the condition
+        Style style = workbook.CreateStyle();
+        style.ForegroundColor = Color.Red;
+        style.Pattern = BackgroundType.Solid;
+        condition.Style = style;
 
-                // Convert Range to CellArea (required by AddArea)
-                CellArea area = new CellArea
-                {
-                    StartRow = firstRow,
-                    StartColumn = firstColumn,
-                    EndRow = firstRow + totalRows - 1,
-                    EndColumn = firstColumn + totalColumns - 1
-                };
-                collection.AddArea(area);
-
-                // Create a condition: Cell Value > 100
-                FormatCondition condition = collection[collection.Count - 1];
-                condition.Type = FormatConditionType.CellValue;
-                condition.Operator = OperatorType.GreaterThan;
-                condition.Formula1 = "100";
-
-                // Define the formatting style (red background)
-                Style style = workbook.CreateStyle();
-                style.ForegroundColor = Color.Red;
-                style.Pattern = BackgroundType.Solid;
-                condition.Style = style;
-
-                // Save the workbook as HTML, preserving conditional formatting appearance
-                workbook.Save(outputPath, SaveFormat.Html);
-                Console.WriteLine($"Workbook saved as HTML to \"{outputPath}\".");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
-        }
+        // Save the workbook as HTML (replace with desired output path)
+        workbook.Save("output.html", SaveFormat.Html);
     }
 }

@@ -1,77 +1,87 @@
 // Title: Extract an embedded OLE object from cell J7 and save it to a temporary file using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells extract OLE object from a specific worksheet cell | How to retrieve raw OLE data from Excel using Aspose.Cells | Save embedded OLE object to a temporary file in .NET | Get OleObject stream from cell J7 with Aspose.Cells | Extract binary OLE content from an Excel workbook using C#
-// Tags: OleObject raw data extraction using Aspose.Cells | write embedded OLE stream to temporary file in C# | retrieve binary OLE content from Excel worksheet | Aspose.Cells handling of OLE objects | temporary file creation for extracted OLE data
+// Common Searches: C# code to extract an OLE object anchored at J7 from an Excel workbook with Aspose.Cells | How to write embedded OLE object data to a temporary file in Aspose.Cells .NET | Retrieve the binary stream of an OLE object located in a specific worksheet cell using Aspose.Cells for C#
+// Tags: Aspose.Cells extract embedded OLE object C# | write OLE object stream to temporary file .NET | locate OLE object by cell address J7 Aspose.Cells | binary OLE data extraction C# | using block workbook disposal Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing; // Required for OleObject
+using Aspose.Cells.Drawing;
 
-// The example loads an Excel workbook with Aspose.Cells, locates the OleObject anchored at cell J7, reads its ObjectData byte array, writes the binary stream to a uniquely named temporary file, and then disposes the workbook.
-class ExtractOleObject
+// The example loads a workbook, scans the first worksheet for an OLE object whose upper‑left corner is anchored at cell J7, obtains its ObjectData byte array, writes the bytes to a uniquely named temporary .bin file, and relies on a using block to automatically close and dispose the workbook.
+class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Validate input arguments
+        if (args.Length == 0)
+        {
+            Console.WriteLine("Usage: Program.exe <path-to-workbook>");
+            return;
+        }
+
+        string workbookPath = args[0];
+
+        if (!File.Exists(workbookPath))
+        {
+            Console.WriteLine($"Error: The file \"{workbookPath}\" does not exist.");
+            return;
+        }
+
+        // The target cell is J7 (zero‑based indices: column 9, row 6)
+        const int targetRow = 6;      // Row 7
+        const int targetColumn = 9;   // Column J
+
         try
         {
-            // Path to the workbook (adjust as needed)
-            string workbookPath = @"C:\Path\To\YourWorkbook.xlsx";
-
-            // Verify that the workbook file exists
-            if (!File.Exists(workbookPath))
-            {
-                Console.WriteLine($"Workbook file not found: {workbookPath}");
-                return;
-            }
-
-            // Load the workbook
+            // Load the workbook inside a using block to ensure proper disposal
             using (Workbook workbook = new Workbook(workbookPath))
             {
-                // Access the first worksheet
+                // Assume the OLE object is on the first worksheet; adjust if needed
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // Target cell J7 (zero‑based indices)
-                int targetRow = 6;    // Row index for J7
-                int targetColumn = 9; // Column index for J7
+                OleObject targetOle = null;
 
-                // Find the OleObject anchored at J7
-                OleObject ole = null;
-                foreach (OleObject obj in sheet.OleObjects)
+                // Iterate through all OLE objects on the worksheet to find the one anchored at J7
+                foreach (OleObject ole in sheet.OleObjects)
                 {
-                    if (obj.UpperLeftRow == targetRow && obj.UpperLeftColumn == targetColumn)
+                    if (ole.UpperLeftRow == targetRow && ole.UpperLeftColumn == targetColumn)
                     {
-                        ole = obj;
+                        targetOle = ole;
                         break;
                     }
                 }
 
-                if (ole == null)
+                if (targetOle == null)
                 {
-                    Console.WriteLine("No OLE object found in cell J7.");
+                    Console.WriteLine("No embedded OLE object found at cell J7.");
                 }
                 else
                 {
-                    try
+                    // Retrieve the embedded object's binary data
+                    byte[] oleData = targetOle.ObjectData;
+
+                    if (oleData == null || oleData.Length == 0)
                     {
-                        // Extract raw OLE data
-                        byte[] oleData = ole.ObjectData;
-
-                        // Write data to a temporary file
-                        string tempFilePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString() + ".bin");
-                        File.WriteAllBytes(tempFilePath, oleData);
-
-                        Console.WriteLine($"OLE object extracted to: {tempFilePath}");
+                        Console.WriteLine("The OLE object at J7 does not contain any data.");
                     }
-                    catch (Exception ex)
+                    else
                     {
-                        Console.WriteLine($"Failed to extract OLE object: {ex.Message}");
+                        // Create a temporary file name with appropriate extension if known
+                        string tempFilePath = Path.Combine(Path.GetTempPath(),
+                            $"OleObject_J7_{Guid.NewGuid():N}.bin");
+
+                        File.WriteAllBytes(tempFilePath, oleData);
+                        Console.WriteLine($"OLE object extracted successfully to: {tempFilePath}");
                     }
                 }
+
+                // Workbook will be closed automatically when exiting the using block
             }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An exception occurred: {ex.Message}");
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

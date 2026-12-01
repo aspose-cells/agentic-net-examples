@@ -1,73 +1,69 @@
-// Title: C# example: bring a named shape to the front layer in an Excel worksheet using Aspose.Cells
-// Common Searches: Aspose.Cells C# set shape ZOrderPosition to bring shape forward | How to change Z-order of a specific shape in an Excel file with Aspose.Cells | Move an Excel shape to the front layer programmatically using Aspose.Cells .NET | Retrieve a shape by name and adjust its Z-order in an Aspose.Cells workbook | C# code to bring a chart shape to the front in an Excel worksheet with Aspose.Cells
-// Tags: Aspose.Cells shape ZOrderPosition | C# Excel shape front layer | Aspose.Cells shape ordering API | Modify Excel shape Z-order with Aspose.Cells | Set shape Z-order position in worksheet
+// Title: How to send a shape to the front layer (adjust Z‑order) in an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# move an Excel shape to the front of the Z‑order | How to bring overlapping shapes forward in an Excel file with Aspose.Cells | C# Aspose.Cells ToFrontOrBack method example for shape layering | Adjust shape layering in an .xlsx workbook using Aspose.Cells .NET
+// Tags: Aspose.Cells ToFrontOrBack method | C# Excel shape Z-order manipulation | Aspose.Cells overlapping shape ordering | Excel .xlsx shape front layer API | Aspose.Cells shape layering technique
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExamples
+namespace ShapeZOrderDemo
 {
-    // The sample loads an existing Excel workbook, accesses the "Sheet1" worksheet, retrieves a shape by its name, sets its ZOrderPosition to 0 to place the shape on the front layer, and saves the modified workbook to the specified output path.
+    // The example creates a new workbook, adds two overlapping rectangle shapes, and demonstrates how to change their Z‑order using the ToFrontOrBack method—first sending a shape backward and then bringing it to the front—before saving the workbook as ShapeZOrderDemo.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
-            // Define file paths and shape identifier (replace with actual values)
-            string inputFilePath = "{InputFilePath}";
-            string outputFilePath = "{OutputFilePath}";
-            string shapeName = "{ShapeName}";
-            // int shapeIndex = 0; // alternative if you prefer index
-
             try
             {
-                // Ensure the input workbook exists
-                if (!File.Exists(inputFilePath))
-                {
-                    Console.WriteLine($"Input file not found: {inputFilePath}");
-                    return;
-                }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                // Load the workbook
-                Workbook workbook = new Workbook(inputFilePath);
+                // Add two overlapping rectangle shapes
+                // Shape 1 (bottom shape)
+                // Parameters: topRow, top, leftColumn, left, height, width
+                Shape shape1 = worksheet.Shapes.AddRectangle(
+                    topRow: 5,
+                    top: 10,
+                    leftColumn: 2,
+                    left: 10,
+                    height: 120,
+                    width: 200);
 
-                // Access the target worksheet (by name or index)
-                Worksheet worksheet = workbook.Worksheets["Sheet1"];
-                if (worksheet == null)
-                {
-                    Console.WriteLine("Worksheet 'Sheet1' not found.");
-                    return;
-                }
+                shape1.Name = "BottomRectangle";
+                shape1.Fill.FillType = FillType.Solid;
+                shape1.Fill.SolidFill.Color = System.Drawing.Color.LightCoral;
 
-                // Retrieve the shape by name (or use index if needed)
-                Shape shape = worksheet.Shapes[shapeName];
-                // Shape shape = worksheet.Shapes[shapeIndex]; // alternative
+                // Shape 2 (top shape, initially behind shape1)
+                Shape shape2 = worksheet.Shapes.AddRectangle(
+                    topRow: 6,
+                    top: 30,
+                    leftColumn: 3,
+                    left: 30,
+                    height: 120,
+                    width: 200);
 
-                if (shape == null)
-                {
-                    Console.WriteLine($"Shape '{shapeName}' not found in worksheet.");
-                    return;
-                }
+                shape2.Name = "TopRectangle";
+                shape2.Fill.FillType = FillType.Solid;
+                shape2.Fill.SolidFill.Color = System.Drawing.Color.LightSeaGreen;
 
-                // Bring the shape to the front layer by setting its Z-order position
-                // Lower ZOrderPosition values are rendered in front of higher values
-                shape.ZOrderPosition = 0;
+                // Send shape2 to the back, then bring it to the front
+                shape2.ToFrontOrBack(-1); // move backward
+                shape2.ToFrontOrBack(2);  // move forward
 
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputFilePath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
+                // Save the workbook
+                string outputPath = "ShapeZOrderDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
 
-                // Save the modified workbook
-                workbook.Save(outputFilePath);
-                Console.WriteLine($"Workbook saved successfully to {outputFilePath}");
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Shape 'TopRectangle' was sent to the back and then brought to the front using ToFrontOrBack.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Output any unexpected errors
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

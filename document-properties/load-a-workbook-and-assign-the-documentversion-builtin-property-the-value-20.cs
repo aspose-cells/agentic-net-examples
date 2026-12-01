@@ -1,12 +1,12 @@
-// Title: Set the DocumentVersion built‑in property of an Excel workbook with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set built‑in DocumentVersion property in Excel file | programmatically update Excel workbook DocumentVersion using Aspose.Cells | how to assign version number to an .xlsx file with Aspose.Cells .NET | C# code to modify BuiltInDocumentProperties DocumentVersion in existing workbook
-// Tags: Aspose.Cells set BuiltInDocumentProperties DocumentVersion | C# update Excel built‑in property with Aspose | modify workbook DocumentVersion property programmatically | Aspose.Cells document version metadata | Excel file versioning using Aspose.Cells .NET
+// Title: Set the DocumentVersion custom property to 2.0 in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set custom document property DocumentVersion to 2.0 | How to add or update a custom property in an existing Excel file with Aspose.Cells | C# code to create DocumentVersion property when it is missing in a workbook | Saving an Excel workbook after changing custom document properties using Aspose.Cells | Error handling for custom document properties in Aspose.Cells .NET
+// Tags: Aspose.Cells metadata update | C# Excel workbook property modification | DocumentVersion handling with Aspose | modify workbook metadata .NET | save workbook after property update
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// Loads an existing .xlsx or creates a new workbook, accesses the BuiltInDocumentProperties collection, sets the DocumentVersion property to "2.0", and saves the workbook.
+// The example loads an existing Excel file (or creates a new one), ensures a custom document property named "DocumentVersion" exists, sets its value to "2.0", and saves the workbook, including error handling for property access and overall execution.
 class Program
 {
     static void Main()
@@ -16,30 +16,34 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            Workbook workbook;
-
             // Load existing workbook if the file exists; otherwise create a new workbook.
-            if (File.Exists(inputPath))
+            Workbook workbook = File.Exists(inputPath) ? new Workbook(inputPath) : new Workbook();
+
+            // Ensure the custom property "DocumentVersion" exists, then set its value.
+            try
             {
-                workbook = new Workbook(inputPath);
+                var customProps = workbook.CustomDocumentProperties;
+                var docVersionProp = customProps["DocumentVersion"];
+                if (docVersionProp == null)
+                {
+                    customProps.Add("DocumentVersion", "2.0");
+                }
+                else
+                {
+                    docVersionProp.Value = "2.0";
+                }
             }
-            else
+            catch (Exception propEx)
             {
-                workbook = new Workbook();
+                Console.WriteLine($"Property error: {propEx.Message}");
             }
 
-            // Set the built‑in property "DocumentVersion" to "2.0" if it exists.
-            var docVersionProp = workbook.BuiltInDocumentProperties["DocumentVersion"];
-            if (docVersionProp != null)
-            {
-                docVersionProp.Value = "2.0";
-            }
-
-            // Save the modified workbook.
+            // Save the workbook with the updated property.
             workbook.Save(outputPath);
         }
         catch (Exception ex)
         {
+            // Log or handle exceptions as needed.
             Console.WriteLine($"Error: {ex.Message}");
         }
     }

@@ -1,76 +1,82 @@
-// Title: Resize an Excel slicer height dynamically based on unique values in a linked column using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set slicer height from distinct column entries | How to programmatically adjust Excel slicer size according to unique items | Calculate slicer row height in .NET by counting unique values | Automatically resize slicer height after retrieving unique data with Aspose.Cells | C# example for dynamic slicer height based on linked column count
-// Tags: slicer height adjustment Aspose.Cells | unique column value count C# | dynamic slicer resizing .NET | excel slicer row height calculation | Aspose.Cells slicer size based on data
+// Title: How to set an Excel slicer’s height dynamically based on unique values in a column using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# adjust slicer height according to number of distinct items in a column | set slicer row height dynamically based on unique values with Aspose.Cells .NET | calculate distinct values in Excel column and resize slicer height using Aspose.Cells | C# code to change slicer size after counting unique entries in linked column | Aspose.Cells example for dynamic slicer height based on data count
+// Tags: Aspose.Cells set slicer height programmatically | calculate distinct values in worksheet column C# | auto resize Excel slicer based on data count | C# Aspose.Cells slicer resizing example | Excel slicer height scaling with unique items
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Slicers;
+using Aspose.Cells.Slicers; // Required for Slicer class
 
-namespace AsposeCellsSlicerResize
+namespace AsposeCellsDynamicSlicer
 {
-    // The code loads an Excel workbook, identifies the worksheet linked to a slicer, counts distinct values in a specified column, multiplies that count by a predefined row height, and sets the slicer's Height property accordingly before saving the workbook.
+    // The sample loads an existing workbook, gathers distinct non‑null values from a specified column, retrieves the first slicer on the sheet, and sets the slicer's Height property to the count of unique items multiplied by a fixed item height, then saves the updated file.
     class Program
     {
-        static void Main(string[] args)
+        static void Main()
         {
-            const string inputPath = "Input.xlsx";
-            const string outputPath = "Output.xlsx";
-            const string slicerName = "Slicer1"; // replace with actual slicer name
-            const int linkedColumnIndex = 0; // column A
-
             try
             {
-                // Verify that the input workbook exists
+                // Input and output file paths
+                string inputPath = @"C:\Input\Sample.xlsx";
+                string outputPath = @"C:\Output\Sample_With_Dynamic_Slicer.xlsx";
+
+                // Verify that the input file exists
                 if (!File.Exists(inputPath))
                 {
                     Console.WriteLine($"Input file not found: {inputPath}");
                     return;
                 }
 
-                // Load the workbook
+                // Load the existing workbook
                 Workbook workbook = new Workbook(inputPath);
 
-                // Get the worksheet that contains the data linked to the slicer
-                Worksheet dataSheet = workbook.Worksheets["Data"];
-                if (dataSheet == null)
-                {
-                    Console.WriteLine("Worksheet 'Data' not found.");
-                    return;
-                }
+                // Access the first worksheet (adjust index as needed)
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // Collect unique values from the linked column (skip header row)
-                int firstDataRow = dataSheet.Cells.MaxDataRow > 0 ? 1 : 0; // assume header at row 0
-                int lastDataRow = dataSheet.Cells.MaxDataRow;
+                // Column that the slicer is linked to (e.g., column B)
+                int linkedColumnIndex = 1; // zero‑based (0 = A, 1 = B, ...)
+
+                // Determine the data range in the linked column
+                int firstDataRow = 0;                     // zero‑based (row 1 in Excel)
+                int lastDataRow = sheet.Cells.MaxDataRow; // last used row in the sheet
+
+                // Collect unique non‑null values from the linked column
                 HashSet<object> uniqueValues = new HashSet<object>();
-
                 for (int row = firstDataRow; row <= lastDataRow; row++)
                 {
-                    object val = dataSheet.Cells[row, linkedColumnIndex].Value;
+                    object val = sheet.Cells[row, linkedColumnIndex].Value;
                     if (val != null)
                         uniqueValues.Add(val);
                 }
 
-                int uniqueCount = uniqueValues.Count;
-
-                // Desired height for a single slicer row (in points)
-                double singleRowHeight = 20.0; // adjust as needed
-
-                // Retrieve the slicer by name
-                Slicer slicer = dataSheet.Slicers[slicerName];
-                if (slicer == null)
+                // Ensure the worksheet contains at least one slicer
+                if (sheet.Slicers.Count == 0)
                 {
-                    Console.WriteLine($"Slicer '{slicerName}' not found on worksheet '{dataSheet.Name}'.");
+                    Console.WriteLine("No slicer found on the worksheet.");
                     return;
                 }
 
-                // Set the slicer's overall height based on the number of unique items
-                slicer.Height = singleRowHeight * uniqueCount;
+                // Get the first slicer (adjust index if multiple slicers are present)
+                Slicer slicer = sheet.Slicers[0];
+
+                // Desired height for each slicer item (in points)
+                double itemHeight = 20.0;
+
+                // Adjust the overall slicer height based on the number of unique items
+                // Use the Height property (measured in points)
+                slicer.Height = uniqueValues.Count * itemHeight;
+
+                // Ensure the output directory exists
+                string? outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
 
                 // Save the modified workbook
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
             }
             catch (Exception ex)
             {

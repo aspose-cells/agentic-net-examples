@@ -1,49 +1,62 @@
-// Title: How to move a worksheet to the first tab in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# move worksheet to first position in workbook | C# code to set worksheet index to 0 with Aspose.Cells | Reorder Excel sheets programmatically using Aspose.Cells .NET | Place specific worksheet at the beginning of an Excel file using Aspose.Cells | Move DataSheet worksheet to first tab Aspose.Cells example
-// Tags: Worksheet.MoveTo usage Aspose.Cells | change worksheet order .NET Excel | worksheet position zero Aspose.Cells | Excel sheet reordering C# Aspose | prioritize sheet visibility Aspose.Cells
+// Title: Programmatically move a worksheet to the first tab in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: c# aspose.cells move worksheet to first tab | how to set a specific sheet as the first sheet in an Excel file using Aspose.Cells | using Worksheet.MoveTo to reorder sheets in a .NET workbook | move last worksheet to the beginning of an Excel workbook with Aspose.Cells
+// Tags: Worksheet.MoveTo method Aspose.Cells | reorder Excel worksheets programmatically C# | set first worksheet Aspose.Cells .NET | change worksheet order in workbook using C# | move sheet to index 0 Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an existing Excel workbook, locates the worksheet named "DataSheet", moves it to the first tab (index 0) using the Worksheet.MoveTo method, and saves the updated file, while handling missing files and runtime exceptions.
+// The example loads an Excel workbook, selects a worksheet by name (or defaults to the last sheet), moves that worksheet to the first position (index 0) using the Worksheet.MoveTo method, and saves the updated file.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Default file names – can be overridden via command‑line arguments
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
+        string sheetName = null; // if null, the last worksheet will be used
+
+        if (args.Length > 0) inputPath = args[0];
+        if (args.Length > 1) outputPath = args[1];
+        if (args.Length > 2) sheetName = args[2];
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Verify that the input file exists
             if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+                throw new FileNotFoundException($"Input file not found: {inputPath}");
 
-            // Load the existing workbook
+            // Load the workbook from the specified file
             Workbook workbook = new Workbook(inputPath);
 
-            // Identify the worksheet to relocate (by name)
-            Worksheet sheetToMove = workbook.Worksheets["DataSheet"];
-            if (sheetToMove == null)
+            // Determine which worksheet to move
+            Worksheet worksheetToMove;
+            if (!string.IsNullOrEmpty(sheetName))
             {
-                Console.WriteLine("Worksheet 'DataSheet' not found.");
-                return;
+                // Try to get the worksheet by name
+                worksheetToMove = workbook.Worksheets[sheetName];
+                if (worksheetToMove == null)
+                    throw new ArgumentException($"Worksheet named '{sheetName}' does not exist in the workbook.");
+            }
+            else
+            {
+                // If no name is supplied, use the last worksheet (as an example)
+                if (workbook.Worksheets.Count == 0)
+                    throw new InvalidOperationException("The workbook contains no worksheets.");
+                worksheetToMove = workbook.Worksheets[workbook.Worksheets.Count - 1];
             }
 
-            // Move the worksheet to the first position (index 0)
-            sheetToMove.MoveTo(0);
+            // Relocate the worksheet to the first position (index 0)
+            worksheetToMove.MoveTo(0);
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            Console.WriteLine($"Worksheet '{worksheetToMove.Name}' has been moved to the first position and saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
+            Environment.Exit(1);
         }
     }
 }

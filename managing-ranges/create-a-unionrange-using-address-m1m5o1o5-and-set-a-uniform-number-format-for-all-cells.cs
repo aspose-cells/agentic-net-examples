@@ -1,39 +1,52 @@
-// Title: Create a union range (M1:M5, O1:O5) and apply a custom number format with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# create union range across non‑adjacent columns and set number format | Apply the same custom number format to multiple disjoint cell ranges using Aspose.Cells | C# example for formatting cells M1:M5 and O1:O5 with a two‑decimal format in Aspose.Cells | How to use StyleFlag to apply a number format to a union range in Aspose.Cells .NET
-// Tags: union range creation Aspose.Cells .NET | custom number format style Aspose.Cells | StyleFlag NumberFormat property C# | non‑contiguous cell styling Aspose.Cells | save workbook with formatted union range Aspose.Cells
+// Title: Create a non‑contiguous UnionRange (M1:M5, O1:O5) and apply a uniform two‑decimal number format using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# create union range with multiple areas M1:M5 and O1:O5 | Apply same number format to non‑adjacent cells in Aspose.Cells .NET | Set custom numeric style 0.00 for a union range in a workbook using Aspose.Cells | Use StyleFlag.All to format all cells in a union range with Aspose.Cells | Save workbook after formatting union range in Aspose.Cells C#
+// Tags: union range creation Aspose.Cells .NET | uniform numeric format Aspose.Cells | styleflag all Aspose.Cells | non‑adjacent cell formatting Aspose.Cells | save formatted workbook Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The sample creates a new workbook, defines a union range covering M1:M5 and O1:O5, builds a style with the custom number format "0.00", applies this style to the union range using a StyleFlag with NumberFormat enabled, and saves the workbook as UnionRangeNumberFormat.xlsx.
+// The example creates a new workbook, defines a UnionRange covering cells M1:M5 and O1:O5, builds a style with the custom number format "0.00", applies this style to the entire union range using a StyleFlag with All set to true, and saves the workbook as UnionRangeFormatted.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and get the first worksheet
-            var workbook = new Workbook();
-            var worksheet = workbook.Worksheets[0];
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-            // Create a union range that includes M1:M5 and O1:O5
-            var unionRange = worksheet.Cells.CreateRange("M1:M5,O1:O5");
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Define a style with the desired number format (e.g., two decimal places)
-            var style = workbook.CreateStyle();
-            style.Custom = "0.00";
+            // Create a UnionRange that includes cells M1:M5 and O1:O5
+            Aspose.Cells.Range unionRange = worksheet.Cells.CreateRange("M1:M5,O1:O5");
 
-            // Apply the number format style to all cells in the union range
-            var flag = new StyleFlag();
-            flag.NumberFormat = true; // Correct property for number formatting
-            unionRange.ApplyStyle(style, flag);
+            // Define a uniform number format (two decimal places)
+            Style numberStyle = workbook.CreateStyle();
+            numberStyle.Custom = "0.00";
+
+            // Apply the number format to all cells in the union range
+            // Use a StyleFlag that applies all style attributes
+            StyleFlag flag = new StyleFlag { All = true };
+            unionRange.ApplyStyle(numberStyle, flag);
+
+            // Determine output path and ensure directory exists
+            string outputFile = "UnionRangeFormatted.xlsx";
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputFile));
+
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
             // Save the workbook
-            workbook.Save("UnionRangeNumberFormat.xlsx");
+            workbook.Save(outputFile);
+            Console.WriteLine($"Workbook saved successfully to '{outputFile}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

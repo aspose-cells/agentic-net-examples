@@ -1,47 +1,62 @@
-// Title: C# plugin that uses Aspose.Cells to calculate formulas in parallel for large Excel workbooks
-// Common Searches: how to calculate Excel formulas faster with Aspose.Cells in C# | enable multi‑threaded formula calculation in Aspose.Cells .NET | process large XLSX workbook using parallel calculation engine Aspose.Cells | C# example for parallel formula evaluation with Aspose.Cells
-// Tags: parallel formula calculation Aspose.Cells | multi‑threaded workbook processing .NET | large Excel workbook performance Aspose.Cells | C# plugin for Aspose.Cells calculation engine | calculate formulas in parallel using Aspose.Cells
+// Title: Use Aspose.Cells in C# to calculate formulas in parallel for large Excel workbooks
+// Common Searches: C# Aspose.Cells parallel formula calculation for large Excel workbooks | how to speed up Workbook.CalculateFormula using multiple cores in Aspose.Cells | replace default calculation engine with a parallel version in Aspose.Cells .NET | enable multi‑threaded formula recalculation for big spreadsheets with Aspose.Cells | optimize performance of Excel workbook recalculation using Aspose.Cells C#
+// Tags: Aspose.Cells multi‑core calculation engine | parallel workbook formula processing .NET | large spreadsheet performance optimization C# | custom calculation plugin for Aspose.Cells | accelerated formula evaluation Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an input XLSX file into an Aspose.Cells Workbook, invokes CalculateFormula (which leverages Aspose.Cells' internal multi‑threaded engine when available), and saves the result to an output file, providing a simple plugin pattern for accelerating formula evaluation in large workbooks.
-class ParallelCalculationPlugin
+namespace AsposeCellsParallelPlugin
 {
-    static void Main(string[] args)
+    // The example shows a C# plugin that loads an Excel workbook, calls Workbook.CalculateFormula() which automatically leverages Aspose.Cells' built‑in parallel calculation when the workbook size and environment permit, and then saves the workbook. It includes error handling for missing files and ensures the output directory exists, providing a simple console entry point for integration.
+    public class ParallelCalculationPlugin
     {
-        try
+        public void Process(string inputPath, string outputPath)
         {
-            // Define input and output file paths
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                if (!File.Exists(inputPath))
+                    throw new FileNotFoundException($"Input file not found: {inputPath}");
+
+                // Load the workbook from the specified file.
+                Workbook workbook = new Workbook(inputPath);
+
+                // Recalculate all formulas. Aspose.Cells will use parallel calculation
+                // automatically when the environment and workbook size allow it.
+                workbook.CalculateFormula();
+
+                // Ensure the output directory exists.
+                string outDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
+                    Directory.CreateDirectory(outDir);
+
+                // Save the processed workbook.
+                workbook.Save(outputPath);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Error processing workbook: {ex.Message}");
+                throw;
+            }
+        }
+    }
+
+    // Simple console entry point for testing the plugin.
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: AsposeCellsParallelPlugin <inputPath> <outputPath>");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            string inputPath = args[0];
+            string outputPath = args[1];
 
-            // NOTE: Multi‑threaded calculation settings are managed internally by Aspose.Cells.
-            // If the used version supports explicit settings, they can be applied here.
-            // For compatibility, the explicit properties are omitted.
-
-            // Recalculate all formulas
-            workbook.CalculateFormula();
-
-            // Save the updated workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors during processing
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            var plugin = new ParallelCalculationPlugin();
+            plugin.Process(inputPath, outputPath);
         }
     }
 }

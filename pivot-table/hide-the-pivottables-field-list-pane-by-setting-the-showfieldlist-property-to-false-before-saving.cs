@@ -1,60 +1,58 @@
-// Title: Hide a PivotTable’s field list pane in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: how to hide pivot table field list pane with Aspose.Cells in C# | Aspose.Cells set ShowFieldList false before saving workbook | disable pivot table UI pane programmatically using Aspose.Cells .NET | C# code to suppress PivotTable field list in generated Excel file | Aspose.Cells hide pivot table field list pane prior to workbook save
-// Tags: Aspose.Cells pivot table UI options | C# pivot table field list suppression | Excel workbook pivot UI customization Aspose | ShowFieldList property Aspose.Cells .NET | programmatic pivot table settings C#
+// Title: Hide the PivotTable field list pane in an Excel workbook using Aspose.Cells for .NET (EnableFieldList = false)
+// Common Searches: Aspose.Cells C# hide pivot table field list pane before saving workbook | set EnableFieldList false for PivotTable with Aspose.Cells .NET | remove Excel pivot field list UI when generating file using Aspose.Cells | how to disable pivot table field list in Aspose.Cells C# example | Aspose.Cells hide pivot field list pane programmatically
+// Tags: Aspose.Cells PivotTable EnableFieldList false | disable pivot field list pane .NET | hide Excel pivot UI using Aspose.Cells | configure PivotTable before workbook save Aspose | Aspose.Cells Xlsx pivot field list suppression
 
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot; // Required for PivotTable classes
+using Aspose.Cells.Pivot;
 
-// The example loads an existing workbook, checks for a PivotTable on the first worksheet, notes that the ShowFieldList property is not available in the current Aspose.Cells version, and then saves the workbook to a new file.
+// The example creates a workbook, fills it with sample data, adds a PivotTable, disables the field list pane by setting EnableFieldList to false, refreshes and calculates the pivot, and saves the file as PivotTable_HideFieldList.xlsx.
 class Program
 {
     static void Main()
     {
-        try
+        // Create a new workbook
+        Workbook workbook = new Workbook();
+        Worksheet sheet = workbook.Worksheets[0];
+        Cells cells = sheet.Cells;
+
+        // Populate sample data for the pivot table
+        cells["A1"].PutValue("Fruit");
+        cells["B1"].PutValue("Year");
+        cells["C1"].PutValue("Amount");
+
+        string[] fruits = { "Apple", "Banana", "Apple", "Banana", "Apple", "Banana" };
+        int[] years = { 2020, 2020, 2021, 2021, 2022, 2022 };
+        double[] amounts = { 50, 30, 70, 40, 90, 60 };
+
+        for (int i = 0; i < fruits.Length; i++)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure there is at least one PivotTable
-            if (worksheet.PivotTables.Count > 0)
-            {
-                // Access the first PivotTable
-                PivotTable pivotTable = worksheet.PivotTables[0];
-
-                // The ShowFieldList property is not available in the current Aspose.Cells version.
-                // If needed, additional pivot table settings can be configured here.
-            }
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook to the desired output path
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            cells[i + 2, 0].PutValue(fruits[i]);   // Column A
+            cells[i + 2, 1].PutValue(years[i]);   // Column B
+            cells[i + 2, 2].PutValue(amounts[i]); // Column C
         }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+
+        // Add a pivot table to the worksheet
+        PivotTableCollection pivots = sheet.PivotTables;
+        int pivotIndex = pivots.Add("=Sheet1!A1:C7", "E3", "MyPivot");
+        PivotTable pivot = pivots[pivotIndex];
+
+        // Configure the pivot fields
+        pivot.AddFieldToArea(PivotFieldType.Row, "Fruit");
+        pivot.AddFieldToArea(PivotFieldType.Column, "Year");
+        pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
+
+        // Hide the field list pane (field list is the UI pane that appears in Excel)
+        // The property to control this is EnableFieldList; setting it to false hides the pane.
+        pivot.EnableFieldList = false;
+
+        // Refresh data and calculate the pivot table
+        pivot.RefreshData();
+        pivot.CalculateData();
+
+        // Save the workbook
+        string outputPath = "PivotTable_HideFieldList.xlsx";
+        workbook.Save(outputPath, SaveFormat.Xlsx);
+        Console.WriteLine($"Workbook saved to {outputPath}");
     }
 }

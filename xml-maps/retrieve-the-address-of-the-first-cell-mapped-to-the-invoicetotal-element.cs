@@ -1,76 +1,82 @@
-// Title: Retrieve the A1 address of the first worksheet cell mapped to the /Invoice/Total XML element using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an Excel workbook, accesses its XML maps, calls GetMappedCells for '/Invoice/Total', and prints the A1 address of the first mapped cell. | Show how to use Aspose.Cells to find the first cell linked to a specific XML element and return its cell name. | Demonstrate extracting the start cell address from the CellArea array returned by GetMappedCells for the '/Invoice/Total' element.
-// Common Searches: asp.net aspose.cells get first cell address for xml map element | c# retrieve A1 notation of cell mapped to /Invoice/Total in Excel | how to use GetMappedCells to locate cells linked to an XML element with Aspose.Cells | example of reading XML map cell mapping in Aspose.Cells .NET | find first worksheet cell mapped to an XML schema element using Aspose.Cells
-// Tags: Aspose.Cells GetMappedCells first cell address | XML map element to worksheet cell lookup C# | retrieve A1 notation from CellArea Aspose.Cells | Excel XML mapping cell extraction .NET | C# Aspose.Cells XML map cell address
+// Title: Retrieve the A1 address of the first cell mapped to the /Invoice/Total element using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# get cell address for XML map element '/Invoice/Total' | How to find the first worksheet cell mapped to an XML element with Aspose.Cells | C# GetAreasOfXmlMapQuery example for locating Invoice Total cell | Retrieve mapped cell address after importing XML into a workbook using Aspose.Cells | Aspose.Cells GetAreasOfXmlMapQuery returns empty for '/Invoice/Total' XPath
+// Tags: GetAreasOfXmlMapQuery usage Aspose.Cells | XML map element to worksheet cell address .NET | import XML into worksheet Aspose.Cells | first mapped cell extraction Aspose.Cells | convert CellArea to A1 style address Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsXmlMapExample
+namespace InvoiceTotalCellAddress
 {
-    // The example loads an Excel workbook, accesses its first XML map, uses GetMappedCells to obtain the cell areas mapped to the '/Invoice/Total' element, selects the first area, retrieves the corresponding cell from the first worksheet, and outputs its address in A1 notation.
+    // The example creates a Workbook, imports an XML invoice (which automatically creates an XmlMap), obtains the XmlMap, calls GetAreasOfXmlMapQuery with the XPath '/Invoice/Total' to get the mapped CellArea array, extracts the start row and column of the first area, converts it to an A1‑style address, prints the address, and saves the workbook.
     class Program
     {
         static void Main(string[] args)
         {
-            // Path to the input workbook
-            string inputPath = "input.xlsx";
-
-            // Verify that the file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
-            }
+            // Sample XML containing an Invoice with a Total element
+            string xml = @"<?xml version='1.0' encoding='UTF-8'?>
+<Invoice>
+    <Header>
+        <Date>2023-01-01</Date>
+    </Header>
+    <Items>
+        <Item>
+            <Description>Item1</Description>
+            <Price>10</Price>
+        </Item>
+        <Item>
+            <Description>Item2</Description>
+            <Price>20</Price>
+        </Item>
+    </Items>
+    <Total>30</Total>
+</Invoice>";
 
             try
             {
-                // Load the workbook using dynamic to avoid compile‑time binding issues with XmlMaps
-                dynamic workbook = new Workbook(inputPath);
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-                // Access the XmlMaps collection
-                dynamic xmlMaps = workbook.XmlMaps;
+                // Import the XML data into the first worksheet.
+                // This automatically creates an XmlMap for the imported XML.
+                workbook.ImportXml(xml, "Sheet1", 0, 0);
 
-                // Ensure that at least one XML map is present
-                if (xmlMaps == null || xmlMaps.Count == 0)
+                // Access the first worksheet (the one we just imported into)
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Ensure that an XmlMap was created
+                if (workbook.Worksheets.XmlMaps.Count == 0)
                 {
-                    Console.WriteLine("No XML maps are defined in the workbook.");
+                    Console.WriteLine("No XML maps were created from the imported XML.");
                     return;
                 }
 
-                // Get the first XML map (assumes the required map is the first one)
-                dynamic xmlMap = xmlMaps[0];
+                // Retrieve the first (and only) XmlMap
+                XmlMap xmlMap = workbook.Worksheets.XmlMaps[0];
 
-                // Retrieve all cell areas mapped to the /Invoice/Total element
-                CellArea[] mappedAreas = (CellArea[])xmlMap.GetMappedCells("/Invoice/Total");
+                // Query the worksheet for cell areas mapped to the /Invoice/Total element
+                // GetAreasOfXmlMapQuery returns an array of CellArea structures.
+                CellArea[] mappedAreas = worksheet.GetAreasOfXmlMapQuery("/Invoice/Total", xmlMap);
 
-                string firstCellAddress = string.Empty;
-
-                if (mappedAreas != null && mappedAreas.Length > 0)
+                if (mappedAreas == null || mappedAreas.Length == 0)
                 {
-                    // The first CellArea represents the first mapped cell
-                    CellArea firstArea = mappedAreas[0];
-
-                    // Access the cell using its start row and column
-                    Cell firstCell = workbook.Worksheets[0].Cells[firstArea.StartRow, firstArea.StartColumn];
-
-                    // Get the address in A1 notation (e.g., "B5")
-                    firstCellAddress = firstCell.Name;
-                }
-
-                if (!string.IsNullOrEmpty(firstCellAddress))
-                {
-                    Console.WriteLine($"First cell mapped to '/Invoice/Total' is: {firstCellAddress}");
+                    Console.WriteLine("No cells are mapped to the '/Invoice/Total' element.");
                 }
                 else
                 {
-                    Console.WriteLine("No cells are mapped to '/Invoice/Total'.");
+                    // Take the first mapped area (usually a single cell)
+                    CellArea firstArea = mappedAreas[0];
+
+                    // Convert the row/column indices to an A1 style address
+                    string cellAddress = worksheet.Cells[firstArea.StartRow, firstArea.StartColumn].Name;
+
+                    Console.WriteLine($"The first cell mapped to '/Invoice/Total' is: {cellAddress}");
                 }
+
+                // Optional: Save the workbook to verify the mapping visually
+                workbook.Save("InvoiceMappingDemo.xlsx");
             }
             catch (Exception ex)
             {
-                // Catch any unexpected errors
                 Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }

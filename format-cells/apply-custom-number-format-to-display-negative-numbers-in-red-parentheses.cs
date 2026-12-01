@@ -1,55 +1,36 @@
-// Title: How to format negative numbers in red parentheses using a custom number format with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# custom number format red parentheses for negative values | apply red parentheses style to negative numbers in Excel workbook using Aspose.Cells | C# code to display negative numbers in red and parentheses with Aspose.Cells | set number format '#,##0;[Red](#,##0)' on a cell range using Aspose.Cells .NET | formatting negative currency values in red parentheses with Aspose.Cells API
-// Tags: Aspose.Cells custom number format syntax | StyleFlag number format application Aspose.Cells | range.ApplyStyle usage Aspose.Cells | Excel negative number red parentheses formatting .NET | Workbook.Save with formatted cells Aspose.Cells
+// Title: Apply a custom number format to show negative values in red parentheses with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# custom number format red parentheses for negative values | format negative numbers in red parentheses using Aspose.Cells .NET | apply custom number format to a cell range in Aspose.Cells C# example | C# Aspose.Cells style for red parentheses negative numbers | how to use custom number format string "#,##0.00;[Red](#,##0.00)" in Aspose.Cells
+// Tags: Aspose.Cells custom number format styling | red parentheses negative number format | C# apply style to cell range Aspose.Cells | Excel number format string Aspose.Cells .NET | style.Custom property usage Aspose.Cells
 
 using Aspose.Cells;
 using System;
-using System.IO;
 
-// Alias to avoid conflict with System.Range introduced in C# 8.0
-using AsposeRange = Aspose.Cells.Range;
-
-// The example creates a workbook, writes a positive and a negative value to cells A1 and A2, defines a custom style with the format "#,##0;[Red](#,##0)" to show negative numbers in red parentheses, applies the style to the A1:A2 range using a StyleFlag that targets only the number format, and saves the file as FormattedNumbers.xlsx.
+// The example creates a workbook, writes a positive and a negative value, defines the custom format "#,##0.00;[Red](#,##0.00)" to display negatives in red parentheses, applies the style to cells A1:A2, and saves the file as FormattedNumbers.xlsx.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            // Create a new workbook (lifecycle rule: create)
-            Workbook workbook = new Workbook();
+        // Create a new workbook
+        var workbook = new Workbook();
+        var worksheet = workbook.Worksheets[0];
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+        // Sample values: positive and negative
+        worksheet.Cells["A1"].PutValue(1234.56);
+        worksheet.Cells["A2"].PutValue(-1234.56);
 
-            // Insert sample numbers: a positive and a negative value
-            sheet.Cells["A1"].PutValue(123);
-            sheet.Cells["A2"].PutValue(-456);
+        // Custom number format: positive numbers normal, negative numbers in red parentheses
+        string customFormat = "#,##0.00;[Red](#,##0.00)";
 
-            // Create a style with a custom number format:
-            // Positive numbers: normal display
-            // Negative numbers: red color and enclosed in parentheses
-            Style customStyle = workbook.CreateStyle();
-            customStyle.Custom = "#,##0;[Red](#,##0)";
+        // Create a style with the custom format
+        Style style = workbook.CreateStyle();
+        style.Custom = customFormat;
 
-            // Define which style attributes to apply (only number format)
-            StyleFlag flag = new StyleFlag();
-            flag.NumberFormat = true;
+        // Apply the style to the target range
+        StyleFlag flag = new StyleFlag();
+        flag.NumberFormat = true;
+        worksheet.Cells.CreateRange("A1:A2").ApplyStyle(style, flag);
 
-            // Apply the custom style to the range containing the numbers
-            AsposeRange range = sheet.Cells.CreateRange("A1:A2");
-            range.ApplyStyle(customStyle, flag);
-
-            // Determine output file path
-            string outputPath = "FormattedNumbers.xlsx";
-
-            // Save the workbook (lifecycle rule: save)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+        // Save the workbook
+        workbook.Save("FormattedNumbers.xlsx");
     }
 }

@@ -1,62 +1,50 @@
-// Title: Hide a specific named range from the Name Manager using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# hide a named range from the Name Manager | Set IsVisible property false for an Excel named range with Aspose.Cells | Programmatically conceal a named range in a .NET workbook using Aspose.Cells | How to prevent a named range from appearing in Excel's Name Manager via code | C# example to hide MyNamedRange using Aspose.Cells API
-// Tags: Aspose.Cells named range visibility control | Name.IsVisible false Aspose.Cells | Excel named range hide .NET API | Workbook.Worksheets.Names hide range | Aspose.Cells conceal Name Manager entry
+// Title: Hide a named range from the Name Manager in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# hide named range from Name Manager | set IsVisible false for a named range using Aspose.Cells .NET | make a named range invisible in an Excel workbook with Aspose.Cells | remove a name entry from the Name Manager programmatically in C# | Aspose.Cells example to hide a Name object
+// Tags: Aspose.Cells hide named range | Name.IsVisible property Aspose.Cells | Excel named range visibility .NET | Aspose.Cells workbook hide name manager entry | C# set named range invisible
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The example creates a workbook, defines a named range "PriceRange" for cells B2:B3, sets its Name.IsVisible property to false to hide it from the Name Manager, and saves the file as HiddenNamedRange.xlsx.
+class Program
 {
-    // The example loads (or creates) an Excel workbook, retrieves the named range "MyNamedRange", sets its IsVisible property to false to hide it from the Name Manager, saves the workbook, and includes handling for Aspose.Cells-specific and general exceptions.
-    class Program
+    static void Main()
     {
-        static void Main()
+        try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-            try
-            {
-                Workbook workbook;
+            // Fill sample data
+            sheet.Cells["A1"].PutValue("Item");
+            sheet.Cells["B1"].PutValue("Price");
+            sheet.Cells["A2"].PutValue("Apple");
+            sheet.Cells["B2"].PutValue(2.5);
+            sheet.Cells["A3"].PutValue("Orange");
+            sheet.Cells["B3"].PutValue(1.8);
 
-                if (File.Exists(inputPath))
-                {
-                    // Load the workbook. If the file is password‑protected, set the password in LoadOptions.
-                    var loadOptions = new LoadOptions();
-                    // loadOptions.Password = "yourPassword"; // Uncomment and set if needed
-                    workbook = new Workbook(inputPath, loadOptions);
-                }
-                else
-                {
-                    // Create a new workbook when the input file is missing.
-                    workbook = new Workbook();
-                }
+            // Define a named range covering the price column (B2:B3)
+            Aspose.Cells.Range priceRange = sheet.Cells.CreateRange("B2:B3");
+            priceRange.Name = "PriceRange";
 
-                // Retrieve the named range.
-                Name namedRange = workbook.Worksheets.Names["MyNamedRange"];
-                if (namedRange != null)
-                {
-                    // Hide the named range so it does not appear in the Name Manager.
-                    namedRange.IsVisible = false;
-                }
-                else
-                {
-                    Console.WriteLine("Named range 'MyNamedRange' not found.");
-                }
+            // Retrieve the Name object from the workbook's Names collection
+            Name priceName = workbook.Worksheets.Names["PriceRange"];
 
-                // Save the modified workbook.
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
-            }
-            catch (CellsException ex)
-            {
-                Console.WriteLine($"Aspose.Cells error: {ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Unexpected error: {ex.Message}");
-            }
+            // Hide the named range from the Name Manager
+            priceName.IsVisible = false;
+
+            // Verify visibility
+            Console.WriteLine($"Named range 'PriceRange' visibility set to: {priceName.IsVisible}");
+
+            // Save the workbook
+            string outFile = "HiddenNamedRange.xlsx";
+            workbook.Save(outFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{outFile}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

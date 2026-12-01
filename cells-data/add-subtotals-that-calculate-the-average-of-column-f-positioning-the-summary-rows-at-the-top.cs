@@ -1,48 +1,63 @@
-// Title: Add a top‑most average subtotal row to column F with Aspose.Cells for .NET
-// AI Prompts: Create a C# workbook, insert a new first row, and assign an AVERAGE formula that computes the mean of the existing values in column F using Aspose.Cells. | Programmatically determine the data range in column F, place a subtotal row at row 1, and set the cell formula to AVERAGE(F2:Fn) with Aspose.Cells. | Generate an Excel file where the average of column F is displayed in a header row above the data, leveraging the Aspose.Cells Worksheet.InsertRows and Cells.Formula properties.
-// Common Searches: how to insert a header row with an average formula for column F using Aspose.Cells in C# | Aspose.Cells calculate column average and place result at the top of the sheet .NET | C# code to add a subtotal row before data in an Excel worksheet with Aspose.Cells
-// Tags: insert top row Aspose.Cells .NET | set AVERAGE formula column F Aspose.Cells | worksheet subtotal row Excel Aspose.Cells | calculate column average programmatically Aspose.Cells | save workbook output.xlsx Aspose.Cells
+// Title: Add an average subtotal row for column F at the top of an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# insert average row above data in Excel | How to calculate column F average and place it as first data row with Aspose.Cells | C# code to add a summary row at the top of a worksheet using Aspose.Cells | Insert a subtotal row after header in Excel via Aspose.Cells .NET | Aspose.Cells formula AVERAGE for column F with inserted row
+// Tags: average subtotal row insertion Aspose.Cells | column F average formula Aspose.Cells | worksheet.InsertRows usage C# | add summary label to new row Aspose.Cells | Excel data range average calculation .NET
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example creates a new workbook, fills column F with sample values, inserts a row at the very top, writes an AVERAGE formula in the first cell of column F that references the data range, and saves the file as output.xlsx.
-class Program
+namespace AsposeCellsSubtotalExample
 {
-    static void Main()
+    // The example loads an existing workbook, inserts a new row directly after the header, writes an AVERAGE formula for column F covering all data rows, adds an "Average" label in column A of that row, and saves the modified file.
+    class Program
     {
-        try
+        static void Main()
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // (Optional) Populate column F with sample data for demonstration
-            for (int i = 0; i < 10; i++)
+            try
             {
-                sheet.Cells[i, 5].PutValue(i + 1); // Column F has zero‑based index 5
+                string inputPath = "input.xlsx";
+                string outputPath = "output.xlsx";
+
+                // Verify that the input file exists
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Determine the data range (assuming first row is a header)
+                int headerRow = 0;                         // zero‑based index
+                int lastDataRow = sheet.Cells.MaxDataRow;  // zero‑based index
+
+                // Insert a new row after the header to hold the average (subtotal)
+                int subtotalRowIndex = headerRow + 1;
+                sheet.Cells.InsertRows(subtotalRowIndex, 1);
+
+                // Build the AVERAGE formula for column F (zero‑based index 5)
+                // After inserting a row, data rows shift down by one
+                int firstDataRow = subtotalRowIndex + 1;
+                int lastDataRowAfterInsert = lastDataRow + 1;
+                string formula = $"AVERAGE(F{firstDataRow + 1}:F{lastDataRowAfterInsert + 1})";
+
+                // Place the formula in column F of the subtotal row
+                Cell subtotalCell = sheet.Cells[subtotalRowIndex, 5];
+                subtotalCell.Formula = formula;
+
+                // Optional: add a label in column A
+                sheet.Cells[subtotalRowIndex, 0].PutValue("Average");
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-
-            // Insert a new row at the top to hold the average (subtotal) value
-            sheet.Cells.InsertRows(0, 1);
-
-            // Determine the range that contains the data (excluding the newly inserted row)
-            int firstDataRow = 1; // after insertion, data starts at row index 1
-            int lastDataRow = sheet.Cells.MaxDataRow;
-
-            // Set a formula in the first cell of column F to calculate the average of the data range
-            sheet.Cells[0, 5].Formula = $"AVERAGE(F{firstDataRow + 1}:F{lastDataRow + 1})";
-
-            // Save the workbook to a file
-            string outputPath = "output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

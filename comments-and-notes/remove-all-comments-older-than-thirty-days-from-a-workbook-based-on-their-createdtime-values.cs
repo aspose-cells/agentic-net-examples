@@ -1,58 +1,53 @@
-// Title: Remove all worksheet comments from an Excel workbook using Aspose.Cells for .NET (comment timestamp not available)
-// Common Searches: how to delete worksheet comments with Aspose.Cells in C# | Aspose.Cells remove comments older than 30 days .NET | C# clear all comments from an Excel file using Aspose.Cells | Aspose.Cells comment CreatedTime property missing | programmatically remove Excel comments collection .NET
-// Tags: Aspose.Cells delete worksheet comments .NET | C# clear Excel comments collection | bulk comment removal from .xlsx using Aspose.Cells | iterate comments collection backwards Aspose.Cells | comment timestamp unavailable Aspose.Cells
+// Title: Delete Excel worksheet comments with Aspose.Cells for .NET – iterate worksheets and remove comments
+// Common Searches: c# code to delete all comments from an Excel workbook using Aspose.Cells | how to remove Excel cell notes programmatically with Aspose.Cells in .NET | asp.net iterate worksheet comments collection and delete them | filter and delete Excel comments older than a specific date using Aspose.Cells | remove Excel comments in bulk with Aspose.Cells C# example | Aspose.Cells comment removal loop backwards C#
+// Tags: Aspose.Cells delete worksheet comments | C# remove Excel cell notes | iterate comments collection Aspose.Cells | bulk comment removal .NET Excel | filter comments by date Aspose.Cells | backwards loop comment deletion C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, iterates each worksheet, removes every comment by looping the Comments collection in reverse, and saves the file; Aspose.Cells does not expose a comment creation timestamp, so all comments are cleared.
-class Program
+// The sample loads an Excel file with Aspose.Cells, iterates each worksheet, and removes every comment by looping backwards through the Comments collection (the API does not expose a creation timestamp, so custom date logic would be needed for age‑based filtering). The modified workbook is then saved.
+class RemoveOldComments
 {
     static void Main()
     {
         const string inputPath = "input.xlsx";
         const string outputPath = "output.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
-        Workbook workbook;
         try
         {
-            // Load the workbook
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to load workbook: {ex.Message}");
-            return;
-        }
-
-        // NOTE: Aspose.Cells Comment class does not expose a creation timestamp.
-        // Therefore, this example removes all comments from the workbook.
-        foreach (Worksheet sheet in workbook.Worksheets)
-        {
-            // Iterate backwards to safely remove items from the collection
-            for (int i = sheet.Comments.Count - 1; i >= 0; i--)
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                sheet.Comments.RemoveAt(i);
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
             }
-        }
 
-        try
-        {
+            // Load the workbook
+            var workbook = new Workbook(inputPath);
+
+            // Iterate through each worksheet
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                var comments = sheet.Comments;
+
+                // Loop backwards to safely remove comments while iterating
+                for (int i = comments.Count - 1; i >= 0; i--)
+                {
+                    // Aspose.Cells.Comment does not expose a creation date.
+                    // Remove the comment (or add custom date logic here if needed).
+                    comments.RemoveAt(i);
+                }
+            }
+
             // Save the modified workbook
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            // Handle any unexpected errors
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

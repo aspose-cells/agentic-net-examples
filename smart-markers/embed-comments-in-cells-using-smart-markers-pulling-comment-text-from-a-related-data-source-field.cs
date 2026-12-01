@@ -1,55 +1,48 @@
-// Title: Add Excel cell comments with smart markers from a DataTable using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that attaches a comment containing a smart marker to a worksheet cell and fills the comment text from a DataTable column with Aspose.Cells. | Demonstrate how to invoke WorkbookDesigner to process smart markers in both cell values and cell comments based on a DataTable source. | Explain the steps to create a DataTable, bind it to WorkbookDesigner, and generate an Excel file where comments are populated dynamically via smart markers.
-// Common Searches: asp.net how to insert a comment with a smart marker using Aspose.Cells C# example | populate Excel comment text from DataTable column with Aspose.Cells WorkbookDesigner | smart marker for cell comment Aspose.Cells .NET tutorial | generate Excel file with dynamic comments from database using Aspose.Cells smart markers
-// Tags: smart-marker comment insertion Aspose.Cells C# | WorkbookDesigner populate comments from DataTable | dynamic Excel comment generation Aspose.Cells | cell comment smart marker processing .NET
+// Title: Create Excel cell comments from a DataTable using Aspose.Cells smart markers in C#
+// Common Searches: how to generate Excel cell comments from a DataTable with Aspose.Cells C# | using smart markers to populate comments in Aspose.Cells workbook | Aspose.Cells C# add comment text via /*{Comment}*/ marker | populate Excel comments dynamically with WorkbookDesigner and data source
+// Tags: smart markers add cell comments C# | WorkbookDesigner populate comments from DataTable | Aspose.Cells embed comment marker syntax | generate Excel comments using data source | C# create comments with smart markers
 
 using System;
 using System.Data;
 using Aspose.Cells;
 
-// The example creates a DataTable with Name and Comment columns, places a smart marker for Name in cell A2, adds a comment to the same cell containing a smart marker for Comment, processes all markers with WorkbookDesigner, and saves the workbook as EmployeesWithComments.xlsx.
-class Program
+namespace SmartMarkerCommentsExample
 {
-    static void Main()
+    // The example creates a workbook, inserts a {Value} smart marker in cell A1, adds a comment containing the /*{Comment}*/ marker, builds a DataTable with Value and Comment columns, processes the markers with WorkbookDesigner, and saves the result as SmartMarkerCommentsOutput.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Prepare the data source with a field for the comment text.
-            DataTable dt = new DataTable("Employees");
-            dt.Columns.Add("Name", typeof(string));
-            dt.Columns.Add("Comment", typeof(string));
-            dt.Rows.Add("John Doe", "Top performer");
-            dt.Rows.Add("Jane Smith", "Needs improvement");
-            dt.Rows.Add("Bob Johnson", "Excellent attendance");
-
-            // Create a new workbook and obtain the first worksheet.
+            // 1. Create a new workbook (template) and get the first worksheet
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Employees";
 
-            // Add a header for the Name column.
-            sheet.Cells["A1"].PutValue("Name");
+            // 2. Insert a smart marker for the cell value in A1
+            //    The marker {Value} will be replaced with data from the "Value" column
+            sheet.Cells["A1"].PutValue("{Value}");
 
-            // Insert a smart marker for the Name field. This will be expanded for each data row.
-            sheet.Cells["A2"].PutValue("&=Name");
+            // 3. Add a comment to the same cell with a smart marker for the comment text
+            //    The syntax /*{Comment}*/ tells Aspose.Cells to replace the comment with data from the "Comment" column
+            Comment comment = sheet.Comments[sheet.Comments.Add("A1")];
+            comment.Note = "/*{Comment}*/";
 
-            // Add a comment to the same cell (A2) that contains a smart marker for the Comment field.
-            // When the smart markers are processed, the comment text will be replaced with the value from the data source.
-            int commentIndex = sheet.Comments.Add("A2");
-            Comment comment = sheet.Comments[commentIndex];
-            comment.Note = "&=Comment";
+            // 4. Prepare the data source (DataTable) that contains the values and comments
+            DataTable dt = new DataTable();
+            dt.Columns.Add("Value", typeof(string));
+            dt.Columns.Add("Comment", typeof(string));
 
-            // Use WorkbookDesigner to process the smart markers with the provided data source.
+            // Sample rows
+            dt.Rows.Add("Apple", "This is a fruit.");
+            dt.Rows.Add("Carrot", "This is a vegetable.");
+            dt.Rows.Add("Blue", "This is a color.");
+
+            // 5. Use WorkbookDesigner to process smart markers with the data source
             WorkbookDesigner designer = new WorkbookDesigner(workbook);
             designer.SetDataSource(dt);
-            designer.Process();
+            designer.Process(); // This replaces the smart markers and creates the comments
 
-            // Save the resulting workbook.
-            workbook.Save("EmployeesWithComments.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            // 6. Save the resulting workbook
+            workbook.Save("SmartMarkerCommentsOutput.xlsx");
         }
     }
 }

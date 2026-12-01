@@ -1,65 +1,41 @@
-// Title: Batch convert Excel workbooks to PDF or other formats in C# using Aspose.Cells with error logging
-// Common Searches: how to batch convert all .xlsx files in a directory to PDF using Aspose.Cells in C# while ignoring corrupted workbooks | C# Aspose.Cells example for converting multiple Excel files to different formats with try‑catch logging | skip non‑Excel files during Aspose.Cells batch processing and write errors to a log file | map Aspose.Cells SaveFormat enum to appropriate file extensions in a C# batch converter | continue processing after a workbook load exception when using Aspose.Cells in C#
-// Tags: Aspose.Cells batch workbook conversion C# | Excel to PDF conversion with error logging Aspose.Cells | SaveFormat enum file extension mapping Aspose.Cells | skip unsupported Excel extensions during batch conversion | log failed workbook conversions Aspose.Cells C#
+// Title: Convert a folder of Excel workbooks to PDF, XLSX, CSV, or HTML with Aspose.Cells in C# and log corrupted files
+// Common Searches: C# Aspose.Cells batch convert Excel files in a directory to PDF with error logging | How to skip corrupted Excel workbooks while converting a folder using Aspose.Cells | Aspose.Cells SaveFormat selection for batch converting Excel to CSV in C# | Log conversion failures to a file during bulk Excel to HTML conversion with Aspose.Cells | Ignore non‑Excel files when processing a folder with Aspose.Cells C#
+// Tags: batch Excel to PDF conversion Aspose.Cells C# | folder workbook conversion SaveFormat Aspose.Cells | error handling and logging Aspose.Cells conversion | skip non‑Excel files Aspose.Cells batch processing | convert Excel to CSV Aspose.Cells C# | log corrupted workbook errors Aspose.Cells | automatic format detection Workbook Aspose.Cells
 
 using System;
 using System.IO;
-using System.Collections.Generic;
 using Aspose.Cells;
 
 namespace AsposeCellsBatchConversion
 {
-    // The BatchConverter class recursively scans a source folder for supported Excel files, loads each workbook with Aspose.Cells, saves it in the chosen SaveFormat (e.g., PDF), and logs any load or save exceptions to a file while continuing to process the remaining documents.
+    // The example scans a specified input folder for Excel files, loads each workbook with Aspose.Cells, saves it in the requested format (PDF, XLSX, CSV, HTML or default XLSX), logs any load or save exceptions to a conversion_errors.log file, and continues processing the remaining files while skipping non‑Excel items.
     public class BatchConverter
     {
-        // Path to the folder containing source Excel files
-        private readonly string _sourceFolder;
-        // Path to the folder where converted files will be saved
-        private readonly string _outputFolder;
-        // Desired output format (e.g., Pdf, Html, Csv, etc.)
-        private readonly SaveFormat _targetFormat;
-        // Log file for corrupted or failed files
-        private readonly string _logFilePath;
-
-        public BatchConverter(string sourceFolder, string outputFolder, SaveFormat targetFormat)
+        /// <param name="inputFolder">Folder containing source Excel files.</param>
+        /// <param name="outputFolder">Folder where converted files will be saved.</param>
+        /// <param name="outputFormat">Desired output format (e.g., "pdf", "xlsx", "csv").</param>
+        public static void ConvertFolder(string inputFolder, string outputFolder, string outputFormat)
         {
-            _sourceFolder = sourceFolder;
-            _outputFolder = outputFolder;
-            _targetFormat = targetFormat;
-            _logFilePath = Path.Combine(_outputFolder, "conversion_errors.log");
-
             // Ensure output directory exists
-            Directory.CreateDirectory(_outputFolder);
-            // Clear previous log
-            if (File.Exists(_logFilePath))
-                File.Delete(_logFilePath);
-        }
+            if (!Directory.Exists(outputFolder))
+                Directory.CreateDirectory(outputFolder);
 
-        public void ConvertAll()
-        {
-            // Verify source folder exists
-            if (!Directory.Exists(_sourceFolder))
+            // Get all files with typical Excel extensions
+            string[] files = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
+            foreach (string filePath in files)
             {
-                LogError(_sourceFolder, new DirectoryNotFoundException("Source folder does not exist."));
-                return;
-            }
+                string extension = Path.GetExtension(filePath).ToLowerInvariant();
 
-            // Get all Excel files in the source folder (including subfolders)
-            string[] excelFiles = Directory.GetFiles(_sourceFolder, "*.*", SearchOption.AllDirectories);
-            var supportedExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            {
-                ".xls", ".xlsx", ".xlsm", ".xlsb", ".csv", ".ods"
-            };
+                // Skip non-Excel files
+                if (extension != ".xls" && extension != ".xlsx" && extension != ".xlsm" && extension != ".xlsb")
+                    continue;
 
-            foreach (string filePath in excelFiles)
-            {
-                if (!supportedExtensions.Contains(Path.GetExtension(filePath)))
-                    continue; // Skip non‑Excel files
-
-                // Ensure the file still exists before processing
+                // Ensure the file actually exists before attempting to load
                 if (!File.Exists(filePath))
                 {
-                    LogError(filePath, new FileNotFoundException("File not found.", filePath));
+                    string missingMsg = $"File not found: {filePath}";
+                    Console.WriteLine(missingMsg);
+                    LogError(missingMsg, outputFolder);
                     continue;
                 }
 
@@ -68,77 +44,88 @@ namespace AsposeCellsBatchConversion
                     // Load the workbook (Aspose.Cells automatically detects format)
                     Workbook workbook = new Workbook(filePath);
 
-                    // Determine output file name and extension based on target format
-                    string outputFileName = Path.GetFileNameWithoutExtension(filePath) + GetExtensionForFormat(_targetFormat);
-                    string outputPath = Path.Combine(_outputFolder, outputFileName);
+                    // Determine output file name and format
+                    string outputFileName = Path.GetFileNameWithoutExtension(filePath) + "." + outputFormat;
+                    string outputPath = Path.Combine(outputFolder, outputFileName);
 
-                    // Save the workbook in the desired format
-                    workbook.Save(outputPath, _targetFormat);
+                    // Save according to requested format
+                    switch (outputFormat.ToLowerInvariant())
+                    {
+                        case "pdf":
+                            workbook.Save(outputPath, SaveFormat.Pdf);
+                            break;
+                        case "xlsx":
+                            workbook.Save(outputPath, SaveFormat.Xlsx);
+                            break;
+                        case "csv":
+                            workbook.Save(outputPath, SaveFormat.Csv);
+                            break;
+                        case "html":
+                            workbook.Save(outputPath, SaveFormat.Html);
+                            break;
+                        default:
+                            // If format not recognized, default to Xlsx
+                            workbook.Save(outputPath, SaveFormat.Xlsx);
+                            break;
+                    }
+
+                    Console.WriteLine($"Successfully converted: {Path.GetFileName(filePath)} -> {outputFileName}");
                 }
                 catch (Exception ex)
                 {
-                    // Log the error and continue with the next file
-                    LogError(filePath, ex);
+                    // Log corrupted or problematic files and continue
+                    string logMessage = $"Error processing file '{filePath}': {ex.Message}";
+                    Console.WriteLine(logMessage);
+                    LogError(logMessage, outputFolder);
                 }
             }
         }
 
-        private void LogError(string filePath, Exception ex)
+        private static void LogError(string message, string outputFolder)
         {
-            string message = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] Failed to convert \"{filePath}\": {ex.Message}";
-            Console.WriteLine(message);
             try
             {
-                File.AppendAllLines(_logFilePath, new[] { message });
+                string logPath = Path.Combine(outputFolder, "conversion_errors.log");
+                File.AppendAllText(logPath, $"{DateTime.Now:u} - {message}{Environment.NewLine}");
             }
             catch
             {
-                // Swallow logging errors to keep batch processing alive
-            }
-        }
-
-        private string GetExtensionForFormat(SaveFormat format)
-        {
-            // Map SaveFormat to typical file extensions
-            switch (format)
-            {
-                case SaveFormat.Pdf:
-                    return ".pdf";
-                case SaveFormat.Html:
-                    return ".html";
-                case SaveFormat.Csv:
-                    return ".csv";
-                case SaveFormat.Xlsx:
-                    return ".xlsx";
-                case SaveFormat.Xlsb:
-                    return ".xlsb";
-                case SaveFormat.Xlsm:
-                    return ".xlsm";
-                case SaveFormat.Ods:
-                    return ".ods";
-                // SaveFormat.Xls is not available in this version; treat it as .xls via default case
-                default:
-                    return ".out";
+                // Swallow logging exceptions to keep batch processing alive
             }
         }
     }
 
-    // Example usage
-    class Program
+    public class Program
     {
-        static void Main(string[] args)
+        // Entry point required for compilation
+        public static void Main(string[] args)
         {
-            // Adjust these paths as needed
-            string sourceFolder = @"C:\InputExcelFiles";
-            string outputFolder = @"C:\ConvertedFiles";
+            // Expected arguments: inputFolder outputFolder outputFormat
+            if (args.Length < 3)
+            {
+                Console.WriteLine("Usage: AsposeCellsBatchConversion <inputFolder> <outputFolder> <outputFormat>");
+                return;
+            }
 
-            // Choose the target format (e.g., PDF)
-            SaveFormat targetFormat = SaveFormat.Pdf;
+            string inputFolder = args[0];
+            string outputFolder = args[1];
+            string outputFormat = args[2];
 
-            var converter = new BatchConverter(sourceFolder, outputFolder, targetFormat);
-            converter.ConvertAll();
+            // Validate input folder existence
+            if (!Directory.Exists(inputFolder))
+            {
+                Console.WriteLine($"Input folder does not exist: {inputFolder}");
+                return;
+            }
 
-            Console.WriteLine("Batch conversion completed.");
+            try
+            {
+                BatchConverter.ConvertFolder(inputFolder, outputFolder, outputFormat);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unexpected error: {ex.Message}");
+            }
         }
     }
 }

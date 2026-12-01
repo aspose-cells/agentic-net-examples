@@ -1,51 +1,51 @@
-// Title: Set custom PDF page margins for Excel-to-PDF conversion using Aspose.Cells in C#
-// AI Prompts: Write C# code that configures left, right, top, and bottom margins in centimeters on a worksheet before saving it as a PDF with Aspose.Cells. | Demonstrate how to apply 0.5‑inch side margins and 0.75‑inch top/bottom margins to an Excel workbook during PDF export using Aspose.Cells.
-// Common Searches: how to define worksheet margins in centimeters for Aspose.Cells PDF export C# | Aspose.Cells C# set 0.5 inch left and right margins when converting Excel to PDF | convert Excel file to PDF with 0.75 inch top and bottom margins using Aspose.Cells | C# example for adjusting page setup margins before saving workbook as PDF with Aspose.Cells
-// Tags: worksheet page margins Aspose.Cells | excel to pdf margin configuration C# | pdf export margin settings Aspose.Cells | centimeter margin values Aspose.Cells | page setup margins conversion
+// Title: Set custom PDF page margins for Excel worksheets when converting to PDF with Aspose.Cells for .NET
+// Common Searches: how to define left and right margins for PDF output using Aspose.Cells C# | Aspose.Cells C# set page margins before saving workbook as PDF | custom PDF page margin settings in Excel to PDF conversion with Aspose.Cells | adjust PDF margins in Aspose.Cells .NET when exporting a worksheet | C# code to set top, bottom, left, right margins for PDF generated from Excel
+// Tags: Aspose.Cells custom PDF margins | Excel page setup margins C# | PdfSaveOptions margin properties | FitToPagesWide PDF export Aspose.Cells | worksheet page setup for PDF conversion
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The program loads an Excel workbook, sets the first worksheet's left/right margins to 1.27 cm (0.5 in) and top/bottom margins to 1.905 cm (0.75 in), then saves the workbook as a PDF using Aspose.Cells.
-class Program
+namespace CustomMarginsPdfExample
 {
-    static void Main()
+    // The example creates a Workbook, accesses the first worksheet's PageSetup, assigns left, right, top, and bottom margins in points (0.5" left/right, 0.75" top/bottom), configures FitToPagesWide, and saves the workbook as a PDF using PdfSaveOptions, demonstrating how to control PDF content positioning during Excel‑to‑PDF conversion with Aspose.Cells for .NET.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
-
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
+                // Create a new workbook (or load an existing one)
+                Workbook workbook = new Workbook();
+
+                // Set custom page margins for the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+                PageSetup pageSetup = sheet.PageSetup;
+
+                // Margins are specified in points (1 point = 1/72 inch)
+                // Example: 0.5 inch left/right, 0.75 inch top/bottom
+                pageSetup.LeftMargin = 0.5 * 72;    // 0.5 inch
+                pageSetup.RightMargin = 0.5 * 72;   // 0.5 inch
+                pageSetup.TopMargin = 0.75 * 72;    // 0.75 inch
+                pageSetup.BottomMargin = 0.75 * 72; // 0.75 inch
+
+                // Optional: set other page setup properties if needed
+                // Orientation property removed to avoid compatibility issues
+                pageSetup.FitToPagesWide = 1;
+                pageSetup.FitToPagesTall = 0;
+
+                // Convert the workbook to PDF using the defined margins
+                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+
+                // Save the workbook as a PDF file
+                string outputPath = "OutputWithCustomMargins.pdf";
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"PDF saved successfully to '{outputPath}'.");
             }
-
-            // Load the Excel workbook from file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet (you can repeat for other sheets if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Set custom PDF page margins.
-            // Aspose.Cells expects margins in centimeters.
-            // 0.5 inch = 1.27 cm, 0.75 inch = 1.905 cm
-            sheet.PageSetup.LeftMargin   = 1.27;   // 0.5 inch
-            sheet.PageSetup.RightMargin  = 1.27;   // 0.5 inch
-            sheet.PageSetup.TopMargin    = 1.905;  // 0.75 inch
-            sheet.PageSetup.BottomMargin = 1.905;  // 0.75 inch
-
-            // Convert and save the workbook as a PDF file with the specified margins
-            workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"PDF saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

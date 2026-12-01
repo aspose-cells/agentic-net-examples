@@ -1,51 +1,29 @@
-// Title: How to modify a cell value and auto‑fit its row using Aspose.Cells for .NET (C#)
-// AI Prompts: Load an existing Excel workbook, change the value of a specific cell, invoke worksheet.AutoFitRow for that row, and save the workbook with Aspose.Cells in C#. | Write C# code that verifies the input file, updates a cell's content, automatically adjusts the row height to fit the new value, and writes the result to a new file using Aspose.Cells.
-// Common Searches: Aspose.Cells C# auto fit row after updating cell value | C# change Excel cell and adjust row height programmatically with Aspose | How to use AutoFitRow on a specific row in Aspose.Cells .NET | Load workbook, modify cell, auto‑fit row, save using Aspose.Cells C# example | AutoFitRow method example for a single row in Aspose.Cells for .NET
-// Tags: Aspose.Cells AutoFitRow C# | modify Excel cell value Aspose.Cells | auto‑fit row height after cell edit | load and save workbook Aspose.Cells .NET | row height adjustment based on content Aspose
+// Title: Auto‑fit a worksheet row after updating a cell value with Aspose.Cells for .NET (C#)
+// Common Searches: c# aspnet load workbook modify cell and auto fit row height | how to use worksheet.autofitrow in Aspose.Cells after changing cell text | adjust Excel row height automatically with Aspose.Cells C# example | save updated Excel file with auto‑fitted rows using Aspose.Cells | auto fit row after updating cell value Aspose.Cells .NET tutorial
+// Tags: Aspose.Cells C# AutoFitRow method | modify Excel cell then scale row height | worksheet row height auto‑adjust .NET | save workbook after row auto‑adjust Aspose | programmatic row height scaling Aspose.Cells
 
-using System;
-using System.IO;
 using Aspose.Cells;
+using System;
 
-// The sample loads input.xlsx, updates cell A1 with a new string, automatically adjusts the height of the row containing that cell using AutoFitRow, and saves the modified workbook as output.xlsx, including file existence checks and exception handling.
+// The example loads an existing Excel workbook, changes the value of cell B2 on the first worksheet, automatically adjusts the height of the row containing that cell with AutoFitRow, and saves the modified workbook to a new file.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+        // Load the existing workbook from file
+        Workbook workbook = new Workbook("input.xlsx");
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
-            }
+        // Get the first worksheet (index 0)
+        Worksheet worksheet = workbook.Worksheets[0];
 
-            // Load the existing workbook from file
-            var workbook = new Workbook(inputPath);
+        // Modify the value of cell B2 (row 1, column 1)
+        Cell cell = worksheet.Cells["B2"];
+        cell.PutValue("New long text that may require row height adjustment");
 
-            // Get the first worksheet (you can change the index or name as needed)
-            var worksheet = workbook.Worksheets[0];
+        // Auto‑fit the row that contains the modified cell
+        worksheet.AutoFitRow(cell.Row);
 
-            // Modify the value of cell A1 (change the address as required)
-            var cell = worksheet.Cells["A1"];
-            cell.PutValue("New Value");
-
-            // Auto‑fit the row that contains the modified cell
-            int rowIndex = cell.Row; // zero‑based row index
-            worksheet.AutoFitRow(rowIndex); // overload with a single argument
-
-            // Save the workbook with the changes
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Log unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+        // Save the workbook with the changes
+        workbook.Save("output.xlsx");
     }
 }

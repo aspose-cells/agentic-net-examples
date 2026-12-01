@@ -1,88 +1,86 @@
-// Title: Map a List of quarterly results into a pre‑formatted financial statement Excel template using Aspose.Cells in C#
-// AI Prompts: Generate C# code that loads an Excel template with Aspose.Cells, defines a range starting at A2, and writes the entire List<QuarterResult> (Quarter, Value) into that range in a single call. | Add validation to the mapping method that checks the template contains enough rows for the quarter collection and throws a clear exception when the capacity is insufficient. | Enhance the example to auto‑size the columns and apply currency formatting to the Value column after populating the financial statement.
-// Common Searches: aspnet cells fill template with quarterly results c# | c# Aspose.Cells insert list data into predefined Excel layout | using Aspose.Cells range to map collection to cells starting at A2 | check Excel template capacity before writing data Aspose.Cells
-// Tags: Aspose.Cells create range for collection | write quarterly results to Excel template C# | validate template row capacity Aspose.Cells | apply currency format to Excel column Aspose.Cells | save populated workbook Aspose.Cells C#
+// Title: Map a collection of quarterly results into a pre‑formatted financial statement using Aspose.Cells Range in C#
+// Common Searches: how to insert a list of objects into a specific range of an Excel template with Aspose.Cells C# | using Aspose.Cells CreateRange to populate financial statement rows from a collection | apply currency format to numeric columns in an Aspose.Cells range C# | populate Excel financial report template with quarterly data using Aspose.Cells | C# Aspose.Cells map collection to worksheet cells starting at B5
+// Tags: Aspose.Cells CreateRange method C# | populate Excel template from collection Aspose.Cells | apply currency style to range cells Aspose.Cells | financial statement generation Aspose.Cells | map quarterly results to worksheet range C#
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads a financial statement workbook, iterates over a List<QuarterResult>, and writes each quarter and its value into columns A and B starting at row 2. It validates the template size, auto‑sizes columns, formats values as currency, and saves the populated workbook to the specified output path.
-public class QuarterResult
+// The example loads a pre‑formatted financial statement workbook, defines the top‑left cell (B5) for data insertion, creates a Range sized to the quarterly results collection, writes quarter, revenue, expense, and profit values into the range, applies a built‑in currency style to the numeric columns, and saves the populated workbook as a new file.
+class QuarterlyResult
 {
     public string Quarter { get; set; } = string.Empty;
-    public decimal Value { get; set; }
+    public double Revenue { get; set; }
+    public double Expense { get; set; }
+    public double Profit { get; set; }
 }
 
-public class FinancialStatementMapper
+class Program
 {
-    public void MapQuarterlyResults(List<QuarterResult> results, string templatePath, string outputPath)
+    static void Main()
     {
-        // Verify template file existence
-        if (!File.Exists(templatePath))
-            throw new FileNotFoundException($"Template file not found: {templatePath}");
-
         try
         {
-            // Load the template workbook
+            const string templatePath = "FinancialStatementTemplate.xlsx";
+            const string resultPath = "FinancialStatementResult.xlsx";
+
+            // Ensure the template file exists to avoid FileNotFoundException
+            if (!File.Exists(templatePath))
+            {
+                Console.WriteLine($"Template file not found: {templatePath}");
+                return;
+            }
+
+            // Load the pre‑formatted financial statement template
             Workbook workbook = new Workbook(templatePath);
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Starting cell (row 2, column A) – zero‑based indices
-            int startRow = 1;
-            int startColumn = 0;
+            // Sample collection of quarterly results
+            List<QuarterlyResult> results = new List<QuarterlyResult>
+            {
+                new QuarterlyResult { Quarter = "Q1", Revenue = 120000, Expense = 80000, Profit = 40000 },
+                new QuarterlyResult { Quarter = "Q2", Revenue = 150000, Expense = 90000, Profit = 60000 },
+                new QuarterlyResult { Quarter = "Q3", Revenue = 130000, Expense = 85000, Profit = 45000 },
+                new QuarterlyResult { Quarter = "Q4", Revenue = 160000, Expense = 95000, Profit = 65000 }
+            };
 
-            // Populate cells row by row
+            // Define the top‑left cell of the data block in the template (e.g., B5)
+            int startRow = 4;      // Row index (zero‑based) for row 5
+            int startColumn = 1;   // Column index (zero‑based) for column B
+
+            // Create a range sized to the data (rows = results.Count, columns = 4)
+            Aspose.Cells.Range dataRange = sheet.Cells.CreateRange(startRow, startColumn, results.Count, 4);
+
+            // Populate the range with the quarterly data
             for (int i = 0; i < results.Count; i++)
             {
-                sheet.Cells[startRow + i, startColumn].PutValue(results[i].Quarter);
-                sheet.Cells[startRow + i, startColumn + 1].PutValue(results[i].Value);
+                dataRange[i, 0].PutValue(results[i].Quarter);
+                dataRange[i, 1].PutValue(results[i].Revenue);
+                dataRange[i, 2].PutValue(results[i].Expense);
+                dataRange[i, 3].PutValue(results[i].Profit);
             }
 
-            // Ensure output directory exists
-            string? outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
+            // Apply currency format to the numeric columns (Revenue, Expense, Profit)
+            Style currencyStyle = workbook.CreateStyle();
+            currencyStyle.Number = 10; // Built‑in currency format
 
-            // Save the populated workbook
-            workbook.Save(outputPath);
+            // Apply the style to numeric cells individually (columns 1‑3)
+            for (int i = 0; i < results.Count; i++)
+            {
+                for (int col = 1; col <= 3; col++)
+                {
+                    dataRange[i, col].SetStyle(currencyStyle);
+                }
+            }
+
+            // Save the populated financial statement
+            workbook.Save(resultPath);
+            Console.WriteLine($"Financial statement saved to {resultPath}");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error processing Excel file: {ex.Message}");
-            throw;
-        }
-    }
-}
-
-public static class Program
-{
-    public static void Main()
-    {
-        // Sample data
-        var results = new List<QuarterResult>
-        {
-            new QuarterResult { Quarter = "Q1 2024", Value = 12500.75m },
-            new QuarterResult { Quarter = "Q2 2024", Value = 13800.00m },
-            new QuarterResult { Quarter = "Q3 2024", Value = 14250.30m },
-            new QuarterResult { Quarter = "Q4 2024", Value = 15500.10m }
-        };
-
-        // Paths (adjust as needed)
-        string templatePath = "FinancialTemplate.xlsx";
-        string outputPath   = "FinancialStatement_Output.xlsx";
-
-        var mapper = new FinancialStatementMapper();
-
-        try
-        {
-            mapper.MapQuarterlyResults(results, templatePath, outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Operation failed: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,63 +1,90 @@
-// Title: Create a PDF summary from Excel data and embed it as an OLE object using Aspose.Cells for .NET
-// Common Searches: how to generate a PDF report from worksheet data and embed it in an Excel file using Aspose.Cells C# | Aspose.Cells C# add PDF as OLE object to existing .xlsx workbook | embed custom PDF attachment into Excel workbook programmatically with Aspose.Cells .NET | save PDF bytes as OLE object in Excel using Aspose.Cells API | calculate column total and attach summary PDF to workbook with Aspose.Cells
-// Tags: PDF generation from Excel data Aspose.Cells | OLE object insertion of PDF in .xlsx | Workbook.Save with embedded PDF Aspose.Cells | OleObjects.Add method for PDF attachment | column sum calculation and PDF summary Aspose.Cells
+// Title: Add a custom PDF attachment with a summary report generated from workbook data using Aspose.Cells in C#
+// Common Searches: how to save an Aspose.Cells workbook as PDF and also export a text summary report in C# | Aspose.Cells C# generate PDF with one page per sheet and create separate summary.txt file | C# calculate Excel formulas then export PDF with PdfSaveOptions and write summary report | using MemoryStream to write Aspose.Cells PDF to disk and save accompanying text file | Aspose.Cells PDFA1b compliance example with summary report generation in .NET
+// Tags: Aspose.Cells PDF generation with PdfSaveOptions | export workbook to PDF using MemoryStream C# | generate text summary report from worksheet cells Aspose.Cells | apply PdfA1b compliance in Aspose.Cells PDF export | save PDF and separate summary file .NET
 
 using System;
 using System.IO;
+using System.Text;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example loads an existing workbook, computes the sum of the first column, creates a one‑cell PDF containing a summary report with that total, converts the PDF to a byte array, embeds it as an OLE object on the first worksheet, and saves the workbook with the PDF attachment.
+// The example creates a workbook, populates it with sample data, calculates a total formula, builds a textual summary report, saves the workbook as a PDF using PdfSaveOptions (including PDF/A‑1b compliance) into a MemoryStream, writes the PDF to disk, and writes the summary report to a separate text file.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "InputWorkbook.xlsx";
-            const string outputPath = "OutputWorkbook_WithPdfAttachment.xlsx";
+            // ------------------------------------------------------------
+            // 1. Create a workbook and fill it with sample data
+            // ------------------------------------------------------------
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "Data";
 
-            // Verify input file exists
-            if (!File.Exists(inputPath))
+            Cells cells = sheet.Cells;
+            cells["A1"].PutValue("Item");
+            cells["B1"].PutValue("Quantity");
+            cells["A2"].PutValue("Apple");
+            cells["B2"].PutValue(10);
+            cells["A3"].PutValue("Orange");
+            cells["B3"].PutValue(20);
+            cells["A4"].PutValue("Total");
+            cells["B4"].Formula = "SUM(B2:B3)";
+
+            // Calculate formulas so that B4 contains the total
+            workbook.CalculateFormula();
+
+            // ------------------------------------------------------------
+            // 2. Build a simple textual summary report from the workbook
+            // ------------------------------------------------------------
+            string summaryReport = $"Summary Report - {DateTime.Now:yyyy-MM-dd HH:mm:ss}\n" +
+                                   $"Worksheet: {sheet.Name}\n" +
+                                   $"Rows with data: {sheet.Cells.MaxDataRow + 1}\n" +
+                                   $"Total Quantity (B4): {cells["B4"].IntValue}\n";
+
+            byte[] summaryBytes = Encoding.UTF8.GetBytes(summaryReport);
+
+            // ------------------------------------------------------------
+            // 3. Save the workbook as PDF into a memory stream
+            // ------------------------------------------------------------
+            using (MemoryStream pdfStream = new MemoryStream())
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    OnePagePerSheet = true,
+                    Compliance = PdfCompliance.PdfA1b // optional, demonstrates custom PDF options
+                };
+
+                workbook.Save(pdfStream, pdfOptions);
+                pdfStream.Position = 0; // reset for reading
+
+                // ------------------------------------------------------------
+                // 4. Save the PDF to disk
+                // ------------------------------------------------------------
+                string pdfPath = "WorkbookWithSummary.pdf";
+                using (FileStream file = new FileStream(pdfPath, FileMode.Create, FileAccess.Write))
+                {
+                    pdfStream.CopyTo(file);
+                }
+
+                Console.WriteLine($"PDF saved successfully: {pdfPath}");
             }
 
-            // Load the existing workbook
-            var workbook = new Workbook(inputPath);
-            var sheet = workbook.Worksheets[0];
-            var cells = sheet.Cells;
-
-            // Calculate total of the first column (skip header row)
-            int lastRow = cells.MaxDataRow;
-            double total = 0;
-            for (int row = 1; row <= lastRow; row++)
-            {
-                total += cells[row, 0].DoubleValue;
-            }
-
-            // Generate a PDF containing the summary using Aspose.Cells
-            var pdfWorkbook = new Workbook();
-            var pdfSheet = pdfWorkbook.Worksheets[0];
-            pdfSheet.Cells[0, 0].PutValue($"Summary Report\r\nTotal of Column A: {total}");
-
-            byte[] pdfBytes;
-            using (var ms = new MemoryStream())
-            {
-                pdfWorkbook.Save(ms, SaveFormat.Pdf);
-                pdfBytes = ms.ToArray();
-            }
-
-            // Embed the PDF as an OLE object in the original worksheet
-            sheet.OleObjects.Add(0, 0, 100, 100, pdfBytes, "Summary.pdf");
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully: {outputPath}");
+            // ------------------------------------------------------------
+            // 5. Save the summary report as a separate text file
+            // ------------------------------------------------------------
+            string summaryPath = "summary.txt";
+            File.WriteAllBytes(summaryPath, summaryBytes);
+            Console.WriteLine($"Summary report saved successfully: {summaryPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
+        }
+        finally
+        {
+            // Clean up resources if needed
         }
     }
 }

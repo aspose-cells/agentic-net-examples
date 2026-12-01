@@ -1,12 +1,13 @@
-// Title: Determine if an Excel VBA project is locked before exporting macros with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells check VBA project lock status before calling ExportMacros | how to read the IsLocked property of a VBA project using Aspose.Cells .NET | export macros only when the VBA project is unlocked in an Excel workbook with C# | handle missing IsLocked property across different Aspose.Cells versions | detect locked VBA project in .xlsx files using Aspose.Cells API
-// Tags: Aspose.Cells VBA lock detection C# | conditional ExportMacros execution | dynamic IsLocked property handling | VBA project lock status check .NET | macro extraction from unlocked workbook
+// Title: Detect password‑protected VBA project before extracting macros with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# check if Excel VBA project is password protected | How to skip macro extraction when VBA project is locked using Aspose.Cells | Read VBA modules only if workbook.VbaProject.IsProtected is false in C# | Extract .bas files from an Excel workbook while handling protected VBA project with Aspose.Cells | Determine VBA project protection status before saving workbook in .NET
+// Tags: Aspose.Cells VBA protection detection | Workbook.VbaProject.IsProtected usage | extract VBA modules to bas files C# | skip macro extraction for locked VBA project | save workbook after macro extraction Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Vba;   // Namespace containing VbaModule and VbaProject
 
-// The example loads an Excel workbook with Aspose.Cells, verifies the presence of a VBA project, attempts to read its IsLocked property via dynamic invocation to support multiple API versions, and if the project is not locked, dynamically calls ExportMacros to save the macros to a .vba file, handling absent properties and export errors gracefully.
+// The example loads an Excel workbook, uses Workbook.VbaProject.IsProtected to identify a password‑protected VBA project, and extracts each VbaModule's code to a .bas file only when the project is not locked, then saves the workbook.
 class Program
 {
     static void Main()
@@ -14,62 +15,61 @@ class Program
         try
         {
             const string inputPath = "input.xlsx";
-            const string outputPath = "extracted_macros.vba";
+            const string outputPath = "output.xlsx";
 
-            // Ensure the input workbook exists
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
                 return;
             }
 
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Check for a VBA project
-            var vbaProject = workbook.VbaProject;
-            if (vbaProject != null)
+            // Determine if the VBA project is password protected
+            bool isProtected = false;
+            if (workbook.VbaProject != null)
             {
-                bool isLocked = false;
+                // Use the IsProtected property to detect protection
+                isProtected = workbook.VbaProject.IsProtected;
+            }
 
-                // Attempt to read the IsLocked property via dynamic (covers different API versions)
-                try
+            if (isProtected)
+            {
+                Console.WriteLine("The VBA project is password protected. Cannot extract macros.");
+            }
+            else if (workbook.VbaProject != null && workbook.VbaProject.Modules != null)
+            {
+                // Extract macros from each VBA module
+                foreach (VbaModule module in workbook.VbaProject.Modules)
                 {
-                    isLocked = (bool)((dynamic)vbaProject).IsLocked;
-                }
-                catch
-                {
-                    // Property not available in this version; assume not locked
-                }
-
-                Console.WriteLine($"VBA project locked: {isLocked}");
-
-                if (!isLocked)
-                {
-                    // Attempt to export macros via dynamic invocation
                     try
                     {
-                        ((dynamic)vbaProject).ExportMacros(outputPath);
-                        Console.WriteLine("Macros have been exported successfully.");
+                        string code = module.Codes;
+                        string fileName = $"{module.Name}.bas";
+
+                        File.WriteAllText(fileName, code);
+                        Console.WriteLine($"Extracted module: {module.Name} to \"{fileName}\"");
                     }
                     catch (Exception ex)
                     {
-                        Console.WriteLine($"Failed to export macros: {ex.Message}");
+                        Console.WriteLine($"Failed to extract module \"{module.Name}\": {ex.Message}");
                     }
-                }
-                else
-                {
-                    Console.WriteLine("The VBA project is locked. Macros cannot be extracted.");
                 }
             }
             else
             {
-                Console.WriteLine("No VBA project found in the workbook.");
+                Console.WriteLine("No VBA project or modules found in the workbook.");
             }
+
+            // Save the workbook (no modifications made)
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved as \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

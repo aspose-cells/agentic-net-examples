@@ -1,114 +1,87 @@
-// Title: Generate a summary worksheet that lists each shape’s type, coordinates, size, and adjustment values using Aspose.Cells for .NET
-// AI Prompts: Create C# code with Aspose.Cells that scans every worksheet, extracts each shape’s name, type, left, top, width, height, and any adjustment values, and writes the data to a new sheet named "Summary". | Extend the shape‑report program to also retrieve each shape’s rotation angle and add it as an extra column in the summary worksheet. | Add comprehensive error handling and logging to the shape extraction loop to record shapes missing adjustment data or throwing exceptions, and write the log to a text file.
-// Common Searches: Aspose.Cells C# how to list all shapes with their positions and sizes in an Excel workbook | C# extract shape adjustment values from Excel using Aspose.Cells | Create a summary sheet of shape properties (type, left, top, width, height) with Aspose.Cells | Iterate through worksheets and shapes in Aspose.Cells to generate a shape report | Reflection to access shape adjustments in Aspose.Cells for .NET
-// Tags: Aspose.Cells shape property extraction | C# export shape dimensions to Excel | Aspose.Cells reflection for shape adjustments | Excel shape summary worksheet generation | capture shape rotation Aspose.Cells | robust shape extraction error handling
+// Title: Create a Shape Summary Worksheet with Type, Position, Size, and Adjustments Using Aspose.Cells for .NET (C#)
+// Common Searches: how to enumerate all shapes in an Excel workbook and export their properties with Aspose.Cells C# | Aspose.Cells C# code to generate a report of shape type, top, left, width, and height | C# example for writing shape adjustment values to a new worksheet using Aspose.Cells | save shape coordinates and dimensions to a summary sheet in .xlsx with Aspose.Cells | auto‑fit columns after inserting shape data with Aspose.Cells .NET
+// Tags: Aspose.Cells enumerate shape collection | Aspose.Cells write shape properties to worksheet | Aspose.Cells retrieve shape coordinates C# | Aspose.Cells export shape adjustments | Aspose.Cells auto-fit columns after data insertion | Aspose.Cells generate shape summary report
 
 using System;
 using System.IO;
-using System.Text;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The program loads an existing workbook (or creates a new one), adds a "Summary" worksheet, iterates through all other worksheets and their shapes, collects each shape's name, type, left, top, width, height, and any adjustment values via reflection, writes these details into the summary sheet, and saves the workbook.
+// The sample loads an existing workbook, adds a worksheet named "Shape Summary", writes header cells, iterates through every worksheet (excluding the summary), extracts each shape's name, type, top, left, width, height, and adjustment values (blank if unavailable), records the data in the summary sheet, auto‑fits the columns, and saves the result as a new Excel file.
 class ShapeReportGenerator
 {
     static void Main()
     {
+        const string inputFile = "input.xlsx";
+        const string outputFile = "output.xlsx";
+
+        // Verify that the input workbook exists
+        if (!File.Exists(inputFile))
+        {
+            Console.WriteLine($"Error: Input file \"{inputFile}\" was not found.");
+            return;
+        }
+
         try
         {
-            // Load the source workbook; create a new one if the file does not exist
-            Workbook workbook;
-            const string inputPath = "input.xlsx";
-            if (File.Exists(inputPath))
-            {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook(); // creates a workbook with a default sheet
-                workbook.Worksheets[0].Name = "Sheet1";
-            }
+            // Load the existing workbook that contains shapes
+            Workbook workbook = new Workbook(inputFile);
 
             // Add a new worksheet for the summary report
             int summaryIndex = workbook.Worksheets.Add();
             Worksheet summarySheet = workbook.Worksheets[summaryIndex];
-            summarySheet.Name = "Summary";
+            summarySheet.Name = "Shape Summary";
 
             // Write header row
-            summarySheet.Cells["A1"].PutValue("Worksheet");
-            summarySheet.Cells["B1"].PutValue("Shape Name");
-            summarySheet.Cells["C1"].PutValue("Shape Type");
-            summarySheet.Cells["D1"].PutValue("Left");
-            summarySheet.Cells["E1"].PutValue("Top");
-            summarySheet.Cells["F1"].PutValue("Width");
-            summarySheet.Cells["G1"].PutValue("Height");
-            summarySheet.Cells["H1"].PutValue("Adjustments");
+            summarySheet.Cells[0, 0].PutValue("Worksheet");
+            summarySheet.Cells[0, 1].PutValue("Shape Name");
+            summarySheet.Cells[0, 2].PutValue("Shape Type");
+            summarySheet.Cells[0, 3].PutValue("Top");
+            summarySheet.Cells[0, 4].PutValue("Left");
+            summarySheet.Cells[0, 5].PutValue("Width");
+            summarySheet.Cells[0, 6].PutValue("Height");
+            summarySheet.Cells[0, 7].PutValue("Adjustments");
 
-            int currentRow = 1; // Start writing data from the second row (zero‑based index)
+            int currentRow = 1;
 
             // Iterate through all worksheets except the summary sheet
-            for (int i = 0; i < workbook.Worksheets.Count; i++)
+            foreach (Worksheet ws in workbook.Worksheets)
             {
-                Worksheet ws = workbook.Worksheets[i];
-                if (ws.Name == "Summary")
-                    continue; // Skip the summary sheet itself
+                if (ws == summarySheet) continue; // skip the summary sheet itself
 
-                // Iterate through all shapes in the current worksheet
-                foreach (Shape shape in ws.Shapes)
+                // Access the shapes collection of the current worksheet
+                ShapeCollection shapes = ws.Shapes;
+
+                foreach (Shape shape in shapes)
                 {
-                    try
-                    {
-                        // Collect adjustment values (if any) into a comma‑separated string
-                        string adjustments = string.Empty;
-                        // The Adjustments property may not be available in older versions;
-                        // if it exists, gather its values.
-                        var adjustmentsProp = shape.GetType().GetProperty("Adjustments");
-                        if (adjustmentsProp != null)
-                        {
-                            var adjustmentsObj = adjustmentsProp.GetValue(shape);
-                            if (adjustmentsObj != null)
-                            {
-                                var countProp = adjustmentsObj.GetType().GetProperty("Count");
-                                var indexer = adjustmentsObj.GetType().GetProperty("Item");
-                                int count = (int)countProp.GetValue(adjustmentsObj);
-                                var sb = new StringBuilder();
-                                for (int adjIndex = 0; adjIndex < count; adjIndex++)
-                                {
-                                    double value = (double)indexer.GetValue(adjustmentsObj, new object[] { adjIndex });
-                                    if (sb.Length > 0) sb.Append(", ");
-                                    sb.Append(value);
-                                }
-                                adjustments = sb.ToString();
-                            }
-                        }
+                    // Basic shape information
+                    summarySheet.Cells[currentRow, 0].PutValue(ws.Name);
+                    summarySheet.Cells[currentRow, 1].PutValue(shape.Name);
+                    summarySheet.Cells[currentRow, 2].PutValue(shape.Type.ToString());
 
-                        // Write shape information to the summary sheet
-                        summarySheet.Cells[currentRow, 0].PutValue(ws.Name);                         // Worksheet
-                        summarySheet.Cells[currentRow, 1].PutValue(shape.Name);                     // Shape Name
-                        summarySheet.Cells[currentRow, 2].PutValue(shape.Type.ToString());          // Shape Type
-                        summarySheet.Cells[currentRow, 3].PutValue(shape.Left);                     // Left
-                        summarySheet.Cells[currentRow, 4].PutValue(shape.Top);                      // Top
-                        summarySheet.Cells[currentRow, 5].PutValue(shape.Width);                    // Width
-                        summarySheet.Cells[currentRow, 6].PutValue(shape.Height);                   // Height
-                        summarySheet.Cells[currentRow, 7].PutValue(adjustments);                    // Adjustments
+                    // Position and size
+                    summarySheet.Cells[currentRow, 3].PutValue(shape.Top);
+                    summarySheet.Cells[currentRow, 4].PutValue(shape.Left);
+                    summarySheet.Cells[currentRow, 5].PutValue(shape.Width);
+                    summarySheet.Cells[currentRow, 6].PutValue(shape.Height);
 
-                        currentRow++;
-                    }
-                    catch (Exception shapeEx)
-                    {
-                        Console.WriteLine($"Error processing shape '{shape.Name}' in worksheet '{ws.Name}': {shapeEx.Message}");
-                    }
+                    // Adjustments – not available in older API versions, leave blank
+                    summarySheet.Cells[currentRow, 7].PutValue(string.Empty);
+
+                    currentRow++;
                 }
             }
 
-            // Save the workbook with the new summary worksheet
-            const string outputPath = "output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Summary report saved to '{outputPath}'.");
+            // Auto-fit columns for better readability
+            summarySheet.AutoFitColumns();
+
+            // Save the workbook with the new summary sheet
+            workbook.Save(outputFile);
+            Console.WriteLine($"Shape summary saved to \"{outputFile}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

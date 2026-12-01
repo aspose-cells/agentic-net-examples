@@ -1,12 +1,12 @@
-// Title: Insert a row and automatically recalculate dependent formulas in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells insert row and refresh formulas | How to trigger formula recalculation after adding rows in Aspose.Cells | Aspose.Cells Workbook.CalculateFormula example after row insertion | Update dependent formulas automatically when inserting rows with Aspose.Cells | Recalculate all workbook formulas after inserting a new row in .NET
-// Tags: insert rows Aspose.Cells C# | calculate all formulas Aspose.Cells | recalculate formulas for entire workbook Aspose.Cells | auto update dependent formulas Aspose.Cells | Excel row insertion formula refresh .NET
+// Title: Insert a new row and trigger automatic formula recalculation in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells insert a row and refresh all formulas | How to recalculate dependent formulas after adding rows with Aspose.Cells .NET | Aspose.Cells calculate formulas after inserting rows in an existing workbook | Programmatically add a row and update formulas in Excel using Aspose.Cells C# | Workbook.CalculateFormula usage after row insertion in Aspose.Cells
+// Tags: insert row Aspose.Cells C# | calculate formulas workbook Aspose.Cells | refresh dependent formulas after row insertion | load password‑protected Excel Aspose.Cells | save modified workbook Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an existing Excel file or creates a new workbook, ensures a worksheet exists, inserts a row at a specified index, calls Workbook.CalculateFormula to refresh all formulas affected by the insertion, and saves the updated file, handling missing files and password‑protected workbooks gracefully.
+// Loads an Excel file (including password‑protected workbooks), inserts a new row at a specified index, calls Workbook.CalculateFormula to automatically update all dependent formulas, and saves the modified workbook while handling file‑not‑found and Aspose.Cells exceptions.
 class Program
 {
     static void Main()
@@ -14,49 +14,43 @@ class Program
         const string inputPath = "input.xlsx";
         const string outputPath = "output.xlsx";
 
-        Workbook workbook = null;
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+            return;
+        }
 
         try
         {
-            // Load existing workbook if it exists and is not password‑protected
-            if (File.Exists(inputPath))
+            // Load the workbook. If the file is password‑protected, an empty password is supplied.
+            var loadOptions = new LoadOptions
             {
-                try
-                {
-                    workbook = new Workbook(inputPath);
-                }
-                catch (CellsException ex) when (ex.Message.Contains("Please provide password"))
-                {
-                    // Password required – create a new workbook instead
-                    workbook = new Workbook();
-                }
-            }
-            else
-            {
-                // Input file not found – start with a new workbook
-                workbook = new Workbook();
-            }
+                Password = string.Empty
+            };
+            var workbook = new Workbook(inputPath, loadOptions);
 
-            // Ensure there is at least one worksheet
-            if (workbook.Worksheets.Count == 0)
-                workbook.Worksheets.Add();
+            // Get the first worksheet (adjust index if needed)
+            var sheet = workbook.Worksheets[0];
 
-            Worksheet sheet = workbook.Worksheets[0];
+            // Insert a new row at the desired zero‑based index
+            int rowIndexToInsert = 5; // example: insert before row 6
+            sheet.Cells.InsertRows(rowIndexToInsert, 1);
 
-            // Insert a new row at the desired index (zero‑based)
-            int insertRowIndex = 5;   // adjust as needed
-            int numberOfRows = 1;     // number of rows to insert
-            sheet.Cells.InsertRows(insertRowIndex, numberOfRows);
-
-            // Recalculate all formulas after row insertion
+            // Recalculate all formulas so dependent cells are updated
             workbook.CalculateFormula();
 
-            // Save the updated workbook
+            // Save the modified workbook
             workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+        }
+        catch (CellsException ex)
+        {
+            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"Unexpected error: {ex.Message}");
         }
     }
 }

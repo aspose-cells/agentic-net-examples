@@ -1,14 +1,15 @@
-// Title: Add a TextBox shape anchored to a specific cell (e.g., B2) in an Excel workbook with Aspose.Cells for .NET
-// AI Prompts: Write C# code that uses Aspose.Cells to place a TextBox shape at cell B2 with custom width, height, top and left offsets, set its text and border thickness, then save the workbook. | Create a reusable method that converts an Excel cell address to zero‑based row and column indexes and adds a TextBox shape to the given worksheet using Aspose.Cells, allowing optional fill color.
-// Common Searches: Aspose.Cells C# how to anchor a textbox to cell B2 | C# add textbox shape to Excel worksheet with specific size using Aspose.Cells | convert Excel cell reference to row and column indexes Aspose.Cells | set textbox border weight Aspose.Cells example | save workbook with textbox shape Aspose.Cells .NET
-// Tags: add textbox shape Aspose.Cells | anchor textbox to cell coordinates Aspose.Cells | cell address to row column index Aspose.Cells | textbox border styling Aspose.Cells | save workbook with shapes Aspose.Cells
+// Title: Insert a TextBox shape into a worksheet covering a specific cell range with Aspose.Cells for .NET (C#)
+// Common Searches: how to insert a textbox shape between B2 and D5 using Aspose.Cells C# | Aspose.Cells C# add textbox to worksheet with pixel dimensions | set textbox font color and size in Aspose.Cells .NET | save workbook after adding shape with Aspose.Cells C# example | create output directory before saving workbook Aspose.Cells
+// Tags: add textbox shape Aspose.Cells | textbox placement cell range Aspose.Cells | set textbox font properties Aspose.Cells | specify textbox pixel size Aspose.Cells | save workbook after inserting shape Aspose.Cells
 
 using System;
+using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, converts the target cell address (e.g., B2) to zero‑based row and column indexes, adds a TextBox shape anchored to that cell with specified width, height, and pixel offsets, sets its displayed text and border weight (optionally a fill color), and saves the file as WorkbookWithTextbox.xlsx.
-class AddTextboxExample
+// The example creates a new Workbook, accesses the first Worksheet, and adds a TextBox shape that spans cells B2 to D5 with a size of 150 × 80 pixels. It sets the textbox text, changes the font color to blue and size to 12, ensures the output directory exists, saves the workbook as Output.xlsx, and includes basic exception handling.
+class Program
 {
     static void Main()
     {
@@ -20,40 +21,47 @@ class AddTextboxExample
             // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Target cell for the textbox (e.g., "B2")
-            string targetCell = "B2";
+            // Define the cell coordinates for the textbox (e.g., from B2 to D5)
+            int upperLeftRow = 1;      // Row index for B2 (zero‑based)
+            int upperLeftColumn = 1;   // Column index for B2 (zero‑based)
+            int lowerRightRow = 4;     // Row index for D5 (zero‑based)
+            int lowerRightColumn = 3;  // Column index for D5 (zero‑based)
 
-            // Convert cell name to zero‑based row and column indexes
-            int row, column;
-            CellsHelper.CellNameToIndex(targetCell, out row, out column);
+            // Width and height of the textbox in pixels (adjust as needed)
+            int width = 150;
+            int height = 80;
 
-            // Define textbox size and offsets (in pixels)
-            int topOffset = 5;      // distance from the top edge of the cell
-            int leftOffset = 5;     // distance from the left edge of the cell
-            int textboxHeight = 50; // height of the textbox
-            int textboxWidth = 150; // width of the textbox
+            // Add a textbox shape to the worksheet and obtain the TextBox object directly
+            TextBox textbox = sheet.Shapes.AddTextBox(
+                upperLeftRow,
+                upperLeftColumn,
+                lowerRightRow,
+                lowerRightColumn,
+                width,
+                height);
 
-            // Add a textbox shape anchored to the specified cell
-            TextBox textbox = sheet.Shapes.AddTextBox(row, column, topOffset, leftOffset, textboxHeight, textboxWidth);
-
-            // Set the displayed text
+            // Set the textbox content
             textbox.Text = "Hello, Aspose.Cells!";
 
-            // Format the textbox border
-            textbox.Line.Weight = 1.0; // border thickness
+            // Optional: format the textbox text
+            textbox.Font.Color = Color.Blue;
+            textbox.Font.Size = 12;
 
-            // Optional: set fill color if the API version supports it
-            // Uncomment the following line if FillColor is available:
-            // textbox.FillColor = System.Drawing.Color.LightYellow;
+            // Prepare output path and ensure the directory exists
+            string outputPath = "Output.xlsx";
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
-            // Save the workbook
-            string outputPath = "WorkbookWithTextbox.xlsx";
+            // Save the workbook to a file
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

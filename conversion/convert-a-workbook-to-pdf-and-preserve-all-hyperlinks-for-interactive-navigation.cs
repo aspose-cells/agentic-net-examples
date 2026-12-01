@@ -1,42 +1,43 @@
 // Title: Convert an Excel workbook to PDF with clickable hyperlinks using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# convert .xlsx to PDF preserving hyperlink navigation | save Excel workbook as PDF with active links using PdfSaveOptions in .NET | C# code to keep Excel cell hyperlinks when exporting to PDF with Aspose | how to retain clickable URLs in PDF generated from Excel using Aspose.Cells
-// Tags: Aspose.Cells PDF conversion with hyperlink preservation | PdfSaveOptions retain hyperlinks | Excel to PDF clickable links C# | Aspose.Cells workbook to PDF preserving navigation | C# export Excel hyperlinks to PDF
+// Common Searches: Aspose.Cells C# export Excel to PDF preserving hyperlink clicks | How to keep Excel hyperlinks active when saving as PDF with Aspose | C# PdfSaveOptions keep links in PDF generated from .xlsx | Generate PDF from workbook that retains hyperlink navigation using Aspose.Cells | Save Excel file as PDF with clickable URLs in .NET
+// Tags: Aspose.Cells PDFSaveOptions hyperlink support | C# Excel workbook to PDF with active links | preserve clickable URLs during PDF conversion | Aspose.Cells generate PDF with hyperlink navigation | hyperlink-enabled PDF export using .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example verifies the input XLSX file, loads it into an Aspose.Cells Workbook, configures PdfSaveOptions (which retain hyperlinks by default), and saves the workbook as a PDF, ensuring that all hyperlinks remain interactive in the resulting document.
-class WorkbookToPdfConverter
+// The example loads an existing XLSX file with Aspose.Cells, creates a PdfSaveOptions object (hyperlinks are retained by default), and saves the workbook as a PDF, ensuring all embedded hyperlinks remain functional for interactive navigation.
+class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
-        // Verify that the input workbook exists
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
-
         try
         {
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.pdf";
+
+            // Verify that the source workbook exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                return;
+            }
+
             // Load the source workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Configure PDF save options (default options preserve hyperlinks)
+            // Configure PDF save options (hyperlinks are preserved by default)
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // Save the workbook as PDF with the specified options
+            // Save the workbook as a PDF file with the specified options
             workbook.Save(outputPath, pdfOptions);
 
-            Console.WriteLine($"Workbook successfully converted to PDF: \"{outputPath}\"");
+            Console.WriteLine($"Workbook successfully saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred during conversion: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

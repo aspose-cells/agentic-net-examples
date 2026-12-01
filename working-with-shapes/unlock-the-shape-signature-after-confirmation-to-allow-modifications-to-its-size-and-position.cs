@@ -1,75 +1,127 @@
-// Title: Unlock the 'Signature' shape and set it to free‑floating placement in an Excel workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that loads an XLSX workbook, locates the shape named "Signature" on the first worksheet, disables its lock, changes its placement to free‑floating, and saves the result with Aspose.Cells. | Generate a program using Aspose.Cells that searches for a named shape, sets IsLocked = false, sets Placement = FreeFloating, and writes the updated file in C#. | Create a C# example that unlocks the "Signature" shape, allows it to be resized and moved freely, and persists the changes to a new Excel file.
-// Common Searches: Aspose.Cells C# unlock shape named Signature and change placement | set shape to free floating placement using Aspose.Cells .NET | how to modify IsLocked property of a shape in an Excel workbook with Aspose.Cells | C# code to find and edit a specific shape in an XLSX file using Aspose.Cells | unlock and reposition Excel shape programmatically with Aspose.Cells
-// Tags: disable shape lock Aspose.Cells C# | apply freefloating placement Aspose.Cells | locate shape by name Aspose.Cells worksheet | edit shape properties Excel Aspose.Cells | allow shape resizing after unlocking Aspose.Cells
+// Title: Unlock a locked signature shape and modify its size and position using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# unlock shape IsLocked property before resizing | Change position of a protected shape in Excel with Aspose.Cells | How to unlock and move a signature rectangle shape in a worksheet using Aspose.Cells | C# example to modify locked shape dimensions after removing worksheet protection | Prompt user to confirm unlocking of a shape in Aspose.Cells code
+// Tags: Aspose.Cells unlock shape IsLocked | Aspose.Cells modify shape width height | Aspose.Cells adjust shape left top | Aspose.Cells worksheet objects protection | Aspose.Cells signature placeholder shape
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+namespace UnlockSignatureShapeDemo
 {
-    // The example loads 'input.xlsx', searches the first worksheet for a shape called "Signature", sets its IsLocked property to false, changes its Placement to FreeFloating, and saves the modified workbook as 'output.xlsx', with error handling for missing files and exceptions.
+    // The sample loads or creates an Excel workbook, adds a rectangle named "Signature", protects the worksheet for objects, then unprotects the sheet, prompts the user for confirmation, sets the shape's IsLocked flag to false, updates its Width, Height, Left, and Top properties, and saves the modified workbook to a new file.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Paths for input and output workbooks.
+            string inputPath = "SignatureDemo.xlsx";
+            string outputPath = "SignatureUnlocked.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
-            }
+            Workbook workbook = null;
 
             try
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
+                // Load existing workbook or create a sample one if it does not exist.
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook \"{inputPath}\".");
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
+                    ws.Name = "Sheet1";
 
-                // Access the first worksheet (adjust index if needed)
+                    // Add a rectangle shape to act as a signature placeholder.
+                    Shape signatureShape = ws.Shapes.AddAutoShape(
+                        AutoShapeType.Rectangle,
+                        2,   // upper left row
+                        1,   // upper left column
+                        0,   // row offset (pixels)
+                        0,   // column offset (pixels)
+                        150, // width (points)
+                        50   // height (points)
+                    );
+                    signatureShape.Name = "Signature";
+                    signatureShape.Text = "Signed by: ____________________";
+
+                    // Set fill color using the correct API.
+                    signatureShape.Fill.SolidFill.Color = System.Drawing.Color.LightGray;
+
+                    signatureShape.Line.Weight = 1;
+                    signatureShape.Line.DashStyle = MsoLineDashStyle.Solid;
+
+                    // Protect the worksheet for objects so the shape becomes locked.
+                    ws.Protect(ProtectionType.Objects);
+                    Console.WriteLine("Created sample workbook with a locked signature shape.");
+
+                    workbook.Save(inputPath);
+                    Console.WriteLine($"Sample workbook saved as \"{inputPath}\".");
+                }
+
+                // Access the first worksheet.
                 Worksheet worksheet = workbook.Worksheets[0];
 
-                // Locate the shape named "Signature"
-                int signatureIndex = -1;
-                for (int i = 0; i < worksheet.Shapes.Count; i++)
+                // Unprotect the worksheet if it is protected.
+                try
                 {
-                    if (worksheet.Shapes[i].Name == "Signature")
+                    worksheet.Unprotect();
+                    Console.WriteLine("Worksheet unprotected to allow shape editing.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to unprotect worksheet: {ex.Message}");
+                }
+
+                // Locate the shape named "Signature".
+                Shape signature = null;
+                foreach (Shape shape in worksheet.Shapes)
+                {
+                    if (shape.Name.Equals("Signature", StringComparison.OrdinalIgnoreCase))
                     {
-                        signatureIndex = i;
+                        signature = shape;
                         break;
                     }
                 }
 
-                // If the shape exists, unlock it and allow free movement
-                if (signatureIndex != -1)
+                if (signature == null)
                 {
-                    Shape signatureShape = worksheet.Shapes[signatureIndex];
-
-                    // Unlock the shape so it can be edited
-                    signatureShape.IsLocked = false;
-
-                    // Allow the shape to be moved freely
-                    signatureShape.Placement = PlacementType.FreeFloating;
-
-                    // Note: Aspose.Cells Shape does not expose a LockAspectRatio property.
-                    // The shape can be resized after unlocking; no additional code is required.
-                }
-                else
-                {
-                    Console.WriteLine("Warning: Shape named \"Signature\" was not found.");
+                    Console.WriteLine("No shape named \"Signature\" was found in the worksheet.");
+                    return;
                 }
 
-                // Save the modified workbook
+                // Ask user for confirmation before unlocking.
+                Console.Write("Do you want to unlock the signature shape for editing? (y/n): ");
+                string answer = Console.ReadLine()?.Trim().ToLowerInvariant();
+
+                if (answer != "y" && answer != "yes")
+                {
+                    Console.WriteLine("Operation cancelled by the user.");
+                    return;
+                }
+
+                // Unlock the shape.
+                signature.IsLocked = false;
+                Console.WriteLine("Signature shape unlocked.");
+
+                // Modify size and position (units are points).
+                signature.Width = 300;
+                signature.Height = 80;
+                signature.Left = 2000;
+                signature.Top = 1500;
+
+                Console.WriteLine("Signature shape size and position have been updated.");
+                Console.WriteLine($"New Width: {signature.Width}, Height: {signature.Height}");
+                Console.WriteLine($"New Left: {signature.Left}, Top: {signature.Top}");
+
+                // Save the modified workbook.
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+                Console.WriteLine($"Modified workbook saved as \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                // Handle any unexpected errors gracefully
                 Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }

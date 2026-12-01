@@ -1,40 +1,43 @@
-// Title: Calculate the total number of cells in a merged A1:C3 range using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# count cells in merged range A1:C3 | how to determine size of merged area with Aspose.Cells Merge method | C# Aspose.Cells get RowCount and ColumnCount of a merged range | example of calculating total cells after merging cells in Aspose.Cells workbook | retrieve total cell count from merged range in Aspose.Cells .NET API
-// Tags: Aspose.Cells merge range cell count | C# Aspose.Cells RowCount ColumnCount calculation | merged range size Aspose.Cells .NET | Aspose.Cells CreateRange usage | total cells in merged area C#
+// Title: Compute the total number of cells in a merged range A1:C3 using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells how to get total cells of merged range A1:C3 | Aspose.Cells calculate merged range size after calling Merge() | retrieve RowCount and ColumnCount of a merged range with Aspose.Cells | determine number of cells covered by a merged Excel range using Aspose.Cells API | programmatically count cells in a merged range in .NET with Aspose.Cells
+// Tags: Aspose.Cells Merge() RowCount ColumnCount usage | C# create and merge range Aspose.Cells example | calculate cells in merged Excel area Aspose.Cells | Aspose.Cells save workbook with merged cells | Aspose.Cells range manipulation and size calculation
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example creates a new workbook, merges cells A1:C3 on the first worksheet, builds a Range object for the merged area, computes the total number of cells by multiplying RowCount and ColumnCount, and outputs the result to the console.
+// The example creates a new workbook, defines the range A1:C3, merges it with the Merge() method, and then uses the merged range's RowCount and ColumnCount properties (both 3) to compute the total cell count (9). It writes a value into the merged cell, saves the workbook as MergedRangeDemo.xlsx, and demonstrates how to determine the size of a merged range programmatically.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Define the range to merge (A1:C3)
-            int startRow = 0;      // Row 1 (zero‑based index)
-            int startColumn = 0;   // Column A
-            int totalRows = 3;     // Rows 1 to 3
-            int totalColumns = 3;  // Columns A to C
+            // Define the range A1:C3 (use fully qualified type to avoid ambiguity with System.Range)
+            Aspose.Cells.Range mergedRange = cells.CreateRange("A1", "C3");
 
             // Perform the merge operation
-            sheet.Cells.Merge(startRow, startColumn, totalRows, totalColumns);
+            mergedRange.Merge();
 
-            // Create a Range object representing the merged area
-            Aspose.Cells.Range mergedRange = sheet.Cells.CreateRange(startRow, startColumn, totalRows, totalColumns);
+            // After merging, RowCount and ColumnCount still represent the original span
+            int rowCount = mergedRange.RowCount;       // Expected: 3
+            int columnCount = mergedRange.ColumnCount; // Expected: 3
+            int totalCells = rowCount * columnCount;   // Expected: 9
 
-            // Calculate the total number of cells in the merged range
-            int totalCells = mergedRange.RowCount * mergedRange.ColumnCount;
+            Console.WriteLine($"Merged range A1:C3 spans {rowCount} rows and {columnCount} columns.");
+            Console.WriteLine($"Total number of cells in the merged range: {totalCells}");
 
-            // Output the result
-            Console.WriteLine("Total cells in merged range A1:C3: " + totalCells);
+            // Optionally place a value in the merged cell to illustrate the result
+            mergedRange[0, 0].PutValue($"Merged {totalCells} cells");
+
+            // Save the workbook to verify the merge visually (optional)
+            string outputPath = "MergedRangeDemo.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {

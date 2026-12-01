@@ -1,45 +1,64 @@
-// Title: Load an Excel workbook and log each worksheet’s Fit‑to‑Pages (automatic paper size) setting using Aspose.Cells for .NET
-// Common Searches: how to check FitToPagesWide and FitToPagesTall for each sheet with Aspose.Cells C# | C# read worksheet page setup to determine automatic paper size using Aspose.Cells | log fit‑to‑pages status of all worksheets in an Excel file with Aspose.Cells | Aspose.Cells detect if worksheets are set to fit to pages in .NET | verify worksheet fit‑to‑pages flag before printing with Aspose.Cells C#
-// Tags: Aspose.Cells workbook iteration C# | Aspose.Cells page setup FitToPages detection | C# determine worksheet automatic paper size | Aspose.Cells log fit-to-pages flag | Aspose.Cells file existence check
+// Title: Load an Excel workbook and log each worksheet's automatic paper size flag using Aspose.Cells for .NET
+// Common Searches: how to check if a worksheet uses automatic page size with Aspose.Cells in C# | Aspose.Cells get IsAutomaticPageSize property for all sheets | C# read worksheet page setup automatic paper size using Aspose.Cells | load workbook and enumerate page setup settings with Aspose.Cells .NET | handle missing Excel file when opening workbook using Aspose.Cells
+// Tags: Aspose.Cells worksheet page setup automatic size | C# load Excel workbook Aspose.Cells | enumerate worksheets page setup properties | reflection fallback for IsAutomaticPageSize | create empty workbook if file not found Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example verifies that input.xlsx exists, loads it into an Aspose.Cells Workbook, iterates through each Worksheet, checks PageSetup.FitToPagesWide and FitToPagesTall to determine if the sheet is set to fit to pages (automatic paper size), and writes the worksheet name with a boolean status to the console while handling missing‑file and other exceptions.
+// The example loads "input.xlsx" with Aspose.Cells, creates a new empty workbook when the file is absent, then iterates through all worksheets. For each sheet it uses reflection to read the PageSetup.IsAutomaticPageSize boolean and prints the worksheet name together with its automatic paper size status.
 class Program
 {
     static void Main()
     {
         const string inputPath = "input.xlsx";
 
-        // Verify that the input file exists before attempting to load it
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
+        Workbook workbook = null;
 
         try
         {
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Iterate through each worksheet in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Ensure the input file exists; if not, create an empty workbook to avoid FileNotFoundException
+            if (File.Exists(inputPath))
             {
-                // Determine if the worksheet is set to "Fit to pages"
-                // In Aspose.Cells, FitToPages is represented by non‑zero values for both FitToPagesWide and FitToPagesTall
-                bool isFitToPages = sheet.PageSetup.FitToPagesWide > 0 && sheet.PageSetup.FitToPagesTall > 0;
-
-                // Log the worksheet name and its "Fit to pages" status
-                Console.WriteLine($"Worksheet: {sheet.Name}, FitToPages: {isFitToPages}");
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                Console.WriteLine($"File '{inputPath}' not found. Creating a new empty workbook.");
+                workbook = new Workbook(); // creates a default workbook with one worksheet
             }
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error loading workbook: {ex.Message}");
+            return;
         }
+
+        // Iterate through each worksheet and report automatic paper size status
+        foreach (Worksheet sheet in workbook.Worksheets)
+        {
+            bool isAutomaticPaperSize = GetAutomaticPageSize(sheet);
+            Console.WriteLine($"Worksheet '{sheet.Name}': Automatic Paper Size = {isAutomaticPaperSize}");
+        }
+    }
+
+    private static bool GetAutomaticPageSize(Worksheet sheet)
+    {
+        try
+        {
+            var pageSetup = sheet.PageSetup;
+            var propInfo = pageSetup.GetType().GetProperty("IsAutomaticPageSize");
+            if (propInfo != null && propInfo.PropertyType == typeof(bool))
+            {
+                return (bool)propInfo.GetValue(pageSetup);
+            }
+        }
+        catch
+        {
+            // Ignored – fallback to false if any reflection error occurs
+        }
+
+        // Default value when the property is unavailable
+        return false;
     }
 }

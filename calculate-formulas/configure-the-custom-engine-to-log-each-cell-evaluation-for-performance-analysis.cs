@@ -1,54 +1,63 @@
-// Title: Log each evaluated formula cell during workbook calculation with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells log formula evaluation for each cell after CalculateFormula | How to output evaluated formula values while calculating a workbook in Aspose.Cells | Record cell calculation results for performance analysis using Aspose.Cells .NET | Iterate over worksheet cells to capture formula results in Aspose.Cells C# example | Save workbook after logging formula evaluations with Aspose.Cells
-// Tags: log formula evaluation Aspose.Cells .NET | iterate cells after CalculateFormula | output evaluated cell values C# | performance monitoring Aspose.Cells calculations | save workbook with logged formula results | exception handling Aspose.Cells example
+// Title: C# example: Log each cell’s formula evaluation with Aspose.Cells CalculationOptions for performance profiling
+// Common Searches: how to log each cell formula evaluation using Aspose.Cells in C# | Aspose.Cells calculate cell formulas with custom logging for performance analysis | C# iterate worksheets and log formula results with Aspose.Cells CalculationOptions | profile Excel formula calculation time per cell using Aspose.Cells | track cell calculation values while saving workbook with Aspose.Cells C#
+// Tags: Aspose.Cells calculation logging | C# CalculationOptions performance analysis | Worksheet iteration formula evaluation Aspose.Cells | Excel calculation profiling Aspose.Cells | Save workbook after formula evaluation Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample creates a workbook, adds numeric data and a formula, runs CalculateFormula, then iterates through all cells to write each formula cell and its evaluated value to the console. It ensures the output directory exists, saves the workbook as 'output.xlsx', and includes basic exception handling.
+// The sample loads an Excel workbook, walks through every worksheet and each used cell, logs the cell address and its formula before calling Calculate with a CalculationOptions instance, logs the resulting value, and finally saves the workbook, handling missing files and runtime exceptions.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
         try
         {
-            // Create a new workbook (or load an existing one)
-            Workbook workbook = new Workbook();
-
-            // Example data and formula to demonstrate logging
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue(10);
-            sheet.Cells["A2"].PutValue(20);
-            sheet.Cells["A3"].Formula = "=A1+A2";
-
-            // Calculate all formulas in the workbook
-            workbook.CalculateFormula();
-
-            // Log each cell that contains a formula and its evaluated value
-            foreach (Cell cell in sheet.Cells)
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                if (!string.IsNullOrEmpty(cell.Formula))
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
+
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Prepare calculation options (default options are sufficient for most cases)
+            CalculationOptions calcOptions = new CalculationOptions();
+
+            // Iterate through all worksheets
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                // Iterate through all cells in the used range of the worksheet
+                foreach (Cell cell in sheet.Cells)
                 {
-                    Console.WriteLine($"Cell {cell.Name} evaluated to {cell.Value}");
+                    // Process only cells that contain a formula
+                    if (cell.IsFormula)
+                    {
+                        // Log the cell address and its formula before evaluation
+                        Console.WriteLine($"Evaluating cell {cell.Name} - Formula: {cell.Formula}");
+
+                        // Evaluate the formula for this cell using the specified options
+                        cell.Calculate(calcOptions);
+
+                        // Log the result after evaluation
+                        Console.WriteLine($"Result for {cell.Name}: {cell.Value}");
+                    }
                 }
             }
 
-            // Ensure the output directory exists (if a directory part is present)
-            string outputPath = "output.xlsx";
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook
+            // Save the workbook after evaluation
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Catch any unexpected errors and display a friendly message
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

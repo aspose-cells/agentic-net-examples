@@ -1,49 +1,109 @@
-// Title: Determine if an Excel worksheet contains merged cells using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that loads an Excel workbook with Aspose.Cells, accesses a worksheet, and uses GetMergedAreas to find out if any merged cells are present. | Show how to safely check for merged cell ranges in a worksheet, including file existence verification and exception handling, with Aspose.Cells for .NET. | Provide a concise example that returns a boolean indicating the presence of merged cells in the first worksheet of an Excel file using Aspose.Cells.
-// Common Searches: C# Aspose.Cells example to check for merged cells in a worksheet | How to use GetMergedAreas to detect merged ranges in an Excel file with Aspose.Cells | Determine if an Excel sheet has any merged cells before processing using Aspose.Cells .NET | Aspose.Cells GetMergedAreas returns empty array when no merged cells are present | Validate merged cells existence in workbook with Aspose.Cells C# code
-// Tags: merged cells detection Aspose.Cells | GetMergedAreas usage C# | worksheet merged range check .NET | validate merged cells before processing | file existence handling Aspose.Cells | exception handling workbook load
+// Title: Detect merged cells in an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells check if worksheet has merged cells | Aspose.Cells .NET find merged ranges in Excel file | How to list merged cell areas using Aspose.Cells C# | Detect merged cells without scanning the entire sheet Aspose.Cells | Get merged range reference Aspose.Cells C# example
+// Tags: Aspose.Cells detect merged ranges | C# check merged cells Excel | Worksheet.Cells IsMerged property | GetMergedRange method usage | Iterate used range Aspose.Cells | Excel merged area detection .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The program loads an Excel file, verifies its existence, accesses the first worksheet, retrieves merged cell areas via GetMergedAreas, and prints whether any merged cells are found, with proper exception handling.
-class Program
+namespace CheckMergedCellsDemo
 {
-    static void Main()
+    // The sample loads a workbook (or creates one with a merged B2:D4 range), selects the first worksheet, determines the used row and column limits, and iterates through each cell within that range. For each cell it evaluates the IsMerged flag; when true it obtains the full merged range via GetMergedRange and outputs the range reference. Finally, it reports whether any merged cells were found.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
+            try
+            {
+                // -----------------------------------------------------------------
+                // 1. Load or create a workbook
+                // -----------------------------------------------------------------
+                Workbook workbook;
+                string inputPath = args.Length > 0 ? args[0] : null;
 
-        try
-        {
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
+                if (!string.IsNullOrEmpty(inputPath) && File.Exists(inputPath))
+                {
+                    // Load the workbook from the provided file path
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                else
+                {
+                    if (!string.IsNullOrEmpty(inputPath))
+                    {
+                        Console.WriteLine($"File \"{inputPath}\" not found. Creating an in‑memory workbook instead.");
+                    }
 
-            // Access the first worksheet (index 0)
-            Worksheet worksheet = workbook.Worksheets[0];
+                    // Create a sample workbook with a merged range for demonstration
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
+                    ws.Name = "SampleSheet";
 
-            // Retrieve all merged cell ranges in the worksheet using the recommended API
-            CellArea[] mergedRanges = worksheet.Cells.GetMergedAreas();
+                    // Merge cells B2:D4
+                    ws.Cells.CreateRange("B2", "D4").Merge();
+                    // Put a value into the merged area
+                    ws.Cells["B2"].PutValue("Merged Area");
 
-            // Determine if any merged cells exist
-            bool hasMergedCells = mergedRanges != null && mergedRanges.Length > 0;
+                    Console.WriteLine("Created an in‑memory workbook with a merged range (B2:D4).");
+                }
 
-            // Output the result
-            Console.WriteLine(hasMergedCells
-                ? "The worksheet contains merged cells."
-                : "The worksheet does not contain any merged cells.");
-        }
-        catch (Exception ex)
-        {
-            // Handle unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // -----------------------------------------------------------------
+                // 2. Get the worksheet to inspect (first worksheet)
+                // -----------------------------------------------------------------
+                Worksheet worksheet = workbook.Worksheets[0];
+                Console.WriteLine($"Inspecting worksheet \"{worksheet.Name}\"...");
+
+                // -----------------------------------------------------------------
+                // 3. Determine the used range limits to avoid iterating over the entire grid
+                // -----------------------------------------------------------------
+                int maxRow = worksheet.Cells.MaxDataRow;      // -1 if worksheet is empty
+                int maxCol = worksheet.Cells.MaxDataColumn;   // -1 if worksheet is empty
+
+                if (maxRow < 0 || maxCol < 0)
+                {
+                    Console.WriteLine("Worksheet contains no data cells – therefore no merged cells.");
+                    return;
+                }
+
+                bool hasMergedCells = false;
+
+                // -----------------------------------------------------------------
+                // 4. Scan the cells collection for merged cells
+                // -----------------------------------------------------------------
+                for (int row = 0; row <= maxRow; row++)
+                {
+                    for (int col = 0; col <= maxCol; col++)
+                    {
+                        Cell cell = worksheet.Cells[row, col];
+
+                        // The IsMerged property is true for any cell that belongs to a merged range.
+                        if (cell.IsMerged)
+                        {
+                            // Retrieve the full merged range that this cell belongs to.
+                            Aspose.Cells.Range mergedRange = cell.GetMergedRange();
+                            if (mergedRange != null &&
+                                mergedRange.FirstRow == row && mergedRange.FirstColumn == col)
+                            {
+                                hasMergedCells = true;
+                                Console.WriteLine($"Merged range found: {mergedRange.RefersTo}");
+                            }
+                        }
+                    }
+                }
+
+                // -----------------------------------------------------------------
+                // 5. Final result output
+                // -----------------------------------------------------------------
+                if (!hasMergedCells)
+                {
+                    Console.WriteLine("No merged cells were found in the worksheet.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

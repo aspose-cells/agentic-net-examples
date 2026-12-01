@@ -1,85 +1,92 @@
-// Title: Generate an Excel report of formulas with external links and extract their file paths using Aspose.Cells for .NET (C#)
-// Common Searches: how to create a report of Excel formulas that reference external workbooks with Aspose.Cells C# | Aspose.Cells C# find formulas containing external file paths | extract external workbook links from Excel formulas using Aspose.Cells | list cells with external references and save to a new workbook in C# | scan all worksheets for external link formulas and export details with Aspose.Cells | C# code to detect [FilePath] pattern in Excel formula using Aspose.Cells
-// Tags: Aspose.Cells extract external link formulas | C# generate external link report workbook | scan worksheets for external references Aspose.Cells | detect external file path in Excel formula C# | write formula audit to new Excel file Aspose.Cells
+// Title: Generate a report of Excel formulas containing external links and their target file paths using Aspose.Cells for .NET (C#)
+// Common Searches: c# Aspose.Cells list cells with external workbook references | how to extract external file paths from Excel formulas using Aspose.Cells | create a report of external link formulas in an .xlsx file with Aspose.Cells | iterate through worksheets and cells to find external links Aspose.Cells C# | save external link details to a new Excel workbook using Aspose.Cells .NET
+// Tags: extract external link formulas Aspose.Cells | enumerate worksheet cells with external references C# | generate formula link report Excel Aspose.Cells | export external link information to separate workbook Aspose.Cells | detect external workbook paths in formulas Aspose.Cells | iterate cells and collect external file paths C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads a workbook, iterates through every worksheet and cell, identifies formulas that contain the '[' and ']' pattern indicating an external link, extracts the file path inside the brackets, and writes the worksheet name, cell address, full formula, and extracted path to a new Excel file that serves as a detailed external‑link report.
-class ExternalLinksReporter
+namespace ExternalLinkReport
 {
-    static void Main()
+    // The C# program loads an existing .xlsx workbook, scans every worksheet and cell for formulas, identifies formulas that contain external links by parsing text between '[' and ']', extracts the external file path, and writes the worksheet name, cell address, full formula, and extracted path into a new workbook that serves as a detailed report of all external link formulas.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
+            const string sourcePath = "InputWorkbook.xlsx";
             const string reportPath = "ExternalLinksReport.xlsx";
 
-            // Verify that the source workbook exists
-            if (!File.Exists(inputPath))
+            // Verify source file exists
+            if (!File.Exists(sourcePath))
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                Console.WriteLine($"Source file not found: {sourcePath}");
                 return;
             }
 
-            // Load the source workbook (no password supplied)
-            var sourceWorkbook = new Workbook(inputPath);
+            Workbook sourceWorkbook;
+            try
+            {
+                // Load the source workbook
+                sourceWorkbook = new Workbook(sourcePath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                return;
+            }
 
             // Create a new workbook for the report
             var reportWorkbook = new Workbook();
             var reportSheet = reportWorkbook.Worksheets[0];
 
             // Write header row
-            reportSheet.Cells["A1"].PutValue("Worksheet");
-            reportSheet.Cells["B1"].PutValue("Cell");
-            reportSheet.Cells["C1"].PutValue("Formula");
-            reportSheet.Cells["D1"].PutValue("External File Path");
+            reportSheet.Cells[0, 0].PutValue("Worksheet");
+            reportSheet.Cells[0, 1].PutValue("Cell");
+            reportSheet.Cells[0, 2].PutValue("Formula");
+            reportSheet.Cells[0, 3].PutValue("External File Path");
 
-            int reportRow = 1; // zero‑based index for the second row
+            int reportRow = 1; // Start after header
 
-            // Scan all worksheets and cells for external links
+            // Iterate through all worksheets in the source workbook
             foreach (Worksheet ws in sourceWorkbook.Worksheets)
             {
+                // Iterate through all cells in the worksheet
                 foreach (Cell cell in ws.Cells)
                 {
-                    if (cell.IsFormula)
+                    if (!cell.IsFormula) continue;
+
+                    string formula = cell.Formula;
+
+                    // Identify external link pattern using '[' and ']'
+                    int startIdx = formula.IndexOf('[');
+                    int endIdx = formula.IndexOf(']');
+
+                    if (startIdx >= 0 && endIdx > startIdx)
                     {
-                        string formula = cell.Formula;
+                        // Extract the external file name from the formula
+                        string externalFileName = formula.Substring(startIdx + 1, endIdx - startIdx - 1);
+                        string externalPath = externalFileName; // Use extracted name as path
 
-                        // Detect external link pattern [FilePath]Sheet!A1
-                        if (formula.Contains("[") && formula.Contains("]"))
-                        {
-                            int startIdx = formula.IndexOf('[') + 1;
-                            int endIdx = formula.IndexOf(']', startIdx);
-                            if (endIdx > startIdx)
-                            {
-                                string externalPath = formula.Substring(startIdx, endIdx - startIdx);
-
-                                // Populate report row
-                                reportSheet.Cells[reportRow, 0].PutValue(ws.Name);          // Worksheet name
-                                reportSheet.Cells[reportRow, 1].PutValue(cell.Name);      // Cell address
-                                reportSheet.Cells[reportRow, 2].PutValue(formula);       // Full formula
-                                reportSheet.Cells[reportRow, 3].PutValue(externalPath);  // Extracted path
-
-                                reportRow++;
-                            }
-                        }
+                        // Populate the report row
+                        reportSheet.Cells[reportRow, 0].PutValue(ws.Name);
+                        reportSheet.Cells[reportRow, 1].PutValue(cell.Name);
+                        reportSheet.Cells[reportRow, 2].PutValue(formula);
+                        reportSheet.Cells[reportRow, 3].PutValue(externalPath);
+                        reportRow++;
                     }
                 }
             }
 
-            // Save the report
-            reportWorkbook.Save(reportPath);
-            Console.WriteLine($"Report saved to \"{reportPath}\".");
-        }
-        catch (CellsException ex)
-        {
-            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            try
+            {
+                // Save the report workbook
+                reportWorkbook.Save(reportPath);
+                Console.WriteLine($"Report saved to {reportPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save report: {ex.Message}");
+            }
         }
     }
 }

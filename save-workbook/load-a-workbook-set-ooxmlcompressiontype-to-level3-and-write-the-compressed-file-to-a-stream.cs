@@ -1,68 +1,33 @@
-// Title: Save an Excel workbook with OOXML Level‑3 compression to a MemoryStream and write it to a file using Aspose.Cells for .NET
-// AI Prompts: Load a workbook, configure OoxmlSaveOptions with CompressionType Level3, and save it directly into a MemoryStream using Aspose.Cells. | Transfer the compressed MemoryStream to a FileStream to generate a Level‑3 compressed XLSX file on disk. | Check for the source file, create the destination folder if missing, and handle exceptions while saving the compressed workbook.
-// Common Searches: how to compress an XLSX file with OOXML Level3 using Aspose.Cells in C# | Aspose.Cells save workbook to MemoryStream with compression options | C# example for OoxmlCompressionType.Level3 when exporting Excel | write compressed workbook stream to a file with Aspose.Cells .NET | reduce size of generated XLSX by setting OoxmlSaveOptions compression
-// Tags: OOXML Level3 compression Aspose.Cells | memory stream export Aspose.Cells | OoxmlSaveOptions compression C# | compressed XLSX output .NET | ensure output directory exists C#
+// Title: Compress an Excel workbook with OOXML Level 3 compression and save it to a MemoryStream using Aspose.Cells for .NET
+// Common Searches: how to set OoxmlCompressionType to Level3 when saving a workbook with Aspose.Cells C# | save an XLSX file to a MemoryStream with maximum compression using Aspose.Cells | Aspose.Cells example for compressing Excel output to Level3 and writing to a stream | C# code to configure OoxmlSaveOptions compression level in Aspose.Cells | write compressed Excel workbook to a byte array using Aspose.Cells
+// Tags: OoxmlSaveOptions Level3 compression | save workbook to MemoryStream Aspose.Cells | compress XLSX output Aspose.Cells | set OoxmlCompressionType C# | Aspose.Cells Excel compression options
 
-using System;
 using System.IO;
 using Aspose.Cells;
 
-// The code loads an existing XLSX file, sets OoxmlSaveOptions.CompressionType to Level3, saves the workbook into a MemoryStream, and then copies the compressed stream to a new file, creating the output folder if necessary and handling errors.
+// The example loads an existing XLSX workbook, configures OoxmlSaveOptions to use Level 3 OOXML compression, and saves the workbook into a MemoryStream, yielding a highly compressed Excel file in memory.
 class Program
 {
     static void Main()
     {
-        try
+        // Load the workbook from a file (replace with your source as needed)
+        Workbook workbook = new Workbook("input.xlsx");
+
+        // Configure OoxmlSaveOptions to use Level3 compression
+        OoxmlSaveOptions saveOptions = new OoxmlSaveOptions(SaveFormat.Xlsx);
+        saveOptions.CompressionType = OoxmlCompressionType.Level3;
+
+        // Write the compressed workbook to a memory stream
+        using (MemoryStream stream = new MemoryStream())
         {
-            // Path to the source workbook
-            string sourcePath = "input.xlsx";
+            workbook.Save(stream, saveOptions);
 
-            // Verify that the source file exists to avoid FileNotFoundException
-            if (!File.Exists(sourcePath))
-            {
-                Console.WriteLine($"Source file not found: {sourcePath}");
-                return;
-            }
+            // The stream now contains the compressed XLSX file.
+            // Reset the position if you need to read from the beginning.
+            stream.Position = 0;
 
-            // Load the workbook from the file
-            Workbook workbook = new Workbook(sourcePath);
-
-            // Configure OOXML compression via save options (Level3)
-            OoxmlSaveOptions saveOptions = new OoxmlSaveOptions(SaveFormat.Xlsx)
-            {
-                CompressionType = OoxmlCompressionType.Level3
-            };
-
-            // Save the workbook to a memory stream with the specified compression
-            using (MemoryStream stream = new MemoryStream())
-            {
-                workbook.Save(stream, saveOptions);
-
-                // Reset the stream position if you need to read from it later
-                stream.Position = 0;
-
-                // Write the compressed stream to an output file
-                string outputPath = "output_compressed.xlsx";
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                using (FileStream file = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
-                {
-                    stream.CopyTo(file);
-                }
-
-                Console.WriteLine($"Compressed workbook saved to: {outputPath}");
-            }
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors
-            Console.WriteLine($"Error: {ex.Message}");
+            // Example: write the stream to a file (optional)
+            // File.WriteAllBytes("output_compressed.xlsx", stream.ToArray());
         }
     }
 }

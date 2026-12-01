@@ -1,50 +1,63 @@
-// Title: How to assign a new GUID to OleObject.ClassId in Aspose.Cells for .NET to change the linked application
-// AI Prompts: Generate C# code that creates an OLE placeholder in a worksheet using Aspose.Cells, generates a GUID, and sets the OleObject.ClassId property to that GUID before saving the workbook. | Show how to retrieve an existing OleObject from an Aspose.Cells workbook and assign a custom GUID to its ClassId property to redirect the OLE object to a different application.
-// Common Searches: Aspose.Cells C# set custom GUID for OleObject ClassId to change application association | How to change the linked application of an OLE object in an Excel file using Aspose.Cells .NET | Assigning a new ClassId to an OleObject in an Aspose.Cells workbook example
-// Tags: Aspose.Cells set OleObject ClassId GUID | C# assign custom GUID to OLE object | modify OLE object application link Aspose.Cells | OleObject ClassId property .NET | Excel OLE placeholder Aspose.Cells
+// Title: Assign a new GUID to an OleObject's ClassIdentifier in Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells set custom ClassId for embedded OLE object | how to change the ClassIdentifier of an OleObject in a .xlsx file using Aspose.Cells | generate and assign new GUID to OleObject ClassIdentifier with Aspose.Cells .NET | update OLE object associated application by modifying ClassIdentifier in Aspose.Cells workbook
+// Tags: set OleObject ClassIdentifier GUID Aspose.Cells | embed OLE object with custom ClassId .NET | modify OLE object ClassIdentifier in Excel file | Aspose.Cells OLE object GUID assignment | change OLE object associated application programmatically
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// This example demonstrates creating a workbook with Aspose.Cells, adding an empty OLE object, and shows where to generate and assign a new GUID to the OleObject.ClassId property so the OLE object points to a different application before saving the file.
+// The example creates a workbook, embeds a text file as an OLE object with a placeholder PNG image, generates a new GUID, assigns its byte array to the OleObject.ClassIdentifier to alter the linked application, and saves the result as an .xlsx file.
 class Program
 {
     static void Main()
     {
-        try
+        // Create a new workbook and get the first worksheet
+        Workbook workbook = new Workbook();
+        Worksheet worksheet = workbook.Worksheets[0];
+
+        // Prepare a temporary folder for demo files
+        string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeOleDemo");
+        Directory.CreateDirectory(tempFolder);
+
+        // Create a simple text file that will be embedded as the OLE object data
+        string embeddedFilePath = Path.Combine(tempFolder, "sample.txt");
+        File.WriteAllText(embeddedFilePath, "This is sample embedded content.");
+        byte[] objectData = File.ReadAllBytes(embeddedFilePath);
+
+        // Minimal PNG image (1x1 pixel) to be used as the picture displayed for the OLE object
+        byte[] imageData = new byte[]
         {
-            // Create a new workbook and get the first worksheet.
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            0x89,0x50,0x4E,0x47,0x0D,0x0A,0x1A,0x0A,
+            0x00,0x00,0x00,0x0D,0x49,0x48,0x44,0x52,
+            0x00,0x00,0x00,0x01,0x00,0x00,0x00,0x01,
+            0x08,0x06,0x00,0x00,0x00,0x1F,0x15,0xC4,
+            0x89,0x00,0x00,0x00,0x0A,0x49,0x44,0x41,
+            0x54,0x78,0x9C,0x63,0x60,0x00,0x00,0x00,
+            0x02,0x00,0x01,0xE2,0x21,0xBC,0x33,0x00,
+            0x00,0x00,0x00,0x49,0x45,0x4E,0x44,0xAE,
+            0x42,0x60,0x82
+        };
 
-            // Add an empty OLE object. The Add method expects a byte array for the OLE data.
-            // An empty byte array creates a placeholder object.
-            byte[] emptyOleData = new byte[0];
-            int oleIndex = sheet.OleObjects.Add(1, 1, 100, 100, emptyOleData);
+        // Add an OleObject to the worksheet
+        int oleIndex = worksheet.OleObjects.Add(5, 5, 100, 100, imageData);
+        OleObject oleObject = worksheet.OleObjects[oleIndex];
 
-            // Retrieve the newly added OLE object.
-            OleObject oleObject = sheet.OleObjects[oleIndex];
+        // Set the embedded object's data and display options
+        oleObject.ObjectData = objectData;
+        oleObject.DisplayAsIcon = true;
+        oleObject.ImageSourceFullName = "icon.png"; // optional visual name
 
-            // Optional: set a display name.
-            // oleObject.Name = "MyOleObject";
+        // Generate a new GUID and assign it to the ClassIdentifier (ClassId) of the OleObject
+        Guid newGuid = Guid.NewGuid();
+        byte[] guidBytes = newGuid.ToByteArray(); // 16‑byte representation
+        oleObject.ClassIdentifier = guidBytes;
 
-            // Determine output path and ensure its directory exists.
-            string outputPath = "Output.xlsx";
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+        // Save the workbook
+        string outputPath = Path.Combine(tempFolder, "OleObjectWithNewGuid.xlsx");
+        workbook.Save(outputPath, SaveFormat.Xlsx);
 
-            // Save the workbook.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+        Console.WriteLine($"Workbook saved to: {outputPath}");
+        Console.WriteLine($"New ClassIdentifier GUID assigned to OleObject: {newGuid}");
     }
 }

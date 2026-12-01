@@ -1,26 +1,27 @@
 // Title: How to recursively ungroup nested shape groups in an Excel worksheet using Aspose.Cells for .NET
-// AI Prompts: Write C# code with Aspose.Cells that iterates through a worksheet's Shapes collection and repeatedly calls Ungroup on each GroupShape until no grouped shapes remain. | Extend the sample to loop through every worksheet in a workbook and ungroup nested shape groups on each sheet before saving the workbook.
-// Common Searches: Aspose.Cells C# ungroup nested group shapes in Excel worksheet | recursive shape ungrouping in Excel using Aspose.Cells .NET API | remove all shape groups from an Excel file with Aspose.Cells programmatically | how to iterate over Shapes collection and ungroup groups in Aspose.Cells
-// Tags: Aspose.Cells recursive shape ungrouping | C# Ungroup method for GroupShape in Excel | process all worksheets shape groups Aspose.Cells | Excel shape collection iteration Aspose.Cells | remove nested group shapes .NET
+// Common Searches: C# code to ungroup all shape groups in an Excel worksheet with Aspose.Cells | remove nested group shapes from a workbook using Aspose.Cells .NET API | iterate through worksheet.Shapes and flatten grouped shapes recursively Aspose.Cells | Aspose.Cells ungroup GroupShape objects until only individual shapes remain | programmatically ungroup Excel shapes hierarchy in C#
+// Tags: Aspose.Cells recursive shape ungrouping | GroupShape.Ungroup method C# | flatten Excel shape groups Aspose.Cells | worksheet shapes collection iteration | process nested shape groups .NET
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsUngroupShapes
+namespace UngroupNestedShapes
 {
-    // The example loads an Excel workbook, accesses each worksheet, and repeatedly scans the Shapes collection. Whenever a GroupShape is found, its Ungroup method is invoked. The loop continues until no grouped shapes remain, ensuring only individual shapes are left, after which the workbook is saved.
+    // The example loads an Excel workbook, accesses a worksheet, and repeatedly scans its Shapes collection. For each GroupShape it calls Ungroup, looping until no grouped shapes remain, then saves the workbook with all shapes flattened.
     class Program
     {
         static void Main(string[] args)
         {
+            // Paths – adjust as needed
+            string inputPath = "input.xlsx";
+            string outputPath = "output_ungrouped.xlsx";
+
             try
             {
-                const string inputPath = "input.xlsx";
-                const string outputPath = "output.xlsx";
-
-                // Verify that the input file exists to avoid FileNotFoundException
+                // Verify that the input file exists
                 if (!File.Exists(inputPath))
                 {
                     Console.WriteLine($"Input file not found: {inputPath}");
@@ -30,42 +31,52 @@ namespace AsposeCellsUngroupShapes
                 // Load the workbook
                 Workbook workbook = new Workbook(inputPath);
 
-                // Access the first worksheet (or any specific worksheet)
-                Worksheet sheet = workbook.Worksheets[0];
+                // Work with the first worksheet (or change index as required)
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                // Recursively ungroup all shape groups until only individual shapes remain
-                bool groupFound;
-                do
-                {
-                    groupFound = false;
-
-                    // Iterate over the shapes collection.
-                    // The collection may change during ungrouping, so break after each ungroup
-                    // and restart the loop to get an updated collection.
-                    foreach (Shape shape in sheet.Shapes)
-                    {
-                        if (shape.IsGroup)
-                        {
-                            // Cast to GroupShape to access Ungroup method
-                            if (shape is GroupShape groupShape)
-                            {
-                                groupShape.Ungroup();   // Ungroup the current group shape
-                                groupFound = true;      // Need another pass after modification
-                                break;                  // Restart enumeration with updated collection
-                            }
-                        }
-                    }
-                } while (groupFound);
+                // Recursively ungroup all shape groups on this sheet
+                UngroupAllShapeGroups(worksheet);
 
                 // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"All shape groups have been ungrouped. File saved to: {outputPath}");
             }
             catch (Exception ex)
             {
-                // Handle unexpected errors gracefully
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
+        }
+
+        /// <param name="worksheet">The worksheet to process.</param>
+        private static void UngroupAllShapeGroups(Worksheet worksheet)
+        {
+            if (worksheet == null) return;
+
+            bool groupsRemaining;
+            do
+            {
+                groupsRemaining = false;
+
+                // Work on a copy to avoid collection-modification issues.
+                List<Shape> shapesCopy = new List<Shape>();
+                foreach (Shape shape in worksheet.Shapes)
+                {
+                    shapesCopy.Add(shape);
+                }
+
+                foreach (Shape shape in shapesCopy)
+                {
+                    if (shape.IsGroup && shape is GroupShape groupShape)
+                    {
+                        // Ungroup the current group. After this call, its inner shapes become top‑level shapes.
+                        groupShape.Ungroup();
+                        groupsRemaining = true; // There may be new groups created from inner shapes.
+                    }
+                }
+            } while (groupsRemaining);
         }
     }
 }

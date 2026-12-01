@@ -1,99 +1,141 @@
-// Title: Generate a monthly sales summary worksheet by grouping dates by month and year with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells group Excel rows by month and year for sales report | How to create a summary sheet with total sales per month using Aspose.Cells | Aspose.Cells .NET example to aggregate sales data by month | Export Excel range to DataTable and summarize sales in C# | Add a new worksheet with monthly totals using Aspose.Cells API
-// Tags: group rows by month year Aspose.Cells C# | create summary worksheet from DataTable Aspose.Cells | aggregate sales totals per month Aspose.Cells | export Excel range to DataTable Aspose.Cells | add new worksheet with formatted month Aspose.Cells | pivot-like monthly sales summary Aspose.Cells
+// Title: Create a monthly sales summary worksheet by grouping dates with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells group rows by year and month to calculate total sales | How to add a summary sheet with month‑wise sales totals using Aspose.Cells | Aspose.Cells format total sales column as currency and auto‑fit columns in C# | Export Excel range to DataTable and aggregate sales by month with Aspose.Cells | Generate month name column in an Aspose.Cells summary worksheet
+// Tags: group data by month and year Aspose.Cells | add aggregated sales worksheet Aspose.Cells | apply currency number format Aspose.Cells | auto‑fit column widths Aspose.Cells | export worksheet range to DataTable Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.Data;
 using System.IO;
 using System.Linq;
+using Aspose.Cells;
 
-// The example loads an existing workbook (or creates a sample one), exports the data range to a DataTable, groups rows by the Year and Month of the "Date" column, sums the "Sales" values for each group, adds a new "Summary" worksheet, writes the month/year label and total sales, and saves the workbook with the generated summary.
+// The example loads a source Excel workbook, exports its used range to a DataTable, validates the presence of "Date" and "Sales" columns, groups records by year and month, computes total sales per month, creates a new "Summary" worksheet, writes headers and aggregated values (including a month name column), formats the total sales column as currency, auto‑fits all columns, and saves the workbook as a new file.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Define input and output file paths
+        string inputPath = "sales_data.xlsx";
+        string outputPath = "sales_summary.xlsx";
+
         try
         {
-            const string inputPath = "Input.xlsx";
-            const string outputPath = "Output.xlsx";
-
-            Workbook workbook;
-
-            if (File.Exists(inputPath))
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
             {
-                // Load existing workbook
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                // Create a sample workbook with required columns if input file is missing
-                workbook = new Workbook();
-                Worksheet ws = workbook.Worksheets[0];
-                Cells cells = ws.Cells;
-                cells["A1"].PutValue("Date");
-                cells["B1"].PutValue("Sales");
-                // Sample data rows
-                cells["A2"].PutValue(DateTime.Today);
-                cells["B2"].PutValue(1000);
-                cells["A3"].PutValue(DateTime.Today.AddMonths(-1));
-                cells["B3"].PutValue(1500);
+                Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
             }
 
-            // Access first worksheet containing raw sales data
-            Worksheet dataSheet = workbook.Worksheets[0];
-            Cells dataCells = dataSheet.Cells;
+            // Load the workbook containing raw sales data
+            Workbook sourceWorkbook = new Workbook(inputPath);
+            Worksheet sourceSheet = sourceWorkbook.Worksheets[0];
 
-            // Determine used range (including header row)
-            int lastRow = dataCells.MaxDataRow;
-            int lastCol = dataCells.MaxDataColumn;
+            // Determine the used range
+            int maxRow = sourceSheet.Cells.MaxDataRow;
+            int maxCol = sourceSheet.Cells.MaxDataColumn;
 
-            // Export the range to a DataTable (first row contains column names)
-            DataTable dt = dataCells.ExportDataTable(0, 0, lastRow + 1, lastCol + 1, true);
+            // Export the used range to a DataTable (including column names)
+            DataTable salesTable = sourceSheet.Cells.ExportDataTable(0, 0, maxRow + 1, maxCol + 1, true);
 
-            // Group rows by Year and Month of the "Date" column and sum the "Sales" column
-            var grouped = dt.AsEnumerable()
-                .GroupBy(r => new
+            // Validate required columns
+            if (!salesTable.Columns.Contains("Date") || !salesTable.Columns.Contains("Sales"))
+            {
+                Console.Error.WriteLine("Error: The source worksheet must contain columns named \"Date\" and \"Sales\".");
+                return;
+            }
+
+            // Perform grouping by Year and Month
+            var summary = salesTable.AsEnumerable()
+                .Select(row =>
                 {
-                    Year = r.Field<DateTime>("Date").Year,
-                    Month = r.Field<DateTime>("Date").Month
+                    // Attempt to get a DateTime value from the "Date" column
+                    DateTime dateValue;
+                    object rawDate = row["Date"];
+                    if (rawDate is DateTime dt)
+                    {
+                        dateValue = dt;
+                    }
+                    else if (DateTime.TryParse(Convert.ToString(rawDate), out DateTime parsed))
+                    {
+                        dateValue = parsed;
+                    }
+                    else
+                    {
+                        // If parsing fails, use a sentinel value (will be filtered out later)
+                        dateValue = DateTime.MinValue;
+                    }
+
+                    // Get sales amount as double
+                    double salesAmount = 0;
+                    object rawSales = row["Sales"];
+                    if (rawSales is double d)
+                    {
+                        salesAmount = d;
+                    }
+                    else if (double.TryParse(Convert.ToString(rawSales), out double parsedSales))
+                    {
+                        salesAmount = parsedSales;
+                    }
+
+                    return new { Date = dateValue, Sales = salesAmount };
                 })
+                .Where(x => x.Date != DateTime.MinValue) // Exclude rows with invalid dates
+                .GroupBy(x => new { x.Date.Year, x.Date.Month })
                 .Select(g => new
                 {
                     Year = g.Key.Year,
                     Month = g.Key.Month,
-                    TotalSales = g.Sum(r => Convert.ToDouble(r["Sales"]))
+                    MonthName = new DateTime(g.Key.Year, g.Key.Month, 1).ToString("MMMM"),
+                    TotalSales = g.Sum(item => item.Sales)
                 })
                 .OrderBy(x => x.Year)
                 .ThenBy(x => x.Month)
                 .ToList();
 
-            // Add a new worksheet to hold the summary
-            Worksheet summarySheet = workbook.Worksheets.Add("Summary");
-            Cells summaryCells = summarySheet.Cells;
+            // Add a new worksheet for the summary
+            Worksheet summarySheet = sourceWorkbook.Worksheets.Add("Summary");
 
-            // Write header row
-            summaryCells["A1"].PutValue("Month");
-            summaryCells["B1"].PutValue("Year");
-            summaryCells["C1"].PutValue("Total Sales");
+            // Write headers
+            summarySheet.Cells["A1"].PutValue("Year");
+            summarySheet.Cells["B1"].PutValue("Month");
+            summarySheet.Cells["C1"].PutValue("Month Name");
+            summarySheet.Cells["D1"].PutValue("Total Sales");
 
-            // Populate the summary data
-            int row = 1; // zero‑based index; row 1 is the second row in the sheet
-            foreach (var item in grouped)
+            // Apply a bold style to header row
+            Style headerStyle = sourceWorkbook.CreateStyle();
+            headerStyle.Font.IsBold = true;
+            CellArea headerArea = CellArea.CreateCellArea(0, 0, 0, 3);
+            summarySheet.Cells.CreateRange(headerArea.StartRow, headerArea.StartColumn, headerArea.EndRow, headerArea.EndColumn).ApplyStyle(headerStyle, new StyleFlag() { FontBold = true });
+
+            // Populate summary data
+            int rowIndex = 1; // zero‑based index; row 1 is the second row in the sheet
+            foreach (var item in summary)
             {
-                // Format month as MM/yyyy for readability
-                summaryCells[row, 0].PutValue($"{item.Month:D2}/{item.Year}");
-                summaryCells[row, 1].PutValue(item.Year);
-                summaryCells[row, 2].PutValue(item.TotalSales);
-                row++;
+                summarySheet.Cells[rowIndex, 0].PutValue(item.Year);
+                summarySheet.Cells[rowIndex, 1].PutValue(item.Month);
+                summarySheet.Cells[rowIndex, 2].PutValue(item.MonthName);
+                summarySheet.Cells[rowIndex, 3].PutValue(item.TotalSales);
+                rowIndex++;
             }
 
-            // Save the workbook with the new summary sheet
-            workbook.Save(outputPath);
+            // Format the "Total Sales" column as currency
+            Style currencyStyle = sourceWorkbook.CreateStyle();
+            currencyStyle.Custom = "$#,##0.00";
+            CellArea salesArea = CellArea.CreateCellArea(1, 3, rowIndex - 1, 3);
+            summarySheet.Cells.CreateRange(salesArea.StartRow, salesArea.StartColumn, salesArea.EndRow, salesArea.EndColumn).ApplyStyle(currencyStyle, new StyleFlag() { NumberFormat = true });
+
+            // Auto‑fit columns for better readability
+            summarySheet.AutoFitColumns();
+
+            // Save the workbook with the summary sheet
+            sourceWorkbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Success: Summary workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine("An unexpected error occurred:");
+            Console.Error.WriteLine(ex.Message);
+            Console.Error.WriteLine(ex.StackTrace);
         }
     }
 }

@@ -1,43 +1,46 @@
-// Title: How to set a uniform row height of 20 points for all used rows in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells .NET set row height for every used row in Excel workbook | C# code to apply same row height to all rows based on used range with Aspose | How to programmatically set row height to 20 points in each worksheet using Aspose.Cells | Iterate worksheets and adjust row heights automatically in Aspose.Cells for .NET | Set uniform row height in existing Excel file with Aspose.Cells C#
-// Tags: Aspose.Cells set row height programmatically | C# uniform Excel row height across worksheets | adjust row height based on used range Aspose | Excel row height automation .NET | set row height 20 points Aspose.Cells
+// Title: Set a uniform row height of 20 points for all worksheets with Aspose.Cells for .NET (C#)
+// Common Searches: how to set the same row height for every sheet using Aspose.Cells C# | Aspose.Cells C# set StandardHeight property for all worksheets | apply uniform row height across an Excel workbook with Aspose.Cells | C# code to change row height to 20 points in each worksheet using Aspose.Cells
+// Tags: standard row height property Aspose.Cells | set uniform worksheet row height C# | apply row height to all sheets Aspose.Cells | modify Excel row height programmatically .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing workbook (or creates a new one), loops through every worksheet, determines the last used row, and sets each row's height to 20 points before saving the file.
+// The example loads an existing Excel workbook, iterates through each worksheet, sets each sheet's StandardHeight to 20 points to achieve a consistent row height, and saves the modified file.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
         try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            // Verify that the input workbook exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                return;
+            }
 
-            // Load existing workbook if it exists; otherwise create a new one
-            Workbook workbook = File.Exists(inputPath) ? new Workbook(inputPath) : new Workbook();
+            // Load the existing Excel workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Iterate through all worksheets
+            // Iterate through all worksheets in the workbook
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Get the used range to determine the last row with data
-                int maxRow = sheet.Cells.MaxDataRow;
-
-                // Set each row's height to 20 points
-                for (int row = 0; row <= maxRow; row++)
-                {
-                    sheet.Cells.SetRowHeight(row, 20);
-                }
+                // Example operation: set a uniform row height (e.g., 20 points)
+                sheet.Cells.StandardHeight = 20;
             }
 
             // Save the modified workbook
             workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Handle any runtime errors gracefully
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

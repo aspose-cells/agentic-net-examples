@@ -1,104 +1,51 @@
-// Title: How to replace DATEVALUE formulas with literal dates in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# replace DATEVALUE("2023-01-01") formula with actual date value | Convert DATEVALUE function to a date literal in Excel using Aspose.Cells .NET | Remove DATEVALUE formulas from all sheets in a password‑protected workbook with Aspose.Cells | Update Excel formulas containing DATEVALUE to DateTime values via Aspose.Cells API | Regex replace DATEVALUE in workbook formulas using Aspose.Cells C# example
-// Tags: replace DATEVALUE formula Aspose.Cells | convert DATEVALUE to date literal .NET | regex based formula modification Aspose.Cells | load password protected workbook Aspose.Cells | update Excel formulas across worksheets C#
+// Title: Replace deprecated DATEVALUE function with DATE literals in Excel formulas using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# replace DATEVALUE function in workbook formulas | Convert DATEVALUE to DATE literals in Excel using Aspose.Cells .NET | How to update Excel formulas from DATEVALUE to DATE programmatically | Regex based transformation of DATEVALUE formulas with Aspose.Cells | Remove deprecated DATEVALUE calls from .xlsx files using C# Aspose.Cells
+// Tags: date literal substitution Aspose.Cells | excel formula refactoring C# | regex driven formula editing Aspose.Cells | handling deprecated Excel functions .NET | workbook formula migration Aspose.Cells
 
 using System;
-using System.IO;
 using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-namespace ReplaceDateValueApp
+// The example loads an Excel workbook, scans every worksheet and cell for formulas containing the DATEVALUE function, uses a regular expression to capture year, month, and day components, replaces DATEVALUE with the DATE(year, month, day) literal, updates the cell formula only when a change occurs, and saves the modified workbook.
+class ReplaceDateValue
 {
-    // The C# program loads an Excel workbook (prompting for a password when required), scans every worksheet for formulas that use the DATEVALUE("…") pattern, parses the extracted date strings into DateTime objects, replaces the formulas with the corresponding literal date values, and saves the updated workbook to a new file.
-    class ReplaceDateValue
+    static void Main()
     {
-        static void Main()
+        // Load the workbook (replace with your actual file path)
+        Workbook workbook = new Workbook("input.xlsx");
+
+        // Regular expression to match DATEVALUE with a date string argument
+        // Supports formats like "2023-01-15", "2023/01/15", with or without quotes
+        Regex dateValueRegex = new Regex(
+            @"DATEVALUE\(\s*""?(\d{4})[-/](\d{1,2})[-/](\d{1,2})""?\s*\)",
+            RegexOptions.IgnoreCase);
+
+        // Iterate through all worksheets and cells
+        foreach (Worksheet sheet in workbook.Worksheets)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+            Cells cells = sheet.Cells;
+            foreach (Cell cell in cells)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            Workbook workbook = null;
-
-            try
-            {
-                // Attempt to load the workbook without a password
-                workbook = new Workbook(inputPath);
-            }
-            catch (CellsException)
-            {
-                // If a password is required, ask the user and retry loading
-                Console.WriteLine("The workbook is password protected.");
-                Console.Write("Enter password: ");
-                string password = Console.ReadLine();
-
-                var loadOptions = new LoadOptions(LoadFormat.Xlsx) { Password = password };
-                try
+                // Process only cells that contain a formula
+                if (cell.IsFormula)
                 {
-                    workbook = new Workbook(inputPath, loadOptions);
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to load workbook with password: {ex.Message}");
-                    return;
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to load workbook: {ex.Message}");
-                return;
-            }
+                    string formula = cell.Formula;
 
-            try
-            {
-                // Regex to match DATEVALUE("yyyy-mm-dd") patterns
-                Regex dateValueRegex = new Regex(@"DATEVALUE\(\s*""([^""]+)""\s*\)", RegexOptions.IgnoreCase);
-
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    var cells = sheet.Cells;
-                    int maxRow = cells.MaxDataRow;
-                    int maxCol = cells.MaxDataColumn;
-
-                    for (int row = 0; row <= maxRow; row++)
+                    // If the formula contains DATEVALUE, replace it with DATE(...)
+                    if (formula.IndexOf("DATEVALUE", StringComparison.OrdinalIgnoreCase) >= 0)
                     {
-                        for (int col = 0; col <= maxCol; col++)
+                        string newFormula = dateValueRegex.Replace(formula, "DATE($1,$2,$3)");
+                        // Update the cell formula only if a change occurred
+                        if (!newFormula.Equals(formula, StringComparison.Ordinal))
                         {
-                            Cell cell = cells[row, col];
-
-                            // Process only cells that contain a formula
-                            if (!string.IsNullOrEmpty(cell.Formula))
-                            {
-                                Match match = dateValueRegex.Match(cell.Formula);
-                                if (match.Success)
-                                {
-                                    string dateString = match.Groups[1].Value;
-
-                                    // Convert the extracted string to a DateTime and replace the formula
-                                    if (DateTime.TryParse(dateString, out DateTime parsedDate))
-                                    {
-                                        cell.PutValue(parsedDate);
-                                    }
-                                }
-                            }
+                            cell.Formula = newFormula;
                         }
                     }
                 }
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error processing workbook: {ex.Message}");
             }
         }
+
+        // Save the modified workbook (replace with your desired output path)
+        workbook.Save("output.xlsx");
     }
 }

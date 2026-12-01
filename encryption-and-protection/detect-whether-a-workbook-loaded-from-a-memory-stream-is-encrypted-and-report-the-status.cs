@@ -1,82 +1,87 @@
-// Title: Check if an Excel workbook loaded from a MemoryStream is password‑protected using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells detect password protection when opening workbook from MemoryStream | how to determine if an Excel file is encrypted before loading with Aspose.Cells | using Aspose.Cells to test if workbook requires a password without providing one | catch CellsException to identify encrypted Excel workbook in .NET | verify encryption status of workbook read into MemoryStream with Aspose.Cells
-// Tags: detect encrypted workbook Aspose.Cells .NET | memory stream workbook password check | handle CellsException for encrypted Excel | load Excel without password Aspose.Cells | determine workbook encryption status C#
+// Title: Detect if an Excel workbook loaded from a MemoryStream is encrypted using Aspose.Cells for .NET
+// Common Searches: how to determine if an Excel file in a MemoryStream is password protected with Aspose.Cells | using FileFormatUtil to check encryption status of a workbook in C# | load encrypted XLSX from stream with password using Aspose.Cells LoadOptions | detect encrypted Excel workbook before opening with Aspose.Cells .NET | check IsEncrypted property after DetectFileFormat in Aspose.Cells
+// Tags: FileFormatUtil DetectFileFormat encryption detection | LoadOptions password handling for encrypted XLSX | MemoryStream based workbook loading Aspose.Cells | IsEncrypted flag evaluation in Aspose.Cells | pre‑load encryption check for Excel files
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example reads an .xlsx file into a MemoryStream, attempts to open it with Aspose.Cells, catches a CellsException, inspects the exception message for a password hint, and reports whether the workbook is encrypted.
-class Program
+namespace DetectWorkbookEncryption
 {
-    static void Main()
+    // The example reads an Excel file into a MemoryStream, uses Aspose.Cells.FileFormatUtil.DetectFileFormat to obtain a FileFormatInfo object, reads its IsEncrypted flag, reports the format and encryption status, then loads the workbook either with a password via LoadOptions when encrypted or normally when not, and finally accesses cell A1.
+    class Program
     {
-        // Obtain the workbook data as a memory stream.
-        MemoryStream memoryStream = GetWorkbookMemoryStream();
-        if (memoryStream == null)
+        static void Main(string[] args)
         {
-            // Stream could not be created (e.g., file missing).
-            return;
-        }
+            // Path to the source Excel file (can be encrypted or plain)
+            // Replace with an actual file path on your system for testing.
+            string sourceFilePath = "sample.xlsx";
 
-        bool isEncrypted = false;
-
-        try
-        {
-            // Attempt to load the workbook without a password.
-            // If the workbook is encrypted, Aspose.Cells will throw a CellsException.
-            Workbook workbook = new Workbook(memoryStream);
-            // Loaded successfully – assume it is not encrypted.
-            isEncrypted = false;
-        }
-        catch (CellsException ex)
-        {
-            // Check if the exception indicates a password is required.
-            // Different Aspose.Cells versions may have different messages,
-            // so we perform a case‑insensitive search for the word "password".
-            if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
+            if (!File.Exists(sourceFilePath))
             {
-                isEncrypted = true;
-            }
-            else
-            {
-                // Unexpected CellsException – rethrow to surface the error.
-                Console.WriteLine($"CellsException: {ex.Message}");
+                Console.WriteLine($"Error: File not found at '{sourceFilePath}'.");
                 return;
             }
-        }
-        catch (Exception ex)
-        {
-            // Any other exception (e.g., I/O errors).
-            Console.WriteLine($"Error: {ex.Message}");
-            return;
-        }
 
-        Console.WriteLine(isEncrypted
-            ? "The workbook loaded from the memory stream is encrypted."
-            : "The workbook loaded from the memory stream is not encrypted.");
-    }
+            try
+            {
+                // Load the file into a memory stream
+                byte[] fileBytes = File.ReadAllBytes(sourceFilePath);
+                using (MemoryStream memoryStream = new MemoryStream(fileBytes))
+                {
+                    // Detect file format and encryption status using FileFormatUtil
+                    FileFormatInfo formatInfo = FileFormatUtil.DetectFileFormat(memoryStream);
+                    bool isEncrypted = formatInfo.IsEncrypted;
 
-    // Reads a workbook file into a memory stream after verifying its existence.
-    static MemoryStream GetWorkbookMemoryStream()
-    {
-        const string filePath = "example.xlsx";
+                    Console.WriteLine($"Detected file format: {formatInfo.FileFormatType}");
+                    Console.WriteLine($"Workbook encrypted: {isEncrypted}");
 
-        if (!File.Exists(filePath))
-        {
-            Console.WriteLine($"File not found: {filePath}");
-            return null;
-        }
+                    // Reset stream position before any further processing
+                    memoryStream.Position = 0;
 
-        try
-        {
-            byte[] data = File.ReadAllBytes(filePath);
-            return new MemoryStream(data);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to read file '{filePath}': {ex.Message}");
-            return null;
+                    Workbook workbook = null;
+
+                    if (isEncrypted)
+                    {
+                        // If encrypted, you need to provide a password via LoadOptions.
+                        // Replace with the actual password for the encrypted workbook.
+                        string password = "your_password_here";
+
+                        LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+                        {
+                            Password = password
+                        };
+
+                        try
+                        {
+                            workbook = new Workbook(memoryStream, loadOptions);
+                            Console.WriteLine("Workbook loaded successfully with the provided password.");
+                        }
+                        catch (Exception loadEx)
+                        {
+                            Console.WriteLine($"Failed to load encrypted workbook: {loadEx.Message}");
+                        }
+                    }
+                    else
+                    {
+                        // Not encrypted – load normally.
+                        workbook = new Workbook(memoryStream);
+                        Console.WriteLine("Workbook loaded successfully (no encryption).");
+                    }
+
+                    // Optional: demonstrate accessing a cell if the workbook was loaded.
+                    if (workbook != null)
+                    {
+                        Worksheet sheet = workbook.Worksheets[0];
+                        string firstCellValue = sheet.Cells["A1"].StringValue;
+                        Console.WriteLine($"First cell (A1) value: {firstCellValue}");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unexpected error: {ex.Message}");
+            }
         }
     }
 }

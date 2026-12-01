@@ -1,82 +1,104 @@
-// Title: Re‑add an existing XML map with a new XSD schema in an Excel workbook using Aspose.Cells for .NET
-// AI Prompts: Write C# code that locates an XML map by name (ignoring case), deletes it, and adds a replacement map using a specified XSD file with Aspose.Cells. | Show how to use reflection to obtain the XmlMaps collection, handle missing workbook or XSD files, and save the workbook after the map update. | Provide a robust example that verifies the added XML map’s schema file, creates the output directory if needed, and logs success or error messages.
-// Common Searches: aspnet remove xml map and add new xsd schema in existing workbook using Aspose.Cells | c# update xml map definition in Excel file without recreating workbook | how to replace xml map in Aspose.Cells when map name case differs | using reflection to access XmlMaps collection Aspose.Cells .NET
-// Tags: delete existing xml map Aspose.Cells | insert xml map from xsd Aspose.Cells | update xml map schema .NET | reflective access to XmlMaps collection | case‑insensitive xml map lookup
+// Title: Replace an existing XML map in an Excel workbook with a new XSD schema using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# replace XML map in an existing workbook with a new XSD schema | remove an XML map and add a new one with the same name using Aspose.Cells .NET | programmatically update the XML map schema of an .xlsx file with Aspose.Cells | export XML data after updating the workbook's XML map in C# | how to re‑add an XML map after deleting it in Aspose.Cells for .NET
+// Tags: xml map removal Aspose.Cells C# | add xml map from xsd Aspose.Cells | update workbook xml map schema .NET | export workbook xml using Aspose.Cells | rebind xml map after schema change Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing Excel workbook, validates the workbook and XSD file paths, uses reflection to retrieve the XmlMaps collection, removes any map whose name matches the supplied name (case‑insensitive), adds a new XML map with the provided XSD schema, logs the schema information of the added map, ensures the output directory exists, saves the updated workbook, and reports errors with clear messages.
-class UpdateXmlMap
+namespace UpdateXmlMapDemo
 {
-    static void Main()
+    // Demonstrates loading a workbook, removing an existing XML map, adding a new XML map from a specified XSD file while preserving the original map name, saving the workbook, and exporting XML data using the updated map.
+    class Program
     {
-        // Paths (replace with actual file locations)
-        string inputFile = @"{inputFile}";   // Existing workbook
-        string outputFile = @"{outputFile}"; // Workbook to save after update
-        string xsdPath = @"{xsdPath}";       // New XSD schema file
-        string mapName = "{mapName}";        // Name of the XML map to update
-
-        try
+        static void Main(string[] args)
         {
-            // Verify input files exist
-            if (!File.Exists(inputFile))
-                throw new FileNotFoundException("Input workbook not found.", inputFile);
-            if (!File.Exists(xsdPath))
-                throw new FileNotFoundException("XSD schema file not found.", xsdPath);
+            // Paths to required files – adjust these paths as needed.
+            string workbookPath = "input.xlsx";
+            string newXsdPath = "newSchema.xsd";
+            string outputWorkbookPath = "output_updated.xlsx";
+            string exportedXmlPath = "exported.xml";
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputFile);
-
-            // Access XmlMaps via dynamic to stay compatible with different library versions
-            var xmlMapsProp = workbook.GetType().GetProperty("XmlMaps");
-            if (xmlMapsProp == null)
-                throw new NotSupportedException("The loaded Aspose.Cells version does not support XML maps.");
-
-            dynamic xmlMaps = xmlMapsProp.GetValue(workbook);
-            if (xmlMaps == null)
-                throw new InvalidOperationException("Failed to retrieve XmlMaps collection.");
-
-            // Find and remove any existing map with the same name (case‑insensitive)
-            int mapIndex = -1;
-            for (int i = 0; i < (int)xmlMaps.Count; i++)
+            // Validate input files.
+            if (!File.Exists(workbookPath))
             {
-                dynamic map = xmlMaps[i];
-                if (string.Equals((string)map.Name, mapName, StringComparison.OrdinalIgnoreCase))
-                {
-                    mapIndex = i;
-                    break;
-                }
+                Console.WriteLine($"Error: Workbook file not found at '{workbookPath}'.");
+                return;
             }
-            if (mapIndex != -1)
-                xmlMaps.RemoveAt(mapIndex);
 
-            // Add the new XML map using the provided XSD schema
-            int newMapIndex = xmlMaps.Add(mapName, xsdPath);
+            if (!File.Exists(newXsdPath))
+            {
+                Console.WriteLine($"Error: XSD schema file not found at '{newXsdPath}'.");
+                return;
+            }
 
-            // Optional verification
-            dynamic newMap = xmlMaps[newMapIndex];
-            string schemaInfo = newMap.GetType().GetProperty("SchemaFile") != null
-                ? (string)newMap.SchemaFile
-                : (newMap.GetType().GetProperty("SchemaFileName") != null
-                    ? (string)newMap.SchemaFileName
-                    : "unknown");
+            try
+            {
+                // Load the existing workbook.
+                Workbook workbook = new Workbook(workbookPath);
+                Worksheet worksheet = workbook.Worksheets[0]; // Assuming the map is on the first sheet.
 
-            Console.WriteLine($"XML map '{newMap.Name}' added with schema '{schemaInfo}'.");
+                // Access the collection of XML maps.
+                XmlMapCollection xmlMaps = workbook.Worksheets.XmlMaps;
 
-            // Ensure the output directory exists
-            string outDir = Path.GetDirectoryName(outputFile);
-            if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
-                Directory.CreateDirectory(outDir);
+                if (xmlMaps.Count == 0)
+                {
+                    Console.WriteLine("No XML maps exist in the workbook. Adding a new one.");
+                }
 
-            // Save the workbook with the updated XML map
-            workbook.Save(outputFile);
-            Console.WriteLine($"Workbook saved to '{outputFile}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("Error: " + ex.Message);
+                // Determine the name of the map we want to replace.
+                // For this demo we take the first map's name if any; otherwise we define a name.
+                string targetMapName;
+                int existingMapIndex = -1;
+
+                if (xmlMaps.Count > 0)
+                {
+                    // Find the first map (or you could search by a specific name).
+                    XmlMap existingMap = xmlMaps[0];
+                    targetMapName = existingMap.Name;
+                    existingMapIndex = 0;
+                }
+                else
+                {
+                    // Define a default name for the new map.
+                    targetMapName = "MyXmlMap";
+                }
+
+                // If an existing map with the target name is present, remove it.
+                if (existingMapIndex >= 0)
+                {
+                    // XmlMapCollection inherits from CollectionBase<T>, which provides RemoveAt.
+                    xmlMaps.RemoveAt(existingMapIndex);
+                    Console.WriteLine($"Removed existing XML map '{targetMapName}'.");
+                }
+
+                // Add the new XML map using the XSD file.
+                // The Add method expects a path or URL to an XSD/XML file.
+                int newMapIndex = xmlMaps.Add(newXsdPath);
+                XmlMap newMap = xmlMaps[newMapIndex];
+
+                // Set the name of the new map to the original name.
+                newMap.Name = targetMapName;
+                Console.WriteLine($"Added new XML map with name '{newMap.Name}' using schema '{newXsdPath}'.");
+
+                // OPTIONAL: If you need to bind the map to a range, you can do it here.
+                // For example, bind the map to the used range of the worksheet:
+                // newMap.DataBinding = new XmlDataBinding(worksheet.Name, worksheet.Cells.MaxDisplayRange.StartRow, worksheet.Cells.MaxDisplayRange.StartColumn);
+
+                // Save the workbook with the updated map.
+                workbook.Save(outputWorkbookPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved with updated XML map to '{outputWorkbookPath}'.");
+
+                // Demonstrate exporting data using the updated map.
+                // This will create an XML file based on the new schema.
+                workbook.ExportXml(newMap.Name, exportedXmlPath);
+                Console.WriteLine($"Exported XML using the updated map to '{exportedXmlPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while updating the XML map:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

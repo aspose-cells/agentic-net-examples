@@ -1,66 +1,62 @@
-// Title: C# method to populate an Excel template from a dictionary of cell addresses or named ranges and return the workbook as an XLSX MemoryStream using Aspose.Cells
-// AI Prompts: Generate a C# function that accepts an IDictionary<string, object> and a path to an .xlsx template, writes each entry to the matching cell address or named range with Aspose.Cells, and returns the filled workbook as a MemoryStream. | Write code that loads an Excel template via Aspose.Cells, iterates over a key‑value collection, updates cells or named ranges accordingly, saves the workbook to a MemoryStream in XLSX format, and includes argument validation and error handling.
-// Common Searches: asp.net populate excel template from dictionary using Aspose.Cells | c# fill named ranges in an xlsx template and get MemoryStream | how to write values to specific cells in a template workbook with Aspose.Cells | return populated workbook as stream without saving to disk Aspose.Cells | load excel template and map keys to cell addresses c# aspose.cells
-// Tags: populate workbook from dictionary Aspose.Cells | write values to named ranges C# | export workbook to MemoryStream XLSX | load Excel template Aspose.Cells | map cell addresses to values C#
+// Title: Populate an Excel template from a C# object and obtain a MemoryStream using Aspose.Cells
+// Common Searches: C# Aspose.Cells populate Excel template with POCO and retrieve as MemoryStream | How to map C# object fields to named cells in an Excel workbook using Aspose.Cells | Saving an Aspose.Cells workbook to a MemoryStream instead of a file | Loading an Excel template and filling it with data from a C# object using Aspose.Cells | Best way to handle missing template file when using Aspose.Cells in .NET
+// Tags: populate workbook using object data Aspose.Cells | load Excel template file C# Aspose.Cells | map object properties to named cells Aspose.Cells | export workbook to MemoryStream Aspose.Cells | template file not found handling Aspose.Cells
 
 using System;
-using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
 
-// The PopulateWorkbook method loads an Excel template, iterates over a IDictionary<string, object> where each key is either a cell address or a named range, writes the corresponding value using Aspose.Cells, saves the result as an XLSX MemoryStream, and provides comprehensive validation and exception handling.
-public static class WorkbookHelper
+namespace MyApp
 {
-    /// <param name="data">
-    /// Expected to be a dictionary where the key is either a cell address (e.g., "A1") or a named range defined in the template,
-    /// and the value is the content to write into that cell/range.
-    /// </param>
-    /// <param name="templatePath">Full path to the Excel template file.</param>
-    /// <returns>A MemoryStream containing the populated workbook (XLSX format).</returns>
-    public static MemoryStream PopulateWorkbook(object data, string templatePath)
+    // The PopulateWorkbook method checks the input object and template path, loads the specified Excel template with Aspose.Cells, iterates over the object's public properties, writes each value into a cell whose name matches the property name, saves the modified workbook to a MemoryStream in XLSX format, resets the stream position, and returns the stream, while handling missing files and load errors.
+    public class WorkbookHelper
     {
-        if (string.IsNullOrWhiteSpace(templatePath))
-            throw new ArgumentException("Template path must be provided.", nameof(templatePath));
-
-        if (!File.Exists(templatePath))
-            throw new FileNotFoundException("The specified template file was not found.", templatePath);
-
-        try
+        /// <param name="data">An object whose public properties will be written to the workbook.</param>
+        /// <param name="templatePath">Full path to the Excel template file.</param>
+        /// <returns>A MemoryStream containing the populated workbook.</returns>
+        public MemoryStream PopulateWorkbook(object data, string templatePath)
         {
-            // Load the template workbook from the specified path.
-            Workbook workbook = new Workbook(templatePath);
+            if (data == null) throw new ArgumentNullException(nameof(data));
+            if (string.IsNullOrWhiteSpace(templatePath)) throw new ArgumentException("Template path is required.", nameof(templatePath));
 
-            // Get the first worksheet (modify if a different sheet is required).
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Ensure the template file exists before attempting to load it.
+            if (!File.Exists(templatePath))
+                throw new FileNotFoundException("Template file not found.", templatePath);
 
-            // Ensure the data object is a dictionary we can iterate.
-            if (data is IDictionary<string, object> dict)
+            Workbook workbook;
+            try
             {
-                foreach (KeyValuePair<string, object> entry in dict)
-                {
-                    string key = entry.Key;
-                    object value = entry.Value;
+                // Load the template workbook.
+                workbook = new Workbook(templatePath);
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException("Failed to load workbook template.", ex);
+            }
 
-                    // Try to resolve the key as a named range first.
-                    AsposeRange namedRange = workbook.Worksheets.GetRangeByName(key);
-                    if (namedRange != null)
+            // Use the first worksheet (adjust if needed).
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
+
+            // Iterate over all public instance properties of the data object.
+            PropertyInfo[] properties = data.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance);
+            foreach (PropertyInfo prop in properties)
+            {
+                try
+                {
+                    // Attempt to retrieve a cell with the same name as the property.
+                    Cell cell = cells[prop.Name];
+                    if (cell != null)
                     {
-                        // Write the value to the first cell of the named range.
-                        Cell firstCell = namedRange[0, 0];
-                        firstCell.PutValue(value);
-                    }
-                    else
-                    {
-                        // Treat the key as a regular cell address (e.g., "B2").
-                        Cell cell = worksheet.Cells[key];
-                        cell.PutValue(value);
+                        // Write the property value into the cell.
+                        cell.PutValue(prop.GetValue(data, null));
                     }
                 }
-            }
-            else
-            {
-                throw new ArgumentException("Data must be a dictionary with string keys and object values.", nameof(data));
+                catch
+                {
+                    // If the cell name does not exist, skip this property.
+                }
             }
 
             // Save the populated workbook into a memory stream.
@@ -70,29 +66,60 @@ public static class WorkbookHelper
 
             return stream;
         }
-        catch (Exception ex)
-        {
-            // Wrap any exception to provide context while preserving the original stack trace.
-            throw new InvalidOperationException("Failed to populate the workbook.", ex);
-        }
     }
-}
 
-// Minimal entry point to satisfy the compiler.
-public class Program
-{
-    public static void Main()
+    // Sample data class used in the demo.
+    public class SampleData
     {
-        // Example usage (optional):
-        // var data = new Dictionary<string, object>
-        // {
-        //     { "A1", "Sample Text" },
-        //     { "MyNamedRange", 12345 }
-        // };
-        // string templatePath = "template.xlsx";
-        // using (MemoryStream ms = WorkbookHelper.PopulateWorkbook(data, templatePath))
-        // {
-        //     // Process the resulting stream as needed.
-        // }
+        public string Name { get; set; }
+        public int Age { get; set; }
+        public double Salary { get; set; }
+    }
+
+    public class Program
+    {
+        public static void Main(string[] args)
+        {
+            try
+            {
+                string templatePath = "template.xlsx";
+
+                // Verify that the template file exists.
+                if (!File.Exists(templatePath))
+                {
+                    Console.WriteLine($"Template file '{templatePath}' not found.");
+                    return;
+                }
+
+                // Create sample data to populate the workbook.
+                var data = new SampleData
+                {
+                    Name = "John Doe",
+                    Age = 30,
+                    Salary = 12345.67
+                };
+
+                var helper = new WorkbookHelper();
+
+                // Populate the workbook and obtain the result as a MemoryStream.
+                using (MemoryStream ms = helper.PopulateWorkbook(data, templatePath))
+                {
+                    string outputPath = "output.xlsx";
+
+                    // Write the stream to a physical file.
+                    using (FileStream file = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
+                    {
+                        ms.CopyTo(file);
+                    }
+
+                    Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
+                }
+            }
+            catch (Exception ex)
+            {
+                // Catch any unexpected errors and display a friendly message.
+                Console.WriteLine($"Error: {ex.Message}");
+            }
+        }
     }
 }

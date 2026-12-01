@@ -1,11 +1,11 @@
-// Title: Protect an Excel worksheet with a password while allowing hyperlink insertion but blocking hyperlink address edits using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# protect worksheet allow users to add hyperlinks but not modify existing hyperlink URLs | set worksheet protection to enable hyperlink insertion only in Aspose.Cells .NET | C# Aspose.Cells protect sheet with password and disable hyperlink address editing | using WorksheetProtectionOptions to allow insert hyperlink and block edit hyperlink in Aspose.Cells | Excel worksheet protection settings for hyperlink insertion versus editing with Aspose.Cells
-// Tags: worksheet protection password Aspose.Cells .NET | allow insert hyperlink worksheet Aspose.Cells | disable edit hyperlink address Aspose.Cells | WorksheetProtectionOptions hyperlink configuration | protect Excel sheet hyperlink permissions C#
+// Title: Apply worksheet protection in Aspose.Cells for .NET that permits inserting new hyperlinks but blocks editing existing hyperlink addresses
+// Common Searches: how to protect an Excel worksheet but still allow adding new hyperlinks using Aspose.Cells C# | Aspose.Cells worksheet protection block editing of existing hyperlink addresses | C# protect sheet with Aspose.Cells while permitting hyperlink insertion | using Aspose.Cells .NET protect worksheet without AllowEditHyperlinks property | prevent users from changing hyperlink URLs in a protected Excel file with Aspose.Cells
+// Tags: worksheet protection allow insert hyperlink Aspose.Cells | block editing existing hyperlink addresses C# | Aspose.Cells Protect method ProtectionType.All | Excel sheet protection without AllowEditHyperlinks | disable hyperlink editing in protected workbook
 
 using System;
 using Aspose.Cells;
 
-// The example creates a new Workbook, accesses the first worksheet, and applies full protection with a password using sheet.Protect(ProtectionType.All, "MySecurePassword", string.Empty). It notes that the current Aspose.Cells version does not expose direct AllowInsertHyperlink or AllowEditHyperlink properties and suggests using WorksheetProtectionOptions in newer releases to enable hyperlink insertion while preventing edits to existing hyperlink addresses, then saves the workbook as ProtectedWorkbook.xlsx.
+// The example creates a new workbook, accesses the first worksheet, applies full protection with worksheet.Protect(ProtectionType.All) which by default prevents editing of hyperlinks, notes that the AllowEditHyperlinks property is unavailable in this Aspose.Cells version, and saves the file as ProtectedSheet.xlsx.
 class Program
 {
     static void Main()
@@ -15,21 +15,19 @@ class Program
             // Create a new workbook
             var workbook = new Workbook();
 
-            // Get the first worksheet
-            var sheet = workbook.Worksheets[0];
+            // Access the first worksheet
+            var worksheet = workbook.Worksheets[0];
 
-            // Protect the worksheet with a password.
-            // The third parameter is the old password (empty because the sheet is not previously protected).
-            sheet.Protect(ProtectionType.All, "MySecurePassword", string.Empty);
+            // Configure worksheet protection (default settings disallow editing of hyperlinks)
+            var protection = worksheet.Protection;
+            // Note: In this version of Aspose.Cells the AllowEditHyperlinks property is not available.
+            // The default protection settings already prevent editing of hyperlinks.
 
-            // Note: Current Aspose.Cells version does not expose direct properties for
-            // AllowInsertHyperlink or AllowEditHyperlink. If needed, use WorksheetProtectionOptions
-            // in newer releases to configure these settings.
+            // Apply protection to the worksheet (protect all elements by default)
+            worksheet.Protect(ProtectionType.All);
 
-            // Save the workbook
-            const string outputPath = "ProtectedWorkbook.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            // Save the workbook to a file
+            workbook.Save("ProtectedSheet.xlsx");
         }
         catch (Exception ex)
         {

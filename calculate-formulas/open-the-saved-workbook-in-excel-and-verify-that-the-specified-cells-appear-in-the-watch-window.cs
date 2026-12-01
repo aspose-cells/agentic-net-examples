@@ -1,71 +1,69 @@
-// Title: C# example: Load an Excel workbook with Aspose.Cells and verify that specific cells contain data (simulating the Watch Window)
-// Common Searches: C# Aspose.Cells load workbook and check if cell A1 has a value | how to programmatically verify multiple cell addresses in an Excel file using Aspose.Cells | Aspose.Cells C# sample to iterate over a list of cells and report empty or populated | validate presence of cells in a saved .xlsx file with Aspose.Cells .NET | simulate Excel Watch Window verification with Aspose.Cells code
-// Tags: Aspose.Cells load workbook from .xlsx | Aspose.Cells read cell value C# | Aspose.Cells iterate cell addresses | Aspose.Cells verify non‑empty cells | Aspose.Cells workbook cell existence check
+// Title: C# Aspose.Cells example: verify that specific cells contain data in an existing .xlsx workbook
+// Common Searches: C# Aspose.Cells check if cell A1 has a value in an existing Excel file | How to validate non‑empty cells B2 and C3 using Aspose.Cells for .NET | Programmatically confirm presence of specific cells before opening Excel with Aspose.Cells | Aspose.Cells .NET read cell addresses and test for empty values | Load workbook with Aspose.Cells and verify cell data in C#
+// Tags: Aspose.Cells load workbook .xlsx | Aspose.Cells read cell value C# | Aspose.Cells check cell emptiness | Aspose.Cells verify specific cell addresses | Aspose.Cells handle missing file exception
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The C# program uses Aspose.Cells to open an existing Excel file (output.xlsx), defines a list of cell addresses (e.g., A1, B2, C3), and iterates through them on the first worksheet. For each cell it checks whether the cell object exists and contains a non‑null value, outputting a message that simulates the verification of those cells' presence in Excel's Watch Window. The example includes file‑existence handling and exception management.
-class WatchWindowVerifier
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The sample loads an existing .xlsx workbook using Aspose.Cells for .NET, accesses the first worksheet, iterates over the cell addresses A1, B2, and C3, and reports whether each cell contains a non‑empty value, with proper file‑existence checks and exception handling.
+    class Program
     {
-        // Path to the saved workbook
-        string workbookPath = "output.xlsx";
-
-        // Ensure the workbook file exists to avoid FileNotFoundException
-        if (!File.Exists(workbookPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Workbook file \"{workbookPath}\" not found.");
-            return;
-        }
+            // Path to the workbook file
+            string filePath = @"C:\Temp\MyWorkbook.xlsx";
 
-        try
-        {
-            // Load the workbook using Aspose.Cells
-            Workbook workbook = new Workbook(workbookPath);
-
-            // Define the cell addresses that should appear in the Watch Window
-            // Adjust these addresses as needed for your verification
-            List<string> cellsToVerify = new List<string> { "A1", "B2", "C3" };
-
-            // Access the first worksheet (or modify to select a specific one)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Verify each specified cell address by checking if the cell contains any value
-            foreach (string cellAddress in cellsToVerify)
+            try
             {
-                bool found = false;
-
-                try
+                // Ensure the file exists before loading
+                if (!File.Exists(filePath))
                 {
-                    // Retrieve the cell; Cells[] returns a Cell object even if empty
-                    Cell cell = worksheet.Cells[cellAddress];
-                    // Consider the cell "present" if it has a non‑null value
+                    Console.WriteLine($"File not found: {filePath}");
+                    return;
+                }
+
+                // Load the existing workbook
+                Workbook workbook = new Workbook(filePath);
+
+                // Get the first worksheet (or any specific worksheet you need)
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Define the cell addresses you expect to find
+                string[] expectedCells = new string[] { "A1", "B2", "C3" };
+
+                // Verify each expected cell is present (has a non‑empty value)
+                foreach (string address in expectedCells)
+                {
+                    bool found = false;
+
+                    // Retrieve the cell by its address
+                    Cell cell = sheet.Cells[address];
+
+                    // Consider the cell present if it contains any value
                     if (cell != null && cell.Value != null && !string.IsNullOrEmpty(cell.Value.ToString()))
                     {
                         found = true;
                     }
-                }
-                catch (Exception ex)
-                {
-                    // Handle any unexpected errors while accessing the cell
-                    Console.WriteLine($"Error accessing cell {cellAddress}: {ex.Message}");
-                }
 
-                // Output verification result
-                if (found)
-                    Console.WriteLine($"Cell {cellAddress} contains data (simulating presence in Watch Window).");
-                else
-                    Console.WriteLine($"Cell {cellAddress} is empty or not found (simulating absence in Watch Window).");
+                    // Output verification result
+                    if (found)
+                    {
+                        Console.WriteLine($"Cell {address} is present and contains data.");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"Cell {address} is NOT present or empty.");
+                    }
+                }
             }
-        }
-        catch (Exception ex)
-        {
-            // Catch any runtime exceptions (e.g., loading errors)
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Handle any unexpected errors
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

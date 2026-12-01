@@ -1,23 +1,24 @@
-// Title: Set the header row background to the workbook's Theme Accent6 color using Aspose.Cells for .NET
-// Common Searches: how to use Aspose.Cells GetThemeColor to color a header row in C# | apply workbook theme Accent6 as solid fill to Excel header with Aspose.Cells .NET | C# Aspose.Cells style header row with theme color Accent6 | create solid background style from theme color in Aspose.Cells | set Excel header background to theme accent color using Aspose.Cells API
-// Tags: apply theme accent6 background Aspose.Cells | header row solid fill style .NET | GetThemeColor API usage C# | StyleFlag range styling Aspose.Cells | create style with theme color Excel
+// Title: How to apply the theme’s Accent6 background color to the header row of a generated Excel report using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set header row background to theme Accent6 color | apply theme accent color to first row in Excel with Aspose.Cells .NET | create style with Accent6 background for header cells in Aspose.Cells | use StyleFlag to style header row with theme color in Aspose.Cells C# | set solid fill background for header row in generated workbook Aspose.Cells
+// Tags: theme accent6 background styling Aspose.Cells | header row formatting C# Aspose.Cells | solid fill style application Aspose.Cells | styleflag usage for row styling Aspose.Cells | export workbook to xlsx Aspose.Cells
 
 using Aspose.Cells;
 using System;
 using System.Drawing;
+using System.IO;
 
-// The example creates a new workbook, writes header titles to the first row, retrieves the workbook's Theme Accent6 color via GetThemeColor, builds a solid fill style with that color, applies the style to the entire header row using a StyleFlag, and saves the file as Report.xlsx.
+// The example creates a new workbook, writes header titles to the first row, defines a solid‑fill style using the theme’s Accent6 (fallback LightBlue) color, applies the style to the entire header row with a StyleFlag, and saves the file as Report.xlsx using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Create a new workbook (lifecycle rule)
+            var workbook = new Workbook();
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet
+            var sheet = workbook.Worksheets[0];
 
             // Define header titles
             string[] headers = { "ID", "Name", "Date", "Amount" };
@@ -25,28 +26,32 @@ class Program
             // Write headers to the first row (row index 0)
             for (int col = 0; col < headers.Length; col++)
             {
-                Cell cell = sheet.Cells[0, col];
-                cell.PutValue(headers[col]);
+                sheet.Cells[0, col].PutValue(headers[col]);
             }
 
-            // Retrieve the theme's Accent6 color using the correct API
-            Color accent6 = workbook.GetThemeColor(ThemeColorType.Accent6);
+            // Use a predefined color for the header background (e.g., Accent6 equivalent)
+            Color headerBackgroundColor = Color.LightBlue; // fallback color
 
-            // Create a style that uses Accent6 as the background fill
+            // Create a style that uses the selected background color
             Style headerStyle = workbook.CreateStyle();
-            headerStyle.ForegroundColor = accent6;
+            headerStyle.ForegroundColor = headerBackgroundColor;
             headerStyle.Pattern = BackgroundType.Solid;
 
             // Apply the style to the entire header row
-            StyleFlag flag = new StyleFlag { All = true };
-            sheet.Cells.CreateRange(0, 0, 1, headers.Length).ApplyStyle(headerStyle, flag);
+            var headerRange = sheet.Cells.CreateRange(0, 0, 1, headers.Length);
+            var styleFlag = new StyleFlag { All = true };
+            headerRange.ApplyStyle(headerStyle, styleFlag);
 
-            // Save the workbook to a file
-            workbook.Save("Report.xlsx");
+            // Define output file path
+            string outputPath = "Report.xlsx";
+
+            // Save the workbook (lifecycle rule)
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

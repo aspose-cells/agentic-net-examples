@@ -1,59 +1,57 @@
-// Title: How to bring a SmartArt shape to the front by setting its Z‑order in an Excel worksheet using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that loads an Excel workbook with Aspose.Cells, iterates through worksheet.Shapes, detects SmartArt objects, and sets their ZOrderPosition to 0 to place them on the top layer. | Provide a C# example showing how to modify the Z‑order of a specific SmartArt shape so it appears above all other shapes in an Excel file using Aspose.Cells.
-// Common Searches: Aspose.Cells C# set SmartArt ZOrderPosition to front | How to change shape layering in Excel with Aspose.Cells .NET | Bring SmartArt to top layer programmatically using Aspose.Cells | C# Aspose.Cells move shape to front of other objects | Set Z‑order of a SmartArt shape in a workbook with Aspose.Cells
-// Tags: smartart z-order Aspose.Cells | set shape ZOrderPosition .NET | bring shape to front Excel | modify shape layering Aspose.Cells | worksheet shapes ordering C#
+// Title: Programmatically bring a SmartArt shape to the front by setting its Z‑order in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set shape ZOrderPosition to top layer | How to move a SmartArt object to front in an Excel file with Aspose.Cells | Increase Z-order of a worksheet shape using Aspose.Cells .NET | Bring Excel shape to front programmatically with Aspose.Cells API | Set maximum ZOrderPosition for a shape in a workbook using C#
+// Tags: Aspose.Cells set ZOrderPosition | Excel SmartArt front layer Aspose.Cells | worksheet shape Z-order manipulation C# | increase shape Z-order Aspose.Cells | bring shape to top Excel .xlsx Aspose.Cells
 
 using System;
 using System.IO;
+using System.Linq;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+// The example loads an existing workbook, checks for shapes on the first worksheet, calculates the highest current ZOrderPosition, assigns the first shape (e.g., a SmartArt object) a ZOrderPosition of max+1 to place it on the top layer, and saves the updated file.
+class Program
 {
-    // The example loads an existing Excel file, loops through all shapes on the first worksheet, identifies SmartArt shapes, sets their ZOrderPosition to 0 to bring them to the front, and saves the updated workbook.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            const string inputPath = "Input.xlsx";
-            const string outputPath = "Output.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Verify input file exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine($"Input file '{inputPath}' not found.");
                 return;
             }
 
-            try
+            // Load the workbook
+            var workbook = new Workbook(inputPath);
+            var worksheet = workbook.Worksheets[0];
+
+            // Bring the first shape (if any) to the front
+            if (worksheet.Shapes.Count > 0)
             {
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Access the first worksheet (or any specific worksheet)
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Iterate through all shapes in the worksheet
-                foreach (Shape shape in worksheet.Shapes)
-                {
-                    // Check if the shape is a SmartArt
-                    if (shape.IsSmartArt)
-                    {
-                        // Bring the SmartArt shape to the front by setting its Z‑order position to the lowest value (0)
-                        shape.ZOrderPosition = 0;
-                        // If you need to target a specific SmartArt, add additional checks here (e.g., by name) and break.
-                    }
-                }
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                // Determine current maximum Z-order
+                int maxZ = worksheet.Shapes.Max(s => s.ZOrderPosition);
+                // Set the first shape's Z-order to be on top
+                worksheet.Shapes[0].ZOrderPosition = maxZ + 1;
             }
-            catch (Exception ex)
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
-                // Handle any runtime exceptions gracefully
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Directory.CreateDirectory(outputDir);
             }
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

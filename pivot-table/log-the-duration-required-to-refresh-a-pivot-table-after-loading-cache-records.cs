@@ -1,7 +1,6 @@
-// Title: Log the duration of a pivot table refresh after loading cache records with Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code using Aspose.Cells that opens an XLSX workbook, calls PivotTable.RefreshData, measures the elapsed time with Stopwatch, prints the milliseconds to the console, and saves the file. | Add comprehensive try‑catch error handling to the pivot refresh routine and redirect the measured refresh duration to a log file instead of the console. | Extend the example to iterate over all pivot tables in a workbook, refresh each one, calculate formulas, and write each table's refresh time to a CSV performance report.
-// Common Searches: Aspose.Cells C# how to measure pivot table refresh time after loading cache | log execution time of PivotTable.RefreshData in a .NET application | benchmark Excel pivot refresh performance using Stopwatch and Aspose.Cells | record pivot table refresh duration and save to a log file with Aspose.Cells | C# example for timing pivot table refresh and saving the workbook
-// Tags: Aspose.Cells pivot table refresh timing | C# Stopwatch measurement Aspose.Cells | log pivot refresh duration .NET | refreshdata calculateformula performance | measure Excel pivot refresh Aspose.Cells | pivot table performance logging C#
+// Title: Measure and log the time taken to refresh an Excel pivot table cache using Aspose.Cells for .NET
+// Common Searches: how can I profile the RefreshData call of a pivot table with Aspose.Cells in C# | log the elapsed milliseconds of Excel pivot table recalculation using Aspose.Cells .NET | benchmark the time required to load pivot cache records with Aspose.Cells | using Stopwatch to measure Aspose.Cells pivot table refresh performance | determine pivot table refresh duration programmatically in a .NET workbook
+// Tags: Aspose.Cells pivot table refresh timing | C# Stopwatch Excel pivot performance | measure RefreshData execution .NET | log pivot cache load duration | benchmark Aspose.Cells pivot recalculation
 
 using System;
 using System.Diagnostics;
@@ -9,61 +8,66 @@ using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;   // Required for PivotTable class
 
-// Opens an Excel workbook, refreshes the first pivot table, measures the refresh time with Stopwatch, logs the elapsed milliseconds, recalculates formulas, and saves the updated file.
+// The example loads an Excel workbook, verifies a pivot table exists, starts a Stopwatch, refreshes and recalculates the pivot table data with RefreshData and CalculateData, stops the timer, outputs the elapsed milliseconds, ensures the output directory exists, saves the workbook, and handles any exceptions.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Input file \"{inputPath}\" not found.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                return;
-            }
-
-            // Load the workbook that contains the pivot table
+            // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
             // Get the first worksheet (adjust index if needed)
             Worksheet worksheet = workbook.Worksheets[0];
 
-            // Ensure the worksheet contains at least one pivot table
+            // Ensure that at least one pivot table exists
             if (worksheet.PivotTables.Count == 0)
             {
-                Console.WriteLine("Error: No pivot tables found on the first worksheet.");
+                Console.WriteLine("No pivot tables found in the worksheet.");
                 return;
             }
 
-            // Retrieve the first pivot table on the worksheet
+            // Access the first pivot table on the worksheet
             PivotTable pivotTable = worksheet.PivotTables[0];
 
-            // Start measuring the refresh duration
-            Stopwatch stopwatch = Stopwatch.StartNew();
+            // Start timing the refresh operation
+            Stopwatch timer = Stopwatch.StartNew();
 
-            // Refresh the pivot table data
+            // Refresh the pivot table data (loads cache records and recalculates)
             pivotTable.RefreshData();
+            pivotTable.CalculateData();
 
-            // Recalculate all formulas in the workbook (which also updates the pivot table)
-            workbook.CalculateFormula();
+            // Stop timing
+            timer.Stop();
 
-            // Stop the timer
-            stopwatch.Stop();
+            // Log the duration required to refresh the pivot table
+            Console.WriteLine($"Pivot table refresh duration: {timer.ElapsedMilliseconds} ms");
 
-            // Log the elapsed time (in milliseconds)
-            Console.WriteLine($"Pivot table refresh duration: {stopwatch.ElapsedMilliseconds} ms");
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
-            // Save the workbook if further processing is required
+            // Save the workbook if you need to persist changes
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected exceptions and display a friendly message
+            // Catch any runtime exceptions and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

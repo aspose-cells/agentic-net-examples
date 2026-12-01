@@ -1,76 +1,85 @@
-// Title: Render an Excel worksheet to a PNG image and embed it as a Base64 string in a JSON payload using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an .xlsx file, uses Aspose.Cells SheetRender with ImageOrPrintOptions to generate a PNG of the first worksheet at 150 dpi, converts the PNG bytes to a Base64 string, and returns a JSON object containing the image data. | Create a .NET console application that verifies the existence of an Excel workbook, renders the selected worksheet to a single‑page PNG stream using Aspose.Cells, encodes the stream to Base64, and serializes the result with System.Text.Json. | Provide a C# snippet that demonstrates how to set OnePagePerSheet, render a worksheet to a MemoryStream as PNG, and embed the Base64‑encoded image into a JSON structure for API consumption.
-// Common Searches: c# aspocells convert worksheet to png and get base64 string | how to render excel sheet as png and embed in json using .net | aspocells export single worksheet to png with specific dpi | serialize png image from excel to json in c# console app | base64 encode excel worksheet image for web api
-// Tags: aspocells render worksheet to png | c# convert excel sheet to base64 image | json serialize base64 png in .net | imageorprintoptions set dpi aspocells | sheetrender single page png export
+// Title: Render an Excel worksheet to a PNG image and store it as a Base64 string in a JSON file using Aspose.Cells for .NET
+// Common Searches: how to use Aspose.Cells SheetRender to export a worksheet as PNG in C# | C# convert Excel sheet image to Base64 and write to JSON | Aspose.Cells render entire worksheet to single PNG image | save rendered worksheet image as Base64 string in JSON file with .NET | set ImageOrPrintOptions DPI for PNG export in Aspose.Cells
+// Tags: Aspose.Cells SheetRender PNG export | C# convert worksheet image to Base64 | ImageOrPrintOptions DPI configuration Aspose.Cells | OnePagePerSheet worksheet rendering | JSON serialization of Base64 image C#
 
 using System;
 using System.IO;
+using System.Text;
 using System.Text.Json;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 using Aspose.Cells.Rendering;
 
-// The program loads an Excel file, renders the first worksheet to a PNG image at 150 dpi using Aspose.Cells, converts the image bytes to a Base64 string, and outputs a JSON object that contains the encoded image.
-class WorksheetToPngJson
+// The example loads an Excel workbook, renders the first worksheet to a PNG image using Aspose.Cells' SheetRender with custom ImageOrPrintOptions (including DPI and OnePagePerSheet), converts the image bytes to a Base64 string, creates a JSON payload containing the worksheet name, image format, and Base64 data, and writes the formatted JSON to a file.
+class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Paths – adjust as needed
+        const string inputExcelPath = "input.xlsx";
+        const string outputJsonPath = "output.json";
+
+        // Verify input file exists
+        if (!File.Exists(inputExcelPath))
+        {
+            Console.Error.WriteLine($"Error: The input file \"{inputExcelPath}\" was not found.");
+            return;
+        }
+
         try
         {
-            // Path to the source Excel file
-            string excelPath = "input.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(excelPath))
-            {
-                Console.Error.WriteLine($"Error: The file '{excelPath}' was not found.");
-                return;
-            }
-
             // Load the workbook
-            Workbook workbook = new Workbook(excelPath);
+            Workbook workbook = new Workbook(inputExcelPath);
 
-            // Choose the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Choose the worksheet to render (first worksheet in this example)
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Set image rendering options
-            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+            // Configure rendering options for PNG output
+            ImageOrPrintOptions renderOptions = new ImageOrPrintOptions
             {
-                // Optional: set the resolution (dpi)
-                HorizontalResolution = 150,
-                VerticalResolution = 150,
-                // Fit the whole sheet on one page
-                OnePagePerSheet = true
-                // Note: ImageFormat defaults to PNG, so no explicit setting is required
+                ImageType = ImageType.Png,
+                OnePagePerSheet = true,          // Render the whole sheet on a single page
+                HorizontalResolution = 300,      // DPI settings (optional)
+                VerticalResolution = 300
             };
 
-            // Render the worksheet to an image
-            SheetRender sheetRender = new SheetRender(sheet, imgOptions);
-            using (MemoryStream pngStream = new MemoryStream())
+            // Render the worksheet to a memory stream
+            using (MemoryStream imageStream = new MemoryStream())
             {
-                // Render the first page (index 0)
-                sheetRender.ToImage(0, pngStream);
-                pngStream.Position = 0; // Reset stream position
+                SheetRender sheetRender = new SheetRender(worksheet, renderOptions);
+                // Render the first (and only) page because OnePagePerSheet = true
+                sheetRender.ToImage(0, imageStream);
 
-                // Convert PNG bytes to Base64 string
-                string base64Image = Convert.ToBase64String(pngStream.ToArray());
+                // Convert the image bytes to a Base64 string
+                byte[] imageBytes = imageStream.ToArray();
+                string base64Image = Convert.ToBase64String(imageBytes);
 
-                // Build JSON object containing the Base64 image string
-                var jsonObj = new
+                // Build the JSON payload
+                var jsonPayload = new
                 {
-                    image = base64Image
+                    WorksheetName = worksheet.Name,
+                    ImageFormat = "png",
+                    ImageBase64 = base64Image
                 };
 
-                // Serialize to JSON (indented for readability)
-                string json = JsonSerializer.Serialize(jsonObj, new JsonSerializerOptions { WriteIndented = true });
+                // Serialize with indentation for readability
+                JsonSerializerOptions jsonOptions = new JsonSerializerOptions
+                {
+                    WriteIndented = true
+                };
+                string jsonString = JsonSerializer.Serialize(jsonPayload, jsonOptions);
 
-                // Output the JSON
-                Console.WriteLine(json);
+                // Write JSON to file
+                File.WriteAllText(outputJsonPath, jsonString, Encoding.UTF8);
+                Console.WriteLine($"JSON successfully written to \"{outputJsonPath}\".");
             }
         }
         catch (Exception ex)
         {
-            // Log unexpected errors
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Report any unexpected errors without suppressing them
+            Console.Error.WriteLine("An error occurred during processing:");
+            Console.Error.WriteLine(ex.Message);
+            Console.Error.WriteLine(ex.StackTrace);
         }
     }
 }

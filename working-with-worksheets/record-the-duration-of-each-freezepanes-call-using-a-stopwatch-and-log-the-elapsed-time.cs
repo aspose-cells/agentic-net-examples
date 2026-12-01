@@ -1,48 +1,56 @@
-// Title: Record and log the elapsed time of each Worksheet.FreezePanes call with Stopwatch in Aspose.Cells for .NET
-// AI Prompts: Write C# code that wraps Worksheet.FreezePanes in a Stopwatch, prints the elapsed milliseconds, and repeats for multiple freeze configurations. | Create a helper method in Aspose.Cells that accepts freeze parameters, measures the call duration with System.Diagnostics.Stopwatch, and returns the timing value for logging.
-// Common Searches: how to benchmark Worksheet.FreezePanes performance using Stopwatch in C# | Aspose.Cells log time taken by each FreezePanes invocation | measure execution latency of freeze panes in .NET workbook | C# example for timing multiple FreezePanes calls with Aspose.Cells | record FreezePanes call duration and output to console Aspose
-// Tags: Aspose.Cells FreezePanes execution timing | C# Stopwatch worksheet freeze panes | benchmark FreezePanes performance Aspose | log FreezePanes latency .NET | measure worksheet freeze panes duration
+// Title: How to time Worksheet.FreezePanes calls with Stopwatch and log the results in Aspose.Cells for .NET
+// Common Searches: C# benchmark Worksheet.FreezePanes performance using Stopwatch in Aspose.Cells | log execution time of FreezePanes method in Aspose.Cells .NET | measure time taken by each FreezePanes call in a workbook with Aspose.Cells | record duration of FreezePanes operation for different rows and columns in C# | Aspose.Cells example for measuring FreezePanes latency
+// Tags: benchmark worksheet freeze panes Aspose.Cells | stopwatch timing Aspose.Cells FreezePanes | measure freeze panes latency C# | log FreezePanes execution time .NET | performance monitoring Aspose.Cells worksheet
 
 using Aspose.Cells;
 using System;
 using System.Diagnostics;
 
-// // Demonstrates using Stopwatch to record and output the elapsed milliseconds for three separate Worksheet.FreezePanes calls, then saves the workbook as FreezePanesDemo.xlsx.
+// The sample creates a Workbook, calls a helper method three times with different row and column indices, and each helper uses Stopwatch.StartNew() to time the sheet.FreezePanes(row, column, row, column) call. After stopping the timer, it writes the elapsed milliseconds to the console, then saves the workbook as FreezePanesDemo.xlsx.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        try
+        {
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            Worksheet sheet = workbook.Worksheets[0];
 
-        // -----------------------------------------------------------------
-        // First FreezePanes call: freeze the first row
-        // -----------------------------------------------------------------
-        Stopwatch sw = Stopwatch.StartNew();               // Start timing
-        sheet.FreezePanes(1, 0, 1, 0);                     // Freeze first row
-        sw.Stop();                                         // Stop timing
-        Console.WriteLine($"FreezePanes call 1 elapsed: {sw.ElapsedMilliseconds} ms");
+            // Record duration of each FreezePanes call
+            RecordFreezePanes(sheet, 1, 1);
+            RecordFreezePanes(sheet, 2, 2);
+            RecordFreezePanes(sheet, 3, 3);
 
-        // -----------------------------------------------------------------
-        // Second FreezePanes call: freeze the first column
-        // -----------------------------------------------------------------
-        sw.Restart();                                      // Restart timing
-        sheet.FreezePanes(0, 1, 0, 1);                     // Freeze first column
-        sw.Stop();                                         // Stop timing
-        Console.WriteLine($"FreezePanes call 2 elapsed: {sw.ElapsedMilliseconds} ms");
+            // Save the workbook
+            workbook.Save("FreezePanesDemo.xlsx");
+            Console.WriteLine("Workbook saved successfully.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
+        }
+    }
 
-        // -----------------------------------------------------------------
-        // Additional FreezePanes call example: freeze first row and column
-        // -----------------------------------------------------------------
-        sw.Restart();                                      // Restart timing
-        sheet.FreezePanes(1, 1, 1, 1);                     // Freeze first row and column
-        sw.Stop();                                         // Stop timing
-        Console.WriteLine($"FreezePanes call 3 elapsed: {sw.ElapsedMilliseconds} ms");
+    // Measures and logs the time taken to apply FreezePanes
+    static void RecordFreezePanes(Worksheet sheet, int row, int column)
+    {
+        try
+        {
+            Stopwatch sw = Stopwatch.StartNew();
 
-        // Save the workbook to a file
-        workbook.Save("FreezePanesDemo.xlsx");
+            // Freeze rows above 'row' and columns left of 'column'
+            // The overload requires total rows and columns to freeze; using the same values freezes up to the specified cell.
+            sheet.FreezePanes(row, column, row, column);
+
+            sw.Stop();
+
+            Console.WriteLine($"FreezePanes(row:{row}, column:{column}) took {sw.Elapsed.TotalMilliseconds} ms");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"FreezePanes failed for row:{row}, column:{column}. Error: {ex.Message}");
+        }
     }
 }

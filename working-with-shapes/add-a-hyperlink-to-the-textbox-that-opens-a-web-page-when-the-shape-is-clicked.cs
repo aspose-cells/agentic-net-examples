@@ -1,47 +1,49 @@
 // Title: How to add a clickable hyperlink to a textbox shape in an Excel file using Aspose.Cells for .NET (C#)
-// AI Prompts: Create an Excel workbook, insert a textbox shape at row 2 column 2, set its display text, assign a hyperlink to https://www.example.com, and save the file as HyperlinkedTextbox.xlsx using Aspose.Cells in C#. | Update an existing worksheet to add a textbox shape that opens a specified URL when clicked, then persist the changes with Aspose.Cells for .NET. | Write C# code that sets the Hyperlink.Address property of a Shape object to link a textbox shape to an external web page in an Excel workbook.
-// Common Searches: Aspose.Cells C# add hyperlink to textbox shape in Excel workbook | How to make a textbox shape open a web page when clicked using Aspose.Cells .NET | Set shape click action to URL in Aspose.Cells C# example | Create clickable textbox in Excel with Aspose.Cells library
-// Tags: Aspose.Cells add textbox shape hyperlink | C# set shape Hyperlink.Address Aspose.Cells | Excel workbook save with linked shape .NET | Aspose.Cells clickable textbox example | hyperlink assignment to shape Aspose.Cells
+// Common Searches: Aspose.Cells C# add hyperlink to textbox shape in Excel worksheet | set URL for textbox shape click event using Aspose.Cells .NET | create Excel textbox that opens a web page with Aspose.Cells API | assign Hyperlink.Address to shape in Aspose.Cells C# example | add clickable text box to .xlsx using Aspose.Cells for .NET
+// Tags: Aspose.Cells textbox shape hyperlink | C# set shape hyperlink address | Excel worksheet add clickable textbox | Aspose.Cells save workbook with hyperlink | Hyperlink.Address property Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+// The sample creates a new workbook, inserts a textbox shape at a specified cell location, sets its text, assigns a Hyperlink.Address pointing to a web URL, and saves the workbook as an .xlsx file using Aspose.Cells for .NET.
+class Program
 {
-    // Demonstrates creating a workbook, adding a textbox shape to the first worksheet, setting its text, assigning a hyperlink to https://www.example.com via the Hyperlink.Address property, and saving the file as HyperlinkedTextbox.xlsx using Aspose.Cells for .NET.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
-            {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-                // Add a textbox shape (row 2, column 2, offsets 0,0, height 50, width 200)
-                Shape textBox = sheet.Shapes.AddTextBox(2, 2, 0, 0, 50, 200);
+            // Define textbox position and size (row/column indices are zero‑based)
+            int upperLeftRow = 2;
+            int upperLeftColumn = 2;
+            int top = 5;    // Pixels from the top of the cell
+            int left = 5;   // Pixels from the left of the cell
+            int height = 100;
+            int width = 200;
 
-                // Set the displayed text inside the textbox
-                textBox.Text = "Click here to open the web page";
+            // Add a textbox shape to the worksheet
+            Shape textbox = sheet.Shapes.AddTextBox(upperLeftRow, upperLeftColumn, top, left, height, width);
+            textbox.Text = "Click here to visit Aspose";
 
-                // Assign a hyperlink to the textbox shape
-                textBox.Hyperlink.Address = "https://www.example.com";
+            // Set hyperlink for the textbox shape
+            Hyperlink shapeLink = textbox.Hyperlink; // read‑only property returns a Hyperlink object
+            shapeLink.Address = "https://www.aspose.com";
 
-                // Define output file name
-                string outputPath = "HyperlinkedTextbox.xlsx";
-
-                // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            // Save the workbook
+            string outputFile = "HyperlinkTextbox.xlsx";
+            workbook.Save(outputFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputFile)}");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

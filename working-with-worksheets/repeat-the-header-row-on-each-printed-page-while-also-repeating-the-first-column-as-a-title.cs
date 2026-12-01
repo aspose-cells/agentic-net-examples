@@ -1,19 +1,47 @@
-// Title: How to repeat the header row and first column on every printed page using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that sets PrintTitleRows and PrintTitleColumns so the first row and first column repeat on each printed page with Aspose.Cells. | Describe the steps to configure the page setup in Aspose.Cells to make both the header row and leftmost column appear on every printed sheet. | Provide a complete example that loads an existing Excel file, applies print title settings for rows and columns, and saves the workbook using Aspose.Cells for .NET.
-// Common Searches: Aspose.Cells C# repeat first row on each printed page | Set print title column A in Aspose.Cells workbook | Configure page setup print titles for rows and columns in Aspose.Cells .NET | C# code to make header row and first column repeat when printing Excel with Aspose.Cells
-// Tags: Aspose.Cells set PrintTitleRows C# | Aspose.Cells repeat header row print titles | Aspose.Cells PrintTitleColumns configuration | Aspose.Cells page setup repeat first column | C# Aspose.Cells print titles for Excel worksheets
+// Title: Repeat header row and first column on every printed page using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# repeat header row on each printed page | How to set print title columns in Aspose.Cells .NET workbook | Print Excel worksheet with repeated first column as title using Aspose.Cells | Fit worksheet to one page wide while repeating rows and columns with Aspose.Cells | C# Aspose.Cells page setup repeat rows and columns on print
+// Tags: Aspose.Cells PrintTitleRows property C# | Aspose.Cells PrintTitleColumns setting | Aspose.Cells page setup repeat rows columns | Aspose.Cells fit worksheet to one page wide | Aspose.Cells repeat header and first column on print
 
-// Load an existing workbook
-Aspose.Cells.Workbook workbook = new Aspose.Cells.Workbook("input.xlsx");
+using Aspose.Cells;
+using System;
 
-// Access the first worksheet (or any specific worksheet)
-Aspose.Cells.Worksheet sheet = workbook.Worksheets[0];
+// The example creates a workbook, adds header values in the first row and titles in the first column, then uses the PageSetup properties PrintTitleRows = "$1:$1" and PrintTitleColumns = "$A:$A" to repeat the header row and first column on every printed page, fits the sheet to one page wide, and saves the file as RepeatedHeaders.xlsx.
+class Program
+{
+    static void Main()
+    {
+        // Create a new workbook
+        Workbook workbook = new Workbook();
 
-// Repeat the header row (first row) on every printed page
-sheet.PageSetup.PrintTitleRows = "$1:$1";
+        // Access the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
 
-// Repeat the first column as a title on every printed page
-sheet.PageSetup.PrintTitleColumns = "$A:$A";
+        // ----- Populate sample data -----
+        // Header row (will be repeated on each printed page)
+        sheet.Cells["A1"].PutValue("ID");
+        sheet.Cells["B1"].PutValue("Name");
+        sheet.Cells["C1"].PutValue("Score");
 
-// Save the modified workbook
-workbook.Save("output.xlsx");
+        // First column titles (will be repeated on each printed page) and sample data
+        for (int row = 2; row <= 20; row++)
+        {
+            sheet.Cells[row - 1, 0].PutValue("Item " + (row - 1)); // First column title
+            sheet.Cells[row - 1, 1].PutValue("Name " + (row - 1));
+            sheet.Cells[row - 1, 2].PutValue(row * 10);
+        }
+
+        // ----- Set print options -----
+        // Repeat the header row (first row) on every printed page
+        sheet.PageSetup.PrintTitleRows = "$1:$1";
+
+        // Repeat the first column on every printed page
+        sheet.PageSetup.PrintTitleColumns = "$A:$A";
+
+        // Optional: fit the sheet to one page wide, height can span multiple pages
+        sheet.PageSetup.FitToPagesWide = 1;
+        sheet.PageSetup.FitToPagesTall = 0;
+
+        // Save the workbook
+        workbook.Save("RepeatedHeaders.xlsx", SaveFormat.Xlsx);
+    }
+}

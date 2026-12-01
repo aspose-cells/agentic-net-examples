@@ -1,58 +1,19 @@
-// Title: Remove empty rows from the first worksheet of an Excel workbook using Aspose.Cells for .NET with DeleteOptions (UpdateReference = false)
-// Common Searches: C# Aspose.Cells delete blank rows without updating formulas | How to use DeleteOptions.UpdateReference false to remove empty rows in .NET | Aspose.Cells DeleteBlankRows on first worksheet example | Remove empty rows from Excel file using Aspose.Cells API | Delete blank rows in a workbook while preserving cell references in C#
-// Tags: Aspose.Cells DeleteBlankRows API | DeleteOptions UpdateReference false .NET | remove empty rows first worksheet Excel | C# Excel blank row deletion Aspose | Excel workbook row cleanup Aspose.Cells
+// Title: Delete blank rows from the first worksheet in an Excel workbook using Aspose.Cells for .NET with default DeleteOptions and no formula reference updates
+// Common Searches: Aspose.Cells C# delete blank rows without updating formula references | How to use DeleteOptions to remove empty rows from the first sheet in .NET | DeleteBlankRows default settings keep cell references unchanged Aspose.Cells | Remove empty rows from worksheet while preserving formulas using Aspose.Cells | C# code to delete blank rows in Excel file without affecting formulas
+// Tags: Aspose.Cells DeleteBlankRows with DeleteOptions | delete blank rows default DeleteOptions | disable formula reference update Aspose.Cells | first worksheet blank row removal C# | Excel workbook blank row deletion Aspose.Cells
 
-using System;
-using System.IO;
-using Aspose.Cells;
+// Load an existing workbook (replace with your file path)
+var workbook = new Aspose.Cells.Workbook("input.xlsx");
 
-// The sample loads an existing Excel file (or creates a new workbook if the file is missing), accesses the first worksheet, and deletes all blank rows using Cells.DeleteBlankRows with DeleteOptions that have UpdateReference set to false, then saves the workbook, handling both Aspose.Cells‑specific and general exceptions.
-class Program
-{
-    static void Main()
-    {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+// Access the first worksheet (index 0)
+var worksheet = workbook.Worksheets[0];
 
-        Workbook workbook = null;
+// Create DeleteOptions with default settings and disable reference updating
+var deleteOptions = new Aspose.Cells.DeleteOptions();
+deleteOptions.UpdateReference = false;   // Do not adjust formulas/references after deletion
 
-        try
-        {
-            // Verify that the input file exists before attempting to load it
-            if (File.Exists(inputPath))
-            {
-                // Load the workbook; if it is password‑protected, an exception will be thrown
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                // Create a new workbook with a default worksheet
-                workbook = new Workbook();
-                workbook.Worksheets[0].Name = "Sheet1";
-            }
+// Delete all blank rows on the worksheet using the specified options
+worksheet.Cells.DeleteBlankRows(deleteOptions);
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Delete blank rows without updating references
-            DeleteOptions options = new DeleteOptions
-            {
-                UpdateReference = false
-            };
-            sheet.Cells.DeleteBlankRows(options);
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (CellsException ex)
-        {
-            // Handle Aspose.Cells specific errors (e.g., password‑protected files)
-            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
-}
+// Save the modified workbook (replace with desired output path)
+workbook.Save("output.xlsx");

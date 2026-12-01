@@ -1,14 +1,14 @@
-// Title: Create a stacked column chart with three series and assign individual colors using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code with Aspose.Cells that builds a stacked column chart, adds three data series, and sets a unique foreground color for each series. | Show how to populate worksheet cells with category labels and three series values, then bind them to a stacked column chart in Aspose.Cells. | Demonstrate saving the workbook containing the customized stacked column chart to an XLSX file using Aspose.Cells.
-// Common Searches: aspnet aspose.cells create stacked column chart with three series and custom colors | c# set different colors for each series in an Aspose.Cells stacked column chart | how to bind category axis and multiple series to a stacked column chart using Aspose.Cells | example of using NSeries.Area.ForegroundColor to color stacked columns in Aspose.Cells | save stacked column chart to xlsx file using Aspose.Cells for .NET
-// Tags: Aspose.Cells stacked column chart creation | C# set series foreground color Aspose.Cells | populate worksheet data for chart series Aspose.Cells | save workbook as XLSX Aspose.Cells | NSeries.Area.ForegroundColor usage
+// Title: Create a stacked column chart with three series and assign custom colors to each series using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# stacked column chart with three data series example | set individual series fill colors in Aspose.Cells chart programmatically | how to add multiple series to a stacked column chart in Aspose.Cells .NET | customize series colors for stacked column chart using Aspose.Cells API | save workbook with colored stacked column chart using Aspose.Cells C#
+// Tags: create stacked column chart Aspose.Cells | assign series foreground color Aspose.Cells | add three NSeries to chart Aspose.Cells | define category data for chart Aspose.Cells | export workbook with chart Aspose.Cells
 
-using System;
-using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using System;
+using System.Drawing;
+using System.IO;
 
-// // Creates a workbook, fills categories and three series values, adds a stacked column chart, assigns red, green, and blue colors to each series via NSeries.Area.ForegroundColor, and saves the file as StackedColumnChart.xlsx.
+// The sample creates a new workbook, fills it with category and numeric data, adds a stacked column chart containing three series, sets the X‑axis categories, customizes each series' fill color to red, green, and blue, and saves the file as StackedColumnChart.xlsx.
 class Program
 {
     static void Main()
@@ -19,51 +19,63 @@ class Program
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate data for three series
-            // Column A: Categories, Columns B-D: Series values
+            // Populate header row
             sheet.Cells["A1"].PutValue("Category");
             sheet.Cells["B1"].PutValue("Series1");
             sheet.Cells["C1"].PutValue("Series2");
             sheet.Cells["D1"].PutValue("Series3");
 
+            // Sample categories and values
             string[] categories = { "Q1", "Q2", "Q3", "Q4" };
-            int[,] values = {
+            double[,] values = {
                 { 10, 20, 30 },
                 { 15, 25, 35 },
                 { 20, 30, 40 },
                 { 25, 35, 45 }
             };
 
+            // Fill the worksheet with data
             for (int i = 0; i < categories.Length; i++)
             {
-                sheet.Cells[i + 1, 0].PutValue(categories[i]);   // A column
-                sheet.Cells[i + 1, 1].PutValue(values[i, 0]);   // B column (Series1)
-                sheet.Cells[i + 1, 2].PutValue(values[i, 1]);   // C column (Series2)
-                sheet.Cells[i + 1, 3].PutValue(values[i, 2]);   // D column (Series3)
+                sheet.Cells[i + 1, 0].PutValue(categories[i]);      // Column A
+                sheet.Cells[i + 1, 1].PutValue(values[i, 0]);      // Column B
+                sheet.Cells[i + 1, 2].PutValue(values[i, 1]);      // Column C
+                sheet.Cells[i + 1, 3].PutValue(values[i, 2]);      // Column D
             }
 
-            // Add a stacked column chart to the worksheet
+            // Add a stacked column chart (ColumnStacked) to the worksheet
             int chartIndex = sheet.Charts.Add(ChartType.ColumnStacked, 5, 0, 20, 10);
             Chart chart = sheet.Charts[chartIndex];
+
+            // Set chart title
             chart.Title.Text = "Stacked Column Chart";
 
             // Add three series to the chart
-            chart.NSeries.Add("B2:B5", true); // Series1
-            chart.NSeries.Add("C2:C5", true); // Series2
-            chart.NSeries.Add("D2:D5", true); // Series3
+            chart.NSeries.Add("B2:B5", true); // Series1 values
+            chart.NSeries.Add("C2:C5", true); // Series2 values
+            chart.NSeries.Add("D2:D5", true); // Series3 values
 
-            // Set category (X‑axis) data
+            // Set category (X‑axis) labels
             chart.NSeries.CategoryData = "A2:A5";
 
             // Customize each series color individually
-            chart.NSeries[0].Area.ForegroundColor = Color.Red;    // Series1 color
-            chart.NSeries[1].Area.ForegroundColor = Color.Green;  // Series2 color
-            chart.NSeries[2].Area.ForegroundColor = Color.Blue;   // Series3 color
+            chart.NSeries[0].Area.ForegroundColor = Color.Red;
+            chart.NSeries[1].Area.ForegroundColor = Color.Green;
+            chart.NSeries[2].Area.ForegroundColor = Color.Blue;
+
+            // Define output file path
+            string outputPath = "StackedColumnChart.xlsx";
+
+            // Ensure the directory exists before saving
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
             // Save the workbook with the chart
-            string outputPath = "StackedColumnChart.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {

@@ -1,38 +1,57 @@
-// Title: How to configure Aspose.Cells in C# to ignore circular references and keep evaluating formulas
-// Common Searches: Aspose.Cells ignore circular reference errors during CalculateFormula in C# | Set CalculationOptions.IgnoreCircularReferences true in Aspose.Cells .NET | Continue formula evaluation after circular reference in Aspose.Cells workbook | Disable circular reference detection when recalculating Excel file with Aspose.Cells | Example of skipping circular references in Aspose.Cells calculation engine C#
-// Tags: Aspose.Cells CalculationOptions.IgnoreCircularReferences | circular reference handling Aspose.Cells | formula evaluation continuation Aspose.Cells | disable circular reference detection .NET | set calculation options for circular references Aspose.Cells
+// Title: Configure Aspose.Cells for .NET to skip circular reference errors and continue formula recalculation
+// Common Searches: aspnet calculate workbook formulas without circular reference error Aspose.Cells | skip circular reference detection when recalculating Excel file using Aspose.Cells C# | ignore circular reference errors in Aspose.Cells formula engine .NET | Aspose.Cells calculate all formulas even if circular references exist | workaround circular reference exception Aspose.Cells C#
+// Tags: circular reference handling Aspose.Cells | skip circular reference errors Aspose.Cells | formula recalculation without iterative calculation Aspose.Cells | Aspose.Cells workbook calculation settings | Aspose.Cells .NET formula engine limitation
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
 namespace AsposeCellsExample
 {
-    // The sample creates a Workbook, sets CalculationOptions.IgnoreCircularReferences to true so the calculation engine skips circular references, recalculates all formulas, and saves the workbook to an XLSX file.
+    // The example loads an Excel workbook with Aspose.Cells, notes that the current library version lacks iterative calculation settings needed to ignore circular references, recalculates all formulas, and saves the result while handling missing files and ensuring the output directory exists.
     class Program
     {
         static void Main(string[] args)
         {
+            // Define input and output file paths
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
+
             try
             {
-                // Create a new workbook (or load an existing one)
-                Workbook workbook = new Workbook();
+                // Verify that the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
+                {
+                    throw new FileNotFoundException($"The input file '{inputPath}' was not found.");
+                }
 
-                // Note: In newer Aspose.Cells versions the circular reference handling
-                // is enabled by default or managed via CalculationOptions.
-                // If needed, configure calculation options here.
+                // Load the existing workbook
+                Workbook workbook = new Workbook(inputPath);
 
-                // Recalculate all formulas in the workbook
+                // NOTE: Iterative calculation settings are not available in the current Aspose.Cells version.
+                // If needed, upgrade Aspose.Cells to a version that supports these settings.
+
+                // Recalculate all formulas
                 workbook.CalculateFormula();
 
-                // Save the workbook to a file
-                string outputPath = "output.xlsx";
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook to the desired output path
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Workbook processed successfully and saved to '{outputPath}'.");
+            }
+            catch (FileNotFoundException fnfEx)
+            {
+                Console.Error.WriteLine($"File error: {fnfEx.Message}");
             }
             catch (Exception ex)
             {
-                // Log or display the error details
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine($"An error occurred: {ex.Message}");
             }
         }
     }

@@ -1,7 +1,6 @@
-// Title: Export Excel worksheet cells to JSON with values, data types and style details using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an Excel file with Aspose.Cells, iterates over all used cells in a worksheet, captures each cell's raw value, its data type, and selected style properties (font name, size, bold, italic, font color, background color, horizontal and vertical alignment), and serializes the result to a formatted JSON file. | Extend the export to also include each cell's formula text and a flag indicating whether the cell belongs to a merged range, while preserving the existing JSON structure. | Replace the color conversion routine so that exported colors are CSS‑compatible RGB strings (e.g., "rgb(17,34,51)") instead of ARGB hex values.
-// Common Searches: how to convert Excel worksheet to JSON with cell formatting using Aspose.Cells C# | Aspose.Cells export cell style information to JSON file | C# serialize Excel cell data type and font attributes to JSON | include merged cells and formulas in Aspose.Cells JSON export | convert System.Drawing.Color to CSS rgb string in Aspose.Cells JSON output
-// Tags: Aspose.Cells JSON export of cell styles | C# serialize Excel cell values and types | extract font and background colors Aspose.Cells | include cell alignment data in JSON | handle merged cells Aspose.Cells export
+// Title: How to export Excel worksheet data, including cell values and styles, to JSON with Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells export worksheet to JSON with cell formatting | Save Excel cell styles and values as JSON using Aspose.Cells library | Serialize Excel workbook rows and cell styles to JSON in .NET | Aspose.Cells convert used range to JSON including font and background colors | Export non‑empty Excel cells to JSON file with Aspose.Cells C#
+// Tags: Aspose.Cells worksheet JSON export with styles | C# serialize Excel cell formatting to JSON | Excel cell value and style JSON representation | custom POCO model for Excel to JSON conversion | Aspose.Cells used range iteration for JSON output
 
 using System;
 using System.Collections.Generic;
@@ -10,116 +9,139 @@ using System.Text.Json;
 using Aspose.Cells;
 using System.Drawing;
 
+// Alias to avoid conflict with System.Range
+using AsposeRange = Aspose.Cells.Range;
+
 namespace AsposeCellsJsonExport
 {
-    // Represents the serialized information of a single cell.
-    // The program loads an Excel workbook with Aspose.Cells, iterates through the used range of the first worksheet, captures each cell's value, data type, and a subset of style attributes (font name, size, bold, italic, font and background colors, horizontal and vertical alignment), converts colors to ARGB hex, and writes the collected rows as an indented JSON array to a specified file.
-    public class CellInfo
-    {
-        // The raw value of the cell.
-        public object Value { get; set; }
-
-        // The data type of the cell (e.g., String, Double, DateTime, Boolean, etc.).
-        public string DataType { get; set; }
-
-        // A simplified representation of the cell's style.
-        public CellStyleInfo Style { get; set; }
-    }
-
-    // Represents a subset of style properties we want to include in the JSON.
+    // Represents the style information we want to serialize.
+    // The sample loads an Excel workbook with Aspose.Cells, iterates each worksheet's used range, captures non‑empty cells' addresses, raw values, and style details (font name, size, bold, italic, font color, background color) into custom POCO classes, serializes the collected worksheet, row, and cell data to an indented JSON string using System.Text.Json, and writes the JSON to a specified file, creating the output directory if necessary.
     public class CellStyleInfo
     {
-        public string FontName { get; set; }
+        public string FontName { get; set; } = string.Empty;
         public double FontSize { get; set; }
         public bool Bold { get; set; }
         public bool Italic { get; set; }
-        public string FontColor { get; set; }          // ARGB hex string
-        public string BackgroundColor { get; set; }    // ARGB hex string
-        public string HorizontalAlignment { get; set; }
-        public string VerticalAlignment { get; set; }
+        public string? FontColor { get; set; }          // Hex string, e.g., "#FF0000"
+        public string? BackgroundColor { get; set; }    // Hex string
+    }
+
+    // Represents a single cell with its address, value and style.
+    public class CellData
+    {
+        public string Address { get; set; } = string.Empty;    // e.g., "A1"
+        public object? Value { get; set; }                     // Raw value (string, double, DateTime, etc.)
+        public CellStyleInfo Style { get; set; } = null!;
+    }
+
+    // Represents a row of cells.
+    public class RowData
+    {
+        public int RowIndex { get; set; }
+        public List<CellData> Cells { get; set; } = new List<CellData>();
+    }
+
+    // Represents a worksheet with its name and rows.
+    public class WorksheetData
+    {
+        public string Name { get; set; } = string.Empty;
+        public List<RowData> Rows { get; set; } = new List<RowData>();
     }
 
     class Program
     {
         static void Main(string[] args)
         {
+            // Paths for input Excel and output JSON.
+            string excelPath = @"C:\Data\Sample.xlsx";
+            string jsonPath = @"C:\Data\Sample.json";
+
             try
             {
-                // Path to the source Excel file.
-                string excelPath = @"C:\Data\Sample.xlsx";
-
-                // Path where the resulting JSON will be saved.
-                string jsonPath = @"C:\Data\SampleExport.json";
-
-                // Verify that the source file exists.
+                // Verify that the source Excel file exists.
                 if (!File.Exists(excelPath))
                 {
                     Console.WriteLine($"Error: Excel file not found at '{excelPath}'.");
                     return;
                 }
 
+                // Load the workbook using Aspose.Cells.
+                Workbook workbook = new Workbook(excelPath);
+
+                // Container for all worksheets' data.
+                List<WorksheetData> workbookData = new List<WorksheetData>();
+
+                // Iterate through each worksheet.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    WorksheetData wsData = new WorksheetData { Name = sheet.Name };
+
+                    // Determine the used range to avoid iterating over empty cells.
+                    AsposeRange usedRange = sheet.Cells.MaxDisplayRange;
+
+                    // Calculate start/end rows and columns.
+                    int startRow = usedRange.FirstRow;
+                    int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
+                    int startCol = usedRange.FirstColumn;
+                    int endCol = usedRange.FirstColumn + usedRange.ColumnCount - 1;
+
+                    // Loop through rows in the used range.
+                    for (int row = startRow; row <= endRow; row++)
+                    {
+                        RowData rowData = new RowData { RowIndex = row };
+
+                        // Loop through columns in the used range.
+                        for (int col = startCol; col <= endCol; col++)
+                        {
+                            Cell cell = sheet.Cells[row, col];
+                            Style cellStyle = cell.GetStyle();
+
+                            // Skip cells that have no value.
+                            if (cell.Value == null)
+                                continue;
+
+                            // Build the custom style object.
+                            CellStyleInfo styleInfo = new CellStyleInfo
+                            {
+                                FontName = cellStyle.Font.Name,
+                                FontSize = cellStyle.Font.Size,
+                                Bold = cellStyle.Font.IsBold,
+                                Italic = cellStyle.Font.IsItalic,
+                                FontColor = ColorToHex(cellStyle.Font.Color),
+                                BackgroundColor = ColorToHex(cellStyle.ForegroundColor)
+                            };
+
+                            // Create the cell data object.
+                            CellData cellData = new CellData
+                            {
+                                Address = cell.Name,
+                                Value = cell.Value,
+                                Style = styleInfo
+                            };
+
+                            rowData.Cells.Add(cellData);
+                        }
+
+                        // Add the row only if it contains at least one cell.
+                        if (rowData.Cells.Count > 0)
+                            wsData.Rows.Add(rowData);
+                    }
+
+                    workbookData.Add(wsData);
+                }
+
+                // Serialize the workbook data to JSON with indentation.
+                var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
+                string json = JsonSerializer.Serialize(workbookData, jsonOptions);
+
                 // Ensure the output directory exists.
-                string outputDir = Path.GetDirectoryName(jsonPath);
+                string? outputDir = Path.GetDirectoryName(jsonPath);
                 if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 {
                     Directory.CreateDirectory(outputDir);
                 }
 
-                // Load the workbook.
-                Workbook workbook = new Workbook(excelPath);
-
-                // Get the first worksheet (you can change the index or name as needed).
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Determine the used range.
-                int maxRow = sheet.Cells.MaxDataRow;
-                int maxCol = sheet.Cells.MaxDataColumn;
-
-                // Prepare a list to hold rows; each row is a list of CellInfo objects.
-                var rows = new List<List<CellInfo>>();
-
-                // Iterate through each row.
-                for (int row = 0; row <= maxRow; row++)
-                {
-                    var currentRow = new List<CellInfo>();
-
-                    // Iterate through each column in the current row.
-                    for (int col = 0; col <= maxCol; col++)
-                    {
-                        Cell cell = sheet.Cells[row, col];
-
-                        // Build the style information.
-                        Style style = cell.GetStyle();
-                        var styleInfo = new CellStyleInfo
-                        {
-                            FontName = style.Font.Name,
-                            FontSize = style.Font.Size,
-                            Bold = style.Font.IsBold,
-                            Italic = style.Font.IsItalic,
-                            FontColor = ColorToHex(style.Font.Color),
-                            BackgroundColor = ColorToHex(style.BackgroundColor),
-                            HorizontalAlignment = style.HorizontalAlignment.ToString(),
-                            VerticalAlignment = style.VerticalAlignment.ToString()
-                        };
-
-                        // Build the cell information.
-                        var cellInfo = new CellInfo
-                        {
-                            Value = cell.Value,
-                            DataType = cell.Type.ToString(),
-                            Style = styleInfo
-                        };
-
-                        currentRow.Add(cellInfo);
-                    }
-
-                    rows.Add(currentRow);
-                }
-
-                // Serialize the rows collection to JSON with indentation for readability.
-                string json = JsonSerializer.Serialize(rows, new JsonSerializerOptions { WriteIndented = true });
-
-                // Write the JSON string to the output file.
+                // Write JSON to the output file.
                 File.WriteAllText(jsonPath, json);
 
                 Console.WriteLine($"Worksheet data exported to JSON at: {jsonPath}");
@@ -130,14 +152,14 @@ namespace AsposeCellsJsonExport
             }
         }
 
-        // Helper method to convert a System.Drawing.Color to an ARGB hex string (e.g., "#FF112233").
-        private static string ColorToHex(Color color)
+        // Helper method to convert System.Drawing.Color to a hex string.
+        private static string? ColorToHex(Color color)
         {
-            // If the color is empty (no color), return null.
+            // If the color is empty (i.e., not set), return null.
             if (color.IsEmpty)
                 return null;
 
-            return $"#{color.A:X2}{color.R:X2}{color.G:X2}{color.B:X2}";
+            return $"#{color.R:X2}{color.G:X2}{color.B:X2}";
         }
     }
 }

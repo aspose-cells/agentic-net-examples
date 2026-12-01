@@ -1,59 +1,49 @@
-// Title: Export Excel to HTML with German locale number formatting using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an .xlsx file, sets Workbook.Settings.CultureInfo to a specified locale (e.g., de-DE), applies a custom numeric format to a defined cell range, and saves the workbook as HTML with images embedded as Base64 using Aspose.Cells. | Adapt the example to export only the active worksheet to HTML while keeping the workbook's culture‑specific number separators and embedding images as Base64. | Create a reusable C# method ExportToHtml(inputPath, outputPath, cultureCode, numberFormat) that applies the given culture and numeric format to the workbook and writes an HTML file using Aspose.Cells HtmlSaveOptions.
-// Common Searches: how to export Excel to HTML with German number formatting using Aspose.Cells .NET | Aspose.Cells set workbook culture info before HTML conversion C# | apply custom numeric format to a range and export to HTML with embedded images Aspose.Cells | export entire workbook to HTML preserving locale specific separators Aspose.Cells | C# Aspose.Cells HtmlSaveOptions culture-specific formatting example
-// Tags: Aspose.Cells HTML export with culture-specific formatting | C# set workbook CultureInfo Aspose.Cells | custom numeric format range Aspose.Cells | embed images Base64 HTML Aspose.Cells | German locale number separators Aspose.Cells
+// Title: Export an Excel workbook to HTML with French (fr-FR) number formatting using Aspose.Cells for .NET
+// Common Searches: c# aspnet export excel to html with fr-fr number format using aspose.cells | set workbook cultureinfo before saving as html in aspose.cells | asp.net generate html from xlsx preserving locale specific numeric formatting | aspose.cells htmlsaveoptions exportgridlines french number formatting | convert excel to html with locale specific formatting asp.net core
+// Tags: Aspose.Cells HTML export CultureInfo | C# set workbook culture for numeric formatting | HtmlSaveOptions ExportGridLines | locale-specific number formatting in HTML | French fr-FR number format with Aspose.Cells
 
+using Aspose.Cells;
 using System;
 using System.Globalization;
 using System.IO;
-using Aspose.Cells;
-using Aspose.Cells.Rendering;
 
-// // Loads InputWorkbook.xlsx, sets workbook culture to German (de-DE), applies custom number format "#,##0.00" to cells A1:A10, and saves the workbook as OutputWorkbook.html with images embedded as Base64 via HtmlSaveOptions.
+// The example loads or creates an Excel workbook, assigns a French (fr-FR) CultureInfo to the workbook settings, configures HtmlSaveOptions to include grid lines, and saves the workbook as an HTML file, ensuring that numeric values are rendered using the specified locale's formatting.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.html";
+
         try
         {
-            const string inputPath = "InputWorkbook.xlsx";
-            const string outputPath = "OutputWorkbook.html";
-
-            // Verify that the input workbook exists to avoid FileNotFoundException
+            // Ensure the input file exists; create a simple workbook if it does not.
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
+                var tempWb = new Workbook();
+                var sheet = tempWb.Worksheets[0];
+                sheet.Cells["A1"].PutValue(1234.56); // sample numeric value
+                tempWb.Save(inputPath);
             }
 
-            // Load the existing Excel workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Load the Excel workbook
+            var workbook = new Workbook(inputPath);
 
-            // Set the workbook culture to the desired locale (e.g., German - Germany)
-            workbook.Settings.CultureInfo = new CultureInfo("de-DE");
+            // Set the workbook's culture to the desired locale (e.g., French - France)
+            workbook.Settings.CultureInfo = new CultureInfo("fr-FR");
 
-            // Apply a custom number format to the range A1:A10 on the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-            Style style = workbook.CreateStyle();
-            style.Custom = "#,##0.00"; // Separator follows the workbook culture
-            StyleFlag flag = new StyleFlag { NumberFormat = true };
-            sheet.Cells.CreateRange("A1:A10").ApplyStyle(style, flag);
-
-            // Configure HTML save options
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+            // Configure HTML save options (grid lines optional)
+            var htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
             {
-                ExportActiveWorksheetOnly = false,   // Export the whole workbook
-                ExportImagesAsBase64 = true          // Embed images as Base64 strings
-                // Note: ExportCultureInfo and ExportEmbeddedCss are not available in the current API version
+                ExportGridLines = true
             };
 
-            // Save the workbook as an HTML file
+            // Export the workbook to HTML with locale‑specific number formatting
             workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully saved as HTML to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

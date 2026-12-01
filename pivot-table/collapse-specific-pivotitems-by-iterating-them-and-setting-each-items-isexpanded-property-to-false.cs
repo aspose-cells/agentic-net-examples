@@ -1,87 +1,95 @@
-// Title: Collapse all PivotItems in an Excel PivotTable using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# collapse all pivot items in a pivot table | set PivotItem IsVisible false for all rows and columns using Aspose.Cells | programmatically hide pivot field items in Excel with Aspose.Cells .NET | iterate PivotFields to collapse items in an existing workbook using C# | how to collapse pivot table rows and columns via Aspose.Cells API
-// Tags: collapse pivot table items Aspose.Cells | set PivotItem IsVisible false C# | hide pivot field items programmatically | modify Excel pivot table visibility .NET | iterate PivotFields Aspose.Cells
+// Title: Collapse all row field PivotItems in an Excel PivotTable using Aspose.Cells for .NET (C#)
+// Common Searches: how to collapse all pivot items in an Excel pivot table with Aspose.Cells C# | Aspose.Cells C# code to hide detail rows of each PivotItem | programmatically refresh and recalculate a pivot table after collapsing items using Aspose.Cells | saving a modified workbook after pivot table changes in .NET | example of iterating pivot row fields and collapsing items with Aspose.Cells
+// Tags: collapse pivot items Aspose.Cells | set IsDetailHidden Aspose.Cells | iterate pivot row fields Aspose.Cells | refresh pivot cache Aspose.Cells | save workbook as xlsx Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-namespace AsposeCellsPivotCollapse
+namespace CollapsePivotItemsDemo
 {
-    // The example loads an existing workbook, iterates through each PivotTable on the first worksheet, loops over all row and column PivotFields, and uses a dynamic cast to set each PivotItem's IsVisible property to false, collapsing the items, then saves the modified workbook.
+    // The sample loads an existing Excel workbook, locates the first pivot table, iterates through each row field and its PivotItems, sets the IsDetailHidden flag to true to collapse every item, refreshes and recalculates the pivot table, and saves the updated workbook as a new XLSX file.
     class Program
     {
         static void Main(string[] args)
         {
+            // Paths to the input and output Excel files.
+            // Adjust these paths as needed for your environment.
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
+
             try
             {
-                const string inputPath = "Input.xlsx";
-                const string outputPath = "Output.xlsx";
-
-                // Verify that the input workbook exists
+                // Verify that the input file exists to avoid FileNotFoundException.
                 if (!File.Exists(inputPath))
                 {
-                    Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                    Console.WriteLine($"Input file not found: {inputPath}");
                     return;
                 }
 
-                // Load the existing workbook
+                // Load the workbook that contains the pivot table.
                 Workbook workbook = new Workbook(inputPath);
 
-                // Get the first worksheet (adjust index if needed)
-                Worksheet sheet = workbook.Worksheets[0];
+                // Assume the pivot table is on the first worksheet.
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                // Access the collection of pivot tables on the worksheet
-                PivotTableCollection pivotTables = sheet.PivotTables;
-
-                // Iterate through each pivot table
-                foreach (PivotTable pivotTable in pivotTables)
+                // Ensure that the worksheet actually contains at least one pivot table.
+                if (worksheet.PivotTables.Count == 0)
                 {
-                    // Collapse items in row fields
-                    foreach (PivotField rowField in pivotTable.RowFields)
-                    {
-                        foreach (PivotItem item in rowField.PivotItems)
-                        {
-                            try
-                            {
-                                // Use dynamic to set IsVisible at runtime (avoids compile‑time binding issues)
-                                dynamic dynItem = item;
-                                dynItem.IsVisible = false;
-                            }
-                            catch (Exception ex)
-                            {
-                                Console.WriteLine($"Warning: Unable to hide row item '{item.Name}'. {ex.Message}");
-                            }
-                        }
-                    }
+                    Console.WriteLine("No pivot tables found on the first worksheet.");
+                    return;
+                }
 
-                    // Collapse items in column fields (optional)
-                    foreach (PivotField columnField in pivotTable.ColumnFields)
+                // Get the first pivot table (you can modify this to target a specific pivot table by name or index).
+                PivotTable pivotTable = worksheet.PivotTables[0];
+
+                // Iterate through all row fields of the pivot table.
+                foreach (PivotField rowField in pivotTable.RowFields)
+                {
+                    // Iterate through each pivot item in the current row field.
+                    foreach (PivotItem item in rowField.PivotItems)
                     {
-                        foreach (PivotItem item in columnField.PivotItems)
+                        try
                         {
-                            try
-                            {
-                                dynamic dynItem = item;
-                                dynItem.IsVisible = false;
-                            }
-                            catch (Exception ex)
-                            {
-                                Console.WriteLine($"Warning: Unable to hide column item '{item.Name}'. {ex.Message}");
-                            }
+                            // Collapse the item by hiding its detail rows.
+                            item.IsDetailHidden = true;
+                            Console.WriteLine($"Collapsed PivotItem: {item.Name}");
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Failed to collapse item '{item.Name}': {ex.Message}");
                         }
                     }
                 }
 
-                // Save the modified workbook
-                workbook.Save(outputPath);
+                // Refresh the pivot cache and recalculate the pivot table.
+                try
+                {
+                    pivotTable.RefreshData();   // Correct method to refresh pivot data.
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error refreshing pivot data: {ex.Message}");
+                }
+
+                try
+                {
+                    pivotTable.CalculateData();
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error calculating pivot data: {ex.Message}");
+                }
+
+                // Save the modified workbook.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
                 Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                // Log any unexpected errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

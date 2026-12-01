@@ -1,80 +1,77 @@
-// Title: Rename Excel named ranges containing 'Old' to 'New' and recalculate dependent formulas using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# rename all named ranges that include a specific substring | How to replace part of a named range name and keep formula references in .NET | Bulk rename Excel named ranges with Aspose.Cells and ensure unique names | Recalculate formulas after renaming named ranges using Aspose.Cells C# | Programmatically update named ranges and recalculate dependent formulas in an Excel workbook
-// Tags: rename named ranges Aspose.Cells | replace substring in named range C# | recalculate formulas after renaming Aspose.Cells | ensure unique named range names Aspose.Cells | load and save workbook Aspose.Cells
+// Title: How to rename Excel named ranges that include "Old" to "New" and refresh dependent formulas using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells rename named range containing specific text | replace substring in Excel named range and recalculate formulas with Aspose.Cells | programmatically update named ranges and recalculate workbook formulas in .NET | avoid duplicate named range when renaming using Aspose.Cells | iterate named range collection backwards Aspose.Cells C#
+// Tags: rename named ranges Aspose.Cells C# | replace substring in Excel named range | recalculate workbook formulas Aspose.Cells | prevent duplicate named range Aspose.Cells | iterate named range collection backward
 
-using Aspose.Cells;
 using System;
-using System.Collections.Generic;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel workbook, finds all named ranges whose names contain "Old", renames each to replace "Old" with "New" while guaranteeing unique names, recalculates all formulas that depend on those ranges, and saves the modified workbook.
+// The example loads an Excel workbook, iterates the named‑range collection in reverse, renames any range whose name contains "Old" by replacing it with "New" (skipping the rename if the new name already exists), recalculates all formulas to reflect the changes, and saves the updated file.
 class Program
 {
     static void Main()
     {
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
 
         try
         {
-            // Verify input file exists
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load workbook (provide password via LoadOptions if required)
-            LoadOptions loadOptions = new LoadOptions();
-            // loadOptions.Password = "yourPassword"; // uncomment and set if needed
-            Workbook workbook = new Workbook(inputPath, loadOptions);
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Collect named ranges containing "Old"
-            List<Name> namesToRename = new List<Name>();
-            foreach (Name name in workbook.Worksheets.Names)
+            // Access the collection of named ranges
+            NameCollection namedRanges = workbook.Worksheets.Names;
+
+            // Iterate backwards to safely rename items
+            for (int i = namedRanges.Count - 1; i >= 0; i--)
             {
-                if (!string.IsNullOrEmpty(name.Text) && name.Text.Contains("Old"))
-                {
-                    namesToRename.Add(name);
-                }
-            }
+                // Retrieve the named range object
+                Name namedRange = namedRanges[i];
 
-            // Rename each collected named range, ensuring uniqueness
-            foreach (Name name in namesToRename)
-            {
-                string newName = name.Text.Replace("Old", "New");
+                // Get the current name of the range
+                string currentName = namedRange.Text;
 
-                if (workbook.Worksheets.Names[newName] == null)
+                // Check if the name contains the substring "Old"
+                if (!string.IsNullOrEmpty(currentName) && currentName.Contains("Old"))
                 {
-                    name.Text = newName;
-                }
-                else
-                {
-                    int suffix = 1;
-                    string uniqueName = newName;
-                    while (workbook.Worksheets.Names[uniqueName] != null)
+                    // Create the new name by replacing "Old" with "New"
+                    string newName = currentName.Replace("Old", "New");
+
+                    // Ensure the new name does not already exist to avoid duplicates
+                    if (namedRanges[newName] == null)
                     {
-                        uniqueName = $"{newName}_{suffix}";
-                        suffix++;
+                        // Rename the named range
+                        namedRange.Text = newName;
                     }
-                    name.Text = uniqueName;
+                    // else: conflict – skip renaming
                 }
             }
 
-            // Recalculate formulas that depend on renamed ranges
+            // Recalculate all formulas that may depend on the renamed ranges
             workbook.CalculateFormula();
 
-            // Save the updated workbook
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (CellsException ex)
-        {
-            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            // Catch any unexpected errors and display a message
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

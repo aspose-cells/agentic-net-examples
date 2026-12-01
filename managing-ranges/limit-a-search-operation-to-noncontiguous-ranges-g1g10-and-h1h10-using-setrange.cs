@@ -1,73 +1,84 @@
-// Title: How to search for a value in non‑contiguous ranges G1:G10 and H1:H10 using Aspose.Cells FindOptions SetRange in C#
-// Common Searches: Aspose.Cells FindOptions SetRange example for searching multiple separate ranges in C# | C# code to locate a cell value only within G1:G10 and H1:H10 with Aspose.Cells | How to limit Aspose.Cells Find method to specific cell areas like column G and column H | Search Excel workbook for a string in two non‑adjacent columns using Aspose.Cells C# | Find value in non‑contiguous ranges using Aspose.Cells Find with SetRange
-// Tags: Aspose.Cells FindOptions SetRange C# | search non‑contiguous cell ranges Aspose.Cells | limit Find to specific columns G H Aspose.Cells | C# Excel find value across multiple ranges | Aspose.Cells find across separate cell areas
+// Title: How to limit Aspose.Cells Find to non‑contiguous ranges G1:G10 and H1:H10 using FindOptions.SetRange in C#
+// Common Searches: Aspose.Cells FindOptions SetRange example for searching G1:G10 and H1:H10 in C# | search specific columns G and H only with Aspose.Cells Find method | limit Excel cell search to multiple non‑adjacent ranges using Aspose.Cells C# | C# code to find a value in non‑contiguous ranges with Aspose.Cells FindOptions | Aspose.Cells Find method with CellArea for non‑contiguous ranges
+// Tags: FindOptions SetRange non‑contiguous ranges | CellArea range definition G1:G10 H1:H10 | search specific columns G H Aspose.Cells | C# Aspose.Cells limited Find scope | Excel workbook search limited to selected cell areas
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example creates a workbook, fills columns G and H (rows 1‑10) with data, places the string "Target" in G5, and demonstrates how to use FindOptions with SetRange to search for "Target" first in the G1:G10 range and then in the H1:H10 range. It outputs the address of the found cell and saves the workbook as SearchResult.xlsx.
-class Program
+namespace AsposeCellsSearchNonContiguousRanges
 {
-    static void Main()
+    // The example creates a workbook, fills G1:G10 with "Item0"‑"Item9" and H1:H10 with "Value0"‑"Value9", defines two CellArea objects for those ranges, and uses FindOptions.SetRange to search for a given string first in G1:G10 and then in H1:H10. It reports the address of the found cell and saves the workbook as 'SearchNonContiguousRangesDemo.xlsx'.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
+            // Path to the output workbook
+            const string outputPath = "SearchNonContiguousRangesDemo.xlsx";
+
             // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate sample data in G1:G10 and H1:H10
+            // Populate data in columns G and H (the target ranges)
             for (int i = 0; i < 10; i++)
             {
-                sheet.Cells[i, 6].PutValue($"G{i + 1}"); // Column G (index 6)
-                sheet.Cells[i, 7].PutValue($"H{i + 1}"); // Column H (index 7)
+                // G1:G10 will contain values "Item0".."Item9"
+                sheet.Cells[i, 6].PutValue($"Item{i}");
+                // H1:H10 will contain values "Value0".."Value9"
+                sheet.Cells[i, 7].PutValue($"Value{i}");
             }
 
-            // Place the target value somewhere within the defined ranges
-            sheet.Cells["G5"].PutValue("Target");
+            // Populate some data outside the target ranges to demonstrate limitation
+            sheet.Cells["A1"].PutValue("Item5");   // Same value as in G6 but outside the range
+            sheet.Cells["B2"].PutValue("Value3"); // Same value as in H4 but outside the range
 
-            // Prepare FindOptions for the first range G1:G10
-            FindOptions options = new FindOptions();
-            CellArea rangeG = CellArea.CreateCellArea("G1", "G10");
-            options.SetRange(rangeG);
+            // Define the search value we want to locate
+            string searchValue = "Item5";
 
-            // Search in the first range
-            Cell foundCell = sheet.Cells.Find("Target", null, options);
+            // Prepare non‑contiguous ranges G1:G10 and H1:H10
+            CellArea rangeG = CellArea.CreateCellArea(0, 6, 9, 6); // G1:G10
+            CellArea rangeH = CellArea.CreateCellArea(0, 7, 9, 7); // H1:H10
 
-            // If not found, search in the second range H1:H10
-            if (foundCell == null)
+            Cell foundCell = null;
+            FindOptions findOptions = new FindOptions();
+
+            try
             {
-                CellArea rangeH = CellArea.CreateCellArea("H1", "H10");
-                options.SetRange(rangeH);
-                foundCell = sheet.Cells.Find("Target", null, options);
+                // Search in the first range (G1:G10)
+                findOptions.SetRange(rangeG);
+                foundCell = sheet.Cells.Find(searchValue, null, findOptions);
+
+                // If not found, search in the second range (H1:H10)
+                if (foundCell == null)
+                {
+                    findOptions.SetRange(rangeH);
+                    foundCell = sheet.Cells.Find(searchValue, null, findOptions);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error during search: {ex.Message}");
             }
 
-            // Output result
             if (foundCell != null)
             {
-                Console.WriteLine($"Found at {foundCell.Name}");
+                Console.WriteLine($"Value \"{searchValue}\" found at address {foundCell.Name} within the specified ranges.");
             }
             else
             {
-                Console.WriteLine("Not found in the specified ranges.");
+                Console.WriteLine($"Value \"{searchValue}\" was NOT found within the specified ranges.");
             }
 
-            // Save the workbook (ensure the directory exists)
-            string outputPath = "SearchResult.xlsx";
+            // Save the workbook so you can inspect the data if needed
             try
             {
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
             }
-            catch (Exception saveEx)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Error saving workbook: {saveEx.Message}");
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Runtime error: {ex.Message}");
         }
     }
 }

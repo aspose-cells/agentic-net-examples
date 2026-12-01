@@ -1,31 +1,36 @@
-// Title: Ensuring Excel formula strings start with '=' before assigning them with Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells add missing equal sign to formula before setting a cell | Why does Aspose.Cells throw a parsing error when a formula lacks the leading = sign | Programmatically validate that an Excel formula string begins with '=' using Aspose.Cells | How to automatically prepend '=' to formulas when using Aspose.Cells .NET | Set cell formula in Aspose.Cells without encountering an invalid formula error
-// Tags: prepend equal sign to Excel formula Aspose.Cells | validate formula starts with equals Aspose.Cells C# | handle missing leading equals in Aspose.Cells formula assignment | Excel formula parsing error Aspose.Cells | set cell formula programmatically Aspose.Cells .NET
+// Title: Prepending a leading '=' to Excel formulas before assigning Cell.Formula with Aspose.Cells for .NET
+// Common Searches: c# add missing leading equal sign to Excel formula using Aspose.Cells | avoid formula parsing exception in Aspose.Cells when setting cell formula | programmatically validate Excel formula string before assigning to Cell.Formula in .NET | how to ensure formulas start with '=' when using Aspose.Cells Workbook | prepend '=' to raw formula string Aspose.Cells C# example
+// Tags: prepend leading equal sign to Excel formula Aspose.Cells | validate formula string before Cell.Formula assignment | prevent formula parsing errors Aspose.Cells C# | set cell formula with correct syntax Aspose.Cells | raw formula handling Aspose.Cells .NET
 
 using Aspose.Cells;
+using System;
 
-// The example creates a workbook, checks a formula string for a leading '=', adds it if missing, assigns the corrected formula to cell B1, and saves the file as output.xlsx.
+// Demonstrates how to check a raw formula string for a leading '=', prepend it if missing, assign the corrected formula to a cell, populate sample data, and save the workbook using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
         // Create a new workbook
-        var workbook = new Workbook();
+        Workbook workbook = new Workbook();
 
-        // Access the first worksheet
-        var sheet = workbook.Worksheets[0];
+        // Get the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
 
-        // Define the formula string (without leading equal sign)
-        string formula = "SUM(A1:A10)";
+        // Example formula that might be missing the leading '='
+        string rawFormula = "SUM(A1:A10)";
 
-        // Ensure the formula starts with an equal sign
-        if (!formula.StartsWith("="))
+        // Ensure the formula string starts with '=' to avoid parsing errors
+        string formula = rawFormula.StartsWith("=") ? rawFormula : "=" + rawFormula;
+
+        // Assign the formula to cell B1
+        Cell cell = sheet.Cells["B1"];
+        cell.Formula = formula;
+
+        // Populate cells A1:A10 with sample numeric data
+        for (int i = 0; i < 10; i++)
         {
-            formula = "=" + formula;
+            sheet.Cells[i, 0].PutValue(i + 1);
         }
-
-        // Set the formula to cell B1
-        sheet.Cells["B1"].Formula = formula;
 
         // Save the workbook to a file
         workbook.Save("output.xlsx");

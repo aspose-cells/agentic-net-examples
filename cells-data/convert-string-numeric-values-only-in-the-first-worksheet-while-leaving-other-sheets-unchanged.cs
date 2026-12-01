@@ -1,51 +1,67 @@
-// Title: Convert string‑formatted numbers to numeric values only in the first worksheet using Aspose.Cells for .NET
-// AI Prompts: Load an Excel workbook, iterate the used range of the first worksheet, and replace any cell that holds a numeric string with a double value via Aspose.Cells. | Process only the first sheet of a workbook, detect string cells that can be parsed as numbers, convert them to numeric type, and save the file while leaving all other worksheets untouched.
-// Common Searches: Aspose.Cells C# convert numeric text to numbers in first worksheet only | How to change string numbers to numeric values on the first sheet with Aspose.Cells .NET | Iterate used range of first worksheet and replace text numbers with doubles in C#
-// Tags: convert string to numeric Aspose.Cells | first worksheet only processing | replace string cell with double | iterate used range cells Aspose.Cells | preserve other worksheets Aspose.Cells
+// Title: Convert string‑based numeric values to numbers in the first worksheet with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# convert numeric strings to numbers only on the first sheet | How to change cell type from string to double in worksheet 1 using Aspose.Cells | Replace string numbers with numeric values in an Excel workbook via Aspose.Cells .NET | Iterate used range and parse numeric strings in the first worksheet with Aspose.Cells C# | Save workbook after converting string numbers to numeric in the first worksheet Aspose.Cells
+// Tags: string to numeric cell conversion Aspose.Cells | first worksheet processing Aspose.Cells .NET | iterate used range Excel Aspose.Cells | cell value type update C# Aspose.Cells | save workbook after value conversion Aspose.Cells
 
-using System;
-using System.Globalization;
 using Aspose.Cells;
+using System;
+using System.IO;
 
-// The example loads an Excel file, scans the used range of the first worksheet, converts cells containing numeric text strings to double values, saves the workbook, and ensures all other worksheets remain unchanged.
-class ConvertStringNumbersInFirstSheet
+// The example loads an Excel file using Aspose.Cells, accesses the first worksheet, iterates through its used range, and converts any cell containing a numeric string into a true numeric value before saving the workbook. It also includes file‑existence checking and exception handling for Aspose.Cells and general errors.
+class Program
 {
     static void Main()
     {
-        // Load the workbook (replace with your actual input file path)
-        Workbook workbook = new Workbook("input.xlsx");
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
 
-        // Access the first worksheet (index 0)
-        Worksheet firstSheet = workbook.Worksheets[0];
-        Cells cells = firstSheet.Cells;
-
-        // Determine the used range to limit iteration
-        int maxRow = cells.MaxDataRow;
-        int maxCol = cells.MaxDataColumn;
-
-        // Iterate through each cell in the used range
-        for (int row = 0; row <= maxRow; row++)
+        // Verify that the input file exists before attempting to load it
+        if (!File.Exists(inputPath))
         {
-            for (int col = 0; col <= maxCol; col++)
+            Console.WriteLine($"Input file '{inputPath}' not found.");
+            return;
+        }
+
+        try
+        {
+            // Load the workbook (no password). If the file is password‑protected,
+            // a CellsException will be thrown and caught below.
+            var workbook = new Workbook(inputPath);
+
+            // Access the first worksheet
+            var sheet = workbook.Worksheets[0];
+            var cells = sheet.Cells;
+
+            int maxRow = cells.MaxDataRow;
+            int maxColumn = cells.MaxDataColumn;
+
+            // Iterate through each used cell and convert numeric strings to numbers
+            for (int row = 0; row <= maxRow; row++)
             {
-                Cell cell = cells[row, col];
-
-                // Process only cells that currently contain a string
-                if (cell.Type == CellValueType.IsString)
+                for (int col = 0; col <= maxColumn; col++)
                 {
-                    string text = cell.StringValue;
-
-                    // Try to parse the string as a double using invariant culture
-                    if (double.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out double numericValue))
+                    var cell = cells[row, col];
+                    if (cell.Type == CellValueType.IsString)
                     {
-                        // Replace the string with the numeric value
-                        cell.PutValue(numericValue);
+                        string text = cell.StringValue.Trim();
+                        if (double.TryParse(text, out double numericValue))
+                        {
+                            cell.PutValue(numericValue);
+                        }
                     }
                 }
             }
-        }
 
-        // Save the modified workbook (replace with your desired output file path)
-        workbook.Save("output.xlsx");
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+        }
+        catch (CellsException ex)
+        {
+            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Unexpected error: {ex.Message}");
+        }
     }
 }

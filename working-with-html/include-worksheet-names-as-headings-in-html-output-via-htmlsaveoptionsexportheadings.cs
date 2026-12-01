@@ -1,46 +1,53 @@
-// Title: Export worksheet names as headings when saving an Excel workbook to HTML with Aspose.Cells in C#
-// Common Searches: Aspose.Cells C# export worksheet name as HTML heading | How to save Excel as HTML with sheet titles using HtmlSaveOptions | C# example for HtmlSaveOptions ExportRowColumnHeadings property | Convert .xlsx to .html and include worksheet headings Aspose.Cells | Include sheet names as headings in HTML output from Excel C#
-// Tags: Aspose.Cells HtmlSaveOptions ExportRowColumnHeadings | C# Excel to HTML conversion with sheet headings | save workbook as HTML with worksheet titles | HTML export of Excel including sheet names
+// Title: Include worksheet names as headings when exporting Excel to HTML with Aspose.Cells HtmlSaveOptions in C#
+// Common Searches: how to export Excel sheet name as a heading when converting to HTML using Aspose.Cells in C# | Aspose.Cells HtmlSaveOptions include worksheet titles in HTML output | C# code sample for saving workbook to HTML with sheet name headings | export row and column headings plus sheet name with Aspose.Cells HtmlSaveOptions | generate HTML from .xlsx preserving worksheet names as headings
+// Tags: Aspose.Cells HtmlSaveOptions worksheet name heading | export row and column headings Aspose.Cells | save workbook as HTML with sheet titles C# | Excel to HTML conversion preserving sheet names | C# Aspose.Cells HTML export options
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The code verifies the input XLSX file, loads it into an Aspose.Cells Workbook, sets HtmlSaveOptions.ExportRowColumnHeadings to true so each worksheet name appears as a heading, and saves the workbook as an HTML file.
+// The example loads an Excel workbook, configures HtmlSaveOptions to export row/column headings, relies on the default setting to include each worksheet's name as a heading, ensures the output directory exists, and saves the workbook as an HTML file while handling potential errors.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.html";
+            string inputPath = "input.xlsx";
+            string outputPath = "output.html";
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
+            // Verify that the input file exists before loading
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the existing workbook
+            // Load the workbook from the input file
             Workbook workbook = new Workbook(inputPath);
 
-            // Configure HTML save options to export worksheet names as headings
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+            // Set up HTML save options
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
             {
-                // Use the updated property name (ExportHeadings is obsolete)
+                // Include column and row headings (A, B, 1, 2, …)
                 ExportRowColumnHeadings = true
+                // Worksheet name header export is enabled by default in recent versions
             };
 
-            // Save the workbook as an HTML file using the options overload
-            workbook.Save(outputPath, htmlOptions);
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
-            Console.WriteLine($"Workbook successfully saved as HTML to \"{outputPath}\".");
+            // Save the workbook as an HTML file with the specified options
+            workbook.Save(outputPath, htmlOptions);
+            Console.WriteLine($"Workbook successfully saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors and display a friendly message
+            // Handle any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

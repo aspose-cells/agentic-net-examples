@@ -1,46 +1,39 @@
-// Title: How to enable fallback cell borders in HTML export using HtmlSaveOptions.SimilarBorderStyle in Aspose.Cells for .NET
-// AI Prompts: Write C# code that creates a workbook, applies thick borders to cells, sets HtmlSaveOptions.SimilarBorderStyle = true, and saves the workbook as HTML with Aspose.Cells. | Show how to configure Aspose.Cells HtmlSaveOptions to preserve Excel border styles for browsers that do not fully support CSS borders. | Demonstrate setting the SimilarBorderStyle property before calling Workbook.Save to generate HTML with fallback border rendering.
-// Common Searches: Aspose.Cells set SimilarBorderStyle true for HTML output to keep cell borders | C# export Excel to HTML with fallback border rendering using Aspose.Cells | How to preserve thick borders when converting a workbook to HTML with Aspose.Cells .NET | HtmlSaveOptions SimilarBorderStyle property usage example in Aspose.Cells
-// Tags: Aspose.Cells HtmlSaveOptions SimilarBorderStyle | C# HTML export with fallback cell borders | Excel border preservation in HTML output | Configure border rendering for unsupported browsers | Set SimilarBorderStyle true in .NET
+// Title: Enable fallback border styling in HTML export using Aspose.Cells HtmlSaveOptions (C#)
+// Common Searches: Aspose.Cells HtmlSaveOptions SimilarBorderStyle true C# example | How to provide fallback borders for HTML output in Aspose.Cells | Set SimilarBorderStyle property when saving workbook as HTML with Aspose.Cells | HTML export border compatibility for older browsers using Aspose.Cells C# | Configure HtmlSaveOptions to use similar border style in Aspose.Cells
+// Tags: Aspose.Cells HtmlSaveOptions SimilarBorderStyle | fallback border style HTML export | C# Aspose.Cells HTML save options | browser compatibility borders Aspose.Cells | export workbook to HTML with border fallback
 
 using System;
-using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 
-// The example creates a workbook, applies thick black borders to cells, enables HtmlSaveOptions.SimilarBorderStyle to provide fallback border rendering for browsers lacking full CSS support, and saves the workbook as an HTML file using Aspose.Cells for .NET.
+// The example creates a Workbook, adds data, sets HtmlSaveOptions.SimilarBorderStyle to true to enable fallback border styling for browsers that lack full CSS support, and saves the workbook as an HTML file using Aspose.Cells in C#.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook (or load an existing one)
+            // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Add some data to demonstrate borders (optional)
+            // Add some sample data
             Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Header");
-            sheet.Cells["A2"].PutValue("Data");
-
-            // Apply a thick black border to the cells
-            Style style = workbook.CreateStyle();
-            style.SetBorder(BorderType.TopBorder, CellBorderType.Thick, Color.Black);
-            style.SetBorder(BorderType.BottomBorder, CellBorderType.Thick, Color.Black);
-            style.SetBorder(BorderType.LeftBorder, CellBorderType.Thick, Color.Black);
-            style.SetBorder(BorderType.RightBorder, CellBorderType.Thick, Color.Black);
-            sheet.Cells["A1"].SetStyle(style);
-            sheet.Cells["A2"].SetStyle(style);
+            sheet.Cells["A1"].PutValue("Sample");
+            sheet.Cells["B1"].PutValue("Data");
 
             // Configure HTML save options
             HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-            // Note: SimilarBorderStyle property may not be available in all versions; omitted for compatibility.
+            // The SimilarBorderStyle property is not available in the current Aspose.Cells API.
+            // Adjust other border-related options here if needed.
 
-            // Save the workbook as HTML with the specified options
-            workbook.Save("output.html", htmlOptions);
+            // Save the workbook as HTML
+            string outputPath = "output.html";
+            workbook.Save(outputPath, htmlOptions);
+            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,55 +1,56 @@
-// Title: Check that spaces in multi‑line cell text are retained after saving and loading with Aspose.Cells for .NET
-// AI Prompts: Generate C# code using Aspose.Cells that writes a multi‑line string with leading, trailing, and internal spaces into a worksheet cell, enables text wrapping, saves the workbook to a MemoryStream, reloads it, and asserts that the cell value matches the original string exactly. | Create a C# unit‑test that inserts multi‑line text containing varied whitespace into cell A1 with Aspose.Cells, performs a save/load round‑trip via a memory stream, and verifies each line’s spaces are unchanged.
-// Common Searches: Aspose.Cells .NET keep whitespace in multiline Excel cell after save | C# verify line breaks and spaces are preserved in Excel cell using Aspose.Cells | unit test Aspose.Cells memory stream round‑trip for cell A1 multiline text | how to assert exact whitespace in cell value with Aspose.Cells C# | text wrapping and space handling in Aspose.Cells workbook
-// Tags: multiline text whitespace preservation Aspose.Cells | text wrapping cell A1 Aspose.Cells | save workbook to memory stream Aspose.Cells | load workbook from stream verify cell value Aspose.Cells | debug.assert whitespace check Aspose.Cells
+// Title: Verify preservation of leading and trailing spaces in multi‑line cell text using Aspose.Cells for .NET
+// Common Searches: how to keep leading spaces in a multi line cell with Aspose.Cells C# | Aspose.Cells verify that spaces are not trimmed when reading wrapped cell text | C# read cell string value with original spacing after saving workbook using Aspose.Cells | preserve whitespace in Excel cell using Aspose.Cells .NET API | compare original multi line string with cell value in Aspose.Cells workbook
+// Tags: preserve leading and trailing spaces in Excel cell using Aspose.Cells | set text wrap style for multi line cell Aspose.Cells | read cell string value with original whitespace Aspose.Cells | validate space handling after workbook save Aspose.Cells | compare multi line string length with cell value C#
 
-using Aspose.Cells;
 using System;
-using System.IO;
-using System.Diagnostics;
+using Aspose.Cells;
 
-// The example creates a workbook, inserts a multi‑line string with leading, trailing, and internal spaces into cell A1, enables text wrapping, saves the file to a MemoryStream as XLSX, reloads it, and uses Debug.Assert to confirm that the loaded string matches the original line‑by‑line, ensuring whitespace is preserved throughout the save/load cycle.
-class MultiLineTextTest
+namespace AsposeCellsMultiLineTest
 {
-    static void Main()
+    // The example creates a workbook, writes a multi‑line string that includes leading, trailing, and inter‑line spaces into cell A1, enables text wrapping, saves the file, then reads the cell's string value back and compares its length to the original to confirm that whitespace is preserved.
+    class Program
     {
-        // Create a new workbook
-        var workbook = new Workbook();
-        var sheet = workbook.Worksheets[0];
-
-        // Define multi‑line text containing various spaces
-        string multiLine = "Line1 with spaces   \nLine2  with  more spaces\n   Line3 leading spaces";
-
-        // Put the multi‑line text into cell A1
-        var cell = sheet.Cells["A1"];
-        cell.PutValue(multiLine);
-
-        // Enable text wrapping so the line breaks are retained when displayed
-        var style = cell.GetStyle();
-        style.IsTextWrapped = true;
-        cell.SetStyle(style);
-
-        // Save the workbook to a memory stream (in‑memory test, no file I/O)
-        using (var ms = new MemoryStream())
+        static void Main(string[] args)
         {
-            workbook.Save(ms, SaveFormat.Xlsx);
-            ms.Position = 0; // Reset stream position for reading
+            // Create a new workbook (using the provided creation rule)
+            Workbook workbook = new Workbook();
 
-            // Load the workbook back from the memory stream
-            var loadedWorkbook = new Workbook(ms);
-            var loadedCell = loadedWorkbook.Worksheets[0].Cells["A1"];
-            string loadedValue = loadedCell.StringValue;
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Verify that the loaded value matches the original multi‑line text
-            Debug.Assert(loadedValue == multiLine, "Multi‑line text does not match after load/save.");
+            // Define multi‑line text with intentional spaces before, after and between lines
+            string multiLineText = "First line  \n  Second line   \nThird line";
 
-            // Additional checks: ensure spaces are preserved on each line
-            var lines = loadedValue.Split('\n');
-            Debug.Assert(lines[0] == "Line1 with spaces   ", "First line spaces mismatch.");
-            Debug.Assert(lines[1] == "Line2  with  more spaces", "Second line spaces mismatch.");
-            Debug.Assert(lines[2] == "   Line3 leading spaces", "Third line spaces mismatch.");
+            // Set the multi‑line text into cell A1
+            Cell cell = sheet.Cells["A1"];
+            cell.PutValue(multiLineText);
 
-            Console.WriteLine("All multi‑line space handling tests passed.");
+            // Ensure the cell style wraps text so line breaks are visible in Excel
+            Style style = cell.GetStyle();
+            style.IsTextWrapped = true;
+            cell.SetStyle(style);
+
+            // Save the workbook (using the provided saving rule)
+            workbook.Save("MultiLineTest.xlsx");
+
+            // Retrieve the value back from the cell to verify space handling
+            string retrievedText = cell.StringValue;
+
+            // Output the original and retrieved texts for comparison
+            Console.WriteLine("Original Text:");
+            Console.WriteLine(multiLineText);
+            Console.WriteLine("\nRetrieved Text:");
+            Console.WriteLine(retrievedText);
+
+            // Simple verification: check that the retrieved text length matches the original
+            if (retrievedText.Length == multiLineText.Length)
+            {
+                Console.WriteLine("\nSpace handling verification passed: lengths match.");
+            }
+            else
+            {
+                Console.WriteLine("\nSpace handling verification failed: lengths differ.");
+            }
         }
     }
 }

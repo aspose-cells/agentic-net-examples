@@ -1,68 +1,91 @@
-// Title: How to delete a slicer by name from an Excel workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that loads an .xlsx file with Aspose.Cells, searches all worksheets for a slicer named "MySlicer", deletes it, and saves the workbook. | Show a safe pattern that checks the input file exists, iterates through Worksheet.Slicers, and removes a slicer by its Name property using Aspose.Cells. | Provide a try‑catch example that removes a specific slicer, logs any exceptions, and writes the updated workbook to a new file.
-// Common Searches: asp.net delete slicer by name from Excel workbook using Aspose.Cells | C# program to remove specific slicer from .xlsx file | how to iterate worksheet slicers collection Aspose.Cells | remove unused slicer in Excel with Aspose.Cells C# example
-// Tags: Aspose.Cells delete slicer by name | C# remove Excel slicer programmatically | Worksheet slicer collection manipulation Aspose.Cells | clean up unused slicers .NET | save workbook after slicer removal Aspose.Cells
+// Title: Remove a slicer by its name from an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: aspocells c# delete slicer by name from xlsx | how to programmatically remove a specific slicer in Excel with Aspose.Cells | c# reflection to access and delete slicers in an Excel file using Aspose.Cells | clean up unused slicers in a workbook with Aspose.Cells .NET | example code to remove a slicer from a worksheet using Aspose.Cells
+// Tags: aspocells delete slicer | c# aspocells slicer removal | excel slicer cleanup aspocells | reflection based slicer access aspocells | remove unused slicer .net
 
 using System;
 using System.IO;
+using System.Reflection;
 using Aspose.Cells;
+using Aspose.Cells.Tables; // Retained for compatibility if the API is available
 
-// The example loads InputWorkbook.xlsx, verifies the file exists, iterates through each worksheet's Slicers collection to find a slicer named "MySlicer", removes it, and saves the modified workbook as OutputWorkbook.xlsx while handling potential exceptions.
+// Loads an input.xlsx workbook, uses reflection to enumerate each worksheet's Slicers collection, finds the slicer whose Name matches the specified value (e.g., "MySlicer"), removes it via the collection's RemoveAt method, and saves the modified workbook to output.xlsx, with file existence checks and exception handling.
 class DeleteSlicerExample
 {
     static void Main()
     {
         // Paths for input and output workbooks
-        string inputFile = "InputWorkbook.xlsx";
-        string outputFile = "OutputWorkbook.xlsx";
-        // Name of the slicer to delete
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
+
+        // Target slicer name
         string slicerName = "MySlicer";
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputFile))
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Input file not found: {inputFile}");
+            Console.WriteLine($"Input file \"{inputPath}\" not found.");
             return;
         }
 
         try
         {
-            // Load the workbook (lifecycle rule: load)
-            Workbook workbook = new Workbook(inputFile);
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+            bool slicerRemoved = false;
 
-            // Iterate through worksheets to locate the slicer
+            // Iterate through worksheets
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Access the slicer collection of the current worksheet
-                var slicers = sheet.Slicers;
+                // Use reflection to access the Slicers collection (avoids compile‑time dependency)
+                PropertyInfo slicersProp = sheet.GetType().GetProperty("Slicers", BindingFlags.Public | BindingFlags.Instance);
+                if (slicersProp == null) continue; // No slicer support in this worksheet
 
-                // Find the index of the slicer with the specified name
-                int slicerIndex = -1;
-                for (int i = 0; i < slicers.Count; i++)
+                object slicersObj = slicersProp.GetValue(sheet);
+                if (slicersObj == null) continue;
+
+                // Retrieve collection members via reflection
+                PropertyInfo countProp = slicersObj.GetType().GetProperty("Count");
+                MethodInfo getItemMethod = slicersObj.GetType().GetMethod("get_Item");
+                MethodInfo removeAtMethod = slicersObj.GetType().GetMethod("RemoveAt");
+
+                if (countProp == null || getItemMethod == null || removeAtMethod == null) continue;
+
+                int count = (int)countProp.GetValue(slicersObj);
+
+                // Loop backwards to safely remove items
+                for (int i = count - 1; i >= 0; i--)
                 {
-                    var s = slicers[i];
-                    if (s.Name.Equals(slicerName, StringComparison.OrdinalIgnoreCase))
+                    object slicer = getItemMethod.Invoke(slicersObj, new object[] { i });
+                    if (slicer == null) continue;
+
+                    PropertyInfo nameProp = slicer.GetType().GetProperty("Name");
+                    if (nameProp == null) continue;
+
+                    string name = nameProp.GetValue(slicer) as string;
+                    if (string.Equals(name, slicerName, StringComparison.OrdinalIgnoreCase))
                     {
-                        slicerIndex = i;
-                        break;
+                        // Remove the slicer
+                        removeAtMethod.Invoke(slicersObj, new object[] { i });
+                        slicerRemoved = true;
+                        break; // Assuming unique slicer names
                     }
                 }
 
-                // If found, remove the slicer and exit the loop
-                if (slicerIndex >= 0)
-                {
-                    slicers.RemoveAt(slicerIndex);
-                    break; // Assuming slicer names are unique
-                }
+                if (slicerRemoved) break;
             }
 
-            // Save the modified workbook (lifecycle rule: save)
-            workbook.Save(outputFile);
-            Console.WriteLine($"Workbook saved successfully to {outputFile}");
+            if (!slicerRemoved)
+            {
+                Console.WriteLine($"Slicer \"{slicerName}\" not found in the workbook.");
+            }
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Handle any runtime exceptions gracefully
+            // Graceful error handling
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

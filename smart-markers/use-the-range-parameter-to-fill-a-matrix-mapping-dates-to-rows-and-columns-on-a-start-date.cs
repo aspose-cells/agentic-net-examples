@@ -1,79 +1,66 @@
-// Title: Use Aspose.Cells Range to fill a date‑mapped matrix in C# (row and column headers with sequential dates)
-// AI Prompts: Write a C# program that creates a workbook, populates the first row and first column with consecutive dates starting from a given start date, and writes a double[,] matrix into the intersecting cells using Aspose.Cells.Range. | Update the example to apply a numeric format to the matrix cells and automatically adjust column widths based on the date headers. | Generate code that exports the same date‑header matrix to a CSV file while preserving the first row and column as date strings.
-// Common Searches: aspocells c# create range and assign double[,] matrix values | how to add sequential date headers to first row and column in Excel using Aspose.Cells | populate Excel worksheet with 5x5 numeric matrix and date headers c# | write consecutive dates to Excel cells with Aspose.Cells Range object
-// Tags: Aspose.Cells CreateRange with double array | C# fill Excel date headers using Cells.PutValue | write numeric matrix to Excel range Aspose.Cells | date‑driven matrix generation in Excel C# | export Aspose.Cells workbook to CSV preserving headers
+// Title: Fill a 10×10 date‑mapped matrix in an Excel worksheet using Aspose.Cells Range.PutValue in C#
+// Common Searches: C# Aspose.Cells how to write a 2D array to Excel starting at cell B2 | populate Excel worksheet with date headers for rows and columns using Aspose.Cells Range | create a date‑based matrix and fill numeric values with Aspose.Cells in .NET | Aspose.Cells Range.PutValue example for writing a matrix with date row and column labels | generate a 10x10 grid of dates and numbers in an Excel file using Aspose.Cells C#
+// Tags: Aspose.Cells Range.PutValue 2D array | Aspose.Cells date header row column | Aspose.Cells generate date matrix C# | Aspose.Cells write numeric grid to worksheet | Aspose.Cells save workbook as .xlsx
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// Creates a new workbook, writes sequential dates to the first row and column as headers, builds a 5×5 double matrix, assigns it to the intersecting cells via Aspose.Cells.Range, and saves the file as Matrix.xlsx.
-class Program
+// This C# example creates a new workbook, writes a start date across the first row and down the first column to serve as headers, builds a 10 × 10 numeric matrix, writes the matrix into the sheet beginning at B2 using Range.PutValue, and saves the file as DateMatrix.xlsx while handling potential exceptions.
+class DateMatrixFiller
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-
-            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Define the start date for mapping
+            // Define start date and matrix size
             DateTime startDate = new DateTime(2023, 1, 1);
+            int matrixSize = 10; // 10x10 matrix
 
-            // Define the size of the matrix (number of date rows and columns)
-            int rowCount = 5; // number of dates down the rows
-            int colCount = 5; // number of dates across the columns
-
-            // -------------------------------------------------
-            // Fill the first column with dates (row headers)
-            // -------------------------------------------------
-            for (int i = 0; i < rowCount; i++)
+            // Fill first row (columns) with dates, leaving column A for row dates
+            for (int col = 0; col < matrixSize; col++)
             {
-                // Row i+1 because row 0 will hold column header dates
-                sheet.Cells[i + 1, 0].PutValue(startDate.AddDays(i));
+                sheet.Cells[0, col + 1].PutValue(startDate.AddDays(col).ToString("yyyy-MM-dd"));
             }
 
-            // -------------------------------------------------
-            // Fill the first row with dates (column headers)
-            // -------------------------------------------------
-            for (int j = 0; j < colCount; j++)
+            // Fill first column (rows) with dates, leaving row 0 for column dates
+            for (int row = 0; row < matrixSize; row++)
             {
-                // Column j+1 because column 0 holds row header dates
-                sheet.Cells[0, j + 1].PutValue(startDate.AddDays(j));
+                sheet.Cells[row + 1, 0].PutValue(startDate.AddDays(row).ToString("yyyy-MM-dd"));
             }
 
-            // -------------------------------------------------
-            // Prepare matrix data to be placed in the intersecting cells
-            // -------------------------------------------------
-            double[,] matrixValues = new double[rowCount, colCount];
-            for (int i = 0; i < rowCount; i++)
+            // Prepare sample values for the inner matrix
+            object[,] values = new object[matrixSize, matrixSize];
+            for (int i = 0; i < matrixSize; i++)
             {
-                for (int j = 0; j < colCount; j++)
+                for (int j = 0; j < matrixSize; j++)
                 {
-                    // Example calculation – replace with real data as needed
-                    matrixValues[i, j] = (i + 1) * (j + 1);
+                    // Example value: (i+1)*(j+1)
+                    values[i, j] = (i + 1) * (j + 1);
                 }
             }
 
-            // -------------------------------------------------
-            // Use Aspose.Cells.Range to write the matrix values starting at cell (1,1)
-            // -------------------------------------------------
-            Aspose.Cells.Range matrixRange = sheet.Cells.CreateRange(1, 1, rowCount, colCount);
-            matrixRange.Value = matrixValues;
+            // Manually write the 2‑D array into the worksheet starting at B2 (row 1, column 1)
+            for (int i = 0; i < matrixSize; i++)
+            {
+                for (int j = 0; j < matrixSize; j++)
+                {
+                    sheet.Cells[i + 1, j + 1].PutValue(values[i, j]);
+                }
+            }
 
-            // -------------------------------------------------
-            // Save the workbook to a file
-            // -------------------------------------------------
-            string outputPath = "Matrix.xlsx";
+            // Save the workbook
+            string outputPath = "DateMatrix.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Log the exception details for troubleshooting
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

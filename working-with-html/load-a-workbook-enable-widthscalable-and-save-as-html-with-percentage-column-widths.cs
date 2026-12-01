@@ -1,43 +1,57 @@
-// Title: Enable WidthScalable and export an Excel workbook to responsive HTML with percentage column widths using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that loads an .xlsx file, sets HtmlSaveOptions.WidthScalable to true, and saves the workbook as HTML where column widths are expressed as percentages. | Show a complete example of using Aspose.Cells to convert Excel to HTML with responsive column sizing by enabling WidthScalable in HtmlSaveOptions. | Provide a step‑by‑step C# snippet that configures HtmlSaveOptions for percentage‑based column widths and writes the output to an .html file.
-// Common Searches: Aspose.Cells C# enable WidthScalable for HTML export | export Excel to HTML with percentage column widths using Aspose.Cells .NET | how to make HTML output from Aspose.Cells responsive column widths | C# Aspose.Cells HtmlSaveOptions set column width scaling | save workbook as HTML with scalable column widths Aspose.Cells
-// Tags: Aspose.Cells HtmlSaveOptions WidthScalable | C# export Excel to HTML percentage column widths | responsive HTML conversion Aspose.Cells | set column width scaling Aspose.Cells | HtmlSaveOptions SaveFormat.Html Aspose.Cells
+// Title: Export an Excel workbook to HTML with percentage‑based column widths using Aspose.Cells for .NET
+// Common Searches: how to export an .xlsx file to HTML with percentage column widths using Aspose.Cells C# | Aspose.Cells HtmlSaveOptions preserve column width scaling when saving to HTML | C# save workbook as HTML with scalable column widths Aspose.Cells | set column width auto‑fit for HTML output in Aspose.Cells .NET | save Excel as HTML and keep column widths proportional Aspose.Cells
+// Tags: HtmlSaveOptions column width scaling Aspose.Cells | C# Excel to HTML conversion Aspose.Cells | HTML export with column width scaling Aspose.Cells | Aspose.Cells workbook save as HTML | prepare output directory before saving Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing Excel workbook, creates HtmlSaveOptions with WidthScalable set to true so that column widths are rendered as percentages, and saves the workbook as a responsive HTML file using Aspose.Cells for .NET.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example checks for the presence of input.xlsx, loads it into an Aspose.Cells Workbook, configures HtmlSaveOptions (which apply percentage‑based column widths by default), ensures the output folder exists, and saves the workbook as output.html while handling any runtime exceptions.
+    class Program
     {
-        try
+        static void Main()
         {
             const string inputPath = "input.xlsx";
             const string outputPath = "output.html";
 
-            // Ensure the input file exists before attempting to load it
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Verify that the input workbook exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                    return;
+                }
+
+                // Load the existing workbook from file
+                Workbook workbook = new Workbook(inputPath);
+
+                // Configure HTML save options
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
+
+                // NOTE: In recent Aspose.Cells versions, automatic column width fitting and
+                // percentage‑based column widths are applied by default when saving to HTML.
+                // The previous properties (IsWidthAutoFit, IsColumnWidthInPixels) are no longer
+                // available, so they are omitted here.
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook as an HTML file with the specified options
+                workbook.Save(outputPath, htmlOptions);
+                Console.WriteLine($"Workbook successfully saved as HTML to '{outputPath}'.");
             }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure HTML save options (default settings are sufficient)
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-
-            // Save the workbook as HTML with the specified options
-            workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully saved as HTML to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Catch any unexpected errors and display a friendly message
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

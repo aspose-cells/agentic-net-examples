@@ -1,144 +1,137 @@
-// Title: Generate a per‑worksheet theme accent color usage report in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells count how many cells use Accent1‑Accent6 theme colors in each worksheet | Create a summary sheet that lists theme accent color frequencies per worksheet with Aspose.Cells | How to iterate over cell styles to collect theme color statistics in an Excel file using Aspose.Cells | Aspose.Cells generate report of font, foreground and background theme accent usage across sheets | Save a new worksheet with theme color usage counts using Aspose.Cells .NET
-// Tags: theme accent color counting with Aspose.Cells | worksheet level theme color statistics | add summary worksheet for accent usage | iterate cell styles for theme colors C# | export accent count report to new sheet | Aspose.Cells theme color analysis Excel
+// Title: Generate a per‑worksheet Excel theme accent color usage report with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# count how many cells use each theme accent color in a workbook | Create a report of theme accent color occurrences per worksheet using Aspose.Cells | C# code to list usage of Accent1‑Accent6 colors across Excel sheets with Aspose | How to iterate cells and tally theme accent colors in Aspose.Cells | Generate an Excel file that summarizes theme accent color counts per sheet in .NET
+// Tags: Aspose.Cells GetThemeColor palette extraction | C# count theme accent colors in Excel | worksheet level theme color statistics | auto‑generate accent count workbook | scan cell style colors with Aspose.Cells
 
 using System;
-using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 
-namespace ThemeColorUsageReport
+// The example loads an existing workbook, retrieves the six theme accent colors via GetThemeColor, scans every cell in each worksheet’s used range, compares the cell’s font, foreground, and background colors to the accent palette, tallies the occurrences for each accent, and writes the worksheet name together with the six accent counts into a new workbook named "ThemeAccentReport.xlsx".
+class ThemeAccentUsageReport
 {
-    // The example loads an input .xlsx file with Aspose.Cells, scans every cell in each worksheet's used range, tallies occurrences of the six theme accent colors (Accent1‑Accent6) found in font, foreground, or background styles, writes the counts to a newly added worksheet named "ThemeColorUsageReport", and saves the workbook to the specified output path.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
-        {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+        const string inputPath = "input.xlsx";
+        const string outputPath = "ThemeAccentReport.xlsx";
 
-            // Verify input file exists
-            if (!File.Exists(inputPath))
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" was not found.");
+            return;
+        }
+
+        try
+        {
+            // Load the source workbook
+            Workbook sourceWorkbook = new Workbook(inputPath);
+
+            // Create a new workbook for the report
+            Workbook reportWorkbook = new Workbook();
+            Worksheet reportSheet = reportWorkbook.Worksheets[0];
+            reportSheet.Name = "Theme Accent Usage";
+
+            // Write header row
+            reportSheet.Cells[0, 0].PutValue("Worksheet");
+            for (int i = 0; i < 6; i++)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                reportSheet.Cells[0, i + 1].PutValue($"Accent{i + 1} Count");
             }
 
-            try
+            int reportRow = 1;
+
+            // Iterate through each worksheet in the source workbook
+            foreach (Worksheet ws in sourceWorkbook.Worksheets)
             {
-                // Load the source workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Prepare a list to hold usage data for each worksheet
-                var usageData = new List<WorksheetUsage>();
-
-                // Iterate through all worksheets in the workbook
-                foreach (Worksheet sheet in workbook.Worksheets)
+                // Retrieve theme accent colors using GetThemeColor
+                Color[] accentColors = new Color[6];
+                try
                 {
-                    // Initialize counters for the six theme accent colors
-                    int[] accentCounts = new int[6]; // Index 0 => Accent1, 1 => Accent2, ...
-
-                    // Determine the used range to limit iteration
-                    int maxRow = sheet.Cells.MaxDataRow;
-                    int maxCol = sheet.Cells.MaxDataColumn;
-
-                    // Scan each cell within the used range
-                    for (int row = 0; row <= maxRow; row++)
-                    {
-                        for (int col = 0; col <= maxCol; col++)
-                        {
-                            Cell cell = sheet.Cells[row, col];
-                            if (cell == null) continue;
-
-                            Style style = cell.GetStyle();
-
-                            // Check font theme color
-                            if (IsAccentThemeColor(style.Font.ThemeColor, out int accentIndex))
-                            {
-                                accentCounts[accentIndex]++;
-                            }
-
-                            // Check foreground (pattern) theme color if set
-                            if (IsAccentThemeColor(style.ForegroundThemeColor, out accentIndex))
-                            {
-                                accentCounts[accentIndex]++;
-                            }
-
-                            // Check background theme color if set
-                            if (IsAccentThemeColor(style.BackgroundThemeColor, out accentIndex))
-                            {
-                                accentCounts[accentIndex]++;
-                            }
-                        }
-                    }
-
-                    // Store the results for this worksheet
-                    usageData.Add(new WorksheetUsage
-                    {
-                        WorksheetName = sheet.Name,
-                        AccentCounts = accentCounts
-                    });
+                    accentColors[0] = sourceWorkbook.GetThemeColor(ThemeColorType.Accent1);
+                    accentColors[1] = sourceWorkbook.GetThemeColor(ThemeColorType.Accent2);
+                    accentColors[2] = sourceWorkbook.GetThemeColor(ThemeColorType.Accent3);
+                    accentColors[3] = sourceWorkbook.GetThemeColor(ThemeColorType.Accent4);
+                    accentColors[4] = sourceWorkbook.GetThemeColor(ThemeColorType.Accent5);
+                    accentColors[5] = sourceWorkbook.GetThemeColor(ThemeColorType.Accent6);
+                }
+                catch
+                {
+                    // If theme colors cannot be retrieved, leave them empty
                 }
 
-                // Add a new worksheet to hold the report
-                int reportIndex = workbook.Worksheets.Add();
-                Worksheet reportSheet = workbook.Worksheets[reportIndex];
-                reportSheet.Name = "ThemeColorUsageReport";
+                int[] accentCounts = new int[6];
 
-                // Write header row
-                reportSheet.Cells[0, 0].PutValue("Worksheet");
+                // Determine the used range to limit iteration
+                Aspose.Cells.Range usedRange = ws.Cells.MaxDisplayRange;
+                int firstRow = usedRange.FirstRow;
+                int firstColumn = usedRange.FirstColumn;
+                int totalRows = usedRange.RowCount;
+                int totalColumns = usedRange.ColumnCount;
+
+                // Iterate through each cell in the used range
+                for (int r = firstRow; r < firstRow + totalRows; r++)
+                {
+                    for (int c = firstColumn; c < firstColumn + totalColumns; c++)
+                    {
+                        Cell cell = ws.Cells[r, c];
+                        if (cell == null) continue;
+
+                        Style style = cell.GetStyle();
+
+                        // Check Font color
+                        IncrementAccentCount(style.Font.Color, accentColors, accentCounts);
+
+                        // Check Foreground (pattern) color
+                        IncrementAccentCount(style.ForegroundColor, accentColors, accentCounts);
+
+                        // Check Background color
+                        IncrementAccentCount(style.BackgroundColor, accentColors, accentCounts);
+                    }
+                }
+
+                // Write results to the report sheet
+                reportSheet.Cells[reportRow, 0].PutValue(ws.Name);
                 for (int i = 0; i < 6; i++)
                 {
-                    reportSheet.Cells[0, i + 1].PutValue($"Accent{i + 1}");
+                    reportSheet.Cells[reportRow, i + 1].PutValue(accentCounts[i]);
                 }
-
-                // Write data rows
-                for (int i = 0; i < usageData.Count; i++)
-                {
-                    WorksheetUsage data = usageData[i];
-                    int row = i + 1;
-                    reportSheet.Cells[row, 0].PutValue(data.WorksheetName);
-                    for (int j = 0; j < 6; j++)
-                    {
-                        reportSheet.Cells[row, j + 1].PutValue(data.AccentCounts[j]);
-                    }
-                }
-
-                // Save the workbook with the new report sheet
-                workbook.Save(outputPath);
-                Console.WriteLine($"Report saved to {outputPath}");
+                reportRow++;
             }
-            catch (Exception ex)
+
+            // Auto-fit columns for better readability
+            reportSheet.AutoFitColumns();
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Directory.CreateDirectory(outputDir);
             }
+
+            // Save the report workbook
+            reportWorkbook.Save(outputPath);
+            Console.WriteLine($"Report saved to \"{outputPath}\".");
         }
-
-        // Helper method to determine if a ThemeColor corresponds to an accent color
-        private static bool IsAccentThemeColor(ThemeColor themeColor, out int accentIndex)
+        catch (Exception ex)
         {
-            accentIndex = -1;
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
+    }
 
-            string name = themeColor.ToString();
+    // Helper method to increment the appropriate accent counter if the color matches an accent
+    private static void IncrementAccentCount(Color color, Color[] accentColors, int[] accentCounts)
+    {
+        // Ignore automatic or empty colors
+        if (color.IsEmpty) return;
 
-            // Theme colors for accents are named "Accent1" through "Accent6"
-            if (name.StartsWith("Accent", StringComparison.OrdinalIgnoreCase))
+        for (int i = 0; i < accentColors.Length; i++)
+        {
+            if (!accentColors[i].IsEmpty && color.ToArgb() == accentColors[i].ToArgb())
             {
-                if (int.TryParse(name.Substring(6), out int num) && num >= 1 && num <= 6)
-                {
-                    accentIndex = num - 1; // zero‑based index
-                    return true;
-                }
+                accentCounts[i]++;
+                break;
             }
-
-            return false;
-        }
-
-        // Simple container for worksheet usage information
-        private class WorksheetUsage
-        {
-            public string WorksheetName { get; set; } = string.Empty;
-            public int[] AccentCounts { get; set; } = new int[6];
         }
     }
 }

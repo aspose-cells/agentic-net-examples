@@ -1,63 +1,77 @@
-// Title: Measure single‑sheet PDF export performance using Aspose.Cells ExportActiveWorksheetOnly in .NET
-// AI Prompts: Write a C# console program that loads an Excel workbook, sets PdfSaveOptions.ExportActiveWorksheetOnly to true, saves the active worksheet as PDF, and records the elapsed time with Stopwatch. | Enhance the benchmark to run the export with ExportActiveWorksheetOnly and with the manual hide‑other‑sheets technique, then output both timings for a side‑by‑side performance comparison. | Add a loop to repeat each export method multiple times, compute the average duration, and log the results for more reliable speed analysis.
-// Common Searches: aspnet benchmark exportactiveworksheetonly pdf conversion time | how to measure Aspose.Cells single sheet to PDF speed | performance test Aspose.Cells ExportActiveWorksheetOnly property .NET | compare active worksheet PDF export methods Aspose.Cells | timing Excel to PDF conversion for one sheet using Aspose.Cells
-// Tags: ExportActiveWorksheetOnly PDF conversion performance | single sheet Excel to PDF benchmark Aspose.Cells | Aspose.Cells PdfSaveOptions timing measurement | .NET workbook active worksheet export speed | measure Excel to PDF latency Aspose.Cells
+// Title: Benchmarking the export speed of the active worksheet to PDF with Aspose.Cells for .NET
+// Common Searches: C# benchmark export of active worksheet to PDF using Aspose.Cells | measure performance of single-sheet PDF conversion with Aspose.Cells .NET | how to time Aspose.Cells ExportActiveWorksheetOnly PDF save | stopwatch example for active worksheet PDF export speed Aspose.Cells | performance test for large workbook single sheet PDF export in C#
+// Tags: Aspose.Cells active worksheet PDF export benchmark | single sheet conversion speed Aspose.Cells | ExportActiveWorksheetOnly performance measurement | PdfSaveOptions timing test .NET | large workbook single sheet PDF conversion C#
 
 using System;
 using System.Diagnostics;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, configures PdfSaveOptions to export only the active worksheet, measures the export duration with Stopwatch, and prints the elapsed milliseconds. It can be extended to compare this setting against manually hiding non‑active sheets and to compute average timings over multiple runs.
-class Program
+namespace SingleSheetExportBenchmarkApp
 {
-    static void Main()
+    // The sample loads a large Excel workbook, isolates the active worksheet into a new workbook, and saves it as a PDF using Aspose.Cells' PdfSaveOptions. A Stopwatch records the elapsed time, providing a simple benchmark of single‑sheet export performance while handling missing files and ensuring the output directory exists.
+    class SingleSheetExportBenchmark
     {
-        // Paths for input workbook and output PDF
-        string sourcePath = "input.xlsx";
-        string outputPath = "output.pdf";
-
-        try
+        static void Main()
         {
-            // Verify that the source file exists to avoid FileNotFoundException
-            if (!File.Exists(sourcePath))
+            // Paths for the source workbook and the exported PDF
+            string inputPath = @"C:\Data\LargeWorkbook.xlsx";
+            string outputPath = @"C:\Data\SingleSheetExport.pdf";
+
+            try
             {
-                Console.WriteLine($"Error: The source file \"{sourcePath}\" was not found.");
-                return;
+                // Verify that the input file exists
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Start measuring time
+                Stopwatch sw = Stopwatch.StartNew();
+
+                // Load the source workbook
+                Workbook sourceWb = new Workbook(inputPath);
+
+                // Get the active worksheet
+                int activeIndex = sourceWb.Worksheets.ActiveSheetIndex;
+                Worksheet activeSheet = sourceWb.Worksheets[activeIndex];
+
+                // Create a new workbook that will contain only the active worksheet
+                Workbook singleSheetWb = new Workbook();
+
+                // Remove the default empty sheet that comes with a new workbook
+                if (singleSheetWb.Worksheets.Count > 0)
+                {
+                    singleSheetWb.Worksheets.RemoveAt(0);
+                }
+
+                // Add a copy of the active sheet to the new workbook
+                // Use the sheet name overload to avoid version‑specific API issues
+                singleSheetWb.Worksheets.AddCopy(activeSheet.Name);
+
+                // Configure PDF save options (default options are sufficient)
+                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+
+                // Export the single‑sheet workbook to PDF
+                singleSheetWb.Save(outputPath, pdfOptions);
+
+                // Stop measuring time
+                sw.Stop();
+
+                Console.WriteLine($"Export of active worksheet completed in {sw.Elapsed.TotalSeconds:F3} seconds.");
             }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(sourcePath);
-
-            // Ensure the first worksheet is the active one (optional)
-            workbook.Worksheets.ActiveSheetIndex = 0;
-
-            // Hide all worksheets except the active one so only it gets exported
-            int activeIndex = workbook.Worksheets.ActiveSheetIndex;
-            for (int i = 0; i < workbook.Worksheets.Count; i++)
+            catch (Exception ex)
             {
-                workbook.Worksheets[i].IsVisible = i == activeIndex;
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Prepare PDF save options (no ExportActiveWorksheetOnly property)
-            PdfSaveOptions saveOptions = new PdfSaveOptions();
-
-            // Start timing the export operation
-            Stopwatch sw = Stopwatch.StartNew();
-
-            // Export the active worksheet to PDF
-            workbook.Save(outputPath, saveOptions);
-
-            // Stop timing
-            sw.Stop();
-
-            Console.WriteLine($"Export of active worksheet completed in {sw.Elapsed.TotalMilliseconds} ms.");
-            Console.WriteLine($"PDF saved to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

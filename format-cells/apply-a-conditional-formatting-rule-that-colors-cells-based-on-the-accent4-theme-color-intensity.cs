@@ -1,13 +1,12 @@
-// Title: How to apply Accent4 theme color conditional formatting to a cell range using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set Accent4 theme color conditional formatting for range A1:A10 | Apply solid fill style with Accent4 color in Aspose.Cells conditional format | Create an always‑true expression conditional format using Aspose.Cells .NET | Use Color.FromArgb to mimic Excel Accent4 in Aspose.Cells conditional formatting | Aspose.Cells example for theme‑based conditional formatting in C#
-// Tags: conditional formatting accent4 aspnet | solid fill style conditional format aspnet | expression based conditional format aspnet | apply conditional format to cell range aspnet | xlsx conditional formatting aspnet
+// Title: Apply Accent4 theme color with conditional formatting to a cell range in Aspose.Cells for .NET (C#)
+// Common Searches: how to use Aspose.Cells C# to apply Accent4 theme color in conditional formatting | Aspose.Cells conditional formatting rule for values greater than 50 with solid fill | C# example of setting conditional formatting background color using theme colors in Aspose.Cells | apply solid LightBlue Accent4 style to range A1:D10 with Aspose.Cells | Aspose.Cells .NET conditional formatting based on cell value threshold
+// Tags: Aspose.Cells conditional formatting with theme colors | C# set solid fill style in Aspose.Cells | conditional format cell value greater than 50 Aspose | define conditional formatting range A1:D10 Aspose.Cells | apply Accent4 background style Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.Drawing;
-using System.IO;
+using Aspose.Cells;
 
-// The example creates a new workbook, populates cells A1 through A10 with numbers, adds a conditional formatting rule that always evaluates to TRUE, and applies a solid fill style using an Accent4‑like RGB color to the specified range. The workbook is saved as ConditionalFormatting_Accent4.xlsx.
+// Creates a workbook, defines the A1:D10 range, adds a conditional formatting rule that triggers when cell values exceed 50, applies a solid LightBlue (Accent4 theme) background style, and saves the file as ConditionalFormatting_Accent4.xlsx.
 class Program
 {
     static void Main()
@@ -16,48 +15,48 @@ class Program
         {
             // Create a new workbook
             Workbook workbook = new Workbook();
-
-            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
 
-            // Populate sample data in A1:A10
-            for (int i = 0; i < 10; i++)
+            // Define the cell range for conditional formatting (A1:D10)
+            CellArea area = new CellArea
             {
-                cells[i, 0].PutValue(i);
-            }
+                StartRow = 0,    // Row 1 (zero‑based)
+                EndRow = 9,      // Row 10
+                StartColumn = 0, // Column A
+                EndColumn = 3    // Column D
+            };
 
-            // Define the range for conditional formatting (A1:A10)
-            CellArea area = CellArea.CreateCellArea("A1", "A10");
-
-            // Add a new conditional formatting collection to the worksheet
+            // Add a conditional formatting collection to the worksheet
             int cfIndex = sheet.ConditionalFormattings.Add();
-            FormatConditionCollection fcc = sheet.ConditionalFormattings[cfIndex];
-            fcc.AddArea(area);
+            var cf = sheet.ConditionalFormattings[cfIndex];
+            cf.AddArea(area);
 
-            // Add a condition that always evaluates to true (Expression "TRUE")
-            FormatCondition condition = fcc[0];
-            condition.Type = FormatConditionType.Expression;
-            condition.Formula1 = "TRUE";
+            // Add a condition: cells with values greater than 50
+            int conditionIndex = cf.AddCondition(
+                FormatConditionType.CellValue,
+                OperatorType.GreaterThan,
+                "50",
+                null);
 
-            // Configure the style: solid fill with a color similar to Accent4
-            Style style = condition.Style;
-            style.Pattern = BackgroundType.Solid;                     // Solid fill
-            style.ForegroundColor = Color.FromArgb(0, 112, 192);      // Approximate Accent4 color
+            // Retrieve the created condition
+            FormatCondition condition = cf[conditionIndex];
 
-            // Apply the style back to the condition
-            condition.Style = style;
+            // Create a style for the conditional formatting
+            Style accentStyle = workbook.CreateStyle();
+            accentStyle.Pattern = BackgroundType.Solid;
+            accentStyle.ForegroundColor = Color.LightBlue;
 
-            // Determine output file path
-            string outputPath = "ConditionalFormatting_Accent4.xlsx";
+            // Assign the style to the condition
+            condition.Style = accentStyle;
 
             // Save the workbook
+            string outputPath = "ConditionalFormatting_Accent4.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

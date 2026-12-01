@@ -1,53 +1,61 @@
-// Title: Set a custom font size and color for a column chart title using Aspose.Cells for .NET
-// AI Prompts: Create a new Workbook, add a Column chart, and assign the title text "Quarterly Sales Report" with a 16‑point dark blue font using the Aspose.Cells C# API. | Adjust the Font.Size and Font.Color properties of an existing chart's Title object to customize its appearance before saving the workbook. | Generate sample sales data, bind it to the chart series, apply the custom title formatting, and save the file as an .xlsx workbook.
-// Common Searches: aspnet set chart title font size and color Aspose.Cells example | how to change column chart title appearance with Aspose.Cells C# | customize Excel chart title color using Aspose.Cells for .NET | Aspose.Cells chart title formatting tutorial | set dark blue font for chart title in generated Excel file
-// Tags: chart title font size Aspose.Cells | chart title color customization .NET | column chart title formatting C# | set chart title properties Aspose.Cells | custom chart title appearance Excel
+// Title: Add a chart title with custom font size and color using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set chart title font size to 14 points | How to change chart title color to dark blue in Aspose.Cells .NET | C# example for adding a visible title to a column chart with Aspose.Cells | Customize chart title alignment and font in Aspose.Cells workbook | Aspose.Cells chart title formatting tutorial for .xlsx files | Set chart title text and style programmatically with Aspose.Cells C#
+// Tags: chart title font customization Aspose.Cells | set chart title color .NET | column chart title styling Aspose.Cells | Aspose.Cells chart title alignment | custom chart title appearance C# | Aspose.Cells workbook chart formatting
 
 using System;
 using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example creates a new workbook, inserts a column chart, sets the chart title to "Quarterly Sales Report" with a 16‑point dark blue font, adds sample sales data, binds the data to the chart series, and saves the workbook as ChartWithCustomTitle.xlsx.
-class ChartTitleExample
+// The sample creates a workbook, fills month and sales data, adds a column chart, makes the chart title visible, sets its text, applies a Calibri font of size 14 with dark blue color, centers the title horizontally, and saves the file as an XLSX workbook.
+class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-
-            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Add a column chart to the worksheet (position: row 5, column 0 to row 25, column 10)
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 25, 10);
+            // Populate sample data for the chart
+            cells["A1"].PutValue("Month");
+            cells["B1"].PutValue("Sales");
+
+            string[] months = { "Jan", "Feb", "Mar", "Apr", "May" };
+            double[] sales = { 12000, 15000, 13000, 17000, 16000 };
+
+            for (int i = 0; i < months.Length; i++)
+            {
+                cells[i + 1, 0].PutValue(months[i]);   // Column A
+                cells[i + 1, 1].PutValue(sales[i]);   // Column B
+            }
+
+            // Add a column chart to the worksheet
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
             Chart chart = sheet.Charts[chartIndex];
 
-            // Set the chart title text
-            chart.Title.Text = "Quarterly Sales Report";
+            // Set the data source for the chart
+            chart.NSeries.Add("B2:B6", true);          // Values
+            chart.NSeries.CategoryData = "A2:A6";      // Categories
 
-            // Customize the title font size
-            chart.Title.Font.Size = 16;
+            // Insert a chart title with custom font size and color
+            chart.Title.IsVisible = true;
+            chart.Title.Text = "Monthly Sales Report";
 
-            // Customize the title font color
-            chart.Title.Font.Color = Color.DarkBlue;
+            // Customize the title's font
+            chart.Title.Font.Name = "Calibri";
+            chart.Title.Font.Size = 14;                // Font size in points
+            chart.Title.Font.Color = Color.DarkBlue;   // Font color
 
-            // (Optional) Add sample data for demonstration
-            sheet.Cells["A1"].PutValue("Month");
-            sheet.Cells["B1"].PutValue("Sales");
-            sheet.Cells["A2"].PutValue("Jan");
-            sheet.Cells["A3"].PutValue("Feb");
-            sheet.Cells["A4"].PutValue("Mar");
-            sheet.Cells["B2"].PutValue(12000);
-            sheet.Cells["B3"].PutValue(15000);
-            sheet.Cells["B4"].PutValue(13000);
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
+            // Optional: center the title horizontally
+            chart.Title.TextHorizontalAlignment = TextAlignmentType.Center;
 
-            // Save the workbook to a file
-            workbook.Save("ChartWithCustomTitle.xlsx");
+            // Save the workbook
+            string outputFile = "ChartWithCustomTitle.xlsx";
+            workbook.Save(outputFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputFile}'.");
         }
         catch (Exception ex)
         {

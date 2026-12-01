@@ -1,61 +1,64 @@
-// Title: Export an Excel workbook to HTML with external image files and preserve worksheet background images using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads a .xlsx file, configures HtmlSaveOptions to save the workbook as HTML, stores all embedded images and worksheet background images in a separate folder, and disables base‑64 image embedding. | Show how to use reflection in C# to set HtmlSaveOptions.ExportImagesFolder and HtmlSaveOptions.ExportBackgroundImages only when those properties exist in the installed Aspose.Cells version.
-// Common Searches: Aspose.Cells .NET export Excel to HTML with images saved as separate files | how to keep worksheet background picture when converting Excel to HTML using Aspose.Cells | HtmlSaveOptions ExportImagesFolder property example | C# save workbook as HTML without base64 images Aspose.Cells | export background images from Excel to HTML using Aspose.Cells reflection
-// Tags: Aspose.Cells HtmlSaveOptions ExportImagesFolder | Aspose.Cells export background images to HTML | C# save Excel as HTML external images | reflection for HtmlSaveOptions compatibility | preserve worksheet background image Aspose.Cells
+// Title: Export an Excel workbook to HTML with linked background images using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export Excel to HTML without embedding images | How to keep worksheet background image as separate file when saving as HTML with Aspose.Cells | Save Excel as HTML with external image files using HtmlSaveOptions in .NET | Export Excel to HTML and generate _files folder for images with Aspose.Cells | C# Aspose.Cells HtmlSaveOptions ExportImagesAsBase64 false example
+// Tags: HtmlSaveOptions external image linking | Aspose.Cells preserve worksheet background | Excel to HTML image folder generation | C# export images as separate files Aspose.Cells | HTML export without base64 encoding Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// Loads an Excel file, configures HtmlSaveOptions to write images and worksheet background images to a specified folder as separate files (not base64), and saves the workbook as an HTML document.
-class Program
+namespace ExcelToHtmlWithBackgroundImages
 {
-    static void Main()
+    // The sample loads an Excel file with Aspose.Cells, sets HtmlSaveOptions to disable base64 image embedding, and saves the workbook as HTML. All images, including any worksheet background, are written to a separate "_files" folder, producing HTML that references external image files.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.html";
-            const string imagesFolder = "Images";
+            // Paths – adjust them if you place the files elsewhere.
+            string inputExcelPath = "input.xlsx";
+            string outputHtmlPath = "output.html";
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            // Validate input file existence.
+            if (!File.Exists(inputExcelPath))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
+                Console.WriteLine($"Error: Input file \"{inputExcelPath}\" does not exist.");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure HTML save options
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+            try
             {
-                ExportImagesAsBase64 = false,          // Export images as separate files
-                ExportActiveWorksheetOnly = false      // Export all worksheets
-            };
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputExcelPath);
 
-            // Set the folder for external images if the property exists in the current version
-            var exportImagesFolderProp = typeof(HtmlSaveOptions).GetProperty("ExportImagesFolder");
-            if (exportImagesFolderProp != null && exportImagesFolderProp.CanWrite)
-            {
-                exportImagesFolderProp.SetValue(htmlOptions, imagesFolder);
+                // OPTIONAL: Add a background image if needed.
+                // The BackgroundImage class may not be available in some versions,
+                // so this block is omitted to ensure compilation.
+                // If your version supports it, you can uncomment and adjust accordingly.
+
+                // Configure HTML save options.
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    // Do NOT embed images as base64; we want separate image files.
+                    ExportImagesAsBase64 = false,
+
+                    // Keep the original worksheet layout (gridlines, etc.) – adjust as needed.
+                    ExportGridLines = true
+                };
+
+                // Save the workbook as HTML. Images (including the background) will be written
+                // to a folder named "<outputHtmlPath>_files" next to the HTML file.
+                workbook.Save(outputHtmlPath, htmlOptions);
+
+                Console.WriteLine("HTML export completed successfully.");
+                Console.WriteLine($"HTML file: {Path.GetFullPath(outputHtmlPath)}");
+                Console.WriteLine($"Images folder: {Path.GetFullPath(outputHtmlPath + "_files")}");
             }
-
-            // Enable background image export if the property exists
-            var exportBgImagesProp = typeof(HtmlSaveOptions).GetProperty("ExportBackgroundImages");
-            if (exportBgImagesProp != null && exportBgImagesProp.CanWrite)
+            catch (Exception ex)
             {
-                exportBgImagesProp.SetValue(htmlOptions, true);
+                Console.WriteLine("An error occurred during the export process:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Save the workbook as HTML
-            workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

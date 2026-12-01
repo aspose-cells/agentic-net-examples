@@ -1,65 +1,70 @@
-// Title: Generate a PNG image of a worksheet with Aspose.Cells in C# and compare it pixel‑by‑pixel to a baseline file
-// AI Prompts: Render the first page of a workbook to a PNG file using Aspose.Cells SheetRender, then load the PNG and a reference PNG and count differing bytes to confirm visual equality. | Create a C# method that takes two image paths, checks for length mismatches, iterates through their byte arrays, and returns a boolean plus the number of mismatched bytes indicating whether the images are identical.
-// Common Searches: how to render an Excel worksheet to PNG with Aspose.Cells and verify the output in C# | C# compare generated worksheet image to baseline PNG pixel by pixel | Aspose.Cells SheetRender compare rendered image with reference file | byte level comparison of two PNG files produced from Excel in .NET | detect visual differences between Excel sheet screenshots using Aspose.Cells
-// Tags: worksheet to PNG rendering Aspose.Cells | byte‑by‑byte PNG comparison C# | image equality verification Aspose.Cells | pixel level diff of Excel sheet image | SheetRender PNG output validation
+// Title: Compare a rendered worksheet PNG to a baseline image pixel‑by‑pixel using Aspose.Cells in C#
+// Common Searches: c# compare generated worksheet png with reference image using Aspose.Cells | how to validate Aspose.Cells SheetRender PNG output against baseline file | byte level comparison of Excel worksheet image in .NET | detect differences between two worksheet PNG files rendered by Aspose.Cells | automated image regression test for Excel sheet rendering in C#
+// Tags: Aspose.Cells worksheet PNG rendering validation | pixel‑level image comparison .NET | SheetRender PNG output verification | byte‑array file equality Aspose.Cells | Excel image regression testing C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The example creates a workbook, adds sample data, and uses Aspose.Cells SheetRender with ImageOrPrintOptions to save the first worksheet page as a PNG file. It then ensures both the generated PNG and a baseline PNG exist, reads their byte arrays, and performs a byte‑by‑byte comparison (treating length differences as a mismatch) to determine if the images are identical, reporting the result and the count of mismatched bytes.
+// The example creates a workbook, populates sample cells, renders the first worksheet to a PNG using SheetRender, then loads a baseline PNG and performs a byte‑by‑byte comparison to report size mismatches or the first differing byte, indicating whether the images are identical.
 class WorksheetImageComparer
 {
     static void Main()
     {
         try
         {
-            // Create a workbook and add some sample data
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "SampleSheet";
-            sheet.Cells["A1"].PutValue("Aspose");
-            sheet.Cells["B2"].PutValue(12345);
-            sheet.Cells["C3"].PutValue(DateTime.Now);
-
-            // Path for the generated image
+            // Paths for generated image and baseline reference image
             string generatedImagePath = "generated.png";
+            string baselineImagePath = "baseline.png";
 
-            // Configure rendering options (resolution only; format inferred from file extension)
+            // -------------------------------------------------
+            // 1. Create a workbook and populate some data
+            // -------------------------------------------------
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+            ws.Name = "Sample";
+
+            // Fill some sample data
+            ws.Cells["A1"].PutValue("Header");
+            ws.Cells["A2"].PutValue(123);
+            ws.Cells["B2"].PutValue(456);
+            ws.Cells["C2"].PutValue(789);
+            ws.Cells["A3"].PutValue(DateTime.Now);
+            ws.Cells["B3"].PutValue(true);
+
+            // -------------------------------------------------
+            // 2. Render the worksheet to a PNG image
+            // -------------------------------------------------
             ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
             {
+                // ImageFormat defaults to PNG, so no need to set it explicitly
+                OnePagePerSheet = true,
+                Transparent = false,
                 HorizontalResolution = 96,
                 VerticalResolution = 96
             };
 
-            // Render the first page of the worksheet to an image file
-            SheetRender renderer = new SheetRender(sheet, imgOptions);
-            renderer.ToImage(0, generatedImagePath); // 0 = first page
+            // Render the first worksheet (index 0)
+            SheetRender sr = new SheetRender(ws, imgOptions);
+            sr.ToImage(0, generatedImagePath); // Save as PNG
 
-            // Verify that the generated image was created
-            if (!File.Exists(generatedImagePath))
-            {
-                Console.WriteLine($"Failed to generate image at '{generatedImagePath}'.");
-                return;
-            }
-
-            // Path to the baseline reference image
-            string baselineImagePath = "baseline.png";
-
-            // Ensure baseline image exists
+            // -------------------------------------------------
+            // 3. Verify baseline image exists before comparison
+            // -------------------------------------------------
             if (!File.Exists(baselineImagePath))
             {
-                Console.WriteLine($"Baseline image not found at '{baselineImagePath}'.");
+                Console.WriteLine($"Baseline image not found at '{baselineImagePath}'. Comparison skipped.");
                 return;
             }
 
-            // Perform byte‑by‑byte comparison (approximates pixel comparison)
-            bool imagesAreEqual = CompareImagesByteByByte(generatedImagePath, baselineImagePath, out int mismatchedBytes);
-
-            // Output the result
-            Console.WriteLine($"Images are equal: {imagesAreEqual}");
-            Console.WriteLine($"Mismatched byte count: {mismatchedBytes}");
+            // -------------------------------------------------
+            // 4. Load both images for byte‑by‑byte comparison
+            // -------------------------------------------------
+            bool imagesAreEqual = CompareFilesByteByByte(generatedImagePath, baselineImagePath, out string diffInfo);
+            Console.WriteLine(imagesAreEqual
+                ? "Images are identical."
+                : $"Images differ: {diffInfo}");
         }
         catch (Exception ex)
         {
@@ -67,40 +72,35 @@ class WorksheetImageComparer
         }
     }
 
-    /// <param name="pathA">Path to the first image.</param>
-    /// <param name="pathB">Path to the second image.</param>
-    /// <param name="mismatchedBytes">Number of bytes that differ.</param>
-    /// <returns>True if images are identical; otherwise false.</returns>
-    static bool CompareImagesByteByByte(string pathA, string pathB, out int mismatchedBytes)
+    private static bool CompareFilesByteByByte(string filePath1, string filePath2, out string diffInfo)
     {
-        mismatchedBytes = 0;
+        diffInfo = string.Empty;
 
         try
         {
-            byte[] bytesA = File.ReadAllBytes(pathA);
-            byte[] bytesB = File.ReadAllBytes(pathB);
+            byte[] bytes1 = File.ReadAllBytes(filePath1);
+            byte[] bytes2 = File.ReadAllBytes(filePath2);
 
-            // Different lengths mean images differ
-            if (bytesA.Length != bytesB.Length)
+            if (bytes1.Length != bytes2.Length)
             {
-                mismatchedBytes = -1; // indicate length mismatch
+                diffInfo = $"File size mismatch. Generated: {bytes1.Length} bytes, Baseline: {bytes2.Length} bytes.";
                 return false;
             }
 
-            for (int i = 0; i < bytesA.Length; i++)
+            for (int i = 0; i < bytes1.Length; i++)
             {
-                if (bytesA[i] != bytesB[i])
+                if (bytes1[i] != bytes2[i])
                 {
-                    mismatchedBytes++;
+                    diffInfo = $"Byte difference at position {i}. Generated=0x{bytes1[i]:X2}, Baseline=0x{bytes2[i]:X2}.";
+                    return false;
                 }
             }
 
-            return mismatchedBytes == 0;
+            return true;
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error during image comparison: {ex.Message}");
-            mismatchedBytes = -1;
+            diffInfo = $"Comparison failed: {ex.Message}";
             return false;
         }
     }

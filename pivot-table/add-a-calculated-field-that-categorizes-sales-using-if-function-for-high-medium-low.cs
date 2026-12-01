@@ -1,46 +1,36 @@
-// Title: Add a calculated Category column with a nested IF formula to classify sales as High, Medium, or Low using Aspose.Cells for C#
-// Common Searches: how to add a calculated column with nested IF in Aspose.Cells C# | Aspose.Cells C# categorize sales values high medium low | set IF formula for each row in an Excel worksheet using Aspose.Cells | programmatically create a Category column in an Excel workbook with Aspose.Cells | apply conditional classification to sales data using Aspose.Cells C#
-// Tags: add calculated column Aspose.Cells C# | nested IF formula Excel Aspose.Cells | sales category classification Excel C# | set cell formula CellsHelper Aspose | generate high medium low labels Aspose.Cells
+// Title: Add a calculated “Category” column with IF formulas to classify sales in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: how to insert a calculated column with IF statement in Aspose.Cells C# | Aspose.Cells C# categorize sales values into high, medium, low using formulas | add IF formula to existing Excel sheet with Aspose.Cells .NET | recalculate all formulas after adding a new column in Aspose.Cells | save workbook with new calculated field using Aspose.Cells for .NET
+// Tags: add calculated column IF formula Aspose.Cells | sales value categorization Excel Aspose.Cells | recalculate formulas workbook Aspose.Cells | save workbook with new column Aspose.Cells | insert IF statement into cells Aspose.Cells
 
-using System;
 using Aspose.Cells;
+using System;
 
-// The example loads an existing workbook, inserts a new "Category" column, assigns a nested IF formula to classify each sales value from column B as "High", "Medium", or "Low", recalculates the formulas, and saves the updated file.
+// The example loads an Excel workbook, creates a "Category" header, and writes an IF formula for each row that classifies the sales amount in column B as High (>1000), Medium (>500), or Low. After inserting the formulas, it recalculates the workbook and saves the result as a new file.
 class Program
 {
     static void Main()
     {
-        // Load the existing workbook (replace with your actual file path)
+        // Load the existing workbook
         Workbook workbook = new Workbook("SalesData.xlsx");
-
-        // Access the first worksheet (adjust index if needed)
         Worksheet sheet = workbook.Worksheets[0];
 
-        // Assume sales values are in column B (index 1) starting from row 2 (index 1)
-        // We'll add a new column "Category" in column C (index 2)
-        int salesColumnIndex = 1;      // B column
-        int categoryColumnIndex = 2;   // C column
-        int headerRowIndex = 0;        // Row 1 (zero‑based)
+        // Assume sales figures are in column B (zero‑based index 1) starting from row 2 (index 1)
+        int firstDataRow = 1; // Row 2 in Excel
+        int lastDataRow = sheet.Cells.MaxDataRow; // Last row that contains data
 
-        // Set header for the new column
-        sheet.Cells[headerRowIndex, categoryColumnIndex].PutValue("Category");
+        // Add header for the calculated field in column D (zero‑based index 3)
+        sheet.Cells[0, 3].PutValue("Category");
 
-        // Determine the last used row in the sheet
-        int lastRow = sheet.Cells.MaxDataRow;
-
-        // Loop through each data row and set the IF formula
-        for (int row = 1; row <= lastRow; row++)
+        // Insert IF formula for each data row to categorize sales:
+        // > 1000 => "High", > 500 => "Medium", otherwise "Low"
+        for (int row = firstDataRow; row <= lastDataRow; row++)
         {
-            // Build the IF formula:
-            // =IF(B2>1000,"High",IF(B2>500,"Medium","Low"))
-            string salesCellRef = CellsHelper.CellIndexToName(salesColumnIndex, row);
-            string formula = $"IF({salesCellRef}>1000,\"High\",IF({salesCellRef}>500,\"Medium\",\"Low\"))";
-
-            // Assign the formula to the Category cell
-            sheet.Cells[row, categoryColumnIndex].Formula = formula;
+            // Build the formula string using Excel A1 notation
+            string formula = $"IF(B{row + 1}>1000,\"High\",IF(B{row + 1}>500,\"Medium\",\"Low\"))";
+            sheet.Cells[row, 3].Formula = formula;
         }
 
-        // Recalculate all formulas to store the results (optional, as Aspose.Cells does it on save)
+        // Recalculate all formulas so the new column contains actual values
         workbook.CalculateFormula();
 
         // Save the updated workbook

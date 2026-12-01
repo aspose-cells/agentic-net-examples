@@ -1,79 +1,69 @@
-// Title: Replace placeholder text throughout an entire Excel workbook using a regular expression with Aspose.Cells for .NET (C#)
-// Common Searches: how to use Aspose.Cells C# to replace a placeholder string in all worksheets | regex find and replace across an entire Excel file with Aspose.Cells | bulk replace {PLACEHOLDER} in every cell using Aspose.Cells .NET | iterate through all cells in a workbook and update string values with Aspose.Cells | Aspose.Cells C# replace text in password‑protected workbook using regex
-// Tags: regex replace placeholder in Aspose.Cells workbook | bulk cell text replacement Aspose.Cells .NET | iterate worksheets update string cells Aspose.Cells | search and replace across Excel workbook using Aspose.Cells | replace placeholder across all worksheets C# | Aspose.Cells workbook text substitution with regular expression
+// Title: Replace a placeholder string in every cell of an Excel workbook using Aspose.Cells for .NET and regular expressions
+// Common Searches: C# Aspose.Cells replace {PLACEHOLDER} in all cells of an Excel file using regex | How to perform bulk find and replace with a regular expression in an Aspose.Cells workbook | Iterate through every worksheet and substitute placeholder text with Aspose.Cells .NET | Using Aspose.Cells to replace placeholder strings across an entire workbook in C# | Regex based find and replace for cell values in Excel with Aspose.Cells library
+// Tags: regex replace cell values Aspose.Cells | bulk placeholder substitution Excel C# | iterate worksheets replace text Aspose.Cells | find and replace across workbook Aspose.Cells | Aspose.Cells replace placeholder using regular expression
 
-using Aspose.Cells;
 using System;
 using System.IO;
 using System.Text.RegularExpressions;
+using Aspose.Cells;
 
-// The example loads an Excel file (creating a sample workbook if the file is missing), iterates over every worksheet and cell, applies a regular expression to replace all occurrences of the placeholder "{PLACEHOLDER}" with "ActualValue" in string cells, and saves the modified workbook. It also demonstrates handling password‑protected files and load/save errors using Aspose.Cells for .NET.
-class Program
+// The example loads an Excel file with Aspose.Cells, compiles a regular expression for the placeholder "{PLACEHOLDER}", iterates through each worksheet and every used cell, replaces matching strings with "ActualValue", and saves the modified workbook, including basic file‑existence checks and error handling.
+class WorkbookPlaceholderReplacer
 {
     static void Main()
     {
         const string inputPath = "input.xlsx";
         const string outputPath = "output.xlsx";
 
-        Workbook workbook = null;
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Input file not found: {inputPath}");
+            return;
+        }
 
+        Workbook workbook;
         try
         {
-            // Ensure the input file exists; if not, create a simple workbook for demonstration.
-            if (!File.Exists(inputPath))
-            {
-                workbook = CreateSampleWorkbook();
-                workbook.Save(inputPath);
-            }
-            else
-            {
-                // Load the workbook; if it is password‑protected, an exception will be caught below.
-                workbook = new Workbook(inputPath);
-            }
-        }
-        catch (CellsException ex)
-        {
-            // Aspose.Cells throws CellsException for password‑protected files.
-            if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                Console.WriteLine($"The workbook \"{inputPath}\" is password protected. Unable to load it.");
-            }
-            else
-            {
-                Console.WriteLine($"Error loading workbook: {ex.Message}");
-            }
-            return;
+            // Load the workbook
+            workbook = new Workbook(inputPath);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
+            Console.WriteLine($"Failed to load workbook: {ex.Message}");
             return;
         }
 
-        // Define the regular expression pattern to match the placeholder (e.g., "{PLACEHOLDER}")
-        string pattern = @"\{PLACEHOLDER\}";
-        string replacement = "ActualValue";
-        Regex regex = new Regex(pattern);
+        // Define the regular expression pattern for the placeholder
+        string placeholderPattern = @"\{PLACEHOLDER\}";
+        Regex regex = new Regex(placeholderPattern, RegexOptions.Compiled);
 
-        // Iterate through all worksheets and replace placeholder text in string cells
+        // Define the replacement text
+        string replacementText = "ActualValue";
+
+        // Iterate through all worksheets in the workbook
         foreach (Worksheet sheet in workbook.Worksheets)
         {
-            Cells cells = sheet.Cells;
-            int maxRow = cells.MaxDataRow;
-            int maxColumn = cells.MaxDataColumn;
+            // Determine the used range to limit the iteration
+            int maxRow = sheet.Cells.MaxDataRow;
+            int maxCol = sheet.Cells.MaxDataColumn;
 
             for (int row = 0; row <= maxRow; row++)
             {
-                for (int col = 0; col <= maxColumn; col++)
+                for (int col = 0; col <= maxCol; col++)
                 {
-                    Cell cell = cells[row, col];
+                    Cell cell = sheet.Cells[row, col];
+                    // Work only with cells that contain a string value
                     if (cell.Type == CellValueType.IsString)
                     {
-                        string original = cell.StringValue;
-                        string replaced = regex.Replace(original, replacement);
-                        if (!original.Equals(replaced))
+                        string originalText = cell.StringValue;
+                        if (originalText == null) continue;
+
+                        // Replace placeholder if it matches the pattern
+                        if (regex.IsMatch(originalText))
                         {
-                            cell.PutValue(replaced);
+                            string newText = regex.Replace(originalText, replacementText);
+                            cell.PutValue(newText);
                         }
                     }
                 }
@@ -84,21 +74,11 @@ class Program
         {
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error saving workbook: {ex.Message}");
+            Console.WriteLine($"Failed to save workbook: {ex.Message}");
         }
-    }
-
-    // Creates a simple workbook with a placeholder for demonstration purposes.
-    private static Workbook CreateSampleWorkbook()
-    {
-        Workbook wb = new Workbook();
-        Worksheet ws = wb.Worksheets[0];
-        ws.Cells["A1"].PutValue("This is a {PLACEHOLDER} example.");
-        ws.Cells["B2"].PutValue("{PLACEHOLDER} appears again.");
-        return wb;
     }
 }

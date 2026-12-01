@@ -1,68 +1,60 @@
-// Title: Add a company logo SVG to the top‑right corner of every worksheet in an Excel workbook using Aspose.Cells for .NET
-// AI Prompts: Place an SVG image at the first row of the right‑most used column on each worksheet, set its width to 150 px and height to 50 px, then save the workbook with Aspose.Cells. | Loop through all worksheets, insert a picture from a file path into the top‑right cell, adjust the picture size, and persist the updated file.
-// Common Searches: Aspose.Cells C# add same SVG logo to every sheet in a workbook | how to position an image in the top right corner of all worksheets using Aspose.Cells | batch insert company logo into multiple Excel worksheets Aspose.Cells .NET | set picture dimensions when adding an SVG to a worksheet with Aspose.Cells | determine rightmost used column to anchor a picture in Aspose.Cells
-// Tags: add svg picture to each worksheet Aspose.Cells | position logo at top right cell Aspose.Cells | resize picture dimensions Aspose.Cells C# | iterate worksheets batch insert image Aspose.Cells | use Pictures.Add with SVG Aspose.Cells
+// Title: How to batch‑insert a SVG company logo into the top‑right corner of every worksheet using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# add the same SVG image to all worksheets in a workbook | place a free‑floating picture at the top right of each Excel sheet with Aspose.Cells | C# code to insert a logo SVG after the last used column in every worksheet | batch add company logo to multiple worksheets using Aspose.Cells .NET | set picture placement to FreeFloating when adding SVG to Excel with Aspose.Cells
+// Tags: batch insert SVG picture Aspose.Cells | add floating image to Excel worksheets C# | insert picture at column after data Aspose.Cells | logo placement in worksheet corner Aspose.Cells | FreeFloating picture mode Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+// The example validates the source XLSX workbook and SVG logo file, loads the workbook, and iterates through each worksheet. For every sheet it calculates the column immediately after the last used column, adds the SVG image (100 × 100 px) at row 0 using Pictures.Add, sets the picture's Placement to FreeFloating so it stays independent of cells, and finally saves the modified workbook as a new XLSX file.
+class Program
 {
-    // The example loads an existing Excel workbook, checks that both the workbook and the SVG logo file exist, then iterates through every worksheet. For each sheet it finds the right‑most used column, adds the SVG logo anchored to the first row of that column, resizes the picture to 150 × 50 pixels, and finally saves the modified workbook to a new file.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        // Paths – adjust these to your environment
+        string workbookPath = "input.xlsx";   // source workbook
+        string logoSvgPath = "company_logo.svg"; // SVG logo file
+        string outputPath = "output_with_logo.xlsx"; // result workbook
+
+        // Validate input files
+        if (!File.Exists(workbookPath))
         {
-            try
-            {
-                // Input and output file paths
-                string inputPath = "InputWorkbook.xlsx";
-                string logoPath = "CompanyLogo.svg";
-                string outputPath = "OutputWorkbook.xlsx";
-
-                // Verify that the input workbook exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Error: Input workbook not found at '{inputPath}'.");
-                    return;
-                }
-
-                // Verify that the logo file exists
-                if (!File.Exists(logoPath))
-                {
-                    Console.WriteLine($"Error: Logo file not found at '{logoPath}'.");
-                    return;
-                }
-
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Iterate through all worksheets
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    // Determine the right‑most used column (0‑based). If the sheet is empty, MaxColumn will be 0.
-                    int rightMostColumn = sheet.Cells.MaxColumn;
-
-                    // Add the SVG picture anchored to the first row of the right‑most column
-                    int pictureIndex = sheet.Pictures.Add(0, rightMostColumn, logoPath);
-
-                    // Adjust picture size if needed
-                    Picture picture = sheet.Pictures[pictureIndex];
-                    picture.Width = 150;   // desired width in pixels
-                    picture.Height = 50;   // desired height in pixels
-                }
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                // Log any unexpected errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            Console.WriteLine($"Error: Workbook file not found at '{workbookPath}'.");
+            return;
         }
+
+        if (!File.Exists(logoSvgPath))
+        {
+            Console.WriteLine($"Error: SVG logo file not found at '{logoSvgPath}'.");
+            return;
+        }
+
+        // Load the workbook
+        Workbook workbook = new Workbook(workbookPath);
+
+        // Desired picture size in pixels (you can change these values)
+        const int pictureHeight = 100;
+        const int pictureWidth = 100;
+
+        // Iterate over every worksheet and insert the SVG logo at the top‑right corner
+        foreach (Worksheet sheet in workbook.Worksheets)
+        {
+            // Determine the column after the last used column to place the logo
+            int lastUsedColumn = sheet.Cells.MaxColumn; // zero‑based index of the rightmost used column
+            int targetColumn = lastUsedColumn + 1;      // one column to the right of existing data
+            int targetRow = 0;                          // first row (top)
+
+            // Add the SVG picture. Aspose.Cells supports SVG as a picture format.
+            int pictureIndex = sheet.Pictures.Add(targetRow, targetColumn, pictureHeight, pictureWidth, logoSvgPath);
+            Picture picture = sheet.Pictures[pictureIndex];
+
+            // Optional: make the picture free‑floating so it doesn't move with cells
+            picture.Placement = PlacementType.FreeFloating;
+        }
+
+        // Save the modified workbook
+        workbook.Save(outputPath, SaveFormat.Xlsx);
+        Console.WriteLine($"Successfully inserted the logo into all worksheets. Saved as '{outputPath}'.");
     }
 }

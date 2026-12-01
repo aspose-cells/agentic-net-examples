@@ -1,72 +1,80 @@
-// Title: C# batch conversion of Excel workbooks to PDF with per‑file progress reporting using Aspose.Cells
-// Common Searches: how to convert all .xlsx files in a folder to PDF and show progress in C# with Aspose.Cells | Aspose.Cells C# example for batch processing Excel files and displaying conversion percentage | C# code to iterate through Excel files, save as PDF and log batch progress using Aspose.Cells | report per‑file conversion status while batch converting Excel to PDF in .NET | Aspose.Cells console app batch convert Excel to PDF with progress output
-// Tags: batch convert Excel to PDF Aspose.Cells C# | per-file conversion progress reporting Aspose.Cells | iterate Excel files folder Aspose.Cells save as PDF | console progress output Aspose.Cells batch conversion | handle missing workbook files Aspose.Cells C#
+// Title: Batch convert multiple .xlsx workbooks to PDF with Aspose.Cells for .NET (C#)
+// Common Searches: c# console app batch convert all .xlsx files in a directory to PDF using Aspose.Cells | how to use Aspose.Cells Workbook.Save to generate PDFs from multiple Excel workbooks | example code for iterating over Excel files and saving each as PDF with Aspose.Cells | Aspose.Cells PDFSaveOptions usage in a folder‑wide Excel to PDF conversion | C# error handling pattern for bulk Excel to PDF conversion with Aspose.Cells
+// Tags: Aspose.Cells batch conversion to PDF | C# iterate over .xlsx files | Workbook.Save with PdfSaveOptions | Console application Excel to PDF processing | Aspose.Cells conversion error handling | Folder based workbook conversion Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Saving;
 
-// The sample enumerates every .xlsx file in a specified input directory, loads each workbook with Aspose.Cells, saves it as PDF (or another format) to an output directory, and writes the overall batch progress percentage to the console after each file, while handling missing files and exceptions.
+// A C# console program that scans a specified folder for *.xlsx files, creates an output directory if needed, and converts each workbook to PDF using Aspose.Cells Workbook and PdfSaveOptions, with basic file existence checks and exception handling.
 class BatchConverter
 {
+    // Converts a single workbook to PDF with basic error handling
+    private static void ConvertToPdf(string sourcePath, string destPath)
+    {
+        try
+        {
+            // Verify source file exists
+            if (!File.Exists(sourcePath))
+            {
+                Console.WriteLine($"Source file not found: {sourcePath}");
+                return;
+            }
+
+            // Load the workbook from the source file
+            Workbook workbook = new Workbook(sourcePath);
+
+            // Configure PDF save options (no progress handler to maintain compatibility)
+            PdfSaveOptions saveOptions = new PdfSaveOptions();
+
+            // Save the workbook as PDF
+            workbook.Save(destPath, saveOptions);
+            Console.WriteLine($"Converted: {Path.GetFileName(sourcePath)} -> {Path.GetFileName(destPath)}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error converting '{sourcePath}': {ex.Message}");
+        }
+    }
+
     static void Main(string[] args)
     {
         // Folder containing source Excel files
-        string inputFolder = @"C:\Input";
-        // Folder where converted files will be saved
-        string outputFolder = @"C:\Output";
-        // Desired output format (e.g., Pdf, Xlsx, Csv, etc.)
-        SaveFormat outputFormat = SaveFormat.Pdf;
+        string inputFolder = @"C:\InputFiles";
+        // Folder where converted PDFs will be placed
+        string outputFolder = @"C:\OutputFiles";
 
-        // Validate input folder
-        if (!Directory.Exists(inputFolder))
+        try
         {
-            Console.WriteLine($"Input folder does not exist: {inputFolder}");
-            return;
-        }
-
-        // Ensure output folder exists
-        if (!Directory.Exists(outputFolder))
-        {
+            // Ensure output directory exists
             Directory.CreateDirectory(outputFolder);
+
+            // Verify input folder exists
+            if (!Directory.Exists(inputFolder))
+            {
+                Console.WriteLine($"Input folder does not exist: {inputFolder}");
+                return;
+            }
+
+            // Get all Excel files (adjust the pattern as needed)
+            string[] excelFiles = Directory.GetFiles(inputFolder, "*.xlsx");
+
+            foreach (string excelFile in excelFiles)
+            {
+                // Build the output PDF file path
+                string pdfFileName = Path.GetFileNameWithoutExtension(excelFile) + ".pdf";
+                string pdfPath = Path.Combine(outputFolder, pdfFileName);
+
+                // Perform conversion
+                ConvertToPdf(excelFile, pdfPath);
+            }
+
+            Console.WriteLine("Batch conversion completed.");
         }
-
-        // Get all Excel files in the input folder
-        string[] files = Directory.GetFiles(inputFolder, "*.xlsx");
-        int totalFiles = files.Length;
-        int processedFiles = 0;
-
-        foreach (string filePath in files)
+        catch (Exception ex)
         {
-            try
-            {
-                processedFiles++;
-                string fileName = Path.GetFileNameWithoutExtension(filePath);
-                string outPath = Path.Combine(outputFolder, $"{fileName}.{outputFormat.ToString().ToLower()}");
-
-                // Verify source file exists before loading
-                if (!File.Exists(filePath))
-                {
-                    Console.WriteLine($"Source file not found: {filePath}");
-                    continue;
-                }
-
-                // Load the source Excel file
-                Workbook workbook = new Workbook(filePath);
-
-                // Save the workbook in the desired format
-                workbook.Save(outPath, outputFormat);
-
-                // Report overall batch progress
-                int batchPercent = (int)((processedFiles / (double)totalFiles) * 100);
-                Console.WriteLine($"Processed \"{fileName}\". Batch progress: {batchPercent}% ({processedFiles}/{totalFiles})");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error processing file \"{filePath}\": {ex.Message}");
-            }
+            Console.WriteLine($"Unexpected error: {ex.Message}");
         }
-
-        Console.WriteLine("Batch conversion completed.");
     }
 }

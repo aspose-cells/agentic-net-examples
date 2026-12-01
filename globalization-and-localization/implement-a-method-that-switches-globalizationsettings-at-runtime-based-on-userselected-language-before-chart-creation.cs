@@ -1,6 +1,6 @@
-// Title: Create an Excel chart with Aspose.Cells .NET using a user‑selected language by setting Workbook culture at runtime
-// Common Searches: how to set workbook cultureinfo dynamically in Aspose.Cells C# before adding a chart | Aspose.Cells change number and date format based on user language at runtime | C# generate Excel column chart with localized formatting using Aspose.Cells | runtime globalization settings for Excel workbook in Aspose.Cells .NET | apply user selected culture to Aspose.Cells workbook for chart creation
-// Tags: set workbook culture Aspose.Cells C# | runtime localization Excel chart Aspose.Cells | dynamic CultureInfo for workbook Aspose.Cells | language specific number formatting Aspose.Cells | chart generation with localized settings .NET
+// Title: How to switch workbook globalization settings at runtime for language‑specific chart formatting using Aspose.Cells for .NET
+// Common Searches: set workbook cultureinfo dynamically before creating an Excel chart with Aspose.Cells C# | change Aspose.Cells globalization settings based on user selected language code | apply language specific number and date formats to charts in Aspose.Cells .NET | runtime localization of Excel chart data using Aspose.Cells workbook settings | C# example for switching CultureInfo for chart generation in Aspose.Cells
+// Tags: runtime workbook cultureinfo Aspose.Cells | chart localization Aspose.Cells .NET | language specific formatting Excel chart | globalizationsettings per language Aspose.Cells | excel chart cultureinfo switch C#
 
 using System;
 using System.Globalization;
@@ -8,61 +8,82 @@ using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example shows how to create a new Workbook, assign a CultureInfo based on a user‑provided language code to workbook.Settings.CultureInfo, populate sample data, add a column chart, and save the file. It also ensures the output directory exists and handles exceptions, enabling runtime globalization of Excel charts with Aspose.Cells for .NET.
-public class ChartGenerator
+namespace AsposeCellsExample
 {
-    /// <param name="languageCode">Culture name (e.g., "en-US", "fr-FR", "de-DE").</param>
-    /// <param name="outputPath">Full file path where the workbook will be saved.</param>
-    public void CreateChartWithLanguage(string languageCode, string outputPath)
+    // The CreateChart method accepts a language code, assigns Workbook.Settings.CultureInfo to a new CultureInfo for that language, populates sample data, adds a column chart linked to the data range, sets a title, and saves the workbook. It also ensures the output directory exists and handles exceptions, enabling language‑aware number and date formatting in generated charts.
+    public class ChartGenerator
     {
-        try
+        // Switches globalization settings based on user language and creates a chart.
+        public void CreateChart(string languageCode, string outputPath)
         {
-            // Ensure the output directory exists
-            string directory = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-                Directory.CreateDirectory(directory);
+            try
+            {
+                // Ensure the output directory exists.
+                string directory = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+                {
+                    Directory.CreateDirectory(directory);
+                }
 
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+                // Initialize a new workbook.
+                Workbook workbook = new Workbook();
 
-            // Set culture for number/date formatting
-            workbook.Settings.CultureInfo = new CultureInfo(languageCode);
-            // The UseSystemSeparators property is not available in recent versions; culture settings are sufficient.
+                // Switch globalization settings at runtime.
+                // This influences number/date formatting in the chart.
+                workbook.Settings.CultureInfo = new CultureInfo(languageCode);
 
-            // Populate sample data for the chart
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
-            cells["A1"].PutValue(10);
-            cells["A2"].PutValue(20);
-            cells["A3"].PutValue(30);
+                // Add sample data.
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Value");
+                sheet.Cells["A2"].PutValue("Jan");
+                sheet.Cells["A3"].PutValue("Feb");
+                sheet.Cells["A4"].PutValue("Mar");
+                sheet.Cells["B2"].PutValue(1200.5);
+                sheet.Cells["B3"].PutValue(1500.75);
+                sheet.Cells["B4"].PutValue(1100.25);
 
-            // Add a column chart (position: row 5, column 0 to row 15, column 5)
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
-            Chart chart = sheet.Charts[chartIndex];
-            chart.NSeries.Add("A1:A3", true);
+                // Add a column chart.
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 5);
+                Chart chart = sheet.Charts[chartIndex];
 
-            // Save the workbook
-            workbook.Save(outputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error creating chart: {ex.Message}");
+                // Set chart data source.
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries.CategoryData = "A2:A4";
+
+                // Set chart title.
+                chart.Title.Text = "Sales";
+
+                // Save the workbook.
+                workbook.Save(outputPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error creating chart: {ex.Message}");
+                // Optionally rethrow or handle specific exceptions.
+            }
         }
     }
 
-    // Entry point for execution
-    public static void Main(string[] args)
+    public class Program
     {
-        try
+        // Entry point required for the application.
+        public static void Main(string[] args)
         {
-            string languageCode = "en-US";
-            string outputPath = Path.Combine(Environment.CurrentDirectory, "ChartDemo.xlsx");
-            new ChartGenerator().CreateChartWithLanguage(languageCode, outputPath);
-            Console.WriteLine($"Workbook saved successfully at: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unhandled exception: {ex.Message}");
+            try
+            {
+                string languageCode = "en-US"; // Example language code.
+                string outputPath = Path.Combine(Environment.CurrentDirectory, "ChartOutput.xlsx");
+
+                ChartGenerator generator = new ChartGenerator();
+                generator.CreateChart(languageCode, outputPath);
+
+                Console.WriteLine($"Chart workbook saved to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unhandled exception: {ex.Message}");
+            }
         }
     }
 }

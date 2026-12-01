@@ -1,65 +1,71 @@
-// Title: Validate that every worksheet has "Fit All Columns on One Page" enabled with Aspose.Cells for .NET
-// AI Prompts: Generate C# code using Aspose.Cells that loads a workbook, iterates all worksheets, and throws an InvalidOperationException when a sheet's page setup does not have FitToPagesWide = 1 and FitToPagesTall = 0. | Create a reusable C# method that accepts a Workbook object and returns a list of worksheet names where the "Fit All Columns on One Page" page‑setup option is incorrectly configured.
-// Common Searches: asp.net aspose.cells verify FitAllColumnsOnOnePage for each worksheet | c# check FitToPagesWide equals 1 and FitToPagesTall equals 0 using Aspose.Cells | how to ensure Excel sheets print all columns on one page with Aspose.Cells .NET | validate workbook page setup column fit setting Aspose.Cells C#
-// Tags: Aspose.Cells verify FitToPagesWide setting | Aspose.Cells check FitAllColumnsOnOnePage flag | C# workbook page‑setup validation | Excel worksheet print layout verification Aspose.Cells | Aspose.Cells ensure columns fit on single page
+// Title: How to validate that all columns fit on a single printed page when FitToPagesWide = 1 using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells check if worksheet columns fit on one printed page in C# | C# calculate printable width of Excel sheet with margins using Aspose.Cells | Validate column width against page setup printable area Aspose.Cells .NET | Determine if FitToPagesWide setting causes column overflow in Aspose.Cells | Get column width in inches with Aspose.Cells Cells.GetColumnWidth
+// Tags: FitToPagesWide overflow detection | printable page width calculation Aspose.Cells | Cells.GetColumnWidth unit conversion | worksheet page setup printable area validation | Aspose.Cells column fit single page
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The program loads an Excel workbook with Aspose.Cells, iterates each worksheet, detects if the page setup is configured for "Fit All Columns on One Page" (FitToPagesWide = 1 and FitToPagesTall = 0), throws an InvalidOperationException for any mismatched settings, and saves the workbook.
+// The example loads an Excel workbook, iterates each worksheet, and when PageSetup.FitToPagesWide equals 1 (FitAllColumnsOnOnePage), it computes the printable page width by subtracting left and right margins from the paper width. It then sums the widths of all used columns in inches using Cells.GetColumnWidth, compares the total to the printable width, and logs whether the columns fit on a single printed page before optionally saving the workbook.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Input file \"{inputPath}\" not found.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Ensure the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
-            }
-
-            // Load the workbook
+            // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Iterate through each worksheet
+            // Iterate through each worksheet in the workbook
             foreach (Worksheet sheet in workbook.Worksheets)
             {
                 PageSetup pageSetup = sheet.PageSetup;
 
-                // Determine if "Fit All Columns on One Page" is effectively enabled
-                // In Aspose.Cells this is represented by FitToPagesWide = 1 and FitToPagesTall = 0
-                bool isFitAllColumnsOnOnePage = pageSetup.FitToPagesWide == 1 && pageSetup.FitToPagesTall == 0;
-
-                if (isFitAllColumnsOnOnePage)
+                // Check if the worksheet is set to fit all columns on one page
+                // In Aspose.Cells this is indicated by FitToPagesWide == 1
+                if (pageSetup.FitToPagesWide == 1)
                 {
-                    // Validate that the setting forces all columns onto a single page
-                    if (pageSetup.FitToPagesWide != 1)
+                    // Calculate printable page width (in inches)
+                    double printableWidth = pageSetup.PaperWidth - (pageSetup.LeftMargin + pageSetup.RightMargin);
+
+                    // Calculate total width of all used columns (in inches)
+                    double totalColumnWidth = 0.0;
+                    int maxColumn = sheet.Cells.MaxColumn; // zero‑based index of the last column with data
+                    for (int col = 0; col <= maxColumn; col++)
                     {
-                        throw new InvalidOperationException(
-                            $"Worksheet '{sheet.Name}' is expected to have FitToPagesWide = 1 but found {pageSetup.FitToPagesWide}.");
+                        // Use the recommended API to get column width in inches
+                        totalColumnWidth += sheet.Cells.GetColumnWidth(col, true, CellsUnitType.Inch);
                     }
 
-                    // Ensure rows are not limited to a single page (FitToPagesTall should be 0)
-                    if (pageSetup.FitToPagesTall != 0)
+                    // Validate whether columns fit within the printable area
+                    if (totalColumnWidth > printableWidth)
                     {
-                        throw new InvalidOperationException(
-                            $"Worksheet '{sheet.Name}' is expected to have FitToPagesTall = 0 but found {pageSetup.FitToPagesTall}.");
+                        Console.WriteLine($"Worksheet '{sheet.Name}' columns exceed printable width: {totalColumnWidth:F2}\" > {printableWidth:F2}\".");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"Worksheet '{sheet.Name}' columns fit within a single page.");
                     }
                 }
             }
 
-            // Save the workbook (if any changes were made)
+            // Save the workbook (optional if modifications were made)
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
+            // Catch any runtime exceptions and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

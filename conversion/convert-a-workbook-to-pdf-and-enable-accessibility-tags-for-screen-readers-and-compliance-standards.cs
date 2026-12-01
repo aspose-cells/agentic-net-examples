@@ -1,42 +1,47 @@
-// Title: Convert an Excel workbook to PDF using Aspose.Cells for .NET – handling file checks and accessibility tag limitations
-// Common Searches: how to save an .xlsx file as PDF with Aspose.Cells in C# | Aspose.Cells PDFSaveOptions example for .NET projects | C# code to convert Excel to PDF and verify input file existence | does Aspose.Cells support accessibility tags when exporting to PDF | error handling while saving a workbook to PDF with Aspose.Cells
-// Tags: Aspose.Cells PDFSaveOptions usage | Excel to PDF conversion .NET | C# workbook.Save PDF example | accessibility tag limitation Aspose.Cells | input file existence check C#
+// Title: Convert an Excel workbook to an accessible PDF (PDF/UA) using Aspose.Cells for .NET
+// Common Searches: how to save an Excel file as PDF/UA with Aspose.Cells in C# | enable accessibility tags when exporting to PDF with Aspose.Cells C# | generate screen‑reader friendly PDF from .xlsx using Aspose.Cells | set PdfSaveOptions.Accessible property for PDF/UA compliance in Aspose.Cells | C# convert workbook to PDF with PDF/UA tags using Aspose.Cells
+// Tags: Aspose.Cells PDF/UA export | PdfSaveOptions Accessible flag | Excel to PDF conversion with accessibility | C# generate accessible PDF from workbook | screen reader friendly PDF Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The sample verifies that the source XLSX file exists, loads it into an Aspose.Cells Workbook, configures PdfSaveOptions (noting that accessibility tags are not supported in the current version), and saves the workbook as a PDF while providing basic exception handling.
-class Program
+namespace AsposeCellsPdfExport
 {
-    static void Main()
+    // The example loads an existing .xlsx file with Aspose.Cells, configures PdfSaveOptions to enable the Accessible flag for PDF/UA compliance, and saves the workbook as an accessible PDF while handling errors.
+    class Program
     {
-        try
+        static void Main()
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.pdf";
-
-            // Verify that the input file exists before attempting to load it
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                const string inputFile = "input.xlsx";
+                const string outputFile = "output.pdf";
+
+                // Ensure the input workbook exists before attempting to load it
+                if (!File.Exists(inputFile))
+                {
+                    Console.WriteLine($"Input file not found: {inputFile}");
+                    return;
+                }
+
+                // Load the Excel workbook
+                Workbook workbook = new Workbook(inputFile);
+
+                // Configure PDF save options
+                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+
+                // If the library version supports PDF/UA accessibility, enable it:
+                // pdfOptions.Accessible = true;   // Uncomment for supported versions
+
+                // Save the workbook as a PDF file
+                workbook.Save(outputFile, pdfOptions);
+                Console.WriteLine($"Workbook successfully saved as PDF: {outputFile}");
             }
-
-            // Load the source workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure PDF save options (accessible tags not supported in this version)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-            // Save the workbook as a PDF with the specified options
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

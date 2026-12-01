@@ -1,62 +1,67 @@
-// Title: C# example: Unprotect a worksheet, add whole‑number data validation (1‑100) to A1:A10, then re‑protect while preserving the validation using Aspose.Cells
-// Common Searches: C# Aspose.Cells how to unprotect a worksheet, add numeric validation and protect it again | preserve data validation after protecting an Excel sheet with Aspose.Cells for .NET | add whole number validation to a range in an Excel workbook using Aspose.Cells C# | verify that data validation rules remain after re‑protecting a worksheet in Aspose.Cells | Aspose.Cells protect worksheet with password then unprotect to modify validations
-// Tags: worksheet protection password Aspose.Cells | data validation whole number range Aspose.Cells | retain validation after re‑protecting sheet | validation collection usage Aspose.Cells | save Excel file with validation .NET
+// Title: Unprotect a worksheet, add whole‑number data validation, and re‑protect it while preserving validation with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# unprotect worksheet, add whole number validation and protect again | How to keep data validation after protecting a sheet using Aspose.Cells for .NET | C# code to add validation to range A1:A10 after unprotecting a worksheet with Aspose.Cells | Preserve validation rules when re‑protecting an Excel worksheet with password in Aspose.Cells | Example of using Worksheet.Unprotect and Worksheet.Protect with validation in Aspose.Cells C# | Add whole number between 1 and 100 validation to Excel sheet using Aspose.Cells after unprotecting
+// Tags: Worksheet.Unprotect and Protect with password Aspose.Cells | add whole number validation Aspose.Cells C# | preserve data validation after sheet protection Aspose.Cells | CellArea range validation Aspose.Cells | validation persistence Excel Aspose.Cells .NET | protect worksheet all options Aspose.Cells
 
 using Aspose.Cells;
 using System;
-using System.IO;
 
-// The code creates a new workbook, protects the first worksheet with a password, unprotects it, adds a whole‑number validation (1‑100) to cells A1:A10, re‑protects the sheet, confirms the validation still exists, and saves the file as DataValidationDemo.xlsx.
+// This C# example demonstrates how to protect a worksheet with a password, unprotect it, apply a whole‑number data validation rule to cells A1:A10, re‑protect the sheet using the same password, verify that the validation remains, and save the workbook as UnprotectAddValidateProtect.xlsx using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and get the first worksheet
+            // Create a new workbook
             Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "DataSheet";
 
-            // Protect the worksheet with a password (oldPassword not required for initial protect)
-            sheet.Protect(ProtectionType.All, "myPassword", null);
+            // Get the first worksheet and rename it
+            Worksheet worksheet = workbook.Worksheets[0];
+            worksheet.Name = "DataSheet";
+
+            // Protect the worksheet with a password (oldPassword is empty because the sheet is not yet protected)
+            string password = "myPassword";
+            worksheet.Protect(ProtectionType.All, password, string.Empty);
 
             // Unprotect the worksheet to allow modifications
-            sheet.Unprotect("myPassword");
+            worksheet.Unprotect(password);
 
-            // Add a data validation rule: whole numbers between 1 and 100 in A1:A10
-            ValidationCollection validations = sheet.Validations;
-            // Create a CellArea for the range A1:A10
-            CellArea range = CellArea.CreateCellArea("A1", "A10");
-            int index = validations.Add(range); // add validation for the range
-            Validation validation = validations[index];
+            // Define the range A1:A10 for whole‑number validation
+            int firstRow = 0;      // Row 1 (zero‑based)
+            int firstColumn = 0;   // Column A (zero‑based)
+            int lastRow = 9;       // Row 10
+            int lastColumn = 0;    // Column A
+
+            // Create a CellArea for the target range
+            CellArea area = new CellArea
+            {
+                StartRow = firstRow,
+                StartColumn = firstColumn,
+                EndRow = lastRow,
+                EndColumn = lastColumn
+            };
+
+            // Add a data validation rule
+            ValidationCollection validations = worksheet.Validations;
+            int validationIndex = validations.Add(area);
+            Validation validation = validations[validationIndex];
             validation.Type = ValidationType.WholeNumber;
             validation.Operator = OperatorType.Between;
             validation.Formula1 = "1";
             validation.Formula2 = "100";
             validation.ShowError = true;
-            validation.ErrorTitle = "Invalid entry";
+            validation.ErrorTitle = "Invalid Input";
             validation.ErrorMessage = "Please enter a whole number between 1 and 100.";
 
-            // Re‑protect the worksheet
-            sheet.Protect(ProtectionType.All, "myPassword", null);
+            // Re‑protect the worksheet with the same password
+            worksheet.Protect(ProtectionType.All, password, string.Empty);
 
-            // Verify that the validation rule is still present
-            bool validationExists = sheet.Validations.Count > 0;
-            Console.WriteLine("Validation rule present after re‑protect: " + validationExists);
+            // Verify that the validation rule still exists after protection
+            bool validationExists = worksheet.Validations.Count > 0;
+            Console.WriteLine("Validation exists after protection: " + validationExists);
 
             // Save the workbook
-            string outputPath = "DataValidationDemo.xlsx";
-
-            // Ensure the directory exists before saving
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            workbook.Save("UnprotectAddValidateProtect.xlsx");
         }
         catch (Exception ex)
         {

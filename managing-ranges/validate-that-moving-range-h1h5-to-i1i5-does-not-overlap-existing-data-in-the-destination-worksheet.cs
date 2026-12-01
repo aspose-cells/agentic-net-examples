@@ -1,61 +1,81 @@
-// Title: How to verify that moving cells H1:H5 to I1:I5 won't overwrite existing data using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# check if destination range I1:I5 is empty before moving cells | C# validate no data overlap when copying range H1:H5 to I1:I5 with Aspose.Cells | detect existing values in target cells before moving a range in Aspose.Cells .NET | prevent cell overwrite when shifting columns using Aspose.Cells in C# | ensure safe range move without collision in an Aspose.Cells workbook
-// Tags: Aspose.Cells range overlap validation | C# check empty destination cells Aspose.Cells | prevent data collision moving cells Aspose.Cells | validate range move safety .NET | Aspose.Cells detect existing cell values
+// Title: Validate that the destination range I1:I5 is empty before moving range H1:H5 with Aspose.Cells for .NET
+// Common Searches: how to ensure I1:I5 is empty before moving H1:H5 using Aspose.Cells C# | Aspose.Cells .NET check for overlapping cells when shifting a column range | prevent data overwrite when moving a column range in Excel with Aspose.Cells | C# code to verify destination range emptiness before copying cells in Aspose.Cells | move cells without overlap Aspose.Cells workbook example
+// Tags: validate destination range emptiness Aspose.Cells | move column range without overlap C# | check overlapping cells Aspose.Cells .NET | copy cell style while moving range Aspose.Cells | clear source range after moving cells Aspose.Cells | column letter to index conversion CellsHelper
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The example loads an Excel workbook, creates source (H1:H5) and destination (I1:I5) ranges, iterates through the destination cells to detect any non‑null values, flags an overlap if data exists, and reports whether the target range is empty and safe for moving.
+// The example loads or creates a workbook, converts column letters H and I to zero‑based indexes, checks cells I1‑I5 for existing values, and if the range is empty copies each cell's value and style from H1‑H5 to I1‑I5, clears the original H column range, and saves the workbook.
 class Program
 {
     static void Main()
     {
         const string inputPath = "input.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+        const string outputPath = "output.xlsx";
 
         try
         {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Use fully qualified type to avoid ambiguity with System.Range
-            Aspose.Cells.Range sourceRange = worksheet.Cells.CreateRange("H1", "H5");
-            Aspose.Cells.Range destinationRange = worksheet.Cells.CreateRange("I1", "I5");
-
-            // Validate that the destination range does not contain existing data
-            bool overlapDetected = false;
-            foreach (Cell cell in destinationRange)
+            // Load the workbook if the input file exists; otherwise create a new workbook.
+            Workbook workbook;
+            if (File.Exists(inputPath))
             {
-                // If any cell in the destination range has a non‑null value, overlap exists
-                if (cell.Value != null)
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                Console.WriteLine($"Input file \"{inputPath}\" not found. A new workbook will be created.");
+                workbook = new Workbook();
+                workbook.Worksheets.Add();
+            }
+
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Convert column letters to zero‑based indexes.
+            int srcColumn = CellsHelper.ColumnNameToIndex("H"); // column H
+            int destColumn = CellsHelper.ColumnNameToIndex("I"); // column I
+            int startRow = 0; // row 1 (zero‑based)
+            int endRow = 4;   // row 5 (zero‑based)
+
+            // Verify that the destination range is empty.
+            bool overlap = false;
+            for (int row = startRow; row <= endRow; row++)
+            {
+                if (sheet.Cells[row, destColumn].Value != null)
                 {
-                    overlapDetected = true;
+                    overlap = true;
                     break;
                 }
             }
 
-            // Output the validation result
-            if (overlapDetected)
+            if (overlap)
             {
-                Console.WriteLine("Overlap detected: destination range I1:I5 contains data.");
+                Console.WriteLine("Destination range I1:I5 already contains data. Move aborted.");
             }
             else
             {
-                Console.WriteLine("No overlap: destination range I1:I5 is empty and safe for moving.");
+                // Move each cell from source to destination.
+                for (int row = startRow; row <= endRow; row++)
+                {
+                    Cell srcCell = sheet.Cells[row, srcColumn];
+                    Cell destCell = sheet.Cells[row, destColumn];
+
+                    // Copy value.
+                    destCell.PutValue(srcCell.Value);
+
+                    // Copy style (optional).
+                    destCell.SetStyle(srcCell.GetStyle());
+                }
+
+                // Clear the original source range.
+                sheet.Cells.ClearRange(startRow, srcColumn, endRow - startRow + 1, 1);
+
+                Console.WriteLine("Range H1:H5 moved to I1:I5 successfully.");
             }
 
-            // Optional: save the workbook if modifications are made
-            // workbook.Save("output.xlsx");
+            // Save the workbook.
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {

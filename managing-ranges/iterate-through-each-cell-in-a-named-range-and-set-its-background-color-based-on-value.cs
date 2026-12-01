@@ -1,14 +1,13 @@
-// Title: Iterate over a named range and apply conditional background colors to cells in an Excel workbook with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells loop through cells in a named range and change background color based on value | apply conditional background color to cells within a named range using Aspose.Cells .NET | how to set cell style programmatically for each cell in a named range Aspose.Cells example | retrieve range bounds and style cells in an Aspose.Cells workbook C# | color code positive, negative and zero values in Excel with Aspose.Cells C#
-// Tags: iterate named range cells Aspose.Cells | conditional background color Aspose.Cells | style cells based on numeric value Aspose.Cells | range bounds extraction Aspose.Cells | excel cell coloring .NET Aspose.Cells
+// Title: Loop through a named range and apply background colors based on numeric values with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# iterate over cells in a named range and change background color | set cell background color according to numeric value in a named range using Aspose.Cells | programmatically apply conditional formatting to a named range with Aspose.Cells .NET | retrieve a named range and style each cell based on its value in C# Aspose.Cells | how to color cells green, red, yellow based on value in Aspose.Cells workbook
+// Tags: named range cell iteration Aspose.Cells | apply solid background pattern C# Aspose.Cells | conditional background color based on numeric value | Aspose.Cells GetRange method usage | style cells programmatically in Excel with Aspose.Cells
 
 using System;
 using System.Drawing;
 using System.IO;
 using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
 
-// The sample loads an Excel workbook, accesses the named range "MyRange", calculates its row and column limits, and iterates through each cell. Numeric values are evaluated: positives receive a LightGreen fill, negatives a LightCoral fill, and zeros a LightGray fill. The appropriate style is applied only when needed, and the modified workbook is saved to a new file.
+// The example loads an Excel workbook, obtains the named range "MyRange", loops through every cell in that range, determines if the cell contains a numeric value and assigns LightGreen, LightCoral, LightYellow, or LightGray as the background color, then saves the modified file as "output.xlsx".
 class Program
 {
     static void Main()
@@ -16,9 +15,6 @@ class Program
         try
         {
             string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            // Verify input file exists
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file '{inputPath}' not found.");
@@ -28,10 +24,7 @@ class Program
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Retrieve the named range "MyRange"
+            // Retrieve the named range
             Name namedRange = workbook.Worksheets.Names["MyRange"];
             if (namedRange == null)
             {
@@ -39,52 +32,47 @@ class Program
                 return;
             }
 
-            // Get the actual Range object from the named range
-            AsposeRange range = namedRange.GetRange();
+            // Resolve the named range to a Range object (use fully qualified name to avoid ambiguity)
+            Aspose.Cells.Range range = namedRange.GetRange();
             if (range == null)
             {
-                Console.WriteLine("Unable to resolve the range for 'MyRange'.");
+                Console.WriteLine("Unable to resolve the named range to a range.");
                 return;
             }
 
-            // Determine the bounds of the range
-            int firstRow = range.FirstRow;
-            int lastRow = firstRow + range.RowCount - 1;
-            int firstCol = range.FirstColumn;
-            int lastCol = firstCol + range.ColumnCount - 1;
+            Worksheet ws = range.Worksheet;
+            int startRow = range.FirstRow;
+            int endRow = startRow + range.RowCount - 1;
+            int startCol = range.FirstColumn;
+            int endCol = startCol + range.ColumnCount - 1;
 
-            // Iterate through each cell in the range
-            for (int row = firstRow; row <= lastRow; row++)
+            // Iterate through each cell in the range and set background color based on value
+            for (int row = startRow; row <= endRow; row++)
             {
-                for (int col = firstCol; col <= lastCol; col++)
+                for (int col = startCol; col <= endCol; col++)
                 {
-                    Cell cell = sheet.Cells[row, col];
-                    object val = cell.Value;
-                    Color bgColor = Color.White; // default
+                    Cell cell = ws.Cells[row, col];
 
-                    // Set background color based on numeric value
-                    if (val is double d)
+                    Color bgColor = Color.LightGray; // default for non-numeric
+                    if (cell.Value != null && double.TryParse(cell.Value.ToString(), out double numericValue))
                     {
-                        if (d > 0)
+                        if (numericValue > 0)
                             bgColor = Color.LightGreen;
-                        else if (d < 0)
+                        else if (numericValue < 0)
                             bgColor = Color.LightCoral;
                         else
-                            bgColor = Color.LightGray;
+                            bgColor = Color.LightYellow;
                     }
 
-                    // Apply the background color if needed
-                    if (bgColor != Color.White)
-                    {
-                        Style style = cell.GetStyle();
-                        style.ForegroundColor = bgColor;
-                        style.Pattern = BackgroundType.Solid;
-                        cell.SetStyle(style);
-                    }
+                    Style style = cell.GetStyle();
+                    style.ForegroundColor = bgColor;
+                    style.Pattern = BackgroundType.Solid;
+                    cell.SetStyle(style);
                 }
             }
 
             // Save the modified workbook
+            string outputPath = "output.xlsx";
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }

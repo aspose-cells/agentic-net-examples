@@ -1,44 +1,87 @@
-// Title: Loading an XML map from a string variable into an Aspose.Cells workbook with C# (handling API version constraints)
-// Common Searches: how to add an XML map to an Aspose.Cells workbook from a string in C# | Aspose.Cells load XML map from memory instead of a file | dynamic XML schema mapping using Aspose.Cells without a physical XSD file | C# code to import XML map from a string variable into an Excel workbook with Aspose.Cells | Aspose.Cells version that supports XmlMaps API for in‑memory schema
-// Tags: XML map from string Aspose.Cells | memory‑based XML schema mapping C# | Aspose.Cells XmlMaps API version requirement | programmatic addition of XmlMap to workbook | dynamic XML map generation without file
+// Title: Create and use an XML map from an in‑memory schema string in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells add xml map from schema string c# | load xml map without a file using Workbook.Worksheets.XmlMaps.Add | export worksheet to xml using an in‑memory xml map Aspose.Cells | dynamic xml schema generation for Excel export with Aspose.Cells .NET | map worksheet data to xml using a string schema Aspose.Cells
+// Tags: Workbook.Worksheets.XmlMaps.Add schema string | in‑memory XML map Aspose.Cells .NET | export worksheet to XML with XmlMap | dynamic XML schema generation for Excel | add xml map using schema string Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace Example
+namespace XmlMapFromStringDemo
 {
-    // The example creates a new Workbook, includes a comment that the XmlMaps API is unavailable in the referenced Aspose.Cells version (suggesting an upgrade if XML mapping is needed), ensures the output directory exists, saves the workbook as 'MappedWorkbook.xlsx', and writes the full file path or any error message to the console.
+    // The example creates a new Workbook, fills it with sample employee data, defines an XML schema as a string, adds the schema to the workbook via Workbook.Worksheets.XmlMaps.Add, assigns a friendly name to the XmlMap, exports the worksheet data to an XML file using ExportXml, and saves the workbook as an XLSX file.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook.
+                // 1. Create a new workbook and get the first worksheet.
                 Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                // NOTE: XML mapping APIs (Workbook.XmlMaps) are not available in the
-                // current Aspose.Cells version referenced by this project.
-                // If XML mapping is required, upgrade to a version that supports it
-                // or add the appropriate assembly reference.
+                // 2. Populate the worksheet with sample data that matches the XML schema.
+                // Header row
+                worksheet.Cells["A1"].PutValue("ID");
+                worksheet.Cells["B1"].PutValue("Name");
+                worksheet.Cells["C1"].PutValue("Salary");
 
-                // Save the workbook.
-                string outputPath = "MappedWorkbook.xlsx";
+                // Data rows
+                worksheet.Cells["A2"].PutValue(1);
+                worksheet.Cells["B2"].PutValue("John Doe");
+                worksheet.Cells["C2"].PutValue(50000);
 
-                // Ensure the directory exists before saving.
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
+                worksheet.Cells["A3"].PutValue(2);
+                worksheet.Cells["B3"].PutValue("Jane Smith");
+                worksheet.Cells["C3"].PutValue(62000);
 
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+                // 3. Define the XML schema as a string.
+                // This schema describes an <Employees> root element containing multiple <Employee> elements.
+                string xmlSchema = @"
+<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>
+  <xs:element name='Employees'>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name='Employee' maxOccurs='unbounded'>
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name='ID' type='xs:int'/>
+              <xs:element name='Name' type='xs:string'/>
+              <xs:element name='Salary' type='xs:decimal'/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>";
+
+                // 4. Add the XML map to the workbook directly from the string.
+                // The Add method of XmlMapCollection accepts a string containing the schema.
+                int mapIndex = workbook.Worksheets.XmlMaps.Add(xmlSchema);
+                XmlMap xmlMap = workbook.Worksheets.XmlMaps[mapIndex];
+
+                // 5. Optionally give the map a friendly name (useful when exporting).
+                xmlMap.Name = "EmployeesMap";
+
+                // 6. Export the worksheet data to an XML file using the map.
+                // The ExportXml method requires the map name and the output file path.
+                string outputXmlPath = "EmployeesExport.xml";
+                workbook.ExportXml(xmlMap.Name, outputXmlPath);
+
+                Console.WriteLine($"XML map '{xmlMap.Name}' added successfully.");
+                Console.WriteLine($"Root element name detected: {xmlMap.RootElementName}");
+                Console.WriteLine($"Data exported to: {outputXmlPath}");
+
+                // 7. Save the workbook itself for verification (optional).
+                string workbookPath = "WorkbookWithXmlMap.xlsx";
+                workbook.Save(workbookPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to: {workbookPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                // Any exception will be printed to the console – no hidden failures.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

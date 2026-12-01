@@ -1,102 +1,52 @@
-// Title: Find and log Excel cells with calculation errors after recalculating formulas using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells how to list cells that return #ERROR after workbook.CalculateFormula | Aspose.Cells .NET detect cells with formula errors and get their addresses | Retrieve addresses of error cells in an Excel workbook using Aspose.Cells C# | Log calculation error cells after recalculating formulas with Aspose.Cells in a .NET application | Find cells with CellValueType.IsError in Aspose.Cells after evaluating formulas
-// Tags: recalculate formulas Aspose.Cells | detect error cells Aspose.Cells | CellValueType.IsError C# | list error cell addresses Excel | load password protected workbook Aspose.Cells
+// Title: Identify and log Excel cells that return calculation errors after formula recalculation using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells find cells that contain #DIV/0! after CalculateFormula | how to log addresses of error cells in an Excel workbook using Aspose.Cells .NET | detect formula evaluation errors in each worksheet with Aspose.Cells API | iterate used range and check CellValueType.IsError in Aspose.Cells C# | Aspose.Cells .NET retrieve cells with error values after recalculating formulas
+// Tags: Aspose.Cells error cell detection | C# used range iteration Aspose.Cells | CellValueType.IsError usage | Excel formula recalculation error capture | log error cell addresses Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.Collections.Generic;
-using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel workbook (prompting for a password if required), recalculates all formulas with Workbook.CalculateFormula, scans each worksheet for cells whose type is CellValueType.IsError, collects their sheet!A1 addresses, writes the list to the console, and saves the workbook.
-class Program
+namespace AsposeCellsErrorDetection
 {
-    static void Main()
+    // The example loads an Excel workbook, recalculates all formulas, then scans each worksheet's used range. It checks each cell's type for errors (CellValueType.IsError) and writes the sheet name, cell address, and error message to the console for further investigation.
+    class Program
     {
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
-
-        // Verify that the input file exists
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+            // Load the workbook (replace with your actual file path)
+            Workbook workbook = new Workbook("input.xlsx");
 
-        Workbook workbook = null;
-
-        try
-        {
-            // Attempt to load the workbook without a password
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            // If loading fails, assume the file may be password‑protected
-            Console.WriteLine("Failed to load workbook: " + ex.Message);
-            Console.Write("If the file is password protected, please enter the password (or press Enter to abort): ");
-            string password = Console.ReadLine();
-
-            if (string.IsNullOrEmpty(password))
-            {
-                Console.WriteLine("No password provided. Exiting.");
-                return;
-            }
-
-            try
-            {
-                // Load with the supplied password
-                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx) { Password = password };
-                workbook = new Workbook(inputPath, loadOptions);
-            }
-            catch (Exception innerEx)
-            {
-                Console.WriteLine("Unable to load workbook with the provided password: " + innerEx.Message);
-                return;
-            }
-        }
-
-        try
-        {
             // Recalculate all formulas in the workbook
             workbook.CalculateFormula();
 
-            List<string> errorCellAddresses = new List<string>();
-
-            // Scan each worksheet for cells that contain errors
+            // Iterate through each worksheet
             foreach (Worksheet sheet in workbook.Worksheets)
             {
                 Cells cells = sheet.Cells;
+
+                // Determine the used range to limit iteration
                 int maxRow = cells.MaxDataRow;
                 int maxCol = cells.MaxDataColumn;
 
+                // Scan each cell within the used range
                 for (int row = 0; row <= maxRow; row++)
                 {
                     for (int col = 0; col <= maxCol; col++)
                     {
                         Cell cell = cells[row, col];
+
+                        // Check if the cell contains a calculation error
                         if (cell.Type == CellValueType.IsError)
                         {
-                            string address = $"{sheet.Name}!{cell.Name}";
-                            errorCellAddresses.Add(address);
+                            // Log the address and error value
+                            Console.WriteLine(
+                                $"Error detected in sheet '{sheet.Name}' at {cell.Name}: {cell.StringValue}");
                         }
                     }
                 }
             }
 
-            // Output the addresses of error cells
-            Console.WriteLine("Cells containing calculation errors:");
-            foreach (string address in errorCellAddresses)
-            {
-                Console.WriteLine(address);
-            }
-
-            // Save the workbook after processing
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred during processing: " + ex.Message);
+            // Optional: Save the workbook if any modifications were made
+            // workbook.Save("output.xlsx");
         }
     }
 }

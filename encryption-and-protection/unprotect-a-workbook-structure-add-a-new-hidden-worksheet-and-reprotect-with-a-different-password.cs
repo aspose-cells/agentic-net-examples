@@ -1,25 +1,25 @@
-// Title: How to unprotect an Excel workbook structure, insert a hidden worksheet, and re‑protect it with a new password using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# remove workbook structure protection and add a hidden sheet | C# code to unprotect an Excel file, hide a newly added worksheet, then protect the structure with a new password | programmatically change workbook protection password after inserting a hidden worksheet using Aspose.Cells | load existing XLSX, unprotect, add hidden worksheet, and protect structure with Aspose.Cells .NET | using Workbook.Unprotect and Workbook.Protect to modify Excel protection in C#
-// Tags: Workbook.Unprotect method Aspose.Cells | hidden worksheet insertion Aspose.Cells | Workbook.Protect structure password .NET | Excel workbook protection workflow Aspose.Cells | change workbook protection password C#
+// Title: How to unprotect an Excel workbook structure, add a hidden worksheet, and re‑protect it with a new password using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells remove workbook structure protection with old password | Add a hidden sheet to an existing Excel file using Aspose.Cells .NET | Change workbook protection password after inserting a hidden worksheet with Aspose.Cells | Aspose.Cells protect workbook structure with a new password after modifying worksheets | Unprotect and re‑protect Excel workbook structure programmatically in C#
+// Tags: unprotect workbook structure Aspose.Cells | add hidden worksheet Aspose.Cells C# | protect workbook structure with password Aspose.Cells | modify Excel file hidden sheet Aspose.Cells | change workbook protection password .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing XLSX file, removes its workbook‑structure protection with the old password, adds a new hidden worksheet, then re‑applies structure protection using a new password, and saves the updated workbook.
+// Loads an existing Excel workbook, removes its structure protection using the current password, adds a new hidden worksheet named "HiddenSheet", re‑applies structure protection with a new password, and saves the updated file.
 class WorkbookProtectionExample
 {
     static void Main()
     {
         const string inputPath = "input.xlsx";
         const string outputPath = "output.xlsx";
-        const string oldPassword = "oldPassword";   // replace with actual password if needed
-        const string newPassword = "newPassword";   // replace with desired password
+        const string oldPassword = "oldPassword"; // replace with actual password
+        const string newPassword = "newPassword"; // replace with desired password
 
-        // Verify that the input file exists
+        // Verify that the input file exists to avoid FileNotFoundException
         if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
             return;
         }
 
@@ -28,18 +28,18 @@ class WorkbookProtectionExample
             // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Unprotect the workbook (removes all protection, including structure)
-            // If the workbook is not password‑protected, pass null or an empty string
-            workbook.Unprotect(string.IsNullOrEmpty(oldPassword) ? null : oldPassword);
+            // Unprotect the workbook structure using the current password
+            workbook.Unprotect(oldPassword);
 
-            // Add a new worksheet
+            // Add a new worksheet and set its name
             int newSheetIndex = workbook.Worksheets.Add();
-
-            // Get reference to the newly added worksheet and hide it
             Worksheet newSheet = workbook.Worksheets[newSheetIndex];
+            newSheet.Name = "HiddenSheet";
+
+            // Hide the newly added worksheet (using IsVisible for compatibility)
             newSheet.IsVisible = false;
 
-            // Protect only the workbook structure with a new password
+            // Re‑protect the workbook structure with a new password
             workbook.Protect(ProtectionType.Structure, newPassword);
 
             // Save the modified workbook
@@ -48,6 +48,7 @@ class WorkbookProtectionExample
         }
         catch (Exception ex)
         {
+            // Handle any unexpected errors gracefully
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

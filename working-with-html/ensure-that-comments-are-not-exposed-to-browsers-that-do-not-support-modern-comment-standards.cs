@@ -1,13 +1,11 @@
-// Title: Hide Excel cell comments when exporting a workbook to HTML with Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that creates an Excel workbook, adds a hidden comment to a cell, and saves it as HTML using Aspose.Cells without including the comment in the output. | Show how to configure Aspose.Cells HtmlSaveOptions and set Comment.IsVisible to false so that comments are omitted from the generated HTML file. | Write a complete example that creates a worksheet, inserts data, adds a comment, hides it, ensures the output folder exists, and exports the workbook to HTML.
-// Common Searches: Aspose.Cells C# export to HTML without showing cell comments | How to prevent Excel comments from appearing in HTML output using Aspose.Cells | C# hide comment visibility when saving workbook as HTML with Aspose.Cells | Aspose.Cells HtmlSaveOptions hide comments example | Export Excel file to HTML and exclude comments in .NET
-// Tags: Aspose.Cells hide comment HTML export | HtmlSaveOptions comment visibility C# | export workbook to HTML without comments | Excel comment.IsVisible false Aspose.Cells | C# create workbook and hide cell comment
+// Title: Export Excel workbook to HTML without cell comments using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export workbook to HTML without displaying cell comments | How to hide Excel comments when saving as HTML using Aspose.Cells | Generate HTML from Excel with Aspose.Cells while omitting comments | C# Aspose.Cells HtmlSaveOptions prevent comment export | Exclude hidden comments from HTML output in Aspose.Cells .NET
+// Tags: Aspose.Cells HTML export hide comments | C# set comment IsVisible false Aspose | HtmlSaveOptions omit cell comments | Export Excel to HTML without comment data | Workbook to HTML without comments Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example creates a new workbook, adds data to cells A1 and B1, inserts a comment on A1, sets the comment's IsVisible property to false, configures HtmlSaveOptions for HTML format, ensures the output directory exists, and saves the workbook as an HTML file while suppressing the comment from the generated markup.
+// The example creates a workbook, adds a comment to cell A1, sets the comment's IsVisible property to false, configures HtmlSaveOptions, and saves the file as HTML, ensuring that the comment is omitted from the generated HTML output.
 class Program
 {
     static void Main()
@@ -17,34 +15,21 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Get the first worksheet and rename it
+            // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Data";
-
-            // Add sample data
-            sheet.Cells["A1"].PutValue("Hello");
-            sheet.Cells["B1"].PutValue("World");
 
             // Add a comment to cell A1
             int commentIndex = sheet.Comments.Add("A1");
             Comment comment = sheet.Comments[commentIndex];
-            comment.Note = "This is a comment that should not appear in the HTML output.";
-            // Hide the comment so it won't be exported
+            comment.Note = "This is a sample comment.";
+            // Hide the comment so it won't be exported to HTML
             comment.IsVisible = false;
 
-            // Configure HTML save options
+            // Configure HTML save options (no ExportComments property in this version)
             HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
 
-            // Determine output path and ensure directory exists
-            string outputPath = "output.html";
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook as HTML
-            workbook.Save(outputPath, htmlOptions);
+            // Save the workbook as an HTML file
+            workbook.Save("output.html", htmlOptions);
         }
         catch (Exception ex)
         {

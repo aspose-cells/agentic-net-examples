@@ -1,44 +1,41 @@
-// Title: Export each worksheet's paper size and dimensions to a CSV file with Aspose.Cells for .NET
-// AI Prompts: Generate C# code that opens a workbook, reads the PageSetup PaperSize, PaperWidth, and PaperHeight for every worksheet, and writes the results to a CSV file. | Extend the example to also capture PageSetup orientation and margin values and include them in the CSV export. | Write a reusable method that returns a list of objects containing worksheet name, paper size enum, width, and height, then serialize that list to CSV.
-// Common Searches: Aspose.Cells how to export worksheet page setup dimensions to CSV in C# | C# retrieve paper width and height for each sheet using Aspose.Cells | Export Excel sheet paper size and orientation to a CSV file programmatically | Get page setup properties of all worksheets with Aspose.Cells .NET | Write worksheet layout information (paper size, dimensions) to CSV using Aspose.Cells
-// Tags: export worksheet paper dimensions csv | Aspose.Cells page setup extraction | C# iterate worksheets page setup | retrieve paper size width height inches | worksheet layout metrics to csv
+// Title: Export worksheet paper size, width, and height to a CSV file using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells export each worksheet's paper size and dimensions to CSV | How to retrieve page setup paper width and height for all sheets with Aspose.Cells | Save Excel worksheet page setup properties as CSV using Aspose.Cells .NET | Aspose.Cells iterate worksheets and write paper dimensions to CSV file | Export Excel sheet paper size enum and dimensions to CSV in C#
+// Tags: Aspose.Cells worksheet page setup CSV export | extract paper size enum Aspose.Cells | write paper width and height to CSV C# | iterate workbook worksheets Aspose.Cells | page setup dimensions export .NET
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// The program loads a workbook, iterates through all worksheets, reads each sheet's PageSetup paper size, width, and height (in inches), and writes the worksheet name along with these dimensions to a CSV file named paper_dimensions.csv.
+// The C# program loads an Excel workbook with Aspose.Cells, loops through every worksheet, reads the PageSetup properties (PaperSize, PaperWidth, PaperHeight), and writes the worksheet name together with these dimensions to a CSV file named "paper_dimensions.csv" for external analysis.
 class ExportPaperDimensions
 {
     static void Main()
     {
-        // Load the existing workbook (load rule)
+        // Load the workbook (replace with your actual file path)
         Workbook workbook = new Workbook("input.xlsx");
 
-        // Create and open the CSV file for writing
+        // Create a CSV file to store the paper dimensions
         using (StreamWriter writer = new StreamWriter("paper_dimensions.csv"))
         {
             // Write CSV header
-            writer.WriteLine("Worksheet,PaperSize,PaperWidthInches,PaperHeightInches");
+            writer.WriteLine("Worksheet,PaperSize,PaperWidth,PaperHeight");
 
-            // Iterate through each worksheet to gather paper dimensions
+            // Iterate through each worksheet in the workbook
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Access the page setup of the worksheet
-                PageSetup setup = sheet.PageSetup;
+                // Access the page setup of the current worksheet
+                PageSetup pageSetup = sheet.PageSetup;
 
-                // Retrieve paper size as a string
-                string paperSize = setup.PaperSize.ToString();
+                // Retrieve paper size (enum name) and dimensions (points)
+                string paperSize = pageSetup.PaperSize.ToString();
+                double paperWidth = pageSetup.PaperWidth;   // width in points (1 point = 1/72 inch)
+                double paperHeight = pageSetup.PaperHeight; // height in points
 
-                // Retrieve paper width and height in inches
-                double width = setup.PaperWidth;
-                double height = setup.PaperHeight;
-
-                // Write the collected data as a CSV line
-                writer.WriteLine($"{sheet.Name},{paperSize},{width},{height}");
+                // Write the data as a CSV line
+                writer.WriteLine($"{sheet.Name},{paperSize},{paperWidth},{paperHeight}");
             }
         }
 
-        // No workbook saving required for this export operation
+        // No workbook saving needed; the CSV file contains the exported data.
     }
 }

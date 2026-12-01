@@ -1,57 +1,24 @@
-// Title: Use a C# using block to load and save an Aspose.Cells Workbook with deterministic disposal
-// Common Searches: C# using statement for Aspose.Cells Workbook load and save | how to guarantee workbook disposal when working with Aspose.Cells in .NET | deterministic resource cleanup for Excel files using Aspose.Cells | wrap Aspose.Cells Workbook in using to avoid memory leaks | load Excel with LoadOptions and save using Aspose.Cells while ensuring disposal
-// Tags: Aspose.Cells Workbook using block | load workbook with LoadOptions Aspose.Cells | save workbook to output path Aspose.Cells | password protected Excel handling Aspose.Cells | deterministic workbook disposal Aspose.Cells
+// Title: Use a C# using statement to load and save an Excel workbook with Aspose.Cells for deterministic disposal
+// Common Searches: how to use a using block with Aspose.Cells Workbook in C# | ensure workbook object is disposed after saving Excel file using Aspose.Cells | C# example of loading and saving Excel with deterministic resource cleanup | Aspose.Cells load workbook inside using statement for .NET | best practice for disposing Aspose.Cells Workbook objects
+// Tags: using statement Aspose.Cells workbook disposal | load and save Excel with Aspose.Cells C# | deterministic resource cleanup Aspose.Cells | Aspose.Cells workbook using block .NET | Excel file handling Aspose.Cells C#
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example verifies the input file, creates LoadOptions, and loads the workbook inside a C# using block to ensure deterministic disposal. Within the block the workbook can be processed and then saved to an output file. Specific CellsException handling detects password‑protected files, while a generic catch reports other errors.
+// Demonstrates loading an Excel file into an Aspose.Cells Workbook inside a C# using block, performing optional worksheet operations, saving to a new file, and relying on the using statement for automatic, deterministic disposal of the workbook resource.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        // Load the workbook inside a using block to guarantee deterministic disposal
+        using (var workbook = new Workbook("input.xlsx"))
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+            // Example operation: access the first worksheet
+            var worksheet = workbook.Worksheets[0];
+            // TODO: add custom manipulation of the worksheet here
 
-        try
-        {
-            // Prepare load options; set Password here if known, e.g., loadOptions.Password = "pwd";
-            var loadOptions = new LoadOptions();
-
-            // Load the workbook with the specified options
-            using (var workbook = new Workbook(inputPath, loadOptions))
-            {
-                // (Optional) manipulate the workbook here
-
-                // Save the workbook to the output path
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
-            }
-        }
-        catch (CellsException ex)
-        {
-            // Handle password‑protected files or other Cells-specific errors
-            if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                Console.WriteLine("The workbook is password protected. Please provide a valid password.");
-            }
-            else
-            {
-                Console.WriteLine($"Aspose.Cells error: {ex.Message}");
-            }
-        }
-        catch (Exception ex)
-        {
-            // General exception handling
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+            // Save the workbook; the same using block ensures the object is disposed after saving
+            workbook.Save("output.xlsx");
+        } // workbook is automatically disposed here
     }
 }

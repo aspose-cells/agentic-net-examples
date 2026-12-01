@@ -1,69 +1,66 @@
-// Title: C# utility to scan an Excel workbook and list cells where the QuotePrefix style flag is true using Aspose.Cells
-// Common Searches: C# code to find all cells with QuotePrefix enabled in an Excel file using Aspose.Cells | how to list cell addresses where QuotePrefix is true in a .NET workbook | detect unintentionally set QuotePrefix property in Excel worksheets with Aspose.Cells | enumerate quoted cells in an Excel workbook programmatically in C# | Aspose.Cells scan workbook for cells that have QuotePrefix flag set
-// Tags: quote prefix detection Aspose.Cells | excel cell style scanning C# | list cells with QuotePrefix flag .NET | workbook style inspection Aspose.Cells | enumerate quoted cells in .xlsx using C#
+// Title: C# utility to locate Excel cells where the QuotePrefix style flag is true using Aspose.Cells
+// Common Searches: how to programmatically detect cells with QuotePrefix set in an Excel file using Aspose.Cells C# | C# code to scan a workbook and list addresses of cells that have QuotePrefix enabled | Aspose.Cells find cells with unintended QuotePrefix property in .NET | retrieve cell references with QuotePrefix true from an Excel workbook in C#
+// Tags: Aspose.Cells detect QuotePrefix flag | C# scan Excel for QuotePrefix cells | list cell addresses with QuotePrefix true | Excel style QuotePrefix detection utility | identify unintended QuotePrefix in worksheets
 
 using System;
 using System.Collections.Generic;
 using Aspose.Cells;
 
-namespace QuotePrefixScanner
+// The QuotePrefixScanner class loads an Excel workbook, iterates through each worksheet's used range, checks each cell's style for the QuotePrefix flag, and collects the sheet name and cell address of every cell where QuotePrefix is true, returning the list for further processing or reporting.
+class QuotePrefixScanner
 {
-    // The example loads an Excel workbook with Aspose.Cells, iterates through each worksheet and its non‑empty cells, checks the Style.QuotePrefix flag for each cell, records the addresses of cells where the flag is true, and prints a list of those cell addresses.
-    class Program
+    // Scans the workbook at the given path and returns a list of cell addresses
+    // where the QuotePrefix property is set to true.
+    public static List<string> FindQuotePrefixCells(string filePath)
     {
-        /// <param name="args">
-        /// args[0] - Path to the input Excel file.
-        /// </param>
-        static void Main(string[] args)
+        // Load the workbook from the specified file.
+        Workbook workbook = new Workbook(filePath);
+        List<string> cellsWithQuotePrefix = new List<string>();
+
+        // Iterate through each worksheet in the workbook.
+        foreach (Worksheet sheet in workbook.Worksheets)
         {
-            if (args.Length == 0)
+            // Determine the used range of rows and columns.
+            int maxRow = sheet.Cells.MaxDataRow;
+            int maxCol = sheet.Cells.MaxDataColumn;
+
+            // Loop through all cells within the used range.
+            for (int row = 0; row <= maxRow; row++)
             {
-                Console.WriteLine("Usage: QuotePrefixScanner <input-file-path>");
-                return;
-            }
-
-            string inputPath = args[0];
-
-            // Load the workbook using Aspose.Cells
-            Workbook workbook = new Workbook(inputPath);
-
-            // List to hold addresses of cells with QuotePrefix = true
-            List<string> quotedCells = new List<string>();
-
-            // Iterate through each worksheet in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                // Get the Cells collection for the current worksheet
-                Cells cells = sheet.Cells;
-
-                // Enumerate only the cells that contain data (non-empty cells)
-                foreach (Cell cell in cells)
+                for (int col = 0; col <= maxCol; col++)
                 {
-                    // Retrieve the style of the current cell
-                    Style style = cell.GetStyle();
+                    Cell cell = sheet.Cells[row, col];
+                    if (cell == null) continue;
 
-                    // Check if QuotePrefix is set to true
-                    if (style.QuotePrefix)
+                    // Access the cell's style and check the QuotePrefix flag.
+                    if (cell.GetStyle().QuotePrefix)
                     {
-                        // Record the cell address in the format SheetName!A1
-                        quotedCells.Add($"{sheet.Name}!{cell.Name}");
+                        // Record the cell address with its sheet name.
+                        cellsWithQuotePrefix.Add($"{sheet.Name}!{cell.Name}");
                     }
                 }
             }
+        }
 
-            // Output the results
-            if (quotedCells.Count == 0)
-            {
-                Console.WriteLine("No cells with QuotePrefix set to true were found.");
-            }
-            else
-            {
-                Console.WriteLine("Cells with QuotePrefix set to true:");
-                foreach (string address in quotedCells)
-                {
-                    Console.WriteLine(address);
-                }
-            }
+        return cellsWithQuotePrefix;
+    }
+
+    // Example entry point: accepts a file path argument and prints the results.
+    static void Main(string[] args)
+    {
+        if (args.Length == 0)
+        {
+            Console.WriteLine("Usage: QuotePrefixScanner <excel-file-path>");
+            return;
+        }
+
+        string filePath = args[0];
+        List<string> quotePrefixCells = FindQuotePrefixCells(filePath);
+
+        Console.WriteLine("Cells with QuotePrefix set to true:");
+        foreach (string address in quotePrefixCells)
+        {
+            Console.WriteLine(address);
         }
     }
 }

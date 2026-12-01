@@ -1,43 +1,72 @@
-// Title: Validate raw StringValue of specific Excel cells against expected numeric strings using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an Excel workbook with Aspose.Cells, reads the StringValue of specified cell coordinates, and checks each value against a predefined numeric string. | Create a loop that iterates over a list of (row, column, expected) tuples, retrieves each cell's raw text, and prints whether it matches the expected string using ordinal comparison.
-// Common Searches: Aspose.Cells C# get unformatted cell text StringValue example | how to compare Excel cell raw value to a numeric string in .NET | validate multiple cell values programmatically with Aspose.Cells
-// Tags: retrieve raw StringValue Aspose.Cells | compare cell raw text to expected numeric string | validate multiple cells Aspose.Cells .NET | ordinal string comparison Excel cell value | worksheet cell verification Aspose.Cells
+// Title: Validate raw string values of specific Excel cells against expected numeric strings with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# retrieve cell raw string without formatting | How to compare an Excel cell's string value to a numeric string in .NET | Validate contents of cells A1 and B2 in an XLSX file using Aspose.Cells | Check if a worksheet cell equals a predefined string with Aspose.Cells C# | Extract unformatted cell text and verify it against expected data in C#
+// Tags: retrieve raw cell string Aspose.Cells | compare cell value to expected string C# | validate specific Excel cells Aspose.Cells | unformatted cell text extraction .NET | Excel cell content verification Aspose.Cells | load workbook and check cell values C#
 
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The program loads an Excel workbook using Aspose.Cells, iterates over a predefined array of cell coordinates, reads each cell's raw StringValue (ignoring any formatting), compares it to an expected numeric string with ordinal comparison, and outputs the validation result to the console.
+// The example loads an XLSX workbook with Aspose.Cells, reads the raw (unformatted) string values of designated cells (e.g., A1 and B2), compares each to a predefined numeric string using ordinal comparison, outputs validation results, and saves the workbook while handling missing files and password‑protected workbooks.
 class Program
 {
     static void Main()
     {
-        // Load an existing workbook (replace with your file path)
-        Workbook workbook = new Workbook("input.xlsx");
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
 
-        // Access the first worksheet
-        Worksheet worksheet = workbook.Worksheets[0];
-
-        // Define the cells to validate: row index, column index, and the expected numeric string
-        var cellsToValidate = new (int Row, int Column, string Expected)[]
+        // Verify that the input file exists before attempting to load it
+        if (!File.Exists(inputPath))
         {
-            (0, 0, "123"), // Cell A1
-            (1, 1, "456")  // Cell B2
-        };
+            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+            return;
+        }
 
-        // Iterate through each cell definition
-        foreach (var (row, column, expected) in cellsToValidate)
+        try
         {
-            // Retrieve the cell object
-            Cell cell = worksheet.Cells[row, column];
+            // Load the workbook from the file
+            Workbook workbook = new Workbook(inputPath);
 
-            // Get the raw string value stored in the cell (no formatting applied)
-            string rawValue = cell.StringValue;
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Compare the raw string with the expected numeric string
-            bool isValid = string.Equals(rawValue, expected, StringComparison.Ordinal);
+            // Define the cells to validate and their expected numeric strings
+            var validations = new (int Row, int Column, string Expected)[]
+            {
+                (0, 0, "123"),   // Cell A1
+                (1, 1, "456")    // Cell B2
+            };
 
-            // Output the validation result
-            Console.WriteLine($"Cell {cell.Name}: Raw='{rawValue}' Expected='{expected}' Valid={isValid}");
+            // Iterate through each validation rule
+            foreach (var v in validations)
+            {
+                // Retrieve the cell at the specified row and column
+                Cell cell = sheet.Cells[v.Row, v.Column];
+
+                // Get the raw string value stored in the cell (no formatting applied)
+                string rawValue = cell.StringValue;
+
+                // Compare the raw string with the expected numeric string
+                bool isValid = string.Equals(rawValue, v.Expected, StringComparison.Ordinal);
+
+                // Output the result
+                Console.WriteLine($"Cell {cell.Name}: Raw='{rawValue}' Expected='{v.Expected}' Valid={isValid}");
+            }
+
+            // Save the workbook (optional, if any changes were made)
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            // Handle password-protected files or other errors
+            if (ex.Message.Contains("password", StringComparison.OrdinalIgnoreCase))
+            {
+                Console.WriteLine("Error: The workbook is password protected. Provide a valid password to open it.");
+            }
+            else
+            {
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            }
         }
     }
 }

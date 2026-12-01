@@ -1,42 +1,28 @@
-// Title: Encrypt a new workbook with a custom password and save it as a protected XLSX using Aspose.Cells for .NET
-// Common Searches: how to set an open password for a new Excel workbook using Aspose.Cells C# | Aspose.Cells C# encrypt workbook and protect its structure before saving | save workbook with password protection and encryption in Aspose.Cells .NET | C# example for workbook.Settings.Password and workbook.Protect in Aspose.Cells | prevent modifications to an Excel file with password using Aspose.Cells
-// Tags: Aspose.Cells workbook password encryption | C# set workbook open password | protect workbook structure Aspose.Cells | save encrypted XLSX with Aspose.Cells | Aspose.Cells workbook protection API
+// Title: Encrypt a newly created Excel workbook with a custom password using Aspose.Cells for .NET (C#)
+// Common Searches: how to set a password on a new Excel workbook using Aspose.Cells in C# | C# code to encrypt an XLSX file with Aspose.Cells before saving | Aspose.Cells protect workbook with user‑defined password programmatically | save a password‑protected Excel file using Aspose.Cells .NET API | assign Workbook.Settings.Password for workbook encryption Aspose.Cells
+// Tags: Aspose.Cells workbook password encryption | C# encrypt Excel file with Aspose.Cells | Workbook.Settings.Password property usage | save protected XLSX using Aspose.Cells | programmatic Excel file protection .NET
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example creates a new Workbook, writes sample data to cells A1 and B1, assigns an open password via workbook.Settings.Password, applies full protection (structure and windows) with workbook.Protect, and saves the encrypted and protected file as 'ProtectedWorkbook.xlsx' in XLSX format using Aspose.Cells for .NET.
+// Creates a new Workbook, optionally adds data, assigns a user‑specified password via Workbook.Settings.Password to encrypt the file, and saves it as a protected XLSX using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+        // Create a new workbook
+        Workbook workbook = new Workbook();
 
-            // Add some sample data
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Sample");
-            sheet.Cells["B1"].PutValue("Data");
+        // (Optional) Add some sample data
+        Worksheet sheet = workbook.Worksheets[0];
+        sheet.Cells["A1"].PutValue("Sample");
+        sheet.Cells["B1"].PutValue("Data");
 
-            // Set the password required to open the file
-            workbook.Settings.Password = "UserSpecifiedPassword";
+        // Set the password that will encrypt the file
+        // This password is required to open the workbook later
+        workbook.Settings.Password = "UserSpecifiedPassword";
 
-            // Protect the workbook from modifications (structure and windows)
-            workbook.Protect(ProtectionType.All, "UserSpecifiedPassword");
-
-            // Define output file path
-            string outputPath = "ProtectedWorkbook.xlsx";
-
-            // Save the encrypted and protected workbook
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+        // Save the encrypted workbook to disk
+        workbook.Save("ProtectedWorkbook.xlsx", SaveFormat.Xlsx);
     }
 }

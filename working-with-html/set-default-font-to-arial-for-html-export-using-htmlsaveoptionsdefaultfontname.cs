@@ -1,23 +1,23 @@
-// Title: Set the default font to Arial when exporting an Excel workbook to HTML with Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an Excel file, configures HtmlSaveOptions to use Arial as the default font, and saves the workbook as an HTML document. | Demonstrate how to apply a custom default font during HTML conversion by setting HtmlSaveOptions.DefaultFontName in Aspose.Cells. | Update existing Aspose.Cells export logic to change the default font for HTML output to a specified type such as Arial.
-// Common Searches: Aspose.Cells C# set default font Arial for HTML export | How to specify a default font in HtmlSaveOptions when saving a workbook as HTML | HtmlSaveOptions.DefaultFontName property example Aspose.Cells | Export Excel to HTML with a specific font using Aspose.Cells .NET | Change default font for HTML output in Aspose.Cells library
-// Tags: Aspose.Cells HtmlSaveOptions default font | C# export Excel to HTML with custom font | HtmlSaveOptions.DefaultFontName usage | HTML conversion default font Aspose.Cells | Set Arial as default font for HTML export
+// Title: How to set Arial as the default font when exporting a workbook to HTML with Aspose.Cells in C#
+// Common Searches: Aspose.Cells C# export workbook to HTML with Arial as default font | set default font for HTML output using HtmlSaveOptions in Aspose.Cells | C# code to change default font for HTML save options in Aspose.Cells | HtmlSaveOptions.DefaultFontName example for Excel to HTML conversion | configure default font for HTML export in Aspose.Cells library
+// Tags: Aspose.Cells HtmlSaveOptions default font | C# export Excel to HTML with specific font | HtmlSaveOptions DefaultFontName usage | set Arial font for HTML conversion Aspose.Cells | Excel workbook HTML export configuration C#
 
 using Aspose.Cells;
+using Aspose.Cells.Saving;
 
-// // Loads input.xlsx, sets HtmlSaveOptions.DefaultFontName to "Arial", and saves the workbook as output.html.
+// Loads an Excel workbook, sets HtmlSaveOptions.DefaultFontName to "Arial", and saves the workbook as an HTML file using those options.
 class Program
 {
     static void Main()
     {
-        // Load an existing workbook
+        // Load an existing workbook (replace with your source file)
         Workbook workbook = new Workbook("input.xlsx");
 
-        // Configure HTML export options to use Arial as the default font
-        HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
+        // Configure HTML save options and set the default font to Arial
+        HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
         htmlOptions.DefaultFontName = "Arial";
 
-        // Save the workbook as HTML with the specified options
+        // Save the workbook as HTML using the configured options
         workbook.Save("output.html", htmlOptions);
     }
 }

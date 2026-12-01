@@ -1,75 +1,108 @@
-// Title: Export all charts from an Excel workbook to individual SVG files in a subfolder with Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads a .xlsx workbook using Aspose.Cells, creates a "ChartsSvg" subdirectory, and saves each worksheet chart as an SVG image with ImageOrPrintOptions. | Write a reusable method that takes a workbook path, iterates through all worksheets and their charts, and outputs each chart to a uniquely named SVG file in a designated folder. | Show how to catch and log errors when a chart fails to render to SVG while batch exporting charts from a workbook.
-// Common Searches: asp.net export excel chart to svg using aspose.cells | c# batch extract charts from workbook and save as svg files | how to render Aspose.Cells chart as svg image | save each chart in an Excel file to separate svg folder c# | asp.net core generate svg images from Excel charts Aspose
-// Tags: chart to svg conversion Aspose.Cells | batch export charts Aspose.Cells .NET | ImageOrPrintOptions SaveFormat.Svg usage | export worksheet charts to files C# | create subfolder for chart images Aspose | handle chart export errors Aspose.Cells
+// Title: Extract every chart from an Excel workbook and save them as SVG files with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells export all worksheet charts to SVG files in a specific folder | How to batch convert Excel charts to SVG using Aspose.Cells .NET API | Save each chart from an Excel workbook as separate SVG images with Aspose.Cells | Aspose.Cells chart.ToImage SVG output for multiple charts in a workbook | Create subdirectory for chart SVG exports when processing an Excel file in C#
+// Tags: Aspose.Cells chart export SVG | batch export Excel charts .NET | chart.ToImage SVG rendering | safe file names for chart images | output subfolder creation for chart exports
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing;
 
-// The example loads a workbook, ensures a "ChartsSvg" subfolder exists, iterates through every worksheet and its charts, and uses ImageOrPrintOptions with SaveFormat.Svg to export each chart as an SVG file named with the workbook, sheet index, and chart index.
-class ChartExtractor
+namespace ExtractChartsToSvg
 {
-    static void Main()
+    // The C# program validates input, loads an Excel workbook with Aspose.Cells, creates a "ChartsSvg" subfolder (or a user‑specified folder), iterates through every worksheet and each chart, builds a filesystem‑safe filename using the sheet name and chart index, configures ImageOrPrintOptions for SVG output, and calls chart.ToImage to export each chart as an individual SVG file while logging successes and handling errors.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Path to the source workbook
-            string workbookPath = @"C:\Path\To\Your\Workbook.xlsx";
+            // Validate arguments
+            if (args.Length == 0)
+            {
+                Console.WriteLine("Usage: ExtractChartsToSvg <workbookPath> [outputFolder]");
+                return;
+            }
 
-            // Verify that the workbook file exists
+            string workbookPath = args[0];
             if (!File.Exists(workbookPath))
             {
                 Console.WriteLine($"Error: Workbook file not found at '{workbookPath}'.");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(workbookPath);
+            // Determine output folder (subfolder "ChartsSvg" under the workbook directory by default)
+            string baseOutputFolder = args.Length > 1
+                ? args[1]
+                : Path.Combine(Path.GetDirectoryName(workbookPath) ?? string.Empty, "ChartsSvg");
 
-            // Determine output folder for SVG files
-            string workbookDir = Path.GetDirectoryName(workbookPath) ?? string.Empty;
-            string outputFolder = Path.Combine(workbookDir, "ChartsSvg");
-
-            // Ensure the output folder exists
-            if (!Directory.Exists(outputFolder))
-                Directory.CreateDirectory(outputFolder);
-
-            // Options for rendering charts as SVG
-            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+            try
             {
-                SaveFormat = SaveFormat.Svg,
-                Transparent = true
-            };
-
-            // Iterate through worksheets and export each chart
-            foreach (Worksheet sheet in workbook.Worksheets)
+                Directory.CreateDirectory(baseOutputFolder);
+            }
+            catch (Exception ex)
             {
-                for (int chartIdx = 0; chartIdx < sheet.Charts.Count; chartIdx++)
-                {
-                    Chart chart = sheet.Charts[chartIdx];
-                    string chartFileName = $"{Path.GetFileNameWithoutExtension(workbookPath)}_Sheet{sheet.Index}_Chart{chartIdx}.svg";
-                    string chartFilePath = Path.Combine(outputFolder, chartFileName);
-
-                    try
-                    {
-                        // Export chart to SVG
-                        chart.ToImage(chartFilePath, imgOptions);
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Failed to export chart '{chart.Name}' on sheet '{sheet.Name}': {ex.Message}");
-                    }
-                }
+                Console.WriteLine($"Error: Unable to create output folder '{baseOutputFolder}'. {ex.Message}");
+                return;
             }
 
-            Console.WriteLine($"All charts have been exported to: {outputFolder}");
+            try
+            {
+                // Load the workbook
+                using (Workbook workbook = new Workbook(workbookPath))
+                {
+                    int totalChartsExported = 0;
+
+                    // Iterate through each worksheet
+                    foreach (Worksheet sheet in workbook.Worksheets)
+                    {
+                        // Iterate through each chart in the worksheet
+                        for (int i = 0; i < sheet.Charts.Count; i++)
+                        {
+                            Chart chart = sheet.Charts[i];
+
+                            // Prepare SVG export options
+                            ImageOrPrintOptions options = new ImageOrPrintOptions
+                            {
+                                ImageType = ImageType.Svg
+                                // SvgCssPrefix is obsolete; omitted
+                            };
+
+                            // Build a safe file name: SheetName_ChartIndex.svg
+                            string safeSheetName = MakeFileSystemSafe(sheet.Name);
+                            string svgFileName = $"{safeSheetName}_Chart{i + 1}.svg";
+                            string svgFullPath = Path.Combine(baseOutputFolder, svgFileName);
+
+                            try
+                            {
+                                // Export chart to SVG
+                                chart.ToImage(svgFullPath, options);
+                                Console.WriteLine($"Exported chart '{chart.Name}' from sheet '{sheet.Name}' to '{svgFullPath}'.");
+                                totalChartsExported++;
+                            }
+                            catch (Exception exChart)
+                            {
+                                Console.WriteLine($"Failed to export chart '{chart.Name}' from sheet '{sheet.Name}': {exChart.Message}");
+                            }
+                        }
+                    }
+
+                    Console.WriteLine($"Finished. Total charts exported: {totalChartsExported}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+
+        // Replaces invalid filename characters with underscores
+        private static string MakeFileSystemSafe(string name)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            foreach (char c in Path.GetInvalidFileNameChars())
+            {
+                name = name.Replace(c, '_');
+            }
+            return name;
         }
     }
 }

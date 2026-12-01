@@ -1,78 +1,65 @@
-// Title: Generate a shape inventory worksheet with type and cell coordinates using Aspose.Cells for .NET
-// AI Prompts: Write C# code that uses Aspose.Cells to scan every worksheet, collect each shape's name, type, and upper‑left cell address, and write these details to a new worksheet named "ShapeReport". | Extend the program to also capture each shape's lower‑right cell address and add a corresponding column in the ShapeReport sheet. | Adapt the shape inventory solution to export the ShapeReport data as a CSV file instead of saving it within the original Excel workbook.
-// Common Searches: Aspose.Cells C# list all drawing objects in an Excel workbook with their cell locations | how to retrieve shape type and upper left cell address using Aspose.Cells .NET | create a summary sheet of shapes for each worksheet with Aspose.Cells | export shape details from an Excel file to a new worksheet using Aspose.Cells | get shape coordinates in Excel via Aspose.Cells C# code
-// Tags: Aspose.Cells enumerate worksheet shapes | extract shape type Aspose.Cells | shape coordinates Excel Aspose.Cells | generate shape report worksheet .NET | export shape data to CSV Aspose.Cells
+// Title: Generate a worksheet report of all shape types and their cell addresses in an Excel workbook using Aspose.Cells for C#
+// Common Searches: Aspose.Cells C# list all shapes with their type and cell location in each worksheet | How to create a shape summary sheet that shows shape name, type, and upper‑left cell address using Aspose.Cells | C# code to export shape details from an Excel file to a new report worksheet with Aspose.Cells | Retrieve shape coordinates and types from all worksheets in a workbook with Aspose.Cells for .NET | Generate Excel shape inventory report programmatically using Aspose.Cells API
+// Tags: enumerate worksheet shapes Aspose.Cells C# | export shape metadata to report sheet Aspose.Cells | get shape upper‑left cell address Aspose.Cells | create shape type inventory Excel Aspose.Cells | list shape names and locations Aspose.Cells .NET
 
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
-using System.IO;
 
-// The program loads an existing Excel workbook, adds a new worksheet called "ShapeReport", iterates through all other worksheets, records each shape's name, type, and upper‑left cell address, writes this information into the report sheet, and saves the workbook to a new file.
-class Program
+// The example loads an existing workbook, adds a new worksheet named "Shape Report", writes headers, then iterates through every worksheet (excluding the report sheet) and each shape on those sheets. For each shape it captures the worksheet name, shape name, shape type, and the cell address of the shape's upper‑left corner, writes these details to the report sheet, auto‑fits the columns, and saves the workbook with the added report.
+class ShapeReport
 {
     static void Main()
     {
-        // Define input and output file paths
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
+        // Load the existing workbook (replace with your actual file path)
+        Workbook workbook = new Workbook("input.xlsx");
 
-        try
+        // Add a new worksheet that will contain the shape report
+        int reportSheetIndex = workbook.Worksheets.Add();
+        Worksheet reportSheet = workbook.Worksheets[reportSheetIndex];
+        reportSheet.Name = "Shape Report";
+
+        // Write header row
+        reportSheet.Cells[0, 0].PutValue("Worksheet");
+        reportSheet.Cells[0, 1].PutValue("Shape Name");
+        reportSheet.Cells[0, 2].PutValue("Shape Type");
+        reportSheet.Cells[0, 3].PutValue("Cell Address");
+
+        int reportRow = 1; // start writing data from the second row
+
+        // Iterate through all worksheets in the workbook
+        foreach (Worksheet ws in workbook.Worksheets)
         {
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+            // Skip the report sheet itself to avoid self‑reference
+            if (ws == reportSheet) continue;
+
+            // Iterate through all shapes in the current worksheet
+            foreach (Aspose.Cells.Drawing.Shape shape in ws.Shapes)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Shape name (if not set, Aspose provides a default name)
+                string shapeName = shape.Name;
+
+                // Shape type as string
+                string shapeType = shape.Type.ToString();
+
+                // Upper‑left cell coordinates of the shape
+                int topRow = shape.UpperLeftRow;
+                int leftColumn = shape.UpperLeftColumn;
+                string cellAddress = CellsHelper.CellIndexToName(topRow, leftColumn);
+
+                // Write the collected information into the report sheet
+                reportSheet.Cells[reportRow, 0].PutValue(ws.Name);
+                reportSheet.Cells[reportRow, 1].PutValue(shapeName);
+                reportSheet.Cells[reportRow, 2].PutValue(shapeType);
+                reportSheet.Cells[reportRow, 3].PutValue(cellAddress);
+
+                reportRow++;
             }
-
-            // Load the workbook
-            var workbook = new Workbook(inputPath);
-
-            // Add a new worksheet to hold the shape report
-            int reportSheetIndex = workbook.Worksheets.Add();
-            var reportSheet = workbook.Worksheets[reportSheetIndex];
-            reportSheet.Name = "ShapeReport";
-
-            // Write header row
-            reportSheet.Cells[0, 0].PutValue("Worksheet");
-            reportSheet.Cells[0, 1].PutValue("Shape Name");
-            reportSheet.Cells[0, 2].PutValue("Shape Type");
-            reportSheet.Cells[0, 3].PutValue("Cell Address");
-
-            int reportRow = 1;
-
-            // Iterate through all worksheets except the report sheet itself
-            foreach (Worksheet ws in workbook.Worksheets)
-            {
-                if (ws == reportSheet) continue;
-
-                // Iterate through all shapes in the current worksheet
-                foreach (Shape shape in ws.Shapes)
-                {
-                    // Get shape type as a readable string
-                    string shapeType = shape.Type.ToString();
-
-                    // Determine the cell address of the shape's upper‑left corner
-                    string cellAddress = CellsHelper.CellIndexToName(shape.UpperLeftRow, shape.UpperLeftColumn);
-
-                    // Populate the report row
-                    reportSheet.Cells[reportRow, 0].PutValue(ws.Name);
-                    reportSheet.Cells[reportRow, 1].PutValue(shape.Name);
-                    reportSheet.Cells[reportRow, 2].PutValue(shapeType);
-                    reportSheet.Cells[reportRow, 3].PutValue(cellAddress);
-                    reportRow++;
-                }
-            }
-
-            // Save the workbook with the new report sheet
-            workbook.Save(outputPath);
-            Console.WriteLine($"Shape report saved to: {outputPath}");
         }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+
+        // Adjust column widths for better readability
+        reportSheet.AutoFitColumns();
+
+        // Save the workbook with the newly added report (replace with desired output path)
+        workbook.Save("output_with_shape_report.xlsx");
     }
 }

@@ -1,98 +1,80 @@
-// Title: Set a custom theme accent as the background color of a sparkline chart area using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that adds a line sparkline to a worksheet and sets its AreaColor to a workbook theme accent using Aspose.Cells. | Show how to invoke SparklineGroups.Add via reflection and then assign a custom background color to the created sparkline group. | Provide a snippet that saves the workbook after applying the sparkline background color, with error handling for missing methods.
-// Common Searches: Aspose.Cells C# set sparkline background color to theme accent | how to change sparkline area color with reflection in .NET | example of adding line sparkline and customizing AreaColor using Aspose.Cells | apply workbook theme colors to sparkline chart area programmatically | sparkline group AreaColor property Aspose.Cells tutorial
-// Tags: sparkline area color Aspose.Cells | set sparkline background C# | add sparkline via reflection | theme accent color workbook | Aspose.Cells sparkline customization
+// Title: Set a custom series color for a column sparkline with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set sparkline series color programmatically | how to change column sparkline color using .NET Aspose.Cells | apply theme-matching color to sparkline series in C# workbook | create CellsColor from ARGB and assign to SparklineGroup in Aspose.Cells | example of customizing sparkline series color in an XLSX file with Aspose
+// Tags: sparkline series color customization Aspose.Cells | column sparkline group color .NET | create CellsColor from ARGB Aspose | assign series color to SparklineGroup C# | Aspose.Cells sparkline theming example
 
 using System;
-using System.IO;
 using System.Drawing;
+using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Charts;
 
-// The example creates a workbook, adds a line‑type sparkline using reflection, sets the sparkline group's AreaColor to a theme accent color, and saves the file as SparklineWithThemeBackground.xlsx, including handling for missing Sparkline APIs.
-class Program
+namespace SparklineBackgroundDemo
 {
-    static void Main()
+    // The sample creates a workbook, fills cells A1:A5 with numbers, adds a column‑type SparklineGroup in B1:B5, builds a CellsColor from an ARGB .NET color, assigns it to the group's SeriesColor, and saves the file as an XLSX workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate sample data for the sparkline source range
-            sheet.Cells["A1"].PutValue(10);
-            sheet.Cells["A2"].PutValue(20);
-            sheet.Cells["A3"].PutValue(30);
-            sheet.Cells["A4"].PutValue(40);
-            sheet.Cells["A5"].PutValue(50);
-
-            // Attempt to add a line‑type sparkline group using reflection
             try
             {
-                var sparklineGroups = sheet.SparklineGroups;
-                var addMethod = sparklineGroups.GetType().GetMethod(
-                    "Add",
-                    new Type[] { typeof(int), typeof(string), typeof(string) });
+                // 1. Create a new workbook and obtain the first worksheet.
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-                if (addMethod != null)
+                // 2. Populate sample data for the sparkline.
+                sheet.Cells["A1"].PutValue(5);
+                sheet.Cells["A2"].PutValue(8);
+                sheet.Cells["A3"].PutValue(3);
+                sheet.Cells["A4"].PutValue(7);
+                sheet.Cells["A5"].PutValue(6);
+
+                // Ensure the target cells for sparklines exist.
+                for (int row = 0; row < 5; row++)
                 {
-                    // Add sparkline group (type = 0 for Line) and obtain its index
-                    object result = addMethod.Invoke(sparklineGroups, new object[] { 0, "B1", "A1:A5" });
-                    int sparklineGroupIndex = Convert.ToInt32(result);
-
-                    // Retrieve the created sparkline group via the indexer
-                    var itemProperty = sparklineGroups.GetType().GetProperty("Item");
-                    object sparklineGroup = itemProperty?.GetValue(sparklineGroups, new object[] { sparklineGroupIndex });
-
-                    if (sparklineGroup != null)
-                    {
-                        // Use a fallback color if theme colors are unavailable
-                        Color themeAccentColor = Color.FromArgb(0, 112, 192); // typical Accent1 color
-
-                        // Apply the color as the background (area) color of the sparkline
-                        var areaColorProp = sparklineGroup.GetType().GetProperty("AreaColor");
-                        if (areaColorProp != null && areaColorProp.CanWrite)
-                        {
-                            areaColorProp.SetValue(sparklineGroup, themeAccentColor);
-                        }
-                    }
+                    sheet.Cells[row, 1].PutValue(string.Empty);
                 }
-                else
+
+                // 3. Add a SparklineGroup (type Column) using the data range A1:A5
+                //    and placing the sparklines in B1:B5.
+                CellArea locationRange = new CellArea
                 {
-                    Console.WriteLine("Sparkline 'Add' method not found. Sparkline feature may be unavailable in this version.");
+                    StartRow = 0,
+                    EndRow = 4,
+                    StartColumn = 1,
+                    EndColumn = 1
+                };
+
+                int sparklineGroupIndex = sheet.SparklineGroups.Add(
+                    SparklineType.Column,
+                    "A1:A5",
+                    false,
+                    locationRange);
+
+                SparklineGroup sparkGroup = sheet.SparklineGroups[sparklineGroupIndex];
+
+                // 4. Set a custom series color that matches a theme color.
+                //    Use a standard .NET color; Aspose.Cells will handle the conversion.
+                CellsColor seriesColor = workbook.CreateCellsColor();
+                seriesColor.Color = Color.FromArgb(255, 91, 155, 213); // Example theme-like blue
+                sparkGroup.SeriesColor = seriesColor;
+
+                // 5. Save the workbook.
+                string outputPath = "SparklineBackgroundDemo.xlsx";
+
+                // Ensure the directory exists before saving.
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
                 }
-            }
-            catch (Exception sparkEx)
-            {
-                Console.WriteLine($"Sparkline operation failed: {sparkEx.Message}");
-            }
 
-            // Define output file path
-            string outputPath = "SparklineWithThemeBackground.xlsx";
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
-
-            // Save the workbook
-            try
+            catch (Exception ex)
             {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-            catch (Exception saveEx)
-            {
-                Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

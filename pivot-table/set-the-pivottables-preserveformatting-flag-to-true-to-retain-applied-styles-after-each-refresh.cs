@@ -1,60 +1,55 @@
-// Title: How to enable PreserveFormatting on an Aspose.Cells PivotTable in C# to retain styles after refresh
-// AI Prompts: Load an Excel workbook with Aspose.Cells, locate the first PivotTable, set its PreserveFormatting property to true, and save the workbook. | Write C# code that iterates through all PivotTables in a worksheet and enables PreserveFormatting to keep formatting after each refresh. | Show how to verify a PivotTable exists before applying PreserveFormatting using Aspose.Cells for .NET.
-// Common Searches: Aspose.Cells C# set PreserveFormatting on PivotTable to keep cell styles after refresh | How to retain pivot table formatting when refreshing data with Aspose.Cells .NET | C# example for enabling PreserveFormatting flag on Excel PivotTable using Aspose.Cells | Preserve formatting of PivotTable after refresh in Aspose.Cells workbook
-// Tags: Aspose.Cells PivotTable PreserveFormatting property | C# enable formatting retention for Excel PivotTable | set PreserveFormatting flag in Aspose.Cells workbook | retain pivot table styles after refresh .NET | modify PivotTable formatting behavior Aspose.Cells
+// Title: Set PivotTable PreserveFormatting to true in Aspose.Cells for .NET (C#) to keep styles after refresh
+// Common Searches: Aspose.Cells C# how to keep pivot table formatting after refresh | set PreserveFormatting property on a PivotTable using Aspose.Cells .NET | retain Excel pivot table styles when refreshing with Aspose.Cells library | C# code to enable PreserveFormatting for a PivotTable in a workbook | Aspose.Cells preserve pivot table formatting on workbook save
+// Tags: Aspose.Cells PreserveFormatting pivot table | C# set pivot table formatting flag | Excel workbook pivot table style retention | Aspose.Cells PivotTable refresh formatting | preserve pivot table styles .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;
+using Aspose.Cells.Pivot;   // Required for PivotTable class
 
-namespace AsposeCellsExample
+// Loads an existing Excel workbook, accesses the first PivotTable, sets its PreserveFormatting property to true so that applied styles survive each refresh, and saves the updated file.
+class Program
 {
-    // The program loads an existing Excel workbook, accesses the first worksheet's first PivotTable, sets its PreserveFormatting property to true so that applied styles persist after each refresh, and saves the modified workbook to a new file.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
+        try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            try
+            // Verify that the input workbook exists
+            if (!File.Exists(inputPath))
             {
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file '{inputPath}' not found.");
-                    return;
-                }
-
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Access the first worksheet (assumed to contain the PivotTable)
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Ensure there is at least one PivotTable on the worksheet
-                if (worksheet.PivotTables.Count == 0)
-                {
-                    Console.WriteLine("No pivot tables found on the first worksheet.");
-                    return;
-                }
-
-                // Retrieve the first PivotTable
-                PivotTable pivotTable = worksheet.PivotTables[0];
-
-                // Preserve formatting after each refresh
-                pivotTable.PreserveFormatting = true;
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                return;
             }
-            catch (Exception ex)
+
+            // Load the workbook containing a PivotTable
+            Workbook workbook = new Workbook(inputPath);
+
+            // Access the first worksheet (adjust index if needed)
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Ensure the worksheet contains at least one PivotTable
+            if (worksheet.PivotTables.Count == 0)
             {
-                // Handle any unexpected errors gracefully
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("No PivotTables found in the worksheet.");
+                return;
             }
+
+            // Retrieve the first PivotTable
+            PivotTable pivotTable = worksheet.PivotTables[0];
+
+            // Preserve formatting after each refresh
+            pivotTable.PreserveFormatting = true;
+
+            // Save the updated workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

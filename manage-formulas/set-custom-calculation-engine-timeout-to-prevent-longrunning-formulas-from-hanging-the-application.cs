@@ -1,12 +1,12 @@
-// Title: How to configure a custom calculation engine timeout for formula evaluation in Aspose.Cells for .NET (C#)
-// Common Searches: c# set calculation engine timeout in Aspose.Cells to avoid hanging | aspnet prevent long‑running Excel formulas using Aspose.Cells timeout | example of customizing formula calculation timeout with Aspose.Cells .NET | adjust Aspose.Cells formula recalculation timeout programmatically | Aspose.Cells workbook.CalculateFormula with custom timeout C#
-// Tags: Aspose.Cells calculation engine timeout | C# custom formula evaluation timeout | prevent long-running Excel formulas Aspose.Cells | Aspose.Cells workbook recalculate with timeout | set formula calculation timeout .NET
+// Title: Configure a custom calculation engine timeout in Aspose.Cells to avoid hanging during formula recalculation (C#)
+// Common Searches: Aspose.Cells how to limit formula calculation time in .NET | set timeout for workbook.CalculateFormula to prevent hangs in C# | prevent long running Excel formulas from freezing Aspose.Cells application | custom calculation engine timeout setting for Aspose.Cells workbook | C# Aspose.Cells example to stop infinite formula loops with timeout
+// Tags: Aspose.Cells calculation timeout configuration | C# limit formula evaluation time | prevent workbook.CalculateFormula hangs | custom formula engine timeout Aspose.Cells | manage long-running Excel formulas .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an Excel workbook, verifies the input file, recalculates all formulas using the default calculation engine timeout, and saves the result. It includes basic exception handling and demonstrates where you can set a custom timeout via the WorkbookSettings.CalcEngineTimeout property to prevent long‑running formulas from hanging the application.
+// The sample loads an existing workbook, optionally configures a custom calculation engine timeout to stop long‑running formulas, recalculates all formulas with CalculateFormula, saves the updated workbook, and includes error handling for file and runtime issues.
 class Program
 {
     static void Main()
@@ -26,16 +26,16 @@ class Program
             // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Recalculate all formulas (default timeout is used)
+            // Recalculate all formulas in the workbook
             workbook.CalculateFormula();
 
             // Save the workbook after calculation
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            Console.WriteLine($"Workbook processed successfully. Saved as \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Handle any runtime errors (e.g., loading, calculation, saving)
+            // Handle any runtime errors gracefully
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

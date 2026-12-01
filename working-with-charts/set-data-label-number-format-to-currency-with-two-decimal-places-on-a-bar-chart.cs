@@ -1,63 +1,75 @@
-// Title: How to format bar chart data labels as currency with two decimal places using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that creates a bar chart in an Excel workbook and applies the number format $#,##0.00 to its data labels with Aspose.Cells. | Show an example of enabling data labels on a chart series and setting a custom currency format in Aspose.Cells for .NET. | Provide a .NET snippet that adds sample data, inserts a bar chart, and formats the chart's data label values as currency with two decimal places.
-// Common Searches: Aspose.Cells C# set chart data label format to currency with two decimals | How to display dollar amounts on bar chart labels using Aspose.Cells for .NET | Apply custom number format $#,##0.00 to Excel chart series data labels in C# | Create bar chart with currency formatted data labels in Aspose.Cells example
-// Tags: Aspose.Cells chart data label currency number format | C# set chart series number format Aspose.Cells | Excel bar chart data label formatting .NET | custom number format for chart labels Aspose | currency display on chart values using Aspose.Cells
+// Title: How to set a currency number format with two decimal places for data labels on a bar chart using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set data label number format to currency on a bar chart | format bar chart data labels as $#,##0.00 in Aspose.Cells .NET | C# example applying custom currency format to chart data labels with Aspose.Cells | change data label font color and size in an Aspose.Cells bar chart | save a workbook containing a formatted bar chart as XLSX with Aspose.Cells
+// Tags: chart data label currency formatting Aspose.Cells | custom number format string for series data labels C# | bar chart data label font styling Aspose.Cells | export workbook with chart to XLSX Aspose.Cells | apply number format to chart data labels .NET
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
-using System.IO;
 
-// The example creates a new workbook, fills cells A1:B4 with category and amount data, adds a bar chart, binds the amount range B2:B4 to the series, enables data labels, sets their number format to the currency pattern $#,##0.00, and saves the workbook as BarChartWithCurrencyLabels.xlsx.
-class Program
+namespace SetDataLabelNumberFormat
 {
-    static void Main()
+    // The example creates a new workbook, adds a bar chart with fruit sales data, enables data labels, applies the custom currency format "$#,##0.00" (two decimal places) to the labels, customizes label font color and size, and saves the workbook as an XLSX file using Aspose.Cells for .NET.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook wb = new Workbook();
-            Worksheet ws = wb.Worksheets[0];
-
-            // Populate sample data
-            ws.Cells["A1"].PutValue("Category");
-            ws.Cells["B1"].PutValue("Amount");
-            ws.Cells["A2"].PutValue("Jan");
-            ws.Cells["A3"].PutValue("Feb");
-            ws.Cells["A4"].PutValue("Mar");
-            ws.Cells["B2"].PutValue(1200.5);
-            ws.Cells["B3"].PutValue(850.75);
-            ws.Cells["B4"].PutValue(430.0);
-
-            // Add a bar chart (rows: 5-20, columns: 0-7)
-            int chartIndex = ws.Charts.Add(ChartType.Bar, 5, 0, 20, 7);
-            Chart chart = ws.Charts[chartIndex];
-
-            // Set chart data range (values)
-            chart.NSeries.Add("B2:B4", true);
-            // Category data can be inferred; explicit setting omitted for compatibility
-
-            // Show data labels with currency format
-            chart.NSeries[0].DataLabels.ShowValue = true;
-            chart.NSeries[0].DataLabels.NumberFormat = "$#,##0.00";
-
-            // Define output file path
-            string outputPath = "BarChartWithCurrencyLabels.xlsx";
-
-            // Ensure the directory exists before saving
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Data";
 
-            // Save the workbook
-            wb.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+                // Populate sample data for the bar chart
+                // Column A: Categories
+                // Column B: Values
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Value");
+                sheet.Cells["A2"].PutValue("Apple");
+                sheet.Cells["A3"].PutValue("Banana");
+                sheet.Cells["A4"].PutValue("Cherry");
+                sheet.Cells["B2"].PutValue(1200.5);
+                sheet.Cells["B3"].PutValue(850.75);
+                sheet.Cells["B4"].PutValue(430.0);
+
+                // Add a bar chart to the worksheet
+                // Parameters: chart type, upper left row, upper left column, lower right row, lower right column
+                int chartIndex = sheet.Charts.Add(ChartType.Bar, 6, 0, 20, 8);
+                Chart chart = sheet.Charts[chartIndex];
+                chart.Title.Text = "Sales by Fruit";
+
+                // Set the data source for the chart
+                // NSeries.Add(dataRange, isVertical)
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries.CategoryData = "A2:A4";
+
+                // Access the first series (there is only one)
+                Series series = chart.NSeries[0];
+
+                // Ensure data labels are displayed
+                series.DataLabels.ShowValue = true;
+
+                // Set the number format of the data labels to currency with two decimal places
+                // Using a custom format string; the "$" symbol will adapt to the system locale if needed
+                series.DataLabels.NumberFormat = "$#,##0.00";
+
+                // Optionally, you can also set the font style for the data labels
+                series.DataLabels.Font.Color = System.Drawing.Color.DarkBlue;
+                series.DataLabels.Font.Size = 10;
+
+                // Save the workbook to a file
+                string outputPath = "BarChart_WithCurrencyDataLabels.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Data label number format set to currency with two decimal places.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the chart:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

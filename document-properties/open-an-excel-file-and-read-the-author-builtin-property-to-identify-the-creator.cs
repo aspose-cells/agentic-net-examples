@@ -1,40 +1,22 @@
-// Title: Read the Author built-in document property from an Excel workbook with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells read Author property from .xlsx file | how to retrieve Excel file creator using Aspose.Cells API | get built-in document properties author in Aspose.Cells C# | load workbook and access author metadata with Aspose.Cells | Aspose.Cells example for reading Excel author name in .NET
-// Tags: Aspose.Cells read built-in document property | C# get Excel author metadata | Workbook BuiltInDocumentProperties Author example | extract creator name from .xlsx using Aspose | load Excel workbook and read author property
+// Title: Read the Author built‑in document property from an Excel workbook with Aspose.Cells for .NET (C#)
+// Common Searches: c# Aspose.Cells read author built‑in property from xlsx | how to get creator metadata of an Excel file using Aspose.Cells | retrieve Excel workbook built‑in document properties author in .NET | Aspose.Cells example for accessing author property of a spreadsheet | extract Excel file author with Aspose.Cells library in C#
+// Tags: retrieve author metadata Aspose.Cells | Aspose.Cells access workbook built‑in document properties | C# obtain spreadsheet creator metadata | extract Excel author using Aspose.Cells API | Aspose.Cells built‑in properties handling in .NET
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The sample verifies that input.xlsx exists, loads it into an Aspose.Cells Workbook, reads the Author built-in document property via workbook.BuiltInDocumentProperties.Author, outputs the author name, and handles any runtime exceptions.
+// The program loads an Excel workbook with Aspose.Cells, accesses the BuiltInDocumentProperties.Author property to obtain the file's author, and prints the author name to the console.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            string filePath = "input.xlsx";
+        // Load the Excel file
+        Workbook workbook = new Workbook("input.xlsx");
 
-            // Ensure the input file exists to avoid FileNotFoundException
-            if (!File.Exists(filePath))
-            {
-                Console.WriteLine($"File not found: {filePath}");
-                return;
-            }
+        // Retrieve the Author built‑in property
+        string author = workbook.BuiltInDocumentProperties.Author;
 
-            // Load the Excel workbook
-            Workbook workbook = new Workbook(filePath);
-
-            // Retrieve the Author built‑in document property
-            string author = workbook.BuiltInDocumentProperties.Author;
-
-            // Display the author name
-            Console.WriteLine("Author: " + author);
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine("Error: " + ex.Message);
-        }
+        // Output the author name
+        Console.WriteLine("Author: " + author);
     }
 }

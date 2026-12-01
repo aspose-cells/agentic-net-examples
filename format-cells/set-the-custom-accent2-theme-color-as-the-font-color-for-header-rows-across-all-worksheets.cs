@@ -1,60 +1,71 @@
-// Title: Set the Accent2 theme font color for header rows in every worksheet using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# change header row font color to Accent2 across all sheets | How to apply a custom theme color to the first row of each worksheet in a .NET Excel file | Programmatically set Excel header font to blue Accent2 using Aspose.Cells | Loop through worksheets and set header font color with Aspose.Cells .NET | Set theme-based font color for Excel table headers in C#
-// Tags: accent2 font color for Excel headers Aspose.Cells | format header rows across all worksheets C# | apply custom theme color to cell font Aspose.Cells | bulk header row styling .NET Excel | set theme-based font color programmatically C#
+// Title: Set the Accent2 theme color as the font color for header rows in every worksheet with Aspose.Cells for .NET
+// Common Searches: how to change header row font color to Accent2 using Aspose.Cells C# | Aspose.Cells set theme accent color for first row of each sheet | apply bold blue Accent2 font to Excel headers in .NET | iterate all worksheets and style header cells with Aspose.Cells | C# code to apply custom theme color to Excel header rows using Aspose.Cells
+// Tags: header row font styling Aspose.Cells | Accent2 theme color Excel .NET | apply bold font to first row Aspose.Cells | format all worksheets header cells C# | custom theme color for Excel headers Aspose
 
-using Aspose.Cells;
 using System;
 using System.IO;
 using System.Drawing;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The program loads an existing workbook, iterates through each worksheet, and changes the font color of every cell in the first row to the Accent2 theme blue (RGB 0,112,192) before saving the updated file.
+// The example loads a workbook, loops through each worksheet, and for the first (header) row of every non‑empty sheet sets the font color to a blue shade representing the Accent2 theme and makes the text bold, then saves the updated workbook.
 class Program
 {
     static void Main()
     {
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Verify that the input file exists before attempting to load it
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Input file '{inputPath}' not found.");
                 return;
             }
 
-            // Load the workbook
+            // Load the workbook from the input file
             Workbook workbook = new Workbook(inputPath);
 
-            // Iterate through each worksheet
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Process each worksheet in the workbook
+            foreach (Worksheet worksheet in workbook.Worksheets)
             {
-                // Assume the header row is the first row (index 0)
-                Row headerRow = sheet.Cells.Rows[0];
-
-                // Apply a theme-like Accent2 color to each cell in the header row
-                foreach (Cell cell in headerRow)
+                try
                 {
-                    // Get the current style of the cell
-                    Style style = cell.GetStyle();
+                    // Skip empty worksheets
+                    if (worksheet.Cells.MaxRow < 0)
+                        continue;
 
-                    // Set the font color to an approximate Accent2 theme color
-                    style.Font.Color = Color.FromArgb(0, 112, 192); // typical Accent2 blue
+                    // Determine the last used column in the first row (header)
+                    int lastColumn = worksheet.Cells.MaxColumn;
 
-                    // Apply the modified style back to the cell
-                    cell.SetStyle(style);
+                    // Apply a theme-like accent color and bold font to each header cell
+                    for (int col = 0; col <= lastColumn; col++)
+                    {
+                        Cell cell = worksheet.Cells[0, col];
+                        Style style = cell.GetStyle();
+
+                        // Use a typical Accent2 color (e.g., a shade of blue)
+                        style.Font.Color = Color.FromArgb(0, 112, 192);
+                        style.Font.IsBold = true;
+
+                        cell.SetStyle(style);
+                    }
+                }
+                catch (Exception exWorksheet)
+                {
+                    Console.WriteLine($"Error processing worksheet '{worksheet.Name}': {exWorksheet.Message}");
                 }
             }
 
-            // Save the updated workbook
+            // Save the modified workbook to the output path
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Handle unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

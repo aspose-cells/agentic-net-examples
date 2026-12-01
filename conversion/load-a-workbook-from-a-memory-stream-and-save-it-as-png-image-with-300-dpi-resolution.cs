@@ -1,13 +1,13 @@
-// Title: Convert an Excel workbook loaded from a MemoryStream to a 300 DPI PNG image using Aspose.Cells for .NET
-// Common Searches: c# load excel file from byte array and save first sheet as 300 dpi png using Aspose.Cells | how to set horizontal and vertical resolution to 300 DPI when exporting worksheet to PNG with Aspose.Cells | Aspose.Cells render worksheet to high resolution PNG from memory stream in .NET | export Excel worksheet to PNG image with custom DPI in C# Aspose.Cells | convert in‑memory Excel workbook to PNG image using SheetRender and ImageOrPrintOptions
-// Tags: memory stream workbook loading Aspose.Cells | ImageOrPrintOptions DPI configuration | SheetRender export worksheet to PNG | high resolution Excel to PNG conversion .NET | one page per sheet image rendering
+// Title: Load an Excel workbook from a MemoryStream and export each worksheet as a 300 DPI PNG image using Aspose.Cells for .NET
+// Common Searches: c# aspose.cells load workbook from memory stream and render to png | how to set 300 dpi when converting Excel sheets to png with aspose.cells | export each worksheet to separate high‑resolution png files using aspose.cells | sheetrender png output with custom dpi in .net
+// Tags: memory stream workbook loading Aspose.Cells | worksheet to PNG conversion 300 DPI | SheetRender export separate PNG per sheet | ImageOrPrintOptions DPI configuration C# | high resolution Excel to image Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The example reads an Excel file into a byte array, creates a MemoryStream, loads it into an Aspose.Cells Workbook, configures ImageOrPrintOptions for PNG format with 300 DPI horizontal and vertical resolution and one page per sheet, then uses SheetRender to render the first worksheet to a PNG file.
+// The example reads an Excel file into a byte array, loads it into a Workbook via a MemoryStream, sets ImageOrPrintOptions to 300 dpi, and uses SheetRender to save each worksheet as an individual high‑resolution PNG image.
 class Program
 {
     static void Main()
@@ -15,37 +15,39 @@ class Program
         try
         {
             const string inputPath = "input.xlsx";
-            const string outputPath = "output.png";
 
-            // Ensure the input file exists to avoid FileNotFoundException
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
                 return;
             }
 
-            // Read the Excel file bytes
-            byte[] excelBytes = File.ReadAllBytes(inputPath);
+            // Load the workbook bytes from the file
+            byte[] workbookBytes = File.ReadAllBytes(inputPath);
 
-            // Load the workbook from a memory stream
-            using (MemoryStream memoryStream = new MemoryStream(excelBytes))
+            // Load workbook from memory stream
+            using (MemoryStream ms = new MemoryStream(workbookBytes))
             {
-                Workbook workbook = new Workbook(memoryStream);
+                Workbook workbook = new Workbook(ms);
 
-                // Configure image options: PNG format, 300 DPI resolution
+                // Configure image options: 300 DPI resolution (PNG format will be inferred from file extension)
                 ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
                 {
-                    // Default format is PNG; explicit setting omitted to avoid API mismatch
                     HorizontalResolution = 300,
-                    VerticalResolution = 300,
-                    OnePagePerSheet = true // Export each sheet as a single image page
+                    VerticalResolution = 300
                 };
 
-                // Render the first worksheet to an image
-                SheetRender sheetRender = new SheetRender(workbook.Worksheets[0], imgOptions);
-                sheetRender.ToImage(0, outputPath);
-                Console.WriteLine($"Worksheet rendered to image: {outputPath}");
+                // Render each worksheet to a separate PNG file
+                for (int i = 0; i < workbook.Worksheets.Count; i++)
+                {
+                    string outputFile = $"Sheet{i + 1}.png";
+                    SheetRender renderer = new SheetRender(workbook.Worksheets[i], imgOptions);
+                    renderer.ToImage(0, outputFile);
+                }
             }
+
+            Console.WriteLine("Conversion completed successfully.");
         }
         catch (Exception ex)
         {

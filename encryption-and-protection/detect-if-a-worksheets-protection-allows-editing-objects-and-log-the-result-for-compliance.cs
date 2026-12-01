@@ -1,12 +1,13 @@
-// Title: Check if an Excel worksheet allows editing objects with Aspose.Cells for .NET and log the result
-// Common Searches: how to determine if a worksheet's AllowEditObject flag is true using Aspose.Cells in C# | C# read worksheet protection AllowEditObject property with Aspose.Cells | log worksheet protection settings for editing objects in Aspose.Cells .NET | use reflection to get worksheet protection AllowEditObject in Aspose.Cells | detect editing objects permission in an Excel file using Aspose.Cells API
-// Tags: Aspose.Cells worksheet protection AllowEditObject | C# read worksheet protection flag | log worksheet editing objects permission | reflection access Aspose.Cells protection property | detect editing objects flag Excel .NET
+// Title: Check if an Excel worksheet permits object editing and log the result with Aspose.Cells for .NET (C#)
+// Common Searches: how to determine if a worksheet is protected and AllowEditObject is enabled using Aspose.Cells in C# | read AllowEditObject flag from worksheet protection with reflection in Aspose.Cells .NET | log Excel worksheet protection settings for compliance using Aspose.Cells C# example | detect edit objects permission on a protected sheet with Aspose.Cells for .NET | retrieve worksheet protection properties programmatically with Aspose.Cells C#
+// Tags: Aspose.Cells worksheet AllowEditObject property | reflection access worksheet protection in .NET | log Excel sheet protection status with Aspose | check object editing permission on protected worksheet | retrieve protection settings from Excel workbook C#
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
+using System.Reflection;
 
-// The example loads an Excel workbook with Aspose.Cells for .NET, accesses the first worksheet, and uses reflection to read the AllowEditObject flag from the worksheet's Protection object. It then writes a console message indicating whether editing objects is permitted, handling missing files and reflection errors gracefully.
+// The example loads an Excel workbook using Aspose.Cells, accesses the first worksheet, checks whether the sheet is protected, and uses reflection to read the AllowEditObject flag from the worksheet's Protection object when available. It then writes the protection status and the flag value to the console for compliance logging and saves the workbook.
 class Program
 {
     static void Main()
@@ -14,52 +15,56 @@ class Program
         try
         {
             const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Ensure the input file exists to avoid FileNotFoundException
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet (adjust index or name as needed)
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Retrieve protection settings via reflection to avoid direct type dependency
-            bool allowsEditObjects = false;
-            try
+            // Determine if the worksheet is protected
+            bool isProtected = sheet.IsProtected;
+
+            // Try to read the AllowEditObject setting via reflection (property may not exist in older versions)
+            bool allowEditObjects = false;
+            PropertyInfo propInfo = sheet.Protection?.GetType().GetProperty("AllowEditObject", BindingFlags.Public | BindingFlags.Instance);
+            if (propInfo != null && propInfo.PropertyType == typeof(bool))
             {
-                object protectionObj = worksheet.Protection;
-                var propInfo = protectionObj.GetType().GetProperty("AllowEditObject");
-                if (propInfo != null)
-                {
-                    allowsEditObjects = (bool)propInfo.GetValue(protectionObj);
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Warning: Unable to read protection settings. {ex.Message}");
+                allowEditObjects = (bool)propInfo.GetValue(sheet.Protection);
             }
 
             // Log the compliance result
-            if (allowsEditObjects)
+            if (isProtected)
             {
-                Console.WriteLine($"Worksheet '{worksheet.Name}' allows editing objects.");
+                Console.WriteLine($"Worksheet '{sheet.Name}' is protected. Allow edit objects: {allowEditObjects}");
             }
             else
             {
-                Console.WriteLine($"Worksheet '{worksheet.Name}' does NOT allow editing objects.");
+                Console.WriteLine($"Worksheet '{sheet.Name}' is not protected.");
             }
 
-            // No modifications made; saving is optional
-            // workbook.Save("output.xlsx");
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook (optional, no modifications made)
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

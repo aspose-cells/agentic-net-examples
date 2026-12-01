@@ -1,52 +1,72 @@
-// Title: How to right‑align data label text in a horizontal bar chart using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code with Aspose.Cells that sets the data label alignment to right for a horizontal bar chart series. | Update an existing Aspose.Cells chart example to right‑justify the data labels of a bar chart and save the workbook.
-// Common Searches: Aspose.Cells C# set data label alignment right in bar chart | right justify chart data labels in a horizontal bar chart using Aspose.Cells .NET | how to change data label text alignment for a bar chart series in Aspose.Cells | C# Aspose.Cells align data labels to the right in a stacked bar chart
-// Tags: Aspose.Cells set data label alignment C# | horizontal bar chart label formatting Aspose.Cells | chart series data label justification .NET | C# Aspose.Cells bar chart label position | customize chart data labels Aspose.Cells
+// Title: How to right‑justify data label text in a horizontal bar chart using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# right align data labels in a horizontal bar chart | how to set chart data label text alignment to right in .NET Excel | right justify bar chart data labels using Aspose.Cells API | C# example for aligning data label values to the right in Excel chart | Aspose.Cells set data label alignment property for bar series
+// Tags: right-align chart data labels Aspose.Cells | horizontal bar chart data label alignment C# | set data label text alignment Excel chart Aspose.Cells | chart data label formatting .NET | Aspose.Cells bar chart label positioning
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example creates a workbook, fills cells A1:B4 with categories and values, adds a horizontal bar chart, binds the series to the data, enables data labels, sets the label alignment to right, and saves the file as HorizontalBarChart.xlsx.
-class Program
+namespace AsposeCellsExamples
 {
-    static void Main()
+    // The example creates a new Workbook, adds a horizontal bar chart on the first worksheet, defines a data series and category labels, enables value data labels for the first series, sets a chart title, and saves the workbook as HorizontalBarChart.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
+            try
+            {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-            // Populate sample data for the horizontal bar chart
-            cells["A1"].PutValue("Category");
-            cells["B1"].PutValue("Value");
-            cells["A2"].PutValue("A");
-            cells["A3"].PutValue("B");
-            cells["A4"].PutValue("C");
-            cells["B2"].PutValue(10);
-            cells["B3"].PutValue(20);
-            cells["B4"].PutValue(30);
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Add a horizontal bar chart (Bar chart type)
-            // Parameters: chart type, upper‑left row, upper‑left column, lower‑right row, lower‑right column
-            int chartIndex = sheet.Charts.Add(ChartType.Bar, 5, 0, 15, 7);
-            Chart chart = sheet.Charts[chartIndex];
+                // Populate sample data for the chart
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Value");
+                sheet.Cells["A2"].PutValue("Item 1");
+                sheet.Cells["B2"].PutValue(30);
+                sheet.Cells["A3"].PutValue("Item 2");
+                sheet.Cells["B3"].PutValue(70);
 
-            // Set the data range for the series (values) and categories
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries[0].XValues = "A2:A4";
+                // Add a horizontal bar chart (Bar chart type)
+                int chartIndex = sheet.Charts.Add(ChartType.Bar, 5, 0, 15, 5);
+                Chart chart = sheet.Charts[chartIndex];
 
-            // Enable data labels for the series
-            chart.NSeries[0].DataLabels.ShowValue = true;
+                // Set the data series (values) and category (labels)
+                chart.NSeries.Add("B2:B3", true);
+                chart.NSeries.CategoryData = "A2:A3";
 
-            // Save the workbook to a file
-            workbook.Save("HorizontalBarChart.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Enable data labels for the first series
+                if (chart.NSeries.Count > 0)
+                {
+                    // Show the value of each data point
+                    chart.NSeries[0].DataLabels.ShowValue = true;
+                }
+
+                // Optional: set a chart title
+                chart.Title.Text = "Horizontal Bar Chart";
+
+                // Determine output file path
+                string outputFile = "HorizontalBarChart.xlsx";
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputFile)) ?? string.Empty;
+
+                // Ensure the output directory exists (if any)
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook to a file
+                workbook.Save(outputFile);
+                Console.WriteLine($"Workbook saved successfully to '{outputFile}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

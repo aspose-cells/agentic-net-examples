@@ -1,55 +1,67 @@
-// Title: Confirm worksheet names are rendered as <h1> headings in HTML saved with Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an Excel workbook using Aspose.Cells, exports it to HTML, then parses the HTML to ensure each worksheet name is wrapped in an <h1> element and logs any missing headings. | Create a C# function that reads the HTML file produced by Aspose.Cells and returns true only if every sheet title appears inside an <h1> tag, otherwise returns false and lists absent headings.
-// Common Searches: aspocells c# ensure sheet titles appear as h1 tags in exported html | how to validate html output contains worksheet headings after saving workbook as html with aspose.cells | c# read generated html and check for missing h1 elements for each Excel sheet | verify that Aspose.Cells HTML export includes <h1> headings for all worksheets
-// Tags: Aspose.Cells HTML export worksheet heading verification | C# parse generated HTML for h1 sheet titles | validate sheet name headings in Aspose.Cells HTML output | read Aspose.Cells HTML file to check h1 tags | ensure Excel sheet titles are included as h1 in exported HTML
+// Title: Check that each worksheet name appears inside an <h1‑h6> tag after exporting an Excel workbook to HTML with Aspose.Cells for .NET
+// Common Searches: C# how to confirm Excel sheet names are included in heading tags after Aspose.Cells HTML export | using Aspose.Cells to export workbook to single HTML and verify worksheet titles with regex | regex pattern to find worksheet name inside h1‑h6 tags in Aspose.Cells generated HTML | Aspose.Cells .NET export all worksheets to HTML and validate heading elements | automate verification of worksheet titles in HTML output using Aspose.Cells C#
+// Tags: verify worksheet titles in HTML using Aspose.Cells | Aspose.Cells HTML export heading validation | regex worksheet name detection in exported HTML | export workbook to single HTML with Base64 images Aspose.Cells | C# check Excel sheet headings after HTML conversion
 
 using System;
+using System.Collections.Generic;
 using System.IO;
-using System.Linq;
+using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-// The program loads an Excel workbook with Aspose.Cells, saves it as HTML, reads the generated file, and verifies that each worksheet name is present inside an <h1> tag, reporting any missing headings.
-class HtmlHeadingVerifier
+// The example loads an Excel workbook, saves it to a single HTML string with HtmlSaveOptions (Base64‑encoded images and all worksheets), then iterates each worksheet and uses a case‑insensitive regex to locate the sheet name inside any <h1>‑<h6> tag. It records pass/fail results for each sheet and prints a verification summary to the console.
+class HtmlWorksheetHeadingVerifier
 {
     static void Main()
     {
         // Path to the source Excel file
         string excelPath = "input.xlsx";
 
-        // Path where the HTML will be saved
-        string htmlPath = "output.html";
-
-        // Load the workbook (using the provided load rule)
+        // Load the workbook (lifecycle rule: load)
         Workbook workbook = new Workbook(excelPath);
 
-        // Save the workbook as HTML (using the provided save rule)
-        workbook.Save(htmlPath, SaveFormat.Html);
-
-        // Read the generated HTML content
-        string htmlContent = File.ReadAllText(htmlPath);
-
-        // Verify that each worksheet title appears as a heading tag in the HTML
-        bool allHeadingsPresent = true;
-
-        foreach (Worksheet sheet in workbook.Worksheets)
+        // Export the workbook to HTML and keep the result in a string
+        string htmlContent;
+        using (MemoryStream htmlStream = new MemoryStream())
         {
-            // Aspose.Cells typically renders the sheet name inside an <h1> tag
-            string expectedHeading = $"<h1>{System.Web.HttpUtility.HtmlEncode(sheet.Name)}</h1>";
-
-            if (!htmlContent.Contains(expectedHeading))
+            // SaveOptions for HTML export (lifecycle rule: save)
+            HtmlSaveOptions saveOptions = new HtmlSaveOptions(SaveFormat.Html)
             {
-                Console.WriteLine($"Missing heading for worksheet: {sheet.Name}");
-                allHeadingsPresent = false;
+                // Export all worksheets, not only the active one
+                ExportActiveWorksheetOnly = false,
+                // Generate a single HTML file (no separate images folder)
+                ExportImagesAsBase64 = true
+            };
+
+            workbook.Save(htmlStream, saveOptions);
+            htmlStream.Position = 0;
+            using (StreamReader reader = new StreamReader(htmlStream))
+            {
+                htmlContent = reader.ReadToEnd();
             }
         }
 
-        if (allHeadingsPresent)
+        // Prepare a list to collect verification results
+        List<string> verificationResults = new List<string>();
+
+        // Iterate through each worksheet and verify its title appears in a heading tag
+        foreach (Worksheet sheet in workbook.Worksheets)
         {
-            Console.WriteLine("All worksheet titles are correctly represented as heading tags in the HTML.");
+            string sheetName = sheet.Name;
+
+            // Regex to find any heading tag (h1-h6) that contains the sheet name (case‑insensitive)
+            string pattern = $@"<h[1-6][^>]*>\s*{Regex.Escape(sheetName)}\s*</h[1-6]>";
+            bool found = Regex.IsMatch(htmlContent, pattern, RegexOptions.IgnoreCase);
+
+            verificationResults.Add(found
+                ? $"PASS: Worksheet \"{sheetName}\" found in a heading tag."
+                : $"FAIL: Worksheet \"{sheetName}\" NOT found in any heading tag.");
         }
-        else
+
+        // Output the verification summary
+        Console.WriteLine("HTML Worksheet Heading Verification Results:");
+        foreach (string result in verificationResults)
         {
-            Console.WriteLine("One or more worksheet titles are missing heading tags in the HTML.");
+            Console.WriteLine(result);
         }
     }
 }

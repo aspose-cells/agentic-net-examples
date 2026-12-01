@@ -1,99 +1,137 @@
-// Title: Generate an Excel threshold violation report of numeric cells using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# how to list cells with values greater than a specific number | Create a summary worksheet for out-of-range numeric values in an Excel file using Aspose.Cells | C# code to scan all worksheets and report cells exceeding a threshold with Aspose.Cells | Generate a threshold breach report in Excel programmatically with Aspose.Cells .NET | Find and export cell addresses that exceed a numeric limit using Aspose.Cells in C#
-// Tags: threshold violation report Aspose.Cells C# | scan numeric cells Aspose.Cells | create summary worksheet out-of-range values | iterate MaxDisplayRange Aspose.Cells | export violating cell addresses to new sheet
+// Title: Generate a CSV report of Excel cells that exceed a numeric threshold using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# scan workbook for values greater than a specified limit and export results to CSV | How to list cell addresses with numeric values above a threshold in an .xlsx file using Aspose.Cells | C# program that calculates formulas then finds cells exceeding a configurable number with Aspose.Cells | Create a violation report of cells over a given numeric value in Excel sheets using Aspose.Cells | Command‑line tool for detecting numeric threshold breaches in Excel workbooks with Aspose.Cells for .NET
+// Tags: Aspose.Cells numeric threshold detection | export cell violations to CSV with .NET | calculate worksheet formulas Aspose.Cells | iterate used range cells Aspose.Cells | record sheet name and cell address Aspose.Cells
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-namespace ThresholdReport
+namespace CellThresholdScanner
 {
-    // The example defines a numeric threshold, loads an existing workbook, iterates through each worksheet's used range via MaxDisplayRange, checks every cell for a numeric value exceeding the limit, records the full sheet!cell address, adds a new worksheet named "ThresholdReport", writes headers and the violating addresses with their values, and saves the workbook as output.xlsx while handling missing files and runtime errors.
+    // The utility loads an Excel workbook with Aspose.Cells, forces formula calculation, iterates each worksheet's used range, captures numeric cells whose values exceed a configurable threshold, and writes a CSV file listing the sheet name, cell address, and offending value.
     class Program
     {
+        /// <param name="args">
+        /// args[0] – path to the input Excel file (required)
+        /// args[1] – numeric threshold (optional, default = 100.0)
+        /// args[2] – path to the output report file (optional, default = "ViolationsReport.csv")
+        /// </param>
         static void Main(string[] args)
         {
+            // Validate input arguments
+            if (args == null || args.Length == 0)
+            {
+                Console.WriteLine("Usage: CellThresholdScanner <input.xlsx> [threshold] [output.csv]");
+                return;
+            }
+
+            string inputPath = args[0];
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            double threshold = 100.0; // default threshold
+            if (args.Length >= 2 && !double.TryParse(args[1], out threshold))
+            {
+                Console.WriteLine($"Warning: Unable to parse threshold \"{args[1]}\", using default {threshold}.");
+            }
+
+            string outputPath = args.Length >= 3 ? args[2] : "ViolationsReport.csv";
+
             try
             {
-                // Define the numeric threshold
-                double threshold = 100.0;
-
-                // Verify input file exists
-                const string inputPath = "input.xlsx";
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                    return;
-                }
-
-                // Load the existing workbook
+                // Load the workbook
                 Workbook workbook = new Workbook(inputPath);
 
-                // List to store addresses of cells that exceed the threshold
-                List<string> violatingAddresses = new List<string>();
+                // Ensure all formulas are calculated so we evaluate the resulting numeric values
+                workbook.CalculateFormula();
 
-                // Iterate through each worksheet in the workbook
+                // Prepare a list to hold violation records
+                List<ViolationRecord> violations = new List<ViolationRecord>();
+
+                // Iterate through each worksheet
                 foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // Get the used range of the worksheet (fully qualified to avoid ambiguity)
-                    Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
+                    Cells cells = sheet.Cells;
 
-                    // Loop through each cell in the used range
-                    foreach (Cell cell in usedRange)
+                    // Determine the used range to avoid scanning empty rows/columns
+                    int maxRow = cells.MaxDataRow;
+                    int maxCol = cells.MaxDataColumn;
+
+                    for (int row = 0; row <= maxRow; row++)
                     {
-                        // Check if the cell contains a numeric value
-                        if (cell.Value != null && double.TryParse(cell.Value.ToString(), out double numericValue))
+                        for (int col = 0; col <= maxCol; col++)
                         {
-                            // If the numeric value exceeds the threshold, record its address
-                            if (numericValue > threshold)
+                            Cell cell = cells[row, col];
+
+                            // Skip null cells (no data)
+                            if (cell == null || cell.Type == CellValueType.IsNull)
+                                continue;
+
+                            // We are interested only in numeric values (including results of formulas)
+                            if (cell.Type == CellValueType.IsNumeric)
                             {
-                                // cell.Name returns the address in A1 style (e.g., "B3")
-                                violatingAddresses.Add($"{sheet.Name}!{cell.Name}");
+                                double value = cell.DoubleValue;
+                                if (value > threshold)
+                                {
+                                    violations.Add(new ViolationRecord
+                                    {
+                                        SheetName = sheet.Name,
+                                        CellAddress = cell.Name, // e.g., "B5"
+                                        CellValue = value
+                                    });
+                                }
                             }
                         }
                     }
                 }
 
-                // Create a new worksheet to hold the report
-                int reportIndex = workbook.Worksheets.Add();
-                Worksheet reportSheet = workbook.Worksheets[reportIndex];
-                reportSheet.Name = "ThresholdReport";
-
-                // Write header
-                reportSheet.Cells[0, 0].PutValue("Cell Address");
-                reportSheet.Cells[0, 1].PutValue("Value");
-
-                // Populate the report with violating cell addresses and their values
-                int rowIndex = 1;
-                foreach (string address in violatingAddresses)
-                {
-                    // Split sheet name and cell address
-                    string[] parts = address.Split('!');
-                    if (parts.Length != 2) continue; // safety check
-
-                    string sheetName = parts[0];
-                    string cellAddress = parts[1];
-
-                    // Retrieve the actual cell to get its value
-                    Worksheet sourceSheet = workbook.Worksheets[sheetName];
-                    Cell sourceCell = sourceSheet.Cells[cellAddress];
-
-                    // Write address and value to the report sheet
-                    reportSheet.Cells[rowIndex, 0].PutValue(address);
-                    reportSheet.Cells[rowIndex, 1].PutValue(sourceCell.Value);
-                    rowIndex++;
-                }
-
-                // Save the workbook with the report
-                const string outputPath = "output.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Report generated and saved to \"{outputPath}\".");
+                // Write the report
+                WriteReport(outputPath, violations);
+                Console.WriteLine($"Scanning completed. {violations.Count} violation(s) found.");
+                Console.WriteLine($"Report saved to \"{Path.GetFullPath(outputPath)}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
+        }
+
+        /// <summary>
+        /// Writes the list of violations to a CSV file.
+        /// </summary>
+        /// <param name="filePath">Destination file path.</param>
+        /// <param name="records">Collection of violation records.</param>
+        private static void WriteReport(string filePath, List<ViolationRecord> records)
+        {
+            using (StreamWriter writer = new StreamWriter(filePath, false))
+            {
+                // Header
+                writer.WriteLine("SheetName,CellAddress,CellValue");
+
+                // Data rows
+                foreach (var rec in records)
+                {
+                    // Escape commas in sheet names if any
+                    string sheet = rec.SheetName?.Replace(",", "\\,");
+                    writer.WriteLine($"{sheet},{rec.CellAddress},{rec.CellValue}");
+                }
+            }
+        }
+
+        /// <summary>
+        /// Simple DTO to hold information about a cell that violates the threshold.
+        /// </summary>
+        private class ViolationRecord
+        {
+            public string SheetName { get; set; }
+            public string CellAddress { get; set; }
+            public double CellValue { get; set; }
         }
     }
 }

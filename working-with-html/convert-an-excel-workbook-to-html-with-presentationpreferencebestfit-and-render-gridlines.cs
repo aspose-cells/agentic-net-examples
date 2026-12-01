@@ -1,49 +1,57 @@
-// Title: Convert an Excel workbook to HTML with BestFit presentation and gridlines using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that loads an .xlsx file, sets HtmlSaveOptions.PresentationPreference to PresentationPreference.BestFit, enables gridline rendering, and saves the workbook as an HTML file with Aspose.Cells. | Adapt an existing Aspose.Cells example to apply both BestFit layout and visible gridlines when exporting a workbook to HTML in C#.
-// Common Searches: Aspose.Cells C# export workbook to HTML with BestFit layout and gridlines | How to enable gridline rendering and PresentationPreference.BestFit in HtmlSaveOptions | C# example for converting Excel to HTML preserving gridlines using Aspose.Cells | Save Excel as HTML with auto column width (BestFit) and visible borders Aspose.Cells
-// Tags: Aspose.Cells HtmlSaveOptions BestFit | Aspose.Cells ExportGridLines HTML | C# convert Excel to HTML Aspose.Cells | Aspose.Cells PresentationPreference BestFit | HTML export with gridlines Aspose.Cells
+// Title: Convert an Excel .xlsx workbook to HTML with best‑fit layout and gridlines using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells export Excel to HTML with gridlines and best fit layout | How to enable PresentationPreference and ExportGridLines in Aspose.Cells HTML conversion | Save workbook as HTML while preserving Excel gridlines using Aspose.Cells .NET | Aspose.Cells HtmlSaveOptions best‑fit presentation example in C# | Convert .xlsx to .html with Aspose.Cells and keep cell borders
+// Tags: Aspose.Cells HtmlSaveOptions PresentationPreference | Aspose.Cells ExportGridLines HTML export | C# Excel to HTML conversion Aspose.Cells | best‑fit layout HTML export Aspose.Cells | gridlines rendering HTML Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The program loads an existing Excel file (or creates one if missing), configures HtmlSaveOptions to use the BestFit presentation preference and to render gridlines, then saves the workbook as an HTML document using Aspose.Cells for .NET.
-class ExcelToHtmlConverter
+namespace ExcelToHtmlConversion
 {
-    static void Main()
+    // The sample loads an .xlsx workbook with Aspose.Cells, configures HtmlSaveOptions to enable best‑fit presentation (PresentationPreference = true) and to render gridlines (ExportGridLines = true), then saves the workbook as an .html file, including error handling for missing files and runtime exceptions.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
+            // Input and output file paths
             string inputPath = "input.xlsx";
             string outputPath = "output.html";
 
-            Workbook workbook;
-
-            // Load existing workbook or create a new one if the file is missing
-            if (File.Exists(inputPath))
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
             {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook();
-                workbook.Worksheets[0].Cells["A1"].PutValue("Sample Data");
-                workbook.Save(inputPath);
+                Console.WriteLine($"Error: The input file \"{inputPath}\" was not found.");
+                return;
             }
 
-            // Configure HTML save options
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+            try
             {
-                // Render gridlines in the generated HTML
-                ExportGridLines = true
-            };
+                // Load the workbook from the specified Excel file
+                Workbook workbook = new Workbook(inputPath);
 
-            // Save the workbook as an HTML file using the specified options
-            workbook.Save(outputPath, htmlOptions);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Create HTML save options
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+                {
+                    // Enable best‑fit presentation
+                    PresentationPreference = true,
+
+                    // Ensure gridlines are rendered in the generated HTML
+                    ExportGridLines = true
+                };
+
+                // Save the workbook as an HTML file using the configured options
+                workbook.Save(outputPath, htmlOptions);
+
+                Console.WriteLine($"Successfully converted \"{inputPath}\" to HTML with best‑fit presentation and gridlines.");
+                Console.WriteLine($"Output file: {Path.GetFullPath(outputPath)}");
+            }
+            catch (Exception ex)
+            {
+                // Output any exception details to help with troubleshooting
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

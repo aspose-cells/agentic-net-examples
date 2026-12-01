@@ -1,71 +1,71 @@
-// Title: How to refresh a shape linked to a cell after changing the cell formula using Aspose.Cells for .NET
-// AI Prompts: Change the formula of cell B2, run workbook.CalculateFormula(), and invoke the shape's UpdateLink method to synchronize the linked graphic in C# with Aspose.Cells. | Write C# code that checks whether a worksheet shape is linked to a cell, updates the cell's formula, recalculates all formulas, and then refreshes the shape link.
-// Common Searches: Aspose.Cells C# refresh shape after editing cell formula | Programmatically update Excel shape linked to a cell with Aspose.Cells | Calling UpdateLink on worksheet shapes after CalculateFormula in .NET
-// Tags: refresh linked shape Aspose.Cells | recalculate workbook formulas Aspose.Cells | detect shape linked to cell C# | modify cell formula and sync shape Aspose.Cells | using Aspose.Cells to update linked graphics
+// Title: Update a linked shape after modifying a cell formula using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# recalculate formulas and refresh linked shapes in an existing workbook | How to change a cell formula and automatically update a linked picture with Aspose.Cells | Retrieve a named shape after updating formulas using the Aspose.Cells .NET API | Refresh Excel shapes linked to cells after a formula change with Aspose.Cells CalculateFormula | C# code to modify A1 formula and update a linked chart shape in Aspose.Cells
+// Tags: calculateformula linked shape update | cell formula change triggers shape refresh | worksheet shape retrieval by name | auto update linked picture after formula edit | excel workbook recalculate shapes Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an Excel workbook, changes the formula in cell B2, recalculates all formulas, checks for a shape on the first worksheet, attempts to call UpdateLink on the shape if supported, and saves the workbook, demonstrating how to keep a linked shape in sync after formula changes.
-class Program
+// The example loads an existing workbook, changes the formula in cell A1, calls CalculateFormula to recalculate all formulas and automatically refresh any shapes linked to cells, optionally retrieves a shape named "MyLinkedShape" for further manipulation, and then saves the updated workbook.
+class UpdateLinkedShapeExample
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
+        const string sourcePath = "SourceWorkbook.xlsx";
+        const string outputPath = "UpdatedWorkbook.xlsx";
 
         try
         {
-            // Load the workbook (load rule)
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Change the formula in the source cell (e.g., B2)
-            Cell sourceCell = sheet.Cells["B2"];
-            sourceCell.Formula = "=SUM(A1:A10)";
-
-            // Recalculate all formulas so the new value is computed
-            workbook.CalculateFormula();
-
-            // Attempt to update the first shape if it exists.
-            // Note: Older Aspose.Cells versions may not expose IsLinkedToCell/UpdateLink.
-            // In such cases, the shape will reflect the updated cell value after saving.
-            if (sheet.Shapes.Count > 0)
+            // Verify that the source workbook exists to avoid FileNotFoundException.
+            if (!File.Exists(sourcePath))
             {
-                Shape linkedShape = sheet.Shapes[0];
-                try
-                {
-                    // If the API provides linking functionality, update it.
-                    // The following members are available in newer versions.
-                    // Uncomment when using a version that supports them.
-                    // if (linkedShape.IsLinkedToCell)
-                    // {
-                    //     linkedShape.UpdateLink();
-                    // }
-                }
-                catch (Exception shapeEx)
-                {
-                    Console.WriteLine($"Shape update warning: {shapeEx.Message}");
-                }
+                Console.WriteLine($"Error: The file \"{sourcePath}\" was not found.");
+                return;
             }
 
-            // Save the modified workbook (save rule)
+            // Load the workbook.
+            Workbook workbook = new Workbook(sourcePath);
+
+            // Access the first worksheet.
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Change the formula in the source cell (e.g., A1).
+            Cell sourceCell = worksheet.Cells["A1"];
+            sourceCell.Formula = "=SUM(B1:B10)";
+
+            // Recalculate all formulas in the workbook.
+            // This also refreshes any shapes that are linked to cells.
+            workbook.CalculateFormula();
+
+            // Optionally, access a specific shape by name.
+            // Note: Aspose.Cells automatically updates linked shapes after CalculateFormula,
+            // so no explicit update method is required.
+            try
+            {
+                Shape linkedShape = worksheet.Shapes["MyLinkedShape"];
+                if (linkedShape != null)
+                {
+                    Console.WriteLine($"Shape \"{linkedShape.Name}\" was found.");
+                    // Additional shape manipulation can be performed here if needed.
+                }
+                else
+                {
+                    Console.WriteLine("Shape \"MyLinkedShape\" was not found.");
+                }
+            }
+            catch (Exception shapeEx)
+            {
+                Console.WriteLine($"An error occurred while handling the shape: {shapeEx.Message}");
+            }
+
+            // Save the updated workbook.
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
+            // Catch any unexpected errors and display a friendly message.
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

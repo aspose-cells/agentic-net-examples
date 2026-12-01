@@ -1,23 +1,24 @@
-// Title: Programmatically update the absolute path of an external data source link in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells change external link file path in existing workbook | how to set new absolute path for external data connection in Excel with Aspose.Cells .NET | update external workbook link path programmatically using Aspose.Cells API | modify external data source reference in .xlsx via Aspose.Cells C# | Aspose.Cells external connections path replacement example
-// Tags: Aspose.Cells external link path update | C# modify Excel external data connection | programmatic external workbook reference change | Aspose.Cells external connections API usage | update absolute file path in .xlsx via Aspose.Cells
+// Title: How to change the absolute file path of an external data source link in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: c# aspnet change external link source path in Excel workbook with Aspose.Cells | update external data source file location programmatically using Aspose.Cells .NET | set new source file path for workbook external connections in C# Aspose.Cells | replace absolute path of external link in existing .xlsx using Aspose.Cells API | modify external link file path in Excel file via Aspose.Cells for .NET
+// Tags: Aspose.Cells external link path modification | C# workbook external data source update | ExternalLink API set source file path | Excel external connection path replacement .NET | programmatic external link file location change
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, ensures the output folder exists, and saves the workbook to a new location. The section that would modify the absolute path of an external data source link is omitted because the ExternalLinks API may not be available in the current Aspose.Cells version; developers can re‑introduce that logic using the appropriate ExternalLinks methods when supported.
+// The example loads an existing workbook, defines a new external data source path, and (in a commented section) demonstrates how to iterate through each worksheet's ExternalLinks to assign the new SourceFilePath. It creates the output folder if needed and saves the modified workbook as a new file.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Input and output file paths
-            string inputPath = @"C:\Temp\input.xlsx";
-            string outputPath = @"C:\Temp\output.xlsx";
+            // Paths
+            string inputPath = @"C:\Input\Sample.xlsx";
+            string outputPath = @"C:\Output\Sample_Modified.xlsx";
+            string newExternalPath = @"D:\DataSources\NewDataSource.xlsx";
 
-            // Verify that the input workbook exists
+            // Verify input file exists
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
@@ -27,17 +28,25 @@ class Program
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // -----------------------------------------------------------------
-            // NOTE: The original code attempted to modify external link paths.
-            // The ExternalLinks API may not be available in the current
-            // Aspose.Cells version used by the runner. To keep the example
-            // functional and compilable, the external‑link handling block has
-            // been omitted. If your version supports ExternalLinks, you can
-            // re‑introduce the logic using the appropriate API.
-            // -----------------------------------------------------------------
+            // NOTE: Updating external link source paths requires the ExternalLink API,
+            // which may not be available in older Aspose.Cells versions.
+            // The following block is omitted to ensure compilation.
+            // If using a version that supports ExternalLink, uncomment and adjust accordingly:
+            /*
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                foreach (ExternalLink link in sheet.ExternalLinks)
+                {
+                    if (!string.IsNullOrEmpty(link.SourceFilePath))
+                    {
+                        link.SourceFilePath = newExternalPath;
+                    }
+                }
+            }
+            */
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
+            // Ensure output directory exists
+            string? outputDir = Path.GetDirectoryName(outputPath);
             if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
                 Directory.CreateDirectory(outputDir);
@@ -45,11 +54,11 @@ class Program
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

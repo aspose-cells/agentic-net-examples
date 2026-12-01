@@ -1,58 +1,54 @@
-// Title: Decrypt a password‑protected Excel workbook, modify a cell, and re‑encrypt with a new password using Aspose.Cells for .NET
-// Common Searches: C# load an encrypted .xlsx file with Aspose.Cells using the original password | update a cell value in a password‑protected Excel workbook with Aspose.Cells | save an Excel workbook with a new password after editing using Aspose.Cells for .NET | change workbook encryption password programmatically in C# Aspose.Cells | handle CellsException when opening an encrypted Excel file with Aspose.Cells
-// Tags: load encrypted workbook with password Aspose.Cells | modify cell value in encrypted Excel using C# | set workbook password before saving Aspose.Cells | save workbook with encryption .NET | handle incorrect password exception Aspose.Cells | re‑encrypt Excel file with new password Aspose.Cells
+// Title: Decrypt a password‑protected XLSX workbook, edit a cell, and re‑encrypt with a new password using Aspose.Cells for .NET
+// Common Searches: how to open a password protected XLSX file with Aspose.Cells in C# | update a cell in an encrypted Excel workbook and save with a new password using Aspose.Cells | change workbook encryption password programmatically with Aspose.Cells .NET | load protected Excel file, modify data, and re‑save with a different password in C# | Aspose.Cells example for decrypting, editing, and re‑encrypting an Excel file
+// Tags: Aspose.Cells load encrypted XLSX | modify cell in encrypted workbook C# | set new workbook password Aspose.Cells | save workbook with re‑encryption .NET | change Excel file encryption Aspose
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads a password‑protected XLSX file using LoadOptions, updates cell A1 on the first worksheet, assigns a new password via Workbook.Settings, and saves the workbook as a newly encrypted file, handling potential password‑related exceptions.
+// The sample checks for the source file, loads a password‑protected XLSX workbook using LoadOptions with the original password, updates cell A1 to "Updated", assigns a new password via workbook.Settings.Password, and saves the modified workbook to a new file.
 class Program
 {
     static void Main()
     {
-        // Paths and passwords
-        string inputPath = "encrypted.xlsx";
+        // Paths to the source and destination workbooks
+        string sourcePath = "protected.xlsx";
+        string destinationPath = "protected_modified.xlsx";
+
+        // Passwords for opening and re‑encrypting the workbook
         string openPassword = "oldPassword";
-        string newPassword = "newPassword";
-        string outputPath = "encrypted_modified.xlsx";
+        string savePassword = "newPassword";
 
         try
         {
-            // Verify input file exists
-            if (!File.Exists(inputPath))
+            // Verify that the source file exists to avoid FileNotFoundException
+            if (!File.Exists(sourcePath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Source file not found: {sourcePath}");
                 return;
             }
 
-            // Load the workbook with the original password
+            // Load the password‑protected workbook
             LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
             {
-                Password = openPassword
+                Password = openPassword // Decrypt using the existing password
             };
-            Workbook workbook = new Workbook(inputPath, loadOptions);
+            Workbook workbook = new Workbook(sourcePath, loadOptions);
 
-            // Modify a cell value (example: Sheet1!A1)
+            // Modify a cell value (example: set A1 to "Updated")
             Worksheet sheet = workbook.Worksheets[0];
-            Cell cell = sheet.Cells["A1"];
-            cell.PutValue("Modified value");
+            sheet.Cells["A1"].PutValue("Updated");
 
-            // Set a new password for the workbook (this will encrypt it on save)
-            workbook.Settings.Password = newPassword;
+            // Set a new password for the workbook before saving
+            workbook.Settings.Password = savePassword; // Encrypt with the new password
 
-            // Save the workbook with the new password
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (CellsException ex)
-        {
-            // Handles errors related to Aspose.Cells, such as incorrect password
-            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
+            // Save the modified workbook
+            workbook.Save(destinationPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook saved successfully to {destinationPath}");
         }
         catch (Exception ex)
         {
-            // Handles all other runtime errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

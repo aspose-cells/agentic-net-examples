@@ -1,84 +1,50 @@
-// Title: Verify English (US) function names and comma separators in Excel formulas with Aspose.Cells for .NET
-// Common Searches: C# code to check Excel formulas for English function names using Aspose.Cells | How to detect semicolon argument separators in Excel formulas with Aspose.Cells .NET | Identify localized function names in a workbook programmatically with Aspose.Cells | Validate all formulas in an Excel file for US English syntax using Aspose.Cells | Iterate through cells and flag non‑English formulas in C# with Aspose.Cells
-// Tags: Aspose.Cells English function name verification | semicolon separator detection in Excel formulas C# | lowercase function regex validation Aspose.Cells | worksheet cell iteration for formula checks .NET | save workbook after formula validation Aspose.Cells
+// Title: Verify that Excel formulas use English (US) function names and commas as separators with Aspose.Cells for .NET
+// Common Searches: how to check Excel formula language and argument separators using Aspose.Cells C# | detect semicolon separators in workbook formulas with Aspose.Cells .NET | validate English function names in Excel formulas programmatically in C# | Aspose.Cells iterate cells and verify formula locale | C# code to ensure Excel formulas use commas not semicolons
+// Tags: Aspose.Cells formula locale validation | C# verify Excel formula separators | English function name detection in formulas | comma argument separator check in .xlsx | regex formula pattern matching with Aspose.Cells
 
 using Aspose.Cells;
 using System;
-using System.IO;
 using System.Text.RegularExpressions;
 
-// The sample loads an Excel workbook, iterates over every cell in the first worksheet, and flags any formula that uses a semicolon or a function name beginning with a lowercase letter, indicating non‑English (US) syntax; it then reports the overall result and optionally saves the workbook.
-class FormulaVerifier
+// The example loads an Excel workbook using Aspose.Cells, walks through each worksheet and cell, and for every cell that contains a formula it confirms that commas are used as argument separators, semicolons are absent, and the function names match the English (US) pattern via a regular expression. Cells with non‑conforming formulas are reported to the console, and the workbook can be saved after the verification step.
+class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        // Load the workbook (replace with your actual file path)
+        Workbook workbook = new Workbook("input.xlsx");
 
-        // Verify that the input file exists
-        if (!File.Exists(inputPath))
+        // Iterate through all worksheets
+        foreach (Worksheet sheet in workbook.Worksheets)
         {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
+            Cells cells = sheet.Cells;
 
-        Workbook workbook;
-        try
-        {
-            // Load the workbook
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to load workbook: {ex.Message}");
-            return;
-        }
-
-        // Access the first worksheet (adjust index if needed)
-        Worksheet worksheet = workbook.Worksheets[0];
-
-        bool allFormulasValid = true;
-
-        // Iterate through all cells in the worksheet
-        foreach (Cell cell in worksheet.Cells)
-        {
-            // Process only cells that contain a formula
-            if (!string.IsNullOrEmpty(cell.Formula))
+            // Iterate through all cells that contain formulas
+            foreach (Cell cell in cells)
             {
-                string formula = cell.Formula;
-
-                // 1. Verify that commas are used as argument separators (no semicolons)
-                if (formula.Contains(";"))
+                if (!string.IsNullOrEmpty(cell.Formula))
                 {
-                    Console.WriteLine($"Cell {cell.Name} uses semicolon as argument separator: {formula}");
-                    allFormulasValid = false;
-                }
+                    string formula = cell.Formula;
 
-                // 2. Verify that function names are English (US) – they are typically uppercase.
-                // Flag any function name that starts with a lowercase letter (common in localized names).
-                var lowerCaseFunctionMatches = Regex.Matches(formula, @"([a-z]+)\s*\(");
-                if (lowerCaseFunctionMatches.Count > 0)
-                {
-                    Console.WriteLine($"Cell {cell.Name} may contain non‑English function names: {formula}");
-                    allFormulasValid = false;
+                    // Check for commas as argument separators
+                    bool hasCommas = formula.Contains(",");
+
+                    // Ensure there are no semicolons (used in some locales)
+                    bool hasSemicolons = formula.Contains(";");
+
+                    // Simple validation that function names are English (uppercase letters followed by '(')
+                    bool englishFunctions = Regex.IsMatch(formula, @"[A-Z]{2,}\(");
+
+                    // Report any formula that does not meet the criteria
+                    if (!hasCommas || hasSemicolons || !englishFunctions)
+                    {
+                        Console.WriteLine($"Invalid formula in cell {cell.Name} (Sheet: {sheet.Name}): {formula}");
+                    }
                 }
             }
         }
 
-        // Output overall verification result
-        Console.WriteLine(allFormulasValid
-            ? "All formulas use English (US) function names and commas."
-            : "Some formulas need correction.");
-
-        // Save the workbook (optional)
-        try
-        {
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to save workbook: {ex.Message}");
-        }
+        // Optionally save the workbook after verification
+        workbook.Save("output.xlsx");
     }
 }

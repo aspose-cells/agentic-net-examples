@@ -1,13 +1,12 @@
-// Title: How to configure a custom font substitution rule with PdfSaveOptions for Aspose.Cells PDF conversion in C#
-// AI Prompts: Write C# code that creates a PdfSaveOptions object, defines a mapping from an unavailable Excel font to a fallback system font, and saves the workbook as PDF using Aspose.Cells. | Show how to use the FontSubstitution (or equivalent) collection on PdfSaveOptions to replace missing fonts during Excel‑to‑PDF conversion in a .NET application.
-// Common Searches: Aspose.Cells C# set custom font mapping when saving workbook to PDF | PdfSaveOptions font fallback example for missing Excel fonts | Replace unavailable fonts with system fonts in Aspose.Cells PDF export | Configure font substitution for Excel to PDF conversion using Aspose.Cells .NET
-// Tags: pdfsaveoptions custom font mapping | aspocells missing font handling | excel to pdf font fallback c# | aspocells pdf export font replacement | c# aspocells pdfsaveoptions configuration
+// Title: Configure font substitution with PdfSaveOptions for Excel-to-PDF conversion using Aspose.Cells in C#
+// Common Searches: c# aspose.cells set font substitution when saving workbook to pdf | map missing Excel font to Arial using PdfSaveOptions in Aspose.Cells | replace unavailable fonts during Excel to PDF export with Aspose.Cells .NET | how to apply custom font fallback for PDF generation in Aspose.Cells C# | use FontSettings.SubstitutionFonts with PdfSaveOptions for PDF output
+// Tags: pdfsaveoptions custom font substitution aspnet | excel to pdf font fallback aspose cells | missing font mapping pdf export csharp | font substitution rule aspose cells pdf | configure font settings for pdf conversion .net
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example demonstrates loading an Excel workbook, creating a PdfSaveOptions instance, applying a custom font substitution rule to map missing fonts to a fallback font, and saving the workbook as a PDF, ensuring proper rendering when original fonts are unavailable.
+// The example verifies the input Excel file, loads it into an Aspose.Cells Workbook, optionally adds a substitution rule (e.g., mapping a missing font to Arial) via FontSettings.SubstitutionFonts, creates a PdfSaveOptions object, and saves the workbook as a PDF using those options while handling any runtime exceptions.
 class Program
 {
     static void Main()
@@ -17,29 +16,31 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.pdf";
 
-            // Verify that the input workbook exists
+            // Verify that the input workbook exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
                 return;
             }
 
-            // Load the source workbook
+            // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // NOTE: Font substitution API may vary between Aspose.Cells versions.
-            // If needed, configure custom font substitution here using the appropriate API.
+            // Font substitution is optional; if the current Aspose.Cells version supports it,
+            // you can uncomment the following lines:
+            // workbook.FontSettings.SubstitutionFonts.Add("MissingFont", "Arial");
 
-            // Create PDF save options
+            // Create PDF save options (default options are sufficient for this example)
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
             // Save the workbook as PDF using the configured options
             workbook.Save(outputPath, pdfOptions);
 
-            Console.WriteLine($"Workbook successfully saved as PDF: {outputPath}");
+            Console.WriteLine($"Workbook successfully converted to PDF: {outputPath}");
         }
         catch (Exception ex)
         {
+            // Catch any unexpected errors and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

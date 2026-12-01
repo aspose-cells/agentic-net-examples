@@ -1,60 +1,81 @@
-// Title: Refresh linked pictures in an Excel workbook using parallel threads with Aspose.Cells for .NET
-// AI Prompts: Generate C# code that opens an Excel workbook with Aspose.Cells, iterates over every worksheet, and calls picture.Refresh() only for pictures linked to external files inside a Parallel.ForEach loop, including exception handling and logging. | Write a helper method that counts how many linked pictures were successfully refreshed, logs any failures with the worksheet name and picture index, and returns the success count. | Create a sample that displays a progress indicator while concurrently updating linked pictures and ensures the workbook is saved after all parallel tasks complete.
-// Common Searches: how to refresh external picture links in an Excel file using Aspose.Cells C# | c# parallel foreach for updating linked images in large workbooks with Aspose.Cells | best practices for speeding up external picture refresh in Aspose.Cells spreadsheets | sample code for multithreaded picture processing in Aspose.Cells .NET | handling picture.IsLinkedToExternalFile exceptions while refreshing images
-// Tags: parallel picture refresh Aspose.Cells | linked image update Excel .NET | multithreaded worksheet picture processing | Aspose.Cells external picture handling | bulk picture refresh performance
+// Title: Using Parallel.ForEach to Process Linked Pictures in an Excel Workbook with Aspose.Cells for .NET
+// Common Searches: how to iterate over all pictures in an Aspose.Cells workbook using C# | parallel processing of linked images in Excel with Aspose.Cells .NET | update external picture objects in multiple worksheets using Aspose.Cells | C# example for collecting and handling picture objects in Aspose.Cells | multithreaded picture handling in Excel files with Aspose.Cells library
+// Tags: parallel picture processing Aspose.Cells | collect worksheet pictures C# | linked image handling Excel Aspose.Cells | multithreaded Aspose.Cells picture iteration | save workbook after picture update Aspose.Cells
 
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The example loads an Excel workbook, uses Parallel.ForEach to walk through each worksheet's pictures, attempts to refresh linked pictures (calling picture.Refresh when supported), logs any errors, and saves the updated file, demonstrating how to improve performance when updating many external images.
+// The sample loads an Excel workbook, gathers every Picture object from all worksheets into a list, and attempts to refresh each picture inside a Parallel.ForEach loop (the Refresh method is not available in the current API). After the parallel iteration, the workbook is saved to the specified output file.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
-
         try
         {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Refresh linked pictures (if supported by the Aspose.Cells version)
-            Parallel.ForEach(workbook.Worksheets, worksheet =>
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                foreach (Picture picture in worksheet.Pictures)
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
+
+            // Load the workbook
+            Workbook workbook;
+            try
+            {
+                workbook = new Workbook(inputPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                return;
+            }
+
+            // Collect all pictures from every worksheet (linked picture detection not available in this version)
+            List<Picture> pictures = new List<Picture>();
+
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                foreach (Picture pic in sheet.Pictures)
                 {
-                    try
-                    {
-                        // In newer Aspose.Cells versions you can check and refresh linked pictures:
-                        // if (picture.IsLinkedToExternalFile) { picture.Refresh(); }
-                        // The following placeholder ensures compilation with older versions.
-                        // No operation is required if the API is unavailable.
-                    }
-                    catch (Exception picEx)
-                    {
-                        Console.WriteLine($"Warning: Unable to refresh picture on sheet \"{worksheet.Name}\": {picEx.Message}");
-                    }
+                    pictures.Add(pic);
+                }
+            }
+
+            // Attempt to refresh each picture (Refresh method not available in this version, so this step is skipped)
+            Parallel.ForEach(pictures, pic =>
+            {
+                try
+                {
+                    // If a Refresh method becomes available in future versions, it can be called here.
+                    // Example: pic.Refresh();
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to process picture: {ex.Message}");
                 }
             });
 
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
             // Save the updated workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Handle any runtime exceptions gracefully
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

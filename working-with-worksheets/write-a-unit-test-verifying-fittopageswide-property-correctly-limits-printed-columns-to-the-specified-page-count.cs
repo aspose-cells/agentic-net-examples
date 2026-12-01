@@ -1,14 +1,14 @@
-// Title: C# unit test to confirm Worksheet.PageSetup.FitToPagesWide limits printed columns to two pages with Aspose.Cells
-// Common Searches: how to write a unit test for FitToPagesWide in Aspose.Cells C# | verify printed page count after setting FitToPagesWide to 2 using Aspose.Cells | Aspose.Cells C# example asserting page count with WorkbookRender | unit testing worksheet page setup column limit in Aspose.Cells | using WorkbookRender in a test to check FitToPagesWide behavior
-// Tags: Aspose.Cells FitToPagesWide page count test | Worksheet PageSetup column limit verification | C# WorkbookRender page count assertion | unit testing printed pages wide setting | FitToPagesWide property validation Aspose.Cells
+// Title: C# unit test to verify that Worksheet.PageSetup.FitToPagesWide limits printed columns to two pages with Aspose.Cells
+// Common Searches: how to write a C# unit test for FitToPagesWide in Aspose.Cells | Aspose.Cells verify page count when fitting worksheet to 2 pages wide | C# test workbook rendering page count with FitToPagesWide set to 2 | unit testing Aspose.Cells page setup FitToPagesWide property | check printed column pagination using Aspose.Cells FitToPagesWide in C#
+// Tags: Worksheet.PageSetup.FitToPagesWide verification | Aspose.Cells pagination using WorkbookRender | FitToPagesTall zero unlimited height setting | C# workbook rendering page count test | printed columns limited to two pages Aspose.Cells
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-namespace AsposeCellsExamples
+namespace AsposeCellsTests
 {
-    // The example creates a workbook, fills the first row with 100 columns, sets PageSetup.FitToPagesWide to 2 and FitToPagesTall to 0, renders the workbook with WorkbookRender, and asserts that the resulting PageCount equals 2, demonstrating how to unit‑test the FitToPagesWide setting in C#.
+    // The example creates a workbook, fills the first worksheet with 200 columns and 10 rows, sets PageSetup.FitToPagesWide to 2 and FitToPagesTall to 0 (unlimited height), renders the workbook with WorkbookRender, and asserts that the resulting page count is exactly 2, confirming that FitToPagesWide correctly restricts printed columns to two pages.
     public class FitToPagesWideDemo
     {
         public static void Main()
@@ -17,43 +17,45 @@ namespace AsposeCellsExamples
             {
                 // Create a new workbook and get the first worksheet
                 var workbook = new Workbook();
-                var worksheet = workbook.Worksheets[0];
+                var sheet = workbook.Worksheets[0];
 
-                // Populate 100 columns with sample data in the first row
-                for (int col = 0; col < 100; col++)
+                // Populate the worksheet with a large number of columns (200) and a few rows (10)
+                const int totalColumns = 200;
+                const int totalRows = 10;
+                for (int row = 0; row < totalRows; row++)
                 {
-                    worksheet.Cells[0, col].PutValue($"Col{col}");
-                }
-
-                // Add a few rows of data to keep the vertical page count to 1
-                for (int row = 1; row < 10; row++)
-                {
-                    worksheet.Cells[row, 0].PutValue($"Row{row}");
+                    for (int col = 0; col < totalColumns; col++)
+                    {
+                        // Fill each cell with a simple value to ensure content exists
+                        sheet.Cells[row, col].PutValue($"R{row}C{col}");
+                    }
                 }
 
                 // Configure the page setup:
-                // - Limit the printed output to 2 pages wide
-                // - Allow unlimited pages tall (0 means no limit)
-                worksheet.PageSetup.FitToPagesWide = 2;
-                worksheet.PageSetup.FitToPagesTall = 0;
+                // - Fit the printed output to 2 pages wide.
+                // - Do not limit the height (set to 0, which means unlimited pages tall).
+                sheet.PageSetup.FitToPagesWide = 2;
+                sheet.PageSetup.FitToPagesTall = 0; // 0 = unlimited height
 
-                // Render the workbook to determine the total number of pages
-                var renderOptions = new ImageOrPrintOptions();
-                var renderer = new WorkbookRender(workbook, renderOptions);
+                // Use the WorkbookRender to calculate the number of pages that will be generated.
+                var renderer = new WorkbookRender(workbook, new ImageOrPrintOptions());
 
-                // Verify that the total page count matches the expected value (2)
-                if (renderer.PageCount == 2)
+                // The renderer calculates the total page count based on the FitToPagesWide/Tall settings.
+                int totalPageCount = renderer.PageCount;
+
+                // Verify the expected page count (2 pages wide, unlimited height should result in 2 pages total).
+                if (totalPageCount == 2)
                 {
-                    Console.WriteLine("Test passed: Page count is 2 as expected.");
+                    Console.WriteLine("Test passed: FitToPagesWide limited columns to the expected number of pages.");
                 }
                 else
                 {
-                    Console.WriteLine($"Test failed: Expected page count 2, but got {renderer.PageCount}.");
+                    Console.WriteLine($"Test failed: Expected 2 pages, but got {totalPageCount} pages.");
                 }
             }
             catch (Exception ex)
             {
-                // Catch any unexpected errors and display them
+                // Catch any unexpected errors and display them.
                 Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }

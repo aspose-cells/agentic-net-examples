@@ -1,64 +1,69 @@
-// Title: Apply a corporate XML‑defined table style to an Excel ListObject with Aspose.Cells for .NET
-// AI Prompts: Generate C# code that reads a table style definition from an XML file and assigns it to a ListObject in an Aspose.Cells workbook. | Show how to register an external XML style with Aspose.Cells and apply it to every table in an existing Excel file using .NET. | Write a method that replaces the default TableStyleName of a ListObject with a style loaded from a corporate XML style sheet in Aspose.Cells.
-// Common Searches: how to load a custom table style XML in Aspose.Cells C# | apply corporate branding to Excel tables using Aspose.Cells .NET | replace built‑in table style with external XML definition in Aspose.Cells | set ListObject TableStyleName from XML file Aspose.Cells example | Aspose.Cells custom table style for Excel workbook C# tutorial
-// Tags: Aspose.Cells external style registration | ListObject style customization C# | Excel table branding via XML | replace default TableStyleName Aspose.Cells | apply corporate style to tables .NET
+// Title: Assign a table style to an Excel ListObject using Aspose.Cells for .NET (C#)
+// Common Searches: how to set TableStyleName for a ListObject with Aspose.Cells C# | c# change Excel table style programmatically using Aspose.Cells | apply corporate branding table style to an Excel worksheet via Aspose.Cells .NET | Aspose.Cells example for customizing table appearance in a workbook | assign built‑in or custom table style to Excel table in C# code
+// Tags: TableStyleName assignment ListObject C# | customize Excel table style Aspose.Cells | apply branding table style .NET | modify ListObject appearance programmatically | Aspose.Cells table style API
 
 using System;
+using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-// The sample creates a workbook if it does not exist, loads it, applies a built‑in TableStyleMedium2 to the first ListObject, and saves the file. To meet corporate branding guidelines you can replace the built‑in style by loading a custom XML‑defined table style and assigning it to the ListObject's TableStyleName using Aspose.Cells for .NET.
+// The sample loads or creates a workbook, ensures a ListObject exists on the first worksheet, sets its TableStyleName property to a chosen style (e.g., "TableStyleMedium2"), and saves the updated file.
 class Program
 {
     static void Main()
     {
         try
         {
-            string inputPath = "Input.xlsx";
-            string outputPath = "Output.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Ensure the input file exists; create a simple workbook if it does not.
-            if (!File.Exists(inputPath))
+            // Load existing workbook or create a minimal one if it does not exist.
+            Workbook workbook;
+            if (File.Exists(inputPath))
             {
-                var sampleWb = new Workbook();
-                var ws = sampleWb.Worksheets[0];
-                ws.Name = "Sample";
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                workbook = new Workbook();
+                Worksheet wsCreate = workbook.Worksheets[0];
+                wsCreate.Name = "Sheet1";
 
-                // Populate sample data.
-                ws.Cells["A1"].PutValue("Header1");
-                ws.Cells["B1"].PutValue("Header2");
-                ws.Cells["A2"].PutValue("Data1");
-                ws.Cells["B2"].PutValue("Data2");
+                // Sample data for the table.
+                wsCreate.Cells["A1"].PutValue("Header1");
+                wsCreate.Cells["B1"].PutValue("Header2");
+                wsCreate.Cells["C1"].PutValue("Header3");
+                wsCreate.Cells["A2"].PutValue("Item1");
+                wsCreate.Cells["B2"].PutValue(10);
+                wsCreate.Cells["C2"].PutValue(DateTime.Today);
 
-                // Create a table (ListObject) covering the sample range.
-                ws.ListObjects.Add(0, 0, 2, 2, true);
-                sampleWb.Save(inputPath);
+                workbook.Save(inputPath);
             }
 
-            // Load the workbook.
-            var workbook = new Workbook(inputPath);
-            var sheet = workbook.Worksheets[0];
+            // Get the first worksheet.
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Apply a built‑in style to the first table if it exists.
-            if (sheet.ListObjects.Count > 0)
+            // Retrieve or create the first table (ListObject) on the sheet.
+            ListObject table;
+            if (worksheet.ListObjects.Count > 0)
             {
-                ListObject table = sheet.ListObjects[0];
-                // Set the built‑in style type.
-                table.TableStyleType = TableStyleType.TableStyleMedium2;
-                // Optionally set the style name (same as the built‑in style).
-                table.TableStyleName = "TableStyleMedium2";
+                table = worksheet.ListObjects[0];
+            }
+            else
+            {
+                // Create a new table spanning A1:C5 with a header row.
+                int index = worksheet.ListObjects.Add(0, 0, 4, 2, true);
+                table = worksheet.ListObjects[index];
             }
 
-            // Ensure output directory exists.
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+            // Apply a built‑in table style (replace with any desired style name).
+            // Example: "TableStyleMedium2" is a standard style that exists in Excel.
+            table.TableStyleName = "TableStyleMedium2";
 
             // Save the modified workbook.
             workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {

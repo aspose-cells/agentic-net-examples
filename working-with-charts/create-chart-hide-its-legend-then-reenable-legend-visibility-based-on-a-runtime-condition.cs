@@ -1,68 +1,77 @@
-// Title: Add a column chart with Aspose.Cells for .NET, hide its legend, and enable the legend only when a runtime condition is true
-// AI Prompts: Generate C# code that uses Aspose.Cells to create a column chart, set ShowLegend = false, and set ShowLegend = true only if a given boolean variable evaluates to true. | Write a method that populates worksheet data, inserts a column chart, hides the legend initially, checks a runtime condition, and toggles the legend visibility accordingly with Aspose.Cells. | Provide an Aspose.Cells example that saves an Excel file where the chart legend appears only when a custom GetShowLegendCondition method returns true.
-// Common Searches: aspnet aspose.cells hide chart legend then show based on condition | c# aspose.cells conditional display of chart legend at runtime | how to toggle Excel chart legend visibility using Aspose.Cells .NET
-// Tags: Aspose.Cells hide chart legend | Aspose.Cells show chart legend at runtime | Aspose.Cells column chart creation C# | Aspose.Cells chart legend toggle | Excel chart legend control Aspose.Cells
+// Title: Create a column chart in Aspose.Cells for .NET, hide the legend, and reveal it conditionally at runtime
+// Common Searches: Aspose.Cells hide chart legend C# example | show chart legend conditionally with Aspose.Cells .NET | toggle ShowLegend property based on runtime value in Aspose.Cells | C# create column chart and control legend visibility using Aspose.Cells | Aspose.Cells chart legend visibility based on boolean flag
+// Tags: Aspose.Cells chart legend hide | conditional legend visibility C# | ShowLegend property Aspose.Cells | column chart creation Aspose.Cells | runtime chart formatting Aspose.Cells | Excel workbook chart legend toggle
 
-using Aspose.Cells;
-using Aspose.Cells.Charts;
 using System;
+using Aspose.Cells;
+using Aspose.Cells.Charts; // Required for Chart and ChartType
 
-// Creates a new workbook, adds month and sales data, inserts a column chart referencing that data, initially hides the chart legend, evaluates a runtime boolean via GetShowLegendCondition, re‑enables the legend if the condition is true, and saves the file as ChartWithConditionalLegend.xlsx.
-class Program
+namespace AsposeCellsChartExample
 {
-    static void Main()
+    // The sample creates a new workbook, fills cells A1:A5 and B1:B5 with sample data, adds a column chart, initially hides its legend using the ShowLegend property, evaluates a runtime boolean condition, and re‑enables the legend when the condition is true before saving the file as ChartWithConditionalLegend.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate sample data for the chart
-            sheet.Cells["A1"].PutValue("Month");
-            sheet.Cells["B1"].PutValue("Sales");
-            sheet.Cells["A2"].PutValue("Jan");
-            sheet.Cells["A3"].PutValue("Feb");
-            sheet.Cells["A4"].PutValue("Mar");
-            sheet.Cells["B2"].PutValue(120);
-            sheet.Cells["B3"].PutValue(150);
-            sheet.Cells["B4"].PutValue(130);
-
-            // Add a column chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 5);
-            Chart chart = sheet.Charts[chartIndex];
-
-            // Set the data range for the chart series
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
-
-            // Hide the legend initially
-            chart.ShowLegend = false;
-
-            // Determine at runtime whether the legend should be visible
-            bool showLegend = GetShowLegendCondition();
-
-            // Re‑enable legend visibility if the condition is true
-            if (showLegend)
+            try
             {
-                chart.ShowLegend = true;
+                // Create a new workbook
+                Workbook workbook = new Workbook();
+
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Populate sample data for the chart
+                // A1:A5 – category axis, B1:B5 – values
+                sheet.Cells["A1"].PutValue("Jan");
+                sheet.Cells["A2"].PutValue("Feb");
+                sheet.Cells["A3"].PutValue("Mar");
+                sheet.Cells["A4"].PutValue("Apr");
+                sheet.Cells["A5"].PutValue("May");
+
+                sheet.Cells["B1"].PutValue(10);
+                sheet.Cells["B2"].PutValue(20);
+                sheet.Cells["B3"].PutValue(30);
+                sheet.Cells["B4"].PutValue(25);
+                sheet.Cells["B5"].PutValue(15);
+
+                // Add a column chart (type, upper‑left row/col, lower‑right row/col)
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 20, 7);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Set data source for the series and categories
+                chart.NSeries.Add("B1:B5", true);
+                chart.NSeries.CategoryData = "A1:A5";
+
+                // Hide legend initially using the correct property
+                chart.ShowLegend = false;
+
+                // Determine at runtime whether to show the legend
+                bool showLegend = GetShowLegendCondition();
+
+                // Show legend if condition is met
+                if (showLegend)
+                {
+                    chart.ShowLegend = true;
+                }
+
+                // Save the workbook
+                string outputPath = "ChartWithConditionalLegend.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
-
-            // Save the workbook to a file
-            workbook.Save("ChartWithConditionalLegend.xlsx");
+            catch (Exception ex)
+            {
+                // Log any unexpected errors
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+
+        // Example runtime condition – replace with real logic as needed
+        static bool GetShowLegendCondition()
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Toggle based on current second (even seconds show legend)
+            return DateTime.Now.Second % 2 == 0;
         }
-    }
-
-    // Placeholder for runtime logic that decides legend visibility
-    static bool GetShowLegendCondition()
-    {
-        // Insert actual condition logic here; returning true for demonstration
-        return true;
     }
 }

@@ -1,121 +1,115 @@
-// Title: Export a Workbook to HTML in a temporary folder with Aspose.Cells and clean up the files using C#
-// Common Searches: how to save Aspose.Cells workbook as HTML to a temporary directory in C# | using a custom IFilePathProvider to obtain a temp folder for Aspose.Cells HTML export | delete temporary folder after exporting workbook to HTML with Aspose.Cells | Aspose.Cells export active worksheet only to HTML5 in a temp folder | retry deleting a temp folder when files are locked after Aspose.Cells HTML save
-// Tags: Aspose.Cells export workbook to HTML in temp directory | custom IFilePathProvider for temporary file paths in .NET | HtmlSaveOptions configure HTML5 output and separate image files | cleanup temporary folder after Aspose.Cells HTML export | retry delete temporary directory on IOException C#
+// Title: Export an Excel workbook to a temporary HTML file using Aspose.Cells in C# and clean up the file
+// Common Searches: how to export an Excel workbook to HTML in a temporary folder with Aspose.Cells C# | using IFilePathProvider to obtain a temp file path for Aspose.Cells HTML export | remove temporary HTML file after saving a workbook with Aspose.Cells .NET | Aspose.Cells HtmlSaveOptions export only active worksheet with Base64 images | best practice for cleaning up temp files created by Aspose.Cells HTML export
+// Tags: Aspose.Cells HTML export with temporary path | IFilePathProvider custom temp file provider | HtmlSaveOptions export active worksheet | Base64 image conversion in HTML export | post‑export file cleanup in .NET
 
-using Aspose.Cells;
 using System;
 using System.IO;
-using System.Threading;
+using Aspose.Cells;
 
-// Interface to provide temporary folder paths
-public interface IFilePathProvider
+namespace AsposeCellsHtmlExport
 {
-    // Returns a unique temporary folder path that already exists
-    string GetTempFolderPath();
-}
-
-// Simple implementation that creates a GUID‑named folder under the system temp directory
-// The example defines an IFilePathProvider interface and a TempFilePathProvider that creates a unique GUID‑named folder under the system temp path. HtmlExporter uses this provider to save a Workbook as HTML with HtmlSaveOptions (HTML5, active worksheet only, images as separate files) into the temporary folder, returns the HTML file path, and provides a Cleanup method that safely removes the folder, retrying on IOException or UnauthorizedAccessException.
-public class TempFilePathProvider : IFilePathProvider
-{
-    public string GetTempFolderPath()
+    // Interface for providing temporary file paths
+    public interface IFilePathProvider
     {
-        string tempPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-        Directory.CreateDirectory(tempPath);
-        return tempPath;
-    }
-}
-
-// Handles exporting a Workbook to HTML stored in a temporary location
-public class HtmlExporter
-{
-    private readonly IFilePathProvider _pathProvider;
-
-    public HtmlExporter(IFilePathProvider pathProvider)
-    {
-        _pathProvider = pathProvider;
+        // Returns a full file path in a temporary folder with the given extension (e.g., ".html")
+        string GetTempFilePath(string extension);
     }
 
-    // Exports the given workbook to an HTML file inside a temporary folder.
-    // Returns the full path to the generated HTML file.
-    public string ExportToHtml(Workbook workbook)
+    // Simple implementation that uses the system temporary folder
+    // The HtmlExporter class accepts an IFilePathProvider to generate a unique temporary .html file path, loads an Excel workbook, saves it as HTML using HtmlSaveOptions (exporting only the active worksheet and embedding images as Base64), returns the temporary file path, and provides a CleanUp method that safely deletes the temporary HTML file.
+    public class TempFilePathProvider : IFilePathProvider
     {
-        // Obtain a unique temporary folder
-        string tempFolder = _pathProvider.GetTempFolderPath();
-
-        // Define the HTML file name inside that folder
-        string htmlFilePath = Path.Combine(tempFolder, "output.html");
-
-        // Configure HTML save options
-        HtmlSaveOptions options = new HtmlSaveOptions(SaveFormat.Html)
+        public string GetTempFilePath(string extension)
         {
-            ExportImagesAsBase64 = false,          // Save images as separate files
-            ExportActiveWorksheetOnly = true,      // Export only the active sheet
-            HtmlVersion = HtmlVersion.Html5        // Use HTML5 output
-        };
-
-        // Save the workbook as HTML
-        workbook.Save(htmlFilePath, options);
-
-        // Return the path so the caller can use the file and later clean it up
-        return htmlFilePath;
-    }
-
-    // Deletes the temporary folder that contains the HTML file and any related resources.
-    public void Cleanup(string htmlFilePath)
-    {
-        if (string.IsNullOrEmpty(htmlFilePath))
-            return;
-
-        string folder = Path.GetDirectoryName(htmlFilePath);
-        if (folder == null || !Directory.Exists(folder))
-            return;
-
-        // Attempt to delete the folder; retry after a short pause if files are locked
-        try
-        {
-            Directory.Delete(folder, true);
-        }
-        catch (IOException)
-        {
-            Thread.Sleep(500);
-            Directory.Delete(folder, true);
-        }
-        catch (UnauthorizedAccessException)
-        {
-            Thread.Sleep(500);
-            Directory.Delete(folder, true);
+            string fileName = Guid.NewGuid().ToString() + extension;
+            return Path.Combine(Path.GetTempPath(), fileName);
         }
     }
-}
 
-// Demonstrates usage of the HtmlExporter with temporary storage and cleanup
-public class Program
-{
-    public static void Main()
+    public class HtmlExporter
     {
-        // Create or load a workbook
-        Workbook workbook = new Workbook();
-        workbook.Worksheets[0].Cells["A1"].PutValue("Hello Aspose.Cells!");
+        private readonly IFilePathProvider _pathProvider;
 
-        // Set up the temporary path provider and exporter
-        IFilePathProvider pathProvider = new TempFilePathProvider();
-        HtmlExporter exporter = new HtmlExporter(pathProvider);
-
-        string htmlPath = null;
-        try
+        public HtmlExporter(IFilePathProvider pathProvider)
         {
-            // Export the workbook to HTML stored in a temporary folder
-            htmlPath = exporter.ExportToHtml(workbook);
+            _pathProvider = pathProvider ?? throw new ArgumentNullException(nameof(pathProvider));
+        }
 
-            // Example processing: read and display the HTML content
+        // Exports the workbook at sourcePath to an HTML file stored in a temporary folder.
+        // Returns the full path of the generated HTML file.
+        public string ExportToHtml(string sourcePath)
+        {
+            if (string.IsNullOrEmpty(sourcePath))
+                throw new ArgumentException("Source path must be provided.", nameof(sourcePath));
+
+            // Load the workbook (using the lifecycle rule for loading)
+            Workbook workbook = new Workbook(sourcePath);
+
+            // Prepare HTML save options if needed
+            HtmlSaveOptions saveOptions = new HtmlSaveOptions
+            {
+                ExportActiveWorksheetOnly = true, // Export only the first worksheet; adjust as needed
+                ExportImagesAsBase64 = true
+            };
+
+            // Get a temporary file path for the HTML output
+            string tempHtmlPath = _pathProvider.GetTempFilePath(".html");
+
+            // Save the workbook as HTML (using the lifecycle rule for saving)
+            workbook.Save(tempHtmlPath, saveOptions);
+
+            return tempHtmlPath;
+        }
+
+        // Cleans up the temporary HTML file after processing
+        public void CleanUp(string tempFilePath)
+        {
+            if (string.IsNullOrEmpty(tempFilePath))
+                return;
+
+            try
+            {
+                if (File.Exists(tempFilePath))
+                {
+                    File.Delete(tempFilePath);
+                }
+            }
+            catch (Exception ex)
+            {
+                // Log or handle the exception as appropriate for your application
+                Console.Error.WriteLine($"Failed to delete temporary file '{tempFilePath}': {ex.Message}");
+            }
+        }
+    }
+
+    // Example usage
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            // Assume args[0] contains the path to the source Excel file
+            if (args.Length == 0)
+            {
+                Console.WriteLine("Please provide the path to the Excel file.");
+                return;
+            }
+
+            string excelPath = args[0];
+            IFilePathProvider pathProvider = new TempFilePathProvider();
+            HtmlExporter exporter = new HtmlExporter(pathProvider);
+
+            // Export to HTML
+            string htmlPath = exporter.ExportToHtml(excelPath);
+            Console.WriteLine($"HTML exported to temporary file: {htmlPath}");
+
+            // Perform any processing needed with the HTML file here
+            // For example, read its content:
             string htmlContent = File.ReadAllText(htmlPath);
-            Console.WriteLine(htmlContent);
-        }
-        finally
-        {
-            // Ensure temporary files are removed regardless of success or failure
-            exporter.Cleanup(htmlPath);
+            Console.WriteLine("HTML content length: " + htmlContent.Length);
+
+            // Clean up the temporary file
+            exporter.CleanUp(htmlPath);
+            Console.WriteLine("Temporary file cleaned up.");
         }
     }
 }

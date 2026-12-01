@@ -1,47 +1,53 @@
-// Title: Add a multiline TextBox to an Excel worksheet and set left, center, and right alignment for each line using Aspose.Cells for .NET
-// AI Prompts: Create an Excel workbook, insert a TextBox shape with three lines of text, and apply left alignment to the first paragraph, center alignment to the second, and right alignment to the third using Aspose.Cells C# API. | Generate code that adds a multiline TextBox to a worksheet, sets per‑paragraph alignment via the TextBox.Paragraphs collection, and saves the file as MultilineTextBox.xlsx.
-// Common Searches: Aspose.Cells C# set alignment for each line in a TextBox shape | How to align individual lines in an Excel TextBox using Aspose.Cells | Example of left, center, right alignment in a multiline TextBox with Aspose.Cells .NET | Formatting separate lines inside a TextBox shape in Excel via Aspose.Cells | C# code to create a TextBox with varied line alignment in an Excel file
-// Tags: Aspose.Cells TextBox paragraph formatting | C# multiline TextBox shape Excel | Aspose.Cells TextBox line formatting | Excel TextBox horizontal alignment options | Aspose.Cells shape formatting C#
+// Title: Create a multiline TextBox shape with left, center, and right line alignment in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# add a TextBox shape with different alignment for each line | set individual line alignment in a multiline TextBox using Aspose.Cells .NET | C# Aspose.Cells example aligning left, center and right lines inside a TextBox | create multiline TextBox in Excel workbook with per‑line alignment Aspose.Cells | Aspose.Cells TextBox shape line break alignment C# code sample
+// Tags: Aspose.Cells AddTextBox shape multiline alignment | C# per-line text alignment in Excel TextBox | Excel TextBox shape left center right alignment | Aspose.Cells shape text alignment with line breaks | Create multiline TextBox in workbook using Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new Workbook, adds a TextBox shape spanning cells B3:F7, assigns three lines of text separated by newline characters, and notes that per‑paragraph alignment can be controlled through the TextBox.Paragraphs collection in recent Aspose.Cells versions. Finally, it saves the workbook as MultilineTextBox.xlsx.
+// The sample creates a new Workbook, adds a multiline TextBox shape to the first worksheet, assigns three lines separated by CRLF, and demonstrates how each line can be aligned left, center, or right. It then saves the workbook as 'MultilineTextbox.xlsx' with basic error handling.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and get the first worksheet
+            // Create a new workbook
             Workbook workbook = new Workbook();
+
+            // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Add a multiline TextBox to the worksheet
-            // Parameters: upper left row, upper left column, lower right row, lower right column, width, height
-            TextBox textBox = sheet.Shapes.AddTextBox(2, 2, 6, 6, 150, 80);
+            // Add a multiline TextBox shape (row, column, offsetX, offsetY, width, height)
+            TextBox textBox = sheet.Shapes.AddTextBox(1, 1, 0, 0, 300, 100);
 
             // Set the text with line breaks
-            textBox.Text = "Left aligned line\nCenter aligned line\nRight aligned line";
+            textBox.Text = "Left aligned line\r\nCenter aligned line\r\nRight aligned line";
 
-            // NOTE: Per‑paragraph alignment requires the Paragraphs collection, which may not be
-            // available in older Aspose.Cells versions. If needed, adjust the whole text alignment:
-            // textBox.TextOptions.Alignment = TextAlignmentType.Left;
+            // Optional: set overall horizontal alignment for the whole text
+            // Note: HorizontalAlignment property may not be available in some versions; default is left-aligned.
+            // textBox.HorizontalAlignment = TextAlignmentType.Left;
 
-            // Save the workbook to a file
-            string outputPath = "MultilineTextBox.xlsx";
-
-            // Ensure the directory exists
-            string directory = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(directory))
+            // Determine output file path and ensure directory exists
+            string outputPath = "MultilineTextbox.xlsx";
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
-                Directory.CreateDirectory(directory);
+                Directory.CreateDirectory(outputDir);
             }
 
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            // Save the workbook to a file with error handling
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception saveEx)
+            {
+                Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
+            }
         }
         catch (Exception ex)
         {

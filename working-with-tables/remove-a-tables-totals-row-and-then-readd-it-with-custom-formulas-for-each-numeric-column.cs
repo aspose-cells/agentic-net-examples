@@ -1,107 +1,113 @@
-// Title: How to remove an Excel table totals row and re‑add it with custom SUM formulas for numeric columns using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# remove table totals row and add SUM formulas | C# hide totals row then show it again in an Excel table with Aspose.Cells | Set structured reference SUM formula for each numeric column in an Aspose.Cells ListObject | Detect numeric columns in an Excel table and apply totals row formulas using Aspose.Cells .NET | Recreate an Excel table totals row after deletion with Aspose.Cells for .NET
-// Tags: Aspose.Cells remove table totals row C# | Aspose.Cells add SUM formulas to totals row | structured reference formula in Aspose.Cells ListObject | detect numeric columns in Excel table Aspose.Cells | recreate Excel table totals row Aspose.Cells .NET
+// Title: How to remove and recreate an Excel table totals row with custom SUM formulas using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# hide table totals row and add custom SUM formulas | replace Excel table totals row with structured reference formulas using Aspose.Cells | C# code to set totals row label and numeric column formulas in an Excel ListObject | remove existing totals row and re‑enable it with custom calculations in Aspose.Cells | apply number format to totals row cells in Aspose.Cells C# example
+// Tags: table totals row manipulation Aspose.Cells | custom totals row formulas ListObject | structured reference SUM formula C# | numeric column totals number format | re‑enable totals row Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-// The example loads an Excel workbook, checks for a ListObject, hides and then shows the totals row to recreate it, calculates the totals row index, iterates each column to determine if the first data cell is numeric, applies a structured‑reference SUM formula to numeric columns, clears non‑numeric totals cells, and saves the updated workbook.
+// The example loads an Excel workbook, checks for a ListObject on the first worksheet, hides the existing totals row, re‑enables it, and then adds custom SUM formulas (using structured references) to each numeric column while applying a two‑decimal number format. Non‑numeric columns receive a "Total" label or are left blank. The modified workbook is saved to a new file.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify input file exists
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
-        Workbook workbook;
         try
         {
-            // Load the workbook
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to load workbook: {ex.Message}");
-            return;
-        }
+            // Input and output file paths
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-        try
-        {
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure there is at least one table (ListObject) in the worksheet
-            if (worksheet.ListObjects.Count == 0)
+            // Ensure the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine("No tables (ListObjects) found in the worksheet.");
+                Console.WriteLine($"Input file '{inputPath}' not found.");
                 return;
             }
 
-            ListObject table = worksheet.ListObjects[0];
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Hide and then show totals row to (re)create it
-            table.ShowTotals = false;
+            // Get the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Ensure the worksheet contains at least one table (ListObject)
+            if (sheet.ListObjects.Count == 0)
+            {
+                Console.WriteLine("No tables (ListObjects) found on the first worksheet.");
+                return;
+            }
+
+            // Assume the first table is the target
+            ListObject table = sheet.ListObjects[0];
+
+            // -------------------------------------------------
+            // 1. Remove the existing totals row (if it exists)
+            // -------------------------------------------------
+            if (table.ShowTotals)
+            {
+                // Hiding the totals row removes it from the table
+                table.ShowTotals = false;
+            }
+
+            // -------------------------------------------------
+            // 2. Re‑add the totals row with custom formulas
+            // -------------------------------------------------
+            // Enable the totals row again
             table.ShowTotals = true;
 
-            // Calculate the index of the totals row
-            // Header row + data rows + totals row
-            int totalRowIndex = table.StartRow + 1 + table.DataRange.RowCount;
+            // Determine the row index of the totals row (first row after the data range)
+            int totalsRowIndex = table.DataRange.FirstRow + table.DataRange.RowCount;
 
             // Iterate through each column in the table
-            for (int colIndex = 0; colIndex < table.ListColumns.Count; colIndex++)
+            for (int i = 0; i < table.ListColumns.Count; i++)
             {
-                int dataRow = table.StartRow + 1; // first data row (after header)
-                int dataCol = table.StartColumn + colIndex;
-                Cell firstDataCell = worksheet.Cells[dataRow, dataCol];
+                ListColumn column = table.ListColumns[i];
 
-                // Determine if the first data cell contains a numeric value
-                bool isNumeric = firstDataCell.Value is double ||
-                                 firstDataCell.Value is int ||
-                                 firstDataCell.Value is decimal;
+                // Column index in the worksheet (absolute)
+                int columnIndex = table.DataRange.FirstColumn + i;
 
-                // Reference the cell in the totals row for this column
-                Cell totalCell = worksheet.Cells[totalRowIndex, dataCol];
+                // Check the type of the first data cell in this column to decide if it's numeric
+                Cell firstDataCell = sheet.Cells[table.DataRange.FirstRow, columnIndex];
 
-                if (isNumeric)
+                if (firstDataCell.Type == CellValueType.IsNumeric)
                 {
-                    // Build SUM formula for the column using structured reference
-                    string columnName = table.ListColumns[colIndex].Name;
-                    string formula = $"=SUM([{columnName}])";
+                    // Custom formula: SUM of the column using structured reference
+                    string formula = $"=SUM([{column.Name}])";
 
-                    // Apply the formula to the totals row cell
+                    // Set the formula in the totals row cell
+                    Cell totalCell = sheet.Cells[totalsRowIndex, columnIndex];
                     totalCell.Formula = formula;
+
+                    // Apply number format (e.g., two decimal places)
+                    Style style = totalCell.GetStyle();
+                    style.Number = 10; // "#,##0.00"
+                    totalCell.SetStyle(style);
                 }
                 else
                 {
-                    // Clear any existing formula or value for non‑numeric columns
-                    totalCell.Formula = string.Empty;
-                    totalCell.PutValue(string.Empty);
+                    // For non‑numeric columns, place a label in the first column
+                    Cell totalCell = sheet.Cells[totalsRowIndex, columnIndex];
+                    if (i == 0)
+                    {
+                        totalCell.PutValue("Total");
+                    }
+                    else
+                    {
+                        totalCell.PutValue(string.Empty);
+                    }
                 }
             }
 
-            // Save the modified workbook
-            try
-            {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to save workbook: {ex.Message}");
-            }
+            // -------------------------------------------------
+            // 3. Save the modified workbook
+            // -------------------------------------------------
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred during processing: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

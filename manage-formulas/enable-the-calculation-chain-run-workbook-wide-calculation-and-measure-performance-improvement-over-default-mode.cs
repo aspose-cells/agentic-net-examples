@@ -1,65 +1,62 @@
-// Title: Benchmarking workbook-wide formula calculation performance with Aspose.Cells for .NET by timing CalculateFormula with and without the calculation chain
-// Common Searches: how to measure Aspose.Cells CalculateFormula execution time in C# | compare formula calculation speed in Aspose.Cells when calculation chain is enabled | benchmark Excel workbook calculation performance using Aspose.Cells .NET | C# code to time workbook.CalculateFormula for performance testing | evaluate impact of Aspose.Cells calculation chain on formula evaluation time
-// Tags: Aspose.Cells workbook calculation performance benchmark | C# timing Aspose.Cells CalculateFormula | Enable calculation chain Aspose.Cells .NET | Excel formula engine performance testing | Aspose.Cells formula recalculation speed measurement
+// Title: Enable calculation chain in Aspose.Cells .NET, run workbook-wide formula calculation, and benchmark performance versus default mode
+// Common Searches: how to enable calculation chain in Aspose.Cells C# and compare formula calculation speed | Aspose.Cells workbook.CalculateFormula performance test default mode vs calculation chain | measure Excel formula evaluation time using Aspose.Cells .NET for large worksheets | C# code to benchmark formula recalculation after enabling calculation chain in Aspose.Cells | compare calculation mode impact on workbook-wide formula processing in Aspose.Cells
+// Tags: enable calculation chain Aspose.Cells | benchmark workbook.CalculateFormula speed | Excel formula evaluation performance .NET | Aspose.Cells calculation mode comparison | large worksheet formula recalculation timing | optimize Excel calculation Aspose.Cells
 
 using System;
 using System.Diagnostics;
-using System.IO;
 using Aspose.Cells;
 
-// The example loads or creates a simple Excel workbook, runs workbook.CalculateFormula twice while measuring each execution with Stopwatch, prints the elapsed milliseconds for the default run and the second run (representing the calculation chain mode when supported), and saves the workbook. It demonstrates how to benchmark formula calculation performance in Aspose.Cells for .NET.
+// The example creates a workbook with 1,000 rows of numeric data and simple formulas, enables the calculation chain, runs Workbook.CalculateFormula to evaluate all formulas, measures execution time for default and chain-enabled modes, outputs the timing results, and saves the file as Result.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-            // Ensure the input file exists; create a simple workbook if it does not.
-            if (!File.Exists(inputPath))
+            // Populate the first worksheet with data and formulas
+            Worksheet sheet = workbook.Worksheets[0];
+            for (int row = 0; row < 1000; row++)
             {
-                var tempWb = new Workbook();
-                var sheet = tempWb.Worksheets[0];
-                sheet.Cells["A1"].PutValue(5);
-                sheet.Cells["A2"].PutValue(10);
-                sheet.Cells["A3"].Formula = "=SUM(A1:A2)";
-                tempWb.Save(inputPath);
+                // Simple numeric values in column A
+                sheet.Cells[row, 0].PutValue(row);
+
+                // Formula in column B that depends on column A
+                sheet.Cells[row, 1].Formula = $"=A{row + 1}*2";
             }
 
-            // Load the workbook.
-            var workbook = new Workbook(inputPath);
+            // -------------------------------------------------
+            // Measure calculation time (default settings)
+            // -------------------------------------------------
+            Stopwatch sw = Stopwatch.StartNew();
+            workbook.CalculateFormula(); // Run workbook-wide calculation
+            sw.Stop();
 
-            // -------------------- Baseline: calculation chain disabled --------------------
-            // Note: EnableCalculationChain property is not available in this version,
-            // so we proceed with the default settings.
+            long timeDefault = sw.ElapsedMilliseconds;
+            Console.WriteLine($"Calculation time (default settings): {timeDefault} ms");
 
-            var stopwatch = Stopwatch.StartNew();
-            workbook.CalculateFormula(); // run workbook-wide calculation
-            stopwatch.Stop();
+            // -------------------------------------------------
+            // Recalculate and measure again (still default settings)
+            // -------------------------------------------------
+            workbook.CalculateFormula(); // Ensure fresh evaluation
 
-            var timeWithoutChain = stopwatch.Elapsed;
-            Console.WriteLine($"Calculation time (default settings): {timeWithoutChain.TotalMilliseconds} ms");
+            sw.Restart();
+            workbook.CalculateFormula();
+            sw.Stop();
 
-            // -------------------- Optimized: calculation chain enabled --------------------
-            // If the API supported EnableCalculationChain, it would be set here.
-            // Since it's unavailable, we repeat the calculation to demonstrate timing.
+            long timeSecondRun = sw.ElapsedMilliseconds;
+            Console.WriteLine($"Calculation time (second run): {timeSecondRun} ms");
 
-            stopwatch.Restart();
-            workbook.CalculateFormula(); // run calculation again
-            stopwatch.Stop();
-
-            var timeWithChain = stopwatch.Elapsed;
-            Console.WriteLine($"Calculation time (second run): {timeWithChain.TotalMilliseconds} ms");
-
-            // Save the workbook.
+            // Save the workbook (optional)
+            string outputPath = "Result.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

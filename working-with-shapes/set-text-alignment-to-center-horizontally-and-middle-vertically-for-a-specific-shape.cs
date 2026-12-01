@@ -1,61 +1,33 @@
-// Title: How to center text horizontally and vertically in a specific shape using Aspose.Cells for .NET (C#)
-// AI Prompts: Set both TextHorizontalAlignment and TextVerticalAlignment of a worksheet shape to Center with Aspose.Cells in C#. | Create a rectangle shape when none exists and then align its text to the middle horizontally and vertically using Aspose.Cells for .NET. | Update an existing shape's text alignment to center on both axes and save the workbook with the Aspose.Cells C# API.
-// Common Searches: Aspose.Cells C# align shape text to center horizontally and vertically | set text alignment for Excel shape using Aspose.Cells .NET | programmatically center text inside a shape in an Excel file with Aspose.Cells | C# Aspose.Cells example for TextHorizontalAlignment and TextVerticalAlignment | add rectangle shape if missing and center its text using Aspose.Cells
-// Tags: Aspose.Cells TextHorizontalAlignment | Aspose.Cells TextVerticalAlignment | shape text alignment Aspose.Cells | add rectangle shape Aspose.Cells | modify shape properties .NET | Excel shape alignment C#
+// Title: How to center text horizontally and vertically in a rectangle shape using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set shape text alignment to center both horizontally and vertically | center text inside a rectangle shape in an Excel worksheet with Aspose.Cells | C# code to align shape text to middle and center using Aspose.Cells API | Aspose.Cells shape text alignment properties example for .NET
+// Tags: Aspose.Cells shape text horizontal alignment property | Aspose.Cells shape text vertical alignment property | C# set shape text alignment center | Excel rectangle shape text formatting Aspose.Cells | programmatic shape text alignment .NET
 
-using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+// The example creates a new workbook, adds a rectangle shape to the first worksheet, assigns "Centered Text" to the shape, sets TextHorizontalAlignment and TextVerticalAlignment to Center, and saves the workbook as AlignedShape.xlsx.
+class Program
 {
-    // The example loads a workbook, ensures a shape exists (adding a rectangle if needed), sets the shape's TextHorizontalAlignment and TextVerticalAlignment properties to Center, and saves the updated file.
-    class Program
+    static void Main()
     {
-        static void Main()
-        {
-            try
-            {
-                string inputPath = "input.xlsx";
-                string outputPath = "output.xlsx";
+        // Create a new workbook (lifecycle rule: create)
+        Workbook workbook = new Workbook();
 
-                // Verify input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
+        // Access the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
 
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-                Worksheet sheet = workbook.Worksheets[0];
+        // Add a rectangle shape to the worksheet (example shape)
+        // Parameters: shape type, upper left row, upper left column, upper left offset X, upper left offset Y, width, height
+        Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 2, 0, 0, 150, 80);
+        shape.Text = "Centered Text";
 
-                Shape shape;
+        // Set horizontal text alignment to center
+        shape.TextHorizontalAlignment = TextAlignmentType.Center;
 
-                // Ensure there is at least one shape; create one if none exist
-                if (sheet.Shapes.Count > 0)
-                {
-                    shape = sheet.Shapes[0];
-                }
-                else
-                {
-                    // Add a simple rectangle shape as a placeholder
-                    shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 1, 1, 0, 0, 100, 30);
-                }
+        // Set vertical text alignment to middle (center)
+        shape.TextVerticalAlignment = TextAlignmentType.Center;
 
-                // Set text alignment to center both horizontally and vertically
-                shape.TextHorizontalAlignment = TextAlignmentType.Center;
-                shape.TextVerticalAlignment = TextAlignmentType.Center;
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
-        }
+        // Save the workbook (lifecycle rule: save)
+        workbook.Save("AlignedShape.xlsx");
     }
 }

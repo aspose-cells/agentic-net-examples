@@ -1,81 +1,98 @@
-// Title: Refresh all pivot tables in multiple XLSX workbooks and export each workbook to a separate PDF using Aspose.Cells for .NET
-// AI Prompts: Write a C# console application that scans a directory for .xlsx files, loads each workbook with Aspose.Cells, refreshes and recalculates every pivot table, then saves the workbook as a PDF with the same base name in an output folder. | Generate C# code that iterates through all worksheets and their pivot tables, calls PivotTable.RefreshData() and PivotTable.CalculateData(), and uses Workbook.Save to export each workbook to PDF, including folder creation and per‑file error handling.
-// Common Searches: how to refresh pivot tables in all Excel files in a folder using Aspose.Cells C# | batch convert multiple XLSX files to PDF after updating pivot tables with .NET | C# loop through directory, refresh Excel pivot tables and save each workbook as PDF | Aspose.Cells bulk export of Excel workbooks to PDF after pivot refresh
-// Tags: bulk Excel to PDF conversion Aspose.Cells | traverse workbook worksheets and pivot tables C# | automated folder processing for XLSX files .NET | error handling during batch workbook export | create output directory programmatically C#
+// Title: C# program to refresh all pivot tables in multiple XLSX workbooks and export each workbook as a separate PDF using Aspose.Cells
+// Common Searches: C# refresh pivot tables in a folder of Excel files with Aspose.Cells | How to batch convert refreshed XLSX workbooks to PDF in .NET | Aspose.Cells code to iterate over .xlsx files, update pivots and save as PDF | Programmatically refresh all pivot tables and export Excel to PDF using Aspose.Cells | Batch process multiple Excel files: pivot refresh and PDF export in C#
+// Tags: refresh pivot tables Aspose.Cells C# | batch XLSX to PDF conversion Aspose.Cells | iterate Excel files pivot refresh .NET | save workbook as PDF Aspose.Cells | process multiple Excel workbooks programmatically
 
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;   // Required for PivotTable class
+using Aspose.Cells.Pivot;
 
-namespace PivotTablePdfExport
+namespace PivotRefreshAndPdfExport
 {
-    // The sample program enumerates every .xlsx file in a given input folder, loads each workbook with Aspose.Cells, refreshes and recalculates all pivot tables on every worksheet, and then saves the updated workbook as an individual PDF in a specified output folder, handling missing files, folder creation, and per‑file exceptions.
+    // The C# utility scans a specified directory for .xlsx files, loads each workbook with Aspose.Cells, iterates through every worksheet to refresh each pivot table using RefreshData and CalculateData, and then saves the updated workbook as an individual PDF file in an output folder. It includes folder validation, non‑recursive file collection, and per‑file error handling.
     class Program
     {
         static void Main(string[] args)
         {
-            // Folder containing the source XLSX files
-            string sourceFolder = @"C:\InputXlsx";
-            // Folder where the PDF files will be saved
-            string outputFolder = @"C:\OutputPdf";
-
-            // Verify source folder exists
-            if (!Directory.Exists(sourceFolder))
+            try
             {
-                Console.WriteLine($"Source folder does not exist: {sourceFolder}");
-                return;
-            }
+                // Resolve input and output directories
+                string inputFolder = args.Length > 0 ? args[0] : Directory.GetCurrentDirectory();
+                string outputFolder = args.Length > 1 ? args[1] : Directory.GetCurrentDirectory();
 
-            // Ensure output directory exists
-            if (!Directory.Exists(outputFolder))
-                Directory.CreateDirectory(outputFolder);
-
-            // Get all XLSX files in the source folder
-            string[] xlsxFiles = Directory.GetFiles(sourceFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
-
-            foreach (string xlsxPath in xlsxFiles)
-            {
-                // Guard against missing file (should not happen with GetFiles, but added for safety)
-                if (!File.Exists(xlsxPath))
+                if (!Directory.Exists(inputFolder))
                 {
-                    Console.WriteLine($"File not found: {xlsxPath}");
-                    continue;
+                    Console.WriteLine($"Input folder does not exist: {inputFolder}");
+                    return;
                 }
 
-                try
+                if (!Directory.Exists(outputFolder))
                 {
-                    // Load the workbook
-                    Workbook workbook = new Workbook(xlsxPath);
+                    Directory.CreateDirectory(outputFolder);
+                }
 
-                    // Refresh all pivot tables in the workbook
-                    foreach (Worksheet sheet in workbook.Worksheets)
+                // Gather all .xlsx files in the input folder (non‑recursive)
+                string[] xlsxFiles = Directory.GetFiles(inputFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
+                if (xlsxFiles.Length == 0)
+                {
+                    Console.WriteLine($"No XLSX files found in folder: {inputFolder}");
+                    return;
+                }
+
+                Console.WriteLine($"Found {xlsxFiles.Length} XLSX file(s). Processing...");
+
+                foreach (string xlsxPath in xlsxFiles)
+                {
+                    try
                     {
-                        foreach (PivotTable pivotTable in sheet.PivotTables)
-                        {
-                            // Refresh the data source of the pivot table
-                            pivotTable.RefreshData();
-                            // Recalculate the pivot table after refresh
-                            pivotTable.CalculateData();
-                        }
+                        // Load workbook
+                        Workbook workbook = new Workbook(xlsxPath);
+
+                        // Refresh all pivot tables in every worksheet
+                        RefreshAllPivotTables(workbook);
+
+                        // Determine output PDF file name (same base name, .pdf extension)
+                        string pdfFileName = Path.GetFileNameWithoutExtension(xlsxPath) + ".pdf";
+                        string pdfPath = Path.Combine(outputFolder, pdfFileName);
+
+                        // Save as PDF
+                        workbook.Save(pdfPath, SaveFormat.Pdf);
+
+                        Console.WriteLine($"Successfully exported '{Path.GetFileName(xlsxPath)}' to PDF: {pdfFileName}");
                     }
-
-                    // Build the output PDF file path (same name, .pdf extension)
-                    string pdfFileName = Path.GetFileNameWithoutExtension(xlsxPath) + ".pdf";
-                    string pdfPath = Path.Combine(outputFolder, pdfFileName);
-
-                    // Save the workbook as PDF
-                    workbook.Save(pdfPath, SaveFormat.Pdf);
-                    Console.WriteLine($"Converted: {Path.GetFileName(xlsxPath)} -> {pdfFileName}");
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Error processing file '{Path.GetFileName(xlsxPath)}': {ex.Message}");
+                    }
                 }
-                catch (Exception ex)
+
+                Console.WriteLine("Batch processing completed.");
+            }
+            catch (Exception outerEx)
+            {
+                Console.WriteLine($"Fatal error: {outerEx.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Iterates through all worksheets and refreshes each pivot table.
+        /// </summary>
+        /// <param name="workbook">The workbook containing the pivot tables.</param>
+        private static void RefreshAllPivotTables(Workbook workbook)
+        {
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                // PivotTables collection may be empty; safe to iterate regardless
+                foreach (PivotTable pivot in sheet.PivotTables)
                 {
-                    // Log any errors for the current file and continue processing others
-                    Console.WriteLine($"Error processing file '{xlsxPath}': {ex.Message}");
+                    // Refresh the underlying data source
+                    pivot.RefreshData();
+
+                    // Recalculate the pivot table (e.g., totals, subtotals)
+                    pivot.CalculateData();
                 }
             }
-
-            Console.WriteLine("All files have been processed and exported to PDF.");
         }
     }
 }

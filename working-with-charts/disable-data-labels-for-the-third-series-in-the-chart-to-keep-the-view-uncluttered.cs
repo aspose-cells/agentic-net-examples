@@ -1,62 +1,76 @@
-// Title: Disable data labels for the third series in an Excel chart with Aspose.Cells for .NET
-// AI Prompts: Set ShowDataLabels = false on the third series of a chart in an existing .xlsx workbook using Aspose.Cells C# API. | Programmatically hide data labels for only the third series while keeping labels on other series in an Excel chart via Aspose.Cells. | Update a workbook so that the chart’s third data series does not display data labels, using Aspose.Cells for .NET.
-// Common Searches: aspocells hide data labels third series chart c# | how to turn off data labels for a specific series in an Excel chart using Aspose.Cells | C# Aspose.Cells set ShowDataLabels false for chart series index 2 | remove data labels from only one series in an Excel chart programmatically | Aspose.Cells chart series customization hide labels for selected series
-// Tags: Aspose.Cells hide chart series data labels | Excel chart third series ShowDataLabels false C# | Aspose.Cells modify specific chart series property | C# disable data labels for selected series in Excel | Aspose.Cells chart series visibility control
+// Title: Hide data labels for the third series in an Aspose.Cells column chart using C#
+// Common Searches: C# Aspose.Cells hide data labels for a specific series in a column chart | How to remove labels from the third series of an Excel chart with Aspose.Cells | Aspose.Cells chart NSeries disable data labels for one series | Set DataLabels.IsDeleted true for a series in Aspose.Cells C# example | Control individual series data labels in Aspose.Cells column chart
+// Tags: Aspose.Cells series data label suppression C# | Chart.NSeries.DataLabels.IsDeleted usage | disable third series labels Aspose.Cells | column chart label control Aspose.Cells | C# Excel chart series formatting Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// Loads a workbook, verifies a chart with at least three series, disables data labels on the third series by setting ShowDataLabels to false, and saves the modified file.
-class Program
+namespace DisableDataLabelsExample
 {
-    static void Main()
+    // The example creates a workbook with three data series, adds a column chart, enables data labels for the first two series, disables data labels for the third series by setting DataLabels.IsDeleted to true, and saves the workbook as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Verify input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+            // Populate sample data for three series
+            // Categories
+            sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["A2"].PutValue("Jan");
+            sheet.Cells["A3"].PutValue("Feb");
+            sheet.Cells["A4"].PutValue("Mar");
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Series 1
+            sheet.Cells["B1"].PutValue("Series 1");
+            sheet.Cells["B2"].PutValue(10);
+            sheet.Cells["B3"].PutValue(20);
+            sheet.Cells["B4"].PutValue(30);
 
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Series 2
+            sheet.Cells["C1"].PutValue("Series 2");
+            sheet.Cells["C2"].PutValue(15);
+            sheet.Cells["C3"].PutValue(25);
+            sheet.Cells["C4"].PutValue(35);
 
-            // Ensure the worksheet contains at least one chart
-            if (worksheet.Charts.Count == 0)
-            {
-                Console.WriteLine("No charts found in the first worksheet.");
-                return;
-            }
+            // Series 3
+            sheet.Cells["D1"].PutValue("Series 3");
+            sheet.Cells["D2"].PutValue(12);
+            sheet.Cells["D3"].PutValue(22);
+            sheet.Cells["D4"].PutValue(32);
 
-            // Get the first chart
-            Chart chart = worksheet.Charts[0];
+            // Add a column chart to the worksheet
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 10);
+            Chart chart = sheet.Charts[chartIndex];
 
-            // Ensure the chart has at least three series
-            if (chart.NSeries.Count > 2)
-            {
-                // Use dynamic to avoid compile‑time dependency on ChartSeries type
-                dynamic nSeries = chart.NSeries;
-                dynamic thirdSeries = nSeries[2];
-                thirdSeries.ShowDataLabels = false;
-            }
+            // Add the three series to the chart
+            // Series 1
+            chart.NSeries.Add("B2:B4", true);
+            // Series 2
+            chart.NSeries.Add("C2:C4", true);
+            // Series 3
+            chart.NSeries.Add("D2:D4", true);
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Set category (X) axis data
+            chart.NSeries.CategoryData = "A2:A4";
+
+            // Disable data labels for the third series (index 2)
+            // Two ways: hide all labels or delete the DataLabels object.
+            // Here we set IsDeleted = true which removes the labels completely.
+            chart.NSeries[2].DataLabels.IsDeleted = true;
+
+            // Optionally, enable data labels for the first two series for demonstration
+            chart.NSeries[0].DataLabels.ShowValue = true;
+            chart.NSeries[1].DataLabels.ShowValue = true;
+
+            // Save the workbook
+            string outputPath = "ChartWithThirdSeriesLabelsDisabled.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
     }
 }

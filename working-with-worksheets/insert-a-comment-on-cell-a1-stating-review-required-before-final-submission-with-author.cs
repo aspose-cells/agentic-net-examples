@@ -1,36 +1,41 @@
-// Title: Add a reviewer comment with author to cell A1 and save the workbook using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that creates a new Workbook, adds a comment authored by a specified name with the text "Review required before final submission" to cell A1, and saves the file as an .xlsx using Aspose.Cells. | Write a C# snippet that sets the Author and Note properties of a comment on cell A1, then persists the workbook to disk with Aspose.Cells. | Provide a C# example that demonstrates how to insert a single‑cell comment with custom author information and export the workbook to "CommentedWorkbook.xlsx" using the Aspose.Cells API.
-// Common Searches: Aspose.Cells C# how to add a comment with author to cell A1 | set comment author and note in Aspose.Cells workbook programmatically | save workbook after inserting cell comment using Aspose.Cells for .NET | C# Aspose.Cells add reviewer note to specific cell | example code for adding comments to Excel cells with Aspose.Cells .NET
-// Tags: add comment with author Aspose.Cells .NET | cell A1 comment insertion Aspose.Cells | set comment note property C# Aspose.Cells | save workbook after comment Aspose.Cells | Aspose.Cells comment API usage
+// Title: Insert a visible author comment into cell A1 of an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: how to add a visible comment with author to cell A1 using Aspose.Cells C# | Aspose.Cells set comment note and author for a specific Excel cell | make Excel comment visible when opening workbook with Aspose.Cells .NET | programmatically add author information to an Excel cell comment using Aspose.Cells | save workbook with visible comments using Aspose.Cells for .NET
+// Tags: Aspose.Cells add comment C# | set comment author Excel .NET | make comment visible Aspose.Cells | Excel cell A1 comment Aspose.Cells | save workbook with comments .NET
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// Creates a new workbook, adds a comment authored by "AuthorName" with the note "Review required before final submission" to cell A1 of the first worksheet, and saves the file as CommentedWorkbook.xlsx.
+// The example creates a new workbook, accesses the first worksheet, adds a comment to cell A1 with the note "Review required before final submission" and author "John Doe", makes the comment visible on opening, and saves the file as CommentDemo.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Get the first worksheet (default sheet)
-            Worksheet sheet = workbook.Worksheets[0];
+            // Add a comment to cell A1
+            int commentIndex = worksheet.Comments.Add("A1");
+            Comment comment = worksheet.Comments[commentIndex];
 
-            // Add a comment to cell A1; Add returns the comment index
-            int commentIndex = sheet.Comments.Add("A1");
-            Comment comment = sheet.Comments[commentIndex];
-            comment.Author = "AuthorName";
+            // Set the comment text and author
             comment.Note = "Review required before final submission";
+            comment.Author = "John Doe";
 
-            // Save the workbook to a file
-            workbook.Save("CommentedWorkbook.xlsx");
+            // Make the comment visible when the file is opened
+            comment.IsVisible = true;
+
+            // Save the workbook
+            string outputPath = "CommentDemo.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Comment successfully added to A1 and saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

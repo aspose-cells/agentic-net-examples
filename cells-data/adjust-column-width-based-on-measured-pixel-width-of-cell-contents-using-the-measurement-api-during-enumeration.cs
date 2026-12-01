@@ -1,41 +1,63 @@
-// Title: Customizing Excel column widths in Aspose.Cells for .NET by measuring cell text pixel size during column iteration
-// AI Prompts: Write C# code that loops through each column of a worksheet, uses the Aspose.Cells measurement API (e.g., GetColumnWidthPixel / SetColumnWidthPixel) to find the maximum pixel width of the cells in that column, and then sets the column width accordingly. | Refactor the sample to replace the AutoFitColumns call with a routine that measures each cell's displayed string width in pixels and applies the calculated width using SetColumnWidthPixel.
-// Common Searches: Aspose.Cells .NET how to set column width based on pixel measurement of cell text | C# custom auto‑fit columns using measurement API in Aspose.Cells | Calculate Excel column width from string pixel length with Aspose.Cells for .NET | Iterate worksheet columns and adjust width by measured pixel size Aspose.Cells | Set column width in pixels instead of characters using Aspose.Cells C#
-// Tags: custom column width calculation using Aspose.Cells measurement API | set Excel column width from pixel size in .NET | iterate worksheet columns to adjust width Aspose.Cells | replace AutoFitColumns with pixel‑based sizing | measure string pixel width for Excel column Aspose.Cells
+// Title: Adjust Excel column widths by pixel using Aspose.Cells AutoFit and SetColumnWidthPixel in C#
+// Common Searches: C# Aspose.Cells set column width in pixels after autofit | increase Excel column width by a few pixels using GetColumnWidthPixel | programmatically add padding to column widths in Aspose.Cells .NET | measure column width in pixels with Aspose.Cells and apply custom width | auto‑fit columns then adjust pixel width in Aspose.Cells workbook
+// Tags: auto-fit column Aspose.Cells | SetColumnWidthPixel method | GetColumnWidthPixel method | pixel‑based column sizing | column width padding technique
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example creates a new Workbook, fills several cells with short and long text strings, calls AutoFitColumns to automatically size all columns based on their contents, and saves the workbook as AdjustedColumnWidths.xlsx.
-class ColumnWidthAdjuster
+// The example loads a workbook, iterates through each worksheet and its columns, auto‑fits each column, reads the resulting pixel width with GetColumnWidthPixel, adds a small padding (e.g., 5 px), and then sets the new width using SetColumnWidthPixel before saving the file.
+class AdjustColumnWidthByPixel
 {
     static void Main()
     {
+        const string inputPath = @"Input.xlsx";
+        const string outputPath = @"Output.xlsx";
+
+        // Verify input file exists
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Input file not found: {inputPath}");
+            return;
+        }
+
         try
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Process each worksheet
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                Cells cells = sheet.Cells;
 
-            // Populate sample data
-            sheet.Cells["A1"].PutValue("Short");
-            sheet.Cells["B1"].PutValue("A much longer piece of text");
-            sheet.Cells["C1"].PutValue("Medium length");
-            sheet.Cells["A2"].PutValue("Another short");
-            sheet.Cells["B2"].PutValue("Tiny");
-            sheet.Cells["C2"].PutValue("Extremely long text that should expand the column width significantly");
+                // Determine the maximum column index that contains data
+                int maxColumn = cells.MaxColumn;
 
-            // Auto‑fit all columns based on the content
-            sheet.AutoFitColumns();
+                // Iterate over each column that may contain data
+                for (int col = 0; col <= maxColumn; col++)
+                {
+                    // Auto‑fit the column based on its content
+                    sheet.AutoFitColumn(col);
 
-            // Save the workbook
-            workbook.Save("AdjustedColumnWidths.xlsx");
+                    // Retrieve the auto‑fitted width in pixels
+                    int currentPixelWidth = cells.GetColumnWidthPixel(col);
+
+                    // Add a small padding (e.g., 5 pixels) to avoid clipping
+                    int finalPixelWidth = currentPixelWidth + 5;
+
+                    // Set the column width in pixels
+                    cells.SetColumnWidthPixel(col, finalPixelWidth);
+                }
+            }
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

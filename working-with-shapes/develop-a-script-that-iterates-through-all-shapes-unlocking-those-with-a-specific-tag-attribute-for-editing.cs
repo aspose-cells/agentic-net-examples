@@ -1,56 +1,82 @@
-// Title: Unlock Excel shapes that have a specific AlternativeText tag using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code with Aspose.Cells that scans every worksheet, finds shapes whose AlternativeText equals a given string, and sets their IsLocked property to false. | Create a script that loads an .xlsx file, iterates through all shapes, unlocks those tagged with a custom AlternativeText value, and saves the workbook. | Generate a robust C# example that checks file existence, handles exceptions, and unlocks shapes by tag using Aspose.Cells.
-// Common Searches: C# Aspose.Cells unlock shapes by AlternativeText tag | How to programmatically unlock specific shapes in an Excel file using Aspose.Cells | Iterate over worksheet shapes and change IsLocked property based on custom tag in .NET | Aspose.Cells example to filter shapes by AlternativeText and modify lock status | Unlock shapes with a particular tag in Excel using Aspose.Cells for .NET
-// Tags: Aspose.Cells unlock shape by AlternativeText | iterate worksheet shapes C# Aspose.Cells | set shape IsLocked property Aspose.Cells | filter Excel shapes using custom tag | modify shape lock status .NET | batch unlock shapes in workbook Aspose.Cells
+// Title: C# script to unlock Excel shapes that have a specific AlternativeText tag using Aspose.Cells
+// Common Searches: how to unlock Excel shapes with a given AlternativeText using Aspose.Cells C# | C# iterate all shapes in a worksheet and set IsLocked to false with Aspose.Cells | temporarily unprotect a worksheet, modify shape lock state, then reapply protection Aspose.Cells | search for shapes by custom tag and unlock them in an .xlsx file using Aspose.Cells
+// Tags: unlock shape IsLocked Aspose.Cells | filter shapes by AlternativeText C# | temporarily unprotect worksheet Aspose.Cells | reapply object protection Aspose.Cells | iterate worksheet shapes Aspose.Cells
 
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The C# program loads 'input.xlsx', verifies the file exists, iterates through every worksheet and each shape, checks if the shape's AlternativeText matches the target tag "UnlockMe", sets the shape's IsLocked property to false for matching shapes, and saves the updated workbook as 'output.xlsx' with exception handling.
-class UnlockShapesByTag
+namespace UnlockShapesByTag
 {
-    static void Main()
+    // The program loads an Excel workbook, temporarily removes worksheet protection, iterates through each shape, and unlocks any shape whose AlternativeText matches the supplied tag by setting IsLocked to false. After processing, it restores object‑level protection and saves the modified workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            if (args.Length < 3)
+            {
+                Console.WriteLine("Usage: UnlockShapesByTag <input.xlsx> <output.xlsx> <tagValue>");
+                return;
+            }
 
-            // Ensure the input file exists before loading
+            string inputPath = args[0];
+            string outputPath = args[1];
+            string targetTag = args[2];
+
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Tag to search for (stored in AlternativeText)
-            string targetTag = "UnlockMe";
-
-            // Iterate through all worksheets and their shapes
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
-                foreach (Shape shape in sheet.Shapes)
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Iterate through each worksheet
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    if (shape.AlternativeText == targetTag)
+                    bool wasProtected = sheet.IsProtected;
+
+                    // If the sheet is protected, temporarily unprotect it
+                    if (wasProtected)
                     {
-                        // Unlock the shape using the correct property
-                        shape.IsLocked = false;
+                        sheet.Unprotect();
+                    }
+
+                    // Iterate through all shapes in the worksheet
+                    ShapeCollection shapes = sheet.Shapes;
+                    for (int i = 0; i < shapes.Count; i++)
+                    {
+                        Shape shape = shapes[i];
+
+                        // Use AlternativeText as the custom tag storage.
+                        if (string.Equals(shape.AlternativeText, targetTag, StringComparison.OrdinalIgnoreCase))
+                        {
+                            // Unlock the shape for editing
+                            shape.IsLocked = false;
+                            Console.WriteLine($"Unlocked shape '{shape.Name}' (Index {i}) on sheet '{sheet.Name}'.");
+                        }
+                    }
+
+                    // Re‑apply protection if it was originally set (protect objects only)
+                    if (wasProtected)
+                    {
+                        sheet.Protect(ProtectionType.Objects);
                     }
                 }
-            }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

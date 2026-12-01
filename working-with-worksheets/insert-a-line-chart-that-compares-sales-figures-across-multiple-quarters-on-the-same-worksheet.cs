@@ -1,12 +1,13 @@
-// Title: Create a multi‑series line chart for quarterly product sales in an Aspose.Cells worksheet (C#)
-// Common Searches: how to create a line chart with multiple series in Aspose.Cells using C# | Aspose.Cells C# example adding quarterly sales data to a line chart | setting category axis labels from a cell range in an Aspose.Cells line chart | populate worksheet with sales figures and generate a line chart programmatically using Aspose.Cells | Aspose.Cells NSeries.Add using cell range reference C#
-// Tags: Aspose.Cells add line chart programmatically | C# define chart series from cell range | Aspose.Cells set X axis categories from worksheet | populate Excel worksheet with quarterly sales data | save workbook as Excel file using Aspose.Cells
+// Title: Create and insert a multi-series line chart for quarterly sales data into an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: how to add a multi-series line chart to an Excel worksheet with Aspose.Cells C# | Aspose.Cells example for plotting quarterly sales comparison chart | set category axis range for a line chart in Aspose.Cells .NET | position chart legend on the right using Aspose.Cells C# | specify chart location by rows and columns in Aspose.Cells
+// Tags: add multi-series line chart Aspose.Cells | set category axis range Aspose.Cells | position chart legend right Aspose.Cells | define chart placement rows columns Aspose.Cells | quarterly sales line chart .NET
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The sample creates a new workbook, writes quarter labels and sales numbers for three products into cells A1:D5, adds a Line chart covering rows 6‑20, sets the chart title, adds three series referencing the product columns via cell ranges, assigns the quarter column as the X‑axis category labels, customizes each series name, and saves the file as 'QuarterlySalesLineChart.xlsx'.
+// The sample creates a new workbook, fills cells with quarter labels and sales figures for two products, adds a line chart positioned between rows 7‑25 and columns 0‑10, sets the chart title, adds two data series referencing the product ranges, assigns the quarter range as the category axis, moves the legend to the right, and saves the file as 'QuarterlySalesLineChart.xlsx'.
 class LineChartExample
 {
     static void Main()
@@ -18,64 +19,57 @@ class LineChartExample
 
             // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
 
-            // Populate sample sales data
-            // Header row
-            cells["A1"].PutValue("Quarter");
-            cells["B1"].PutValue("Product A");
-            cells["C1"].PutValue("Product B");
-            cells["D1"].PutValue("Product C");
+            // Populate data: quarters and sales for two products
+            sheet.Cells["A1"].PutValue("Quarter");
+            sheet.Cells["B1"].PutValue("Product A");
+            sheet.Cells["C1"].PutValue("Product B");
 
-            // Data rows
-            string[] quarters = { "Q1", "Q2", "Q3", "Q4" };
-            double[,] sales = {
-                { 12000, 15000, 13000 },
-                { 14000, 16000, 15500 },
-                { 13000, 17000, 16500 },
-                { 15000, 18000, 17500 }
-            };
+            sheet.Cells["A2"].PutValue("Q1");
+            sheet.Cells["A3"].PutValue("Q2");
+            sheet.Cells["A4"].PutValue("Q3");
+            sheet.Cells["A5"].PutValue("Q4");
 
-            for (int i = 0; i < quarters.Length; i++)
-            {
-                cells[i + 1, 0].PutValue(quarters[i]);               // Column A: Quarter
-                cells[i + 1, 1].PutValue(sales[i, 0]);               // Column B: Product A
-                cells[i + 1, 2].PutValue(sales[i, 1]);               // Column C: Product B
-                cells[i + 1, 3].PutValue(sales[i, 2]);               // Column D: Product C
-            }
+            sheet.Cells["B2"].PutValue(12000);
+            sheet.Cells["B3"].PutValue(15000);
+            sheet.Cells["B4"].PutValue(13000);
+            sheet.Cells["B5"].PutValue(17000);
+
+            sheet.Cells["C2"].PutValue(10000);
+            sheet.Cells["C3"].PutValue(14000);
+            sheet.Cells["C4"].PutValue(12000);
+            sheet.Cells["C5"].PutValue(16000);
 
             // Add a line chart to the worksheet
-            // Parameters: chart type, upper-left row, upper-left column, lower-right row, lower-right column
-            int chartIndex = sheet.Charts.Add(ChartType.Line, 6, 0, 20, 10);
+            // Parameters: chart type, upper left row, upper left column, lower right row, lower right column
+            int chartIndex = sheet.Charts.Add(ChartType.Line, 7, 0, 25, 10);
             Chart chart = sheet.Charts[chartIndex];
 
             // Set chart title
             chart.Title.Text = "Quarterly Sales Comparison";
 
-            // Define the data range for categories (quarters)
-            int firstDataRow = 1; // Row index of first data row (excluding header)
-            int lastDataRow = firstDataRow + quarters.Length - 1;
-            int categoryColumn = 0; // Column A
+            // Add series for Product A
+            int seriesIndexA = chart.NSeries.Add("B2:B5", true);
+            chart.NSeries[seriesIndexA].Name = "Product A";
 
-            // Add series for each product using the range address (RefersTo)
-            chart.NSeries.Add(sheet.Cells.CreateRange(firstDataRow, 1, quarters.Length, 1).RefersTo, true); // Product A
-            chart.NSeries.Add(sheet.Cells.CreateRange(firstDataRow, 2, quarters.Length, 1).RefersTo, true); // Product B
-            chart.NSeries.Add(sheet.Cells.CreateRange(firstDataRow, 3, quarters.Length, 1).RefersTo, true); // Product C
+            // Add series for Product B
+            int seriesIndexB = chart.NSeries.Add("C2:C5", true);
+            chart.NSeries[seriesIndexB].Name = "Product B";
 
-            // Set the category (X) axis labels to the quarters
-            chart.NSeries.CategoryData = sheet.Cells.CreateRange(firstDataRow, categoryColumn, quarters.Length, 1).RefersTo;
+            // Set category (X) axis labels to quarters
+            chart.NSeries.CategoryData = "A2:A5";
 
-            // Optional: Customize series names
-            chart.NSeries[0].Name = "Product A";
-            chart.NSeries[1].Name = "Product B";
-            chart.NSeries[2].Name = "Product C";
+            // Position legend on the right
+            chart.Legend.Position = LegendPositionType.Right;
 
             // Save the workbook to a file
-            workbook.Save("QuarterlySalesLineChart.xlsx");
+            string outputPath = "QuarterlySalesLineChart.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to: {Path.GetFullPath(outputPath)}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

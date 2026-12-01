@@ -1,63 +1,103 @@
-// Title: Delete columns left of a target column and apply FreezePanes in an Excel file using Aspose.Cells for .NET (C#)
-// AI Prompts: Delete all columns before column index 2, then invoke Worksheet.FreezePanes(1,1,1,1) with Aspose.Cells in C#. | Remove preceding columns, update the worksheet layout, and set freeze panes at the first row and column using the Aspose.Cells API.
-// Common Searches: Aspose.Cells C# delete columns before freezing panes example | How to remove left-side columns and then freeze top row in Excel with Aspose.Cells | C# code to delete columns and set FreezePanes using Aspose.Cells | Adjust column index after DeleteColumns before calling FreezePanes in Aspose.Cells
-// Tags: Aspose.Cells DeleteColumns usage | Aspose.Cells FreezePanes overload | C# Excel column removal with Aspose.Cells | Adjust freeze pane position after column deletion | Aspose.Cells worksheet column index update
+// Title: Delete left‑side columns before applying FreezePanes with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells delete columns before freezing panes in Excel | How to remove left columns and set FreezePanes using Aspose.Cells .NET | Aspose.Cells example for deleting columns and applying FreezePanes programmatically | FreezePanes after column deletion with Aspose.Cells in a C# console app | Command‑line tool to trim columns and freeze rows with Aspose.Cells
+// Tags: Aspose.Cells column deletion API | FreezePanes configuration Aspose.Cells C# | C# remove leftmost columns Excel worksheet | Aspose.Cells command‑line workbook manipulation | Excel freeze panes after column removal Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The program loads an Excel workbook, deletes every column to the left of a specified freeze column, then applies FreezePanes at the first row and column using Aspose.Cells for .NET, and finally saves the modified file while handling missing input files and exceptions.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // This C# console example loads an Excel workbook with Aspose.Cells, optionally deletes a specified number of columns from the left side of the first worksheet, applies FreezePanes at the given row (resetting the column index to zero), and saves the result. It demonstrates command‑line argument handling, column removal via DeleteColumns, and pane freezing with zero‑based indices.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Desired freeze column (0‑based). Example: freeze at column C (index 2)
-            int originalFreezeColumn = 2;
-
-            // Delete all columns that are to the left of the freeze column
-            if (originalFreezeColumn > 0)
+            try
             {
-                // DeleteColumns(startColumn, totalColumns, updateReference)
-                sheet.Cells.DeleteColumns(0, originalFreezeColumn, false);
+                // Expected arguments: inputFile outputFile freezeRow freezeColumn
+                if (args.Length < 4)
+                {
+                    Console.WriteLine("Usage: <inputFile> <outputFile> <freezeRow> <freezeColumn>");
+                    return;
+                }
+
+                string inputFile = args[0];
+                string outputFile = args[1];
+
+                if (!int.TryParse(args[2], out int freezeRow))
+                {
+                    Console.WriteLine("Invalid freezeRow value.");
+                    return;
+                }
+
+                if (!int.TryParse(args[3], out int freezeColumn))
+                {
+                    Console.WriteLine("Invalid freezeColumn value.");
+                    return;
+                }
+
+                // Ensure the input file exists
+                if (!File.Exists(inputFile))
+                {
+                    Console.WriteLine($"Input file not found: {inputFile}");
+                    return;
+                }
+
+                // Load the workbook
+                var workbook = new Workbook(inputFile);
+                var worksheet = workbook.Worksheets[0];
+
+                // Delete columns to the left of the freeze column (if any)
+                if (freezeColumn > 0)
+                {
+                    try
+                    {
+                        // DeleteColumns(startColumn, totalColumns, deleteData)
+                        worksheet.Cells.DeleteColumns(0, freezeColumn, true);
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Error deleting columns: {ex.Message}");
+                        return;
+                    }
+                }
+
+                // Apply freeze panes (row and column indices are zero‑based)
+                try
+                {
+                    // FreezePanes(row, column, totalRows, totalColumns)
+                    worksheet.FreezePanes(freezeRow, 0, freezeRow, 0);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error applying freeze panes: {ex.Message}");
+                    return;
+                }
+
+                // Ensure output directory exists
+                try
+                {
+                    string outDir = Path.GetDirectoryName(outputFile);
+                    if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
+                    {
+                        Directory.CreateDirectory(outDir);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error preparing output directory: {ex.Message}");
+                    return;
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputFile);
+                Console.WriteLine($"Workbook saved to {outputFile}");
             }
-
-            // Freeze panes at the first row and first column
-            // Using the overload that specifies split position and number of rows/columns to freeze
-            sheet.FreezePanes(1, 1, 1, 1);
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"Unexpected error: {ex.Message}");
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

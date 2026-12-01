@@ -1,71 +1,72 @@
-// Title: Convert multiple CSV files with a custom delimiter to XLSX in C# using Aspose.Cells
-// Common Searches: C# Aspose.Cells load CSV files with semicolon delimiter and save as XLSX | How to batch convert all CSV files in a folder to Excel using Aspose.Cells | Aspose.Cells TxtLoadOptions custom separator for CSV to XLSX conversion in .NET | Process directory of CSV files and generate XLSX workbooks with Aspose.Cells | Convert CSV files with custom delimiter to Excel programmatically in C#
-// Tags: Aspose.Cells TxtLoadOptions custom delimiter | batch CSV to XLSX conversion C# | load CSV with semicolon separator Aspose.Cells | save workbook as XLSX programmatically | iterate over directory files Aspose.Cells
+// Title: Batch convert CSV files in a folder to XLSX workbooks using Aspose.Cells for .NET
+// Common Searches: c# Aspose.Cells batch convert csv files in a directory to xlsx | how to load multiple csv files and save as Excel workbooks with Aspose.Cells | process all csv files in a folder and export to .xlsx using Aspose.Cells C# | Aspose.Cells loop over csv files and generate xlsx files with error handling
+// Tags: batch csv to xlsx conversion Aspose.Cells | load csv workbook with LoadOptions C# | save workbook as xlsx format Aspose.Cells | iterate directory files for Excel export C# | error handling during bulk csv conversion Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The C# program scans a specified input folder for all *.csv files, uses Aspose.Cells TxtLoadOptions to define a custom delimiter (e.g., semicolon), loads each CSV into a Workbook, and saves it as an XLSX file in an output folder. It creates the output directory if needed, logs each conversion, and handles errors gracefully.
-class Program
+namespace CsvToXlsxBatchProcessor
 {
-    static void Main(string[] args)
+    // The example scans a specified input folder for *.csv files, loads each file into an Aspose.Cells Workbook using default CSV load options, and saves it as an .xlsx file in an output folder, creating the folder if needed and handling missing files or processing errors.
+    class Program
     {
-        // Folder containing the source CSV files
-        string inputFolder = @"C:\InputCsv";
-
-        // Folder where the generated XLSX files will be saved
-        string outputFolder = @"C:\OutputXlsx";
-
-        // Verify input folder exists
-        if (!Directory.Exists(inputFolder))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input folder does not exist: {inputFolder}");
-            return;
-        }
+            // Input directory containing CSV files
+            string inputDirectory = args.Length > 0 ? args[0] : @"C:\InputCsv";
+            // Output directory for generated XLSX files
+            string outputDirectory = args.Length > 1 ? args[1] : @"C:\OutputXlsx";
 
-        // Ensure the output directory exists
-        Directory.CreateDirectory(outputFolder);
-
-        // Define the custom delimiter used in the CSV files (e.g., semicolon)
-        char customDelimiter = ';';
-
-        // Retrieve all CSV files from the input directory
-        string[] csvFiles = Directory.GetFiles(inputFolder, "*.csv");
-
-        foreach (string csvPath in csvFiles)
-        {
-            try
+            // Ensure input directory exists
+            if (!Directory.Exists(inputDirectory))
             {
-                // Verify the CSV file still exists
-                if (!File.Exists(csvPath))
+                Console.WriteLine($"Input directory does not exist: {inputDirectory}");
+                return;
+            }
+
+            // Ensure output directory exists
+            if (!Directory.Exists(outputDirectory))
+            {
+                Directory.CreateDirectory(outputDirectory);
+            }
+
+            // Get all CSV files in the input directory
+            string[] csvFiles = Directory.GetFiles(inputDirectory, "*.csv", SearchOption.TopDirectoryOnly);
+
+            foreach (string csvFilePath in csvFiles)
+            {
+                // Verify the file exists before processing
+                if (!File.Exists(csvFilePath))
                 {
-                    Console.WriteLine($"File not found: {csvPath}");
+                    Console.WriteLine($"File not found: {csvFilePath}");
                     continue;
                 }
 
-                // Configure load options for CSV with the custom delimiter
-                TxtLoadOptions loadOptions = new TxtLoadOptions(LoadFormat.Csv)
+                try
                 {
-                    Separator = customDelimiter
-                };
+                    // Load CSV using default options (comma delimiter)
+                    LoadOptions loadOptions = new LoadOptions(LoadFormat.Csv);
 
-                // Load the CSV file into a workbook using the specified options
-                Workbook workbook = new Workbook(csvPath, loadOptions);
+                    // Load the CSV file into a workbook
+                    Workbook workbook = new Workbook(csvFilePath, loadOptions);
 
-                // Construct the output XLSX file path (same name, different extension)
-                string fileNameWithoutExt = Path.GetFileNameWithoutExtension(csvPath);
-                string xlsxPath = Path.Combine(outputFolder, fileNameWithoutExt + ".xlsx");
+                    // Determine the output XLSX file path
+                    string outputFileName = Path.GetFileNameWithoutExtension(csvFilePath) + ".xlsx";
+                    string outputFilePath = Path.Combine(outputDirectory, outputFileName);
 
-                // Save the workbook as an XLSX file
-                workbook.Save(xlsxPath, SaveFormat.Xlsx);
+                    // Save the workbook as XLSX
+                    workbook.Save(outputFilePath, SaveFormat.Xlsx);
 
-                Console.WriteLine($"Converted: {csvPath} -> {xlsxPath}");
+                    Console.WriteLine($"Converted '{Path.GetFileName(csvFilePath)}' to '{outputFileName}'.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error processing file '{csvFilePath}': {ex.Message}");
+                }
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error processing file '{csvPath}': {ex.Message}");
-            }
+
+            Console.WriteLine("Batch processing completed.");
         }
     }
 }

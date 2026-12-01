@@ -1,49 +1,52 @@
-// Title: How to unmerge the cell range C6:E7, recalculate all formulas, and save the workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to unmerge cells C6 to E7 with Aspose.Cells and recalculate workbook formulas | Aspose.Cells .NET example for removing a merged range and updating formulas before saving | Programmatically split a specific Excel range and force formula calculation using Aspose.Cells in C# | How to use Aspose.Cells to unmerge cells C6:E7 and recalc all formulas | Save an Excel file after unmerging cells and recalculating formulas with Aspose.Cells for .NET
-// Tags: Aspose.Cells unmerge range C# | Aspose.Cells calculate formulas .NET | Aspose.Cells create range and unmerge | Aspose.Cells save workbook after unmerge | Aspose.Cells modify merged cells programmatically
+// Title: C# example: Unmerge range C6:E7, recalculate all formulas, and save the workbook with Aspose.Cells
+// Common Searches: Aspose.Cells C# unmerge cells C6:E7 and refresh formulas | How to programmatically unmerge a merged range in an Excel file using Aspose.Cells .NET | Recalculate workbook formulas after unmerging cells with Aspose.Cells for .NET | Save workbook after unmerging a specific range using Aspose.Cells C# | Example code to unmerge a range and recalculate formulas in Aspose.Cells
+// Tags: Aspose.Cells unmerge range C6:E7 | Aspose.Cells recalculate formulas .NET | Aspose.Cells save workbook after unmerge | C# Excel unmerge cells example | Aspose.Cells workbook manipulation
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// The example loads an Excel workbook (creating a blank file if missing), accesses the first worksheet, defines the range C6:E7, unmerges that range, recalculates all workbook formulas, and saves the updated file to a new location.
+// This C# program loads an existing Excel workbook (or creates one if missing), unmerges the merged range C6:E7, recalculates all formulas in the workbook, and saves the updated file as output.xlsx using Aspose.Cells.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
         try
         {
-            // Ensure the input file exists; create a blank workbook if it does not.
-            if (!File.Exists(inputPath))
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            // Load existing workbook or create a new one if the input file is missing
+            Workbook workbook;
+            if (File.Exists(inputPath))
             {
-                var tempWb = new Workbook();
-                tempWb.Save(inputPath);
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                Console.WriteLine($"Input file '{inputPath}' not found. Creating a new workbook.");
+                workbook = new Workbook();
+                // Example merged range to demonstrate unmerge (C6:E7)
+                Worksheet ws = workbook.Worksheets[0];
+                ws.Cells.Merge(5, 2, 2, 3);
             }
 
-            // Load the workbook from the input file.
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet.
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Unmerge the previously merged range C6:E7.
-            // startRow = 5 (row 6), startColumn = 2 (column C)
-            // totalRows = 2 (rows 6‑7), totalColumns = 3 (columns C‑E)
-            var range = sheet.Cells.CreateRange(5, 2, 2, 3);
-            range.UnMerge();
+            // Unmerge the range C6:E7
+            Aspose.Cells.Range mergedRange = sheet.Cells.CreateRange("C6:E7");
+            mergedRange.UnMerge();
 
-            // Recalculate all formulas in the workbook.
+            // Recalculate all formulas
             workbook.CalculateFormula();
 
-            // Save the modified workbook.
+            // Save the modified workbook
             workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

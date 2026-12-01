@@ -1,38 +1,35 @@
-// Title: Bind a TextBox shape to a worksheet cell using LEFT and RIGHT functions with Aspose.Cells for .NET (C#)
-// AI Prompts: Generate a C# program that adds a TextBox shape to a worksheet and sets its Text property to an Excel formula that concatenates LEFT(cell, n) and RIGHT(cell, m) using Aspose.Cells. | Create code that links a shape’s displayed text to cell B2, showing the first 6 characters and the last 4 characters separated by a space, then saves the workbook. | Write a snippet demonstrating how to bind a shape to a cell formula for substring extraction in an Aspose.Cells workbook.
-// Common Searches: aspnet aspose.cells bind textbox shape to cell formula left function | c# add textbox to excel worksheet and link text to cell using left and right | how to display substring of a cell in a shape with aspose.cells | asp.net aspose.cells shape text formula example
-// Tags: Aspose.Cells bind shape text to cell formula | C# textbox shape substring extraction | LEFT and RIGHT functions in Aspose.Cells shape | link shape to worksheet cell Aspose.Cells
+// Title: Link a rectangle shape’s text to a cell using LEFT and RIGHT functions with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# assign an Excel formula to a shape’s text | How to use LEFT and RIGHT functions in a shape text formula with Aspose.Cells | Link a rectangle shape to cell A1 and show part of its value in .NET | Programmatically concatenate parts of a cell value in a shape using Aspose.Cells | Set shape text to =LEFT(A1,6)&RIGHT(A1,4) with Aspose.Cells for C#
+// Tags: shape text formula linking Aspose.Cells | LEFT RIGHT functions in shape content C# | rectangle shape cell reference binding .NET | cell substring extraction for shape display Aspose.Cells | Aspose.Cells shape text concatenation example
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// Creates a new workbook, writes "AsposeCellsDemo" to cell B2, adds a TextBox shape, sets its Text property to the formula =LEFT(B2,6) & " " & RIGHT(B2,4) to display the first six and last four characters, and saves the file as LinkedShape.xlsx.
+// The example creates a workbook, writes "AsposeCellsDemo" to cell A1, adds a rectangle shape at row 2 column 2, and sets the shape's Text property to the formula "=LEFT(A1,6)&RIGHT(A1,4)" so the shape displays the first six and last four characters of A1. The workbook is saved as ShapeLinked.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-
-            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Put sample text in cell B2
-            sheet.Cells["B2"].PutValue("AsposeCellsDemo");
+            // Put sample text into cell A1
+            sheet.Cells["A1"].PutValue("AsposeCellsDemo");
 
-            // Add a textbox shape to the worksheet
-            // Parameters: upperRow, upperColumn, upperRowOffset, upperColumnOffset, height, width
-            TextBox textBox = sheet.Shapes.AddTextBox(5, 5, 0, 0, 200, 50);
+            // Add a rectangle shape to the worksheet
+            // Parameters: type, upperLeftRow, upperLeftColumn, top, left, height, width
+            Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 2, 0, 0, 100, 200);
 
-            // Link the shape's text to cell B2 using LEFT and RIGHT functions
-            // This will display the first 6 characters and the last 4 characters separated by a space
-            textBox.Text = "=LEFT(B2,6) & \" \" & RIGHT(B2,4)";
+            // Link the shape's text to cell A1 using LEFT and RIGHT functions
+            // This extracts the first 6 characters and the last 4 characters, then concatenates them
+            shape.Text = "=LEFT(A1,6)&RIGHT(A1,4)";
 
             // Save the workbook
-            workbook.Save("LinkedShape.xlsx");
+            workbook.Save("ShapeLinked.xlsx");
         }
         catch (Exception ex)
         {

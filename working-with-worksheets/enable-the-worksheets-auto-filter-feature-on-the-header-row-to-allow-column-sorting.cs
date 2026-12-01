@@ -1,26 +1,34 @@
-// Title: Enable AutoFilter on the header row of an Excel worksheet and save the file with Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that adds an AutoFilter to the first row of a worksheet and saves the workbook using Aspose.Cells. | Create a reusable method that detects the used columns in any worksheet and applies an AutoFilter to that header row. | Generate a snippet that loads an existing Excel file, enables column sorting via AutoFilter on the header row, and overwrites the file.
-// Common Searches: asp.net aspose.cells enable autofilter on first row c# example | c# set autofilter range dynamically based on used columns aspose.cells | how to apply column sorting filter in excel using aspose.cells c# | save workbook after adding autofilter with aspose.cells c#
-// Tags: Aspose.Cells set AutoFilter range | C# enable worksheet autofilter | Aspose.Cells column sorting with AutoFilter | save Excel workbook after applying AutoFilter | dynamic AutoFilter range based on used columns
+// Title: Enable AutoFilter on a worksheet header row with Aspose.Cells for .NET (C#)
+// Common Searches: c# asp.net how to add autofilter to first row using aspose.cells | programmatically set autofilter range for Excel sheet with Aspose.Cells | asp.net enable column sorting filter on Excel header row via Aspose.Cells | example code to apply AutoFilter to header row in a .xlsx file using C# | Aspose.Cells C# tutorial for creating Excel AutoFilter on A1:B3 range
+// Tags: Aspose.Cells enable AutoFilter | C# set AutoFilter range Excel | Aspose.Cells column sorting filter | Excel header row AutoFilter C# | Aspose.Cells workbook save with AutoFilter
 
 using Aspose.Cells;
+using System;
 
-// The program creates (or loads) a workbook, accesses the first worksheet, sets the AutoFilter range to the header row (e.g., A1:D1), and saves the workbook as an Excel file with the filter enabled.
+// This example creates a new workbook, writes sample data to cells A1:B3, defines the AutoFilter range covering the header and data rows, and saves the file as AutoFilterDemo.xlsx, demonstrating how to enable column sorting via AutoFilter on the worksheet's header row using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook (or load an existing one)
-        Workbook workbook = new Workbook(); // create
+        // Create a new workbook
+        Workbook workbook = new Workbook();
 
-        // Get the first worksheet
+        // Access the first worksheet
         Worksheet sheet = workbook.Worksheets[0];
 
-        // Enable AutoFilter on the header row.
-        // Adjust the range (e.g., "A1:D1") to match the actual header columns.
-        sheet.AutoFilter.Range = "A1:D1";
+        // Sample data (optional, demonstrates the filter)
+        sheet.Cells["A1"].PutValue("Name");
+        sheet.Cells["B1"].PutValue("Age");
+        sheet.Cells["A2"].PutValue("Alice");
+        sheet.Cells["B2"].PutValue(30);
+        sheet.Cells["A3"].PutValue("Bob");
+        sheet.Cells["B3"].PutValue(25);
 
-        // Save the workbook with the AutoFilter applied
-        workbook.Save("AutoFilterDemo.xlsx"); // save
+        // Enable AutoFilter on the header row (first row)
+        // The range should cover all columns that need filtering; here A1:B3
+        sheet.AutoFilter.Range = "A1:B3";
+
+        // Save the workbook to a file
+        workbook.Save("AutoFilterDemo.xlsx");
     }
 }

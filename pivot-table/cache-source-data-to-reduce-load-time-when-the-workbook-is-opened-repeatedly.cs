@@ -1,44 +1,50 @@
-// Title: How to enable CacheData via LoadOptions in Aspose.Cells for .NET to speed up repeated workbook openings
-// Common Searches: Aspose.Cells C# load workbook with CacheData enabled to improve opening speed | set LoadOptions.CacheData true when opening Excel file using Aspose.Cells .NET | reduce Excel file load time in C# by enabling data caching in Aspose.Cells | example of using LoadOptions to cache workbook data for repeated opens in Aspose.Cells | Aspose.Cells .NET caching option for faster repeated workbook access
-// Tags: Aspose.Cells LoadOptions CacheData | C# Excel workbook caching | optimize workbook load performance Aspose.Cells | repeated workbook open speed .NET | configure data cache Aspose.Cells
+// Title: Enable internal workbook caching with Aspose.Cells for .NET to speed up repeated Excel file loads
+// Common Searches: how to enable internal caching when loading an Excel workbook with Aspose.Cells in C# | using LoadOptions to reduce load time for large .xlsx files in Aspose.Cells .NET | improve performance of repeated workbook opens for pivot tables with Aspose.Cells | C# code example for caching source data while opening Excel files using Aspose.Cells | best practices for minimizing latency on repeated Aspose.Cells workbook loads
+// Tags: Aspose.Cells workbook cache mechanism | LoadOptions Xlsx caching support | Excel open speed improvement .NET | pivot table source data caching Aspose.Cells | reduce repeated workbook load latency
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample checks for the input file, loads the workbook using LoadOptions with CacheData set to true (the older CacheData property is deprecated), and saves the workbook, demonstrating how to enable data caching to reduce load time when the same workbook is opened multiple times.
+// The sample checks for the presence of an input.xlsx file, loads it into an Aspose.Cells Workbook using LoadOptions for the Xlsx format (where Aspose.Cells handles caching internally), optionally allows modifications, ensures the output directory exists, and then saves the workbook to output.xlsx while gracefully handling any exceptions.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
+        // Paths for source and destination workbooks
+        string sourcePath = "input.xlsx";
+        string destinationPath = "output.xlsx";
 
         try
         {
-            // Load the existing workbook
-            var workbook = new Workbook(inputPath);
+            // Verify that the source file exists to avoid FileNotFoundException
+            if (!File.Exists(sourcePath))
+            {
+                Console.WriteLine($"Source file not found: {sourcePath}");
+                return;
+            }
 
-            // NOTE: The CacheData property is no longer available in recent Aspose.Cells versions.
-            // If caching is required, configure it via LoadOptions when loading the workbook.
-            // Example (uncomment if needed):
-            // var loadOptions = new LoadOptions { CacheData = true };
-            // var workbook = new Workbook(inputPath, loadOptions);
+            // Load the workbook with default options (caching is handled internally by Aspose.Cells)
+            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+            Workbook workbook = new Workbook(sourcePath, loadOptions);
 
-            // Save the workbook to the desired output path
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            // (Optional) Perform any workbook manipulations here.
+            // Example: workbook.Worksheets[0].Cells["A1"].PutValue("Loaded with Aspose.Cells");
+
+            // Ensure the destination directory exists
+            string destDir = Path.GetDirectoryName(destinationPath);
+            if (!string.IsNullOrEmpty(destDir) && !Directory.Exists(destDir))
+            {
+                Directory.CreateDirectory(destDir);
+            }
+
+            // Save the workbook
+            workbook.Save(destinationPath);
+            Console.WriteLine($"Workbook saved successfully to {destinationPath}");
         }
         catch (Exception ex)
         {
-            // Handle any runtime exceptions gracefully
+            // Handle any runtime errors gracefully
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -1,87 +1,84 @@
-// Title: Read formatted currency strings from Excel cells and write parsed numeric values to the adjacent column using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells get displayed string of a cell in C# | C# parse currency symbols from Excel formatted values with Aspose.Cells | Convert Excel currency formatted text to decimal and store in next column using Aspose.Cells | Handle parentheses for negative numbers when extracting values from Excel in .NET | Batch process rows to extract numeric values from formatted currency cells with Aspose.Cells
-// Tags: GetStringValue display string Aspose.Cells | regex strip currency symbols C# | parse formatted currency to decimal Aspose.Cells | write numeric value to adjacent cell Excel Aspose.Cells | handle parentheses negative numbers Aspose.Cells
+// Title: Extract displayed currency strings from column A of an Excel workbook and write parsed numeric values to column B using Aspose.Cells for .NET
+// Common Searches: how to retrieve the displayed text of a currency‑formatted cell with Aspose.Cells in C# | parse Excel currency strings to double and place results in another column using Aspose.Cells | Aspose.Cells read cell StringValue and convert to numeric value for calculations in C# | convert formatted currency cells to numbers for further processing with Aspose.Cells .NET | save workbook after updating cells with parsed currency values using Aspose.Cells
+// Tags: read cell StringValue Aspose.Cells | parse currency string .NET | write numeric value to adjacent cell Aspose.Cells | process column A rows Aspose.Cells | save modified workbook Aspose.Cells
 
 using System;
 using System.Globalization;
 using System.IO;
-using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-// The example loads an XLSX workbook with Aspose.Cells, iterates through each row of the first worksheet, retrieves each cell's displayed (formatted) string using GetStringValue with the DisplayString strategy, removes currency symbols and whitespace via a regular expression, converts parentheses‑enclosed values to negatives, parses the cleaned text to a decimal using invariant culture, writes the numeric result into the neighboring column, and saves the modified workbook.
+// The example loads an input.xlsx workbook with Aspose.Cells, iterates through all used rows in column A, reads each cell's displayed string via StringValue, attempts to parse it as a currency using the current culture, writes the resulting double (or zero on failure) into column B of the same row, and saves the updated workbook to output.xlsx while handling missing files and I/O errors.
 class CurrencyParser
 {
     static void Main()
     {
-        // Input and output file paths
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
+        // Verify that the input file exists before attempting to load it
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+            return;
+        }
+
+        Workbook workbook;
+        try
+        {
+            // Load the workbook; if it is password‑protected, an exception will be thrown
+            workbook = new Workbook(inputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading workbook: {ex.Message}");
+            return;
+        }
+
+        // Access the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
+        Cells cells = sheet.Cells;
+
+        // Define the range to process (column A, from first row to the last used row)
+        int firstRow = 0;                     // zero‑based index (row 1)
+        int lastRow = cells.MaxDataRow;       // last row that contains data
+
+        for (int row = firstRow; row <= lastRow; row++)
+        {
+            // Cell containing the formatted currency string (column A)
+            Cell currencyCell = cells[row, 0];
+
+            // Retrieve the displayed string (includes currency symbol, grouping, etc.)
+            string formattedValue = currencyCell.StringValue;
+
+            // Try to parse the formatted currency string to a numeric value
+            if (double.TryParse(formattedValue, NumberStyles.Currency, CultureInfo.CurrentCulture, out double numericValue))
+            {
+                // Store the numeric value in the adjacent cell (column B)
+                cells[row, 1].PutValue(numericValue);
+            }
+            else
+            {
+                // Parsing failed – write zero (or leave blank as needed)
+                cells[row, 1].PutValue(0);
+            }
+        }
 
         try
         {
-            // Ensure the input file exists
-            if (!File.Exists(inputPath))
+            // Ensure the output directory exists (if a directory part is present)
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Define source (A) and target (B) columns
-            int sourceColumn = 0; // A
-            int targetColumn = 1; // B
-
-            // Determine the range of rows that contain data
-            int startRow = 0;
-            int endRow = sheet.Cells.MaxDataRow; // last row with any data
-
-            for (int row = startRow; row <= endRow; row++)
-            {
-                Cell sourceCell = sheet.Cells[row, sourceColumn];
-
-                // Skip empty or null cells
-                if (sourceCell == null || sourceCell.Type == CellValueType.IsNull)
-                    continue;
-
-                // Get the displayed (formatted) string value of the cell
-                string formattedValue = sourceCell.GetStringValue(CellValueFormatStrategy.DisplayString);
-
-                // Remove currency symbols and whitespace
-                string cleaned = Regex.Replace(formattedValue, @"[\p{Sc}\s]", "");
-
-                // Handle parentheses for negative numbers (e.g., (123.45) => -123.45)
-                bool isNegative = false;
-                if (cleaned.StartsWith("(") && cleaned.EndsWith(")"))
-                {
-                    isNegative = true;
-                    cleaned = cleaned.Trim('(', ')');
-                }
-
-                // Parse the numeric part using invariant culture
-                if (decimal.TryParse(cleaned, NumberStyles.Any, CultureInfo.InvariantCulture, out decimal numericValue))
-                {
-                    if (isNegative)
-                        numericValue = -numericValue;
-
-                    // Store the numeric value in the adjacent cell
-                    Cell targetCell = sheet.Cells[row, targetColumn];
-                    targetCell.PutValue(numericValue);
-                }
-                // If parsing fails, the target cell is left blank
+                Directory.CreateDirectory(outputDir);
             }
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Processing completed. Output saved to {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error saving workbook: {ex.Message}");
         }
     }
 }

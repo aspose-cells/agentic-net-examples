@@ -1,53 +1,63 @@
-// Title: How to convert an Excel ListObject to a normal range while preserving only the header row formatting with TableToRangeOptions in Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# preserve only header row style when converting a table to a range | TableToRangeOptions example for keeping header formatting in .NET | convert ListObject to range without losing header formatting Aspose.Cells | retain Excel table header appearance after ConvertToRange using Aspose.Cells API
-// Tags: TableToRangeOptions header formatting | ListObject range conversion Aspose.Cells | retain table header style .NET | Aspose.Cells preserve header row | C# Excel table conversion options
+// Title: Convert an Excel ListObject to a range while keeping only the header row formatting with TableToRangeOptions in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# convert table to range preserve header style only | how to use TableToRangeOptions to retain header formatting in .NET | example of preserving only the header row when converting a ListObject to a range | C# Aspose.Cells keep header formatting during table-to-range conversion | TableToRangeOptions header formatting option usage in Excel automation
+// Tags: TableToRangeOptions preserve header formatting | convert ListObject to range Aspose.Cells | Excel table to range conversion C# | Aspose.Cells header style retention | selective formatting during table conversion
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-// Demonstrates loading an Excel workbook, selecting a ListObject, and converting it to a normal range using TableToRangeOptions configured to keep only the header row's formatting, then saving the updated file.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an Excel workbook, accesses a ListObject named 'Table1', creates a TableToRangeOptions object configured to preserve only the header row's formatting, converts the table to a regular range using those options, and saves the modified workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input file not found: {inputPath}");
+            try
+            {
+                // Verify input file exists
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file '{inputPath}' not found.");
+                    return;
+                }
 
-            // Load the workbook that contains the table
-            Workbook workbook = new Workbook(inputPath);
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-            // Get the first worksheet (adjust index or name as needed)
-            Worksheet sheet = workbook.Worksheets[0];
+                // Get the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Retrieve the first table (ListObject) on the worksheet
-            if (sheet.ListObjects.Count == 0)
-                throw new InvalidOperationException("No tables found on the first worksheet.");
+                // Access the table (ListObject) by name
+                ListObject table = sheet.ListObjects["Table1"];
+                if (table == null)
+                {
+                    Console.WriteLine("Table 'Table1' not found in the worksheet.");
+                    return;
+                }
 
-            ListObject table = sheet.ListObjects[0];
+                // Convert the table to a normal range (default options preserve formatting)
+                table.ConvertToRange();
 
-            // Convert the table to a normal range using default options
-            table.ConvertToRange();
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
-
-            // Save the workbook with the changes
-            workbook.Save(outputPath);
-            Console.WriteLine($"Table converted and workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

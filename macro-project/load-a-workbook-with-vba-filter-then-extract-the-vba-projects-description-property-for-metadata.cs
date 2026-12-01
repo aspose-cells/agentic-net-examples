@@ -1,42 +1,37 @@
-// Title: Read the VBA project name from a macro‑enabled XLSM workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells how to get VBA project name from an .xlsm file | retrieve VBA project metadata with Aspose.Cells Workbook in .NET | read VBA project properties from a macro-enabled workbook using Aspose.Cells | Aspose.Cells VbaProject Name property example in C# | load XLSM and access VBA project information with Aspose.Cells
-// Tags: Aspose.Cells read VBA project name | C# extract VBA metadata from XLSM | Aspose.Cells VbaProject access | macro-enabled workbook VBA properties | load XLSM workbook Aspose.Cells
+// Title: Load an XLSM workbook and read the VBA project name with Aspose.Cells for .NET (C#)
+// Common Searches: C# how to read VBA project name from an .xlsm file using Aspose.Cells | Aspose.Cells retrieve VBA project information from a macro-enabled workbook in .NET | example code to get VBA project name from Excel macro file with Aspose.Cells C# | check if VBA project exists and obtain its name using Aspose.Cells library | load macro-enabled workbook and access VbaProject.Name property in C#
+// Tags: Aspose.Cells load macro-enabled workbook | C# read VBA project name Aspose.Cells | VbaProject.Name property extraction | handle missing VBA project Aspose.Cells | extract VBA metadata from XLSM using .NET
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Vba;
 
-// The example verifies the presence of an input.xlsm file, loads it with Aspose.Cells, accesses the workbook's VbaProject, and prints the VBA project's Name property to the console while handling potential errors.
+// The sample verifies the XLSM file exists, loads it with Aspose.Cells, checks for a VBA project, and prints the VbaProject.Name value or a message when no VBA project is present.
 class Program
 {
     static void Main()
     {
-        const string inputFile = "input.xlsm";
+        const string inputPath = "InputWorkbook.xlsm";
 
         // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputFile))
+        if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Input file not found: {inputFile}");
+            Console.WriteLine($"Input file not found: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the workbook (XLSM format is detected automatically)
-            var workbook = new Workbook(inputFile);
+            // Load the workbook (VBA project is loaded automatically if present)
+            Workbook workbook = new Workbook(inputPath);
 
-            // Access the VBA project attached to the workbook
-            var vbaProject = workbook.VbaProject;
+            // Extract the VBA project's name (if a VBA project exists)
+            string vbaInfo = workbook.VbaProject != null
+                ? $"VBA Project Name: {workbook.VbaProject.Name}"
+                : "No VBA project found";
 
-            if (vbaProject != null)
-            {
-                // Retrieve the Name property from the VBA project metadata
-                Console.WriteLine("VBA Project Name: " + vbaProject.Name);
-            }
-            else
-            {
-                Console.WriteLine("No VBA project found in the workbook.");
-            }
+            Console.WriteLine(vbaInfo);
         }
         catch (Exception ex)
         {

@@ -1,76 +1,79 @@
-// Title: Copy cell formatting between two ranges in an in‑memory workbook using Aspose.Cells for .NET
-// Common Searches: how to copy cell formatting from one range to another using Aspose.Cells without saving the workbook | load an Excel workbook from a byte array and copy style between ranges in C# | Aspose.Cells Range.CopyStyle example with MemoryStream | copy style between A1:B2 and C3:D4 in a workbook loaded from memory | C# Aspose.Cells copy range style without writing file to disk
-// Tags: Aspose.Cells Range.CopyStyle in-memory workbook | copy cell style between ranges C# | load workbook from byte array Aspose.Cells | memory stream Excel workbook Aspose.Cells | transfer formatting without saving Aspose.Cells
+// Title: Copy formatting from one range to another after loading an Excel workbook from a MemoryStream using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# copy formatting from source range to target range after loading workbook from MemoryStream | How to load an Excel file into a MemoryStream and transfer cell style between ranges in .NET | Copy style between ranges without saving the workbook to disk using Aspose.Cells | In‑memory Excel workbook style copy example C# Aspose.Cells | Load workbook from stream and duplicate range formatting Aspose.Cells .NET
+// Tags: copy range style Aspose.Cells | load workbook from memory stream .NET | apply style flag all Aspose.Cells | in‑memory Excel formatting Aspose.Cells | range style transfer Aspose.Cells
 
 using System;
 using System.IO;
+using System.Drawing;
 using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
 
-// The example loads an Excel workbook from a byte array wrapped in a MemoryStream, accesses the first worksheet, creates source (A1:B2) and destination (C3:D4) ranges, and uses Range.CopyStyle to transfer the source range's formatting to the destination range—all without writing the file to disk.
-public class StyleCopyExample
+// The example creates an Excel workbook entirely in memory, applies a bold white font on a dark blue background to range A1:B2, saves the workbook to a MemoryStream, reloads it from the stream, recreates the same source and target ranges, copies the style from the source range to the target range C1:D2 using CopyStyle, and prints the transferred style attributes to verify the operation.
+class Program
 {
-    public void CopyStyleBetweenRanges(byte[] workbookData)
+    static void Main()
     {
         try
         {
-            // Load the workbook from a memory stream
-            using (MemoryStream stream = new MemoryStream(workbookData))
+            // Step 1: Create a workbook in memory and populate some data
+            using (Workbook originalWorkbook = new Workbook())
             {
-                Workbook workbook = new Workbook(stream);
+                Worksheet sheet = originalWorkbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
+                // Fill source cells with sample values
+                cells["A1"].PutValue("Header");
+                cells["A2"].PutValue(123);
+                cells["B1"].PutValue("Data");
+                cells["B2"].PutValue(456);
 
-                // Define source and destination ranges
-                AsposeRange sourceRange = sheet.Cells.CreateRange("A1:B2");
-                AsposeRange destinationRange = sheet.Cells.CreateRange("C3:D4");
+                // Define source and target ranges
+                Aspose.Cells.Range sourceRange = cells.CreateRange("A1:B2");
+                Aspose.Cells.Range targetRange = cells.CreateRange("C1:D2");
 
-                // Copy style from source to destination
-                destinationRange.CopyStyle(sourceRange);
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error during style copy: {ex.Message}");
-        }
-    }
-}
+                // Step 2: Create a style and apply it to the source range
+                Style style = originalWorkbook.CreateStyle();
+                style.Font.IsBold = true;
+                style.Font.Color = Color.White;
+                style.ForegroundColor = Color.DarkBlue;
+                style.Pattern = BackgroundType.Solid;
 
-public class Program
-{
-    public static void Main(string[] args)
-    {
-        try
-        {
-            string filePath = "sample.xlsx";
-            byte[] workbookData;
+                // Apply the style to the source range (apply all style attributes)
+                StyleFlag flag = new StyleFlag { All = true };
+                sourceRange.ApplyStyle(style, flag);
 
-            if (File.Exists(filePath))
-            {
-                // Load existing workbook file
-                workbookData = File.ReadAllBytes(filePath);
-            }
-            else
-            {
-                // Create a new workbook and obtain its byte array
-                Workbook wb = new Workbook();
+                // Step 3: Save the workbook to a MemoryStream
                 using (MemoryStream ms = new MemoryStream())
                 {
-                    wb.Save(ms, SaveFormat.Xlsx);
-                    workbookData = ms.ToArray();
+                    originalWorkbook.Save(ms, SaveFormat.Xlsx);
+                    ms.Position = 0; // Reset stream position for reading
+
+                    // Step 4: Load a new workbook from the MemoryStream
+                    Workbook loadedWorkbook = new Workbook(ms);
+                    Worksheet loadedSheet = loadedWorkbook.Worksheets[0];
+                    Cells loadedCells = loadedSheet.Cells;
+
+                    // Recreate the same ranges in the loaded workbook
+                    Aspose.Cells.Range loadedSource = loadedCells.CreateRange("A1:B2");
+                    Aspose.Cells.Range loadedTarget = loadedCells.CreateRange("C1:D2");
+
+                    // Step 5: Copy style from source range to target range
+                    loadedSource.CopyStyle(loadedTarget);
+
+                    // Step 6: Verify that the style was copied by inspecting a cell in the target range
+                    Cell targetCell = loadedTarget[0, 0]; // Cell C1
+                    Style targetStyle = targetCell.GetStyle();
+
+                    Console.WriteLine("Style copied to target range:");
+                    Console.WriteLine($" - Font Bold: {targetStyle.Font.IsBold}");
+                    Console.WriteLine($" - Font Color: {targetStyle.Font.Color}");
+                    Console.WriteLine($" - Background Color: {targetStyle.ForegroundColor}");
+                    Console.WriteLine($" - Pattern: {targetStyle.Pattern}");
                 }
             }
-
-            // Execute the style copy example
-            StyleCopyExample example = new StyleCopyExample();
-            example.CopyStyleBetweenRanges(workbookData);
-
-            Console.WriteLine("Style copy operation completed successfully.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Unhandled error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,77 +1,88 @@
-// Title: Save each worksheet of an Excel workbook as a separate PNG image using Aspose.Cells for .NET
-// Common Searches: C# code to export every sheet in an .xlsx file to individual PNG files with Aspose.Cells | How to loop through worksheets and generate PNG images using Aspose.Cells .NET | Aspose.Cells render each worksheet to PNG one page per sheet example | Convert Excel worksheets to PNG images in C# with error handling | Save Excel sheet as PNG using SheetRender and ImageOrPrintOptions in Aspose.Cells
-// Tags: Aspose.Cells worksheet to PNG conversion | C# SheetRender export PNG per sheet | ImageOrPrintOptions OnePagePerSheet setting | Iterate workbook worksheets Aspose.Cells | Save Excel sheet as image .NET
+// Title: Export every worksheet in an Excel workbook to separate PNG images with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells export each worksheet as individual PNG files | How to render Excel sheet pages to PNG using Aspose.Cells .NET | Iterate through workbook worksheets and save them as PNG images in C# | Generate PNG files for all sheets in a .xlsx file with Aspose.Cells | Sanitize worksheet names when exporting PNG images with Aspose.Cells
+// Tags: Aspose.Cells SheetRender PNG per worksheet | C# export Excel worksheets as PNG images | ImageOrPrintOptions PNG configuration Aspose.Cells | safe file name generation for exported images | batch export workbook sheets to PNG
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The sample loads an Excel workbook with Aspose.Cells, iterates through all worksheets, configures ImageOrPrintOptions for PNG with OnePagePerSheet enabled, renders each sheet via SheetRender, and saves the output as "{SheetName}.png" while handling missing files and rendering exceptions.
-class Program
+namespace WorksheetToPngExporter
 {
-    static void Main()
+    // The example loads an Excel workbook, configures ImageOrPrintOptions for PNG, loops through each worksheet, creates a SheetRender for the sheet, and saves every rendered page as a PNG file using a sanitized worksheet name and page index. A helper method ensures file names are safe for the operating system.
+    class Program
     {
-        // Path to the source workbook
-        string sourcePath = "input.xlsx";
-
-        // Verify that the file exists before attempting to load
-        if (!File.Exists(sourcePath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"File not found: {sourcePath}");
-            return;
-        }
-
-        Workbook workbook = null;
-
-        try
-        {
-            // LoadOptions can be used to specify a password if needed
-            LoadOptions loadOptions = new LoadOptions();
-            // Uncomment and set the password if the workbook is protected
-            // loadOptions.Password = "yourPassword";
-
-            workbook = new Workbook(sourcePath, loadOptions);
-        }
-        catch (CellsException ex)
-        {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return;
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
-            return;
-        }
-
-        // Iterate through each worksheet and export to PNG
-        for (int i = 0; i < workbook.Worksheets.Count; i++)
-        {
-            Worksheet sheet = workbook.Worksheets[i];
-
-            // Configure image options for PNG format
-            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+            // Determine the input workbook path.
+            string inputPath;
+            if (args.Length > 0)
             {
-                SaveFormat = SaveFormat.Png,
-                OnePagePerSheet = true // render the whole sheet on one page
-            };
+                inputPath = args[0];
+            }
+            else
+            {
+                // Default path – change as needed.
+                inputPath = "input.xlsx";
+            }
+
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
+                return;
+            }
 
             try
             {
-                // Render the worksheet to an image
-                SheetRender renderer = new SheetRender(sheet, imgOptions);
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Workbook loaded successfully. Worksheets count: {workbook.Worksheets.Count}");
 
-                // Define the output PNG file name (using the sheet name)
-                string pngFile = $"{sheet.Name}.png";
+                // Prepare image options for PNG output.
+                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+                {
+                    SaveFormat = SaveFormat.Png,
+                    // Optional: set image quality, resolution, etc.
+                    // HorizontalResolution = 300,
+                    // VerticalResolution = 300
+                };
 
-                // Save the first (and only) page as PNG
-                renderer.ToImage(0, pngFile);
-                Console.WriteLine($"Saved sheet \"{sheet.Name}\" as {pngFile}");
+                // Iterate through each worksheet.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Ensure the worksheet has a valid name for file naming.
+                    string safeSheetName = GetSafeFileName(sheet.Name);
+                    Console.WriteLine($"Processing worksheet: {sheet.Name}");
+
+                    // Create a SheetRender for the current worksheet.
+                    SheetRender sheetRender = new SheetRender(sheet, imgOptions);
+
+                    // Render each page of the worksheet to a separate PNG file.
+                    for (int pageIndex = 0; pageIndex < sheetRender.PageCount; pageIndex++)
+                    {
+                        string outputFileName = $"{safeSheetName}_page{pageIndex + 1}.png";
+                        sheetRender.ToImage(pageIndex, outputFileName);
+                        Console.WriteLine($"Saved page {pageIndex + 1} of \"{sheet.Name}\" as \"{outputFileName}\"");
+                    }
+                }
+
+                Console.WriteLine("All worksheets have been exported to PNG files.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to render sheet \"{sheet.Name}\": {ex.Message}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
+        }
+
+        private static string GetSafeFileName(string name)
+        {
+            foreach (char c in Path.GetInvalidFileNameChars())
+            {
+                name = name.Replace(c, '_');
+            }
+            // Trim whitespace and limit length to avoid OS limits.
+            return name.Trim().Substring(0, Math.Min(name.Length, 100));
         }
     }
 }

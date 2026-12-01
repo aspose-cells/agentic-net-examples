@@ -1,66 +1,111 @@
-// Title: Signing an Excel workbook with a Windows store certificate by subject name using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells sign .xlsx using certificate from CurrentUser\My store by subject name | Load X509Certificate2 by subject name and add to workbook SignatureCollection in Aspose.Cells | How to digitally sign an Excel file with a code signing certificate stored in Windows certificate store using Aspose.Cells | Aspose.Cells workbook digital signature example with X509FindType.FindBySubjectName | Save signed Excel workbook after adding X509Certificate2 in Aspose.Cells .NET
-// Tags: Aspose.Cells workbook digital signature | X509Certificate2 FindBySubjectName C# | Windows CurrentUser My store certificate retrieval | SignatureCollection add X509Certificate2 | C# sign Excel file Aspose.Cells
+// Title: Digitally sign an .xlsx or .xlsm workbook using a Windows certificate selected by subject name with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells add digital signature to an Excel workbook using a certificate from the CurrentUser store by subject | How to locate an X509Certificate2 by partial subject name and sign a .xlsx file with Aspose.Cells | Apply a Windows code‑signing certificate to a macro‑enabled .xlsm workbook using Aspose.Cells API | Aspose.Cells workbook.AddDigitalSignature example with certificate retrieved from Windows store | Sign Excel files with a Windows certificate in .NET without exporting the certificate to a file
+// Tags: Aspose.Cells digital signature API | sign xlsx workbook with X509Certificate2 | retrieve certificate from CurrentUser My store by subject | C# add digital signature to Excel file using Aspose.Cells | code signing certificate Windows store Excel
 
 using System;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography.X509Certificates;
 using Aspose.Cells;
+using Aspose.Cells.DigitalSignatures;
 
-// The sample loads an existing .xlsx file, opens the CurrentUser\My certificate store, finds a certificate matching a given subject name, retrieves the first X509Certificate2, and (when the SignatureCollection API is available) adds the certificate to the workbook's SignatureCollection before saving the signed workbook, with error handling for missing files or certificates.
-class WorkbookSigner
+namespace AsposeCellsDigitalSignatureDemo
 {
-    static void Main()
+    // The sample loads an OOXML workbook (.xlsx or .xlsm), searches the CurrentUser Personal certificate store for the first X509Certificate2 whose subject contains a specified string and has a private key, creates a DigitalSignature with that certificate, adds it to the workbook via Aspose.Cells' AddDigitalSignature method, and saves the signed workbook to the designated output path.
+    class Program
     {
-        // Paths for input and output workbooks
-        string inputPath = "input.xlsx";
-        string outputPath = "signed.xlsx";
-
-        // Subject name of the certificate to use for signing
-        string certificateSubjectName = "YourCertificateSubjectName";
-
-        try
+        /// <param name="args">
+        /// args[0] - Path to the input workbook (must be an OOXML format such as .xlsx or .xlsm).<br/>
+        /// args[1] - Path where the signed workbook will be saved.<br/>
+        /// args[2] - Subject name (or part of it) of the certificate to use for signing.
+        /// </param>
+        static void Main(string[] args)
         {
-            // Verify that the input file exists
+            if (args.Length < 3)
+            {
+                Console.WriteLine("Usage: AsposeCellsDigitalSignatureDemo <inputWorkbook> <outputWorkbook> <certificateSubject>");
+                return;
+            }
+
+            string inputPath = args[0];
+            string outputPath = args[1];
+            string certSubjectSearch = args[2];
+
             if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input file not found: {inputPath}");
+            {
+                Console.WriteLine($"Error: Input file '{inputPath}' does not exist.");
+                return;
+            }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook '{inputPath}' successfully.");
 
-            // Open the Windows certificate store (CurrentUser\My)
-            X509Store store = new X509Store(StoreName.My, StoreLocation.CurrentUser);
-            store.Open(OpenFlags.ReadOnly);
+                // Locate the certificate in the CurrentUser's Personal store
+                X509Certificate2 signingCertificate = FindCertificateBySubject(certSubjectSearch);
+                if (signingCertificate == null)
+                {
+                    Console.WriteLine($"Error: No certificate with subject containing \"{certSubjectSearch}\" and a private key was found in the CurrentUser\\My store.");
+                    return;
+                }
 
-            // Find the certificate by subject name
-            X509Certificate2Collection foundCertificates = store.Certificates.Find(
-                X509FindType.FindBySubjectName,
-                certificateSubjectName,
-                validOnly: false);
+                Console.WriteLine($"Certificate found: Subject=\"{signingCertificate.Subject}\", Thumbprint={signingCertificate.Thumbprint}");
 
-            if (foundCertificates.Count == 0)
-                throw new Exception($"Certificate with subject name '{certificateSubjectName}' not found in the store.");
+                // Create a digital signature object
+                DigitalSignature digitalSignature = new DigitalSignature(
+                    signingCertificate,
+                    "Signed by Aspose.Cells demo",
+                    DateTime.UtcNow);
 
-            // Use the first matching certificate
-            X509Certificate2 signingCertificate = foundCertificates[0];
+                // Add the signature to a collection (required by the API)
+                DigitalSignatureCollection signatureCollection = new DigitalSignatureCollection();
+                signatureCollection.Add(digitalSignature);
 
-            // Close the store (no longer needed)
-            store.Close();
+                // Apply the digital signature to the workbook
+                workbook.AddDigitalSignature(signatureCollection);
+                Console.WriteLine("Digital signature added to the workbook.");
 
-            // NOTE: The digital signature API (SignatureCollection) is available in newer versions of Aspose.Cells.
-            // If the current version does not support it, the workbook can be saved without a signature.
-            // Uncomment the following lines when using a version that includes SignatureCollection.
-
-            // workbook.SignatureCollection.Add("", signingCertificate, "Signed by Aspose.Cells");
-
-            // Save the (potentially signed) workbook
-            workbook.Save(outputPath);
-
-            Console.WriteLine($"Workbook processed successfully and saved to '{outputPath}'.");
+                // Save the signed workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Signed workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Searches the CurrentUser\My (Personal) certificate store for a certificate whose
+        /// subject contains the specified text (case‑insensitive) and that has an associated private key.
+        /// </summary>
+        /// <param name="subjectPart">Partial subject name to search for.</param>
+        /// <returns>The first matching X509Certificate2, or null if none found.</returns>
+        private static X509Certificate2 FindCertificateBySubject(string subjectPart)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            if (string.IsNullOrWhiteSpace(subjectPart))
+                return null;
+
+            X509Store store = new X509Store(StoreName.My, StoreLocation.CurrentUser);
+            try
+            {
+                store.Open(OpenFlags.ReadOnly);
+                // Use LINQ to find the first certificate that matches the criteria
+                var cert = store.Certificates
+                    .Cast<X509Certificate2>()
+                    .FirstOrDefault(c =>
+                        c.HasPrivateKey &&
+                        c.Subject.IndexOf(subjectPart, StringComparison.OrdinalIgnoreCase) >= 0);
+                return cert;
+            }
+            finally
+            {
+                store.Close();
+            }
         }
     }
 }

@@ -1,81 +1,84 @@
-// Title: C# example to read connection string, command text, command type, and refresh interval of an Excel query table using Aspose.Cells
-// Common Searches: how to read the connection string of a query table in an Excel workbook with Aspose.Cells C# | sample code for obtaining command text and command type from an Excel query table using Aspose.Cells .NET | retrieve refresh interval of a query table programmatically via Aspose.Cells | using reflection to safely access query table properties in Aspose.Cells for .NET | Aspose.Cells example to list query table metadata from a worksheet
-// Tags: Aspose.Cells query table metadata extraction | C# retrieve query table connection string | Aspose.Cells get query table command type | Excel query table refresh interval access | reflection based property reading Aspose.Cells
+// Title: How to read query table properties (name, source data, destination cell, refresh period, refresh on load) from an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# get query table source data and destination cell from workbook | Read refresh period of Excel query tables with Aspose.Cells .NET API | Enumerate all query tables in a worksheet and display their metadata using Aspose.Cells | C# retrieve query table name and refresh on load flag from Excel file with Aspose.Cells | How to safely access query table properties that may not exist in older Aspose.Cells versions
+// Tags: Aspose.Cells query table metadata extraction | C# read Excel query table properties | retrieve query table refresh interval Aspose.Cells | list query tables in worksheet Aspose.Cells | dynamic property handling Aspose.Cells objects
 
 using System;
 using System.IO;
-using System.Reflection;
 using Aspose.Cells;
-using Aspose.Cells.Tables;
 
-// The sample loads an Excel workbook with Aspose.Cells, checks for a query table on the first worksheet, and uses reflection to obtain the Connection/ConnectionString, Command/CommandText, CommandType, and RefreshInterval properties of the first QueryTable, printing the values to the console.
+// The example loads an existing Excel workbook, accesses the first worksheet, obtains its QueryTableCollection, and iterates through each QueryTable. Using a generic dynamic helper it safely reads properties such as Name, DestinationCell, SourceData, RefreshPeriod, and RefreshOnLoad, then prints the values to the console while handling missing properties and exceptions.
 class QueryTableMetadataReader
 {
     static void Main()
     {
+        // Path to the input workbook
+        string workbookPath = "InputWorkbook.xlsx";
+
+        // Verify that the file exists to avoid FileNotFoundException
+        if (!File.Exists(workbookPath))
+        {
+            Console.WriteLine($"Error: The file \"{workbookPath}\" was not found.");
+            return;
+        }
+
         try
         {
-            // Path to the workbook
-            string filePath = "Sample.xlsx";
-
-            // Verify that the file exists to avoid FileNotFoundException
-            if (!File.Exists(filePath))
-            {
-                Console.WriteLine($"File not found: {filePath}");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(filePath);
+            // Load the existing workbook
+            Workbook workbook = new Workbook(workbookPath);
 
             // Access the first worksheet (adjust index if needed)
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Ensure the worksheet contains at least one query table
-            if (sheet.QueryTables.Count == 0)
+            // Get the collection of query tables in the worksheet
+            QueryTableCollection queryTables = sheet.QueryTables;
+
+            // Iterate through each query table and read its metadata
+            foreach (QueryTable qt in queryTables)
             {
-                Console.WriteLine("No query tables found in the worksheet.");
-                return;
+                // Use dynamic to safely access properties that may differ between versions
+                dynamic dynQt = qt;
+
+                string name = GetProperty(dynQt, "Name", "N/A");
+                string destination = GetProperty(dynQt, "DestinationCell", "N/A");
+                string sourceData = GetProperty(dynQt, "SourceData", "N/A");
+                int refreshPeriod = GetProperty(dynQt, "RefreshPeriod", 0);
+                bool refreshOnLoad = GetProperty(dynQt, "RefreshOnLoad", false);
+
+                // Output the metadata
+                Console.WriteLine($"Query Table Name: {name}");
+                Console.WriteLine($"Destination Cell: {destination}");
+                Console.WriteLine($"Source Data: {sourceData}");
+                Console.WriteLine($"Refresh Period (minutes): {refreshPeriod}");
+                Console.WriteLine($"Refresh On Load: {refreshOnLoad}");
+                Console.WriteLine(new string('-', 40));
             }
-
-            // Get the first query table
-            QueryTable queryTable = sheet.QueryTables[0];
-
-            // Retrieve metadata using reflection to handle possible API variations
-            string connection = GetPropertyValue(queryTable, "Connection") ??
-                                GetPropertyValue(queryTable, "ConnectionString") ??
-                                "N/A";
-
-            string command = GetPropertyValue(queryTable, "Command") ??
-                             GetPropertyValue(queryTable, "CommandText") ??
-                             "N/A";
-
-            string commandType = GetPropertyValue(queryTable, "CommandType") ?? "N/A";
-
-            string refreshInterval = GetPropertyValue(queryTable, "RefreshInterval") ?? "N/A";
-
-            // Output the metadata
-            Console.WriteLine("Query Table Metadata:");
-            Console.WriteLine($"Connection String : {connection}");
-            Console.WriteLine($"Command           : {command}");
-            Console.WriteLine($"Command Type      : {commandType}");
-            Console.WriteLine($"Refresh Interval  : {refreshInterval} minutes");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Catch any unexpected errors during processing
+            Console.WriteLine("An error occurred while reading the workbook:");
+            Console.WriteLine(ex.Message);
         }
     }
 
-    // Helper method to safely obtain property values via reflection
-    private static string GetPropertyValue(object obj, string propertyName)
+    // Generic helper to retrieve a property value safely; returns defaultValue if unavailable
+    private static T GetProperty<T>(dynamic obj, string propertyName, T defaultValue)
     {
-        PropertyInfo propInfo = obj.GetType().GetProperty(propertyName, BindingFlags.Public | BindingFlags.Instance);
-        if (propInfo != null)
+        try
         {
-            object value = propInfo.GetValue(obj);
-            return value?.ToString();
+            var value = ((object)obj).GetType().GetProperty(propertyName)?.GetValue(obj, null);
+            if (value is T typedValue)
+                return typedValue;
+
+            // Attempt conversion for common types (e.g., CellArea to string)
+            if (typeof(T) == typeof(string) && value != null)
+                return (T)(object)value.ToString();
+
+            return defaultValue;
         }
-        return null;
+        catch
+        {
+            return defaultValue;
+        }
     }
 }

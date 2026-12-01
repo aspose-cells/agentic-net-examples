@@ -1,60 +1,74 @@
-// Title: C# – Load worksheets at indexes 0 and 2 with Aspose.Cells LoadOptions and export each to a separate PDF file
-// Common Searches: Aspose.Cells load only selected worksheets by index and convert to PDF in C# | How to export specific Excel sheets (e.g., sheet 0 and sheet 2) to PDF using Aspose.Cells .NET | C# copy a single worksheet to a new workbook and save as PDF with Aspose.Cells | LoadOptions for selective sheet loading from an XLSX file and PDF conversion in .NET
-// Tags: load specific worksheet indexes Aspose.Cells | export worksheet to PDF C# | copy worksheet to new workbook Aspose.Cells | selective sheet loading LoadOptions | single-sheet PDF conversion Aspose.Cells
+// Title: Export only worksheets 0 and 2 from an Excel workbook to separate PDF files using Aspose.Cells for .NET
+// Common Searches: C# how to save selected Excel worksheets as individual PDF files with Aspose.Cells | Aspose.Cells export specific sheet indexes to PDF in .NET | Create temporary workbook with one sheet and convert to PDF using Aspose.Cells | Load only certain worksheets from Excel and generate separate PDFs using Aspose.Cells | Aspose.Cells PDFSaveOptions OnePagePerSheet example C#
+// Tags: export worksheet by index to PDF Aspose.Cells | OnePagePerSheet PDFSaveOptions usage | add copy of worksheet to temporary workbook | validate sheet index range Aspose.Cells | C# generate individual PDF files from Excel sheets
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example verifies that the source XLSX file exists, loads it with LoadOptions (Xlsx format), iterates over the worksheet indexes 0 and 2, creates a new workbook containing only the selected sheet, and saves each workbook as a separate PDF (Sheet0.pdf, Sheet2.pdf). It includes range checks for sheet indexes and exception handling.
+// The C# program verifies the source Excel file, loads it with Aspose.Cells, selects worksheets at indexes 0 and 2, copies each into a temporary workbook, configures PdfSaveOptions with OnePagePerSheet enabled, and saves each sheet as a separate PDF (Sheet0.pdf, Sheet2.pdf). It includes index range checks and exception handling for robust execution.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputFile = "input.xlsx";
+            // Path to the source Excel file
+            const string inputPath = "input.xlsx";
 
             // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputFile))
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputFile}' was not found.");
+                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
                 return;
             }
 
-            // Load the workbook with LoadOptions (specify the format if needed)
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
-            Workbook sourceWorkbook = new Workbook(inputFile, loadOptions);
+            // Load the entire workbook (no custom filter needed)
+            Workbook workbook = new Workbook(inputPath);
 
-            // Indexes of worksheets to export
-            int[] sheetIndexes = { 0, 2 };
+            // Define which worksheet indexes should be exported to PDF
+            int[] targetSheets = new int[] { 0, 2 };
 
-            foreach (int index in sheetIndexes)
+            foreach (int sheetIndex in targetSheets)
             {
-                // Ensure the index is within the range of worksheets
-                if (index < 0 || index >= sourceWorkbook.Worksheets.Count)
+                // Ensure the requested sheet index is within the workbook range
+                if (sheetIndex < 0 || sheetIndex >= workbook.Worksheets.Count)
                 {
-                    Console.WriteLine($"Warning: Sheet index {index} is out of range. Skipping.");
+                    Console.WriteLine($"Warning: Sheet index {sheetIndex} is out of range.");
                     continue;
                 }
 
-                // Create a new workbook that will contain only the selected sheet
-                Workbook singleSheetWorkbook = new Workbook();
-                // Remove the default empty sheet
-                singleSheetWorkbook.Worksheets.Clear();
+                try
+                {
+                    string pdfFileName = $"Sheet{sheetIndex}.pdf";
 
-                // Copy the desired sheet from the source workbook by name
-                string sheetName = sourceWorkbook.Worksheets[index].Name;
-                singleSheetWorkbook.Worksheets.AddCopy(sheetName);
+                    // Create a temporary workbook containing only the selected sheet
+                    Workbook tempWb = new Workbook();
+                    tempWb.Worksheets.Clear();
 
-                // Export the single-sheet workbook to a PDF file
-                string pdfFileName = $"Sheet{index}.pdf";
-                singleSheetWorkbook.Save(pdfFileName, SaveFormat.Pdf);
-                Console.WriteLine($"Saved '{pdfFileName}'.");
+                    // Add a copy of the selected worksheet by name (correct overload)
+                    string sheetName = workbook.Worksheets[sheetIndex].Name;
+                    tempWb.Worksheets.AddCopy(sheetName);
+
+                    // Configure PDF save options
+                    PdfSaveOptions pdfOptions = new PdfSaveOptions
+                    {
+                        OnePagePerSheet = true
+                    };
+
+                    // Save the selected worksheet as a PDF
+                    tempWb.Save(pdfFileName, pdfOptions);
+                    Console.WriteLine($"Saved sheet {sheetIndex} to '{pdfFileName}'.");
+                }
+                catch (Exception exSheet)
+                {
+                    Console.WriteLine($"Failed to save sheet {sheetIndex}: {exSheet.Message}");
+                }
             }
         }
         catch (Exception ex)
         {
+            // Catch any unexpected errors and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

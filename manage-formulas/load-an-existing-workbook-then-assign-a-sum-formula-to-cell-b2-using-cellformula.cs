@@ -1,75 +1,28 @@
-// Title: Load an existing Excel workbook and set a SUM formula in cell B2 using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells load existing workbook and add SUM formula to B2 | set =SUM(A1:A10) formula in cell B2 with Aspose.Cells .NET | apply Cell.Formula to a cell after opening an Excel file using Aspose.Cells C# | create workbook with sample data when input.xlsx is missing Aspose.Cells example | handle password‑protected workbook while assigning formulas with Aspose.Cells
-// Tags: load workbook with Aspose.Cells C# | assign SUM formula using Cell.Formula | programmatically write Excel formula Aspose.Cells | create workbook when file not found Aspose.Cells | handle password protected workbook Aspose.Cells
+// Title: Assign a SUM(A2:A10) formula to cell B2 in an existing Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to add a SUM formula to cell B2 after opening an Excel file with Aspose.Cells | How to set a formula for a specific cell in an existing workbook using Aspose.Cells .NET | Aspose.Cells example for writing =SUM(A2:A10) into B2 of a loaded workbook | Saving changes after inserting a formula into an Excel worksheet with Aspose.Cells C# | Update existing Excel file by assigning a SUM range formula to a cell using Aspose.Cells
+// Tags: assign SUM formula to cell Aspose.Cells | write cell formula Excel C# | modify existing workbook formula Aspose.Cells | load workbook and set cell formula .NET | save workbook after adding formula Aspose
 
-using System;
-using System.IO;
 using Aspose.Cells;
+using System;
 
-// The example opens "input.xlsx" with Aspose.Cells; if the file does not exist it creates a new workbook and fills cells A1‑A10 with values 1‑10. It then retrieves the first worksheet, assigns the formula "=SUM(A1:A10)" to cell B2 via the Cell.Formula property, and saves the result as "output.xlsx". The code includes handling for password‑protected workbooks and generic exceptions.
+// Loads an existing Excel workbook, assigns the formula =SUM(A2:A10) to cell B2 on the first worksheet using Aspose.Cells for .NET, and saves the updated file.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        // Load an existing workbook from file
+        Workbook workbook = new Workbook("input.xlsx");
 
-        Workbook workbook = null;
+        // Get the first worksheet (index 0)
+        Worksheet worksheet = workbook.Worksheets[0];
 
-        try
-        {
-            if (File.Exists(inputPath))
-            {
-                // Load existing workbook (no password)
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                // Create a new workbook if the input file is missing
-                workbook = new Workbook();
-                Worksheet ws = workbook.Worksheets[0];
-                // Populate A1:A10 with sample values
-                for (int i = 0; i < 10; i++)
-                {
-                    ws.Cells[i, 0].PutValue(i + 1);
-                }
-            }
-        }
-        catch (CellsException ex)
-        {
-            // Handle password‑protected workbook or other Cells exceptions
-            if (ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                Console.WriteLine("The workbook is password protected and cannot be opened without a password.");
-            }
-            else
-            {
-                Console.WriteLine($"Cells error loading workbook: {ex.Message}");
-            }
-            return;
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return;
-        }
+        // Access cell B2
+        Cell targetCell = worksheet.Cells["B2"];
 
-        try
-        {
-            // Get the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+        // Assign a SUM formula to B2 (example: sum of A2 through A10)
+        targetCell.Formula = "=SUM(A2:A10)";
 
-            // Assign a SUM formula to cell B2
-            Cell targetCell = worksheet.Cells["B2"];
-            targetCell.Formula = "=SUM(A1:A10)";
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error processing workbook: {ex.Message}");
-        }
+        // Save the modified workbook
+        workbook.Save("output.xlsx");
     }
 }

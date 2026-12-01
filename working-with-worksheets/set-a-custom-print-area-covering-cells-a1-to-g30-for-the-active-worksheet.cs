@@ -1,25 +1,24 @@
-// Title: Set a custom print area (A1:G30) on the active worksheet using Aspose.Cells for C#
-// AI Prompts: Generate C# code that creates a workbook, selects the first worksheet, and assigns the printable range A1:G30 using the worksheet settings API, then saves the file. | Show how to use Aspose.Cells to define a custom printable region for a worksheet and persist the workbook. | Provide a concise example that demonstrates configuring the worksheet's print configuration to limit printing to cells A1 through G30 in C#.
-// Common Searches: Aspose.Cells C# how to set print area for a worksheet | example code to define print range A1 to G30 in Aspose.Cells | C# Aspose.Cells set PageSetup.PrintArea property and save workbook | programmatically set Excel print area using Aspose.Cells library | set custom print area for first worksheet Aspose.Cells C#
-// Tags: Aspose.Cells PageSetup.PrintArea | C# set worksheet printable range | Aspose.Cells export workbook with custom print region | Excel printable area configuration using Aspose.Cells | define custom print range in C# Aspose.Cells
+// Title: Set a custom print area (A1:G30) on the active worksheet with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set print area for specific cell range | how to define custom print area A1:G30 in a .NET workbook | C# Aspose.Cells PageSetup PrintArea example code | set active worksheet print range using Aspose.Cells API | configure Excel print area programmatically with Aspose.Cells
+// Tags: Aspose.Cells worksheet print area configuration | C# PageSetup PrintArea usage | custom Excel print range A1:G30 in .NET | active worksheet print settings Aspose.Cells | save workbook after print area setup | Aspose.Cells API for print area definition
 
 using Aspose.Cells;
 
-// // This program creates a new workbook, accesses the first worksheet, sets its printable range to A1:G30, and saves the file as output.xlsx.
+// The example creates a new Workbook, accesses the first (active) worksheet, assigns the PageSetup.PrintArea property to "A1:G30" to establish a custom print area, and then saves the workbook as output.xlsx.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook (or load an existing one)
+        // Create a new workbook
         Workbook workbook = new Workbook();
 
         // Get the active worksheet (first worksheet by default)
-        Worksheet worksheet = workbook.Worksheets[0];
+        Worksheet sheet = workbook.Worksheets[0];
 
-        // Set a custom print area covering cells A1 to G30
-        worksheet.PageSetup.PrintArea = "A1:G30";
+        // Set the custom print area to cover cells A1 through G30
+        sheet.PageSetup.PrintArea = "A1:G30";
 
-        // Save the workbook to a file
+        // Save the workbook to verify the setting (optional)
         workbook.Save("output.xlsx");
     }
 }

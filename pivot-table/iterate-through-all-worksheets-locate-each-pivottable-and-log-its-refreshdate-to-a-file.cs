@@ -1,63 +1,58 @@
-// Title: How to log each PivotTable's RefreshDate from all worksheets in an Excel workbook using Aspose.Cells for .NET
-// AI Prompts: Create a C# console program that opens an .xlsx file with Aspose.Cells, iterates over every worksheet, reads the RefreshDate of each PivotTable, and writes a line with the sheet name, pivot name, and date to a text log. | Generate .NET code that verifies a workbook exists, enumerates all PivotTables, formats the nullable RefreshDate as ISO‑8601 or "N/A", and saves the results to a report file.
-// Common Searches: asp.net retrieve pivot table refresh date using Aspose.Cells | c# write pivot table refresh timestamps to a log file | enumerate all pivot tables in an Excel workbook with Aspose.Cells .NET | how to export pivot table metadata from Excel using Aspose.Cells | handle nullable RefreshDate property of PivotTable in C#
-// Tags: Aspose.Cells extract pivot refresh date | C# enumerate pivot tables in workbook | log pivot metadata to text file | Aspose.Cells iterate worksheets | handle nullable RefreshDate in Aspose.Cells
+// Title: C# – Log the RefreshDate of Each PivotTable in All Worksheets to a Text File with Aspose.Cells
+// Common Searches: how to write pivot table refresh dates to a log file using Aspose.Cells C# | Aspose.Cells iterate all worksheets and export pivot RefreshDate | C# code to retrieve and save PivotTable RefreshDate from an Excel workbook | log pivot table last refreshed timestamp for each sheet with Aspose.Cells | extract pivot refresh metadata from multiple worksheets in .NET
+// Tags: Aspose.Cells pivot table RefreshDate extraction | log pivot metadata to text file C# | iterate worksheets to access PivotTables .NET | export pivot refresh timestamps using Aspose.Cells | C# write Excel pivot information to log
 
-using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
+using System;
+using System.IO;
 
-// The example loads 'input.xlsx' with Aspose.Cells, checks the file's existence, loops through each worksheet and its PivotTables, reads the nullable RefreshDate, formats it as ISO‑8601 or "N/A", and writes a line containing the worksheet name, pivot name, and refresh date to 'PivotRefreshLog.txt', with basic exception handling.
-class PivotTableRefreshLogger
+// The example loads an Excel workbook with Aspose.Cells, loops through every worksheet and each PivotTable it contains, reads the PivotTable's RefreshDate (or marks it as "Never" when unavailable), and writes the worksheet name, pivot name, and refresh date to a specified text log file.
+class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string logPath = "PivotRefreshLog.txt";
+
         try
         {
-            // Path to the input workbook
-            string workbookPath = "input.xlsx";
-
-            // Verify that the workbook file exists to avoid FileNotFoundException
-            if (!File.Exists(workbookPath))
+            // Verify that the input workbook exists
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Workbook file not found at '{workbookPath}'.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
             // Load the workbook
-            Workbook workbook = new Workbook(workbookPath);
+            Workbook workbook = new Workbook(inputPath);
 
-            // Path to the log file
-            string logFilePath = "PivotRefreshLog.txt";
-
-            // Write pivot table refresh information to the log file
-            using (StreamWriter writer = new StreamWriter(logFilePath, false))
+            // Create or overwrite the log file
+            using (StreamWriter writer = new StreamWriter(logPath, false))
             {
+                // Iterate through all worksheets
                 foreach (Worksheet sheet in workbook.Worksheets)
                 {
+                    // Iterate through all pivot tables on the worksheet
                     foreach (PivotTable pivot in sheet.PivotTables)
                     {
-                        // Retrieve the RefreshDate (nullable DateTime)
-                        DateTime? refreshDate = pivot.RefreshDate;
+                        // Determine refresh information
+                        string refreshInfo = pivot.RefreshDate != DateTime.MinValue
+                            ? pivot.RefreshDate.ToString("o") // ISO 8601 format
+                            : "Never";
 
-                        // Format the date or indicate N/A
-                        string dateText = refreshDate.HasValue
-                            ? refreshDate.Value.ToString("o")
-                            : "N/A";
-
-                        writer.WriteLine($"{sheet.Name} - PivotTable '{pivot.Name}' RefreshDate: {dateText}");
+                        // Write details to the log
+                        writer.WriteLine($"Worksheet: {sheet.Name}, PivotTable: {pivot.Name}, RefreshDate: {refreshInfo}");
                     }
                 }
             }
 
-            // Optional: save the workbook if modifications are made
-            // workbook.Save("output.xlsx");
+            Console.WriteLine($"Pivot refresh log written to {logPath}");
         }
         catch (Exception ex)
         {
-            // Log unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Handle any unexpected errors
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

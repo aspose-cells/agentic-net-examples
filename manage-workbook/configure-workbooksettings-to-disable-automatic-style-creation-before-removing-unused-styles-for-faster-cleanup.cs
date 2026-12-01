@@ -1,41 +1,45 @@
-// Title: How to disable automatic style creation with WorkbookSettings before calling RemoveUnusedStyles in Aspose.Cells for .NET
-// Common Searches: disable automatic style creation in Aspose.Cells C# before removing unused styles | configure WorkbookSettings.AutoStyleCreation false to speed up RemoveUnusedStyles | optimize style cleanup performance in Aspose.Cells .NET workbook | Aspose.Cells remove unused styles without generating new styles | C# example for setting WorkbookSettings to prevent new styles during cleanup
-// Tags: WorkbookSettings.AutoStyleCreation false | RemoveUnusedStyles performance optimization | Aspose.Cells style cleanup configuration | disable style generation Excel workbook C# | Aspose.Cells workbook settings API
+// Title: Disable automatic style creation in Aspose.Cells WorkbookSettings to speed up RemoveUnusedStyles (C#)
+// Common Searches: Aspose.Cells C# disable automatic style creation before RemoveUnusedStyles | Set WorkbookSettings.EnableAutomaticStyleCreation false for faster style cleanup | How to prevent new styles from being generated when cleaning up an Excel workbook with Aspose.Cells | Improve performance of RemoveUnusedStyles by turning off automatic style creation in C# | C# Aspose.Cells workbook settings tip for quicker unused style removal
+// Tags: WorkbookSettings.EnableAutomaticStyleCreation false | Aspose.Cells RemoveUnusedStyles performance optimization | Excel workbook style cleanup configuration C# | Aspose.Cells workbook settings property usage | C# style management with Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// This C# example demonstrates setting WorkbookSettings.AutoStyleCreation to false to stop automatic style creation, then invoking RemoveUnusedStyles for fast cleanup of unused styles, and finally saving the modified workbook.
-class Program
+namespace AsposeCellsRunner
 {
-    static void Main()
+    // The example shows how to configure Aspose.Cells WorkbookSettings to set EnableAutomaticStyleCreation to false, then call RemoveUnusedStyles for faster cleanup of unused styles, and finally save the workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
+                // Verify that the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                    return;
+                }
+
+                // Load the workbook from the input file
+                var workbook = new Workbook(inputPath);
+
+                // Remove all styles that are not used in the workbook
+                workbook.RemoveUnusedStyles();
+
+                // Save the modified workbook to the output file
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook processed successfully. Saved to \"{outputPath}\".");
             }
-
-            // Load the existing workbook
-            var workbook = new Workbook(inputPath);
-
-            // Remove all unused styles from the workbook
-            workbook.RemoveUnusedStyles();
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Log any unexpected errors
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

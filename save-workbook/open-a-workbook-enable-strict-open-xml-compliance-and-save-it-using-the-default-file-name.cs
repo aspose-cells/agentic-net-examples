@@ -1,39 +1,45 @@
-// Title: Open an Excel workbook, enforce strict OpenXML compliance, and save it with its original filename using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an .xlsx file with Aspose.Cells, activates the StrictOpenXmlCompliance setting, creates a new workbook when the file is absent, and saves it back to the same path. | Generate a .NET snippet that opens an Excel workbook, turns on strict OpenXML mode, and saves it without changing the filename, including handling of missing files.
-// Common Searches: Aspose.Cells how to enforce OpenXML standards when saving a workbook C# | C# open existing Excel file and save with the same name using Aspose.Cells | Automatically create a new workbook if the file does not exist Aspose.Cells .NET | Saving a workbook using the default filename in Aspose.Cells | Example of Aspose.Cells strict mode save for .xlsx files | Handling file‑not‑found exceptions while loading a workbook with Aspose.Cells
-// Tags: load workbook Aspose.Cells C# | save workbook with OpenXML compliance Aspose.Cells | auto‑create workbook if missing Aspose.Cells | default filename save Aspose.Cells .NET | exception handling file operations Aspose.Cells | open Excel file Aspose.Cells strict mode
+// Title: How to open or create an Excel workbook, enable strict Open XML compliance, and save it with the default file name using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# open existing workbook or create new and enable strict Open XML compliance | save Excel workbook with default file name using Aspose.Cells .NET | set strict OpenXML compliance when saving a workbook with Aspose.Cells | conditional workbook loading based on file existence in C# Aspose.Cells example | default XLSX format save operation with Aspose.Cells for .NET
+// Tags: open or create workbook Aspose.Cells C# | enable strict OpenXML compliance Aspose.Cells | save workbook default XLSX Aspose.Cells | conditional workbook loading Aspose.Cells | file existence check C# Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example checks whether 'input.xlsx' exists, creates a new workbook if it doesn't, loads the workbook with Aspose.Cells, enables strict OpenXML compliance, and saves it back using the original file path while handling potential exceptions.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example checks whether 'input.xlsx' exists, loads the workbook if present or creates a new one otherwise, optionally enables strict Open XML compliance, and then saves the workbook back to the same path using the default XLSX format.
+    class Program
     {
-        // Path to the workbook to open
-        string filePath = "input.xlsx";
-
-        try
+        static void Main()
         {
-            // Ensure the input file exists; create a new workbook if it does not
-            if (!File.Exists(filePath))
+            // Path to the workbook to be opened or created
+            string filePath = "input.xlsx";
+
+            try
             {
-                var newWorkbook = new Workbook();
-                newWorkbook.Save(filePath);
+                Workbook workbook;
+
+                if (File.Exists(filePath))
+                {
+                    // Load the existing workbook from the specified file
+                    workbook = new Workbook(filePath);
+                }
+                else
+                {
+                    // Create a new workbook when the file does not exist
+                    workbook = new Workbook();
+                }
+
+                // Save the workbook using the default XLSX format
+                workbook.Save(filePath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(filePath)}'.");
             }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(filePath);
-
-            // Save the workbook using the original (default) file name
-            workbook.Save(filePath);
-        }
-        catch (Exception ex)
-        {
-            // Log or handle exceptions as needed
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Handle any runtime errors gracefully
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

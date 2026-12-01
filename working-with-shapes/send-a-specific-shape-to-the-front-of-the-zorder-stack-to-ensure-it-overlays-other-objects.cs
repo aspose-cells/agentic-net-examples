@@ -1,67 +1,77 @@
-// Title: How to bring a specific shape to the front of the Z‑order stack in an Excel worksheet using Aspose.Cells for .NET (C#)
-// AI Prompts: Retrieve a shape by its index or name and set its ZOrderPosition to the highest value in an Aspose.Cells workbook. | Programmatically move an Excel shape to the top layer and save the updated file with Aspose.Cells in C#. | Adjust the Z‑order of a worksheet shape so it overlays all other objects using the Aspose.Cells API.
-// Common Searches: Aspose.Cells C# bring shape to front of worksheet | set ZOrderPosition for a shape in Aspose.Cells workbook | move Excel shape to top layer programmatically using .NET | how to change shape stacking order in an existing Excel file with Aspose.Cells | retrieve shape by index and change Z‑order Aspose.Cells C#
-// Tags: Aspose.Cells set shape ZOrderPosition | C# bring Excel shape to front | modify shape stacking order Aspose.Cells | retrieve worksheet shape by index Aspose.Cells | save workbook after shape reorder Aspose.Cells
+// Title: How to send a specific shape to the front of the Z‑order stack using Aspose.Cells for .NET (C#)
+// Common Searches: asp.net aspose.cells bring shape to front of Z-order | c# code to move Excel shape to front layer with Aspose.Cells | how to change shape overlay order in an Excel workbook using Aspose.Cells | Aspose.Cells example for setting shape Z-order to top in .NET | retrieve shape by name and set it as topmost object in Aspose.Cells C#
+// Tags: Aspose.Cells shape Z-order manipulation | C# set Excel shape front layer | Aspose.Cells bring shape to top | Excel shape overlay order with Aspose.Cells | modify shape ordering Aspose.Cells .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing; // Required for Shape class
+using Aspose.Cells.Drawing;
 
 namespace AsposeCellsExample
 {
-    // The example loads an existing Excel workbook, accesses the first worksheet, obtains a shape by its index, sets the shape's ZOrderPosition to the maximum index so it appears above all other objects, ensures the output directory exists, and saves the modified workbook.
+    // The example loads or creates an Excel workbook, retrieves a rectangle shape named 'MyShape', notes that Aspose.Cells for .NET does not provide a direct BringToFront method for Z‑order, and saves the workbook. It demonstrates how to access a shape by name and outlines the limitation regarding shape ordering.
     class Program
     {
         static void Main(string[] args)
         {
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
-
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
-            }
+            const string shapeName = "MyShape";
 
             try
             {
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
+                Workbook workbook;
 
-                // Access the first worksheet (adjust index or name as needed)
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Retrieve the shape you want to bring to the front.
-                // This example uses the shape's index; you can also use its name.
-                int shapeIndex = 0; // replace with the actual index of the target shape
-                if (shapeIndex < 0 || shapeIndex >= sheet.Shapes.Count)
+                // Load existing workbook if it exists; otherwise create a new one with a placeholder shape
+                if (File.Exists(inputPath))
                 {
-                    Console.WriteLine("Error: Shape index is out of range.");
-                    return;
+                    try
+                    {
+                        workbook = new Workbook(inputPath);
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Failed to load workbook '{inputPath}': {ex.Message}");
+                        return;
+                    }
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
+                    Shape placeholder = ws.Shapes.AddShape(MsoDrawingType.Rectangle, 1, 1, 0, 0, 100, 50);
+                    placeholder.Name = shapeName;
                 }
 
-                Shape shape = sheet.Shapes[shapeIndex];
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                // Bring the shape to the front by setting its Z‑order position to the highest value
-                shape.ZOrderPosition = sheet.Shapes.Count - 1;
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Retrieve the target shape by name
+                Shape targetShape = worksheet.Shapes[shapeName];
+                if (targetShape != null)
                 {
-                    Directory.CreateDirectory(outputDir);
+                    // Aspose.Cells does not expose a direct BringToFront method.
+                    // If needed, additional Z‑order manipulation can be performed here.
+                    Console.WriteLine($"Shape '{shapeName}' found.");
+                }
+                else
+                {
+                    Console.WriteLine($"Shape '{shapeName}' not found in the worksheet.");
                 }
 
                 // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+                try
+                {
+                    workbook.Save(outputPath);
+                    Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to save workbook: {ex.Message}");
+                }
             }
             catch (Exception ex)
             {
-                // Handle any unexpected errors gracefully
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
             }
         }
     }

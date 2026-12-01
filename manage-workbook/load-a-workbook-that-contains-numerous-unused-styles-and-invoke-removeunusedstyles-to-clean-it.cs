@@ -1,54 +1,21 @@
-// Title: C# example: Remove unused cell styles from an Excel workbook using Aspose.Cells
-// Common Searches: C# code to delete unused styles in an Excel file with Aspose.Cells | Aspose.Cells RemoveUnusedStyles method usage example | How to clean up Excel workbook styles programmatically in .NET | Load password‑protected Excel workbook and remove unused styles using Aspose.Cells | Save cleaned Excel file after removing unused styles with Aspose.Cells
-// Tags: Workbook.RemoveUnusedStyles C# | load encrypted Excel workbook Aspose.Cells LoadOptions | save cleaned workbook Aspose.Cells | exception handling CellsException Aspose.Cells | optimize Excel file style footprint Aspose.Cells
+// Title: Remove unused cell styles from an Excel workbook with Aspose.Cells for .NET (C#)
+// Common Searches: How to delete unused cell styles in an Excel file using Aspose.Cells C# | Aspose.Cells RemoveUnusedStyles method example for .NET | Programmatically clean up redundant styles in a .xlsx workbook with C# | Reduce Excel file size by removing unused styles using Aspose.Cells | Sample code to remove unused styles from a workbook in Aspose.Cells for .NET
+// Tags: Aspose.Cells RemoveUnusedStyles API | unused Excel styles removal C# | optimize workbook size by cleaning styles .NET | delete redundant cell styles with Aspose.Cells | Excel style cleanup using Aspose.Cells
 
-using System;
-using System.IO;
 using Aspose.Cells;
 
-// The sample loads an Excel workbook (optionally using LoadOptions for a password), calls Workbook.RemoveUnusedStyles() to purge styles that are not referenced by any cell, and saves the cleaned file. It also demonstrates handling CellsException for password‑protected workbooks and generic exception handling.
+// Loads an Excel file into an Aspose.Cells Workbook, calls RemoveUnusedStyles to purge all styles that are not referenced, and saves the cleaned workbook, helping to shrink file size and simplify style management.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        // Load the workbook from a file
+        Workbook workbook = new Workbook("input.xlsx");
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
+        // Remove all styles that are not used in the workbook
+        workbook.RemoveUnusedStyles();
 
-        try
-        {
-            // Load the workbook (add password to LoadOptions if required)
-            var loadOptions = new LoadOptions(); // Set loadOptions.Password if needed
-            Workbook workbook = new Workbook(inputPath, loadOptions);
-
-            // Remove all styles that are not referenced by any cell
-            workbook.RemoveUnusedStyles();
-
-            // Save the cleaned workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (CellsException ex)
-        {
-            // Handle password‑protected workbook scenario
-            if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                Console.WriteLine("Error: The workbook is password protected. Provide a valid password in LoadOptions.");
-            }
-            else
-            {
-                Console.WriteLine($"Aspose.Cells error: {ex.Message}");
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
-        }
+        // Save the cleaned workbook to a new file
+        workbook.Save("output.xlsx");
     }
 }

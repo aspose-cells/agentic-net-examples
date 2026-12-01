@@ -1,94 +1,86 @@
-// Title: Hide an Excel column with Aspose.Cells for .NET using the If smart‑marker parameter when a flag field is false
-// Common Searches: asp.net aspose.cells hide column based on boolean flag in data source | c# use If parameter in Aspose.Cells smart markers to hide Excel columns | conditional column visibility in Excel with Aspose.Cells HideColumn method | how to hide a column in an Excel workbook when a flag column is false using Aspose.Cells | smart markers hide column if flag is false Aspose.Cells .NET example
-// Tags: Aspose.Cells HideColumn method | conditional column visibility Excel .NET | If smart‑marker parameter Aspose.Cells | boolean flag column handling C# | programmatic Excel column hiding Aspose.Cells | smart markers conditional formatting Aspose.Cells
+// Title: Conditionally hide Excel columns in C# with Aspose.Cells using a DataTable visibility flag
+// Common Searches: Aspose.Cells hide column when DataTable IsVisible is false in C# | C# code to conditionally hide Excel columns using Aspose.Cells HideColumn | How to control column visibility in an Aspose.Cells workbook with a boolean flag | Using UnhideColumn with default width after conditional hide in Aspose.Cells | Smart markers If parameter to hide columns based on data source in C#
+// Tags: HideColumn method Aspose.Cells C# | conditional column visibility Aspose.Cells | DataTable driven column hiding Aspose.Cells | UnhideColumn default width Aspose.Cells | smart markers If parameter column visibility
 
 using System;
-using System.IO;
+using System.Data;
 using Aspose.Cells;
 
-namespace Example
+namespace HideColumnsConditionalDemo
 {
-    // The example loads or creates an Excel workbook, scans a flag column for false values, and uses the Aspose.Cells HideColumn method (triggered via the If smart‑marker parameter) to hide the target column before saving the file.
+    // The example creates a workbook, fills three columns with sample data, defines a DataTable containing ColumnIndex and IsVisible flags, iterates through the table to hide columns where IsVisible is false using sheet.Cells.HideColumn and to unhide others with a default width via sheet.Cells.UnhideColumn, and finally saves the workbook as ConditionalHiddenColumns.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
-            string inputPath = @"C:\Path\To\Input.xlsx";
-            string outputPath = @"C:\Path\To\Output.xlsx";
-
             try
             {
-                Workbook workbook;
+                // -----------------------------------------------------------------
+                // 1. Prepare a sample workbook with some data.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // Load existing workbook if it exists; otherwise create a simple one
-                if (File.Exists(inputPath))
+                // Fill the worksheet with sample data (3 columns, 5 rows)
+                sheet.Cells["A1"].PutValue("ID");
+                sheet.Cells["B1"].PutValue("Name");
+                sheet.Cells["C1"].PutValue("Score");
+
+                for (int i = 2; i <= 6; i++)
                 {
-                    workbook = new Workbook(inputPath);
-                }
-                else
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    workbook = new Workbook();
-                    Worksheet ws = workbook.Worksheets[0];
-                    ws.Cells[0, 0].PutValue("ID");
-                    ws.Cells[0, 1].PutValue("Flag");
-                    ws.Cells[0, 2].PutValue("Data");
-                    ws.Cells[1, 0].PutValue(1);
-                    ws.Cells[1, 1].PutValue(true);
-                    ws.Cells[1, 2].PutValue("A");
-                    ws.Cells[2, 0].PutValue(2);
-                    ws.Cells[2, 1].PutValue(false);
-                    ws.Cells[2, 2].PutValue("B");
+                    sheet.Cells[$"A{i}"].PutValue(i - 1);                     // ID
+                    sheet.Cells[$"B{i}"].PutValue($"Item {i - 1}");          // Name
+                    sheet.Cells[$"C{i}"].PutValue(10 * (i - 1));            // Score
                 }
 
-                Worksheet worksheet = workbook.Worksheets[0];
+                // -----------------------------------------------------------------
+                // 2. Create a data source that defines which columns should be visible.
+                //    The data source contains two fields:
+                //      - ColumnIndex : zero‑based index of the column in the worksheet.
+                //      - IsVisible   : flag indicating whether the column must be shown.
+                // -----------------------------------------------------------------
+                DataTable visibilityTable = new DataTable("ColumnVisibility");
+                visibilityTable.Columns.Add("ColumnIndex", typeof(int));
+                visibilityTable.Columns.Add("IsVisible", typeof(bool));
 
-                int dataStartRow = 1;          // Row after header (zero‑based)
-                int flagColumnIndex = 1;       // Column B (zero‑based)
-                int columnToHideIndex = 2;     // Column C (zero‑based)
+                // Define visibility: show column 0 (ID), hide column 1 (Name), show column 2 (Score)
+                visibilityTable.Rows.Add(0, true);   // ID column – visible
+                visibilityTable.Rows.Add(1, false);  // Name column – hidden
+                visibilityTable.Rows.Add(2, true);   // Score column – visible
 
-                int lastRow = worksheet.Cells.MaxDataRow;
-                for (int row = dataStartRow; row <= lastRow; row++)
+                // -----------------------------------------------------------------
+                // 3. Use the visibility table to hide or unhide columns.
+                // -----------------------------------------------------------------
+                foreach (DataRow row in visibilityTable.Rows)
                 {
-                    Cell flagCell = worksheet.Cells[row, flagColumnIndex];
-                    bool flagValue = false;
+                    int columnIndex = Convert.ToInt32(row["ColumnIndex"]);
+                    bool isVisible = Convert.ToBoolean(row["IsVisible"]);
 
-                    if (flagCell.Value != null)
+                    if (!isVisible)
                     {
-                        if (flagCell.Value is bool b)
-                        {
-                            flagValue = b;
-                        }
-                        else
-                        {
-                            string text = flagCell.Value.ToString().Trim().ToLower();
-                            if (text == "true" || text == "1")
-                                flagValue = true;
-                            else if (text == "false" || text == "0")
-                                flagValue = false;
-                        }
+                        // Hide the column.
+                        sheet.Cells.HideColumn(columnIndex);
+                        Console.WriteLine($"Column at index {columnIndex} has been hidden because IsVisible = false.");
                     }
-
-                    if (!flagValue)
+                    else
                     {
-                        worksheet.Cells.HideColumn(columnToHideIndex);
-                        break; // Column hidden; no need to continue checking rows
+                        // Ensure the column is visible (unhide) with a default width.
+                        sheet.Cells.UnhideColumn(columnIndex, 10.0);
+                        Console.WriteLine($"Column at index {columnIndex} is kept visible.");
                     }
                 }
 
-                // Ensure output directory exists
-                string outDir = Path.GetDirectoryName(outputPath);
-                if (!Directory.Exists(outDir))
-                {
-                    Directory.CreateDirectory(outDir);
-                }
-
+                // -----------------------------------------------------------------
+                // 4. Save the modified workbook to verify the result.
+                // -----------------------------------------------------------------
+                string outputPath = "ConditionalHiddenColumns.xlsx";
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                Console.WriteLine($"Workbook saved to '{outputPath}'. Open it to see the hidden column(s).");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

@@ -1,56 +1,77 @@
-// Title: Insert a linked picture into an Excel worksheet and programmatically change its source URL with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# add picture linked to external URL in Excel | How to update the URL of a linked image in an existing workbook using Aspose.Cells | Replace placeholder PNG with web image programmatically in Aspose.Cells | Refresh linked picture source after changing URL in Aspose.Cells .NET | Change linked picture URL without reopening Excel using Aspose.Cells API
-// Tags: add linked picture Aspose.Cells | update picture URL Aspose.Cells | replace placeholder image with web URL Aspose.Cells | linked image refresh Excel .NET | programmatic picture source change Aspose.Cells
+// Title: Replace a linked picture in an Excel worksheet with a new image URL using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells replace picture with new image from URL | How to update an embedded picture source in an Excel file using Aspose.Cells | Programmatically change picture URL in Aspose.Cells workbook | Aspose.Cells download image stream and refresh picture in worksheet | Remove and add picture at same cell location Aspose.Cells C#
+// Tags: replace picture runtime Aspose.Cells | update picture source C# Aspose.Cells | download image stream for Excel picture Aspose.Cells | add picture to worksheet cell Aspose.Cells | remove and reinsert picture Aspose.Cells
 
 using System;
 using System.IO;
+using System.Net;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The example creates a tiny transparent PNG placeholder, inserts it as a picture, removes it, adds a linked picture from an initial URL, then replaces that linked picture with a new URL, and finally saves the workbook as 'LinkedPictureDemo.xlsx' using Aspose.Cells for .NET.
+// The code creates a new workbook, downloads an image from a URL, inserts it as a picture on the first worksheet, removes that picture, inserts a different image from another URL at the same cell location, and saves the workbook.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Path for a tiny transparent placeholder image.
-            const string placeholderPath = "placeholder.png";
-
-            // Create the placeholder file if it does not exist.
-            if (!File.Exists(placeholderPath))
-            {
-                // 1x1 transparent PNG (base64 encoded).
-                const string base64Png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+Z3WcAAAAASUVORK5CYII=";
-                byte[] pngBytes = Convert.FromBase64String(base64Png);
-                File.WriteAllBytes(placeholderPath, pngBytes);
-            }
-
-            // Create a new workbook and get the first worksheet.
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Add the placeholder picture (returns the picture index).
-            int picIndex = sheet.Pictures.Add(1, 1, placeholderPath);
-            Aspose.Cells.Drawing.Picture picture = sheet.Pictures[picIndex];
+            // URLs of the images
+            string firstImageUrl = "https://example.com/oldimage.png";
+            string secondImageUrl = "https://example.com/newimage.png";
 
-            // Replace the placeholder with an image from a URL.
-            // Remove the placeholder picture.
+            // Row and column where the picture will be placed
+            int pictureRow = 1;
+            int pictureColumn = 1;
+
+            // Helper to download image data
+            byte[] DownloadImage(string url)
+            {
+                using (WebClient client = new WebClient())
+                {
+                    return client.DownloadData(url);
+                }
+            }
+
+            // Add the first picture
+            byte[] firstImageData = DownloadImage(firstImageUrl);
+            int picIndex;
+            using (MemoryStream ms = new MemoryStream(firstImageData))
+            {
+                picIndex = sheet.Pictures.Add(pictureRow, pictureColumn, ms);
+            }
+
+            // Later in the code: replace the picture with a new image
+            // Remove the existing picture
             sheet.Pictures.RemoveAt(picIndex);
 
-            // Add a picture linked to the first URL.
-            int linkedPicIdx = sheet.Pictures.Add(1, 1, "https://example.com/oldimage.png");
-            // (Aspose.Cells automatically handles linked images when a URL is supplied.)
+            // Add the new picture at the same location
+            byte[] secondImageData = DownloadImage(secondImageUrl);
+            using (MemoryStream ms = new MemoryStream(secondImageData))
+            {
+                picIndex = sheet.Pictures.Add(pictureRow, pictureColumn, ms);
+            }
 
-            // Replace the linked picture with a new URL.
-            sheet.Pictures.RemoveAt(linkedPicIdx);
-            sheet.Pictures.Add(1, 1, "https://example.com/newimage.png");
+            // Define output file path
+            string outputPath = "LinkedPictureDemo.xlsx";
 
-            // Save the workbook.
-            workbook.Save("LinkedPictureDemo.xlsx");
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

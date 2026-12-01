@@ -1,23 +1,21 @@
 // Title: Load an Excel workbook from a file and retrieve the first worksheet using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that creates a Workbook instance from a local .xlsx file and accesses the worksheet at index 0 with Aspose.Cells. | Show how to read and print the name of the first worksheet after opening an Excel file using Aspose.Cells in a .NET console app. | Demonstrate initializing a Workbook from a file path and obtaining the first Worksheet object for further processing in C#.
-// Common Searches: aspnet aspose.cells how to open an existing .xlsx file and get the first sheet | c# load workbook from disk and read first worksheet name using Aspose.Cells | example code for accessing worksheet index 0 after loading Excel workbook with Aspose.Cells .NET
-// Tags: Aspose.Cells load .xlsx workbook C# | access first worksheet by index Aspose.Cells | retrieve worksheet name using Aspose.Cells .NET | create Workbook object from file path Aspose.Cells | console application example Aspose.Cells loading workbook
+// Common Searches: Aspose.Cells C# load workbook from a file and get the first worksheet | How to read the name of the first worksheet in an Excel file using Aspose.Cells | Open input.xlsx with Aspose.Cells and access worksheet at index 0 in .NET | C# example for loading an Excel workbook and retrieving the first sheet via Aspose.Cells | Retrieve first worksheet object from a workbook using Aspose.Cells for .NET
+// Tags: initialize workbook object from file Aspose.Cells | access worksheet by zero-based index Aspose.Cells | read worksheet name from Excel workbook .NET | open Excel file with Aspose.Cells API | worksheet collection indexing Aspose.Cells
 
 using Aspose.Cells;
-using System;
 
-// // Loads 'input.xlsx' with Aspose.Cells, accesses the first worksheet, and prints its name.
+// Loads the Excel workbook located at "input.xlsx" with Aspose.Cells, obtains the first worksheet (index 0), and prints its name to the console.
 class Program
 {
     static void Main()
     {
-        // Load the workbook from a file (replace with your actual file path)
+        // Load the workbook from a file
         Workbook workbook = new Workbook("input.xlsx");
 
         // Access the first worksheet (index 0)
         Worksheet firstWorksheet = workbook.Worksheets[0];
 
-        // Example usage: output the name of the first worksheet
-        Console.WriteLine("First worksheet name: " + firstWorksheet.Name);
+        // Example usage: display the name of the first worksheet
+        System.Console.WriteLine("First worksheet name: " + firstWorksheet.Name);
     }
 }

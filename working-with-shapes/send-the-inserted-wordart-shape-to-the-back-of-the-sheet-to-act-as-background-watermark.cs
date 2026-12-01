@@ -1,68 +1,62 @@
-// Title: Insert a WordArt text effect as a background watermark and send it to the back of an Excel worksheet using Aspose.Cells for .NET
-// AI Prompts: Write C# code that creates a WordArt shape with custom text, sets its transparency, and moves it behind all other objects in an Excel sheet using Aspose.Cells. | Show how to add a semi‑transparent WordArt watermark to a workbook, adjust its Z‑order, and save the file with Aspose.Cells for .NET. | Provide a sample that loads an existing .xlsx (or creates a new workbook), inserts a text‑effect shape as a background, and positions it at ZOrderPosition 0 using Aspose.Cells.
-// Common Searches: how to add a WordArt watermark to an Excel file with Aspose.Cells C# | Aspose.Cells set shape ZOrderPosition to back of sheet | make WordArt shape transparent in Aspose.Cells .NET | create background text effect shape in Excel using Aspose.Cells API | load workbook or create new and add watermark with Aspose.Cells C#
-// Tags: add WordArt shape Aspose.Cells .NET | set shape transparency Aspose.Cells | adjust ZOrderPosition Aspose.Cells | background watermark Excel C# | text effect shape Aspose.Cells
+// Title: How to place a WordArt shape behind cells as a background watermark in an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set WordArt shape behind worksheet cells for watermark | C# Aspose.Cells add semi transparent WordArt watermark and send to back | How to use ZOrderPosition to move Excel shape to background with Aspose.Cells | Create background watermark with WordArt in .xlsx using Aspose.Cells .NET | Aspose.Cells example for sending WordArt shape to back of sheet
+// Tags: WordArt shape background watermark Aspose.Cells | ZOrderPosition shape placement Aspose.Cells .NET | semi transparent WordArt watermark Excel | move Excel shape behind cells Aspose.Cells | add WordArt watermark to .xlsx using C#
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsWatermark
+namespace WordArtBackgroundWatermark
 {
-    // // Loads or creates an Excel workbook, adds a WordArt text‑effect shape with the text "CONFIDENTIAL", sets its fill transparency to 70%, moves the shape to the back by setting ZOrderPosition = 0, and saves the result as output.xlsx.
+    // The example creates a new workbook, inserts a WordArt shape with custom text, color, size, and transparency, sets its ZOrderPosition to 0 so it sits behind all cells, and saves the worksheet as an XLSX file, effectively using the shape as a background watermark.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook or load an existing one if the file is present
-                Workbook workbook;
-                string inputPath = "input.xlsx";
-                if (File.Exists(inputPath))
-                {
-                    workbook = new Workbook(inputPath);
-                }
-                else
-                {
-                    workbook = new Workbook();
-                }
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
                 // Access the first worksheet
                 Worksheet worksheet = workbook.Worksheets[0];
 
-                // Add WordArt (text effect) to serve as a watermark
-                // Height and width parameters are required by the API
-                Shape wordArt = worksheet.Shapes.AddTextEffect(
-                    MsoPresetTextEffect.TextEffect1, // preset effect
+                // Add a WordArt shape that will be used as a watermark
+                // Parameters: style, text, topRow, top (pixel offset), leftColumn, left (pixel offset), height, width
+                Shape wordArt = worksheet.Shapes.AddWordArt(
+                    PresetWordArtStyle.WordArtStyle1, // preset style
                     "CONFIDENTIAL",                  // watermark text
-                    "Arial",                         // font name
-                    72,                              // font size
-                    false,                           // bold
-                    false,                           // italic
-                    5,                               // upper-left row
-                    1,                               // upper-left column
-                    30,                              // lower-right row
-                    10,                              // lower-right column
-                    200,                             // height (points)
-                    800                              // width (points)
-                );
+                    5,                               // top row index
+                    0,                               // top offset in pixels
+                    2,                               // left column index
+                    0,                               // left offset in pixels
+                    100,                             // height in pixels
+                    600);                            // width in pixels
 
-                // Make the WordArt semi‑transparent using the Fill property
-                wordArt.Fill.Transparency = 0.7; // 0 = opaque, 1 = fully transparent
+                // Customize appearance (make it semi‑transparent)
+                wordArt.Fill.Transparency = 0.7;               // 70% transparent
+                wordArt.HasLine = false;                       // hide border line
+                wordArt.Font.Color = System.Drawing.Color.Red; // text color
+                wordArt.Font.Size = 48;                        // font size
+                wordArt.Font.IsBold = true;                    // bold text
+                wordArt.Font.Underline = FontUnderlineType.Single;
 
-                // Send the shape to the back by setting its Z‑order position
+                // Send the WordArt shape to the back so that it behaves as a background watermark
                 wordArt.ZOrderPosition = 0;
 
-                // Save the workbook with the watermark applied
-                string outputPath = "output.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                // Save the workbook
+                string outputPath = "WordArtWatermark.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("The WordArt shape has been sent to the back of the sheet as a background watermark.");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"Error: {ex.Message}");
+                // Report any errors that occur during processing
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

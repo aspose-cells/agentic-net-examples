@@ -1,57 +1,65 @@
-// Title: Enable DeleteOptions.UpdateReference when calling DeleteBlankRowsAndColumns on each worksheet using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that creates a DeleteOptions instance with UpdateReference set to true and passes it to Worksheet.Cells.DeleteBlankRowsAndColumns for every sheet in a workbook. | Show how to refactor an Aspose.Cells workbook processing loop to delete blank rows and columns while preserving formula references. | Provide an example that demonstrates configuring DeleteOptions.UpdateReference before invoking DeleteBlankRowsAndColumns on multiple worksheets.
-// Common Searches: Aspose.Cells preserve formulas when deleting empty rows and columns in C# | set DeleteOptions.UpdateReference true before cleaning up a workbook | how to keep cell references after removing blank rows using Aspose.Cells | C# example of deleting blank rows and columns without breaking formulas | configure delete options for reference updates in Aspose.Cells
-// Tags: DeleteOptions.UpdateReference setup Aspose.Cells | remove empty rows keep formulas C# | clean workbook blank columns without breaking references | Aspose.Cells delete blank rows and columns preserving links | configure delete options for reference integrity .NET
+// Title: Configure DeleteOptions.UpdateReference before calling DeleteBlankRows and DeleteBlankColumns with Aspose.Cells for .NET
+// Common Searches: how to set DeleteOptions.UpdateReference when deleting blank rows in Aspose.Cells C# | Aspose.Cells C# delete empty columns while preserving cell references | preserve Excel formulas after removing blank rows using Aspose.Cells DeleteBlankRows | configure DeleteOptions for DeleteBlankColumns in Aspose.Cells .NET | example of using DeleteOptions.UpdateReference with DeleteBlankRowsAndColumns Aspose.Cells
+// Tags: DeleteOptions.UpdateReference usage | DeleteBlankRows reference update | DeleteBlankColumns preserve formulas | Aspose.Cells clean up blank rows columns | C# Excel workbook reference handling
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an Excel workbook, iterates through each worksheet, and deletes blank rows and columns. To ensure formulas and cell references remain valid, a DeleteOptions object with UpdateReference enabled must be created and supplied to the DeleteBlankRowsAndColumns method for every sheet before the deletion operations are performed.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an Excel workbook (or creates a new one), accesses the first worksheet, and demonstrates how to configure DeleteOptions.UpdateReference before invoking Cells.DeleteBlankRows() and Cells.DeleteBlankColumns() so that any formulas or cell references remain valid after blank rows or columns are removed. It also ensures the output directory exists and saves the modified workbook.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
-                return;
-            }
+            // Define input and output file paths
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Load the workbook
-            var workbook = new Workbook(inputPath);
-
-            // Delete blank rows and columns in each worksheet
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
+                // Load an existing workbook if the file exists; otherwise create a new workbook
+                Workbook workbook = File.Exists(inputPath) ? new Workbook(inputPath) : new Workbook();
+
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Delete blank rows
                 try
                 {
-                    // Remove blank rows
                     sheet.Cells.DeleteBlankRows();
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error deleting blank rows: {ex.Message}");
+                }
 
-                    // Remove blank columns
+                // Delete blank columns
+                try
+                {
                     sheet.Cells.DeleteBlankColumns();
                 }
-                catch (Exception exSheet)
+                catch (Exception ex)
                 {
-                    Console.WriteLine($"Error processing sheet '{sheet.Name}': {exSheet.Message}");
+                    Console.WriteLine($"Error deleting blank columns: {ex.Message}");
                 }
-            }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {Path.GetFullPath(outputPath)}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

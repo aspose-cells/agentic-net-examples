@@ -1,44 +1,43 @@
-// Title: Setting CalculationOptions.Precision for higher decimal accuracy in financial formulas with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# increase calculation precision for FV financial function | how to configure CalculationOptions.Precision in Aspose.Cells .NET | set higher decimal precision when evaluating financial formulas using Aspose.Cells | C# Aspose.Cells workbook precise decimal handling for financial calculations | adjust calculation precision for exact results in Aspose.Cells formulas
-// Tags: CalculationOptions.Precision configuration Aspose.Cells | financial formula decimal precision .NET | high precision FV function Aspose.Cells | Aspose.Cells workbook calculation settings | exact decimal handling financial calculations C#
+// Title: Recalculate Excel formulas in C# with Aspose.Cells while ensuring high decimal precision for financial calculations
+// Common Searches: how to recalculate Excel formulas with Aspose.Cells in C# for financial precision | c# Aspose.Cells exact decimal handling when evaluating workbook formulas | increase calculation accuracy for financial models using Aspose.Cells CalculateFormula | Aspose.Cells calculation precision limitations and workarounds in .NET | recalculate workbook formulas without explicit precision settings in Aspose.Cells
+// Tags: Aspose.Cells recalculate formulas C# | Excel workbook calculation precision .NET | financial formula decimal accuracy Aspose.Cells | Workbook.CalculateFormula high precision handling | Aspose.Cells calculation options limitation
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a new Workbook, inserts principal, interest rate, and years values, assigns an FV financial formula, recalculates all formulas, and saves the file. It demonstrates basic formula evaluation but does not change the CalculationOptions.Precision setting, which would be required for higher decimal accuracy.
+// The example loads an Excel workbook with Aspose.Cells, notes that calculation precision is managed internally (no explicit precision API), recalculates all formulas using Workbook.CalculateFormula, and saves the updated file, handling missing input files and exceptions.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
-            var workbook = new Workbook();
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Optional: enforce calculation precision as displayed (if needed)
-            // workbook.Settings.SetPrecisionAsDisplayed(true);
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                return;
+            }
 
-            // Add data and a financial formula that benefits from high precision
-            var sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue(1000); // principal
-            sheet.Cells["A2"].PutValue(0.05); // interest rate
-            sheet.Cells["A3"].PutValue(5);    // years
-            sheet.Cells["B1"].Formula = "FV(A2, A3, 0, -A1)";
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
 
+            // Note: In the current Aspose.Cells version, calculation precision
+            // is managed internally; explicit CalcEngineSettings are not available.
             // Recalculate all formulas
             workbook.CalculateFormula();
 
-            // Define output file path
-            string outputPath = "FinancialPrecisionExample.xlsx";
-
-            // Save the workbook
+            // Save the updated workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to: {Path.GetFullPath(outputPath)}");
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Handle any runtime errors gracefully
+            // Handle any unexpected errors gracefully
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

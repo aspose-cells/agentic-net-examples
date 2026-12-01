@@ -1,11 +1,11 @@
-// Title: Assign a German‑language SUMME formula to a cell using Cell.FormulaLocal in Aspose.Cells for .NET
-// Common Searches: how to set a localized SUMME formula in Aspose.Cells C# | using FormulaLocal to apply German Excel functions with Aspose.Cells | Aspose.Cells calculate workbook after setting FormulaLocal property | C# example for culture‑specific formula assignment in an Excel file | set cell formula with localized function name in Aspose.Cells .NET
-// Tags: Cell.FormulaLocal API Aspose.Cells | assigning localized formulas in Excel files | culture‑specific function names with Aspose.Cells | recalculating workbook after FormulaLocal assignment | saving workbook with localized formula
+// Title: How to assign a German‑language SUM formula using Cell.FormulaLocal in Aspose.Cells for .NET
+// Common Searches: c# asp.net set German SUMME function in Excel workbook using Aspose.Cells | how to use Aspose.Cells FormulaLocal to write culture‑specific formulas | apply localized Excel formulas and recalculate workbook with Aspose.Cells .NET | save Excel file with localized function names using Aspose.Cells API | calculate workbook after assigning FormulaLocal formula in C#
+// Tags: assign localized SUM formula Aspose.Cells | culture‑specific formula API Aspose.Cells | evaluate formulas after localized assignment Aspose.Cells | export Excel with culture‑specific formulas Aspose.Cells | handling culture‑specific function names in .NET Excel
 
-using System;
 using Aspose.Cells;
+using System;
 
-// The example creates a new workbook, writes numeric values to cells A1‑A3, assigns the German localized formula "SUMME(A1:A3)" to cell A4 via the Cell.FormulaLocal property, recalculates all formulas, and saves the result as LocalizedFormula.xlsx.
+// The example creates a new workbook, writes numeric values to cells A1 and A2, sets a German‑language SUM formula (SUMME) in cell A3 via the Cell.FormulaLocal property, recalculates all formulas, and saves the workbook as LocalizedFormula.xlsx.
 class Program
 {
     static void Main()
@@ -21,12 +21,12 @@ class Program
             // Populate some cells with numeric values
             sheet.Cells["A1"].PutValue(10);
             sheet.Cells["A2"].PutValue(20);
-            sheet.Cells["A3"].PutValue(30);
 
-            // Set a formula using a localized function name (e.g., German "SUMME" for SUM)
-            sheet.Cells["A4"].FormulaLocal = "SUMME(A1:A3)";
+            // Set a formula using a localized function name.
+            // Example: German function name for SUM is "SUMME"
+            sheet.Cells["A3"].FormulaLocal = "SUMME(A1:A2)";
 
-            // Recalculate all formulas in the workbook
+            // Recalculate the workbook to evaluate the formula
             workbook.CalculateFormula();
 
             // Save the workbook to a file
@@ -34,7 +34,7 @@ class Program
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

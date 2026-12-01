@@ -1,32 +1,40 @@
-// Title: Create a macro‑enabled worksheet and save it as an .xlsm file using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to generate a macro‑enabled .xlsm workbook with Aspose.Cells | how to rename the default sheet before saving as .xlsm using Aspose.Cells | Aspose.Cells save workbook as macro‑enabled file programmatically | example of creating an .xlsm file in .NET with Aspose.Cells | Aspose.Cells create macro‑enabled workbook without using Excel Interop
-// Tags: create macro-enabled workbook Aspose.Cells C# | save workbook as xlsm Aspose.Cells | rename worksheet Aspose.Cells | macro-enabled file generation .NET Aspose.Cells | Aspose.Cells workbook creation without Interop
+// Title: Generate a macro‑enabled XLSM workbook with sample data using Aspose.Cells for .NET
+// Common Searches: how to create an .xlsm workbook with Aspose.Cells in C# | saving a workbook as macro enabled XLSM using Aspose.Cells .NET API | Aspose.Cells C# example for generating a macro enabled Excel file | programmatically add data to a macro enabled worksheet with Aspose.Cells | C# code to produce an XLSM file without using Excel interop
+// Tags: Aspose.Cells create macro enabled workbook | C# save workbook as XLSM | Aspose.Cells add cell values programmatically | generate XLSM without COM interop | macro enabled Excel file creation Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample demonstrates how to instantiate a new Workbook, rename its default worksheet, and save it as a macro‑enabled .xlsm file using Aspose.Cells for .NET in C#.
+// The example creates a new Workbook, names the first worksheet, writes values to cells A1 and B1, and saves the file as a macro‑enabled XLSM workbook using the Aspose.Cells for .NET library.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook (will be saved as macro‑enabled)
+            // Create a new workbook (default format is XLSX)
             Workbook workbook = new Workbook();
 
-            // Rename the default worksheet
+            // Access the first worksheet and set its name
             Worksheet sheet = workbook.Worksheets[0];
             sheet.Name = "Sheet1";
 
-            // Save the workbook as a macro‑enabled file
+            // Populate sample data
+            sheet.Cells["A1"].PutValue("Hello");
+            sheet.Cells["B1"].PutValue("World");
+
+            // Define output file path
             string outputPath = "MacroEnabledWorkbook.xlsm";
+
+            // Save the workbook as a macro‑enabled file (XLSM)
             workbook.Save(outputPath, SaveFormat.Xlsm);
-            Console.WriteLine($"Workbook saved to: {Path.GetFullPath(outputPath)}");
+
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
+            // Log any unexpected errors
             Console.WriteLine($"Error: {ex.Message}");
         }
     }

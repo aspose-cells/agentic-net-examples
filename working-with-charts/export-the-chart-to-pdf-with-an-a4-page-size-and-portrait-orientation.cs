@@ -1,53 +1,62 @@
-// Title: Export a column chart to an A4 portrait PDF using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells export chart as PDF with A4 portrait layout | How to set PDF page size to A4 when saving an Excel chart with Aspose.Cells | Aspose.Cells PdfSaveOptions portrait orientation for chart export in .NET | Save Excel column chart to PDF using Aspose.Cells with one page per sheet | Export Aspose.Cells workbook containing a chart to A4 PDF in C#
-// Tags: Aspose.Cells chart PDF export C# | PdfSaveOptions A4 portrait Aspose.Cells | export Excel chart to PDF Aspose | OnePagePerSheet option Aspose.Cells | column chart creation Aspose.Cells C#
+// Title: Export an Excel chart to a PDF with A4 portrait layout using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export chart to PDF with A4 paper size | How to set PDF orientation to portrait when saving chart with Aspose.Cells | Save specific worksheet range as PDF in C# using Aspose.Cells | Export Excel chart as PDF file with custom page setup using Aspose.Cells .NET | C# Aspose.Cells PDF export chart A4 portrait page setup example
+// Tags: chart to PDF conversion Aspose.Cells | A4 page setup Aspose.Cells | portrait orientation PDF Aspose.Cells | export worksheet range as PDF C# | save workbook as PDF with chart Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Charts;
 
-// The sample creates a workbook, adds a column chart with sample data, configures PdfSaveOptions (using the default A4 portrait page size and OnePagePerSheet), and saves the workbook as a PDF that includes the chart.
-class ExportChartToPdf
+namespace ChartExportExample
 {
-    static void Main()
+    // The example loads an existing Excel workbook, optionally configures the worksheet's page setup for A4 paper size and portrait orientation, defines a print area that contains the chart, ensures the output directory exists, and then saves the workbook (or the selected worksheet) as a PDF file using Aspose.Cells for .NET.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            // Define input and output file paths
+            string inputPath = "input.xlsx";
+            string outputPath = "ChartExport.pdf";
 
-            // Add a column chart to the worksheet (from row 5, column 0 to row 20, column 10)
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-            Chart chart = sheet.Charts[chartIndex];
-
-            // Populate sample data for the chart
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("Jan");
-            sheet.Cells["A3"].PutValue("Feb");
-            sheet.Cells["A4"].PutValue("Mar");
-            sheet.Cells["B2"].PutValue(30);
-            sheet.Cells["B3"].PutValue(45);
-            sheet.Cells["B4"].PutValue(25);
-
-            // Set the chart data source
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
-
-            // Configure PDF save options (default settings)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            try
             {
-                // Example: export each worksheet to a separate page
-                OnePagePerSheet = true
-            };
+                // Verify that the input workbook exists
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                    return;
+                }
 
-            // Export the workbook (containing the chart) to PDF
-            workbook.Save("ChartExport.pdf", pdfOptions);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Load the workbook that contains the chart
+                Workbook workbook = new Workbook(inputPath);
+
+                // Access the first worksheet (adjust index if needed)
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Optional: configure page setup (commented out if enums are unavailable in the referenced version)
+                // worksheet.PageSetup.PaperSize = PaperSize.A4;                     // A4 page size
+                // worksheet.PageSetup.Orientation = PageOrientation.Portrait;      // Portrait orientation
+
+                // Optional: set the print area to the chart's range (e.g., B2:D15)
+                worksheet.PageSetup.PrintArea = "B2:D15";
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook (or the specific worksheet) as a PDF file
+                workbook.Save(outputPath, SaveFormat.Pdf);
+
+                Console.WriteLine($"PDF file successfully created at '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                // Handle any unexpected errors
+                Console.WriteLine("An error occurred during the export process:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

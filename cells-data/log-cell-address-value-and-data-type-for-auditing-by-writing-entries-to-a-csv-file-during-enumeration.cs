@@ -1,60 +1,96 @@
-// Title: Create a CSV audit log of cell addresses, values, and data types using Aspose.Cells for .NET
-// AI Prompts: Write a C# console program that opens an .xlsx file with Aspose.Cells, loops through every used cell, and appends a line containing the cell's address, stringified value, and Aspose.Cells Type enum to a CSV file, ensuring proper CSV escaping. | Generate code that extracts the Name, Value, and Type of each cell in all worksheets of a workbook and saves the information to a comma‑separated audit file, handling commas, quotes, and line breaks in cell values. | Provide a method that iterates a workbook's Cells collection, formats each entry as "Address,Value,DataType", and writes it to a CSV stream using StreamWriter with correct escaping for special characters.
-// Common Searches: aspnet how to write Excel cell address and type to CSV using Aspose.Cells | c# export all cell values with data types from workbook to audit csv | aspose.cells enumerate cells and create audit log file | csv escaping commas quotes line breaks when exporting Excel data in C# | log worksheet cell information to CSV for compliance auditing Aspose.Cells
-// Tags: Aspose.Cells export cells to CSV | enumerate workbook cells Aspose.Cells | CSV audit logging .NET | escape special characters CSV C# | cell data type extraction Aspose.Cells
+// Title: How to enumerate cells in an Excel worksheet and write their address, value, and data type to a CSV file using Aspose.Cells for .NET (C#)
+// Common Searches: C# loop through all used cells in an Excel file and save address, value and type to a CSV with Aspose.Cells | Aspose.Cells export cell address and data type to CSV for audit purposes in .NET | Write Excel cell metadata (address, value, datatype) to a CSV file using Aspose.Cells library | Handle commas and line breaks when exporting Excel cell values to CSV with Aspose.Cells | Detect empty worksheet while logging cell details to CSV using Aspose.Cells C#
+// Tags: Aspose.Cells enumerate used range cells | write cell address and value to CSV C# | export cell data type to CSV Aspose.Cells | CSV escaping for commas and quotes Aspose.Cells | audit Excel worksheet cells with Aspose.Cells | load first worksheet from workbook Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an .xlsx workbook with Aspose.Cells, iterates every used cell across all worksheets, captures each cell's address, value, and data type, applies CSV‑compliant escaping, and writes the records to a comma‑separated audit file.
-class CellAuditExporter
+// The example loads an Excel workbook with Aspose.Cells, checks for a first worksheet, obtains its used range, and iterates each cell. For every cell it records the address, stringified value, and the cell's data type, applying proper CSV escaping for commas, quotes, and line breaks. The collected information is written to a CSV file with a header, handling empty sheets and missing files gracefully.
+class CellAudit
 {
     static void Main()
     {
-        // Path to the source Excel file
-        string excelPath = "input.xlsx";
+        // Paths to the source Excel file and the output CSV file
+        string excelPath = @"C:\Data\SourceWorkbook.xlsx";
+        string csvPath   = @"C:\Data\CellAudit.csv";
 
-        // Path to the output CSV file
-        string csvPath = "audit_log.csv";
-
-        // Load the workbook using Aspose.Cells
-        Workbook workbook = new Workbook(excelPath);
-
-        // Create a StreamWriter for the CSV output
-        using (StreamWriter writer = new StreamWriter(csvPath, false))
+        // Verify that the source Excel file exists
+        if (!File.Exists(excelPath))
         {
-            // Write CSV header
-            writer.WriteLine("Address,Value,DataType");
-
-            // Iterate through each worksheet in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                // Iterate through each cell in the used range of the worksheet
-                foreach (Cell cell in sheet.Cells)
-                {
-                    // Get cell address (e.g., "A1")
-                    string address = cell.Name;
-
-                    // Get cell value as string (handle nulls)
-                    string value = cell.Value?.ToString() ?? string.Empty;
-
-                    // Get cell data type (enum name)
-                    string dataType = cell.Type.ToString();
-
-                    // Escape commas and quotes in the value for CSV compliance
-                    if (value.Contains("\""))
-                        value = value.Replace("\"", "\"\"");
-
-                    if (value.Contains(",") || value.Contains("\"") || value.Contains("\n"))
-                        value = $"\"{value}\"";
-
-                    // Write the CSV line
-                    writer.WriteLine($"{address},{value},{dataType}");
-                }
-            }
+            Console.WriteLine($"Error: The file \"{excelPath}\" was not found.");
+            return;
         }
 
-        Console.WriteLine($"Audit log has been written to '{csvPath}'.");
+        try
+        {
+            // Load the workbook
+            Workbook workbook = new Workbook(excelPath);
+
+            // Ensure the workbook contains at least one worksheet
+            if (workbook.Worksheets.Count == 0)
+            {
+                Console.WriteLine("Error: The workbook does not contain any worksheets.");
+                return;
+            }
+
+            // Get the first worksheet (adjust index if needed)
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Get the used range of the worksheet; may be null if the sheet is empty
+            var usedRange = sheet.Cells.MaxDisplayRange; // 'var' avoids ambiguity with System.Range
+
+            // Prepare the CSV file for writing
+            using (StreamWriter writer = new StreamWriter(csvPath, false))
+            {
+                // Write CSV header
+                writer.WriteLine("Address,Value,DataType");
+
+                // If there is no used range, the sheet is empty – write only the header
+                if (usedRange == null)
+                {
+                    Console.WriteLine("Info: The worksheet is empty. Only header was written to the CSV file.");
+                    return;
+                }
+
+                // Iterate through each cell in the used range
+                int startRow = usedRange.FirstRow;
+                int startCol = usedRange.FirstColumn;
+                int rowCount = usedRange.RowCount;
+                int colCount = usedRange.ColumnCount;
+
+                for (int r = 0; r < rowCount; r++)
+                {
+                    for (int c = 0; c < colCount; c++)
+                    {
+                        Cell cell = sheet.Cells[startRow + r, startCol + c];
+
+                        // Cell address (e.g., A1)
+                        string address = cell.Name;
+
+                        // Cell value as string (handle nulls)
+                        string value = cell.Value?.ToString() ?? string.Empty;
+
+                        // Escape double quotes and commas in the value
+                        if (value.Contains("\""))
+                            value = value.Replace("\"", "\"\"");
+                        if (value.Contains(",") || value.Contains("\n") || value.Contains("\r"))
+                            value = $"\"{value}\"";
+
+                        // Cell data type (e.g., String, Numeric, Boolean, DateTime, IsError, IsNull)
+                        string dataType = cell.Type.ToString();
+
+                        // Write the CSV line
+                        writer.WriteLine($"{address},{value},{dataType}");
+                    }
+                }
+            }
+
+            Console.WriteLine($"Audit completed successfully. CSV saved to \"{csvPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

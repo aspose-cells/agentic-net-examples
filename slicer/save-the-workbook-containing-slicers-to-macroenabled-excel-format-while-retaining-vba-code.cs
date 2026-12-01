@@ -1,28 +1,41 @@
-// Title: Save a workbook that contains slicers and VBA macros to a macro‑enabled .xlsm file using Aspose.Cells for .NET
-// AI Prompts: Load an .xlsx workbook with slicers and a VBA project, then save it as a macro‑enabled .xlsm file while keeping the macros intact using Aspose.Cells in C#. | Convert a slicer‑enabled workbook to a macro‑enabled Excel file without losing any VBA code with Aspose.Cells for .NET.
-// Common Searches: Aspose.Cells preserve VBA macros when saving workbook to xlsm C# | C# save workbook with slicers to macro‑enabled Excel using Aspose.Cells | How to keep slicers and macros after converting xlsx to xlsm with Aspose.Cells | Load xlsx containing VBA and slicers and export as xlsm in .NET
-// Tags: save workbook as macro-enabled xlsm Aspose.Cells | load xlsx with slicers Aspose.Cells C# | retain VBA project during xlsm export Aspose.Cells | export slicer-enabled workbook to xlsm without losing macros | macro-enabled Excel conversion Aspose.Cells .NET
+// Title: Convert an XLSX workbook with slicers to a macro‑enabled XLSM file while preserving VBA using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells save workbook with slicers as .xlsm preserving macros | How to keep VBA code when converting XLSX to XLSM with Aspose.Cells | Load an Excel file containing slicers and export to macro‑enabled format using Aspose.Cells .NET | Aspose.Cells OoxmlSaveOptions macro-enabled workbook example C# | Convert slicer‑enabled workbook to .xlsm without losing VBA project in C#
+// Tags: macro-enabled XLSM export with Aspose.Cells | retain VBA project during format conversion | load slicer‑containing workbook via LoadOptions | OoxmlSaveOptions usage for macro‑enabled files | C# conversion of XLSX to XLSM preserving slicers
 
+using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing .xlsx workbook that includes slicers and a VBA project, then saves it as a macro‑enabled .xlsm file, ensuring that both the slicers and the VBA code are preserved.
+// The sample checks for the source XLSX file, loads it with LoadOptions (which also loads any embedded VBA project), and then saves it as a macro‑enabled XLSM file using OoxmlSaveOptions. All slicers and VBA code remain intact, and basic error handling reports success or failures.
 class Program
 {
     static void Main()
     {
-        // Load the existing workbook that contains slicers and VBA code.
-        // LoadOptions ensures that macros are preserved (default behavior).
-        var loadOptions = new LoadOptions(LoadFormat.Xlsx);
-        Workbook workbook = new Workbook("InputWorkbook.xlsx", loadOptions);
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsm";
 
-        // (Optional) Verify that the workbook contains a VBA project.
-        // This step is not required for saving, but demonstrates that macros are present.
-        if (workbook.VbaProject != null)
+        // Verify that the input file exists to avoid FileNotFoundException.
+        if (!File.Exists(inputPath))
         {
-            // VBA project is present and will be retained on save.
+            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+            return;
         }
 
-        // Save the workbook to a macro‑enabled Excel format (.xlsm) while keeping the VBA code.
-        workbook.Save("OutputWorkbook.xlsm", SaveFormat.Xlsm);
+        try
+        {
+            // Load the workbook (VBA project will be loaded automatically if present).
+            var loadOptions = new LoadOptions(LoadFormat.Xlsx);
+            var workbook = new Workbook(inputPath, loadOptions);
+
+            // Save as macro‑enabled workbook. VBA project is preserved by default.
+            var saveOptions = new OoxmlSaveOptions(SaveFormat.Xlsm);
+            workbook.Save(outputPath, saveOptions);
+
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

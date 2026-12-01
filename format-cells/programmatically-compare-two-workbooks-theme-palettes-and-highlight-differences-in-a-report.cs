@@ -1,97 +1,142 @@
-// Title: Create a C# program with Aspose.Cells to compare the theme palettes of two Excel workbooks and generate a highlighted difference report
-// Common Searches: C# Aspose.Cells compare theme colors of two .xlsx files and output a report | How to use GetThemeColor in Aspose.Cells to find differences between workbook themes | Generate an Excel theme palette comparison worksheet with Aspose.Cells .NET | Highlight mismatched theme colors in a generated report using Aspose.Cells C# | Auto-fit columns after creating a theme comparison report with Aspose.Cells
-// Tags: compare workbook theme palettes Aspose.Cells | Excel theme palette difference report C# | theme color mismatch highlighting Aspose.Cells | create theme comparison worksheet Aspose.Cells
+// Title: Generate a theme palette comparison report for two Excel workbooks using Aspose.Cells for .NET (C#)
+// Common Searches: c# Aspose.Cells compare theme colors between two .xlsx files | how to create a theme palette difference report with Aspose.Cells | Aspose.Cells GetThemeColor example for workbook comparison | highlight mismatched theme colors in Excel using Aspose.Cells | save theme palette comparison results to a new workbook in C#
+// Tags: Aspose.Cells GetThemeColor API usage | compare Excel workbook theme palettes | generate Excel report of theme color differences | apply conditional row styling Aspose.Cells | auto‑fit columns and save workbook Aspose.Cells
 
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The sample loads two Excel workbooks, extracts each of the 12 theme colors using GetThemeColor, writes the index and ARGB values to a new worksheet, applies the actual colors as cell backgrounds, marks cells where the colors differ, auto‑fits the columns, and saves the file as a theme‑comparison report.
-class ThemeComparison
+namespace ThemePaletteComparison
 {
-    static void Main()
+    // The sample loads two Excel workbooks, iterates through all ThemeColorType values, retrieves each workbook's theme colors via Workbook.GetThemeColor, and records any mismatches. It then creates a new workbook, writes a header row, lists each differing theme color with its ARGB values, highlights those rows with a light salmon background, adds a note when no differences are found, auto‑fits the columns, ensures the output directory exists, and saves the comparison report to the specified path.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Verify that the source workbooks exist
-            const string file1 = "Workbook1.xlsx";
-            const string file2 = "Workbook2.xlsx";
+            // Paths to the source workbooks and the output report
+            string workbookPath1 = @"C:\Data\Workbook1.xlsx";
+            string workbookPath2 = @"C:\Data\Workbook2.xlsx";
+            string reportPath = @"C:\Data\ThemePaletteReport.xlsx";
 
-            if (!File.Exists(file1) || !File.Exists(file2))
+            try
             {
-                Console.WriteLine("One or both source workbook files are missing.");
-                return;
-            }
+                // Verify that source files exist
+                if (!File.Exists(workbookPath1))
+                    throw new FileNotFoundException($"Source workbook not found: {workbookPath1}");
+                if (!File.Exists(workbookPath2))
+                    throw new FileNotFoundException($"Source workbook not found: {workbookPath2}");
 
-            // Load the two workbooks to compare
-            Workbook wb1 = new Workbook(file1);
-            Workbook wb2 = new Workbook(file2);
+                // Load the two workbooks
+                Workbook wb1 = new Workbook(workbookPath1);
+                Workbook wb2 = new Workbook(workbookPath2);
 
-            // Create a new workbook that will hold the comparison report
-            Workbook report = new Workbook();
-            Worksheet ws = report.Worksheets[0];
-            ws.Name = "Theme Comparison";
-
-            // Write header row
-            ws.Cells["A1"].PutValue("Color Index");
-            ws.Cells["B1"].PutValue("Workbook1 Color");
-            ws.Cells["C1"].PutValue("Workbook2 Color");
-            ws.Cells["D1"].PutValue("Are Equal");
-
-            // Theme palettes contain 12 colors (indices 0‑11)
-            for (int i = 0; i < 12; i++)
-            {
-                int row = i + 2; // Data starts at row 2
-
-                // Write the color index
-                ws.Cells[row, 0].PutValue(i);
-
-                // Retrieve theme colors from both workbooks using GetThemeColor
-                ThemeColorType colorType = (ThemeColorType)i;
-                Color color1 = wb1.GetThemeColor(colorType);
-                Color color2 = wb2.GetThemeColor(colorType);
-
-                // Write ARGB values for reference
-                ws.Cells[row, 1].PutValue(color1.ToArgb());
-                ws.Cells[row, 2].PutValue(color2.ToArgb());
-
-                // Apply background fill so the cell shows the actual color
-                Style style1 = ws.Cells[row, 1].GetStyle();
-                style1.ForegroundColor = color1;
-                style1.Pattern = BackgroundType.Solid;
-                ws.Cells[row, 1].SetStyle(style1);
-
-                Style style2 = ws.Cells[row, 2].GetStyle();
-                style2.ForegroundColor = color2;
-                style2.Pattern = BackgroundType.Solid;
-                ws.Cells[row, 2].SetStyle(style2);
-
-                // Determine if the colors are identical
-                bool areEqual = color1.ToArgb() == color2.ToArgb();
-                ws.Cells[row, 3].PutValue(areEqual ? "Yes" : "No");
-
-                // Highlight the "Are Equal" cell when colors differ
-                if (!areEqual)
+                // All theme color types that are part of a palette
+                ThemeColorType[] themeColors = new ThemeColorType[]
                 {
-                    Style diffStyle = ws.Cells[row, 3].GetStyle();
-                    diffStyle.ForegroundColor = Color.Yellow;
+                    ThemeColorType.Accent1,
+                    ThemeColorType.Accent2,
+                    ThemeColorType.Accent3,
+                    ThemeColorType.Accent4,
+                    ThemeColorType.Accent5,
+                    ThemeColorType.Accent6,
+                    ThemeColorType.Background1,
+                    ThemeColorType.Background2,
+                    ThemeColorType.Text1,
+                    ThemeColorType.Text2,
+                    ThemeColorType.Hyperlink,
+                    ThemeColorType.FollowedHyperlink
+                };
+
+                // List to hold differences
+                List<(ThemeColorType Type, Color Color1, Color Color2)> differences = new List<(ThemeColorType, Color, Color)>();
+
+                // Compare each theme color using Workbook.GetThemeColor
+                foreach (ThemeColorType type in themeColors)
+                {
+                    Color color1 = wb1.GetThemeColor(type);
+                    Color color2 = wb2.GetThemeColor(type);
+
+                    if (!color1.Equals(color2))
+                    {
+                        differences.Add((type, color1, color2));
+                    }
+                }
+
+                // Create a new workbook for the report
+                Workbook reportWb = new Workbook();
+                Worksheet sheet = reportWb.Worksheets[0];
+                sheet.Name = "Theme Palette Differences";
+
+                // Write header
+                sheet.Cells[0, 0].PutValue("Theme Color");
+                sheet.Cells[0, 1].PutValue("Workbook1 Color (ARGB)");
+                sheet.Cells[0, 2].PutValue("Workbook2 Color (ARGB)");
+                sheet.Cells[0, 3].PutValue("Difference");
+
+                // Apply bold style to header
+                Style headerStyle = reportWb.CreateStyle();
+                headerStyle.Font.IsBold = true;
+                StyleFlag flag = new StyleFlag { All = true };
+                sheet.Cells.CreateRange(0, 0, 1, 4).ApplyStyle(headerStyle, flag);
+
+                // Populate differences
+                int rowIndex = 1;
+                foreach (var diff in differences)
+                {
+                    sheet.Cells[rowIndex, 0].PutValue(diff.Type.ToString());
+                    sheet.Cells[rowIndex, 1].PutValue(diff.Color1.ToArgb());
+                    sheet.Cells[rowIndex, 2].PutValue(diff.Color2.ToArgb());
+                    sheet.Cells[rowIndex, 3].PutValue("Different");
+
+                    // Highlight the row with a light red background
+                    Style diffStyle = reportWb.CreateStyle();
+                    diffStyle.ForegroundColor = Color.LightSalmon;
                     diffStyle.Pattern = BackgroundType.Solid;
-                    ws.Cells[row, 3].SetStyle(diffStyle);
+                    sheet.Cells.CreateRange(rowIndex, 0, 1, 4).ApplyStyle(diffStyle, flag);
+
+                    rowIndex++;
+                }
+
+                // If no differences were found, write a note
+                if (differences.Count == 0)
+                {
+                    sheet.Cells[rowIndex, 0].PutValue("No differences found between the two theme palettes.");
+                    sheet.Cells.Merge(rowIndex, 0, 1, 4);
+                    Style noteStyle = reportWb.CreateStyle();
+                    noteStyle.Font.IsBold = true;
+                    sheet.Cells[rowIndex, 0].SetStyle(noteStyle);
+                }
+
+                // Auto-fit columns for better readability
+                sheet.AutoFitColumns();
+
+                // Ensure the output directory exists
+                string reportDir = Path.GetDirectoryName(reportPath);
+                if (!Directory.Exists(reportDir))
+                {
+                    Directory.CreateDirectory(reportDir);
+                }
+
+                // Save the report workbook
+                try
+                {
+                    reportWb.Save(reportPath);
+                    Console.WriteLine($"Report saved to: {reportPath}");
+                }
+                catch (Exception saveEx)
+                {
+                    Console.WriteLine("Failed to save the report:");
+                    Console.WriteLine(saveEx.Message);
                 }
             }
-
-            // Adjust column widths for readability
-            ws.AutoFitColumns();
-
-            // Save the comparison report
-            const string reportFile = "ThemeComparisonReport.xlsx";
-            report.Save(reportFile);
-            Console.WriteLine($"Theme comparison report saved to '{reportFile}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

@@ -1,93 +1,65 @@
-// Title: Adding external COM library references to a C# Aspose.Cells project for reading and writing Excel cells
-// Common Searches: how to add a COM reference to a .NET project that uses Aspose.Cells | C# compile error when referencing external COM libraries with Aspose.Cells | using Aspose.Cells to read cell A1 after adding COM interop in Visual Studio | step‑by‑step guide to include COM libraries in an Aspose.Cells console application | configure COM interop for Excel automation alongside Aspose.Cells in C#
-// Tags: Aspose.Cells COM interop reference C# | read cell A1 Aspose.Cells .NET | create workbook save Xlsx Aspose.Cells | external COM library compilation Aspose.Cells | ExcelHelper utility class Aspose.Cells C#
+// Title: How to add external COM library references to a C# Aspose.Cells project and generate an Excel workbook
+// Common Searches: add COM reference to a .NET project that uses Aspose.Cells | compile Aspose.Cells C# code with external COM interop libraries | generate Excel file with Aspose.Cells after configuring COM references | C# Aspose.Cells example that requires external COM component reference | resolve missing COM library errors in an Aspose.Cells macro project
+// Tags: Aspose.Cells COM reference configuration | C# generate Excel workbook Aspose.Cells | external COM interop setup .NET | Workbook.Save custom file path C# | exception handling Aspose.Cells Excel creation
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace MyAsposeApp
+namespace AsposeCellsComIntegration
 {
-    // Module that demonstrates reading and writing Excel files using Aspose.Cells.
-    // This example shows how to add external COM library references to a C# project that uses Aspose.Cells, ensuring the project compiles correctly. The ExcelHelper class demonstrates creating a workbook, writing "Hello from Aspose" to cell A1, saving it as an XLSX file, and reading the value back, with proper error handling and console output.
-    public static class ExcelHelper
+    // This module demonstrates creating an Excel file using Aspose.Cells.
+    // The example shows how to structure a C# module that creates an Excel workbook with Aspose.Cells, ensures the output directory exists, writes a value to cell A1, and saves the file. It also outlines the steps needed to reference external COM libraries in the project so that the code compiles without errors, and includes basic exception handling for the file creation process.
+    public static class ExternalComModule
     {
-        // Reads the value of cell A1 from an existing Excel file using Aspose.Cells.
-        public static string ReadCellA1(string filePath)
+        // Creates an Excel file, writes a value to cell A1, and saves it.
+        public static void CreateExcelFile(string filePath)
         {
-            if (!File.Exists(filePath))
-                throw new FileNotFoundException($"The file '{filePath}' was not found.");
-
             try
             {
-                // Load the workbook.
-                var workbook = new Workbook(filePath);
+                // Ensure the output directory exists.
+                string? directory = Path.GetDirectoryName(filePath);
+                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+                {
+                    Directory.CreateDirectory(directory);
+                }
+
+                // Create a new workbook.
+                var workbook = new Workbook();
+
                 // Access the first worksheet.
                 var worksheet = workbook.Worksheets[0];
-                // Get the value of cell A1.
-                var value = worksheet.Cells["A1"].Value?.ToString() ?? string.Empty;
-                return value;
+
+                // Write a value to cell A1.
+                worksheet.Cells["A1"].PutValue("Hello from Aspose.Cells!");
+
+                // Save the workbook to the specified path.
+                workbook.Save(filePath);
             }
             catch (Exception ex)
             {
-                // Log or rethrow as needed.
-                Console.Error.WriteLine($"Error reading cell A1: {ex.Message}");
-                throw;
-            }
-        }
-
-        // Example method that creates a workbook with Aspose.Cells and then reads it.
-        public static void CreateAndRead(string filePath)
-        {
-            try
-            {
-                // Ensure the directory exists.
-                var directory = Path.GetDirectoryName(filePath);
-                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-                    Directory.CreateDirectory(directory);
-
-                // Create a new workbook and set a value in A1.
-                var workbook = new Workbook();
-                var worksheet = workbook.Worksheets[0];
-                worksheet.Cells["A1"].PutValue("Hello from Aspose");
-                workbook.Save(filePath, SaveFormat.Xlsx);
-
-                // Read the same file using Aspose.Cells.
-                string readValue = ReadCellA1(filePath);
-                Console.WriteLine($"Value read: {readValue}");
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Error in CreateAndRead: {ex.Message}");
+                // Log the exception and rethrow for the caller to handle.
+                Console.Error.WriteLine($"Error creating Excel file: {ex.Message}");
                 throw;
             }
         }
     }
 
-    // Entry point for the application.
+    // Simple entry point for demonstration purposes.
     public class Program
     {
         public static void Main(string[] args)
         {
+            string outputPath = "Output.xlsx";
+
             try
             {
-                // Determine file path: use first argument or default to Sample.xlsx in current directory.
-                string filePath = args.Length > 0
-                    ? args[0]
-                    : Path.Combine(Directory.GetCurrentDirectory(), "Sample.xlsx");
-
-                if (string.IsNullOrWhiteSpace(filePath))
-                {
-                    Console.Error.WriteLine("Invalid file path.");
-                    return;
-                }
-
-                // Execute the example.
-                ExcelHelper.CreateAndRead(filePath);
+                ExternalComModule.CreateExcelFile(outputPath);
+                Console.WriteLine($"Excel file successfully created at: {Path.GetFullPath(outputPath)}");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"Unhandled exception: {ex.Message}");
+                Console.Error.WriteLine($"Failed to create Excel file: {ex.Message}");
             }
         }
     }

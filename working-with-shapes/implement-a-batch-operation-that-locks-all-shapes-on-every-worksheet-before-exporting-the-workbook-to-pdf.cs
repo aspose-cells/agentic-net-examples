@@ -1,14 +1,13 @@
-// Title: Lock all shapes on every worksheet in an Excel workbook with Aspose.Cells for .NET before saving as PDF
-// AI Prompts: Generate C# code that opens an Excel file using Aspose.Cells, traverses each worksheet, sets the IsLocked property of every shape to true, and then exports the workbook to PDF. | Update an existing Aspose.Cells .NET routine to batch‑lock all drawing objects on each sheet prior to PDF conversion.
-// Common Searches: asp.net lock all shapes in workbook using Aspose.Cells before PDF conversion | c# Aspose.Cells batch lock drawing objects on each worksheet | how to set shape.IsLocked for every shape in an Excel file with Aspose.Cells | export Excel workbook to PDF after locking shapes Aspose.Cells
-// Tags: batch lock shapes Aspose.Cells | shape.IsLocked usage C# | traverse worksheets shape collection Aspose.Cells | save workbook as PDF Aspose.Cells | lock drawing objects Excel .NET
+// Title: Lock all shapes on every worksheet and export the workbook to PDF using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells lock every shape in workbook before PDF conversion | batch set shape.IsLocked true for all worksheets using Aspose.Cells | prevent editing of Excel shapes when saving as PDF with Aspose.Cells .NET | iterate through worksheets and lock shapes in Aspose.Cells C# | how to protect shapes in Excel file before PDF export using Aspose.Cells
+// Tags: shape.IsLocked property Aspose.Cells | lock all worksheet shapes C# | export workbook to PDF Aspose.Cells | iterate worksheets shapes Aspose.Cells | create output folder before PDF save C#
 
-using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using System;
+using System.IO;
 
-// The example loads an Excel workbook, iterates through all worksheets, locks every shape by setting its IsLocked property to true, and then saves the workbook as a PDF, including basic error handling for missing files and runtime exceptions.
+// The example loads an existing Excel file, iterates through each worksheet, sets the IsLocked property of every Shape to true, ensures the target directory exists, and then saves the workbook as a PDF using Aspose.Cells for .NET, with error handling for missing files and runtime exceptions.
 class Program
 {
     static void Main()
@@ -16,38 +15,41 @@ class Program
         const string inputPath = "input.xlsx";
         const string outputPath = "output.pdf";
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
-
         try
         {
-            // Load the existing workbook
+            // Verify that the input workbook exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                return;
+            }
+
+            // Load the workbook from the specified file
             Workbook workbook = new Workbook(inputPath);
 
-            // Iterate through all worksheets in the workbook
+            // Iterate through all worksheets and lock every shape
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Get the collection of shapes on the current worksheet
-                ShapeCollection shapes = sheet.Shapes;
-
-                // Lock each shape
-                foreach (Shape shape in shapes)
+                foreach (Shape shape in sheet.Shapes)
                 {
-                    shape.IsLocked = true; // Correct property to lock a shape
+                    shape.IsLocked = true; // Prevent editing of the shape
                 }
             }
 
-            // Export the workbook to PDF after all shapes have been locked
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath)) ?? string.Empty;
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the modified workbook as PDF
             workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"Workbook successfully saved as PDF to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Handle any runtime exceptions gracefully
+            // Handle any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

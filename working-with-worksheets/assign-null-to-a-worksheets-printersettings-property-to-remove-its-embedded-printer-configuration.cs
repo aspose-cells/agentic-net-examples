@@ -1,33 +1,46 @@
-// Title: Remove a worksheet's embedded printer configuration in Aspose.Cells (C#) by setting PageSetup.PrinterSettings to null
-// AI Prompts: Generate C# code that creates a workbook, accesses the first worksheet, clears its printer configuration by assigning null to PageSetup.PrinterSettings, and saves the file. | Demonstrate how to nullify the PageSetup.PrinterSettings property to prevent printer data from being stored in an Aspose.Cells workbook. | Provide a snippet that nullifies Worksheet.PageSetup.PrinterSettings in Aspose.Cells to remove printer metadata before saving.
-// Common Searches: Aspose.Cells C# how to clear printer settings on a worksheet before saving | set worksheet PageSetup.PrinterSettings to null Aspose.Cells example | remove embedded printer configuration from Excel workbook using Aspose.Cells API | C# code to delete printer configuration from Aspose.Cells worksheet
-// Tags: reset worksheet printer settings Aspose.Cells C# | disable PageSetup.PrinterSettings Aspose.Cells | clear printer metadata workbook Aspose.Cells | disable printer settings in Excel workbook Aspose.Cells | Aspose.Cells worksheet printer setup cleanup
+// Title: How to clear a worksheet’s embedded printer settings with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set Worksheet.PageSetup.PrinterSettings to null | remove printer configuration from Excel sheet using Aspose.Cells | clear embedded printer settings in a .xlsx workbook with Aspose.Cells | reset worksheet printer setup programmatically in .NET | delete printer settings from Aspose.Cells worksheet before saving
+// Tags: Worksheet.PageSetup.PrinterSettings null Aspose.Cells | clear embedded printer configuration .NET | remove worksheet printer settings C# | Aspose.Cells workbook without printer setup | reset Excel sheet printer configuration programmatically
 
 using Aspose.Cells;
 using System;
+using System.IO;
 
-// The example creates a new Workbook, accesses the first Worksheet, sets its PageSetup.PrinterSettings property to null to clear any embedded printer configuration, and saves the workbook as output.xlsx.
+// The example demonstrates creating or loading a Workbook, accessing its first Worksheet, and assigning null to the PageSetup.PrinterSettings property to remove any embedded printer configuration before saving the file.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook (or load an existing one)
             Workbook workbook = new Workbook();
 
-            // Access the first worksheet
+            // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Remove the embedded printer configuration by setting PrinterSettings to null
+            // Remove the embedded printer configuration
+            // The PrinterSettings property is accessed via PageSetup
             sheet.PageSetup.PrinterSettings = null;
 
-            // Save the workbook to a file
-            workbook.Save("output.xlsx");
+            // Define output file path
+            string outputPath = "output.xlsx";
+
+            // Ensure the directory for the output file exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Log the exception details
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

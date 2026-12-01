@@ -1,63 +1,40 @@
-// Title: C# code to replace the deprecated REPT function with REPEAT in Excel formulas using Aspose.Cells
-// Common Searches: C# Aspose.Cells replace REPT with REPEAT in workbook formulas | How to update Excel formulas from REPT to REPEAT programmatically with Aspose.Cells | Iterate through cells and change deprecated REPT function to REPEAT using Aspose.Cells .NET | Replace deprecated Excel function REPT in all worksheets with Aspose.Cells API | Aspose.Cells formula editing replace old function with new function in .NET
-// Tags: Aspose.Cells formula manipulation C# | Excel formula function migration .NET | update deprecated Excel functions using Aspose.Cells | programmatic Excel cell formula editing | Aspose.Cells workbook formula replacement
+// Title: Replace deprecated REPT function with REPEAT in all Excel formulas using Aspose.Cells for .NET
+// Common Searches: how to replace REPT with REPEAT in Excel formulas using Aspose.Cells C# | bulk replace deprecated Excel functions in a workbook with Aspose.Cells | update formulas containing REPT across all worksheets Aspose.Cells .NET | programmatically change REPT to REPEAT in an Excel file using Aspose.Cells | C# code to migrate REPT function to REPEAT in an Aspose.Cells workbook
+// Tags: replace REPT with REPEAT Aspose.Cells | bulk formula update .NET | Excel deprecated function migration C# | programmatic formula editing Aspose.Cells | update cell formulas across worksheets
 
-using Aspose.Cells;
-using System;
-using System.IO;
+// Load an existing workbook (replace with your actual file path)
+Aspose.Cells.Workbook workbook = new Aspose.Cells.Workbook("input.xlsx");
 
-// The example loads an Excel workbook with Aspose.Cells, walks through each worksheet and cell, detects formulas that contain the obsolete REPT function, replaces each occurrence with the newer REPEAT function, and saves the updated workbook to a new file.
-class Program
+// Iterate through all worksheets
+foreach (Aspose.Cells.Worksheet sheet in workbook.Worksheets)
 {
-    static void Main()
+    // Get the cells collection of the current worksheet
+    Aspose.Cells.Cells cells = sheet.Cells;
+
+    // Iterate through all used cells in the worksheet
+    foreach (Aspose.Cells.Cell cell in cells)
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists before attempting to load it
-        if (!File.Exists(inputPath))
+        // Process only cells that contain a formula
+        if (cell.IsFormula)
         {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
+            string formula = cell.Formula;
 
-        try
-        {
-            // Load the workbook (no password is supplied; adjust LoadOptions if a password is required)
-            var loadOptions = new LoadOptions(); // add password here if needed: loadOptions.Password = "yourPassword";
-            Workbook workbook = new Workbook(inputPath, loadOptions);
-
-            // Iterate through each worksheet in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Check if the formula uses the deprecated REPT function
+            if (formula.IndexOf("REPT(", System.StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                Cells cells = sheet.Cells;
+                // Replace REPT with REPEAT (preserve original case for the rest of the formula)
+                string updatedFormula = System.Text.RegularExpressions.Regex.Replace(
+                    formula,
+                    @"\bREPT\b",
+                    "REPEAT",
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
-                // Loop through all cells that contain formulas
-                foreach (Cell cell in cells)
-                {
-                    if (cell.IsFormula)
-                    {
-                        string formula = cell.Formula;
-                        // Replace deprecated REPT function with REPEAT, if present
-                        if (!string.IsNullOrEmpty(formula) && formula.Contains("REPT("))
-                        {
-                            cell.Formula = formula.Replace("REPT(", "REPEAT(");
-                        }
-                    }
-                }
+                // Assign the updated formula back to the cell
+                cell.Formula = updatedFormula;
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (CellsException ex)
-        {
-            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
         }
     }
 }
+
+// Save the modified workbook (replace with your desired output path)
+workbook.Save("output.xlsx");

@@ -1,11 +1,11 @@
-// Title: Generate an Excel workbook with twelve month‑named worksheets and fill each sheet with sample data using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells create workbook with worksheets for each month | populate multiple Excel sheets with the same 2D array using Aspose.Cells | apply bold gray header style to worksheet rows in Aspose.Cells .NET | auto‑fit columns on every worksheet programmatically with Aspose.Cells | save Aspose.Cells workbook as .xlsx file in C#
-// Tags: create month worksheets Aspose.Cells | fill worksheets from 2d string array C# | header row bold gray style Aspose.Cells | auto fit columns each sheet Aspose.Cells | save workbook as xlsx C#
+// Title: Create an Excel workbook with a separate worksheet for each month and add sample table data using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells how to add a worksheet for each month in a workbook | populate each monthly sheet with sample rows using Aspose.Cells .NET | set worksheet name to month name and auto‑fit columns with Aspose.Cells C# | save workbook with multiple month worksheets as .xlsx using Aspose.Cells | generate monthly Excel tabs programmatically in C# with Aspose.Cells
+// Tags: add monthly worksheets Aspose.Cells C# | write sample table to each worksheet Aspose.Cells | auto‑fit columns programmatically Aspose.Cells | dynamic worksheet naming by month Aspose.Cells | save workbook as xlsx Aspose.Cells .NET
 
 using System;
 using Aspose.Cells;
 
-// The example creates a new Workbook, adds twelve worksheets named January through December, populates each with a predefined 2‑D string array of sample items, applies a bold light‑gray header style, auto‑fits all columns, and saves the file as MonthsData.xlsx using Aspose.Cells for .NET.
+// The example creates a new Workbook, adds twelve worksheets named after the months, writes a header row and five sample data rows to each sheet, auto‑fits the columns, and saves the file as MonthsData.xlsx.
 class Program
 {
     static void Main()
@@ -13,47 +13,36 @@ class Program
         // Create a new workbook
         Workbook workbook = new Workbook();
 
-        // Define month names
+        // Array of month names
         string[] months = new string[]
         {
             "January", "February", "March", "April", "May", "June",
             "July", "August", "September", "October", "November", "December"
         };
 
-        // Sample data to populate each worksheet
-        string[,] sampleData = new string[,]
-        {
-            { "Item", "Quantity", "Price" },
-            { "Apples", "120", "0.50" },
-            { "Bananas", "80", "0.30" },
-            { "Oranges", "150", "0.45" }
-        };
-
-        // Loop through each month, create a worksheet, and fill it with sample data
+        // Loop through each month, add a worksheet and populate sample data
         foreach (string month in months)
         {
-            // Add a new worksheet with the month name
-            Worksheet sheet = workbook.Worksheets.Add(month);
+            // Add a new worksheet to the workbook
+            int sheetIndex = workbook.Worksheets.Add();
+            Worksheet sheet = workbook.Worksheets[sheetIndex];
 
-            // Populate the worksheet with the sample data
-            for (int row = 0; row < sampleData.GetLength(0); row++)
+            // Set the worksheet name to the month name
+            sheet.Name = month;
+
+            // Populate sample data (simple table with headers and a few rows)
+            // Header row
+            sheet.Cells["A1"].PutValue("ID");
+            sheet.Cells["B1"].PutValue("Description");
+            sheet.Cells["C1"].PutValue("Value");
+
+            // Sample rows
+            for (int i = 1; i <= 5; i++)
             {
-                for (int col = 0; col < sampleData.GetLength(1); col++)
-                {
-                    sheet.Cells[row, col].PutValue(sampleData[row, col]);
-                }
-            }
-
-            // Optionally, apply a simple style to the header row
-            Style headerStyle = workbook.CreateStyle();
-            headerStyle.Font.IsBold = true;
-            headerStyle.ForegroundColor = System.Drawing.Color.LightGray;
-            headerStyle.Pattern = BackgroundType.Solid;
-
-            // Apply the style to the first row (header)
-            for (int col = 0; col < sampleData.GetLength(1); col++)
-            {
-                sheet.Cells[0, col].SetStyle(headerStyle);
+                int row = i + 1; // Data starts from row 2
+                sheet.Cells[row, 0].PutValue(i); // ID
+                sheet.Cells[row, 1].PutValue($"{month} Item {i}"); // Description
+                sheet.Cells[row, 2].PutValue(i * 10); // Value
             }
 
             // Auto-fit columns for better appearance

@@ -1,65 +1,54 @@
-// Title: Insert a PNG picture at cell H12, move it to I13, and verify UpperLeftCell with Aspose.Cells for .NET
-// AI Prompts: Add a PNG image to a worksheet at cell H12, set its placement to MoveAndSize, then change its UpperLeftRow and UpperLeftColumn to point to cell I13 and print the new cell address. | Create a new workbook, insert a picture linked to a specific cell, reposition the picture to another cell, and output the updated UpperLeftCell coordinates using Aspose.Cells in C#.
-// Common Searches: Aspose.Cells C# insert image at specific cell H12 | how to change picture UpperLeftRow and UpperLeftColumn in Aspose.Cells | move picture from H12 to I13 programmatically Aspose.Cells .NET | retrieve cell name from picture coordinates Aspose.Cells example | set picture placement MoveAndSize Aspose.Cells C#
-// Tags: insert picture linked to cell Aspose.Cells | picture UpperLeftCell reposition Aspose.Cells | picture placement MoveAndSize .NET | retrieve cell address from picture coordinates Aspose.Cells | save workbook after image reposition Aspose.Cells
+// Title: Insert a picture anchored to cell H12 and move it to cell I13 using Aspose.Cells for .NET
+// Common Searches: how to anchor an image to a specific cell using Aspose.Cells C# | change picture UpperLeftRow and UpperLeftColumn to reposition image in Aspose.Cells workbook | verify picture anchor cell after moving image with Aspose.Cells .NET API | programmatically move a linked picture from H12 to I13 in Excel using Aspose.Cells | Aspose.Cells picture positioning example C#
+// Tags: insert picture anchored to cell Aspose.Cells | set picture UpperLeftRow UpperLeftColumn Aspose.Cells | reposition picture to another cell Aspose.Cells | retrieve picture anchor coordinates Aspose.Cells | Aspose.Cells picture positioning C#
 
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 using System;
 using System.IO;
 
-// Demonstrates inserting a PNG picture anchored to cell H12, setting its placement to MoveAndSize, moving it to cell I13 by updating UpperLeftRow/UpperLeftColumn, printing both original and new cell addresses, and saving the workbook as PictureDemo.xlsx using Aspose.Cells for .NET.
+// The example creates a new workbook, inserts a picture linked to cell H12, updates its UpperLeftRow and UpperLeftColumn to point to cell I13, prints the new cell reference to confirm the move, and saves the workbook as output.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Path to the image file (ensure the file exists at this location)
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Path to the image to be inserted
             string imagePath = "sample.png";
 
-            // Prevent FileNotFoundException for the image
+            // Ensure the image file exists to avoid FileNotFoundException
             if (!File.Exists(imagePath))
             {
                 Console.WriteLine($"Image file not found: {imagePath}");
                 return;
             }
 
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            // Insert a picture linked to cell H12 (row 11, column 7 - zero based indices)
+            int rowH12 = 11; // H12 row index
+            int colH12 = 7;  // H column index
+            int pictureIdx = sheet.Pictures.Add(rowH12, colH12, imagePath);
+            Picture picture = sheet.Pictures[pictureIdx];
 
-            // Insert picture linked to cell H12 (row index 11, column index 7)
-            int row = 11;      // H12 -> row 12 (zero‑based index)
-            int column = 7;    // H12 -> column H (zero‑based index)
-            int pictureIndex = sheet.Pictures.Add(row, column, imagePath);
-            Picture pic = sheet.Pictures[pictureIndex];
-
-            // Set placement so the picture moves and resizes with the cell
-            pic.Placement = PlacementType.MoveAndSize;
-
-            // Verify initial UpperLeftCell (should be H12)
-            string initialCell = CellsHelper.CellIndexToName(pic.UpperLeftRow, pic.UpperLeftColumn);
-            Console.WriteLine("Initial UpperLeftCell: " + initialCell);
-
-            // Change position to I13 (row index 12, column index 8)
-            pic.UpperLeftRow = 12;      // I13 -> row 13 (zero‑based)
-            pic.UpperLeftColumn = 8;    // I13 -> column I (zero‑based)
+            // Change the UpperLeftCell of the picture to I13 (row 12, column 8)
+            picture.UpperLeftRow = 12;    // I13 row index
+            picture.UpperLeftColumn = 8; // I column index
 
             // Verify the new position
-            string newCell = CellsHelper.CellIndexToName(pic.UpperLeftRow, pic.UpperLeftColumn);
-            Console.WriteLine("New UpperLeftCell: " + newCell);
-            Console.WriteLine("UpperLeftRow (zero‑based): " + pic.UpperLeftRow);
-            Console.WriteLine("UpperLeftColumn (zero‑based): " + pic.UpperLeftColumn);
+            string upperLeftCellName = CellsHelper.CellIndexToName(picture.UpperLeftRow, picture.UpperLeftColumn);
+            Console.WriteLine($"Picture UpperLeftCell is now: {upperLeftCellName}"); // Expected output: I13
 
             // Save the workbook
-            string outputPath = "PictureDemo.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            workbook.Save("output.xlsx");
+            Console.WriteLine("Workbook saved as output.xlsx");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

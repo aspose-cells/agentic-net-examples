@@ -1,41 +1,56 @@
-// Title: Convert an Excel workbook to PDF and attempt to enable full‑screen view with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells convert XLSX to PDF with full screen view | How to set PDF to open in full screen when exporting Excel using Aspose.Cells .NET | Aspose.Cells PDFSaveOptions open in full screen mode not working | Save Excel workbook as PDF and launch in presentation mode with Aspose.Cells C# | Aspose.Cells PDF export full screen option missing in .NET SDK
-// Tags: Aspose.Cells PDFSaveOptions full-screen | Excel to PDF conversion C# Aspose.Cells | enable PDF full-screen view Aspose.Cells | Workbook.Save PDF Aspose.Cells .NET | Aspose.Cells PDF export presentation mode
+// Title: Convert an Excel workbook to PDF with Aspose.Cells for .NET (full‑screen view not supported)
+// Common Searches: how to save an Excel workbook as PDF using Aspose.Cells in C# | Aspose.Cells PDF conversion example with command line arguments | C# code to convert .xlsx to .pdf using Aspose.Cells library | Aspose.Cells PdfSaveOptions usage for workbook to PDF conversion | why Aspose.Cells cannot set PDF to open in full screen mode
+// Tags: Aspose.Cells Excel to PDF conversion | PdfSaveOptions configuration Aspose.Cells | C# workbook conversion to PDF Aspose.Cells | full-screen PDF opening limitation Aspose.Cells | command‑line .xlsx to .pdf conversion .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample loads an existing .xlsx workbook, creates a PdfSaveOptions instance, and saves the workbook as a PDF using Aspose.Cells for .NET. It highlights that the OpenInFullScreenMode property is unavailable in the current SDK, so the PDF cannot be forced to open in full‑screen mode directly.
+// A C# console program that validates command‑line arguments, loads an Excel workbook with Aspose.Cells, applies PdfSaveOptions (noting the lack of a full‑screen viewer preference), saves the workbook as a PDF, and reports success or any errors.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Validate input arguments
+        if (args.Length < 2)
+        {
+            Console.WriteLine("Usage: Program <inputWorkbookPath> <outputPdfPath>");
+            return;
+        }
+
+        string inputPath = args[0];
+        string outputPath = args[1];
+
+        // Ensure the input file exists
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
-
-            // Ensure the input workbook exists
-            if (!File.Exists(inputPath))
+            // Load the workbook
+            using (Workbook workbook = new Workbook(inputPath))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
+                // Configure PDF save options
+                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+
+                // NOTE: Aspose.Cells does not provide a direct option to open the PDF in full‑screen mode.
+                // The PDF is saved with default viewer preferences.
+
+                // Save the workbook as PDF with the specified options
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"Workbook \"{inputPath}\" successfully converted to PDF \"{outputPath}\".");
             }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure PDF save options (OpenInFullScreenMode not available in this version)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-            // Save the workbook as a PDF with the specified options
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred during conversion:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

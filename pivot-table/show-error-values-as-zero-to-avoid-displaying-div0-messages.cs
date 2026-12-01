@@ -1,12 +1,12 @@
-// Title: Replace #DIV/0! and other Excel error values with zero in an Aspose.Cells workbook using C#
-// AI Prompts: Write C# code that calculates all formulas in an Aspose.Cells workbook and then changes every cell of type IsError to 0 before saving the file. | Show how to iterate over the used range of a worksheet with Aspose.Cells, detect error values such as #DIV/0! and replace them with zero.
-// Common Searches: Aspose.Cells C# replace #DIV/0! error with 0 | how to set error cells to zero after formula calculation using Aspose.Cells | clean Excel error values in .NET workbook Aspose.Cells | iterate over used cells and fix errors Aspose.Cells C#
-// Tags: replace error values Aspose.Cells | Aspose.Cells set error cells to zero | C# Aspose.Cells error handling | Aspose.Cells calculate formulas then clean errors | Excel #DIV/0! replacement Aspose.Cells
+// Title: Replace #DIV/0! error values with zero in an Aspose.Cells workbook using C#
+// Common Searches: C# Aspose.Cells replace #DIV/0! error with 0 in Excel file | how to set error cells to zero after formula calculation using Aspose.Cells .NET | Aspose.Cells C# change division by zero error value to numeric | remove #DIV/0! from generated workbook with Aspose.Cells API | replace Excel error values programmatically using Aspose.Cells C#
+// Tags: replace Excel error values with zero Aspose.Cells C# | handle division by zero error Aspose.Cells workbook | set cell error type to numeric Aspose.Cells | calculate formulas and substitute #DIV/0! Aspose.Cells | C# Aspose.Cells error value substitution
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example creates a workbook, inserts values that cause a division‑by‑zero error, calculates formulas to generate the #DIV/0! value, then scans all populated cells, replaces any cell whose type is IsError with 0, and saves the cleaned workbook as Result.xlsx.
+// The example creates a workbook, adds a formula that causes a #DIV/0! error, recalculates the sheet, detects the error cell, replaces the error value with zero, and saves the file.
 class Program
 {
     static void Main()
@@ -16,39 +16,32 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Access the first worksheet
+            // Set up data that will cause a division by zero error
             Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
+            sheet.Cells["A1"].PutValue(0);   // divisor = 0
+            sheet.Cells["A2"].PutValue(10);  // dividend = 10
+            sheet.Cells["B1"].Formula = "A2/A1"; // division by zero
 
-            // Sample data: A1 = 10, B1 = 0, C1 = =A1/B1 (will cause #DIV/0!)
-            cells["A1"].PutValue(10);
-            cells["B1"].PutValue(0);
-            cells["C1"].Formula = "A1/B1";
-
-            // Calculate formulas so that the error value is generated
+            // Recalculate formulas so the error value is generated
             workbook.CalculateFormula();
 
-            // Replace all error values (e.g., #DIV/0!) with zero
-            int maxRow = cells.MaxDataRow;
-            int maxCol = cells.MaxDataColumn;
-            for (int i = 0; i <= maxRow; i++)
+            // Replace error values (e.g., #DIV/0!) with zero
+            Cell resultCell = sheet.Cells["B1"];
+            if (resultCell.Type == CellValueType.IsError)
             {
-                for (int j = 0; j <= maxCol; j++)
-                {
-                    Cell cell = cells[i, j];
-                    if (cell.Type == CellValueType.IsError)
-                    {
-                        cell.PutValue(0);
-                    }
-                }
+                resultCell.PutValue(0);
             }
 
+            // Define output file path
+            string outputPath = "output.xlsx";
+
             // Save the workbook
-            workbook.Save("Result.xlsx");
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

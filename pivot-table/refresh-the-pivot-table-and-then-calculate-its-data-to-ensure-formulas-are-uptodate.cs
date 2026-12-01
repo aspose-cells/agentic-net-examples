@@ -1,53 +1,60 @@
-// Title: C# example: Refresh a PivotTable, calculate its data, and recalculate workbook formulas with Aspose.Cells
-// Common Searches: how to refresh a pivot table and recalculate data using Aspose.Cells in C# | Aspose.Cells C# code to update pivot source and run CalculateData | refresh pivot table and recalculate workbook formulas Aspose.Cells .NET | example of PivotTable.RefreshData and CalculateData with Aspose.Cells | C# program to load Excel, refresh pivot, and recalculate formulas using Aspose
-// Tags: Aspose.Cells PivotTable.RefreshData C# | Aspose.Cells PivotTable.CalculateData example | recalculate workbook formulas Aspose.Cells .NET | refresh pivot source data Aspose.Cells | C# load workbook update pivot Aspose
+// Title: How to refresh a PivotTable, calculate its data, and update workbook formulas using Aspose.Cells in C#
+// Common Searches: C# code to refresh an Excel PivotTable and recalculate data with Aspose.Cells | Aspose.Cells .NET example for refreshing pivot source and updating formulas | Programmatically recalculate workbook formulas after pivot refresh using Aspose.Cells | How to call RefreshData and CalculateData on a PivotTable in Aspose.Cells C# | Update PivotTable source data and recalculate workbook in Aspose.Cells .NET
+// Tags: Aspose.Cells pivot table refresh | PivotTable CalculateData method | Workbook.CalculateFormula usage | C# update Excel pivot source | Aspose.Cells data recalculation
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-// The C# program loads an existing Excel workbook, verifies a pivot table on the first worksheet, refreshes its source data, calculates the pivot data, recalculates all workbook formulas, and saves the updated file.
+// The sample loads an existing Excel workbook, checks for a PivotTable on the first worksheet, refreshes its source data, calculates the PivotTable values, recalculates all workbook formulas, and saves the result to a new file.
 class Program
 {
     static void Main()
     {
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
 
         try
         {
-            // Verify input file exists
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input file not found: {inputPath}");
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
 
-            // Load the workbook
+            // Load the workbook from the specified file
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet
+            // Access the first worksheet (adjust index or name as needed)
             Worksheet worksheet = workbook.Worksheets[0];
 
             // Ensure the worksheet contains at least one pivot table
-            if (worksheet.PivotTables == null || worksheet.PivotTables.Count == 0)
-                throw new InvalidOperationException("No pivot tables found in the worksheet.");
+            if (worksheet.PivotTables.Count == 0)
+            {
+                Console.WriteLine("No pivot tables found on the worksheet.");
+                return;
+            }
 
-            // Get the first pivot table
+            // Retrieve the first pivot table
             PivotTable pivotTable = worksheet.PivotTables[0];
 
-            // Refresh source data and recalculate pivot data
+            // Refresh the pivot table's source data and recalculate its values
             pivotTable.RefreshData();
             pivotTable.CalculateData();
 
-            // Recalculate all workbook formulas
+            // Recalculate all workbook formulas to keep them up‑to‑date
             workbook.CalculateFormula();
 
-            // Save the updated workbook
+            // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Log any unexpected errors
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

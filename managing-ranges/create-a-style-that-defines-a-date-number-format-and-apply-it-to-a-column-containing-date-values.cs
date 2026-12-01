@@ -1,39 +1,62 @@
-// Title: How to create and apply a custom mm-dd-yyyy date number format style to an entire column with Aspose.Cells for .NET (C#)
-// Common Searches: how to set a custom date format for a whole column using Aspose.Cells in C# | Aspose.Cells apply mm-dd-yyyy number format to column A | C# Aspose.Cells StyleFlag to format dates in a column only | create and apply date style to Excel column with Aspose.Cells .NET | format Excel column as date without changing other cell styles using Aspose.Cells
-// Tags: date number format style Aspose.Cells | column-wide style application Aspose.Cells | StyleFlag number format C# | custom mm-dd-yyyy Excel format Aspose.Cells | apply style to entire column C#
+// Title: Apply a built‑in date number format style to a whole column using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# apply built‑in date format to an entire column | Set column‑wide date format mm/dd/yyyy using Aspose.Cells style flag | Create a style with number format ID 14 and apply to column in Aspose.Cells .NET | How to use StyleFlag to format dates in a column with Aspose.Cells | Apply date number format to column A in a new workbook using Aspose.Cells C#
+// Tags: Aspose.Cells column number format styling | Excel built‑in date format code 14 Aspose.Cells | StyleFlag NumberFormat attribute usage | C# style creation for date cells Aspose.Cells | ApplyStyle to worksheet column Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
-// The example creates a new Workbook, writes DateTime values to cells A1‑A3, defines a style with the custom number format "mm-dd-yyyy", uses a StyleFlag to limit the applied attributes to the number format, applies this style to the whole first column, and saves the workbook as DateStyleExample.xlsx.
+// The example creates a new workbook, writes several DateTime values into column A, defines a style using the built‑in Excel date format code 14 (mm/dd/yyyy), configures a StyleFlag to apply only the number format, applies the style to the entire first column, and saves the workbook as DateColumnStyle.xlsx.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook (create rule)
-        var workbook = new Workbook();
+        try
+        {
+            // Create a new workbook.
+            Workbook workbook = new Workbook();
 
-        // Get the first worksheet and its cells collection
-        var sheet = workbook.Worksheets[0];
-        var cells = sheet.Cells;
+            // Access the first worksheet.
+            Worksheet worksheet = workbook.Worksheets[0];
 
-        // Populate column A with sample date values
-        cells["A1"].PutValue(new DateTime(2023, 1, 1));
-        cells["A2"].PutValue(new DateTime(2023, 2, 15));
-        cells["A3"].PutValue(new DateTime(2023, 3, 30));
+            // Populate column A (index 0) with sample date values.
+            DateTime[] sampleDates = new DateTime[]
+            {
+                new DateTime(2023, 1, 15),
+                new DateTime(2023, 2, 20),
+                new DateTime(2023, 3, 25),
+                new DateTime(2023, 4, 30),
+                DateTime.Today
+            };
 
-        // Create a style that defines a date number format (e.g., "mm-dd-yyyy")
-        var dateStyle = workbook.CreateStyle();
-        dateStyle.Custom = "mm-dd-yyyy";
+            for (int row = 0; row < sampleDates.Length; row++)
+            {
+                // Put a DateTime value into the cell.
+                worksheet.Cells[row, 0].PutValue(sampleDates[row]);
+            }
 
-        // Specify that only the number format should be applied
-        var styleFlag = new StyleFlag();
-        styleFlag.NumberFormat = true;
+            // Create a style that defines a date number format.
+            Style dateStyle = workbook.CreateStyle();
 
-        // Apply the style to the entire column A (index 0)
-        cells.Columns[0].ApplyStyle(dateStyle, styleFlag);
+            // Use built‑in date format ID 14 (mm/dd/yyyy). 
+            // You could also use a custom format, e.g., dateStyle.Custom = "dd‑MM‑yyyy";
+            dateStyle.Number = 14;
 
-        // Save the workbook (save rule)
-        workbook.Save("DateStyleExample.xlsx");
+            // Prepare a StyleFlag to indicate which style attributes should be applied.
+            StyleFlag flag = new StyleFlag();
+            flag.NumberFormat = true; // Apply only the number format.
+
+            // Apply the style to the entire column A.
+            worksheet.Cells.Columns[0].ApplyStyle(dateStyle, flag);
+
+            // Save the workbook to a file.
+            string outputFile = "DateColumnStyle.xlsx";
+            workbook.Save(outputFile, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook successfully saved to '{outputFile}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

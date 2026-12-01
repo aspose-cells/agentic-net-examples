@@ -1,52 +1,62 @@
-// Title: Add a WordArt shape with Comic Sans MS font and 48‑point size to an Excel workbook using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that inserts a WordArt object into the first worksheet, sets its font to 'Comic Sans MS', and applies a 48‑point size using Aspose.Cells. | Show how to configure the Font.Name and Font.Size properties of a WordArt shape after adding it with AddWordArt in Aspose.Cells. | Demonstrate saving an Excel file after customizing a WordArt shape's font family and point size with Aspose.Cells for .NET.
-// Common Searches: Aspose.Cells C# how to set WordArt font name and size in Excel workbook | example code for adding WordArt with custom font using Aspose.Cells .NET | change WordArt font to Comic Sans MS and set 48 point size with Aspose.Cells
-// Tags: add-wordart shape aspocells | customize-wordart font family c# | set-wordart font size 48 points | aspocells shape font properties | save-excel workbook aspocells
+// Title: Add a WordArt shape with a custom Comic Sans MS font at 48 pt using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# add WordArt shape with custom font size 48 points | How to change the font family of a WordArt shape in an Excel workbook with Aspose.Cells | Set Comic Sans MS font for WordArt text using Aspose.Cells .NET | Apply StyleFlag to format the text body of a WordArt shape in C# | Create WordArt with a preset style and custom font in Aspose.Cells for .NET
+// Tags: add WordArt shape Aspose.Cells C# | custom font family WordArt Aspose.Cells | WordArt font size 48 points | StyleFlag format WordArt text body | preset WordArt style Excel Aspose.Cells
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
-using System;
-using System.IO;
+using Aspose.Cells.Drawing.Texts;
 
-// // Creates a new workbook, inserts a WordArt shape with Comic Sans MS font at 48‑point size, and saves it as WordArtExample.xlsx using Aspose.Cells.
-class Program
+namespace WordArtExample
 {
-    static void Main()
+    // This example shows how to create a new workbook, insert a WordArt shape with a preset style, assign the text "Custom WordArt", define a custom style using the Comic Sans MS font at 48 pt, apply the font name and size to the entire WordArt text via a StyleFlag, and save the workbook as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
+            // Initialize a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Add a WordArt shape with sample text
-            // Parameters: style, text, upperLeftRow, upperLeftColumn, top, left, height, width
-            Shape wordArt = sheet.Shapes.AddWordArt(
+            // Add a WordArt shape with a preset style
+            // Parameters: style, text, topRow, top (pixel offset), leftColumn, left (pixel offset), height (pixel), width (pixel)
+            Shape wordArt = worksheet.Shapes.AddWordArt(
                 PresetWordArtStyle.WordArtStyle1,
-                "Sample WordArt",
-                1,    // upper left row (zero‑based)
-                0,    // upper left column
-                5,    // top offset (pixels)
-                5,    // left offset (pixels)
-                200,  // height (pixels)
-                400); // width (pixels)
+                "Custom WordArt",
+                0,      // topRow
+                0,      // top offset in pixels
+                0,      // leftColumn
+                0,      // left offset in pixels
+                100,    // height in pixels
+                400);   // width in pixels
 
-            // Assign a custom font family to the WordArt
-            wordArt.Font.Name = "Comic Sans MS";
+            // Access the text body of the WordArt shape
+            FontSettingCollection textBody = wordArt.TextBody;
 
-            // Set the font size to 48 points
-            wordArt.Font.Size = 48;
+            // Ensure the text is set (AddWordArt already sets it, but we can overwrite if needed)
+            textBody.Text = "Custom WordArt";
+
+            // Create a style to define the custom font family and size
+            Style customStyle = workbook.CreateStyle();
+            customStyle.Font.Name = "Comic Sans MS";   // Custom font family
+            customStyle.Font.Size = 48;                // Font size in points
+
+            // Define which style attributes should be applied
+            StyleFlag flag = new StyleFlag();
+            flag.FontName = true;
+            flag.FontSize = true;
+
+            // Apply the style to the entire text of the WordArt
+            int textLength = textBody.Text.Length;
+            if (textLength > 0)
+            {
+                textBody.Format(0, textLength, customStyle.Font, flag);
+            }
 
             // Save the workbook to a file
-            string outputPath = "WordArtExample.xlsx";
-            workbook.Save(outputPath);
+            string outputPath = "WordArtCustomFont.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
             Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

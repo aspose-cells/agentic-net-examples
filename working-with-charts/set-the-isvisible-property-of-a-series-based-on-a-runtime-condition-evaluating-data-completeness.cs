@@ -1,117 +1,117 @@
-// Title: How to delete chart series with incomplete data ranges using Aspose.Cells in C#
-// AI Prompts: Write C# code that loads an Excel workbook with Aspose.Cells, iterates over each series in the first chart, examines the Values range for any blank or null cells, and removes the series that are not fully populated before saving the file. | Create a reusable C# method that takes a Chart object and eliminates all series whose source cells contain empty strings or null values, using Aspose.Cells range traversal. | Demonstrate a runtime check that evaluates the completeness of each chart series in Aspose.Cells and hides or deletes those series that have missing data, preserving the remaining series.
-// Common Searches: asp.net remove chart series with blank cells using aspose.cells | c# check if chart series data range contains empty cells asp.net | how to delete incomplete series from an Excel chart with aspose.cells | runtime hide chart series based on missing data in aspose.cells .net | filter out chart series with null values in Excel using aspose.cells c#
-// Tags: remove chart series Aspose.Cells C# | check series data completeness Aspose.Cells | delete series with empty cells Excel .NET | runtime chart series visibility Aspose.Cells | iterate chart series range Aspose.Cells | filter incomplete chart series C#
+// Title: Hide or remove chart series with missing cells at runtime using Aspose.Cells for .NET (C#)
+// Common Searches: how to hide a chart series that contains blank cells using Aspose.Cells in C# | remove incomplete series from an Excel column chart at runtime with Aspose.Cells | programmatically check for empty cells in a series range before displaying a chart in .NET | Aspose.Cells C# hide chart series based on data completeness condition | dynamic chart series visibility based on cell values using Aspose.Cells
+// Tags: filter out incomplete chart series Aspose.Cells | blank cell detection in chart series C# | conditional series visibility Excel Aspose.Cells | runtime validation of chart data Aspose.Cells | chart series data completeness check Aspose.Cells
 
 using System;
-using System.Collections.Generic;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// Alias to avoid conflict with System.Range
-using AsposeRange = Aspose.Cells.Range;
-
-// The example loads an Excel workbook, accesses the first worksheet and its first chart, iterates through each series to evaluate the cells referenced by the series' Values range, flags series containing any null or blank cells as incomplete, removes those series from the chart, and saves the modified workbook to a new file.
-class Program
+namespace SeriesVisibilityDemo
 {
-    static void Main()
+    // The example creates a workbook, adds sample data with one series containing blank cells, builds a column chart, then iterates through each series, parses its data range, checks every cell for emptiness, and removes any series that has incomplete data before saving the workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+                // Populate sample data (some cells intentionally left blank to simulate incompleteness)
+                cells["A1"].PutValue("Category");
+                cells["B1"].PutValue("Series 1");
+                cells["C1"].PutValue("Series 2");
 
-            // Ensure there is at least one worksheet
-            if (workbook.Worksheets.Count == 0)
-            {
-                Console.WriteLine("The workbook contains no worksheets.");
-                return;
-            }
+                cells["A2"].PutValue("Q1");
+                cells["A3"].PutValue("Q2");
+                cells["A4"].PutValue("Q3");
+                cells["A5"].PutValue("Q4");
 
-            Worksheet worksheet = workbook.Worksheets[0];
+                // Series 1 – complete data
+                cells["B2"].PutValue(10);
+                cells["B3"].PutValue(20);
+                cells["B4"].PutValue(30);
+                cells["B5"].PutValue(40);
 
-            // Ensure the worksheet contains at least one chart
-            if (worksheet.Charts.Count == 0)
-            {
-                Console.WriteLine("No charts found on the first worksheet.");
-                return;
-            }
+                // Series 2 – incomplete data (C4 is left blank)
+                cells["C2"].PutValue(15);
+                cells["C3"].PutValue(25);
+                // cells["C4"] left blank on purpose
+                cells["C5"].PutValue(45);
 
-            Chart chart = worksheet.Charts[0];
+                // Add a column chart
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
+                Chart chart = sheet.Charts[chartIndex];
 
-            // Keep track of series indices that should be removed (incomplete data)
-            List<int> indicesToRemove = new List<int>();
+                // Add both series to the chart
+                chart.NSeries.Add("B2:C5", true);
+                chart.NSeries.CategoryData = "A2:A5";
 
-            // Iterate through each series in the chart
-            for (int i = 0; i < chart.NSeries.Count; i++)
-            {
-                Series series = chart.NSeries[i];
-                bool isComplete = true;
-
-                // Get the range that defines the series values (e.g., "A1:B5")
-                string valuesAddress = series.Values;
-
-                if (string.IsNullOrWhiteSpace(valuesAddress))
+                // Evaluate each series for data completeness and remove if incomplete
+                for (int i = chart.NSeries.Count - 1; i >= 0; i--)
                 {
-                    // If the series has no data source, consider it incomplete
-                    isComplete = false;
-                }
-                else
-                {
-                    // Create a range object from the address
-                    AsposeRange range = worksheet.Cells.CreateRange(valuesAddress);
+                    Series series = chart.NSeries[i];
+                    string valuesRange = series.Values; // e.g., "B2:B5" or "C2:C5"
+
+                    if (string.IsNullOrEmpty(valuesRange))
+                    {
+                        // No data range – remove the series
+                        chart.NSeries.RemoveAt(i);
+                        Console.WriteLine($"Series \"{series.Name ?? $"Series{i + 1}"}\" removed (no data range).");
+                        continue;
+                    }
+
+                    // Parse the range into a CellArea (handle single‑cell ranges as well)
+                    string[] parts = valuesRange.Split(':');
+                    CellArea area;
+                    if (parts.Length == 2)
+                    {
+                        area = CellArea.CreateCellArea(parts[0], parts[1]);
+                    }
+                    else
+                    {
+                        area = CellArea.CreateCellArea(parts[0], parts[0]);
+                    }
+
+                    bool isComplete = true;
 
                     // Check each cell in the range for emptiness
-                    foreach (Cell cell in range)
+                    for (int row = area.StartRow; row <= area.EndRow && isComplete; row++)
                     {
-                        // A cell is considered empty if its value is null or its string representation is empty
-                        if (cell.Value == null || string.IsNullOrWhiteSpace(cell.StringValue))
+                        for (int col = area.StartColumn; col <= area.EndColumn && isComplete; col++)
                         {
-                            isComplete = false;
-                            break;
+                            Cell cell = cells[row, col];
+                            if (cell == null || string.IsNullOrWhiteSpace(cell.StringValue))
+                            {
+                                isComplete = false;
+                            }
                         }
+                    }
+
+                    if (!isComplete)
+                    {
+                        // Remove incomplete series
+                        chart.NSeries.RemoveAt(i);
+                        Console.WriteLine($"Series \"{series.Name ?? $"Series{i + 1}"}\" removed (incomplete data).");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"Series \"{series.Name ?? $"Series{i + 1}"}\" kept (complete data).");
                     }
                 }
 
-                // If the series is incomplete, mark it for removal
-                if (!isComplete)
-                {
-                    indicesToRemove.Add(i);
-                }
+                // Save the workbook
+                string outputPath = "SeriesVisibilityDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
             }
-
-            // Remove incomplete series starting from the highest index to avoid shifting
-            for (int i = indicesToRemove.Count - 1; i >= 0; i--)
+            catch (Exception ex)
             {
-                chart.NSeries.RemoveAt(indicesToRemove[i]);
+                Console.WriteLine($"Error: {ex.Message}");
             }
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the updated workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

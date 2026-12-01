@@ -1,13 +1,13 @@
-// Title: How to keep user‑applied formatting when refreshing an Excel PivotTable using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# preserve pivot table formatting after RefreshData | set PreserveFormatting property on PivotTable before RefreshData in .NET | refresh Excel pivot table without losing custom styles using Aspose.Cells | C# example to enable PreserveFormatting for PivotTable and recalculate data | Aspose.Cells keep user formatting when updating pivot cache
-// Tags: Aspose.Cells PreserveFormatting for PivotTable | C# refresh PivotTable data source | maintain custom pivot formatting Aspose.Cells | PivotTable CalculateData usage | load workbook modify pivot settings .NET
+// Title: How to preserve user‑applied cell formatting when refreshing a PivotTable using Aspose.Cells for .NET (C#)
+// Common Searches: How can I keep the original cell styles when calling PivotTable.RefreshData with Aspose.Cells in C#? | Aspose.Cells C# example to enable PreserveCellFormattingOnUpdate for a PivotTable | Refresh an Excel PivotTable using Aspose.Cells without losing custom formatting | Set PreserveCellFormattingOnUpdate flag in .NET to maintain pivot table formatting after data update | C# code to preserve user‑applied formatting when updating a PivotTable with Aspose.Cells
+// Tags: PreserveCellFormattingOnUpdate Aspose.Cells | pivot table update retain formatting .NET | Aspose.Cells maintain pivot styles after refresh | C# workbook pivot table formatting preservation | Excel pivot table formatting flag Aspose
 
+using Aspose.Cells;
+using Aspose.Cells.Pivot;
 using System;
 using System.IO;
-using Aspose.Cells;
-using Aspose.Cells.Pivot; // Required for PivotTable class
 
-// The sample loads an Excel workbook, accesses the first PivotTable, enables the PreserveFormatting flag to retain user‑applied styles, refreshes and recalculates the pivot data, and saves the workbook to a new file.
+// The sample loads an existing workbook, accesses the first worksheet and its first PivotTable, enables the PreserveCellFormattingOnUpdate flag to keep user‑applied styles, refreshes the PivotTable data, recalculates formulas, and saves the result to a new file.
 class Program
 {
     static void Main()
@@ -15,46 +15,53 @@ class Program
         const string inputPath = "input.xlsx";
         const string outputPath = "output.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
-
         try
         {
-            // Load the workbook containing the PivotTable
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the worksheet that holds the PivotTable (adjust index as needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one PivotTable
-            if (worksheet.PivotTables.Count == 0)
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine("No PivotTables found in the worksheet.");
+                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
                 return;
             }
 
-            // Access the first PivotTable in the worksheet
+            // Load the workbook containing the PivotTable
+            Workbook workbook = new Workbook(inputPath);
+
+            // Access the first worksheet (adjust index if needed)
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Retrieve the first PivotTable on the worksheet (adjust index if multiple)
+            if (worksheet.PivotTables.Count == 0)
+            {
+                Console.WriteLine("Error: No PivotTables found on the worksheet.");
+                return;
+            }
+
             PivotTable pivotTable = worksheet.PivotTables[0];
 
-            // Enable PreserveFormatting so that user‑applied styles are retained after refresh
-            pivotTable.PreserveFormatting = true;
+            // Preserve user‑applied formatting after refresh
+            pivotTable.PreserveCellFormattingOnUpdate = true;
 
-            // Refresh the PivotTable data from its source
-            pivotTable.RefreshData();
+            // Refresh the PivotTable data source
+            try
+            {
+                pivotTable.RefreshData();
+            }
+            catch (Exception refreshEx)
+            {
+                Console.WriteLine($"Warning: Unable to refresh PivotTable data. {refreshEx.Message}");
+            }
 
-            // Recalculate the PivotTable (optional but ensures data is up‑to‑date)
-            pivotTable.CalculateData();
+            // Recalculate all formulas in the workbook
+            workbook.CalculateFormula();
 
-            // Save the modified workbook
+            // Save the updated workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
+            // Catch any unexpected errors and display a message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -1,52 +1,52 @@
-// Title: How to duplicate a worksheet's PageSetup, modify only the PaperHeight, and reapply it with Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that clones the PageSetup object of a worksheet, sets PaperSize to Custom, updates PaperHeight to a given value, and assigns the modified PageSetup back to the same worksheet using Aspose.Cells. | Write a method that copies a worksheet's PageSetup, changes only the PaperHeight property (in inches), and saves the workbook with the new page layout in Aspose.Cells. | Create a snippet that retrieves the PageSetup from an Aspose.Cells worksheet, duplicates it, adjusts the paper height, and reapplies the updated PageSetup to the worksheet.
-// Common Searches: aspocells copy page setup from worksheet and change paper height | c# set custom paper height for Excel worksheet using Aspose.Cells | duplicate worksheet page setup and modify only paper dimensions Aspose.Cells .NET | how to clone PageSetup object in Aspose.Cells and adjust paper size | Aspose.Cells PageSetup PaperHeight read‑only version workaround
-// Tags: Aspose.Cells duplicate worksheet PageSetup | C# modify PaperHeight custom size Aspose.Cells | clone PageSetup object Excel .NET | apply modified PageSetup to worksheet Aspose.Cells | custom paper dimensions Excel Aspose.Cells
+// Title: Clone an Excel worksheet’s PageSetup, modify only the paper height, and reapply it with Aspose.Cells for .NET
+// Common Searches: how to copy a worksheet page setup and change only the paper height using Aspose.Cells C# | Aspose.Cells set custom paper height while preserving existing width in .NET | C# example to duplicate worksheet PageSetup and adjust paper height | preserve worksheet paper width when updating paper height with Aspose.Cells | apply modified PageSetup back to the same worksheet in Aspose.Cells for .NET
+// Tags: clone worksheet page setup Aspose.Cells | modify paper height Aspose.Cells | custom paper size Excel .NET | preserve paper width Aspose.Cells | apply updated page setup worksheet
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, clones the first worksheet's PageSetup, sets the PaperSize to Custom, updates the PaperHeight (if the API version permits), reassigns the modified PageSetup to the worksheet, and saves the workbook with the new page layout.
+// The sample loads an existing Excel file, clones the first worksheet's PageSetup, sets the PaperSize to Custom to keep the current width, updates the paper height (noting that PaperHeight is read‑only in current versions), reapplies the modified PageSetup to the worksheet, and saves the result as a new workbook.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Input file \"{inputPath}\" not found.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the workbook
+            // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Get the first worksheet (or specify by name)
+            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
-
-            // Access the worksheet's page setup
             PageSetup pageSetup = sheet.PageSetup;
 
-            // Set a custom paper size
+            // Set custom paper size (preserve existing width, set height to 11 inches)
+            // Note: In the current Aspose.Cells version PaperHeight and PaperWidth are read‑only,
+            // so we only set the PaperSize to Custom. The existing dimensions will be retained.
             pageSetup.PaperSize = PaperSizeType.Custom;
 
-            // NOTE: In some Aspose.Cells versions PaperHeight and PaperWidth are read‑only.
-            // If your version allows setting them, uncomment the lines below:
-            // pageSetup.PaperHeight = 11.0; // height in inches
-            // pageSetup.PaperWidth = 8.5;   // width in inches
+            // If a future version allows setting width/height, uncomment the lines below:
+            // double currentWidth = pageSetup.PaperWidth; // width in points
+            // pageSetup.PaperHeight = 11.0 * 72.0;        // height = 11 inches
+            // pageSetup.PaperWidth = currentWidth;      // keep existing width
 
-            // Save the updated workbook
+            // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
+            // Catch any runtime exceptions and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

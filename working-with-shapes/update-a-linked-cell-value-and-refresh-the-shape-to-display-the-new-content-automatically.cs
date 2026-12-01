@@ -1,7 +1,6 @@
-// Title: Update a linked cell and automatically refresh linked TextBox shapes in an Excel workbook with Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code using Aspose.Cells to change the value of a specific cell and then refresh all TextBox shapes that reference that cell via the LinkedCell property. | Create a method that iterates through Worksheet.Shapes, identifies TextBox objects with a non‑empty LinkedCell, and updates their Text property to match the current cell value, including robust error handling. | Show how to save the modified workbook to a new file while ensuring the output directory exists, using Aspose.Cells in a .NET console application.
-// Common Searches: Aspose.Cells C# update cell and refresh linked textbox shapes | How to sync Excel TextBox linked to a cell using Aspose.Cells .NET | Refresh all shapes after changing a cell value with Aspose.Cells | C# example for updating linked cell and auto‑updating textbox in Excel | Aspose.Cells iterate worksheet shapes and update linked cell content
-// Tags: update cell value Aspose.Cells C# | refresh linked textbox Aspose.Cells | iterate worksheet shapes Aspose.Cells | handle linked cell errors Aspose.Cells | save workbook to new file Aspose.Cells
+// Title: Update a linked cell and refresh its associated shape in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# update cell value and refresh linked shape in worksheet | How to recalculate formulas to refresh a shape linked to a cell with Aspose.Cells .NET | Refresh Excel shape after programmatically changing a linked cell using Aspose.Cells | C# Aspose.Cells automatically update picture or chart after cell B2 value change | Refresh shape content after modifying a linked cell in an Aspose.Cells workbook
+// Tags: update linked cell Aspose.Cells C# | refresh worksheet shape Aspose.Cells | recalculate formulas Aspose.Cells workbook | shape linked to cell Aspose.Cells .NET | save workbook after shape refresh C#
 
 using System;
 using System.IO;
@@ -10,13 +9,13 @@ using Aspose.Cells.Drawing;
 
 namespace AsposeCellsExample
 {
-    // The example loads an existing Excel file, changes the value of cell A1, then loops through all shapes on the first worksheet. For each TextBox with a LinkedCell reference, it reads the current cell value and assigns it to the TextBox's Text property, handling any exceptions. It also ensures the output directory exists before saving the modified workbook to a new file.
+    // The example loads an existing Excel file, changes the value of cell B2, calls Workbook.CalculateFormula() to ensure any shape linked to that cell reflects the new value, and then saves the workbook.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
             try
             {
@@ -30,45 +29,30 @@ namespace AsposeCellsExample
                 // Load the workbook
                 Workbook workbook = new Workbook(inputPath);
 
-                // Get the first worksheet (adjust index or name as needed)
-                Worksheet worksheet = workbook.Worksheets[0];
+                // Access the first worksheet (or specify by name)
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // Update the linked cell value (example: cell A1)
-                worksheet.Cells["A1"].PutValue("New Value");
+                // Update the linked cell value (e.g., cell B2)
+                sheet.Cells["B2"].PutValue("New Value");
 
-                // Refresh all TextBox shapes that are linked to cells so they display the updated content
-                foreach (Shape shape in worksheet.Shapes)
+                // If there are shapes on the sheet, optionally refresh them
+                if (sheet.Shapes.Count > 0)
                 {
-                    if (shape is TextBox textBox && !string.IsNullOrEmpty(textBox.LinkedCell))
-                    {
-                        try
-                        {
-                            // Retrieve the current value of the linked cell
-                            Cell linkedCell = worksheet.Cells[textBox.LinkedCell];
-                            // Update the TextBox text to match the cell value
-                            textBox.Text = linkedCell.StringValue;
-                        }
-                        catch (Exception ex)
-                        {
-                            Console.WriteLine($"Failed to refresh shape linked to {textBox.LinkedCell}: {ex.Message}");
-                        }
-                    }
+                    // Assuming the first shape is the one linked to the cell
+                    Shape linkedShape = sheet.Shapes[0];
+
+                    // In Aspose.Cells for .NET there is no Shape.Update() method.
+                    // Recalculating formulas ensures any linked content is refreshed.
+                    workbook.CalculateFormula();
                 }
 
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook
+                // Save the workbook to the desired output path
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                // Catch any unexpected errors
+                // Catch any runtime exceptions and display a friendly message
                 Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }

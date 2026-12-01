@@ -1,60 +1,95 @@
-// Title: Add a fixed‑size image watermark to the lower‑right corner of every worksheet using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# place image watermark in bottom‑right corner of each sheet without scaling | how to insert a free‑floating picture as a watermark in Excel with Aspose.Cells .NET | preserve original image dimensions when adding a PNG watermark to an Excel workbook using Aspose.Cells | iterate all worksheets and add a watermark at the last used cell with Aspose.Cells | set picture placement to FreeFloating in Aspose.Cells to keep its size
-// Tags: add image watermark Aspose.Cells | bottom right picture placement Excel | picture placement FreeFloating Aspose.Cells | keep image size unchanged Aspose.Cells | iterate worksheets add watermark .NET
+// Title: Insert an image watermark at the lower‑right corner of an Excel worksheet while preserving its original dimensions using Aspose.Cells for .NET
+// Common Searches: c# Aspose.Cells add picture watermark to the last used cell in Excel | preserve original image size when inserting a watermark with Aspose.Cells workbook | set picture placement to MoveAndSize and make it semi‑transparent in Aspose.Cells | anchor an image to the bottom‑right corner of an Excel sheet using Aspose.Cells | apply semi‑transparent image watermark to an Excel worksheet programmatically
+// Tags: add image watermark Aspose.Cells | picture placement MoveAndSize Excel | preserve original picture dimensions Aspose.Cells | anchor picture to last used cell Excel | set picture transparency FillFormat Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an Excel workbook, reads a PNG watermark into memory, loops through each worksheet, finds the last used row and column, inserts the image at that cell, sets the picture's Placement to FreeFloating so the original dimensions are retained, and saves the updated workbook.
+// The example loads an Excel workbook, inserts a picture as a watermark on the first worksheet, disables auto‑sizing, sets the picture's width and height to its original image dimensions, anchors it to the last used row and column (lower‑right corner), aligns its top‑left corner to that cell, applies the MoveAndSize placement mode, optionally adjusts transparency via Fill.Transparency, and saves the workbook with the watermark applied.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Validate input arguments
+        if (args.Length < 2)
+        {
+            Console.WriteLine("Usage: Program.exe <input_excel_path> <watermark_image_path> [output_excel_path]");
+            return;
+        }
+
+        string inputExcelPath = args[0];
+        string watermarkImagePath = args[1];
+        string outputExcelPath = args.Length >= 3 ? args[2] : "WatermarkedOutput.xlsx";
+
+        // Verify files exist
+        if (!File.Exists(inputExcelPath))
+        {
+            Console.WriteLine($"Error: Excel file not found at '{inputExcelPath}'.");
+            return;
+        }
+
+        if (!File.Exists(watermarkImagePath))
+        {
+            Console.WriteLine($"Error: Image file not found at '{watermarkImagePath}'.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string imagePath = "watermark.png";
-            const string outputPath = "output.xlsx";
+            // Load the workbook
+            Workbook workbook = new Workbook(inputExcelPath);
+            Worksheet worksheet = workbook.Worksheets[0]; // Apply watermark to the first sheet
 
-            // Verify required files exist to avoid FileNotFoundException.
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input workbook not found: {inputPath}");
-            if (!File.Exists(imagePath))
-                throw new FileNotFoundException($"Watermark image not found: {imagePath}");
+            // Add the picture (watermark) to the worksheet.
+            // The Add method returns the index of the picture in the worksheet's Pictures collection.
+            int pictureIndex = worksheet.Pictures.Add(0, 0, watermarkImagePath);
+            Picture watermark = worksheet.Pictures[pictureIndex];
 
-            // Load the workbook.
-            Workbook workbook = new Workbook(inputPath);
+            // Preserve original size
+            watermark.IsAutoSize = false; // Prevent automatic resizing
+            // Width and Height properties are inherited from Shape.
+            // Use the original dimensions of the image.
+            watermark.Width = watermark.OriginalWidth;
+            watermark.Height = watermark.OriginalHeight;
 
-            // Load the watermark image bytes once for reuse.
-            byte[] imageBytes = File.ReadAllBytes(imagePath);
+            // Determine the lower‑right corner of the used range.
+            int lastRow = worksheet.Cells.MaxDataRow;
+            int lastColumn = worksheet.Cells.MaxDataColumn;
 
-            // Iterate through all worksheets and place the watermark.
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Anchor the picture to the lower‑right cell.
+            // UpperLeftRow/Column specify the cell that the top‑left corner of the picture aligns with.
+            watermark.UpperLeftRow = lastRow;
+            watermark.UpperLeftColumn = lastColumn;
+
+            // Ensure the picture does not shift relative to the anchor cell.
+            watermark.Top = 0;
+            watermark.Left = 0;
+
+            // Set placement so the picture moves and sizes with the cells if they change.
+            watermark.Placement = PlacementType.MoveAndSize;
+
+            // Optional: make the picture semi‑transparent to behave like a watermark.
+            // This uses the FillFormat's Transparency property (value 0‑255, where 255 is fully transparent).
+            // If the FillFormat is not available, this step can be omitted.
+            try
             {
-                // Identify the lower‑right cell of the used range.
-                int lastRow = sheet.Cells.MaxDataRow;
-                int lastColumn = sheet.Cells.MaxDataColumn;
-
-                // Add the picture to the worksheet at the identified cell.
-                using (MemoryStream ms = new MemoryStream(imageBytes))
-                {
-                    int pictureIndex = sheet.Pictures.Add(lastRow, lastColumn, ms);
-                    Picture picture = sheet.Pictures[pictureIndex];
-
-                    // Ensure the picture does not move or resize with cells.
-                    picture.Placement = PlacementType.FreeFloating;
-                }
+                watermark.Fill.Transparency = 150; // Approx. 60% transparent
+            }
+            catch
+            {
+                // FillFormat may not support Transparency for all image types; ignore if not supported.
             }
 
-            // Save the modified workbook.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            // Save the workbook with the watermark.
+            workbook.Save(outputExcelPath);
+            Console.WriteLine($"Watermark added successfully. Output saved to '{outputExcelPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred while processing the workbook:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

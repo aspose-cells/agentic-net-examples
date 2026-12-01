@@ -1,44 +1,43 @@
-// Title: Programmatically hide PivotTable UI ribbons in an Excel file with Aspose.Cells for .NET before saving
-// AI Prompts: Write C# code using Aspose.Cells that loads an existing .xlsx file, turns off the PivotTable UI ribbons, and saves the workbook to a new location. | Modify the provided Aspose.Cells example to include a check for the EnablePivotTableUI property and set it to false when the API supports it, while preserving error handling. | Create a robust C# routine that verifies the input workbook, suppresses PivotTable toolbars using Aspose.Cells settings, and writes the result to an output path.
-// Common Searches: Aspose.Cells hide pivot table ribbon before saving workbook C# | remove PivotTable toolbar from Excel file with Aspose.Cells in C# | C# program to turn off PivotTable toolbar in generated Excel file | how to suppress PivotTable UI in Aspose.Cells when exporting | Excel pivot table UI removal using Aspose.Cells .NET
-// Tags: Aspose.Cells disable pivot table UI | C# suppress Excel pivot table ribbons | Aspose.Cells UI ribbon suppression | save workbook without UI clutter Aspose | Excel UI clutter reduction .NET
+// Title: Programmatically hide PivotTable UI ribbons in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells hide pivot table ribbon before saving workbook C# | disable pivot table UI in Excel file with Aspose.Cells .NET | remove pivot table toolbar programmatically using Aspose.Cells | how to suppress pivot table ribbon in generated Excel via Aspose.Cells | Aspose.Cells workbook settings to turn off pivot table UI
+// Tags: pivot table UI suppression Aspose.Cells | disable pivot table ribbon .NET | hide Excel pivot table UI programmatically | Aspose.Cells workbook settings for UI | reduce Excel UI clutter Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Demonstrates loading an existing Excel workbook with Aspose.Cells, optionally disabling the PivotTable UI ribbons via the Settings.EnablePivotTableUI property (commented because not supported in the current version), and saving the workbook to a new file with basic file‑existence validation and exception handling.
+// The example loads an existing Excel workbook with Aspose.Cells, notes that the current library version does not provide a direct property to hide the PivotTable UI ribbon, includes a commented placeholder for a future EnablePivotTableUI setting, and saves the workbook to a new file.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" was not found.");
-            return;
-        }
-
         try
         {
-            // Load the workbook from the existing file
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file '{inputPath}' not found.");
+                return;
+            }
+
+            // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // The EnablePivotTableUI property is not available in the current Aspose.Cells version.
-            // If needed, this line can be uncommented when the property becomes supported.
+            // The property to hide PivotTable UI is not available in the current Aspose.Cells version.
+            // If a future version provides it, uncomment the line below:
             // workbook.Settings.EnablePivotTableUI = false;
 
-            // Save the modified workbook to a new file
+            // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook successfully saved to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
             // Catch any runtime exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

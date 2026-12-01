@@ -1,64 +1,58 @@
-// Title: Disable data label text wrapping in an Excel chart with Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that opens an existing .xlsx workbook, finds the first chart's first series, sets its DataLabels.IsTextWrapped property to false, and saves the file. | Show a concise example that disables text wrapping for chart data labels using Aspose.Cells for .NET, including basic checks for file existence and chart presence.
-// Common Searches: aspnet cells set chart data label no wrap c# | c# aspose.cells disable text wrapping for Excel chart labels | how to turn off data label wrapping in an Excel chart using Aspose.Cells | example of DataLabels.IsTextWrapped false in Aspose.Cells C#
-// Tags: Aspose.Cells chart data label no wrap | DataLabels.IsTextWrapped false C# | Excel chart label wrapping Aspose.Cells | modify chart series data labels .NET
+// Title: Disable text wrapping for chart data labels using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# disable data label text wrap in column chart | set DataLabels.IsTextWrapped false Aspose.Cells example | prevent chart data label wrapping with Aspose.Cells .NET | how to turn off text wrapping for series labels in Aspose.Cells chart | Aspose.Cells chart label formatting without wrapping in C#
+// Tags: Aspose.Cells chart data label no wrap | DataLabels.IsTextWrapped property .NET | disable chart label wrapping C# | column chart data label formatting Aspose.Cells | Aspose.Cells chart customization XLSX
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// Loads an existing Excel workbook, accesses the first worksheet and its first chart, disables text wrapping for the data labels of the first series via DataLabels.IsTextWrapped = false, and saves the modified workbook.
-class Program
+namespace DisableDataLabelWrappingDemo
 {
-    static void Main()
+    // This example creates a workbook, adds a column chart, enables data labels, sets DataLabels.IsTextWrapped to false to stop label text from wrapping, applies a long custom label, and saves the result as an XLSX file.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
-                return;
-            }
+            // Path where the resulting workbook will be saved
+            const string outputPath = "ChartDataLabels_NoWrap.xlsx";
 
-            // Load the existing workbook that contains a chart
-            Workbook workbook = new Workbook(inputPath);
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Access the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Populate sample data for the chart
+            sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["A2"].PutValue("Q1");
+            sheet.Cells["A3"].PutValue("Q2");
+            sheet.Cells["A4"].PutValue("Q3");
+            sheet.Cells["B1"].PutValue("Sales");
+            sheet.Cells["B2"].PutValue(15000);
+            sheet.Cells["B3"].PutValue(20000);
+            sheet.Cells["B4"].PutValue(18000);
 
-            // Ensure the worksheet has at least one chart
-            if (worksheet.Charts.Count == 0)
-            {
-                Console.WriteLine("No charts found in the first worksheet.");
-                return;
-            }
+            // Add a column chart to the worksheet
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+            Chart chart = sheet.Charts[chartIndex];
 
-            // Access the first chart on the worksheet (adjust index if needed)
-            Chart chart = worksheet.Charts[0];
+            // Set the data source for the chart
+            chart.NSeries.Add("B2:B4", true);
+            chart.NSeries.CategoryData = "A2:A4";
 
-            // Ensure the chart has at least one series to access data labels
-            if (chart.NSeries.Count == 0)
-            {
-                Console.WriteLine("The chart does not contain any series.");
-                return;
-            }
+            // Enable data labels for the first series
+            DataLabels dataLabels = chart.NSeries[0].DataLabels;
+            dataLabels.ShowValue = true;               // Show the numeric value
+            dataLabels.Position = LabelPositionType.OutsideEnd;
 
-            // Disable text wrapping for the first series' data labels
-            chart.NSeries[0].DataLabels.IsTextWrapped = false;
+            // Disable text wrapping for the data labels
+            dataLabels.IsTextWrapped = false;
 
-            // Save the modified workbook
+            // Optional: set a longer custom text to demonstrate that wrapping is disabled
+            dataLabels.Text = "VeryLongCategoryNameThatWouldNormallyWrapIfEnabled";
+
+            // Save the workbook
             workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to {Path.GetFullPath(outputPath)}");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+
+            Console.WriteLine($"Workbook saved to '{outputPath}'. Data label text wrapping is disabled.");
         }
     }
 }

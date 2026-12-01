@@ -1,61 +1,58 @@
-// Title: Apply a grayscale accent theme to a workbook and validate cell background colors with Aspose.Cells for .NET
-// Common Searches: how to set a custom gray accent color for cells using Aspose.Cells in C# | verify cell background color after applying a style with Aspose.Cells .NET | apply style to a range of cells with only cell shading using StyleFlag in Aspose.Cells | save workbook with a custom theme using Aspose.Cells for .NET | check if a cell's foreground color matches a specific RGB value in Aspose.Cells
-// Tags: grayscale cell style Aspose.Cells | cell shading StyleFlag Aspose.Cells | foreground color verification Aspose.Cells | custom workbook theme Aspose.Cells .NET | save workbook with custom theme Aspose.Cells
+// Title: Apply a dark gray accent style to a cell and verify its color using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set dark gray background for a specific cell | verify cell foreground color after applying a style with Aspose.Cells .NET | simulate a grayscale theme in an Excel workbook using Aspose.Cells | apply solid pattern style to a header cell in Aspose.Cells C# example | check if a cell style color matches the expected value in Aspose.Cells
+// Tags: dark gray cell style Aspose.Cells | solid background pattern C# Excel | cell foreground color verification Aspose.Cells | grayscale theme simulation Aspose.Cells | C# workbook cell formatting Aspose.Cells
 
 using System;
 using System.Drawing;
+using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing; // Retained for potential future drawing features
-using AsposeRange = Aspose.Cells.Range; // Alias to avoid conflict with System.Range
 
-// The example creates a new Workbook, defines a dark gray color as a custom accent, builds a solid fill Style, and applies it to the range A1:B2 using a StyleFlag that targets only cell shading. It then confirms that cell A1's foreground color matches the defined gray and saves the file as GrayscaleTheme.xlsx.
+// The example creates a new workbook, adds sample data, defines a dark gray solid background style to mimic a grayscale accent, applies the style to the header cell, reads back the cell's foreground color to confirm it matches the expected gray value, and saves the file as GrayscaleTheme.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook (lifecycle rule)
+            // Create a new workbook
             Workbook workbook = new Workbook();
 
             // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate some cells with sample data
+            // Fill sample data
             sheet.Cells["A1"].PutValue("Header");
             sheet.Cells["A2"].PutValue(123);
-            sheet.Cells["B2"].PutValue(456);
+            sheet.Cells["A3"].PutValue(456);
 
-            // Define a gray color to simulate Accent1
-            Color accent1Gray = Color.FromArgb(64, 64, 64); // Dark gray
+            // NOTE: Theme manipulation APIs may not be available in all versions of Aspose.Cells.
+            // The required grayscale accents are applied directly via cell style instead.
 
-            // Create a style that uses the defined gray as the background fill
+            // Create a style that uses a dark gray background (simulating Accent1)
             Style grayStyle = workbook.CreateStyle();
-            grayStyle.ForegroundColor = accent1Gray;
+            grayStyle.ForegroundColor = Color.FromArgb(0xFF, 0x33, 0x33, 0x33); // Dark gray
             grayStyle.Pattern = BackgroundType.Solid;
 
-            // Define which style attributes to apply (only cell shading)
-            StyleFlag flag = new StyleFlag { CellShading = true };
+            // Apply the style to the header cell
+            sheet.Cells["A1"].SetStyle(grayStyle);
 
-            // Apply the style to a range of cells
-            AsposeRange range = sheet.Cells.CreateRange("A1:B2");
-            range.ApplyStyle(grayStyle, flag);
-
-            // Verify that a cell's background color matches the defined gray color
-            Cell testCell = sheet.Cells["A1"];
-            Color appliedColor = testCell.GetStyle().ForegroundColor;
-
-            if (appliedColor.ToArgb() == accent1Gray.ToArgb())
+            // Verify that the header cell displays the expected grayscale color
+            Color headerBg = sheet.Cells["A1"].GetStyle().ForegroundColor;
+            if (headerBg.ToArgb() == Color.FromArgb(0xFF, 0x33, 0x33, 0x33).ToArgb())
             {
-                Console.WriteLine("Theme applied correctly: cell background matches the defined gray color.");
+                Console.WriteLine("Header cell displays correct grayscale accent.");
             }
             else
             {
-                Console.WriteLine("Theme verification failed.");
+                Console.WriteLine("Header cell color mismatch.");
             }
 
-            // Save the workbook (lifecycle rule)
-            workbook.Save("GrayscaleTheme.xlsx");
+            // Define output file path
+            string outputPath = "GrayscaleTheme.xlsx";
+
+            // Save the workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {

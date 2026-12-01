@@ -1,63 +1,72 @@
-// Title: Get the absolute X and Y coordinates of a named shape (Logo) in an Excel file using Aspose.Cells for .NET
-// Common Searches: how to read the X and Y position of a shape named Logo with Aspose.Cells in C# | Aspose.Cells retrieve absolute coordinates of a worksheet shape | C# code to log shape location in an Excel workbook using Aspose | find shape position in points using Aspose.Cells API | debugging shape placement coordinates in .xlsx with Aspose.Cells
-// Tags: Aspose.Cells shape position extraction | C# read shape X Y values | worksheet shape named lookup Aspose | Excel shape coordinate logging | Aspose.Cells shape placement debugging
+// Title: How to read the absolute X and Y pixel positions of a shape named "Logo" in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# get pixel coordinates of a specific shape in Excel | retrieve LeftToCorner and TopToCorner values for a named shape with Aspose.Cells | debugging shape location in a workbook using Aspose.Cells .NET API | find absolute position of a shape across all worksheets in Aspose.Cells | C# code to locate shape by name and log its coordinates in an Excel file
+// Tags: Aspose.Cells shape position retrieval | C# LeftToCorner TopToCorner properties | Excel shape absolute pixel coordinates | search shape by name across worksheets | debugging shape location Aspose.Cells
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
-using System;
-using System.IO;
 
-// The example loads an Excel workbook, searches the first worksheet for a shape named "Logo", reads its X and Y properties (absolute coordinates in points), and writes the coordinates to the console while handling missing files and runtime errors.
-class Program
+namespace ShapeCoordinateLogger
 {
-    static void Main()
+    // The example loads an Excel workbook, scans every worksheet to locate a shape named "Logo", reads its LeftToCorner and TopToCorner properties (pixel offsets from the worksheet's left and top edges), and writes the absolute X and Y coordinates to the console. It includes error handling for missing files, absent shapes, and unexpected exceptions.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-            return;
-        }
+            // Path to the workbook that contains the shape named "Logo"
+            const string workbookPath = "input.xlsx";
 
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (or specify the appropriate one)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Locate the shape named "Logo"
-            Shape logoShape = null;
-            foreach (Shape shape in sheet.Shapes)
+            // Verify that the file exists before attempting to load it
+            if (!System.IO.File.Exists(workbookPath))
             {
-                if (shape.Name == "Logo")
-                {
-                    logoShape = shape;
-                    break;
-                }
+                Console.Error.WriteLine($"Error: Workbook file \"{workbookPath}\" not found.");
+                return;
             }
 
-            if (logoShape != null)
+            try
             {
-                // Retrieve absolute X and Y coordinates (in points)
-                double x = logoShape.X;
-                double y = logoShape.Y;
+                // Load the workbook
+                Workbook workbook = new Workbook(workbookPath);
+
+                // Assume the shape could be on any worksheet; search all worksheets
+                Shape logoShape = null;
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    foreach (Shape shape in sheet.Shapes)
+                    {
+                        if (string.Equals(shape.Name, "Logo", StringComparison.OrdinalIgnoreCase))
+                        {
+                            logoShape = shape;
+                            break;
+                        }
+                    }
+                    if (logoShape != null)
+                        break;
+                }
+
+                if (logoShape == null)
+                {
+                    Console.Error.WriteLine("Debug: Shape named \"Logo\" was not found in any worksheet.");
+                    return;
+                }
+
+                // Retrieve absolute X (horizontal) and Y (vertical) coordinates.
+                // LeftToCorner = horizontal offset from the left border of the worksheet (pixels)
+                // TopToCorner  = vertical offset from the top border of the worksheet (pixels)
+                int absoluteX = logoShape.LeftToCorner;
+                int absoluteY = logoShape.TopToCorner;
 
                 // Log the coordinates for debugging
-                Console.WriteLine($"Logo shape position - X: {x}, Y: {y}");
+                Console.WriteLine("Debug: Retrieved coordinates for shape \"Logo\":");
+                Console.WriteLine($"       Absolute X (LeftToCorner) = {absoluteX} pixels");
+                Console.WriteLine($"       Absolute Y (TopToCorner)  = {absoluteY} pixels");
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine("Shape 'Logo' not found.");
+                // Log any unexpected exceptions
+                Console.Error.WriteLine($"Exception occurred: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
             }
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors during processing
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

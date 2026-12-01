@@ -1,26 +1,43 @@
-// Title: Open a FODS workbook, change its default font to Arial 12 pt, and save it as an ODS file with Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads a .fods spreadsheet, updates the workbook’s default style to use Arial 12‑point font, and exports the result as an .ods file using Aspose.Cells. | Show how to programmatically set the default font for all cells in a workbook loaded from FODS and then save the workbook in ODS format with Aspose.Cells for .NET. | Provide a step‑by‑step C# example that changes the workbook‑wide default font and size, then converts the FODS document to ODS using the Aspose.Cells API.
-// Common Searches: Aspose.Cells C# change default font for entire workbook after loading FODS | Convert a .fods spreadsheet to .ods while applying Arial 12pt default style in .NET | How to set workbook default style font before saving as ODS with Aspose.Cells | C# code to load FODS, modify default workbook font, and export to ODS | Aspose.Cells default style modification example for FODS to ODS conversion
-// Tags: set workbook-wide default font Aspose.Cells | import spreadsheet from FODS format C# | export workbook as ODS using Aspose.Cells | adjust default style for all cells .NET | apply Arial 12pt to workbook default style
+// Title: How to load a FODS workbook, change its default font to Arial, and save it as an ODS file using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells change default workbook font before saving to ODS | Load FODS file and export to ODS with custom default style in .NET | Aspose.Cells example for setting default font of a spreadsheet and converting FODS to ODS | Programmatically convert FODS to ODS while applying Arial as default font using C# | Handle missing FODS file error when converting to ODS with Aspose.Cells
+// Tags: load FODS workbook Aspose.Cells | modify default workbook font C# | export workbook to ODS format | FODS to ODS conversion Aspose.Cells | default style change Aspose.Cells
 
+using System;
+using System.IO;
 using Aspose.Cells;
-using System.Drawing;
 
-// Loads a FODS workbook, changes the workbook’s default style to Arial 12 pt, and saves the result as an ODS file using Aspose.Cells for .NET.
+// The sample verifies the input FODS file, loads it into an Aspose.Cells Workbook, updates the workbook's default style to use the Arial font, and then saves the workbook as an ODS document, with error handling for file access and conversion issues.
 class Program
 {
     static void Main()
     {
-        // Load the FODS workbook
-        Workbook workbook = new Workbook("input.fods");
+        const string inputFile = "input.fods";
+        const string outputFile = "output.ods";
 
-        // Change the default font for the entire workbook
-        Style defaultStyle = workbook.DefaultStyle;
-        defaultStyle.Font.Name = "Arial";   // Set desired font name
-        defaultStyle.Font.Size = 12;        // Set desired font size
-        workbook.DefaultStyle = defaultStyle;
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputFile))
+        {
+            Console.WriteLine($"Error: Input file '{inputFile}' was not found.");
+            return;
+        }
 
-        // Save the workbook as an ODS document
-        workbook.Save("output.ods", SaveFormat.ODS);
+        try
+        {
+            // Load the FODS workbook
+            Workbook workbook = new Workbook(inputFile);
+
+            // Change the default font for the workbook
+            workbook.DefaultStyle.Font.Name = "Arial";
+
+            // Save the workbook as an ODS document
+            workbook.Save(outputFile, SaveFormat.Ods);
+
+            Console.WriteLine($"Workbook successfully saved to '{outputFile}'.");
+        }
+        catch (Exception ex)
+        {
+            // Handle any runtime errors (e.g., loading, saving, Aspose.Cells specific issues)
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

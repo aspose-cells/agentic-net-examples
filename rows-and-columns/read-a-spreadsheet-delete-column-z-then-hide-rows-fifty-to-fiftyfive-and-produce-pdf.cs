@@ -1,43 +1,42 @@
-// Title: Remove column Z, hide rows 50‑55, and export the worksheet as PDF using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that opens an .xlsx file with Aspose.Cells, removes column Z, hides rows 50 through 55, and saves the result as a PDF. | Generate a C# example using Aspose.Cells to delete a specific column, set a range of rows to hidden, and convert the modified workbook to PDF.
-// Common Searches: Aspose.Cells C# delete column Z and conceal rows 50 through 55 before PDF export | How to hide a range of rows in Aspose.Cells and then save the sheet as PDF | C# code to remove a column and hide rows in an Excel workbook using Aspose.Cells | Export modified worksheet to PDF after deleting a column with Aspose.Cells .NET | Aspose.Cells example for concealing rows 50‑55 in C#
-// Tags: column Z removal Aspose.Cells C# | rows 50-55 hidden state Aspose.Cells C# | PDF conversion after worksheet modification Aspose.Cells | Aspose.Cells delete column and hide rows workflow | export workbook to PDF Aspose.Cells .NET
+// Title: How to delete column Z, hide rows 50‑55, and save a worksheet as PDF using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# delete column Z and hide rows 50 to 55 before exporting to PDF | Remove a specific column and hide a range of rows in an Excel file with Aspose.Cells then convert to PDF | C# code to hide rows 50‑55 and delete column Z using Aspose.Cells and save as PDF | Aspose.Cells example for deleting a column by index and hiding rows prior to PDF conversion | How to programmatically hide rows and delete a column in a workbook with Aspose.Cells .NET
+// Tags: delete column by index Aspose.Cells C# | hide rows range Aspose.Cells | export worksheet to PDF Aspose.Cells | modify Excel before PDF conversion Aspose.Cells | row visibility control Aspose.Cells
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The C# program loads "input.xlsx", deletes column Z (index 25), hides rows 50‑55 (indices 49‑54), and saves the updated workbook as "output.pdf" using Aspose.Cells for .NET.
+// Loads input.xlsx, deletes column Z (index 25), hides rows 50‑55, and saves the modified workbook as output.pdf in PDF format using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.pdf";
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
-
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Verify that the input workbook exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
                 return;
             }
 
-            // Load the existing spreadsheet
-            var workbook = new Workbook(inputPath);
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Get the first worksheet (adjust index if needed)
-            var worksheet = workbook.Worksheets[0];
+            // Access the first worksheet (adjust index or name as needed)
+            Worksheet sheet = workbook.Worksheets[0];
 
             // Delete column Z (zero‑based index 25)
-            worksheet.Cells.DeleteColumn(25);
+            sheet.Cells.DeleteColumn(25);
 
-            // Hide rows 50 to 55 (zero‑based indices 49‑54)
+            // Hide rows 50 to 55 (zero‑based indices 49 to 54)
             for (int rowIndex = 49; rowIndex <= 54; rowIndex++)
             {
-                // Use IsHidden property to hide the row
-                worksheet.Cells.Rows[rowIndex].IsHidden = true;
+                // Use the IsHidden property to hide the row
+                sheet.Cells.Rows[rowIndex].IsHidden = true;
             }
 
             // Save the modified workbook as PDF
@@ -46,7 +45,6 @@ class Program
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

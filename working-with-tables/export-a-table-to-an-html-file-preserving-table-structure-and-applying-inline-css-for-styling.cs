@@ -1,15 +1,15 @@
-// Title: Export an Excel table to HTML with inline CSS styling using Aspose.Cells for .NET
-// Common Searches: how to save a ListObject as HTML with inline styles using Aspose.Cells C# | Aspose.Cells export Excel table to HTML preserving table structure and CSS | C# generate HTML file from Excel range with embedded CSS using Aspose.Cells | export Excel data to HTML with inline CSS and base64 images in .NET | convert Excel worksheet to HTML while keeping table formatting Aspose.Cells
-// Tags: Aspose.Cells HTMLSaveOptions inline CSS | ListObject to HTML conversion Aspose.Cells | maintain Excel table formatting in generated HTML | base64 image embedding in Aspose.Cells HTML output | apply header and data cell styles before HTML export Aspose.Cells
+// Title: Export an Excel worksheet table to HTML with inline CSS using Aspose.Cells for .NET
+// Common Searches: how to save an Excel ListObject as an HTML file with inline styles using Aspose.Cells C# | Aspose.Cells export worksheet table to HTML preserving table layout | C# generate HTML from Excel range with embedded CSS using Aspose.Cells | save Excel workbook as HTML with table formatting and inline CSS in .NET | Aspose.Cells HtmlSaveOptions example for exporting styled tables
+// Tags: Aspose.Cells HtmlSaveOptions for table export | ListObject HTML conversion with inline styling | maintain Excel table layout in generated HTML | C# apply header row style before HTML save | create output folder for Aspose.Cells HTML save
 
 using System;
-using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
-using AsposeRange = Aspose.Cells.Range;
+using Aspose.Cells.Rendering;
 
-// The example creates a workbook, fills a three‑column table, applies bold header and border styles, converts the range into a ListObject to retain table semantics, configures HtmlSaveOptions for inline CSS (and Base64 image embedding), and saves the result as an HTML file that preserves the original Excel table layout.
-class Program
+// The example creates a workbook, fills a range with product data, styles the header row, converts the range into a ListObject to keep table semantics, configures HtmlSaveOptions, ensures the target directory exists, and saves the workbook as an HTML file where the table structure and inline CSS are preserved.
+class ExportTableToHtml
 {
     static void Main()
     {
@@ -21,68 +21,68 @@ class Program
             // Access the first worksheet.
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate header row.
-            sheet.Cells["A1"].PutValue("ID");
-            sheet.Cells["B1"].PutValue("Name");
-            sheet.Cells["C1"].PutValue("Score");
+            // Populate the worksheet with sample data (a simple table).
+            // Header row
+            sheet.Cells["A1"].PutValue("Product");
+            sheet.Cells["B1"].PutValue("Quantity");
+            sheet.Cells["C1"].PutValue("Price");
 
-            // Populate data rows.
-            sheet.Cells["A2"].PutValue(1);
-            sheet.Cells["B2"].PutValue("Alice");
-            sheet.Cells["C2"].PutValue(85);
+            // Data rows
+            sheet.Cells["A2"].PutValue("Apple");
+            sheet.Cells["B2"].PutValue(120);
+            sheet.Cells["C2"].PutValue(0.5);
 
-            sheet.Cells["A3"].PutValue(2);
-            sheet.Cells["B3"].PutValue("Bob");
-            sheet.Cells["C3"].PutValue(92);
+            sheet.Cells["A3"].PutValue("Banana");
+            sheet.Cells["B3"].PutValue(85);
+            sheet.Cells["C3"].PutValue(0.3);
 
-            sheet.Cells["A4"].PutValue(3);
-            sheet.Cells["B4"].PutValue("Charlie");
-            sheet.Cells["C4"].PutValue(78);
+            sheet.Cells["A4"].PutValue("Cherry");
+            sheet.Cells["B4"].PutValue(60);
+            sheet.Cells["C4"].PutValue(1.2);
 
-            // Define style for header.
+            // Apply simple styling to the header row.
             Style headerStyle = workbook.CreateStyle();
             headerStyle.Font.IsBold = true;
-            headerStyle.ForegroundColor = Color.LightGray;
+            headerStyle.ForegroundColor = System.Drawing.Color.LightGray;
             headerStyle.Pattern = BackgroundType.Solid;
-            headerStyle.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thin;
-            headerStyle.Borders[BorderType.BottomBorder].Color = Color.Black;
+            StyleFlag flag = new StyleFlag { All = true };
+            sheet.Cells.CreateRange("A1:C1").ApplyStyle(headerStyle, flag);
 
-            // Define style for data cells.
-            Style dataStyle = workbook.CreateStyle();
-            dataStyle.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thin;
-            dataStyle.Borders[BorderType.BottomBorder].Color = Color.Gray;
-
-            // Apply header style.
-            AsposeRange headerRange = sheet.Cells.CreateRange("A1:C1");
-            headerRange.ApplyStyle(headerStyle, new StyleFlag { Font = true, CellShading = true, Borders = true });
-
-            // Apply data style.
-            AsposeRange dataRange = sheet.Cells.CreateRange("A2:C4");
-            dataRange.ApplyStyle(dataStyle, new StyleFlag { Borders = true });
-
-            // Convert the range into a table (list object) to preserve structure in HTML.
-            int firstRow = 0;      // zero‑based index for row 1
-            int firstColumn = 0;   // zero‑based index for column A
-            int totalRows = 4;     // rows 1‑4
-            int totalColumns = 3;  // columns A‑C
-            int tableIndex = sheet.ListObjects.Add(firstRow, firstColumn, totalRows, totalColumns, true);
+            // Convert the range into a table (ListObject) to preserve structure in HTML.
+            int totalRows = 4; // including header
+            int totalCols = 3;
+            int firstRow = 0, firstColumn = 0, lastRow = totalRows - 1, lastColumn = totalCols - 1;
+            int tableIndex = sheet.ListObjects.Add(firstRow, firstColumn, lastRow, lastColumn, true);
             ListObject table = sheet.ListObjects[tableIndex];
-            table.DisplayName = "SampleTable";
+            table.DisplayName = "ProductTable";
+            table.ShowHeaderRow = true;
+            // Correct property name for hiding the total row.
+            table.ShowTotals = false;
 
-            // Configure HTML save options for inline CSS.
-            HtmlSaveOptions saveOptions = new HtmlSaveOptions(SaveFormat.Html)
+            // Configure HTML save options.
+            HtmlSaveOptions saveOptions = new HtmlSaveOptions(SaveFormat.Html);
+
+            // Determine output path and ensure the directory exists.
+            string outputPath = "ExportedTable.html";
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (string.IsNullOrEmpty(outputDir))
             {
-                ExportImagesAsBase64 = true // Embed images as Base64 (if any)
-                // ExportTableContent and ExportCssInline are not available in this version.
-                // Default behavior preserves table structure and uses inline styling where appropriate.
-            };
+                outputDir = Directory.GetCurrentDirectory();
+                outputPath = Path.Combine(outputDir, outputPath);
+            }
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
             // Save the workbook as an HTML file.
-            workbook.Save("TableExport.html", saveOptions);
+            workbook.Save(outputPath, saveOptions);
+
+            Console.WriteLine($"HTML file saved to: {Path.GetFullPath(outputPath)}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

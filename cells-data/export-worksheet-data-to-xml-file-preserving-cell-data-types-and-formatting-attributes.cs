@@ -1,13 +1,12 @@
-// Title: Export a single worksheet from an .xlsx file to Excel 2003 XML while keeping data types and formatting using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an .xlsx workbook, copies the first worksheet into a new workbook, and saves it as Excel 2003 XML preserving data types and formatting with Aspose.Cells. | Show how to maintain the original worksheet name after copying and exporting to XML in Aspose.Cells. | Add robust error handling for missing input files and exceptions during the XML export process in C#.
-// Common Searches: Aspose.Cells export first sheet to Excel 2003 XML preserving formatting | C# save worksheet as XML with original data types using Aspose.Cells | How to keep worksheet name when converting .xlsx to XML in .NET | Error handling for missing Excel file during Aspose.Cells XML export
-// Tags: export worksheet to XML Aspose.Cells | preserve cell data types Aspose.Cells | retain original sheet name C# | copy worksheet to new workbook Aspose.Cells | SaveFormat.Xml usage .NET | Excel 2003 XML conversion Aspose.Cells
+// Title: Export a single worksheet from an XLSX workbook to an XML Spreadsheet with data types and formatting preserved using Aspose.Cells for .NET
+// Common Searches: how to save a specific Excel worksheet as XML Spreadsheet with Aspose.Cells in C# | Aspose.Cells export worksheet to XML while keeping cell formatting and data types | C# copy a worksheet to a new workbook and save as .xml using Aspose.Cells | preserve number formats when converting Excel to XML Spreadsheet with Aspose.Cells | export first sheet of workbook to XML file using Aspose.Cells .NET API
+// Tags: Aspose.Cells selective sheet XML export | XML Spreadsheet generation preserving cell data types | C# workbook worksheet copy for XML conversion | SaveFormat.Xml with formatting retention | Excel to XML conversion retaining number formats
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The program loads 'input.xlsx', copies its first worksheet into a new workbook, retains the original sheet name, and saves the result as Excel 2003 XML ('output.xml') using Aspose.Cells, with file existence checks and basic exception handling.
+// The example loads an existing XLSX file, extracts the first worksheet, copies it into a fresh workbook, removes the default sheet, and saves the result as an XML Spreadsheet using Aspose.Cells, which keeps the original cell data types and formatting.
 class ExportWorksheetToXml
 {
     static void Main()
@@ -17,7 +16,7 @@ class ExportWorksheetToXml
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xml";
 
-            // Verify that the input file exists
+            // Verify that the input file exists before attempting to load it
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
@@ -25,28 +24,30 @@ class ExportWorksheetToXml
             }
 
             // Load the source workbook
-            Workbook srcWorkbook = new Workbook(inputPath);
-            Worksheet srcWorksheet = srcWorkbook.Worksheets[0]; // first worksheet
+            Workbook sourceWorkbook = new Workbook(inputPath);
 
-            // Create a new workbook and remove its default empty sheet
-            Workbook destWorkbook = new Workbook();
-            destWorkbook.Worksheets.Clear();
+            // Select the worksheet to export (first worksheet in this example)
+            Worksheet sourceSheet = sourceWorkbook.Worksheets[0];
 
-            // Copy the source worksheet into the destination workbook
-            // AddCopy returns the index of the newly added worksheet
-            int copiedIndex = destWorkbook.Worksheets.AddCopy(srcWorksheet.Name);
-            Worksheet copiedWorksheet = destWorkbook.Worksheets[copiedIndex];
-            // Preserve the original name (AddCopy may append a suffix)
-            copiedWorksheet.Name = srcWorksheet.Name;
+            // Create a new workbook for the export
+            Workbook exportWorkbook = new Workbook();
 
-            // Save as Excel 2003 XML
-            destWorkbook.Save(outputPath, SaveFormat.Xml);
+            // Remove the default empty worksheet
+            exportWorkbook.Worksheets.Clear();
+
+            // Copy the selected worksheet into the new workbook using the array overload
+            exportWorkbook.Worksheets.AddCopy(
+                new Worksheet[] { sourceSheet },
+                new string[] { sourceSheet.Name });
+
+            // Save the new workbook as an XML Spreadsheet
+            exportWorkbook.Save(outputPath, SaveFormat.Xml);
 
             Console.WriteLine($"Worksheet exported successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

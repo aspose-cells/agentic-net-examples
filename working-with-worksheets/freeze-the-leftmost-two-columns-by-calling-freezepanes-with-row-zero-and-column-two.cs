@@ -1,12 +1,12 @@
-// Title: Freeze the leftmost two columns in an Excel worksheet using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that creates a workbook with Aspose.Cells, freezes columns A and B, and saves it as an .xlsx file. | Show how to call Worksheet.FreezePanes to lock the first two columns while keeping rows unfrozen in Aspose.Cells. | Provide a step‑by‑step example of using the four‑parameter FreezePanes overload to freeze columns in a .NET Excel file.
-// Common Searches: aspnet freeze first two columns excel using aspose.cells | c# Aspose.Cells FreezePanes column index 2 example | how to lock leftmost columns in Excel workbook with Aspose.Cells .NET | freeze columns A B in generated Excel file using Aspose.Cells C#
-// Tags: Aspose.Cells FreezePanes column freeze C# | freeze leftmost columns Excel Aspose.Cells | C# Aspose.Cells worksheet FreezePanes overload | generate frozen columns .xlsx with Aspose.Cells | Excel column locking using Aspose.Cells .NET
+// Title: Freeze the first two columns of an Excel worksheet with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells example to freeze the leftmost two columns in Excel | How to use FreezePanes to lock first two columns in a .NET workbook | Aspose.Cells FreezePanes parameters for freezing columns only | Saving an Excel file after freezing columns using Aspose.Cells C# | Freeze columns without rows in Aspose.Cells worksheet
+// Tags: Aspose.Cells FreezePanes left columns | C# freeze first two columns Excel | Aspose.Cells worksheet freeze panes usage | save workbook with frozen columns Aspose.Cells | Excel column freeze Aspose.Cells .NET
 
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The example creates a new Workbook, accesses the first Worksheet, calls sheet.FreezePanes(0, 2, 0, 0) to freeze columns A and B while leaving rows unfrozen, and saves the result as FrozenColumns.xlsx, with basic exception handling.
+// The sample creates a new Workbook, accesses the first worksheet, calls FreezePanes(0,2,0,2) to freeze the leftmost two columns, ensures the output folder exists, and saves the file as FrozenColumns.xlsx.
 class Program
 {
     static void Main()
@@ -20,15 +20,26 @@ class Program
             Worksheet sheet = workbook.Worksheets[0];
 
             // Freeze the leftmost two columns (row index = 0, column index = 2)
-            // Use the overload with four parameters; totalRows and totalColumns set to 0
-            sheet.FreezePanes(0, 2, 0, 0);
+            // Parameters: row, column, totalRows, totalColumns
+            sheet.FreezePanes(0, 2, 0, 2);
 
-            // Save the workbook to a file
-            workbook.Save("FrozenColumns.xlsx");
+            // Define output file path
+            string outputPath = "FrozenColumns.xlsx";
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

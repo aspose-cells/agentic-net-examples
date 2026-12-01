@@ -1,57 +1,56 @@
-// Title: Rename the display label of linked OLE objects in an Excel workbook using Aspose.Cells for .NET
-// AI Prompts: Loop through each worksheet with Aspose.Cells, access every OleObject, and assign a custom string to its Name property. | Programmatically change the display label of linked OLE objects in a workbook and save the updated file using C# and Aspose.Cells.
-// Common Searches: C# Aspose.Cells change OleObject display label in Excel workbook | How to set Name property for linked OLE objects using Aspose.Cells | Iterate worksheets and rename OLE objects programmatically with Aspose.Cells .NET | Update OLE object label in existing Excel file Aspose.Cells example | Rename linked OLE object in Excel using Aspose.Cells C# code
-// Tags: set OleObject.Name Aspose.Cells | rename linked OLE object Excel C# | iterate worksheets OleObject collection Aspose.Cells | update OLE display label Aspose.Cells | modify OLE object name in workbook
+// Title: Rename the display label of linked OLE objects in an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# change OLE object name in existing Excel file | how to set OleObject.Name for linked OLE objects with Aspose.Cells | rename OLE object caption programmatically in .xlsx using Aspose.Cells | update display label of embedded OLE objects in C# workbook | set descriptive label for OLE objects in Aspose.Cells worksheet
+// Tags: OleObject.Name property Aspose.Cells | linked OLE object rename Aspose.Cells | update OLE object display label C# | modify OLE caption in .xlsx using Aspose.Cells | set descriptive label for OLE objects Excel
 
-using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using System;
+using System.IO;
 
-// The sample loads an existing Excel file, iterates through all worksheets and their OleObject collections, assigns a custom descriptive string to each OLE object's Name property, and saves the workbook, handling missing files and runtime errors.
-class UpdateOleObjectLabel
+// The example loads an existing Excel workbook, iterates through each OleObject on the first worksheet, assigns a new descriptive string to the OleObject.Name property, and saves the modified file.
+class Program
 {
     static void Main()
     {
-        const string inputFile = "Input.xlsx";
-        const string outputFile = "Output.xlsx";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputFile))
-        {
-            Console.WriteLine($"Error: Input file \"{inputFile}\" not found.");
-            return;
-        }
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
 
         try
         {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputFile);
-
-            // Iterate through all worksheets in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
             {
-                // Access the collection of OLE objects on the current worksheet
-                OleObjectCollection oleObjects = sheet.OleObjects;
-
-                // Loop through each OLE object
-                foreach (OleObject ole in oleObjects)
-                {
-                    // Update the display label (Name property) for OLE objects
-                    // If you need to differentiate between embedded and linked objects,
-                    // use the appropriate property available in your Aspose.Cells version.
-                    ole.Name = "Descriptive Label for Linked OLE";
-                }
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
             }
 
-            // Save the modified workbook
-            workbook.Save(outputFile);
-            Console.WriteLine($"Workbook saved successfully as \"{outputFile}\".");
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Get the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Iterate over all OLE objects in the worksheet
+            foreach (OleObject ole in sheet.OleObjects)
+            {
+                // Set a new descriptive name for the OLE object
+                ole.Name = "Descriptive label for linked OLE object";
+            }
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook with the updated label
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Handle any runtime exceptions
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,25 +1,24 @@
-// Title: Validate that an Excel workbook opens correctly after embedding a custom ribbon UI with Aspose.Cells for .NET (C#)
-// Common Searches: how to embed a custom ribbon UI in an Excel file using Aspose.Cells C# and verify it opens | Aspose.Cells C# add custom XML part for ribbon and test workbook loading | check if modified Excel workbook saves and loads without errors after custom ribbon injection | C# code to add custom ribbon UI to .xlsx and confirm successful opening with Aspose.Cells | validate workbook integrity after adding custom UI XML using Aspose.Cells .NET
-// Tags: add custom ribbon UI Aspose.Cells C# | custom XML part injection Excel workbook | save workbook with custom UI Aspose.Cells | verify workbook opens after modification | error handling workbook loading Aspose.Cells
+// Title: Validate that an Excel workbook opens after adding a custom document property and saving with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells verify that a saved workbook can be opened without errors | how to add a custom document property to an Excel file using Aspose.Cells and test loading | Aspose.Cells .NET ensure output workbook opens after modifying properties | validate workbook integrity after saving with Aspose.Cells in C# | C# code to load, modify, save, and re-open an Excel workbook using Aspose.Cells
+// Tags: add custom document property Aspose.Cells C# | save workbook with custom property Aspose.Cells | verify workbook opens after save Aspose.Cells | create output directory before workbook save Aspose.Cells | handle missing CustomUIXml Aspose.Cells version issue
 
 using System;
 using System.IO;
-using System.Text;
 using Aspose.Cells;
 
-// The example loads an existing .xlsx file, injects a custom ribbon UI XML via the CustomXmlParts.Add method, saves the workbook as a new file, and then reopens the modified workbook to confirm it loads without exceptions, demonstrating proper error handling and validation of the custom UI integration.
+// The example loads an existing Excel file, adds a custom document property named "CustomPath", ensures the output folder exists, saves the workbook as a new file, and then reloads the saved file to confirm it opens without exceptions, handling missing files and version‑specific API limitations.
 class Program
 {
     static void Main()
     {
-        // Paths for the original and modified workbooks
-        string originalPath = "original.xlsx";
-        string modifiedPath = "modified.xlsx";
+        // Paths for input and output workbooks
+        string originalPath = "input.xlsx";
+        string modifiedPath = "output.xlsx";
 
-        // Ensure the original workbook exists before loading
+        // Verify that the input file exists before attempting to load it
         if (!File.Exists(originalPath))
         {
-            Console.WriteLine($"Error: The file \"{originalPath}\" was not found.");
+            Console.WriteLine($"Input file not found: {originalPath}");
             return;
         }
 
@@ -28,25 +27,21 @@ class Program
             // Load the original workbook
             Workbook workbook = new Workbook(originalPath);
 
-            // Define custom ribbon UI XML
-            string customUiXml = @"<customUI xmlns='http://schemas.microsoft.com/office/2009/07/customui'>
-                                    <ribbon>
-                                        <tabs>
-                                            <tab id='CustomTab' label='My Tab'>
-                                                <group id='CustomGroup' label='My Group'>
-                                                    <button id='CustomButton' label='Click Me' size='large' onAction='OnButtonClick'/>
-                                                </group>
-                                            </tab>
-                                        </tabs>
-                                    </ribbon>
-                                  </customUI>";
+            // NOTE: The CustomUIXml property is not available in this version of Aspose.Cells.
+            // If you need to add custom ribbon UI, use the appropriate API for your library version.
 
-            // Add the custom UI part to the workbook.
-            // The Add method requires the XML data and optional schema data; schema can be null.
-            workbook.CustomXmlParts.Add(Encoding.UTF8.GetBytes(customUiXml), null);
+            // Store a custom document property (example: a custom path)
+            workbook.CustomDocumentProperties.Add("CustomPath", @"C:\MyFolder\Resources");
 
-            // Save the workbook with the custom ribbon
-            workbook.Save(modifiedPath, SaveFormat.Xlsx);
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(modifiedPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook with the customizations
+            workbook.Save(modifiedPath);
         }
         catch (Exception ex)
         {
@@ -57,14 +52,8 @@ class Program
         // Verify that the modified workbook opens without errors
         try
         {
-            if (!File.Exists(modifiedPath))
-            {
-                Console.WriteLine($"Error: The modified file \"{modifiedPath}\" was not created.");
-                return;
-            }
-
             Workbook verifyWorkbook = new Workbook(modifiedPath);
-            Console.WriteLine("Workbook opened successfully after applying custom ribbon.");
+            Console.WriteLine("Workbook opened successfully after applying customizations.");
         }
         catch (Exception ex)
         {

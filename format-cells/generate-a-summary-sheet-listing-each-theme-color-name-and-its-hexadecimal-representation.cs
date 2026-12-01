@@ -1,76 +1,81 @@
-// Title: Generate an Excel workbook with a summary sheet of Aspose.Cells theme color names and their hexadecimal values using C#
-// Common Searches: C# Aspose.Cells write a worksheet that shows theme color names and hex values | How to export default theme colors to an Excel file with Aspose.Cells .NET | Aspose.Cells create a color summary sheet with HTML hex codes in C# | List built‑in theme colors and their hex representations using Aspose.Cells | Generate ThemeColorsSummary.xlsx using fallback theme colors in Aspose.Cells
-// Tags: Aspose.Cells create theme color summary sheet | C# export theme color hex values to Excel | fallback theme colors enumeration Aspose.Cells | System.Drawing.Color to HTML hex conversion Aspose.Cells | generate ThemeColorsSummary.xlsx programmatically
+// Title: Create an Excel workbook that lists every Aspose.Cells ThemeColorType name with its hexadecimal color code using C#
+// Common Searches: C# Aspose.Cells generate sheet with theme color names and hex values | how to export Aspose.Cells ThemeColorType enum to Excel in C# | list all theme colors and their #RRGGBB codes using Aspose.Cells | save theme color palette to Excel workbook with Aspose.Cells C# | convert workbook theme colors to hex strings in Aspose.Cells
+// Tags: enumerate ThemeColorType to Excel using Aspose.Cells | write theme color hex values to worksheet C# | apply solid background style based on theme color Aspose.Cells | auto-fit columns after populating data Aspose.Cells | save workbook as Xlsx C# Aspose.Cells
 
 using System;
 using System.Drawing;
-using System.IO;
 using Aspose.Cells;
 
-namespace ThemeColorsSummary
+namespace ThemeColorSummary
 {
-    // The example creates a new Workbook, adds a worksheet named "ThemeColorsSummary", writes column headers for theme color name and hex value, iterates a predefined fallback list of six theme colors (Accent1‑Accent6), converts each System.Drawing.Color to its HTML hex string, records the name and hex code in successive rows, ensures the output directory exists, and saves the workbook as ThemeColorsSummary.xlsx while handling potential exceptions.
+    // The example creates a new Workbook, adds a worksheet named "Theme Summary", writes header cells for the theme color name and its hexadecimal value, iterates through all ThemeColorType enum entries, retrieves each theme color via GetThemeColor, converts the System.Drawing.Color to a #RRGGBB string, records the name and hex code in successive rows, applies the actual color as a solid background to the hex cell, auto‑fits the columns, and finally saves the file as ThemeSummary.xlsx while handling any exceptions.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook (default theme is applied)
+                // Create a new workbook
                 Workbook workbook = new Workbook();
 
-                // Add a worksheet for the summary
+                // Add a new worksheet for the summary
                 int sheetIndex = workbook.Worksheets.Add();
                 Worksheet summarySheet = workbook.Worksheets[sheetIndex];
-                summarySheet.Name = "ThemeColorsSummary";
+                summarySheet.Name = "Theme Summary";
 
-                // Write header titles
-                summarySheet.Cells[0, 0].PutValue("Theme Color Name");
-                summarySheet.Cells[0, 1].PutValue("Hex Value");
+                // Get the cells collection
+                Cells cells = summarySheet.Cells;
 
-                int currentRow = 1;
+                // Write header row
+                cells["A1"].PutValue("Theme Color Name");
+                cells["B1"].PutValue("Hexadecimal Value");
 
-                // -----------------------------------------------------------------
-                // NOTE:
-                // The ThemeColorScheme API is not available in older Aspose.Cells
-                // versions. To keep the example functional across versions, we
-                // provide a fallback list of common theme colors.
-                // -----------------------------------------------------------------
-                var fallbackColors = new (string Name, Color Color)[]
+                // Apply bold style to header
+                Style headerStyle = workbook.CreateStyle();
+                headerStyle.Font.IsBold = true;
+                headerStyle.Font.Size = 12;
+                headerStyle.ForegroundColor = Color.Black;
+                headerStyle.Pattern = BackgroundType.Solid;
+                StyleFlag flag = new StyleFlag();
+                flag.All = true;
+                cells["A1"].SetStyle(headerStyle, flag);
+                cells["B1"].SetStyle(headerStyle, flag);
+
+                // Iterate over all ThemeColorType enum values
+                int row = 2; // start from second row
+                foreach (ThemeColorType themeType in Enum.GetValues(typeof(ThemeColorType)))
                 {
-                    ("Accent1", Color.FromArgb(0, 112, 192)),
-                    ("Accent2", Color.FromArgb(255, 192, 0)),
-                    ("Accent3", Color.FromArgb(112, 173, 71)),
-                    ("Accent4", Color.FromArgb(255, 0, 0)),
-                    ("Accent5", Color.FromArgb(0, 176, 80)),
-                    ("Accent6", Color.FromArgb(255, 0, 255))
-                };
+                    // Retrieve the theme color as a System.Drawing.Color
+                    Color themeColor = workbook.GetThemeColor(themeType);
 
-                foreach (var (name, color) in fallbackColors)
-                {
-                    summarySheet.Cells[currentRow, 0].PutValue(name);
-                    string hex = ColorTranslator.ToHtml(color);
-                    summarySheet.Cells[currentRow, 1].PutValue(hex);
-                    currentRow++;
+                    // Convert the color to hexadecimal string (e.g., #RRGGBB)
+                    string hex = $"#{themeColor.R:X2}{themeColor.G:X2}{themeColor.B:X2}";
+
+                    // Write the name and hex value to the sheet
+                    cells[$"A{row}"].PutValue(themeType.ToString());
+                    cells[$"B{row}"].PutValue(hex);
+
+                    // Optional: apply the actual color as background to the hex cell for visual aid
+                    Style colorStyle = workbook.CreateStyle();
+                    colorStyle.ForegroundColor = themeColor;
+                    colorStyle.Pattern = BackgroundType.Solid;
+                    cells[$"B{row}"].SetStyle(colorStyle, flag);
+
+                    row++;
                 }
 
-                // Define output file path
-                string outputPath = "ThemeColorsSummary.xlsx";
+                // Auto-fit columns for better appearance
+                summarySheet.AutoFitColumns();
 
-                // Ensure the directory exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook to a file
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+                // Save the workbook
+                string outputPath = "ThemeSummary.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Theme summary workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while generating the theme summary:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

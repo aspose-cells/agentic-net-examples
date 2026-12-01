@@ -1,66 +1,62 @@
-// Title: Benchmark single‑threaded formula calculation performance in Aspose.Cells for .NET using Workbook.Settings.EnableFastFormulaCalculation and UseThreadedCalculation
-// Common Searches: measure single‑threaded formula calculation time with Aspose.Cells in C# | benchmark Aspose.Cells workbook.CalculateFormula performance on complex Excel files | how to disable threaded calculation in Aspose.Cells for accurate timing | using EnableFastFormulaCalculation setting to improve single‑threaded calculation speed in .NET | profile formula evaluation of large worksheets with Aspose.Cells Stopwatch example
-// Tags: Workbook.Settings.EnableFastFormulaCalculation usage | Workbook.Settings.UseThreadedCalculation false | single‑threaded formula calculation benchmark | calculate formula performance measurement C# | complex worksheet calculation speed Aspose.Cells
+// Title: Benchmark single‑threaded formula calculation in Aspose.Cells for .NET with EnableFastFormulaCalculation and UseThreadedCalculation disabled
+// Common Searches: c# how to measure single thread formula calculation time using Aspose.Cells | aspnet benchmark Aspose.Cells formula engine with EnableFastFormulaCalculation | disable threaded calculation in Aspose.Cells to test performance | compare fast formula calculation vs normal in Aspose.Cells .NET | profile complex Excel workbook calculation using Aspose.Cells
+// Tags: EnableFastFormulaCalculation performance tuning Aspose.Cells | single-threaded formula calculation benchmark .NET | UseThreadedCalculation false Aspose.Cells example | measure Excel formula calculation speed C# | complex workbook formula engine optimization Aspose.Cells | benchmarking Aspose.Cells calculation engine
 
 using System;
 using System.Diagnostics;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads a complex Excel workbook, optionally disables threaded calculation and enables fast formula mode via Workbook.Settings, starts a Stopwatch, runs workbook.CalculateFormula() to evaluate all formulas on a single thread, stops the timer, prints the elapsed seconds, and saves the calculated workbook. It shows how to benchmark single‑threaded formula evaluation performance with Aspose.Cells for .NET.
-class SingleThreadedFormulaBenchmark
+// The sample loads a workbook with complex formulas, optionally disables threaded calculation and enables fast formula calculation, runs an initial full calculation, then measures the duration of a second CalculateFormula call with a Stopwatch, outputs the elapsed time, and saves the calculated workbook.
+class FormulaBenchmark
 {
     static void Main()
     {
+        // Paths for input and output workbooks
+        string inputPath = @"C:\Data\ComplexFormulas.xlsx";
+        string outputPath = @"C:\Data\ComplexFormulas_Calculated.xlsx";
+
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Input file not found: {inputPath}");
+            return;
+        }
+
         try
         {
-            const string inputPath = "ComplexSheet.xlsx";
-            const string outputPath = "ComplexSheet_Calculated.xlsx";
-
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                return;
-            }
-
-            // Load the workbook containing complex sheets
+            // Load the workbook containing complex formulas
             Workbook workbook = new Workbook(inputPath);
 
-            // NOTE: In some Aspose.Cells versions the following settings are unavailable.
-            // They have been omitted to ensure compatibility across versions.
-            // workbook.Settings.EnableFastFormulaCalculation = true;
-            // workbook.Settings.UseThreadedCalculation = false;
+            // Optional: configure calculation settings if supported by the current Aspose.Cells version
+            // Uncomment the following lines if the properties are available in your version:
+            // workbook.Settings.EnableFastFormulaCalculation = true;   // enable fast calculation optimizations
+            // workbook.Settings.UseThreadedCalculation = false;       // force single‑threaded execution
 
-            // Start timing the calculation
-            Stopwatch sw = Stopwatch.StartNew();
-
-            // Perform full workbook calculation
+            // Perform an initial full calculation (optional)
             workbook.CalculateFormula();
 
-            // Stop timing
+            // Benchmark the calculation time
+            Stopwatch sw = new Stopwatch();
+            sw.Start();
+
+            // Re‑calculate formulas using the same settings
+            workbook.CalculateFormula();
+
             sw.Stop();
 
-            // Output the elapsed time
             Console.WriteLine($"Single‑threaded calculation time: {sw.Elapsed.TotalSeconds} seconds");
 
             // Ensure the output directory exists
-            try
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
+                Directory.CreateDirectory(outputDir);
+            }
 
-                // Save the workbook after calculation (optional)
-                workbook.Save(outputPath);
-                Console.WriteLine($"Calculated workbook saved to \"{outputPath}\".");
-            }
-            catch (Exception saveEx)
-            {
-                Console.WriteLine($"Failed to save the workbook: {saveEx.Message}");
-            }
+            // Save the workbook after calculation (optional)
+            workbook.Save(outputPath);
+            Console.WriteLine($"Calculated workbook saved to: {outputPath}");
         }
         catch (Exception ex)
         {

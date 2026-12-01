@@ -1,41 +1,49 @@
-// Title: Export a workbook to HTML with a defined print area and disabled CSS using Aspose.Cells in C#
-// AI Prompts: Generate C# code that creates a workbook, sets the print area to A1:D10, configures HtmlSaveOptions to suppress CSS, and saves the file as HTML. | Show how to use Aspose.Cells HtmlSaveOptions to export only a specific range to HTML while turning off the ExportCss flag. | Provide a try‑catch example that saves a workbook to HTML with ExportCss set to false and a custom print area.
-// Common Searches: how to disable CSS when exporting Excel to HTML with Aspose.Cells C# | Aspose.Cells set print area before HTML export C# example | HtmlSaveOptions ExportCss false usage Aspose.Cells | export range A1:D10 to HTML using Aspose.Cells C# | save workbook as HTML without stylesheet Aspose.Cells
-// Tags: Aspose.Cells HtmlSaveOptions ExportCss | define print area Aspose.Cells | export workbook range to HTML C# | disable stylesheet Aspose.Cells HTML export | C# Aspose.Cells HTML conversion
+// Title: Export an Aspose.Cells workbook to HTML with a specific print area and without generating CSS
+// Common Searches: Aspose.Cells C# set print area before saving workbook as HTML | How to disable CSS generation when exporting Excel to HTML with Aspose.Cells | Save Excel workbook to HTML with print area A1:D20 using Aspose.Cells .NET | Create output directory automatically when saving HTML with Aspose.Cells | Aspose.Cells HtmlSaveOptions prevent external stylesheet creation
+// Tags: set worksheet print area Aspose.Cells | HtmlSaveOptions prevent CSS output | export workbook to HTML Aspose.Cells | auto-create export folder Aspose.Cells | save workbook as HTML C# Aspose.Cells
 
-using System;
 using Aspose.Cells;
+using System;
+using System.IO;
 
-// The example creates a new workbook, defines a print area (A1:D10) on the first worksheet, configures HtmlSaveOptions to optionally disable CSS generation, and saves the workbook as an HTML file while handling any exceptions.
+// The example creates a new Workbook, defines the first worksheet's print area (A1:D20), configures HtmlSaveOptions to avoid CSS generation, ensures the target folder exists, and saves the workbook as an HTML file using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
-            var workbook = new Workbook();
+            // Create a new empty workbook
+            Workbook workbook = new Workbook();
 
-            // Access the first worksheet
-            var worksheet = workbook.Worksheets[0];
+            // Get the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Define the print area (e.g., cells A1 to D10)
-            worksheet.PageSetup.PrintArea = "A1:D10";
+            // Define the print area (example: cells A1 to D20)
+            sheet.PageSetup.PrintArea = "A1:D20";
 
-            // Set up HTML save options
-            var htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-            // If the ExportCss property is available in the referenced Aspose.Cells version,
-            // uncomment the following line to disable CSS generation:
-            // htmlOptions.ExportCss = false;
+            // Configure HTML save options
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
+            // Note: In recent Aspose.Cells versions, CSS class name generation is controlled internally.
+            // If needed, additional options can be set here.
+
+            // Define output file path
+            string outputPath = "output.html";
+
+            // Ensure the output directory exists (handle cases where outputPath has no directory part)
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
             // Export the workbook to HTML
-            const string outputPath = "ExportedWorkbook.html";
             workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook exported successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

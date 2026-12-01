@@ -1,116 +1,110 @@
-// Title: Convert an Excel workbook to separate CSV files while masking emails, phone numbers, and credit‑card numbers using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells export each worksheet to its own CSV and redact email addresses with regex | How to mask phone numbers and credit‑card numbers in Excel cells before saving as CSV using Aspose.Cells | Apply custom regular‑expression patterns to cell values during workbook‑to‑CSV conversion in .NET | Iterate worksheets with Aspose.Cells and save them as CSV files after sensitive data masking | Aspose.Cells replace personal information in Excel sheets with asterisks during CSV export
-// Tags: regex data masking Aspose.Cells | worksheet to CSV conversion Aspose.Cells C# | mask sensitive Excel cell values Aspose.Cells | export individual worksheets as CSV Aspose.Cells | redact personal information during Excel to CSV export
+// Title: Mask SSN, credit‑card and email data with regex and export each worksheet to separate CSV files using Aspose.Cells for .NET
+// Common Searches: c# Aspose.Cells mask sensitive data with regular expressions before CSV export | export each Excel worksheet to its own CSV file using Aspose.Cells .NET | replace SSN and credit‑card patterns in Excel cells with C# regex | how to configure TxtSaveOptions for UTF‑8 CSV output in Aspose.Cells | copy a worksheet to a temporary workbook and save as CSV with Aspose.Cells C#
+// Tags: regex masking sensitive data Aspose.Cells | per‑worksheet CSV export Aspose.Cells | TxtSaveOptions CSV configuration C# | temporary workbook copy worksheet Aspose.Cells | mask SSN credit‑card email Excel C#
 
 using System;
-using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-namespace WorkbookToCsvMasking
+// The example loads an Excel workbook, scans all string cells, and applies regex replacements to mask Social Security Numbers, 16‑digit credit‑card numbers, and email addresses. After masking, each worksheet is copied into a temporary workbook and saved as an individual UTF‑8 CSV file using TxtSaveOptions with a comma separator.
+class Program
 {
-    // The example loads an .xlsx workbook with Aspose.Cells, walks through every worksheet and each string cell, applies three regex masks (email, US phone, credit‑card) to hide sensitive data, updates cells when changes occur, and then saves each worksheet as a separate CSV file in a target folder.
-    class Program
+    static void Main()
     {
-        // Define regex patterns and their replacement masks
-        private static readonly Dictionary<string, string> MaskPatterns = new Dictionary<string, string>
+        const string inputPath = "input.xlsx";
+
+        // Verify that the input file exists before attempting to load it
+        if (!File.Exists(inputPath))
         {
-            // Email addresses -> replace user part with asterisks
-            { @"([a-zA-Z0-9._%+-]+)@([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})", "***@$2" },
-
-            // US phone numbers (e.g., 123-456-7890, (123) 456-7890) -> mask all digits
-            { @"\b(\+?\d{1,2}[\s-]?)?(\(?\d{3}\)?[\s-]?)?\d{3}[\s-]?\d{4}\b", "**********" },
-
-            // Credit card numbers (simple 13-19 digit detection) -> mask all but last 4 digits
-            { @"\b(\d{12,15})(\d{4})\b", "************$2" }
-        };
-
-        static void Main(string[] args)
-        {
-            // Input workbook path and output folder
-            string inputPath = @"C:\Data\InputWorkbook.xlsx";
-            string outputFolder = @"C:\Data\CsvOutput";
-
-            // Ensure output folder exists
-            Directory.CreateDirectory(outputFolder);
-
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            try
-            {
-                // Load the workbook using Aspose.Cells
-                Workbook workbook = new Workbook(inputPath);
-
-                // Iterate through each worksheet in the workbook
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    try
-                    {
-                        Cells cells = sheet.Cells;
-
-                        // Get the used range of the sheet (fully qualified to avoid ambiguity)
-                        Aspose.Cells.Range usedRange = cells.MaxDisplayRange;
-
-                        int startRow = usedRange.FirstRow;
-                        int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
-                        int startCol = usedRange.FirstColumn;
-                        int endCol = usedRange.FirstColumn + usedRange.ColumnCount - 1;
-
-                        // Loop through each cell in the used range
-                        for (int row = startRow; row <= endRow; row++)
-                        {
-                            for (int col = startCol; col <= endCol; col++)
-                            {
-                                Cell cell = cells[row, col];
-
-                                // Process only string values
-                                if (cell.Type == CellValueType.IsString && cell.Value != null)
-                                {
-                                    string original = cell.StringValue;
-                                    string masked = ApplyMasking(original);
-                                    // Update cell only if masking changed the value
-                                    if (!original.Equals(masked))
-                                    {
-                                        cell.PutValue(masked);
-                                    }
-                                }
-                            }
-                        }
-
-                        // Save the current worksheet as a CSV file (only active sheet is exported)
-                        workbook.Worksheets.ActiveSheetIndex = sheet.Index;
-                        string csvFileName = Path.Combine(outputFolder, $"{sheet.Name}.csv");
-                        workbook.Save(csvFileName, SaveFormat.Csv);
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Error processing sheet '{sheet.Name}': {ex.Message}");
-                    }
-                }
-
-                Console.WriteLine("Workbook conversion and masking completed.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to load or process workbook: {ex.Message}");
-            }
+            Console.WriteLine($"Error: Input file '{inputPath}' not found.");
+            return;
         }
 
-        // Applies all defined regex masks to the input text
-        private static string ApplyMasking(string input)
+        try
         {
-            string result = input;
-            foreach (var kvp in MaskPatterns)
+            // Load the source workbook
+            Workbook sourceWorkbook = new Workbook(inputPath);
+
+            // Define regex patterns and their replacement values for masking
+            var maskPatterns = new (string Pattern, string Replacement)[]
             {
-                result = Regex.Replace(result, kvp.Key, kvp.Value);
+                // Social Security Number (e.g., 123-45-6789)
+                (@"\b\d{3}-\d{2}-\d{4}\b", "XXX-XX-XXXX"),
+                // Credit Card number (simple 16‑digit pattern)
+                (@"\b\d{16}\b", "XXXXXXXXXXXXXXXX"),
+                // Email address
+                (@"\b[\w\.-]+@[\w\.-]+\.\w{2,4}\b", "masked@example.com")
+            };
+
+            // Iterate through every worksheet and every cell to apply masking
+            foreach (Worksheet sheet in sourceWorkbook.Worksheets)
+            {
+                foreach (Cell cell in sheet.Cells)
+                {
+                    // Process only string cells; numeric/date cells are left unchanged
+                    if (cell.Type == CellValueType.IsString)
+                    {
+                        string originalText = cell.StringValue;
+                        string maskedText = originalText;
+
+                        // Apply each regex replacement
+                        foreach (var (Pattern, Replacement) in maskPatterns)
+                        {
+                            maskedText = Regex.Replace(maskedText, Pattern, Replacement);
+                        }
+
+                        // Write back the masked value if it changed
+                        if (!maskedText.Equals(originalText))
+                        {
+                            cell.PutValue(maskedText);
+                        }
+                    }
+                }
             }
-            return result;
+
+            // Export each worksheet as an individual CSV file
+            foreach (Worksheet sheet in sourceWorkbook.Worksheets)
+            {
+                try
+                {
+                    // Create a temporary workbook that contains only the current sheet
+                    Workbook tempWorkbook = new Workbook();
+
+                    // Copy the masked sheet into the temporary workbook
+                    int copiedIndex = tempWorkbook.Worksheets.AddCopy(sheet.Name);
+                    Worksheet copiedSheet = tempWorkbook.Worksheets[copiedIndex];
+
+                    // Remove the default empty sheet that Aspose.Cells creates
+                    if (tempWorkbook.Worksheets.Count > 1)
+                    {
+                        tempWorkbook.Worksheets.RemoveAt(0);
+                    }
+
+                    // Configure CSV save options using TxtSaveOptions (compatible with CSV)
+                    TxtSaveOptions csvOptions = new TxtSaveOptions(SaveFormat.Csv)
+                    {
+                        Separator = ',',                     // Use comma as delimiter
+                        Encoding = Encoding.UTF8             // UTF‑8 encoding
+                    };
+
+                    // Build the CSV file name: originalname_sheetname.csv
+                    string csvFileName = $"{Path.GetFileNameWithoutExtension(inputPath)}_{sheet.Name}.csv";
+
+                    // Save the temporary workbook as CSV
+                    tempWorkbook.Save(csvFileName, csvOptions);
+                    Console.WriteLine($"Saved CSV: {csvFileName}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to export sheet '{sheet.Name}': {ex.Message}");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,56 +1,83 @@
-// Title: Create a win/loss column sparkline in cell E2 from range F2:F12 using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that inserts a win/loss column sparkline at E2 referencing the data range F2:F12 with Aspose.Cells. | Write a script to add a column sparkline group for a win/loss chart in an Excel workbook, placing it in cell E2 using the Aspose.Cells .NET API.
-// Common Searches: Aspose.Cells how to add a win/loss sparkline to a single cell in C# | C# example for creating a column sparkline from F2 to F12 with Aspose.Cells | Insert a win/loss sparkline at E2 in an .xlsx file using Aspose.Cells for .NET | Programmatically add a sparkline group for win/loss data in Excel with Aspose.Cells
-// Tags: win/loss column sparkline Aspose.Cells .NET | add sparkline to cell E2 Aspose.Cells | sparkline group creation C# Aspose.Cells | Excel sparkline generation .NET | save workbook with sparkline Aspose.Cells
+// Title: Create a Win/Loss sparkline in cell E2 from range F2:F12 using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells example to add a win/loss sparkline at E2 referencing F2:F12 | How to generate a win‑loss sparkline in an Excel file with Aspose.Cells .NET | Programmatically insert a win/loss sparkline into a specific cell using Aspose.Cells C# | Aspose.Cells .NET code for creating a win/loss sparkline with custom series color | Add a win‑loss sparkline to an Excel workbook and set its series color with Aspose.Cells
+// Tags: sparkline group creation Aspose.Cells .NET | win‑loss sparkline placement C# | custom series color Aspose.Cells sparkline | populate data range for sparkline C# | save workbook with sparkline Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Charts; // Required for Sparkline types
+using Aspose.Cells.Charts;
 
-namespace SparklineExample
+namespace SparklineDemo
 {
-    // The example creates a new workbook, adds a win/loss column sparkline that visualizes values in F2:F12, places it in cell E2, and saves the file as SparklineOutput.xlsx.
+    // The sample creates a new workbook, fills cells F2:F12 with alternating positive and negative numbers, adds a Win/Loss sparkline group positioned at cell E2, applies a dark blue series color, and saves the file as WinLossSparkline.xlsx using Aspose.Cells for .NET.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook
+                // Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // Access the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
+                // ------------------------------------------------------------
+                // Populate sample data in the range F2:F12 (zero‑based rows 1‑11)
+                // ------------------------------------------------------------
+                for (int i = 0; i < 11; i++)
+                {
+                    // Alternate positive and negative values to illustrate win/loss
+                    double value = (i % 2 == 0) ? (i + 1) : -(i + 1);
+                    sheet.Cells[i + 1, 5].PutValue(value); // Column F = index 5
+                }
 
-                // Define data range and location for the sparkline
-                string dataRange = "F2:F12";
-                // Sparkline location is a single cell (E2)
-                CellArea location = CellArea.CreateCellArea("E2", "E2");
+                // ------------------------------------------------------------
+                // Define the location cell area for the sparkline (E2)
+                // ------------------------------------------------------------
+                CellArea location = new CellArea
+                {
+                    StartRow = 1,   // Row 2 (zero‑based)
+                    EndRow = 1,
+                    StartColumn = 4, // Column E (zero‑based)
+                    EndColumn = 4
+                };
 
-                // Add a Column sparkline group; Add returns the index of the created group
-                int groupIndex = worksheet.SparklineGroups.Add(SparklineType.Column, dataRange, false, location);
-                SparklineGroup sparklineGroup = worksheet.SparklineGroups[groupIndex];
+                // ------------------------------------------------------------
+                // Add a Win/Loss sparkline group
+                // ------------------------------------------------------------
+                int groupIndex = sheet.SparklineGroups.Add(
+                    SparklineType.WinLoss,   // correct enum value
+                    "F2:F12",                // data range (A1 style)
+                    false,                   // isDateAxis – not a date axis
+                    location);               // where the sparkline will be placed
 
-                // (Optional) Configure sparkline appearance here using sparklineGroup if needed
+                SparklineGroup group = sheet.SparklineGroups[groupIndex];
 
-                // Define output file path
-                string outputPath = "SparklineOutput.xlsx";
+                // Add the sparkline to the group (explicitly required)
+                // Row and column are zero‑based indices for the target cell (E2)
+                int sparklineIdx = group.Sparklines.Add("F2:F12", 1, 4);
+                Sparkline sparkline = group.Sparklines[sparklineIdx];
 
-                // Ensure the directory exists
+                // Optional: customize appearance (e.g., set series color)
+                CellsColor seriesColor = workbook.CreateCellsColor();
+                seriesColor.Color = System.Drawing.Color.DarkBlue;
+                group.SeriesColor = seriesColor;
+
+                // Ensure the output directory exists
+                string outputPath = "WinLossSparkline.xlsx";
                 string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                if (!Directory.Exists(outputDir))
                 {
                     Directory.CreateDirectory(outputDir);
                 }
 
                 // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while creating the sparkline:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

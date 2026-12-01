@@ -1,77 +1,54 @@
-// Title: Add built‑in and custom document properties to an Excel workbook loaded from a MemoryStream and save it back to a MemoryStream with Aspose.Cells for .NET
-// Common Searches: how to set built‑in Excel properties from a byte array using Aspose.Cells in C# | Aspose.Cells load workbook from MemoryStream and modify metadata without writing to disk | add custom document properties to an in‑memory Excel file with Aspose.Cells .NET | save updated workbook to a byte array using Aspose.Cells SaveFormat.Xlsx | update Title, Author, and Company properties of a workbook loaded from stream in C#
-// Tags: memory stream workbook loading Aspose.Cells | built‑in document properties update Aspose.Cells | custom document properties addition .NET | save workbook to byte array Aspose.Cells | in‑memory Excel manipulation .NET
+// Title: Add custom and built‑in document properties to an Excel workbook using Aspose.Cells with MemoryStream in C#
+// Common Searches: how to add custom document properties to an Excel workbook with Aspose.Cells without writing to a file | load an Excel file from a MemoryStream, modify its metadata, and get a byte array using Aspose.Cells C# | set the built‑in Title property of a workbook loaded from a stream with Aspose.Cells | save an updated Excel workbook to a MemoryStream instead of the file system using Aspose.Cells .NET | Aspose.Cells example for reading and writing Excel workbooks entirely in memory in C#
+// Tags: Aspose.Cells memory stream workbook handling | Aspose.Cells custom metadata API | Aspose.Cells change workbook title | Aspose.Cells save workbook to byte array | Aspose.Cells load workbook from stream
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Demonstrates loading an existing Excel workbook from a byte array via a MemoryStream, setting built‑in properties (Title, Author, Company) and adding custom properties (ProjectId, Reviewed) with Aspose.Cells, then saving the modified workbook into another MemoryStream as Xlsx and retrieving the updated byte array—all without accessing the file system.
+// Demonstrates how to create an Excel workbook, save it to a MemoryStream, reload it, add a custom document property and a built‑in Title property, and then save the modified workbook back to another MemoryStream, returning the bytes—all without accessing the file system, using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
-        try
+        // Create an initial workbook and store it in a memory stream.
+        // In a real scenario, the stream could come from a database, network, etc.
+        using (var initialStream = new MemoryStream())
         {
-            // Assume we have an existing workbook as a byte array (could be from a database, network, etc.)
-            byte[] existingWorkbookBytes = GetWorkbookBytes();
+            // Create a new workbook with a default worksheet.
+            var workbook = new Workbook();
+            workbook.Worksheets[0].Name = "Sheet1";
 
-            // Load the workbook from a memory stream
-            using (MemoryStream loadStream = new MemoryStream(existingWorkbookBytes))
+            // Save the workbook into the memory stream.
+            workbook.Save(initialStream, SaveFormat.Xlsx);
+
+            // Reset the stream position to the beginning for reading.
+            initialStream.Position = 0;
+
+            // Load the workbook from the memory stream.
+            var loadedWorkbook = new Workbook(initialStream);
+
+            // ---- Add metadata ----
+
+            // Add a custom document property.
+            var customProps = loadedWorkbook.CustomDocumentProperties;
+            customProps.Add("Author", "John Doe"); // Example custom property.
+
+            // Set a built‑in document property.
+            loadedWorkbook.BuiltInDocumentProperties.Title = "Sample Workbook";
+
+            // ---- Save back to a memory stream ----
+            using (var outputStream = new MemoryStream())
             {
-                // Create a Workbook instance from the memory stream
-                Workbook workbook = new Workbook(loadStream);
+                loadedWorkbook.Save(outputStream, SaveFormat.Xlsx);
 
-                // ---- Add or modify metadata (document properties) ----
-                // Built‑in properties (use property setters, not indexer)
-                workbook.BuiltInDocumentProperties.Title = "Sales Report Q4";
-                workbook.BuiltInDocumentProperties.Author = "John Doe";
-                workbook.BuiltInDocumentProperties.Company = "Acme Corp";
+                // The outputStream now contains the updated workbook bytes.
+                // No file system access has occurred.
+                byte[] resultBytes = outputStream.ToArray();
 
-                // Custom properties (optional)
-                workbook.CustomDocumentProperties.Add("ProjectId", 12345);
-                workbook.CustomDocumentProperties.Add("Reviewed", true);
-
-                // ---- Save the modified workbook back to a memory stream ----
-                using (MemoryStream saveStream = new MemoryStream())
-                {
-                    // Save the workbook into the memory stream (in the same format as original)
-                    workbook.Save(saveStream, SaveFormat.Xlsx);
-
-                    // At this point, saveStream contains the updated workbook bytes.
-                    // If you need the byte array, call ToArray().
-                    byte[] updatedWorkbookBytes = saveStream.ToArray();
-
-                    // Example usage: send the bytes over a network, store in a database, etc.
-                    ProcessUpdatedWorkbook(updatedWorkbookBytes);
-                }
+                // Example usage of the resulting byte array.
+                Console.WriteLine($"Workbook saved to memory. Size = {resultBytes.Length} bytes");
             }
         }
-        catch (Exception ex)
-        {
-            // Log or display the error details
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
-
-    // Placeholder method to obtain the original workbook bytes.
-    static byte[] GetWorkbookBytes()
-    {
-        // In a real scenario, replace this with actual retrieval logic.
-        // For demonstration, create a simple workbook and return its bytes.
-        using (MemoryStream ms = new MemoryStream())
-        {
-            Workbook wb = new Workbook();
-            wb.Worksheets[0].Cells["A1"].PutValue("Hello, Aspose!");
-            wb.Save(ms, SaveFormat.Xlsx);
-            return ms.ToArray();
-        }
-    }
-
-    // Placeholder method to handle the updated workbook bytes.
-    static void ProcessUpdatedWorkbook(byte[] data)
-    {
-        // Example: write to console the size of the updated workbook.
-        Console.WriteLine($"Updated workbook size: {data.Length} bytes");
     }
 }

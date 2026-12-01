@@ -1,62 +1,55 @@
-// Title: How to make an Aspose.Cells ListObject (Excel table) read‑only for row insertion using C#
-// Common Searches: Aspose.Cells C# prevent users from adding rows to an Excel table | disable insert‑row UI for a ListObject with Aspose.Cells .NET | create a fixed‑size table in Excel using Aspose.Cells C# | hide the insert row placeholder in an Aspose.Cells table programmatically | make Aspose.Cells ListObject read‑only for row addition
-// Tags: Aspose.Cells ListObject read only rows | C# disable insert row in Excel table | Aspose.Cells fixed size table | prevent row addition Aspose.Cells | Excel table read only with Aspose.Cells
+// Title: How to prevent users from inserting new rows into an Excel table (list object) with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# disable adding rows to a list object | prevent row insertion in Excel table with Aspose.Cells .NET | protect worksheet to stop users adding rows in Aspose.Cells | fixed-size Excel table programmatically using Aspose.Cells | Aspose.Cells prevent users from expanding a table
+// Tags: sheet-level protection block row addition Aspose.Cells | list object insertion restriction using Aspose.Cells C# | non-expandable Excel table implementation Aspose.Cells | apply full protection type All Aspose.Cells | prevent table growth programmatically Aspose.Cells .NET
 
-using Aspose.Cells;
-using Aspose.Cells.Tables;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads a workbook, accesses the first ListObject, and explains that the current Aspose.Cells API does not provide a direct property to hide the Insert Row UI; it notes where such a setting would be applied if available, then saves the workbook.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads a workbook, checks for list objects on the first worksheet, and applies full worksheet protection (ProtectionType.All) to disable row insertion, then saves the workbook.
+    class Program
     {
-        try
+        static void Main()
         {
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Ensure the input file exists; create a blank workbook if it does not.
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                var tempWb = new Workbook();
-                tempWb.Save(inputPath);
+                Console.WriteLine($"Error: Input file \"{inputPath}\" was not found.");
+                return;
             }
 
-            // Load the existing workbook
-            var workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            var sheet = workbook.Worksheets[0];
-
-            // Verify that the worksheet contains at least one ListObject (table)
-            if (sheet.ListObjects.Count > 0)
+            try
             {
-                // Get the first ListObject
-                var table = sheet.ListObjects[0];
+                // Load the existing workbook
+                Workbook workbook = new Workbook(inputPath);
 
-                // Aspose.Cells does not expose a direct property to hide the Insert Row UI.
-                // If needed, you can remove the insert row placeholder by clearing the
-                // table's style or by handling it in the UI layer. This placeholder is
-                // not added when the table is created programmatically.
-                // Example placeholder for future implementation:
-                // table.ShowInsertRow = false; // Not available in current API version
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // If the worksheet contains any list objects (tables), protect it
+                if (worksheet.ListObjects.Count > 0)
+                {
+                    // Protect the worksheet; this disables row insertion among other actions
+                    worksheet.Protect(ProtectionType.All);
+
+                    // Additional permissions can be adjusted here if needed, e.g.:
+                    // worksheet.Protection.AllowEditObject = true;
+                    // worksheet.Protection.AllowEditScenario = true;
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
-
-            // Ensure the output directory exists
-            var outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

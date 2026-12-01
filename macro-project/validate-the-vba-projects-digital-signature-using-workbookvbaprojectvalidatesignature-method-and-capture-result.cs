@@ -1,60 +1,77 @@
-// Title: Checking VBA project digital signature in an XLSM workbook with Aspose.Cells for .NET (C#) – limitations and fallback handling
-// Common Searches: how to determine if an XLSM file contains a signed VBA project using Aspose.Cells C# | Aspose.Cells .NET method to validate VBA macro digital signature | C# code to detect VBA project presence and signature status in Excel workbook | what does Workbook.VbaProject.ValidateSignature return in Aspose.Cells | handling unsupported VBA signature validation in Aspose.Cells
-// Tags: Aspose.Cells VBA project signature detection C# | Workbook.VbaProject presence check .NET | Excel macro digital signature validation limitation Aspose | load XLSM workbook and inspect VBA project Aspose.Cells | fallback handling for unsupported VBA signature API
+// Title: Validate a VBA project's digital signature in an Excel workbook with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells check if VBA project in Excel file is digitally signed | How to use Workbook.VbaProject.IsValidSigned to verify macro signature in .NET | Validate VBA macro digital signature in an .xlsx using Aspose.Cells C# example | Determine if Excel workbook contains a signed VBA project with Aspose.Cells | Aspose.Cells .NET code to read VBA project signature status
+// Tags: Aspose.Cells VBA signature validation | Workbook.VbaProject.IsValidSigned API | C# detect signed macro in Excel | preserve VBA project when loading workbook | check VBA project IsSigned property Aspose
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Vba;
+using Aspose.Cells.DigitalSignatures;
 
-// The example loads an XLSM workbook, checks whether a VBA project exists, and attempts to validate its digital signature. Because Aspose.Cells does not expose a direct ValidateSignature API, the code reports that signature validation is unsupported and returns a default false result, demonstrating how to handle this limitation in C#.
-class Program
+namespace VbaSignatureValidator
 {
-    static void Main()
+    // The C# console app loads an Excel workbook while preserving its VBA project, accesses the VbaProject object, and uses the IsSigned and IsValidSigned properties to report whether the macro project is signed and whether the signature is valid. It includes argument validation, file existence checks, and exception handling for robust execution.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsm";
-
-            // Ensure the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // -----------------------------------------------------------------
+            // 1. Validate input arguments
+            // -----------------------------------------------------------------
+            if (args == null || args.Length == 0)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine("Usage: VbaSignatureValidator <path-to-workbook>");
                 return;
             }
 
-            // Load the workbook that may contain a VBA project
-            Workbook workbook;
+            string workbookPath = args[0];
+
+            if (!File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Error: File not found – \"{workbookPath}\"");
+                return;
+            }
+
             try
             {
-                workbook = new Workbook(inputPath);
+                // -----------------------------------------------------------------
+                // 2. Load the workbook (preserves VBA)
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook(workbookPath);
+
+                // -----------------------------------------------------------------
+                // 3. Access the VBA project
+                // -----------------------------------------------------------------
+                VbaProject vbaProject = workbook.VbaProject;
+
+                if (vbaProject == null)
+                {
+                    Console.WriteLine("The loaded workbook does not contain a VBA project.");
+                    return;
+                }
+
+                // -----------------------------------------------------------------
+                // 4. Validate the VBA project's digital signature
+                // -----------------------------------------------------------------
+                // Aspose.Cells provides the IsValidSigned property for this purpose.
+                bool isSignatureValid = vbaProject.IsValidSigned;
+
+                // -----------------------------------------------------------------
+                // 5. Output the result
+                // -----------------------------------------------------------------
+                Console.WriteLine($"Workbook: {Path.GetFileName(workbookPath)}");
+                Console.WriteLine($"VBA Project Signed   : {vbaProject.IsSigned}");
+                Console.WriteLine($"Signature Validation : {isSignatureValid}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to load workbook: {ex.Message}");
-                return;
+                // -----------------------------------------------------------------
+                // 6. General error handling
+                // -----------------------------------------------------------------
+                Console.WriteLine("An unexpected error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            bool isSignatureValid = false;
-
-            // Check if the workbook contains a VBA project
-            if (workbook.VbaProject != null)
-            {
-                // Aspose.Cells does not expose a direct API to validate VBA project signatures.
-                // If needed, implement custom validation using external libraries.
-                Console.WriteLine("The workbook contains a VBA project, but signature validation is not supported via Aspose.Cells API.");
-            }
-            else
-            {
-                Console.WriteLine("The workbook does not contain a VBA project.");
-            }
-
-            // Display the validation result (true if a valid signature was found)
-            Console.WriteLine("VBA project signature valid: " + isSignatureValid);
-        }
-        catch (Exception ex)
-        {
-            // Handle unexpected errors gracefully
-            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

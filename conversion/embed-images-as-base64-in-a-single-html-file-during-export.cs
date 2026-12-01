@@ -1,47 +1,45 @@
-// Title: Export an Aspose.Cells workbook to a single self-contained HTML file with base64‑encoded images using C#
-// Common Searches: C# Aspose.Cells export Excel to HTML with images embedded as base64 | How to generate a single HTML file from a workbook using Aspose.Cells | Aspose.Cells HtmlSaveOptions ExportImagesAsBase64 example in .NET | Save Excel worksheet as HTML with embedded PNG picture in C# | Create self-contained HTML from Aspose.Cells workbook without external image files
-// Tags: HtmlSaveOptions ExportImagesAsBase64 C# | Aspose.Cells single HTML export with embedded images | self-contained HTML generation from Excel workbook | embed picture in HTML using Aspose.Cells | C# convert workbook to base64 image HTML
+// Title: How to export an Excel workbook to a single HTML file with Base64‑embedded images using Aspose.Cells for .NET
+// Common Searches: aspnet c# save workbook as html with images embedded as base64 using aspose.cells | convert xlsx to single html file with inline base64 images in c# | asp.net core export excel to html and embed pictures as base64 strings | c# htmlsaveoptions exportimagesasbase64 example for aspose.cells | how to generate a self‑contained html from excel using aspose.cells
+// Tags: Aspose.Cells HtmlSaveOptions ExportImagesAsBase64 | C# export Excel to single HTML with embedded images | embed workbook pictures as base64 in HTML | convert .xlsx to self-contained HTML using Aspose.Cells | save workbook as HTML with inline images C#
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The sample creates a workbook, adds text, numbers, and optionally a PNG picture, configures HtmlSaveOptions.ExportImagesAsBase64 to embed images as base64 strings, and saves the result as a single HTML file that contains all images inline.
+// The sample loads an existing .xlsx file with Aspose.Cells, configures HtmlSaveOptions.ExportImagesAsBase64 = true, and saves the workbook as a single HTML document where all pictures are stored as Base64 strings, producing a self‑contained HTML output while handling missing files and runtime exceptions.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            string inputPath = "input.xlsx";
+            string outputPath = "output.html";
 
-            // Access the first worksheet and add some data
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "SampleSheet";
-            sheet.Cells["A1"].PutValue("Hello, Aspose.Cells!");
-            sheet.Cells["B2"].PutValue(12345);
-
-            // Optional: insert an image if the file exists
-            string imagePath = "logo.png";
-            if (File.Exists(imagePath))
+            // Ensure the input workbook exists
+            if (!File.Exists(inputPath))
             {
-                // Add picture at row 3, column 1 (zero‑based indices)
-                sheet.Pictures.Add(3, 1, imagePath);
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
             }
 
-            // Configure HTML save options to embed images as base64
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-            htmlOptions.ExportImagesAsBase64 = true;   // Embed images directly in the HTML
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Export the workbook to a single HTML file with embedded images
-            string outputPath = "ExportedDocument.html";
+            // Configure HTML save options to embed images as Base64
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+            {
+                ExportImagesAsBase64 = true
+                // The OnePagePerSheet option is not available in this version; default behavior will be used.
+            };
+
+            // Save the workbook as a single HTML file
             workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook exported successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook successfully saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

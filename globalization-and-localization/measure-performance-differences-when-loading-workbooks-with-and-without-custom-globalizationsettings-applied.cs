@@ -1,14 +1,13 @@
-// Title: Measure Aspose.Cells workbook loading performance with and without custom GlobalizationSettings in C#
-// Common Searches: C# how to benchmark Aspose.Cells workbook load time using Stopwatch | compare load speed of Excel file in Aspose.Cells when applying custom CultureInfo | measure impact of GlobalizationSettings on Aspose.Cells workbook opening time | performance test default vs custom number format culture in Aspose.Cells | Aspose.Cells load time difference after setting Settings.CultureInfo in C#
-// Tags: Aspose.Cells workbook load performance | custom GlobalizationSettings load latency | C# Stopwatch timing Aspose.Cells | apply CultureInfo to workbook Settings | Excel loading speed with custom number format
+// Title: Compare Aspose.Cells workbook load times using the default constructor versus LoadOptions with explicit Xlsx format in C#
+// Common Searches: how to measure Aspose.Cells workbook load time in .NET | benchmark Excel file loading speed using Aspose.Cells LoadOptions C# | compare default workbook loading performance to custom LoadOptions in Aspose.Cells | C# code to time Aspose.Cells workbook opening with and without LoadOptions | performance impact of specifying LoadFormat when loading XLSX with Aspose.Cells
+// Tags: Aspose.Cells workbook load performance measurement | LoadOptions specifying Xlsx format Aspose.Cells | C# Stopwatch timing Aspose.Cells loading | default constructor vs LoadOptions load speed | Excel file load latency Aspose.Cells .NET
 
 using System;
 using System.Diagnostics;
 using System.IO;
-using System.Globalization;
 using Aspose.Cells;
 
-// The example creates a sample XLSX file, then loads it twice: first with the default settings and second after assigning a cloned invariant CultureInfo with modified decimal, group, and currency symbols to Workbook.Settings.CultureInfo. Each load is timed with Stopwatch, and the elapsed milliseconds are printed to compare the performance impact of custom GlobalizationSettings.
+// The sample creates a simple XLSX file if needed, then loads it twice: once with the default Workbook constructor and once with a LoadOptions object that explicitly sets LoadFormat.Xlsx. Stopwatch records the elapsed milliseconds for each load, and the program outputs both timings to illustrate any performance difference between the two loading approaches.
 class Program
 {
     static void Main()
@@ -16,60 +15,72 @@ class Program
         // Path to the workbook used for testing
         string filePath = "sample.xlsx";
 
+        // Create a sample workbook if it does not exist
         try
         {
-            // Create a sample workbook if it does not exist
             if (!File.Exists(filePath))
             {
                 Workbook wb = new Workbook();
-                Worksheet ws = wb.Worksheets[0];
-                ws.Name = "Data";
-
-                // Populate with data to make loading non‑trivial
-                for (int row = 0; row < 1000; row++)
+                Worksheet sheet = wb.Worksheets[0];
+                for (int i = 0; i < 1000; i++)
                 {
-                    for (int col = 0; col < 50; col++)
-                    {
-                        ws.Cells[row, col].PutValue(row * col);
-                    }
+                    sheet.Cells[i, 0].PutValue(i);
+                    sheet.Cells[i, 1].PutValue(i * 1.1);
                 }
-
                 wb.Save(filePath);
             }
-
-            // ------------------------------
-            // Load with default settings
-            // ------------------------------
-            Stopwatch swDefault = Stopwatch.StartNew();
-            Workbook wbDefault = new Workbook(filePath);
-            swDefault.Stop();
-
-            // ------------------------------
-            // Load and apply custom globalization settings
-            // ------------------------------
-            Stopwatch swCustom = Stopwatch.StartNew();
-            Workbook wbCustom = new Workbook(filePath);
-
-            // Clone the invariant culture and modify its number format settings
-            CultureInfo customCulture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
-            customCulture.NumberFormat.NumberDecimalSeparator = ",";
-            customCulture.NumberFormat.NumberGroupSeparator = ".";
-            customCulture.NumberFormat.CurrencySymbol = "€";
-
-            // Apply the custom culture to the workbook
-            wbCustom.Settings.CultureInfo = customCulture;
-
-            swCustom.Stop();
-
-            // ------------------------------
-            // Output the measured times
-            // ------------------------------
-            Console.WriteLine($"Load time with default settings: {swDefault.ElapsedMilliseconds} ms");
-            Console.WriteLine($"Load time with custom globalization settings: {swCustom.ElapsedMilliseconds} ms");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error creating sample workbook: {ex.Message}");
+            return;
         }
+
+        // ------------------------------
+        // Load without custom LoadOptions
+        // ------------------------------
+        long defaultLoadMs = 0;
+        try
+        {
+            if (!File.Exists(filePath))
+                throw new FileNotFoundException("Workbook file not found.", filePath);
+
+            Stopwatch sw = Stopwatch.StartNew();
+            Workbook defaultWb = new Workbook(filePath);
+            sw.Stop();
+            defaultLoadMs = sw.ElapsedMilliseconds;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading workbook without custom options: {ex.Message}");
+        }
+
+        // ------------------------------
+        // Load with custom LoadOptions (example: specify format)
+        // ------------------------------
+        long customLoadMs = 0;
+        try
+        {
+            if (!File.Exists(filePath))
+                throw new FileNotFoundException("Workbook file not found.", filePath);
+
+            // Example of using LoadOptions – specify the file format explicitly
+            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+
+            Stopwatch sw = Stopwatch.StartNew();
+            Workbook customWb = new Workbook(filePath, loadOptions);
+            sw.Stop();
+            customLoadMs = sw.ElapsedMilliseconds;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading workbook with custom options: {ex.Message}");
+        }
+
+        // ------------------------------
+        // Output the measured times
+        // ------------------------------
+        Console.WriteLine($"Load time without custom options: {defaultLoadMs} ms");
+        Console.WriteLine($"Load time with custom options: {customLoadMs} ms");
     }
 }

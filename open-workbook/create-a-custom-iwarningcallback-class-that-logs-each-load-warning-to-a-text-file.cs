@@ -1,84 +1,104 @@
-// Title: Log workbook load warnings to a text file with a custom IWarningCallback in Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# load options warningcallback write warnings to log file | how to capture Excel load warnings using IWarningCallback in .NET | save Aspose.Cells workbook load warnings to a custom log file | implement IWarningCallback to log warningInfo details during workbook load | C# example of logging Aspose.Cells load warnings with timestamp
-// Tags: custom IWarningCallback for Aspose.Cells | logging workbook load warnings to file | Aspose.Cells LoadOptions warning callback | C# Aspose.Cells warning logging example | Excel import warning handling Aspose.Cells
+// Title: Implement a custom IWarningCallback in Aspose.Cells for C# to log workbook load warnings to a text file
+// Common Searches: C# Aspose.Cells how to capture load warnings with a custom IWarningCallback | log Excel workbook load warnings to a file using Aspose.Cells .NET | thread‑safe warning logging implementation for Aspose.Cells workbook loading | Aspose.Cells warning callback example that writes warnings to a text file | save Aspose.Cells load warnings to a custom log file in a C# application
+// Tags: Aspose.Cells custom IWarningCallback logging | Excel workbook load warning to text file C# | thread‑safe file append for warning logs | Aspose.Cells warning callback implementation .NET | warning log directory creation Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// This example demonstrates creating a FileWarningCallback class that implements Aspose.Cells.IWarningCallback, ensures the log directory exists, and appends each warning (UTC timestamp, type, description) to a specified text file. The callback is assigned to LoadOptions.WarningCallback, enabling automatic logging of any load warnings when a Workbook is opened, after which the workbook can be processed or saved.
-public class FileWarningCallback : IWarningCallback
+namespace AsposeCellsWarningLogger
 {
-    private readonly string _logFilePath;
-
-    public FileWarningCallback(string logFilePath)
+    // Custom warning callback that logs each warning to a text file.
+    // The sample defines a FileWarningCallback class that implements IWarningCallback. Its Warning method formats each warning with a timestamp and appends it to a specified log file using a lock for thread safety. In Main, the callback is assigned to Workbook.Settings.WarningCallback before loading the workbook, ensuring all load warnings are recorded to the text file while the workbook is processed and saved.
+    public class FileWarningCallback : IWarningCallback
     {
-        _logFilePath = logFilePath;
+        private readonly string _logFilePath;
+        private readonly object _lockObj = new object();
 
-        // Ensure the directory for the log file exists
-        string directory = Path.GetDirectoryName(_logFilePath);
-        if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+        public FileWarningCallback(string logFilePath)
         {
-            Directory.CreateDirectory(directory);
+            _logFilePath = logFilePath;
         }
-    }
 
-    // Implementation required by IWarningCallback
-    public void Warning(WarningInfo warningInfo)
-    {
-        try
+        // This method is called by Aspose.Cells for each warning generated during load.
+        public void Warning(WarningInfo info)
         {
-            // Build a log entry with timestamp, warning type and description
-            string logEntry = $"{DateTime.UtcNow:O} | Type: {warningInfo.WarningType} | Description: {warningInfo.Description}";
+            // Build a readable warning message.
+            string message = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] " +
+                             $"Warning Type: {info.Type}, " +
+                             $"Message: {info.Description}";
 
-            // Append the entry to the log file
-            File.AppendAllText(_logFilePath, logEntry + Environment.NewLine);
-        }
-        catch (Exception ex)
-        {
-            // If logging fails, write to console (avoid throwing from callback)
-            Console.WriteLine($"Failed to log warning: {ex.Message}");
-        }
-    }
-}
-
-class Program
-{
-    static void Main()
-    {
-        try
-        {
-            // Path to the Excel file to be loaded
-            string excelFilePath = "input.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(excelFilePath))
+            // Append the warning to the log file in a thread‑safe manner.
+            lock (_lockObj)
             {
-                Console.WriteLine($"Error: The file '{excelFilePath}' does not exist.");
+                File.AppendAllText(_logFilePath, message + Environment.NewLine);
+            }
+        }
+    }
+
+    class Program
+    {
+        static void Main()
+        {
+            // Path to the Excel file to load.
+            string inputFile = @"C:\Data\Sample.xlsx";
+
+            // Path to the warning log file.
+            string warningLogFile = @"C:\Logs\LoadWarnings.txt";
+
+            // Ensure the warning log file exists.
+            try
+            {
+                string? logDir = Path.GetDirectoryName(warningLogFile);
+                if (!string.IsNullOrEmpty(logDir) && !Directory.Exists(logDir))
+                {
+                    Directory.CreateDirectory(logDir);
+                }
+
+                if (!File.Exists(warningLogFile))
+                {
+                    File.Create(warningLogFile).Dispose();
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to prepare log file: {ex.Message}");
                 return;
             }
 
-            // Path where warnings will be logged
-            string warningLogPath = "warnings.log";
-
-            // Set up load options and assign the custom warning callback
-            LoadOptions loadOptions = new LoadOptions
+            // Verify the input file exists before loading.
+            if (!File.Exists(inputFile))
             {
-                WarningCallback = new FileWarningCallback(warningLogPath)
-            };
+                Console.WriteLine($"Input file not found: {inputFile}");
+                return;
+            }
 
-            // Load the workbook; any warnings during loading will be logged
-            Workbook workbook = new Workbook(excelFilePath, loadOptions);
+            try
+            {
+                // Load the workbook using the constructor that accepts a file path.
+                Workbook workbook = new Workbook(inputFile);
 
-            // Example: save the workbook to a new file
-            string outputPath = "output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log unexpected exceptions
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Assign the custom warning callback to capture load warnings.
+                workbook.Settings.WarningCallback = new FileWarningCallback(warningLogFile);
+
+                // Perform any additional processing on the workbook here...
+                // For demonstration, we will just save it to a new file.
+                string outputFile = @"C:\Data\Sample_Output.xlsx";
+
+                // Ensure the output directory exists.
+                string? outputDir = Path.GetDirectoryName(outputFile);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputFile);
+                Console.WriteLine("Workbook processed and saved successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred during processing: {ex.Message}");
+            }
         }
     }
 }

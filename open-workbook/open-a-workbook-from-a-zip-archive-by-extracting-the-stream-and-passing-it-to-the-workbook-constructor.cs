@@ -1,13 +1,13 @@
-// Title: Load an Excel workbook from a ZIP file by streaming the entry into Aspose.Cells Workbook constructor (C#)
-// Common Searches: C# Aspose.Cells load Excel file directly from zip entry stream | How to read a workbook inside a .zip without extracting to disk using Aspose.Cells | Open Excel workbook from compressed archive with Aspose.Cells in .NET | Stream an Excel file from a ZipArchive to Aspose.Cells Workbook constructor | Aspose.Cells example for loading workbook from zip archive in C#
-// Tags: Aspose.Cells load workbook from zip stream | C# ZipArchive extract Excel entry to Workbook | Workbook constructor stream input Aspose.Cells | read Excel inside zip without temporary file | Aspose.Cells open workbook from compressed archive
+// Title: Open an Excel workbook stored inside a ZIP file by extracting the entry stream and initializing Aspose.Cells Workbook in C#
+// Common Searches: C# Aspose.Cells load Excel file from zip archive stream | How to read a workbook from a zip entry using Aspose.Cells .NET | Extract .xlsx from ZipArchive and open with Aspose.Cells | Aspose.Cells Workbook constructor with Stream parameter in C# | Open .xlsx inside .zip without extracting to disk using Aspose.Cells
+// Tags: Aspose.Cells load workbook from ZipArchive stream | initialize Workbook with Stream in C# | extract .xlsx entry from zip using System.IO.Compression | open compressed Excel file without extracting to disk | read first worksheet name after loading from zip
 
 using System;
 using System.IO;
 using System.IO.Compression;
 using Aspose.Cells;
 
-// The sample demonstrates how to verify a ZIP archive, locate an Excel entry, obtain its stream, and instantiate an Aspose.Cells Workbook directly from that stream in C#. The workbook is then saved to a new file, with comprehensive error handling for missing files or entries.
+// The example verifies the ZIP file, opens it with System.IO.Compression.ZipArchive, locates the specified .xlsx entry, obtains its data as a Stream, creates an Aspose.Cells Workbook from that Stream, and demonstrates accessing the first worksheet name (with optional saving).
 class Program
 {
     static void Main()
@@ -15,58 +15,54 @@ class Program
         try
         {
             // Path to the ZIP archive containing the Excel file
-            string zipPath = "sample.zip";
+            string zipPath = @"C:\Data\WorkbookArchive.zip";
 
-            // Verify that the ZIP file exists before attempting to open it
+            // Verify that the ZIP file exists
             if (!File.Exists(zipPath))
             {
-                Console.WriteLine($"Error: ZIP archive '{zipPath}' not found.");
+                Console.WriteLine($"ZIP file not found: {zipPath}");
                 return;
             }
 
             // Name of the Excel file inside the ZIP archive
-            string entryName = "Workbook.xlsx";
+            string excelEntryName = "MyWorkbook.xlsx";
 
-            // Load the workbook from the ZIP archive
-            Workbook workbook = LoadWorkbookFromZip(zipPath, entryName);
-            if (workbook == null)
+            // Open the ZIP archive for reading
+            using (FileStream zipFileStream = new FileStream(zipPath, FileMode.Open, FileAccess.Read))
+            using (ZipArchive archive = new ZipArchive(zipFileStream, ZipArchiveMode.Read))
             {
-                Console.WriteLine("Failed to load workbook from ZIP archive.");
-                return;
-            }
+                // Locate the specific entry that holds the workbook
+                ZipArchiveEntry excelEntry = archive.GetEntry(excelEntryName);
+                if (excelEntry == null)
+                {
+                    Console.WriteLine($"Entry '{excelEntryName}' not found in the ZIP archive.");
+                    return;
+                }
 
-            // Example usage: save the extracted workbook to a new file
-            string outputPath = "ExtractedWorkbook.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook extracted and saved to '{outputPath}'.");
+                // Open a stream to the entry's data and load it into Aspose.Cells Workbook
+                using (Stream entryStream = excelEntry.Open())
+                {
+                    Workbook workbook = new Workbook(entryStream);
+
+                    // Example operation: read the name of the first worksheet
+                    if (workbook.Worksheets.Count > 0)
+                    {
+                        string firstSheetName = workbook.Worksheets[0].Name;
+                        Console.WriteLine($"First worksheet name: {firstSheetName}");
+                    }
+                    else
+                    {
+                        Console.WriteLine("The workbook contains no worksheets.");
+                    }
+
+                    // (Optional) Save the workbook to a new file to verify it loaded correctly
+                    // workbook.Save(@"C:\Data\ExtractedWorkbook.xlsx");
+                }
+            }
         }
         catch (Exception ex)
         {
-            // Catch any unexpected exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
-
-    static Workbook LoadWorkbookFromZip(string zipFilePath, string entryFileName)
-    {
-        // Open the ZIP archive for reading
-        using (FileStream zipStream = new FileStream(zipFilePath, FileMode.Open, FileAccess.Read))
-        using (ZipArchive archive = new ZipArchive(zipStream, ZipArchiveMode.Read))
-        {
-            // Locate the specific entry (Excel file) inside the archive
-            ZipArchiveEntry entry = archive.GetEntry(entryFileName);
-            if (entry == null)
-            {
-                Console.WriteLine($"Error: Entry '{entryFileName}' not found in the ZIP archive.");
-                return null;
-            }
-
-            // Open the entry's stream and pass it to Aspose.Cells Workbook constructor
-            using (Stream entryStream = entry.Open())
-            {
-                // The Workbook constructor reads the stream and creates the workbook object
-                return new Workbook(entryStream);
-            }
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

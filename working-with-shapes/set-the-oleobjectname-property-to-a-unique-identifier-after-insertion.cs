@@ -1,57 +1,70 @@
-// Title: Assign a GUID‑based unique Name to an OLE object after adding it to an Excel worksheet with Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that inserts a Word file as an OLE object into cell A1 of a worksheet using Aspose.Cells, then assigns a GUID‑generated string to the OleObject.Name property. | Create a method that adds an OLE object to a worksheet and guarantees a distinct Name value by concatenating a prefix with Guid.NewGuid().ToString("N"). | Refactor an existing Aspose.Cells example so that every newly added OLE object receives a unique identifier via its Name property.
-// Common Searches: asp.net c# how to set a unique name for an ole object in an Aspose.Cells workbook | set OleObject.Name to a GUID after inserting an OLE object with Aspose.Cells for .NET | example code for embedding a Word document as an OLE object and naming it uniquely in Excel using Aspose.Cells | c# Aspose.Cells best practice for assigning distinct identifiers to OLE objects
-// Tags: Aspose.Cells add OLE object C# | OleObject.Name unique identifier | GUID naming for OLE objects | embed Word document as OLE in Excel | set OLE object name property Aspose.Cells
+// Title: Set a unique GUID as the Name of an OLE object after inserting it with Aspose.Cells for .NET
+// Common Searches: how to assign a GUID to an OleObject name in Aspose.Cells C# | Aspose.Cells add OLE object and set a unique name property | C# generate a random identifier for an inserted OLE object using Aspose.Cells | set OleObject.Name to a new GUID after adding OLE object in .NET | example of naming OLE objects uniquely with Aspose.Cells
+// Tags: OleObject.Name GUID assignment Aspose.Cells | add OLE object with unique identifier .NET | C# generate unique OleObject name | Aspose.Cells OLE object naming strategy | set unique name for inserted OLE object
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The sample creates a new workbook, embeds a Word document as an OLE object at cell A1, generates a GUID‑based string, assigns it to the OleObject.Name property to ensure uniqueness, and saves the workbook as output.xlsx.
+// The code reads a DOCX file, creates a workbook, inserts the file as an OLE object at cell B2, assigns a newly generated GUID string to the OleObject's Name property, and saves the workbook as Result.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Path to the OLE source file
+            string oleFilePath = @"C:\Temp\sample.docx";
+
+            // Verify that the OLE source file exists to avoid FileNotFoundException
+            if (!File.Exists(oleFilePath))
+            {
+                Console.WriteLine($"The file '{oleFilePath}' was not found.");
+                return;
+            }
+
+            // Read the OLE file into a byte array (required by AddOleObject overload)
+            byte[] oleData;
+            try
+            {
+                oleData = File.ReadAllBytes(oleFilePath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to read OLE file: {ex.Message}");
+                return;
+            }
+
+            // Create a new workbook (create rule)
             Workbook workbook = new Workbook();
 
             // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Path to the file that will be embedded as an OLE object
-            string oleSourcePath = "sample.docx";
+            // Insert an OLE object at cell B2 (row index 1, column index 1)
+            // Height and width are in pixels; lower‑right cell coordinates are set to the same cell
+            OleObject ole = sheet.Shapes.AddOleObject(
+                1,               // upper‑left row index (zero‑based)
+                1,               // upper‑left column index (zero‑based)
+                100,             // height in pixels
+                100,             // width in pixels
+                1,               // lower‑right row index
+                1,               // lower‑right column index
+                oleData          // OLE data as byte array
+            );
 
-            // Ensure the source file exists
-            if (!File.Exists(oleSourcePath))
-            {
-                Console.WriteLine($"Source file not found: {oleSourcePath}");
-                return;
-            }
+            // Set a unique identifier for the OLE object
+            ole.Name = Guid.NewGuid().ToString();
 
-            // Read the file into a byte array (required by the Add method)
-            byte[] oleData = File.ReadAllBytes(oleSourcePath);
-
-            // Insert the OLE object at cell A1 (row 0, column 0) with width and height of 100 points
-            // Add method returns the index of the newly added OLE object
-            int oleIndex = sheet.OleObjects.Add(0, 0, 100, 100, oleData);
-
-            // Retrieve the OleObject instance using the returned index
-            OleObject ole = sheet.OleObjects[oleIndex];
-
-            // Assign a unique identifier to the OLE object's Name property
-            ole.Name = "OleObject_" + Guid.NewGuid().ToString("N");
-
-            // Save the workbook
-            string outputPath = "output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            // Save the workbook (save rule)
+            string resultPath = "Result.xlsx";
+            workbook.Save(resultPath);
+            Console.WriteLine($"Workbook saved successfully as {resultPath}.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

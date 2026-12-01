@@ -1,46 +1,43 @@
-// Title: How to set 0.5‑inch page margins for every worksheet and export to PDF with Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells set worksheet margins to half an inch before PDF conversion | Aspose.Cells PdfSaveOptions custom margins example in .NET | Set all worksheet page margins to 0.5 inches using Aspose.Cells API | Export Excel to PDF with 0.5 inch margins using Aspose.Cells C# | Adjust PDF page margins in Aspose.Cells workbook export
-// Tags: worksheet margin setup Aspose.Cells | PdfSaveOptions margin customization C# | half‑inch page margins PDF export | Aspose.Cells export Excel to PDF with custom margins | C# set page margins inches Aspose.Cells
+// Title: Apply 0.5‑inch margins to every worksheet and export to PDF using Aspose.Cells PdfSaveOptions in C#
+// Common Searches: C# code to set 0.5 inch page margins before saving Excel as PDF with Aspose.Cells | How to apply uniform margins to all worksheets when exporting to PDF using Aspose.Cells | Aspose.Cells PdfSaveOptions example for custom page margins in C# | Setting top, bottom, left, right margins in Excel workbook for PDF output via Aspose.Cells
+// Tags: Aspose.Cells worksheet page margins points | PdfSaveOptions configure PDF page layout C# | Excel workbook margin adjustment for PDF export | Uniform half‑inch margins with Aspose.Cells | C# Aspose.Cells PDF conversion margin settings
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-namespace AsposeCellsPdfExample
+namespace AsposeCellsExample
 {
-    // The code loads or creates an Excel workbook, applies a 0.5‑inch top, bottom, left, and right margin to each worksheet via PageSetup, configures PdfSaveOptions, and saves the workbook as a PDF file.
+    // The sample loads or creates a workbook, sets each worksheet's top, bottom, left, and right margins to 36 points (0.5 inches), configures default PdfSaveOptions, and saves the workbook as a PDF file.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook or load an existing one if the file is present.
-                Workbook workbook;
+                // Input workbook path (optional)
                 string inputPath = "input.xlsx";
 
-                if (File.Exists(inputPath))
-                {
-                    workbook = new Workbook(inputPath);
-                }
-                else
-                {
-                    workbook = new Workbook(); // creates a workbook with a default worksheet
-                }
+                // Load existing workbook if the file exists; otherwise create a new empty workbook
+                Workbook workbook = File.Exists(inputPath)
+                    ? new Workbook(inputPath)
+                    : new Workbook();
 
-                // Set 0.5‑inch margins for all worksheets.
+                // Set 0.5‑inch margins (0.5 inch = 36 points) for each worksheet
+                const double marginPoints = 36.0;
                 foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    sheet.PageSetup.TopMargin = 0.5;    // inches
-                    sheet.PageSetup.BottomMargin = 0.5;
-                    sheet.PageSetup.LeftMargin = 0.5;
-                    sheet.PageSetup.RightMargin = 0.5;
+                    sheet.PageSetup.TopMargin = marginPoints;
+                    sheet.PageSetup.BottomMargin = marginPoints;
+                    sheet.PageSetup.LeftMargin = marginPoints;
+                    sheet.PageSetup.RightMargin = marginPoints;
                 }
 
-                // Configure PDF save options (default options are sufficient for this example).
+                // Configure PDF save options (default options are sufficient for this example)
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-                // Save the workbook as PDF.
+                // Save the workbook as PDF with the custom margin settings
                 string outputPath = "output.pdf";
                 workbook.Save(outputPath, pdfOptions);
 

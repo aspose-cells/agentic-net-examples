@@ -1,13 +1,12 @@
-// Title: Hide rows 10‑20, unhide rows 15‑18 with custom height, and export workbook to PDF using Aspose.Cells for .NET
-// AI Prompts: Generate C# code with Aspose.Cells that loads an Excel file, hides rows 10 through 20, then unhides rows 15‑18 and sets each row’s height to 20 points before saving the workbook as a PDF. | Show how to programmatically change row visibility and height in a worksheet using Aspose.Cells and then convert the modified workbook to PDF in a .NET application.
-// Common Searches: Aspose.Cells hide rows 10 through 20 and later reveal rows 15 to 18 with custom height in C# | C# convert Excel to PDF after modifying row visibility using Aspose.Cells | Set row height while unhiding rows in Aspose.Cells for .NET | Hide a block of rows and then unhide a subset before PDF export with Aspose.Cells | Adjust row visibility and height in Aspose.Cells prior to saving workbook as PDF
-// Tags: hide rows range Aspose.Cells C# | unhide rows set height Aspose.Cells | export worksheet to PDF Aspose.Cells | row visibility manipulation Aspose.Cells | row height adjustment Aspose.Cells
+// Title: Hide rows 10‑20, set custom height for rows 15‑18, and export the worksheet to PDF with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# hide rows 10 to 20 then unhide rows 15 to 18 with specific height before PDF export | C# code to set row.IsHidden false and row.Height for a range of rows using Aspose.Cells | Export Excel worksheet to PDF after changing row visibility with Aspose.Cells for .NET | How to adjust row height for selected rows in Aspose.Cells prior to saving as PDF | Hide and unhide rows in an Excel file using Aspose.Cells and then convert to PDF in C#
+// Tags: hide rows Aspose.Cells C# | unhide rows set height Aspose.Cells | row visibility manipulation Aspose.Cells | export worksheet to PDF Aspose.Cells | modify row height before PDF conversion Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The program loads an existing Excel file, hides rows 10‑20, unhides rows 15‑18 while setting each row’s height to 20 points, and then saves the modified workbook as a PDF.
+// Loads an Excel workbook, hides rows 10‑20, unhides rows 15‑18 while setting their height to 20 points, and saves the worksheet as a PDF using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
@@ -17,41 +16,41 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.pdf";
 
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Ensure the input file exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Load the workbook
+            var workbook = new Workbook(inputPath);
 
-            // Get the first worksheet (adjust index or name as needed)
-            Worksheet sheet = workbook.Worksheets[0];
+            // Get the first worksheet
+            var worksheet = workbook.Worksheets[0];
 
-            // Hide rows 10 to 20 (zero‑based index: 9 to 19)
+            // Hide rows 10 to 20 (1‑based indexing, zero‑based in API)
             for (int i = 9; i <= 19; i++)
             {
-                sheet.Cells.Rows[i].IsHidden = true;
+                var row = worksheet.Cells.Rows[i];
+                row.IsHidden = true;
             }
 
-            // Unhide rows 15 to 18 (zero‑based index: 14 to 17) and set a specific height
+            // Unhide rows 15 to 18 and set a specific height
             for (int i = 14; i <= 17; i++)
             {
-                Row row = sheet.Cells.Rows[i];
-                row.IsHidden = false;   // Unhide the row
-                row.Height = 20;        // Set row height (points)
+                var row = worksheet.Cells.Rows[i];
+                row.IsHidden = false;
+                row.Height = 20; // example height
             }
 
             // Save the workbook as PDF
             workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved as PDF: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Log or display the exception details for troubleshooting
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

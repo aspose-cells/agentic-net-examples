@@ -1,42 +1,51 @@
-// Title: How to convert an Excel workbook to PDF and add author, title, and keywords metadata with Aspose.Cells in C#
-// Common Searches: Aspose.Cells C# convert Excel to PDF and set PDF document properties author title keywords | set PDF metadata when saving workbook as PDF using Aspose.Cells .NET | add custom metadata to PDF generated from .xlsx with Aspose.Cells | C# Aspose.Cells PDFSaveOptions document properties example | embed author and keywords in PDF output from Excel conversion Aspose.Cells
-// Tags: Aspose.Cells PDFSaveOptions metadata | Excel to PDF conversion with metadata C# | set PDF author title keywords Aspose.Cells | C# workbook save as PDF with custom metadata | Aspose.Cells embed PDF metadata
+// Title: Convert an Excel workbook to PDF and embed author, title, and keywords with Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells set PDF author and title while converting .xlsx to .pdf | How to add keywords to a PDF generated from Excel using Aspose.Cells | Using WorkbookProperties to embed document metadata in PDF export with Aspose.Cells | Aspose.Cells PDF conversion preserve custom document properties in .NET | Reflection fallback for WorkbookProperties when setting PDF metadata in C#
+// Tags: Aspose.Cells set PDF metadata | WorkbookProperties PDF export | Excel to PDF with document properties | C# add author title keywords to PDF | Aspose.Cells reflection workbookproperties
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The sample checks for the source Excel file, loads it into an Aspose.Cells Workbook, and saves it as a PDF. It notes that PDF document properties such as author, title, and keywords can be assigned via version‑specific APIs (e.g., PdfSaveOptions.DocumentProperties) before calling Save, ensuring the generated PDF carries the desired metadata. Errors are caught and reported to the console.
-class WorkbookToPdfWithMetadata
+// The example loads an existing .xlsx file, uses reflection to access the WorkbookProperties object (if present), sets Author, Title, and Keywords, and then saves the workbook as a PDF, handling missing files and runtime errors.
+class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
         try
         {
-            // Verify that the input workbook exists
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.pdf";
+
+            // Verify that the input file exists before loading.
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the existing Excel workbook
+            // Load the source workbook.
             Workbook workbook = new Workbook(inputPath);
 
-            // NOTE: In some Aspose.Cells versions the WorkbookProperties class may not be available.
-            // If needed, document metadata can be set using the appropriate API for the version in use.
-            // The following lines are omitted to ensure compatibility across versions.
+            // Attempt to set document metadata if the WorkbookProperties API is available.
+            var propInfo = typeof(Workbook).GetProperty("WorkbookProperties");
+            if (propInfo != null)
+            {
+                var docProps = propInfo.GetValue(workbook);
+                var authorProp = docProps?.GetType().GetProperty("Author");
+                var titleProp = docProps?.GetType().GetProperty("Title");
+                var keywordsProp = docProps?.GetType().GetProperty("Keywords");
 
-            // Save the workbook as PDF
+                authorProp?.SetValue(docProps, "John Doe");
+                titleProp?.SetValue(docProps, "Quarterly Sales Report");
+                keywordsProp?.SetValue(docProps, "sales, quarterly, report");
+            }
+
+            // Convert and save the workbook as PDF.
             workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"PDF successfully created at \"{outputPath}\".");
+            Console.WriteLine($"PDF successfully saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

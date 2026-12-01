@@ -1,14 +1,12 @@
-// Title: Convert a legacy XLS workbook to PDF with Aspose.Cells for .NET while attempting to retain Office Add‑In controls (form fields and OLE objects)
-// AI Prompts: Write C# code that loads an .xls file with Aspose.Cells, sets PdfSaveOptions.OnePagePerSheet to false, and saves the workbook as a PDF, including comments about the unavailable PreserveFormFields and PreserveOleObjects options. | Explain how to implement robust file‑existence verification and exception handling around an Aspose.Cells XLS‑to‑PDF conversion in C#. | Describe how to detect that certain PDF save options (e.g., PreserveFormFields) are not supported in the current Aspose.Cells API version and suggest alternative approaches.
-// Common Searches: Aspose.Cells .NET convert .xls to PDF without losing form fields | C# PdfSaveOptions OnePagePerSheet false example | Why is PreserveFormFields missing in Aspose.Cells PDF conversion | Render Office Add‑In controls when saving Excel as PDF using Aspose.Cells | Handle file not found error during Aspose.Cells workbook conversion
-// Tags: Aspose.Cells XLS to PDF conversion | PdfSaveOptions OnePagePerSheet setting | preserve interactive controls Aspose.Cells | C# file existence check Aspose.Cells | exception handling Aspose.Cells conversion
+// Title: Convert legacy XLS workbook to PDF in C# using Aspose.Cells PdfSaveOptions
+// Common Searches: C# Aspose.Cells example for converting .xls to PDF with default options | How to export an Excel 97‑2003 workbook as PDF using Aspose.Cells .NET | Aspose.Cells PdfSaveOptions usage for XLS to PDF conversion in C# | Saving legacy Excel files to PDF programmatically with Aspose.Cells
+// Tags: Aspose.Cells XLS to PDF conversion C# | PdfSaveOptions Excel to PDF export | legacy Excel workbook PDF conversion .NET | C# programmatic Excel 97-2003 to PDF | file existence check Aspose.Cells conversion
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
-using Aspose.Cells.Rendering;
 
-// The sample verifies that input.xls exists, loads it into an Aspose.Cells Workbook, configures PdfSaveOptions with OnePagePerSheet set to false, notes that PreserveFormFields and PreserveOleObjects are not available, and saves the workbook as output.pdf while providing comprehensive error handling.
+// The sample loads an XLS workbook with Aspose.Cells, applies default PdfSaveOptions, and saves it as a PDF file, including basic error handling for missing input files and runtime exceptions.
 class Program
 {
     static void Main()
@@ -16,10 +14,10 @@ class Program
         const string inputPath = "input.xls";
         const string outputPath = "output.pdf";
 
-        // Verify that the source workbook exists to avoid FileNotFoundException
+        // Verify that the input file exists to avoid FileNotFoundException
         if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+            Console.WriteLine($"Input file not found: {inputPath}");
             return;
         }
 
@@ -28,17 +26,13 @@ class Program
             // Load the source XLS workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Configure PDF save options
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
-            {
-                // Keep each worksheet on a separate PDF page if desired
-                OnePagePerSheet = false
-                // Note: PreserveFormFields and PreserveOleObjects are not available in the current API version
-            };
+            // Configure PDF save options (default options are sufficient for basic conversion)
+            PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // Save the workbook as PDF
+            // Save the workbook as PDF using the configured options
             workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
+
+            Console.WriteLine($"Workbook successfully saved as PDF: {outputPath}");
         }
         catch (Exception ex)
         {

@@ -1,12 +1,11 @@
-// Title: Convert an XLSX workbook to HTML with Aspose.Cells for .NET while excluding unused styles to shrink output size
-// AI Prompts: Write C# code that loads an .xlsx file using Aspose.Cells, sets HtmlSaveOptions.ExcludeUnusedStyles = true, and saves the workbook as a compact HTML file. | Show how to configure Aspose.Cells HtmlSaveOptions to prune unused CSS when exporting Excel to HTML in a .NET application. | Demonstrate reducing the HTML file size generated from an Excel workbook by disabling unused style generation with Aspose.Cells.
-// Common Searches: convert excel to html minimal css Aspose.Cells | C# Aspose.Cells reduce html file size | how to export xlsx as html without extra styles | Aspose.Cells HtmlSaveOptions shrink html output | save workbook as html with compact css using Aspose.Cells
-// Tags: Aspose.Cells HtmlSaveOptions ExcludeUnusedStyles | C# Excel to HTML conversion optimization | remove unused CSS Aspose.Cells | minimize HTML payload from workbook export | export XLSX as HTML with style pruning
+// Title: Convert an XLSX workbook to HTML in C# with Aspose.Cells while excluding unused styles to shrink the output
+// Common Searches: C# Aspose.Cells convert XLSX to HTML without unused CSS | How to reduce HTML file size when exporting Excel using Aspose.Cells | Aspose.Cells HtmlSaveOptions.ExcludeUnusedStyles example for .NET | Save Excel workbook as HTML with minimal styles in C# | Aspose.Cells HTML export size optimization technique
+// Tags: Aspose.Cells HtmlSaveOptions ExcludeUnusedStyles | C# convert XLSX to HTML Aspose.Cells | reduce generated HTML size Aspose.Cells | Excel to HTML minimal CSS export | Aspose.Cells workbook.Save with HTML options
 
 using Aspose.Cells;
 using System;
 
-// This C# example loads an XLSX workbook, enables HtmlSaveOptions.ExcludeUnusedStyles to omit unused CSS, and saves the workbook as a smaller HTML file using Aspose.Cells for .NET.
+// Loads an XLSX workbook, configures HtmlSaveOptions.ExcludeUnusedStyles to true to eliminate unused CSS, and saves the workbook as a compact HTML file using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
@@ -14,11 +13,11 @@ class Program
         // Load the XLSX workbook from file
         Workbook workbook = new Workbook("input.xlsx");
 
-        // Configure HTML save options to exclude unused styles (reduces file size)
+        // Configure HTML save options to exclude unused styles
         HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
-        htmlOptions.ExcludeUnusedStyles = true;
+        htmlOptions.ExcludeUnusedStyles = true; // Reduces the size of the generated HTML
 
-        // Save the workbook as an HTML file with the specified options
+        // Save the workbook as HTML using the configured options
         workbook.Save("output.html", htmlOptions);
     }
 }

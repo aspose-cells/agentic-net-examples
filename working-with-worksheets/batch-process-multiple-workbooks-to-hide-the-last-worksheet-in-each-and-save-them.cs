@@ -1,88 +1,62 @@
-// Title: C# batch hide the last worksheet of each .xlsx workbook and save to a separate folder using Aspose.Cells
-// AI Prompts: Generate C# code that iterates over all .xlsx files in a source directory, loads each workbook with Aspose.Cells, hides the last worksheet, and writes the modified workbook to a target folder. | Add logic to the batch routine to detect password‑protected Excel files, skip those files, and log their names to the console. | Replace the IsVisible property assignment with the SheetVisibility.Hidden enum when setting worksheet visibility in Aspose.Cells.
-// Common Searches: C# Aspose.Cells hide last sheet in multiple workbooks and save to another directory | How to batch process Excel files to hide a worksheet using Aspose.Cells .NET | Skip password protected Excel files when looping through workbooks with Aspose.Cells | Set worksheet visibility to hidden with Aspose.Cells C# example
-// Tags: batch hide worksheet Aspose.Cells C# | process multiple .xlsx files Aspose.Cells | skip password protected Excel Aspose.Cells | set worksheet visibility SheetVisibility.Hidden | save modified workbooks to output folder
+// Title: How to batch hide the last worksheet in multiple Excel workbooks and save them using Aspose.Cells for .NET
+// Common Searches: C# code to hide the last sheet in a batch of .xlsx files with Aspose.Cells | process multiple Excel workbooks to set last worksheet visibility to hidden using Aspose.Cells .NET | save modified workbooks to a different folder after hiding worksheets in Aspose.Cells | automate hiding the last worksheet across several Excel files in C# | Aspose.Cells programmatic way to hide a worksheet in many workbooks
+// Tags: batch hide worksheet Aspose.Cells .NET | set worksheet IsVisible false C# | process multiple Excel workbooks Aspose.Cells | save workbook to alternate directory Aspose.Cells | automate worksheet visibility Excel .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample scans a source folder for .xlsx files, loads each workbook with Aspose.Cells, hides the last worksheet, skips any password‑protected files, and saves the updated workbooks to a separate output directory while logging progress and errors.
-class Program
+// The example shows how to iterate over an array of Excel file paths, load each workbook with Aspose.Cells, hide the last worksheet by setting its IsVisible property to false, ensure the output directory exists, and save the updated workbook to a specified folder while preserving the original file name.
+class WorkbookBatchProcessor
 {
+    /// <param name="inputFiles">Array of full paths to the source workbooks.</param>
+    /// <param name="outputFolder">Folder where the processed workbooks will be saved.</param>
+    public static void HideLastWorksheetAndSave(string[] inputFiles, string outputFolder)
+    {
+        // Ensure the output directory exists
+        if (!Directory.Exists(outputFolder))
+        {
+            Directory.CreateDirectory(outputFolder);
+        }
+
+        foreach (string inputPath in inputFiles)
+        {
+            // Load the workbook from the file
+            Workbook workbook = new Workbook(inputPath);
+
+            // Get the collection of worksheets
+            WorksheetCollection sheets = workbook.Worksheets;
+
+            // Proceed only if there is at least one worksheet
+            if (sheets.Count > 0)
+            {
+                // Index of the last worksheet (zero‑based)
+                int lastIndex = sheets.Count - 1;
+
+                // Hide the last worksheet
+                sheets[lastIndex].IsVisible = false;
+            }
+
+            // Determine the output file path (same file name, different folder)
+            string outputPath = Path.Combine(outputFolder, Path.GetFileName(inputPath));
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+        }
+    }
+
+    // Example usage
     static void Main()
     {
-        // Folder containing the source workbooks
-        string sourceFolder = @"C:\Workbooks";
+        // Define the source workbook files (could be retrieved from a directory, etc.)
+        string[] sourceFiles = Directory.GetFiles(@"C:\InputWorkbooks", "*.xlsx");
 
-        // Folder where the processed workbooks will be saved
-        string outputFolder = @"C:\ProcessedWorkbooks";
+        // Define where to save the processed workbooks
+        string destinationFolder = @"C:\ProcessedWorkbooks";
 
-        // Verify source folder exists
-        if (!Directory.Exists(sourceFolder))
-        {
-            Console.WriteLine($"Source folder does not exist: {sourceFolder}");
-            return;
-        }
+        // Process the workbooks
+        HideLastWorksheetAndSave(sourceFiles, destinationFolder);
 
-        // Ensure the output directory exists
-        Directory.CreateDirectory(outputFolder);
-
-        // Retrieve all Excel files (adjust the pattern if needed)
-        string[] workbookFiles = Directory.GetFiles(sourceFolder, "*.xlsx");
-
-        foreach (string filePath in workbookFiles)
-        {
-            // Guard against missing file (should not happen with GetFiles, but added for safety)
-            if (!File.Exists(filePath))
-            {
-                Console.WriteLine($"File not found, skipping: {filePath}");
-                continue;
-            }
-
-            try
-            {
-                Workbook workbook;
-
-                // Attempt to load the workbook; handle password‑protected files gracefully
-                try
-                {
-                    workbook = new Workbook(filePath);
-                }
-                catch (Exception loadEx)
-                {
-                    // Aspose.Cells throws a generic exception when a password is required
-                    if (loadEx.Message != null && loadEx.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
-                    {
-                        Console.WriteLine($"Password required for file, skipping: {filePath}");
-                        continue;
-                    }
-
-                    // Re‑throw other load errors to be handled by outer catch
-                    throw;
-                }
-
-                // Hide the last worksheet if any
-                int lastWorksheetIndex = workbook.Worksheets.Count - 1;
-                if (lastWorksheetIndex >= 0)
-                {
-                    Worksheet lastWorksheet = workbook.Worksheets[lastWorksheetIndex];
-                    lastWorksheet.IsVisible = false; // Alternatively: lastWorksheet.Visibility = SheetVisibility.Hidden;
-                }
-
-                // Construct the output file path (overwrites if same name exists)
-                string fileName = Path.GetFileName(filePath);
-                string outputPath = Path.Combine(outputFolder, fileName);
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Processed and saved: {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                // Log any processing/saving errors
-                Console.WriteLine($"Error processing workbook '{filePath}': {ex.Message}");
-            }
-        }
+        Console.WriteLine("Processing completed.");
     }
 }

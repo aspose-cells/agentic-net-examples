@@ -1,65 +1,55 @@
-// Title: Create a list‑type data validation drop‑down in cell U2 using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code with Aspose.Cells that adds a list validation containing "Apple, Banana, Cherry" to cell U2 and saves the workbook. | Show how to configure a single‑cell data validation with an in‑cell drop‑down, input title, and error alert for column U row 2 using Aspose.Cells. | Generate a method that sets ValidationType.List for a specific CellArea (U2) from a string array and persists the Excel file.
-// Common Searches: Aspose.Cells C# how to add a drop‑down list validation to a single cell | set data validation list for cell U2 using Aspose.Cells .NET | C# example of restricting Excel cell input to predefined options with Aspose.Cells | create in‑cell drop‑down for specific cell in Aspose.Cells workbook | Aspose.Cells validation formula for list of values in C#
-// Tags: Aspose.Cells ValidationType.List C# | single‑cell validation rule Aspose.Cells | Excel list selection via Aspose.Cells | cell U2 validation configuration Aspose.Cells | validation formula from string array Aspose.Cells
+// Title: Create an in‑cell dropdown list validation for cell U2 with predefined options using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# how to restrict cell U2 to a predefined list of values | Add data validation list to a specific cell in an Excel workbook using Aspose.Cells .NET | C# generate dropdown list validation in Excel cell with Aspose.Cells | Set in‑cell dropdown for cell U2 with custom options using Aspose.Cells for .NET | Configure validation error message for list‑type validation in Aspose.Cells C#
+// Tags: Aspose.Cells list validation .NET | Excel cell dropdown validation C# | predefined options validation Aspose.Cells | in‑cell dropdown list configuration | validation error alert customization
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example creates a new workbook, defines an array of allowed values (Apple, Banana, Cherry), and applies a list‑type data validation with an in‑cell drop‑down, custom input title, and error alert to cell U2. The workbook is then saved as DataValidationExample.xlsx.
+// The example creates a new workbook, obtains the Validation object for cell U2, sets its type to List, defines a comma‑separated list of allowed values, enables the in‑cell dropdown, adds optional input prompts and error alerts, and saves the workbook as Validation_U2.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook (empty)
             Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Target cell: U2
+            const string targetCell = "U2";
 
-            // Define the list of allowed values
-            string[] allowedValues = new string[] { "Apple", "Banana", "Cherry" };
+            // Obtain the Validation object for the target cell
+            Validation validation = worksheet.Cells[targetCell].GetValidation();
 
-            // Target cell U2 (zero‑based indices)
-            int firstRow = 1;      // row 2
-            int firstColumn = 20;  // column U
-
-            // Define the cell area for the validation
-            CellArea area = new CellArea
-            {
-                StartRow = firstRow,
-                StartColumn = firstColumn,
-                EndRow = firstRow,
-                EndColumn = firstColumn
-            };
-
-            // Add a new validation rule for the specified area (Add returns the index)
-            int validationIndex = sheet.Validations.Add(area);
-            Validation validation = sheet.Validations[validationIndex];
-
-            // Configure validation as a list
+            // Set validation type to List
             validation.Type = ValidationType.List;
+
+            // Define the allowed options (comma‑separated, enclosed in double quotes)
+            validation.Formula1 = "\"Option1,Option2,Option3\"";
+
+            // Enable the in‑cell dropdown list
             validation.InCellDropDown = true;
-            validation.Formula1 = "\"" + string.Join(",", allowedValues) + "\"";
 
-            // Optional input message
-            validation.InputTitle = "Select a value";
-            validation.InputMessage = "Please choose from the list.";
+            // Optional: provide an input prompt
+            validation.ShowInput = true;
+            validation.InputTitle = "Select an option";
+            validation.InputMessage = "Choose one of the predefined values.";
 
-            // Optional error alert
+            // Optional: configure an error alert
+            validation.ShowError = true;
             validation.ErrorTitle = "Invalid entry";
-            validation.ErrorMessage = "The value you entered is not in the allowed list.";
+            validation.ErrorMessage = "The value must be one of the listed options.";
 
-            // Save the workbook
-            string outputPath = "DataValidationExample.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            // Save the workbook to disk
+            const string outputPath = "Validation_U2.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

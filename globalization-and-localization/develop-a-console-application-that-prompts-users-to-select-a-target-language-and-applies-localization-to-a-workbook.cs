@@ -1,45 +1,49 @@
-// Title: C# console program that reads a language code and localizes an Excel workbook with Aspose.Cells
-// Common Searches: apply user-selected culture to Excel workbook using Aspose.Cells C# console | C# read language code from console and localize Excel file with Aspose.Cells | save localized Excel workbook with language code in filename using Aspose.Cells | handle invalid culture codes in Aspose.Cells C# application | set workbook Settings.CultureInfo based on user input Aspose.Cells
-// Tags: Aspose.Cells workbook culture configuration | C# console user language input | localize Excel workbook Aspose.Cells | save workbook with language suffix | handle CultureNotFoundException Aspose.Cells
+// Title: C# console app that prompts for a culture code and localizes an Excel workbook using Aspose.Cells
+// Common Searches: C# console ask user for language code and set workbook culture using Aspose.Cells | How to apply CultureInfo to an Excel file with Aspose.Cells in .NET | Localizing Excel workbooks programmatically with Aspose.Cells and user input | Validate culture name before assigning to Aspose.Cells workbook settings | Save a localized copy of an Excel workbook after changing workbook.Settings.CultureInfo | Aspose.Cells example for dynamic language selection in a console app
+// Tags: Aspose.Cells workbook cultureinfo assignment | C# console culture name validation | Excel file localization via Aspose.Cells | Programmatic language switching for Excel workbooks | Saving localized Excel workbook with Aspose.Cells
 
 using System;
 using System.Globalization;
 using Aspose.Cells;
 
-// The console app prompts for a language code, loads 'input.xlsx' into an Aspose.Cells Workbook, assigns the appropriate CultureInfo to workbook.Settings.CultureInfo (fallback to invariant culture if the code is invalid), and saves the localized file as 'output_{languageCode}.xlsx'.
-class Program
+namespace WorkbookLocalization
 {
-    static void Main()
+    // The console program reads a culture identifier from the user, validates it with .NET's CultureInfo, loads an Excel file via Aspose.Cells, assigns the CultureInfo to workbook.Settings.CultureInfo, and saves the workbook as a localized copy.
+    class Program
     {
-        // Prompt user for target language code (e.g., en, fr, de)
-        Console.Write("Enter target language code (e.g., en, fr, de): ");
-        string languageCode = Console.ReadLine()?.Trim();
-
-        if (string.IsNullOrEmpty(languageCode))
+        static void Main(string[] args)
         {
-            Console.WriteLine("No language code entered. Application will exit.");
-            return;
-        }
+            // Prompt the user to select a target language (culture name)
+            Console.WriteLine("Enter the target language (e.g., en-US, fr-FR, de-DE):");
+            string cultureName = Console.ReadLine();
 
-        // Load the workbook from a predefined file
-        // (Replace "input.xlsx" with the actual path if needed)
-        Workbook workbook = new Workbook("input.xlsx");
+            // Validate the culture name
+            CultureInfo cultureInfo;
+            try
+            {
+                cultureInfo = new CultureInfo(cultureName);
+            }
+            catch (CultureNotFoundException)
+            {
+                Console.WriteLine("Invalid culture name. Using invariant culture.");
+                cultureInfo = CultureInfo.InvariantCulture;
+            }
 
-        // Apply localization by setting the workbook's culture info
-        try
-        {
-            CultureInfo culture = new CultureInfo(languageCode);
-            workbook.Settings.CultureInfo = culture;
-        }
-        catch (CultureNotFoundException)
-        {
-            Console.WriteLine($"Culture '{languageCode}' not found. Using invariant culture.");
-            workbook.Settings.CultureInfo = CultureInfo.InvariantCulture;
-        }
+            // Load the workbook (replace with your actual file path)
+            string inputPath = "input.xlsx";
+            Workbook workbook = new Workbook(inputPath);
 
-        // Save the localized workbook with a language-specific file name
-        string outputFile = $"output_{languageCode}.xlsx";
-        workbook.Save(outputFile);
-        Console.WriteLine($"Workbook saved as '{outputFile}'.");
+            // Apply localization by setting the workbook's culture info
+            workbook.Settings.CultureInfo = cultureInfo;
+
+            // Optionally, you can also set the default language for built‑in functions
+            // workbook.Settings.CultureInfo = cultureInfo; // already set above
+
+            // Save the localized workbook
+            string outputPath = "output.xlsx";
+            workbook.Save(outputPath);
+
+            Console.WriteLine($"Workbook has been localized to {cultureInfo.Name} and saved to {outputPath}.");
+        }
     }
 }

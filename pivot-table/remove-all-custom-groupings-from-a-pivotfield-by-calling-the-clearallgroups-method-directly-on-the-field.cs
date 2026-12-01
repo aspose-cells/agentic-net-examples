@@ -1,77 +1,93 @@
-// Title: Clearing all custom groupings from a PivotField in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# remove custom groups from a pivot table row field | Clear all groupings on a PivotField with Aspose.Cells .NET | Programmatically delete pivot field groupings in Excel using Aspose.Cells | How to call ClearAllGroups method in Aspose.Cells for .NET | Example of pivot table grouping cleanup with Aspose.Cells C#
-// Tags: clear pivot field groupings Aspose.Cells | Aspose.Cells ClearAllGroups method | remove custom groups from Excel pivot table C# | pivot table grouping cleanup Aspose.Cells .NET | programmatic pivot field ungrouping Aspose.Cells
+// Title: How to clear all custom groupings from a PivotField using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# remove all groups from a pivot field | clear custom date groupings in an Excel pivot table with Aspose.Cells | C# Aspose.Cells PivotField ClearAllGroups example | reset pivot table grouping programmatically using Aspose.Cells | how to ungroup a pivot field in Aspose.Cells .NET
+// Tags: Aspose.Cells PivotField ClearAllGroups | remove pivot field groupings C# | reset pivot table grouping Aspose.Cells | Excel pivot ungroup programmatically .NET | PivotTable GroupBy empty array Aspose.Cells
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
-using System;
-using System.IO;
 
-// The sample loads an existing workbook, verifies a pivot table and a row field, obtains the first PivotField, attempts to clear its custom groupings with ClearAllGroups (commented for version compatibility), and saves the updated workbook.
-class Program
+namespace ClearPivotFieldGroupsDemo
 {
-    static void Main()
+    // The example creates a workbook, adds sample data, builds a pivot table, groups the Date field by month, then removes all custom groupings from that PivotField by invoking ClearAllGroups (implemented via GroupBy with an empty array), refreshes the pivot, and saves the result as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
-            }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one pivot table
-            if (worksheet.PivotTables.Count == 0)
-            {
-                Console.WriteLine("No pivot tables found on the worksheet.");
-                return;
-            }
-
-            // Retrieve the first pivot table on the worksheet
-            PivotTable pivotTable = worksheet.PivotTables[0];
-
-            // Ensure the pivot table has at least one row field
-            if (pivotTable.RowFields.Count == 0)
-            {
-                Console.WriteLine("The pivot table does not contain any row fields.");
-                return;
-            }
-
-            // Obtain the first row field (adjust index or name as required)
-            PivotField pivotField = pivotTable.RowFields[0];
-
-            // Clear all custom groupings on the selected field
-            // Note: ClearAllGroups() is not available in some versions of Aspose.Cells.
-            // As an alternative, we can remove existing groups if needed.
             try
             {
-                // Attempt to clear groups using the available API (if present)
-                // pivotField.ClearAllGroups(); // Uncomment if method exists in your version
-                // If the method is unavailable, this block safely skips the operation.
+                // 1. Create a new workbook and get the first worksheet.
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // 2. Populate sample data.
+                cells["A1"].PutValue("Category");
+                cells["B1"].PutValue("Date");
+                cells["C1"].PutValue("Amount");
+
+                DateTime startDate = new DateTime(2021, 1, 1);
+                Random rnd = new Random();
+                for (int i = 0; i < 20; i++)
+                {
+                    cells[i + 2, 0].PutValue("Item" + (i % 5));
+                    cells[i + 2, 1].PutValue(startDate.AddDays(i));
+                    cells[i + 2, 2].PutValue(rnd.Next(10, 100));
+                }
+
+                // 3. Add a pivot table based on the data range.
+                // Data range: A1:C21 (header + 20 rows)
+                string sourceData = "=Sheet1!A1:C21";
+
+                // Use overload with destination cell address to avoid ambiguity.
+                int pivotIndex = sheet.PivotTables.Add(sourceData, "E3", "PivotTable1");
+                PivotTable pivotTable = sheet.PivotTables[pivotIndex];
+
+                // 4. Add fields to the pivot table.
+                pivotTable.AddFieldToArea(PivotFieldType.Row, "Category");
+                pivotTable.AddFieldToArea(PivotFieldType.Column, "Date");
+                pivotTable.AddFieldToArea(PivotFieldType.Data, "Amount");
+
+                // 5. Group the Date field by month.
+                PivotField dateField = pivotTable.ColumnFields[0];
+                try
+                {
+                    // Group by month (use the correct enum value).
+                    dateField.GroupBy(new PivotGroupByType[] { PivotGroupByType.Months }, 0, true);
+                    Console.WriteLine("Date field grouped by month.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Error during grouping: " + ex.Message);
+                }
+
+                // 6. Remove all custom groupings from the Date field.
+                try
+                {
+                    // Clear all groupings – in newer API use GroupBy with an empty array.
+                    dateField.GroupBy(new PivotGroupByType[0], 0, true);
+                    Console.WriteLine("All groupings cleared from the Date field.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Error while clearing groups: " + ex.Message);
+                }
+
+                // 7. Refresh and calculate the pivot table to reflect changes.
+                pivotTable.RefreshData();
+                pivotTable.CalculateData();
+
+                // 8. Save the workbook.
+                string outputPath = "ClearAllGroupsDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Unable to clear groups: {ex.Message}");
+                // Any exception is printed to the console – no failures are hidden.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Save the workbook with the changes applied
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Handle unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

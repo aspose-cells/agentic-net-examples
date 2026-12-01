@@ -1,70 +1,77 @@
-// Title: Refresh parent pivot table and recalculate all child pivot tables in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# refresh parent pivot table and recalculate child pivots | How to update totals of multiple pivot tables after data refresh with Aspose.Cells | C# code to refresh and calculate all pivot tables in an Excel file using Aspose.Cells | Iterate through worksheets to refresh child pivot tables after parent pivot refresh Aspose.Cells | RefreshData and CalculateData for each pivot table in Aspose.Cells .NET
-// Tags: Aspose.Cells refreshdata calculatedata API | process multiple pivot tables .NET | iterate worksheets for pivot tables Aspose.Cells | update pivot table totals Excel C# | parent-child pivot table synchronization Aspose.Cells | refresh all pivot tables workbook Aspose.Cells
+// Title: Refresh parent pivot table and recalculate all child pivot tables in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells refresh parent pivot table and update child pivots | how to programmatically recalculate all pivot tables after refreshing with Aspose.Cells | Aspose.Cells .NET iterate worksheets to refresh and calculate pivot tables | use RefreshData and CalculateData for multiple pivot tables in Aspose.Cells C# | update Excel workbook pivot tables after data change with Aspose.Cells
+// Tags: Aspose.Cells refresh pivot table .NET | calculate pivot data Aspose.Cells C# | iterate worksheets pivot tables Aspose.Cells | parent child pivot table synchronization Aspose.Cells | save workbook after pivot refresh Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;
+using Aspose.Cells.Pivot;   // Required for PivotTable class
 
-// The example loads an Excel workbook, identifies the first pivot table as the parent, refreshes its source data and recalculates its totals, then iterates through every other pivot table across all worksheets, refreshing and recalculating each child pivot table before saving the updated file.
-class Program
+namespace AsposeCellsExamples
 {
-    static void Main()
+    // The example loads an Excel workbook, refreshes and calculates the first pivot table (treated as the parent), then iterates through all worksheets to refresh and calculate every other pivot table (children), and finally saves the updated workbook to the specified output path.
+    class Program
     {
-        const string inputPath = "ParentWorkbook.xlsx";
-        const string outputPath = "ParentWorkbook_Updated.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify input file exists
+            // Input and output file paths (provide via command‑line args or replace with actual paths)
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
+
+            // Verify that the input file exists
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the workbook
-            var workbook = new Workbook(inputPath);
-
-            // Locate the first pivot table (treated as the parent)
-            PivotTable parentPivot = null;
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
-                if (sheet.PivotTables.Count > 0)
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Assume the parent pivot table is the first one in the first worksheet
+                Worksheet parentSheet = workbook.Worksheets[0];
+                if (parentSheet.PivotTables.Count == 0)
                 {
-                    parentPivot = sheet.PivotTables[0];
-                    break;
+                    Console.WriteLine("No pivot tables found in the first worksheet.");
+                    return;
                 }
-            }
 
-            // Refresh and calculate the parent pivot table if found
-            if (parentPivot != null)
-            {
-                parentPivot.RefreshData();   // Refresh source data
-                parentPivot.CalculateData(); // Recalculate totals and subtotals
-            }
+                PivotTable parentPivot = parentSheet.PivotTables[0];
 
-            // Process all other pivot tables (children)
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                foreach (PivotTable pivot in sheet.PivotTables)
+                // Refresh and calculate the parent pivot table
+                parentPivot.RefreshData();
+                parentPivot.CalculateData();
+
+                // Refresh and calculate all other pivot tables
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    if (pivot == parentPivot)
-                        continue; // Skip already processed parent
+                    foreach (PivotTable pivot in sheet.PivotTables)
+                    {
+                        if (pivot == parentPivot)
+                            continue;
 
-                    pivot.RefreshData();
-                    pivot.CalculateData();
+                        pivot.RefreshData();
+                        pivot.CalculateData();
+                    }
                 }
-            }
 
-            // Save the updated workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the updated workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

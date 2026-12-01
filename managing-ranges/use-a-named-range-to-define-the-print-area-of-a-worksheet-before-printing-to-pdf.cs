@@ -1,11 +1,12 @@
-// Title: Set a worksheet's print area and export it to PDF using Aspose.Cells for .NET
-// Common Searches: how to define a custom print area for an Excel worksheet before PDF conversion with Aspose.Cells C# | Aspose.Cells .NET example for setting PageSetup.PrintArea and saving as PDF | C# code to limit printed range to A1:D10 when exporting workbook to PDF using Aspose.Cells | configure worksheet print settings in Aspose.Cells prior to PDF generation
-// Tags: worksheet print area Aspose.Cells | PDF export from Excel Aspose.Cells | page setup print area C# | save workbook as PDF .NET | custom print range Aspose.Cells
+// Title: Define a named range as the print area and save a worksheet as PDF using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set print area from a named range before exporting to PDF | How to assign Worksheet.PageSetup.PrintArea using a workbook name collection in .NET | Create a named range and use it as the print area for PDF conversion with Aspose.Cells | Fit printed content to a single page when saving Excel to PDF in Aspose.Cells | Programmatically set print area in Aspose.Cells using Name.RefersTo
+// Tags: named range print area Aspose.Cells | worksheet PageSetup.PrintArea C# | export worksheet to PDF Aspose.Cells | fit to one page PDF Aspose.Cells | add workbook name collection Aspose.Cells
 
 using Aspose.Cells;
 using System;
+using System.IO;
 
-// The sample creates a new workbook, fills cells A1 through D10 with data, assigns the range A1:D10 to the worksheet's PageSetup.PrintArea, and then saves the workbook directly as a PDF file using Aspose.Cells for .NET.
+// The example creates a workbook, populates cells A1:C10, defines a named range called "PrintAreaRange", assigns that range to the worksheet's PageSetup.PrintArea, configures the page to fit on one sheet, and saves the result as a PDF file.
 class Program
 {
     static void Main()
@@ -15,29 +16,47 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Get the first worksheet
+            // Access the first worksheet and give it a name
             Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Sheet1";
+            sheet.Name = "Data";
 
-            // Populate some sample data (optional, just for illustration)
+            // Populate some sample data (A1:C10)
             sheet.Cells["A1"].PutValue("Header1");
             sheet.Cells["B1"].PutValue("Header2");
             sheet.Cells["C1"].PutValue("Header3");
-            sheet.Cells["D1"].PutValue("Header4");
-            for (int row = 2; row <= 10; row++)
+            for (int i = 2; i <= 10; i++)
             {
-                sheet.Cells[$"A{row}"].PutValue($"R{row - 1}C1");
-                sheet.Cells[$"B{row}"].PutValue($"R{row - 1}C2");
-                sheet.Cells[$"C{row}"].PutValue($"R{row - 1}C3");
-                sheet.Cells[$"D{row}"].PutValue($"R{row - 1}C4");
+                sheet.Cells[$"A{i}"].PutValue(i - 1);
+                sheet.Cells[$"B{i}"].PutValue((i - 1) * 10);
+                sheet.Cells[$"C{i}"].PutValue((i - 1) * 100);
             }
 
-            // Define the print area (A1:D10)
-            string printArea = "$A$1:$D$10";
-            sheet.PageSetup.PrintArea = printArea;
+            // Define a named range that will be used as the print area
+            // The reference must include the sheet name and absolute cell addresses
+            string rangeReference = $"{sheet.Name}!$A$1:$C$10";
+
+            // Add the name to the workbook's name collection (Add overload takes only the name)
+            int namedRangeIndex = workbook.Worksheets.Names.Add("PrintAreaRange");
+            Name printAreaRange = workbook.Worksheets.Names[namedRangeIndex];
+            printAreaRange.RefersTo = rangeReference;
+
+            // Set the worksheet's print area to the named range reference
+            sheet.PageSetup.PrintArea = printAreaRange.RefersTo;
+
+            // Optional: fit the printed content to a single page
+            sheet.PageSetup.FitToPagesWide = 1;
+            sheet.PageSetup.FitToPagesTall = 1;
+
+            // Determine output file path and ensure the directory exists
+            string outputPath = "Output.pdf";
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
             // Save the workbook as a PDF file
-            workbook.Save("output.pdf", SaveFormat.Pdf);
+            workbook.Save(outputPath, SaveFormat.Pdf);
         }
         catch (Exception ex)
         {

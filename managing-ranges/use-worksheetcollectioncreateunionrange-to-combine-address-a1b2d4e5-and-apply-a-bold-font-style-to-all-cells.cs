@@ -1,13 +1,11 @@
-// Title: Create a union range from A1:B2 and D4:E5 and apply bold font style using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# create union range from addresses A1:B2 and D4:E5 | How to apply a bold font to a union range using WorksheetCollection.CreateUnionRange | Example of formatting non‑contiguous cells with StyleFlag in Aspose.Cells | Saving a workbook after styling a union range in Aspose.Cells .NET | C# try‑catch pattern for workbook generation with Aspose.Cells
-// Tags: WorksheetCollection.CreateUnionRange with StyleFlag | bold font style for union range Aspose.Cells | format non‑contiguous cells C# Aspose.Cells | save workbook after applying style Aspose.Cells | exception handling in Aspose.Cells workbook creation
+// Title: Create a non‑contiguous union range (A1:B2, D4:E5) and apply a bold font style using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells create union range from multiple addresses C# | apply bold font to noncontiguous cells using Aspose.Cells .NET | Worksheet.Cells.CreateRange with comma‑separated addresses example | style cells in a union range Aspose.Cells C# tutorial | set bold style for cells A1:B2 and D4:E5 using Aspose.Cells
+// Tags: union range creation with Worksheet.Cells.CreateRange | bold font styling for Excel cells using Aspose.Cells | non‑contiguous range formatting in .NET | apply style to multiple address blocks Aspose.Cells | Excel workbook save after range styling Aspose
 
 using System;
-using System.IO;
 using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
 
-// The sample creates a new workbook, builds a union range covering cells A1:B2 and D4:E5 on the first worksheet, defines a bold font style with a StyleFlag, applies the style to the entire union range, ensures the output directory exists, and saves the workbook to output.xlsx while handling any exceptions.
+// The example creates a new workbook, defines a union range covering A1:B2 and D4:E5 with Worksheet.Cells.CreateRange, builds a bold font style, applies it to each cell in the union range, and saves the file as Output.xlsx.
 class Program
 {
     static void Main()
@@ -17,42 +15,29 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Get the worksheets collection
-            WorksheetCollection worksheets = workbook.Worksheets;
+            // Get the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Create a union range from the specified addresses on the first worksheet (index 0)
-            UnionRange unionRange = worksheets.CreateUnionRange("A1:B2,D4:E5", 0);
+            // Create a union range that combines the two address blocks
+            // Aspose.Cells allows multiple areas separated by commas in the address string
+            Aspose.Cells.Range unionRange = sheet.Cells.CreateRange("A1:B2,D4:E5");
 
-            // Create a style with bold font
+            // Define a style with bold font
             Style boldStyle = workbook.CreateStyle();
             boldStyle.Font.IsBold = true;
 
-            // Define a style flag to apply only the font bold attribute
-            StyleFlag flag = new StyleFlag
+            // Apply the bold style to every cell in the union range
+            foreach (Cell cell in unionRange)
             {
-                FontBold = true
-            };
-
-            // Apply the bold style to all cells in the union range
-            unionRange.ApplyStyle(boldStyle, flag);
-
-            // Define output file path
-            string outputPath = "output.xlsx";
-
-            // Ensure the directory exists (handle case when outputPath has no directory part)
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath)) ?? Directory.GetCurrentDirectory();
-            if (!Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
+                cell.SetStyle(boldStyle);
             }
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            // Save the workbook to a file
+            workbook.Save("Output.xlsx");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

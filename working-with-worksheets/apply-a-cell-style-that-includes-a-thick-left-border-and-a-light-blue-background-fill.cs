@@ -1,44 +1,37 @@
-// Title: How to add a thick left border and light‑blue background to a single cell using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that creates a style with a black thick left border and a light‑blue fill, applies it to cell A1, and saves the workbook as an .xlsx file using Aspose.Cells. | Write a C# method that receives a worksheet and a cell address, then sets a thick left border and a light‑blue background on that cell with Aspose.Cells styling APIs.
-// Common Searches: Aspose.Cells C# set left border thickness for a specific cell | C# Aspose.Cells apply light blue background color to a cell | How to style a single cell with border and fill using Aspose.Cells .NET | Example of creating a custom cell style in an Aspose.Cells workbook C#
-// Tags: Aspose.Cells set cell left border thickness C# | Aspose.Cells background color fill C# | custom cell style Aspose.Cells workbook | StyleFlag apply all attributes Aspose.Cells | save workbook as xlsx Aspose.Cells
+// Title: How to add a thick left border and light‑blue fill to a cell with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set thick left border on a single cell | C# apply light blue solid background to a specific cell using Aspose.Cells | Styling a cell with border and fill in Aspose.Cells .NET example | Create custom cell style with left border and background color in Aspose.Cells | Set cell style programmatically in Aspose.Cells workbook C#
+// Tags: left border styling Aspose.Cells | solid light blue fill Aspose.Cells | cell style definition Aspose.Cells | border with fill Aspose.Cells | save workbook with styled cell Aspose.Cells
 
-using System;
-using System.Drawing;
 using Aspose.Cells;
+using System.Drawing;
 
-// // Creates a workbook, defines a style with a thick left border and light‑blue background, applies it to cell A1, and saves the file as StyledCell.xlsx.
+// The example creates a workbook, defines a style that adds a thick left border and a light‑blue solid background, applies the style to cell A1, and saves the file as StyledCell.xlsx.
 class Program
 {
     static void Main()
     {
         // Create a new workbook
         Workbook workbook = new Workbook();
-
-        // Access the first worksheet
         Worksheet sheet = workbook.Worksheets[0];
 
-        // Get the cell to which the style will be applied (e.g., A1)
+        // Access the target cell (e.g., A1)
         Cell cell = sheet.Cells["A1"];
-        cell.PutValue("Styled Cell");
 
-        // Create a new style object
+        // Create a new style
         Style style = workbook.CreateStyle();
 
-        // Set a thick left border
+        // Apply a thick left border
         style.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Thick;
-        style.Borders[BorderType.LeftBorder].Color = Color.Black; // optional border color
+        style.Borders[BorderType.LeftBorder].Color = Color.Black;
 
         // Set a light blue background fill
         style.ForegroundColor = Color.LightBlue;
         style.Pattern = BackgroundType.Solid;
 
         // Apply the style to the cell
-        StyleFlag flag = new StyleFlag();
-        flag.All = true; // apply all style attributes
-        cell.SetStyle(style, flag);
+        cell.SetStyle(style);
 
-        // Save the workbook to a file
+        // Save the workbook
         workbook.Save("StyledCell.xlsx");
     }
 }

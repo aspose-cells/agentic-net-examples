@@ -1,23 +1,22 @@
-// Title: Convert an Excel table to a plain range, keep only the header row formatting, and save as ODS using Aspose.Cells for .NET
-// AI Prompts: Remove the first ListObject from a worksheet, retain its header row style, reset all data rows to the default style, and export the workbook to ODS with Aspose.Cells. | Transform an Excel table into a regular cell range, copy the original header formatting to the header cells, clear formatting from data rows, and save the file as an OpenDocument Spreadsheet.
-// Common Searches: Aspose.Cells .NET convert ListObject to range while keeping header formatting | How to delete an Excel table but keep the header style using Aspose.Cells | Save workbook as ODS after removing table definition in C# | Preserve header row formatting when converting Excel table to plain cells with Aspose.Cells | C# code to remove table and export to OpenDocument Spreadsheet
-// Tags: convert ListObject to range Aspose.Cells | header style preservation after table removal | save workbook to ODS format C# | reset cell styles for data rows Aspose.Cells | programmatic table deletion .NET
+// Title: Convert an Excel table to a regular range while keeping only the header row formatting and save the workbook as ODS using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# convert ListObject to range preserving header style | How to retain table header formatting after converting to range with Aspose.Cells | Save Excel workbook as ODS after table-to-range conversion in .NET | C# code to export a table as ODS while keeping header formatting using Aspose.Cells | Aspose.Cells example for converting Excel table to range and exporting to ODS
+// Tags: ListObject to range conversion Aspose.Cells | header style preservation Aspose.Cells | export workbook to ODS Aspose.Cells | Excel table conversion C# Aspose.Cells | retain table header formatting .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-// The example loads an Excel file, checks for a table, removes the first ListObject while storing the header row's style, reapplies that style to the header cells, resets all data rows to the default workbook style, and saves the result as an ODS file.
+// The sample loads an Excel file, captures the styles of the table's header cells, converts the ListObject to a normal range, reapplies the saved header styles, and saves the workbook as an ODS file using Aspose.Cells for .NET.
 class TableToRangeConverter
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.ods";
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.ods";
-
             // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
@@ -25,53 +24,51 @@ class TableToRangeConverter
                 return;
             }
 
-            // Load the workbook containing the table
+            // Load the source workbook (Excel file)
             Workbook workbook = new Workbook(inputPath);
+
+            // Access the first worksheet (adjust index if needed)
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Ensure there is at least one table (ListObject) on the sheet
+            // Ensure the worksheet contains at least one table (ListObject)
             if (sheet.ListObjects.Count == 0)
             {
-                Console.WriteLine("No table found on the worksheet.");
+                Console.WriteLine("No tables found on the worksheet.");
                 return;
             }
 
-            // Get the first ListObject (table)
+            // Get the first table on the sheet
             ListObject table = sheet.ListObjects[0];
 
-            // Retrieve the cell area occupied by the table (including header)
-            int headerRow = table.StartRow;          // Header row index
-            int firstCol = table.StartColumn;        // First column index
-            int lastCol = table.EndColumn;           // Last column index
-            int lastRow = table.EndRow;              // Last row index (includes header)
+            // Calculate column count from start and end columns
+            int headerColumnCount = table.EndColumn - table.StartColumn + 1;
 
-            // Remove the table definition but keep the cells (converts to a plain range)
-            sheet.ListObjects.RemoveAt(0);
-
-            // Preserve formatting only for the header row
-            Style headerStyle = sheet.Cells[headerRow, firstCol].GetStyle();
-
-            // Apply the stored header style to all header cells
-            for (int col = firstCol; col <= lastCol; col++)
+            // Preserve header row formatting by storing each header cell's style
+            Style[] headerStyles = new Style[headerColumnCount];
+            for (int col = 0; col < headerColumnCount; col++)
             {
-                sheet.Cells[headerRow, col].SetStyle(headerStyle);
+                // Header cells are located at the first row of the table range
+                Cell headerCell = sheet.Cells[table.StartRow, table.StartColumn + col];
+                headerStyles[col] = headerCell.GetStyle(); // GetStyle returns a copy
             }
 
-            // Clear formatting for all data rows (rows after the header)
-            for (int row = headerRow + 1; row <= lastRow; row++)
+            // Convert the table to a normal range
+            table.ConvertToRange();
+
+            // Reapply the saved header styles to the first row (header) of the new range
+            for (int col = 0; col < headerColumnCount; col++)
             {
-                for (int col = firstCol; col <= lastCol; col++)
-                {
-                    sheet.Cells[row, col].SetStyle(workbook.DefaultStyle);
-                }
+                Cell headerCell = sheet.Cells[table.StartRow, table.StartColumn + col];
+                headerCell.SetStyle(headerStyles[col]);
             }
 
-            // Save the modified workbook as ODS
+            // Save the workbook as ODS format
             workbook.Save(outputPath, SaveFormat.Ods);
             Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
+            // Catch any unexpected errors and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

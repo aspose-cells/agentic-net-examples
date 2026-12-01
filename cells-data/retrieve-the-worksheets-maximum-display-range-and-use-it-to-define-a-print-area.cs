@@ -1,55 +1,43 @@
-// Title: Set worksheet print area to its maximum display range using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set worksheet print area to the used range | How to retrieve MaxDisplayRange and assign it as print area in Aspose.Cells | Aspose.Cells .NET example for defining print area based on data range | Set Excel print area programmatically using MaxDisplayRange with Aspose.Cells
-// Tags: Aspose.Cells MaxDisplayRange print area | C# worksheet page setup print area | define print area from used cells Aspose.Cells | Excel workbook set print area programmatically | Aspose.Cells retrieve maximum display range
+// Title: How to set a worksheet's print area to its maximum display range using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set print area to the worksheet's max display range | Get MaxDisplayRange and assign it to PageSetup.PrintArea in .NET | Define print area based on populated cells with Aspose.Cells | C# code to retrieve worksheet maximum display range for printing | Aspose.Cells automatically set print area from used cells
+// Tags: Aspose.Cells MaxDisplayRange to PageSetup.PrintArea | C# worksheet print area from used cells | retrieve maximum display range Aspose.Cells | auto define print area using RefersTo string | set worksheet print area based on MaxDisplayRange .NET
 
-using System;
-using System.IO;
 using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
+using System;
 
-namespace AsposeCellsExample
+// The example creates a workbook, fills several cells, obtains the worksheet's MaxDisplayRange, converts it to a range string (e.g., "A1:C5"), assigns that string to the worksheet's PageSetup.PrintArea, and saves the file as Result.xlsx.
+class Program
 {
-    // The example loads an Excel workbook, gets the first worksheet, obtains its MaxDisplayRange (the area containing data or formatting), converts the range to an A1‑style reference, assigns that reference to the worksheet's PageSetup.PrintArea, and saves the workbook with the updated print settings.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Create a new workbook (or load an existing one)
+            Workbook workbook = new Workbook();
 
-            try
-            {
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
+            // Get the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
+            // Populate some cells so the display range is not empty
+            sheet.Cells["A1"].PutValue("Header");
+            sheet.Cells["B2"].PutValue(123);
+            sheet.Cells["C5"].PutValue("Sample Data");
 
-                // Get the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
+            // Retrieve the worksheet's maximum display range (as an Aspose.Cells.Range object)
+            Aspose.Cells.Range maxDisplayRange = sheet.Cells.MaxDisplayRange;
 
-                // Retrieve the maximum display range (the area that contains data or formatting)
-                AsposeRange maxRange = sheet.Cells.MaxDisplayRange;
+            // Convert the range to a string representation (e.g., "A1:C5")
+            string printArea = maxDisplayRange.RefersTo;
 
-                // Convert the range to an A1‑style reference string (e.g., "A1:D20")
-                string printArea = maxRange.RefersTo; // or maxRange.GetRefersTo()
+            // Set the print area to the retrieved range
+            sheet.PageSetup.PrintArea = printArea;
 
-                // Set the print area for the worksheet
-                sheet.PageSetup.PrintArea = printArea;
-
-                // Save the workbook with the new print area settings
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                // Handle any unexpected errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            // Save the workbook
+            workbook.Save("Result.xlsx");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

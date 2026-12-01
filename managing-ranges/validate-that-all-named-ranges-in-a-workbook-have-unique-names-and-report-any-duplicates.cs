@@ -1,88 +1,127 @@
-// Title: Check for duplicate named ranges in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells find duplicate named ranges in an existing workbook | how to list repeated defined names using Aspose.Cells .NET | detect non‑unique named ranges in Excel file with Aspose.Cells API | Aspose.Cells C# code to report named range name collisions | validate named range uniqueness case insensitive Aspose.Cells
-// Tags: Aspose.Cells named range duplication detection | C# named range uniqueness check | Excel workbook defined name collision detection | case-insensitive name counting with Aspose.Cells | reporting duplicate defined names Aspose.Cells
+// Title: C# program to detect and report duplicate named ranges in an Excel workbook using Aspose.Cells
+// Common Searches: C# Aspose.Cells find duplicate named ranges in an .xlsx file | how to list duplicate named ranges with Aspose.Cells for .NET | validate unique named ranges in Excel using Aspose.Cells API | generate report of duplicate named ranges in a C# workbook | Aspose.Cells GetNamedRanges duplicate name detection example | command line tool to check named range uniqueness in Excel
+// Tags: Aspose.Cells named range conflict detection | C# GetNamedRanges uniqueness validation | Excel workbook named range duplicate analysis | case-insensitive named range grouping C# | command line named range validator Aspose
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// Alias to avoid conflict with System.Range (C# 8.0 feature)
+using AsposeRange = Aspose.Cells.Range;
+
+// The example loads an Excel workbook with Aspose.Cells, retrieves all internal named ranges via Workbook.Worksheets.GetNamedRanges(), groups them case‑insensitively, identifies names that appear more than once, prints each duplicate name with its occurrence count and cell addresses, optionally writes the details to a report file, and returns a non‑zero exit code when duplicates are found.
+class Program
 {
-    // The example loads (or creates) an Excel workbook, iterates through all defined names via workbook.Worksheets.Names, counts each name case‑insensitively using a dictionary, gathers any names that appear more than once, and writes a console report listing each duplicate name with its occurrence count.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        // Validate command‑line arguments
+        if (args.Length == 0)
         {
-            const string inputPath = "input.xlsx";
-            Workbook workbook = null;
+            Console.WriteLine("Usage: Program.exe <input.xlsx> [report.txt]");
+            return;
+        }
 
-            try
+        string inputPath = args[0];
+        string reportPath = args.Length > 1 ? args[1] : null;
+
+        // Ensure the input workbook exists before attempting to load it
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+            Environment.ExitCode = -1;
+            return;
+        }
+
+        try
+        {
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Retrieve all named ranges that refer to internal cells
+            AsposeRange[] namedRanges = workbook.Worksheets.GetNamedRanges();
+
+            if (namedRanges == null || namedRanges.Length == 0)
             {
-                if (File.Exists(inputPath))
-                {
-                    // Load existing workbook (add LoadOptions.Password if needed)
-                    workbook = new Workbook(inputPath);
-                }
-                else
-                {
-                    // Create a new workbook if the file does not exist
-                    workbook = new Workbook();
-                    workbook.Worksheets[0].Name = "Sheet1";
-                    workbook.Save(inputPath);
-                    Console.WriteLine($"Input file not found. Created a new workbook at '{inputPath}'.");
-                }
-            }
-            catch (CellsException ex)
-            {
-                Console.WriteLine($"Aspose.Cells error while loading workbook: {ex.Message}");
+                Console.WriteLine("No named ranges found in the workbook.");
                 return;
             }
-            catch (Exception ex)
+
+            // Group ranges by their name (case‑insensitive)
+            var nameGroups = new Dictionary<string, List<AsposeRange>>(StringComparer.OrdinalIgnoreCase);
+            foreach (AsposeRange range in namedRanges)
             {
-                Console.WriteLine($"Unexpected error: {ex.Message}");
-                return;
+                if (range == null) continue;
+
+                string name = range.Name;
+                if (!nameGroups.ContainsKey(name))
+                {
+                    nameGroups[name] = new List<AsposeRange>();
+                }
+                nameGroups[name].Add(range);
             }
 
-            // Track named range occurrences (case‑insensitive)
-            var nameCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            // Identify duplicate names
             var duplicateNames = new List<string>();
-
-            // Iterate through all named ranges in the workbook
-            foreach (Name namedRange in workbook.Worksheets.Names)
+            foreach (var kvp in nameGroups)
             {
-                string name = namedRange.Text;
-
-                if (nameCounts.ContainsKey(name))
+                if (kvp.Value.Count > 1)
                 {
-                    nameCounts[name]++;
-                    if (nameCounts[name] == 2)
-                    {
-                        duplicateNames.Add(name);
-                    }
-                }
-                else
-                {
-                    nameCounts[name] = 1;
+                    duplicateNames.Add(kvp.Key);
                 }
             }
 
-            // Report duplicate named ranges
-            if (duplicateNames.Count > 0)
-            {
-                Console.WriteLine("Duplicate named ranges found:");
-                foreach (string dup in duplicateNames)
-                {
-                    Console.WriteLine($"- {dup} (occurs {nameCounts[dup]} times)");
-                }
-            }
-            else
+            if (duplicateNames.Count == 0)
             {
                 Console.WriteLine("All named ranges have unique names.");
+                return;
             }
 
-            // Optional: save the workbook if modifications were made
-            // workbook.Save("output.xlsx");
+            // Report duplicates to console
+            Console.WriteLine("Duplicate named ranges detected:");
+            foreach (string dupName in duplicateNames)
+            {
+                List<AsposeRange> ranges = nameGroups[dupName];
+                Console.WriteLine($"Name: \"{dupName}\" appears {ranges.Count} times.");
+                foreach (AsposeRange r in ranges)
+                {
+                    Console.WriteLine($"  Address: {r.Address}");
+                }
+            }
+
+            // Optionally write a report file
+            if (!string.IsNullOrEmpty(reportPath))
+            {
+                try
+                {
+                    using (StreamWriter writer = new StreamWriter(reportPath))
+                    {
+                        writer.WriteLine("Duplicate named ranges detected:");
+                        foreach (string dupName in duplicateNames)
+                        {
+                            List<AsposeRange> ranges = nameGroups[dupName];
+                            writer.WriteLine($"Name: \"{dupName}\" appears {ranges.Count} times.");
+                            foreach (AsposeRange r in ranges)
+                            {
+                                writer.WriteLine($"  Address: {r.Address}");
+                            }
+                        }
+                    }
+                    Console.WriteLine($"Report written to: {reportPath}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to write report file: {ex.Message}");
+                }
+            }
+
+            // Set a non‑zero exit code to indicate the issue
+            Environment.ExitCode = 1;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error processing workbook: {ex.Message}");
+            Environment.ExitCode = -1;
         }
     }
 }

@@ -1,26 +1,18 @@
-// Title: Convert an HTML spreadsheet to PDF using Aspose.Cells for .NET with default options
-// AI Prompts: Write C# code that reads a local HTML file containing a spreadsheet into an Aspose.Cells Workbook and saves it as a PDF using the default SaveFormat.Pdf. | Show a .NET console example that loads an HTML workbook and exports it to PDF without setting any conversion parameters. | Provide a minimal program that demonstrates converting an HTML representation of a spreadsheet to a PDF file using Aspose.Cells default settings.
-// Common Searches: asp.net aspose.cells convert html workbook to pdf default settings | c# load html spreadsheet into workbook and export pdf | how to save an html file as pdf with Aspose.Cells in a console app | default PDF export from HTML using Aspose.Cells for .NET | example code converting html spreadsheet to pdf with Aspose.Cells
-// Tags: Aspose.Cells HTML to PDF conversion | C# load workbook from HTML | Default PDF export Aspose.Cells | .NET spreadsheet HTML import | SaveFormat.Pdf without custom options
+// Title: Load an HTML file into an Aspose.Cells Workbook and save it as PDF with default settings in C#
+// Common Searches: how to load an HTML file into Aspose.Cells workbook using C# | convert HTML to PDF with Aspose.Cells default save options | C# example for saving an Aspose.Cells workbook as PDF without custom settings | Aspose.Cells code to read an HTML document and export to PDF in .NET | using Aspose.Cells to transform an HTML file into a PDF file in C#
+// Tags: load HTML into Aspose.Cells Workbook | save Workbook as PDF default options | Aspose.Cells HTML to PDF conversion | C# Aspose.Cells Workbook.Save usage | Aspose.Cells default PDF export
 
-using System;
 using Aspose.Cells;
 
-// // Loads an HTML file that represents a spreadsheet into an Aspose.Cells Workbook and saves it as a PDF using the default SaveFormat.Pdf settings.
+// This example demonstrates loading an HTML file (input.html) into an Aspose.Cells Workbook and then exporting it to a PDF file (output.pdf) using the Workbook.Save method with SaveFormat.Pdf and the library's default conversion settings.
 class Program
 {
     static void Main()
     {
-        // Path to the source HTML file (must contain a spreadsheet representation)
-        string htmlFilePath = "input.html";
+        // Load the HTML file from disk into a Workbook object
+        Workbook workbook = new Workbook("input.html");
 
-        // Desired output PDF file path
-        string pdfFilePath = "output.pdf";
-
-        // Load the HTML file into a Workbook object
-        Workbook workbook = new Workbook(htmlFilePath);
-
-        // Convert and save the workbook as PDF using default conversion options
-        workbook.Save(pdfFilePath, SaveFormat.Pdf);
+        // Convert and save the workbook as PDF using default options
+        workbook.Save("output.pdf", SaveFormat.Pdf);
     }
 }

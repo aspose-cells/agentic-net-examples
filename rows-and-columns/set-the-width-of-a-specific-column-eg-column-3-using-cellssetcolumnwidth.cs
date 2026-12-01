@@ -1,27 +1,24 @@
-// Title: Set the width of column 3 (zero‑based index) to 20 characters using Aspose.Cells SetColumnWidth in C#
-// Common Searches: how to set column width for column 3 using Aspose.Cells in C# | Aspose.Cells SetColumnWidth example with zero based column index | C# code to change Excel column width to a specific character count using Aspose.Cells | saving a workbook after modifying column width with Aspose.Cells | set column width in a newly created workbook using Aspose.Cells C#
-// Tags: Aspose.Cells column width adjustment | SetColumnWidth zero based index | Excel column width in characters Aspose.Cells | modify column width before saving workbook | C# workbook creation column width Aspose.Cells
+// Title: How to set the width of column 3 using Aspose.Cells Cells.SetColumnWidth in C#
+// Common Searches: C# Aspose.Cells set column width by column index example | How to change width of the third column in an Excel file using Aspose.Cells | Set column width to 20 characters in a workbook with Aspose.Cells for .NET
+// Tags: Aspose.Cells SetColumnWidth method usage | adjust column width via Cells API | modify column width in .xlsx workbook C# | specify column width in characters Aspose.Cells | set column width by zero‑based index
 
 using Aspose.Cells;
 
-// The sample creates a new Workbook, accesses the first Worksheet, retrieves its Cells collection, sets the width of the third column (zero‑based index 2) to 20 characters with SetColumnWidth, and saves the file as ColumnWidthExample.xlsx.
+// The example creates a new Workbook, accesses the first Worksheet, and uses sheet.Cells.SetColumnWidth(2, 20) to set the third column's width to 20 characters before saving the file as Result.xlsx.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook (using the create rule)
-        Workbook workbook = new Workbook();
+        // Create a new workbook (or load an existing one)
+        Workbook workbook = new Workbook(); // create
 
         // Access the first worksheet
-        Worksheet worksheet = workbook.Worksheets[0];
-
-        // Get the cells collection
-        Cells cells = worksheet.Cells;
+        Worksheet sheet = workbook.Worksheets[0];
 
         // Set the width of column 3 (zero‑based index 2) to 20 characters
-        cells.SetColumnWidth(2, 20);
+        sheet.Cells.SetColumnWidth(2, 20); // column index, width
 
-        // Save the workbook (using the save rule)
-        workbook.Save("ColumnWidthExample.xlsx");
+        // Save the workbook
+        workbook.Save("Result.xlsx"); // save
     }
 }

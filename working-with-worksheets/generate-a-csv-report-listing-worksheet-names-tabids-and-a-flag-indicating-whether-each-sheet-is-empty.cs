@@ -1,68 +1,73 @@
-// Title: Generate a CSV report of worksheet names, TabIds, and empty‑sheet status with Aspose.Cells in C#
-// AI Prompts: Create a C# console program that opens an Excel workbook using Aspose.Cells, loops through all worksheets, and writes a CSV line with the worksheet’s name, its TabId, and a boolean indicating if the sheet contains no data. | Add a helper method that correctly escapes commas, quotes, and line breaks in CSV fields, then save the assembled report to a user‑defined file path.
-// Common Searches: aspnet aspose.cells retrieve worksheet TabId and empty check | c# export worksheet list to csv with tab identifiers | how to determine if an Excel sheet is empty using Aspose.Cells | generate worksheet metadata csv file from workbook in .NET | c# Aspose.Cells iterate worksheets and write report
-// Tags: Aspose.Cells worksheet TabId extraction | detect empty worksheet Aspose.Cells | worksheet information CSV export C# | CSV special character handling C# | enumerate workbook worksheets Aspose.Cells
+// Title: Generate a CSV file with worksheet names, TabId values, and empty‑sheet flag using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells export worksheet name, TabId and empty status to CSV | How to determine if an Excel worksheet is empty with Aspose.Cells and write the result to a CSV file | Create a worksheet metadata report (name, TabId, IsEmpty) using Aspose.Cells in a .NET console application | Iterate through worksheets with Aspose.Cells and output TabId and emptiness flag to CSV | C# console program to generate CSV report of Excel sheets including empty‑sheet detection
+// Tags: Aspose.Cells worksheet TabId extraction | empty worksheet detection Aspose.Cells | CSV generation from Excel worksheets C# | iterate worksheets Aspose.Cells .NET | export worksheet metadata to CSV
 
 using System;
 using System.IO;
-using System.Text;
 using Aspose.Cells;
 
-namespace AsposeCellsCsvReport
+namespace WorksheetReportGenerator
 {
-    // The example loads an Excel workbook with Aspose.Cells, iterates each worksheet to obtain its name and TabId, checks emptiness via MaxDataRow/MaxDataColumn, builds a CSV with proper escaping for special characters, and writes the report to a specified file.
+    // The example loads an Excel workbook with Aspose.Cells, loops through each worksheet, retrieves the sheet name and TabId, checks if the sheet is empty by verifying MaxDataRow and MaxDataColumn are negative, escapes commas in names, and writes these details to a UTF‑8 CSV file with a header row.
     class Program
     {
         static void Main(string[] args)
         {
-            // Input Excel file path (change as needed)
-            string excelFilePath = "input.xlsx";
-
-            // Output CSV file path
-            string csvReportPath = "WorksheetReport.csv";
-
-            // Load the workbook using Aspose.Cells
-            Workbook workbook = new Workbook(excelFilePath);
-
-            // Prepare a StringBuilder to build CSV content
-            StringBuilder csvBuilder = new StringBuilder();
-
-            // Write CSV header
-            csvBuilder.AppendLine("WorksheetName,TabId,IsEmpty");
-
-            // Iterate through each worksheet in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            if (args == null || args.Length < 2)
             {
-                // Get worksheet name
-                string sheetName = sheet.Name;
-
-                // Get TabId (unique identifier for the worksheet tab)
-                int tabId = sheet.TabId;
-
-                // Determine if the worksheet is empty.
-                // A worksheet is considered empty when it has no data cells.
-                // MaxDataRow and MaxDataColumn return -1 when there are no data cells.
-                bool isEmpty = sheet.Cells.MaxDataRow == -1 && sheet.Cells.MaxDataColumn == -1;
-
-                // Append the information as a CSV line
-                csvBuilder.AppendLine($"{EscapeCsv(sheetName)},{tabId},{isEmpty}");
+                Console.WriteLine("Usage: WorksheetReportGenerator <inputWorkbookPath> <outputCsvPath>");
+                return;
             }
 
-            // Write the CSV content to the output file
-            File.WriteAllText(csvReportPath, csvBuilder.ToString(), Encoding.UTF8);
+            string inputPath = args[0];
+            string outputPath = args[1];
 
-            Console.WriteLine($"CSV report generated at: {Path.GetFullPath(csvReportPath)}");
-        }
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file not found at \"{Path.GetFullPath(inputPath)}\".");
+                return;
+            }
 
-        private static string EscapeCsv(string field)
-        {
-            if (field.Contains("\""))
-                field = field.Replace("\"", "\"\"");
+            try
+            {
+                // Load the workbook using Aspose.Cells
+                Workbook workbook = new Workbook(inputPath);
 
-            if (field.Contains(",") || field.Contains("\"") || field.Contains("\n") || field.Contains("\r"))
-                field = $"\"{field}\"";
+                // Prepare the CSV file for writing
+                using (StreamWriter writer = new StreamWriter(outputPath, false, System.Text.Encoding.UTF8))
+                {
+                    // Write CSV header
+                    writer.WriteLine("WorksheetName,TabId,IsEmpty");
 
-            return field;
+                    // Iterate through each worksheet
+                    foreach (Worksheet sheet in workbook.Worksheets)
+                    {
+                        string sheetName = sheet.Name;
+                        int tabId = sheet.TabId;
+
+                        // Determine if the sheet is empty.
+                        // A sheet is considered empty when there are no cells with data.
+                        // MaxDataRow and MaxDataColumn return -1 when no data exists.
+                        bool isEmpty = sheet.Cells.MaxDataRow < 0 && sheet.Cells.MaxDataColumn < 0;
+
+                        // Escape commas in sheet names if any
+                        if (sheetName.Contains(","))
+                        {
+                            sheetName = $"\"{sheetName}\"";
+                        }
+
+                        // Write the CSV line
+                        writer.WriteLine($"{sheetName},{tabId},{isEmpty}");
+                    }
+                }
+
+                Console.WriteLine($"CSV report generated successfully at \"{Path.GetFullPath(outputPath)}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

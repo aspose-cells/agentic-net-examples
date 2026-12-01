@@ -1,22 +1,21 @@
-// Title: Freeze the first row of an Excel worksheet and save as a new XLSX using Aspose.Cells for .NET
-// AI Prompts: Write C# code that opens an existing XLSX file with Aspose.Cells, applies a freeze to the first row of the first worksheet, and writes the workbook to a new file. | Show how to call the FreezePanes method in Aspose.Cells to lock the header row and then save the updated workbook as a separate XLSX document.
-// Common Searches: asp.net freeze first worksheet row using Aspose.Cells | c# example of FreezePanes for header row in Excel file | how to keep top row static in Excel with Aspose.Cells library | save workbook after freezing panes with Aspose.Cells C# | Aspose.Cells freeze panes on first sheet and export new XLSX
-// Tags: Aspose.Cells FreezePanes header row | C# freeze top row Excel worksheet | Aspose.Cells save workbook as XLSX | programmatic row freeze Excel .NET | Excel row freeze using Aspose.Cells
+// Title: Freeze the header row of an Excel worksheet and save as a new XLSX file using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# freeze top row of worksheet | How to keep header row visible while scrolling with Aspose.Cells | Save workbook after applying FreezePanes in Aspose.Cells .NET | Freeze first row and export to a new file using Aspose.Cells C# | Set freeze panes for header row in an existing XLSX with Aspose.Cells
+// Tags: Aspose.Cells FreezePanes header row | C# freeze first row Excel | Aspose.Cells save workbook as XLSX | Excel freeze panes using Aspose.Cells .NET | modify worksheet freeze rows C# | Aspose.Cells workbook freeze rows
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an existing XLSX workbook, freezes the top header row of the first worksheet using Aspose.Cells' FreezePanes method, and saves the modified workbook to a new XLSX file.
+// The example loads an existing XLSX file with Aspose.Cells, freezes the first (header) row using the FreezePanes method, and saves the updated workbook to a new XLSX file, handling file existence and runtime errors.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
             // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
@@ -24,16 +23,16 @@ class Program
                 return;
             }
 
-            // Load the existing workbook from the file
-            var workbook = new Workbook(inputPath);
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Get the first worksheet (adjust the index if needed)
-            var worksheet = workbook.Worksheets[0];
+            // Get the first worksheet (or specify the required sheet)
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Freeze the top row (header row)
-            // Parameters: row (first unfrozen row index), column (first unfrozen column index),
-            // totalRows (number of rows to freeze), totalColumns (number of columns to freeze)
-            worksheet.FreezePanes(1, 0, 1, 0);
+            // Freeze the first row (header row)
+            // Parameters: firstRow, firstColumn, totalRows, totalColumns
+            // Here we freeze rows above row index 1 (i.e., row 1) and no columns.
+            sheet.FreezePanes(1, 0, 1, 0);
 
             // Save the modified workbook to a new XLSX file
             workbook.Save(outputPath, SaveFormat.Xlsx);
@@ -41,7 +40,7 @@ class Program
         }
         catch (Exception ex)
         {
-            // Log or display the exception details for troubleshooting
+            // Handle any unexpected errors gracefully
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -1,123 +1,88 @@
-// Title: Compare memory usage of Automatic and AutomaticExceptTables load modes for large XLSX workbooks with Aspose.Cells for .NET
-// Common Searches: how to benchmark Aspose.Cells MemorySetting Automatic versus AutomaticExceptTables in C# | measure memory consumption when loading a 50,000 row Excel file with Aspose.Cells LoadOptions | C# code to compare memory usage of different LoadOptions.MemorySetting values | profile .NET memory while loading large XLSX workbooks using Aspose.Cells | performance test for Aspose.Cells workbook loading memory impact
-// Tags: Aspose.Cells LoadOptions MemorySetting comparison | automatic memory setting for large XLSX load | automaticexcepttables load mode memory usage | large workbook memory profiling .NET | benchmark Aspose.Cells workbook loading performance
+// Title: Compare memory usage of Automatic and MemoryPreference load modes for large XLSX workbooks with Aspose.Cells in C#
+// Common Searches: Aspose.Cells memory usage Automatic vs MemoryPreference load options C# | benchmark memory consumption when loading a 100000 row Excel file with Aspose.Cells | how to measure memory delta of workbook loading using LoadOptions.MemorySetting in .NET | C# code to compare Automatic and MemoryPreference memory modes in Aspose.Cells | performance testing large XLSX workbook load memory footprint Aspose.Cells
+// Tags: Aspose.Cells LoadOptions MemorySetting comparison | Automatic load mode memory consumption | MemoryPreference mode memory usage | large XLSX workbook loading performance .NET | GC.GetTotalMemory workbook load measurement
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample creates a 50,000‑row by 50‑column XLSX workbook, saves it to a temporary file, then loads the file twice using Aspose.Cells LoadOptions with the MemorySetting property set to "Automatic" and "AutomaticExceptTables" (applied via reflection). It records GC memory before and after each load, computes the memory delta, outputs the usage in megabytes, and finally deletes the temporary workbook.
+// The example creates a 100,000‑row by 50‑column XLSX file if missing, then loads it twice—once with the default Automatic memory setting and once with MemoryPreference—while forcing garbage collection and measuring the total memory before and after each load. It outputs the memory delta for each mode, allowing developers to compare the memory impact of the two Aspose.Cells load settings on large workbooks.
 class MemoryComparison
 {
     static void Main()
     {
-        // Path for the temporary large workbook
-        string filePath = Path.Combine(Path.GetTempPath(), "LargeWorkbook.xlsx");
+        const string filePath = "large.xlsx";
 
-        // Create a large workbook with sample data
-        CreateLargeWorkbook(filePath);
-
-        // Measure memory consumption when loading with Automatic mode (if supported)
-        long memoryAuto = MeasureMemoryLoad(filePath, "Auto");
-        Console.WriteLine($"Memory used with Automatic mode: {memoryAuto / 1024.0 / 1024.0:F2} MB");
-
-        // Measure memory consumption when loading with AutomaticExceptTables mode (if supported)
-        long memoryAutoExceptTables = MeasureMemoryLoad(filePath, "AutoExceptTables");
-        Console.WriteLine($"Memory used with AutomaticExceptTables mode: {memoryAutoExceptTables / 1024.0 / 1024.0:F2} MB");
-
-        // Clean up the temporary file
-        try
+        // Ensure the large workbook exists; create it if necessary
+        if (!File.Exists(filePath))
         {
-            if (File.Exists(filePath))
-                File.Delete(filePath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to delete temporary file: {ex.Message}");
-        }
-    }
-
-    // Creates a workbook with a large number of rows and columns filled with data
-    static void CreateLargeWorkbook(string path)
-    {
-        const int totalRows = 50000;
-        const int totalColumns = 50;
-
-        var wb = new Workbook();
-        var ws = wb.Worksheets[0];
-
-        // Populate cells with sample numeric data
-        for (int row = 0; row < totalRows; row++)
-        {
-            for (int col = 0; col < totalColumns; col++)
+            try
             {
-                ws.Cells[row, col].PutValue(row * col);
-            }
-        }
+                Workbook wb = new Workbook();
+                Worksheet ws = wb.Worksheets[0];
 
-        // Save the workbook to the specified path
-        wb.Save(path);
-        wb.Dispose();
-    }
+                const int rows = 100_000;
+                const int cols = 50;
 
-    // Loads the workbook using the specified memory setting name (if supported) and returns the memory delta
-    static long MeasureMemoryLoad(string path, string settingName)
-    {
-        if (!File.Exists(path))
-        {
-            Console.WriteLine($"File not found: {path}");
-            return 0;
-        }
-
-        // Force garbage collection before measurement
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
-        GC.Collect();
-
-        // Record memory usage before loading
-        long beforeLoad = GC.GetTotalMemory(true);
-
-        // Prepare load options
-        var loadOptions = new LoadOptions(LoadFormat.Xlsx);
-
-        // Attempt to set the MemorySetting property via reflection (if the enum/value exists)
-        try
-        {
-            var prop = typeof(LoadOptions).GetProperty("MemorySetting");
-            if (prop != null && prop.PropertyType.IsEnum)
-            {
-                var enumType = prop.PropertyType;
-                if (Enum.IsDefined(enumType, settingName))
+                // Populate the worksheet with sample data
+                for (int r = 0; r < rows; r++)
                 {
-                    var enumValue = Enum.Parse(enumType, settingName, ignoreCase: true);
-                    prop.SetValue(loadOptions, enumValue);
+                    for (int c = 0; c < cols; c++)
+                    {
+                        ws.Cells[r, c].PutValue($"R{r}C{c}");
+                    }
                 }
+
+                wb.Save(filePath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error creating workbook: {ex.Message}");
+                return;
             }
         }
-        catch (Exception ex)
+
+        // Loads a workbook with an optional MemorySetting and returns the memory delta
+        long LoadAndMeasureMemory(MemorySetting? setting)
         {
-            Console.WriteLine($"Unable to apply memory setting '{settingName}': {ex.Message}");
+            try
+            {
+                // Force a full garbage collection before measurement
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                GC.Collect();
+
+                long before = GC.GetTotalMemory(true);
+
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+
+                // Apply the specified memory setting if provided
+                if (setting.HasValue)
+                {
+                    loadOptions.MemorySetting = setting.Value;
+                }
+
+                // Load the workbook using the configured options
+                Workbook wb = new Workbook(filePath, loadOptions);
+
+                long after = GC.GetTotalMemory(true);
+                return after - before;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error loading workbook{(setting.HasValue ? $" with setting {setting.Value}" : "")}: {ex.Message}");
+                return -1;
+            }
         }
 
-        // Load the workbook
-        Workbook wb = null;
-        try
-        {
-            wb = new Workbook(path, loadOptions);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return 0;
-        }
+        // Measure memory consumption using the default (automatic) mode
+        long autoMemory = LoadAndMeasureMemory(null);
+        if (autoMemory >= 0)
+            Console.WriteLine($"Memory used with Automatic mode: {autoMemory / 1024.0 / 1024.0:F2} MB");
 
-        // Record memory usage after loading
-        long afterLoad = GC.GetTotalMemory(true);
-
-        // Dispose the workbook to release resources
-        wb.Dispose();
-
-        // Return the difference in bytes
-        return afterLoad - beforeLoad;
+        // Measure memory consumption using MemoryPreference mode
+        long prefMemory = LoadAndMeasureMemory(MemorySetting.MemoryPreference);
+        if (prefMemory >= 0)
+            Console.WriteLine($"Memory used with MemoryPreference mode: {prefMemory / 1024.0 / 1024.0:F2} MB");
     }
 }

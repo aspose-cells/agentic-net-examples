@@ -1,58 +1,66 @@
-// Title: Resize an embedded PNG picture in an Excel worksheet to 800 × 600 pixels using Aspose.Cells for .NET (C#)
-// AI Prompts: Load a workbook, retrieve the first picture on a worksheet, and assign 800 to Picture.Width and 600 to Picture.Height using Aspose.Cells in C#. | Programmatically scale an embedded PNG image in an Excel sheet to 800 × 600 pixels with the Aspose.Cells API. | Change the dimensions of a worksheet picture by setting pixel values on its Width and Height properties in a .NET project.
-// Common Searches: how to change size of an embedded picture in Excel using Aspose.Cells C# | Aspose.Cells set picture dimensions in pixels for PNG image | resize worksheet image to 800x600 with Aspose.Cells .NET | C# code to adjust Excel picture width and height using Aspose.Cells
-// Tags: Aspose.Cells picture resize PNG | set picture dimensions Aspose.Cells C# | worksheet image scaling .NET | Picture.Width Height property Aspose.Cells | embedded PNG size adjustment Excel
+// Title: Resize an Excel worksheet to a fixed 800 × 600 PNG image with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells set worksheet image size to 800x600 pixels | How to export Excel sheet as 800x600 PNG using Aspose.Cells | Aspose.Cells ImageOrPrintOptions SetDesiredSize example in C# | Render Excel worksheet to a specific PNG dimension with Aspose.Cells | Force exact PNG size when converting Excel sheet to image in .NET
+// Tags: Aspose.Cells ImageOrPrintOptions SetDesiredSize PNG | Worksheet to PNG rendering Aspose.Cells | C# fixed-size Excel sheet image export | OnePagePerSheet PNG export Aspose.Cells | SheetRender ToImage custom dimensions
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
+using Aspose.Cells.Rendering;
 
-// The example loads an existing Excel file, accesses the first worksheet, checks for a picture, sets its Width to 800 and Height to 600 pixels via the Picture.Width and Picture.Height properties, and saves the workbook with the resized image.
-class ResizeWorksheetImage
+namespace WorksheetImageResize
 {
-    static void Main()
+    // The sample loads an Excel workbook, selects a worksheet, configures ImageOrPrintOptions to render a PNG, disables aspect‑ratio preservation, sets the desired size to 800 × 600 pixels, and uses SheetRender to save the worksheet as a resized PNG file.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            // Paths for input workbook and output image
+            string inputWorkbookPath = "input.xlsx";
+            string outputImagePath = "worksheet_resized.png";
+
+            // Verify that the input file exists
+            if (!File.Exists(inputWorkbookPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: The workbook file \"{inputWorkbookPath}\" was not found.");
                 return;
             }
 
-            // Load the existing workbook that contains the PNG image
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure there is at least one picture on the worksheet
-            if (sheet.Pictures.Count > 0)
+            try
             {
-                // Get the first picture (the PNG image)
-                Picture picture = sheet.Pictures[0];
+                // Load the workbook
+                Workbook workbook = new Workbook(inputWorkbookPath);
 
-                // Set the desired size in pixels (Aspose.Cells uses points; 1 point ≈ 1 pixel for screen display)
-                picture.Width = 800;   // width in pixels
-                picture.Height = 600;  // height in pixels
+                // Get the first worksheet (you can change the index or name as needed)
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Configure image rendering options
+                ImageOrPrintOptions renderOptions = new ImageOrPrintOptions
+                {
+                    // Render as PNG
+                    ImageType = Aspose.Cells.Drawing.ImageType.Png,
+                    // Ensure the whole sheet is rendered on a single page
+                    OnePagePerSheet = true
+                };
+
+                // Set the desired output size to 800x600 pixels.
+                // The third parameter (keepAspectRatio) is set to false to force exact dimensions.
+                renderOptions.SetDesiredSize(800, 600, false);
+
+                // Create a SheetRender object with the worksheet and rendering options
+                SheetRender sheetRender = new SheetRender(sheet, renderOptions);
+
+                // Render the first (and only) page to the specified PNG file
+                // If the worksheet spans multiple pages, you may need to loop over sheetRender.PageCount
+                sheetRender.ToImage(0, outputImagePath);
+
+                Console.WriteLine($"Worksheet image successfully rendered and resized to 800x600 pixels:");
+                Console.WriteLine($"Output file: {Path.GetFullPath(outputImagePath)}");
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine("No pictures found on the worksheet.");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Save the workbook with the resized image
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

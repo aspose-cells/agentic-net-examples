@@ -1,55 +1,69 @@
-// Title: Set data label shape to rounded rectangle for a line chart with Aspose.Cells in C#
-// AI Prompts: Generate C# code that creates a line chart with Aspose.Cells and changes the data labels of the first series to a rounded‑corner rectangle shape. | Show how to apply ShapeType.RoundedRectangle to chart data labels using Aspose.Cells for .NET. | Provide an example that enables data labels on a line chart and sets their shape to a rounded rectangle in a workbook.
-// Common Searches: Aspose.Cells line chart data label rounded rectangle shape C# example | how to set chart data label shape type to RoundedRectangle in Aspose.Cells | C# Aspose.Cells customize line series data label appearance | rounded rectangle label style for Aspose.Cells charts .NET
-// Tags: set data label shape rounded rectangle Aspose.Cells | line chart data label formatting C# | apply ShapeType.RoundedRectangle to chart labels .NET | Aspose.Cells chart label customization
+// Title: How to apply a rounded‑rectangle shape to data labels in a line chart using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells set data label shape to rounded rectangle for line chart in C# | C# line chart data labels round rectangle shape Aspose.Cells example | Change data label shape type to RoundRect in Aspose.Cells chart | Set data label position above points and shape to rounded rectangle with Aspose.Cells | DataLabelShapeType.RoundRect usage in Aspose.Cells line chart
+// Tags: Aspose.Cells line chart data label shape | DataLabelShapeType.RoundRect C# example | set data label shape Aspose.Cells | line chart data label position above Aspose.Cells | Excel chart rounded rectangle data labels Aspose.Cells
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
 
-// The example creates a workbook, adds sample data, inserts a line chart, enables value data labels for the first series, sets the data label shape to a rounded rectangle, and saves the file as LineChartWithRoundedRectDataLabels.xlsx.
-class Program
+namespace AsposeCellsLineChartDataLabelShape
 {
-    static void Main()
+    // The sample creates a workbook, adds sample data, inserts a line chart, enables data labels for the first series, sets the data label shape to a rounded rectangle via DataLabelShapeType.RoundRect, positions the labels above the points, and saves the file as an .xlsx workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            var workbook = new Workbook();
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Access the first worksheet
-            var sheet = workbook.Worksheets[0];
+                // Populate sample data for the line chart
+                worksheet.Cells["A1"].PutValue("Category");
+                worksheet.Cells["A2"].PutValue("Jan");
+                worksheet.Cells["A3"].PutValue("Feb");
+                worksheet.Cells["A4"].PutValue("Mar");
+                worksheet.Cells["A5"].PutValue("Apr");
 
-            // Populate sample data for the line chart
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Series1");
-            sheet.Cells["A2"].PutValue("Jan");
-            sheet.Cells["A3"].PutValue("Feb");
-            sheet.Cells["A4"].PutValue("Mar");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["B4"].PutValue(15);
+                worksheet.Cells["B1"].PutValue("Series 1");
+                worksheet.Cells["B2"].PutValue(10);
+                worksheet.Cells["B3"].PutValue(20);
+                worksheet.Cells["B4"].PutValue(15);
+                worksheet.Cells["B5"].PutValue(25);
 
-            // Add a line chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Line, 5, 0, 20, 5);
-            var chart = sheet.Charts[chartIndex];
+                // Add a line chart to the worksheet
+                int chartIndex = worksheet.Charts.Add(ChartType.Line, 7, 0, 25, 15);
+                Chart chart = worksheet.Charts[chartIndex];
 
-            // Set the data source for the chart
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
+                // Set the data range for the chart
+                chart.NSeries.Add("B2:B5", true);          // Values
+                chart.NSeries.CategoryData = "A2:A5";     // Categories
 
-            // Enable data labels for the first series (show values)
-            var series = chart.NSeries[0];
-            series.DataLabels.ShowValue = true; // show values as data labels
+                // Access the first series and enable data labels
+                Series series = chart.NSeries[0];
+                series.DataLabels.ShowValue = true;
 
-            // Save the workbook to a file
-            string outputPath = "LineChartWithRoundedRectDataLabels.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Set the shape type of the data labels to rounded rectangle
+                series.DataLabels.ShapeType = DataLabelShapeType.RoundRect;
+
+                // Optional: adjust label position if desired
+                series.DataLabels.Position = LabelPositionType.Above;
+
+                // Save the workbook to a file
+                string outputPath = "LineChartWithRoundedRectDataLabels.xlsx";
+                workbook.Save(outputPath);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Data label shape type set to: {series.DataLabels.ShapeType}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

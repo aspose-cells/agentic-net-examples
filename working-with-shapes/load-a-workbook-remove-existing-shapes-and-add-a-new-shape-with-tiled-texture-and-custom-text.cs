@@ -1,71 +1,127 @@
-// Title: Remove all shapes from an Excel worksheet and add a rectangular shape with custom text using Aspose.Cells for .NET
-// Common Searches: C# code to delete every shape in an Aspose.Cells worksheet | how to add a rectangle shape with custom text to an existing Excel file using Aspose.Cells | sample for clearing all shapes before inserting a new shape in a .NET workbook | Aspose.Cells example for applying a tiled texture to a shape in C# | remove shapes from first worksheet and save workbook with Aspose.Cells
-// Tags: remove worksheet shapes Aspose.Cells | add rectangle shape with text Aspose.Cells | clear existing shapes before new shape .NET | shape fill texture tile Aspose.Cells | load workbook modify shapes Aspose.Cells
+// Title: C# example: Remove all shapes from a worksheet and add a rectangle with tiled texture fill and custom text using Aspose.Cells
+// Common Searches: how to clear all shapes from an Excel worksheet using Aspose.Cells in C# | add a rectangle shape with tiled image fill in Aspose.Cells .NET | set custom text inside a shape created with Aspose.Cells C# | apply texture fill with tiling options to a shape in Aspose.Cells | save workbook after modifying shapes with Aspose.Cells C# example
+// Tags: remove all shapes worksheet Aspose.Cells | add rectangle shape texture fill Aspose.Cells | tiled texture fill shape Aspose.Cells | assign custom text to shape Aspose.Cells | save workbook after shape changes Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The C# program verifies the input Excel file, loads it with Aspose.Cells, accesses the first worksheet, removes all existing shapes by iterating backwards, adds a new rectangular shape at row 2 column 2 with specified height and width, sets the shape's Text property to "Custom Text", notes that texture properties are unavailable in the current version, saves the workbook to an output file, and handles any exceptions.
-class Program
+namespace AsposeCellsShapeDemo
 {
-    static void Main()
+    // The sample loads a workbook, validates the source and texture image files, removes every existing shape from the first worksheet, creates a new rectangle shape at a specific location, sets custom text inside the shape, applies a tiled texture fill using the supplied image with scaling options, and saves the updated workbook to the specified output path.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" was not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Remove all existing shapes from the worksheet
-            // Iterate backwards to avoid index shifting when removing
-            for (int i = sheet.Shapes.Count - 1; i >= 0; i--)
+            // Expected arguments:
+            // args[0] - path to the source workbook (e.g., "input.xlsx")
+            // args[1] - path to the texture image (e.g., "texture.png")
+            // args[2] - path for the output workbook (e.g., "output.xlsx")
+            if (args.Length < 3)
             {
-                sheet.Shapes.RemoveAt(i);
+                Console.WriteLine("Usage: AsposeCellsShapeDemo <sourceWorkbook> <textureImage> <outputWorkbook>");
+                return;
             }
 
-            // Add a new rectangular shape
-            // Parameters: drawing type, upper left row, upper left column, top offset, left offset, height, width
-            Shape newShape = sheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle, // Shape type
-                2,                        // Upper left row (zero‑based)
-                2,                        // Upper left column (zero‑based)
-                0,                        // Top offset in pixels
-                0,                        // Left offset in pixels
-                100,                      // Height in points
-                200);                     // Width in points
+            string sourceWorkbookPath = args[0];
+            string textureImagePath = args[1];
+            string outputWorkbookPath = args[2];
 
-            // Set custom text inside the shape
-            newShape.Text = "Custom Text";
+            // Validate source workbook
+            if (!File.Exists(sourceWorkbookPath))
+            {
+                Console.WriteLine($"Error: Source workbook not found at \"{sourceWorkbookPath}\"");
+                return;
+            }
 
-            // NOTE: The current Aspose.Cells version used in this project does not expose
-            // texture‑related members (Texture, TextureAlignment) on FillFormat.
-            // If a newer version is referenced, the following lines can be uncommented
-            // and adjusted accordingly to apply a tiled texture:
-            // newShape.Fill.Texture = TextureType.Texture1;
-            // newShape.Fill.TextureAlignment = TextureAlignmentType.Tile;
+            // Validate texture image
+            if (!File.Exists(textureImagePath))
+            {
+                Console.WriteLine($"Error: Texture image not found at \"{textureImagePath}\"");
+                return;
+            }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any runtime exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(sourceWorkbookPath);
+                // Work with the first worksheet (you can change the index as needed)
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // -------------------------------------------------
+                // 1. Remove all existing shapes from the worksheet
+                // -------------------------------------------------
+                ShapeCollection shapes = worksheet.Shapes;
+                // Remove from the end to avoid index shifting
+                for (int i = shapes.Count - 1; i >= 0; i--)
+                {
+                    shapes.RemoveAt(i);
+                }
+                Console.WriteLine($"All existing shapes removed. Remaining shape count: {shapes.Count}");
+
+                // -------------------------------------------------
+                // 2. Add a new rectangle shape
+                // -------------------------------------------------
+                // Parameters: upper left row, upper left column, upper left offsetX, offsetY, width, height (in pixels)
+                int upperLeftRow = 2;
+                int upperLeftColumn = 1;
+                int upperLeftOffsetX = 0;
+                int upperLeftOffsetY = 0;
+                int shapeWidth = 300;   // pixels
+                int shapeHeight = 150;  // pixels
+
+                Shape newShape = worksheet.Shapes.AddRectangle(
+                    upperLeftRow,
+                    upperLeftColumn,
+                    upperLeftOffsetX,
+                    upperLeftOffsetY,
+                    shapeWidth,
+                    shapeHeight);
+
+                // Set custom text inside the shape
+                newShape.Text = "Custom Text – Aspose.Cells";
+
+                // -------------------------------------------------
+                // 3. Apply tiled texture fill to the shape
+                // -------------------------------------------------
+                // Load texture image bytes
+                byte[] textureBytes = File.ReadAllBytes(textureImagePath);
+
+                // Configure fill as texture
+                newShape.Fill.FillType = FillType.Texture;
+                TextureFill textureFill = newShape.Fill.TextureFill;
+
+                // Assign image data
+                textureFill.ImageData = textureBytes;
+
+                // Enable tiling
+                textureFill.IsTiling = true;
+
+                // Optional: adjust tiling options (scale, offset, etc.)
+                TilePicOption tileOption = new TilePicOption
+                {
+                    ScaleX = 0.5,   // 50% horizontal scale
+                    ScaleY = 0.5,   // 50% vertical scale
+                    OffsetX = 0,
+                    OffsetY = 0
+                };
+                textureFill.TilePicOption = tileOption;
+
+                Console.WriteLine("New shape added with tiled texture and custom text.");
+
+                // -------------------------------------------------
+                // 4. Save the modified workbook
+                // -------------------------------------------------
+                workbook.Save(outputWorkbookPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputWorkbookPath}\"");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

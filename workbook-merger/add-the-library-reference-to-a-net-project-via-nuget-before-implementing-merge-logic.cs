@@ -1,69 +1,22 @@
-// Title: Install Aspose.Cells via NuGet and merge two Excel workbooks into one using a C# console application
-// AI Prompts: Show the exact dotnet CLI commands to add the Aspose.Cells NuGet package to a .NET console project, then generate C# code that merges two .xlsx files into a single workbook. | Write a C# console snippet that loads two Excel files with Aspose.Cells, copies every worksheet into a new workbook using Worksheets.AddCopy, and saves the merged result as Merged.xlsx.
-// Common Searches: how to add Aspose.Cells NuGet package and merge Excel files in a C# console app | C# example for merging multiple .xlsx workbooks with Aspose.Cells AddCopy | using Aspose.Cells to combine worksheets from two workbooks into one file
-// Tags: install Aspose.Cells NuGet package | merge Excel workbooks Aspose.Cells C# | copy worksheets between workbooks Aspose.Cells | C# console workbook consolidation | Aspose.Cells workbook merging example
+// Title: Add the Aspose.Cells NuGet package to a C# .NET project before implementing workbook merge functionality
+// Common Searches: dotnet add package Aspose.Cells example for a .NET console application | how to install Aspose.Cells via NuGet to enable Excel workbook merging in C# | preparing a C# project for Aspose.Cells workbook merge API usage | command line steps to add Aspose.Cells library before writing merge code | setting up Aspose.Cells reference in a .NET Core project for Excel operations
+// Tags: install Aspose.Cells NuGet package via dotnet CLI | configure Aspose.Cells reference for C# workbook merge | Aspose.Cells library setup for .NET Excel merging | add Aspose.Cells package before using merge API | prepare .NET project for Excel workbook consolidation
 
-using System;
-using System.IO;
+// Add Aspose.Cells library via NuGet before using it:
+// Run the following command in the project directory:
+// dotnet add package Aspose.Cells
+
 using Aspose.Cells;
+using System;
 
-// The console application verifies the presence of two source .xlsx files, loads them with Aspose.Cells, creates a new workbook, copies all worksheets from both source workbooks using Worksheets.AddCopy, saves the merged workbook as Merged.xlsx, and handles missing files or runtime errors.
-class WorkbookMerger
+namespace MergeExample
 {
-    static void Main(string[] args)
+    // Provides the exact dotnet CLI command (dotnet add package Aspose.Cells) to add the Aspose.Cells library via NuGet, includes the required using directive, and outlines where to place workbook merge logic in a C# program.
+    class Program
     {
-        // Paths to the source Excel files
-        string sourcePath1 = "Source1.xlsx";
-        string sourcePath2 = "Source2.xlsx";
-
-        // Path for the merged output file
-        string mergedPath = "Merged.xlsx";
-
-        try
+        static void Main()
         {
-            // Verify that source files exist
-            if (!File.Exists(sourcePath1))
-            {
-                Console.WriteLine($"Error: File not found - {sourcePath1}");
-                return;
-            }
-
-            if (!File.Exists(sourcePath2))
-            {
-                Console.WriteLine($"Error: File not found - {sourcePath2}");
-                return;
-            }
-
-            // Load the source workbooks
-            Workbook wb1 = new Workbook(sourcePath1);
-            Workbook wb2 = new Workbook(sourcePath2);
-
-            // Create a new workbook to hold the merged content
-            Workbook mergedWorkbook = new Workbook();
-
-            // Remove the default empty worksheet created by Aspose.Cells
-            mergedWorkbook.Worksheets.Clear();
-
-            // Copy all worksheets from the first workbook into the merged workbook
-            foreach (Worksheet ws in wb1.Worksheets)
-            {
-                // AddCopy expects the source worksheet name
-                mergedWorkbook.Worksheets.AddCopy(ws.Name);
-            }
-
-            // Copy all worksheets from the second workbook into the merged workbook
-            foreach (Worksheet ws in wb2.Worksheets)
-            {
-                mergedWorkbook.Worksheets.AddCopy(ws.Name);
-            }
-
-            // Save the merged workbook to the specified file
-            mergedWorkbook.Save(mergedPath);
-            Console.WriteLine($"Workbooks merged successfully into '{mergedPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // TODO: Implement workbook merge logic here using Aspose.Cells APIs.
         }
     }
 }

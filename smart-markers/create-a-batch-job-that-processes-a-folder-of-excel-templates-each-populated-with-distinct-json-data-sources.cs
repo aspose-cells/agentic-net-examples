@@ -1,138 +1,94 @@
-// Title: C# batch processor to fill Excel (.xlsx) templates with matching JSON files using Aspose.Cells smart markers
-// AI Prompts: Create a C# console application that scans a directory for .xlsx templates, loads the corresponding .json files with the same base name, and uses Aspose.Cells to replace smart markers or named ranges with the JSON values before saving each workbook to an output folder. | Add comprehensive logging to the batch job so that each step—file discovery, JSON deserialization, cell population, and workbook saving—is recorded to both the console and a log file, while gracefully handling missing or malformed JSON files. | Enhance the processor to handle nested JSON objects by flattening them into dot‑separated keys and mapping those keys to hierarchical named ranges within the Excel templates.
-// Common Searches: how to use Aspose.Cells to populate multiple Excel templates from JSON files in C# | C# batch fill .xlsx templates with data from matching .json files using smart markers | automate workbook generation from a folder of Excel templates and JSON sources with Aspose.Cells | process directory of Excel templates and JSON data programmatically in .NET
-// Tags: batch populate Excel templates with JSON using Aspose.Cells | Aspose.Cells smart markers JSON to named range mapping | C# process folder of .xlsx and .json files | populate workbook cells from dictionary in Aspose.Cells | automated report generation from Excel templates .NET
+// Title: C# console batch job to fill Excel (.xlsx) templates with matching JSON files using Aspose.Cells
+// Common Searches: how to batch fill Excel templates from JSON files using Aspose.Cells in C# | C# Aspose.Cells example for processing a folder of .xlsx templates with corresponding .json data | populate multiple Excel workbooks with JSON data in a .NET console application | automate filling cell addresses from a JSON dictionary with Aspose.Cells | save populated Excel files to an output directory using Aspose.Cells C#
+// Tags: batch fill Excel templates Aspose.Cells C# | populate .xlsx cells from JSON dictionary Aspose.Cells | process folder of Excel templates with matching JSON files | convert JsonElement to .NET primitive for Excel cell values | save filled workbooks to output folder Aspose.Cells | load JSON into Aspose.Cells cell mapping
 
 using System;
-using System.IO;
 using System.Collections.Generic;
+using System.IO;
 using System.Text.Json;
 using Aspose.Cells;
 
-namespace AsposeCellsProcessor
+namespace ExcelBatchProcessor
 {
-    // The program iterates over .xlsx templates in a specified folder, loads matching .json files, maps each JSON key to a named range or direct cell address using Aspose.Cells smart markers, writes the values, and saves the populated workbooks to an output directory.
+    // The C# console program scans a templates folder for .xlsx files, loads each workbook with Aspose.Cells, reads a same‑named .json file into a dictionary of cell addresses and values, writes those values into the worksheet cells, and saves the populated workbook to a designated output directory.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
-            // Folder containing Excel templates and matching JSON files
+            // Folder containing Excel templates (*.xlsx) and matching JSON files (*.json)
             string templatesFolder = @"C:\Templates";
+            // Folder where the populated workbooks will be saved
+            string outputFolder = @"C:\Output";
 
-            // Folder where processed workbooks will be saved
-            string outputFolder = @"C:\Processed";
-
-            // Ensure output folder exists
-            Directory.CreateDirectory(outputFolder);
-
-            // Verify templates folder exists
+            // Verify that the templates folder exists
             if (!Directory.Exists(templatesFolder))
             {
                 Console.WriteLine($"Templates folder not found: {templatesFolder}");
                 return;
             }
 
-            // Iterate over each Excel template in the folder
+            // Ensure output directory exists
+            Directory.CreateDirectory(outputFolder);
+
+            // Process each Excel template in the folder
             foreach (string templatePath in Directory.GetFiles(templatesFolder, "*.xlsx"))
             {
                 try
                 {
-                    // Load JSON data (flat key/value structure)
-                    string baseName = Path.GetFileNameWithoutExtension(templatePath);
-                    string jsonPath = Path.Combine(templatesFolder, baseName + ".json");
+                    // Load the Excel template
+                    Workbook workbook = new Workbook(templatePath);
+                    Worksheet worksheet = workbook.Worksheets[0];
+                    Cells cells = worksheet.Cells;
 
+                    // Determine the corresponding JSON file (same name, .json extension)
+                    string jsonPath = Path.ChangeExtension(templatePath, ".json");
                     if (!File.Exists(jsonPath))
                     {
-                        Console.WriteLine($"JSON file not found for template '{baseName}'. Skipping.");
+                        Console.WriteLine($"JSON data not found for template: {Path.GetFileName(templatePath)}. Skipping.");
                         continue;
                     }
 
-                    Dictionary<string, JsonElement> jsonData;
-                    try
+                    // Load JSON data into a dictionary (cell address => value)
+                    string jsonContent = File.ReadAllText(jsonPath);
+                    var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+                    var rawData = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(jsonContent, options);
+                    if (rawData == null)
                     {
-                        string jsonContent = File.ReadAllText(jsonPath);
-                        jsonData = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(jsonContent)
-                                   ?? new Dictionary<string, JsonElement>();
-                    }
-                    catch (Exception jsonEx)
-                    {
-                        Console.WriteLine($"Error reading JSON for '{baseName}': {jsonEx.Message}. Skipping.");
+                        Console.WriteLine($"Failed to parse JSON for template: {Path.GetFileName(templatePath)}. Skipping.");
                         continue;
                     }
 
-                    // Load the Excel template
-                    Workbook workbook;
-                    try
+                    // Populate cells based on JSON mapping
+                    foreach (KeyValuePair<string, JsonElement> entry in rawData)
                     {
-                        workbook = new Workbook(templatePath);
-                    }
-                    catch (Exception wbEx)
-                    {
-                        Console.WriteLine($"Failed to load workbook '{templatePath}': {wbEx.Message}. Skipping.");
-                        continue;
+                        object value = ConvertJsonElement(entry.Value);
+                        cells[entry.Key].PutValue(value);
                     }
 
-                    Worksheet sheet = workbook.Worksheets[0]; // Assuming data goes to the first sheet
+                    // Build output file name
+                    string outputFileName = Path.GetFileNameWithoutExtension(templatePath) + "_filled.xlsx";
+                    string outputPath = Path.Combine(outputFolder, outputFileName);
 
-                    // Populate the workbook using named ranges or direct cell addresses
-                    foreach (var kvp in jsonData)
-                    {
-                        try
-                        {
-                            // Try to locate a named range that matches the JSON key
-                            Name namedRange = workbook.Worksheets.Names[kvp.Key];
-                            if (namedRange != null)
-                            {
-                                // Resolve the first cell of the named range (e.g., "Sheet1!$A$1:$B$2")
-                                string refersTo = namedRange.RefersTo;
-                                if (refersTo.Contains("!"))
-                                    refersTo = refersTo.Split('!')[1]; // keep only the address part
-                                string firstCellAddress = refersTo.Split(':')[0].Replace("$", string.Empty);
-                                Cell targetCell = sheet.Cells[firstCellAddress];
-                                targetCell.PutValue(ConvertJsonElement(kvp.Value));
-                            }
-                            else
-                            {
-                                // If no named range, treat the key as a cell address (e.g., "B2")
-                                Cell targetCell = sheet.Cells[kvp.Key];
-                                targetCell.PutValue(ConvertJsonElement(kvp.Value));
-                            }
-                        }
-                        catch (Exception innerEx)
-                        {
-                            // Log but continue processing other keys
-                            Console.WriteLine($"Warning: Could not write value for key '{kvp.Key}' – {innerEx.Message}");
-                        }
-                    }
-
-                    // Save the populated workbook to the output folder
-                    string outputPath = Path.Combine(outputFolder, baseName + "_filled.xlsx");
-                    try
-                    {
-                        workbook.Save(outputPath);
-                        Console.WriteLine($"Processed '{baseName}' -> '{outputPath}'.");
-                    }
-                    catch (Exception saveEx)
-                    {
-                        Console.WriteLine($"Failed to save workbook for '{baseName}': {saveEx.Message}");
-                    }
+                    // Save the populated workbook
+                    workbook.Save(outputPath);
+                    Console.WriteLine($"Processed and saved: {outputFileName}");
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error processing file '{templatePath}': {ex.Message}");
+                    Console.WriteLine($"Error processing template '{Path.GetFileName(templatePath)}': {ex.Message}");
                 }
             }
+
+            Console.WriteLine("Batch processing completed.");
         }
 
-        // Convert JsonElement to a .NET primitive suitable for Aspose.Cells PutValue
+        // Convert JsonElement to a .NET primitive that Aspose.Cells can handle
         private static object ConvertJsonElement(JsonElement element)
         {
             return element.ValueKind switch
             {
                 JsonValueKind.String => element.GetString(),
-                JsonValueKind.Number => element.TryGetInt64(out long l) ? (object)l :
-                                         element.TryGetDouble(out double d) ? d :
-                                         element.GetDecimal(),
+                JsonValueKind.Number => element.TryGetInt64(out long l) ? (object)l : element.GetDouble(),
                 JsonValueKind.True => true,
                 JsonValueKind.False => false,
                 JsonValueKind.Null => null,

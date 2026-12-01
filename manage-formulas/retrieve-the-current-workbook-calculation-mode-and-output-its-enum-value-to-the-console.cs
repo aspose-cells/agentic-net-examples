@@ -1,36 +1,45 @@
-// Title: Read the current calculation mode of an Aspose.Cells workbook and output the enum value in C#
-// Common Searches: C# get workbook calculation mode using Aspose.Cells | How to read Aspose.Cells Settings CalcMode property | Print Aspose.Cells workbook CalcMode enum to console | Retrieve current calculation mode from a new Workbook in Aspose.Cells | Use reflection to access CalcMode in Aspose.Cells when API version is unknown
-// Tags: Aspose.Cells workbook calculation mode retrieval | C# read Settings.CalcMode enum | output Aspose.Cells CalcMode to console | reflection access to Aspose.Cells CalcMode property
+// Title: Read and print the workbook's CalcMode enumeration using Aspose.Cells for .NET in C#
+// Common Searches: how to get the CalcMode of an Excel workbook using Aspose.Cells in C# | retrieve the current calculation mode from a workbook with Aspose.Cells .NET | display workbook calculation setting in console using Aspose.Cells | read Excel calculation mode enum with Aspose.Cells API | C# code to obtain workbook calculation mode without opening the file in UI
+// Tags: Aspose.Cells workbook calculation mode retrieval | C# Aspose.Cells CalcMode property access | Excel workbook settings enumeration Aspose.Cells | console output of calculation mode Aspose.Cells | reflection fallback for CalcMode Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example creates a Workbook, uses reflection to obtain the Settings.CalcMode enum (or reports it as unavailable), converts the enum to a string, and writes the current calculation mode to the console, with proper exception handling.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example verifies the presence of an input.xlsx file, loads it into an Aspose.Cells Workbook, obtains the CalcMode value from the workbook's Settings (using reflection for version compatibility), and writes the calculation mode enum (or a not‑available notice) to the console while handling potential exceptions.
+    class Program
     {
-        try
+        static void Main()
         {
-            // Create a new workbook (or load an existing one)
-            Workbook workbook = new Workbook();
+            const string inputFile = "input.xlsx";
 
-            // Use reflection to obtain the calculation mode without relying on a specific API version
-            var settings = workbook.Settings;
-            string calcMode = "Unavailable";
-
-            var propInfo = settings.GetType().GetProperty("CalcMode");
-            if (propInfo != null)
+            try
             {
-                var value = propInfo.GetValue(settings);
-                calcMode = value?.ToString() ?? "null";
-            }
+                // Verify that the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputFile))
+                {
+                    Console.WriteLine($"Input file not found: {inputFile}");
+                    return;
+                }
 
-            Console.WriteLine($"Workbook Calculation Mode: {calcMode}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Load the workbook from the specified file
+                var workbook = new Workbook(inputFile);
+
+                // Attempt to retrieve the calculation mode via reflection (compatible with multiple Aspose.Cells versions)
+                var settingsType = workbook.Settings.GetType();
+                var calcModeProp = settingsType.GetProperty("CalcMode");
+                var calcModeValue = calcModeProp != null ? calcModeProp.GetValue(workbook.Settings) : null;
+
+                // Output the calculation mode (or indicate unavailability)
+                Console.WriteLine($"Calculation mode: {calcModeValue ?? "Not available"}");
+            }
+            catch (Exception ex)
+            {
+                // Handle any unexpected errors gracefully
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

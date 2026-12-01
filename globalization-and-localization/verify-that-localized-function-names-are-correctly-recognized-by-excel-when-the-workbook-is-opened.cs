@@ -1,13 +1,13 @@
-// Title: How to verify German localized Excel functions like SUMME are recognized with Aspose.Cells for .NET
-// Common Searches: asp.net verify german Excel function SUMME using Aspose.Cells | set workbook culture to de-DE and recalculate formulas with Aspose.Cells C# | load workbook from memory stream and evaluate localized formulas Aspose.Cells | check if Aspose.Cells recognizes localized function names after reload | example of using Aspose.Cells to calculate German functions in .xlsx
-// Tags: Aspose.Cells workbook cultureinfo de-de | German Excel function SUMME evaluation | formula recalculation after workbook reload | localized function name verification in XLSX | C# Aspose.Cells localized formula example
+// Title: Verify that German localized Excel function SUMME is recognized and evaluated correctly with Aspose.Cells for .NET
+// Common Searches: c# aspose.cells set workbook culture to de-de for german formula names | how to use SUMME function in an Aspose.Cells workbook | verify localized Excel formula persists after saving and loading with Aspose.Cells | calculate german localized functions in Aspose.Cells .NET example | check if Aspose.Cells preserves =SUMME(A1:A2) formula text
+// Tags: set workbook culture Aspose.Cells | evaluate german localized function Aspose.Cells | save workbook with localized formula | load workbook preserving localized formula | c# aspose.cells formula localization verification
 
 using System;
 using System.Globalization;
 using System.IO;
 using Aspose.Cells;
 
-// The sample creates a workbook, sets its CultureInfo to German (de-DE), writes numeric values, applies the German SUMME formula, saves to a memory stream, reloads the workbook, reapplies the German culture, recalculates formulas, and confirms that cell A3 contains the expected result of 30.
+// The example creates a workbook, sets its culture to German (de-DE), writes sample data, applies the German SUMME formula, calculates and saves the file, then reloads it with the same culture. It confirms the formula text remains "=SUMME(A1:A2)" and the computed result is 30, demonstrating correct recognition of localized function names in Excel via Aspose.Cells for .NET.
 class LocalizedFunctionVerification
 {
     static void Main()
@@ -17,40 +17,54 @@ class LocalizedFunctionVerification
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Set culture to German to use German function names (e.g., SUMME for SUM)
+            // Set workbook culture to German so German function names are recognized
             workbook.Settings.CultureInfo = new CultureInfo("de-DE");
 
             // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate some data
+            // Populate sample data
             sheet.Cells["A1"].PutValue(10);
             sheet.Cells["A2"].PutValue(20);
 
-            // Use the German localized function name for SUM (SUMME) in a formula
+            // Use the German localized function name for SUM: "SUMME"
             sheet.Cells["A3"].Formula = "SUMME(A1:A2)";
 
-            // Save the workbook to a memory stream
-            using (MemoryStream ms = new MemoryStream())
+            // Calculate the formula in the current workbook
+            workbook.CalculateFormula();
+
+            // Save the workbook
+            string filePath = "LocalizedFunction.xlsx";
+            workbook.Save(filePath, SaveFormat.Xlsx);
+
+            // Ensure the file exists before loading
+            if (!File.Exists(filePath))
+                throw new FileNotFoundException($"The file '{filePath}' was not found.");
+
+            // Load the workbook back
+            Workbook loadedWorkbook = new Workbook(filePath);
+
+            // Set the same culture for the loaded workbook so the localized formula can be evaluated
+            loadedWorkbook.Settings.CultureInfo = new CultureInfo("de-DE");
+
+            // Verify that the formula text remains the localized name (Aspose adds a leading '=')
+            string loadedFormula = loadedWorkbook.Worksheets[0].Cells["A3"].Formula;
+            Console.WriteLine("Loaded formula: " + loadedFormula); // Expected: =SUMME(A1:A2)
+
+            // Evaluate the formula value after loading
+            loadedWorkbook.CalculateFormula();
+            double result = loadedWorkbook.Worksheets[0].Cells["A3"].DoubleValue;
+            Console.WriteLine("Calculated result: " + result); // Expected: 30
+
+            // Indicate verification success
+            if (loadedFormula.Equals("=SUMME(A1:A2)", StringComparison.OrdinalIgnoreCase) &&
+                Math.Abs(result - 30) < 0.0001)
             {
-                workbook.Save(ms, SaveFormat.Xlsx);
-                ms.Position = 0; // Reset stream position for reading
-
-                // Load the workbook back
-                Workbook loadedWorkbook = new Workbook(ms);
-
-                // Ensure the same culture is applied to the loaded workbook
-                loadedWorkbook.Settings.CultureInfo = new CultureInfo("de-DE");
-
-                // Recalculate formulas
-                loadedWorkbook.CalculateFormula();
-
-                // Retrieve the calculated value from cell A3
-                double result = loadedWorkbook.Worksheets[0].Cells["A3"].DoubleValue;
-
-                // Verify the result (10 + 20 = 30)
-                Console.WriteLine("Calculated result in A3: " + result);
-                Console.WriteLine("Verification " + (Math.Abs(result - 30) < 0.0001 ? "passed" : "failed"));
+                Console.WriteLine("Localized function name recognized correctly by Excel.");
+            }
+            else
+            {
+                Console.WriteLine("Verification failed.");
             }
         }
         catch (Exception ex)

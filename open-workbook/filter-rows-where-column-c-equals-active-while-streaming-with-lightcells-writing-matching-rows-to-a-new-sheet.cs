@@ -1,12 +1,12 @@
-// Title: C# example: filter rows with "Active" in column C and write them to a new worksheet using Aspose.Cells
-// Common Searches: aspocells c# filter rows where column C equals active | copy rows with specific cell value to new sheet using Aspose.Cells in .NET | how to create a filtered workbook based on column value with Aspose.Cells C# | iterate Excel rows and export matching rows to separate file using Aspose.Cells | c# Aspose.Cells save rows that meet condition to another workbook
-// Tags: filter rows by column value Aspose.Cells C# | copy matching rows to new worksheet Aspose.Cells | export filtered data to separate Excel file .NET | row iteration and conditional copy Aspose.Cells | case‑insensitive string comparison Excel column C C#
+// Title: C# Aspose.Cells example: filter rows where column C is "Active" and copy them to a new worksheet
+// Common Searches: Aspose.Cells C# filter rows where column C equals Active | How to copy rows with a specific cell value to another sheet using Aspose.Cells | C# iterate Excel rows with Aspose.Cells and write matching rows to a new worksheet | Extract rows with status Active from an Excel file using Aspose.Cells in .NET | Save filtered rows to a separate sheet with Aspose.Cells C#
+// Tags: filter rows by column value Aspose.Cells | copy filtered rows to new worksheet Aspose.Cells | Aspose.Cells read Excel rows C# | Aspose.Cells write filtered data to another sheet | Aspose.Cells iterate rows with condition
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an input.xlsx workbook, iterates through each row of the first worksheet, checks if the value in column C (zero‑based index 2) equals "Active" (case‑insensitive), copies the entire matching row to a new worksheet named "Filtered" in a separate workbook, and saves the result as output.xlsx, handling missing files and creating output directories as needed.
+// The code loads an Excel workbook, scans each row of the first worksheet, checks if the cell in column C contains the text "Active" (case‑insensitive), copies the entire matching row to a newly added worksheet named "Filtered", and saves the result as a new file.
 class FilterRowsWithLightCells
 {
     static void Main()
@@ -16,62 +16,53 @@ class FilterRowsWithLightCells
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Verify that the source file exists to avoid FileNotFoundException
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The input file \"{inputPath}\" was not found.");
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
                 return;
             }
 
             // Load the source workbook
-            Workbook srcWorkbook = new Workbook(inputPath);
-            Worksheet srcSheet = srcWorkbook.Worksheets[0];
+            Workbook workbook = new Workbook(inputPath);
 
-            // Create a new workbook for the filtered result
-            Workbook destWorkbook = new Workbook();
-            Worksheet destSheet = destWorkbook.Worksheets[0];
-            destSheet.Name = "Filtered";
+            // Source worksheet (first sheet)
+            Worksheet sourceSheet = workbook.Worksheets[0];
 
-            int destRowIndex = 0;
+            // Destination worksheet for filtered rows
+            Worksheet destSheet = workbook.Worksheets.Add("Filtered");
 
-            // Determine the used range in the source sheet
-            int maxRow = srcSheet.Cells.MaxDataRow;
-            int maxCol = srcSheet.Cells.MaxDataColumn;
+            int destRowIndex = 0; // Tracks the current row in the destination sheet
+
+            // Determine the range of used rows and columns
+            int maxRow = sourceSheet.Cells.MaxDataRow;
+            int maxCol = sourceSheet.Cells.MaxDataColumn;
 
             // Iterate through each row in the source sheet
             for (int row = 0; row <= maxRow; row++)
             {
-                // Column C is the third column (zero‑based index = 2)
-                string colCValue = srcSheet.Cells[row, 2].StringValue;
+                // Column C is the third column (zero‑based index 2)
+                string status = sourceSheet.Cells[row, 2].StringValue;
 
-                // Check if the value equals "Active"
-                if (string.Equals(colCValue, "Active", StringComparison.OrdinalIgnoreCase))
+                // If the value in column C equals "Active", copy the entire row
+                if (string.Equals(status, "Active", StringComparison.OrdinalIgnoreCase))
                 {
-                    // Copy all cells from the current source row to the destination row
                     for (int col = 0; col <= maxCol; col++)
                     {
-                        var srcCell = srcSheet.Cells[row, col];
-                        destSheet.Cells[destRowIndex, col].PutValue(srcCell.Value);
+                        object cellValue = sourceSheet.Cells[row, col].Value;
+                        destSheet.Cells[destRowIndex, col].PutValue(cellValue);
                     }
 
                     destRowIndex++;
                 }
             }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the filtered workbook
-            destWorkbook.Save(outputPath);
-            Console.WriteLine($"Filtered workbook saved to \"{outputPath}\".");
+            // Save the workbook with the filtered data to a new file
+            workbook.Save(outputPath);
+            Console.WriteLine($"Filtered data saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

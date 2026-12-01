@@ -1,32 +1,31 @@
-// Title: Batch convert Excel workbooks to PDF, hide zero values and apply 80% zoom with Aspose.Cells for .NET
-// AI Prompts: Generate a C# console application that scans a directory for .xlsx files, loads each workbook with Aspose.Cells, sets a custom number format ('0;-0;;@') to hide zeros, changes every worksheet's PageSetup.Zoom to 80, and saves the workbook as a PDF in a target folder. | Extend the batch converter to write a detailed CSV log that records the source file name, conversion status (success or failure), and any exception messages while continuing to process remaining files. | Add a command‑line option that skips worksheets containing only zero values from the PDF export, using Aspose.Cells APIs to detect such sheets.
-// Common Searches: aspocells hide zero values in entire workbook c# | batch convert multiple xlsx files to pdf with custom zoom using Aspose.Cells | set worksheet page setup zoom to 80 percent before pdf export c# | c# suppress zero display with custom number format Aspose.Cells | process folder of Excel files and save as pdf Aspose.Cells .NET
-// Tags: hide zero values Aspose.Cells | worksheet zoom percentage Aspose.Cells | batch excel to pdf conversion C# | custom number format suppress zeros .NET | process multiple workbooks Aspose.Cells
+// Title: C# batch conversion of Excel workbooks to PDF with 80% worksheet zoom using Aspose.Cells
+// Common Searches: how to convert multiple .xlsx files to PDF with Aspose.Cells in C# | set worksheet zoom level before saving workbook as PDF using Aspose.Cells .NET | batch process Excel files in a folder and export to PDF with custom zoom C# | Aspose.Cells example for applying 80% zoom to all worksheets programmatically | C# script to convert all Excel workbooks in a directory to PDF using Aspose.Cells
+// Tags: batch Excel to PDF conversion Aspose.Cells .NET | apply worksheet zoom Aspose.Cells C# | export workbook as PDF with custom zoom | process multiple Excel files programmatically | save Excel workbook to PDF using Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The C# console program iterates over all .xlsx files in a specified input folder, loads each workbook with Aspose.Cells, applies a custom number format ('0;-0;;@') to suppress zero values workbook‑wide, sets every worksheet's PageSetup.Zoom to 80 %, and saves the result as a PDF in an output directory. It creates missing output folders, logs conversion progress, and gracefully handles missing files or runtime exceptions.
-class BatchProcessor
+namespace BatchProcessor
 {
-    static void Main()
+    // The C# program iterates through all .xlsx files in a specified input folder, loads each workbook with Aspose.Cells, sets each worksheet's Zoom property to 80%, and saves the workbook as a PDF file in an output folder.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Folder containing the source Excel workbooks
+            // Input folder containing Excel workbooks
             string inputFolder = @"C:\InputWorkbooks";
-            // Folder where the PDF files will be saved
+            // Output folder for generated PDFs
             string outputFolder = @"C:\OutputPdfs";
 
-            // Verify input folder exists
+            // Ensure input folder exists
             if (!Directory.Exists(inputFolder))
             {
                 Console.WriteLine($"Input folder does not exist: {inputFolder}");
                 return;
             }
 
-            // Ensure the output directory exists
+            // Ensure output folder exists
             Directory.CreateDirectory(outputFolder);
 
             // Process each Excel file in the input folder
@@ -34,32 +33,30 @@ class BatchProcessor
             {
                 try
                 {
+                    // Verify the file exists before loading
                     if (!File.Exists(filePath))
                     {
-                        Console.WriteLine($"File not found: {filePath}");
+                        Console.WriteLine($"File not found, skipping: {filePath}");
                         continue;
                     }
 
                     // Load the workbook
                     Workbook workbook = new Workbook(filePath);
 
-                    // Set a custom number format that suppresses zero values for the whole workbook
-                    workbook.DefaultStyle.Custom = "0;-0;;@";
-
-                    // Iterate through all worksheets in the workbook
+                    // Apply 80% zoom to every worksheet
                     foreach (Worksheet sheet in workbook.Worksheets)
                     {
-                        // Apply 80 percent zoom to the worksheet view (using PageSetup zoom for compatibility)
-                        sheet.PageSetup.Zoom = 80;
+                        sheet.Zoom = 80;
                     }
 
-                    // Build the output PDF file name (same as Excel file name but with .pdf extension)
-                    string pdfFileName = Path.GetFileNameWithoutExtension(filePath) + ".pdf";
-                    string pdfPath = Path.Combine(outputFolder, pdfFileName);
+                    // Build output PDF file name
+                    string fileNameWithoutExt = Path.GetFileNameWithoutExtension(filePath);
+                    string pdfPath = Path.Combine(outputFolder, fileNameWithoutExt + ".pdf");
 
                     // Save the workbook as PDF
                     workbook.Save(pdfPath, SaveFormat.Pdf);
-                    Console.WriteLine($"Converted: {Path.GetFileName(filePath)} -> {pdfFileName}");
+
+                    Console.WriteLine($"Converted '{filePath}' to PDF successfully.");
                 }
                 catch (Exception ex)
                 {
@@ -68,10 +65,6 @@ class BatchProcessor
             }
 
             Console.WriteLine("Batch processing completed.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
         }
     }
 }

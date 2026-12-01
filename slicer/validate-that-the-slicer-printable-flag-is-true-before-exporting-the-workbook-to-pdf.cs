@@ -1,60 +1,56 @@
-// Title: Validate slicer printable flag before exporting Excel workbook to PDF with Aspose.Cells for .NET
-// AI Prompts: Write C# code that iterates over every worksheet in a Workbook, checks each slicer's IsPrintable property, and throws an InvalidOperationException if any slicer is not printable before calling Workbook.Save with SaveFormat.Pdf. | Create a helper method that uses dynamic typing to safely read the IsPrintable flag of slicer objects, logs the slicer name when the flag is false, and aborts the PDF conversion process. | Enhance an existing Aspose.Cells PDF export routine by adding a pre‑export validation step that ensures all slicers are marked printable and returns a detailed error message if validation fails.
-// Common Searches: Aspose.Cells C# verify slicer IsPrintable property before PDF conversion | how to prevent PDF export when a slicer is not printable in Aspose.Cells | check all slicers printable flag in .NET workbook prior to saving as PDF | C# code sample for slicer printable validation using Aspose.Cells | exception handling for non‑printable slicers during Aspose.Cells PDF export
-// Tags: slicer printable validation Aspose.Cells | export workbook to PDF with slicer checks | Aspose.Cells IsPrintable property C# | dynamic slicer property access .NET | prevent PDF generation on non‑printable slicer | exception handling for slicer printability
+// Title: Validate that all slicers are printable before saving an Excel workbook as PDF with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells check slicer IsPrintable property before PDF conversion | how to enforce printable slicers when exporting workbook to PDF using Aspose.Cells | prevent PDF export if any slicer is not set to printable in Aspose.Cells .NET | validate slicer printable flag in each worksheet prior to saving as PDF | Aspose.Cells .NET verify slicer printable status before workbook PDF save
+// Tags: slicer printable flag validation Aspose.Cells | export workbook to PDF after slicer check | Aspose.Cells verify slicer IsPrintable C# | prevent PDF conversion non‑printable slicer | worksheet slicer printable property enforcement
 
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Slicers;
 
-// Loads an Excel file, iterates through each worksheet's slicers using dynamic typing, validates that every slicer's IsPrintable property is true (throws an exception if not), and then saves the workbook as a PDF.
+// The example loads an Excel workbook, iterates through every worksheet's slicers to ensure the IsPrintable flag is true, throws an exception if a non‑printable slicer is found, and only then saves the workbook as a PDF.
 class Program
 {
     static void Main()
     {
+        const string inputFile = "input.xlsx";
+        const string outputFile = "output.pdf";
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            // Verify that the input workbook exists
+            if (!File.Exists(inputFile))
+            {
+                Console.WriteLine($"Error: Input file \"{inputFile}\" was not found.");
+                return;
+            }
 
-            // Ensure the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"The input file '{inputPath}' was not found.");
+            // Load the workbook from the file
+            Workbook workbook = new Workbook(inputFile);
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Validate that every slicer's printable flag is true (using dynamic to avoid direct Slicer type reference)
+            // Validate that every slicer in the workbook has its printable flag set to true
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // The Slicers collection may be empty; iterate if present
-                foreach (var slicerObj in sheet.Slicers)
+                foreach (Slicer slicer in sheet.Slicers)
                 {
-                    try
+                    if (!slicer.IsPrintable)
                     {
-                        dynamic slicer = slicerObj;
-                        if (slicer.IsPrintable == false)
-                        {
-                            throw new InvalidOperationException(
-                                $"Slicer '{slicer.Name}' on worksheet '{sheet.Name}' has IsPrintable set to false.");
-                        }
-                    }
-                    catch (Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
-                    {
-                        // If the slicer object does not expose IsPrintable, skip validation
+                        throw new InvalidOperationException(
+                            $"Slicer \"{slicer.Name}\" on sheet \"{sheet.Name}\" is not printable.");
                     }
                 }
             }
 
-            // Export the workbook to PDF
-            workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
+            // Export the workbook to PDF after validation succeeds
+            workbook.Save(outputFile, SaveFormat.Pdf);
+            Console.WriteLine($"Workbook successfully saved as PDF to \"{outputFile}\".");
+        }
+        catch (InvalidOperationException ex)
+        {
+            Console.WriteLine($"Validation error: {ex.Message}");
         }
         catch (Exception ex)
         {
-            // Log the exception details for troubleshooting
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
         }
     }
 }

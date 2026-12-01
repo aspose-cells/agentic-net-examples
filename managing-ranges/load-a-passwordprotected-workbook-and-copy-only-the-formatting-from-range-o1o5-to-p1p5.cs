@@ -1,54 +1,68 @@
-// Title: Copy only cell formatting from range O1:O5 to P1:P5 in a password‑protected Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# copy cell style from one range to another in a protected workbook | How to load an encrypted Excel file with a password and transfer formatting using Aspose.Cells | Copy only formatting between columns O and P in a password‑protected .xlsx with Aspose.Cells | C# Aspose.Cells example for copying range styles without moving data in a secured workbook | Load password‑protected workbook and apply source range formatting to destination range Aspose.Cells
-// Tags: copy range formatting Aspose.Cells .NET | load password protected workbook Aspose.Cells | range style transfer Excel .NET | CopyStyle method Aspose.Cells | protected workbook LoadOptions C#
+// Title: Copy only cell formatting from O1:O5 to P1:P5 in a password‑protected XLSX workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# copy cell style without values between ranges in a protected workbook | How to load an encrypted Excel file with a password and transfer formatting using Aspose.Cells .NET | Copy formatting only from O1:O5 to P1:P5 with Aspose.Cells LoadOptions password | C# example for copying range style while preserving data in a password‑protected XLSX | Using Aspose.Cells CopyStyle method on a workbook secured with a password
+// Tags: Aspose.Cells CopyStyle API | load encrypted workbook with password Aspose.Cells | transfer range formatting C# | protected XLSX handling Aspose.Cells | range style copy Aspose.Cells .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads a password‑protected Excel workbook using LoadOptions, selects the source range O1:O5 and the destination range P1:P5 on the first worksheet, copies only the cell formatting with the CopyStyle method, and saves the result to a new file.
-class Program
+namespace AsposeCellsFormattingCopy
 {
-    static void Main()
+    // The example loads a password‑protected XLSX workbook using LoadOptions, creates source (O1:O5) and destination (P1:P5) ranges on the first worksheet, copies only the formatting with the CopyStyle method, and saves the result to a new file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "ProtectedWorkbook.xlsx";
-            const string outputPath = "OutputWorkbook.xlsx";
-            const string password = "yourPassword"; // replace with actual password
+            // Path to the password‑protected workbook
+            string inputPath = "protected.xlsx";
+            // Password for the workbook
+            string password = "myPassword";
+            // Path for the output workbook
+            string outputPath = "output.xlsx";
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Input file not found: '{inputPath}'.");
                 return;
             }
 
-            // Load the password‑protected workbook
-            LoadOptions loadOptions = new LoadOptions
+            try
             {
-                Password = password
-            };
-            Workbook workbook = new Workbook(inputPath, loadOptions);
+                // Set load options with the password
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+                {
+                    Password = password
+                };
 
-            // Access the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
+                // Load the workbook using the load options
+                Workbook workbook = new Workbook(inputPath, loadOptions);
 
-            // Define the source and destination ranges (O1:O5 -> P1:P5)
-            Aspose.Cells.Range sourceRange = sheet.Cells.CreateRange("O1", "O5");
-            Aspose.Cells.Range destRange = sheet.Cells.CreateRange("P1", "P5");
+                // Access the first worksheet (adjust index if needed)
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
 
-            // Copy only the formatting (styles) from source to destination
-            destRange.CopyStyle(sourceRange);
+                // Define source and destination ranges
+                // Source: O1:O5
+                Aspose.Cells.Range sourceRange = cells.CreateRange("O1:O5");
+                // Destination: P1:P5
+                Aspose.Cells.Range destRange = cells.CreateRange("P1:P5");
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Log the exception details for troubleshooting
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Copy only the formatting (style) from source to destination
+                destRange.CopyStyle(sourceRange);
+
+                // Save the modified workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Formatting copied successfully. Output saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                // Output any errors that occur during processing
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

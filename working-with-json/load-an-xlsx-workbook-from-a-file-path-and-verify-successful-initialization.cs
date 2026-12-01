@@ -1,39 +1,29 @@
-// Title: Load an XLSX workbook from a file path and confirm it contains worksheets using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that opens an .xlsx file with Aspose.Cells, checks that the Workbook object is instantiated and has at least one worksheet, then prints the worksheet count. | Write a C# try‑catch example that loads a workbook from a given path using Aspose.Cells, validates successful loading, and logs any exception messages.
-// Common Searches: asp.net load excel file with Aspose.Cells and verify worksheets exist | c# check if workbook loaded from path contains any sheets using Aspose.Cells | how to handle exceptions when opening an .xlsx file with Aspose.Cells in .NET | determine number of worksheets after initializing Aspose.Cells workbook from file | sample code for validating workbook initialization in Aspose.Cells C#
-// Tags: load xlsx workbook Aspose.Cells C# | validate worksheet presence Aspose.Cells | exception handling Aspose.Cells file load | retrieve worksheet count Aspose.Cells | initialize workbook from file path .NET
+// Title: Load an XLSX workbook from a file path and confirm successful initialization with Aspose.Cells for .NET
+// Common Searches: how to open an xlsx file using Aspose.Cells in C# | check if Aspose.Cells workbook loaded correctly in .NET | determine worksheet count after loading Excel file with Aspose.Cells | C# code to load Excel workbook from disk and verify it contains worksheets
+// Tags: Aspose.Cells load workbook from file path | C# verify workbook initialization Aspose.Cells | worksheet count validation after workbook load | load xlsx workbook using Aspose.Cells .NET | check workbook null and worksheets collection Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
-// Shows how to load an XLSX file into an Aspose.Cells Workbook in C#, verify that the workbook is instantiated and contains at least one worksheet, output the sheet count, and handle any loading errors.
+// The example demonstrates creating a Workbook object from a specified XLSX file path with Aspose.Cells for .NET, then validates that the workbook instance is not null and contains at least one worksheet, outputting the worksheet count on success or an error message on failure.
 class Program
 {
     static void Main()
     {
         // Path to the XLSX file to be loaded
-        string filePath = @"C:\Path\To\Your\File.xlsx";
+        string filePath = "input.xlsx";
 
-        try
+        // Load the workbook from the specified file
+        Workbook workbook = new Workbook(filePath);
+
+        // Verify successful initialization
+        if (workbook != null && workbook.Worksheets.Count > 0)
         {
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(filePath);
-
-            // Verify successful initialization
-            if (workbook != null && workbook.Worksheets.Count > 0)
-            {
-                Console.WriteLine("Workbook loaded successfully.");
-                Console.WriteLine($"Number of worksheets: {workbook.Worksheets.Count}");
-            }
-            else
-            {
-                Console.WriteLine("Workbook loaded, but it contains no worksheets.");
-            }
+            Console.WriteLine("Workbook loaded successfully. Number of worksheets: " + workbook.Worksheets.Count);
         }
-        catch (Exception ex)
+        else
         {
-            // Handle any errors that occur during loading
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
+            Console.WriteLine("Failed to load workbook or workbook contains no worksheets.");
         }
     }
 }

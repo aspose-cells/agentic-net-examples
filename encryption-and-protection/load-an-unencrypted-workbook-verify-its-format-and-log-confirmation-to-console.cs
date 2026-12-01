@@ -1,50 +1,32 @@
-// Title: Load an unencrypted Excel workbook, detect its format, and log the result using Aspose.Cells for .NET
-// Common Searches: C# load Excel file with Aspose.Cells and get workbook file format | How to verify an Excel workbook is XLSX using Aspose.Cells in .NET | Aspose.Cells detect workbook format and handle password‑protected file exception | Read Excel workbook with Aspose.Cells and output format to console in C# | Check if Excel file exists and load it without decryption using Aspose.Cells
-// Tags: load workbook Aspose.Cells C# | detect Excel file format Aspose.Cells | verify Xlsx format Aspose.Cells | catch password protection exception Aspose.Cells | output workbook load result to console
+// Title: Load an unencrypted Excel workbook and confirm its file format using Aspose.Cells for .NET
+// Common Searches: how to open an unencrypted .xlsx file with Aspose.Cells in C# and read its format | Aspose.Cells C# check workbook FileFormat after loading | determine Excel file type using Aspose.Cells Workbook.FileFormat property | C# console app verify Excel workbook format with Aspose.Cells | load Excel workbook without password and get format Aspose.Cells .NET
+// Tags: Aspose.Cells load unencrypted workbook | Workbook.FileFormat property C# | detect Excel file format with Aspose.Cells | verify workbook format after loading | console output workbook format Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example checks for the file's existence, loads an unencrypted workbook with Aspose.Cells, retrieves the detected FileFormat, prints the format and a confirmation of XLSX status to the console, and catches exceptions such as password protection or corruption.
+// The example demonstrates loading an unencrypted Excel file (input.xlsx) with Aspose.Cells' Workbook class, retrieving the Workbook.FileFormat property to identify the workbook's format, and writing a confirmation message to the console indicating either the detected format or that the format could not be determined.
 class Program
 {
     static void Main()
     {
-        // Path to the workbook file (replace with your actual file path)
+        // Path to the workbook file (unencrypted)
         string filePath = "input.xlsx";
 
-        // Prevent FileNotFoundException by checking file existence first
-        if (!File.Exists(filePath))
-        {
-            Console.WriteLine($"File not found: {filePath}");
-            return;
-        }
+        // Load the workbook
+        Workbook workbook = new Workbook(filePath);
 
-        try
-        {
-            // Load the workbook (unencrypted). If the file is password‑protected,
-            // Aspose.Cells will throw an exception which we catch below.
-            Workbook workbook = new Workbook(filePath);
+        // Verify the workbook format
+        FileFormatType format = workbook.FileFormat;
 
-            // Get and display the detected file format
-            FileFormatType format = workbook.FileFormat;
+        // Log confirmation to the console
+        if (format != FileFormatType.Unknown)
+        {
             Console.WriteLine($"Workbook loaded successfully. Detected format: {format}");
-
-            // Optional check for a specific format
-            if (format == FileFormatType.Xlsx)
-            {
-                Console.WriteLine("The workbook is in the expected XLSX format.");
-            }
-            else
-            {
-                Console.WriteLine("The workbook is not in XLSX format.");
-            }
         }
-        catch (Exception ex)
+        else
         {
-            // Handle errors such as password‑protected files or corrupted data
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
+            Console.WriteLine("Unable to determine the workbook format.");
         }
     }
 }

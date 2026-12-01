@@ -1,35 +1,34 @@
-// Title: How to determine if a worksheet is a dialog sheet using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that loads an Excel workbook with Aspose.Cells and returns true if the first worksheet’s Type equals SheetType.Dialog. | Show how to use the Worksheet.Type property and SheetType enumeration to verify a dialog sheet in Aspose.Cells. | Create a console program that prints the dialog‑sheet status of a specified worksheet in an .xlsx file using Aspose.Cells.
-// Common Searches: aspocells c# check if worksheet is a dialog sheet | how to use SheetType.Dialog to identify dialog sheets in Excel files | determine worksheet type dialog Aspose.Cells .NET example | C# program to read Excel and detect dialog sheet with Aspose | isdialogsheet property Aspose.Cells usage tutorial
-// Tags: dialog sheet detection Aspose.Cells | worksheet type check SheetType.Dialog C# | use Worksheet.Type property Aspose.Cells | identify dialog sheet in .xlsx with Aspose | console app worksheet dialog status Aspose.Cells
+// Title: Determine if an Excel worksheet is a dialog sheet (IsDialogSheet) with Aspose.Cells for .NET in C#
+// Common Searches: C# Aspose.Cells how to check if a worksheet is a dialog sheet | using Aspose.Cells SheetType.Dialog to identify dialog sheets in Excel | Aspose.Cells .NET example for detecting dialog sheet type | code sample to verify worksheet IsDialogSheet property with Aspose.Cells | load workbook and test for dialog sheet using Aspose.Cells C#
+// Tags: Aspose.Cells dialog sheet detection C# | SheetType.Dialog usage Aspose.Cells | check worksheet type Aspose.Cells .NET | identify dialog sheet Excel Aspose.Cells | load workbook inspect sheet type C#
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// Loads an Excel workbook with Aspose.Cells, accesses a worksheet, checks if its Type equals SheetType.Dialog, and outputs the result to the console.
+// The example loads an Excel workbook with Aspose.Cells, accesses a worksheet, and determines whether it is a dialog sheet by comparing its Type to SheetType.Dialog (equivalent to the IsDialogSheet property). The result is printed to the console, with error handling for missing files or other exceptions.
 class Program
 {
     static void Main()
     {
         const string inputPath = "input.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
-
         try
         {
-            // Load the existing workbook
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                return;
+            }
+
+            // Load the workbook from the specified file
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet (by index or name)
-            Worksheet sheet = workbook.Worksheets[0]; // or workbook.Worksheets["Sheet1"]
+            // Get the first worksheet (or any worksheet you need to check)
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Determine if the worksheet is a dialog sheet using the SheetType enumeration
+            // Determine whether the worksheet is a dialog sheet using its SheetType
             bool isDialogSheet = sheet.Type == SheetType.Dialog;
 
             // Output the result
@@ -37,7 +36,7 @@ class Program
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors gracefully
+            // Catch any unexpected errors and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

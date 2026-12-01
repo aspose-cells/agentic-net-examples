@@ -1,68 +1,125 @@
-// Title: Create a named range with a SUMIFS formula to aggregate monthly sales in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# example to sum sales for a specific month using SUMIFS and a named range | C# code for dynamic month and year inputs to calculate monthly sales totals with Aspose.Cells | How to reference a SUMIFS result from another worksheet in an Aspose.Cells workbook | Generate a monthly sales report workbook with random data using Aspose.Cells for .NET | Using DATE and EOMONTH functions in an Aspose.Cells SUMIFS formula for monthly aggregation
-// Tags: Aspose.Cells SUMIFS monthly aggregation | named range formula Aspose.Cells C# | dynamic month year parameters Excel Aspose.Cells | C# generate random sales data Aspose.Cells | Excel report sheet reference Aspose.Cells
+// Title: Generate a monthly sales summary workbook with named ranges and SUMIFS using Aspose.Cells in C#
+// Common Searches: how to define named ranges and use SUMIFS in Aspose.Cells C# example | C# code to create a sales summary Excel file with SUMIFS and named ranges | Aspose.Cells programmatically calculate monthly sales per region using SUMIFS | sample C# project for aggregating sales data with SUMIFS in Excel via Aspose.Cells | create dynamic reporting workbook with named ranges in Aspose.Cells .NET
+// Tags: Aspose.Cells range definition C# | conditional sum formula generation Aspose.Cells | monthly sales aggregation Excel C# | automated reporting workbook generation .NET | programmatic Excel formula calculation Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
-// The sample creates a new workbook, adds a 'Data' sheet with 90 days of random sales figures, and places month and year input cells. It defines a SUMIFS formula that uses DATE and EOMONTH to sum sales for the specified month, assigns the formula to a named range, and displays the result on a separate 'Report' sheet. Finally, the workbook is saved as MonthlySalesReport.xlsx.
-class MonthlySalesReport
+namespace AsposeCellsNamedRangeSumifsDemo
 {
-    static void Main()
+    // The example creates a new workbook, adds a "SalesData" sheet with month, region, and sales columns, defines three named ranges (SalesRange, MonthRange, RegionRange) that point to the respective data columns, and builds a "Summary" sheet. It iterates over each month and region, inserts a SUMIFS formula that references the named ranges to compute total sales per month‑region pair, calculates all formulas, prints the results to the console, and saves the file as MonthlySalesSummary.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
+            // Initialize a new workbook
             Workbook workbook = new Workbook();
 
-            // Access the first worksheet and name it "Data"
+            // -------------------------------------------------
+            // 1. Prepare raw sales data on the first worksheet
+            // -------------------------------------------------
             Worksheet dataSheet = workbook.Worksheets[0];
-            dataSheet.Name = "Data";
+            dataSheet.Name = "SalesData";
 
-            // Add headers for Date and Sales columns
-            dataSheet.Cells["A1"].PutValue("Date");
-            dataSheet.Cells["B1"].PutValue("Sales");
+            // Header row
+            dataSheet.Cells["A1"].PutValue("Month");
+            dataSheet.Cells["B1"].PutValue("Region");
+            dataSheet.Cells["C1"].PutValue("Sales");
 
-            // Generate sample sales data (90 days)
-            DateTime startDate = new DateTime(2023, 1, 1);
-            Random rnd = new Random();
-            for (int i = 0; i < 90; i++)
+            // Sample data (Month, Region, Sales)
+            string[,] rawData = new string[,]
             {
-                dataSheet.Cells[i + 1, 0].PutValue(startDate.AddDays(i));          // Date
-                dataSheet.Cells[i + 1, 1].PutValue(rnd.Next(100, 1000));          // Sales
+                { "Jan", "North", "1200" },
+                { "Jan", "South", "850" },
+                { "Feb", "North", "1500" },
+                { "Feb", "South", "950" },
+                { "Mar", "North", "1700" },
+                { "Mar", "South", "1100" },
+                { "Apr", "North", "1600" },
+                { "Apr", "South", "1200" }
+            };
+
+            int rows = rawData.GetLength(0);
+            for (int i = 0; i < rows; i++)
+            {
+                int excelRow = i + 2; // Data starts at row 2
+                dataSheet.Cells[$"A{excelRow}"].PutValue(rawData[i, 0]);
+                dataSheet.Cells[$"B{excelRow}"].PutValue(rawData[i, 1]);
+                dataSheet.Cells[$"C{excelRow}"].PutValue(double.Parse(rawData[i, 2]));
             }
 
-            // Input cells for month and year (used by the SUMIFS formula)
-            dataSheet.Cells["C1"].PutValue("Month");
-            dataSheet.Cells["C2"].PutValue(2); // February
-            dataSheet.Cells["D1"].PutValue("Year");
-            dataSheet.Cells["D2"].PutValue(2023); // 2023
+            // -------------------------------------------------
+            // 2. Define named ranges for each column
+            // -------------------------------------------------
+            // The range addresses are absolute (e.g., =SalesData!$A$2:$A$9)
+            int lastDataRow = rows + 1; // because header occupies row 1
 
-            // Define the SUMIFS formula for monthly aggregation
-            string sumIfsFormula =
-                "=SUMIFS(Data!$B:$B, " +
-                "Data!$A:$A, \">=\"&DATE(Data!$D$2,Data!$C$2,1), " +
-                "Data!$A:$A, \"<=\"&EOMONTH(DATE(Data!$D$2,Data!$C$2,1),0))";
+            // Sales column range
+            int salesNameIdx = workbook.Worksheets.Names.Add("SalesRange");
+            Name salesName = workbook.Worksheets.Names[salesNameIdx];
+            salesName.RefersTo = $"=SalesData!$C$2:$C${lastDataRow}";
 
-            // Place the formula in cell E2 and label it
-            dataSheet.Cells["E1"].PutValue("Monthly Sales");
-            dataSheet.Cells["E2"].Formula = sumIfsFormula;
+            // Month column range
+            int monthNameIdx = workbook.Worksheets.Names.Add("MonthRange");
+            Name monthName = workbook.Worksheets.Names[monthNameIdx];
+            monthName.RefersTo = $"=SalesData!$A$2:$A${lastDataRow}";
 
-            // Create a report sheet to display the aggregated result
-            Worksheet reportSheet = workbook.Worksheets[workbook.Worksheets.Add()];
-            reportSheet.Name = "Report";
-            reportSheet.Cells["A1"].PutValue("Aggregated Monthly Sales:");
-            // Reference the result directly from Data!E2
-            reportSheet.Cells["B1"].Formula = "=Data!E2";
+            // Region column range
+            int regionNameIdx = workbook.Worksheets.Names.Add("RegionRange");
+            Name regionName = workbook.Worksheets.Names[regionNameIdx];
+            regionName.RefersTo = $"=SalesData!$B$2:$B${lastDataRow}";
 
-            // Save the workbook
-            string outputPath = "MonthlySalesReport.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // -------------------------------------------------
+            // 3. Create a summary sheet that uses SUMIFS
+            // -------------------------------------------------
+            Worksheet summarySheet = workbook.Worksheets.Add("Summary");
+            summarySheet.Cells["A1"].PutValue("Month");
+            summarySheet.Cells["B1"].PutValue("Region");
+            summarySheet.Cells["C1"].PutValue("Total Sales (SUMIFS)");
+
+            // Define the months and regions we want to report
+            string[] months = { "Jan", "Feb", "Mar", "Apr" };
+            string[] regions = { "North", "South" };
+
+            int startRow = 2;
+            foreach (string month in months)
+            {
+                foreach (string region in regions)
+                {
+                    int currentRow = startRow++;
+                    summarySheet.Cells[$"A{currentRow}"].PutValue(month);
+                    summarySheet.Cells[$"B{currentRow}"].PutValue(region);
+
+                    // Build the SUMIFS formula using the named ranges
+                    // =SUMIFS(SalesRange, MonthRange, "Jan", RegionRange, "North")
+                    string formula = $"=SUMIFS(SalesRange, MonthRange, \"{month}\", RegionRange, \"{region}\")";
+                    summarySheet.Cells[$"C{currentRow}"].Formula = formula;
+                }
+            }
+
+            // -------------------------------------------------
+            // 4. Calculate all formulas
+            // -------------------------------------------------
+            workbook.CalculateFormula();
+
+            // -------------------------------------------------
+            // 5. Output results to console for verification
+            // -------------------------------------------------
+            Console.WriteLine("Monthly Sales Summary (using SUMIFS and named ranges):");
+            for (int r = 2; r < startRow; r++)
+            {
+                string month = summarySheet.Cells[$"A{r}"].StringValue;
+                string region = summarySheet.Cells[$"B{r}"].StringValue;
+                double total = summarySheet.Cells[$"C{r}"].DoubleValue;
+                Console.WriteLine($"{month} - {region}: {total}");
+            }
+
+            // -------------------------------------------------
+            // 6. Save the workbook to a file
+            // -------------------------------------------------
+            string outputPath = "MonthlySalesSummary.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"\nWorkbook saved to '{outputPath}'.");
         }
     }
 }

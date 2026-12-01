@@ -1,110 +1,100 @@
-// Title: Apply a yellow bold highlight to Excel cells mapped to the /Customer/Name XML element using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an Excel workbook, uses Aspose.Cells to locate cells mapped to the '/Customer/Name' XML path, creates a yellow solid background with bold font style, and applies it to those cells. | Write a C# snippet that accesses the XmlMaps collection via reflection in Aspose.Cells, retrieves the CellArea array for a specific XML element, and sets a custom style on each cell in the area.
-// Common Searches: how to use Aspose.Cells to style cells mapped to an XML element in C# | apply background color to XML mapped cells in an Excel file using Aspose.Cells | retrieve cell areas for /Customer/Name XML map with Aspose.Cells .NET | highlight customer name fields in Excel via XML map using Aspose.Cells | C# reflection to access XmlMaps collection in Aspose.Cells
-// Tags: apply style to XML mapped cells Aspose.Cells | highlight customer name cells Excel Aspose.Cells | retrieve mapped cell areas XmlMap C# | reflection access XmlMaps Aspose.Cells | custom yellow background style Aspose.Cells
+// Title: Apply a custom highlight style to cells mapped from the /Customer/Name XML element using Aspose.Cells for .NET (C#)
+// Common Searches: how to highlight customer name cells when importing XML with Aspose.Cells C# | Aspose.Cells apply background color and bold font to cells mapped from an XML element | C# code to style specific Excel cells based on XML mapping using Aspose.Cells | set custom cell style for /Customer/Name nodes in an Excel workbook with Aspose.Cells | auto fit columns after styling XML‑mapped cells in Aspose.Cells .NET
+// Tags: custom style for XML‑mapped cells Aspose.Cells | highlighting cells from /Customer/Name element | auto‑fit worksheet columns Aspose.Cells | Excel workbook cell formatting C# Aspose.Cells | XML to Excel data import with cell styling Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.Drawing;
 using System.IO;
-using System.Reflection;
+using System.Xml;
+using Aspose.Cells;
+using System.Drawing;
 
-// The example loads an Excel workbook, uses reflection to obtain its XmlMaps collection, fetches the cell areas mapped to the '/Customer/Name' XML element, creates a yellow solid background with bold font style, applies this style to each mapped cell, and saves the updated workbook.
-class Program
+namespace ApplyCustomStyleToCustomerNames
 {
-    static void Main()
+    // The example loads a customers.xml file, creates a new workbook, defines a light‑yellow background with bold dark‑blue font style, writes a header row, iterates through each <Customer> element, writes the ID and Name into columns A and B, applies the custom highlight style to each Name cell, auto‑fits the columns, and saves the workbook as CustomerNames.xlsx.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+            // Paths for input XML and output Excel file
+            const string xmlFilePath = "customers.xml";
+            const string outputExcelPath = "CustomerNames.xlsx";
 
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Attempt to access XML maps via reflection (compatible with all Aspose.Cells versions)
-            PropertyInfo xmlMapsProp = workbook.GetType().GetProperty("XmlMaps");
-            if (xmlMapsProp != null)
+            // Verify that the XML file exists
+            if (!File.Exists(xmlFilePath))
             {
-                object xmlMapsObj = xmlMapsProp.GetValue(workbook);
-                if (xmlMapsObj != null)
+                Console.WriteLine($"Error: XML file not found at path '{xmlFilePath}'.");
+                return;
+            }
+
+            try
+            {
+                // Load the XML document
+                XmlDocument xmlDoc = new XmlDocument();
+                xmlDoc.Load(xmlFilePath);
+
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
+
+                // Create a custom style for highlighting customer names
+                Style highlightStyle = workbook.CreateStyle();
+                highlightStyle.ForegroundColor = Color.LightYellow;
+                highlightStyle.Pattern = BackgroundType.Solid;
+                highlightStyle.Font.IsBold = true;
+                highlightStyle.Font.Color = Color.DarkBlue;
+
+                // Optional: write a header
+                cells["A1"].PutValue("Customer ID");
+                cells["B1"].PutValue("Customer Name");
+                // Apply a simple header style
+                Style headerStyle = workbook.CreateStyle();
+                headerStyle.Font.IsBold = true;
+                headerStyle.ForegroundColor = Color.LightGray;
+                headerStyle.Pattern = BackgroundType.Solid;
+                cells["A1"].SetStyle(headerStyle);
+                cells["B1"].SetStyle(headerStyle);
+
+                // Iterate over each /Customer element
+                XmlNodeList customerNodes = xmlDoc.SelectNodes("/Customers/Customer");
+                if (customerNodes == null)
                 {
-                    // Get the Count property of the XmlMapCollection
-                    PropertyInfo countProp = xmlMapsObj.GetType().GetProperty("Count");
-                    int mapCount = countProp != null ? (int)countProp.GetValue(xmlMapsObj) : 0;
-
-                    if (mapCount > 0)
-                    {
-                        // Retrieve the first XmlMap (indexer property "Item")
-                        PropertyInfo itemProp = xmlMapsObj.GetType().GetProperty("Item");
-                        object xmlMapObj = itemProp?.GetValue(xmlMapsObj, new object[] { 0 });
-
-                        if (xmlMapObj != null)
-                        {
-                            dynamic xmlMap = xmlMapObj; // Use dynamic to call members
-
-                            // Retrieve all cell areas mapped to the specified XML element
-                            CellArea[] mappedAreas = xmlMap.GetMappedCells("/Customer/Name");
-
-                            // Get the worksheet associated with this XML map
-                            Worksheet sheet = xmlMap.Worksheet;
-
-                            // Create a style to highlight the mapped cells
-                            Style highlightStyle = workbook.CreateStyle();
-                            highlightStyle.ForegroundColor = Color.Yellow;          // Background color
-                            highlightStyle.Pattern = BackgroundType.Solid;          // Apply solid fill
-                            highlightStyle.Font.IsBold = true;                      // Bold font
-
-                            // Apply the style to each cell within the mapped areas
-                            foreach (CellArea area in mappedAreas)
-                            {
-                                for (int row = area.StartRow; row <= area.EndRow; row++)
-                                {
-                                    for (int col = area.StartColumn; col <= area.EndColumn; col++)
-                                    {
-                                        Cell cell = sheet.Cells[row, col];
-                                        cell.SetStyle(highlightStyle);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    else
-                    {
-                        Console.WriteLine("No XML maps found in the workbook.");
-                    }
+                    Console.WriteLine("No <Customer> elements found in the XML.");
+                    return;
                 }
-                else
+
+                int currentRow = 2; // Start after header
+                foreach (XmlNode customerNode in customerNodes)
                 {
-                    Console.WriteLine("Workbook does not contain XML maps.");
+                    // Extract ID (if present) and Name
+                    string id = customerNode.SelectSingleNode("ID")?.InnerText ?? string.Empty;
+                    string name = customerNode.SelectSingleNode("Name")?.InnerText ?? string.Empty;
+
+                    // Write ID and Name to the worksheet
+                    cells[$"A{currentRow}"].PutValue(id);
+                    Cell nameCell = cells[$"B{currentRow}"];
+                    nameCell.PutValue(name);
+
+                    // Apply the custom highlight style to the Name cell
+                    nameCell.SetStyle(highlightStyle);
+
+                    currentRow++;
                 }
-            }
-            else
-            {
-                Console.WriteLine("The loaded Aspose.Cells version does not support XML maps.");
-            }
 
-            // Ensure the output directory exists (if a directory part is present)
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+                // Auto-fit columns for better appearance
+                worksheet.AutoFitColumn(0);
+                worksheet.AutoFitColumn(1);
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Save the workbook
+                workbook.Save(outputExcelPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputExcelPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

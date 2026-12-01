@@ -1,30 +1,26 @@
-// Title: Save an Aspose.Cells workbook as UTF-8 encoded HTML in C#
-// AI Prompts: Write C# code that creates a Workbook, configures HtmlSaveOptions.Encoding to UTF8, and saves the workbook as an HTML file. | Show how to use Aspose.Cells HtmlSaveOptions to generate UTF-8 HTML output from a spreadsheet in a .NET application.
-// Common Searches: Aspose.Cells export workbook to HTML with UTF-8 encoding C# example | how to set HtmlSaveOptions.Encoding to UTF8 in Aspose.Cells .NET | C# generate UTF-8 HTML from Excel using Aspose.Cells HtmlSaveOptions | save Excel file as UTF-8 HTML using Aspose.Cells library
-// Tags: Aspose.Cells HtmlSaveOptions UTF-8 encoding | export workbook to HTML C# Aspose.Cells | set HTML encoding Aspose.Cells .NET | save Excel as UTF-8 HTML using Aspose
+// Title: Export an Excel workbook to UTF-8 encoded HTML with Aspose.Cells for .NET (C#)
+// Common Searches: how to export Excel to UTF-8 HTML using Aspose.Cells in C# | Aspose.Cells C# set HtmlSaveOptions.Encoding to UTF8 | save workbook as HTML with UTF-8 encoding Aspose.Cells .NET | generate UTF-8 HTML file from Excel workbook using Aspose.Cells API | C# code sample for saving workbook as UTF-8 HTML with Aspose.Cells
+// Tags: HtmlSaveOptions UTF-8 configuration Aspose.Cells | Excel to HTML conversion .NET Aspose.Cells | specify output encoding for HTML export Aspose.Cells | workbook HTML export with UTF-8 charset | C# Aspose.Cells HTML save options example
 
-using System;
 using System.Text;
 using Aspose.Cells;
 
-// The sample creates a Workbook, adds sample data, configures HtmlSaveOptions with Encoding = Encoding.UTF8, and saves the workbook as a UTF-8 encoded HTML file (output.html) using Aspose.Cells in C#.
-class HtmlExportExample
+// The example creates a Workbook, writes values to cells, configures HtmlSaveOptions.Encoding to UTF-8, and saves the workbook as an HTML file named output.html.
+class Program
 {
     static void Main()
     {
         // Create a new workbook (or load an existing one)
-        Workbook workbook = new Workbook(); // creates a blank workbook
-        // Optionally, you can load an existing workbook:
-        // Workbook workbook = new Workbook("input.xlsx");
+        Workbook workbook = new Workbook();
 
-        // Add some data to the first worksheet for demonstration
+        // Example: add some data to the first worksheet
         Worksheet sheet = workbook.Worksheets[0];
-        sheet.Cells["A1"].PutValue("Hello, Aspose.Cells!");
-        sheet.Cells["A2"].PutValue(DateTime.Now);
+        sheet.Cells["A1"].PutValue("Hello");
+        sheet.Cells["B1"].PutValue("World");
 
         // Configure HTML save options with UTF-8 encoding
         HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
-        htmlOptions.Encoding = Encoding.UTF8; // set UTF-8 encoding
+        htmlOptions.Encoding = Encoding.UTF8; // Set UTF-8 encoding
 
         // Save the workbook as an HTML file using the specified options
         workbook.Save("output.html", htmlOptions);

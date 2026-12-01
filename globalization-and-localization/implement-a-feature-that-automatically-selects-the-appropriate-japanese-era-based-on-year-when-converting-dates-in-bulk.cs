@@ -1,110 +1,119 @@
-// Title: Bulk convert Excel DateTime cells to Japanese era strings using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells bulk replace DateTime cells with Japanese era format | How to automatically select Japanese era based on year when converting Excel dates | Iterate through Excel worksheet cells and format dates as Meiji, Taisho, Showa, Heisei, Reiwa using Aspose.Cells | Convert Excel dates to Japanese calendar strings in a .NET application | Aspose.Cells example for Japanese era localization of Excel dates
-// Tags: bulk japanese era conversion aspocells | excel datetime to japanese calendar c# | aspocells date formatting japanese era | iterate worksheet cells replace datetime with era | japanese era localization aspocells
+// Title: Automatically convert Gregorian dates to Japanese era format across all cells in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# iterate through workbook cells and replace dates with Japanese era | How to map Gregorian dates to Reiwa, Heisei, Showa eras in an Excel file using .NET | Bulk update Excel date cells to Japanese era strings with Aspose.Cells library | C# code to detect DateTime cells and format them as Japanese era in .xlsx | Convert Excel dates to Japanese calendar automatically based on year using Aspose.Cells
+// Tags: Aspose.Cells bulk date conversion to Japanese era | Excel workbook Japanese calendar formatting C# | iterate cells replace DateTime with era string Aspose.Cells | Japanese era selection by year .NET | range-based date processing in Excel using Aspose.Cells
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an Excel workbook, scans every used cell, detects DateTime values, determines the correct Japanese era (Meiji, Taisho, Showa, Heisei, Reiwa) based on the year, replaces the original date with a formatted era string, and saves the updated workbook.
-class Program
+namespace JapaneseEraDateConverter
 {
-    static void Main()
+    // Alias to avoid ambiguity with System.Range
+    using AsposeRange = Aspose.Cells.Range;
+
+    // The program loads an Excel workbook, iterates through every worksheet and each cell in the used range, detects cells containing DateTime values, determines the appropriate Japanese era (Meiji, Taisho, Showa, Heisei, Reiwa) based on the date, formats the date as "Era Year-Month-Day" (using "Gannen" for the first year), replaces the original value with this string, and saves the modified workbook to a new file.
+    class Program
     {
-        try
+        // Mapping of Japanese eras with their start dates (inclusive)
+        private static readonly List<JapaneseEra> Eras = new List<JapaneseEra>
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            new JapaneseEra("Reiwa", new DateTime(2019, 5, 1)),
+            new JapaneseEra("Heisei", new DateTime(1989, 1, 8)),
+            new JapaneseEra("Showa", new DateTime(1926, 12, 25)),
+            new JapaneseEra("Taisho", new DateTime(1912, 7, 30)),
+            new JapaneseEra("Meiji", new DateTime(1868, 9, 8))
+        };
 
-            // Ensure the input file exists before loading
-            if (!File.Exists(inputPath))
+        static void Main(string[] args)
+        {
+            const string inputPath = "InputDates.xlsx";
+            const string outputPath = "OutputDates_JapaneseEra.xlsx";
+
+            try
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
-            }
-
-            // Load the workbook (lifecycle rule: load)
-            Workbook workbook = new Workbook(inputPath);
-
-            // Process the first worksheet (adjust as needed)
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
-
-            // Determine the used range
-            int maxRow = cells.MaxDataRow;
-            int maxCol = cells.MaxDataColumn;
-
-            // Iterate through all used cells
-            for (int row = 0; row <= maxRow; row++)
-            {
-                for (int col = 0; col <= maxCol; col++)
+                // Verify that the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
                 {
-                    Cell cell = cells[row, col];
+                    Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
+                    return;
+                }
 
-                    // Check if the cell contains a DateTime value
-                    if (cell.Type == CellValueType.IsDateTime)
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    Cells cells = sheet.Cells;
+                    // MaxDisplayRange returns a Range object (aliased as AsposeRange)
+                    AsposeRange usedRange = cells.MaxDisplayRange;
+
+                    // Determine the bounds of the used range
+                    int startRow = usedRange.FirstRow;
+                    int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
+                    int startCol = usedRange.FirstColumn;
+                    int endCol = usedRange.FirstColumn + usedRange.ColumnCount - 1;
+
+                    // Loop through each cell in the used range
+                    for (int row = startRow; row <= endRow; row++)
                     {
-                        DateTime dt = cell.DateTimeValue; // Correct property for Aspose.Cells
+                        for (int col = startCol; col <= endCol; col++)
+                        {
+                            Cell cell = cells[row, col];
 
-                        // Convert the date to the appropriate Japanese era string
-                        string eraDate = ConvertToJapaneseEra(dt);
-
-                        // Replace the cell value with the era formatted string
-                        cell.PutValue(eraDate);
+                            // Process only cells that contain a DateTime value
+                            if (cell.Type == CellValueType.IsDateTime)
+                            {
+                                DateTime originalDate = cell.DateTimeValue;
+                                string eraString = ConvertToJapaneseEra(originalDate);
+                                // Replace the cell value with the formatted era string
+                                cell.PutValue(eraString);
+                            }
+                        }
                     }
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to: {Path.GetFullPath(outputPath)}");
+            }
+            catch (Exception ex)
+            {
+                // Catch any unexpected exceptions and display a friendly message
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
+        }
+
+        // Converts a Gregorian date to a Japanese era string (e.g., "Reiwa 3-04-15")
+        private static string ConvertToJapaneseEra(DateTime date)
+        {
+            foreach (var era in Eras)
+            {
+                if (date >= era.StartDate)
+                {
+                    int eraYear = date.Year - era.StartDate.Year + 1;
+                    // For the first year of an era, Japanese often use "Gannen" instead of "1"
+                    string yearPart = eraYear == 1 ? "Gannen" : eraYear.ToString();
+                    return $"{era.Name} {yearPart}-{date.Month:D2}-{date.Day:D2}";
                 }
             }
 
-            // Save the modified workbook (lifecycle rule: save)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            // If the date is before Meiji era, return the original Gregorian representation
+            return date.ToString("yyyy-MM-dd");
         }
-        catch (Exception ex)
-        {
-            // Log unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
 
-    // Returns a formatted string with the correct Japanese era based on the year
-    static string ConvertToJapaneseEra(DateTime dt)
-    {
-        // Era boundaries (inclusive start year)
-        // Meiji:   1868‑1912
-        // Taisho:  1912‑1926
-        // Showa:   1926‑1989
-        // Heisei:  1989‑2019
-        // Reiwa:   2019‑present
+        // Simple struct to hold era information
+        private struct JapaneseEra
+        {
+            public string Name { get; }
+            public DateTime StartDate { get; }
 
-        if (dt.Year >= 2019) // Reiwa
-        {
-            int eraYear = dt.Year - 2018; // Reiwa 1 started in 2019
-            return $"Reiwa {eraYear}年{dt.Month}月{dt.Day}日";
-        }
-        else if (dt.Year >= 1989) // Heisei
-        {
-            int eraYear = dt.Year - 1988;
-            return $"Heisei {eraYear}年{dt.Month}月{dt.Day}日";
-        }
-        else if (dt.Year >= 1926) // Showa
-        {
-            int eraYear = dt.Year - 1925;
-            return $"Showa {eraYear}年{dt.Month}月{dt.Day}日";
-        }
-        else if (dt.Year >= 1912) // Taisho
-        {
-            int eraYear = dt.Year - 1911;
-            return $"Taisho {eraYear}年{dt.Month}月{dt.Day}日";
-        }
-        else if (dt.Year >= 1868) // Meiji
-        {
-            int eraYear = dt.Year - 1867;
-            return $"Meiji {eraYear}年{dt.Month}月{dt.Day}日";
-        }
-        else
-        {
-            // Dates before Meiji are returned in a standard format
-            return dt.ToString("yyyy/MM/dd");
+            public JapaneseEra(string name, DateTime startDate)
+            {
+                Name = name;
+                StartDate = startDate;
+            }
         }
     }
 }

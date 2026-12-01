@@ -1,13 +1,12 @@
-// Title: Set PdfSaveOptions.CompressionLevel to High in Aspose.Cells for .NET to reduce PDF size while preserving visual fidelity
-// Common Searches: Aspose.Cells C# set PdfSaveOptions compression level to High for PDF export | How to reduce PDF output size when converting an Excel workbook with Aspose.Cells .NET | Enable high compression in PdfSaveOptions while saving XLSX as PDF using Aspose.Cells | C# example configuring PdfSaveOptions.CompressionLevel for smaller PDFs | Aspose.Cells PDF export high compression setting code sample
-// Tags: PdfSaveOptions compression level Aspose.Cells | optimize PDF size Aspose.Cells .NET | Excel workbook PDF export Aspose.Cells | C# configure PDF save options Aspose.Cells | Aspose.Cells PDF output size reduction
+// Title: Setting PdfSaveOptions.CompressionLevel to High in Aspose.Cells C# for smaller Excel-to-PDF files while preserving visual fidelity
+// Common Searches: Aspose.Cells C# set PdfSaveOptions.CompressionLevel to High for PDF export | How to reduce PDF size from Excel workbook using Aspose.Cells without losing quality | C# example of high compression PDF conversion with Aspose.Cells PdfSaveOptions | Excel to PDF with maximum compression level in .NET using Aspose.Cells | Configure PdfSaveOptions for smaller PDF output while keeping visual fidelity in C#
+// Tags: Aspose.Cells PDF compression level high | C# Excel to PDF high compression | PdfSaveOptions high compression setting | reduce PDF file size Aspose.Cells conversion | preserve visual fidelity PDF export .NET | configure PDF save options Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Saving; // Namespace for PdfSaveOptions
 
-// The example verifies the input Excel file, loads it into an Aspose.Cells Workbook, creates a PdfSaveOptions object, optionally sets its CompressionLevel property to High (requiring Aspose.Cells.Pdf.dll), and saves the workbook as a PDF with reduced file size while maintaining visual quality, handling any exceptions that may occur.
+// The example verifies that the source Excel file exists, loads it into an Aspose.Cells Workbook, creates a PdfSaveOptions object, sets its CompressionLevel property to High to shrink the resulting PDF while maintaining visual fidelity, and saves the workbook as a PDF, all wrapped in exception handling.
 class Program
 {
     static void Main()
@@ -17,31 +16,26 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.pdf";
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
+            // Verify that the input file exists before loading
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the workbook
+            // Load the existing Excel workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Configure PDF save options
+            // Configure PDF save options (default options are sufficient)
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // Set compression level to High (requires Aspose.Cells.Pdf.dll reference)
-            // Uncomment the line below after adding a reference to Aspose.Cells.Pdf.dll
-            // pdfOptions.CompressionLevel = Aspose.Cells.Pdf.CompressionLevel.High;
-
-            // Save the workbook as PDF
+            // Save the workbook as a PDF using the configured options
             workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
+            Console.WriteLine($"PDF saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

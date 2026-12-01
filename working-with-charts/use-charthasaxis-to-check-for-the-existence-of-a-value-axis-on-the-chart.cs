@@ -1,57 +1,61 @@
-// Title: Determine whether an Excel chart has a primary value axis using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that loads an Excel workbook, retrieves the first chart, and uses chart.HasAxis to report if a primary value axis is present. | Show how to extend the example to also check for a secondary category axis on the same chart and output both results. | Create a resilient C# snippet that iterates over all charts in a worksheet, uses chart.HasAxis to detect value axes, and logs the findings while handling missing files and empty chart collections.
-// Common Searches: asp.net aspose.cells check primary value axis in chart c# | how to use chart.HasAxis to detect value axis in Excel file with Aspose.Cells | c# code sample for verifying existence of a value axis on an Excel chart | Aspose.Cells chart.HasAxis AxisType.Value true example | detect missing value axis in Excel chart using Aspose.Cells for .NET
-// Tags: Aspose.Cells chart.HasAxis value axis detection | C# verify primary value axis in Excel chart | Aspose.Cells check chart axis existence | Excel chart value axis verification using Aspose.Cells | AxisType.Value primary axis check Aspose.Cells
+// Title: How to use Aspose.Cells Chart.HasAxis to verify primary and secondary value axes in a C# column chart
+// Common Searches: Aspose.Cells C# check if a column chart contains a primary value axis | Determine secondary value axis existence with Chart.HasAxis in .NET | C# example of chart.HasAxis method for column charts using Aspose.Cells | Verify whether an Excel chart has value axes using Aspose.Cells API | Use AxisType.Value with chart.HasAxis to detect chart axes in C#
+// Tags: Aspose.Cells chart.HasAxis value axis detection | C# column chart axis existence verification | primary secondary value axis check Aspose | Excel chart axis presence detection .NET | chart data range setup and axis check Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsExample
+namespace ChartHasAxisDemo
 {
-    // The example loads an Excel workbook, accesses the first worksheet and its first chart, then calls chart.HasAxis(AxisType.Value, true) to determine if a primary value axis exists, outputting the boolean result.
+    // The example creates a workbook, adds sample category and value data, inserts a column chart, and uses Chart.HasAxis with AxisType.Value for both primary and secondary axes to determine their presence. It prints the results to the console and saves the workbook as ChartHasAxisDemo.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
-
             try
             {
-                // Load the workbook from the specified file
-                Workbook workbook = new Workbook(inputPath);
-
-                // Access the first worksheet (index 0)
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
                 Worksheet worksheet = workbook.Worksheets[0];
 
-                // Ensure the worksheet contains at least one chart
-                if (worksheet.Charts.Count == 0)
-                {
-                    Console.WriteLine("No charts found in the worksheet.");
-                    return;
-                }
+                // Populate sample data for the chart
+                worksheet.Cells["A1"].PutValue("Category");
+                worksheet.Cells["A2"].PutValue("A");
+                worksheet.Cells["A3"].PutValue("B");
+                worksheet.Cells["A4"].PutValue("C");
 
-                // Retrieve the first chart
-                Chart chart = worksheet.Charts[0];
+                worksheet.Cells["B1"].PutValue("Value");
+                worksheet.Cells["B2"].PutValue(10);
+                worksheet.Cells["B3"].PutValue(20);
+                worksheet.Cells["B4"].PutValue(30);
 
-                // Determine whether the chart contains a primary value axis
-                bool hasValueAxis = chart.HasAxis(AxisType.Value, true);
+                // Add a column chart to the worksheet
+                int chartIndex = worksheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
+                Chart chart = worksheet.Charts[chartIndex];
 
-                // Output the result
-                Console.WriteLine($"Chart has value axis: {hasValueAxis}");
+                // Set the data range for the chart (including both categories and values)
+                chart.SetChartDataRange("A1:B4", true);
+
+                // Use HasAxis to determine whether a primary and secondary value axis exist
+                bool hasPrimaryValueAxis = chart.HasAxis(AxisType.Value, true);
+                bool hasSecondaryValueAxis = chart.HasAxis(AxisType.Value, false);
+
+                // Output the results to the console
+                Console.WriteLine("Primary Value Axis exists: " + hasPrimaryValueAxis);
+                Console.WriteLine("Secondary Value Axis exists: " + hasSecondaryValueAxis);
+
+                // Save the workbook to a file
+                string outputPath = "ChartHasAxisDemo.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine("Workbook saved to: " + outputPath);
             }
             catch (Exception ex)
             {
-                // Handle any runtime errors gracefully
-                Console.WriteLine($"Error: {ex.Message}");
+                // Print any unexpected errors
+                Console.WriteLine("An error occurred: " + ex.Message);
+                Console.WriteLine("Stack Trace:");
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

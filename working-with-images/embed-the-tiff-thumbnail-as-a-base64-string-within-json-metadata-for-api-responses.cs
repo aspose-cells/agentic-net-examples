@@ -1,73 +1,120 @@
-// Title: Generate JSON metadata with a Base64‑encoded TIFF thumbnail of an Excel workbook using Aspose.Cells in C#
-// Common Searches: how to create a Base64 string of a TIFF thumbnail from an Excel file with Aspose.Cells C# | C# Aspose.Cells export workbook to TIFF and embed in JSON response | serialize Excel workbook thumbnail as Base64 in JSON for API using Aspose.Cells | Aspose.Cells generate TIFF image of workbook and convert to Base64 in .NET | return workbook thumbnail as Base64 in JSON from ASP.NET Core API
-// Tags: Aspose.Cells export workbook to TIFF | C# convert TIFF to Base64 | JSON metadata with embedded image | Excel workbook thumbnail generation | API response with Base64 encoded image
+// Title: Create a TIFF thumbnail of an Excel worksheet and embed it as a Base64 string in JSON using Aspose.Cells for .NET
+// Common Searches: how to generate a TIFF thumbnail from an Excel sheet with Aspose.Cells in C# | embed a base64 encoded TIFF image in JSON response using Aspose.Cells .NET | render the first worksheet to TIFF and include it in an API payload with Aspose.Cells | convert an Excel worksheet thumbnail to a Base64 string for a web API in C# | Aspose.Cells C# create JSON metadata that contains a sheet thumbnail
+// Tags: Aspose.Cells render worksheet to TIFF | C# convert TIFF to Base64 | JSON metadata with embedded image | SheetRender TIFF thumbnail .NET | ImageOrPrintOptions TIFF compression LZW | Aspose.Cells generate sheet thumbnail for API
 
 using System;
 using System.IO;
+using System.Text;
 using System.Text.Json;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing;
 
-// The WorkbookThumbnailJsonGenerator class loads an Excel workbook with Aspose.Cells, saves it as a TIFF image to a memory stream, converts the TIFF bytes to a Base64 string, and builds a formatted JSON object containing the file name, generation timestamp, thumbnail format, and the Base64‑encoded TIFF. Errors are caught and returned as a JSON error object.
-public class WorkbookThumbnailJsonGenerator
+namespace AsposeCellsThumbnailJson
 {
-    // Generates JSON metadata containing a base64‑encoded TIFF representation of the workbook.
-    public static string GenerateMetadata(string workbookPath, int thumbnailWidth = 200, int thumbnailHeight = 200)
+    // The example creates a workbook, populates it with sample data, and uses Aspose.Cells SheetRender with ImageOrPrintOptions to render the first worksheet to a TIFF image in memory. The TIFF bytes are then converted to a Base64 string, which is placed into a JSON object alongside metadata such as file name, sheet name, thumbnail format, generation timestamp, size, and the image options used. The JSON is written to the console and saved to a file, and the original workbook is saved as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Verify that the workbook file exists to avoid FileNotFoundException.
-            if (!File.Exists(workbookPath))
-                throw new FileNotFoundException($"Workbook file not found: {workbookPath}");
-
-            // Load the workbook from the specified file.
-            Workbook workbook = new Workbook(workbookPath);
-
-            // Save the workbook as a TIFF image to a memory stream.
-            // The thumbnail dimensions are not directly used here because Aspose.Cells
-            // renders the full sheet(s). If needed, further image processing can be added.
-            byte[] tiffBytes;
-            using (var ms = new MemoryStream())
+            try
             {
-                workbook.Save(ms, SaveFormat.Tiff);
-                tiffBytes = ms.ToArray();
+                // -----------------------------------------------------------------
+                // 1. Create a sample workbook (or load an existing one)
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "DemoSheet";
+
+                // Populate some sample data
+                sheet.Cells["A1"].PutValue("Product");
+                sheet.Cells["B1"].PutValue("Quantity");
+                sheet.Cells["A2"].PutValue("Apple");
+                sheet.Cells["B2"].PutValue(120);
+                sheet.Cells["A3"].PutValue("Banana");
+                sheet.Cells["B3"].PutValue(85);
+                sheet.Cells["A4"].PutValue("Cherry");
+                sheet.Cells["B4"].PutValue(60);
+
+                // -----------------------------------------------------------------
+                // 2. Render the first sheet to a TIFF thumbnail in memory
+                // -----------------------------------------------------------------
+                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+                {
+                    ImageType = ImageType.Tiff,
+                    HorizontalResolution = 96,
+                    VerticalResolution = 96,
+                    Transparent = true,
+                    TiffCompression = TiffCompression.CompressionLZW,
+                    TiffColorDepth = ColorDepth.Format24bpp
+                };
+
+                // SheetRender can render a specific sheet index; we use 0 for the first sheet
+                SheetRender renderer = new SheetRender(sheet, imgOptions);
+
+                using (MemoryStream tiffStream = new MemoryStream())
+                {
+                    // Render to the memory stream
+                    renderer.ToImage(0, tiffStream);
+
+                    // Ensure the stream is positioned at the beginning before reading
+                    tiffStream.Position = 0;
+
+                    // -----------------------------------------------------------------
+                    // 3. Convert the TIFF bytes to a Base64 string
+                    // -----------------------------------------------------------------
+                    byte[] tiffBytes = tiffStream.ToArray();
+                    string base64Thumbnail = Convert.ToBase64String(tiffBytes);
+
+                    // -----------------------------------------------------------------
+                    // 4. Build JSON metadata containing the Base64 thumbnail
+                    // -----------------------------------------------------------------
+                    var metadata = new
+                    {
+                        FileName = "DemoWorkbook.xlsx",
+                        SheetName = sheet.Name,
+                        ThumbnailFormat = "tiff",
+                        ThumbnailBase64 = base64Thumbnail,
+                        GeneratedOnUtc = DateTime.UtcNow.ToString("o"),
+                        ThumbnailSizeBytes = tiffBytes.Length,
+                        ImageOptions = new
+                        {
+                            imgOptions.ImageType,
+                            imgOptions.HorizontalResolution,
+                            imgOptions.VerticalResolution,
+                            imgOptions.Transparent,
+                            imgOptions.TiffCompression,
+                            imgOptions.TiffColorDepth
+                        }
+                    };
+
+                    // Serialize with indentation for readability
+                    string jsonOutput = JsonSerializer.Serialize(metadata, new JsonSerializerOptions
+                    {
+                        WriteIndented = true
+                    });
+
+                    // -----------------------------------------------------------------
+                    // 5. Output the JSON (to console and to a file)
+                    // -----------------------------------------------------------------
+                    Console.WriteLine("=== JSON Metadata with Embedded TIFF Thumbnail ===");
+                    Console.WriteLine(jsonOutput);
+
+                    string jsonFilePath = "WorkbookMetadata.json";
+                    File.WriteAllText(jsonFilePath, jsonOutput, Encoding.UTF8);
+                    Console.WriteLine($"\nJSON metadata written to: {Path.GetFullPath(jsonFilePath)}");
+                }
+
+                // Optional: Save the original workbook for reference
+                string workbookPath = "DemoWorkbook.xlsx";
+                workbook.Save(workbookPath, SaveFormat.Xlsx);
+                Console.WriteLine($"\nSample workbook saved to: {Path.GetFullPath(workbookPath)}");
             }
-
-            // Encode the TIFF byte array as a Base64 string.
-            string base64Tiff = Convert.ToBase64String(tiffBytes);
-
-            // Build a JSON object with the desired metadata.
-            var metadata = new
+            catch (Exception ex)
             {
-                FileName = Path.GetFileName(workbookPath),
-                GeneratedOn = DateTime.UtcNow,
-                ThumbnailFormat = "tiff",
-                ThumbnailBase64 = base64Tiff
-            };
-
-            // Serialize the metadata object to a JSON string.
-            return JsonSerializer.Serialize(metadata, new JsonSerializerOptions { WriteIndented = true });
+                Console.Error.WriteLine($"Error: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
-        catch (Exception ex)
-        {
-            // Return a JSON containing the error information.
-            var errorInfo = new
-            {
-                Error = ex.Message,
-                StackTrace = ex.StackTrace
-            };
-            return JsonSerializer.Serialize(errorInfo, new JsonSerializerOptions { WriteIndented = true });
-        }
-    }
-
-    // Example usage.
-    public static void Main()
-    {
-        string workbookPath = @"C:\Docs\Sample.xlsx";
-
-        // Generate JSON metadata with embedded TIFF representation.
-        string jsonMetadata = GenerateMetadata(workbookPath);
-
-        // Output the JSON (e.g., to console or API response).
-        Console.WriteLine(jsonMetadata);
     }
 }

@@ -1,34 +1,48 @@
-// Title: How to import a System.Collections.ArrayList into an Aspose.Cells worksheet starting at row 3 in C#
-// AI Prompts: Write C# code that uses Worksheet.Cells.ImportArrayList to place each element of an ArrayList into successive rows beginning at the third worksheet row. | Show an example of offsetting the import location to row index 2 and column index 0 when importing a list with Aspose.Cells. | Demonstrate saving the workbook after importing data from an ArrayList with a specific start row using Aspose.Cells for .NET.
-// Common Searches: Aspose.Cells C# import ArrayList starting at row 3 example | Worksheet.Cells.ImportArrayList offset row and column parameters | How to write a vertical list from ArrayList into Excel with Aspose.Cells | C# Aspose.Cells import collection into specific worksheet cell range
-// Tags: ImportArrayList row offset Aspose.Cells | vertical list import Aspose.Cells C# | Worksheet.Cells.ImportArrayList example | populate worksheet from ArrayList Aspose.Cells | start import at specific row Aspose.Cells
+// Title: Import an ArrayList into a worksheet at row 3 using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# import ArrayList into Excel starting at row 3 | How to use Worksheet.Cells.ImportArrayList to add data from a .NET ArrayList at a specific row | C# code to vertically import a collection into an Excel sheet with Aspose.Cells | Insert list of strings into the third row of an Excel workbook using Aspose.Cells | Aspose.Cells ImportArrayList method example with row offset in C#
+// Tags: ImportArrayList row offset Aspose.Cells | vertical collection import Excel C# | populate worksheet from ArrayList Aspose.Cells | start import at specific row Aspose.Cells | C# Aspose.Cells import data from .NET collection
 
-using Aspose.Cells;
+using System;
 using System.Collections;
+using System.IO;
+using Aspose.Cells;
 
-// Creates a new workbook, builds an ArrayList with a header and names, and uses Worksheet.Cells.ImportArrayList to insert the items vertically starting at row 3 (zero‑based index 2) in the first column, then saves the file as Result.xlsx.
+// The example creates a new Workbook, accesses the first worksheet, builds an ArrayList of strings, and uses worksheet.Cells.ImportArrayList to vertically insert the list beginning at row index 2 (the third row) column 0, then saves the workbook as Result.xlsx.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        try
+        {
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
 
-        // Prepare the ArrayList with data to import
-        ArrayList data = new ArrayList();
-        data.Add("Header");
-        data.Add("Alice");
-        data.Add("Bob");
-        data.Add("Charlie");
+            // Prepare an ArrayList with sample data
+            ArrayList data = new ArrayList
+            {
+                "Item 1",
+                "Item 2",
+                "Item 3",
+                "Item 4"
+            };
 
-        // Import the ArrayList starting at row 3 (zero‑based index 2), column 1 (index 0)
-        // Set isVertical = true to place each item in a new row
-        sheet.Cells.ImportArrayList(data, 2, 0, true);
+            // Import the ArrayList into the worksheet starting at row 3 (zero‑based index 2), column 0
+            // isVertical = true places each item in a new row (vertical import)
+            worksheet.Cells.ImportArrayList(data, 2, 0, true);
 
-        // Save the workbook to a file
-        workbook.Save("Result.xlsx");
+            // Define output file path
+            string outputPath = "Result.xlsx";
+
+            // Save the workbook to a file
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

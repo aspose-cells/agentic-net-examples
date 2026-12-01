@@ -1,12 +1,11 @@
-// Title: Export an Aspose.Cells workbook to HTML with a custom TableCssId using HtmlSaveOptions in C#
-// AI Prompts: Write C# code that creates a Workbook, sets HtmlSaveOptions.TableCssId to a custom value, and saves the file as HTML. | Show how to apply the same HtmlSaveOptions instance with a set TableCssId to several workbooks for batch HTML export. | Adapt the sample to load an existing Excel file, assign a custom TableCssId, and generate the HTML output.
-// Common Searches: Aspose.Cells C# how to set TableCssId in HtmlSaveOptions when saving to HTML | save Excel workbook as HTML with specific table id using Aspose.Cells .NET | pre‑configure HtmlSaveOptions for repeated HTML exports in Aspose.Cells | custom CSS identifier for HTML table generated from Excel with Aspose.Cells | example of Workbook.Save with HtmlSaveOptions.TableCssId in C#
-// Tags: Aspose.Cells HtmlSaveOptions TableCssId | C# export workbook to HTML with custom table id | preconfigured HtmlSaveOptions for batch HTML export | custom CSS id for generated HTML table Aspose.Cells | Excel to HTML conversion with table CSS identifier
+// Title: Save an Excel workbook as HTML with a custom TableCssId using Aspose.Cells for .NET (C# shortcut)
+// Common Searches: C# Aspose.Cells how to assign a TableCssId when exporting to HTML | using HtmlSaveOptions to set a custom table CSS id in Excel to HTML conversion | Aspose.Cells Save method with predefined HtmlSaveOptions for quick HTML export | export workbook to HTML with a specific table id in .NET | Aspose.Cells shortcut for SaveAsHtml with custom TableCssId
+// Tags: Aspose.Cells HtmlSaveOptions TableCssId | C# Excel to HTML conversion with custom table id | preconfigured SaveAsHtml shortcut Aspose.Cells | custom table CSS identifier for HTML export | Aspose.Cells HTML export options example
 
 using Aspose.Cells;
 using System;
 
-// // This program creates a new workbook, adds sample data to the first worksheet, configures HtmlSaveOptions with TableCssId set to "myCustomTable", and saves the workbook as an HTML file.
+// The example creates a Workbook, adds sample data, configures HtmlSaveOptions with TableCssId set to "myCustomTable", and saves the workbook as an HTML file using the pre‑configured options for a fast, reusable export.
 class Program
 {
     static void Main()
@@ -14,16 +13,16 @@ class Program
         // Create a new workbook (or load an existing one)
         Workbook workbook = new Workbook();
 
-        // Populate the first worksheet with sample data
+        // Example: add some data to the first worksheet
         Worksheet sheet = workbook.Worksheets[0];
-        sheet.Cells["A1"].PutValue("Hello");
-        sheet.Cells["B1"].PutValue("World");
+        sheet.Cells["A1"].PutValue("Header");
+        sheet.Cells["A2"].PutValue("Value");
 
-        // Configure HTML save options with a custom TableCssId
+        // Configure HtmlSaveOptions with a custom TableCssId
         HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
         htmlOptions.TableCssId = "myCustomTable";
 
         // Save the workbook as HTML using the pre‑configured options
-        workbook.Save("output.html", htmlOptions);
+        workbook.Save("ExportedWorkbook.html", htmlOptions);
     }
 }

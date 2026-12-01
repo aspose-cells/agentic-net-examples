@@ -1,72 +1,55 @@
-// Title: Determine whether an Excel slicer has any selected items with Aspose.Cells for .NET (C#)
-// Common Searches: how to find out if a slicer item is selected using Aspose.Cells in C# | c# Aspose.Cells check for selected slicer values in an Excel file | detect selected items in an Excel slicer with Aspose.Cells .NET API | using Aspose.Cells to verify slicer selection state in a workbook | C# code to test if an Excel slicer contains any checked items via Aspose.Cells
-// Tags: aspose.cells slicer selection detection c# | excel slicer item isselected property aspose.cells | c# retrieve sliceritems collection via reflection | aspose.cells workbook slicer inspection | c# check slicer selection status in excel
+// Title: Determine whether an Aspose.Cells slicer has any selected items in C# using reflection
+// Common Searches: how to check if a slicer has selected items using Aspose.Cells C# | C# reflection to read slicer selected items in an Aspose.Cells workbook | detect slicer selection state in Excel with Aspose.Cells API | verify if an Aspose.Cells slicer contains selections without compile‑time reference | retrieve selected items count from slicer cache levels in Aspose.Cells C#
+// Tags: Aspose.Cells slicer selection detection | C# reflection SlicerCacheLevels | read slicer selected items array | Excel slicer selection status check | runtime inspection Aspose.Cells slicer
 
 using System;
-using System.IO;
-using System.Linq;
 using System.Collections;
 using Aspose.Cells;
-using Aspose.Cells.Slicers; // Provides Slicer, SlicerItem classes
+using Aspose.Cells.Drawing;
 
-// The HasSelectedItems method loads a workbook, locates the target worksheet and slicer, uses reflection to access the SlicerItems collection, iterates through each item checking its IsSelected flag, and returns true when any item is selected. It safely handles missing files, absent worksheets or slicers, unavailable properties, and runtime errors by returning false.
-public static class SlicerHelper
+// The HasSelectedItems method uses reflection to obtain the SlicerCache from a slicer object, iterates through its SlicerCacheLevels, and returns true when any level's SelectedItems array contains entries, handling nulls and exceptions to safely report slicer selection status.
+public class SlicerHelper
 {
-    /// <param name="workbookPath">Full path to the Excel file.</param>
-    /// <param name="sheetName">Name of the worksheet that contains the slicer.</param>
-    /// <param name="slicerName">Name of the slicer to inspect.</param>
-    /// <returns>True if at least one item is selected; false otherwise.</returns>
-    public static bool HasSelectedItems(string workbookPath, string sheetName, string slicerName)
+    // Returns true if the specified slicer has any selected items, otherwise false.
+    // Uses reflection to avoid compile‑time dependency on the Slicer type (may be unavailable in older Aspose.Cells versions).
+    public static bool HasSelectedItems(object slicer)
     {
         try
         {
-            // Prevent FileNotFoundException
-            if (!File.Exists(workbookPath))
-                return false;
-
-            // Load the workbook
-            var workbook = new Workbook(workbookPath);
-
-            // Locate the worksheet (case‑insensitive)
-            Worksheet? worksheet = workbook.Worksheets.FirstOrDefault(ws =>
-                ws.Name.Equals(sheetName, StringComparison.OrdinalIgnoreCase));
-
-            if (worksheet == null)
-                return false;
-
-            // Locate the slicer (case‑insensitive)
-            Slicer? slicer = worksheet.Slicers.FirstOrDefault(s =>
-                s.Name.Equals(slicerName, StringComparison.OrdinalIgnoreCase));
-
             if (slicer == null)
                 return false;
 
-            // Use reflection to obtain the SlicerItems collection (covers API variations)
-            var slicerItemsProp = slicer.GetType().GetProperty("SlicerItems");
-            if (slicerItemsProp == null)
-                return false; // Property not available in this version
-
-            var slicerItemsObj = slicerItemsProp.GetValue(slicer) as IEnumerable;
-            if (slicerItemsObj == null)
+            // Get the SlicerCache property.
+            var slicerType = slicer.GetType();
+            var cacheProp = slicerType.GetProperty("SlicerCache");
+            if (cacheProp == null)
                 return false;
 
-            // Iterate through items and check selection state
-            foreach (var itemObj in slicerItemsObj)
+            var cache = cacheProp.GetValue(slicer);
+            if (cache == null)
+                return false;
+
+            // Get the collection of SlicerCacheLevels.
+            var levelsProp = cache.GetType().GetProperty("SlicerCacheLevels");
+            var levels = levelsProp?.GetValue(cache) as IEnumerable;
+            if (levels == null)
+                return false;
+
+            // Iterate through each level and check SelectedItems.
+            foreach (var level in levels)
             {
-                var isSelectedProp = itemObj.GetType().GetProperty("IsSelected");
-                if (isSelectedProp != null && isSelectedProp.PropertyType == typeof(bool))
-                {
-                    bool isSelected = (bool)isSelectedProp.GetValue(itemObj);
-                    if (isSelected)
-                        return true;
-                }
+                var selectedProp = level.GetType().GetProperty("SelectedItems");
+                var selected = selectedProp?.GetValue(level) as int[];
+                if (selected != null && selected.Length > 0)
+                    return true;
             }
 
+            // No selected items found.
             return false;
         }
         catch (Exception)
         {
-            // In case of unexpected errors, treat as no selection
+            // In case of any unexpected error, treat as no selection.
             return false;
         }
     }
@@ -74,14 +57,26 @@ public static class SlicerHelper
 
 public class Program
 {
-    public static void Main(string[] args)
+    // Entry point required for compilation.
+    public static void Main()
     {
-        // Example usage – adjust the path, sheet, and slicer names as needed.
-        string workbookPath = "sample.xlsx";
-        string sheetName = "Sheet1";
-        string slicerName = "Slicer1";
+        try
+        {
+            // Example usage: check a null slicer (no selection expected).
+            bool hasSelection = SlicerHelper.HasSelectedItems(null);
+            Console.WriteLine($"Has selected items: {hasSelection}");
 
-        bool hasSelection = SlicerHelper.HasSelectedItems(workbookPath, sheetName, slicerName);
-        Console.WriteLine($"Slicer '{slicerName}' has selected items: {hasSelection}");
+            // If you have a workbook with slicers, load it safely:
+            // string filePath = "sample.xlsx";
+            // if (System.IO.File.Exists(filePath))
+            // {
+            //     Workbook wb = new Workbook(filePath);
+            //     // Retrieve a slicer object from the workbook as needed and pass it to HasSelectedItems.
+            // }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

@@ -1,86 +1,66 @@
-// Title: Add a shared background image to the first worksheet of multiple Excel workbooks and export each workbook to PDF with Aspose.Cells for .NET
-// Common Searches: how to apply the same background PNG to the first sheet of several Excel files using Aspose.Cells in C# | batch add a picture to the first worksheet of multiple workbooks and convert them to PDF with Aspose.Cells | using MemoryStream to set a free‑floating background image on worksheets in Aspose.Cells C# | process a list of Excel files, add a background image, and save as PDF programmatically with Aspose.Cells | C# code to load a PNG once and reuse it as worksheet background for many workbooks before PDF export
-// Tags: add background image to first worksheet Aspose.Cells | handle several Excel files C# Aspose.Cells | export workbook as PDF Aspose.Cells | picture placement freefloating Aspose.Cells | reuse image data with MemoryStream Aspose.Cells
+// Title: Add a shared PNG background to the first worksheet of multiple Excel files and export each workbook to PDF with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells set same background image on first sheet of several workbooks | How to batch convert Excel workbooks to PDF while applying a common worksheet picture using Aspose.Cells | Aspose.Cells C# add picture to worksheet before saving as PDF in a loop | Processing multiple .xlsx files to add background PNG and export to PDF with Aspose.Cells
+// Tags: add background picture to worksheet Aspose.Cells | batch process workbooks C# Aspose.Cells | export workbook to PDF Aspose.Cells | Pictures.Add method usage Aspose.Cells | load multiple Excel files Aspose.Cells
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
 
-// The program iterates over a collection of Excel files, loads a PNG image once into a byte array, inserts it as a free‑floating picture anchored at cell A1 of each workbook's first worksheet via a MemoryStream, and then saves each workbook as a PDF.
-class Program
+// Iterates over a list of Excel workbooks, inserts a shared PNG image onto the first worksheet of each using the Pictures.Add API, and saves the modified workbooks as PDF files via Aspose.Cells.
+class BatchWorkbookProcessor
 {
     static void Main()
     {
-        // List of workbook files to process
-        var workbookPaths = new List<string>
+        // Paths of the workbooks to process
+        string[] workbookPaths = new string[]
         {
-            "Workbook1.xlsx",
-            "Workbook2.xlsx"
-            // add additional workbook file names here
+            @"C:\Data\Workbook1.xlsx",
+            @"C:\Data\Workbook2.xlsx",
+            // add more paths as needed
         };
 
-        // Path to the background image file
-        const string backgroundImageFile = "Background.png";
+        // Path of the background image
+        string backgroundImagePath = @"C:\Images\Background.png";
 
-        // Verify that the background image exists
-        if (!File.Exists(backgroundImageFile))
+        // Verify that the background image exists before processing
+        if (!File.Exists(backgroundImagePath))
         {
-            Console.WriteLine($"Background image file not found: {backgroundImageFile}");
-            return;
-        }
-
-        // Load image data once
-        byte[] imageData;
-        try
-        {
-            imageData = File.ReadAllBytes(backgroundImageFile);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to read background image: {ex.Message}");
+            Console.WriteLine($"Background image not found: {backgroundImagePath}");
             return;
         }
 
         foreach (string wbPath in workbookPaths)
         {
-            // Verify workbook file exists
-            if (!File.Exists(wbPath))
-            {
-                Console.WriteLine($"Workbook file not found: {wbPath}");
-                continue;
-            }
-
             try
             {
-                // Load the workbook
-                var workbook = new Workbook(wbPath);
-
-                // Access the first worksheet
-                var firstSheet = workbook.Worksheets[0];
-
-                // Add the background image as a picture anchored at cell A1
-                using (var ms = new MemoryStream(imageData))
+                // Verify workbook file exists
+                if (!File.Exists(wbPath))
                 {
-                    int pictureIndex = firstSheet.Pictures.Add(0, 0, ms);
-                    Picture picture = firstSheet.Pictures[pictureIndex];
-
-                    // Set the picture to free-floating so it behaves like a background
-                    picture.Placement = PlacementType.FreeFloating;
+                    Console.WriteLine($"Workbook not found: {wbPath}");
+                    continue;
                 }
 
-                // Define the output PDF file name (same name, .pdf extension)
+                // Load the workbook from file
+                Workbook workbook = new Workbook(wbPath);
+
+                // Access the first worksheet (index 0)
+                Worksheet firstSheet = workbook.Worksheets[0];
+
+                // Add the background image as a picture covering the sheet.
+                // This avoids the need for System.Drawing.Image.
+                firstSheet.Pictures.Add(0, 0, backgroundImagePath);
+
+                // Define the output PDF path (same name, .pdf extension)
                 string pdfPath = Path.ChangeExtension(wbPath, ".pdf");
 
                 // Export the workbook to PDF
                 workbook.Save(pdfPath, SaveFormat.Pdf);
 
-                Console.WriteLine($"Processed '{wbPath}' -> '{pdfPath}'");
+                Console.WriteLine($"Processed and saved PDF: {pdfPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error processing '{wbPath}': {ex.Message}");
+                Console.WriteLine($"Error processing workbook '{wbPath}': {ex.Message}");
             }
         }
     }

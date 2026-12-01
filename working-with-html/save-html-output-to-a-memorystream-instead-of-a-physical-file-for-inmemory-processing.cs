@@ -1,39 +1,39 @@
 // Title: Export an Aspose.Cells workbook to HTML using a MemoryStream in C#
-// AI Prompts: Write C# code that creates an Aspose.Cells Workbook, populates it, and saves the HTML output directly into a MemoryStream. | Demonstrate how to read the HTML string from the MemoryStream after calling Workbook.Save and return it from a method. | Adapt the example to stream the generated HTML as an HTTP response in an ASP.NET Core controller.
-// Common Searches: C# Aspose.Cells save workbook as HTML into a MemoryStream | how to get HTML string from Aspose.Cells workbook without creating a file | Aspose.Cells export Excel to HTML stream for web API | in‑memory conversion of Excel worksheet to HTML using Aspose.Cells | read HTML output from Aspose.Cells MemoryStream in .NET
-// Tags: Aspose.Cells HTML export to MemoryStream | C# workbook to HTML stream | in‑memory Excel to HTML conversion | Aspose.Cells save as HTML without file | read HTML from MemoryStream Aspose.Cells
+// Common Searches: C# Aspose.Cells save workbook as HTML to a MemoryStream | generate HTML from an Excel workbook in memory with Aspose.Cells | Aspose.Cells SaveFormat.Html stream example without writing a file | read HTML output from Aspose.Cells workbook via MemoryStream
+// Tags: Aspose.Cells HTML stream export C# | save workbook to MemoryStream Aspose.Cells | in‑memory HTML conversion Aspose.Cells | SaveFormat.Html usage Aspose.Cells C# | C# memory stream workbook to HTML
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The program creates a new Aspose.Cells Workbook, adds data to the first worksheet, saves the workbook as HTML directly into a MemoryStream, resets the stream position, reads the HTML content as a string, and writes it to the console.
+// The example creates a Workbook, adds sample data, and saves it directly to a MemoryStream as HTML using SaveFormat.Html. After resetting the stream position, the HTML can be read or processed in memory without creating a physical file.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        // Create a new workbook (or load an existing one)
+        Workbook workbook = new Workbook(); // creates a default workbook with one worksheet
 
-        // Access the first worksheet and add some data
+        // Optionally, add some data to the worksheet
         Worksheet sheet = workbook.Worksheets[0];
-        sheet.Cells["A1"].PutValue("Hello");
-        sheet.Cells["B1"].PutValue("World");
+        sheet.Cells["A1"].PutValue("Hello, Aspose.Cells!");
+        sheet.Cells["A2"].PutValue(DateTime.Now);
 
-        // Prepare a MemoryStream to receive the HTML output
+        // Prepare a memory stream to hold the HTML output
         using (MemoryStream htmlStream = new MemoryStream())
         {
             // Save the workbook as HTML into the memory stream
             workbook.Save(htmlStream, SaveFormat.Html);
 
-            // Reset the stream position to the beginning for reading
+            // Reset the stream position to the beginning for further processing
             htmlStream.Position = 0;
 
-            // Example: read the HTML content from the stream
+            // Example: read the HTML content as a string (optional)
             using (StreamReader reader = new StreamReader(htmlStream))
             {
                 string htmlContent = reader.ReadToEnd();
-                Console.WriteLine(htmlContent);
+                Console.WriteLine("Generated HTML length: " + htmlContent.Length);
+                // Further in‑memory processing can be done here
             }
         }
     }

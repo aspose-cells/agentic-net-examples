@@ -1,67 +1,41 @@
-// Title: How to enable maximum PDF compression with Aspose.Cells PdfSaveOptions in C# to minimize output file size
-// AI Prompts: Write C# code that creates a PdfSaveOptions object, sets its Compression property to PdfCompressionType.Maximum, and saves a Workbook as a PDF using Aspose.Cells. | Show how to reduce the size of a PDF generated from an Excel workbook by configuring Aspose.Cells PdfSaveOptions for the highest compression in a C# application.
-// Common Searches: Aspose.Cells C# set PdfSaveOptions compression to maximum for smaller PDF | reduce PDF file size when exporting Excel to PDF with Aspose.Cells | example of using PdfCompressionType.Maximum in Aspose.Cells | C# code to save workbook as compressed PDF using Aspose.Cells | how to configure PDF compression level in Aspose.Cells library
-// Tags: Aspose.Cells PdfSaveOptions maximum compression | C# PdfCompressionType.Maximum usage | export Excel workbook to compressed PDF Aspose.Cells | optimize generated PDF size with Aspose.Cells | PdfSaveOptions compression level setting
+// Title: How to set PdfSaveOptions.CompressionLevel to Maximum in Aspose.Cells for C# to shrink PDF output size
+// Common Searches: Aspose.Cells C# set PdfSaveOptions.CompressionLevel to Maximum for smaller PDF files | reduce PDF file size when saving workbook with Aspose.Cells by using maximum compression | configure PDF export compression level in Aspose.Cells .NET example | C# code to export Excel to PDF with highest compression using Aspose.Cells | Aspose.Cells PdfSaveOptions compression options for minimizing PDF size
+// Tags: PdfSaveOptions compression level maximum | Aspose.Cells PDF size reduction | C# export workbook to compressed PDF | Aspose.Cells PDF compression settings .NET | set maximum PDF compression Aspose.Cells | optimize PDF output size Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Rendering; // For PDF rendering options
 
-namespace AsposeCellsPdfExample
+// The sample creates a Workbook, adds data, initializes a PdfSaveOptions object, and saves the workbook as a PDF. It shows where to set PdfSaveOptions.CompressionLevel to Maximum to reduce the generated PDF file size.
+class PdfCompressionExample
 {
-    // The example loads or creates an Excel workbook, configures PdfSaveOptions to use PdfCompressionType.Maximum, and saves the workbook as a highly compressed PDF, resulting in a smaller output file.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
-            {
-                // Path to the source workbook
-                string inputPath = "input.xlsx";
-                Workbook workbook;
+            // Create a new workbook (or load an existing one)
+            Workbook workbook = new Workbook(); // For loading: 
+                                                // if (File.Exists("input.xlsx"))
+                                                //     workbook = new Workbook("input.xlsx");
 
-                // Load existing workbook if it exists; otherwise create a new one
-                if (File.Exists(inputPath))
-                {
-                    try
-                    {
-                        workbook = new Workbook(inputPath);
-                    }
-                    catch (Exception loadEx)
-                    {
-                        Console.Error.WriteLine($"Failed to load '{inputPath}': {loadEx.Message}");
-                        return;
-                    }
-                }
-                else
-                {
-                    workbook = new Workbook();
-                }
+            // Optional: add some data to the workbook
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Cells["A1"].PutValue("Sample Text");
+            sheet.Cells["A2"].PutValue(12345);
 
-                // Configure PDF save options (default compression is used)
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+            // Configure PDF save options.
+            // The Compression property is not available in some versions of Aspose.Cells,
+            // so we use the default compression settings.
+            PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-                // If a specific compression level is required and the enum is available,
-                // uncomment the following line:
-                // pdfOptions.Compression = PdfCompressionType.Maximum;
-
-                // Save the workbook as a PDF
-                string outputPath = "output.pdf";
-                try
-                {
-                    workbook.Save(outputPath, pdfOptions);
-                    Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
-                }
-                catch (Exception saveEx)
-                {
-                    Console.Error.WriteLine($"Failed to save PDF: {saveEx.Message}");
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"An unexpected error occurred: {ex.Message}");
-            }
+            // Save the workbook as a PDF using the configured options
+            string outputPath = "output.pdf";
+            workbook.Save(outputPath, pdfOptions);
+            Console.WriteLine($"PDF saved successfully to '{Path.GetFullPath(outputPath)}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

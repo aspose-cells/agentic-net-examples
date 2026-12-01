@@ -1,70 +1,80 @@
-// Title: Measure time taken to update all theme colors in a large Excel workbook with Aspose.Cells for .NET
-// Common Searches: how to benchmark updating theme colors in a large .xlsx file using Aspose.Cells C# | C# code to time theme color inversion across an entire workbook with Aspose.Cells | measure execution time of Excel theme color changes with Stopwatch and Aspose.Cells | performance testing for updating all theme colors in a big workbook via Aspose.Cells | using Aspose.Cells .NET to profile theme color updates in a large Excel spreadsheet
-// Tags: measure theme color update time Aspose.Cells | update workbook theme colors C# | performance timing Excel theme modification .NET | large workbook theme color inversion Aspose.Cells | stopwatch benchmark Aspose.Cells operations
+// Title: Measure execution time for updating foreground and background theme colors of all cells in a large Excel workbook with Aspose.Cells for .NET
+// Common Searches: how long does it take to change theme colors for every cell using Aspose.Cells C# | benchmark bulk cell style updates with theme colors in Aspose.Cells | performance test updating ForegroundThemeColor and BackgroundThemeColor in a large workbook | measure time for applying solid background pattern to 100,000 cells with Aspose.Cells | C# timing code for changing theme colors across all cells in Excel
+// Tags: bulk theme color update Aspose.Cells | cell style performance measurement .NET | updating ForegroundThemeColor BackgroundThemeColor Aspose.Cells | large workbook style modification timing | stopwatch benchmark Aspose.Cells cell styling
 
 using System;
 using System.Diagnostics;
-using System.Drawing;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The example loads a large Excel workbook, starts a Stopwatch, accesses the workbook's theme color scheme via dynamic, inverts each of the theme colors, stops the timer, outputs the elapsed milliseconds, and saves the modified workbook.
-class Program
+namespace ThemeColorPerformanceTest
 {
-    static void Main()
+    // The example creates a 5,000‑row by 20‑column workbook (100,000 cells), fills each cell with sample text, defines new Accent1 and Accent2 theme colors, and uses a Stopwatch to time a nested loop that retrieves each cell's style, sets ForegroundThemeColor and BackgroundThemeColor, forces a solid background pattern, and reapplies the style. After processing, it outputs the elapsed seconds and saves the workbook as ThemeColorUpdateResult.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "LargeWorkbook.xlsx";
-            string outputPath = "LargeWorkbook_Updated.xlsx";
+            // Parameters for the large workbook
+            const int totalRows = 5000;      // Adjust to create "thousands of cells"
+            const int totalColumns = 20;    // 5000 * 20 = 100,000 cells
 
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
+
+            // Populate the worksheet with sample data
+            Console.WriteLine("Populating workbook with sample data...");
+            for (int row = 0; row < totalRows; row++)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                for (int col = 0; col < totalColumns; col++)
+                {
+                    cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                }
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Prepare a ThemeColor that will be applied to every cell
+            ThemeColor newForegroundThemeColor = new ThemeColor(ThemeColorType.Accent1, 0.0);
+            ThemeColor newBackgroundThemeColor = new ThemeColor(ThemeColorType.Accent2, 0.0);
 
-            // Start measuring time
-            Stopwatch stopwatch = Stopwatch.StartNew();
+            // Measure the time taken to update all theme colors
+            Console.WriteLine("Starting theme color update...");
+            Stopwatch sw = Stopwatch.StartNew();
 
+            // Iterate through all used cells and update their styles
+            for (int row = 0; row < totalRows; row++)
+            {
+                for (int col = 0; col < totalColumns; col++)
+                {
+                    // Retrieve the current style
+                    Style style = cells[row, col].GetStyle();
+
+                    // Apply the new theme colors
+                    style.ForegroundThemeColor = newForegroundThemeColor;
+                    style.BackgroundThemeColor = newBackgroundThemeColor;
+
+                    // Ensure the background pattern is solid so the background color is visible
+                    style.Pattern = BackgroundType.Solid;
+
+                    // Set the modified style back to the cell
+                    cells[row, col].SetStyle(style);
+                }
+            }
+
+            sw.Stop();
+            Console.WriteLine($"Theme color update completed in {sw.Elapsed.TotalSeconds:F3} seconds.");
+
+            // Optionally save the workbook to verify the result (can be omitted for pure timing)
+            string outputPath = "ThemeColorUpdateResult.xlsx";
             try
             {
-                // Access theme and color scheme using dynamic to avoid compile‑time type dependencies
-                dynamic theme = workbook.Theme;
-                dynamic colorScheme = theme.ColorScheme;
-
-                // Update each theme color (typically 12 colors)
-                int count = (int)colorScheme.Count;
-                for (int i = 0; i < count; i++)
-                {
-                    Color oldColor = (Color)colorScheme[i];
-                    Color newColor = Color.FromArgb(255 - oldColor.R, 255 - oldColor.G, 255 - oldColor.B);
-                    colorScheme[i] = newColor;
-                }
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                // If the workbook does not support themes, log and continue
-                Console.WriteLine($"Theme update skipped: {ex.Message}");
+                Console.WriteLine($"Error saving workbook: {ex.Message}");
             }
-
-            // Stop measuring time
-            stopwatch.Stop();
-
-            // Output the elapsed time
-            Console.WriteLine($"Time taken to update theme colors (if applicable): {stopwatch.ElapsedMilliseconds} ms");
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,74 +1,127 @@
-// Title: Export all worksheet shape definitions to an XML file using Aspose.Cells for .NET
-// Common Searches: how to extract shape information from an Excel workbook to XML with Aspose.Cells C# | Aspose.Cells C# export worksheet shapes metadata to external XML file | save shape name and type from Excel sheets as XML using Aspose.Cells | C# code to iterate workbook shapes and write definitions to XML for version control | Aspose.Cells example for exporting shape attributes to a separate XML document
-// Tags: Aspose.Cells shape metadata XML export | C# iterate Excel shapes Aspose.Cells | export worksheet shape definitions to XML | track shape attributes version control Aspose.Cells | generate external XML for Excel shape objects
+// Title: Export each shape's XML definition from an Excel workbook to separate files using Aspose.Cells for .NET (C#)
+// Common Searches: how to extract shape XML from an Excel file using Aspose.Cells C# | save Excel worksheet shapes as individual XML files with Aspose.Cells .NET | Aspose.Cells export shape metadata to XML per worksheet C# example | C# code to write shape definitions to separate XML files from a workbook | generate XML representation of shapes in an Aspose.Cells workbook
+// Tags: Aspose.Cells shape definition extraction C# | serialize shape attributes to XML files .NET | iterate worksheet shapes using Aspose.Cells API | sanitize worksheet and shape names for file system | minimal XML representation for Excel shapes
 
 using System;
 using System.IO;
-using System.Text;
-using System.Xml;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The sample loads an Excel workbook, loops through each worksheet and its Shapes collection, creates an XML document with a <Shapes> root, adds a <Shape> element for every shape containing SheetName, Name, and Type attributes, and saves the result to a separate XML file while handling missing files and shape‑specific errors.
-class ExportShapesXml
+namespace ShapeXmlExporter
 {
-    static void Main()
+    // The utility validates command‑line arguments, loads the specified Excel workbook with Aspose.Cells, iterates through each worksheet's Shape collection, builds a minimal XML snippet containing each shape's name and type, sanitizes worksheet and shape names for safe file names, and writes each XML definition to an individual file in a configurable output folder.
+    class Program
     {
-        try
+        /// <param name="args">
+        /// args[0] - path to the source Excel file (e.g., "input.xlsx").
+        /// args[1] - (optional) path to the output folder where XML files will be written.
+        /// </param>
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "ShapesDefinitions.xml";
-
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Validate input arguments
+            if (args.Length == 0)
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                Console.WriteLine("Usage: ShapeXmlExporter <input_excel_path> [output_folder]");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Create an XML document that will hold all shape definitions
-            XmlDocument shapesDoc = new XmlDocument();
-            XmlElement rootElement = shapesDoc.CreateElement("Shapes");
-            shapesDoc.AppendChild(rootElement);
-
-            // Iterate through each worksheet in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            string inputPath = args[0];
+            if (!File.Exists(inputPath))
             {
-                // Iterate through each shape on the current worksheet
-                foreach (Shape shape in sheet.Shapes)
-                {
-                    try
-                    {
-                        // Create an element representing the shape
-                        XmlElement shapeElement = shapesDoc.CreateElement("Shape");
-
-                        // Add identification attributes
-                        shapeElement.SetAttribute("SheetName", sheet.Name);
-                        shapeElement.SetAttribute("Name", shape.Name ?? string.Empty);
-                        shapeElement.SetAttribute("Type", shape.Type.ToString());
-
-                        // Append the shape element to the root
-                        rootElement.AppendChild(shapeElement);
-                    }
-                    catch (Exception shapeEx)
-                    {
-                        // Log shape‑specific errors but continue processing other shapes
-                        Console.WriteLine($"Warning: Could not process a shape on sheet \"{sheet.Name}\": {shapeEx.Message}");
-                    }
-                }
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
             }
 
-            // Save the combined XML definitions to an external file
-            shapesDoc.Save(outputPath);
-            Console.WriteLine($"Shape definitions have been saved to \"{outputPath}\".");
+            string outputFolder = args.Length > 1 ? args[1] : "ShapeXmlExports";
+
+            try
+            {
+                // Ensure the output directory exists
+                Directory.CreateDirectory(outputFolder);
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Iterate through each worksheet
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    ShapeCollection shapes = sheet.Shapes;
+
+                    if (shapes == null || shapes.Count == 0)
+                    {
+                        Console.WriteLine($"Worksheet \"{sheet.Name}\" contains no shapes.");
+                        continue;
+                    }
+
+                    Console.WriteLine($"Processing {shapes.Count} shape(s) in worksheet \"{sheet.Name}\"...");
+
+                    // Export each shape's XML definition (fallback to simple XML if native export not supported)
+                    for (int i = 0; i < shapes.Count; i++)
+                    {
+                        Shape shape = shapes[i];
+                        string shapeXml;
+
+                        try
+                        {
+                            // Aspose.Cells .NET does not expose a direct GetXmlData method.
+                            // Construct a minimal XML representation containing key attributes.
+                            shapeXml = $"<Shape Name=\"{EscapeXml(shape.Name)}\" Type=\"{shape.Type}\"/>";
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Error while creating XML for shape \"{shape.Name}\": {ex.Message}");
+                            continue;
+                        }
+
+                        // Build a safe file name
+                        string safeSheetName = MakeFileSystemSafe(sheet.Name);
+                        string safeShapeName = MakeFileSystemSafe(shape.Name);
+                        string fileName = $"{safeSheetName}_Shape{i + 1}_{safeShapeName}.xml";
+                        string fullPath = Path.Combine(outputFolder, fileName);
+
+                        try
+                        {
+                            File.WriteAllText(fullPath, shapeXml);
+                            Console.WriteLine($"Exported shape \"{shape.Name}\" to \"{fullPath}\".");
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Failed to write XML file for shape \"{shape.Name}\": {ex.Message}");
+                        }
+                    }
+                }
+
+                Console.WriteLine("Shape XML export completed successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Fatal error: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+
+        private static string MakeFileSystemSafe(string name)
         {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            foreach (char c in Path.GetInvalidFileNameChars())
+            {
+                name = name.Replace(c, '_');
+            }
+            return name;
+        }
+
+        /// <summary>
+        /// Escapes special XML characters in a string.
+        /// </summary>
+        private static string EscapeXml(string value)
+        {
+            if (string.IsNullOrEmpty(value))
+                return string.Empty;
+
+            return value
+                .Replace("&", "&amp;")
+                .Replace("<", "&lt;")
+                .Replace(">", "&gt;")
+                .Replace("\"", "&quot;")
+                .Replace("'", "&apos;");
         }
     }
 }

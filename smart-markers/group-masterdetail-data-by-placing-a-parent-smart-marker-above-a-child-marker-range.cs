@@ -1,107 +1,68 @@
-// Title: Create a master‑detail Excel sheet with a parent smart marker above a child range using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that inserts a parent smart marker in cell A1 and a child smart marker block starting at A3:C3, then binds a DataSet with Customers and Orders tables (linked by a DataRelation) to WorkbookDesigner and generates output.xlsx. | Show how to load an existing Excel template or create a new workbook, add hierarchical smart markers for master‑detail data, process them with Aspose.Cells, and save the result. | Demonstrate building a DataSet with related tables, placing smart markers for master and detail rows, and using WorkbookDesigner to produce a populated Excel report.
-// Common Searches: aspnet c# how to use Aspose.Cells smart markers for master detail reports | place parent smart marker above child range Aspose.Cells example | generate Excel file with hierarchical data using DataSet relation and smart markers | load template workbook or create new workbook then process smart markers Aspose.Cells | C# Aspose.Cells master‑detail smart markers with DataRelation
-// Tags: smart markers for master‑detail hierarchy Aspose.Cells | parent smart marker positioning above child block | WorkbookDesigner hierarchical data processing | C# DataSet relation to Excel via Aspose | template workbook creation Aspose.Cells
+// Title: Generate a master‑detail Excel file with parent and child smart markers using Aspose.Cells for .NET (C#)
+// Common Searches: how to create a master detail report with smart markers in Aspose.Cells C# | Aspose.Cells example of placing a parent smart marker above child markers | C# generate hierarchical Excel using WorkbookDesigner and a DataSet | group orders by customer using smart markers in Aspose.Cells .NET | using parent‑child smart markers to produce Excel output with Aspose.Cells
+// Tags: smart markers hierarchical data binding | Aspose.Cells parent child marker layout | C# dataset binding with WorkbookDesigner | Excel generation using smart markers | group related tables in Aspose.Cells
 
 using System;
 using System.Data;
-using System.IO;
 using Aspose.Cells;
 
-// The example loads or creates a workbook, places a parent smart marker in A1 and a child smart marker range starting at A3:C3, builds a DataSet with Customers and Orders tables linked by a DataRelation, processes the markers with WorkbookDesigner, and saves the populated Excel file as output.xlsx.
-class MasterDetailSmartMarkerExample
+// The sample creates a workbook, adds a parent smart marker (&=Customers.Name) in cell A1 and child markers (&=Orders.OrderID, &=Orders.OrderDate) in row 2, builds a DataSet with Customers and Orders tables linked by CustomerName, assigns the DataSet to a WorkbookDesigner, processes the smart markers to produce a master‑detail layout, and saves the result as MasterDetailSmartMarkers.xlsx.
+class Program
 {
     static void Main()
     {
         try
         {
-            // Path to the template workbook
-            string templatePath = "template.xlsx";
-            Workbook workbook;
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-            // Load existing template if it exists; otherwise create a new workbook
-            if (File.Exists(templatePath))
-            {
-                workbook = new Workbook(templatePath);
-            }
-            else
-            {
-                workbook = new Workbook();
-                // Ensure there is at least one worksheet
-                workbook.Worksheets.Clear();
-                workbook.Worksheets.Add("Sheet1");
-            }
-
-            // Get the first worksheet where we will place the smart markers
+            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // ------------------------------------------------------------
-            // Insert the parent smart marker (master) above the child range
-            // ------------------------------------------------------------
-            // Parent marker for the Customer Name in cell A1
+            // ----- Smart marker layout -----
+            // Parent marker: will repeat for each customer
             sheet.Cells["A1"].PutValue("&=Customers.Name");
 
-            // ------------------------------------------------------------
-            // Insert the child smart marker range (detail) starting at row 2
-            // ------------------------------------------------------------
-            // Column headers for the child data
-            sheet.Cells["A2"].PutValue("Order ID");
-            sheet.Cells["B2"].PutValue("Order Date");
-            sheet.Cells["C2"].PutValue("Amount");
+            // Child markers: will repeat for each order belonging to the current customer
+            sheet.Cells["A2"].PutValue("&=Orders.OrderID");
+            sheet.Cells["B2"].PutValue("&=Orders.OrderDate");
 
-            // Child smart markers in the row below the headers (row 3)
-            sheet.Cells["A3"].PutValue("&=Orders.OrderID");
-            sheet.Cells["B3"].PutValue("&=Orders.OrderDate");
-            sheet.Cells["C3"].PutValue("&=Orders.Amount");
-
-            // ------------------------------------------------------------
-            // Prepare the master‑detail data source (DataSet with relation)
-            // ------------------------------------------------------------
-            DataSet ds = new DataSet();
-
+            // ----- Sample data -----
             // Master table: Customers
             DataTable customers = new DataTable("Customers");
-            customers.Columns.Add("CustomerID", typeof(int));
             customers.Columns.Add("Name", typeof(string));
-            customers.Rows.Add(1, "Alice");
-            customers.Rows.Add(2, "Bob");
-            ds.Tables.Add(customers);
+            customers.Rows.Add("Alice");
+            customers.Rows.Add("Bob");
 
-            // Detail table: Orders
+            // Detail table: Orders (includes a foreign key to link to Customers)
             DataTable orders = new DataTable("Orders");
             orders.Columns.Add("OrderID", typeof(int));
-            orders.Columns.Add("CustomerID", typeof(int));
-            orders.Columns.Add("OrderDate", typeof(DateTime));
-            orders.Columns.Add("Amount", typeof(decimal));
-            orders.Rows.Add(101, 1, new DateTime(2023, 1, 15), 250.00m);
-            orders.Rows.Add(102, 1, new DateTime(2023, 2, 5), 125.50m);
-            orders.Rows.Add(201, 2, new DateTime(2023, 3, 12), 300.00m);
+            orders.Columns.Add("OrderDate", typeof(string));
+            orders.Columns.Add("CustomerName", typeof(string)); // link column
+            orders.Rows.Add(1, "2023-01-01", "Alice");
+            orders.Rows.Add(2, "2023-01-05", "Alice");
+            orders.Rows.Add(3, "2023-02-10", "Bob");
+
+            // Combine tables into a DataSet
+            DataSet ds = new DataSet();
+            ds.Tables.Add(customers);
             ds.Tables.Add(orders);
 
-            // Define the relation between Customers (parent) and Orders (child)
-            DataRelation relation = new DataRelation(
-                "CustomerOrders",
-                customers.Columns["CustomerID"],
-                orders.Columns["CustomerID"]);
-            ds.Relations.Add(relation);
-
-            // ------------------------------------------------------------
-            // Process the smart markers with the data source
-            // ------------------------------------------------------------
+            // Process the smart markers using WorkbookDesigner (handles master‑detail automatically)
             WorkbookDesigner designer = new WorkbookDesigner(workbook);
-            designer.SetDataSource(ds);
-            designer.Process();
+            designer.SetDataSource(ds);   // set the data source
+            designer.Process();           // generate the output
 
-            // ------------------------------------------------------------
-            // Save the resulting workbook
-            // ------------------------------------------------------------
-            string outputPath = "output.xlsx";
+            // Define output file name
+            string outputPath = "MasterDetailSmartMarkers.xlsx";
+
+            // Save the workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,32 +1,49 @@
-// Title: Retrieve the formula in cell E3 of the second worksheet after removing the first worksheet with Aspose.Cells for .NET
-// AI Prompts: Load an Excel workbook, delete the sheet at index 0, then extract the Formula property of cell E3 on the remaining second sheet using Aspose.Cells in C#. | Using Aspose.Cells for .NET, open a workbook, remove the first worksheet, and read the formula string stored in cell E3 of the next worksheet.
-// Common Searches: Aspose.Cells C# get formula from a cell after deleting a worksheet | read formula from E3 after removing first sheet in a .NET workbook | example code to delete first worksheet and retrieve cell formula with Aspose.Cells | how to access cell formula when worksheet indices change in Aspose.Cells
-// Tags: Aspose.Cells delete first sheet | Aspose.Cells read cell formula | C# worksheet index handling Aspose.Cells | cell.Formula property usage | Aspose.Cells workbook manipulation
+// Title: Read the formula from cell E3 on the second worksheet after deleting the first row with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# get formula of a cell after deleting rows | how to read cell E3 formula on second sheet after row removal using Aspose.Cells | C# Aspose.Cells retrieve formula from specific cell after worksheet row deletion | read Excel formula from cell after deleting first row with Aspose.Cells .NET | Aspose.Cells example delete first row then access cell formula
+// Tags: Aspose.Cells read cell formula .NET | delete rows then access cell formula Aspose.Cells | second worksheet cell E3 formula Aspose.Cells | C# Excel row deletion impact on formulas | Aspose.Cells workbook manipulation read formula
 
 using Aspose.Cells;
 using System;
+using System.IO;
 
-// The example loads an Excel file, removes the first worksheet, accesses the worksheet now at index 1, reads the formula from cell E3 using the Cell.Formula property, and prints the formula to the console.
+// The example loads an Excel workbook, selects the second worksheet, deletes the first row, then reads and prints the formula stored in cell E3, with error handling for missing files and other exceptions.
 class Program
 {
     static void Main()
     {
-        // Load the workbook from a file
-        Workbook workbook = new Workbook("input.xlsx");
+        try
+        {
+            const string inputPath = "input.xlsx";
 
-        // Delete the first worksheet (index 0)
-        workbook.Worksheets.RemoveAt(0);
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                return;
+            }
 
-        // Access the second worksheet (now at index 1)
-        Worksheet secondSheet = workbook.Worksheets[1];
+            // Load the workbook from the specified file
+            Workbook workbook = new Workbook(inputPath);
 
-        // Retrieve cell E3
-        Cell targetCell = secondSheet.Cells["E3"];
+            // Access the second worksheet (index 1)
+            Worksheet worksheet = workbook.Worksheets[1];
 
-        // Read the formula stored in the cell
-        string formula = targetCell.Formula;
+            // Delete the first row in this worksheet (startRow = 0, totalRows = 1)
+            worksheet.Cells.DeleteRows(0, 1);
 
-        // Display the formula
-        Console.WriteLine("Formula in E3 of the second worksheet: " + formula);
+            // Retrieve the cell at E3 (row 2, column 4)
+            Cell targetCell = worksheet.Cells["E3"];
+
+            // Read the formula stored in the cell
+            string formula = targetCell.Formula;
+
+            // Output the formula to the console
+            Console.WriteLine("Formula in E3 of the second worksheet after deletion: " + formula);
+        }
+        catch (Exception ex)
+        {
+            // Catch any unexpected exceptions and display an error message
+            Console.WriteLine("An error occurred: " + ex.Message);
+        }
     }
 }

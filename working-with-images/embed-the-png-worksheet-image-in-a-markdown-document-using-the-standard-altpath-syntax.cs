@@ -1,69 +1,104 @@
-// Title: Render the first worksheet of an Excel workbook to a PNG file and embed it in a Markdown document using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that loads an .xlsx file with Aspose.Cells, renders the first worksheet to a PNG image, and creates a Markdown file containing a ![alt](path) image tag that references the PNG. | Modify the program to loop through all worksheets, save each as a separate PNG, and generate a single Markdown file that lists every image with a caption showing the worksheet name.
-// Common Searches: how to use Aspose.Cells in C# to convert an Excel sheet to PNG | C# code to embed a generated PNG from Excel into a markdown file | export multiple Excel worksheets as images and create markdown documentation with Aspose.Cells | Aspose.Cells SheetRender one page per sheet example C# | generate markdown image links from Excel data using .NET
-// Tags: Aspose.Cells SheetRender PNG export | C# render worksheet to image | markdown embed image path C# | one-page-per-sheet option Aspose.Cells | generate markdown from Excel images
+// Title: Render the first worksheet of an Excel workbook to a PNG image and embed it in a Markdown file using Aspose.Cells for .NET (C#)
+// Common Searches: how to export the first worksheet of an Excel workbook to PNG using Aspose.Cells in C# | C# code to embed a generated worksheet PNG into a markdown document | Aspose.Cells SheetRender ToImage example for creating markdown documentation | set PNG resolution when rendering an Excel sheet with Aspose.Cells | generate markdown with ![alt](path) for an Excel worksheet image in .NET
+// Tags: Aspose.Cells SheetRender PNG export | C# export worksheet to PNG image | ImageOrPrintOptions configure PNG resolution | markdown embed Excel worksheet image | Aspose.Cells generate markdown documentation
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing; // Needed for ImageType enum
 
-// The sample loads 'input.xlsx' with Aspose.Cells, uses SheetRender to export the first worksheet as 'worksheet.png', and writes 'document.md' containing a Markdown image tag that points to the PNG file.
-class Program
+namespace AsposeCellsMarkdownEmbed
 {
-    static void Main()
+    // The sample program loads or creates an Excel workbook, uses Aspose.Cells SheetRender with ImageOrPrintOptions set to PNG (including resolution settings) to render the first worksheet as a PNG file, and then creates a Markdown file that embeds the generated image using the standard ![alt](path) syntax.
+    class Program
     {
-        // Define file paths
-        string excelPath = "input.xlsx";
-        string pngPath = "worksheet.png";
-        string markdownPath = "document.md";
-
-        // Verify that the source Excel file exists
-        if (!File.Exists(excelPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Excel file not found at '{excelPath}'.");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(excelPath);
-
-            // Get the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Configure image export options
-            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+            try
             {
-                // Default image format is PNG; no need to set explicitly
-                OnePagePerSheet = true // One page per sheet
-            };
+                // Define file names
+                const string workbookPath = "SampleWorkbook.xlsx";
+                const string imagePath = "WorksheetImage.png";
+                const string markdownPath = "WorksheetImage.md";
 
-            // Render the worksheet to a PNG image
-            SheetRender sheetRender = new SheetRender(worksheet, imgOptions);
-            sheetRender.ToImage(0, pngPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error during Excel processing or image export: {ex.Message}");
-            return;
-        }
+                // -----------------------------------------------------------------
+                // Step 1: Create a sample workbook (or load an existing one)
+                // -----------------------------------------------------------------
+                Workbook workbook;
+                if (File.Exists(workbookPath))
+                {
+                    // Load existing workbook
+                    workbook = new Workbook(workbookPath);
+                    Console.WriteLine($"Loaded workbook from \"{workbookPath}\".");
+                }
+                else
+                {
+                    // Create a new workbook with some data
+                    workbook = new Workbook();
+                    Worksheet sheet = workbook.Worksheets[0];
+                    sheet.Name = "DemoSheet";
 
-        try
-        {
-            // Build Markdown content that embeds the PNG image
-            string markdownContent = $"![Worksheet Image]({pngPath})";
+                    // Populate sample data
+                    for (int row = 0; row < 10; row++)
+                    {
+                        for (int col = 0; col < 5; col++)
+                        {
+                            sheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                        }
+                    }
 
-            // Write the Markdown content to the file
-            File.WriteAllText(markdownPath, markdownContent);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error writing Markdown file: {ex.Message}");
-            return;
-        }
+                    // Save the workbook for reference (optional)
+                    workbook.Save(workbookPath);
+                    Console.WriteLine($"Created and saved sample workbook to \"{workbookPath}\".");
+                }
 
-        Console.WriteLine("Export completed successfully.");
+                // -----------------------------------------------------------------
+                // Step 2: Render the first worksheet to a PNG image
+                // -----------------------------------------------------------------
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Configure image options (PNG format is default)
+                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+                {
+                    ImageType = ImageType.Png,          // Set output format
+                    HorizontalResolution = 150,         // Optional: increase resolution
+                    VerticalResolution = 150,
+                    Transparent = false
+                };
+
+                try
+                {
+                    // Create SheetRender and render the first page (page index 0)
+                    SheetRender renderer = new SheetRender(worksheet, imgOptions);
+                    renderer.ToImage(0, imagePath);
+                    Console.WriteLine($"Worksheet rendered to PNG image \"{imagePath}\".");
+                }
+                catch (Exception renderEx)
+                {
+                    Console.Error.WriteLine($"Error during rendering: {renderEx.Message}");
+                    throw; // Re‑throw to be caught by outer handler
+                }
+
+                // -----------------------------------------------------------------
+                // Step 3: Generate a Markdown file that embeds the PNG image
+                // -----------------------------------------------------------------
+                string markdownContent = $"# Worksheet Image\n\n" +
+                                         $"![Worksheet Image]({imagePath})\n";
+
+                File.WriteAllText(markdownPath, markdownContent);
+                Console.WriteLine($"Markdown file created at \"{markdownPath}\" with embedded image.");
+
+                // -----------------------------------------------------------------
+                // Completion message
+                // -----------------------------------------------------------------
+                Console.WriteLine("Process completed successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Error: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

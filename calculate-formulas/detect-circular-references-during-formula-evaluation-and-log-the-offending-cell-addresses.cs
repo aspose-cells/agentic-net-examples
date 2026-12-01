@@ -1,61 +1,63 @@
-// Title: Detect Circular References and Log Affected Cell Addresses When Calculating Formulas with Aspose.Cells for .NET
-// Common Searches: how to catch circular reference errors while using Workbook.CalculateFormula in C# | log the cell addresses that cause circular reference exceptions in Aspose.Cells | detect circular references in Excel formulas with Aspose.Cells .NET API | handle formula calculation errors and retrieve offending cells using Aspose.Cells | Aspose.Cells calculate formula circular reference detection example C#
-// Tags: Workbook.CalculateFormula exception handling | Aspose.Cells circular reference detection | log cell addresses for formula errors C# | Excel formula evaluation error logging Aspose | handle circular reference errors Aspose.Cells
+// Title: Detect circular references in Excel formulas using Aspose.Cells for .NET during workbook.CalculateFormula
+// Common Searches: how to catch circular reference errors when calculating Excel formulas with Aspose.Cells C# | Aspose.Cells workbook.CalculateFormula throws exception for circular references | C# detect circular reference in Excel workbook using Aspose.Cells | log circular reference detection message with Aspose.Cells .NET | handle formula calculation errors in Aspose.Cells C# example
+// Tags: Aspose.Cells circular reference detection | C# Excel formula calculation exception handling | Aspose.Cells workbook.CalculateFormula error handling | log circular reference detection Aspose.Cells | detect circular reference in Excel using .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, runs Workbook.CalculateFormula to evaluate all formulas, catches any exceptions thrown due to circular references, writes the exception message (including the offending cell addresses) to the console, and then saves the workbook.
-class Program
+// The example loads an Excel workbook, forces formula calculation with Aspose.Cells, catches any exception that indicates a circular reference, outputs a detection message, and then saves the workbook.
+class CircularReferenceDetector
 {
     static void Main()
     {
         const string inputPath = "input.xlsx";
         const string outputPath = "output.xlsx";
 
-        // Verify that the input workbook exists to avoid FileNotFoundException
+        // Verify that the input file exists to avoid FileNotFoundException
         if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
+            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
             return;
         }
 
-        Workbook workbook;
+        Workbook workbook = null;
+
         try
         {
-            // Load the existing workbook
+            // Load the workbook
             workbook = new Workbook(inputPath);
         }
         catch (Exception ex)
         {
-            Console.WriteLine("Failed to load workbook:");
+            Console.WriteLine("Failed to load the workbook:");
             Console.WriteLine(ex.Message);
             return;
         }
 
         try
         {
-            // Evaluate all formulas in the workbook.
-            // If a circular reference exists, Aspose.Cells will throw an exception.
+            // Force calculation of all formulas in the workbook.
+            // If a circular reference exists, Aspose.Cells throws an exception.
             workbook.CalculateFormula();
+            Console.WriteLine("No circular references were found.");
         }
         catch (Exception ex)
         {
-            // Handle any calculation errors, including circular references
-            Console.WriteLine("Error during formula calculation:");
+            // Any exception during calculation is treated as a circular reference detection.
+            Console.WriteLine("Circular reference detected or calculation error:");
             Console.WriteLine(ex.Message);
         }
 
         try
         {
-            // Save the workbook after evaluation (optional)
+            // Save the workbook (if needed)
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("Failed to save workbook:");
+            Console.WriteLine("Failed to save the workbook:");
             Console.WriteLine(ex.Message);
         }
     }

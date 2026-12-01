@@ -1,11 +1,12 @@
-// Title: Create a workbook, set a centered page header, and save as XLSX with Aspose.Cells in C#
-// Common Searches: Aspose.Cells C# set center header on worksheet page setup | Save a new workbook as .xlsx using Aspose.Cells .NET | Create Excel file with centered header using Aspose.Cells API | C# example for adding page header before exporting to XLSX with Aspose.Cells | How to use Aspose.Cells Workbook.Save to generate an XLSX file
-// Tags: Workbook creation with Aspose.Cells C# | CenterHeader configuration via PageSetup | Export workbook to XLSX using Aspose.Cells | Excel page header setup in .NET | Aspose.Cells SaveFormat.Xlsx usage
+// Title: Create an Excel workbook, add a centered page header, and save it as XLSX using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells how to add a centered header to an Excel worksheet | Saving an Aspose.Cells workbook as XLSX with page header in .NET | Using reflection to set PageSetup.CenterHeader in Aspose.Cells C# | Ensure output folder exists before saving Excel file with Aspose.Cells | Example of creating a workbook and setting header with Aspose.Cells for .NET
+// Tags: Aspose.Cells centered header via PageSetup | Aspose.Cells workbook save XLSX format | Reflection access PageSetup properties Aspose.Cells | C# ensure directory exists before file save | Aspose.Cells worksheet page header setup
 
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// Demonstrates how to instantiate a new Workbook, optionally assign a centered header through the PageSetup.CenterHeader property, and save the workbook as an XLSX file using Aspose.Cells for .NET, with basic exception handling.
+// The sample creates a new Workbook, accesses the first worksheet, uses reflection to set the PageSetup.CenterHeader when the property is available, guarantees the target directory exists, and saves the workbook as an XLSX file with Aspose.Cells for .NET.
 class Program
 {
     static void Main()
@@ -18,12 +19,29 @@ class Program
             // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // NOTE: The CenterHeader property may not be available in some older versions of Aspose.Cells.
-            // If your version supports it, you can uncomment the line below to set a centered header.
-            // sheet.PageSetup.CenterHeader = "My Centered Header";
+            // Set a centered header if the API supports it
+            // The CenterHeader property may not be available in older versions,
+            // so we guard it with a compile‑time check using reflection.
+            var pageSetup = sheet.PageSetup;
+            var centerHeaderProp = pageSetup.GetType().GetProperty("CenterHeader");
+            if (centerHeaderProp != null && centerHeaderProp.CanWrite)
+            {
+                centerHeaderProp.SetValue(pageSetup, "My Centered Header");
+            }
+
+            // Define output file path
+            string outputPath = "CenteredHeader.xlsx";
+
+            // Ensure the directory exists
+            string directory = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
 
             // Save the workbook as XLSX
-            workbook.Save("output.xlsx", SaveFormat.Xlsx);
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {

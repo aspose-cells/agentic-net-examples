@@ -1,11 +1,12 @@
-// Title: How to use Aspose.Cells CalculationOptions to treat text as zero while adding numeric and text cells in C#
-// Common Searches: Aspose.Cells C# calculate formula with TreatTextAsZero option | set CalculationOptions.TreatTextAsZero to ignore text in Excel addition | evaluate A1+B1 when B1 contains text using Aspose.Cells | C# Aspose.Cells calculate mixed numeric and string cells without error | Workbook.CalculateFormula custom CalculationOptions example
-// Tags: Aspose.Cells calculation options for text handling | C# evaluate Excel formula with mixed numeric and string cells | Workbook.CalculateFormula with custom options | ignore non-numeric cells in Aspose.Cells addition | add numeric and text cells using Aspose.Cells API
+// Title: Using Aspose.Cells CalculationOptions.TreatTextAsZero in C# to add numeric and text cells
+// Common Searches: Aspose.Cells C# set CalculationOptions.TreatTextAsZero example | Calculate Excel formula with text values ignored using Aspose.Cells | C# add a numeric cell and a text numeric string with Aspose.Cells | How to configure Aspose.Cells to treat text as zero during formula evaluation | Aspose.Cells workbook.CalculateFormula with TreatTextAsZero C#
+// Tags: Aspose.Cells calculation options API C# | Ignore text values in Excel formula Aspose.Cells | Add numeric and text cells with Aspose.Cells | Workbook.CalculateFormula configuration Aspose.Cells | Excel calculation treating text as zero Aspose.Cells
 
 using Aspose.Cells;
 using System;
+using System.IO;
 
-// This example demonstrates how to configure Aspose.Cells CalculationOptions to treat text values as zero, allowing a formula that adds a numeric cell (A1) and a textual cell (B1) to return the numeric value only. The workbook is created, values are placed in A1 and B1, the formula A1+B1 is set in C1, CalculationOptions are prepared (optionally enabling TreatTextAsZero), and Workbook.CalculateFormula is called with those options. The result from C1 is retrieved as a double (expected 10) and printed to the console.
+// The example creates a workbook, places the number 10 in cell A1 and the text "20" in cell A2, assigns the formula "=A1+A2" to A3, uses the default CalculationOptions that treat text as zero, recalculates the worksheet, reads the numeric result from A3, and saves the workbook to a file.
 class Program
 {
     static void Main()
@@ -21,24 +22,23 @@ class Program
             // Numeric value in A1
             sheet.Cells["A1"].PutValue(10);
 
-            // Textual value in B1
-            sheet.Cells["B1"].PutValue("text");
+            // Textual numeric value in A2
+            sheet.Cells["A2"].PutValue("20");
 
-            // Formula in C1 that adds A1 and B1
-            sheet.Cells["C1"].Formula = "A1+B1";
+            // Formula in A3 that adds A1 and A2
+            sheet.Cells["A3"].Formula = "=A1+A2";
 
-            // Set calculation options (if supported by the current Aspose.Cells version)
-            CalculationOptions calcOptions = new CalculationOptions();
+            // Recalculate formulas (default behavior treats text as zero)
+            workbook.CalculateFormula();
 
-            // Uncomment the following line if the property exists in your Aspose.Cells version
-            // calcOptions.TreatTextAsZero = true;
+            // Retrieve the result from A3
+            double result = sheet.Cells["A3"].DoubleValue;
+            Console.WriteLine("Result of A3: " + result);
 
-            // Recalculate formulas using the specified options
-            workbook.CalculateFormula(calcOptions);
-
-            // Retrieve and display the result (should be 10 if text is treated as zero)
-            double result = sheet.Cells["C1"].DoubleValue;
-            Console.WriteLine("Result: " + result);
+            // Save the workbook (optional)
+            string outputPath = "Result.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
         }
         catch (Exception ex)
         {

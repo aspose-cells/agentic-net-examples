@@ -1,41 +1,37 @@
-// Title: C# – Remove rows with an empty first column from a CSV using Aspose.Cells and save the cleaned file
-// Common Searches: Aspose.Cells C# delete rows where first column is blank in a CSV file | How to filter out empty rows from a CSV using Aspose.Cells .NET | C# code to load a CSV, remove rows with a null first column, and export back to CSV with Aspose.Cells | Saving a modified CSV after row deletion with Aspose.Cells in .NET | Iterate rows backwards to safely delete rows in an Aspose.Cells workbook
-// Tags: delete blank rows Aspose.Cells CSV | Aspose.Cells row deletion C# | load CSV workbook Aspose.Cells .NET | save workbook as CSV Aspose.Cells | iterate rows backwards Aspose.Cells
+// Title: Delete rows with an empty first column from a CSV using Aspose.Cells for .NET and save the result
+// Common Searches: Aspose.Cells C# delete rows where the first column is blank in a CSV file | How to filter out empty‑first‑column rows from a CSV using Aspose.Cells .NET | C# code to remove rows with null first column from a CSV workbook with Aspose.Cells | Save a cleaned CSV after removing rows with empty first column using Aspose.Cells | Iterate rows backwards to delete rows in Aspose.Cells CSV processing
+// Tags: remove rows Aspose.Cells CSV | delete rows based on first column Aspose.Cells | save workbook as CSV Aspose.Cells | reverse row iteration Aspose.Cells | trim cell values Aspose.Cells CSV
 
 using System;
 using Aspose.Cells;
 
-// The example loads a CSV file into an Aspose.Cells Workbook, iterates the rows from the bottom up, deletes any row whose first column is null or whitespace, and then saves the cleaned data to a new CSV file.
+// The example loads 'input.csv' into an Aspose.Cells Workbook, iterates rows from bottom to top, removes any row whose first column is null or empty, and then saves the cleaned data back to 'output.csv' in CSV format.
 class CsvProcessor
 {
     static void Main()
     {
-        // Load the CSV file into a workbook.
-        // Aspose.Cells automatically treats the CSV as a single worksheet.
+        // Load the CSV file into a workbook
         Workbook workbook = new Workbook("input.csv");
 
-        // Get the first (and only) worksheet.
+        // Get the first worksheet (CSV files are loaded into a single sheet)
         Worksheet sheet = workbook.Worksheets[0];
         Cells cells = sheet.Cells;
 
-        // Iterate from the last row upwards to safely delete rows.
-        for (int row = cells.MaxDataRow; row >= cells.MinDataRow; row--)
+        // Iterate from the last row to the first to safely remove rows
+        for (int rowIndex = cells.MaxDataRow; rowIndex >= cells.MinDataRow; rowIndex--)
         {
-            // Retrieve the value of the first column (index 0) in the current row.
-            object firstCellValue = cells[row, 0].Value;
+            // Get the value of the first column (index 0) in the current row
+            Cell firstCell = cells[rowIndex, 0];
+            string cellValue = firstCell?.StringValue?.Trim();
 
-            // Determine if the cell is empty (null or empty string after trimming).
-            bool isEmpty = firstCellValue == null ||
-                           string.IsNullOrWhiteSpace(firstCellValue.ToString());
-
-            // If the first column is empty, delete the entire row.
-            if (isEmpty)
+            // If the first column is empty or null, remove the entire row
+            if (string.IsNullOrEmpty(cellValue))
             {
-                cells.DeleteRow(row);
+                cells.Rows.RemoveAt(rowIndex);
             }
         }
 
-        // Save the modified worksheet back to CSV format.
+        // Save the modified worksheet back to CSV format
         workbook.Save("output.csv", SaveFormat.Csv);
     }
 }

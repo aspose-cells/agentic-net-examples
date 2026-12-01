@@ -1,53 +1,63 @@
-// Title: Generate a PDF/A‑1a compliant PDF with embedded fonts from an Aspose.Cells workbook using C#
-// AI Prompts: Write C# code that sets PdfSaveOptions.Compliance to PdfA1a and saves an Aspose.Cells workbook as a PDF/A‑1a file with all fonts embedded. | Show how to check for the existence of the target directory and create it if necessary before calling Workbook.Save with PDF/A‑1a options. | Demonstrate loading an existing Excel file, applying PDF/A‑1a compliance, and exporting it to a PDF while ensuring automatic font embedding.
-// Common Searches: C# Aspose.Cells export Excel to PDF/A-1a with embedded fonts | PdfSaveOptions.Compliance PdfA1a example for Aspose.Cells .NET | how to create output folder before saving PDF using Aspose.Cells | automatic font embedding when saving PDF/A-1a with Aspose.Cells
-// Tags: Aspose.Cells PDF/A-1a export C# | PdfSaveOptions compliance setting PDF/A-1a | automatic font embedding PDF/A Aspose.Cells | save workbook as PDF/A-1a | create output folder before saving PDF
+// Title: Generate a PDF/A‑1a file from an Excel workbook with all fonts embedded using Aspose.Cells for .NET (C#)
+// Common Searches: how to save an Excel file as PDF/A-1a with embedded fonts using Aspose.Cells in C# | Aspose.Cells C# set PdfSaveOptions compliance to PdfA1a and embed all fonts | C# example converting .xlsx to PDF/A-1a ensuring font embedding with Aspose.Cells | embed standard Windows fonts when exporting Excel to PDF/A-1a with Aspose.Cells | Aspose.Cells PDF/A-1a compliance and font embedding settings for .NET
+// Tags: Aspose.Cells PdfSaveOptions PdfA1a compliance | embed fonts Aspose.Cells PDF generation | Excel workbook to PDF/A-1a C# | EmbedStandardWindowsFonts Aspose.Cells setting | FontEmbeddingMode Aspose.Cells usage | PDF/A-1a export Aspose.Cells .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-namespace AsposeCellsPdfAExample
+namespace AsposeCellsPdfA1aExample
 {
-    // The program creates (or loads) an Aspose.Cells workbook, configures PdfSaveOptions with PdfCompliance.PdfA1a (which automatically embeds all fonts), ensures the destination directory exists, and saves the workbook as a PDF/A‑1a compliant document.
+    // The sample loads an Excel workbook, configures PdfSaveOptions to enforce PDF/A‑1a compliance and to embed all required fonts (using EmbedStandardWindowsFonts and optionally FontEmbeddingMode), then saves the workbook as a PDF/A‑1a document.
     class Program
     {
         static void Main(string[] args)
         {
+            // Paths for input Excel file and output PDF file.
+            // Adjust these paths as needed for your environment.
+            string inputPath = "input.xlsx";
+            string outputPath = "output_PDF_A1a.pdf";
+
+            // Verify that the input file exists.
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The input file \"{inputPath}\" was not found.");
+                return;
+            }
+
             try
             {
-                // Create a new workbook (or load an existing one if needed)
-                Workbook workbook = new Workbook();
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
 
-                // Add sample content to demonstrate PDF/A‑1a compliance
-                Worksheet sheet = workbook.Worksheets[0];
-                sheet.Cells["A1"].PutValue("Sample text for PDF/A‑1a compliance");
-
-                // Configure PDF save options for PDF/A‑1a compliance
+                // Create PDF save options.
                 PdfSaveOptions pdfOptions = new PdfSaveOptions
                 {
-                    Compliance = PdfCompliance.PdfA1a
-                    // Fonts are embedded automatically for PDF/A; no explicit property needed
+                    // Set PDF/A‑1a compliance.
+                    Compliance = PdfCompliance.PdfA1a,
+
+                    // Ensure that all fonts are embedded.
+                    // For PDF/A‑1a this is mandatory, but we set it explicitly.
+                    EmbedStandardWindowsFonts = true,
+
+                    // Some versions of Aspose.Cells expose a FontEmbeddingMode property.
+                    // If available, embed all fonts; otherwise the default behavior for PDF/A‑1a already embeds them.
+                    // Uncomment the following line if your SDK version supports it:
+                    // FontEmbeddingMode = FontEmbeddingMode.EmbedAll
                 };
 
-                // Define output file path
-                string outputPath = "output.pdf";
-
-                // Ensure the directory for the output file exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath)) ?? Directory.GetCurrentDirectory();
-                if (!Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook as a PDF/A‑1a file
+                // Save the workbook as PDF/A‑1a.
                 workbook.Save(outputPath, pdfOptions);
-                Console.WriteLine($"PDF/A‑1a file saved successfully to '{outputPath}'.");
+
+                Console.WriteLine($"PDF/A‑1a file successfully created at \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                // Output any errors that occur during processing.
+                Console.WriteLine("An error occurred while converting the workbook to PDF/A‑1a:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

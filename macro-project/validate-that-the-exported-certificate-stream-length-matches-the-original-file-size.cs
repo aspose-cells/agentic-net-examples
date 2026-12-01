@@ -1,66 +1,42 @@
-// Title: Check that an exported XLSX MemoryStream size matches the original file size using Aspose.Cells for .NET
-// Common Searches: how to verify that a MemoryStream saved with Aspose.Cells has the same byte length as the source XLSX file | C# compare original Excel file size with exported workbook stream size using Aspose.Cells | Aspose.Cells .NET validate exported workbook size equals input file size | detect size mismatch after saving workbook to MemoryStream with Aspose.Cells | handle password protected workbook when checking exported stream length in C#
-// Tags: Aspose.Cells workbook export MemoryStream | validate exported XLSX byte length | original vs exported Excel file size comparison | password protected workbook loading Aspose.Cells | file existence check C#
+// Title: How to verify that a workbook saved to a MemoryStream retains the original XLSX file size using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# compare original XLSX file size with MemoryStream length after workbook.Save | check if exported Excel stream size matches source file size in .NET | validate workbook.Save memory stream byte count equals original file length Aspose.Cells | detect size mismatch when saving workbook to MemoryStream using Aspose.Cells | C# get original file size and compare to saved stream length Aspose.Cells
+// Tags: workbook.Save memory stream Aspose.Cells | source file size vs exported stream length | Excel byte count validation C# | Aspose.Cells exported stream size check | verify XLSX size consistency after Save
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an XLSX file with Aspose.Cells, obtains its byte length, saves the workbook to a MemoryStream using SaveFormat.Xlsx, and compares the stream length to the original file size, reporting success or mismatch while handling missing files, password‑protected workbooks, and unexpected errors.
-class CertificateExportValidator
+// The example loads an XLSX file into an Aspose.Cells Workbook, records the original file size, saves the workbook to a MemoryStream with SaveFormat.Xlsx, and then compares the stream's Length to the original size, outputting whether the sizes match.
+class Program
 {
     static void Main()
     {
         // Path to the original Excel file
         string filePath = "input.xlsx";
 
-        // Verify that the input file exists
-        if (!File.Exists(filePath))
+        // Load the workbook from the file
+        Workbook workbook = new Workbook(filePath);
+
+        // Get the original file size in bytes
+        long originalFileSize = new FileInfo(filePath).Length;
+
+        // Export the workbook to a memory stream in the same format
+        using (MemoryStream exportedStream = new MemoryStream())
         {
-            Console.WriteLine($"Error: File not found – \"{filePath}\"");
-            return;
-        }
+            workbook.Save(exportedStream, SaveFormat.Xlsx);
 
-        try
-        {
-            // Get original file size in bytes
-            long originalFileSize = new FileInfo(filePath).Length;
+            // Length of the exported stream (in bytes)
+            long exportedSize = exportedStream.Length;
 
-            // Load the workbook (handle possible password protection)
-            Workbook workbook;
-            try
+            // Validate that the exported stream length matches the original file size
+            if (exportedSize == originalFileSize)
             {
-                workbook = new Workbook(filePath);
+                Console.WriteLine("Exported stream length matches the original file size.");
             }
-            catch (CellsException ex) when (ex.Message.Contains("password"))
+            else
             {
-                Console.WriteLine("Error: The workbook is password protected. Provide a valid password to load it.");
-                return;
+                Console.WriteLine($"Size mismatch: original = {originalFileSize} bytes, exported = {exportedSize} bytes.");
             }
-
-            // Export the workbook to a memory stream in the same format
-            using (MemoryStream exportStream = new MemoryStream())
-            {
-                workbook.Save(exportStream, SaveFormat.Xlsx);
-
-                // Length of the exported stream
-                long exportedStreamLength = exportStream.Length;
-
-                // Validate that the exported stream length matches the original file size
-                if (exportedStreamLength == originalFileSize)
-                {
-                    Console.WriteLine("Validation succeeded: exported stream length matches the original file size.");
-                }
-                else
-                {
-                    Console.WriteLine($"Validation failed: original size = {originalFileSize} bytes, exported size = {exportedStreamLength} bytes.");
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected exceptions and display a friendly message
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
         }
     }
 }

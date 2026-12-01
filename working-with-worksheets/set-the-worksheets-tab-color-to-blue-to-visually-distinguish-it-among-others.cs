@@ -1,12 +1,11 @@
-// Title: How to apply a blue tab color to a worksheet using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that applies a blue tab color to a specific worksheet with Aspose.Cells and saves the file. | Show an example of using the Aspose.Cells API to change a worksheet's tab color to blue in a .NET project. | Provide step‑by‑step instructions for setting a custom tab color for an Excel sheet via Aspose.Cells in C#.
-// Common Searches: asp.net change worksheet tab color to blue using aspose.cells | c# example for setting excel sheet tab color with Aspose.Cells library | how to customize worksheet tab colors programmatically in Aspose.Cells for .NET | Aspose.Cells set custom tab color for first worksheet C# code sample
-// Tags: Aspose.Cells apply tab color C# | Excel worksheet custom tab color .NET | blue tab color Aspose.Cells example | worksheet tab styling using Aspose.Cells | C# set worksheet tab hue Aspose
+// Title: How to set an Excel worksheet tab color to blue with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set worksheet tab color to blue programmatically | change Excel sheet tab color using Aspose.Cells .NET API | set tab color of a worksheet in a generated workbook with Aspose.Cells | C# code to apply blue tab color to a worksheet using Aspose.Cells | Aspose.Cells workbook tab color customization example
+// Tags: Aspose.Cells worksheet tab color customization | apply blue tab color Excel using C# | modify worksheet tab appearance Aspose.Cells | Excel workbook tab color .NET API | colorize worksheet tabs programmatically
 
 using Aspose.Cells;
 using System.Drawing;
 
-// // Creates a new workbook, accesses the first worksheet, assigns its TabColor property to Color.Blue, and saves the workbook as output.xlsx.
+// Creates a new Workbook, accesses the first Worksheet, assigns Color.Blue to its TabColor property, and saves the file as Result.xlsx.
 class Program
 {
     static void Main()
@@ -20,7 +19,7 @@ class Program
         // Set the worksheet's tab color to blue
         sheet.TabColor = Color.Blue;
 
-        // Save the workbook to a file
-        workbook.Save("output.xlsx");
+        // Save the workbook
+        workbook.Save("Result.xlsx");
     }
 }

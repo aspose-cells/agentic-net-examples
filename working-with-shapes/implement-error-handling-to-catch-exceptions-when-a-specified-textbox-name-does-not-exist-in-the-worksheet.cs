@@ -1,73 +1,71 @@
-// Title: C# – Catch missing TextBox shape exception and add the shape in an Aspose.Cells worksheet
-// Common Searches: Aspose.Cells C# catch exception when textbox shape name is missing | how to create a textbox shape if it does not exist in a worksheet using Aspose.Cells | retrieve shape by name with fallback to creation in Aspose.Cells C# | C# Aspose.Cells add textbox shape when shape lookup fails | exception handling for missing worksheet shape in Aspose.Cells
-// Tags: Aspose.Cells missing textbox shape handling | C# retrieve shape by name Aspose.Cells | create textbox shape if not found Aspose.Cells | worksheet shape exception handling C# | Aspose.Cells add textbox programmatically
+// Title: Catch an exception when a TextBox shape name does not exist in an Aspose.Cells worksheet (C#)
+// Common Searches: C# Aspose.Cells handle missing TextBox shape exception | How to verify a TextBox shape exists before accessing it in Aspose.Cells | Retrieve TextBox by name in Aspose.Cells and catch ArgumentException | Aspose.Cells shape collection get shape by name error handling .NET | What exception is thrown for a non‑existent shape name in Aspose.Cells
+// Tags: Aspose.Cells retrieve TextBox shape by name | C# exception handling for missing worksheet shape | Aspose.Cells shape collection ArgumentException handling | update TextBox text in Excel using Aspose.Cells | load and save workbook with error handling Aspose.Cells | validate shape existence before modification Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+// The example loads an Excel workbook with Aspose.Cells, accesses the first worksheet, attempts to get a TextBox shape by its assigned name, updates the shape's text, and saves the file. It includes try‑catch blocks to handle file‑load failures, missing shape names (ArgumentException), and any other errors during shape manipulation or saving.
+class Program
 {
-    // The example loads an existing workbook or creates a new one, attempts to get a TextBox shape named "MyTextBox" from the first worksheet, catches the ArgumentException when the shape is absent, creates a new textbox with specified dimensions and assigns the name, updates its text, and saves the workbook, all wrapped in a general exception handler for unexpected errors.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+        const string textboxName = "MyTextBox";
+
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            // Path to the input workbook (optional). If it does not exist, a new workbook will be created.
-            string inputPath = "input.xlsx";
+            Console.WriteLine($"Input file '{inputPath}' not found.");
+            return;
+        }
 
-            Workbook workbook = null;
+        Workbook workbook;
+        try
+        {
+            // Load the workbook
+            workbook = new Workbook(inputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to load workbook: {ex.Message}");
+            return;
+        }
 
-            try
-            {
-                // Load existing workbook or create a new one.
-                if (File.Exists(inputPath))
-                {
-                    workbook = new Workbook(inputPath);
-                }
-                else
-                {
-                    workbook = new Workbook(); // creates a workbook with one default worksheet
-                }
+        // Access the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
 
-                // Get the first worksheet.
-                Worksheet worksheet = workbook.Worksheets[0];
+        try
+        {
+            // Retrieve the TextBox shape by its name
+            Shape textbox = sheet.Shapes[textboxName];
 
-                Shape textBox = null;
+            // Example operation on the found TextBox
+            textbox.Text = "Updated text";
+        }
+        catch (ArgumentException ex)
+        {
+            // Handle the case where the specified TextBox name does not exist
+            Console.WriteLine($"Textbox '{textboxName}' not found: {ex.Message}");
+        }
+        catch (Exception ex)
+        {
+            // General exception handling for shape operations
+            Console.WriteLine($"Error processing textbox: {ex.Message}");
+        }
 
-                // Try to retrieve the textbox shape by name.
-                try
-                {
-                    textBox = worksheet.Shapes["MyTextBox"];
-                }
-                catch (ArgumentException)
-                {
-                    // Shape not found – create a new textbox and assign the expected name.
-                    int upperLeftRow = 2;
-                    int upperLeftColumn = 2;
-                    int top = 0;
-                    int left = 0;
-                    int width = 200;
-                    int height = 100;
-
-                    textBox = worksheet.Shapes.AddTextBox(upperLeftRow, upperLeftColumn, top, left, width, height);
-                    textBox.Name = "MyTextBox";
-                }
-
-                // Update the textbox content.
-                textBox.Text = "Updated content";
-
-                // Save the workbook.
-                string outputPath = "output.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                // Handle any unexpected errors.
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+        try
+        {
+            // Save the workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to save workbook: {ex.Message}");
         }
     }
 }

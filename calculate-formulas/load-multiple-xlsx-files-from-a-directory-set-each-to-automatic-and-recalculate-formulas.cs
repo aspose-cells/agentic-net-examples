@@ -1,12 +1,12 @@
-// Title: C# – Batch load XLSX files from a folder, set calculation mode to Automatic, and recalculate formulas using Aspose.Cells
-// Common Searches: C# Aspose.Cells batch recalculate formulas in all .xlsx files in a directory | How to update formulas for every workbook in a folder using Aspose.Cells .NET | Automate processing of multiple Excel files and recalculate formulas with Aspose.Cells | Set calculation mode to Automatic for each workbook while batch processing in C# | Load each .xlsx from a folder and call CalculateFormula with Aspose.Cells
-// Tags: batch workbook formula recalculation Aspose.Cells | automatic calculation mode Aspose.Cells .NET | load multiple XLSX workbooks C# | folder based Excel processing Aspose.Cells | Workbook.CalculateFormula usage C#
+// Title: Recalculate formulas in all XLSX workbooks in a folder using Aspose.Cells for .NET (automatic mode)
+// Common Searches: C# code to recalculate formulas in every .xlsx file in a directory with Aspose.Cells | How to batch process Excel workbooks and update formulas automatically using Aspose.Cells .NET | Load multiple XLSX files, set calculation mode to Automatic and save changes with Aspose.Cells | Aspose.Cells C# iterate over folder of Excel files and recalculate all formulas | Batch recalculate Excel formulas in .NET without opening Excel UI
+// Tags: batch formula recalculation Aspose.Cells | load multiple xlsx workbooks C# | automatic calculation mode Aspose.Cells | process Excel files directory Aspose.Cells | overwrite original workbook Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example enumerates all .xlsx files in a specified directory, loads each workbook with Aspose.Cells, switches the calculation mode to Automatic, invokes Workbook.CalculateFormula to refresh all formulas, saves the changes back to the original files, and logs progress while handling missing files and exceptions.
+// The example enumerates every .xlsx file in a specified folder, loads each workbook with Aspose.Cells, triggers formula calculation in Automatic mode, and saves the workbook back to the original file, with error handling for missing files and processing exceptions.
 class Program
 {
     static void Main()
@@ -16,7 +16,6 @@ class Program
             // Directory containing the XLSX files
             string folderPath = @"C:\Path\To\XlsxFolder";
 
-            // Verify that the directory exists
             if (!Directory.Exists(folderPath))
             {
                 Console.WriteLine($"Folder not found: {folderPath}");
@@ -37,16 +36,14 @@ class Program
                         continue;
                     }
 
-                    // Load the workbook from file
+                    // Load the workbook from the file
                     Workbook workbook = new Workbook(filePath);
 
-                    // Recalculate all formulas in the workbook
+                    // Recalculate all formulas in the workbook (default mode is Automatic)
                     workbook.CalculateFormula();
 
                     // Save the workbook (overwrites the original file)
                     workbook.Save(filePath);
-
-                    Console.WriteLine($"Processed: {Path.GetFileName(filePath)}");
                 }
                 catch (Exception ex)
                 {

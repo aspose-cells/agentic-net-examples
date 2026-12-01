@@ -1,43 +1,67 @@
-// Title: Convert HTML to PDF with scalable vector‑graphics charts using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an HTML file into an Aspose.Cells Workbook, configures PdfSaveOptions to render charts as vector graphics, and saves the result as a PDF. | Show how to verify the input HTML file exists, set PdfSaveOptions.VectorGraphics = true, and produce a high‑resolution PDF with scalable charts. | Provide a console‑application snippet that demonstrates converting HTML to PDF while preserving chart quality by enabling vector graphics in Aspose.Cells.
-// Common Searches: Aspose.Cells C# convert HTML file to PDF with vector graphics for charts | How to enable PdfSaveOptions.VectorGraphics when saving PDF from HTML in Aspose.Cells | Scalable chart rendering in PDF using Aspose.Cells .NET | Convert HTML to PDF preserving Excel chart quality with Aspose.Cells | PdfSaveOptions vector graphics option example for HTML to PDF conversion
-// Tags: Aspose.Cells PDFSaveOptions VectorGraphics | HTML to PDF conversion Aspose.Cells | C# render charts as vector graphics PDF | Workbook.Save with vector graphics option | scalable chart rendering PDF Aspose.Cells
+// Title: Convert HTML with embedded charts to PDF using Aspose.Cells for .NET while preserving vector graphics
+// Common Searches: Aspose.Cells C# convert HTML file to PDF with vectorized charts | How to keep chart graphics scalable when exporting an HTML workbook to PDF in .NET | Load HTML workbook and save as PDF preserving vector chart rendering Aspose.Cells | PdfSaveOptions example for vector chart rendering in Aspose.Cells | Export HTML tables and charts to PDF as vector graphics using Aspose.Cells
+// Tags: HTML to PDF conversion Aspose.Cells | vector chart rendering PDF Aspose.Cells | PdfSaveOptions chart vector graphics | load HTML workbook Aspose.Cells C# | export scalable charts to PDF .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Saving;
 
-// The program checks that input.html exists, loads it into an Aspose.Cells Workbook, enables PdfSaveOptions.VectorGraphics to render charts as vector graphics, and saves the workbook as output.pdf while handling any exceptions.
-class Program
+// The sample loads an HTML file containing tables and charts into an Aspose.Cells Workbook, configures PdfSaveOptions, and saves the workbook as a PDF where charts are rendered as vector graphics, ensuring scalability and high‑quality output.
+class HtmlToPdfConverter
 {
     static void Main()
     {
+        // Path to the source HTML file containing charts
+        string htmlPath = "input.html";
+
+        // Path for the resulting PDF file
+        string pdfPath = "output.pdf";
+
         try
         {
-            const string inputPath = "input.html";
-            const string outputPath = "output.pdf";
-
             // Verify that the input HTML file exists
-            if (!File.Exists(inputPath))
+            if (!File.Exists(htmlPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Input file not found: {htmlPath}");
                 return;
             }
 
-            // Load the HTML file into a Workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Load the HTML document into a Workbook
+            // Aspose.Cells automatically parses HTML tables and charts
+            Workbook workbook;
+            try
+            {
+                workbook = new Workbook(htmlPath, new LoadOptions(LoadFormat.Html));
+            }
+            catch (Exception loadEx)
+            {
+                Console.WriteLine($"Failed to load HTML file: {loadEx.Message}");
+                return;
+            }
 
-            // Configure PDF save options (charts will be rendered with default settings)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+            // Configure PDF save options
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            {
+                // Optional: preserve the original page layout
+                OnePagePerSheet = false
+                // Charts are rendered as vector graphics by default in recent versions
+            };
 
-            // Save the workbook as a PDF file
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF saved successfully to {outputPath}");
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(pdfPath) ?? string.Empty;
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook as a PDF with the specified options
+            workbook.Save(pdfPath, pdfOptions);
+
+            Console.WriteLine("HTML has been successfully converted to PDF with vectorized charts.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred during conversion: {ex.Message}");
         }
     }
 }

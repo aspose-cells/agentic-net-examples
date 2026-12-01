@@ -1,46 +1,75 @@
-// Title: Export an Excel workbook to HTML while preserving locale‑specific date formats using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads a .xlsx file with Aspose.Cells, applies the workbook's CultureInfo to match the system locale, and saves it as HTML so that dates keep their original formatting. | Adjust the HTML export to force a specific CultureInfo (e.g., "fr-FR") and verify that all dates in the generated HTML appear in the chosen language format. | Add robust error handling that checks whether the source Excel file exists before conversion and logs a clear message if the file is missing.
-// Common Searches: aspnet convert excel to html with culture specific dates using Aspose.Cells | c# Aspose.Cells preserve workbook locale when saving as html | how to set CultureInfo for Aspose.Cells workbook before html export | export .xlsx to .html keeping date format based on system locale
-// Tags: Aspose.Cells HTML export with locale-aware dates | Workbook.Settings.CultureInfo for HTML conversion | C# export Excel to HTML preserving date format | HTMLSaveOptions culture-specific date rendering | validate input Excel file before Aspose.Cells conversion
+// Title: Export an Excel workbook to HTML with locale‑aware date formatting using Aspose.Cells for .NET
+// Common Searches: how to set workbook culture before saving as HTML with Aspose.Cells in C# | Aspose.Cells export to HTML with French date format | C# generate HTML from Excel respecting regional settings using Aspose.Cells | apply built‑in date number format when converting Excel to HTML with Aspose.Cells | save entire workbook as HTML while preserving locale settings in .NET
+// Tags: set workbook CultureInfo for HTML export | locale aware date formatting Aspose.Cells | HtmlSaveOptions export entire workbook | built‑in date number format 14 Aspose.Cells | C# Aspose.Cells generate HTML with regional settings | apply workbook culture to HTML conversion
 
 using System;
 using System.Globalization;
 using System.IO;
 using Aspose.Cells;
 
-// Loads an Excel file, applies the current CultureInfo to the workbook settings, and saves it as HTML using Aspose.Cells, ensuring that dates are formatted according to the workbook's locale.
+// The example loads an Excel file, assigns a specific CultureInfo (e.g., fr‑FR) to the workbook, writes a DateTime value to a cell, applies the built‑in date format (number 14), and saves the workbook as an HTML file with HtmlSaveOptions, ensuring that dates in the generated HTML are formatted according to the workbook’s locale.
 class Program
 {
     static void Main()
     {
+        // Paths to the input Excel file and the output HTML file.
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.html";
+
+        // Verify that the input file exists.
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.html";
-
-            // Ensure the input file exists before attempting to load it
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the workbook from the existing Excel file
+            // Load the workbook.
             Workbook workbook = new Workbook(inputPath);
 
-            // Apply the workbook's locale settings (or set a specific culture)
-            workbook.Settings.CultureInfo = CultureInfo.CurrentCulture; // replace with a specific CultureInfo if needed
+            // ------------------------------------------------------------
+            // 1. Set the workbook's locale (culture) that will be used for
+            //    formatting dates, numbers, etc.
+            // ------------------------------------------------------------
+            // Example: French (France) locale. Change to any valid culture name
+            //          such as "en-US", "de-DE", "ja-JP", etc.
+            workbook.Settings.CultureInfo = new CultureInfo("fr-FR");
 
-            // Configure HTML save options (date formatting follows the workbook's culture automatically)
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
+            // ------------------------------------------------------------
+            // 2. Insert a sample date value to demonstrate locale‑aware formatting.
+            // ------------------------------------------------------------
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Save the workbook as an HTML file with the specified options
+            // Put a DateTime value into cell A1.
+            cells["A1"].PutValue(DateTime.Now);
+
+            // Apply a built‑in date number format (14 = "m/d/yyyy" in invariant culture,
+            // but the actual displayed string will respect the workbook's CultureInfo).
+            Style dateStyle = workbook.CreateStyle();
+            dateStyle.Number = 14; // Built‑in date format.
+            cells["A1"].SetStyle(dateStyle);
+
+            // ------------------------------------------------------------
+            // 3. Save the workbook as HTML while respecting the locale.
+            // ------------------------------------------------------------
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+            {
+                // Export the whole workbook (not only the active worksheet).
+                ExportActiveWorksheetOnly = false
+                // Additional options can be set here if needed.
+            };
+
+            // Save the workbook to an HTML file.
             workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully saved to {outputPath}");
+
+            Console.WriteLine($"HTML file generated successfully at: {Path.GetFullPath(outputPath)}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred during processing:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

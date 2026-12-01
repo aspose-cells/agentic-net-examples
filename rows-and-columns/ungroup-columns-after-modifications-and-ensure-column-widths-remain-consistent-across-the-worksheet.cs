@@ -1,67 +1,72 @@
-// Title: How to ungroup columns B‑E and set a uniform column width in an Excel file using Aspose.Cells for .NET
-// AI Prompts: Generate C# code with Aspose.Cells that ungroups columns 2‑5 in a worksheet and then copies the width of column A to all columns. | Show a .NET example that groups columns B through E, removes the grouping, and enforces the same column width for every column in the first sheet.
-// Common Searches: Aspose.Cells C# ungroup a range of columns after grouping | C# set identical column width for all columns in an Excel workbook using Aspose.Cells | preserve column width when ungrouping columns with Aspose.Cells .NET | how to copy column width from first column to all columns in Aspose.Cells | Aspose.Cells .NET example for grouping and then ungrouping columns
-// Tags: Aspose.Cells UngroupColumns method C# | Aspose.Cells SetColumnWidth API .NET | Aspose.Cells column grouping and ungrouping example | Aspose.Cells uniform column width worksheet | Aspose.Cells preserve column width after ungrouping
+// Title: How to ungroup columns and preserve original column widths in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# ungroup columns without changing column width | retain column widths after ungrouping columns in Excel with Aspose.Cells | save original column widths before ungrouping columns using Aspose.Cells .NET | C# code to ungroup previously grouped columns and keep column sizes in Aspose.Cells | Aspose.Cells set column width after ungrouping columns in workbook
+// Tags: ungroup columns Aspose.Cells .NET | preserve column width Aspose.Cells | column width restoration after ungrouping | Excel workbook column width consistency Aspose.Cells | grouped columns hide ungroup Aspose.Cells
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The sample loads an existing Excel file, groups columns B‑E, immediately ungroups them, copies the width of column A to every column in the first worksheet, and saves the modified workbook.
+// The example creates a workbook, groups columns B‑D, modifies data inside the group, records the widths of all used columns, then ungroups the columns and reapplies the saved widths so the worksheet layout stays unchanged before saving the file.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists before attempting to load it
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
-        Workbook workbook = null;
         try
         {
-            // Load the existing workbook
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to load workbook: {ex.Message}");
-            return;
-        }
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-        try
-        {
             // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Group columns B (index 1) through E (index 4)
-            // The second parameter is the total number of columns to group (4 columns)
-            sheet.Cells.GroupColumns(1, 4, true);
+            // Populate some sample data
+            sheet.Cells["A1"].PutValue("Header1");
+            sheet.Cells["B1"].PutValue("Header2");
+            sheet.Cells["C1"].PutValue("Header3");
+            sheet.Cells["D1"].PutValue("Header4");
 
-            // Ungroup the previously grouped columns
-            sheet.Cells.UngroupColumns(1, 4);
+            // Group columns B to D (indexes 1 to 3) and hide them
+            sheet.Cells.GroupColumns(1, 3, true);
 
-            // Ensure all column widths are consistent across the worksheet
-            double referenceWidth = sheet.Cells.GetColumnWidth(0);
-            int totalColumns = sheet.Cells.MaxColumn + 1; // MaxColumn is zero‑based
+            // Modify data within the grouped columns
+            sheet.Cells["B2"].PutValue(10);
+            sheet.Cells["C2"].PutValue(20);
+            sheet.Cells["D2"].PutValue(30);
 
-            for (int col = 0; col < totalColumns; col++)
+            // Store current column widths for all used columns
+            int maxColumn = sheet.Cells.MaxColumn + 1;
+            double[] originalWidths = new double[maxColumn];
+            for (int i = 0; i < maxColumn; i++)
             {
-                sheet.Cells.SetColumnWidth(col, referenceWidth);
+                originalWidths[i] = sheet.Cells.GetColumnWidth(i);
             }
 
-            // Save the modified workbook
+            // Ungroup the previously grouped columns
+            sheet.Cells.UngroupColumns(1, 3);
+
+            // Reapply the original column widths to keep them consistent
+            for (int i = 0; i < maxColumn; i++)
+            {
+                sheet.Cells.SetColumnWidth(i, originalWidths[i]);
+            }
+
+            // Define output file path
+            string outputPath = "Output.xlsx";
+
+            // Ensure the directory exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred during processing: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

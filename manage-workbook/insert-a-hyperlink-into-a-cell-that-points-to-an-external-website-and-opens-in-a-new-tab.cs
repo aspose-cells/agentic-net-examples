@@ -1,48 +1,55 @@
-// Title: Add an external hyperlink to cell B2 that opens in a new browser tab using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells add hyperlink to a specific cell that opens in a new tab | How to set a screen tip for an Excel hyperlink with Aspose.Cells | Saving an Excel workbook that contains external links using Aspose.Cells for .NET | Aspose.Cells Hyperlinks.Add method usage example in C# | Create a clickable URL in an Excel cell programmatically with Aspose.Cells | Open an external website from an Excel cell in a new browser window using Aspose.Cells
-// Tags: Aspose.Cells create cell hyperlink C# | Excel hyperlink new tab Aspose.Cells | Aspose.Cells set hyperlink screen tip | Hyperlinks.Add API Aspose.Cells | Save workbook with external link Aspose.Cells | programmatic Excel URL insertion C#
+// Title: Add an external hyperlink to cell A1 that opens in a new browser tab using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells add hyperlink to a specific cell that opens in a new tab | How to set a screen tip for an Excel hyperlink with Aspose.Cells .NET | Aspose.Cells .NET example for inserting an external URL into a worksheet cell | Create a clickable link in an Excel file using Aspose.Cells C# | Save a workbook with a hyperlink using Aspose.Cells SaveFormat.Xlsx
+// Tags: Aspose.Cells add external hyperlink to Excel cell | worksheet.Hyperlinks.Add C# example | Excel hyperlink new tab Aspose.Cells | set hyperlink screen tip Aspose.Cells | save workbook with hyperlink Xlsx Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example demonstrates how to create a new workbook, access the first worksheet, and insert an external hyperlink into cell B2 using Aspose.Cells for .NET. It sets the display text, adds a screen tip, and saves the workbook as HyperlinkDemo.xlsx, handling any exceptions that may occur.
-class Program
+namespace HyperlinkDemo
 {
-    static void Main()
+    // The sample creates a new workbook, writes "Visit Aspose" in cell A1, adds an external hyperlink to https://www.aspose.com that opens in a new browser tab, assigns a screen tip, and saves the file as HyperlinkDemo.xlsx using Aspose.Cells for .NET.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Specify the cell (B2) where the hyperlink will be placed
-            int row = 1;      // zero‑based index for row 2
-            int column = 1;   // zero‑based index for column B
+                // Define the cell where the hyperlink will be placed (A1)
+                const int row = 0;      // Zero‑based index for row 1
+                const int column = 0;   // Zero‑based index for column A
 
-            // Add a hyperlink that points to an external website.
-            // The Add method returns the index of the created hyperlink.
-            int hyperlinkIndex = sheet.Hyperlinks.Add("https://www.example.com", row, column, "Visit Example");
+                // Put display text into the cell
+                worksheet.Cells[row, column].PutValue("Visit Aspose");
 
-            // Retrieve the Hyperlink object using the returned index
-            Hyperlink link = sheet.Hyperlinks[hyperlinkIndex];
+                // Add a hyperlink that covers the single cell A1
+                // Parameters: firstRow, firstColumn, totalRows, totalColumns, address
+                int hyperlinkIndex = worksheet.Hyperlinks.Add(row, column, 1, 1,
+                    "https://www.aspose.com");
 
-            // Optional: add a screen tip
-            link.ScreenTip = "Click to open Example.com";
+                // Retrieve the created hyperlink object
+                Hyperlink hyperlink = worksheet.Hyperlinks[hyperlinkIndex];
 
-            // Define output file path
-            string outputPath = "HyperlinkDemo.xlsx";
+                // Optional: add a screen tip
+                hyperlink.ScreenTip = "Click to open Aspose website";
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Save the workbook
+                string outputPath = "HyperlinkDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Hyperlink added to cell A1.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

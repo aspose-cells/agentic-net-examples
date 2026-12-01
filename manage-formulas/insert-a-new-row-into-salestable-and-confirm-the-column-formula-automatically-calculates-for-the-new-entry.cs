@@ -1,13 +1,13 @@
-// Title: Insert a new row into an Excel ListObject and automatically recalculate column formulas with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells insert new row into ListObject and keep existing formulas | how to expand an Excel table after adding a physical row with Aspose.Cells | recalculate column formulas automatically after adding data to a ListObject in .NET | retrieve calculated total value from a newly added row using Aspose.Cells
-// Tags: insert row and resize ListObject Aspose.Cells | auto recalculate formulas after table row addition Aspose.Cells | get column index by header name C# Aspose.Cells | populate ListObject columns programmatically Aspose.Cells | save updated workbook to new file Aspose.Cells
+// Title: Insert a new row into a named Excel ListObject and automatically recalculate its column formulas with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells add a new row to a ListObject named SalesTable and keep column formulas intact | How to expand an Excel table range after inserting a row using Aspose.Cells in .NET | Force full formula recalculation for a table column after row insertion with Aspose.Cells C# | Populate values in a newly inserted ListObject row and retrieve the calculated Total column using Aspose.Cells
+// Tags: insert blank row into ListObject Aspose.Cells C# | resize Excel table range after row insertion Aspose.Cells | recalculate table column formulas Aspose.Cells | populate new ListObject row values C# | retrieve calculated column value Aspose.Cells
 
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 using System;
 using System.IO;
 
-// The example loads a workbook, locates the ListObject named "SalesTable", inserts a physical row at the end of the table, expands the ListObject to include the new row, fills the Product, Quantity, and UnitPrice columns, triggers a full formula recalculation, optionally reads the calculated Total value, and saves the modified workbook to a new file.
+// The example loads an existing workbook, finds the ListObject called "SalesTable", inserts a blank row after the last data row, expands the table to include the new row, writes sample values into the new cells, triggers a full formula calculation so that any table column formulas (e.g., a Total column) are evaluated for the added row, prints the calculated result, and saves the updated workbook.
 class Program
 {
     static void Main()
@@ -17,82 +17,69 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Ensure the input file exists.
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Input file '{inputPath}' not found.");
                 return;
             }
 
-            // Load the workbook.
+            // Load the existing workbook that contains the "SalesTable"
             Workbook workbook = new Workbook(inputPath);
-            Worksheet sheet = workbook.Worksheets[0];
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Get the table named "SalesTable".
-            ListObject salesTable = sheet.ListObjects["SalesTable"];
+            // Locate the table (ListObject) named "SalesTable"
+            ListObject salesTable = null;
+            foreach (ListObject lo in worksheet.ListObjects)
+            {
+                // In Aspose.Cells the table name is accessed via DisplayName
+                if (lo.DisplayName == "SalesTable")
+                {
+                    salesTable = lo;
+                    break;
+                }
+            }
+
             if (salesTable == null)
             {
                 Console.WriteLine("Table 'SalesTable' not found.");
                 return;
             }
 
-            // Determine the index of the new row (after the current data rows).
-            int newRowIndex = salesTable.DataRange.FirstRow + salesTable.DataRange.RowCount;
+            // Determine the index where the new row should be inserted (after the last data row)
+            int insertRowIndex = salesTable.DataRange.FirstRow + salesTable.DataRange.RowCount;
 
-            // Insert a physical row in the worksheet.
-            sheet.Cells.InsertRows(newRowIndex, 1);
+            // Insert a blank row in the worksheet at the calculated position
+            worksheet.Cells.InsertRows(insertRowIndex, 1);
 
-            // Expand the table to include the new row (hasHeaders = true).
-            salesTable.Resize(
-                salesTable.DataRange.FirstRow,
-                salesTable.DataRange.FirstColumn,
-                salesTable.DataRange.RowCount + 1,
-                salesTable.DataRange.ColumnCount,
-                true);
+            // Expand the table range to include the newly inserted row
+            // Assume the table has a header row (common case)
+            int startRow = salesTable.DataRange.FirstRow - 1; // include header
+            int startColumn = salesTable.DataRange.FirstColumn;
+            int totalRows = salesTable.DataRange.RowCount + 2; // existing rows + header + new row
+            int totalColumns = salesTable.DataRange.ColumnCount;
 
-            // Helper to find column index by header name.
-            int GetColumnIndex(string columnName)
-            {
-                int headerRow = salesTable.DataRange.FirstRow - 1; // header is just above data range
-                int firstCol = salesTable.DataRange.FirstColumn;
-                int lastCol = firstCol + salesTable.DataRange.ColumnCount - 1;
+            // Resize the table; the last parameter indicates whether the table has headers
+            salesTable.Resize(startRow, startColumn, totalRows, totalColumns, true);
 
-                for (int col = firstCol; col <= lastCol; col++)
-                {
-                    if (sheet.Cells[headerRow, col].StringValue.Equals(columnName, StringComparison.OrdinalIgnoreCase))
-                        return col;
-                }
+            // Optionally populate some cells in the new row (example values)
+            // Adjust column offsets according to your table structure
+            worksheet.Cells[insertRowIndex, salesTable.DataRange.FirstColumn].PutValue("New Item");
+            worksheet.Cells[insertRowIndex, salesTable.DataRange.FirstColumn + 1].PutValue(10);
+            worksheet.Cells[insertRowIndex, salesTable.DataRange.FirstColumn + 2].PutValue(5.99);
 
-                throw new ArgumentException($"Column '{columnName}' not found in table.");
-            }
-
-            // Set values for the new row.
-            int productCol = GetColumnIndex("Product");
-            int quantityCol = GetColumnIndex("Quantity");
-            int unitPriceCol = GetColumnIndex("UnitPrice");
-
-            sheet.Cells[newRowIndex, productCol].PutValue("New Product");
-            sheet.Cells[newRowIndex, quantityCol].PutValue(10);
-            sheet.Cells[newRowIndex, unitPriceCol].PutValue(5.5);
-
-            // Recalculate formulas.
+            // Recalculate all formulas so that any column formulas in the table update automatically
             workbook.CalculateFormula();
 
-            // Retrieve the calculated total (if a "Total" column exists).
-            try
-            {
-                int totalCol = GetColumnIndex("Total");
-                object totalValue = sheet.Cells[newRowIndex, totalCol].Value;
-                Console.WriteLine($"Calculated Total for the new row: {totalValue}");
-            }
-            catch (ArgumentException)
-            {
-                // "Total" column not present; ignore.
-            }
+            // Verify that a formula column (e.g., "Total") has been calculated for the new row
+            // Assuming the formula column is the last column of the table
+            int formulaColIndex = salesTable.DataRange.FirstColumn + salesTable.DataRange.ColumnCount - 1;
+            object calculatedValue = worksheet.Cells[insertRowIndex, formulaColIndex].Value;
+            Console.WriteLine($"Calculated value in formula column for new row: {calculatedValue}");
 
-            // Save the updated workbook.
+            // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {

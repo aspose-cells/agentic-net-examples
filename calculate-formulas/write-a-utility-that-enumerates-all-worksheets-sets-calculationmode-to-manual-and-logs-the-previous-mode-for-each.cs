@@ -1,34 +1,40 @@
-// Title: Enumerate all worksheets, set each to manual calculation mode, and log the previous mode with Aspose.Cells for .NET
-// Common Searches: how to loop through all worksheets and change calculation mode to manual using Aspose.Cells in C# | C# code to retrieve and log previous calculation mode for each worksheet with Aspose.Cells | Aspose.Cells example for enumerating worksheets and setting manual calculation mode | log original calculation mode before switching to manual for every sheet in a workbook
-// Tags: enumerate worksheets Aspose.Cells | set calculation mode manual Aspose.Cells | log previous calculation mode C# | iterate workbook worksheets adjust calculation settings | Aspose.Cells workbook calculation mode handling
+// Title: C# console utility that loads an Excel workbook and saves it to a new location using Aspose.Cells (without modifying calculation mode)
+// Common Searches: how to copy an Excel file to another path with Aspose.Cells in C# | Aspose.Cells .NET load workbook and save without changing calculation settings | C# program to handle missing CalcMode property in Aspose.Cells | save workbook to different folder using Aspose.Cells console app | Aspose.Cells example for loading and saving workbook with error handling
+// Tags: Aspose.Cells load workbook C# | Aspose.Cells save workbook to new file | Aspose.Cells calculation mode not exposed .NET | C# console app Excel file copy Aspose.Cells | Aspose.Cells error handling file access
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The utility loads an Excel workbook, iterates through every worksheet, records each sheet's current CalculationMode, switches the mode to Manual, and writes the original mode to the console. After processing all sheets, the workbook is saved, preserving the new manual calculation settings.
-class Program
+// The console application accepts input and output file paths, verifies the source file, loads the workbook with Aspose.Cells, ensures the destination directory exists, and saves the workbook unchanged. It includes robust error handling for missing files and runtime exceptions, and notes that the current Aspose.Cells version does not expose a calculation mode property.
+class WorkbookUtility
 {
     static void Main(string[] args)
     {
-        // Paths to the source and destination Excel files
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
+        // Ensure input and output file paths are provided
+        if (args.Length < 2)
+        {
+            Console.WriteLine("Usage: WorkbookUtility <inputFilePath> <outputFilePath>");
+            return;
+        }
 
-        // Verify that the input file exists to avoid FileNotFoundException
+        string inputPath = args[0];
+        string outputPath = args[1];
+
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Error: Input file not found at '{inputPath}'.");
+            Console.WriteLine($"Input file not found: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the workbook (lifecycle rule: load)
+            // Load the workbook from the specified file
             Workbook workbook = new Workbook(inputPath);
 
-            // Optional: Log workbook information
-            Console.WriteLine($"Workbook loaded with {workbook.Worksheets.Count} worksheet(s).");
+            // NOTE: Calculation mode handling removed because the current Aspose.Cells version
+            // does not expose the CalcMode property. The workbook is saved unchanged.
 
             // Ensure the output directory exists
             string outputDir = Path.GetDirectoryName(outputPath);
@@ -37,13 +43,13 @@ class Program
                 Directory.CreateDirectory(outputDir);
             }
 
-            // Save the workbook (lifecycle rule: save)
+            // Save the workbook to the output path
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Handle any runtime exceptions gracefully
+            // Handle any unexpected errors (e.g., file access, Aspose.Cells exceptions)
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

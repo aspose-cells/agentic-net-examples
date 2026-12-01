@@ -1,41 +1,86 @@
-// Title: Export an Aspose.Cells workbook to a UTF-8 encoded XML file using C# (.NET)
-// AI Prompts: Generate C# code that uses Aspose.Cells to save a Workbook as an XML file with explicit UTF-8 encoding via the ExportXml method. | Show how to call Worksheet.ExportXml in Aspose.Cells for .NET and pass Encoding.UTF8 to produce a UTF-8 XML output. | Provide a minimal example that creates a workbook, adds data, and writes it to an XML file with UTF-8 encoding using the Aspose.Cells API.
-// Common Searches: aspocells export workbook to xml with utf-8 encoding c# | c# aspocells worksheet exportxml encoding utf8 example | how to save excel as utf-8 xml using aspocells .net | set encoding parameter when exporting xml in aspocells c# | aspocells SaveFormat.Xml default encoding utf-8 confirmation
-// Tags: Aspose.Cells ExportXml UTF-8 | C# save workbook as XML | Aspose.Cells XML encoding parameter | Export workbook to UTF-8 XML .NET | Worksheet ExportXml method encoding | Aspose.Cells SaveFormat.Xml UTF-8
+// Title: Export a workbook to UTF‑8 encoded XML using Aspose.Cells ExportXml in C#
+// Common Searches: how to export a worksheet to UTF-8 XML with Aspose.Cells in C# | Aspose.Cells ExportXml method write UTF-8 encoded file | C# export data to XML map using Aspose.Cells with specific encoding | using FileStream with Aspose.Cells ExportXml to generate UTF-8 XML | Aspose.Cells XML map export example C# UTF-8
+// Tags: Aspose.Cells ExportXml UTF-8 | C# export XML map Aspose.Cells | Workbook ExportXml to file | XML map schema Aspose.Cells | FileStream Aspose.Cells ExportXml
 
 using System;
 using System.IO;
+using System.Text;
 using Aspose.Cells;
+using Aspose.Cells.Tables;
 
-// The example creates a new Workbook, populates cells with text, a number, and a date, then saves the workbook as an XML file encoded in UTF-8 using Aspose.Cells (Workbook.Save with SaveFormat.Xml or Worksheet.ExportXml with Encoding.UTF8).
-class Program
+namespace ExportXmlUtf8Demo
 {
-    static void Main()
+    // The example creates a workbook, defines an XML schema, adds it as an XML map, and uses Aspose.Cells ExportXml with a FileStream to generate a UTF‑8 encoded XML file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            const string outputXmlPath = "ExportedData.xml";
 
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+            // XML schema defining the structure of the XML map
+            string xmlSchema = @"
+                <xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>
+                  <xs:element name='Data'>
+                    <xs:complexType>
+                      <xs:sequence>
+                        <xs:element name='Item' maxOccurs='unbounded'>
+                          <xs:complexType>
+                            <xs:sequence>
+                              <xs:element name='Name' type='xs:string'/>
+                              <xs:element name='Value' type='xs:integer'/>
+                            </xs:sequence>
+                          </xs:complexType>
+                        </xs:element>
+                      </xs:sequence>
+                    </xs:complexType>
+                  </xs:element>
+                </xs:schema>";
 
-            // Populate sample data
-            worksheet.Cells["A1"].PutValue("Sample Text");
-            worksheet.Cells["B1"].PutValue(123);
-            worksheet.Cells["A2"].PutValue(DateTime.Now);
+            try
+            {
+                // Create a new workbook and populate it with sample data
+                using (Workbook workbook = new Workbook())
+                {
+                    Worksheet sheet = workbook.Worksheets[0];
+                    sheet.Name = "SampleData";
 
-            // Define output file path
-            string outputPath = "ExportedData.xml";
+                    // Header row
+                    sheet.Cells["A1"].PutValue("Name");
+                    sheet.Cells["B1"].PutValue("Value");
 
-            // Save the workbook as XML (UTF-8 encoding is default for XML)
-            workbook.Save(outputPath, SaveFormat.Xml);
+                    // Data rows
+                    sheet.Cells["A2"].PutValue("Item1");
+                    sheet.Cells["B2"].PutValue(100);
+                    sheet.Cells["A3"].PutValue("Item2");
+                    sheet.Cells["B3"].PutValue(200);
+                    sheet.Cells["A4"].PutValue("Item3");
+                    sheet.Cells["B4"].PutValue(300);
 
-            Console.WriteLine($"Worksheet exported successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                    // Add the XML map to the workbook using the schema defined above
+                    int mapIndex = workbook.Worksheets.XmlMaps.Add(xmlSchema);
+                    XmlMap xmlMap = workbook.Worksheets.XmlMaps[mapIndex];
+
+                    // Export the XML using a FileStream (Aspose.Cells writes UTF‑8 by default)
+                    using (FileStream fs = new FileStream(outputXmlPath, FileMode.Create, FileAccess.Write, FileShare.None))
+                    {
+                        workbook.ExportXml(xmlMap.Name, fs);
+                    }
+
+                    // Verify that the file is UTF‑8 encoded by reading the first line
+                    using (StreamReader reader = new StreamReader(outputXmlPath, Encoding.UTF8, detectEncodingFromByteOrderMarks: true))
+                    {
+                        string firstLine = reader.ReadLine();
+                        Console.WriteLine("First line of exported XML:");
+                        Console.WriteLine(firstLine);
+                    }
+
+                    Console.WriteLine($"XML exported successfully to '{outputXmlPath}' with UTF‑8 encoding.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

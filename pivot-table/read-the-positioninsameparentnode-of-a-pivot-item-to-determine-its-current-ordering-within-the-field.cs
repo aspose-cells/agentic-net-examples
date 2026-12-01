@@ -1,67 +1,78 @@
-// Title: Read the PositionInSameParentNode of Pivot Items to Determine Their Order in a PivotTable with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells how to get the PositionInSameParentNode of a pivot item | retrieve the order of row field items in a PivotTable using Aspose.Cells | list pivot items with their current positions in the same parent node in .NET | read pivot item ranking from a pivot table programmatically with Aspose.Cells | determine pivot item sequence in an Excel file using C# Aspose.Cells API
-// Tags: Aspose.Cells pivot item position retrieval | C# pivot table item ordering | PositionInSameParentNode usage Aspose.Cells | row field pivot items enumeration Aspose.Cells | determine pivot item sequence .NET
+// Title: Read PivotItem.PositionInSameParentNode to get row field item order with Aspose.Cells for .NET
+// Common Searches: how to read the order of pivot row items using Aspose.Cells C# | Aspose.Cells get PositionInSameParentNode of each PivotItem in a pivot table | determine pivot item sequence in Excel row field with Aspose.Cells .NET | C# iterate pivot items and retrieve their position in same parent node | retrieve pivot item index in row field using Aspose.Cells API
+// Tags: PivotItem.PositionInSameParentNode Aspose.Cells | read pivot item order .NET | iterate pivot items C# | Excel pivot table row field ordering | Aspose.Cells pivot table API
 
-using Aspose.Cells;
-using Aspose.Cells.Pivot;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Pivot;
 
-// The example loads an Excel workbook, accesses its first worksheet and pivot table, selects the first row field, iterates through each PivotItem, reads the PositionInSameParentNode property to obtain the item's current order, and prints the item name with its position, while handling missing files, tables, or fields and catching exceptions.
+// The example loads an Excel workbook, accesses the first pivot table's first row field, iterates through its PivotItems, reads each item's PositionInSameParentNode to determine its current order, prints the item name and position, and saves the workbook.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
         try
         {
-            string inputPath = "input.xlsx";
-
-            // Verify that the input file exists
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
+                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
                 return;
             }
 
-            // Load the workbook containing the pivot table
+            // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet (adjust index if needed)
+            // Ensure the workbook contains at least one worksheet
+            if (workbook.Worksheets.Count == 0)
+            {
+                Console.WriteLine("Error: The workbook does not contain any worksheets.");
+                return;
+            }
+
+            // Access the first worksheet
             Worksheet worksheet = workbook.Worksheets[0];
 
             // Ensure the worksheet contains at least one pivot table
             if (worksheet.PivotTables.Count == 0)
             {
-                Console.WriteLine("No pivot tables found in the worksheet.");
+                Console.WriteLine("Error: No pivot tables found on the first worksheet.");
                 return;
             }
 
-            // Retrieve the first pivot table
+            // Get the first pivot table
             PivotTable pivotTable = worksheet.PivotTables[0];
 
             // Ensure the pivot table has at least one row field
             if (pivotTable.RowFields.Count == 0)
             {
-                Console.WriteLine("Pivot table has no row fields.");
+                Console.WriteLine("Error: The pivot table does not contain any row fields.");
                 return;
             }
 
-            // Select the first row field
+            // Choose the first row field
             PivotField pivotField = pivotTable.RowFields[0];
 
             // Iterate through each pivot item in the selected field
             foreach (PivotItem item in pivotField.PivotItems)
             {
+                // PositionInSameParentNode returns the current ordering of the item
                 int position = item.PositionInSameParentNode;
-                Console.WriteLine($"Item: {item.Name}, PositionInSameParentNode: {position}");
+                Console.WriteLine($"Item: {item.Name}, Position: {position}");
             }
 
-            // Uncomment to save any modifications
-            // workbook.Save("output.xlsx");
+            // Save the workbook (optional, if modifications were made)
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Catch any unexpected exceptions and display a friendly message
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

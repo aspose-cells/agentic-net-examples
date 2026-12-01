@@ -1,110 +1,109 @@
-// Title: Add cell address alt text to images when exporting an Excel worksheet to HTML with Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an .xlsx file with Aspose.Cells, saves the first worksheet as HTML, and inserts an alt attribute containing each picture’s upper‑left cell reference into the corresponding <img> tags. | Create a C# routine that builds a dictionary mapping Aspose.Cells Picture objects to their exported image filenames and uses a regular expression to add or replace alt attributes in the generated HTML for accessibility compliance. | Implement a C# utility that verifies the workbook exists, exports images as external files, reads the resulting HTML, and updates every <img> element with the cell address of the picture as the alt value.
-// Common Searches: how to set alt attribute for images exported by Aspose.Cells HTML save in C# | C# Aspose.Cells map picture to cell address for accessible HTML output | regex replace img tags with cell reference alt text after Aspose.Cells conversion | generate accessible HTML from Excel workbook using Aspose.Cells and add alt text to pictures
-// Tags: Aspose.Cells HTML export with image alt attributes | C# picture-to-cell mapping for Excel images | regex replace img tags for accessibility | add alt text from picture upper‑left cell | export Excel images as external files using Aspose.Cells
+// Title: Insert cell‑address based alt attributes into images during HTML export of an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells add alt attribute with cell reference to exported HTML images | how to map an Excel picture to its top‑left cell and set alt text in HTML output using Aspose.Cells | Aspose.Cells generate accessible HTML with image alt tags showing cell addresses | example of adding alt text to images when saving a workbook as HTML in C# | Aspose.Cells HTML export include picture cell location in alt attribute
+// Tags: Aspose.Cells HTML export with image alt attributes | map Excel picture to cell address C# | CellsHelper cell index to name example | accessible HTML output from workbook | add alt text to exported images Aspose.Cells
 
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text.RegularExpressions;
+using System.Text;
 using Aspose.Cells;
+using Aspose.Cells.Saving;
 using Aspose.Cells.Drawing;
-using Aspose.Cells.Rendering;
 
-// The program loads an Excel workbook, creates a dictionary linking each picture’s exported image file name (e.g., image1.png) to the cell address of its upper‑left corner, saves the first worksheet as HTML with external image files, reads the generated HTML, uses a regular expression to locate <img> tags, injects an alt attribute containing the corresponding cell address (removing any existing alt), and writes the modified HTML to a new file for improved accessibility.
+// The sample loads or creates an Excel workbook, optionally inserts a picture anchored to a specific cell, exports the workbook to HTML, builds a dictionary that maps each exported image file name to the picture's top‑left cell address using CellsHelper, injects an alt attribute containing that address into each <img> tag, and saves the accessible HTML file.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string htmlPath = "output.html";
-            const string accessibleHtmlPath = "output_accessible.html";
+            // Paths for input workbook, image and output HTML
+            const string excelPath = "input.xlsx";
+            const string imagePath = "sample.png";
+            const string htmlOutputPath = "output.html";
 
-            // Ensure the input workbook exists.
-            if (!File.Exists(inputPath))
+            // -----------------------------------------------------------------
+            // 1. Load or create a workbook
+            // -----------------------------------------------------------------
+            Workbook workbook;
+            if (File.Exists(excelPath))
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
+                workbook = new Workbook(excelPath);
             }
-
-            // Load the workbook.
-            Workbook workbook = new Workbook(inputPath);
-
-            // Verify there is at least one worksheet.
-            if (workbook.Worksheets.Count == 0)
+            else
             {
-                Console.WriteLine("The workbook does not contain any worksheets.");
-                return;
-            }
+                workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Work with the first worksheet.
-            Worksheet sheet = workbook.Worksheets[0];
+                // Sample data
+                cells["A1"].PutValue("Product");
+                cells["B1"].PutValue("Price");
+                cells["A2"].PutValue("Apple");
+                cells["B2"].PutValue(2.5);
+                cells["A3"].PutValue("Orange");
+                cells["B3"].PutValue(1.8);
+                cells["A4"].PutValue("Total:");
+                cells["B4"].Formula = "=SUM(B2:B3)";
 
-            // Map image file name -> cell address where the image is placed.
-            var imageAltMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            int pictureCounter = 0;
-
-            foreach (Picture picture in sheet.Pictures)
-            {
-                pictureCounter++;
-
-                // Cell address of the picture's upper‑left corner.
-                string cellAddress = CellsHelper.CellIndexToName(picture.UpperLeftRow, picture.UpperLeftColumn);
-
-                // Aspose.Cells names exported images as image1.png, image2.png, …
-                string imageFileName = $"image{pictureCounter}.png";
-
-                imageAltMap[imageFileName] = cellAddress;
-            }
-
-            // Save the workbook as HTML (images as external files).
-            var htmlOptions = new HtmlSaveOptions
-            {
-                ExportImagesAsBase64 = false,
-                ExportActiveWorksheetOnly = true
-            };
-            workbook.Save(htmlPath, htmlOptions);
-
-            // Verify the HTML file was created.
-            if (!File.Exists(htmlPath))
-            {
-                Console.WriteLine($"Failed to generate HTML file \"{htmlPath}\".");
-                return;
-            }
-
-            // Load the generated HTML.
-            string htmlContent = File.ReadAllText(htmlPath);
-
-            // Regex to locate <img> tags and capture the src attribute.
-            string imgPattern = @"<img\s+([^>]*?)src\s*=\s*""([^""]+)""([^>]*?)>";
-            htmlContent = Regex.Replace(htmlContent, imgPattern, match =>
-            {
-                string beforeSrc = match.Groups[1].Value;
-                string srcValue = match.Groups[2].Value;
-                string afterSrc = match.Groups[3].Value;
-
-                // Extract just the file name from the src (it may contain a path).
-                string fileName = Path.GetFileName(srcValue);
-
-                // Determine the appropriate alt text (cell address) if we have a mapping.
-                string altAttribute = string.Empty;
-                if (imageAltMap.TryGetValue(fileName, out string cellAddr) && !string.IsNullOrEmpty(cellAddr))
+                // Insert an image if the sample image file exists
+                if (File.Exists(imagePath))
                 {
-                    altAttribute = $" alt=\"{cellAddr}\"";
+                    // Anchor picture to cell C2 (row index 1, column index 2)
+                    int pictureIndex = sheet.Pictures.Add(1, 2, imagePath);
+                    Picture pic = sheet.Pictures[pictureIndex];
+                    pic.Width = 100;
+                    pic.Height = 100;
                 }
+            }
 
-                // Remove any existing alt attribute from the remaining part of the tag.
-                string cleanedAfterSrc = Regex.Replace(afterSrc, @"\s+alt\s*=\s*""[^""]*""", "", RegexOptions.IgnoreCase);
+            // -----------------------------------------------------------------
+            // 2. Export the workbook to HTML (in-memory)
+            // -----------------------------------------------------------------
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+            {
+                ExportImagesAsBase64 = false // keep images as separate files
+            };
 
-                // Reconstruct the <img> tag with the new alt attribute.
-                return $"<img {beforeSrc}src=\"{srcValue}\"{cleanedAfterSrc}{altAttribute}>";
-            }, RegexOptions.IgnoreCase);
+            string htmlContent;
+            using (MemoryStream htmlStream = new MemoryStream())
+            {
+                workbook.Save(htmlStream, htmlOptions);
+                htmlContent = Encoding.UTF8.GetString(htmlStream.ToArray());
+            }
 
-            // Save the modified HTML with accessible alt attributes.
-            File.WriteAllText(accessibleHtmlPath, htmlContent);
-            Console.WriteLine($"Accessible HTML saved to \"{accessibleHtmlPath}\".");
+            // -----------------------------------------------------------------
+            // 3. Build a map: image file name -> top‑left cell address (e.g., "C2")
+            // -----------------------------------------------------------------
+            Dictionary<string, string> imageToCellMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            Worksheet activeSheet = workbook.Worksheets[workbook.Worksheets.ActiveSheetIndex];
+
+            for (int i = 0; i < activeSheet.Pictures.Count; i++)
+            {
+                Picture picture = activeSheet.Pictures[i];
+                string imageFileName = $"image{i}.png";
+
+                // Convert picture's top‑left row/column to cell name
+                string cellAddress = CellsHelper.CellIndexToName(picture.UpperLeftRow, picture.UpperLeftColumn);
+                imageToCellMap[imageFileName] = cellAddress;
+            }
+
+            // -----------------------------------------------------------------
+            // 4. Insert alt attributes into <img> tags
+            // -----------------------------------------------------------------
+            foreach (var kvp in imageToCellMap)
+            {
+                string srcPattern = $"src=\"{kvp.Key}\"";
+                string replacement = $"src=\"{kvp.Key}\" alt=\"{kvp.Value}\"";
+                htmlContent = htmlContent.Replace(srcPattern, replacement);
+            }
+
+            // -----------------------------------------------------------------
+            // 5. Write the final HTML to disk
+            // -----------------------------------------------------------------
+            File.WriteAllText(htmlOutputPath, htmlContent, Encoding.UTF8);
+            Console.WriteLine($"HTML file generated at: {Path.GetFullPath(htmlOutputPath)}");
+            Console.WriteLine("Image alt attributes now contain the corresponding cell addresses.");
         }
         catch (Exception ex)
         {

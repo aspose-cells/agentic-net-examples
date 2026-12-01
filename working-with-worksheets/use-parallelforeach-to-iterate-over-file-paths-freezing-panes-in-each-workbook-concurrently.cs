@@ -1,67 +1,68 @@
-// Title: Freeze the first row and column in multiple Excel workbooks concurrently using Parallel.ForEach and Aspose.Cells for .NET
-// AI Prompts: Generate C# code that iterates a collection of .xlsx file paths, uses Parallel.ForEach to open each workbook with Aspose.Cells, applies FreezePanes(1,1,1,1) to every worksheet, and saves the file. | Adapt the sample to freeze panes only on the first worksheet of each workbook while still processing the files in parallel. | Add robust error handling that logs missing files and exceptions without breaking the Parallel.ForEach loop. | Show how to limit the degree of parallelism when freezing panes in a large batch of Excel workbooks.
-// Common Searches: c# parallel foreach freeze panes aspose.cells multiple workbooks | how to apply FreezePanes to all worksheets in a batch using Aspose.Cells | using Parallel.ForEach to process Excel files with Aspose.Cells .NET | freeze top row and left column in each sheet of many Excel files programmatically | batch freeze panes aspose.cells performance parallel processing
-// Tags: parallel freeze panes aspose.cells | batch freeze panes .net | apply FreezePanes to all worksheets aspose.cells | process multiple Excel workbooks concurrently c# | aspocells parallel workbook modification
+// Title: Freeze the first row of each worksheet in multiple .xlsx files concurrently with Parallel.ForEach and Aspose.Cells for .NET
+// Common Searches: how to apply FreezePanes to many Excel workbooks in parallel using Aspose.Cells C# | parallel processing of .xlsx files to freeze top row with Parallel.ForEach | batch freeze panes in Excel files using Aspose.Cells and multithreading | C# code to freeze first row in all workbooks in a folder concurrently | using Aspose.Cells to freeze panes while iterating files with Parallel.ForEach
+// Tags: parallel FreezePanes with Aspose.Cells | batch freeze top row in .xlsx files | Aspose.Cells concurrent workbook modification | C# Parallel.ForEach Excel automation | freeze first row worksheet Aspose.Cells
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using Aspose.Cells;
 
-namespace FreezePanesParallel
+// The example scans a folder for *.xlsx files, then uses Parallel.ForEach to load each workbook with Aspose.Cells, freezes the first row of the first worksheet via FreezePanes(0,0,1,0), saves the workbook back to the same file, and logs success or errors for each file.
+class Program
 {
-    // The program loads a list of Excel file paths, processes each workbook in parallel with Parallel.ForEach, freezes the first row and column on every worksheet using FreezePanes(1,1,1,1), saves the workbook, and logs successes or errors.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
-        {
-            // Example list of Excel file paths to process
-            List<string> excelFilePaths = new List<string>
-            {
-                @"C:\Data\Report1.xlsx",
-                @"C:\Data\Report2.xlsx",
-                @"C:\Data\Report3.xlsx"
-                // Add more paths as needed
-            };
+        // Directory containing the Excel files
+        string folderPath = @"C:\ExcelFiles";
 
-            // Process each workbook concurrently
-            Parallel.ForEach(excelFilePaths, filePath =>
+        // Verify that the directory exists
+        if (!Directory.Exists(folderPath))
+        {
+            Console.WriteLine($"Folder not found: {folderPath}");
+            return;
+        }
+
+        // Get all Excel file paths (adjust the search pattern as needed)
+        string[] excelFiles = Directory.GetFiles(folderPath, "*.xlsx", SearchOption.TopDirectoryOnly);
+
+        if (excelFiles.Length == 0)
+        {
+            Console.WriteLine("No Excel files found in the specified folder.");
+            return;
+        }
+
+        // Process each workbook in parallel
+        Parallel.ForEach(excelFiles, filePath =>
+        {
+            try
             {
-                // Ensure the file exists before attempting to load
+                // Ensure the file still exists before loading
                 if (!File.Exists(filePath))
                 {
                     Console.WriteLine($"File not found: {filePath}");
                     return;
                 }
 
-                try
-                {
-                    // Load the workbook from the file
-                    Workbook workbook = new Workbook(filePath);
+                // Load the workbook from the current file
+                Workbook workbook = new Workbook(filePath);
 
-                    // Iterate through all worksheets in the workbook
-                    foreach (Worksheet sheet in workbook.Worksheets)
-                    {
-                        // Freeze the first row and first column.
-                        // Parameters: row, column, totalRows, totalColumns
-                        // Setting row = 1, column = 1, totalRows = 1, totalColumns = 1
-                        // freezes the top row and leftmost column.
-                        sheet.FreezePanes(1, 1, 1, 1);
-                    }
+                // Access the first worksheet (adjust index if needed)
+                Worksheet sheet = workbook.Worksheets[0];
 
-                    // Save the workbook, overwriting the original file
-                    workbook.Save(filePath);
-                    Console.WriteLine($"Processed and saved: {filePath}");
-                }
-                catch (Exception ex)
-                {
-                    // Log any errors that occur during processing
-                    Console.WriteLine($"Error processing {filePath}: {ex.Message}");
-                }
-            });
+                // Freeze the top row (rowsToFreeze = 1, columnsToFreeze = 0)
+                // totalRows and totalColumns can be set to 0 to use the default sheet size
+                sheet.FreezePanes(0, 0, 1, 0);
 
-            Console.WriteLine("All files have been processed.");
-        }
+                // Save the changes back to the same file
+                workbook.Save(filePath);
+                Console.WriteLine($"Processed: {Path.GetFileName(filePath)}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+            }
+        });
+
+        Console.WriteLine("All workbooks have been processed.");
     }
 }

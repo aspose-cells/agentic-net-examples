@@ -1,61 +1,90 @@
-// Title: Freeze the top row and set it as a print title range in Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code with Aspose.Cells that freezes the first worksheet row, assigns the same row to the PrintTitleRows property, and saves the workbook. | Add a verification step that reads the PrintTitleRows value, compares it to the frozen pane range, and prints whether they match.
-// Common Searches: Aspose.Cells C# repeat frozen header row on every printed page | programmatically set print title rows using Aspose.Cells for .NET | check if PrintTitleRows equals frozen panes in a generated Excel file C#
-// Tags: Aspose.Cells freeze panes C# | Aspose.Cells set print title rows C# | Aspose.Cells repeat header on print | Aspose.Cells verify print title range
+// Title: Configure print title rows to include frozen panes and verify they repeat on each PDF page with Aspose.Cells for .NET (C#)
+// Common Searches: C# example for applying print titles to frozen rows in Aspose.Cells | how to keep header rows visible on every PDF page when using Aspose.Cells | Aspose.Cells .NET code to freeze first rows and repeat them in printed output | checking that frozen panes are part of the print title range before PDF export | setting up page layout with frozen header rows for PDF printing in Aspose.Cells
+// Tags: configure print title rows Aspose.Cells C# | freeze panes with print titles Aspose.Cells | export worksheet to PDF preserving print titles Aspose.Cells | validate print title range includes frozen rows C# | page setup print titles PDF Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example creates a workbook, fills a 10x5 grid, freezes the first row, sets PrintTitleRows to "$1:$1" so the row repeats on each printed page, verifies the setting matches the frozen pane, and saves the file as PrintTitleWithFrozenRows.xlsx.
-class Program
+namespace PrintTitleWithFrozenRowsDemo
 {
-    static void Main()
+    // The sample creates a workbook, populates 100 rows, freezes the first two rows, sets the PrintTitleRows to "1:2", validates that the title range covers the frozen rows, and saves the workbook as a PDF using PdfSaveOptions, ensuring the frozen header rows appear at the top of every printed page.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
-
-            // Fill sample data (10 rows x 5 columns)
-            for (int row = 0; row < 10; row++)
+            try
             {
-                for (int col = 0; col < 5; col++)
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "DemoSheet";
+
+                // 2. Populate the worksheet with sample data (enough rows to span multiple pages)
+                const int totalRows = 100;
+                for (int row = 0; row < totalRows; row++)
                 {
-                    cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                    if (row == 0) // Header row
+                    {
+                        sheet.Cells[row, 0].PutValue("Item");
+                        sheet.Cells[row, 1].PutValue("Quantity");
+                        sheet.Cells[row, 2].PutValue("Price");
+                        sheet.Cells[row, 3].PutValue("Total");
+                    }
+                    else if (row == 1) // Separator row
+                    {
+                        sheet.Cells[row, 0].PutValue("----");
+                        sheet.Cells[row, 1].PutValue("----");
+                        sheet.Cells[row, 2].PutValue("----");
+                        sheet.Cells[row, 3].PutValue("----");
+                    }
+                    else // Data rows
+                    {
+                        sheet.Cells[row, 0].PutValue($"Product {row - 1}");
+                        sheet.Cells[row, 1].PutValue(row * 2);
+                        sheet.Cells[row, 2].PutValue(5.5);
+                        sheet.Cells[row, 3].Formula = $"=B{row + 1}*C{row + 1}";
+                    }
                 }
+
+                // 3. Freeze the first two rows (rows 1‑2) so they stay visible while scrolling
+                // FreezePanes(row, column, freezedRows, freezedColumns)
+                // Row/Column specify the cell just below/right of the frozen pane.
+                // To freeze rows 1‑2, use row = 2, column = 0, freezedRows = 2, freezedColumns = 0.
+                sheet.FreezePanes(2, 0, 2, 0);
+
+                // 4. Apply print title rows that include the frozen rows
+                sheet.PageSetup.PrintTitleRows = "1:2";
+
+                // 5. Verify that the title range indeed covers the frozen rows
+                string titleRange = sheet.PageSetup.PrintTitleRows;
+                if (string.IsNullOrEmpty(titleRange))
+                    throw new InvalidOperationException("PrintTitleRows was not set.");
+
+                string[] parts = titleRange.Split(':');
+                if (parts.Length != 2 ||
+                    !int.TryParse(parts[0], out int startRow) ||
+                    !int.TryParse(parts[1], out int endRow))
+                    throw new InvalidOperationException($"Unable to parse PrintTitleRows value \"{titleRange}\".");
+
+                int frozenRowCount = 2;
+                if (startRow > frozenRowCount)
+                    throw new InvalidOperationException("Print title rows do not include the frozen rows.");
+
+                Console.WriteLine($"Print title rows set to \"{titleRange}\" and include the first {frozenRowCount} frozen rows.");
+
+                // 6. Save the workbook to PDF to emulate printing.
+                string outputPath = "PrintTitleWithFrozenRows.pdf";
+                PdfSaveOptions pdfOptions = new PdfSaveOptions(); // default options respect print titles
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"Workbook saved as PDF to \"{outputPath}\".");
+                Console.WriteLine("Open the PDF and verify that rows 1‑2 appear at the top of every printed page.");
             }
-
-            // Freeze the first row (row index 0) so it stays visible while scrolling
-            // Parameters: (freezeRows, freezeColumns, topRow, leftColumn)
-            sheet.FreezePanes(1, 0, 1, 0); // Freeze top row
-
-            // Apply print title range to repeat the frozen row on each printed page
-            // The range is specified in A1 style; "$1:$1" means the entire first row
-            sheet.PageSetup.PrintTitleRows = "$1:$1";
-
-            // Verify that the print title range is set correctly
-            string titleRange = sheet.PageSetup.PrintTitleRows;
-            Console.WriteLine($"Print title rows set to: {titleRange}");
-
-            // Verify that the frozen pane matches the title row
-            bool frozenMatchesTitle = titleRange == "$1:$1";
-            Console.WriteLine($"Frozen row matches title row: {frozenMatchesTitle}");
-
-            // Define output file path
-            string outputPath = "PrintTitleWithFrozenRows.xlsx";
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to: {Path.GetFullPath(outputPath)}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

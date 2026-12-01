@@ -1,16 +1,14 @@
-// Title: Generate an Excel workbook with a worksheet and a column chart using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that uses Aspose.Cells to create a new workbook, add a worksheet named "DataSheet", fill cells A1:B5 with sample data, and insert a column chart that references the populated range. | Show how to configure the NSeries data range and category labels for a column chart in Aspose.Cells, and set a custom chart title. | Demonstrate saving the workbook to a specific file path after the chart is added, creating the output directory if it does not exist.
-// Common Searches: Aspose.Cells C# create column chart from range B2:B5 with categories A2:A5 | how to add a chart to a worksheet using Aspose.Cells for .NET | saving an Aspose.Cells workbook to a custom folder in C# | set chart title and position for column chart in Aspose.Cells | programmatically generate Excel file with monthly sales chart using Aspose.Cells
-// Tags: Aspose.Cells create workbook with column chart C# | Aspose.Cells set NSeries data range column chart | Aspose.Cells add worksheet and populate data for chart | Aspose.Cells save Excel file to custom path | Aspose.Cells configure chart title and position
+// Title: Create an Excel workbook, add a worksheet, populate data, and insert a column chart using Aspose.Cells for .NET (C#)
+// Common Searches: how to generate a column chart from a data range with Aspose.Cells in C# | Aspose.Cells C# example for adding a chart to a new worksheet | populate worksheet cells and bind them to a column chart using Aspose.Cells | save an Excel file with a column chart using Aspose.Cells .NET | C# code to create a workbook, add data and insert a column chart with Aspose.Cells
+// Tags: Aspose.Cells add column chart to worksheet | C# populate worksheet data for chart | Aspose.Cells define series range for column chart | Aspose.Cells set chart title programmatically | Aspose.Cells save workbook as xlsx
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsExample
+namespace AsposeCellsChartDemo
 {
-    // The program creates a new workbook, adds a worksheet named DataSheet, populates cells A1:B5 with monthly sales data, inserts a column chart positioned between rows 7‑20 and columns A‑H, assigns the data and category ranges, sets a chart title, ensures the output directory exists, and saves the file as ColumnChartWorkbook.xlsx.
+    // The sample creates a new Workbook, adds a worksheet named 'DataSheet', writes category and value data into columns A and B, adds a Column chart spanning rows 8‑21, binds the series to B2:B5 and categories to A2:A5, sets the chart title, and saves the workbook as ColumnChartDemo.xlsx.
     class Program
     {
         static void Main(string[] args)
@@ -20,58 +18,50 @@ namespace AsposeCellsExample
                 // Create a new workbook
                 Workbook workbook = new Workbook();
 
-                // Access the first worksheet (added by default)
-                Worksheet worksheet = workbook.Worksheets[0];
-                worksheet.Name = "DataSheet";
+                // Access the first worksheet (or add a new one)
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "DataSheet";
 
                 // Populate sample data for the chart
-                worksheet.Cells["A1"].PutValue("Category");
-                worksheet.Cells["B1"].PutValue("Value");
-                worksheet.Cells["A2"].PutValue("Jan");
-                worksheet.Cells["A3"].PutValue("Feb");
-                worksheet.Cells["A4"].PutValue("Mar");
-                worksheet.Cells["A5"].PutValue("Apr");
-                worksheet.Cells["B2"].PutValue(120);
-                worksheet.Cells["B3"].PutValue(150);
-                worksheet.Cells["B4"].PutValue(180);
-                worksheet.Cells["B5"].PutValue(200);
+                // Header row
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Value");
+
+                // Data rows
+                string[] categories = { "A", "B", "C", "D" };
+                int[] values = { 10, 25, 15, 30 };
+
+                for (int i = 0; i < categories.Length; i++)
+                {
+                    // Column A: Category
+                    sheet.Cells[i + 1, 0].PutValue(categories[i]); // Row index is zero‑based; i+1 points to row 2,3,...
+                    // Column B: Value
+                    sheet.Cells[i + 1, 1].PutValue(values[i]);
+                }
 
                 // Add a column chart to the worksheet
-                int chartUpperLeftRow = 7;
-                int chartUpperLeftColumn = 0;
-                int chartLowerRightRow = 20;
-                int chartLowerRightColumn = 7;
+                // Parameters: ChartType, upper left row, upper left column, lower right row, lower right column
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 20, 7);
+                Chart chart = sheet.Charts[chartIndex];
 
-                // Add returns the index of the newly created chart
-                int chartIndex = worksheet.Charts.Add(ChartType.Column, chartUpperLeftRow, chartUpperLeftColumn, chartLowerRightRow, chartLowerRightColumn);
-                Chart chart = worksheet.Charts[chartIndex];
-
-                // Set the data range for the chart series (values in column B)
-                chart.NSeries.Add("B2:B5", false);
-
-                // Set the category axis labels (categories in column A)
+                // Define the data range for the series (values) and categories
+                // Values are in B2:B5, categories in A2:A5
+                chart.NSeries.Add("B2:B5", true);
                 chart.NSeries.CategoryData = "A2:A5";
 
                 // Optional: set chart title
-                chart.Title.Text = "Monthly Sales";
+                chart.Title.Text = "Sample Column Chart";
 
-                // Determine output path and ensure directory exists
-                string outputFile = "ColumnChartWorkbook.xlsx";
-                string outputPath = Path.GetFullPath(outputFile);
-                string outputDir = Path.GetDirectoryName(outputPath);
+                // Save the workbook to a file
+                string outputPath = "ColumnChartDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
 
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine($"Error: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

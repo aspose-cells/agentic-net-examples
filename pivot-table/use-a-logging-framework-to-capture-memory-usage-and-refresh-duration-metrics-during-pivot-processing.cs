@@ -1,70 +1,95 @@
-// Title: Capture memory usage and execution time while refreshing an Aspose.Cells pivot table in C#
-// Common Searches: how to measure pivot table refresh time with Aspose.Cells in C# | record memory consumption during Aspose.Cells pivot refresh using .NET | log execution duration and memory delta for Excel pivot processing with Aspose.Cells | benchmark Aspose.Cells pivot table refresh performance in a C# application | using GC.GetTotalMemory and Stopwatch to monitor Aspose.Cells pivot updates
-// Tags: Aspose.Cells pivot refresh performance monitoring | C# memory measurement with GC.GetTotalMemory for Excel pivot | Stopwatch timing of Aspose.Cells pivot table update | log pivot processing metrics .NET | Excel pivot table refresh memory usage Aspose.Cells
+// Title: Log memory consumption and refresh duration of an Aspose.Cells pivot table in C#
+// Common Searches: C# code to log memory usage before and after refreshing an Aspose.Cells pivot table | how to measure Aspose.Cells pivot table refresh time with Stopwatch | using GC.GetTotalMemory to monitor Excel pivot processing performance in .NET | track pivot table refresh performance metrics with Aspose.Cells API | record pivot refresh duration and memory delta when saving workbook using Aspose.Cells
+// Tags: Aspose.Cells pivot refresh performance logging | Stopwatch timing for pivot table refresh C# | GC memory snapshot Aspose.Cells pivot processing | record pivot refresh metrics .NET | Excel pivot memory delta tracking with Aspose.Cells | save workbook after pivot refresh Aspose.Cells
 
 using System;
 using System.Diagnostics;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Pivot;   // Required for PivotTable class
 
-// The example loads an Excel workbook, verifies the input file, accesses the first worksheet's pivot table, captures memory usage before and after refreshing the pivot data with GC.GetTotalMemory, measures the refresh duration using Stopwatch, logs both the elapsed milliseconds and memory delta to the console, saves the updated workbook, and includes exception handling.
-class PivotProcessingMetrics
+// The example loads an Excel workbook with Aspose.Cells, checks for a pivot table, captures memory usage before and after calling RefreshData and CalculateData, measures the refresh duration with Stopwatch, logs the memory delta and elapsed time, and finally saves the workbook while handling possible I/O errors.
+class PivotProcessingWithMetrics
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Input and output file paths
+        string inputPath = @"C:\Data\InputWorkbook.xlsx";
+        string outputPath = @"C:\Data\OutputWorkbook.xlsx";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            return;
+        }
+
         try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            // Verify that the input file exists before loading
-            if (!File.Exists(inputPath))
-            {
-                Console.Error.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
             // Load the workbook
-            var workbook = new Workbook(inputPath);
+            Workbook workbook = new Workbook(inputPath);
+            Console.WriteLine($"Workbook loaded from {inputPath}");
 
             // Assume the first worksheet contains the pivot table
-            var worksheet = workbook.Worksheets[0];
-            var pivotTables = worksheet.PivotTables;
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            if (pivotTables.Count == 0)
+            // Check for pivot tables
+            if (worksheet.PivotTables.Count == 0)
             {
-                Console.WriteLine("Warning: No pivot tables found in the worksheet.");
+                Console.WriteLine("No pivot tables found in the worksheet.");
                 return;
             }
 
-            // Use the first pivot table for demonstration
-            var pivotTable = pivotTables[0];
+            // Get the first pivot table
+            PivotTable pivotTable = worksheet.PivotTables[0];
+            Console.WriteLine($"Pivot table \"{pivotTable.Name}\" found. Starting refresh...");
 
             // Capture memory usage before refresh
             long memoryBefore = GC.GetTotalMemory(forceFullCollection: true);
-            var stopwatch = Stopwatch.StartNew();
+            Console.WriteLine($"Memory before refresh: {memoryBefore} bytes");
 
-            // Refresh pivot data and recalculate
+            // Measure refresh duration
+            Stopwatch sw = Stopwatch.StartNew();
             pivotTable.RefreshData();
             pivotTable.CalculateData();
+            sw.Stop();
 
-            // Stop timing and capture memory after refresh
-            stopwatch.Stop();
+            // Capture memory usage after refresh
             long memoryAfter = GC.GetTotalMemory(forceFullCollection: true);
-            long memoryUsed = memoryAfter - memoryBefore;
+            Console.WriteLine($"Memory after refresh: {memoryAfter} bytes");
 
-            // Log duration and memory metrics
-            Console.WriteLine($"Pivot refresh duration: {stopwatch.ElapsedMilliseconds} ms");
-            Console.WriteLine($"Memory used during refresh: {memoryUsed} bytes");
+            // Compute differences
+            long memoryDelta = memoryAfter - memoryBefore;
+            TimeSpan duration = sw.Elapsed;
 
-            // Save the workbook with refreshed pivot
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}.");
+            // Log metrics
+            Console.WriteLine("Pivot refresh completed.");
+            Console.WriteLine($"Refresh duration: {duration.TotalMilliseconds} ms");
+            Console.WriteLine($"Memory delta: {memoryDelta} bytes ({memoryDelta / 1024.0:F2} KB)");
+
+            // Ensure output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to {outputPath}");
+            }
+            catch (Exception saveEx)
+            {
+                Console.Error.WriteLine("Failed to save the workbook:");
+                Console.Error.WriteLine(saveEx);
+            }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred during pivot processing: {ex.Message}");
-            Console.Error.WriteLine(ex.StackTrace);
+            Console.Error.WriteLine("An error occurred during pivot processing:");
+            Console.Error.WriteLine(ex);
         }
     }
 }

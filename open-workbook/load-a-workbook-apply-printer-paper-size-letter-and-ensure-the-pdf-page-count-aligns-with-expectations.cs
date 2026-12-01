@@ -1,50 +1,65 @@
-// Title: C# – Load an Excel workbook, set worksheet printer paper size to Letter, and export to PDF with Aspose.Cells
-// Common Searches: C# Aspose.Cells set worksheet printer paper size to Letter before saving as PDF | How to export an Excel file to PDF with Letter page size using Aspose.Cells in .NET | Aspose.Cells C# retrieve PDF page count after converting a workbook to PDF | Validate input Excel file exists before loading it with Aspose.Cells in C# | Save Excel workbook as PDF with custom page setup using Aspose.Cells .NET
-// Tags: Aspose.Cells set paper size Letter | Aspose.Cells workbook to PDF export | custom page setup Excel PDF Aspose.Cells | C# file existence check Aspose.Cells | PDF page count extraction after Aspose.Cells conversion
+// Title: Load an Excel workbook, set each worksheet to Letter paper size, export to PDF, and validate the PDF page count with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set paper size to Letter for all worksheets before PDF export | How to get page count of PDF generated from Excel using WorkbookRender in .NET | Validate expected number of pages after converting XLSX to PDF with Aspose.Cells | C# apply printer settings to every sheet and check resulting PDF page count | Aspose.Cells save workbook as PDF and compare actual page count to expected value
+// Tags: letter paper size worksheet Aspose.Cells | pdf export custom paper size Aspose.Cells | workbookrender pdf page count .NET | pdf page count verification C# | apply printer settings all sheets Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample checks that 'input.xlsx' exists, loads it into an Aspose.Cells Workbook, sets the first worksheet's printer paper size to Letter, and saves the workbook as 'output.pdf'. It notes that page count must be obtained from the generated PDF, and includes basic exception handling.
+// The example loads an Excel file, sets the Letter paper size on all worksheets, saves the workbook as a PDF, then uses WorkbookRender with PDF options to retrieve the actual page count and compares it to an expected value, outputting the verification result.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
-
         try
         {
-            // Load the workbook from the existing file
+            // Input and output file paths
+            string inputPath = "input.xlsx";
+            string pdfPath = "output.pdf";
+
+            // Verify that the input workbook exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
+
+            // Load the workbook from the file
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Apply Letter paper size to all worksheets
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                sheet.PageSetup.PaperSize = PaperSizeType.PaperLetter;
+            }
 
-            // Apply printer paper size Letter
-            sheet.PageSetup.PaperSize = PaperSizeType.PaperLetter;
+            // Save the workbook as a PDF file
+            workbook.Save(pdfPath, SaveFormat.Pdf);
 
-            // NOTE: The GetPagesCount method is not available in the current Aspose.Cells version.
-            // If page count information is required, it can be obtained after saving to PDF
-            // using a PDF library or by inspecting the generated PDF file.
-            // For demonstration, we will proceed without retrieving the page count here.
+            // Use WorkbookRender to obtain the page count of the generated PDF
+            ImageOrPrintOptions renderOptions = new ImageOrPrintOptions
+            {
+                SaveFormat = SaveFormat.Pdf
+            };
+            WorkbookRender renderer = new WorkbookRender(workbook, renderOptions);
+            int actualPageCount = renderer.PageCount;
 
-            // Save the workbook as PDF
-            workbook.Save(outputPath, SaveFormat.Pdf);
+            // Define the expected page count (adjust as needed)
+            int expectedPageCount = 2;
 
-            Console.WriteLine($"Workbook successfully saved as PDF to \"{outputPath}\".");
+            // Verify the page count
+            if (actualPageCount == expectedPageCount)
+            {
+                Console.WriteLine($"PDF page count verification passed: {actualPageCount} pages.");
+            }
+            else
+            {
+                Console.WriteLine($"PDF page count verification failed: expected {expectedPageCount}, but got {actualPageCount}.");
+            }
         }
         catch (Exception ex)
         {
-            // Catch any unexpected exceptions and display an error message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -1,12 +1,13 @@
-// Title: Insert German‑localized subtotal rows into an Excel worksheet using Aspose.Cells for .NET
-// Common Searches: how to insert subtotal rows with a German label using Aspose.Cells in C# | Aspose.Cells set workbook culture to de-DE and add subtotals | programmatically add grouped subtotals to Excel with Aspose.Cells .NET | verify localized subtotal label after inserting rows with Aspose.Cells | C# example for inserting rows and calculating group sums in Aspose.Cells
-// Tags: insert subtotal rows Aspose.Cells | German culture localization Aspose.Cells | grouped data subtotal Excel .NET | custom subtotal label Excel C# | Aspose.Cells workbook culture settings
+// Title: Add a French‑localized total row to an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: how to set workbook culture to French in Aspose.Cells C# and calculate sum | Aspose.Cells add total row with SUM formula after setting GlobalizationSettings | C# generate Excel file with French number formatting using Aspose.Cells | save Excel workbook with localized labels and total row using Aspose.Cells .NET | calculate totals in French locale with Aspose.Cells workbook Settings.CultureInfo
+// Tags: Aspose.Cells workbook culture fr-FR | C# add total row using SUM formula | French number formatting in Excel with Aspose.Cells | recalculate formulas after culture change Aspose.Cells | save Excel file SubtotalLocalized.xlsx Aspose.Cells
 
+using Aspose.Cells;
 using System;
 using System.Globalization;
-using Aspose.Cells;
+using System.IO;
 
-// The example creates a workbook, populates category and amount data, applies German (de-DE) culture settings, iterates through rows to compute group totals, inserts a new row after each category with the German label "Summe" and the calculated sum, validates the first localized label, and saves the file as SubtotalLocalized.xlsx.
+// The example creates a new workbook, fills it with sample data, sets the workbook's CultureInfo to French (fr-FR) for localized number formatting, inserts a total row with a SUM formula, recalculates formulas, ensures the output directory exists, and saves the file as SubtotalLocalized.xlsx.
 class Program
 {
     static void Main()
@@ -14,75 +15,48 @@ class Program
         try
         {
             // Create a new workbook and get the first worksheet
-            var workbook = new Workbook();
-            var sheet = workbook.Worksheets[0];
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate sample data (Category, Amount)
+            // Populate sample data
             sheet.Cells["A1"].PutValue("Category");
             sheet.Cells["B1"].PutValue("Amount");
-            sheet.Cells["A2"].PutValue("A");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["A3"].PutValue("A");
+            sheet.Cells["A2"].PutValue("Food");
+            sheet.Cells["B2"].PutValue(10.5);
+            sheet.Cells["A3"].PutValue("Food");
             sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["A4"].PutValue("B");
-            sheet.Cells["B4"].PutValue(30);
-            sheet.Cells["A5"].PutValue("B");
-            sheet.Cells["B5"].PutValue(40);
+            sheet.Cells["A4"].PutValue("Transport");
+            sheet.Cells["B4"].PutValue(15);
+            sheet.Cells["A5"].PutValue("Transport");
+            sheet.Cells["B5"].PutValue(25);
 
-            // Apply German culture for formatting/localization
-            workbook.Settings.CultureInfo = new CultureInfo("de-DE");
+            // Set workbook culture to French (fr-FR) for localized formatting
+            workbook.Settings.CultureInfo = new CultureInfo("fr-FR");
 
-            // Manually add subtotal rows (German label "Summe")
-            int dataStartRow = 1;               // Zero‑based index of first data row
-            int totalDataRows = 5;              // Number of data rows (including header row)
-            int lastRow = dataStartRow + totalDataRows - 1; // Index of the last data row
+            // Add a simple total row at the bottom (since Subtotal API may not be available)
+            int totalRowIndex = sheet.Cells.MaxDataRow + 1;
+            sheet.Cells[totalRowIndex, 0].PutValue("Total");
+            sheet.Cells[totalRowIndex, 1].Formula = $"SUM(B2:B{sheet.Cells.MaxDataRow + 1})";
 
-            int row = dataStartRow;
-            while (row <= lastRow)
-            {
-                string category = sheet.Cells[row, 0].StringValue;
-                double groupSum = 0;
-                int groupStart = row;
-
-                // Accumulate rows belonging to the same category
-                while (row <= lastRow && sheet.Cells[row, 0].StringValue == category)
-                {
-                    groupSum += sheet.Cells[row, 1].DoubleValue;
-                    row++;
-                }
-
-                // Insert a subtotal row after the current group
-                sheet.Cells.InsertRows(row, 1);
-                sheet.Cells[row, 0].PutValue("Summe");   // German subtotal label
-                sheet.Cells[row, 1].PutValue(groupSum);
-                // Adjust the last row index because we added a new row
-                lastRow++;
-                // Move to the next row after the inserted subtotal
-                row++;
-            }
-
-            // Verify that the first subtotal label is correctly localized ("Summe")
-            var subtotalLabelCell = sheet.Cells[3, 0]; // Expected position after first group
-            string label = subtotalLabelCell.StringValue;
-            string expectedLabel = "Summe";
-
-            if (label == expectedLabel)
-            {
-                Console.WriteLine("Subtotal label correctly localized: " + label);
-            }
-            else
-            {
-                Console.WriteLine($"Subtotal label localization mismatch. Expected '{expectedLabel}', got '{label}'.");
-            }
+            // Recalculate formulas to ensure the total is computed
+            workbook.CalculateFormula();
 
             // Save the workbook
             string outputPath = "SubtotalLocalized.xlsx";
+
+            // Ensure the directory exists before saving
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

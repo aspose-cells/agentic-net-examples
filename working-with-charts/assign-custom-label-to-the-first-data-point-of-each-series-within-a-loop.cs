@@ -1,67 +1,99 @@
-// Title: Assign a custom label to the first data point of each series in an Excel chart with Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code using Aspose.Cells that iterates over all series in the first chart of a worksheet and sets the Series.Name property to a custom label for the first data point. | Show how to load or create an Excel workbook, locate its first chart, and apply a unique label to the first point of each series using the Aspose.Cells .NET API.
-// Common Searches: Aspose.Cells C# set series name for first point in Excel chart | loop through chart series and assign custom label to first data point using Aspose.Cells | how to change the label of the first data point in each series of an Excel chart in .NET | C# Aspose.Cells example modify chart series name based on first data point | programmatically label first point of each series in Excel chart with Aspose.Cells
-// Tags: set series name first data point Aspose.Cells | iterate chart series C# Aspose.Cells | modify chart series label .NET | Excel chart series labeling Aspose.Cells | custom label first point Excel chart .NET
+// Title: How to set a custom label on the first data point of each chart series using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set custom DataLabel for first point in each chart series | Loop through chart series in Aspose.Cells and change point label text | Assign custom text to the first data point of a column chart with Aspose.Cells .NET | Programmatically style the first point label in an Aspose.Cells chart using C# | Enable and customize DataLabels for specific chart points in Aspose.Cells
+// Tags: custom first-point DataLabel Aspose.Cells C# | chart series iteration Aspose.Cells .NET | modify point DataLabels text Aspose.Cells | column chart label styling Aspose.Cells | programmatic chart label assignment Aspose.Cells
 
 using System;
+using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsExample
+// The example creates a workbook, adds sample data and a column chart, then loops through each series to enable a DataLabel on the first point, sets custom text and styling, and saves the file as an XLSX document.
+class Program
 {
-    // The program loads (or creates) an Excel workbook, accesses the first worksheet's first chart, iterates through each series, assigns a custom name representing the first data point, and saves the workbook.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Populate sample data for two series
+            // Category column
+            sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["A2"].PutValue("Jan");
+            sheet.Cells["A3"].PutValue("Feb");
+            sheet.Cells["A4"].PutValue("Mar");
+
+            // First series values
+            sheet.Cells["B1"].PutValue("Series 1");
+            sheet.Cells["B2"].PutValue(10);
+            sheet.Cells["B3"].PutValue(20);
+            sheet.Cells["B4"].PutValue(30);
+
+            // Second series values
+            sheet.Cells["C1"].PutValue("Series 2");
+            sheet.Cells["C2"].PutValue(15);
+            sheet.Cells["C3"].PutValue(25);
+            sheet.Cells["C4"].PutValue(35);
+
+            // Add a column chart to the worksheet
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 12);
+            Chart chart = sheet.Charts[chartIndex];
+
+            // Add the two series to the chart
+            chart.NSeries.Add("B2:B4", true);
+            chart.NSeries[0].Name = "Series 1";
+
+            chart.NSeries.Add("C2:C4", true);
+            chart.NSeries[1].Name = "Series 2";
+
+            // Set common category data for all series
+            chart.NSeries.CategoryData = "A2:A4";
+
+            // Loop through each series and assign a custom label to its first data point
+            for (int s = 0; s < chart.NSeries.Count; s++)
             {
-                const string inputPath = "input.xlsx";
-                const string outputPath = "output.xlsx";
+                Series series = chart.NSeries[s];
 
-                // Load existing workbook if present; otherwise create a new one.
-                Workbook workbook = File.Exists(inputPath) ? new Workbook(inputPath) : new Workbook();
-
-                // Ensure there is at least one worksheet.
-                Worksheet sheet;
-                if (workbook.Worksheets.Count > 0)
+                // Ensure the series has at least one point
+                if (series.Points.Count > 0)
                 {
-                    sheet = workbook.Worksheets[0];
-                }
-                else
-                {
-                    int addedIndex = workbook.Worksheets.Add();
-                    sheet = workbook.Worksheets[addedIndex];
-                }
+                    ChartPoint firstPoint = series.Points[0];
 
-                // Ensure there is at least one chart on the worksheet.
-                Chart chart = sheet.Charts.Count > 0 ? sheet.Charts[0] : null;
-                if (chart == null)
-                {
-                    Console.WriteLine("No chart found on the first worksheet. Operation skipped.");
-                }
-                else
-                {
-                    // Iterate through each series in the chart.
-                    for (int i = 0; i < chart.NSeries.Count; i++)
-                    {
-                        Series series = chart.NSeries[i];
+                    // Access the DataLabels object of the point
+                    DataLabels pointLabel = firstPoint.DataLabels;
 
-                        // As the Series.DataPoints property may not be available in older versions,
-                        // we set a custom name for the series instead.
-                        series.Name = $"Series {i + 1} - First Point";
-                    }
-                }
+                    // Enable the label to be shown
+                    pointLabel.ShowValue = true;
 
-                // Save the workbook.
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                    // Set a custom text for the label
+                    pointLabel.Text = $"First of {series.Name}";
+
+                    // Optional: style the label (font color, background, etc.)
+                    pointLabel.Font.Color = Color.DarkBlue;
+                    pointLabel.Font.IsBold = true;
+                    pointLabel.BackgroundMode = BackgroundMode.Transparent;
+                }
             }
-            catch (Exception ex)
+
+            // Save the workbook to an XLSX file
+            string outputPath = "CustomFirstPointLabel.xlsx";
+
+            // Ensure the directory exists (CreateDirectory option can also be used)
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Directory.CreateDirectory(outputDir);
             }
+
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

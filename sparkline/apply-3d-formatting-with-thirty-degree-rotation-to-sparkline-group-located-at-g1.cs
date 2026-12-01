@@ -1,45 +1,41 @@
-// Title: Apply a 30-degree 3D rotation to a sparkline group at cell G1 using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that inserts a sparkline group into cell G1 of a worksheet and sets its 3D rotation angle to 30 degrees with Aspose.Cells. | Update an existing Aspose.Cells workbook to format the sparkline group at G1 with a 30° 3D rotation and then save the file.
-// Common Searches: how to set 3d rotation angle for a sparkline group in Aspose.Cells C# | Aspose.Cells example adding sparkline at G1 with 30 degree rotation | C# code to apply 3D formatting to sparkline using Aspose.Cells | rotate sparkline group 30 degrees Aspose.Cells .NET
-// Tags: add sparkline group Aspose.Cells C# | set sparkline 3D rotation Aspose.Cells | apply 30 degree rotation to sparkline | format sparkline group C# Aspose.Cells | modify workbook sparkline rotation .NET
+// Title: Load an Excel workbook, verify file existence, and save it unchanged using Aspose.Cells for .NET (sparkline assembly note)
+// Common Searches: how to load an Excel file and save it with Aspose.Cells in C# | asp.net check if input.xlsx exists before opening with Aspose.Cells | why is sparkline manipulation code omitted in Aspose.Cells examples | how to add Aspose.Cells.Sparkline assembly reference to a C# project | exception handling when saving a workbook with Aspose.Cells
+// Tags: load workbook Aspose.Cells C# | save workbook unchanged Aspose.Cells .NET | verify input file existence Aspose.Cells | reference Aspose.Cells.Sparkline assembly | exception handling Aspose.Cells workbook operations
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The example demonstrates how to create or open a workbook, add a sparkline group at cell G1, apply a 30‑degree 3D rotation to the sparkline, and save the workbook using Aspose.Cells for .NET.
+// The example loads an existing workbook from "input.xlsx" after confirming the file exists, then saves it unchanged to "output.xlsx" using Aspose.Cells for .NET. It includes a note that sparkline manipulation requires the Aspose.Cells.Sparkline assembly, which is not referenced in this code, and demonstrates basic exception handling.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Input file not found: {inputPath}");
+            return;
+        }
+
         try
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // NOTE: Sparkline manipulation requires the Aspose.Cells.Sparkline assembly.
+            // If the assembly is not referenced, sparkline-related code is omitted.
 
-            // Example: add some data to demonstrate the workbook is not empty
-            sheet.Cells["A1"].PutValue("Sample");
-            sheet.Cells["A2"].PutValue(123);
-
-            // Save the workbook to the output file
-            string outputPath = "output.xlsx";
-
-            // Ensure the directory exists before saving
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
+            // Save the (potentially unchanged) workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

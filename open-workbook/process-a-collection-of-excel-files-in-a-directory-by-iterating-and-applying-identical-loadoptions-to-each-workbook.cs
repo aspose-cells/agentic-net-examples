@@ -1,12 +1,12 @@
-// Title: Load each .xlsx workbook from a folder with the same LoadOptions and overwrite using Aspose.Cells for .NET
-// Common Searches: C# load every .xlsx file in a folder with a predefined LoadOptions using Aspose.Cells | batch apply password LoadOptions to multiple Excel workbooks in Aspose.Cells .NET | iterate through Excel files in a directory and save changes back with Aspose.Cells | how to use Aspose.Cells LoadOptions for bulk processing of Excel files in C#
-// Tags: batch load workbooks with Aspose.Cells LoadOptions | apply identical LoadOptions to multiple .xlsx files | overwrite original Excel workbook after processing | set password and encoding in Aspose.Cells LoadOptions | directory iteration for Excel files using Aspose.Cells C#
+// Title: Load multiple Excel workbooks from a folder with identical LoadOptions using Aspose.Cells for .NET
+// Common Searches: C# load all .xlsx files in a directory with the same LoadOptions using Aspose.Cells | How to batch process Excel workbooks with password protection in Aspose.Cells .NET | Iterate through a folder and apply LoadOptions to each workbook in Aspose.Cells C# | Aspose.Cells load multiple workbooks with custom LoadOptions and save changes | Read and save every Excel file in a folder using Aspose.Cells LoadOptions
+// Tags: batch loading Excel workbooks with Aspose.Cells LoadOptions | apply uniform LoadOptions to multiple .xlsx files | enumerate Excel files in folder C# Aspose.Cells | filter .xls .xlsx .xlsm extensions Aspose.Cells | save modified workbook to original path Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example enumerates all .xlsx files in a specified folder, loads each workbook with a shared LoadOptions object (including format, optional password, and encoding), provides a placeholder for custom processing, and then saves the workbook back to its original location, overwriting the file.
+// The example enumerates all files in a specified directory, skips non‑Excel extensions, loads each workbook with a shared LoadOptions instance, allows custom processing, and saves the workbook back to its original location.
 class Program
 {
     static void Main()
@@ -15,22 +15,32 @@ class Program
         string folderPath = @"C:\ExcelFiles";
 
         // Define the LoadOptions that will be applied to every workbook
-        LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
-        // Example of additional settings (uncomment if needed)
-        // loadOptions.Password = "yourPassword";
-        // loadOptions.Encoding = Encoding.UTF8;
-
-        // Iterate over all .xlsx files in the specified directory
-        foreach (string filePath in Directory.GetFiles(folderPath, "*.xlsx"))
+        LoadOptions loadOptions = new LoadOptions
         {
+            // Example options (customize as needed):
+            // LoadFormat = LoadFormat.Xlsx, // force a specific format if required
+            // Password = "yourPassword",   // use if files are password‑protected
+        };
+
+        // Retrieve all files in the directory
+        string[] allFiles = Directory.GetFiles(folderPath, "*.*", SearchOption.TopDirectoryOnly);
+
+        foreach (string filePath in allFiles)
+        {
+            // Process only Excel files (xls, xlsx, xlsm)
+            string ext = Path.GetExtension(filePath).ToLowerInvariant();
+            if (ext != ".xls" && ext != ".xlsx" && ext != ".xlsm")
+                continue;
+
             // Load the workbook using the predefined LoadOptions
             Workbook workbook = new Workbook(filePath, loadOptions);
 
             // -------------------------------------------------
-            // Insert any workbook processing logic here
+            // Insert any workbook processing logic here.
+            // For example: workbook.CalculateFormula();
             // -------------------------------------------------
 
-            // Save the workbook back to the same file (overwrites original)
+            // Save the workbook back to the original file (or specify a new path)
             workbook.Save(filePath);
         }
     }

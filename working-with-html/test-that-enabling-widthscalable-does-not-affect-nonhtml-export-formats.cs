@@ -1,47 +1,46 @@
-// Title: Verify that HtmlSaveOptions.WidthScalable only affects HTML output and leaves PDF and XLSX exports unchanged in Aspose.Cells for .NET
-// AI Prompts: Create a C# example that sets HtmlSaveOptions.WidthScalable to true, saves a workbook as HTML, then exports the same workbook to PDF and XLSX, showing that the WidthScalable flag influences only the HTML file. | Write an Aspose.Cells unit test in .NET that confirms the WidthScalable property does not alter the generated PDF or XLSX files compared to a workbook saved without this option.
-// Common Searches: how to confirm HtmlSaveOptions.WidthScalable does not change PDF output in Aspose.Cells C# | Aspose.Cells verify HTML width scalable setting isolation from other export formats | unit test for HtmlSaveOptions.WidthScalable impact on XLSX export in .NET | does setting WidthScalable in HtmlSaveOptions affect PDF generation with Aspose.Cells
-// Tags: HtmlSaveOptions WidthScalable HTML export | Aspose.Cells PDF export without HTML side effects | Aspose.Cells XLSX export independent of WidthScalable | C# verify export format isolation Aspose.Cells | unit test WidthScalable impact Aspose.Cells
+// Title: How to confirm HtmlSaveOptions.WidthScalable only influences HTML export and leaves XLSX and PDF outputs unchanged in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# test that WidthScalable setting does not change XLSX export | verify HtmlSaveOptions WidthScalable has no effect on PDF output using .NET | sample code to export workbook to HTML with WidthScalable then to XLSX and PDF | check column width preservation when using WidthScalable in Aspose.Cells | does enabling WidthScalable affect non‑HTML formats in Aspose.Cells .NET
+// Tags: HtmlSaveOptions WidthScalable HTML export | Aspose.Cells export to XLSX without width scaling | Aspose.Cells PDF export unaffected by WidthScalable | C# column width preservation Aspose.Cells | validate non‑HTML export behavior Aspose.Cells
 
 using System;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 
-// // Demonstrates creating a workbook, enabling HtmlSaveOptions.WidthScalable, saving to HTML, then exporting the same workbook to PDF and XLSX to confirm the setting does not affect non‑HTML formats.
-class WidthScalableNonHtmlTest
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example creates a workbook, sets explicit column widths, saves it as HTML with HtmlSaveOptions.WidthScalable enabled, and then saves the same workbook to XLSX and PDF formats to demonstrate that the WidthScalable option does not alter the results of non‑HTML exports.
+    class Program
     {
-        // Create a new workbook and add some sample data
-        Workbook workbook = new Workbook();
-        Worksheet sheet = workbook.Worksheets[0];
-        sheet.Name = "Data";
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Create a new workbook and add some data
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Cells["A1"].PutValue("Test");
+                sheet.Cells["B1"].PutValue("WidthScalable");
 
-        // Populate the worksheet with sample values
-        sheet.Cells["A1"].PutValue("Header1");
-        sheet.Cells["B1"].PutValue("Header2");
-        sheet.Cells["A2"].PutValue(123);
-        sheet.Cells["B2"].PutValue(456);
-        sheet.Cells["A3"].PutValue(789);
-        sheet.Cells["B3"].PutValue(101112);
+                // Set column widths to known values
+                sheet.Cells.SetColumnWidth(0, 20); // Column A
+                sheet.Cells.SetColumnWidth(1, 30); // Column B
 
-        // Enable WidthScalable for HTML export (this setting should not affect other formats)
-        HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-        htmlOptions.WidthScalable = true; // This option is specific to HTML
+                // Export to HTML with WidthScalable enabled
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
+                htmlOptions.WidthScalable = true; // Enable WidthScalable
+                workbook.Save("Export_WithWidthScalable.html", htmlOptions);
 
-        // Save as HTML (to apply the option) – this is optional for the test
-        workbook.Save("output.html", htmlOptions);
+                // Export to XLSX (non‑HTML) – WidthScalable has no effect
+                workbook.Save("Export_NonHtml.xlsx", SaveFormat.Xlsx);
 
-        // Save the same workbook to a non‑HTML format (PDF) without using HtmlSaveOptions
-        // The WidthScalable setting should have no impact on the PDF output
-        PdfSaveOptions pdfOptions = new PdfSaveOptions();
-        workbook.Save("output.pdf", pdfOptions);
+                // Export to PDF (non‑HTML) – confirm no side effects
+                workbook.Save("Export_NonHtml.pdf", SaveFormat.Pdf);
 
-        // Additionally, save to the native Excel format (XLSX) to confirm no side effects
-        workbook.Save("output.xlsx", SaveFormat.Xlsx);
-
-        // Simple verification: ensure the PDF and XLSX files were created
-        // (In a real unit test you would compare file sizes or content hashes before/after setting WidthScalable)
-        Console.WriteLine("Export completed. Check output.pdf and output.xlsx for correctness.");
+                Console.WriteLine("Exports completed successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
+        }
     }
 }

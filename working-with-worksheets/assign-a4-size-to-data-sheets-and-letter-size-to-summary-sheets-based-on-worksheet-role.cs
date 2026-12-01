@@ -1,45 +1,37 @@
-// Title: Set A4 paper size for data worksheets and Letter paper size for summary worksheets using Aspose.Cells in C#
-// Common Searches: Aspose.Cells C# set A4 paper size for data worksheets only | How to apply Letter paper size to summary sheets with Aspose.Cells .NET | Conditional worksheet page setup based on sheet name using Aspose.Cells | Programmatically change paper size per worksheet in Aspose.Cells C# | Assign different paper sizes to worksheets by role in .NET workbook
-// Tags: conditional worksheet paper size Aspose.Cells | A4 paper size for data sheets .NET | Letter paper size for summary sheets Aspose.Cells | page setup by worksheet name C# | set paper size per worksheet Aspose.Cells
+// Title: Set A4 paper size for data worksheets and Letter size for summary worksheets using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set A4 paper size for worksheets containing 'Data' in the name | How to assign Letter paper size to summary sheets with Aspose.Cells .NET | Change page setup per worksheet based on worksheet name using Aspose.Cells C# | Aspose.Cells example for conditional paper size by worksheet role | Set different page sizes for multiple sheets in a workbook with Aspose.Cells
+// Tags: conditional worksheet page setup Aspose.Cells | set A4 paper size for data worksheets C# | assign Letter paper size to summary worksheets Aspose.Cells | page setup by worksheet name Aspose.Cells | per-sheet paper size configuration .NET
 
 using Aspose.Cells;
-using System;
 
-// The example creates a workbook, adds data and summary worksheets, then iterates through each sheet. It sets PageSetup.PaperSize to A4 for sheets whose names do not contain "Summary" and to Letter for sheets that do, finally saving the file as Output.xlsx.
+// The code loads a workbook, iterates through each worksheet, checks the sheet name for the keywords "Data" or "Summary", and applies A4 paper size to data sheets and Letter paper size to summary sheets via the PageSetup.PaperSize property before saving the workbook.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        // Load an existing workbook (replace with your file path)
+        var workbook = new Workbook("input.xlsx");
 
-        // Add sample worksheets (in real scenario worksheets may already exist)
-        Worksheet dataSheet1 = workbook.Worksheets[workbook.Worksheets.Add()];
-        dataSheet1.Name = "Data_January";
-
-        Worksheet dataSheet2 = workbook.Worksheets[workbook.Worksheets.Add()];
-        dataSheet2.Name = "Data_February";
-
-        Worksheet summarySheet = workbook.Worksheets[workbook.Worksheets.Add()];
-        summarySheet.Name = "Summary_Report";
-
-        // Set paper size based on worksheet role
+        // Iterate through all worksheets
         foreach (Worksheet sheet in workbook.Worksheets)
         {
-            // Treat sheets whose name contains "Summary" as summary sheets
-            if (sheet.Name.IndexOf("Summary", StringComparison.OrdinalIgnoreCase) >= 0)
+            // Determine role based on worksheet name
+            // If the name contains "Data" treat it as a data sheet
+            // If the name contains "Summary" treat it as a summary sheet
+            if (sheet.Name.IndexOf("Data", System.StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                // Letter size for summary sheets
-                sheet.PageSetup.PaperSize = PaperSizeType.PaperLetter;
-            }
-            else
-            {
-                // A4 size for data sheets
+                // Assign A4 paper size to data sheets
                 sheet.PageSetup.PaperSize = PaperSizeType.PaperA4;
             }
+            else if (sheet.Name.IndexOf("Summary", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                // Assign Letter paper size to summary sheets
+                sheet.PageSetup.PaperSize = PaperSizeType.PaperLetter;
+            }
+            // If needed, add additional role checks here
         }
 
-        // Save the workbook
-        workbook.Save("Output.xlsx", SaveFormat.Xlsx);
+        // Save the modified workbook (replace with your desired output path)
+        workbook.Save("output.xlsx");
     }
 }

@@ -1,20 +1,20 @@
-// Title: Determine whether an XLS workbook is encrypted using Aspose.Cells for .NET
-// Common Searches: how to check if an XLS file is encrypted with Aspose.Cells in C# | retrieve encryption algorithm of a password‑protected Excel workbook using Aspose.Cells .NET | detect encrypted XLS workbook without providing a password in C# code | Aspose.Cells catch CellsException to identify encryption type of an Excel file | programmatically verify password protection of an XLS workbook with Aspose.Cells
-// Tags: Aspose.Cells detect workbook encryption | XLS encryption detection Aspose.Cells | retrieve Excel encryption algorithm .NET | handle CellsException encrypted workbook | check password protection Aspose.Cells
+// Title: Determine if an XLS workbook is encrypted and retrieve its encryption algorithm with Aspose.Cells for .NET (C#)
+// Common Searches: how to verify encryption of an XLS file using Aspose.Cells in C# | retrieve the encryption algorithm of a protected Excel workbook with Aspose.Cells .NET | check Workbook.IsEncrypted property in Aspose.Cells without a password | use reflection to get WorkbookSettings EncryptionAlgorithm in C# | detect encrypted XLS and read its encryption method with Aspose.Cells API
+// Tags: Aspose.Cells detect encrypted XLS workbook | Workbook.IsEncrypted property C# | WorkbookSettings EncryptionAlgorithm extraction | load XLS file without password Aspose.Cells | identify Excel encryption type .NET
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an XLS file with Aspose.Cells Workbook inside a try‑catch block. If loading succeeds, the workbook is not encrypted. If a CellsException is thrown and its message contains the word "password", the code reports the workbook as encrypted. Other exceptions are also handled, providing a simple way to verify encryption status of an XLS file in C#.
+// The example loads an XLS file using Aspose.Cells for .NET, checks the Workbook.IsEncrypted flag (via reflection for version safety), and if encrypted extracts the EncryptionAlgorithm from WorkbookSettings, then prints the encryption status and algorithm while handling missing files and runtime errors.
 class Program
 {
     static void Main()
     {
         // Path to the XLS file to be examined
-        string filePath = "input.xls";
+        string filePath = "sample.xls";
 
-        // Verify that the file exists to avoid FileNotFoundException
+        // Verify that the file exists before attempting to load it
         if (!File.Exists(filePath))
         {
             Console.WriteLine($"File not found: {filePath}");
@@ -23,28 +23,41 @@ class Program
 
         try
         {
-            // Attempt to load the workbook without a password
-            Workbook workbook = new Workbook(filePath);
-            // If loading succeeds, the workbook is not encrypted
-            Console.WriteLine("Workbook is not encrypted.");
-        }
-        catch (CellsException ex)
-        {
-            // If the exception message indicates a password is required, the workbook is encrypted
-            if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
+            // Load the workbook (no password supplied)
+            LoadOptions loadOptions = new LoadOptions();
+            Workbook workbook = new Workbook(filePath, loadOptions);
+
+            bool isEncrypted = false;
+            string algorithmInfo = "N/A";
+
+            // Try to obtain the IsEncrypted property via reflection (covers different API versions)
+            var isEncryptedProp = typeof(Workbook).GetProperty("IsEncrypted");
+            if (isEncryptedProp != null)
             {
-                Console.WriteLine("Workbook is encrypted.");
+                isEncrypted = (bool)isEncryptedProp.GetValue(workbook);
             }
-            else
+
+            // If the workbook is encrypted, attempt to read the encryption algorithm via reflection
+            if (isEncrypted)
             {
-                // Handle other CellsException scenarios
-                Console.WriteLine($"CellsException occurred: {ex.Message}");
+                var encryptionAlgProp = typeof(WorkbookSettings).GetProperty("EncryptionAlgorithm");
+                if (encryptionAlgProp != null)
+                {
+                    var algValue = encryptionAlgProp.GetValue(workbook.Settings);
+                    algorithmInfo = algValue?.ToString() ?? "Unknown";
+                }
+            }
+
+            Console.WriteLine($"Is Encrypted: {isEncrypted}");
+            if (isEncrypted)
+            {
+                Console.WriteLine($"Encryption Algorithm: {algorithmInfo}");
             }
         }
         catch (Exception ex)
         {
-            // Handle any other unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Handle any runtime errors gracefully
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

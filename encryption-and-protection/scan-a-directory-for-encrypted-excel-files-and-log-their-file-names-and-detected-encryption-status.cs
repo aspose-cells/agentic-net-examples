@@ -1,68 +1,75 @@
-// Title: Detect and log password‑protected Excel workbooks in a directory using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to identify encrypted .xlsx files with Aspose.Cells | How to programmatically check if an Excel workbook is password protected using Aspose.Cells | Scan a folder for password‑protected Excel files and output their status in .NET | Aspose.Cells detect password protection without opening workbook C# | List encrypted Excel spreadsheets in a directory using Aspose.Cells API
-// Tags: detect encrypted Excel workbook Aspose.Cells | enumerate password protected .xlsx files C# | log encryption status of spreadsheets .NET | handle CellsException for protected workbooks | scan directory for Excel files Aspose.Cells
+// Title: C# program to scan a folder and log encryption status of Excel files using Aspose.Cells
+// Common Searches: C# scan folder for password‑protected Excel files using Aspose.Cells | How to determine if an .xlsx workbook is encrypted with Aspose.Cells in .NET | List encrypted Excel files in a directory with Aspose.Cells LoadOptions | Detect password protected Excel workbooks without opening them in C# | Log encryption status of multiple Excel files using Aspose.Cells
+// Tags: folder enumeration of encrypted Excel workbooks Aspose.Cells | password detection for Excel files C# Aspose.Cells | load options for checking workbook encryption Aspose.Cells | console logging of Excel encryption status .NET | exception handling for protected Excel workbooks Aspose.Cells
 
 using System;
 using System.IO;
+using System.Linq;
 using Aspose.Cells;
 
-// The program walks through a specified folder, filters for common Excel extensions, attempts to load each workbook with Aspose.Cells without a password, catches CellsException to determine if the file is password‑protected, and writes the file name together with a true/false encryption flag to the console while handling other I/O errors.
-class EncryptedExcelScanner
+// The C# utility scans a specified directory for Excel files (.xls, .xlsx, .xlsm, .xlsb), attempts to load each workbook with Aspose.Cells without a password, catches CellsException messages that indicate password protection, and writes the file name together with a true/false encryption flag to the console while gracefully handling other errors.
+class Program
 {
     static void Main(string[] args)
     {
-        // Specify the directory to scan. Change this path as needed.
-        string directoryPath = @"C:\ExcelFiles";
+        // Determine folder to scan: argument or default path.
+        string folderPath = args.Length > 0 ? args[0] : @"C:\ExcelFiles";
 
-        // Verify the directory exists.
-        if (!Directory.Exists(directoryPath))
+        if (!Directory.Exists(folderPath))
         {
-            Console.WriteLine($"Directory not found: {directoryPath}");
+            Console.WriteLine($"Folder not found: {folderPath}");
             return;
         }
 
-        // Get all files with Excel extensions in the directory (including subfolders if desired).
-        string[] excelFiles = Directory.GetFiles(directoryPath, "*.*", SearchOption.TopDirectoryOnly);
-        foreach (string filePath in excelFiles)
-        {
-            // Filter by typical Excel extensions.
-            string extension = Path.GetExtension(filePath).ToLowerInvariant();
-            if (extension != ".xls" && extension != ".xlsx" && extension != ".xlsm" && extension != ".xlsb")
-                continue;
+        // Supported Excel extensions.
+        string[] extensions = new[] { ".xls", ".xlsx", ".xlsm", ".xlsb" };
 
+        // Retrieve files with the specified extensions (non‑recursive).
+        var excelFiles = Directory.GetFiles(folderPath, "*.*", SearchOption.TopDirectoryOnly)
+                                  .Where(f => extensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase));
+
+        foreach (var filePath in excelFiles)
+        {
             bool isEncrypted = false;
 
             try
             {
-                // Attempt to load the workbook without providing a password.
-                // If the file is encrypted, Aspose.Cells will throw an exception.
-                Workbook workbook = new Workbook(filePath);
-                // If load succeeds, the file is not encrypted.
+                // Verify the file exists before attempting to load.
+                if (!File.Exists(filePath))
+                {
+                    Console.WriteLine($"File not found: {filePath}");
+                    continue;
+                }
+
+                // Try to load the workbook without a password.
+                var loadOptions = new LoadOptions(LoadFormat.Auto);
+                var workbook = new Workbook(filePath, loadOptions);
+                // If loading succeeds, the file is not encrypted.
                 isEncrypted = false;
             }
             catch (CellsException ex)
             {
                 // Aspose.Cells throws CellsException for password‑protected files.
-                // Check the exception message to confirm encryption status.
+                // Check the message to determine if it is due to a password.
                 if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
                 {
                     isEncrypted = true;
                 }
                 else
                 {
-                    // For other exceptions, rethrow or handle as needed.
-                    Console.WriteLine($"Error processing file '{Path.GetFileName(filePath)}': {ex.Message}");
+                    // Log other CellsException issues and skip the file.
+                    Console.WriteLine($"CellsException for '{Path.GetFileName(filePath)}': {ex.Message}");
                     continue;
                 }
             }
             catch (Exception ex)
             {
-                // Handle any non‑Aspose exceptions (e.g., file access issues).
-                Console.WriteLine($"Unexpected error with file '{Path.GetFileName(filePath)}': {ex.Message}");
+                // Log unexpected errors (e.g., corrupted file) and skip to next file.
+                Console.WriteLine($"Error checking file '{Path.GetFileName(filePath)}': {ex.Message}");
                 continue;
             }
 
-            // Log the result.
+            // Output the result.
             Console.WriteLine($"{Path.GetFileName(filePath)} - Encrypted: {isEncrypted}");
         }
     }

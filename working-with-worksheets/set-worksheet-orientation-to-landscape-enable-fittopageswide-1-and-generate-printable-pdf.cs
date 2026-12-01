@@ -1,30 +1,22 @@
-// Title: Export a worksheet to PDF in landscape orientation with FitToPagesWide = 1 using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that sets a worksheet’s PageSetup to landscape, configures FitToPagesWide = 1 and FitToPagesTall = 0, then saves the workbook as a PDF with Aspose.Cells. | Show how to adjust page setup for printable PDF output so the content fits one page wide while keeping height automatic in Aspose.Cells.
-// Common Searches: Aspose.Cells C# set page orientation to landscape and fit worksheet to one page wide before PDF export | How to use FitToPagesWide and FitToPagesTall in Aspose.Cells to create a printable PDF | Export Excel worksheet to PDF with landscape layout and automatic height using Aspose.Cells .NET
-// Tags: set worksheet landscape orientation Aspose.Cells | fit worksheet to one page wide PDF Aspose.Cells | configure FitToPagesTall automatic height Aspose.Cells | export workbook to PDF with page setup Aspose.Cells
+// Title: Configure worksheet to landscape orientation and fit to one page width when exporting to PDF with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set worksheet orientation to landscape and fit to one page wide for PDF export | How to use PageSetup in Aspose.Cells to generate a PDF that fits a single page width | C# Aspose.Cells PDF export with landscape page setup and FitToPagesWide = 1 | Saving Excel worksheet as PDF with landscape orientation and automatic height scaling using Aspose.Cells | Fit printed worksheet to one page wide in Aspose.Cells .NET PDF conversion
+// Tags: landscape orientation page setup Aspose.Cells | FitToPagesWide PDF export Aspose.Cells | worksheet scaling to single page width C# | Aspose.Cells PDF conversion page layout | C# set page orientation landscape Aspose.Cells
 
 using Aspose.Cells;
-using System;
+using Aspose.Cells.Drawing;
 
-// Creates a workbook, sets the first worksheet to landscape orientation, configures the page setup to fit the content to one page wide with automatic height, and saves the workbook as a PDF.
-class Program
-{
-    static void Main()
-    {
-        // Create a new workbook (or load an existing one)
-        Workbook workbook = new Workbook();
+// Create a new workbook (or load an existing one)
+Workbook workbook = new Workbook(); // creates a new workbook with a default worksheet
 
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+// Access the first worksheet
+Worksheet sheet = workbook.Worksheets[0];
 
-        // Set the page orientation to landscape
-        sheet.PageSetup.Orientation = PageOrientationType.Landscape;
+// Set page orientation to Landscape
+sheet.PageSetup.Orientation = PageOrientationType.Landscape;
 
-        // Fit the sheet to 1 page wide (height will adjust automatically)
-        sheet.PageSetup.FitToPagesWide = 1;
-        sheet.PageSetup.FitToPagesTall = 0; // 0 means automatic
+// Fit the printed sheet to 1 page wide (height will be scaled automatically)
+sheet.PageSetup.FitToPagesWide = 1;
+sheet.PageSetup.FitToPagesTall = 0; // 0 means automatic
 
-        // Save the workbook as a printable PDF
-        workbook.Save("output.pdf", SaveFormat.Pdf);
-    }
-}
+// Save the workbook as a printable PDF
+workbook.Save("Output.pdf", SaveFormat.Pdf);

@@ -1,11 +1,12 @@
-// Title: How to password‑protect a worksheet, prevent edits, copy its contents to an unprotected sheet, and save the workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# protect worksheet with password and block cell edits | copy data from a protected worksheet to a new unprotected worksheet using Aspose.Cells | catch exception when trying to modify a protected cell in Aspose.Cells .NET | save workbook after copying a protected sheet to an unprotected sheet with Aspose.Cells | verify that worksheet protection remains enforced after sheet copy in C#
-// Tags: Aspose.Cells worksheet password protection | duplicate protected sheet content to another worksheet | exception on modifying protected cell Aspose.Cells | saving workbook after sheet copy Aspose.Cells | worksheet protection verification .NET
+// Title: Protect a worksheet, copy its rows to an unprotected sheet, and verify protection behavior with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# protect worksheet with ProtectionType.All and copy rows to another sheet | How to copy rows from a protected worksheet to an unprotected worksheet using Aspose.Cells | Check IsProtected flag after copying data between worksheets in Aspose.Cells | What exception is thrown when modifying a protected worksheet in Aspose.Cells C# | Save workbook after applying worksheet protection with Aspose.Cells for .NET
+// Tags: ProtectionType.All worksheet lock Aspose.Cells | CopyRows method protected sheet to target sheet C# | IsProtected status check Aspose.Cells | Modification attempt exception on locked worksheet Aspose.Cells | Workbook save post‑protection Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// Demonstrates applying password protection to a worksheet, handling the exception thrown when attempting to edit a protected cell, copying the entire protected sheet to a newly added unprotected worksheet, verifying the copied data, and finally saving the workbook.
+// The example creates a workbook, locks the first worksheet using ProtectionType.All, copies all rows to a newly added unprotected worksheet via Cells.CopyRows, prints the IsProtected status of both sheets, attempts to modify a cell in the locked sheet to capture the expected exception, and finally saves the workbook.
 class WorksheetProtectionDemo
 {
     static void Main()
@@ -15,47 +16,63 @@ class WorksheetProtectionDemo
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Get the first worksheet and name it "ProtectedSheet"
-            Worksheet protectedSheet = workbook.Worksheets[0];
-            protectedSheet.Name = "ProtectedSheet";
+            // Access the first worksheet and add some sample data
+            Worksheet sourceSheet = workbook.Worksheets[0];
+            sourceSheet.Name = "ProtectedSheet";
+            sourceSheet.Cells["A1"].PutValue("Header");
+            sourceSheet.Cells["A2"].PutValue(123);
+            sourceSheet.Cells["B2"].PutValue(456);
 
-            // Fill some data into the protected sheet
-            protectedSheet.Cells["A1"].PutValue("Hello");
-            protectedSheet.Cells["B1"].PutValue(123);
-            protectedSheet.Cells["A2"].PutValue(DateTime.Now);
-            protectedSheet.Cells["B2"].PutValue(3.14);
+            // Protect the source worksheet (all protection options)
+            sourceSheet.Protect(ProtectionType.All);
 
-            // Protect the worksheet with a password
-            protectedSheet.Protect(ProtectionType.All, "pwd", null);
+            // Verify protection status
+            Console.WriteLine($"Is '{sourceSheet.Name}' protected? {sourceSheet.IsProtected}");
+
+            // Add a new unprotected worksheet to copy data into
+            Worksheet targetSheet = workbook.Worksheets.Add("UnprotectedCopy");
+
+            // Copy rows from the protected sheet to the unprotected sheet
+            // Note: Use the overload that takes source Cells as the first argument
+            try
+            {
+                int totalRows = sourceSheet.Cells.MaxDisplayRange.RowCount;
+                targetSheet.Cells.CopyRows(sourceSheet.Cells, 0, totalRows, 0);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error during row copy: {ex.Message}");
+            }
+
+            // Verify that the target sheet is not protected
+            Console.WriteLine($"Is '{targetSheet.Name}' protected? {targetSheet.IsProtected}");
 
             // Attempt to modify a cell in the protected sheet (should raise an exception)
             try
             {
-                protectedSheet.Cells["A1"].PutValue("Modified");
+                sourceSheet.Cells["A2"].PutValue(999);
+                Console.WriteLine("Modification succeeded unexpectedly.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Modification blocked as expected: " + ex.Message);
+                Console.WriteLine($"Expected exception when modifying protected sheet: {ex.Message}");
             }
 
-            // Add a new unprotected worksheet
-            Worksheet unprotectedSheet = workbook.Worksheets.Add("UnprotectedSheet");
-
-            // Copy contents from the protected sheet to the unprotected sheet (copy all)
-            protectedSheet.Copy(unprotectedSheet);
-
-            // Verify that the copy succeeded by reading a value from the unprotected sheet
-            string copiedValue = unprotectedSheet.Cells["A1"].StringValue;
-            Console.WriteLine("Copied value in unprotected sheet: " + copiedValue);
-
-            // Save the workbook to a file
+            // Save the workbook
             string outputPath = "WorksheetProtectionDemo.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine("Workbook saved to " + outputPath);
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

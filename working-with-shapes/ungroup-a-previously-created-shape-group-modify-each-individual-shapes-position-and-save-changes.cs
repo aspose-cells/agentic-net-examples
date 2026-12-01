@@ -1,92 +1,87 @@
-// Title: Ungroup a GroupShape in an Excel workbook and reposition each individual shape using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells example to ungroup an Excel shape group and move each shape | How to extract shapes from a GroupShape and change their Left and Top values with Aspose.Cells | Ungroup shapes in a worksheet and adjust positions before saving using Aspose.Cells .NET | Aspose.Cells C# code to ungroup MyGroup and shift shapes horizontally and vertically | Programmatically modify shape coordinates after ungrouping in an Excel file with Aspose.Cells
-// Tags: ungroup groupshape aspocells | adjust shape left top aspocells | worksheet shapes collection aspocells | save workbook after shape changes aspocells | c# aspocells shape handling
+// Title: Ungroup a GroupShape, reposition each child shape, and save the workbook with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells ungroup GroupShape and adjust child shape positions | How to move individual shapes after ungrouping a shape group in Aspose.Cells | Saving an Excel file after modifying shape coordinates with Aspose.Cells .NET | Aspose.Cells example to shift shapes 10 points after ungrouping | Retrieve and ungroup the first GroupShape in a worksheet using Aspose.Cells C#
+// Tags: Aspose.Cells ungroup GroupShape C# | modify shape Left Top properties Aspose.Cells | shift Excel shapes after ungroup Aspose.Cells | save workbook with updated shapes Aspose.Cells | iterate worksheet shapes Aspose.Cells C#
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+// The example loads an existing Excel workbook, finds the first GroupShape on the first worksheet, calls Ungroup() to separate it into individual shapes, moves each resulting shape 10 points to the right and down by updating its Left and Top properties, and then saves the modified workbook to a new file.
+class Program
 {
-    // The sample loads an Excel workbook, finds a GroupShape named "MyGroup", ungroups it to create individual shapes, offsets each new shape's Left and Top properties, and saves the modified workbook.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            const string inputFile = "input.xlsx";
+            const string outputFile = "output.xlsx";
 
-            try
+            // Verify that the input workbook exists
+            if (!File.Exists(inputFile))
             {
-                // Verify input file exists
-                if (!File.Exists(inputPath))
+                Console.WriteLine($"Error: Input file \"{inputFile}\" not found.");
+                return;
+            }
+
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputFile);
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Locate the first shape that is a group
+            GroupShape groupShape = null;
+            foreach (Shape shape in sheet.Shapes)
+            {
+                if (shape is GroupShape gs)
                 {
-                    Console.WriteLine($"Input file not found: {inputPath}");
+                    groupShape = gs;
+                    break;
+                }
+            }
+
+            if (groupShape != null)
+            {
+                try
+                {
+                    // Ungroup the shape; the shapes become independent on the worksheet
+                    groupShape.Ungroup();
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to ungroup shape: {ex.Message}");
                     return;
                 }
 
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Find the group shape by name
-                GroupShape? targetGroup = null;
-                foreach (Shape shape in worksheet.Shapes)
+                // After ungrouping, shift each resulting shape 10 points right and down
+                foreach (Shape s in sheet.Shapes)
                 {
-                    if (shape is GroupShape group && shape.Name == "MyGroup") // replace "MyGroup" with your group's name
-                    {
-                        targetGroup = group;
-                        break;
-                    }
+                    // Skip any remaining group shapes (if any)
+                    if (s is GroupShape) continue;
+
+                    s.Left += 10; // move horizontally
+                    s.Top  += 10; // move vertically
                 }
+            }
+            else
+            {
+                Console.WriteLine("No group shape found in the worksheet.");
+            }
 
-                if (targetGroup != null)
-                {
-                    // Record current shape count to identify newly created shapes after ungrouping
-                    int originalCount = worksheet.Shapes.Count;
-
-                    try
-                    {
-                        // Ungroup the shape group; this adds individual shapes to the worksheet
-                        targetGroup.Ungroup();
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Failed to ungroup shape: {ex.Message}");
-                        return;
-                    }
-
-                    // Adjust positions of the newly created individual shapes
-                    int newCount = worksheet.Shapes.Count;
-                    for (int i = originalCount; i < newCount; i++)
-                    {
-                        Shape individual = worksheet.Shapes[i];
-                        individual.Left += 10; // shift horizontally
-                        individual.Top += 5;   // shift vertically
-                    }
-                }
-                else
-                {
-                    Console.WriteLine("Shape group named 'MyGroup' was not found.");
-                }
-
-                // Ensure output directory exists
-                string? outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            // Save the workbook with the updated shapes
+            try
+            {
+                workbook.Save(outputFile);
+                Console.WriteLine($"Workbook saved successfully to \"{outputFile}\".");
             }
             catch (Exception ex)
             {
-                // Handle unexpected errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
             }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

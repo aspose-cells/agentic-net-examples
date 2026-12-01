@@ -1,51 +1,63 @@
-// Title: Add a threaded multi‑line comment with line breaks to cell H2 using Aspose.Cells for .NET
-// Common Searches: how to insert a threaded comment with multiple lines into cell H2 using Aspose.Cells C# | preserving CRLF line breaks in Excel comments with Aspose.Cells .NET | setting comment author and making a comment visible in Aspose.Cells workbook | Aspose.Cells C# add comment to specific cell and keep line breaks | create Excel file with threaded comments programmatically in .NET
-// Tags: add threaded comment to Excel cell Aspose.Cells | multi-line comment with line breaks C# | set comment author visibility Aspose.Cells | write comment to cell H2 .NET | create workbook with threaded comments Aspose | preserve CRLF in Excel comment Aspose.Cells
+// Title: Insert a multi‑line threaded comment with preserved line breaks into cell H2 using Aspose.Cells for .NET (C#)
+// Common Searches: c# Aspose.Cells add threaded comment with line breaks to a specific cell | how to keep newline characters in Aspose.Cells threaded comments | write a multi line comment to Excel cell H2 with Aspose.Cells .NET | example of creating a threaded comment author and multi line text in Aspose.Cells | add a threaded comment to cell H2 while retaining formatting in C#
+// Tags: add threaded comment Aspose.Cells C# | multi line comment Excel Aspose.Cells | preserve newline in Excel comment Aspose.Cells | threaded comment author Aspose.Cells | write comment to cell H2 Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example creates a new workbook, accesses the first worksheet, and adds a threaded comment to cell H2 containing multi‑line text with CRLF line breaks. It sets the comment author, makes the comment visible, and saves the workbook as 'ThreadedCommentExample.xlsx'.
-class Program
+namespace ThreadedCommentMultiLineDemo
 {
-    static void Main()
+    // The sample creates a new workbook, builds a multi‑line string using Environment.NewLine, adds a threaded comment author, and inserts a threaded comment containing the multi‑line text into cell H2 (row 1, column 7). It then retrieves the comment to verify that line breaks are retained, prints the comment text to the console, and saves the workbook as ThreadedCommentMultiLine.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Multi-line comment text with line breaks preserved
-            string commentText = "First line of comment\r\nSecond line of comment\r\nThird line";
-
-            // Add a comment to cell H2 (returns the comment index)
-            int commentIndex = sheet.Comments.Add("H2");
-            Comment comment = sheet.Comments[commentIndex];
-            comment.Author = "UserName";
-            comment.Note = commentText;
-            comment.IsVisible = true; // Make the comment visible (optional)
-
-            // Define output file path
-            string outputPath = "ThreadedCommentExample.xlsx";
-
-            // Ensure the directory for the output file exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Target cell H2 (zero‑based indices)
+                int targetRow = 1;    // row index
+                int targetColumn = 7; // column index
+
+                // Prepare multi‑line comment text
+                string multiLineText = string.Join(Environment.NewLine,
+                    "First line of the comment",
+                    "Second line of the comment",
+                    "Third line of the comment");
+
+                // Add a threaded comment author
+                int authorId = workbook.Worksheets.ThreadedCommentAuthors.Add(
+                    "John Doe", "john.doe@example.com", "Provider1");
+                ThreadedCommentAuthor author = workbook.Worksheets.ThreadedCommentAuthors[authorId];
+
+                // Add a threaded comment directly to cell H2 (creates the underlying comment if needed)
+                worksheet.Comments.AddThreadedComment(targetRow, targetColumn, multiLineText, author);
+
+                // Retrieve the added threaded comment to demonstrate line‑break preservation
+                ThreadedCommentCollection threadedComments = worksheet.Comments.GetThreadedComments(targetRow, targetColumn);
+                if (threadedComments != null && threadedComments.Count > 0)
+                {
+                    ThreadedComment threadedComment = threadedComments[0];
+
+                    Console.WriteLine("Threaded comment added to cell H2 with the following text:");
+                    Console.WriteLine("----------------------------------------------------------");
+                    Console.WriteLine(threadedComment.Notes);
+                    Console.WriteLine("----------------------------------------------------------");
+                }
+
+                // Save the workbook
+                string outputPath = "ThreadedCommentMultiLine.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

@@ -1,59 +1,23 @@
-// Title: Limit PDF export to the first 10 pages of an Excel workbook using Aspose.Cells PdfSaveOptions in C#
-// Common Searches: C# Aspose.Cells limit PDF export to first 10 pages | How to set PdfSaveOptions.PageCount when saving Excel as PDF with Aspose.Cells | Export only the first ten pages of a workbook to PDF using Aspose.Cells .NET | Aspose.Cells PDF conversion page count restriction example C# | Saving Excel as PDF with a page count limit in Aspose.Cells
-// Tags: PdfSaveOptions.PageCount | Aspose.Cells PDF page limit | C# Excel to PDF conversion with page count | Workbook.Save with PdfSaveOptions | password protected workbook handling Aspose.Cells
+// Title: Export only the first ten pages of an Excel workbook to PDF using Aspose.Cells PdfSaveOptions in C#
+// Common Searches: Aspose.Cells C# export Excel to PDF limited to first 10 pages | Set PdfSaveOptions.PageCount to restrict PDF output in Aspose.Cells | How to save a workbook as PDF with a maximum of ten pages using Aspose.Cells | C# code to limit PDF conversion to ten pages with Aspose.Cells | Aspose.Cells PDF conversion page count example in .NET
+// Tags: Aspose.Cells PdfSaveOptions page count C# | limit PDF pages during Excel to PDF conversion | export Excel workbook to PDF first ten pages | Workbook.Save with PdfSaveOptions page limit | C# restrict PDF output pages Aspose.Cells
 
-using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-namespace AsposeCellsExample
+// The example loads an Excel workbook, configures PdfSaveOptions by setting PageCount to 10 to limit the PDF output to the first ten pages, and saves the result as a PDF file.
+class Program
 {
-    // The example loads an Excel workbook, configures PdfSaveOptions with PageCount set to 10 to restrict the generated PDF to the first ten pages, and saves the file as PDF while handling missing files and password‑protected workbooks.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
-        {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.pdf";
+        // Load the workbook (replace with your source file)
+        Workbook workbook = new Workbook("input.xlsx");
 
-            try
-            {
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
+        // Configure PDF save options to limit output to the first ten pages
+        PdfSaveOptions pdfOptions = new PdfSaveOptions();
+        pdfOptions.PageCount = 10; // limit to first ten pages
 
-                // Load the workbook (no password supplied)
-                Workbook workbook = new Workbook(inputPath);
-
-                // Configure PDF save options (limit to first 10 pages)
-                PdfSaveOptions pdfOptions = new PdfSaveOptions
-                {
-                    PageCount = 10
-                };
-
-                // Save the workbook as a PDF
-                workbook.Save(outputPath, pdfOptions);
-                Console.WriteLine($"PDF successfully saved to: {outputPath}");
-            }
-            catch (CellsException ex)
-            {
-                // Handle password‑protected files or other Cells exceptions
-                if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    Console.WriteLine("The workbook is password protected. Provide a valid password to load it.");
-                }
-                else
-                {
-                    Console.WriteLine($"CellsException: {ex.Message}");
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
-        }
+        // Save the workbook as PDF using the configured options
+        workbook.Save("output.pdf", pdfOptions);
     }
 }

@@ -1,45 +1,34 @@
-// Title: Save an Excel workbook as a PDF with one page per worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# export workbook to PDF with each sheet on a separate page | PdfSaveOptions OnePagePerSheet property usage example in .NET | How to generate PDF where each Excel worksheet becomes its own page using Aspose.Cells | C# code to convert .xlsx to PDF with per‑sheet pagination via Aspose | Set one page per sheet when saving Excel to PDF with Aspose.Cells library
-// Tags: Aspose.Cells PdfSaveOptions OnePagePerSheet | C# Excel to PDF per worksheet | PDF export with sheet-wise pagination Aspose | Aspose.Cells workbook.Save PDF options | one page per sheet PDF conversion .NET
+// Title: Create a PDF from an Aspose.Cells workbook with each worksheet on a separate page using PdfSaveOptions in C#
+// Common Searches: C# Aspose.Cells generate PDF where each Excel sheet becomes its own page | How to set OnePagePerSheet in PdfSaveOptions for workbook to PDF conversion | Aspose.Cells export multiple worksheets to single PDF with separate pages | Save Excel workbook as PDF with one page per sheet using Aspose.Cells API | PdfSaveOptions OnePagePerSheet example code in C#
+// Tags: Aspose.Cells PdfSaveOptions per-sheet pagination | C# export Excel workbook to PDF per worksheet | separate PDF pages for each Excel sheet | Excel to PDF conversion with Aspose.Cells | configure PDF save options for sheet-level pagination
 
-using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The example loads an existing .xlsx file into an Aspose.Cells Workbook, configures PdfSaveOptions with OnePagePerSheet = true, and saves the workbook as a PDF so that each worksheet appears on its own page, including basic file‑existence checks and exception handling.
+// The example creates a workbook with two worksheets, enables PdfSaveOptions.OnePagePerSheet, and saves the workbook as a PDF where each worksheet is rendered on its own page.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+        // Create a new workbook (or load an existing one)
+        Workbook workbook = new Workbook();
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+        // Populate first worksheet with sample data
+        Worksheet sheet1 = workbook.Worksheets[0];
+        sheet1.Name = "Sheet1";
+        sheet1.Cells["A1"].PutValue("Hello from Sheet1");
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+        // Add a second worksheet and populate it
+        int sheetIndex = workbook.Worksheets.Add();
+        Worksheet sheet2 = workbook.Worksheets[sheetIndex];
+        sheet2.Name = "Sheet2";
+        sheet2.Cells["A1"].PutValue("Hello from Sheet2");
 
-            // Set PDF save options: one page per worksheet
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
-            {
-                OnePagePerSheet = true
-            };
+        // Configure PDF save options to generate one page per worksheet
+        PdfSaveOptions pdfOptions = new PdfSaveOptions();
+        pdfOptions.OnePagePerSheet = true;
 
-            // Save the workbook to PDF using the configured options
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+        // Export the workbook to PDF with the specified options
+        workbook.Save("ExportedWorkbook.pdf", pdfOptions);
     }
 }

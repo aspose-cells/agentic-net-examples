@@ -1,50 +1,65 @@
-// Title: How to automatically disable worksheet background images in Aspose.Cells for .NET when the exported PDF exceeds a size limit
-// Common Searches: Aspose.Cells C# disable worksheet background images if PDF size exceeds 5 MB | Check PDF file size before saving with Aspose.Cells and remove background images | Conditional PDF export in Aspose.Cells based on output size threshold | Programmatically clear Excel worksheet background images during PDF export using Aspose.Cells | C# Aspose.Cells export to PDF with size constraint and background image removal
-// Tags: size-based PDF export decision Aspose.Cells | programmatic worksheet background image clearing | pdf size evaluation via memory stream Aspose.Cells | large PDF export background image handling C# | asp.net cells pdf output size limit strategy
+// Title: How to automatically disable worksheet background images when exporting to PDF if the file size exceeds a configurable limit using Aspose.Cells for .NET
+// Common Searches: c# Aspose.Cells export to PDF and remove background images when file size is over 5 MB | conditionally clear worksheet background image before saving PDF with Aspose.Cells based on output size | measure PDF size in a MemoryStream and disable backgrounds in Aspose.Cells .NET | Aspose.Cells PDF generation size threshold background image removal example | auto disable Excel sheet background images for large PDF output using Aspose.Cells
+// Tags: Aspose.Cells PDF size based background control | disable worksheet background image C# Aspose.Cells | evaluate PDF output size with MemoryStream Aspose.Cells | PdfSaveOptions re‑save after background removal | configurable size threshold PDF export Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsPdfExport
+// The example loads an Excel workbook, saves it to a PDF using PdfSaveOptions into a MemoryStream, checks the generated PDF size, and if it exceeds a 5 MB threshold it clears the BackgroundImage property of every worksheet and re‑saves the PDF before writing the final file to disk.
+class PdfExportWithBackgroundControl
 {
-    // The program loads an Excel workbook, saves it to a memory stream as PDF, checks the generated PDF size against a configurable byte limit, and if the size exceeds the limit it clears the BackgroundImage property on every worksheet before saving the final PDF; otherwise it writes the original PDF stream directly to the output file.
-    class Program
+    // Configurable size threshold in bytes (e.g., 5 MB)
+    const long SizeThresholdBytes = 5 * 1024 * 1024;
+
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            // Configurable parameters
-            string inputFilePath = "input.xlsx";          // Path to the source workbook
-            string outputFilePath = "output.pdf";         // Desired PDF output path
-            long sizeThresholdBytes = 5 * 1024 * 1024;    // Threshold (e.g., 5 MB)
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.pdf";
 
-            // Load the workbook (uses the provided load rule)
-            Workbook workbook = new Workbook(inputFilePath);
+            // Verify that the source workbook exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                return;
+            }
 
-            // Save to a memory stream first to evaluate the resulting PDF size
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // PDF save options (default settings)
+            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+
+            // First save to a memory stream to evaluate the output size
             using (MemoryStream tempStream = new MemoryStream())
             {
-                // Save as PDF to the stream (uses the provided save rule)
-                workbook.Save(tempStream, SaveFormat.Pdf);
+                workbook.Save(tempStream, pdfOptions);
+                long outputSize = tempStream.Length;
 
-                // If the generated PDF exceeds the threshold, remove background images
-                if (tempStream.Length > sizeThresholdBytes)
+                // If the generated PDF exceeds the threshold, remove background images and re‑save
+                if (outputSize > SizeThresholdBytes)
                 {
-                    // Disable background images on all worksheets
+                    // Remove background images from all worksheets
                     foreach (Worksheet sheet in workbook.Worksheets)
                     {
                         sheet.BackgroundImage = null;
                     }
 
-                    // Save the final PDF after background images have been disabled
-                    workbook.Save(outputFilePath, SaveFormat.Pdf);
+                    // Reset the stream for the second save
+                    tempStream.SetLength(0);
+                    workbook.Save(tempStream, pdfOptions);
                 }
-                else
-                {
-                    // PDF size is within the limit; write the stream directly to the output file
-                    File.WriteAllBytes(outputFilePath, tempStream.ToArray());
-                }
+
+                // Write the final PDF to disk
+                File.WriteAllBytes(outputPath, tempStream.ToArray());
+                Console.WriteLine($"PDF saved successfully to \"{outputPath}\".");
             }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,41 +1,89 @@
-// Title: Set worksheet page setup paper size from console input using Aspose.Cells for .NET
-// Common Searches: how to change Excel worksheet paper size based on user input with Aspose.Cells C# | C# console program to set Aspose.Cells worksheet PageSetup PaperSize enum | validate PaperSizeType enum value before assigning to worksheet PageSetup in Aspose.Cells | prompt for numeric paper size code and apply to Aspose.Cells workbook | set custom paper size for XLSX file using Aspose.Cells .NET
-// Tags: worksheet page setup paper size Aspose.Cells | enum validation for PaperSizeType C# | assign PaperSizeType to PageSetup in Aspose.Cells | console-driven paper size selection Aspose.Cells | save workbook to XLSX with Aspose.Cells
+// Title: C# console program to set Aspose.Cells worksheet page size from user‑entered paper size
+// Common Searches: c# console read paper size and apply to Aspose.Cells worksheet page setup | map user entered string like A4 or Letter to Aspose.Cells PaperSizeType enum | default to A4 when invalid paper size is provided in Aspose.Cells workbook | save Aspose.Cells workbook after setting page size with dynamic user input | ensure output folder exists before saving Aspose.Cells file in .NET
+// Tags: set worksheet page size Aspose.Cells | parse paper size string to PaperSizeType | use A4 when paper size parsing fails | create output directory before workbook save | handle invalid enum parsing in Aspose.Cells | assign PaperSizeType to PageSetup in .NET
 
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The example creates a new Workbook, reads a numeric value from the console, validates it against the PaperSizeType enum, assigns the selected enum to the worksheet's PageSetup.PaperSize, and saves the workbook as an XLSX file, handling any errors that may occur.
+// The example prompts the user to enter a paper size (e.g., A4, Letter, Legal), converts common names or full enum strings to the Aspose.Cells PaperSizeType, falls back to PaperA4 for invalid input, creates a Workbook, assigns the resolved PaperSizeType to the first worksheet's PageSetup, ensures the output directory exists, and saves the workbook as output.xlsx while handling possible errors.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and get the first worksheet
+            // Prompt the user to enter a paper size (e.g., A4, Letter, Legal)
+            Console.WriteLine("Enter paper size (e.g., A4, Letter, Legal):");
+            string input = Console.ReadLine();
+
+            // Treat a null or empty input as empty string
+            if (string.IsNullOrWhiteSpace(input))
+            {
+                input = string.Empty;
+            }
+
+            // Try to map common names to Aspose.Cells PaperSizeType values
+            PaperSizeType paperSize;
+            bool parsed = false;
+
+            // First, handle short names like "A4", "Letter", "Legal"
+            switch (input.Trim().ToUpperInvariant())
+            {
+                case "A4":
+                    paperSize = PaperSizeType.PaperA4;
+                    parsed = true;
+                    break;
+                case "LETTER":
+                    paperSize = PaperSizeType.PaperLetter;
+                    parsed = true;
+                    break;
+                case "LEGAL":
+                    paperSize = PaperSizeType.PaperLegal;
+                    parsed = true;
+                    break;
+                default:
+                    // Attempt to parse the full enum name (e.g., "PaperA4")
+                    parsed = Enum.TryParse<PaperSizeType>(input, true, out paperSize);
+                    break;
+            }
+
+            // If parsing still fails, default to A4
+            if (!parsed)
+            {
+                Console.WriteLine("Invalid paper size entered. Defaulting to A4.");
+                paperSize = PaperSizeType.PaperA4;
+            }
+
+            // Create a new workbook (lifecycle rule: create)
             Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
 
-            // Prompt the user to enter a PaperSizeType enum value (numeric)
-            Console.WriteLine("Enter a paper size enum value (e.g., 9 for A4, 1 for Letter):");
-            string input = Console.ReadLine() ?? string.Empty;
+            // Get the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Try to convert the input to an integer and validate it against the PaperSizeType enum
-            if (int.TryParse(input, out int sizeValue) &&
-                Enum.IsDefined(typeof(PaperSizeType), sizeValue))
+            // Assign the selected paper size to the worksheet's PageSetup
+            worksheet.PageSetup.PaperSize = paperSize;
+
+            // Define output file path
+            string outputPath = "output.xlsx";
+
+            // Ensure the directory for the output file exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
-                // Assign the selected paper size to the worksheet's PageSetup
-                sheet.PageSetup.PaperSize = (PaperSizeType)sizeValue;
-                Console.WriteLine($"Paper size set to {sheet.PageSetup.PaperSize}.");
-            }
-            else
-            {
-                Console.WriteLine("Invalid input. Using the default paper size.");
+                Directory.CreateDirectory(outputDir);
             }
 
-            // Save the workbook to a file
-            workbook.Save("output.xlsx");
-            Console.WriteLine("Workbook saved as output.xlsx");
+            // Save the workbook to a file (lifecycle rule: save)
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved with paper size: {paperSize}");
+            }
+            catch (Exception saveEx)
+            {
+                Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
+            }
         }
         catch (Exception ex)
         {

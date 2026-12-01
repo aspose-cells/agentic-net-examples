@@ -1,14 +1,13 @@
-// Title: Convert an Excel workbook containing WordArt to PDF while preserving gradient fills with Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an .xlsx file, verifies the file is present, and saves it as a PDF using Aspose.Cells, ensuring WordArt gradient fills appear correctly. | Show how to configure PdfSaveOptions in Aspose.Cells to retain WordArt gradient colors during Excel‑to‑PDF conversion. | Add robust exception handling to a C# program that converts a spreadsheet with WordArt to PDF using Aspose.Cells.
-// Common Searches: how to keep WordArt gradient colors when exporting Excel to PDF with Aspose.Cells | C# Aspose.Cells PDF conversion preserving WordArt formatting | example of PdfSaveOptions for gradient fill rendering in Aspose.Cells | checking file existence before converting Excel to PDF using Aspose.Cells | error handling for Excel to PDF conversion with WordArt in .NET
-// Tags: Excel WordArt PDF conversion Aspose.Cells | gradient rendering options Aspose.Cells | input file verification Aspose.Cells | robust exception handling Aspose.Cells conversion | retain WordArt formatting in PDF
+// Title: Convert an Excel workbook with WordArt shapes to PDF while preserving gradient fills using Aspose.Cells for .NET
+// Common Searches: c# aspnet convert excel file containing wordart to pdf preserving gradient fill | aspocells export workbook with wordart shapes to pdf with accurate colors | how to keep wordart gradient shading when saving excel as pdf in .net | pdfsaveoptions settings for rendering wordart correctly in aspocells | convert xlsx to pdf with shape formatting using aspocells c#
+// Tags: Aspose.Cells PDFSaveOptions shape rendering | Excel WordArt to PDF conversion | gradient fill preservation in PDF export | C# workbook to PDF with shapes | Aspose.Cells preserve WordArt formatting
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// // Loads an .xlsx workbook that contains WordArt, verifies the source file exists, and saves the workbook as a PDF using Aspose.Cells with default PdfSaveOptions, which automatically render gradient fills.
-class WordArtToPdf
+// The example loads an Excel workbook that may contain WordArt objects, configures PdfSaveOptions, and saves the file as a PDF, ensuring that gradient fills and other shape formatting are retained in the output.
+class Program
 {
     static void Main()
     {
@@ -17,26 +16,27 @@ class WordArtToPdf
             const string inputPath = "input.xlsx";
             const string outputPath = "output.pdf";
 
-            // Verify that the input file exists to avoid FileNotFoundException.
+            // Verify that the input workbook exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the existing spreadsheet that contains WordArt.
+            // Load the workbook (may contain WordArt objects)
             Workbook workbook = new Workbook(inputPath);
 
-            // Configure PDF save options. Gradient rendering is handled automatically.
+            // Configure PDF save options
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
+            // Note: RasterizationResolution property is not available in the current Aspose.Cells version.
+            // If needed, adjust other options such as OnePagePerSheet, etc.
 
-            // Save the workbook as PDF with the specified options.
+            // Save the workbook as PDF
             workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF successfully saved to '{outputPath}'.");
+            Console.WriteLine($"PDF successfully saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors and display a friendly message.
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

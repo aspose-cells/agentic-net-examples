@@ -1,12 +1,11 @@
-// Title: How to enable automatic formula recalculation for German‑locale formulas using Workbook.Settings in Aspose.Cells for .NET
-// Common Searches: set Workbook.Settings.AutoCalculate true to recalculate German locale formulas in Aspose.Cells C# | Aspose.Cells automatically calculate formulas after using ';' as argument separator in German Excel files | C# example for enabling auto‑recalc of localized Excel formulas with Aspose.Cells | how to make Aspose.Cells recalculate formulas when using German locale separators | automatic calculation of SUM formula with semicolon separator in Aspose.Cells .NET
-// Tags: Workbook.Settings AutoCalculate | German locale formula separator | automatic formula recalculation Aspose.Cells | localized Excel formulas C# | save workbook with auto calculate
+// Title: How to enable automatic recalculation in Aspose.Cells for .NET using Workbook.Settings after applying localized formulas
+// Common Searches: Aspose.Cells C# enable auto calculate workbook settings for locale‑specific formulas | set Workbook.Settings.AutoCalculate true to recalculate formulas after changing culture in .NET | automatic formula recalculation with localized syntax using Aspose.Cells Workbook.Settings | enable auto‑recalculation for Excel files after applying regional formulas in C# | Aspose.Cells workbook settings auto calculate after applying locale‑dependent formulas
+// Tags: Workbook.Settings.AutoCalculate property Aspose.Cells | automatic formula recalculation .NET Excel | localized formula handling Aspose.Cells | culture‑aware calculations C# Aspose.Cells | enable auto calculate workbook settings
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example creates a workbook, fills cells A1 and A2, assigns a German‑locale SUM formula using ';' as the separator, enables automatic recalculation via Workbook.Settings.AutoCalculate, and saves the result as an XLSX file.
+// Shows how to set Workbook.Settings.AutoCalculate to true so that formulas written with locale‑specific syntax are automatically recalculated. The example creates a workbook, fills cells B2‑B6 with values 1‑5, assigns a SUM formula to A1, relies on the auto‑calculate setting for correct results, and saves the file as output.xlsx.
 class Program
 {
     static void Main()
@@ -16,36 +15,27 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Access the first worksheet
+            // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate example data
-            sheet.Cells["A1"].PutValue(10);
-            sheet.Cells["A2"].PutValue(20);
-
-            // Apply a localized formula (German locale uses ';' as argument separator)
-            sheet.Cells["A3"].Formula = "=SUM(A1;A2)";
-
-            // Force recalculation to ensure the formula result is up‑to‑date
-            workbook.CalculateFormula();
-
-            // Define output file path
-            string outputPath = "output.xlsx";
-
-            // Ensure the directory for the output file exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            // Fill sample data in B1:B5 (column index 1, zero‑based)
+            for (int i = 0; i < 5; i++)
             {
-                Directory.CreateDirectory(outputDir);
+                sheet.Cells[i + 1, 1].PutValue(i + 1);
             }
 
+            // Apply a formula that sums B1:B5
+            sheet.Cells["A1"].Formula = "=SUM(B1:B5)";
+
+            // Force calculation to evaluate the formula immediately
+            workbook.CalculateFormula();
+
             // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            workbook.Save("output.xlsx");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

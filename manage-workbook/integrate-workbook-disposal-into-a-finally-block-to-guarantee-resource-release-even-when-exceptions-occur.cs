@@ -1,53 +1,37 @@
-// Title: How to guarantee Aspose.Cells Workbook disposal in a C# finally block for exception‑safe Excel processing
-// Common Searches: C# dispose Aspose.Cells Workbook in finally block after saving Excel file | ensure Excel workbook resources are released with Aspose.Cells when an exception occurs | best practice for releasing Aspose.Cells Workbook resources in try‑catch‑finally | how to use finally to clean up Aspose.Cells Workbook object in .NET | prevent memory leaks with Aspose.Cells Workbook disposal in C#
-// Tags: Aspose.Cells Workbook.Dispose usage | C# finally block for Excel resource cleanup | exception‑safe workbook handling with Aspose.Cells | memory leak prevention in Aspose.Cells | try‑catch‑finally pattern for Aspose.Cells
+// Title: Dispose an Aspose.Cells Workbook in a C# finally block to guarantee resource release after saving
+// Common Searches: C# how to ensure Aspose.Cells workbook is disposed even when an exception occurs | using finally block to release Aspose.Cells resources after saving Excel file | best practice for disposing Aspose.Cells Workbook in .NET applications | exception-safe cleanup of Aspose.Cells workbook in C# code | guarantee resource release for Aspose.Cells workbook with try‑catch‑finally
+// Tags: Aspose.Cells workbook disposal pattern | C# finally block resource cleanup | exception-safe Aspose.Cells handling | dispose workbook after saving Excel | resource release for Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example loads or creates an Excel workbook with Aspose.Cells, writes data, saves the file, handles specific and generic exceptions, and guarantees that the Workbook object is disposed inside a finally block to reliably release resources and avoid memory leaks.
+// The example creates a Workbook, adds sample data, saves it as Result.xlsx, and uses a finally block to call Dispose on the Workbook, ensuring that all Excel-related resources are released even if an exception is thrown.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
         Workbook workbook = null;
-
         try
         {
-            // Load existing workbook if it exists; otherwise create a new one
-            if (File.Exists(inputPath))
-            {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook();
-            }
+            // Create a new workbook
+            workbook = new Workbook();
 
-            // Example operation: write a value to cell A1
+            // Populate the workbook with sample data
             Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Hello, Aspose!");
+            sheet.Cells["A1"].PutValue("Sample Text");
+            sheet.Cells["B1"].PutValue(12345);
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-        }
-        catch (CellsException ex)
-        {
-            // Handle Aspose.Cells specific errors (e.g., password protected files)
-            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
+            // Save the workbook to a file
+            workbook.Save("Result.xlsx");
         }
         catch (Exception ex)
         {
-            // Handle other unexpected errors
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            // Handle any errors that occur during processing
+            Console.WriteLine($"Error: {ex.Message}");
         }
         finally
         {
-            // Ensure the workbook is disposed
+            // Guarantee that the workbook is disposed and resources are released
             if (workbook != null)
             {
                 workbook.Dispose();

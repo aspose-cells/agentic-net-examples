@@ -1,13 +1,12 @@
-// Title: Load an OTS spreadsheet template, replace placeholders, and save as ODS using Aspose.Cells for .NET
-// AI Prompts: Load an OTS file with Aspose.Cells, replace the {Name} placeholder with a custom value, and export the workbook to ODS. | Extend the example to replace multiple placeholders such as {Name} and {Date} in an OTS template before saving it as ODS. | Add robust error handling that verifies the template file exists, logs a friendly warning if it is missing, and catches exceptions during OTS‑to‑ODS conversion.
-// Common Searches: Aspose.Cells C# replace placeholder text in OTS template and save as ODS | How to edit an OpenDocument spreadsheet template (OTS) with Aspose.Cells .NET | Convert OTS file to ODS after performing text substitution using Aspose.Cells | C# example for loading OTS workbook, replacing {Name}, and exporting to ODS
-// Tags: placeholder replacement in OTS workbook Aspose.Cells | export edited OTS to ODS Aspose.Cells | load OTS template with Aspose.Cells C# | text substitution in OpenDocument spreadsheet Aspose.Cells | file existence check for OTS template Aspose.Cells
+// Title: Load an OTS spreadsheet template, replace placeholder text, and save as ODS using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells example for loading an OTS template and exporting to ODS | how to replace {Name} placeholder in an OTS file with Aspose.Cells .NET | convert OTS spreadsheet to ODS after text substitution using Aspose.Cells C# | Aspose.Cells code to modify OTS template and save as ODS format in .NET
+// Tags: load OTS workbook Aspose.Cells | placeholder substitution Aspose.Cells C# | save workbook as ODS Aspose.Cells | template driven ODS export .NET | OTS to ODS conversion Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The program verifies that a template.ots file exists, loads it into an Aspose.Cells Workbook, replaces the {Name} placeholder with "John Doe", and then saves the modified workbook as result.ods using the ODS save format, while handling any exceptions that may occur.
+// The C# program demonstrates how to open an OTS spreadsheet template with Aspose.Cells, replace a placeholder token such as {Name} with a real value, and then save the updated workbook as an ODS file.
 class Program
 {
     static void Main()
@@ -17,27 +16,29 @@ class Program
             const string templatePath = "template.ots";
             const string resultPath = "result.ods";
 
-            // Verify that the template file exists before attempting to load it
+            // Verify that the template file exists to avoid FileNotFoundException
             if (!File.Exists(templatePath))
             {
-                Console.WriteLine($"Template file \"{templatePath}\" not found.");
+                Console.WriteLine($"Template file not found: {templatePath}");
                 return;
             }
 
-            // Load the OTS template workbook
-            Workbook workbook = new Workbook(templatePath);
+            // Load the OTS template file
+            var workbook = new Workbook(templatePath);
 
-            // Replace placeholders throughout the workbook
+            // Replace placeholder text with actual values using the simple overload
             workbook.Replace("{Name}", "John Doe");
-            // Additional replacements can be added similarly:
-            // workbook.Replace("{Date}", DateTime.Today.ToShortDateString());
 
-            // Save the modified workbook as ODS
+            // Additional replacements can be added similarly, e.g.:
+            // workbook.Replace("{Date}", DateTime.Now.ToShortDateString());
+
+            // Save the modified workbook as an ODS file
             workbook.Save(resultPath, SaveFormat.Ods);
-            Console.WriteLine($"Workbook saved successfully to \"{resultPath}\".");
+            Console.WriteLine($"Workbook saved successfully to {resultPath}");
         }
         catch (Exception ex)
         {
+            // Log any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

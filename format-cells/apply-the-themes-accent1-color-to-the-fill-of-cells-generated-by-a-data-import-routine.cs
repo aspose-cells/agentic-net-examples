@@ -1,6 +1,6 @@
-// Title: How to fill a cell range with the workbook's Theme Accent1 color using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set background of a range to the workbook's Accent1 theme color | Apply theme accent color as fill to imported data cells in Aspose.Cells | Retrieve ThemeColorType.Accent1 and use it for cell shading in .NET | Create a style with solid fill using workbook theme color in Aspose.Cells | Use StyleFlag to apply only fill to a range in Aspose.Cells
-// Tags: apply theme accent color fill Aspose.Cells | style flag cell shading .NET | create style with workbook theme color C# | range fill using ThemeColorType.Accent1 | solid background fill Excel file Aspose.Cells
+// Title: Apply the workbook's Accent1 theme color as a solid fill to an imported cell range using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set solid background of a range to the workbook Accent1 theme color | How to apply theme Accent1 fill to imported data cells with Aspose.Cells .NET | Retrieve workbook theme color and style a range in Aspose.Cells C# example | Using GetThemeColor and ApplyStyle for a data import range in Aspose.Cells | Formatting imported cells with workbook theme colors in Aspose.Cells for .NET
+// Tags: apply theme accent1 fill Aspose.Cells | style range with workbook theme color C# | solid background formatting Aspose.Cells .NET | imported data cell styling Aspose.Cells | GetThemeColor usage Aspose.Cells
 
 using Aspose.Cells;
 using System;
@@ -9,7 +9,7 @@ using System.Drawing;
 // Alias to avoid conflict with System.Range
 using AsposeRange = Aspose.Cells.Range;
 
-// The example creates a new workbook, populates cells A1:C3, retrieves the workbook's Theme Accent1 color (fallback to LightBlue), builds a style with a solid fill, applies only the fill to the range using a StyleFlag, and saves the file as an XLSX document.
+// The example creates a new workbook, imports sample data into cells A1:C3, retrieves the workbook's Accent1 theme color via GetThemeColor, builds a style with a solid fill using that color, applies the style to the imported range with ApplyStyle, and saves the workbook as Output.xlsx.
 class Program
 {
     static void Main()
@@ -19,40 +19,44 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Get the first worksheet
+            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Fill cells A1:C3 with sample data
-            for (int row = 0; row < 3; row++)
+            // ----- Data import routine (example) -----
+            // Populate cells A1:C3 with sample data
+            string[,] data = new string[,]
             {
-                for (int col = 0; col < 3; col++)
+                { "Item", "Quantity", "Price" },
+                { "Apple", "10", "0.5" },
+                { "Banana", "20", "0.3" }
+            };
+
+            for (int r = 0; r < data.GetLength(0); r++)
+            {
+                for (int c = 0; c < data.GetLength(1); c++)
                 {
-                    sheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                    sheet.Cells[r, c].PutValue(data[r, c]);
                 }
             }
 
-            // Create a style that uses the workbook's theme Accent1 color
+            // ----- Apply theme's Accent1 color to the fill of imported cells -----
+            // Retrieve the Accent1 color from the workbook's theme
+            Color accent1Color = workbook.GetThemeColor(ThemeColorType.Accent1);
+
+            // Create a style with solid fill using Accent1
             Style accentStyle = workbook.CreateStyle();
+            accentStyle.ForegroundColor = accent1Color;
+            accentStyle.Pattern = BackgroundType.Solid;
 
-            // Retrieve Accent1 color from the theme; fallback to LightBlue if unavailable
-            Color accentColor = workbook.GetThemeColor(ThemeColorType.Accent1);
-            if (accentColor == Color.Empty)
-                accentColor = Color.LightBlue;
+            // Define a style flag to apply all style attributes
+            StyleFlag flag = new StyleFlag { All = true };
 
-            accentStyle.ForegroundColor = accentColor;
-            accentStyle.Pattern = BackgroundType.Solid; // Solid fill
-
-            // Apply only the fill (shading) part of the style
-            StyleFlag flag = new StyleFlag { CellShading = true };
-
-            // Apply the style to the range A1:C3
-            AsposeRange importedRange = sheet.Cells.CreateRange(0, 0, 3, 3);
+            // Apply the style to the range that contains the imported data (A1:C3)
+            AsposeRange importedRange = sheet.Cells.CreateRange("A1:C3");
             importedRange.ApplyStyle(accentStyle, flag);
 
-            // Save the workbook
-            string outputPath = "ImportedData_With_Accent1_Fill.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            // Save the workbook to a file
+            workbook.Save("Output.xlsx");
         }
         catch (Exception ex)
         {

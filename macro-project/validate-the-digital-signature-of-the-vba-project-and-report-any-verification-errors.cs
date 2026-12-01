@@ -1,40 +1,44 @@
-// Title: Check for a VBA project and assess digital signature support in a macro-enabled .xlsm workbook using Aspose.Cells for .NET
-// Common Searches: how to detect if a VBA project is signed in an .xlsm file using Aspose.Cells C# | Aspose.Cells .NET check VBA macro digital signature availability | C# read VBA project from macro-enabled workbook with Aspose.Cells | determine whether Aspose.Cells can verify VBA project signature in .xlsm | handle missing VBA project signature validation in Aspose.Cells API
-// Tags: Aspose.Cells VBA project detection C# | macro-enabled workbook VBA signature support | C# check VBA project presence Aspose.Cells | digital signature validation limitation Aspose.Cells | load .xlsm workbook VBA project Aspose.Cells
+// Title: Check if an Excel workbook's VBA project is digitally signed using Aspose.Cells for .NET (C#)
+// Common Searches: how to determine if a VBA project is signed in an .xlsx using Aspose.Cells C# | Aspose.Cells C# detect VBA macro digital signature status | read VBA project IsSigned property from Excel workbook with Aspose.Cells | verify presence of VBA digital signature in Excel file using Aspose.Cells library | C# code to identify signed VBA project in a workbook via Aspose.Cells
+// Tags: Aspose.Cells VBA IsSigned property | detect signed VBA project in .xlsx | C# check VBA macro signature status | Excel workbook VBA digital signature detection | Aspose.Cells workbook VBA project verification
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Vba; // Provides VbaProject class
 
-// The example loads a macro-enabled Excel workbook, accesses its VbaProject via Aspose.Cells for .NET, and demonstrates that the current API can only detect the presence of a VBA project; direct digital signature verification of the VBA project is not supported.
-class VbaSignatureValidator
+// The example loads an Excel workbook with Aspose.Cells, confirms a VBA project exists, and uses the VbaProject.IsSigned property to report whether the VBA project is digitally signed, noting that Aspose.Cells does not provide a separate signature validation API.
+class Program
 {
     static void Main()
     {
-        const string filePath = "input.xlsm";
+        const string inputPath = "input.xlsx";
 
-        // Ensure the input file exists to avoid FileNotFoundException
-        if (!File.Exists(filePath))
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"File not found: {filePath}");
+            Console.WriteLine($"Input file not found: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the workbook (must be a macro-enabled file, e.g., .xlsm)
-            Workbook workbook = new Workbook(filePath);
+            // Load the workbook from the specified file
+            Workbook workbook = new Workbook(inputPath);
 
-            // Access the VBA project of the workbook
-            VbaProject vbaProject = workbook.VbaProject;
-
-            if (vbaProject != null)
+            // Ensure the workbook contains a VBA project
+            if (workbook.VbaProject != null)
             {
-                // Digital signature validation for VBA projects is not exposed directly
-                // in the current Aspose.Cells API. You can check for the presence of a
-                // signature by inspecting the project’s raw data if needed.
-                Console.WriteLine("VBA project found. Digital signature validation is not supported via this API.");
+                // Check whether the VBA project is digitally signed
+                if (workbook.VbaProject.IsSigned)
+                {
+                    // Aspose.Cells does not expose a direct ValidateSignature method for VBA projects.
+                    // The presence of IsSigned indicates the project is signed.
+                    Console.WriteLine("The VBA project is digitally signed.");
+                }
+                else
+                {
+                    Console.WriteLine("The VBA project is not digitally signed.");
+                }
             }
             else
             {
@@ -43,9 +47,8 @@ class VbaSignatureValidator
         }
         catch (Exception ex)
         {
-            // Catch any runtime exceptions and display a friendly message
-            Console.WriteLine("An error occurred while processing the workbook:");
-            Console.WriteLine(ex.Message);
+            // Catch any unexpected errors during processing
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

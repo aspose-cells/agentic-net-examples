@@ -1,26 +1,50 @@
-// Title: Convert an Excel workbook to a static printable PDF by removing all hyperlinks with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# remove all hyperlinks before exporting to PDF | How to generate a PDF from Excel without clickable links using Aspose.Cells | C# code to clear worksheet hyperlinks and save as static PDF with Aspose.Cells | Export .xlsx to PDF with hyperlinks disabled in Aspose.Cells .NET | Create a printable PDF from Excel by stripping hyperlinks in C#
-// Tags: clear worksheet hyperlinks Aspose.Cells | export workbook to PDF Aspose.Cells C# | hyperlink removal before PDF conversion | static printable PDF generation Aspose.Cells | SaveFormat.Pdf usage Aspose.Cells
+// Title: Convert an Excel workbook to a static PDF and strip all hyperlinks using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells remove all hyperlinks from Excel before saving as PDF | How to export an .xlsx to a printable PDF without active links using Aspose.Cells | Aspose.Cells C# clear worksheet hyperlinks then convert workbook to PDF | Generate a static PDF from Excel file with hyperlinks disabled in .NET | Aspose.Cells PDF export without clickable hyperlinks in C#
+// Tags: Aspose.Cells remove hyperlinks workbook | Excel to PDF conversion static Aspose.Cells | C# clear worksheet hyperlinks Aspose.Cells | SaveFormat.Pdf export without links | printable PDF generation from .xlsx Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel file, iterates through each worksheet to clear its Hyperlinks collection, and then saves the workbook as a PDF using Aspose.Cells, resulting in a static, printable PDF with all hyperlinks removed.
+// The example verifies the input XLSX file, loads it into an Aspose.Cells Workbook, clears all hyperlinks from each worksheet, and then saves the workbook as a static PDF using SaveFormat.Pdf, with error handling for Aspose.Cells-specific and general exceptions.
 class WorkbookToPdfStatic
 {
     static void Main()
     {
-        // Load the existing workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.pdf";
 
-        // Iterate through each worksheet and remove all hyperlinks
-        foreach (Worksheet sheet in workbook.Worksheets)
+        try
         {
-            // Clear the Hyperlinks collection to make the sheet static
-            sheet.Hyperlinks.Clear();
-        }
+            // Verify that the input workbook exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                return;
+            }
 
-        // Save the modified workbook as a PDF (static, printable version)
-        workbook.Save("output.pdf", SaveFormat.Pdf);
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Remove all hyperlinks from each worksheet
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                sheet.Hyperlinks.Clear();
+            }
+
+            // Save the modified workbook as a PDF (static, without active hyperlinks)
+            workbook.Save(outputPath, SaveFormat.Pdf);
+            Console.WriteLine($"Workbook successfully saved as PDF to \"{outputPath}\".");
+        }
+        catch (CellsException ex)
+        {
+            // Handles Aspose.Cells specific errors (e.g., password-protected files)
+            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
+        }
+        catch (Exception ex)
+        {
+            // Handles any other unexpected errors
+            Console.WriteLine($"Unexpected error: {ex.Message}");
+        }
     }
 }

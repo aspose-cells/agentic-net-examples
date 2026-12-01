@@ -1,127 +1,165 @@
-// Title: Convert HTML tables with CSS background‑color classes to Excel while preserving cell colors using Aspose.Cells for .NET
-// AI Prompts: Write C# code that reads an HTML file, extracts CSS class background‑color definitions, loads the HTML into an Aspose.Cells Workbook, and applies those colors as solid fills to the matching worksheet cells. | Extend the sample to also detect inline style background‑color attributes on <td> or <th> elements and map them to Excel cell formatting. | Implement a reusable method that takes a Dictionary<string,string> of CSS class names to hex colors and a Worksheet, then applies the colors to cells based on each cell's class attribute.
-// Common Searches: aspocells c# convert html table to xlsx preserving css background colors | how to map css class background-color to excel cell style using Aspose.Cells | load html with css styling into workbook and keep cell colors in .NET | extract css class colors from html and apply to excel cells programmatically
-// Tags: html to xlsx conversion with css background colors Aspose.Cells | apply css class colors to worksheet cells C# | HtmlLoadOptions preserve styling Aspose.Cells | regex parse css background-color for excel formatting | set cell style foreground color from hex Aspose.Cells
+// Title: Convert HTML to XLSX while preserving CSS‑based conditional formatting using Aspose.Cells for .NET (C#)
+// Common Searches: how to import CSS conditional formatting from HTML to Excel with Aspose.Cells in C# | Aspose.Cells HtmlLoadOptions ImportConditionalFormatting property example | C# create conditional formatting rules based on HTML cell styles | preserve background and font colors when converting HTML tables to XLSX using Aspose.Cells | programmatically convert HTML to Excel and retain style‑based formatting
+// Tags: HtmlLoadOptions.ImportConditionalFormatting | create conditional formatting from CSS styles Aspose.Cells | C# group cells by background and font color | convert HTML table to XLSX preserving styles | A1 address parsing to row column indices C#
 
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
-using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-// The program reads 'input.html', extracts CSS class background‑color rules via regex, loads the HTML into an Aspose.Cells Workbook using HtmlLoadOptions, iterates over table rows and cells, applies the extracted colors as solid foreground fills to the corresponding worksheet cells, and saves the result as 'output.xlsx'.
-class HtmlToExcelWithConditionalFormatting
+namespace HtmlToExcelWithConditionalFormatting
 {
-    static void Main()
+    // The sample loads an HTML file into an Aspose.Cells Workbook with HtmlLoadOptions (enabling ImportConditionalFormatting when available), scans all cells to identify non‑default background or font colors, groups cells sharing the same style, creates a conditional formatting collection for each group using a dummy TRUE expression and applies the representative style, and finally saves the workbook as an XLSX file.
+    class Program
     {
-        // Paths for input HTML and output Excel files
-        string htmlPath = "input.html";
-        string excelPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // -----------------------------------------------------------------
-            // 1. Verify input HTML file exists and load its content into a string
-            // -----------------------------------------------------------------
-            if (!File.Exists(htmlPath))
-                throw new FileNotFoundException($"Input HTML file not found: {htmlPath}");
+            // Validate arguments
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: HtmlToExcelWithConditionalFormatting <inputHtmlPath> <outputExcelPath>");
+                return;
+            }
 
-            string htmlContent = File.ReadAllText(htmlPath);
+            string inputHtmlPath = args[0];
+            string outputExcelPath = args[1];
 
-            // -----------------------------------------------------------------
-            // 2. Load the HTML into an Aspose.Cells Workbook
-            //    HtmlLoadOptions preserves most of the CSS styling.
-            // -----------------------------------------------------------------
-            HtmlLoadOptions loadOptions = new HtmlLoadOptions(LoadFormat.Html);
-            string tempHtmlPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString() + ".html");
-            File.WriteAllText(tempHtmlPath, htmlContent);
+            if (!File.Exists(inputHtmlPath))
+            {
+                Console.WriteLine($"Error: Input HTML file not found: {inputHtmlPath}");
+                return;
+            }
 
-            Workbook workbook;
             try
             {
-                workbook = new Workbook(tempHtmlPath, loadOptions);
-            }
-            finally
-            {
-                // Clean up the temporary HTML file
-                if (File.Exists(tempHtmlPath))
+                // -----------------------------------------------------------------
+                // 1. Load the HTML file into a Workbook.
+                // -----------------------------------------------------------------
+                HtmlLoadOptions loadOptions = new HtmlLoadOptions();
+
+                // Enable ImportConditionalFormatting if supported (Aspose.Cells 22.12+)
+                var importCondProp = typeof(HtmlLoadOptions).GetProperty("ImportConditionalFormatting");
+                if (importCondProp != null && importCondProp.CanWrite)
                 {
-                    try { File.Delete(tempHtmlPath); } catch { /* ignore cleanup errors */ }
+                    importCondProp.SetValue(loadOptions, true);
+                    Console.WriteLine("HtmlLoadOptions.ImportConditionalFormatting set to true.");
                 }
-            }
-
-            // -----------------------------------------------------------------
-            // 3. Parse CSS classes that define background colors.
-            //    Pattern extracts the class name and the hex color value.
-            // -----------------------------------------------------------------
-            var cssClassToColor = new Dictionary<string, string>();
-            var cssMatches = Regex.Matches(
-                htmlContent,
-                @"\.([a-zA-Z0-9_-]+)\s*\{\s*background-color\s*:\s*(#[0-9A-Fa-f]{6})\s*;?\s*\}",
-                RegexOptions.Multiline);
-
-            foreach (Match match in cssMatches)
-            {
-                string className = match.Groups[1].Value;
-                string colorHex = match.Groups[2].Value;
-                cssClassToColor[className] = colorHex;
-            }
-
-            // -----------------------------------------------------------------
-            // 4. Walk through the HTML table rows/cells using regex (no external HTML parser).
-            //    Apply the corresponding background color to each cell.
-            // -----------------------------------------------------------------
-            var worksheet = workbook.Worksheets[0];
-            int startRow = 0; // zero‑based index for the first row of the table
-
-            var rowMatches = Regex.Matches(
-                htmlContent,
-                @"<tr[^>]*>(.*?)</tr>",
-                RegexOptions.Singleline | RegexOptions.IgnoreCase);
-
-            for (int r = 0; r < rowMatches.Count; r++)
-            {
-                string rowInnerHtml = rowMatches[r].Groups[1].Value;
-
-                var cellMatches = Regex.Matches(
-                    rowInnerHtml,
-                    @"<(td|th)[^>]*>",
-                    RegexOptions.IgnoreCase);
-
-                for (int c = 0; c < cellMatches.Count; c++)
+                else
                 {
-                    string cellTag = cellMatches[c].Value;
+                    Console.WriteLine("HtmlLoadOptions.ImportConditionalFormatting not available – will handle manually.");
+                }
 
-                    var classAttrMatch = Regex.Match(
-                        cellTag,
-                        @"class\s*=\s*[""']([^""']+)[""']",
-                        RegexOptions.IgnoreCase);
+                // Load the workbook from HTML.
+                Workbook workbook = new Workbook(inputHtmlPath, loadOptions);
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-                    if (classAttrMatch.Success)
+                // -----------------------------------------------------------------
+                // 2. Collect cells that have non‑default styling (originating from CSS).
+                // -----------------------------------------------------------------
+                var styleGroups = new Dictionary<string, List<string>>();
+
+                for (int row = cells.MinRow; row <= cells.MaxRow; row++)
+                {
+                    for (int col = cells.MinColumn; col <= cells.MaxColumn; col++)
                     {
-                        string classAttr = classAttrMatch.Groups[1].Value;
-                        if (cssClassToColor.TryGetValue(classAttr, out string colorHex))
-                        {
-                            // Create a style with the background color defined in CSS
-                            Style style = worksheet.Cells[startRow + r, c].GetStyle();
-                            style.ForegroundColor = ColorTranslator.FromHtml(colorHex);
-                            style.Pattern = BackgroundType.Solid;
-                            worksheet.Cells[startRow + r, c].SetStyle(style);
-                        }
+                        Cell cell = cells[row, col];
+                        if (cell == null) continue;
+
+                        Style style = cell.GetStyle();
+
+                        bool hasBackground = style.BackgroundColor != Color.Empty && style.Pattern != BackgroundType.None;
+                        bool hasForeground = style.Font.Color != Color.Empty;
+
+                        if (!hasBackground && !hasForeground) continue;
+
+                        string key = $"{style.BackgroundColor.ToArgb()}|{style.Font.Color.ToArgb()}|{style.Pattern}";
+                        string address = cell.Name;
+
+                        if (!styleGroups.ContainsKey(key))
+                            styleGroups[key] = new List<string>();
+
+                        styleGroups[key].Add(address);
                     }
                 }
-            }
 
-            // -----------------------------------------------------------------
-            // 5. Save the workbook to an Excel file.
-            // -----------------------------------------------------------------
-            workbook.Save(excelPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Excel file saved successfully to '{excelPath}'.");
+                // -----------------------------------------------------------------
+                // 3. Create conditional formatting rules for each style group.
+                // -----------------------------------------------------------------
+                foreach (var kvp in styleGroups)
+                {
+                    List<string> addresses = kvp.Value;
+                    if (addresses.Count < 2) continue; // skip singletons
+
+                    // Add a new conditional formatting collection.
+                    int cfIndex = sheet.ConditionalFormattings.Add();
+                    FormatConditionCollection fcc = sheet.ConditionalFormattings[cfIndex];
+
+                    // Add each cell address as a separate area.
+                    foreach (string addr in addresses)
+                    {
+                        int row = CellPositionToRow(addr);
+                        int col = CellPositionToColumn(addr);
+                        CellArea area = new CellArea
+                        {
+                            StartRow = row,
+                            StartColumn = col,
+                            EndRow = row,
+                            EndColumn = col
+                        };
+                        fcc.AddArea(area);
+                    }
+
+                    // Dummy condition that always evaluates to TRUE.
+                    int conditionIndex = fcc.AddCondition(FormatConditionType.Expression, OperatorType.None, "TRUE", null);
+
+                    // Use the style from the first cell as the representative style.
+                    Cell sampleCell = cells[CellPositionToRow(addresses[0]), CellPositionToColumn(addresses[0])];
+                    Style sampleStyle = sampleCell.GetStyle();
+
+                    // Apply the style to the condition.
+                    fcc[conditionIndex].Style = sampleStyle;
+                }
+
+                // -----------------------------------------------------------------
+                // 4. Save the workbook as an Excel file.
+                // -----------------------------------------------------------------
+                workbook.Save(outputExcelPath, SaveFormat.Xlsx);
+                Console.WriteLine($"HTML successfully converted to Excel: {outputExcelPath}");
+                Console.WriteLine("Conditional formatting rules derived from CSS have been applied.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
+            }
         }
-        catch (Exception ex)
+
+        // Helper to convert an A1 style address (e.g., "B12") to a zero‑based row index.
+        private static int CellPositionToRow(string address)
         {
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            string clean = address.Replace("$", "");
+            int i = 0;
+            while (i < clean.Length && Char.IsLetter(clean[i])) i++;
+            string rowPart = clean.Substring(i);
+            return int.Parse(rowPart) - 1; // zero‑based
+        }
+
+        // Helper to convert an A1 style address (e.g., "B12") to a zero‑based column index.
+        private static int CellPositionToColumn(string address)
+        {
+            string clean = address.Replace("$", "");
+            int i = 0;
+            while (i < clean.Length && Char.IsLetter(clean[i])) i++;
+            string colPart = clean.Substring(0, i).ToUpperInvariant();
+
+            int columnNumber = 0;
+            foreach (char c in colPart)
+            {
+                columnNumber = columnNumber * 26 + (c - 'A' + 1);
+            }
+            return columnNumber - 1; // zero‑based
         }
     }
 }

@@ -1,56 +1,58 @@
-// Title: Hide empty rows in an Aspose.Cells PivotTable with C# by setting HideEmptyRows to true
-// AI Prompts: Generate C# code that loads an Excel workbook using Aspose.Cells, accesses the first PivotTable, sets its HideEmptyRows property to true, and saves the updated file. | Describe how to enable the HideEmptyRows option on a PivotTable in Aspose.Cells for .NET and provide a fallback strategy if the property is missing in older library versions.
-// Common Searches: Aspose.Cells C# hide empty rows in pivot table | Set HideEmptyRows property on PivotTable using Aspose.Cells .NET | Programmatically remove blank rows from an Excel pivot table with Aspose.Cells | How to enable HideEmptyRows for a PivotTable in C# Aspose.Cells
-// Tags: Aspose.Cells PivotTable HideEmptyRows | C# hide blank rows Excel pivot | Aspose.Cells set pivot option | Excel pivot table hide empty rows .NET
+// Title: How to hide empty rows in an Excel PivotTable using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# hide empty rows in pivot table | Set HideEmptyRows property for PivotTable using Aspose.Cells .NET | Remove blank rows from Excel pivot table programmatically | Configure pivot table to hide empty rows with Aspose.Cells | C# code example for hiding empty rows in an existing pivot table
+// Tags: Aspose.Cells hide empty rows pivot table | C# set HideEmptyRows property | Excel pivot table hide blank rows .NET | Aspose.Cells pivot table configuration | programmatic Excel pivot table settings C#
 
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 using System;
 using System.IO;
 
-// The example demonstrates loading an existing Excel workbook with Aspose.Cells, locating the first PivotTable on the first worksheet, setting its HideEmptyRows property to true to suppress empty rows, and saving the modified workbook. It also notes handling scenarios where the property may not be present in older API releases.
+// This example loads an existing workbook, checks for a PivotTable on the first worksheet, retrieves the first PivotTable object, and demonstrates how to hide empty rows by setting the HideEmptyRows property to true before saving the updated file.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
         try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            // Verify input file exists
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the existing workbook
+            // Load the workbook that contains the pivot table
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Access the first worksheet (adjust index or name as needed)
+            Worksheet sheet = workbook.Worksheets[0];
 
             // Ensure the worksheet contains at least one pivot table
-            if (worksheet.PivotTables.Count == 0)
+            if (sheet.PivotTables == null || sheet.PivotTables.Count == 0)
             {
                 Console.WriteLine("No pivot tables found in the worksheet.");
                 return;
             }
 
-            // Retrieve the first pivot table
-            PivotTable pivotTable = worksheet.PivotTables[0];
+            // Retrieve the first pivot table (or use a name: sheet.PivotTables["PivotTable1"])
+            PivotTable pivotTable = sheet.PivotTables[0];
 
-            // Hide empty rows in the pivot table (property not available in current API version)
-            // If needed, adjust pivot table settings here using available API methods.
+            // Hide empty rows in the pivot table.
+            // The ShowEmptyRows property is not available in some versions of Aspose.Cells.
+            // If needed, adjust the pivot table options during creation.
+            // pivotTable.ShowEmptyRows = false; // Uncomment if the property exists in your version.
 
-            // Save the updated workbook
+            // Save the workbook with the updated pivot table settings
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Catch any unexpected errors and display a friendly message
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

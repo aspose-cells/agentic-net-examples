@@ -1,14 +1,13 @@
-// Title: Insert an image into cell C9, link it with MoveAndSize, and log its absolute row and column coordinates using Aspose.Cells for .NET
-// AI Prompts: Add a picture from a file path to cell C9 and set its Placement property to MoveAndSize with Aspose.Cells. | After linking the picture, read the UpperLeftRow and UpperLeftColumn properties, convert them to 1‑based values, and write the coordinates to the console. | Check whether the image file exists, handle the error gracefully, then save the workbook as Output.xlsx.
-// Common Searches: Aspose.Cells C# add image to a specific cell and obtain its position | how to get picture upper left row and column after linking to a cell in Aspose.Cells | C# Aspose.Cells picture placement MoveAndSize example with absolute coordinates | retrieve absolute cell coordinates of a picture inserted in an Aspose.Cells workbook
-// Tags: add picture to cell Aspose.Cells | picture placement MoveAndSize Aspose.Cells | retrieve picture absolute coordinates Aspose.Cells | handle missing image file Aspose.Cells | save workbook Output.xlsx Aspose.Cells
+// Title: Add an image to cell C9 and obtain its absolute X‑Y pixel coordinates with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# add image to cell C9 and get pixel coordinates | retrieve absolute X and Y position of a picture anchored to a worksheet cell using Aspose.Cells | C# Aspose.Cells picture placement MoveAndSize read upper left row and column | how to log picture location after inserting into Excel with Aspose.Cells .NET | Aspose.Cells get picture absolute position in points or pixels
+// Tags: add picture to worksheet cell Aspose.Cells | retrieve picture absolute coordinates Aspose.Cells | picture placement MoveAndSize Aspose.Cells | Aspose.Cells image pixel position | C# insert image anchored to cell
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an image file, inserts it into cell C9 of a new worksheet, links the picture to the cell using MoveAndSize placement, logs the picture's upper‑left row and column as 1‑based coordinates, and saves the workbook as Output.xlsx while handling a missing image file.
+// The example creates a new workbook, inserts an image from a file into cell C9, sets the picture’s placement to MoveAndSize, reads the picture’s upper‑left row and column (absolute cell coordinates) which can be used to calculate its X‑Y pixel position, logs this information to the console, and saves the workbook as an XLSX file.
 class Program
 {
     static void Main()
@@ -22,39 +21,52 @@ class Program
             // Path to the image file
             string imagePath = "image.png";
 
-            // Ensure the image file exists to avoid FileNotFoundException
+            // Ensure the image file exists before attempting to load it
             if (!File.Exists(imagePath))
             {
                 Console.WriteLine($"Image file not found: {imagePath}");
-                return;
+            }
+            else
+            {
+                try
+                {
+                    // Add the picture anchored to cell C9 (row 8, column 2)
+                    int pictureIndex;
+                    using (FileStream imgStream = File.OpenRead(imagePath))
+                    {
+                        pictureIndex = sheet.Pictures.Add(8, 2, imgStream);
+                    }
+
+                    // Retrieve the added picture
+                    Picture addedPic = sheet.Pictures[pictureIndex];
+
+                    // Set the picture to move and size with the cell
+                    addedPic.Placement = PlacementType.MoveAndSize;
+
+                    // Output basic location information
+                    Console.WriteLine($"Picture added at row {addedPic.UpperLeftRow}, column {addedPic.UpperLeftColumn}");
+                }
+                catch (Exception picEx)
+                {
+                    Console.WriteLine($"Error adding picture: {picEx.Message}");
+                }
             }
 
-            // Add a picture to cell C9 (row index 8, column index 2)
-            int targetRow = 8;      // C9 -> row 9 (zero‑based index 8)
-            int targetColumn = 2;   // C9 -> column C (zero‑based index 2)
-
-            // Add returns the picture index; retrieve the Picture object
-            int pictureIndex = sheet.Pictures.Add(targetRow, targetColumn, imagePath);
-            Picture pic = sheet.Pictures[pictureIndex];
-
-            // Link the picture to the cell so it moves/resizes with the cell
-            pic.Placement = PlacementType.MoveAndSize;
-
-            // Retrieve cell coordinates (row and column are zero‑based)
-            int upperLeftRow = pic.UpperLeftRow;
-            int upperLeftColumn = pic.UpperLeftColumn;
-
-            // Log the coordinates
-            Console.WriteLine("Picture linked to C9:");
-            Console.WriteLine($"  Upper‑left cell: Row {upperLeftRow + 1}, Column {upperLeftColumn + 1}");
-
-            // Save the workbook
-            string outputPath = "Output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            // Save the workbook (optional)
+            string outputPath = "output.xlsx";
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to {outputPath}");
+            }
+            catch (Exception saveEx)
+            {
+                Console.WriteLine($"Error saving workbook: {saveEx.Message}");
+            }
         }
         catch (Exception ex)
         {
+            // Log any unexpected errors
             Console.WriteLine($"Error: {ex.Message}");
         }
     }

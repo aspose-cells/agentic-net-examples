@@ -1,13 +1,21 @@
-// Title: Recalculate all formulas in an Excel workbook with Aspose.Cells for .NET before exporting to PDF
-// AI Prompts: Load an .xlsx file, invoke Workbook.CalculateFormula to refresh every formula, and then save the workbook as a PDF using Aspose.Cells in C#. | Force a full formula evaluation on a workbook and generate a PDF output with the Aspose.Cells .NET API. | Update all calculated cells in an Excel workbook before converting it to PDF with Aspose.Cells for .NET.
-// Common Searches: Aspose.Cells C# recalculate formulas before PDF export | How to use Workbook.CalculateFormula and then save as PDF in .NET | Force formula evaluation in Excel file with Aspose.Cells and convert to PDF | C# example for updating Excel formulas and exporting to PDF using Aspose.Cells
-// Tags: Workbook.CalculateFormula C# | Excel to PDF conversion with refreshed formulas | Aspose.Cells formula recalculation before PDF export | C# Aspose.Cells update calculated cells | PDF export after Excel formula evaluation
+// Title: Recalculate all Excel formulas with Aspose.Cells before saving the workbook as PDF in C#
+// Common Searches: Aspose.Cells C# recalculate all workbook formulas before PDF export | How to force formula calculation when saving Excel to PDF using Aspose.Cells | C# code to update Excel formulas then export to PDF with Aspose.Cells | Workbook.CalculateFormula followed by SaveFormat.Pdf example in .NET | Programmatically refresh Excel calculations prior to PDF conversion with Aspose.Cells
+// Tags: Workbook.CalculateFormula C# | export workbook to PDF after formula recalculation | Aspose.Cells PDF conversion with updated formulas | recalculate formulas before SaveFormat.Pdf | force formula evaluation in .NET Excel to PDF
 
-// Load an existing workbook (replace with your actual file path)
-var workbook = new Aspose.Cells.Workbook("input.xlsx");
+using Aspose.Cells;
 
-// Recalculate all formulas in the workbook
-workbook.CalculateFormula();
+// The example loads an Excel file into an Aspose.Cells Workbook, calls Workbook.CalculateFormula to recompute every formula, and then saves the workbook as a PDF using SaveFormat.Pdf, ensuring the exported PDF reflects the latest calculations.
+class Program
+{
+    static void Main()
+    {
+        // Load the workbook (replace with your source file)
+        Workbook workbook = new Workbook("input.xlsx");
 
-// Export the workbook to PDF (replace with your desired output path)
-workbook.Save("output.pdf", Aspose.Cells.SaveFormat.Pdf);
+        // Recalculate all formulas in the workbook
+        workbook.CalculateFormula();
+
+        // Export the workbook to PDF after recalculation
+        workbook.Save("output.pdf", SaveFormat.Pdf);
+    }
+}

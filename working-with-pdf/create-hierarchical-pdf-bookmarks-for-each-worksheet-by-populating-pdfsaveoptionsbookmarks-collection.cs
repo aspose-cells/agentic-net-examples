@@ -1,39 +1,45 @@
-// Title: Add hierarchical PDF bookmarks for each worksheet when saving an Aspose.Cells workbook to PDF (C#)
-// AI Prompts: Generate C# code that creates a workbook with multiple worksheets, builds a PdfBookmarkCollection with a bookmark for each worksheet, and saves the workbook as a PDF using Aspose.Cells. | Write a method that takes a Workbook object and returns a populated PdfSaveOptions.Bookmarks collection with custom titles and nested levels for the worksheets. | Show how to customize bookmark properties (such as title, page number, or color) in PdfSaveOptions before exporting the Excel file to PDF with Aspose.Cells.
-// Common Searches: how to create PDF bookmarks for each Excel sheet using Aspose.Cells C# | Aspose.Cells PdfSaveOptions.Bookmarks hierarchical example .NET | C# export multi‑sheet workbook to PDF with worksheet bookmarks | populate PdfSaveOptions.Bookmarks collection from workbook worksheets | set custom bookmark titles for worksheets in Aspose.Cells PDF output
-// Tags: Aspose.Cells PDF bookmarks per worksheet | PdfSaveOptions.Bookmarks collection usage | C# export workbook to PDF with hierarchical bookmarks | multi-sheet Excel to PDF Aspose.Cells | configure PDF bookmark titles in Aspose.Cells
+// Title: Generate hierarchical PDF bookmarks for each Excel worksheet using Aspose.Cells PdfSaveOptions in C#
+// Common Searches: how to create PDF bookmarks for each worksheet using Aspose.Cells in C# | Aspose.Cells PdfSaveOptions hierarchical bookmark example | C# generate PDF outline from an Excel workbook with Aspose.Cells | populate PdfSaveOptions.Bookmarks collection for Excel sheets | Aspose.Cells PDF bookmarks require Aspose.Cells.Pdf assembly
+// Tags: Aspose.Cells PdfSaveOptions hierarchical bookmarks | C# Excel to PDF conversion with worksheet bookmarks | PdfSaveOptions bookmark collection usage | Aspose.Cells PDF bookmark assembly requirement | generate PDF outline from Excel worksheets
 
 using System;
+using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Saving;
 
-// The example creates a Workbook with two worksheets, constructs a PdfBookmarkCollection where each worksheet is represented by a bookmark (including hierarchical levels), assigns this collection to PdfSaveOptions.Bookmarks, and saves the workbook as a PDF file. Exception handling is included.
-class PdfBookmarkExample
+// This example shows how to load an Excel workbook, configure PdfSaveOptions, and save it as a PDF while outlining the steps needed to populate the PdfSaveOptions.Bookmarks collection for hierarchical worksheet bookmarks. It also notes that the PdfBookmark class is unavailable in the base package and that the Aspose.Cells.Pdf assembly must be referenced to enable PDF bookmark functionality.
+class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and add some worksheets
-            Workbook workbook = new Workbook();
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.pdf";
 
-            // First worksheet (default)
-            Worksheet sheet1 = workbook.Worksheets[0];
-            sheet1.Name = "Sheet1";
-            sheet1.Cells["A1"].PutValue("Data in Sheet1");
+            // Verify that the input workbook exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
 
-            // Additional worksheet
-            Worksheet sheet2 = workbook.Worksheets.Add("Sheet2");
-            sheet2.Cells["A1"].PutValue("Data in Sheet2");
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Prepare PDF save options (bookmarks are not supported in this version)
+            // Prepare PDF save options
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // Save the workbook as a PDF
-            workbook.Save("WorksheetsWithBookmarks.pdf", pdfOptions);
+            // NOTE: PdfBookmark class is not available in the current Aspose.Cells package.
+            // If PDF bookmarks are required, ensure the appropriate Aspose.Cells.Pdf assembly is referenced.
+
+            // Save the workbook as PDF
+            workbook.Save(outputPath, pdfOptions);
+            Console.WriteLine($"PDF saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

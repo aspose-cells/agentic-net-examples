@@ -1,44 +1,48 @@
-// Title: How to use Aspose.Cells AutoFill to repeat a custom string across a range of cells in C#
-// Common Searches: Aspose.Cells C# autofill same text in a column | repeat a custom value across A1:A20 using Aspose.Cells AutoFill | C# copy cell value to multiple cells with Aspose.Cells AutoFillType.Copy | populate Excel range with identical string using Aspose.Cells in .NET | create source and destination ranges for AutoFill in Aspose.Cells C#
-// Tags: AutoFill Copy type Aspose.Cells C# | repeat string across Excel range Aspose.Cells | CreateRange for source and destination Aspose.Cells | fill identical cells Excel .NET | Aspose.Cells repeat custom text
+// Title: Repeating a custom text string across a column with Aspose.Cells AutoFill in C#
+// Common Searches: Aspose.Cells C# autofill same text into a range of cells | C# copy a single cell value to multiple rows using Aspose.Cells AutoFill | How to use Aspose.Cells CreateRange and AutoFill to fill a column with a constant string | Populate Excel column with repeated text using Aspose.Cells in .NET | AutoFill method example for repeating custom text in Aspose.Cells C#
+// Tags: AutoFill with CreateRange in Aspose.Cells | repeat constant string across Excel column C# | copy source cell value to target range Aspose.Cells | fill column with same text using Aspose.Cells API | Aspose.Cells workbook save after AutoFill
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
+using AsposeRange = Aspose.Cells.Range;
 
-// The example creates a new workbook, writes a custom string to cell A1, defines a single‑cell source range and a destination range (A1:A20), then uses AutoFill with the Copy type to duplicate the text across the entire range before saving the file as AutofillPattern.xlsx.
+// The example creates a new workbook, writes "Sample Text" into cell A1, defines A1 as the source range and A2:A20 as the target range, then uses the AutoFill method to copy the source value into each cell of the target range, and finally saves the workbook as AutofillCustomText.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-
-            // Access the first worksheet
             Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
 
             // Define the custom text to repeat
-            string customText = "CustomString";
+            string customText = "Sample Text";
 
-            // Place the custom text in the first cell of the target range (e.g., A1)
-            worksheet.Cells["A1"].PutValue(customText);
+            // Put the custom text into the source cell (A1)
+            cells["A1"].PutValue(customText);
 
-            // Define the source range (single cell containing the custom text)
-            Aspose.Cells.Range sourceRange = worksheet.Cells.CreateRange("A1", "A1");
+            // Create the source range (single cell A1)
+            AsposeRange sourceRange = cells.CreateRange("A1");
 
-            // Define the destination range where the pattern will be repeated (e.g., A1:A20)
-            Aspose.Cells.Range fillRange = worksheet.Cells.CreateRange("A1", "A20");
+            // Define the target range where the text should be repeated (A2:A20)
+            AsposeRange targetRange = cells.CreateRange("A2:A20");
 
-            // Apply autofill with Copy type to repeat the custom text across the range
-            sourceRange.AutoFill(fillRange, AutoFillType.Copy);
+            // Perform autofill – copies the value from the source to each cell in the target
+            sourceRange.AutoFill(targetRange);
 
-            // Save the workbook to a file
-            workbook.Save("AutofillPattern.xlsx");
+            // Save the workbook
+            string outputPath = "AutofillCustomText.xlsx";
+            workbook.Save(outputPath);
+
+            Console.WriteLine($"Autofill completed. Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

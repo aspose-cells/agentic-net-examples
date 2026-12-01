@@ -1,102 +1,103 @@
-// Title: Convert an Excel workbook to CSV and keep cell comments by inserting separate comment columns with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export Excel to CSV with comments preserved | how to add a comment column when converting .xlsx to .csv using Aspose.Cells | C# insert column after each column that has a comment before saving as CSV | save each worksheet as a separate CSV file while retaining cell notes Aspose.Cells | preserve Excel cell notes during CSV conversion using Aspose.Cells .NET
-// Tags: export workbook to CSV with comment columns Aspose.Cells | insert column for cell comments C# Aspose.Cells | preserve Excel notes during CSV conversion .NET | save worksheets as individual CSV files Aspose.Cells | group comments by column before CSV export
+// Title: Convert an Excel workbook to CSV and preserve cell comments by adding comment columns with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export workbook to CSV with comments in separate columns | how to keep Excel cell comments when converting to CSV using Aspose.Cells | C# extract comments from Excel and add them as new columns before CSV export | save each worksheet as individual CSV files while retaining comments Aspose.Cells | insert comment columns programmatically in Aspose.Cells before saving as CSV
+// Tags: Aspose.Cells export to CSV with comment columns | C# extract Excel comments into new columns | insert comment column programmatically Aspose.Cells | save each sheet as individual CSV Aspose.Cells | preserve cell comments during CSV conversion .NET
 
+using Aspose.Cells;
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using Aspose.Cells;
 
-namespace WorkbookToCsvWithComments
+// The example loads an Excel workbook, detects cells that contain comments, inserts a new column after each original column with comments, copies the comment text into the new column, and then saves each worksheet as a separate CSV file using Aspose.Cells' SaveFormat.Csv.
+class Program
 {
-    // The example loads an Excel workbook, iterates through its worksheets, groups cell comments by column, inserts a new column after each column that contains comments, copies the comment text into the new column with an appropriate header, sets the processed sheet as active, and saves each worksheet as a separate CSV file using Aspose.Cells for .NET.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            // Input Excel file path
-            string inputPath = @"C:\Input\Sample.xlsx";
+            const string inputPath = "input.xlsx";
 
-            // Output folder for CSV files
-            string outputFolder = @"C:\Output\CsvFiles";
-
-            try
+            // Verify that the source file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                // Verify input file exists
-                if (!File.Exists(inputPath))
+                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                return;
+            }
+
+            // Load the source workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Process each worksheet to extract comments into new columns
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                // Collect column indexes that contain at least one comment
+                List<int> commentColumns = new List<int>();
+
+                foreach (Cell cell in sheet.Cells)
                 {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
+                    if (cell.Comment != null)
+                    {
+                        int col = cell.Column;
+                        if (!commentColumns.Contains(col))
+                            commentColumns.Add(col);
+                    }
                 }
 
-                // Ensure output directory exists
-                Directory.CreateDirectory(outputFolder);
+                // Insert new columns after the original ones, starting from the highest index
+                commentColumns.Sort((a, b) => b.CompareTo(a));
 
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Process each worksheet in the workbook
-                foreach (Worksheet sheet in workbook.Worksheets)
+                foreach (int col in commentColumns)
                 {
-                    try
+                    // Insert a new column right after the original column
+                    sheet.Cells.InsertColumn(col + 1);
+
+                    // Optional header for the comment column
+                    sheet.Cells[0, col + 1].PutValue("Comment");
+
+                    // Determine the last row with data
+                    int maxRow = sheet.Cells.MaxDataRow;
+                    if (maxRow < 0) maxRow = 0; // handle empty sheets
+
+                    // Transfer comment text to the newly inserted column
+                    for (int row = 1; row <= maxRow; row++)
                     {
-                        // Get all comments in the current worksheet
-                        CommentCollection comments = sheet.Comments;
-
-                        // Group comments by their original column index
-                        var commentsByColumn = comments
-                            .Cast<Comment>()
-                            .GroupBy(c => c.Column)               // use Comment.Column
-                            .OrderByDescending(g => g.Key)        // Process from rightmost column to avoid index shift
-                            .ToList();
-
-                        // Insert a new column after each column that contains comments
-                        foreach (var columnGroup in commentsByColumn)
+                        Cell originalCell = sheet.Cells[row, col];
+                        if (originalCell.Comment != null)
                         {
-                            int originalColumnIndex = columnGroup.Key;
-                            int commentColumnIndex = originalColumnIndex + 1; // Insert after the original column
-
-                            // Insert a new column (do not copy style)
-                            sheet.Cells.InsertColumn(commentColumnIndex, false);
-
-                            // Set header for the comment column (optional)
-                            string originalHeader = sheet.Cells[0, originalColumnIndex].StringValue;
-                            sheet.Cells[0, commentColumnIndex].PutValue(
-                                string.IsNullOrEmpty(originalHeader)
-                                    ? $"Comment_{originalColumnIndex}"
-                                    : $"{originalHeader}_Comment");
-
-                            // Populate comment texts in the new column
-                            foreach (Comment comment in columnGroup)
-                            {
-                                int rowIndex = comment.Row; // use Comment.Row
-                                string commentText = comment.Note;
-                                sheet.Cells[rowIndex, commentColumnIndex].PutValue(commentText);
-                            }
+                            string commentText = originalCell.Comment.Note;
+                            sheet.Cells[row, col + 1].PutValue(commentText);
                         }
-
-                        // Set the active sheet to the current worksheet before saving as CSV
-                        workbook.Worksheets.ActiveSheetIndex = sheet.Index;
-
-                        // Build CSV file name based on worksheet name
-                        string csvFileName = Path.Combine(outputFolder, $"{sheet.Name}.csv");
-
-                        // Save the current worksheet as a CSV file
-                        workbook.Save(csvFileName, SaveFormat.Csv);
-                    }
-                    catch (Exception exSheet)
-                    {
-                        Console.WriteLine($"Error processing sheet '{sheet.Name}': {exSheet.Message}");
                     }
                 }
+            }
 
-                Console.WriteLine("Conversion completed. CSV files are saved in: " + outputFolder);
-            }
-            catch (Exception ex)
+            // Save each worksheet as an individual CSV file
+            for (int i = 0; i < workbook.Worksheets.Count; i++)
             {
-                Console.WriteLine("An error occurred: " + ex.Message);
+                Worksheet sheet = workbook.Worksheets[i];
+
+                // Create a temporary workbook containing only the current sheet
+                Workbook csvWorkbook = new Workbook();
+
+                // Add a copy of the current sheet by name
+                csvWorkbook.Worksheets.AddCopy(sheet.Name);
+
+                // Remove the default empty sheet created by the Workbook constructor
+                if (csvWorkbook.Worksheets.Count > 1)
+                {
+                    csvWorkbook.Worksheets.RemoveAt(0);
+                }
+
+                // Define CSV file name (e.g., Sheet1.csv, Sheet2.csv, ...)
+                string csvFileName = $"Sheet{i + 1}.csv";
+
+                // Save the temporary workbook as CSV
+                csvWorkbook.Save(csvFileName, SaveFormat.Csv);
+                Console.WriteLine($"Saved {csvFileName}");
             }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

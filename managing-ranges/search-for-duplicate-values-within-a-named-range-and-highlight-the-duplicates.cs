@@ -1,16 +1,15 @@
-// Title: C# Aspose.Cells example: Highlight duplicate values inside a named range
-// Common Searches: C# Aspose.Cells code to mark duplicate cells in a specific named range | How to find and style repeated values in an Excel named range using Aspose.Cells .NET | Programmatically highlight duplicate entries within a defined range with Aspose.Cells | Aspose.Cells .NET example for detecting duplicate data in a workbook range | Apply background color to duplicate cells in a named range using C# and Aspose.Cells
-// Tags: duplicate cell highlighting Aspose.Cells C# | named range duplicate detection Aspose.Cells | apply background style to duplicate values Aspose.Cells | Aspose.Cells repeat value identification .NET | style duplicate entries in Excel range Aspose.Cells | C# workbook duplicate value highlighting Aspose.Cells
+// Title: Find and highlight duplicate values in a named range using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells highlight duplicate cells in a named range | How to apply conditional formatting to duplicate values with Aspose.Cells .NET | Detect repeated entries in a specific Excel named range using Aspose.Cells | Programmatically style duplicate cells yellow in Excel with Aspose.Cells C# | Iterate over Aspose.Cells range to count and mark duplicate values
+// Tags: named range duplicate value detection Aspose.Cells | yellow background style application Aspose.Cells C# | cell value counting within Aspose.Cells range | StyleFlag usage for formatting Aspose.Cells | programmatic duplicate highlighting in Excel .NET
 
+using Aspose.Cells;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 
-// The sample loads an Excel workbook, retrieves the named range "MyRange", builds a case‑insensitive map of cell values, applies a light‑yellow background style to every cell that appears more than once, and saves the result as output.xlsx.
-class DuplicateHighlighter
+// The example loads an Excel workbook, retrieves the named range "MyRange", counts how many times each cell value occurs, creates a yellow background style, applies that style to every cell whose value appears more than once, and saves the updated file as output.xlsx.
+class Program
 {
     static void Main()
     {
@@ -19,7 +18,7 @@ class DuplicateHighlighter
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Ensure the input file exists
+            // Verify input file exists
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
@@ -29,45 +28,41 @@ class DuplicateHighlighter
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Retrieve the named range "MyRange"
-            Aspose.Cells.Range namedRange = workbook.Worksheets.GetRangeByName("MyRange");
+            // Retrieve the named range
+            Name namedRange = workbook.Worksheets.Names["MyRange"];
             if (namedRange == null)
             {
                 Console.WriteLine("Named range 'MyRange' not found.");
                 return;
             }
 
-            // Map each cell value to the list of cells containing that value
-            Dictionary<string, List<Cell>> valueMap = new Dictionary<string, List<Cell>>(StringComparer.OrdinalIgnoreCase);
+            // Use fully qualified Aspose.Cells.Range to avoid ambiguity
+            Aspose.Cells.Range range = namedRange.GetRange();
 
-            foreach (Cell cell in namedRange)
+            // First pass: count occurrences of each cell value
+            Dictionary<string, int> valueCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (Cell cell in range)
             {
-                string cellValue = cell.StringValue ?? string.Empty;
-                if (string.IsNullOrWhiteSpace(cellValue))
-                    continue;
-
-                if (!valueMap.TryGetValue(cellValue, out List<Cell> cellList))
-                {
-                    cellList = new List<Cell>();
-                    valueMap[cellValue] = cellList;
-                }
-                cellList.Add(cell);
+                string val = cell.Value?.ToString() ?? string.Empty;
+                if (valueCounts.ContainsKey(val))
+                    valueCounts[val]++;
+                else
+                    valueCounts[val] = 1;
             }
 
-            // Create a style for highlighting duplicates (light yellow background)
+            // Create a style to highlight duplicate cells
             Style duplicateStyle = workbook.CreateStyle();
             duplicateStyle.ForegroundColor = Color.Yellow;
             duplicateStyle.Pattern = BackgroundType.Solid;
 
-            // Apply the style to cells that have duplicate values
-            foreach (var entry in valueMap)
+            // Second pass: apply the highlight style to duplicate cells
+            foreach (Cell cell in range)
             {
-                if (entry.Value.Count > 1)
+                string val = cell.Value?.ToString() ?? string.Empty;
+                if (valueCounts.TryGetValue(val, out int count) && count > 1)
                 {
-                    foreach (Cell dupCell in entry.Value)
-                    {
-                        dupCell.SetStyle(duplicateStyle);
-                    }
+                    StyleFlag flag = new StyleFlag { All = true };
+                    cell.SetStyle(duplicateStyle, flag);
                 }
             }
 

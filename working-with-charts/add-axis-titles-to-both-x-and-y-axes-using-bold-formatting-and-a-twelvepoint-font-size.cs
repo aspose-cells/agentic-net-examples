@@ -1,51 +1,61 @@
-// Title: How to apply bold 12‑point titles to X‑ and Y‑axes of a column chart with Aspose.Cells for .NET (C#)
-// AI Prompts: Create a column chart in a new workbook and set the X‑axis title to "Months" and the Y‑axis title to "Sales" using bold 12‑point font with Aspose.Cells in C#. | Use Aspose.Cells to format chart axis titles by enabling bold style and specifying a 12‑point font size for both category and value axes. | Generate an Excel file that contains a column chart whose axis titles are programmatically styled with bold 12‑point text via the Aspose.Cells API.
-// Common Searches: C# Aspose.Cells set 12‑point bold text for chart X and Y axis titles | How to add and format axis titles in a column chart using Aspose.Cells for .NET | Aspose.Cells chart axis title styling example in C# | Programmatically set category and value axis titles with font size in Aspose.Cells workbook
-// Tags: Aspose.Cells chart axis title font styling | C# column chart axis title bold | Aspose.Cells set axis title size 12 | Excel workbook chart axis title formatting | Aspose.Cells add X and Y axis titles
+// Title: How to add bold 12‑point titles to the X and Y axes of an Excel chart with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set bold axis title font size 12 for Excel chart | Add X axis and Y axis titles with formatting in Aspose.Cells chart | Aspose.Cells chart axis title customization example in .NET | How to format axis labels in a column chart using Aspose.Cells C# | Set category and value axis titles programmatically with Aspose.Cells
+// Tags: format chart axis titles Aspose.Cells C# | bold axis title font size 12 Aspose.Cells | set X and Y axis titles Excel chart .NET | chart axis title customization Aspose.Cells | column chart axis labeling C#
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example creates a workbook, fills it with sample data, adds a column chart, assigns category and value ranges, sets the X‑axis title to "Months" and the Y‑axis title to "Sales" with bold 12‑point fonts, and saves the file as ChartWithAxisTitles.xlsx.
+// The sample creates a new workbook, inserts a column chart with sample data, and applies bold 12‑point titles to both the category (X) and value (Y) axes using Aspose.Cells for .NET before saving the file.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        try
+        {
+            // Create a new workbook (lifecycle rule)
+            Workbook workbook = new Workbook();
 
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-        // Populate sample data for the chart
-        sheet.Cells["A1"].PutValue("Category");
-        sheet.Cells["B1"].PutValue("Value");
-        sheet.Cells["A2"].PutValue("Jan");
-        sheet.Cells["A3"].PutValue("Feb");
-        sheet.Cells["A4"].PutValue("Mar");
-        sheet.Cells["B2"].PutValue(10);
-        sheet.Cells["B3"].PutValue(20);
-        sheet.Cells["B4"].PutValue(30);
+            // Add a sample chart to the worksheet (position and size are arbitrary)
+            // Add returns the index of the newly created chart; retrieve the chart object using that index
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
+            Chart chart = sheet.Charts[chartIndex];
 
-        // Add a column chart to the worksheet
-        int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-        Chart chart = sheet.Charts[chartIndex];
+            // ----- Sample data for the chart (optional) -----
+            // Populate some data so the chart has something to display
+            sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["B1"].PutValue("Value");
+            sheet.Cells["A2"].PutValue("Jan");
+            sheet.Cells["A3"].PutValue("Feb");
+            sheet.Cells["A4"].PutValue("Mar");
+            sheet.Cells["B2"].PutValue(10);
+            sheet.Cells["B3"].PutValue(20);
+            sheet.Cells["B4"].PutValue(30);
 
-        // Set the data range for the chart series
-        chart.NSeries.Add("B2:B4", true);
-        chart.NSeries.CategoryData = "A2:A4";
+            // Set the chart data range
+            chart.NSeries.Add("B2:B4", true);
+            chart.NSeries.CategoryData = "A2:A4";
 
-        // Configure X‑axis (category axis) title
-        chart.CategoryAxis.Title.Text = "Months";
-        chart.CategoryAxis.Title.Font.IsBold = true;
-        chart.CategoryAxis.Title.Font.Size = 12;
+            // ----- Add axis titles with formatting -----
+            // X (Category) axis title
+            chart.CategoryAxis.Title.Text = "X Axis Title";
+            chart.CategoryAxis.Title.Font.IsBold = true;   // Bold formatting
+            chart.CategoryAxis.Title.Font.Size = 12;       // 12‑point font size
 
-        // Configure Y‑axis (value axis) title
-        chart.ValueAxis.Title.Text = "Sales";
-        chart.ValueAxis.Title.Font.IsBold = true;
-        chart.ValueAxis.Title.Font.Size = 12;
+            // Y (Value) axis title
+            chart.ValueAxis.Title.Text = "Y Axis Title";
+            chart.ValueAxis.Title.Font.IsBold = true;      // Bold formatting
+            chart.ValueAxis.Title.Font.Size = 12;          // 12‑point font size
 
-        // Save the workbook to a file
-        workbook.Save("ChartWithAxisTitles.xlsx");
+            // Save the workbook (lifecycle rule)
+            workbook.Save("ChartWithAxisTitles.xlsx");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
+        }
     }
 }

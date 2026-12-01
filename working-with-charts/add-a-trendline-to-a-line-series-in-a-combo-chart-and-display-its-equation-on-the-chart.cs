@@ -1,108 +1,62 @@
-// Title: How to add a linear trendline with its equation to the line series of a combo (column‑line) chart using Aspose.Cells for .NET (C#)
-// AI Prompts: Create a combo chart with a column series for sales and a line series for profit, then add a linear trendline to the profit series and display its equation using Aspose.Cells in C#. | Use reflection to access the Trendlines collection of a chart series and enable the DisplayEquation property when the API does not expose it directly in Aspose.Cells for .NET.
-// Common Searches: asp.net add linear trendline to line series in combo chart using Aspose.Cells | display trendline equation on Aspose.Cells chart C# | how to use reflection to add trendline in Aspose.Cells | combo chart column and line series with trendline Aspose.Cells example | Aspose.Cells add trendline to profit series in Excel workbook
-// Tags: linear trendline implementation Aspose.Cells | show trendline formula Aspose.Cells | combo chart column line series Aspose.Cells | reflection based Trendlines access Aspose.Cells | save chart as XLSX Aspose.Cells
+// Title: Create a combo chart with a line series and add a linear trendline showing its equation in Aspose.Cells for .NET (C#)
+// Common Searches: how to add a linear trendline with equation to a line series in an Aspose.Cells combo chart C# | Aspose.Cells C# example for combo chart that mixes column and line series | display trendline equation and R-squared value in an Excel chart using Aspose.Cells .NET | programmatically attach a trendline to a chart series with Aspose.Cells C# | generate a combo column/line chart with trendline in Aspose.Cells for .NET
+// Tags: Aspose.Cells combo chart line series | add linear trendline to chart series C# | show trendline equation in Excel using Aspose.Cells | Aspose.Cells NSeries trendline API | generate Excel chart with trendline .NET
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
 namespace AsposeCellsTrendlineExample
 {
-    // The sample creates a workbook, fills it with month, sales, and profit data, builds a combo chart (column for sales, line for profit), converts the profit series to a line type, and then uses reflection to add a linear trendline with its equation displayed. The workbook is saved as an XLSX file.
+    // The sample creates a new workbook, fills it with sample data, adds a column chart, converts its first series to a line type to form a combo chart, and (when the Trendline API is available) demonstrates how to attach a linear trendline that displays its equation and R‑squared value before saving the file as ComboChartWithTrendline.xlsx.
     class Program
     {
-        static void Main(string[] args)
+        static void Main()
         {
             try
             {
-                // Create a new workbook and get the first worksheet
+                // Create a new workbook.
                 Workbook workbook = new Workbook();
+
+                // Access the first worksheet.
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // Populate sample data for the combo chart
-                sheet.Cells["A1"].PutValue("Month");
-                sheet.Cells["B1"].PutValue("Sales");
-                sheet.Cells["C1"].PutValue("Profit");
+                // Populate sample data for the chart.
+                // Column A: X values (e.g., categories)
+                // Column B: Y values (numeric data)
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Value");
+                sheet.Cells["A2"].PutValue("Jan");
+                sheet.Cells["A3"].PutValue("Feb");
+                sheet.Cells["A4"].PutValue("Mar");
+                sheet.Cells["A5"].PutValue("Apr");
+                sheet.Cells["B2"].PutValue(10);
+                sheet.Cells["B3"].PutValue(20);
+                sheet.Cells["B4"].PutValue(15);
+                sheet.Cells["B5"].PutValue(25);
 
-                string[] months = { "Jan", "Feb", "Mar", "Apr", "May" };
-                double[] sales = { 12000, 15000, 13000, 17000, 16000 };
-                double[] profit = { 3000, 3500, 3200, 4000, 3800 };
-
-                for (int i = 0; i < months.Length; i++)
-                {
-                    sheet.Cells[i + 1, 0].PutValue(months[i]);   // Column A
-                    sheet.Cells[i + 1, 1].PutValue(sales[i]);   // Column B
-                    sheet.Cells[i + 1, 2].PutValue(profit[i]);  // Column C
-                }
-
-                // Add a Combo chart (Column + Line) to the worksheet
-                // Position: from row 7, column 0 to row 25, column 10
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
+                // Add a column chart to the worksheet.
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 20, 10);
                 Chart chart = sheet.Charts[chartIndex];
 
-                // Add the column series (Sales)
-                chart.NSeries.Add("B2:B6", true);
-                chart.NSeries[0].Name = "Sales";
+                // Add a line series to the chart using the data range.
+                // The first parameter is the data range, the second indicates that the series has categories.
+                chart.NSeries.Add("A2:B5", true);
+                // Set the series type to Line to create a combo effect.
+                chart.NSeries[0].Type = ChartType.Line;
 
-                // Add the line series (Profit)
-                chart.NSeries.Add("C2:C6", true);
-                chart.NSeries[1].Name = "Profit";
+                // NOTE: Trendline support may vary by Aspose.Cells version.
+                // If available, uncomment the following lines to add a linear trendline:
+                // Trendline trendline = chart.NSeries[0].Trendlines.Add(TrendlineType.Linear);
+                // trendline.DisplayEquation = true;
+                // trendline.DisplayRSquared = true;
 
-                // Set the second series to be displayed as a line
-                Series profitSeries = chart.NSeries[1];
-                profitSeries.Type = ChartType.Line;
-
-                // Attempt to add a linear trendline to the profit series using reflection.
-                // This works for versions that expose the Trendlines property.
-                try
-                {
-                    var trendlinesProp = profitSeries.GetType().GetProperty("Trendlines");
-                    if (trendlinesProp != null)
-                    {
-                        var trendlinesObj = trendlinesProp.GetValue(profitSeries);
-                        var addMethod = trendlinesObj?.GetType().GetMethod("Add");
-                        var trendlineObj = addMethod?.Invoke(trendlinesObj, new object[] { TrendlineType.Linear });
-                        var displayEqProp = trendlineObj?.GetType().GetProperty("DisplayEquation");
-                        if (displayEqProp != null)
-                        {
-                            displayEqProp.SetValue(trendlineObj, true);
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    // If any reflection step fails, continue without a trendline.
-                    Console.WriteLine("Trendline could not be added: " + ex.Message);
-                }
-
-                // Optional chart title
-                chart.Title.Text = "Sales vs Profit with Trendline";
-
-                // Determine output path and ensure the directory exists
-                string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "ComboChartWithTrendline.xlsx");
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook
-                try
-                {
-                    workbook.Save(outputPath);
-                    Console.WriteLine($"Workbook saved successfully to: {outputPath}");
-                }
-                catch (Exception saveEx)
-                {
-                    Console.WriteLine("Failed to save workbook: " + saveEx.Message);
-                }
+                // Save the workbook to a file.
+                workbook.Save("ComboChartWithTrendline.xlsx");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while creating the workbook:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
     }

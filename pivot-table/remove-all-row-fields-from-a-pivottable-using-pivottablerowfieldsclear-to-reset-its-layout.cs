@@ -1,59 +1,56 @@
-// Title: Clear all row fields from a PivotTable in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# remove row fields from PivotTable | reset pivot table layout by clearing row fields in .NET | how to clear PivotTable row fields programmatically with Aspose.Cells | C# example to clear all row fields of a PivotTable | modify existing Excel workbook pivot row fields using Aspose
-// Tags: Aspose.Cells PivotTable RowFields.Clear method | clear pivot row fields C# | reset pivot table layout Aspose.Cells | modify pivot table row fields .NET | load workbook edit pivot Aspose.Cells
+// Title: How to clear all row fields of a PivotTable using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# remove every row field from an existing PivotTable | reset PivotTable layout by clearing row fields with Aspose.Cells .NET | example code for PivotTable.RowFields.Clear in C# | programmatically delete all row fields from an Excel PivotTable using Aspose
+// Tags: clear pivot table row fields Aspose.Cells | reset pivot table layout Aspose.Cells C# | remove all row fields from Excel PivotTable .NET | Aspose.Cells RowFields.Clear method usage | modify pivot table structure programmatically C#
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Pivot; // PivotTable related classes
 
-// The sample loads an existing Excel workbook, accesses the first worksheet's first PivotTable, clears all row fields with the RowFields.Clear method to reset the PivotTable layout, and saves the updated file.
+// The sample loads an Excel workbook, checks for a PivotTable on the first worksheet, clears every row field with the PivotTable.RowFields.Clear method to reset the layout, and saves the updated file.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists before attempting to load it
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
-
         try
         {
-            // Load the workbook (no password is supplied; adjust LoadOptions if a password is required)
-            var loadOptions = new LoadOptions(); // add password here if needed: loadOptions.Password = "yourPassword";
-            var workbook = new Workbook(inputPath, loadOptions);
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Access the first worksheet
-            var worksheet = workbook.Worksheets[0];
-
-            // Retrieve the first PivotTable on the worksheet
-            if (worksheet.PivotTables.Count > 0)
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
             {
-                var pivotTable = worksheet.PivotTables[0];
+                Console.WriteLine($"Input file '{inputPath}' not found.");
+                return;
+            }
 
-                // Remove all row fields to reset the PivotTable layout
-                pivotTable.RowFields.Clear();
-            }
-            else
+            // Load the workbook containing the PivotTable
+            Workbook workbook = new Workbook(inputPath);
+
+            // Access the first worksheet (adjust index if needed)
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Ensure the worksheet contains at least one PivotTable
+            if (worksheet.PivotTables.Count == 0)
             {
-                Console.WriteLine("Warning: No PivotTables found on the first worksheet.");
+                Console.WriteLine("No PivotTables found in the worksheet.");
+                return;
             }
+
+            // Retrieve the first PivotTable
+            PivotTable pivotTable = worksheet.PivotTables[0];
+
+            // Remove all row fields to reset the layout
+            pivotTable.RowFields.Clear();
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (CellsException ex)
-        {
-            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            // Handle any unexpected errors
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

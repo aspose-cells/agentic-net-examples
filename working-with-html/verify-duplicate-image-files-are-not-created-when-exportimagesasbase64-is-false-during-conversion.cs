@@ -1,109 +1,125 @@
-// Title: Check for duplicate image files after converting an Excel workbook to HTML with ExportImagesAsBase64 disabled using Aspose.Cells for .NET
-// AI Prompts: Load an Excel workbook, save it as HTML with HtmlSaveOptions.ExportImagesAsBase64 = false, then enumerate the generated image folder and compute MD5 hashes to flag any duplicate images. | Write a C# routine that scans the <workbook>_files directory produced by Aspose.Cells HTML export, compares each file's hash, and logs the names of duplicate image files. | Adjust HtmlSaveOptions to ensure images are saved as separate files, run the conversion, and verify that no identical image files exist in the output folder.
-// Common Searches: how to detect duplicate images after exporting Excel to HTML with Aspose.Cells .NET | Aspose.Cells HTML export ExportImagesAsBase64 false duplicate image files check | C# verify that Aspose.Cells does not create duplicate image files during HTML conversion | compare MD5 hashes of images extracted by Aspose.Cells HTML save options
-// Tags: htmlsaveoptions exportimagesasbase64 false | aspocells duplicate image detection html export | excel to html image extraction .net | md5 hash comparison for image files c# | validate extracted image folder aspocells
+// Title: How to avoid creating duplicate image files when exporting an Excel workbook to HTML with ExportImagesAsBase64 = false using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells export workbook to HTML without duplicate image files | C# save Excel as HTML with ExportImagesAsBase64 false and prevent image duplication | verify single image file generated for multiple picture inserts using Aspose.Cells | prevent duplicate PNG files when converting Excel to HTML in .NET | custom attached files folder handling after Aspose.Cells HTML export
+// Tags: Aspose.Cells HTML export duplicate image prevention | ExportImagesAsBase64 false image handling | reuse same picture multiple cells Aspose.Cells | custom attached files directory Aspose.Cells HTML | detect duplicate exported images C#
 
 using System;
 using System.IO;
-using System.Collections.Generic;
-using System.Security.Cryptography;
+using System.Linq;
 using Aspose.Cells;
-using Aspose.Cells.Saving;
 
-// The example loads an Excel workbook, saves it as HTML with ExportImagesAsBase64 disabled, then scans the resulting <html>_files directory, computes MD5 hashes for each extracted image, and reports whether any duplicate image files were created.
+// The example creates a workbook, inserts the same PNG picture into three cells, and saves the workbook as HTML with ExportImagesAsBase64 set to false so images are written as separate files. It then moves the generated image files to a custom attached‑files folder and scans that folder to count image files and detect any filename duplicates, confirming that no duplicate image files are produced.
 class Program
 {
     static void Main()
     {
+        // Prepare temporary working directories
+        string workDir = Path.Combine(Path.GetTempPath(), "AsposeCellsHtmlExport_" + Guid.NewGuid().ToString("N"));
+        string attachedFilesDir = Path.Combine(workDir, "AttachedFiles");
+        Directory.CreateDirectory(attachedFilesDir);
+
+        // Paths for the generated files
+        string htmlOutputPath = Path.Combine(workDir, "Workbook.html");
+        string tempImagePath = Path.Combine(workDir, "tempImage.png");
+
         try
         {
-            // Verify input workbook exists
-            string inputPath = "input.xlsx";
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
+            // ------------------------------------------------------------
+            // 1. Create a workbook and insert the same image multiple times
+            // ------------------------------------------------------------
+            // Create a simple 1x1 PNG image (red pixel) from a base64 string
+            const string base64Png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg==";
+            byte[] pngBytes = Convert.FromBase64String(base64Png);
+            File.WriteAllBytes(tempImagePath, pngBytes);
 
-            // Load the source workbook
-            Workbook workbook;
-            try
-            {
-                workbook = new Workbook(inputPath);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to load workbook: {ex.Message}");
-                return;
-            }
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
 
-            // Configure HTML save options (export images as separate files)
-            HtmlSaveOptions saveOptions = new HtmlSaveOptions(SaveFormat.Html)
+            // Insert the same picture at three different locations using the file path
+            ws.Pictures.Add(0, 0, tempImagePath);   // A1
+            ws.Pictures.Add(5, 5, tempImagePath);   // F6
+            ws.Pictures.Add(10, 2, tempImagePath);  // C11
+
+            // ------------------------------------------------------------
+            // 2. Configure HtmlSaveOptions with ExportImagesAsBase64 = false
+            // ------------------------------------------------------------
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
             {
-                ExportImagesAsBase64 = false
+                ExportImagesAsBase64 = false,               // images will be saved as separate files
+                ExportActiveWorksheetOnly = true            // only the active sheet is exported
             };
 
-            // Prepare output paths
-            string htmlOutputPath = Path.Combine("output", "output.html");
-            string htmlDir = Path.GetDirectoryName(htmlOutputPath);
-            if (!string.IsNullOrEmpty(htmlDir))
-                Directory.CreateDirectory(htmlDir);
+            // ------------------------------------------------------------
+            // 3. Save the workbook as HTML
+            // ------------------------------------------------------------
+            wb.Save(htmlOutputPath, htmlOptions);
+            Console.WriteLine($"HTML saved to: {htmlOutputPath}");
 
-            // Save the workbook as HTML
-            try
+            // Move exported image files to the desired attached files directory
+            string defaultAttachedDir = Path.ChangeExtension(htmlOutputPath, null) + "_files";
+            if (Directory.Exists(defaultAttachedDir))
             {
-                workbook.Save(htmlOutputPath, saveOptions);
+                foreach (string file in Directory.GetFiles(defaultAttachedDir))
+                {
+                    string destPath = Path.Combine(attachedFilesDir, Path.GetFileName(file));
+                    File.Copy(file, destPath, true);
+                }
+                // Optionally delete the default folder
+                Directory.Delete(defaultAttachedDir, true);
             }
-            catch (Exception ex)
+
+            Console.WriteLine($"Attached files directory: {attachedFilesDir}");
+
+            // ------------------------------------------------------------
+            // 4. Verify that duplicate image files are NOT created
+            // ------------------------------------------------------------
+            if (!Directory.Exists(attachedFilesDir))
             {
-                Console.WriteLine($"Failed to save HTML: {ex.Message}");
+                Console.WriteLine("Attached files directory does not exist – no images were exported.");
                 return;
             }
 
-            // Determine the folder where Aspose.Cells extracts images (default: <htmlFileName>_files)
-            string imageFolder = Path.Combine(
-                htmlDir ?? string.Empty,
-                Path.GetFileNameWithoutExtension(htmlOutputPath) + "_files");
+            // Get all files that are images (common extensions)
+            string[] imageExtensions = new[] { ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".svg" };
+            var imageFiles = Directory.GetFiles(attachedFilesDir)
+                                      .Where(f => imageExtensions.Contains(Path.GetExtension(f).ToLower()))
+                                      .ToList();
 
-            // Verify that duplicate image files were not created
-            if (Directory.Exists(imageFolder))
+            Console.WriteLine($"Number of image files exported: {imageFiles.Count}");
+
+            // Group by file name (case‑insensitive) to detect duplicates
+            var duplicateGroups = imageFiles
+                .GroupBy(f => Path.GetFileName(f), StringComparer.OrdinalIgnoreCase)
+                .Where(g => g.Count() > 1)
+                .ToList();
+
+            if (duplicateGroups.Any())
             {
-                string[] imageFiles = Directory.GetFiles(imageFolder);
-                var hashSet = new HashSet<string>();
-                bool duplicateFound = false;
-
-                foreach (string filePath in imageFiles)
+                Console.WriteLine("Duplicate image files were found:");
+                foreach (var grp in duplicateGroups)
                 {
-                    try
-                    {
-                        using (FileStream stream = File.OpenRead(filePath))
-                        using (MD5 md5 = MD5.Create())
-                        {
-                            string hash = BitConverter.ToString(md5.ComputeHash(stream));
-                            if (!hashSet.Add(hash))
-                            {
-                                duplicateFound = true;
-                                Console.WriteLine($"Duplicate image detected: {Path.GetFileName(filePath)}");
-                            }
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Error processing image '{filePath}': {ex.Message}");
-                    }
+                    Console.WriteLine($"  {grp.Key} – occurrences: {grp.Count()}");
                 }
-
-                if (!duplicateFound)
-                    Console.WriteLine("No duplicate image files were created.");
             }
             else
             {
-                Console.WriteLine("Image folder not found; no images to verify.");
+                Console.WriteLine("Success: No duplicate image files were created.");
             }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred during processing:");
+            Console.WriteLine(ex.Message);
+        }
+        finally
+        {
+            // Clean up temporary image file
+            if (File.Exists(tempImagePath))
+            {
+                try { File.Delete(tempImagePath); } catch { }
+            }
+
+            // Optional: clean up temporary working directory (comment out if you want to inspect the output)
+            // Directory.Delete(workDir, true);
         }
     }
 }

@@ -1,61 +1,82 @@
-// Title: Import an HTML table into an Excel worksheet and convert it to a structured ListObject using Aspose.Cells for .NET
-// AI Prompts: Load an HTML file containing a table into a Workbook, determine the occupied cell range, and add a ListObject that uses the first row as headers. | Give the ListObject a custom display name, apply a built‑in table style, and save the workbook as an XLSX file.
-// Common Searches: Aspose.Cells C# import HTML table and convert to Excel ListObject | How to create a structured table from an HTML file with Aspose.Cells .NET | Set display name and style for a ListObject after loading HTML in Aspose.Cells | Determine min and max row/column after loading HTML into a workbook using Aspose.Cells
-// Tags: html to workbook conversion Aspose.Cells | add ListObject from cell range Aspose.Cells | assign display name to ListObject Aspose.Cells | apply built‑in table style Aspose.Cells | export workbook to xlsx Aspose.Cells
+// Title: Import an HTML table into an Excel worksheet and convert it to a styled ListObject using Aspose.Cells for .NET (C#)
+// Common Searches: how to load an HTML string into an Aspose.Cells workbook in C# | convert HTML table to Excel ListObject with headers using Aspose.Cells | add a structured table to a worksheet after importing HTML with Aspose.Cells | apply a built‑in table style to an imported HTML table in Aspose.Cells C# | save imported HTML table as .xlsx using Aspose.Cells .NET
+// Tags: HtmlLoadOptions for importing HTML content | initialize ListObject from worksheet used range | set TableStyleMedium9 on Aspose.Cells table | transform HTML table into Aspose.Cells ListObject | save workbook as XLSX file with Aspose.Cells
 
-using Aspose.Cells;
-using Aspose.Cells.Tables;
 using System;
 using System.IO;
+using System.Text;
+using Aspose.Cells;
+using Aspose.Cells.Tables;
 
-// The example loads an HTML file that contains a table into an Aspose.Cells Workbook, identifies the data range, creates a ListObject (structured table) over that range with a header row, assigns a display name and a built‑in style, and saves the result as an XLSX workbook.
-class Program
+// The sample loads an HTML string containing a table into an Aspose.Cells Workbook via HtmlLoadOptions, determines the used cell range on the first worksheet, creates a ListObject (structured Excel table) covering that range with header rows, applies the built‑in TableStyleMedium9, and saves the workbook as ImportedTable.xlsx, handling directory creation and exceptions.
+class HtmlTableImport
 {
     static void Main()
     {
         try
         {
-            // Path to the HTML file that contains the table
-            string htmlPath = "table.html";
+            // Sample HTML containing a table.
+            string html = @"
+            <html>
+                <body>
+                    <table border='1'>
+                        <tr>
+                            <th>Product</th>
+                            <th>Quantity</th>
+                            <th>Price</th>
+                        </tr>
+                        <tr>
+                            <td>Apple</td>
+                            <td>10</td>
+                            <td>0.5</td>
+                        </tr>
+                        <tr>
+                            <td>Banana</td>
+                            <td>20</td>
+                            <td>0.3</td>
+                        </tr>
+                    </table>
+                </body>
+            </html>";
 
-            // Ensure the HTML file exists to avoid FileNotFoundException
-            if (!File.Exists(htmlPath))
-            {
-                Console.WriteLine($"Error: The file \"{htmlPath}\" was not found.");
-                return;
-            }
-
-            // Load the HTML file into a new workbook
+            // Load HTML into a workbook using HtmlLoadOptions.
             HtmlLoadOptions loadOptions = new HtmlLoadOptions();
-            Workbook workbook = new Workbook(htmlPath, loadOptions);
 
-            // Get the first worksheet where the HTML table was placed
-            Worksheet sheet = workbook.Worksheets[0];
+            using (MemoryStream ms = new MemoryStream(Encoding.UTF8.GetBytes(html)))
+            {
+                Workbook workbook = new Workbook(ms, loadOptions);
 
-            // Determine the range occupied by the imported data
-            int firstRow = sheet.Cells.MinRow;
-            int firstColumn = sheet.Cells.MinColumn;
-            int lastRow = sheet.Cells.MaxRow;
-            int lastColumn = sheet.Cells.MaxColumn;
+                // Get the first worksheet where the HTML table was imported.
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Add a ListObject (structured table) to the determined range.
-            // The method returns the index of the newly added ListObject.
-            int tableIndex = sheet.ListObjects.Add(firstRow, firstColumn, lastRow, lastColumn, true);
-            ListObject table = sheet.ListObjects[tableIndex];
+                // Determine the used range (including headers).
+                int totalRows = sheet.Cells.MaxDataRow + 1;      // MaxDataRow is zero‑based.
+                int totalCols = sheet.Cells.MaxDataColumn + 1;   // MaxDataColumn is zero‑based.
 
-            // Set a display name for the table (Name property does not exist)
-            table.DisplayName = "ImportedHtmlTable";
+                // Add a structured table (ListObject) based on the used range.
+                // Use overload that accepts row/column counts because older API versions may not support Range overload.
+                int listObjectIndex = sheet.ListObjects.Add(0, 0, totalRows, totalCols, true);
+                ListObject listObject = sheet.ListObjects[listObjectIndex];
 
-            // Optional: apply a built‑in table style
-            table.TableStyleType = TableStyleType.TableStyleMedium9;
+                // Apply a predefined table style.
+                listObject.TableStyleType = TableStyleType.TableStyleMedium9;
 
-            // Save the workbook as an Excel file
-            workbook.Save("Result.xlsx", SaveFormat.Xlsx);
-            Console.WriteLine("Workbook saved successfully as Result.xlsx.");
+                // Prepare output path and ensure directory exists.
+                string outputPath = "ImportedTable.xlsx";
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook to a file.
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+            }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,58 +1,31 @@
-// Title: Automatically adjust Excel column widths to fit cell contents using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells auto fit column width based on cell values | How to auto‑size all columns in an existing workbook with Aspose.Cells .NET | Aspose.Cells programmatically set column width to content length in C# | Auto‑fit Excel columns after loading file using Aspose.Cells for .NET | Adjust worksheet column widths to fit data with Aspose.Cells C# example
-// Tags: auto-fit column Aspose.Cells | auto-size Excel columns C# | worksheet column width adjustment Aspose.Cells | auto-fit all columns .NET | adjust column width based on content C#
+// Title: How to auto‑fit Excel column widths based on cell content using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells auto fit column width after adding data | Set Excel column width to fit longest text with Aspose.Cells .NET | Automatically adjust worksheet column sizes using Aspose.Cells API | Aspose.Cells AutoFitColumns example for .NET developers | Resize Excel columns to content length in C# with Aspose.Cells
+// Tags: Aspose.Cells AutoFitColumns API | auto‑fit Excel columns .NET | column width auto sizing Aspose.Cells | C# Excel column width adjustment | worksheet AutoFitColumns usage
 
 using Aspose.Cells;
 using System;
-using System.IO;
 
-// The sample loads an existing Excel workbook, checks the file's existence, iterates through each used column in the first worksheet, calls AutoFitColumn to automatically size columns to their content, and saves the result to a new file while handling potential password‑protected file errors.
+// The sample creates a workbook, writes sample text to cells, calls sheet.AutoFitColumns() to automatically size each column to its longest content, and saves the file as AutoFitColumns.xlsx.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        // Create a new workbook
+        Workbook workbook = new Workbook();
 
-        try
-        {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+        // Get the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
 
-            // Load the workbook (no password supplied)
-            Workbook workbook = new Workbook(inputPath);
+        // Add sample data to demonstrate auto‑fit
+        sheet.Cells["A1"].PutValue("Header1");
+        sheet.Cells["B1"].PutValue("Header2");
+        sheet.Cells["A2"].PutValue("Short");
+        sheet.Cells["B2"].PutValue("This is a longer piece of text that should expand the column width");
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+        // Auto‑fit all columns based on their content
+        sheet.AutoFitColumns();
 
-            // Determine the last used column
-            int lastUsedColumn = sheet.Cells.MaxColumn;
-
-            // Auto‑fit each column that contains data
-            for (int col = 0; col <= lastUsedColumn; col++)
-            {
-                sheet.AutoFitColumn(col);
-            }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle password‑protected files or other errors
-            if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                Console.WriteLine("The workbook is password protected. Please provide a valid password.");
-            }
-            else
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
-        }
+        // Save the workbook to a file
+        workbook.Save("AutoFitColumns.xlsx");
     }
 }

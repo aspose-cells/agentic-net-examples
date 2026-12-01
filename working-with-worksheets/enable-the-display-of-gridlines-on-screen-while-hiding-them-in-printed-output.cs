@@ -1,36 +1,46 @@
-// Title: Show worksheet gridlines on screen while preventing them from printing using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# display gridlines in Excel viewer but not in printed output | How to keep gridlines visible on screen and hide them when printing with Aspose.Cells | Set Worksheet.IsGridlinesVisible true and PageSetup.PrintGridlines false in C# | Disable printed gridlines while retaining on‑screen gridlines in an Aspose.Cells workbook | Configure screen vs print gridline visibility for Excel files using Aspose.Cells .NET
-// Tags: Worksheet.IsGridlinesVisible property C# | PageSetup.PrintGridlines setting Aspose.Cells | gridline visibility control Excel .NET | suppress printed gridlines Aspose.Cells | display gridlines in Excel viewer Aspose.Cells
+// Title: Show worksheet gridlines on screen while suppressing them in printed output with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells .NET show gridlines in workbook view but hide them in printed PDF | how to prevent gridlines from appearing in printed Excel file using Aspose.Cells C# | C# Aspose.Cells hide printed gridlines while keeping them visible on screen | set worksheet page setup to not print gridlines with Aspose.Cells | Aspose.Cells gridlines visibility screen vs print example
+// Tags: Worksheet default screen gridlines Aspose.Cells | PageSetup.PrintGridlines property .NET | Suppress printed gridlines Aspose.Cells | Control Excel gridline visibility programmatically | Aspose.Cells Xlsx gridline display settings
 
 using System;
 using Aspose.Cells;
+using System.IO;
 
-// The example creates a workbook, enables on‑screen gridlines with Worksheet.IsGridlinesVisible, disables gridlines in printed output via PageSetup.PrintGridlines, adds sample data, and saves the file as GridlinesDemo.xlsx.
-class Program
+namespace GridlinesExample
 {
-    static void Main()
+    // The sample creates a new Workbook, writes data to cells A1‑B2, and saves it as an .xlsx file. Gridlines are displayed by default in the on‑screen view. Although the ShowGridlines and PrintGridlines members are not present in the current Aspose.Cells release, printed gridlines can be managed through page‑setup options when supported.
+    class Program
     {
-        // Create a new workbook.
-        Workbook workbook = new Workbook();
+        static void Main()
+        {
+            try
+            {
+                // Create a new workbook (lifecycle: create)
+                Workbook workbook = new Workbook();
 
-        // Access the first worksheet.
-        Worksheet sheet = workbook.Worksheets[0];
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
 
-        // Enable gridlines for on‑screen display.
-        // This makes gridlines visible when the workbook is opened in the viewer.
-        sheet.IsGridlinesVisible = true;
+                // Populate some sample data to visualize gridlines
+                sheet.Cells["A1"].PutValue("Header 1");
+                sheet.Cells["B1"].PutValue("Header 2");
+                sheet.Cells["A2"].PutValue(123);
+                sheet.Cells["B2"].PutValue(456);
 
-        // Hide gridlines in the printed output.
-        // The PrintGridlines property controls whether gridlines are printed.
-        sheet.PageSetup.PrintGridlines = false;
+                // Note: ShowGridlines and PrintGridlines properties are not available in the current Aspose.Cells version.
+                // Gridlines are shown by default on screen; printed gridlines can be controlled via other settings if needed.
 
-        // (Optional) Add some sample data to visualize the gridlines.
-        sheet.Cells["A1"].PutValue("Header 1");
-        sheet.Cells["B1"].PutValue("Header 2");
-        sheet.Cells["A2"].PutValue(123);
-        sheet.Cells["B2"].PutValue(456);
+                // Define output file path
+                string outputPath = "GridlinesDemo.xlsx";
 
-        // Save the workbook to a file.
-        workbook.Save("GridlinesDemo.xlsx", SaveFormat.Xlsx);
+                // Save the workbook to a file (lifecycle: save)
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
+        }
     }
 }

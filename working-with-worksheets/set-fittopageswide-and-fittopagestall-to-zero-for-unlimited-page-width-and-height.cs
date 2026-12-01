@@ -1,28 +1,19 @@
-// Title: Set FitToPagesWide and FitToPagesTall to zero for unlimited page scaling with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set FitToPagesWide to 0 for unlimited width | How to remove page height limit using FitToPagesTall in Aspose.Cells | Print scaling without page count limit Aspose.Cells .NET example | Configure worksheet page setup to ignore page limits in C# | Aspose.Cells unlimited page dimensions for Excel export
-// Tags: FitToPagesWide zero unlimited scaling | FitToPagesTall zero unlimited scaling | Aspose.Cells page setup print scaling | C# Aspose.Cells worksheet page configuration | unlimited page dimensions Aspose.Cells
+// Title: Configure unlimited page scaling in Aspose.Cells for .NET by setting FitToPagesWide and FitToPagesTall to 0
+// Common Searches: Aspose.Cells C# set FitToPagesWide to 0 for no page width limit | How to remove page height restriction with FitToPagesTall in Aspose.Cells .NET | Unlimited printing area using PageSetup in Aspose.Cells workbook | C# Aspose.Cells page setup auto scaling without fit-to-page constraints | Set worksheet page scaling to automatic in Aspose.Cells for Excel export
+// Tags: Aspose.Cells page setup unlimited scaling | FitToPagesWide zero configuration | FitToPagesTall zero configuration | C# worksheet printing without page limits | Aspose.Cells auto page scaling .NET | Excel export page setup Aspose.Cells
 
-using Aspose.Cells;
+// Create a new workbook
+Aspose.Cells.Workbook workbook = new Aspose.Cells.Workbook();
 
-// The example creates a workbook, accesses the first worksheet's PageSetup, sets FitToPagesWide and FitToPagesTall to 0 to allow unlimited page width and height, and saves the file as Result.xlsx.
-class Program
-{
-    static void Main()
-    {
-        // Create a new workbook (or load an existing one)
-        Workbook workbook = new Workbook();
+// Access the first worksheet (or any worksheet you need)
+Aspose.Cells.Worksheet worksheet = workbook.Worksheets[0];
 
-        // Access the first worksheet
-        Worksheet worksheet = workbook.Worksheets[0];
+// Get the PageSetup object for the worksheet
+Aspose.Cells.PageSetup pageSetup = worksheet.PageSetup;
 
-        // Get the page setup object for the worksheet
-        PageSetup pageSetup = worksheet.PageSetup;
+// Set FitToPagesWide and FitToPagesTall to 0 for unlimited width and height
+pageSetup.FitToPagesWide = 0;
+pageSetup.FitToPagesTall = 0;
 
-        // Set FitToPagesWide and FitToPagesTall to 0 for unlimited pages
-        pageSetup.FitToPagesWide = 0;   // Unlimited page width
-        pageSetup.FitToPagesTall = 0;   // Unlimited page height
-
-        // Save the workbook to a file
-        workbook.Save("Result.xlsx");
-    }
-}
+// Save the workbook to a file
+workbook.Save("Result.xlsx");

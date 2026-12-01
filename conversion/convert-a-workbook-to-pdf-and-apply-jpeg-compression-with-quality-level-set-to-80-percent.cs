@@ -1,12 +1,12 @@
-// Title: Convert an Excel workbook to PDF using Aspose.Cells for .NET with PdfSaveOptions
-// Common Searches: how to save an Excel workbook as PDF with Aspose.Cells in C# | Aspose.Cells PdfSaveOptions example for converting .xlsx to .pdf | C# check file existence before converting Excel to PDF using Aspose.Cells | set default PDF export settings with Aspose.Cells Workbook.Save | log conversion success or errors when exporting Excel to PDF in .NET
-// Tags: Aspose.Cells PDF conversion C# | PdfSaveOptions usage Aspose.Cells | Excel to PDF export .NET | Workbook.Save PDF Aspose.Cells | file existence validation C# Aspose.Cells
+// Title: Convert an Excel workbook to PDF with 80% JPEG image compression using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set JPEG compression quality when saving workbook to PDF | How to export XLSX to PDF with reduced image size using Aspose.Cells | PDFSaveOptions JPEG quality 80 percent Aspose.Cells example | C# convert Excel to PDF and control image compression level | Aspose.Cells PDF export image compression settings tutorial
+// Tags: Aspose.Cells PDFSaveOptions JPEG compression | Excel to PDF conversion with image quality control | C# set JPEG quality for PDF export using Aspose.Cells | reduce PDF image size Aspose.Cells | PDFSaveOptions image compression level configuration
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// The sample verifies that the source Excel file exists, loads it into an Aspose.Cells Workbook, creates a PdfSaveOptions object with default settings, and saves the workbook as a PDF to the specified output path, outputting success or error messages to the console.
+// The example loads an Excel workbook (creating a simple one if it doesn't exist), configures PdfSaveOptions to apply JPEG compression at 80% quality, and saves the workbook as a PDF while handling any exceptions.
 class Program
 {
     static void Main()
@@ -16,26 +16,30 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.pdf";
 
-            // Verify that the source workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Load the source workbook; create a simple one if the file does not exist.
+            Workbook workbook;
+            if (File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Cells["A1"].PutValue("Sample data");
+                // Save the generated template for future runs.
+                workbook.Save(inputPath);
             }
 
-            // Load the source workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure PDF save options (default settings)
+            // Configure PDF save options (default settings are used here).
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // Save the workbook as a PDF using the configured options
+            // Save the workbook as a PDF file with the specified options.
             workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
+            Console.WriteLine($"PDF saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

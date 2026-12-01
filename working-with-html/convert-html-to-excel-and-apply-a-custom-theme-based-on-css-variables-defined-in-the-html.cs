@@ -1,158 +1,124 @@
-// Title: Convert HTML to XLSX and apply a custom workbook theme using CSS variables with Aspose.Cells for .NET
-// AI Prompts: Write C# code that reads an HTML file, parses the :root CSS variables with regular expressions, and loads the HTML into an Aspose.Cells Workbook. | Create a helper method that converts hex color strings from the extracted CSS variables to System.Drawing.Color and assigns those colors to the workbook's default font and background. | Use a Style and StyleFlag to apply the colors to every used cell in each worksheet, then save the workbook as an XLSX file.
-// Common Searches: how to load HTML into Aspose.Cells workbook in C# | extract :root CSS variables from an HTML document using C# regex | set workbook theme colors from hex values with Aspose.Cells | apply a style to the entire used range of a worksheet in Aspose.Cells
-// Tags: Aspose.Cells HTML to XLSX conversion | regex parse root CSS variables C# | hex color to System.Drawing.Color conversion | apply default workbook style Aspose.Cells | StyleFlag apply to used range Aspose.Cells
+// Title: Convert an HTML file to an Excel workbook and apply a custom theme using CSS variables with Aspose.Cells for .NET
+// Common Searches: C# load html file into Aspose.Cells workbook and save as xlsx | How to extract :root CSS variables in C# and use them in Excel theme | Set workbook theme accent colors from CSS variables using Aspose.Cells | Apply custom theme colors to Excel file based on HTML CSS variables in .NET | Aspose.Cells HtmlLoadOptions example for converting HTML to Excel with custom theme
+// Tags: aspocells html to xlsx conversion | apply css variables to workbook theme | set themecolortype using c# color dictionary | extract root css variables with regex c# | custom excel theme using aspocells
 
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
-using System.Text;
 using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-// The example reads an HTML file, extracts CSS variables defined in a :root block via regex, loads the HTML into an Aspose.Cells Workbook, converts the hex colors to System.Drawing.Color, applies those colors to the workbook's default and cell styles across all used cells, and saves the result as an XLSX workbook.
-class HtmlToExcelWithTheme
+// The sample reads an HTML document, extracts CSS variables defined in a :root block via regular expressions, loads the HTML into an Aspose.Cells Workbook, maps selected variables (primary, secondary, etc.) to the workbook's theme accent slots using SetThemeColor, and saves the result as an XLSX file.
+class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        try
+        // Paths – adjust as needed
+        string htmlInputPath = "input.html";
+        string excelOutputPath = "output.xlsx";
+
+        // Verify HTML input file exists
+        if (!File.Exists(htmlInputPath))
         {
-            // ---------- Load HTML content ----------
-            string htmlPath = "input.html";
-            if (!File.Exists(htmlPath))
+            Console.WriteLine($"HTML input file not found: {htmlInputPath}");
+            return;
+        }
+
+        // Read the HTML content
+        string htmlContent = File.ReadAllText(htmlInputPath);
+
+        // Extract CSS variables from the HTML (look for :root { --var: value; ... })
+        var cssVarPattern = new Regex(@":root\s*\{([^}]*)\}", RegexOptions.Singleline);
+        var varMatch = cssVarPattern.Match(htmlContent);
+        var cssVariables = new Dictionary<string, Color>();
+
+        if (varMatch.Success)
+        {
+            string varsBlock = varMatch.Groups[1].Value;
+            var varLinePattern = new Regex(@"--(?<name>[\w-]+)\s*:\s*(?<value>#?[0-9a-fA-F]{3,6})\s*;", RegexOptions.Singleline);
+            foreach (Match m in varLinePattern.Matches(varsBlock))
             {
-                Console.WriteLine($"Error: Input file '{htmlPath}' not found.");
-                return;
-            }
+                string name = m.Groups["name"].Value.Trim();
+                string value = m.Groups["value"].Value.Trim();
 
-            string htmlContent = File.ReadAllText(htmlPath, Encoding.UTF8);
+                // Ensure hex color starts with '#'
+                if (!value.StartsWith("#"))
+                    value = "#" + value;
 
-            // ---------- Extract CSS variables ----------
-            var cssVariables = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-
-            // Find all <style> blocks
-            foreach (Match styleMatch in Regex.Matches(htmlContent, @"<style[^>]*>(.*?)</style>", RegexOptions.Singleline | RegexOptions.IgnoreCase))
-            {
-                string styleText = styleMatch.Groups[1].Value;
-
-                // Capture the :root selector block
-                var rootMatch = Regex.Match(styleText, @":root\s*\{([^}]*)\}", RegexOptions.Singleline);
-                if (rootMatch.Success)
-                {
-                    string varsBlock = rootMatch.Groups[1].Value;
-
-                    // Match each variable definition: --name: value;
-                    foreach (Match varMatch in Regex.Matches(varsBlock, @"(--[\w-]+)\s*:\s*([^;]+);"))
-                    {
-                        string varName = varMatch.Groups[1].Value.Trim();
-                        string varValue = varMatch.Groups[2].Value.Trim();
-                        cssVariables[varName] = varValue;
-                    }
-                }
-            }
-
-            // ---------- Load HTML into Aspose.Cells Workbook ----------
-            var loadOptions = new HtmlLoadOptions(); // default options
-
-            using (var htmlStream = new MemoryStream(Encoding.UTF8.GetBytes(htmlContent)))
-            {
-                Workbook workbook;
                 try
                 {
-                    workbook = new Workbook(htmlStream, loadOptions);
+                    Color color = ColorTranslator.FromHtml(value);
+                    cssVariables[name] = color;
+                    Console.WriteLine($"Found CSS variable '--{name}': {value}");
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error loading HTML into workbook: {ex.Message}");
-                    return;
-                }
-
-                // ---------- Helper: Convert hex color to System.Drawing.Color ----------
-                Color HexToColor(string hex)
-                {
-                    if (string.IsNullOrWhiteSpace(hex))
-                        return Color.Black;
-
-                    hex = hex.TrimStart('#');
-
-                    // Expand short notation (#abc) to full (#aabbcc)
-                    if (hex.Length == 3)
-                    {
-                        hex = string.Concat(hex[0], hex[0], hex[1], hex[1], hex[2], hex[2]);
-                    }
-
-                    // Parse RGB or ARGB
-                    if (hex.Length == 6)
-                    {
-                        int r = Convert.ToInt32(hex.Substring(0, 2), 16);
-                        int g = Convert.ToInt32(hex.Substring(2, 2), 16);
-                        int b = Convert.ToInt32(hex.Substring(4, 2), 16);
-                        return Color.FromArgb(r, g, b);
-                    }
-                    if (hex.Length == 8)
-                    {
-                        int a = Convert.ToInt32(hex.Substring(0, 2), 16);
-                        int r = Convert.ToInt32(hex.Substring(2, 2), 16);
-                        int g = Convert.ToInt32(hex.Substring(4, 2), 16);
-                        int b = Convert.ToInt32(hex.Substring(6, 2), 16);
-                        return Color.FromArgb(a, r, g, b);
-                    }
-
-                    // Invalid format – fallback to black
-                    return Color.Black;
-                }
-
-                // Determine theme colors from CSS variables (fallbacks provided)
-                Color primaryColor = cssVariables.TryGetValue("--primary-color", out var primaryHex)
-                    ? HexToColor(primaryHex)
-                    : Color.Black;
-
-                Color secondaryColor = cssVariables.TryGetValue("--secondary-color", out var secondaryHex)
-                    ? HexToColor(secondaryHex)
-                    : Color.White;
-
-                // Apply colors to the workbook's default style
-                Style defaultStyle = workbook.DefaultStyle;
-                defaultStyle.Font.Color = primaryColor;
-                defaultStyle.ForegroundColor = secondaryColor;
-                defaultStyle.Pattern = BackgroundType.Solid;
-
-                // Create a reusable style for used cells
-                Style cellStyle = workbook.CreateStyle();
-                cellStyle.Font.Color = primaryColor;
-                cellStyle.ForegroundColor = secondaryColor;
-                cellStyle.Pattern = BackgroundType.Solid;
-
-                // Prepare a StyleFlag that applies all style attributes
-                StyleFlag flag = new StyleFlag { All = true };
-
-                // Apply the style to all used cells for a uniform appearance
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    var usedRange = sheet.Cells.MaxDisplayRange;
-                    if (usedRange != null)
-                    {
-                        usedRange.ApplyStyle(cellStyle, flag);
-                    }
-                }
-
-                // ---------- Save the workbook ----------
-                string outputPath = "output.xlsx";
-                try
-                {
-                    workbook.Save(outputPath, SaveFormat.Xlsx);
-                    Console.WriteLine($"HTML converted to Excel with custom theme applied successfully. Output: {outputPath}");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error saving workbook: {ex.Message}");
+                    Console.WriteLine($"Failed to parse color value '{value}' for variable '--{name}': {ex.Message}");
                 }
             }
         }
+        else
+        {
+            Console.WriteLine("No CSS variables block (:root { ... }) found in the HTML.");
+        }
+
+        // Load HTML into a workbook
+        Workbook workbook;
+        try
+        {
+            // HtmlLoadOptions does not have ExportActiveWorksheetOnly; default options are sufficient
+            HtmlLoadOptions loadOptions = new HtmlLoadOptions();
+            workbook = new Workbook(htmlInputPath, loadOptions);
+            Console.WriteLine("HTML successfully loaded into workbook.");
+        }
         catch (Exception ex)
         {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            Console.WriteLine($"Error loading HTML into workbook: {ex.Message}");
+            return;
+        }
+
+        // Apply a custom theme based on extracted CSS variables
+        try
+        {
+            // Map known CSS variable names to theme color slots
+            ApplyThemeColor(workbook, ThemeColorType.Accent1, cssVariables, "primary");
+            ApplyThemeColor(workbook, ThemeColorType.Accent2, cssVariables, "secondary");
+            ApplyThemeColor(workbook, ThemeColorType.Accent3, cssVariables, "tertiary");
+            ApplyThemeColor(workbook, ThemeColorType.Accent4, cssVariables, "quaternary");
+            ApplyThemeColor(workbook, ThemeColorType.Accent5, cssVariables, "quinary");
+            ApplyThemeColor(workbook, ThemeColorType.Accent6, cssVariables, "senary");
+
+            Console.WriteLine("Custom theme applied based on CSS variables.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error applying custom theme: {ex.Message}");
+        }
+
+        // Save the workbook as Excel
+        try
+        {
+            workbook.Save(excelOutputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{excelOutputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error saving workbook: {ex.Message}");
+        }
+    }
+
+    private static void ApplyThemeColor(Workbook workbook, ThemeColorType colorType,
+        Dictionary<string, Color> variables, string cssVarName)
+    {
+        if (variables.TryGetValue(cssVarName, out Color color))
+        {
+            workbook.SetThemeColor(colorType, color);
+            Console.WriteLine($"Applied CSS variable '--{cssVarName}' to theme slot {colorType}.");
+        }
+        else
+        {
+            Console.WriteLine($"CSS variable '--{cssVarName}' not found; leaving theme slot {colorType} unchanged.");
         }
     }
 }

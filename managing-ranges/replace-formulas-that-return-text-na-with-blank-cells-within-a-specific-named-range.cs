@@ -1,71 +1,98 @@
-// Title: How to replace formula results that return "N/A" with blank cells in a named range using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# replace N/A text result with empty cell in a defined name | clear formulas that evaluate to N/A within a specific named range in .NET | set cells to blank when a formula returns N/A using Aspose.Cells workbook | iterate over named range cells and remove N/A values in C# Aspose.Cells | calculate formulas then delete N/A results in Excel file with Aspose.Cells
-// Tags: replace N/A formula result Aspose.Cells | clear formulas in named range C# | blank cell for N/A Aspose.Cells | named range iteration Aspose.Cells | force formula calculation Aspose.Cells
+// Title: How to replace cells that return "N/A" with blanks in a named range using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# replace N/A text with empty cell in a named range | clear formula results that equal N/A in specific Excel range using Aspose.Cells | remove N/A values from a named range programmatically with Aspose.Cells .NET | set cells returning N/A to blank within a workbook using Aspose.Cells C# | iterate over named range and clear N/A values Aspose.Cells example
+// Tags: replace N/A with blank Aspose.Cells | named range cell iteration C# | clear cell formula Aspose.Cells | process Excel named range Aspose.Cells | remove N/A values .NET Excel
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using AsposeRange = Aspose.Cells.Range;
 
-// The example loads an Excel workbook, forces formula calculation, retrieves a defined named range, iterates through its cells, and replaces any formula that evaluates to the text "N/A" with an empty value, then saves the modified workbook.
+// The example loads an Excel workbook, obtains a named range, iterates through each cell in that range, and for any cell whose value is the string "N/A" it clears the formula and sets the cell to an empty string, then saves the modified workbook.
 class ReplaceNAWithBlank
 {
     static void Main()
     {
-        // Paths to the input and output Excel files
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+        const string rangeName = "MyNamedRange";
 
-        // Verify that the input file exists to avoid FileNotFoundException
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.WriteLine($"Input file not found: {inputPath}");
             return;
         }
 
+        Workbook workbook;
         try
         {
             // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            workbook = new Workbook(inputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to load workbook: {ex.Message}");
+            return;
+        }
 
-            // Ensure all formulas are calculated so cell.Value reflects the result
-            workbook.CalculateFormula();
-
-            // Retrieve the named range (replace "MyRange" with your actual range name)
-            // Use the Names collection to get the defined name
-            Name namedRange = workbook.Worksheets.Names["MyRange"];
-
-            if (namedRange != null)
+        // Retrieve the named range
+        AsposeRange namedRange;
+        try
+        {
+            namedRange = workbook.Worksheets.GetRangeByName(rangeName);
+            if (namedRange == null)
             {
-                // Get the actual cell range object from the named range
-                Aspose.Cells.Range range = namedRange.GetRange();
+                Console.WriteLine($"Named range \"{rangeName}\" not found.");
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error retrieving named range: {ex.Message}");
+            return;
+        }
 
-                // Iterate through each cell in the range
-                foreach (Cell cell in range)
+        // Process cells in the named range
+        try
+        {
+            int firstRow = namedRange.FirstRow;
+            int firstColumn = namedRange.FirstColumn;
+            int rowCount = namedRange.RowCount;
+            int columnCount = namedRange.ColumnCount;
+            Worksheet sheet = namedRange.Worksheet;
+
+            for (int i = 0; i < rowCount; i++)
+            {
+                for (int j = 0; j < columnCount; j++)
                 {
-                    // Process only cells that contain a formula
-                    if (cell.IsFormula)
+                    Cell cell = sheet.Cells[firstRow + i, firstColumn + j];
+                    object value = cell.Value;
+
+                    // Replace "N/A" text with a blank cell
+                    if (value != null && value.ToString() == "N/A")
                     {
-                        // After calculation, cell.Value holds the evaluated result
-                        if (cell.Value != null && cell.Value.ToString() == "N/A")
-                        {
-                            // Replace the formula result with a blank cell (clears the formula as well)
-                            cell.PutValue(string.Empty);
-                        }
+                        // Remove formula if present and clear the value
+                        cell.Formula = string.Empty;
+                        cell.PutValue(string.Empty);
                     }
                 }
             }
-            else
-            {
-                Console.WriteLine("Named range 'MyRange' was not found in the workbook.");
-            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error processing cells: {ex.Message}");
+            return;
+        }
 
-            // Save the modified workbook
+        // Save the modified workbook
+        try
+        {
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Failed to save workbook: {ex.Message}");
         }
     }
 }

@@ -1,14 +1,13 @@
-// Title: How to set all chart titles to Arial 12‑point font in an Excel workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that loads an Excel file with Aspose.Cells, iterates over every worksheet and chart, and changes each chart title's font to Arial 12pt. | Create a reusable C# method using Aspose.Cells that updates the font name and size of all chart titles in a given workbook.
-// Common Searches: Aspose.Cells C# change font of chart titles across all worksheets | loop through Excel charts and set title font to Arial 12 using Aspose.Cells | bulk update chart title style in an Excel workbook with Aspose.Cells .NET
-// Tags: Aspose.Cells chart title font formatting | C# bulk update Excel chart titles | iterate worksheets and charts Aspose.Cells | set Arial font for Excel chart titles .NET | workbook chart title styling Aspose
+// Title: How to set every chart title to Arial 12‑pt font in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells change font of all chart titles to Arial 12 | Iterate over charts in a workbook and set title font size with Aspose.Cells | Bulk update Excel chart title style using Aspose.Cells .NET | Programmatically set chart title font name and size in Aspose.Cells | Aspose.Cells loop through worksheets to modify chart title formatting
+// Tags: Aspose.Cells Chart.Title.Font property usage | C# enumerate worksheets and charts | Excel chart title font assignment Aspose | Bulk chart title font modification .NET | Programmatic chart title styling with Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example loads an existing Excel file, walks through each worksheet and its charts, verifies the presence of a title, sets the title font to Arial size 12, and saves the modified workbook.
+// The example loads an existing Excel file, iterates through each worksheet and its charts, and for every chart that has a title it sets the title's font to Arial with a size of 12 points, then saves the workbook to a new file.
 class Program
 {
     static void Main()
@@ -19,38 +18,37 @@ class Program
         // Verify that the input file exists to avoid FileNotFoundException
         if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
+            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
             return;
         }
 
         try
         {
-            // Load the workbook
+            // Load the workbook from the existing file
             Workbook workbook = new Workbook(inputPath);
 
-            // Iterate through all worksheets
+            // Iterate through each worksheet in the workbook
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Iterate through all charts in the current worksheet
+                // Iterate through each chart in the worksheet
                 foreach (Chart chart in sheet.Charts)
                 {
-                    // Ensure the chart has a title object
+                    // If the chart has a title, set its font properties
                     if (chart.Title != null)
                     {
-                        // Set the title font to Arial, size 12
                         chart.Title.Font.Name = "Arial";
                         chart.Title.Font.Size = 12;
                     }
                 }
             }
 
-            // Save the modified workbook
+            // Save the modified workbook to a new file
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Handle any runtime errors gracefully
+            // Handle any unexpected errors gracefully
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

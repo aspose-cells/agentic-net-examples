@@ -1,158 +1,106 @@
-// Title: How to compare threaded comment authors between two Excel workbooks using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to extract threaded comment authors from an Excel workbook with Aspose.Cells | compare comment author lists of two .xlsx files using Aspose.Cells .NET | find cells with different comment authors in two workbooks using Aspose.Cells | Aspose.Cells example for detecting comment author differences across worksheets | threaded comment author comparison between Workbook1.xlsx and Workbook2.xlsx in C#
-// Tags: extract threaded comment authors Aspose.Cells | compare comment author sets .NET | cell-level comment author difference detection | Aspose.Cells workbook comment comparison | C# threaded comment author analysis
+// Title: Compare comment authors between two Excel workbooks using Aspose.Cells in C#
+// Common Searches: Aspose.Cells C# compare comment authors between two .xlsx files | how to get comment author from a cell using Aspose.Cells | C# extract Excel comment author by cell address with Aspose.Cells | detect mismatched comment authors across worksheets using Aspose.Cells | compare workbook comments author metadata programmatically in .NET
+// Tags: Aspose.Cells extract comment author | Aspose.Cells compare workbook comment metadata | C# map Excel comments by cell address | detect comment author differences Aspose.Cells | compare worksheet comment authors .NET
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads two Excel workbooks, iterates each worksheet to collect the authors of threaded comments per cell, stores the data in a dictionary keyed by sheet name and cell address, and then compares the dictionaries to report cells where the set of comment authors differs between the two files.
-class ThreadedCommentComparer
+// The sample loads two Excel workbooks, iterates matching worksheets, builds dictionaries of comment authors keyed by cell address, and prints cells where a comment exists only in one workbook or where the author differs between the workbooks.
+class WorkbookCommentComparer
 {
     static void Main()
     {
-        const string file1 = "Workbook1.xlsx";
-        const string file2 = "Workbook2.xlsx";
-
-        // Verify that the input files exist to avoid FileNotFoundException
-        if (!File.Exists(file1))
-        {
-            Console.WriteLine($"Error: File \"{file1}\" not found.");
-            return;
-        }
-
-        if (!File.Exists(file2))
-        {
-            Console.WriteLine($"Error: File \"{file2}\" not found.");
-            return;
-        }
-
-        Workbook wb1;
-        Workbook wb2;
-
         try
         {
-            // Load the two workbooks to compare
-            wb1 = new Workbook(file1);
-            wb2 = new Workbook(file2);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading workbooks: {ex.Message}");
-            return;
-        }
+            const string file1 = "Workbook1.xlsx";
+            const string file2 = "Workbook2.xlsx";
 
-        Dictionary<CellKey, HashSet<string>> commentsInfo1;
-        Dictionary<CellKey, HashSet<string>> commentsInfo2;
-
-        try
-        {
-            // Extract comment author information from each workbook
-            commentsInfo1 = ExtractComments(wb1);
-            commentsInfo2 = ExtractComments(wb2);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error extracting comments: {ex.Message}");
-            return;
-        }
-
-        // Compare the extracted information and report differences in author attribution
-        Console.WriteLine("Differences in comment authors:");
-        foreach (var key in commentsInfo1.Keys)
-        {
-            if (commentsInfo2.ContainsKey(key))
+            // Verify that the input files exist to avoid FileNotFoundException
+            if (!File.Exists(file1))
             {
-                var authors1 = commentsInfo1[key];
-                var authors2 = commentsInfo2[key];
+                Console.WriteLine($"Error: File \"{file1}\" not found.");
+                return;
+            }
+            if (!File.Exists(file2))
+            {
+                Console.WriteLine($"Error: File \"{file2}\" not found.");
+                return;
+            }
 
-                // Find authors that are present in one workbook but not the other
-                var onlyInFirst = new HashSet<string>(authors1, StringComparer.OrdinalIgnoreCase);
-                onlyInFirst.ExceptWith(authors2);
+            // Load the two workbooks to compare
+            Workbook wb1 = new Workbook(file1);
+            Workbook wb2 = new Workbook(file2);
 
-                var onlyInSecond = new HashSet<string>(authors2, StringComparer.OrdinalIgnoreCase);
-                onlyInSecond.ExceptWith(authors1);
+            // Iterate through each worksheet (by index) present in both workbooks
+            int sheetCount = Math.Min(wb1.Worksheets.Count, wb2.Worksheets.Count);
+            for (int sheetIndex = 0; sheetIndex < sheetCount; sheetIndex++)
+            {
+                Worksheet ws1 = wb1.Worksheets[sheetIndex];
+                Worksheet ws2 = wb2.Worksheets[sheetIndex];
+                string sheetName = ws1.Name;
 
-                if (onlyInFirst.Count > 0 || onlyInSecond.Count > 0)
+                // Build dictionaries of comments keyed by cell address (e.g., "A1")
+                var comments1 = GetCommentsByAddress(ws1);
+                var comments2 = GetCommentsByAddress(ws2);
+
+                // Union of all addresses that have comments in either workbook
+                var allAddresses = new HashSet<string>(comments1.Keys, StringComparer.OrdinalIgnoreCase);
+                allAddresses.UnionWith(comments2.Keys);
+
+                // Compare author attribution for each address
+                foreach (string address in allAddresses)
                 {
-                    Console.WriteLine($"Sheet: {key.SheetName}, Cell: {key.CellName}");
-                    if (onlyInFirst.Count > 0)
-                        Console.WriteLine($"  Authors only in {file1}: {string.Join(", ", onlyInFirst)}");
-                    if (onlyInSecond.Count > 0)
-                        Console.WriteLine($"  Authors only in {file2}: {string.Join(", ", onlyInSecond)}");
+                    comments1.TryGetValue(address, out string author1);
+                    comments2.TryGetValue(address, out string author2);
+
+                    if (author1 == null && author2 != null)
+                    {
+                        Console.WriteLine($"Comment only in Workbook2 at {sheetName}!{address}: Author = \"{author2}\"");
+                    }
+                    else if (author1 != null && author2 == null)
+                    {
+                        Console.WriteLine($"Comment only in Workbook1 at {sheetName}!{address}: Author = \"{author1}\"");
+                    }
+                    else if (!string.Equals(author1, author2, StringComparison.Ordinal))
+                    {
+                        Console.WriteLine($"Author difference at {sheetName}!{address}: Workbook1 Author = \"{author1}\", Workbook2 Author = \"{author2}\"");
+                    }
                 }
             }
         }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+        }
     }
 
-    // Helper method to extract comment authors keyed by sheet and cell address
-    private static Dictionary<CellKey, HashSet<string>> ExtractComments(Workbook workbook)
+    // Helper method to extract regular comments from a worksheet and map them by cell address
+    private static Dictionary<string, string> GetCommentsByAddress(Worksheet worksheet)
     {
-        var result = new Dictionary<CellKey, HashSet<string>>();
-
-        // Iterate through all worksheets
-        foreach (Worksheet sheet in workbook.Worksheets)
+        var dict = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        try
         {
-            // Access the collection of comments for the current worksheet
-            CommentCollection comments = sheet.Comments;
-
-            // Iterate through each comment
+            // Regular comments are stored in the Comments collection of the worksheet
+            CommentCollection comments = worksheet.Comments;
             foreach (Comment comment in comments)
             {
-                // Determine the cell address the comment is attached to
-                int row = comment.Row;       // zero‑based row index
-                int column = comment.Column; // zero‑based column index
-                string cellName = CellsHelper.CellIndexToName(row, column); // e.g., "B5"
+                // Use row/column to build the cell address (e.g., "A1")
+                string address = CellsHelper.CellIndexToName(comment.Row, comment.Column);
+                string author = comment.Author;
 
-                // Create a key that uniquely identifies the comment location
-                var key = new CellKey(sheet.Name, cellName);
-
-                // Ensure the dictionary entry exists
-                if (!result.ContainsKey(key))
+                // If multiple comments exist for the same cell, keep the first encountered author
+                if (!dict.ContainsKey(address))
                 {
-                    result[key] = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                }
-
-                // Add the author of the comment to the set (ignore null/empty authors)
-                if (!string.IsNullOrEmpty(comment.Author))
-                {
-                    result[key].Add(comment.Author);
+                    dict[address] = author;
                 }
             }
         }
-
-        return result;
-    }
-
-    // Simple struct to act as a composite key for sheet name + cell address
-    private struct CellKey : IEquatable<CellKey>
-    {
-        public string SheetName { get; }
-        public string CellName { get; }
-
-        public CellKey(string sheetName, string cellName)
+        catch (Exception ex)
         {
-            SheetName = sheetName;
-            CellName = cellName;
+            Console.WriteLine($"Error while extracting comments: {ex.Message}");
         }
-
-        public bool Equals(CellKey other)
-        {
-            return string.Equals(SheetName, other.SheetName, StringComparison.OrdinalIgnoreCase) &&
-                   string.Equals(CellName, other.CellName, StringComparison.OrdinalIgnoreCase);
-        }
-
-        public override bool Equals(object obj) => obj is CellKey other && Equals(other);
-
-        public override int GetHashCode()
-        {
-            unchecked
-            {
-                int hashSheet = SheetName != null ? StringComparer.OrdinalIgnoreCase.GetHashCode(SheetName) : 0;
-                int hashCell = CellName != null ? StringComparer.OrdinalIgnoreCase.GetHashCode(CellName) : 0;
-                return (hashSheet * 397) ^ hashCell;
-            }
-        }
+        return dict;
     }
 }

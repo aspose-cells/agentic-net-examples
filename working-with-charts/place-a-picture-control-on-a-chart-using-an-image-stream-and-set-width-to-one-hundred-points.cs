@@ -1,7 +1,6 @@
-// Title: Insert a picture from a FileStream into an Excel worksheet and set its width to 100 points using Aspose.Cells for .NET
-// AI Prompts: Read a PNG file into a FileStream, add it as a picture on a worksheet, assign the Width property a value of 100 points, and save the workbook with Aspose.Cells in C#. | Create a column chart, overlay an image loaded from a stream as a picture, adjust the picture's width to 100 points, and export the file using Aspose.Cells for .NET.
-// Common Searches: Aspose.Cells C# add picture from FileStream to worksheet and set width | how to set picture width in points using Aspose.Cells | load PNG into stream and insert into Excel workbook with Aspose.Cells .NET | resize picture inserted via Aspose.Cells C# example | place image over chart in Aspose.Cells worksheet
-// Tags: image stream picture insertion Aspose.Cells | picture width 100 points Aspose.Cells | PNG overlay on worksheet chart Aspose.Cells | worksheet picture sizing Aspose.Cells | Aspose.Cells picture control dimensions
+// Title: Insert a picture control into a column chart from a memory stream and set its width to 100 points using Aspose.Cells for .NET (C#)
+// Common Searches: how to add a picture control to an Excel chart using a byte array with Aspose.Cells in C# | setting picture width in points for a chart picture control in Aspose.Cells | using MemoryStream to insert an image into a column chart with Aspose.Cells .NET | C# code to place a picture over a chart area in an Aspose.Cells workbook | Aspose.Cells example for adding and resizing a chart picture control
+// Tags: picture control from memory stream Aspose.Cells | chart picture width points Aspose.Cells | insert image into column chart C# Aspose.Cells | resize chart picture programmatically Aspose.Cells | worksheet picture placement Aspose.Cells
 
 using System;
 using System.IO;
@@ -9,58 +8,77 @@ using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Drawing;
 
-// // This example creates a workbook, adds a column chart, loads a PNG image via FileStream, inserts it as a picture on the worksheet, sets the picture width to 100 points, and saves the workbook as output.xlsx.
+// The sample loads an image (from a file or a fallback PNG), creates a workbook, adds sample data, builds a column chart, inserts the image as a picture control on the worksheet using a MemoryStream, sets the picture's width to 100 points, and saves the workbook as an Excel file.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Path to an image file that will be used for the picture control.
+            // Replace with a valid image path on your machine or ensure the file exists.
+            string imagePath = "sample.png";
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Add a column chart to the worksheet (position and size are arbitrary)
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-            Chart chart = sheet.Charts[chartIndex];
-
-            // Path to the image file
-            string imagePath = "image.png";
-
-            // Verify that the image file exists before loading
+            // Load image bytes – if the file does not exist we use a minimal 1x1 red PNG.
+            byte[] imageBytes;
             if (File.Exists(imagePath))
             {
-                try
-                {
-                    // Load the image file into a stream
-                    using (FileStream imgStream = new FileStream(imagePath, FileMode.Open, FileAccess.Read))
-                    {
-                        // Add a picture to the worksheet; Add returns the picture index
-                        int pictureIndex = sheet.Pictures.Add(0, 0, 0, 0, imgStream);
-                        Picture picture = sheet.Pictures[pictureIndex];
-
-                        // Set the picture width to 100 points
-                        picture.Width = 100;
-                    }
-                }
-                catch (Exception imgEx)
-                {
-                    Console.WriteLine($"Failed to add picture: {imgEx.Message}");
-                }
+                imageBytes = File.ReadAllBytes(imagePath);
             }
             else
             {
-                Console.WriteLine($"Image file not found: {imagePath}");
+                // Base64‑encoded 1x1 red PNG.
+                const string redPngBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/5+BAQAE/wH+X6ZLAAAAAElFTkSuQmCC";
+                imageBytes = Convert.FromBase64String(redPngBase64);
             }
 
-            // Save the workbook to a file
-            workbook.Save("output.xlsx", SaveFormat.Xlsx);
+            // Create a new workbook and get the first worksheet.
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Add some sample data for the chart.
+            sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["A2"].PutValue("Apple");
+            sheet.Cells["A3"].PutValue("Banana");
+            sheet.Cells["A4"].PutValue("Cherry");
+
+            sheet.Cells["B1"].PutValue("Value");
+            sheet.Cells["B2"].PutValue(30);
+            sheet.Cells["B3"].PutValue(45);
+            sheet.Cells["B4"].PutValue(25);
+
+            // Add a column chart.
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
+            Chart chart = sheet.Charts[chartIndex];
+            chart.NSeries.Add("B2:B4", true);
+            chart.NSeries.CategoryData = "A2:A4";
+
+            // Add a picture to the worksheet (as a picture control) using an image stream.
+            // Position it roughly over the chart area.
+            int pictureIndex;
+            try
+            {
+                pictureIndex = sheet.Pictures.Add(5, 0, new MemoryStream(imageBytes));
+            }
+            catch (Exception picEx)
+            {
+                Console.WriteLine($"Failed to add picture: {picEx.Message}");
+                return;
+            }
+
+            Picture picture = sheet.Pictures[pictureIndex];
+            picture.Width = 100; // Set width to 100 points.
+
+            // Save the workbook.
+            string outputPath = "ChartWithPictureControl.xlsx";
+            workbook.Save(outputPath);
+
+            Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
+            Console.WriteLine("Picture control added (as a worksheet picture) with width set to 100 points.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

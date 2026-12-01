@@ -1,101 +1,113 @@
-// Title: Generate a tab‑separated audit log of each non‑empty cell’s address, type, and value while iterating worksheets with Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that opens an Excel workbook with Aspose.Cells, iterates over each worksheet’s populated area, and records every non‑empty cell’s address, data type, and value into a tab‑separated text file. | Enhance the enumeration to prepend the worksheet name to each logged line and format any DateTime values using ISO‑8601 before writing them. | Add comprehensive exception handling that captures errors occurring during cell processing and appends the details to a separate error‑log file while allowing the audit to continue.
-// Common Searches: how to export cell address, type and value from Excel using Aspose.Cells C# | Aspose.Cells iterate used range and write audit report to txt file | skip empty cells when creating Excel audit report with Aspose.Cells .NET | log worksheet name and cell metadata to tab separated file using Aspose.Cells | C# Aspose.Cells create audit trail of workbook contents
-// Tags: Aspose.Cells enumerate used range | write cell metadata to tab delimited file | audit non empty Excel cells C# | skip null cells Aspose.Cells | worksheet level cell address logging
+// Title: Generate a tab‑delimited audit log of cell addresses, data types, and values while iterating worksheets with Aspose.Cells for .NET
+// Common Searches: aspnet c# write cell address datatype and value to txt using Aspose.Cells | enumerate used range of an Excel worksheet and export cell details with Aspose.Cells .NET | audit Excel workbook cells and create log file when workbook is password protected Aspose.Cells | how to skip null cells and log only populated cells with Aspose.Cells in C# | save cell audit information to a text file from multiple worksheets using Aspose.Cells
+// Tags: generate cell audit file with Aspose.Cells | C# iterate worksheets and log cell metadata | Aspose.Cells open encrypted workbook | skip null cells during Aspose.Cells enumeration | tab delimited cell log Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
 
-// The program loads an Excel workbook with Aspose.Cells, determines the populated range of each worksheet, iterates through all non‑empty cells, and writes each cell's address, data type, and stringified value to a tab‑separated audit.txt file, creating the output directory if necessary and handling missing files gracefully.
-class Program
+namespace AsposeCellsAudit
 {
-    static void Main()
+    // Loads an Excel workbook (prompting for a password if required), iterates each worksheet's used range, skips null cells, and writes the cell address, data type, and value as a tab‑delimited line to a text file, creating a comprehensive audit log.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Path to the workbook to be audited
-            string workbookPath = "input.xlsx";
+            // Path to the Excel file to be audited
+            string excelPath = "input.xlsx";
 
-            // Verify that the input workbook exists
-            if (!File.Exists(workbookPath))
+            // Path to the output text file where audit information will be written
+            string logPath = "CellAuditLog.txt";
+
+            // Verify that the input file exists
+            if (!File.Exists(excelPath))
             {
-                Console.WriteLine($"Input file not found: {Path.GetFullPath(workbookPath)}");
+                Console.WriteLine($"Input file not found: {excelPath}");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(workbookPath);
+            Workbook workbook = null;
 
-            // Path for the audit log file
-            string logPath = "audit.txt";
-
-            // Ensure the directory for the log file exists
-            string? logDir = Path.GetDirectoryName(Path.GetFullPath(logPath));
-            if (!string.IsNullOrEmpty(logDir) && !Directory.Exists(logDir))
+            try
             {
-                Directory.CreateDirectory(logDir);
+                // Try to load the workbook without a password
+                workbook = new Workbook(excelPath);
             }
-
-            // Open a StreamWriter to write the audit information
-            using (StreamWriter writer = new StreamWriter(logPath, false))
+            catch (CellsException ex) when (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                // Iterate through each worksheet in the workbook
-                foreach (Worksheet sheet in workbook.Worksheets)
+                // Workbook is password protected; prompt for password and reload
+                Console.WriteLine("The workbook is password protected.");
+                Console.Write("Enter password: ");
+                string password = Console.ReadLine() ?? string.Empty;
+
+                if (string.IsNullOrEmpty(password))
                 {
-                    writer.WriteLine($"Worksheet: {sheet.Name}");
+                    Console.WriteLine("No password entered. Cannot open the workbook.");
+                    return;
+                }
 
-                    // Determine the used range to limit enumeration to populated cells
-                    AsposeRange? usedRange = sheet.Cells.MaxDisplayRange;
-
-                    // If the sheet is empty, skip to next worksheet
-                    if (usedRange == null)
-                    {
-                        writer.WriteLine(); // Separate worksheets with a blank line
-                        continue;
-                    }
-
-                    // Calculate start and end indices from the Range object
-                    int startRow = usedRange.FirstRow;
-                    int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
-                    int startCol = usedRange.FirstColumn;
-                    int endCol = usedRange.FirstColumn + usedRange.ColumnCount - 1;
-
-                    // Loop through rows and columns within the used range
-                    for (int row = startRow; row <= endRow; row++)
-                    {
-                        for (int col = startCol; col <= endCol; col++)
-                        {
-                            Cell cell = sheet.Cells[row, col];
-
-                            // Skip cells that have no value
-                            if (cell.Type == CellValueType.IsNull)
-                                continue;
-
-                            // Cell address (e.g., A1)
-                            string address = cell.Name;
-
-                            // Data type of the cell
-                            string dataType = cell.Type.ToString();
-
-                            // Cell value as string (handle nulls)
-                            string value = cell.Value?.ToString() ?? string.Empty;
-
-                            // Write the audit entry: address, data type, value
-                            writer.WriteLine($"{address}\t{dataType}\t{value}");
-                        }
-                    }
-
-                    writer.WriteLine(); // Separate worksheets with a blank line
+                try
+                {
+                    var loadOptions = new LoadOptions(LoadFormat.Xlsx) { Password = password };
+                    workbook = new Workbook(excelPath, loadOptions);
+                }
+                catch (Exception loadEx)
+                {
+                    Console.WriteLine($"Failed to load workbook with provided password: {loadEx.Message}");
+                    return;
                 }
             }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error loading workbook: {ex.Message}");
+                return;
+            }
 
-            Console.WriteLine($"Audit log created at: {Path.GetFullPath(logPath)}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // Prepare a StreamWriter for logging
+                using (StreamWriter writer = new StreamWriter(logPath, false))
+                {
+                    // Iterate through each worksheet in the workbook
+                    foreach (Worksheet sheet in workbook.Worksheets)
+                    {
+                        writer.WriteLine($"Worksheet: {sheet.Name}");
+                        writer.WriteLine("Address\tDataType\tValue");
+
+                        // Determine the used range to avoid iterating over the entire sheet
+                        int maxRow = sheet.Cells.MaxDataRow;
+                        int maxCol = sheet.Cells.MaxDataColumn;
+
+                        // Enumerate cells within the used range
+                        for (int row = 0; row <= maxRow; row++)
+                        {
+                            for (int col = 0; col <= maxCol; col++)
+                            {
+                                Cell cell = sheet.Cells[row, col];
+
+                                // Skip cells that have never been used (type is Null)
+                                if (cell.Type == CellValueType.IsNull)
+                                    continue;
+
+                                string address = cell.Name;                     // e.g., "A1"
+                                string dataType = cell.Type.ToString();         // e.g., "IsNumeric"
+                                string value = cell.Value?.ToString() ?? string.Empty;
+
+                                writer.WriteLine($"{address}\t{dataType}\t{value}");
+                            }
+                        }
+
+                        // Add a blank line after each worksheet for readability
+                        writer.WriteLine();
+                    }
+                }
+
+                Console.WriteLine($"Cell audit completed. Log saved to: {logPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error during audit processing: {ex.Message}");
+            }
         }
     }
 }

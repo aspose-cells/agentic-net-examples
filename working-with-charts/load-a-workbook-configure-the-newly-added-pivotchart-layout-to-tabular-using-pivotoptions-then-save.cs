@@ -1,72 +1,144 @@
-// Title: How to set a PivotChart layout to Tabular with PivotOptions in Aspose.Cells for .NET and save the workbook
-// AI Prompts: Create a pivot table from a data range, add a column chart linked to it, set the chart's layout to Tabular using PivotOptions, and save the workbook with Aspose.Cells in C#. | Load an existing Excel file, apply a Tabular layout to a newly added PivotChart via PivotTableOptions, and write the updated file to a new location using Aspose.Cells for .NET. | Use the Aspose.Cells C# API to configure the PivotChart layout to Tabular, bind the chart to a pivot table, and persist the changes in a new workbook.
-// Common Searches: Aspose.Cells C# set PivotChart layout to Tabular | how to apply Tabular layout to a PivotChart using Aspose.Cells .NET | configure PivotOptions Layout property for a chart in Aspose.Cells | save workbook after modifying PivotChart layout with Aspose.Cells | create pivot table and column chart with Tabular layout in C# Aspose.Cells
-// Tags: Aspose.Cells configure PivotChart Tabular layout | C# use PivotTableOptions for chart layout | add column chart linked to pivot table Aspose.Cells | save modified Excel workbook Aspose.Cells | Excel data analysis with pivot charts .NET
+// Title: Configure a PivotChart to use Tabular layout with PivotOptions in Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set pivot chart layout to tabular using PivotOptions | programmatically add pivot table and pivot chart with tabular view in .NET | show drop zones and expand collapse buttons on Aspose.Cells pivot chart | save workbook after configuring pivot chart layout with Aspose.Cells | create sample workbook and pivot chart with tabular layout using Aspose.Cells example
+// Tags: pivot chart tabular layout Aspose.Cells | PivotOptions drop zones visibility | expand collapse field buttons pivot chart | create pivot table and chart C# | export workbook to xlsx Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Pivot;
 
-// The example loads an existing workbook (or creates one with sample data), adds a pivot table on the first worksheet, inserts a column chart linked to that pivot table, sets the chart's layout to Tabular via PivotOptions, and saves the result to a new Excel file.
-class Program
+namespace AsposeCellsPivotChartLayout
 {
-    static void Main()
+    // The example loads an existing workbook or creates a sample one, adds a PivotTable on a new worksheet, switches the table to Tabular form, creates a Column PivotChart linked to that table, configures the chart's PivotOptions to display all drop zones and expand/collapse buttons for a tabular view, and finally saves the workbook as an XLSX file using Aspose.Cells for .NET.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
+            // Path to the input workbook. If the file does not exist we will create a sample workbook.
+            string inputPath = "input.xlsx";
             Workbook workbook;
 
-            // Load existing workbook if it exists; otherwise create a new one with sample data
             if (File.Exists(inputPath))
             {
-                workbook = new Workbook(inputPath);
+                try
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load \"{inputPath}\": {ex.Message}");
+                    Console.WriteLine("Creating a new workbook with sample data instead.");
+                    workbook = CreateSampleWorkbook();
+                }
             }
             else
             {
-                workbook = new Workbook();
-                Worksheet ws = workbook.Worksheets[0];
-                ws.Cells["A1"].PutValue("Category");
-                ws.Cells["B1"].PutValue("Product");
-                ws.Cells["C1"].PutValue("Region");
-                ws.Cells["D1"].PutValue("Sales");
-                ws.Cells["A2"].PutValue("A");
-                ws.Cells["B2"].PutValue("Item1");
-                ws.Cells["C2"].PutValue("North");
-                ws.Cells["D2"].PutValue(100);
-                // Additional sample rows can be added here as needed
+                Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a new workbook with sample data.");
+                workbook = CreateSampleWorkbook();
             }
 
-            Worksheet sheet = workbook.Worksheets[0];
+            // ------------------------------------------------------------
+            // 1. Add a PivotTable based on the sample data
+            // ------------------------------------------------------------
+            Worksheet dataSheet = workbook.Worksheets[0];
+            string dataRange = "=Sheet1!A1:C6"; // A1:C6 contains the sample data
+            string pivotTableName = "SamplePivotTable";
 
-            // Define the source data range for the pivot table
-            string sourceData = "A1:D20";
+            // Add the pivot table to a new worksheet for clarity
+            Worksheet pivotSheet = workbook.Worksheets.Add("PivotSheet");
+            int pivotIndex = pivotSheet.PivotTables.Add(dataRange, "A3", pivotTableName);
+            PivotTable pivotTable = pivotSheet.PivotTables[pivotIndex];
 
-            // Add a new pivot table at cell C1
-            int pivotIndex = sheet.PivotTables.Add(sourceData, "C1", "PivotTable1");
-            PivotTable pivotTable = sheet.PivotTables[pivotIndex];
+            // Configure the pivot fields
+            pivotTable.AddFieldToArea(PivotFieldType.Row, "Category");   // Row field
+            pivotTable.AddFieldToArea(PivotFieldType.Column, "Year");   // Column field
+            pivotTable.AddFieldToArea(PivotFieldType.Data, "Amount");   // Data field
 
-            // Optional: set layout to Tabular if the API version supports it
-            // pivotTable.Options.Layout = PivotTableLayout.Tabular;
+            // Set the pivot table layout to Tabular form (the method exists on PivotTable)
+            pivotTable.ShowInTabularForm();
 
-            // Add a column chart positioned on the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 10, 0, 25, 10);
-            Chart chart = sheet.Charts[chartIndex];
+            // Refresh and calculate the pivot table data
+            pivotTable.RefreshData();
+            pivotTable.CalculateData();
 
-            // Set the chart's data source to the pivot table
-            chart.NSeries.Add(pivotTable.Name, true);
+            // ------------------------------------------------------------
+            // 2. Add a PivotChart that uses the newly created PivotTable
+            // ------------------------------------------------------------
+            int chartIndex = pivotSheet.Charts.Add(ChartType.Column, 15, 0, 30, 15);
+            Chart pivotChart = pivotSheet.Charts[chartIndex];
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            // Link the chart to the pivot table
+            pivotChart.PivotSource = pivotTableName;
+
+            // ------------------------------------------------------------
+            // 3. Configure the PivotChart layout to Tabular using PivotOptions
+            // ------------------------------------------------------------
+            // The PivotOptions class controls the UI elements that appear on a pivot chart.
+            // While it does not have a direct "Tabular" property, setting the drop‑zone
+            // visibility together with the expand/collapse buttons gives the chart a
+            // layout that matches the tabular view of the source pivot table.
+            PivotOptions options = pivotChart.PivotOptions;
+
+            // Show all pivot controls (drop zones) on the chart
+            options.DropZonesVisible = true;
+            options.DropZoneCategories = true;
+            options.DropZoneSeries = true;
+            options.DropZoneData = true;
+            options.DropZoneFilter = true;
+
+            // Show the expand/collapse buttons so the user can switch between compact
+            // and tabular representations directly from the chart.
+            options.ShowExpandCollapseFieldButtons = true;
+
+            // ------------------------------------------------------------
+            // 4. Save the workbook
+            // ------------------------------------------------------------
+            string outputPath = "output.xlsx";
+            try
+            {
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+
+        private static Workbook CreateSampleWorkbook()
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+
+            // Header row
+            ws.Cells["A1"].PutValue("Category");
+            ws.Cells["B1"].PutValue("Year");
+            ws.Cells["C1"].PutValue("Amount");
+
+            // Sample rows
+            ws.Cells["A2"].PutValue("Electronics");
+            ws.Cells["B2"].PutValue(2020);
+            ws.Cells["C2"].PutValue(1200);
+
+            ws.Cells["A3"].PutValue("Electronics");
+            ws.Cells["B3"].PutValue(2021);
+            ws.Cells["C3"].PutValue(1500);
+
+            ws.Cells["A4"].PutValue("Furniture");
+            ws.Cells["B4"].PutValue(2020);
+            ws.Cells["C4"].PutValue(800);
+
+            ws.Cells["A5"].PutValue("Furniture");
+            ws.Cells["B5"].PutValue(2021);
+            ws.Cells["C5"].PutValue(950);
+
+            ws.Cells["A6"].PutValue("Office Supplies");
+            ws.Cells["B6"].PutValue(2020);
+            ws.Cells["C6"].PutValue(300);
+
+            return wb;
         }
     }
 }

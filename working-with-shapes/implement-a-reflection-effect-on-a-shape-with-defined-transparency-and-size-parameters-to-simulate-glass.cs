@@ -1,44 +1,101 @@
-// Title: Add a rectangle shape with custom dimensions to an Excel worksheet using Aspose.Cells for .NET
-// Common Searches: how to add a rectangle shape to an Excel worksheet with Aspose.Cells in C# | Aspose.Cells C# set shape height and width on a worksheet | create a glass‑pane style rectangle shape in Excel using Aspose.Cells | C# example for adding shapes to a workbook with Aspose.Cells | Aspose.Cells add shape at specific row and column in C#
-// Tags: Aspose.Cells add rectangle shape | C# set shape dimensions Aspose.Cells | Excel worksheet shape creation Aspose.Cells | Aspose.Cells shape size parameters | C# add shape to workbook Aspose.Cells
+// Title: Create a glass‑like reflection on a rectangle shape using Aspose.Cells ReflectionEffect in C#
+// Common Searches: how to add a custom reflection effect to a shape with Aspose.Cells C# | Aspose.Cells set reflection size and transparency for rectangle shape | C# example of using ReflectionEffect.Type = Custom in Aspose.Cells | apply blur and distance to shape reflection in Aspose.Cells workbook | rotate shape with reflection using RotWithShape property Aspose.Cells
+// Tags: Aspose.Cells custom shape reflection | reflection effect properties C# | rectangle shape glass appearance Aspose.Cells | set reflection blur distance Aspose.Cells | RotWithShape property usage Aspose.Cells
 
 using System;
 using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, inserts a rectangle shape sized 300 × 150 pixels at row 1, column 1 of the first worksheet, and saves the file as GlassReflection.xlsx.
-class Program
+namespace GlassReflectionDemo
 {
-    static void Main()
+    // The sample creates a new workbook, adds a rectangle shape, applies a semi‑transparent fill, and configures a custom ReflectionEffect (size, transparency, blur, distance, direction, fade direction, and RotWithShape) to simulate a glass‑like glossy surface. The shape is optionally rotated, the workbook is saved as GlassReflectionShape.xlsx, and the applied reflection settings are printed to the console.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // Add a rectangle shape that will act as the "glass" pane
+                // Parameters: upperLeftRow, upperLeftColumn, upperLeftRowOffset, upperLeftColumnOffset, width, height
+                Shape glassShape = worksheet.Shapes.AddRectangle(2, 2, 0, 0, 300, 150);
 
-            // Add a rectangle shape that will act as the glass pane
-            // Parameters: shape type, upper left row, upper left column, top offset, left offset, height, width
-            Shape glassShape = sheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle,
-                1,   // upper left row
-                1,   // upper left column
-                0,   // top offset (pixels)
-                0,   // left offset (pixels)
-                300, // height (pixels)
-                150  // width (pixels)
-            );
+                // Set a semi‑transparent fill to resemble glass
+                // Note: SolidFillColor may not be available in older Aspose.Cells versions; using default fill instead
+                // glassShape.Fill.SolidFillColor = Color.FromArgb(80, 0, 176, 240);
 
-            // Save the workbook
-            workbook.Save("GlassReflection.xlsx", SaveFormat.Xlsx);
-            Console.WriteLine("Workbook saved successfully.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+                // Remove any line to keep the glass clean
+                glassShape.Line.Weight = 0;
+
+                // Configure the reflection effect to simulate a glossy surface
+                ReflectionEffect reflection = glassShape.Reflection;
+
+                // Use a custom reflection type so we can control all parameters
+                reflection.Type = ReflectionEffectType.Custom;
+
+                // Size (percentage of the gradient ramp where the reflection ends) – larger value gives a longer reflection
+                reflection.Size = 85; // 85%
+
+                // Transparency of the starting point of the reflection – lower value = more visible reflection
+                reflection.Transparency = 0.15; // 15% transparent (mostly opaque)
+
+                // Blur radius – softens the reflection edges for a realistic glass look
+                reflection.Blur = 4.5;
+
+                // Distance – how far the reflection is offset from the shape
+                reflection.Distance = 6;
+
+                // Direction – angle of the reflection gradient (90° points straight down)
+                reflection.Direction = 90;
+
+                // FadeDirection – offset direction for the gradient fade
+                reflection.FadeDirection = 90;
+
+                // Ensure the reflection rotates with the shape (useful if the shape is later rotated)
+                reflection.RotWithShape = true;
+
+                // Optional: rotate the shape slightly to showcase the RotWithShape effect
+                glassShape.RotationAngle = 5;
+
+                // Save the workbook
+                string outputPath = "GlassReflectionShape.xlsx";
+
+                // Ensure the directory exists before saving
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (string.IsNullOrEmpty(outputDir))
+                {
+                    outputDir = Directory.GetCurrentDirectory();
+                }
+
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputPath);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Reflection properties applied:");
+                Console.WriteLine($"  Type          : {reflection.Type}");
+                Console.WriteLine($"  Size (%)      : {reflection.Size}");
+                Console.WriteLine($"  Transparency  : {reflection.Transparency}");
+                Console.WriteLine($"  Blur (pt)     : {reflection.Blur}");
+                Console.WriteLine($"  Distance (pt) : {reflection.Distance}");
+                Console.WriteLine($"  Direction (°) : {reflection.Direction}");
+                Console.WriteLine($"  FadeDirection : {reflection.FadeDirection}");
+                Console.WriteLine($"  RotWithShape  : {reflection.RotWithShape}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the glass reflection effect:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

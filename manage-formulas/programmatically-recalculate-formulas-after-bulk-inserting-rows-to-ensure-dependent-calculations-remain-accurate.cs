@@ -1,73 +1,33 @@
-// Title: Recalculate workbook formulas after inserting multiple rows with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# recalculate all formulas after inserting rows | How to refresh Excel calculations after bulk row insertion using Aspose.Cells | Calculate dependent formulas in a workbook after adding multiple rows in .NET | InsertRows method formula update Aspose.Cells example
-// Tags: Worksheet.InsertRows Aspose.Cells | Workbook.CalculateFormula .NET | bulk row insertion Excel Aspose.Cells | refresh dependent formulas after row insert | C# update Excel calculations Aspose.Cells
+// Title: Recalculate all workbook formulas after bulk inserting rows with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# recalculate formulas after inserting multiple rows | bulk row insertion update dependent formulas Aspose.Cells .NET | programmatically refresh Excel formulas after row shift using Aspose.Cells | calculate workbook formulas after InsertRows method in C# | how to keep formulas accurate after adding rows with Aspose.Cells
+// Tags: Aspose.Cells InsertRows method formula recalculation | C# recalculate workbook formulas Aspose.Cells | bulk row insertion Excel formulas update | CalculateFormula after row shift Aspose.Cells | Excel workbook formula refresh .NET
 
-using System;
-using System.IO;
 using Aspose.Cells;
+using System;
 
-// The sample loads an existing Excel file (or creates a new workbook if missing or password‑protected), inserts ten rows starting at row index 5 on the first worksheet, calls Workbook.CalculateFormula() to refresh all dependent formulas, and saves the updated workbook to output.xlsx.
+// Loads an existing Excel workbook, inserts a block of rows at a specified index using Aspose.Cells, invokes CalculateFormula to refresh all dependent calculations, and saves the updated file.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        // Load an existing workbook (replace with your actual file path)
+        Workbook workbook = new Workbook("input.xlsx");
 
-        Workbook workbook = null;
+        // Access the first worksheet (you can select any worksheet as needed)
+        Worksheet sheet = workbook.Worksheets[0];
 
-        // Load existing workbook if it exists; otherwise create a new one
-        if (File.Exists(inputPath))
-        {
-            try
-            {
-                workbook = new Workbook(inputPath);
-            }
-            catch (CellsException ex) when (ex.Message.Contains("password"))
-            {
-                // Workbook is password‑protected; cannot open without password.
-                // Fallback to a new workbook.
-                Console.WriteLine("The input workbook is password protected. A new workbook will be created.");
-                workbook = new Workbook();
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error loading workbook: {ex.Message}");
-                return;
-            }
-        }
-        else
-        {
-            workbook = new Workbook(); // creates a default workbook with one worksheet
-        }
+        // Define where to insert rows and how many rows to insert
+        int startRow = 5;      // zero‑based index; inserts before row 6 in Excel UI
+        int rowsToInsert = 10; // number of rows to insert
 
-        try
-        {
-            // Get the first worksheet (adjust index as needed)
-            Worksheet worksheet = workbook.Worksheets[0];
+        // Bulk insert rows
+        sheet.Cells.InsertRows(startRow, rowsToInsert);
 
-            // Insert 10 rows starting at row index 5 (zero‑based, i.e., after row 5)
-            int startRow = 5;
-            int rowsToInsert = 10;
-            worksheet.Cells.InsertRows(startRow, rowsToInsert);
+        // After inserting rows, recalculate all formulas in the workbook
+        // This ensures that any formulas depending on the shifted cells are updated.
+        workbook.CalculateFormula();
 
-            // Recalculate all formulas to reflect the inserted rows
-            workbook.CalculateFormula();
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the updated workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Runtime error: {ex.Message}");
-        }
+        // Save the modified workbook (replace with your desired output path)
+        workbook.Save("output.xlsx");
     }
 }

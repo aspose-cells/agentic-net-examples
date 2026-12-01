@@ -1,72 +1,69 @@
-// Title: Remove all table formatting by setting TableToRangeOptions.LastRow = 0 during table-to-range conversion in Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that loads an Excel workbook, retrieves a ListObject, creates a TableToRangeOptions object with LastRow = 0, and calls ConvertToRange(options) to strip all table styles using Aspose.Cells. | Show how to configure TableToRangeOptions to disable formatting when converting an Excel table to a regular range in a .NET application with Aspose.Cells.
-// Common Searches: Aspose.Cells C# convert Excel table to range without preserving style | How to set TableToRangeOptions.LastRow to zero to remove table formatting | Strip table formatting during ListObject to range conversion Aspose.Cells | Convert ListObject to regular range and clear styles using Aspose.Cells .NET
-// Tags: TableToRangeOptions LastRow zero | remove Excel table formatting Aspose.Cells | convert ListObject to range without style | Aspose.Cells table to range conversion options | C# Aspose.Cells strip table styles
+// Title: How to strip all table formatting by setting TableToRangeOptions.LastRow to 0 when converting an Excel table to a range using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# convert Excel table to range without keeping any formatting | set TableToRangeOptions.LastRow to zero to remove table styles in Aspose.Cells | remove table formatting during ListObject to range conversion using Aspose.Cells .NET | C# Aspose.Cells convert ListObject to normal range and discard style | how to disable table style preservation when converting to range with Aspose.Cells
+// Tags: TableToRangeOptions LastRow zero | Aspose.Cells table-to-range conversion | remove table style during conversion C# | convert ListObject to range without preserving style | strip Excel table formatting Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-namespace AsposeCellsExample
+// The example loads an existing workbook, checks for a worksheet and a table, creates a TableToRangeOptions object with LastRow set to 0 to eliminate all table formatting, converts the first ListObject to a regular range using those options, and saves the result to a new file.
+class Program
 {
-    // The example loads a workbook from 'input.xlsx', accesses the first worksheet, finds the table named 'Table1', creates a TableToRangeOptions instance with LastRow set to 0, and calls ConvertToRange(options) to convert the table into a regular range while removing all table formatting. It then saves the modified workbook to 'output.xlsx' and includes basic error handling for missing files and conversion issues.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                string inputPath = "input.xlsx";
-                string outputPath = "output.xlsx";
-
-                // Verify that the input file exists before loading
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the workbook
-                var workbook = new Workbook(inputPath);
-
-                // Access the first worksheet
-                var worksheet = workbook.Worksheets[0];
-
-                // Retrieve the table (ListObject) named "Table1"
-                var table = worksheet.ListObjects["Table1"];
-                if (table == null)
-                {
-                    Console.WriteLine("Table 'Table1' not found in the worksheet.");
-                    return;
-                }
-
-                // Convert the table to a regular range (default options)
-                try
-                {
-                    table.ConvertToRange();
-                }
-                catch (Exception convEx)
-                {
-                    Console.WriteLine($"Error during table conversion: {convEx.Message}");
-                    return;
-                }
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                return;
             }
-            catch (Exception ex)
+
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Ensure the workbook contains at least one worksheet
+            if (workbook.Worksheets.Count == 0)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("Error: The workbook does not contain any worksheets.");
+                return;
             }
+
+            // Access the first worksheet (adjust index as needed)
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Verify that the worksheet contains at least one table (ListObject)
+            if (sheet.ListObjects.Count == 0)
+            {
+                Console.WriteLine("Error: No tables (ListObjects) found on the first worksheet.");
+                return;
+            }
+
+            // Assume the first table on the worksheet is the target
+            ListObject table = sheet.ListObjects[0];
+
+            // Create conversion options; setting LastRow to 0 removes all formatting rows during conversion
+            TableToRangeOptions options = new TableToRangeOptions
+            {
+                LastRow = 0
+            };
+
+            // Convert the table to a normal range using the specified options
+            table.ConvertToRange(options);
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            // Catch any unexpected exceptions and display a friendly message
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,144 +1,135 @@
-// Title: Prevent assigning duplicate TabId custom properties to worksheets using Aspose.Cells for .NET
-// AI Prompts: Write a C# method that adds a TabId custom property to a worksheet only after confirming the value does not exist on any other sheet in the workbook with Aspose.Cells. | Refactor the TryAssignTabId method to throw an InvalidOperationException when a duplicate TabId is detected instead of returning a Boolean flag. | Create a utility that scans all worksheets in a workbook and returns a list of the current TabId custom property values.
-// Common Searches: aspnet aspose.cells check for existing TabId before assigning to worksheet | c# ensure unique TabId across all worksheets in an Excel file | how to validate custom property uniqueness in Aspose.Cells workbook | prevent duplicate sheet identifiers when using Aspose.Cells for .NET
-// Tags: worksheet tabid uniqueness Aspose.Cells | custom property duplicate check C# | assign tabid to worksheet Aspose.Cells | sheet identifier duplication guard .NET | validate worksheet custom property uniqueness
+// Title: Prevent duplicate worksheet TabId assignments in Aspose.Cells for .NET (C#)
+// Common Searches: C# code to verify a worksheet TabId is not already used before assigning it with Aspose.Cells | Aspose.Cells how to avoid TabId collision when updating worksheet properties | Check existing TabIds in a workbook using Aspose.Cells before setting a new TabId | Set unique TabId for a specific worksheet in an Excel file with Aspose.Cells .NET | Prevent duplicate TabId error in Aspose.Cells workbook manipulation
+// Tags: worksheet tabid uniqueness validation Aspose.Cells | assign unique tabid to Excel worksheet C# | aspnet cells tabid collision prevention | excel workbook tabid conflict detection Aspose | prevent duplicate worksheet identifiers .NET
 
 using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using Aspose.Cells;
 
-namespace AsposeCellsTabIdManager
+namespace TabIdDuplicatePrevention
 {
-    // The TabIdHelper class loads a workbook, provides TryAssignTabId which gathers existing "TabId" custom properties from all worksheets, rejects duplicates, assigns the new TabId when unique, and includes demo and save methods.
-    public class TabIdHelper
+    // The example defines a SetUniqueTabId method that iterates through all worksheets in a Workbook, skips the target sheet, and returns false if any other sheet already uses the requested TabId; otherwise it assigns the TabId and returns true. The Main routine demonstrates creating a workbook with preset TabIds, saving and reloading it, attempting to set a duplicate TabId (which fails), then setting a unique TabId (which succeeds), and finally saving the modified file.
+    class Program
     {
-        private readonly Workbook _workbook;
-
-        // Load an existing workbook (lifecycle rule: load)
-        public TabIdHelper(string filePath)
+        /// <param name="workbook">The workbook containing the worksheets.</param>
+        /// <param name="targetSheetIndex">Zero‑based index of the worksheet to modify.</param>
+        /// <param name="desiredTabId">The TabId you wish to assign.</param>
+        /// <returns>True if the TabId was set successfully; otherwise false.</returns>
+        static bool SetUniqueTabId(Workbook workbook, int targetSheetIndex, int desiredTabId)
         {
-            if (!File.Exists(filePath))
-                throw new FileNotFoundException($"Input workbook not found: {filePath}");
+            if (workbook == null) throw new ArgumentNullException(nameof(workbook));
+            if (targetSheetIndex < 0 || targetSheetIndex >= workbook.Worksheets.Count)
+                throw new ArgumentOutOfRangeException(nameof(targetSheetIndex), "Invalid worksheet index.");
 
-            try
+            // Scan existing worksheets for the desired TabId
+            foreach (Worksheet ws in workbook.Worksheets)
             {
-                _workbook = new Workbook(filePath);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error loading workbook: {ex.Message}");
-                throw;
-            }
-        }
+                // Skip the worksheet we are about to modify
+                if (ws.Index == targetSheetIndex) continue;
 
-        // Create a new workbook (lifecycle rule: create) - optional helper
-        public TabIdHelper()
-        {
-            _workbook = new Workbook();
-        }
-
-        // Retrieves the TabId stored in a worksheet's custom property "TabId"
-        private string GetTabId(Worksheet sheet)
-        {
-            var prop = sheet.CustomProperties.FirstOrDefault(p => p.Name == "TabId");
-            return prop?.Value?.ToString();
-        }
-
-        // Assigns a TabId to a worksheet after ensuring it is not already used
-        public bool TryAssignTabId(string sheetName, string newTabId)
-        {
-            // Validate input
-            if (string.IsNullOrWhiteSpace(sheetName) || string.IsNullOrWhiteSpace(newTabId))
-                throw new ArgumentException("Sheet name and TabId must be non‑empty.");
-
-            // Find the target worksheet
-            Worksheet targetSheet = _workbook.Worksheets[sheetName];
-            if (targetSheet == null)
-                throw new ArgumentException($"Worksheet '{sheetName}' does not exist.");
-
-            // Collect all existing TabIds (excluding the target sheet itself)
-            var existingIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (Worksheet ws in _workbook.Worksheets)
-            {
-                if (ws == targetSheet) continue; // skip the sheet we are updating
-                string id = GetTabId(ws);
-                if (!string.IsNullOrEmpty(id))
-                    existingIds.Add(id);
+                if (ws.TabId == desiredTabId)
+                {
+                    Console.WriteLine(
+                        $"Cannot assign TabId {desiredTabId} to worksheet \"{workbook.Worksheets[targetSheetIndex].Name}\" because it is already used by worksheet \"{ws.Name}\" (Index {ws.Index}).");
+                    return false;
+                }
             }
 
-            // Check for duplicate
-            if (existingIds.Contains(newTabId))
-                return false; // Duplicate found – do not assign
-
-            // No duplicate – assign the TabId (store as a custom property)
-            var existingProp = targetSheet.CustomProperties.FirstOrDefault(p => p.Name == "TabId");
-            if (existingProp != null)
-                existingProp.Value = newTabId;
-            else
-                targetSheet.CustomProperties.Add("TabId", newTabId);
-
+            // No conflict found – assign the TabId
+            workbook.Worksheets[targetSheetIndex].TabId = desiredTabId;
+            Console.WriteLine(
+                $"TabId {desiredTabId} successfully assigned to worksheet \"{workbook.Worksheets[targetSheetIndex].Name}\".");
             return true;
         }
 
-        // Example method to demonstrate usage
-        public void Demo()
-        {
-            try
-            {
-                // Attempt to set TabId for "Sheet1"
-                bool success = TryAssignTabId("Sheet1", "TAB_001");
-                Console.WriteLine(success
-                    ? "TabId assigned successfully."
-                    : "Duplicate TabId detected – assignment aborted.");
-
-                // Attempt to set a duplicate TabId for another sheet
-                success = TryAssignTabId("Sheet2", "TAB_001");
-                Console.WriteLine(success
-                    ? "TabId assigned successfully."
-                    : "Duplicate TabId detected – assignment aborted.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Demo error: {ex.Message}");
-            }
-        }
-
-        // Save the workbook (lifecycle rule: save)
-        public void Save(string outputPath)
-        {
-            try
-            {
-                _workbook.Save(outputPath);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error saving workbook: {ex.Message}");
-                throw;
-            }
-        }
-    }
-
-    // Sample program entry point
-    class Program
-    {
         static void Main(string[] args)
         {
             try
             {
-                // Load an existing workbook
-                var helper = new TabIdHelper("InputWorkbook.xlsx");
+                // Path to a temporary workbook file (will be created in the current directory)
+                const string workbookPath = "DemoWorkbook.xlsx";
 
-                // Run demo to show duplicate checking
-                helper.Demo();
+                // ------------------------------------------------------------
+                // 1. Create a sample workbook with three worksheets and preset TabIds
+                // ------------------------------------------------------------
+                Workbook wb = new Workbook();
 
-                // Save changes
-                helper.Save("OutputWorkbook.xlsx");
+                // Rename the default worksheet and add two more
+                wb.Worksheets[0].Name = "Summary";
+                wb.Worksheets.Add("Data");
+                wb.Worksheets.Add("Report");
+
+                // Assign explicit TabIds for demonstration purposes
+                wb.Worksheets[0].TabId = 101; // Summary
+                wb.Worksheets[1].TabId = 102; // Data
+                wb.Worksheets[2].TabId = 103; // Report
+
+                // Save the workbook so we can reload it later (demonstrates persistence)
+                wb.Save(workbookPath);
+                Console.WriteLine($"Created workbook \"{workbookPath}\" with initial TabIds:");
+                foreach (Worksheet ws in wb.Worksheets)
+                {
+                    Console.WriteLine($"  Sheet \"{ws.Name}\" (Index {ws.Index}) – TabId: {ws.TabId}");
+                }
+
+                // ------------------------------------------------------------
+                // 2. Reload the workbook to simulate a real‑world scenario
+                // ------------------------------------------------------------
+                Workbook loadedWb;
+                if (File.Exists(workbookPath))
+                {
+                    loadedWb = new Workbook(workbookPath);
+                }
+                else
+                {
+                    Console.WriteLine($"File \"{workbookPath}\" not found. Creating a new workbook.");
+                    loadedWb = new Workbook();
+                }
+
+                Console.WriteLine("\nReloaded workbook. Current TabIds:");
+                foreach (Worksheet ws in loadedWb.Worksheets)
+                {
+                    Console.WriteLine($"  Sheet \"{ws.Name}\" (Index {ws.Index}) – TabId: {ws.TabId}");
+                }
+
+                // ------------------------------------------------------------
+                // 3. Attempt to set a duplicate TabId on the second worksheet ("Data")
+                // ------------------------------------------------------------
+                int targetIndex = 1; // "Data" worksheet
+                int duplicateTabId = 101; // Already used by "Summary"
+
+                Console.WriteLine(
+                    $"\nAttempting to assign duplicate TabId {duplicateTabId} to worksheet \"{loadedWb.Worksheets[targetIndex].Name}\"...");
+                bool success = SetUniqueTabId(loadedWb, targetIndex, duplicateTabId);
+                Console.WriteLine($"Result: {(success ? "Success" : "Failed")}");
+
+                // ------------------------------------------------------------
+                // 4. Attempt to assign a unique TabId on the same worksheet
+                // ------------------------------------------------------------
+                int uniqueTabId = 110;
+                Console.WriteLine(
+                    $"\nAttempting to assign unique TabId {uniqueTabId} to worksheet \"{loadedWb.Worksheets[targetIndex].Name}\"...");
+                success = SetUniqueTabId(loadedWb, targetIndex, uniqueTabId);
+                Console.WriteLine($"Result: {(success ? "Success" : "Failed")}");
+
+                // ------------------------------------------------------------
+                // 5. Save the modified workbook and display final TabIds
+                // ------------------------------------------------------------
+                const string modifiedPath = "DemoWorkbook_Modified.xlsx";
+                loadedWb.Save(modifiedPath);
+                Console.WriteLine($"\nModified workbook saved as \"{modifiedPath}\". Final TabIds:");
+                foreach (Worksheet ws in loadedWb.Worksheets)
+                {
+                    Console.WriteLine($"  Sheet \"{ws.Name}\" (Index {ws.Index}) – TabId: {ws.TabId}");
+                }
+
+                // Clean up (optional): delete temporary files if you do not need them
+                // File.Delete(workbookPath);
+                // File.Delete(modifiedPath);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Unhandled exception: {ex.Message}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
     }

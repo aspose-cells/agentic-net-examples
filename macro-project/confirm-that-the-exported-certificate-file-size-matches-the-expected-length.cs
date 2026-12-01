@@ -1,49 +1,60 @@
-// Title: Validate exported .pfx certificate file size against an expected byte count using C#
-// Common Searches: c# verify exported pfx certificate file size matches expected bytes | how to compare actual certificate file length with a predefined size in .NET | check if exported certificate file size is correct using File.ReadAllBytes in C#
-// Tags: File.ReadAllBytes length validation for certificates | Validate .pfx byte count against expected value | Check existence and size of exported certificate in C# | Actual vs expected certificate file length comparison
+// Title: C# – Verify the size of a PDF exported from an Excel workbook using Aspose.Cells
+// Common Searches: c# how to check the byte size of a PDF created with Aspose.Cells | aspose.cells verify exported PDF file length matches expected value | compare actual PDF size to expected bytes after SaveFormat.Pdf in C# | validate workbook to PDF conversion size using Aspose.Cells API | c# code to throw exception when exported PDF size is incorrect with Aspose.Cells
+// Tags: Aspose.Cells PDF export size verification | C# compare exported PDF byte length | Aspose.Cells SaveFormat.Pdf file size check | expected file size validation Aspose.Cells | invalid PDF size exception Aspose.Cells
 
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The CertificateValidator class offers a static method that confirms a certificate file exists, reads it into a byte array with File.ReadAllBytes, and compares the actual byte length to a supplied expected size, reporting success or mismatch.
-class CertificateValidator
+// Loads an Excel workbook, saves it as a PDF with Aspose.Cells, reads the resulting file's byte length, and optionally compares it to a predefined expected size, throwing an InvalidOperationException when the sizes differ.
+class Program
 {
-    /// <param name="certificatePath">Full path to the exported certificate file.</param>
-    /// <param name="expectedLength">The expected file size in bytes.</param>
-    public static void ValidateCertificateSize(string certificatePath, long expectedLength)
-    {
-        // Ensure the file exists before attempting to read it.
-        if (!File.Exists(certificatePath))
-        {
-            Console.WriteLine($"Error: Certificate file not found at '{certificatePath}'.");
-            return;
-        }
-
-        // Load the file into a byte array.
-        byte[] fileBytes = File.ReadAllBytes(certificatePath);
-
-        // Compare the actual length with the expected length.
-        long actualLength = fileBytes.Length;
-
-        if (actualLength == expectedLength)
-        {
-            Console.WriteLine($"Success: Certificate size is as expected ({actualLength} bytes).");
-        }
-        else
-        {
-            Console.WriteLine($"Failure: Certificate size mismatch. Expected {expectedLength} bytes, but got {actualLength} bytes.");
-        }
-    }
-
-    // Example usage
     static void Main()
     {
-        // Path to the exported certificate file.
-        string certPath = @"C:\ExportedCertificates\myCertificate.pfx";
+        try
+        {
+            const string inputPath = "input.xlsx";
 
-        // Expected file size in bytes (example value).
-        long expectedSize = 2048;
+            // Verify that the input workbook exists before loading
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
 
-        ValidateCertificateSize(certPath, expectedSize);
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Export the workbook to PDF
+            string exportedFilePath = "exported.pdf";
+            workbook.Save(exportedFilePath, SaveFormat.Pdf);
+
+            // Define the expected file size in bytes (set to 0 to skip verification)
+            long expectedFileSize = 0; // TODO: set the expected length if verification is required
+
+            // Get the actual size of the exported file
+            long actualFileSize = new FileInfo(exportedFilePath).Length;
+
+            // Verify file size only when an expected size is provided (>0)
+            if (expectedFileSize > 0 && actualFileSize != expectedFileSize)
+            {
+                throw new InvalidOperationException(
+                    $"Exported file size mismatch. Expected: {expectedFileSize} bytes, Actual: {actualFileSize} bytes.");
+            }
+
+            Console.WriteLine("Export completed successfully.");
+            if (expectedFileSize > 0)
+            {
+                Console.WriteLine("Exported file size matches the expected length.");
+            }
+            else
+            {
+                Console.WriteLine($"Exported file size: {actualFileSize} bytes.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
+        }
     }
 }

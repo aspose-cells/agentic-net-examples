@@ -1,42 +1,49 @@
-// Title: Calculate all Excel formulas in a workbook with Aspose.Cells CalculateFormula using C#
-// Common Searches: how to evaluate every formula in an .xlsx file using Aspose.Cells for .NET | C# code to run workbook.CalculateFormula after loading an Excel workbook | using Aspose.Cells to recalculate formulas with a custom calculation engine in .NET | programmatically recalculate Excel workbook formulas before saving with Aspose.Cells | example of loading, calculating, and saving an Excel file using Aspose.Cells in C#
-// Tags: Aspose.Cells CalculateFormula API | C# Excel formula evaluation | custom calculation engine integration Aspose.Cells | load and recalculate workbook Aspose.Cells | save workbook after formula calculation C#
+// Title: Use Aspose.Cells CalculateFormula in C# to evaluate all workbook formulas with a custom calculation engine
+// Common Searches: C# Aspose.Cells calculate all formulas with custom calculation engine | How to trigger workbook.CalculateFormula before saving Excel file in .NET | Evaluate Excel formulas programmatically using Aspose.Cells CalculateFormula method | Load an .xlsx, recalculate formulas, and save with Aspose.Cells in C# | Register and use a custom calculation engine for Aspose.Cells workbook calculation
+// Tags: Aspose.Cells CalculateFormula method | custom formula engine integration | recalculate all workbook formulas in C# | load workbook, evaluate formulas, save with Aspose.Cells | Excel formula evaluation via Aspose.Cells API
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an existing Excel file (or creates a new workbook), invokes workbook.CalculateFormula() to evaluate all formulas using the registered calculation engine, and then saves the updated workbook, handling any runtime exceptions.
+// The example verifies the input file, loads it into an Aspose.Cells Workbook, calls CalculateFormula to evaluate every formula using any registered custom calculation engine, ensures the output directory exists, and saves the updated workbook, handling errors gracefully.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            Workbook workbook;
-
-            // Load existing workbook if it exists; otherwise create a new one
-            if (File.Exists(inputPath))
-            {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook(); // creates a default workbook with one worksheet
-            }
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
 
             // Evaluate all formulas in the workbook
             workbook.CalculateFormula();
 
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
             // Save the workbook after calculation
             workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to: {Path.GetFullPath(outputPath)}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Handle any runtime errors gracefully
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

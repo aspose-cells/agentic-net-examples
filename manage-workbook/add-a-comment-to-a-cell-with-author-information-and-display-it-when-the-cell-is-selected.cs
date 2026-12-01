@@ -1,36 +1,40 @@
-// Title: Add an author‑attributed comment to a cell and show it on selection with Aspose.Cells for .NET (C#)
-// Common Searches: how to add a comment with author to a specific cell using Aspose.Cells C# | make cell comment visible only when the cell is selected in Aspose.Cells for .NET | set comment author and show comment on cell selection programmatically Aspose.Cells | Aspose.Cells example for displaying comment on cell click C#
-// Tags: Aspose.Cells cell comment author attribute | comment.IsVisible property Aspose.Cells C# | display comment on cell selection Aspose.Cells | programmatic workbook comment creation Aspose.Cells | C# add comment to worksheet cell Aspose.Cells
+// Title: Add a comment with author and make it visible on cell selection using Aspose.Cells for .NET (C#)
+// Common Searches: how to add a comment with author to a specific cell in Aspose.Cells C# | display comment automatically when a cell is selected Aspose.Cells .NET | set comment author and visibility flag for Excel cell using Aspose.Cells | Aspose.Cells add comment to A1 and show on selection C# example | make Excel cell comment visible on click with Aspose.Cells API
+// Tags: cell comment author Aspose.Cells C# | comment visibility on selection Aspose.Cells | set comment IsVisible property .NET | programmatic Excel comment creation Aspose.Cells | add comment to A1 worksheet Aspose.Cells
 
 using Aspose.Cells;
+using System;
 
-// Creates a new workbook, adds a comment authored by "John Doe" to cell A1, sets the comment to be visible when the cell is selected, and saves the file as CommentWithAuthor.xlsx using Aspose.Cells for .NET.
+// The example creates a new workbook, writes a value to cell A1, adds a comment to that cell, sets the comment text and author, configures the comment to be visible when the cell is selected, and saves the file as CommentWithAuthor.xlsx using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
+        // Create a new workbook (lifecycle create rule)
         Workbook workbook = new Workbook();
 
         // Access the first worksheet
         Worksheet sheet = workbook.Worksheets[0];
 
-        // Put a value in cell A1 (optional, just to have something in the cell)
+        // Put a sample value into cell A1
         Cell cell = sheet.Cells["A1"];
         cell.PutValue("Sample Data");
 
         // Add a comment to cell A1
+        // The Add method returns the index of the new comment
         int commentIndex = sheet.Comments.Add("A1");
         Comment comment = sheet.Comments[commentIndex];
 
-        // Set the comment text and author information
-        comment.Note = "This is a comment with author information.";
+        // Set the comment text
+        comment.Note = "Reviewed by John Doe on 2026-11-23.";
+
+        // Set the author of the comment
         comment.Author = "John Doe";
 
         // Make the comment visible when the cell is selected
         comment.IsVisible = true;
 
-        // Save the workbook to a file
+        // Save the workbook (lifecycle save rule)
         workbook.Save("CommentWithAuthor.xlsx");
     }
 }

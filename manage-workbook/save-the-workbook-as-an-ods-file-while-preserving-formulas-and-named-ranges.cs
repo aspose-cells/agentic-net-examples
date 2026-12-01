@@ -1,44 +1,45 @@
-// Title: Convert an Excel workbook to ODS format while preserving formulas and named ranges with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells how to save XLSX as ODS keeping formulas | preserve named ranges when converting Excel to OpenDocument Spreadsheet using Aspose.Cells | OdsSaveOptions example for retaining formulas in .NET | export workbook to .ods file with formula support in C# | Aspose.Cells convert Excel to ODS without losing named ranges
-// Tags: xlsx to ods conversion with formula retention | named range preservation Aspose.Cells | OdsSaveOptions usage C# | export workbook to OpenDocument Spreadsheet | Aspose.Cells ODS format support | preserve formulas during ODS export
+// Title: Convert an Excel workbook to ODS format while keeping formulas and named ranges using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells convert xlsx to ods preserving formulas | How to retain named ranges when saving workbook as ODS with Aspose.Cells | Saving Excel file as OpenDocument Spreadsheet using OdsSaveOptions in .NET | Aspose.Cells ODS export keep formulas and defined names in C# | Sample code to export .xlsx to .ods with formulas intact
+// Tags: Aspose.Cells OdsSaveOptions configuration | save workbook as OpenDocument Spreadsheet in C# | retain formulas during ODS export | keep defined names when converting to ODS | C# convert XLSX to ODS using Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an existing XLSX workbook, creates an OdsSaveOptions object (which by default keeps formulas and named ranges), and saves the workbook as an ODS file using Aspose.Cells for .NET, with error handling for missing files and runtime exceptions.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example checks for the source XLSX file, loads it into an Aspose.Cells Workbook, configures OdsSaveOptions with SaveFormat.Ods, and saves the workbook as an ODS file, preserving both formulas and named ranges while handling any runtime errors.
+    class Program
     {
-        // Define input and output file paths
-        string inputPath = @"C:\Path\To\Your\InputFile.xlsx";
-        string outputPath = @"C:\Path\To\Your\OutputFile.ods";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+            string inputPath = "input.xlsx";
+            string outputPath = "output.ods";
 
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            try
+            {
+                // Verify that the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
 
-            // ODS save options – default behavior preserves formulas and named ranges
-            OdsSaveOptions odsOptions = new OdsSaveOptions();
+                // Load the existing workbook
+                Workbook workbook = new Workbook(inputPath);
 
-            // Save the workbook as an ODS file
-            workbook.Save(outputPath, odsOptions);
+                // Configure ODS save options (use the updated SaveFormat enum)
+                OdsSaveOptions odsOptions = new OdsSaveOptions(SaveFormat.Ods);
 
-            Console.WriteLine($"Workbook successfully saved to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Save the workbook as an ODS file
+                workbook.Save(outputPath, odsOptions);
+                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                // Handle any runtime errors gracefully
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

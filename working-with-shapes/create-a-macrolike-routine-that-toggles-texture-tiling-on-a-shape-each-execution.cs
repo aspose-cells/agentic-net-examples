@@ -1,83 +1,100 @@
-// Title: C# routine to toggle texture tiling of a named shape in an Excel workbook using Aspose.Cells
-// Common Searches: C# Aspose.Cells toggle texture tiling for a shape by name | how to enable or disable shape texture tiling in an Excel file with Aspose.Cells | programmatically change the Tiling property of a shape's fill texture using Aspose.Cells .NET | Aspose.Cells example to flip texture tiling flag on a worksheet shape | toggle image texture tiling on Excel shape using Aspose.Cells API
-// Tags: Aspose.Cells shape texture tiling toggle | C# modify shape fill texture property | Excel shape texture manipulation Aspose.Cells | Aspose.Cells workbook shape fill adjustment | toggle shape texture tiling .NET
+// Title: C# routine to toggle texture fill tiling on a rectangle shape in an Excel workbook using Aspose.Cells
+// Common Searches: how to programmatically toggle texture fill tiling for a shape in Aspose.Cells C# | Aspose.Cells C# change IsTiling property of a shape's texture fill | toggle rectangle shape texture tiling each run with Aspose.Cells .NET | C# example to find first rectangle shape and switch texture tiling in an Excel file | Aspose.Cells macro-like code to enable or disable texture tiling on shapes
+// Tags: Aspose.Cells texture fill IsTiling example | C# add rectangle shape with texture fill | Aspose.Cells locate first rectangle shape | Excel workbook shape texture tiling C# | Aspose.Cells shape fill type texture
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The provided C# class loads an Excel workbook, finds a shape by its name, checks that the shape has a texture, flips the texture's Tiling flag, and saves the file, with detailed error handling for missing files, shapes, or textures.
-public class ShapeTextureTiler
+namespace TextureTilingToggle
 {
-    /// <param name="filePath">Full path to the Excel file.</param>
-    /// <param name="shapeName">Name of the shape whose texture tiling will be toggled.</param>
-    public static void ToggleTextureTiling(string filePath, string shapeName)
+    // The program loads an existing workbook or creates a new one, locates the first rectangle shape (or adds one), sets its fill type to texture, flips the TextureFill.IsTiling flag, and saves the workbook, providing a macro‑like routine to toggle texture tiling on each execution.
+    class Program
     {
-        // Verify that the workbook file exists
-        if (!File.Exists(filePath))
-            throw new FileNotFoundException("Excel file not found.", filePath);
+        // Path to the Excel file that will be used for the demo.
+        // Change this path as needed.
+        private const string WorkbookPath = "TextureTilingDemo.xlsx";
 
-        try
+        static void Main(string[] args)
         {
-            // Load the workbook
-            Workbook workbook = new Workbook(filePath);
-
-            // Access the first worksheet (adjust if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Locate the shape by name
-            Shape targetShape = null;
-            foreach (Shape shape in sheet.Shapes)
+            try
             {
-                if (shape.Name.Equals(shapeName, StringComparison.OrdinalIgnoreCase))
+                Workbook workbook;
+                Worksheet worksheet;
+                Shape shape;
+
+                // Load existing workbook or create a new one.
+                if (File.Exists(WorkbookPath))
                 {
-                    targetShape = shape;
-                    break;
+                    Console.WriteLine($"Loading existing workbook: {WorkbookPath}");
+                    workbook = new Workbook(WorkbookPath);
+                    worksheet = workbook.Worksheets[0];
+
+                    // Try to find the first rectangle shape in the worksheet.
+                    shape = FindFirstRectangleShape(worksheet);
+                    if (shape == null)
+                    {
+                        Console.WriteLine("No rectangle shape found in the existing workbook. Adding a new rectangle.");
+                        shape = AddRectangleShape(worksheet);
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("Workbook not found. Creating a new workbook with a rectangle shape.");
+                    workbook = new Workbook();
+                    worksheet = workbook.Worksheets[0];
+                    shape = AddRectangleShape(worksheet);
+                }
+
+                // Ensure the shape uses texture fill.
+                shape.Fill.FillType = FillType.Texture;
+                TextureFill textureFill = shape.Fill.TextureFill;
+
+                // Toggle the IsTiling property.
+                bool currentTiling = textureFill.IsTiling;
+                textureFill.IsTiling = !currentTiling;
+
+                Console.WriteLine($"Texture tiling was {(currentTiling ? "enabled" : "disabled")}. It is now {(textureFill.IsTiling ? "enabled" : "disabled")}.");
+
+                // Save the workbook.
+                workbook.Save(WorkbookPath);
+                Console.WriteLine($"Workbook saved to: {WorkbookPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while toggling texture tiling:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
+
+        private static Shape AddRectangleShape(Worksheet worksheet)
+        {
+            // Add a rectangle shape directly; the method returns a RectangleShape instance.
+            RectangleShape rect = worksheet.Shapes.AddRectangle(2, 2, 0, 0, 150, 100);
+
+            // Set a built‑in texture so that tiling effect is visible.
+            rect.Fill.FillType = FillType.Texture;
+            TextureFill tf = rect.Fill.TextureFill;
+            tf.Type = TextureType.BlueTissuePaper; // Any built‑in texture works.
+            tf.IsTiling = true; // Initial state; will be toggled on first run.
+
+            Console.WriteLine("Added rectangle shape with initial texture tiling set to true.");
+            return rect;
+        }
+
+        private static Shape FindFirstRectangleShape(Worksheet worksheet)
+        {
+            foreach (Shape s in worksheet.Shapes)
+            {
+                // Rectangle shapes are of type ShapeType.Rectangle.
+                if (s.AutoShapeType == AutoShapeType.Rectangle)
+                {
+                    return s;
                 }
             }
-
-            if (targetShape == null)
-                throw new ArgumentException($"Shape with name '{shapeName}' not found.");
-
-            // Get the fill format of the shape
-            FillFormat fill = targetShape.Fill;
-
-            // Ensure the shape has a texture; otherwise we cannot toggle tiling
-            if (fill.Texture == null)
-                throw new InvalidOperationException("The specified shape does not have a texture to toggle.");
-
-            // Use dynamic to avoid compile‑time dependency on the Texture class
-            dynamic texture = fill.Texture;
-
-            // Toggle the tiling flag (applicable for image textures)
-            bool currentTiling = texture.Tiling;
-            texture.Tiling = !currentTiling;
-
-            // Save the workbook back to the same file
-            workbook.Save(filePath);
-        }
-        catch (Exception ex)
-        {
-            // Wrap any exception with additional context
-            throw new InvalidOperationException("Failed to toggle texture tiling.", ex);
-        }
-    }
-
-    // Example usage
-    public static void Main()
-    {
-        try
-        {
-            string excelPath = @"C:\Temp\Sample.xlsx";
-            string shapeToToggle = "MyShape";
-
-            ToggleTextureTiling(excelPath, shapeToToggle);
-            Console.WriteLine("Texture tiling toggled successfully.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            return null;
         }
     }
 }

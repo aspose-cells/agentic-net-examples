@@ -1,34 +1,25 @@
-// Title: Export an Aspose.Cells workbook to PDF with all columns fitted on a single page per worksheet in C#
-// Common Searches: Aspose.Cells C# export worksheet to PDF with all columns fitting on one page | Set AllColumnsInOnePagePerSheet to true in PdfSaveOptions for PDF conversion | C# code sample for fitting all columns on one PDF page per sheet using Aspose.Cells | How to compress worksheet columns to a single PDF page with Aspose.Cells | PdfSaveOptions AllColumnsInOnePagePerSheet example for C# developers
-// Tags: Aspose.Cells PdfSaveOptions column scaling | C# export workbook to PDF single-page columns | AllColumnsInOnePagePerSheet PDF conversion | worksheet column fit to single PDF page | Aspose.Cells PDF page layout settings
+// Title: How to export an Excel workbook to PDF with all columns fitting on one page per sheet using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# export Excel to PDF with all columns on one page per sheet | PdfSaveOptions AllColumnsInOnePagePerSheet usage example in .NET | Fit all worksheet columns onto a single PDF page using Aspose.Cells | C# code to save workbook as PDF with columns scaled to one page | Configure Aspose.Cells PDF export to fit columns per sheet
+// Tags: Aspose.Cells PdfSaveOptions column fit | C# Excel to PDF conversion with column scaling | AllColumnsInOnePagePerSheet configuration | single-page PDF export per worksheet | fit worksheet columns to PDF using Aspose.Cells
 
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The example creates a Workbook, fills it with data, configures PdfSaveOptions with AllColumnsInOnePagePerSheet set to true, and saves the workbook as a PDF so that each worksheet's columns are compressed to fit on one page.
+// This example loads an Excel workbook, sets the PdfSaveOptions.AllColumnsInOnePagePerSheet flag to true, and saves the file as a PDF so that each worksheet's columns are compressed to fit on a single page.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook (replace with load logic if needed)
-        Workbook workbook = new Workbook(); // create-workbook rule
+        // Load the workbook (replace with your actual file path)
+        Workbook workbook = new Workbook("input.xlsx");
 
-        // OPTIONAL: populate some data for demonstration
-        Worksheet sheet = workbook.Worksheets[0];
-        Cells cells = sheet.Cells;
-        for (int row = 0; row < 100; row++)
+        // Configure PDF save options to fit all columns on one page per sheet
+        PdfSaveOptions pdfOptions = new PdfSaveOptions
         {
-            for (int col = 0; col < 10; col++)
-            {
-                cells[row, col].PutValue($"R{row + 1}C{col + 1}");
-            }
-        }
-
-        // Set PDF save options to fit all columns on one page per sheet
-        PdfSaveOptions pdfOptions = new PdfSaveOptions(); // create-pdfsaveoptions rule
-        pdfOptions.AllColumnsInOnePagePerSheet = true;   // enable the required setting
+            AllColumnsInOnePagePerSheet = true
+        };
 
         // Export the workbook to PDF using the configured options
-        workbook.Save("AllColumnsOnePage.pdf", pdfOptions); // save-pdf rule
+        workbook.Save("output.pdf", pdfOptions);
     }
 }

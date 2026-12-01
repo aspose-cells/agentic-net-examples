@@ -1,51 +1,89 @@
-// Title: Export a specific map chart’s XML data to a file with Workbook.ExportXml in Aspose.Cells for .NET
-// Common Searches: how to export a map chart to XML using Aspose.Cells C# | Aspose.Cells example for exporting a specific XML map by chart name | C# code to save Excel map data as an XML file with Aspose.Cells | retrieve the first map chart in a worksheet and export its XML | Workbook.ExportXml method usage with map chart name in .NET
-// Tags: Workbook.ExportXml chart name parameter | extract map chart XML data | identify map chart index in worksheet | Aspose.Cells export XML map | C# write Excel map to XML file
+// Title: Export data from an Aspose.Cells workbook to an XML file using a specific XML map in C#
+// Common Searches: Aspose.Cells C# export workbook data to XML using a defined XML map | Workbook.ExportXml method with map index example in .NET | How to add an XML map from an XSD and export XML with Aspose.Cells | Export Excel worksheet to XML file using Aspose.Cells XML map name | C# code to write temporary XSD, create XML map and export XML with Aspose
+// Tags: Workbook.ExportXml map name parameter | create XML map from schema file Aspose.Cells | temporary schema file for XML map Aspose | Aspose.Cells XML map data export C# | export workbook to XML via specific map index
 
 using System;
 using System.IO;
-using System.Linq;
 using Aspose.Cells;
-using Aspose.Cells.Charts; // For Chart and ChartType
 
-// The sample loads an Excel workbook, locates the first map chart on the first worksheet, and uses Workbook.ExportXml with the chart's name to write the map's XML representation to a specified file, including error handling for missing files or absent map charts.
-class Program
+namespace ExportXmlMapDemo
 {
-    static void Main()
+    // The example creates a temporary XSD schema, adds it as an XML map to a new workbook, fills sample data, and then uses Workbook.ExportXml with the map's name to write the mapped data to an XML file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "mapData.xml";
+            // Define output XML file path
+            string outputXmlPath = Path.Combine(Directory.GetCurrentDirectory(), "ExportedData.xml");
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            // Temporary XSD file for the XML map
+            string tempXsdPath = Path.Combine(Path.GetTempPath(), "PeopleMap.xsd");
+
+            try
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
+                // 1. Prepare a simple XML schema (XSD) and write it to a temporary file
+                string xmlSchema = @"
+<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>
+  <xs:element name='People'>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name='Person' maxOccurs='unbounded'>
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name='Id' type='xs:int'/>
+              <xs:element name='Name' type='xs:string'/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>";
+
+                File.WriteAllText(tempXsdPath, xmlSchema);
+
+                // 2. Create a new workbook and populate sample data
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                cells["A1"].PutValue("Id");
+                cells["B1"].PutValue("Name");
+                cells["A2"].PutValue(1);
+                cells["B2"].PutValue("Alice");
+                cells["A3"].PutValue(2);
+                cells["B3"].PutValue("Bob");
+
+                // 3. Add the XML map using the temporary XSD file
+                int mapIndex = workbook.Worksheets.XmlMaps.Add(tempXsdPath);
+                XmlMap xmlMap = workbook.Worksheets.XmlMaps[mapIndex];
+
+                // 4. Export the XML data using the map's name
+                workbook.ExportXml(xmlMap.Name, outputXmlPath);
+
+                Console.WriteLine($"XML data exported successfully to: {outputXmlPath}");
             }
-
-            // Load the workbook that contains a map chart
-            Workbook workbook = new Workbook(inputPath);
-
-            // Retrieve the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Find the first map chart in the worksheet
-            Chart mapChart = sheet.Charts.FirstOrDefault(c => c.Type == ChartType.Map);
-            if (mapChart == null)
+            catch (Exception ex)
             {
-                Console.WriteLine("Error: No map charts found in the first worksheet.");
-                return;
+                Console.WriteLine("An error occurred during the export process:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Export the map data to an XML file using the chart's name
-            workbook.ExportXml(outputPath, mapChart.Name);
-            Console.WriteLine($"Map data exported successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            finally
+            {
+                // Clean up the temporary XSD file if it exists
+                if (File.Exists(tempXsdPath))
+                {
+                    try
+                    {
+                        File.Delete(tempXsdPath);
+                    }
+                    catch
+                    {
+                        // Ignored – best effort cleanup
+                    }
+                }
+            }
         }
     }
 }

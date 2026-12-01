@@ -1,60 +1,52 @@
-// Title: Generate sequentially versioned Excel workbooks after modifying each slicer caption with Aspose.Cells for .NET
-// AI Prompts: Iterate over all slicers in a workbook, change each slicer's Caption property, and save the workbook to a uniquely numbered file (e.g., Output_v1.xlsx, Output_v2.xlsx) using Aspose.Cells in C#. | Create a C# routine that applies a modification to a slicer, then persists the workbook with an incremental filename pattern to track changes with Aspose.Cells.
-// Common Searches: Aspose.Cells C# save workbook after each slicer update with versioned filenames | how to create incremental Excel file names when changing slicer captions in .NET | loop through slicers and export separate workbook versions using Aspose.Cells | C# generate Output_v1.xlsx Output_v2.xlsx for each slicer modification Aspose
-// Tags: slicer caption modification Aspose.Cells | incremental workbook versioning C# | save workbook after slicer change Aspose | generate sequential Excel filenames .NET | track slicer edits with versioned files
+// Title: Save a new version of an Excel workbook after each slicer iteration using Aspose.Cells for C#
+// Common Searches: how to create versioned Excel files for each slicer in Aspose.Cells C# | Aspose.Cells save workbook after processing each slicer loop | C# generate incremental Excel file names while iterating slicers with Aspose | track slicer changes by saving workbook per slicer using Aspose.Cells | incremental versioning of Excel workbook during slicer processing in C#
+// Tags: Aspose.Cells slicer iteration saving | incremental Excel versioning C# | save workbook per slicer Aspose | Excel slicer change tracking Aspose.Cells | C# generate versioned output files Aspose.Cells
 
-using Aspose.Cells;
-using Aspose.Cells.Slicers;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Slicers;
 
-// The example loads an Excel workbook, loops through each slicer on the first worksheet, updates the slicer's caption, and saves the workbook after each change to a uniquely numbered file (Output_v1.xlsx, Output_v2.xlsx, etc.), demonstrating incremental versioning of workbooks using Aspose.Cells for .NET.
+// The example loads an existing workbook, loops through every slicer on the first worksheet, and after each (placeholder) slicer operation saves the workbook to a uniquely numbered file (output_v1.xlsx, output_v2.xlsx, …). This produces incremental, version‑tracked Excel files that reflect slicer‑related changes.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "Input.xlsx";
+            const string inputPath = "input.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Ensure the input file exists before attempting to load it
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Load the existing workbook
+            var workbook = new Workbook(inputPath);
 
-            // Assume slicers are on the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-            SlicerCollection slicers = sheet.Slicers;
-
-            // Counter for versioned file names
+            // Initialize version counter for incremental output files
             int version = 1;
 
-            // Iterate through each slicer, apply a modification, and save the workbook
-            for (int i = 0; i < slicers.Count; i++)
+            // Iterate through all slicers in the first worksheet
+            foreach (Slicer slicer in workbook.Worksheets[0].Slicers)
             {
-                // Access the current slicer
-                Slicer slicer = slicers[i];
+                // Example placeholder: additional slicer processing can be added here
+                // (The original toggle of slicer items has been omitted because
+                // the SlicerCache API for accessing items varies between versions.)
 
-                // Example modification: change the slicer's caption
-                slicer.Caption = $"Modified Slicer {i + 1}";
-
-                // Save the workbook with an incremental versioned file name
-                string outputPath = $"Output_v{version}.xlsx";
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Saved modified workbook to: {outputPath}");
-
+                // Save the workbook after processing each slicer
+                string outputPath = $"output_v{version}.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Saved: {outputPath}");
                 version++;
             }
         }
         catch (Exception ex)
         {
             // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

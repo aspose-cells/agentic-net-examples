@@ -1,26 +1,48 @@
-// Title: Clear printer settings from every worksheet in an Excel workbook using Aspose.Cells for .NET to stop default printer prompts
-// Common Searches: Aspose.Cells C# remove printer settings from worksheets to avoid Excel printer dialog | How to disable default printer prompt when opening a workbook saved with Aspose.Cells | Set PageSetup.PrinterSettings to null for all sheets using Aspose.Cells .NET | Clear page setup printer configuration in an Excel file programmatically with Aspose.Cells | Prevent Excel from asking for a printer after saving workbook via Aspose.Cells
-// Tags: clear worksheet printer settings Aspose.Cells | disable Excel printer dialog .NET | null PageSetup.PrinterSettings Aspose.Cells | remove printer configuration Excel workbook | Aspose.Cells save without printer prompt
+// Title: Remove printer settings from all worksheets to stop Excel default printer prompt using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# clear worksheet print area and title rows to avoid printer dialog | How to disable printer prompts when opening an Excel file with Aspose.Cells | Remove PageSetup printer configuration from workbook programmatically in .NET | C# code to strip printer settings from XLSX before saving with Aspose.Cells | Prevent Excel from asking for default printer after loading workbook via Aspose.Cells
+// Tags: clear worksheet PageSetup printer settings Aspose.Cells | remove print area title rows C# | disable Excel printer prompt Aspose.Cells | batch process worksheets printer configuration .NET | save workbook without printer defaults Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel file, iterates through each worksheet, sets the PageSetup.PrinterSettings property to null to clear any printer configuration, and saves the workbook. The resulting file opens in Excel without displaying a default printer selection dialog.
-class Program
+// The example checks for the existence of input.xlsx, loads it with Aspose.Cells, iterates through each worksheet to clear PageSetup.PrintArea, PrintTitleRows, and PrintTitleColumns, and then saves the cleaned workbook as output.xlsx while handling any exceptions.
+class RemovePrinterSettings
 {
     static void Main()
     {
-        // Load the workbook from file
-        Workbook workbook = new Workbook("input.xlsx");
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
 
-        // Iterate through all worksheets and clear printer settings
-        foreach (Worksheet sheet in workbook.Worksheets)
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
         {
-            // Removing printer settings prevents Excel from prompting for a default printer
-            sheet.PageSetup.PrinterSettings = null;
+            Console.WriteLine($"Input file not found: {inputPath}");
+            return;
         }
 
-        // Save the modified workbook
-        workbook.Save("output.xlsx");
+        try
+        {
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Iterate through all worksheets and clear printer‑related settings
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                // Clear print area and title rows/columns (common printer settings)
+                sheet.PageSetup.PrintArea = string.Empty;
+                sheet.PageSetup.PrintTitleRows = string.Empty;
+                sheet.PageSetup.PrintTitleColumns = string.Empty;
+            }
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            // Handle any runtime errors gracefully
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

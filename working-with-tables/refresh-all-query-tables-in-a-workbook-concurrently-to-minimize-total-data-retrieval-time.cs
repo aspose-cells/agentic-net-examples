@@ -1,6 +1,6 @@
-// Title: Refresh all QueryTables in an Excel workbook concurrently with Aspose.Cells for .NET
-// Common Searches: how to refresh multiple QueryTables concurrently using Aspose.Cells in C# | parallel refresh of Excel QueryTables with Aspose.Cells .NET async | c# example for asynchronous QueryTable refresh in an Aspose.Cells workbook | using Task.WhenAll to update all QueryTables in an Excel file via Aspose.Cells | Aspose.Cells code sample for refreshing all query tables in a workbook in parallel
-// Tags: concurrent query table refresh Aspose.Cells | parallel query table processing .NET | asynchronous Excel workbook update Aspose | Task.WhenAll query table refresh C# | refresh QueryTables in workbook Aspose.Cells
+// Title: Concurrent refresh of all QueryTables in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: how to refresh all query tables in an Excel file concurrently with Aspose.Cells C# | parallel processing of QueryTable objects in Aspose.Cells .NET | run multiple QueryTable refresh tasks simultaneously using Aspose.Cells | async method to iterate worksheets and refresh query tables in Aspose.Cells | disable background refresh for external connections when processing query tables Aspose.Cells
+// Tags: concurrent query table processing Aspose.Cells | parallel QueryTable refresh .NET | async workbook query tables Aspose.Cells | external connection background refresh setting Aspose.Cells | C# iterate worksheets query tables Aspose.Cells
 
 using System;
 using System.Collections.Generic;
@@ -8,90 +8,108 @@ using System.IO;
 using System.Threading.Tasks;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace RefreshQueryTablesConcurrently
 {
-    // The example loads an Excel workbook, collects every QueryTable from all worksheets, launches a separate Task for each table to perform a refresh (placeholder for the actual API call), waits for all tasks with Task.WhenAll, and then saves the updated workbook to a new file.
+    // The example loads an Excel workbook with Aspose.Cells, enumerates each worksheet's QueryTables, and launches a separate Task for each table to achieve concurrent processing. It disables background refresh on external connections, logs progress, awaits all tasks with Task.WhenAll, and finally saves the workbook.
     class Program
     {
+        // Entry point – async Main is supported from C# 7.1 onward
         static async Task Main(string[] args)
         {
-            // Paths to the source and destination workbooks
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            Workbook workbook = null;
-
-            try
+            // Validate arguments
+            if (args.Length < 2)
             {
-                // Ensure the input file exists before loading
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a new workbook.");
-                    workbook = new Workbook();               // create an empty workbook
-                    workbook.Save(inputPath);                // optionally save the placeholder
-                }
-                else
-                {
-                    // Load the workbook (lifecycle rule)
-                    workbook = new Workbook(inputPath);
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error loading workbook: {ex.Message}");
+                Console.WriteLine("Usage: RefreshQueryTablesConcurrently <inputWorkbookPath> <outputWorkbookPath>");
                 return;
             }
 
-            // Gather all query tables from every worksheet
-            List<QueryTable> allQueryTables = new List<QueryTable>();
+            string inputPath = args[0];
+            string outputPath = args[1];
+
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook \"{Path.GetFileName(inputPath)}\" successfully.");
+
+                // Refresh all query tables concurrently
+                await RefreshAllQueryTablesAsync(workbook);
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook after all refreshes have completed
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\" after processing query tables.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An exception occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
+
+        /// <param name="workbook">The workbook containing query tables.</param>
+        /// <returns>A task that completes when all query tables have been processed.</returns>
+        private static async Task RefreshAllQueryTablesAsync(Workbook workbook)
+        {
+            var refreshTasks = new List<Task>();
+
+            // Iterate through each worksheet and its QueryTables collection
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                foreach (QueryTable qt in sheet.QueryTables)
+                foreach (QueryTable queryTable in sheet.QueryTables)
                 {
-                    allQueryTables.Add(qt);
+                    // Capture the current queryTable in a local variable for the lambda
+                    QueryTable qt = queryTable;
+
+                    // Create a task that performs the placeholder refresh synchronously.
+                    Task refreshTask = Task.Run(() =>
+                    {
+                        try
+                        {
+                            Console.WriteLine($"Processing QueryTable \"{qt.Name}\" on sheet \"{sheet.Name}\" (ConnectionId: {qt.ConnectionId})...");
+
+                            // If the query table uses an external connection, ensure it does not refresh in background.
+                            if (qt.ExternalConnection != null)
+                            {
+                                qt.ExternalConnection.BackgroundRefresh = false;
+                            }
+
+                            // Placeholder for actual refresh logic.
+                            // Aspose.Cells currently does not provide a direct method to refresh a QueryTable.
+                            // Insert custom data retrieval or use external APIs here if needed.
+                            Console.WriteLine($"QueryTable \"{qt.Name}\" processed (no native refresh method).");
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Error processing QueryTable \"{qt.Name}\": {ex.Message}");
+                        }
+                    });
+
+                    refreshTasks.Add(refreshTask);
                 }
             }
 
-            // Refresh each query table concurrently (if supported)
-            List<Task> refreshTasks = new List<Task>();
-            foreach (QueryTable qt in allQueryTables)
+            if (refreshTasks.Count == 0)
             {
-                refreshTasks.Add(Task.Run(() =>
-                {
-                    try
-                    {
-                        // Aspose.Cells may not expose a direct Refresh method for QueryTable in all versions.
-                        // If a refresh operation is required, use the appropriate API here.
-                        // Placeholder for refresh logic:
-                        // qt.RefreshData(); // Uncomment if the method exists in your version.
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Error processing query table \"{qt.Name}\": {ex.Message}");
-                    }
-                }));
+                Console.WriteLine("No query tables were found in the workbook.");
+                return;
             }
 
-            try
-            {
-                // Await completion of all refresh operations
-                await Task.WhenAll(refreshTasks);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error during query table tasks: {ex.Message}");
-            }
-
-            try
-            {
-                // Save the workbook after processing (lifecycle rule)
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error saving workbook: {ex.Message}");
-            }
+            // Await all processing operations to complete.
+            await Task.WhenAll(refreshTasks);
+            Console.WriteLine("All query tables have been processed.");
         }
     }
 }

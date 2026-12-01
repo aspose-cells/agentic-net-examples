@@ -1,37 +1,46 @@
-// Title: How to add a registered Scripting library reference to a VBA project in a macro-enabled Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# add registered reference to VBA project in .xlsm file | C# code to include Scripting library in Excel macro workbook with Aspose.Cells | Using Aspose.Cells VbaProject.References.AddRegisteredReference to register a library | Programmatically add a VBA library reference in a macro-enabled workbook with Aspose.Cells | Add Scripting reference to VBA project via Aspose.Cells .NET API
-// Tags: Aspose.Cells VbaProject AddRegisteredReference | register VBA library reference C# | macro-enabled workbook library registration | include scripting library in VBA project | C# Aspose.Cells VBA references API
+// Title: Add a registered Scripting library reference to a VBA project in a macro‑enabled workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# add registered reference to VBA project in .xlsm workbook | How to include Scripting library in Excel macro with Aspose.Cells VbaProject | C# example for VbaProject.References.AddRegisteredReference method | Saving macro‑enabled workbook after adding VBA library reference using Aspose.Cells | Programmatically create VBA project and add library reference in .NET
+// Tags: Aspose.Cells VbaProject add registered reference | C# add VBA library reference Aspose.Cells | macro-enabled workbook save with VBA references | Add Scripting library to Excel VBA project | VbaProject References.AddRegisteredReference example
 
 using System;
-using Aspose.Cells;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Vba; // Required for VbaProject
 
-// The example creates a macro-enabled Workbook, accesses its VbaProject, registers the Scripting library using References.AddRegisteredReference, and saves the file as an .xlsm workbook, with exception handling for any errors.
+// The sample creates or loads a workbook, accesses its VbaProject, adds a registered "Scripting" library reference using VbaProject.References.AddRegisteredReference, ensures the output directory exists, and saves the file as a macro‑enabled .xlsm workbook while handling exceptions.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook that can contain macros
-            var workbook = new Workbook();
+            // Create a new workbook (or load an existing one)
+            Workbook workbook = new Workbook();
 
-            // Access the VBA project associated with the workbook
-            var vbaProject = workbook.VbaProject;
+            // Ensure the workbook has a VBA project (Aspose.Cells creates one automatically if missing)
+            VbaProject vbaProject = workbook.VbaProject;
 
-            // Add a registered library reference (e.g., "Scripting") to the VBA project
-            // Both name and libid are required by the API
-            vbaProject.References.AddRegisteredReference("Scripting", "Scripting");
+            // Add a registered library reference to the VBA project.
+            // The second argument is the library ID (LibID). For many built‑in libraries an empty string works.
+            vbaProject.References.AddRegisteredReference("Scripting", "");
 
-            // Define the output file path
-            string outputPath = "output.xlsm";
+            // Define output file path
+            string outputPath = "OutputWithReference.xlsm";
 
-            // Save the workbook with macro support
+            // Ensure the directory for the output file exists (handle cases where the path has no directory part)
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook in a macro‑enabled format to preserve the VBA project.
             workbook.Save(outputPath, SaveFormat.Xlsm);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

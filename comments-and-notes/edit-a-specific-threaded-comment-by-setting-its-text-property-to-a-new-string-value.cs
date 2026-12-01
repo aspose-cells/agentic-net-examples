@@ -1,59 +1,96 @@
-// Title: How to update the text of a specific threaded comment in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells change existing comment text in Excel worksheet | update comment note property in Aspose.Cells workbook programmatically | modify threaded comment at a given index using Aspose.Cells .NET | set new text for an Excel comment with Aspose.Cells API | replace comment content in the first worksheet using Aspose.Cells C#
-// Tags: Aspose.Cells update comment text C# | modify Excel comment note property | set threaded comment content Aspose.Cells | change worksheet comment programmatically | Aspose.Cells comment editing example
+// Title: Update the Notes of a specific threaded comment in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# change threaded comment text in existing Excel file | how to edit a threaded comment's Notes property with Aspose.Cells .NET | programmatically modify Excel comment thread using Aspose.Cells API | C# set new text for a specific threaded comment in a worksheet | update first threaded comment in Excel workbook Aspose.Cells example
+// Tags: Aspose.Cells edit threaded comment notes | C# update Excel comment thread text | modify threaded comment in workbook with Aspose.Cells | save workbook after comment edit Aspose.Cells | access comment thread collection C# Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace ThreadedCommentEditor
 {
-    // The sample loads an Excel file with Aspose.Cells, accesses the first worksheet, checks for a comment at a specified index, updates the comment's Note property with new text, and saves the workbook to a new file.
+    // The sample loads an existing workbook (or creates one), accesses the first comment's first threaded comment, changes its Notes property to a new string, and saves the workbook to a new file using Aspose.Cells for .NET.
     class Program
     {
         static void Main(string[] args)
         {
-            // Paths for input and output files
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            // Paths for the workbook
+            const string workbookPath = "ThreadedCommentDemo.xlsx";
+            const string outputPath = "ThreadedCommentDemo_Edited.xlsx";
 
-            // Index of the comment to update (adjust as needed)
-            int commentIndex = 0;
+            // Create a workbook instance. If the file already exists, load it; otherwise create a new one.
+            Workbook workbook;
+            if (System.IO.File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Loading existing workbook: {workbookPath}");
+                workbook = new Workbook(workbookPath);
+            }
+            else
+            {
+                Console.WriteLine("Workbook not found. Creating a new workbook with a threaded comment.");
+                workbook = new Workbook();
+                Worksheet ws = workbook.Worksheets[0];
 
+                // Add a comment to cell A1
+                int commentIdx = ws.Comments.Add("A1");
+                Comment comment = ws.Comments[commentIdx];
+                comment.Note = "Base comment for A1";
+
+                // Ensure there is at least one threaded comment author
+                ThreadedCommentAuthorCollection authors = workbook.Worksheets.ThreadedCommentAuthors;
+                int authorIdx = authors.Add("Demo Author", "demo_user", "demo_provider");
+                ThreadedCommentAuthor author = authors[authorIdx];
+
+                // Add a threaded comment to the comment we just created
+                int threadedIdx = comment.ThreadedComments.Add("Original threaded comment text", author);
+                ThreadedComment threadedComment = comment.ThreadedComments[threadedIdx];
+                Console.WriteLine($"Created threaded comment with index {threadedIdx} and text: \"{threadedComment.Notes}\"");
+
+                // Save the initial workbook so we have a file to edit later if needed
+                workbook.Save(workbookPath);
+                Console.WriteLine($"Initial workbook saved as {workbookPath}");
+            }
+
+            // At this point we have a workbook loaded with at least one threaded comment.
+            // We'll edit the first threaded comment of the first comment in the first worksheet.
             try
             {
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Access the first worksheet
                 Worksheet worksheet = workbook.Worksheets[0];
 
-                // Ensure the requested comment exists
-                if (worksheet.Comments == null || worksheet.Comments.Count <= commentIndex)
+                if (worksheet.Comments.Count == 0)
                 {
-                    Console.WriteLine($"Comment at index {commentIndex} does not exist.");
+                    Console.WriteLine("No comments found in the worksheet. Exiting.");
                     return;
                 }
 
-                // Retrieve the comment and update its text
-                Comment comment = worksheet.Comments[commentIndex];
-                comment.Note = "This is the updated comment text.";
+                // Get the first comment (you can change the index to target a specific comment)
+                Comment targetComment = worksheet.Comments[0];
 
-                // Save the modified workbook
+                if (targetComment.ThreadedComments.Count == 0)
+                {
+                    Console.WriteLine("The selected comment does not contain any threaded comments. Exiting.");
+                    return;
+                }
+
+                // Get the first threaded comment (change the index if you need a different one)
+                ThreadedComment threaded = targetComment.ThreadedComments[0];
+
+                // Display original text
+                Console.WriteLine($"Original threaded comment text: \"{threaded.Notes}\"");
+
+                // Set new text
+                string newText = "Updated threaded comment text via Aspose.Cells";
+                threaded.Notes = newText;
+
+                // Verify the change
+                Console.WriteLine($"Threaded comment text after update: \"{threaded.Notes}\"");
+
+                // Save the workbook with the edited comment
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Edited workbook saved as {outputPath}");
             }
             catch (Exception ex)
             {
-                // Handle any unexpected errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"An error occurred while editing the threaded comment: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

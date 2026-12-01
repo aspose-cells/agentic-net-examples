@@ -1,41 +1,63 @@
-// Title: Add a button control to an Excel worksheet and save the workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that creates a new Workbook, adds a Button shape at a specific row, column, and pixel size, sets its caption, and saves the file as XLSX with Aspose.Cells. | Show how to insert a button into an existing worksheet, optionally assign a macro or hyperlink, and persist the changes by saving the workbook. | Demonstrate positioning a button control using pixel coordinates on a worksheet and exporting the workbook while keeping the control intact.
-// Common Searches: how to insert a button shape into an Excel file using Aspose.Cells C# | save workbook after adding form controls with Aspose.Cells .NET | set button text and assign macro in Aspose.Cells C# example | position Excel button in pixels using Aspose.Cells API | export worksheet with button control to XLSX using Aspose.Cells
-// Tags: button shape insertion Aspose.Cells C# | persist workbook after shape addition Aspose.Cells | pixel based button placement Aspose.Cells | macro assignment to button Aspose.Cells | export worksheet with embedded button Aspose.Cells
+// Title: Add a Form Control button to an Excel worksheet and save the workbook using Aspose.Cells for .NET
+// Common Searches: how to insert a form control button into an Excel sheet with Aspose.Cells C# | saving changes to shapes after adding a button in Aspose.Cells .NET | Aspose.Cells C# add button control and preserve it on workbook save | create or load a workbook then add a form control button using Aspose.Cells | Aspose.Cells example for adding a button shape and saving the file
+// Tags: form control button insertion Aspose.Cells | worksheet shape addition C# | save workbook with updated shapes Aspose.Cells | retain Excel controls after save Aspose.Cells | button size configuration Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a workbook, adds a button shape to the first worksheet with defined row, column, and pixel dimensions, optionally sets a macro or hyperlink, and saves the workbook as an XLSX file, preserving the new control.
+// The sample loads an existing Excel file (or creates a new workbook), adds a Form Control button shape to the first worksheet with specified position and dimensions, sets its caption, and then saves the workbook to preserve the newly added control.
 class Program
 {
     static void Main()
     {
-        // Load an existing workbook (or create a new one)
-        Workbook workbook = new Workbook(); // creates a new workbook
-        Worksheet sheet = workbook.Worksheets[0];
+        try
+        {
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-        // Add a button control to the worksheet
-        // Define the position and size of the button (in pixels)
-        int upperLeftRow = 2;
-        int upperLeftColumn = 1;
-        int top = 5;
-        int left = 5;
-        int height = 30;
-        int width = 100;
+            Workbook workbook;
 
-        // Create the button
-        Button button = sheet.Shapes.AddButton(upperLeftRow, upperLeftColumn, top, left, height, width);
-        button.Text = "Click Me";
+            // Load existing workbook if it exists; otherwise create a new one.
+            if (File.Exists(inputPath))
+            {
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                workbook = new Workbook();
+            }
 
-        // Optionally, assign a macro or hyperlink to the button
-        // button.Macro = "MyMacro";
-        // button.Hyperlink = new Hyperlink("http://example.com");
+            // Get the first worksheet.
+            Worksheet sheet = workbook.Worksheets[0];
 
-        // Save the workbook to preserve the added control
-        workbook.Save("WorkbookWithButton.xlsx", SaveFormat.Xlsx);
+            // -------------------------------------------------
+            // Add a new button control (Form Control) to the sheet
+            // -------------------------------------------------
+            // Parameters: upper left row, upper left column,
+            // upper left row offset (pixels), upper left column offset (pixels),
+            // height (pixels), width (pixels)
+            Button button = sheet.Shapes.AddButton(
+                1,          // upper left row (zero‑based)
+                1,          // upper left column (zero‑based)
+                0,          // upper left row offset
+                0,          // upper left column offset
+                50,         // height
+                100);       // width
 
-        Console.WriteLine("Workbook saved successfully with the new button control.");
+            // Set the button's display text.
+            button.Text = "Click Me";
+
+            // -------------------------------------------------
+            // Save the workbook to preserve the added/updated controls
+            // -------------------------------------------------
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

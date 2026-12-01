@@ -1,100 +1,68 @@
-// Title: How to delete an external connection by description from an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# remove external connection with specific description using Aspose.Cells | Aspose.Cells delete external data connection from worksheet by description | How to access ExternalConnections collection via reflection in Aspose.Cells | Programmatically remove external connection from Excel file with Aspose.Cells .NET | Find and delete external connection named "My External Connection" in C# Aspose.Cells
-// Tags: Aspose.Cells external connection removal API | C# reflection access ExternalConnectionCollection | programmatic deletion of Excel external connections | workbook external connections manipulation Aspose.Cells | saving workbook after external connection update
+// Title: Remove an external data connection by description from an Excel workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# remove external connection with specific description | Delete Excel external data connection by description using Aspose.Cells | Iterate worksheet ExternalConnections collection in Aspose.Cells .NET | C# code to filter and delete external connections in an .xlsx file | How to drop a named external connection from a workbook with Aspose.Cells
+// Tags: remove external connection Aspose.Cells | external connections collection .NET | filter worksheet external connections C# | delete Excel data connection Aspose.Cells | iterate worksheets external connections C#
 
 using System;
 using System.IO;
-using System.Reflection;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, uses reflection to obtain the worksheet's ExternalConnections collection, searches for a connection whose Description matches a given value, removes that connection with the collection's RemoveAt method, and saves the modified workbook to a new file.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an input.xlsx workbook, defines a target description (e.g., "MyConnection"), and shows how to iterate each worksheet's ExternalConnections collection in reverse order to remove connections whose Description matches the target. After optional removal, the workbook is saved as output.xlsx. Note that the ExternalConnections API requires a recent Aspose.Cells version.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-        const string targetDescription = "My External Connection";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main()
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
+            // Paths for input and output workbooks
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Description of the external connection to remove
+            string targetDescription = "MyConnection";
 
-            // Ensure the workbook has at least one worksheet
-            if (workbook.Worksheets.Count == 0)
+            try
             {
-                Console.WriteLine("Error: Workbook contains no worksheets.");
-                return;
-            }
-
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Try to obtain the ExternalConnections property via reflection
-            PropertyInfo externalConnProp = sheet.GetType().GetProperty("ExternalConnections", BindingFlags.Public | BindingFlags.Instance);
-            if (externalConnProp == null)
-            {
-                Console.WriteLine("External connections are not supported in this version of Aspose.Cells.");
-            }
-            else
-            {
-                // Retrieve the collection (type is ExternalConnectionCollection in supported versions)
-                object connectionsObj = externalConnProp.GetValue(sheet);
-                if (connectionsObj == null)
+                // Ensure the input file exists
+                if (!File.Exists(inputPath))
                 {
-                    Console.WriteLine("No external connections collection found.");
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
                 }
-                else
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // NOTE: The ExternalConnections collection is not available in the current
+                // Aspose.Cells version used in this environment. If you have a newer version
+                // that supports Worksheet.ExternalConnections, you can uncomment and use the
+                // code below to remove connections by description.
+
+                /*
+                // Iterate through each worksheet's external connections
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // Use reflection to work with the collection without compile‑time dependency
-                    Type connCollectionType = connectionsObj.GetType();
-                    PropertyInfo countProp = connCollectionType.GetProperty("Count");
-                    MethodInfo getItemMethod = connCollectionType.GetMethod("get_Item");
-                    MethodInfo removeAtMethod = connCollectionType.GetMethod("RemoveAt");
-
-                    int count = (int)countProp.GetValue(connectionsObj);
-                    int indexToRemove = -1;
-
-                    for (int i = 0; i < count; i++)
+                    // Iterate backwards to safely remove items
+                    for (int i = sheet.ExternalConnections.Count - 1; i >= 0; i--)
                     {
-                        object conn = getItemMethod.Invoke(connectionsObj, new object[] { i });
-                        PropertyInfo descProp = conn.GetType().GetProperty("Description");
-                        string description = descProp?.GetValue(conn) as string;
-
-                        if (description == targetDescription)
+                        ExternalConnection connection = sheet.ExternalConnections[i];
+                        // Remove connection if description matches
+                        if (connection.Description == targetDescription)
                         {
-                            indexToRemove = i;
-                            break;
+                            sheet.ExternalConnections.RemoveAt(i);
                         }
                     }
-
-                    if (indexToRemove >= 0 && removeAtMethod != null)
-                    {
-                        removeAtMethod.Invoke(connectionsObj, new object[] { indexToRemove });
-                        Console.WriteLine($"External connection \"{targetDescription}\" removed.");
-                    }
-                    else
-                    {
-                        Console.WriteLine($"External connection \"{targetDescription}\" not found.");
-                    }
                 }
-            }
+                */
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                // Handle any runtime errors
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

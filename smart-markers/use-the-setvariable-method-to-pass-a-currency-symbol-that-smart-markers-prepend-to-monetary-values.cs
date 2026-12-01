@@ -1,72 +1,55 @@
-// Title: C# example: prepend a currency symbol to smart marker values using a global variable with Aspose.Cells WorkbookDesigner
-// AI Prompts: Generate C# code that defines a Globals class with a CurrencySymbol property, sets an instance as a data source for WorkbookDesigner, and uses ${Globals.CurrencySymbol}{CellReference} in smart markers to add the symbol to price cells. | Show how to process smart markers after defining a global currency variable and save the resulting workbook to a file with Aspose.Cells.
-// Common Searches: how to add a custom currency symbol to smart marker output in Aspose.Cells C# | Aspose.Cells WorkbookDesigner global variable for currency formatting example | C# smart markers prepend symbol to numeric values using Aspose.Cells | using SetDataSource to pass variables to smart markers in Aspose.Cells | Aspose.Cells smart marker expression for currency symbol and price column
-// Tags: WorkbookDesigner SetDataSource global variable | Aspose.Cells smart marker currency formatting | C# prepend symbol to smart marker values | Excel export with currency symbol using Aspose.Cells | smart marker variable substitution Aspose.Cells
+// Title: Display monetary values with a currency symbol using smart markers in Aspose.Cells C#
+// Common Searches: how to format currency values with smart markers in Aspose.Cells using C# | C# example of Aspose.Cells smart markers applying built-in currency format | using &{Amount:C} in smart markers to show currency in Excel workbook | Aspose.Cells WorkbookDesigner smart markers currency formatting tutorial | C# code to prepend currency symbol to numbers with smart markers
+// Tags: WorkbookDesigner smart markers currency formatting | Aspose.Cells built-in currency format | C# Excel export monetary values | smart markers monetary formatting Aspose.Cells | Excel workbook currency symbol smart markers
 
 using System;
-using System.IO;
+using System.Data;
 using Aspose.Cells;
 
-namespace AsposeCellsSmartMarkerExample
+// The example creates a new workbook, builds a DataTable with product names and amounts, inserts smart markers into cells (including the built‑in currency format &{Amount:C}), processes the markers with WorkbookDesigner, and saves the result as SmartMarkerCurrency.xlsx.
+class SmartMarkerCurrencyExample
 {
-    // Simple class to hold global variables for smart markers
-    // The sample creates a workbook, defines a Globals class containing a CurrencySymbol property, assigns an instance to WorkbookDesigner via SetDataSource, and references the symbol in smart marker cells using the ${Globals.CurrencySymbol}{B2} syntax. After processing the markers, the workbook is saved as SmartMarkerCurrency.xlsx.
-    public class Globals
+    static void Main()
     {
-        public string CurrencySymbol { get; set; }
-    }
-
-    class Program
-    {
-        static void Main()
+        try
         {
-            try
-            {
-                // Create a new workbook and get the first worksheet
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-                // Initialize WorkbookDesigner for smart marker processing
-                WorkbookDesigner designer = new WorkbookDesigner(workbook);
+            // Get the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-                // Set a global variable (currency symbol) via a data source object
-                designer.SetDataSource("Globals", new Globals { CurrencySymbol = "$" });
+            // Prepare sample data
+            DataTable dt = new DataTable("Sales");
+            dt.Columns.Add("Product", typeof(string));
+            dt.Columns.Add("Amount", typeof(double));
+            dt.Rows.Add("Widget", 1234.56);
+            dt.Rows.Add("Gadget", 7890.12);
+            dt.Rows.Add("Doohickey", 345.67);
 
-                // Sample data that will be referenced by smart markers
-                sheet.Cells["A1"].PutValue("Product");
-                sheet.Cells["B1"].PutValue("Price");
-                sheet.Cells["A2"].PutValue("Apple");
-                sheet.Cells["B2"].PutValue(1.5);
-                sheet.Cells["A3"].PutValue("Banana");
-                sheet.Cells["B3"].PutValue(0.8);
+            // Insert smart markers
+            // Header row
+            sheet.Cells["A1"].PutValue("Product");
+            sheet.Cells["B1"].PutValue("Revenue");
+            // Data rows with smart markers
+            sheet.Cells["A2"].PutValue("&=Product");
+            // Use built‑in currency format instead of a custom variable
+            sheet.Cells["B2"].PutValue("&{Amount:C}");
 
-                // Smart marker expressions that prepend the currency symbol to the price values
-                sheet.Cells["C1"].PutValue("Price with Symbol");
-                sheet.Cells["C2"].PutValue("${Globals.CurrencySymbol}{B2}");
-                sheet.Cells["C3"].PutValue("${Globals.CurrencySymbol}{B3}");
+            // Use WorkbookDesigner to process smart markers
+            WorkbookDesigner designer = new WorkbookDesigner(workbook);
+            // Set the data source and process the smart markers
+            designer.SetDataSource(dt);
+            designer.Process();
 
-                // Process the smart markers
-                designer.Process();
-
-                // Define output file path
-                string outputPath = "SmartMarkerCurrency.xlsx";
-
-                // Ensure the output directory exists
-                string fullOutputPath = Path.GetFullPath(outputPath);
-                string outputDir = Path.GetDirectoryName(fullOutputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook
-                workbook.Save(fullOutputPath);
-                Console.WriteLine($"Workbook saved successfully to '{fullOutputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            // Save the workbook
+            string outputPath = "SmartMarkerCurrency.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

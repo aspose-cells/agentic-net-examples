@@ -1,41 +1,39 @@
-// Title: How to save a localized Excel workbook to XLSX while preserving formatting, comments, and cell styles using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# save workbook to XLSX without losing cell formatting and comments | preserve original styles when exporting a localized Excel file to XLSX using .NET | OoxmlSaveOptions example for keeping comments and formatting in C# | export a localized workbook to XLSX while retaining all cell styles with Aspose.Cells | C# code to save Excel file as XLSX preserving formatting and comments
-// Tags: OoxmlSaveOptions retain cell styles | localized workbook export to XLSX | C# save Excel with comments Aspose.Cells | XLSX save preserving visual layout | Aspose.Cells keep formatting on save
+// Title: How to save a localized Excel workbook as XLSX preserving formatting, comments, and cell styles using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells save workbook as XLSX keep original formatting and comments | preserve cell styles when converting localized Excel file to XLSX with Aspose.Cells | Aspose.Cells .NET load existing workbook and export to XLSX without losing formatting | how to retain comments in Excel after saving with Aspose.Cells in C# | save localized Excel workbook to XLSX preserving all features using Aspose.Cells API
+// Tags: Aspose.Cells save workbook as XLSX | preserve Excel formatting Aspose.Cells | retain cell comments Aspose.Cells | localized Excel conversion .NET | cell style preservation Aspose.Cells
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The example loads an existing Excel file, configures OoxmlSaveOptions for the XLSX format, and saves the workbook while retaining the original formatting, comments, and cell styles.
+// The sample checks for an input.xlsx file, loads it into an Aspose.Cells Workbook, and saves it as output.xlsx in XLSX format while preserving all original formatting, comments, and cell styles, with proper exception handling.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Verify that the source file exists to avoid FileNotFoundException.
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the existing workbook
+            // Load the existing workbook.
             Workbook workbook = new Workbook(inputPath);
 
-            // Configure save options for XLSX (OOXML) while preserving formatting and styles
-            OoxmlSaveOptions saveOptions = new OoxmlSaveOptions(SaveFormat.Xlsx);
+            // Save the workbook in XLSX format, preserving all original features.
+            workbook.Save(outputPath, SaveFormat.Xlsx);
 
-            // Save the workbook with the specified options
-            workbook.Save(outputPath, saveOptions);
-            Console.WriteLine($"Workbook successfully saved to {outputPath}");
+            Console.WriteLine($"Workbook successfully saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Handle any runtime exceptions gracefully
+            // Handle any unexpected errors gracefully.
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

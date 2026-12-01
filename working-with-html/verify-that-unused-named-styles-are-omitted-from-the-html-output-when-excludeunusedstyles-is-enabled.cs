@@ -1,79 +1,118 @@
-// Title: How to exclude unused named styles from HTML output using Aspose.Cells HtmlSaveOptions.ExcludeUnusedStyles in C#
-// Common Searches: C# Aspose.Cells save workbook to HTML without unused styles | example of HtmlSaveOptions.ExcludeUnusedStyles property in .NET | verify that red italic style is omitted from generated HTML with Aspose.Cells | how to filter out unused named styles when exporting Excel to HTML in C# | Aspose.Cells HTML export style cleanup using ExcludeUnusedStyles option
-// Tags: Aspose.Cells HTML export omit redundant styles | HtmlSaveOptions ExcludeUnusedStyles usage in .NET | named style removal Aspose.Cells | HTML CSS cleanup with Aspose.Cells | C# test for omitted styles in HTML output | Excel to HTML style pruning Aspose.Cells
+// Title: How to omit unused named styles from HTML output using Aspose.Cells HtmlSaveOptions in C#
+// Common Searches: C# Aspose.Cells how to remove unused styles when saving as HTML | example of using HtmlSaveOptions.ExcludeUnusedStyles in Aspose.Cells | check if Aspose.Cells HTML export excludes unused named styles | Aspose.Cells HTML export omit unused CSS styles C# | validate that only used styles appear in generated HTML with Aspose.Cells
+// Tags: Aspose.Cells HtmlSaveOptions exclude unused styles | C# export worksheet to HTML without unused styles | verify CSS style removal in Aspose.Cells HTML output | HTML conversion with style pruning using Aspose.Cells | unused named style omission in Aspose.Cells HTML export
 
 using System;
 using System.IO;
 using System.Drawing;
 using Aspose.Cells;
 
-// The sample creates a workbook, defines a used blue‑bold style and an unused red‑italic style, applies the used style to cell A1, and saves the workbook as HTML with HtmlSaveOptions.ExcludeUnusedStyles set to true. It then reads the generated HTML, confirms that the styled text appears while the CSS for the unused red style is absent, and prints verification results.
+// The sample creates a workbook with one applied style and one unused style, saves the worksheet to HTML twice—first with ExcludeUnusedStyles disabled and then enabled—and reads the resulting files to confirm that the used style's CSS is present while the unused style's CSS is omitted when the option is turned on.
 class Program
 {
     static void Main()
     {
         try
         {
+            // Paths for the generated HTML files
+            string htmlWithUnusedPath = "HtmlWithUnusedStyles.html";
+            string htmlWithoutUnusedPath = "HtmlWithoutUnusedStyles.html";
+
             // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Create a style that will be used
+            // -------------------------------------------------
+            // 1. Create a style that will be used
+            // -------------------------------------------------
             Style usedStyle = workbook.CreateStyle();
-            usedStyle.Font.Color = Color.Blue;
-            usedStyle.Font.IsBold = true;
-
-            // Create a style that will NOT be used
-            Style unusedStyle = workbook.CreateStyle();
-            unusedStyle.Font.Color = Color.Red;
-            unusedStyle.Font.IsItalic = true;
+            usedStyle.Font.Color = Color.Red;
+            usedStyle.Font.Size = 12;
 
             // Apply the used style to a cell
-            Cell cell = sheet.Cells["A1"];
-            cell.PutValue("Styled Text");
-            cell.SetStyle(usedStyle);
+            sheet.Cells["A1"].PutValue("This cell uses the used style");
+            sheet.Cells["A1"].SetStyle(usedStyle);
 
-            // Prepare HTML save options with ExcludeUnusedStyles enabled
-            HtmlSaveOptions saveOptions = new HtmlSaveOptions(SaveFormat.Html)
+            // -------------------------------------------------
+            // 2. Create a style that will NOT be used
+            // -------------------------------------------------
+            Style unusedStyle = workbook.CreateStyle();
+            unusedStyle.Font.Color = Color.Blue;
+            unusedStyle.Font.Size = 14;
+            // Note: we do NOT apply this style to any cell
+
+            // -------------------------------------------------
+            // 3. Save HTML with ExcludeUnusedStyles = false (default)
+            // -------------------------------------------------
+            HtmlSaveOptions includeAllOptions = new HtmlSaveOptions
             {
-                ExcludeUnusedStyles = true // Omit unused styles
+                ExportActiveWorksheetOnly = true,
+                ExcludeUnusedStyles = false // keep all styles
             };
+            workbook.Save(htmlWithUnusedPath, includeAllOptions);
+            Console.WriteLine($"HTML saved with all styles to '{htmlWithUnusedPath}'.");
 
-            // Define output HTML file path
-            string htmlPath = "output.html";
+            // -------------------------------------------------
+            // 4. Save HTML with ExcludeUnusedStyles = true
+            // -------------------------------------------------
+            HtmlSaveOptions excludeUnusedOptions = new HtmlSaveOptions
+            {
+                ExportActiveWorksheetOnly = true,
+                ExcludeUnusedStyles = true // omit unused styles
+            };
+            workbook.Save(htmlWithoutUnusedPath, excludeUnusedOptions);
+            Console.WriteLine($"HTML saved excluding unused styles to '{htmlWithoutUnusedPath}'.");
 
-            // Save the workbook as HTML
-            workbook.Save(htmlPath, saveOptions);
+            // -------------------------------------------------
+            // 5. Verify the presence/absence of the style definitions in the HTML output
+            // -------------------------------------------------
+            VerifyStylePresence(htmlWithUnusedPath, "color: red", "color: blue");
+            VerifyStylePresence(htmlWithoutUnusedPath, "color: red", "color: blue");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Unexpected error: {ex.Message}");
+        }
+    }
 
-            // Ensure the file was created before reading
+    /// <param name="htmlPath">Path to the HTML file.</param>
+    /// <param name="usedStyleSnippet">CSS snippet that should be present (used style).</param>
+    /// <param name="unusedStyleSnippet">CSS snippet that should be absent when ExcludeUnusedStyles is true.</param>
+    private static void VerifyStylePresence(string htmlPath, string usedStyleSnippet, string unusedStyleSnippet)
+    {
+        try
+        {
             if (!File.Exists(htmlPath))
-                throw new FileNotFoundException("HTML output file was not created.", htmlPath);
+            {
+                Console.WriteLine($"ERROR: File '{htmlPath}' does not exist.");
+                return;
+            }
 
-            // Read the generated HTML content
             string htmlContent = File.ReadAllText(htmlPath);
 
-            // Verify that the styled text is present
-            bool textPresent = htmlContent.Contains("Styled Text");
-            // Verify that the unused style's color (red) does not appear
-            bool unusedStylePresent = htmlContent.Contains("color:#FF0000"); // red color CSS
+            bool containsUsed = htmlContent.IndexOf(usedStyleSnippet, StringComparison.OrdinalIgnoreCase) >= 0;
+            bool containsUnused = htmlContent.IndexOf(unusedStyleSnippet, StringComparison.OrdinalIgnoreCase) >= 0;
 
-            // Output verification results
-            Console.WriteLine("Styled text present in HTML: " + textPresent);
-            Console.WriteLine("Unused style (red color) present in HTML: " + unusedStylePresent);
+            Console.WriteLine($"\nVerification for '{htmlPath}':");
+            Console.WriteLine($"  Contains used style snippet \"{usedStyleSnippet}\": {(containsUsed ? "YES" : "NO")}");
+            Console.WriteLine($"  Contains unused style snippet \"{unusedStyleSnippet}\": {(containsUnused ? "YES" : "NO")}");
 
-            // Simple assertion
-            if (textPresent && !unusedStylePresent)
+            if (containsUsed && !containsUnused)
             {
-                Console.WriteLine("Verification succeeded: Unused styles are omitted.");
+                Console.WriteLine("  Result: SUCCESS – unused styles are omitted as expected.");
             }
-            else
+            else if (containsUsed && containsUnused)
             {
-                Console.WriteLine("Verification failed: Unexpected style presence.");
+                Console.WriteLine("  Result: FAILURE – unused styles are still present.");
+            }
+            else if (!containsUsed)
+            {
+                Console.WriteLine("  Result: FAILURE – the used style is missing (unexpected).");
             }
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"Verification error for '{htmlPath}': {ex.Message}");
         }
     }
 }

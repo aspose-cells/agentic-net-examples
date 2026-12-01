@@ -1,50 +1,52 @@
-// Title: How to detect circular references in Excel formulas using Workbook.CalculateFormula with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# detect circular reference during workbook calculation | trigger Workbook.CalculateFormula to catch circular reference errors in .NET | example of handling interdependent formulas that cause circular references in Aspose.Cells | use Workbook.CalculateFormula to validate Excel formulas for circular loops in C# | catch circular reference exception when saving a workbook with Aspose.Cells
-// Tags: circular-reference detection Aspose.Cells | Workbook.CalculateFormula usage | interdependent formulas Excel Aspose.Cells | exception handling workbook calculation | saving workbook after formula evaluation Aspose.Cells
+// Title: Trigger circular reference detection in Excel formulas using Aspose.Cells Workbook.CalculateFormula (C#)
+// Common Searches: how to catch circular reference exception when calculating formulas with Aspose.Cells in C# | using Workbook.CalculateFormula to identify interdependent formulas in Aspose.Cells | Aspose.Cells example for detecting circular references in an Excel workbook | trigger formula calculation to find circular references in .NET Aspose.Cells | detect circular reference error after setting A1 and B1 formulas with Aspose.Cells
+// Tags: Workbook.CalculateFormula API for circular reference handling | Aspose.Cells interdependent formula example | C# Excel circular reference exception handling | Aspose.Cells save workbook to XLSX after calculation | Excel circular reference detection in .NET
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-namespace Demo
+namespace CircularReferenceDemo
 {
-    // The sample creates a workbook, sets interdependent formulas in cells A1 and B1 that form a circular reference, calls Workbook.CalculateFormula to trigger calculation and detect the loop, catches the resulting exception, and then saves the workbook.
+    // The sample creates a new workbook, assigns interdependent formulas (A1 = B1+1 and B1 = A1+1) that form a circular reference, and then calls Workbook.CalculateFormula inside a try‑catch block. Aspose.Cells throws an exception when the circular reference is detected, which is caught and reported. Finally, the workbook is saved as an XLSX file.
     class Program
     {
         static void Main()
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Set interdependent formulas that create a circular reference
-            sheet.Cells["A1"].Formula = "=B1+1";
-            sheet.Cells["B1"].Formula = "=A1+1";
-
             try
             {
-                // Trigger calculation; this will detect the circular reference
-                workbook.CalculateFormula();
-                Console.WriteLine("Calculation completed without circular reference.");
+                // Create a new workbook
+                Workbook workbook = new Workbook();
+
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Set interdependent formulas that create a circular reference
+                // A1 = B1 + 1
+                sheet.Cells["A1"].Formula = "=B1+1";
+                // B1 = A1 + 1
+                sheet.Cells["B1"].Formula = "=A1+1";
+
+                // Trigger calculation to detect the circular reference
+                try
+                {
+                    // Correct API to calculate formulas
+                    workbook.CalculateFormula();
+                    Console.WriteLine("Calculation completed without detecting a circular reference.");
+                }
+                catch (Exception ex)
+                {
+                    // Aspose.Cells throws an exception for circular references
+                    Console.WriteLine("Circular reference detected: " + ex.Message);
+                }
+
+                // Save the workbook
+                workbook.Save("CircularReferenceDemo.xlsx", SaveFormat.Xlsx);
+                Console.WriteLine("Workbook saved successfully.");
             }
             catch (Exception ex)
             {
-                // Handle any calculation errors, including circular references
-                Console.WriteLine("Error during calculation: " + ex.Message);
-            }
-
-            try
-            {
-                // Save the workbook (optional)
-                string outputPath = "CircularReferenceDemo.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("Error saving workbook: " + ex.Message);
+                // General exception handling for unexpected errors
+                Console.WriteLine("An error occurred: " + ex.Message);
             }
         }
     }

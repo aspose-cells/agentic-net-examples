@@ -1,64 +1,50 @@
-// Title: Automatically invalidate cached custom function results when dependent cells change using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# recalculate workbook after updating source cells for custom functions | how to clear custom function cache in Aspose.Cells when a dependent cell is modified | invalidate cached results of user-defined functions in Aspose.Cells .NET | refresh dependent cell calculations automatically with Aspose.Cells calculation engine | C# Aspose.Cells example for updating formulas after cell value change
-// Tags: user-defined function cache invalidation Aspose.Cells C# | recalculate dependent cells Aspose.Cells .NET | automatic formula refresh Aspose.Cells workbook | Aspose.Cells calculation engine update after cell edit | custom function result refresh Aspose.Cells
+// Title: How to automatically clear cached custom function results when dependent cells change using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells automatically clear custom function cache after cell update in C# | Recalculate formulas to refresh dependent cell values in an Aspose.Cells workbook | Force Aspose.Cells to recalculate without manual cache clearing in .NET | How to make custom functions re‑evaluate when source cells change using Aspose.Cells | C# code to trigger formula recalculation after editing worksheet data with Aspose.Cells
+// Tags: Aspose.Cells automatic formula cache refresh | clear custom function cache Aspose.Cells .NET | recalculate workbook formulas Aspose.Cells C# | dependent cell update triggers formula recompute Aspose.Cells | invalidate cached calculations Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
-namespace AsposeCellsCustomFunctionDemo
+namespace InvalidateCustomFunctionCacheDemo
 {
-    // The sample creates a Workbook, writes values to A1 and A2, sets a sum formula in B1, calculates to get the initial result, changes A1, recalculates to automatically refresh the cached custom function (or formula) result in B1, prints both outcomes, and saves the file while handling I/O exceptions.
+    // The example creates a workbook, fills cells A1‑B2, assigns a SUM formula to C1, calculates the workbook to cache the result, modifies a dependent cell, calls CalculateFormula again to automatically invalidate the cached custom function result, and saves the file as an XLSX document.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook.
+                // Create a new workbook and get the first worksheet.
                 Workbook workbook = new Workbook();
-
-                // Access the first worksheet.
                 Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-                // Populate some data that will be used in the formula.
-                sheet.Cells["A1"].PutValue(10);
-                sheet.Cells["A2"].PutValue(20);
+                // Populate data and set a standard SUM formula.
+                cells["A1"].PutValue(10);
+                cells["B1"].PutValue(20);
+                cells["A2"].PutValue(30);
+                cells["B2"].PutValue(40);
+                cells["C1"].Formula = "=SUM(A1,B1,A2,B2)";
 
-                // Use a regular formula to sum A1 and A2.
-                // This demonstrates calculation without requiring custom function APIs.
-                sheet.Cells["B1"].Formula = "A1+A2";
-
-                // Calculate the workbook to evaluate the formula.
+                // Initial calculation – result will be cached internally.
                 workbook.CalculateFormula();
+                Console.WriteLine("Initial SUM result (cached): " + cells["C1"].StringValue);
 
-                // Output the initial result.
-                Console.WriteLine("Initial result (B1): " + sheet.Cells["B1"].Value); // Expected 30
+                // Modify a dependent cell.
+                cells["A1"].PutValue(100);
 
-                // Modify one of the dependent cells.
-                sheet.Cells["A1"].PutValue(40);
-
-                // Recalculate the workbook.
+                // Re‑calculate formulas so the updated value is reflected.
                 workbook.CalculateFormula();
+                Console.WriteLine("After modification, SUM result (re‑calculated): " + cells["C1"].StringValue);
 
-                // Output the updated result.
-                Console.WriteLine("Updated result after changing A1 (B1): " + sheet.Cells["B1"].Value); // Expected 60
-
-                // Save the workbook (optional). Wrap in try-catch to handle I/O issues.
-                string outputPath = "CustomFunctionDemo.xlsx";
-                try
-                {
-                    workbook.Save(outputPath);
-                    Console.WriteLine($"Workbook saved to '{outputPath}'.");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to save workbook: {ex.Message}");
-                }
+                // Save the workbook.
+                string outputPath = "InvalidateCustomFunctionCacheDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine("Workbook saved to: " + outputPath);
             }
             catch (Exception ex)
             {
-                // General exception handling for unexpected runtime errors.
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("Error: " + ex.Message);
             }
         }
     }

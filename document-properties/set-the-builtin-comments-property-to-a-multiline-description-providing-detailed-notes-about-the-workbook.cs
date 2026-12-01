@@ -1,27 +1,28 @@
 // Title: Set a multiline Comments built‑in document property in an Excel workbook with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set Comments built‑in property with line breaks | How to add multiline notes to Excel workbook properties using Aspose.Cells | Saving workbook with custom Comments property containing date in Aspose.Cells .NET | Set built‑in document property 'Comments' to a multi‑line string in C# | Aspose.Cells example for writing detailed notes to Excel file metadata
-// Tags: Aspose.Cells set built‑in Comments property | multiline Excel document property C# | write workbook metadata with line breaks | Aspose.Cells built‑in document properties example | Excel file comments property Aspose.Cells .NET
+// Common Searches: Aspose.Cells C# set Comments built‑in document property with line breaks | how to add multiline notes to Excel workbook using Aspose.Cells | using Environment.NewLine to create multiline document properties in Aspose.Cells | save Excel file with custom Comments property in .NET | populate built‑in Comments field of a workbook programmatically with Aspose.Cells
+// Tags: set multiline built‑in document property Aspose.Cells | Aspose.Cells Comments property C# | environment.newline Excel document properties | save workbook with custom comments Aspose.Cells | populate built‑in Comments field .NET
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The sample creates a new Workbook, builds a multiline string that includes static text, the current date, and a review note, assigns this string to the workbook's built‑in Comments document property, and saves the file as Output.xlsx.
+// Creates a new Workbook, builds a multiline string with Environment.NewLine, assigns it to the built‑in Comments property via workbook.BuiltInDocumentProperties["Comments"].Value, and saves the workbook as WorkbookWithComments.xlsx.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook instance
+        // Create a new workbook
         Workbook workbook = new Workbook();
 
-        // Define a multiline description for the Comments built‑in property
-        string comments = "This workbook contains financial data.\r\n" +
-                          "Generated on: " + DateTime.Now.ToString("yyyy-MM-dd") + "\r\n" +
-                          "Please review the sheets before distribution.";
+        // Prepare a multiline description for the built‑in Comments property
+        string comments = "Project: Quarterly Report" + Environment.NewLine +
+                          "Author: Jane Doe" + Environment.NewLine +
+                          "Reviewed by: John Smith" + Environment.NewLine +
+                          "Notes: All figures are provisional and subject to change.";
 
-        // Set the built‑in Comments property to the multiline description
+        // Set the built‑in Comments property
         workbook.BuiltInDocumentProperties["Comments"].Value = comments;
 
         // Save the workbook to a file
-        workbook.Save("Output.xlsx");
+        workbook.Save("WorkbookWithComments.xlsx");
     }
 }

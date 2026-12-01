@@ -1,137 +1,135 @@
-// Title: C# batch decrypt password‑protected .xlsx files, mask SSN, CreditCard and Email columns, and re‑encrypt with a new password using Aspose.Cells
-// Common Searches: C# Aspose.Cells load multiple encrypted .xlsx workbooks with an old password and save them with a new password | How to mask SSN and CreditCard columns in password‑protected Excel files using Aspose.Cells | Batch process Excel files: decrypt, apply data masking, and re‑encrypt in a .NET application | Aspose.Cells example for reading a protected workbook, modifying cell values, and setting a new workbook password | C# code to replace values in specific columns of encrypted Excel worksheets
-// Tags: batch decrypt encrypted xlsx Aspose.Cells | mask sensitive columns Aspose.Cells | re‑encrypt workbook with new password C# | load workbook with password LoadOptions | save workbook with password SaveFormat.Xlsx | identify column indexes by header Aspose.Cells
+// Title: How to batch decrypt password‑protected Excel files, mask sensitive columns, and re‑encrypt them with new passwords using Aspose.Cells for .NET
+// Common Searches: C# code to decrypt multiple encrypted .xlsx files, mask PII columns, and save with a new password using Aspose.Cells | Aspose.Cells load workbook with password and apply column masking in a folder of Excel files | Change password of a batch of Excel workbooks after masking data in specific columns in C# | Programmatically mask string, numeric, and date cells in protected Excel files with Aspose.Cells | How to process all .xls and .xlsx files in a directory to re‑encrypt after data masking in .NET
+// Tags: batch decrypt Excel workbooks using Aspose.Cells | apply data masking to specific columns in Excel with Aspose.Cells | set new workbook password programmatically in C# | process multiple .xls and .xlsx files in a directory Aspose.Cells | load encrypted workbook with LoadOptions Aspose.Cells
 
 using System;
 using System.IO;
-using System.Collections.Generic;
 using Aspose.Cells;
 
-// The sample scans an input folder for .xlsx files, opens each workbook with the old password via Aspose.Cells LoadOptions, detects columns named SSN, CreditCard, or Email from the header row, replaces their values with asterisks, assigns a new password to the workbook, and saves the masked, re‑encrypted file to an output folder while preserving the original file name.
-class ExcelBatchProcessor
+namespace ExcelBatchDecryptMaskEncrypt
 {
-    // Define the folder containing the source files and the folder for the processed files
-    private const string InputFolder = @"C:\Excel\Input";
-    private const string OutputFolder = @"C:\Excel\Output";
-
-    // Old password used to decrypt the source files
-    private const string OldPassword = "oldPassword123";
-
-    // New password to encrypt the processed files
-    private const string NewPassword = "newPassword456";
-
-    // List of column headers that contain sensitive data and need masking
-    private static readonly string[] SensitiveColumns = { "SSN", "CreditCard", "Email" };
-
-    static void Main()
+    // The sample scans an input folder for .xls and .xlsx files, loads each workbook with the old password via LoadOptions, masks string, numeric, and date values in the specified column indices across all worksheets, assigns a new password, and saves the masked workbook as a new .xlsx file in an output folder.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Ensure the output directory exists
-            Directory.CreateDirectory(OutputFolder);
+            // Example usage:
+            // Input folder containing encrypted Excel files
+            string inputFolder = @"C:\InputExcelFiles";
+            // Output folder for re‑encrypted files
+            string outputFolder = @"C:\OutputExcelFiles";
+            // Old password used to decrypt the files
+            string oldPassword = "oldPassword123";
+            // New password to encrypt the files after masking
+            string newPassword = "newPassword456";
+            // Zero‑based column indices that contain sensitive data (e.g., 0 = A, 2 = C)
+            int[] sensitiveColumns = new int[] { 1, 3 }; // columns B and D
 
-            // Verify the input directory exists
-            if (!Directory.Exists(InputFolder))
+            ProcessFolder(inputFolder, outputFolder, oldPassword, newPassword, sensitiveColumns);
+        }
+
+        static void ProcessFolder(string inputFolder, string outputFolder, string oldPwd, string newPwd, int[] sensitiveCols)
+        {
+            if (!Directory.Exists(inputFolder))
             {
-                Console.WriteLine($"Input folder not found: {InputFolder}");
+                Console.WriteLine($"Input folder does not exist: {inputFolder}");
                 return;
             }
 
-            // Get all Excel files in the input folder
-            string[] excelFiles = Directory.GetFiles(InputFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
+            if (!Directory.Exists(outputFolder))
+                Directory.CreateDirectory(outputFolder);
 
-            foreach (string filePath in excelFiles)
+            // Get all Excel files (both .xlsx and .xls) in the input folder
+            string[] files = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
+            foreach (string filePath in files)
             {
+                string ext = Path.GetExtension(filePath).ToLowerInvariant();
+                if (ext != ".xlsx" && ext != ".xls")
+                    continue; // skip non‑Excel files
+
+                if (!File.Exists(filePath))
+                {
+                    Console.WriteLine($"File not found: {filePath}");
+                    continue;
+                }
+
                 try
                 {
-                    // Verify the source file still exists
-                    if (!File.Exists(filePath))
-                    {
-                        Console.WriteLine($"Source file not found: {filePath}");
-                        continue;
-                    }
-
                     // Load the workbook with the old password
-                    LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+                    LoadOptions loadOptions = new LoadOptions(LoadFormat.Auto)
                     {
-                        Password = OldPassword
+                        Password = oldPwd
                     };
-                    Workbook workbook = new Workbook(filePath, loadOptions);
+                    Workbook wb = new Workbook(filePath, loadOptions);
 
-                    // Apply data masking to each worksheet
-                    foreach (Worksheet sheet in workbook.Worksheets)
-                    {
-                        // Determine the column indexes that need masking based on the header row (assumed to be row 0)
-                        Dictionary<int, bool> columnsToMask = GetSensitiveColumnIndexes(sheet);
+                    // Apply data masking to the specified columns
+                    MaskSensitiveColumns(wb, sensitiveCols);
 
-                        // If no sensitive columns are found, skip masking for this sheet
-                        if (columnsToMask.Count == 0) continue;
+                    // Set new password for the workbook
+                    wb.Settings.Password = newPwd;
 
-                        // Iterate over rows starting from row 1 (skip header)
-                        int maxRow = sheet.Cells.MaxDataRow;
-                        for (int row = 1; row <= maxRow; row++)
-                        {
-                            foreach (int colIndex in columnsToMask.Keys)
-                            {
-                                Cell cell = sheet.Cells[row, colIndex];
-                                if (cell != null && cell.Type != CellValueType.IsNull)
-                                {
-                                    // Simple masking: replace the original value with asterisks
-                                    cell.PutValue("*****");
-                                }
-                            }
-                        }
-                    }
+                    // Build output file path
+                    string fileName = Path.GetFileNameWithoutExtension(filePath);
+                    string outputPath = Path.Combine(outputFolder, fileName + "_masked.xlsx");
 
-                    // Set the new password for the workbook
-                    workbook.Settings.Password = NewPassword;
+                    // Save the workbook (as .xlsx) with the new password
+                    wb.Save(outputPath, SaveFormat.Xlsx);
 
-                    // Build the output file path (preserve original file name)
-                    string outputFilePath = Path.Combine(OutputFolder, Path.GetFileName(filePath));
-
-                    // Save the workbook with the new password
-                    workbook.Save(outputFilePath, SaveFormat.Xlsx);
-
-                    Console.WriteLine($"Processed and re‑encrypted: {Path.GetFileName(filePath)}");
+                    Console.WriteLine($"Processed: {filePath} -> {outputPath}");
                 }
                 catch (Exception ex)
                 {
-                    // Log or handle errors for individual files without stopping the batch
-                    Console.WriteLine($"Error processing file '{Path.GetFileName(filePath)}': {ex.Message}");
+                    Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
                 }
             }
         }
-        catch (Exception ex)
-        {
-            // Log unexpected errors that prevent the batch from starting
-            Console.WriteLine($"Fatal error: {ex.Message}");
-        }
-    }
 
-    /// <param name="sheet">Worksheet to inspect.</param>
-    /// <returns>A dictionary where the key is the column index to mask.</returns>
-    private static Dictionary<int, bool> GetSensitiveColumnIndexes(Worksheet sheet)
-    {
-        Dictionary<int, bool> result = new Dictionary<int, bool>();
-        int maxColumn = sheet.Cells.MaxDataColumn;
-
-        for (int col = 0; col <= maxColumn; col++)
+        static void MaskSensitiveColumns(Workbook wb, int[] columnIndices)
         {
-            Cell headerCell = sheet.Cells[0, col];
-            if (headerCell != null && headerCell.Type == CellValueType.IsString)
+            foreach (Worksheet sheet in wb.Worksheets)
             {
-                string headerText = headerCell.StringValue.Trim();
-                foreach (string sensitiveHeader in SensitiveColumns)
+                // Determine the used range to limit iteration
+                Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
+
+                // If the sheet is empty, skip it
+                if (usedRange == null)
+                    continue;
+
+                int startRow = usedRange.FirstRow;
+                int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
+                int startCol = usedRange.FirstColumn;
+                int endCol = usedRange.FirstColumn + usedRange.ColumnCount - 1;
+
+                for (int row = startRow; row <= endRow; row++)
                 {
-                    if (string.Equals(headerText, sensitiveHeader, StringComparison.OrdinalIgnoreCase))
+                    foreach (int col in columnIndices)
                     {
-                        result[col] = true;
-                        break;
+                        // Ensure column index is within the used range
+                        if (col < startCol || col > endCol)
+                            continue;
+
+                        Cell cell = sheet.Cells[row, col];
+                        if (cell.Type == CellValueType.IsString)
+                        {
+                            string original = cell.StringValue;
+                            // Simple masking: replace each character with '*'
+                            string masked = new string('*', original.Length);
+                            cell.PutValue(masked);
+                        }
+                        else if (cell.Type == CellValueType.IsNumeric)
+                        {
+                            // For numeric data, replace with zero
+                            cell.PutValue(0);
+                        }
+                        else if (cell.Type == CellValueType.IsDateTime)
+                        {
+                            // For dates, replace with a default date (e.g., 01/01/1900)
+                            cell.PutValue(new DateTime(1900, 1, 1));
+                        }
+                        // Other types (Boolean, Error, etc.) can be handled as needed
                     }
                 }
             }
         }
-
-        return result;
     }
 }

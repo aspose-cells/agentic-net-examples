@@ -1,32 +1,77 @@
-// Title: Convert an Excel workbook to PDF with page scaling turned off using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export Excel to PDF without fit-to-page scaling | How to keep original worksheet size when saving Excel as PDF with Aspose.Cells | Disable FitToPagesTall and FitToPagesWide for PDF conversion in Aspose.Cells | Set page zoom to 100% in Aspose.Cells PDF output | Preserve exact dimensions of Excel sheets in PDF using Aspose.Cells .NET
-// Tags: Aspose.Cells PDF export without scaling | remove fit-to-page scaling Aspose.Cells | preserve worksheet dimensions PDF conversion | page zoom 100 percent Aspose.Cells | Excel to PDF exact size Aspose.Cells
+// Title: Convert an Excel workbook to PDF without scaling using Aspose.Cells in C#
+// Common Searches: Aspose.Cells C# export Excel to PDF preserving original page size | disable automatic scaling when saving workbook as PDF with Aspose.Cells | set worksheet page setup zoom 100% for PDF conversion Aspose.Cells .NET | prevent FitToPagesWide and FitToPagesTall from affecting PDF output in Aspose.Cells | convert XLSX to PDF without page fit scaling using Aspose.Cells in C#
+// Tags: Aspose.Cells PDF export without scaling | page setup scaling options Aspose.Cells | disable FitToPagesWide FitToPagesTall Aspose.Cells | preserve original dimensions Excel to PDF C# | SaveFormat.Pdf scaling control Aspose.Cells
 
 using Aspose.Cells;
 using System;
+using System.IO;
 
-// The example loads an Excel workbook, disables FitToPagesTall and FitToPagesWide, sets the page zoom to 100% for each worksheet to prevent any scaling, and then saves the workbook as a PDF, preserving the original sheet dimensions exactly.
+// The C# program checks for the input XLSX file, loads it with Aspose.Cells (handling password errors), iterates through each worksheet to set PageSetup.Zoom to 100 and both FitToPagesWide and FitToPagesTall to 0, thereby disabling automatic scaling, and finally saves the workbook as a PDF while preserving the original page dimensions.
 class Program
 {
     static void Main()
     {
-        // Load the source workbook
-        Workbook workbook = new Workbook("input.xlsx");
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.pdf";
 
-        // Ensure each worksheet uses no scaling (original dimensions)
-        foreach (Worksheet sheet in workbook.Worksheets)
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
         {
-            PageSetup pageSetup = sheet.PageSetup;
-
-            // Disable "Fit to page" scaling
-            pageSetup.FitToPagesTall = 0;
-            pageSetup.FitToPagesWide = 0;
-
-            // Set zoom to 100% to keep the original size
-            pageSetup.Zoom = 100;
+            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+            return;
         }
 
-        // Convert and save the workbook as PDF
-        workbook.Save("output.pdf", SaveFormat.Pdf);
+        Workbook workbook = null;
+
+        try
+        {
+            // Load the workbook (no password provided)
+            workbook = new Workbook(inputPath);
+        }
+        catch (CellsException ex)
+        {
+            // Handle password‑protected files
+            if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                Console.WriteLine("Error: The workbook is password protected. Provide a valid password to open it.");
+            }
+            else
+            {
+                Console.WriteLine($"Error loading workbook: {ex.Message}");
+            }
+            return;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading workbook: {ex.Message}");
+            return;
+        }
+
+        try
+        {
+            // Ensure workbook was loaded successfully
+            if (workbook == null)
+            {
+                Console.WriteLine("Error: Workbook could not be initialized.");
+                return;
+            }
+
+            // Disable automatic scaling for each worksheet
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                PageSetup pageSetup = sheet.PageSetup;
+                pageSetup.Zoom = 100;               // 100% zoom (no scaling)
+                pageSetup.FitToPagesWide = 0;       // Disable FitToPagesWide
+                pageSetup.FitToPagesTall = 0;       // Disable FitToPagesTall
+            }
+
+            // Save the workbook as PDF preserving original dimensions
+            workbook.Save(outputPath, SaveFormat.Pdf);
+            Console.WriteLine($"PDF saved successfully to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error during processing or saving: {ex.Message}");
+        }
     }
 }

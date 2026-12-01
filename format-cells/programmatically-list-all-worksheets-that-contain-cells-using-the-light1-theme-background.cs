@@ -1,85 +1,87 @@
-// Title: How to list Excel worksheets that contain cells with the Light1 theme background using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# find worksheets with Light1 theme background cells | list Excel sheets that use Light1 background color via Aspose.Cells API | enumerate worksheets containing cells styled with Light1 theme in .NET | C# scan workbook for Light1 themed cell background and get sheet names | retrieve worksheet names where any cell has Light1 background using Aspose.Cells
-// Tags: worksheet filtering by cell background theme Aspose.Cells | Light1 theme background detection in Excel cells C# | used range scanning for specific background color Aspose.Cells | retrieve sheet names with themed background cells .NET | Aspose.Cells style-based worksheet enumeration
+// Title: C# example: List Excel worksheets that contain cells with the Light1 theme background using Aspose.Cells
+// Common Searches: how to retrieve worksheet names that have Light1 theme background cells in Aspose.Cells C# | Aspose.Cells code to find Excel sheets with cells using the Light1 theme color | search an Excel workbook for cells with a specific theme background color in .NET | enumerate worksheets based on cell style theme using Aspose.Cells for .NET
+// Tags: list worksheets by Light1 theme background Aspose.Cells | detect Light1 theme background cells C# | filter workbook sheets by cell background theme Aspose.Cells | scan used range for specific theme color .NET | enumerate sheets containing particular cell style theme Aspose.Cells
 
+using Aspose.Cells;
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, iterates through each worksheet's used range, checks each cell's style for a non‑none pattern and a BackgroundThemeColor of Light1, collects the names of worksheets that contain at least one such cell, and outputs those worksheet names to the console.
+// The sample loads an Excel file with Aspose.Cells, iterates through each worksheet, scans the used cell range, checks each cell's BackgroundThemeColor for the enum value "Light1", collects the names of worksheets that contain at least one such cell, and outputs the list.
 class Program
 {
     static void Main()
     {
-        // Define input and (optional) output file paths
-        string inputPath = "{InputFilePath}";
-        string outputPath = "{OutputFilePath}";
+        const string inputPath = "input.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException
+        // Verify that the input file exists before attempting to load it
         if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
+            Console.WriteLine($"Error: File not found – {inputPath}");
             return;
         }
 
+        Workbook workbook;
         try
         {
-            // Load the existing workbook
-            var workbook = new Workbook(inputPath);
+            // Load the workbook
+            workbook = new Workbook(inputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading workbook: {ex.Message}");
+            return;
+        }
 
-            // List to collect worksheet names that contain cells with Light1 theme background
-            var worksheetsWithLight1 = new List<string>();
+        // List to hold worksheet names that contain Light1 theme background cells
+        List<string> sheetsWithLight1 = new List<string>();
 
-            // Iterate through all worksheets in the workbook
+        try
+        {
+            // Iterate through each worksheet in the workbook
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                bool containsLight1 = false;
+                Cells cells = sheet.Cells;
+                bool found = false;
 
-                // Use the used range to limit the scan to cells that actually have data or formatting
-                int maxRow = sheet.Cells.MaxDataRow;
-                int maxCol = sheet.Cells.MaxDataColumn;
+                // Determine the used range to limit the search
+                int maxRow = cells.MaxDataRow;
+                int maxCol = cells.MaxDataColumn;
 
-                // Scan each cell in the used range
-                for (int row = 0; row <= maxRow && !containsLight1; row++)
+                // Scan cells within the used range
+                for (int row = 0; row <= maxRow && !found; row++)
                 {
-                    for (int col = 0; col <= maxCol && !containsLight1; col++)
+                    for (int col = 0; col <= maxCol && !found; col++)
                     {
-                        Cell cell = sheet.Cells[row, col];
+                        Cell cell = cells[row, col];
                         Style style = cell.GetStyle();
 
-                        // Check if the cell has a background pattern and the background theme color is Light1
-                        if (style.Pattern != BackgroundType.None &&
-                            style.BackgroundThemeColor.ToString() == "Light1")
+                        // Compare the enum name as string to avoid version‑specific enum members
+                        if (style.BackgroundThemeColor.ToString() == "Light1")
                         {
-                            containsLight1 = true; // Found at least one matching cell
+                            found = true; // No need to continue scanning this sheet
                         }
                     }
                 }
 
-                // If a matching cell was found, add the worksheet name to the result list
-                if (containsLight1)
+                // If a Light1 background cell was found, add the sheet name to the list
+                if (found)
                 {
-                    worksheetsWithLight1.Add(sheet.Name);
+                    sheetsWithLight1.Add(sheet.Name);
                 }
             }
-
-            // Output the names of worksheets that contain Light1 themed background cells
-            foreach (string wsName in worksheetsWithLight1)
-            {
-                Console.WriteLine(wsName);
-            }
-
-            // (Optional) Save the workbook if any modifications were made
-            // if (!string.IsNullOrWhiteSpace(outputPath))
-            // {
-            //     workbook.Save(outputPath);
-            // }
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error processing workbook: {ex.Message}");
+            return;
+        }
+
+        // Output the result
+        Console.WriteLine("Worksheets containing Light1 theme background:");
+        foreach (string name in sheetsWithLight1)
+        {
+            Console.WriteLine(name);
         }
     }
 }

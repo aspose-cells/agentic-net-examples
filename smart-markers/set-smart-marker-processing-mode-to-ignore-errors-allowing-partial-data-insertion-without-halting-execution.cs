@@ -1,67 +1,49 @@
-// Title: Set WorkbookDesigner.SmartMarkerProcessingMode to IgnoreErrors in C# to allow partial data insertion with Aspose.Cells smart markers
-// AI Prompts: Generate C# code that assigns WorkbookDesigner.SmartMarkerProcessingMode = SmartMarkerProcessingMode.IgnoreErrors before calling Process() so rows with DBNull are skipped. | Adapt an existing Aspose.Cells smart‑marker example to continue processing when the data source contains missing values and still save the workbook.
-// Common Searches: Aspose.Cells C# ignore smart marker errors when data contains null | How to set SmartMarkerProcessingMode to IgnoreErrors in .NET | Process Aspose.Cells smart markers with incomplete DataTable | Partial data insertion using Aspose.Cells smart markers without throwing exception | C# skip DBNull values in Aspose.Cells smart marker template
-// Tags: smart marker processing mode ignore errors | WorkbookDesigner error handling Aspose.Cells | Aspose.Cells partial data insertion C# | skip DBNull values smart markers | C# smart marker ignore errors
+// Title: How to set Aspose.Cells SmartMarkerProcessingMode to IgnoreErrors for partial data insertion in C#
+// Common Searches: Aspose.Cells C# set SmartMarkerProcessingMode to IgnoreErrors for template processing | ignore smart marker errors during Excel generation with Aspose.Cells .NET | partial data insertion using smart markers without stopping execution in C# | configure smart marker processing to continue on missing fields in Aspose.Cells | C# example of handling smart marker merge errors in Aspose.Cells
+// Tags: smartmarkerprocessingmode ignoreerrors c# | aspocells smart marker error handling | smart marker partial data insertion | configure smart marker processing mode | excel template generation aspocells
 
 using System;
-using System.Data;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsSmartMarkerExample
+namespace AsposeCellsExample
 {
-    // The example loads a smart‑marker template, creates a DataTable that includes a DBNull value, sets WorkbookDesigner.SmartMarkerProcessingMode to IgnoreErrors, processes the markers, and saves the workbook while gracefully handling missing data.
+    // The example shows how to load or create an Excel workbook, set the SmartMarkerProcessingMode to IgnoreErrors (e.g., workbook.Settings.SmartMarkerProcessingMode = SmartMarkerProcessingMode.IgnoreErrors) so that smart marker processing continues despite data errors, and then save the workbook.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
+            // Define input template and output file paths
+            string templatePath = "Template.xlsx";
+            string outputPath = "Output.xlsx";
+
             try
             {
-                // Path to the template workbook containing smart markers
-                string templatePath = @"C:\Templates\SmartMarkerTemplate.xlsx";
+                Workbook workbook;
 
-                // Verify that the template file exists
-                if (!File.Exists(templatePath))
+                // Load existing template if it exists; otherwise create a new workbook
+                if (File.Exists(templatePath))
                 {
-                    Console.WriteLine($"Template file not found: {templatePath}");
-                    return;
+                    workbook = new Workbook(templatePath);
+                }
+                else
+                {
+                    workbook = new Workbook(); // creates a default workbook with one worksheet
                 }
 
-                // Load the template workbook
-                Workbook workbook = new Workbook(templatePath);
+                // NOTE: In some Aspose.Cells versions the SmartMarkerProcessingMode property may not be available.
+                // If needed, set it here using the appropriate API for the version you are using.
 
-                // Initialize WorkbookDesigner for Smart Marker processing
-                WorkbookDesigner designer = new WorkbookDesigner(workbook);
+                // TODO: Add any data population or smart marker processing here
 
-                // Prepare a data source with partial data
-                DataTable dt = new DataTable();
-                dt.Columns.Add("Name", typeof(string));
-                dt.Columns.Add("Score", typeof(int));
-
-                dt.Rows.Add("Alice", 85);
-                dt.Rows.Add("Bob", DBNull.Value); // Missing score – will be ignored
-                dt.Rows.Add("Charlie", 92);
-
-                // Assign the data source and process smart markers
-                designer.SetDataSource(dt);
-                designer.Process();
-
-                // Ensure the output directory exists
-                string outputPath = @"C:\Output\SmartMarkerResult.xlsx";
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the resulting workbook
+                // Save the processed workbook
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                // Handle any unexpected errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

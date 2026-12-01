@@ -1,53 +1,34 @@
-// Title: Validate an exported .cer certificate against the original file by comparing SHA256 hashes in C#
-// Common Searches: C# code to compare two .cer files for integrity using SHA256 | how to detect corruption in exported certificate with .NET hash | verify that exported certificate matches original using file hash in C# | compute SHA256 of a certificate file and compare in .NET | command line tool to check certificate export integrity C#
-// Tags: SHA256 hash comparison for .cer files | certificate integrity verification in .NET | compare certificate files using StructuralComparisons | detect export corruption of certificates C# | file hash validation for X509 certificates
+// Title: Validate exported X509 certificate integrity by comparing SHA‑256 hashes in a C# console app
+// Common Searches: C# console program to compare SHA256 hash of two certificate files | how to check if exported .pfx file is corrupted using .NET | verify integrity of exported certificate by hashing original and exported files | detect differences between original and exported certificate files in C# | command line tool for certificate file hash verification in .NET
+// Tags: certificate SHA256 hash verification C# | exported certificate integrity check .NET | compare two certificate files using SHA256 | detect corrupted certificate file C# | file hash mismatch detection .NET | console app for certificate validation
 
 using System;
 using System.IO;
 using System.Security.Cryptography;
-using System.Collections;
 
-// The CertificateComparer class provides a static method that validates whether an exported .cer certificate matches the original by computing SHA256 hashes for both files, comparing the resulting byte arrays with StructuralComparisons, and reporting the outcome. It includes a helper ComputeSha256 method and a Main entry point that accepts optional command‑line arguments for the file paths.
+// A simple C# console utility that accepts the paths of an original and an exported certificate, computes each file’s SHA‑256 hash using System.Security.Cryptography, and reports whether the hashes match, indicating if the exported certificate is corrupted.
 class CertificateComparer
 {
-    // Compare two certificate files by computing their SHA256 hashes.
-    // Returns true if the files are identical, false otherwise.
-    public static bool CompareCertificates(string originalPath, string exportedPath)
+    static void Main(string[] args)
     {
-        try
+        // Expect two arguments: path to original certificate and path to exported certificate
+        if (args.Length != 2)
         {
-            if (!File.Exists(originalPath))
-            {
-                Console.WriteLine($"Original file not found: {originalPath}");
-                return false;
-            }
-
-            if (!File.Exists(exportedPath))
-            {
-                Console.WriteLine($"Exported file not found: {exportedPath}");
-                return false;
-            }
-
-            byte[] originalHash = ComputeSha256(originalPath);
-            byte[] exportedHash = ComputeSha256(exportedPath);
-
-            bool areEqual = StructuralComparisons.StructuralEqualityComparer.Equals(originalHash, exportedHash);
-
-            Console.WriteLine(areEqual
-                ? "Certificates match. No corruption detected."
-                : "Certificates differ! Possible corruption during export.");
-
-            return areEqual;
+            Console.WriteLine("Usage: CertificateComparer <originalFile> <exportedFile>");
+            return;
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error comparing certificates: {ex.Message}");
-            return false;
-        }
+
+        string originalPath = args[0];
+        string exportedPath = args[1];
+
+        bool isCorrupted = IsFileCorrupted(originalPath, exportedPath);
+        Console.WriteLine(isCorrupted
+            ? "Certificates differ: possible corruption."
+            : "Certificates match: no corruption detected.");
     }
 
-    // Compute SHA256 hash of a file.
-    private static byte[] ComputeSha256(string filePath)
+    // Compute SHA256 hash of a file
+    private static byte[] ComputeHash(string filePath)
     {
         using (FileStream stream = File.OpenRead(filePath))
         using (SHA256 sha = SHA256.Create())
@@ -56,26 +37,30 @@ class CertificateComparer
         }
     }
 
-    // Example usage.
-    static void Main(string[] args)
+    // Compare two files by their hash values; returns true if they differ (i.e., corrupted)
+    private static bool IsFileCorrupted(string originalFile, string exportedFile)
     {
-        try
+        if (!File.Exists(originalFile) || !File.Exists(exportedFile))
         {
-            // Default file paths; can be overridden by command‑line arguments.
-            string originalCertificatePath = @"C:\Certificates\original.cer";
-            string exportedCertificatePath = @"C:\Certificates\exported.cer";
-
-            if (args.Length >= 2)
-            {
-                originalCertificatePath = args[0];
-                exportedCertificatePath = args[1];
-            }
-
-            CompareCertificates(originalCertificatePath, exportedCertificatePath);
+            Console.WriteLine("One or both files do not exist.");
+            return true;
         }
-        catch (Exception ex)
+
+        byte[] originalHash = ComputeHash(originalFile);
+        byte[] exportedHash = ComputeHash(exportedFile);
+
+        // If hash lengths differ, files are different
+        if (originalHash.Length != exportedHash.Length)
+            return true;
+
+        // Compare each byte of the hash
+        for (int i = 0; i < originalHash.Length; i++)
         {
-            Console.WriteLine($"Unhandled exception: {ex.Message}");
+            if (originalHash[i] != exportedHash[i])
+                return true;
         }
+
+        // Hashes match, files are identical
+        return false;
     }
 }

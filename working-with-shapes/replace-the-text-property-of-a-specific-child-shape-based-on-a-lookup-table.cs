@@ -1,7 +1,6 @@
-// Title: Replace text of specific child shapes in an Excel worksheet using Aspose.Cells for .NET with a lookup dictionary
-// AI Prompts: Generate C# code that loads an Excel workbook with Aspose.Cells, iterates over all shapes on a worksheet, and substitutes each shape's Text property using a supplied Dictionary<string,string> mapping. | Demonstrate how to handle both individual and grouped shapes when updating their Text values based on a lookup table in Aspose.Cells for .NET. | Create a reusable method that accepts a ShapeCollection and a dictionary, replaces matching shape text, and saves the modified workbook to a new file.
-// Common Searches: Aspose.Cells C# replace shape text using dictionary lookup | How to update text of grouped shapes in an Excel file with Aspose.Cells | Iterate over worksheet shapes and change Text property based on mapping in .NET
-// Tags: shape text replacement Aspose.Cells | lookup dictionary for shape text Excel | process ShapeCollection replace text .NET | grouped shape text modification Aspose.Cells | bulk shape Text property change workbook
+// Title: Replace specific child shape text in an Excel worksheet using Aspose.Cells for .NET with a case‑insensitive lookup dictionary
+// Common Searches: Aspose.Cells C# replace shape text using a lookup dictionary | Update text of grouped shapes in an Excel file with Aspose.Cells | Iterate over worksheet shapes and change their Text property in .NET | How to change child shape text based on old‑new mapping in Aspose.Cells | Replace shape Text values in Excel workbook programmatically with C#
+// Tags: shape text replacement Aspose.Cells C# | grouped shape text update Aspose.Cells | shape text lookup dictionary .NET | worksheet shapes iteration Aspose.Cells | excel shape content modification C#
 
 using System;
 using System.Collections.Generic;
@@ -9,18 +8,17 @@ using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an Excel workbook, defines a dictionary that maps old shape text to new values, walks through all shapes on the first worksheet, replaces the Text property of any shape whose current text matches a dictionary key, and saves the updated workbook to a new file.
-class ReplaceShapeText
+// The example loads an Excel workbook with Aspose.Cells, defines a case‑insensitive dictionary mapping old shape text to new text, iterates through all worksheet shapes (including nested shapes inside group shapes accessed via reflection), replaces each shape's Text property when it matches a dictionary key, and saves the updated workbook.
+class Program
 {
     static void Main()
     {
         try
         {
-            // Define input and output file paths
-            string inputPath = @"C:\Input\Sample.xlsx";
-            string outputPath = @"C:\Output\Sample_Modified.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Verify that the input file exists
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
@@ -29,50 +27,92 @@ class ReplaceShapeText
 
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet (or specify the desired one)
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Lookup table: old text -> new text
-            Dictionary<string, string> lookup = new Dictionary<string, string>()
+            // Define the lookup table: key = existing text, value = new text
+            var lookupTable = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
-                { "OldValue1", "NewValue1" },
-                { "OldValue2", "NewValue2" },
-                // add more mappings as needed
+                { "OldText1", "NewText1" },
+                { "OldText2", "NewText2" }
+                // add more entries as needed
             };
 
-            // Process a collection of shapes (including possible group shapes)
-            void ProcessShapes(ShapeCollection shapes)
+            // Iterate through all shapes on the worksheet
+            foreach (Shape shape in sheet.Shapes)
             {
-                foreach (Shape shape in shapes)
+                try
                 {
-                    // If the shape is a group, we can still replace its own text (if any)
-                    // Recursion into child shapes is omitted to avoid API compatibility issues
-                    string currentText = shape.Text;
-                    if (!string.IsNullOrEmpty(currentText) && lookup.ContainsKey(currentText))
+                    // Process group shapes via reflection (covers API variations)
+                    if (shape is GroupShape groupShape)
                     {
-                        shape.Text = lookup[currentText];
+                        var innerShapes = GetGroupShapeItems(groupShape);
+                        if (innerShapes != null)
+                        {
+                            foreach (Shape inner in innerShapes)
+                            {
+                                ReplaceShapeText(inner, lookupTable);
+                            }
+                            continue; // group shape processed, skip outer handling
+                        }
                     }
+
+                    // Process regular (or unsupported group) shapes
+                    ReplaceShapeText(shape, lookupTable);
                 }
-            }
-
-            // Start processing shapes on the worksheet
-            ProcessShapes(sheet.Shapes);
-
-            // Ensure the output directory exists
-            string? outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
+                catch (Exception exShape)
+                {
+                    Console.WriteLine($"Error processing shape: {exShape.Message}");
+                }
             }
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
             Console.WriteLine($"An error occurred: {ex.Message}");
+        }
+    }
+
+    // Retrieve inner shapes of a group shape using reflection (covers API variations)
+    private static IEnumerable<Shape> GetGroupShapeItems(GroupShape groupShape)
+    {
+        try
+        {
+            if (groupShape == null) return null;
+
+            // Attempt to get the "GroupShapeItems" property via reflection
+            var prop = groupShape.GetType().GetProperty("GroupShapeItems");
+            if (prop != null)
+            {
+                return prop.GetValue(groupShape) as IEnumerable<Shape>;
+            }
+
+            // Fallback: some versions expose a "Shapes" collection
+            var shapesProp = groupShape.GetType().GetProperty("Shapes");
+            if (shapesProp != null)
+            {
+                return shapesProp.GetValue(groupShape) as IEnumerable<Shape>;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to retrieve group shape items: {ex.Message}");
+        }
+
+        return null;
+    }
+
+    // Replace shape text based on the lookup table
+    private static void ReplaceShapeText(Shape shape, Dictionary<string, string> lookup)
+    {
+        if (shape == null) return;
+
+        string currentText = shape.Text;
+        if (!string.IsNullOrEmpty(currentText) && lookup.TryGetValue(currentText, out string newText))
+        {
+            shape.Text = newText;
         }
     }
 }

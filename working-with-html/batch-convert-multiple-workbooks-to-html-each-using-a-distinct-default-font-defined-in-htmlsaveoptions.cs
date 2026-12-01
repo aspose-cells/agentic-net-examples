@@ -1,64 +1,80 @@
-// Title: Batch convert multiple Excel workbooks to HTML with individual default fonts using Aspose.Cells for .NET
-// AI Prompts: Generate a C# program that iterates over a collection of Excel file paths, loads each workbook with Aspose.Cells, and saves it as HTML using HtmlSaveOptions where the DefaultFontName is assigned uniquely for each workbook. | Write a C# script that validates the existence of source files, creates missing output directories, and exports each workbook to HTML with grid lines, embedded base64 images, and a custom default font specified per conversion.
-// Common Searches: asp.net batch export Excel to HTML with different default fonts per file | c# Aspose.Cells convert multiple .xlsx to .html using HtmlSaveOptions DefaultFontName | how to set a unique default font for each HTML export in Aspose.Cells | automate Excel to HTML conversion with gridlines and base64 images in C#
-// Tags: Aspose.Cells multiple workbook HTML export | set specific font for HTML export in Aspose.Cells | C# convert Excel to HTML with embedded images | base64 image embedding in Aspose.Cells HTML | automated Excel to HTML conversion script .NET
+// Title: Convert multiple Excel workbooks to HTML with a unique default font for each workbook using Aspose.Cells for .NET
+// Common Searches: C# batch convert Excel files to HTML with different default fonts using Aspose.Cells | set default font per workbook before saving as HTML in Aspose.Cells .NET | how to apply a specific default font when exporting Excel to HTML with Aspose.Cells | Aspose.Cells HtmlSaveOptions custom default font for each workbook in a batch | automate conversion of several .xlsx files to .html with individual font settings in C#
+// Tags: batch workbook to HTML conversion Aspose.Cells | per-workbook default font HtmlSaveOptions | set workbook default style font C# | export Excel to HTML with custom default font | Aspose.Cells embed images base64 HTML export
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The example defines a list of conversion tasks, each containing a source Excel file, a destination HTML file, and a default font name. For every task it checks the source file, creates the output folder if necessary, loads the workbook, configures HtmlSaveOptions to export grid lines, embed images as base64, and apply the specified DefaultFontName, then saves the workbook as HTML and logs the outcome, handling any errors and reporting completion.
+// The example defines a list of conversion tasks, each containing a source .xlsx path, a destination .html path, and a default font. It iterates through the list, validates files, creates output folders, loads each workbook, assigns the task's font to workbook.DefaultStyle.Font.Name, configures HtmlSaveOptions (including Base64 image embedding), and saves the workbook as HTML, handling errors and reporting progress.
 class BatchHtmlConverter
 {
+    // Represents a conversion task: source workbook, destination HTML file, and the default font to use.
+    public class ConversionTask
+    {
+        public string SourcePath { get; set; }
+        public string DestinationPath { get; set; }
+        public string DefaultFont { get; set; }
+
+        public ConversionTask(string sourcePath, string destinationPath, string defaultFont)
+        {
+            SourcePath = sourcePath;
+            DestinationPath = destinationPath;
+            DefaultFont = defaultFont;
+        }
+    }
+
     static void Main()
     {
-        // List of conversion tasks: source workbook, destination HTML, and default font for HTML export.
-        var conversionTasks = new List<(string sourcePath, string htmlPath, string defaultFont)>
+        // Define the batch of workbooks to convert, each with its own default font.
+        var tasks = new List<ConversionTask>
         {
-            (@"C:\Workbooks\Report1.xlsx", @"C:\HtmlOutputs\Report1.html", "Arial"),
-            (@"C:\Workbooks\Report2.xlsx", @"C:\HtmlOutputs\Report2.html", "Times New Roman"),
-            (@"C:\Workbooks\Report3.xlsx", @"C:\HtmlOutputs\Report3.html", "Calibri")
-            // Add more entries as needed.
+            new ConversionTask(@"C:\Input\Report1.xlsx", @"C:\Output\Report1.html", "Arial"),
+            new ConversionTask(@"C:\Input\Report2.xlsx", @"C:\Output\Report2.html", "Times New Roman"),
+            new ConversionTask(@"C:\Input\Report3.xlsx", @"C:\Output\Report3.html", "Calibri")
+            // Add more tasks as needed.
         };
 
-        foreach (var task in conversionTasks)
+        foreach (var task in tasks)
         {
             try
             {
                 // Verify source file exists.
-                if (!File.Exists(task.sourcePath))
+                if (!File.Exists(task.SourcePath))
                 {
-                    Console.WriteLine($"Source file not found: {task.sourcePath}");
+                    Console.WriteLine($"Source file not found: {task.SourcePath}");
                     continue;
                 }
 
-                // Ensure the output directory exists.
-                string? outputDir = Path.GetDirectoryName(task.htmlPath);
+                // Ensure output directory exists.
+                var outputDir = Path.GetDirectoryName(task.DestinationPath);
                 if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 {
                     Directory.CreateDirectory(outputDir);
                 }
 
                 // Load the workbook.
-                Workbook workbook = new Workbook(task.sourcePath);
+                var workbook = new Workbook(task.SourcePath);
 
-                // Configure HTML save options, including the default font.
-                HtmlSaveOptions saveOptions = new HtmlSaveOptions
+                // Set the default font for the workbook (used when a cell has no explicit font).
+                // Aspose.Cells uses the DefaultStyle's Font.Name to define the default font.
+                workbook.DefaultStyle.Font.Name = task.DefaultFont;
+
+                // Configure HTML save options.
+                var saveOptions = new HtmlSaveOptions
                 {
-                    ExportGridLines = true,
-                    ExportImagesAsBase64 = true,
-                    DefaultFontName = task.defaultFont // Correct property name
+                    ExportImagesAsBase64 = true,          // Embed images as Base64.
+                    ExportActiveWorksheetOnly = false    // Export all worksheets.
                 };
 
                 // Save as HTML.
-                workbook.Save(task.htmlPath, saveOptions);
-
-                Console.WriteLine($"Converted '{task.sourcePath}' to HTML with default font '{task.defaultFont}'.");
+                workbook.Save(task.DestinationPath, saveOptions);
+                Console.WriteLine($"Converted: {task.SourcePath} -> {task.DestinationPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error processing '{task.sourcePath}': {ex.Message}");
+                Console.WriteLine($"Error processing {task.SourcePath}: {ex.Message}");
             }
         }
 

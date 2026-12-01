@@ -1,10 +1,11 @@
 // Title: Add an external website hyperlink to cell H5 in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells Hyperlinks.Add example for inserting a website link into cell H5 | How to add an external URL hyperlink to a specific Excel cell with Aspose.Cells .NET | Insert clickable link to https://www.example.com in Excel using Aspose.Cells C# API | Aspose.Cells tutorial for adding a hyperlink to a particular cell in a workbook | Create an Excel hyperlink in cell H5 programmatically with Aspose.Cells for .NET
-// Tags: Aspose.Cells Hyperlinks.Add external link | C# insert Excel hyperlink with Aspose.Cells | Add website URL to specific cell using .NET Excel API | Programmatic Excel hyperlink creation Aspose.Cells | Cell H5 hyperlink Aspose.Cells example
+// Common Searches: Aspose.Cells C# add hyperlink to cell H5 that opens a web page | How to insert an external URL hyperlink into a specific Excel cell with Aspose.Cells | C# code example for adding a website link to an Excel worksheet using Aspose.Cells | Create a clickable hyperlink in Excel cell H5 using Aspose.Cells for .NET
+// Tags: Aspose.Cells add external hyperlink to cell | C# Excel hyperlink insertion Aspose.Cells | hyperlink cell H5 Aspose.Cells .NET | Aspose.Cells worksheet hyperlink API | save workbook with hyperlink Aspose.Cells
 
 using Aspose.Cells;
+using System;
 
-// The sample creates a new workbook, accesses the first worksheet, and uses the Hyperlinks.Add method to place an external URL (https://www.example.com) into cell H5 (row 5, column H). The workbook is then saved as HyperlinkDemo.xlsx.
+// The example creates a new workbook, accesses the first worksheet, sets the display text of cell H5 to "Open Website", adds a hyperlink pointing to https://www.example.com to that cell, and saves the workbook as HyperlinkExample.xlsx.
 class Program
 {
     static void Main()
@@ -12,15 +13,17 @@ class Program
         // Create a new workbook
         Workbook workbook = new Workbook();
 
-        // Get the first worksheet
+        // Access the first worksheet
         Worksheet sheet = workbook.Worksheets[0];
 
-        // Add a hyperlink to cell H5 (row 5, column H)
-        // Row and column indices are zero‑based, so H5 is (4, 7)
-        // The hyperlink points to an external website
+        // Set the display text for cell H5
+        Cell cell = sheet.Cells["H5"];
+        cell.PutValue("Open Website");
+
+        // Add a hyperlink to cell H5 (row index 4, column index 7)
         sheet.Hyperlinks.Add(4, 7, 1, 1, "https://www.example.com");
 
         // Save the workbook
-        workbook.Save("HyperlinkDemo.xlsx");
+        workbook.Save("HyperlinkExample.xlsx");
     }
 }

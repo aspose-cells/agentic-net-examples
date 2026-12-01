@@ -1,60 +1,71 @@
-// Title: Auto‑fit rows in each worksheet and export them as individual PDFs using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that iterates through all worksheets in an Excel workbook, calls AutoFitRows on each sheet, and saves each sheet as a separate PDF with Aspose.Cells. | Update the sample program to set the PDF page orientation to Landscape while still adjusting row heights before exporting each worksheet to PDF. | Write a reusable C# method that takes an Excel file path, automatically adjusts row heights on every worksheet, and returns a list of the created PDF file paths.
-// Common Searches: how to adjust row heights automatically and generate a PDF for each Excel worksheet using Aspose.Cells in C# | batch conversion of Excel sheets to PDF after resizing rows with Aspose.Cells .NET | C# method to copy a worksheet to a new workbook, delete the placeholder sheet, and create a PDF file | export individual Excel worksheets to separate PDF files without extra blank pages using Aspose.Cells
-// Tags: row height auto adjustment Aspose.Cells | save sheet as PDF C# | temporary workbook per sheet Aspose.Cells | remove placeholder sheet after copy Aspose.Cells | multiple worksheet PDF export Aspose.Cells
+// Title: Batch auto‑fit rows for each worksheet and save them as separate PDF files using Aspose.Cells for .NET
+// Common Searches: C# auto‑fit rows in all worksheets before converting each sheet to PDF with Aspose.Cells | How to export every Excel worksheet to an individual PDF after adjusting row heights in .NET | Batch process an Excel workbook to generate per‑sheet PDFs with row auto‑fit using Aspose.Cells | Save each worksheet as a PDF file with proper row height using Aspose.Cells in C# | Create a temporary workbook for single‑sheet PDF export after AutoFitRows in Aspose.Cells
+// Tags: auto‑fit rows Aspose.Cells PDF export | per‑sheet PDF generation Aspose.Cells | temporary workbook single sheet PDF Aspose.Cells | batch worksheet processing C# Aspose.Cells | row height adjustment before PDF conversion Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example checks for the input.xlsx file, loads it into a Workbook, loops through each worksheet, automatically adjusts row heights with AutoFitRows, copies the sheet into a temporary workbook, removes the default empty sheet, and saves the temporary workbook as a PDF named with the original file base and sheet name, handling any exceptions that occur.
+// The example loads an Excel workbook, iterates through all worksheets, auto‑fits each sheet's rows, copies the sheet into a temporary workbook, and saves that workbook as an individual PDF named after the worksheet, handling missing files and per‑sheet errors.
 class Program
 {
     static void Main()
     {
-        const string inputFile = "input.xlsx";
-
         try
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputFile))
+            // Path to the source Excel file
+            string sourceFile = @"C:\Input\Workbook.xlsx";
+
+            // Verify that the source file exists to avoid FileNotFoundException
+            if (!File.Exists(sourceFile))
             {
-                Console.WriteLine($"Error: The file \"{inputFile}\" was not found.");
+                Console.WriteLine($"Source file not found: {sourceFile}");
                 return;
             }
 
-            // Load the source workbook
-            Workbook sourceWorkbook = new Workbook(inputFile);
+            // Folder where individual PDF files will be saved
+            string outputFolder = @"C:\Output\PdfSheets";
 
-            // Iterate through each worksheet in the source workbook
-            foreach (Worksheet sheet in sourceWorkbook.Worksheets)
+            // Ensure the output directory exists
+            Directory.CreateDirectory(outputFolder);
+
+            // Load the workbook
+            Workbook workbook = new Workbook(sourceFile);
+
+            // Iterate through each worksheet in the workbook
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Auto‑fit all rows in the current worksheet for proper rendering
-                sheet.AutoFitRows();
-
-                // Create a temporary workbook that will contain only the current sheet
-                Workbook tempWorkbook = new Workbook();
-
-                // Copy the current sheet into the temporary workbook by name
-                tempWorkbook.Worksheets.AddCopy(sheet.Name);
-
-                // Remove the default empty sheet that Aspose.Cells creates
-                if (tempWorkbook.Worksheets.Count > 1)
+                try
                 {
-                    tempWorkbook.Worksheets.RemoveAt(0);
+                    // Auto‑fit all rows in the current worksheet to ensure proper rendering
+                    sheet.AutoFitRows();
+
+                    // Create a temporary workbook containing only the current sheet
+                    Workbook tempWb = new Workbook();
+                    Worksheet tempSheet = tempWb.Worksheets[0];
+                    tempSheet.Copy(sheet);               // Copy content from the source sheet
+                    tempSheet.Name = sheet.Name;          // Preserve original sheet name
+
+                    // Prepare PDF save options (customize if needed)
+                    PdfSaveOptions pdfOptions = new PdfSaveOptions();
+
+                    // Build the output PDF file name using the worksheet name
+                    string pdfPath = Path.Combine(outputFolder, $"{sheet.Name}.pdf");
+
+                    // Save the current worksheet as a separate PDF file
+                    tempWb.Save(pdfPath, pdfOptions);
                 }
-
-                // Build the output PDF file name (e.g., input_Sheet1.pdf)
-                string pdfFileName = $"{Path.GetFileNameWithoutExtension(inputFile)}_{sheet.Name}.pdf";
-
-                // Save the temporary workbook (which now contains only the current sheet) as PDF
-                tempWorkbook.Save(pdfFileName, SaveFormat.Pdf);
-                Console.WriteLine($"Saved PDF: {pdfFileName}");
+                catch (Exception exSheet)
+                {
+                    Console.WriteLine($"Error processing sheet '{sheet.Name}': {exSheet.Message}");
+                }
             }
+
+            Console.WriteLine("All worksheets have been auto‑fitted and saved as individual PDFs.");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected exceptions and display a friendly message
+            // Log the exception details for troubleshooting
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

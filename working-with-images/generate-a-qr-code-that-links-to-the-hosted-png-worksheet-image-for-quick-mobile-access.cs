@@ -1,58 +1,121 @@
-// Title: Generate a QR code placeholder shape linking to a hosted PNG worksheet image with Aspose.Cells for .NET (C#)
-// AI Prompts: Add a rectangular shape to the first worksheet, set its Text property to a PNG URL, center the text horizontally and vertically, apply a thin border, and save the workbook. | Create a fallback QR code shape in an Aspose.Cells workbook by inserting a shape, assigning a URL string as its content, and configuring alignment and border settings using C#. | Implement a workaround for missing QR code generation assemblies by placing the QR data as centered text inside a shape and exporting the workbook as an .xlsx file.
-// Common Searches: how to insert a QR code placeholder shape in Excel using Aspose.Cells C# | Aspose.Cells C# add shape with URL text as QR code fallback | save Excel workbook with QR code shape linking to PNG image using Aspose.Cells | C# Aspose.Cells generate QR code shape without external QR library | set shape border thickness in Aspose.Cells workbook C#
-// Tags: Aspose.Cells insert QR placeholder shape | C# set shape text to URL in Excel | Aspose.Cells configure shape border weight | Excel QR code shape fallback using Aspose.Cells | Aspose.Cells generate QR code without external library
+// Title: Create a QR code image that links to a rendered worksheet PNG using Aspose.Cells in C#
+// Common Searches: how to render an Excel worksheet to PNG and generate a QR code link with Aspose.Cells C# | C# Aspose.Cells example for creating a QR code image that contains a hosted PNG URL | generate placeholder QR code image from a URL using Aspose.Cells workbook rendering | Aspose.Cells C# code to convert the first worksheet to PNG and build an absolute image URL | command line tool to render Excel sheet to PNG and produce a QR code image with Aspose.Cells
+// Tags: render worksheet to PNG Aspose.Cells | build absolute image URL C# | generate QR code placeholder image Aspose.Cells | SheetRender ToImage usage C# | command line Aspose.Cells QR code utility
 
 using System;
+using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExamples
+namespace AsposeCellsQrDemo
 {
-    // Creates a new workbook, adds a rectangular shape on the first worksheet, sets its Text to a PNG image URL (acting as a QR code placeholder), centers the text, applies a thin border, and saves the file as WorksheetWithQrCode.xlsx.
-    class GenerateQrCode
+    // The console application validates input arguments, loads an Excel file, renders the first worksheet to a PNG file, constructs a full URL for the hosted image, and then creates a temporary workbook containing that URL. It renders this temporary sheet to a PNG that serves as a placeholder QR code, saving both the worksheet image and the QR placeholder to the specified output directory.
+    class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
+            if (args.Length < 3)
+            {
+                Console.WriteLine("Usage: AsposeCellsQrDemo <excelPath> <outputDirectory> <baseUrl>");
+                return;
+            }
+
+            string excelPath = args[0];
+            string outputDir = args[1];
+            string baseUrl = args[2];
+
+            // Validate Excel file existence
+            if (!File.Exists(excelPath))
+            {
+                Console.WriteLine($"Error: Excel file not found at '{excelPath}'.");
+                return;
+            }
+
+            // Ensure output directory exists
+            if (!Directory.Exists(outputDir))
+            {
+                try
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error: Unable to create output directory '{outputDir}'. {ex.Message}");
+                    return;
+                }
+            }
+
+            // Validate base URL
+            if (!Uri.IsWellFormedUriString(baseUrl, UriKind.Absolute))
+            {
+                Console.WriteLine($"Error: Base URL '{baseUrl}' is not a valid absolute URI.");
+                return;
+            }
+
+            // Ensure baseUrl ends with a slash
+            if (!baseUrl.EndsWith("/"))
+                baseUrl += "/";
+
             try
             {
-                // Data to encode in the QR code (can be any string, e.g., a URL)
-                string qrData = "https://example.com/worksheet.png";
+                // Load workbook
+                Workbook workbook = new Workbook(excelPath);
+                Worksheet sheet = workbook.Worksheets[0]; // render the first worksheet
 
-                // Create a new workbook
-                Workbook workbook = new Workbook();
+                // Render worksheet to PNG
+                string worksheetImageName = Path.GetFileNameWithoutExtension(excelPath) + "_sheet.png";
+                string worksheetImagePath = Path.Combine(outputDir, worksheetImageName);
 
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
+                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+                {
+                    ImageType = ImageType.Png,
+                    OnePagePerSheet = true,
+                    HorizontalResolution = 150,
+                    VerticalResolution = 150
+                };
 
-                // Add a rectangular shape that will hold the QR code (or placeholder text)
-                // Parameters: shape type, upper left row, upper left column, top offset, left offset, height, width
-                Shape qrShape = sheet.Shapes.AddShape(
-                    MsoDrawingType.Rectangle, // base shape type
-                    5,                        // upper left row
-                    0,                        // upper left column
-                    0,                        // top offset (in pixels)
-                    0,                        // left offset (in pixels)
-                    200,                      // height (in points)
-                    200);                     // width (in points)
+                SheetRender renderer = new SheetRender(sheet, imgOptions);
+                renderer.ToImage(0, worksheetImagePath);
+                Console.WriteLine($"Worksheet rendered to PNG: {worksheetImagePath}");
 
-                // Since Aspose.Cells QR code generation may require additional assemblies,
-                // we place the QR data as text inside the shape as a fallback.
-                qrShape.Text = qrData;
-                qrShape.TextHorizontalAlignment = TextAlignmentType.Center;
-                qrShape.TextVerticalAlignment = TextAlignmentType.Center;
+                // Build URL for the hosted PNG
+                string imageUrl = new Uri(new Uri(baseUrl), worksheetImageName).ToString();
+                Console.WriteLine($"Image URL for QR code: {imageUrl}");
 
-                // Adjust the shape's border appearance
-                qrShape.Line.Weight = 0.75; // thin border
+                // Generate a placeholder QR code image (render URL as text)
+                string qrImageName = Path.GetFileNameWithoutExtension(excelPath) + "_qr.png";
+                string qrImagePath = Path.Combine(outputDir, qrImageName);
 
-                // Save the workbook
-                string outputPath = "WorksheetWithQrCode.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                try
+                {
+                    // Create a temporary workbook with the URL text
+                    Workbook qrWb = new Workbook();
+                    Worksheet qrSheet = qrWb.Worksheets[0];
+                    qrSheet.Cells[0, 0].PutValue(imageUrl);
+                    qrSheet.AutoFitColumns();
+
+                    // Render the temporary sheet to PNG (acts as a placeholder)
+                    ImageOrPrintOptions qrOptions = new ImageOrPrintOptions
+                    {
+                        ImageType = ImageType.Png,
+                        OnePagePerSheet = true,
+                        HorizontalResolution = 150,
+                        VerticalResolution = 150
+                    };
+                    SheetRender qrRenderer = new SheetRender(qrSheet, qrOptions);
+                    qrRenderer.ToImage(0, qrImagePath);
+                    Console.WriteLine($"QR placeholder image saved: {qrImagePath}");
+                }
+                catch (Exception qrEx)
+                {
+                    Console.WriteLine($"Error generating QR placeholder image: {qrEx.Message}");
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

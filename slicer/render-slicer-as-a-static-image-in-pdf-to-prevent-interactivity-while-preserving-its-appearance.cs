@@ -1,47 +1,46 @@
-// Title: Render Excel slicer as a static image in PDF by clearing slicers with Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an .xlsx workbook with Aspose.Cells, removes all slicers from the first worksheet, and saves the result as a PDF so the slicer is rendered as a non‑interactive image. | Explain the steps to disable slicer interactivity when exporting an Excel sheet to PDF using Aspose.Cells in a .NET project. | Show how to verify the input file, clear slicers, and invoke Workbook.Save with SaveFormat.Pdf to produce a static PDF.
-// Common Searches: Aspose.Cells C# export Excel to PDF without slicer controls | how to render Excel slicer as image in PDF using .NET | remove slicers before saving workbook as PDF with Aspose.Cells | static PDF conversion of Excel worksheet containing slicers in C# | convert Excel slicer to non‑interactive image in PDF Aspose.Cells
-// Tags: Aspose.Cells clear slicers for PDF export | C# static PDF generation from Excel worksheet | remove worksheet slicers Aspose.Cells | export Excel slicer as image PDF | Aspose.Cells SaveFormat.Pdf without interactivity
+// Title: Convert an Excel slicer to a static image when saving to PDF with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export Excel slicer as non‑interactive image in PDF | How to disable slicer interactivity in PDF output using Aspose.Cells | C# PdfSaveOptions OnePagePerSheet slicer rendering static image | Save workbook to PDF while preserving slicer appearance with Aspose.Cells | Render Excel slicer as graphic in PDF using Aspose.Cells .NET
+// Tags: Aspose.Cells PdfSaveOptions OnePagePerSheet | static slicer rendering in PDF | export Excel slicer as image C# | disable slicer interactivity Aspose.Cells | Excel to PDF conversion preserving slicer appearance
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Slicers;
 
-// The example loads an existing XLSX file with Aspose.Cells, checks for slicers on the first worksheet, clears them to prevent interactivity, and then saves the workbook as a static PDF where the slicer appears as a regular image.
+// The example loads an Excel workbook containing a slicer, configures PdfSaveOptions with OnePagePerSheet set to true, and saves the workbook as a PDF. This renders the slicer as a static graphic, removing interactivity while keeping its visual appearance.
 class SlicerToStaticPdf
 {
     static void Main()
     {
+        string inputPath = "input.xlsx";
+        string outputPath = "output.pdf";
+
+        // Verify that the input workbook exists to avoid FileNotFoundException.
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Input file not found: {inputPath}");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
-
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the workbook
+            // Load the existing Excel workbook that contains a slicer.
             Workbook workbook = new Workbook(inputPath);
-            Worksheet sheet = workbook.Worksheets[0];
 
-            // If the worksheet contains slicers, remove them to make the PDF static
-            if (sheet.Slicers.Count > 0)
+            // Configure PDF save options.
+            // OnePagePerSheet ensures that all objects (including slicers) are rendered
+            // as static graphics on the PDF page, removing any interactivity.
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
             {
-                // Remove all slicers (or just the first one if preferred)
-                sheet.Slicers.Clear();
-            }
+                OnePagePerSheet = true
+            };
 
-            // Save the workbook as a static PDF
-            workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"PDF saved successfully to {outputPath}");
+            // Save the workbook as a PDF. The slicer will appear as a static image.
+            workbook.Save(outputPath, pdfOptions);
+            Console.WriteLine($"PDF successfully saved to: {outputPath}");
         }
         catch (Exception ex)
         {
+            // Handle any runtime errors gracefully.
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -1,28 +1,36 @@
-// Title: C# reflection example to enumerate all PresetShadowType enum values in Aspose.Cells
-// Common Searches: how to enumerate PresetShadowType enum in Aspose.Cells with C# reflection | C# code to get list of shape shadow preset types using Aspose.Cells | retrieve all PresetShadowType members programmatically in Aspose.Cells drawing API | using Enum.GetNames to display Aspose.Cells PresetShadowType values | dynamic shape shadow configuration by listing PresetShadowType enumeration in C#
-// Tags: reflection enumerate drawing enums Aspose.Cells | shape shadow preset enumeration Aspose.Cells | Aspose.Cells PresetShadowType enumeration | C# Enum.GetNames Aspose.Cells drawing | dynamic shape shadow configuration Aspose.Cells
+// Title: List all PresetShadowType enum values for Aspose.Cells shapes using C# reflection
+// Common Searches: how to retrieve PresetShadowType enum members with reflection in Aspose.Cells C# | enumerate shape shadow preset types at runtime using Aspose.Cells API | C# code to display PresetShadowType names and numeric values for Excel shapes | using Enum.GetNames to get Aspose.Cells shadow type list for dynamic styling | list available shadow presets for shapes in Aspose.Cells via reflection
+// Tags: C# reflection enumerate PresetShadowType | Aspose.Cells shape shadow enumeration | Enum.GetNames Aspose.Cells shadow types | dynamic shape shadow configuration C# | list PresetShadowType values Aspose.Cells
 
 using System;
-using Aspose.Cells.Drawing;
+using System.Reflection;
+using Aspose.Cells.Drawing;   // Namespace containing PresetShadowType
 
-// The sample obtains the Type of the PresetShadowType enum from Aspose.Cells.Drawing, uses Enum.GetNames and Enum.GetValues to collect every member name and its integer value, and writes each name‑value pair to the console for dynamic shape shadow configuration.
+// The example uses C# reflection to obtain the Type of the PresetShadowType enumeration, verifies it is an enum, retrieves all member names with Enum.GetNames, parses each to its integer value, and prints the name‑value pairs, enabling dynamic configuration of shape shadow presets in Aspose.Cells.
 class Program
 {
     static void Main()
     {
-        // Get the enum type for PresetShadowType
-        Type enumType = typeof(PresetShadowType);
+        // Get the Type object for the PresetShadowType enumeration
+        Type shadowEnumType = typeof(PresetShadowType);
 
-        // Retrieve all enum names and values
-        string[] names = Enum.GetNames(enumType);
-        Array values = Enum.GetValues(enumType);
-
-        Console.WriteLine("Available PresetShadowType members:");
-        for (int i = 0; i < names.Length; i++)
+        // Ensure the type is an enum
+        if (!shadowEnumType.IsEnum)
         {
-            // Cast the value to int for display
-            int intValue = (int)values.GetValue(i);
-            Console.WriteLine($"{names[i]} = {intValue}");
+            Console.WriteLine("PresetShadowType is not an enumeration.");
+            return;
+        }
+
+        // Retrieve all enum names using reflection
+        string[] enumNames = Enum.GetNames(shadowEnumType);
+
+        // Output the available PresetShadowType members
+        Console.WriteLine("Available PresetShadowType members:");
+        foreach (string name in enumNames)
+        {
+            // Optionally, get the underlying numeric value
+            object value = Enum.Parse(shadowEnumType, name);
+            Console.WriteLine($"{name} = {(int)value}");
         }
     }
 }

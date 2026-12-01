@@ -1,67 +1,64 @@
-// Title: Batch convert XLSX files in a folder to PDF with original page margins and orientation using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells convert all Excel files in a directory to PDF preserving layout | How to export multiple .xlsx workbooks to PDF without changing page setup using Aspose.Cells | Batch PDF conversion of Excel files while keeping margins and orientation in .NET | Aspose.Cells PdfSaveOptions OnePagePerSheet false example for folder conversion | Automate folder‑wide XLSX to PDF conversion with Aspose.Cells in a console app
-// Tags: Aspose.Cells folder Excel to PDF conversion | PdfSaveOptions OnePagePerSheet false usage | preserve worksheet page layout during PDF export | C# console batch conversion of XLSX to PDF | maintain margins and orientation Aspose.Cells PDF
+// Title: C# batch conversion of XLSX files to PDF with page margins and orientation preserved using Aspose.Cells
+// Common Searches: C# Aspose.Cells convert multiple Excel files in a folder to PDF preserving page setup | How to keep worksheet margins and orientation when exporting XLSX to PDF with Aspose.Cells | Batch process all .xlsx files to PDF in .NET while retaining page layout | Command line utility for bulk Excel to PDF conversion using Aspose.Cells SaveFormat.Pdf | Convert a directory of Excel workbooks to PDF without losing page orientation in C#
+// Tags: batch xlsx to pdf conversion Aspose.Cells | preserve worksheet page setup during PDF export | Aspose.Cells SaveFormat.Pdf with existing margins | C# bulk Excel to PDF conversion folder | retain page orientation in Excel PDF conversion
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The console application scans a specified input directory for .xlsx files, loads each workbook with Aspose.Cells, configures PdfSaveOptions (OnePagePerSheet = false) to keep the original worksheet layout, and saves each workbook as a PDF in an output folder, creating the folder if needed and handling missing files or conversion errors.
+// The C# console app validates input and output folders, enumerates all .xlsx files in the specified directory, loads each workbook with Aspose.Cells (which automatically retains page margins and orientation), and saves each workbook as a PDF using SaveFormat.Pdf. It logs each conversion and handles errors, enabling efficient bulk Excel‑to‑PDF conversion while preserving original page layout settings.
 class BatchXlsxToPdfConverter
 {
     static void Main(string[] args)
     {
-        // Input folder containing XLSX files
-        string inputFolder = @"C:\InputXlsxFolder";
-        // Output folder where PDF files will be saved
-        string outputFolder = @"C:\OutputPdfFolder";
+        // Validate arguments: args[0] = input folder, args[1] = output folder
+        if (args.Length < 2)
+        {
+            Console.WriteLine("Usage: BatchXlsxToPdfConverter <inputFolder> <outputFolder>");
+            return;
+        }
 
-        // Verify input folder exists
+        string inputFolder = args[0];
+        string outputFolder = args[1];
+
+        // Ensure input folder exists
         if (!Directory.Exists(inputFolder))
         {
             Console.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        // Ensure output directory exists
+        // Create output folder if it does not exist
         if (!Directory.Exists(outputFolder))
         {
             Directory.CreateDirectory(outputFolder);
         }
 
-        // Get all XLSX files in the input folder (non‑recursive)
+        // Get all .xlsx files in the input folder (non-recursive)
         string[] xlsxFiles = Directory.GetFiles(inputFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
 
         foreach (string xlsxPath in xlsxFiles)
         {
             try
             {
-                // Verify the file still exists before loading
-                if (!File.Exists(xlsxPath))
-                {
-                    Console.WriteLine($"File not found: {xlsxPath}");
-                    continue;
-                }
-
-                // Load the workbook from the XLSX file
+                // Load the workbook (preserves all worksheet settings, including page margins and orientation)
                 Workbook workbook = new Workbook(xlsxPath);
 
-                // Create PDF save options; keep default compliance
-                PdfSaveOptions pdfOptions = new PdfSaveOptions
-                {
-                    // Ensure that the page layout defined in each worksheet is used
-                    OnePagePerSheet = false
-                    // Compliance property omitted for compatibility with all versions
-                };
+                // Optional: verify that page setup settings are retained (no changes needed)
+                // foreach (Worksheet sheet in workbook.Worksheets)
+                // {
+                //     PageSetup setup = sheet.PageSetup;
+                //     // setup.Orientation, setup.LeftMargin, etc., are already set in the source file
+                // }
 
-                // Build the output PDF file name (same base name, .pdf extension)
-                string pdfFileName = Path.GetFileNameWithoutExtension(xlsxPath) + ".pdf";
-                string pdfPath = Path.Combine(outputFolder, pdfFileName);
+                // Build the output PDF file path
+                string fileNameWithoutExt = Path.GetFileNameWithoutExtension(xlsxPath);
+                string pdfPath = Path.Combine(outputFolder, fileNameWithoutExt + ".pdf");
 
-                // Save the workbook as PDF using the defined options
-                workbook.Save(pdfPath, pdfOptions);
+                // Save as PDF; Aspose.Cells respects the existing PageSetup (margins, orientation)
+                workbook.Save(pdfPath, SaveFormat.Pdf);
 
-                Console.WriteLine($"Converted: {Path.GetFileName(xlsxPath)} -> {pdfFileName}");
+                Console.WriteLine($"Converted: {Path.GetFileName(xlsxPath)} -> {Path.GetFileName(pdfPath)}");
             }
             catch (Exception ex)
             {

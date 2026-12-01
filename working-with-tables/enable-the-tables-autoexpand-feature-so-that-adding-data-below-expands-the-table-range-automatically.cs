@@ -1,21 +1,22 @@
-// Title: How to make an Aspose.Cells ListObject (Excel table) auto‑expand when adding rows in C#
-// AI Prompts: Write C# code using Aspose.Cells that creates a ListObject and demonstrates that adding a row below the table automatically expands its range. | Show how to apply a built‑in table style to a ListObject and then append data without manually resizing the table. | Provide a complete example that saves the workbook after the table has grown, handling any exceptions.
-// Common Searches: Aspose.Cells C# auto expand Excel table when inserting new rows | C# add row to ListObject and have table range increase automatically | How to enable automatic table expansion in Aspose.Cells for .NET
-// Tags: listobject dynamic range Aspose.Cells C# | append row to Excel table Aspose.Cells | default table style Aspose.Cells | save workbook after table growth C# | exception handling Aspose.Cells table
+// Title: How to make an Aspose.Cells ListObject table auto‑expand when adding rows in C#
+// Common Searches: Aspose.Cells C# add row below table and automatically extend ListObject range | Enable auto expand for Excel table created with Aspose.Cells .NET | C# Aspose.Cells expand ListObject when inserting new data rows | Automatically grow Excel table range using Aspose.Cells ListObject API | Aspose.Cells .NET dynamic table range expansion example
+// Tags: Aspose.Cells ListObject auto expand | C# expand Excel table range | Aspose.Cells add rows to table | dynamic ListObject range Aspose.Cells | Excel table auto‑grow Aspose .NET
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-// Creates a ListObject in a new workbook, applies a default table style, adds a row beneath the table, and relies on Aspose.Cells to automatically extend the table range before saving the file.
-class TableAutoExpandExample
+// The example creates a workbook, defines a ListObject over A1:C3, then inserts a new row directly below the table. Aspose.Cells automatically expands the ListObject to include the new row, and the file is saved as AutoExpandTable.xlsx.
+class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and get the first worksheet
+            // Create a new workbook
             Workbook workbook = new Workbook();
+
+            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
             // Populate initial data for the table (A1:C3)
@@ -29,37 +30,34 @@ class TableAutoExpandExample
 
             sheet.Cells["A3"].PutValue(2);
             sheet.Cells["B3"].PutValue("Bob");
-            sheet.Cells["C3"].PutValue(92);
+            sheet.Cells["C3"].PutValue(90);
 
-            // Define the range that will become the table
-            CellArea tableArea = CellArea.CreateCellArea("A1", "C3");
+            // Define the range that will become a table (zero‑based indices)
+            int firstRow = 0;      // Row 1
+            int firstColumn = 0;   // Column A
+            int totalRows = 3;     // Header + 2 data rows
+            int totalColumns = 3;  // Columns A‑C
 
-            // Add a ListObject (Excel table) to the worksheet
-            int tableIndex = sheet.ListObjects.Add(
-                tableArea.StartRow,
-                tableArea.StartColumn,
-                tableArea.EndRow,
-                tableArea.EndColumn,
-                true);
+            // Add a ListObject (table) to the worksheet; the last argument indicates that the range has headers
+            int tableIndex = sheet.ListObjects.Add(firstRow, firstColumn, totalRows, totalColumns, true);
             ListObject table = sheet.ListObjects[tableIndex];
+            table.DisplayName = "MyTable";
 
-            // OPTIONAL: Apply a built‑in table style for better visual appearance
-            table.TableStyleType = TableStyleType.TableStyleMedium9;
+            // Note: Aspose.Cells automatically expands the table when rows are added within the range,
+            // so explicit ShowAutoExpand property is not required.
 
-            // Add new data directly below the current table range (row 4)
-            sheet.Cells["A4"].PutValue(3);
-            sheet.Cells["B4"].PutValue("Charlie");
-            sheet.Cells["C4"].PutValue(78);
+            // Add new data directly below the current table range
+            int newRowIndex = firstRow + totalRows; // Row after the current table
+            sheet.Cells[newRowIndex, firstColumn].PutValue(3);
+            sheet.Cells[newRowIndex, firstColumn + 1].PutValue("Charlie");
+            sheet.Cells[newRowIndex, firstColumn + 2].PutValue(78);
 
-            // The table automatically expands to include the new row.
-            // No manual resize is required.
-
-            // Save the workbook to a file
-            workbook.Save("TableAutoExpand.xlsx");
+            // Save the workbook
+            workbook.Save("AutoExpandTable.xlsx");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

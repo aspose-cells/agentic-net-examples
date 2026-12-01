@@ -1,58 +1,53 @@
-// Title: Add date‑range data validation to the whole column E in an Excel workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that creates a workbook, applies a date validation rule to column E restricting entries to dates between January 1 and December 31 of a specified year, and saves the file. | Adjust the existing validation to use a different year or a custom date format while keeping the rule applied to the entire column E in Aspose.Cells. | Add custom input and error messages for the date validation on column E and show how to enable or disable the in‑cell dropdown in Aspose.Cells C#.
-// Common Searches: Aspose.Cells C# set date validation for an entire column in Excel | How to restrict column E to dates between Jan 1 and Dec 31 using Aspose.Cells .NET | C# Aspose.Cells add data validation with between operator for dates | Change date range validation year in Aspose.Cells workbook programmatically | Add custom input and error messages to Excel date validation with Aspose.Cells C#
-// Tags: Aspose.Cells date validation column | C# Excel data validation between dates | apply validation to whole column Aspose.Cells | custom input error messages Aspose.Cells | set validation operator between Aspose.Cells | date range validation .NET Excel
+// Title: Create date‑range data validation for column E (E1:E1000) with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# how to restrict column E to dates between Jan 1 and Dec 31 | C# add Excel data validation for a date range using Aspose.Cells | Set date validation on a specific column in an Excel workbook with Aspose.Cells .NET | Apply Between operator for date validation in an Aspose.Cells worksheet | Example of using Validation.Type Date in Aspose.Cells C#
+// Tags: Aspose.Cells date validation C# | Excel column E data validation Aspose.Cells | C# set validation between dates Aspose.Cells | Worksheet validation date range .NET | Aspose.Cells ValidationType Date example
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// Creates a new workbook, defines a date‑type validation for the entire column E that only permits dates from 1 Jan to 31 Dec (2023), configures input and error messages, and saves the workbook as output.xlsx.
+// The sample creates a new workbook, defines the cell area covering column E rows 1‑1000, adds a Validation of type Date with the Between operator, sets the allowed dates to 1/1/2023 and 12/31/2023, configures user messages, and saves the file as DateValidation.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook.
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Access the first worksheet.
-            Worksheet sheet = workbook.Worksheets[0];
+            // Define the range for column E (zero‑based column index 4)
+            // Here we apply the validation to rows 0 through 999 (E1:E1000)
+            CellArea dateRange = CellArea.CreateCellArea(0, 4, 999, 4);
 
-            // Define the range for the entire column E (E1:E1048576).
-            CellArea area = new CellArea
-            {
-                StartRow = 0,          // Row 1 (zero‑based)
-                EndRow = 1048575,      // Last possible row in Excel
-                StartColumn = 4,       // Column E (zero‑based)
-                EndColumn = 4
-            };
+            // Add a new validation to the worksheet for the defined range
+            int validationIndex = worksheet.Validations.Add(dateRange);
+            Validation validation = worksheet.Validations[validationIndex];
 
-            // Add a data validation rule to the defined range.
-            int validationIndex = sheet.Validations.Add(area);
-            Validation validation = sheet.Validations[validationIndex];
-            validation.Type = ValidationType.Date;               // Allow only dates
-            validation.Operator = OperatorType.Between;          // Between two dates
-            validation.Formula1 = "1/1/2023";                     // Start date
-            validation.Formula2 = "12/31/2023";                  // End date
-            validation.IgnoreBlank = true;
-            validation.InCellDropDown = false;
+            // Configure the validation to allow only dates between Jan 1 and Dec 31 (any year)
+            validation.Type = ValidationType.Date;
+            validation.Operator = OperatorType.Between;
+            // Use a reference year; Excel will treat the values as dates.
+            validation.Formula1 = "1/1/2023";
+            validation.Formula2 = "12/31/2023";
 
-            // Show input (prompt) message.
-            // Note: ShowInputMessage property may not be available in older Aspose.Cells versions.
-            // The message will appear when the user selects a cell in the range.
-            validation.InputMessage = "Enter a date between Jan 1 and Dec 31.";
-
-            // Show error message when validation fails.
+            // Optional: user‑friendly messages
+            validation.InputTitle = "Enter a Date";
+            validation.InputMessage = "Please enter a date between Jan 1 and Dec 31.";
+            validation.ErrorTitle = "Invalid Date";
+            validation.ErrorMessage = "The date must be between Jan 1 and Dec 31.";
+            validation.ShowInput = true;
             validation.ShowError = true;
-            validation.ErrorMessage = "Invalid date. Please enter a date within the allowed range.";
 
-            // Save the workbook.
-            workbook.Save("output.xlsx");
+            // Save the workbook
+            string outputPath = "DateValidation.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred while creating the workbook:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

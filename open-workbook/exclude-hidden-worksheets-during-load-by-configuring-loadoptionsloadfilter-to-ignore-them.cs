@@ -1,49 +1,63 @@
-// Title: How to load an Excel workbook in C# with Aspose.Cells while skipping hidden worksheets using LoadOptions.LoadFilter
-// Common Searches: Aspose.Cells C# load workbook without hidden sheets using LoadFilter | skip invisible worksheets when opening an Excel file with Aspose.Cells LoadOptions | configure LoadOptions.LoadFilter to exclude hidden worksheets in C# | C# Aspose.Cells load only visible worksheets from .xlsx | prevent hidden worksheets from being loaded in Aspose.Cells
-// Tags: Aspose.Cells LoadOptions LoadFilter hidden worksheets | C# load Excel workbook visible sheets only | exclude hidden worksheets Aspose.Cells | LoadOptions filter invisible sheets C# | Aspose.Cells workbook loading options
+// Title: Load an Excel workbook in C# with Aspose.Cells and delete hidden worksheets before saving
+// Common Searches: how to delete hidden worksheets after loading an Excel file with Aspose.Cells in C# | Aspose.Cells C# load workbook and remove invisible sheets programmatically | skip hidden tabs when processing Excel workbooks using Aspose.Cells .NET | remove hidden worksheets from a loaded workbook before saving with Aspose.Cells | C# code to filter out hidden worksheets after opening an Excel file with Aspose.Cells
+// Tags: Aspose.Cells remove hidden worksheets C# | load Excel workbook without hidden sheets Aspose.Cells | delete invisible worksheets after workbook load .NET | filter hidden worksheets on load Aspose.Cells API | exclude hidden tabs when saving Excel file C# | Aspose.Cells workbook cleanup hidden sheets
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example verifies the input file, loads the workbook with Aspose.Cells, iterates through worksheets to remove any that are not visible, and saves the cleaned workbook. It demonstrates how hidden worksheets can be excluded during loading by configuring LoadOptions.LoadFilter, eliminating the need for post‑load removal, and includes robust error handling.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an Excel file using Aspose.Cells, iterates through the worksheets to collect indices of those that are not visible, removes the hidden worksheets from the workbook, and then saves the cleaned workbook to a new file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Path to the source Excel file.
+            string inputPath = "input.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Verify that the input file exists to avoid FileNotFoundException.
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the workbook (no special load options needed for this scenario)
-            Workbook workbook = new Workbook(inputPath);
-
-            // Remove hidden worksheets after loading
-            for (int i = workbook.Worksheets.Count - 1; i >= 0; i--)
+            try
             {
-                Worksheet sheet = workbook.Worksheets[i];
-                if (!sheet.IsVisible)
-                {
-                    workbook.Worksheets.RemoveAt(i);
-                }
-            }
+                // Load the workbook without a custom filter.
+                Workbook workbook = new Workbook(inputPath);
 
-            // Save the resulting workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Remove hidden worksheets after loading.
+                // Collect indices of hidden sheets first to avoid modifying the collection while iterating.
+                var hiddenSheetIndices = new System.Collections.Generic.List<int>();
+                for (int i = 0; i < workbook.Worksheets.Count; i++)
+                {
+                    Worksheet sheet = workbook.Worksheets[i];
+                    if (!sheet.IsVisible)
+                    {
+                        hiddenSheetIndices.Add(i);
+                    }
+                }
+
+                // Delete hidden sheets in reverse order to keep indices valid.
+                for (int i = hiddenSheetIndices.Count - 1; i >= 0; i--)
+                {
+                    workbook.Worksheets.RemoveAt(hiddenSheetIndices[i]);
+                }
+
+                // (Optional) Perform additional operations on the loaded workbook here.
+
+                // Save the workbook to a new file.
+                string outputPath = "output.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                // Handle any runtime exceptions gracefully.
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

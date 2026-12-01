@@ -1,14 +1,13 @@
-// Title: How to hide the aggregated values row of a PivotTable in an Excel file with Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that loads an existing .xlsx workbook, accesses the first PivotTable, sets ShowValuesRow to false, and saves the modified file using Aspose.Cells. | Write a C# snippet that verifies a PivotTable exists on the first worksheet, disables its values row display, and writes the updated workbook to a new location with Aspose.Cells. | Provide a step‑by‑step C# example showing how to hide the extra values row in a PivotTable by configuring ShowValuesRow = false via Aspose.Cells.
-// Common Searches: aspnet hide values row in pivot table using Aspose.Cells C# example | set ShowValuesRow false Aspose.Cells .NET tutorial | remove aggregated values row from Excel pivot table programmatically C# | Aspose.Cells hide pivot table values row without recreating pivot | C# code to disable values row in existing Excel pivot table Aspose
-// Tags: Aspose.Cells ShowValuesRow property | hide pivot values row C# | modify existing pivot table Aspose.Cells | Excel pivot table values row removal .NET | C# Aspose.Cells workbook pivot customization
+// Title: Hide the aggregated values row in an Excel PivotTable using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# hide values row in PivotTable | Set ShowValuesRow to false using Aspose.Cells .NET | Remove extra aggregated row from Excel PivotTable programmatically | How to disable the values row in a PivotTable with Aspose.Cells | C# code example for hiding PivotTable values row in Excel
+// Tags: Aspose.Cells PivotTable ShowValuesRow property | disable aggregated values row .NET | programmatic PivotTable layout adjustment | Excel workbook save after PivotTable modification | C# Aspose.Cells modify PivotTable layout
 
-using Aspose.Cells;
-using Aspose.Cells.Pivot;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Pivot; // Required for PivotTable class
 
-// // Loads input.xlsx, checks for a PivotTable on the first worksheet, sets its ShowValuesRow property to false to hide the aggregated values row, and saves the result as output.xlsx.
+// The example loads an existing workbook, checks for a PivotTable on the first worksheet, sets the PivotTable's ShowValuesRow property to false to hide the extra aggregated values row, and saves the updated file.
 class Program
 {
     static void Main()
@@ -19,7 +18,7 @@ class Program
         // Verify that the input file exists to avoid FileNotFoundException
         if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
+            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
             return;
         }
 
@@ -28,17 +27,17 @@ class Program
             // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Get the first worksheet (assumed to contain the PivotTable)
+            // Get the first worksheet (adjust index if needed)
             Worksheet worksheet = workbook.Worksheets[0];
 
             // Ensure the worksheet contains at least one PivotTable
             if (worksheet.PivotTables.Count == 0)
             {
-                Console.WriteLine("No PivotTable found in the first worksheet.");
+                Console.WriteLine("No PivotTables found in the worksheet.");
                 return;
             }
 
-            // Retrieve the first PivotTable
+            // Access the first PivotTable in the worksheet
             PivotTable pivotTable = worksheet.PivotTables[0];
 
             // Hide the additional aggregated values row
@@ -50,6 +49,7 @@ class Program
         }
         catch (Exception ex)
         {
+            // Catch any runtime exceptions and display an informative message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

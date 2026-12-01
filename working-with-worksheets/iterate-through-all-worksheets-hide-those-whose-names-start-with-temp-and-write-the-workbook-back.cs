@@ -1,12 +1,11 @@
-// Title: Hide all worksheets whose names start with "Temp" and save the workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Load an Excel workbook, loop through each Worksheet, set IsVisible = false when the worksheet name begins with "Temp" (case‑insensitive), then save the workbook to a new file. | Using Aspose.Cells for .NET, programmatically hide every sheet whose name matches a given prefix and write the updated workbook back to disk.
-// Common Searches: Aspose.Cells C# hide worksheets that start with Temp | How to programmatically hide Excel sheets with a specific prefix using Aspose.Cells | Save workbook after changing worksheet visibility in C# Aspose.Cells | Iterate through worksheets and set IsVisible false based on name in Aspose.Cells | C# Aspose.Cells hide temporary sheets and save file
-// Tags: hide worksheets by name prefix Aspose.Cells | set worksheet IsVisible property C# | iterate workbook worksheets Aspose.Cells | save modified Excel workbook Aspose.Cells | filter temporary sheets programmatically
+// Title: Hide all worksheets whose names start with "Temp" using Aspose.Cells for .NET and save the workbook
+// Common Searches: C# Aspose.Cells hide worksheets that start with Temp before saving | How to programmatically hide Excel sheets with a specific prefix using Aspose.Cells | Iterate through all worksheets in a workbook and set IsVisible false for Temp sheets in .NET | Save an Excel file after hiding temporary worksheets with Aspose.Cells for .NET
+// Tags: hide worksheets by name prefix Aspose.Cells | set worksheet IsVisible property C# | iterate workbook worksheets Aspose.Cells | case-insensitive worksheet name filter Aspose.Cells | save modified Excel workbook Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The code loads 'input.xlsx', iterates over all worksheets, hides any sheet whose name starts with "Temp" (case‑insensitive) by setting IsVisible to false, and saves the updated workbook as 'output.xlsx' using Aspose.Cells for .NET.
+// The example loads an Excel workbook with Aspose.Cells, loops through each worksheet, hides any sheet whose name begins with "Temp" (case‑insensitive) by setting its IsVisible property to false, and then saves the updated workbook to a new file.
 class Program
 {
     static void Main()
@@ -17,9 +16,10 @@ class Program
         // Iterate through all worksheets in the workbook
         foreach (Worksheet sheet in workbook.Worksheets)
         {
-            // Hide the worksheet if its name starts with "Temp"
+            // Check if the worksheet name starts with "Temp"
             if (sheet.Name.StartsWith("Temp", StringComparison.OrdinalIgnoreCase))
             {
+                // Hide the worksheet
                 sheet.IsVisible = false;
             }
         }

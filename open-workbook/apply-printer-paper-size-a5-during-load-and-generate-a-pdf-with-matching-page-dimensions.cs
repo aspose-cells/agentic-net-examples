@@ -1,60 +1,25 @@
-// Title: Apply A5 paper size to all worksheets while loading an Excel file and export to PDF with Aspose.Cells for .NET
-// Common Searches: how to set A5 paper size for each worksheet in Aspose.Cells C# | export Excel workbook to PDF with A5 page dimensions using Aspose.Cells | Aspose.Cells C# set PageSetup PaperSize before saving as PDF | C# load workbook and change printer paper size to A5 for PDF output | Aspose.Cells PDF conversion preserving custom page size A5
-// Tags: worksheet page setup A5 Aspose.Cells | PDF export with specific paper size C# | apply printer paper size to all worksheets | Aspose.Cells save workbook as PDF custom dimensions | load Excel workbook set paper size programmatically
+// Title: Apply A5 paper size to every worksheet while loading an Excel file and export it as a PDF with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set A5 page size for all worksheets before saving to PDF | How to change paper size to A5 in each worksheet using Aspose.Cells | Export Excel to PDF with A5 dimensions using Aspose.Cells .NET | Set worksheet PageSetup PaperSize to A5 programmatically in C# | Load workbook and apply A5 printer paper size with Aspose.Cells
+// Tags: worksheet pagesetup a5 format | aspose.cells pdf export a5 page dimensions | c# configure workbook paper size a5 | load excel set a5 pagesetup aspnet | excel to pdf a5 format conversion
 
-using System;
-using System.IO;
 using Aspose.Cells;
+using System;
 
-namespace AsposeCellsExample
+// The example loads an existing Excel workbook, sets each worksheet's PageSetup.PaperSize to PaperA5, and saves the workbook as a PDF, producing PDF pages that match A5 dimensions.
+class Program
 {
-    // The example loads an existing Excel workbook, iterates through every worksheet to set its PageSetup.PaperSize to A5, ensures the output folder exists, and then saves the workbook as a PDF, handling both Aspose.Cells‑specific and general exceptions.
-    class Program
+    static void Main()
     {
-        static void Main()
+        // Load the existing workbook
+        Workbook workbook = new Workbook("input.xlsx");
+
+        // Apply A5 paper size to each worksheet's page setup
+        foreach (Worksheet sheet in workbook.Worksheets)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.pdf";
-
-            try
-            {
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the workbook (no password supplied)
-                Workbook workbook = new Workbook(inputPath);
-
-                // Set paper size to A5 for each worksheet
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    sheet.PageSetup.PaperSize = PaperSizeType.PaperA5;
-                }
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook as PDF
-                workbook.Save(outputPath, SaveFormat.Pdf);
-                Console.WriteLine($"PDF saved successfully to: {outputPath}");
-            }
-            catch (CellsException ex)
-            {
-                // Handle Aspose.Cells specific errors (e.g., password protected files)
-                Console.WriteLine($"Aspose.Cells error: {ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                // Handle all other runtime errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            sheet.PageSetup.PaperSize = PaperSizeType.PaperA5;
         }
+
+        // Save the workbook as PDF; the PDF pages will match the A5 dimensions
+        workbook.Save("output.pdf", SaveFormat.Pdf);
     }
 }

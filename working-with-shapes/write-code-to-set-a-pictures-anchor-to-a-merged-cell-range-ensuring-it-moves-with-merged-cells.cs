@@ -1,65 +1,73 @@
-// Title: How to anchor a picture to a merged cell range and make it move and resize with the cells using Aspose.Cells for .NET
-// AI Prompts: Insert a PNG file into a worksheet, merge cells B2:D4, and bind the image to the merged area so it moves and resizes together with the cells using Aspose.Cells for .NET. | Configure a picture's Placement to MoveAndSize and call SetPosition with the start and end rows/columns to lock the picture to a merged cell block.
-// Common Searches: Aspose.Cells C# anchor image to merged cells B2:D4 | C# set picture placement move and size merged range Aspose.Cells | how to bind a picture to a merged cell area in Aspose.Cells for .NET | SetPosition picture merged cells Aspose.Cells example
-// Tags: picture anchoring to merged cells Aspose.Cells | PlacementType.MoveAndSize worksheet image | SetPosition method picture anchoring Aspose.Cells | add picture to merged cells C# | merge cells and attach image Aspose.Cells
+// Title: How to anchor a picture to a merged cell range and enable move‑and‑size behavior with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# anchor image to merged cells B2:D4 | set picture PlacementType.MoveAndSize for merged range in Aspose.Cells | C# example for setting picture UpperLeftRow and LowerRightColumn in Aspose.Cells | keep picture aligned with merged cells when rows or columns are resized Aspose.Cells | add picture that spans multiple cells without using IsPlacedInCell in Aspose.Cells
+// Tags: Aspose.Cells picture anchoring to merged cells | C# set picture bounds UpperLeftRow LowerRightRow | PlacementType.MoveAndSize worksheet image | Add picture spanning merged range Aspose.Cells | IsPlacedInCell false multi‑cell picture
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The sample creates a workbook, merges cells B2:D4, adds a PNG picture at the start of the merged range, sets its Placement to MoveAndSize so it moves and resizes with the cells, optionally uses SetPosition to bind the picture to the full merged area, and saves the file as MergedPicture.xlsx.
-class Program
+namespace PictureAnchorExample
 {
-    static void Main()
+    // The example creates a workbook, merges cells B2:D4, inserts a tiny PNG picture, sets the picture's UpperLeftRow/Column and LowerRightRow/Column to cover the merged range, applies Placement = MoveAndSize and IsPlacedInCell = false so the image moves and resizes with the cells, adds a blue border for visibility, and saves the file as PictureAnchoredToMergedCells.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Define the merged cell range (B2:D4)
-            int startRow = 1;      // B2 (zero‑based)
-            int startColumn = 1;   // B2
-            int endRow = 3;        // D4
-            int endColumn = 3;     // D4
+                // Define a merged cell range B2:D4 (zero‑based indices: rows 1‑3, columns 1‑3)
+                int firstRow = 1;      // B2 row index
+                int firstColumn = 1;   // B2 column index
+                int lastRow = 3;       // D4 row index
+                int lastColumn = 3;    // D4 column index
 
-            // Merge the cells
-            sheet.Cells.Merge(startRow, startColumn, endRow - startRow + 1, endColumn - startColumn + 1);
+                // Merge the cells
+                sheet.Cells.Merge(firstRow, firstColumn, lastRow - firstRow + 1, lastColumn - firstColumn + 1);
+                // Optional: put some text in the merged area to visualize it
+                sheet.Cells[firstRow, firstColumn].PutValue("Merged Area");
 
-            // Path to the picture file
-            string picturePath = @"C:\Images\logo.png";
+                // Prepare a tiny PNG image (1x1 red pixel) from a Base64 string
+                string base64Png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+                byte[] imageBytes = Convert.FromBase64String(base64Png);
+                using (MemoryStream imgStream = new MemoryStream(imageBytes))
+                {
+                    // Add the picture. The Add method requires the upper‑left cell of the picture.
+                    // We'll initially place it at the same upper‑left cell of the merged range.
+                    int pictureIndex = sheet.Pictures.Add(firstRow, firstColumn, imgStream);
+                    Picture picture = sheet.Pictures[pictureIndex];
 
-            // Ensure the picture file exists to avoid FileNotFoundException
-            if (!File.Exists(picturePath))
-                throw new FileNotFoundException($"Image file not found: {picturePath}");
+                    // Anchor the picture to the merged cell range
+                    picture.UpperLeftRow = firstRow;
+                    picture.UpperLeftColumn = firstColumn;
+                    picture.LowerRightRow = lastRow;
+                    picture.LowerRightColumn = lastColumn;
 
-            // Add the picture to the worksheet
-            int pictureIndex = sheet.Pictures.Add(startRow, startColumn, picturePath);
-            Picture picture = sheet.Pictures[pictureIndex];
+                    // Ensure the picture moves and resizes together with the cells
+                    picture.Placement = PlacementType.MoveAndSize;
 
-            // Make the picture move and resize with the cells (including merged cells)
-            picture.Placement = PlacementType.MoveAndSize;
+                    // Optionally, you can control whether the picture is placed inside a single cell.
+                    // For an anchored picture spanning multiple cells, keep IsPlacedInCell = false (default).
+                    picture.IsPlacedInCell = false;
 
-            // Optional: anchor the picture to the merged range using SetPosition if available
-            // Uncomment the following line if your Aspose.Cells version supports SetPosition:
-            // picture.SetPosition(startRow, startColumn, endRow, endColumn);
+                    // Set a visible border so the picture area can be seen in the output file
+                    picture.BorderLineColor = System.Drawing.Color.Blue;
+                    picture.BorderWeight = 2;
+                }
 
-            // Save the workbook
-            string outputPath = "MergedPicture.xlsx";
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
-
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Save the workbook
+                string outputPath = "PictureAnchoredToMergedCells.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred: " + ex.Message);
+            }
         }
     }
 }

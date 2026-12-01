@@ -1,80 +1,71 @@
-// Title: Export a named range to a new workbook while preserving formatting with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# export a specific named range to a separate Excel file preserving cell formatting | How to copy values and styles of a named range to a new workbook using Aspose.Cells for .NET | C# extract MyNamedRange from SourceWorkbook.xlsx and save as a new workbook with original formatting | Export named range to another workbook with Aspose.Cells while keeping cell styles | Copy a named range to a new worksheet preserving formatting in Aspose.Cells C#
-// Tags: export named range Aspose.Cells C# | copy cell styles Aspose.Cells | named range to new workbook Aspose.Cells | preserve formatting when exporting range Aspose.Cells | CellArea.CreateCellArea usage Aspose.Cells
+// Title: Export a named range from an Excel workbook to a new .xlsx file while preserving cell formatting using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export specific named range to a new workbook preserving formatting | How to copy a named range with styles to another Excel file using Aspose.Cells .NET | GetRangeByName example saving range as a separate .xlsx in C# | C# code to extract named range MyRange to a new workbook with Aspose.Cells | Preserve cell formatting when exporting Excel named range with Aspose.Cells
+// Tags: export named range Aspose.Cells .NET | copy range preserving styles C# | GetRangeByName to new workbook | save range as separate .xlsx file | Aspose.Cells range extraction example
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Loads a source workbook, retrieves a named range, determines its cell area, creates a new workbook, copies each cell's value and style to the destination sheet, and saves the result, preserving the original formatting.
-class ExportNamedRange
+namespace ExportNamedRange
 {
-    static void Main()
+    // The sample loads 'source.xlsx', retrieves the named range 'MyRange' using GetRangeByName, copies the range—including all formatting—to a new workbook starting at cell A1, creates the destination folder if needed, and saves the result as 'exported.xlsx', with error handling for missing files and other exceptions.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string sourcePath = "SourceWorkbook.xlsx";
-            const string destPath = "ExportedRange.xlsx";
-            const string rangeName = "MyNamedRange";
-
-            // Verify source file exists
-            if (!File.Exists(sourcePath))
+            try
             {
-                Console.WriteLine($"Source file \"{sourcePath}\" not found.");
-                return;
-            }
+                const string sourcePath = "source.xlsx";
+                const string destinationPath = "exported.xlsx";
 
-            // Load the source workbook containing the named range
-            Workbook sourceWorkbook = new Workbook(sourcePath);
-
-            // Retrieve the named range by its name
-            Name namedRange = sourceWorkbook.Worksheets.Names[rangeName];
-            if (namedRange == null)
-            {
-                Console.WriteLine($"Named range \"{rangeName}\" not found.");
-                return;
-            }
-
-            // Parse the range reference (e.g., Sheet1!$A$1:$C$3) to a CellArea
-            // Use the overload that accepts a name and a reference string
-            CellArea rangeArea = CellArea.CreateCellArea(string.Empty, namedRange.RefersTo);
-            int startRow = rangeArea.StartRow;
-            int startColumn = rangeArea.StartColumn;
-            int rowCount = rangeArea.EndRow - rangeArea.StartRow + 1;
-            int columnCount = rangeArea.EndColumn - rangeArea.StartColumn + 1;
-
-            // Get the worksheet that the named range refers to
-            Worksheet sourceSheet = sourceWorkbook.Worksheets[namedRange.SheetIndex];
-
-            // Create a new workbook to hold the exported range
-            Workbook destWorkbook = new Workbook();
-            Worksheet destSheet = destWorkbook.Worksheets[0];
-            destSheet.Name = "ExportedRange";
-
-            // Copy each cell's value and style to the destination worksheet
-            for (int i = 0; i < rowCount; i++)
-            {
-                for (int j = 0; j < columnCount; j++)
+                // Verify source file exists
+                if (!File.Exists(sourcePath))
                 {
-                    Cell srcCell = sourceSheet.Cells[startRow + i, startColumn + j];
-                    Cell destCell = destSheet.Cells[i, j];
-
-                    // Copy value
-                    destCell.PutValue(srcCell.Value);
-
-                    // Copy style (formatting)
-                    Style srcStyle = srcCell.GetStyle();
-                    destCell.SetStyle(srcStyle);
+                    Console.WriteLine($"Source file not found: {sourcePath}");
+                    return;
                 }
-            }
 
-            // Save the new workbook containing the exported range
-            destWorkbook.Save(destPath);
-            Console.WriteLine($"Exported range saved to \"{destPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Load the source workbook
+                Workbook srcWorkbook = new Workbook(sourcePath);
+
+                // Retrieve the named range "MyRange"
+                // Use GetRangeByName which returns Aspose.Cells.Range
+                Aspose.Cells.Range namedRange = srcWorkbook.Worksheets.GetRangeByName("MyRange");
+                if (namedRange == null)
+                {
+                    Console.WriteLine("Named range 'MyRange' not found in the source workbook.");
+                    return;
+                }
+
+                // Determine dimensions of the named range
+                int rowCount = namedRange.RowCount;
+                int columnCount = namedRange.ColumnCount;
+
+                // Create a new workbook for the exported range
+                Workbook destWorkbook = new Workbook();
+                Worksheet destSheet = destWorkbook.Worksheets[0];
+
+                // Create destination range starting at A1 with same size
+                Aspose.Cells.Range destRange = destSheet.Cells.CreateRange(0, 0, rowCount, columnCount);
+
+                // Copy the named range to the destination range (default copies everything)
+                namedRange.Copy(destRange);
+
+                // Ensure the directory for the destination file exists
+                string destDir = Path.GetDirectoryName(destinationPath);
+                if (!string.IsNullOrEmpty(destDir) && !Directory.Exists(destDir))
+                {
+                    Directory.CreateDirectory(destDir);
+                }
+
+                // Save the exported workbook
+                destWorkbook.Save(destinationPath);
+                Console.WriteLine($"Exported range saved to '{destinationPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

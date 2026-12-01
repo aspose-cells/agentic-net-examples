@@ -1,45 +1,72 @@
-// Title: How to disable scientific notation for large numbers when saving an Excel workbook to HTML using Aspose.Cells for .NET
-// AI Prompts: Show how to configure HtmlSaveOptions so numbers above a certain size are saved as plain decimal instead of exponential notation during HTML export. | Provide a C# example that sets a 1e12 limit and turns off exponential formatting when exporting a workbook to HTML with Aspose.Cells.
-// Common Searches: Aspose.Cells set scientific notation threshold for HTML export | C# export Excel to HTML without exponential number format | prevent large numeric values from being shown in scientific form in HTML using Aspose.Cells | how to keep big numbers as regular digits in Aspose.Cells HTML conversion
-// Tags: HtmlSaveOptions disable exponential number format | Aspose.Cells scientific notation limit | Excel to HTML numeric display control C# | large numeric values as regular digits | HTML export number formatting options
+// Title: Disable scientific notation for large numeric values when saving an Excel workbook to HTML with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export to HTML without scientific notation for numbers larger than 1e10 | force plain‑text representation of big numbers in HTML output using Aspose.Cells | C# convert numeric cells to string before saving workbook as HTML with Aspose.Cells | Set HtmlSaveOptions to keep large numbers from showing exponential format in Aspose.Cells | prevent exponential notation in HTML files generated from Excel using Aspose.Cells .NET
+// Tags: Aspose.Cells HTML export numeric formatting | disable scientific notation Aspose.Cells | C# preprocess cells for HTML conversion | HtmlSaveOptions custom number representation | large numbers plain text Aspose.Cells HTML
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The example loads an Excel workbook, scans all cells, and replaces any numeric value whose absolute magnitude meets or exceeds a defined threshold with a plain‑text string using ToString("0"). It then configures HtmlSaveOptions (e.g., ExportGridLines) and saves the workbook as an HTML file, ensuring large numbers are displayed without scientific notation.
+class Program
 {
-    // Demonstrates loading an Excel file, configuring HtmlSaveOptions to set a scientific notation limit and disable exponential formatting for numbers exceeding that limit, and then saving the workbook as HTML.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        const string inputFile = "input.xlsx";
+        const string outputFile = "output.html";
+        const double scientificNotationThreshold = 1e10;
+
+        try
         {
-            try
+            // Ensure the input file exists; create a simple workbook if it does not.
+            if (!File.Exists(inputFile))
             {
-                string inputPath = "input.xlsx";
-                string outputPath = "output.html";
+                var tempWb = new Workbook();
+                var tempSheet = tempWb.Worksheets[0];
+                tempSheet.Cells["A1"].PutValue(1234567890123); // Sample large number
+                tempWb.Save(inputFile);
+                Console.WriteLine($"Sample input file \"{inputFile}\" created.");
+            }
 
-                // Ensure the input workbook exists
-                if (!File.Exists(inputPath))
+            // Load the workbook.
+            var workbook = new Workbook(inputFile);
+
+            // Pre‑process cells that exceed the threshold to force plain‑text representation.
+            var sheet = workbook.Worksheets[0];
+            var cells = sheet.Cells;
+            int maxRow = cells.MaxDataRow;
+            int maxCol = cells.MaxDataColumn;
+
+            for (int row = 0; row <= maxRow; row++)
+            {
+                for (int col = 0; col <= maxCol; col++)
                 {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
+                    var cell = cells[row, col];
+                    if (cell.Type == CellValueType.IsNumeric)
+                    {
+                        double value = cell.DoubleValue;
+                        if (Math.Abs(value) >= scientificNotationThreshold)
+                        {
+                            // Convert to a non‑scientific string.
+                            cell.PutValue(value.ToString("0"));
+                        }
+                    }
                 }
-
-                // Load the workbook
-                var workbook = new Workbook(inputPath);
-
-                // Configure HTML save options (default options are sufficient)
-                var htmlOptions = new HtmlSaveOptions();
-
-                // Save the workbook as HTML
-                workbook.Save(outputPath, htmlOptions);
-                Console.WriteLine($"Workbook successfully saved as HTML to '{outputPath}'.");
             }
-            catch (Exception ex)
+
+            // Configure HTML save options (no scientific notation conversion property needed).
+            var htmlOptions = new HtmlSaveOptions
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+                // Example: keep grid lines visible.
+                ExportGridLines = true
+            };
+
+            // Save as HTML.
+            workbook.Save(outputFile, htmlOptions);
+            Console.WriteLine($"HTML file saved successfully to \"{outputFile}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

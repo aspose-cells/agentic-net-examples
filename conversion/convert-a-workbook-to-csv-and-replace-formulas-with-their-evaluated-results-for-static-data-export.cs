@@ -1,49 +1,84 @@
 // Title: Convert an Excel workbook to CSV with formulas evaluated using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells export worksheet to CSV after calculating formulas | How to save an .xlsx as static CSV using TxtSaveOptions in Aspose.Cells | Aspose.Cells calculate all formulas before saving as CSV in .NET | Convert .xlsx to .csv with evaluated formulas using Aspose.Cells C# | Save active worksheet as UTF-8 CSV with Aspose.Cells in C#
-// Tags: Aspose.Cells calculate formulas before CSV export | TxtSaveOptions CSV configuration UTF-8 C# | Workbook.Save as CSV with evaluated values | Excel to CSV static data export Aspose.Cells | C# convert .xlsx to .csv using Aspose.Cells
+// Common Searches: how to save an .xlsx worksheet as a CSV file with calculated values using Aspose.Cells C# | Aspose.Cells convert Excel to CSV after evaluating all formulas | C# code to handle missing or password‑protected Excel file when exporting to CSV with Aspose.Cells | export first worksheet to CSV with formula results using Aspose.Cells .NET | calculate workbook formulas before CSV export Aspose.Cells example
+// Tags: evaluate formulas before CSV export Aspose.Cells | save worksheet as CSV with calculated values C# | handle password protected workbook Aspose.Cells | fallback sample workbook creation Aspose.Cells | Aspose.Cells SaveFormat.Csv usage
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using System.Text;
-using Aspose.Cells;
-using Aspose.Cells.Saving; // For TxtSaveOptions
 
-// The example loads an Excel workbook, forces formula calculation so cells contain static values, configures TxtSaveOptions for UTF-8 CSV output with a comma separator, and saves the active worksheet as a CSV file, handling missing files and other exceptions.
-class WorkbookToCsvExporter
+// The example loads an Excel file, creates a sample workbook if the source is missing or password‑protected, evaluates all formulas with CalculateFormula, and then saves the first worksheet as a CSV file containing the computed values, with comprehensive error handling.
+class Program
 {
     static void Main()
     {
-        // Paths for input workbook and output CSV
-        string sourcePath = "input.xlsx";
-        string csvPath = "output.csv";
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.csv";
 
         try
         {
-            // Verify that the source workbook exists
-            if (!File.Exists(sourcePath))
-                throw new FileNotFoundException($"Source file not found: {sourcePath}");
+            Workbook workbook;
 
-            // Load the workbook
-            Workbook workbook = new Workbook(sourcePath);
+            if (File.Exists(inputPath))
+            {
+                // Attempt to load the workbook; handle password‑protected files gracefully
+                try
+                {
+                    workbook = new Workbook(inputPath);
+                }
+                catch (Exception ex) when (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    Console.WriteLine("The input workbook is password protected. A sample workbook will be created instead.");
+                    workbook = CreateSampleWorkbook();
+                }
+                catch (Exception ex)
+                {
+                    // Any other loading issue – create a sample workbook
+                    Console.WriteLine($"Failed to load workbook: {ex.Message}. Creating a sample workbook.");
+                    workbook = CreateSampleWorkbook();
+                }
+            }
+            else
+            {
+                Console.WriteLine($"Input file '{inputPath}' not found. Creating a sample workbook.");
+                workbook = CreateSampleWorkbook();
+                try
+                {
+                    workbook.Save(inputPath);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to save sample workbook: {ex.Message}");
+                }
+            }
 
-            // Evaluate all formulas so that cells contain static values
+            // Evaluate all formulas so cells contain calculated values
             workbook.CalculateFormula();
 
-            // Configure CSV save options
-            TxtSaveOptions csvOptions = new TxtSaveOptions(SaveFormat.Csv)
+            // Export the first worksheet to CSV (formulas are saved as evaluated results)
+            try
             {
-                Encoding = Encoding.UTF8, // Use UTF-8 encoding
-                Separator = ','           // Column separator
-                // ConvertNumericDataToText property is not available in this version
-            };
-
-            // Save the active worksheet as CSV with evaluated values
-            workbook.Save(csvPath, csvOptions);
-            Console.WriteLine($"Workbook successfully exported to CSV: {csvPath}");
+                workbook.Save(outputPath, SaveFormat.Csv);
+                Console.WriteLine($"CSV file saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save CSV file: {ex.Message}");
+            }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error during export: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
+    }
+
+    // Creates a simple workbook with sample data and a formula
+    private static Workbook CreateSampleWorkbook()
+    {
+        var wb = new Workbook();
+        var ws = wb.Worksheets[0];
+        ws.Cells["A1"].PutValue(10);
+        ws.Cells["A2"].PutValue(20);
+        ws.Cells["A3"].Formula = "=SUM(A1:A2)";
+        return wb;
     }
 }

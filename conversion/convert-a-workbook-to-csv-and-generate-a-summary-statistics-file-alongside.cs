@@ -1,114 +1,101 @@
-// Title: Convert an Excel workbook to separate CSV files per worksheet and generate a numeric summary report with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export each worksheet of an .xlsx to its own .csv file | How to create a summary text file with row, column and numeric totals using Aspose.Cells in .NET | C# code to save Excel worksheets as CSV and write workbook statistics to a text file | Generate per‑sheet CSV output and summary statistics from an Excel workbook with Aspose.Cells | Aspose.Cells example for iterating worksheets, saving as CSV and calculating numeric cell aggregates
-// Tags: Aspose.Cells export worksheet to CSV | Aspose.Cells calculate numeric cell aggregates | Aspose.Cells generate workbook summary report | C# save individual worksheets as CSV files | Aspose.Cells used range row column count | Aspose.Cells create temporary workbook for single sheet | Aspose.Cells write summary statistics to text file
+// Title: Convert an Excel workbook to individual CSV files for each worksheet and generate a summary statistics report using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export each worksheet of an .xlsx to separate CSV files | How to create a workbook summary (total rows, columns, cells) while converting Excel to CSV in .NET | Save active worksheet as CSV with Aspose.Cells and write a summary text file | C# code to generate CSV files from all sheets and produce a summary report using Aspose.Cells | Aspose.Cells .NET get total rows and columns across all worksheets
+// Tags: export worksheets to CSV Aspose.Cells | calculate workbook total rows columns cells Aspose | write summary statistics file C# | set active worksheet before CSV save Aspose | clear print area for CSV export Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an Excel workbook, iterates through its worksheets, creates a temporary workbook for each sheet, and saves each one as an individual CSV file. It then computes total used rows and columns, counts numeric cells, sums their values, calculates the average, and writes these statistics to a summary text file placed alongside the generated CSV files.
-class Program
+namespace WorkbookToCsvWithSummary
 {
-    static void Main(string[] args)
+    // The example loads an .xlsx workbook with Aspose.Cells, creates an output folder, iterates through every worksheet, records the used row and column ranges to accumulate total rows, columns, and cells, activates each sheet, clears any print area, saves each sheet as an individual .csv file, and finally writes a text file containing the workbook's worksheet count and aggregated row, column, and cell statistics along with generation details.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Path to the source Excel workbook
-            string sourcePath = @"C:\Data\SourceWorkbook.xlsx";
+            // Input Excel file path
+            string inputFile = @"C:\Data\SourceWorkbook.xlsx";
 
-            // Verify that the source file exists
-            if (!File.Exists(sourcePath))
-            {
-                Console.WriteLine($"Source file not found: {sourcePath}");
-                return;
-            }
+            // Output folder for CSV files and summary
+            string outputFolder = @"C:\Data\Output";
 
-            // Load the workbook
-            Workbook workbook = new Workbook(sourcePath);
-
-            // Determine directory and base file name for output files
-            string sourceDir = Path.GetDirectoryName(sourcePath) ?? Directory.GetCurrentDirectory();
-            string baseFileName = Path.GetFileNameWithoutExtension(sourcePath);
-
-            // Convert each worksheet to a separate CSV file
-            for (int i = 0; i < workbook.Worksheets.Count; i++)
-            {
-                try
-                {
-                    Worksheet sheet = workbook.Worksheets[i];
-                    string csvPath = Path.Combine(sourceDir, $"{baseFileName}_{sheet.Name}.csv");
-
-                    // Create a temporary workbook containing only the current sheet
-                    Workbook tempWb = new Workbook();
-                    tempWb.Worksheets.Clear();
-
-                    // Add a new sheet with the same name and copy contents
-                    Worksheet tempSheet = tempWb.Worksheets.Add(sheet.Name);
-                    sheet.Copy(tempSheet);
-
-                    // Save the temporary workbook as CSV
-                    tempWb.Save(csvPath, SaveFormat.Csv);
-                }
-                catch (Exception exSheet)
-                {
-                    Console.WriteLine($"Error processing sheet '{workbook.Worksheets[i].Name}': {exSheet.Message}");
-                }
-            }
-
-            // Generate summary statistics
-            int totalWorksheets = workbook.Worksheets.Count;
-            long totalRows = 0;
-            long totalColumns = 0;
-            long numericCellCount = 0;
-            double numericSum = 0.0;
-
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                // Use fully qualified Aspose.Cells.Range to avoid ambiguity with System.Range
-                Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
-                totalRows += usedRange.RowCount;
-                totalColumns += usedRange.ColumnCount;
-
-                foreach (Cell cell in usedRange)
-                {
-                    if (cell.Type == CellValueType.IsNumeric)
-                    {
-                        numericCellCount++;
-                        numericSum += cell.DoubleValue;
-                    }
-                }
-            }
-
-            double numericAverage = numericCellCount > 0 ? numericSum / numericCellCount : 0.0;
-
-            // Build summary content
-            string summary = $"Workbook Summary Statistics{Environment.NewLine}" +
-                             $"--------------------------------{Environment.NewLine}" +
-                             $"Source File: {Path.GetFileName(sourcePath)}{Environment.NewLine}" +
-                             $"Total Worksheets: {totalWorksheets}{Environment.NewLine}" +
-                             $"Total Rows (used): {totalRows}{Environment.NewLine}" +
-                             $"Total Columns (used): {totalColumns}{Environment.NewLine}" +
-                             $"Numeric Cells: {numericCellCount}{Environment.NewLine}" +
-                             $"Sum of Numeric Values: {numericSum}{Environment.NewLine}" +
-                             $"Average of Numeric Values: {numericAverage}{Environment.NewLine}";
-
-            // Write summary to a text file alongside the CSV files
-            string summaryPath = Path.Combine(sourceDir, $"{baseFileName}_Summary.txt");
             try
             {
-                File.WriteAllText(summaryPath, summary);
-            }
-            catch (Exception exWrite)
-            {
-                Console.WriteLine($"Failed to write summary file: {exWrite.Message}");
-            }
+                // Ensure the input file exists
+                if (!File.Exists(inputFile))
+                {
+                    Console.WriteLine($"Input file not found: {inputFile}");
+                    return;
+                }
 
-            Console.WriteLine("Conversion to CSV completed.");
-            Console.WriteLine($"Summary statistics saved to: {summaryPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Create output directory if it does not exist
+                Directory.CreateDirectory(outputFolder);
+
+                // Load the workbook using Aspose.Cells
+                Workbook workbook = new Workbook(inputFile);
+
+                // Variables for summary statistics
+                int totalWorksheets = workbook.Worksheets.Count;
+                long totalRows = 0;
+                long totalColumns = 0;
+                long totalCells = 0;
+
+                // Iterate through each worksheet and save as CSV
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Determine the used range for accurate row/column counts
+                    int maxRow = sheet.Cells.MaxDataRow;       // zero‑based index
+                    int maxCol = sheet.Cells.MaxDataColumn;   // zero‑based index
+
+                    // Update summary counters (add 1 because indexes are zero‑based)
+                    totalRows += (maxRow + 1);
+                    totalColumns += (maxCol + 1);
+                    totalCells += (long)(maxRow + 1) * (maxCol + 1);
+
+                    // Prepare CSV file name
+                    string csvFileName = Path.Combine(outputFolder, $"{sheet.Name}.csv");
+
+                    // Set the current worksheet as active
+                    workbook.Worksheets.ActiveSheetIndex = sheet.Index;
+
+                    // Clear any print area restrictions
+                    sheet.PageSetup.PrintArea = string.Empty;
+
+                    try
+                    {
+                        // Save the active worksheet as CSV
+                        workbook.Save(csvFileName, SaveFormat.CSV);
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Failed to save sheet '{sheet.Name}' as CSV: {ex.Message}");
+                    }
+                }
+
+                // Build summary content
+                string summaryContent =
+                    $"Workbook Summary Statistics{Environment.NewLine}" +
+                    $"--------------------------------{Environment.NewLine}" +
+                    $"Source File: {Path.GetFileName(inputFile)}{Environment.NewLine}" +
+                    $"Total Worksheets: {totalWorksheets}{Environment.NewLine}" +
+                    $"Total Rows (across all sheets): {totalRows}{Environment.NewLine}" +
+                    $"Total Columns (across all sheets): {totalColumns}{Environment.NewLine}" +
+                    $"Total Cells (approximate): {totalCells}{Environment.NewLine}" +
+                    $"CSV files generated in: {outputFolder}{Environment.NewLine}" +
+                    $"Generation Time: {DateTime.Now}{Environment.NewLine}";
+
+                // Write summary to a text file
+                string summaryFilePath = Path.Combine(outputFolder, "WorkbookSummary.txt");
+                File.WriteAllText(summaryFilePath, summaryContent);
+
+                Console.WriteLine("Conversion to CSV completed.");
+                Console.WriteLine("Summary statistics written to: " + summaryFilePath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

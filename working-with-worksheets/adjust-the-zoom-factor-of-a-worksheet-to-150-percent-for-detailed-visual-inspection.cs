@@ -1,26 +1,24 @@
-// Title: Set worksheet zoom level to 150% with Aspose.Cells for .NET (C# example)
-// AI Prompts: Write C# code that opens a workbook with Aspose.Cells, sets the first worksheet's Zoom property to 150, and saves the file. | Demonstrate how to programmatically change the view scale of a specific worksheet to 150 percent using the Aspose.Cells API.
-// Common Searches: Aspose.Cells C# how to change worksheet zoom to 150 percent | programmatically set Excel sheet zoom level using Aspose.Cells .NET | example code for adjusting worksheet view scale with Aspose.Cells | increase worksheet zoom factor in a generated workbook using Aspose.Cells C#
-// Tags: worksheet zoom Aspose.Cells C# | adjust view scale Excel Aspose.Cells | set worksheet zoom property .NET | 150 percent zoom Aspose.Cells example
+// Title: Set Excel worksheet zoom to 150% with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set worksheet zoom to 150 percent | programmatically change Excel sheet zoom level using Aspose.Cells | how to increase worksheet view scale to 150% in .NET | adjust zoom factor of a workbook worksheet with Aspose.Cells API | C# code to modify Excel worksheet zoom setting before saving
+// Tags: worksheet zoom property Aspose.Cells | set worksheet view scale C# | adjust Excel sheet zoom programmatically | Aspose.Cells zoom level example | change workbook worksheet zoom .NET
 
-using System;
 using Aspose.Cells;
 
-// // Creates (or loads) a workbook, accesses the first worksheet, sets its Zoom property to 150%, and saves the result as ZoomedWorksheet.xlsx.
+// Loads an existing workbook, accesses the first worksheet, sets its Zoom property to 150 (150 %), and saves the workbook to a new file using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook (or load an existing one)
-        Workbook workbook = new Workbook();
+        // Load an existing workbook (replace with your file path)
+        Workbook workbook = new Workbook("input.xlsx");
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+        // Access the worksheet you want to modify (e.g., the first worksheet)
+        Worksheet worksheet = workbook.Worksheets[0];
 
-        // Set the zoom factor to 150%
-        sheet.Zoom = 150;
+        // Set the zoom factor to 150 percent for detailed visual inspection
+        worksheet.Zoom = 150;
 
-        // Save the workbook to a file
-        workbook.Save("ZoomedWorksheet.xlsx");
+        // Save the modified workbook (replace with your desired output path)
+        workbook.Save("output.xlsx");
     }
 }

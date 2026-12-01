@@ -1,73 +1,88 @@
-// Title: Generate an XML file summarizing each worksheet’s name, TabId, MaxDataRow, MaxDataColumn, and shape count with Aspose.Cells for .NET (C#)
-// AI Prompts: Write a C# console application that loads an Excel workbook using Aspose.Cells, iterates through all worksheets, and creates an XML document containing the worksheet name, TabId, MaxDataRow, MaxDataColumn, and the number of shapes, then saves it to a specified file. | Using Aspose.Cells for .NET, produce code that extracts worksheet metadata (name, tab identifier, maximum data row/column indices, and shape count) and writes the information into a structured XML summary file. | Create a C# script that reads "input.xlsx", gathers each sheet’s properties via Cells.MaxDataRow, Cells.MaxDataColumn, and Shapes.Count, and outputs an XML file "summary.xml" with a <Worksheets> root element.
-// Common Searches: Aspose.Cells C# export worksheet name, tab id, max data row and column to XML | How to retrieve shape count for each worksheet using Aspose.Cells in .NET | Create XML summary of all worksheets in an Excel workbook with Aspose.Cells | C# code to list worksheet properties and save them as an XML file | Aspose.Cells get MaxDataRow and MaxDataColumn for every sheet in a workbook
-// Tags: Aspose.Cells export worksheet metadata to XML | C# retrieve worksheet MaxDataRow MaxDataColumn Aspose.Cells | Aspose.Cells count shapes per worksheet | generate Excel worksheet summary .NET | save worksheet properties as XML using Aspose.Cells
+// Title: Create an XML file that lists each worksheet’s name, TabId, maximum data row/column and shape count using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to export worksheet metadata (name, TabId, max row, max column, shape count) to XML with Aspose.Cells | How to generate an XML summary of all sheets in an Excel workbook using Aspose.Cells .NET | Aspose.Cells example for retrieving worksheet TabId and shape count and writing to XML | Write worksheet information to an XML file in C# with Aspose.Cells Workbook | Export Excel sheet properties (max data row/column) to XML using Aspose.Cells API
+// Tags: Aspose.Cells worksheet metadata XML export | Aspose.Cells get worksheet TabId | Aspose.Cells max data row column | Aspose.Cells shape count per worksheet | C# generate worksheet summary XML
 
 using System;
 using System.IO;
+using System.Xml;
 using Aspose.Cells;
-using System.Xml.Linq;
 
-// A C# console program that loads an Excel file with Aspose.Cells, iterates through each worksheet, captures the sheet name, TabId, maximum data row and column indices, and the count of shapes, then writes this information into a structured XML summary file.
-class WorksheetSummaryGenerator
+// The sample loads an Excel workbook with Aspose.Cells, iterates through each worksheet, and writes an XML document containing the sheet's Name, internal TabId, maximum data row and column indices, and the total number of shapes on the sheet.
+class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Path to the Excel file to process
-        string excelPath = "input.xlsx";
-
-        // Path where the XML summary will be saved
-        string xmlPath = "summary.xml";
-
-        // Verify that the input Excel file exists
-        if (!File.Exists(excelPath))
+        // Expect two arguments: input workbook path and output XML path
+        if (args.Length < 2)
         {
-            Console.WriteLine($"Error: The file '{excelPath}' was not found.");
+            Console.WriteLine("Usage: Program.exe <inputWorkbookPath> <outputXmlPath>");
+            return;
+        }
+
+        string inputPath = args[0];
+        string outputPath = args[1];
+
+        // Validate input file existence
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file '{inputPath}' does not exist.");
             return;
         }
 
         try
         {
-            // Load the workbook
-            Workbook workbook = new Workbook(excelPath);
+            // Load the workbook from the specified file
+            Workbook workbook = new Workbook(inputPath);
 
-            // Create the root element for the XML document
-            XElement root = new XElement("Worksheets");
-
-            // Iterate through each worksheet in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Prepare XML writer settings for pretty output
+            XmlWriterSettings settings = new XmlWriterSettings
             {
-                // Use Cells property to get max data row/column
-                int maxDataRow = sheet.Cells.MaxDataRow;
-                int maxDataColumn = sheet.Cells.MaxDataColumn;
+                Indent = true,
+                Encoding = System.Text.Encoding.UTF8
+            };
 
-                // Build an XML element containing the required worksheet information
-                XElement sheetElement = new XElement("Worksheet",
-                    new XElement("Name", sheet.Name),
-                    new XElement("TabId", sheet.TabId),
-                    new XElement("MaxDataRow", maxDataRow),
-                    new XElement("MaxDataColumn", maxDataColumn),
-                    new XElement("ShapeCount", sheet.Shapes.Count)
-                );
+            // Create the XML summary file
+            using (XmlWriter writer = XmlWriter.Create(outputPath, settings))
+            {
+                writer.WriteStartDocument();
+                writer.WriteStartElement("WorksheetsSummary");
 
-                // Add the worksheet element to the root
-                root.Add(sheetElement);
+                // Iterate through each worksheet in the workbook
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    writer.WriteStartElement("Worksheet");
+
+                    // Worksheet name
+                    writer.WriteElementString("Name", sheet.Name);
+
+                    // Internal TabId
+                    writer.WriteElementString("TabId", sheet.TabId.ToString());
+
+                    // Maximum data row and column (use Cells collection)
+                    int maxRow = sheet.Cells.MaxDataRow;      // Returns -1 if no data
+                    int maxCol = sheet.Cells.MaxDataColumn;   // Returns -1 if no data
+                    writer.WriteElementString("MaxDataRow", maxRow.ToString());
+                    writer.WriteElementString("MaxDataColumn", maxCol.ToString());
+
+                    // Number of shapes on the worksheet
+                    int shapeCount = sheet.Shapes.Count;
+                    writer.WriteElementString("ShapeCount", shapeCount.ToString());
+
+                    writer.WriteEndElement(); // </Worksheet>
+                }
+
+                writer.WriteEndElement(); // </WorksheetsSummary>
+                writer.WriteEndDocument();
             }
 
-            // Create the XML document with a declaration and the root element
-            XDocument doc = new XDocument(
-                new XDeclaration("1.0", "utf-8", "yes"),
-                root
-            );
-
-            // Save the XML summary to the specified file
-            doc.Save(xmlPath);
-
-            Console.WriteLine($"Worksheet summary saved to '{xmlPath}'.");
+            Console.WriteLine($"Summary XML successfully written to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Report any unexpected errors without suppressing them
+            Console.WriteLine("An error occurred while processing the workbook:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

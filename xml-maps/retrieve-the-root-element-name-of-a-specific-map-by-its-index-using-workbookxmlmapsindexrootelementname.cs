@@ -1,64 +1,75 @@
-// Title: Retrieve the root element name of an XML map at a given index with Aspose.Cells for .NET
-// AI Prompts: Write C# code that opens an Excel workbook using Aspose.Cells, checks the XmlMaps collection size, and prints the RootElementName of the map at a specified index, including try‑catch blocks for unsupported XML mapping. | Show how to safely access workbook.XmlMaps[i].RootElementName in C#, handling cases where the index is out of range or the XmlMaps feature is unavailable in the current Aspose.Cells version.
-// Common Searches: aspnet cells get xml map root element name by index | c# aspose.cells retrieve root element of specific xml map | how to check xmlmaps count before reading root element name | error handling for missing xml mapping support in aspose.cells | read excel xml map root element name using aspose.cells c#
-// Tags: xml map root element name retrieval Aspose.Cells | access XmlMaps collection by index C# | validate XmlMaps count before usage Aspose.Cells | handle missing XML mapping support Aspose.Cells | read Excel XML map root element C#
+// Title: How to retrieve an XML map's root element name by index using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells get root element name of XML map by index | Workbook.Worksheets.XmlMaps retrieve root element name after adding XSD | Aspose.Cells read XmlMap.RootElementName from a workbook | How to obtain XML map root element in a .xlsx file with Aspose.Cells | Get XML map index and root element name in C# using Aspose.Cells
+// Tags: Aspose.Cells XmlMap RootElementName | C# retrieve XML map root element | Workbook.XmlMaps add XSD schema | Aspose.Cells save workbook with XML map | XmlMap index access in Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The program loads an Excel workbook with Aspose.Cells, confirms that XML mapping is supported, validates the requested map index against the XmlMaps collection count, and outputs the RootElementName of the specified XML map, with comprehensive error handling.
-class Program
+namespace AsposeCellsXmlMapRootElement
 {
-    static void Main()
+    // The example creates a temporary XSD schema, adds it to a new Workbook via Workbook.Worksheets.XmlMaps.Add, captures the returned map index, accesses the XmlMap object with Workbook.Worksheets.XmlMaps[index], reads its RootElementName property, prints the index and root element name, and saves the workbook containing the XML map.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
+            // Prepare a simple XSD schema that defines a root element.
+            string xsdContent = @"<?xml version='1.0' encoding='utf-8'?>
+<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>
+  <xs:element name='Catalog'>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name='Product' maxOccurs='unbounded'>
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name='ID' type='xs:int'/>
+              <xs:element name='Name' type='xs:string'/>
+              <xs:element name='Price' type='xs:decimal'/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>";
 
-            // Ensure the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Create a temporary file for the XSD schema.
+            string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeCellsXmlMapDemo");
+            Directory.CreateDirectory(tempFolder);
+            string xsdPath = Path.Combine(tempFolder, "catalog.xsd");
+            File.WriteAllText(xsdPath, xsdContent);
+
+            // Create a new workbook.
+            using (Workbook workbook = new Workbook())
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
+                try
+                {
+                    // Add the XML map using the XSD file path.
+                    int mapIndex = workbook.Worksheets.XmlMaps.Add(xsdPath);
+
+                    // Retrieve the XmlMap object.
+                    XmlMap xmlMap = workbook.Worksheets.XmlMaps[mapIndex];
+
+                    // Get the root element name.
+                    string rootElementName = xmlMap.RootElementName;
+
+                    Console.WriteLine($"XML Map Index: {mapIndex}");
+                    Console.WriteLine($"Root Element Name: {rootElementName}");
+
+                    // Optional: Save the workbook to verify that the map is stored.
+                    string outputPath = Path.Combine(tempFolder, "WorkbookWithXmlMap.xlsx");
+                    workbook.Save(outputPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Workbook saved to: {outputPath}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("An error occurred:");
+                    Console.WriteLine(ex.Message);
+                }
             }
 
-            // Load the workbook using dynamic to safely access XmlMaps (may not be available in older versions)
-            dynamic workbook = new Workbook(inputPath);
-
-            // Index of the XML map to inspect (adjust as needed)
-            int mapIndex = 0;
-
-            // Attempt to retrieve the XmlMap collection
-            int mapCount = 0;
-            try
-            {
-                mapCount = workbook.XmlMaps.Count;
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"XML mapping is not supported in this Aspose.Cells version: {ex.Message}");
-                return;
-            }
-
-            // Verify that the index is within the collection bounds
-            if (mapIndex >= 0 && mapIndex < mapCount)
-            {
-                // Retrieve the root element name of the specified XML map
-                string rootElementName = workbook.XmlMaps[mapIndex].RootElementName;
-
-                // Display the result
-                Console.WriteLine($"Root element name of XML map at index {mapIndex}: {rootElementName}");
-            }
-            else
-            {
-                Console.WriteLine("Invalid XML map index.");
-            }
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Clean up temporary XSD file (optional, keep workbook file).
+            // File.Delete(xsdPath);
         }
     }
 }

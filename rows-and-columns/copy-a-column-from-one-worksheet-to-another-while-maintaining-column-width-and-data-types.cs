@@ -1,75 +1,79 @@
-// Title: Copy a column from one worksheet to another in an Excel file using Aspose.Cells for .NET while preserving column width, data types, styles, and formulas
-// AI Prompts: Use Aspose.Cells in C# to copy column C from Sheet1 to column F in Sheet2, keeping the original column width, cell values, formatting, and any formulas. | Write C# code with Aspose.Cells that transfers a source column to a target column on a different worksheet, ensuring data types, styles, and column width are preserved.
-// Common Searches: aspnet copy column between worksheets preserving column width Aspose.Cells | c# Aspose.Cells copy column with formulas and formatting to another sheet | how to keep data types when moving Excel column using Aspose.Cells .NET | copy column from Sheet1 to Sheet2 while retaining column width in Aspose.Cells
-// Tags: copy column across worksheets Aspose.Cells | preserve column width Aspose.Cells C# | retain cell formulas Aspose.Cells | transfer column formatting Excel .NET
+// Title: Copy a column between worksheets while preserving original width, data types, and formatting using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells copy column from Sheet1 to Sheet2 while keeping original column width in C# | C# copy entire Excel column with original data types and formatting using Aspose.Cells | How to set destination column width equal to source column with Aspose.Cells .NET | Iterate rows to duplicate column values and styles between worksheets in Aspose.Cells | Copy column B to column D in an Excel workbook programmatically with Aspose.Cells for .NET
+// Tags: copy column between worksheets Aspose.Cells | preserve column width Aspose.Cells .NET | copy cell values with data types Aspose.Cells | transfer cell style Aspose.Cells | set column width from source Aspose.Cells
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The example loads (or creates) an input.xlsx workbook, ensures Sheet1 and Sheet2 exist, then copies column C (index 2) from Sheet1 to column F (index 5) in Sheet2. It preserves the source column's width, each cell's value, style, and any formulas before saving the result as output.xlsx.
+// The example loads an Excel workbook, ensures the source and destination worksheets exist, copies all cells from a source column to a target column row by row, preserving each cell's value type and style, and matches the destination column width to the source before saving the updated file.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Path to the source workbook
+            string sourcePath = "source.xlsx";
 
-            // Ensure the input file exists; create a minimal workbook if it does not.
-            if (!File.Exists(inputPath))
+            // Ensure the source file exists; create a minimal workbook if it does not
+            if (!File.Exists(sourcePath))
             {
-                var tempWb = new Workbook();
-                tempWb.Worksheets.Clear();
+                Workbook tempWb = new Workbook();
                 tempWb.Worksheets.Add("Sheet1");
                 tempWb.Worksheets.Add("Sheet2");
-                tempWb.Save(inputPath);
+                // Optionally add sample data to Sheet1 column B
+                tempWb.Worksheets["Sheet1"].Cells["B1"].PutValue("Sample");
+                tempWb.Save(sourcePath);
             }
 
             // Load the workbook
-            var workbook = new Workbook(inputPath);
+            Workbook workbook = new Workbook(sourcePath);
 
-            // Retrieve source and destination worksheets; create them if missing.
-            Worksheet srcSheet = workbook.Worksheets["Sheet1"] ?? workbook.Worksheets[0];
-            Worksheet destSheet = workbook.Worksheets["Sheet2"] ?? workbook.Worksheets[1];
+            // Get or create the source worksheet
+            Worksheet sourceSheet = workbook.Worksheets["Sheet1"];
+            if (sourceSheet == null)
+            {
+                sourceSheet = workbook.Worksheets.Add("Sheet1");
+            }
 
-            // Column indexes (0‑based). Example: copy column C (index 2) to column F (index 5)
-            int srcColumnIndex = 2;
-            int destColumnIndex = 5;
+            // Get or create the destination worksheet
+            Worksheet destinationSheet = workbook.Worksheets["Sheet2"];
+            if (destinationSheet == null)
+            {
+                destinationSheet = workbook.Worksheets.Add("Sheet2");
+            }
+
+            // Define source and destination column indexes (0‑based)
+            int sourceColumnIndex = 1;      // Column B
+            int destinationColumnIndex = 3; // Column D
 
             // Preserve column width
-            double srcColumnWidth = srcSheet.Cells.GetColumnWidth(srcColumnIndex);
-            destSheet.Cells.SetColumnWidth(destColumnIndex, srcColumnWidth);
+            double sourceColumnWidth = sourceSheet.Cells.GetColumnWidth(sourceColumnIndex);
+            destinationSheet.Cells.SetColumnWidth(destinationColumnIndex, sourceColumnWidth);
 
-            // Determine the last row that contains data in the source column
-            int maxRow = srcSheet.Cells.MaxDataRow;
+            // Determine the last row with data in the source column
+            int lastRow = sourceSheet.Cells.MaxDataRow;
 
-            // Copy cells while preserving data types, values, styles, and formulas
-            for (int row = 0; row <= maxRow; row++)
+            // Copy each cell (value, data type, style)
+            for (int row = 0; row <= lastRow; row++)
             {
-                Cell srcCell = srcSheet.Cells[row, srcColumnIndex];
-                Cell destCell = destSheet.Cells[row, destColumnIndex];
+                Cell srcCell = sourceSheet.Cells[row, sourceColumnIndex];
+                Cell destCell = destinationSheet.Cells[row, destinationColumnIndex];
 
                 // Copy the cell value (preserves the underlying data type)
                 destCell.PutValue(srcCell.Value);
 
-                // Copy the cell style (includes number format, font, alignment, etc.)
+                // Copy the cell style (number format, font, alignment, etc.)
                 destCell.SetStyle(srcCell.GetStyle());
-
-                // Copy formula if present
-                if (!string.IsNullOrEmpty(srcCell.Formula))
-                {
-                    destCell.Formula = srcCell.Formula;
-                }
             }
 
             // Save the modified workbook
-            workbook.Save(outputPath);
+            workbook.Save("output.xlsx");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

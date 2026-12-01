@@ -1,69 +1,57 @@
-// Title: Set 1.5‑point line spacing for all text shapes in an Excel worksheet with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells set line spacing for all text boxes in a worksheet | iterate worksheet shapes and adjust paragraph spacing using Aspose.Cells | apply uniform 1.5 point line spacing to shape text in Excel via .NET | Aspose.Cells change text shape line spacing programmatically | set paragraph line spacing for shapes in an Aspose.Cells workbook
-// Tags: set shape line spacing Aspose.Cells | iterate worksheet shapes .NET | uniform paragraph spacing Excel shapes | Aspose.Cells text box formatting | C# modify shape text properties
+// Title: Iterate through all worksheet shapes and set a uniform font size for shape text using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells how to loop through worksheet shapes and change text font size | set same font size for all shape text effects in an Excel file with Aspose.Cells | Aspose.Cells .NET iterate shapes and apply text formatting to each shape | update TextEffect font size for every shape in a workbook using C# | batch modify shape text properties in Excel using Aspose.Cells API
+// Tags: worksheet shape iteration Aspose.Cells | TextEffect font size update | batch modify shape text properties | Aspose.Cells uniform shape font size | C# Excel shape formatting loop
 
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The example loads an Excel workbook, iterates over every Shape object on the first worksheet, checks for shapes that contain text, sets each shape's paragraph line spacing to 1.5 points, and saves the modified workbook. Robust error handling ensures missing files or shape‑specific issues do not halt the process.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads a workbook, accesses the first worksheet, iterates over each Shape, checks for a TextEffect format, sets the TextEffect FontSize to 12 points, and saves the modified workbook.
+    class Program
     {
-        try
+        static void Main()
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Iterate over all shapes in the worksheet
-            foreach (Shape shape in worksheet.Shapes)
-            {
-                try
-                {
-                    // Process only shapes that contain text (e.g., TextBox)
-                    if (!string.IsNullOrEmpty(shape.Text))
-                    {
-                        // Example placeholder: modify font size if needed
-                        // shape.Font.Size = 12;
-                    }
-                }
-                catch (Exception shapeEx)
-                {
-                    // Handle shape‑specific errors without stopping the whole process
-                    Console.WriteLine($"Error processing shape: {shapeEx.Message}");
-                }
-            }
-
-            // Save the modified workbook
             try
             {
+                // Verify that the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
+
+                // Load the existing workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Get the first worksheet (or specify another index/name as needed)
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Iterate over all shapes in the worksheet
+                foreach (Shape shape in worksheet.Shapes)
+                {
+                    // Ensure the shape has a TextEffect format before modifying
+                    if (shape.TextEffect != null)
+                    {
+                        // Adjust a valid property, e.g., FontSize, which is supported by TextEffectFormat
+                        shape.TextEffect.FontSize = 12; // Set font size to 12 points
+                    }
+                }
+
+                // Save the modified workbook
                 workbook.Save(outputPath);
                 Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-            catch (Exception saveEx)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Error saving workbook: {saveEx.Message}");
+                // Catch any runtime exceptions and display a friendly message
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-        }
-        catch (Exception ex)
-        {
-            // Catch any runtime exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,63 +1,88 @@
-// Title: How to remove formatting‑only initialized cells from every worksheet in an Excel file using Aspose.Cells for .NET
-// AI Prompts: Write C# code with Aspose.Cells that scans all worksheets and resets the style of cells that have no value to the workbook's default style. | Create a function that iterates through a workbook, detects empty cells with custom formatting, clears their formatting to reduce file size, and saves the result.
-// Common Searches: Aspose.Cells remove custom formatting from blank cells to shrink workbook size | C# iterate all worksheets and clear styles of empty cells using Aspose | How to reset style of cells without values in an Excel file with Aspose.Cells | Reduce Excel file size by deleting formatting‑only cells in .NET
-// Tags: clear formatting of empty cells Aspose.Cells | reset cell style to default .NET | optimize workbook size by removing styles | iterate worksheets to clean up formatting Aspose | remove formatting‑only initialized cells C#
+// Title: How to remove formatting‑only cells from an Excel worksheet using Aspose.Cells for .NET to reduce file size
+// Common Searches: Aspose.Cells C# remove cell formatting when cell is empty | Delete empty cells that only have style in a .NET workbook | Reduce Excel file size by clearing unused cell styles with Aspose.Cells | Reset style of blank cells to default using Aspose.Cells API | Iterate worksheets to clear formatting‑only cells in C#
+// Tags: clear formatting‑only cells Aspose.Cells .NET | remove empty cell styles Excel workbook | optimize workbook size by cleaning cell formatting | reset cell style to default using SetStyle | iterate worksheets to clean unused formatting
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, loops through each worksheet and every cell, and for cells that contain no value but have a non‑default style, it resets the style to the default before saving the modified workbook, thereby reducing file size.
-class RemoveFormattingOnlyCells
+namespace RemoveFormattingOnlyCells
 {
-    static void Main()
+    // The example loads an Excel workbook, walks through each worksheet's used range, and for every cell that contains neither a value nor a formula it applies a fresh default style via SetStyle, effectively removing formatting‑only cells and shrinking the resulting file size.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        /// <param name="args">
+        /// args[0] - path to the input Excel file (required)
+        /// args[1] - path to the output Excel file (optional, defaults to "output.xlsx")
+        /// </param>
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Iterate through each worksheet in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            if (args == null || args.Length == 0)
             {
-                Cells cells = sheet.Cells;
+                Console.WriteLine("Usage: RemoveFormattingOnlyCells <inputFilePath> [outputFilePath]");
+                return;
+            }
 
-                // Loop through each cell in the collection
-                foreach (Cell cell in cells)
+            string inputPath = args[0];
+            string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
+
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook from the specified file.
+                Workbook workbook = new Workbook(inputPath);
+
+                // Iterate through each worksheet in the workbook.
+                foreach (Worksheet worksheet in workbook.Worksheets)
                 {
-                    // Determine if the cell has no value and a non‑default style (formatting only)
-                    if (cell.Value == null)
-                    {
-                        Style cellStyle = cell.GetStyle();
-                        Style defaultStyle = workbook.CreateStyle(); // default (no formatting) style
+                    Cells cells = worksheet.Cells;
 
-                        // If the cell's style differs from the default, reset it
-                        if (!cellStyle.Equals(defaultStyle))
+                    // MaxRow and MaxColumn include cells that have any content, including formatting.
+                    // If the worksheet is completely empty, MaxRow and MaxColumn return -1.
+                    int maxRow = cells.MaxRow;
+                    int maxColumn = cells.MaxColumn;
+
+                    if (maxRow < 0 || maxColumn < 0)
+                    {
+                        // No cells at all in this worksheet.
+                        continue;
+                    }
+
+                    // Scan every cell within the used range.
+                    for (int row = 0; row <= maxRow; row++)
+                    {
+                        for (int col = 0; col <= maxColumn; col++)
                         {
-                            cell.SetStyle(defaultStyle);
+                            Cell cell = cells[row, col];
+
+                            // Determine if the cell holds any data.
+                            bool hasValue = cell.Value != null;
+                            bool hasFormula = !string.IsNullOrEmpty(cell.Formula);
+
+                            // If the cell has no value/formula, reset its style to the default.
+                            if (!hasValue && !hasFormula)
+                            {
+                                // Apply a fresh default style to clear any formatting.
+                                cell.SetStyle(workbook.CreateStyle());
+                            }
                         }
                     }
                 }
-            }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors during processing
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Save the cleaned workbook.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Processing completed. Output saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

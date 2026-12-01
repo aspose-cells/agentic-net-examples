@@ -1,26 +1,43 @@
-// Title: Convert an Excel workbook to PDF with each worksheet starting on a new page using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an .xlsx file and saves it as a PDF where each worksheet begins on its own page by enabling single‑page‑per‑sheet pagination in Aspose.Cells. | Show how to configure Aspose.Cells PdfSaveOptions to enforce one‑page‑per‑sheet pagination when converting Excel to PDF in a .NET application. | Create a script that processes a folder of Excel files and exports each to a PDF with separate pages per worksheet using Aspose.Cells.
-// Common Searches: Aspose.Cells C# export each Excel sheet to a separate PDF page | PdfSaveOptions enable single page per worksheet example | Convert multiple worksheets to individual pages in PDF with Aspose.Cells | C# code to save workbook as PDF with sheet‑level pagination
-// Tags: Aspose.Cells PDF export per worksheet page | C# set PdfSaveOptions for sheet pagination | Excel workbook to PDF with separate pages per sheet | Aspose.Cells configure PDF page breaks per sheet | One-page-per-sheet PDF conversion using Aspose.Cells
+// Title: Save an Aspose.Cells workbook as PDF with each worksheet on a separate page using OnePagePerSheet in C#
+// Common Searches: C# Aspose.Cells export each worksheet to its own PDF page | How to configure PDFSaveOptions for separate pages per sheet in Aspose.Cells | Aspose.Cells .NET generate PDF with one page per worksheet | Saving workbook as PDF with per‑sheet pagination using Aspose.Cells | Why PDF output merges worksheets despite PDFSaveOptions settings
+// Tags: Aspose.Cells PDFSaveOptions OnePagePerSheet | C# export workbook to PDF per worksheet | Aspose.Cells separate PDF pages for each sheet | OnePagePerSheet PDF conversion .NET | render worksheets on individual PDF pages Aspose.Cells
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// Loads 'input.xlsx', sets PdfSaveOptions.OnePagePerSheet to true so each worksheet starts on a new PDF page, and saves the workbook as 'output.pdf' using Aspose.Cells.
+// The example creates a workbook with three worksheets, sets PdfSaveOptions.OnePagePerSheet = true, and saves the file as a PDF where each worksheet starts on a new page.
 class Program
 {
     static void Main()
     {
-        // Load an existing Excel workbook
-        Workbook workbook = new Workbook("input.xlsx");
+        // Create a new workbook
+        Workbook workbook = new Workbook();
 
-        // Configure PDF save options to start each worksheet on a new page
+        // Add sample data to the first worksheet
+        Worksheet sheet1 = workbook.Worksheets[0];
+        sheet1.Name = "FirstSheet";
+        sheet1.Cells["A1"].PutValue("Data in first sheet");
+        sheet1.Cells["A2"].PutValue("More data...");
+
+        // Add a second worksheet with its own data
+        Worksheet sheet2 = workbook.Worksheets.Add("SecondSheet");
+        sheet2.Cells["A1"].PutValue("Data in second sheet");
+        sheet2.Cells["A2"].PutValue("Additional data...");
+
+        // Add a third worksheet
+        Worksheet sheet3 = workbook.Worksheets.Add("ThirdSheet");
+        sheet3.Cells["A1"].PutValue("Data in third sheet");
+        sheet3.Cells["A2"].PutValue("Further data...");
+
+        // Configure PDF save options
         PdfSaveOptions pdfOptions = new PdfSaveOptions
         {
-            OnePagePerSheet = true // Ensures each sheet begins on a separate PDF page
+            // Ensure each worksheet is rendered on a separate PDF page
+            OnePagePerSheet = true
         };
 
-        // Save the workbook as a PDF using the configured options
-        workbook.Save("output.pdf", pdfOptions);
+        // Save the workbook as a PDF file
+        workbook.Save("WorksheetsPerPage.pdf", pdfOptions);
     }
 }

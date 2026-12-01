@@ -1,13 +1,13 @@
-// Title: How to loop through a worksheet's used range and log each cell's address and value with Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that opens an Excel workbook with Aspose.Cells, obtains the first worksheet's MaxDisplayRange, and writes each cell's address and its value to the console. | Create a reusable C# method that takes an Excel file path, iterates over all cells in the first sheet's used range using Aspose.Cells, and returns a collection of strings formatted as "A1: 123".
-// Common Searches: Aspose.Cells C# iterate over MaxDisplayRange and print cell names | C# read every cell value from first worksheet using Aspose.Cells | How to get cell address and value while looping through used range in Aspose.Cells | Example of logging Excel cell addresses with Aspose.Cells .NET
-// Tags: Aspose.Cells used range iteration C# | Aspose.Cells cell address logging | MaxDisplayRange cell enumeration Aspose | C# console output Excel cell values | read worksheet cells Aspose.Cells .NET
+// Title: Iterate over the used range of an Excel worksheet and print each cell’s address and value using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells loop through used range and display cell addresses | read all cells in an Excel worksheet with MaxDisplayRange using Aspose.Cells | log each cell name and its value while iterating over a worksheet in Aspose.Cells | enumerate cells in the used range of a workbook with Aspose.Cells for .NET | Aspose.Cells example to output cell address and value to console
+// Tags: enumerate used range Aspose.Cells | log cell address Aspose.Cells C# | MaxDisplayRange iteration example | worksheet cells enumeration Aspose.Cells | console output Excel cell values Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using AsposeRange = Aspose.Cells.Range;
 
-// The program loads "input.xlsx", accesses the first worksheet's MaxDisplayRange via Aspose.Cells, iterates over each cell, prints the cell name and its value to the console, and finally saves the workbook as "output.xlsx".
+// The sample loads an existing Excel file, obtains the worksheet’s MaxDisplayRange to determine the used rows and columns, then iterates through every cell in that range and writes each cell’s name (e.g., A1) and its value to the console, with error handling for missing files or runtime exceptions.
 class Program
 {
     static void Main()
@@ -15,42 +15,43 @@ class Program
         try
         {
             const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
 
             // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
                 return;
             }
 
-            // Load the existing workbook
+            // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
             // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Get the used range of the worksheet (explicitly use Aspose.Cells.Range)
-            Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
+            // Get the used range of the worksheet
+            AsposeRange usedRange = worksheet.Cells.MaxDisplayRange;
+
+            // Determine start and end indices using Range properties
+            int startRow = usedRange.FirstRow;
+            int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
+            int startColumn = usedRange.FirstColumn;
+            int endColumn = usedRange.FirstColumn + usedRange.ColumnCount - 1;
 
             // Iterate through each cell in the used range
-            for (int row = usedRange.FirstRow; row < usedRange.FirstRow + usedRange.RowCount; row++)
+            for (int row = startRow; row <= endRow; row++)
             {
-                for (int col = usedRange.FirstColumn; col < usedRange.FirstColumn + usedRange.ColumnCount; col++)
+                for (int col = startColumn; col <= endColumn; col++)
                 {
-                    Cell cell = sheet.Cells[row, col];
-                    // Log cell address and its value
-                    Console.WriteLine($"{cell.Name}: {cell.Value}");
+                    Cell cell = worksheet.Cells[row, col];
+                    // Log the cell address (e.g., "A1") and its value
+                    Console.WriteLine($"Cell {cell.Name}: {cell.Value}");
                 }
             }
-
-            // Save the workbook (optional)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors
+            // Catch any unexpected errors and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

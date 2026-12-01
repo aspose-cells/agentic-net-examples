@@ -1,83 +1,131 @@
-// Title: Create a circular reference detection report that lists cell addresses and formulas with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# find cells with circular reference errors and export them to a new worksheet | generate a circular reference summary sheet in a .xlsx file using Aspose.Cells | list formula errors and their addresses after calculating workbook with Aspose.Cells | how to programmatically scan used range for error cells in Aspose.Cells .NET | save circular reference report to a separate worksheet in C# Aspose.Cells
-// Tags: circular reference detection Aspose.Cells | export formula errors to worksheet C# | scan used range for error cells Aspose.Cells | calculate workbook formulas Aspose.Cells | create summary sheet for circular references .NET
+// Title: Generate a Text Report of Circular Reference Cells and Their Formulas Using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells how to list cells that cause circular reference errors | create a circular reference detection report with cell addresses in .NET | Aspose.Cells calculate formulas and capture circular reference exceptions | extract formula and sheet name from circular reference exception in Excel using Aspose | remove circular reference formulas programmatically with Aspose.Cells
+// Tags: circular reference analysis Aspose.Cells | parse CellsException for cell address | clear formula to break circular reference chain | generate Excel circular reference text report | iterative workbook.CalculateFormula error handling
 
-using Aspose.Cells;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
+using System.Text.RegularExpressions;
+using Aspose.Cells;
 
-// The example loads an XLSX workbook, runs CalculateFormula to surface circular reference errors, iterates each worksheet's used range to collect cells where the value type is IsError, records the cell address and original formula, adds a new worksheet named "CircularReferenceReport" with a header and the collected rows, and saves the updated file.
-class CircularReferenceReport
+namespace CircularReferenceReporter
 {
-    static void Main()
+    // The example loads an Excel workbook with Aspose.Cells, repeatedly invokes CalculateFormula, catches CellsException for circular references, extracts the offending cell address via regex, records the worksheet name, address, and formula, clears the formula to break the loop, and continues until calculation succeeds. Finally it writes a formatted UTF‑8 text report listing all detected circular‑reference cells and their formulas.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output_with_report.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            if (args.Length < 2)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine("Usage: CircularReferenceReporter.exe <input.xlsx> <report.txt>");
                 return;
             }
 
-            // Load the workbook from the file
-            Workbook workbook = new Workbook(inputPath);
+            string inputPath = args[0];
+            string reportPath = args[1];
 
-            // Calculate all formulas; circular references will be marked as errors automatically
-            workbook.CalculateFormula();
-
-            // Prepare a list to store report rows (header + data)
-            List<string[]> reportRows = new List<string[]>
+            if (!File.Exists(inputPath))
             {
-                new[] { "Cell Address", "Formula" } // header row
-            };
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-            // Scan each worksheet and each used cell for error cells (including circular references)
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
-                Cells cells = sheet.Cells;
-                // Iterate only over the used range to improve performance
-                for (int row = 0; row <= cells.MaxDataRow; row++)
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // List to hold information about cells that participate in circular references
+                List<(string SheetName, string Address, string Formula)> circularCells = new List<(string, string, string)>();
+
+                // Regular expression to extract cell address from exception messages.
+                // Aspose.Cells typically reports: "Circular reference found at cell A1"
+                Regex addressRegex = new Regex(@"cell\s+([A-Z]+\d+)", RegexOptions.IgnoreCase);
+
+                // Loop: try to calculate the whole workbook. When a circular reference exception is thrown,
+                // capture the offending cell, clear its formula (so the next iteration can discover other circles),
+                // and continue until calculation succeeds without exception.
+                while (true)
                 {
-                    for (int col = 0; col <= cells.MaxDataColumn; col++)
+                    try
                     {
-                        Cell cell = cells[row, col];
-                        // Check if the cell contains any error (circular references appear as errors)
-                        if (cell.Type == CellValueType.IsError)
+                        workbook.CalculateFormula();
+                        // No exception – all circular references have been handled.
+                        break;
+                    }
+                    catch (CellsException ex)
+                    {
+                        // Attempt to locate the cell address inside the exception message.
+                        Match match = addressRegex.Match(ex.Message);
+                        if (!match.Success)
                         {
-                            string address = cell.Name;      // e.g., "B5"
-                            string formula = cell.Formula;   // original formula text
-                            reportRows.Add(new[] { address, formula });
+                            // If we cannot parse the address, rethrow – something unexpected happened.
+                            Console.WriteLine("Unable to parse cell address from exception message:");
+                            Console.WriteLine(ex.Message);
+                            throw;
+                        }
+
+                        string address = match.Groups[1].Value; // e.g., "A1"
+
+                        bool found = false;
+                        // Search all worksheets for the cell with this address that still has a formula.
+                        foreach (Worksheet ws in workbook.Worksheets)
+                        {
+                            Cell cell = ws.Cells[address];
+                            if (cell != null && cell.IsFormula)
+                            {
+                                circularCells.Add((ws.Name, address, cell.Formula));
+                                // Remove the formula to break the circular chain for the next iteration.
+                                cell.Formula = null;
+                                found = true;
+                                break;
+                            }
+                        }
+
+                        if (!found)
+                        {
+                            // If we didn't find a formula cell, something is inconsistent.
+                            Console.WriteLine($"Circular reference reported at {address}, but no formula cell was found.");
+                            break;
                         }
                     }
                 }
+
+                // Generate the report.
+                StringBuilder sb = new StringBuilder();
+                sb.AppendLine("Circular Reference Report");
+                sb.AppendLine($"Generated on: {DateTime.Now}");
+                sb.AppendLine($"Source workbook: {Path.GetFullPath(inputPath)}");
+                sb.AppendLine();
+
+                if (circularCells.Count == 0)
+                {
+                    sb.AppendLine("No circular references were detected.");
+                }
+                else
+                {
+                    sb.AppendLine($"Total circular reference cells detected: {circularCells.Count}");
+                    sb.AppendLine();
+
+                    foreach (var entry in circularCells)
+                    {
+                        sb.AppendLine($"Worksheet: {entry.SheetName}");
+                        sb.AppendLine($"Cell     : {entry.Address}");
+                        sb.AppendLine($"Formula  : {entry.Formula}");
+                        sb.AppendLine(new string('-', 40));
+                    }
+                }
+
+                // Write the report to the specified file.
+                File.WriteAllText(reportPath, sb.ToString(), Encoding.UTF8);
+                Console.WriteLine($"Report written to \"{Path.GetFullPath(reportPath)}\".");
             }
-
-            // Add a new worksheet to hold the report
-            int reportIndex = workbook.Worksheets.Add();
-            Worksheet reportSheet = workbook.Worksheets[reportIndex];
-            reportSheet.Name = "CircularReferenceReport";
-
-            // Write the report data into the new sheet
-            Cells reportCells = reportSheet.Cells;
-            for (int i = 0; i < reportRows.Count; i++)
+            catch (Exception e)
             {
-                reportCells[i, 0].PutValue(reportRows[i][0]); // Cell Address column
-                reportCells[i, 1].PutValue(reportRows[i][1]); // Formula column
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(e.ToString());
             }
-
-            // Save the workbook with the added report sheet
-            workbook.Save(outputPath);
-            Console.WriteLine($"Report generated and saved to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Log unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

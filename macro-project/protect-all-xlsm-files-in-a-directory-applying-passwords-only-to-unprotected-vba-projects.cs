@@ -1,31 +1,31 @@
-// Title: Protect unprotected VBA projects in multiple XLSM workbooks using Aspose.Cells for .NET
-// Common Searches: C# code to add a password to VBA projects in all .xlsm files in a folder with Aspose.Cells | How to batch protect macro-enabled Excel workbooks VBA projects using Aspose.Cells .NET | Iterate through a directory of XLSM files and set VBA project password programmatically | Aspose.Cells protect VBA project only when it is not already protected | Apply password to VBA project in Excel macro-enabled files using C#
-// Tags: batch protect VBA project Aspose.Cells | set VBA password XLSM C# | VbaProject.Protect method Aspose.Cells | iterate XLSM files directory C# | check VbaProject.IsProtected Aspose.Cells
+// Title: Protect unprotected VBA projects in multiple XLSM files with Aspose.Cells for .NET
+// Common Searches: how to add a password to VBA projects in all .xlsm files using Aspose.Cells C# | batch protect VBA macros in a folder of Excel macro-enabled workbooks with .NET | C# code to protect only unprotected VBA projects in XLSM workbooks | iterate through a directory and secure VBA projects using Aspose.Cells | apply VBA project password programmatically to multiple workbooks
+// Tags: protect VBA project Aspose.Cells | batch VBA project password C# | process XLSM files directory Aspose | VbaProject.Protect method example | secure macro-enabled workbooks programmatically | apply password to VBA project .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Vba;
+using Aspose.Cells.Vba;   // Required for VbaProject
 
-// The sample scans a specified folder for *.xlsm files, loads each workbook with Aspose.Cells, checks if a VBA project exists and is unprotected, applies a password using VbaProject.Protect, and saves the workbook back in XLSM format, logging the result for each file.
+// The sample scans a given folder for *.xlsm files, loads each workbook with Aspose.Cells, checks for an existing but unprotected VBA project, applies a password using VbaProject.Protect(true, password), and saves the workbook back in XLSM format while handling missing files and exceptions.
 class ProtectVbaProjects
 {
     static void Main()
     {
         // Directory containing the XLSM files
-        string folderPath = @"C:\Path\To\Folder";
+        string folderPath = @"C:\Path\To\Your\XlsmFolder";
 
-        // Verify the directory exists
+        // Verify that the directory exists
         if (!Directory.Exists(folderPath))
         {
             Console.WriteLine($"Folder not found: {folderPath}");
             return;
         }
 
-        // Password to apply to unprotected VBA projects
-        const string vbaPassword = "YourVbaPassword";
+        // Password to apply to VBA projects
+        string vbaPassword = "YourVbaPassword";
 
-        // Get all XLSM files in the directory
+        // Get all .xlsm files in the directory
         string[] files = Directory.GetFiles(folderPath, "*.xlsm", SearchOption.TopDirectoryOnly);
 
         foreach (string filePath in files)
@@ -39,19 +39,20 @@ class ProtectVbaProjects
 
             try
             {
-                // Load the workbook (VBA project is loaded automatically for XLSM files)
+                // Load the workbook
                 Workbook workbook = new Workbook(filePath);
 
-                // Access the VBA project
+                // Access the VBA project (if any)
                 VbaProject vbaProject = workbook.VbaProject;
 
-                // If a VBA project exists and is not already protected, protect it
+                // Proceed only if a VBA project exists and is not already protected
                 if (vbaProject != null && !vbaProject.IsProtected)
                 {
                     // Protect the VBA project with the specified password
+                    // The first argument indicates that a password is required
                     vbaProject.Protect(true, vbaPassword);
 
-                    // Save the workbook, preserving the VBA project
+                    // Save the workbook back to the same file (preserving XLSM format)
                     workbook.Save(filePath, SaveFormat.Xlsm);
                     Console.WriteLine($"Protected VBA project in: {filePath}");
                 }
@@ -62,7 +63,8 @@ class ProtectVbaProjects
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                // Log any errors but continue processing other files
+                Console.WriteLine($"Error processing '{filePath}': {ex.Message}");
             }
         }
     }

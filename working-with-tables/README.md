@@ -4,8 +4,8 @@ description: Create, name, style, filter, resize, total, and convert structured 
 product: Aspose.Cells for .NET
 category: working-with-tables
 language: C#
-last_reviewed: 2026-09-23
-last_updated: 2026-09-23
+last_reviewed: 2026-11-14
+last_updated: 2026-11-14
 ---
 
 # Create and Manage Excel Tables in C# with Aspose.Cells

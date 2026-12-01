@@ -1,63 +1,39 @@
-// Title: Auto‑fit rows in an Excel worksheet with Aspose.Cells for .NET, export to PDF, and compare the resulting file sizes
-// AI Prompts: Generate C# code that loads an Excel file with Aspose.Cells, calls AutoFitRows on the first worksheet, saves the workbook as a PDF, and prints the PDF file size in bytes. | Write a C# console application that loads the same workbook twice, exports one copy after applying AutoFitRows and another without any row adjustments, then outputs which PDF is smaller. | Create a C# example using Aspose.Cells to measure and compare the byte sizes of PDFs generated from a fitted worksheet versus a non‑fitted worksheet.
-// Common Searches: Aspose.Cells .NET auto fit rows before PDF export and check file size | compare PDF size of Excel sheet with and without AutoFitRows using C# | measure impact of row auto‑fit on PDF output size in Aspose.Cells
-// Tags: AutoFitRows PDF export Aspose.Cells | row auto‑fit size impact PDF Aspose.Cells | compare fitted vs non‑fitted PDF Aspose.Cells | measure PDF file size Aspose.Cells .NET | Excel to PDF conversion row height optimization Aspose.Cells
+// Title: Export a worksheet with AutoFitRows to PDF and compare its file size to a non‑auto‑fitted PDF using Aspose.Cells for .NET
+// Common Searches: how to use Aspose.Cells to auto‑fit rows before saving as PDF in C# | C# compare PDF file size of auto‑fitted rows versus original worksheet with Aspose.Cells | Aspose.Cells AutoFitRows impact on PDF output size | measure difference in PDF size after applying AutoFitRows in Aspose.Cells | export Excel to PDF with row auto‑fit and get file size in C#
+// Tags: AutoFitRows PDF export Aspose.Cells | PDF size comparison after row auto‑fit Aspose.Cells | C# Aspose.Cells row auto‑fit impact on PDF size | export worksheet to PDF with AutoFitRows Aspose.Cells | measure PDF file size difference Aspose.Cells row fitting
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The program loads an Excel workbook, auto‑fits all rows in the first worksheet, saves it as a PDF, then reloads the original workbook without auto‑fit, saves a second PDF, and prints both file sizes along with a message indicating which PDF is smaller.
+// The example loads an Excel workbook, auto‑fits all rows in the first worksheet, saves it as a PDF, then saves a second PDF from the original workbook without auto‑fitting, and finally prints the byte sizes of both PDFs and their difference.
 class Program
 {
     static void Main()
     {
-        // Path to the source Excel file
-        string sourceFile = "input.xlsx";
+        // Paths for the source Excel file and the resulting PDFs
+        string excelPath = "input.xlsx";
+        string pdfFittedPath = "output_fitted.pdf";
+        string pdfNonFittedPath = "output_nonfitted.pdf";
 
-        // Load the workbook (using the provided load rule)
-        Workbook wbOriginal = new Workbook(sourceFile);
+        // Load the workbook and auto‑fit all rows in the first worksheet
+        Workbook wbFitted = new Workbook(excelPath);
+        Worksheet ws = wbFitted.Worksheets[0];
+        ws.AutoFitRows(); // Auto‑fit rows
 
-        // ------------------- Auto‑fit rows and export -------------------
-        // Get the first worksheet
-        Worksheet wsFitted = wbOriginal.Worksheets[0];
+        // Export the auto‑fitted worksheet to PDF
+        wbFitted.Save(pdfFittedPath, SaveFormat.Pdf);
 
-        // Auto‑fit all rows in the worksheet
-        wsFitted.AutoFitRows();
+        // Load the original workbook again (without auto‑fit) and export to PDF
+        Workbook wbNonFitted = new Workbook(excelPath);
+        wbNonFitted.Save(pdfNonFittedPath, SaveFormat.Pdf);
 
-        // Export the auto‑fitted worksheet to PDF (using the provided save rule)
-        string fittedPdfPath = "fitted.pdf";
-        wbOriginal.Save(fittedPdfPath, SaveFormat.Pdf);
+        // Compare file sizes
+        long sizeFitted = new FileInfo(pdfFittedPath).Length;
+        long sizeNonFitted = new FileInfo(pdfNonFittedPath).Length;
 
-        // Get the file size of the fitted PDF
-        long fittedSize = new FileInfo(fittedPdfPath).Length;
-
-        // ------------------- Export without auto‑fit -------------------
-        // Reload the original workbook to get a clean copy (no auto‑fit applied)
-        Workbook wbNonFitted = new Workbook(sourceFile);
-
-        // Export the non‑fitted worksheet to PDF
-        string nonFittedPdfPath = "nonfitted.pdf";
-        wbNonFitted.Save(nonFittedPdfPath, SaveFormat.Pdf);
-
-        // Get the file size of the non‑fitted PDF
-        long nonFittedSize = new FileInfo(nonFittedPdfPath).Length;
-
-        // ------------------- Compare file sizes -------------------
-        Console.WriteLine($"Fitted PDF size: {fittedSize} bytes");
-        Console.WriteLine($"Non‑fitted PDF size: {nonFittedSize} bytes");
-
-        if (fittedSize < nonFittedSize)
-        {
-            Console.WriteLine("Auto‑fitting rows reduced the PDF file size.");
-        }
-        else if (fittedSize > nonFittedSize)
-        {
-            Console.WriteLine("Auto‑fitting rows increased the PDF file size.");
-        }
-        else
-        {
-            Console.WriteLine("PDF file sizes are identical.");
-        }
+        Console.WriteLine($"Fitted PDF size: {sizeFitted} bytes");
+        Console.WriteLine($"Non‑fitted PDF size: {sizeNonFitted} bytes");
+        Console.WriteLine($"Size difference: {sizeFitted - sizeNonFitted} bytes");
     }
 }

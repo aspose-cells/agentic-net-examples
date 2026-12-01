@@ -1,13 +1,12 @@
-// Title: Hide the second series in an Aspose.Cells line chart by setting its IsVisible property to false (C#)
-// AI Prompts: Generate C# code using Aspose.Cells that adds a line chart with two data series and hides the second series by setting its IsVisible property to false. | Show how to toggle the visibility of a specific series in an Aspose.Cells line chart without removing the series. | Provide a snippet that creates sample data, builds a line chart, and programmatically makes the second series invisible in C#.
-// Common Searches: asp.net cells hide second series in line chart c# | set chart series IsVisible false aspose.cells c# example | how to make a series invisible in an Aspose.Cells line chart | c# aspose.cells hide chart series without deleting | line chart series visibility control using Aspose.Cells
-// Tags: line chart series visibility Aspose.Cells | set IsVisible false chart series C# | hide second series Excel chart Aspose.Cells | Aspose.Cells chart series manipulation C# | C# hide chart series without removal
+// Title: Hide the second data series in a line chart with Aspose.Cells for .NET (C#)
+// Common Searches: C# code to hide a specific series in an Aspose.Cells line chart | how to make a chart series invisible using Aspose.Cells .NET | remove second series from line chart Aspose.Cells example | Aspose.Cells hide chart series without deleting data | set chart series IsVisible false Aspose.Cells C#
+// Tags: Aspose.Cells line chart series visibility C# | hide chart series Aspose.Cells .NET | remove series from NSeries Aspose.Cells | C# Aspose.Cells chart series manipulation | line chart data series control Aspose.Cells | Aspose.Cells chart series IsVisible property
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example creates a new workbook, populates sample data for two series, adds a line chart, then hides the second series by setting its IsVisible property to false, and finally saves the workbook as LineChart_HideSecondSeries.xlsx.
+// The sample creates a workbook, adds sample data for two series, builds a line chart, and then hides the second series by removing it from the chart's NSeries collection, finally saving the file as an .xlsx workbook.
 class Program
 {
     static void Main()
@@ -17,7 +16,7 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Access the first worksheet
+            // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
             // Populate sample data for two series
@@ -38,19 +37,20 @@ class Program
             int chartIndex = sheet.Charts.Add(ChartType.Line, 5, 0, 20, 10);
             Chart chart = sheet.Charts[chartIndex];
 
-            // Define the data range for the first series
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries[0].Name = "Series1";
+            // Set the data range for the chart (two series)
+            chart.NSeries.Add("B2:C4", true);
+            chart.NSeries.CategoryData = "A2:A4";
 
-            // Define the data range for the second series
-            chart.NSeries.Add("C2:C4", true);
-            chart.NSeries[1].Name = "Series2";
-
-            // Hide the second series by removing it from the chart
-            chart.NSeries.RemoveAt(1);
+            // Hide the second series (index 1) by removing it from the collection
+            if (chart.NSeries.Count > 1)
+            {
+                chart.NSeries.RemoveAt(1);
+            }
 
             // Save the workbook with the chart
-            workbook.Save("LineChart_HideSecondSeries.xlsx");
+            string outputPath = "LineChart_HideSecondSeries.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {

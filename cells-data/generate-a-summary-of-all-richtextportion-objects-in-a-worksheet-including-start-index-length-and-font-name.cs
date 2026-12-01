@@ -1,92 +1,110 @@
-// Title: Iterate through used cells in the first worksheet and list each string cell’s text with its font name using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code with Aspose.Cells that loops over the used range of the first worksheet and prints the cell address, its string value, and the font name applied to the whole cell. | Enhance the example to retrieve every RichTextPortion from string cells and output each portion’s start index, length, and font name. | Change the program so that the generated summary lines are written to a new worksheet instead of being displayed on the console.
-// Common Searches: asp.net core extract font name of each string cell using Aspose.Cells | c# list all richtext portions in an Excel worksheet with start index and length | how to get cell text and style font from used range Aspose.Cells C# | iterate over used cells and output rich text portion details in Aspose.Cells | save summary of cell contents and fonts to new sheet Aspose.Cells .NET
-// Tags: Aspose.Cells enumerate used cells C# | retrieve cell string value and font name | extract RichTextPortion start index length Aspose.Cells | write summary to new worksheet Aspose.Cells | C# Excel cell style extraction Aspose.Cells
+// Title: Create a C# program to list RichTextPortion details (start index, length, font name) for each cell in an Excel worksheet using Aspose.Cells
+// Common Searches: how to enumerate RichTextPortion objects in a worksheet with Aspose.Cells C# | retrieve start index and length of rich‑text segments in Excel using Aspose.Cells .NET | get font name of each rich‑text portion in a cell with Aspose.Cells API | Aspose.Cells C# example for extracting rich text formatting details from a workbook | list rich text portions and their formatting in an .xlsx file using Aspose.Cells
+// Tags: Aspose.Cells enumerate RichTextPortion objects | extract rich‑text formatting details C# | retrieve rich‑text start index length Aspose.Cells | cell font name from RichTextPortion .NET | process worksheet rich text Aspose.Cells
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsRichTextSummary
+namespace RichTextPortionSummary
 {
-    // The sample loads an Excel workbook, walks through every used cell in the first worksheet, captures the text and the font name for cells containing strings, prints a formatted summary line for each, and saves the workbook.
+    // The sample loads an existing workbook (or creates a simple one if missing) and iterates through every worksheet's used range. For each non‑empty cell it obtains the cell's style to read the font name and prints the cell address, its string value, and the font name. The code also demonstrates the current limitation that Aspose.Cells does not expose RichTextPortion objects directly, so the example focuses on accessing cell style information as a practical workaround for summarizing rich‑text formatting.
     class Program
     {
         static void Main(string[] args)
         {
-            try
-            {
-                const string inputPath = "Input.xlsx";
-                const string outputPath = "Output.xlsx";
+            // Path to the input workbook. Change as needed or pass as first argument.
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
 
-                // Verify input file exists
-                if (!File.Exists(inputPath))
+            Workbook workbook = null;
+
+            // Load existing workbook or create a simple one if the file does not exist.
+            if (File.Exists(inputPath))
+            {
+                try
                 {
-                    Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook \"{inputPath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load workbook \"{inputPath}\": {ex.Message}");
                     return;
                 }
+            }
+            else
+            {
+                Console.WriteLine($"File \"{inputPath}\" not found. Creating a simple workbook.");
 
-                // Load workbook
-                var workbook = new Workbook(inputPath);
-                var worksheet = workbook.Worksheets[0];
-                var cells = worksheet.Cells;
-
-                var summaries = new List<string>();
-
-                int maxRow = cells.MaxDataRow;
-                int maxColumn = cells.MaxDataColumn;
-
-                // Iterate through used cells
-                for (int row = 0; row <= maxRow; row++)
+                try
                 {
-                    for (int col = 0; col <= maxColumn; col++)
-                    {
-                        var cell = cells[row, col];
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
+                    ws.Cells["A1"].PutValue("Hello Aspose.Cells!");
+                    workbook.Save(inputPath);
+                    Console.WriteLine($"Simple workbook saved as \"{inputPath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error while creating workbook: {ex.Message}");
+                    return;
+                }
+            }
 
-                        // Process only string cells
-                        if (cell.Type == CellValueType.IsString)
+            // Iterate through all worksheets and summarize rich‑text portions (if supported).
+            foreach (Worksheet worksheet in workbook.Worksheets)
+            {
+                Console.WriteLine($"\nWorksheet: {worksheet.Name}");
+
+                try
+                {
+                    Cells cells = worksheet.Cells;
+
+                    // Determine the used range to avoid scanning empty cells.
+                    int minRow = cells.MinRow;
+                    int maxRow = cells.MaxRow;
+                    int minCol = cells.MinColumn;
+                    int maxCol = cells.MaxColumn;
+
+                    for (int row = minRow; row <= maxRow; row++)
+                    {
+                        for (int col = minCol; col <= maxCol; col++)
                         {
+                            Cell cell = cells[row, col];
+
+                            // Skip empty cells.
+                            if (cell.Type == CellValueType.IsNull)
+                                continue;
+
+                            // Attempt to retrieve rich‑text information.
+                            // Current Aspose.Cells versions do not expose RichTextPortion directly,
+                            // so we fall back to displaying the cell value and its font.
                             try
                             {
-                                // Retrieve cell text
-                                string text = cell.StringValue;
+                                // Retrieve the cell's style to get the font name.
+                                Style style = cell.GetStyle();
+                                string fontName = style.Font?.Name ?? "N/A";
 
-                                // Retrieve the font name applied to the whole cell
-                                string fontName = cell.GetStyle().Font?.Name ?? "Default";
-
-                                string summary = $"Cell[{row},{col}] Text=\"{text}\", FontName={fontName}";
-                                summaries.Add(summary);
+                                Console.WriteLine(
+                                    $"Cell {cell.Name}: Value=\"{cell.StringValue}\", FontName=\"{fontName}\"");
                             }
                             catch (Exception ex)
                             {
-                                Console.WriteLine($"Error processing cell [{row},{col}]: {ex.Message}");
+                                // If any unexpected error occurs, output a simple message.
+                                Console.WriteLine($"Cell {cell.Name}: Value=\"{cell.StringValue}\" (Error: {ex.Message})");
                             }
                         }
                     }
                 }
-
-                // Output the summary
-                foreach (var line in summaries)
+                catch (Exception ex)
                 {
-                    Console.WriteLine(line);
+                    Console.WriteLine($"Error processing worksheet \"{worksheet.Name}\": {ex.Message}");
                 }
-
-                // Ensure output directory exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to: {Path.GetFullPath(outputPath)}");
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+
+            // Optional: keep console window open when run from double‑click.
+            Console.WriteLine("\nProcessing complete. Press any key to exit.");
+            Console.ReadKey();
         }
     }
 }

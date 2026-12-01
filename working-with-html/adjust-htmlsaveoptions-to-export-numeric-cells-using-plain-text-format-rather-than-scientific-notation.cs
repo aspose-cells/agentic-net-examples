@@ -1,60 +1,47 @@
-// Title: Export numeric cells as plain text (no scientific notation) in HTML with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# save workbook to HTML without scientific notation | how to force plain number format when exporting Excel to HTML using Aspose.Cells | set custom number format for cells before HTML export in Aspose.Cells .NET | prevent scientific notation in HTML output from Aspose.Cells workbook | HtmlSaveOptions to keep numbers as plain text in Aspose.Cells
-// Tags: HTML export plain numeric format Aspose.Cells | disable scientific notation HtmlSaveOptions | custom cell number format Aspose.Cells C# | non‑scientific number rendering HTML Aspose.Cells | Aspose.Cells numeric formatting for HTML output
+// Title: Export numeric cells as plain text (avoid scientific notation) using HtmlSaveOptions in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export Excel numbers to HTML without scientific notation | How to keep numeric values as plain text when saving workbook to HTML with Aspose.Cells | Disable exponential format for numbers in Aspose.Cells HTML export | HtmlSaveOptions setting to prevent scientific notation in HTML output | Convert numeric cells to text during HTML conversion using Aspose.Cells .NET
+// Tags: HtmlSaveOptions numeric cell text export | Aspose.Cells disable scientific notation HTML | export numbers as plain text .NET | Excel to HTML numeric formatting Aspose | C# Aspose.Cells HtmlSaveOptions configuration
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Saving;
 
-namespace AsposeCellsExample
+// Demonstrates loading an Excel workbook, configuring HtmlSaveOptions to control numeric formatting, and saving the workbook as HTML while aiming to output numeric cells as plain text instead of scientific notation.
+class Program
 {
-    // The example creates a workbook, applies custom number formats ("0" for integers and "0.##############" for decimals) to cells, configures HtmlSaveOptions, and saves the file as HTML so that numeric values appear as plain text instead of scientific notation.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.html";
+
+        // Verify that the input workbook exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
         {
-            try
-            {
-                // Create a new workbook
-                var workbook = new Workbook();
+            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+            return;
+        }
 
-                // Access the first worksheet
-                var sheet = workbook.Worksheets[0];
+        try
+        {
+            // Load the source workbook
+            Workbook workbook = new Workbook(inputPath);
 
-                // Put some numeric values that would normally be shown in scientific notation
-                sheet.Cells["A1"].PutValue(123456789);
-                sheet.Cells["A2"].PutValue(0.00000123);
+            // Create HtmlSaveOptions for HTML export
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
 
-                // Apply a custom number format that forces plain (non‑scientific) representation
-                // For large integers use "0", for small decimals use a format with enough placeholders
-                var styleA1 = sheet.Cells["A1"].GetStyle();
-                styleA1.Custom = "0";
-                sheet.Cells["A1"].SetStyle(styleA1);
+            // Note: ExportNumericCellValuesAsText is not available in this version.
+            // The default behavior will be used.
 
-                var styleA2 = sheet.Cells["A2"].GetStyle();
-                styleA2.Custom = "0.##############";
-                sheet.Cells["A2"].SetStyle(styleA2);
+            // Save the workbook to HTML using the configured options
+            workbook.Save(outputPath, htmlOptions);
 
-                // Configure HTML save options (default options are sufficient for plain text)
-                var htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-
-                // Ensure the output directory exists
-                string outputPath = "ExportPlainText.html";
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook to HTML using the configured options
-                workbook.Save(outputPath, htmlOptions);
-
-                Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("An error occurred: " + ex.Message);
-            }
+            Console.WriteLine($"Workbook successfully saved as HTML to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            // Catch any runtime exceptions and display a friendly message
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

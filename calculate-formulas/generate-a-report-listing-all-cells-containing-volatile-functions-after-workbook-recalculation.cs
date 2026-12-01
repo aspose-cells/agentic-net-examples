@@ -1,117 +1,118 @@
-// Title: Generate a report of cells containing volatile Excel functions after recalculating formulas using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells detect volatile functions after workbook.CalculateFormula | list Excel cells that use NOW() TODAY() RAND() with Aspose.Cells .NET | create a text file report of volatile formulas in an Excel workbook using Aspose.Cells | how to enumerate cells containing OFFSET or INDIRECT after recalculating formulas in C# | programmatically identify volatile Excel functions in each worksheet with Aspose.Cells
-// Tags: Aspose.Cells volatile function detection | C# enumerate Excel cells with volatile formulas | generate text report of volatile functions | recalculate workbook and scan formulas Aspose.Cells | Excel volatile functions NOW TODAY RAND detection
+// Title: Create a volatile‑function audit report after recalculating formulas with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# list cells containing volatile functions after CalculateFormula | how to generate a volatile function report in an Excel workbook using Aspose.Cells .NET | C# identify and export volatile Excel formulas to a new worksheet with Aspose.Cells | retrieve addresses of cells with NOW, RAND, OFFSET functions after workbook recalculation in Aspose.Cells
+// Tags: volatile function detection Aspose.Cells C# | list volatile cells after CalculateFormula | create audit worksheet for volatile formulas .NET | extract volatile formula addresses Aspose.Cells | Excel volatile functions audit using Aspose
 
+using Aspose.Cells;
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using Aspose.Cells;
 
-namespace VolatileFunctionsReport
+// The example loads an Excel file, runs Workbook.CalculateFormula to recalculate all formulas, scans each worksheet for cells whose formulas start with known volatile functions (e.g., NOW, RAND, OFFSET), collects their addresses in "SheetName!A1" format, prints them, adds a new worksheet named "VolatileReport" with the list, and saves the updated workbook.
+class Program
 {
-    // The example loads an Excel file with Aspose.Cells, forces a full formula recalculation, scans every used cell for known volatile functions (NOW, TODAY, RAND, RANDBETWEEN, OFFSET, INDIRECT, INFO, CELL), records each matching cell address with its worksheet name, and writes a timestamped text report listing all identified volatile cells or indicating none were found.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output_with_volatile_report.xlsx";
+
+        // Verify that the input file exists before attempting to load it
+        if (!File.Exists(inputPath))
         {
-            try
+            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+            return;
+        }
+
+        Workbook workbook = null;
+
+        try
+        {
+            // Load the workbook; if the file is password‑protected, an exception will be thrown
+            workbook = new Workbook(inputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading workbook: {ex.Message}");
+            return;
+        }
+
+        try
+        {
+            // Recalculate all formulas in the workbook
+            workbook.CalculateFormula();
+
+            // Collection to store addresses of cells that contain volatile functions
+            List<string> volatileCells = new List<string>();
+
+            // Set of known volatile function names (case‑insensitive)
+            HashSet<string> volatileFunctions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
-                // Path to the input workbook
-                string inputPath = "input.xlsx";
+                "NOW", "TODAY", "RAND", "RANDBETWEEN", "OFFSET", "INDIRECT", "INFO", "CELL", "AREAS", "GETPIVOTDATA"
+            };
 
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
+            // Iterate through each worksheet
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                // Determine the used range to limit iteration
+                int maxRow = sheet.Cells.MaxDataRow;
+                int maxCol = sheet.Cells.MaxDataColumn;
+
+                for (int row = 0; row <= maxRow; row++)
                 {
-                    Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                    return;
-                }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Recalculate all formulas in the workbook
-                workbook.CalculateFormula();
-
-                // List to hold addresses of cells containing volatile functions
-                List<string> volatileCells = new List<string>();
-
-                // Known volatile function names (case‑insensitive)
-                string[] volatileFunctions = new[]
-                {
-                    "NOW()", "TODAY()", "RAND()", "RANDBETWEEN()", "OFFSET()", "INDIRECT()", "INFO()", "CELL()"
-                };
-
-                // Iterate through each worksheet
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    // Get the used range of the worksheet
-                    Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
-                    if (usedRange == null) continue;
-
-                    int startRow = usedRange.FirstRow;
-                    int endRow = startRow + usedRange.RowCount - 1;
-                    int startCol = usedRange.FirstColumn;
-                    int endCol = startCol + usedRange.ColumnCount - 1;
-
-                    // Iterate through each cell in the used range
-                    for (int row = startRow; row <= endRow; row++)
+                    for (int col = 0; col <= maxCol; col++)
                     {
-                        for (int col = startCol; col <= endCol; col++)
-                        {
-                            Cell cell = sheet.Cells[row, col];
+                        Cell cell = sheet.Cells[row, col];
 
-                            // Check if the cell contains a formula
+                        // Process only cells that contain a formula
+                        if (cell.IsFormula)
+                        {
                             string formula = cell.Formula;
-                            if (string.IsNullOrEmpty(formula)) continue;
 
-                            // Determine if the formula uses any volatile function
-                            if (volatileFunctions.Any(v => formula.IndexOf(v, StringComparison.OrdinalIgnoreCase) >= 0))
+                            // Remove leading '=' if present
+                            if (formula.StartsWith("="))
+                                formula = formula.Substring(1);
+
+                            // Extract the function name (text before the first '(' )
+                            int parenIndex = formula.IndexOf('(');
+                            if (parenIndex > 0)
                             {
-                                // Record the cell address with sheet name
-                                string address = $"{sheet.Name}!{cell.Name}";
-                                volatileCells.Add(address);
+                                string functionName = formula.Substring(0, parenIndex).Trim();
+
+                                // Check if the function is in the volatile list
+                                if (volatileFunctions.Contains(functionName))
+                                {
+                                    // Store address in the format SheetName!A1
+                                    volatileCells.Add($"{sheet.Name}!{cell.Name}");
+                                }
                             }
                         }
                     }
-                }
-
-                // Prepare the report content
-                string reportPath = "volatile_cells_report.txt";
-                try
-                {
-                    using (StreamWriter writer = new StreamWriter(reportPath))
-                    {
-                        writer.WriteLine("Volatile Functions Report");
-                        writer.WriteLine($"Generated on: {DateTime.Now}");
-                        writer.WriteLine();
-
-                        if (volatileCells.Count == 0)
-                        {
-                            writer.WriteLine("No volatile functions were found in the workbook.");
-                        }
-                        else
-                        {
-                            writer.WriteLine("Cells containing volatile functions:");
-                            foreach (string addr in volatileCells)
-                            {
-                                writer.WriteLine(addr);
-                            }
-                        }
-                    }
-
-                    Console.WriteLine($"Report generated: {Path.GetFullPath(reportPath)}");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to write report: {ex.Message}");
                 }
             }
-            catch (Exception ex)
+
+            // Output the list to the console
+            Console.WriteLine("Volatile cells after workbook recalculation:");
+            foreach (string address in volatileCells)
             {
-                // Log unexpected errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(address);
             }
+
+            // Optionally create a report sheet with the results
+            int reportIndex = workbook.Worksheets.Add();
+            Worksheet reportSheet = workbook.Worksheets[reportIndex];
+            reportSheet.Name = "VolatileReport";
+            reportSheet.Cells[0, 0].PutValue("Volatile Cells");
+            for (int i = 0; i < volatileCells.Count; i++)
+            {
+                reportSheet.Cells[i + 1, 0].PutValue(volatileCells[i]);
+            }
+
+            // Save the workbook (including the new report sheet)
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Runtime error: {ex.Message}");
         }
     }
 }

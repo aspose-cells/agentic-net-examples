@@ -1,23 +1,48 @@
-// Title: Load a TSV file and export it to CSV using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# load TSV file with LoadFormat.Tsv and save as CSV | Convert tab‑separated values to comma‑separated values using Aspose.Cells in .NET | C# example for TxtSaveOptions SaveFormat.CSV after loading a TSV workbook | How to read a .tsv file with Aspose.Cells and write a .csv file in C# | Using LoadOptions to import TSV and TxtSaveOptions to export CSV in .NET
-// Tags: LoadOptions with LoadFormat.Tsv | TxtSaveOptions for CSV output | TSV to CSV conversion using Aspose.Cells | Workbook.Save CSV format C# example | Aspose.Cells import TSV file
+// Title: Convert a TSV file to a comma‑separated CSV using Aspose.Cells LoadOptions and TxtSaveOptions in C#
+// Common Searches: C# code to read a .tsv file with Aspose.Cells and save as .csv | Aspose.Cells LoadOptions for TSV format example in .NET | How to set comma delimiter when exporting workbook to CSV with Aspose.Cells | Saving TSV workbook as UTF‑8 CSV using Aspose.Cells TxtSaveOptions | Convert tab‑delimited spreadsheet to comma‑delimited CSV programmatically
+// Tags: Aspose.Cells LoadOptions TSV format C# | TxtSaveOptions comma separator CSV | TSV to CSV conversion Aspose.Cells | UTF-8 CSV export Aspose.Cells | Workbook.Save CSV custom delimiter
 
 using Aspose.Cells;
 using System;
+using System.IO;
+using System.Text;
 
-// The sample loads a tab‑separated values (TSV) file using LoadOptions configured with LoadFormat.Tsv, then saves the workbook as a comma‑separated values (CSV) file using TxtSaveOptions set to SaveFormat.CSV.
+// The sample checks for an input.tsv file, loads it into an Aspose.Cells Workbook using LoadOptions with LoadFormat.Tsv, configures TxtSaveOptions to use a comma separator and UTF‑8 encoding, and saves the content as output.csv while handling potential errors.
 class Program
 {
     static void Main()
     {
-        // Load the TSV file using the TSV load format
-        LoadOptions loadOptions = new LoadOptions(LoadFormat.Tsv);
-        Workbook workbook = new Workbook("input.tsv", loadOptions);
+        try
+        {
+            const string inputPath = "input.tsv";
+            const string outputPath = "output.csv";
 
-        // Prepare CSV save options (comma is the default delimiter for CSV)
-        TxtSaveOptions saveOptions = new TxtSaveOptions(SaveFormat.CSV);
+            // Ensure the input file exists before attempting to load it
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
 
-        // Export the workbook content to a CSV file
-        workbook.Save("output.csv", saveOptions);
+            // Load the TSV file using the TSV load format
+            var loadOptions = new LoadOptions(LoadFormat.Tsv);
+            var workbook = new Workbook(inputPath, loadOptions);
+
+            // Configure text save options to use commas as separators and UTF-8 encoding
+            var txtOptions = new TxtSaveOptions(SaveFormat.Csv)
+            {
+                Separator = ',',               // Use comma delimiter
+                Encoding = Encoding.UTF8       // Set desired encoding
+            };
+
+            // Export the workbook content to a CSV file
+            workbook.Save(outputPath, txtOptions);
+            Console.WriteLine($"Workbook successfully saved to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            // Handle any unexpected errors gracefully
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

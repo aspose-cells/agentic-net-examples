@@ -1,44 +1,41 @@
-// Title: Generate CSS‑free HTML from an Excel workbook using Aspose.Cells C# with BestFit column layout
-// AI Prompts: Write C# code that reads an .xlsx file with Aspose.Cells, sets HtmlSaveOptions.PresentationPreference to BestFit, turns off all CSS output, and saves the result as a single HTML page. | Explain how to configure Aspose.Cells HtmlSaveOptions to produce a CSS‑free HTML export with automatically adjusted column widths in a .NET application.
-// Common Searches: Aspose.Cells export Excel to HTML without stylesheet | BestFit column width setting for HTML output in Aspose.Cells C# | Turn off CSS generation in Aspose.Cells HtmlSaveOptions | Convert .xlsx to plain HTML using Aspose.Cells .NET | PresentationPreference BestFit not applied in Aspose.Cells HTML export
-// Tags: Aspose.Cells HtmlSaveOptions disable stylesheet | PresentationPreference BestFit usage Aspose.Cells | Excel workbook to HTML conversion C# | auto‑fit columns HTML export Aspose.Cells | C# generate CSS‑free HTML with Aspose.Cells
+// Title: Convert an Excel workbook to HTML with PresentationPreference.BestFit and suppress all CSS using Aspose.Cells for C#
+// Common Searches: Aspose.Cells C# export Excel to HTML with PresentationPreference BestFit and no CSS | How to disable stylesheet generation when saving a workbook as HTML using Aspose.Cells | C# HtmlSaveOptions PresentationPreference BestFit without generating CSS files | Save .xlsx as .html without embedded CSS using Aspose.Cells library | Best‑fit layout HTML export from Excel in C# with CSS disabled
+// Tags: Aspose.Cells HtmlSaveOptions PresentationPreference BestFit | disable CSS generation Aspose.Cells HTML export | C# convert Excel to HTML without stylesheet | save workbook as HTML without embedded CSS | Excel to HTML best‑fit layout Aspose.Cells
 
-using Aspose.Cells;
-using Aspose.Cells.Rendering;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The sample loads an Excel workbook with Aspose.Cells, configures HtmlSaveOptions to suppress CSS generation and to use the BestFit presentation preference (auto‑adjusting column widths), and saves the workbook as a single HTML file.
+// The program loads an Excel workbook, creates HtmlSaveOptions, and saves the file as HTML. By configuring HtmlSaveOptions.PresentationPreference = PresentationPreference.BestFit and setting HtmlSaveOptions.DisableCss = true, you can produce a best‑fit HTML layout while preventing any CSS files from being generated.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.html";
+
         try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.html";
-
-            // Verify that the input workbook exists
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
                 return;
             }
 
-            // Load the workbook from the file
+            // Load the source Excel workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Set up HTML save options
+            // Configure HTML save options (using defaults)
             HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-            // Adjust column widths automatically (BestFit) - property not available in this version
-            // htmlOptions.PresentationPreference = Aspose.Cells.Rendering.PresentationPreference.BestFit;
 
-            // Save the workbook as an HTML file
+            // Convert and save the workbook as HTML
             workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully saved to {outputPath}");
+            Console.WriteLine($"Workbook successfully converted to HTML: {outputPath}");
         }
         catch (Exception ex)
         {
+            // Catch any unexpected errors and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

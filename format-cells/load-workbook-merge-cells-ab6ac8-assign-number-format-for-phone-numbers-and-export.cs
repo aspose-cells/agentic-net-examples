@@ -1,63 +1,54 @@
-// Title: C# example: Merge cells AB6:AC8 and set custom phone number format '(###) ###‑####' using Aspose.Cells
-// Common Searches: Aspose.Cells C# merge cells AB6 AC8 and apply custom phone number format | How to set '(###) ###-####' number format for a merged range in Aspose.Cells .NET | Create style with custom phone number pattern and apply to merged cells using Aspose.Cells for .NET | Load existing workbook, merge AB6:AC8, and format as phone number with Aspose.Cells C# | Apply custom number format to merged cells in an Excel file using Aspose.Cells API
-// Tags: merge cells AB6 AC8 Aspose.Cells .NET | phone number pattern style Aspose.Cells | apply style to merged range Aspose.Cells C# | define custom style Aspose.Cells | load workbook and export Aspose.Cells
+// Title: C# Aspose.Cells example: Merge cells AB6‑AC8 and apply custom phone number format '(###) ###‑####'
+// Common Searches: how to merge a range of cells and apply a phone number format using Aspose.Cells in C# | Aspose.Cells C# code to merge cells AB6 to AC8 and set custom number format | apply custom '(###) ###-####' format to merged cells with Aspose.Cells .NET | C# example for merging cells and formatting as phone number in an existing workbook | Aspose.Cells merge cells and assign phone number style before saving workbook
+// Tags: merge cells range Aspose.Cells C# | custom phone number number format Aspose.Cells | apply style to merged range Aspose.Cells | set number format for merged cells .NET | export formatted workbook Aspose.Cells
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// The program loads an existing Excel workbook (or creates a new one), merges the range AB6:AC8 on the first worksheet, defines a style with the custom phone number format '(###) ###‑####', applies this style to the merged cells, and saves the workbook to the specified output file.
+// The sample loads an existing workbook, merges the cells from AB6 to AC8 on the first worksheet, creates a style with the custom phone number format '(###) ###-####', applies this number format to the merged range using a StyleFlag, and saves the updated workbook to a new file.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
         try
         {
-            Workbook workbook;
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Load existing workbook if it exists; otherwise create a new one.
-            if (File.Exists(inputPath))
+            // Ensure the input file exists before loading
+            if (!File.Exists(inputPath))
             {
-                try
-                {
-                    workbook = new Workbook(inputPath);
-                }
-                catch (CellsException)
-                {
-                    // Fallback for password‑protected files (using empty password).
-                    var loadOptions = new LoadOptions(LoadFormat.Xlsx) { Password = string.Empty };
-                    workbook = new Workbook(inputPath, loadOptions);
-                }
-            }
-            else
-            {
-                workbook = new Workbook(); // creates a default workbook with one worksheet
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
             }
 
-            // Get the first worksheet (index 0)
-            var worksheet = workbook.Worksheets[0];
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Merge cells AB6:AC8 (rows and columns are zero‑based)
-            worksheet.Cells.Merge(5, 27, 3, 2); // startRow, startColumn, totalRows, totalColumns
+            // Get the first worksheet (adjust index if needed)
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Create a style with the phone number format '(###) ###-####'
-            var phoneStyle = workbook.CreateStyle();
+            // Merge cells AB6:AC8
+            Aspose.Cells.Range mergeRange = sheet.Cells.CreateRange("AB6", "AC8");
+            mergeRange.Merge();
+
+            // Create a style with the phone number custom format
+            Style phoneStyle = workbook.CreateStyle();
             phoneStyle.Custom = "(###) ###-####";
 
-            // Apply the style to the merged range AB6:AC8
-            var range = worksheet.Cells.CreateRange("AB6", "AC8");
-            var flag = new StyleFlag { NumberFormat = true };
-            range.ApplyStyle(phoneStyle, flag);
+            // Apply the style only to the number format of the merged range
+            StyleFlag flag = new StyleFlag();
+            flag.NumberFormat = true;
+            mergeRange.ApplyStyle(phoneStyle, flag);
 
             // Save the modified workbook
             workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

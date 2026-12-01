@@ -1,52 +1,52 @@
-// Title: How to list all slicer names from an Excel worksheet and save them to a text file using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that opens an .xlsx workbook with Aspose.Cells, iterates over the worksheet's Slicers collection, and writes each slicer’s Name to a .txt file. | Provide a robust Aspose.Cells example that verifies the input file, extracts slicer names from the first sheet, and outputs them to a plain‑text file with proper error handling.
-// Common Searches: C# Aspose.Cells get slicer names from first worksheet | save Excel slicer list to text file using Aspose.Cells | how to iterate worksheet.Slicers collection in Aspose.Cells C# | export slicer names to .txt with Aspose.Cells .NET | Aspose.Cells example for extracting slicer names
-// Tags: Aspose.Cells slicer name extraction | C# export slicer list to text | worksheet.Slicers iteration Aspose.Cells | export slicer collection to plain text | Aspose.Cells .NET slicer enumeration
+// Title: C# Aspose.Cells example: List slicer names from an Excel worksheet and save them to a text file
+// Common Searches: how to enumerate slicer objects in an Excel file using Aspose.Cells C# | export Excel slicer names to a .txt file with Aspose.Cells for .NET | retrieve all slicer names from the first worksheet in a workbook using C# | Aspose.Cells C# code to write slicer collection to a text document | list slicer names in a spreadsheet and save to file programmatically
+// Tags: slicer collection iteration Aspose.Cells | export slicer identifiers to plain text | worksheet slicer enumeration C# | Aspose.Cells save slicer list to file | extract slicer names from Excel workbook | C# write slicer names to .txt
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Slicers;
 
-// The sample loads 'input.xlsx' with Aspose.Cells, accesses the first worksheet, loops through its Slicers collection, and writes each slicer's Name to 'slicer_names.txt'. It includes file‑existence checking and exception handling.
-class Program
+// The sample loads an existing Excel workbook with Aspose.Cells, accesses the first worksheet's SlicerCollection, iterates through each Slicer to obtain its Name property, and writes each name line‑by‑line to a specified text file, handling missing files and runtime exceptions.
+class ListSlicerNames
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "slicer_names.txt";
+
         try
         {
-            string inputFile = "input.xlsx";
-
-            // Verify that the input file exists
-            if (!File.Exists(inputFile))
+            // Verify that the input workbook exists
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file '{inputFile}' not found.");
+                Console.WriteLine($"Input file '{inputPath}' not found.");
                 return;
             }
 
-            // Load the workbook from the file
-            Workbook workbook = new Workbook(inputFile);
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet (adjust index or name as needed)
+            // Get the first worksheet (or specify by name/index)
             Worksheet worksheet = workbook.Worksheets[0];
 
-            // Define the output text file path
-            string outputFile = "slicer_names.txt";
+            // Access the slicer collection on the worksheet
+            SlicerCollection slicers = worksheet.Slicers;
 
-            // Write each slicer's name to the text file
-            using (StreamWriter writer = new StreamWriter(outputFile))
+            // Write slicer names to a text file
+            using (StreamWriter writer = new StreamWriter(outputPath))
             {
-                // Iterate through the slicers collection
-                for (int i = 0; i < worksheet.Slicers.Count; i++)
+                foreach (Slicer slicer in slicers)
                 {
-                    var slicer = worksheet.Slicers[i];
                     writer.WriteLine(slicer.Name);
                 }
             }
 
-            Console.WriteLine($"Slicer names have been written to '{outputFile}'.");
+            Console.WriteLine($"Slicer names have been written to '{outputPath}'.");
         }
         catch (Exception ex)
         {
+            // Handle any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

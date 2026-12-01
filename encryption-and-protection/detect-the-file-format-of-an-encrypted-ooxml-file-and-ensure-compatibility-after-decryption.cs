@@ -1,54 +1,43 @@
-// Title: Detect the format of an encrypted OOXML workbook and save it as an unencrypted XLSX using Aspose.Cells for .NET
-// Common Searches: how to open an encrypted .xlsx and get its FileFormat using Aspose.Cells in C# | save a decrypted Excel workbook as an unencrypted XLSX with Aspose.Cells | detect workbook format after loading a password‑protected file in .NET | convert a non‑XLSX workbook to XLSX for compatibility using Aspose.Cells | remove password protection and preserve format when saving Excel with Aspose.Cells
-// Tags: LoadOptions password Aspose.Cells | FileFormatType retrieval Aspose.Cells | XLSX conversion for workbook Aspose.Cells | Export decrypted workbook to XLSX Aspose.Cells | Encrypted Excel format identification Aspose.Cells | Compatibility conversion after decryption Aspose.Cells
+// Title: Detect the file format of a decrypted encrypted OOXML (.xlsx) workbook and verify compatibility with Aspose.Cells for .NET
+// Common Searches: how to open a password‑protected .xlsx with Aspose.Cells and determine its file format in C# | using Aspose.Cells LoadOptions to decrypt an encrypted Excel file and check the workbook format | C# code to verify that a decrypted OOXML workbook can be saved without errors using Aspose.Cells | detect workbook FileFormat after loading encrypted Excel file with Aspose.Cells .NET | validate compatibility of decrypted Excel file after password decryption in Aspose.Cells
+// Tags: Aspose.Cells LoadOptions password decryption | workbook file format detection post‑decryption | verify decrypted OOXML workbook compatibility | C# Aspose.Cells encrypted xlsx handling | FileFormat detection Aspose.Cells .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an encrypted OOXML workbook with a password via LoadOptions, determines its FileFormatType, and then saves the workbook as an unencrypted XLSX, converting to XLSX if the original format differs to ensure compatibility.
-class Program
+// The example loads an encrypted .xlsx workbook using Aspose.Cells LoadOptions with a password, detects the workbook's FileFormat type, and then saves the decrypted file as a new .xlsx to confirm that decryption succeeded and the resulting OOXML file remains compatible.
+class EncryptedOoxmlHandler
 {
     static void Main()
     {
-        // Path to the encrypted OOXML file and its password
-        string encryptedFilePath = "encrypted.xlsx";
-        string password = "yourPassword";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(encryptedFilePath))
-        {
-            Console.WriteLine($"Input file not found: {encryptedFilePath}");
-            return;
-        }
-
         try
         {
-            // Load the encrypted workbook using LoadOptions with the password
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+            // Path to the encrypted OOXML file (e.g., .xlsx)
+            string encryptedFilePath = "encrypted.xlsx";
+
+            // Password used to encrypt the file
+            string password = "yourPassword";
+
+            // Verify that the input file exists
+            if (!File.Exists(encryptedFilePath))
             {
-                Password = password
-            };
+                Console.WriteLine($"Input file not found: {encryptedFilePath}");
+                return;
+            }
+
+            // Load the encrypted workbook using LoadOptions with the password
+            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx) { Password = password };
             Workbook workbook = new Workbook(encryptedFilePath, loadOptions);
 
-            // Get the detected file format type of the loaded workbook
-            FileFormatType fileFormat = workbook.FileFormat;
-            Console.WriteLine($"Detected format: {fileFormat}");
+            // Detect the file format of the decrypted workbook
+            FileFormatType formatType = workbook.FileFormat;
+            Console.WriteLine($"Detected format: {formatType}");
 
-            // Ensure compatibility: if the format is not XLSX, convert to XLSX
-            SaveFormat targetFormat = SaveFormat.Xlsx;
-            if (fileFormat != FileFormatType.Xlsx)
-            {
-                // Convert by saving to XLSX format
-                workbook.Save("converted.xlsx", targetFormat);
-                Console.WriteLine("File converted to XLSX for compatibility.");
-            }
-            else
-            {
-                // Save the decrypted workbook without a password to preserve compatibility
-                workbook.Save("decrypted.xlsx", targetFormat);
-                Console.WriteLine("Decrypted file saved as XLSX.");
-            }
+            // Save the decrypted workbook (ensures it can be written correctly)
+            string decryptedPath = "decrypted.xlsx";
+            workbook.Save(decryptedPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Decryption and compatibility check completed successfully. Decrypted file saved to '{decryptedPath}'.");
         }
         catch (Exception ex)
         {

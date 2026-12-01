@@ -1,15 +1,15 @@
-// Title: Set the Accent1 theme color as the background fill for all cells in the first worksheet using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# apply Accent1 theme color to entire worksheet background | How to fill all cells in first sheet with a solid theme color using Aspose.Cells .NET | Apply style flag for cell shading to whole worksheet in Aspose.Cells C# | Set solid fill color of a worksheet using Aspose.Cells style and StyleFlag | Create workbook and set Accent1 background for first sheet with Aspose.Cells
-// Tags: accent1 theme background style Aspose.Cells | cell shading styleflag Aspose.Cells | solid fill color worksheet Aspose.Cells | apply style to all cells Aspose.Cells | theme color formatting Aspose.Cells .NET
+// Title: How to apply the workbook Accent1 theme color as a solid background to every used cell in the first worksheet using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set Accent1 theme color as cell background for entire sheet | Apply solid theme color to all used cells in first worksheet with Aspose.Cells | GetThemeColor Accent1 and use StyleFlag CellShading in Aspose.Cells .NET | Create a style with workbook theme color and apply to whole worksheet using Aspose.Cells | Set background color of all cells to workbook Accent1 theme in C# Aspose.Cells
+// Tags: Workbook.GetThemeColor Accent1 usage | StyleFlag CellShading whole worksheet | Aspose.Cells solid background style C# | apply theme color to all cells Aspose.Cells | create style with theme color Aspose.Cells .NET
 
 using System;
-using System.Drawing;
 using System.IO;
 using Aspose.Cells;
+using System.Drawing;
 
 namespace AsposeCellsExample
 {
-    // The example creates a new workbook, accesses the first worksheet, defines a style with a solid fill using the Accent1 theme RGB value, enables only cell shading via a StyleFlag, applies the style to every cell in the sheet, and saves the file as FirstWorksheet_Accent1Background.xlsx.
+    // The example creates a new workbook, retrieves the Accent1 theme color via Workbook.GetThemeColor, builds a solid foreground style, configures a StyleFlag to affect only cell shading, applies the style to every used cell in the first worksheet, and saves the result as Result.xlsx.
     class Program
     {
         static void Main(string[] args)
@@ -20,28 +20,36 @@ namespace AsposeCellsExample
                 Workbook workbook = new Workbook();
 
                 // Get the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // Create a style with a solid fill using a color similar to the Accent1 theme color
+                // Retrieve the Accent1 theme color using the workbook API
+                Color accentColor = workbook.GetThemeColor(ThemeColorType.Accent1);
+
+                // Create a style that uses the custom Accent1 theme color
                 Style accentStyle = workbook.CreateStyle();
-                accentStyle.Pattern = BackgroundType.Solid;                 // Solid fill
-                accentStyle.ForegroundColor = Color.FromArgb(0, 112, 192);   // Approximate Accent1 color
-                // No tint needed for solid fill
+                accentStyle.ForegroundColor = accentColor;
+                accentStyle.Pattern = BackgroundType.Solid;
 
-                // Apply the style to all cells in the first worksheet
-                // The StyleFlag ensures only the cell shading (background) is affected
+                // Apply the style to all used cells in the first worksheet
                 StyleFlag flag = new StyleFlag
                 {
-                    CellShading = true
+                    CellShading = true // Apply background color only
                 };
-                worksheet.Cells.ApplyStyle(accentStyle, flag);
+                sheet.Cells.ApplyStyle(accentStyle, flag);
 
                 // Define output file path
-                string outputPath = "FirstWorksheet_Accent1Background.xlsx";
+                string outputPath = "Result.xlsx";
+
+                // Ensure the directory for the output file exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
 
                 // Save the workbook
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {

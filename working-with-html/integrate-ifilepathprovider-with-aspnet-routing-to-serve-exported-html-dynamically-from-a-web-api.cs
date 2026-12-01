@@ -1,105 +1,90 @@
-// Title: Serve Excel workbook as HTML through an ASP.NET Core Web API using IFilePathProvider and Aspose.Cells
-// Common Searches: how to return an Aspose.Cells HTML export from an ASP.NET Core controller | using IFilePathProvider to locate Excel files in an ASP.NET Web API endpoint | dynamic ASP.NET Core route that streams Excel-to-HTML conversion with Aspose.Cells | ASP.NET Core Web API method that returns HTML string generated from a workbook | configure HtmlSaveOptions for HTML5 output in an ASP.NET Core service
-// Tags: asp.net core aspose.cells html export endpoint | IFilePathProvider workbook path resolution asp.net | excel to html conversion service asp.net core | memory stream html generation aspose.cells | routing dynamic html response asp.net core | htmlsaveoptions html5 configuration aspose.cells | serve workbook as html via web api
+// Title: Using IFilePathProvider in an ASP.NET Core Web API to stream Aspose.Cells HTML export
+// Common Searches: asp.net core web api return html from aspose.cells workbook using IFilePathProvider | serve excel worksheet as html via asp.net core controller with aspose.cells | dynamic html export from excel in asp.net core using IFilePathProvider | asp.net core route that converts workbook to html on the fly with aspose.cells | use memory stream to send aspose.cells html output from web api endpoint
+// Tags: IFilePathProvider integration with ASP.NET Core routing | Aspose.Cells HTML export in Web API | dynamic Excel to HTML conversion ASP.NET Core | memory stream response for Aspose.Cells HTML | serve workbook as HTML endpoint
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace MyAsposeApp
+namespace AsposeCellsExport
 {
-    // Interface to provide file paths based on a key (e.g., workbook identifier)
+    // Provides absolute paths for workbook files
     public interface IFilePathProvider
     {
-        string GetFilePath(string key);
+        string GetFilePath(string fileName);
     }
 
-    // Simple implementation that maps a key to a .xlsx file under a base directory
-    // The example shows how to integrate an IFilePathProvider with ASP.NET Core routing to expose a Web API that converts an Excel workbook to HTML on demand using Aspose.Cells. A provider maps a workbook key to a .xlsx file, the exporter loads the workbook, applies HtmlSaveOptions (active sheet only, base64 images, HTML5), writes the result to a MemoryStream, and the controller returns the HTML string as the response. This enables dynamic, file‑based Excel‑to‑HTML rendering through a single API route.
+    // Resolves files from a "Workbooks" folder under the current directory
+    // Demonstrates how to inject an IFilePathProvider into an ASP.NET Core controller, load an Excel workbook with Aspose.Cells, export the active worksheet to HTML using HtmlSaveOptions (including Base64‑encoded images), and return the generated HTML as a memory‑stream response from a Web API endpoint.
     public class FilePathProvider : IFilePathProvider
     {
-        private readonly string _baseDirectory;
+        private readonly string _baseFolder;
 
-        public FilePathProvider(string baseDirectory)
+        public FilePathProvider()
         {
-            _baseDirectory = baseDirectory ?? throw new ArgumentNullException(nameof(baseDirectory));
+            _baseFolder = Path.Combine(Directory.GetCurrentDirectory(), "Workbooks");
         }
 
-        public string GetFilePath(string key)
+        public string GetFilePath(string fileName)
         {
-            var fileName = $"{key}.xlsx";
-            var fullPath = Path.Combine(_baseDirectory, fileName);
-
-            // Ensure the workbook file exists before returning the path
-            if (!File.Exists(fullPath))
-                throw new FileNotFoundException($"Workbook not found for key '{key}'.", fullPath);
-
-            return fullPath;
+            var safeFileName = Path.GetFileName(fileName);
+            return Path.Combine(_baseFolder, safeFileName);
         }
     }
 
-    // Core exporter that converts a workbook to HTML
-    public static class WorkbookHtmlExporter
+    class Program
     {
-        public static string ExportToHtml(string workbookPath)
+        static void Main(string[] args)
         {
-            // Load the workbook using Aspose.Cells
-            var workbook = new Workbook(workbookPath);
-
-            // Configure HTML export options
-            var htmlOptions = new HtmlSaveOptions
-            {
-                ExportActiveWorksheetOnly = true, // Export only the active sheet
-                ExportImagesAsBase64 = true,      // Embed images directly in HTML
-                HtmlVersion = HtmlVersion.Html5   // Use HTML5 output
-            };
-
-            // Save the workbook to a memory stream in HTML format
-            using var memoryStream = new MemoryStream();
-            workbook.Save(memoryStream, htmlOptions);
-            memoryStream.Position = 0;
-
-            // Read the generated HTML string
-            using var reader = new StreamReader(memoryStream);
-            return reader.ReadToEnd();
-        }
-    }
-
-    // Console application entry point
-    internal class Program
-    {
-        private static void Main(string[] args)
-        {
-            // Expect a workbook identifier (key) as the first argument
+            // Expect the workbook file name as the first argument
             if (args.Length == 0)
             {
-                Console.WriteLine("Usage: dotnet run <workbook-key>");
+                Console.WriteLine("Usage: AsposeCellsExport <WorkbookFileName>");
                 return;
             }
 
-            string workbookKey = args[0];
-            // Adjust the base directory to where your .xlsx files are stored
-            string baseDirectory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Workbooks");
+            var fileName = args[0];
+            var pathProvider = new FilePathProvider();
+            var workbookPath = pathProvider.GetFilePath(fileName);
+
+            // Verify the workbook exists before attempting to load
+            if (!File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Workbook '{fileName}' not found at '{workbookPath}'.");
+                return;
+            }
 
             try
             {
-                IFilePathProvider pathProvider = new FilePathProvider(baseDirectory);
-                string workbookPath = pathProvider.GetFilePath(workbookKey);
+                // Load the workbook using Aspose.Cells
+                var workbook = new Workbook(workbookPath);
 
-                string htmlContent = WorkbookHtmlExporter.ExportToHtml(workbookPath);
+                // Configure HTML export options
+                var htmlOptions = new HtmlSaveOptions
+                {
+                    ExportActiveWorksheetOnly = true,
+                    ExportImagesAsBase64 = true
+                    // Title property is not available in current Aspose.Cells version; omitted.
+                };
 
-                // Output the HTML to a file next to the executable
-                string outputFile = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, $"{workbookKey}.html");
-                File.WriteAllText(outputFile, htmlContent);
-                Console.WriteLine($"HTML exported successfully to: {outputFile}");
-            }
-            catch (FileNotFoundException ex)
-            {
-                Console.Error.WriteLine($"Error: {ex.Message}");
+                // Export to an in‑memory stream
+                using var htmlStream = new MemoryStream();
+                workbook.Save(htmlStream, htmlOptions);
+                htmlStream.Position = 0;
+
+                // Read the HTML content
+                using var reader = new StreamReader(htmlStream);
+                var htmlContent = reader.ReadToEnd();
+
+                // Write the HTML to a file with the same name but .html extension
+                var outputPath = Path.ChangeExtension(workbookPath, ".html");
+                File.WriteAllText(outputPath, htmlContent);
+                Console.WriteLine($"HTML exported successfully to: {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"Unexpected error: {ex.Message}");
+                // Runtime safety: report any processing errors
+                Console.WriteLine($"Error processing workbook: {ex.Message}");
             }
         }
     }

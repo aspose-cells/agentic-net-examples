@@ -1,7 +1,6 @@
-// Title: Change the first series color of the first chart in an XLSX workbook with Aspose.Cells for .NET
-// AI Prompts: Load an existing XLSX file using Aspose.Cells, locate the first worksheet's first chart, set the foreground color of its first series to a specific RGB value (e.g., #FF9933), and save the workbook to a new file. | Using the Aspose.Cells .NET API, access the first chart series in a workbook, apply a monochromatic palette shade to the series area, and write the updated workbook back to disk.
-// Common Searches: how to change chart series color using Aspose.Cells C# | Aspose.Cells set first series foreground color in Excel chart | modify Excel chart series color programmatically .NET | apply custom RGB to chart series with Aspose.Cells | load workbook edit chart series style save Aspose.Cells
-// Tags: modify chart series color Aspose.Cells | set first series foreground color C# | apply monochromatic palette to Excel chart series | load and save XLSX workbook Aspose.Cells | first chart series styling .NET
+// Title: Change the first chart series color in an XLSX workbook with Aspose.Cells for .NET (C#)
+// Common Searches: C# code to modify the color of the first series in an Excel chart using Aspose.Cells | Aspose.Cells example for setting a monochrome fill color on a chart series in an existing .xlsx file | How to update chart series border and fill colors in a workbook with Aspose.Cells .NET | Changing chart series appearance programmatically in C# with Aspose.Cells | Apply custom RGB color to first chart series in Aspose.Cells workbook
+// Tags: Aspose.Cells set chart series fill color C# | modify Excel chart series border color Aspose.Cells | apply monochrome palette to chart series Aspose.Cells | update first chart series color in XLSX workbook | save workbook after chart styling Aspose.Cells .NET
 
 using System;
 using System.Drawing;
@@ -9,17 +8,17 @@ using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The program loads 'input.xlsx', verifies the presence of at least one chart and series, changes the foreground color of the first series to an orange RGB shade, and saves the modified workbook as 'output.xlsx', handling missing files or chart elements gracefully.
+// The example loads an existing XLSX file, accesses the first worksheet's first chart, changes the foreground and border colors of its first series to a medium‑gray RGB value, and saves the modified workbook to a new file, handling possible errors.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Verify that the input file exists
+            // Ensure the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file '{inputPath}' not found.");
@@ -30,38 +29,38 @@ class Program
             Workbook workbook = new Workbook(inputPath);
 
             // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Ensure the worksheet contains at least one chart
-            if (worksheet.Charts.Count == 0)
+            // Verify that the worksheet contains at least one chart
+            if (sheet.Charts.Count > 0)
             {
-                Console.WriteLine("No charts found in the worksheet.");
-                return;
+                // Get the first chart on the worksheet
+                Chart chart = sheet.Charts[0];
+
+                // Verify that the chart has at least one series
+                if (chart.NSeries.Count > 0)
+                {
+                    // Retrieve the first series of the chart
+                    Series series = chart.NSeries[0];
+
+                    // Choose a monochromatic color (example: medium gray)
+                    Color monoColor = Color.FromArgb(153, 153, 153);
+
+                    // Apply the color to the series fill
+                    series.Area.ForegroundColor = monoColor;
+
+                    // Apply the same color to the series border
+                    series.Border.Color = monoColor;
+                }
             }
 
-            // Access the first chart
-            Chart chart = worksheet.Charts[0];
-
-            // Ensure the chart contains at least one series
-            if (chart.NSeries.Count == 0)
-            {
-                Console.WriteLine("No series found in the chart.");
-                return;
-            }
-
-            // Access the first series
-            Series series = chart.NSeries[0];
-
-            // Set the series color (using a sample monochrome-like color)
-            series.Area.ForegroundColor = Color.FromArgb(0xFF, 0x99, 0x33);
-
-            // Save the modified workbook
+            // Save the modified workbook to a new file
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

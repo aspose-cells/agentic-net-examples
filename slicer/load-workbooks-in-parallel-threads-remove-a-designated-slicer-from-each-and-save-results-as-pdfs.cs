@@ -1,82 +1,90 @@
-// Title: Remove a named slicer from each worksheet of multiple Excel files in parallel and save them as PDFs using Aspose.Cells for .NET
-// AI Prompts: Write C# code that enumerates every .xlsx file in a folder, loads each workbook with Aspose.Cells, deletes the slicer whose Name equals "MySlicer" from all worksheets, and saves the result as a PDF in a separate output directory using Parallel.ForEach for concurrency. | Generate a multithreaded Aspose.Cells solution that scans a source directory, removes a specific slicer from every worksheet of each workbook, and converts the modified workbooks to PDF files, handling missing files and ensuring the output folder exists.
-// Common Searches: asp.net remove slicer from all worksheets using Aspose.Cells | parallel processing multiple Excel files to PDF with Aspose.Cells C# | batch delete specific slicer and export workbooks to PDF Aspose.Cells .NET | how to use Parallel.ForEach with Aspose.Cells to modify and save workbooks
-// Tags: Aspose.Cells remove slicer C# | parallel workbook processing .NET | batch Excel to PDF conversion Aspose | slicer collection manipulation Aspose.Cells | multithreaded PDF export Aspose.Cells
+// Title: Remove a named slicer from multiple Excel workbooks concurrently and export each workbook to PDF using Aspose.Cells for .NET
+// Common Searches: c# aspnet remove slicer from excel workbook using Aspose.Cells | parallel processing of multiple Excel files with Aspose.Cells and save as PDF | how to delete a specific slicer in all worksheets with Aspose.Cells C# | batch convert Excel to PDF after removing slicers using Aspose.Cells | using Parallel.ForEach to modify Excel workbooks with Aspose.Cells | Aspose.Cells remove slicer by name and export to PDF in .NET
+// Tags: remove slicer Aspose.Cells C# | parallel workbook processing Aspose.Cells | export workbook to PDF Aspose.Cells | batch slicer deletion Excel Aspose.Cells | multithreaded Excel to PDF conversion Aspose.Cells
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using Aspose.Cells;
-using Aspose.Cells.Slicers;   // Required for Slicer and SlicerCollection
+using Aspose.Cells.Slicers;   // Required for Slicer class
 
-// The program scans a directory for .xlsx files, loads each workbook with Aspose.Cells, removes the slicer named "MySlicer" from every worksheet, and saves the modified workbook as a PDF in an output folder, processing all files concurrently with Parallel.ForEach.
-class Program
+namespace AsposeCellsParallelSlicerRemoval
 {
-    static void Main()
+    // The example loads a list of Excel files, processes each workbook in parallel with Parallel.ForEach, removes any slicer named "MySlicer" from all worksheets, and saves the modified workbook as a PDF in the same folder using Aspose.Cells for .NET.
+    class Program
     {
-        // Folder containing the source Excel files
-        string inputFolder = @"C:\InputWorkbooks";
-        // Folder where the resulting PDFs will be saved
-        string outputFolder = @"C:\OutputPdfs";
-        // Name of the slicer to be removed from each workbook
-        string slicerNameToRemove = "MySlicer";
+        // Designated slicer name to be removed from each workbook
+        private const string SlicerNameToRemove = "MySlicer";
 
-        // Ensure the output directory exists
-        Directory.CreateDirectory(outputFolder);
-
-        // Verify input folder exists
-        if (!Directory.Exists(inputFolder))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input folder does not exist: {inputFolder}");
-            return;
-        }
-
-        // Get all Excel files in the input folder
-        string[] excelFiles = Directory.GetFiles(inputFolder, "*.xlsx");
-
-        // Process each workbook in parallel
-        Parallel.ForEach(excelFiles, excelFilePath =>
-        {
-            try
+            // Example: list of Excel files to process
+            List<string> excelFiles = new List<string>
             {
-                // Guard against missing files (unlikely in GetFiles, but safe for robustness)
-                if (!File.Exists(excelFilePath))
-                {
-                    Console.WriteLine($"File not found: {excelFilePath}");
-                    return;
-                }
+                @"C:\Input\Book1.xlsx",
+                @"C:\Input\Book2.xlsx",
+                @"C:\Input\Book3.xlsx"
+                // Add more file paths as needed
+            };
 
-                // Load the workbook
-                Workbook workbook = new Workbook(excelFilePath);
-
-                // Iterate through all worksheets to find and remove the designated slicer
-                foreach (Worksheet sheet in workbook.Worksheets)
+            // Process each workbook in parallel
+            Parallel.ForEach(excelFiles, filePath =>
+            {
+                try
                 {
-                    SlicerCollection slicers = sheet.Slicers;
-                    // Iterate backwards when removing items from a collection
-                    for (int i = slicers.Count - 1; i >= 0; i--)
+                    // Verify that the input file exists
+                    if (!File.Exists(filePath))
                     {
-                        Slicer slicer = slicers[i];
-                        if (slicer.Name.Equals(slicerNameToRemove, StringComparison.OrdinalIgnoreCase))
+                        Console.WriteLine($"File not found: '{filePath}'. Skipping.");
+                        return;
+                    }
+
+                    // Load the workbook
+                    Workbook workbook = new Workbook(filePath);
+
+                    // Iterate through all worksheets to find and remove the slicer
+                    foreach (Worksheet sheet in workbook.Worksheets)
+                    {
+                        // Collect slicers that match the designated name
+                        List<Slicer> slicersToRemove = new List<Slicer>();
+                        foreach (Slicer slicer in sheet.Slicers)
                         {
-                            slicers.RemoveAt(i);
+                            if (string.Equals(slicer.Name, SlicerNameToRemove, StringComparison.OrdinalIgnoreCase))
+                            {
+                                slicersToRemove.Add(slicer);
+                            }
+                        }
+
+                        // Remove the identified slicers
+                        foreach (Slicer slicer in slicersToRemove)
+                        {
+                            sheet.Slicers.Remove(slicer);
                         }
                     }
+
+                    // Prepare PDF output path (same folder, same name with .pdf extension)
+                    string pdfPath = Path.ChangeExtension(filePath, ".pdf");
+
+                    // Ensure the output directory exists
+                    string outputDir = Path.GetDirectoryName(pdfPath);
+                    if (!Directory.Exists(outputDir))
+                    {
+                        Directory.CreateDirectory(outputDir);
+                    }
+
+                    // Save the modified workbook as PDF
+                    workbook.Save(pdfPath, SaveFormat.Pdf);
+                    Console.WriteLine($"Processed and saved PDF: '{pdfPath}'.");
                 }
+                catch (Exception ex)
+                {
+                    // Log or handle errors per file as needed
+                    Console.WriteLine($"Error processing '{filePath}': {ex.Message}");
+                }
+            });
 
-                // Build the output PDF file path
-                string pdfFileName = Path.GetFileNameWithoutExtension(excelFilePath) + ".pdf";
-                string pdfFilePath = Path.Combine(outputFolder, pdfFileName);
-
-                // Save the modified workbook as a PDF
-                workbook.Save(pdfFilePath, SaveFormat.Pdf);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error processing file '{excelFilePath}': {ex.Message}");
-            }
-        });
-
-        Console.WriteLine("Processing completed.");
+            Console.WriteLine("Processing completed.");
+        }
     }
 }

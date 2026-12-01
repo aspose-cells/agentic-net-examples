@@ -1,13 +1,13 @@
-// Title: How to access a shape's TextBody and retrieve the ShapeTextAlignment object for text formatting with Aspose.Cells in C#
-// Common Searches: Aspose.Cells C# get ShapeTextAlignment from a textbox shape | retrieve and set text alignment of a shape's TextBody using Aspose.Cells .NET | C# code to read shape TextBody and change horizontal alignment in an Excel workbook | how to obtain the ShapeTextAlignment object for a shape in Aspose.Cells | set textbox shape text alignment via TextBody with Aspose.Cells for .NET
-// Tags: Aspose.Cells shape TextBody alignment | retrieve ShapeTextAlignment C# | modify textbox text alignment Aspose.Cells | Excel shape text formatting .NET | Aspose.Cells get text alignment object
+// Title: How to center text horizontally and vertically in a shape’s TextBody using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set horizontal alignment for textbox shape | center vertical text in Excel shape with Aspose.Cells API | retrieve and modify ShapeTextAlignment object in a .NET workbook | format shape TextBody alignment using Aspose.Cells for Excel | C# example for aligning text inside a shape in Aspose.Cells
+// Tags: Aspose.Cells shape text alignment | C# Aspose.Cells TextHorizontalAlignment property | Aspose.Cells TextVerticalAlignment usage | Excel textbox alignment Aspose.Cells | Aspose.Cells ShapeTextAlignment object
 
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 using System;
 using System.IO;
 
-// The example loads or creates an Excel workbook, ensures a textbox shape exists, accesses the shape's TextBody to obtain its ShapeTextAlignment object, sets the horizontal text alignment to center, and saves the workbook.
+// The example loads or creates an Excel workbook, ensures a textbox shape exists, then sets the shape's TextHorizontalAlignment and TextVerticalAlignment properties to Center, effectively centering the text within the shape's TextBody, and saves the workbook.
 class Program
 {
     static void Main()
@@ -15,39 +15,41 @@ class Program
         try
         {
             const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
             Workbook workbook;
 
-            // Load existing workbook if it exists; otherwise create a new one
+            // Load existing workbook if it exists; otherwise create a new one.
             if (File.Exists(inputPath))
             {
                 workbook = new Workbook(inputPath);
             }
             else
             {
-                workbook = new Workbook(); // creates a workbook with one default worksheet
+                workbook = new Workbook();
+                Worksheet wsNew = workbook.Worksheets[0];
+
+                // Add a textbox shape so we have something to format.
+                // Parameters: upperLeftRow, upperLeftColumn, upperLeftRowOffset, upperLeftColumnOffset, width, height
+                Shape txtShape = wsNew.Shapes.AddTextBox(1, 0, 0, 0, 200, 100);
+                txtShape.Text = "Sample Text";
             }
 
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Ensure there is at least one shape; add a textbox if none exist
-            Shape shape;
-            if (sheet.Shapes.Count > 0)
+            // Ensure at least one shape is present.
+            if (sheet.Shapes.Count == 0)
             {
-                shape = sheet.Shapes[0];
-            }
-            else
-            {
-                // Add a textbox shape at row 0, column 0 with no offset, width 200, height 100
-                shape = sheet.Shapes.AddTextBox(0, 0, 0, 0, 200, 100);
-                shape.Text = "Sample Text";
+                Shape txtShape = sheet.Shapes.AddTextBox(1, 0, 0, 0, 200, 100);
+                txtShape.Text = "Sample Text";
             }
 
-            // Set horizontal alignment of the shape's text to center
+            Shape shape = sheet.Shapes[0];
+
+            // Set horizontal and vertical alignment to Center.
             shape.TextHorizontalAlignment = TextAlignmentType.Center;
+            shape.TextVerticalAlignment = TextAlignmentType.Center;
 
-            // Save the workbook
+            // Save the modified workbook.
+            const string outputPath = "output.xlsx";
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }

@@ -1,37 +1,43 @@
-// Title: Encrypt an Excel workbook with a Unicode (accented & emoji) password and verify decryption using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells encrypt Excel workbook with Unicode password C# | How to open a password‑protected .xlsx that contains an emoji using Aspose.Cells | Set workbook password with accented characters in Aspose.Cells .NET | Load encrypted Excel file with special‑character password via LoadOptions C# | Confirm decryption of a workbook after saving it with a non‑ASCII password in Aspose.Cells
-// Tags: non‑ASCII password workbook encryption Aspose.Cells | LoadOptions password for encrypted xlsx Aspose.Cells | verify workbook decryption Aspose.Cells .NET | protect Excel file using special‑character password .NET | emoji‑based password support Aspose.Cells
+// Title: Encrypt an Excel workbook with a Unicode (non‑ASCII) password including emoji and verify decryption using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set workbook password with Unicode characters and emoji | load password‑protected xlsx that uses non‑ASCII password in .NET | how to decrypt an Excel file encrypted with a Unicode password using Aspose.Cells | C# example for protecting Excel workbook with accented characters in password | verify workbook decryption after applying Unicode password in Aspose.Cells
+// Tags: set workbook password Unicode Aspose.Cells | load encrypted xlsx with Unicode password C# | encrypt Excel file non‑ASCII password Aspose.Cells | verify decryption of password‑protected workbook .NET | Unicode characters in Excel password Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
-// The example creates a Workbook, writes data to cell A1, assigns a password containing accented letters and an emoji via wb.Settings.Password, saves the file as an encrypted .xlsx, then reloads it with a LoadOptions object that supplies the same Unicode password, and finally reads cell A1 to confirm successful decryption.
+// Demonstrates how to protect an Excel workbook with a Unicode password that includes accented characters and an emoji, save the encrypted file, then open it using LoadOptions with the same password to confirm successful decryption.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook and add some data.
+        // Unicode password (contains accented characters and an emoji)
+        string unicodePassword = "Päßwörd🔐";
+
+        // -------------------------
+        // Create a new workbook and add sample data
+        // -------------------------
         Workbook wb = new Workbook();
         Worksheet sheet = wb.Worksheets[0];
-        sheet.Cells["A1"].PutValue("Hello, Unicode!");
+        sheet.Cells["A1"].PutValue("Secret Data");
 
-        // Set a password containing Unicode characters.
-        // Example password includes accented letters and an emoji.
-        wb.Settings.Password = "Päßwörd🔐";
+        // Apply password protection using the Unicode password
+        wb.Settings.Password = unicodePassword;
 
-        // Save the encrypted workbook.
-        string encryptedPath = "encrypted.xlsx";
-        wb.Save(encryptedPath);
+        // Save the encrypted workbook
+        string encryptedFile = "encrypted.xlsx";
+        wb.Save(encryptedFile);
 
-        // Load the workbook using the same password.
+        // -------------------------
+        // Load the encrypted workbook using the same password
+        // -------------------------
         LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
         {
-            Password = "Päßwörd🔐"
+            Password = unicodePassword
         };
-        Workbook loadedWb = new Workbook(encryptedPath, loadOptions);
+        Workbook decryptedWb = new Workbook(encryptedFile, loadOptions);
 
-        // Verify that the workbook was decrypted successfully.
-        string cellValue = loadedWb.Worksheets[0].Cells["A1"].StringValue;
+        // Verify decryption by reading the cell value
+        string cellValue = decryptedWb.Worksheets[0].Cells["A1"].StringValue;
         Console.WriteLine("Decrypted cell A1 value: " + cellValue);
     }
 }

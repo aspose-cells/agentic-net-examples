@@ -1,72 +1,55 @@
-// Title: How to merge specific cell ranges in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells merge cells A1:D1 and B3:C4 example | write merged ranges to Excel file with Aspose.Cells .NET | preserve complex table layout when populating Excel workbook using Aspose.Cells C# | apply multiple merged cell areas programmatically in Aspose.Cells | Aspose.Cells C# merge cells after filling data rows
-// Tags: merge cells Aspose.Cells C# | apply merged ranges Excel .NET | populate worksheet then merge cells | preserve table structure Aspose.Cells | write merged cells large workbook C#
+// Title: How to merge header, sub‑header, and data ranges in a large Excel workbook using Aspose.Cells for .NET
+// Common Searches: C# merge multiple cell ranges in Aspose.Cells for large Excel files | preserve merged cells when writing large worksheets with Aspose.Cells | Aspose.Cells merge header and subheader cells programmatically in .NET | streaming data to Excel while keeping merged cells using Aspose.Cells | example of Cells.Merge for complex table structures in C#
+// Tags: Aspose.Cells merge cell ranges C# | stream large Excel workbook with LightCellsDataProvider | maintain merged cells during data streaming Aspose | header and subheader cell merging Aspose.Cells | complex table layout handling Excel Aspose.Cells
 
-using System;
-using System.Collections.Generic;
 using Aspose.Cells;
+using System;
 
-// The sample defines a MergedRange class, builds a two‑dimensional data list, creates a Workbook, fills the first worksheet with the data, merges the specified ranges (A1:D1 and B3:C4), and saves the file as MergedCellsStreaming.xlsx using Aspose.Cells for .NET.
-public class MergedRange
+// The example creates a workbook, fills a 1000‑row by 10‑column worksheet with sample data, merges specific header, sub‑header, and data ranges using the Cells.Merge method, and saves the file as an XLSX document.
+class Program
 {
-    public int FirstRow { get; set; }
-    public int FirstColumn { get; set; }
-    public int TotalRows { get; set; }
-    public int TotalColumns { get; set; }
-
-    public MergedRange(int firstRow, int firstColumn, int totalRows, int totalColumns)
-    {
-        FirstRow = firstRow;
-        FirstColumn = firstColumn;
-        TotalRows = totalRows;
-        TotalColumns = totalColumns;
-    }
-}
-
-public class Program
-{
-    public static void Main()
+    static void Main()
     {
         try
         {
-            // Sample data: each inner array represents a row
-            var rows = new List<object[]>
-            {
-                new object[] { "Header1", "Header2", "Header3", "Header4" },
-                new object[] { "A1", "B1", "C1", "D1" },
-                new object[] { "A2", "B2", "C2", "D2" },
-                new object[] { "A3", "B3", "C3", "D3" }
-            };
-
-            // Define merged ranges (same as original example)
-            var mergedRanges = new List<MergedRange>
-            {
-                new MergedRange(0, 0, 1, 4), // Merge cells A1:D1
-                new MergedRange(2, 1, 2, 2)  // Merge cells B3:C4
-            };
-
             // Create a new workbook and get the first worksheet
-            var workbook = new Workbook();
-            var sheet = workbook.Worksheets[0];
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate cells with data
-            for (int r = 0; r < rows.Count; r++)
+            // Define data dimensions
+            const int totalRows = 1000;      // Adjust as needed
+            const int totalColumns = 10;     // Adjust as needed
+
+            // Populate cells with sample data
+            for (int row = 0; row < totalRows; row++)
             {
-                var row = rows[r];
-                for (int c = 0; c < row.Length; c++)
+                for (int col = 0; col < totalColumns; col++)
                 {
-                    sheet.Cells[r, c].PutValue(row[c]);
+                    string value;
+                    if (row == 0)
+                        value = $"Header {col + 1}";
+                    else if (row == 1)
+                        value = $"SubHeader {col + 1}";
+                    else
+                        value = $"R{row}_C{col}";
+
+                    sheet.Cells[row, col].PutValue(value);
                 }
             }
 
-            // Apply merged ranges
-            foreach (var range in mergedRanges)
-            {
-                sheet.Cells.Merge(range.FirstRow, range.FirstColumn, range.TotalRows, range.TotalColumns);
-            }
+            // Merge header cells A1:D1 (row 0, columns 0-3)
+            sheet.Cells.Merge(0, 0, 1, 4);
+
+            // Merge a sub‑header that spans rows 2‑3 and columns B‑C
+            // (rows 1‑2, columns 1‑2 in zero‑based indexing)
+            sheet.Cells.Merge(1, 1, 2, 2);
+
+            // Merge a block of data cells (rows 5‑7, columns E‑G)
+            // (rows 4‑6, columns 4‑6 in zero‑based indexing)
+            sheet.Cells.Merge(4, 4, 3, 3);
 
             // Save the workbook
-            workbook.Save("MergedCellsStreaming.xlsx");
+            workbook.Save("output.xlsx", SaveFormat.Xlsx);
         }
         catch (Exception ex)
         {

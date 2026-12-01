@@ -1,85 +1,89 @@
-// Title: Convert multiple CSV files to JSON with custom yyyy-MM-dd date formatting using Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells batch convert CSV files to JSON with specific date format | How to apply custom date format to cells before saving workbook as JSON in Aspose.Cells | Convert all CSV files in a directory to JSON using Aspose.Cells and preserve date format | Aspose.Cells load CSV, format DateTime cells to yyyy-MM-dd, export to JSON | C# script to process multiple CSVs and output JSON with formatted dates using Aspose.Cells
-// Tags: batch CSV to JSON conversion Aspose.Cells C# | custom date format cells Aspose.Cells | load CSV workbook LoadOptions Aspose.Cells | save workbook as JSON Aspose.Cells | iterate worksheets cells format dates C#
+// Title: Batch convert CSV files to JSON with ISO‑8601 dates using Aspose.Cells for .NET
+// Common Searches: c# Aspose.Cells convert folder of CSV files to JSON | how to format date cells as yyyy-MM-dd when saving CSV to JSON with Aspose.Cells | batch process multiple CSV files to JSON using Aspose.Cells LoadOptions | Aspose.Cells C# convert CSV to JSON and change date format | save CSV workbook as JSON with custom date format using Aspose.Cells
+// Tags: Aspose.Cells CSV to JSON batch conversion | C# format Excel date cells ISO 8601 | LoadOptions LoadFormat.Csv Aspose.Cells | JsonSaveOptions save workbook as JSON | process multiple files directory Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace CsvToJsonConverter
+// The program scans a source directory for .csv files, loads each file into an Aspose.Cells Workbook using LoadFormat.Csv, converts any DateTime cells to ISO‑8601 (yyyy-MM-dd) strings, and saves the result as a .json file in a target folder with JsonSaveOptions.
+class CsvToJsonConverter
 {
-    // The C# program scans a source folder for CSV files, loads each file into an Aspose.Cells Workbook using LoadOptions, iterates through all worksheets and cells to apply a 'yyyy-MM-dd' custom format to any DateTime values, and then saves each workbook as a JSON file in a target directory, creating the target folder if needed.
-    class Program
+    // Source folder containing CSV files
+    private const string SourceFolder = @"C:\InputCsv";
+    // Destination folder for JSON files
+    private const string TargetFolder = @"C:\OutputJson";
+
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            // Define source folder containing CSV files and target folder for JSON output
-            string sourceFolder = @"C:\SourceCsv";
-            string targetFolder = @"C:\TargetJson";
-
-            // Verify source folder exists
-            if (!Directory.Exists(sourceFolder))
+            // Ensure source folder exists
+            if (!Directory.Exists(SourceFolder))
             {
-                Console.WriteLine($"Source folder does not exist: {sourceFolder}");
+                Console.WriteLine($"Source folder does not exist: {SourceFolder}");
                 return;
             }
 
-            // Ensure the target directory exists
-            if (!Directory.Exists(targetFolder))
-                Directory.CreateDirectory(targetFolder);
+            // Ensure target folder exists
+            Directory.CreateDirectory(TargetFolder);
 
-            string[] csvFiles;
-            try
-            {
-                // Get all CSV files in the source folder
-                csvFiles = Directory.GetFiles(sourceFolder, "*.csv");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to enumerate CSV files: {ex.Message}");
-                return;
-            }
+            // Get all CSV files in the source folder
+            string[] csvFiles = Directory.GetFiles(SourceFolder, "*.csv");
 
-            foreach (string csvFilePath in csvFiles)
+            foreach (string csvPath in csvFiles)
             {
                 try
                 {
-                    // Load CSV file into a workbook
-                    var loadOptions = new LoadOptions(LoadFormat.Csv);
-                    var workbook = new Workbook(csvFilePath, loadOptions);
-
-                    // Iterate through all worksheets and cells to format date values
-                    foreach (Worksheet sheet in workbook.Worksheets)
+                    // Verify the CSV file still exists before loading
+                    if (!File.Exists(csvPath))
                     {
-                        Cells cells = sheet.Cells;
-                        foreach (Cell cell in cells)
+                        Console.WriteLine($"File not found: {csvPath}");
+                        continue;
+                    }
+
+                    // Load CSV into a Workbook
+                    Workbook workbook = new Workbook(csvPath, new LoadOptions(LoadFormat.Csv));
+
+                    // Process the first worksheet (CSV files usually have a single sheet)
+                    Worksheet sheet = workbook.Worksheets[0];
+                    Cells cells = sheet.Cells;
+
+                    // Iterate through all used cells
+                    foreach (Cell cell in cells)
+                    {
+                        // Check if the cell contains a DateTime value
+                        if (cell.Type == CellValueType.IsDateTime)
                         {
-                            // Check if the cell contains a DateTime value
-                            if (cell.Type == CellValueType.IsDateTime)
-                            {
-                                // Apply a custom date format (e.g., yyyy-MM-dd)
-                                Style style = cell.GetStyle();
-                                style.Custom = "yyyy-MM-dd";
-                                cell.SetStyle(style);
-                            }
+                            // Format the date as ISO string (yyyy-MM-dd) and store as string
+                            DateTime dt = cell.DateTimeValue;
+                            cell.PutValue(dt.ToString("yyyy-MM-dd"));
                         }
                     }
 
-                    // Prepare JSON output path
-                    string jsonFileName = Path.GetFileNameWithoutExtension(csvFilePath) + ".json";
-                    string jsonFilePath = Path.Combine(targetFolder, jsonFileName);
+                    // Prepare JSON save options (default options are sufficient)
+                    JsonSaveOptions jsonOptions = new JsonSaveOptions();
 
-                    // Save workbook as JSON
-                    var jsonOptions = new JsonSaveOptions();
-                    workbook.Save(jsonFilePath, jsonOptions);
+                    // Build output JSON file path
+                    string fileNameWithoutExt = Path.GetFileNameWithoutExtension(csvPath);
+                    string jsonPath = Path.Combine(TargetFolder, fileNameWithoutExt + ".json");
+
+                    // Save the workbook as JSON
+                    workbook.Save(jsonPath, jsonOptions);
+
+                    Console.WriteLine($"Converted: {csvPath} -> {jsonPath}");
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error processing file '{csvFilePath}': {ex.Message}");
+                    Console.WriteLine($"Error processing file '{csvPath}': {ex.Message}");
                 }
             }
 
             Console.WriteLine("Conversion completed.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Unexpected error: {ex.Message}");
         }
     }
 }

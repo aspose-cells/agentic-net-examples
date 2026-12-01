@@ -1,60 +1,63 @@
-// Title: Export all named ranges and their RefersTo formulas to a new worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to list named ranges with their RefersTo formulas using Aspose.Cells | How to create an audit worksheet for named ranges in an Excel file with Aspose.Cells .NET | Export named range definitions to a separate sheet in Aspose.Cells | Retrieve and save workbook named ranges to a new sheet in C# | Aspose.Cells example for writing named range details to a new worksheet
-// Tags: write named range data to worksheet Aspose.Cells | retrieve RefersTo formula C# Aspose.Cells | add audit sheet to workbook .NET | enumerate workbook names collection Aspose.Cells | save workbook after inserting audit worksheet
+// Title: Export defined names and their RefersTo formulas to an audit worksheet with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells list all defined names and their formulas in a new worksheet | how to create an audit sheet of named ranges using Aspose.Cells .NET | retrieve RefersTo address of each named range with Aspose.Cells in C# | export Excel named ranges to a separate sheet programmatically with Aspose.Cells | iterate NameCollection to write named range details to workbook using Aspose.Cells
+// Tags: export defined names to worksheet Aspose.Cells | iterate NameCollection RefersTo C# | add audit worksheet for named ranges Aspose.Cells | list named ranges with formulas .NET | save workbook with additional audit sheet Aspose.Cells | extract named range addresses programmatically C#
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// Loads an existing Excel workbook, adds a new worksheet named "NamedRangesAudit", writes column headers, iterates through the workbook's named ranges, records each range's name and its RefersTo formula, and saves the updated file—all using Aspose.Cells for .NET with proper exception handling.
+// The example loads an existing workbook, adds a new worksheet named "NamedRangesAudit", writes column headers, iterates through the workbook's NameCollection, and records each defined name's Text and RefersTo address into the sheet before saving the updated file.
 class Program
 {
     static void Main()
     {
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
-
         try
         {
-            // Verify that the input file exists
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            // Ensure the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
                 return;
             }
 
-            // Load the source workbook (no password supplied)
-            Workbook srcWorkbook = new Workbook(inputPath);
+            // Load the source workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Add a new worksheet to hold the audit information
-            Worksheet auditSheet = srcWorkbook.Worksheets.Add("NamedRangesAudit");
+            // Access the collection of named ranges in the workbook
+            NameCollection namedRanges = workbook.Worksheets.Names;
 
-            // Write column headers
+            // Add a new worksheet that will contain the audit information
+            int auditSheetIndex = workbook.Worksheets.Add();
+            Worksheet auditSheet = workbook.Worksheets[auditSheetIndex];
+            auditSheet.Name = "NamedRangesAudit";
+
+            // Write header titles
             auditSheet.Cells[0, 0].PutValue("Name");
             auditSheet.Cells[0, 1].PutValue("Refers To");
 
-            // Iterate through all named ranges in the workbook
-            int rowIndex = 1;
-            foreach (Name namedRange in srcWorkbook.Worksheets.Names)
+            // Populate the audit sheet with each named range and its details
+            int row = 1;
+            foreach (Name name in namedRanges)
             {
-                auditSheet.Cells[rowIndex, 0].PutValue(namedRange.Text);
-                auditSheet.Cells[rowIndex, 1].PutValue(namedRange.RefersTo);
-                rowIndex++;
+                // Name of the defined range
+                auditSheet.Cells[row, 0].PutValue(name.Text);
+
+                // The address or range the name refers to (e.g., Sheet1!$A$1:$B$2)
+                auditSheet.Cells[row, 1].PutValue(name.RefersTo);
+
+                row++;
             }
 
             // Save the workbook with the audit sheet added
-            srcWorkbook.Save(outputPath);
-            Console.WriteLine($"Audit sheet saved to {outputPath}");
-        }
-        catch (CellsException ex)
-        {
-            // Handles Aspose.Cells specific errors (e.g., password required)
-            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
+            workbook.Save(outputPath);
+            Console.WriteLine($"Audit workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Handles any other unexpected errors
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

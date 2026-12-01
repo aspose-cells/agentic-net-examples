@@ -1,86 +1,92 @@
-// Title: Load an XLSX workbook and enable blue leader lines with custom width for each chart series using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that opens a specified XLSX file with Aspose.Cells, accesses the first chart, and sets LeaderLineFormat.IsVisible to true, LeaderLineFormat.Color to blue, and LeaderLineFormat.Width to 2 points for every series before saving the workbook. | Show how to loop through Chart.NSeries in Aspose.Cells and apply leader line formatting (visibility, color, width) to each series in a .NET application.
-// Common Searches: Aspose.Cells how to show leader lines on chart series in an existing Excel file | C# set blue leader line color and width for all series of the first chart using Aspose.Cells | Modify chart series leader line visibility with Aspose.Cells .NET after loading workbook | Example of iterating over NSeries to change leader line format in Aspose.Cells | Save changes to chart formatting after enabling leader lines in XLSX with Aspose.Cells
-// Tags: Aspose.Cells set chart series leader line visibility | Aspose.Cells configure chart series leader line color | Aspose.Cells adjust chart series leader line width | Aspose.Cells load workbook and edit chart formatting | Aspose.Cells retrieve first chart from XLSX
+// Title: Enable leader lines for all series in the first chart of an existing XLSX workbook using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells enable leader lines on chart series in an existing XLSX file | set HasLeaderLines property for chart series using Aspose.Cells .NET | load workbook, modify first chart leader lines, and save with Aspose.Cells | Aspose.Cells example for turning on leader lines in a loaded Excel chart | how to activate leader lines for all series of the first chart in a workbook using Aspose.Cells
+// Tags: Aspose.Cells chart series leader line activation | open existing XLSX workbook Aspose.Cells | first worksheet chart manipulation C# | modify chart series properties Aspose.Cells | export modified workbook to XLSX using Aspose.Cells
 
+using System;
+using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
-using System.Drawing;
-using System.IO;
 
-// The example loads input.xlsx, accesses the first worksheet's first chart, iterates over each series to enable leader lines, sets them to blue with a 2‑point width, and saves the modified workbook to output.xlsx.
-class Program
+namespace LeaderLineModifier
 {
-    static void Main()
+    // The program opens an existing XLSX file, retrieves the first worksheet's first chart, enables leader lines for each series by setting HasLeaderLines to true, and saves the updated workbook to a new XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Define input and output file paths.
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Verify input file exists
+            // Validate that the input file exists.
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook;
             try
             {
-                workbook = new Workbook(inputPath);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to load workbook: {ex.Message}");
-                return;
-            }
+                // Load the existing workbook.
+                Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+                // Ensure the workbook contains at least one worksheet.
+                if (workbook.Worksheets.Count == 0)
+                {
+                    Console.Error.WriteLine("Error: The workbook does not contain any worksheets.");
+                    return;
+                }
 
-            // Ensure there is at least one chart
-            if (worksheet.Charts.Count == 0)
-            {
-                Console.WriteLine("No charts found in the worksheet.");
-                return;
-            }
+                // Use the first worksheet.
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Retrieve the first chart
-            Chart chart = worksheet.Charts[0];
+                // Ensure the worksheet contains at least one chart.
+                if (worksheet.Charts.Count == 0)
+                {
+                    Console.Error.WriteLine("Error: The first worksheet does not contain any charts.");
+                    return;
+                }
 
-            // Modify leader line settings for each series (using dynamic to stay compatible with all versions)
-            foreach (var seriesObj in chart.NSeries)
-            {
+                // Retrieve the first chart.
+                Chart chart = worksheet.Charts[0];
+                Console.WriteLine($"Chart type: {chart.Type}");
+
+                // Modify leader line settings for each series in the chart.
+                foreach (Series series in chart.NSeries)
+                {
+                    try
+                    {
+                        // Enable leader lines.
+                        series.HasLeaderLines = true;
+
+                        // Note: Aspose.Cells does not expose direct color/width settings for leader lines.
+                        // If needed, additional formatting can be applied via the series' shape properties.
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.Error.WriteLine($"Warning: Unable to modify leader lines for a series. {ex.Message}");
+                    }
+                }
+
+                // Save the modified workbook.
                 try
                 {
-                    dynamic series = seriesObj;
-                    series.LeaderLineFormat.IsVisible = true;          // Show leader lines
-                    series.LeaderLineFormat.Color = Color.Blue;       // Set line color
-                    series.LeaderLineFormat.Width = 2.0;              // Set line width (points)
+                    workbook.Save(outputPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Leader line format not applied to a series: {ex.Message}");
+                    Console.Error.WriteLine($"Error saving workbook: {ex.Message}");
                 }
             }
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                // Output any unexpected errors.
+                Console.Error.WriteLine("An exception occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

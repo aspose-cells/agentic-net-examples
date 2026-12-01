@@ -1,14 +1,13 @@
-// Title: Insert a linked picture from an external URL into an Excel worksheet using Aspose.Cells for .NET without embedding the image
-// AI Prompts: Add a picture to cell A1 that references https://example.com/image.png and set its IsLinked property to true using Aspose.Cells. | Save the workbook as an XLSX file while preserving the picture as a linked image rather than embedding the binary data. | Verify that the generated Excel file contains a linked picture by inspecting the workbook's picture collection.
-// Common Searches: Aspose.Cells C# add picture from URL as linked image | How to keep Excel picture linked instead of embedded using Aspose.Cells | Save workbook with external image reference in .NET Aspose.Cells | Set IsLinked property for picture in Aspose.Cells example | Create Excel file with web-linked picture using Aspose.Cells for .NET
-// Tags: add linked picture Aspose.Cells | picture IsLinked property .NET | save workbook with external image Aspose.Cells | Excel linked image from URL C# | prevent image embedding Aspose.Cells
+// Title: Add a linked picture from an external URL to an Excel worksheet using Aspose.Cells for .NET without embedding image data
+// Common Searches: Aspose.Cells C# add picture from web URL without embedding | How to create a linked image in Excel using Aspose.Cells .NET | Save Excel file with external image reference using Aspose.Cells | Set picture.IsLinked true in Aspose.Cells C# example | Insert external PNG as linked picture in workbook with Aspose.Cells
+// Tags: linked picture insertion Aspose.Cells | picture.IsLinked usage .NET | external image reference in Excel workbook | save workbook without embedding images | insert picture from external URL
 
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, inserts a picture at cell A1 that points to an external URL, marks it as linked (IsLinked = true), and saves the file as an XLSX workbook, ensuring the image data remains external and is not embedded.
+// Demonstrates creating a new Workbook, adding a picture linked to an external URL via sheet.Pictures.Add, optionally naming the picture, ensuring the output directory exists, and saving the workbook as XLSX without embedding the image data.
 class Program
 {
     static void Main()
@@ -24,30 +23,26 @@ class Program
             // URL of the image to link
             string imageUrl = "https://example.com/image.png";
 
-            // Add a picture at cell A1 (row 0, column 0). The picture will be linked if the source is a URL.
+            // Add a linked picture directly from the URL
             int pictureIndex = sheet.Pictures.Add(0, 0, imageUrl);
-
-            // Retrieve the picture object (optional, for further manipulation)
             Picture picture = sheet.Pictures[pictureIndex];
+            // Optional: set a name for the picture
+            picture.Name = "LinkedImage";
 
-            // Define output file path
+            // Determine output path and ensure its directory exists
             string outputPath = "LinkedPicture.xlsx";
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath)) ?? string.Empty;
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
                 Directory.CreateDirectory(outputDir);
             }
 
             // Save the workbook
             workbook.Save(outputPath, SaveFormat.Xlsx);
-
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

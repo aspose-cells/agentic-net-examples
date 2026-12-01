@@ -1,6 +1,6 @@
-// Title: C# console program to scan a folder for .xlsm files and report VBA macro presence with Aspose.Cells
-// Common Searches: how to list macro status of multiple XLSM workbooks in C# using Aspose.Cells | C# code to detect VBA modules in Excel macro-enabled files | batch process XLSM files to check for macros with Aspose.Cells | console application that reports if an .xlsm file contains macros in .NET | using Aspose.Cells Workbook.VbaProject to determine macro presence
-// Tags: Aspose.Cells VBA macro detection | C# console batch XLSM processing | Workbook.VbaProject modules enumeration | report macro presence in Excel files | enumerate .xlsm files in folder .NET
+// Title: C# console app that scans a folder and reports macro presence in each XLSM workbook using Aspose.Cells
+// Common Searches: how to list macro status of all .xlsm files in a directory with Aspose.Cells C# | C# program to detect VBA modules in multiple Excel macro‑enabled workbooks | batch process XLSM files to check for macros using Aspose.Cells library | command line tool for reporting macro presence in Excel files with Aspose.Cells | enumerate VBA projects in .xlsm files from a C# console application
+// Tags: Aspose.Cells batch macro detection XLSM | C# console folder enumeration Excel workbooks | detect VBA modules Aspose.Cells | report macro presence command line | process multiple XLSM files Aspose.Cells
 
 using System;
 using System.IO;
@@ -8,7 +8,7 @@ using Aspose.Cells;
 
 namespace MacroStatusReporter
 {
-    // A console application that receives a folder path, enumerates all .xlsm files in that directory, loads each workbook with Aspose.Cells, checks the Workbook.VbaProject.Modules collection to determine if VBA macros exist, and outputs each file name with "Macros present", "No macros", or an error message.
+    // The console application receives a folder path as a command‑line argument, validates the directory, enumerates all .xlsm files (non‑recursive), loads each workbook with Aspose.Cells, checks whether the VbaProject contains any modules to determine macro presence, and writes the file name with either "Macros present" or "No macros" to the console. It also handles missing files and runtime exceptions gracefully.
     class Program
     {
         static void Main(string[] args)
@@ -16,7 +16,7 @@ namespace MacroStatusReporter
             // Verify that a folder path was provided
             if (args.Length == 0)
             {
-                Console.WriteLine("Usage: MacroStatusReporter <folderPath>");
+                Console.WriteLine("Please provide a folder path as the first argument.");
                 return;
             }
 
@@ -25,7 +25,7 @@ namespace MacroStatusReporter
             // Check if the folder exists
             if (!Directory.Exists(folderPath))
             {
-                Console.WriteLine($"Error: The folder \"{folderPath}\" does not exist.");
+                Console.WriteLine($"The folder \"{folderPath}\" does not exist.");
                 return;
             }
 
@@ -34,43 +34,42 @@ namespace MacroStatusReporter
 
             if (xlsmFiles.Length == 0)
             {
-                Console.WriteLine("No XLSM files found in the specified folder.");
+                Console.WriteLine("No .xlsm files found in the specified folder.");
                 return;
             }
 
-            Console.WriteLine($"Processing {xlsmFiles.Length} XLSM file(s) in \"{folderPath}\":");
+            Console.WriteLine($"Processing {xlsmFiles.Length} .xlsm file(s) in \"{folderPath}\":");
             Console.WriteLine();
 
             foreach (string filePath in xlsmFiles)
             {
                 try
                 {
-                    // Load the workbook using Aspose.Cells
-                    Workbook workbook = new Workbook(filePath);
-
-                    // Determine macro presence
-                    bool hasMacros = false;
-
-                    // Aspose.Cells exposes the VBA project; if it exists and contains modules, macros are present
-                    if (workbook.VbaProject != null && workbook.VbaProject.Modules.Count > 0)
+                    // Ensure the file still exists before loading
+                    if (!File.Exists(filePath))
                     {
-                        hasMacros = true;
+                        Console.WriteLine($"{Path.GetFileName(filePath)}: File not found.");
+                        continue;
                     }
 
-                    // Output the result for the current file
-                    string fileName = Path.GetFileName(filePath);
-                    Console.WriteLine($"{fileName}: {(hasMacros ? "Macros present" : "No macros")}");
+                    // Load the workbook (auto‑detect format; .xlsm is supported)
+                    Workbook workbook = new Workbook(filePath);
+
+                    // Determine macro status
+                    bool hasMacros = workbook.VbaProject != null && workbook.VbaProject.Modules.Count > 0;
+
+                    // Output the result
+                    Console.WriteLine($"{Path.GetFileName(filePath)}: {(hasMacros ? "Macros present" : "No macros")}");
                 }
                 catch (Exception ex)
                 {
                     // Report any errors encountered while processing the file
-                    string fileName = Path.GetFileName(filePath);
-                    Console.WriteLine($"{fileName}: Error - {ex.Message}");
+                    Console.WriteLine($"{Path.GetFileName(filePath)}: Error - {ex.Message}");
                 }
             }
 
             Console.WriteLine();
-            Console.WriteLine("Processing completed.");
+            Console.WriteLine("Processing complete.");
         }
     }
 }

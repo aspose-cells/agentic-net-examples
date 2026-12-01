@@ -1,42 +1,39 @@
-// Title: Find overlapping cells of two Excel ranges (A5:B15 and B10:C20) using Aspose.Cells Intersect in C#
-// Common Searches: Aspose.Cells C# intersect two ranges to get common cells | How to retrieve overlapping cells between A5:B15 and B10:C20 with Aspose.Cells | C# example for using Range.Intersect in Aspose.Cells | Iterate cells of an intersected range and read values in Aspose.Cells .NET | Save workbook after extracting intersected cells using Aspose.Cells
-// Tags: range intersect method Aspose.Cells | overlapping cells extraction Aspose.Cells | enumerate intersected cells .NET | save intersected range workbook Aspose.Cells | Excel range intersection example C#
+// Title: How to find overlapping cells between ranges A5:B15 and B10:C20 using the Range.Intersect method in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# find intersecting cells between A5:B15 and B10:C20 | using Range.Intersect to get overlapping cells in an Excel worksheet with Aspose.Cells | C# example to list cell addresses that are common to two ranges in Aspose.Cells | retrieve intersect range cells and print their names with Aspose.Cells .NET | determine overlapping area of two Excel ranges programmatically using Aspose.Cells
+// Tags: range intersect Aspose.Cells | retrieve intersecting cells C# | excel range overlap detection Aspose | iterate intersect range cells | Aspose.Cells workbook save after intersection
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The sample creates a new workbook, defines two ranges (A5:B15 and B10:C20) on the first worksheet, obtains their intersected range with the Range.Intersect method, checks for a non‑empty result, iterates through each intersected cell to output its address and value, and finally saves the workbook as IntersectResult.xlsx.
+// The sample creates a workbook, defines two ranges (A5:B15 and B10:C20), uses Range.Intersect to obtain the overlapping area, iterates through the intersecting cells to output their addresses, and saves the result as IntersectResult.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-
-            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Define the two ranges using Aspose.Cells.Range
-            Aspose.Cells.Range rangeA = sheet.Cells.CreateRange("A5", "B15");
-            Aspose.Cells.Range rangeB = sheet.Cells.CreateRange("B10", "C20");
+            // Define the two ranges to compare (use Aspose.Cells.Range explicitly)
+            Aspose.Cells.Range rangeA = sheet.Cells.CreateRange("A5:B15");
+            Aspose.Cells.Range rangeB = sheet.Cells.CreateRange("B10:C20");
 
-            // Get the intersected range
+            // Get the intersecting range
             Aspose.Cells.Range intersectRange = rangeA.Intersect(rangeB);
 
             // Check if there is an intersection
             if (intersectRange != null && intersectRange.RowCount > 0 && intersectRange.ColumnCount > 0)
             {
-                Console.WriteLine("Overlapping cells:");
-                // Iterate through the intersected cells
+                Console.WriteLine("Intersecting cells:");
+                // Iterate through each cell in the intersecting range
                 for (int i = 0; i < intersectRange.RowCount; i++)
                 {
                     for (int j = 0; j < intersectRange.ColumnCount; j++)
                     {
                         Cell cell = intersectRange[i, j];
-                        Console.WriteLine($"{cell.Name} = {cell.Value}");
+                        Console.WriteLine(cell.Name);
                     }
                 }
             }
@@ -45,10 +42,8 @@ class Program
                 Console.WriteLine("No overlapping cells found.");
             }
 
-            // Save the workbook
-            string outputPath = "IntersectResult.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+            // Save the workbook (optional, just to demonstrate lifecycle usage)
+            workbook.Save("IntersectResult.xlsx");
         }
         catch (Exception ex)
         {

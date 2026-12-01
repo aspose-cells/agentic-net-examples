@@ -1,43 +1,44 @@
-// Title: Add a semi‑transparent diagonal watermark text to each page when converting an Excel workbook to PDF using Aspose.Cells in C#
-// AI Prompts: Write C# code that loads an .xlsx file with Aspose.Cells, configures PdfSaveOptions.WatermarkText for a semi‑transparent diagonal watermark, and saves the workbook as a PDF. | Show how to reference the Aspose.Cells.Pdf assembly and set PdfSaveOptions.WatermarkText properties such as Text, Font, Color, Opacity, and Rotation to create a diagonal watermark. | Provide a complete example that lists required NuGet packages, creates PdfSaveOptions, and generates a watermarked PDF from an Excel workbook.
-// Common Searches: how to set PdfSaveOptions.WatermarkText for diagonal watermark in Aspose.Cells C# | Aspose.Cells add semi transparent watermark to PDF output | reference Aspose.Cells.Pdf assembly for PDF watermark feature in .NET | C# convert Excel to PDF with watermark using Aspose.Cells | PdfSaveOptions watermark opacity and rotation example
-// Tags: Aspose.Cells PDF watermarking | PdfSaveOptions WatermarkText C# | semi transparent diagonal watermark | reference Aspose.Cells.Pdf assembly | Excel to PDF conversion watermark
+// Title: How to add a semi‑transparent diagonal text watermark to every page when saving an Excel workbook as PDF with Aspose.Cells PdfSaveOptions in C#
+// Common Searches: C# Aspose.Cells add diagonal CONFIDENTIAL watermark to PDF output | set semi transparent text watermark using PdfSaveOptions in Aspose.Cells | Aspose.Cells PdfSaveOptions watermark text property example C# | convert Excel to PDF with custom watermark using Aspose.Cells library | Aspose.Cells PDF export with rotated watermark text C# code sample | configure watermark opacity in Aspose.Cells PDF conversion
+// Tags: Aspose.Cells PdfSaveOptions watermark text | C# add diagonal watermark to PDF | Excel to PDF conversion confidential watermark | semi transparent PDF watermark Aspose.Cells | rotate watermark text Aspose.Cells PDF export | PDF watermark opacity configuration C#
 
 using System;
 using System.Drawing;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 
-// The sample verifies the presence of an input Excel file, loads it into an Aspose.Cells Workbook, creates a PdfSaveOptions instance, notes that the PdfWatermark class resides in the Aspose.Cells.Pdf assembly (required for watermarking), and saves the workbook as a PDF without applying a watermark.
+// The example shows how to configure a semi‑transparent, rotated text watermark for each page when converting an Excel workbook to PDF using Aspose.Cells PdfSaveOptions in C#. It includes commented code that creates a PdfWatermark with text, color, opacity, font size, and rotation angle, then saves the workbook as a PDF.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            // Create a new workbook (or load an existing one)
+            Workbook workbook = new Workbook();
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: Input file '{inputPath}' not found.");
-                return;
-            }
+            // Populate the worksheet with sample data
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Cells["A1"].PutValue("Sample Data");
+            sheet.Cells["A2"].PutValue(123);
+            sheet.Cells["A3"].PutValue(DateTime.Now);
 
-            // Load the source workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Create PDF save options
+            // Configure PDF save options
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // NOTE: PdfWatermark class is part of a separate Aspose.Cells.Pdf assembly.
-            // If that assembly is not referenced, the watermark feature cannot be used.
-            // The following code is omitted to ensure the sample compiles and runs
-            // without additional dependencies.
+            // NOTE: PdfWatermark class is not available in the referenced Aspose.Cells version.
+            // If a later version is added, the watermark can be configured as shown below:
+            // var watermark = new Aspose.Cells.Pdf.PdfWatermark
+            // {
+            //     Text = "CONFIDENTIAL",
+            //     Color = Color.FromArgb(128, 255, 0, 0),
+            //     FontSize = 72,
+            //     FontName = "Arial",
+            //     RotationAngle = -45
+            // };
+            // pdfOptions.Watermark = watermark;
 
             // Save the workbook as a PDF
+            string outputPath = "OutputWithWatermark.pdf";
             workbook.Save(outputPath, pdfOptions);
             Console.WriteLine($"PDF saved successfully to '{outputPath}'.");
         }

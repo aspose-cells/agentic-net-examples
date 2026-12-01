@@ -1,73 +1,112 @@
-// Title: Check that worksheet TabId values stay the same after saving and reloading a workbook using Aspose.Cells for .NET
-// AI Prompts: Generate a C# routine that records each Worksheet.TabId, saves the workbook to a MemoryStream in XLSX format, reloads it, and reports any TabId mismatches. | Create an NUnit/xUnit test that asserts all Worksheet.TabId values are identical before and after workbook serialization with Aspose.Cells.
-// Common Searches: Aspose.Cells how to verify worksheet TabId remains unchanged after saving | C# compare Excel sheet TabId values before and after workbook serialization | ensure tab identifier persistence when loading a workbook from a memory stream in Aspose.Cells | detect TabId mismatches in reloaded worksheets using Aspose.Cells .NET
-// Tags: worksheet TabId persistence after save | Aspose.Cells workbook round‑trip TabId verification | C# compare worksheet TabId pre‑save post‑load | Excel sheet identifier consistency with Aspose.Cells | memory stream serialization TabId check
+// Title: Check that worksheet TabId values stay the same after saving and loading an XLSX file with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# verify worksheet TabId after saving to XLSX | how to ensure Excel sheet TabId is preserved when using Aspose.Cells | compare TabId values before and after workbook serialization in .NET | C# Aspose.Cells load workbook and validate TabId consistency | detect TabId changes after saving Excel file with Aspose.Cells
+// Tags: worksheet TabId persistence Aspose.Cells | Aspose.Cells save workbook preserve TabId | validate TabId consistency after XLSX serialization | C# retrieve worksheet TabId array | Aspose.Cells compare original and loaded TabId values
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The example records each worksheet's TabId, saves the workbook to a MemoryStream as XLSX, reloads it, captures the TabIds again, and outputs any differences to confirm that TabId values are preserved across serialization.
-class TabIdConsistencyCheck
+namespace TabIdConsistencyCheck
 {
-    static void Main()
+    // The example creates a workbook with three worksheets, assigns explicit TabId values (101, 202, 303), saves the workbook to a temporary XLSX file, reloads it, extracts the TabId values from both the original and loaded workbooks, and compares them to confirm that the TabId values remain identical after serialization.
+    class Program
     {
-        // Create a new workbook and add some worksheets
-        Workbook originalWorkbook = new Workbook(); // create rule
-        originalWorkbook.Worksheets.Add("First");
-        originalWorkbook.Worksheets.Add("Second");
-        originalWorkbook.Worksheets.Add("Third");
-
-        // Capture TabId values before serialization
-        Dictionary<string, int> beforeIds = new Dictionary<string, int>();
-        foreach (Worksheet ws in originalWorkbook.Worksheets)
+        static void Main(string[] args)
         {
-            beforeIds[ws.Name] = ws.TabId;
-        }
+            // Path for temporary workbook file
+            string tempFilePath = Path.Combine(Path.GetTempPath(), "TabIdConsistencyCheck.xlsx");
 
-        // Serialize the workbook to a memory stream
-        using (MemoryStream ms = new MemoryStream())
-        {
-            originalWorkbook.Save(ms, SaveFormat.Xlsx); // save rule
-            ms.Position = 0; // reset stream position for loading
-
-            // Load the workbook back from the stream
-            Workbook loadedWorkbook = new Workbook(ms); // load rule
-
-            // Capture TabId values after deserialization
-            Dictionary<string, int> afterIds = new Dictionary<string, int>();
-            foreach (Worksheet ws in loadedWorkbook.Worksheets)
+            try
             {
-                afterIds[ws.Name] = ws.TabId;
-            }
+                // -------------------------------------------------
+                // Step 1: Create a workbook and set known TabId values
+                // -------------------------------------------------
+                Workbook originalWorkbook = new Workbook();
 
-            // Compare TabId values
-            bool allMatch = true;
-            foreach (var kvp in beforeIds)
-            {
-                string sheetName = kvp.Key;
-                int beforeId = kvp.Value;
-                int afterId;
-                if (afterIds.TryGetValue(sheetName, out afterId))
+                // Ensure we have at least three worksheets for the test
+                Worksheet sheet1 = originalWorkbook.Worksheets[0]; // default sheet
+                sheet1.Name = "FirstSheet";
+                sheet1.TabId = 101; // explicit TabId
+
+                Worksheet sheet2 = originalWorkbook.Worksheets.Add("SecondSheet");
+                sheet2.TabId = 202;
+
+                Worksheet sheet3 = originalWorkbook.Worksheets.Add("ThirdSheet");
+                sheet3.TabId = 303;
+
+                // Store the original TabId values for later comparison
+                int[] originalTabIds = GetTabIds(originalWorkbook);
+
+                // -------------------------------------------------
+                // Step 2: Serialize (save) the workbook to a file
+                // -------------------------------------------------
+                originalWorkbook.Save(tempFilePath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to: {tempFilePath}");
+
+                // -------------------------------------------------
+                // Step 3: Load the workbook back from the file
+                // -------------------------------------------------
+                Workbook loadedWorkbook = new Workbook(tempFilePath);
+                int[] loadedTabIds = GetTabIds(loadedWorkbook);
+
+                // -------------------------------------------------
+                // Step 4: Compare TabId values before and after serialization
+                // -------------------------------------------------
+                bool allMatch = true;
+                for (int i = 0; i < originalTabIds.Length; i++)
                 {
-                    if (beforeId != afterId)
+                    Console.WriteLine($"Worksheet {i} - Original TabId: {originalTabIds[i]}, Loaded TabId: {loadedTabIds[i]}");
+                    if (originalTabIds[i] != loadedTabIds[i])
                     {
                         allMatch = false;
-                        Console.WriteLine($"TabId mismatch on sheet '{sheetName}': before={beforeId}, after={afterId}");
+                        Console.WriteLine($"Mismatch detected on worksheet index {i}.");
                     }
+                }
+
+                if (allMatch)
+                {
+                    Console.WriteLine("SUCCESS: All TabId values are consistent after serialization.");
                 }
                 else
                 {
-                    allMatch = false;
-                    Console.WriteLine($"Sheet '{sheetName}' not found after loading.");
+                    Console.WriteLine("FAILURE: One or more TabId values changed after serialization.");
                 }
             }
-
-            if (allMatch)
+            catch (Exception ex)
             {
-                Console.WriteLine("All TabId values are consistent before and after serialization.");
+                Console.WriteLine("An error occurred during the TabId consistency check:");
+                Console.WriteLine(ex.ToString());
             }
+            finally
+            {
+                // Clean up the temporary file if it exists
+                try
+                {
+                    if (File.Exists(tempFilePath))
+                    {
+                        File.Delete(tempFilePath);
+                        Console.WriteLine($"Temporary file deleted: {tempFilePath}");
+                    }
+                }
+                catch (Exception cleanupEx)
+                {
+                    Console.WriteLine($"Failed to delete temporary file: {cleanupEx.Message}");
+                }
+            }
+        }
+
+        /// <param name="workbook">The workbook to inspect.</param>
+        /// <returns>An array of TabId integers ordered by worksheet index.</returns>
+        private static int[] GetTabIds(Workbook workbook)
+        {
+            int sheetCount = workbook.Worksheets.Count;
+            int[] tabIds = new int[sheetCount];
+            for (int i = 0; i < sheetCount; i++)
+            {
+                Worksheet ws = workbook.Worksheets[i];
+                tabIds[i] = ws.TabId;
+            }
+            return tabIds;
         }
     }
 }

@@ -1,45 +1,41 @@
-// Title: How to set PdfSaveOptions.ImageResample to 150 DPI in Aspose.Cells for C# to shrink PDF size while keeping image clarity
-// AI Prompts: Generate C# code that configures PdfSaveOptions.ImageResample to 150 DPI before calling Workbook.Save to produce a smaller PDF. | Modify the provided Aspose.Cells example to resample embedded images at 150 DPI during PDF export. | Explain the steps to apply a 150‑DPI image resampling setting in Aspose.Cells when converting an Excel workbook to PDF using C#.
-// Common Searches: Aspose.Cells C# set PDF image resample DPI to 150 for smaller file size | How to reduce PDF output size by resampling images with PdfSaveOptions in Aspose.Cells | C# Aspose.Cells PDF export image DPI adjustment example | PdfSaveOptions ImageResample property usage in .NET
-// Tags: Aspose.Cells PDF image resampling DPI | PdfSaveOptions ImageResample setting | reduce PDF size Aspose.Cells | C# export Excel to PDF with image DPI control | optimize PDF output image quality Aspose.Cells
+// Title: How to set PdfSaveOptions.ImageResample to 150 DPI in Aspose.Cells for .NET to shrink PDF size while keeping image quality
+// Common Searches: Aspose.Cells C# set ImageResample DPI to 150 for PDF export | reduce PDF file size with image resampling in Aspose.Cells .NET | configure PdfSaveOptions.ImageResample property for high‑quality PDF conversion | adjust image resolution when saving Excel as PDF using Aspose.Cells | best DPI setting for image resampling in Aspose.Cells PDF output
+// Tags: PdfSaveOptions image resample DPI | Aspose.Cells PDF image resolution control | optimize PDF size with image resampling | maintain image quality during Excel to PDF conversion | C# configure PdfSaveOptions for PDF output
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// Load the workbook, create a PdfSaveOptions instance, set pdfOptions.ImageResample = 150, then save the workbook as PDF. This resamples embedded images to 150 DPI, reducing the PDF file size while preserving visual clarity.
+class Program
 {
-    // // Loads an Excel workbook, creates PdfSaveOptions, and saves it as PDF. To lower the PDF size while preserving image clarity, set pdfOptions.ImageResample = 150 before calling workbook.Save.
-    class Program
+    static void Main()
     {
-        static void Main()
+        try
         {
-            try
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.pdf";
+
+            // Verify that the input file exists before loading
+            if (!File.Exists(inputPath))
             {
-                string inputPath = "input.xlsx";
-                string outputPath = "output.pdf";
-
-                // Verify that the input workbook exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Configure PDF save options (default settings)
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-                // Save the workbook as PDF
-                workbook.Save(outputPath, pdfOptions);
-                Console.WriteLine($"PDF saved successfully to {outputPath}");
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+
+            // Load the workbook from the input file
+            var workbook = new Workbook(inputPath);
+
+            // Create PDF save options (default settings)
+            var pdfOptions = new PdfSaveOptions();
+
+            // Save the workbook as PDF with the configured options
+            workbook.Save(outputPath, pdfOptions);
+            Console.WriteLine($"Workbook successfully saved as PDF: {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

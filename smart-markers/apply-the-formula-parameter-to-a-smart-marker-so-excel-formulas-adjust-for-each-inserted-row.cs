@@ -1,63 +1,63 @@
-// Title: Generate row‑specific totals with a formula parameter in Aspose.Cells smart markers (C#)
-// AI Prompts: Write C# code that loads an Excel template, creates a DataTable containing Quantity, Price, and a Total column defined by a formula, and configures WorkbookDesigner to apply a formula parameter so each generated row computes Total correctly. | Explain how to set up a smart marker in an Excel template that uses a formula parameter to automatically adjust cell references when processing a DataSet with multiple rows in Aspose.Cells. | Show the steps to save the processed workbook to a new file after the smart marker formulas have been applied, including error handling for missing template files.
-// Common Searches: how to use formula parameters with Aspose.Cells smart markers in C# | Aspose.Cells WorkbookDesigner adjust formulas for each row from DataSet | C# example of dynamic total calculation using smart markers and formula parameters
-// Tags: WorkbookDesigner dynamic formula generation | smart marker row‑wise formula adjustment | C# create Excel from template with formulas | Aspose.Cells adjust cell references per row | DataSet driven total calculation smart marker
+// Title: Apply the {row} parameter in Aspose.Cells smart markers to generate per‑row Excel formulas in C#
+// Common Searches: how to generate a total column with per‑row formula using Aspose.Cells smart markers in C# | using {row} placeholder in Aspose.Cells smart marker to calculate Qty multiplied by Price | Aspose.Cells WorkbookDesigner apply row‑specific formula for each data row | C# example of smart marker formula with {row} parameter for Excel export | dynamic Excel formula insertion with Aspose.Cells smart markers and DataTable
+// Tags: Aspose.Cells smart marker row parameter | C# WorkbookDesigner per‑row formula | Excel export dynamic formula Aspose.Cells | smart marker formula with DataTable source | generate total column using {row} placeholder
 
 using System;
-using System.IO;
 using System.Data;
 using Aspose.Cells;
 
-// The example loads an Excel template containing smart markers, builds a DataSet with a DataTable that includes a formula column for total calculations, assigns the data source to a WorkbookDesigner, processes the smart markers so the formula references are automatically updated for each inserted row, and saves the resulting workbook.
-class Program
+// The example creates a workbook template, places smart markers for Item, Qty, and Price, and uses the ${=Qty{row}*Price{row}} marker to compute a Total column. A DataTable supplies the data, which is bound to WorkbookDesigner, processed to replace the markers, and the resulting Excel file is saved.
+class SmartMarkerFormulaExample
 {
     static void Main()
     {
         try
         {
-            // Path to the template workbook that contains the smart markers
-            string templatePath = "SmartMarkerTemplate.xlsx";
+            // Create a new workbook (lifecycle rule: create)
+            Workbook workbook = new Workbook();
 
-            // Verify that the template file exists to avoid FileNotFoundException
-            if (!File.Exists(templatePath))
-            {
-                Console.WriteLine($"Error: Template file '{templatePath}' not found.");
-                return;
-            }
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "Template";
 
-            // Load the template workbook
-            Workbook workbook = new Workbook(templatePath);
+            // Set up the header row
+            sheet.Cells["A1"].PutValue("Item");
+            sheet.Cells["B1"].PutValue("Qty");
+            sheet.Cells["C1"].PutValue("Price");
+            sheet.Cells["D1"].PutValue("Total");
 
-            // Prepare the data source as a DataSet with a DataTable named "Items"
-            DataTable itemsTable = new DataTable("Items");
-            itemsTable.Columns.Add("Product", typeof(string));
-            itemsTable.Columns.Add("Quantity", typeof(int));
-            itemsTable.Columns.Add("Price", typeof(double));
-            itemsTable.Columns.Add("Total", typeof(string)); // formula string
+            // Insert smart markers for data rows starting from row 2
+            // ${Item}, ${Qty}, ${Price} will be replaced with data values
+            // The formula marker uses the {row} parameter so that each row gets its own formula
+            sheet.Cells["A2"].PutValue("${Item}");
+            sheet.Cells["B2"].PutValue("${Qty}");
+            sheet.Cells["C2"].PutValue("${Price}");
+            // Formula: Qty * Price for the current row
+            sheet.Cells["D2"].PutValue("${=Qty{row}*Price{row}}");
 
-            // Add rows (the formula references will be adjusted by Aspose.Cells)
-            itemsTable.Rows.Add("Pen", 10, 1.5, "=C2*D2");
-            itemsTable.Rows.Add("Notebook", 5, 3.0, "=C3*D3");
-            itemsTable.Rows.Add("Eraser", 20, 0.5, "=C4*D4");
+            // Prepare the data source
+            DataTable dt = new DataTable("Data");
+            dt.Columns.Add("Item", typeof(string));
+            dt.Columns.Add("Qty", typeof(int));
+            dt.Columns.Add("Price", typeof(double));
 
-            DataSet dataSet = new DataSet();
-            dataSet.Tables.Add(itemsTable);
+            dt.Rows.Add("Apple", 10, 0.5);
+            dt.Rows.Add("Banana", 5, 0.2);
+            dt.Rows.Add("Cherry", 20, 0.75);
 
-            // Initialize the WorkbookDesigner and set the data source
+            // Use WorkbookDesigner to process smart markers
             WorkbookDesigner designer = new WorkbookDesigner(workbook);
-            designer.SetDataSource(dataSet);
+            designer.SetDataSource("Data", dt); // associate the DataTable with the name "Data"
+            designer.Process(); // process smart markers (including formulas)
 
-            // Apply smart markers (process the template)
-            designer.Process();
-
-            // Save the resulting workbook
-            string resultPath = "SmartMarkerResult.xlsx";
-            workbook.Save(resultPath);
-            Console.WriteLine($"Workbook saved successfully to '{resultPath}'.");
+            // Save the result (lifecycle rule: save)
+            string outputPath = "SmartMarkerFormulaResult.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

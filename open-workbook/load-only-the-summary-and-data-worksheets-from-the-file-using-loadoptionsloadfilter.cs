@@ -1,63 +1,72 @@
-// Title: How to load only the "Summary" and "Data" worksheets from an Excel file using Aspose.Cells LoadFilter in C#
-// Common Searches: C# Aspose.Cells load specific worksheets using LoadFilter | Load only selected sheets from an Excel workbook with Aspose.Cells | Aspose.Cells LoadOptions filter to open only Summary and Data sheets | Selective worksheet loading in C# with Aspose.Cells LoadFilter example | Save a workbook after loading only certain worksheets using Aspose.Cells
-// Tags: LoadFilter selective worksheet loading | Aspose.Cells load specific sheets C# | Workbook load options filter Excel | Save filtered workbook Aspose.Cells | Custom LoadFilter implementation C#
+// Title: How to retain only the "Summary" and "Data" worksheets when processing an Excel file with Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells keep only selected worksheets after loading workbook | remove all sheets except Summary and Data using Aspose.Cells .NET | filter worksheets in an Excel file with Aspose.Cells before saving | Aspose.Cells C# example to delete unwanted worksheets from workbook | how to load Excel file and discard specific sheets using Aspose.Cells
+// Tags: Aspose.Cells selective worksheet removal C# | filter worksheets after workbook load Aspose.Cells | retain specific Excel sheets Aspose.Cells .NET | remove unwanted worksheets Aspose.Cells C# | C# workbook worksheet filtering Aspose.Cells | Excel sheet exclusion using Aspose.Cells API
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The program defines a custom SheetLoadFilter that overrides ShouldLoadSheet to return true only for worksheets named "Summary" or "Data". A LoadOptions object is created with this filter, then the source Excel file is loaded using those options. The resulting workbook, containing only the two specified sheets, is saved to a new file.
-class Program
+namespace AsposeCellsExample
 {
-    // Custom filter to load only specific worksheets
-    private class SheetLoadFilter : LoadFilter
+    // The program verifies the source Excel file exists, loads it into a Workbook, defines an array with the allowed sheet names ("Summary" and "Data"), iterates the worksheets in reverse order removing any that are not in the allowed list, prints the names of the retained worksheets, and saves the filtered workbook to a new file.
+    class Program
     {
-        // Hide the base method (non‑virtual in some Aspose.Cells versions)
-        public new bool ShouldLoadSheet(string sheetName)
+        static void Main()
         {
-            return sheetName == "Summary" || sheetName == "Data";
-        }
-    }
-
-    static void Main()
-    {
-        // Path to the source Excel file
-        string sourcePath = "input.xlsx";
-
-        // Verify that the source file exists
-        if (!File.Exists(sourcePath))
-        {
-            Console.WriteLine($"Source file not found: {sourcePath}");
-            return;
-        }
-
-        try
-        {
-            // Create LoadOptions and assign the custom filter
-            LoadOptions loadOptions = new LoadOptions
+            try
             {
-                LoadFilter = new SheetLoadFilter()
-            };
+                // Path to the source Excel file
+                string sourceFile = "input.xlsx";
 
-            // Load the workbook using the filter
-            Workbook workbook = new Workbook(sourcePath, loadOptions);
+                // Verify that the source file exists to avoid FileNotFoundException
+                if (!File.Exists(sourceFile))
+                {
+                    Console.WriteLine($"Source file not found: {sourceFile}");
+                    return;
+                }
 
-            // Save the filtered workbook (optional)
-            string outputPath = "filtered.xlsx";
+                // Load the workbook normally
+                Workbook workbook = new Workbook(sourceFile);
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
+                // Names of worksheets that should be retained
+                string[] allowedSheets = { "Summary", "Data" };
+
+                // Remove worksheets that are not in the allowed list
+                for (int i = workbook.Worksheets.Count - 1; i >= 0; i--)
+                {
+                    Worksheet sheet = workbook.Worksheets[i];
+                    bool keep = false;
+                    foreach (string name in allowedSheets)
+                    {
+                        if (string.Equals(sheet.Name, name, StringComparison.OrdinalIgnoreCase))
+                        {
+                            keep = true;
+                            break;
+                        }
+                    }
+
+                    if (!keep)
+                    {
+                        workbook.Worksheets.RemoveAt(i);
+                    }
+                }
+
+                // Display the names of the retained worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    Console.WriteLine($"Loaded worksheet: {sheet.Name}");
+                }
+
+                // Save the filtered workbook to a new file
+                string outputFile = "filtered_output.xlsx";
+                workbook.Save(outputFile);
+                Console.WriteLine($"Filtered workbook saved to: {outputFile}");
             }
-
-            workbook.Save(outputPath);
-            Console.WriteLine($"Filtered workbook saved to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Log any unexpected errors
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

@@ -1,62 +1,118 @@
-// Title: Add three‑attempt retry logic to Excel‑to‑TIFF conversion using Aspose.Cells in C#
-// Common Searches: c# Aspose.Cells retry saving workbook as TIFF when an error occurs | how to implement a retry loop for Excel to TIFF conversion with Aspose.Cells | Aspose.Cells export Excel file to TIFF with multiple attempts in .NET | handle transient failures during workbook.Save to TIFF in C# | retry mechanism for SaveFormat.Tiff in Aspose.Cells applications
-// Tags: Aspose.Cells retry logic for TIFF export | C# workbook.Save error handling | Excel to TIFF conversion with retry | SaveFormat.Tiff retry implementation | transient failure handling in Aspose.Cells
+// Title: Implement retry logic for converting an Excel worksheet to multi‑page TIFF with Aspose.Cells in C#
+// Common Searches: c# implement retry loop for Aspose.Cells ToTiff method | how to add back‑off when exporting Excel sheet to TIFF with Aspose.Cells | Aspose.Cells SheetRender retry on conversion failure in C# | using IPageSavingCallback while retrying TIFF export in Aspose.Cells
+// Tags: Aspose.Cells retry TIFF conversion | SheetRender ToTiff retry logic | ImageOrPrintOptions LZW TIFF C# | IPageSavingCallback logging | incremental backoff Excel to TIFF | multi‑page TIFF export Aspose.Cells
 
 using System;
+using System.IO;
+using System.Threading;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;          // For ImageType enum
+using Aspose.Cells.Rendering;
 
-// Demonstrates how to wrap the Aspose.Cells workbook.Save call in a three‑attempt retry loop, loading an Excel file and exporting it to TIFF while handling exceptions, pausing between attempts, and rethrowing a detailed error if all retries fail.
-class Program
+namespace AsposeCellsTiffRetryDemo
 {
-    static void Main()
+    // Simple implementation of IPageSavingCallback to log page processing.
+    // The sample loads an Excel workbook, configures ImageOrPrintOptions for LZW‑compressed 300 dpi TIFF output, and uses SheetRender to convert the first worksheet to a multi‑page TIFF file. It wraps the ToTiff call in a retry loop that attempts the conversion up to three times, applying an incremental delay between attempts, and logs page start/end events via a custom IPageSavingCallback. If all attempts fail, the program exits with a non‑zero status code.
+    class ConsolePageSavingCallback : IPageSavingCallback
     {
-        string inputFile = "input.xlsx";
-        string outputFile = "output.tiff";
-
-        try
+        public void PageStartSaving(PageStartSavingArgs args)
         {
-            ConvertToTiff(inputFile, outputFile);
-            Console.WriteLine("Conversion succeeded.");
+            Console.WriteLine($"[Callback] Starting to save page {args.PageIndex + 1} (IsToOutput = {args.IsToOutput})");
         }
-        catch (Exception ex)
+
+        public void PageEndSaving(PageEndSavingArgs args)
         {
-            Console.WriteLine($"Conversion failed after retries: {ex.Message}");
+            Console.WriteLine($"[Callback] Finished saving page {args.PageIndex + 1} (HasMorePages = {args.HasMorePages})");
         }
     }
 
-    static void ConvertToTiff(string inputPath, string outputPath)
+    class Program
     {
-        const int maxAttempts = 3;
-        int attempt = 0;
-        bool success = false;
-        Exception lastException = null;
+        // Path to the source workbook. Adjust as needed.
+        private const string InputFilePath = "input.xlsx";
 
-        while (attempt < maxAttempts && !success)
+        // Desired output TIFF file.
+        private const string OutputFilePath = "output.tiff";
+
+        // Maximum number of conversion attempts.
+        private const int MaxAttempts = 3;
+
+        static void Main(string[] args)
         {
-            attempt++;
+            // Validate input file existence.
+            if (!File.Exists(InputFilePath))
+            {
+                Console.WriteLine($"Error: Input file \"{InputFilePath}\" does not exist.");
+                return;
+            }
+
+            // Load the workbook.
+            Workbook workbook;
             try
             {
-                // Load the workbook (lifecycle rule: load)
-                Workbook workbook = new Workbook(inputPath);
-
-                // Save as TIFF (lifecycle rule: save)
-                workbook.Save(outputPath, SaveFormat.Tiff);
-
-                success = true; // conversion succeeded
+                workbook = new Workbook(InputFilePath);
+                Console.WriteLine($"Loaded workbook \"{InputFilePath}\" successfully.");
             }
             catch (Exception ex)
             {
-                lastException = ex;
-                Console.WriteLine($"Attempt {attempt} failed: {ex.Message}");
-                // Optionally add a short delay before retrying
-                System.Threading.Thread.Sleep(500);
+                Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                return;
             }
-        }
 
-        if (!success && lastException != null)
-        {
-            // Propagate the last exception after all retries have been exhausted
-            throw new InvalidOperationException($"Failed to convert '{inputPath}' to TIFF after {maxAttempts} attempts.", lastException);
+            // Use the first worksheet for conversion (adjust if needed).
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Configure image rendering options for TIFF.
+            ImageOrPrintOptions renderOptions = new ImageOrPrintOptions
+            {
+                ImageType = ImageType.Tiff,                 // Set output format to TIFF
+                TiffCompression = TiffCompression.CompressionLZW,
+                HorizontalResolution = 300,
+                VerticalResolution = 300,
+                PageSavingCallback = new ConsolePageSavingCallback()
+            };
+
+            // Create the renderer.
+            SheetRender sheetRender = new SheetRender(worksheet, renderOptions);
+
+            // Retry loop.
+            bool success = false;
+            for (int attempt = 1; attempt <= MaxAttempts; attempt++)
+            {
+                try
+                {
+                    Console.WriteLine($"Attempt {attempt} of {MaxAttempts}: Converting worksheet to TIFF...");
+
+                    // Render all pages of the worksheet to a single multi‑page TIFF file.
+                    sheetRender.ToTiff(OutputFilePath);
+
+                    Console.WriteLine($"TIFF conversion succeeded. Output saved to \"{OutputFilePath}\".");
+                    success = true;
+                    break; // Exit the retry loop.
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Attempt {attempt} failed: {ex.Message}");
+
+                    if (attempt == MaxAttempts)
+                    {
+                        Console.WriteLine("All retry attempts exhausted. Conversion failed.");
+                    }
+                    else
+                    {
+                        // Optional back‑off before next attempt.
+                        int delayMs = 1000 * attempt; // 1s, 2s, 3s...
+                        Console.WriteLine($"Waiting {delayMs} ms before next attempt...");
+                        Thread.Sleep(delayMs);
+                    }
+                }
+            }
+
+            if (!success)
+            {
+                // Indicate failure via exit code.
+                Environment.ExitCode = 1;
+            }
         }
     }
 }

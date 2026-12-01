@@ -1,36 +1,29 @@
-// Title: Extract the exact formula string from an Excel cell using Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells get formula string from a specific cell | How to read the raw formula of an Excel cell with Aspose.Cells .NET | Retrieve formula text of cell A1 in a workbook using Aspose.Cells C# example | Aspose.Cells Formula property vs FormulaText to obtain Excel formula as plain text | Programmatically extract Excel formula as text in C# with Aspose
-// Tags: Aspose.Cells Formula property extraction C# | read raw Excel formula as text .NET | cell.Formula usage example | retrieve Excel formula string programmatically | Aspose.Cells workbook cell formula retrieval
+// Title: How to obtain the exact formula text of an Excel cell using Aspose.Cells Formula property in C#
+// Common Searches: Aspose.Cells C# get formula string from a specific cell | retrieve Excel cell formula as plain text with Aspose.Cells .NET | display the formula entered in cell A1 using Aspose.Cells in C# | read a worksheet cell's formula without evaluating it via Aspose.Cells API | C# example for extracting raw Excel formula using Aspose.Cells
+// Tags: Aspose.Cells Formula property example | C# extract raw Excel formula | Aspose.Cells get formula text programmatically | .NET retrieve Excel formula string | Excel cell formula extraction using Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The sample creates a workbook, assigns a SUM formula to cell A1, then uses the cell's Formula property to obtain the exact formula text and prints it to the console.
+// The example creates a workbook, writes the formula "=SUM(B1:B5)" to cell A1, then accesses the cell's Formula property to obtain the exact textual representation of the formula and prints it to the console.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+        // Create a new workbook
+        Workbook workbook = new Workbook();
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+        // Get the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
 
-            // Place a formula in cell A1
-            Cell cell = sheet.Cells["A1"];
-            cell.Formula = "=SUM(B1:B5)";
+        // Put a formula into cell A1
+        Cell cell = sheet.Cells["A1"];
+        cell.Formula = "=SUM(B1:B5)";
 
-            // Retrieve the formula text
-            string formulaText = cell.Formula; // Use Formula property to get the textual representation
+        // Use FormulaText (the Formula property returns the exact textual representation)
+        string formulaText = cell.Formula;
 
-            // Display the formula text
-            Console.WriteLine("Formula in A1: " + formulaText);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("Error: " + ex.Message);
-        }
+        // Output the formula text
+        Console.WriteLine($"Formula in A1: {formulaText}");
     }
 }

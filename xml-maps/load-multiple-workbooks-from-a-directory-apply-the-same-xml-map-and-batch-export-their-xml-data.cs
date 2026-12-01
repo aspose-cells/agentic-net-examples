@@ -1,65 +1,137 @@
-// Title: Batch export XML files from all .xlsx workbooks in a directory using Aspose.Cells for .NET
-// AI Prompts: Write C# code that enumerates every .xlsx file in a specified folder, loads each workbook with Aspose.Cells, and saves it as an XML file to a target directory. | Add comprehensive try‑catch blocks to the batch conversion script so that failures for individual workbooks are logged but do not stop processing of remaining files. | Modify the batch export program to create the output folder if it does not exist and to use the workbook name as the XML file name.
-// Common Searches: c# Aspose.Cells export all Excel files in a folder to XML | how to loop through .xlsx files and save as .xml using Aspose.Cells .NET | batch convert multiple workbooks to XML with error handling Aspose.Cells | save each workbook as XML in a separate output directory using Aspose.Cells | Aspose.Cells SaveFormat.Xml example for bulk processing
-// Tags: Aspose.Cells batch workbook to XML conversion | C# enumerate .xlsx files and export XML | SaveFormat.Xml usage in bulk Excel processing | directory based Excel to XML conversion .NET | error resilient workbook export with Aspose.Cells
+// Title: Batch load Excel workbooks, apply a shared XML map, and export each workbook to XML using Aspose.Cells for .NET
+// Common Searches: how to export multiple Excel files to XML with a single XmlMap using Aspose.Cells C# | C# code to load all .xlsx files from a folder and generate XML output with Aspose.Cells | apply the same XML schema to several workbooks before exporting to XML in Aspose.Cells | batch processing Excel workbooks to XML with Aspose.Cells .NET library | ensure an XmlMap exists in a workbook and export it to XML programmatically
+// Tags: batch export xml from excel workbooks Aspose.Cells | shared xml map application across workbooks C# | load workbooks from directory Aspose.Cells | export workbook to xml file Aspose.Cells | add or reuse XmlMap before export Aspose.Cells
 
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Cells;
 
-// The program scans a given input folder for .xlsx files, loads each workbook with Aspose.Cells, and saves its content as an XML file (using the same base name) into a specified output folder, creating the output directory if needed and handling individual file errors without aborting the batch.
-class Program
+namespace BatchXmlExport
 {
-    static void Main()
+    // Loads every .xlsx/.xls/.xlsm file in a specified folder, adds the given XML schema as an XmlMap if it is not already present, and uses Aspose.Cells to export each workbook’s data to an XML file with the same base name in an output directory.
+    class Program
     {
-        // Directory containing the source Excel workbooks
-        string excelDirectory = @"C:\InputExcels";
-
-        // Directory where the exported XML files will be saved
-        string exportDirectory = @"C:\ExportedXml";
-
-        try
+        static void Main(string[] args)
         {
-            // Ensure the export directory exists
-            Directory.CreateDirectory(exportDirectory);
+            if (args.Length != 3)
+            {
+                Console.WriteLine("Usage: BatchXmlExport <inputDir> <xmlSchemaPath> <outputDir>");
+                return;
+            }
 
-            // Validate the input directory
-            if (!Directory.Exists(excelDirectory))
-                throw new DirectoryNotFoundException($"Input directory not found: {excelDirectory}");
+            string inputDir = args[0];
+            string xmlSchemaPath = args[1];
+            string outputDir = args[2];
 
-            // Retrieve all .xlsx files from the specified directory
-            string[] workbookFiles = Directory.GetFiles(excelDirectory, "*.xlsx", SearchOption.TopDirectoryOnly);
+            if (!Directory.Exists(inputDir))
+            {
+                Console.WriteLine($"Error: Input directory does not exist: {inputDir}");
+                return;
+            }
 
-            foreach (string workbookPath in workbookFiles)
+            if (!File.Exists(xmlSchemaPath))
+            {
+                Console.WriteLine($"Error: XML schema file not found: {xmlSchemaPath}");
+                return;
+            }
+
+            if (!Directory.Exists(outputDir))
             {
                 try
                 {
-                    // Verify the workbook file exists before loading
-                    if (!File.Exists(workbookPath))
-                    {
-                        Console.WriteLine($"Workbook file not found: {workbookPath}");
-                        continue;
-                    }
-
-                    // Load the workbook from file
-                    Workbook workbook = new Workbook(workbookPath);
-
-                    // Determine the output XML file name (same as workbook name but with .xml extension)
-                    string xmlFileName = Path.GetFileNameWithoutExtension(workbookPath) + ".xml";
-                    string xmlOutputPath = Path.Combine(exportDirectory, xmlFileName);
-
-                    // Export the workbook's data to XML format
-                    workbook.Save(xmlOutputPath, SaveFormat.Xml);
+                    Directory.CreateDirectory(outputDir);
+                    Console.WriteLine($"Created output directory: {outputDir}");
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error processing workbook '{workbookPath}': {ex.Message}");
+                    Console.WriteLine($"Error creating output directory: {ex.Message}");
+                    return;
                 }
             }
+
+            // Gather all Excel files (supporting .xlsx, .xls, .xlsm)
+            string[] excelFiles = Directory.GetFiles(inputDir, "*.*", SearchOption.TopDirectoryOnly);
+            List<string> workbookFiles = new List<string>();
+            foreach (var file in excelFiles)
+            {
+                string ext = Path.GetExtension(file).ToLowerInvariant();
+                if (ext == ".xlsx" || ext == ".xls" || ext == ".xlsm")
+                {
+                    workbookFiles.Add(file);
+                }
+            }
+
+            if (workbookFiles.Count == 0)
+            {
+                Console.WriteLine("No Excel workbooks found in the specified input directory.");
+                return;
+            }
+
+            Console.WriteLine($"Found {workbookFiles.Count} workbook(s). Starting batch processing...");
+
+            foreach (var workbookPath in workbookFiles)
+            {
+                try
+                {
+                    Console.WriteLine($"\nProcessing workbook: {Path.GetFileName(workbookPath)}");
+
+                    // Load the workbook
+                    using (Workbook wb = new Workbook(workbookPath))
+                    {
+                        // Ensure the XML map exists (add if missing)
+                        string mapName = EnsureXmlMap(wb, xmlSchemaPath);
+
+                        // Determine output XML file path (same base name, .xml extension)
+                        string outputXmlPath = Path.Combine(outputDir, Path.GetFileNameWithoutExtension(workbookPath) + ".xml");
+
+                        // Export XML using the map name
+                        wb.ExportXml(mapName, outputXmlPath);
+                        Console.WriteLine($"Exported XML to: {outputXmlPath}");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to process '{workbookPath}'. Error: {ex.Message}");
+                }
+            }
+
+            Console.WriteLine("\nBatch export completed.");
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Ensures that the workbook contains an XmlMap based on the provided schema.
+        /// If a map with the same name already exists, it is reused; otherwise a new map is added.
+        /// Returns the name of the XmlMap to be used for ExportXml.
+        /// </summary>
+        private static string EnsureXmlMap(Workbook workbook, string schemaPath)
         {
-            Console.WriteLine($"Fatal error: {ex.Message}");
+            // Load the schema content (Aspose expects a path or URL)
+            // Adding the map returns its index; we will check for existing maps with the same name.
+            // First, try to find an existing map that matches the schema file name (without extension).
+            string candidateName = Path.GetFileNameWithoutExtension(schemaPath);
+
+            foreach (XmlMap existingMap in workbook.Worksheets.XmlMaps)
+            {
+                if (string.Equals(existingMap.Name, candidateName, StringComparison.OrdinalIgnoreCase))
+                {
+                    Console.WriteLine($"Reusing existing XmlMap: {existingMap.Name}");
+                    return existingMap.Name;
+                }
+            }
+
+            // Map not found; add a new one.
+            int mapIndex = workbook.Worksheets.XmlMaps.Add(schemaPath);
+            XmlMap newMap = workbook.Worksheets.XmlMaps[mapIndex];
+
+            // Optionally set a friendly name if the default is not suitable.
+            if (!string.Equals(newMap.Name, candidateName, StringComparison.OrdinalIgnoreCase))
+            {
+                newMap.Name = candidateName;
+            }
+
+            Console.WriteLine($"Added new XmlMap: {newMap.Name}");
+            return newMap.Name;
         }
     }
 }

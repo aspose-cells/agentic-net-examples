@@ -1,64 +1,35 @@
 // Title: Convert all formula cells to static values before exporting a workbook to CSV with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# calculate all formulas and save as CSV without formulas | How to replace Excel formula cells with their evaluated values before CSV export in .NET | Export XLSX to CSV using Aspose.Cells while preserving only calculated values | Remove formulas from workbook programmatically with Aspose.Cells before saving as CSV | Convert formula cells to values in Aspose.Cells then generate a CSV file
-// Tags: calculate formulas Aspose.Cells | replace formula with value Aspose.Cells | export worksheet to CSV Aspose.Cells | static value CSV conversion .NET | remove Excel formulas programmatically
+// Common Searches: how to export Excel to CSV with only values using Aspose.Cells C# | Aspose.Cells replace formula cells with their calculated results before CSV save | C# code to evaluate all formulas and remove them prior to CSV conversion in Aspose.Cells | convert workbook to CSV without formulas Aspose.Cells .NET example | calculate formulas then save as CSV using Aspose.Cells library
+// Tags: calculate all formulas Aspose.Cells | replace formula cells with values Aspose.Cells | CSV export without formulas Aspose.Cells | Workbook.SaveFormat.CSV static values | cell.IsFormula value replacement Aspose.Cells
 
-using System;
-using System.IO;
 using Aspose.Cells;
+using System;
 
-// The example loads an XLSX workbook, forces calculation of all formulas, replaces each formula cell with its evaluated result, sets the first worksheet as active, and saves the sheet as a CSV file using Aspose.Cells for .NET, while handling missing files and password‑protected workbooks.
+// The example loads an Excel workbook, forces calculation of every formula, iterates through each worksheet and cell to replace any formula with its evaluated value, and then saves the workbook as a CSV file that contains only static values.
 class Program
 {
     static void Main()
     {
-        try
+        // Load the source workbook
+        Workbook workbook = new Workbook("input.xlsx");
+
+        // Ensure all formulas are calculated
+        workbook.CalculateFormula();
+
+        // Replace each formula with its calculated value
+        foreach (Worksheet sheet in workbook.Worksheets)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.csv";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            foreach (Cell cell in sheet.Cells)
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
-            }
-
-            // Load the workbook; if the file is password‑protected, an exception will be caught below
-            Workbook workbook = new Workbook(inputPath);
-
-            // Ensure all formulas are calculated
-            workbook.CalculateFormula();
-
-            // Replace each formula with its calculated value
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                Cells cells = sheet.Cells;
-                foreach (Cell cell in cells)
+                if (cell.IsFormula)
                 {
-                    if (cell.IsFormula)
-                    {
-                        object calculatedValue = cell.Value;
-                        cell.Formula = string.Empty;          // Remove the formula
-                        cell.PutValue(calculatedValue);       // Set the calculated value
-                    }
+                    // Put the already calculated value back into the cell, removing the formula
+                    cell.PutValue(cell.Value);
                 }
             }
-
-            // Set the first worksheet as the active sheet for CSV export
-            workbook.Worksheets.ActiveSheetIndex = 0;
-
-            // Export the active sheet to CSV
-            workbook.Save(outputPath, SaveFormat.Csv);
-
-            Console.WriteLine($"Workbook has been successfully saved as \"{outputPath}\".");
         }
-        catch (CellsException ex) when (ex.Message.Contains("password"))
-        {
-            Console.WriteLine("Error: The workbook is password protected. Provide a valid password to load it.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
-        }
+
+        // Export the workbook (now containing only values) to CSV format
+        workbook.Save("output.csv", SaveFormat.CSV);
     }
 }

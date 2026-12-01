@@ -1,66 +1,81 @@
-// Title: Render an Excel worksheet to a high‑resolution TIFF and save it directly to a UNC network share using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that uses Aspose.Cells to render the first worksheet of a workbook as a 300 dpi single‑page TIFF and writes the file to a \\Server\Share UNC location. | Write a method that verifies a network folder exists (creating it if necessary) before calling SheetRender.ToImage to save the TIFF. | Show how to configure ImageOrPrintOptions for high‑resolution TIFF output and combine it with SheetRender to produce a one‑page image.
-// Common Searches: Aspose.Cells export worksheet as TIFF to UNC path C# | how to save rendered TIFF image on a network share using Aspose.Cells | C# create missing network folder before saving Aspose.Cells image | set 300 dpi TIFF export options with Aspose.Cells ImageOrPrintOptions | render Excel sheet to single page TIFF and store on shared drive
-// Tags: Aspose.Cells render worksheet to TIFF | high‑dpi TIFF export ImageOrPrintOptions | SheetRender ToImage remote path | pre‑save folder existence check C# | save rendered Excel image to remote folder
+// Title: Export an Aspose.Cells workbook to a 24‑bit LZW‑compressed TIFF and save it directly to a UNC network share using C#
+// Common Searches: C# Aspose.Cells export worksheet to TIFF on a network share | How to write a TIFF file to a UNC path with Aspose.Cells .NET | Saving Aspose.Cells generated TIFF to a remote folder using SheetRender | Create directory and export workbook as TIFF to \\server\share in C# | Configure ImageOrPrintOptions for 300 DPI TIFF with LZW compression in Aspose.Cells
+// Tags: Aspose.Cells export workbook to TIFF | SheetRender ToTiff network share | ImageOrPrintOptions 24-bit TIFF compression | UNC path file saving with Aspose.Cells | C# create directory before saving TIFF
 
 using System;
 using System.IO;
-using System.Drawing.Imaging;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;   // Required for ImageOrPrintOptions and SheetRender
+using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing;
 
-// The example creates a workbook, fills it with sample data, configures the sheet to fit one page wide, sets high‑resolution (300 dpi) image rendering options, renders the first worksheet to a single‑page TIFF, ensures the target UNC directory exists (creating it if needed), and saves the TIFF directly to a network share.
-class Program
+namespace AsposeCellsTiffNetworkSave
 {
-    static void Main()
+    // The sample creates a workbook, applies styling, configures ImageOrPrintOptions for a 24‑bit LZW‑compressed TIFF at 300 DPI, and uses SheetRender.ToTiff to write the image directly to a UNC network share, creating the target directory if it does not exist.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            // Define the UNC network share path where the TIFF will be saved.
+            // Example: \\MyServer\SharedFolder\ConvertedWorkbook.tiff
+            string networkTiffPath = @"\\MyServer\SharedFolder\ConvertedWorkbook.tiff";
 
-            // Populate sample data
-            sheet.Cells["A1"].PutValue("Month");
-            sheet.Cells["B1"].PutValue("Sales");
-            sheet.Cells["A2"].PutValue("Jan");
-            sheet.Cells["B2"].PutValue(1200);
-            sheet.Cells["A3"].PutValue("Feb");
-            sheet.Cells["B3"].PutValue(1500);
-            sheet.Cells["A4"].PutValue("Mar");
-            sheet.Cells["B4"].PutValue(1800);
-
-            // Fit the sheet on one page when printed
-            sheet.PageSetup.FitToPagesWide = 1;
-            sheet.PageSetup.FitToPagesTall = 0;
-
-            // Set image rendering options (default format will be used, e.g., PNG)
-            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+            try
             {
-                HorizontalResolution = 300,
-                VerticalResolution = 300,
-                OnePagePerSheet = true
-            };
+                // Ensure the target directory exists. If it does not, attempt to create it.
+                string targetDirectory = Path.GetDirectoryName(networkTiffPath);
+                if (!string.IsNullOrEmpty(targetDirectory) && !Directory.Exists(targetDirectory))
+                {
+                    Console.WriteLine($"Target directory does not exist. Creating: {targetDirectory}");
+                    Directory.CreateDirectory(targetDirectory);
+                }
 
-            // Render the worksheet to an image
-            SheetRender sheetRender = new SheetRender(sheet, imgOptions);
+                // 1. Create a sample workbook (or load an existing one).
+                Workbook workbook = new Workbook();
 
-            // UNC network share path for the output file
-            string networkPath = @"\\ServerName\ShareFolder\WorkbookOutput.tiff";
+                // Populate the first worksheet with some sample data.
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "SampleData";
 
-            // Ensure the target directory exists
-            string directory = Path.GetDirectoryName(networkPath);
-            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-            {
-                Directory.CreateDirectory(directory);
+                sheet.Cells["A1"].PutValue("Aspose.Cells TIFF Export Demo");
+                sheet.Cells["A2"].PutValue(DateTime.Now.ToString("F"));
+                sheet.Cells["B4"].PutValue("Value 1");
+                sheet.Cells["C4"].PutValue(12345);
+                sheet.Cells["B5"].PutValue("Value 2");
+                sheet.Cells["C5"].PutValue(67890);
+
+                // Apply a simple style to demonstrate color depth handling.
+                Style style = workbook.CreateStyle();
+                style.Font.Color = System.Drawing.Color.DarkBlue;
+                style.Font.Size = 14;
+                style.Font.IsBold = true;
+                style.ForegroundColor = System.Drawing.Color.LightYellow;
+                style.Pattern = BackgroundType.Solid;
+                sheet.Cells["A1"].SetStyle(style);
+
+                // 2. Configure ImageOrPrintOptions for TIFF rendering.
+                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+                {
+                    ImageType = ImageType.Tiff,                     // Output format
+                    TiffCompression = TiffCompression.CompressionLZW, // LZW compression
+                    TiffColorDepth = ColorDepth.Format24bpp,        // 24‑bit color depth
+                    HorizontalResolution = 300,                     // DPI
+                    VerticalResolution = 300,
+                    OnePagePerSheet = true                          // Each sheet as a separate page
+                };
+
+                // 3. Render the worksheet to TIFF and save directly to the network path.
+                SheetRender sheetRender = new SheetRender(sheet, imgOptions);
+                sheetRender.ToTiff(networkTiffPath);
+
+                Console.WriteLine($"TIFF file successfully saved to network share: {networkTiffPath}");
             }
-
-            // Save the rendered page to the network share
-            sheetRender.ToImage(0, networkPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Report any exception (e.g., access denied, path not found).
+                Console.Error.WriteLine("An error occurred while saving the TIFF file:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

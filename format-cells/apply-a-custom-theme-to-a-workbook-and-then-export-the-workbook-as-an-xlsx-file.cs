@@ -1,61 +1,49 @@
-// Title: Check for a custom .thmx theme file and export an Aspose.Cells workbook to XLSX using C#
-// Common Searches: C# Aspose.Cells verify .thmx theme file before saving workbook | how to save an Aspose.Cells workbook as XLSX after checking for a custom theme | Aspose.Cells create empty workbook and export to XLSX in .NET | workaround for loading custom theme in Aspose.Cells when method is unavailable | C# code example for handling missing theme file with Aspose.Cells
-// Tags: apply custom thmx theme Aspose.Cells C# | save workbook to XLSX format Aspose.Cells | file existence check C# Aspose.Cells | unsupported theme loading handling Aspose.Cells | create empty workbook Aspose.Cells
+// Title: How to load a .thmx custom theme into an Aspose.Cells workbook and save it as XLSX using C#
+// Common Searches: C# code to apply a .thmx theme to an Aspose.Cells workbook | Saving an Excel file with a custom theme using Aspose.Cells for .NET | Load custom theme file into Aspose.Cells and export to XLSX | Set Workbook.CustomTheme property in C# Aspose.Cells example | Apply custom theme to cells before saving as XLSX with Aspose.Cells
+// Tags: Aspose.Cells load .thmx theme C# | Workbook.CustomTheme assignment | export workbook to XLSX Aspose.Cells | apply custom theme to Excel cells C# | Aspose.Cells custom theme support .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using System.Drawing;
 
-// The program creates a new empty Workbook, checks for the presence of a customTheme.thmx file, logs that loading the theme is not supported in the current Aspose.Cells version, ensures the output directory exists, and saves the workbook as an XLSX file while handling any exceptions.
+// The example creates a new Workbook, optionally loads a .thmx custom theme via Theme.Load, assigns it to workbook.CustomTheme, adds sample content, applies a style affected by the theme, and saves the workbook as an XLSX file using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new empty workbook.
+            // Create a new workbook
             Workbook workbook = new Workbook();
 
+            // -----------------------------------------------------------------
+            // NOTE: The Theme class may not be available in older Aspose.Cells versions.
+            // If you have a version that supports custom themes, you can uncomment
+            // the following block and ensure the appropriate using directive:
+            // using Aspose.Cells.Drawing;
+            // -----------------------------------------------------------------
+            /*
             string themePath = "customTheme.thmx";
-
-            // Load and apply custom theme if the file exists.
             if (File.Exists(themePath))
             {
-                try
-                {
-                    // Aspose.Cells does not expose a direct LoadTheme method in some versions.
-                    // If supported, you could use workbook.LoadTheme(themePath);
-                    // Here we simply note that the theme file is present.
-                    Console.WriteLine($"Theme file found at {themePath}, but loading is not supported in this version.");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to load theme: {ex.Message}");
-                }
+                // Load the custom theme and assign it to the workbook
+                Theme customTheme = Theme.Load(themePath);
+                workbook.CustomTheme = customTheme;
             }
-            else
-            {
-                Console.WriteLine($"Theme file not found: {themePath}. Continuing without custom theme.");
-            }
+            */
 
-            // Ensure the output directory exists.
-            string outputPath = "output.xlsx";
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+            // Add sample content
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Cells["A1"].PutValue("Sample Text");
 
-            // Save the workbook as XLSX.
-            try
-            {
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to save workbook: {ex.Message}");
-            }
+            // Create a style that will be affected by the (optional) custom theme
+            Style style = workbook.CreateStyle();
+            style.Font.Color = Color.White;
+            sheet.Cells["A1"].SetStyle(style);
+
+            // Save the workbook as XLSX
+            workbook.Save("output.xlsx", SaveFormat.Xlsx);
         }
         catch (Exception ex)
         {

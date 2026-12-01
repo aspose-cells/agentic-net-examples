@@ -1,58 +1,63 @@
-// Title: Rename the first Excel table to a project‑specific identifier using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads a workbook, finds the first ListObject, and sets its DisplayName to tbl_{WorksheetName}_1 using Aspose.Cells. | Create a script that checks for tables in a worksheet and renames them according to a naming convention (tbl_{SheetName}_{Index}) with Aspose.Cells .NET. | Write a C# routine that validates the input file, renames an Excel table's DisplayName to follow project conventions, and saves the workbook.
-// Common Searches: how to change Excel table name programmatically with Aspose.Cells C# | Aspose.Cells set ListObject DisplayName based on worksheet name | C# rename Excel table to follow naming convention using Aspose.Cells | example of renaming Excel table in .xlsx file with Aspose.Cells .NET
-// Tags: Aspose.Cells rename ListObject DisplayName | C# set Excel table name with Aspose.Cells | project naming convention for Excel tables .NET | update Excel table identifier using Aspose.Cells | load and save workbook after table rename Aspose.Cells
+// Title: Rename an Excel ListObject table to a custom identifier using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to change the display name of an Excel table with Aspose.Cells | How to set a custom name for a ListObject in an .xlsx file using Aspose.Cells | Aspose.Cells .NET example for renaming the first worksheet table | Programmatically update Excel table identifier in C# with Aspose.Cells API
+// Tags: Aspose.Cells ListObject DisplayName property | rename Excel table programmatically .NET | set custom table identifier Aspose.Cells | modify ListObject name in workbook C# | change Excel table display name using Aspose API
 
 using Aspose.Cells;
+using Aspose.Cells.Tables;
 using System;
 using System.IO;
 
-// Loads input.xlsx, verifies the file exists, accesses the first worksheet, checks for at least one ListObject, renames its DisplayName to a convention‑based identifier (tbl_{WorksheetName}_1), saves the workbook as output.xlsx, and handles missing files or runtime errors.
+// The sample loads an existing workbook, checks for a ListObject table on the first worksheet, assigns a new DisplayName (e.g., "SalesData") to rename the table, and saves the workbook, demonstrating error‑handled table renaming with Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
         try
         {
-            // Verify that the input file exists to avoid FileNotFoundException
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
+
+            // Verify that the input file exists before loading
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" was not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
             // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Get the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Get the first worksheet (adjust index or name as needed)
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Ensure the worksheet contains at least one table (ListObject)
-            if (worksheet.ListObjects.Count > 0)
+            // Check that the worksheet contains at least one table (ListObject)
+            if (sheet.ListObjects.Count > 0)
             {
-                // Build a meaningful table name following project conventions
-                // Example convention: tbl_{WorksheetName}_{TableIndex}
-                string newTableName = $"tbl_{worksheet.Name}_1";
+                // Retrieve the first table
+                ListObject table = sheet.ListObjects[0];
 
-                // Rename the first table using the DisplayName property (supported across versions)
-                worksheet.ListObjects[0].DisplayName = newTableName;
+                // Rename the table to a meaningful identifier using the correct property
+                table.DisplayName = "SalesData";
             }
             else
             {
-                Console.WriteLine("No tables (ListObjects) found in the worksheet.");
+                Console.WriteLine("No tables found in the worksheet.");
             }
 
-            // Save the workbook with the updated table name
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            // Save the modified workbook
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to {outputPath}");
+            }
+            catch (Exception saveEx)
+            {
+                Console.WriteLine($"Error saving workbook: {saveEx.Message}");
+            }
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

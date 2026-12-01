@@ -1,12 +1,12 @@
-// Title: Create a 16‑character cryptographically secure password and display its SHA‑256 hash using C# and .NET
-// Common Searches: C# generate random password with RandomNumberGenerator and compute SHA256 hash | how to hash a generated password using SHA256 in .NET Core | secure password generation example using RNGCryptoServiceProvider in C# | log password hash to console in a C# application | C# create strong password and output its hexadecimal hash
-// Tags: RandomNumberGenerator secure password generation C# | SHA256 hash computation .NET | hexadecimal hash output console C# | cryptographic random password example | C# password hash logging
+// Title: C# code to generate a cryptographically secure random password and compute its SHA256 hash
+// Common Searches: c# generate a cryptographically secure random password with RandomNumberGenerator | how to compute SHA256 hash of a string in .NET | log generated password and its SHA256 hash to console in C# | create a 16‑character strong password programmatically in C#
+// Tags: RandomNumberGenerator password generation C# | SHA256 password hashing .NET | console logging of password hash C# | cryptographically strong password example C#
 
 using System;
 using System.Security.Cryptography;
 using System.Text;
 
-// The sample program generates a 16‑character cryptographically secure password with RandomNumberGenerator, computes its SHA‑256 hash using SHA256.Create, and writes the hexadecimal hash to the console.
+// The sample program creates a 16‑character password using a cryptographically secure random number generator, calculates its SHA256 hash, and writes both the password and the hash to the console.
 class Program
 {
     static void Main()
@@ -17,37 +17,34 @@ class Program
         // Compute SHA256 hash of the password
         string hash = ComputeSha256Hash(password);
 
-        // Log the hash value
-        Console.WriteLine($"Password hash (SHA256): {hash}");
+        // Log the password and its hash
+        Console.WriteLine($"Generated password: {password}");
+        Console.WriteLine($"SHA256 hash: {hash}");
     }
 
-    // Generates a random password of the specified length using a cryptographically secure RNG
     static string GenerateSecurePassword(int length)
     {
-        const string validChars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()-_=+[]{}|;:,.<>?";
-        char[] password = new char[length];
-        byte[] uintBuffer = new byte[4];
-
-        using (RandomNumberGenerator rng = RandomNumberGenerator.Create())
+        const string validChars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890!@#$%^&*()-_=+[]{}|;:,.<>?";
+        var result = new StringBuilder();
+        using (var rng = RandomNumberGenerator.Create())
         {
-            for (int i = 0; i < length; i++)
+            byte[] uintBuffer = new byte[4];
+            while (result.Length < length)
             {
                 rng.GetBytes(uintBuffer);
                 uint num = BitConverter.ToUInt32(uintBuffer, 0);
-                password[i] = validChars[(int)(num % (uint)validChars.Length)];
+                result.Append(validChars[(int)(num % (uint)validChars.Length)]);
             }
         }
-
-        return new string(password);
+        return result.ToString();
     }
 
-    // Computes the SHA256 hash of the input string and returns it as a hex string
     static string ComputeSha256Hash(string rawData)
     {
         using (SHA256 sha256 = SHA256.Create())
         {
             byte[] bytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(rawData));
-            StringBuilder builder = new StringBuilder();
+            var builder = new StringBuilder();
             foreach (byte b in bytes)
                 builder.Append(b.ToString("x2"));
             return builder.ToString();

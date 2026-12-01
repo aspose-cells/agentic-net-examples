@@ -1,61 +1,73 @@
-// Title: How to Configure a Sparkline to Show Empty Cells as Zero Values Using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set sparkline empty points to zero | display blank cells as zero in a line sparkline with Aspose.Cells .NET | SparklineGroup.EmptyPointsDisplay Zero example in C# | show zero for missing data in Excel sparkline using Aspose.Cells | configure sparkline to treat empty cells as zero values in .xlsx with Aspose.Cells
-// Tags: set sparkline empty points to zero | sparkline empty points display property | Aspose.Cells line sparkline configuration | C# sparkline zero values handling | Excel sparkline blank cells zero .NET
+// Title: How to configure a line sparkline to treat empty cells as zeros in Aspose.Cells for .NET (C#) and place it in cell M9
+// Common Searches: Aspose.Cells C# set sparkline empty cells to zero in Excel worksheet | Create line sparkline at M9 that plots blanks as zero using Aspose.Cells | PlotEmptyCellsType.Zero example for sparkline in Aspose.Cells .NET | Add sparkline to a specific cell and display missing values as zero in C# | Aspose.Cells sparkline configuration for handling empty data points
+// Tags: Aspose.Cells line sparkline empty cells zero | C# PlotEmptyCellsType Zero sparkline | Aspose.Cells add sparkline to cell M9 | Excel sparkline blank values handling Aspose.Cells | Aspose.Cells sparkline series color blue
 
 using System;
-using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// Load the workbook, define the data range, add a line sparkline to cell M9, and set SparklineGroup.EmptyPointsDisplay = EmptyPointsDisplay.Zero so that any empty cells in the source range are rendered as zero values, ensuring correct total calculations.
-class SparklineExample
+// The example creates a new workbook, fills alternating cells in row 9, adds a line sparkline sourced from A9:L9 into cell M9, sets PlotEmptyCellsType to Zero so empty cells are displayed as zero, applies a blue series color, and saves the file as SparklineEmptyAsZero.xlsx.
+class Program
 {
     static void Main()
     {
         try
         {
-            // Input and output file paths
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "Data";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Populate row 9 (index 8) with sample data.
+            // Some cells are left empty to demonstrate the "zero for empty" behavior.
+            for (int col = 0; col <= 11; col++) // Columns A (0) to L (11)
             {
-                Console.WriteLine($"Error: Input file '{inputPath}' was not found.");
-                return;
+                if (col % 2 == 0) // Fill every other cell
+                {
+                    sheet.Cells[8, col].PutValue(col + 1); // Example value
+                }
+                // Odd columns remain empty
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-            Worksheet sheet = workbook.Worksheets[0];
+            // Define the source range for the sparkline (A9:L9)
+            string sourceRange = "A9:L9";
 
-            // Define the data range for the sparkline (e.g., cells B2:B10)
-            // Rows and columns are zero‑based (B2 = row 1, column 1)
-            CellArea dataRange = new CellArea
-            {
-                StartRow = 1,
-                StartColumn = 1,
-                EndRow = 9,
-                EndColumn = 1
-            };
+            // Define the location cell for the sparkline (M9)
+            string locationCell = "M9";
 
-            // Add a sparkline group to the worksheet.
-            // The sparkline will be placed in cell M9.
-            // The third argument (false) indicates a horizontal sparkline.
-            int groupIndex = sheet.SparklineGroups.Add(SparklineType.Line, "M9", false, dataRange);
-            SparklineGroup sparklineGroup = sheet.SparklineGroups[groupIndex];
+            // Add a line sparkline group.
+            // The first parameter (0) is the sparkline type code for a line sparkline.
+            int groupIndex = sheet.SparklineGroups.Add(
+                0,                     // Line sparkline type
+                sourceRange,           // Data source range
+                false,                 // No data markers
+                CellArea.CreateCellArea(locationCell, locationCell) // Destination cell area
+            );
 
-            // Optional: customize other sparkline appearance settings
-            // sparklineGroup.LineWeight = 0.5;
-            // sparklineGroup.Color = System.Drawing.Color.Blue;
+            // Retrieve the created sparkline group
+            SparklineGroup sparkGroup = sheet.SparklineGroups[groupIndex];
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
+            // Configure the group to plot empty cells as zero values
+            sparkGroup.PlotEmptyCellsType = PlotEmptyCellsType.Zero;
+
+            // Set a visible color for the sparkline (using CellsColor)
+            CellsColor seriesColor = workbook.CreateCellsColor();
+            seriesColor.Color = Color.Blue;
+            sparkGroup.SeriesColor = seriesColor;
+
+            // Save the workbook
+            string outputPath = "SparklineEmptyAsZero.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
             Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine("The sparkline in cell M9 now displays empty cells as zero.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

@@ -1,6 +1,6 @@
-// Title: C# Aspose.Cells test suite that validates Excel date parsing for multiple CultureInfo locales
-// Common Searches: how to unit test Aspose.Cells date parsing with different CultureInfo settings in C# | load Excel workbook with specific CultureInfo using Aspose.Cells LoadOptions | verify that Aspose.Cells correctly parses localized date strings in XLSX files | C# example for testing date string conversion across en-US, fr-FR, de-DE cultures with Aspose.Cells | Aspose.Cells culture-aware date parsing validation in automated tests
-// Tags: Aspose.Cells LoadOptions CultureInfo date parsing | C# in‑memory workbook date string test | Excel localized date format verification Aspose.Cells | unit testing Excel date handling with multiple locales | culture‑specific date parsing validation Aspose.Cells
+// Title: C# test suite for verifying Aspose.Cells CSV date parsing with various CultureInfo settings
+// Common Searches: how to unit test Aspose.Cells CSV date parsing for en-US and en-GB cultures in C# | load a CSV into Aspose.Cells workbook with a specific CultureInfo and check the DateTime value | C# example of testing culture‑specific date formats using Aspose.Cells LoadOptions | verify that Aspose.Cells respects .NET CultureInfo when reading dates from CSV files | automated test for multicultural date conversion in Aspose.Cells using in‑memory streams
+// Tags: Aspose.Cells CSV culture-specific date parsing | C# unit test for workbook loading with LoadOptions | Validate DateTime conversion in Aspose.Cells worksheets | CultureInfo handling in Aspose.Cells CSV import | In‑memory CSV stream testing with Aspose.Cells
 
 using System;
 using System.Globalization;
@@ -9,83 +9,101 @@ using Aspose.Cells;
 
 namespace AsposeCellsCultureTests
 {
-    // The example creates in‑memory XLSX workbooks containing a date string formatted for each specified CultureInfo, loads each workbook with LoadOptions.CultureInfo set to the same locale, and asserts that Aspose.Cells interprets the cell as a DateTime with the expected date component, enabling automated verification of culture‑aware date parsing.
+    // The example defines a set of culture‑specific test cases, creates an in‑memory CSV containing a date string, loads it into an Aspose.Cells Workbook via LoadOptions, assigns the desired CultureInfo, extracts the cell value, parses it to DateTime, and asserts that the parsed date matches the expected value, outputting pass/fail results for each culture.
     class Program
     {
-        // Helper: creates a workbook with a date string in cell A1 and returns the stream.
-        private static MemoryStream CreateWorkbookWithDateString(string dateString)
+        // Entry point that runs the date‑parsing examples.
+        static void Main()
         {
-            var wb = new Workbook();
-            var ws = wb.Worksheets[0];
-            ws.Cells["A1"].PutValue(dateString); // store as string
+            // Define test cases: culture, CSV date string, expected year, month, day.
+            var testCases = new (string culture, string csvDate, int year, int month, int day)[]
+            {
+                ("en-US", "01/02/2020", 2020, 1, 2), // MM/dd/yyyy => Jan 2, 2020
+                ("en-GB", "01/02/2020", 2020, 2, 1), // dd/MM/yyyy => 1 Feb 2020
+                ("fr-FR", "01/02/2020", 2020, 2, 1), // dd/MM/yyyy => 1 Feb 2020
+                ("de-DE", "01/02/2020", 2020, 2, 1)  // dd/MM/yyyy accepted => 1 Feb 2020
+            };
+
+            foreach (var (culture, csvDate, year, month, day) in testCases)
+            {
+                try
+                {
+                    DateTime expected = new DateTime(year, month, day);
+                    TestDateParsingByCulture(culture, csvDate, expected);
+                    Console.WriteLine($"[PASS] Culture '{culture}' correctly parsed '{csvDate}'.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[FAIL] Culture '{culture}' failed to parse '{csvDate}': {ex.Message}");
+                }
+            }
+        }
+
+        // Creates a CSV stream containing a single cell with the supplied date string.
+        private static MemoryStream CreateCsvWithDateString(string dateString)
+        {
             var stream = new MemoryStream();
-            wb.Save(stream, SaveFormat.Xlsx);
-            stream.Position = 0;
+            using (var writer = new StreamWriter(stream, leaveOpen: true))
+            {
+                writer.Write(dateString);
+                writer.Flush();
+                stream.Position = 0;
+            }
             return stream;
         }
 
-        static void Main()
+        // Verifies that the date parsed from the workbook matches the expected DateTime for a given culture.
+        private static void VerifyDateParsing(string cultureName, string csvDateString, DateTime expectedDate)
         {
-            try
+            // Load CSV data into a workbook.
+            using (MemoryStream csvStream = CreateCsvWithDateString(csvDateString))
             {
-                // Date to be written and later verified.
-                DateTime originalDate = new DateTime(2023, 5, 17, 14, 30, 0);
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Csv);
+                Workbook workbook;
+                try
+                {
+                    workbook = new Workbook(csvStream, loadOptions);
+                }
+                catch (Exception ex)
+                {
+                    throw new InvalidOperationException("Failed to load CSV into workbook.", ex);
+                }
 
-                // Cultures to test.
-                string[] cultureNames = { "en-US", "fr-FR", "de-DE", "ja-JP", "es-ES" };
+                // Apply the culture before reading the cell value.
+                workbook.Settings.CultureInfo = new CultureInfo(cultureName);
 
-                foreach (string cultureName in cultureNames)
+                Cell cell = workbook.Worksheets[0].Cells[0, 0];
+                object cellValue = cell.Value;
+
+                DateTime parsedDate;
+                if (cellValue is DateTime dt)
+                {
+                    parsedDate = dt;
+                }
+                else
                 {
                     try
                     {
-                        CultureInfo culture = new CultureInfo(cultureName);
-
-                        // Format the date according to the current culture (short date pattern).
-                        string dateString = originalDate.ToString(culture);
-
-                        // Create workbook containing the formatted date string.
-                        using (MemoryStream stream = CreateWorkbookWithDateString(dateString))
-                        {
-                            // LoadOptions with the same culture for parsing.
-                            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
-                            {
-                                CultureInfo = culture
-                            };
-
-                            // Load the workbook.
-                            Workbook loadedWb = new Workbook(stream, loadOptions);
-                            Cell loadedCell = loadedWb.Worksheets[0].Cells["A1"];
-
-                            // Verify that Aspose.Cells parsed the string into a DateTime.
-                            if (loadedCell.Type != CellValueType.IsDateTime)
-                            {
-                                Console.WriteLine($"[FAIL] Cell type is not DateTime for culture {cultureName}.");
-                                continue;
-                            }
-
-                            DateTime parsedDate = loadedCell.DateTimeValue;
-
-                            // Compare only the date part (time may be lost depending on format).
-                            if (originalDate.Date != parsedDate.Date)
-                            {
-                                Console.WriteLine($"[FAIL] Parsed date does not match for culture {cultureName}.");
-                            }
-                            else
-                            {
-                                Console.WriteLine($"[PASS] Culture {cultureName}: parsed date matches.");
-                            }
-                        }
+                        parsedDate = DateTime.Parse(cellValue?.ToString() ?? string.Empty, workbook.Settings.CultureInfo);
                     }
                     catch (Exception ex)
                     {
-                        Console.WriteLine($"[ERROR] Exception for culture {cultureName}: {ex.Message}");
+                        throw new FormatException($"Unable to parse cell value '{cellValue}' using culture '{cultureName}'.", ex);
                     }
                 }
+
+                if (parsedDate != expectedDate)
+                {
+                    throw new InvalidOperationException(
+                        $"Culture '{cultureName}' parsed '{csvDateString}' as {parsedDate:d}, expected {expectedDate:d}.");
+                }
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Unexpected error: {ex.Message}");
-            }
+        }
+
+        // Wrapper that prepares expected DateTime and calls verification.
+        private static void TestDateParsingByCulture(string cultureName, string csvDateString, DateTime expected)
+        {
+            VerifyDateParsing(cultureName, csvDateString, expected);
         }
     }
 }

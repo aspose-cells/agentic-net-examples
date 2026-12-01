@@ -1,31 +1,31 @@
-// Title: Load an Excel workbook with ParsingPivotCachedRecords enabled and refresh all pivot tables using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# load workbook with ParsingPivotCachedRecords and refresh pivot tables | how to enable ParsingPivotCachedRecords in LoadOptions and update pivot caches in .NET | refresh all pivot tables after loading an .xlsx file with Aspose.Cells | C# iterate worksheets and call RefreshData on each pivot table using Aspose.Cells | save workbook after refreshing pivot tables with Aspose.Cells LoadOptions
-// Tags: ParsingPivotCachedRecords load option Aspose.Cells | pivot table refresh Aspose.Cells C# | iterate worksheets pivot tables Aspose.Cells | save workbook after pivot refresh Aspose.Cells | load Excel with pivot cache records Aspose.Cells
+// Title: Refresh all pivot tables after loading an Excel workbook with ParsingPivotCachedRecords using Aspose.Cells for .NET
+// Common Searches: c# aspnet cells load workbook with ParsingPivotCachedRecords and refresh pivot tables | how to enable parsing of pivot cached records when opening Excel with Aspose.Cells | programmatically refresh and recalculate all pivot tables after loading workbook in C# | Aspose.Cells LoadOptions ParsingPivotCachedRecords example for pivot table update | iterate worksheets and refresh pivot tables using Aspose.Cells for .NET | update pivot cache records after loading Excel file with Aspose.Cells C#
+// Tags: ParsingPivotCachedRecords load option aspnet cells | refresh pivot tables aspnet cells c# | calculate pivot data aspnet cells | iterate worksheets pivot tables aspnet | update pivot cache after workbook load aspnet | aspnet cells pivot table RefreshData CalculateData
 
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 using System;
 using System.IO;
 
-// The example demonstrates loading an Excel file with LoadOptions.ParsingPivotCachedRecords set to true, iterating through each worksheet to refresh every PivotTable via RefreshData, and then saving the updated workbook.
+// The sample loads an Excel workbook with Aspose.Cells using LoadOptions where ParsingPivotCachedRecords is set to true, then iterates through each worksheet and its pivot tables, calling RefreshData() and CalculateData() to update and recalculate the pivot data, and finally saves the modified workbook.
 class Program
 {
     static void Main()
     {
         try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Verify that the input file exists before loading
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
                 return;
             }
 
             // Configure load options to parse pivot cached records
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+            LoadOptions loadOptions = new LoadOptions
             {
                 ParsingPivotCachedRecords = true
             };
@@ -36,35 +36,23 @@ class Program
             // Refresh all pivot tables in the workbook
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                foreach (PivotTable pivot in sheet.PivotTables)
+                foreach (PivotTable pivotTable in sheet.PivotTables)
                 {
-                    try
-                    {
-                        // Refresh the data source and recalculate the pivot table
-                        pivot.RefreshData();
-                        // In newer versions RefreshData() updates the cache; additional refresh is not required.
-                    }
-                    catch (Exception exPivot)
-                    {
-                        Console.WriteLine($"Failed to refresh pivot table '{pivot.Name}' on sheet '{sheet.Name}': {exPivot.Message}");
-                    }
+                    // Refresh the data source of the pivot table
+                    pivotTable.RefreshData();
+                    // Recalculate the pivot table after refresh
+                    pivotTable.CalculateData();
                 }
             }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the refreshed workbook
+            // Save the workbook after refreshing pivot tables
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Log any unexpected errors
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

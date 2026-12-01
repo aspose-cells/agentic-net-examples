@@ -1,64 +1,61 @@
-// Title: Generate a stacked column chart of quarterly product sales with Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code using Aspose.Cells to create a workbook, populate quarterly sales data, add a ColumnStacked chart, bind category and series ranges, set a chart title, and save the file as an .xlsx workbook. | Demonstrate how to configure NSeries and CategoryData for a stacked column chart that visualizes cumulative sales of multiple products per quarter.
-// Common Searches: how to create a stacked column chart with Aspose.Cells in C# | Aspose.Cells example for cumulative sales chart by quarter | C# code to add ColumnStacked chart to worksheet using Aspose.Cells | binding series data to stacked column chart Aspose.Cells .NET | save workbook with stacked column chart Aspose.Cells
-// Tags: Aspose.Cells ColumnStacked chart creation | C# stacked column chart with Aspose.Cells | Aspose.Cells bind series data range | Aspose.Cells generate .xlsx sales chart | Aspose.Cells set chart title programmatically
+// Title: Generate a stacked column chart for quarterly product sales using Aspose.Cells in C#
+// Common Searches: how to add a ColumnStacked chart to an Excel workbook with Aspose.Cells C# | Aspose.Cells C# example for creating a stacked column chart with multiple series | C# code to plot cumulative sales by quarter using Aspose.Cells chart API | setting category axis labels for a stacked column chart in Aspose.Cells | saving an Excel file with a stacked column chart using Aspose.Cells in .NET
+// Tags: Aspose.Cells create ColumnStacked chart | C# add stacked column series to Excel chart | Aspose.Cells set category axis labels | populate worksheet quarterly sales Aspose.Cells | Aspose.Cells save workbook with chart as XLSX
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
-using System.IO;
 
-// Shows how to build a workbook, fill it with quarterly sales figures, add a ColumnStacked chart, assign category labels and product series, set the chart title, and save the result as StackedColumnChart.xlsx using Aspose.Cells for .NET.
-class Program
+// The example creates a new workbook, fills cells A1:D5 with quarter labels and sales figures for three products, adds a ColumnStacked chart, sets the chart title to "Cumulative Sales by Quarter", defines three series for the products, assigns the quarter labels as the category axis, and saves the workbook as StackedColumnChart.xlsx.
+class StackedColumnChartExample
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook.
             Workbook workbook = new Workbook();
 
-            // Access the first worksheet
+            // Access the first worksheet.
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate sample sales data for quarters
+            // Populate sample data: quarters and sales for three products.
+            // Row 0: headers
             sheet.Cells["A1"].PutValue("Quarter");
             sheet.Cells["B1"].PutValue("Product A");
             sheet.Cells["C1"].PutValue("Product B");
             sheet.Cells["D1"].PutValue("Product C");
 
-            sheet.Cells["A2"].PutValue("Q1");
-            sheet.Cells["A3"].PutValue("Q2");
-            sheet.Cells["A4"].PutValue("Q3");
-            sheet.Cells["A5"].PutValue("Q4");
+            // Rows 2-5: data for Q1–Q4
+            string[] quarters = { "Q1", "Q2", "Q3", "Q4" };
+            double[,] sales = {
+                { 12000, 15000, 13000 },
+                { 14000, 16000, 15000 },
+                { 13000, 17000, 16000 },
+                { 15000, 18000, 17000 }
+            };
 
-            sheet.Cells["B2"].PutValue(12000);
-            sheet.Cells["B3"].PutValue(15000);
-            sheet.Cells["B4"].PutValue(13000);
-            sheet.Cells["B5"].PutValue(17000);
+            for (int i = 0; i < quarters.Length; i++)
+            {
+                // Quarter label
+                sheet.Cells[i + 1, 0].PutValue(quarters[i]);
 
-            sheet.Cells["C2"].PutValue(10000);
-            sheet.Cells["C3"].PutValue(11000);
-            sheet.Cells["C4"].PutValue(9000);
-            sheet.Cells["C5"].PutValue(12000);
+                // Sales values for each product
+                for (int j = 0; j < 3; j++)
+                {
+                    sheet.Cells[i + 1, j + 1].PutValue(sales[i, j]);
+                }
+            }
 
-            sheet.Cells["D2"].PutValue(8000);
-            sheet.Cells["D3"].PutValue(9500);
-            sheet.Cells["D4"].PutValue(10500);
-            sheet.Cells["D5"].PutValue(11500);
-
-            // Add a stacked column chart to the worksheet
-            // Use ChartType.ColumnStacked (the correct enum value for a stacked column chart)
-            int chartIndex = sheet.Charts.Add(ChartType.ColumnStacked, 7, 0, 25, 10);
+            // Add a stacked column chart to the worksheet.
+            // Note: In Aspose.Cells the enum member is ColumnStacked (not StackedColumn).
+            int chartIndex = sheet.Charts.Add(ChartType.ColumnStacked, 5, 0, 25, 10);
             Chart chart = sheet.Charts[chartIndex];
 
-            // Set chart title
+            // Set chart title.
             chart.Title.Text = "Cumulative Sales by Quarter";
 
-            // Define category (X) axis labels (quarters)
-            chart.NSeries.CategoryData = "A2:A5";
-
-            // Add series for each product
+            // Add series for each product.
             chart.NSeries.Add("B2:B5", true);
             chart.NSeries[0].Name = "Product A";
 
@@ -68,14 +65,15 @@ class Program
             chart.NSeries.Add("D2:D5", true);
             chart.NSeries[2].Name = "Product C";
 
-            // Save the workbook with the chart
-            string outputPath = Path.Combine(Environment.CurrentDirectory, "StackedColumnChart.xlsx");
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            // Set category (X) axis labels to quarters.
+            chart.NSeries.CategoryData = "A2:A5";
+
+            // Save the workbook to a file.
+            workbook.Save("StackedColumnChart.xlsx");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

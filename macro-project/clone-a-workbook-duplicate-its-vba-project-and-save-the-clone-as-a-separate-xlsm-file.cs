@@ -1,55 +1,47 @@
-// Title: Clone an XLSM workbook and preserve its VBA macros using Aspose.Cells for .NET (C#)
-// Common Searches: c# copy an XLSM workbook with macros using Aspose.Cells | how to duplicate a macro-enabled Excel file and keep the VBA project in .NET | Aspose.Cells Workbook.Copy preserving VBA project example | save cloned workbook as XLSM with macros in C# | clone Excel file with VBA using Aspose.Cells library
-// Tags: Workbook.Copy method preserving VBA project | clone macro-enabled Excel workbook using Aspose.Cells | save cloned workbook as XLSM format with macros | duplicate VBA project between workbooks in .NET | Aspose.Cells copy workbook with macros example
+// Title: Clone an XLSM workbook with its VBA macros and save as a new file using Aspose.Cells for .NET
+// Common Searches: how to duplicate an XLSM workbook with macros using Aspose.Cells C# | Aspose.Cells clone workbook preserving VBA project example | save cloned workbook to memory stream then to file Aspose.Cells | copy Excel macro-enabled workbook programmatically in .NET | C# code to clone macro-enabled workbook with Aspose.Cells
+// Tags: clone workbook with VBA macros Aspose.Cells | save workbook to memory stream C# | duplicate macro-enabled Excel file using Aspose.Cells | load and save XLSM with VBA project Aspose.Cells | programmatic Excel workbook cloning .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The example loads a macro‑enabled XLSM workbook, clones it by saving to a MemoryStream and reloading, and then saves the cloned workbook—including its VBA project—as a separate XLSM file, with error handling for missing files.
+class Program
 {
-    // The code loads a macro‑enabled XLSM workbook, creates an empty workbook, copies all worksheets, styles, and the VBA project using Workbook.Copy, and then saves the cloned workbook as a separate XLSM file, ensuring the macros are retained.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        const string sourcePath = "source.xlsm";
+        const string outputPath = "cloned_workbook.xlsm";
+
+        // Verify source file exists to avoid FileNotFoundException
+        if (!File.Exists(sourcePath))
         {
-            string sourcePath = "source.xlsm";
-            string destPath = "cloned_copy.xlsm";
+            Console.WriteLine($"Source file not found: {sourcePath}");
+            return;
+        }
 
-            try
+        try
+        {
+            // Load the original XLSM workbook
+            Workbook sourceWorkbook = new Workbook(sourcePath);
+
+            // Clone the workbook by saving to a memory stream and reloading
+            Workbook clonedWorkbook;
+            using (MemoryStream ms = new MemoryStream())
             {
-                // Verify source file exists
-                if (!File.Exists(sourcePath))
-                {
-                    Console.WriteLine($"Source file not found: {sourcePath}");
-                    return;
-                }
-
-                // Load the original XLSM workbook
-                Workbook sourceWorkbook = new Workbook(sourcePath);
-
-                // Create an empty workbook to hold the clone
-                Workbook clonedWorkbook = new Workbook();
-
-                // Copy all worksheets, styles, etc. from source to clone
-                sourceWorkbook.Copy(clonedWorkbook);
-
-                // NOTE: Aspose.Cells copies the VBA project automatically when saving as XLSM.
-                // If explicit VBA copying is required, use the VbaProject.CopyTo method.
-                // The following block is omitted to avoid compile‑time issues:
-                // if (sourceWorkbook.VbaProject != null && clonedWorkbook.VbaProject != null)
-                // {
-                //     sourceWorkbook.VbaProject.CopyTo(clonedWorkbook.VbaProject);
-                // }
-
-                // Save the cloned workbook as a separate XLSM file
-                clonedWorkbook.Save(destPath, SaveFormat.Xlsm);
-                Console.WriteLine($"Cloned workbook saved to: {destPath}");
+                sourceWorkbook.Save(ms, SaveFormat.Xlsm);
+                ms.Position = 0;
+                clonedWorkbook = new Workbook(ms);
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+
+            // Save the cloned workbook as a separate XLSM file
+            clonedWorkbook.Save(outputPath, SaveFormat.Xlsm);
+            Console.WriteLine($"Cloned workbook saved to: {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

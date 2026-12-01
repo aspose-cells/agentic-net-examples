@@ -1,84 +1,82 @@
-// Title: Read polynomial trendline equation from a scatter chart in an XLSX file using Aspose.Cells for .NET and show it in a message box
-// AI Prompts: Write C# code with Aspose.Cells that opens a given XLSX workbook, finds scatter charts, and extracts the polynomial trendline formula from each series. | Update the example to present the extracted polynomial trendline equation in a Windows Forms message box instead of outputting to the console. | Add comprehensive error handling that uses reflection to access the Trendlines collection for older Aspose.Cells versions and gracefully handles missing formulas.
-// Common Searches: Aspose.Cells C# get polynomial trendline formula from scatter chart in Excel workbook | how to read trendline equation from Excel chart using Aspose.Cells .NET | display Excel chart trendline equation in a message box C# Aspose.Cells | extract scatter chart polynomial trendline in .xlsx with Aspose.Cells | C# Aspose.Cells retrieve chart series trendline formula via reflection
-// Tags: Aspose.Cells extract polynomial trendline from scatter chart | C# read trendline formula XLSX Aspose.Cells | display trendline equation message box .NET | reflection access Trendlines collection Aspose.Cells | scatter chart series trendline extraction C#
+// Title: How to read a polynomial trendline equation from a scatter chart in an XLSX workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# read polynomial trendline equation from scatter chart in XLSX | Get chart trendline formula with Aspose.Cells .NET API | Retrieve polynomial trendline data from Excel scatter plot using C# | Access Trendlines collection of a chart series in Aspose.Cells | Display polynomial trendline equation from Excel workbook using Aspose.Cells
+// Tags: scatter chart polynomial trendline extraction Aspose.Cells | retrieve trendline formula from XLSX using .NET | Aspose.Cells chart series trendline API | reflection access Trendlines property C# | display polynomial equation from Excel chart
 
 using System;
-using System.Collections;
 using System.IO;
+using System.Collections;
 using Aspose.Cells;
-using Aspose.Cells.Charts;   // Required for chart related classes
+using Aspose.Cells.Charts;
 
-// The example loads an XLSX workbook with Aspose.Cells, scans each worksheet for scatter charts, iterates through series, uses reflection to obtain the Trendlines collection, extracts the polynomial trendline formula (or a fallback notice), and displays the equation in a Windows message box while handling missing files and version‑compatibility issues.
+// The example loads an existing XLSX file with Aspose.Cells, locates scatter charts on the first worksheet, iterates each series' Trendlines collection (using reflection for version safety), identifies polynomial trendlines, ensures the equation is set to display, extracts the formula string, and writes the polynomial equation to the console.
 class Program
 {
-    [STAThread]
     static void Main()
     {
         try
         {
             const string inputPath = "input.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Verify that the input workbook exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
                 return;
             }
 
-            // Load the workbook from the specified file
+            // Load the existing XLSX workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Get the first worksheet (adjust index if needed)
+            // Assume the first worksheet contains the chart
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Iterate through all charts on the worksheet
+            // Iterate through all charts in the worksheet
             foreach (Chart chart in sheet.Charts)
             {
-                // Identify scatter chart types (covers all scatter sub‑types)
+                // Process only scatter charts (basic scatter type)
                 if (chart.Type == ChartType.Scatter)
                 {
-                    // Iterate over each series in the chart
-                    foreach (Series series in chart.NSeries)
+                    // Iterate through each series in the scatter chart
+                    foreach (var series in chart.NSeries)
                     {
-                        // Use reflection to obtain the Trendlines collection (may not exist in older versions)
-                        var trendlinesProp = series.GetType().GetProperty("Trendlines");
-                        if (trendlinesProp == null) continue;
-
-                        var trendlinesObj = trendlinesProp.GetValue(series) as IEnumerable;
-                        if (trendlinesObj == null) continue;
-
-                        foreach (object tlObj in trendlinesObj)
+                        try
                         {
-                            if (tlObj is not Trendline trendline) continue;
+                            // Use reflection to obtain the Trendlines collection (covers versions where the property may be missing)
+                            var trendlinesProp = series.GetType().GetProperty("Trendlines");
+                            if (trendlinesProp == null) continue;
 
-                            // Process only polynomial trendlines
-                            if (trendline.Type == TrendlineType.Polynomial)
+                            var trendlinesObj = trendlinesProp.GetValue(series);
+                            if (trendlinesObj is not IEnumerable trendlinesEnum) continue;
+
+                            // Iterate through each trendline
+                            foreach (var tlObj in trendlinesEnum)
                             {
-                                string equation = string.Empty;
+                                if (tlObj is not Trendline trendline) continue;
 
-                                // Attempt to retrieve the equation via the 'Formula' property if it exists
-                                try
+                                // Look for a polynomial trendline
+                                if (trendline.Type == TrendlineType.Polynomial)
                                 {
+                                    // Ensure the equation is set to be displayed (optional)
+                                    trendline.DisplayEquation = true;
+
+                                    // Retrieve the equation string via reflection (Formula may not exist in older versions)
+                                    string equation = "N/A";
                                     var formulaProp = trendline.GetType().GetProperty("Formula");
                                     if (formulaProp != null)
                                     {
-                                        equation = formulaProp.GetValue(trendline) as string;
+                                        var value = formulaProp.GetValue(trendline);
+                                        if (value != null)
+                                            equation = value.ToString();
                                     }
-                                }
-                                catch
-                                {
-                                    // Ignore reflection errors; equation will remain empty
-                                }
 
-                                // Fallback message if equation is not available
-                                if (string.IsNullOrEmpty(equation))
-                                {
-                                    equation = "(equation not available)";
+                                    // Output the equation to the console
+                                    Console.WriteLine("Polynomial Trendline Equation: " + equation);
                                 }
-
-                                Console.WriteLine($"Polynomial Trendline Equation: {equation}");
                             }
+                        }
+                        catch (Exception exSeries)
+                        {
+                            Console.WriteLine($"Error processing series: {exSeries.Message}");
                         }
                     }
                 }
@@ -86,8 +84,8 @@ class Program
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Catch any unexpected errors and display a friendly message
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

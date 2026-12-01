@@ -1,72 +1,79 @@
-// Title: How to update a linked cell range and refresh a picture shape in an Excel workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that changes the values of cells A1:B2 in a worksheet and then refreshes the picture shape named "Picture 1" with Aspose.Cells, including fallback handling if the Update method is unavailable. | Demonstrate how to invoke Picture.Update dynamically on a shape after modifying its linked cells, with error handling for older Aspose.Cells versions.
-// Common Searches: Aspose.Cells C# refresh picture shape after editing linked cells | programmatically update a picture linked to a cell range in an Excel file using Aspose.Cells | dynamic call to Picture.Update when method is missing in Aspose.Cells .NET
-// Tags: refresh picture shape Aspose.Cells C# | update linked cell range Aspose.Cells | dynamic Picture.Update invocation | handle missing Picture.Update Aspose.Cells | modify cells and refresh picture Excel .NET
+// Title: How to link an Excel picture shape to a cell range and refresh it with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# link picture to cell range A1:B2 | refresh linked picture shape after updating cells using Aspose.Cells | set IsLinkedToCell and LinkedCell properties for a picture in Aspose.Cells | dynamic binding picture properties when Aspose.Cells version lacks linking API | programmatically update picture linked to a range with Aspose.Cells .NET
+// Tags: picture linked cell range Aspose.Cells .NET | refresh picture shape Aspose.Cells C# | IsLinkedToCell API Aspose.Cells | dynamic picture binding Aspose.Cells | populate range and update picture Aspose.Cells
 
-using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using System;
+using System.IO;
 
-namespace AsposeCellsExample
+// The example loads or creates an Excel workbook, accesses the first worksheet and its first picture, and uses dynamic binding to enable linking, assign the range "A1:B2" to the picture, and call Refresh. It then fills the specified cells with sample data, saves the workbook, and gracefully handles scenarios where the linking properties are unavailable in older Aspose.Cells versions.
+class UpdateLinkedPicture
 {
-    // Loads an existing workbook, updates cells A1‑B2, retrieves the shape named "Picture 1", attempts to refresh the picture by calling Picture.Update via dynamic invocation (with fallback for older versions), and saves the workbook to a new file.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
+            const string inputPath = "Input.xlsx";
+            const string outputPath = "Output.xlsx";
+
+            // Load an existing workbook if it exists; otherwise create a new one.
+            Workbook workbook;
+            if (File.Exists(inputPath))
+            {
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                Console.WriteLine($"Input file \"{inputPath}\" not found. A new workbook will be created.");
+                workbook = new Workbook();
+            }
+
+            // Access the first worksheet.
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Ensure there is at least one picture in the worksheet.
+            if (sheet.Pictures.Count == 0)
+            {
+                Console.WriteLine("No pictures found in the worksheet. Operation aborted.");
+                return;
+            }
+
+            // Retrieve the first picture.
+            Picture picture = sheet.Pictures[0];
+
+            // Attempt to link the picture to a cell range using dynamic binding.
+            // This works with newer Aspose.Cells versions that expose IsLinkedToCell, LinkedCell and Refresh.
+            // If the members are unavailable, the exception is caught and the program continues.
             try
             {
-                const string inputPath = "input.xlsx";
-                const string outputPath = "output.xlsx";
-
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Access the first worksheet (adjust index or name as needed)
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Update the cell range that is linked to the picture
-                sheet.Cells["A1"].PutValue("Updated Value 1");
-                sheet.Cells["A2"].PutValue("Updated Value 2");
-                sheet.Cells["B1"].PutValue("Updated Value 3");
-                sheet.Cells["B2"].PutValue("Updated Value 4");
-
-                // Retrieve the picture shape that is linked to the above range
-                Shape shape = sheet.Shapes["Picture 1"];
-                if (shape is Picture picture)
-                {
-                    // Attempt to refresh the picture; use dynamic to avoid compile‑time dependency on Update()
-                    try
-                    {
-                        ((dynamic)picture).Update();
-                    }
-                    catch (Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
-                    {
-                        // Update method not available in this version of Aspose.Cells; ignore
-                    }
-                }
-                else
-                {
-                    Console.WriteLine("The specified shape is not a picture or does not exist.");
-                }
-
-                // Save the workbook with the refreshed picture (if possible)
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+                dynamic dynPic = picture;
+                dynPic.IsLinkedToCell = true;
+                dynPic.LinkedCell = "A1:B2";
+                dynPic.Refresh();
+                Console.WriteLine("Picture linked to range A1:B2 and refreshed.");
             }
-            catch (Exception ex)
+            catch (Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
             {
-                // Handle any unexpected errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("Linking properties are not available in the current Aspose.Cells version. Skipping linking.");
             }
+
+            // Fill the linked (or target) range with sample data.
+            for (int row = 0; row < 2; row++)          // rows 0‑1 (A and B)
+            {
+                for (int col = 0; col < 2; col++)      // columns 0‑1 (1 and 2)
+                {
+                    sheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                }
+            }
+
+            // Save the workbook.
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

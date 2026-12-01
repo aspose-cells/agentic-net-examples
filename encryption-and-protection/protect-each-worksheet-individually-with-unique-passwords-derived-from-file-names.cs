@@ -1,64 +1,60 @@
-// Title: Protect each worksheet with a unique password based on the workbook file name using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells protect individual worksheets with different passwords | How to generate worksheet passwords from Excel file name using Aspose.Cells | Apply ProtectionType.All to each sheet and save the protected workbook in .NET | Set per‑sheet password in Aspose.Cells based on sheet name and file name | Save a protected Excel workbook to a new file with Aspose.Cells C# example
-// Tags: Aspose.Cells worksheet.Protect dynamic password | generate per‑sheet password from workbook filename C# | protect Excel worksheets individually Aspose.Cells | save protected workbook to new file .NET | ProtectionType.All usage Aspose.Cells
+// Title: How to protect each worksheet with a unique password derived from the workbook filename using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells protect each worksheet with a different password derived from file name | set individual sheet passwords in an Excel file using Aspose.Cells .NET | apply full protection to all worksheets with unique passwords in Aspose.Cells | generate worksheet password from workbook name Aspose.Cells C# example
+// Tags: Aspose.Cells worksheet protection per sheet | C# generate unique sheet passwords from filename | Aspose.Cells Protect method with ProtectionType.All | Excel workbook password derivation using file name | save protected workbook Aspose.Cells .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace WorksheetProtectionExample
+namespace WorksheetProtectionDemo
 {
-    // The example loads an existing Excel workbook, derives a base password from the file name, creates a unique password for each worksheet by appending the sheet name, protects each sheet with ProtectionType.All, and saves the protected workbook to a new file, creating the output directory if necessary and handling errors.
-    class Program
+    // The example loads an existing Excel workbook, uses the file name (without extension) as a base password, creates a distinct password for each worksheet by appending the sheet name, applies full protection to every sheet via the Protect method with ProtectionType.All, and saves the protected workbook to a new file while handling missing files and directory creation.
+    class WorksheetProtection
     {
-        static void Main(string[] args)
+        static void Main()
         {
-            // Input and output file paths
-            string inputFile = @"C:\Data\SampleWorkbook.xlsx";
-            string outputFile = @"C:\Data\SampleWorkbook_Protected.xlsx";
-
-            // Verify that the input file exists
-            if (!File.Exists(inputFile))
-            {
-                Console.WriteLine($"Input file not found: {inputFile}");
-                return;
-            }
-
             try
             {
+                // Path to the source workbook
+                string inputPath = @"C:\Data\SampleWorkbook.xlsx";
+
+                // Path where the protected workbook will be saved
+                string outputPath = @"C:\Data\SampleWorkbook_Protected.xlsx";
+
+                // Verify input file exists
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
+
                 // Load the workbook
-                Workbook workbook = new Workbook(inputFile);
+                Workbook workbook = new Workbook(inputPath);
 
                 // Derive a base password from the file name (without extension)
-                string basePassword = Path.GetFileNameWithoutExtension(inputFile);
+                string basePassword = Path.GetFileNameWithoutExtension(inputPath);
 
                 // Protect each worksheet with a unique password
                 foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    try
-                    {
-                        // Create a unique password for the worksheet (BaseFileName_SheetName)
-                        string sheetPassword = $"{basePassword}_{sheet.Name}";
+                    // Create a unique password per sheet (e.g., "SampleWorkbook_Sheet1")
+                    string sheetPassword = $"{basePassword}_{sheet.Name}";
 
-                        // Protect the worksheet; oldPassword is null because the sheet is not previously protected
-                        sheet.Protect(ProtectionType.All, sheetPassword, null);
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Failed to protect sheet '{sheet.Name}': {ex.Message}");
-                    }
+                    // Apply protection using the derived password.
+                    // The third parameter (oldPassword) is not required for new protection, so pass empty string.
+                    sheet.Protect(ProtectionType.All, sheetPassword, string.Empty);
                 }
 
                 // Ensure the output directory exists
-                string? outputDir = Path.GetDirectoryName(outputFile);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir!))
+                string? outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 {
-                    Directory.CreateDirectory(outputDir!);
+                    Directory.CreateDirectory(outputDir);
                 }
 
                 // Save the protected workbook
-                workbook.Save(outputFile);
-                Console.WriteLine($"Workbook saved successfully to: {outputFile}");
+                workbook.Save(outputPath);
+                Console.WriteLine($"Protected workbook saved to: {outputPath}");
             }
             catch (Exception ex)
             {

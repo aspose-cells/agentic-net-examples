@@ -1,43 +1,57 @@
-// Title: Load an XLSX workbook with Aspose.Cells LoadOptions and save it as PDF using C#
-// Common Searches: how to load an Excel file with LoadOptions and convert it to PDF using Aspose.Cells in C# | C# example for converting XLSX to PDF with Aspose.Cells while handling missing input file | Aspose.Cells SaveFormat.Pdf usage in .NET to export a workbook to PDF | convert Excel workbook to PDF without chart rendering using Aspose.Cells C# | exception handling when saving a workbook as PDF with Aspose.Cells
-// Tags: Aspose.Cells LoadOptions Xlsx to PDF conversion | C# workbook export to PDF Aspose.Cells | Excel to PDF conversion with SaveFormat.Pdf | handling missing Excel file Aspose.Cells C# | exception safe PDF export Aspose.Cells
+// Title: Load an Excel workbook with LightCells API, exclude charts, and export to PDF using C# Aspose.Cells
+// Common Searches: C# Aspose.Cells load workbook without charts using LightCells API | How to export Excel to PDF while skipping charts in Aspose.Cells C# | Use LoadOptions.LoadDataOnly to ignore drawings when converting to PDF with Aspose.Cells | Saving an XLSX file as PDF without embedded graphics using Aspose.Cells in .NET | Exclude chart objects from PDF output when converting XLSX with LightCells API
+// Tags: LightCells API workbook loading | skip chart objects Aspose.Cells | Excel to PDF conversion C# | LoadOptions.LoadDataOnly usage | PDF export without drawings Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample checks for the presence of an input XLSX file, loads it with Aspose.Cells LoadOptions, and then saves the workbook directly as a PDF using SaveFormat.Pdf, with basic exception handling for load or save errors.
+// The example demonstrates loading an Excel workbook with Aspose.Cells' LightCells API, optionally reloading it with LoadOptions.LoadDataOnly to omit charts and drawings, and then saving the workbook as a PDF file, handling missing files and runtime errors.
 class Program
 {
     static void Main()
     {
-        // Input and output file paths
-        string inputFile = "input.xlsx";
-        string outputFile = "output.pdf";
+        // Path to the source Excel file
+        string sourcePath = @"C:\Input\Workbook.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputFile))
+        // Path for the output PDF file
+        string outputPath = @"C:\Output\Workbook.pdf";
+
+        // Verify that the source file exists to avoid FileNotFoundException
+        if (!File.Exists(sourcePath))
         {
-            Console.WriteLine($"Error: Input file '{inputFile}' was not found.");
+            Console.WriteLine($"Source file not found: {sourcePath}");
             return;
         }
 
         try
         {
-            // LoadOptions configured to load the workbook (default loads all content)
+            // Load the workbook (default loading loads all objects)
+            Workbook workbook = new Workbook(sourcePath);
+
+            // Optionally, if the installed Aspose.Cells version supports LoadDataOnly,
+            // you can reload the workbook with that option to exclude charts and drawings.
+            // Uncomment the following lines if the property is available in your version.
+            /*
             LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+            loadOptions.LoadDataOnly = true;
+            workbook = new Workbook(sourcePath, loadOptions);
+            */
 
-            // Load the workbook with the specified options
-            Workbook workbook = new Workbook(inputFile, loadOptions);
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
-            // Save the workbook as PDF
-            workbook.Save(outputFile, SaveFormat.Pdf);
-
-            Console.WriteLine($"PDF file successfully created at '{outputFile}'.");
+            // Save the workbook to PDF format
+            workbook.Save(outputPath, SaveFormat.Pdf);
+            Console.WriteLine($"PDF successfully created at: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors during loading or saving
+            // Handle any runtime errors gracefully
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

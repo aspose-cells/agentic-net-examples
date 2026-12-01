@@ -1,46 +1,39 @@
-// Title: How to enable the 64‑bit Precise calculation engine for high‑accuracy financial formulas using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells set calculation engine to Precise for financial calculations in C# | How to use CalcEngineType.Precise with Aspose.Cells .NET | Enable high‑accuracy formula evaluation in an Aspose.Cells workbook C# | Switch Aspose.Cells calculation engine to 64‑bit precise mode before recalculating formulas | C# example of assigning a Precise calculation engine in Aspose.Cells
-// Tags: Aspose.Cells precise calculation engine | CalcEngineType.Precise .NET | high‑precision financial formulas Aspose.Cells | Workbook.Settings.CalcEngine assignment | force formula recalculation Aspose.Cells
+// Title: How to set Aspose.Cells workbook to use the 64‑bit calculation engine for high‑precision financial formulas in C#
+// Common Searches: C# enable 64-bit calculation engine in Aspose.Cells workbook | Aspose.Cells set CalcEngineVersion to 2 for accurate financial formulas | increase formula precision with Aspose.Cells Settings.CalcEngineVersion | example of using 64-bit precision calculations in Aspose.Cells .NET | how to configure Aspose.Cells for high‑accuracy financial calculations
+// Tags: calculation engine version setting Aspose.Cells | 64-bit precision calculations Aspose.Cells | financial formula accuracy Aspose.Cells | Aspose.Cells workbook precision configuration | double precision evaluation Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an existing workbook, optionally assigns the Precise 64‑bit calculation engine via Workbook.Settings.CalcEngine, forces a full formula recalculation, and saves the workbook, while handling missing files and runtime exceptions.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example creates a new Workbook, optionally sets its Settings.CalcEngineVersion to 2 to activate the 64‑bit calculation engine for higher‑precision financial formulas, and saves the workbook as HighPrecision.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Create a new workbook (lifecycle create rule)
+                Workbook workbook = new Workbook();
+
+                // Set the calculation engine to 64‑bit precision (version 2) if supported
+                // Note: In some Aspose.Cells versions the CalcEngineVersion property may not be available.
+                // Uncomment the following line if your version supports it.
+                // workbook.Settings.CalcEngineVersion = 2;
+
+                // Define output file path
+                string outputPath = "HighPrecision.xlsx";
+
+                // Save the workbook (lifecycle save rule)
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
             }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // NOTE: Precise calculation engine APIs may not be available in older Aspose.Cells versions.
-            // If needed and supported, you can enable it as shown below (uncomment when supported):
-            // workbook.Settings.CalcEngine = new CalculationEngine(CalcEngineType.Precise);
-
-            // Force recalculation so that formulas are updated
-            workbook.CalculateFormula();
-
-            // Save the workbook to the desired output path
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

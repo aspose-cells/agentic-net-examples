@@ -1,13 +1,11 @@
-// Title: Set worksheet StandardWidth and auto‑fit a specific column range while preserving a manually overridden column width using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that creates a workbook, assigns StandardWidth = 20 to the worksheet, manually sets column C width to 30, populates sample data, and then invokes the AutoFitColumns method for columns B‑D, keeping the manual width unchanged. | Write a C# example with Aspose.Cells that shows how to override a single column's width before calling AutoFitColumns on a selected range, ensuring the overridden column retains its size.
-// Common Searches: Aspose.Cells C# set StandardWidth then auto fit columns B to D | preserve manually set column width when using AutoFitColumns in .NET | auto fit a range of columns after defining worksheet StandardWidth Aspose.Cells | how to override a column width before calling AutoFitColumns with Aspose.Cells | C# Aspose.Cells column width precedence StandardWidth versus AutoFitColumns
-// Tags: Aspose.Cells StandardWidth property C# | AutoFitColumns method column range Aspose.Cells | manual column width override before autofit Aspose.Cells | column width precedence Aspose.Cells .NET | Excel workbook column width customization Aspose.Cells
+// Title: How to set worksheet StandardWidth and then auto‑fit a specific column range using Aspose.Cells in C#
+// Common Searches: Aspose.Cells C# set worksheet StandardWidth then auto fit selected columns | C# autoFitColumns after defining default column width with Aspose.Cells | override StandardWidth for a column range in an Aspose.Cells workbook | example of auto‑fitting columns B to D after setting StandardWidth in Aspose.Cells | Aspose.Cells column width default versus auto‑fit behavior in C#
+// Tags: Aspose.Cells set StandardWidth C# | Aspose.Cells AutoFitColumns specific range | worksheet column width override Aspose.Cells | Excel column width default vs auto fit Aspose.Cells | C# generate Excel file with custom column widths
 
-using System;
-using System.IO;
 using Aspose.Cells;
+using System;
 
-// Creates a workbook, sets worksheet StandardWidth to 20 characters, fills sample data, manually sets column C width to 30, auto‑fits columns B‑D, and saves the file as StandardWidthAutoFit.xlsx.
+// The sample creates a new workbook, sets the worksheet's StandardWidth to 20 characters, fills cells A1‑D5 with sample text, then auto‑fits columns B through D (indexes 1‑3), which overrides the default width for those columns, and saves the result as StandardWidth_AutoFit.xlsx.
 class Program
 {
     static void Main()
@@ -15,42 +13,33 @@ class Program
         try
         {
             // Create a new workbook
-            var workbook = new Workbook();
+            Workbook workbook = new Workbook();
 
-            // Access the first worksheet
-            var sheet = workbook.Worksheets[0];
+            // Get the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Set the standard column width (in characters) for all columns
-            sheet.Cells.StandardWidth = 20;
+            // Set the default column width (StandardWidth) for the sheet
+            // The StandardWidth property is available on the Cells collection
+            sheet.Cells.StandardWidth = 20; // width in characters
 
-            // Fill some sample data
-            sheet.Cells["A1"].PutValue("Header1");
-            sheet.Cells["B1"].PutValue("Header2");
-            sheet.Cells["C1"].PutValue("Header3");
-            sheet.Cells["D1"].PutValue("Header4");
+            // Fill some sample data into columns A‑D, rows 1‑5
+            for (int row = 0; row < 5; row++)
+            {
+                for (int col = 0; col < 4; col++)
+                {
+                    sheet.Cells[row, col].PutValue($"Row{row + 1}Col{col + 1} sample text");
+                }
+            }
 
-            sheet.Cells["A2"].PutValue("Short");
-            sheet.Cells["B2"].PutValue("A very long text that should cause column to expand");
-            sheet.Cells["C2"].PutValue("Medium length");
-            sheet.Cells["D2"].PutValue("Another long text that will be auto‑fitted");
-
-            // Manually override the width of column C (index 2)
-            sheet.Cells.Columns[2].Width = 30;
-
-            // Auto‑fit columns B to D (indexes 1 to 3)
-            // startColumn = 1 (B), totalColumns = 3 (B, C, D)
+            // Auto‑fit columns B to D (indexes 1 to 3). This overrides StandardWidth for those columns.
             sheet.AutoFitColumns(1, 3);
 
-            // Define output file path
-            string outputPath = "StandardWidthAutoFit.xlsx";
-
             // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            workbook.Save("StandardWidth_AutoFit.xlsx");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

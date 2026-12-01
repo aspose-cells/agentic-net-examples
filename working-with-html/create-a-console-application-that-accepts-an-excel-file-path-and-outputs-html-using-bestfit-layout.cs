@@ -1,54 +1,88 @@
-// Title: Build a C# console utility that converts an Excel workbook to HTML with Aspose.Cells using a best‑fit layout
-// AI Prompts: Create a C# console application that accepts an Excel file path as a command‑line argument, loads the workbook with Aspose.Cells, and saves it as an HTML file using Aspose.Cells HTML export settings with the best‑fit layout enabled. | Add validation to ensure the argument is provided and the file exists, and wrap the conversion logic in a try‑catch block that outputs clear error messages. | Generate the output file name by replacing the source extension with .html, write the full path to the console, and ensure all worksheets are included in the HTML output.
-// Common Searches: c# how to use Aspose.Cells to convert an Excel workbook to a single HTML file from the command line | example of exporting all worksheets to HTML with best‑fit layout in a .NET console program | command‑line tool for converting .xlsx to .html using Aspose.Cells HtmlSaveOptions
-// Tags: aspocells html export settings optimal layout | c# command line excel to html conversion | export all worksheets to html aspocells | derive html filename from excel path c# | aspocells save workbook as html
+// Title: Convert an Excel workbook to a single HTML file with auto‑fit columns and rows using Aspose.Cells in a C# console application
+// Common Searches: C# console program to export Excel to HTML with auto‑fit column widths using Aspose.Cells | How to generate a single HTML file from an Excel workbook preserving grid lines and embedding images as Base64 in .NET | Aspose.Cells HtmlSaveOptions settings for best‑fit layout and presentation‑friendly output | Command‑line tool for converting .xlsx to .html with auto‑fitted rows and columns | Saving all worksheets to one HTML file with Aspose.Cells while embedding images
+// Tags: auto-fit columns rows Aspose.Cells HTML conversion | embed images as Base64 Aspose.Cells HtmlSaveOptions | preserve grid lines Excel to HTML C# | presentation-preference layout Aspose.Cells | console app Excel to HTML conversion
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// A C# console program that reads an Excel file path supplied via the command line, loads the workbook with Aspose.Cells, configures HTML export options to include all worksheets and apply a best‑fit layout, then saves the result as an .html file sharing the original name, while providing robust argument validation and error handling.
-class Program
+namespace ExcelToHtmlBestFit
 {
-    static void Main(string[] args)
+    // A C# console application that takes an Excel file path, validates it, loads the workbook with Aspose.Cells, auto‑fits all columns and rows in each worksheet, configures HtmlSaveOptions to export every sheet, keep grid lines, embed images as Base64, and enable a presentation‑friendly layout, then saves the result as a single HTML file (defaulting to the same folder) and reports success or errors.
+    class Program
     {
-        // Verify that a file path was provided.
-        if (args.Length == 0)
+        static void Main(string[] args)
         {
-            Console.WriteLine("Usage: Program <excel-file-path>");
-            return;
-        }
+            // Validate arguments
+            if (args.Length == 0)
+            {
+                Console.WriteLine("Usage: ExcelToHtmlBestFit <input_excel_path> [output_html_path]");
+                return;
+            }
 
-        string excelPath = args[0];
+            string inputPath = args[0];
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-        // Ensure the input Excel file exists.
-        if (!File.Exists(excelPath))
-        {
-            Console.WriteLine($"Error: File not found – {excelPath}");
-            return;
-        }
+            // Determine output path
+            string outputPath;
+            if (args.Length >= 2 && !string.IsNullOrWhiteSpace(args[1]))
+            {
+                outputPath = args[1];
+            }
+            else
+            {
+                string directory = Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory();
+                string fileNameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
+                outputPath = Path.Combine(directory, fileNameWithoutExt + ".html");
+            }
 
-        try
-        {
-            // Load the Excel workbook from the specified path.
-            Workbook workbook = new Workbook(excelPath);
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-            // Configure HTML save options.
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-            // Export all worksheets.
-            htmlOptions.ExportActiveWorksheetOnly = false;
+                // Apply best‑fit layout to every worksheet
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Auto‑fit all columns in the used range
+                    sheet.AutoFitColumns();
 
-            // Determine the output HTML file name (same name, .html extension).
-            string htmlPath = Path.ChangeExtension(excelPath, ".html");
+                    // Auto‑fit all rows in the used range
+                    sheet.AutoFitRows();
+                }
 
-            // Save the workbook as HTML using the configured options.
-            workbook.Save(htmlPath, htmlOptions);
+                // Configure HTML save options
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    // Export the whole workbook (not only the active sheet)
+                    ExportActiveWorksheetOnly = false,
 
-            Console.WriteLine($"HTML file generated: {htmlPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                    // Keep grid lines visible for a faithful layout
+                    ExportGridLines = true,
+
+                    // Embed images as Base64 strings to keep a single output file
+                    ExportImagesAsBase64 = true,
+
+                    // Use a presentation‑friendly layout (optional, improves appearance)
+                    PresentationPreference = true
+                };
+
+                // Save as HTML
+                workbook.Save(outputPath, htmlOptions);
+
+                Console.WriteLine($"Successfully converted \"{inputPath}\" to HTML.");
+                Console.WriteLine($"Output file: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

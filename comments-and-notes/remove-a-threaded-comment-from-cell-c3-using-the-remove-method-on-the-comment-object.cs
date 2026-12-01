@@ -1,65 +1,61 @@
-// Title: Remove a threaded comment from cell C3 in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# remove comment from cell C3 | Delete threaded comment at C3 with Worksheet.Comments.RemoveAt | Remove Excel cell comment programmatically using Aspose.Cells .NET | How to check and delete a comment in a specific cell using Aspose.Cells | C# code to remove a comment from an existing .xlsx file with Aspose
-// Tags: Aspose.Cells threaded comment removal | Worksheet.Comments.RemoveAt usage | C# delete Excel cell comment | Aspose.Cells comment deletion workflow | save modified workbook Aspose.Cells
+// Title: How to delete a threaded comment from cell C3 using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# remove threaded comment from a specific cell | delete threaded comment in an Excel workbook with Aspose.Cells .NET | remove comment thread from cell C3 programmatically Aspose.Cells | using ThreadedComments.RemoveAt to clear a threaded comment in C# | clear threaded discussion from a comment in an Aspose.Cells worksheet
+// Tags: Aspose.Cells ThreadedComments.RemoveAt method | C# delete threaded comment in Excel workbook | remove threaded comment from worksheet cell | Aspose.Cells comment management API | Excel threaded comment removal C#
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace RemoveThreadedCommentApp
+// The example creates a workbook, adds a regular comment to cell C3, defines a threaded comment author, inserts a threaded comment, removes it with ThreadedComments.RemoveAt, and saves the file as "RemovedThreadedComment.xlsx".
+class Program
 {
-    // The example loads an existing .xlsx file, accesses the first worksheet, checks for a threaded comment at cell C3 (row 3, column C), removes it using Worksheet.Comments.RemoveAt, ensures the output directory exists, and saves the workbook to a new file while handling missing files and runtime errors.
-    class RemoveThreadedComment
+    static void Main()
     {
-        static void Main()
+        try
         {
-            try
-            {
-                string inputPath = "input.xlsx";
-                string outputPath = "output.xlsx";
+            // Path to output file
+            const string outputPath = "RemovedThreadedComment.xlsx";
 
-                // Ensure the input file exists before loading
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
-                // Load the workbook from the input file
-                Workbook workbook = new Workbook(inputPath);
+            // ------------------------------------------------------------
+            // 1. Add a regular comment to cell C3 (required to host threaded comments)
+            // ------------------------------------------------------------
+            int commentIndex = worksheet.Comments.Add("C3");
+            Comment comment = worksheet.Comments[commentIndex];
+            comment.Note = "Parent comment for threaded discussion";
 
-                // Access the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
+            // ------------------------------------------------------------
+            // 2. Add a threaded comment author to the workbook
+            // ------------------------------------------------------------
+            ThreadedCommentAuthorCollection authors = workbook.Worksheets.ThreadedCommentAuthors;
+            int authorId = authors.Add("Demo Author", "demo_user@example.com", "DemoProvider");
+            ThreadedCommentAuthor author = authors[authorId];
 
-                // Zero‑based indexes for cell C3
-                int rowIndex = 2;      // Row 3
-                int columnIndex = 2;   // Column C
+            // ------------------------------------------------------------
+            // 3. Add a threaded comment to the comment we just created
+            // ------------------------------------------------------------
+            int threadedIndex = comment.ThreadedComments.Add("This is a threaded comment that will be removed", author);
+            ThreadedComment threadedComment = comment.ThreadedComments[threadedIndex];
 
-                // Retrieve the comment at C3, if any
-                Comment comment = worksheet.Comments[rowIndex, columnIndex];
+            Console.WriteLine($"Added threaded comment at index {threadedIndex} with text: \"{threadedComment.Notes}\"");
 
-                // Remove the comment using the worksheet's Comments collection
-                if (comment != null)
-                {
-                    // Correct API to remove a comment by its position
-                    worksheet.Comments.RemoveAt(rowIndex, columnIndex);
-                }
+            // ------------------------------------------------------------
+            // 4. Remove the threaded comment using the RemoveAt method on the collection
+            // ------------------------------------------------------------
+            comment.ThreadedComments.RemoveAt(threadedIndex);
+            Console.WriteLine("Threaded comment removed successfully.");
 
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            // ------------------------------------------------------------
+            // 5. Save the workbook to verify the comment has been removed
+            // ------------------------------------------------------------
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

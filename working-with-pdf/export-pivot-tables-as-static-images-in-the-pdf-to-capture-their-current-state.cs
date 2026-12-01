@@ -1,48 +1,116 @@
-// Title: Save an Excel workbook with pivot tables as a PDF where pivot tables appear as static images using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an .xlsx file, checks for its existence, and uses Aspose.Cells to export the workbook to a PDF with pivot tables rendered as static images. | Show how to configure PdfSaveOptions in Aspose.Cells to ensure pivot tables are captured as images during Excel‑to‑PDF conversion. | Provide a C# example that handles missing input files and saves the entire workbook, including any pivot tables, to a PDF document.
-// Common Searches: aspnet convert excel file with pivot tables to pdf static image | c# Aspose.Cells export pivot table as image in pdf | how to preserve pivot table layout when saving workbook to pdf using Aspose.Cells | pdfsaveoptions pivot table rendering Aspose.Cells .NET | export entire workbook including pivot tables to pdf with Aspose.Cells
-// Tags: Aspose.Cells PDF export with pivot tables | C# save workbook to PDF static images | PdfSaveOptions pivot table rendering | Excel to PDF conversion Aspose.Cells | render pivot tables as images in PDF
+// Title: Export Excel Pivot Tables as Static PNG Images and Embed Them into a PDF with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells export pivot table as PNG and add to PDF | How to render an Excel pivot table to an image file using Aspose.Cells | Create a PDF containing static images of pivot tables with Aspose.Cells .NET | Aspose.Cells generate PDF from worksheet pictures in C# | Save pivot table screenshots to PDF using Aspose.Cells and temporary folder
+// Tags: pivot table image rendering Aspose.Cells | export pivot table to PNG C# | embed worksheet picture into PDF Aspose.Cells | PdfSaveOptions OnePagePerSheet Aspose.Cells | temporary image folder management C# | refresh and calculate pivot data Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Pivot;
 using Aspose.Cells.Rendering;
 
-// The example verifies the input Excel file, loads it into an Aspose.Cells Workbook, and saves the workbook as a PDF using PdfSaveOptions, which renders any pivot tables as static images, with basic error handling.
-class ExportPivotTablesToPdf
+// The sample loads an Excel workbook, iterates through its worksheets to locate pivot tables, refreshes and calculates each pivot, sets the print area to the pivot range, renders the range to a PNG image with SheetRender, inserts the image into a new worksheet of a second workbook, and saves that workbook as a PDF using PdfSaveOptions (OnePagePerSheet). Temporary image files are stored in a temp folder and cleaned up after the PDF is created.
+class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        const string inputFile = "input.xlsx";
+        const string outputPdf = "PivotTables.pdf";
+
+        // Verify that the input workbook exists
+        if (!File.Exists(inputFile))
+        {
+            Console.WriteLine($"Error: Input file \"{inputFile}\" not found.");
+            return;
+        }
+
         try
         {
-            // Path to the source Excel file
-            string excelPath = "input.xlsx";
+            // Load the source workbook
+            Workbook srcWorkbook = new Workbook(inputFile);
 
-            // Verify that the Excel file exists before attempting to load it
-            if (!File.Exists(excelPath))
+            // Workbook that will hold images for PDF export
+            Workbook pdfWorkbook = new Workbook();
+            pdfWorkbook.Worksheets.Clear();
+
+            int imageCounter = 0;
+            string tempFolder = Path.Combine(Path.GetTempPath(), "AsposePivotImages");
+            Directory.CreateDirectory(tempFolder);
+
+            foreach (Worksheet ws in srcWorkbook.Worksheets)
             {
-                Console.WriteLine($"Error: The file '{excelPath}' was not found.");
+                if (ws.PivotTables == null || ws.PivotTables.Count == 0)
+                    continue;
+
+                for (int i = 0; i < ws.PivotTables.Count; i++)
+                {
+                    try
+                    {
+                        PivotTable pt = ws.PivotTables[i];
+
+                        // Refresh pivot data and recalculate
+                        pt.RefreshData();
+                        pt.CalculateData();
+
+                        // Determine the pivot table range
+                        CellArea area = pt.TableRange1;
+                        string rangeAddress = CellsHelper.CellIndexToName(area.StartRow, area.StartColumn) + ":" +
+                                              CellsHelper.CellIndexToName(area.EndRow, area.EndColumn);
+
+                        // Set print area to the pivot range
+                        ws.PageSetup.PrintArea = rangeAddress;
+
+                        // Image rendering options (default format is PNG)
+                        ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+                        {
+                            OnePagePerSheet = true
+                        };
+
+                        // Render worksheet (limited by print area) to an image file
+                        SheetRender sr = new SheetRender(ws, imgOptions);
+                        string imagePath = Path.Combine(tempFolder, $"pivot_{imageCounter}.png");
+                        sr.ToImage(0, imagePath);
+                        Console.WriteLine($"Pivot table rendered to image: {imagePath}");
+
+                        // Add the image to a new sheet in the PDF workbook
+                        Worksheet imgSheet = pdfWorkbook.Worksheets.Add($"Pivot_{imageCounter}");
+                        imgSheet.Pictures.Add(0, 0, imagePath);
+
+                        imageCounter++;
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Warning: Failed to process pivot table #{i} on sheet \"{ws.Name}\". {ex.Message}");
+                    }
+                }
+            }
+
+            if (imageCounter == 0)
+            {
+                Console.WriteLine("No pivot tables were found in the source workbook.");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(excelPath);
+            // Save the workbook containing images as a PDF
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            {
+                OnePagePerSheet = true
+            };
+            pdfWorkbook.Save(outputPdf, pdfOptions);
+            Console.WriteLine($"PDF with static pivot table images saved to \"{outputPdf}\".");
 
-            // Define the output PDF path
-            string pdfPath = "output.pdf";
-
-            // Set PDF save options (default options are sufficient for most cases)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-            // Save the entire workbook as a PDF document
-            workbook.Save(pdfPath, pdfOptions);
-
-            Console.WriteLine($"PDF file successfully created at '{pdfPath}'.");
+            // Clean up temporary images
+            try
+            {
+                Directory.Delete(tempFolder, true);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Warning: Could not delete temporary folder. {ex.Message}");
+            }
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

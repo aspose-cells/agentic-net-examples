@@ -1,44 +1,85 @@
-// Title: Set a deterministic TabId for each worksheet by hashing the sheet name with SHA‑256 using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that iterates through all worksheets in a workbook, computes a 32‑bit SHA‑256 hash of each sheet's Name, and assigns the result to the Worksheet.TabId property with Aspose.Cells. | Create a reusable method that converts a string to an int via the first four bytes of a SHA‑256 hash and demonstrate its use to give stable TabId values across multiple Excel files.
-// Common Searches: how to generate stable TabId values for Excel worksheets in Aspose.Cells C# | C# compute 32‑bit hash from worksheet name for consistent sheet identifiers | using SHA256 to create deterministic worksheet IDs with Aspose.Cells .NET | assign integer TabId to each sheet based on its name in a .xlsx file | deterministic worksheet identifiers across multiple workbooks Aspose.Cells example
-// Tags: deterministic worksheet TabId assignment Aspose.Cells | SHA256 string to int conversion C# | stable Excel sheet identifiers .NET | hash based TabId generation for worksheets | worksheet name hashing for consistent IDs
+// Title: Assign a deterministic Worksheet.TabId from the sheet name using SHA‑256 in Aspose.Cells for .NET
+// Common Searches: how can I generate a consistent TabId for Excel worksheets with Aspose.Cells C# | set worksheet TabId based on sheet name hash in Aspose.Cells .NET | deterministic TabId assignment for multiple workbooks using Aspose.Cells | compute non‑negative TabId from worksheet name in C# Aspose.Cells example | persist custom TabId values when saving and reloading a workbook with Aspose.Cells
+// Tags: deterministic worksheet tabid generation c# | sha256 hash based tabid aspose.cells | assign tabid from sheet name aspose.cells | nonnegative tabid calculation .net | persist custom tabid across workbooks aspose
 
 using System;
+using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using Aspose.Cells;
 
-// The program loads an Excel workbook, computes a 32‑bit SHA‑256 hash of each worksheet's name, assigns that hash to the worksheet's TabId property, and saves the updated file.
+// The sample defines a ComputeTabId method that creates a SHA‑256 hash of a worksheet's name, extracts the first four bytes as a little‑endian integer, masks the sign bit to ensure a non‑negative value, and assigns this integer to each sheet's TabId. It loads or creates a workbook, applies the deterministic TabId to all worksheets, saves the file, and reloads it to verify that the custom TabId values are persisted.
 class Program
 {
-    static void Main()
+    /// <param name="sheetName">The worksheet name.</param>
+    /// <returns>An int suitable for Worksheet.TabId.</returns>
+    private static int ComputeTabId(string sheetName)
     {
-        // Load the workbook (replace with your actual file path)
-        var workbook = new Workbook("input.xlsx");
+        if (sheetName == null) throw new ArgumentNullException(nameof(sheetName));
 
-        // Iterate through all worksheets and set a deterministic TabId
-        foreach (Worksheet sheet in workbook.Worksheets)
-        {
-            // Compute a stable 32‑bit hash from the worksheet name
-            int hash = ComputeDeterministicHash(sheet.Name);
-
-            // Assign the hash to the worksheet's TabId (assumes TabId property exists)
-            sheet.TabId = hash;
-        }
-
-        // Save the modified workbook
-        workbook.Save("output.xlsx");
-    }
-
-    // Generates a 32‑bit integer hash from a string using SHA256 (first 4 bytes)
-    private static int ComputeDeterministicHash(string input)
-    {
         using (SHA256 sha = SHA256.Create())
         {
-            byte[] data = Encoding.UTF8.GetBytes(input);
-            byte[] hash = sha.ComputeHash(data);
-            // Convert first 4 bytes to an int (little‑endian)
-            return BitConverter.ToInt32(hash, 0);
+            byte[] hash = sha.ComputeHash(Encoding.UTF8.GetBytes(sheetName));
+            // Take first 4 bytes (little‑endian) and convert to int
+            int id = BitConverter.ToInt32(hash, 0);
+            // Ensure non‑negative (TabId expects a non‑negative value)
+            return id & 0x7FFFFFFF;
+        }
+    }
+
+    static void Main(string[] args)
+    {
+        try
+        {
+            // Determine input and output file paths
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
+
+            Workbook workbook;
+
+            if (File.Exists(inputPath))
+            {
+                Console.WriteLine($"Loading workbook from '{inputPath}'...");
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                Console.WriteLine($"Input file not found. Creating a new workbook with sample sheets.");
+                workbook = new Workbook();
+
+                // Add a few sample worksheets
+                workbook.Worksheets[0].Name = "Summary";
+                workbook.Worksheets.Add("Data");
+                workbook.Worksheets.Add("Report");
+            }
+
+            // Iterate through all worksheets and set deterministic TabId
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                int deterministicId = ComputeTabId(sheet.Name);
+                sheet.TabId = deterministicId;
+                Console.WriteLine($"Worksheet '{sheet.Name}' assigned TabId = {deterministicId}");
+            }
+
+            // Save the workbook
+            Console.WriteLine($"Saving workbook to '{outputPath}'...");
+            workbook.Save(outputPath);
+            Console.WriteLine("Save completed.");
+
+            // Reload to verify TabId values persisted
+            Console.WriteLine("Reloading saved workbook for verification...");
+            Workbook verifyWorkbook = new Workbook(outputPath);
+            Console.WriteLine("Verification results:");
+            foreach (Worksheet sheet in verifyWorkbook.Worksheets)
+            {
+                Console.WriteLine($"Worksheet '{sheet.Name}' has TabId = {sheet.TabId}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("An error occurred:");
+            Console.Error.WriteLine(ex.Message);
+            Console.Error.WriteLine(ex.StackTrace);
         }
     }
 }

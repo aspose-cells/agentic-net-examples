@@ -1,45 +1,54 @@
-// Title: Remove all pictures from an Excel workbook using Aspose.Cells for .NET to speed up loading of large files
-// Common Searches: Aspose.Cells C# remove all images from workbook before saving | how to clear pictures collection in each worksheet with Aspose.Cells | optimize loading of large Excel files by stripping pictures using Aspose.Cells .NET | C# code to delete all embedded pictures from an .xlsx workbook with Aspose.Cells | performance improvement by removing pictures from Excel workbook Aspose.Cells
-// Tags: clear worksheet pictures Aspose.Cells | strip images from Excel workbook .NET | optimize large spreadsheet loading Aspose.Cells | remove embedded pictures C# Aspose.Cells | picture removal performance Aspose.Cells
+// Title: Remove all pictures from an Excel workbook after loading with Aspose.Cells for .NET to boost performance
+// Common Searches: C# how to delete all images from an Excel file using Aspose.Cells | Aspose.Cells remove pictures from worksheets to speed up large workbook processing | strip pictures from a loaded workbook in .NET with Aspose.Cells | optimize loading of large Excel files by discarding pictures using Aspose.Cells C# | programmatically clear worksheet pictures in Aspose.Cells after opening workbook
+// Tags: remove pictures Aspose.Cells C# | strip images from Excel workbook .NET | optimize large workbook loading Aspose.Cells | worksheet picture removal API Aspose.Cells | discard Excel images during processing C#
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example verifies the source file, loads the workbook with Aspose.Cells, iterates through each worksheet to clear its Pictures collection, saves the workbook without images, and handles any exceptions, providing a fast way to load large Excel files without picture overhead.
-class Program
+namespace AsposeCellsPictureFilter
 {
-    static void Main()
+    // The example checks for the source Excel file, loads it with Aspose.Cells, iterates each worksheet, removes every picture by traversing the Pictures collection in reverse, saves the workbook to a new file without images, and includes basic exception handling to improve performance on large spreadsheets.
+    class Program
     {
-        const string inputPath = "LargeWorkbook.xlsx";
-        const string outputPath = "LargeWorkbook_NoPictures.xlsx";
-
-        try
+        static void Main()
         {
-            // Verify that the source workbook exists to avoid FileNotFoundException.
+            // Path to the source workbook.
+            string inputPath = "LargeWorkbook.xlsx";
+
+            // Verify that the input file exists to avoid FileNotFoundException.
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the workbook normally.
-            Workbook workbook = new Workbook(inputPath);
-
-            // Remove all pictures from each worksheet.
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
-                sheet.Pictures.Clear();
-            }
+                // Load the workbook (pictures will be loaded initially).
+                Workbook workbook = new Workbook(inputPath);
 
-            // Save the workbook without pictures.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved without pictures to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message.
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Remove all pictures from each worksheet.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Collect picture indices because removing modifies the collection.
+                    int pictureCount = sheet.Pictures.Count;
+                    for (int i = pictureCount - 1; i >= 0; i--)
+                    {
+                        sheet.Pictures.RemoveAt(i);
+                    }
+                }
+
+                // Save the workbook after removing pictures.
+                string outputPath = "LargeWorkbook_NoPictures.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved without pictures to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                // Handle any runtime exceptions gracefully.
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

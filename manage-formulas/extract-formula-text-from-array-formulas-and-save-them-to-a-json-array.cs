@@ -1,79 +1,96 @@
-// Title: C# code to extract unique array formulas from an Excel workbook and save them as a JSON array using Aspose.Cells
-// Common Searches: C# Aspose.Cells read array formulas from Excel and export to JSON | How to get distinct array formula strings from a .xlsx file using Aspose.Cells | Serialize Excel array formulas to a JSON file in .NET | Extract and list unique array formulas with Aspose.Cells in C# | Save Excel array formula text to JSON using System.Text.Json
-// Tags: extract array formulas Aspose.Cells | serialize formulas to JSON C# | iterate worksheets cells Aspose.Cells | collect unique array formulas .NET | load workbook without password Aspose.Cells
+// Title: Extract unique array formulas from an Excel workbook and save them as a JSON array using Aspose.Cells for .NET
+// Common Searches: c# extract array formulas from Excel file using Aspose.Cells | how to get distinct array formula strings from a workbook with Aspose.Cells | save Excel array formulas to JSON file in .NET | Aspose.Cells iterate cells and collect IsArrayFormula values | remove duplicate array formulas when exporting from Excel in C#
+// Tags: array formula extraction Aspose.Cells | distinct formula set C# | JSON serialization of formulas .NET | worksheet cell scanning Aspose.Cells | duplicate formula filtering HashSet
 
-using Aspose.Cells;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, iterates through each worksheet and its cells, identifies cells that belong to an array formula, gathers each distinct formula string, and then uses System.Text.Json to serialize the collection into a formatted JSON array written to a file. It includes error handling for workbook loading issues and general exceptions.
-class Program
+namespace AsposeCellsArrayFormulaExtractor
 {
-    static void Main()
+    // The program loads an Excel workbook with Aspose.Cells, scans each worksheet's used range, captures the Formula text of cells flagged as IsArrayFormula, stores them in a case‑insensitive HashSet to ensure uniqueness, then serializes the distinct formulas into a formatted JSON array and writes the result to a file, with error handling for missing files and I/O issues.
+    class Program
     {
-        // Path to the source Excel file
-        string excelPath = "input.xlsx";
-
-        // Path to the destination JSON file
-        string jsonPath = "arrayFormulas.json";
-
-        // Verify that the Excel file exists before attempting to load it
-        if (!File.Exists(excelPath))
+        static void Main()
         {
-            Console.WriteLine($"Error: Excel file not found at '{excelPath}'.");
-            return;
-        }
+            // Paths for input workbook and output JSON
+            string excelPath = "input.xlsx";
+            string jsonPath = "arrayFormulas.json";
 
-        try
-        {
-            // Load the workbook (no password supplied). If the file is password‑protected,
-            // a CellsException will be thrown and handled in the catch block below.
-            LoadOptions loadOptions = new LoadOptions();
-            Workbook workbook = new Workbook(excelPath, loadOptions);
-
-            // Collection to store unique array formula texts
-            List<string> arrayFormulas = new List<string>();
-
-            // Iterate through each worksheet in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Verify that the source Excel file exists
+            if (!File.Exists(excelPath))
             {
-                Cells cells = sheet.Cells;
+                Console.WriteLine($"Error: The file '{excelPath}' was not found.");
+                return;
+            }
 
-                // Iterate through all cells that contain data
-                foreach (Cell cell in cells)
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(excelPath);
+
+                // Use a set to avoid duplicate formulas from multiple cells in the same array range
+                HashSet<string> formulaSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+                // Iterate through each worksheet
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // Identify cells that are part of an array formula
-                    if (cell.IsArrayFormula)
-                    {
-                        string formula = cell.Formula; // Formula text (includes leading '=')
+                    // Determine the used range limits
+                    int maxRow = sheet.Cells.MaxDataRow;
+                    int maxCol = sheet.Cells.MaxDataColumn;
 
-                        // Add the formula if it hasn't been recorded yet
-                        if (!arrayFormulas.Contains(formula))
+                    // Scan cells within the used range
+                    for (int row = 0; row <= maxRow; row++)
+                    {
+                        for (int col = 0; col <= maxCol; col++)
                         {
-                            arrayFormulas.Add(formula);
+                            Cell cell = sheet.Cells[row, col];
+
+                            // Process only cells that belong to an array formula
+                            if (cell.IsArrayFormula)
+                            {
+                                // Retrieve the formula text (includes leading '=')
+                                // In some Aspose.Cells versions the array formula is accessed via Formula property
+                                string formulaText = cell.Formula;
+                                if (!string.IsNullOrEmpty(formulaText))
+                                {
+                                    formulaSet.Add(formulaText);
+                                }
+                            }
                         }
                     }
                 }
+
+                // Convert the set to a list for JSON serialization
+                List<string> arrayFormulas = new List<string>(formulaSet);
+
+                // Serialize to formatted JSON
+                string json = JsonSerializer.Serialize(arrayFormulas, new JsonSerializerOptions { WriteIndented = true });
+
+                // Ensure the directory for the JSON file exists
+                try
+                {
+                    string directory = Path.GetDirectoryName(jsonPath);
+                    if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+                    {
+                        Directory.CreateDirectory(directory);
+                    }
+
+                    // Write JSON to file (overwrites if exists)
+                    File.WriteAllText(jsonPath, json);
+                    Console.WriteLine($"Extracted {arrayFormulas.Count} unique array formulas and saved to '{jsonPath}'.");
+                }
+                catch (Exception ioEx)
+                {
+                    Console.WriteLine($"Failed to write JSON file: {ioEx.Message}");
+                }
             }
-
-            // Convert the list of formulas to a formatted JSON string
-            string json = JsonSerializer.Serialize(arrayFormulas, new JsonSerializerOptions { WriteIndented = true });
-
-            // Write the JSON string to the output file
-            File.WriteAllText(jsonPath, json);
-            Console.WriteLine($"Array formulas have been saved to '{jsonPath}'.");
-        }
-        catch (CellsException ex)
-        {
-            // Handles errors related to loading the workbook (e.g., password protection)
-            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            // Handles any other unexpected errors
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+            }
         }
     }
 }

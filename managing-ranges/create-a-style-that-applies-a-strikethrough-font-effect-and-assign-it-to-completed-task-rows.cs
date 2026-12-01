@@ -1,72 +1,109 @@
-// Title: Apply a strikethrough font style to rows marked as Completed in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# apply strikethrough to rows where status equals Completed | How to format completed tasks with a strikeout font in an Excel file using Aspose.Cells .NET | Programmatically set strikeout font for an entire row in Excel with Aspose.Cells API | C# loop through worksheet rows and apply a custom style based on cell value using Aspose.Cells | Create and reuse a strikeout style for Excel rows in a .NET application with Aspose.Cells
-// Tags: strikethrough row formatting Aspose.Cells | custom style IsStrikeout Excel .NET | conditional row styling based on cell value Aspose.Cells | apply style to entire Excel row C# | Excel strikeout font using Aspose.Cells API | reusable workbook style Aspose.Cells
+// Title: How to add a strikethrough font style to completed task rows in an Excel file using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# apply strikethrough formatting to rows where Status column equals Completed | C# code to strikeout entire row in Excel based on cell value using Aspose.Cells | Using StyleFlag FontStrike in Aspose.Cells to format completed tasks | Create and apply a gray strikethrough style to Excel rows with Aspose.Cells .NET | Conditional row styling in an Excel workbook with Aspose.Cells and C#
+// Tags: Aspose.Cells style flag FontStrike | C# apply strikethrough style to Excel rows | conditional row formatting with Aspose.Cells | create strikeout font style Aspose.Cells | Excel task list completed status formatting .NET
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using System.Drawing;
 
-// The example loads or creates an Excel workbook, defines a custom style with the IsStrikeout font property, scans each data row for the value "Completed" in the Status column, and applies the strikeout style to every cell in those rows before saving the updated file.
-class Program
+namespace AsposeCellsStrikethroughDemo
 {
-    static void Main()
+    // The example loads an existing workbook, finds the "Status" column, creates a gray strikeout font style, configures a StyleFlag with FontStrike enabled, and applies the style to every cell in rows whose status is "Completed", then saves the updated file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputFile = "Tasks.xlsx";
-            const string outputFile = "Tasks_Updated.xlsx";
+            // Input and output file paths (adjust as needed)
+            string inputPath = "tasks.xlsx";
+            string outputPath = "tasks_strikethrough.xlsx";
 
-            // Ensure the input workbook exists; create a simple one if missing
-            if (!File.Exists(inputFile))
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
             {
-                var sampleWb = new Workbook();
-                var ws = sampleWb.Worksheets[0];
-                var sampleCells = ws.Cells; // renamed to avoid conflict
-                sampleCells[0, 0].PutValue("Task");
-                sampleCells[0, 1].PutValue("Status");
-                sampleCells[1, 0].PutValue("Task 1");
-                sampleCells[1, 1].PutValue("Completed");
-                sampleCells[2, 0].PutValue("Task 2");
-                sampleCells[2, 1].PutValue("Pending");
-                sampleWb.Save(inputFile);
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                return;
             }
 
-            // Load the existing workbook (guard against missing file)
-            if (!File.Exists(inputFile))
-                throw new FileNotFoundException($"Input file '{inputFile}' not found.");
-
-            var workbook = new Workbook(inputFile);
-            var sheet = workbook.Worksheets[0];
-            var cells = sheet.Cells;
-
-            // Create a style with strikethrough font effect
-            var strikeStyle = workbook.CreateStyle();
-            strikeStyle.Font.IsStrikeout = true;
-
-            // Assume column B (index 1) holds the task status
-            int firstDataRow = 1; // row 0 contains headers
-            int totalRows = cells.MaxDataRow;
-            int totalCols = cells.MaxDataColumn;
-
-            for (int row = firstDataRow; row <= totalRows; row++)
+            try
             {
-                var statusCell = cells[row, 1];
-                if (statusCell.StringValue.Equals("Completed", StringComparison.OrdinalIgnoreCase))
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                // Assume the first worksheet contains the task list
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
+
+                // Determine the column index that holds the task status.
+                // This demo assumes a header row in the first row (index 0) and looks for a column named "Status".
+                int statusColumnIndex = -1;
+                for (int col = 0; col < cells.MaxColumn; col++)
                 {
-                    // Apply the strikethrough style to every cell in the completed task row
-                    for (int col = 0; col <= totalCols; col++)
+                    string header = cells[0, col].StringValue?.Trim();
+                    if (!string.IsNullOrEmpty(header) && header.Equals("Status", StringComparison.OrdinalIgnoreCase))
                     {
-                        cells[row, col].SetStyle(strikeStyle);
+                        statusColumnIndex = col;
+                        break;
                     }
                 }
-            }
 
-            // Save the modified workbook
-            workbook.Save(outputFile);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                if (statusColumnIndex == -1)
+                {
+                    Console.WriteLine("Error: Could not locate a \"Status\" column in the header row.");
+                    return;
+                }
+
+                // Create a style with strikethrough font effect
+                Style strikeStyle = workbook.CreateStyle();
+                strikeStyle.Font.IsStrikeout = true;          // Enable strikethrough
+                strikeStyle.Font.Color = Color.Gray;          // Optional visual tweak
+                strikeStyle.Font.Size = 11;
+                strikeStyle.IsFontApplied = true;            // Ensure font formatting is applied
+
+                // Create a StyleFlag that tells the engine which parts of the style to apply.
+                StyleFlag flag = new StyleFlag
+                {
+                    FontStrike = true,
+                    FontColor = true,
+                    FontSize = true,
+                    // Other flags remain false to avoid overwriting unrelated formatting.
+                };
+
+                // Iterate over data rows (starting after header)
+                for (int row = 1; row <= cells.MaxDataRow; row++)
+                {
+                    Cell statusCell = cells[row, statusColumnIndex];
+                    if (statusCell == null) continue;
+
+                    string status = statusCell.StringValue?.Trim();
+                    if (string.Equals(status, "Completed", StringComparison.OrdinalIgnoreCase))
+                    {
+                        // Apply the strikethrough style to every cell in this row
+                        for (int col = 0; col < cells.MaxColumn; col++)
+                        {
+                            Cell currentCell = cells[row, col];
+                            if (currentCell == null) continue;
+
+                            currentCell.SetStyle(strikeStyle, flag);
+                        }
+                    }
+                }
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Successfully saved the workbook with strikethrough styling to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An exception occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

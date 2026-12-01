@@ -1,23 +1,23 @@
-// Title: How to verify that a chart’s parent worksheet name matches an expected sheet using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# get worksheet name of a chart | compare chart worksheet name with expected sheet in Aspose.Cells | check if a chart belongs to a specific worksheet using Aspose.Cells .NET | retrieve parent worksheet of first chart in Excel workbook with Aspose.Cells | validate chart location against expected sheet name in C#
-// Tags: Aspose.Cells chart worksheet retrieval | C# verify chart parent sheet | Aspose.Cells workbook chart location validation | chart.Worksheet.Name property Aspose.Cells | Excel chart parent worksheet check .NET
+// Title: How to verify a chart's parent worksheet name matches an expected sheet using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# get worksheet name that contains a specific chart | C# code to compare chart parent sheet name with expected value using Aspose.Cells | Check if a chart is placed on Sheet1 with Aspose.Cells .NET | Retrieve the worksheet of the first chart in an Excel workbook with Aspose.Cells | Validate chart location against expected worksheet in C# Aspose.Cells example | How to use chart.Worksheet.Name property in Aspose.Cells for .NET
+// Tags: chart.Worksheet.Name Aspose.Cells | chart parent sheet identification Aspose.Cells | retrieve first chart worksheet Aspose.Cells | compare expected worksheet name Aspose.Cells | locate chart in workbook Aspose.Cells .NET | chart sheet validation example Aspose.Cells
 
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using System;
 using System.IO;
 
-// The example loads an Excel workbook with Aspose.Cells, finds the first chart across all worksheets, reads the chart's containing worksheet via the chart.Worksheet.Name property, and compares it to a predefined expected sheet name, outputting whether the names match while handling missing files, absent charts, and runtime errors.
-class Program
+// The sample loads an Excel workbook with Aspose.Cells, finds the first chart, reads its containing worksheet via chart.Worksheet.Name, and compares that name to a predefined expected sheet, outputting whether the chart resides on the correct worksheet.
+class ChartParentVerification
 {
     static void Main()
     {
         string inputPath = "input.xlsx";
 
-        // Ensure the input file exists before attempting to load it
+        // Verify that the input file exists before loading
         if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Input file '{inputPath}' not found.");
+            Console.WriteLine($"Input file not found: {inputPath}");
             return;
         }
 
@@ -29,7 +29,7 @@ class Program
             // Expected parent worksheet name for the chart
             string expectedWorksheetName = "Sheet1";
 
-            // Retrieve the first chart found in the workbook
+            // Locate the first chart in the workbook
             Chart chart = null;
             foreach (Worksheet ws in workbook.Worksheets)
             {
@@ -46,22 +46,25 @@ class Program
                 return;
             }
 
-            // Get the name of the worksheet that contains the chart
-            string actualWorksheetName = chart.Worksheet.Name;
+            // Retrieve the name of the worksheet that contains the chart
+            string parentWorksheetName = chart.Worksheet.Name;
 
             // Verify that the retrieved worksheet name matches the expected name
-            if (string.Equals(actualWorksheetName, expectedWorksheetName, StringComparison.OrdinalIgnoreCase))
+            if (parentWorksheetName.Equals(expectedWorksheetName, StringComparison.OrdinalIgnoreCase))
             {
-                Console.WriteLine("Worksheet name matches the expected chart parent worksheet.");
+                Console.WriteLine("Chart parent worksheet name matches expected: " + parentWorksheetName);
             }
             else
             {
-                Console.WriteLine($"Mismatch: Expected '{expectedWorksheetName}', but chart is on worksheet '{actualWorksheetName}'.");
+                Console.WriteLine($"Mismatch: Chart is on worksheet '{parentWorksheetName}', expected '{expectedWorksheetName}'.");
             }
+
+            // Save the workbook if further processing is required
+            // workbook.Save("output.xlsx");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

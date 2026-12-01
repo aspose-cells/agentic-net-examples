@@ -1,38 +1,63 @@
-// Title: Set worksheet tab color to LightBlue and freeze column A using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that changes a worksheet's tab color to LightBlue and freezes the first column (column A) with Aspose.Cells. | Show how to apply a tab color and create a freeze pane on column A in an Aspose.Cells workbook using .NET.
-// Common Searches: Aspose.Cells C# how to change worksheet tab color and freeze column A | C# code to set tab color LightBlue and freeze first column in Excel file with Aspose.Cells | freeze panes on first column while preserving tab color using Aspose.Cells .NET | set worksheet tab color and freeze column A programmatically Aspose.Cells
-// Tags: set worksheet tab color Aspose.Cells | freeze first column Aspose.Cells | Aspose.Cells FreezePanes method | Aspose.Cells tab color customization | C# Aspose.Cells workbook formatting
+// Title: Set worksheet tab color to orange and freeze column A with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells how to change worksheet tab color programmatically | Freeze column A in Excel using Aspose.Cells FreezePanes method | Aspose.Cells example to set tab color and freeze panes in the same workbook | Apply orange tab color to first worksheet and freeze first column with Aspose.Cells | Save modified workbook as XLSX after changing tab color and freezing panes in C#
+// Tags: worksheet tab color Aspose.Cells C# | freeze column A using FreezePanes Aspose.Cells | set orange tab color Excel Aspose.Cells | modify worksheet appearance Aspose.Cells .NET | save workbook as Xlsx Aspose.Cells C#
 
-using Aspose.Cells;
 using System;
 using System.Drawing;
+using System.IO;
+using Aspose.Cells;
 
-// The example creates a new Workbook, accesses the first Worksheet, sets its TabColor to LightBlue, freezes column A by calling FreezePanes(0, 1, 0, 1), and saves the workbook as Result.xlsx, with exception handling.
+// The code loads an existing workbook or creates a new one, sets the first worksheet's tab color to orange, freezes column A using FreezePanes, and saves the workbook as output.xlsx.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
         try
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Load an existing workbook if a valid path is provided; otherwise create a new one.
+            Workbook workbook;
+            if (args.Length > 0 && File.Exists(args[0]))
+            {
+                string inputPath = args[0];
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+            }
+            else
+            {
+                workbook = new Workbook();
+                Console.WriteLine("Created a new workbook (no input file provided).");
+            }
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet.
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Change the worksheet tab color (e.g., LightBlue)
-            sheet.TabColor = Color.LightBlue;
+            // -----------------------------------------------------------------
+            // 1. Change the worksheet tab color.
+            // -----------------------------------------------------------------
+            worksheet.TabColor = Color.Orange;
+            Console.WriteLine($"Worksheet tab color set to {worksheet.TabColor}.");
 
-            // Freeze the first column (no rows, one column)
-            // row = 0 (first row), column = 1 (second column = B), totalRows = 0, totalColumns = 1
-            sheet.FreezePanes(0, 1, 0, 1);
+            // -----------------------------------------------------------------
+            // 2. Freeze the first column (column A) so the colored tab stays visible.
+            //    FreezePanes(row, column, freezedRows, freezedColumns)
+            //    Row = 0 (no rows frozen), Column = 1 (split before column B),
+            //    freezedRows = 0, freezedColumns = 1 (freeze one column).
+            // -----------------------------------------------------------------
+            worksheet.FreezePanes(0, 1, 0, 1);
+            Console.WriteLine("First column frozen (column A).");
 
-            // Save the workbook
-            workbook.Save("Result.xlsx");
+            // -----------------------------------------------------------------
+            // 3. Save the modified workbook.
+            // -----------------------------------------------------------------
+            string outputPath = "output.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved as \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Report any unexpected errors.
+            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine(ex.StackTrace);
         }
     }
 }

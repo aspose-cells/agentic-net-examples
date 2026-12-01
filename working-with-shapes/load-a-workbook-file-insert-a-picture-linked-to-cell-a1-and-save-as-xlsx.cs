@@ -1,61 +1,77 @@
-// Title: Insert a PNG picture into cell A1 with MoveAndSize placement and save the workbook as XLSX using Aspose.Cells for .NET
-// Common Searches: how to insert an image into a specific cell using Aspose.Cells C# | Aspose.Cells C# place picture in cell A1 with MoveAndSize | save workbook after adding picture with Aspose.Cells .NET | C# add PNG to Excel worksheet and anchor to cell using Aspose.Cells | Aspose.Cells picture placement types example in C#
-// Tags: worksheet picture insertion Aspose.Cells | moveandsize placementtype example | xlsx file saving after image insertion | anchor image to cell A1 C# | load workbook and add png Aspose.Cells
+// Title: Insert a picture anchored to cell A1 in an existing workbook and save it as XLSX using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells insert picture into specific cell and export workbook to XLSX | How to anchor an image to cell A1 using Aspose.Cells ShapeCollection AddPicture | Load existing Excel file and add picture linked to a cell with Aspose.Cells for .NET | Aspose.Cells AddPicture overload to place image in cell A1 and save as xlsx | Insert image into first worksheet cell programmatically with Aspose.Cells C#
+// Tags: Aspose.Cells AddPicture anchored to cell | insert image into worksheet cell C# | save workbook as XLSX Aspose.Cells | load existing workbook Aspose.Cells | ShapeCollection picture insertion C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;   // Required for PlacementType enum
+using Aspose.Cells.Drawing;
 
-// The program verifies the input Excel and PNG files, loads the workbook, inserts the PNG image at cell A1 (row 0, column 0) on the first worksheet, sets the picture's Placement to MoveAndSize so it moves and resizes with the cell, and then saves the modified workbook as an XLSX file.
-class Program
+namespace AsposeCellsPictureInsert
 {
-    static void Main()
+    // The example validates file paths, loads an existing workbook, accesses the first worksheet's ShapeCollection, inserts an image stream into cell A1 by using the AddPicture overload with identical top‑left and bottom‑right cell indices, and then saves the modified workbook as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string imagePath = "image.png";
-            const string outputPath = "output.xlsx";
+            // Expected arguments:
+            // args[0] - path to the source workbook (must exist)
+            // args[1] - path to the image file to insert (must exist)
+            // args[2] - path where the resulting workbook will be saved (will be overwritten if exists)
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            if (args.Length != 3)
             {
-                Console.WriteLine($"Input workbook not found: {inputPath}");
+                Console.WriteLine("Usage: AsposeCellsPictureInsert <workbookPath> <imagePath> <outputPath>");
                 return;
             }
 
-            // Verify that the image file exists
+            string workbookPath = args[0];
+            string imagePath = args[1];
+            string outputPath = args[2];
+
+            // Validate input workbook
+            if (!File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Error: Workbook file not found at '{workbookPath}'.");
+                return;
+            }
+
+            // Validate image file
             if (!File.Exists(imagePath))
             {
-                Console.WriteLine($"Image file not found: {imagePath}");
+                Console.WriteLine($"Error: Image file not found at '{imagePath}'.");
                 return;
             }
 
-            // Load the existing workbook
-            var workbook = new Workbook(inputPath);
-
-            // Get the first worksheet
-            var worksheet = workbook.Worksheets[0];
-
-            // Insert the picture into the worksheet
-            using (FileStream pictureStream = new FileStream(imagePath, FileMode.Open, FileAccess.Read))
+            try
             {
-                // Add returns the picture index
-                int pictureIndex = worksheet.Pictures.Add(0, 0, pictureStream);
-                var picture = worksheet.Pictures[pictureIndex];
+                // Load the existing workbook
+                Workbook workbook = new Workbook(workbookPath);
+                Worksheet worksheet = workbook.Worksheets[0]; // work with the first worksheet
 
-                // Set placement so the picture moves and resizes with the cell
-                picture.Placement = PlacementType.MoveAndSize;
+                // Get the shape collection of the worksheet
+                ShapeCollection shapes = worksheet.Shapes;
+
+                // Insert the picture anchored to cell A1 (row 0, column 0)
+                // Using the overload that specifies top-left and bottom-right cell indices.
+                // By setting both top/bottom rows and left/right columns to the same cell,
+                // the picture will be linked to that single cell.
+                using (FileStream imageStream = new FileStream(imagePath, FileMode.Open, FileAccess.Read))
+                {
+                    // topRow, leftColumn, bottomRow, rightColumn, stream
+                    shapes.AddPicture(0, 0, 0, 0, imageStream);
+                }
+
+                // Save the workbook as XLSX
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

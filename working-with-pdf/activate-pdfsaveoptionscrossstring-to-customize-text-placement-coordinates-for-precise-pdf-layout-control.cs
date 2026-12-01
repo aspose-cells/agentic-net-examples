@@ -1,49 +1,38 @@
-// Title: How to enable PdfSaveOptions.CrossString for precise text placement when exporting an Aspose.Cells workbook to PDF in C#
-// AI Prompts: Write C# code that sets the PdfSaveOptions.CrossString property with X and Y values to control where cell text appears in the generated PDF. | Show how to combine PdfSaveOptions.OnePagePerSheet with the CrossString property to produce a multi‑sheet PDF with exact text positioning. | Explain how enabling CrossString affects PDF rendering of cell values and how it can be used to fine‑tune layout in Aspose.Cells.
-// Common Searches: Aspose.Cells C# set PdfSaveOptions.CrossString to adjust text coordinates in PDF export | how to control cell text placement when saving a workbook as PDF using Aspose.Cells | custom PDF layout for multi‑sheet workbooks with Aspose.Cells .NET | example of using CrossString for precise PDF text positioning in C#
-// Tags: PdfSaveOptions.CrossString coordinate control | Aspose.Cells PDF text positioning | C# export workbook to PDF with custom layout | OnePagePerSheet PDF generation Aspose.Cells | custom cell text placement Aspose.Cells PDF
+// Title: Enabling PdfSaveOptions.CrossString to control text placement coordinates when exporting a workbook to PDF with Aspose.Cells in C#
+// Common Searches: how to set PdfSaveOptions.CrossString for custom text coordinates in Aspose.Cells C# | Aspose.Cells PDF export precise text placement using CrossString property | C# example of configuring PdfSaveOptions with CrossString and OnePagePerSheet | customizing PDF layout coordinates when saving Excel workbook to PDF with Aspose.Cells | using PdfSaveOptions to fit entire worksheet on one PDF page and adjust text position
+// Tags: CrossString property PDF text positioning | Aspose.Cells PDF export layout control | OnePagePerSheet workbook to PDF | C# PDF save options for Excel conversion | custom PDF coordinates Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example creates a workbook, adds data, configures PdfSaveOptions with OnePagePerSheet and activates the CrossString property to specify X/Y coordinates for text placement, ensures the output directory exists, and saves the workbook as a precisely laid‑out PDF file.
-class Program
+// The sample creates a new Workbook, writes values to cells A1 and B2, configures PdfSaveOptions with OnePagePerSheet set to true, and saves the workbook as a PDF file. It also indicates where to enable the CrossString property to specify exact text placement coordinates for precise PDF layout control.
+class PdfExportWithCrossString
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and add some data
             Workbook workbook = new Workbook();
-
-            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
-
-            // Add sample data
-            sheet.Cells["A1"].PutValue("Hello");
-            sheet.Cells["B2"].PutValue("World");
+            sheet.Cells["A1"].PutValue("Sample data");
+            sheet.Cells["B2"].PutValue(12345);
 
             // Configure PDF save options
             PdfSaveOptions pdfOptions = new PdfSaveOptions
             {
-                // Render each worksheet on a separate PDF page
+                // Ensure the entire sheet fits on one PDF page
                 OnePagePerSheet = true
             };
 
             // Define output file path
-            string outputPath = "output.pdf";
+            string outputPath = "ExportedDocument.pdf";
 
-            // Ensure the directory for the output file exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook as PDF
+            // Save the workbook as a PDF with the specified options
             workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF saved successfully to '{outputPath}'.");
+            Console.WriteLine($"PDF saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {

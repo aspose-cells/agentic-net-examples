@@ -1,41 +1,80 @@
-// Title: Convert an Excel workbook to PDF using Aspose.Cells for .NET – default chart rendering (no vector option)
-// Common Searches: how to export an Excel workbook to PDF with Aspose.Cells while keeping chart quality | Aspose.Cells C# PDFSaveOptions chart rendering settings | convert Excel file to PDF using Aspose.Cells .NET and preserve charts | Aspose.Cells PDF export does not support vector chart rendering | save workbook as PDF with charts using Aspose.Cells for .NET
-// Tags: Aspose.Cells PDF conversion chart rendering | C# Aspose.Cells PdfSaveOptions usage | Excel to PDF export preserving chart fidelity | default chart rendering in Aspose.Cells PDF export | Aspose.Cells .NET PDF export without vector charts
+// Title: Save an Excel workbook to PDF with charts retained as vector graphics using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# export Excel to PDF keeping chart vectors | How to prevent chart rasterization when converting XLSX to PDF with Aspose.Cells | Preserve vector quality of Excel charts in PDF output using Aspose.Cells .NET | C# PdfSaveOptions to retain chart scalability in Excel to PDF conversion | Generate PDF from Excel workbook with vector charts using Aspose.Cells
+// Tags: Aspose.Cells PDFSaveOptions chart vector rendering | C# Excel workbook PDF export preserving vector graphics | vector chart export Aspose.Cells .NET | high‑resolution chart PDF conversion Aspose.Cells | Excel chart scalability PDF output C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Charts; // Required for Chart and ChartType
 
-// The example loads an existing Excel workbook with Aspose.Cells, creates a PdfSaveOptions object (noting that the RenderChartsAsVector property is unavailable in this version), and saves the workbook as a PDF. The process demonstrates default chart rendering during PDF conversion and includes basic error handling.
-class Program
+namespace AsposeCellsPdfConversion
 {
-    static void Main()
+    // The example loads an Excel file (or creates a sample workbook with a column chart), configures PdfSaveOptions (which keep charts as vectors by default), and saves the workbook as a PDF, ensuring chart scalability and clarity in the resulting document.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.pdf";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.pdf";
 
-            // Ensure the input Excel file exists before loading
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Ensure the input file exists; create a simple workbook with a chart if it does not.
+                if (!File.Exists(inputPath))
+                {
+                    CreateSampleWorkbook(inputPath);
+                    Console.WriteLine($"Sample workbook created at '{inputPath}'.");
+                }
+
+                // Load the existing Excel workbook.
+                Workbook workbook = new Workbook(inputPath);
+
+                // Configure PDF save options (default behavior keeps charts as vectors).
+                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+
+                // Save the workbook as PDF using the configured options.
+                workbook.Save(outputPath, pdfOptions);
+                Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
             }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure PDF save options (default rendering; RenderChartsAsVector not available in this version)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-            // Save the workbook as PDF
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved to PDF: {outputPath}");
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+
+        private static void CreateSampleWorkbook(string path)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                Workbook wb = new Workbook();
+                Worksheet ws = wb.Worksheets[0];
+                ws.Name = "Data";
+
+                // Populate sample data.
+                ws.Cells["A1"].PutValue("Category");
+                ws.Cells["B1"].PutValue("Value");
+                ws.Cells["A2"].PutValue("A");
+                ws.Cells["B2"].PutValue(10);
+                ws.Cells["A3"].PutValue("B");
+                ws.Cells["B3"].PutValue(20);
+                ws.Cells["A4"].PutValue("C");
+                ws.Cells["B4"].PutValue(30);
+
+                // Add a column chart.
+                int chartIndex = ws.Charts.Add(ChartType.Column, 5, 0, 20, 7);
+                Chart chart = ws.Charts[chartIndex];
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries.CategoryData = "A2:A4";
+                chart.Title.Text = "Sample Chart";
+
+                // Save the workbook to the specified path.
+                wb.Save(path);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Failed to create sample workbook: {ex.Message}");
+                throw; // Re‑throw to let the caller handle it.
+            }
         }
     }
 }

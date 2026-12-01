@@ -1,63 +1,67 @@
-// Title: Generate a column chart with Spanish month names in the legend and verify blue, size‑12 legend formatting using Aspose.Cells for .NET
-// AI Prompts: Write C# code that creates a workbook, adds a column chart with dates as categories, sets the chart locale to Spanish so the legend displays month names in Spanish, positions the legend at the bottom, and formats the legend font to blue size 12. | Include logic that checks whether the legend font color equals blue and the font size equals 12, then output the verification results.
-// Common Searches: Aspose.Cells C# set chart legend locale to Spanish for month names | how to change legend font color and size in an Aspose.Cells column chart | verify chart legend formatting programmatically with Aspose.Cells .NET | display month names in Spanish on Excel chart legend using Aspose.Cells | apply custom culture to chart categories in Aspose.Cells C# example
-// Tags: Aspose.Cells set chart legend locale Spanish | C# Aspose.Cells column chart legend font formatting | verify chart legend color and size Aspose.Cells | display month names in Spanish on Excel chart legend | apply custom culture to chart categories Aspose.Cells
+// Title: How to display Spanish month names in an Excel chart legend using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set chart legend series name to Spanish month using TEXT formula | C# generate Excel column chart with month names in Spanish locale Aspose.Cells | Apply custom locale ID C0A to chart series name in Aspose.Cells .NET | Display month names in Spanish on Excel chart legend programmatically with Aspose.Cells | Create Excel chart with localized month labels in legend using Aspose.Cells C#
+// Tags: Aspose.Cells chart series name locale | Excel chart legend Spanish month names | C# TEXT formula with locale ID | column chart with localized legend Aspose.Cells | apply custom locale to Excel chart series
 
-using System;
-using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using System;
+using System.IO;
 
-// The program creates a workbook, inserts a column chart with date‑based categories, applies a Spanish locale so the legend shows month names in Spanish, positions the legend at the bottom, formats the legend font to blue size 12, verifies the formatting, and saves the file as ChartWithSpanishLegend.xlsx.
+// The example creates a workbook, fills column A with the first day of each month for 2023 and column B with sample values, adds a column chart, clears default series, then adds a series for each month and sets its name using a TEXT formula with the Spanish (Spain) locale ID (C0A) so the chart legend shows month names in Spanish. The workbook is saved as ChartWithSpanishMonthLegend.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
-            var workbook = new Workbook();
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Access the first worksheet
-            var sheet = workbook.Worksheets[0];
-
-            // Populate sample data with dates (months) and values
-            sheet.Cells["A1"].PutValue("Month");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue(new DateTime(2023, 1, 1));
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["A3"].PutValue(new DateTime(2023, 2, 1));
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["A4"].PutValue(new DateTime(2023, 3, 1));
-            sheet.Cells["B4"].PutValue(30);
+            // Populate the sheet with dates (first day of each month) in column A
+            // and some sample numeric values in column B
+            DateTime startDate = new DateTime(2023, 1, 1);
+            for (int i = 0; i < 12; i++)
+            {
+                sheet.Cells[i, 0].PutValue(startDate.AddMonths(i)); // A column: dates
+                sheet.Cells[i, 1].PutValue(i + 10);                // B column: sample values
+            }
 
             // Add a column chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 15, 0, 30, 10);
             Chart chart = sheet.Charts[chartIndex];
 
-            // Set the data series and category (month) data
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
+            // Clear any automatically created series
+            chart.NSeries.Clear();
 
-            // Customize legend appearance for verification
-            // Use LegendPositionType (compatible with older Aspose.Cells versions)
-            chart.Legend.Position = LegendPositionType.Bottom;
-            chart.Legend.Font.Color = Color.Blue;
-            chart.Legend.Font.Size = 12;
+            // Spanish (Spain) locale ID is C0A (hex) = 3082 decimal.
+            // Use TEXT formula with locale to generate month names in Spanish for legend entries.
+            for (int i = 0; i < 12; i++)
+            {
+                // Add a series with a single Y‑value (column B)
+                chart.NSeries.Add($"B{i + 1}", false);
 
-            // Verify legend formatting
-            bool isLegendBlue = chart.Legend.Font.Color.ToArgb() == Color.Blue.ToArgb();
-            bool isLegendSize12 = chart.Legend.Font.Size == 12;
-            Console.WriteLine($"Legend color is blue: {isLegendBlue}, size is 12: {isLegendSize12}");
+                // Set the series name to the formatted month name in Spanish
+                Series series = chart.NSeries[i];
+                series.Name = $"=TEXT(A{i + 1},\"[$-C0A]mmmm\")";
+            }
 
-            // Save the workbook
-            string outputPath = "ChartWithSpanishLegend.xlsx";
+            // Save the workbook with the chart.
+            string outputPath = "ChartWithSpanishMonthLegend.xlsx";
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("Error: " + ex.Message);
         }
     }
 }

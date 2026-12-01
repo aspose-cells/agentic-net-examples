@@ -1,93 +1,141 @@
-// Title: How to filter out Excel chart series that never exceed a numeric threshold using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code with Aspose.Cells that loads a workbook, scans each chart series, and removes any series whose data values are all ≤ 50. | Show how to retrieve a series' data range, evaluate each cell against a threshold, and delete the series from the chart using Aspose.Cells. | Provide a complete Aspose.Cells example that filters chart series by a numeric limit and saves the modified workbook.
-// Common Searches: Aspose.Cells C# filter chart series by value threshold | remove Excel chart series that do not exceed a certain number using Aspose.Cells | iterate over NSeries in Aspose.Cells and delete series based on cell values | C# code to hide chart series with low values in an Excel file with Aspose.Cells | how to programmatically prune chart data in Aspose.Cells .NET
-// Tags: Aspose.Cells chart series filtering C# | delete low-value series Excel Aspose.Cells | NSeries iteration Aspose.Cells | threshold-based chart pruning .NET | save workbook after chart changes Aspose.Cells
+// Title: C# example: Filter out column chart series in Aspose.Cells when all values are below a threshold
+// Common Searches: Aspose.Cells C# hide column chart series with values below 25 | filter chart series by value threshold using Aspose.Cells | set IsFiltered on Excel chart series programmatically in C# | remove Excel chart series that do not meet minimum value Aspose.Cells | example code for chart series filtering based on data range Aspose.Cells
+// Tags: Aspose.Cells chart series threshold filtering | C# hide Excel chart series Aspose.Cells | IsFiltered property Aspose.Cells chart | column chart data range analysis C# | chart series visibility control Aspose.Cells
 
+using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
-using System.Collections.Generic;
-using System.IO;
 
-// The example loads Input.xlsx, checks the first worksheet for a chart, iterates each series to see if any numeric cell exceeds 50, removes series that never exceed the threshold, and saves the result as Output.xlsx.
-class ChartDataFilter
+namespace ChartSeriesFilterDemo
 {
-    static void Main()
+    // The sample creates a workbook, populates it with category and three data series, and adds a column chart. It then iterates each series, extracts its cell range, scans for any numeric value exceeding a defined threshold (25.0), and sets the series' IsFiltered flag to hide series that never exceed the threshold. The workbook is saved as an XLSX file and the chart is optionally exported to PDF.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "Input.xlsx";
-            const string outputPath = "Output.xlsx";
+            const double Threshold = 25.0;
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+                // Populate sample data
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Series 1");
+                sheet.Cells["C1"].PutValue("Series 2");
+                sheet.Cells["D1"].PutValue("Series 3");
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                string[] categories = { "Jan", "Feb", "Mar", "Apr", "May" };
+                double[] series1 = { 10, 20, 30, 40, 50 };
+                double[] series2 = { 5, 15, 25, 35, 45 };
+                double[] series3 = { 2, 4, 6, 8, 10 };
 
-            // Ensure the worksheet contains at least one chart
-            if (sheet.Charts.Count == 0)
-            {
-                Console.WriteLine("No charts found in the worksheet.");
-                return;
-            }
-
-            // Get the first chart (adjust index if needed)
-            Chart chart = sheet.Charts[0];
-
-            double threshold = 50.0;
-            List<int> seriesToRemove = new List<int>();
-
-            // Iterate through all series in the chart
-            for (int i = 0; i < chart.NSeries.Count; i++)
-            {
-                Series series = chart.NSeries[i];
-
-                // Address of the data range for this series (e.g., "B2:B10")
-                string valuesRangeAddress = series.Values;
-
-                // Obtain the range object from the worksheet
-                Aspose.Cells.Range valuesRange = sheet.Cells.CreateRange(valuesRangeAddress);
-
-                bool exceedsThreshold = false;
-
-                // Scan each cell in the range
-                foreach (Cell cell in valuesRange)
+                for (int i = 0; i < categories.Length; i++)
                 {
-                    if (cell.Type == CellValueType.IsNumeric && cell.DoubleValue > threshold)
+                    int row = i + 2; // Excel rows are 1‑based; row 2 is first data row
+                    sheet.Cells[$"A{row}"].PutValue(categories[i]);
+                    sheet.Cells[$"B{row}"].PutValue(series1[i]);
+                    sheet.Cells[$"C{row}"].PutValue(series2[i]);
+                    sheet.Cells[$"D{row}"].PutValue(series3[i]);
+                }
+
+                // Add a column chart
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Add three series to the chart
+                chart.NSeries.Add("B2:B6", true); // Series 1
+                chart.NSeries.Add("C2:C6", true); // Series 2
+                chart.NSeries.Add("D2:D6", true); // Series 3
+                chart.NSeries.CategoryData = "A2:A6";
+
+                // Title for clarity
+                chart.Title.Text = $"Series values > {Threshold}";
+
+                // Iterate over each series and decide whether to filter it
+                for (int i = 0; i < chart.NSeries.Count; i++)
+                {
+                    Series series = chart.NSeries[i];
+                    string valuesFormula = series.Values; // e.g. "=Sheet1!$B$2:$B$6"
+
+                    // Remove leading '=' and any sheet name, then strip '$'
+                    string rangeAddress = valuesFormula.TrimStart('=');
+                    if (rangeAddress.Contains("!"))
+                        rangeAddress = rangeAddress.Split('!')[1];
+                    rangeAddress = rangeAddress.Replace("$", "");
+
+                    // Create a Range object from the address (use fully qualified type to avoid ambiguity)
+                    Aspose.Cells.Range dataRange;
+                    try
                     {
-                        exceedsThreshold = true;
-                        break; // No need to continue scanning this series
+                        dataRange = workbook.Worksheets.CreateRange(rangeAddress, sheet.Index);
                     }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Failed to create range '{rangeAddress}': {ex.Message}");
+                        continue;
+                    }
+
+                    // Determine the bounds of the range
+                    int startRow = dataRange.FirstRow;
+                    int endRow = startRow + dataRange.RowCount - 1;
+                    int startCol = dataRange.FirstColumn;
+                    int endCol = startCol + dataRange.ColumnCount - 1;
+
+                    bool keepSeries = false;
+
+                    // Scan all cells in the range
+                    for (int row = startRow; row <= endRow && !keepSeries; row++)
+                    {
+                        for (int col = startCol; col <= endCol; col++)
+                        {
+                            Cell cell = sheet.Cells[row, col];
+                            if (cell.Type == CellValueType.IsNumeric && cell.DoubleValue > Threshold)
+                            {
+                                keepSeries = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    // Hide the series if no value exceeds the threshold
+                    series.IsFiltered = !keepSeries;
+
+                    Console.WriteLine($"Series {i + 1} ({rangeAddress}) " +
+                                      (keepSeries ? "kept" : "filtered out"));
                 }
 
-                // Mark series for removal if it does not exceed the threshold
-                if (!exceedsThreshold)
+                // Save the workbook with the filtered chart
+                string outputPath = "FilteredChart.xlsx";
+                try
                 {
-                    seriesToRemove.Add(i);
+                    workbook.Save(outputPath);
+                    Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error saving workbook: {ex.Message}");
+                }
+
+                // Export the chart to a PDF file (optional)
+                string pdfPath = "FilteredChart.pdf";
+                try
+                {
+                    chart.ToPdf(pdfPath);
+                    Console.WriteLine($"Chart exported to PDF at {Path.GetFullPath(pdfPath)}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error exporting chart to PDF: {ex.Message}");
                 }
             }
-
-            // Remove unwanted series starting from the highest index
-            for (int i = seriesToRemove.Count - 1; i >= 0; i--)
+            catch (Exception ex)
             {
-                chart.NSeries.RemoveAt(seriesToRemove[i]);
+                Console.WriteLine($"Unexpected error: {ex.Message}");
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

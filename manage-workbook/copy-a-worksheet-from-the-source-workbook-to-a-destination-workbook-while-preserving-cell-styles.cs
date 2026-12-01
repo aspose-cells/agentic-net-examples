@@ -1,6 +1,6 @@
-// Title: Copy a worksheet from one Excel workbook to another while preserving cell styles using Aspose.Cells for .NET (C#)
-// Common Searches: how to copy a worksheet from one workbook to another with formatting using Aspose.Cells C# | Aspose.Cells copy worksheet preserving cell styles to a new workbook | C# duplicate Excel sheet and keep cell formatting with Aspose.Cells | using Worksheets.AddCopy to transfer a sheet while retaining styles in .NET | example of moving first worksheet to another file with formatting using Aspose.Cells
-// Tags: Worksheets.AddCopy method preserving formatting | copy worksheet between workbooks Aspose.Cells | duplicate Excel sheet with styles C# | transfer worksheet content and formatting .NET | preserve cell styles during workbook copy Aspose
+// Title: Copy a worksheet from one Excel workbook to another while preserving cell styles using Aspose.Cells for .NET
+// Common Searches: how to copy a worksheet from one workbook to another using Aspose.Cells C# | preserve cell formatting when duplicating sheets with Aspose.Cells .NET | Aspose.Cells AddCopy method example for moving worksheets between workbooks | copy first worksheet to an existing workbook without losing styles in C# | duplicate an Excel sheet to another file while keeping formatting using Aspose.Cells
+// Tags: copy worksheet between workbooks Aspose.Cells | preserve cell styles during sheet copy | AddCopy method Excel duplication .NET | transfer worksheet with formatting C# Aspose.Cells | merge workbooks retaining formatting Aspose.Cells | duplicate Excel sheet preserving styles
 
 using System;
 using System.IO;
@@ -8,17 +8,17 @@ using Aspose.Cells;
 
 namespace AsposeCellsExample
 {
-    // The example loads a source Excel file, creates an empty destination workbook, and uses Worksheets.AddCopy to copy the first worksheet—including all cell content and styles—to the new workbook, then saves it.
+    // The example loads a source workbook, opens or creates a destination workbook, uses the AddCopy method to copy the first worksheet (including its cell styles) into the destination, and saves the updated file.
     class Program
     {
-        static void Main(string[] args)
+        static void Main()
         {
             try
             {
-                string sourcePath = "SourceWorkbook.xlsx";
-                string destinationPath = "DestinationWorkbook.xlsx";
+                string sourcePath = "source.xlsx";
+                string destinationPath = "destination.xlsx";
 
-                // Verify source file exists
+                // Ensure the source file exists
                 if (!File.Exists(sourcePath))
                 {
                     Console.WriteLine($"Source file not found: {sourcePath}");
@@ -28,20 +28,20 @@ namespace AsposeCellsExample
                 // Load the source workbook
                 Workbook sourceWorkbook = new Workbook(sourcePath);
 
-                // Create a new (empty) destination workbook
-                Workbook destinationWorkbook = new Workbook();
+                // Load existing destination workbook or create a new one
+                Workbook destinationWorkbook = File.Exists(destinationPath)
+                    ? new Workbook(destinationPath)
+                    : new Workbook();
 
                 // Get the first worksheet from the source workbook
                 Worksheet sourceWorksheet = sourceWorkbook.Worksheets[0];
 
-                // Copy the worksheet to the destination workbook preserving all content and formatting
-                destinationWorkbook.Worksheets.AddCopy(
-                    new Worksheet[] { sourceWorksheet },
-                    new string[] { sourceWorksheet.Name });
+                // Copy the source worksheet into the destination workbook
+                destinationWorkbook.Worksheets.AddCopy(sourceWorksheet.Name);
 
-                // Save the destination workbook
+                // Save the destination workbook with the copied worksheet
                 destinationWorkbook.Save(destinationPath);
-                Console.WriteLine($"Destination workbook saved to: {destinationPath}");
+                Console.WriteLine($"Worksheet copied successfully to {destinationPath}");
             }
             catch (Exception ex)
             {

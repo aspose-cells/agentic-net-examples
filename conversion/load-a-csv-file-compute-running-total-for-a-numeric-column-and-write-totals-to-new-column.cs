@@ -1,64 +1,78 @@
-// Title: Calculate a cumulative running total for a numeric column in a CSV file using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells read CSV and add cumulative total column | How to compute running sum of a column and export to new CSV with Aspose.Cells | Aspose.Cells .NET example for cumulative sum in CSV worksheet | Add running total column to CSV using Aspose.Cells workbook in C# | Save modified CSV with additional column using Aspose.Cells for .NET
-// Tags: Aspose.Cells cumulative sum CSV | add running total column Aspose.Cells | CSV worksheet column calculation .NET | write new column to CSV Aspose.Cells | save modified CSV workbook Aspose.Cells
+// Title: Calculate a running total column in a CSV file with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# compute cumulative sum while reading CSV | Add a total column to a CSV using Aspose.Cells workbook | Load CSV, calculate running total, and save with TxtSaveOptions in .NET | C# example for cumulative column calculation in CSV with Aspose.Cells | Preserve header row when adding running totals to CSV using Aspose.Cells
+// Tags: running total calculation Aspose.Cells CSV | cumulative total column Aspose.Cells .NET | load CSV workbook Aspose.Cells | TxtSaveOptions CSV output Aspose.Cells | header detection numeric column Aspose.Cells
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The sample checks for the input CSV, loads it into an Aspose.Cells Workbook, reads numeric values from a specified column, computes a running total, writes each cumulative sum into a new column with a header, and saves the result as a new CSV file.
+// The sample loads a CSV file with Aspose.Cells, detects an optional header, iterates the first numeric column to compute a running total, writes each cumulative sum to a new second column, ensures the output directory exists, and saves the updated data back to CSV using TxtSaveOptions.
 class Program
 {
     static void Main()
     {
+        // Input and output file paths
+        string inputPath = "input.csv";
+        string outputPath = "output.csv";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Input file not found: {inputPath}");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.csv";
-            const string outputPath = "output.csv";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the CSV file into a workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet (the CSV data is placed in the first sheet)
+            // Load the CSV file
+            LoadOptions loadOptions = new LoadOptions(LoadFormat.Csv);
+            Workbook workbook = new Workbook(inputPath, loadOptions);
             Worksheet sheet = workbook.Worksheets[0];
             Cells cells = sheet.Cells;
 
-            // Define the column indexes (0‑based)
-            int numericColumnIndex = 1;   // e.g., column B contains the numbers
-            int totalColumnIndex = 2;     // column C will hold the running totals
+            // Index of the column that contains the numeric values (0‑based)
+            int valueColumnIndex = 0;
+            // Index of the column where the running total will be written
+            int totalColumnIndex = 1;
 
-            // Write header for the totals column (optional)
-            cells[0, totalColumnIndex].PutValue("Running Total");
+            double runningTotal = 0;
 
-            double runningTotal = 0.0;
-
-            // Start from row 1 assuming row 0 is the header
-            for (int row = 1; row <= cells.MaxDataRow; row++)
+            // Determine if the first row is a header (non‑numeric)
+            int startRow = 0;
+            if (!double.TryParse(cells[0, valueColumnIndex].StringValue, out _))
             {
-                // Get the numeric value from the source column
-                double value = cells[row, numericColumnIndex].DoubleValue;
+                startRow = 1; // Skip header row
+            }
 
-                // Update the running total
+            // Iterate through all rows that contain data
+            int lastRow = cells.MaxDataRow;
+            for (int row = startRow; row <= lastRow; row++)
+            {
+                // Parse the numeric value; treat parsing failures as 0
+                double value;
+                if (!double.TryParse(cells[row, valueColumnIndex].StringValue, out value))
+                {
+                    value = 0;
+                }
+
+                // Update running total and write it to the new column
                 runningTotal += value;
-
-                // Write the running total to the new column
                 cells[row, totalColumnIndex].PutValue(runningTotal);
             }
 
-            // Save the workbook with the new column as CSV
-            workbook.Save(outputPath);
-            Console.WriteLine($"Processing completed. Output saved to {outputPath}");
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook back to CSV, preserving the new column
+            TxtSaveOptions saveOptions = new TxtSaveOptions(SaveFormat.CSV);
+            workbook.Save(outputPath, saveOptions);
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

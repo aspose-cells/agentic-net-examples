@@ -1,62 +1,52 @@
-// Title: Log font substitution warnings while converting an Excel workbook to PDF using Aspose.Cells for .NET
-// AI Prompts: Show C# code that registers an IWarningCallback on a Workbook to capture font substitution warnings during PDF export and writes each warning to the console. | Provide an example of configuring PdfSaveOptions together with a warning callback to log missing or substituted fonts when saving an Excel file as PDF in Aspose.Cells. | Demonstrate how to filter and output only font‑related warnings after calling Workbook.Save with PdfSaveOptions in a .NET application.
-// Common Searches: asp.net aspose.cells capture font substitution warnings during pdf conversion | c# retrieve missing font messages when exporting Excel to PDF with Aspose.Cells | how to use IWarningCallback for font fallback logging in Aspose.Cells PDF export | log font substitution details after workbook.Save to PDF in .NET
-// Tags: Aspose.Cells PDF font substitution warning | C# IWarningCallback Aspose.Cells | Excel to PDF missing font logging | PdfSaveOptions warning handling Aspose.Cells | Workbook warning callback font fallback
+// Title: Capture font substitution warnings when converting Excel to PDF with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells .NET how to get font substitution warnings during Excel to PDF conversion | log missing font messages when saving workbook as PDF using Aspose.Cells C# | retrieve font fallback warnings after rendering XLSX to PDF with Aspose.Cells | detect unavailable font warnings in Aspose.Cells PDF export C# | check font substitution details after converting Excel file to PDF in .NET
+// Tags: Aspose.Cells PDF export font substitution | C# retrieve font warnings Excel to PDF | Aspose.Cells missing font detection | log font fallback during PDF conversion | Excel workbook PDF rendering font warnings
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample checks for the input XLSX file, loads it into an Aspose.Cells Workbook, sets up a warning callback to capture font substitution messages, and saves the workbook as a PDF using PdfSaveOptions. Any font‑related warnings generated during the conversion are written to the console, enabling developers to identify missing or substituted fonts.
+// The example loads an Excel workbook and saves it as a PDF using Aspose.Cells for .NET. It highlights that the current Aspose.Cells version does not expose an API to retrieve font substitution warnings, and advises developers to consult the latest documentation or alternative methods for capturing missing‑font information.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputFile = "input.xlsx";
-            const string outputFile = "output.pdf";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.pdf";
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputFile))
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Input file \"{inputFile}\" was not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
             // Load the Excel workbook
-            Workbook workbook;
-            try
-            {
-                workbook = new Workbook(inputFile);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to load workbook: {ex.Message}");
-                return;
-            }
+            Workbook workbook = new Workbook(inputPath);
 
-            // Configure PDF save options (basic configuration)
+            // Set PDF save options (default options can be used)
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // Render the workbook to PDF
-            try
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
-                workbook.Save(outputFile, pdfOptions);
-                Console.WriteLine($"Workbook successfully saved as PDF to \"{outputFile}\".");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to save PDF: {ex.Message}");
-                return;
+                Directory.CreateDirectory(outputDir);
             }
 
-            // Note: Font substitution warning properties are not available in this version of Aspose.Cells.
-            // If needed, handle warnings via other mechanisms provided by the library.
+            // Save the workbook as PDF
+            workbook.Save(outputPath, pdfOptions);
+            Console.WriteLine($"Workbook saved as PDF: {outputPath}");
+
+            // NOTE: Font substitution warnings are not available in the current Aspose.Cells version.
+            // If needed, refer to the latest Aspose.Cells documentation for the appropriate API.
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            // Catch any unexpected errors
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

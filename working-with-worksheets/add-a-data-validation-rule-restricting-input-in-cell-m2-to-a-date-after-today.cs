@@ -1,11 +1,12 @@
-// Title: Create a date‑validation rule that only allows dates after today in cell M2 with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set data validation for future dates in a specific cell | How to restrict Excel cell M2 to dates later than today using Aspose.Cells | Add date greater than TODAY() validation to cell M2 in a .NET workbook | C# Aspose.Cells validation operator GreaterThan with formula TODAY() example | Apply input and error messages for date validation in Aspose.Cells
-// Tags: Aspose.Cells date validation after today | C# set validation on cell M2 with Aspose.Cells | ValidationType.Date with OperatorType.GreaterThan example | Aspose.Cells custom error title and message for validation | Saving workbook after applying cell validation in .NET
+// Title: Create a date‑validation rule in Aspose.Cells for .NET that allows only dates after today in cell M2
+// Common Searches: Aspose.Cells C# add data validation for future dates in a specific cell | How to restrict Excel cell M2 to dates later than today using Aspose.Cells | Set validation formula TODAY() with GreaterThan operator in Aspose.Cells .NET | C# code to apply date validation to a single cell in a generated workbook | Aspose.Cells validation collection example for date after today
+// Tags: Aspose.Cells date validation with TODAY() | C# Excel cell M2 validation rule | Aspose.Cells GreaterThan operator for dates | Data validation collection in Aspose.Cells .NET | Future date restriction in generated Excel workbook
 
-using System;
 using Aspose.Cells;
+using System;
+using System.IO;
 
-// The example creates a new workbook, defines cell M2 using a CellArea, adds a date validation rule that requires the entered date to be greater than TODAY(), configures custom error and input prompts, and saves the workbook as Output.xlsx, all implemented in C# with Aspose.Cells.
+// The example creates a new workbook, defines the M2 cell area, adds a date‑type validation with the GreaterThan operator and a TODAY() formula, sets input and error messages, ensures the output directory exists, and saves the file as Output.xlsx.
 class Program
 {
     static void Main()
@@ -18,7 +19,7 @@ class Program
             // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Define the cell area for M2 (column 12, row 1 in zero‑based indexing)
+            // Define the cell area for M2 (zero‑based indices: row 1, column 12)
             CellArea area = new CellArea
             {
                 StartRow = 1,
@@ -27,32 +28,39 @@ class Program
                 EndColumn = 12
             };
 
-            // Add a data validation rule for the defined area
+            // Add a validation rule for the defined area
             ValidationCollection validations = sheet.Validations;
-            int validationIndex = validations.Add(area); // use the overload that accepts CellArea
-            Validation validation = validations[validationIndex];
+            int index = validations.Add(area);
+            Validation validation = validations[index];
 
-            // Configure validation: date greater than TODAY()
+            // Set validation type to Date and require a date greater than today
             validation.Type = ValidationType.Date;
             validation.Operator = OperatorType.GreaterThan;
-            validation.Formula1 = "=TODAY()";
+            validation.Formula1 = "TODAY()";
 
-            // Configure error message
-            validation.ShowError = true;
+            // Input prompt (shown automatically when the cell is selected)
+            validation.InputTitle = "Enter Date";
+            validation.InputMessage = "Please enter a date after today.";
+
+            // Error message (shown when validation fails)
             validation.ErrorTitle = "Invalid Date";
-            validation.ErrorMessage = "Please enter a date after today.";
+            validation.ErrorMessage = "The date must be after today.";
 
-            // Configure input (prompt) message
-            validation.ShowInput = true;
-            validation.InputTitle = "Date Required";
-            validation.InputMessage = "Enter a date later than today.";
+            // Determine output path and ensure the directory exists
+            string outputPath = "Output.xlsx";
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
             // Save the workbook
-            workbook.Save("Output.xlsx");
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

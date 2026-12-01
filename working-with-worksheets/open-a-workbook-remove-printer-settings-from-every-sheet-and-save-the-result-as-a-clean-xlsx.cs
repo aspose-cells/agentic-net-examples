@@ -1,55 +1,71 @@
-// Title: Remove printer‑related page‑setup settings from all worksheets in an XLSX file using Aspose.Cells for .NET
-// AI Prompts: Write C# code with Aspose.Cells that opens an existing XLSX, clears the print area, title rows/columns, fit‑to‑page and zoom settings on every worksheet, and saves the cleaned workbook as a new file. | Create a reusable C# method that accepts an input Excel path, removes all page‑setup properties (print area, titles, fit‑to‑page, zoom) from each sheet using Aspose.Cells, and returns the modified Workbook object. | Update the sample program to also reset page margins to their default values after clearing printer settings, then save the workbook.
-// Common Searches: how to clear printer settings from all worksheets with Aspose.Cells C# | remove print area and title rows from Excel file using Aspose.Cells .NET | reset fit-to-page and zoom for every sheet in an XLSX using Aspose.Cells | save Excel workbook without page‑setup information Aspose.Cells
-// Tags: Aspose.Cells remove worksheet printer settings | clear page setup Aspose.Cells C# | reset print area Aspose.Cells workbook | clean Excel file printer configuration Aspose.Cells | save cleaned XLSX Aspose.Cells .NET | iterate worksheets Aspose.Cells page setup
+// Title: How to remove all printer and page‑setup settings from each worksheet in an XLSX file using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# clear printer settings for all worksheets in an existing workbook | remove print area and margins from every sheet with Aspose.Cells .NET | reset page setup options for all worksheets and save as new XLSX using Aspose.Cells | C# code to delete print titles and fit‑to‑page settings in an Excel file with Aspose.Cells | Aspose.Cells remove page‑setup flags before exporting workbook
+// Tags: clear worksheet printer settings Aspose.Cells | reset page setup margins C# | remove print area Aspose.Cells workbook | save cleaned Excel file Aspose.Cells | iterate worksheets page setup Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The program loads an XLSX workbook, iterates through each worksheet, clears printer‑related page‑setup properties (print area, title rows/columns, fit‑to‑page, zoom), and saves the cleaned workbook as a new XLSX file.
+// Loads an existing XLSX workbook, iterates through every worksheet to clear print area, title rows/columns, margins, fit‑to‑page and other page‑setup options, then saves the modified workbook as a new clean XLSX file.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "clean.xlsx";
-
         try
         {
+            const string inputPath = "input.xlsx";
+            const string outputPath = "clean.xlsx";
+
             // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
                 return;
             }
 
             // Load the existing workbook
-            var workbook = new Workbook(inputPath);
+            Workbook workbook = new Workbook(inputPath);
 
-            // Clear printer‑related settings from each worksheet
+            // Iterate through all worksheets and clear printer‑related settings
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Remove print area and title rows/columns
-                sheet.PageSetup.PrintArea = null;
-                sheet.PageSetup.PrintTitleRows = null;
-                sheet.PageSetup.PrintTitleColumns = null;
+                // Clear print area and title rows/columns
+                sheet.PageSetup.PrintArea = "";
+                sheet.PageSetup.PrintTitleRows = "";
+                sheet.PageSetup.PrintTitleColumns = "";
 
-                // Reset fit‑to‑page settings to defaults
-                sheet.PageSetup.FitToPagesTall = 0;
-                sheet.PageSetup.FitToPagesWide = 0;
+                // Reset margins to default (0) – adjust as needed
+                sheet.PageSetup.LeftMargin = 0;
+                sheet.PageSetup.RightMargin = 0;
+                sheet.PageSetup.TopMargin = 0;
+                sheet.PageSetup.BottomMargin = 0;
 
-                // Reset zoom to 100%
-                sheet.PageSetup.Zoom = 100;
+                // Reset fit‑to‑page options
+                sheet.PageSetup.FitToPagesWide = 1;   // fit to one page wide
+                sheet.PageSetup.FitToPagesTall = 0;   // unlimited pages tall
+
+                // Reset other page‑setup flags to defaults
+                sheet.PageSetup.CenterHorizontally = false;
+                sheet.PageSetup.CenterVertically = false;
+                sheet.PageSetup.PrintGridlines = false;
+                sheet.PageSetup.PrintHeadings = false;
+                // Orientation line removed because the enum may differ across versions
+            }
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
             }
 
             // Save the cleaned workbook as a new XLSX file
             workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook cleaned and saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors and display a friendly message
+            // Log any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

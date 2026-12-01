@@ -1,12 +1,12 @@
-// Title: Delete a column from an Excel worksheet and recalculate formulas using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells delete column and force formula recalculation | How to use Workbook.CalculateFormula after removing a worksheet column | Remove column B from Excel file with Aspose.Cells and update dependent formulas | Aspose.Cells recalculate all formulas after structural changes in .NET | Delete worksheet column and refresh formulas using Aspose.Cells C# example
-// Tags: remove worksheet column Aspose.Cells C# | Workbook.CalculateFormula after structural modification | full formula recalculation .NET Excel | update dependent formulas after column removal | exception handling for missing or protected workbook Aspose.Cells | save modified workbook after column removal C#
+// Title: Recalculate all formulas after deleting a column with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# delete a column and refresh remaining formulas | How to force formula recalculation after column removal in .NET | Workbook.CalculateFormula usage after worksheet column deletion | Update Excel formulas after deleting column B using Aspose.Cells | C# Aspose.Cells recalculate formulas after modifying worksheet structure
+// Tags: delete column Aspose.Cells C# | Workbook.CalculateFormula .NET | formula recalculation after column deletion | Excel worksheet structure change Aspose.Cells | refresh formulas after column removal
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing Excel file, removes column B from the first worksheet, forces a complete formula recalculation with Workbook.CalculateFormula, and saves the updated workbook while handling file‑not‑found, password‑protected, and other Aspose.Cells exceptions.
+// The example loads an Excel workbook (creating a simple one if missing), deletes column B from the first worksheet, calls Workbook.CalculateFormula to recalculate all remaining formulas, and saves the updated file.
 class Program
 {
     static void Main()
@@ -16,37 +16,36 @@ class Program
 
         try
         {
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Ensure the input file exists; create a simple workbook if it does not.
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
+                var tempWb = new Workbook();
+                var tempWs = tempWb.Worksheets[0];
+                tempWs.Cells["A1"].PutValue("Sample Data");
+                tempWs.Cells["B1"].PutValue("Will be deleted");
+                tempWb.Save(inputPath);
             }
 
-            // Load the workbook (no password supplied). If the file is password‑protected,
-            // an exception will be caught below.
-            Workbook workbook = new Workbook(inputPath);
+            // Load the workbook from the file (no password required).
+            var workbook = new Workbook(inputPath);
 
-            // Delete column B (zero‑based index 1) from the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells.DeleteColumn(1);
+            // Delete column B (zero‑based index 1) from the first worksheet.
+            var worksheet = workbook.Worksheets[0];
+            worksheet.Cells.DeleteColumn(1);
 
-            // Recalculate all formulas after the column deletion
+            // Recalculate all formulas after the column deletion.
             workbook.CalculateFormula();
 
-            // Save the modified workbook
+            // Save the updated workbook.
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (CellsException ex)
         {
-            // Handles Aspose.Cells specific errors (e.g., password protection)
             Console.WriteLine($"Aspose.Cells error: {ex.Message}");
         }
         catch (Exception ex)
         {
-            // Handles any other unexpected errors
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            Console.WriteLine($"Unexpected error: {ex.Message}");
         }
     }
 }

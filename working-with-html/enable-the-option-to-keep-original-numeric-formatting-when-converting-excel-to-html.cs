@@ -1,13 +1,12 @@
-// Title: How to preserve original numeric formatting when converting an Excel workbook to HTML with Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an .xlsx file and saves it as HTML, configuring HtmlSaveOptions to keep the workbook's original numeric formats. | Show how to enable the numeric‑format export option in Aspose.Cells HtmlSaveOptions so that numbers retain their Excel formatting in the generated HTML.
-// Common Searches: Aspose.Cells keep original number format when converting Excel to HTML in C# | C# HtmlSaveOptions preserve numeric formatting Aspose.Cells example | how to retain Excel numeric styles in HTML output using Aspose.Cells .NET | export Excel workbook to HTML without losing number formatting Aspose.Cells
-// Tags: Aspose.Cells HtmlSaveOptions numeric format | Excel to HTML numeric formatting C# | preserve number format Aspose.Cells HTML conversion | C# save workbook as HTML with original formatting
+// Title: Enable original numeric formatting when converting an Excel workbook to HTML with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# keep Excel number formatting when saving as HTML | How to preserve numeric cell styles during Excel to HTML conversion using Aspose.Cells | HtmlSaveOptions to retain original number format in HTML output from .NET | Convert Excel to HTML with Aspose.Cells while maintaining numeric formats | C# Aspose.Cells export workbook to HTML without losing number formatting
+// Tags: Aspose.Cells HtmlSaveOptions numeric formatting | Excel to HTML conversion preserve number style | C# save workbook as HTML with original cell formatting | retain numeric format Aspose.Cells export | HTML export keep Excel number format .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example checks for the presence of input.xlsx, loads it into an Aspose.Cells Workbook, creates HtmlSaveOptions (which retain numeric formatting by default), and saves the workbook as output.html, handling missing files and runtime errors gracefully.
+// The sample loads an Excel workbook, configures Aspose.Cells HtmlSaveOptions (which preserve numeric formatting by default), and saves the workbook as an HTML file, demonstrating how to keep original number formats in the HTML output.
 class Program
 {
     static void Main()
@@ -17,22 +16,22 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.html";
 
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Ensure the input file exists before loading
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the source Excel workbook
+            // Load the Excel workbook from the specified file
             Workbook workbook = new Workbook(inputPath);
 
-            // Configure HTML save options (default settings preserve numeric formatting)
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
+            // Configure HTML save options (numeric format is preserved by default)
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
 
-            // Save the workbook as an HTML file using the configured options
+            // Save the workbook as an HTML file with the specified options
             workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully saved as \"{outputPath}\".");
+            Console.WriteLine($"Workbook successfully saved to {outputPath}");
         }
         catch (Exception ex)
         {

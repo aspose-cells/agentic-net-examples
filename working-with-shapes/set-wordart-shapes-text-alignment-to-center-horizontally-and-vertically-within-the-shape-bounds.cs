@@ -1,12 +1,12 @@
-// Title: How to center WordArt text horizontally and vertically in an Excel worksheet using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set WordArt text horizontal alignment to center | center vertical text in WordArt shape with Aspose.Cells .NET | C# example aligning WordArt text both horizontally and vertically in Excel | using TextHorizontalAlignment and TextVerticalAlignment properties in Aspose.Cells | center WordArt shape text in generated Excel file using Aspose.Cells
-// Tags: Aspose.Cells WordArt alignment API | TextHorizontalAlignment property usage | TextVerticalAlignment property usage | C# shape text alignment in Excel | Excel WordArt formatting with Aspose.Cells
+// Title: How to center text horizontally and vertically in a WordArt shape using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set WordArt text horizontal alignment to center | center vertical text in WordArt shape with Aspose.Cells .NET | programmatically align WordArt text in Excel workbook using Aspose.Cells | C# example for TextHorizontalAlignment and TextVerticalAlignment on WordArt | Aspose.Cells add WordArt and center its text in Excel file
+// Tags: Aspose.Cells WordArt alignment API | TextHorizontalAlignment property usage | TextVerticalAlignment property usage | add WordArt shape to worksheet Aspose.Cells | center text inside shape Excel .NET
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a workbook, adds a WordArt shape to the first worksheet, sets TextHorizontalAlignment and TextVerticalAlignment to Center, and saves the file as WordArtCentered.xlsx.
+// Demonstrates creating a workbook, adding a WordArt shape, setting both TextHorizontalAlignment and TextVerticalAlignment to Center, and saving the file as an XLSX workbook using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
@@ -19,34 +19,28 @@ class Program
             // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Use the first preset WordArt style (Style1)
-            PresetWordArtStyle style = (PresetWordArtStyle)0;
-
-            // Add a WordArt shape to the worksheet.
-            // In recent Aspose.Cells versions AddWordArt returns a Shape object.
+            // Add a WordArt shape to the worksheet using the correct overload
             Shape wordArt = sheet.Shapes.AddWordArt(
-                style,
-                "WordArt Text",
-                0,   // upper left row
-                0,   // upper left column
-                0,   // top offset (pixels)
-                0,   // left offset (pixels)
-                100, // height (pixels)
-                200  // width (pixels)
-            );
+                PresetWordArtStyle.WordArtStyle1,          // preset style
+                "Aspose.Cells WordArt",                    // text
+                5, 5,                                      // upper‑left row and column
+                0, 0,                                      // top and left offsets (in points)
+                300, 100);                                 // height and width (in points)
 
-            // Center the text horizontally and vertically
+            // Center the text horizontally
             wordArt.TextHorizontalAlignment = TextAlignmentType.Center;
+
+            // Center the text vertically
             wordArt.TextVerticalAlignment = TextAlignmentType.Center;
 
-            // Save the workbook
-            string outputPath = "WordArtCentered.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            // Save the workbook to a file
+            string outputPath = "WordArtCenteredAlignment.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

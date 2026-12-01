@@ -1,26 +1,27 @@
-// Title: How to force Aspose.Cells to use US English function names for formula parsing in C#
-// Common Searches: Aspose.Cells C# set formula language to English regardless of system locale | force English function names in Excel formulas with Aspose.Cells | configure workbook.Settings.CultureInfo to en-US for formula parsing | override locale for Aspose.Cells formula evaluation in .NET | use US English Excel functions in Aspose.Cells workbook C# example
-// Tags: Aspose.Cells formula culture en-us | C# workbook Settings CultureInfo for formulas | English function names in Aspose.Cells | Excel formula localization with Aspose.Cells | override system locale for formula parsing | set workbook culture for formula evaluation
+// Title: Configure Aspose.Cells .NET workbook to always use US English formula function names
+// Common Searches: how to force Aspose.Cells to use English function names in C# | set workbook.Settings.CultureInfo to en-US for formula parsing Aspose.Cells | override system locale for Excel formulas when using Aspose.Cells .NET | Aspose.Cells formula language independent of Windows regional settings | C# example to enforce US English formulas in Aspose.Cells workbook
+// Tags: Aspose.Cells formula parsing culture en-US | force English formula names in Aspose.Cells | disable locale based formula translation Aspose.Cells | C# set workbook formula language | Excel function name localization Aspose.Cells
 
-using Aspose.Cells;
+using System;
 using System.Globalization;
+using Aspose.Cells;
 
-// The example creates a Workbook, sets workbook.Settings.CultureInfo to "en-US" so that all formulas use US English function names (e.g., SUM), adds sample values, assigns a formula, and saves the workbook as output.xlsx.
+// The sample creates a Workbook, sets workbook.Settings.CultureInfo to "en-US" so that all formulas use US English function names regardless of the system locale, adds data, applies a SUM formula using the English name, and saves the file as output.xlsx.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
+        // Create a new workbook (or load an existing one)
         Workbook workbook = new Workbook();
 
         // Configure formula parsing to always use US English function names
         workbook.Settings.CultureInfo = new CultureInfo("en-US");
 
-        // Example usage: add some values and a formula that uses US English function name
+        // Example: add some data and a formula using US English function name
         Worksheet sheet = workbook.Worksheets[0];
         sheet.Cells["A1"].PutValue(10);
         sheet.Cells["A2"].PutValue(20);
-        sheet.Cells["A3"].Formula = "SUM(A1:A2)"; // "SUM" is the US English name
+        sheet.Cells["A3"].Formula = "SUM(A1:A2)";
 
         // Save the workbook
         workbook.Save("output.xlsx");

@@ -1,98 +1,125 @@
-// Title: Asynchronously sign multiple Excel workbooks in parallel with Aspose.Cells for .NET
-// Common Searches: how to use Aspose.Cells to digitally sign several Excel files concurrently in C# | C# async Task.WhenAll example for batch signing Excel workbooks with Aspose.Cells | parallel processing of Excel workbooks for digital signature using Aspose.Cells library | sign multiple .xlsx files asynchronously using Aspose.Cells DigitalSignatureUtil | batch apply digital certificate to Excel workbooks with async C# code
-// Tags: asynchronous workbook signing Aspose.Cells | parallel Excel file processing C# | digital signature Aspose.Cells DigitalSignatureUtil | batch sign .xlsx files .NET | Task.WhenAll workbook signing example
+// Title: Asynchronously sign a batch of .xlsx workbooks with Aspose.Cells for .NET using Task.WhenAll
+// Common Searches: how to digitally sign multiple Excel files in parallel with Aspose.Cells C# | async batch signing of .xlsx workbooks using X509Certificate2 and Aspose.Cells | C# example of Task.WhenAll for applying digital signatures to Excel workbooks | sign all Excel files in a folder concurrently with Aspose.Cells DigitalSignature | reuse a PFX certificate for signing many workbooks in a C# async loop
+// Tags: asynchronous digital signing with Aspose.Cells | batch processing of .xlsx files using Task.WhenAll | reuse X509Certificate2 for multiple workbook signatures | Aspose.Cells DigitalSignatureCollection usage | C# concurrent workbook signing pattern
 
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Security.Cryptography.X509Certificates;
 using System.Threading.Tasks;
 using Aspose.Cells;
+using Aspose.Cells.DigitalSignatures;
 
-// The sample defines a SignWorkbookAsync method that copies a workbook, optionally signs it with Aspose.Cells' DigitalSignatureUtil, and saves the result. In Main it builds matching input and output lists, creates a Task for each workbook, and runs all tasks concurrently with Task.WhenAll, providing error handling for batch digital signing of Excel files.
-class Program
+namespace AsposeCellsConcurrentSigning
 {
-    // Asynchronously copies a workbook and (optionally) applies a digital signature.
-    private static Task SignWorkbookAsync(string inputFile, string outputFile, string certPath, string certPassword)
+    // The sample loads a PFX certificate once, enumerates all .xlsx files in a specified input folder, and creates an asynchronous task for each workbook. Each task loads the workbook, builds a DigitalSignature with the certificate, adds it to a DigitalSignatureCollection, applies the signature via SetDigitalSignature, and saves the signed file to an output folder. All tasks are awaited together with Task.WhenAll, enabling concurrent signing and improved throughput.
+    class Program
     {
-        return Task.Run(() =>
+        static async Task Main(string[] args)
         {
+            // Resolve arguments with sensible defaults
+            string inputFolder = args.Length > 0 ? args[0] : "Input";
+            string outputFolder = args.Length > 1 ? args[1] : "Signed";
+            string certPath = args.Length > 2 ? args[2] : "certificate.pfx";
+            string certPassword = args.Length > 3 ? args[3] : string.Empty;
+
+            // Validate folders
+            if (!Directory.Exists(inputFolder))
+            {
+                Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
+                return;
+            }
+
+            Directory.CreateDirectory(outputFolder);
+
+            // Load the signing certificate once
+            X509Certificate2 signingCertificate;
             try
             {
-                // Verify that the input workbook exists.
-                if (!File.Exists(inputFile))
-                    throw new FileNotFoundException($"Input workbook not found: {inputFile}");
-
-                // Verify that the certificate file exists (required for signing).
-                if (!File.Exists(certPath))
-                    throw new FileNotFoundException($"Certificate file not found: {certPath}");
-
-                // Ensure the output directory exists.
-                string outDir = Path.GetDirectoryName(outputFile) ?? string.Empty;
-                if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
-                    Directory.CreateDirectory(outDir);
-
-                // Copy the source workbook to the output location (overwrites if exists).
-                File.Copy(inputFile, outputFile, true);
-
-                // Load the copied workbook.
-                var workbook = new Workbook(outputFile);
-
-                // NOTE: Aspose.Cells provides DigitalSignatureUtil for signing files.
-                // If the referenced version includes this class, uncomment the line below.
-                // Aspose.Cells.DigitalSignatures.DigitalSignatureUtil.Sign(outputFile, certPath, certPassword);
-
-                // If DigitalSignatureUtil is unavailable, you can still save the workbook.
-                workbook.Save(outputFile);
+                signingCertificate = new X509Certificate2(certPath, certPassword);
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"Error processing workbook '{inputFile}': {ex.Message}");
-                throw;
+                Console.Error.WriteLine($"Failed to load certificate from '{certPath}': {ex.Message}");
+                return;
             }
-        });
-    }
 
-    static async Task Main(string[] args)
-    {
-        // Example inputs – replace with actual paths.
-        string certificatePath = @"C:\Certificates\mycert.pfx";
-        string certificatePassword = "certPassword";
+            // Gather workbook files
+            string[] workbookFiles = Directory.GetFiles(inputFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
+            if (workbookFiles.Length == 0)
+            {
+                Console.WriteLine($"No .xlsx files found in '{inputFolder}'.");
+                return;
+            }
 
-        // List of source workbook files to be processed.
-        List<string> sourceFiles = new List<string>
-        {
-            @"C:\Workbooks\Book1.xlsx",
-            @"C:\Workbooks\Book2.xlsx",
-            @"C:\Workbooks\Book3.xlsx"
-        };
+            // Prepare signing tasks
+            List<Task> signingTasks = new List<Task>();
+            foreach (string inputPath in workbookFiles)
+            {
+                string fileName = Path.GetFileNameWithoutExtension(inputPath);
+                string outputPath = Path.Combine(outputFolder, $"{fileName}_signed.xlsx");
+                signingTasks.Add(SignWorkbookAsync(inputPath, outputPath, signingCertificate));
+            }
 
-        // Prepare output paths (could be a different folder or same with a suffix).
-        List<string> outputFiles = new List<string>();
-        foreach (var src in sourceFiles)
-        {
-            string directory = Path.GetDirectoryName(src) ?? string.Empty;
-            string filename = Path.GetFileNameWithoutExtension(src);
-            string ext = Path.GetExtension(src);
-            string signedPath = Path.Combine(directory, $"{filename}_Signed{ext}");
-            outputFiles.Add(signedPath);
+            // Run all tasks concurrently
+            try
+            {
+                await Task.WhenAll(signingTasks);
+                Console.WriteLine("All workbooks have been processed.");
+            }
+            catch (AggregateException aggEx)
+            {
+                foreach (var ex in aggEx.InnerExceptions)
+                {
+                    Console.Error.WriteLine($"Error: {ex.Message}");
+                }
+            }
         }
 
-        // Create a list of processing tasks.
-        List<Task> processingTasks = new List<Task>();
-        for (int i = 0; i < sourceFiles.Count; i++)
+        /// <summary>
+        /// Signs a single workbook using the provided X509 certificate.
+        /// The operation is performed on a background thread to avoid blocking the caller.
+        /// </summary>
+        /// <param name="inputPath">Full path to the source workbook.</param>
+        /// <param name="outputPath">Full path where the signed workbook will be saved.</param>
+        /// <param name="certificate">Certificate used for signing.</param>
+        private static async Task SignWorkbookAsync(string inputPath, string outputPath, X509Certificate2 certificate)
         {
-            processingTasks.Add(SignWorkbookAsync(sourceFiles[i], outputFiles[i], certificatePath, certificatePassword));
-        }
+            await Task.Run(() =>
+            {
+                try
+                {
+                    // Load workbook
+                    Workbook workbook = new Workbook(inputPath);
 
-        // Run all tasks concurrently and wait for completion.
-        try
-        {
-            await Task.WhenAll(processingTasks);
-            Console.WriteLine("All workbooks have been processed successfully.");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"One or more operations failed: {ex.Message}");
+                    // Create a digital signature instance
+                    DigitalSignature signature = new DigitalSignature(
+                        certificate,
+                        $"Signed by {certificate.Subject}",
+                        DateTime.UtcNow);
+
+                    // Optional: set XAdES type if required
+                    // signature.XAdESType = XAdESType.XAdES;
+
+                    // Assemble the signature collection
+                    DigitalSignatureCollection signatures = new DigitalSignatureCollection();
+                    signatures.Add(signature);
+
+                    // Apply the signature to the workbook
+                    workbook.SetDigitalSignature(signatures);
+
+                    // Save the signed workbook
+                    workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                    Console.WriteLine($"Successfully signed: {Path.GetFileName(inputPath)} -> {Path.GetFileName(outputPath)}");
+                }
+                catch (Exception ex)
+                {
+                    // Propagate the exception so that the caller can see which file failed
+                    throw new InvalidOperationException($"Failed to sign workbook '{inputPath}': {ex.Message}", ex);
+                }
+            });
         }
     }
 }

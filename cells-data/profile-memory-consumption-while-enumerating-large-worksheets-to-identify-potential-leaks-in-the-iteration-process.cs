@@ -1,92 +1,50 @@
-// Title: How to profile memory usage while enumerating large worksheets with Aspose.Cells in C#
-// AI Prompts: Write a C# console program that loads a .xlsx file using Aspose.Cells, iterates through each worksheet's MaxDisplayRange, and prints memory usage before the loop, after every N rows, and after completion. | Modify the iteration to invoke GC.Collect after processing each worksheet and display the memory difference in megabytes. | Extend the sample to accept the row‑interval for intermediate memory reporting and the file path as command‑line arguments, handling missing arguments gracefully.
-// Common Searches: C# how to measure memory consumption while looping through cells with Aspose.Cells | detect memory leaks in large Excel workbook processing using Aspose.Cells .NET | log GC.GetTotalMemory every 1000 rows Aspose.Cells example | profile memory usage of worksheet enumeration in Aspose.Cells for .NET
-// Tags: memory profiling Aspose.Cells C# | worksheet enumeration memory usage | GC.GetTotalMemory Aspose.Cells | large Excel workbook processing .NET | used range cell iteration Aspose.Cells
+// Title: How to profile memory usage while iterating a large Excel worksheet with Aspose.Cells for .NET
+// Common Searches: C# measure memory consumption during Aspose.Cells worksheet iteration | detect memory leaks while looping through cells of a large .xlsx using Aspose.Cells | profile per‑row memory usage in a big Excel file with Aspose.Cells .NET | log GC.GetTotalMemory after processing each row in Aspose.Cells | benchmark memory impact of accessing cell values in Aspose.Cells
+// Tags: Aspose.Cells worksheet iteration memory profiling | C# GC memory measurement per row Excel | large .xlsx processing memory analysis Aspose.Cells | detect memory leaks Aspose.Cells cell enumeration | benchmark cell value access memory impact .NET
 
 using System;
 using System.Diagnostics;
-using System.IO;
 using Aspose.Cells;
 
-// The example loads a large .xlsx workbook with Aspose.Cells, iterates each worksheet's used range, logs initial memory, reports memory every 1000 rows, forces garbage collection per worksheet, and outputs final memory usage and processing time using GC.GetTotalMemory.
-class MemoryProfilingExample
+// The example loads a large Excel workbook with Aspose.Cells, forces garbage collection to set a baseline, then iterates through every used cell while accessing each cell's Value. After each row it records the current managed memory using GC.GetTotalMemory, allowing developers to observe per‑row memory growth and identify potential leaks during worksheet enumeration.
+class Program
 {
-    static void Main(string[] args)
+    static void Main()
     {
-        // Path to the large Excel file to be processed
-        string filePath = @"C:\Data\LargeWorkbook.xlsx";
+        // Load the workbook containing a large worksheet
+        Workbook workbook = new Workbook("LargeData.xlsx");
+        Worksheet worksheet = workbook.Worksheets[0];
+        Cells cells = worksheet.Cells;
 
-        // Verify that the file exists to avoid FileNotFoundException
-        if (!File.Exists(filePath))
-        {
-            Console.WriteLine($"Error: File not found at '{filePath}'.");
-            return;
-        }
+        // Ensure a clean baseline by forcing garbage collection
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
 
-        try
+        long initialMemory = GC.GetTotalMemory(true);
+        Console.WriteLine($"Initial memory: {initialMemory / 1024 / 1024} MB");
+
+        // Determine the used range of the worksheet
+        int maxRow = cells.MaxDataRow;
+        int maxColumn = cells.MaxDataColumn;
+
+        // Iterate through each row and column, accessing cell values
+        for (int row = 0; row <= maxRow; row++)
         {
-            // Load the workbook (using Aspose.Cells) inside a using block for proper disposal
-            using (Workbook workbook = new Workbook(filePath))
+            for (int col = 0; col <= maxColumn; col++)
             {
-                // Force a full garbage collection before starting the measurement
-                GC.Collect();
-                GC.WaitForPendingFinalizers();
-                GC.Collect();
-
-                // Record initial memory usage (in bytes)
-                long initialMemory = GC.GetTotalMemory(forceFullCollection: true);
-                Console.WriteLine($"Initial memory usage: {initialMemory / (1024 * 1024)} MB");
-
-                // Stopwatch to measure elapsed time (optional, but useful for performance profiling)
-                Stopwatch sw = Stopwatch.StartNew();
-
-                // Iterate through each worksheet in the workbook
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    Console.WriteLine($"Processing sheet: {sheet.Name}");
-
-                    // Get the used range of the worksheet to avoid iterating over empty cells
-                    Cells cells = sheet.Cells;
-                    Aspose.Cells.Range usedRange = cells.MaxDisplayRange; // Fully qualified to avoid ambiguity
-
-                    // Determine start and end indices from the Range object
-                    int startRow = usedRange.FirstRow;
-                    int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
-                    int startColumn = usedRange.FirstColumn;
-                    int endColumn = usedRange.FirstColumn + usedRange.ColumnCount - 1;
-
-                    // Iterate row by row within the used range
-                    for (int row = startRow; row <= endRow; row++)
-                    {
-                        // Optional: measure memory after each N rows to spot gradual increase
-                        if (row % 1000 == 0)
-                        {
-                            long intermediateMemory = GC.GetTotalMemory(forceFullCollection: false);
-                            Console.WriteLine($"Row {row}: Memory usage = {intermediateMemory / (1024 * 1024)} MB");
-                        }
-
-                        // Iterate through columns in the current row
-                        for (int col = startColumn; col <= endColumn; col++)
-                        {
-                            // Access the cell value (this is the typical operation that could cause leaks if mishandled)
-                            Cell cell = cells[row, col];
-                            object value = cell.Value; // Replace with actual processing logic as needed
-                        }
-                    }
-                }
-
-                sw.Stop();
-
-                // Record final memory usage after iteration
-                long finalMemory = GC.GetTotalMemory(forceFullCollection: true);
-                Console.WriteLine($"Final memory usage: {finalMemory / (1024 * 1024)} MB");
-                Console.WriteLine($"Memory delta: {(finalMemory - initialMemory) / (1024 * 1024)} MB");
-                Console.WriteLine($"Total processing time: {sw.Elapsed}");
+                // Access the cell to simulate processing work
+                Cell cell = cells[row, col];
+                var value = cell.Value;
             }
+
+            // Capture memory usage after processing each row
+            long currentMemory = GC.GetTotalMemory(false);
+            Console.WriteLine($"After row {row}: {currentMemory / 1024 / 1024} MB");
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+
+        // Final memory measurement after iteration completes
+        long finalMemory = GC.GetTotalMemory(true);
+        Console.WriteLine($"Final memory: {finalMemory / 1024 / 1024} MB");
     }
 }

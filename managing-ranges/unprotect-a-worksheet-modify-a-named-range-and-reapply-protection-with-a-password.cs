@@ -1,62 +1,60 @@
-// Title: Unprotect an Excel worksheet, modify a named range, and re‑apply password protection using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells unprotect worksheet, change named range value, then protect with password | How to edit a named range after removing sheet protection with Aspose.Cells for .NET | Aspose.Cells example: unprotect sheet, update MyRange cell, protect sheet with password | Programmatically modify a named range in a protected Excel file using Aspose.Cells C# | Re‑apply full protection to a worksheet after updating a named range with Aspose.Cells
-// Tags: worksheet unprotect Aspose.Cells C# | named range edit Aspose.Cells | worksheet protect password Aspose.Cells | Aspose.Cells GetRange modify cell | save workbook Aspose.Cells C#
+// Title: Unprotect an Excel worksheet, edit a named range, and re‑apply password protection using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells unprotect worksheet modify named range and protect again | example code to change values in a defined name on a protected Excel sheet using Aspose.Cells | how to retrieve and edit a named range after unprotecting a sheet with Aspose.Cells .NET | protect Excel worksheet with password after updating range using Aspose.Cells C# | Aspose.Cells unprotect sheet without password then protect with password
+// Tags: worksheet unprotect Aspose.Cells | named range edit Aspose.Cells | sheet protection password Aspose.Cells | range retrieval by name Aspose.Cells | workbook save Aspose.Cells C#
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
 
-// The sample loads an Excel workbook, removes protection from the first worksheet, retrieves the named range "MyRange", updates its first cell, reapplies full protection with the password "MyPassword", and saves the modified file.
+// Loads an existing Excel file, unprotects the first worksheet, retrieves a named range, updates each cell in that range, re‑applies sheet protection with a password, and saves the modified workbook to a new file using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            const string inputFile = "input.xlsx";
+            const string outputFile = "output.xlsx";
+            const string namedRangeName = "MyRange";
+            const string password = "myPassword";
 
             // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            if (!File.Exists(inputFile))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: Input file \"{inputFile}\" not found.");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Load the workbook from the existing file
+            Workbook workbook = new Workbook(inputFile);
 
-            // Get the first worksheet
+            // Get the first worksheet (index 0)
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Unprotect the worksheet (if it was protected)
+            // Unprotect the worksheet (no password needed if unknown)
             sheet.Unprotect();
 
-            // Retrieve the named range from the workbook's name collection
-            Name namedRange = workbook.Worksheets.Names["MyRange"];
-            if (namedRange != null)
+            // Retrieve the range by its defined name
+            Aspose.Cells.Range range = workbook.Worksheets.GetRangeByName(namedRangeName);
+            if (range != null)
             {
-                // Get the range that the named range refers to
-                AsposeRange range = namedRange.GetRange();
-                if (range != null && range.RowCount > 0 && range.ColumnCount > 0)
+                // Example modification: set each cell in the range to a new value
+                foreach (Cell cell in range)
                 {
-                    // Modify the first cell of the range
-                    Cell cell = range[0, 0];
-                    cell.PutValue("New Value");
+                    cell.PutValue("Modified");
                 }
             }
             else
             {
-                Console.WriteLine("Named range 'MyRange' not found.");
+                Console.WriteLine($"Warning: Named range \"{namedRangeName}\" not found.");
             }
 
-            // Re‑apply protection with a password
-            sheet.Protect(ProtectionType.All, "MyPassword", null);
+            // Re‑apply protection with a password (oldPassword is empty because the sheet is currently unprotected)
+            sheet.Protect(ProtectionType.All, password, string.Empty);
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to: {outputPath}");
+            // Save the modified workbook to a new file
+            workbook.Save(outputFile);
+            Console.WriteLine($"Workbook saved successfully to \"{outputFile}\".");
         }
         catch (Exception ex)
         {

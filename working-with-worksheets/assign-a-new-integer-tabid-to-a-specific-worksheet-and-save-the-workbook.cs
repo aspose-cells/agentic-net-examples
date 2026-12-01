@@ -1,51 +1,75 @@
-// Title: Assign a custom integer TabId to a worksheet and save the workbook using Aspose.Cells for .NET
-// AI Prompts: Load an Excel file (or create a new workbook if it does not exist), locate a worksheet by name, set its TabId property to a given integer, and write the workbook to a new file with Aspose.Cells in C#. | Using Aspose.Cells for .NET, retrieve a specific sheet (or the first sheet), assign a numeric TabId value, and persist the change by saving the workbook to a different path.
-// Common Searches: C# Aspose.Cells set worksheet TabId example | How to change Excel sheet tab identifier programmatically with Aspose.Cells | Saving workbook after modifying TabId property in .NET | Assign numeric TabId to a specific worksheet using Aspose.Cells API
-// Tags: Aspose.Cells worksheet TabId assignment | C# Excel TabId property update | Aspose.Cells workbook save after TabId change | Excel sheet TabId manipulation .NET | load or create workbook Aspose.Cells
+// Title: How to assign a custom integer TabId to a worksheet and save the workbook with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set worksheet TabId to a specific integer | change Excel sheet tab identifier using Aspose.Cells .NET | save workbook after modifying worksheet TabId programmatically | load workbook, assign TabId, and verify with Aspose.Cells | assign TabId 107 to a target worksheet in Aspose.Cells example
+// Tags: worksheet TabId assignment Aspose.Cells | Aspose.Cells set worksheet tab identifier | save workbook after TabId change .NET | load or create workbook Aspose.Cells C# | verify worksheet TabId persistence Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The code loads an existing workbook or creates a new one, obtains the worksheet named "Sheet1" (or the first sheet), assigns the integer 12345 to its TabId property, and saves the updated workbook to a separate output file.
-class AssignTabIdExample
+namespace AssignWorksheetTabId
 {
-    static void Main()
+    // The example loads an existing workbook (or creates a new one), selects a worksheet named "TargetSheet" or the first sheet, assigns the integer value 107 to its TabId property, saves the workbook, and then reloads it to confirm that the TabId was persisted.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Define the folder and file names.
-            string dataDir = @"C:\Data\";
-            string inputFile = Path.Combine(dataDir, "input.xlsx");
-            string outputFile = Path.Combine(dataDir, "output.xlsx");
+            // Determine input and output file paths.
+            // If an input file is provided and exists, it will be loaded; otherwise a new workbook is created.
+            string inputPath = args.Length > 0 ? args[0] : string.Empty;
+            string outputPath = args.Length > 1 ? args[1] : "WorkbookWithTabId.xlsx";
 
-            Workbook workbook;
+            Workbook workbook = null;
 
-            // Load existing workbook or create a new one if the file is missing.
-            if (File.Exists(inputFile))
+            try
             {
-                workbook = new Workbook(inputFile);
+                // Load existing workbook if the file exists; otherwise create a new one.
+                if (!string.IsNullOrWhiteSpace(inputPath) && File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    Console.WriteLine("No valid input file provided. Creating a new workbook.");
+                    workbook = new Workbook(); // Default format is Xlsx
+                }
+
+                // Choose the worksheet to modify.
+                // If a worksheet named "TargetSheet" exists, use it; otherwise use the first worksheet.
+                const string targetSheetName = "TargetSheet";
+                Worksheet worksheet = workbook.Worksheets[targetSheetName];
+
+                if (worksheet != null)
+                {
+                    Console.WriteLine($"Found existing worksheet \"{targetSheetName}\".");
+                }
+                else
+                {
+                    worksheet = workbook.Worksheets[0];
+                    Console.WriteLine($"Using first worksheet \"{worksheet.Name}\" (index 0).");
+                }
+
+                // Assign a new TabId. The value must be a positive integer.
+                int newTabId = 107;
+                worksheet.TabId = newTabId;
+                Console.WriteLine($"Assigned TabId = {newTabId} to worksheet \"{worksheet.Name}\".");
+
+                // Save the workbook.
+                Console.WriteLine($"Saving workbook to \"{outputPath}\"...");
+                workbook.Save(outputPath);
+                Console.WriteLine("Workbook saved successfully.");
+
+                // Verify by reloading and reading the TabId.
+                Workbook verificationWorkbook = new Workbook(outputPath);
+                Worksheet verificationSheet = verificationWorkbook.Worksheets[worksheet.Index];
+                Console.WriteLine($"Verification: Worksheet \"{verificationSheet.Name}\" has TabId = {verificationSheet.TabId}.");
             }
-            else
+            catch (Exception ex)
             {
-                workbook = new Workbook(); // creates a workbook with a default sheet
-                workbook.Worksheets[0].Name = "Sheet1";
-                // Optionally save the newly created workbook for future runs.
-                workbook.Save(inputFile);
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
-
-            // Get the worksheet named "Sheet1" or fallback to the first worksheet.
-            Worksheet worksheet = workbook.Worksheets["Sheet1"] ?? workbook.Worksheets[0];
-
-            // Assign a new integer TabId to the worksheet.
-            worksheet.TabId = 12345;
-
-            // Save the workbook with the updated TabId.
-            workbook.Save(outputFile);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("Error: " + ex.Message);
         }
     }
 }

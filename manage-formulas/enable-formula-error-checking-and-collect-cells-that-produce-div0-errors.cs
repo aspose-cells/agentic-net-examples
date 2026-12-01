@@ -1,91 +1,94 @@
-// Title: Identify and Highlight #DIV/0! Formula Errors in an Excel Workbook Using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to locate #DIV/0! cells in an Excel file with Aspose.Cells | how to highlight division by zero errors in Excel using Aspose.Cells .NET | collect addresses of formula errors across all worksheets with Aspose.Cells | apply background color to error cells in a workbook using Aspose.Cells C#
-// Tags: detect division by zero errors Aspose.Cells | apply error cell background Aspose.Cells | iterate worksheets collect formula errors | use IsErrorValue to find #DIV/0! Aspose.Cells | save workbook after error highlighting C# | store cell addresses of formula errors
+// Title: Detect and list cells with #DIV/0! errors using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells find cells that return #DIV/0! after calculating formulas | list addresses of division by zero errors in an Excel workbook with Aspose.Cells | enumerate error cells across all worksheets using Aspose.Cells calculate formula | retrieve A1‑style addresses of #DIV/0! cells in a .NET Excel file with Aspose.Cells | detect formula #DIV/0! errors in every sheet using Aspose.Cells C# example
+// Tags: Aspose.Cells division by zero error detection | C# extract error cell addresses from Excel | calculate formulas and capture errors Aspose.Cells | iterate worksheet used range Aspose.Cells | output A1 style error addresses Aspose.Cells | save workbook after error analysis Aspose.Cells
 
+using Aspose.Cells;
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Aspose.Cells;
-using System.Drawing;
 
-namespace AsposeCellsFormulaErrorCheck
+// The example loads an Excel workbook (or creates a new one), calculates all formulas, iterates through each worksheet's used range, checks each cell for the #DIV/0! error by examining its type and string value, collects the A1‑style addresses (including sheet name) of those error cells, prints the list, and saves the workbook.
+class Program
 {
-    // The example loads an XLSX workbook with Aspose.Cells, scans every worksheet's used range, detects cells where IsErrorValue is true and the string equals "#DIV/0!", records each cell's A1 address with its sheet name, prints the list, applies a LightCoral solid background to those cells, and saves the updated workbook.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            // Input and output file paths (adjust as needed)
-            string inputFile = "input.xlsx";
-            string outputFile = "output.xlsx";
+            // Load an existing workbook if the file is present; otherwise create a new one.
+            Workbook workbook;
+            string inputPath = "input.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputFile))
+            if (File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputFile}");
-                return;
+                try
+                {
+                    workbook = new Workbook(inputPath);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load '{inputPath}': {ex.Message}");
+                    workbook = new Workbook(); // fallback to empty workbook
+                }
+            }
+            else
+            {
+                workbook = new Workbook(); // creates an empty workbook
             }
 
-            try
+            // Calculate all formulas in the workbook.
+            workbook.CalculateFormula();
+
+            // Collect addresses of cells that contain #DIV/0! errors.
+            List<string> divZeroCells = new List<string>();
+
+            // Iterate through each worksheet.
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(inputFile);
+                // Determine the used range of the sheet.
+                var usedRange = sheet.Cells.MaxDisplayRange;
+                int firstRow = usedRange.FirstRow;
+                int firstColumn = usedRange.FirstColumn;
+                int rowCount = usedRange.RowCount;
+                int columnCount = usedRange.ColumnCount;
 
-                // List to store addresses of cells that contain #DIV/0! errors
-                List<string> divZeroCells = new List<string>();
-
-                // Iterate through all worksheets
-                foreach (Worksheet sheet in workbook.Worksheets)
+                for (int row = firstRow; row < firstRow + rowCount; row++)
                 {
-                    // Get the used range of the worksheet
-                    Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
-
-                    // Iterate through each cell in the used range
-                    foreach (Cell cell in usedRange)
+                    for (int col = firstColumn; col < firstColumn + columnCount; col++)
                     {
-                        // Check if the cell contains an error value and specifically #DIV/0!
-                        if (cell.IsErrorValue && cell.StringValue == "#DIV/0!")
+                        Cell cell = sheet.Cells[row, col];
+
+                        // Detect #DIV/0! errors by checking the cell type and string representation.
+                        if (cell.Type == CellValueType.IsError && cell.StringValue == "#DIV/0!")
                         {
-                            // Store the cell address in A1 style with sheet name
-                            string address = $"{sheet.Name}!{cell.Name}";
-                            divZeroCells.Add(address);
+                            // Store the cell address in A1 style with sheet name.
+                            divZeroCells.Add($"{sheet.Name}!{cell.Name}");
                         }
                     }
                 }
+            }
 
-                // Output the collected addresses
-                Console.WriteLine("Cells with #DIV/0! errors:");
-                foreach (string addr in divZeroCells)
-                {
-                    Console.WriteLine(addr);
-                }
+            // Output the collected cell addresses.
+            Console.WriteLine("Cells with #DIV/0! error:");
+            foreach (string address in divZeroCells)
+            {
+                Console.WriteLine(address);
+            }
 
-                // Highlight the error cells (e.g., set background color)
-                foreach (string addr in divZeroCells)
-                {
-                    // Split sheet name and cell address
-                    int exclPos = addr.IndexOf('!');
-                    string sheetName = addr.Substring(0, exclPos);
-                    string cellRef = addr.Substring(exclPos + 1);
-
-                    Worksheet sheet = workbook.Worksheets[sheetName];
-                    Cell cell = sheet.Cells[cellRef];
-
-                    // Apply a light red background to highlight the error cell
-                    Style style = cell.GetStyle();
-                    style.ForegroundColor = Color.LightCoral;
-                    style.Pattern = BackgroundType.Solid;
-                    cell.SetStyle(style);
-                }
-
-                // Save the workbook
-                workbook.Save(outputFile);
-                Console.WriteLine($"Workbook saved to {outputFile}");
+            // Save the workbook if needed.
+            string outputPath = "output.xlsx";
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
             }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
         }
     }
 }

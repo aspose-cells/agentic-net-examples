@@ -1,7 +1,6 @@
-// Title: C# example: add configurable retry mechanism for Aspose.Cells smart marker population from a network data source
-// AI Prompts: Wrap the GetNetworkData call in a retry loop that retries up to a configurable maxAttempts with a delayBetweenAttempts, catching only transient WebException, then invoke WorkbookDesigner.Process(). | Implement an IsTransient helper that evaluates exceptions (e.g., WebException, TimeoutException) and integrate exponential back‑off into the retry logic for smart marker population. | Refactor the synchronous retry code to an async version using async/await, Task.Delay, and a CancellationToken while preserving WorkbookDesigner usage.
-// Common Searches: c# Aspose.Cells retry smart markers after network failure | how to implement retry logic for WorkbookDesigner data source in C# | configurable max attempts and delay for smart marker population Aspose.Cells | example of exponential backoff with Aspose.Cells smart markers | handling transient WebException when populating smart markers in C#
-// Tags: smart marker retry Aspose.Cells | WorkbookDesigner transient network handling | configurable retry loop C# Aspose.Cells | exponential backoff smart markers | network data source exception filtering Aspose.Cells
+// Title: Add retry mechanism for smart marker population from a network data source using Aspose.Cells in C#
+// Common Searches: c# Aspose.Cells retry smart marker population when web service fails | how to implement transient error handling for WorkbookDesigner SetDataSource | retry pattern for fetching network data for smart markers in Excel | example of exponential backoff with Aspose.Cells smart markers | handling intermittent network failures while populating Excel templates using Aspose.Cells
+// Tags: smart marker retry Aspose.Cells | WorkbookDesigner SetDataSource retry pattern | transient network exception handling Excel generation | C# retry mechanism for data-driven workbook | Aspose.Cells resilience to network failures
 
 using System;
 using System.Data;
@@ -10,99 +9,91 @@ using System.Net;
 using System.Threading;
 using Aspose.Cells;
 
-// Demonstrates loading a template workbook, retrieving data from a simulated network source, applying a configurable retry loop for transient WebException, processing smart markers via WorkbookDesigner, and saving the populated workbook.
+// The example loads a template workbook, retrieves data from a simulated network source inside a retry loop (up to three attempts with a 2‑second pause), populates smart markers via WorkbookDesigner, and saves the resulting Excel file, rethrowing if the retry limit is exceeded.
 class SmartMarkerRetryExample
 {
     static void Main()
     {
-        // Paths to the template and the output workbook
-        string templatePath = "template.xlsx";
-        string outputPath = "output.xlsx";
-
-        // Verify that the template file exists to avoid FileNotFoundException
-        if (!File.Exists(templatePath))
-        {
-            Console.WriteLine($"Template file not found: {templatePath}");
-            return;
-        }
-
-        // Load the workbook (lifecycle rule)
-        Workbook workbook = new Workbook(templatePath);
-
-        // Retry configuration
-        int maxRetries = 3;               // maximum number of attempts
-        int delayMilliseconds = 2000;    // wait time between attempts
-
-        int attempt = 0;
-        bool succeeded = false;
-
-        while (attempt < maxRetries && !succeeded)
-        {
-            try
-            {
-                // Obtain data from a network‑based source (may throw transient errors)
-                DataSet dataSource = GetNetworkData();
-
-                // Populate smart markers using WorkbookDesigner (correct Aspose.Cells API)
-                WorkbookDesigner designer = new WorkbookDesigner(workbook);
-                designer.SetDataSource(dataSource);
-                designer.Process();
-
-                succeeded = true; // success, exit loop
-            }
-            catch (Exception ex) when (IsTransient(ex))
-            {
-                attempt++;
-                if (attempt >= maxRetries)
-                {
-                    Console.WriteLine($"Operation failed after {attempt} attempts: {ex.Message}");
-                    throw; // re‑throw after exhausting retries
-                }
-
-                Console.WriteLine($"Transient error encountered (attempt {attempt}/{maxRetries}). Retrying in {delayMilliseconds} ms...");
-                Thread.Sleep(delayMilliseconds);
-            }
-        }
-
-        // Save the populated workbook (lifecycle rule) with safety handling
         try
         {
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            // Verify that the template file exists before loading
+            const string templatePath = "Template.xlsx";
+            if (!File.Exists(templatePath))
+                throw new FileNotFoundException($"Template file not found: {templatePath}");
+
+            // Load the workbook that contains smart markers
+            Workbook workbook = new Workbook(templatePath);
+
+            // Retry configuration
+            const int maxRetries = 3;               // maximum number of attempts
+            const int delayMilliseconds = 2000;     // wait time between attempts
+            int attempt = 0;
+            bool succeeded = false;
+
+            while (attempt < maxRetries && !succeeded)
+            {
+                try
+                {
+                    // Retrieve data from a network‑based source (may throw transient errors)
+                    DataTable data = GetNetworkData();
+
+                    // Populate smart markers using the retrieved data
+                    WorkbookDesigner designer = new WorkbookDesigner(workbook);
+                    designer.SetDataSource(data);
+                    designer.Process();
+
+                    succeeded = true; // population succeeded, exit loop
+                }
+                catch (Exception ex) when (IsTransient(ex))
+                {
+                    // Transient failure – increment attempt counter and wait before retrying
+                    attempt++;
+                    if (attempt >= maxRetries)
+                    {
+                        // Re‑throw after exceeding retry limit
+                        throw;
+                    }
+                    Thread.Sleep(delayMilliseconds);
+                }
+            }
+
+            // Save the populated workbook
+            const string resultPath = "Result.xlsx";
+            workbook.Save(resultPath);
+            Console.WriteLine($"Workbook saved successfully to '{resultPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            // Log unexpected errors
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 
-    // Simulated network call that returns data for smart markers.
-    // Replace with actual HTTP/DB call as needed.
-    private static DataSet GetNetworkData()
+    // Simulated method that fetches data from a network source.
+    // In a real scenario this could be a call to a web service, REST API, etc.
+    static DataTable GetNetworkData()
     {
-        // Randomly simulate a transient network failure
+        // Example: randomly throw a transient network exception
         Random rnd = new Random();
         if (rnd.NextDouble() < 0.5)
         {
-            throw new WebException("Simulated transient network failure.");
+            throw new WebException("Transient network failure");
         }
 
-        // Create a DataSet containing a DataTable matching smart marker fields
-        DataSet ds = new DataSet();
+        // Build a simple DataTable as the data source for smart markers
         DataTable table = new DataTable("Employees");
         table.Columns.Add("Name", typeof(string));
-        table.Columns.Add("Age", typeof(int));
-        table.Rows.Add("John Doe", 30);
-        table.Rows.Add("Jane Smith", 28);
-        ds.Tables.Add(table);
-        return ds;
+        table.Columns.Add("Salary", typeof(double));
+
+        table.Rows.Add("John Doe", 50000);
+        table.Rows.Add("Jane Smith", 60000);
+        return table;
     }
 
-    // Determines whether an exception is transient and should be retried.
-    private static bool IsTransient(Exception ex)
+    // Determines whether an exception is considered transient.
+    // Extend this method to include other transient exception types as needed.
+    static bool IsTransient(Exception ex)
     {
-        // For this example, treat WebException as transient.
-        // Extend this method to cover other transient scenarios (e.g., timeout).
         return ex is WebException;
     }
 }

@@ -1,6 +1,6 @@
-// Title: Log performance metrics for each localization step in Aspose.Cells batch processing with C#
-// Common Searches: C# Aspose.Cells measure load time for each workbook in a batch | How to record localization step duration when processing Excel files with Aspose.Cells | Save performance metrics to CSV while localizing multiple Excel workbooks in C# | Track per‑file processing times (load, replace, save) using Aspose.Cells API | Log batch Excel localization timings to console and CSV with Aspose.Cells
-// Tags: Aspose.Cells workbook load timing | Aspose.Cells localization performance logging | Aspose.Cells workbook save latency | C# CSV metrics logger for Excel processing | batch Excel localization metrics collection
+// Title: Measure and log load, localization, and save times for Excel workbooks in a batch using Aspose.Cells and C#
+// Common Searches: how to benchmark Aspose.Cells workbook loading time in C# | record step‑by‑step localization performance for Excel files with Aspose.Cells | write processing metrics of Excel localization batch to CSV in .NET | measure and log save duration of a localized workbook using Aspose.Cells | C# stopwatch usage for tracking Aspose.Cells batch localization steps | performance logging for multi‑language Excel generation with Aspose.Cells
+// Tags: Aspose.Cells workbook load timing | Excel localization performance metrics C# | batch processing stopwatch Aspose.Cells | CSV logging of Excel processing times | stepwise timing Aspose.Cells localization | measure save duration Aspose.Cells
 
 using System;
 using System.Collections.Generic;
@@ -8,140 +8,175 @@ using System.Diagnostics;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsLocalizationMetrics
+// The example iterates over a collection of Excel files, loads each workbook with Aspose.Cells, replaces placeholder strings using a dictionary, saves the localized copy, and uses Stopwatch objects to capture load, localization, save, and total execution times. These timings are appended as rows to a CSV file for later analysis of batch processing bottlenecks.
+class LocalizationBatchProcessor
 {
-    // Simple logger that writes metrics to console and optionally to a CSV file
-    // The example defines a MetricsLogger that writes timestamps, file names, processing steps, and elapsed milliseconds to both the console and a CSV file. It iterates over a list of Excel workbooks, loads each with Aspose.Cells, applies a simple culture‑code replacement, saves the localized file, and logs the duration of the Load, Localization, and Save steps while handling errors.
-    public static class MetricsLogger
+    // Path to the CSV file where performance metrics will be stored
+    private const string MetricsLogPath = "LocalizationMetrics.csv";
+
+    // Entry point
+    static void Main()
     {
-        private static readonly string LogFilePath = "LocalizationMetrics.csv";
-        private static bool _headerWritten = false;
-
-        public static void Log(string fileName, string step, long milliseconds)
+        // Example input: list of Excel files to process
+        var filesToProcess = new List<string>
         {
-            string line = $"{DateTime.Now:O},{fileName},{step},{milliseconds}";
-            Console.WriteLine(line);
+            @"C:\Data\Report_EN.xlsx",
+            @"C:\Data\Report_FR.xlsx",
+            // Add more file paths as needed
+        };
 
-            // Append to CSV file
+        // Example localization dictionary: key = placeholder, value = localized text
+        var localizationMap = new Dictionary<string, string>
+        {
+            { "{CompanyName}", "Acme Corp" },
+            { "{Year}", DateTime.Now.Year.ToString() }
+            // Add more placeholders as needed
+        };
+
+        // Ensure the metrics log file has a header row
+        InitializeMetricsLog();
+
+        // Process each file and record metrics
+        foreach (var filePath in filesToProcess)
+        {
             try
             {
-                if (!_headerWritten && !File.Exists(LogFilePath))
-                {
-                    File.WriteAllText(LogFilePath, "Timestamp,FileName,Step,Milliseconds" + Environment.NewLine);
-                    _headerWritten = true;
-                }
-                File.AppendAllText(LogFilePath, line + Environment.NewLine);
+                ProcessFile(filePath, localizationMap);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to write metrics to file: {ex.Message}");
+                Console.WriteLine($"Error processing '{filePath}': {ex.Message}");
             }
         }
 
-        public static void LogError(string message)
+        Console.WriteLine("Batch processing completed. Metrics saved to " + MetricsLogPath);
+    }
+
+    // Creates the CSV header if the log file does not exist
+    private static void InitializeMetricsLog()
+    {
+        if (!File.Exists(MetricsLogPath))
         {
-            Console.WriteLine($"Error: {message}");
+            var header = "FilePath,LoadTimeMs,LocalizationTimeMs,SaveTimeMs,TotalTimeMs";
+            File.WriteAllText(MetricsLogPath, header + Environment.NewLine);
         }
     }
 
-    class Program
+    // Processes a single Excel file: load, apply localization, save, and log timings
+    private static void ProcessFile(string filePath, Dictionary<string, string> localizationMap)
     {
-        // Placeholder for actual localization logic.
-        // Replace this with real implementation (e.g., replace strings based on culture).
-        private static void LocalizeWorkbook(Workbook workbook, string cultureCode)
+        if (!File.Exists(filePath))
         {
-            // Example: iterate through all worksheets and replace a placeholder token.
-            foreach (Worksheet sheet in workbook.Worksheets)
+            Console.WriteLine($"File not found: {filePath}");
+            return;
+        }
+
+        var totalStopwatch = Stopwatch.StartNew();
+
+        // ---------- Load ----------
+        var loadStopwatch = Stopwatch.StartNew();
+        Workbook workbook;
+        try
+        {
+            workbook = new Workbook(filePath); // Aspose.Cells load
+        }
+        catch (Exception loadEx)
+        {
+            Console.WriteLine($"Failed to load workbook '{filePath}': {loadEx.Message}");
+            return;
+        }
+        loadStopwatch.Stop();
+
+        // ---------- Localization ----------
+        var localizationStopwatch = Stopwatch.StartNew();
+        ApplyLocalization(workbook, localizationMap);
+        localizationStopwatch.Stop();
+
+        // ---------- Save ----------
+        var saveStopwatch = Stopwatch.StartNew();
+        var outputPath = GetLocalizedFilePath(filePath);
+        try
+        {
+            workbook.Save(outputPath); // Aspose.Cells save
+        }
+        catch (Exception saveEx)
+        {
+            Console.WriteLine($"Failed to save workbook '{outputPath}': {saveEx.Message}");
+            return;
+        }
+        saveStopwatch.Stop();
+
+        totalStopwatch.Stop();
+
+        // Log metrics to CSV
+        LogMetrics(
+            filePath,
+            loadStopwatch.ElapsedMilliseconds,
+            localizationStopwatch.ElapsedMilliseconds,
+            saveStopwatch.ElapsedMilliseconds,
+            totalStopwatch.ElapsedMilliseconds);
+    }
+
+    // Replaces placeholders in all worksheets with localized values
+    private static void ApplyLocalization(Workbook workbook, Dictionary<string, string> localizationMap)
+    {
+        foreach (Worksheet sheet in workbook.Worksheets)
+        {
+            var cells = sheet.Cells;
+            int maxRow = cells.MaxDataRow;
+            int maxCol = cells.MaxDataColumn;
+
+            for (int row = 0; row <= maxRow; row++)
             {
-                Cells cells = sheet.Cells;
-                foreach (Cell cell in cells)
+                for (int col = 0; col <= maxCol; col++)
                 {
-                    if (cell.Type == CellValueType.IsString && cell.StringValue.Contains("{Locale}"))
+                    var cell = cells[row, col];
+                    if (cell.Type == CellValueType.IsString && cell.StringValue != null)
                     {
-                        // Simple replacement based on culture code.
-                        cell.PutValue(cell.StringValue.Replace("{Locale}", cultureCode));
+                        string updatedValue = cell.StringValue;
+                        foreach (var kvp in localizationMap)
+                        {
+                            if (updatedValue.Contains(kvp.Key))
+                            {
+                                updatedValue = updatedValue.Replace(kvp.Key, kvp.Value);
+                            }
+                        }
+
+                        if (updatedValue != cell.StringValue)
+                        {
+                            cell.PutValue(updatedValue);
+                        }
                     }
                 }
             }
         }
+    }
 
-        static void Main(string[] args)
+    // Generates a new file name for the localized workbook
+    private static string GetLocalizedFilePath(string originalPath)
+    {
+        var directory = Path.GetDirectoryName(originalPath);
+        var fileNameWithoutExt = Path.GetFileNameWithoutExtension(originalPath);
+        var extension = Path.GetExtension(originalPath);
+        var localizedFileName = $"{fileNameWithoutExt}_Localized{extension}";
+        return Path.Combine(directory ?? string.Empty, localizedFileName);
+    }
+
+    // Appends a line with the performance data to the CSV log
+    private static void LogMetrics(string filePath, long loadMs, long localizationMs, long saveMs, long totalMs)
+    {
+        var line = $"{EscapeCsv(filePath)},{loadMs},{localizationMs},{saveMs},{totalMs}";
+        File.AppendAllText(MetricsLogPath, line + Environment.NewLine);
+    }
+
+    // Simple CSV escaping for commas and quotes
+    private static string EscapeCsv(string field)
+    {
+        if (field.Contains(",") || field.Contains("\"") || field.Contains("\n"))
         {
-            // List of source Excel files to process.
-            List<string> sourceFiles = new List<string>
-            {
-                "Report_EN.xlsx",
-                "Report_FR.xlsx",
-                "Report_DE.xlsx"
-                // Add more file paths as needed.
-            };
-
-            // Target culture for localization (could be derived per file).
-            string targetCulture = "es-ES";
-
-            // Output directory for localized files.
-            string outputDir = "LocalizedOutputs";
-            Directory.CreateDirectory(outputDir);
-
-            foreach (string sourcePath in sourceFiles)
-            {
-                string fileName = Path.GetFileName(sourcePath);
-                if (!File.Exists(sourcePath))
-                {
-                    MetricsLogger.LogError($"Source file not found: {sourcePath}");
-                    continue; // Skip to next file
-                }
-
-                Stopwatch sw = new Stopwatch();
-                Workbook workbook = null;
-
-                // Load step
-                try
-                {
-                    sw.Start();
-                    workbook = new Workbook(sourcePath); // Load using Aspose.Cells
-                    sw.Stop();
-                    MetricsLogger.Log(fileName, "Load", sw.ElapsedMilliseconds);
-                }
-                catch (Exception ex)
-                {
-                    sw.Stop();
-                    MetricsLogger.LogError($"Failed to load workbook '{fileName}': {ex.Message}");
-                    continue; // Skip further processing for this file
-                }
-
-                // Localization step
-                try
-                {
-                    sw.Restart();
-                    LocalizeWorkbook(workbook, targetCulture);
-                    sw.Stop();
-                    MetricsLogger.Log(fileName, "Localization", sw.ElapsedMilliseconds);
-                }
-                catch (Exception ex)
-                {
-                    sw.Stop();
-                    MetricsLogger.LogError($"Localization error for '{fileName}': {ex.Message}");
-                    // Continue to attempt saving the partially processed workbook
-                }
-
-                // Save step
-                string outputPath = Path.Combine(outputDir, Path.GetFileNameWithoutExtension(fileName) + $"_{targetCulture}.xlsx");
-                try
-                {
-                    sw.Restart();
-                    workbook.Save(outputPath, SaveFormat.Xlsx);
-                    sw.Stop();
-                    MetricsLogger.Log(fileName, "Save", sw.ElapsedMilliseconds);
-                }
-                catch (Exception ex)
-                {
-                    sw.Stop();
-                    MetricsLogger.LogError($"Failed to save workbook '{fileName}' to '{outputPath}': {ex.Message}");
-                }
-            }
-
-            Console.WriteLine("Batch processing completed. Metrics logged to console and LocalizationMetrics.csv.");
+            field = field.Replace("\"", "\"\"");
+            return $"\"{field}\"";
         }
+        return field;
     }
 }

@@ -1,71 +1,75 @@
-// Title: How to batch‑update the built‑in Document Version property to 3.0 for all .xls, .xlsx, and .xlsm files in a folder using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells code to change Document Version property for every Excel file in a directory | update built‑in Document Version to 3.0 for multiple workbooks with Aspose.Cells .NET | iterate through folder and set Excel Document Version property using Aspose.Cells C# | bulk modify Document Version property in .xls/.xlsx/.xlsm files with Aspose.Cells | automate Document Version update across Excel files in C#
-// Tags: bulk modify built‑in document properties Aspose.Cells | set Excel Document Version .NET | iterate over folder Excel files Aspose.Cells | save workbook after property edit C# | filter .xls .xlsx .xlsm files Aspose.Cells
+// Title: Batch update the custom "Version" document property to 3.0 in all Excel workbooks using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells iterate over a folder and set custom document property Version to 3.0 | How to bulk modify a custom property in multiple .xls and .xlsx files with Aspose.Cells | Programmatically change the Version property of many Excel workbooks in a directory using .NET | Aspose.Cells example for updating custom document properties across several Excel files | C# code to set the same custom property value for all Excel files in a folder
+// Tags: batch update custom document property Aspose.Cells | set version property multiple Excel workbooks C# | iterate Excel files folder Aspose.Cells | modify custom properties .xls .xlsx programmatically | Aspose.Cells bulk document property change | C# update Excel workbook custom property
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example scans a specified directory, loads each .xls, .xlsx, or .xlsm workbook with Aspose.Cells, checks for the built‑in "Document Version" property, sets its value to "3.0" when present, saves the workbook back to the original file, and logs progress and any errors.
+// The sample scans a specified directory for .xls and .xlsx files, loads each workbook with Aspose.Cells, ensures a custom document property named "Version" exists, sets its value to "3.0", saves the workbook back in its original format, and logs the outcome for each file.
 class UpdateDocumentVersion
 {
     static void Main()
     {
-        // Path to the directory containing Excel files
-        string directoryPath = @"C:\ExcelFiles";
-
-        // Verify that the directory exists
-        if (!Directory.Exists(directoryPath))
+        try
         {
-            Console.WriteLine($"Directory not found: {directoryPath}");
-            return;
-        }
+            // Path to the directory containing Excel files
+            string folderPath = @"C:\Path\To\ExcelFiles";
 
-        // Get all files in the directory (filter later by extension)
-        string[] allFiles = Directory.GetFiles(directoryPath, "*.*", SearchOption.TopDirectoryOnly);
-
-        foreach (string filePath in allFiles)
-        {
-            // Process only supported Excel extensions
-            string extension = Path.GetExtension(filePath).ToLowerInvariant();
-            if (extension != ".xls" && extension != ".xlsx" && extension != ".xlsm")
-                continue;
-
-            // Ensure the file exists before attempting to load
-            if (!File.Exists(filePath))
+            // Verify that the directory exists
+            if (!Directory.Exists(folderPath))
             {
-                Console.WriteLine($"File not found (skipped): {filePath}");
-                continue;
+                Console.WriteLine($"Folder not found: {folderPath}");
+                return;
             }
 
-            try
-            {
-                // Load the workbook
-                Workbook workbook = new Workbook(filePath);
+            // Get all Excel files (both .xls and .xlsx) in the directory
+            string[] excelFiles = Directory.GetFiles(folderPath, "*.xls*");
 
-                // Update the built‑in Document Version property if it exists
-                var docVersionProp = workbook.BuiltInDocumentProperties["Document Version"];
-                if (docVersionProp != null)
+            foreach (string filePath in excelFiles)
+            {
+                // Ensure the file still exists before processing
+                if (!File.Exists(filePath))
                 {
-                    docVersionProp.Value = "3.0";
-                }
-                else
-                {
-                    // Property not present; log and continue
-                    Console.WriteLine($"'Document Version' property not found in {Path.GetFileName(filePath)}.");
+                    Console.WriteLine($"File not found: {filePath}");
+                    continue;
                 }
 
-                // Save the workbook, overwriting the original file
-                workbook.Save(filePath);
-                Console.WriteLine($"Updated Document Version for: {Path.GetFileName(filePath)}");
-            }
-            catch (Exception ex)
-            {
-                // Log any errors but continue processing other files
-                Console.WriteLine($"Error processing '{filePath}': {ex.Message}");
+                try
+                {
+                    // Load the workbook from the file
+                    Workbook workbook = new Workbook(filePath);
+
+                    // Set a custom document property named "Version"
+                    // If the property already exists, update its value
+                    const string versionPropertyName = "Version";
+                    const string versionValue = "3.0";
+
+                    var customProps = workbook.CustomDocumentProperties;
+                    if (customProps.Contains(versionPropertyName))
+                    {
+                        // Update existing property value
+                        customProps[versionPropertyName].Value = versionValue;
+                    }
+                    else
+                    {
+                        // Add new custom property
+                        customProps.Add(versionPropertyName, versionValue);
+                    }
+
+                    // Save the workbook back to the same file, preserving the original format
+                    workbook.Save(filePath);
+                    Console.WriteLine($"Updated version for: {Path.GetFileName(filePath)}");
+                }
+                catch (Exception exFile)
+                {
+                    Console.WriteLine($"Error processing file '{filePath}': {exFile.Message}");
+                }
             }
         }
-
-        Console.WriteLine("DocumentVersion update completed.");
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

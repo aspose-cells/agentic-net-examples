@@ -1,42 +1,47 @@
-// Title: Export an Excel workbook to HTML with worksheet headings and separate tables for each sheet using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# export workbook to HTML with each worksheet as its own table | How to include worksheet headings when saving Excel as HTML using Aspose.Cells | Save Excel file as HTML with separate tables per sheet in .NET | C# HtmlSaveOptions to generate HTML with sheet headers using Aspose.Cells | Export multiple worksheets to HTML with headings using Aspose.Cells library
-// Tags: Aspose.Cells HtmlSaveOptions export multiple worksheets to HTML | C# export Excel workbook to HTML with sheet headings | Aspose.Cells generate separate HTML tables per worksheet | save workbook as HTML with worksheet headers using .NET | Aspose.Cells HTML export with distinct sheet tables
+// Title: Export an Excel workbook to HTML with row and column headings and separate tables per worksheet in C# using Aspose.Cells
+// Common Searches: C# Aspose.Cells export all worksheets to a single HTML file with separate tables | How to include row and column headers when saving an Excel file as HTML with Aspose.Cells | Aspose.Cells HtmlSaveOptions ExportActiveWorksheetOnly false example in .NET | Generate HTML from .xlsx where each sheet becomes its own table using Aspose | Save Excel workbook as HTML with headings using Aspose.Cells for .NET
+// Tags: Aspose.Cells HtmlSaveOptions include all worksheets | HTML export with row and column headers Aspose.Cells | separate HTML tables per worksheet Aspose | C# convert .xlsx to .html using Aspose.Cells | save Excel workbook as HTML with headings Aspose
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example checks for the input XLSX file, loads it into an Aspose.Cells Workbook, uses HtmlSaveOptions (which include worksheet headings by default) and saves the workbook as a single HTML file where each worksheet appears as a separate table, handling any runtime errors gracefully.
-class ExportWorkbookToHtml
+// The C# program verifies the input Excel file, loads it with Aspose.Cells, configures HtmlSaveOptions to export all worksheets (ExportActiveWorksheetOnly = false) while preserving default row and column headers, and saves the result as a single HTML file containing separate tables for each worksheet.
+class Program
 {
     static void Main()
     {
-        string inputPath = "input.xlsx";
-        string outputPath = "output.html";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
         try
         {
-            // Load the workbook from the specified file
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.html";
+
+            // Verify that the input workbook exists before attempting to load it
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                return;
+            }
+
+            // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Configure HTML save options (defaults already export headers)
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
+            // Configure HTML export options
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+            {
+                // Export all worksheets (set to false to export only the active sheet)
+                ExportActiveWorksheetOnly = false
+                // Column and row headers are exported by default; additional settings can be added here if needed
+            };
 
             // Save the workbook as an HTML file
             workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully exported to HTML: {outputPath}");
+            Console.WriteLine($"Workbook successfully converted to HTML: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Catch any runtime errors and display a friendly message
-            Console.WriteLine($"An error occurred during export: {ex.Message}");
+            // Log any unexpected errors
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

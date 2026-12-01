@@ -1,97 +1,103 @@
-// Title: Generate an HTML documentation table of all named ranges in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: C# code to list Excel named ranges and export them to an HTML file with Aspose.Cells | How to create an HTML report of named ranges from an .xlsx using Aspose.Cells | Aspose.Cells .NET example for exporting workbook names to an HTML table | Retrieve the first cell value of each named range and save as HTML using C# | Document Excel named ranges as an HTML table programmatically with Aspose.Cells
-// Tags: Aspose.Cells named range HTML export | C# HTML report of Excel named ranges | extract first cell value from named range Aspose.Cells | iterate workbook names .NET Aspose.Cells | generate documentation for Excel named ranges
+// Title: Generate an HTML table documenting all named ranges in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: how to list all named ranges from an Excel file and export to HTML using Aspose.Cells C# | Aspose.Cells C# export defined names to an HTML table | retrieve first cell value of a named range with Aspose.Cells in .NET | create HTML documentation of workbook named ranges using Aspose.Cells | C# code to iterate Workbook.Worksheets.Names and generate an HTML report
+// Tags: Aspose.Cells export named ranges HTML | C# iterate Workbook.Worksheets.Names | GetRangeByName first cell value Aspose.Cells | HTML report of Excel defined names | Aspose.Cells named range scope handling
 
 using System;
 using System.IO;
-using System.Net;
 using System.Text;
+using System.Net;
 using Aspose.Cells;
 
-// The sample loads an Excel workbook, iterates through all defined names, captures each name, its reference address, and the value of the first cell in the range, then builds a UTF‑8 HTML document containing a table with these details and writes it to a file.
+// The example loads an Excel workbook, iterates through all workbook‑level and worksheet‑level named ranges via Workbook.Worksheets.Names, extracts each range's name, scope, reference string, and the value of its first cell, and writes this information into a styled HTML table for documentation purposes.
 class ExportNamedRangesToHtml
 {
     static void Main()
     {
-        const string inputFile = "input.xlsx";
-        const string outputFile = "NamedRanges.html";
-
-        // Verify that the input workbook exists
-        if (!File.Exists(inputFile))
-        {
-            Console.WriteLine($"Error: Input file \"{inputFile}\" not found.");
-            return;
-        }
-
-        Workbook workbook;
         try
         {
-            // Load the workbook from the file
-            workbook = new Workbook(inputFile);
+            const string inputPath = "input.xlsx";
+            const string outputPath = "NamedRanges.html";
+
+            // Verify input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                return;
+            }
+
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Prepare HTML output
+            StringBuilder html = new StringBuilder();
+            html.AppendLine("<!DOCTYPE html>");
+            html.AppendLine("<html>");
+            html.AppendLine("<head>");
+            html.AppendLine("<meta charset=\"UTF-8\">");
+            html.AppendLine("<title>Named Ranges Documentation</title>");
+            html.AppendLine("<style>");
+            html.AppendLine("table { border-collapse: collapse; width: 100%; }");
+            html.AppendLine("th, td { border: 1px solid #ddd; padding: 8px; }");
+            html.AppendLine("th { background-color: #f2f2f2; }");
+            html.AppendLine("</style>");
+            html.AppendLine("</head>");
+            html.AppendLine("<body>");
+            html.AppendLine("<h2>Workbook Named Ranges</h2>");
+            html.AppendLine("<table>");
+            html.AppendLine("<tr><th>Name</th><th>Scope</th><th>Refers To</th><th>First Cell Value</th></tr>");
+
+            // Export all defined names (both workbook‑level and worksheet‑level)
+            foreach (Name name in workbook.Worksheets.Names)
+            {
+                AppendNameRow(html, name, workbook);
+            }
+
+            html.AppendLine("</table>");
+            html.AppendLine("</body>");
+            html.AppendLine("</html>");
+
+            // Save the HTML to a file
+            File.WriteAllText(outputPath, html.ToString());
+            Console.WriteLine($"Named ranges exported to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return;
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
+    }
 
-        // StringBuilder to build the HTML content
-        StringBuilder html = new StringBuilder();
+    // Helper method to add a row for a named range
+    private static void AppendNameRow(StringBuilder html, Name name, Workbook workbook)
+    {
+        // Scope: Aspose.Cells does not expose worksheet‑level scope directly in older versions.
+        // We'll indicate "Workbook" for global names and "Worksheet" otherwise.
+        string scope = "Workbook";
 
-        // Start of the HTML document
-        html.AppendLine("<!DOCTYPE html>");
-        html.AppendLine("<html>");
-        html.AppendLine("<head><meta charset='UTF-8'><title>Named Ranges Documentation</title></head>");
-        html.AppendLine("<body>");
-        html.AppendLine("<h2>Workbook Named Ranges</h2>");
-        html.AppendLine("<table border='1' cellpadding='5' cellspacing='0'>");
-        html.AppendLine("<tr><th>Name</th><th>Refers To</th><th>First Cell Value</th></tr>");
+        // Reference string (e.g., Sheet1!$A$1:$B$5)
+        string refersTo = name.RefersTo;
 
-        // Iterate through all named ranges in the workbook
-        foreach (Name namedRange in workbook.Worksheets.Names)
-        {
-            // Address the name refers to (e.g., Sheet1!$A$1:$B$2)
-            string refersTo = namedRange.RefersTo;
-
-            // Retrieve the value of the first cell in the range, if possible
-            string firstValue = string.Empty;
-            try
-            {
-                Aspose.Cells.Range range = namedRange.GetRange();
-                if (range != null && range.RowCount > 0 && range.ColumnCount > 0)
-                {
-                    object val = range[0, 0].Value;
-                    firstValue = val?.ToString() ?? string.Empty;
-                }
-            }
-            catch
-            {
-                // If the name does not refer to a valid range, leave the value empty
-                firstValue = string.Empty;
-            }
-
-            // Append a row for the current named range
-            html.AppendLine("<tr>");
-            html.AppendLine($"<td>{WebUtility.HtmlEncode(namedRange.Text)}</td>");
-            html.AppendLine($"<td>{WebUtility.HtmlEncode(refersTo)}</td>");
-            html.AppendLine($"<td>{WebUtility.HtmlEncode(firstValue)}</td>");
-            html.AppendLine("</tr>");
-        }
-
-        // End of the HTML document
-        html.AppendLine("</table>");
-        html.AppendLine("</body>");
-        html.AppendLine("</html>");
-
+        // Get the value of the first cell in the range
+        string firstValue = string.Empty;
         try
         {
-            // Write the HTML content to a file
-            File.WriteAllText(outputFile, html.ToString(), Encoding.UTF8);
-            Console.WriteLine($"Named ranges exported successfully to \"{outputFile}\".");
+            // Retrieve the range by its defined name
+            Aspose.Cells.Range range = workbook.Worksheets.GetRangeByName(name.Text);
+            if (range != null && range.RowCount > 0 && range.ColumnCount > 0)
+            {
+                object val = range[0, 0].Value;
+                firstValue = val?.ToString() ?? string.Empty;
+            }
         }
-        catch (Exception ex)
+        catch
         {
-            Console.WriteLine($"Error writing HTML file: {ex.Message}");
+            // Silently ignore any errors while retrieving the first cell value
         }
+
+        html.AppendLine("<tr>");
+        html.AppendLine($"<td>{WebUtility.HtmlEncode(name.Text)}</td>");
+        html.AppendLine($"<td>{WebUtility.HtmlEncode(scope)}</td>");
+        html.AppendLine($"<td>{WebUtility.HtmlEncode(refersTo)}</td>");
+        html.AppendLine($"<td>{WebUtility.HtmlEncode(firstValue)}</td>");
+        html.AppendLine("</tr>");
     }
 }

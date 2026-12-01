@@ -1,11 +1,11 @@
-// Title: How to set worksheet page zoom to 80 % with Aspose.Cells for .NET and export the sheet as a PDF
-// AI Prompts: Set the PageSetup.Zoom property of a worksheet to 80 % and save the workbook as a PDF using Aspose.Cells for .NET. | Apply an 80 % page scaling to the first worksheet and generate a PDF file with Aspose.Cells in C#.
-// Common Searches: Aspose.Cells .NET set worksheet page zoom before PDF conversion | C# change Excel sheet zoom to 80 percent and export to PDF with Aspose.Cells | how to adjust PageSetup.Zoom when saving a workbook as PDF using Aspose.Cells
-// Tags: PageSetup.Zoom 80 percent | worksheet page scaling Aspose.Cells | export worksheet to PDF .NET | custom zoom PDF conversion Aspose.Cells | adjust page zoom before PDF save
+// Title: Set worksheet print zoom to 80 % and export to PDF using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set worksheet print zoom to 80 percent before PDF conversion | How to change PageSetup.Zoom to 80% and save workbook as PDF in .NET | C# export Excel worksheet to PDF with custom page scaling using Aspose.Cells | Adjust worksheet print scaling to 80% with Aspose.Cells and generate PDF file | Set page zoom on a worksheet and convert to PDF using Aspose.Cells API
+// Tags: PageSetup.Zoom property C# | worksheet print scaling Aspose.Cells | PDF export with custom zoom Aspose.Cells | set worksheet zoom before PDF save | Aspose.Cells page scaling for PDF conversion
 
 using Aspose.Cells;
+using System;
 
-// // Creates a new workbook, sets the first worksheet's page zoom to 80 %, and saves the workbook as a PDF file named output.pdf.
+// The example creates a new workbook, accesses the first worksheet, sets its PageSetup.Zoom to 80 percent, and then saves the workbook as a PDF file named output.pdf.
 class Program
 {
     static void Main()
@@ -19,7 +19,7 @@ class Program
         // Set the page zoom to 80%
         sheet.PageSetup.Zoom = 80;
 
-        // Export the worksheet to PDF
+        // Export the workbook (first worksheet) to PDF
         workbook.Save("output.pdf", SaveFormat.Pdf);
     }
 }

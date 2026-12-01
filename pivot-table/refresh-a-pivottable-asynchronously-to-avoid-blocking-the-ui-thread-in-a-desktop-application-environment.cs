@@ -1,76 +1,89 @@
-// Title: Asynchronously refresh an Aspose.Cells PivotTable in a WinForms or WPF desktop app using C#
-// Common Searches: C# Aspose.Cells refresh PivotTable on a background thread in WinForms | How to prevent UI freeze when refreshing an Excel PivotTable with Aspose.Cells | Async PivotTable.RefreshData example for WPF using Aspose.Cells | Load workbook and refresh first PivotTable without blocking the UI in C# | Task.Run Aspose.Cells PivotTable refresh in a desktop application
-// Tags: asynchronous pivot table refresh Aspose.Cells | background thread RefreshData C# | winforms nonblocking pivot refresh | wpf excel workbook update async | task.run aspocells pivot refresh
+// Title: Asynchronously refresh an Excel PivotTable in a .NET desktop app using Aspose.Cells
+// Common Searches: how to refresh an Excel PivotTable without UI freeze using Aspose.Cells in C# | example of async pivot cache refresh with Aspose.Cells for WinForms | load workbook and refresh a named PivotTable on a background thread Aspose.Cells | C# Aspose.Cells refresh PivotTable data asynchronously and save workbook
+// Tags: asynchronous pivot table refresh Aspose.Cells | background thread pivot cache update C# | non blocking UI workbook save Aspose.Cells | refresh named PivotTable .NET | Task.Run pivot table calculation Aspose.Cells
 
 using System;
 using System.IO;
 using System.Threading.Tasks;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;
 
-// The sample loads an Excel workbook (or creates one if missing), accesses the first worksheet, checks for a PivotTable, and refreshes it on a background thread using Task.Run to call RefreshData. The asynchronous method prevents UI blocking in WinForms or WPF applications, and the workbook is saved after the refresh.
-class Program
+namespace PivotRefreshDemo
 {
-    // Entry point for a desktop application (e.g., WinForms/WPF)
-    static async Task Main(string[] args)
+    // Provides a C# PivotHelper class with an async RefreshPivotTableAsync method that loads a workbook, validates the worksheet index, retrieves a PivotTable by name, refreshes its data and recalculates it on a background thread via Task.Run, then saves the file, handling missing files, invalid indexes, absent PivotTables, and save errors to keep the UI responsive.
+    public class PivotHelper
     {
-        try
+        // Asynchronously refreshes a PivotTable to keep the UI responsive.
+        public async Task RefreshPivotTableAsync(string filePath, int worksheetIndex, string pivotTableName)
         {
-            // Verify that the input file exists before loading
-            string inputPath = "input.xlsx";
+            // Verify that the workbook file exists
+            if (!File.Exists(filePath))
+                throw new FileNotFoundException($"Workbook file not found: {filePath}");
+
             Workbook workbook;
-
-            if (File.Exists(inputPath))
+            try
             {
-                // Load the workbook (lifecycle rule: use provided load logic)
-                workbook = new Workbook(inputPath);
+                // Load the workbook
+                workbook = new Workbook(filePath);
             }
-            else
+            catch (Exception ex)
             {
-                // If the file is missing, create a new workbook with a default worksheet
-                workbook = new Workbook();
-                workbook.Worksheets[0].Name = "Sheet1";
+                throw new InvalidOperationException("Failed to load workbook.", ex);
             }
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Validate worksheet index
+            if (worksheetIndex < 0 || worksheetIndex >= workbook.Worksheets.Count)
+                throw new ArgumentOutOfRangeException(nameof(worksheetIndex), "Worksheet index is out of range.");
 
-            // Ensure there is at least one PivotTable on the sheet
-            if (sheet.PivotTables.Count > 0)
+            var worksheet = workbook.Worksheets[worksheetIndex];
+
+            // Retrieve the PivotTable by its name
+            var pivotTable = worksheet.PivotTables[pivotTableName];
+            if (pivotTable == null)
+                throw new ArgumentException($"PivotTable '{pivotTableName}' not found in worksheet index {worksheetIndex}.");
+
+            // Refresh on a background thread to avoid UI blocking
+            await Task.Run(() =>
             {
-                // Retrieve the first PivotTable
-                PivotTable pivot = sheet.PivotTables[0];
+                // Refresh the pivot cache data
+                pivotTable.RefreshData();
 
-                // Refresh the PivotTable without blocking the UI thread
-                await RefreshPivotTableAsync(pivot);
-            }
-            else
+                // Recalculate the PivotTable after the refresh
+                pivotTable.CalculateData();
+            });
+
+            try
             {
-                Console.WriteLine("No PivotTable found on the first worksheet.");
+                // Save the workbook
+                workbook.Save(filePath);
             }
-
-            // Save the workbook after the refresh (lifecycle rule: use provided save logic)
-            string outputPath = "output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log or handle unexpected errors
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException("Failed to save workbook.", ex);
+            }
         }
     }
 
-    // Asynchronous wrapper that runs the refresh on a background thread
-    static Task RefreshPivotTableAsync(PivotTable pivotTable)
+    class Program
     {
-        return Task.Run(() =>
+        // Entry point required for console application
+        static async Task Main(string[] args)
         {
-            // Refresh the underlying data source of the PivotTable
-            pivotTable.RefreshData();
+            // Example parameters (adjust as needed)
+            string filePath = "sample.xlsx";
+            int worksheetIndex = 0;
+            string pivotTableName = "PivotTable1";
 
-            // Optionally, refresh the data source if needed
-            // pivotTable.RefreshDataSource();
-        });
+            var helper = new PivotHelper();
+
+            try
+            {
+                await helper.RefreshPivotTableAsync(filePath, worksheetIndex, pivotTableName);
+                Console.WriteLine("PivotTable refreshed successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
+        }
     }
 }

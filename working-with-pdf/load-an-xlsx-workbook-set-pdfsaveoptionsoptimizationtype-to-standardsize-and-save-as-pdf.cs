@@ -1,41 +1,46 @@
-// Title: Convert an XLSX workbook to PDF with StandardSize optimization using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set PdfSaveOptions OptimizationType to StandardSize before saving as PDF | How to export Excel to PDF with StandardSize optimization in .NET | C# example for converting XLSX to PDF using PdfSaveOptions StandardSize | Aspose.Cells PDF export with reduced file size using StandardSize option | Save workbook as PDF with StandardSize optimization using Aspose.Cells API
-// Tags: PdfSaveOptions StandardSize optimization | XLSX to PDF conversion Aspose.Cells C# | Aspose.Cells PDF export configuration | Workbook.Save with PDF options .NET | Optimize PDF size using Aspose.Cells
+// Title: Convert an XLSX workbook to PDF with Standard size optimization using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# convert Excel file to PDF with Standard optimization | Set PdfSaveOptions OptimizationType to Standard in Aspose.Cells .NET | Save XLSX workbook as PDF using PdfOptimizationType.Standard in C# | How to apply standard size PDF optimization when exporting Excel to PDF with Aspose.Cells | Example code for converting input.xlsx to output.pdf with standard PDF size using Aspose.Cells
+// Tags: Aspose.Cells PDF conversion Standard optimization | PdfSaveOptions OptimizationType Standard C# | Export Excel workbook to PDF Aspose.Cells | Standard size PDF output from XLSX Aspose.Cells | C# workbook.Save PDF options Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample program verifies that input.xlsx exists, loads it into an Aspose.Cells Workbook, creates a PdfSaveOptions object, sets its OptimizationType to StandardSize to produce a smaller PDF, and then saves the workbook as output.pdf while handling any runtime exceptions.
+// The example verifies that 'input.xlsx' exists, loads it into an Aspose.Cells Workbook, configures PdfSaveOptions with OptimizationType set to PdfOptimizationType.Standard, and saves the workbook as 'output.pdf', handling any exceptions that may occur.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.pdf";
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
-
-            // Verify that the input file exists before loading
+            // Verify that the input workbook exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
                 return;
             }
 
-            // Load the workbook from the specified file
+            // Load the XLSX workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Create PDF save options (default settings)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+            // Create PDF save options and set optimization type
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            {
+                // Use the standard optimization type (adjusted to the correct enum value)
+                OptimizationType = PdfOptimizationType.Standard
+            };
 
-            // Save the workbook as a PDF using the configured options
+            // Save the workbook as a PDF file
             workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved as PDF: {outputPath}");
+            Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Handle any runtime errors gracefully
+            // Handle any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

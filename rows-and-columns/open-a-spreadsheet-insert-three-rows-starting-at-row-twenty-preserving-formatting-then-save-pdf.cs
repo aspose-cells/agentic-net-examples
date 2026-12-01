@@ -1,12 +1,11 @@
-// Title: Insert three rows at row 20 with formatting preserved and export the worksheet to PDF using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that opens an existing XLSX file, inserts three rows starting at row 20 while copying the original row formatting, and saves the result as a PDF with Aspose.Cells. | Generate a program that uses Aspose.Cells to add rows with style inheritance at a specific index and then converts the workbook to PDF. | Provide a C# example that demonstrates inserting rows with formatting preservation and exporting the modified worksheet to a PDF file.
-// Common Searches: Aspose.Cells C# insert rows at specific row number preserving styles | How to add rows to an Excel file and keep formatting before converting to PDF using Aspose.Cells | C# code to insert multiple rows at row 20 and export workbook as PDF with Aspose.Cells | Preserve cell formatting when inserting rows in Aspose.Cells and save as PDF | Insert rows with formatting and generate PDF from worksheet in .NET
-// Tags: insert rows with formatting Aspose.Cells C# | convert worksheet to PDF Aspose.Cells | preserve cell styles during row insertion | Aspose.Cells row insertion at specific index | export Excel to PDF after modifying rows
+// Title: Insert three rows at Excel row 20 while preserving formatting and export the workbook to PDF using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# insert rows at a specific row and keep original formatting | How to add multiple rows at row 20 in an Excel file with Aspose.Cells and retain styles | Save modified Excel workbook as PDF after inserting rows using Aspose.Cells .NET | Preserve row formatting when inserting rows with Aspose.Cells in C# | Insert rows starting at row 20 and export to PDF with Aspose.Cells for .NET
+// Tags: insert rows preserve formatting Aspose.Cells | Aspose.Cells InsertRows method C# | export workbook to PDF Aspose.Cells | add rows at specific index Excel .NET | preserve Excel row style Aspose.Cells
 
 using Aspose.Cells;
 using System;
 
-// // Loads input.xlsx, inserts three rows at row 20 while copying existing formatting, and saves the modified workbook as output.pdf in PDF format.
+// The example loads an existing Excel file (input.xlsx), inserts three rows beginning at row 20 while preserving the original formatting, and then saves the updated workbook as a PDF (output.pdf) using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
@@ -14,14 +13,14 @@ class Program
         // Load the existing spreadsheet
         Workbook workbook = new Workbook("input.xlsx");
 
-        // Get the first worksheet (you can also use the worksheet name)
+        // Get the first worksheet (adjust index if needed)
         Worksheet sheet = workbook.Worksheets[0];
 
-        // Insert three rows starting at row 20 (zero‑based index 19)
-        // The third argument 'true' copies the formatting from the existing rows
+        // Insert three rows starting at Excel row 20 (zero‑based index 19)
+        // The third parameter 'true' preserves the formatting of the inserted rows
         sheet.Cells.InsertRows(19, 3, true);
 
-        // Save the workbook as a PDF file
+        // Save the modified workbook as a PDF file
         workbook.Save("output.pdf", SaveFormat.Pdf);
     }
 }

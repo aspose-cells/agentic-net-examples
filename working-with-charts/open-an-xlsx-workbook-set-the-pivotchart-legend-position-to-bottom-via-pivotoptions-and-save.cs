@@ -1,84 +1,97 @@
-// Title: Set a PivotChart legend to the bottom of an XLSX workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code with Aspose.Cells that opens an existing XLSX workbook, locates the first chart on the first sheet, assigns Legend.Position = LegendPositionType.Bottom, and writes the changes to a new file. | Provide a .NET snippet that checks for a PivotTable, retrieves its chart, updates the legend to appear at the bottom, and includes try‑catch blocks for file and object errors. | Show how to programmatically reposition a chart's legend to the lower edge using Aspose.Cells Chart.Legend API in C#.
-// Common Searches: how to move a chart legend to the lower part of an Excel file using Aspose.Cells in C# | Aspose.Cells example for changing legend placement of a PivotChart in a .xlsx workbook | C# code to set Excel chart legend at bottom with Aspose.Cells library | adjusting chart legend position programmatically with Aspose.Cells .NET | saving workbook after modifying chart legend using Aspose.Cells C#
-// Tags: Aspose.Cells chart legend bottom placement | C# modify pivot chart legend Aspose.Cells | Aspose.Cells set legend position XLSX | Aspose.Cells .NET chart legend adjustment | Aspose.Cells workbook chart legend update
+// Title: Set PivotChart legend position to bottom in an XLSX file with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set pivot chart legend to bottom | Change legend position of a PivotChart in an XLSX workbook using Aspose.Cells | C# code to move PivotChart legend to bottom with Aspose.Cells | How to modify PivotChart legend placement in .xlsx using Aspose.Cells library | Programmatically set PivotChart legend location to bottom in .NET
+// Tags: pivotchart legend placement Aspose.Cells | chart legend bottom position C# | update pivot chart properties Aspose.Cells | xlsx workbook save after chart changes Aspose.Cells | Aspose.Cells chart legend customization
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using Aspose.Cells.Pivot;
 
-// This C# example uses Aspose.Cells to load an existing XLSX workbook, verifies that a PivotTable and a chart exist on the first worksheet, sets the chart's legend position to the bottom via Legend.Position, and saves the modified workbook while handling missing files and runtime errors.
-class Program
+namespace PivotChartLegendExample
 {
-    static void Main()
+    // The example loads an XLSX workbook, scans its worksheets for PivotCharts, sets each chart's legend position to the bottom using the Legend.Position property, and then saves the modified workbook to a new file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Paths to the input and output files.
+            // Adjust these paths as needed for your environment.
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Verify that the input file exists.
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: Input file not found at '{inputPath}'.");
                 return;
             }
 
-            // Load the existing XLSX workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure there is at least one PivotTable on the sheet
-            if (sheet.PivotTables.Count > 0)
-            {
-                // Get the first PivotTable (not used directly in this simplified example)
-                PivotTable pivotTable = sheet.PivotTables[0];
-
-                // Find the first chart on the sheet
-                if (sheet.Charts.Count > 0)
-                {
-                    Chart chart = sheet.Charts[0];
-
-                    try
-                    {
-                        // Set the chart legend position to Bottom
-                        chart.Legend.Position = LegendPositionType.Bottom;
-                        Console.WriteLine("Chart legend position set to Bottom.");
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Failed to set legend position: {ex.Message}");
-                    }
-                }
-                else
-                {
-                    Console.WriteLine("No charts found on the first worksheet.");
-                }
-            }
-            else
-            {
-                Console.WriteLine("No PivotTables found on the first worksheet.");
-            }
-
-            // Save the modified workbook
             try
             {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
+
+                // Assume the first worksheet contains the pivot chart.
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                bool chartModified = false;
+
+                // Iterate through all charts on the worksheet.
+                foreach (Chart chart in worksheet.Charts)
+                {
+                    try
+                    {
+                        // Identify a PivotChart by checking the PivotSource property.
+                        if (!string.IsNullOrEmpty(chart.PivotSource))
+                        {
+                            // Ensure the chart has a legend object.
+                            if (chart.Legend != null)
+                            {
+                                // Set the legend position to the bottom of the chart.
+                                chart.Legend.Position = LegendPositionType.Bottom;
+                                chartModified = true;
+                                Console.WriteLine($"PivotChart '{chart.Name}' legend position set to Bottom.");
+                            }
+                            else
+                            {
+                                Console.WriteLine($"PivotChart '{chart.Name}' does not have a legend object.");
+                            }
+                        }
+                    }
+                    catch (Exception exChart)
+                    {
+                        Console.WriteLine($"Error processing chart '{chart.Name}': {exChart.Message}");
+                    }
+                }
+
+                if (!chartModified)
+                {
+                    Console.WriteLine("No PivotChart found in the workbook. No changes were made.");
+                }
+
+                // Ensure the output directory exists.
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the modified workbook.
+                try
+                {
+                    workbook.Save(outputPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                }
+                catch (Exception exSave)
+                {
+                    Console.WriteLine($"Error saving workbook: {exSave.Message}");
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

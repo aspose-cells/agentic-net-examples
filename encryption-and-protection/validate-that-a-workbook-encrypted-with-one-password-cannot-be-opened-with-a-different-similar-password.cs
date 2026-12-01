@@ -1,64 +1,75 @@
-// Title: Validate that an Excel workbook encrypted with a password cannot be opened using a different similar password in C# with Aspose.Cells
-// Common Searches: how to verify that an encrypted Excel file rejects an incorrect password using Aspose.Cells C# | Aspose.Cells C# load encrypted workbook with wrong password throws exception | test workbook password protection with similar but wrong password in .NET | catch CellsException when opening password‑protected Excel with mismatched password
-// Tags: encrypt workbook with password Aspose.Cells | open password‑protected Excel with wrong password C# | CellsException handling for password mismatch | LoadOptions password validation Aspose.Cells | validate workbook encryption integrity .NET
+// Title: Confirm that an Aspose.Cells encrypted XLSX cannot be opened with an incorrect password in C#
+// Common Searches: how to test that a password-protected Excel file created with Aspose.Cells throws an exception when opened with a wrong password in C# | Aspose.Cells C# load encrypted workbook with wrong password handling | verify workbook password mismatch using LoadOptions in .NET | catch CellsException for invalid password when opening encrypted XLSX with Aspose.Cells | C# code to ensure Excel file encrypted with Aspose.Cells is not accessible with a different password
+// Tags: Aspose.Cells password protection validation | LoadOptions wrong password exception | CellsException invalid password | C# temporary file deletion Aspose.Cells | XLSX encryption Aspose.Cells
 
 using System;
-using Aspose.Cells;
 using System.IO;
+using Aspose.Cells;
 
-// The example creates a workbook, applies a password to encrypt it, saves it as an .xlsx file, then attempts to open the file using LoadOptions with a similar but incorrect password. Aspose.Cells throws a CellsException, which is caught to confirm that the wrong password is rejected, and the temporary file is cleaned up.
+// The sample creates a temporary XLSX workbook, sets Settings.Password to "Password1", saves it, and then attempts to open the same file with LoadOptions.Password set to "Password2". Loading with the wrong password raises a CellsException, which is caught to confirm that the workbook cannot be opened with an incorrect password. The code also demonstrates proper cleanup of the temporary file.
 class Program
 {
     static void Main()
     {
-        // Define passwords
-        string correctPassword = "Secret123!";
-        string wrongPassword = "Secret124!"; // similar but different
+        // Define a temporary file path for the encrypted workbook
+        string filePath = Path.Combine(Path.GetTempPath(), "encryptedWorkbook.xlsx");
 
-        // Create a temporary file path
-        string filePath = Path.Combine(Path.GetTempPath(), "EncryptedWorkbook.xlsx");
-
-        // ------------------- Create and encrypt workbook -------------------
-        // Create a new workbook with a single worksheet
-        Workbook wb = new Workbook();
-        Worksheet ws = wb.Worksheets[0];
-        ws.Cells["A1"].PutValue("Hello, Aspose!");
-
-        // Set the password for encryption
-        wb.Settings.Password = correctPassword;
-
-        // Save the encrypted workbook
-        wb.Save(filePath);
-        Console.WriteLine($"Workbook saved and encrypted at: {filePath}");
-
-        // ------------------- Attempt to open with wrong password -------------------
         try
         {
-            // LoadOptions allows specifying a password for opening
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
-            {
-                Password = wrongPassword
-            };
+            // Create a new workbook and add sample data
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Cells["A1"].PutValue("Sample Data");
 
-            // Attempt to load the encrypted workbook with the wrong password
-            Workbook wbWrong = new Workbook(filePath, loadOptions);
+            // Encrypt the workbook with password "Password1"
+            workbook.Settings.Password = "Password1";
 
-            // If no exception, the workbook opened (unexpected)
-            Console.WriteLine("Unexpectedly opened the workbook with the wrong password.");
+            // Save the encrypted workbook
+            workbook.Save(filePath, SaveFormat.Xlsx);
         }
-        catch (CellsException ex)
+        catch (Exception ex)
         {
-            // Expected path: Aspose.Cells throws an exception when password is incorrect
-            Console.WriteLine("Failed to open workbook with wrong password as expected.");
-            Console.WriteLine($"Exception message: {ex.Message}");
+            Console.WriteLine("Error creating or saving the workbook: " + ex.Message);
+            return;
+        }
+
+        // Attempt to open the workbook with an incorrect password "Password2"
+        LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+        {
+            Password = "Password2"
+        };
+
+        try
+        {
+            // Ensure the file exists before attempting to load it
+            if (!File.Exists(filePath))
+                throw new FileNotFoundException($"The file '{filePath}' was not found.");
+
+            // This should throw a CellsException due to incorrect password
+            Workbook loadedWorkbook = new Workbook(filePath, loadOptions);
+            Console.WriteLine("Workbook opened with incorrect password (unexpected).");
+        }
+        catch (CellsException)
+        {
+            // Expected outcome: the workbook cannot be opened with the wrong password
+            Console.WriteLine("Failed to open workbook with incorrect password as expected.");
+        }
+        catch (Exception ex)
+        {
+            // Any other exception is unexpected
+            Console.WriteLine("Unexpected exception: " + ex.Message);
         }
         finally
         {
             // Clean up the temporary file
-            if (File.Exists(filePath))
+            try
             {
-                File.Delete(filePath);
-                Console.WriteLine("Temporary file deleted.");
+                if (File.Exists(filePath))
+                    File.Delete(filePath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error deleting temporary file: " + ex.Message);
             }
         }
     }

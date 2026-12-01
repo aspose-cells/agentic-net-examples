@@ -1,18 +1,18 @@
-// Title: C# program to audit QuotePrefix changes across multiple Excel workbook versions using Aspose.Cells
-// Common Searches: how to detect QuotePrefix flag changes in Excel workbooks with Aspose.Cells C# | log leading apostrophe modifications across .xlsx file versions using Aspose.Cells | compare cell QuotePrefix property between different workbook revisions in .NET | generate audit trail for cell QuotePrefix changes across multiple Excel files C# | track QuotePrefix flag updates over time with Aspose.Cells API
-// Tags: Aspose.Cells detect QuotePrefix flag | C# audit cell leading apostrophe | compare Excel workbook versions QuotePrefix | log cell property changes Aspose.Cells | track QuotePrefix across .xlsx files
+// Title: Create a C# audit log of QuotePrefix custom document property changes across sequential Excel workbooks with Aspose.Cells
+// Common Searches: how to log changes of a custom document property like QuotePrefix in multiple Excel files using Aspose.Cells C# | compare QuotePrefix values between different workbook versions with Aspose.Cells for .NET | generate audit trail for Excel custom properties across versioned files in C# | detect and report modifications of QuotePrefix custom property in a series of .xlsx workbooks | Aspose.Cells example for tracking custom document property changes over time
+// Tags: read custom document property Aspose.Cells C# | compare workbook custom properties Aspose.Cells | audit log Excel property changes C# | track QuotePrefix across workbook versions | sequential workbook processing Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Aspose.Cells;
 
-// The C# example loads a chronological list of .xlsx files with Aspose.Cells, iterates every worksheet and cell, determines each cell's QuotePrefix flag via the IsQuotePrefix property (or a fallback apostrophe check), compares it to the previously recorded state, and writes a text‑based audit log that records the initial QuotePrefix value and any subsequent changes while handling missing files and load errors.
+// The sample iterates through a chronologically ordered list of Excel files, loads each workbook with Aspose.Cells, reads the "QuotePrefix" custom document property (treating missing properties as empty), compares it with the previous version, and writes a console message whenever the value changes, while handling missing files and runtime exceptions.
 class QuotePrefixAudit
 {
     static void Main()
     {
-        // List workbook versions in chronological order
+        // List of workbook file paths in chronological order
         var workbookFiles = new List<string>
         {
             "Version1.xlsx",
@@ -20,92 +20,47 @@ class QuotePrefixAudit
             "Version3.xlsx"
         };
 
-        // Store the previous QuotePrefix state for each cell (key = SheetName!CellName)
-        var previousState = new Dictionary<string, bool>();
+        string previousQuotePrefix = null;
+        string previousFile = null;
 
-        // Create audit log file
-        using (var logWriter = new StreamWriter("QuotePrefixAuditLog.txt"))
+        foreach (var file in workbookFiles)
         {
-            foreach (var filePath in workbookFiles)
+            try
             {
-                // Verify that the workbook file exists
-                if (!File.Exists(filePath))
+                // Ensure the file exists before attempting to load it
+                if (!File.Exists(file))
                 {
-                    logWriter.WriteLine($"{DateTime.UtcNow:u} | Error: File not found - {filePath}");
+                    Console.WriteLine($"File not found: {file}");
                     continue;
                 }
 
-                Workbook workbook;
-                try
+                // Load workbook
+                var workbook = new Workbook(file);
+
+                // Retrieve the current QuotePrefix setting from a custom document property
+                // If the property does not exist, treat it as an empty string
+                string currentQuotePrefix = string.Empty;
+                if (workbook.CustomDocumentProperties["QuotePrefix"] != null)
                 {
-                    // Load workbook (using default load options)
-                    workbook = new Workbook(filePath);
+                    var prop = workbook.CustomDocumentProperties["QuotePrefix"];
+                    currentQuotePrefix = prop.Value?.ToString() ?? string.Empty;
                 }
-                catch (Exception ex)
+
+                // Compare with the previous version, if any
+                if (previousQuotePrefix != null && currentQuotePrefix != previousQuotePrefix)
                 {
-                    logWriter.WriteLine($"{DateTime.UtcNow:u} | Error loading workbook {Path.GetFileName(filePath)}: {ex.Message}");
-                    continue;
+                    Console.WriteLine(
+                        $"QuotePrefix changed from '{previousQuotePrefix}' in '{previousFile}' to '{currentQuotePrefix}' in '{file}'.");
                 }
 
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    var cells = sheet.Cells;
-                    int maxRow = cells.MaxDataRow;
-                    int maxColumn = cells.MaxDataColumn;
-
-                    for (int row = 0; row <= maxRow; row++)
-                    {
-                        for (int col = 0; col <= maxColumn; col++)
-                        {
-                            var cell = cells[row, col];
-
-                            // Determine QuotePrefix flag.
-                            // Aspose.Cells newer versions expose Cell.IsQuotePrefix.
-                            // For compatibility, fall back to checking a leading apostrophe in the string value.
-                            bool currentQuotePrefix;
-                            try
-                            {
-                                // Attempt to use the native property if available (via reflection to avoid compile‑time dependency)
-                                var prop = typeof(Cell).GetProperty("IsQuotePrefix");
-                                if (prop != null && prop.PropertyType == typeof(bool))
-                                {
-                                    var value = prop.GetValue(cell);
-                                    currentQuotePrefix = value != null && (bool)value;
-                                }
-                                else
-                                {
-                                    // Fallback detection using the cell's string representation
-                                    var str = cell.StringValue;
-                                    currentQuotePrefix = !string.IsNullOrEmpty(str) && str.StartsWith("'");
-                                }
-                            }
-                            catch
-                            {
-                                // In case of unexpected errors, assume false
-                                currentQuotePrefix = false;
-                            }
-
-                            string cellKey = $"{sheet.Name}!{cell.Name}";
-
-                            if (previousState.TryGetValue(cellKey, out bool previousQuotePrefix))
-                            {
-                                if (previousQuotePrefix != currentQuotePrefix)
-                                {
-                                    // Log modification
-                                    logWriter.WriteLine($"{DateTime.UtcNow:u} | Workbook: {Path.GetFileName(filePath)} | Cell: {cellKey} | QuotePrefix changed from {previousQuotePrefix} to {currentQuotePrefix}");
-                                }
-                            }
-                            else
-                            {
-                                // First occurrence of this cell, log its initial state
-                                logWriter.WriteLine($"{DateTime.UtcNow:u} | Workbook: {Path.GetFileName(filePath)} | Cell: {cellKey} | Initial QuotePrefix = {currentQuotePrefix}");
-                            }
-
-                            // Update state for next comparison
-                            previousState[cellKey] = currentQuotePrefix;
-                        }
-                    }
-                }
+                // Update tracking variables for the next iteration
+                previousQuotePrefix = currentQuotePrefix;
+                previousFile = file;
+            }
+            catch (Exception ex)
+            {
+                // Log any unexpected errors and continue with the next file
+                Console.WriteLine($"Error processing file '{file}': {ex.Message}");
             }
         }
     }

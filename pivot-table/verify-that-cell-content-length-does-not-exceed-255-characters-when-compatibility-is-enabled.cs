@@ -1,70 +1,65 @@
-// Title: Check and enforce the 255‑character string limit in Excel cells with Aspose.Cells for .NET
-// AI Prompts: Write C# code using Aspose.Cells that iterates through all worksheets and throws an InvalidOperationException when a string cell contains more than 255 characters. | Modify the provided Aspose.Cells example to collect the addresses of cells exceeding 255 characters and write them to a log file instead of raising an exception. | Create a C# routine with Aspose.Cells that truncates any string longer than 255 characters to the maximum allowed length before saving the workbook.
-// Common Searches: asp.net aspose.cells verify cell text length does not exceed 255 characters | how to detect Excel compatibility mode string length violation using Aspose.Cells C# | c# iterate over workbook cells and log cells with text longer than 255 characters Aspose.Cells | throw exception for Excel cell content over 255 characters with Aspose.Cells .NET
-// Tags: validate string cell length Aspose.Cells | enforce 255‑character limit Excel compatibility | scan workbook cells for length overflow C# | exception on long cell content Aspose.Cells | truncate oversized cell text Aspose.Cells
+// Title: Check and report cells exceeding 255 characters with Aspose.Cells when Excel compatibility mode is on (C#)
+// Common Searches: C# Aspose.Cells iterate used range to find strings longer than 255 characters | how to enforce Excel 97-2003 compatibility limits with Aspose.Cells in .NET | detect cells that violate 255‑character limit after enabling CheckCompatibility in Aspose.Cells | list cell addresses with text length over 255 using Aspose.Cells C# | validate workbook for legacy Excel string length restrictions with Aspose.Cells
+// Tags: Aspose.Cells compatibility mode validation | cell string length validation Aspose.Cells | used range iteration Aspose.Cells C# | legacy Excel format string limit Aspose | report cells exceeding 255 characters Aspose
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using System.Collections.Generic;
+using Aspose.Cells;
 
-// The sample loads an Excel workbook with Aspose.Cells, walks through each worksheet's used range, checks every string cell for a length greater than 255 characters, and throws an InvalidOperationException identifying the offending cell before saving the file.
+// Loads a workbook, enables CheckCompatibility to apply Excel 97‑2003 limits, scans each worksheet's used range for string cells longer than 255 characters, records the sheet name and cell address of each violation, prints a report, and saves the workbook.
 class Program
 {
     static void Main()
     {
-        try
+        // Load an existing workbook (replace with your file path)
+        Workbook workbook = new Workbook("input.xlsx");
+
+        // Enable compatibility checking (Excel 97-2003 limits)
+        workbook.Settings.CheckCompatibility = true;
+
+        // Collect cells that violate the 255‑character limit
+        List<string> violations = new List<string>();
+
+        // Iterate through all worksheets
+        foreach (Worksheet sheet in workbook.Worksheets)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            Cells cells = sheet.Cells;
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input file not found: {inputPath}");
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // NOTE: In recent Aspose.Cells versions the compatibility mode property may be unavailable.
-            // The 255‑character limit is enforced manually below, so we omit setting IsCompatibilityMode.
-
-            // Iterate through all worksheets and their used cells
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Iterate only over the used range to improve performance
+            for (int row = 0; row <= cells.MaxDataRow; row++)
             {
-                Cells cells = sheet.Cells;
-                int maxRow = cells.MaxDataRow;
-                int maxCol = cells.MaxDataColumn;
-
-                for (int row = 0; row <= maxRow; row++)
+                for (int col = 0; col <= cells.MaxDataColumn; col++)
                 {
-                    for (int col = 0; col <= maxCol; col++)
+                    Cell cell = cells[row, col];
+
+                    // Check only string cells
+                    if (cell.Type == CellValueType.IsString)
                     {
-                        Cell cell = cells[row, col];
-                        if (cell.Type == CellValueType.IsString)
+                        string text = cell.StringValue;
+                        if (!string.IsNullOrEmpty(text) && text.Length > 255)
                         {
-                            string text = cell.StringValue;
-                            if (!string.IsNullOrEmpty(text) && text.Length > 255)
-                            {
-                                // Cell content exceeds the allowed length; handle as needed
-                                throw new InvalidOperationException(
-                                    $"Cell {cell.Name} contains {text.Length} characters, exceeding the 255‑character limit.");
-                            }
+                            // Record the violation with sheet name and cell address
+                            violations.Add(
+                                $"Sheet \"{sheet.Name}\", Cell {cell.Name}: length {text.Length} exceeds 255 characters.");
                         }
                     }
                 }
             }
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
-
-            // Save the workbook (optional, replace with desired output path)
-            workbook.Save(outputPath);
         }
-        catch (Exception ex)
+
+        // Report the result
+        if (violations.Count > 0)
         {
-            // Log or display the error details
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("Compatibility check failed. Cells exceeding 255 characters:");
+            foreach (string v in violations)
+                Console.WriteLine(v);
         }
+        else
+        {
+            Console.WriteLine("All cell contents are within the 255‑character limit.");
+        }
+
+        // Save the workbook if further processing is required
+        workbook.Save("output.xlsx");
     }
 }

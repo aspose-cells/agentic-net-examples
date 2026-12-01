@@ -1,83 +1,86 @@
-// Title: Lock cells that use the default hyperlink blue color in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells lock cells with hyperlink blue font color in C# | C# protect worksheet and lock cells based on font color using Aspose.Cells | How to detect and lock hyperlink‑styled cells in an Excel file with Aspose.Cells | Set IsLocked for cells with RGB 0,0,255 font using Aspose.Cells .NET | Programmatically protect Excel cells that use the hyperlink theme color in C#
-// Tags: lock cells by font color Aspose.Cells | worksheet protection with cell style evaluation | detect hyperlink theme color C# Aspose.Cells | set cell IsLocked programmatically | Excel workbook cell style locking Aspose.Cells
+// Title: How to lock Excel cells that use the Hyperlink theme color with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# lock cells with Hyperlink theme color | protect worksheet after locking cells based on font theme in .NET | unlock all cells then lock only hyperlink-colored cells using Aspose.Cells | detect ThemeColorType.Hyperlink and set IsLocked in C# | apply worksheet protection after style‑based cell locking Aspose.Cells
+// Tags: hyperlink theme color cell lock Aspose.Cells | worksheet protection after style-based locking | unlock entire range then apply selective lock | detect ThemeColorType.Hyperlink in C# | programmatic IsLocked setting Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.Drawing;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
+using AsposeRange = Aspose.Cells.Range;
 
-// The example loads a workbook, protects each worksheet, scans all used cells, identifies those whose font color matches the standard hyperlink blue (RGB 0,0,255), sets their style IsLocked flag to true, and saves the updated file.
-class Program
+namespace HyperlinkThemeLock
 {
-    static void Main()
+    // The example loads an Excel workbook, unlocks every cell, iterates through the used range to find cells whose font uses the Hyperlink theme color, marks those cells as locked, protects the worksheet, and saves the result as a new file.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output_locked.xlsx";
+
             // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input file not found: {inputPath}");
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Process each worksheet in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                try
+                Console.WriteLine($"Input file not found: '{inputPath}'.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // -----------------------------------------------------------------
+                // 1. Unlock all cells first – by default every cell is locked.
+                // -----------------------------------------------------------------
+                Style unlockedStyle = workbook.CreateStyle();
+                unlockedStyle.IsLocked = false;
+
+                // Apply the unlocked style to the whole used range
+                AsposeRange usedRange = sheet.Cells.MaxDisplayRange;
+                usedRange.ApplyStyle(unlockedStyle, new StyleFlag { All = true });
+
+                // -----------------------------------------------------------------
+                // 2. Scan all cells and lock those that use the Hyperlink theme color.
+                // -----------------------------------------------------------------
+                int maxRow = sheet.Cells.MaxDataRow;
+                int maxCol = sheet.Cells.MaxDataColumn;
+
+                for (int row = 0; row <= maxRow; row++)
                 {
-                    // Protect the worksheet (default protection type)
-                    sheet.Protect(ProtectionType.All);
-
-                    // Determine the used range of the sheet
-                    int maxRow = sheet.Cells.MaxDataRow;
-                    int maxCol = sheet.Cells.MaxDataColumn;
-
-                    // Define the typical hyperlink blue color (RGB 0,0,255)
-                    Color hyperlinkColor = Color.FromArgb(0, 0, 255);
-                    int hyperlinkArgb = hyperlinkColor.ToArgb();
-
-                    // Iterate through all used cells
-                    for (int row = 0; row <= maxRow; row++)
+                    for (int col = 0; col <= maxCol; col++)
                     {
-                        for (int col = 0; col <= maxCol; col++)
-                        {
-                            Cell cell = sheet.Cells[row, col];
-                            Style style = cell.GetStyle();
+                        Cell cell = sheet.Cells[row, col];
+                        if (cell == null) continue;
 
-                            // Check if the font color matches the typical hyperlink color
-                            if (style.Font.Color.ToArgb() == hyperlinkArgb)
-                            {
-                                // Lock the cell to prevent editing
-                                style.IsLocked = true;
-                                cell.SetStyle(style);
-                            }
+                        Style cellStyle = cell.GetStyle();
+
+                        // Check if the font uses the Hyperlink theme color
+                        if (cellStyle.Font != null &&
+                            cellStyle.Font.ThemeColor.ColorType == ThemeColorType.Hyperlink)
+                        {
+                            cellStyle.IsLocked = true;
+                            cell.SetStyle(cellStyle);
                         }
                     }
                 }
-                catch (Exception exSheet)
-                {
-                    Console.WriteLine($"Error processing sheet '{sheet.Name}': {exSheet.Message}");
-                }
-            }
 
-            // Save the modified workbook
-            try
-            {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                // -----------------------------------------------------------------
+                // 3. Protect the worksheet so that locked cells cannot be edited.
+                // -----------------------------------------------------------------
+                sheet.Protect(ProtectionType.All);
+
+                // Save the modified workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Processing completed. Locked cells saved to '{outputPath}'.");
             }
-            catch (Exception exSave)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Error saving workbook: {exSave.Message}");
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

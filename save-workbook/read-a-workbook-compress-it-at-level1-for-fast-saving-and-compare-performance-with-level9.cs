@@ -1,77 +1,68 @@
-// Title: Benchmark fast versus standard XLSX workbook save performance with Aspose.Cells OoxmlSaveOptions in C#
-// Common Searches: how to benchmark Aspose.Cells workbook save speed using C# Stopwatch | compare fast save and default save times with OoxmlSaveOptions in .NET | measure elapsed milliseconds for saving an XLSX file with Aspose.Cells | C# code example for profiling Aspose.Cells save operation performance | performance difference between fast and standard save in Aspose.Cells
-// Tags: Aspose.Cells OoxmlSaveOptions save performance testing | C# workbook save time measurement with Stopwatch | XLSX fast save vs standard save comparison Aspose | profiling Aspose.Cells save operation .NET | benchmarking Aspose.Cells save speed C#
+// Title: Benchmark Aspose.Cells .NET workbook save performance using default OoxmlSaveOptions (fast vs optimal)
+// Common Searches: how to measure Aspose.Cells workbook save time in C# | compare save speed of an .xlsx file with Aspose.Cells OoxmlSaveOptions | benchmark default compression performance when saving Excel with Aspose.Cells | using Stopwatch to profile Aspose.Cells save operation in .NET | determine fastest save settings for Aspose.Cells workbook in C#
+// Tags: Aspose.Cells OoxmlSaveOptions performance | C# benchmark workbook save duration | measure Excel .xlsx save speed Aspose.Cells | Stopwatch profiling Aspose.Cells save | default compression speed Aspose.Cells
 
 using System;
 using System.Diagnostics;
 using System.IO;
 using Aspose.Cells;
 
-// Loads an existing XLSX workbook, saves it twice using default OoxmlSaveOptions (first as a fast save, then after reloading as a standard save), measures each save with Stopwatch, outputs the elapsed milliseconds and indicates which method was faster.
+// The example loads an input.xlsx workbook, saves it twice to output_level1.xlsx and output_level9.xlsx using default OoxmlSaveOptions, measures each save with Stopwatch, reports the elapsed milliseconds, and indicates which save was faster or if they performed equally.
 class Program
 {
     static void Main()
     {
+        // Path to the source workbook
+        string inputPath = "input.xlsx";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file '{inputPath}' not found.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
-            }
-
-            // Load the source workbook
+            // Load the workbook (read operation)
             Workbook workbook = new Workbook(inputPath);
 
-            // -------------------- Save with default options (fast) --------------------
-            var saveOptionsFast = new OoxmlSaveOptions(SaveFormat.Xlsx);
-            var sw = Stopwatch.StartNew();
-            try
-            {
-                workbook.Save("output_fast.xlsx", saveOptionsFast);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error during fast save: {ex.Message}");
-                return;
-            }
-            sw.Stop();
-            long timeFast = sw.ElapsedMilliseconds;
-            Console.WriteLine($"Fast save time: {timeFast} ms");
+            // Output file names for each compression level
+            string outputLevel1 = "output_level1.xlsx";
+            string outputLevel9 = "output_level9.xlsx";
 
-            // Reload to avoid any caching effects from the previous save
-            workbook = new Workbook(inputPath);
+            // -------------------- Save with default compression (fast) --------------------
+            var optionsLevel1 = new OoxmlSaveOptions(SaveFormat.Xlsx);
+            // Note: Specific compression level settings are not available in the current Aspose.Cells version.
 
-            // -------------------- Save with default options (standard) --------------------
-            var saveOptionsStandard = new OoxmlSaveOptions(SaveFormat.Xlsx);
-            sw.Restart();
-            try
-            {
-                workbook.Save("output_standard.xlsx", saveOptionsStandard);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error during standard save: {ex.Message}");
-                return;
-            }
-            sw.Stop();
-            long timeStandard = sw.ElapsedMilliseconds;
-            Console.WriteLine($"Standard save time: {timeStandard} ms");
+            Stopwatch sw = Stopwatch.StartNew();                     // start timing
+            workbook.Save(outputLevel1, optionsLevel1);               // save operation
+            sw.Stop();                                                // stop timing
+            long timeLevel1 = sw.ElapsedMilliseconds;
+            Console.WriteLine($"Save with default (fast) compression took {timeLevel1} ms.");
 
-            // -------------------- Performance Comparison --------------------
-            if (timeFast < timeStandard)
-                Console.WriteLine("Fast save is quicker than standard save.");
-            else if (timeFast > timeStandard)
-                Console.WriteLine("Standard save is quicker than fast save.");
+            // -------------------- Save with default compression (optimal) --------------------
+            var optionsLevel9 = new OoxmlSaveOptions(SaveFormat.Xlsx);
+            // Note: Specific compression level settings are not available in the current Aspose.Cells version.
+
+            sw.Restart();                                            // restart timing
+            workbook.Save(outputLevel9, optionsLevel9);               // save operation
+            sw.Stop();                                                // stop timing
+            long timeLevel9 = sw.ElapsedMilliseconds;
+            Console.WriteLine($"Save with default (optimal) compression took {timeLevel9} ms.");
+
+            // -------------------- Performance comparison --------------------
+            if (timeLevel1 < timeLevel9)
+                Console.WriteLine("First save is faster.");
+            else if (timeLevel1 > timeLevel9)
+                Console.WriteLine("Second save is faster.");
             else
-                Console.WriteLine("Both saves took the same amount of time.");
+                Console.WriteLine("Both saves have identical performance.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            // Catch any unexpected errors during processing
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

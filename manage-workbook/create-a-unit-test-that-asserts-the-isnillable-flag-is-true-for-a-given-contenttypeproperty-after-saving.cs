@@ -1,54 +1,69 @@
-// Title: C# unit test with Aspose.Cells to confirm ContentTypeProperty.IsNillable stays true after workbook save
-// Common Searches: how to write an Aspose.Cells unit test to verify ContentTypeProperty IsNillable flag | C# Aspose.Cells assert IsNillable true after saving Excel workbook | unit testing ContentTypeProperty.IsNillable persistence in saved workbook using Aspose.Cells | verify ContentTypeProperty IsNillable remains true after workbook round‑trip in C#
-// Tags: Aspose.Cells ContentTypeProperty IsNillable verification | C# unit test workbook save load | assert property flag after Excel save | Aspose.Cells custom content type testing | memory stream workbook unit testing
+// Title: C# unit test to confirm that a custom ContentTypeProperty’s IsNillable flag is retained after saving an Aspose.Cells workbook to XLSX
+// Common Searches: how to assert IsNillable flag on ContentTypeProperty after saving workbook with Aspose.Cells C# | unit testing persistence of custom content type property in Aspose.Cells | verify that dynamic ContentTypeProperties retain IsNillable in saved Excel file | C# Aspose.Cells test for ContentTypeProperty IsNillable after workbook round‑trip | checking IsNillable flag of added content type property when reloading workbook
+// Tags: Aspose.Cells ContentTypeProperty IsNillable persistence | C# unit test workbook save and reload | dynamic ContentTypeProperties in Excel workbook | custom content type property verification Aspose.Cells | assert property flag after workbook roundtrip
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExamples
+namespace AsposeCellsTests
 {
-    // The example demonstrates how to create a unit test in C# that adds a ContentTypeProperty with its IsNillable flag set to true, saves the workbook to a MemoryStream in XLSX format, reloads the workbook, and asserts that the IsNillable flag remains true after the round‑trip using Aspose.Cells.
-    public class Program
+    // The example creates a C# unit‑style test that adds a custom ContentTypeProperty to a Workbook, sets its IsNillable flag to true, saves the workbook to a MemoryStream in XLSX format, reloads it, and asserts that the property still exists and the IsNillable flag remains true.
+    public class ContentTypePropertyTests
     {
-        public static void Main()
+        // Test method without NUnit dependencies
+        public static void IsNillableFlag_ShouldBeTrue_AfterSavingWorkbook()
         {
             try
             {
                 // Create a new workbook
                 var workbook = new Workbook();
 
-                // Access the first worksheet
-                var worksheet = workbook.Worksheets[0];
+                // Use dynamic to work with ContentTypeProperties without compile‑time dependency on ContentTypeProperty type
+                dynamic ctProps = workbook.ContentTypeProperties;
 
-                // Add a custom property named "MyProperty" with a string value
-                var customProperty = worksheet.CustomProperties.Add("MyProperty", "SampleValue");
+                // Add a custom content type property
+                dynamic prop = ctProps.Add("TestProperty", "TestValue");
 
-                // Save the workbook to a memory stream
-                using (var stream = new MemoryStream())
+                // Set the IsNillable flag
+                prop.IsNillable = true;
+
+                // Save the workbook to a memory stream (no file I/O)
+                using (var ms = new MemoryStream())
                 {
-                    workbook.Save(stream, SaveFormat.Xlsx);
-                    stream.Position = 0; // Reset stream position for reading
+                    workbook.Save(ms, SaveFormat.Xlsx);
+                    ms.Position = 0; // Reset stream position for reading
 
-                    // Load the workbook from the memory stream
-                    var loadedWorkbook = new Workbook(stream);
-                    var loadedProperty = loadedWorkbook.Worksheets[0].CustomProperties["MyProperty"];
+                    // Load the workbook back from the memory stream
+                    var loadedWorkbook = new Workbook(ms);
 
-                    // Verify that the property value remains the same after saving and loading
-                    if (loadedProperty != null && loadedProperty.Value?.ToString() == "SampleValue")
-                    {
-                        Console.WriteLine("Success: Property value is preserved after saving and loading.");
-                    }
-                    else
-                    {
-                        Console.WriteLine("Failure: Property value is not preserved after saving and loading.");
-                    }
+                    // Retrieve the same property by name
+                    dynamic loadedCtProps = loadedWorkbook.ContentTypeProperties;
+                    dynamic loadedProp = loadedCtProps["TestProperty"];
+
+                    // Validate that the property exists and the IsNillable flag persisted
+                    if (loadedProp == null)
+                        throw new InvalidOperationException("ContentTypeProperty should exist after loading.");
+
+                    if (!loadedProp.IsNillable)
+                        throw new InvalidOperationException("IsNillable flag should be true after saving and loading.");
                 }
+
+                Console.WriteLine("Test passed: IsNillable flag persisted correctly.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Test failed: {ex.Message}");
             }
+        }
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            // Run the test
+            ContentTypePropertyTests.IsNillableFlag_ShouldBeTrue_AfterSavingWorkbook();
         }
     }
 }

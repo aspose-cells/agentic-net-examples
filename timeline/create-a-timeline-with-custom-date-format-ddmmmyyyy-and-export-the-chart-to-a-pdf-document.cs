@@ -1,74 +1,97 @@
-// Title: Create a timeline line chart with dd-MMM-yyyy date formatting and export it to PDF using Aspose.Cells for .NET (C#)
-// Common Searches: how to apply a custom dd-MMM-yyyy date style to cells for a timeline chart in Aspose.Cells C# | export a workbook that contains a line chart to PDF with Aspose.Cells .NET | generate a timeline chart using dates as categories in Aspose.Cells for C# | set a chart title and custom date format before saving as PDF in Aspose.Cells | save Aspose.Cells chart as PDF file programmatically in C#
-// Tags: dd-MMM-yyyy number format Aspose.Cells | timeline line chart creation C# | export workbook with chart to PDF Aspose.Cells | date cell styling Aspose.Cells | chart title configuration Aspose.Cells
+// Title: Create a timeline with dd‑MMM‑yyyy date format, add a column chart, and export the worksheet to PDF using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# apply dd-MMM-yyyy custom format to timeline control | How to link a timeline to a pivot table and export as PDF with Aspose.Cells | Save Aspose.Cells workbook as PDF/A-1b with chart and timeline in one page | C# example for adding a column chart from pivot data using Aspose.Cells | Export worksheet containing a timeline and chart to PDF using Aspose.Cells .NET | Aspose.Cells timeline control usage with custom date format in C#
+// Tags: custom date format timeline Aspose.Cells | PDF/A-1b workbook export Aspose.Cells | pivot table timeline integration C# | column chart from pivot data Aspose.Cells | one page per sheet PDF export Aspose.Cells | timeline control linked to pivot table Aspose.Cells
 
 using System;
 using Aspose.Cells;
+using Aspose.Cells.Pivot;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Rendering;
 
-// The example creates a new workbook, writes dates and numeric values, applies a dd-MMM-yyyy number format to the date cells, adds a line chart that uses the dates as the category axis (forming a timeline), sets a chart title, and saves the workbook with the chart as a PDF file using Aspose.Cells for .NET.
-class TimelineChartToPdf
+namespace TimelineChartPdfExport
 {
-    static void Main()
+    // The C# program builds a workbook, formats the date column with a custom "dd-MMM-yyyy" pattern, creates a pivot table, adds a timeline linked to that pivot table, generates a column chart from the pivot data, and saves the sheet as a PDF/A‑1b document with the chart and timeline on a single page.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook.
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet.
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate data: Column A with dates, Column B with values.
-            DateTime[] dates = new DateTime[]
+            try
             {
-                new DateTime(2023, 1, 1),
-                new DateTime(2023, 2, 15),
-                new DateTime(2023, 3, 30),
-                new DateTime(2023, 5, 10),
-                new DateTime(2023, 6, 25)
-            };
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            double[] values = { 10, 20, 15, 30, 25 };
+                // -------------------------------------------------
+                // 1. Populate sample data with dates and sales values
+                // -------------------------------------------------
+                sheet.Cells["A1"].PutValue("Ship Date");
+                sheet.Cells["B1"].PutValue("Sales");
 
-            // Apply custom date format style.
-            Style dateStyle = workbook.CreateStyle();
-            dateStyle.Custom = "dd-MMM-yyyy";
-            StyleFlag dateFlag = new StyleFlag { NumberFormat = true };
+                sheet.Cells["A2"].PutValue(new DateTime(2023, 1, 1));
+                sheet.Cells["A3"].PutValue(new DateTime(2023, 1, 15));
+                sheet.Cells["A4"].PutValue(new DateTime(2023, 2, 1));
 
-            for (int i = 0; i < dates.Length; i++)
-            {
-                // Write date to column A.
-                Cell dateCell = sheet.Cells[i, 0];
-                dateCell.PutValue(dates[i]);
-                dateCell.SetStyle(dateStyle, dateFlag);
+                sheet.Cells["B2"].PutValue(1000);
+                sheet.Cells["B3"].PutValue(2000);
+                sheet.Cells["B4"].PutValue(3000);
 
-                // Write corresponding value to column B.
-                sheet.Cells[i, 1].PutValue(values[i]);
+                // -------------------------------------------------
+                // 2. Apply custom date format "dd-MMM-yyyy" to the date column
+                // -------------------------------------------------
+                Style dateStyle = workbook.CreateStyle();
+                dateStyle.Custom = "dd-MMM-yyyy";
+                StyleFlag flag = new StyleFlag { NumberFormat = true };
+                sheet.Cells.CreateRange("A2:A4").ApplyStyle(dateStyle, flag);
+
+                // -------------------------------------------------
+                // 3. Create a pivot table based on the data
+                // -------------------------------------------------
+                int pivotIdx = sheet.PivotTables.Add("A1:B4", "E5", "Pivot1");
+                PivotTable pivotTable = sheet.PivotTables[pivotIdx];
+                pivotTable.AddFieldToArea(PivotFieldType.Row, "Ship Date");
+                pivotTable.AddFieldToArea(PivotFieldType.Data, "Sales");
+
+                // -------------------------------------------------
+                // 4. Add a Timeline control linked to the pivot table
+                // -------------------------------------------------
+                // The Timeline is placed at cell G5 (row 0, column 0 offset from the sheet origin)
+                sheet.Timelines.Add(pivotTable, 0, 0, "Ship Date");
+
+                // -------------------------------------------------
+                // 5. Add a chart that visualises the pivot table data
+                // -------------------------------------------------
+                // Place the chart below the pivot table
+                int chartIdx = sheet.Charts.Add(ChartType.Column, 15, 0, 30, 15);
+                Chart chart = sheet.Charts[chartIdx];
+
+                // Use the original data range for the chart series
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries.CategoryData = "A2:A4";
+
+                // Optional: give the chart a title
+                chart.Title.Text = "Sales by Ship Date";
+
+                // -------------------------------------------------
+                // 6. Save the workbook as a PDF document
+                // -------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Example: set PDF/A-1b compliance (optional)
+                    Compliance = PdfCompliance.PdfA1b,
+                    // One page per worksheet ensures the chart and timeline appear together
+                    OnePagePerSheet = true
+                };
+
+                string outputPath = "TimelineChart.pdf";
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"PDF successfully created at: {outputPath}");
             }
-
-            // Add a Line chart (used as a timeline representation).
-            int upperLeftRow = 7;
-            int upperLeftColumn = 0;
-            int lowerRightRow = 25;
-            int lowerRightColumn = 10;
-
-            // Add returns the index of the newly created chart.
-            int chartIndex = sheet.Charts.Add(ChartType.Line, upperLeftRow, upperLeftColumn, lowerRightRow, lowerRightColumn);
-            Chart timelineChart = sheet.Charts[chartIndex];
-
-            // Set the data range for the series (values column). Dates are used automatically as categories.
-            timelineChart.NSeries.Add("B1:B5", true);
-
-            // Optional: set a title for the chart.
-            timelineChart.Title.Text = "Project Timeline";
-
-            // Save the workbook (including the chart) as a PDF document.
-            workbook.Save("TimelineChart.pdf", SaveFormat.Pdf);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

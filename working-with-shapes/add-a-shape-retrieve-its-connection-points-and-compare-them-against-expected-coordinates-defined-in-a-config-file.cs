@@ -1,121 +1,124 @@
-// Title: Add a rectangle shape with Aspose.Cells, retrieve its connection points, and validate them against a JSON configuration file (C#)
-// AI Prompts: Write C# code that inserts a rectangle shape using Aspose.Cells, reads expected connection point data from a JSON file, and verifies each point with Shape.GetConnectionPoints(). | Demonstrate how to change the shape type, position, or size while preserving the JSON‑driven connection‑point validation logic. | Create a reusable method that logs any mismatched connection points, returns a validation flag, and saves the workbook to a given path.
-// Common Searches: how to get connection points of a shape using Aspose.Cells C# | compare Excel shape coordinates with values from a JSON config in .NET | validate shape geometry in Aspose.Cells workbook against expected points | read expected shape connection points from a config file and verify in C# | Aspose.Cells Shape.GetConnectionPoints example with JSON validation
-// Tags: Aspose.Cells retrieve shape connection points | validate shape geometry with JSON Aspose.Cells | add rectangle shape and compare points C# | Shape.GetConnectionPoints verification | JSON driven shape coordinate validation Aspose.Cells
+// Title: Add a rectangle shape to an Excel worksheet with Aspose.Cells, retrieve its connection points, and validate them against a JSON file in C#
+// Common Searches: how to get connection points of a shape added with Aspose.Cells in C# | compare shape connection points to values from a JSON config using Aspose.Cells | validate rectangle shape coordinates with tolerance in Aspose.Cells C# example | read expected point coordinates from JSON and check against Aspose.Cells shape points | Aspose.Cells GetConnectionPoints returns float array how to convert to PointF
+// Tags: Aspose.Cells add rectangle shape | Aspose.Cells GetConnectionPoints usage | C# compare shape points with JSON data | Excel shape connection points validation | JSON deserialization to PointF list .NET
 
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Text.Json;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace ShapeConnectionPointsDemo
+// The example creates a new workbook, adds a rectangle shape, extracts its connection points via GetConnectionPoints, reads expected points from a JSON configuration file, compares each actual point to the expected coordinates within a small tolerance, reports mismatches, and saves the workbook as output.xlsx.
+class Program
 {
-    // Classes to map the configuration file
-    // The sample creates a new workbook, adds a rectangle shape to the first worksheet, loads expected connection point coordinates from a JSON configuration file, retrieves the shape's actual connection points via GetConnectionPoints(), compares each point's row, column, offsetX, and offsetY with the expected values, logs any mismatches, and saves the workbook.
-    public class Config
+    static void Main()
     {
-        public List<ExpectedPoint> ExpectedPoints { get; set; } = new();
-    }
-
-    public class ExpectedPoint
-    {
-        public int Row { get; set; }
-        public int Column { get; set; }
-        public int OffsetX { get; set; }
-        public int OffsetY { get; set; }
-    }
-
-    class Program
-    {
-        static void Main()
+        try
         {
-            try
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Add a rectangle shape to the worksheet
+            // Parameters: drawing type, upper left row, upper left column,
+            // lower right row, lower right column, width, height
+            Shape shape = worksheet.Shapes.AddShape(
+                MsoDrawingType.Rectangle, // shape type
+                2,    // upper left row
+                2,    // upper left column
+                5,    // lower right row
+                5,    // lower right column
+                100,  // width (in points)
+                100); // height (in points)
+
+            // Retrieve the shape's connection points
+            // GetConnectionPoints returns float[][] where each inner array is {X, Y}
+            float[][] rawPoints = shape.GetConnectionPoints();
+
+            // Convert to PointF[]
+            PointF[] actualPoints = new PointF[rawPoints.Length];
+            for (int i = 0; i < rawPoints.Length; i++)
             {
-                // ----- Load expected coordinates from config file -----
-                const string configPath = "config.json";
-                if (!File.Exists(configPath))
+                if (rawPoints[i] != null && rawPoints[i].Length >= 2)
                 {
-                    Console.WriteLine($"Config file not found: {configPath}");
-                    return;
-                }
-
-                string json = File.ReadAllText(configPath);
-                Config? config = JsonSerializer.Deserialize<Config>(json);
-                if (config == null || config.ExpectedPoints == null)
-                {
-                    Console.WriteLine("Failed to deserialize configuration.");
-                    return;
-                }
-
-                // ----- Create a new workbook and add a shape -----
-                Workbook workbook = new Workbook();                     // Create a new workbook
-                Worksheet sheet = workbook.Worksheets[0];              // Get the first worksheet
-
-                // Add a rectangle shape (you can change the type as needed)
-                // Parameters: type, upperRow, upperColumn, upperRowOffset, lowerRow, lowerColumn, lowerRowOffset
-                Shape shape = sheet.Shapes.AddShape(
-                    MsoDrawingType.Rectangle, // Shape type
-                    2, 1, 0,                  // Upper left cell (row 2, column 1) with no offset
-                    5, 4, 0);                 // Lower right cell (row 5, column 4) with no offset
-
-                shape.Width = 120;   // Optional: set explicit width
-                shape.Height = 80;   // Optional: set explicit height
-
-                // ----- Retrieve connection points of the shape -----
-                // The method returns an array of connection point objects.
-                var actualPoints = shape.GetConnectionPoints();
-
-                // ----- Compare actual points with expected points from config -----
-                bool allMatch = true;
-
-                if (actualPoints.Length != config.ExpectedPoints.Count)
-                {
-                    allMatch = false;
-                    Console.WriteLine($"Count mismatch: actual={actualPoints.Length}, expected={config.ExpectedPoints.Count}");
+                    actualPoints[i] = new PointF(rawPoints[i][0], rawPoints[i][1]);
                 }
                 else
                 {
-                    for (int i = 0; i < actualPoints.Length; i++)
-                    {
-                        // Use dynamic to avoid compile‑time dependency on the exact type name.
-                        dynamic actual = actualPoints[i];
-                        ExpectedPoint expected = config.ExpectedPoints[i];
-
-                        if (actual.Row != expected.Row ||
-                            actual.Column != expected.Column ||
-                            actual.OffsetX != expected.OffsetX ||
-                            actual.OffsetY != expected.OffsetY)
-                        {
-                            allMatch = false;
-                            Console.WriteLine($"Point {i} mismatch:");
-                            Console.WriteLine($"  Actual   -> Row:{actual.Row}, Column:{actual.Column}, OffsetX:{actual.OffsetX}, OffsetY:{actual.OffsetY}");
-                            Console.WriteLine($"  Expected -> Row:{expected.Row}, Column:{expected.Column}, OffsetX:{expected.OffsetX}, OffsetY:{expected.OffsetY}");
-                        }
-                    }
+                    actualPoints[i] = new PointF(0, 0);
                 }
+            }
 
-                Console.WriteLine(allMatch
-                    ? "All connection points match the expected coordinates."
-                    : "Some connection points do not match the expected coordinates.");
+            // Load expected connection points from a JSON config file
+            // Expected file format: [{ "X": 100.0, "Y": 200.0 }, ...]
+            string configPath = "expectedPoints.json";
+            if (!File.Exists(configPath))
+            {
+                Console.WriteLine($"Config file not found: {configPath}");
+                return;
+            }
 
-                // ----- Save the workbook -----
-                const string outputPath = "ShapeWithConnectionPoints.xlsx";
-                try
-                {
-                    workbook.Save(outputPath);
-                    Console.WriteLine($"Workbook saved to {outputPath}");
-                }
-                catch (Exception saveEx)
-                {
-                    Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
-                }
+            List<PointF>? expectedPoints = null;
+            try
+            {
+                string json = File.ReadAllText(configPath);
+                expectedPoints = JsonSerializer.Deserialize<List<PointF>>(json);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Error reading or deserializing config file: {ex.Message}");
+                return;
             }
+
+            if (expectedPoints == null)
+            {
+                Console.WriteLine("Failed to deserialize expected points.");
+                return;
+            }
+
+            // Compare actual points with expected points
+            const float tolerance = 0.01f; // allowable deviation
+            bool allMatch = true;
+
+            int compareCount = Math.Min(actualPoints.Length, expectedPoints.Count);
+            for (int i = 0; i < compareCount; i++)
+            {
+                if (Math.Abs(actualPoints[i].X - expectedPoints[i].X) > tolerance ||
+                    Math.Abs(actualPoints[i].Y - expectedPoints[i].Y) > tolerance)
+                {
+                    Console.WriteLine($"Mismatch at index {i}: " +
+                                      $"Actual ({actualPoints[i].X}, {actualPoints[i].Y}) vs " +
+                                      $"Expected ({expectedPoints[i].X}, {expectedPoints[i].Y})");
+                    allMatch = false;
+                }
+            }
+
+            if (allMatch && actualPoints.Length == expectedPoints.Count)
+            {
+                Console.WriteLine("All connection points match the expected coordinates.");
+            }
+            else if (allMatch)
+            {
+                Console.WriteLine("Point count mismatch between actual and expected data.");
+            }
+
+            // Save the workbook to a file
+            string outputPath = "output.xlsx";
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
         }
     }
 }

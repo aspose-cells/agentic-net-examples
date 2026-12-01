@@ -1,78 +1,56 @@
-// Title: Convert an Excel worksheet's background image to a Base64 string using Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells read worksheet background picture and return Base64 | How to extract Excel sheet background image without System.Drawing | Retrieve first worksheet background image as PNG Base64 with Aspose.Cells | Encode worksheet background image to Base64 using reflection in .NET | Load workbook from stream and get background image Base64 in C#
-// Tags: worksheet background image extraction Aspose.Cells | background image to Base64 conversion .NET | load workbook from stream Aspose.Cells | reflection based image saving C# | encode Excel background picture PNG
+// Title: Convert an Excel worksheet background image to a Base64 string using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# read worksheet background image and get Base64 | how to extract background picture from Excel file stream with Aspose.Cells | convert Excel sheet background image to Base64 in .NET Core | retrieve background image bytes from workbook using Aspose.Cells API | C# get background image from first worksheet and encode to Base64
+// Tags: Aspose.Cells background image extraction | worksheet background image to Base64 | load workbook from stream Aspose.Cells | convert image bytes to Base64 C# | Excel background picture encoding .NET
 
 using System;
 using System.IO;
-using System.Reflection;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace Example
 {
-    // The GetWorksheetBackgroundImageBase64 method loads an Excel workbook from a stream, accesses the first worksheet, obtains its BackgroundImage, and uses reflection to invoke the Image.Save method with PNG format. The image bytes are written to a MemoryStream, converted to a Base64 string, and returned; null is returned if no background image exists or any step fails.
+    // The example loads an Excel workbook from a stream, accesses the first worksheet, extracts its BackgroundImage byte array (if present), and returns the image encoded as a Base64 string; null is returned when no background image exists or an error occurs.
     public class BackgroundImageHelper
     {
-        /// <param name="workbookStream">Stream containing the Excel workbook.</param>
-        /// <returns>Base64 string of the background image, or null.</returns>
-        public string GetWorksheetBackgroundImageBase64(Stream workbookStream)
+        /// <param name="excelStream">Stream containing the Excel file.</param>
+        /// <returns>Base64 representation of the background image or null.</returns>
+        public string GetBackgroundImageBase64(Stream excelStream)
         {
-            if (workbookStream == null) throw new ArgumentNullException(nameof(workbookStream));
+            if (excelStream == null) throw new ArgumentNullException(nameof(excelStream));
 
             try
             {
-                // Load the workbook from the provided stream.
-                Workbook workbook = new Workbook(workbookStream);
+                // Load the workbook from the provided stream
+                var workbook = new Workbook(excelStream);
 
-                // Access the first worksheet (modify index if needed).
-                Worksheet sheet = workbook.Worksheets[0];
+                // Access the first worksheet (adjust index if needed)
+                var sheet = workbook.Worksheets[0];
 
-                // Retrieve the background image (type is System.Drawing.Image internally).
-                object bgImage = sheet.BackgroundImage;
+                // Retrieve the background image as a byte array; may be null if not set
+                byte[] bgImage = sheet.BackgroundImage;
 
-                // If no background image is set, return null.
-                if (bgImage == null)
-                    return null;
-
-                // Use reflection to avoid a direct dependency on System.Drawing.Common.
-                Type imageFormatType = Type.GetType("System.Drawing.Imaging.ImageFormat");
-                if (imageFormatType == null)
-                    return null; // Unable to locate ImageFormat type.
-
-                // Get the static property ImageFormat.Png.
-                PropertyInfo pngProperty = imageFormatType.GetProperty("Png", BindingFlags.Public | BindingFlags.Static);
-                object pngFormat = pngProperty?.GetValue(null);
-                if (pngFormat == null)
-                    return null; // PNG format not available.
-
-                // Locate the Save(Stream, ImageFormat) method on the image object.
-                MethodInfo saveMethod = bgImage.GetType().GetMethod("Save", new[] { typeof(Stream), imageFormatType });
-                if (saveMethod == null)
-                    return null; // Save method not found.
-
-                // Convert the image to a Base64 string.
-                using (MemoryStream ms = new MemoryStream())
+                if (bgImage == null || bgImage.Length == 0)
                 {
-                    // Invoke Save to write PNG data into the memory stream.
-                    saveMethod.Invoke(bgImage, new object[] { ms, pngFormat });
-                    byte[] imageBytes = ms.ToArray();
-                    return Convert.ToBase64String(imageBytes);
+                    // No background image present
+                    return null;
                 }
+
+                // Encode the byte array to a Base64 string
+                return Convert.ToBase64String(bgImage);
             }
             catch (Exception ex)
             {
-                // Log or handle the exception as needed.
+                // Log the error and return null to indicate failure
                 Console.Error.WriteLine($"Error extracting background image: {ex.Message}");
                 return null;
             }
         }
     }
 
-    internal class Program
+    class Program
     {
-        private static void Main(string[] args)
+        static void Main(string[] args)
         {
-            // Example usage:
-            // args[0] should contain the path to the Excel file.
+            // Expect the first argument to be the path to an Excel file
             if (args.Length == 0)
             {
                 Console.WriteLine("Please provide the path to an Excel file as an argument.");
@@ -81,6 +59,7 @@ namespace AsposeCellsExample
 
             string filePath = args[0];
 
+            // Prevent FileNotFoundException
             if (!File.Exists(filePath))
             {
                 Console.WriteLine($"File not found: {filePath}");
@@ -91,17 +70,17 @@ namespace AsposeCellsExample
             {
                 using (FileStream fs = new FileStream(filePath, FileMode.Open, FileAccess.Read))
                 {
-                    BackgroundImageHelper helper = new BackgroundImageHelper();
-                    string base64 = helper.GetWorksheetBackgroundImageBase64(fs);
+                    var helper = new BackgroundImageHelper();
+                    string base64 = helper.GetBackgroundImageBase64(fs);
 
-                    if (base64 != null)
+                    if (!string.IsNullOrEmpty(base64))
                     {
-                        Console.WriteLine("Background image (Base64):");
+                        Console.WriteLine("Background image Base64:");
                         Console.WriteLine(base64);
                     }
                     else
                     {
-                        Console.WriteLine("No background image found in the first worksheet.");
+                        Console.WriteLine("No background image found in the workbook.");
                     }
                 }
             }

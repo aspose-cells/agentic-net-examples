@@ -1,13 +1,12 @@
-// Title: How to save an Aspose.Cells workbook as a semicolon‑delimited CSV file using TxtSaveOptions in C#
-// Common Searches: C# Aspose.Cells export worksheet to CSV with semicolon separator | Set custom column delimiter when saving workbook to CSV using Aspose.Cells TxtSaveOptions | Aspose.Cells TxtSaveOptions Separator property example in C# | Generate semicolon delimited CSV from Aspose.Cells workbook programmatically | Save workbook as CSV with custom delimiter using Aspose.Cells .NET
-// Tags: Aspose.Cells TxtSaveOptions CSV delimiter | C# semicolon delimited CSV export | Aspose.Cells custom column separator | Save workbook as CSV Aspose.Cells | TxtSaveOptions Separator property C#
+// Title: Export an Aspose.Cells workbook to CSV with a semicolon delimiter using C#
+// Common Searches: c# aspnet export workbook to csv with semicolon separator using aspose.cells | how to set a custom column delimiter when saving a workbook as CSV in Aspose.Cells C# | asp.net core save Excel file as CSV with semicolon delimiter using TxtSaveOptions | example of TxtSaveOptions.Separator property for CSV output in C# | ensure output folder exists before calling Workbook.Save in Aspose.Cells
+// Tags: Aspose.Cells CSV export custom separator | TxtSaveOptions separator property C# | Workbook.Save CSV semicolon delimiter | Create output directory before saving Aspose.Cells | C# Excel to CSV conversion with custom delimiter
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Saving;
 
-// The example creates an Aspose.Cells workbook, fills it with sample data, configures TxtSaveOptions to use a semicolon as the column separator for CSV output, and saves the workbook to a CSV file, demonstrating error handling in C#.
+// The sample creates a Workbook, adds sample data, configures TxtSaveOptions for CSV format with a semicolon as the column separator, ensures the target directory exists, and saves the workbook to 'output.csv', handling any exceptions.
 class Program
 {
     static void Main()
@@ -26,20 +25,27 @@ class Program
             sheet.Cells["A3"].PutValue("Bob");
             sheet.Cells["B3"].PutValue(25);
 
-            // Set up TXT save options to use a semicolon as the column delimiter for CSV output
-            TxtSaveOptions txtOptions = new TxtSaveOptions(SaveFormat.CSV);
-            txtOptions.Separator = ';';
+            // Configure CSV save options to use semicolon as the column delimiter
+            TxtSaveOptions saveOptions = new TxtSaveOptions(SaveFormat.CSV);
+            saveOptions.Separator = ';';
 
-            // Define output path
+            // Define output file path
             string outputPath = "output.csv";
 
+            // Ensure the directory for the output file exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
             // Save the workbook as a CSV file with the custom delimiter
-            workbook.Save(outputPath, txtOptions);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            workbook.Save(outputPath, saveOptions);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

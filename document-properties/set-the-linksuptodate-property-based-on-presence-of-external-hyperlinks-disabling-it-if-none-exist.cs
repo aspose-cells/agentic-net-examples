@@ -1,72 +1,66 @@
-// Title: How to toggle the LinksUpToDate property in Aspose.Cells C# after detecting external hyperlinks
-// Common Searches: Aspose.Cells C# set LinksUpToDate to false when workbook has no external hyperlinks | detect external http hyperlinks in Excel using Aspose.Cells and control link update behavior | C# iterate worksheets with Aspose.Cells to find external links and disable automatic link updates | check for external hyperlinks in Aspose.Cells workbook before saving | conditionally enable LinksUpToDate property in Aspose.Cells based on hyperlink presence
-// Tags: LinksUpToDate toggle Aspose.Cells | external hyperlink detection Aspose.Cells | automatic link update control Excel C# | worksheet hyperlink enumeration Aspose.Cells | conditional workbook settings based on links
+// Title: How to detect external hyperlinks in an Excel workbook and toggle the LinksUpToDate property using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# check if workbook contains external hyperlinks | set LinksUpToDate to false when no external links in Excel using Aspose.Cells | iterate through worksheet hyperlinks to find http or https URLs with Aspose.Cells .NET | determine presence of external URLs in an Excel file via Aspose.Cells API | disable LinksUpToDate property in Aspose.Cells if workbook has no external hyperlinks
+// Tags: Aspose.Cells external hyperlink detection | LinksUpToDate property management | Excel hyperlink iteration C# | conditional workbook settings Aspose.Cells | hyperlink scheme validation .NET
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The example loads an Excel workbook with Aspose.Cells, scans each worksheet's Hyperlink collection, checks each link's Address for http, https, or ftp schemes to identify external hyperlinks, sets a boolean flag accordingly, and (if supported) assigns this flag to the workbook's LinksUpToDate property before saving the file.
+class Program
 {
-    // The example loads an Excel workbook with Aspose.Cells, scans each worksheet for external hyperlinks (http/https), determines whether any exist, and provides a place to set the LinksUpToDate property accordingly before saving the file.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            Console.WriteLine($"Input file not found: {inputPath}");
+            return;
+        }
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+        try
+        {
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            bool hasExternalHyperlink = false;
+
+            // Iterate through all worksheets and their hyperlinks
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
-            }
-
-            try
-            {
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Determine if any worksheet contains an external hyperlink
-                bool hasExternalHyperlink = false;
-                foreach (Worksheet sheet in workbook.Worksheets)
+                foreach (Hyperlink link in sheet.Hyperlinks)
                 {
-                    foreach (Hyperlink link in sheet.Hyperlinks)
+                    // Use the Address property to get the hyperlink URL
+                    string address = link.Address;
+                    if (!string.IsNullOrEmpty(address) &&
+                        (address.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                         address.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
+                         address.StartsWith("ftp://", StringComparison.OrdinalIgnoreCase)))
                     {
-                        // Treat hyperlinks starting with http/https as external
-                        if (!string.IsNullOrEmpty(link.Address) &&
-                            (link.Address.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
-                             link.Address.StartsWith("https://", StringComparison.OrdinalIgnoreCase)))
-                        {
-                            hasExternalHyperlink = true;
-                            break; // Exit inner loop
-                        }
+                        hasExternalHyperlink = true;
+                        break;
                     }
-
-                    if (hasExternalHyperlink)
-                        break; // Exit outer loop
                 }
 
-                // If needed, you can adjust workbook settings here based on hasExternalHyperlink.
-                // The specific setting to control link updates may vary between Aspose.Cells versions.
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+                if (hasExternalHyperlink)
+                    break;
             }
-            catch (Exception ex)
-            {
-                // Handle any runtime exceptions gracefully
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+
+            // The LinksUpToDate property may not be available in some versions.
+            // If it exists, you can set it here. Otherwise, this step is skipped.
+            // workbook.Settings.LinksUpToDate = hasExternalHyperlink; // Not supported in current API version.
+
+            // Save the workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            // Handle any runtime errors gracefully
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

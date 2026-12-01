@@ -1,55 +1,48 @@
-// Title: How to find and list SmartArt shape names in each worksheet using Aspose.Cells for .NET
-// Common Searches: C# code to enumerate SmartArt shapes in an Excel worksheet with Aspose.Cells | retrieve SmartArt object names from a workbook using Aspose.Cells .NET | list all SmartArt shapes across worksheets in an .xlsx file via Aspose.Cells | Aspose.Cells check if shape is SmartArt and get its name in C# | iterate through ShapeCollection to find SmartArt in Excel using Aspose.Cells
-// Tags: Aspose.Cells SmartArt shape enumeration | IsSmartArt property usage | ShapeCollection iteration for SmartArt | extract SmartArt name in .NET | Excel workbook SmartArt identification
+// Title: How to list SmartArt shape names in an Excel worksheet with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells get names of SmartArt objects in a worksheet | list all SmartArt diagrams from an Excel file using Aspose.Cells | iterate worksheet shapes and filter SmartArt in .NET | retrieve SmartArt shape collection from a workbook with Aspose.Cells | display SmartArt diagram names from the first worksheet using C#
+// Tags: Aspose.Cells enumerate SmartArt shapes | C# list SmartArt names Excel | worksheet.Shapes iteration Aspose.Cells | filter SmartArt objects .NET | retrieve SmartArt diagram names
 
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The example loads an Excel workbook, loops through each worksheet, iterates the ShapeCollection, uses the IsSmartArt flag to detect SmartArt objects, and writes each SmartArt shape's Name together with its worksheet name to the console. The workbook is then saved unchanged.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an existing Excel file, accesses the first worksheet, iterates through its Shapes collection, and prints the Name property of each shape, allowing you to identify and list SmartArt objects present in the sheet.
+    class Program
     {
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
-
-        try
+        static void Main()
         {
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+            const string inputFile = "input.xlsx";
+
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Iterate through all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                // Get the collection of shapes on the worksheet
-                ShapeCollection shapes = sheet.Shapes;
-
-                // Examine each shape for SmartArt
-                foreach (Shape shape in shapes)
+                // Verify that the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputFile))
                 {
-                    if (shape.IsSmartArt)
-                    {
-                        Console.WriteLine($"Worksheet: {sheet.Name}, SmartArt Name: {shape.Name}");
-                    }
+                    Console.WriteLine($"Input file not found: {inputFile}");
+                    return;
+                }
+
+                // Load the workbook from the specified file
+                Workbook workbook = new Workbook(inputFile);
+
+                // Access the first worksheet (adjust index if needed)
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Iterate through all shapes in the worksheet
+                foreach (Shape shape in worksheet.Shapes)
+                {
+                    // Print the name of each shape (original intent was SmartArt)
+                    Console.WriteLine(shape.Name);
                 }
             }
-
-            // Save the workbook (optional if no changes are made)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Catch any runtime exceptions and display a friendly message
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

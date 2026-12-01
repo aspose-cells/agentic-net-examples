@@ -1,60 +1,104 @@
-// Title: Render a worksheet by zero‑based index to a high‑resolution PNG image at 200 DPI using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# render specific sheet index to PNG with custom DPI | how to set 200 DPI when converting Excel worksheet to image using Aspose.Cells | C# SheetRender export first worksheet as high‑resolution PNG | ImageOrPrintOptions horizontal and vertical resolution settings for Excel to image conversion | save Excel worksheet as detailed PNG file using Aspose.Cells .NET API
-// Tags: worksheet index to PNG Aspose.Cells | 200 DPI image export Excel | SheetRender high resolution PNG | ImageOrPrintOptions resolution configuration | C# export specific sheet as image
+// Title: Render a specific worksheet to high‑resolution JPEG (200 DPI) using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells render worksheet at index to 200 DPI JPEG | How to export each page of an Excel sheet as separate JPEG files with Aspose.Cells | Command‑line tool to convert a selected worksheet to high‑resolution JPEG using Aspose.Cells | Set ImageOrPrintOptions DPI for JPEG output in Aspose.Cells C# | Render multiple pages of a worksheet to JPEG with Aspose.Cells .NET
+// Tags: SheetRender export worksheet to JPEG | ImageOrPrintOptions 200 DPI JPEG | Aspose.Cells render specific sheet by index | C# generate multi‑page JPEG from Excel sheet | command‑line worksheet selection Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing;
 
-// The example checks for the input Excel file, loads it into a Workbook, selects a worksheet by its zero‑based index, configures ImageOrPrintOptions with 200 dpi horizontal and vertical resolution, and uses SheetRender to render the first page of that worksheet to a PNG file, handling any loading or rendering errors.
-class Program
+namespace AsposeCellsRenderDemo
 {
-    static void Main()
+    // The example loads an Excel workbook, validates a worksheet index passed via the command line, configures ImageOrPrintOptions for JPEG format at 200 DPI, and uses SheetRender to create a separate high‑resolution JPEG file for each page of the selected worksheet.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.png";
+        static void Main(string[] args)
+        {
+            // Validate arguments
+            if (args.Length < 1)
+            {
+                Console.WriteLine("Error: Input file path is required.");
+                Console.WriteLine("Usage: AsposeCellsRenderDemo.exe <inputFilePath> [worksheetIndex]");
+                return;
+            }
 
-        // Verify that the input file exists
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: Input file '{inputPath}' not found.");
-            return;
-        }
+            string inputPath = args[0];
+            int sheetIndex = 0;
 
-        Workbook workbook;
-        try
-        {
-            // Load the workbook from the file
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return;
-        }
+            if (args.Length >= 2 && !int.TryParse(args[1], out sheetIndex))
+            {
+                Console.WriteLine("Error: Worksheet index must be a valid integer.");
+                return;
+            }
 
-        // Index of the worksheet to render (0‑based)
-        int sheetIndex = 0;
-        Worksheet worksheet = workbook.Worksheets[sheetIndex];
+            // Verify the input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-        // Configure image options: 200 DPI resolution (default format is PNG)
-        ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
-        {
-            HorizontalResolution = 200,
-            VerticalResolution = 200
-        };
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-        try
-        {
-            // Render the worksheet to an image (page 0)
-            SheetRender sheetRender = new SheetRender(worksheet, imgOptions);
-            sheetRender.ToImage(0, outputPath);
-            Console.WriteLine($"Worksheet rendered successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error during rendering: {ex.Message}");
+                // Validate worksheet index
+                if (sheetIndex < 0 || sheetIndex >= workbook.Worksheets.Count)
+                {
+                    Console.WriteLine($"Error: Worksheet index {sheetIndex} is out of range. The workbook contains {workbook.Worksheets.Count} worksheet(s).");
+                    return;
+                }
+
+                Worksheet worksheet = workbook.Worksheets[sheetIndex];
+                Console.WriteLine($"Rendering worksheet \"{worksheet.Name}\" (index {sheetIndex}) from \"{Path.GetFileName(inputPath)}\".");
+
+                // Configure image rendering options
+                ImageOrPrintOptions options = new ImageOrPrintOptions
+                {
+                    ImageType = ImageType.Jpeg,          // Output format JPEG
+                    HorizontalResolution = 200,          // 200 DPI horizontal
+                    VerticalResolution = 200,            // 200 DPI vertical
+                    OnePagePerSheet = false              // Keep original pagination
+                };
+
+                // Create the sheet renderer (SheetRender does not implement IDisposable)
+                SheetRender sheetRender = new SheetRender(worksheet, options);
+                try
+                {
+                    int pageCount = sheetRender.PageCount;
+                    Console.WriteLine($"Total pages to render: {pageCount}");
+
+                    // Render each page to a separate JPEG file
+                    for (int page = 0; page < pageCount; page++)
+                    {
+                        try
+                        {
+                            string outputFileName = $"{Path.GetFileNameWithoutExtension(inputPath)}_Sheet{sheetIndex}_Page{page + 1}.jpg";
+                            sheetRender.ToImage(page, outputFileName);
+                            Console.WriteLine($"Page {page + 1} saved as \"{outputFileName}\".");
+                        }
+                        catch (Exception exPage)
+                        {
+                            Console.WriteLine($"Error rendering page {page + 1}: {exPage.Message}");
+                        }
+                    }
+                }
+                finally
+                {
+                    // Explicitly release resources used by SheetRender
+                    sheetRender.Dispose();
+                }
+
+                Console.WriteLine("Rendering completed successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

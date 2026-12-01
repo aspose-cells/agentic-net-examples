@@ -1,72 +1,90 @@
-// Title: Add a Salesperson report filter (Page field) to an Excel PivotTable using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# add a page field to an existing PivotTable | How to set a report filter for the Salesperson column in an Excel PivotTable with Aspose.Cells | C# code to add a Salesperson filter to a PivotTable in a workbook using Aspose.Cells | Adding a report filter field to a PivotTable programmatically with Aspose.Cells .NET | Example of using PivotFieldType.Page to filter PivotTable data in C#
-// Tags: Aspose.Cells PivotTable page field insertion | Salesperson filter addition to Excel PivotTable | using PivotFieldType.Page in C# | modify PivotTable filter programmatically | save workbook after PivotTable update Aspose.Cells
+// Title: Create a salesperson report filter (page field) in an Excel pivot table using Aspose.Cells for .NET (C#)
+// Common Searches: how to add a page field to a pivot table with Aspose.Cells in C# | Aspose.Cells C# set report filter for salesperson column in pivot table | generate separate report filter pages for each salesperson using Aspose.Cells | C# code to create a pivot table with salesperson filter and sum sales using Aspose.Cells | disable multiple filters per field in an Aspose.Cells pivot table
+// Tags: Aspose.Cells add page field pivot table | C# pivot table report filter Aspose.Cells | Aspose.Cells set salesperson filter | Excel pivot table sum data field Aspose.Cells | Aspose.Cells disable multiple filters per field
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-namespace AsposeCellsExample
+// The example creates a new workbook, populates it with sales data, defines a source range, adds a pivot table, assigns the Salesperson column as a report filter (page field), sets Region as a row field, sums the Sales column as a data field, disables multiple filters per field, refreshes and calculates the pivot, displays a separate report filter page for each salesperson, and saves the result as an XLSX file.
+class Program
 {
-    // The example loads an existing Excel workbook, locates the first PivotTable on the 'Data' worksheet, adds the 'Salesperson' column as a Page (report filter) field using PivotTable.AddFieldToArea with PivotFieldType.Page, and saves the modified file, including checks for missing files, worksheet, and PivotTable.
-    class Program
+    static void Main()
     {
-        static void Main()
+        try
         {
-            try
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
+
+            // Populate sample sales data
+            // Header row
+            cells["A1"].PutValue("Salesperson");
+            cells["B1"].PutValue("Region");
+            cells["C1"].PutValue("Sales");
+
+            // Data rows
+            string[,] data = new string[,]
             {
-                string inputPath = "Report.xlsx";
-                string outputPath = "Report_With_Salesperson_Filter.xlsx";
+                { "Alice", "North", "1200" },
+                { "Bob",   "South", "1500" },
+                { "Alice", "East",  "800"  },
+                { "Charlie","North","950"  },
+                { "Bob",   "West",  "1100" },
+                { "Charlie","South","1300" },
+                { "Alice", "West",  "700"  },
+                { "Bob",   "East",  "1150" }
+            };
 
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Access the worksheet that contains the PivotTable
-                Worksheet worksheet = workbook.Worksheets["Data"];
-                if (worksheet == null)
-                {
-                    Console.WriteLine("Worksheet 'Data' not found.");
-                    return;
-                }
-
-                // Ensure there is at least one PivotTable
-                if (worksheet.PivotTables.Count == 0)
-                {
-                    Console.WriteLine("No PivotTables found in the worksheet.");
-                    return;
-                }
-
-                // Get the first PivotTable
-                PivotTable pivotTable = worksheet.PivotTables[0];
-
-                // Add the "Salesperson" field as a Report Filter (Page field)
-                try
-                {
-                    // Use overload that accepts field name directly
-                    pivotTable.AddFieldToArea(PivotFieldType.Page, "Salesperson");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to add 'Salesperson' as a page field: {ex.Message}");
-                    return;
-                }
-
-                // Save the updated workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
-            }
-            catch (Exception ex)
+            for (int i = 0; i < data.GetLength(0); i++)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                cells[i + 2, 0].PutValue(data[i, 0]); // Salesperson
+                cells[i + 2, 1].PutValue(data[i, 1]); // Region
+                cells[i + 2, 2].PutValue(double.Parse(data[i, 2])); // Sales
             }
+
+            // Define the source data range for the pivot table
+            string sourceRange = $"A1:C{data.GetLength(0) + 1}";
+
+            // Add a pivot table to the worksheet
+            // Destination top-left cell for the pivot table is E3
+            int pivotIndex = sheet.PivotTables.Add(sourceRange, "E3", "SalesPivot");
+            PivotTable pivot = sheet.PivotTables[pivotIndex];
+
+            // Add fields to the pivot table
+            // Add Salesperson as a Report Filter (Page Field)
+            pivot.AddFieldToArea(PivotFieldType.Page, "Salesperson");
+
+            // Add Region as a Row field
+            pivot.AddFieldToArea(PivotFieldType.Row, "Region");
+
+            // Add Sales as a Data field (sum)
+            pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
+
+            // Optional: allow multiple filters per field (not required for a single filter)
+            pivot.AllowMultipleFiltersPerField = false;
+
+            // Refresh and calculate the pivot table data
+            pivot.RefreshData();
+            pivot.CalculateData();
+
+            // Show the report filter page for the Salesperson field (demonstrates API usage)
+            // This will generate separate pages for each salesperson when the workbook is opened in Excel.
+            foreach (PivotField pageField in pivot.PageFields)
+            {
+                pivot.ShowReportFilterPage(pageField);
+            }
+
+            // Save the workbook to a file
+            string outputPath = "SalesPivotReportFilter.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred while creating the pivot table:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

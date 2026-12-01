@@ -1,78 +1,164 @@
-// Title: C# Aspose.Cells code to export rows containing empty or whitespace cells to a separate error worksheet
-// Common Searches: how to copy rows with empty cells to a new worksheet using Aspose.Cells in C# | Aspose.Cells example for exporting invalid rows to an error sheet | filter rows with missing data and save to separate sheet in .NET Excel | C# code to create an error worksheet for rows that fail validation with Aspose.Cells | export rows that fail cell validation to another sheet using Aspose.Cells library
-// Tags: export rows with invalid data Aspose.Cells | copy error rows to new worksheet C# | filter empty cells in Excel workbook .NET | create error worksheet using Aspose.Cells | row validation and export Aspose.Cells
+// Title: Export rows that fail cell validation to a separate "ErrorRows" worksheet with detailed messages using Aspose.Cells for .NET (C#)
+// Common Searches: how to extract rows with validation errors to a new sheet using Aspose.Cells in C# | Aspose.Cells copy rows that fail required field validation into a separate worksheet | C# code to log Excel validation failures and save them in an error sheet with Aspose.Cells | export invalid Excel rows with concatenated error messages using Aspose.Cells .NET | create an error worksheet for rows that don't meet validation rules with Aspose.Cells
+// Tags: export invalid rows Aspose.Cells C# | validation error worksheet Aspose.Cells | copy rows with failed validation Aspose.Cells | add error messages column Excel Aspose.Cells | auto-fit columns error sheet Aspose.Cells
 
 using System;
 using System.IO;
+using System.Text;
 using Aspose.Cells;
 
-// The sample loads an input.xlsx workbook, adds a worksheet named "ErrorRows", scans each row of the first sheet for cells that are null or contain only whitespace, copies any row with such invalid cells to the error sheet, and saves the result as output.xlsx while handling missing files and runtime exceptions.
-class ExportInvalidRows
+namespace ExportInvalidRows
 {
-    static void Main()
+    // The example loads an input XLSX workbook, creates or clears a worksheet named "ErrorRows", copies the header row, adds an extra column for concatenated validation messages, iterates through each data row checking each cell's Validation object (including a reflected IsRequired property), records missing‑required or rule‑present errors, copies rows that contain errors to the error sheet together with the generated message, auto‑fits the columns for readability, and saves the workbook as a new file.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output_with_errors.xlsx";
 
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet (source data)
-            Worksheet sourceSheet = workbook.Worksheets[0];
-
-            // Add a new worksheet to store rows that fail validation
-            Worksheet errorSheet = workbook.Worksheets.Add("ErrorRows");
-
-            int errorRowIndex = 0;
-
-            // Determine the total number of rows and columns in the source sheet
-            int totalRows = sourceSheet.Cells.MaxDataRow + 1; // MaxDataRow is zero‑based
-            int totalCols = sourceSheet.Cells.MaxDataColumn + 1;
-
-            // Iterate through each row in the source sheet
-            for (int row = 0; row < totalRows; row++)
+            try
             {
-                bool hasInvalidCell = false;
-
-                // Simple validation: treat empty or whitespace cells as invalid
-                for (int col = 0; col < totalCols; col++)
+                // Verify input file exists
+                if (!File.Exists(inputPath))
                 {
-                    Cell cell = sourceSheet.Cells[row, col];
-                    if (cell.Value == null || string.IsNullOrWhiteSpace(cell.StringValue))
+                    Console.Error.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Work with the first worksheet that contains data/validation
+                Worksheet sourceSheet = workbook.Worksheets[0];
+                Cells sourceCells = sourceSheet.Cells;
+
+                // Create (or clear) the error worksheet
+                const string errorSheetName = "ErrorRows";
+                Worksheet errorSheet = workbook.Worksheets[errorSheetName];
+
+                if (errorSheet != null)
+                {
+                    // Clear existing contents (clear all cells)
+                    errorSheet.Cells.Clear(); // Clear entire sheet
+                }
+                else
+                {
+                    // Add a new sheet for error rows
+                    errorSheet = workbook.Worksheets.Add(errorSheetName);
+                }
+
+                Cells errorCells = errorSheet.Cells;
+
+                // Determine the used range of the source sheet
+                int maxRow = sourceCells.MaxDataRow;      // zero‑based index of the last row with data
+                int maxCol = sourceCells.MaxDataColumn;   // zero‑based index of the last column with data
+
+                int destRow = 0; // Destination row index in the error sheet
+
+                // Copy header row (if any) to the error sheet for context
+                for (int c = 0; c <= maxCol; c++)
+                {
+                    errorCells[destRow, c].PutValue(sourceCells[0, c].Value);
+                }
+
+                // Add an extra column for concatenated error messages
+                int errorMessageCol = maxCol + 1;
+                errorCells[destRow, errorMessageCol].PutValue("Validation Errors");
+                destRow++; // Move to the first data row in the error sheet
+
+                // Iterate through each data row (skip header row)
+                for (int r = 1; r <= maxRow; r++)
+                {
+                    bool rowHasError = false;
+                    StringBuilder rowErrorBuilder = new StringBuilder();
+
+                    // Validate each cell in the row
+                    for (int c = 0; c <= maxCol; c++)
                     {
-                        hasInvalidCell = true;
-                        break;
+                        try
+                        {
+                            // Retrieve any validation rule attached to the cell
+                            Validation validation = sourceCells[r, c].GetValidation();
+
+                            if (validation != null)
+                            {
+                                // Simple validation check: if the cell is required and empty, mark as error
+                                bool isRequired = false;
+                                try
+                                {
+                                    // Validation.IsRequired exists in older API; guard against missing property
+                                    var prop = validation.GetType().GetProperty("IsRequired");
+                                    if (prop != null)
+                                    {
+                                        isRequired = (bool)prop.GetValue(validation);
+                                    }
+                                }
+                                catch
+                                {
+                                    // ignore reflection errors
+                                }
+
+                                object cellValue = sourceCells[r, c].Value;
+                                bool isEmpty = cellValue == null || string.IsNullOrWhiteSpace(cellValue.ToString());
+
+                                if (isRequired && isEmpty)
+                                {
+                                    rowHasError = true;
+                                    string cellAddress = CellsHelper.CellIndexToName(r, c);
+                                    rowErrorBuilder.Append($"{cellAddress}: Required value missing; ");
+                                }
+                                else if (!isRequired)
+                                {
+                                    // If there is any validation rule (even non‑required), treat as potential error for demo purposes
+                                    rowHasError = true;
+                                    string cellAddress = CellsHelper.CellIndexToName(r, c);
+                                    rowErrorBuilder.Append($"{cellAddress}: Validation rule present; ");
+                                }
+                            }
+                        }
+                        catch (Exception cellEx)
+                        {
+                            // Capture unexpected validation errors per cell
+                            rowHasError = true;
+                            string cellAddress = CellsHelper.CellIndexToName(r, c);
+                            rowErrorBuilder.Append($"{cellAddress}: {cellEx.Message}; ");
+                        }
+                    }
+
+                    if (rowHasError)
+                    {
+                        // Copy the entire row values to the error sheet
+                        for (int c = 0; c <= maxCol; c++)
+                        {
+                            errorCells[destRow, c].PutValue(sourceCells[r, c].Value);
+                        }
+
+                        // Write concatenated error messages into the extra column
+                        errorCells[destRow, errorMessageCol].PutValue(rowErrorBuilder.ToString().Trim());
+                        destRow++;
                     }
                 }
 
-                // If the row contains invalid data, copy it to the error sheet
-                if (hasInvalidCell)
+                // Auto‑fit columns for better readability
+                errorSheet.AutoFitColumns();
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 {
-                    for (int col = 0; col < totalCols; col++)
-                    {
-                        errorSheet.Cells[errorRowIndex, col].Value = sourceSheet.Cells[row, col].Value;
-                    }
-                    errorRowIndex++;
+                    Directory.CreateDirectory(outputDir);
                 }
+
+                // Save the workbook with the error sheet included
+                workbook.Save(outputPath);
+                Console.WriteLine($"Processing complete. Output saved to '{outputPath}'.");
             }
-
-            // Save the workbook with the new error sheet
-            workbook.Save(outputPath);
-            Console.WriteLine($"Processing completed. Output saved to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

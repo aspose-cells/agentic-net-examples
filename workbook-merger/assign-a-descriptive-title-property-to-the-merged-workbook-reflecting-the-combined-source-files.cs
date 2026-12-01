@@ -1,64 +1,77 @@
-// Title: Assign a custom WorkbookProperties.Title to a merged Excel workbook using Aspose.Cells for .NET
-// AI Prompts: Add code that concatenates the source file names into a single string and assigns it to mergedWorkbook.WorkbookProperties.Title before saving. | Create a helper method that receives an array of source paths, builds a descriptive title with the current timestamp, and sets the WorkbookProperties.Title on the merged workbook. | Read the Title property from each source workbook, merge those titles, and apply the combined value to the merged workbook's WorkbookProperties.Title. | Implement fallback logic that sets a default title when any source file is missing or its title cannot be retrieved.
-// Common Searches: Aspose.Cells C# set workbook title after merging multiple Excel files | How to add custom document properties to a combined workbook with Aspose.Cells for .NET | C# merge two .xlsx files and define a descriptive WorkbookProperties.Title using Aspose.Cells | Include source filenames in the Title property of a merged Excel workbook with Aspose.Cells | Aspose.Cells set timestamp in WorkbookProperties.Title for merged workbook
-// Tags: Aspose.Cells document title property | Aspose.Cells merged workbook properties | C# Aspose.Cells workbook metadata | Aspose.Cells custom title generation | Aspose.Cells timestamped document title
+// Title: Set a descriptive workbook title based on source filenames when merging Excel files with Aspose.Cells for .NET
+// Common Searches: how to assign a custom title to a merged Excel workbook using Aspose.Cells C# | Aspose.Cells combine multiple .xlsx files and set built‑in document title | C# merge several workbooks and update the Title property with source file names | set BuiltInDocumentProperties.Title after copying worksheets in Aspose.Cells | create merged workbook with descriptive title from source file names in .NET
+// Tags: Aspose.Cells merge multiple .xlsx workbooks | set BuiltInDocumentProperties.Title C# | assign workbook title from source filenames | copy worksheets between workbooks Aspose.Cells | update Excel document metadata Aspose.Cells
 
-using System;
-using System.IO;
 using Aspose.Cells;
+using System;
+using System.Collections.Generic;
+using System.IO;
 
-// The example loads two source Excel files, creates an empty workbook, copies all worksheets from each source into the new workbook, optionally builds a descriptive title that lists the source filenames (and can include a timestamp), assigns this string to mergedWorkbook.WorkbookProperties.Title, and saves the merged file as MergedWorkbook.xlsx.
-class WorkbookMerger
+// The example loads a list of Excel files, copies each worksheet into a new Workbook, gathers the base names of the source files, builds a title like "Merged Workbook: Source1, Source2, Source3", assigns this string to the workbook's BuiltInDocumentProperties.Title, and saves the merged file as MergedResult.xlsx.
+class Program
 {
     static void Main()
     {
         try
         {
-            // Paths to source workbooks
-            string sourcePath1 = "SourceFile1.xlsx";
-            string sourcePath2 = "SourceFile2.xlsx";
-
-            // Verify that source files exist
-            if (!File.Exists(sourcePath1) || !File.Exists(sourcePath2))
+            // Paths of the source workbooks to be merged
+            var sourceFiles = new List<string>
             {
-                Console.WriteLine("One or both source files were not found.");
-                return;
-            }
+                "Source1.xlsx",
+                "Source2.xlsx",
+                "Source3.xlsx"
+            };
 
-            // Create a new workbook that will hold the merged content
-            Workbook mergedWorkbook = new Workbook();
+            // Create a new workbook that will contain the merged content
+            var mergedWorkbook = new Workbook();
 
             // Remove the default empty worksheet created with a new workbook
             mergedWorkbook.Worksheets.Clear();
 
-            // Load the first source workbook
-            Workbook sourceWorkbook1 = new Workbook(sourcePath1);
-            // Load the second source workbook
-            Workbook sourceWorkbook2 = new Workbook(sourcePath2);
+            // Collect the base names of source files for building the title
+            var sourceNames = new List<string>();
 
-            // Copy all worksheets from the first source workbook into the merged workbook
-            foreach (Worksheet sheet in sourceWorkbook1.Worksheets)
+            foreach (var filePath in sourceFiles)
             {
-                mergedWorkbook.Worksheets.AddCopy(sheet.Name);
+                // Ensure the source file exists before attempting to load it
+                if (!File.Exists(filePath))
+                {
+                    Console.WriteLine($"Warning: File not found – {filePath}. Skipping.");
+                    continue;
+                }
+
+                try
+                {
+                    // Load each source workbook
+                    var srcWorkbook = new Workbook(filePath);
+                    sourceNames.Add(Path.GetFileNameWithoutExtension(filePath));
+
+                    // Copy every worksheet from the source workbook into the merged workbook
+                    foreach (Worksheet srcSheet in srcWorkbook.Worksheets)
+                    {
+                        // AddCopy expects the source sheet name
+                        mergedWorkbook.Worksheets.AddCopy(srcSheet.Name);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                }
             }
 
-            // Copy all worksheets from the second source workbook into the merged workbook
-            foreach (Worksheet sheet in sourceWorkbook2.Worksheets)
-            {
-                mergedWorkbook.Worksheets.AddCopy(sheet.Name);
-            }
+            // Construct a descriptive title that reflects the combined source files
+            string descriptiveTitle = "Merged Workbook: " + string.Join(", ", sourceNames);
 
-            // Optionally set document properties if supported
-            // mergedWorkbook.WorkbookProperties.Title = "Combined Workbook: SourceFile1.xlsx + SourceFile2.xlsx";
+            // Assign the title to the workbook's built‑in properties
+            mergedWorkbook.BuiltInDocumentProperties.Title = descriptiveTitle;
 
             // Save the merged workbook to a new file
-            string outputPath = "MergedWorkbook.xlsx";
-            mergedWorkbook.Save(outputPath);
-            Console.WriteLine($"Merged workbook saved to '{outputPath}'.");
+            mergedWorkbook.Save("MergedResult.xlsx");
+            Console.WriteLine("Merged workbook saved as 'MergedResult.xlsx'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Unexpected error: {ex.Message}");
         }
     }
 }

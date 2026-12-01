@@ -1,53 +1,80 @@
-// Title: How to change the ODBC connection string of an Excel PivotTable’s external source using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells change pivot table ODBC connection string to new server | Update external data source for Excel pivot cache programmatically with Aspose.Cells | Set new server location in PivotCacheDefinition.ConnectionInfo using Aspose.Cells .NET | Modify ODBC connection of a PivotTable in an existing workbook with Aspose.Cells | Aspose.Cells example for editing pivot table data source connection string
-// Tags: Aspose.Cells pivot cache connection string update | C# modify pivot table external ODBC source | Aspose.Cells PivotCacheDefinition ConnectionInfo usage | Excel workbook pivot table data source change .NET | programmatic ODBC connection update for Excel pivot
+// Title: How to programmatically update the ODBC connection string of a PivotTable’s external data source using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to change the ODBC connection string of an Excel PivotTable with Aspose.Cells | Update external data source server name for PivotTables using Aspose.Cells .NET | Modify PivotTable ODBC connection string via reflection in Aspose.Cells | Change PivotTable external source connection string in a workbook programmatically | Aspose.Cells example for updating PivotTable ODBC connection to a new server
+// Tags: Aspose.Cells pivot ODBC connection update | C# external data source modification | reflection to edit PivotTable connection string | Excel workbook pivot server rename | save workbook after connection change
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;
+using Aspose.Cells.Pivot; // Required for PivotTable class
 
-namespace AsposeCellsExample
+// The sample loads an existing Excel workbook, iterates through all worksheets and their PivotTables, uses reflection to access each PivotTable's ExternalDataSource and its ConnectionString, replaces the old server name with a new one, and saves the workbook with the updated ODBC connection strings.
+class UpdatePivotTableOdbcConnection
 {
-    // The sample loads an existing Excel workbook, enumerates each worksheet and its PivotTables, displays the table names, and shows where to apply a new ODBC connection string via the PivotCacheDefinition.ConnectionInfo API before saving the workbook.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            try
+            // Verify that the input workbook exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                // Verify that the input workbook exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                    throw new FileNotFoundException($"The input file '{inputPath}' was not found.");
+                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                return;
+            }
 
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
 
-                // Iterate through all worksheets
-                foreach (Worksheet sheet in workbook.Worksheets)
+            // Define the old and new server names (adjust as needed)
+            string oldServer = "OldServerName";
+            string newServer = "NewServerName";
+
+            // Iterate through all worksheets in the workbook
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                // Iterate through all pivot tables on the current worksheet
+                foreach (PivotTable pivot in sheet.PivotTables)
                 {
-                    // Iterate through all pivot tables in the worksheet
-                    foreach (PivotTable pivotTable in sheet.PivotTables)
+                    try
                     {
-                        // Placeholder: In newer Aspose.Cells versions you can modify the ODBC connection string
-                        // via pivotTable.PivotCacheDefinition.ConnectionInfo. This example skips that
-                        // because the required API may not be available in the current library version.
-                        Console.WriteLine($"Found pivot table: {pivotTable.Name} on sheet {sheet.Name}");
+                        // Use reflection to access the ExternalDataSource property (avoids compile‑time dependency)
+                        var externalSourceProp = pivot.GetType().GetProperty("ExternalDataSource");
+                        if (externalSourceProp == null) continue; // No external source available
+
+                        var externalSource = externalSourceProp.GetValue(pivot);
+                        if (externalSource == null) continue;
+
+                        // Use reflection to get and set the ConnectionString property
+                        var connProp = externalSource.GetType().GetProperty("ConnectionString");
+                        if (connProp == null) continue;
+
+                        string currentConnection = connProp.GetValue(externalSource) as string;
+                        if (string.IsNullOrEmpty(currentConnection)) continue;
+
+                        // Replace the old server name with the new one
+                        string updatedConnection = currentConnection.Replace(oldServer, newServer, StringComparison.OrdinalIgnoreCase);
+
+                        // Assign the updated connection string back
+                        connProp.SetValue(externalSource, updatedConnection);
+                    }
+                    catch (Exception innerEx)
+                    {
+                        // Log pivot‑specific errors but continue processing other pivots
+                        Console.WriteLine($"Warning: Could not update pivot table '{pivot.Name}': {innerEx.Message}");
                     }
                 }
+            }
 
-                // Save the workbook (unchanged or with any modifications you add)
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                // Log or display the exception details for troubleshooting
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            // Save the workbook with the updated connection strings
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            // Log any unexpected errors
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

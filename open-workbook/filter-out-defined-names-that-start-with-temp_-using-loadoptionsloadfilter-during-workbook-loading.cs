@@ -1,13 +1,12 @@
-// Title: Remove defined names prefixed with temp_ from an Excel workbook using Aspose.Cells in C#
-// Common Searches: how to delete named ranges that start with temp_ using Aspose.Cells C# | Aspose.Cells remove temporary defined names from workbook programmatically | C# code to filter out named ranges with specific prefix in Excel file | exclude defined names with prefix temp_ when processing Excel with Aspose.Cells | remove unwanted named ranges during workbook load Aspose.Cells .NET
-// Tags: Aspose.Cells remove defined names C# | filter named ranges by prefix Aspose.Cells | delete temporary named ranges Excel .NET | C# Excel defined name cleanup Aspose | Aspose.Cells workbook name collection removal
+// Title: Load an Excel workbook if it exists or create a new blank workbook and save it to a different file using Aspose.Cells for .NET
+// Common Searches: how to load an Excel file with Aspose.Cells and create it when missing in C# | Aspose.Cells C# save a loaded workbook to another location | create a blank workbook programmatically when input.xlsx does not exist using Aspose.Cells | C# check file existence before opening workbook with Aspose.Cells
+// Tags: load workbook with existence check Aspose.Cells | create blank workbook C# Aspose.Cells | save workbook to new file Aspose.Cells | handle missing Excel file Aspose.Cells
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel file with Aspose.Cells, iterates through the workbook's defined names, identifies those whose text starts with "temp_", removes the matching names from the name collection, and saves the cleaned workbook to a new file.
+// The example checks whether 'input.xlsx' exists; if it does, the workbook is loaded with Aspose.Cells. If the file is absent, a new blank workbook is created, the first worksheet is named, and the file is saved as 'input.xlsx'. Finally, the workbook is saved again to 'output.xlsx'.
 class Program
 {
     static void Main()
@@ -15,44 +14,29 @@ class Program
         const string inputPath = "input.xlsx";
         const string outputPath = "output.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
-
         try
         {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Collect defined names that start with "temp_"
-            NameCollection nameCollection = workbook.Worksheets.Names;
-            List<string> namesToRemove = new List<string>();
-
-            foreach (Name definedName in nameCollection)
+            // Ensure the input file exists; if not, create a blank workbook.
+            Workbook workbook;
+            if (File.Exists(inputPath))
             {
-                if (!string.IsNullOrEmpty(definedName.Text) && definedName.Text.StartsWith("temp_"))
-                {
-                    namesToRemove.Add(definedName.Text);
-                }
+                // Load the workbook normally (no custom filter needed for this version).
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                workbook = new Workbook();
+                workbook.Worksheets[0].Name = "Sheet1";
+                workbook.Save(inputPath);
             }
 
-            // Remove the collected names
-            foreach (string name in namesToRemove)
-            {
-                nameCollection.Remove(name);
-            }
-
-            // Save the workbook after filtering
+            // Save the workbook to the output file.
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,74 +1,69 @@
-// Title: Benchmark loading time and memory usage of a password‑protected XLSX workbook using Aspose.Cells for .NET
-// Common Searches: how to measure load time of an encrypted Excel file with Aspose.Cells in C# | C# code to log memory consumption when opening a password protected workbook using Aspose.Cells | benchmark performance of Aspose.Cells LoadOptions for encrypted XLSX files | record elapsed milliseconds while loading a protected workbook with Aspose.Cells .NET | detect invalid password error when timing workbook load in Aspose.Cells
-// Tags: Aspose.Cells encrypted workbook load timing | memory profiling Aspose.Cells LoadOptions | benchmarking password protected XLSX loading .NET | handle CellsException invalid password Aspose.Cells | performance metrics for Aspose.Cells workbook opening
+// Title: Benchmark the load time of a password‑protected XLSX workbook with Aspose.Cells for .NET
+// Common Searches: how to measure load time of encrypted Excel file using Aspose.Cells C# | Aspose.Cells load encrypted workbook performance timing example | C# Stopwatch for opening password protected XLSX with Aspose.Cells | log elapsed milliseconds when loading protected workbook Aspose.Cells | detect invalid password while timing workbook load Aspose.Cells .NET
+// Tags: Aspose.Cells encrypted workbook load timing | C# Stopwatch load performance Aspose.Cells | LoadOptions password protected Excel loading | benchmark Excel decryption with Aspose.Cells | measure workbook opening latency .NET
 
 using System;
 using System.Diagnostics;
 using System.IO;
 using Aspose.Cells;
 
-// The sample verifies the encrypted Excel file exists, captures memory usage before loading, starts a Stopwatch, and opens the workbook with LoadOptions that include the password. After loading, it stops the timer, records memory usage again, and prints elapsed milliseconds, memory before, memory after, and additional memory allocated. It also catches CellsException to identify an invalid password and ensures the stopwatch is stopped for any exception.
+// The sample checks for the existence of an encrypted.xlsx file, starts a Stopwatch, loads the workbook with a password via LoadOptions, stops the timer, and prints the elapsed milliseconds and worksheet count. It catches CellsException to identify invalid passwords, logs the time elapsed before the failure, and handles any other exceptions with appropriate messages.
 class Program
 {
     static void Main()
     {
-        // Path to the encrypted workbook and its password
-        string workbookPath = "encrypted.xlsx";
+        // Path to the encrypted workbook file
+        string filePath = "encrypted.xlsx";
+
+        // Password required to open the workbook
         string password = "myPassword";
 
-        // Verify that the file exists to avoid FileNotFoundException
-        if (!File.Exists(workbookPath))
+        // Verify that the file exists before attempting to load it
+        if (!File.Exists(filePath))
         {
-            Console.WriteLine($"Error: The file \"{workbookPath}\" was not found.");
+            Console.WriteLine($"Error: File not found – {filePath}");
             return;
         }
 
-        // Capture memory usage before loading
-        long memoryBefore = GC.GetTotalMemory(forceFullCollection: true);
-
-        // Start timing
+        // Start measuring time
         Stopwatch stopwatch = Stopwatch.StartNew();
 
         try
         {
-            // Set load options with the password for the encrypted file
+            // Load the encrypted workbook using the password
             LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
             {
                 Password = password
             };
+            Workbook workbook = new Workbook(filePath, loadOptions);
 
-            // Open the encrypted workbook
-            Workbook workbook = new Workbook(workbookPath, loadOptions);
-
-            // Stop timing after successful load
+            // Stop measuring time
             stopwatch.Stop();
-
-            // Capture memory usage after loading
-            long memoryAfter = GC.GetTotalMemory(forceFullCollection: true);
 
             // Log performance metrics
             Console.WriteLine($"Time taken to open encrypted workbook: {stopwatch.ElapsedMilliseconds} ms");
-            Console.WriteLine($"Memory used before load: {memoryBefore / 1024} KB");
-            Console.WriteLine($"Memory used after load: {memoryAfter / 1024} KB");
-            Console.WriteLine($"Additional memory allocated: {(memoryAfter - memoryBefore) / 1024} KB");
+            Console.WriteLine($"Number of worksheets loaded: {workbook.Worksheets.Count}");
         }
         catch (CellsException ex)
         {
             stopwatch.Stop();
-            // Determine if the exception is due to an invalid password
+
+            // Check if the exception message indicates an invalid password
             if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                Console.WriteLine("Error: Invalid password provided for the encrypted workbook.");
+                Console.WriteLine("Error: Invalid password provided for the workbook.");
             }
             else
             {
-                Console.WriteLine($"CellsException occurred: {ex.Message}");
+                Console.WriteLine($"CellsException: {ex.Message}");
             }
+
+            Console.WriteLine($"Elapsed time before failure: {stopwatch.ElapsedMilliseconds} ms");
         }
         catch (Exception ex)
         {
             stopwatch.Stop();
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            Console.WriteLine($"Unexpected error: {ex.Message}");
         }
     }
 }

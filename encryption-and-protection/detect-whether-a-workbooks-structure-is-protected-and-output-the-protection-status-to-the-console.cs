@@ -1,39 +1,67 @@
-// Title: Determine if an Excel workbook’s structure is protected using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# check workbook structure protection status | how to read Excel workbook protection flag with Aspose.Cells .NET | C# code to detect if workbook structure is locked using Aspose.Cells | retrieve workbook protection state (structure) in Aspose.Cells for .NET | sample to output Excel workbook protection status to console with Aspose.Cells
-// Tags: Aspose.Cells workbook structure protection detection | C# read Excel protection flag Aspose.Cells | check workbook locked state .NET | output workbook protection status console | Aspose.Cells protection API usage example
+// Title: How to detect workbook structure protection status with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# check if Excel workbook structure is protected | Read workbook protection flag using Aspose.Cells .NET | Determine if an Excel file has a structure password with Aspose.Cells | C# code to get workbook Settings.IsProtected value | Inspect Excel workbook protection status from command line using Aspose.Cells
+// Tags: Aspose.Cells workbook structure protection detection | C# Aspose.Cells workbook protection flag | Excel workbook protection status inspection .NET | protect workbook structure using Aspose.Cells API | read workbook protection status programmatically
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example ensures an Excel file exists (creating a blank workbook if missing), loads it with Aspose.Cells, and shows where to query the workbook's structure protection flag via the Workbook.Protection.IsStructureProtected property. The retrieved status can then be written to the console.
-class Program
+namespace WorkbookProtectionDemo
 {
-    static void Main()
+    // The example loads a workbook (provided via command line or created on‑the‑fly), optionally protects its structure with a password, saves it, then reloads the file and uses the Settings.IsProtected property to determine whether the workbook's structure is protected, outputting the protection status and password presence to the console.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Ensure the input file exists; create a blank workbook if it does not.
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"File not found: {inputPath}");
-                Workbook emptyWb = new Workbook();
-                emptyWb.Save(inputPath);
-                Console.WriteLine($"Created empty workbook at {inputPath}");
+                // Determine the workbook to inspect
+                string workbookPath;
+
+                if (args.Length > 0 && File.Exists(args[0]))
+                {
+                    workbookPath = args[0];
+                    Console.WriteLine($"Loading workbook from argument: {workbookPath}");
+                }
+                else
+                {
+                    // No valid argument supplied – create a sample workbook, protect its structure, and save it
+                    workbookPath = Path.Combine(Environment.CurrentDirectory, "ProtectedSample.xlsx");
+                    Console.WriteLine($"No valid input file provided. Creating a sample workbook at: {workbookPath}");
+
+                    // Create a new workbook with a single worksheet
+                    Workbook sampleWorkbook = new Workbook();
+
+                    // Protect the workbook's structure with a password
+                    // ProtectionType.Structure protects the workbook's sheet order, addition, deletion, etc.
+                    sampleWorkbook.Protect(ProtectionType.Structure, "samplePassword");
+
+                    // Save the protected workbook
+                    sampleWorkbook.Save(workbookPath, SaveFormat.Xlsx);
+                }
+
+                // Load the workbook (protected or unprotected)
+                Workbook workbook = new Workbook(workbookPath);
+
+                // Check if the workbook's structure (or window) is protected
+                bool isStructureProtected = workbook.Settings.IsProtected;
+
+                Console.WriteLine($"Workbook structure protected: {isStructureProtected}");
+
+                // Additional information: indicate whether a password is set (if protected)
+                if (isStructureProtected)
+                {
+                    // The Settings.Password property returns the password if set; otherwise null/empty
+                    string password = workbook.Settings.Password;
+                    Console.WriteLine($"Password is {(string.IsNullOrEmpty(password) ? "not set" : "set (hidden)")}");
+                }
             }
-
-            // Load the workbook from the file.
-            Workbook workbook = new Workbook(inputPath);
-
-            // NOTE: Workbook protection API may vary by version.
-            // If the Protection property is unavailable, this placeholder indicates successful load.
-            Console.WriteLine("Workbook loaded successfully.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

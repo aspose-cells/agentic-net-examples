@@ -1,25 +1,32 @@
-// Title: Create an Excel workbook, set a write‑protection author, and apply password protection with Aspose.Cells for .NET (C#)
-// Common Searches: c# aspocells set write protection author for new workbook | protect an Excel file with password using Aspose.Cells in .NET | how to assign write‑protection author and password to a workbook with Aspose.Cells | aspocells workbook write protection example in C# | save a password‑protected Excel workbook using Aspose.Cells for .NET
-// Tags: aspocells set write protection author | aspocells password protect workbook | c# create protected excel workbook | aspocells workbook write protection settings | excel workbook password protection c#
+// Title: Create a new Excel workbook and apply write‑protection with author and password using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set workbook write protection author and password | How to protect a newly created Excel file with author name using Aspose.Cells .NET | Set write protection author on Excel workbook programmatically with Aspose.Cells | Save an Excel workbook with password protection via Aspose.Cells in C# | Apply write protection settings to a workbook before saving with Aspose.Cells
+// Tags: Aspose.Cells workbook write protection API | Excel file password protection using Aspose.Cells | set author for workbook protection .NET | protect new workbook with write protection settings | Aspose.Cells Settings.WriteProtection usage
 
 using System;
 using Aspose.Cells;
 
-// The sample creates a new Workbook object, assigns "John Doe" as the write‑protection author, sets a password for write protection, and saves the workbook as a password‑protected Excel file using Aspose.Cells for .NET.
+// The example creates a new Workbook, configures the Settings.WriteProtection object with an author name and password, and saves the file as a password‑protected Excel workbook.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        try
+        {
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-        // Set write protection author
-        workbook.Settings.WriteProtection.Author = "John Doe";
+            // Configure write protection (author and password)
+            WriteProtection protection = workbook.Settings.WriteProtection;
+            protection.Author = "John Doe";
+            protection.Password = "MySecurePassword"; // Set password directly
 
-        // Protect the workbook with a password
-        workbook.Settings.WriteProtection.Password = "MySecurePassword";
-
-        // Save the workbook to a file
-        workbook.Save("ProtectedWorkbook.xlsx");
+            // Save the protected workbook
+            workbook.Save("ProtectedWorkbook.xlsx");
+            Console.WriteLine("Workbook saved successfully.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

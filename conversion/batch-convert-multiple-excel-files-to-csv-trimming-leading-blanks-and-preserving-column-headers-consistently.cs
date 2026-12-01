@@ -1,111 +1,97 @@
-// Title: Convert multiple Excel (.xlsx/.xls) files to CSV in C# while trimming leading blank rows and preserving the first data row as header using Aspose.Cells
-// Common Searches: C# Aspose.Cells batch convert .xlsx and .xls files to CSV with top empty rows removed | How to delete leading empty rows in the first worksheet before saving as CSV using Aspose.Cells | Preserve the first data row as header when exporting Excel workbooks to CSV in .NET | Iterate through a directory of Excel files and generate corresponding CSV files with Aspose.Cells | Trim blank rows at the beginning of a worksheet programmatically with Aspose.Cells API
-// Tags: batch Excel to CSV conversion Aspose.Cells | remove top empty rows worksheet Aspose.Cells | header row preservation CSV export Aspose.Cells | process directory of .xlsx files C# | delete empty rows using Aspose.Cells API
+// Title: Batch convert .xls and .xlsx workbooks to CSV in C# with Aspose.Cells, removing leading blank rows and preserving the header row
+// Common Searches: C# Aspose.Cells batch convert multiple Excel files to CSV | How to skip empty rows at top of Excel when exporting to CSV using Aspose.Cells | Preserve first row as header while converting .xls to CSV in .NET | Delete leading blank rows before saving workbook as CSV with Aspose.Cells | Convert all Excel workbooks in a folder to CSV using Aspose.Cells for .NET
+// Tags: batch Excel to CSV conversion Aspose.Cells | trim leading empty rows Aspose.Cells | keep header row when exporting CSV .NET | convert multiple .xls and .xlsx files programmatically | delete rows before CSV save Aspose.Cells
 
 using System;
 using System.IO;
+using System.Linq;
 using Aspose.Cells;
 
-// The C# program scans a specified folder for .xlsx and .xls workbooks, loads each with Aspose.Cells, removes any completely empty rows at the top of the first worksheet while keeping the first non‑empty row as the header, and saves the result as a CSV file with the same name in an output directory. It handles missing files and runtime errors gracefully.
-class ExcelToCsvBatchConverter
+namespace ExcelConversion
 {
-    static void Main(string[] args)
+    // The C# program scans a specified input directory for .xls and .xlsx files, loads each workbook with Aspose.Cells, removes any leading rows that contain only empty cells, and saves the first worksheet as a CSV file in an output directory, ensuring the first non‑empty row (the header) is retained.
+    class ExcelToCsvBatchConverter
     {
-        try
+        static void Main()
         {
             // Folder containing source Excel files
-            string sourceFolder = @"C:\InputExcels";
+            string inputFolder = @"C:\InputExcelFiles";
             // Folder where CSV files will be saved
-            string outputFolder = @"C:\OutputCsvs";
+            string outputFolder = @"C:\OutputCsvFiles";
 
-            // Validate source folder
-            if (!Directory.Exists(sourceFolder))
+            // Verify input folder exists
+            if (!Directory.Exists(inputFolder))
             {
-                Console.WriteLine($"Source folder does not exist: {sourceFolder}");
+                Console.WriteLine($"Input folder does not exist: {inputFolder}");
                 return;
             }
 
             // Ensure output directory exists
             Directory.CreateDirectory(outputFolder);
 
-            // Process each .xlsx or .xls file in the source folder
-            foreach (string excelPath in Directory.GetFiles(sourceFolder, "*.*", SearchOption.TopDirectoryOnly))
+            // Gather .xlsx and .xls files
+            string[] excelFiles = Directory.GetFiles(inputFolder, "*.xlsx");
+            excelFiles = excelFiles.Concat(Directory.GetFiles(inputFolder, "*.xls")).ToArray();
+
+            foreach (string excelPath in excelFiles)
             {
-                string ext = Path.GetExtension(excelPath).ToLowerInvariant();
-                if (ext != ".xlsx" && ext != ".xls")
-                    continue; // Skip non‑Excel files
-
-                // Verify the file exists before loading
-                if (!File.Exists(excelPath))
-                {
-                    Console.WriteLine($"File not found: {excelPath}");
-                    continue;
-                }
-
                 try
                 {
-                    // Load the workbook (lifecycle rule: load)
+                    // Verify the file still exists before loading
+                    if (!File.Exists(excelPath))
+                    {
+                        Console.WriteLine($"File not found, skipping: {excelPath}");
+                        continue;
+                    }
+
+                    // Load the workbook
                     Workbook workbook = new Workbook(excelPath);
 
-                    // Work with the first worksheet (adjust if needed)
+                    // Work with the first worksheet
                     Worksheet sheet = workbook.Worksheets[0];
+                    Cells cells = sheet.Cells;
 
-                    // Trim leading blank rows while preserving the first non‑empty row as header
-                    TrimLeadingBlankRows(sheet);
+                    // Find the first row that contains any non‑empty cell
+                    int firstNonEmptyRow = -1;
+                    for (int row = 0; row <= cells.MaxDataRow; row++)
+                    {
+                        bool rowHasData = false;
+                        for (int col = 0; col <= cells.MaxDataColumn; col++)
+                        {
+                            if (!string.IsNullOrWhiteSpace(cells[row, col].StringValue))
+                            {
+                                rowHasData = true;
+                                break;
+                            }
+                        }
+                        if (rowHasData)
+                        {
+                            firstNonEmptyRow = row;
+                            break;
+                        }
+                    }
 
-                    // Build CSV output path (same file name, .csv extension)
+                    // Delete leading blank rows if needed
+                    if (firstNonEmptyRow > 0)
+                    {
+                        cells.DeleteRows(0, firstNonEmptyRow);
+                    }
+
+                    // Build output CSV file path
                     string csvFileName = Path.GetFileNameWithoutExtension(excelPath) + ".csv";
                     string csvPath = Path.Combine(outputFolder, csvFileName);
 
-                    // Save as CSV (lifecycle rule: save)
+                    // Save as CSV
                     workbook.Save(csvPath, SaveFormat.Csv);
-                    Console.WriteLine($"Converted: {excelPath} -> {csvPath}");
+                    Console.WriteLine($"Converted: {Path.GetFileName(excelPath)} -> {csvFileName}");
                 }
                 catch (Exception ex)
                 {
                     Console.WriteLine($"Error processing file '{excelPath}': {ex.Message}");
                 }
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
-        }
-    }
 
-    // Removes rows that are completely empty at the top of the worksheet.
-    // The first non‑empty row becomes the header row and is kept.
-    private static void TrimLeadingBlankRows(Worksheet sheet)
-    {
-        Cells cells = sheet.Cells;
-        int firstNonEmptyRow = -1;
-
-        // Scan rows from the top until a row with any non‑empty cell is found
-        for (int row = 0; row <= cells.MaxDataRow; row++)
-        {
-            bool rowHasData = false;
-            for (int col = 0; col <= cells.MaxDataColumn; col++)
-            {
-                // A cell is considered non‑empty if its type is not Null
-                if (cells[row, col].Type != CellValueType.IsNull)
-                {
-                    rowHasData = true;
-                    break;
-                }
-            }
-
-            if (rowHasData)
-            {
-                firstNonEmptyRow = row;
-                break;
-            }
-        }
-
-        // If there are leading blank rows, delete them
-        if (firstNonEmptyRow > 0)
-        {
-            // Delete rows from 0 to firstNonEmptyRow‑1
-            sheet.Cells.DeleteRows(0, firstNonEmptyRow);
+            Console.WriteLine("Batch conversion completed.");
         }
     }
 }

@@ -1,92 +1,71 @@
-// Title: Batch convert multiple Excel workbooks containing WordArt to HTML with external images and separate CSS files for gradient fills using Aspose.Cells for .NET
-// AI Prompts: Write a C# console program that scans a directory for .xlsx files, loads each workbook with Aspose.Cells, and saves each as an HTML file while exporting all images to a dedicated image folder. | Show how to configure HtmlSaveOptions to disable Base64 image embedding, specify an image output directory, and ensure WordArt gradient fills are written to individual CSS files during a multi‑file conversion.
-// Common Searches: how to batch convert Excel files with WordArt to HTML using Aspose.Cells .NET | Aspose.Cells save workbook as HTML with external image folder and separate CSS for gradients | C# code to process multiple .xlsx files and export WordArt gradient styles to CSS | set ImageFolder property in HtmlSaveOptions for batch Excel to HTML conversion | generate separate CSS files for WordArt gradient fills when converting Excel to HTML
-// Tags: multiple Excel to HTML conversion Aspose.Cells | WordArt gradient CSS export | HtmlSaveOptions external image folder | C# process .xlsx files programmatically | separate CSS files for gradient fills
+// Title: Batch convert multiple Excel workbooks containing WordArt to HTML with external image files using Aspose.Cells for .NET
+// Common Searches: how to batch convert Excel workbooks with WordArt to HTML using Aspose.Cells in C# | aspnet convert all .xlsx files in a folder to HTML with external images | Aspose.Cells export WordArt graphics as separate image files when saving to HTML | C# loop to process multiple Excel files and save each as HTML using HtmlSaveOptions | disable base64 image embedding in Aspose.Cells HTML export
+// Tags: batch excel to html conversion Aspose.Cells | export wordart as external images html | HtmlSaveOptions ExportImagesAsBase64 false | process multiple xlsx files c# | save workbook as html external resources
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Saving;
 
-namespace ExcelToHtmlBatch
+// The example iterates through every .xlsx file in a specified input folder, loads each workbook with Aspose.Cells, configures HtmlSaveOptions to write images (including WordArt) as separate files instead of embedding them as base64, and saves each workbook as an individual HTML file in an output folder, with error handling for missing files and I/O issues.
+class Program
 {
-    // The sample scans a given input folder for .xlsx workbooks, loads each with Aspose.Cells, configures HtmlSaveOptions to write images to a custom folder and to disable Base64 embedding, creates a per‑workbook image subdirectory, and saves the workbook as HTML. WordArt gradient fills are emitted into distinct CSS files, enabling clean HTML output for batch processing of spreadsheets.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        // Folder containing the source Excel files
+        string inputFolder = @"C:\InputExcels";
+
+        // Folder where the HTML files will be written
+        string outputFolder = @"C:\OutputHtml";
+
+        // Verify input folder exists
+        if (!Directory.Exists(inputFolder))
         {
-            // Input folder containing Excel files
-            string inputFolder = @"C:\InputExcels";
-            // Output folder where HTML and CSS files will be saved
-            string outputFolder = @"C:\OutputHtml";
+            Console.WriteLine($"Input folder not found: '{inputFolder}'.");
+            return;
+        }
 
-            // Ensure input folder exists
-            if (!Directory.Exists(inputFolder))
+        // Ensure the output directory exists
+        Directory.CreateDirectory(outputFolder);
+
+        try
+        {
+            // Process each .xlsx file in the input folder
+            foreach (string excelPath in Directory.GetFiles(inputFolder, "*.xlsx"))
             {
-                Console.WriteLine($"Input folder does not exist: {inputFolder}");
-                return;
-            }
+                // Verify the file exists before attempting to load
+                if (!File.Exists(excelPath))
+                    continue;
 
-            // Ensure output directory exists
-            Directory.CreateDirectory(outputFolder);
-
-            try
-            {
-                // Process each Excel file in the input folder
-                foreach (string excelPath in Directory.GetFiles(inputFolder, "*.xlsx"))
+                try
                 {
-                    // Verify the source file exists before attempting to load
-                    if (!File.Exists(excelPath))
+                    // Load the workbook
+                    Workbook workbook = new Workbook(excelPath);
+
+                    // Configure HTML save options
+                    HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
                     {
-                        Console.WriteLine($"File not found: {excelPath}");
-                        continue;
-                    }
+                        // Export images as separate files (not embedded as base64)
+                        ExportImagesAsBase64 = false
+                    };
 
-                    try
-                    {
-                        // Load the workbook
-                        Workbook workbook = new Workbook(excelPath);
+                    // Determine the output HTML file path
+                    string htmlPath = Path.Combine(outputFolder,
+                        Path.GetFileNameWithoutExtension(excelPath) + ".html");
 
-                        // Configure HTML save options
-                        HtmlSaveOptions saveOptions = new HtmlSaveOptions(SaveFormat.Html)
-                        {
-                            // Export images as separate files (not Base64) to keep HTML size small
-                            ExportImagesAsBase64 = false
-                        };
-
-                        // Determine a folder for images (Aspose will create it if needed)
-                        string imageFolder = Path.Combine(outputFolder,
-                            Path.GetFileNameWithoutExtension(excelPath) + "_images");
-                        Directory.CreateDirectory(imageFolder);
-
-                        // Set ImageFolder property if available (for newer Aspose.Cells versions)
-                        var imageFolderProp = typeof(HtmlSaveOptions).GetProperty("ImageFolder");
-                        if (imageFolderProp != null && imageFolderProp.CanWrite)
-                        {
-                            imageFolderProp.SetValue(saveOptions, imageFolder);
-                        }
-
-                        // Determine output HTML file name
-                        string htmlFileName = Path.GetFileNameWithoutExtension(excelPath) + ".html";
-                        string htmlPath = Path.Combine(outputFolder, htmlFileName);
-
-                        // Save the workbook as HTML
-                        workbook.Save(htmlPath, saveOptions);
-
-                        Console.WriteLine($"Converted '{excelPath}' to HTML at '{htmlPath}'.");
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Error processing '{excelPath}': {ex.Message}");
-                    }
+                    // Save the workbook as HTML using the configured options
+                    workbook.Save(htmlPath, htmlOptions);
                 }
-
-                Console.WriteLine("Batch conversion completed.");
+                catch (Exception ex)
+                {
+                    // Log any errors for the current file and continue processing remaining files
+                    Console.WriteLine($"Error processing '{excelPath}': {ex.Message}");
+                }
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Unexpected error: {ex.Message}");
-            }
+        }
+        catch (Exception ex)
+        {
+            // Log unexpected errors (e.g., access issues) and exit
+            Console.WriteLine($"Unexpected error: {ex.Message}");
         }
     }
 }

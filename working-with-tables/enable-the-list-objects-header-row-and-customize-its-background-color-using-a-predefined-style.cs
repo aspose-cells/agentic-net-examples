@@ -1,7 +1,6 @@
-// Title: Show ListObject header row and apply a LightBlue solid background style in Aspose.Cells for .NET
-// AI Prompts: Create a ListObject table, enable its header row, and set the header background to LightBlue using a solid fill style in a C# Aspose.Cells workbook. | Apply a custom style with a LightBlue solid fill to the first row of a ListObject and save the workbook as an .xlsx file using Aspose.Cells.
-// Common Searches: Aspose.Cells C# how to display the header row of a ListObject table | set background color for ListObject header in Aspose.Cells .NET | apply solid fill style to table header using Aspose.Cells API | C# code to style ListObject header row with custom color in Excel workbook
-// Tags: listobject showheaderrow aspnet | listobject header style aspnet cells | solid fill background style aspnet cells | c# aspnet cells table header formatting | save styled listobject workbook .xlsx
+// Title: Show ListObject header row and apply a LightBlue background style in Aspose.Cells for .NET (C#)
+// Common Searches: how to display the header row of a ListObject table using Aspose.Cells C# | apply a solid background color to an Excel table header with Aspose.Cells .NET | create and assign a custom style to a ListObject header row in C# | set cell shading for a ListObject header range when HeaderRowRange is unavailable | manual header range creation for ListObject tables in Aspose.Cells
+// Tags: listobject header row enable aspose.cells | excel table header shading aspose.cells | define custom style foreground color aspose.cells | construct header range manually aspose.cells | c# aspose.cells listobject formatting
 
 using System;
 using System.Drawing;
@@ -10,67 +9,62 @@ using Aspose.Cells;
 using Aspose.Cells.Tables;
 using AsposeRange = Aspose.Cells.Range;
 
-// The example creates a new workbook, adds a ListObject covering cells A1:B3, enables the header row, defines a LightBlue solid background style, applies this style to the header row range, and saves the workbook as ListObjectWithHeaderStyle.xlsx.
+// The example creates a workbook, adds a ListObject with a visible header row, defines a LightBlue solid background style, builds the header range manually, applies the shading style to that range, and saves the file as ListObjectHeaderStyled.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-
-            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate sample data with a header row
-            sheet.Cells["A1"].PutValue("Product");
-            sheet.Cells["B1"].PutValue("Quantity");
-            sheet.Cells["A2"].PutValue("Apples");
-            sheet.Cells["B2"].PutValue(50);
-            sheet.Cells["A3"].PutValue("Bananas");
-            sheet.Cells["B3"].PutValue(30);
+            // Populate sample data (including header row)
+            sheet.Cells["A1"].PutValue("ID");
+            sheet.Cells["B1"].PutValue("Name");
+            sheet.Cells["C1"].PutValue("Score");
+            sheet.Cells["A2"].PutValue(1);
+            sheet.Cells["B2"].PutValue("Alice");
+            sheet.Cells["C2"].PutValue(85);
+            sheet.Cells["A3"].PutValue(2);
+            sheet.Cells["B3"].PutValue("Bob");
+            sheet.Cells["C3"].PutValue(92);
 
-            // Define the range that will become a ListObject (table)
-            int firstRow = 0;        // zero‑based index for row 1
-            int firstColumn = 0;     // column A
-            int totalRows = 3;       // rows 1‑3
-            int totalColumns = 2;    // columns A‑B
+            // Define the range for the list object (table)
+            int firstRow = 0;          // zero‑based index for row 1
+            int firstColumn = 0;       // zero‑based index for column A
+            int totalRows = 3;         // including header
+            int totalColumns = 3;
 
-            // Add a ListObject to the worksheet
-            int listIndex = sheet.ListObjects.Add(
-                firstRow,
-                firstColumn,
-                firstRow + totalRows - 1,
-                firstColumn + totalColumns - 1,
-                true);
+            // Add a ListObject (table) to the worksheet
+            int listIndex = sheet.ListObjects.Add(firstRow, firstColumn,
+                firstRow + totalRows - 1, firstColumn + totalColumns - 1, true);
             ListObject list = sheet.ListObjects[listIndex];
+            list.ShowHeaderRow = true; // ensure header row is visible
 
-            // Ensure the header row is shown
-            list.ShowHeaderRow = true;
-
-            // Create a style for the header background
+            // Create a style for the header row background
             Style headerStyle = workbook.CreateStyle();
             headerStyle.ForegroundColor = Color.LightBlue;
             headerStyle.Pattern = BackgroundType.Solid;
 
-            // Apply the style to the header row range (first row of the table)
+            // Define which style attributes to apply (only cell shading)
+            StyleFlag styleFlag = new StyleFlag
+            {
+                All = false,
+                CellShading = true
+            };
+
+            // Apply the style to the header row range of the table
+            // Since ListObject.HeaderRowRange is unavailable in this version,
+            // construct the header range manually.
             AsposeRange headerRange = sheet.Cells.CreateRange(firstRow, firstColumn, 1, totalColumns);
-            StyleFlag flag = new StyleFlag { All = true };
-            headerRange.ApplyStyle(headerStyle, flag);
+            headerRange.ApplyStyle(headerStyle, styleFlag);
 
             // Save the workbook
-            string outputPath = "ListObjectWithHeaderStyle.xlsx";
-
-            // Ensure the directory exists before saving
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
+            string outputPath = "ListObjectHeaderStyled.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
         }
         catch (Exception ex)
         {

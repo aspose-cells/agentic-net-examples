@@ -1,32 +1,42 @@
-// Title: Insert a per‑row Total column with a quantity × unit‑price formula using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that opens an existing .xlsx file with Aspose.Cells, iterates over the data range, and writes a formula =A(row)*B(row) into column C for every row. | Demonstrate how to programmatically create a Total column by assigning a multiplication expression to cells using the Aspose.Cells Cells API. | Provide a self‑contained example that persists the workbook after embedding the per‑row total formulas.
-// Common Searches: Aspose.Cells C# add formula to each row in existing worksheet | Calculate total column (quantity times price) with Aspose.Cells .NET | How to set cell formula while iterating rows using Aspose.Cells | Insert dynamic multiplication formula into Excel using Aspose.Cells for .NET | Save workbook after adding calculated column with Aspose.Cells C#
-// Tags: Aspose.Cells set cell formula C# | Aspose.Cells insert calculated column Excel | Aspose.Cells loop rows assign formula | Aspose.Cells save modified workbook .NET | Aspose.Cells multiply columns A B total
+// Title: Insert a row‑specific total formula (Quantity × UnitPrice) into an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: how to add a formula that multiplies two columns for each row in Aspose.Cells C# | Aspose.Cells C# set cell formula dynamically based on row number | calculate total column from quantity and unit price using Aspose.Cells .NET | programmatically write =B3*C3 formulas to Excel with Aspose.Cells | loop through rows and assign formulas in Aspose.Cells workbook C#
+// Tags: Aspose.Cells total column formula generation | C# row-wise formula assignment Excel | Excel cell formula creation Aspose.Cells | quantity unitprice multiplication Aspose.Cells | automated Excel formula insertion .NET
 
-using System;
 using Aspose.Cells;
 
-// Loads an existing Excel file, iterates over each data row, inserts a formula in column C that multiplies the values from columns A and B to compute a total, and saves the workbook as a new file.
+// The example loads an existing workbook, identifies the Quantity (B), Unit Price (C), and Total (D) columns, iterates over each data row, builds a row‑specific formula like =B3*C3, assigns it to the Total cell, and saves the updated Excel file.
 class Program
 {
     static void Main()
     {
-        // Load an existing workbook (replace with your actual file path)
+        // Load the existing workbook (replace with your actual file path)
         Workbook workbook = new Workbook("input.xlsx");
+
+        // Get the first worksheet (adjust index if needed)
         Worksheet sheet = workbook.Worksheets[0];
 
-        // Determine the used range to know how many rows contain data
-        Cells cells = sheet.Cells;
-        int firstDataRow = 1; // Assuming row 0 has headers, data starts at row 1 (zero‑based index)
-        int lastDataRow = cells.MaxDataRow; // Zero‑based index of the last row with data
+        // Define column indexes:
+        // Quantity column -> B (index 1)
+        // Unit Price column -> C (index 2)
+        // Total column -> D (index 3)
+        int quantityCol = 1;
+        int unitPriceCol = 2;
+        int totalCol = 3;
 
-        // Insert formula in the "Total" column (e.g., column C, index 2)
-        for (int row = firstDataRow; row <= lastDataRow; row++)
+        // Determine the range of rows that contain data.
+        // Assuming the first row (0) holds headers, start from row 1.
+        int startRow = 1;
+        int lastRow = sheet.Cells.MaxDataRow; // last row with data
+
+        // Insert the formula for each data row.
+        for (int row = startRow; row <= lastRow; row++)
         {
-            // Quantity in column A (index 0), Unit Price in column B (index 1)
-            // Formula: =A{row+1}*B{row+1} (Excel rows are 1‑based)
-            string formula = $"=A{row + 1}*B{row + 1}";
-            cells[row, 2].Formula = formula;
+            // Build the formula string for the current row.
+            // Example for row 2 (Excel row 3): =B3*C3
+            string formula = $"=B{row + 1}*C{row + 1}";
+
+            // Assign the formula to the Total cell.
+            sheet.Cells[row, totalCol].Formula = formula;
         }
 
         // Save the modified workbook (replace with your desired output path)

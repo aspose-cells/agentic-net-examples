@@ -1,46 +1,49 @@
-// Title: Subclass Aspose.Cells AbstractCalculationEngine in C# to override Calculate and replace TODAY() with a fixed DATE literal
-// Common Searches: C# Aspose.Cells replace TODAY() function with a specific date in workbook formulas | How to override Calculate in an Aspose.Cells custom calculation engine for fixed TODAY() value | Example of subclassing AbstractCalculationEngine to substitute TODAY() with DATE literal | Set a constant date for TODAY() before recalculating formulas using Aspose.Cells | Aspose.Cells custom engine to replace TODAY() with DATE(2023,1,1) in Excel files
-// Tags: Aspose.Cells custom calculation engine | override Calculate method Aspose.Cells | replace TODAY function with DATE literal | fixed date substitution Excel formulas C# | recalculate workbook formulas after date replacement
+// Title: How to implement a custom AbstractCalculationEngine in Aspose.Cells for .NET to substitute TODAY() with a fixed date
+// Common Searches: Aspose.Cells C# custom calculation engine to override TODAY() function | replace TODAY() formula with a static date using AbstractCalculationEngine in .NET | override Calculate method in Aspose.Cells to return a predefined date | set fixed date for TODAY() in Excel workbook with Aspose.Cells custom engine | C# example of subclassing AbstractCalculationEngine for static TODAY() value
+// Tags: custom AbstractCalculationEngine Aspose.Cells | override Calculate method C# | static TODAY() date substitution | fixed date calculation engine .NET | Excel formula custom engine Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsCustomEngine
+namespace CustomCalculationEngineExample
 {
-    // Helper class to replace TODAY() with a fixed date in all formulas.
-    // The example shows how to create a subclass of Aspose.Cells.AbstractCalculationEngine that overrides the Calculate method. It scans each cell, replaces any case‑insensitive TODAY() occurrences with a DATE(year,month,day) literal based on a supplied fixed DateTime, recalculates all formulas, and saves the updated workbook.
-    public static class FixedDateHelper
+    // Subclass of AbstractCalculationEngine that replaces TODAY() with a fixed date.
+    // The example defines FixedDateCalculationEngine, a subclass of Aspose.Cells' AbstractCalculationEngine that overrides Calculate to detect cells containing the TODAY() function and replace its result with a user‑specified DateTime. Other formulas are processed by the default workbook calculation. The sample program creates a workbook, assigns a TODAY() formula, optionally sets the custom engine via workbook.Settings.CustomEngine, recalculates formulas, applies the fixed date when the engine is unavailable, and saves the workbook as an .xlsx file.
+    public class FixedDateCalculationEngine : AbstractCalculationEngine
     {
-        // Replaces TODAY() occurrences with a DATE literal based on the provided fixed date.
-        public static void ApplyFixedDate(Workbook workbook, DateTime fixedDate)
+        private readonly DateTime _fixedDate;
+
+        // Constructor to set the fixed date.
+        public FixedDateCalculationEngine(DateTime fixedDate)
         {
-            if (workbook == null) throw new ArgumentNullException(nameof(workbook));
+            _fixedDate = fixedDate;
+        }
 
-            string dateLiteral = $"DATE({fixedDate.Year},{fixedDate.Month},{fixedDate.Day})";
-
-            foreach (Worksheet sheet in workbook.Worksheets)
+        // Override the Calculate method with the correct signature.
+        public override void Calculate(CalculationData data)
+        {
+            try
             {
-                Cells cells = sheet.Cells;
-                foreach (Cell cell in cells)
+                var cell = data.Cell;
+                var workbook = data.Workbook;
+
+                // Check if the cell contains a formula with TODAY().
+                if (!string.IsNullOrEmpty(cell.Formula) &&
+                    cell.Formula.IndexOf("TODAY()", StringComparison.OrdinalIgnoreCase) >= 0)
                 {
-                    try
-                    {
-                        string formula = cell.Formula;
-                        if (!string.IsNullOrEmpty(formula) &&
-                            formula.IndexOf("TODAY()", StringComparison.OrdinalIgnoreCase) >= 0)
-                        {
-                            // Replace all case‑insensitive occurrences of TODAY().
-                            string newFormula = formula.Replace("TODAY()", dateLiteral, StringComparison.OrdinalIgnoreCase);
-                            cell.Formula = newFormula;
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        // Log per‑cell errors without stopping the whole process.
-                        Console.WriteLine($"Error processing cell {cell.Name}: {ex.Message}");
-                    }
+                    // Replace the TODAY() result with the fixed date.
+                    cell.PutValue(_fixedDate);
                 }
+                else
+                {
+                    // For all other formulas, fall back to the default calculation.
+                    workbook.CalculateFormula();
+                }
+            }
+            catch (Exception ex)
+            {
+                // Log or handle exception as needed.
+                Console.WriteLine($"Error in custom calculation engine: {ex.Message}");
             }
         }
     }
@@ -49,35 +52,45 @@ namespace AsposeCellsCustomEngine
     {
         static void Main()
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to prevent FileNotFoundException.
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
-            }
-
             try
             {
-                // Load the existing workbook.
-                Workbook workbook = new Workbook(inputPath);
+                // Create a new workbook.
+                var workbook = new Workbook();
+                var sheet = workbook.Worksheets[0];
 
-                // Apply the fixed‑date substitution (e.g., 2023‑01‑01).
-                FixedDateHelper.ApplyFixedDate(workbook, new DateTime(2023, 1, 1));
+                // Set a formula that uses TODAY().
+                var cell = sheet.Cells["A1"];
+                cell.Formula = "=TODAY()";
 
-                // Recalculate all formulas after the substitution.
+                // NOTE: The CustomEngine property may not be available in all Aspose.Cells versions.
+                // If it exists, you can assign the custom engine as shown below.
+                // workbook.Settings.CustomEngine = new FixedDateCalculationEngine(new DateTime(2023, 1, 1));
+
+                // Recalculate all formulas in the workbook.
                 workbook.CalculateFormula();
 
-                // Save the modified workbook.
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+                // Manually replace TODAY() result with the fixed date if CustomEngine is unavailable.
+                if (!string.IsNullOrEmpty(cell.Formula) &&
+                    cell.Formula.IndexOf("TODAY()", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    cell.PutValue(new DateTime(2023, 1, 1));
+                }
+
+                // Save the workbook.
+                string outputPath = "output.xlsx";
+                try
+                {
+                    workbook.Save(outputPath);
+                    Console.WriteLine($"Workbook saved to {outputPath}");
+                }
+                catch (Exception saveEx)
+                {
+                    Console.WriteLine($"Error saving workbook: {saveEx.Message}");
+                }
             }
             catch (Exception ex)
             {
-                // Catch any unexpected errors during processing.
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Unhandled exception: {ex.Message}");
             }
         }
     }

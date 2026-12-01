@@ -1,46 +1,30 @@
-// Title: Read the Language built‑in document property from an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells read Language built‑in property from .xlsx file | how to get Excel document language setting with Aspose.Cells in .NET | retrieve built‑in Language metadata from workbook using Aspose.Cells | Aspose.Cells example to read locale information from Excel file | load workbook and access Language property via BuiltInDocumentProperties in C#
-// Tags: read built-in document properties Aspose.Cells | retrieve language metadata Excel C# | Aspose.Cells workbook locale property | C# get Excel language built-in property | Aspose.Cells built-in properties access example
+// Title: How to read the Language built‑in document property of an Excel workbook with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells read Language built‑in document property from .xlsx | Get locale setting of an Excel file using Aspose.Cells in .NET | How to access workbook language metadata with Aspose.Cells C# example | Retrieve Excel workbook built‑in Language property programmatically | Aspose.Cells read workbook language property for localization
+// Tags: read built-in language property Aspose.Cells | access workbook locale metadata C# | Aspose.Cells get Excel language setting | C# retrieve Excel built-in document property | Aspose.Cells document properties example
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The sample verifies that 'input.xlsx' exists, loads it into an Aspose.Cells Workbook, accesses the BuiltInDocumentProperties collection, safely reads the 'Language' property, prints its value (or 'N/A' if absent), and handles any exceptions.
+// The sample loads an Excel file (input.xlsx) into an Aspose.Cells Workbook, accesses the built‑in document property named "Language", checks for its presence, and prints the locale value to the console or reports that the property is missing.
 class Program
 {
     static void Main()
     {
-        try
+        // Load the spreadsheet from a file
+        Workbook workbook = new Workbook("input.xlsx");
+
+        // Access the built‑in document property named "Language"
+        // This property stores the locale setting of the workbook
+        var languageProperty = workbook.BuiltInDocumentProperties["Language"];
+
+        if (languageProperty != null && languageProperty.Value != null)
         {
-            const string filePath = "input.xlsx";
-
-            // Ensure the input file exists before loading
-            if (!File.Exists(filePath))
-            {
-                Console.WriteLine($"Error: File \"{filePath}\" not found.");
-                return;
-            }
-
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(filePath);
-
-            // Access built‑in document properties
-            var builtInProps = workbook.BuiltInDocumentProperties;
-
-            // Retrieve the "Language" property safely using the indexer
-            var languageProp = builtInProps["Language"];
-            string languageValue = languageProp != null && languageProp.Value != null
-                ? languageProp.Value.ToString()
-                : "N/A";
-
-            // Display the language setting
-            Console.WriteLine("Document Language: " + languageValue);
+            // Output the language/locale value
+            Console.WriteLine($"Language (locale) setting: {languageProperty.Value}");
         }
-        catch (Exception ex)
+        else
         {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine("The Language property is not set in this workbook.");
         }
     }
 }

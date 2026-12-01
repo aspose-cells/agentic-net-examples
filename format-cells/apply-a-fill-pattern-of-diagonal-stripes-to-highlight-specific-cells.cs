@@ -1,45 +1,57 @@
-// Title: How to apply a diagonal stripe fill pattern to a cell range using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set diagonal stripe background for a range of cells | Create custom cell shading with diagonal stripes using Aspose.Cells .NET | Apply style with BackgroundType.DiagonalStripe to specific cells in a workbook | Highlight B2:D4 with diagonal stripe fill pattern in C# Aspose.Cells | Using StyleFlag to apply only cell shading in Aspose.Cells
-// Tags: diagonal stripe fill pattern Aspose.Cells | apply style to cell range C# | BackgroundType.DiagonalStripe usage | StyleFlag cell shading Aspose.Cells | custom cell highlighting .NET
+// Title: How to apply a diagonal stripe fill pattern to a range of cells using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set diagonal stripe background for a specific cell range | Apply diagonal stripe fill style to Excel cells with Aspose.Cells .NET | Highlight cells B3:D4 with diagonal stripe pattern using Aspose.Cells in C# | Use StyleFlag CellShading to add diagonal stripe shading in Aspose.Cells workbook | Create custom cell style with diagonal stripe pattern in Aspose.Cells for .NET
+// Tags: diagonal stripe fill pattern Aspose.Cells | apply style to range B3:D4 | StyleFlag CellShading property | custom cell shading style .NET | highlight Excel cells using Aspose.Cells
 
 using System;
 using System.Drawing;
 using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
 
-// The example creates a workbook, defines a style with a diagonal stripe fill pattern (light blue foreground on white background), selects the B2:D4 range, applies the style to that range using a StyleFlag that enables only cell shading, and saves the file as DiagonalStripes.xlsx.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example creates a workbook, fills cells B2:D4 with data, defines a style with a LightBlue foreground, White background, and a diagonal stripe pattern, applies this style to the range B3:D4 using a StyleFlag that enables cell shading, and saves the file as HighlightedCells.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Create a style with diagonal stripe fill pattern
-            Style diagonalStyle = workbook.CreateStyle();
-            diagonalStyle.Pattern = BackgroundType.DiagonalStripe;   // set fill pattern
-            diagonalStyle.ForegroundColor = Color.LightBlue;        // stripe color
-            diagonalStyle.BackgroundColor = Color.White;            // base color
+                // Fill cells B2:D4 with sample data
+                sheet.Cells["B2"].PutValue("Item 1");
+                sheet.Cells["C2"].PutValue("Item 2");
+                sheet.Cells["D2"].PutValue("Item 3");
+                sheet.Cells["B3"].PutValue(10);
+                sheet.Cells["C3"].PutValue(20);
+                sheet.Cells["D3"].PutValue(30);
+                sheet.Cells["B4"].PutValue(40);
+                sheet.Cells["C4"].PutValue(50);
+                sheet.Cells["D4"].PutValue(60);
 
-            // Define which cells to highlight (e.g., B2:D4)
-            AsposeRange targetRange = sheet.Cells.CreateRange("B2", "D4");
+                // Define a style with diagonal stripe fill pattern
+                Style diagonalStyle = workbook.CreateStyle();
+                diagonalStyle.ForegroundColor = Color.LightBlue;   // Stripe color
+                diagonalStyle.BackgroundColor = Color.White;      // Base color
+                diagonalStyle.Pattern = BackgroundType.DiagonalStripe; // Diagonal stripe pattern
 
-            // Apply the style to the range (only cell shading)
-            StyleFlag flag = new StyleFlag();
-            flag.CellShading = true;
-            targetRange.ApplyStyle(diagonalStyle, flag);
+                // Apply the style to the target range B3:D4
+                Aspose.Cells.Range targetRange = sheet.Cells.CreateRange("B3:D4");
+                StyleFlag flag = new StyleFlag { CellShading = true };
+                targetRange.ApplyStyle(diagonalStyle, flag);
 
-            // Save the workbook
-            workbook.Save("DiagonalStripes.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Save the workbook
+                string outputPath = "HighlightedCells.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

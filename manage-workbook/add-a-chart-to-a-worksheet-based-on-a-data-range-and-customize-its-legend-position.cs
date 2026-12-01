@@ -1,15 +1,14 @@
-// Title: Create a column chart from a data range and set the legend to the right side using Aspose.Cells for .NET
-// Common Searches: how to generate a column chart from a cell range with Aspose.Cells C# | Aspose.Cells set chart legend position to right in .NET | C# code to add a chart title and customize the legend using Aspose.Cells | create Excel column chart programmatically with Aspose.Cells and specify data source | Aspose.Cells chart placement and size parameters example
-// Tags: column chart creation Aspose.Cells | chart legend placement Aspose.Cells | chart data source range Aspose.Cells | chart title assignment Aspose.Cells | save workbook as xlsx Aspose.Cells
+// Title: Add a column chart from a data range and set the legend to the right using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# create column chart from range A1:B5 with right‑hand legend | set legend position to right in Aspose.Cells chart programmatically | customize chart legend font Calibri bold using Aspose.Cells .NET | add chart to worksheet and include headers in data range with Aspose.Cells | Aspose.Cells example for positioning and styling chart legend
+// Tags: column chart creation Aspose.Cells | legend position right Aspose.Cells | chart data range A1:B5 Aspose.Cells | legend font customization Aspose.Cells | add chart to worksheet Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsChartExample
+namespace ChartExample
 {
-    // The example creates a new workbook, fills cells A1:B5 with category and value data, adds a column chart covering rows 7‑20 and columns 0‑10, links the chart to the data ranges, moves the legend to the right side, sets the chart title to "Monthly Sales", and saves the file as ChartWithCustomLegend.xlsx.
+    // This C# example creates a new workbook, populates cells A1:B5 with category and value data, adds a column chart, sets the chart data range (including headers), enables the legend, positions it on the right, customizes the legend font to bold Calibri 11, adds a chart title, and saves the file as ChartWithCustomLegend.xlsx.
     class Program
     {
         static void Main(string[] args)
@@ -23,42 +22,53 @@ namespace AsposeCellsChartExample
                 Worksheet sheet = workbook.Worksheets[0];
 
                 // Populate sample data for the chart
-                // A1:A5 - Categories, B1:B5 - Values
+                // Header row
                 sheet.Cells["A1"].PutValue("Category");
                 sheet.Cells["B1"].PutValue("Value");
-                sheet.Cells["A2"].PutValue("Jan");
-                sheet.Cells["A3"].PutValue("Feb");
-                sheet.Cells["A4"].PutValue("Mar");
-                sheet.Cells["A5"].PutValue("Apr");
-                sheet.Cells["B2"].PutValue(10);
-                sheet.Cells["B3"].PutValue(20);
-                sheet.Cells["B4"].PutValue(30);
-                sheet.Cells["B5"].PutValue(40);
 
-                // Add a column chart positioned at row 7, column 0 with size 15 rows x 10 columns
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 10);
+                // Data rows
+                sheet.Cells["A2"].PutValue("A");
+                sheet.Cells["A3"].PutValue("B");
+                sheet.Cells["A4"].PutValue("C");
+                sheet.Cells["A5"].PutValue("D");
+
+                sheet.Cells["B2"].PutValue(40);
+                sheet.Cells["B3"].PutValue(55);
+                sheet.Cells["B4"].PutValue(30);
+                sheet.Cells["B5"].PutValue(70);
+
+                // Add a column chart to the worksheet
+                // Parameters: ChartType, upper-left row, upper-left column, lower-right row, lower-right column
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
                 Chart chart = sheet.Charts[chartIndex];
 
-                // Set the data source for the chart (categories and values)
-                chart.NSeries.Add("B2:B5", true);
-                chart.NSeries.CategoryData = "A2:A5";
+                // Set the data range for the chart (including headers)
+                // The second argument indicates that the first column contains category (X) data
+                chart.SetChartDataRange("A1:B5", true);
 
-                // Place the legend on the right side
+                // Enable the legend and set its position
+                chart.ShowLegend = true;
+                // Possible values: Top, Bottom, Left, Right, Corner, Custom, etc.
                 chart.Legend.Position = LegendPositionType.Right;
 
-                // Set a title for the chart
-                chart.Title.Text = "Monthly Sales";
+                // Optional: customize legend appearance
+                chart.Legend.Font.Name = "Calibri";
+                chart.Legend.Font.Size = 11;
+                chart.Legend.Font.IsBold = true;
 
-                // Define output file path
+                // Set a chart title
+                chart.Title.Text = "Sample Column Chart";
+
+                // Save the workbook to a file
                 string outputPath = "ChartWithCustomLegend.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
 
-                // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+                Console.WriteLine($"Chart created and saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while creating the chart:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

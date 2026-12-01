@@ -1,44 +1,59 @@
-// Title: Insert a TextBox shape with preset text into the first worksheet using Aspose.Cells for .NET
-// AI Prompts: Create a new workbook, add a TextBox shape at row 2, column 2 with a width of 200 px and height of 100 px, set its caption to "Hello, Aspose.Cells!", and save the file as Output.xlsx. | Programmatically place a TextBox on the first worksheet, define its pixel dimensions, assign initial text, and export the workbook in XLSX format with Aspose.Cells.
-// Common Searches: how to programmatically add a textbox to an Excel sheet with Aspose.Cells .NET | setting default text for a textbox shape in an Aspose.Cells workbook | specify textbox position using row and column indices in Aspose.Cells | saving an Excel file that contains a textbox shape using Aspose.Cells
-// Tags: insert textbox shape Aspose.Cells | set textbox caption .NET | textbox position row column Aspose.Cells | textbox pixel dimensions Aspose.Cells | save workbook xlsx with shapes Aspose.Cells
+// Title: Create and configure a TextBox shape with initial text on the first worksheet using Aspose.Cells for .NET
+// Common Searches: c# add textbox shape to Aspose.Cells worksheet and set its text | how to set textbox font and placement in Aspose.Cells .NET | Aspose.Cells add TextBox at specific row and column example | move and size textbox with cells using Aspose.Cells C# | save workbook after inserting a textbox shape Aspose.Cells | Aspose.Cells TextBox placement MoveAndSize property usage
+// Tags: Aspose.Cells TextBox shape insertion | Aspose.Cells TextBox initial text setting | Aspose.Cells TextBox font styling | Aspose.Cells TextBox placement MoveAndSize | Aspose.Cells workbook save with shapes
 
+using System;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, inserts a TextBox shape at row 2/column 2 with a 200 × 100 pixel size, assigns the text "Hello, Aspose.Cells!", and saves the result as Output.xlsx.
-class Program
+namespace TextBoxDemoApp
 {
-    static void Main()
+    // The example creates a new Workbook, accesses the first Worksheet, inserts a TextBox at row 2 column 1 with defined pixel dimensions, assigns the text "Hello, Aspose.Cells!", customizes the font (name, size, bold, color), sets the placement to MoveAndSize so the shape follows cell changes, and saves the file as TextBoxDemo.xlsx.
+    class Program
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Create a new workbook.
+                Workbook workbook = new Workbook();
 
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+                // Get the first worksheet.
+                Worksheet worksheet = workbook.Worksheets[0];
 
-        // Define position and size for the TextBox
-        int upperLeftRow = 2;      // Row index (0‑based)
-        int upperLeftColumn = 2;   // Column index (0‑based)
-        int top = 0;               // Pixels from the top of the cell
-        int left = 0;              // Pixels from the left of the cell
-        int height = 100;          // Height in pixels
-        int width = 200;           // Width in pixels
+                // Add a TextBox to the worksheet.
+                // Parameters: firstRow, firstColumn, width (pixels), height (pixels)
+                // Here we place it starting at row 2 (index 1), column 1 (index 0).
+                int textboxIndex = worksheet.TextBoxes.Add(1, 0, 200, 80);
 
-        // Add a TextBox shape to the worksheet
-        Shape textBox = sheet.Shapes.AddShape(
-            MsoDrawingType.TextBox,
-            upperLeftRow,
-            upperLeftColumn,
-            top,
-            left,
-            height,
-            width);
+                // Retrieve the added TextBox.
+                TextBox textbox = worksheet.TextBoxes[textboxIndex];
 
-        // Set the initial text of the TextBox
-        textBox.Text = "Hello, Aspose.Cells!";
+                // Set the initial text of the TextBox.
+                textbox.Text = "Hello, Aspose.Cells!";
 
-        // Save the workbook to a file
-        workbook.Save("Output.xlsx", SaveFormat.Xlsx);
+                // Optional: adjust some visual properties.
+                textbox.Font.Name = "Calibri";
+                textbox.Font.Size = 12;
+                textbox.Font.IsBold = true;
+                textbox.Font.Color = Color.DarkBlue;
+
+                // Set the placement so the textbox moves and resizes with cells.
+                textbox.Placement = PlacementType.MoveAndSize;
+
+                // Save the workbook to a file.
+                string outputPath = "TextBoxDemo.xlsx";
+                workbook.Save(outputPath);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

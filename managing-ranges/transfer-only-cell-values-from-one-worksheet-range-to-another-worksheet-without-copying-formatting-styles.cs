@@ -1,69 +1,69 @@
-// Title: Copy only cell values from a source range to a destination range in another worksheet with Aspose.Cells for .NET (C#)
-// Common Searches: how to copy only the values of a range to another worksheet using Aspose.Cells in C# | Aspose.Cells copy range data without formatting between workbooks | C# code to transfer Excel cells A1:C10 to E1 without styles using Aspose.Cells | skip cell formatting when moving data between worksheets with Aspose.Cells .NET | programmatically copy Excel range values only with Aspose.Cells API
-// Tags: copy cell values Aspose.Cells C# | range value transfer without formatting | Aspose.Cells copy values between worksheets | Excel range data migration C# Aspose.Cells | PutValue method Aspose.Cells example | transfer worksheet data programmatically
+// Title: Copy only cell values from a source range to another worksheet with Aspose.Cells for .NET (C#)
+// Common Searches: how to copy only the values of a range to another sheet using Aspose.Cells C# | Aspose.Cells CopyValue example for transferring data without formatting | C# code to copy range values to a new worksheet while preserving original formatting | create matching destination range and clear contents before copying values in Aspose.Cells | transfer A1:C5 values to a different worksheet using Aspose.Cells .NET API | copy cell values without styles between worksheets Aspose.Cells
+// Tags: CopyValue method range values Aspose.Cells | transfer range values without formatting .NET | create matching destination range Aspose.Cells | clear destination range contents Aspose.Cells | add worksheet for values‑only Aspose.Cells | copy cell values between worksheets C#
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using AsposeRange = Aspose.Cells.Range;
 
-// The example loads a source workbook, defines a source range (A1:C10), creates or opens a destination workbook, and iterates through the range copying each cell's value with PutValue to a target range starting at E1. No formatting, formulas, or comments are transferred, and the result is saved as a new Excel file.
+// The example loads a workbook, defines a source range (A1:C5) on the first worksheet, ensures a destination worksheet named "ValuesOnly" exists, creates a same‑size destination range starting at A1, clears any existing content, copies only the cell values (no formatting) using the CopyValue method, and saves the result as output.xlsx.
 class Program
 {
     static void Main()
     {
+        const string sourcePath = "source.xlsx";
+        const string outputPath = "output.xlsx";
+
+        // Verify that the source file exists before proceeding
+        if (!File.Exists(sourcePath))
+        {
+            Console.WriteLine($"Error: Source file \"{sourcePath}\" not found.");
+            return;
+        }
+
         try
         {
-            const string sourcePath = "source.xlsx";
-            const string destinationPath = "destination.xlsx";
+            // Load the source workbook
+            Workbook workbook = new Workbook(sourcePath);
 
-            // Verify source file exists to avoid FileNotFoundException
-            if (!File.Exists(sourcePath))
-            {
-                Console.WriteLine($"Source file \"{sourcePath}\" not found.");
-                return;
-            }
+            // Get the first worksheet (source)
+            Worksheet srcSheet = workbook.Worksheets[0];
 
-            // Load the source workbook containing the data to copy
-            Workbook srcWorkbook = new Workbook(sourcePath);
+            // Define the source range address
+            const string srcRangeAddress = "A1:C5";
 
-            // Get the first worksheet (adjust index if needed)
-            Worksheet srcWorksheet = srcWorkbook.Worksheets[0];
+            // Create the source range object
+            AsposeRange srcRange = srcSheet.Cells.CreateRange(srcRangeAddress);
 
-            // Define the source range to copy (e.g., cells A1:C10)
-            Aspose.Cells.Range srcRange = srcWorksheet.Cells.CreateRange("A1", "C10");
+            // Ensure the destination worksheet exists; create it if necessary
+            const string destSheetName = "ValuesOnly";
+            Worksheet destSheet = workbook.Worksheets[destSheetName] ??
+                                 workbook.Worksheets.Add(destSheetName);
 
-            // Create a new workbook for the destination (or load an existing one)
-            Workbook destWorkbook = new Workbook(); // starts with a default worksheet
-            Worksheet destWorksheet = destWorkbook.Worksheets[0];
+            // Create a destination range with the same size as the source range
+            int destFirstRow = 0;
+            int destFirstColumn = 0;
+            int rowCount = srcRange.RowCount;
+            int columnCount = srcRange.ColumnCount;
+            AsposeRange destRange = destSheet.Cells.CreateRange(destFirstRow, destFirstColumn, rowCount, columnCount);
 
-            // Define the top‑left cell of the destination range (e.g., cell E1)
-            int destStartRow = 0;      // Row index for E1 (zero‑based)
-            int destStartColumn = 4;   // Column index for E (A=0, B=1, ...)
+            // Optional: clear any existing content in the destination range
+            destRange.ClearContents();
 
-            // Transfer only the cell values from source to destination
-            for (int i = 0; i < srcRange.RowCount; i++)
-            {
-                for (int j = 0; j < srcRange.ColumnCount; j++)
-                {
-                    // Get source cell
-                    Cell srcCell = srcRange[i, j];
+            // Copy only the cell values (no formatting) from source to destination
+            srcRange.CopyValue(destRange);
 
-                    // Get corresponding destination cell
-                    Cell destCell = destWorksheet.Cells[destStartRow + i, destStartColumn + j];
+            // Save the workbook with the transferred values
+            workbook.Save(outputPath, SaveFormat.Xlsx);
 
-                    // Copy only the value (no formatting, formulas, comments, etc.)
-                    destCell.PutValue(srcCell.Value);
-                }
-            }
-
-            // Save the destination workbook
-            destWorkbook.Save(destinationPath);
-            Console.WriteLine($"Data copied successfully to \"{destinationPath}\".");
+            Console.WriteLine($"Values transferred successfully from \"{srcRangeAddress}\" of sheet \"{srcSheet.Name}\" to sheet \"{destSheet.Name}\".");
+            Console.WriteLine($"Result saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Log unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred during processing:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

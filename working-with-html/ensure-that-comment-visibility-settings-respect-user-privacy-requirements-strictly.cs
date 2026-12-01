@@ -1,46 +1,32 @@
-// Title: Add a hidden comment with a generic author to an Excel workbook using Aspose.Cells for .NET
-// AI Prompts: Write C# code that uses Aspose.Cells to insert a comment into a specific cell, set its IsVisible property to false, assign a non‑identifying author, and save the workbook. | Show how to create an Excel file with Aspose.Cells where the comment is invisible to users and the author field is anonymized for privacy compliance.
-// Common Searches: Aspose.Cells hide comment visibility C# example | set generic author for Excel comment using Aspose.Cells .NET | create Excel file with invisible comment Aspose.Cells | privacy compliant comment handling in Aspose.Cells workbook | how to prevent comment display in generated Excel with Aspose.Cells
-// Tags: Aspose.Cells comment visibility off | Aspose.Cells comment author anonymization | Aspose.Cells generate workbook with hidden comment | C# Aspose.Cells comment privacy controls | Excel comment anonymity Aspose.Cells
+// Title: Hide all worksheet comments in an Excel file with Aspose.Cells for .NET to comply with privacy policies
+// Common Searches: Aspose.Cells C# hide all comments in a workbook before saving | set Excel comment visibility to false using Aspose.Cells .NET | programmatically remove visibility of cell comments across all sheets with Aspose.Cells | ensure Excel comments are not displayed for privacy using Aspose.Cells API | iterate through worksheets and hide comments in C# Aspose.Cells example
+// Tags: hide worksheet comments Aspose.Cells | comment IsVisible property .NET | privacy enforce hidden Excel comments | iterate worksheets Aspose.Cells C# | save workbook with hidden comments
 
-using System;
-using System.IO;
 using Aspose.Cells;
+using System;
 
-// // Creates a new Excel workbook, adds a comment containing sensitive text to cell A1, hides the comment (IsVisible = false), sets the author to a generic value ("System") to protect user identity, and saves the file as PrivacyProtected.xlsx.
+// The example loads an Excel workbook, loops through each worksheet, accesses its CommentCollection, sets each comment's IsVisible property to false to keep comments hidden, and then saves the workbook, ensuring comment visibility complies with privacy requirements.
 class Program
 {
     static void Main()
     {
-        try
+        // Load the workbook (replace with your actual file path)
+        Workbook workbook = new Workbook("input.xlsx");
+
+        // Iterate through all worksheets in the workbook
+        foreach (Worksheet sheet in workbook.Worksheets)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Access the collection of comments on the current worksheet
+            CommentCollection comments = sheet.Comments;
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Add a comment to cell A1
-            int commentIndex = sheet.Comments.Add("A1");
-            Comment comment = sheet.Comments[commentIndex];
-            comment.Note = "Sensitive information";
-
-            // Ensure the specific comment is not visible
-            comment.IsVisible = false;
-
-            // Set a generic author to avoid exposing user identity
-            comment.Author = "System";
-
-            // Define output file path
-            string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "PrivacyProtected.xlsx");
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            // Hide each comment to enforce privacy
+            foreach (Comment comment in comments)
+            {
+                comment.IsVisible = false; // Ensure the comment is not visible to users
+            }
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+
+        // Save the workbook with the updated comment visibility settings
+        workbook.Save("output.xlsx");
     }
 }

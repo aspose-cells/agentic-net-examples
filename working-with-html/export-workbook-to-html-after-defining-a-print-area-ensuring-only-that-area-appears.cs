@@ -1,12 +1,11 @@
-// Title: Export only a defined print area of an Excel worksheet to HTML using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that sets a worksheet's print area to A1:C4 and saves only that area as an HTML file using Aspose.Cells. | Show how to configure HtmlSaveOptions.ExportPrintAreaOnly to export a specific cell range to HTML in Aspose.Cells for .NET. | Create a sample workbook, define a print range, and produce an HTML output that contains only the defined cells with Aspose.Cells.
-// Common Searches: Aspose.Cells C# export only selected range to HTML | How to save a print area as HTML with Aspose.Cells .NET | HtmlSaveOptions ExportPrintAreaOnly usage example | Set print area before HTML conversion in Aspose.Cells | Export Excel print area to HTML file using Aspose.Cells for .NET
-// Tags: html export print area Aspose.Cells | HtmlSaveOptions ExportPrintAreaOnly C# | define worksheet print area Aspose.Cells | save specific cell range as HTML .NET | Aspose.Cells limited range HTML output
+// Title: Export a defined print area of an Excel worksheet to HTML using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# export only the print area to HTML | How to set a worksheet print area before saving as HTML with Aspose.Cells | Limit HTML output to a specific range in Excel using Aspose.Cells .NET | C# code to convert cells A1:B3 to HTML with Aspose.Cells | Save workbook as HTML with a custom print area in Aspose.Cells
+// Tags: Aspose.Cells export print area HTML | C# define worksheet print area | SaveFormat.Html limited range | Aspose.Cells page setup print area | HTML conversion specific Excel range
 
-using System;
 using Aspose.Cells;
+using System;
 
-// Creates a workbook, fills cells A1:C4 with data, sets the worksheet's print area to that range, configures HtmlSaveOptions to export only the print area, and saves the result as an HTML file.
+// The example creates a workbook, fills cells A1:B4 with data, sets the worksheet's print area to A1:B3, and then saves the workbook as an HTML file. Only the cells within the defined print area are included in the generated HTML output.
 class Program
 {
     static void Main()
@@ -18,27 +17,19 @@ class Program
         Worksheet sheet = workbook.Worksheets[0];
 
         // Populate some sample data
-        sheet.Cells["A1"].PutValue("Product");
+        sheet.Cells["A1"].PutValue("Item");
         sheet.Cells["B1"].PutValue("Quantity");
-        sheet.Cells["C1"].PutValue("Price");
-        sheet.Cells["A2"].PutValue("Apple");
+        sheet.Cells["A2"].PutValue("Apples");
         sheet.Cells["B2"].PutValue(10);
-        sheet.Cells["C2"].PutValue(0.5);
-        sheet.Cells["A3"].PutValue("Banana");
+        sheet.Cells["A3"].PutValue("Oranges");
         sheet.Cells["B3"].PutValue(20);
-        sheet.Cells["C3"].PutValue(0.3);
-        sheet.Cells["A4"].PutValue("Cherry");
+        sheet.Cells["A4"].PutValue("Bananas");
         sheet.Cells["B4"].PutValue(15);
-        sheet.Cells["C4"].PutValue(0.8);
 
-        // Define the print area (only cells A1:C4 will be exported)
-        sheet.PageSetup.PrintArea = "A1:C4";
+        // Define the print area (only cells A1:B3 will be exported)
+        sheet.PageSetup.PrintArea = "A1:B3";
 
-        // Configure HTML save options to export only the defined print area
-        HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-        htmlOptions.ExportPrintAreaOnly = true;
-
-        // Export the workbook to HTML
-        workbook.Save("ExportedPrintArea.html", htmlOptions);
+        // Export the workbook to HTML; only the defined print area appears in the output
+        workbook.Save("ExportedArea.html", SaveFormat.Html);
     }
 }

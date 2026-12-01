@@ -1,56 +1,50 @@
-// Title: Create a G3:H column range to the last used row and apply bold font with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells create range from G3 to the last row in columns G and H and set bold font | How to apply bold style to a dynamic column range using Aspose.Cells in .NET | Aspose.Cells example for formatting entire columns starting at row 3 | Apply StyleFlag FontBold to a multi‑column range in an Excel workbook with Aspose.Cells | Generate a range covering G3:H and make text bold in a .xlsx file using Aspose.Cells
-// Tags: create range G3:H Aspose.Cells | bold font StyleFlag Aspose.Cells | dynamic range to last used row Aspose.Cells | format columns G and H Aspose.Cells | C# Aspose.Cells range styling
+// Title: Generate a dynamic G:H column range covering all rows and apply bold font style with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# create range for columns G and H up to the last data row | How to set bold font for an entire column range using Aspose.Cells style flag | Apply bold formatting to multiple columns dynamically based on MaxDataRow in Aspose.Cells | C# Aspose.Cells apply font bold to range created with CreateRange method | Save workbook after styling columns G and H with bold text using Aspose.Cells
+// Tags: create range across columns G and H Aspose.Cells | bold font styling with StyleFlag Aspose.Cells | dynamic range using MaxDataRow Aspose.Cells | format multiple columns as bold Excel Aspose.Cells | C# workbook styling with Aspose.Cells
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-namespace Example
+// The example creates a new workbook, determines the total number of rows using the worksheet's MaxDataRow, defines a range that spans columns G and H from the first row to the last data row, builds a bold font style, applies only the bold attribute via a StyleFlag, and saves the workbook as Output.xlsx.
+class Program
 {
-    // The sample creates a new workbook, defines a range that starts at cell G3 and extends through column H to the worksheet's last used row, builds a bold font style, applies it with a StyleFlag that targets only the font bold attribute, and saves the workbook as an .xlsx file.
-    class Program
+    static void Main()
     {
-        static void Main()
+        try
         {
-            try
-            {
-                // Create a new workbook and get the first worksheet
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-                // Determine the last row index (zero‑based)
-                int lastRowIndex = sheet.Cells.MaxRow;
+            // Determine the number of rows to apply the style.
+            // Use MaxDataRow (last row with data) + 1; if no data, default to 1 row.
+            int totalRows = sheet.Cells.MaxDataRow + 1;
+            if (totalRows <= 0) totalRows = 1;
 
-                // Define range start at G3 (row index 2, column index 6)
-                int startRow = 2;          // G3 row (zero‑based)
-                int startColumn = 6;       // column G
-                int totalRows = lastRowIndex - startRow + 1; // rows from G3 to last row
-                int totalColumns = 2;      // columns G and H
+            // Create a range covering columns G (index 6) and H (index 7) from row 0 to totalRows‑1
+            Aspose.Cells.Range range = sheet.Cells.CreateRange(0, 6, totalRows, 2);
 
-                // Create the range covering G3:H(last row)
-                Aspose.Cells.Range range = sheet.Cells.CreateRange(startRow, startColumn, totalRows, totalColumns);
+            // Create a style with bold font
+            Style boldStyle = workbook.CreateStyle();
+            boldStyle.Font.IsBold = true;
 
-                // Create a style with bold font
-                Style boldStyle = workbook.CreateStyle();
-                boldStyle.Font.IsBold = true;
+            // Specify that only the font bold attribute should be applied
+            StyleFlag flag = new StyleFlag { FontBold = true };
 
-                // Apply only the bold font attribute
-                StyleFlag flag = new StyleFlag { FontBold = true };
-                range.ApplyStyle(boldStyle, flag);
+            // Apply the style to the defined range
+            range.ApplyStyle(boldStyle, flag);
 
-                // Prepare output file path
-                string fileName = "BoldColumns_G3_H_LastRow.xlsx";
-                string outputPath = Path.Combine(Directory.GetCurrentDirectory(), fileName);
+            // Define output file path
+            string outputPath = "Output.xlsx";
 
-                // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to: {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+            // Save the workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

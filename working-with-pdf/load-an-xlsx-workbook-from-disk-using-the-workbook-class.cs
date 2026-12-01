@@ -1,21 +1,23 @@
-// Title: Load an XLSX workbook from a local file using Aspose.Cells Workbook class in C#
-// AI Prompts: Instantiate a Workbook object by supplying the file path of an existing .xlsx document to the Aspose.Cells constructor. | Open an Excel workbook stored on disk and obtain a ready‑to‑use Workbook instance for further processing with Aspose.Cells in .NET.
-// Common Searches: Aspose.Cells C# how to open an existing .xlsx file from a file path | Load Excel workbook from disk using Aspose.Cells Workbook constructor example | Read .xlsx file into Aspose.Cells Workbook object in a .NET console application
-// Tags: load xlsx workbook from local path Aspose.Cells | initialize Workbook from file path C# | open Excel workbook via Aspose.Cells constructor | read spreadsheet file using Aspose.Cells C#
+// Title: Load an XLSX workbook from a local file using Aspose.Cells Workbook constructor in C#
+// Common Searches: c# open xlsx workbook from local path using aspose.cells | example code to load excel file with aspose.cells workbook class | how to get first sheet name after loading workbook in aspose.cells c# | asp.net core load spreadsheet from file using aspose.cells | load xlsx file into workbook object with aspose.cells c#
+// Tags: Aspose.Cells workbook constructor file path | C# open XLSX workbook using Aspose.Cells | retrieve first worksheet name Aspose.Cells | load Excel file from disk with Aspose.Cells | Aspose.Cells open spreadsheet from local path
 
+using System;
 using Aspose.Cells;
 
-// Demonstrates loading an XLSX file (e.g., "input.xlsx") from the file system into an Aspose.Cells Workbook object for further manipulation in a C# application.
+// The example demonstrates creating a Workbook instance by passing a full file path to an .xlsx file, which loads the workbook from disk, and then prints the name of the first worksheet to the console.
 class Program
 {
     static void Main()
     {
-        // Path to the XLSX file on disk
-        string filePath = "input.xlsx";
+        // Specify the full path to the XLSX file you want to load.
+        string filePath = @"C:\Path\To\YourWorkbook.xlsx";
 
-        // Load the workbook from the specified file
+        // Load the workbook from disk using the Workbook class constructor.
         Workbook workbook = new Workbook(filePath);
 
-        // The workbook is now loaded and can be manipulated as needed
+        // At this point the workbook is loaded and ready for further processing.
+        // Example: output the name of the first worksheet.
+        Console.WriteLine("First worksheet name: " + workbook.Worksheets[0].Name);
     }
 }

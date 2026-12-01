@@ -1,60 +1,123 @@
-// Title: Enable automatic XML map refresh in an Excel workbook with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set XmlMap AutoRefresh to true | How to make Excel XML map refresh automatically when source XML changes using Aspose.Cells | Programmatically enable XML map auto‑refresh in a .xlsx file with Aspose.Cells .NET | Aspose.Cells XML map AutoRefresh property example in C#
-// Tags: Aspose.Cells XmlMap AutoRefresh C# | automatic XML map refresh Excel .NET | set XmlMap AutoRefresh programmatically | Excel workbook XML map refresh on file change | reflection access XmlMapCollection Aspose.Cells
+// Title: C# example: Auto‑refresh an Aspose.Cells workbook XML map when the source XML file is modified
+// Common Searches: how to use FileSystemWatcher to update an Aspose.Cells XML map in C# | auto refresh XML map data in Excel with Aspose.Cells when the XML file changes | C# code to monitor external XML file and reimport into an Aspose.Cells workbook | Aspose.Cells ImportXml method refresh on file change example | recalculate formulas after XML import in an Aspose.Cells workbook | synchronize Excel workbook with external XML using Aspose.Cells and FileSystemWatcher
+// Tags: Aspose.Cells XML map refresh on file change | C# FileSystemWatcher integration with Aspose.Cells | ImportXml method auto update workbook | Excel workbook synchronization with external XML | CalculateFormula after XML import Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The code loads an existing workbook, accesses its XmlMap collection via reflection, sets the first map's AutoRefresh flag to true, and saves the file, allowing the XML map data to update automatically when the source XML file changes.
-class Program
+namespace XmlMapAutoRefreshDemo
 {
-    static void Main()
+    // The sample creates an Aspose.Cells Workbook, adds an XML map from an XSD schema, and imports XML data into the first worksheet. A FileSystemWatcher monitors the source XML file; when the file is modified, the program re‑imports the updated XML, optionally recalculates formulas, and saves the workbook, keeping the Excel file in sync with the external XML source.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        // Paths – adjust these to point to existing files on your machine
+        private const string XmlSchemaPath = "sample.xsd";   // XSD that defines the XML map
+        private const string XmlDataPath   = "data.xml";    // XML data file to be monitored
+        private const string WorkbookPath  = "WorkbookWithXmlMap.xlsx";
 
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Verify that required files exist
+            if (!File.Exists(XmlSchemaPath))
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                Console.WriteLine($"Schema file not found: {XmlSchemaPath}");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Attempt to access XML maps via reflection (available in newer Aspose.Cells versions)
-            var xmlMapsProp = typeof(Workbook).GetProperty("XmlMaps");
-            if (xmlMapsProp != null)
+            if (!File.Exists(XmlDataPath))
             {
-                var xmlMaps = xmlMapsProp.GetValue(workbook);
-                if (xmlMaps != null)
-                {
-                    // Use dynamic to interact with the XmlMapCollection without a direct compile‑time reference
-                    dynamic maps = xmlMaps;
-                    if (maps.Count > 0)
-                    {
-                        // Enable automatic refresh for the first XML map
-                        maps[0].AutoRefresh = true;
-                    }
-                }
-            }
-            else
-            {
-                Console.WriteLine("XML map feature is not available in this Aspose.Cells version.");
+                Console.WriteLine($"XML data file not found: {XmlDataPath}");
+                return;
             }
 
-            // Save the workbook with the updated setting
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            // -----------------------------------------------------------------
+            // 1. Create a workbook and add an XML map based on the XSD schema
+            // -----------------------------------------------------------------
+            Workbook workbook = new Workbook();
+
+            // Add the XML map – the Add method expects a path to an XSD or XML file
+            int mapIndex = workbook.Worksheets.XmlMaps.Add(XmlSchemaPath);
+            XmlMap xmlMap = workbook.Worksheets.XmlMaps[mapIndex];
+            Console.WriteLine($"Added XmlMap: Name = {xmlMap.Name}, Root = {xmlMap.RootElementName}");
+
+            // Import the initial XML data into the first worksheet (Sheet1) starting at A1
+            ImportXmlIntoWorkbook(workbook, XmlDataPath);
+            workbook.Save(WorkbookPath);
+            Console.WriteLine($"Workbook saved to {WorkbookPath}");
+
+            // ---------------------------------------------------------------
+            // 2. Set up a FileSystemWatcher to monitor changes to the XML file
+            // ---------------------------------------------------------------
+            string directory = Path.GetDirectoryName(Path.GetFullPath(XmlDataPath));
+            string fileName  = Path.GetFileName(XmlDataPath);
+
+            using (FileSystemWatcher watcher = new FileSystemWatcher(directory, fileName))
+            {
+                watcher.NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.Attributes;
+                watcher.Changed += (sender, e) => OnXmlFileChanged(workbook, e.FullPath);
+                watcher.EnableRaisingEvents = true;
+
+                Console.WriteLine($"Monitoring changes to '{XmlDataPath}'. Press ENTER to exit.");
+                Console.ReadLine(); // Keep the application running
+            }
+
+            // Dispose workbook resources
+            workbook.Dispose();
         }
-        catch (Exception ex)
+
+        private static void ImportXmlIntoWorkbook(Workbook workbook, string xmlPath)
         {
-            // Catch any runtime exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // Ensure the target sheet exists
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Sheet1";
+
+                // Import (or update) the XML data starting at cell A1 (row 0, column 0)
+                workbook.ImportXml(xmlPath, sheet.Name, 0, 0);
+                Console.WriteLine($"XML data imported from '{xmlPath}' at {DateTime.Now:HH:mm:ss}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error importing XML: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Event handler invoked when the monitored XML file changes.
+        /// Re-imports the XML data into the workbook and saves the workbook.
+        /// </summary>
+        private static void OnXmlFileChanged(Workbook workbook, string changedFilePath)
+        {
+            // FileSystemWatcher may raise multiple events; add a short debounce.
+            System.Threading.Thread.Sleep(200); // 200 ms pause to allow the write operation to complete
+
+            Console.WriteLine($"Detected change in XML file: {changedFilePath}");
+
+            // Re-import the updated XML data
+            ImportXmlIntoWorkbook(workbook, changedFilePath);
+
+            // Optional: recalculate formulas if the workbook contains any
+            try
+            {
+                workbook.CalculateFormula();
+            }
+            catch (Exception calcEx)
+            {
+                Console.WriteLine($"Formula calculation error: {calcEx.Message}");
+            }
+
+            // Save the workbook to persist the refreshed data
+            try
+            {
+                workbook.Save(WorkbookPath);
+                Console.WriteLine($"Workbook refreshed and saved to {WorkbookPath}");
+            }
+            catch (Exception saveEx)
+            {
+                Console.WriteLine($"Error saving workbook: {saveEx.Message}");
+            }
         }
     }
 }

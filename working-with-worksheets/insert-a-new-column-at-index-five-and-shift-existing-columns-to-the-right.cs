@@ -1,42 +1,25 @@
-// Title: Insert a column at index 5 and shift existing columns right in an Excel worksheet using Aspose.Cells for .NET
-// AI Prompts: Add a column at zero‑based position 5, shift all later columns right, and copy the style from the neighboring column using Aspose.Cells in C#. | Programmatically insert a new worksheet column at index five with style inheritance via the Aspose.Cells .NET library.
-// Common Searches: How to insert a column at index 5 in an Excel file using Aspose.Cells for .NET | Aspose.Cells C# shift columns right after inserting a new column | Copy style from adjacent column when adding a column with Aspose.Cells API
-// Tags: column insertion by index Aspose.Cells C# | shift columns right Aspose.Cells | copy adjacent column style Aspose.Cells | zero‑based column insertion .NET | add worksheet column Aspose.Cells
+// Title: How to insert a column at index 5 and shift existing columns right using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells insert column at position 5 and move other columns | Insert a new column before column F with Aspose.Cells .NET | How to add a column and shift existing columns in an Excel worksheet using Aspose.Cells | Aspose.Cells Cells.InsertColumns example for inserting a single column | Shift columns right after inserting a column in a workbook using Aspose.Cells C#
+// Tags: Aspose.Cells Cells.InsertColumns method | insert column at specific index C# | shift worksheet columns right .NET | add column before column F Excel | modify worksheet column layout Aspose.Cells
 
-using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The sample loads 'input.xlsx', inserts one column at zero‑based index 5 on the first worksheet with Cells.InsertColumns (shifting existing columns to the right), and saves the result as 'output.xlsx'.
+class Program
 {
-    // Creates a new workbook, accesses the first worksheet, inserts a column at zero‑based index 5 while copying the adjacent column's style, shifts existing columns to the right, saves the file as Result.xlsx, and prints the full output path.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
-        {
-            try
-            {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
+        // Load the existing workbook from a file
+        Workbook workbook = new Workbook("input.xlsx");
 
-                // Access the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
+        // Get the first worksheet (you can change the index as needed)
+        Worksheet worksheet = workbook.Worksheets[0];
 
-                // Insert one column at index 5 (zero‑based), shifting existing columns to the right
-                // The second parameter indicates whether to copy the style from the adjacent column
-                worksheet.Cells.InsertColumn(5, true);
+        // Insert a new column at index 5 (zero‑based, i.e., before column F)
+        // The second parameter (1) specifies that one column is inserted
+        worksheet.Cells.InsertColumns(5, 1);
 
-                // Define the output file path
-                string outputPath = "Result.xlsx";
-
-                // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {Path.GetFullPath(outputPath)}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
-        }
+        // Save the modified workbook to a new file
+        workbook.Save("output.xlsx");
     }
 }

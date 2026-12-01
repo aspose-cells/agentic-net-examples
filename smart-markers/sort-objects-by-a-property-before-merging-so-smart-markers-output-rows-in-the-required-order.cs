@@ -1,31 +1,32 @@
-// Title: Sort a List of Person objects by Age and merge into an Excel template using Aspose.Cells WorkbookDesigner (C#)
-// AI Prompts: Order a collection of C# objects by a numeric property and bind the sorted list to a WorkbookDesigner data source for smart marker processing. | Add a file‑existence check before loading the Excel template and then generate the merged workbook with Aspose.Cells. | Show the correct way to specify the data source name and object in WorkbookDesigner to produce a sorted output in the resulting Excel file.
-// Common Searches: C# Aspose.Cells sort list before WorkbookDesigner.Process | How to merge ordered collection into Excel using smart markers in .NET | Check template file existence before using Aspose.Cells WorkbookDesigner | SetDataSource order of parameters Aspose.Cells smart markers example
-// Tags: ordered data source for WorkbookDesigner | smart markers template validation Aspose.Cells | C# Aspose.Cells merge sorted list | Excel output from sorted collection using Aspose.Cells | handling FileNotFoundException with Aspose.Cells template
+// Title: How to sort a C# collection by a property and merge it into an Excel template using Aspose.Cells smart markers
+// Common Searches: C# sort list by age before using Aspose.Cells WorkbookDesigner smart markers | Aspose.Cells setdatasource with ordered DataTable for Excel smart markers | merge sorted collection into Excel template using Aspose.Cells smart markers C# | convert sorted List<Person> to DataTable for Aspose.Cells smart markers | order data for smart markers in Aspose.Cells workbook
+// Tags: Aspose.Cells WorkbookDesigner sorted data source | C# sort collection before smart markers | Excel template smart markers ordered rows | convert List to DataTable Aspose.Cells | setdatasource ordered collection Aspose.Cells
 
 using Aspose.Cells;
+using Aspose.Cells.Tables;
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.IO;
 using System.Linq;
 
-// The example loads an Excel template, verifies its presence, sorts a List<Person> by Age, assigns the ordered list to the "Persons" data source of a WorkbookDesigner, processes smart markers, and saves the merged result, with exception handling for missing files.
+// The example loads an Excel template, creates a List<Person>, orders the list by Age, converts the sorted list into a DataTable, adds it to a DataSet, sets this DataSet as the data source for WorkbookDesigner, processes the smart markers, and saves the populated workbook.
 public class Person
 {
-    public string Name { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty; // initialize to avoid nullable warning
     public int Age { get; set; }
 }
 
-class Program
+public class Program
 {
-    static void Main()
+    public static void Main()
     {
         try
         {
             const string templatePath = "Template.xlsx";
             const string resultPath = "Result.xlsx";
 
-            // Verify that the template file exists to avoid FileNotFoundException
+            // Verify that the template file exists to prevent FileNotFoundException
             if (!File.Exists(templatePath))
             {
                 Console.WriteLine($"Template file not found: {templatePath}");
@@ -35,29 +36,42 @@ class Program
             // Load the template workbook that contains smart markers
             var workbook = new Workbook(templatePath);
 
-            // Sample data collection
-            var persons = new List<Person>
+            // Create a collection of objects
+            var people = new List<Person>
             {
                 new Person { Name = "Alice",   Age = 30 },
                 new Person { Name = "Bob",     Age = 25 },
                 new Person { Name = "Charlie", Age = 35 }
             };
 
-            // Sort the collection by Age before merging
-            var sortedPersons = persons.OrderBy(p => p.Age).ToList();
+            // Sort the collection by the required property (Age) before merging
+            var sortedPeople = people.OrderBy(p => p.Age).ToList();
 
-            // Use WorkbookDesigner (smart marker processor) to merge data
+            // Convert the collection to a DataTable (required by SetDataSource in this API version)
+            var dataTable = new DataTable("People");
+            dataTable.Columns.Add("Name", typeof(string));
+            dataTable.Columns.Add("Age", typeof(int));
+
+            foreach (var person in sortedPeople)
+            {
+                dataTable.Rows.Add(person.Name, person.Age);
+            }
+
+            var dataSet = new DataSet();
+            dataSet.Tables.Add(dataTable);
+
+            // Process smart markers using WorkbookDesigner
             var designer = new WorkbookDesigner(workbook);
-            // Correct argument order: first the data source name, then the data object
-            designer.SetDataSource("Persons", sortedPersons);
+            designer.SetDataSource(dataSet);
             designer.Process();
 
-            // Save the merged workbook
+            // Save the resulting workbook
             workbook.Save(resultPath);
-            Console.WriteLine($"Result saved to {resultPath}");
+            Console.WriteLine($"Workbook saved successfully to {resultPath}");
         }
         catch (Exception ex)
         {
+            // Log or display the exception details for debugging
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

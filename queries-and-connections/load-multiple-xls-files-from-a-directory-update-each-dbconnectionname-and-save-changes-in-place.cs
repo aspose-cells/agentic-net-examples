@@ -1,58 +1,92 @@
-// Title: Update DBConnection.Name for each .xls workbook in a folder using Aspose.Cells for .NET
-// Common Searches: C# how to rename data connections in multiple .xls files with Aspose.Cells | batch update Excel 97‑2003 workbook data connection names using Aspose.Cells .NET | iterate workbook.DataConnections and save changes in place in C# | process all .xls files in a directory to set DBConnection.Name with Aspose.Cells | Aspose.Cells example for updating DBConnection.Name across many workbooks
-// Tags: update DBConnection.Name Aspose.Cells | batch process .xls workbooks C# | iterate workbook.DataConnections Aspose | in‑place save Excel97To2003 Aspose.Cells | rename data connections by file name C#
+// Title: Batch rename DBConnection.Name in all XLS workbooks within a folder using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells batch rename DBConnection objects in multiple XLS files | How to change external data connection names for Excel 97-2003 workbooks with Aspose.Cells | Save modified XLS workbook in place after updating DBConnection using Aspose.Cells .NET | Iterate workbook.DataConnections collection to update DBConnection.Name in C#
+// Tags: bulk update DBConnection names with Aspose.Cells | modify external data connections in XLS using Aspose.Cells | overwrite original XLS file with Aspose.Cells | loop through workbook.DataConnections in C# | handle multiple Excel 97-2003 files Aspose.Cells | programmatic DBConnection.Name assignment
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.ExternalConnections;
 
-// The sample scans a given folder for *.xls files, loads each workbook with Aspose.Cells, loops through its DataConnections, sets each connection's Name to the workbook's file name (without extension), and saves the workbook back to the original file using the Excel97To2003 format, with error handling for missing files and exceptions.
-class UpdateDbConnectionNames
+// The example scans a directory for *.xls files, loads each workbook with Aspose.Cells, walks through its DataConnections collection, assigns a new Name to any DBConnection based on the file name, and overwrites the original XLS file using XlsSaveOptions while reporting progress and handling errors.
+class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Directory containing the XLS files
-        string folderPath = @"C:\Path\To\XlsFiles";
+        // Determine the directory containing the XLS files.
+        // If a path is supplied as a command‑line argument use it, otherwise use the current directory.
+        string directoryPath = args.Length > 0 ? args[0] : Directory.GetCurrentDirectory();
 
-        // Validate the directory exists
-        if (!Directory.Exists(folderPath))
+        if (!Directory.Exists(directoryPath))
         {
-            Console.WriteLine($"Folder not found: {folderPath}");
+            Console.WriteLine($"Error: The directory \"{directoryPath}\" does not exist.");
             return;
         }
 
-        // Get all .xls files in the directory
-        string[] xlsFiles = Directory.GetFiles(folderPath, "*.xls", SearchOption.TopDirectoryOnly);
+        // Get all *.xls files (Excel 97‑2003 format) in the directory (non‑recursive).
+        string[] xlsFiles = Directory.GetFiles(directoryPath, "*.xls", SearchOption.TopDirectoryOnly);
+
+        if (xlsFiles.Length == 0)
+        {
+            Console.WriteLine($"No XLS files found in \"{directoryPath}\".");
+            return;
+        }
+
+        Console.WriteLine($"Found {xlsFiles.Length} XLS file(s) in \"{directoryPath}\".");
+
+        // Prepare save options for XLS format.
+        XlsSaveOptions saveOptions = new XlsSaveOptions();
 
         foreach (string filePath in xlsFiles)
         {
-            // Ensure the file exists before attempting to load
-            if (!File.Exists(filePath))
-            {
-                Console.WriteLine($"File not found: {filePath}");
-                continue;
-            }
-
             try
             {
-                // Load the workbook from the file
+                Console.WriteLine($"\nProcessing file: {Path.GetFileName(filePath)}");
+
+                // Load the workbook.
                 Workbook workbook = new Workbook(filePath);
 
-                // Iterate through all data connections in the workbook (if any)
-                foreach (var connection in workbook.DataConnections)
+                // Access the collection of external data connections.
+                ExternalConnectionCollection connections = workbook.DataConnections;
+
+                bool anyDbConnectionUpdated = false;
+
+                // Iterate over all connections.
+                for (int i = 0; i < connections.Count; i++)
                 {
-                    // Set the connection name to the file name without extension
-                    connection.Name = Path.GetFileNameWithoutExtension(filePath);
+                    ExternalConnection conn = connections[i];
+
+                    // We are interested only in DBConnection objects.
+                    if (conn is DBConnection dbConn)
+                    {
+                        // Build a new name – you can adjust the naming scheme as required.
+                        string newName = $"{Path.GetFileNameWithoutExtension(filePath)}_Conn";
+
+                        // Update the Name property.
+                        // ExternalConnection (base class) exposes a Name property.
+                        dbConn.Name = newName;
+
+                        Console.WriteLine($"  Updated DBConnection at index {i} to Name = \"{newName}\"");
+                        anyDbConnectionUpdated = true;
+                    }
                 }
 
-                // Save the workbook back to the same file (in‑place update)
-                workbook.Save(filePath, SaveFormat.Excel97To2003);
-                Console.WriteLine($"Updated connections in: {filePath}");
+                if (anyDbConnectionUpdated)
+                {
+                    // Save the workbook back to the same file (in‑place update).
+                    workbook.Save(filePath, saveOptions);
+                    Console.WriteLine("  Changes saved successfully.");
+                }
+                else
+                {
+                    Console.WriteLine("  No DBConnection objects found – file left unchanged.");
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                Console.WriteLine($"  Error processing \"{Path.GetFileName(filePath)}\": {ex.Message}");
             }
         }
+
+        Console.WriteLine("\nProcessing completed.");
     }
 }

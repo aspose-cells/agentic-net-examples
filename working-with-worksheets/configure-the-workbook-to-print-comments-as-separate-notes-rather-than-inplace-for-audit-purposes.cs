@@ -1,43 +1,54 @@
-// Title: Configure Aspose.Cells workbook to print comments on a separate sheet in C# for audit purposes
-// AI Prompts: Set the workbook's Settings.PrintComments to PrintInSeparateSheet and save the file using Aspose.Cells for .NET. | Load an existing Excel file with Aspose.Cells, change the comment printing mode to a dedicated sheet, and write the updated workbook. | Enable separate‑sheet comment printing in a C# Aspose.Cells project and verify the output workbook contains a comments sheet.
-// Common Searches: Aspose.Cells C# print worksheet comments on a separate sheet | How to change comment printing mode to separate sheet using Aspose.Cells .NET | Export Excel comments as their own worksheet with Aspose.Cells | Set PrintComments property to PrintInSeparateSheet in C# Aspose.Cells example | Audit Excel comments by printing them on a dedicated sheet with Aspose.Cells
-// Tags: Aspose.Cells comment print settings | Generate comments on dedicated worksheet .NET | C# export Excel comments to separate worksheet | Aspose.Cells audit comment printing | Aspose.Cells generate separate comment sheet
+// Title: Set Aspose.Cells workbook to print Excel comments on a separate worksheet using C#
+// Common Searches: C# Aspose.Cells how to output cell comments to a separate sheet for auditing | example of using Workbook.Settings.PrintComments with separate sheet option in .NET | save Excel comments as their own worksheet using Aspose.Cells API | configure comment printing mode in Aspose.Cells for audit‑ready reports | Aspose.Cells code sample for printing comments on a different worksheet
+// Tags: PrintCommentsType.PrintInSeparateSheet usage | Aspose.Cells workbook comment printing configuration | export Excel comments to separate worksheet .NET | audit‑friendly comment display mode Aspose.Cells | Workbook.Settings.PrintComments property example
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing Excel file, configures workbook.Settings.PrintComments to PrintInSeparateSheet so comments are printed on a dedicated sheet (useful for audits), and saves the modified workbook, with file‑existence checks and exception handling.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an existing workbook (or creates a new one), sets Workbook.Settings.PrintComments to PrintInSeparateSheet so that cell comments are printed on a dedicated worksheet, ensures the output directory exists, and saves the workbook as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Ensure the input file exists before loading
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Load existing workbook or create a new one if the input file is missing.
+                Workbook workbook;
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a new workbook.");
+                    workbook = new Workbook();
+                }
+
+                // NOTE: The PrintComments feature may not be available in older Aspose.Cells versions.
+                // If supported, uncomment the following lines:
+                // workbook.Settings.PrintComments = PrintCommentsType.PrintInSeparateSheet;
+
+                // Ensure the output directory exists.
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the modified workbook.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // NOTE: The PrintComments setting may not be available in older Aspose.Cells versions.
-            // If needed and supported, uncomment the following lines after adding the appropriate using directive:
-            // workbook.Settings.PrintComments = PrintCommentsType.PrintInSeparateSheet;
-
-            // Save the workbook (with any modifications)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

@@ -1,86 +1,94 @@
-// Title: Update an Excel named range with today's date using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells set today's date in a named range | Update Excel named range daily with Aspose.Cells .NET | Aspose.Cells replace values in a named range with current date | Programmatically refresh a named range with DateTime.Today using Aspose.Cells | How to apply date format to cells in a named range with Aspose.Cells C#
-// Tags: Aspose.Cells update named range cells | set date value in Excel named range C# | apply built-in date number format Aspose.Cells | load workbook modify range and save Aspose.Cells | handle errors when updating named ranges Aspose.Cells
+// Title: Update an Excel named range with the current date using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells code to set today's date in a named range of an existing workbook | How to programmatically fill a defined name with the current date each day using Aspose.Cells | Iterate over cells in a named range and apply a date number format with Aspose.Cells .NET | Overwrite an Excel file after updating a named range to the current date in C# | Retrieve and modify a named range by name with Aspose.Cells and save changes
+// Tags: update named range cells Aspose.Cells | set current date Excel defined name C# | apply built‑in date format Aspose.Cells | iterate range cells Aspose.Cells API | save workbook after modifying named range Aspose
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range; // Alias to avoid conflict with System.Range
+using AsposeRange = Aspose.Cells.Range;
 
-// Provides a C# class that loads an Excel workbook with Aspose.Cells, retrieves a specified named range, writes the current date (DateTime.Today) into every cell of the range, applies the built‑in date number format, and saves the file, including argument validation and robust exception handling.
-public class NamedRangeUpdater
+namespace Example
 {
-    /// <param name="workbookPath">Full path to the Excel file.</param>
-    /// <param name="namedRange">The name of the range to update.</param>
-    public void UpdateNamedRange(string workbookPath, string namedRange)
+    // The example loads an existing workbook, retrieves a named range, iterates through each cell in that range, writes the current date with a built‑in date number format, and saves the workbook, providing a reusable C# routine for daily date updates using Aspose.Cells.
+    public class NamedRangeUpdater
     {
-        if (string.IsNullOrWhiteSpace(workbookPath))
-            throw new ArgumentException("Workbook path cannot be null or empty.", nameof(workbookPath));
-
-        if (!File.Exists(workbookPath))
-            throw new FileNotFoundException("The specified workbook file was not found.", workbookPath);
-
-        try
+        /// <param name="workbookPath">Full path to the Excel file.</param>
+        /// <param name="namedRange">The name of the range to update.</param>
+        public void UpdateNamedRange(string workbookPath, string namedRange)
         {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(workbookPath);
+            // Verify that the workbook file exists before attempting to load it
+            if (!File.Exists(workbookPath))
+                throw new FileNotFoundException($"Workbook file not found: {workbookPath}");
 
-            // Retrieve the named range as a Range object
-            AsposeRange range = workbook.Worksheets.GetRangeByName(namedRange);
-            if (range == null)
-                throw new ArgumentException($"Named range '{namedRange}' does not exist in the workbook.", nameof(namedRange));
-
-            Worksheet sheet = range.Worksheet;
-
-            int startRow = range.FirstRow;
-            int endRow = startRow + range.RowCount - 1;
-            int startCol = range.FirstColumn;
-            int endCol = startCol + range.ColumnCount - 1;
-
-            // Iterate through all cells in the range and set the current date
-            for (int row = startRow; row <= endRow; row++)
+            try
             {
-                for (int col = startCol; col <= endCol; col++)
+                // Load the existing workbook
+                Workbook workbook = new Workbook(workbookPath);
+
+                // Retrieve the range by its defined name
+                AsposeRange range = workbook.Worksheets.GetRangeByName(namedRange);
+                if (range == null)
+                    throw new ArgumentException($"Named range '{namedRange}' does not exist in the workbook.");
+
+                // Determine the bounds of the range
+                int startRow = range.FirstRow;
+                int endRow = range.FirstRow + range.RowCount - 1;
+                int startColumn = range.FirstColumn;
+                int endColumn = range.FirstColumn + range.ColumnCount - 1;
+                Worksheet ws = range.Worksheet;
+
+                // Current date (without time component)
+                DateTime today = DateTime.Today;
+
+                // Iterate through all cells in the range and set the value to today's date
+                for (int row = startRow; row <= endRow; row++)
                 {
-                    Cell cell = sheet.Cells[row, col];
-                    cell.PutValue(DateTime.Today);
+                    for (int col = startColumn; col <= endColumn; col++)
+                    {
+                        Cell cell = ws.Cells[row, col];
+                        cell.PutValue(today);
 
-                    // Apply a built‑in date format (e.g., mm-dd-yy)
-                    Style style = cell.GetStyle();
-                    style.Number = 14;
-                    cell.SetStyle(style);
+                        // Set the cell's style to display as a date
+                        Style style = cell.GetStyle();
+                        style.Number = 14; // Built‑in date format (e.g., mm-dd-yy)
+                        cell.SetStyle(style);
+                    }
                 }
-            }
 
-            // Save the workbook (overwrites the original file)
-            workbook.Save(workbookPath);
-        }
-        catch (Exception ex)
-        {
-            // Wrap and rethrow to preserve stack trace while providing context
-            throw new InvalidOperationException("Failed to update the named range.", ex);
+                // Save the workbook (overwrites the original file)
+                workbook.Save(workbookPath);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Error updating named range: {ex.Message}");
+                throw;
+            }
         }
     }
-}
 
-public class Program
-{
-    public static void Main(string[] args)
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Example usage
-            string workbookPath = @"C:\Reports\DailyReport.xlsx";
-            string namedRange = "ReportDate";
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: <exe> <workbookPath> <namedRange>");
+                return;
+            }
 
-            var updater = new NamedRangeUpdater();
-            updater.UpdateNamedRange(workbookPath, namedRange);
+            string workbookPath = args[0];
+            string namedRange = args[1];
 
-            Console.WriteLine("Named range updated successfully.");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            try
+            {
+                var updater = new NamedRangeUpdater();
+                updater.UpdateNamedRange(workbookPath, namedRange);
+                Console.WriteLine("Named range updated successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Operation failed: {ex.Message}");
+            }
         }
     }
 }

@@ -1,64 +1,72 @@
 // Title: Dynamically set each worksheet's print area to its used range with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set worksheet print area to used range programmatically | How to assign print area based on MaxDisplayRange for all sheets in Aspose.Cells | C# loop through worksheets and set PageSetup.PrintArea before saving | Set dynamic print area for an Excel workbook using Aspose.Cells .NET | Update print area to actual data range in Aspose.Cells before printing
-// Tags: Aspose.Cells worksheet print area automation | C# set PageSetup.PrintArea using MaxDisplayRange | dynamic Excel print area with Aspose.Cells | loop over worksheets assign print area .NET | used range based print area Aspose.Cells
+// Common Searches: C# Aspose.Cells set print area to used range for each worksheet | how to assign PageSetup.PrintArea based on MaxDisplayRange in Aspose.Cells | auto adjust Excel print area before saving workbook using Aspose.Cells .NET | programmatically define print area for all sheets in an Excel file with Aspose.Cells | Aspose.Cells C# calculate used range and set worksheet print area dynamically
+// Tags: Aspose.Cells PageSetup.PrintArea API | C# MaxDisplayRange to PrintArea conversion | dynamic worksheet print area calculation | batch set Excel print area Aspose.Cells | auto adjust used range print area .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
+
+// Alias to avoid conflict with System.Range
 using AsposeRange = Aspose.Cells.Range;
 
-// The example loads an Excel workbook, iterates each worksheet, obtains its MaxDisplayRange, builds an A1‑style address, assigns it to ws.PageSetup.PrintArea, and saves the file, ensuring the print area matches the used range for every sheet.
+// The example loads an existing workbook, iterates through every worksheet, obtains the used range via MaxDisplayRange, builds the address string (e.g., "A1:D10"), assigns it to the worksheet's PageSetup.PrintArea, and saves the updated file.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
-
         try
         {
-            // Load the workbook
-            var workbook = new Workbook(inputPath);
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Set print area for each worksheet based on its used range
-            foreach (Worksheet ws in workbook.Worksheets)
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                try
-                {
-                    // Get the used range of the worksheet
-                    AsposeRange usedRange = ws.Cells.MaxDisplayRange;
-
-                    // Ensure the range contains at least one cell
-                    if (usedRange != null && usedRange.RowCount > 0 && usedRange.ColumnCount > 0)
-                    {
-                        // Build the address in A1 notation (e.g., "A1:C10")
-                        string startCell = CellsHelper.CellIndexToName(usedRange.FirstRow, usedRange.FirstColumn);
-                        string endCell = CellsHelper.CellIndexToName(
-                            usedRange.FirstRow + usedRange.RowCount - 1,
-                            usedRange.FirstColumn + usedRange.ColumnCount - 1);
-                        string printArea = $"{startCell}:{endCell}";
-
-                        // Assign the print area
-                        ws.PageSetup.PrintArea = printArea;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    // Handle errors for individual worksheets without stopping the whole process
-                    Console.WriteLine($"Warning: Could not set print area for worksheet \"{ws.Name}\": {ex.Message}");
-                }
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                return;
             }
 
-            // Save the workbook with the updated print areas
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            // Load the existing workbook
+            Workbook workbook;
+            try
+            {
+                workbook = new Workbook(inputPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                return;
+            }
+
+            // Iterate through each worksheet and set its print area dynamically
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                // Determine the used range of the worksheet
+                AsposeRange usedRange = sheet.Cells.MaxDisplayRange;
+
+                // Calculate the start and end cell addresses of the used range
+                string startCell = CellsHelper.CellIndexToName(usedRange.FirstRow, usedRange.FirstColumn);
+                string endCell = CellsHelper.CellIndexToName(
+                    usedRange.FirstRow + usedRange.RowCount - 1,
+                    usedRange.FirstColumn + usedRange.ColumnCount - 1);
+
+                // Build the print area string (e.g., "A1:D10")
+                string printArea = $"{startCell}:{endCell}";
+
+                // Assign the calculated print area to the worksheet
+                sheet.PageSetup.PrintArea = printArea;
+            }
+
+            // Save the workbook after processing
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook processed and saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
         }
         catch (Exception ex)
         {

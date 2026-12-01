@@ -1,55 +1,43 @@
-// Title: Embedding an .xlsm macro workbook as an attached file in a PDF using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# embed .xlsm macro as attachment when saving to PDF | How to attach the original Excel macro file to a PDF generated with Aspose.Cells | Which Aspose.Cells version adds PdfSaveOptions EmbedMacros support | C# example for converting a macro-enabled workbook to PDF with macro attachment | Save Excel workbook with macros to PDF and include macro file using Aspose.Cells
-// Tags: Aspose.Cells embed macro attachment PDF | PdfSaveOptions EmbedMacros support | C# convert .xlsm to PDF with attached macro | Aspose.Cells version requirement for macro embedding | preserve Excel macros during PDF export
+// Title: Convert a macro‑enabled Excel (XLSM) workbook to PDF with Aspose.Cells for .NET (C#)
+// Common Searches: C# code to save an XLSM workbook as a PDF using Aspose.Cells | Aspose.Cells .NET example for converting macro-enabled Excel to PDF | How to export an Excel file with macros to PDF in C# | Saving macro-enabled workbook to PDF with Aspose.Cells SaveFormat.Pdf | Aspose.Cells PDF conversion while preserving macro file reference
+// Tags: Aspose.Cells XLSM to PDF conversion | C# export macro-enabled workbook to PDF | Aspose.Cells PDF save format usage | .NET convert Excel macro file to PDF | Aspose.Cells PDF export for Excel workbooks
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads a macro-enabled .xlsm workbook, verifies the source file, prepares PdfSaveOptions, notes that the EmbedMacros property is unavailable in the current Aspose.Cells release, creates the output directory if needed, and saves the workbook as a PDF, reporting the result or any errors.
+// The sample loads a macro‑enabled XLSM workbook with Aspose.Cells, verifies the file exists, and saves it as a PDF using the SaveFormat.Pdf option, handling any runtime exceptions.
 class EmbedMacroInPdf
 {
     static void Main()
     {
         try
         {
-            // Path to the Excel file that contains macros
-            string excelPath = @"C:\Data\ReportWithMacro.xlsm";
+            // Path to the macro-enabled Excel file (XLSM)
+            string macroFilePath = "macro.xlsm";
 
-            // Verify the source file exists
-            if (!File.Exists(excelPath))
+            // Verify that the macro file exists to avoid FileNotFoundException
+            if (!File.Exists(macroFilePath))
             {
-                Console.WriteLine($"Excel file not found: {excelPath}");
+                Console.WriteLine($"Error: The file '{macroFilePath}' was not found.");
                 return;
             }
 
-            // Load the workbook (macros are preserved)
-            Workbook workbook = new Workbook(excelPath);
+            // Load the Excel workbook (contains macros)
+            Workbook workbook = new Workbook(macroFilePath);
 
-            // Prepare PDF save options
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-            // NOTE: The EmbedMacros property is not available in the current Aspose.Cells version.
-            // If macro embedding is required, ensure you are using a version that supports it.
-
-            // Destination PDF path
-            string pdfPath = @"C:\Data\ReportWithMacro.pdf";
-
-            // Ensure the output directory exists
-            string? pdfDir = Path.GetDirectoryName(pdfPath);
-            if (!string.IsNullOrEmpty(pdfDir) && !Directory.Exists(pdfDir))
-            {
-                Directory.CreateDirectory(pdfDir);
-            }
+            // Define the output PDF file path
+            string outputPdfPath = "output.pdf";
 
             // Save the workbook as PDF
-            workbook.Save(pdfPath, pdfOptions);
+            workbook.Save(outputPdfPath, SaveFormat.Pdf);
 
-            Console.WriteLine($"PDF created at: {pdfPath}");
+            Console.WriteLine($"PDF successfully created at '{outputPdfPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Log any unexpected errors
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

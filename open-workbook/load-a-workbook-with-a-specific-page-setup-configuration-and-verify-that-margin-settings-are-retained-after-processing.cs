@@ -1,65 +1,87 @@
-// Title: Load an Excel workbook, set custom page margins, save it, and confirm margin values are preserved with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells set worksheet page margins and verify after saving | How to check if Excel margin settings are retained after reloading with Aspose.Cells | Aspose.Cells .NET example for modifying and persisting page setup margins | Validate custom left, right, top, bottom margins in a saved Excel file using Aspose.Cells | Load, edit, and re‑load Excel workbook margins programmatically in C#
-// Tags: Aspose.Cells worksheet page margins | C# set custom page margins Excel | validate margin retention after save | load and modify Excel page setup Aspose | reloaded workbook margin verification
+// Title: C# – Load an Excel workbook with Aspose.Cells and verify that page setup margin settings are retained
+// Common Searches: how to read and compare Excel page setup margins with Aspose.Cells in C# | verify that top, bottom, left, right margins are unchanged after loading a workbook using Aspose.Cells .NET | C# example for checking worksheet margin values from an existing .xlsx file with Aspose.Cells | ensure margin settings are retained when saving an Excel file with Aspose.Cells | Aspose.Cells page setup margin validation code snippet for .NET
+// Tags: Aspose.Cells page setup margin extraction | C# verify Excel worksheet margins | read margin properties from .xlsx using Aspose.Cells | validate retained page margins Aspose.Cells | Excel margin verification .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// This C# example uses Aspose.Cells to ensure an Excel file exists, loads the workbook, sets left, right, top, and bottom margins via the worksheet's PageSetup, saves the file, reloads it, and compares the reloaded margin values to the originals, outputting whether the custom margin settings were retained.
+// The sample creates or loads an Excel workbook, accesses the first worksheet's PageSetup, reads the top, bottom, left, and right margin values, compares them against expected inches, throws an exception if any margin differs, and finally saves the workbook. It demonstrates how to ensure margin settings are preserved when opening and saving files with Aspose.Cells for .NET, with comprehensive exception handling.
 class Program
 {
     static void Main()
     {
-        // Paths for input and output workbooks
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
-
         try
         {
-            // Ensure the input workbook exists; create a blank one if it does not
-            if (!File.Exists(inputPath))
+            // Path to the source workbook that should have page setup margins configured
+            string sourcePath = "InputWorkbook.xlsx";
+
+            // Ensure the source file exists; if not, create a workbook with known margin settings
+            if (!File.Exists(sourcePath))
             {
-                Workbook newWb = new Workbook();
-                newWb.Worksheets[0].Name = "Sheet1";
-                newWb.Save(inputPath);
+                var tempWb = new Workbook();
+                var tempSheet = tempWb.Worksheets[0];
+                var tempSetup = tempSheet.PageSetup;
+                tempSetup.TopMargin = 0.75;
+                tempSetup.BottomMargin = 0.75;
+                tempSetup.LeftMargin = 0.7;
+                tempSetup.RightMargin = 0.7;
+                tempWb.Save(sourcePath);
+                Console.WriteLine($"Created placeholder workbook '{sourcePath}' with predefined margins.");
             }
 
             // Load the workbook
-            Workbook wb = new Workbook(inputPath);
+            Workbook workbook = new Workbook(sourcePath);
 
-            // Access the first worksheet's page setup
-            PageSetup pageSetup = wb.Worksheets[0].PageSetup;
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Set custom margin values (in inches)
-            pageSetup.LeftMargin = 0.5;
-            pageSetup.RightMargin = 0.5;
-            pageSetup.TopMargin = 0.75;
-            pageSetup.BottomMargin = 0.75;
+            // Retrieve the page setup object
+            PageSetup pageSetup = sheet.PageSetup;
 
-            // Save the workbook after setting margins
-            wb.Save(outputPath);
+            // Expected margin values (in inches) – match the values set above
+            double expectedTopMargin = 0.75;
+            double expectedBottomMargin = 0.75;
+            double expectedLeftMargin = 0.7;
+            double expectedRightMargin = 0.7;
 
-            // Reload the saved workbook to verify margins are retained
-            Workbook wbReloaded = new Workbook(outputPath);
-            PageSetup reloadedSetup = wbReloaded.Worksheets[0].PageSetup;
-
-            // Verify each margin
+            // Verify that the margins are retained after loading
             bool marginsMatch =
-                Math.Abs(reloadedSetup.LeftMargin - 0.5) < 0.0001 &&
-                Math.Abs(reloadedSetup.RightMargin - 0.5) < 0.0001 &&
-                Math.Abs(reloadedSetup.TopMargin - 0.75) < 0.0001 &&
-                Math.Abs(reloadedSetup.BottomMargin - 0.75) < 0.0001;
+                Math.Abs(pageSetup.TopMargin - expectedTopMargin) < 0.001 &&
+                Math.Abs(pageSetup.BottomMargin - expectedBottomMargin) < 0.001 &&
+                Math.Abs(pageSetup.LeftMargin - expectedLeftMargin) < 0.001 &&
+                Math.Abs(pageSetup.RightMargin - expectedRightMargin) < 0.001;
 
-            // Output verification result
-            Console.WriteLine(marginsMatch
-                ? "Margin settings are retained after processing."
-                : "Margin settings were not retained.");
+            if (!marginsMatch)
+            {
+                Console.WriteLine("Margin verification failed.");
+                Console.WriteLine($"Top: {pageSetup.TopMargin}, Expected: {expectedTopMargin}");
+                Console.WriteLine($"Bottom: {pageSetup.BottomMargin}, Expected: {expectedBottomMargin}");
+                Console.WriteLine($"Left: {pageSetup.LeftMargin}, Expected: {expectedLeftMargin}");
+                Console.WriteLine($"Right: {pageSetup.RightMargin}, Expected: {expectedRightMargin}");
+                throw new InvalidOperationException("Page setup margins are not as expected.");
+            }
+            else
+            {
+                Console.WriteLine("All margin settings are correctly retained.");
+            }
+
+            // Optionally, save the workbook after verification (e.g., to a new file)
+            string outputPath = "VerifiedWorkbook.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+        }
+        catch (FileNotFoundException fnfEx)
+        {
+            Console.WriteLine($"File not found: {fnfEx.FileName}");
+        }
+        catch (InvalidOperationException invEx)
+        {
+            Console.WriteLine($"Invalid operation: {invEx.Message}");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
         }
     }
 }

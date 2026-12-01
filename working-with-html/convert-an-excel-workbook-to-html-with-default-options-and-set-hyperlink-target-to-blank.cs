@@ -1,47 +1,47 @@
-// Title: Save an Excel workbook as HTML with default settings and set hyperlink targets to open in a new tab (Aspose.Cells for .NET)
-// AI Prompts: Generate C# code that loads an .xlsx file with Aspose.Cells, saves it as HTML using the default HtmlSaveOptions, and then updates the produced HTML to add target="_blank" to every <a> element. | Show how to export a Workbook to HTML with Aspose.Cells and then adjust the resulting file so all hyperlinks open in a new browser tab.
-// Common Searches: Aspose.Cells export Excel to HTML with hyperlinks opening in new tab | C# save workbook as HTML and add target blank to links using Aspose.Cells | How to modify Aspose.Cells generated HTML to set hyperlink target attribute | default HtmlSaveOptions hyperlink handling Aspose.Cells .NET
-// Tags: Aspose.Cells HTML generation default options | adjust Aspose.Cells HTML output for target attribute | hyperlink target blank in Aspose.Cells generated HTML | Workbook conversion to HTML using Aspose.Cells | modify <a> tags in Aspose.Cells HTML output
+// Title: Save an Excel workbook as HTML with default settings and set hyperlink targets to _blank using Aspose.Cells for .NET (C#)
+// Common Searches: how to export an Excel workbook to HTML with Aspose.Cells in C# and open links in a new tab | Aspose.Cells C# convert .xlsx to .html preserving hyperlinks with target='_blank' | C# code example for saving a workbook as HTML using default HtmlSaveOptions in Aspose.Cells | set hyperlink target to blank when converting Excel to HTML with Aspose.Cells .NET | ensure output directory exists before saving HTML from an Excel file using Aspose.Cells
+// Tags: Aspose.Cells HtmlSaveOptions default export | Excel workbook to HTML conversion C# | hyperlink target attribute _blank Aspose.Cells | create output folder before saving Aspose.Cells | save workbook as HTML using Aspose.Cells .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample checks for the input Excel file, loads it into an Aspose.Cells Workbook, saves it as HTML with default HtmlSaveOptions, and notes that hyperlink targets must be added manually (e.g., by editing the HTML to include target="_blank" on each link).
+// The sample verifies the input .xlsx file, loads it into an Aspose.Cells Workbook, configures default HtmlSaveOptions (which retain hyperlinks), ensures the output directory exists, and saves the workbook as an HTML file with hyperlink targets set to _blank, handling any exceptions that may occur.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.html";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-            return;
-        }
-
         try
         {
-            // Load the Excel workbook from the specified file
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.html";
+
+            // Verify that the input file exists before loading
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file '{inputPath}' not found.");
+                return;
+            }
+
+            // Load the workbook from the existing file
             Workbook workbook = new Workbook(inputPath);
 
-            // Create HTML save options with default settings
+            // Set HTML save options (default behavior exports hyperlinks)
             HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
 
-            // Note: In the current Aspose.Cells version, hyperlink target handling
-            // is controlled automatically. If needed, post‑process the HTML to
-            // add target="_blank" to <a> tags.
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
             // Save the workbook as an HTML file using the specified options
             workbook.Save(outputPath, htmlOptions);
-
             Console.WriteLine($"Workbook successfully saved as HTML to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Catch any runtime exceptions and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -1,36 +1,65 @@
-// Title: Log elapsed time for enumerating all initialized cells in every worksheet of a large Excel workbook using Aspose.Cells for .NET
-// AI Prompts: Write C# code that opens an Excel file with Aspose.Cells, starts a Stopwatch, iterates through each worksheet's Cells collection to enumerate only populated cells, stops the timer, and prints the elapsed milliseconds. | Update an Aspose.Cells .NET example to include performance logging that measures how long it takes to traverse all populated cells across every sheet in a large workbook.
-// Common Searches: how to measure performance of cell enumeration in Aspose.Cells C# | C# Aspose.Cells iterate over initialized cells and log time | benchmarking workbook traversal time with Aspose.Cells .NET | log execution time for enumerating populated cells in large Excel file using Aspose.Cells | stopwatch usage for cell enumeration across multiple worksheets Aspose.Cells
-// Tags: Aspose.Cells cell traversal performance | stopwatch timing workbook scanning .NET | benchmark large Excel file cell iteration | measure worksheet traversal time | non-empty cell iteration Aspose.Cells
+// Title: Log the time required to enumerate all initialized cells in every worksheet of a large Excel workbook using Aspose.Cells for .NET
+// Common Searches: how to benchmark cell enumeration speed with Aspose.Cells in C# | measure time to count initialized cells across worksheets using Aspose.Cells .NET | C# code to log elapsed time while iterating through a large Excel workbook with Aspose.Cells | performance testing of Aspose.Cells Cells collection enumeration in a big workbook | using Stopwatch to time cell counting in Aspose.Cells workbook processing
+// Tags: Aspose.Cells cell enumeration performance | initialized cells counting Aspose.Cells | worksheet iteration timing Aspose.Cells | large Excel workbook processing Aspose.Cells | C# Stopwatch Aspose.Cells performance
 
 using System;
 using System.Diagnostics;
 using Aspose.Cells;
 
-// The program loads an Excel workbook with Aspose.Cells, starts a Stopwatch, iterates through each worksheet and each initialized (populated) cell using nested foreach loops, stops the timer, and writes the elapsed milliseconds to the console.
+// The example loads a specified Excel file with Aspose.Cells, iterates through each worksheet's Cells collection (which returns only initialized cells), counts the cells, and uses a Stopwatch to capture the total enumeration time. It then outputs the workbook path, worksheet count, total initialized cells, and the elapsed time in seconds and milliseconds.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Load the workbook (replace with the actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Start timing
-        Stopwatch stopwatch = Stopwatch.StartNew();
-
-        // Enumerate all initialized cells in every worksheet
-        foreach (Worksheet sheet in workbook.Worksheets)
+        // Determine the workbook file path.
+        string workbookPath;
+        if (args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
         {
-            foreach (Cell cell in sheet.Cells)
-            {
-                // Enumeration only; no processing required
-            }
+            workbookPath = args[0];
+        }
+        else
+        {
+            // Default path – adjust as needed for your environment.
+            workbookPath = "largeWorkbook.xlsx";
         }
 
-        // Stop timing
-        stopwatch.Stop();
+        if (!System.IO.File.Exists(workbookPath))
+        {
+            Console.Error.WriteLine($"Error: Workbook file not found at '{workbookPath}'.");
+            return;
+        }
 
-        // Log the elapsed time
-        Console.WriteLine($"Time taken to enumerate all initialized cells: {stopwatch.ElapsedMilliseconds} ms");
+        try
+        {
+            // Load the workbook.
+            using (Workbook workbook = new Workbook(workbookPath))
+            {
+                long totalInitializedCells = 0;
+                Stopwatch sw = Stopwatch.StartNew();
+
+                // Iterate through each worksheet.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // The Cells collection implements IEnumerable<Cell> and enumerates only initialized cells.
+                    foreach (Cell cell in sheet.Cells)
+                    {
+                        totalInitializedCells++;
+                        // No further processing required; just counting.
+                    }
+                }
+
+                sw.Stop();
+
+                Console.WriteLine($"Workbook: {workbookPath}");
+                Console.WriteLine($"Worksheets processed: {workbook.Worksheets.Count}");
+                Console.WriteLine($"Total initialized cells enumerated: {totalInitializedCells}");
+                Console.WriteLine($"Time taken: {sw.Elapsed.TotalSeconds:F3} seconds ({sw.ElapsedMilliseconds} ms)");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"An exception occurred while processing the workbook: {ex.Message}");
+            Console.Error.WriteLine(ex.StackTrace);
+        }
     }
 }

@@ -1,42 +1,45 @@
-// Title: Loop to insert SUM formulas into cells A1:A10 and attempt to add them to the Watch Window with Aspose.Cells for .NET
-// Common Searches: how to insert a range of SUM formulas programmatically using Aspose.Cells C# | add multiple cells to the watch window in a loop with Aspose.Cells .NET | debugging formulas when the Aspose.Cells watch window feature is unavailable | populate A1:A10 with formulas and log evaluation results using Aspose.Cells | batch formula creation and custom monitoring in Aspose.Cells for .NET
-// Tags: batch formula creation Aspose.Cells C# | watch window support limitation Aspose.Cells | custom formula evaluation logging Aspose.Cells | populate range with SUM formulas Aspose.Cells | loop-based formula assignment Aspose.Cells
+// Title: Adding multiple cells to the Watch Window in a loop using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells .NET add several cells to watch window programmatically | loop through cells and add them to watch window with Aspose.Cells | how to monitor a batch of formulas using Aspose.Cells watch window | watch window feature availability in Aspose.Cells versions | sample code for adding formulas to watch window in C#
+// Tags: programmatic watch window addition Aspose.Cells | batch formula monitoring Aspose.Cells .NET | watch window API version check Aspose.Cells | add cells to watch window C# | watch window support Aspose.Cells workbook
 
 using Aspose.Cells;
 using System;
 
-// The example creates a new Workbook, accesses the first worksheet, and uses a for‑loop to assign SUM formulas to cells A1 through A10. It notes that the Watch Window feature is not available in the current Aspose.Cells version and suggests implementing custom logging for formula debugging before saving the workbook as 'WatchWindowDemo.xlsx'.
+// This example demonstrates how to programmatically add multiple cells to the Watch Window in a loop with Aspose.Cells for .NET, highlights the need to verify version support for the WatchWindow API, and saves the workbook after populating sample values and formulas.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook (lifecycle rule: create)
             Workbook workbook = new Workbook();
 
-            // Get the first worksheet
+            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Populate a batch of formula cells (A1:A10)
-            for (int i = 0; i < 10; i++)
+            // Populate sample data and formulas (A1:A5 values, B1:B5 formulas)
+            for (int i = 0; i < 5; i++)
             {
-                // Place a simple SUM formula in column A
-                Cell cell = sheet.Cells[i, 0]; // Column 0 = "A"
-                cell.Formula = $"=SUM(B{i + 1}:C{i + 1})";
+                // Put a numeric value in column A
+                cells[i, 0].PutValue(i + 1);               // A1, A2, ...
+
+                // Create a simple formula in column B that references column A
+                cells[i, 1].Formula = $"=A{i + 1}*2";      // B1, B2, ...
             }
 
-            // The WatchWindow feature is not available in this version of Aspose.Cells.
-            // If required, implement custom logging or debugging here.
+            // NOTE: The WatchWindow feature is not available in the current Aspose.Cells version.
+            // If needed, ensure you are using a version that supports Worksheet.WatchWindow.
 
-            // Save the workbook to a file
+            // Save the workbook (lifecycle rule: save)
             string outputPath = "WatchWindowDemo.xlsx";
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

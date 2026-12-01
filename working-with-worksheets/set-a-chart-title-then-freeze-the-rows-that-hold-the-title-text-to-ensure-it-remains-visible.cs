@@ -1,64 +1,82 @@
-// Title: Create a column chart with a cell‑derived title and freeze the title row using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that inserts a column chart, reads the title text from cell A1, assigns it to the chart, makes the title visible, and freezes row 1 with Aspose.Cells. | Generate a .NET snippet that binds a worksheet cell value to a chart title, defines the series range, applies FreezePanes to keep the header row static, and saves the workbook. | Provide an Aspose.Cells example that updates an existing workbook to use a cell value as the chart title and locks the first row in place while scrolling.
-// Common Searches: aspocells set chart title from a worksheet cell c# | how to freeze the header row in an Excel file using Aspose.Cells .NET | c# create column chart with dynamic title from cell using Aspose.Cells | aspocells freeze panes first row while scrolling chart
-// Tags: use cell value as chart title Aspose.Cells C# | freeze panes on first row Aspose.Cells | create column chart Aspose.Cells .NET | bind worksheet cell to chart title Aspose.Cells | Aspose.Cells freeze row example
+// Title: How to add a column chart with a formatted title and freeze the title rows in an Excel file using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set chart title font color and freeze top rows | Freeze panes above chart title in Excel using Aspose.Cells .NET | Create column chart with title and keep title visible while scrolling Aspose.Cells | C# Aspose.Cells example for adding chart title and freezing rows | How to use FreezePanes method to lock chart title rows in Aspose.Cells
+// Tags: add column chart with data series Aspose.Cells | format chart title font Aspose.Cells | apply freeze panes to top rows Aspose.Cells | freeze rows using cell reference A2 Aspose.Cells | export workbook to xlsx format Aspose.Cells
 
+using System;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
-using System.IO;
 
-// The sample creates a new workbook, writes "Sales Report" to cell A1, adds a column chart, sets the chart title to the cell's text, defines series and category data, freezes the first row so the title stays visible while scrolling, and saves the file as ChartWithTitleAndFrozenRow.xlsx.
-class Program
+namespace AsposeCellsChartTitleFreeze
 {
-    static void Main()
+    // The C# sample creates a new workbook, fills it with sample data, adds a column chart, formats a visible centered title with Calibri 14 dark‑blue font, freezes the rows above cell A2 so the title stays in view while scrolling, and saves the file as an XLSX workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Put title text in cell A1
-            sheet.Cells["A1"].PutValue("Sales Report");
+                // -------------------------------------------------
+                // 1. Populate sample data for the chart
+                // -------------------------------------------------
+                Cells cells = sheet.Cells;
+                cells["A1"].PutValue("Category");
+                cells["B1"].PutValue("Value");
+                cells["A2"].PutValue("Alpha");
+                cells["B2"].PutValue(120);
+                cells["A3"].PutValue("Beta");
+                cells["B3"].PutValue(150);
+                cells["A4"].PutValue("Gamma");
+                cells["B4"].PutValue(180);
 
-            // Add a column chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-            Chart chart = sheet.Charts[chartIndex];
+                // -------------------------------------------------
+                // 2. Add a chart to the worksheet
+                // -------------------------------------------------
+                // Parameters: chart type, upper-left row, upper-left column, lower-right row, lower-right column
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 8);
+                Chart chart = sheet.Charts[chartIndex];
 
-            // Set the chart title using the text from cell A1
-            chart.Title.Text = sheet.Cells["A1"].StringValue;
-            chart.Title.IsVisible = true;
+                // Set the data source for the chart
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries.CategoryData = "A2:A4";
 
-            // Sample data for the chart
-            sheet.Cells["B2"].PutValue("Q1");
-            sheet.Cells["C2"].PutValue(120);
-            sheet.Cells["B3"].PutValue("Q2");
-            sheet.Cells["C3"].PutValue(150);
-            sheet.Cells["B4"].PutValue("Q3");
-            sheet.Cells["C4"].PutValue(130);
-            sheet.Cells["B5"].PutValue("Q4");
-            sheet.Cells["C5"].PutValue(170);
+                // -------------------------------------------------
+                // 3. Set the chart title
+                // -------------------------------------------------
+                chart.Title.Text = "Quarterly Sales Overview";
+                chart.Title.IsVisible = true;
+                chart.Title.Font.Name = "Calibri";
+                chart.Title.Font.Size = 14;
+                chart.Title.Font.Color = Color.DarkBlue;
+                chart.Title.TextHorizontalAlignment = TextAlignmentType.Center;
 
-            // Define the series and category data ranges
-            chart.NSeries.Add("C2:C5", true);
-            chart.NSeries.CategoryData = "B2:B5";
+                // -------------------------------------------------
+                // 4. Freeze the rows that contain the title text
+                // -------------------------------------------------
+                // Freeze the top row (row index 0) so the title stays visible while scrolling.
+                // Using the overload that accepts a cell name: freeze panes above cell A2.
+                sheet.FreezePanes("A2", 1, 0);
 
-            // Freeze the first row (where the title resides) so it stays visible while scrolling
-            sheet.FreezePanes(1, 0, 1, 0); // Freeze rows above row 2 (i.e., row 1)
-
-            // Determine output file path
-            string outputPath = "ChartWithTitleAndFrozenRow.xlsx";
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // -------------------------------------------------
+                // 5. Save the workbook
+                // -------------------------------------------------
+                string outputPath = "ChartTitleFreezeDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                // Output any errors that occur during processing
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,59 +1,65 @@
-// Title: How to set a red high‑point marker for a sparkline placed in cell H3 using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code with Aspose.Cells that creates a sparkline in H3, enables the ShowHigh option, and colors the high‑point marker red. | Generate a complete Aspose.Cells example that builds a sparkline from A3:G3, inserts it into H3, and customizes the high‑point marker to appear in red.
-// Common Searches: asp.net aspose.cells set sparkline high point color red | c# aspose.cells enable ShowHigh for sparkline in specific cell | how to change the high‑point marker color of a sparkline using Aspose.Cells .NET | example adding sparkline to H3 and customizing markers with Aspose.Cells
-// Tags: Aspose.Cells sparkline high point styling | C# Aspose.Cells sparkline marker color | Aspose.Cells add sparkline to H3 | Aspose.Cells ShowHigh property usage | Aspose.Cells sparkline customization example
+// Title: How to set red high‑point markers for a line sparkline placed in cell H3 using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set high point marker color for a sparkline in a specific cell | change sparkline high point marker to red with Aspose.Cells .NET | add line sparkline to H3 and highlight highest value with red marker using Aspose.Cells | C# Aspose.Cells sparkline group show high point and apply custom color | customize sparkline high point color in an Excel workbook via Aspose.Cells API
+// Tags: Aspose.Cells sparkline high point color | line sparkline marker customization .NET | set sparkline high point color C# | add sparkline to cell H3 Aspose.Cells | Excel sparkline high point red Aspose
 
 using System;
 using System.Drawing;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Charts;
 
-namespace AsposeCellsExample
+// The example creates a workbook, writes values to A3:D3, inserts a line sparkline into cell H3, enables the high‑point marker, sets its color to red using a CellsColor object, and saves the file as SparklineHighPointRed.xlsx.
+class Program
 {
-    // The sample loads or creates an Excel workbook, notes that Sparkline APIs are not available in the current Aspose.Cells version, and includes a placeholder where code to add a sparkline to H3, enable the ShowHigh flag, and set the high‑point marker color to red would be inserted before saving the workbook.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        // Create a new workbook
+        Workbook workbook = new Workbook();
+
+        // Access the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
+
+        // Populate some sample data in row 3 (A3:D3)
+        sheet.Cells["A3"].PutValue(5);
+        sheet.Cells["B3"].PutValue(12);
+        sheet.Cells["C3"].PutValue(8);
+        sheet.Cells["D3"].PutValue(15);
+
+        // Define the cell area where the sparkline will be placed (H3)
+        CellArea sparklineArea = new CellArea
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            StartRow = 2,   // Row index is zero‑based (2 => row 3)
+            EndRow = 2,
+            StartColumn = 7, // Column H is index 7
+            EndColumn = 7
+        };
 
-            try
-            {
-                // Ensure the input file exists; create a simple workbook if it does not.
-                if (!File.Exists(inputPath))
-                {
-                    var tempWb = new Workbook();
-                    var tempWs = tempWb.Worksheets[0];
+        // Add a line sparkline group that uses the data range A3:D3
+        int groupIndex = sheet.SparklineGroups.Add(
+            SparklineType.Line,          // Sparkline type
+            "A3:D3",                     // Data range
+            false,                       // Plot right‑to‑left
+            sparklineArea);              // Destination cell area
 
-                    // Populate sample data for the sparkline (A3:G3).
-                    for (int col = 0; col < 7; col++)
-                    {
-                        tempWs.Cells[2, col].PutValue(col + 1);
-                    }
+        // Retrieve the created sparkline group
+        SparklineGroup group = sheet.SparklineGroups[groupIndex];
 
-                    // NOTE: Sparkline APIs are unavailable in the current Aspose.Cells version.
-                    // The workbook is saved without sparkline configuration.
-                    tempWb.Save(inputPath);
-                }
+        // Enable high‑point markers
+        group.ShowHighPoint = true;
 
-                // Load the existing workbook.
-                var workbook = new Workbook(inputPath);
-                var worksheet = workbook.Worksheets[0];
+        // Set the high‑point marker color to red
+        CellsColor redColor = workbook.CreateCellsColor();
+        redColor.Color = Color.Red;
+        group.HighPointColor = redColor;
 
-                // The following Sparkline manipulation code is omitted because the
-                // required Sparkline classes are not present in the referenced library.
-                // If Sparkline support becomes available, you can re‑introduce the logic
-                // to locate the SparklineGroup and set ShowHigh / HighPointColor.
+        // (Optional) Show low point as well for contrast
+        // group.ShowLowPoint = true;
+        // group.LowPointColor = workbook.CreateCellsColor();
+        // group.LowPointColor.Color = Color.Blue;
 
-                // Save the (potentially modified) workbook.
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("An error occurred: " + ex.Message);
-            }
-        }
+        // Save the workbook
+        string outputPath = "SparklineHighPointRed.xlsx";
+        workbook.Save(outputPath, SaveFormat.Xlsx);
+
+        Console.WriteLine($"Workbook saved to {outputPath}");
     }
 }

@@ -1,38 +1,34 @@
-// Title: How to batch set the workbook language to British English (en‑GB) for all Excel files in a folder using Aspose.Cells for .NET
-// Common Searches: C# batch update Excel workbook language to en-GB with Aspose.Cells | Set CultureInfo for multiple .xlsx files using Aspose.Cells .NET | Iterate through a directory and change workbook Settings.CultureInfo to British English | Preserve original Excel format while updating document language in C# | Automate language property change for .xls, .xlsx, .xlsm files using Aspose.Cells
-// Tags: batch workbook culture update Aspose.Cells | set workbook language en-GB C# | iterate Excel directory Aspose.Cells | preserve original file format Aspose.Cells | apply Settings.CultureInfo to multiple workbooks
+// Title: Batch set workbook language to British English (en‑GB) for all .xlsx files in a folder with Aspose.Cells for .NET
+// Common Searches: C# code to change the language of multiple Excel workbooks to en‑GB using Aspose.Cells | How to apply CultureInfo en‑GB to every .xlsx file in a directory with Aspose.Cells | Bulk update Excel file language property in a folder using Aspose.Cells .NET API | Automate setting workbook Settings.CultureInfo for all workbooks in a folder C# | Aspose.Cells example for processing all Excel files in a folder and setting UK English
+// Tags: batch set workbook culture Aspose.Cells | update Excel language property en-GB C# | process multiple .xlsx files Aspose.Cells | overwrite workbook after changing CultureInfo | Aspose.Cells bulk document properties editing
 
 using System;
 using System.IO;
 using System.Globalization;
 using Aspose.Cells;
 
-// The example scans a specified folder, loads each .xls, .xlsx, or .xlsm workbook with Aspose.Cells, sets its Settings.CultureInfo to British English (en-GB), selects the appropriate SaveFormat based on the original extension, saves the workbook back preserving its original format, and logs progress while handling any errors.
+// The sample scans a specified directory for .xlsx files, loads each workbook with Aspose.Cells, assigns the British English culture (en‑GB) via Settings.CultureInfo, saves the workbook back to its original location, and logs successes or errors while handling missing folders or files.
 class Program
 {
     static void Main(string[] args)
     {
-        // Determine the folder containing the workbooks.
-        string folderPath = args.Length > 0 ? args[0] : @"C:\Workbooks";
+        // Specify the folder containing the workbooks.
+        // You can change this path as needed.
+        string folderPath = @"C:\Workbooks";
 
+        // Verify that the folder exists to avoid FileNotFoundException.
         if (!Directory.Exists(folderPath))
         {
             Console.WriteLine($"Folder not found: {folderPath}");
             return;
         }
 
-        // Retrieve all files in the folder (filter later for supported extensions).
-        string[] allFiles = Directory.GetFiles(folderPath, "*.*", SearchOption.TopDirectoryOnly);
+        // Get all Excel files in the folder (you can add other extensions if required).
+        string[] excelFiles = Directory.GetFiles(folderPath, "*.xlsx", SearchOption.TopDirectoryOnly);
 
-        foreach (string filePath in allFiles)
+        foreach (string filePath in excelFiles)
         {
-            string extension = Path.GetExtension(filePath).ToLowerInvariant();
-
-            // Process only supported Excel formats.
-            if (extension != ".xlsx" && extension != ".xls" && extension != ".xlsm")
-                continue;
-
-            // Ensure the file exists before attempting to load.
+            // Ensure the file still exists before attempting to load.
             if (!File.Exists(filePath))
             {
                 Console.WriteLine($"File not found (skipped): {filePath}");
@@ -44,29 +40,20 @@ class Program
                 // Load the workbook.
                 Workbook workbook = new Workbook(filePath);
 
-                // Set the workbook culture to British English.
+                // Set the workbook language to British English using CultureInfo.
                 workbook.Settings.CultureInfo = new CultureInfo("en-GB");
 
-                // Determine the appropriate save format based on the original extension.
-                SaveFormat format = extension switch
-                {
-                    ".xlsx" => SaveFormat.Xlsx,
-                    ".xlsm" => SaveFormat.Xlsm,
-                    ".xls" => SaveFormat.Excel97To2003,
-                    _ => SaveFormat.Xlsx
-                };
-
-                // Save the workbook back to the same file, preserving its format.
-                workbook.Save(filePath, format);
-                Console.WriteLine($"Updated language for: {Path.GetFileName(filePath)}");
+                // Save the workbook, overwriting the original file.
+                workbook.Save(filePath);
+                Console.WriteLine($"Processed: {Path.GetFileName(filePath)}");
             }
             catch (Exception ex)
             {
-                // Log the error and continue processing other files.
+                // Log any errors for the current file but continue processing others.
                 Console.WriteLine($"Error processing '{filePath}': {ex.Message}");
             }
         }
 
-        Console.WriteLine("All applicable workbooks have been processed.");
+        Console.WriteLine("All workbooks have been processed.");
     }
 }

@@ -1,52 +1,28 @@
-// Title: Read and log the formula from cell E10 in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells get formula string from a specific cell | How to extract and print Excel cell formula with Aspose.Cells .NET | Logging cell formulas for audit using Aspose.Cells in C# | Retrieve formula of E10 using Aspose.Cells API | Read Excel formula from cell E10 without opening Excel
-// Tags: Aspose.Cells read formula property C# | read Excel formula via Aspose.Cells API | log worksheet formula for compliance | retrieve formula from designated cell Aspose.Cells | output cell formula to console C#
+// Title: Extract the formula from cell E10 and write it to the console using Aspose.Cells for .NET
+// Common Searches: C# code to read the formula of a specific Excel cell with Aspose.Cells | How to get the formula string from cell E10 using the Aspose.Cells library | Logging Excel cell formulas for audit in a .NET application | Aspose.Cells retrieve cell formula and output to console example | Extracting an Excel formula from a workbook with Aspose.Cells in C#
+// Tags: extract cell formula Aspose.Cells C# | read formula property Aspose.Cells | log Excel formula to console .NET | address based cell access Aspose.Cells | audit worksheet formulas programmatically
 
 using Aspose.Cells;
 using System;
-using System.IO;
 
-// The example verifies the input.xlsx file, loads it with Aspose.Cells, accesses the first worksheet, reads the Formula property of cell E10, and writes the formula text to the console while handling CellsException and generic errors.
+// The example loads an Excel workbook with Aspose.Cells, accesses the first worksheet, retrieves the formula from cell E10 via the Cell.Formula property, and writes the formula text to the console for auditing purposes.
 class Program
 {
     static void Main()
     {
-        const string filePath = "input.xlsx";
+        // Load the workbook (replace with the actual file path)
+        Workbook workbook = new Workbook("input.xlsx");
 
-        try
-        {
-            // Verify that the input file exists before attempting to load it
-            if (!File.Exists(filePath))
-            {
-                Console.WriteLine($"File not found: {filePath}");
-                return;
-            }
+        // Access the desired worksheet (here we use the first worksheet)
+        Worksheet worksheet = workbook.Worksheets[0];
 
-            // Load the workbook (no password). If the file is password‑protected,
-            // a CellsException will be thrown and handled below.
-            var workbook = new Workbook(filePath);
+        // Retrieve the cell at E10
+        Cell cell = worksheet.Cells["E10"];
 
-            // Access the first worksheet
-            var worksheet = workbook.Worksheets[0];
+        // Get the formula string from the cell
+        string formula = cell.Formula;
 
-            // Retrieve cell E10
-            var cell = worksheet.Cells["E10"];
-
-            // Get the formula string from the cell
-            string formula = cell.Formula;
-
-            // Log the formula for audit purposes
-            Console.WriteLine($"Formula in E10: {formula}");
-        }
-        catch (CellsException ex)
-        {
-            // Handle password‑protected or other Cells-specific errors
-            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any other unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+        // Log the formula for audit purposes
+        Console.WriteLine($"Formula in E10: {formula}");
     }
 }

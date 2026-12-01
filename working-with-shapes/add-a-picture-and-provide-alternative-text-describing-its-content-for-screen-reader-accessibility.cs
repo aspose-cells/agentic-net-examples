@@ -1,60 +1,75 @@
-// Title: Insert a JPEG picture into cell A1 of an Excel workbook and assign alternative text for screen‑reader accessibility with Aspose.Cells for .NET
-// AI Prompts: Insert an image from a local file into cell A1 of a new workbook and assign a descriptive AlternativeText property using Aspose.Cells in C#. | Update the code to place a picture in a custom cell range and assign its alternative text from a variable or resource file.
-// Common Searches: Aspose.Cells C# how to embed a picture in an Excel sheet and add alt description for screen readers | provide accessibility text for image inserted with Aspose.Cells .NET | add image to specific cell range in Excel using Aspose.Cells and ensure alt text is set | save Excel file with embedded JPEG and accessibility metadata using Aspose.Cells for .NET | check image file existence before adding picture with Aspose.Cells C#
-// Tags: insert picture into worksheet Aspose.Cells C# | assign alt description to Excel image Aspose.Cells | embed JPEG in Excel workbook Aspose.Cells | accessibility for Excel pictures Aspose.Cells | save workbook with images Aspose.Cells .NET
+// Title: Insert a picture with alternative text into an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: how to embed an image with alt text in an Excel file using Aspose.Cells C# | Aspose.Cells C# add picture to specific cells and set accessibility description | set alternative text for a picture shape in an Aspose.Cells workbook | insert picture from file stream into worksheet and define alt text with Aspose.Cells | adjust picture dimensions and provide screen reader description in Excel using Aspose.Cells .NET
+// Tags: add picture to worksheet Aspose.Cells C# | set picture alternative text Aspose.Cells | embed image from file stream Aspose.Cells | define picture size Excel .NET | accessibility alt text for Excel images Aspose.Cells | place picture across cell range Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// Shows how to create a new workbook, embed a JPEG picture into cell A1, set a meaningful AlternativeText for screen‑reader accessibility, and save the file as an .xlsx using Aspose.Cells for .NET.
+// The example creates a new workbook, loads an image file via FileStream, inserts it as a picture spanning cells B2‑E6, assigns alternative (alt) text for screen‑reader accessibility, optionally sets width and height, and saves the file as PictureWithAltText.xlsx.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // ------------------------------------------------------------
+        // 1. Determine the image file to embed.
+        // ------------------------------------------------------------
+        // If a command‑line argument is supplied, use it; otherwise fall back
+        // to a file named "sample.jpg" in the current directory.
+        string imagePath = args.Length > 0 ? args[0] : "sample.jpg";
+
+        if (!File.Exists(imagePath))
+        {
+            Console.Error.WriteLine($"Error: Image file not found – \"{imagePath}\"");
+            return;
+        }
+
+        // ------------------------------------------------------------
+        // 2. Create a new workbook and obtain the first worksheet.
+        // ------------------------------------------------------------
+        Workbook workbook = new Workbook();
+        Worksheet worksheet = workbook.Worksheets[0];
+
+        // ------------------------------------------------------------
+        // 3. Add the picture to the worksheet.
+        // ------------------------------------------------------------
+        // Position: start at cell B2 (row index 1, column index 1) and span
+        // 5 rows × 5 columns. Adjust these indices as needed.
+        int topRow = 1;          // B2 row (zero‑based)
+        int leftColumn = 1;      // B2 column (zero‑based)
+        int bottomRow = topRow + 4;
+        int rightColumn = leftColumn + 4;
+
+        Picture picture;
+        using (FileStream fs = new FileStream(imagePath, FileMode.Open, FileAccess.Read))
+        {
+            picture = worksheet.Shapes.AddPicture(topRow, leftColumn, bottomRow, rightColumn, fs);
+        }
+
+        // ------------------------------------------------------------
+        // 4. Provide alternative (screen‑reader) text.
+        // ------------------------------------------------------------
+        // This text describes the visual content of the picture for users
+        // relying on assistive technologies.
+        picture.AlternativeText = "Company logo: a blue circle with white text reading \"Acme Corp\"";
+
+        // Optional: fine‑tune the displayed size (pixels).
+        picture.Width = 200;
+        picture.Height = 100;
+
+        // ------------------------------------------------------------
+        // 5. Save the workbook.
+        // ------------------------------------------------------------
+        string outputFile = "PictureWithAltText.xlsx";
         try
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Path to the image file
-            string imagePath = @"C:\Images\sample.jpg";
-
-            // Verify the image file exists to avoid FileNotFoundException
-            if (!File.Exists(imagePath))
-            {
-                Console.WriteLine($"Image file not found: {imagePath}");
-                return;
-            }
-
-            // Add a picture to cell A1 (row 0, column 0)
-            int pictureIndex = sheet.Pictures.Add(0, 0, imagePath);
-
-            // Retrieve the picture object
-            Picture picture = sheet.Pictures[pictureIndex];
-
-            // Provide alternative text for screen reader accessibility
-            picture.AlternativeText = "A sample photograph showing a sunrise over mountains.";
-
-            // Ensure the output directory exists
-            string outputPath = "OutputWithPicture.xlsx";
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            workbook.Save(outputFile);
+            Console.WriteLine($"Workbook successfully saved to \"{outputFile}\"");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error saving workbook: {ex.Message}");
         }
     }
 }

@@ -1,57 +1,82 @@
-// Title: Write a C# unit test with Aspose.Cells that confirms adding a sparkline increases the worksheet's SparklineGroup count by one
-// AI Prompts: Generate an MSTest method that creates a Workbook, adds a line sparkline to a data range, captures the SparklineGroup count before and after, and asserts the count grew from 0 to 1. | Produce NUnit test code that inserts a column sparkline using Aspose.Cells, records the SparklineGroup collection size, adds the sparkline, and verifies the collection size incremented by exactly one.
-// Common Searches: aspocells c# unit test sparkline count verification | how to assert sparklinegroup size after adding sparkline in .NET | mstest example for sparkline insertion with Aspose.Cells | nunit test sparkline collection increment Aspose.Cells
-// Tags: aspocells sparklinegroup count verification | c# unit test aspocells sparkline | mstest aspocells sparkline insertion | nunit aspocells sparkline validation | aspocells add sparkline assert collection size
+// Title: C# unit test using Aspose.Cells to verify sparkline group count increases by one
+// Common Searches: how to write a C# unit test for Aspose.Cells sparkline addition | Aspose.Cells verify sparkline collection size after adding a sparkline in C# | example of testing sparkline count increment with Aspose.Cells workbook
+// Tags: Aspose.Cells sparkline collection count verification | C# Aspose.Cells add sparkline unit test | Aspose.Cells line sparkline group example | Aspose.Cells workbook sparkline unit testing | Aspose.Cells sparkline group manipulation API
 
 using System;
 using Aspose.Cells;
+using Aspose.Cells.Charts;
 
-namespace AsposeCellsTests
+namespace SparklineUnitTest
 {
-    // The example shows how to write a C# unit test that creates a new Workbook, fills cells A1:A5 with numeric values, adds a sparkline to that range, and asserts that the worksheet's SparklineGroup collection size increases by exactly one.
-    public class Program
+    // The example creates a new Workbook, adds a line‑type sparkline group covering A1:D1, records the initial Sparklines.Count, adds a second sparkline at F1, and asserts that the group's Sparklines.Count has increased by exactly one, throwing an InvalidOperationException if the count is incorrect.
+    class Program
     {
-        public static void Main()
+        static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
-
-                // Get the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Populate data for the source range
-                sheet.Cells["A1"].PutValue(10);
-                sheet.Cells["A2"].PutValue(20);
-                sheet.Cells["A3"].PutValue(30);
-                sheet.Cells["A4"].PutValue(40);
-                sheet.Cells["A5"].PutValue(50);
-
-                // Verify that the data was written correctly by counting non‑empty cells in column A
-                int nonEmptyCount = 0;
-                for (int row = 0; row < 5; row++)
-                {
-                    if (sheet.Cells[row, 0].Value != null)
-                    {
-                        nonEmptyCount++;
-                    }
-                }
-
-                // Expected count is 5
-                if (nonEmptyCount == 5)
-                {
-                    Console.WriteLine("Test passed: All data cells are populated.");
-                }
-                else
-                {
-                    Console.WriteLine($"Test failed: Expected 5 populated cells, but found {nonEmptyCount}.");
-                }
+                SparklineTests.TestAddSparklineIncreasesCountByOne();
+                Console.WriteLine("Test passed: Adding a sparkline increased the count by exactly one.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Test failed: {ex.Message}");
+                Environment.Exit(1);
             }
+        }
+    }
+
+    public static class SparklineTests
+    {
+        public static void TestAddSparklineIncreasesCountByOne()
+        {
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Populate sample data for the sparkline (A1:D1)
+            worksheet.Cells["A1"].PutValue(5);
+            worksheet.Cells["B1"].PutValue(2);
+            worksheet.Cells["C1"].PutValue(1);
+            worksheet.Cells["D1"].PutValue(3);
+
+            // Define the destination cell area where the sparkline will be placed (E1)
+            CellArea destinationArea = new CellArea
+            {
+                StartRow = 0,
+                EndRow = 0,
+                StartColumn = 4, // Column E (0‑based index)
+                EndColumn = 4
+            };
+
+            // Add a sparkline group of type Line
+            int groupIndex = worksheet.SparklineGroups.Add(
+                SparklineType.Line,          // Sparkline type
+                "A1:D1",                     // Data range for the group (relative to the worksheet)
+                false,                       // Show data in hidden rows/columns
+                destinationArea);            // Destination area for the sparklines
+
+            SparklineGroup group = worksheet.SparklineGroups[groupIndex];
+
+            // Record the initial count of sparklines in the group (should be 1 because the destination area creates one sparkline)
+            int initialCount = group.Sparklines.Count;
+
+            // Add a new sparkline to a different cell (F1) to ensure the count increases
+            // The Add method returns the index of the newly added sparkline
+            group.Sparklines.Add("A1:D1", 0, 5); // Row 0, Column 5 (F1)
+
+            // Record the count after adding
+            int afterCount = group.Sparklines.Count;
+
+            // Verify that the count increased by exactly one
+            if (afterCount != initialCount + 1)
+            {
+                throw new InvalidOperationException(
+                    $"Sparkline count mismatch. Expected {initialCount + 1}, but got {afterCount}.");
+            }
+
+            // Optional: Save the workbook to visually confirm (not required for the test)
+            // workbook.Save("SparklineCountTest.xlsx", SaveFormat.Xlsx);
         }
     }
 }

@@ -1,7 +1,6 @@
-// Title: Write a C# unit test using Aspose.Cells to validate that a chart’s Title.Text and Legend.Text contain the expected Chinese strings
-// AI Prompts: Generate an MSTest method that creates a Workbook, adds a column chart, sets chart.Title.Text to "销售额统计" and chart.Legend.Text to "月份", then asserts both properties match the expected Chinese values. | Provide a NUnit test case for Aspose.Cells that verifies the Chinese title and legend of a column chart are stored and retrieved correctly.
-// Common Searches: aspocells c# unit test verify chart title Chinese characters | how to assert Chinese legend text in Aspose.Cells chart unit test | C# Aspose.Cells column chart localization test example | testing chart Title.Text with Chinese strings using Aspose.Cells | unit testing chart Chinese labels in Aspose.Cells workbook
-// Tags: Aspose.Cells chart title verification | C# unit test Aspose.Cells chart localization | column chart Chinese text assertion | Aspose.Cells Title.Text Chinese validation | Aspose.Cells Legend.Text unit test
+// Title: C# unit test for Aspose.Cells chart Chinese title and legend text verification
+// Common Searches: how to assert Chinese chart title in Aspose.Cells using C# unit test | Aspose.Cells verify chart legend name Chinese characters in C# | unit testing chart localization with Aspose.Cells C# example | C# test for chart.Title.Text Chinese string Aspose.Cells | validate series name Chinese text in Aspose.Cells chart unit test
+// Tags: Aspose.Cells chart title verification C# | Aspose.Cells legend localization unit test | C# chart property assertion Aspose.Cells | Chinese string validation Aspose.Cells chart | chart series name check Aspose.Cells
 
 using System;
 using Aspose.Cells;
@@ -9,68 +8,48 @@ using Aspose.Cells.Charts;
 
 namespace AsposeCellsTests
 {
-    // The example creates a Workbook, fills cells with Chinese category labels and numeric data, adds a column chart, sets the chart's Title.Text to "销售额统计" and Legend.Text to "月份", then retrieves these properties and asserts they equal the expected Chinese strings, returning true only when both match.
+    // The example creates a workbook, adds a column chart, sets the chart title to the Chinese string "标题", adds a series named "图例", and then uses assertions to confirm that both the Title.Text and the series Name match the expected Chinese values, outputting a success message when the test passes.
     public class ChartChineseSettingsTests
     {
         public static void Main()
         {
             try
             {
-                bool result = RunChartChineseSettingsTest();
-                Console.WriteLine(result
-                    ? "ChartChineseSettings test passed."
-                    : "ChartChineseSettings test failed.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
-            }
-        }
-
-        private static bool RunChartChineseSettingsTest()
-        {
-            try
-            {
                 // Create a new workbook
                 var workbook = new Workbook();
 
-                // Add data for the chart
+                // Get the first worksheet
                 var sheet = workbook.Worksheets[0];
-                sheet.Cells["A1"].PutValue("Category");
-                sheet.Cells["B1"].PutValue("Value");
-                sheet.Cells["A2"].PutValue("一");
-                sheet.Cells["A3"].PutValue("二");
-                sheet.Cells["A4"].PutValue("三");
-                sheet.Cells["B2"].PutValue(10);
-                sheet.Cells["B3"].PutValue(20);
-                sheet.Cells["B4"].PutValue(30);
 
-                // Add a column chart
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+                // Add a column chart to the worksheet (Add returns the chart index)
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
                 var chart = sheet.Charts[chartIndex];
 
-                // Set data source
-                chart.NSeries.Add("B2:B4", true);
-                chart.NSeries.CategoryData = "A2:A4";
+                // Expected Chinese strings for title and legend
+                const string expectedTitle = "标题";
+                const string expectedLegend = "图例";
 
-                // Apply Chinese settings using Title and Legend text properties
-                chart.Title.Text = "销售额统计";
-                chart.Legend.Text = "月份";
+                // Set the chart title to the expected Chinese text
+                chart.Title.Text = expectedTitle;
 
-                // Retrieve settings
-                string actualTitle = chart.Title.Text;
-                string actualLegend = chart.Legend.Text;
+                // Add a dummy series so that a legend entry exists
+                // The series data range can be empty; we only need the legend text
+                chart.NSeries.Add("A1:A1", true);
+                chart.NSeries[0].Name = expectedLegend;
 
-                // Verify expected values
-                bool titleMatches = actualTitle == "销售额统计";
-                bool legendMatches = actualLegend == "月份";
+                // Verify that the title returns the expected value
+                if (chart.Title.Text != expectedTitle)
+                    throw new Exception($"Title mismatch. Expected: '{expectedTitle}', Actual: '{chart.Title.Text}'");
 
-                return titleMatches && legendMatches;
+                // Verify that the legend (series name) returns the expected value
+                if (chart.NSeries[0].Name != expectedLegend)
+                    throw new Exception($"Legend mismatch. Expected: '{expectedLegend}', Actual: '{chart.NSeries[0].Name}'");
+
+                Console.WriteLine("Chart Chinese settings test passed.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Test execution error: {ex.Message}");
-                return false;
+                Console.WriteLine($"Error: {ex.Message}");
             }
         }
     }

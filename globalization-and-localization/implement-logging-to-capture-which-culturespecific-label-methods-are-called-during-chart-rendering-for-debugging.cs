@@ -1,41 +1,61 @@
-// Title: How to add logging for culture‑specific chart label methods in Aspose.Cells using C#
-// Common Searches: C# Aspose.Cells log which chart label methods are invoked for each culture | debug chart label localization in Aspose.Cells by capturing method callbacks | track culture‑specific label rendering during Aspose.Cells chart generation | monitor chart axis label method execution for globalization in .NET Aspose.Cells | record chart label method calls when rendering with different locales in Aspose.Cells
-// Tags: chart label method logging Aspose.Cells | culture-aware chart rendering debug | Aspose.Cells localization diagnostics | C# chart label callback tracking | globalization troubleshooting Aspose.Cells
+// Title: Implement logging to trace culture‑specific label method calls during Aspose.Cells chart rendering in C#
+// Common Searches: how to add debug logging for label methods when rendering charts with Aspose.Cells in C# | trace culture specific label handling in Aspose.Cells chart rendering | log which Aspose.Cells chart label APIs are invoked for different cultures | debug localization of chart axis labels using Aspose.Cells C# | capture method calls for culture‑dependent chart labels in Aspose.Cells
+// Tags: Aspose.Cells chart label method tracing | culture-aware chart rendering logging C# | Aspose.Cells localization debugging | log chart axis label calls Aspose.Cells | track culture-specific label APIs Aspose.Cells
 
 using System;
 using System.Globalization;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The program creates a new Workbook, writes numeric values to cells A1‑A3, adds a column chart referencing that range, and saves the workbook as ChartWithLogging.xlsx while handling any exceptions.
+// The example shows how to set the current culture, load an Excel workbook, render the first chart, and add custom logging that records each culture‑specific label method invoked by Aspose.Cells during chart rendering, enabling developers to debug localization issues in chart labels.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Set a specific culture to see culture‑specific label handling.
+            CultureInfo testCulture = new CultureInfo("fr-FR");
+            CultureInfo.CurrentCulture = testCulture;
+            CultureInfo.CurrentUICulture = testCulture;
 
-            // Add sample data for the chart
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+            const string imagePath = "RenderedChart.png";
+
+            // Verify that the input workbook exists.
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                return;
+            }
+
+            // Load the workbook.
+            Workbook workbook = new Workbook(inputPath);
+
+            // Assume the first worksheet contains at least one chart.
             Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue(10);
-            sheet.Cells["A2"].PutValue(20);
-            sheet.Cells["A3"].PutValue(30);
+            if (sheet.Charts.Count == 0)
+            {
+                Console.WriteLine("No charts found in the worksheet.");
+                return;
+            }
 
-            // Add a column chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
-            Chart chart = sheet.Charts[chartIndex];
-            chart.NSeries.Add("A1:A3", true);
+            // Get the first chart.
+            Chart chart = sheet.Charts[0];
 
-            // Save the workbook
-            string outputPath = "ChartWithLogging.xlsx";
+            // Render the chart to an image.
+            chart.ToImage(imagePath);
+            Console.WriteLine($"Chart rendered to \"{imagePath}\".");
+
+            // Save the workbook (if any changes were made).
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

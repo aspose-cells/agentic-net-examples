@@ -1,80 +1,61 @@
-// Title: Fix corrupted named ranges after worksheet renaming using Aspose.Cells for .NET
-// Common Searches: C# code to update Excel named ranges when a sheet is renamed with Aspose.Cells | how to programmatically repair broken defined names after worksheet rename in .NET | detect missing worksheet references in named ranges using Aspose.Cells | replace old sheet name in named range RefersTo formula with new name in C# | Aspose.Cells example for correcting named range references after sheet rename
-// Tags: named range reference correction Aspose.Cells | worksheet rename mapping Aspose.Cells | validate defined name existence .NET | RefersTo property update C# | Excel named range repair Aspose.Cells
+// Title: Detect and repair corrupted named ranges caused by worksheet renaming with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells code to delete named ranges that reference missing worksheets | how to fix broken named range RefersTo after renaming a sheet in Excel using Aspose.Cells | Aspose.Cells .NET example for validating and cleaning up corrupted named ranges | remove invalid named ranges from an Excel workbook with Aspose.Cells C# | detect missing sheet references in named ranges using the Aspose.Cells API
+// Tags: Aspose.Cells named range corruption detection | C# remove invalid named ranges | validate RefersTo sheet references Aspose.Cells | Excel worksheet rename handling named ranges | NameCollection cleanup Aspose.Cells | repair broken named range references C#
 
-using Aspose.Cells;
 using System;
-using System.Collections.Generic;
-using System.IO;
+using Aspose.Cells;
 
-// The sample loads an Excel workbook, iterates through all defined names, parses each RefersTo formula to extract the worksheet name, checks whether the sheet still exists, and if not uses a provided old‑to‑new sheet name map to rebuild the reference. Updated named ranges are saved to a new file, restoring correct links after worksheet renaming.
-class NamedRangeFixer
+// The sample loads an Excel workbook, iterates through its NameCollection, parses each named range's RefersTo formula to extract the sheet name, checks if that sheet exists, and removes the named range when the referenced sheet is missing, then saves the corrected workbook.
+class NamedRangeRepair
 {
     static void Main()
     {
-        // Define input and output file paths.
-        string inputFilePath = "{InputFilePath}";
-        string outputFilePath = "{OutputFilePath}";
+        // Load the workbook (replace with actual file path)
+        Workbook workbook = new Workbook("input.xlsx");
 
-        // Verify that the input file exists to avoid FileNotFoundException.
-        if (!File.Exists(inputFilePath))
+        // Get the collection of named ranges in the workbook
+        NameCollection names = workbook.Worksheets.Names;
+
+        // Iterate over a copy of the names list because we may modify the collection
+        for (int i = names.Count - 1; i >= 0; i--)
         {
-            Console.WriteLine($"Input file not found: {inputFilePath}");
-            return;
-        }
+            Name name = names[i];
+            string refersTo = name.RefersTo; // e.g. =Sheet1!$A$1:$B$2
 
-        try
-        {
-            // Load the workbook.
-            Workbook workbook = new Workbook(inputFilePath);
+            // Skip if the reference is empty or does not contain a sheet delimiter
+            if (string.IsNullOrEmpty(refersTo) || !refersTo.Contains("!"))
+                continue;
 
-            // Mapping of old worksheet names to their new names.
-            // Populate this dictionary with the actual renaming information.
-            Dictionary<string, string> sheetRenameMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            // Extract the sheet name part (remove leading '=' and any surrounding quotes)
+            string sheetPart = refersTo.Substring(1, refersTo.IndexOf('!') - 1).Trim('\'', '\"');
+
+            // Check if the sheet exists in the workbook
+            bool sheetExists = false;
+            foreach (Worksheet ws in workbook.Worksheets)
             {
-                // Example: {"OldSheet", "NewSheet"},
-                // Add entries as needed.
-            };
-
-            // Iterate through all defined names (named ranges) in the workbook.
-            foreach (Name namedRange in workbook.Worksheets.Names)
-            {
-                string refersTo = namedRange.RefersTo; // e.g., =Sheet1!$A$1:$B$2
-                if (string.IsNullOrEmpty(refersTo) || !refersTo.StartsWith("="))
-                    continue; // Not a valid reference.
-
-                // Strip the leading '=' for easier parsing.
-                string reference = refersTo.Substring(1);
-                int exclPos = reference.IndexOf('!');
-                if (exclPos < 0)
-                    continue; // Reference does not contain a worksheet name.
-
-                // Extract the worksheet name part.
-                string sheetName = reference.Substring(0, exclPos);
-                // Remove surrounding single quotes if the sheet name contains spaces or special characters.
-                if (sheetName.StartsWith("'") && sheetName.EndsWith("'"))
-                    sheetName = sheetName.Substring(1, sheetName.Length - 2);
-
-                // Verify whether the worksheet still exists.
-                bool sheetExists = workbook.Worksheets[sheetName] != null;
-
-                // If the sheet is missing and we have a rename mapping, correct the reference.
-                if (!sheetExists && sheetRenameMap.TryGetValue(sheetName, out string newSheetName))
+                if (string.Equals(ws.Name, sheetPart, StringComparison.OrdinalIgnoreCase))
                 {
-                    // Rebuild the corrected reference string.
-                    string correctedReference = $"={newSheetName}!{reference.Substring(exclPos + 1)}";
-                    namedRange.RefersTo = correctedReference;
-                    Console.WriteLine($"Corrected named range to refer to sheet '{newSheetName}'.");
+                    sheetExists = true;
+                    break;
                 }
             }
 
-            // Save the updated workbook.
-            workbook.Save(outputFilePath);
-            Console.WriteLine($"Workbook saved to: {outputFilePath}");
+            // If the referenced sheet does not exist, the named range is corrupted
+            if (!sheetExists)
+            {
+                // Option 1: Remove the corrupted named range
+                names.RemoveAt(i);
+                // Optionally, you could log or handle it differently here
+                continue;
+            }
+
+            // If the sheet exists but the reference uses an old sheet name (e.g., renamed),
+            // you can update the reference to the current sheet name.
+            // This example assumes the sheet name in the reference is correct,
+            // so no further action is taken.
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+
+        // Save the corrected workbook (replace with desired output path)
+        workbook.Save("output.xlsx");
     }
 }

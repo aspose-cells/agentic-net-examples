@@ -1,16 +1,16 @@
-// Title: Generate a CSV listing workbook connection type and name for every Excel file in a folder using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells export workbook connections to CSV for all files in a directory | How to list Excel workbook connection types and names with Aspose.Cells .NET | Create CSV of workbook connections from multiple Excel workbooks using Aspose.Cells | Iterate through folder of Excel files and extract connection metadata with Aspose.Cells C#
-// Tags: export workbook connections to CSV using Aspose.Cells | enumerate Excel workbook connections .NET | Aspose.Cells workbook connections reflection | C# generate CSV from Excel metadata | process multiple Excel files Aspose.Cells
+// Title: Generate a CSV listing workbook name, connection type and connection name for every Excel file in a folder using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells export workbook connections to CSV for all files in a directory | How to enumerate Excel file connections and write them to a CSV with Aspose.Cells | List connection type and name from multiple .xlsx files using Aspose.Cells in .NET | Aspose.Cells retrieve workbook Connections collection and save as CSV | Batch extract Excel workbook connection metadata with Aspose.Cells C#
+// Tags: Aspose.Cells export connections to CSV | enumerate workbook connections C# | batch extract Excel connection metadata | dynamic Connections property Aspose.Cells | process multiple Excel files Aspose.Cells
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
-using System.Collections;
 using Aspose.Cells;
 
 namespace AsposeCellsConnectionExport
 {
-    // The C# program scans a specified directory for Excel workbooks, loads each file with Aspose.Cells, uses reflection to access the WorkbookConnections collection, extracts each connection's Type and Name, safely escapes CSV fields, and writes rows (WorkbookName, ConnectionType, ConnectionName) to a UTF‑8 CSV file, creating the output folder if necessary.
+    // The C# program scans a specified folder for .xls, .xlsx, and .xlsm files, loads each workbook with Aspose.Cells, dynamically accesses the Connections collection, extracts each connection's Type and Name, and writes the workbook name, connection type, and connection name to a UTF‑8 CSV file with proper field escaping, handling workbooks without connections and missing files gracefully.
     class Program
     {
         static void Main(string[] args)
@@ -21,98 +21,126 @@ namespace AsposeCellsConnectionExport
             // Output CSV file path
             string csvOutputPath = @"C:\Export\WorkbookConnections.csv";
 
-            try
+            // Build CSV content
+            var csvBuilder = new StringBuilder();
+
+            // Header row
+            csvBuilder.AppendLine("WorkbookName,ConnectionType,ConnectionName");
+
+            // Ensure source folder exists
+            if (!Directory.Exists(sourceFolder))
             {
-                ExportWorkbookConnectionsToCsv(sourceFolder, csvOutputPath);
-                Console.WriteLine("Export completed successfully.");
+                Console.WriteLine($"Source folder does not exist: {sourceFolder}");
+                return;
             }
-            catch (Exception ex)
+
+            // Process each Excel file in the folder (top‑level only)
+            foreach (string filePath in Directory.GetFiles(sourceFolder, "*.*", SearchOption.TopDirectoryOnly))
             {
-                Console.Error.WriteLine($"Error during export: {ex.Message}");
-            }
-        }
+                // Filter supported Excel extensions
+                string extension = Path.GetExtension(filePath).ToLowerInvariant();
+                if (extension != ".xls" && extension != ".xlsx" && extension != ".xlsm")
+                    continue;
 
-        /// <param name="folderPath">Path to the folder containing Excel workbooks.</param>
-        /// <param name="csvPath">Path where the CSV file will be saved.</param>
-        static void ExportWorkbookConnectionsToCsv(string folderPath, string csvPath)
-        {
-            // Prepare CSV header
-            var sb = new StringBuilder();
-            sb.AppendLine("WorkbookName,ConnectionType,ConnectionName");
-
-            // Define supported Excel extensions
-            string[] extensions = new[] { "*.xls", "*.xlsx", "*.xlsm", "*.xlsb" };
-
-            // Iterate over each supported file type
-            foreach (var ext in extensions)
-            {
-                foreach (var filePath in Directory.GetFiles(folderPath, ext, SearchOption.TopDirectoryOnly))
+                // Verify the file exists before loading
+                if (!File.Exists(filePath))
                 {
-                    // Ensure the file exists before loading
-                    if (!File.Exists(filePath))
-                        continue;
+                    Console.WriteLine($"File not found: {filePath}");
+                    continue;
+                }
 
-                    try
+                try
+                {
+                    // Load the workbook using Aspose.Cells
+                    var workbook = new Workbook(filePath);
+
+                    // Use dynamic to access Connections (may not be available in older versions)
+                    IEnumerable<object> connections = GetWorkbookConnections(workbook);
+
+                    // If there are no connections, still write the workbook name with empty fields
+                    if (connections == null)
                     {
-                        // Load the workbook using Aspose.Cells
-                        using (var workbook = new Workbook(filePath))
+                        AppendCsvLine(csvBuilder, filePath, string.Empty, string.Empty);
+                        continue;
+                    }
+
+                    // Iterate through all connections in the workbook
+                    foreach (var connObj in connections)
+                    {
+                        try
                         {
-                            // Get the workbook name without path
-                            string workbookName = Path.GetFileName(filePath);
+                            dynamic conn = connObj;
+                            string connectionType = conn.Type != null ? conn.Type.ToString() : string.Empty;
+                            string connectionName = conn.Name != null ? conn.Name.ToString() : string.Empty;
 
-                            // Use reflection to access WorkbookConnections (may not exist in older versions)
-                            var connectionsProp = workbook.GetType().GetProperty("WorkbookConnections");
-                            if (connectionsProp == null)
-                                continue; // No connections support in this version
-
-                            var connectionsObj = connectionsProp.GetValue(workbook) as IEnumerable;
-                            if (connectionsObj == null)
-                                continue;
-
-                            foreach (var conn in connectionsObj)
-                            {
-                                // Retrieve connection type and name via reflection
-                                var typeProp = conn.GetType().GetProperty("Type");
-                                var nameProp = conn.GetType().GetProperty("Name");
-
-                                string connectionType = typeProp?.GetValue(conn)?.ToString() ?? string.Empty;
-                                string connectionName = nameProp?.GetValue(conn)?.ToString() ?? string.Empty;
-
-                                // Escape commas and other special characters in fields
-                                connectionName = EscapeCsvField(connectionName);
-                                connectionType = EscapeCsvField(connectionType);
-                                workbookName = EscapeCsvField(workbookName);
-
-                                // Append row to CSV
-                                sb.AppendLine($"{workbookName},{connectionType},{connectionName}");
-                            }
+                            AppendCsvLine(csvBuilder, filePath, connectionType, connectionName);
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Error processing a connection in '{filePath}': {ex.Message}");
                         }
                     }
-                    catch (Exception ex)
-                    {
-                        // Log and continue with next file
-                        Console.Error.WriteLine($"Failed to process '{filePath}': {ex.Message}");
-                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
                 }
             }
 
             // Ensure the output directory exists
-            string? outputDir = Path.GetDirectoryName(csvPath);
+            string? outputDir = Path.GetDirectoryName(csvOutputPath);
             if (!string.IsNullOrEmpty(outputDir))
+            {
                 Directory.CreateDirectory(outputDir);
+            }
 
-            // Write all collected data to the CSV file
-            File.WriteAllText(csvPath, sb.ToString(), Encoding.UTF8);
+            // Write the CSV content to file
+            try
+            {
+                File.WriteAllText(csvOutputPath, csvBuilder.ToString(), Encoding.UTF8);
+                Console.WriteLine($"Export completed: {csvOutputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to write CSV file: {ex.Message}");
+            }
         }
 
+        // Retrieves the Connections collection via dynamic access; returns null if not available
+        private static IEnumerable<object>? GetWorkbookConnections(Workbook workbook)
+        {
+            try
+            {
+                dynamic dynWorkbook = workbook;
+                // Attempt to get the Connections property
+                var connections = dynWorkbook.Connections as IEnumerable<object>;
+                return connections;
+            }
+            catch
+            {
+                // Property not available in this version
+                return null;
+            }
+        }
+
+        // Appends a CSV line with proper escaping
+        private static void AppendCsvLine(StringBuilder builder, string filePath, string connectionType, string connectionName)
+        {
+            string workbookName = Path.GetFileName(filePath);
+            workbookName = EscapeCsvField(workbookName);
+            connectionType = EscapeCsvField(connectionType);
+            connectionName = EscapeCsvField(connectionName);
+            builder.AppendLine($"{workbookName},{connectionType},{connectionName}");
+        }
+
+        // Escapes CSV fields containing commas, quotes, or line breaks
         private static string EscapeCsvField(string field)
         {
-            if (field.Contains("\""))
-                field = field.Replace("\"", "\"\"");
-
             if (field.Contains(",") || field.Contains("\"") || field.Contains("\n") || field.Contains("\r"))
-                field = $"\"{field}\"";
-
+            {
+                field = field.Replace("\"", "\"\"");
+                return $"\"{field}\"";
+            }
             return field;
         }
     }

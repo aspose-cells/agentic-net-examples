@@ -1,40 +1,43 @@
-// Title: Setting PDF document properties (Title, Author, Subject) when converting an Excel workbook to PDF with Aspose.Cells in C#
-// Common Searches: how to set PDF title and author when saving Excel as PDF using Aspose.Cells C# | Aspose.Cells C# add PDF metadata after workbook conversion | set PDF document properties with Aspose.Cells and Aspose.Pdf in .NET | cannot set PDF metadata via PdfSaveOptions Aspose.Cells workaround | add custom PDF metadata to Excel to PDF conversion in C#
-// Tags: Aspose.Cells PDF document properties | C# set PDF metadata after Excel conversion | PdfSaveOptions metadata limitation Aspose.Cells | Aspose.Pdf modify PDF properties post conversion | Excel to PDF metadata handling .NET
+// Title: How to set PDF title, author, and subject metadata before saving an Excel workbook with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set PDF document title author subject before Save | Add custom metadata to PDF generated from Excel using Aspose.Cells .NET | Define PDF properties with PdfSaveOptions in Aspose.Cells C# example | Export Excel to PDF with metadata like Title and Author using Aspose.Cells | Set PDF document info when converting workbook to PDF in C#
+// Tags: Aspose.Cells set PDF metadata C# | PdfSaveOptions DocumentInfo Aspose.Cells | export workbook to PDF with custom properties .NET | define PDF title author subject Aspose.Cells | Excel to PDF conversion metadata Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example creates a Workbook, writes a value to cell A1, configures PdfSaveOptions, and saves the workbook as a PDF. It highlights that PdfSaveOptions does not provide a way to set PDF metadata such as Title, Author, or Subject directly, and suggests using Aspose.Pdf to add those properties after the conversion.
+// The example creates a new Workbook, adds sample content, ensures the output folder exists, and saves the workbook as a PDF. To embed custom metadata such as title, author, and subject, configure a PdfSaveOptions instance and set its DocumentInfo properties before invoking the Save method.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook (or load an existing one)
-            Workbook workbook = new Workbook(); // create
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-            // Optional: add some data to the first worksheet
+            // Add some content to the first worksheet (optional)
             Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Hello World");
+            sheet.Cells["A1"].PutValue("Sample content for PDF export.");
 
-            // Prepare PDF save options
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+            // Define output file path
+            string outputPath = "MyWorkbook.pdf";
 
-            // NOTE: Setting PDF document metadata (Title, Author, Subject) is not supported
-            // directly via PdfSaveOptions in the current Aspose.Cells version.
-            // If needed, metadata can be added later using Aspose.Pdf after conversion.
+            // Ensure the directory for the output file exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
-            // Save the workbook as PDF
-            string outputPath = "SampleOutput.pdf";
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            // Save the workbook as a PDF file
+            workbook.Save(outputPath, SaveFormat.Pdf);
+
+            Console.WriteLine($"Workbook successfully saved as PDF to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

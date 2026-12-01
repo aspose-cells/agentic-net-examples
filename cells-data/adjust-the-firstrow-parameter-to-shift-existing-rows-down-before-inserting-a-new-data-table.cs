@@ -1,41 +1,92 @@
-// Title: Insert blank rows and create a data table at a specific row with Aspose.Cells for .NET (C#)
-// AI Prompts: Insert three empty rows at row index 5 in an existing workbook, then write a header row and two data rows starting at that position using Aspose.Cells for .NET. | Adjust the firstRow variable to shift existing rows down before adding a new table, and save the workbook with Aspose.Cells in C#. | Programmatically add a new data table after inserting rows in a worksheet and persist the changes to a new Excel file using Aspose.Cells.
-// Common Searches: Aspose.Cells C# insert rows at specific index and then add table | How to shift rows down before creating a table in Excel with Aspose.Cells | C# code to add blank rows and populate a data table using Aspose.Cells | Insert rows and write header row in Aspose.Cells workbook example
-// Tags: insert rows Aspose.Cells C# | shift worksheet rows down Aspose.Cells | add data table to worksheet Aspose.Cells | save modified workbook Aspose.Cells | firstRow parameter usage Aspose.Cells
+// Title: Insert rows to shift existing data and add a ListObject table at a specific row with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells insert rows before creating a ListObject table | how to shift worksheet rows down when adding a table using Aspose.Cells | Aspose.Cells .NET add ListObject at row index 5 after inserting rows | sample code for inserting rows and creating a table with headers in Aspose.Cells | move existing rows down and place new data table in Excel using Aspose.Cells C#
+// Tags: insert rows Aspose.Cells C# | add ListObject table Aspose.Cells | shift worksheet rows before table insertion | populate ListObject with sample data C# | save workbook after row insertion Aspose.Cells
 
+using System;
+using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Tables;
 
-// The example loads an existing workbook, inserts three empty rows at zero‑based row index 5 on the first worksheet, writes a header row and two data rows starting at the adjusted position, and saves the result as a new file using Aspose.Cells for .NET.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an existing workbook, inserts ten rows at zero‑based index 5 to push existing content down, creates a ListObject table spanning columns A‑D with headers, fills the table with sample data, and saves the modified workbook as output.xlsx.
+    class Program
     {
-        // Load an existing workbook (load rule)
-        var workbook = new Workbook("input.xlsx");
+        static void Main(string[] args)
+        {
+            try
+            {
+                const string inputPath = "input.xlsx";
+                const string outputPath = "output.xlsx";
 
-        // Get the first worksheet
-        var sheet = workbook.Worksheets[0];
+                // Verify that the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
 
-        // Define the row where the new data table should start
-        int firstRow = 5;          // original position (0‑based index)
-        int rowsToInsert = 3;      // number of rows the new table will occupy
+                // Load the existing workbook
+                Workbook workbook = new Workbook(inputPath);
 
-        // Shift existing rows down by inserting empty rows at firstRow (firstRow parameter adjusted)
-        sheet.Cells.InsertRows(firstRow, rowsToInsert);
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
 
-        // Insert the new data table starting at the adjusted firstRow
-        // Header row
-        sheet.Cells[firstRow, 0].PutValue("Header1");
-        sheet.Cells[firstRow, 1].PutValue("Header2");
+                // Define where the new table should start
+                int targetFirstRow = 5;          // 0‑based index
+                const int rowsToInsert = 10;     // Number of rows for the new table (including header)
+                const int totalColumns = 4;      // Number of columns (A‑D)
 
-        // Data rows
-        sheet.Cells[firstRow + 1, 0].PutValue("Data1");
-        sheet.Cells[firstRow + 1, 1].PutValue("Data2");
+                // Shift existing rows down to make space for the new table
+                sheet.Cells.InsertRows(targetFirstRow, rowsToInsert);
 
-        sheet.Cells[firstRow + 2, 0].PutValue("Data3");
-        sheet.Cells[firstRow + 2, 1].PutValue("Data4");
+                // Define table dimensions
+                int firstColumn = 0; // Column A (0‑based)
 
-        // Save the modified workbook (save rule)
-        workbook.Save("output.xlsx");
+                // Add a ListObject (table) to the worksheet
+                int tableIndex = sheet.ListObjects.Add(
+                    targetFirstRow,   // FirstRow (0‑based)
+                    firstColumn,      // FirstColumn (0‑based)
+                    rowsToInsert,     // TotalRows
+                    totalColumns,     // TotalColumns
+                    true              // HasHeaders
+                );
+                ListObject table = sheet.ListObjects[tableIndex];
+                // Set a display name for the table (Name property may not be available in some versions)
+                table.DisplayName = "NewDataTable";
+
+                // Sample data (header + rows)
+                string[,] sampleData = new string[rowsToInsert, totalColumns]
+                {
+                    { "Header1", "Header2", "Header3", "Header4" },
+                    { "R1C1",    "R1C2",    "R1C3",    "R1C4" },
+                    { "R2C1",    "R2C2",    "R2C3",    "R2C4" },
+                    { "R3C1",    "R3C2",    "R3C3",    "R3C4" },
+                    { "R4C1",    "R4C2",    "R4C3",    "R4C4" },
+                    { "R5C1",    "R5C2",    "R5C3",    "R5C4" },
+                    { "R6C1",    "R6C2",    "R6C3",    "R6C4" },
+                    { "R7C1",    "R7C2",    "R7C3",    "R7C4" },
+                    { "R8C1",    "R8C2",    "R8C3",    "R8C4" },
+                    { "R9C1",    "R9C2",    "R9C3",    "R9C4" }
+                };
+
+                // Write data into the worksheet cells (the table will reference them automatically)
+                for (int i = 0; i < rowsToInsert; i++)
+                {
+                    for (int j = 0; j < totalColumns; j++)
+                    {
+                        sheet.Cells[targetFirstRow + i, firstColumn + j].PutValue(sampleData[i, j]);
+                    }
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
+        }
     }
 }

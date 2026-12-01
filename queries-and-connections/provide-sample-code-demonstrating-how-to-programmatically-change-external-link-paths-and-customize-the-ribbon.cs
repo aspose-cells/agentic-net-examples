@@ -1,67 +1,65 @@
-// Title: How to change external link paths and add a custom ribbon UI to an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# update external link source path in an existing workbook | Add a custom ribbon tab to an Excel file with Aspose.Cells .NET | Inject custom UI XML into a .xlsx using Aspose.Cells C# | Programmatically modify external workbook references with Aspose.Cells | Customize Excel ribbon via CustomXmlParts.Add in C#
-// Tags: ExternalLinks API path update Aspose.Cells | CustomXmlParts.Add ribbon XML Aspose.Cells | Modify external workbook links .NET | Inject custom UI XML Excel Aspose.Cells | Programmatic ribbon customization C# | Change external link source Excel Aspose.Cells
+// Title: Add a custom Ribbon tab with a button to an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to embed custom UI XML into an Excel file with Aspose.Cells | How to programmatically add a new ribbon tab in Excel using Aspose.Cells .NET | Aspose.Cells Workbook.CustomXmlParts example for custom ribbon customization | Insert custom ribbon button into .xlsx via Aspose.Cells C# | Save Excel workbook with custom ribbon UI using Aspose.Cells library
+// Tags: Aspose.Cells Workbook.CustomXmlParts custom ribbon | C# add custom ribbon tab to Excel workbook | embed custom UI XML in .xlsx with Aspose.Cells | programmatic Excel ribbon customization .NET | custom ribbon button using Aspose.Cells API
 
 using System;
 using System.IO;
 using System.Text;
 using Aspose.Cells;
 
-namespace AsposeCellsSample
+// The example loads or creates an Excel workbook, defines a custom UI XML that describes a new ribbon tab containing a button, adds this XML as a custom part via Workbook.CustomXmlParts, and saves the workbook, demonstrating how to embed custom ribbon UI into an .xlsx file using Aspose.Cells for .NET.
+class Program
 {
-    // The example loads an existing workbook, demonstrates where to update external link paths using the ExternalLinks API (when available), injects custom ribbon UI XML via the CustomXmlParts.Add method, and saves the modified workbook to a new file.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            // Ensure the input workbook exists; if not, create a new one.
+            Workbook workbook;
+            if (File.Exists(inputPath))
             {
-                // Define input and output file paths
-                string inputPath = "InputWorkbook.xlsx";
-                string outputPath = "OutputWorkbook.xlsx";
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                workbook = new Workbook(); // creates a default workbook
+                workbook.Save(inputPath);   // optionally save the placeholder file
+            }
 
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // ----------- Change External Link Paths -----------
-                // Note: The ExternalLinks API may not be available in older Aspose.Cells versions.
-                // If needed, update external link paths using the appropriate API for your version here.
-
-                // ----------- Customize the Ribbon (Custom UI) -----------
-                // Define the custom UI XML that will modify the ribbon.
-                string customUIXml = @"
+            // -------------------------------------------------
+            // Customize the Ribbon (add a custom UI XML part)
+            // -------------------------------------------------
+            // This XML defines a simple custom tab with a button.
+            // Adjust the XML as needed for your ribbon customization.
+            string customUIXml = @"
 <customUI xmlns='http://schemas.microsoft.com/office/2006/01/customui'>
   <ribbon>
     <tabs>
-      <tab id='CustomTab' label='My Custom Tab'>
-        <group id='CustomGroup' label='My Group'>
-          <button id='CustomButton' label='Click Me' size='large' onAction='OnCustomButtonClick' />
+      <tab id='MyCustomTab' label='My Tab'>
+        <group id='MyGroup' label='My Group'>
+          <button id='MyButton' label='Click Me' size='large' onAction='OnMyButtonClick' />
         </group>
       </tab>
     </tabs>
   </ribbon>
 </customUI>";
 
-                // Add the custom UI part to the workbook.
-                // The Add method requires both data and schemaData; schemaData can be null for custom UI.
-                workbook.CustomXmlParts.Add(Encoding.UTF8.GetBytes(customUIXml), null);
+            // Add the custom UI part to the workbook.
+            // Convert both the part name and XML content to byte arrays as required by the API.
+            workbook.CustomXmlParts.Add(
+                Encoding.UTF8.GetBytes("customUI"),
+                Encoding.UTF8.GetBytes(customUIXml));
 
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                // Handle any unexpected errors gracefully
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

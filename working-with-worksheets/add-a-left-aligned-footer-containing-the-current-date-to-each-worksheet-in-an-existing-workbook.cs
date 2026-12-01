@@ -1,57 +1,49 @@
-// Title: Add a left-aligned footer showing the current short date to every worksheet in an existing Excel workbook using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells set left footer with today's date for all sheets | How to add a date footer to each worksheet in an existing workbook using Aspose.Cells | Programmatically apply a left-aligned footer containing the short date to every worksheet in .NET | Aspose.Cells page setup SetFooter left footer current date loop worksheets | Add current short date to left footer of all worksheets in Excel file with Aspose.Cells
-// Tags: set left footer date Aspose.Cells C# | page setup SetFooter all worksheets | add date footer to existing Excel workbook | iterate worksheets Aspose.Cells footer | left-aligned footer short date .NET | modify workbook footer programmatically | Aspose.Cells footer customization
+// Title: Add a left‑aligned current‑date footer to every worksheet in an existing Excel workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set left footer with today's date for all sheets | How to programmatically add a date footer to each worksheet in an Excel file using .NET | Iterate through worksheets and apply left‑aligned footer with Aspose.Cells | C# example for adding a left footer to every worksheet in an existing workbook | Set page setup left footer to current date in Aspose.Cells workbook
+// Tags: Aspose.Cells left footer current date | C# add left-aligned footer to Excel worksheets | page setup footer left alignment Aspose.Cells | iterate worksheets modify footer .NET | update existing Excel workbook footer programmatically
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace AddFooterToWorksheets
 {
-    // The example loads an existing Excel file (or creates a new workbook), iterates through each worksheet, and uses PageSetup.SetFooter with index 0 to place the current short date as a left-aligned footer, then saves the updated workbook.
+    // The sample loads an existing workbook, creates a date string in yyyy‑MM‑dd format, loops through all worksheets, and uses PageSetup.SetFooter(0, ...) to place the date as a left‑aligned footer before saving the modified file.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "InputWorkbook.xlsx";
-            const string outputPath = "OutputWorkbook.xlsx";
+            // Validate arguments
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: AddFooterToWorksheets <inputWorkbookPath> <outputWorkbookPath>");
+                return;
+            }
+
+            string inputPath = args[0];
+            string outputPath = args[1];
 
             try
             {
-                Workbook workbook;
+                // Load the existing workbook
+                Workbook workbook = new Workbook(inputPath);
 
-                // Load existing workbook if it exists; otherwise create a new one.
-                if (File.Exists(inputPath))
-                {
-                    workbook = new Workbook(inputPath);
-                }
-                else
-                {
-                    workbook = new Workbook(); // creates a workbook with a default worksheet
-                }
+                // Prepare the footer text (current date)
+                string footerText = DateTime.Now.ToString("yyyy-MM-dd");
 
-                // Set left-aligned footer to current short date for each worksheet.
-                foreach (Worksheet worksheet in workbook.Worksheets)
+                // Iterate through all worksheets and set the left-aligned footer
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    PageSetup pageSetup = worksheet.PageSetup;
-                    // Use SetFooter to avoid version‑specific property issues.
-                    pageSetup.SetFooter(0, DateTime.Now.ToString("d")); // 0 = left footer
+                    // Section 0 = left footer, 1 = center, 2 = right
+                    sheet.PageSetup.SetFooter(0, footerText);
                 }
 
-                // Ensure the output directory exists.
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the modified workbook.
+                // Save the modified workbook
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Successfully added footer to all worksheets and saved to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred:");
+                Console.WriteLine("An error occurred while processing the workbook:");
                 Console.WriteLine(ex.Message);
             }
         }

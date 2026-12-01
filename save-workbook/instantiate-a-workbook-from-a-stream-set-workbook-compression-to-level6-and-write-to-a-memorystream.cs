@@ -1,65 +1,86 @@
-// Title: Load an Excel workbook from a Stream, apply Level6 compression, and write it to a MemoryStream using Aspose.Cells for .NET
-// AI Prompts: Show how to open a workbook from a Stream, configure Aspose.Cells compression to Level6, and save the result into a MemoryStream as XLSX in C#. | Provide C# code that reads an Excel file from a Stream, sets Workbook.Settings.Compression to Level6, and outputs the compressed workbook to a MemoryStream.
-// Common Searches: how to set Aspose.Cells workbook compression level to Level6 in C# | save Excel workbook to MemoryStream with compression using Aspose.Cells .NET | load workbook from a file stream and compress it before saving as XLSX | Aspose.Cells compress XLSX output stream Level6 example | C# read Excel from stream and write compressed workbook to memory
-// Tags: Aspose.Cells workbook compression Level6 | save workbook to memory stream xlsx | load workbook from stream c# | compress xlsx output with Aspose.Cells | Workbook.Settings.Compression usage
+// Title: Load an Excel workbook from a Stream, set Aspose.Cells compression to Level6, and save it to a MemoryStream in C#
+// Common Searches: C# Aspose.Cells load workbook from FileStream and write to MemoryStream | how to enable Level6 compression when saving an XLSX with Aspose.Cells | Aspose.Cells compress workbook while saving to a MemoryStream | saving Excel workbook to MemoryStream without creating a temporary file using Aspose.Cells | reset MemoryStream position after calling Workbook.Save in Aspose.Cells
+// Tags: Aspose.Cells compression Level6 setting | stream-based workbook loading Aspose.Cells | saving workbook to MemoryStream in XLSX format | Aspose.Cells Save method with MemoryStream | resetting stream position after Aspose.Cells save
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example demonstrates loading an Excel workbook from an input Stream, optionally setting the workbook's compression level to Level6 via Workbook.Settings.Compression, and then saving the workbook as an XLSX file into a MemoryStream. The stream position is reset for further reading, and the resulting compressed bytes can be written to a file or transmitted elsewhere.
-class Program
+// Demonstrates how to load an Excel workbook from an input Stream, optionally set the workbook's compression level to Level6, save the workbook into a MemoryStream as XLSX, and reset the stream position for downstream use, using Aspose.Cells for .NET.
+public class WorkbookProcessor
 {
-    static void Main()
+    // Loads a workbook from the given input stream, optionally sets compression,
+    // and returns the workbook saved into a new MemoryStream.
+    public MemoryStream Process(Stream inputStream)
     {
         try
         {
-            // Obtain the source stream containing the workbook data.
-            using (Stream inputStream = GetInputStream())
-            {
-                // Load the workbook from the provided stream.
-                Workbook workbook = new Workbook(inputStream);
+            // Load the workbook from the input stream
+            Workbook workbook = new Workbook(inputStream);
 
-                // Set the workbook compression level to Level6 (if supported).
-                // Uncomment the following line if your Aspose.Cells version supports compression.
-                // workbook.Settings.Compression = Aspose.Cells.CompressionLevel.Level6;
+            // Uncomment the following line if the Aspose.Cells version supports compression settings
+            // workbook.Settings.Compression = CompressionLevel.Level6;
 
-                // Save the workbook into a memory stream.
-                using (MemoryStream outputStream = new MemoryStream())
-                {
-                    workbook.Save(outputStream, SaveFormat.Xlsx);
+            // Save the workbook into a memory stream in XLSX format
+            MemoryStream outputStream = new MemoryStream();
+            workbook.Save(outputStream, SaveFormat.Xlsx);
 
-                    // Reset the position if the stream will be read afterwards.
-                    outputStream.Position = 0;
+            // Reset the stream position to the beginning for downstream consumers
+            outputStream.Position = 0;
 
-                    // The outputStream now contains the (optionally) compressed workbook.
-                    // For demonstration, write it to a file.
-                    File.WriteAllBytes("output.xlsx", outputStream.ToArray());
-                }
-            }
+            return outputStream;
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error processing workbook: {ex.Message}");
+            throw;
         }
     }
+}
 
-    // Returns a stream for the input workbook.
-    // If "input.xlsx" exists, it is opened; otherwise an empty workbook stream is created.
-    static Stream GetInputStream()
+public class Program
+{
+    // Entry point required for compilation
+    public static void Main(string[] args)
     {
-        const string inputPath = "input.xlsx";
-
-        if (File.Exists(inputPath))
+        if (args.Length < 2)
         {
-            return new FileStream(inputPath, FileMode.Open, FileAccess.Read);
+            Console.WriteLine("Usage: Program <inputFilePath> <outputFilePath>");
+            return;
         }
 
-        // Create an empty workbook and return its stream.
-        Workbook emptyWb = new Workbook();
-        MemoryStream ms = new MemoryStream();
-        emptyWb.Save(ms, SaveFormat.Xlsx);
-        ms.Position = 0;
-        return ms;
+        string inputPath = args[0];
+        string outputPath = args[1];
+
+        // Prevent FileNotFoundException for the input file
+        if (!File.Exists(inputPath))
+        {
+            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            return;
+        }
+
+        try
+        {
+            using (FileStream inputStream = File.OpenRead(inputPath))
+            {
+                WorkbookProcessor processor = new WorkbookProcessor();
+                using (MemoryStream resultStream = processor.Process(inputStream))
+                {
+                    // Ensure the output directory exists
+                    Directory.CreateDirectory(Path.GetDirectoryName(outputPath));
+
+                    using (FileStream outputStream = File.Create(outputPath))
+                    {
+                        resultStream.CopyTo(outputStream);
+                    }
+                }
+            }
+
+            Console.WriteLine($"Workbook processed and saved to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Unhandled exception: {ex.Message}");
+        }
     }
 }

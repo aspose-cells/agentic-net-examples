@@ -1,37 +1,35 @@
-// Title: Combine several large XLS workbooks into one file with Aspose.Cells CellsHelper.MergeFiles in C#
-// AI Prompts: Generate C# code that accepts a list of .xls file locations, verifies each path, ensures the destination folder exists, and invokes Aspose.Cells.CellsHelper.MergeFiles to create a single merged workbook while handling possible exceptions. | Provide a C# example showing how to combine multiple large Excel 97‑2003 files into one .xls output using Aspose.Cells, including pre‑merge validation and preparation of the output directory.
-// Common Searches: c# how to combine many .xls spreadsheets into a single workbook using Aspose.Cells | using CellsHelper.MergeFiles to merge large Excel files in .net core | sample program for merging multiple Excel 97-2003 files with Aspose.Cells C# | check file existence before merging Excel workbooks with Aspose.Cells
-// Tags: aspose.cells merge xls workbooks c# | cellshelper.mergefiles example | pre-merge file existence check c# | output directory creation for excel merge | exception handling aspnet excel merging
+// Title: Combine several large XLS workbooks into one file using Aspose.Cells CellsHelper.MergeFiles in C#
+// Common Searches: how to merge multiple .xls files into a single workbook with Aspose.Cells in C# | using CellsHelper.MergeFiles to concatenate large Excel files without loading them into memory | C# example for merging three XLS files into one output workbook using Aspose.Cells | merge large XLS workbooks programmatically while preserving passwords with CellsHelper | Aspose.Cells merge files array of paths to create a combined XLS workbook in .NET
+// Tags: CellsHelper.MergeFiles XLS workbook merging | C# Aspose.Cells batch XLS file concatenation | merge multiple Excel files without loading into memory | programmatic merging of large .xls workbooks | Aspose.Cells combine source files array into single workbook
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsMergeExample
+// The sample defines an array of source .xls file paths, validates each file, ensures the output directory exists, and then merges all workbooks into a single destination file using CellsHelper.MergeFiles with no password, handling any exceptions that may occur.
+class Program
 {
-    // // Checks each input .xls file, creates the output folder if missing, and merges the workbooks into a single .xls file using Aspose.Cells.CellsHelper.MergeFiles with exception handling.
-    class Program
+    static void Main()
     {
-        static void Main()
+        // Array of source XLS file paths to be merged
+        string[] sourceFiles = new string[]
         {
-            // Input workbook files (XLS or XLSX)
-            string[] inputFiles = new string[]
-            {
-                @"C:\Data\File1.xls",
-                @"C:\Data\File2.xls",
-                @"C:\Data\File3.xls"
-                // Add more file paths as needed
-            };
+            @"C:\Data\File1.xls",
+            @"C:\Data\File2.xls",
+            @"C:\Data\File3.xls"
+        };
 
-            // Output merged workbook
-            string outputFile = @"C:\Data\MergedOutput.xls";
+        // Destination path for the merged workbook
+        string outputFile = @"C:\Data\MergedOutput.xls";
 
-            // Verify that all input files exist
-            foreach (string file in inputFiles)
+        try
+        {
+            // Verify that each source file exists
+            foreach (string file in sourceFiles)
             {
                 if (!File.Exists(file))
                 {
-                    Console.WriteLine($"Input file not found: {file}");
+                    Console.WriteLine($"Source file not found: {file}");
                     return;
                 }
             }
@@ -43,16 +41,15 @@ namespace AsposeCellsMergeExample
                 Directory.CreateDirectory(outputDir);
             }
 
-            try
-            {
-                // Merge the workbooks; third parameter is password (empty for none)
-                CellsHelper.MergeFiles(inputFiles, outputFile, string.Empty);
-                Console.WriteLine($"Files merged successfully into: {outputFile}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred while merging files: {ex.Message}");
-            }
+            // Merge all source workbooks into a single workbook.
+            // The third parameter is the password for the destination file (null if none).
+            CellsHelper.MergeFiles(sourceFiles, outputFile, null);
+
+            Console.WriteLine("Merge completed successfully. Output file: " + outputFile);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred during merging: " + ex.Message);
         }
     }
 }

@@ -1,72 +1,73 @@
-// Title: Copy comment shape formatting (background and font color) from one cell comment to another using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# copy comment shape background color to another cell | How to duplicate Excel comment formatting with Aspose.Cells .NET | Programmatically transfer comment font color between cells using Aspose.Cells | Copy comment style from cell A1 to B2 in C# with Aspose.Cells | Set target comment shape formatting based on source comment in Aspose.Cells
-// Tags: comment shape formatting transfer Aspose.Cells | comment background color copy .NET | comment font color replication C# | duplicate Excel comment style Aspose.Cells | apply source comment formatting to target cell | Aspose.Cells comment shape API usage
+// Title: Copy Excel comment shape background and font colors from one cell to another with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells copy comment shape background color from A1 to B2 in C# | How to duplicate Excel comment font color programmatically using Aspose.Cells | C# code to transfer comment formatting between cells with Aspose.Cells | Set target comment fill color based on source comment Aspose.Cells .NET | Copy Excel cell comment style to another cell using Aspose.Cells library
+// Tags: comment shape formatting copy Aspose.Cells | transfer comment fill color C# | comment font color transfer Aspose.Cells | Excel comment style replication .NET | copy comment shape properties between cells | Aspose.Cells comment formatting automation
 
 using System;
+using System.Drawing;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
 
-namespace AsposeCellsCommentFormatting
+// The example loads or creates a workbook, ensures a source comment in A1 with specific fill and font colors, creates a target comment in B2 if missing, then copies the source comment's background (FillFormat.ForeColor) and font color to the target comment, and finally saves the workbook.
+class Program
 {
-    // The example loads an Excel workbook, ensures comments exist in cells A1 and B2, copies the source comment's shape font color (and optionally other font attributes) to the target comment's shape, and saves the updated file.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            // Load existing workbook or create a new one if the file is missing
+            Workbook workbook;
+            if (File.Exists(inputPath))
             {
-                const string inputPath = "input.xlsx";
-                const string outputPath = "output.xlsx";
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                workbook = new Workbook();
+                Worksheet ws = workbook.Worksheets[0];
+                ws.Name = "Sheet1";
 
-                // Ensure the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                    return;
-                }
+                // Add a sample comment to A1 so the copy operation has a source
+                int srcIdx = ws.Comments.Add("A1");
+                Comment srcComment = ws.Comments[srcIdx];
+                srcComment.CommentShape.Text = "Sample comment";
+                srcComment.CommentShape.FillFormat.ForeColor = Color.Yellow;
+                srcComment.CommentShape.Font.Color = Color.Blue;
+            }
 
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-                Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-                // ----- Source comment (cell A1) -----
-                Comment sourceComment = sheet.Comments["A1"];
-                if (sourceComment == null)
-                {
-                    // Create a source comment for demonstration
-                    int idx = sheet.Comments.Add("A1");
-                    sourceComment = sheet.Comments[idx];
-                    sourceComment.CommentShape.Text = "Source comment";
-                }
+            // Retrieve source and target comments
+            Comment sourceComment = sheet.Comments["A1"];
+            Comment targetComment = sheet.Comments["B2"];
 
-                // ----- Target comment (cell B2) -----
-                Comment targetComment = sheet.Comments["B2"];
-                if (targetComment == null)
-                {
-                    // Create a target comment for demonstration
-                    int idx = sheet.Comments.Add("B2");
-                    targetComment = sheet.Comments[idx];
-                    targetComment.CommentShape.Text = "Target comment";
-                }
+            // If the target comment does not exist, create it
+            if (targetComment == null)
+            {
+                int targetIdx = sheet.Comments.Add("B2");
+                targetComment = sheet.Comments[targetIdx];
+            }
 
-                // ----- Copy formatting from source comment shape to target comment shape -----
+            // Copy formatting only when source comment exists
+            if (sourceComment != null && targetComment != null)
+            {
+                // Copy background (fill) color
+                targetComment.CommentShape.FillFormat.ForeColor = sourceComment.CommentShape.FillFormat.ForeColor;
+
                 // Copy font color
                 targetComment.CommentShape.Font.Color = sourceComment.CommentShape.Font.Color;
-
-                // Optionally copy other font attributes
-                // targetComment.CommentShape.Font.Name = sourceComment.CommentShape.Font.Name;
-                // targetComment.CommentShape.Font.Size = sourceComment.CommentShape.Font.Size;
-                // targetComment.CommentShape.Font.IsBold = sourceComment.CommentShape.Font.IsBold;
-
-                // Save the updated workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+
+            // Save the workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,54 +1,46 @@
-// Title: Create a custom worksheet view named “ReportView” with frozen header rows and preserved view settings using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# how to create a named view and freeze the first row | freeze header rows while keeping gridlines and ruler visible in Aspose.Cells workbook | set custom worksheet view properties and save as ReportView.xlsx with Aspose.Cells | C# Aspose.Cells FreezePanes example with view settings preservation | create worksheet view and maintain view options like gridlines in Aspose.Cells for .NET
-// Tags: custom worksheet view Aspose.Cells | freeze header rows Aspose.Cells C# | preserve gridlines ruler Aspose.Cells | set view properties Aspose.Cells workbook | save workbook with named view Aspose.Cells
+// Title: Freeze the first row (header) of an Excel worksheet while keeping existing view settings with Aspose.Cells for .NET
+// Common Searches: how to freeze the top row in an Excel file using Aspose.Cells C# | preserve worksheet view settings when applying FreezePanes with Aspose.Cells | Aspose.Cells C# freeze header rows without affecting custom view | freeze panes programmatically in .NET while keeping existing view options | example of using FreezePanes to lock header row in Aspose.Cells workbook
+// Tags: FreezePanes method preserve worksheet view Aspose.Cells | freeze header row Excel .NET Aspose.Cells | maintain custom view settings after freezing panes C# | Aspose.Cells workbook freeze first row example | Excel worksheet view preservation Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The sample loads an existing workbook (or creates a new one), accesses the first worksheet, freezes the first row using the FreezePanes method, and saves the file, ensuring any existing view settings remain unchanged.
+class Program
 {
-    // Demonstrates how to create a new workbook, define a custom view called "ReportView", freeze the header row using FreezePanes, keep gridlines, row/column headers, and ruler visible, and save the file as ReportView.xlsx with Aspose.Cells for .NET.
-    class Program
+    static void Main()
     {
-        static void Main()
+        try
         {
-            try
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            // Load existing workbook if it exists; otherwise create a new one.
+            Workbook workbook;
+            if (File.Exists(inputPath))
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
-
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Freeze the first row (header row)
-                // Parameters: totalRows, totalColumns, row index of first unfrozen row, column index of first unfrozen column
-                sheet.FreezePanes(1, 0, 1, 0);
-
-                // Optional view settings
-                sheet.IsGridlinesVisible = true;
-                sheet.IsRowColumnHeadersVisible = true;
-                sheet.IsRulerVisible = true;
-
-                // Define output file path
-                string outputFile = "ReportView.xlsx";
-
-                // Ensure the directory exists
-                string fullPath = Path.GetFullPath(outputFile);
-                string outputDir = Path.GetDirectoryName(fullPath) ?? Directory.GetCurrentDirectory();
-                if (!Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook
-                workbook.Save(outputFile);
-                Console.WriteLine($"Workbook saved to: {fullPath}");
+                workbook = new Workbook(inputPath);
             }
-            catch (Exception ex)
+            else
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                workbook = new Workbook(); // default workbook with one worksheet
             }
+
+            // Work with the first worksheet.
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Freeze the first row (header). Use the overload with four parameters.
+            // Parameters: row, column, totalRows, totalColumns.
+            sheet.FreezePanes(1, 0, 0, 0);
+
+            // Save the modified workbook.
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

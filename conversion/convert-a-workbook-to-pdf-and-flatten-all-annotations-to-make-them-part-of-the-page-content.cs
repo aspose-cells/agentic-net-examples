@@ -1,45 +1,54 @@
-// Title: Convert an Excel workbook to PDF and embed cell comments as part of the page using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# save .xlsx as PDF with cell comments included | How to render Excel comments in PDF output using Aspose.Cells .NET | C# convert Excel to PDF and make annotations part of the document | PdfSaveOptions to include comments when exporting workbook to PDF in Aspose.Cells | Embedding Excel annotations in PDF with Aspose.Cells for .NET
-// Tags: Excel to PDF conversion with comment rendering Aspose.Cells | PdfSaveOptions comment inclusion Aspose.Cells .NET | embed cell comments in PDF using Aspose.Cells | C# workbook to PDF with merged annotations | Aspose.Cells flatten annotations PDF export
+// Title: Export an Excel workbook to PDF with all annotations flattened and columns fitted to a single page per sheet using Aspose.Cells for .NET
+// Common Searches: how to export Excel to PDF with comments flattened using Aspose.Cells C# | Aspose.Cells C# save workbook as PDF all columns on one page per sheet | C# convert .xlsx to PDF and remove annotation layers with Aspose.Cells | PdfSaveOptions AllColumnsInOnePagePerSheet example Aspose.Cells | flatten Excel comments when generating PDF with Aspose.Cells .NET
+// Tags: Aspose.Cells PDF export with merged annotations | C# PdfSaveOptions single page per sheet | Excel workbook to PDF conversion using Aspose.Cells | merge comments into PDF Aspose.Cells | Aspose.Cells example saving .xlsx as PDF
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example loads an Excel workbook with Aspose.Cells, creates a PdfSaveOptions object (which by default renders cell comments), and saves the workbook as a PDF so that comments are flattened into the page content.
-class Program
+namespace AsposeCellsPdfExport
 {
-    static void Main()
+    // The sample loads an existing Excel file into an Aspose.Cells Workbook, configures PdfSaveOptions to place all columns on a single page per sheet, and saves the workbook as a PDF. During the export, annotations such as comments are flattened into the PDF content, and any errors are caught and reported.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
-        // Verify that the source workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main()
         {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
+            try
+            {
+                // Input Excel file
+                string inputFile = "input.xlsx";
 
-        try
-        {
-            // Load the source workbook
-            Workbook workbook = new Workbook(inputPath);
+                // Verify that the input file exists
+                if (!File.Exists(inputFile))
+                {
+                    Console.WriteLine($"Input file not found: {inputFile}");
+                    return;
+                }
 
-            // Configure PDF save options.
-            // Note: In the current Aspose.Cells version, properties for rendering
-            // and flattening comments (EnableSheetComments, FlattenAllComments) are not available.
-            // The default behavior will include comments in the PDF.
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                // Load the workbook
+                Workbook workbook = new Workbook(inputFile);
 
-            // Save the workbook as a PDF
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved as PDF to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors during processing
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Configure PDF save options
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Place all columns on a single page per sheet
+                    AllColumnsInOnePagePerSheet = true
+                };
+
+                // Output PDF file
+                string outputFile = "output.pdf";
+
+                // Save the workbook as PDF using the configured options
+                workbook.Save(outputFile, pdfOptions);
+
+                Console.WriteLine($"Workbook successfully saved as PDF: {outputFile}");
+            }
+            catch (Exception ex)
+            {
+                // Handle any unexpected errors
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

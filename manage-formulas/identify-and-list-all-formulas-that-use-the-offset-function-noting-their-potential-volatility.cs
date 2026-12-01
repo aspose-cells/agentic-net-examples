@@ -1,88 +1,38 @@
-// Title: Find and list all Excel formulas that use the OFFSET function and flag them as volatile with Aspose.Cells for .NET (C#)
-// Common Searches: C# code to locate volatile OFFSET formulas in an .xlsx using Aspose.Cells | how to enumerate cells containing OFFSET function with Aspose.Cells .NET | retrieve formulas that include OFFSET and mark them volatile in a workbook via Aspose.Cells | list all OFFSET formulas in each worksheet of an Excel file using Aspose.Cells C# | detect volatile functions like OFFSET in Excel with Aspose.Cells library
-// Tags: enumerate OFFSET formulas Aspose.Cells | identify volatile Excel functions C# | iterate worksheet used range Aspose.Cells | list formulas with OFFSET Aspose.Cells | flag volatile formulas in .xlsx C#
+// Title: How to enumerate OFFSET formulas and determine their volatility in an Excel workbook with Aspose.Cells for .NET
+// Common Searches: C# code to find all OFFSET functions in an Excel file using Aspose.Cells | list volatile formulas containing OFFSET in a .xlsx workbook with Aspose.Cells .NET | detect and output cells that use the OFFSET function in a spreadsheet via Aspose.Cells | retrieve formula text and volatility flag for OFFSET formulas in C# | iterate through worksheets and identify volatile OFFSET formulas using Aspose.Cells API
+// Tags: enumerate OFFSET formulas Aspose.Cells | detect volatile Excel functions C# | list workbook formulas containing OFFSET | extract formula text Aspose.Cells .NET | identify volatile functions in .xlsx with Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.Collections.Generic;
-using System.IO;
+using Aspose.Cells;
 
-// Alias to avoid conflict with System.Range
-using AsposeRange = Aspose.Cells.Range;
-
-namespace AsposeCellsExample
+// The example loads an Excel workbook, walks through each worksheet and every cell, checks whether a cell contains a formula, and if the formula text includes the OFFSET function (case‑insensitive). For each match it prints the sheet name, cell address, the full formula (prefixed with '=') and marks the formula as volatile.
+class Program
 {
-    // The example loads an Excel workbook with Aspose.Cells, walks through every worksheet's used range, checks each formula cell for the OFFSET function (case‑insensitive), records the sheet name, cell address, and formula with a '(Volatile)' label, and outputs the collected list of OFFSET formulas.
-    class Program
+    static void Main()
     {
-        static void Main()
+        // Load the workbook from a file (replace with your actual file path)
+        Workbook workbook = new Workbook("input.xlsx");
+
+        // Iterate through each worksheet in the workbook
+        foreach (Worksheet sheet in workbook.Worksheets)
         {
-            try
+            Cells cells = sheet.Cells;
+
+            // Loop through all cells that contain formulas
+            foreach (Cell cell in cells)
             {
-                string inputPath = "input.xlsx";
-
-                // Ensure the input file exists
-                if (!File.Exists(inputPath))
+                if (cell.IsFormula)
                 {
-                    Console.WriteLine($"File not found: {inputPath}");
-                    return;
-                }
+                    string formula = cell.Formula; // Formula text without the leading '='
 
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Collection to hold formulas that use OFFSET
-                List<string> offsetFormulas = new List<string>();
-
-                // Iterate through each worksheet in the workbook
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    // Determine the used range of the worksheet
-                    AsposeRange usedRange = sheet.Cells.MaxDisplayRange;
-
-                    // Skip empty sheets
-                    if (usedRange == null)
-                        continue;
-
-                    int startRow = usedRange.FirstRow;
-                    int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
-                    int startCol = usedRange.FirstColumn;
-                    int endCol = usedRange.FirstColumn + usedRange.ColumnCount - 1;
-
-                    // Loop through all cells in the used range
-                    for (int row = startRow; row <= endRow; row++)
+                    // Check if the formula uses the OFFSET function (case‑insensitive)
+                    if (formula.IndexOf("OFFSET", StringComparison.OrdinalIgnoreCase) >= 0)
                     {
-                        for (int col = startCol; col <= endCol; col++)
-                        {
-                            Cell cell = sheet.Cells[row, col];
-
-                            // Process only cells that contain a formula
-                            if (cell.IsFormula)
-                            {
-                                string formula = cell.Formula;
-
-                                // Check for the OFFSET function (case‑insensitive)
-                                if (formula.IndexOf("OFFSET", StringComparison.OrdinalIgnoreCase) >= 0)
-                                {
-                                    // OFFSET is a volatile function, so we note its volatility
-                                    string entry = $"{sheet.Name}!{cell.Name}: {formula} (Volatile)";
-                                    offsetFormulas.Add(entry);
-                                }
-                            }
-                        }
+                        // OFFSET is a volatile function, so we note its volatility
+                        Console.WriteLine(
+                            $"Sheet: {sheet.Name}, Cell: {cell.Name}, Formula: ={formula}, Volatile: Yes");
                     }
                 }
-
-                // Output the identified formulas
-                Console.WriteLine("Formulas that use the OFFSET function:");
-                foreach (string item in offsetFormulas)
-                {
-                    Console.WriteLine(item);
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
     }

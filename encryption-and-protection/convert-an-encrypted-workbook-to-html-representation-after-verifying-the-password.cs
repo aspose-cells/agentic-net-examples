@@ -1,64 +1,72 @@
-// Title: Decrypt a password‑protected Excel workbook and export it to HTML with Aspose.Cells for .NET
-// Common Searches: C# load encrypted .xlsx using Aspose.Cells LoadOptions password and save as HTML | How to verify workbook password before converting Excel to HTML with Aspose.Cells | Aspose.Cells example for opening password‑protected workbook and generating HTML output | Convert protected Excel file to HTML in .NET handling invalid password exception | Save encrypted Excel workbook as HTML using Aspose.Cells C# code sample
-// Tags: Aspose.Cells LoadOptions password protection | Workbook.Save HtmlSaveOptions conversion | encrypted Excel to HTML export C# | handling invalid password exception Aspose.Cells | convert .xlsx to HTML Aspose.Cells .NET
+// Title: Decrypt a password‑protected Excel workbook and export it to HTML using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to open a password‑protected .xlsx with Aspose.Cells and save as HTML | How to load an encrypted Excel file using LoadOptions and convert it to HTML in .NET | Aspose.Cells example for verifying workbook password before exporting to HTML | Convert encrypted Excel workbook to HTML with base64‑encoded images using Aspose.Cells | Handling invalid password exception when converting Excel to HTML in C#
+// Tags: load encrypted workbook password Aspose.Cells | export workbook to HTML base64 images | handle CellsException invalid password | verify file existence before loading workbook | HtmlSaveOptions export all worksheets
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample verifies the existence of an encrypted Excel file, configures LoadOptions with the required password, loads the workbook while catching password‑related errors, and then saves the workbook as an HTML document using HtmlSaveOptions, reporting success or failure to the console.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The sample checks that the encrypted Excel file exists, opens it with LoadOptions supplying the password, configures HtmlSaveOptions to embed images as Base64 and export all worksheets, saves the workbook as an HTML file, and catches CellsException to report an invalid password while handling other exceptions.
+    class Program
     {
-        // Path to the encrypted Excel workbook
-        string inputFile = "encrypted.xlsx";
-
-        // Verify that the input file exists
-        if (!File.Exists(inputFile))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputFile}");
-            return;
-        }
+            // Paths to the encrypted workbook and the output HTML file
+            string inputFile = @"C:\Path\To\EncryptedWorkbook.xlsx";
+            string outputFile = @"C:\Path\To\Workbook.html";
 
-        // Password to unlock the workbook
-        string password = "yourPassword";
+            // Password for the encrypted workbook
+            string password = "yourPassword";
 
-        // Set load options with the password
-        LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
-        {
-            Password = password
-        };
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputFile))
+            {
+                Console.WriteLine($"Input file not found: {inputFile}");
+                return;
+            }
 
-        Workbook workbook = null;
+            try
+            {
+                // LoadOptions with the password to open the encrypted workbook
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+                {
+                    Password = password
+                };
 
-        // Attempt to load the workbook; handle any loading errors
-        try
-        {
-            workbook = new Workbook(inputFile, loadOptions);
-        }
-        catch (Exception ex)
-        {
-            // Aspose.Cells may throw a generic CellsException for invalid passwords
-            Console.WriteLine($"Failed to load workbook: {ex.Message}");
-            return;
-        }
+                // Load the workbook using the specified LoadOptions
+                Workbook workbook = new Workbook(inputFile, loadOptions);
 
-        // Prepare HTML save options (default settings)
-        HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
+                // Set HTML save options
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    ExportActiveWorksheetOnly = false,
+                    ExportImagesAsBase64 = true
+                };
 
-        // Output HTML file path
-        string outputFile = "output.html";
+                // Save the workbook as an HTML file using the HtmlSaveOptions overload
+                workbook.Save(outputFile, htmlOptions);
 
-        // Save the workbook as HTML with error handling
-        try
-        {
-            workbook.Save(outputFile, htmlOptions);
-            Console.WriteLine("Workbook successfully converted to HTML.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error saving HTML file: {ex.Message}");
+                Console.WriteLine("Workbook successfully converted to HTML.");
+            }
+            catch (CellsException ex)
+            {
+                // Check for invalid password scenario
+                if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    Console.WriteLine("The password provided is invalid.");
+                }
+                else
+                {
+                    Console.WriteLine($"CellsException: {ex.Message}");
+                }
+            }
+            catch (Exception ex)
+            {
+                // Handle other possible exceptions
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

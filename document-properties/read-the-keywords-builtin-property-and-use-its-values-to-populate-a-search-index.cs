@@ -1,41 +1,113 @@
-// Title: Extract the Keywords built‑in document property from an Excel workbook and create a searchable keyword list with Aspose.Cells for .NET
-// Common Searches: how to get the Keywords built‑in property from an Excel workbook using Aspose.Cells in C# | reading and splitting Excel Keywords document property into a List<string> with Aspose.Cells | populate a keyword collection from Excel metadata for search indexing in .NET | handle missing Keywords property when reading built‑in document properties with Aspose.Cells | convert comma‑separated Keywords property to a searchable list in C#
-// Tags: read built‑in properties with Aspose.Cells | extract Excel Keywords metadata in C# | parse comma‑separated keywords into list | build keyword search index from workbook metadata | gracefully handle absent document property
+// Title: Create a keyword‑to‑cell address index by reading the Excel "Keywords" built‑in property with Aspose.Cells for .NET
+// Common Searches: how to read the Keywords built‑in property from an Excel file using Aspose.Cells in C# | build a keyword search index of cell locations in a .xlsx workbook with Aspose.Cells | extract document property keywords and map them to cell addresses in .NET | scan all worksheets for keyword matches and list cell references using Aspose.Cells | C# code to split Excel Keywords property and create a dictionary of matches
+// Tags: read built‑in Keywords property Aspose.Cells | create keyword dictionary from Excel cells C# | parse Keywords property delimiters Aspose.Cells | associate keywords with worksheet cell addresses .NET | enumerate worksheets and cells Aspose.Cells
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook using Aspose.Cells, accesses its BuiltInDocumentProperties collection, retrieves the "Keywords" property (or an empty string if the property is missing), splits the comma‑separated keywords, trims each entry, adds them to a List<string> to serve as a simple search index, and writes each term to the console. An optional workbook save line is provided but commented out.
-class Program
+namespace AsposeCellsKeywordIndexer
 {
-    static void Main()
+    // The example loads an Excel workbook with Aspose.Cells, reads the built‑in "Keywords" document property, splits it into individual terms, scans every cell across all worksheets, and builds a case‑insensitive dictionary that maps each keyword to the sheet name and cell address where it appears.
+    class Program
     {
-        // Load the Excel workbook
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Access the built‑in document properties collection
-        var builtInProps = workbook.BuiltInDocumentProperties;
-
-        // Retrieve the value of the "Keywords" property; handle missing property gracefully
-        string keywords = builtInProps["Keywords"]?.ToString() ?? string.Empty;
-
-        // Prepare a simple search index (list of individual keyword strings)
-        List<string> searchIndex = new List<string>();
-
-        // Split the Keywords string by commas (common delimiter) and trim whitespace
-        foreach (string keyword in keywords.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+        static void Main(string[] args)
         {
-            searchIndex.Add(keyword.Trim());
-        }
+            string inputPath = "input.xlsx";
 
-        // Example usage: display the populated search index
-        foreach (string term in searchIndex)
-        {
-            Console.WriteLine(term);
-        }
+            // Verify that the input file exists before attempting to load it
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: File '{inputPath}' not found.");
+                return;
+            }
 
-        // If you need to save changes to the workbook, uncomment the following line
-        // workbook.Save("output.xlsx");
+            Workbook workbook = null;
+            try
+            {
+                // Load the workbook (no password). If a password is required, an exception will be thrown.
+                workbook = new Workbook(inputPath);
+            }
+            catch (CellsException ex)
+            {
+                Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                return;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unexpected error while loading workbook: {ex.Message}");
+                return;
+            }
+
+            try
+            {
+                // Access built‑in document properties
+                var builtInProps = workbook.BuiltInDocumentProperties;
+
+                // Retrieve the "Keywords" property value (may be null or empty)
+                string keywordsValue = builtInProps["Keywords"]?.ToString() ?? string.Empty;
+
+                // Split the keywords using common delimiters
+                char[] delimiters = new char[] { ';', ',', '\n', '\r' };
+                string[] keywords = keywordsValue.Split(delimiters, StringSplitOptions.RemoveEmptyEntries);
+
+                // Trim whitespace and collect non‑empty keywords
+                List<string> keywordList = new List<string>();
+                foreach (var kw in keywords)
+                {
+                    string trimmed = kw.Trim();
+                    if (!string.IsNullOrEmpty(trimmed))
+                        keywordList.Add(trimmed);
+                }
+
+                // Build a simple search index: keyword -> list of cell addresses
+                var searchIndex = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    var cells = sheet.Cells;
+                    int maxRow = cells.MaxDataRow;
+                    int maxCol = cells.MaxDataColumn;
+
+                    for (int row = 0; row <= maxRow; row++)
+                    {
+                        for (int col = 0; col <= maxCol; col++)
+                        {
+                            var cell = cells[row, col];
+                            if (cell.Value == null) continue;
+
+                            string cellText = cell.Value.ToString();
+
+                            foreach (string keyword in keywordList)
+                            {
+                                if (cellText.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0)
+                                {
+                                    string address = cell.Name; // e.g., "A1"
+                                    if (!searchIndex.ContainsKey(keyword))
+                                        searchIndex[keyword] = new List<string>();
+
+                                    searchIndex[keyword].Add($"{sheet.Name}!{address}");
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Output the constructed search index
+                foreach (var entry in searchIndex)
+                {
+                    Console.WriteLine($"Keyword: {entry.Key}");
+                    foreach (var location in entry.Value)
+                    {
+                        Console.WriteLine($"  Found in: {location}");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error during processing: {ex.Message}");
+            }
+        }
     }
 }

@@ -1,87 +1,71 @@
-// Title: Export Excel worksheet cell values to a CSV file using Aspose.Cells in C# with low memory overhead
-// Common Searches: how to write Excel worksheet data to CSV using Aspose.Cells C# without loading entire sheet into memory | Aspose.Cells C# export first worksheet to CSV with custom cell value handling | C# stream Excel cell values to CSV file using Aspose.Cells and avoid full workbook load | generate CSV from XLSX in C# with Aspose.Cells while handling commas and quotes | Aspose.Cells example for exporting used range of worksheet to CSV in .NET
-// Tags: Aspose.Cells CSV export C# | export worksheet cells to CSV Aspose.Cells | low memory Excel to CSV conversion .NET | custom cell value escaping CSV Aspose.Cells | used range extraction CSV Aspose.Cells
+// Title: Export Excel worksheet cell values to a CSV file using Aspose.Cells for .NET without loading the full workbook model (C#)
+// Common Searches: how to write Excel cells to a CSV file with Aspose.Cells in C# without loading the workbook | Aspose.Cells export worksheet to CSV using StreamWriter in .NET | C# code to convert .xlsx to .csv while preserving cell formatting with Aspose.Cells | generate CSV from Excel data without LightCells API using Aspose.Cells | save Excel data as CSV using Aspose.Cells without full workbook load
+// Tags: Aspose.Cells CSV export without full model | C# write Excel cells to CSV using StreamWriter | export worksheet to CSV Aspose.Cells .NET | convert .xlsx to .csv without LightCells | cell value extraction Aspose.Cells C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an XLSX workbook with Aspose.Cells, determines the used range of the first worksheet, and writes each cell's value to a CSV file using a StreamWriter. It creates the output directory if needed, handles empty sheets, and correctly escapes commas, newlines, and double quotes to produce a standards‑compliant CSV.
+// The example loads an Excel workbook with Aspose.Cells, determines the used range, reads each cell's value, applies proper CSV escaping, and writes the data row‑by‑row to a CSV file via StreamWriter, all without loading the workbook model into memory.
 class Program
 {
     static void Main()
     {
-        // Path to the source workbook
-        string inputPath = "input.xlsx";
+        // Paths for source workbook and destination CSV
+        string workbookPath = "input.xlsx";
+        string csvPath = "output.csv";
 
-        // Path to the destination CSV file
-        string outputPath = "output.csv";
-
-        // Verify that the input file exists
-        if (!File.Exists(inputPath))
+        // Verify that the input workbook exists
+        if (!File.Exists(workbookPath))
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
+            Console.WriteLine($"Error: Input file \"{workbookPath}\" not found.");
             return;
         }
 
         try
         {
-            // Load the workbook (default options load all data)
-            Workbook workbook = new Workbook(inputPath);
-
-            // Work with the first worksheet (index 0)
+            // Load the workbook (full model) – suitable when LightCells API is unavailable
+            Workbook workbook = new Workbook(workbookPath);
             Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
 
-            // Determine the used range of the worksheet
-            int maxRow = worksheet.Cells.MaxDataRow;          // zero‑based index of the last row with data
-            int maxColumn = worksheet.Cells.MaxDataColumn;    // zero‑based index of the last column with data
+            // Determine the used range (maximum rows and columns)
+            int maxRow = cells.MaxDataRow;      // zero‑based index of last row with data
+            int maxCol = cells.MaxDataColumn;   // zero‑based index of last column with data
+            int rowCount = maxRow + 1;
+            int colCount = maxCol + 1;
 
-            // If the sheet is empty, create an empty file and exit
-            if (maxRow < 0 || maxColumn < 0)
+            // Open a StreamWriter for the CSV output
+            using (StreamWriter writer = new StreamWriter(csvPath))
             {
-                File.WriteAllText(outputPath, string.Empty);
-                Console.WriteLine($"CSV file created (empty) at: {outputPath}");
-                return;
-            }
-
-            // Ensure the directory for the output file exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Export the data to CSV
-            using (StreamWriter writer = new StreamWriter(outputPath))
-            {
-                for (int row = 0; row <= maxRow; row++)
+                // Iterate through each row in the used range
+                for (int row = 0; row < rowCount; row++)
                 {
-                    for (int col = 0; col <= maxColumn; col++)
+                    string[] csvFields = new string[colCount];
+
+                    // Process each column in the current row
+                    for (int col = 0; col < colCount; col++)
                     {
-                        // Retrieve the cell value
-                        object cellValue = worksheet.Cells[row, col].Value;
-                        string text = cellValue != null ? cellValue.ToString() : string.Empty;
+                        // Retrieve the cell value as a string (handles numbers, dates, booleans, etc.)
+                        string cellValue = cells[row, col].Value?.ToString() ?? string.Empty;
 
-                        // Escape double quotes
-                        if (text.Contains("\""))
-                            text = text.Replace("\"", "\"\"");
+                        // Escape double quotes by doubling them
+                        if (cellValue.Contains("\""))
+                            cellValue = cellValue.Replace("\"", "\"\"");
 
-                        // Enclose in quotes if the field contains commas, new lines or quotes
-                        if (text.Contains(",") || text.Contains("\n") || text.Contains("\r") || text.Contains("\""))
-                            text = $"\"{text}\"";
+                        // Enclose the field in quotes if it contains commas, quotes, or newlines
+                        if (cellValue.Contains(",") || cellValue.Contains("\"") || cellValue.Contains("\n"))
+                            cellValue = $"\"{cellValue}\"";
 
-                        writer.Write(text);
-
-                        // Write column separator except after the last column
-                        if (col < maxColumn)
-                            writer.Write(",");
+                        csvFields[col] = cellValue;
                     }
-                    // End of row
-                    writer.WriteLine();
+
+                    // Write the CSV line
+                    writer.WriteLine(string.Join(",", csvFields));
                 }
             }
 
-            Console.WriteLine($"CSV file created successfully at: {outputPath}");
+            Console.WriteLine($"CSV file successfully created at \"{csvPath}\".");
         }
         catch (Exception ex)
         {

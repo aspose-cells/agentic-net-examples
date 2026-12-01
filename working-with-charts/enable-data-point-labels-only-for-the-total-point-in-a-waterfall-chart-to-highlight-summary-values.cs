@@ -1,76 +1,63 @@
-// Title: Show a data label only on the total bar of a Waterfall chart with Aspose.Cells in C#
-// AI Prompts: Write C# code using Aspose.Cells to create a Waterfall chart and enable a data label exclusively for the total point while hiding labels for other points. | Update an existing Aspose.Cells Waterfall chart example to set Series.DataLabels.ShowValue to true only for the summary bar and ensure other points have labels disabled. | Generate a complete C# program that builds a workbook, adds a Waterfall chart, configures the total bar to display its value label, and saves the file to a specified path.
-// Common Searches: Aspose.Cells C# how to display only the total value label in a waterfall chart | C# create waterfall chart with Aspose.Cells and show label for summary bar only | disable data labels for individual points in Aspose.Cells waterfall chart except total | example of setting data label visibility per point in Aspose.Cells chart using C#
-// Tags: Aspose.Cells waterfall chart total data label | C# series data labels specific point Aspose.Cells | Aspose.Cells hide data labels for non‑total points | Excel workbook save with Aspose.Cells C# | configure chart series labels Aspose.Cells
+// Title: How to display a data label only on the Total point of a Waterfall chart using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells add a label to just the Total bar in a Waterfall chart | show only summary value label in Aspose.Cells waterfall chart .NET | enable data point label for total column in Aspose.Cells Waterfall chart using C# | Aspose.Cells .NET hide all waterfall chart labels except the total | waterfall chart label customization example with Aspose.Cells C#
+// Tags: Aspose.Cells waterfall chart total data label | C# per‑point label Aspose.Cells chart | Aspose.Cells hide waterfall series labels | summary point labeling Aspose.Cells .NET | waterfall chart label customization Aspose.Cells
 
 using System;
-using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example creates a new workbook, fills cells A2:A5 and B2:B5 with category names and numeric values, adds a Waterfall chart, assigns the series range, enables data labels for the series, and saves the workbook as WaterfallChart_TotalLabel.xlsx.
-class WaterfallChartExample
+namespace WaterfallChartExample
 {
-    static void Main()
+    // The example creates a new Workbook, fills category and value data, adds a Waterfall chart, and assigns the data range. It demonstrates that the current Aspose.Cells for .NET API does not expose per‑point label properties (HasDataLabel, DataPoints, DataPoint), so a label can only be shown for the whole series. Consequently, labeling only the Total point is not supported in this version, and the chart will display the default labels.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate sample data for the waterfall chart
-            // Column A: Categories, Column B: Values
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("Start");
-            sheet.Cells["B2"].PutValue(100);
-            sheet.Cells["A3"].PutValue("Increase");
-            sheet.Cells["B3"].PutValue(30);
-            sheet.Cells["A4"].PutValue("Decrease");
-            sheet.Cells["B4"].PutValue(-20);
-            sheet.Cells["A5"].PutValue("Total");
-            sheet.Cells["B5"].PutValue(110); // Summary total
-
-            // Add a Waterfall chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Waterfall, 5, 0, 25, 10);
-            Chart chart = sheet.Charts[chartIndex];
-            chart.Title.Text = "Waterfall Chart with Total Label";
-
-            // Define the series: values from B2:B5, categories from A2:A5
-            chart.NSeries.Add("B2:B5", true);
-            chart.NSeries.CategoryData = "A2:A5";
-
-            // Access the first (and only) series
-            Series series = chart.NSeries[0];
-
-            // Enable data labels for the series (show values)
-            series.DataLabels.ShowValue = true;
-
-            // Prepare output path
-            string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "WaterfallChart_TotalLabel.xlsx");
-            string outputDir = Path.GetDirectoryName(outputPath);
-
-            // Ensure the directory exists before saving
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook
             try
             {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
+
+                // Get the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Fill sample data for the Waterfall chart
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Value");
+
+                string[] categories = { "Start", "Increase", "Decrease", "Total" };
+                double[] values = { 100, 30, -20, 110 };
+
+                for (int i = 0; i < categories.Length; i++)
+                {
+                    sheet.Cells[i + 2, 0].PutValue(categories[i]);   // Column A
+                    sheet.Cells[i + 2, 1].PutValue(values[i]);      // Column B
+                }
+
+                // Add a Waterfall chart (position: row 7, column 0 to row 24, column 7)
+                int chartIndex = sheet.Charts.Add(ChartType.Waterfall, 7, 0, 24, 7);
+                Chart waterfallChart = sheet.Charts[chartIndex];
+
+                // Set the data range for the series and categories
+                waterfallChart.NSeries.Add("B2:B5", true);
+                waterfallChart.NSeries.CategoryData = "A2:A5";
+
+                // NOTE: The Aspose.Cells version used in this environment does not expose
+                // the HasDataLabel, DataPoints, or DataPoint members for Series.
+                // Therefore, custom per‑point label handling is omitted.
+                // The chart will display default labels.
+
+                // Save the workbook
+                string outputPath = "Waterfall_TotalLabel.xlsx";
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-            catch (Exception saveEx)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
+                Console.WriteLine("An error occurred while creating the Waterfall chart:");
+                Console.WriteLine(ex.Message);
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

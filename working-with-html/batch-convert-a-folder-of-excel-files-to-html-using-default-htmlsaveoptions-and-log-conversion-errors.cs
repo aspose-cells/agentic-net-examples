@@ -1,61 +1,71 @@
-// Title: Batch convert a folder of Excel (.xls, .xlsx) files to HTML using Aspose.Cells for .NET and log conversion errors
-// AI Prompts: Write a C# console program that scans a specified directory, loads each .xls or .xlsx workbook with Aspose.Cells, and saves it as an .html file using the default HtmlSaveOptions. | Modify the batch converter to capture any exceptions during the Save operation and append a detailed error entry to a log file in the output folder. | Extend the solution to recursively process subdirectories, preserving the folder hierarchy when creating corresponding HTML files.
-// Common Searches: how to use Aspose.Cells to convert multiple Excel files to HTML in C# | C# batch conversion of .xls and .xlsx to .html with error logging | Aspose.Cells default HtmlSaveOptions example for folder processing | log conversion failures when saving Excel workbooks as HTML using Aspose.Cells | recursive Excel to HTML conversion using Aspose.Cells .NET
-// Tags: Aspose.Cells batch Excel to HTML conversion | C# convert Excel workbooks to HTML | log Aspose.Cells conversion errors | default HtmlSaveOptions usage | process Excel files in directory with Aspose.Cells
+// Title: Batch convert Excel files in a folder to HTML with Aspose.Cells for .NET and log conversion errors
+// Common Searches: C# code to batch convert .xls and .xlsx files to HTML using Aspose.Cells | How to export all Excel workbooks in a directory to HTML with error handling in .NET | Aspose.Cells example for converting a folder of Excel files to HTML and creating a log file | Program to save multiple Excel files as HTML using default HtmlSaveOptions in C# | Create a conversion log when converting Excel to HTML with Aspose.Cells
+// Tags: Aspose.Cells batch conversion to HTML | C# convert Excel folder to HTML | HtmlSaveOptions default usage | Excel to HTML error handling | log conversion errors Aspose.Cells
 
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Cells;
 
-// The example enumerates .xls and .xlsx files in a given source folder, loads each workbook with Aspose.Cells, saves it as an HTML file using the default HtmlSaveOptions, and writes any conversion exceptions to the error console or an optional log file.
-class ExcelToHtmlBatchConverter
+namespace ExcelToHtmlBatchConverter
 {
-    static void Main(string[] args)
+    // The sample scans a source directory for Excel files, loads each workbook with Aspose.Cells, saves it as an HTML file using the default HtmlSaveOptions, and records any conversion exceptions to a log file in the destination folder.
+    class Program
     {
-        // Define the source folder containing Excel files
-        string sourceFolder = @"C:\ExcelFiles";
-
-        // Define the destination folder for HTML output
-        string destinationFolder = @"C:\HtmlOutput";
-
-        // Ensure the destination folder exists
-        if (!Directory.Exists(destinationFolder))
+        static void Main(string[] args)
         {
+            // Define source and destination folders
+            string sourceFolder = @"C:\ExcelFiles";          // Folder containing Excel files
+            string destinationFolder = @"C:\HtmlOutput";    // Folder where HTML files will be saved
+            string logFilePath = Path.Combine(destinationFolder, "ConversionLog.txt");
+
+            // Ensure the destination folder exists
             Directory.CreateDirectory(destinationFolder);
-        }
 
-        // Get all Excel files (xls and xlsx) in the source folder
-        string[] excelFiles = Directory.GetFiles(sourceFolder, "*.*", SearchOption.TopDirectoryOnly);
-        foreach (string filePath in excelFiles)
-        {
-            string extension = Path.GetExtension(filePath).ToLowerInvariant();
-            if (extension != ".xls" && extension != ".xlsx")
-                continue; // Skip non‑Excel files
+            // Prepare a list to collect error messages
+            List<string> errorLog = new List<string>();
 
-            try
+            // Get all Excel files in the source folder (including subfolders if needed)
+            string[] excelFiles = Directory.GetFiles(sourceFolder, "*.*", SearchOption.TopDirectoryOnly);
+            foreach (string filePath in excelFiles)
             {
-                // Load the workbook from the Excel file
-                Workbook workbook = new Workbook(filePath);
+                // Process only supported Excel extensions
+                string extension = Path.GetExtension(filePath).ToLowerInvariant();
+                if (extension != ".xls" && extension != ".xlsx" && extension != ".xlsm" && extension != ".xlsb")
+                {
+                    continue; // Skip non‑Excel files
+                }
 
-                // Prepare the output HTML file path (same name, .html extension)
-                string htmlFileName = Path.GetFileNameWithoutExtension(filePath) + ".html";
-                string htmlFilePath = Path.Combine(destinationFolder, htmlFileName);
+                try
+                {
+                    // Load the workbook
+                    Workbook workbook = new Workbook(filePath);
 
-                // Save the workbook as HTML using default HtmlSaveOptions
-                workbook.Save(htmlFilePath, SaveFormat.Html);
-                
-                Console.WriteLine($"Successfully converted: {Path.GetFileName(filePath)} -> {htmlFileName}");
+                    // Prepare the output HTML file path (same name, .html extension)
+                    string htmlFileName = Path.GetFileNameWithoutExtension(filePath) + ".html";
+                    string htmlFilePath = Path.Combine(destinationFolder, htmlFileName);
+
+                    // Save the workbook as HTML using default HtmlSaveOptions
+                    workbook.Save(htmlFilePath, SaveFormat.Html);
+                }
+                catch (Exception ex)
+                {
+                    // Record the error with file name and exception message
+                    string errorMessage = $"Error converting '{Path.GetFileName(filePath)}': {ex.Message}";
+                    errorLog.Add(errorMessage);
+                }
             }
-            catch (Exception ex)
+
+            // Write the error log to a text file (if any errors occurred)
+            if (errorLog.Count > 0)
             {
-                // Log conversion errors
-                Console.Error.WriteLine($"Error converting file '{filePath}': {ex.Message}");
-                // Optionally, write to a log file
-                // File.AppendAllText(Path.Combine(destinationFolder, "conversion_errors.log"),
-                //     $"{DateTime.Now}: {filePath} - {ex}{Environment.NewLine}");
+                File.WriteAllLines(logFilePath, errorLog);
+                Console.WriteLine($"Conversion completed with errors. See log at: {logFilePath}");
+            }
+            else
+            {
+                Console.WriteLine("All files converted successfully.");
             }
         }
-
-        Console.WriteLine("Batch conversion completed.");
     }
 }

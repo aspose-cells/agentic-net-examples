@@ -1,65 +1,61 @@
-// Title: Unlock WordArt watermarks in an Excel workbook with Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code using Aspose.Cells that opens a .xlsx file, iterates through all shapes on a specified worksheet, checks the IsWordArt flag, and sets IsLocked to false for each WordArt shape. | Adapt the sample to receive the worksheet name as an argument and unlock WordArt shapes only on that sheet while leaving other sheets untouched. | Enhance the example with robust try‑catch logic that logs a warning when a shape does not support the IsWordArt property and then continues processing the remaining shapes.
-// Common Searches: C# Aspose.Cells unlock WordArt shape in Excel worksheet | how to remove WordArt watermark protection using Aspose.Cells .NET | iterate over Excel shapes and change IsLocked property with Aspose.Cells | unlock WordArt objects in a specific sheet programmatically in .xlsx | Aspose.Cells example for editing locked WordArt in Excel file
-// Tags: unlock WordArt shape Aspose.Cells | set shape IsLocked false Excel | iterate worksheet shapes C# | handle IsWordArt exception Aspose.Cells | modify Excel watermark programmatically
+// Title: Programmatically unlock a locked WordArt watermark shape in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells code to unlock a locked WordArt watermark in an existing Excel file | how to remove shape lock from WordArt watermark with Aspose.Cells .NET | unlocking protected shapes in Excel workbook using Aspose.Cells API | set IsLocked false for WordArt shapes in Aspose.Cells C# example | modify Excel watermark shape after loading workbook with Aspose.Cells
+// Tags: unlock WordArt shape Aspose.Cells | remove shape lock Excel .NET | modify workbook watermark programmatically | iterate worksheet shapes C# Aspose.Cells | set shape IsLocked false Aspose.Cells
 
-using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using System;
+using System.IO;
 
-namespace UnlockWordArtExample
+// The example loads an existing Excel file, iterates through each worksheet and its shapes, checks the IsLocked property of every shape (including WordArt watermarks), sets it to false to unlock the shape, and saves the workbook to a new file while handling file‑not‑found and shape‑processing errors.
+class UnlockWatermark
 {
-    // The program loads an Excel workbook, loops through all shapes on the first worksheet, detects WordArt objects via the IsWordArt property, unlocks them by setting IsLocked to false, and saves the updated file.
-    class Program
+    static void Main()
     {
-        static void Main()
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output_unlocked.xlsx";
+
+        try
         {
-            const string inputPath = "InputWorkbook.xlsx";
-            const string outputPath = "OutputWorkbook.xlsx";
-
-            try
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                return;
+            }
 
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
 
-                // Access the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Unlock WordArt shapes (if any) in the worksheet
-                foreach (Shape shape in worksheet.Shapes)
+            // Iterate through all worksheets
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                // Iterate through all shapes in the worksheet
+                foreach (Shape shape in sheet.Shapes)
                 {
                     try
                     {
-                        // Some Shape objects may not support IsWordArt; guard against exceptions
-                        if (shape.IsWordArt)
+                        // Unlock any locked shape (including WordArt) to allow modifications
+                        if (shape.IsLocked)
                         {
                             shape.IsLocked = false;
                         }
                     }
-                    catch (Exception shapeEx)
+                    catch (Exception exShape)
                     {
-                        // Log shape-specific errors and continue processing other shapes
-                        Console.WriteLine($"Warning: Unable to process a shape. Details: {shapeEx.Message}");
+                        Console.WriteLine($"Failed to process a shape on sheet \"{sheet.Name}\": {exShape.Message}");
                     }
                 }
+            }
 
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                // General error handling
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            // Save the workbook with the unlocked watermark
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            // Handle any unexpected errors gracefully
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

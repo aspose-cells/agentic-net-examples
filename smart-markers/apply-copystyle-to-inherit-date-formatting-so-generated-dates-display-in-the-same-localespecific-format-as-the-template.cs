@@ -1,46 +1,29 @@
-// Title: Copy a template cell's locale‑specific date format to generated date cells with Aspose.Cells for .NET
-// AI Prompts: Retrieve the style from a template date cell and apply it to a range of new cells while inserting DateTime values using Aspose.Cells. | Use Aspose.Cells to inherit the locale‑specific date format from cell A1 and set it on dynamically created date cells in C#. | Programmatically apply a source cell's number format to multiple cells in a workbook with Aspose.Cells.
-// Common Searches: Aspose.Cells copy date format from one cell to another in C# | How to preserve locale specific date formatting when writing dates with Aspose.Cells .NET | Apply template cell style to generated cells using Aspose.Cells workbook | Set number format for multiple cells based on a source cell in Aspose.Cells | C# Aspose.Cells inherit date style from template worksheet
-// Tags: copy cell style Aspose.Cells C# | inherit locale date format Aspose.Cells | apply template date style to generated cells | set number format from source cell Aspose.Cells | Aspose.Cells date formatting example
+// Title: How to copy a locale‑specific date style from a template workbook and apply it to generated cells using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# copy date style from template workbook | Apply locale‑specific date format to new cells with Aspose.Cells | Set cell style based on another cell in Aspose.Cells .NET | Inherit date formatting from a template when generating Excel rows C# | Use Aspose.Cells to preserve template date format while populating dates
+// Tags: copy cell style Aspose.Cells | apply locale date format Aspose.Cells | set style from source cell C# | inherit date formatting template Excel | populate dates with template style Aspose.Cells
 
-using Aspose.Cells;
-using System;
+// Load the template workbook (contains the desired locale‑specific date format)
+Aspose.Cells.Workbook workbook = new Aspose.Cells.Workbook("Template.xlsx");
 
-// The example loads a template workbook, extracts the style (including locale‑specific date format) from cell A1, writes three DateTime values into column B, applies the extracted style to each new cell, and saves the result as Result.xlsx.
-class Program
+// Access the first worksheet (adjust index/name as needed)
+Aspose.Cells.Worksheet sheet = workbook.Worksheets[0];
+
+// Assume cell A1 in the template holds the correct date style
+Aspose.Cells.Cell styleSourceCell = sheet.Cells["A1"];
+Aspose.Cells.Style dateStyle = styleSourceCell.GetStyle();
+
+// Generate some dates starting from row 2
+for (int row = 1; row <= 10; row++) // rows are zero‑based; row 1 = A2
 {
-    static void Main()
-    {
-        // Load the template workbook (using the provided load rule)
-        Workbook workbook = new Workbook("Template.xlsx");
+    // Create a new cell in column A for the generated date
+    Aspose.Cells.Cell dateCell = sheet.Cells[row, 0]; // column 0 = A
 
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+    // Set the cell value to a DateTime (example: today + offset)
+    dateCell.PutValue(DateTime.Today.AddDays(row - 1));
 
-        // Assume cell A1 in the template contains the desired date format
-        Cell templateDateCell = sheet.Cells["A1"];
-        Style dateStyle = templateDateCell.GetStyle();
-
-        // Sample dates to write
-        DateTime[] dates = new DateTime[]
-        {
-            DateTime.Now,
-            DateTime.Now.AddDays(1),
-            DateTime.Now.AddDays(2)
-        };
-
-        // Write dates to column B and copy the date style from the template
-        for (int i = 0; i < dates.Length; i++)
-        {
-            // Row i, column 1 corresponds to B{i+1}
-            Cell newCell = sheet.Cells[i, 1];
-            newCell.PutValue(dates[i]);
-
-            // Apply the same style (including locale‑specific date format)
-            newCell.SetStyle(dateStyle);
-        }
-
-        // Save the workbook (using the provided save rule)
-        workbook.Save("Result.xlsx");
-    }
+    // Apply the copied style so the date appears in the same locale‑specific format
+    dateCell.SetStyle(dateStyle);
 }
+
+// Save the workbook with the populated dates
+workbook.Save("Output.xlsx");

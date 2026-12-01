@@ -1,12 +1,13 @@
-// Title: Save a large Excel workbook to CSV with UTF‑32 encoding using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export workbook to CSV with UTF-32 encoding for large data sets | How to set UTF-32 encoding when saving CSV with Aspose.Cells TxtSaveOptions | C# save Excel worksheet as CSV using UTF-32 with Aspose.Cells | Generate CSV from a 10,000‑row Excel file with custom encoding in .NET | Aspose.Cells example for CSV conversion with UTF-32 encoding
-// Tags: Aspose.Cells TxtSaveOptions CSV encoding | C# export workbook to CSV UTF-32 | large dataset CSV conversion Aspose.Cells | .NET custom CSV encoding Aspose.Cells | save Excel as CSV with UTF-32 using Aspose
+// Title: Export a large Excel workbook to CSV with UTF‑32 encoding using Aspose.Cells for .NET (C#)
+// Common Searches: c# asp.net export excel workbook to csv with utf-32 encoding using aspose.cells | how to configure TxtSaveOptions for UTF-32 CSV output in Aspose.Cells .NET | saving a 10,000‑row worksheet as CSV with custom encoding in C# | Aspose.Cells example for large dataset CSV export with UTF-32 | set UTF-32 encoding for CSV file when using Aspose.Cells SaveFormat.CSV
+// Tags: TxtSaveOptions UTF-32 CSV export | Aspose.Cells large dataset CSV conversion | C# SaveFormat.CSV custom encoding | CSV output encoding configuration Aspose.Cells | Export workbook to CSV with Unicode encoding .NET
 
-using Aspose.Cells;
 using System;
 using System.Text;
+using Aspose.Cells;
+using Aspose.Cells.Saving;
 
-// The example creates a new Workbook, populates the first worksheet with 10,000 rows of sample data, configures TxtSaveOptions for CSV output with UTF‑32 encoding and a comma separator, and saves the workbook as "LargeDataset.csv" while handling any exceptions.
+// The sample creates a workbook, fills the first worksheet with 10,000 rows of data, sets TxtSaveOptions to CSV format with UTF‑32 encoding, and saves the file as a CSV using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
@@ -19,27 +20,25 @@ class Program
             // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate the worksheet with a large dataset (example)
+            // Populate the worksheet with a large dataset
             for (int row = 0; row < 10000; row++)
             {
                 sheet.Cells[row, 0].PutValue($"Row {row + 1}");
-                sheet.Cells[row, 1].PutValue(row);
+                sheet.Cells[row, 1].PutValue(row * 10);
             }
 
-            // Set up TXT save options for CSV output with UTF‑32 encoding
-            TxtSaveOptions txtOptions = new TxtSaveOptions(SaveFormat.Csv)
-            {
-                Encoding = Encoding.UTF32,   // Specify UTF‑32 encoding
-                Separator = ','              // Use comma as delimiter
-                // Numeric data is saved as numbers by default
-            };
+            // Configure CSV save options using TxtSaveOptions (compatible with CSV format)
+            TxtSaveOptions csvOptions = new TxtSaveOptions(SaveFormat.CSV);
+            csvOptions.Encoding = Encoding.UTF32; // Set UTF‑32 encoding
 
-            // Save the workbook as a CSV file using the custom options
-            workbook.Save("LargeDataset.csv", txtOptions);
+            // Save the workbook as a CSV file with the specified options
+            string outputPath = "LargeDatasetOutput.csv";
+            workbook.Save(outputPath, csvOptions);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

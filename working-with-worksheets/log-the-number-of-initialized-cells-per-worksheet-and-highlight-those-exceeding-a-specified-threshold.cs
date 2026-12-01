@@ -1,103 +1,104 @@
-// Title: Count initialized cells per worksheet, log the totals, and highlight worksheets exceeding a threshold with Aspose.Cells for .NET
-// Common Searches: how to count non‑empty cells in each worksheet using Aspose.Cells C# | Aspose.Cells C# highlight worksheet tab when cell count exceeds limit | log worksheet initialized cell count and apply style with Aspose.Cells | set background color for cells that exceed a threshold in Aspose.Cells .NET | determine used range cell count per sheet Aspose.Cells C#
-// Tags: worksheet initialized cell counting Aspose.Cells | conditional tab coloring by cell total Aspose.Cells | apply yellow background to populated cells Aspose.Cells | cell count threshold formatting Aspose.Cells .NET | log worksheet cell metrics Aspose.Cells C#
+// Title: Count initialized cells per worksheet and highlight cells that exceed a threshold using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# count non‑empty cells per worksheet | highlight cells when initialized cell count exceeds a limit using Aspose.Cells | log worksheet cell usage statistics with Aspose.Cells .NET | iterate used range with MaxDataRow and MaxDataColumn in Aspose.Cells | create yellow style for cells that surpass a count threshold in C#
+// Tags: initialized cell count Aspose.Cells | threshold based cell highlighting .NET | MaxDataRow MaxDataColumn iteration Aspose.Cells | apply style to cells exceeding count Aspose.Cells | worksheet cell usage logging C#
 
 using System;
-using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, iterates each worksheet to gather all non‑empty cells within the used range, logs the number of initialized cells, and if that number exceeds a defined threshold (e.g., 1000) it changes the worksheet tab color to red and applies a yellow solid background style to every populated cell before saving the modified file.
-class Program
+namespace CellInitializerLogger
 {
-    static void Main()
+    // The example loads an Excel workbook, creates a yellow highlight style, iterates each worksheet using MaxDataRow and MaxDataColumn to count non‑null cells, logs the count per sheet, applies the highlight style to cells once the count passes a defined threshold, and saves the modified workbook.
+    class Program
     {
-        try
+        // Threshold for number of initialized cells. Worksheets exceeding this will be highlighted.
+        private const int CellCountThreshold = 1000;
+
+        // Input and output file paths.
+        private const string InputFilePath = "input.xlsx";
+        private const string OutputFilePath = "output.xlsx";
+
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify input file exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Threshold for initialized cells per worksheet
-            int threshold = 1000;
-
-            // Process each worksheet
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                try
+                // Ensure the input file exists; create an empty workbook if it does not.
+                if (!File.Exists(InputFilePath))
                 {
-                    // Collect all non‑empty cells within the used range
-                    List<Cell> nonEmptyCells = new List<Cell>();
-                    int maxRow = sheet.Cells.MaxDataRow;
-                    int maxCol = sheet.Cells.MaxDataColumn;
+                    Console.WriteLine($"Input file \"{InputFilePath}\" not found. Creating a new empty workbook.");
+                    var emptyWorkbook = new Workbook();
+                    emptyWorkbook.Save(InputFilePath, SaveFormat.Xlsx);
+                }
 
+                // Load the workbook from the input file.
+                Workbook workbook = new Workbook(InputFilePath);
+                Console.WriteLine($"Workbook loaded successfully from \"{InputFilePath}\".");
+
+                // Prepare a style for highlighting cells that exceed the threshold.
+                Style highlightStyle = workbook.CreateStyle();
+                highlightStyle.ForegroundColor = Color.Yellow;
+                highlightStyle.Pattern = BackgroundType.Solid;
+
+                // Process each worksheet.
+                foreach (Worksheet worksheet in workbook.Worksheets)
+                {
+                    Cells cells = worksheet.Cells;
+
+                    // Determine the maximum data row and column.
+                    int maxRow = cells.MaxDataRow;       // Returns -1 if no data.
+                    int maxCol = cells.MaxDataColumn;    // Returns -1 if no data.
+
+                    // If there is no data, report and continue.
+                    if (maxRow < 0 || maxCol < 0)
+                    {
+                        Console.WriteLine($"Worksheet \"{worksheet.Name}\": No initialized cells found.");
+                        continue;
+                    }
+
+                    // Count initialized (non‑empty) cells.
+                    int initializedCellCount = 0;
                     for (int row = 0; row <= maxRow; row++)
                     {
                         for (int col = 0; col <= maxCol; col++)
                         {
-                            Cell cell = sheet.Cells[row, col];
-                            // Determine if the cell contains a value
-                            if (cell.Value != null && !(cell.Value is string str && string.IsNullOrEmpty(str)))
+                            Cell cell = cells[row, col];
+
+                            // A cell is considered initialized if its type is not Null.
+                            if (cell.Type != CellValueType.IsNull)
                             {
-                                nonEmptyCells.Add(cell);
+                                initializedCellCount++;
+
+                                // Apply highlight immediately once the threshold is exceeded.
+                                if (initializedCellCount > CellCountThreshold)
+                                {
+                                    cell.SetStyle(highlightStyle);
+                                }
                             }
                         }
                     }
 
-                    int initializedCellCount = nonEmptyCells.Count;
-                    Console.WriteLine($"Worksheet \"{sheet.Name}\" has {initializedCellCount} initialized cells.");
+                    // Log the result.
+                    Console.WriteLine($"Worksheet \"{worksheet.Name}\": Initialized cells = {initializedCellCount}.");
 
-                    // Highlight if count exceeds threshold
-                    if (initializedCellCount > threshold)
+                    // Optional: highlight the whole used range if the threshold is exceeded.
+                    if (initializedCellCount > CellCountThreshold)
                     {
-                        // Set worksheet tab color to red
-                        sheet.TabColor = Color.Red;
-
-                        // Prepare highlight style
-                        Style highlightStyle = workbook.CreateStyle();
-                        highlightStyle.ForegroundColor = Color.Yellow;
-                        highlightStyle.Pattern = BackgroundType.Solid;
-
-                        // Apply highlight to each non‑empty cell
-                        foreach (Cell cell in nonEmptyCells)
-                        {
-                            Style existingStyle = cell.GetStyle();
-                            existingStyle.ForegroundColor = highlightStyle.ForegroundColor;
-                            existingStyle.Pattern = highlightStyle.Pattern;
-                            cell.SetStyle(existingStyle);
-                        }
+                        Console.WriteLine($"  -> Highlighted cells exceeding threshold of {CellCountThreshold}.");
                     }
                 }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error processing worksheet \"{sheet.Name}\": {ex.Message}");
-                }
-            }
 
-            // Ensure output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Save the modified workbook.
+                workbook.Save(OutputFilePath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved with highlights to \"{OutputFilePath}\".");
+            }
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                // Report any unexpected errors.
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

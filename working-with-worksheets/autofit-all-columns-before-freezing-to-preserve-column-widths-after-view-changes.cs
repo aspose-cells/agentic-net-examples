@@ -1,38 +1,50 @@
-// Title: Auto-fit all columns in each worksheet then freeze panes to keep column widths using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that iterates through every worksheet, auto‑fits each used column, and then freezes the first row and first column with Aspose.Cells. | Create a method that determines the maximum column index per sheet, calls AutoFitColumn for every column up to that index, and applies FreezePanes so the column widths remain unchanged.
-// Common Searches: C# Aspose.Cells auto fit all columns before freezing panes | How to preserve column widths when using FreezePanes in Aspose.Cells .NET | Iterate through worksheets to auto‑fit columns with Aspose.Cells | Find last used column index in a worksheet using Aspose.Cells | Freeze top row and left column after auto‑fitting columns Aspose.Cells
-// Tags: auto-fit columns per worksheet Aspose.Cells | preserve column width with FreezePanes Aspose.Cells | worksheet iteration auto-fit Aspose.Cells | max column index detection Aspose.Cells | apply FreezePanes after column auto-fit Aspose.Cells
+// Title: Auto‑fit all columns then freeze the first row and column in an Excel file using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells auto fit columns before applying FreezePanes | How to preserve column widths when freezing panes with Aspose.Cells .NET | AutoFitColumns followed by FreezePanes example in C# | Set column widths then freeze first row and column using Aspose.Cells | Aspose.Cells keep column sizing after FreezePanes in C#
+// Tags: auto-fit columns Aspose.Cells C# | freeze panes preserve column width Aspose.Cells | Aspose.Cells AutoFitColumns method | Aspose.Cells FreezePanes usage | Excel worksheet column sizing Aspose.Cells
 
+using System;
+using System.IO;
 using Aspose.Cells;
 
-// Loads an Excel workbook, auto‑fits every used column in all worksheets, freezes the first row and column on the first sheet, and saves the updated file.
+// The example loads an existing workbook, auto‑fits all columns on the first worksheet to retain their widths, freezes the first row and first column (making B2 the top‑left scrollable cell), and saves the modified workbook to a new file.
 class Program
 {
     static void Main()
     {
-        // Load the workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
 
-        // Auto‑fit all columns in every worksheet
-        foreach (Worksheet sheet in workbook.Worksheets)
+        try
         {
-            // Determine the last used column (zero‑based)
-            int lastCol = sheet.Cells.MaxColumn;
-            // Auto‑fit each column up to the last used one
-            for (int col = 0; col <= lastCol; col++)
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                sheet.AutoFitColumn(col);
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
             }
+
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Get the first worksheet (or iterate through all worksheets as needed)
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Auto‑fit all columns in the worksheet to preserve column widths
+            sheet.AutoFitColumns();
+
+            // Freeze the first row and first column.
+            // row = 1, column = 1 => cell B2 is the top‑left scrollable cell.
+            // totalRows = 1, totalColumns = 1 => freeze one row and one column.
+            sheet.FreezePanes(1, 1, 1, 1);
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
-
-        // Freeze panes after auto‑fit to preserve column widths
-        // Example: freeze the first row and first column on the first worksheet
-        Worksheet firstSheet = workbook.Worksheets[0];
-        // FreezePanes(totalRows, totalColumns, row, column)
-        // This freezes 1 row and 1 column; the scrollable area starts at cell B2 (row=1, column=1)
-        firstSheet.FreezePanes(1, 1, 1, 1);
-
-        // Save the modified workbook (replace with your desired output path)
-        workbook.Save("output.xlsx");
+        catch (Exception ex)
+        {
+            // Handle any unexpected errors gracefully
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

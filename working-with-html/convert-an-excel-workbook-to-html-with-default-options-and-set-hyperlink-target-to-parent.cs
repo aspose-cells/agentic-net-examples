@@ -1,43 +1,46 @@
-// Title: Convert an Excel workbook to HTML with Aspose.Cells in C# and set hyperlink targets to _parent using default HtmlSaveOptions
-// AI Prompts: Generate C# code that loads an .xlsx file with Aspose.Cells, applies the default HtmlSaveOptions, and saves it as an .html file. | Modify the Aspose.Cells HTML export example to configure every hyperlink to use the "_parent" target attribute while keeping all other save options unchanged. | Add comprehensive file‑existence checking and exception handling to the C# routine that converts an Excel workbook to HTML with Aspose.Cells.
-// Common Searches: how to export Excel to HTML with Aspose.Cells C# default settings | Aspose.Cells set hyperlink target _parent in HTML output | C# convert .xlsx to .html using HtmlSaveOptions default | Aspose.Cells HtmlSaveOptions hyperlink target attribute example | save workbook as HTML with Aspose.Cells and handle missing file
-// Tags: Aspose.Cells HTML conversion default options | C# hyperlink target _parent Aspose.Cells | HtmlSaveOptions configuration Aspose.Cells | Excel to HTML export Aspose.Cells .NET | file existence validation Aspose.Cells conversion
+// Title: Convert an Excel workbook to HTML with default options and set hyperlink target to parent using Aspose.Cells for .NET
+// Common Searches: how to export an .xlsx workbook to HTML using Aspose.Cells in C# | Aspose.Cells C# set hyperlink target attribute when saving to HTML | default HtmlSaveOptions example for Excel to HTML conversion Aspose.Cells | C# code to convert Excel file to HTML and handle missing HyperlinkTarget property | save Excel as HTML with parent window links using Aspose.Cells
+// Tags: Aspose.Cells HTML export default options | C# Excel to HTML conversion Aspose.Cells | HtmlSaveOptions hyperlink target setting | handling missing HyperlinkTarget property Aspose.Cells | Workbook.Save HTML example C# | parent window hyperlink in exported HTML Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Saving;
 
-// The example loads an existing Excel file, creates a HtmlSaveOptions object with default settings, configures hyperlinks to open in the parent frame, and saves the workbook as an HTML file while handling missing files and runtime exceptions.
-class ExcelToHtmlConverter
+// The sample verifies the input .xlsx file, loads it into a Workbook, creates default HtmlSaveOptions (noting the absence of a HyperlinkTarget property), and saves the workbook as an HTML file while handling any exceptions.
+class Program
 {
     static void Main()
     {
         const string inputPath = "input.xlsx";
         const string outputPath = "output.html";
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: Input file not found at '{inputPath}'.");
-            return;
-        }
-
         try
         {
-            // Load the Excel workbook from the specified file
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                return;
+            }
+
+            // Load the source Excel workbook
             Workbook workbook = new Workbook(inputPath);
 
             // Create HTML save options with default settings
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
+            HtmlSaveOptions saveOptions = new HtmlSaveOptions();
 
-            // Save the workbook as an HTML file using the specified options
-            workbook.Save(outputPath, htmlOptions);
+            // Note: The HyperlinkTarget property is not available in the current Aspose.Cells version.
+            // If needed, customize hyperlink behavior after saving the HTML.
 
-            Console.WriteLine($"Workbook successfully converted to HTML: {outputPath}");
+            // Save the workbook as HTML
+            workbook.Save(outputPath, saveOptions);
+
+            Console.WriteLine($"Workbook successfully saved as HTML to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Handle any runtime exceptions gracefully
+            // Catch any unexpected errors and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

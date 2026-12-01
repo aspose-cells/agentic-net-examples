@@ -1,43 +1,89 @@
-// Title: How to compute the total number of merged cells in an Excel workbook using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an Excel file with Aspose.Cells, iterates every worksheet, and returns the sum of cells covered by all merged ranges. | Create a reusable method in C# that accepts a Workbook object and calculates the total merged cell count by multiplying rows and columns of each CellArea.
-// Common Searches: C# Aspose.Cells count all merged cells in a workbook | How to determine the number of merged cells across all worksheets using Aspose.Cells .NET | Compute cell count for each merged range with Aspose.Cells API | Calculate merged region cell total in Excel file using Aspose.Cells C# | Aspose.Cells enumerate merged cells and compute total cells
-// Tags: Aspose.Cells merged region cell count | C# enumerate merged ranges | Workbook merged cell total calculation | CellArea size computation Aspose.Cells | Excel merged region aggregation .NET
+// Title: How to compute the total number of merged cells in every worksheet of an XLSX file using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to sum all merged cells in an XLSX workbook with Aspose.Cells | Aspose.Cells GetMergedAreas example for counting merged cells across worksheets | How to handle password‑protected Excel files while counting merged cells using Aspose.Cells | Calculate merged region cell total in a multi‑sheet workbook with Aspose.Cells .NET | Retrieve total merged cell count from an Excel file using Aspose.Cells API
+// Tags: Aspose.Cells GetMergedAreas merged cell count | count merged cells across worksheets Aspose.Cells | load password protected XLSX Aspose.Cells .NET | enumerate merged regions Excel C# Aspose.Cells | calculate merged region cell total Aspose.Cells | Aspose.Cells workbook merged area aggregation
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// Loads an Excel workbook, loops through each worksheet's MergedCells collection, computes the cell count for each merged region (rows × columns), aggregates the totals, and outputs the overall merged cell count.
+// The sample loads an XLSX workbook (including optional password handling), iterates through each worksheet, uses Cells.GetMergedAreas() to enumerate every merged region, computes each region's row and column span, aggregates the cell count of all merged areas, and prints the total number of merged cells in the entire workbook.
 class Program
 {
     static void Main()
     {
-        // Load an existing workbook (replace with your actual file path)
-        string filePath = "input.xlsx";
-        Workbook workbook = new Workbook(filePath);
+        // Path to the input workbook
+        string inputPath = "input.xlsx";
 
-        // Variable to hold the total number of merged cells across all worksheets
-        int totalMergedCellCount = 0;
-
-        // Iterate through each worksheet in the workbook
-        foreach (Worksheet sheet in workbook.Worksheets)
+        // Verify that the file exists before attempting to load it
+        if (!File.Exists(inputPath))
         {
-            // Get the collection of merged cells for the current worksheet
-            var mergedCells = sheet.Cells.MergedCells;
-
-            // Enumerate each merged region
-            foreach (CellArea area in mergedCells)
-            {
-                // Calculate the number of cells in this merged region
-                int rows = area.EndRow - area.StartRow + 1;
-                int cols = area.EndColumn - area.StartColumn + 1;
-                int cellCount = rows * cols;
-
-                // Add to the running total
-                totalMergedCellCount += cellCount;
-            }
+            Console.WriteLine($"File not found: {inputPath}");
+            return;
         }
 
-        // Output the result
-        Console.WriteLine($"Total number of merged cells: {totalMergedCellCount}");
+        Workbook workbook = null;
+
+        try
+        {
+            // Attempt to load the workbook without a password
+            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+            workbook = new Workbook(inputPath, loadOptions);
+        }
+        catch (CellsException)
+        {
+            // Assume the workbook is password‑protected; prompt the user for a password
+            Console.WriteLine("The workbook is password protected.");
+            Console.Write("Enter password: ");
+            string password = Console.ReadLine();
+
+            try
+            {
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx) { Password = password };
+                workbook = new Workbook(inputPath, loadOptions);
+            }
+            catch (Exception innerEx)
+            {
+                Console.WriteLine($"Failed to load workbook with provided password: {innerEx.Message}");
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading workbook: {ex.Message}");
+            return;
+        }
+
+        if (workbook == null)
+        {
+            Console.WriteLine("Workbook could not be loaded.");
+            return;
+        }
+
+        try
+        {
+            int totalMergedCells = 0;
+
+            // Iterate through each worksheet in the workbook
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                // Enumerate all merged cell areas using the recommended API
+                foreach (CellArea mergedArea in sheet.Cells.GetMergedAreas())
+                {
+                    // Calculate the number of rows and columns in the merged region
+                    int rowCount = mergedArea.EndRow - mergedArea.StartRow + 1;
+                    int columnCount = mergedArea.EndColumn - mergedArea.StartColumn + 1;
+
+                    // Add the cell count of this merged region to the total
+                    totalMergedCells += rowCount * columnCount;
+                }
+            }
+
+            // Output the total number of merged cells
+            Console.WriteLine($"Total merged cells: {totalMergedCells}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error processing workbook: {ex.Message}");
+        }
     }
 }

@@ -1,78 +1,75 @@
-// Title: Download an Excel workbook from a URL and convert it to PDF using Aspose.Cells for .NET (C#)
-// Common Searches: C# download .xlsx from a web address and save as PDF with Aspose.Cells | Aspose.Cells load workbook from HttpClient stream and export to PDF | How to handle download failure and use a local Excel file as fallback in Aspose.Cells conversion | Convert remote Excel file to PDF in .NET without saving the file locally
-// Tags: download Excel with HttpClient Aspose.Cells | load workbook from stream Aspose.Cells C# | export workbook to PDF SaveFormat.Pdf | fallback local Excel loading Aspose.Cells | exception handling for Excel download Aspose.Cells
+// Title: Download an Excel file from a URL and convert it to PDF with Aspose.Cells in C#
+// Common Searches: C# code to fetch an .xlsx from a web address and save it as PDF using Aspose.Cells | How to load an Excel workbook from a byte array and export to PDF in .NET | Aspose.Cells example for converting a remote Excel file to PDF without writing it to disk | Using WebClient to download an Excel file and convert to PDF with Aspose.Cells | MemoryStream workbook loading and PDF saving with Aspose.Cells in C#
+// Tags: download excel file via WebClient Aspose.Cells | load workbook from MemoryStream Aspose.Cells | convert workbook to PDF Aspose.Cells | remote xlsx to pdf conversion .NET | fallback to local file Aspose.Cells conversion
 
 using System;
 using System.IO;
-using System.Net.Http;
-using System.Threading.Tasks;
+using System.Net;
 using Aspose.Cells;
 
-// The example demonstrates how to fetch an Excel file from a remote URL using HttpClient, load it into an Aspose.Cells Workbook via a stream, and save the workbook as a PDF. It also includes a fallback mechanism that loads a local .xlsx file if the download fails, with comprehensive exception handling for network, loading, and saving errors.
+// The sample downloads an Excel workbook from a specified URL using WebClient, falls back to a local file if the download fails, loads the file bytes into a MemoryStream, creates an Aspose.Cells Workbook from the stream, and saves the workbook as a PDF document.
 class Program
 {
-    static async Task Main(string[] args)
+    static void Main()
     {
         // URL of the Excel file to be converted
         string excelUrl = "https://example.com/sample.xlsx";
 
-        // Destination PDF file path
+        // Destination PDF file
         string pdfPath = "output.pdf";
 
-        Workbook workbook = null;
-
+        // Try to download the Excel file
+        byte[] fileBytes = null;
         try
         {
-            // Attempt to download the Excel file
-            using (HttpClient httpClient = new HttpClient())
-            using (Stream excelStream = await httpClient.GetStreamAsync(excelUrl))
+            using (WebClient client = new WebClient())
             {
-                // Load the workbook from the downloaded stream
-                workbook = new Workbook(excelStream);
+                fileBytes = client.DownloadData(excelUrl);
             }
         }
-        catch (HttpRequestException ex)
+        catch (WebException ex)
         {
-            Console.WriteLine($"Failed to download Excel file: {ex.Message}");
-            // Fallback to a local template file if it exists
+            Console.WriteLine($"Failed to download file from URL: {ex.Message}");
+        }
+
+        // If download failed, try to load a local template file
+        if (fileBytes == null)
+        {
             string localPath = "sample.xlsx";
             if (File.Exists(localPath))
             {
                 try
                 {
-                    workbook = new Workbook(localPath);
+                    fileBytes = File.ReadAllBytes(localPath);
                 }
-                catch (Exception loadEx)
+                catch (Exception ex)
                 {
-                    Console.WriteLine($"Failed to load local workbook: {loadEx.Message}");
+                    Console.WriteLine($"Error reading local file '{localPath}': {ex.Message}");
+                    return;
                 }
             }
             else
             {
-                Console.WriteLine($"Local fallback file not found: {localPath}");
+                Console.WriteLine("No Excel file available for conversion (download failed and local file not found).");
+                return;
             }
+        }
+
+        // Load the workbook from the byte array
+        try
+        {
+            using (MemoryStream ms = new MemoryStream(fileBytes))
+            {
+                Workbook workbook = new Workbook(ms);
+                // Convert and save the workbook as PDF
+                workbook.Save(pdfPath, SaveFormat.Pdf);
+            }
+
+            Console.WriteLine($"Conversion completed. PDF saved as {pdfPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
-        }
-
-        if (workbook != null)
-        {
-            try
-            {
-                // Convert and save the workbook as PDF
-                workbook.Save(pdfPath, SaveFormat.Pdf);
-                Console.WriteLine($"Workbook successfully converted to PDF: {pdfPath}");
-            }
-            catch (Exception saveEx)
-            {
-                Console.WriteLine($"Error saving PDF: {saveEx.Message}");
-            }
-        }
-        else
-        {
-            Console.WriteLine("No workbook available for conversion.");
+            Console.WriteLine($"Error during conversion: {ex.Message}");
         }
     }
 }

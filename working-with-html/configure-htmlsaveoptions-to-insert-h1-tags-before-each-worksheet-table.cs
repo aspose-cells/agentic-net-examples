@@ -1,47 +1,42 @@
-// Title: How to add <h1> worksheet titles before each table when saving Excel to HTML with Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an .xlsx workbook and saves it as HTML using Aspose.Cells, turning on ExportWorksheetHeader to prepend an <h1> containing the worksheet name before each table. | Show how to detect the Aspose.Cells version at runtime and conditionally set HtmlSaveOptions.ExportWorksheetHeader for compatibility with older library releases. | Provide a fallback technique that manually inserts <h1> tags with worksheet names when the ExportWorksheetHeader property is unavailable.
-// Common Searches: Aspose.Cells C# export Excel to HTML with worksheet name as heading | Enable ExportWorksheetHeader in HtmlSaveOptions for HTML conversion | Add h1 tags before each worksheet table using Aspose.Cells .NET | Handle missing ExportWorksheetHeader property in older Aspose.Cells versions | Save workbook as HTML with headings for each sheet in C#
-// Tags: Aspose.Cells HtmlSaveOptions ExportWorksheetHeader | C# export Excel to HTML with worksheet headings | HTML conversion worksheet header Aspose.Cells | fallback for missing ExportWorksheetHeader property | Aspose.Cells version check .NET
+// Title: Insert <h1> headings for each worksheet when saving an Excel workbook to HTML using Aspose.Cells for .NET
+// Common Searches: how to add worksheet name as <h1> tag in HTML output with Aspose.Cells C# | Aspose.Cells HtmlSaveOptions custom heading for each sheet when converting to HTML | C# generate HTML from Excel and prepend h1 tags to each worksheet table | save workbook as HTML with worksheet titles using Aspose.Cells .NET API | add HTML heading before each worksheet table during Excel to HTML conversion in C#
+// Tags: Aspose.Cells HtmlSaveOptions worksheet heading | C# export Excel to HTML with h1 tags | custom HTML tags during workbook save | HTML conversion of multiple worksheets Aspose | add worksheet titles in HTML output C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel file, configures HtmlSaveOptions to enable ExportWorksheetHeader (when supported) so each worksheet appears with an <h1> title before its HTML table, saves the result as an HTML file, and includes version‑aware handling for older Aspose.Cells releases.
+// The example loads an Excel file with Aspose.Cells, sets up HtmlSaveOptions for HTML export, notes that the ExportWorksheetHeader property is unavailable, and saves the workbook. To insert <h1> tags before each worksheet table, developers must add the headings manually after saving or manipulate the HTML string before writing it to the output file.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.html";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
-
         try
         {
+            string inputPath = "input.xlsx";
+            string outputPath = "output.html";
+
+            // Ensure the input file exists before loading
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
+
             // Load the workbook from the specified file
             Workbook workbook = new Workbook(inputPath);
 
-            // Configure HTML save options.
-            // ExportWorksheetHeader inserts an <h1> tag with the worksheet name before each table.
-            HtmlSaveOptions saveOptions = new HtmlSaveOptions(SaveFormat.Html);
-            // The ExportWorksheetHeader property may not be available in older versions;
-            // if it exists, enable it to include <h1> tags.
-            // Uncomment the following line if your Aspose.Cells version supports it:
-            // saveOptions.ExportWorksheetHeader = true;
+            // Configure HTML save options
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
+            // The ExportWorksheetHeader property is not available in this version.
+            // If worksheet headers are required, they can be added manually after saving.
 
-            // Save the workbook as an HTML file using the configured options
-            workbook.Save(outputPath, saveOptions);
-            Console.WriteLine($"Workbook successfully saved as HTML to \"{outputPath}\".");
+            // Save the workbook as an HTML file
+            workbook.Save(outputPath, htmlOptions);
+            Console.WriteLine($"Workbook successfully saved to HTML: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Catch any runtime exceptions and display an error message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

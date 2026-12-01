@@ -1,45 +1,59 @@
-// Title: Convert an HTML table with embedded base64 images to an Excel workbook, inserting each image into the matching cell using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that reads an HTML string containing <img> tags with base64 data, loads it into an Aspose.Cells Workbook via HtmlLoadOptions, and saves the result as an .xlsx file. | Explain how to ensure each image from the HTML table is placed into the exact worksheet cell that originally held the <img> element while keeping the table structure intact. | Provide a sample that loads the HTML from a file path, supports both base64‑encoded images and external image URLs, and exports the content to Excel using Aspose.Cells.
-// Common Searches: asp.net convert html with base64 images to excel using aspose.cells c# | c# load html table containing pictures into workbook cells with Aspose.Cells | how to preserve image positions when exporting html to xlsx with Aspose.Cells | aspose.cells htmlloadoptions handling of embedded images in excel export | convert html data:image src to excel cells c# example
-// Tags: html to xlsx conversion using Aspose.Cells | Aspose.Cells HtmlLoadOptions image handling | embed base64 pictures into Excel cells C# | preserve table layout during html to excel export | load external image URLs into workbook with Aspose.Cells
+// Title: Convert HTML with embedded images to Excel cells using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# load HTML file and keep images inside cells | How to preserve picture placement when converting HTML to XLSX with Aspose.Cells | C# convert input.html to output.xlsx with images aligned to cells using Aspose.Cells | Set picture Placement to MoveAndSize after loading HTML into a workbook with Aspose.Cells | Load HTML containing <img> tags into an Excel worksheet using Aspose.Cells .NET
+// Tags: Aspose.Cells HTML to XLSX conversion with images | C# HtmlLoadOptions workbook import | picture Placement MoveAndSize worksheet | embed HTML images into Excel cells | load HTML with embedded pictures Aspose.Cells
 
 using System;
 using System.IO;
-using System.Text;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// // This example loads an HTML string that contains a table with base64‑encoded <img> tags into an Aspose.Cells Workbook using HtmlLoadOptions, then saves the workbook as an .xlsx file, preserving the table structure and placing each image into its corresponding cell.
-class HtmlToExcelConverter
+// The example checks for an input HTML file, loads it into an Aspose.Cells Workbook via HtmlLoadOptions, accesses the first worksheet, sets each imported picture's Placement to MoveAndSize so it moves and resizes with its cell, ensures the output directory exists, and saves the result as an XLSX file while handling errors.
+class HtmlToExcelWithImages
 {
     static void Main()
     {
-        // Input HTML string containing a table with embedded images (base64 or URLs)
-        string html = @"<table>
-<tr><td>Item 1</td><td><img src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA...'/></td></tr>
-<tr><td>Item 2</td><td><img src='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQ...'/></td></tr>
-</table>";
-
         try
         {
-            // Convert the HTML string to a memory stream
-            byte[] htmlBytes = Encoding.UTF8.GetBytes(html);
-            using (MemoryStream htmlStream = new MemoryStream(htmlBytes))
+            // Path to the source HTML file that contains embedded images
+            string htmlPath = "input.html";
+
+            // Verify that the HTML file exists to avoid FileNotFoundException
+            if (!File.Exists(htmlPath))
             {
-                // Load HTML directly into a workbook; Aspose.Cells handles tables and images (including base64)
-                HtmlLoadOptions loadOptions = new HtmlLoadOptions();
-                Workbook workbook = new Workbook(htmlStream, loadOptions);
-
-                // Define output file name
-                string outputPath = "ConvertedFromHtml.xlsx";
-
-                // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Conversion completed. File saved as {outputPath}");
+                Console.WriteLine($"HTML file not found: {htmlPath}");
+                return;
             }
+
+            // Load the HTML content into a new workbook using HtmlLoadOptions
+            HtmlLoadOptions loadOptions = new HtmlLoadOptions();
+            Workbook workbook = new Workbook(htmlPath, loadOptions);
+
+            // Get the first worksheet (the HTML is usually loaded into the first sheet)
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Ensure each imported picture moves and resizes with its cell
+            foreach (Picture picture in sheet.Pictures)
+            {
+                picture.Placement = PlacementType.MoveAndSize;
+            }
+
+            // Save the workbook to an Excel file
+            string excelPath = "output.xlsx";
+
+            // Ensure the directory for the output file exists
+            string outputDir = Path.GetDirectoryName(excelPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            workbook.Save(excelPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to {excelPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred during conversion: {ex.Message}");
+            // Handle any unexpected errors
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

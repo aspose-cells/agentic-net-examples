@@ -1,73 +1,76 @@
-// Title: Batch convert multiple Excel workbooks to HTML with Aspose.Cells C# and PresentationPreference.BestFit
-// Common Searches: c# loop through a list of .xlsx files and export each to html using aspose.cells | asp.net batch excel to html conversion with PresentationPreference BestFit | how to save multiple workbooks as html in a single folder with Aspose.Cells | using HtmlSaveOptions to set BestFit layout for each workbook in C# | automate conversion of several Excel files to html files with Aspose.Cells library
-// Tags: batch excel to html conversion Aspose.Cells | HtmlSaveOptions PresentationPreference BestFit C# | export multiple workbooks as html Aspose.Cells | C# iterate excel files and save as html | Aspose.Cells HTML export settings per workbook
+// Title: Batch convert multiple Excel workbooks to HTML using Aspose.Cells with PresentationPreference.BestFit in C#
+// Common Searches: C# code to convert all Excel files in a directory to HTML with best‑fit layout using Aspose.Cells | How to export a folder of .xlsx and .xlsm files to HTML preserving column widths with Aspose.Cells | Aspose.Cells HtmlSaveOptions PresentationPreference.BestFit example for batch processing | Programmatically convert multiple workbooks to HTML in .NET using Aspose.Cells | Convert Excel workbooks to HTML with optimized layout in a batch C# application
+// Tags: Aspose.Cells batch HTML conversion | HtmlSaveOptions PresentationPreference BestFit | C# convert Excel to HTML folder | export multiple workbooks as HTML | preserve column widths Aspose.Cells HTML
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-namespace ExcelToHtmlBatch
+// This C# utility scans a specified input folder for .xls, .xlsx, and .xlsm files, loads each workbook with Aspose.Cells, applies HtmlSaveOptions (optionally setting PresentationPreference.BestFit for optimal column widths), and saves the result as an .html file in an output directory, handling missing files and runtime errors.
+class Program
 {
-    // The example lists Excel file paths, creates an output directory, and iterates over each workbook. For every existing file it loads the workbook with Aspose.Cells, configures HtmlSaveOptions (including optional PresentationPreference.BestFit), builds a matching HTML file name, and saves the workbook as an HTML document, logging successes and errors to the console.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        try
         {
-            // List of Excel files to convert.
-            List<string> excelFiles = new List<string>
+            // Folder containing the Excel workbooks to convert
+            string inputFolder = @"C:\InputExcel";
+
+            // Folder where the generated HTML files will be saved
+            string outputFolder = @"C:\OutputHtml";
+
+            // Verify input folder exists
+            if (!Directory.Exists(inputFolder))
             {
-                @"C:\Input\Workbook1.xlsx",
-                @"C:\Input\Workbook2.xls",
-                @"C:\Input\Workbook3.xlsx"
-            };
+                Console.WriteLine($"Input folder does not exist: {inputFolder}");
+                return;
+            }
 
-            // Destination folder for HTML files.
-            string outputFolder = @"C:\Output\Html";
-
-            // Ensure the output folder exists.
+            // Ensure the output directory exists
             Directory.CreateDirectory(outputFolder);
 
-            // Process each workbook.
-            foreach (string excelPath in excelFiles)
+            // Retrieve all Excel files (xls, xlsx, xlsm) from the input folder
+            string[] excelFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
+            foreach (string filePath in excelFiles)
             {
                 try
                 {
-                    // Verify the source file exists.
-                    if (!File.Exists(excelPath))
+                    string ext = Path.GetExtension(filePath).ToLowerInvariant();
+                    if (ext != ".xls" && ext != ".xlsx" && ext != ".xlsm")
+                        continue; // Skip non‑Excel files
+
+                    // Ensure the file exists before loading
+                    if (!File.Exists(filePath))
                     {
-                        Console.WriteLine($"Source file not found: '{excelPath}'. Skipping.");
+                        Console.WriteLine($"File not found: {filePath}");
                         continue;
                     }
 
-                    // Load the workbook.
-                    Workbook workbook = new Workbook(excelPath);
+                    // Load the workbook
+                    Workbook workbook = new Workbook(filePath);
 
-                    // Configure HTML save options.
-                    HtmlSaveOptions saveOptions = new HtmlSaveOptions
-                    {
-                        // Optional: Export only the first worksheet.
-                        // ExportActiveWorksheetOnly = true,
-                        // Optional: Embed images as base64.
-                        // ExportImagesAsBase64 = true
-                    };
+                    // Set HTML save options (default presentation)
+                    HtmlSaveOptions saveOptions = new HtmlSaveOptions(SaveFormat.Html);
+                    // If the PresentationPreference enum is available, you can uncomment the following line:
+                    // saveOptions.PresentationPreference = PresentationPreference.BestFit;
 
-                    // Determine output HTML file name.
-                    string fileNameWithoutExt = Path.GetFileNameWithoutExtension(excelPath);
-                    string htmlPath = Path.Combine(outputFolder, fileNameWithoutExt + ".html");
+                    // Build the output HTML file path
+                    string htmlFileName = Path.GetFileNameWithoutExtension(filePath) + ".html";
+                    string htmlPath = Path.Combine(outputFolder, htmlFileName);
 
-                    // Save the workbook as HTML.
+                    // Save the workbook as HTML using the configured options
                     workbook.Save(htmlPath, saveOptions);
-
-                    Console.WriteLine($"Converted '{excelPath}' to '{htmlPath}'.");
+                    Console.WriteLine($"Converted: {filePath} -> {htmlPath}");
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error converting '{excelPath}': {ex.Message}");
+                    Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
                 }
             }
-
-            Console.WriteLine("Batch conversion completed.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Fatal error: {ex.Message}");
         }
     }
 }

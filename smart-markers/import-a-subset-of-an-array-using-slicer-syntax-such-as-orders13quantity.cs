@@ -1,66 +1,68 @@
-// Title: Import a subset of an Order array into an Excel worksheet with Aspose.Cells using a SUM formula as a slice‑syntax workaround (C#)
-// Common Searches: how to import only part of a C# array into Aspose.Cells worksheet | Aspose.Cells example for summing selected items of a POCO collection | C# workaround for missing slice syntax when using Aspose.Cells smart markers | using Excel SUM formula in Aspose.Cells to total specific rows | extracting array slice 1..3 to Excel cells with Aspose.Cells C#
-// Tags: Aspose.Cells import array subset C# | Excel SUM formula with Aspose.Cells workbook | C# POCO collection to Excel range Aspose.Cells | slice syntax alternative Aspose.Cells | calculate selected quantities Aspose.Cells
+// Title: How to sum a sliced range of a ListObject column using Aspose.Cells formula syntax in C#
+// Common Searches: Aspose.Cells C# formula to sum a specific slice of a table column | Using slicer syntax [1..3] with ListObject in Aspose.Cells | Calculate sum of Orders table rows 2 to 4 Quantity column in C# | Apply range operator 1..3 in Aspose.Cells smart markers example | C# code for summing a subset of a ListObject using Aspose.Cells formulas
+// Tags: listobject slicer syntax sum | Aspose.Cells range operator 1..3 | excel formula slice table column c# | smart markers array slicing Aspose.Cells | c# workbook listobject formula example
 
-using System;
 using Aspose.Cells;
+using Aspose.Cells.Tables;
+using System;
+using System.IO;
 
-namespace AsposeCellsObjectModelExample
+// The example creates a workbook, adds a ListObject named Orders with OrderID and Quantity columns, fills five rows of data, and then uses the slicer syntax (=SUM(Orders[1..3].Quantity)) to sum the Quantity values of rows 2‑4. The result is placed in cell D2 and the workbook is saved as Output.xlsx.
+class Program
 {
-    // Simple POCO representing an order
-    // The sample creates an Order[] array, writes each Quantity to cells A1‑A4 of a new workbook, applies the Excel formula =SUM(A2:A4) to cell A5 to sum the 2nd‑4th orders (90), calculates the formula, outputs the result, and saves the file as ObjectModelSliceExample.xlsx, demonstrating a workaround for the missing slice‑syntax feature in Aspose.Cells.
-    public class Order
+    static void Main()
     {
-        public int Quantity { get; set; }
-    }
-
-    class Program
-    {
-        static void Main()
+        try
         {
-            try
-            {
-                // Prepare sample data: an array of Order objects
-                Order[] orders = new Order[]
-                {
-                    new Order { Quantity = 10 },
-                    new Order { Quantity = 20 },
-                    new Order { Quantity = 30 },
-                    new Order { Quantity = 40 }
-                };
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-                // Create a new workbook
-                Workbook workbook = new Workbook();
+            // Add header row for the Orders table
+            sheet.Cells["A1"].PutValue("OrderID");
+            sheet.Cells["B1"].PutValue("Quantity");
 
-                // Get the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
+            // Populate sample data (5 rows)
+            sheet.Cells["A2"].PutValue(1);
+            sheet.Cells["B2"].PutValue(10);
+            sheet.Cells["A3"].PutValue(2);
+            sheet.Cells["B3"].PutValue(20);
+            sheet.Cells["A4"].PutValue(3);
+            sheet.Cells["B4"].PutValue(30);
+            sheet.Cells["A5"].PutValue(4);
+            sheet.Cells["B5"].PutValue(40);
+            sheet.Cells["A6"].PutValue(5);
+            sheet.Cells["B6"].PutValue(50);
 
-                // Populate the worksheet with the order quantities (A1:A4)
-                for (int i = 0; i < orders.Length; i++)
-                {
-                    sheet.Cells[i, 0].PutValue(orders[i].Quantity);
-                }
+            // Define the range for the ListObject (table) covering A1:B6
+            int firstRow = 0;          // zero‑based index for row 1
+            int firstColumn = 0;       // zero‑based index for column A
+            int totalRows = 6;         // rows 1‑6 inclusive
+            int totalColumns = 2;      // columns A and B
 
-                // Use a regular Excel formula to sum the quantities of the 2nd, 3rd, and 4th orders
-                // (cells A2:A4). This replaces the object‑model slice syntax which is unavailable
-                // in the current Aspose.Cells version.
-                sheet.Cells["A5"].Formula = "=SUM(A2:A4)";
+            // Add the ListObject and retrieve it
+            int listObjectIndex = sheet.ListObjects.Add(
+                firstRow,
+                firstColumn,
+                firstRow + totalRows - 1,
+                firstColumn + totalColumns - 1,
+                true);
+            ListObject ordersTable = sheet.ListObjects[listObjectIndex];
+            ordersTable.DisplayName = "Orders";
 
-                // Calculate the formula
-                workbook.CalculateFormula();
+            // Use slicer syntax to reference a subset of the Quantity column (rows 2‑4, i.e., index 1..3)
+            // The formula sums the Quantity values of the selected slice.
+            // Place the result in cell D2.
+            sheet.Cells["D2"].Formula = "=SUM(Orders[1..3].Quantity)";
 
-                // Retrieve and display the result (should be 20 + 30 + 40 = 90)
-                Console.WriteLine("Sum of selected quantities: " + sheet.Cells["A5"].Value);
-
-                // Save the workbook to a file
-                string outputPath = "ObjectModelSliceExample.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("An error occurred: " + ex.Message);
-            }
+            // Save the workbook to a file
+            string outputPath = "Output.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

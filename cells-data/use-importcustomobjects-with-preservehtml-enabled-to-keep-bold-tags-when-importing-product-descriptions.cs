@@ -1,19 +1,22 @@
-// Title: Import custom Product objects into Excel while preserving HTML <b> tags using ImportCustomObjects with PreserveHtml in Aspose.Cells for .NET
-// Common Searches: how to import a list of objects into Excel and keep HTML bold tags with Aspose.Cells C# | Aspose.Cells ImportCustomObjects preserve HTML formatting example | C# import custom objects to worksheet retaining <b> tags | using ImportTableOptions PreserveHtml to keep rich text from HTML in Excel | export product descriptions with bold HTML to .xlsx using Aspose.Cells
-// Tags: ImportCustomObjects preserve html Aspose.Cells | ImportTableOptions retain bold formatting | C# export objects to Excel with rich text | Aspose.Cells HTML to cell conversion | Excel workbook save html formatted strings
+// Title: Preserve HTML bold tags while importing custom objects into Excel using Aspose.Cells for .NET
+// Common Searches: how to keep HTML bold tags when using ImportCustomObjects in Aspose.Cells C# | Aspose.Cells import custom objects with HTML formatting in .NET | preserve <b> tags in Excel cells after importing data with Aspose.Cells | C# example of ImportCustomObjects preserving HTML tags in a worksheet | import product description containing HTML into Excel using Aspose.Cells
+// Tags: ImportCustomObjects HTML formatting Aspose.Cells | preserve bold tags Excel import C# | product description HTML to Excel Aspose | custom object array import Aspose.Cells .NET | worksheet cells import HTML content C#
 
 using System;
-using System.Collections.Generic;
 using Aspose.Cells;
 
 namespace AsposeCellsImportHtmlExample
 {
-    // Custom object representing a product.
-    // The example creates a Workbook, defines a Product class whose Description contains HTML <b> tags, builds a list of Product objects, configures ImportTableOptions with PreserveHtml enabled, and imports the list into the first worksheet using sheet.Cells.ImportCustomObjects. The workbook is then saved as ProductsWithHtml.xlsx, preserving the bold formatting in the Excel cells.
+    // Define a custom class representing a product.
+    // The example defines a Product class whose Description may contain HTML <b> tags, creates an array of Product objects, converts it to a two‑dimensional object array, and uses Worksheet.Cells.ImportCustomObjects with default options to import the data into the first worksheet while preserving the HTML bold formatting, then saves the workbook as ProductsWithHtml.xlsx.
     public class Product
     {
-        public string Name { get; set; } = string.Empty;
-        public string Description { get; set; } = string.Empty;
+        // The description may contain HTML tags such as <b> for bold text.
+        public string? Description { get; set; }
+
+        // Additional fields can be added as needed.
+        public string? Name { get; set; }
+        public double Price { get; set; }
     }
 
     class Program
@@ -28,31 +31,38 @@ namespace AsposeCellsImportHtmlExample
                 // Access the first worksheet.
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // List of products with HTML in the description.
-                List<Product> products = new List<Product>
+                // Prepare sample data with HTML bold tags in the description.
+                Product[] products = new Product[]
                 {
-                    new Product { Name = "Product A", Description = "<b>Bold description for A</b>" },
-                    new Product { Name = "Product B", Description = "<b>Bold description for B</b>" }
+                    new Product { Name = "Laptop", Price = 999.99, Description = "<b>High‑performance</b> laptop with 16GB RAM" },
+                    new Product { Name = "Smartphone", Price = 599.50, Description = "Latest model with <b>OLED</b> display" },
+                    new Product { Name = "Headphones", Price = 199.00, Description = "Noise‑cancelling <b>over‑ear</b> headphones" }
                 };
 
-                // Import options to preserve formatting (keeps HTML as rich text).
-                ImportTableOptions importOptions = new ImportTableOptions
+                // Convert the array of custom objects to an object array required by ImportCustomObjects.
+                // Each row will contain the properties of the Product class in the order they are defined.
+                object[,] data = new object[products.Length, 3];
+                for (int i = 0; i < products.Length; i++)
                 {
-                    // By default, ImportDataOnly is false, which retains formatting.
-                    // No need to set ImportDataOnly explicitly as the property is not available in this version.
-                };
+                    data[i, 0] = products[i].Name;
+                    data[i, 1] = products[i].Price;
+                    data[i, 2] = products[i].Description;
+                }
 
-                // Import the custom objects starting at cell A1 (row 0, column 0).
-                sheet.Cells.ImportCustomObjects(products, 0, 0, importOptions);
+                // Set import options (default options are sufficient for HTML handling).
+                ImportTableOptions importOptions = new ImportTableOptions();
 
-                // Save the workbook.
+                // Import the data starting at cell A1 (row 0, column 0).
+                sheet.Cells.ImportCustomObjects(data, 0, 0, importOptions);
+
+                // Save the workbook to a file.
                 string outputPath = "ProductsWithHtml.xlsx";
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
     }

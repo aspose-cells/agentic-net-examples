@@ -1,101 +1,163 @@
-// Title: How to batch insert pictures from a CSV of image URLs into specific Excel cells using Aspose.Cells for .NET (C#)
-// Common Searches: C# read CSV of image URLs and add each picture to a designated cell with Aspose.Cells | Insert multiple pictures into an Excel worksheet from URLs listed in a CSV file using Aspose.Cells .NET | Set picture placement to MoveAndSize when adding images to cells with Aspose.Cells C# | Convert Excel cell reference like B3 to row and column indexes for picture insertion in Aspose.Cells | Download images with HttpClient and embed them in an Aspose.Cells workbook
-// Tags: batch picture insertion from CSV Aspose.Cells | add picture to worksheet from MemoryStream Aspose.Cells | picture placement MoveAndSize Aspose.Cells | cell reference to row column conversion C# | download image via HttpClient for Excel insertion
+// Title: Insert multiple pictures into Excel cells from a CSV of image URLs and add hyperlinks using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells insert pictures from CSV list of URLs into specific cells | How to add hyperlinks to pictures inserted with Aspose.Cells in .NET | Batch download images and embed them in an Excel worksheet using Aspose.Cells | Parse A1 cell reference to row and column indexes with Aspose.Cells C# | Place pictures as free‑floating over cells using the Aspose.Cells API
+// Tags: batch picture insertion Aspose.Cells | image URL download Aspose.Cells C# | hyperlink on inserted picture Aspose.Cells | freefloating picture placement Excel | A1 cell reference parsing Aspose.Cells | CSV driven image embedding Aspose.Cells
 
 using System;
 using System.IO;
 using System.Net.Http;
+using System.Threading.Tasks;
+using System.Collections.Generic;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example reads a CSV file containing cell references and image URLs, downloads each image with HttpClient into a MemoryStream, converts the cell reference to zero‑based row and column indexes, inserts the picture into the specified cell using Aspose.Cells, sets its placement to MoveAndSize so it moves and resizes with the cell, and saves the workbook as an XLSX file.
-class Program
+namespace BatchInsertPicturesFromCsv
 {
-    static void Main()
+    // The example reads a CSV file containing cell references and image URLs, downloads each image, inserts it as a picture at the target cell in a new workbook, sets the picture to free‑floating placement, attaches a hyperlink to the original URL, and saves the result as an XLSX file using Aspose.Cells for .NET.
+    class Program
     {
-        try
+        // Entry point – async to allow awaiting HTTP calls
+        static async Task Main(string[] args)
         {
-            // Path to the CSV file containing cell reference and image URL (e.g., A1,https://example.com/img.png)
-            string csvPath = "images.csv";
-
-            // Verify that the CSV file exists to avoid FileNotFoundException
-            if (!File.Exists(csvPath))
+            try
             {
-                Console.WriteLine($"CSV file not found: {Path.GetFullPath(csvPath)}");
-                return;
-            }
+                // Path to the CSV file (first argument or default)
+                string csvPath = args.Length > 0 ? args[0] : "images.csv";
 
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // HttpClient for downloading images
-            using (HttpClient client = new HttpClient())
-            {
-                foreach (string line in File.ReadAllLines(csvPath))
+                if (!File.Exists(csvPath))
                 {
-                    if (string.IsNullOrWhiteSpace(line))
-                        continue;
+                    Console.WriteLine($"CSV file not found: {csvPath}");
+                    return;
+                }
 
-                    // Expected CSV format: CellReference,ImageUrl
-                    string[] parts = line.Split(new[] { ',' }, 2);
-                    if (parts.Length != 2)
-                        continue;
+                // Load CSV data (expected format: CellReference,ImageUrl)
+                List<(string Cell, string Url)> entries = LoadCsv(csvPath);
+                if (entries.Count == 0)
+                {
+                    Console.WriteLine("No entries found in CSV.");
+                    return;
+                }
 
-                    string cellRef = parts[0].Trim();
-                    string imageUrl = parts[1].Trim();
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-                    // Convert cell reference (e.g., "B3") to zero‑based row and column indexes
-                    CellReferenceToIndexes(cellRef, out int row, out int column);
-
-                    try
+                // HttpClient for downloading images
+                using (HttpClient httpClient = new HttpClient())
+                {
+                    foreach (var (cellRef, imageUrl) in entries)
                     {
-                        // Download the image into a memory stream
-                        byte[] imageBytes = client.GetByteArrayAsync(imageUrl).Result;
-                        using (MemoryStream ms = new MemoryStream(imageBytes))
+                        try
                         {
-                            // Insert the picture at the specified cell
-                            int pictureIndex = sheet.Pictures.Add(row, column, ms);
+                            // Download image data
+                            byte[] imageData = await httpClient.GetByteArrayAsync(imageUrl);
+                            using (MemoryStream ms = new MemoryStream(imageData))
+                            {
+                                // Convert cell reference (e.g., "B2") to zero‑based row/column indices
+                                if (!CellReferenceToIndexes(cellRef, out int row, out int col))
+                                {
+                                    Console.WriteLine($"Invalid cell reference '{cellRef}'. Skipping.");
+                                    continue;
+                                }
 
-                            // Link the picture to the cell so it moves and resizes with the cell
-                            sheet.Pictures[pictureIndex].Placement = PlacementType.MoveAndSize;
+                                // Insert picture at the specified cell
+                                int picIndex = sheet.Pictures.Add(row, col, ms);
+                                Picture picture = sheet.Pictures[picIndex];
+
+                                // Make the picture free‑floating so it stays over the cell
+                                picture.Placement = PlacementType.FreeFloating;
+
+                                // Add a hyperlink to the picture (Hyperlink property is read‑only, but its members are settable)
+                                picture.Hyperlink.Address = imageUrl;
+                                picture.Hyperlink.ScreenTip = $"Image link for {cellRef}";
+
+                                Console.WriteLine($"Inserted picture for cell {cellRef} from {imageUrl}");
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Failed to process URL '{imageUrl}' for cell '{cellRef}': {ex.Message}");
                         }
                     }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Failed to process image for cell {cellRef}: {ex.Message}");
-                    }
+                }
+
+                // Save the workbook
+                string outputPath = "output.xlsx";
+                try
+                {
+                    workbook.Save(outputPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Workbook saved to {outputPath}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to save workbook: {ex.Message}");
                 }
             }
-
-            // Save the workbook to a file
-            string outputPath = "output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unexpected error: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+
+        // Simple CSV loader – assumes no commas inside fields and no header line
+        private static List<(string Cell, string Url)> LoadCsv(string path)
         {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            var list = new List<(string Cell, string Url)>();
+            foreach (var line in File.ReadAllLines(path))
+            {
+                if (string.IsNullOrWhiteSpace(line))
+                    continue;
+
+                string[] parts = line.Split(new[] { ',' }, 2);
+                if (parts.Length != 2)
+                {
+                    Console.WriteLine($"Skipping malformed line: {line}");
+                    continue;
+                }
+
+                string cell = parts[0].Trim();
+                string url = parts[1].Trim();
+                if (!string.IsNullOrEmpty(cell) && !string.IsNullOrEmpty(url))
+                {
+                    list.Add((cell, url));
+                }
+            }
+            return list;
         }
-    }
 
-    // Helper: converts an Excel cell reference (e.g., "C5") to zero‑based row and column indexes
-    static void CellReferenceToIndexes(string cellRef, out int row, out int column)
-    {
-        int i = 0;
-        while (i < cellRef.Length && Char.IsLetter(cellRef[i]))
-            i++;
-
-        string colPart = cellRef.Substring(0, i).ToUpper();
-        string rowPart = cellRef.Substring(i);
-
-        column = 0;
-        foreach (char c in colPart)
+        // Convert an A1 style cell reference to zero‑based row and column indexes
+        private static bool CellReferenceToIndexes(string cellRef, out int row, out int column)
         {
-            column = column * 26 + (c - 'A' + 1);
-        }
-        column--; // zero‑based column index
+            row = column = -1;
+            if (string.IsNullOrEmpty(cellRef))
+                return false;
 
-        row = int.Parse(rowPart) - 1; // zero‑based row index
+            // Separate letters and numbers
+            int i = 0;
+            while (i < cellRef.Length && char.IsLetter(cellRef[i]))
+                i++;
+
+            if (i == 0 || i == cellRef.Length)
+                return false;
+
+            string colPart = cellRef.Substring(0, i).ToUpperInvariant();
+            string rowPart = cellRef.Substring(i);
+
+            // Convert column letters to number (A=0, B=1, ..., Z=25, AA=26, etc.)
+            int colNum = 0;
+            foreach (char ch in colPart)
+            {
+                if (ch < 'A' || ch > 'Z')
+                    return false;
+                colNum = colNum * 26 + (ch - 'A' + 1);
+            }
+            column = colNum - 1; // zero‑based
+
+            // Convert row part to integer
+            if (!int.TryParse(rowPart, out int rowNum) || rowNum <= 0)
+                return false;
+            row = rowNum - 1; // zero‑based
+
+            return true;
+        }
     }
 }

@@ -1,14 +1,13 @@
-// Title: Convert an Excel workbook containing slicers to PDF while preserving slicer appearance using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that loads an .xlsx file with slicers, configures PdfSaveOptions to keep slicer graphics, and saves the workbook as a PDF with Aspose.Cells. | Show how to verify the input Excel file exists, handle exceptions, and log conversion results when exporting slicer‑enabled worksheets to PDF in a .NET console app. | Demonstrate setting PdfSaveOptions properties (e.g., OnePagePerSheet, EmbedStandardFonts) to ensure slicer metadata is retained during Excel‑to‑PDF conversion with Aspose.Cells.
-// Common Searches: How to keep slicer formatting when converting Excel to PDF with Aspose.Cells C# | Aspose.Cells PDF export slicer visibility .NET example | C# code to export workbook that has slicers to PDF preserving slicer graphics
-// Tags: Aspose.Cells PdfSaveOptions slicer rendering | C# Excel to PDF conversion with slicer preservation | slicer graphics retention Aspose.Cells | Excel workbook slicer export PDF .NET | PDF export preserving slicer metadata Aspose.Cells
+// Title: Convert an Excel workbook containing slicers to PDF while preserving slicer rendering using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells how to export an Excel file that contains slicers to PDF while keeping the slicer visuals intact | preserving slicer appearance when saving a workbook as PDF using Aspose.Cells PdfSaveOptions | example code for checking if an Excel file exists before converting it to PDF with Aspose.Cells in .NET | adding custom document properties to a PDF generated from an Excel workbook after Aspose.Cells conversion | why Aspose.Cells does not transfer Excel custom properties to PDF and how to handle it in C#
+// Tags: Aspose.Cells slicer PDF export | PdfSaveOptions default slicer rendering | C# verify Excel file existence before conversion | post‑generation PDF metadata injection for Aspose.Cells output | preserve slicer layout during Excel to PDF conversion
 
-using Aspose.Cells;
-using Aspose.Cells.Rendering;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample checks for 'input.xlsx', loads it into an Aspose.Cells Workbook, creates a PdfSaveOptions instance, and saves the workbook as 'output.pdf' while retaining slicer graphics and handling any exceptions.
+// The example verifies the input Excel file exists, loads it with Aspose.Cells, applies the default PdfSaveOptions (which automatically render slicers) to save the workbook as a PDF, and explains that custom document properties are not transferred to the PDF and must be added with a separate PDF library. Errors are caught and reported.
 class Program
 {
     static void Main()
@@ -18,25 +17,33 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.pdf";
 
-            // Ensure the input workbook exists
+            // Verify that the input workbook exists to avoid FileNotFoundException.
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
+                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
                 return;
             }
 
-            // Load the workbook
+            // Load the workbook that contains slicers.
             Workbook workbook = new Workbook(inputPath);
 
-            // Create PDF save options (default settings)
+            // Prepare PDF save options.
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // Save the workbook as PDF
+            // Aspose.Cells renders slicers automatically when saving to PDF,
+            // so no additional settings are required beyond the default behavior.
+
+            // NOTE: Aspose.Cells PdfSaveOptions does not expose a direct API to
+            // transfer custom document properties to the PDF. If needed, such
+            // metadata can be added after PDF generation using a PDF library.
+
+            // Save the workbook as a PDF file with the specified options.
             workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
+            Console.WriteLine($"PDF saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
+            // Catch any unexpected exceptions and display a friendly message.
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

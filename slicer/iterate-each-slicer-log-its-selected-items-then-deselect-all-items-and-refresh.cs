@@ -1,24 +1,23 @@
-// Title: Iterate through all slicers in an Excel workbook, log selected items, clear selections, and refresh them with Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code using Aspose.Cells that loops over every worksheet, accesses each slicer, prints the names of selected slicer items, deselects all items, refreshes the slicer, and saves the workbook. | Update the sample program to enumerate SlicerItem objects, set IsSelected = false for each, call slicer.Refresh(), and ensure the modified workbook is written to a new file.
-// Common Searches: C# Aspose.Cells how to list selected slicer items in an Excel file | programmatically clear slicer selections with Aspose.Cells .NET | refresh Excel slicer after changing selections using Aspose.Cells | loop through all slicers in a workbook with Aspose.Cells C# example | Aspose.Cells slicer cache access and item deselection tutorial
-// Tags: Aspose.Cells slicer iteration C# | log selected slicer items Aspose.Cells | deselect all slicer items .NET | refresh slicer cache Aspose.Cells | Excel workbook slicer manipulation Aspose.Cells
+// Title: How to enumerate slicer items, log selected values, clear selections, and refresh slicers in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# iterate over slicer cache items and get selected values | C# code to clear all selections in Excel slicers with Aspose.Cells | Refresh slicer after changing selection state using Aspose.Cells .NET | Log selected slicer items from each worksheet in a workbook with Aspose.Cells | How to programmatically deselect slicer items and save workbook using Aspose.Cells
+// Tags: enumerate slicer cache items Aspose.Cells | output selected slicer items C# | clear slicer selections Aspose.Cells | refresh slicer programmatically .NET | handle slicers across multiple worksheets Aspose.Cells
 
-using Aspose.Cells;
-using Aspose.Cells.Slicers;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Slicers;
 
-// The example loads an Excel workbook, iterates each worksheet and its slicers, optionally logs selected slicer items, deselects all items, refreshes each slicer, and saves the updated workbook to a new file using Aspose.Cells for .NET.
+// The example loads an Excel workbook, iterates through every worksheet and its slicers, logs each item whose Selected property is true, clears the selection for all items, refreshes the slicer to apply the changes, and saves the updated workbook.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
 
         try
         {
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Verify input file exists
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
@@ -28,52 +27,34 @@ class Program
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Iterate through each worksheet in the workbook
+            // Iterate through all worksheets
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Iterate through each slicer on the worksheet
+                // Iterate through all slicers on the worksheet
                 foreach (Slicer slicer in sheet.Slicers)
                 {
-                    try
+                    // Access the slicer's cache
+                    SlicerCache cache = slicer.SlicerCache;
+
+                    // Log each selected item
+                    foreach (SlicerCacheItem item in cache.SlicerCacheItems)
                     {
-                        Console.WriteLine($"Slicer: {slicer.Name}");
-
-                        // Access the slicer cache which holds the slicer items
-                        SlicerCache cache = slicer.SlicerCache;
-                        if (cache == null)
+                        // In Aspose.Cells, selection state is accessed via Selected property
+                        if (item.Selected)
                         {
-                            Console.WriteLine("  No slicer cache associated with this slicer.");
-                            continue;
+                            // The displayed text of the item is available via the Value property
+                            Console.WriteLine($"Worksheet: {sheet.Name}, Slicer: {slicer.Name}, Selected Item: {item.Value}");
                         }
-
-                        // NOTE: In some versions of Aspose.Cells the SlicerItem collection may not be exposed.
-                        // The following code logs that the slicer was found and refreshes it.
-                        // If the API version supports SlicerItem, you can uncomment and adapt the code below.
-
-                        /*
-                        // Log selected items of the slicer
-                        foreach (SlicerItem item in cache.SlicerItems)
-                        {
-                            if (item.IsSelected)
-                            {
-                                Console.WriteLine($"  Selected Item: {item.Name}");
-                            }
-                        }
-
-                        // Deselect all items in the slicer
-                        foreach (SlicerItem item in cache.SlicerItems)
-                        {
-                            item.IsSelected = false;
-                        }
-                        */
-
-                        // Refresh the slicer to apply any changes
-                        slicer.Refresh();
                     }
-                    catch (Exception ex)
+
+                    // Deselect all items in the slicer
+                    foreach (SlicerCacheItem item in cache.SlicerCacheItems)
                     {
-                        Console.WriteLine($"  Error processing slicer '{slicer.Name}': {ex.Message}");
+                        item.Selected = false;
                     }
+
+                    // Refresh the slicer to apply changes
+                    slicer.Refresh();
                 }
             }
 
@@ -90,7 +71,6 @@ class Program
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors
             Console.WriteLine($"Error: {ex.Message}");
         }
     }

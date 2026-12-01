@@ -1,58 +1,68 @@
-// Title: Measure CPU and wall‑clock time while iterating over every cell in a large Excel worksheet using Aspose.Cells for .NET
-// AI Prompts: Add Process.TotalProcessorTime and Stopwatch measurements around a nested cell loop to profile CPU usage in Aspose.Cells. | Write a C# snippet that logs CPU time for each iteration while reading cell values from a large worksheet. | Modify the enumeration code to output both wall‑clock and CPU elapsed times for performance analysis.
-// Common Searches: how to benchmark cell iteration performance with Aspose.Cells in C# | C# measure CPU time while reading all cells from a large Excel file using Aspose.Cells | profile worksheet enumeration speed Aspose.Cells .NET large dataset | detect performance bottleneck in Aspose.Cells cell loop
-// Tags: cpu profiling Aspose.Cells cell enumeration | wall‑clock timing Aspose.Cells worksheet loop | performance measurement Aspose.Cells .NET | used range iteration Aspose.Cells | benchmark reading Excel cells C#
+// Title: How to profile CPU usage while enumerating all cells in a large worksheet using Aspose.Cells for .NET
+// Common Searches: c# profile CPU usage when looping through cells with Aspose.Cells | measure execution time of worksheet cell enumeration Aspose.Cells .NET | detect performance bottlenecks in large Excel workbook processing using Aspose.Cells | use Process.TotalProcessorTime to monitor CPU while reading Excel cells in C# | benchmark cell read loop performance for a large worksheet with Aspose.Cells
+// Tags: cell enumeration CPU profiling Aspose.Cells | worksheet loop processor time measurement | Aspose.Cells large workbook iteration benchmarking | wall‑clock vs CPU time measurement C# | performance analysis of Excel cell traversal
 
 using System;
 using System.Diagnostics;
 using Aspose.Cells;
 
-// The example loads a workbook, determines the used range, then iterates over every cell while measuring wall‑clock time with Stopwatch and CPU time via Process.TotalProcessorTime, finally printing both elapsed durations to help identify performance bottlenecks.
-class Program
+// The example loads a workbook, determines the used row and column range, and then measures both CPU time (via Process.TotalProcessorTime) and wall‑clock time (via Stopwatch) while nested loops read every cell's value. After the enumeration it prints the total rows, columns, elapsed wall‑clock seconds, CPU seconds, and the CPU usage ratio, helping identify bottlenecks in large worksheet iteration.
+class WorksheetEnumerationProfiler
 {
     static void Main()
     {
         // Load the workbook (replace with your actual file path)
         Workbook workbook = new Workbook("LargeData.xlsx");
-        Worksheet worksheet = workbook.Worksheets[0];
-        Cells cells = worksheet.Cells;
+
+        // Get the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
+        Cells cells = sheet.Cells;
 
         // Determine the used range
-        int maxRow = cells.MaxDataRow;
-        int maxColumn = cells.MaxDataColumn;
+        int maxRow = cells.MaxDataRow;      // zero‑based index of the last row with data
+        int maxCol = cells.MaxDataColumn;   // zero‑based index of the last column with data
 
-        // Get the current process to measure CPU usage
+        // Prepare performance measurement tools
         Process currentProcess = Process.GetCurrentProcess();
+        Stopwatch wallClock = new Stopwatch();
 
-        // Record CPU time before enumeration
+        // Capture initial CPU time
         TimeSpan cpuStart = currentProcess.TotalProcessorTime;
-        Stopwatch wallClock = Stopwatch.StartNew();
 
-        // Enumerate all cells in the used range
+        // Start wall‑clock timing
+        wallClock.Start();
+
+        // Enumerate the worksheet cells
         for (int row = 0; row <= maxRow; row++)
         {
-            for (int col = 0; col <= maxColumn; col++)
+            for (int col = 0; col <= maxCol; col++)
             {
-                // Example operation: read the cell value
-                object value = cells[row, col].Value;
-
-                // Minimal processing to avoid affecting measurement
-                if (value != null && value is string s && s.Length > 0)
-                {
-                    // No-op placeholder
-                }
+                // Access the cell (this is the operation we want to profile)
+                Cell cell = cells[row, col];
+                // Example read – you can replace with any processing logic
+                var value = cell.Value;
             }
         }
 
-        // Stop timers
+        // Stop wall‑clock timing
         wallClock.Stop();
+
+        // Capture final CPU time
         TimeSpan cpuEnd = currentProcess.TotalProcessorTime;
 
         // Calculate elapsed times
         TimeSpan cpuElapsed = cpuEnd - cpuStart;
+        TimeSpan wallElapsed = wallClock.Elapsed;
 
         // Output profiling results
-        Console.WriteLine($"Wall‑clock time: {wallClock.Elapsed.TotalSeconds:F2} seconds");
-        Console.WriteLine($"CPU time used: {cpuElapsed.TotalSeconds:F2} seconds");
+        Console.WriteLine("Worksheet enumeration completed.");
+        Console.WriteLine($"Rows processed: {maxRow + 1}");
+        Console.WriteLine($"Columns processed: {maxCol + 1}");
+        Console.WriteLine($"Wall‑clock time: {wallElapsed.TotalSeconds:F3} seconds");
+        Console.WriteLine($"CPU time used: {cpuElapsed.TotalSeconds:F3} seconds");
+        Console.WriteLine($"CPU usage ratio: {(cpuElapsed.TotalSeconds / wallElapsed.TotalSeconds):P2}");
+
+        // Optionally, save the workbook if any modifications were made
+        // workbook.Save("LargeData_Processed.xlsx");
     }
 }

@@ -1,57 +1,73 @@
-// Title: How to load an Excel workbook with LoadOptions, set the first worksheet's printer paper size to Letter, and export it as PDF using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# load workbook with LoadOptions then change page setup before PDF export | set worksheet paper size to Letter in Aspose.Cells before saving as PDF | verify generated PDF page count after setting paper size with Aspose.Cells C# | C# check if PDF file was created after converting Excel using Aspose.Cells | use PaperSizeType.PaperLetter in Aspose.Cells page setup
-// Tags: LoadOptions workbook loading Aspose.Cells | worksheet PageSetup PaperSizeType.PaperLetter | custom page setup for Excel to PDF conversion | C# verify PDF generation Aspose.Cells | export Excel worksheet as PDF with specific paper size
+// Title: Load an Excel workbook, set all worksheets to Letter paper size, export to PDF, and verify the PDF page count with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set Letter paper size for every worksheet before PDF conversion | How to retrieve PDF page count after converting Excel to PDF using WorkbookRender | Configure printing settings with LoadOptions when loading a workbook in Aspose.Cells | Validate expected number of PDF pages generated from an Excel file in .NET | C# example to compare actual PDF page count with a predefined value after export
+// Tags: letter paper size setting for worksheets Aspose.Cells | load workbook with LoadOptions C# | excel to pdf page count validation Aspose.Cells | WorkbookRender retrieve page count | printing options configuration prior to pdf export
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering; // Required for WorkbookRender
 
-// The example loads an Excel file (input.xlsx) using Aspose.Cells LoadOptions, changes the first worksheet's PageSetup.PaperSize to PaperLetter, saves the workbook as a PDF (output.pdf), and confirms that the PDF file was successfully created.
+// This C# example demonstrates loading an Excel file using LoadOptions, applying the Letter paper size to each worksheet, saving the workbook as a PDF, obtaining the generated PDF's page count via WorkbookRender, and comparing it against an expected value to confirm successful conversion.
 class Program
 {
     static void Main()
     {
-        // Path to the source Excel file
-        string excelPath = "input.xlsx";
-
-        // Verify that the input Excel file exists
-        if (!File.Exists(excelPath))
-        {
-            Console.WriteLine($"Error: The file '{excelPath}' was not found.");
-            return;
-        }
-
         try
         {
-            // LoadOptions can be used to specify load behavior; here we just instantiate it
+            // Expected number of PDF pages after conversion (adjust as needed)
+            int expectedPageCount = 2;
+
+            // Input workbook path
+            string inputPath = "input.xlsx";
+
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file '{inputPath}' not found.");
+                return;
+            }
+
+            // Load the workbook (LoadOptions can be customized if needed)
             LoadOptions loadOptions = new LoadOptions();
+            Workbook workbook = new Workbook(inputPath, loadOptions);
 
-            // Load the workbook with the specified LoadOptions
-            Workbook workbook = new Workbook(excelPath, loadOptions);
+            // Ensure each worksheet uses Letter paper size (8.5 x 11 inches)
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                sheet.PageSetup.PaperSize = PaperSizeType.PaperLetter;
+            }
 
-            // Set the printer paper size to Letter for the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.PageSetup.PaperSize = PaperSizeType.PaperLetter;
-
-            // Define the output PDF file path
+            // Save the workbook to PDF (temporary file)
             string pdfPath = "output.pdf";
-
-            // Save the workbook as PDF
             workbook.Save(pdfPath, SaveFormat.Pdf);
 
-            // Verify that the PDF was created
-            if (File.Exists(pdfPath))
+            // Obtain the page count of the generated PDF using WorkbookRender
+            int actualPageCount;
+            try
             {
-                Console.WriteLine($"Success: PDF file '{pdfPath}' was generated.");
+                // ImageOrPrintOptions is required for WorkbookRender constructor
+                ImageOrPrintOptions renderOptions = new ImageOrPrintOptions();
+                WorkbookRender renderer = new WorkbookRender(workbook, renderOptions);
+                actualPageCount = renderer.PageCount;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to render workbook: {ex.Message}");
+                return;
+            }
+
+            // Verify that the PDF page count matches the expectation
+            if (actualPageCount == expectedPageCount)
+            {
+                Console.WriteLine($"Success: PDF contains the expected {expectedPageCount} pages.");
             }
             else
             {
-                Console.WriteLine($"Failure: PDF file '{pdfPath}' was not created.");
+                Console.WriteLine($"Failure: PDF contains {actualPageCount} pages, expected {expectedPageCount}.");
             }
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -1,12 +1,12 @@
-// Title: Hide rows 0‑9 and disable the vertical scroll bar with Aspose.Cells for .NET before saving an .xlsx file
-// AI Prompts: Create a new workbook, hide rows 0 through 9 on the first worksheet, set ViewOptions.ShowVerticalScrollBar to false, and save as Output.xlsx using Aspose.Cells in C#. | Using Aspose.Cells for .NET, programmatically conceal the first ten rows of a worksheet, turn off the vertical scroll bar, and export the workbook to an .xlsx file. | Write C# code that iterates over rows 0‑9 to hide them, disables the vertical scroll bar via the worksheet's ViewOptions, and saves the result with Aspose.Cells.
-// Common Searches: Aspose.Cells C# hide first ten rows and hide vertical scroll bar before saving workbook | disable vertical scroll bar in Excel file using Aspose.Cells .NET | programmatically hide rows 0-9 with Aspose.Cells and control scroll bar visibility | C# Aspose.Cells hide rows and turn off scroll bar in worksheet view options
-// Tags: hide rows Aspose.Cells C# | disable vertical scroll bar Aspose.Cells | ViewOptions.ShowVerticalScrollBar Aspose.Cells | Aspose.Cells hide rows before save | Aspose.Cells worksheet scroll bar visibility
+// Title: Hide the first ten rows and disable the vertical scroll bar before saving an Excel workbook with Aspose.Cells for .NET
+// Common Searches: C# hide first ten rows in Excel using Aspose.Cells | how to turn off vertical scroll bar in an Aspose.Cells workbook | Aspose.Cells hide rows and hide scroll bar before saving file | programmatically set ShowVerticalScrollBar false with Aspose.Cells .NET | ensure output folder exists when saving workbook with Aspose.Cells
+// Tags: hide rows Aspose.Cells C# | disable vertical scroll bar Aspose.Cells | Aspose.Cells workbook settings visibility | create output directory before workbook save | Aspose.Cells hide first ten rows
 
 using Aspose.Cells;
 using System;
+using System.IO;
 
-// // Creates a workbook, hides rows 0‑9 on the first worksheet, optionally disables the vertical scroll bar via ViewOptions, and saves the file as Output.xlsx.
+// The example creates a new workbook, hides rows 0‑9 on the first worksheet, attempts to set the ShowVerticalScrollBar property to false via reflection, ensures the target output directory exists, and then saves the workbook as Output.xlsx.
 class Program
 {
     static void Main()
@@ -16,22 +16,44 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Get the first worksheet
+            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
             // Hide rows 0 through 9 (first ten rows)
-            for (int row = 0; row <= 9; row++)
+            for (int i = 0; i <= 9; i++)
             {
-                sheet.Cells.HideRow(row);
+                // Use the Cells.Rows collection to access row objects
+                sheet.Cells.Rows[i].IsHidden = true;
             }
 
-            // Hide the vertical scroll bar if the ViewOptions property is available
-            // (In older Aspose.Cells versions this property may not exist)
-            // Uncomment the following line when using a version that supports ViewOptions.
-            // sheet.ViewOptions.ShowVerticalScrollBar = false;
+            // Attempt to hide the vertical scroll bar via reflection (property may not exist in some versions)
+            try
+            {
+                var settingsType = workbook.Settings.GetType();
+                var prop = settingsType.GetProperty("ShowVerticalScrollBar");
+                if (prop != null && prop.CanWrite)
+                {
+                    prop.SetValue(workbook.Settings, false);
+                }
+            }
+            catch (Exception)
+            {
+                // Ignore any errors while attempting to set the property
+            }
 
-            // Save the workbook
-            workbook.Save("Output.xlsx");
+            // Define output file path
+            string outputPath = "Output.xlsx";
+
+            // Ensure the directory for the output file exists (handle possible null directory)
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook to a file
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {

@@ -1,57 +1,65 @@
-// Title: Refresh all pivot tables in an Excel workbook and export the result to PDF using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to refresh pivot tables in an Excel file before saving as PDF with Aspose.Cells | How to recalculate pivot table data and export workbook to PDF using Aspose.Cells .NET | Aspose.Cells example for updating pivot tables and generating PDF output | Export refreshed pivot tables to PDF while preserving layout in C# | Saving an Excel workbook with refreshed pivot tables to PDF using Aspose.Cells API
-// Tags: Aspose.Cells update pivot cache C# | PDF conversion preserving pivot layout Aspose.Cells | calculate pivot data before PDF save | save refreshed Excel workbook as PDF .NET | Aspose.Cells pivot table layout retention PDF
+// Title: Refresh all Pivot Tables in an Excel workbook and export to PDF with layout preservation using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to refresh pivot tables in an Excel file before saving as PDF with Aspose.Cells | How to export a refreshed pivot table to PDF while keeping original layout using Aspose.Cells .NET | Aspose.Cells PDF export preserving worksheet appearance after pivot cache refresh in C# | Save Excel workbook with updated pivot calculations to PDF using Aspose.Cells PDFSaveOptions | Export refreshed pivot tables to PDF without one-page-per-sheet using Aspose.Cells
+// Tags: refresh pivot tables Aspose.Cells C# | export workbook to PDF Aspose.Cells | preserve layout PDFSaveOptions Aspose.Cells | pivot cache refresh Aspose.Cells | calculate pivot data Aspose.Cells C#
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
-using System;
-using System.IO;
+using Aspose.Cells.Rendering;
 
-// The sample loads an existing Excel workbook, checks the file's existence, iterates through each worksheet to refresh and recalculate every pivot table, recalculates the whole workbook to update dependent formulas, and finally saves the refreshed workbook as a PDF while preserving the pivot table layout and calculated values. Exceptions are caught and logged.
-class ExportPivotTableToPdf
+namespace ExportRefreshedPivotToPdf
 {
-    static void Main()
+    // The example loads an Excel workbook, iterates through each worksheet to refresh and recalculate all pivot tables, configures PdfSaveOptions to maintain the original appearance (including PDF/A-1b compliance and disabling one-page-per-sheet), and saves the updated workbook as a PDF file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
+            // Input and output file paths (adjust as needed)
             const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            const string outputPath = "refreshed_pivot.pdf";
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
-            }
+                // Load the workbook that contains the pivot table
+                Workbook workbook = new Workbook(inputPath);
 
-            // Load the workbook containing the pivot table
-            Workbook workbook = new Workbook(inputPath);
-
-            // Refresh all pivot tables in the workbook and recalculate their values
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                foreach (PivotTable pivot in sheet.PivotTables)
+                // Iterate through all worksheets and refresh each pivot table
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // Refresh the data source of the pivot table
-                    pivot.RefreshData();
+                    // If the worksheet has no pivot tables, continue
+                    if (sheet.PivotTables == null || sheet.PivotTables.Count == 0)
+                        continue;
 
-                    // Recalculate the pivot table data
-                    pivot.CalculateData();
+                    foreach (PivotTable pivot in sheet.PivotTables)
+                    {
+                        // Refresh the pivot cache from the source data
+                        pivot.RefreshData();
+
+                        // Recalculate the pivot table based on the refreshed cache
+                        pivot.CalculateData();
+                    }
                 }
+
+                // Configure PDF save options to preserve layout
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Keep each worksheet on a separate page (optional)
+                    OnePagePerSheet = false,
+
+                    // Preserve the exact appearance of the workbook
+                    Compliance = PdfCompliance.PdfA1b
+                };
+
+                // Save the workbook (with refreshed pivot tables) as PDF
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"Pivot tables refreshed and PDF saved to \"{outputPath}\".");
             }
-
-            // Recalculate the entire workbook (covers any formulas that depend on the pivot data)
-            workbook.CalculateFormula();
-
-            // Save the refreshed workbook as a PDF, preserving layout and calculated values
-            workbook.Save(outputPath, SaveFormat.Pdf);
-
-            Console.WriteLine($"Successfully exported pivot tables to PDF: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

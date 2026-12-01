@@ -1,77 +1,76 @@
-// Title: Read only numeric cells from an XLSX worksheet into a high‑performance List<double> using Aspose.Cells for .NET (C#)
-// Common Searches: how to extract only numeric values from an Excel file with Aspose.Cells in C# | Aspose.Cells iterate used range and collect numeric data into List<double> | C# read numeric cells from .xlsx workbook using Aspose.Cells without loading formulas | store Excel numeric values in memory efficiently with Aspose.Cells .NET | filter non‑numeric cells while reading Excel worksheet using Aspose.Cells C#
-// Tags: Aspose.Cells numeric cell extraction C# | XLSX used range iteration Aspose.Cells | store numeric Excel data in List<double> | filter numeric cell types C# Aspose.Cells | high‑performance in‑memory numeric collection .NET
+// Title: Read numeric cell values from an Excel workbook and store them in a List<double> using Aspose.Cells for .NET
+// Common Searches: c# Aspose.Cells read only numeric cells from Excel and add to List<double> | how to collect numeric values from all worksheets with Aspose.Cells | Aspose.Cells iterate workbook cells and extract double values in .NET | efficiently retrieve numeric cell data from an Excel file using Aspose.Cells C# | store Excel numeric cell values in an in‑memory collection with Aspose.Cells
+// Tags: numeric cell extraction Aspose.Cells .NET | collect double values from Excel workbook | in‑memory numeric collection C# | iterate worksheets cells Aspose.Cells | read numeric cells using CellValueType.IsNumeric | high‑performance Excel data extraction Aspose
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an XLSX workbook with Aspose.Cells, accesses the first worksheet, determines its used range, and iterates each cell. It checks each cell's Value for numeric types (double, int, float, long) and adds the values to a List<double>, providing a fast in‑memory collection of numeric data while handling missing files and runtime exceptions.
-class Program
+namespace LightCellsNumericReader
 {
-    static void Main()
+    // Collector that stores numeric cell values from a workbook
+    // The example defines a NumericCellCollector that holds a List<double> of numeric values. Its Collect method loops through every worksheet and each cell in the workbook, checks for CellValueType.IsNumeric, and adds the cell's DoubleValue to the list. The program loads a workbook from "input.xlsx", uses the collector to gather numeric values, prints the total count, and outputs each value, with file‑existence validation and exception handling.
+    public class NumericCellCollector
     {
-        const string inputPath = "input.xlsx";
+        // In‑memory collection for numeric values
+        public readonly List<double> NumericValues = new List<double>();
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        // Collect numeric values from all worksheets in the given workbook
+        public void Collect(Workbook workbook)
         {
-            Console.WriteLine($"Error: File not found – {inputPath}");
-            return;
-        }
+            if (workbook == null) throw new ArgumentNullException(nameof(workbook));
 
-        try
-        {
-            // Load the workbook with explicit format
-            var loadOptions = new LoadOptions(LoadFormat.Xlsx);
-            var workbook = new Workbook(inputPath, loadOptions);
-
-            // Access the first worksheet
-            var worksheet = workbook.Worksheets[0];
-            var cells = worksheet.Cells;
-
-            // Collection for numeric values
-            var numericValues = new List<double>();
-
-            // Determine the used range
-            int maxRow = cells.MaxDataRow;
-            int maxCol = cells.MaxDataColumn;
-
-            // Iterate through each cell in the used range
-            for (int row = 0; row <= maxRow; row++)
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                for (int col = 0; col <= maxCol; col++)
+                Cells cells = sheet.Cells;
+                // Iterate through all used cells
+                foreach (Cell cell in cells)
                 {
-                    var cellValue = cells[row, col].Value;
-
-                    // Store only numeric values
-                    switch (cellValue)
+                    if (cell.Type == CellValueType.IsNumeric)
                     {
-                        case double d:
-                            numericValues.Add(d);
-                            break;
-                        case int i:
-                            numericValues.Add(i);
-                            break;
-                        case float f:
-                            numericValues.Add(f);
-                            break;
-                        case long l:
-                            numericValues.Add(l);
-                            break;
-                        // Add other numeric types if needed
+                        NumericValues.Add(cell.DoubleValue);
                     }
                 }
             }
-
-            // Output the result
-            Console.WriteLine($"Total numeric values read: {numericValues.Count}");
         }
-        catch (Exception ex)
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
         {
-            // Catch any unexpected errors during processing
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Path to the source Excel file
+            string inputPath = "input.xlsx";
+
+            try
+            {
+                // Ensure the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Error: File not found – {inputPath}");
+                    return;
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Create the collector and gather numeric values
+                NumericCellCollector collector = new NumericCellCollector();
+                collector.Collect(workbook);
+
+                // Output results
+                Console.WriteLine($"Total numeric cells read: {collector.NumericValues.Count}");
+                foreach (double val in collector.NumericValues)
+                {
+                    Console.WriteLine(val);
+                }
+            }
+            catch (Exception ex)
+            {
+                // Catch any unexpected errors
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

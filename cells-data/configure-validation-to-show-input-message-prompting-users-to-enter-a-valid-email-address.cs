@@ -1,64 +1,63 @@
-// Title: Add a custom email address validation with an input prompt to an Excel range using Aspose.Cells for .NET
-// Common Searches: how to add an input message for email validation in Aspose.Cells C# | Aspose.Cells custom data validation with prompt title for Excel cells | C# code to show a data validation input message for email addresses in Excel | set ShowInputMessage property for a validation rule in Aspose.Cells .NET | create email validation that displays 'Enter a valid email' using Aspose.Cells
-// Tags: Aspose.Cells email validation with input prompt | custom data validation formula C# | validation prompt text Aspose.Cells | Excel validation prompt caption .NET | ISNUMBER FIND email validation Aspose.Cells
+// Title: Add email address validation with input prompt and error alert to cell B2 in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: how to add email address validation with a prompt message in Aspose.Cells C# | Aspose.Cells custom validation formula for checking email format in .NET | set data validation input message and error alert for a single cell using Aspose.Cells | C# create Excel file with email validation and custom error title using Aspose.Cells | apply custom validation rule to a cell range in Aspose.Cells .NET example
+// Tags: email validation formula Aspose.Cells | input message for data validation .NET | error alert configuration Excel C# | cell-specific validation range Aspose.Cells | Excel workbook creation with validation Aspose.Cells
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-namespace AsposeCellsExamples
+// The example creates a new workbook, defines cell B2, adds a custom validation rule that verifies the presence of '@' and a following '.' using an Excel formula, configures an input prompt and an error alert with a custom title and message, and saves the file as EmailValidation.xlsx.
+class Program
 {
-    // The example creates a new workbook, defines the B2:B20 range, and adds a custom validation rule that checks for an '@' character using the formula ISNUMBER(FIND("@",B2)). It shows how to configure the validation to display an input prompt (ShowInputMessage, PromptTitle, Prompt) – noting that these properties are supported in newer Aspose.Cells versions. The workbook is saved as EmailValidation.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            // Create a new workbook
+            Workbook workbook = new Workbook();
+
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Define the cell range where email validation is required (e.g., B2)
+            CellArea area = new CellArea
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
+                StartRow = 1,   // Row index is zero‑based (1 = second row)
+                EndRow = 1,
+                StartColumn = 1, // Column index is zero‑based (1 = column B)
+                EndColumn = 1
+            };
 
-                // Get the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
+            // Add a custom validation rule to the defined range
+            int validationIndex = sheet.Validations.Add(area);
+            Validation validation = sheet.Validations[validationIndex];
+            validation.Type = ValidationType.Custom;
 
-                // Define the cell range for email input (B2:B20)
-                CellArea emailRange = new CellArea
-                {
-                    StartRow = 1,    // Row 2 (zero‑based)
-                    EndRow = 19,     // Row 20
-                    StartColumn = 1, // Column B
-                    EndColumn = 1    // Column B
-                };
+            // Formula checks that the cell contains an "@" character and a "." after it
+            validation.Formula1 = "AND(ISNUMBER(FIND(\"@\",B2)), ISNUMBER(FIND(\".\",B2, FIND(\"@\",B2))))";
 
-                // Add custom validation to the defined range
-                int validationIndex = sheet.Validations.Add(emailRange);
-                Validation emailValidation = sheet.Validations[validationIndex];
+            // Optional: configure an error alert for invalid entries
+            validation.ShowError = true;
+            validation.ErrorTitle = "Invalid Email";
+            validation.ErrorMessage = "The value entered is not a valid email address.";
 
-                // Set validation type to Custom with a formula that checks for '@'
-                emailValidation.Type = ValidationType.Custom;
-                emailValidation.Formula1 = "ISNUMBER(FIND(\"@\",B2))";
+            // Determine output file path
+            string outputPath = "EmailValidation.xlsx";
 
-                // Note: Input message properties are not available in the current Aspose.Cells version.
-                // If needed, they can be set using ShowInputMessage, PromptTitle, and Prompt in newer versions.
-
-                // Define output file path
-                string outputPath = "EmailValidation.xlsx";
-
-                // Ensure the directory exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {Path.GetFullPath(outputPath)}");
-            }
-            catch (Exception ex)
+            // Ensure the directory exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Directory.CreateDirectory(outputDir);
             }
+
+            // Save the workbook to a file
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

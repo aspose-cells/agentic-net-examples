@@ -1,72 +1,95 @@
 // Title: Log per‑workbook conversion time while batch converting Excel files to HTML with Aspose.Cells for .NET
-// AI Prompts: Wrap each Workbook.Save call with a timer and write the elapsed seconds to the console for every Excel file processed. | Update the batch conversion loop to capture and display the elapsed time even when an exception occurs, ensuring the timer stops before logging the error. | Create a reusable method that accepts an Excel file path, converts it to HTML using Aspose.Cells, returns the conversion time, and logs the result.
-// Common Searches: how can I measure the time taken to convert each Excel workbook to HTML using Aspose.Cells in C# | C# batch export of .xlsx files to HTML with performance logging | Aspose.Cells SaveFormat.Html conversion duration per file example | record conversion time for multiple Excel files with a high‑resolution timer and Aspose.Cells | log errors and conversion time for each workbook during HTML export in .NET
-// Tags: batch conversion timing Aspose.Cells | stopwatch logging Aspose.Cells HTML export | per‑file conversion duration .NET | error handling with conversion time Aspose.Cells | measure workbook save performance C#
+// Common Searches: C# how to record conversion time for each Excel workbook when exporting to HTML using Aspose.Cells | Aspose.Cells batch HTML export log duration per file example | measure Excel to HTML conversion performance in a .NET console application | save conversion timestamps to a log file during Aspose.Cells batch processing | track processing time of multiple workbooks with Stopwatch and Aspose.Cells
+// Tags: Aspose.Cells batch HTML conversion timing | C# Stopwatch Excel to HTML performance logging | per‑file conversion duration logging Aspose.Cells | log workbook processing time .NET | measure Excel workbook HTML export time
 
 using System;
-using System.Diagnostics;
 using System.IO;
+using System.Diagnostics;
 using Aspose.Cells;
 
-// The program scans a directory for .xlsx files, loads each workbook with Aspose.Cells, converts it to HTML, measures the conversion time using System.Diagnostics.Stopwatch, and writes the elapsed seconds to the console while handling missing files and conversion errors.
-class BatchHtmlConverter
+namespace BatchHtmlConversion
 {
-    static void Main(string[] args)
+    // The console program iterates over Excel workbooks in a folder, converts each to HTML using Aspose.Cells' HtmlSaveOptions, measures the conversion duration with a Stopwatch, and writes the elapsed seconds to both the console and a log file, handling errors and summarizing the batch results.
+    class Program
     {
-        // Folder containing the source Excel workbooks
-        string inputFolder = @"C:\InputExcels";
-
-        // Folder where the generated HTML files will be saved
-        string outputFolder = @"C:\OutputHtml";
-
-        // Verify input folder exists
-        if (!Directory.Exists(inputFolder))
+        static int Main(string[] args)
         {
-            Console.WriteLine($"Input folder not found: '{inputFolder}'.");
-            return;
-        }
+            // Resolve arguments or fall back to defaults
+            string inputFolder = args.Length > 0 ? args[0] : "InputWorkbooks";
+            string outputFolder = args.Length > 1 ? args[1] : "OutputHtml";
+            string logFilePath = args.Length > 2 ? args[2] : "conversion_log.txt";
 
-        // Ensure the output directory exists
-        Directory.CreateDirectory(outputFolder);
-
-        // Retrieve all Excel files (adjust the pattern if needed)
-        string[] excelFiles = Directory.GetFiles(inputFolder, "*.xlsx");
-
-        foreach (string excelPath in excelFiles)
-        {
-            // Skip if the file somehow does not exist
-            if (!File.Exists(excelPath))
+            // Ensure directories exist
+            if (!Directory.Exists(inputFolder))
             {
-                Console.WriteLine($"File not found: '{excelPath}'. Skipping.");
-                continue;
+                Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
+                return 1;
             }
 
-            try
+            Directory.CreateDirectory(outputFolder);
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(logFilePath)) ?? ".");
+
+            // Prepare the log file (overwrite any existing file)
+            File.WriteAllText(logFilePath, $"Batch HTML conversion started at {DateTime.Now:O}{Environment.NewLine}");
+
+            // Supported workbook extensions
+            string[] extensions = new[] { ".xlsx", ".xls", ".xlsm", ".xlsb" };
+            string[] workbookFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
+            int processedCount = 0;
+
+            foreach (string workbookPath in workbookFiles)
             {
-                // Start measuring conversion time for the current workbook
-                Stopwatch timer = Stopwatch.StartNew();
+                if (Array.IndexOf(extensions, Path.GetExtension(workbookPath).ToLowerInvariant()) < 0)
+                {
+                    // Skip non‑workbook files
+                    continue;
+                }
 
-                // Load the workbook (lifecycle rule: load)
-                Workbook workbook = new Workbook(excelPath);
+                string fileName = Path.GetFileName(workbookPath);
+                string htmlFileName = Path.ChangeExtension(fileName, ".html");
+                string htmlOutputPath = Path.Combine(outputFolder, htmlFileName);
 
-                // Build the output HTML file path
-                string htmlFileName = Path.GetFileNameWithoutExtension(excelPath) + ".html";
-                string htmlPath = Path.Combine(outputFolder, htmlFileName);
+                Stopwatch sw = new Stopwatch();
+                try
+                {
+                    sw.Start();
 
-                // Save the workbook as HTML (lifecycle rule: save)
-                workbook.Save(htmlPath, SaveFormat.Html);
+                    // Load the workbook
+                    Workbook workbook = new Workbook(workbookPath);
 
-                // Stop the timer
-                timer.Stop();
+                    // Configure HTML save options (customize as needed)
+                    HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                    {
+                        ExportGridLines = true,
+                        ExportActiveWorksheetOnly = false,
+                        // You can enable PresentationPreference for nicer output if using GridWeb options,
+                        // but HtmlSaveOptions does not expose it directly.
+                    };
 
-                // Log the duration of the conversion
-                Console.WriteLine($"Workbook '{excelPath}' converted to HTML in {timer.Elapsed.TotalSeconds:F2} seconds.");
+                    // Save as HTML
+                    workbook.Save(htmlOutputPath, htmlOptions);
+
+                    sw.Stop();
+
+                    string logEntry = $"{fileName} => {htmlFileName} | Duration: {sw.Elapsed.TotalSeconds:F3} sec";
+                    Console.WriteLine(logEntry);
+                    File.AppendAllText(logFilePath, logEntry + Environment.NewLine);
+                    processedCount++;
+                }
+                catch (Exception ex)
+                {
+                    sw.Stop();
+                    string errorEntry = $"ERROR processing {fileName}: {ex.Message}";
+                    Console.Error.WriteLine(errorEntry);
+                    File.AppendAllText(logFilePath, errorEntry + Environment.NewLine);
+                }
             }
-            catch (Exception ex)
-            {
-                // Log any errors that occur during conversion
-                Console.WriteLine($"Error converting '{excelPath}': {ex.Message}");
-            }
+
+            string summary = $"Batch completed. Processed {processedCount} workbook(s). Log saved to {Path.GetFullPath(logFilePath)}";
+            Console.WriteLine(summary);
+            File.AppendAllText(logFilePath, summary + Environment.NewLine);
+
+            return 0;
         }
     }
 }

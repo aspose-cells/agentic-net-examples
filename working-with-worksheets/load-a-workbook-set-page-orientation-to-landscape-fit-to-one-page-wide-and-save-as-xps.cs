@@ -1,30 +1,30 @@
-// Title: How to set a worksheet to landscape orientation, fit it to one page wide, and export the workbook as XPS using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that opens an existing Excel file with Aspose.Cells, changes the first worksheet's page orientation to landscape, configures the page setup to fit the sheet to a single page width, and saves the workbook as an XPS document. | Show how to use Aspose.Cells PageSetup in a .NET application to print a worksheet in landscape mode, fit it to one page wide, and then export the workbook to XPS format.
-// Common Searches: aspnet aspose.cells set landscape orientation and fit to one page wide before saving as xps | c# how to export excel to xps with page setup using Aspose.Cells | fit worksheet to single page width landscape Aspose.Cells .NET | save workbook as XPS file after adjusting page layout Aspose.Cells
-// Tags: landscape orientation page setup Aspose.Cells | single-page-width printing Aspose.Cells | export workbook to XPS Aspose.Cells | configure worksheet page layout .NET | save Excel as XPS C#
+// Title: Set worksheet orientation to landscape, fit each sheet to one page width, and export the workbook as XPS using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set worksheet orientation to landscape and fit to one page width | How to export an Excel workbook to XPS with Aspose.Cells .NET | Apply page setup settings to all worksheets in Aspose.Cells C# | Fit Excel sheet to a single page wide using Aspose.Cells API | Save workbook as XPS file programmatically with Aspose.Cells for .NET
+// Tags: Aspose.Cells set landscape orientation | Aspose.Cells configure page scaling | Aspose.Cells save as XPS format | Aspose.Cells apply page setup to all worksheets | C# export Excel to XPS using Aspose.Cells
 
 using Aspose.Cells;
 using System;
 
-// // Loads 'input.xlsx', sets the first worksheet's orientation to landscape, configures the page setup to fit the sheet to one page wide (height automatic), and saves the workbook as 'output.xps' in XPS format.
+// The example loads an existing Excel file, iterates through every worksheet to set the page orientation to landscape and configure the page setup to fit the content to one page wide (height adjusts automatically), and then saves the workbook as an XPS document using the Aspose.Cells SaveFormat.Xps option.
 class Program
 {
     static void Main()
     {
-        // Load the workbook from a file
+        // Load the existing workbook
         Workbook workbook = new Workbook("input.xlsx");
 
-        // Get the first worksheet (you can loop through all worksheets if needed)
-        Worksheet sheet = workbook.Worksheets[0];
+        // Configure page settings for each worksheet
+        foreach (Worksheet sheet in workbook.Worksheets)
+        {
+            PageSetup pageSetup = sheet.PageSetup;
+            // Set orientation to landscape
+            pageSetup.Orientation = PageOrientationType.Landscape;
+            // Fit the sheet to one page wide (height will adjust automatically)
+            pageSetup.FitToPagesWide = 1;
+            pageSetup.FitToPagesTall = 0;
+        }
 
-        // Set page orientation to landscape
-        sheet.PageSetup.Orientation = PageOrientationType.Landscape;
-
-        // Fit the sheet to one page wide (height will be automatic)
-        sheet.PageSetup.FitToPagesWide = 1;
-        sheet.PageSetup.FitToPagesTall = 0;
-
-        // Save the workbook as an XPS document
+        // Save the workbook as XPS
         workbook.Save("output.xps", SaveFormat.Xps);
     }
 }

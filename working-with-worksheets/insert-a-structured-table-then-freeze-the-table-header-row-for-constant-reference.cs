@@ -1,70 +1,72 @@
-// Title: Add a ListObject structured table, apply a built‑in style, and freeze the header row in an Excel file using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code with Aspose.Cells that creates a ListObject from a range, sets TableStyleMedium9, and freezes the first worksheet row. | Show how to use the Aspose.Cells FreezePanes overload to keep a table header visible while scrolling in a generated .xlsx file.
-// Common Searches: asp.net core generate Excel file with structured table and frozen header using Aspose.Cells | c# Aspose.Cells create ListObject from range and apply built‑in table style | how to freeze first row of a worksheet that contains a ListObject in Aspose.Cells | Aspose.Cells FreezePanes example with table headers in C#
-// Tags: Aspose.Cells structured table creation C# | built‑in table style application Aspose.Cells | Excel header row freezing Aspose.Cells | convert cell range to table Aspose.Cells | C# generate .xlsx with styled table and frozen panes
+// Title: Create a ListObject table with a frozen header row in an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# add ListObject table and freeze first row | How to freeze pane at A2 after creating a structured table with Aspose.Cells | Apply built‑in TableStyleMedium9 to a ListObject using Aspose.Cells .NET | Generate sample data and create a table programmatically with Aspose.Cells | Save workbook with a frozen header row using Aspose.Cells for .NET
+// Tags: create ListObject table Aspose.Cells | freeze header row Aspose.Cells | apply TableStyleMedium9 Aspose.Cells | populate worksheet sample data C# | save workbook as XLSX Aspose.Cells
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
-using System;
-using System.IO;
 
-// The sample creates a new workbook, fills cells A1:C4 with headers and data, converts that range into a ListObject (structured table) with headers, applies the built‑in TableStyleMedium9, freezes the header row using the FreezePanes overload, and saves the workbook as StructuredTable.xlsx.
-class Program
+namespace AsposeCellsTableFreezeDemo
 {
-    static void Main()
+    // The example creates a new workbook, adds a worksheet named "DataSheet", fills cells A1:C11 with header and sample rows, inserts a ListObject named "StudentsTable" covering that range, applies the built‑in TableStyleMedium9, freezes the pane at A2 so the header stays visible while scrolling, and saves the file as TableWithFrozenHeader.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            var workbook = new Workbook();
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "DataSheet";
 
-            // Get the first worksheet
-            var sheet = workbook.Worksheets[0];
+                // Populate sample data (including header row)
+                sheet.Cells["A1"].PutValue("ID");
+                sheet.Cells["B1"].PutValue("Name");
+                sheet.Cells["C1"].PutValue("Score");
 
-            // Populate data including header row
-            sheet.Cells["A1"].PutValue("ID");
-            sheet.Cells["B1"].PutValue("Name");
-            sheet.Cells["C1"].PutValue("Score");
+                // Data rows (rows 2..11)
+                for (int i = 2; i <= 11; i++)
+                {
+                    sheet.Cells[$"A{i}"].PutValue(i - 1); // ID
+                    sheet.Cells[$"B{i}"].PutValue($"Student {i - 1}");
+                    sheet.Cells[$"C{i}"].PutValue(50 + (i - 2) * 5); // Sample score
+                }
 
-            sheet.Cells["A2"].PutValue(1);
-            sheet.Cells["B2"].PutValue("Alice");
-            sheet.Cells["C2"].PutValue(85);
+                // Define the range that will become a structured table (A1:C11)
+                int firstRow = 0;       // zero‑based index for row 1
+                int firstColumn = 0;    // column A
+                int totalRows = 11;     // rows 1‑11 inclusive
+                int totalColumns = 3;   // columns A‑C
 
-            sheet.Cells["A3"].PutValue(2);
-            sheet.Cells["B3"].PutValue("Bob");
-            sheet.Cells["C3"].PutValue(92);
+                // Add the ListObject (structured table) to the worksheet
+                int tableIndex = sheet.ListObjects.Add(firstRow, firstColumn, totalRows - 1, totalColumns - 1, true);
+                ListObject table = sheet.ListObjects[tableIndex];
 
-            sheet.Cells["A4"].PutValue(3);
-            sheet.Cells["B4"].PutValue("Charlie");
-            sheet.Cells["C4"].PutValue(78);
+                // Set table properties (use correct property names for the API version)
+                table.DisplayName = "StudentsTable";
+                table.ShowHeaderRow = true;
+                table.ShowTableStyleFirstColumn = false;
+                table.ShowTableStyleLastColumn = false;
+                table.ShowTableStyleRowStripes = true;
+                table.ShowTableStyleColumnStripes = false;
+                table.TableStyleType = TableStyleType.TableStyleMedium9; // built‑in style
 
-            // Define the range that will become a structured table
-            var tableRange = sheet.Cells.CreateRange("A1:C4");
+                // Freeze the header row so it stays visible while scrolling
+                sheet.FreezePanes("A2", 1, 0);
 
-            // Add a ListObject (structured table) to the defined range, specifying that the range has headers
-            int listObjectIndex = sheet.ListObjects.Add(
-                tableRange.FirstRow,
-                tableRange.FirstColumn,
-                tableRange.RowCount,
-                tableRange.ColumnCount,
-                true); // hasHeaders
-
-            var listObject = sheet.ListObjects[listObjectIndex];
-            // Apply a built‑in table style
-            listObject.TableStyleType = TableStyleType.TableStyleMedium9;
-
-            // Freeze the header row so it stays visible while scrolling
-            // Use the overload with four parameters (row, column, totalRows, totalColumns)
-            sheet.FreezePanes(1, 0, sheet.Cells.MaxDataRow + 1, sheet.Cells.MaxDataColumn + 1);
-
-            // Save the workbook
-            string outputPath = "StructuredTable.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Save the workbook to a file
+                string outputPath = "TableWithFrozenHeader.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("The table 'StudentsTable' has been created and the header row is frozen.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

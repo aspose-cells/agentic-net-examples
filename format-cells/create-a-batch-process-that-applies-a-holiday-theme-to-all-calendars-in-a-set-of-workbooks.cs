@@ -1,80 +1,77 @@
-// Title: Apply a holiday-themed cell style and header image to all worksheets in multiple Excel workbooks using Aspose.Cells for .NET
-// Common Searches: how to batch apply a custom cell style to DateTime cells in many Excel files with Aspose.Cells C# | add a holiday picture to every worksheet while processing multiple workbooks using Aspose.Cells | C# code to iterate through a folder of .xlsx files and style calendar cells with Aspose.Cells | automate holiday theme insertion into Excel workbooks using Aspose.Cells .NET
-// Tags: batch apply cell style Aspose.Cells | style DateTime cells Aspose.Cells | insert worksheet picture Aspose.Cells | process multiple .xlsx files C# | apply holiday theme Excel Aspose.Cells
+// Title: Batch apply a red holiday style to all date cells in multiple Excel workbooks using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells batch apply custom style to date cells in every worksheet of a folder | How to highlight calendar dates with a red background across many .xlsx files using Aspose.Cells | Apply holiday theme to date columns in bulk with Aspose.Cells .NET | Iterate through worksheets and set style for DateTime cells programmatically in C# | Save themed Excel workbooks to a separate output directory after styling date cells
+// Tags: batch apply custom style to DateTime cells Aspose.Cells | iterate worksheets and cells to set style C# | save themed workbooks to output folder Aspose.Cells | holiday theme formatting for Excel .xlsx files | create solid fill cell style Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System.Drawing;
 
-// The example loads each .xlsx file from an input directory, creates a red background with white bold font style, applies this style to every cell containing a DateTime value, inserts a holiday.png image at the top‑left corner of each worksheet, and saves the modified workbooks to an output folder, enabling a holiday theme across a batch of workbooks.
+// The C# program scans a folder for .xlsx workbooks, creates a red background with white bold font style, applies this style to every cell containing a DateTime value across all worksheets, and saves the updated workbooks to a designated output directory using Aspose.Cells for .NET.
 class HolidayThemeBatchProcessor
 {
-    // Path to the folder containing the workbooks to process
-    private const string InputFolder = @"C:\Workbooks\Input";
-
-    // Path to the folder where processed workbooks will be saved
-    private const string OutputFolder = @"C:\Workbooks\Output";
-
-    // Path to the holiday image that will be added to each worksheet
-    private const string HolidayImagePath = @"C:\Resources\holiday.png";
-
-    static void Main()
+    static void Main(string[] args)
     {
+        // Input folder containing the workbooks to process
+        string inputFolder = @"C:\Workbooks\Input";
+        // Output folder where the themed workbooks will be saved
+        string outputFolder = @"C:\Workbooks\Output";
+
         // Ensure output directory exists
-        if (!Directory.Exists(OutputFolder))
-            Directory.CreateDirectory(OutputFolder);
-
-        // Process each Excel file in the input folder
-        foreach (string filePath in Directory.GetFiles(InputFolder, "*.xlsx"))
+        if (!Directory.Exists(outputFolder))
         {
-            // Load workbook (load rule)
-            Workbook workbook = new Workbook(filePath);
+            Directory.CreateDirectory(outputFolder);
+        }
 
-            // Apply holiday theme to all worksheets
-            ApplyHolidayTheme(workbook);
+        // Process each .xlsx file in the input folder
+        foreach (string filePath in Directory.GetFiles(inputFolder, "*.xlsx"))
+        {
+            try
+            {
+                // Load the workbook (lifecycle rule: load)
+                Workbook workbook = new Workbook(filePath);
 
-            // Determine output file path
-            string fileName = Path.GetFileName(filePath);
-            string outputPath = Path.Combine(OutputFolder, fileName);
+                // Create a holiday style to apply to date cells
+                Style holidayStyle = workbook.CreateStyle();
+                holidayStyle.ForegroundColor = Color.Red;                     // Background color
+                holidayStyle.Pattern = BackgroundType.Solid;                  // Solid fill
+                holidayStyle.Font.Color = Color.White;                        // Font color
+                holidayStyle.Font.IsBold = true;                              // Bold font
+                holidayStyle.Font.Size = 11;                                  // Font size
 
-            // Save workbook (save rule)
-            workbook.Save(outputPath);
+                // Apply the style to all cells that contain dates in every worksheet
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    Cells cells = sheet.Cells;
+                    // Determine the used range to limit iteration
+                    int maxRow = cells.MaxDataRow;
+                    int maxCol = cells.MaxDataColumn;
+
+                    for (int row = 0; row <= maxRow; row++)
+                    {
+                        for (int col = 0; col <= maxCol; col++)
+                        {
+                            Cell cell = cells[row, col];
+                            // Check if the cell holds a DateTime value
+                            if (cell.Type == CellValueType.IsDateTime)
+                            {
+                                // Apply the holiday style (chart-values rule not needed here)
+                                cell.SetStyle(holidayStyle);
+                            }
+                        }
+                    }
+                }
+
+                // Save the modified workbook to the output folder (lifecycle rule: save)
+                string outputPath = Path.Combine(outputFolder, Path.GetFileName(filePath));
+                workbook.Save(outputPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+            }
         }
 
         Console.WriteLine("Holiday theme applied to all workbooks.");
-    }
-
-    private static void ApplyHolidayTheme(Workbook workbook)
-    {
-        // Create a style that represents the holiday theme (create rule)
-        Style holidayStyle = workbook.CreateStyle();
-        holidayStyle.ForegroundColor = Color.Red;               // Red background
-        holidayStyle.Pattern = BackgroundType.Solid;
-        holidayStyle.Font.Color = Color.White;                  // White font
-        holidayStyle.Font.IsBold = true;                        // Bold text
-
-        // Iterate through each worksheet
-        foreach (Worksheet sheet in workbook.Worksheets)
-        {
-            Cells cells = sheet.Cells;
-
-            // Apply the holiday style to all cells containing DateTime values
-            foreach (Cell cell in cells)
-            {
-                if (cell.Value != null && cell.Value is DateTime)
-                {
-                    cell.SetStyle(holidayStyle);
-                }
-            }
-
-            // Insert a holiday image at the top-left corner of the sheet (create rule)
-            if (File.Exists(HolidayImagePath))
-            {
-                // Parameters: upper left row, upper left column, image file path
-                sheet.Pictures.Add(0, 0, HolidayImagePath);
-            }
-        }
     }
 }

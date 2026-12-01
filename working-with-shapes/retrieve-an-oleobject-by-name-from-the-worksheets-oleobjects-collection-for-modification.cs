@@ -1,80 +1,67 @@
-// Title: Retrieve and modify an OleObject by its name in an Aspose.Cells worksheet using C#
-// AI Prompts: Generate C# code that opens an Excel file with Aspose.Cells, searches the worksheet's OleObjects collection for a specific Name, and changes the object's Width, Height, and IsLocked properties. | Write a reusable function that takes inputPath, outputPath, sheetName, and oleObjectName, then updates the matching OleObject's size and lock state with Aspose.Cells.
-// Common Searches: asp.net find oleobject by name in excel workbook using Aspose.Cells | change width and height of embedded OLE object in C# Aspose.Cells | unlock an OleObject programmatically in an Excel worksheet | Aspose.Cells update properties of specific OleObject on a sheet
-// Tags: retrieve oleobject by name Aspose.Cells | modify oleobject size C# | set oleobject lock state Aspose.Cells | access worksheet oleobjects collection .NET | update embedded oleobject properties Aspose.Cells
+// Title: How to locate and resize a named OLE object in an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# find OLE object by name in a worksheet | Change size and position of an OLE object in Excel with Aspose.Cells | Iterate worksheet OleObjects collection to modify a specific OLE object | Update dimensions of a named OLE object in an .xlsx file using Aspose.Cells | C# code to adjust left, top, width, and height of an OLE object in an Excel workbook
+// Tags: named OLE object retrieval Aspose.Cells | resize OLE object dimensions C# | set OLE object left top properties Aspose.Cells | worksheet OleObjects collection access | programmatic OLE object property update .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;   // Required for OleObject
+using Aspose.Cells.Drawing;
 
-// // Loads 'input.xlsx', finds the OleObject named 'MyOleObject' on 'Sheet1', sets its Width to 300, Height to 200, unlocks it, and saves the workbook as 'output.xlsx'.
+// The example loads an Excel workbook, scans the first worksheet's OleObjects collection to find an OLE object named "MyOleObject", changes its Width, Height, Left, and Top properties, and saves the workbook to a new file.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+        const string targetOleName = "MyOleObject";
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-            const string sheetName = "Sheet1";
-            const string oleObjectName = "MyOleObject";
-
             // Verify input file exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the workbook (lifecycle: load)
+            // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the target worksheet
-            Worksheet worksheet = workbook.Worksheets[sheetName];
-            if (worksheet == null)
-            {
-                Console.WriteLine($"Worksheet '{sheetName}' not found.");
-                return;
-            }
+            // Get the first worksheet (adjust index or name as needed)
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Locate the OleObject by its Name property
-            OleObject targetOle = null;
+            // Locate the OleObject by its name
+            OleObject oleObject = null;
             foreach (OleObject obj in worksheet.OleObjects)
             {
-                if (obj.Name == oleObjectName)
+                if (obj.Name.Equals(targetOleName, StringComparison.OrdinalIgnoreCase))
                 {
-                    targetOle = obj;
+                    oleObject = obj;
                     break;
                 }
             }
 
-            // Modify the OleObject if found
-            if (targetOle != null)
+            // Modify the OleObject if it exists
+            if (oleObject != null)
             {
-                targetOle.Width = 300;      // set new width
-                targetOle.Height = 200;     // set new height
-                targetOle.IsLocked = false; // unlock the object
+                oleObject.Width = 300;   // new width
+                oleObject.Height = 200;  // new height
+                oleObject.Left = 50;     // new left position
+                oleObject.Top = 50;      // new top position
             }
             else
             {
-                Console.WriteLine($"OleObject named '{oleObjectName}' not found.");
+                Console.WriteLine($"OleObject named '{targetOleName}' not found.");
             }
 
-            // Ensure output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook (lifecycle: save)
+            // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

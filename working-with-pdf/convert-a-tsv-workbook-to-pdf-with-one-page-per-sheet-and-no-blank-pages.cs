@@ -1,58 +1,43 @@
-// Title: Convert a TSV file to a multi‑page PDF with one page per worksheet using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads a .tsv file into an Aspose.Cells Workbook, deletes any completely empty worksheets, and saves the workbook as a PDF where each worksheet appears on its own page. | Show how to set PdfSaveOptions in Aspose.Cells to enable OnePagePerSheet and avoid generating blank pages when converting from TSV. | Add comprehensive error handling that checks for the presence of the input TSV file and catches exceptions during loading or PDF saving.
-// Common Searches: aspnet convert tsv to pdf using aspose.cells one page per sheet | c# remove empty worksheets before saving pdf with aspose.cells | how to prevent blank pages in pdf generated from excel workbook aspose.cells | load tsv file into workbook with loadoptions aspose.cells c#
-// Tags: Aspose.Cells TSV import | PdfSaveOptions OnePagePerSheet | remove empty worksheets Aspose.Cells | prevent blank PDF pages Aspose.Cells | C# workbook to PDF conversion Aspose.Cells
+// Title: Convert a TSV workbook to PDF with one page per sheet and no blank pages using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# convert TSV to PDF one page per worksheet | How to remove empty worksheets before saving PDF with Aspose.Cells | PdfSaveOptions OnePagePerSheet and AllColumnsInOnePagePerSheet example in C# | Generate PDF from TSV data without blank pages using Aspose.Cells | Load TSV file into Aspose.Cells workbook and export to PDF
+// Tags: Aspose.Cells TSV workbook export | PdfSaveOptions single sheet per page | skip blank sheets before PDF conversion | fit all columns on one PDF page | avoid empty PDF pages
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// This C# example loads a TSV file into an Aspose.Cells Workbook, removes any completely empty worksheets to stop blank PDF pages, configures PdfSaveOptions for one page per sheet, and saves the result as a PDF with robust file‑existence checks and exception handling.
-class Program
+// The example loads a TSV file into an Aspose.Cells Workbook, removes any worksheets that contain no data, configures PdfSaveOptions to place each sheet on a single PDF page with all columns fitting, and saves the result as a PDF without generating blank pages.
+class TsvToPdfConverter
 {
     static void Main()
     {
-        // Input TSV file and output PDF file paths
-        string tsvPath = "input.tsv";
-        string pdfPath = "output.pdf";
+        // Paths for input TSV and output PDF
+        string inputPath = "input.tsv";
+        string outputPath = "output.pdf";
 
-        // Verify that the input file exists
-        if (!File.Exists(tsvPath))
+        // Load the TSV file into a workbook
+        LoadOptions loadOptions = new LoadOptions(LoadFormat.Tsv);
+        Workbook workbook = new Workbook(inputPath, loadOptions);
+
+        // Remove empty worksheets to prevent blank pages in the PDF
+        for (int i = workbook.Worksheets.Count - 1; i >= 0; i--)
         {
-            Console.WriteLine($"Input file not found: {tsvPath}");
-            return;
-        }
-
-        try
-        {
-            // Load the TSV workbook
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Tsv);
-            Workbook workbook = new Workbook(tsvPath, loadOptions);
-
-            // Remove completely empty worksheets to prevent blank PDF pages
-            for (int i = workbook.Worksheets.Count - 1; i >= 0; i--)
+            Worksheet sheet = workbook.Worksheets[i];
+            // MaxDataRow/MaxDataColumn are -1 when the sheet has no data
+            if (sheet.Cells.MaxDataRow < 0 || sheet.Cells.MaxDataColumn < 0)
             {
-                Worksheet sheet = workbook.Worksheets[i];
-                if (sheet.Cells.MaxDataRow < 0 || sheet.Cells.MaxDataColumn < 0)
-                {
-                    workbook.Worksheets.RemoveAt(i);
-                }
+                workbook.Worksheets.RemoveAt(i);
             }
-
-            // Configure PDF save options: one page per sheet
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
-            {
-                OnePagePerSheet = true
-                // IgnorePrintAreas property is not available in this version of Aspose.Cells
-            };
-
-            // Save the workbook as a PDF
-            workbook.Save(pdfPath, pdfOptions);
-            Console.WriteLine($"PDF saved successfully to: {pdfPath}");
         }
-        catch (Exception ex)
+
+        // Configure PDF save options: one page per sheet, all columns on that page
+        PdfSaveOptions pdfOptions = new PdfSaveOptions
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+            OnePagePerSheet = true,
+            AllColumnsInOnePagePerSheet = true
+        };
+
+        // Save the workbook as a PDF file
+        workbook.Save(outputPath, pdfOptions);
     }
 }

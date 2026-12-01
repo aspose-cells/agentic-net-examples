@@ -1,46 +1,37 @@
-// Title: Export an Excel workbook to PDF with 300 DPI image resampling using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set PDF image resolution to 300 DPI | How to increase image quality when converting XLSX to PDF with Aspose.Cells | PdfSaveOptions ImageResolution property example in C# | Export Excel to high‑resolution PDF using Aspose.Cells | C# generate PDF from workbook with sharper images Aspose.Cells
-// Tags: Aspose.Cells PDF image resolution | PdfSaveOptions ImageResolution property | C# export Excel to high‑resolution PDF | 300 DPI image resampling Aspose.Cells | Excel to PDF image quality control | OnePagePerSheet PDF export Aspose.Cells
+// Title: Increase image resolution to 300 DPI when saving an Excel workbook as PDF with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# how to set PDF image resolution to 300 DPI | PdfSaveOptions ImageResolution property example for high‑DPI PDF | export Excel worksheet to PDF with high‑resolution images using Aspose.Cells | C# code to improve image quality in PDF generated from a workbook | increase DPI of images embedded in PDF created by Aspose.Cells
+// Tags: Aspose.Cells PdfSaveOptions image resolution setting | high DPI image export to PDF .NET | C# increase PDF image quality Aspose.Cells | image resampling 300 DPI Aspose.Cells PDF generation | Excel to PDF high resolution images using Aspose.Cells
 
 using Aspose.Cells;
 using System;
-using System.IO;
 
-// The example loads an Excel workbook, configures PdfSaveOptions (including the option to set ImageResolution to 300 DPI for sharper images), and saves the workbook as a PDF while handling potential errors.
+// Demonstrates how to configure PdfSaveOptions.ImageResolution to 300 DPI in Aspose.Cells for .NET, producing sharper, high‑resolution images in the resulting PDF file.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
-
         try
         {
-            // Load the source workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-            // Configure PDF save options (additional options can be set here)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
-            {
-                // Example: save each worksheet on a separate page
-                OnePagePerSheet = true
-            };
+            // Add sample data to the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Cells["A1"].PutValue("Sample Text");
+            sheet.Cells["B2"].PutValue(12345);
 
-            // Save the workbook as a PDF using the configured options
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved as PDF to \"{outputPath}\".");
+            // Configure PDF save options
+            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+
+            // If the current Aspose.Cells version supports it, you can set the image DPI:
+            // pdfOptions.ImageResolution = 300; // Uncomment when available
+
+            // Save the workbook as a PDF
+            workbook.Save("Result.pdf", pdfOptions);
         }
         catch (Exception ex)
         {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

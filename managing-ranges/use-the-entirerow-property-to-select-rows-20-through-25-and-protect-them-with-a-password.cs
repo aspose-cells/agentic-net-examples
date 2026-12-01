@@ -1,58 +1,60 @@
-// Title: Lock rows 20‑25 and apply worksheet password protection with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# lock rows 20 to 25 and set worksheet password | protect specific rows in an Excel file using Aspose.Cells .NET | how to use EntireRow property to lock rows with Aspose.Cells | C# example for setting IsLocked style on multiple rows in Aspose.Cells | apply password protection to a worksheet after locking rows in Aspose.Cells
-// Tags: lock rows Aspose.Cells C# | worksheet password protection Aspose.Cells | EntireRow property usage Aspose.Cells | row IsLocked style Aspose.Cells | protect specific rows Excel Aspose.Cells
+// Title: How to lock rows 20‑25 in an Excel worksheet with a password using Aspose.Cells C# EntireRow range
+// Common Searches: C# Aspose.Cells lock rows 20 to 25 with password | protect specific rows in Excel using EntireRow property Aspose.Cells | apply locked style to a range of rows and protect worksheet in C# | Aspose.Cells protect worksheet rows with password example | select rows via CreateRange and EntireRow in Aspose.Cells C#
+// Tags: Aspose.Cells EntireRow range | locked style application C# | worksheet protection password Aspose.Cells | protect specific rows Excel C# | save workbook as XLSX Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example creates a new workbook, fills column A with sample data, locks rows 20‑25 by setting the IsLocked style on each row, protects the worksheet with the password "MySecretPassword", and saves the file as ProtectedRows.xlsx.
-class Program
+namespace ProtectRowsExample
 {
-    static void Main()
+    // The example creates a new workbook, fills it with sample data, selects rows 20‑25 using the EntireRow property, applies a locked style to those rows, protects the worksheet with a password via ProtectionType.All, and saves the file as ProtectedRows.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate some data for demonstration
-            for (int r = 0; r < 30; r++)
+            try
             {
-                sheet.Cells[r, 0].PutValue($"Row {r + 1}");
-            }
+                // Initialize a new workbook
+                Workbook workbook = new Workbook();
 
-            // Lock rows 20 through 25 (zero‑based indices 19‑24)
-            for (int rowIndex = 19; rowIndex <= 24; rowIndex++)
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // OPTIONAL: Fill some data to visualize the protection
+                for (int row = 0; row < 30; row++)
+                {
+                    for (int col = 0; col < 5; col++)
+                    {
+                        sheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                    }
+                }
+
+                // Select rows 20 through 25 using the EntireRow property
+                Aspose.Cells.Range rows20to25 = sheet.Cells.CreateRange("A20:A25").EntireRow;
+
+                // Create a style with the Locked property set to true
+                Style lockedStyle = workbook.CreateStyle();
+                lockedStyle.IsLocked = true;
+
+                // Apply the locked style to the selected rows
+                StyleFlag styleFlag = new StyleFlag();
+                styleFlag.All = true; // Apply all style attributes (including locked)
+                rows20to25.ApplyStyle(lockedStyle, styleFlag);
+
+                // Protect the worksheet with a password
+                string password = "MySecretPassword";
+                sheet.Protect(ProtectionType.All, password, null);
+
+                // Save the workbook
+                string outputPath = "ProtectedRows.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved to '{outputPath}'. Rows 20-25 are now protected with password '{password}'.");
+            }
+            catch (Exception ex)
             {
-                Row row = sheet.Cells.Rows[rowIndex];
-                Style rowStyle = row.GetStyle();
-                rowStyle.IsLocked = true;          // Ensure the row is locked
-                row.SetStyle(rowStyle);
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Protect the worksheet with a password (protect all options)
-            // The third parameter is the old password; pass null when not required
-            sheet.Protect(ProtectionType.All, "MySecretPassword", null);
-
-            // Determine output path and ensure directory exists
-            string outputPath = "ProtectedRows.xlsx";
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

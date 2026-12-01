@@ -1,53 +1,36 @@
-// Title: Find and list cell addresses with numeric values greater than 1000 using Aspose.Cells for .NET
-// AI Prompts: Write C# code with Aspose.Cells that iterates over all populated cells in a worksheet and returns a collection of cell names where the numeric value exceeds 1000. | Adjust the example to also capture cells whose value equals 1000 and output their references together with the >1000 cells.
-// Common Searches: aspnet aspose.cells how to get addresses of cells with values over 1000 | c# iterate through worksheet used range and filter numbers greater than 1000 | retrieve list of Excel cell references where numeric value exceeds 1000 using Aspose.Cells | example code to collect high-value cell addresses from an .xlsx file in C#
-// Tags: scan worksheet cells Aspose.Cells | filter numeric cells >1000 C# | collect cell references Aspose.Cells | numeric threshold extraction Excel .NET | iterate cells by value Aspose.Cells
+// Title: Extract cell addresses of numeric values greater than 1000 using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# find cells with numbers larger than 1000 and get their addresses | how to list Excel cell references where value exceeds 1000 with Aspose.Cells | C# iterate worksheet cells and collect addresses of values over 1000 using Aspose.Cells | filter numeric cells above 1000 in Aspose.Cells and retrieve cell names | retrieve high-value cell locations from Excel file using Aspose.Cells .NET
+// Tags: filter numeric cells above 1000 Aspose.Cells | extract cell addresses C# Aspose.Cells | iterate worksheet used range Aspose.Cells | Excel numeric threshold detection .NET | collect high-value cell references Aspose.Cells
 
-using Aspose.Cells;
-using System;
-using System.Collections.Generic;
+// Load an existing workbook (replace with your file path)
+Aspose.Cells.Workbook workbook = new Aspose.Cells.Workbook("input.xlsx");
 
-// The sample loads an Excel workbook, iterates through every populated cell in the first worksheet, checks if the cell contains a numeric value greater than 1000, adds the cell's address (e.g., "B5") to a list, prints the collected addresses, and saves the workbook.
-class Program
+// Get the first worksheet (or iterate through all worksheets if needed)
+Aspose.Cells.Worksheet sheet = workbook.Worksheets[0];
+
+// Collection to hold the addresses of cells with numeric values > 1000
+System.Collections.Generic.List<string> addresses = new System.Collections.Generic.List<string>();
+
+// Iterate through all used cells in the worksheet
+foreach (Aspose.Cells.Cell cell in sheet.Cells)
 {
-    static void Main()
+    // Check if the cell contains a numeric value
+    if (cell.Type == Aspose.Cells.CellValueType.IsNumeric)
     {
-        // Load the workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Access the first worksheet
-        Worksheet worksheet = workbook.Worksheets[0];
-        Cells cells = worksheet.Cells;
-
-        // List to store addresses of numeric values greater than 1000
-        List<string> addresses = new List<string>();
-
-        // Determine the used range of the worksheet
-        int maxRow = cells.MaxDataRow;
-        int maxColumn = cells.MaxDataColumn;
-
-        // Iterate through all cells in the used range
-        for (int row = 0; row <= maxRow; row++)
+        // Compare the numeric value with 1000
+        if (cell.DoubleValue > 1000)
         {
-            for (int col = 0; col <= maxColumn; col++)
-            {
-                Cell cell = cells[row, col];
-                // Check if the cell contains a numeric value > 1000
-                if (cell.Type == CellValueType.IsNumeric && cell.DoubleValue > 1000)
-                {
-                    // Add the cell address (e.g., "B5") to the list
-                    addresses.Add(cell.Name);
-                }
-            }
+            // Add the cell address (e.g., "B5") to the list
+            addresses.Add(cell.Name);
         }
-
-        // Output the collected addresses (can be replaced with other handling)
-        foreach (string address in addresses)
-        {
-            Console.WriteLine(address);
-        }
-
-        // Save the workbook if any modifications were made (optional)
-        workbook.Save("output.xlsx");
     }
 }
+
+// Example: output the collected addresses to the console
+foreach (string addr in addresses)
+{
+    System.Console.WriteLine(addr);
+}
+
+// Save the workbook if any modifications were made (optional)
+workbook.Save("output.xlsx");

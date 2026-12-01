@@ -1,61 +1,72 @@
-// Title: Calculate a formula that references an external workbook using Worksheet.CalculateFormula and CalculationOptions in Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# calculate formula that points to another workbook file | Using CalculationOptions to ignore errors when evaluating external references in Aspose.Cells | Worksheet.CalculateFormula example with external workbook reference in .NET | How to reference a cell from a different Excel file in Aspose.Cells formula calculation | C# code to evaluate external workbook formulas with Aspose.Cells
-// Tags: external workbook formula calculation Aspose.Cells | Worksheet.CalculateFormula with CalculationOptions C# | ignore errors during formula evaluation Aspose.Cells | C# external cell reference Excel workbook Aspose.Cells | Aspose.Cells external reference formula example
+// Title: How to calculate a SUM formula that references an external workbook using Worksheet.CalculateFormula and custom CalculationOptions in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# calculate formula that pulls data from another Excel file | using CalculationOptions to enable recursive calculation for external workbook references in Aspose.Cells | C# example of SUM across external workbook with Worksheet.CalculateFormula | how to ignore errors while evaluating external references in Aspose.Cells | set up external workbook reference syntax in Aspose.Cells formula
+// Tags: external workbook reference handling Aspose.Cells | Worksheet.CalculateFormula with custom options | recursive formula evaluation Aspose.Cells | ignore calculation errors .NET | SUM across multiple Excel workbooks C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample creates a source workbook, writes a numeric value to A1, saves it, then builds a target workbook where cell B2 contains a formula that references the source workbook's A1 cell. It sets up CalculationOptions to ignore errors, runs Worksheet.CalculateFormula on the target workbook, reads the computed result from B2, prints it, and saves the target workbook.
-class ExternalFormulaCalculationDemo
+// The example creates an external workbook, fills cells A1:A5 with numbers, saves it, then builds a main workbook that contains a SUM formula referencing the external sheet. It configures CalculationOptions (Recursive = true, IgnoreError = true), runs Workbook.CalculateFormula, reads the computed value from cell B2, prints the result, and saves the main workbook.
+class Program
 {
     static void Main()
     {
         try
         {
-            // Create the source workbook and add a numeric value in A1
-            Workbook sourceWb = new Workbook();
-            Worksheet sourceWs = sourceWb.Worksheets[0];
-            sourceWs.Name = "DataSheet";
-            sourceWs.Cells["A1"].PutValue(123.45);
+            // Prepare a temporary folder for the workbooks
+            string folderPath = Path.Combine(Directory.GetCurrentDirectory(), "TempData");
+            Directory.CreateDirectory(folderPath);
 
-            // Save the source workbook (required for external reference)
-            string sourcePath = "SourceWorkbook.xlsx";
-            sourceWb.Save(sourcePath);
+            // -----------------------------
+            // Create the external workbook
+            // -----------------------------
+            string externalFile = Path.Combine(folderPath, "ExternalWorkbook.xlsx");
+            Workbook externalWb = new Workbook();
+            Worksheet extSheet = externalWb.Worksheets[0];
+            extSheet.Name = "Sheet1";
 
-            // Verify the source file was saved successfully
-            if (!File.Exists(sourcePath))
-                throw new FileNotFoundException($"Source workbook not found: {sourcePath}");
+            // Fill cells A1:A5 with sample numbers
+            for (int i = 0; i < 5; i++)
+            {
+                extSheet.Cells[i, 0].PutValue(i + 1); // A1..A5 = 1,2,3,4,5
+            }
 
-            // Create the target workbook that will contain the external formula
-            Workbook targetWb = new Workbook();
-            Worksheet targetWs = targetWb.Worksheets[0];
-            targetWs.Name = "CalcSheet";
+            // Save the external workbook
+            externalWb.Save(externalFile);
 
-            // Set a formula that references the external workbook's A1 cell
-            targetWs.Cells["B2"].Formula = $"='[{sourcePath}]DataSheet'!A1";
+            // -----------------------------
+            // Create the main workbook
+            // -----------------------------
+            Workbook mainWb = new Workbook();
+            Worksheet mainSheet = mainWb.Worksheets[0];
+            mainSheet.Name = "Main";
 
-            // Prepare calculation options (optional settings)
+            // Set a formula that references the external workbook
+            // Note the external reference syntax: '[FileName]SheetName'!Range
+            string formula = $"=SUM('[ExternalWorkbook.xlsx]Sheet1'!A1:A5)";
+            mainSheet.Cells["B2"].Formula = formula;
+
+            // Prepare calculation options (e.g., allow recursive calculation)
             CalculationOptions calcOptions = new CalculationOptions
             {
-                // Example option: ignore errors during calculation
-                IgnoreError = true
+                Recursive = true,          // Allow formulas that depend on other formulas
+                IgnoreError = true         // Ignore errors during calculation
             };
 
-            // Calculate all formulas in the target workbook using the options
-            targetWb.CalculateFormula(calcOptions);
+            // Calculate all formulas in the workbook using the specified options
+            mainWb.CalculateFormula(calcOptions);
 
             // Retrieve and display the calculated result
-            object result = targetWs.Cells["B2"].Value;
-            Console.WriteLine($"Calculated value in B2: {result}");
+            double result = mainSheet.Cells["B2"].DoubleValue;
+            Console.WriteLine($"Result of external reference formula: {result}");
 
-            // Save the target workbook (optional, just to verify the result)
-            string targetPath = "TargetWorkbook.xlsx";
-            targetWb.Save(targetPath);
+            // (Optional) Save the main workbook to verify the calculated value is stored
+            string mainFile = Path.Combine(folderPath, "MainWorkbook.xlsx");
+            mainWb.Save(mainFile);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

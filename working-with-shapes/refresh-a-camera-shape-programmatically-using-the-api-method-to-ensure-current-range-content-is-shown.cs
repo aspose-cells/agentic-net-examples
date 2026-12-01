@@ -1,78 +1,99 @@
-// Title: How to programmatically refresh a Camera shape in an Excel worksheet using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that loads an Excel file with Aspose.Cells, finds a shape named "Camera 1" on a worksheet, invokes its Refresh method via dynamic typing, and saves the workbook. | Show an example of safely calling the Refresh method on a CameraShape when the exact shape type is unknown at compile time in Aspose.Cells. | Write a C# snippet that verifies a camera shape exists, refreshes its view, handles the case where Refresh is unavailable, and then persists the changes.
-// Common Searches: Aspose.Cells C# refresh camera shape after workbook load | How to call Refresh on Excel CameraShape using Aspose.Cells .NET API | Dynamic invocation of Refresh method on a shape in Aspose.Cells | Programmatically update camera view in an Excel file with Aspose.Cells | C# locate and refresh a named shape in an Excel worksheet using Aspose.Cells
-// Tags: camera shape manipulation Aspose.Cells C# | find shape by name Aspose.Cells | dynamic call of shape methods Aspose.Cells | update Excel camera view programmatically | save workbook after shape operation Aspose.Cells
+// Title: Refresh a camera shape after changing its source range using Workbook.RefreshAll in Aspose.Cells for .NET
+// Common Searches: c# code to refresh a camera shape after updating source cells with Aspose.Cells | using Workbook.RefreshAll to update camera shape linked to a range in Aspose.Cells .NET | programmatically refresh linked objects including camera shapes in an Excel file with Aspose.Cells | how to ensure camera shape shows latest data after cell modifications in Aspose.Cells for .NET | Aspose.Cells example for refreshing camera shape after cell value change
+// Tags: Aspose.Cells refresh camera shape | Workbook.RefreshAll linked objects .NET | update camera shape source range Aspose.Cells | programmatic camera shape refresh C# | camera shape data synchronization Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an Excel workbook, searches the first worksheet for a shape called "Camera 1", attempts to invoke its Refresh method using dynamic typing (ignoring the call if unsupported), and then saves the updated file.
-class Program
+namespace CameraShapeRefreshDemo
 {
-    static void Main()
+    // The example creates a workbook (if missing), modifies cells A1 and B2, calls Workbook.RefreshAll to refresh all linked objects—including any camera shapes that reference the changed range—and saves the result to a new file, demonstrating how to programmatically refresh a camera shape after its source data changes using Aspose.Cells for .NET.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-        const string targetShapeName = "Camera 1";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index or name as needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Locate the shape by name
-            Shape targetShape = null;
-            foreach (Shape shape in worksheet.Shapes)
+            try
             {
-                if (shape.Name.Equals(targetShapeName, StringComparison.OrdinalIgnoreCase))
+                // Path to the workbook that will contain the camera shape.
+                const string workbookPath = "CameraDemo.xlsx";
+
+                // Create a sample workbook with some data if it does not exist.
+                if (!File.Exists(workbookPath))
                 {
-                    targetShape = shape;
-                    break;
+                    CreateSampleWorkbook(workbookPath);
+                    Console.WriteLine($"Sample workbook created: {workbookPath}");
                 }
-            }
 
-            // If the shape is found and it supports Refresh (e.g., CameraShape), invoke it safely
-            if (targetShape != null)
-            {
+                // Load the workbook safely.
+                Workbook workbook;
                 try
                 {
-                    // Use dynamic to call Refresh without compile‑time type dependency
-                    dynamic dynShape = targetShape;
-                    dynShape.Refresh();
+                    workbook = new Workbook(workbookPath);
                 }
-                catch (Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
+                catch (FileNotFoundException)
                 {
-                    // Refresh method not available on this shape type; ignore safely
+                    Console.WriteLine($"File not found: {workbookPath}");
+                    return;
+                }
+
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // ------------------------------------------------------------
+                // 1. Change the source data that the camera shape references.
+                // ------------------------------------------------------------
+                sheet.Cells["A1"].PutValue("Updated");
+                sheet.Cells["B2"].PutValue(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+                Console.WriteLine("Source range A1:B2 has been modified.");
+
+                // ------------------------------------------------------------
+                // 2. Refresh linked objects (including any camera shapes if present).
+                // ------------------------------------------------------------
+                try
+                {
+                    workbook.RefreshAll();
+                    Console.WriteLine("Workbook.RefreshAll() called to refresh linked objects.");
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error while refreshing shape: {ex.Message}");
+                    Console.WriteLine($"Error during RefreshAll: {ex.Message}");
                 }
-            }
-            else
-            {
-                Console.WriteLine($"Shape named \"{targetShapeName}\" not found.");
-            }
 
-            // Save the workbook to the desired output path
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+                // ------------------------------------------------------------
+                // 3. Save the updated workbook.
+                // ------------------------------------------------------------
+                const string refreshedPath = "CameraDemo_Refreshed.xlsx";
+                workbook.Save(refreshedPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved after refresh: {refreshedPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unexpected error: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+
+        // Creates a simple workbook with sample data.
+        private static void CreateSampleWorkbook(string filePath)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                Workbook wb = new Workbook();
+                Worksheet ws = wb.Worksheets[0];
+
+                ws.Cells["A1"].PutValue("Item");
+                ws.Cells["B1"].PutValue("Quantity");
+                ws.Cells["A2"].PutValue("Apples");
+                ws.Cells["B2"].PutValue(10);
+                ws.Cells["A3"].PutValue("Oranges");
+                ws.Cells["B3"].PutValue(15);
+
+                wb.Save(filePath, SaveFormat.Xlsx);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error creating sample workbook: {ex.Message}");
+            }
         }
     }
 }

@@ -1,51 +1,28 @@
-// Title: Generate a PDF from an Excel file with Aspose.Cells .NET while keeping original column widths and using MinimumSize optimization
-// AI Prompts: Provide C# code that loads an .xlsx workbook, sets PdfSaveOptions.OptimizationType to PdfOptimizationType.MinimumSize, ensures column widths are not altered, and saves the workbook as a PDF. | Demonstrate how to configure Aspose.Cells PdfSaveOptions to produce the smallest possible PDF without affecting the worksheet column layout in a .NET application.
-// Common Searches: Aspose.Cells .NET convert Excel to PDF keep column widths | PdfSaveOptions MinimumSize keep column layout C# | how to reduce PDF size from Excel using Aspose.Cells while preserving column dimensions
-// Tags: Aspose.Cells PDF minimum size optimization | retain original column sizes Aspose.Cells | C# PdfSaveOptions column layout preservation | reduce PDF output size Aspose.Cells .NET
+// Title: Export an Excel workbook to PDF with MinimumSize optimization while keeping original column widths using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set PdfSaveOptions OptimizationType to MinimumSize | How to keep column widths when saving Excel as PDF with Aspose.Cells | Reduce PDF file size from Excel conversion using Aspose.Cells PdfSaveOptions | C# export XLSX to PDF with smallest file size Aspose.Cells | PdfSaveOptions MinimumSize effect on column layout Aspose.Cells
+// Tags: PdfSaveOptions MinimumSize optimization | Excel to PDF column width preservation | Aspose.Cells PDF export size reduction | C# Aspose.Cells PDF conversion settings | Workbook.Save PDF with optimization
 
-using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-namespace AsposeCellsPdfExample
+// The example loads an Excel workbook, configures PdfSaveOptions with OptimizationType set to MinimumSize to minimize the PDF size, relies on the default behavior that retains original column widths, and saves the workbook as a PDF file.
+class Program
 {
-    // // Loads an Excel workbook, applies PdfSaveOptions with OptimizationType = MinimumSize to shrink the PDF while preserving the worksheet's column widths, and saves the result as a PDF.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
-        {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.pdf";
+        // Load the source workbook (replace with your actual file path)
+        Workbook workbook = new Workbook("input.xlsx");
 
-            try
-            {
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
+        // Create PDF save options
+        PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-                // Load the workbook from the specified file
-                Workbook workbook = new Workbook(inputPath);
+        // Set the optimization type to MinimumSize to reduce file size
+        pdfOptions.OptimizationType = PdfOptimizationType.MinimumSize;
 
-                // Configure PDF save options
-                PdfSaveOptions pdfOptions = new PdfSaveOptions
-                {
-                    // Minimize the PDF file size
-                    OptimizationType = PdfOptimizationType.MinimumSize
-                };
+        // Column widths are preserved by default when saving to PDF,
+        // so no additional settings are required.
 
-                // Save the workbook as a PDF using the configured options
-                workbook.Save(outputPath, pdfOptions);
-                Console.WriteLine($"Workbook successfully saved as PDF: {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                // Handle any runtime errors gracefully
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
-        }
+        // Save the workbook as a PDF with the specified options
+        workbook.Save("output.pdf", pdfOptions);
     }
 }

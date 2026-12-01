@@ -1,14 +1,12 @@
-// Title: Insert a rectangle shape into an Excel worksheet and hide it using Aspose.Cells for .NET (placement property workaround)
-// AI Prompts: Write C# code that creates a new Workbook, adds a rectangle shape at row 2 column 2 on the first worksheet, and sets its placement so the shape is not displayed when the file is saved with Aspose.Cells. | Generate a C# example that demonstrates how to hide a shape in an Excel file by adjusting the Shape.Placement property using the Aspose.Cells API.
-// Common Searches: Aspose.Cells C# hide shape without IsVisible property | how to make a rectangle shape invisible in an Excel workbook using Aspose.Cells | set shape placement to move but not display Aspose.Cells .NET | programmatically hide Excel shape with Aspose.Cells API | Aspose.Cells hide shape workaround for Excel export
-// Tags: add rectangle shape Aspose.Cells | shape placement property Aspose.Cells | hide shape Aspose.Cells workaround | Aspose.Cells shape visibility C# | Excel worksheet shape manipulation Aspose.Cells
+// Title: Insert a rectangle shape and hide it in an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells add rectangle shape and hide it in Excel | how to use shape.IsHidden property with Aspose.Cells workbook | hide a drawing shape from worksheet view using Aspose.Cells .NET | Aspose.Cells API to make an Excel shape invisible in C# | set shape visibility to hidden when creating Excel file with Aspose.Cells
+// Tags: add rectangle shape Aspose.Cells C# | shape.IsHidden property Aspose.Cells | hide drawing shape Excel Aspose.Cells | Aspose.Cells worksheet shape visibility | C# Excel shape invisibility Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new Workbook, inserts a rectangle shape at row 2, column 2 of the first worksheet, explains that Aspose.Cells lacks a direct IsVisible property, and demonstrates hiding the shape by setting its Placement property before saving the file as output.xlsx.
+// The example creates a new Workbook, adds a rectangle shape to the first worksheet, assigns text to the shape, sets its IsHidden property to true to hide it from the worksheet view, and saves the file as output.xlsx.
 class Program
 {
     static void Main()
@@ -18,42 +16,34 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Get the first worksheet
+            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Insert a rectangle shape at specified position
-            // Parameters: shape type, upper left row, upper left column, top, left, width, height
+            // Add a rectangle shape at row 1, column 0 with size 100x50 points
             Shape shape = sheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle, // shape type
-                2,   // upper left row (zero‑based)
-                2,   // upper left column (zero‑based)
-                5,   // top offset in pixels
-                5,   // left offset in pixels
-                100, // width in pixels
-                50   // height in pixels
+                MsoDrawingType.Rectangle, // Shape type
+                1,   // Upper left row
+                0,   // Upper left column
+                0,   // Top offset (points)
+                0,   // Left offset (points)
+                100, // Height (points)
+                50   // Width (points)
             );
 
-            // Note: Aspose.Cells Shape does not expose an IsVisible property.
-            // If hiding the shape is required, you can set its placement to not display,
-            // but for this example we simply keep it as is.
+            // Set text for the shape
+            shape.Text = "Hidden Shape";
 
-            // Define output file path
+            // Hide the shape from the worksheet view
+            shape.IsHidden = true;
+
+            // Save the workbook
             string outputPath = "output.xlsx";
-
-            // Ensure the directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook to a file
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

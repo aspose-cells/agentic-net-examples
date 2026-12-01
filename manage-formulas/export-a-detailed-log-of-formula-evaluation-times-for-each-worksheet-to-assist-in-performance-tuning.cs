@@ -1,102 +1,83 @@
-// Title: Generate a CSV log of formula calculation times per worksheet using Aspose.Cells for .NET
-// Common Searches: how to record formula calculation duration for each cell with Aspose.Cells C# | export Aspose.Cells formula evaluation timings to a CSV file | measure performance of worksheet formulas using Aspose.Cells .NET | log start and end timestamps of cell.Calculate in Aspose.Cells | create a formula evaluation performance report with Aspose.Cells
-// Tags: Aspose.Cells formula timing export | cell.Calculate duration logging | worksheet formula performance CSV | Aspose.Cells calculation profiling | log formula evaluation metrics .NET
+// Title: Log per‑worksheet formula calculation time to a text file using Aspose.Cells for .NET
+// Common Searches: how to measure formula calculation time for each worksheet with Aspose.Cells in C# | Aspose.Cells C# log worksheet formula evaluation duration to a file | record Excel sheet formula performance using Aspose.Cells Stopwatch | export formula calculation timings per sheet from a workbook using Aspose.Cells | C# Aspose.Cells calculate formulas and capture execution time per worksheet | generate CSV log of worksheet formula evaluation times with Aspose.Cells
+// Tags: worksheet formula calculation timing Aspose.Cells | Aspose.Cells log formula evaluation performance | C# measure Excel formula calculation time | Aspose.Cells CalculationOptions recursive timing | export formula evaluation metrics to text file
 
-using Aspose.Cells;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel workbook, iterates through every worksheet and each cell that contains a formula, captures UTC start and end timestamps around the cell.Calculate call, computes the elapsed time, and stores these details in a list. After processing all formulas, it writes a CSV file (Worksheet,Cell,StartTime,EndTime,Duration(ms)) to the specified path, creating the output directory if necessary and handling missing files or calculation errors.
-class Program
+namespace FormulaEvaluationLogger
 {
-    static void Main()
+    // The example loads an XLSX workbook, iterates through each worksheet, creates a CalculationOptions object with Recursive enabled, uses a Stopwatch to time worksheet.CalculateFormula, records the worksheet name and elapsed milliseconds, and writes the results as CSV lines to 'FormulaEvaluationLog.txt' while also printing the timings to the console.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "FormulaEvaluationLog.csv";
+            // Determine the input workbook path.
+            // If a path is supplied as a command‑line argument it will be used,
+            // otherwise a default file name "input.xlsx" in the executable folder is assumed.
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
 
-            // Verify input file exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
                 return;
             }
 
-            // Load workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Collect log entries
-            var logEntries = new List<LogEntry>();
-
-            // Options for cell calculation (required by Aspose.Cells API)
-            var calcOptions = new CalculationOptions();
-
-            // Iterate through all worksheets and cells with formulas
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
-                Cells cells = sheet.Cells;
-                foreach (Cell cell in cells)
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
+
+                // Prepare a list to hold log entries.
+                List<string> logLines = new List<string>
                 {
-                    if (!string.IsNullOrEmpty(cell.Formula))
+                    "Worksheet,FormulaEvaluationTime(ms)"
+                };
+
+                // Iterate through each worksheet and measure formula calculation time.
+                foreach (Worksheet worksheet in workbook.Worksheets)
+                {
+                    // Use a fresh CalculationOptions instance for each worksheet.
+                    CalculationOptions calcOptions = new CalculationOptions
                     {
-                        var entry = new LogEntry
-                        {
-                            WorksheetName = sheet.Name,
-                            CellName = cell.Name,
-                            StartTime = DateTime.UtcNow
-                        };
+                        // You can adjust options here if needed (e.g., Recursive = true).
+                        Recursive = true
+                    };
 
-                        try
-                        {
-                            // Calculate the formula for the current cell
-                            cell.Calculate(calcOptions);
-                        }
-                        catch (Exception calcEx)
-                        {
-                            Console.WriteLine($"Error calculating cell {cell.Name} in sheet {sheet.Name}: {calcEx.Message}");
-                        }
+                    Stopwatch sw = Stopwatch.StartNew();
 
-                        entry.EndTime = DateTime.UtcNow;
-                        entry.Duration = entry.EndTime - entry.StartTime;
-                        logEntries.Add(entry);
-                    }
+                    // Calculate all formulas in the current worksheet.
+                    // The second parameter (true) forces dependent worksheets to be calculated as well.
+                    worksheet.CalculateFormula(calcOptions, true);
+
+                    sw.Stop();
+
+                    // Record the elapsed time in milliseconds with high precision.
+                    double elapsedMs = sw.Elapsed.TotalMilliseconds;
+                    logLines.Add($"{worksheet.Name},{elapsedMs:F3}");
+
+                    Console.WriteLine($"Worksheet \"{worksheet.Name}\" evaluated in {elapsedMs:F3} ms.");
                 }
-            }
 
-            // Ensure the directory for the output file exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Determine the output log file path.
+                string logPath = "FormulaEvaluationLog.txt";
+
+                // Write the log to a text file.
+                File.WriteAllLines(logPath, logLines);
+                Console.WriteLine($"Formula evaluation log written to \"{Path.GetFullPath(logPath)}\".");
+
+                // Optionally, save the workbook after calculation (if you want the calculated values persisted).
+                // workbook.Save("CalculatedOutput.xlsx", SaveFormat.Xlsx);
+            }
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine("An exception occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Write the detailed log to a CSV file
-            using (StreamWriter writer = new StreamWriter(outputPath))
-            {
-                writer.WriteLine("Worksheet,Cell,StartTime,EndTime,Duration(ms)");
-                foreach (var e in logEntries)
-                {
-                    writer.WriteLine($"{e.WorksheetName},{e.CellName},{e.StartTime:O},{e.EndTime:O},{e.Duration.TotalMilliseconds}");
-                }
-            }
-
-            Console.WriteLine($"Formula evaluation log saved to '{outputPath}'.");
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
-
-    // Simple DTO for log information
-    private class LogEntry
-    {
-        public string WorksheetName { get; set; } = string.Empty;
-        public string CellName { get; set; } = string.Empty;
-        public DateTime StartTime { get; set; }
-        public DateTime EndTime { get; set; }
-        public TimeSpan Duration { get; set; }
     }
 }

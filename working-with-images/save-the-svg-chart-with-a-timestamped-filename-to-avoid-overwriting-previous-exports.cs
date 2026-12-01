@@ -1,62 +1,99 @@
-// Title: Save an Excel chart as a timestamped SVG file with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells export chart to SVG with unique timestamped filename | How to prevent overwriting SVG chart exports when using Aspose.Cells in .NET | Generate SVG image from an Excel chart using Aspose.Cells and include date‑time in the file name | Aspose.Cells chart.ToImage save as SVG using DateTime.Now naming pattern | Export first worksheet chart to SVG file with timestamp using Aspose.Cells API
-// Tags: Aspose.Cells chart SVG export options | C# create unique file names for exported assets | ImageOrPrintOptions SaveFormat.Svg configuration | prevent overwriting exported SVG files Aspose.Cells | export Excel chart as SVG using .NET API
+// Title: Save an Excel chart as an SVG file with a timestamped name using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells export chart to SVG with unique filename | How to add a timestamp to the SVG file name when saving an Excel chart in .NET | Aspose.Cells generate SVG chart file without overwriting previous exports | Create timestamped SVG output for an Excel chart using ImageOrPrintOptions in C# | Save Excel chart as SVG and avoid filename collisions with Aspose.Cells
+// Tags: chart to SVG export Aspose.Cells | unique file naming C# | prevent file name collisions Aspose.Cells | ImageOrPrintOptions SVG configuration | programmatic Excel chart export
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
 using Aspose.Cells.Rendering;
 
-// The example loads a workbook, checks for a chart on the first worksheet, builds a filename that includes the current date and time (e.g., Chart_20231127_154530.svg), configures ImageOrPrintOptions with SaveFormat.Svg, and uses chart.ToImage to export the chart to a timestamped SVG file, ensuring previous exports are not overwritten and handling missing files or other exceptions.
-class Program
+namespace AsposeCellsSvgExport
 {
-    static void Main()
+    // The example loads an existing workbook or creates a new one with sample data and a column chart, configures ImageOrPrintOptions for SVG output, builds a filename that includes the current date and time (ChartExport_yyyyMMdd_HHmmssfff.svg) to guarantee uniqueness, and then exports the first chart to an SVG file while handling potential errors.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-
-            // Ensure the input workbook exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Path to an existing workbook (optional). If the file does not exist, a new workbook will be created.
+                string inputPath = "input.xlsx";
+
+                Workbook workbook;
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                else
+                {
+                    // Create a new workbook with sample data and a chart
+                    workbook = new Workbook();
+                    Worksheet sheet = workbook.Worksheets[0];
+
+                    // Populate sample data
+                    sheet.Cells["A1"].PutValue("Category");
+                    sheet.Cells["B1"].PutValue("Value");
+                    sheet.Cells["A2"].PutValue("A");
+                    sheet.Cells["B2"].PutValue(10);
+                    sheet.Cells["A3"].PutValue("B");
+                    sheet.Cells["B3"].PutValue(20);
+                    sheet.Cells["A4"].PutValue("C");
+                    sheet.Cells["B4"].PutValue(30);
+
+                    // Add a column chart
+                    int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
+                    Chart chart = sheet.Charts[chartIndex];
+                    chart.NSeries.Add("B2:B4", true);
+                    chart.NSeries.CategoryData = "A2:A4";
+                    chart.Title.Text = "Sample Column Chart";
+
+                    Console.WriteLine("Created new workbook with sample data and chart.");
+                }
+
+                // Retrieve the first chart from the first worksheet
+                Worksheet firstSheet = workbook.Worksheets[0];
+                if (firstSheet.Charts.Count == 0)
+                {
+                    Console.WriteLine("No charts found in the workbook. Exiting.");
+                    return;
+                }
+
+                Chart targetChart = firstSheet.Charts[0];
+
+                // Configure image options for SVG output
+                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+                {
+                    ImageType = ImageType.Svg,
+                    OnePagePerSheet = true,
+                    // Optional: make the SVG fit the viewport (obsolete but still functional)
+                    SVGFitToViewPort = true
+                };
+
+                // Generate a timestamped filename to avoid overwriting previous exports
+                string timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmssfff");
+                string outputFileName = $"ChartExport_{timestamp}.svg";
+
+                // Export the chart to SVG
+                try
+                {
+                    targetChart.ToImage(outputFileName, imgOptions);
+                    Console.WriteLine($"Chart successfully exported to SVG file: {outputFileName}");
+                }
+                catch (Exception exportEx)
+                {
+                    Console.WriteLine("Failed to export chart to SVG:");
+                    Console.WriteLine(exportEx.Message);
+                }
             }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Verify that the worksheet contains at least one chart
-            if (sheet.Charts.Count == 0)
+            catch (Exception ex)
             {
-                Console.WriteLine("No charts found in the worksheet.");
-                return;
+                Console.WriteLine("An error occurred during SVG export:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Get the first chart in the worksheet
-            Chart chart = sheet.Charts[0];
-
-            // Build a timestamped filename to avoid overwriting previous exports
-            string timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
-            string fileName = $"Chart_{timestamp}.svg";
-
-            // Configure SVG export options
-            ImageOrPrintOptions options = new ImageOrPrintOptions();
-            options.SaveFormat = SaveFormat.Svg;
-            options.OnePagePerSheet = true; // optional setting
-
-            // Export the chart to an SVG file
-            chart.ToImage(fileName, options);
-
-            Console.WriteLine($"Chart successfully exported to: {fileName}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

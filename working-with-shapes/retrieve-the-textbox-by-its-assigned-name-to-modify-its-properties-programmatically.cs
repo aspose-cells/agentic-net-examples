@@ -1,82 +1,96 @@
-// Title: How to locate a TextBox shape by its name and modify its text, font, and size using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# find textbox shape by name in worksheet | update text and font of a named TextBox in Excel using Aspose.Cells .NET | change width and height of a specific TextBox shape with Aspose.Cells | iterate worksheet shapes to locate a TextBox named MyTextBox in C# | programmatically modify textbox properties in an Excel file with Aspose.Cells
-// Tags: locate textbox by name Aspose.Cells | modify textbox text Aspose.Cells .NET | set textbox font color Aspose.Cells | adjust textbox dimensions Aspose.Cells | iterate worksheet shapes Aspose.Cells C#
+// Title: Retrieve a TextBox by its assigned name and modify its properties with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# find textbox by its Name property in a worksheet | how to get a specific TextBox object from an Aspose.Cells workbook | programmatically change font color and fill of a named textbox using Aspose.Cells | iterate through TextBox collection to locate a shape by name in Aspose.Cells | set textbox placement to MoveAndSize after retrieving it in Aspose.Cells .NET
+// Tags: Aspose.Cells named textbox retrieval | C# modify Aspose.Cells textbox appearance | Aspose.Cells textbox placement MoveAndSize | iterate Aspose.Cells TextBox collection | Aspose.Cells shape property update C#
 
 using System;
 using System.Drawing;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an Excel workbook, iterates the first worksheet's shapes to find a TextBox named 'MyTextBox', then updates its text, font size, font color, width, and height before saving the workbook.
-class Program
+namespace AsposeCellsTextBoxDemo
 {
-    static void Main()
+    // The example creates a workbook, adds a TextBox with a unique Name, iterates the worksheet's TextBox collection to locate that shape, updates its text, font, fill, line style, and placement, and saves the file as an XLSX document.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+                worksheet.Name = "DemoSheet";
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+                // -----------------------------------------------------------------
+                // 2. Add a textbox to the worksheet.
+                //    The Add method returns the index of the newly created textbox.
+                // -----------------------------------------------------------------
+                // Parameters: upper left row, upper left column, height (pixels), width (pixels)
+                int textboxIndex = worksheet.TextBoxes.Add(2, 2, 120, 250);
+                TextBox addedTextBox = worksheet.TextBoxes[textboxIndex];
 
-            // Access the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
+                // Assign a unique name to the textbox so we can retrieve it later.
+                addedTextBox.Name = "MySpecialTextBox";
 
-            // Name of the textbox shape to modify
-            const string textboxName = "MyTextBox";
+                // Set some initial properties.
+                addedTextBox.Text = "Initial Text";
+                addedTextBox.Font.Color = Color.Blue;
+                addedTextBox.Font.Size = 12;
+                addedTextBox.Font.IsBold = true;
+                addedTextBox.Fill.SolidFill.Color = Color.LightYellow;
+                addedTextBox.Line.Weight = 2;
+                // Line color may not be supported in all versions; omitted.
 
-            // Locate the shape by name and ensure it is a TextBox
-            TextBox targetTextBox = null;
-            foreach (Shape shape in sheet.Shapes)
-            {
-                // Check name and type by using 'is' operator
-                if (shape.Name == textboxName && shape is TextBox tb)
+                // -----------------------------------------------------------------
+                // 3. Retrieve the textbox by its assigned name.
+                //    TextBoxCollection does not provide a direct GetByName method,
+                //    so we iterate through the collection.
+                // -----------------------------------------------------------------
+                TextBox targetTextBox = null;
+                foreach (TextBox tb in worksheet.TextBoxes)
                 {
-                    targetTextBox = tb;
-                    break;
+                    if (tb.Name == "MySpecialTextBox")
+                    {
+                        targetTextBox = tb;
+                        break;
+                    }
                 }
-            }
 
-            if (targetTextBox != null)
-            {
-                // Update textbox content and formatting
-                targetTextBox.Text = "Updated text content";
+                if (targetTextBox == null)
+                {
+                    Console.WriteLine("Textbox with the specified name was not found.");
+                    return;
+                }
+
+                // -----------------------------------------------------------------
+                // 4. Modify the retrieved textbox's properties programmatically.
+                // -----------------------------------------------------------------
+                targetTextBox.Text = "Updated Text after retrieval";
+                targetTextBox.Font.Color = Color.Green;
+                targetTextBox.Font.IsItalic = true;
                 targetTextBox.Font.Size = 14;
-                targetTextBox.Font.Color = Color.Blue;
+                targetTextBox.Fill.SolidFill.Color = Color.LightCyan;
+                targetTextBox.Line.DashStyle = MsoLineDashStyle.Solid;
+                targetTextBox.Line.Weight = 3;
+                // Line color property may not be available; omitted.
 
-                // Adjust size (optional)
-                targetTextBox.Width = 200;
-                targetTextBox.Height = 50;
+                // Optionally, change placement so the textbox moves with cells.
+                targetTextBox.Placement = PlacementType.MoveAndSize;
+
+                // -----------------------------------------------------------------
+                // 5. Save the workbook to verify the changes.
+                // -----------------------------------------------------------------
+                string outputPath = "TextBoxByNameDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine($"Textbox named '{textboxName}' was not found.");
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

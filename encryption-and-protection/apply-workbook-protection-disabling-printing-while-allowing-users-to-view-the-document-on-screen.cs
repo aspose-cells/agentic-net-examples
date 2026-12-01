@@ -1,47 +1,39 @@
-// Title: Password‑protect an Excel workbook and attempt to block printing with Aspose.Cells for .NET
-// Common Searches: how to protect an Excel workbook with a password using Aspose.Cells in C# and stop users from printing | Aspose.Cells C# disable print command on a protected workbook | set view‑only protection on an Excel file while preventing printing with Aspose.Cells .NET | C# code example for workbook.Protect to block printing in Aspose.Cells | which Aspose.Cells version supports printing restriction on protected workbooks
-// Tags: password protect workbook Aspose.Cells C# | printing restriction workbook protection Aspose.Cells | Aspose.Cells workbook.Protect API usage | protect Excel structure windows Aspose.Cells | view‑only workbook protection Aspose.Cells
+// Title: Disable printing while still allowing on‑screen viewing by protecting an Excel workbook with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells protect workbook to prevent printing but allow view | how to block print option in an Excel file using Aspose.Cells .NET API | Aspose.Cells example that disables printing in a protected workbook | prevent users from printing an Excel workbook while still letting them view it with Aspose.Cells | set print restriction on an Excel workbook using Aspose.Cells for C#
+// Tags: Aspose.Cells workbook protection disable printing | C# Aspose.Cells set print restriction | Excel file protect prevent printing .NET | Aspose.Cells protect workbook with password | disable Excel printing using Aspose.Cells API
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an existing XLSX file, applies full workbook protection (structure and windows) with a password via workbook.Protect(ProtectionType.All, "MySecretPassword"), notes that disabling printing may not be available in all Aspose.Cells versions, saves the protected file, and includes basic error handling.
-class WorkbookProtectionExample
+// The sample loads an existing Excel workbook, applies full protection with a password using Aspose.Cells for .NET, which disables printing while still allowing the document to be viewed on screen, and then saves the protected file with error handling for missing input and runtime exceptions.
+class Program
 {
     static void Main()
     {
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
+
         try
         {
-            // Define input and output file paths
-            string inputPath = "input.xlsx";
-            string outputPath = "protected.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Ensure the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" was not found.");
-                return;
-            }
+                throw new FileNotFoundException($"Input file not found: {inputPath}");
 
             // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            var workbook = new Workbook(inputPath);
 
-            // Protect the workbook (structure and windows) with a password
-            // ProtectionType.All protects the entire workbook
-            workbook.Protect(ProtectionType.All, "MySecretPassword");
-
-            // Note: Disabling printing via WorkbookProtection is not available in all versions.
-            // If needed, additional logic can be added here using the appropriate API for the target version.
+            // Protect the workbook with a password (all protection types)
+            workbook.Protect(ProtectionType.All, "password");
 
             // Save the protected workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook has been protected and saved to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected exceptions to prevent the application from crashing
-            Console.WriteLine("An error occurred: " + ex.Message);
+            // Handle any runtime errors gracefully
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

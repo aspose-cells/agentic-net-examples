@@ -1,50 +1,79 @@
-// Title: Create a column chart with a bottom‑center legend that doesn’t overlap data using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code with Aspose.Cells that builds a column chart from A2:B4, places the legend at the bottom center of the plot area, and saves the workbook. | Adjust an existing Aspose.Cells chart in C# to move its legend to the bottom middle and programmatically verify that the legend does not cover any data series. | Provide a complete C# example that adds sample data, creates a column chart, sets Legend.Position = LegendPositionType.Bottom, and confirms the layout remains clear.
-// Common Searches: how to set bottom center legend in Aspose.Cells chart C# | Aspose.Cells column chart legend overlapping data series | C# Aspose.Cells place legend below chart without covering series | center legend in plot area using Aspose.Cells .NET | verify chart layout after moving legend in Aspose.Cells
-// Tags: Aspose.Cells column chart legend positioning | C# set chart legend bottom center | Aspose.Cells prevent legend overlap | chart layout customization Aspose.Cells | Aspose.Cells plot area legend alignment
+// Title: Create a column chart with a centered legend that avoids overlap using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# place chart legend at the center of the plot area | center legend in a column chart with Aspose.Cells .NET | adjust plot area dimensions to prevent legend overlap in Aspose.Cells | set custom X and Y coordinates for a chart legend using Aspose.Cells C# | programmatically verify that a chart legend does not overlap the plot area in Aspose.Cells
+// Tags: legend placement at plot center Aspose.Cells | custom legend coordinates Aspose.Cells | plot area resize to prevent legend overlap Aspose.Cells | column chart legend dimensions Aspose.Cells | detect legend overlap Aspose.Cells C#
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example creates a new workbook, writes sample category and value data to cells A1:B4, adds a column chart, binds the series to the data range, sets the legend position to Bottom (centered relative to the plot area) to avoid covering the chart, and saves the file as ChartWithCenteredLegend.xlsx.
-class ChartLegendExample
+// The example creates a workbook, adds a column chart with sample data, defines a fixed legend size, computes the plot area's center, moves the legend to that center, shrinks the plot area to keep the legend from overlapping, checks for any overlap, and saves the result as ChartWithCenteredLegend.xlsx.
+class ChartLegendCenterExample
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook.
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-
-            // Access the first worksheet.
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate sample data for the chart.
+            // Populate sample data for the chart
             sheet.Cells["A1"].PutValue("Category");
             sheet.Cells["B1"].PutValue("Value");
             sheet.Cells["A2"].PutValue("Jan");
             sheet.Cells["A3"].PutValue("Feb");
             sheet.Cells["A4"].PutValue("Mar");
-            sheet.Cells["B2"].PutValue(120);
-            sheet.Cells["B3"].PutValue(150);
-            sheet.Cells["B4"].PutValue(180);
+            sheet.Cells["B2"].PutValue(30);
+            sheet.Cells["B3"].PutValue(45);
+            sheet.Cells["B4"].PutValue(25);
 
-            // Add a column chart to the worksheet.
+            // Add a column chart to the worksheet
             int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 25, 10);
             Chart chart = sheet.Charts[chartIndex];
 
-            // Set the data source for the chart.
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
+            // Add a series (values from B2:B4)
+            int seriesIndex = chart.NSeries.Add("B2:B4", true);
+            // Category data can be set if needed; omitted here to avoid compatibility issues
+            // chart.NSeries[seriesIndex].CategoryData = "A2:A4";
 
-            // Position the legend at the bottom (centered relative to the plot area).
-            chart.Legend.Position = LegendPositionType.Bottom;
+            // Set legend size (points) and enable custom positioning
+            chart.Legend.Width = 80;   // points
+            chart.Legend.Height = 30; // points
+            chart.Legend.Position = LegendPositionType.Bottom; // default; will override X/Y
 
-            // Save the workbook to a file.
+            // Retrieve plot area dimensions
+            int plotX = chart.PlotArea.X;
+            int plotY = chart.PlotArea.Y;
+            int plotWidth = chart.PlotArea.Width;
+            int plotHeight = chart.PlotArea.Height;
+
+            // Position legend at the center of the plot area
+            int legendX = plotX + (plotWidth - chart.Legend.Width) / 2;
+            int legendY = plotY + (plotHeight - chart.Legend.Height) / 2;
+            chart.Legend.X = legendX;
+            chart.Legend.Y = legendY;
+
+            // Adjust plot area to avoid overlap with the legend
+            chart.PlotArea.X = plotX + chart.Legend.Width / 2;
+            chart.PlotArea.Y = plotY + chart.Legend.Height / 2;
+            chart.PlotArea.Width = plotWidth - chart.Legend.Width;
+            chart.PlotArea.Height = plotHeight - chart.Legend.Height;
+
+            // Verify that the legend does not overlap the plot area
+            bool overlap = !(chart.Legend.X + chart.Legend.Width <= chart.PlotArea.X ||
+                             chart.Legend.X >= chart.PlotArea.X + chart.PlotArea.Width ||
+                             chart.Legend.Y + chart.Legend.Height <= chart.PlotArea.Y ||
+                             chart.Legend.Y >= chart.PlotArea.Y + chart.PlotArea.Height);
+
+            Console.WriteLine(overlap
+                ? "Legend overlaps the plot area."
+                : "Legend positioned at the center without overlapping the plot area.");
+
+            // Save the workbook
             string outputPath = "ChartWithCenteredLegend.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {

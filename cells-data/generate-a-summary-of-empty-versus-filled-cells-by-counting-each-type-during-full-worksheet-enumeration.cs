@@ -1,106 +1,104 @@
-// Title: How to count empty cells and report filled cell types across an entire worksheet using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells count empty cells and list cell value types in a worksheet | enumerate all cells in an Excel file with Aspose.Cells and get statistics for each CellValueType | Aspose.Cells .NET get empty cell count and distribution of data types in used range | how to summarize filled cell types by CellValueType while iterating worksheet cells in C# | determine total, empty and typed cell counts in an XLSX using Aspose.Cells API
-// Tags: Aspose.Cells empty cell tally .NET | CellValueType frequency analysis Aspose.Cells | worksheet used range iteration Aspose.Cells | Excel cell data summary C# | Aspose.Cells cell enumeration overview
+// Title: Generate a summary of empty, numeric, string, boolean, date, formula, error and other cell counts in an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: how to count different cell value types in an Excel file with Aspose.Cells C# | Aspose.Cells C# enumerate used range and get statistics for empty and filled cells | C# code to list number of formula, numeric and error cells in a worksheet using Aspose.Cells | retrieve cell type distribution from an .xlsx workbook with Aspose.Cells .NET API | count empty versus populated cells in Excel using Aspose.Cells library
+// Tags: cell type counting Aspose.Cells .NET | enumerate used range Aspose.Cells | Excel worksheet cell statistics C# | Aspose.Cells CellValueType classification | formula cell detection Aspose.Cells | empty cell count Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.Collections.Generic;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an XLSX workbook with Aspose.Cells, iterates each worksheet, determines the used range via MaxDataRow/MaxDataColumn, and walks every cell in that range. It counts total cells, increments a counter for cells whose Type is IsNull (empty), and aggregates non‑empty cells by their CellValueType in a dictionary. After processing a sheet it prints the worksheet name, total cells examined, empty cell count, and the count for each filled cell type, then saves the workbook.
-class Program
+// The example loads an Excel workbook with Aspose.Cells, selects the first worksheet, determines its used range, and iterates through every cell. It uses the IsFormula property to separate formula cells and the CellValueType enum to classify empty, numeric, string, boolean, datetime, error and other cells, incrementing counters for each type. After processing, it prints a concise summary of the counts, while handling missing files and runtime exceptions.
+class WorksheetCellSummary
 {
     static void Main()
     {
         const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
 
-        // Verify input file exists
+        // Verify that the input file exists to avoid FileNotFoundException
         if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
+            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
             return;
         }
 
-        Workbook workbook;
         try
         {
             // Load the workbook
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to load workbook: {ex.Message}");
-            return;
-        }
+            Workbook workbook = new Workbook(inputPath);
 
-        try
-        {
-            // Iterate through each worksheet
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Get the first worksheet (adjust index if needed)
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Counters for each cell type
+            int emptyCount = 0;
+            int numericCount = 0;
+            int stringCount = 0;
+            int boolCount = 0;
+            int dateTimeCount = 0;
+            int formulaCount = 0;
+            int errorCount = 0;
+            int otherCount = 0;
+
+            // Determine the used range to limit iteration
+            int maxRow = sheet.Cells.MaxDataRow;
+            int maxCol = sheet.Cells.MaxDataColumn;
+
+            // Enumerate all cells within the used range
+            for (int row = 0; row <= maxRow; row++)
             {
-                int totalCells = 0;
-                int emptyCells = 0;
-                var filledByType = new Dictionary<CellValueType, int>();
-
-                // Determine used range; MaxDataRow/Column are -1 for empty sheets
-                int maxRow = sheet.Cells.MaxDataRow;
-                int maxCol = sheet.Cells.MaxDataColumn;
-
-                if (maxRow < 0 || maxCol < 0)
+                for (int col = 0; col <= maxCol; col++)
                 {
-                    Console.WriteLine($"Worksheet \"{sheet.Name}\" contains no data.");
-                    continue;
-                }
+                    Cell cell = sheet.Cells[row, col];
 
-                // Enumerate cells within the used range
-                for (int row = 0; row <= maxRow; row++)
-                {
-                    for (int col = 0; col <= maxCol; col++)
+                    // Formula cells are identified via IsFormula property
+                    if (cell.IsFormula)
                     {
-                        Cell cell = sheet.Cells[row, col];
-                        totalCells++;
+                        formulaCount++;
+                        continue;
+                    }
 
-                        // In Aspose.Cells, a cell is considered empty when its type is IsNull
-                        if (cell.Type == CellValueType.IsNull)
-                        {
-                            emptyCells++;
-                        }
-                        else
-                        {
-                            CellValueType type = cell.Type;
-                            if (!filledByType.ContainsKey(type))
-                                filledByType[type] = 0;
-                            filledByType[type]++;
-                        }
+                    // Use the Type property to get the cell's value type
+                    switch (cell.Type)
+                    {
+                        case CellValueType.IsNull:
+                            emptyCount++;
+                            break;
+                        case CellValueType.IsNumeric:
+                            numericCount++;
+                            break;
+                        case CellValueType.IsString:
+                            stringCount++;
+                            break;
+                        case CellValueType.IsBool:
+                            boolCount++;
+                            break;
+                        case CellValueType.IsDateTime:
+                            dateTimeCount++;
+                            break;
+                        case CellValueType.IsError:
+                            errorCount++;
+                            break;
+                        default:
+                            otherCount++;
+                            break;
                     }
                 }
-
-                // Output summary for the worksheet
-                Console.WriteLine($"Worksheet: {sheet.Name}");
-                Console.WriteLine($"Total cells examined: {totalCells}");
-                Console.WriteLine($"Empty cells: {emptyCells}");
-                foreach (var kvp in filledByType)
-                {
-                    Console.WriteLine($"{kvp.Key}: {kvp.Value}");
-                }
-                Console.WriteLine();
             }
 
-            // Save workbook (no modifications made, but required by lifecycle rules)
-            try
-            {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to save workbook: {ex.Message}");
-            }
+            // Output the summary
+            Console.WriteLine("Worksheet Cell Summary:");
+            Console.WriteLine($"Empty cells      : {emptyCount}");
+            Console.WriteLine($"Numeric cells    : {numericCount}");
+            Console.WriteLine($"String cells     : {stringCount}");
+            Console.WriteLine($"Boolean cells    : {boolCount}");
+            Console.WriteLine($"DateTime cells   : {dateTimeCount}");
+            Console.WriteLine($"Formula cells    : {formulaCount}");
+            Console.WriteLine($"Error cells      : {errorCount}");
+            Console.WriteLine($"Other types      : {otherCount}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred during processing: {ex.Message}");
+            // Catch any unexpected errors during processing
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

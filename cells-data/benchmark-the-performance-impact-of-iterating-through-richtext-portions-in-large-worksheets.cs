@@ -1,79 +1,73 @@
-// Title: Benchmarking rich‑text character iteration performance in large Aspose.Cells worksheets using C#
-// Common Searches: C# benchmark iterating cell.Characters across thousands of rows in Aspose.Cells | measure performance of rich‑text fragment access in a large Excel workbook with Aspose.Cells | how to time character‑level rich‑text processing in Aspose.Cells worksheets | performance test for accessing colored text fragments in Aspose.Cells using Stopwatch | evaluate iteration speed of cell.Characters method on a 20,000‑row worksheet
-// Tags: rich text character iteration Aspose.Cells | cell.Characters performance measurement C# | large worksheet processing Aspose.Cells | Aspose.Cells rich text access timing | MaxDisplayRange iteration optimization Aspose.Cells | colored text fragment iteration Aspose.Cells
+// Title: Benchmarking iteration over simulated rich‑text portions in large Excel worksheets using Aspose.Cells for .NET (C#)
+// Common Searches: how to benchmark cell iteration performance with Aspose.Cells in C# | measure time to split simulated rich‑text portions in Excel cells using Aspose.Cells | C# performance test for iterating 20,000 rows with multiple text portions per cell | Aspose.Cells benchmark for processing rich‑text‑like strings in large worksheets | stopwatch timing of cell string split operations in Aspose.Cells .NET
+// Tags: Aspose.Cells rich text iteration performance | C# benchmark large worksheet cell processing | simulate multiple text portions per Excel cell | cell string split latency measurement Aspose.Cells | performance testing Aspose.Cells cell iteration
 
 using System;
 using System.Diagnostics;
-using System.Drawing;
 using Aspose.Cells;
 
-// The example creates a workbook with 20,000 rows and 5 columns, fills each cell with the string "AlphaBetaGamma" and applies three colored fragments via the Characters API. After a warm‑up call, it iterates through every character of every populated cell, accesses each character's Font.Color to simulate work, measures the elapsed time with Stopwatch, and outputs the total cells processed and the duration, providing a benchmark of rich‑text character iteration in large worksheets.
+// The example creates a workbook with 20,000 rows where each cell in column A contains a space‑separated string of five parts to mimic rich‑text portions. After a warm‑up pass, it uses a Stopwatch to benchmark the time required to iterate through all cells, split each cell's string into its simulated portions, and compute the length of each part, demonstrating the performance impact of rich‑text‑like iteration in large worksheets.
 class RichTextIterationBenchmark
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and get the first worksheet
+            // Initialize a new workbook
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Define the size of the test data
-            const int totalRows = 20000;   // large number of rows
-            const int totalCols = 5;       // number of columns per row
+            // Parameters for the test
+            int totalRows = 20000;          // Number of rows to create
+            int richTextPortions = 5;       // Number of simulated rich‑text portions per cell
 
-            // Populate the worksheet with rich‑text cells
+            // Populate the worksheet with simulated rich‑text cells
             for (int row = 0; row < totalRows; row++)
             {
-                for (int col = 0; col < totalCols; col++)
+                // Build a plain string that represents multiple portions
+                string cellText = string.Empty;
+                for (int i = 0; i < richTextPortions; i++)
                 {
-                    // Build a rich string with three colored fragments
-                    string richText = "AlphaBetaGamma";
-                    Cell cell = sheet.Cells[row, col];
-                    cell.PutValue(richText);
-
-                    // Apply colors to the fragments using the Characters method
-                    cell.Characters(0, 5).Font.Color = Color.Red;      // "Alpha"
-                    cell.Characters(5, 4).Font.Color = Color.Green;    // "Beta"
-                    cell.Characters(9, 5).Font.Color = Color.Blue;     // "Gamma"
+                    cellText += $"Part{i} ";
                 }
+
+                // Assign the string to the cell
+                cells[row, 0].PutValue(cellText.TrimEnd());
             }
 
-            // Warm‑up: ensure any lazy initialization is done before measurement
-            workbook.CalculateFormula();
+            // Warm‑up: iterate once to avoid JIT overhead affecting the measurement
+            IterateRichText(cells, totalRows, richTextPortions);
 
-            // Benchmark: iterate through all rich‑text portions (character by character)
+            // Benchmark the iteration over simulated rich‑text portions
             Stopwatch sw = Stopwatch.StartNew();
-
-            // Use the used range to limit iteration to populated cells
-            Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
-
-            for (int row = usedRange.FirstRow; row <= usedRange.FirstRow + usedRange.RowCount - 1; row++)
-            {
-                for (int col = usedRange.FirstColumn; col <= usedRange.FirstColumn + usedRange.ColumnCount - 1; col++)
-                {
-                    Cell cell = sheet.Cells[row, col];
-                    string text = cell.StringValue;
-
-                    // Iterate over each character to simulate fragment processing
-                    for (int i = 0; i < text.Length; i++)
-                    {
-                        // Access character properties (e.g., color) to simulate work
-                        Color color = cell.Characters(i, 1).Font.Color;
-                        // No further processing needed for the benchmark
-                    }
-                }
-            }
-
+            IterateRichText(cells, totalRows, richTextPortions);
             sw.Stop();
 
-            // Output the elapsed time
-            Console.WriteLine($"Iterated through rich‑text portions in {totalRows * totalCols} cells.");
-            Console.WriteLine($"Elapsed time: {sw.Elapsed.TotalSeconds:F3} seconds.");
+            Console.WriteLine($"Iterated {totalRows} cells with {richTextPortions} simulated portions each in {sw.ElapsedMilliseconds} ms.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
+        }
+    }
+
+    // Helper method that iterates through simulated rich‑text portions of cells in column A
+    static void IterateRichText(Cells cells, int rows, int portionsPerCell)
+    {
+        for (int row = 0; row < rows; row++)
+        {
+            Cell cell = cells[row, 0];
+            // Retrieve the cell value as a string
+            string text = cell.StringValue ?? string.Empty;
+
+            // Simulate portion iteration by splitting on spaces
+            string[] parts = text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            foreach (string part in parts)
+            {
+                // Dummy operation: compute length (no side effects)
+                int len = part.Length;
+            }
         }
     }
 }

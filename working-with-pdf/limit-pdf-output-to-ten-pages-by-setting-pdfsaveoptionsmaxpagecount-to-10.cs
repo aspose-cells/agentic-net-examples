@@ -1,47 +1,45 @@
-// Title: Limit PDF output to the first 10 pages when saving an Aspose.Cells workbook in C#
-// AI Prompts: Write C# code that saves an Aspose.Cells workbook to PDF using PdfSaveOptions with a maximum of 10 pages. | Show how to set PageIndex and PageCount in PdfSaveOptions to export only the first ten pages of a workbook. | Demonstrate configuring Aspose.Cells PDF export to restrict the generated PDF to ten pages.
-// Common Searches: how to export only first 10 pages of Excel to PDF using Aspose.Cells C# | Aspose.Cells PdfSaveOptions limit number of pages .NET | C# specify maximum pages when saving workbook to PDF with Aspose.Cells | how to cap PDF output at ten pages using Aspose.Cells | Aspose.Cells PDF export page range example C#
-// Tags: Aspose.Cells PDF export page limit | PdfSaveOptions page limit C# | limit PDF pages Aspose.Cells | export workbook to PDF first ten pages | C# Aspose.Cells PDF page range
+// Title: How to restrict a PDF generated from an Excel workbook to the first 10 pages using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells limit PDF to first 10 pages when saving workbook | Using PdfSaveOptions.PageCount to set maximum page count for PDF conversion in Aspose.Cells | Export Excel to PDF with a 10‑page limit using Aspose.Cells .NET API | Aspose.Cells PDF conversion restrict number of pages in C# example | Set page count ceiling for PDF output from an Excel file with Aspose.Cells
+// Tags: PdfSaveOptions.PageCount property | limit PDF pages Aspose.Cells | Excel to PDF page count control C# | Aspose.Cells PDF conversion page limit | C# restrict PDF output page number
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The program creates a workbook, populates it with sample data, and saves it as a PDF limited to the first ten pages by configuring PdfSaveOptions with PageIndex = 0 and PageCount = 10.
+// The sample loads an existing Excel workbook, configures Aspose.Cells PdfSaveOptions with PageCount set to 10 to cap the generated PDF at ten pages, and saves the result as a PDF file, handling missing input files and exceptions.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.pdf";
+
         try
         {
-            // Create a new workbook (or load an existing one)
-            Workbook workbook = new Workbook();
-
-            // Populate the worksheet with sample data to generate multiple pages
-            Worksheet sheet = workbook.Worksheets[0];
-            for (int row = 0; row < 200; row++)
+            // Verify that the input workbook exists
+            if (!File.Exists(inputPath))
             {
-                for (int col = 0; col < 10; col++)
-                {
-                    sheet.Cells[row, col].PutValue($"R{row}C{col}");
-                }
+                Console.WriteLine($"Error: Input file '{inputPath}' not found.");
+                return;
             }
+
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
 
             // Configure PDF save options to limit the output to the first 10 pages
             PdfSaveOptions pdfOptions = new PdfSaveOptions
             {
-                // Zero‑based index of the first page to render
-                PageIndex = 0,
-                // Number of pages to render starting from PageIndex
-                PageCount = 10
+                PageCount = 10 // Limit PDF to ten pages
             };
 
             // Save the workbook as PDF using the configured options
-            workbook.Save("LimitedOutput.pdf", pdfOptions);
+            workbook.Save(outputPath, pdfOptions);
+            Console.WriteLine($"PDF saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

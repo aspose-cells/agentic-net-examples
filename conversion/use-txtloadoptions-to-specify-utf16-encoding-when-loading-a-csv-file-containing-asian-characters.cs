@@ -1,30 +1,24 @@
-// Title: Load a CSV file with UTF‑16 (Unicode) encoding using TxtLoadOptions in Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# load CSV file encoded in UTF-16 | How to set TxtLoadOptions encoding to Unicode for CSV import in .NET | Reading Asian characters from a CSV using Aspose.Cells TxtLoadOptions | Specify UTF-16 encoding when loading a CSV workbook with Aspose.Cells | C# Aspose.Cells load CSV with Unicode characters without data loss
-// Tags: TxtLoadOptions set UTF-16 encoding | CSV import Unicode Aspose.Cells | Load CSV containing Asian characters .NET | Aspose.Cells workbook load options for text files | C# specify encoding for CSV import
+// Title: Load a UTF-16 encoded CSV containing Asian characters with TxtLoadOptions in Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# load CSV file with UTF-16 encoding for Chinese characters | Set Unicode (UTF-16) encoding when importing CSV using TxtLoadOptions in .NET | How to read a CSV with Asian language text in Aspose.Cells using TxtLoadOptions | Specify Encoding.Unicode for CSV load in Aspose.Cells C# example | Convert UTF-16 CSV to Excel workbook with Aspose.Cells .NET API
+// Tags: TxtLoadOptions UTF-16 encoding for CSV | Aspose.Cells CSV Unicode import C# | LoadFormat.CSV encoding configuration | Workbook load CSV with Asian characters | C# Aspose.Cells set Encoding.Unicode
 
 using System;
 using System.Text;
 using Aspose.Cells;
 
-// The example creates a TxtLoadOptions object for CSV format, sets its Encoding property to Encoding.Unicode (UTF‑16), and loads the CSV file into an Aspose.Cells Workbook. It demonstrates handling Asian characters correctly and optionally saving the workbook as XLSX.
-class LoadCsvWithUtf16
+// Demonstrates creating a TxtLoadOptions object for CSV format, setting its Encoding to Encoding.Unicode (UTF-16) to correctly read Asian characters, loading the CSV into a Workbook, and optionally saving it as an Excel file.
+class Program
 {
     static void Main()
     {
-        // Specify the path to the CSV file
-        string csvPath = "input.csv";
-
-        // Create TxtLoadOptions for CSV format
+        // Specify load options for a CSV file with UTF-16 (Unicode) encoding
         TxtLoadOptions loadOptions = new TxtLoadOptions(LoadFormat.CSV);
-
-        // Set the encoding to UTF‑16 (Unicode)
         loadOptions.Encoding = Encoding.Unicode; // UTF-16
 
-        // Load the CSV file using the specified options
-        Workbook workbook = new Workbook(csvPath, loadOptions);
+        // Load the CSV file using the defined options
+        Workbook workbook = new Workbook("input.csv", loadOptions);
 
-        // (Optional) Save the workbook to another format, e.g., XLSX
-        string outputPath = "output.xlsx";
-        workbook.Save(outputPath, SaveFormat.Xlsx);
+        // Save the workbook to verify successful loading (optional)
+        workbook.Save("output.xlsx");
     }
 }

@@ -1,47 +1,86 @@
-// Title: Reusable C# method to add a custom property to an Excel worksheet using Aspose.Cells
-// Common Searches: how to add a custom worksheet property with Aspose.Cells in C# | Aspose.Cells reusable helper for adding custom properties to a worksheet | C# example of adding a custom property to an Excel workbook using Aspose.Cells | add custom property to first worksheet Aspose.Cells .NET | ExcelHelper class for worksheet custom properties Aspose.Cells
-// Tags: add custom worksheet property Aspose.Cells | Aspose.Cells reusable property helper C# | worksheet custom properties .NET | Excel workbook add custom property C# | Aspose.Cells custom property utility
+// Title: C# reusable method to add a ContentTypeProperty and configure its IsNillable flag in an Aspose.Cells workbook
+// Common Searches: how to add a custom ContentTypeProperty to an Excel workbook using Aspose.Cells in C# | Aspose.Cells set IsNillable flag for a content type property .NET | C# helper function for adding nillable content type properties with Aspose.Cells | example of adding text and DateTime ContentTypeProperty with IsNillable in Aspose.Cells | save Excel file after adding ContentTypeProperties using Aspose.Cells C#
+// Tags: Aspose.Cells ContentTypeProperty addition | C# configure IsNillable for Excel custom property | Manipulating ContentTypeProperties collection in Aspose.Cells | Custom content type property in Excel workbook .NET | Saving workbook after adding ContentTypeProperties with Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Properties;
 
-// The example defines a static ExcelHelper class with an AddCustomProperty method that inserts a custom property into a worksheet's CustomProperties collection. It shows how to create a new Workbook, retrieve the first worksheet, call the helper to add a property, and save the workbook to an output file.
-public static class ExcelHelper
+namespace AsposeCellsContentTypeDemo
 {
-    // Adds a custom property to the specified worksheet.
-    public static void AddCustomProperty(Worksheet worksheet, string propertyName, string propertyValue)
+    // Provides a static C# method that validates inputs, adds a new ContentTypeProperty to a Workbook's ContentTypeProperties collection, sets its IsNillable flag based on a boolean argument, and returns the property. The sample demonstrates adding both text and DateTime properties with different IsNillable settings and saves the workbook to persist the custom properties.
+    class Program
     {
-        // Add the property to the worksheet's custom properties collection.
-        worksheet.CustomProperties.Add(propertyName, propertyValue);
-    }
-}
-
-class Program
-{
-    static void Main()
-    {
-        try
+        /// <param name="workbook">The workbook to which the property will be added.</param>
+        /// <param name="name">The name (identifier) of the property.</param>
+        /// <param name="value">The value of the property.</param>
+        /// <param name="type">The type of the property (e.g., "text", "DateTime").</param>
+        /// <param name="isNillable">If true, the property is marked as nillable (can be empty).</param>
+        /// <returns>The created ContentTypeProperty instance.</returns>
+        static ContentTypeProperty AddContentTypeProperty(Workbook workbook, string name, string value, string type, bool isNillable)
         {
-            // Create a new workbook (or load an existing one if needed).
-            Workbook workbook = new Workbook();
+            if (workbook == null) throw new ArgumentNullException(nameof(workbook));
+            if (string.IsNullOrEmpty(name)) throw new ArgumentException("Property name cannot be null or empty.", nameof(name));
 
-            // Get the first worksheet.
-            Worksheet sheet = workbook.Worksheets[0];
+            // Add the property to the collection. The Add method returns the index of the new entry.
+            int index = workbook.ContentTypeProperties.Add(name, value, type);
 
-            // Add a custom property to the worksheet.
-            ExcelHelper.AddCustomProperty(sheet, "MyProperty", "SomeValue");
+            // Retrieve the property either by index or by name.
+            ContentTypeProperty prop = workbook.ContentTypeProperties[index];
 
-            // Define output path.
-            string outputPath = "output.xlsx";
+            // Ensure the retrieved property matches the requested name (defensive check).
+            if (!string.Equals(prop.Name, name, StringComparison.Ordinal))
+            {
+                // Fallback to name lookup if something unexpected happened.
+                prop = workbook.ContentTypeProperties[name];
+            }
 
-            // Save the workbook.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            // Set the IsNillable flag as requested.
+            prop.IsNillable = isNillable;
+
+            return prop;
         }
-        catch (Exception ex)
+
+        static void Main(string[] args)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // Create a new workbook (empty Excel file).
+                Workbook workbook = new Workbook();
+
+                // Example 1: Add a text property that is nillable.
+                ContentTypeProperty prop1 = AddContentTypeProperty(
+                    workbook,
+                    name: "Author",
+                    value: "Aspose",
+                    type: "text",
+                    isNillable: true);
+
+                Console.WriteLine($"Added property '{prop1.Name}' with IsNillable = {prop1.IsNillable}");
+
+                // Example 2: Add a DateTime property that is NOT nillable.
+                string dateTimeValue = DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss");
+                ContentTypeProperty prop2 = AddContentTypeProperty(
+                    workbook,
+                    name: "GeneratedOn",
+                    value: dateTimeValue,
+                    type: "DateTime",
+                    isNillable: false);
+
+                Console.WriteLine($"Added property '{prop2.Name}' with IsNillable = {prop2.IsNillable}");
+
+                // Save the workbook to demonstrate that the properties are persisted.
+                string outputPath = "ContentTypePropertiesDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                // Output any unexpected errors to the console.
+                Console.Error.WriteLine("An error occurred:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

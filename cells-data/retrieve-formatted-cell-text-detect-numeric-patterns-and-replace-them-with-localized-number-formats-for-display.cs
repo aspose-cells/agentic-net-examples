@@ -1,66 +1,89 @@
-// Title: Localize numeric substrings in Excel cell text using Aspose.Cells and C# (e.g., German number format)
-// AI Prompts: Generate C# code with Aspose.Cells that iterates over all used cells, extracts the displayed string, finds numeric patterns with a regular expression, and rewrites each number using a given CultureInfo. | Demonstrate how to change decimal separators from '.' to ',' only in the numeric parts of mixed‑content Excel cells while leaving surrounding text untouched, using Aspose.Cells. | Create a reusable method that parses invariant numbers inside cell text, formats them with a target locale, assigns the result back as a string, clears existing number formats, and saves the workbook.
-// Common Searches: aspnet aspose.cells replace decimal separator in cell text german locale | c# regex find numbers in Excel cell string and format with cultureinfo using aspose | how to localize numbers inside mixed text cells in Excel with Aspose.Cells .NET | convert invariant numeric values to locale‑specific format in Aspose.Cells worksheet | apply German number formatting to numbers embedded in Excel cell strings c#
-// Tags: Aspose.Cells replace numbers in cell strings | C# regex numeric detection in Excel cells | culture-specific number formatting with Aspose.Cells | localize decimal separator in Excel worksheet | update cell value as string Aspose.Cells
+// Title: Replace numeric substrings in Excel cell display text with culture-specific formatting using Aspose.Cells for .NET
+// Common Searches: how to format numbers inside Excel cell strings according to the current culture with Aspose.Cells C# | C# Aspose.Cells example for detecting and localizing numeric patterns in displayed cell text | replace integer and decimal values in Excel cell text with localized format using Aspose.Cells | using regex to find numbers in Excel cell display text and apply culture-specific formatting in .NET | Aspose.Cells C# code to convert embedded numbers in cell strings to locale-aware format
+// Tags: culture-specific number formatting in Excel cells Aspose.Cells | regex detection of numeric substrings in cell text C# | replace numbers in displayed cell strings Aspose.Cells | localize embedded numeric values Excel .NET | format numbers within cell string values using Aspose.Cells | process used range cell text for localization C#
 
 using System;
-using System.Globalization;
+using System.IO;
 using System.Text.RegularExpressions;
+using System.Globalization;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, walks through each used cell, reads the cell's displayed text, uses a regular expression to locate numeric substrings, parses them with invariant culture, formats them according to a specified CultureInfo (e.g., German), replaces the original numbers while preserving surrounding text, writes the result back as a plain string, clears any existing number format to avoid double formatting, and saves the modified workbook.
-class Program
+namespace AsposeCellsNumberLocalization
 {
-    static void Main()
+    // The sample loads a workbook, iterates over the used range of the first worksheet, reads each cell's displayed string, uses a regular expression to locate integer or decimal numbers, parses them with invariant culture, formats them with the current culture's numeric format, replaces the original substrings, writes the updated string back to the cell, and saves the workbook.
+    class Program
     {
-        // Load an existing workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Choose the worksheet to process (first worksheet in this example)
-        Worksheet worksheet = workbook.Worksheets[0];
-        Cells cells = worksheet.Cells;
-
-        // Define a regex to detect numeric patterns (integers and decimals, optional sign)
-        Regex numberRegex = new Regex(@"-?\d+(\.\d+)?", RegexOptions.Compiled);
-
-        // Define the culture you want to use for localized formatting
-        // For example, German (Germany) uses comma as decimal separator
-        CultureInfo targetCulture = new CultureInfo("de-DE");
-
-        // Iterate through all used cells in the worksheet
-        foreach (Cell cell in cells)
+        static void Main(string[] args)
         {
-            // Retrieve the cell's formatted (display) text
-            string formattedText = cell.StringValue;
+            // Determine input and output file paths (use arguments or defaults)
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
 
-            // If the cell is empty, skip processing
-            if (string.IsNullOrEmpty(formattedText))
-                continue;
-
-            // Replace each numeric occurrence with its localized representation
-            string localizedText = numberRegex.Replace(formattedText, match =>
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
             {
-                // Try to parse the matched number using invariant culture (dot as decimal separator)
-                if (double.TryParse(match.Value, NumberStyles.Any, CultureInfo.InvariantCulture, out double number))
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Get the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Regex to find numeric patterns (integers or decimals, optional sign)
+                Regex numberRegex = new Regex(@"-?\d+(\.\d+)?", RegexOptions.Compiled);
+
+                // Get the used range of the worksheet (fully qualified to avoid ambiguity)
+                Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
+                int startRow = usedRange.FirstRow;
+                int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
+                int startCol = usedRange.FirstColumn;
+                int endCol = usedRange.FirstColumn + usedRange.ColumnCount - 1;
+
+                // Iterate through all used cells
+                for (int row = startRow; row <= endRow; row++)
                 {
-                    // Format the number using the target culture's number format (e.g., "N" for numeric)
-                    return number.ToString("N", targetCulture);
-                }
-                // If parsing fails, return the original match unchanged
-                return match.Value;
-            });
+                    for (int col = startCol; col <= endCol; col++)
+                    {
+                        Cell cell = sheet.Cells[row, col];
 
-            // If any changes were made, update the cell's value with the new localized string
-            if (!localizedText.Equals(formattedText, StringComparison.Ordinal))
+                        // Retrieve the displayed text of the cell
+                        string formattedText = cell.StringValue;
+
+                        // Find numeric substrings within the text
+                        MatchCollection matches = numberRegex.Matches(formattedText);
+                        if (matches.Count == 0)
+                            continue; // No numbers to localize
+
+                        string localizedText = formattedText;
+
+                        // Replace each numeric substring with a culture‑specific format
+                        foreach (Match match in matches)
+                        {
+                            if (double.TryParse(match.Value, NumberStyles.Any, CultureInfo.InvariantCulture, out double number))
+                            {
+                                string localizedNumber = number.ToString("N", CultureInfo.CurrentCulture);
+                                localizedText = localizedText.Replace(match.Value, localizedNumber);
+                            }
+                        }
+
+                        // Update the cell with the localized string
+                        cell.PutValue(localizedText);
+                    }
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to: {outputPath}");
+            }
+            catch (Exception ex)
             {
-                // Set the cell's value as a string to preserve the exact display text
-                cell.PutValue(localizedText);
-                // Optionally, you can clear any number format to avoid double formatting
-                cell.GetStyle().Number = 0;
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
-
-        // Save the modified workbook (replace with your desired output path)
-        workbook.Save("output.xlsx");
     }
 }

@@ -1,7 +1,6 @@
-// Title: Freeze all rows above the last populated row in each worksheet using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that opens an Excel workbook with Aspose.Cells, finds the last row containing data on each worksheet via Cells.MaxDataRow, and uses FreezePanes to lock all rows above that row. | Show how to iterate through every worksheet in a workbook and apply the FreezePanes overload (rows, columns, totalRows, totalColumns) to freeze rows up to the maximum data row.
-// Common Searches: Aspose.Cells C# freeze rows up to the last non‑empty row in each sheet | How to use Cells.MaxDataRow with FreezePanes in a .NET Excel workbook | Programmatically freeze top rows based on data length using Aspose.Cells for .NET
-// Tags: freeze panes based on Cells.MaxDataRow Aspose.Cells | determine last data row worksheet Aspose.Cells .NET | apply FreezePanes to all worksheets C# | Aspose.Cells workbook row freezing example
+// Title: How to get the last populated row and freeze rows above it with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells get last data row index in worksheet | Freeze rows above last populated row using Aspose.Cells FreezePanes | Determine maximum data row and apply freeze panes in Aspose.Cells | Programmatically freeze top rows in Excel with Aspose.Cells .NET | Retrieve MaxDataRow and set FreezePanes in Aspose.Cells example | C# code to freeze rows up to the last used row in an Excel workbook
+// Tags: Aspose.Cells MaxDataRow retrieval | Aspose.Cells FreezePanes usage | C# freeze rows above last data row Excel | determine last populated row Aspose.Cells | Excel worksheet row freezing with Aspose.Cells .NET
 
 using System;
 using System.IO;
@@ -9,7 +8,7 @@ using Aspose.Cells;
 
 namespace AsposeCellsExample
 {
-    // Loads a workbook, loops through each worksheet, retrieves the last row with data via Cells.MaxDataRow, freezes rows 0‑maxDataRow using FreezePanes, and saves the modified file.
+    // The example loads an existing workbook, uses Cells.MaxDataRow to find the zero‑based index of the last row containing data, converts it to a 1‑based row number, applies FreezePanes to lock all rows above that point, and saves the updated file.
     class Program
     {
         static void Main(string[] args)
@@ -19,34 +18,31 @@ namespace AsposeCellsExample
 
             try
             {
-                // Ensure the input file exists; if not, create an empty workbook.
-                Workbook workbook;
-                if (File.Exists(inputPath))
+                // Verify that the input workbook exists
+                if (!File.Exists(inputPath))
                 {
-                    workbook = new Workbook(inputPath);
-                }
-                else
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}. Creating a new workbook.");
-                    workbook = new Workbook();
+                    Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                    return;
                 }
 
-                // Iterate through each worksheet and freeze rows up to the last data row.
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    int maxDataRow = sheet.Cells.MaxDataRow; // 0‑based index of last row with data
+                // Load the existing workbook
+                Workbook workbook = new Workbook(inputPath);
 
-                    if (maxDataRow >= 0)
-                    {
-                        // Freeze rows 0..maxDataRow (no columns). 
-                        // Use overload with totalRows and totalColumns.
-                        sheet.FreezePanes(maxDataRow + 1, 0, maxDataRow + 1, 0);
-                    }
-                }
+                // Get the first worksheet (adjust index if needed)
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // Save the modified workbook.
+                // Retrieve the maximum data row index (zero‑based)
+                int maxDataRowIndex = sheet.Cells.MaxDataRow;
+
+                // Freeze all rows above the last data row.
+                // FreezePanes(row, column, totalRows, totalColumns) uses 1‑based indices.
+                // Setting column and totalColumns to 0 means no columns are frozen.
+                int splitRow = maxDataRowIndex + 1; // convert to 1‑based
+                sheet.FreezePanes(splitRow, 0, splitRow, 0);
+
+                // Save the modified workbook
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}.");
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
             catch (Exception ex)
             {

@@ -1,13 +1,12 @@
-// Title: Convert a specific Excel range to PDF while ignoring hidden rows and columns using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an .xlsx workbook, defines a print area (e.g., A1:D20) on a worksheet, and saves only the visible cells of that range as a PDF with Aspose.Cells, excluding hidden rows and columns. | Show how to configure Aspose.Cells PdfSaveOptions to export a selected worksheet range to PDF while automatically skipping any hidden rows or columns in the source file.
-// Common Searches: Aspose.Cells .NET export only visible cells from a defined range to PDF | C# how to skip hidden rows and columns when converting Excel to PDF with Aspose | Set print area for PDF output in Aspose.Cells and ignore hidden rows | Convert Excel range A1:D20 to PDF without hidden columns using Aspose.Cells | Save selected worksheet area as PDF while excluding hidden rows in C#
-// Tags: Aspose.Cells selected range PDF export | PdfSaveOptions hide rows columns exclusion | worksheet print area PDF Aspose | C# Excel to PDF visible cells only | skip hidden rows columns Aspose.Cells conversion
+// Title: Convert selected Excel ranges to PDF while skipping hidden rows and columns using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells export multiple non‑contiguous ranges to PDF in C# | How to ignore hidden rows and columns when saving Excel as PDF with Aspose.Cells | Set print area for several ranges before PDF conversion using Aspose.Cells .NET | C# code to save specific worksheet ranges to PDF with Aspose.Cells | Aspose.Cells PDF conversion exclude hidden rows columns example
+// Tags: selected ranges PDF export Aspose.Cells | exclude hidden rows columns PDF Aspose.Cells | print area multiple ranges Aspose.Cells | PdfSaveOptions OnePagePerSheet false | C# Aspose.Cells Excel to PDF conversion
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// // Loads 'input.xlsx', sets the print area to A1:D20 on the first worksheet, and saves the visible portion of that range as 'output.pdf' using Aspose.Cells PdfSaveOptions, which automatically omits hidden rows and columns.
+// The example loads an Excel workbook, defines comma‑separated cell ranges (e.g., "A1:C10,E5:G15"), assigns them to the worksheet's PrintArea, configures PdfSaveOptions to keep the original layout, ensures the output folder exists, and saves only the specified ranges as a PDF. Hidden rows and columns are automatically omitted during the conversion.
 class Program
 {
     static void Main()
@@ -17,37 +16,43 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.pdf";
 
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Verify that the input file exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the Excel workbook
+            // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet (adjust index if needed)
+            // Define the ranges to export (comma‑separated)
+            string selectedRanges = "A1:C10,E5:G15";
+
+            // Apply the print area to the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
+            sheet.PageSetup.PrintArea = selectedRanges;
 
-            // Define the range that should be converted to PDF
-            string exportRange = "A1:D20";
+            // Configure PDF save options
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            {
+                OnePagePerSheet = false // keep original layout
+            };
 
-            // Set the print area so only this range is exported
-            sheet.PageSetup.PrintArea = exportRange;
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
-            // Configure PDF save options (default behavior excludes hidden rows/columns in recent versions)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-            // Save the workbook as a PDF file using the appropriate overload
+            // Save the selected ranges to a PDF file using the options overload
             workbook.Save(outputPath, pdfOptions);
-
-            Console.WriteLine($"PDF successfully created at '{outputPath}'.");
+            Console.WriteLine($"PDF saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Handle unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

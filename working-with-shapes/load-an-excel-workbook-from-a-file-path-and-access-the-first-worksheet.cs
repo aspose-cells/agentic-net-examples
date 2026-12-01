@@ -1,64 +1,51 @@
-// Title: Load an Excel workbook from a file path and retrieve the first worksheet with Aspose.Cells for .NET (auto‑create if missing)
-// AI Prompts: Open a workbook at a given path using Aspose.Cells, creating a new .xlsx file when the path does not exist, then obtain the worksheet at index 0. | Insert the text "Hello Aspose!" into cell A1 of the first worksheet and save the workbook back to the same location.
-// Common Searches: asp.net how to open an existing .xlsx file with Aspose.Cells and get the first sheet | c# Aspose.Cells create workbook when file not found and write to cell A1 | load excel workbook from absolute path using Aspose.Cells and access worksheet index 0 | check file existence before loading Excel with Aspose.Cells in C#
-// Tags: load workbook from file path Aspose.Cells | auto‑create workbook if missing Aspose.Cells | retrieve first worksheet index 0 Aspose.Cells | write string to cell A1 Aspose.Cells | save workbook after changes Aspose.Cells
+// Title: Load an Excel workbook from a file path and retrieve the first worksheet using Aspose.Cells for .NET
+// Common Searches: how to open an existing Excel file with Aspose.Cells in C# and get the first sheet | Aspose.Cells C# load workbook from specific path and read cell A1 | C# code to create a workbook if file not found then open it with Aspose.Cells | using Aspose.Cells to access worksheet index 0 after loading a workbook | example of Workbook(string) constructor usage in Aspose.Cells for .NET
+// Tags: Aspose.Cells load workbook from file | first worksheet access Aspose.Cells C# | Workbook(string) usage Aspose.Cells | auto-create workbook when missing Aspose.Cells | read cell A1 Aspose.Cells worksheet
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// Demonstrates loading an Excel file from a given path (or creating a minimal workbook if the file is absent) with Aspose.Cells for .NET, accessing the first worksheet, and reading the value of cell A1.
+class Program
 {
-    // The example checks whether a specified .xlsx file exists, loads it with Aspose.Cells or creates a new workbook if absent, accesses the first worksheet, writes "Hello Aspose!" to cell A1, and saves the workbook.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        // Determine the Excel file path. Use the first command‑line argument if provided,
+        // otherwise fall back to a default file name in the current directory.
+        string filePath = args.Length > 0 ? args[0] : "sample.xlsx";
+
+        try
         {
-            // Path to the Excel file (modify as needed)
-            string filePath = @"C:\Path\To\Your\File.xlsx";
-
-            Workbook workbook = null;
-
-            try
+            // If the file does not exist, create a minimal workbook so the load operation can succeed.
+            if (!File.Exists(filePath))
             {
-                if (File.Exists(filePath))
-                {
-                    // Load the existing workbook
-                    workbook = new Workbook(filePath);
-                }
-                else
-                {
-                    // Create a new workbook if the file does not exist
-                    workbook = new Workbook();
-                    workbook.Worksheets[0].Name = "Sheet1";
-
-                    // Ensure the target directory exists
-                    string directory = Path.GetDirectoryName(filePath);
-                    if (!Directory.Exists(directory))
-                    {
-                        Directory.CreateDirectory(directory);
-                    }
-
-                    // Save the newly created workbook
-                    workbook.Save(filePath);
-                    Console.WriteLine($"File not found. Created new workbook at '{filePath}'.");
-                }
-
-                // Access the first worksheet (index 0)
-                Worksheet firstWorksheet = workbook.Worksheets[0];
-
-                // Example operation: write a value to cell A1
-                firstWorksheet.Cells["A1"].PutValue("Hello Aspose!");
-
-                // Save any changes made to the workbook
-                workbook.Save(filePath);
-                Console.WriteLine("Workbook processed successfully.");
+                Workbook creator = new Workbook();                     // Workbook()
+                Worksheet sheet = creator.Worksheets[0];               // Access default worksheet
+                sheet.Name = "Sheet1";
+                sheet.Cells["A1"].PutValue("Created because file was missing");
+                creator.Save(filePath, SaveFormat.Xlsx);               // Save(string, SaveFormat)
+                Console.WriteLine($"Sample workbook created at '{Path.GetFullPath(filePath)}'.");
             }
-            catch (Exception ex)
-            {
-                // Handle any unexpected errors
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+
+            // Load the workbook from the specified path.
+            Workbook workbook = new Workbook(filePath);                 // Workbook(string)
+
+            // Access the first worksheet in the workbook.
+            Worksheet firstWorksheet = workbook.Worksheets[0];         // WorksheetCollection indexer
+
+            Console.WriteLine($"Workbook loaded from: {Path.GetFullPath(filePath)}");
+            Console.WriteLine($"First worksheet name: {firstWorksheet.Name}");
+
+            // Demonstrate reading a cell value from the first worksheet.
+            Cell cellA1 = firstWorksheet.Cells["A1"];                  // Cells["A1"]
+            Console.WriteLine($"Cell A1 value: {cellA1.StringValue}");
+        }
+        catch (Exception ex)
+        {
+            // Report any errors without suppressing them.
+            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine(ex.StackTrace);
         }
     }
 }

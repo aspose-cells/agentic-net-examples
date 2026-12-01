@@ -1,67 +1,176 @@
-// Title: Change the Dark2 theme color in an Excel workbook using a JSON configuration file with Aspose.Cells for .NET
-// Common Searches: how to read a JSON file and set the Dark2 theme color in an Aspose.Cells workbook C# | Aspose.Cells C# update default style foreground and background color from hex string | apply external theme configuration to an Excel file using Aspose.Cells .NET | change Excel theme colors programmatically with Aspose.Cells and JSON | load themeConfig.json and modify workbook theme colors in C# Aspose.Cells
-// Tags: update Dark2 theme color Aspose.Cells | read JSON theme configuration C# | set workbook default style color Aspose.Cells | apply external theme to Excel file .NET | modify Excel theme colors programmatically
+// Title: Change Excel workbook Accent2 (Dark2) theme color from a JSON file and refresh dependent styles using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set workbook theme Accent2 color from JSON configuration | How to update Excel theme Dark2 color programmatically with Aspose.Cells | Refresh cell styles after changing theme color in an Aspose.Cells workbook | Load custom theme colors from a JSON file and apply to an Excel file using Aspose.Cells | C# example for changing Excel theme color and reapplying styles with Aspose.Cells
+// Tags: set workbook theme color Aspose.Cells | load theme color from JSON C# | refresh dependent cell styles Aspose.Cells | apply custom Dark2 accent color Excel | Aspose.Cells theme color update example
 
 using System;
 using System.IO;
-using System.Text.Json;
 using System.Drawing;
+using System.Text.Json;
 using Aspose.Cells;
 
-// The example loads an existing Excel workbook, reads a JSON file containing a hex value for the Dark2 theme color, converts the hex string to a System.Drawing.Color, assigns that color to the workbook's default style foreground and background, and saves the updated workbook.
-class Program
+namespace ThemeColorUpdater
 {
-    static void Main()
+    // The sample reads a JSON configuration to obtain a Dark2 color value, converts it to a System.Drawing.Color, loads a source Excel workbook, sets the workbook's Accent2 (mapped from Dark2) theme color via Aspose.Cells, iterates through all cells to reapply styles that reference the updated theme color, and saves the modified workbook to a destination file.
+    class Program
     {
-        try
+        // Simple POCO to deserialize configuration
+        private class ThemeConfig
         {
-            const string inputPath = "input.xlsx";
-            const string configPath = "themeConfig.json";
-            const string outputPath = "output.xlsx";
+            public string? Dark2 { get; set; }
+        }
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input workbook not found: {inputPath}");
+        static void Main(string[] args)
+        {
+            // Expected arguments:
+            // 0 - path to configuration file (JSON)
+            // 1 - path to source workbook
+            // 2 - path to destination workbook
+            if (args.Length < 3)
+            {
+                Console.WriteLine("Usage: ThemeColorUpdater <config.json> <source.xlsx> <dest.xlsx>");
+                return;
+            }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            string configPath = args[0];
+            string sourcePath = args[1];
+            string destPath = args[2];
 
-            // Verify that the configuration file exists
+            // Validate files
             if (!File.Exists(configPath))
-                throw new FileNotFoundException($"Theme configuration file not found: {configPath}");
+            {
+                Console.WriteLine($"Configuration file not found: {configPath}");
+                return;
+            }
 
-            // Read and deserialize the theme configuration
-            string configJson = File.ReadAllText(configPath);
-            ThemeConfig? config = JsonSerializer.Deserialize<ThemeConfig>(configJson);
-            if (config?.Dark2 == null)
-                throw new InvalidOperationException("Dark2 color is missing in the configuration.");
+            if (!File.Exists(sourcePath))
+            {
+                Console.WriteLine($"Source workbook not found: {sourcePath}");
+                return;
+            }
 
-            // Convert the hex color string to System.Drawing.Color
-            Color newDark2 = ColorTranslator.FromHtml(config.Dark2);
+            // Load configuration
+            ThemeConfig config;
+            try
+            {
+                string json = File.ReadAllText(configPath);
+                config = JsonSerializer.Deserialize<ThemeConfig>(json, new JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true
+                });
 
-            // Apply the new color to the workbook's default style
-            Style defaultStyle = workbook.DefaultStyle;
-            defaultStyle.ForegroundColor = newDark2;
-            defaultStyle.BackgroundColor = newDark2;
-            workbook.DefaultStyle = defaultStyle; // ensure changes are saved
+                if (config == null || string.IsNullOrWhiteSpace(config.Dark2))
+                {
+                    Console.WriteLine("Configuration file does not contain a valid 'Dark2' color value.");
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to read or parse configuration file: {ex.Message}");
+                return;
+            }
 
-            // NOTE: Aspose.Cells does not expose a direct Styles collection in some versions.
-            // If needed, individual styles can be accessed via workbook.GetStyle or by iterating worksheets.
-            // For simplicity, only the default style is updated here.
+            // Convert color string (e.g., \"#FF112233\" or \"Red\") to System.Drawing.Color
+            Color dark2Color;
+            try
+            {
+                dark2Color = ColorTranslator.FromHtml(config.Dark2);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Invalid color format for Dark2: {config.Dark2}. Error: {ex.Message}");
+                return;
+            }
+
+            // Load workbook
+            Workbook workbook;
+            try
+            {
+                workbook = new Workbook(sourcePath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                return;
+            }
+
+            // Update the theme's Dark2 color (mapped to Accent2 in Aspose.Cells)
+            try
+            {
+                workbook.SetThemeColor(ThemeColorType.Accent2, dark2Color);
+                Console.WriteLine($"Theme color Accent2 (mapped from Dark2) set to {dark2Color}.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error setting theme color: {ex.Message}");
+                return;
+            }
+
+            // Refresh all dependent styles
+            try
+            {
+                RefreshDependentStyles(workbook);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error refreshing dependent styles: {ex.Message}");
+                return;
+            }
 
             // Save the updated workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            try
+            {
+                workbook.Save(destPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to {destPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
-    }
 
-    // Simple class to map the JSON configuration
-    private class ThemeConfig
-    {
-        public string? Dark2 { get; set; }
+        /// <param name="workbook">The workbook whose styles need refreshing.</param>
+        private static void RefreshDependentStyles(Workbook workbook)
+        {
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                Cells cells = sheet.Cells;
+                int maxRow = cells.MaxDataRow;
+                int maxCol = cells.MaxDataColumn;
+
+                for (int row = 0; row <= maxRow; row++)
+                {
+                    for (int col = 0; col <= maxCol; col++)
+                    {
+                        Cell cell = cells[row, col];
+                        if (cell == null) continue;
+
+                        Style style = cell.GetStyle();
+
+                        bool usesTargetTheme = false;
+
+                        ThemeColor bgTheme = style.BackgroundThemeColor;
+                        if (bgTheme != null && bgTheme.ColorType == ThemeColorType.Accent2)
+                            usesTargetTheme = true;
+
+                        ThemeColor fgTheme = style.ForegroundThemeColor;
+                        if (fgTheme != null && fgTheme.ColorType == ThemeColorType.Accent2)
+                            usesTargetTheme = true;
+
+                        ThemeColor fontTheme = style.Font.ThemeColor;
+                        if (fontTheme != null && fontTheme.ColorType == ThemeColorType.Accent2)
+                            usesTargetTheme = true;
+
+                        if (usesTargetTheme)
+                        {
+                            // Re-apply the same style to force the theme color update
+                            cell.SetStyle(style);
+                        }
+                    }
+                }
+            }
+
+            Console.WriteLine("Dependent styles refreshed.");
+        }
     }
 }

@@ -1,14 +1,14 @@
-// Title: Reading the ScaleCrop flag of picture shapes in an Excel workbook with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# get ScaleCrop property of picture shape in Excel file | read image scaling flag from worksheet shapes using Aspose.Cells | use reflection to access ScaleCrop of pictures in an Aspose.Cells workbook | determine if a picture is set to scale and crop in a .xlsx with Aspose.Cells .NET | list ScaleCrop values for all pictures in an Excel sheet via Aspose.Cells API
-// Tags: Aspose.Cells picture ScaleCrop retrieval | iterate worksheet shapes Aspose.Cells C# | reflection access Aspose.Cells picture property | read picture scaling flag .xlsx Aspose.Cells | image scaling attribute Excel Aspose.Cells
+// Title: Read the ScaleCrop image scaling flag of a picture in an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# get picture ScaleCrop flag from Excel file | read image scaling setting (ScaleCrop) of embedded picture with Aspose.Cells | using reflection to access ScaleCrop property of a picture in Aspose.Cells | check if picture is set to scale and crop in Excel via Aspose.Cells .NET | retrieve built‑in ScaleCrop attribute of worksheet picture using Aspose.Cells API
+// Tags: Aspose.Cells picture ScaleCrop retrieval | C# read Excel picture scaling flag | reflection access built-in image property Aspose.Cells | worksheet picture collection handling Aspose.Cells | ScaleCrop property usage Aspose.Cells .NET
 
-using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using System;
+using System.IO;
 using System.Reflection;
 
-// The example loads an existing Excel workbook, accesses the first worksheet, iterates through its shapes, identifies picture objects, and uses reflection to read the boolean ScaleCrop property of each picture, outputting the flag value or indicating it is unavailable.
+// The example loads an Excel workbook, accesses the first worksheet's picture collection, and uses reflection to read the boolean ScaleCrop flag of the first picture, handling cases where the property is unavailable and outputting the result.
 class Program
 {
     static void Main()
@@ -24,44 +24,49 @@ class Program
                 return;
             }
 
-            // Load the existing workbook
+            // Load the workbook from the specified file
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet (adjust index as needed)
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Get the first worksheet (adjust the index if needed)
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Iterate through all shapes in the worksheet
-            foreach (Shape shape in worksheet.Shapes)
+            // Access the collection of pictures on the worksheet
+            PictureCollection pictures = sheet.Pictures;
+
+            if (pictures.Count > 0)
             {
-                // Determine if the shape is a picture
-                if (shape is Picture picture)
+                // Retrieve the first picture
+                Picture picture = pictures[0];
+
+                // Attempt to read the ScaleCrop flag via reflection (property may not exist in older versions)
+                bool scaleCropFlag = false;
+                try
                 {
-                    bool? isScaleCrop = null;
-
-                    try
+                    PropertyInfo propInfo = picture.GetType().GetProperty("ScaleCrop", BindingFlags.Public | BindingFlags.Instance);
+                    if (propInfo != null && propInfo.PropertyType == typeof(bool))
                     {
-                        // Attempt to read the ScaleCrop property via reflection
-                        PropertyInfo propInfo = picture.GetType().GetProperty("ScaleCrop", BindingFlags.Public | BindingFlags.Instance);
-                        if (propInfo != null && propInfo.PropertyType == typeof(bool))
-                        {
-                            isScaleCrop = (bool)propInfo.GetValue(picture);
-                        }
+                        scaleCropFlag = (bool)propInfo.GetValue(picture);
+                        Console.WriteLine("ScaleCrop flag: " + scaleCropFlag);
                     }
-                    catch (Exception ex)
+                    else
                     {
-                        // Log any reflection errors but continue processing
-                        Console.WriteLine($"Warning: Unable to retrieve ScaleCrop for picture \"{picture.Name}\": {ex.Message}");
+                        Console.WriteLine("ScaleCrop property is not available in this Aspose.Cells version.");
                     }
-
-                    // Output the result (or N/A if property not available)
-                    Console.WriteLine($"Picture \"{picture.Name}\" ScaleCrop flag: {(isScaleCrop.HasValue ? isScaleCrop.Value.ToString() : "N/A")}");
                 }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Error retrieving ScaleCrop flag: " + ex.Message);
+                }
+            }
+            else
+            {
+                Console.WriteLine("No pictures found in the worksheet.");
             }
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Handle unexpected errors gracefully
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

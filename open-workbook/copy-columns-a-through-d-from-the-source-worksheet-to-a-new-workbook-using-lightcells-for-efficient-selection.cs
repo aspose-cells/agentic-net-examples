@@ -1,63 +1,72 @@
-// Title: Copy columns A‑D from a source worksheet to a new workbook with Aspose.Cells range copy in C#
-// Common Searches: c# Aspose.Cells copy columns A to D from one Excel file to another | how to transfer first four columns preserving formulas using Aspose.Cells | efficiently copy a column range between workbooks in C# | Aspose.Cells example for copying A:D range to a new workbook | C# code to copy selected columns and keep formatting with Aspose.Cells
-// Tags: Aspose.Cells range copy columns | copy A-D columns between workbooks C# | create new workbook transfer column range Aspose | C# Excel column range copy with formatting | Aspose.Cells copy selected columns efficiently
+// Title: Copy columns A through D from a source worksheet to a new workbook using Aspose.Cells for .NET (C#)
+// Common Searches: c# copy specific columns from one Excel file to another with Aspose.Cells | how to transfer columns A to D between workbooks using Aspose.Cells API | Aspose.Cells copy selected column range preserving styles in C# | efficiently copy first four columns to a new workbook without LightCells | Aspose.Cells example for copying column data and formatting in .NET
+// Tags: Aspose.Cells copy column range C# | transfer selected columns between Excel workbooks | preserve cell styles during column copy Aspose.Cells | .NET Excel column extraction example | copy columns A-D using Aspose.Cells API
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The program loads a source workbook, creates an empty destination workbook, determines the last used row, defines a range covering columns A through D for all used rows, copies the range (including values, formulas, and formatting) to the destination worksheet, and saves the new workbook.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads a source workbook, creates a new workbook, iterates through each used row, and copies the values and styles of cells in columns A through D (indices 0‑3) from the source worksheet to the destination worksheet, then saves the new file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string sourcePath = "SourceWorkbook.xlsx";
-            string destPath = "DestinationWorkbook.xlsx";
+            const string sourcePath = "source.xlsx";
+            const string destinationPath = "destination.xlsx";
 
-            // Ensure the source file exists
+            // Verify that the source file exists to avoid FileNotFoundException
             if (!File.Exists(sourcePath))
-                throw new FileNotFoundException($"Source file not found: {sourcePath}");
-
-            // Load the source workbook
-            Workbook sourceWorkbook = new Workbook(sourcePath);
-
-            // Create a new (empty) destination workbook
-            Workbook destinationWorkbook = new Workbook();
-
-            // Get the first worksheet from each workbook
-            Worksheet sourceSheet = sourceWorkbook.Worksheets[0];
-            Worksheet destinationSheet = destinationWorkbook.Worksheets[0];
-
-            // Determine the last used row in the source sheet
-            int lastRow = sourceSheet.Cells.MaxDataRow; // zero‑based index
-
-            // If there is no data, nothing to copy
-            if (lastRow < 0)
             {
-                Console.WriteLine("Source worksheet contains no data to copy.");
-                destinationWorkbook.Save(destPath);
+                Console.WriteLine($"Error: Source file \"{sourcePath}\" not found.");
                 return;
             }
 
-            // Define the source range: columns A (0) through D (3) and all used rows
-            // +1 because CreateRange uses count, not end index
-            Aspose.Cells.Range sourceRange = sourceSheet.Cells.CreateRange(0, 0, lastRow + 1, 4);
+            try
+            {
+                // Load the source workbook
+                Workbook sourceWorkbook = new Workbook(sourcePath);
 
-            // Define the destination range starting at A1 with the same size
-            Aspose.Cells.Range destRange = destinationSheet.Cells.CreateRange(0, 0, lastRow + 1, 4);
+                // Create a new workbook for the destination
+                Workbook destinationWorkbook = new Workbook();
 
-            // Copy values, formulas, formats, etc.
-            sourceRange.Copy(destRange);
+                // Get the first worksheet from the source
+                Worksheet sourceSheet = sourceWorkbook.Worksheets[0];
 
-            // Save the new workbook
-            destinationWorkbook.Save(destPath);
-            Console.WriteLine($"Data copied successfully to {destPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Get the first worksheet of the destination workbook
+                Worksheet destinationSheet = destinationWorkbook.Worksheets[0];
+
+                // Determine the number of rows to copy (including the last used row)
+                int maxRow = sourceSheet.Cells.MaxDataRow;
+
+                // Copy columns A (0) through D (3) from each row
+                for (int row = 0; row <= maxRow; row++)
+                {
+                    for (int col = 0; col <= 3; col++)
+                    {
+                        // Get the source cell
+                        Cell sourceCell = sourceSheet.Cells[row, col];
+
+                        // Get the corresponding destination cell
+                        Cell destCell = destinationSheet.Cells[row, col];
+
+                        // Copy value
+                        destCell.PutValue(sourceCell.Value);
+
+                        // Copy style (optional, can be omitted if only values are needed)
+                        destCell.SetStyle(sourceCell.GetStyle());
+                    }
+                }
+
+                // Save the new workbook
+                destinationWorkbook.Save(destinationPath);
+                Console.WriteLine($"Destination workbook saved to \"{destinationPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

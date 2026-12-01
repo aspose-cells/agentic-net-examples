@@ -1,35 +1,61 @@
-// Title: Count worksheets that contain shapes in an Excel workbook with Aspose.Cells for .NET
-// AI Prompts: Generate C# code using Aspose.Cells that returns the total number of worksheets having at least one shape in a specified .xlsx file. | Write a method that accepts a workbook path and prints both the count and the names of sheets that contain any drawings with Aspose.Cells. | Create a console program that loads an Excel workbook and reports how many worksheets include shapes, leveraging the Shapes collection in Aspose.Cells.
-// Common Searches: asp.net count worksheets with drawings using Aspose.Cells | c# get number of sheets that contain shapes in an Excel file Aspose.Cells | how to list worksheet names that have shapes with Aspose.Cells .NET | Aspose.Cells shape detection per worksheet example
-// Tags: count worksheets with shapes Aspose.Cells | list sheets containing drawings .NET | worksheet shape enumeration Aspose.Cells | excel workbook shape detection C# | report sheets having shapes using Aspose.Cells
+// Title: How to count worksheets that contain shapes in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells count worksheets that have shapes | Get number of Excel sheets with drawings using Aspose.Cells | Determine which worksheets contain shapes in a workbook with Aspose.Cells | Iterate through worksheets to find shape collections in Aspose.Cells C# | Report total worksheets containing drawings in an Excel file using Aspose.Cells
+// Tags: worksheet shape detection Aspose.Cells | enumerate shape collections in Excel worksheets | count worksheets with drawings .NET | Aspose.Cells shape count per worksheet | excel workbook shape analysis C# | iterate worksheets for shapes Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// // Loads a workbook and prints the number of worksheets that contain at least one shape using Aspose.Cells.
-class Program
+namespace WorksheetShapeCounter
 {
-    static void Main()
+    // The example loads an Excel workbook with Aspose.Cells, loops through each worksheet, checks the Shapes collection, increments a counter when a worksheet contains at least one shape, and prints the total number of worksheets that have shapes.
+    class Program
     {
-        // Path to the workbook file
-        string filePath = "input.xlsx";
-
-        // Load the workbook
-        Workbook workbook = new Workbook(filePath);
-
-        int worksheetsWithShapes = 0;
-
-        // Iterate through each worksheet in the workbook
-        foreach (Worksheet sheet in workbook.Worksheets)
+        static void Main(string[] args)
         {
-            // Check if the worksheet contains any shapes
-            if (sheet.Shapes.Count > 0)
+            try
             {
-                worksheetsWithShapes++;
+                // Determine workbook path
+                string workbookPath;
+                if (args.Length > 0)
+                {
+                    workbookPath = args[0];
+                }
+                else
+                {
+                    workbookPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "sample.xlsx");
+                }
+
+                // Validate file existence
+                if (!File.Exists(workbookPath))
+                {
+                    Console.Error.WriteLine($"Error: Workbook file not found at \"{workbookPath}\".");
+                    return;
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(workbookPath);
+
+                // Count worksheets that contain shapes
+                int worksheetsWithShapes = 0;
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // ShapeCollection is accessed via Worksheet.Shapes
+                    ShapeCollection shapes = sheet.Shapes;
+                    if (shapes != null && shapes.Count > 0)
+                    {
+                        worksheetsWithShapes++;
+                    }
+                }
+
+                // Output the result
+                Console.WriteLine($"Total worksheets containing shapes: {worksheetsWithShapes}");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"An unexpected error occurred: {ex.Message}");
             }
         }
-
-        // Output the count
-        Console.WriteLine($"Worksheets containing shapes: {worksheetsWithShapes}");
     }
 }

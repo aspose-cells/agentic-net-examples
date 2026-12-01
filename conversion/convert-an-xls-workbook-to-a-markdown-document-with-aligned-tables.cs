@@ -1,6 +1,6 @@
-// Title: Convert an XLS workbook to a Markdown document with aligned tables using Aspose.Cells for .NET
-// Common Searches: C# convert .xls file to markdown table with column alignment using Aspose.Cells | How to export Excel worksheets as aligned markdown tables in .NET | Generate markdown from a workbook with padded cells using Aspose.Cells | Create a markdown file from multiple Excel sheets preserving table formatting in C# | Programmatically convert legacy XLS workbook to markdown document
-// Tags: Aspose.Cells XLS to Markdown conversion | aligned markdown tables from Excel data | C# compute column widths for markdown tables | export workbook worksheets as markdown | markdown table generation with Aspose.Cells
+// Title: Convert an XLS workbook to a Markdown file with aligned tables using Aspose.Cells in C#
+// Common Searches: c# Aspose.Cells export XLS worksheet to markdown table with column alignment | how to generate markdown tables from an Excel .xls file using Aspose.Cells | convert multiple sheets from an XLS workbook to markdown headings and tables in .NET | escape pipe characters when creating markdown tables from Excel data in C#
+// Tags: Aspose.Cells XLS to markdown conversion | generate markdown tables from Excel worksheets | escape markdown pipe characters in C# | left-aligned markdown table columns | iterate workbook worksheets Aspose.Cells
 
 using System;
 using System.IO;
@@ -9,111 +9,106 @@ using Aspose.Cells;
 
 namespace XlsToMarkdown
 {
-    // The example loads an input.xls workbook with Aspose.Cells, iterates each worksheet, calculates the maximum width of each column, and builds a Markdown document where each sheet is represented by a heading followed by an aligned table. Cells are padded based on column widths, a separator row is added after the header, and the resulting markdown is saved to output.md with basic error handling.
+    // The example loads an XLS workbook with Aspose.Cells, iterates each worksheet, and builds a Markdown document where each sheet is introduced by a heading followed by a table. It writes the header row, a left‑aligned separator row, and all data rows, escaping backslashes and pipe characters to preserve table formatting, then saves the output to a .md file.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xls";
-            const string outputPath = "output.md";
+            // Path to the source XLS file
+            string inputPath = "input.xls";
 
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                return;
-            }
-
-            Workbook workbook;
-            try
-            {
-                // Load the XLS workbook
-                workbook = new Workbook(inputPath);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error loading workbook: {ex.Message}");
-                return;
-            }
-
-            var markdown = new StringBuilder();
+            // Path to the output Markdown file
+            string outputPath = "output.md";
 
             try
             {
-                // Process each worksheet in the workbook
+                // Verify that the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file '{inputPath}' not found.");
+                    return;
+                }
+
+                // Load the workbook (Aspose.Cells handles XLS format)
+                Workbook workbook = new Workbook(inputPath);
+
+                // StringBuilder to accumulate the markdown content
+                StringBuilder markdown = new StringBuilder();
+
+                // Iterate through each worksheet in the workbook
                 foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // Add a heading for the worksheet
+                    // Add a heading for the worksheet name
                     markdown.AppendLine($"## {sheet.Name}");
                     markdown.AppendLine();
 
                     // Determine the used range of the sheet
-                    int maxRow = sheet.Cells.MaxDataRow;      // zero‑based index of the last row with data
-                    int maxCol = sheet.Cells.MaxDataColumn;   // zero‑based index of the last column with data
+                    Cells cells = sheet.Cells;
+                    int maxRow = cells.MaxDataRow;      // zero‑based index of the last row with data
+                    int maxCol = cells.MaxDataColumn;   // zero‑based index of the last column with data
 
-                    // Skip empty sheets
                     if (maxRow < 0 || maxCol < 0)
                     {
+                        // Empty sheet – skip processing
                         continue;
                     }
 
-                    // Compute the maximum width of each column (for alignment)
-                    int[] colWidths = new int[maxCol + 1];
-                    for (int r = 0; r <= maxRow; r++)
+                    // ----- Header Row -----
+                    markdown.Append("|");
+                    for (int col = 0; col <= maxCol; col++)
                     {
-                        for (int c = 0; c <= maxCol; c++)
-                        {
-                            string cellText = sheet.Cells[r, c].StringValue ?? string.Empty;
-                            colWidths[c] = Math.Max(colWidths[c], cellText.Length);
-                        }
+                        string header = cells[0, col].StringValue ?? string.Empty;
+                        markdown.Append($" {EscapeMarkdown(header)} |");
                     }
+                    markdown.AppendLine();
 
-                    // Local function to write a row to the markdown builder
-                    void AppendRow(int rowIndex, bool isHeader = false)
+                    // ----- Alignment Row -----
+                    // Using left alignment for all columns (---). Change to ":---:" for center, "---:" for right.
+                    markdown.Append("|");
+                    for (int col = 0; col <= maxCol; col++)
+                    {
+                        markdown.Append(" --- |");
+                    }
+                    markdown.AppendLine();
+
+                    // ----- Data Rows -----
+                    for (int row = 1; row <= maxRow; row++)
                     {
                         markdown.Append("|");
-                        for (int c = 0; c <= maxCol; c++)
+                        for (int col = 0; col <= maxCol; col++)
                         {
-                            string cellText = sheet.Cells[rowIndex, c].StringValue ?? string.Empty;
-                            string padded = cellText.PadRight(colWidths[c]);
-                            markdown.Append($" {padded} |");
+                            string value = cells[row, col].StringValue ?? string.Empty;
+                            markdown.Append($" {EscapeMarkdown(value)} |");
                         }
                         markdown.AppendLine();
-
-                        // After the header row, add the separator line required by Markdown tables
-                        if (isHeader)
-                        {
-                            markdown.Append("|");
-                            for (int c = 0; c <= maxCol; c++)
-                            {
-                                string dashes = new string('-', colWidths[c]);
-                                markdown.Append($" {dashes} |");
-                            }
-                            markdown.AppendLine();
-                        }
-                    }
-
-                    // Write the header row (first row of the sheet)
-                    AppendRow(0, isHeader: true);
-
-                    // Write the remaining data rows
-                    for (int r = 1; r <= maxRow; r++)
-                    {
-                        AppendRow(r);
                     }
 
                     // Add an empty line after each table for readability
                     markdown.AppendLine();
                 }
 
-                // Save the generated Markdown to a file
+                // Write the markdown content to the output file
                 File.WriteAllText(outputPath, markdown.ToString());
-                Console.WriteLine($"Conversion completed. Markdown saved to \"{outputPath}\"");
+
+                Console.WriteLine($"Conversion completed. Markdown saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred during conversion: {ex.Message}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
+        }
+
+        private static string EscapeMarkdown(string text)
+        {
+            if (string.IsNullOrEmpty(text))
+                return string.Empty;
+
+            // Escape backslashes first to avoid double escaping
+            text = text.Replace("\\", "\\\\");
+            // Escape pipe characters which are column separators in markdown tables
+            text = text.Replace("|", "\\|");
+            // Trim trailing spaces to keep table alignment tidy
+            return text.Trim();
         }
     }
 }

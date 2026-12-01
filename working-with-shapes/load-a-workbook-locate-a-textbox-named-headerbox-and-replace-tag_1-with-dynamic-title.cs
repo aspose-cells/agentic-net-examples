@@ -1,67 +1,60 @@
-// Title: Replace a <TAG_1> placeholder in the HeaderBox TextBox shape of an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# replace placeholder text in a specific TextBox shape | How to find and edit a shape by its name in an Excel file with Aspose.Cells | Programmatically update TextBox content in a .xlsx using Aspose.Cells .NET | Replace <TAG_1> with a dynamic title in an Excel header shape using C# | Iterate through worksheets to modify named shape text with Aspose.Cells
-// Tags: Aspose.Cells replace TextBox shape text | C# retrieve shape using Name property Aspose.Cells | modify Excel header TextBox content Aspose.Cells | dynamic placeholder substitution in .xlsx via Aspose.Cells | process all worksheets for shape updates Aspose.Cells
+// Title: How to replace a placeholder tag in a TextBox shape of an Excel workbook with a dynamic title using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells replace placeholder text in a textbox shape | Find a TextBox shape by name and change its text with Aspose.Cells | Replace <TAG_1> with a dynamic title in an Excel workbook using Aspose.Cells .NET | Iterate through worksheet shapes to modify textbox content in C# | Aspose.Cells update shape text based on a placeholder tag
+// Tags: Aspose.Cells modify TextBox shape content | search shape by name in Excel workbook | insert dynamic title into Excel textbox | C# iterate worksheet shapes with Aspose.Cells | update shape text using Aspose.Cells API
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an existing Excel workbook, scans every worksheet to locate the TextBox shape named "HeaderBox", replaces the placeholder "<TAG_1>" with a dynamic title string, and saves the updated file to a new location.
+// The example loads an existing Excel file, iterates over each worksheet's shapes to locate a TextBox named "HeaderBox", replaces the placeholder "<TAG_1>" with a specified dynamic title, and saves the updated workbook, while handling missing files and runtime exceptions.
 class Program
 {
     static void Main()
     {
         const string inputPath = "input.xlsx";
         const string outputPath = "output.xlsx";
-        const string dynamicTitle = "Quarterly Sales Report";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
+        const string targetShapeName = "HeaderBox";
+        const string placeholderTag = "<TAG_1>";
+        const string dynamicTitle = "My Dynamic Title";
 
         try
         {
-            // Load the existing workbook
+            // Verify that the input file exists before attempting to load it
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                return;
+            }
+
+            // Load the workbook from the specified file
             Workbook workbook = new Workbook(inputPath);
 
-            // Iterate through all worksheets to locate the shape named "HeaderBox"
+            // Iterate through all worksheets and their shapes
             foreach (Worksheet sheet in workbook.Worksheets)
             {
                 foreach (Shape shape in sheet.Shapes)
                 {
-                    try
+                    // Identify the shape by its name (assumed to be a TextBox)
+                    if (shape.Name == targetShapeName)
                     {
-                        // Process only the shape with the target name
-                        if (shape.Name == "HeaderBox")
+                        // Retrieve current text, replace the placeholder, and assign back
+                        string currentText = shape.Text;
+                        if (!string.IsNullOrEmpty(currentText) && currentText.Contains(placeholderTag))
                         {
-                            // Replace the placeholder <TAG_1> with the dynamic title
-                            shape.Text = shape.Text.Replace("<TAG_1>", dynamicTitle);
+                            shape.Text = currentText.Replace(placeholderTag, dynamicTitle);
                         }
-                    }
-                    catch (Exception innerEx)
-                    {
-                        Console.WriteLine($"Warning: Unable to process shape \"{shape.Name}\" on sheet \"{sheet.Name}\": {innerEx.Message}");
                     }
                 }
             }
 
-            // Ensure the directory for the output file exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the modified workbook
+            // Save the modified workbook to a new file
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
+            // Catch any unexpected errors and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

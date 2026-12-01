@@ -1,44 +1,45 @@
-// Title: Export an Excel workbook to a UTF-16 encoded CSV file using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# export workbook to CSV with UTF-16 encoding | Save Excel as Unicode CSV using Aspose.Cells .NET API | Convert XLSX to UTF-16 CSV in C# with Aspose.Cells | Set CSV encoding to UTF-16 when saving with Aspose.Cells SaveOptions | How to generate a Unicode CSV file from an Excel workbook using Aspose.Cells
-// Tags: Aspose.Cells CSV UTF-16 export | TxtSaveOptions Unicode CSV | C# Excel to CSV conversion Aspose | Workbook.Save CSV encoding option | Unicode CSV output Aspose.Cells
+// Title: How to export an Excel workbook to a UTF-16 encoded CSV file using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# save workbook as CSV with UTF-16 encoding | Convert .xlsx to Unicode CSV using TxtSaveOptions in .NET | Export Excel to CSV Unicode (UTF-16) with Aspose.Cells API | C# code to write CSV file in UTF-16 from an Excel workbook | Aspose.Cells CSV export preserving wide characters in C#
+// Tags: TxtSaveOptions UTF-16 CSV Aspose.Cells | C# Unicode CSV export from Excel | Aspose.Cells CSV encoding configuration | .NET workbook to UTF-16 CSV conversion | Unicode CSV file generation with Aspose
 
+using Aspose.Cells;
 using System;
 using System.IO;
 using System.Text;
-using Aspose.Cells;
 
-// The example verifies the source XLSX file, loads it into an Aspose.Cells Workbook, configures TxtSaveOptions for CSV format with UTF-16 (Encoding.Unicode) encoding, and saves the workbook as a CSV file while handling potential exceptions.
+// The example loads an existing .xlsx file with Aspose.Cells, configures TxtSaveOptions to use UTF-16 (Unicode) encoding for CSV output, and saves the workbook as a CSV file, handling missing files and runtime exceptions.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.csv";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.csv";
-
-            // Verify that the source workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
-            }
-
-            // Load the source workbook
+            // Load the workbook (no password is supplied; adjust LoadOptions if needed)
             Workbook workbook = new Workbook(inputPath);
 
-            // Set up TXT save options for CSV output with UTF‑16 (Unicode) encoding
-            TxtSaveOptions csvOptions = new TxtSaveOptions(SaveFormat.Csv);
-            csvOptions.Encoding = Encoding.Unicode; // UTF‑16
+            // Configure CSV save options to use UTF-16 (Unicode) encoding
+            TxtSaveOptions csvOptions = new TxtSaveOptions(SaveFormat.Csv)
+            {
+                Encoding = Encoding.Unicode // UTF-16
+            };
 
-            // Export the workbook to CSV using the configured options
+            // Export the workbook to CSV with the specified encoding
             workbook.Save(outputPath, csvOptions);
-
-            Console.WriteLine($"Workbook successfully saved as CSV to '{outputPath}'.");
+            Console.WriteLine($"Workbook successfully saved as \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
+            // Catch any runtime errors (e.g., password protection, I/O issues)
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

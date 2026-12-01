@@ -1,189 +1,240 @@
-// Title: How to confirm that cell comments and data validation rules survive workbook decryption with Aspose.Cells for .NET
-// Common Searches: C# code to compare comments in original and decrypted Excel workbook using Aspose.Cells | verify that data validation objects remain unchanged after opening a password‑protected XLSX with Aspose.Cells | check integrity of cell comments after decrypting an encrypted workbook in .NET | Aspose.Cells compare worksheet validations between two workbooks | detect missing comments when loading an encrypted Excel file in C#
-// Tags: compare worksheet comments Aspose.Cells | validate data validation preservation Aspose.Cells | load password protected XLSX Aspose.Cells | workbook integrity check .NET | cell comment dictionary Aspose.Cells
+// Title: How to verify that a decrypted Excel workbook retains all cell comments and data validation rules using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# compare comments in original and decrypted workbook | Validate data validation rules after removing password protection with Aspose.Cells | Check if cell comments are preserved when loading an encrypted XLSX file in Aspose.Cells | C# code to ensure workbook decryption keeps comments and validations using Aspose.Cells | How to compare worksheet validations between encrypted and decrypted Excel files in .NET
+// Tags: workbook comment comparison Aspose.Cells | data validation integrity after decryption Aspose.Cells | load encrypted XLSX password Aspose.Cells | save decrypted workbook memory stream Aspose.Cells | worksheet validation mapping C#
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-namespace WorkbookIntegrityCheck
+namespace ValidateDecryption
 {
-    // The example loads an original unencrypted workbook and an encrypted workbook (decrypted with a password) using Aspose.Cells for .NET, then verifies that both workbooks contain identical cell comments and data validation rules by building comment dictionaries and validation lists for each worksheet and comparing their counts and contents.
+    // The example loads an encrypted XLSX workbook with a password, saves it to a memory stream without a password to produce a decrypted version, reloads the decrypted workbook, and then iterates through each worksheet to compare comment counts, locations, and text as well as data validation rules, reporting any mismatches to confirm that decryption preserves comments and validations.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
-            // Paths to the original (unencrypted) and encrypted workbooks
-            string originalPath = "original.xlsx";
-            string encryptedPath = "encrypted.xlsx";
+            // Paths to the source (encrypted) workbook and the password used for encryption.
+            const string encryptedFilePath = "encrypted.xlsx";
+            const string password = "myPassword";
 
-            // Password used to encrypt the workbook
-            string password = "YourPassword";
-
-            // Verify that input files exist
-            if (!File.Exists(originalPath))
+            // Validate that the source file exists.
+            if (!File.Exists(encryptedFilePath))
             {
-                Console.WriteLine($"File not found: {originalPath}");
-                return;
-            }
-
-            if (!File.Exists(encryptedPath))
-            {
-                Console.WriteLine($"File not found: {encryptedPath}");
+                Console.WriteLine($"Error: Encrypted workbook not found at path '{encryptedFilePath}'.");
                 return;
             }
 
             try
             {
-                // Load the original workbook (no password needed)
-                Workbook wbOriginal = new Workbook(originalPath);
+                // ------------------------------------------------------------
+                // 1. Load the encrypted workbook using the password.
+                // ------------------------------------------------------------
+                var loadOptions = new LoadOptions(LoadFormat.Xlsx) { Password = password };
+                Workbook encryptedWb = new Workbook(encryptedFilePath, loadOptions);
+                Console.WriteLine("Encrypted workbook loaded successfully.");
 
-                // Load the encrypted workbook using the password (this decrypts it in memory)
-                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+                // ------------------------------------------------------------
+                // 2. Save the workbook to a memory stream without a password
+                //    (this produces the decrypted version).
+                // ------------------------------------------------------------
+                using (MemoryStream decryptedStream = new MemoryStream())
                 {
-                    Password = password
-                };
-                Workbook wbDecrypted = new Workbook(encryptedPath, loadOptions);
+                    encryptedWb.Save(decryptedStream, SaveFormat.Xlsx);
+                    decryptedStream.Position = 0; // Reset stream for reading.
 
-                // Perform validation
-                bool isValid = ValidateComments(wbOriginal, wbDecrypted) &&
-                               ValidateDataValidations(wbOriginal, wbDecrypted);
+                    // ------------------------------------------------------------
+                    // 3. Load the decrypted workbook from the memory stream.
+                    // ------------------------------------------------------------
+                    Workbook decryptedWb = new Workbook(decryptedStream);
+                    Console.WriteLine("Decrypted workbook loaded successfully.");
 
-                Console.WriteLine(isValid
-                    ? "Decrypted workbook retains all original comments and data validation rules."
-                    : "Validation failed: differences were found.");
+                    // ------------------------------------------------------------
+                    // 4. Validate that comments and data validations are identical.
+                    // ------------------------------------------------------------
+                    bool allCommentsMatch = CompareComments(encryptedWb, decryptedWb);
+                    bool allValidationsMatch = CompareValidations(encryptedWb, decryptedWb);
+
+                    Console.WriteLine();
+                    Console.WriteLine("=== Validation Summary ===");
+                    Console.WriteLine($"Comments retained: {(allCommentsMatch ? "YES" : "NO")}");
+                    Console.WriteLine($"Data validations retained: {(allValidationsMatch ? "YES" : "NO")}");
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An exception occurred during processing:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
 
-        // Compare comments in all worksheets
-        private static bool ValidateComments(Workbook original, Workbook decrypted)
+        private static bool CompareComments(Workbook original, Workbook decrypted)
         {
             bool allMatch = true;
 
-            // Ensure both workbooks have the same number of worksheets
-            if (original.Worksheets.Count != decrypted.Worksheets.Count)
+            try
             {
-                Console.WriteLine("Worksheet count mismatch.");
-                return false;
+                int sheetCount = original.Worksheets.Count;
+                if (sheetCount != decrypted.Worksheets.Count)
+                {
+                    Console.WriteLine($"Mismatch in worksheet count: original={sheetCount}, decrypted={decrypted.Worksheets.Count}");
+                    return false;
+                }
+
+                for (int i = 0; i < sheetCount; i++)
+                {
+                    Worksheet wsOrig = original.Worksheets[i];
+                    Worksheet wsDec = decrypted.Worksheets[i];
+
+                    int origCount = wsOrig.Comments.Count;
+                    int decCount = wsDec.Comments.Count;
+
+                    if (origCount != decCount)
+                    {
+                        Console.WriteLine($"Worksheet '{wsOrig.Name}': comment count mismatch (original={origCount}, decrypted={decCount})");
+                        allMatch = false;
+                        // Continue to compare whatever comments exist.
+                    }
+
+                    // Build a lookup of decrypted comments by cell address for fast access.
+                    var decCommentsLookup = new Dictionary<string, Comment>();
+                    for (int c = 0; c < decCount; c++)
+                    {
+                        Comment decComment = wsDec.Comments[c];
+                        string address = CellsHelper.CellIndexToName(decComment.Row, decComment.Column);
+                        decCommentsLookup[address] = decComment;
+                    }
+
+                    for (int c = 0; c < origCount; c++)
+                    {
+                        Comment origComment = wsOrig.Comments[c];
+                        string address = CellsHelper.CellIndexToName(origComment.Row, origComment.Column);
+
+                        if (!decCommentsLookup.TryGetValue(address, out Comment decComment))
+                        {
+                            Console.WriteLine($"Worksheet '{wsOrig.Name}': missing comment at cell {address} in decrypted workbook.");
+                            allMatch = false;
+                            continue;
+                        }
+
+                        if (origComment.Note != decComment.Note)
+                        {
+                            Console.WriteLine($"Worksheet '{wsOrig.Name}': comment text mismatch at cell {address}.");
+                            Console.WriteLine($"   Original: \"{origComment.Note}\"");
+                            Console.WriteLine($"   Decrypted: \"{decComment.Note}\"");
+                            allMatch = false;
+                        }
+                    }
+                }
+
+                if (allMatch)
+                    Console.WriteLine("All comments are identical between original and decrypted workbooks.");
             }
-
-            for (int i = 0; i < original.Worksheets.Count; i++)
+            catch (Exception ex)
             {
-                Worksheet wsOriginal = original.Worksheets[i];
-                Worksheet wsDecrypted = decrypted.Worksheets[i];
-
-                // Build dictionaries keyed by cell address (e.g., "A1")
-                var originalComments = BuildCommentDictionary(wsOriginal);
-                var decryptedComments = BuildCommentDictionary(wsDecrypted);
-
-                // Compare counts
-                if (originalComments.Count != decryptedComments.Count)
-                {
-                    Console.WriteLine($"Comment count mismatch in sheet '{wsOriginal.Name}'.");
-                    allMatch = false;
-                }
-
-                // Compare each comment
-                foreach (var kvp in originalComments)
-                {
-                    if (!decryptedComments.TryGetValue(kvp.Key, out string decryptedText))
-                    {
-                        Console.WriteLine($"Missing comment at {kvp.Key} in sheet '{wsOriginal.Name}'.");
-                        allMatch = false;
-                        continue;
-                    }
-
-                    if (!string.Equals(kvp.Value, decryptedText, StringComparison.Ordinal))
-                    {
-                        Console.WriteLine($"Comment text mismatch at {kvp.Key} in sheet '{wsOriginal.Name}'.");
-                        allMatch = false;
-                    }
-                }
+                Console.WriteLine("Error while comparing comments: " + ex.Message);
+                allMatch = false;
             }
 
             return allMatch;
         }
 
-        // Helper to create a dictionary of comments for a worksheet
-        private static Dictionary<string, string> BuildCommentDictionary(Worksheet sheet)
-        {
-            var dict = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (Comment comment in sheet.Comments)
-            {
-                string address = CellsHelper.CellIndexToName(comment.Row, comment.Column);
-                // Treat null notes as empty strings
-                dict[address] = comment.Note ?? string.Empty;
-            }
-            return dict;
-        }
-
-        // Compare data validation rules in all worksheets
-        private static bool ValidateDataValidations(Workbook original, Workbook decrypted)
+        private static bool CompareValidations(Workbook original, Workbook decrypted)
         {
             bool allMatch = true;
 
-            if (original.Worksheets.Count != decrypted.Worksheets.Count)
+            try
             {
-                Console.WriteLine("Worksheet count mismatch.");
-                return false;
-            }
-
-            for (int i = 0; i < original.Worksheets.Count; i++)
-            {
-                Worksheet wsOriginal = original.Worksheets[i];
-                Worksheet wsDecrypted = decrypted.Worksheets[i];
-
-                var originalValidations = BuildValidationList(wsOriginal);
-                var decryptedValidations = BuildValidationList(wsDecrypted);
-
-                if (originalValidations.Count != decryptedValidations.Count)
+                int sheetCount = original.Worksheets.Count;
+                if (sheetCount != decrypted.Worksheets.Count)
                 {
-                    Console.WriteLine($"Data validation count mismatch in sheet '{wsOriginal.Name}'.");
-                    allMatch = false;
+                    Console.WriteLine($"Mismatch in worksheet count for validations: original={sheetCount}, decrypted={decrypted.Worksheets.Count}");
+                    return false;
                 }
 
-                // Compare each original validation with a matching one in the decrypted workbook
-                foreach (Validation valOrig in originalValidations)
+                for (int i = 0; i < sheetCount; i++)
                 {
-                    bool matchFound = false;
+                    Worksheet wsOrig = original.Worksheets[i];
+                    Worksheet wsDec = decrypted.Worksheets[i];
 
-                    foreach (Validation valDec in decryptedValidations)
+                    ValidationCollection origVals = wsOrig.Validations;
+                    ValidationCollection decVals = wsDec.Validations;
+
+                    if (origVals.Count != decVals.Count)
                     {
-                        if (valOrig.Type == valDec.Type &&
-                            valOrig.Operator == valDec.Operator &&
-                            string.Equals(valOrig.Formula1, valDec.Formula1, StringComparison.Ordinal) &&
-                            string.Equals(valOrig.Formula2, valDec.Formula2, StringComparison.Ordinal))
+                        Console.WriteLine($"Worksheet '{wsOrig.Name}': validation count mismatch (original={origVals.Count}, decrypted={decVals.Count})");
+                        allMatch = false;
+                    }
+
+                    // Map decrypted validations per cell for quick lookup.
+                    var decValidationMap = new Dictionary<(int row, int col), Validation>();
+                    for (int v = 0; v < decVals.Count; v++)
+                    {
+                        Validation dv = decVals[v];
+                        foreach (CellArea area in dv.Areas)
                         {
-                            matchFound = true;
-                            break;
+                            for (int r = area.StartRow; r <= area.EndRow; r++)
+                            {
+                                for (int c = area.StartColumn; c <= area.EndColumn; c++)
+                                {
+                                    decValidationMap[(r, c)] = dv;
+                                }
+                            }
                         }
                     }
 
-                    if (!matchFound)
+                    // Compare each original validation cell.
+                    for (int v = 0; v < origVals.Count; v++)
                     {
-                        Console.WriteLine($"Missing or mismatched data validation (Type={valOrig.Type}) in sheet '{wsOriginal.Name}'.");
-                        allMatch = false;
+                        Validation ov = origVals[v];
+                        foreach (CellArea area in ov.Areas)
+                        {
+                            for (int r = area.StartRow; r <= area.EndRow; r++)
+                            {
+                                for (int c = area.StartColumn; c <= area.EndColumn; c++)
+                                {
+                                    if (!decValidationMap.TryGetValue((r, c), out Validation dv))
+                                    {
+                                        Console.WriteLine($"Worksheet '{wsOrig.Name}': missing validation at cell {CellIndexToName(r, c)} in decrypted workbook.");
+                                        allMatch = false;
+                                        continue;
+                                    }
+
+                                    // Compare core properties.
+                                    if (ov.Type != dv.Type ||
+                                        ov.Formula1 != dv.Formula1 ||
+                                        ov.Formula2 != dv.Formula2)
+                                    {
+                                        Console.WriteLine($"Worksheet '{wsOrig.Name}': validation mismatch at cell {CellIndexToName(r, c)}.");
+                                        Console.WriteLine($"   Original: Type={ov.Type}, Formula1=\"{ov.Formula1}\", Formula2=\"{ov.Formula2}\"");
+                                        Console.WriteLine($"   Decrypted: Type={dv.Type}, Formula1=\"{dv.Formula1}\", Formula2=\"{dv.Formula2}\"");
+                                        allMatch = false;
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
+
+                if (allMatch)
+                    Console.WriteLine("All data validations are identical between original and decrypted workbooks.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error while comparing validations: " + ex.Message);
+                allMatch = false;
             }
 
             return allMatch;
         }
 
-        // Helper to collect all validations from a worksheet into a list
-        private static List<Validation> BuildValidationList(Worksheet sheet)
+        /// <summary>
+        /// Helper to convert zero‑based row/column indexes to an A1 style address.
+        /// </summary>
+        private static string CellIndexToName(int row, int column)
         {
-            var list = new List<Validation>();
-            foreach (Validation val in sheet.Validations)
-            {
-                list.Add(val);
-            }
-            return list;
+            return CellsHelper.CellIndexToName(row, column);
         }
     }
 }

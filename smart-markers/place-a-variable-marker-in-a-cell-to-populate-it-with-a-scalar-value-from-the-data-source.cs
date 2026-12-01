@@ -1,49 +1,33 @@
-// Title: Insert a scalar smart marker into an Excel cell and populate it from a DataSet using Aspose.Cells for .NET (C#)
-// AI Prompts: Add a smart marker '&=Value' to cell A1, bind a DataSet that has a single column named 'Value' with an integer, run WorkbookDesigner.Process(), and save the workbook as Result.xlsx. | Generate C# code that creates a new Workbook, places a scalar smart marker, sets a DataSet as the data source for WorkbookDesigner, processes the markers, and writes the file to disk.
-// Common Searches: Aspose.Cells C# smart marker scalar value from DataSet example | How to bind a DataSet with one column to a WorkbookDesigner smart marker | Insert variable marker '&=Value' into Excel using Aspose.Cells .NET | Populate Excel cell with integer from DataSet using smart markers in C#
-// Tags: smart-marker scalar insertion Aspose.Cells | WorkbookDesigner bind DataSet C# | populate Excel cell from DataSet Aspose | C# Aspose.Cells variable marker example | process smart markers .NET workbook
+// Title: Insert a scalar smart marker into a worksheet cell and populate it using WorkbookDesigner in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# place scalar smart marker '&=TotalAmount' in cell A1 | How to bind a numeric value to a smart marker using WorkbookDesigner in .NET | Replace variable marker with scalar value when processing smart markers in Aspose.Cells | Save Excel file after smart marker processing with Aspose.Cells for C# | Set data source for a single-value smart marker in Aspose.Cells workbook
+// Tags: scalar smart marker insertion Aspose.Cells | WorkbookDesigner bind scalar value | smart marker processing workflow C# | populate Excel cell via variable marker | export workbook after smart marker replacement
 
-using System;
-using System.Data;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The example creates a new workbook, writes the scalar smart marker '&=TotalAmount' into cell A1, assigns the value 1234.56 to the marker with WorkbookDesigner.SetDataSource, processes the smart markers to replace the marker with the value, and saves the result as Result.xlsx.
+class Program
 {
-    // The example creates a new workbook, puts the smart marker '&=Value' in cell A1, builds a DataSet with a single integer column 'Value' containing 12345, binds the DataSet to a WorkbookDesigner, processes the marker, and saves the result as Result.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
-        {
-            try
-            {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
+        // Create a new workbook
+        var workbook = new Workbook();
 
-                // Insert a smart marker that will be replaced by the scalar value
-                workbook.Worksheets[0].Cells["A1"].PutValue("&=Value");
+        // Access the first worksheet
+        var sheet = workbook.Worksheets[0];
 
-                // Prepare a DataSet with a single column "Value" containing the scalar
-                DataTable table = new DataTable();
-                table.Columns.Add("Value", typeof(int));
-                table.Rows.Add(12345); // scalar value to populate the marker
+        // Place a variable marker in cell A1 to be replaced by a scalar value named "TotalAmount"
+        sheet.Cells["A1"].PutValue("&=TotalAmount");
 
-                DataSet dataSource = new DataSet();
-                dataSource.Tables.Add(table);
+        // Initialize WorkbookDesigner to process smart markers
+        var designer = new WorkbookDesigner(workbook);
 
-                // Bind the data source to the workbook designer and process markers
-                WorkbookDesigner designer = new WorkbookDesigner(workbook);
-                designer.SetDataSource(dataSource);
-                designer.Process();
+        // Set the scalar data source for the marker
+        designer.SetDataSource("TotalAmount", 1234.56);
 
-                // Save the resulting workbook
-                string outputPath = "Result.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
-        }
+        // Process the smart markers and populate the cell
+        designer.Process();
+
+        // Save the workbook to a file
+        workbook.Save("Result.xlsx");
     }
 }

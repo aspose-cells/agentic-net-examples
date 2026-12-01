@@ -1,34 +1,51 @@
-// Title: Set 95% zoom on worksheets with over 500 rows and save the workbook as a PDF using Aspose.Cells for .NET
-// AI Prompts: Loop through each worksheet, check Cells.MaxDataRow, set Worksheet.Zoom to 95 when rows exceed 500, then call Workbook.Save with SaveFormat.Pdf. | Determine the used row count per sheet, apply conditional zoom scaling, and generate a single PDF file from the workbook using C# and Aspose.Cells.
-// Common Searches: Aspose.Cells C# set worksheet zoom based on row count before PDF export | How to apply 95% zoom to Excel sheets with more than 500 rows using Aspose.Cells | Export Excel workbook to PDF after adjusting zoom for large worksheets in .NET | Iterate all worksheets in Aspose.Cells and change zoom conditionally
-// Tags: conditional worksheet zoom Aspose.Cells | apply 95% zoom to large sheets | export workbook as PDF Aspose.Cells | iterate worksheets by used row count | set Worksheet.Zoom C#
+// Title: C# – Apply 95% zoom to worksheets with more than 500 rows and save the workbook as PDF using Aspose.Cells
+// Common Searches: how to set worksheet zoom to 95% for large sheets with Aspose.Cells in C# | export Excel workbook to PDF after adjusting zoom for worksheets that exceed 500 rows in .NET | iterate through all worksheets and change view zoom based on row count using Aspose.Cells | conditional worksheet zoom before PDF conversion with Aspose.Cells for C#
+// Tags: worksheet zoom adjustment Aspose.Cells C# | row‑count based zoom Aspose.Cells | PDF export workbook Aspose.Cells | iterate worksheets modify view Aspose.Cells | large sheet zoom optimization Aspose.Cells
 
-using System;
 using Aspose.Cells;
+using System;
+using System.IO;
 
-// Loads an Excel workbook, loops through each worksheet, checks the number of used rows, sets the worksheet zoom to 95% when more than 500 rows are present, and saves the entire workbook as a single PDF file.
+// The example loads an existing XLSX file, loops through each worksheet, checks the total number of rows, sets the worksheet zoom to 95 % when the row count exceeds 500, and then saves the entire workbook as a PDF, with basic file‑existence validation and exception handling.
 class Program
 {
     static void Main()
     {
-        // Load the workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Iterate through each worksheet in the workbook
-        foreach (Worksheet sheet in workbook.Worksheets)
+        try
         {
-            // Determine the number of rows that contain data
-            // MaxDataRow is zero‑based, so add 1 to get the count
-            int usedRowCount = sheet.Cells.MaxDataRow + 1;
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.pdf";
 
-            // Apply 95% zoom if the worksheet has more than 500 rows
-            if (usedRowCount > 500)
+            // Ensure the input file exists before loading
+            if (!File.Exists(inputPath))
             {
-                sheet.Zoom = 95;
+                Console.WriteLine($"Input file '{inputPath}' not found.");
+                return;
             }
-        }
 
-        // Export the entire workbook to a single PDF file
-        workbook.Save("output.pdf", SaveFormat.Pdf);
+            // Load the workbook from the existing file
+            var workbook = new Workbook(inputPath);
+
+            // Process each worksheet
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                // MaxDataRow is zero‑based; add 1 to get the total row count
+                int rowCount = sheet.Cells.MaxDataRow + 1;
+
+                // Apply 95% zoom if the sheet contains more than 500 rows
+                if (rowCount > 500)
+                {
+                    sheet.Zoom = 95; // Zoom expects an integer percentage
+                }
+            }
+
+            // Export the workbook to PDF
+            workbook.Save(outputPath, SaveFormat.Pdf);
+            Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

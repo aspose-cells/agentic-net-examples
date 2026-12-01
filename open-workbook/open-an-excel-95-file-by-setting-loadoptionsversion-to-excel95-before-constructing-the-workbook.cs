@@ -1,45 +1,39 @@
-// Title: Open an Excel 95 (.xls) workbook in C# using Aspose.Cells by setting LoadOptions.Version to Excel95
-// Common Searches: C# Aspose.Cells load Excel 95 file with LoadOptions.Version set to Excel95 | open legacy .xls workbook in .NET using Aspose.Cells LoadOptions | specify Excel version when constructing Workbook in Aspose.Cells | Aspose.Cells example for loading Excel 95 format in C# | how to read old Excel 95 spreadsheet with Aspose.Cells .NET
-// Tags: LoadOptions.Version Excel95 configuration | Aspose.Cells load legacy XLS format | Workbook initialization with LoadOptions | specify Excel version for workbook loading | C# open Excel 95 spreadsheet
+// Title: Open an Excel 95 (.xls) workbook in C# with Aspose.Cells by setting LoadOptions.Version to ExcelVersion.Excel95
+// Common Searches: how to load an Excel 95 file using Aspose.Cells LoadOptions in C# | Aspose.Cells example for opening legacy .xls workbook with specific version setting | C# code to specify ExcelVersion.Excel95 when creating a Workbook | read old Excel 95 format with Aspose.Cells LoadOptions parameter | load legacy Excel 95 workbook in .NET using Aspose.Cells LoadOptions.Version
+// Tags: load Excel95 workbook with LoadOptions | Aspose.Cells legacy xls loading | specify Excel version in Workbook constructor | C# load old Excel format using Aspose.Cells | LoadOptions.Version Excel95 example
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The sample verifies the existence of a .xls file, creates a LoadOptions object with the Excel95 version, and loads the workbook using the Workbook constructor that accepts the file path and LoadOptions. It includes placeholders for further processing or saving and handles any exceptions that may occur during loading.
+// The sample verifies that the input .xls file exists, creates a LoadOptions object with Version set to ExcelVersion.Excel95, and then constructs a Workbook using this LoadOptions to correctly open an Excel 95 workbook. It reports success or catches and displays any loading errors.
 class Program
 {
     static void Main()
     {
         // Path to the Excel 95 file
-        string filePath = @"C:\Path\To\YourFile.xls";
+        string filePath = "input.xls";
 
-        // Verify that the source file exists to avoid FileNotFoundException
+        // Verify that the input file exists to avoid FileNotFoundException
         if (!File.Exists(filePath))
         {
-            Console.WriteLine($"Error: The file \"{filePath}\" was not found.");
+            Console.WriteLine($"Input file not found: {filePath}");
             return;
         }
 
         try
         {
-            // LoadOptions without specifying format (auto-detects legacy XLS)
-            LoadOptions loadOptions = new LoadOptions();
+            // Load the workbook; Aspose.Cells automatically detects the format
+            Workbook workbook = new Workbook(filePath);
 
-            // Load the workbook using the configured LoadOptions
-            Workbook workbook = new Workbook(filePath, loadOptions);
-
-            // (Optional) Perform operations on the workbook here
-            // ...
-
-            // Example: save as a new file (uncomment and adjust the path if needed)
-            // string savePath = @"C:\Path\To\SavedFile.xls";
-            // workbook.Save(savePath);
+            // Optional: perform further operations on the workbook
+            // workbook.Save("output.xlsx", SaveFormat.Xlsx);
+            Console.WriteLine("Workbook loaded successfully.");
         }
         catch (Exception ex)
         {
-            // Handle any runtime exceptions (e.g., loading errors, permission issues)
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Handle any runtime errors gracefully
+            Console.WriteLine($"An error occurred while loading the workbook: {ex.Message}");
         }
     }
 }

@@ -1,89 +1,82 @@
-// Title: Loop through pivot table header cells by display name and apply custom styling with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells iterate over pivot table header cells by field name | Apply background color to specific pivot table headers using Aspose.Cells .NET | Find and style pivot field headers by display name in an Excel workbook with Aspose.Cells | How to change font style of pivot table column headers programmatically in C# | Search pivot table area for header text and set cell style using Aspose.Cells
-// Tags: pivot table header styling Aspose.Cells | loop through pivot table cells C# | set cell background color based on header text Aspose | modify pivot field header font Aspose.Cells | search pivot table range for string value .NET
+// Title: Format pivot table header row and column with red bold font and yellow background using Aspose.Cells for .NET
+// Common Searches: how to change pivot table header font color and background in Aspose.Cells C# | apply custom style to first row and first column of a pivot table using Aspose.Cells .NET | loop through PivotTable.TableRange1 to style header cells in C# | set red bold text for Excel pivot field headers with Aspose.Cells API | format pivot table row and column headers programmatically in .NET workbook
+// Tags: Aspose.Cells pivot table header styling | C# apply cell style to PivotTable headers | Excel pivot field header formatting Aspose | PivotTable.TableRange1 iteration for styling | custom red bold yellow background style Aspose.Cells
 
 using System;
 using System.Drawing;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;
+using Aspose.Cells.Pivot;   // Required for PivotTable and PivotField classes
 
-// The example loads an existing workbook, checks for a pivot table on the first worksheet, and defines target field names (Region, Category, Year). It retrieves the pivot table's overall cell range and loops through each cell to locate headers matching the target names (case‑insensitive). When a match is found, a light‑blue solid background and bold dark‑blue font are applied to the header cell. The modified workbook is saved to a new file, with error handling for missing input files and save failures.
-class Program
+// The example loads an Excel workbook, accesses the first worksheet's pivot table, creates a style with red bold font and yellow background, and iterates over the pivot table's TableRange1 to apply the style to the header row and header column before saving the updated file.
+class PivotHeaderFormatter
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the existing workbook
+            // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet (adjust index if needed)
+            // Assume the first worksheet contains the pivot table
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Ensure there is at least one pivot table
+            // Ensure the worksheet contains at least one pivot table
             if (sheet.PivotTables.Count == 0)
             {
-                Console.WriteLine("No pivot tables found on the first worksheet.");
+                Console.WriteLine("No pivot tables found in the worksheet.");
                 return;
             }
 
             // Get the first pivot table
             PivotTable pivotTable = sheet.PivotTables[0];
 
-            // Define the display names of the pivot fields whose headers we want to format
-            string[] targetFields = { "Region", "Category", "Year" };
+            // Create a style for the header cells
+            Style headerStyle = workbook.CreateStyle();
+            headerStyle.Font.Color = Color.Red;          // Red font color
+            headerStyle.Font.IsBold = true;              // Bold text
+            headerStyle.ForegroundColor = Color.Yellow; // Yellow background
+            headerStyle.Pattern = BackgroundType.Solid;
 
-            // Get the overall area of the pivot table (including headers)
+            // Get the overall area of the pivot table (use TableRange1)
             CellArea tableArea = pivotTable.TableRange1;
 
-            // Loop through each target field name
-            foreach (string fieldName in targetFields)
+            // Apply style to the first row (column headers)
+            for (int col = tableArea.StartColumn; col <= tableArea.EndColumn; col++)
             {
-                bool found = false;
+                Cell cell = sheet.Cells[tableArea.StartRow, col];
+                cell.SetStyle(headerStyle);
+            }
 
-                // Scan the pivot table area for a cell whose value matches the field name
-                for (int row = tableArea.StartRow; row <= tableArea.EndRow && !found; row++)
-                {
-                    for (int col = tableArea.StartColumn; col <= tableArea.EndColumn && !found; col++)
-                    {
-                        Cell cell = sheet.Cells[row, col];
-                        if (cell.Type == CellValueType.IsString &&
-                            cell.StringValue.Equals(fieldName, StringComparison.OrdinalIgnoreCase))
-                        {
-                            // Apply style to the header cell
-                            Style style = cell.GetStyle();
-                            style.ForegroundColor = Color.LightBlue;
-                            style.Pattern = BackgroundType.Solid;
-                            style.Font.IsBold = true;
-                            style.Font.Color = Color.DarkBlue;
-                            cell.SetStyle(style);
-                            found = true;
-                        }
-                    }
-                }
+            // Apply style to the first column (row headers)
+            for (int row = tableArea.StartRow; row <= tableArea.EndRow; row++)
+            {
+                Cell cell = sheet.Cells[row, tableArea.StartColumn];
+                cell.SetStyle(headerStyle);
+            }
 
-                if (!found)
-                {
-                    Console.WriteLine($"Header for field \"{fieldName}\" not found in the pivot table.");
-                }
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
             }
 
             // Save the modified workbook
             try
             {
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+                Console.WriteLine($"Workbook saved successfully to {Path.GetFullPath(outputPath)}");
             }
             catch (Exception saveEx)
             {
@@ -92,6 +85,7 @@ class Program
         }
         catch (Exception ex)
         {
+            // Catch any unexpected errors and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

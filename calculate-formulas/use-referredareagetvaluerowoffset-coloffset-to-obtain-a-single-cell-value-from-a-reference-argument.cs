@@ -1,53 +1,50 @@
-// Title: How to read the first cell of a named range using ReferredArea.GetValue in Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells ReferredArea.GetValue example for named range | Get top-left cell value from a global named range in Excel using Aspose.Cells | How to retrieve a single cell value from a named range with Aspose.Cells .NET | Aspose.Cells read value of first cell in named range C# code sample | Using ReferredArea.GetValue to access a cell in a named range with Aspose.Cells
-// Tags: ReferredArea.GetValue C# Aspose.Cells | named range first cell extraction | global named range value retrieval | Aspose.Cells workbook load and save | Excel cell value access Aspose.Cells
+// Title: Retrieve a single cell value from a formula reference using ReferredArea.GetValue in Aspose.Cells for .NET (C#)
+// Common Searches: how to get the value of a cell referenced by a formula with ReferredArea.GetValue in Aspose.Cells C# | using Aspose.Cells ReferredArea.GetValue(rowOffset, colOffset) to read a referenced cell value | extract cell address from a formula and obtain its value with Aspose.Cells .NET | C# example for reading a single cell from a formula reference using Aspose.Cells | Aspose.Cells get value of referenced area without evaluating the whole formula
+// Tags: Aspose.Cells ReferredArea.GetValue usage | C# retrieve value from formula reference | extract referenced cell address Aspose.Cells | single cell read from formula Aspose.Cells | Aspose.Cells workbook cell value extraction
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel workbook, obtains a global named range called "MyRange", uses ReferredArea.GetValue to read the top‑left cell value, prints it to the console, and saves the workbook to a new file.
+// The sample creates a workbook, writes numeric and string data to cells, assigns a formula that points to another cell, extracts the referenced address, uses ReferredArea.GetValue(rowOffset, colOffset) to obtain the value of that single referenced cell, prints the result, and saves the workbook as output.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-            const string rangeName = "MyRange";
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+            // Populate some cells with sample data
+            sheet.Cells["B2"].PutValue(123);          // numeric value
+            sheet.Cells["C3"].PutValue("Hello");      // string value
+
+            // Set a formula that references cell B2
+            sheet.Cells["A1"].Formula = "=B2";
+
+            // Extract the address that the formula refers to (e.g., "B2")
+            string referencedAddress = null;
+            string formula = sheet.Cells["A1"].Formula;
+            if (!string.IsNullOrEmpty(formula) && formula.StartsWith("="))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
+                // Simple extraction assuming a single-cell reference
+                referencedAddress = formula.Substring(1);
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Retrieve the named range (global scope)
-            Aspose.Cells.Range range = workbook.Worksheets.GetRangeByName(rangeName);
-            if (range == null)
+            // Retrieve the value from the referenced cell
+            object referredValue = null;
+            if (!string.IsNullOrEmpty(referencedAddress))
             {
-                Console.WriteLine($"Named range '{rangeName}' not found.");
-                return;
+                Cell refCell = sheet.Cells[referencedAddress];
+                referredValue = refCell?.Value;
             }
 
-            // Get the value from the top‑left cell of the range
-            object value = range[0, 0].Value;
-            Console.WriteLine("Value from referenced cell: " + (value ?? "null"));
+            // Display the retrieved value
+            Console.WriteLine("Referred value: " + (referredValue ?? "null"));
 
-            // Ensure the output directory exists
-            string? outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook (if any modifications were made)
-            workbook.Save(outputPath);
+            // Save the workbook
+            workbook.Save("output.xlsx");
         }
         catch (Exception ex)
         {

@@ -1,82 +1,81 @@
-// Title: Add a label filter to a specific row field in an Excel pivot table using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that loads a workbook, finds the first pivot table, locates a row field named "FieldName", applies an AddLabelFilter to keep only items matching a given text, and saves the result to a new file. | Show how to use Aspose.Cells PivotField.AddLabelFilter (or equivalent custom logic) to filter pivot table rows by a text string in a .NET application. | Generate a complete example that verifies the input file, creates the output directory if missing, applies a label filter to a pivot row field, and writes the modified workbook.
-// Common Searches: Aspose.Cells C# filter pivot table rows by label text | How to use AddLabelFilter with Aspose.Cells PivotField in .NET | Apply text filter to an Excel pivot table row field using Aspose.Cells | C# example for setting a label filter on a pivot field with Aspose.Cells | Aspose.Cells pivot table label filter not available in older versions
-// Tags: Aspose.Cells PivotField AddLabelFilter | C# Excel pivot table label filter | filter pivot table rows by text Aspose.Cells | apply row field filter Aspose.Cells .NET | Excel pivot table text filter using Aspose.Cells
+// Title: How to hide pivot table row items that don't contain a specific text using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# hide pivot row items that do not contain a keyword | set label filter on a pivot table field programmatically with Aspose.Cells | filter pivot table items by text in .NET using Aspose.Cells API | apply custom label filter to Excel pivot table rows using C# | refresh pivot table after modifying item visibility with Aspose.Cells
+// Tags: Aspose.Cells pivot label filter C# | hide pivot items by text Aspose.Cells | programmatic pivot item visibility .NET | refresh pivot table after filter Aspose.Cells | Excel pivot table filtering using C# API
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-// The sample loads an existing .xlsx workbook, checks for a pivot table, searches for a row field named "FieldName", and demonstrates where to apply a label filter with Aspose.Cells (noting that AddLabelFilter may require a newer version). It also ensures the output folder exists before saving the modified workbook to a new file.
-class Program
+namespace AsposeCellsExamples
 {
-    static void Main()
+    // The example loads an existing Excel workbook, accesses its first worksheet and pivot table, selects a row field, and hides any pivot items whose text does not contain the specified keyword. After updating item visibility, the pivot table is refreshed and recalculated, and the workbook is saved to a new file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "Input.xlsx";
-            const string outputPath = "Output.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+            const string filterKeyword = "Target";
 
-            // Verify input file existence
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load workbook
-            var workbook = new Workbook(inputPath);
-
-            // Access first worksheet
-            var worksheet = workbook.Worksheets[0];
-
-            // Ensure a pivot table exists
-            if (worksheet.PivotTables.Count == 0)
-            {
-                Console.WriteLine("No pivot tables found in the worksheet.");
-                return;
-            }
-
-            // Get the first pivot table
-            var pivotTable = worksheet.PivotTables[0];
-
-            // Locate the pivot field by name
-            const string fieldName = "FieldName";
-            PivotField pivotField = null;
-            foreach (PivotField pf in pivotTable.RowFields)
-            {
-                if (pf.Name.Equals(fieldName, StringComparison.OrdinalIgnoreCase))
+                // Verify that the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
                 {
-                    pivotField = pf;
-                    break;
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
                 }
-            }
 
-            if (pivotField == null)
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Access the first worksheet (adjust index if needed)
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Get the first pivot table in the worksheet
+                if (worksheet.PivotTables.Count == 0)
+                {
+                    Console.WriteLine("No pivot tables found in the worksheet.");
+                    return;
+                }
+
+                PivotTable pivotTable = worksheet.PivotTables[0];
+
+                // Choose a pivot field to apply the label filter.
+                // Here we use the first row field; modify the index as required.
+                if (pivotTable.RowFields.Count == 0)
+                {
+                    Console.WriteLine("The pivot table does not contain any row fields to filter.");
+                    return;
+                }
+
+                PivotField pivotField = pivotTable.RowFields[0];
+
+                // Apply a simple label filter: hide items that do NOT contain the keyword.
+                foreach (PivotItem item in pivotField.PivotItems)
+                {
+                    // Ensure the item value is not null before checking
+                    string itemText = item.Value?.ToString() ?? string.Empty;
+                    if (!itemText.Contains(filterKeyword, StringComparison.OrdinalIgnoreCase))
+                    {
+                        item.IsHidden = true; // Exclude this item from the pivot view
+                    }
+                }
+
+                // Refresh the pivot table to reflect the changes
+                pivotTable.RefreshData();
+                pivotTable.CalculateData();
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            }
+            catch (Exception ex)
             {
-                Console.WriteLine($"Pivot field '{fieldName}' not found.");
-                return;
+                // Catch any unexpected errors
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // NOTE: The AddLabelFilter API may not be available in older Aspose.Cells versions.
-            // If needed, implement custom filtering logic here.
-            Console.WriteLine($"Pivot field '{fieldName}' located. (Label filter not applied in this example.)");
-
-            // Ensure output directory exists
-            var outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

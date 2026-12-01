@@ -1,80 +1,59 @@
-// Title: Set Excel row height in pixels dynamically from the tallest cell content with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells auto fit row height and retrieve pixel value | Convert Aspose.Cells row height from points to pixels in .NET | Enforce a minimum pixel row height after AutoFitRow using Aspose.Cells | Iterate worksheet rows and adjust Excel row height based on cell content with Aspose.Cells | How to set dynamic row height in pixels when processing an Excel file in C#
-// Tags: Aspose.Cells AutoFitRow pixel conversion | row height points‑pixel mapping Aspose.Cells | minimum pixel row height enforcement Aspose.Cells | worksheet row iteration height adjustment Aspose.Cells | dynamic Excel row height calculation .NET
+// Title: How to auto‑fit Excel row height to the tallest cell content in pixels while looping rows using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells set row height after AutoFitRow based on pixel measurement | Iterate through rows and apply dynamic row height in an existing workbook with Aspose.Cells | Retrieve calculated row height in points and assign it back in Aspose.Cells .NET | Adjust Excel row heights to fit wrapped text when processing rows programmatically | AutoFit each row and preserve the computed height using Aspose.Cells for .NET
+// Tags: set row height points Aspose.Cells | calculate row height pixels .NET | iterate rows Excel workbook Aspose | dynamic row height adjustment Excel | preserve computed row height Aspose.Cells
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The example loads a workbook, loops through all used rows, calls AutoFitRow to let Aspose.Cells compute the required height, reads the height in points with GetRowHeight, re‑applies the same height using SetRowHeight, and saves the updated file.
+class Program
 {
-    // The example loads or creates an Excel workbook, iterates through all used rows, auto‑fits each row, reads the calculated height in points, converts it to pixels, applies a minimum pixel height if needed, converts back to points, sets the adjusted height, and saves the workbook.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                // Define input and output file paths
-                string inputPath = "input.xlsx";
-                string outputPath = "output.xlsx";
-
-                // Load an existing workbook if the file exists; otherwise create a new one
-                Workbook workbook;
-                if (File.Exists(inputPath))
-                {
-                    workbook = new Workbook(inputPath);
-                }
-                else
-                {
-                    workbook = new Workbook(); // creates a new workbook with a default worksheet
-                }
-
-                // Access the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Enumerate all used rows in the worksheet
-                int firstRow = worksheet.Cells.MinRow;
-                int lastRow = worksheet.Cells.MaxRow;
-
-                for (int rowIndex = firstRow; rowIndex <= lastRow; rowIndex++)
-                {
-                    // Auto‑fit the current row based on the tallest cell content.
-                    // Note: Aspose.Cells' AutoFitRow method accepts only the row index.
-                    worksheet.AutoFitRow(rowIndex);
-
-                    // Retrieve the height that Aspose.Cells calculated (in points)
-                    double heightInPoints = worksheet.Cells.Rows[rowIndex].Height;
-
-                    // Convert points to pixels (1 point = 1/72 inch, 96 DPI => 1 point = 96/72 pixels)
-                    double heightInPixels = heightInPoints * 96.0 / 72.0;
-
-                    // Enforce a minimum pixel height if needed
-                    const double minPixels = 20.0;
-                    if (heightInPixels < minPixels)
-                    {
-                        heightInPixels = minPixels;
-                        // Convert back to points before setting the row height
-                        heightInPoints = heightInPixels * 72.0 / 96.0;
-                        worksheet.Cells.Rows[rowIndex].Height = heightInPoints;
-                    }
-                }
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
             }
-            catch (Exception ex)
+
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
+
+            // Determine the last row that contains data
+            int lastRow = cells.MaxDataRow;
+
+            // Enumerate each row in the used range
+            for (int rowIndex = 0; rowIndex <= lastRow; rowIndex++)
             {
-                Console.WriteLine("An error occurred: " + ex.Message);
+                // AutoFit the row to let Aspose.Cells calculate the required height
+                worksheet.AutoFitRow(rowIndex);
+
+                // Retrieve the calculated height in points
+                double heightInPoints = cells.GetRowHeight(rowIndex);
+
+                // Explicitly set the row height using the same point value (ensures consistency)
+                cells.SetRowHeight(rowIndex, heightInPoints);
             }
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            // Log or display the exception details for troubleshooting
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

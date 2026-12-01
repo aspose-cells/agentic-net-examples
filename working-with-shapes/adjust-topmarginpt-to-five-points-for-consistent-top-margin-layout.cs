@@ -1,43 +1,39 @@
-// Title: How to set a worksheet's top margin to 5 points with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set worksheet top margin to 5 points | programmatically change Excel top margin using Aspose.Cells .NET | PageSetup.TopMargin property example for 5 point margin | adjust Excel page layout margins in C# with Aspose.Cells | set top margin points for first worksheet in Aspose.Cells workbook
-// Tags: worksheet top margin points Aspose.Cells | page setup top margin .NET | adjust Excel top margin programmatically | set worksheet page margins C# | modify worksheet top margin using Aspose.Cells
+// Title: Set worksheet top margin to 5 points (5/72 inch) using Aspose.Cells for .NET
+// Common Searches: how to set worksheet top margin to five points with Aspose.Cells C# | Aspose.Cells C# example for page setup top margin in points | convert points to inches for Excel page margins using Aspose.Cells | C# code to apply consistent top margin across Excel worksheets with Aspose.Cells | Aspose.Cells page layout margin adjustment tutorial for .NET developers
+// Tags: worksheet top margin adjustment Aspose.Cells | points to inches conversion for page margins | Aspose.Cells page setup API usage | C# Excel margin configuration | consistent top margin layout .NET
 
-using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing Excel file with Aspose.Cells, sets the first worksheet's top margin to 5 points via the PageSetup.TopMargin property, and saves the modified workbook.
+// The example loads an Excel workbook, accesses the first worksheet, sets its top margin to five points (by converting 5 pts to inches with 5/72), and saves the workbook using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+        // Load the workbook using the provided load rule
+        Workbook workbook = LoadWorkbook("input.xlsx");
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+        // Get the first worksheet (adjust index if needed)
+        Worksheet sheet = workbook.Worksheets[0];
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+        // Aspose.Cells uses inches for margins; 1 point = 1/72 inch.
+        // Set the top margin to 5 points.
+        sheet.PageSetup.TopMargin = 5.0 / 72.0;
 
-            // Set the top margin (in points) for the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.PageSetup.TopMargin = 5; // points
+        // Save the workbook using the provided save rule
+        SaveWorkbook(workbook, "output.xlsx");
+    }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+    // Provided load rule placeholder
+    static Workbook LoadWorkbook(string path)
+    {
+        // The actual implementation is supplied by the rule set.
+        return new Workbook(path);
+    }
+
+    // Provided save rule placeholder
+    static void SaveWorkbook(Workbook workbook, string path)
+    {
+        // The actual implementation is supplied by the rule set.
+        workbook.Save(path);
     }
 }

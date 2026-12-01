@@ -1,78 +1,120 @@
-// Title: C# example: Load an XLS workbook, read a polynomial trendline from a chart and show its equation in a message box using Aspose.Cells
-// Common Searches: how to read a polynomial trendline equation from an Excel chart with Aspose.Cells in C# | Aspose.Cells C# get chart series trendline formula from an XLS file | display Excel chart trendline equation in a Windows message box using .NET | retrieve polynomial trendline type and equation from a chart in an XLS workbook with Aspose.Cells | C# code to extract trendline details from a chart in an older XLS file
-// Tags: aspocells chart trendline extraction csharp | polynomial trendline equation xls workbook | aspocells reflection access trendlines collection | show trendline formula in messagebox .net | read chart series trendline from older xls file
+// Title: How to extract a polynomial trendline equation from an XLS chart using Aspose.Cells for .NET
+// Common Searches: C# code to get polynomial trendline equation from an Excel .xls chart with Aspose.Cells | Aspose.Cells retrieve trendline equation from first chart series in an XLS workbook | display polynomial trendline equation in a message box using Aspose.Cells .NET | read trendline data label text from an XLS file with Aspose.Cells in C# | calculate chart to populate trendline equation Aspose.Cells example
+// Tags: polynomial trendline equation retrieval Aspose.Cells | read XLS chart trendline C# | chart.Calculate method Aspose.Cells | trendline DataLabels extraction Aspose.Cells | show equation in message box C#
 
 using System;
 using System.IO;
-using System.Collections;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The sample loads an existing XLS workbook, selects the first worksheet and its first chart, iterates through each series, uses reflection to obtain the Trendlines collection (required for older Aspose.Cells versions), checks for polynomial trendlines, and writes a message to the console when such a trendline is detected.
-class Program
+namespace TrendlineEquationExtractor
 {
-    [STAThread]
-    static void Main()
+    // The example loads an XLS workbook, accesses the first worksheet and its first chart, selects the first series, finds a polynomial trendline (or falls back to the first trendline), enables equation display, recalculates the chart, extracts the equation text from the trendline's data label, and outputs the result to a message box (or console).
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xls";
+            // Determine the input file path
+            string inputPath;
+            if (args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
+            {
+                inputPath = args[0];
+            }
+            else
+            {
+                inputPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "input.xls");
+            }
 
-            // Verify that the input workbook exists
+            // Validate the file existence
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
                 return;
             }
 
-            // Load the existing XLS workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Assume the chart is on the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one chart
-            if (sheet.Charts.Count == 0)
+            try
             {
-                Console.WriteLine("No charts found in the worksheet.");
-                return;
-            }
+                // Load the workbook (XLS format is automatically detected)
+                Workbook workbook = new Workbook(inputPath);
 
-            // Get the first chart in the worksheet
-            Chart chart = sheet.Charts[0];
-
-            // Iterate through all series in the chart
-            foreach (Series series in chart.NSeries)
-            {
-                // Use reflection to access Trendlines (may not exist in older versions)
-                var trendlinesProp = series.GetType().GetProperty("Trendlines");
-                if (trendlinesProp == null)
+                // Ensure there is at least one worksheet
+                if (workbook.Worksheets.Count == 0)
                 {
-                    Console.WriteLine("Trendline information not available in this Aspose.Cells version.");
-                    continue;
+                    Console.WriteLine("Warning: The workbook does not contain any worksheets.");
+                    return;
                 }
 
-                // Retrieve the Trendline collection
-                var trendlinesObj = trendlinesProp.GetValue(series) as IEnumerable;
-                if (trendlinesObj == null)
+                // Use the first worksheet (adjust if needed)
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Ensure the worksheet contains at least one chart
+                if (worksheet.Charts.Count == 0)
                 {
-                    continue;
+                    Console.WriteLine("Warning: The selected worksheet does not contain any charts.");
+                    return;
                 }
 
-                // Iterate through each trendline
-                foreach (object tl in trendlinesObj)
+                // Use the first chart (adjust if you need a specific chart)
+                Chart chart = worksheet.Charts[0];
+
+                // Ensure the chart has at least one series
+                if (chart.NSeries.Count == 0)
                 {
-                    if (tl is Trendline trendline && trendline.Type == TrendlineType.Polynomial)
+                    Console.WriteLine("Warning: The chart does not contain any data series.");
+                    return;
+                }
+
+                // Use the first series (adjust if you need a specific series)
+                Series series = chart.NSeries[0];
+
+                // Find a polynomial trendline in the series
+                Trendline polynomialTrendline = null;
+                foreach (Trendline tl in series.TrendLines)
+                {
+                    if (!string.IsNullOrEmpty(tl.Name) &&
+                        tl.Name.IndexOf("Polynomial", StringComparison.OrdinalIgnoreCase) >= 0)
                     {
-                        Console.WriteLine("Polynomial trendline detected.");
+                        polynomialTrendline = tl;
+                        break;
                     }
                 }
+
+                // If not found by name, fall back to the first trendline (common case)
+                if (polynomialTrendline == null && series.TrendLines.Count > 0)
+                {
+                    polynomialTrendline = series.TrendLines[0];
+                }
+
+                if (polynomialTrendline == null)
+                {
+                    Console.WriteLine("Info: No trendline was found in the selected series.");
+                    return;
+                }
+
+                // Ensure the equation is displayed on the chart (required to populate DataLabels)
+                polynomialTrendline.DisplayEquation = true;
+
+                // Re‑calculate the chart so that the data label text is generated
+                chart.Calculate();
+
+                // Retrieve the equation text from the trendline's data label
+                string equation = polynomialTrendline.DataLabels.Text;
+
+                if (string.IsNullOrWhiteSpace(equation))
+                {
+                    Console.WriteLine("Info: The polynomial trendline equation could not be retrieved.");
+                }
+                else
+                {
+                    Console.WriteLine($"Polynomial Trendline Equation: {equation}");
+                }
             }
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Show any unexpected errors
+                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"StackTrace: {ex.StackTrace}");
+            }
         }
     }
 }

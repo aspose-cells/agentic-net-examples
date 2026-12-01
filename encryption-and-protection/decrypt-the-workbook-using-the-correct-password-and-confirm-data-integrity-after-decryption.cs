@@ -1,57 +1,53 @@
-// Title: Decrypt a password‑protected XLSX workbook and validate its contents using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells load encrypted XLSX with password and read cell A1 | how to remove password protection from an Excel file using Aspose.Cells .NET | verify workbook data after decryption with Aspose.Cells in C# | calculate checksum of numeric cells after opening a protected Excel workbook | save decrypted workbook without password using Aspose.Cells
-// Tags: password protected workbook loading Aspose.Cells | excel decryption C# Aspose.Cells | post‑decryption cell verification Aspose.Cells | numeric cell checksum calculation Aspose.Cells | saving workbook without password Aspose.Cells
+// Title: Decrypt a password‑protected Excel workbook and verify cell data using Aspose.Cells for .NET
+// Common Searches: C# how to open a password protected .xlsx file with Aspose.Cells LoadOptions | verify data integrity after decrypting an Excel workbook using Aspose.Cells | remove password from an encrypted workbook programmatically with Aspose.Cells C# | read specific cell value from a decrypted workbook using Aspose.Cells | handle FileNotFoundException when loading an encrypted Excel file with Aspose.Cells
+// Tags: Aspose.Cells LoadOptions password decryption | C# open encrypted xlsx Aspose.Cells | Aspose.Cells read cell after decryption | Aspose.Cells save workbook without password | Aspose.Cells encrypted workbook exception handling
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example demonstrates how to open an encrypted XLSX file with a password using Aspose.Cells LoadOptions, read a known cell to confirm successful decryption, optionally compute a checksum of all numeric cells in the first worksheet, and then save the workbook as an unprotected file.
+// The example checks for the presence of an encrypted.xlsx file, loads it with the correct password via LoadOptions, reads cell A1 to confirm data integrity, and then saves the workbook as decrypted.xlsx without a password, while handling possible runtime exceptions.
 class Program
 {
     static void Main()
     {
-        // Paths and password
-        string encryptedPath = "encrypted.xlsx";
-        string decryptedPath = "decrypted.xlsx";
-        string password = "myPassword";
-
-        // Verify the encrypted file exists
-        if (!File.Exists(encryptedPath))
-        {
-            Console.WriteLine($"Error: File \"{encryptedPath}\" not found.");
-            return;
-        }
-
         try
         {
-            // Load the encrypted workbook using the password
+            // Path to the encrypted workbook
+            string encryptedFilePath = "encrypted.xlsx";
+
+            // Verify the file exists to avoid FileNotFoundException
+            if (!File.Exists(encryptedFilePath))
+            {
+                Console.WriteLine($"File not found: {encryptedFilePath}");
+                return;
+            }
+
+            // Correct password for decryption
+            string password = "myPassword";
+
+            // LoadOptions with the password to open the encrypted workbook
             LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
             {
                 Password = password
             };
-            Workbook workbook = new Workbook(encryptedPath, loadOptions);
 
-            // Confirm data integrity: read a known cell value
+            // Load the workbook using the password
+            Workbook workbook = new Workbook(encryptedFilePath, loadOptions);
+
+            // Confirm data integrity by reading a known cell value (e.g., A1)
             Worksheet sheet = workbook.Worksheets[0];
             string cellValue = sheet.Cells["A1"].StringValue;
-            Console.WriteLine($"Cell A1 value after decryption: {cellValue}");
+            Console.WriteLine("Decrypted cell A1 value: " + cellValue);
 
-            // Optional: compute a simple checksum of all numeric cells
-            double checksum = 0;
-            foreach (Cell cell in sheet.Cells)
-            {
-                if (cell.Type == CellValueType.IsNumeric)
-                    checksum += cell.DoubleValue;
-            }
-            Console.WriteLine($"Checksum of numeric values: {checksum}");
-
-            // Save the workbook without a password to verify it is decrypted
-            workbook.Save(decryptedPath, SaveFormat.Xlsx);
-            Console.WriteLine("Workbook saved decrypted successfully.");
+            // Save the workbook without a password to verify successful decryption
+            string decryptedFilePath = "decrypted.xlsx";
+            workbook.Save(decryptedFilePath, SaveFormat.Xlsx);
+            Console.WriteLine($"Decrypted workbook saved to: {decryptedFilePath}");
         }
         catch (Exception ex)
         {
+            // Handle any runtime errors gracefully
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

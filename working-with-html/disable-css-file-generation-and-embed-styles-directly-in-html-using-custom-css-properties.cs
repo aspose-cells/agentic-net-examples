@@ -1,46 +1,42 @@
-// Title: Generate a single self‑contained HTML file from an Excel workbook with embedded styles using Aspose.Cells for .NET
-// AI Prompts: Create C# code that loads an .xlsx workbook with Aspose.Cells, configures HtmlSaveOptions to suppress external CSS creation, and saves the result as one HTML file with all styles inline. | Show how to set Aspose.Cells to encode images as Base64 and keep every stylesheet inside the generated HTML when exporting Excel to HTML.
-// Common Searches: aspnet convert excel to html without separate css file | aspose.cells htmlsaveoptions disable css generation c# | how to embed workbook styles in html output using aspose.cells | single html export from excel with base64 images asp.net | c# save workbook as single html page aspose.cells
-// Tags: Aspose.Cells HtmlSaveOptions suppress external stylesheet | embed CSS in HTML output Aspose.Cells | export Excel to single HTML file .NET | inline image encoding Aspose.Cells | self‑contained HTML export from workbook
+// Title: Generate HTML from an Excel workbook with inline CSS using Aspose.Cells for .NET (disable external stylesheet)
+// Common Searches: how to stop Aspose.Cells from creating a separate CSS file when saving to HTML in C# | Aspose.Cells export Excel to HTML with styles embedded in the markup | C# convert .xlsx to HTML with inline CSS using Aspose.Cells HtmlSaveOptions | disable external stylesheet generation in Aspose.Cells HTML export
+// Tags: Aspose.Cells HtmlSaveOptions embed inline styles | C# export Excel to HTML without external CSS file | disable CSS file generation Aspose.Cells | inline CSS properties in Aspose.Cells HTML output | Excel to HTML conversion with embedded styling C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example checks for the source Excel file, loads it into an Aspose.Cells Workbook, configures HtmlSaveOptions to embed styles directly and encode images as Base64, then saves the workbook as a single HTML document while handling any runtime errors.
+// The example loads an Excel workbook, configures HtmlSaveOptions to embed style information directly in the generated HTML, and saves the file without producing a separate CSS stylesheet.
 class Program
 {
     static void Main()
     {
+        // Define input and output file paths
+        string inputPath = @"C:\Path\To\YourWorkbook.xlsx";
+        string outputPath = @"C:\Path\To\Output.html";
+
+        // Verify that the input workbook exists
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Input file not found: {inputPath}");
+            return;
+        }
+
         try
         {
-            const string inputPath = "Input.xlsx";
-            const string outputPath = "Output.html";
-
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Configure HTML save options
-            HtmlSaveOptions saveOptions = new HtmlSaveOptions
-            {
-                // Export images as Base64 strings to keep everything in a single HTML file
-                ExportImagesAsBase64 = true
-                // Styles are embedded by default; no separate CSS file is generated
-            };
+            // Configure HTML save options (default behavior embeds styles)
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
 
-            // Save the workbook as a single HTML file
-            workbook.Save(outputPath, saveOptions);
-            Console.WriteLine($"Workbook successfully saved to {outputPath}");
+            // Save the workbook as HTML
+            workbook.Save(outputPath, htmlOptions);
+            Console.WriteLine($"Workbook successfully saved to HTML: {outputPath}");
         }
         catch (Exception ex)
         {
+            // Handle any errors that occur during loading or saving
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

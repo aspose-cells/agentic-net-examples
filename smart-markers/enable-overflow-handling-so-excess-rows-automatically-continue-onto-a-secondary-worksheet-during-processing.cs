@@ -1,56 +1,76 @@
-// Title: How to automatically overflow rows to additional worksheets in Aspose.Cells for .NET when exceeding Excel's 1,048,576 row limit
-// AI Prompts: Write C# code using Aspose.Cells that iterates over an IEnumerable and creates a new worksheet each time the row index reaches 1,048,576, preserving previously written data. | Adjust the existing loop to reset the row counter and add a worksheet with an incremented name when the maximum rows per sheet are exceeded. | Create a reusable method SaveToExcelWithOverflow(IEnumerable<string> data, string filePath) that handles row overflow by automatically adding secondary worksheets.
-// Common Searches: Aspose.Cells .NET how to split export into multiple sheets after reaching Excel row limit | C# write large collection to Excel and automatically create new worksheets when rows exceed 1,048,576 | handling Excel row overflow with Aspose.Cells without manual sheet management | auto paginate data across worksheets using Aspose.Cells for large datasets
-// Tags: Aspose.Cells automatic worksheet overflow | Excel row limit handling with Aspose.Cells | dynamic sheet creation based on row count C# | large dataset export to multiple worksheets Aspose | overflow rows to new sheet Aspose.Cells
+// Title: C# Aspose.Cells example: automatically split a large DataTable across multiple worksheets when row limit is exceeded
+// Common Searches: how to split a DataTable into multiple Excel worksheets using Aspose.Cells C# when rows exceed 1000 | Aspose.Cells C# create new worksheet automatically after reaching max rows per sheet | export large DataTable to Excel with automatic sheet overflow handling in .NET | C# write Excel file with header repeated on each new sheet using Aspose.Cells | Aspose.Cells example for dynamic worksheet creation based on row count limit
+// Tags: Aspose.Cells automatic worksheet overflow | C# split DataTable across multiple Excel sheets | max rows per worksheet handling Aspose.Cells | header replication on new sheets Aspose.Cells | dynamic sheet naming Aspose.Cells C# | export large dataset to Excel with sheet split
 
 // Create a new workbook
 Aspose.Cells.Workbook workbook = new Aspose.Cells.Workbook();
 
-// Get the first worksheet (primary sheet)
-Aspose.Cells.Worksheet primarySheet = workbook.Worksheets[0];
-primarySheet.Name = "DataSheet1";
-
-// Excel 2007+ maximum rows per worksheet
-const int MaxRowsPerSheet = 1048576;
+// Define the maximum number of rows per worksheet (excluding the header row)
+int maxRowsPerSheet = 1000;
 
 // Sample data source (replace with actual data source)
-System.Collections.Generic.List<string> data = GetSampleData(); // Assume this method returns a list of strings
+System.Data.DataTable dataTable = GetDataTable(); // Assume this method returns the data to be written
 
-int currentRow = 0;               // Row index within the current sheet
-int sheetIndex = 1;               // Counter for secondary sheets
-Aspose.Cells.Worksheet currentSheet = primarySheet;
+// Keep track of the current worksheet and the row index within that sheet
+Aspose.Cells.Worksheet currentSheet = workbook.Worksheets[0];
+int currentRow = 0;
 
-// Iterate through the data and write each item to a new row
-foreach (string item in data)
+// Write header row once per worksheet
+void WriteHeader(Aspose.Cells.Worksheet sheet)
 {
-    // If the current row exceeds the maximum allowed rows, create a new worksheet
-    if (currentRow >= MaxRowsPerSheet)
+    // Example: write column names from the DataTable
+    for (int col = 0; col < dataTable.Columns.Count; col++)
     {
-        // Add a new worksheet and set it as the current sheet
-        currentSheet = workbook.Worksheets.Add($"DataSheet{sheetIndex + 1}");
-        sheetIndex++;
-        currentRow = 0; // Reset row counter for the new sheet
+        sheet.Cells[0, col].PutValue(dataTable.Columns[col].ColumnName);
+    }
+}
+
+// Initialize the first sheet with a header
+WriteHeader(currentSheet);
+currentRow = 1; // Start writing data after the header
+
+// Iterate through the data rows
+foreach (System.Data.DataRow dr in dataTable.Rows)
+{
+    // If the current sheet has reached its row limit, create a new sheet and reset the row counter
+    if (currentRow >= maxRowsPerSheet)
+    {
+        // Create a new worksheet with a unique name
+        string newSheetName = $"Sheet{workbook.Worksheets.Count + 1}";
+        currentSheet = workbook.Worksheets.Add(newSheetName);
+
+        // Write header on the new sheet
+        WriteHeader(currentSheet);
+        currentRow = 1; // Reset to the first data row after the header
     }
 
-    // Write the data to column A of the current row
-    currentSheet.Cells[currentRow, 0].PutValue(item);
+    // Write the data row to the current worksheet
+    for (int col = 0; col < dataTable.Columns.Count; col++)
+    {
+        currentSheet.Cells[currentRow, col].PutValue(dr[col]);
+    }
 
-    // Move to the next row
     currentRow++;
 }
 
-// Save the workbook (using the provided save rule)
-workbook.Save("OverflowHandledWorkbook.xlsx");
+// Save the workbook to a file
+workbook.Save("ProcessedData.xlsx");
 
 // ---------------------------------------------------------------------------
-// Helper method to simulate data retrieval (replace with real implementation)
-System.Collections.Generic.List<string> GetSampleData()
+// Helper method to obtain the source DataTable (replace with actual implementation)
+System.Data.DataTable GetDataTable()
 {
-    var list = new System.Collections.Generic.List<string>();
-    // Generate more rows than a single sheet can hold to demonstrate overflow
-    for (int i = 0; i < MaxRowsPerSheet + 5000; i++)
+    // Placeholder implementation: create a dummy table with sample data
+    var dt = new System.Data.DataTable();
+    dt.Columns.Add("ID", typeof(int));
+    dt.Columns.Add("Name", typeof(string));
+    dt.Columns.Add("Value", typeof(double));
+
+    // Populate with sample rows (e.g., 2500 rows to trigger overflow)
+    for (int i = 1; i <= 2500; i++)
     {
-        list.Add($"Row {i + 1}");
+        dt.Rows.Add(i, $"Item {i}", i * 1.1);
     }
-    return list;
+
+    return dt;
 }

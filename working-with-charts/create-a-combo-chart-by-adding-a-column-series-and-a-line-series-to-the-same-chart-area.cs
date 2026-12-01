@@ -1,74 +1,75 @@
-// Title: How to create a combo chart with column and line series in an Excel workbook using Aspose.Cells for .NET
-// AI Prompts: Write C# code that uses Aspose.Cells to add a column series and a line series to the same chart area in a worksheet. | Demonstrate setting the first series type to Column and the second series type to Line in an Aspose.Cells combo chart. | Show how to save the workbook containing the combo chart to a specific file path and create the output folder if it does not exist.
-// Common Searches: Aspose.Cells C# create combo chart with column and line series | add mixed column and line series to one chart using Aspose.Cells .NET | programmatically generate combo chart in Excel with Aspose.Cells example | set individual series chart type in Aspose.Cells chart C# | save workbook with combo chart Aspose.Cells .NET
-// Tags: Aspose.Cells create combo chart | combo chart column series Aspose.Cells | combo chart line series Aspose.Cells | set series type Aspose.Cells chart | save workbook Aspose.Cells Excel
+// Title: Create a combo chart with column and line series in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# create combo chart with column and line series | how to add a line series to an existing column chart in Aspose.Cells | C# generate Excel chart with mixed column and line series using Aspose.Cells | set series type to line programmatically with Aspose.Cells | create combo chart from separate data ranges for sales and profit in Aspose.Cells
+// Tags: Aspose.Cells create combo chart | add column series Aspose.Cells | convert series to line Aspose.Cells | Excel chart mixed column line C# | set NSeries CategoryData Aspose.Cells
 
-using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using System;
+using System.IO;
 
-// C# example that creates a new workbook, populates sample data, adds a combo chart with a column series and a line series, and saves the file as ComboChart.xlsx using Aspose.Cells for .NET.
-class ComboChartExample
+// The example builds a new workbook, fills month labels and two data series (sales and profit), adds a column chart, inserts a column series for sales and a line series for profit, changes the second series type to Line to form a combo chart, assigns the category axis data, and saves the file as ComboChart.xlsx.
+class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook.
+            // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Access the first worksheet.
+            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate sample data.
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Column Series");
-            sheet.Cells["C1"].PutValue("Line Series");
-
+            // Populate categories
             sheet.Cells["A2"].PutValue("Jan");
             sheet.Cells["A3"].PutValue("Feb");
             sheet.Cells["A4"].PutValue("Mar");
             sheet.Cells["A5"].PutValue("Apr");
 
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["B4"].PutValue(30);
-            sheet.Cells["B5"].PutValue(40);
+            // Populate data for the column series
+            sheet.Cells["B2"].PutValue(120);
+            sheet.Cells["B3"].PutValue(150);
+            sheet.Cells["B4"].PutValue(180);
+            sheet.Cells["B5"].PutValue(200);
 
-            sheet.Cells["C2"].PutValue(15);
-            sheet.Cells["C3"].PutValue(25);
-            sheet.Cells["C4"].PutValue(35);
-            sheet.Cells["C5"].PutValue(45);
+            // Populate data for the line series
+            sheet.Cells["C2"].PutValue(30);
+            sheet.Cells["C3"].PutValue(45);
+            sheet.Cells["C4"].PutValue(60);
+            sheet.Cells["C5"].PutValue(80);
 
-            // Add a combo chart.
+            // Add a chart (initially a column chart) to the worksheet
             int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
             Chart chart = sheet.Charts[chartIndex];
+
+            // Set chart title
             chart.Title.Text = "Combo Chart Example";
 
-            // First series (Column).
-            int seriesIndex1 = chart.NSeries.Add("B2:B5", true);
-            chart.NSeries[seriesIndex1].Type = ChartType.Column;
-            chart.NSeries[seriesIndex1].Name = "Column Series";
+            // Add the column series (first series)
+            int columnSeriesIdx = chart.NSeries.Add("B2:B5", true);
+            chart.NSeries[columnSeriesIdx].Name = "Sales";
 
-            // Second series (Line).
-            int seriesIndex2 = chart.NSeries.Add("C2:C5", true);
-            chart.NSeries[seriesIndex2].Type = ChartType.Line;
-            chart.NSeries[seriesIndex2].Name = "Line Series";
+            // Add the line series (second series)
+            int lineSeriesIdx = chart.NSeries.Add("C2:C5", true);
+            chart.NSeries[lineSeriesIdx].Name = "Profit";
 
-            // Note: CategoryData property is not required for basic charts; categories will be taken from the first column.
+            // Change the second series type to Line to create a combo chart
+            chart.NSeries[lineSeriesIdx].Type = ChartType.Line;
 
-            // Determine output file path.
+            // Set the category (X‑axis) data
+            chart.NSeries.CategoryData = "A2:A5";
+
+            // Define output file path
             string outputPath = "ComboChart.xlsx";
 
-            // Ensure the directory exists if a directory part is present.
+            // Ensure the directory exists before saving
             string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            if (!Directory.Exists(outputDir))
             {
                 Directory.CreateDirectory(outputDir);
             }
 
-            // Save the workbook.
+            // Save the workbook
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }

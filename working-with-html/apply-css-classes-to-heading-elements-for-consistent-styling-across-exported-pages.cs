@@ -1,55 +1,56 @@
-// Title: Export an Excel workbook to HTML with a bold gray header row rendered as <th> elements using Aspose.Cells for .NET
-// AI Prompts: Write C# code that creates a workbook, formats the first row with bold font and a light‑gray background, enables ExportRowColumnHeadings in HtmlSaveOptions, and saves the workbook as an HTML file. | Show how to assign a custom CSS class to the generated <th> elements when exporting an Excel sheet to HTML with Aspose.Cells in .NET.
-// Common Searches: Aspose.Cells C# export Excel to HTML with header row as <th> tags | how to use ExportRowColumnHeadings in HtmlSaveOptions for .NET | apply bold and gray style to Excel header row before HTML conversion using Aspose.Cells | set custom CSS class for table header cells in Aspose.Cells HTML output | C# example of saving a workbook as HTML with styled heading cells
-// Tags: Aspose.Cells HTML export header row styling | C# ExportRowColumnHeadings property usage | custom CSS class for HTML table headers Aspose.Cells | Excel heading row styling for HTML export | generate HTML with <th> elements from Excel workbook
+// Title: Apply a named CSS class to heading cells and export the worksheet as HTML using Aspose.Cells for .NET
+// Common Searches: how to generate a CSS class from a style name when saving Excel to HTML with Aspose.Cells C# | Aspose.Cells export worksheet to HTML with custom heading style applied to cells | C# code to assign a CSS class to specific cells for HTML output using Aspose.Cells | save Excel workbook as HTML with embedded CSS for headings using Aspose.Cells .NET | set style name to create CSS class for heading rows in Aspose.Cells HTML export
+// Tags: named CSS class generation Aspose.Cells | heading cell style application C# | Aspose.Cells HTML save options embedded CSS | style name to CSS class mapping Aspose.Cells | export workbook with custom heading formatting HTML
 
 using System;
 using System.Drawing;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The example creates a new workbook, writes header values to the first row, applies a bold font and light‑gray background style, enables ExportRowColumnHeadings so the headers are emitted as <th> elements, optionally assigns a CSS class to those headers, and saves the workbook as an HTML file.
+// The example creates a workbook, defines a bold blue 14‑point style named "headingStyle", applies it to cells A1 and A2, and saves the active worksheet as an HTML file using HtmlSaveOptions, where the style name is emitted as a CSS class for consistent heading styling.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and get the first worksheet
+            // Create a new workbook
             Workbook workbook = new Workbook();
+
+            // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate heading cells (first row)
-            sheet.Cells["A1"].PutValue("Product");
-            sheet.Cells["B1"].PutValue("Price");
-            sheet.Cells["C1"].PutValue("Quantity");
+            // Add heading texts to cells
+            sheet.Cells["A1"].PutValue("Sales Report");
+            sheet.Cells["A2"].PutValue("Quarterly Summary");
 
-            // Define a style for the heading row
+            // Create a style that will be exported as a CSS class (if supported)
             Style headingStyle = workbook.CreateStyle();
             headingStyle.Font.IsBold = true;
-            headingStyle.ForegroundColor = Color.LightGray;
-            headingStyle.Pattern = BackgroundType.Solid;
+            headingStyle.Font.Size = 14;
+            headingStyle.Font.Color = Color.Blue;
+            // Assign a name – this becomes the CSS class name in the generated CSS (when supported)
+            headingStyle.Name = "headingStyle";
 
-            // Apply the style to the heading range
-            Aspose.Cells.Range headingRange = sheet.Cells.CreateRange("A1:C1");
-            headingRange.ApplyStyle(headingStyle, new StyleFlag() { All = true });
+            // Apply the style to the heading cells
+            sheet.Cells["A1"].SetStyle(headingStyle);
+            sheet.Cells["A2"].SetStyle(headingStyle);
 
-            // Configure HTML export options
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-            // Export row/column headings as <th> elements (new property name)
-            htmlOptions.ExportRowColumnHeadings = true;
+            // Configure HTML save options
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+            {
+                ExportActiveWorksheetOnly = true
+                // Note: In this version of Aspose.Cells, external CSS generation properties
+                // (CssStyleSheetType, CssFileName) are not available. The HTML will contain
+                // embedded CSS, which still preserves the defined style.
+            };
 
-            // Define output file path
-            string outputPath = "ExportedWithHeadings.html";
-
-            // Save the workbook as an HTML file with the specified options
-            workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully exported to '{Path.GetFullPath(outputPath)}'.");
+            // Save the workbook as HTML
+            workbook.Save("Report.html", htmlOptions);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

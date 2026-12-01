@@ -1,46 +1,51 @@
-// Title: Create a CheckBox form control in an Excel worksheet and link it to cell B2 using Aspose.Cells for .NET (C#)
-// Common Searches: asp.net add checkbox shape to Excel worksheet with Aspose.Cells C# | how to bind a checkbox control to a specific cell in an Excel file using Aspose.Cells | programmatically insert a form control checkbox and set linked cell B2 in C# | Aspose.Cells example linking CheckBox state to worksheet cell | C# code to add a CheckBox shape and associate it with cell B2 in .xlsx
-// Tags: Aspose.Cells AddCheckBox shape C# | checkbox linked cell B2 Aspose.Cells | Excel form control insertion .NET | bind checkbox state to worksheet cell | create checkbox shape in .xlsx using Aspose.Cells
+// Title: Create a CheckBox form control in an Excel worksheet and bind it to cell B2 using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# add checkbox to cell B2 | How to link a checkbox control to a worksheet cell with Aspose.Cells .NET | Set initial checked state for a checkbox shape in Aspose.Cells workbook | Programmatically create Excel form controls using Aspose.Cells C# | Save Excel file with linked checkbox using Aspose.Cells SaveFormat Xlsx
+// Tags: Aspose.Cells add checkbox shape | checkbox linked cell Aspose.Cells | C# Aspose.Cells form control binding | initialize checkbox value true Aspose.Cells | save workbook with form controls Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-namespace AsposeCellsDemo
+// The example demonstrates how to create a new workbook, insert a CheckBox form control positioned at cell B2 on the first worksheet, bind the CheckBox to cell B2 so its TRUE/FALSE state is stored there, set the CheckBox to be initially checked, and save the workbook as an XLSX file using Aspose.Cells for .NET.
+class Program
 {
-    // The sample creates a new Workbook, adds a CheckBox shape to the first worksheet, sets its display text, links the CheckBox's state to cell B2, and saves the file as CheckBoxDemo.xlsx using Aspose.Cells for .NET.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
-            {
-                // Create a new workbook
-                var workbook = new Workbook();
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-                // Get the first worksheet
-                var worksheet = workbook.Worksheets[0];
+            // Define the position and size of the checkbox.
+            // Row and column are zero‑based. B2 corresponds to row 1, column 1.
+            int upperLeftRow = 1;      // B2 row
+            int upperLeftColumn = 1;   // B2 column
+            int height = 20;           // Height in points
+            int width = 100;           // Width in points
 
-                // Add a CheckBox shape: upper left row, upper left column, top offset, left offset, width, height
-                var checkBox = worksheet.Shapes.AddCheckBox(0, 0, 0, 0, 100, 20);
+            // Add the checkbox to the worksheet.
+            // The Add method returns the index of the newly added checkbox.
+            int checkBoxIndex = sheet.CheckBoxes.Add(upperLeftRow, upperLeftColumn, height, width);
+            CheckBox checkBox = sheet.CheckBoxes[checkBoxIndex];
 
-                // Set the text displayed next to the CheckBox (optional)
-                checkBox.Text = "Check me";
+            // Link the checkbox state to cell B2.
+            // When the checkbox is checked/unchecked, the linked cell will contain TRUE/FALSE.
+            checkBox.LinkedCell = "B2";
 
-                // Link the CheckBox state to cell B2
-                checkBox.LinkedCell = "B2";
+            // Optionally set an initial state (checked).
+            checkBox.Value = true;
 
-                // Define output file path
-                string outputPath = "CheckBoxDemo.xlsx";
+            // Save the workbook.
+            string outputFile = "CheckBoxLinkedToB2.xlsx";
+            workbook.Save(outputFile, SaveFormat.Xlsx);
 
-                // Save the workbook to a file
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Error: {ex.Message}");
-            }
+            Console.WriteLine($"Workbook successfully saved to '{outputFile}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred while creating the workbook:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

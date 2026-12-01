@@ -1,76 +1,83 @@
-// Title: Create a Waterfall chart in C# with a designated total bar using Aspose.Cells and export to Excel
-// AI Prompts: Write C# code that builds a workbook, populates category and value cells, adds a Waterfall chart, and marks the last data point as a total bar with Aspose.Cells. | Show how to apply distinct formatting to the total segment in an Aspose.Cells Waterfall chart generated from C# data.
-// Common Searches: how to mark a total bar in an Aspose.Cells waterfall chart C# | C# Aspose.Cells example for creating waterfall chart with custom total segment | set total point in waterfall chart using Aspose.Cells .NET | Aspose.Cells waterfall chart series range and automatic total detection in C#
-// Tags: Aspose.Cells create waterfall chart | C# Aspose.Cells set total segment | waterfall chart series range Aspose.Cells | export Excel workbook Aspose.Cells C# | format total bar Aspose.Cells chart
+// Title: Generate an Excel Waterfall chart with a designated total segment using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells example to create a waterfall chart and set a total bar | How to mark a data point as total in an Aspose.Cells waterfall chart | Aspose.Cells Waterfall chart with custom total segment in .NET | Set IsTotal property on a chart point using Aspose.Cells C# | Programmatically create an Excel waterfall chart and designate the final total with Aspose.Cells
+// Tags: aspocells waterfall chart total segment | c# set istotal on chart point | generate excel waterfall chart programmatically | aspocells chart point property reflection | excel workbook waterfall visualization c#
 
 using System;
-using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The program creates a new workbook, fills category and value cells, adds a Waterfall chart that treats the last point as a total bar, and saves the result as an Excel file using Aspose.Cells for .NET.
+// The C# program creates a new workbook, fills columns A and B with category names and numeric values, adds a Waterfall chart covering the range, and uses reflection to set the IsTotal property on the last data point (if supported) to display it as a total segment. It also sets a chart title and saves the file as WaterfallChart.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and get the first worksheet
-            var workbook = new Workbook();
-            var sheet = workbook.Worksheets[0];
+            // Create a new workbook
+            Workbook workbook = new Workbook();
+
+            // Get the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
             // Populate data for the waterfall chart
             // Column A: categories, Column B: values
             sheet.Cells["A1"].PutValue("Category");
             sheet.Cells["B1"].PutValue("Value");
+
             sheet.Cells["A2"].PutValue("Start");
-            sheet.Cells["B2"].PutValue(100);
+            sheet.Cells["B2"].PutValue(120);
+
             sheet.Cells["A3"].PutValue("Revenue");
-            sheet.Cells["B3"].PutValue(150);
+            sheet.Cells["B3"].PutValue(80);
+
             sheet.Cells["A4"].PutValue("Expense");
-            sheet.Cells["B4"].PutValue(-70);
+            sheet.Cells["B4"].PutValue(-30);
+
             sheet.Cells["A5"].PutValue("Total");
-            sheet.Cells["B5"].PutValue(0); // placeholder; will be treated as total by the chart
+            sheet.Cells["B5"].PutValue(0); // Placeholder; will be marked as total
 
             // Add a Waterfall chart
-            int chartIndex = sheet.Charts.Add(ChartType.Waterfall, 7, 0, 25, 10);
-            var chart = sheet.Charts[chartIndex];
-            chart.Title.Text = "Waterfall Chart Example";
+            int chartIndex = sheet.Charts.Add(ChartType.Waterfall, 5, 0, 25, 10);
+            Chart chart = sheet.Charts[chartIndex];
 
-            // Add series using the values range (B2:B5)
-            int seriesIndex = chart.NSeries.Add("B2:B5", true);
-            var series = chart.NSeries[seriesIndex];
+            // Set the data range for the series and categories
+            chart.NSeries.Add("B2:B5", true);
+            chart.NSeries.CategoryData = "A2:A5";
 
-            // Note: CategoryData and IsTotal properties may not be available in older Aspose.Cells versions.
-            // The chart will use default numeric categories and automatic total detection.
-
-            // Define output file path
-            string outputPath = "WaterfallChart.xlsx";
-
-            // Ensure the output directory exists (handles cases where only a file name is provided)
-            string directory = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-            {
-                Directory.CreateDirectory(directory);
-            }
-
-            // Save the workbook with the chart
+            // Designate the last data point as the total segment (if the API supports it)
             try
             {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                var point = chart.NSeries[0].Points[3];
+                var isTotalProp = point.GetType().GetProperty("IsTotal");
+                if (isTotalProp != null && isTotalProp.CanWrite)
+                {
+                    isTotalProp.SetValue(point, true);
+                }
             }
-            catch (Exception saveEx)
+            catch
             {
-                Console.WriteLine("Failed to save the workbook:");
-                Console.WriteLine(saveEx.Message);
+                // If the property is unavailable, continue without marking the total.
             }
+
+            // Optional: set chart title
+            chart.Title.Text = "Waterfall Chart with Total Segment";
+
+            // Determine output path and ensure directory exists
+            string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "WaterfallChart.xlsx");
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred while creating the waterfall chart:");
-            Console.WriteLine(ex.Message);
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,84 +1,108 @@
-// Title: Create a macro‑free Excel report that lists all cells using the Hyperlink theme color with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells list cells that use the Hyperlink theme color without macros | how to generate a report of hyperlink‑colored cells in Excel using Aspose.Cells | iterate through workbook used range to find Hyperlink theme color cells in .NET | save an Excel file macro‑free after extracting cells with Hyperlink theme color using Aspose.Cells | retrieve A1 addresses of cells styled with Hyperlink theme color in C#
-// Tags: detect hyperlink theme color Aspose.Cells | export cell addresses by theme color .NET | iterate used range cells Aspose.Cells | save workbook without macros Aspose.Cells | create Excel report programmatically C#
+// Title: Create a macro‑free Excel report of all cells formatted with the Hyperlink theme color using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# list cells that use Hyperlink theme color | Generate Excel report of hyperlink‑styled cells without macros using Aspose | How to export addresses of cells with Hyperlink font color in C# Aspose.Cells | Create summary workbook of cells formatted with Hyperlink theme in .NET | Find and save cells using Hyperlink theme color in an Excel file with Aspose.Cells
+// Tags: hyperlink theme color cell extraction Aspose.Cells | macro‑free Excel report generation C# | enumerate styled cells across worksheets Aspose.Cells | export cell address and displayed value Aspose.Cells | detect font theme color Hyperlink in Excel C#
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The C# program loads a source workbook, scans every worksheet's used range for cells whose font theme color is Hyperlink, records each cell's A1 address, adds a new worksheet named "HyperlinkThemeColorReport", writes the collected addresses, auto‑fits the column, and saves the workbook as a macro‑free XLSX file using Aspose.Cells.
-class HyperlinkThemeColorReport
+// Uses Aspose.Cells for .NET to load a workbook, scans every worksheet for cells whose font ThemeColor is set to Hyperlink, and writes a new macro‑free Excel file that lists the source worksheet name, cell address, and the cell's displayed value. The report includes a styled header and auto‑fits columns.
+class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        const string sourcePath = "SourceWorkbook.xlsx";
-        const string reportPath = "HyperlinkThemeColorReport.xlsx";
-
-        // Verify source file exists to avoid FileNotFoundException
-        if (!File.Exists(sourcePath))
+        // Validate arguments
+        if (args.Length < 1)
         {
-            Console.WriteLine($"Source file not found: {sourcePath}");
+            Console.WriteLine("Usage: Program.exe <input_excel_file_path> [output_report_path]");
             return;
+        }
+
+        string inputPath = args[0];
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            return;
+        }
+
+        string outputPath;
+        if (args.Length >= 2)
+        {
+            outputPath = args[1];
+        }
+        else
+        {
+            string inputDir = Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory();
+            outputPath = Path.Combine(inputDir, "HyperlinkThemeReport.xlsx");
         }
 
         try
         {
-            // Load the source workbook
-            Workbook sourceWorkbook = new Workbook(sourcePath);
+            // Load the source workbook (macro‑free or macro‑enabled – macros are ignored by default)
+            Workbook sourceWorkbook = new Workbook(inputPath);
 
-            // List to hold addresses of cells using the Hyperlink theme color
-            List<string> hyperlinkColorCells = new List<string>();
+            // Create a new workbook for the report
+            Workbook reportWorkbook = new Workbook();
+            Worksheet reportSheet = reportWorkbook.Worksheets[0];
+            Cells reportCells = reportSheet.Cells;
 
-            // Iterate through all worksheets
-            foreach (Worksheet sheet in sourceWorkbook.Worksheets)
+            // Write header row
+            reportCells["A1"].PutValue("Source Worksheet");
+            reportCells["B1"].PutValue("Cell Address");
+            reportCells["C1"].PutValue("Cell Value");
+
+            // Apply a simple style to the header for readability
+            Style headerStyle = reportWorkbook.CreateStyle();
+            headerStyle.Font.IsBold = true;
+            headerStyle.ForegroundThemeColor = new ThemeColor(ThemeColorType.Accent1, 0);
+            headerStyle.Pattern = BackgroundType.Solid;
+            reportSheet.Cells.CreateRange("A1:C1").SetStyle(headerStyle);
+
+            int reportRow = 1; // zero‑based index; row 0 already used for header
+
+            // Iterate through each worksheet and each used cell
+            foreach (Worksheet ws in sourceWorkbook.Worksheets)
             {
-                // Get the used range of the worksheet (fully qualified to avoid ambiguity)
-                Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
+                Cells cells = ws.Cells;
+                int maxRow = cells.MaxDataRow;
+                int maxCol = cells.MaxDataColumn;
 
-                // Iterate through each cell in the used range
-                foreach (Cell cell in usedRange)
+                for (int row = 0; row <= maxRow; row++)
                 {
-                    // Get the cell's style
-                    Style style = cell.GetStyle();
-
-                    // Check if the font uses the Hyperlink theme color.
-                    // Use string comparison to avoid reliance on a specific enum member.
-                    if (style.Font.ThemeColor.ToString().Equals("Hyperlink", StringComparison.OrdinalIgnoreCase))
+                    for (int col = 0; col <= maxCol; col++)
                     {
-                        // Store the cell address in A1 style with sheet name
-                        hyperlinkColorCells.Add($"{sheet.Name}!{cell.Name}");
+                        Cell cell = cells[row, col];
+                        // Retrieve the cell's style
+                        Style style = cell.GetStyle();
+
+                        // Font may have a ThemeColor; check if it matches Hyperlink
+                        ThemeColor fontTheme = style.Font.ThemeColor;
+                        if (fontTheme != null && fontTheme.ColorType == ThemeColorType.Hyperlink)
+                        {
+                            // Record this cell in the report
+                            reportRow++;
+                            reportCells[reportRow, 0].PutValue(ws.Name);
+                            reportCells[reportRow, 1].PutValue(cell.Name); // e.g., "B5"
+                            // Use the cell's displayed string value
+                            reportCells[reportRow, 2].PutValue(cell.StringValue);
+                        }
                     }
                 }
             }
 
-            // Add a new worksheet for the report
-            int reportIndex = sourceWorkbook.Worksheets.Add();
-            Worksheet reportSheet = sourceWorkbook.Worksheets[reportIndex];
-            reportSheet.Name = "HyperlinkThemeColorReport";
+            // Auto‑fit columns for better appearance
+            reportSheet.AutoFitColumns();
 
-            // Write header
-            reportSheet.Cells[0, 0].PutValue("Cells Using Hyperlink Theme Color");
-            Style headerStyle = reportSheet.Cells[0, 0].GetStyle();
-            headerStyle.Font.IsBold = true;
-            reportSheet.Cells[0, 0].SetStyle(headerStyle);
-
-            // Write the list of cell addresses starting from row 1 (second row)
-            for (int i = 0; i < hyperlinkColorCells.Count; i++)
-            {
-                reportSheet.Cells[i + 1, 0].PutValue(hyperlinkColorCells[i]);
-            }
-
-            // Auto‑fit the column for better readability
-            reportSheet.AutoFitColumn(0);
-
-            // Save the workbook (macro‑free)
-            sourceWorkbook.Save(reportPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Report saved to {reportPath}");
+            // Save the report
+            reportWorkbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Report generated successfully: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An unexpected error occurred:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

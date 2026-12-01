@@ -1,12 +1,11 @@
-// Title: Protect an Excel workbook’s structure and confirm worksheet rename is blocked using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells protect workbook structure C# example | how to block worksheet rename after protecting workbook with Aspose.Cells | C# code to verify rename operation is prevented when workbook structure is locked | Aspose.Cells exception handling for renaming sheet on a protected workbook | save Excel file after applying structure protection with Aspose.Cells
-// Tags: Aspose.Cells workbook structure lock C# | worksheet rename restriction Aspose.Cells | structure protection exception handling C# | save protected Excel workbook Aspose.Cells | verify sheet rename blocked .NET
+// Title: How to protect workbook structure and prevent worksheet renaming with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# protect workbook structure with password and block sheet rename | prevent worksheet rename after protecting workbook structure using Aspose.Cells | C# code to lock Excel workbook structure and catch rename exception with Aspose.Cells | how to enable structure protection in Aspose.Cells and handle rename errors | Aspose.Cells protect workbook structure then attempt to rename sheet throws exception
+// Tags: protect workbook structure Aspose.Cells | block worksheet rename Aspose.Cells | worksheet rename exception handling C# | password protected Excel workbook Aspose.Cells | structure protection API Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The sample creates a new Workbook, names the first worksheet, applies structure protection (without a password), attempts to rename the sheet, catches the expected exception to confirm the rename is blocked, and finally saves the protected workbook to disk.
+// The example creates a new Workbook, sets an initial worksheet name, applies password‑protected structure protection, then tries to rename the sheet. The rename operation throws an exception, which is caught and reported, demonstrating that structure protection blocks worksheet renaming. Finally, the protected workbook is saved.
 class Program
 {
     static void Main()
@@ -16,53 +15,32 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Set initial name for the first worksheet
+            // Access the default worksheet and set an initial name
             Worksheet sheet = workbook.Worksheets[0];
             sheet.Name = "Original";
 
-            // Protect the workbook structure (prevents adding, deleting, moving, renaming sheets)
-            // Provide an empty password to use default protection
-            workbook.Protect(ProtectionType.Structure, string.Empty);
+            // Protect the workbook structure with a password
+            workbook.Protect(ProtectionType.Structure, "secret");
 
-            // Attempt to rename the worksheet
-            bool renameSucceeded = true;
+            // Attempt to rename the worksheet; this should be blocked
             try
             {
                 sheet.Name = "Renamed";
+                Console.WriteLine("Worksheet renamed successfully (unexpected).");
             }
             catch (Exception ex)
             {
-                // Expected: operation is blocked because the structure is protected
-                renameSucceeded = false;
-                Console.WriteLine("Rename blocked: " + ex.Message);
+                // Expected outcome: operation is blocked because the structure is protected
+                Console.WriteLine("Rename operation blocked: " + ex.Message);
             }
 
-            // Confirm that the rename operation was blocked
-            if (!renameSucceeded || sheet.Name != "Renamed")
-            {
-                Console.WriteLine("Worksheet rename was blocked as expected.");
-            }
-            else
-            {
-                Console.WriteLine("Worksheet rename succeeded unexpectedly.");
-            }
-
-            // Save the workbook (optional, demonstrates that the file is still valid)
-            string outputPath = "ProtectedWorkbook.xlsx";
-            try
-            {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("Error saving workbook: " + ex.Message);
-            }
+            // Save the workbook (optional)
+            workbook.Save("ProtectedWorkbook.xlsx");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors
-            Console.WriteLine("Unexpected error: " + ex.Message);
+            // General exception handling for unexpected errors
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

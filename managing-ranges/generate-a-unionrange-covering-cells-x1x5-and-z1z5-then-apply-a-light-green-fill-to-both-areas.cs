@@ -1,61 +1,39 @@
-// Title: Apply a light‑green background to non‑contiguous ranges X1:X5 and Z1:Z5 using Aspose.Cells for .NET
-// Common Searches: how to shade non‑adjacent cells X1:X5 and Z1:Z5 with Aspose.Cells in C# | Aspose.Cells C# create union of X1:X5 and Z1:Z5 and set solid fill | apply solid light green style to multiple ranges in an Aspose.Cells workbook | C# Aspose.Cells apply cell shading to separate ranges without merging | set background color for disjoint cell blocks using Aspose.Cells .NET API
-// Tags: apply solid fill to disjoint ranges Aspose.Cells | non‑adjacent range cell shading C# | union range creation Aspose.Cells .NET | light‑green background style Aspose.Cells | range X1:X5 Z1:Z5 Aspose.Cells example
+// Title: Create a UnionRange for cells X1:X5 and Z1:Z5 and apply a light‑green fill using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# create UnionRange with multiple areas X1:X5 Z1:Z5 | How to apply a solid light green background to non‑contiguous cells in Aspose.Cells | C# example for styling a UnionRange in Aspose.Cells | Set style for separate ranges X1:X5 and Z1:Z5 with Aspose.Cells .NET | Save workbook after coloring UnionRange using Aspose.Cells C#
+// Tags: unionrange creation aspose.cells c# | solid fill style aspose.cells | noncontiguous cell styling aspose.cells | light green background aspose.cells | workbook save xlsx aspose.cells c#
 
 using System;
-using System.Collections;
 using System.Drawing;
-using System.IO;
 using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
 
-// The example creates a workbook, defines two separate ranges (X1:X5 and Z1:Z5) on the first worksheet, builds a union list, creates a solid light‑green fill style, applies the shading to each range, and saves the file as output.xlsx.
+// The sample creates a new workbook, defines a UnionRange that spans X1:X5 and Z1:Z5, builds a style with a solid light‑green fill, applies the style to the entire UnionRange, optionally sets a value, and saves the file as UnionRangeLightGreen.xlsx.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+        // Create a new workbook and get the first worksheet
+        Workbook workbook = new Workbook();
+        Worksheet worksheet = workbook.Worksheets[0];
 
-            // Create two separate ranges: X1:X5 and Z1:Z5
-            AsposeRange rangeX = sheet.Cells.CreateRange("X1:X5");
-            AsposeRange rangeZ = sheet.Cells.CreateRange("Z1:Z5");
+        // Create a UnionRange that covers X1:X5 and Z1:Z5
+        // The address string can contain multiple areas separated by commas
+        UnionRange unionRange = workbook.Worksheets.CreateUnionRange("X1:X5,Z1:Z5", 0);
 
-            // Combine the two ranges manually (UnionRanges is not a static method)
-            ArrayList unionRanges = new ArrayList { rangeX, rangeZ };
+        // Define a style with a light green solid fill
+        Style greenStyle = workbook.CreateStyle();
+        greenStyle.Pattern = BackgroundType.Solid;
+        greenStyle.ForegroundColor = Color.LightGreen;
 
-            // Define a light‑green fill style
-            Style greenStyle = workbook.CreateStyle();
-            greenStyle.ForegroundColor = Color.LightGreen;
-            greenStyle.Pattern = BackgroundType.Solid;
+        // Apply the style to the entire union range
+        StyleFlag flag = new StyleFlag { All = true };
+        unionRange.ApplyStyle(greenStyle, flag);
 
-            // Apply the style to each range in the union (only cell shading)
-            StyleFlag flag = new StyleFlag { CellShading = true };
-            foreach (AsposeRange r in unionRanges)
-            {
-                r.ApplyStyle(greenStyle, flag);
-            }
+        // (Optional) Set a value to the union range so the cells are not empty
+        unionRange.Value = "Union";
 
-            // Define output file path
-            string outputPath = "output.xlsx";
-
-            // Ensure the directory exists (if a directory part is present)
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
-        }
+        // Save the workbook
+        string outputPath = "UnionRangeLightGreen.xlsx";
+        workbook.Save(outputPath);
+        Console.WriteLine($"Workbook saved to {outputPath}");
     }
 }

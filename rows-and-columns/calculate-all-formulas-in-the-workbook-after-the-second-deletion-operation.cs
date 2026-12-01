@@ -1,54 +1,61 @@
-// Title: Recalculate all workbook formulas after deleting the second row and second column using Aspose.Cells for .NET
-// AI Prompts: Load an Excel file, delete row index 1, delete column index 1 with reference updates, recalculate all formulas, and save the result with Aspose.Cells in C#. | Using Aspose.Cells, remove the second row and second column from the first worksheet, trigger a full formula recalculation, and export the modified workbook. | In C#, apply DeleteRows and DeleteColumns (updateReference=true) on a workbook, then call CalculateFormula to refresh all calculations before saving.
-// Common Searches: Aspose.Cells calculate formulas after deleting a column in C# | how to recalculate workbook after removing rows with Aspose.Cells .NET | delete second row then second column and refresh formulas using Aspose.Cells | C# Aspose.Cells DeleteRows DeleteColumns recalculate all formulas example
-// Tags: Aspose.Cells DeleteRows API | Aspose.Cells DeleteColumns with reference update | Aspose.Cells CalculateFormula after structural changes | C# recalculate workbook formulas Aspose.Cells | Excel row and column deletion Aspose.Cells .NET
+// Title: Recalculate all formulas in an Excel workbook after deleting a specific row and column with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# recalculate workbook formulas after DeleteRows | How to update formulas after removing a column using Aspose.Cells .NET | Calculate all formulas in Excel file after structural changes with Aspose.Cells | C# code to delete a row and a column then refresh formulas in a workbook | Aspose.Cells DeleteColumns followed by Workbook.CalculateFormula example
+// Tags: Aspose.Cells delete rows recalculate formulas | Workbook.CalculateFormula after DeleteColumns | C# Excel row column removal update formulas | Aspose.Cells structural changes formula recalculation | Excel workbook formula refresh Aspose.Cells .NET
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel workbook, deletes the second row and then the second column (updating references), recalculates every formula in the workbook, and saves the modified file to a new location using Aspose.Cells for .NET.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an existing Excel workbook, deletes the third row (zero‑based index 2) and the fourth column (zero‑based index 3) from the first worksheet, calls Workbook.CalculateFormula() to recompute all formulas, and saves the modified file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Verify that the input file exists before loading
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Verify that the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
+                {
+                    throw new FileNotFoundException($"The input file '{inputPath}' was not found.");
+                }
+
+                // Load the existing workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Delete 1 row starting at index 2 (zero‑based)
+                workbook.Worksheets[0].Cells.DeleteRows(2, 1);
+
+                // Delete 1 column starting at index 3 (zero‑based)
+                // The DeleteColumns method requires a third parameter in recent versions
+                workbook.Worksheets[0].Cells.DeleteColumns(3, 1, false);
+
+                // Recalculate all formulas after deletions
+                workbook.CalculateFormula();
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook processed successfully. Saved to '{outputPath}'.");
             }
-
-            // Load the workbook from the input file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet (index 0)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // ----- First deletion operation -----
-            // Delete the second row (zero‑based index 1)
-            sheet.Cells.DeleteRows(1, 1);
-
-            // ----- Second deletion operation -----
-            // Delete the second column (zero‑based index 1) and update references
-            sheet.Cells.DeleteColumns(1, 1, true);
-
-            // Recalculate all formulas after deletions
-            workbook.CalculateFormula();
-
-            // Save the updated workbook to the output file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (FileNotFoundException ex)
+            {
+                Console.Error.WriteLine($"File error: {ex.Message}");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"An unexpected error occurred: {ex.Message}");
+            }
         }
     }
 }

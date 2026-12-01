@@ -1,56 +1,69 @@
-// Title: Remove all horizontal and vertical page breaks from an Excel worksheet using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code with Aspose.Cells that clears both HorizontalPageBreaks and VerticalPageBreaks collections of a worksheet and saves the workbook. | Show how to programmatically delete every page break in the first sheet of an existing .xlsx file using Aspose.Cells, creating the output folder if needed.
-// Common Searches: C# Aspose.Cells remove all page breaks from a worksheet before saving | how to clear horizontal and vertical page breaks in an Excel file using Aspose.Cells .NET | Aspose.Cells delete page breaks to enable automatic pagination in .xlsx | remove page breaks from first worksheet programmatically with Aspose.Cells | Aspose.Cells pagination without manual page breaks C# example
-// Tags: clear worksheet page breaks Aspose.Cells | Aspose.Cells HorizontalPageBreaks collection | Aspose.Cells VerticalPageBreaks collection | automatic pagination Excel Aspose.Cells | delete page breaks before workbook save Aspose.Cells
+// Title: Remove all horizontal and vertical page breaks from an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells delete all page breaks from an Excel workbook | how to clear horizontal and vertical page breaks using Aspose.Cells .NET | reset pagination in Excel by removing page breaks with Aspose.Cells | programmatically clear page break collections for each worksheet in C# | Aspose.Cells remove page breaks before saving workbook
+// Tags: page break collection removal Aspose.Cells | horizontal pagination break removal Aspose.Cells | vertical pagination break removal Aspose.Cells | worksheet pagination control Aspose.Cells | save workbook after pagination reset Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing Excel workbook, accesses the first worksheet, clears its HorizontalPageBreaks and VerticalPageBreaks collections, ensures the output directory exists, and saves the modified workbook to a new file.
-class RemovePageBreaks
+namespace RemovePageBreaksDemo
 {
-    static void Main()
+    // The C# program loads an Excel workbook with Aspose.Cells, iterates through every worksheet, clears both horizontal and vertical page break collections, and saves the updated workbook, enabling automatic pagination.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Validate input arguments
+            if (args.Length < 2)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine("Usage: RemovePageBreaksDemo <input.xlsx> <output.xlsx>");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            string inputPath = args[0];
+            string outputPath = args[1];
 
-            // Get the first worksheet (or specify the desired worksheet index/name)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Remove all horizontal page breaks (use HorizontalPageBreaks for newer API versions)
-            sheet.HorizontalPageBreaks.Clear();
-
-            // Remove all vertical page breaks (use VerticalPageBreaks for newer API versions)
-            sheet.VerticalPageBreaks.Clear();
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            if (!File.Exists(inputPath))
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
             }
 
-            // Save the workbook with the page breaks removed
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // Load the workbook from the specified file
+                Workbook workbook = new Workbook(inputPath);
+
+                // Iterate through all worksheets in the workbook
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Remove all horizontal page breaks
+                    HorizontalPageBreakCollection hBreaks = sheet.HorizontalPageBreaks;
+                    if (hBreaks != null && hBreaks.Count > 0)
+                    {
+                        hBreaks.Clear();
+                        Console.WriteLine($"Removed {hBreaks.Count} horizontal page breaks from sheet \"{sheet.Name}\".");
+                    }
+
+                    // Remove all vertical page breaks
+                    VerticalPageBreakCollection vBreaks = sheet.VerticalPageBreaks;
+                    if (vBreaks != null && vBreaks.Count > 0)
+                    {
+                        vBreaks.Clear();
+                        Console.WriteLine($"Removed {vBreaks.Count} vertical page breaks from sheet \"{sheet.Name}\".");
+                    }
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

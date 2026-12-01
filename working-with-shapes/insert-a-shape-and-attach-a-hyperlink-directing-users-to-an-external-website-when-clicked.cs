@@ -1,50 +1,43 @@
-// Title: Add a rectangle shape with an external hyperlink to an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: how to add a rectangle shape with a hyperlink in an Excel workbook using Aspose.Cells C# | Aspose.Cells C# set hyperlink on a shape in a worksheet | create a clickable shape that opens a URL in Excel with Aspose.Cells | insert shape into Excel and assign an external URL using Aspose.Cells .NET | Aspose.Cells example for linking a shape to a website
-// Tags: Aspose.Cells rectangle shape insertion | assign hyperlink to shape in Excel | C# Aspose.Cells shape URL example | Excel worksheet clickable shape using .NET | Aspose.Cells shape formatting and hyperlink
+// Title: Insert a rectangle shape with a clickable hyperlink into an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: how to add a clickable rectangle shape to an Excel worksheet with Aspose.Cells C# | Aspose.Cells C# example for setting a hyperlink on a shape | create an Excel shape that opens a website when clicked using Aspose.Cells | C# code to attach a URL to a rectangle drawing in an .xlsx file with Aspose | Aspose.Cells add shape and hyperlink programmatically in .NET
+// Tags: Aspose.Cells add rectangle shape | Aspose.Cells shape hyperlink .NET | C# insert Excel drawing with URL | Excel shape click-through using Aspose | Aspose.Cells hyperlink on drawing object
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
-using System.Drawing;
 
-// The sample creates a new workbook, adds a rectangle shape at row 2 column 3 with specific dimensions, assigns the external URL https://www.example.com to the shape's Hyperlink.Address, optionally sets line weight, and saves the file as ShapeWithHyperlink.xlsx.
+// The sample creates a new Workbook, adds a rectangle shape to the first worksheet, sets its display text, assigns an external URL and screen tip via the shape's Hyperlink property, and saves the file as ShapeWithHyperlink.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook.
             Workbook workbook = new Workbook();
 
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Access the first worksheet.
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Add a rectangle shape to the worksheet
-            // Parameters: shape type, upper left row, upper left column, top offset, left offset, height, width
-            Shape shape = worksheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle, // Shape type
-                2,    // Row index (0‑based)
-                3,    // Column index (0‑based)
-                0,    // Top offset in points
-                0,    // Left offset in points
-                80,   // Height in points
-                200); // Width in points
+            // Add a rectangle shape to the worksheet.
+            // Parameters: shape type, upper-left row, upper-left column, top offset, left offset, height, width.
+            Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 2, 0, 0, 80, 200);
 
-            // Assign a hyperlink that points to an external website
+            // Set the display text of the shape.
+            shape.Text = "Click Here";
+
+            // Assign a hyperlink to the shape using the read‑only Hyperlink object.
             shape.Hyperlink.Address = "https://www.example.com";
+            shape.Hyperlink.ScreenTip = "Example Site";
 
-            // Optionally set some visual properties (e.g., line weight)
-            shape.Line.Weight = 1.0;
-
-            // Save the workbook to a file
+            // Save the workbook to a file.
             string outputPath = "ShapeWithHyperlink.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

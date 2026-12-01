@@ -1,80 +1,94 @@
-// Title: Create a multi‑page TIFF from only the 'Summary' and 'Data' worksheets using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells export selected Excel sheets to a multi‑page TIFF | How to generate a TIFF file containing only specific worksheets with Aspose.Cells | Save only certain worksheets as TIFF images in .NET | Aspose.Cells copy particular sheets before saving as TIFF in C# | Multi‑page TIFF export of selected Excel tabs using Aspose.Cells
-// Tags: selected worksheets to TIFF conversion Aspose.Cells | copy specific sheets to new workbook C# | multi-page TIFF generation from Excel Aspose.Cells | filter Excel tabs before image export .NET | save workbook as TIFF with chosen sheets
+// Title: Generate a multi‑page TIFF from only the 'Summary' and 'Data' worksheets using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells render only selected Excel sheets to a multi‑page TIFF | How to export specific worksheets (Summary, Data) as TIFF with Aspose.Cells | Create a TIFF file from particular sheets in a workbook using Aspose.Cells .NET | Aspose.Cells C# generate multi‑page TIFF with LZW compression for chosen worksheets | Copy selected worksheets to new workbook before TIFF conversion using Aspose.Cells
+// Tags: WorkbookRender to TIFF Aspose.Cells | ImageOrPrintOptions LZW compression | one page per sheet rendering | select worksheets for image export | multi-page TIFF generation C#
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example loads a source workbook, extracts the 'Summary' and 'Data' worksheets into a new workbook, removes the default sheet, and saves the result as a multi‑page TIFF file. It ensures the output directory exists and handles missing source files or sheets gracefully.
+// The C# program loads an Excel workbook, copies only the "Summary" and "Data" worksheets into a new workbook, and uses Aspose.Cells' WorkbookRender with ImageOrPrintOptions (LZW compression, 300 dpi, OnePagePerSheet) to create a multi‑page TIFF file. It includes error handling for missing files or sheets and writes the TIFF to a specified output path.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Input and output file paths.
+        // If arguments are supplied, use them; otherwise fall back to default names.
+        string sourcePath = args.Length > 0 ? args[0] : "source.xlsx";
+        string outputPath = args.Length > 1 ? args[1] : "SelectedSheets.tiff";
+
+        // Names of worksheets to include in the TIFF.
+        string[] sheetsToExport = { "Summary", "Data" };
+
         try
         {
-            // Path to the source workbook
-            var sourcePath = "source.xlsx";
-
-            // Verify that the source file exists to avoid FileNotFoundException
+            // Verify that the source file exists to avoid FileNotFoundException.
             if (!File.Exists(sourcePath))
             {
-                Console.WriteLine($"Source file not found: {sourcePath}");
+                Console.WriteLine($"Source file \"{sourcePath}\" not found.");
                 return;
             }
 
-            // Load the source workbook
-            var sourceWorkbook = new Workbook(sourcePath);
+            // Load the source workbook.
+            Workbook sourceWorkbook = new Workbook(sourcePath);
 
-            // Create a new workbook that will contain only the required sheets
-            var newWorkbook = new Workbook();
+            // Create a new workbook that will contain only the selected sheets.
+            Workbook exportWorkbook = new Workbook();
 
-            // Remove the default empty worksheet that Aspose.Cells creates
-            newWorkbook.Worksheets.Clear();
+            // Remove the default empty sheet that a new Workbook contains.
+            exportWorkbook.Worksheets.Clear();
 
-            // Names of worksheets to keep
-            string[] sheetsToCopy = { "Summary", "Data" };
-
-            // Copy each required worksheet from the source workbook to the new workbook
-            foreach (var sheetName in sheetsToCopy)
+            // Copy each required sheet from the source workbook.
+            foreach (string sheetName in sheetsToExport)
             {
-                var srcSheet = sourceWorkbook.Worksheets[sheetName];
-                if (srcSheet != null)
+                Worksheet sourceSheet = null;
+                try
                 {
-                    // Add a new empty worksheet to the target workbook
-                    int newIndex = newWorkbook.Worksheets.Add();
-                    var newSheet = newWorkbook.Worksheets[newIndex];
-
-                    // Set the name to match the source sheet
-                    newSheet.Name = srcSheet.Name;
-
-                    // Copy the contents from the source sheet to the new sheet
-                    newSheet.Copy(srcSheet);
+                    // Attempt to retrieve the worksheet by name.
+                    sourceSheet = sourceWorkbook.Worksheets[sheetName];
                 }
-                else
+                catch
                 {
-                    Console.WriteLine($"Worksheet \"{sheetName}\" not found in source workbook.");
+                    // Worksheet not found; keep sourceSheet null.
                 }
+
+                if (sourceSheet == null)
+                {
+                    Console.WriteLine($"Warning: Worksheet \"{sheetName}\" not found in source workbook.");
+                    continue;
+                }
+
+                // Add a copy of the worksheet to the export workbook using the name overload.
+                exportWorkbook.Worksheets.AddCopy(sourceSheet.Name);
+                Console.WriteLine($"Added worksheet \"{sheetName}\" to export workbook.");
             }
 
-            // Path for the output TIFF file
-            var outputPath = "output.tiff";
-
-            // Ensure the directory for the output file exists
-            var outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            if (exportWorkbook.Worksheets.Count == 0)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine("No matching worksheets were found. TIFF will not be created.");
+                return;
             }
 
-            // Save the new workbook as a multi‑page TIFF (each worksheet becomes a page)
-            newWorkbook.Save(outputPath, SaveFormat.Tiff);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            // Configure image rendering options for TIFF output.
+            ImageOrPrintOptions renderOptions = new ImageOrPrintOptions
+            {
+                ImageType = Aspose.Cells.Drawing.ImageType.Tiff,
+                TiffCompression = TiffCompression.CompressionLZW,
+                HorizontalResolution = 300,
+                VerticalResolution = 300,
+                OnePagePerSheet = true
+            };
+
+            // Render the workbook (containing only the selected sheets) to a multi‑page TIFF file.
+            WorkbookRender renderer = new WorkbookRender(exportWorkbook, renderOptions);
+            renderer.ToImage(outputPath);
+
+            Console.WriteLine($"TIFF file created successfully at \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred while creating the TIFF:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

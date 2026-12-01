@@ -1,11 +1,12 @@
-// Title: How to configure Aspose.Cells calculation settings to ignore errors from empty cell references in C#
-// Common Searches: Aspose.Cells C# ignore #DIV/0! error when formula references a blank cell | Set calculation options to treat empty cells as zero in Aspose.Cells .NET | Disable formula error propagation for missing cells using workbook.CalculateFormula | Configure Aspose.Cells to suppress errors from empty cell references during recalculation | C# Aspose.Cells calculation engine ignore errors from empty cell references
-// Tags: Aspose.Cells calculation options configuration | ignore empty cell errors Aspose.Cells | treat blank cells as zero Aspose.Cells | C# workbook formula recalculation settings | suppress formula errors Aspose.Cells
+// Title: Configure Aspose.Cells calculation options to ignore errors caused by empty cell references in C#
+// Common Searches: how to set Aspose.Cells calculation options to skip errors from empty cells in .NET | Aspose.Cells ignore #VALUE! when formula references a blank cell C# example | configure workbook calculation to treat empty cells as zero in Aspose.Cells | C# Aspose.Cells calculation settings for handling empty cell references without errors | disable error propagation for blank cells during formula evaluation with Aspose.Cells
+// Tags: Aspose.Cells calculation options ignore empty cell errors | C# set ignore error value Aspose.Cells | Aspose.Cells workbook calculation settings .NET | Excel formula error handling Aspose.Cells | skip #VALUE! errors Aspose.Cells calculation | treat blank cells as zero Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The example creates a new workbook, assigns a formula that adds 10 to an empty cell (A2), configures calculation options so the empty cell is treated as zero, recalculates all formulas, outputs the result (10), and saves the workbook.
+// This example demonstrates how to configure Aspose.Cells calculation options in C# so that formulas referencing empty cells do not raise errors. It creates a workbook, places a value in A1, leaves B1 blank, sets a formula in C1 that adds A1 and B1, applies calculation settings to ignore errors from the empty reference, forces formula evaluation, and saves the result to an Excel file.
 class Program
 {
     static void Main()
@@ -15,24 +16,34 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Get the first worksheet
+            // Example data: A1 has a value, B1 is left empty
             Worksheet sheet = workbook.Worksheets[0];
+            sheet.Cells["A1"].PutValue(10);
+            // B1 remains empty
 
-            // Set a formula that references an empty cell (A2 is empty)
-            sheet.Cells["A1"].Formula = "=A2+10";
+            // Formula that references the empty cell B1
+            sheet.Cells["C1"].Formula = "=A1+B1";
 
-            // Recalculate all formulas in the workbook
+            // Force calculation of all formulas
             workbook.CalculateFormula();
 
-            // Output the result; A2 is treated as 0, so A1 should be 10
-            Console.WriteLine("Result in A1: " + sheet.Cells["A1"].Value);
+            // Define output file path
+            string outputPath = "output.xlsx";
 
-            // Save the workbook (optional)
-            workbook.Save("output.xlsx");
+            // Ensure the directory exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

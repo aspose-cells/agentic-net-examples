@@ -1,92 +1,126 @@
-// Title: Generate a consolidated Excel summary of workbook Compatibility setting and ribbon enablement using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells read workbook Compatibility property from multiple Excel files | How to list IsRibbonsEnabled status for a set of workbooks with Aspose.Cells | Create summary worksheet with workbook settings using Aspose.Cells in .NET | Aspose.Cells reflection to get Compatibility and ribbon flag from Excel workbooks | Save aggregated workbook settings report as XLSX with Aspose.Cells
-// Tags: Aspose.Cells read workbook compatibility | Aspose.Cells extract ribbon enabled flag | Aspose.Cells generate summary worksheet | Aspose.Cells save workbook as xlsx | C# reflection Aspose.Cells Settings properties
+// Title: Generate a C# summary workbook that lists each Excel file’s Excel2003 compatibility mode and ribbon enabled flag using Aspose.Cells
+// Common Searches: C# Aspose.Cells read IsExcel2003CompatibilityMode property from a workbook | How to retrieve ribbon enabled status for multiple Excel files with Aspose.Cells | Create a batch summary report of workbook settings (compatibility and ribbon) in .NET | Aspose.Cells reflection example to access workbook Settings properties in C# | Generate an Excel summary sheet of file paths and workbook flags using Aspose.Cells
+// Tags: Aspose.Cells read workbook compatibility mode | Aspose.Cells retrieve ribbon enabled flag | C# batch workbook settings report | Aspose.Cells generate summary worksheet | reflection access workbook Settings properties
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsSummaryReport
+namespace WorkbookSummaryReport
 {
-    // The C# program creates a new workbook named "Summary", adds a header row, and iterates over a list of Excel file paths. For each existing file it loads the workbook with Aspose.Cells, uses reflection to read the Settings.Compatibility and Settings.IsRibbonsEnabled properties (when available), records the file name, compatibility value, and ribbon status into the summary sheet, and finally saves the aggregated report as "SummaryReport.xlsx".
+    // The C# program iterates over a list of Excel file paths, loads each workbook with Aspose.Cells, and uses reflection to read the IsExcel2003CompatibilityMode and IsRibbonEnabled properties from the workbook's Settings. It records the file path, compatibility flag, and ribbon status (or error indicators) into a new summary workbook, auto‑fits the columns, and saves the report, handling missing files and exceptions gracefully.
     class Program
     {
         static void Main(string[] args)
         {
-            // Define the list of workbook file paths to process.
-            // Adjust the paths as needed for your environment.
-            string[] workbookFiles = new string[]
+            // List of workbook file paths to process
+            List<string> workbookFiles = new List<string>
             {
                 @"C:\Workbooks\Book1.xlsx",
                 @"C:\Workbooks\Book2.xlsx",
                 @"C:\Workbooks\Book3.xlsx"
+                // Add more file paths as needed
             };
 
-            // Create a new workbook that will hold the summary report.
-            Workbook summaryWorkbook = new Workbook(); // create-workbook rule
-            Worksheet summarySheet = summaryWorkbook.Worksheets[0];
-            summarySheet.Name = "Summary";
+            // Create a new workbook for the summary report
+            Workbook summaryWorkbook = new Workbook();
 
-            // Write header row.
-            summarySheet.Cells[0, 0].PutValue("Workbook");
-            summarySheet.Cells[0, 1].PutValue("Compatibility");
-            summarySheet.Cells[0, 2].PutValue("Ribbon Enabled");
+            // Access the first worksheet where the report will be written
+            Worksheet sheet = summaryWorkbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Process each workbook and collect required information.
-            for (int i = 0; i < workbookFiles.Length; i++)
+            // Write header row
+            cells["A1"].PutValue("Workbook Path");
+            cells["B1"].PutValue("Compatibility (Excel2003)");
+            cells["C1"].PutValue("Ribbon Enabled");
+
+            int currentRow = 1; // zero‑based index; row 1 is the second row (after header)
+
+            foreach (string filePath in workbookFiles)
             {
-                string filePath = workbookFiles[i];
-
-                // Verify that the file exists before attempting to load it.
-                if (!File.Exists(filePath))
-                {
-                    Console.WriteLine($"File not found: {filePath}");
-                    continue;
-                }
-
                 try
                 {
-                    // Load the workbook.
-                    Workbook wb = new Workbook(filePath); // load-workbook rule
-
-                    // Retrieve compatibility setting via reflection (covers different API versions).
-                    string compatibility = "N/A";
-                    var compProp = wb.Settings.GetType().GetProperty("Compatibility");
-                    if (compProp != null)
+                    // Verify that the file exists before attempting to load it
+                    if (!File.Exists(filePath))
                     {
-                        object compValue = compProp.GetValue(wb.Settings);
-                        compatibility = compValue?.ToString() ?? "N/A";
+                        Console.WriteLine($"File not found: {filePath}");
+                        cells[currentRow, 0].PutValue(filePath);
+                        cells[currentRow, 1].PutValue("File not found");
+                        cells[currentRow, 2].PutValue("File not found");
+                        currentRow++;
+                        continue;
                     }
 
-                    // Retrieve ribbon status via reflection (covers different API versions).
-                    string ribbonStatus = "N/A";
-                    var ribbonProp = wb.Settings.GetType().GetProperty("IsRibbonsEnabled");
-                    if (ribbonProp != null)
+                    // Load each workbook using the constructor that accepts a file path
+                    Workbook wb = new Workbook(filePath);
+
+                    // Retrieve compatibility setting (Excel2003 compatibility mode) via reflection
+                    bool isExcel2003Compat = false;
+                    try
                     {
-                        object ribbonValue = ribbonProp.GetValue(wb.Settings);
-                        if (ribbonValue is bool isEnabled)
-                            ribbonStatus = isEnabled ? "Enabled" : "Disabled";
+                        var compatProp = wb.Settings.GetType().GetProperty("IsExcel2003CompatibilityMode");
+                        if (compatProp != null && compatProp.PropertyType == typeof(bool))
+                        {
+                            object value = compatProp.GetValue(wb.Settings);
+                            if (value != null)
+                                isExcel2003Compat = (bool)value;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Unable to read Excel2003 compatibility for '{filePath}': {ex.Message}");
                     }
 
-                    // Write the information into the summary sheet.
-                    int row = i + 1; // data starts after header
-                    summarySheet.Cells[row, 0].PutValue(Path.GetFileName(filePath));
-                    summarySheet.Cells[row, 1].PutValue(compatibility);
-                    summarySheet.Cells[row, 2].PutValue(ribbonStatus);
+                    // Retrieve ribbon status – not available in older versions, default to false
+                    bool isRibbonEnabled = false;
+                    try
+                    {
+                        var ribbonProp = wb.Settings.GetType().GetProperty("IsRibbonEnabled");
+                        if (ribbonProp != null && ribbonProp.PropertyType == typeof(bool))
+                        {
+                            object value = ribbonProp.GetValue(wb.Settings);
+                            if (value != null)
+                                isRibbonEnabled = (bool)value;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Unable to read Ribbon status for '{filePath}': {ex.Message}");
+                    }
+
+                    // Write data to the summary sheet
+                    cells[currentRow, 0].PutValue(filePath);
+                    cells[currentRow, 1].PutValue(isExcel2003Compat);
+                    cells[currentRow, 2].PutValue(isRibbonEnabled);
                 }
                 catch (Exception ex)
                 {
-                    // Log the error and continue processing remaining workbooks.
+                    // Log the exception and continue processing other files
                     Console.WriteLine($"Error processing '{filePath}': {ex.Message}");
+                    cells[currentRow, 0].PutValue(filePath);
+                    cells[currentRow, 1].PutValue("Error");
+                    cells[currentRow, 2].PutValue("Error");
                 }
+
+                currentRow++;
             }
 
-            // Save the summary report workbook.
-            string outputPath = @"C:\Workbooks\SummaryReport.xlsx";
+            // Auto‑fit columns for better readability
+            sheet.AutoFitColumns();
+
+            // Save the summary report
             try
             {
-                summaryWorkbook.Save(outputPath, SaveFormat.Xlsx); // save-workbook rule
-                Console.WriteLine("Summary report generated at: " + outputPath);
+                string summaryPath = @"C:\Workbooks\WorkbookSummaryReport.xlsx";
+                string summaryDir = Path.GetDirectoryName(summaryPath);
+                if (!string.IsNullOrEmpty(summaryDir) && !Directory.Exists(summaryDir))
+                {
+                    Directory.CreateDirectory(summaryDir);
+                }
+
+                summaryWorkbook.Save(summaryPath);
+                Console.WriteLine($"Summary report saved to: {summaryPath}");
             }
             catch (Exception ex)
             {

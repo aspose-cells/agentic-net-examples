@@ -1,45 +1,56 @@
-// Title: C# example: Load an XLSM workbook with Aspose.Cells and extract VBA project author metadata (placeholder)
-// Common Searches: how to read VBA project author from an .xlsm file using Aspose.Cells in C# | Aspose.Cells retrieve VBA project metadata from a macro-enabled workbook .NET | C# extract VBA project information from an XLSM workbook with Aspose.Cells | get VBA project author when Aspose.Cells VbaProject has no Author property | document VBA project details using Aspose.Cells for .NET
-// Tags: Aspose.Cells VBA project metadata extraction | C# load macro-enabled workbook with VbaProject | Aspose.Cells retrieve VBA author placeholder | Aspose.Cells .NET read built-in document properties | extract VBA project information from XLSM
+// Title: Read VBA project author metadata from an .xls workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# read VBA project author from .xls file | How to get VBA project author information with Aspose.Cells .NET | Check if workbook contains a VBA project and retrieve the author using Aspose.Cells | C# extract VBA project metadata (author) from Excel with Aspose.Cells | Handle missing VBA project when reading author property in Aspose.Cells
+// Tags: read VBA author Aspose.Cells .NET | load workbook with VBA project C# | extract VBA project metadata Aspose.Cells | detect absent VBA project Aspose.Cells | dynamic VbaProjectInfo access C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Vba;   // Required for VbaProject
 
-// The code loads an XLSM workbook, accesses its VbaProject via Aspose.Cells, notes that the Author property is not exposed, assigns a placeholder string for the author, and writes the author information to the console for documentation purposes.
+// The example loads an .xls workbook with Aspose.Cells, verifies the presence of a VBA project, and safely reads the VbaProjectInfo.Author property using dynamic binding. It outputs the author name or indicates it is unknown, while handling missing files, absent VBA projects, and runtime exceptions.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsm";
+        const string filePath = "input.xls";
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        // Ensure the input file exists to avoid FileNotFoundException
+        if (!File.Exists(filePath))
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
+            Console.WriteLine($"File not found: {filePath}");
             return;
         }
 
         try
         {
-            // Load the workbook that contains a VBA project
-            Workbook workbook = new Workbook(inputPath);
+            // Load the workbook; VBA project is loaded automatically if present
+            Workbook workbook = new Workbook(filePath);
 
-            // Access the VBA project associated with the workbook
-            VbaProject vbaProject = workbook.VbaProject;
+            // Verify that a VBA project exists
+            if (workbook.VbaProject != null)
+            {
+                // Use dynamic to safely access VbaProjectInfo (avoids compile‑time binding issues)
+                dynamic vbaProject = workbook.VbaProject;
+                string author = null;
 
-            // Aspose.Cells VbaProject does not expose an Author property.
-            // Use a placeholder or retrieve author from built‑in document properties if needed.
-            string author = "Author information not available via VbaProject";
+                try
+                {
+                    author = vbaProject.VbaProjectInfo?.Author as string;
+                }
+                catch
+                {
+                    // Property not available in this version; author remains null
+                }
 
-            // Output the author information for documentation purposes
-            Console.WriteLine("VBA Project Author: " + author);
+                Console.WriteLine("VBA Project Author: " + (string.IsNullOrEmpty(author) ? "Unknown" : author));
+            }
+            else
+            {
+                Console.WriteLine("No VBA project found in the workbook.");
+            }
         }
         catch (Exception ex)
         {
-            // Handle any runtime errors gracefully
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"Error processing workbook: {ex.Message}");
         }
     }
 }

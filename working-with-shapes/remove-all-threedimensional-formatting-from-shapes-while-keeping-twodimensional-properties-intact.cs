@@ -1,84 +1,85 @@
-// Title: Strip all 3‑D formatting from Excel shapes while preserving size and position using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an Excel workbook with Aspose.Cells, iterates every worksheet, and resets each shape's ThreeDFormat properties (Depth, RotationX/Y/Z, shadows, bevels, lighting, material) to their defaults without changing the shape's dimensions. | Show how to employ reflection in C# to safely assign values to optional ThreeDFormat members on a Shape object, ensuring all 3‑D effects are removed even when the API version varies. | Provide a reusable method that accepts a Workbook instance, removes all 3‑D effects from its shapes, and saves the modified file to a specified output path.
-// Common Searches: C# Aspose.Cells remove threeDFormat from all shapes in a workbook | how to clear 3d effects on Excel shapes using Aspose.Cells .NET | reset shape depth rotation shadow bevel Aspose.Cells example | iterate through worksheets and shapes to disable 3d formatting Aspose.Cells | use reflection to set shape ThreeDFormat properties in Aspose.Cells
-// Tags: Aspose.Cells clear shape 3d formatting | disable bevel and shadow on Excel shapes | iterate all worksheets shapes Aspose.Cells | reflection based property setting C# | strip threeDFormat from shapes Aspose.Cells
+// Title: Remove 3‑D formatting from Excel shapes while preserving 2‑D properties using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to clear 3D effects from shapes in an Excel file with Aspose.Cells | how to disable ThreeDFormat on worksheet shapes using Aspose.Cells .NET | remove depth and rotation from Excel shapes programmatically with Aspose.Cells | preserve shape size and position while stripping 3D formatting in C# | Aspose.Cells example to reset shape ThreeDFormat properties to default
+// Tags: Aspose.Cells remove shape ThreeDFormat | reset shape 3D properties C# | clear depth rotation perspective Aspose.Cells | preserve 2D shape attributes Excel .NET | iterate worksheet shapes Aspose.Cells example
 
 using System;
 using System.IO;
+using System.Reflection;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The sample loads an input Excel file, walks through each worksheet and every shape, and uses reflection to set all ThreeDFormat members (Depth, rotations, shadow, contour, bevels, preset lighting, preset material, light rig) to their default values. This removes every 3‑D effect while leaving the shapes' 2‑D attributes such as size and position unchanged, then saves the cleaned workbook.
-class Program
+namespace Remove3DFromShapes
 {
-    static void Main()
+    // The sample loads an Excel workbook, iterates through each worksheet and its shapes, and uses reflection to set the ThreeDFormat properties (Depth, RotationX, RotationY, RotationZ, Perspective) to zero and the Is3D flag to false. This removes all 3‑D formatting while keeping the original 2‑D size, position, and other attributes, then saves the modified file.
+    class Program
     {
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
-
-        // Verify input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Iterate through all worksheets and shapes
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Validate arguments
+            if (args.Length < 2)
             {
-                foreach (Shape shape in sheet.Shapes)
-                {
-                    var threeD = shape.ThreeDFormat;
-                    if (threeD == null) continue;
-
-                    // Reset 3‑D formatting using reflection (handles API differences)
-                    SetPropertyIfExists(threeD, "Depth", 0);
-                    SetPropertyIfExists(threeD, "RotationX", 0);
-                    SetPropertyIfExists(threeD, "RotationY", 0);
-                    SetPropertyIfExists(threeD, "RotationZ", 0);
-                    SetPropertyIfExists(threeD, "IsShadowEnabled", false);
-                    SetPropertyIfExists(threeD, "IsContourEnabled", false);
-                    SetPropertyIfExists(threeD, "IsBevelTopEnabled", false);
-                    SetPropertyIfExists(threeD, "IsBevelBottomEnabled", false);
-                    SetEnumPropertyIfExists(threeD, "PresetLighting", "Normal");
-                    SetEnumPropertyIfExists(threeD, "PresetMaterial", "Plastic");
-                    SetEnumPropertyIfExists(threeD, "LightRig", "ThreePt");
-                }
+                Console.WriteLine("Usage: Remove3DFromShapes <input.xlsx> <output.xlsx>");
+                return;
             }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
-    }
+            string inputPath = args[0];
+            string outputPath = args[1];
 
-    // Helper to set simple properties via reflection
-    static void SetPropertyIfExists(object obj, string propertyName, object value)
-    {
-        var prop = obj.GetType().GetProperty(propertyName);
-        if (prop != null && prop.CanWrite)
-        {
-            prop.SetValue(obj, Convert.ChangeType(value, prop.PropertyType));
-        }
-    }
+            // Ensure the input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                return;
+            }
 
-    // Helper to set enum properties via reflection
-    static void SetEnumPropertyIfExists(object obj, string propertyName, string enumValueName)
-    {
-        var prop = obj.GetType().GetProperty(propertyName);
-        if (prop != null && prop.CanWrite && prop.PropertyType.IsEnum)
-        {
-            var enumValue = Enum.Parse(prop.PropertyType, enumValueName);
-            prop.SetValue(obj, enumValue);
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Iterate through all shapes in the worksheet
+                    foreach (Shape shape in sheet.Shapes)
+                    {
+                        // Check if the shape has a ThreeDFormat object
+                        if (shape.ThreeDFormat != null)
+                        {
+                            // Reset numeric 3‑D related properties via reflection (compatible with various SDK versions)
+                            string[] numericProps = { "Depth", "RotationX", "RotationY", "RotationZ", "Perspective" };
+                            foreach (string propName in numericProps)
+                            {
+                                PropertyInfo prop = shape.ThreeDFormat.GetType().GetProperty(propName, BindingFlags.Public | BindingFlags.Instance);
+                                if (prop != null && prop.CanWrite)
+                                {
+                                    // Set numeric properties to zero (use appropriate type)
+                                    object zeroValue = Convert.ChangeType(0, prop.PropertyType);
+                                    prop.SetValue(shape.ThreeDFormat, zeroValue);
+                                }
+                            }
+
+                            // Set Is3D flag to false if the property exists
+                            PropertyInfo is3DProp = shape.ThreeDFormat.GetType().GetProperty("Is3D", BindingFlags.Public | BindingFlags.Instance);
+                            if (is3DProp != null && is3DProp.CanWrite)
+                            {
+                                is3DProp.SetValue(shape.ThreeDFormat, false);
+                            }
+
+                            Console.WriteLine($"3‑D formatting removed from shape \"{shape.Name}\" on sheet \"{sheet.Name}\".");
+                        }
+                    }
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved without 3‑D shape formatting to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

@@ -1,6 +1,6 @@
-// Title: Validate required placeholder tags in Excel TextBox shapes before batch replacement with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells verify that every TextBox shape contains {{CustomerName}} placeholder before replacement | How to detect missing required tags in Excel TextBox objects using Aspose.Cells .NET API | Batch replace placeholders in worksheet TextBox shapes after tag validation with Aspose.Cells | Throw exception for absent tags in Excel TextBox shapes when processing workbooks in C#
-// Tags: Aspose.Cells validate TextBox placeholders | Excel TextBox tag verification C# | batch replace TextBox placeholders Aspose.Cells | required tag check worksheet shapes .NET | exception missing TextBox tag Aspose.Cells
+// Title: Validate required placeholder tags in Excel TextBox shapes before performing batch replacement with Aspose.Cells for .NET
+// Common Searches: how to check for missing placeholder tags in Excel TextBox shapes using Aspose.Cells C# | skip updating TextBox objects in a workbook when required tags are not present Aspose.Cells .NET | batch replace custom tags in Excel TextBoxes after validation with Aspose.Cells | log warnings for TextBox shapes missing required tags during Aspose.Cells processing | replace {{TAG}} placeholders in Excel TextBox collection using Aspose.Cells C# example
+// Tags: Aspose.Cells TextBox tag validation | batch replace placeholders in Excel TextBox shapes | skip TextBox update when required tags missing | C# workbook TextBox placeholder replacement | Excel TextBox required tag verification Aspose.Cells
 
 using System;
 using System.Collections.Generic;
@@ -8,121 +8,101 @@ using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an Excel workbook, iterates through each worksheet and its shapes, and ensures every TextBox shape contains a predefined set of placeholder tags (e.g., {{CustomerName}}, {{OrderDate}}, {{TotalAmount}}). If a tag is missing, an InvalidOperationException is thrown with details. After successful validation, the code performs a batch replacement of those placeholders with supplied values and saves the updated workbook.
-class TextBoxTagValidator
+namespace TextBoxTagValidator
 {
-    // List of required tags that must be present in every TextBox shape
-    private static readonly List<string> RequiredTags = new List<string>
+    // The example loads an Excel workbook, defines required placeholder tags and their replacement values, then iterates through each worksheet's TextBox collection. For each TextBox it verifies that all required tags are present; if any are missing, a warning is logged and the TextBox is skipped to prevent missing‑data errors. When all tags exist, the code replaces each tag with its corresponding value, updates the TextBox text, logs the successful update, and finally saves the modified workbook to the specified output file.
+    class Program
     {
-        "{{CustomerName}}",
-        "{{OrderDate}}",
-        "{{TotalAmount}}"
-    };
-
-    // Sample replacement values for batch replacement
-    private static readonly Dictionary<string, string> ReplacementValues = new Dictionary<string, string>
-    {
-        { "{{CustomerName}}", "Acme Corp" },
-        { "{{OrderDate}}", DateTime.Today.ToShortDateString() },
-        { "{{TotalAmount}}", "$1,234.56" }
-    };
-
-    static void Main()
-    {
-        const string inputPath = "Input.xlsx";
-        const string outputPath = "Output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Validate TextBox shapes for required tags
-            ValidateTextBoxTags(workbook);
-
-            // Perform batch replacement after validation succeeds
-            BatchReplaceTextBoxPlaceholders(workbook);
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            // Validate arguments
+            if (args.Length < 2)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine("Usage: TextBoxTagValidator <input.xlsx> <output.xlsx>");
+                return;
             }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
+            string inputPath = args[0];
+            string outputPath = args[1];
 
-    private static void ValidateTextBoxTags(Workbook workbook)
-    {
-        foreach (Worksheet sheet in workbook.Worksheets)
-        {
-            // Get all shapes on the worksheet
-            ShapeCollection shapes = sheet.Shapes;
-
-            foreach (Shape shape in shapes)
+            if (!File.Exists(inputPath))
             {
-                // Process only TextBox shapes
-                if (shape.AutoShapeType == AutoShapeType.TextBox)
-                {
-                    // Retrieve the text content of the TextBox (null‑safe)
-                    string text = shape.Text ?? string.Empty;
-
-                    // Check each required tag
-                    foreach (string tag in RequiredTags)
-                    {
-                        if (!text.Contains(tag))
-                        {
-                            // Throw an exception with details about the missing tag
-                            throw new InvalidOperationException(
-                                $"Missing required tag '{tag}' in TextBox on sheet '{sheet.Name}'.");
-                        }
-                    }
-                }
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
             }
-        }
-    }
 
-    private static void BatchReplaceTextBoxPlaceholders(Workbook workbook)
-    {
-        foreach (Worksheet sheet in workbook.Worksheets)
-        {
-            ShapeCollection shapes = sheet.Shapes;
-
-            foreach (Shape shape in shapes)
+            try
             {
-                // Process only TextBox shapes
-                if (shape.AutoShapeType == AutoShapeType.TextBox)
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Define required tags and their replacement values
+                // Adjust these as needed for your scenario
+                var requiredTags = new List<string> { "{{TAG_1}}", "{{TAG_2}}" };
+                var replacementValues = new Dictionary<string, string>
                 {
-                    string text = shape.Text ?? string.Empty;
+                    { "{{TAG_1}}", "ValueOne" },
+                    { "{{TAG_2}}", "ValueTwo" }
+                };
 
-                    // Replace each placeholder with its corresponding value
-                    foreach (var kvp in ReplacementValues)
+                // Track overall validation status
+                bool anyMissingTag = false;
+
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Access the TextBox collection of the current worksheet
+                    TextBoxCollection textBoxes = sheet.TextBoxes;
+
+                    for (int i = 0; i < textBoxes.Count; i++)
                     {
-                        if (text.Contains(kvp.Key))
-                        {
-                            text = text.Replace(kvp.Key, kvp.Value);
-                        }
-                    }
+                        TextBox tb = textBoxes[i];
+                        string originalText = tb.Text ?? string.Empty;
 
-                    // Update the TextBox with the new text
-                    shape.Text = text;
+                        // Validate presence of all required tags
+                        List<string> missingInThisBox = new List<string>();
+                        foreach (string tag in requiredTags)
+                        {
+                            if (!originalText.Contains(tag))
+                            {
+                                missingInThisBox.Add(tag);
+                            }
+                        }
+
+                        if (missingInThisBox.Count > 0)
+                        {
+                            anyMissingTag = true;
+                            Console.WriteLine($"Warning: TextBox \"{tb.Name}\" on sheet \"{sheet.Name}\" is missing tags: {string.Join(", ", missingInThisBox)}");
+                            // Skip replacement for this textbox to avoid missing data errors
+                            continue;
+                        }
+
+                        // All required tags are present – perform batch replacement
+                        string updatedText = originalText;
+                        foreach (var kvp in replacementValues)
+                        {
+                            updatedText = updatedText.Replace(kvp.Key, kvp.Value);
+                        }
+
+                        // Apply the updated text back to the TextBox
+                        tb.Text = updatedText;
+                        Console.WriteLine($"Info: TextBox \"{tb.Name}\" on sheet \"{sheet.Name}\" updated successfully.");
+                    }
                 }
+
+                if (anyMissingTag)
+                {
+                    Console.WriteLine("One or more TextBoxes were missing required tags. No replacement was performed for those boxes.");
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

@@ -1,76 +1,37 @@
-// Title: Convert HTML to XLSX in C# using Aspose.Cells with only MemoryStream (no temporary files)
-// AI Prompts: Create a C# method that accepts an HTML Stream, loads it into an Aspose.Cells Workbook, and returns a MemoryStream with the workbook saved as XLSX. | Show how to perform an HTML‑to‑Excel conversion entirely in memory with Aspose.Cells, avoiding any file system writes. | Provide example code that reads HTML from a file or string, generates an XLSX workbook via Aspose.Cells, and streams the result to another MemoryStream for further processing.
-// Common Searches: aspnet core convert html stream to xlsx using aspose.cells without temporary files | c# load html into workbook from memory stream and save as excel in memory | how to process large html files to excel with aspose.cells using streams | convert html table to excel workbook in c# using only memory streams
-// Tags: Aspose.Cells load HTML stream | Aspose.Cells save workbook to MemoryStream | HTML to XLSX conversion in memory | C# in‑memory HTML to Excel | stream‑based large HTML to Excel processing
+// Title: Convert a large HTML file to XLSX using Aspose.Cells with MemoryStream in C#
+// Common Searches: how to load HTML into an Aspose.Cells workbook from a MemoryStream in C# | convert HTML to XLSX without creating temporary files using Aspose.Cells | process large HTML content in memory and export to Excel with Aspose.Cells C# | save an Aspose.Cells workbook to a MemoryStream as XLSX in C# | use LoadOptions to import HTML format into an Aspose.Cells workbook
+// Tags: Aspose.Cells load HTML from MemoryStream | convert HTML to XLSX C# | save workbook to MemoryStream Aspose.Cells | process large HTML without temp files Aspose.Cells | LoadOptions HTML format Aspose.Cells | in‑memory HTML to Excel conversion C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace HtmlToExcelApp
+// The example reads a large HTML file into a MemoryStream, loads it into an Aspose.Cells Workbook using LoadOptions for HTML format, then saves the workbook to another MemoryStream as an XLSX file, allowing the Excel data to be used without creating intermediate temporary files.
+class Program
 {
-    // The example defines a HtmlToExcelConverter with a ConvertHtmlToExcel method that takes a Stream containing HTML, loads it into an Aspose.Cells Workbook via LoadOptions(LoadFormat.Html), saves the workbook to a MemoryStream in XLSX format, and returns that stream. The program demonstrates reading HTML from a file path or a string, converting it, and writing the resulting Excel file to disk, all while avoiding temporary files.
-    public class HtmlToExcelConverter
+    static void Main()
     {
-        /// <param name="htmlStream">Stream containing the HTML data.</param>
-        /// <returns>MemoryStream containing the generated Excel file (XLSX format).</returns>
-        public MemoryStream ConvertHtmlToExcel(Stream htmlStream)
+        // Example: read a large HTML file into a memory stream.
+        // In real scenarios the HTML could come from a network stream, database, etc.
+        using (FileStream htmlFileStream = File.OpenRead("input.html"))
+        using (MemoryStream htmlMemoryStream = new MemoryStream())
         {
-            if (htmlStream == null) throw new ArgumentNullException(nameof(htmlStream));
+            // Copy the source HTML into the memory stream.
+            // This allows Aspose.Cells to work with the data without creating temporary files.
+            htmlFileStream.CopyTo(htmlMemoryStream);
+            htmlMemoryStream.Position = 0; // Reset position for reading.
 
-            // Ensure the input stream is at the beginning
-            if (htmlStream.CanSeek)
-                htmlStream.Position = 0;
+            // Load the HTML content into an Aspose.Cells Workbook.
+            LoadOptions loadOptions = new LoadOptions(LoadFormat.Html);
+            Workbook workbook = new Workbook(htmlMemoryStream, loadOptions);
 
-            // Load HTML into a workbook
-            Workbook workbook = new Workbook(htmlStream, new LoadOptions(LoadFormat.Html));
-
-            // Save workbook to a memory stream in XLSX format
-            MemoryStream excelStream = new MemoryStream();
-            workbook.Save(excelStream, SaveFormat.Xlsx);
-            excelStream.Position = 0;
-            return excelStream;
-        }
-    }
-
-    class Program
-    {
-        static void Main(string[] args)
-        {
-            try
+            // Save the workbook to another memory stream in XLSX format.
+            using (MemoryStream excelMemoryStream = new MemoryStream())
             {
-                Stream htmlInputStream;
-
-                if (args.Length > 0 && File.Exists(args[0]))
-                {
-                    // Load HTML from file if path is provided and exists
-                    htmlInputStream = new FileStream(args[0], FileMode.Open, FileAccess.Read);
-                }
-                else
-                {
-                    // Use sample HTML content
-                    string htmlContent = "<html><body><table><tr><td>Data</td></tr></table></body></html>";
-                    htmlInputStream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(htmlContent));
-                }
-
-                using (htmlInputStream)
-                {
-                    HtmlToExcelConverter converter = new HtmlToExcelConverter();
-                    using (MemoryStream excelOutput = converter.ConvertHtmlToExcel(htmlInputStream))
-                    {
-                        // Write the Excel file to disk
-                        string outputPath = "output.xlsx";
-                        using (FileStream file = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
-                        {
-                            excelOutput.CopyTo(file);
-                        }
-                        Console.WriteLine($"Excel file saved to {Path.GetFullPath(outputPath)}");
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Error: {ex.Message}");
+                workbook.Save(excelMemoryStream, SaveFormat.Xlsx);
+                // At this point excelMemoryStream contains the Excel file.
+                // It can be sent over a network, stored in a database, or written to disk.
+                File.WriteAllBytes("output.xlsx", excelMemoryStream.ToArray());
             }
         }
     }

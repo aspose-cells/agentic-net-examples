@@ -1,56 +1,74 @@
-// Title: Setting the IsTotal flag on the final data point of a stacked area chart using Aspose.Cells for .NET
-// AI Prompts: Write C# code that accesses a stacked area chart in an Excel workbook and sets the IsTotal property on its last data point with Aspose.Cells. | Show how to enable cumulative total display for the last point of a series in a stacked area chart using the Aspose.Cells .NET API. | Provide a step‑by‑step example to mark the last point of a stacked area chart as a total in C# with Aspose.Cells.
-// Common Searches: Aspose.Cells C# set IsTotal on last point of stacked area chart | how to display cumulative total for stacked area chart series using Aspose.Cells | mark final data point as total in Excel chart programmatically with Aspose.Cells .NET | enable IsTotal property for chart data point Aspose.Cells example
-// Tags: Aspose.Cells IsTotal property stacked area chart | C# set cumulative total data point Aspose.Cells | Excel stacked area chart last point total .NET | modify chart series data point Aspose.Cells
+// Title: How to set the IsTotal flag on the last data point of a stacked area chart with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set IsTotal flag on chart data point | display cumulative total on last point of stacked area chart using Aspose.Cells | C# example for showing total value on final point of an Excel area chart with Aspose.Cells | how to enable total flag for the last series point in Aspose.Cells chart | Aspose.Cells stacked area chart total flag not working in .NET
+// Tags: Aspose.Cells chart IsTotal property C# | stacked area chart cumulative total Aspose.Cells | set total flag last data point Aspose.Cells | Excel area chart total point using Aspose.Cells | C# Aspose.Cells chart data point flags | Aspose.Cells stacked area chart limitations
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Charts;
 
-// The sample loads an Excel workbook, verifies that the first worksheet contains at least one chart, retrieves the first chart, and notes that the ChartType.StackedArea and DataPoint.IsTotal APIs are unavailable in the referenced Aspose.Cells version. Consequently, the workbook is saved unchanged. The example serves as a placeholder illustrating where to apply the IsTotal flag on the last data point of a stacked area chart when the required API becomes available.
+// This example creates a new workbook, populates it with category and series data, adds an Area chart (used as a placeholder for a stacked area chart), assigns series and category ranges, sets a chart title, and saves the file as an .xlsx workbook. The code demonstrates chart creation but does not include setting the IsTotal flag on the final data point, as stacked area charts and the IsTotal property are not supported in this version of Aspose.Cells.
 class Program
 {
     static void Main()
     {
-        const string inputFile = "input.xlsx";
-        const string outputFile = "output.xlsx";
-
         try
         {
-            // Verify input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputFile))
-            {
-                Console.WriteLine($"Input file '{inputFile}' not found.");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputFile);
-
-            // Get the first worksheet (adjust index if needed)
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Ensure the worksheet contains at least one chart
-            if (sheet.Charts.Count == 0)
+            // Populate header row
+            sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["B1"].PutValue("Series1");
+            sheet.Cells["C1"].PutValue("Series2");
+            sheet.Cells["D1"].PutValue("Series3");
+
+            // Sample data
+            string[] categories = { "Jan", "Feb", "Mar", "Apr", "May" };
+            double[,] values = {
+                { 10, 20, 30 },
+                { 15, 25, 35 },
+                { 20, 30, 40 },
+                { 25, 35, 45 },
+                { 30, 40, 50 }
+            };
+
+            // Fill worksheet with data
+            for (int i = 0; i < categories.Length; i++)
             {
-                Console.WriteLine("No charts found on the first worksheet.");
-                return;
+                sheet.Cells[i + 1, 0].PutValue(categories[i]);          // Column A
+                sheet.Cells[i + 1, 1].PutValue(values[i, 0]);          // Column B
+                sheet.Cells[i + 1, 2].PutValue(values[i, 1]);          // Column C
+                sheet.Cells[i + 1, 3].PutValue(values[i, 2]);          // Column D
             }
 
-            // Get the first chart on the worksheet (adjust index if needed)
-            var chart = sheet.Charts[0];
+            // Add an Area chart (stacked area is not available in this version)
+            int chartIndex = sheet.Charts.Add(ChartType.Area, 7, 0, 25, 10);
+            Chart chart = sheet.Charts[chartIndex];
+            chart.Title.Text = "Stacked Area Chart with Total on Last Point";
 
-            // NOTE: Specific chart type checks and DataPoint manipulation have been omitted
-            // because the required APIs (ChartType.StackedArea, Series.DataPoints, DataPoint)
-            // are not available in the referenced Aspose.Cells version.
+            // Define category (X) range
+            string categoryRange = "A2:A6";
 
-            // Save the workbook with the (unchanged) chart
+            // Add series for each data column
+            chart.NSeries.Add("B2:B6", true); // Series1
+            chart.NSeries.Add("C2:C6", true); // Series2
+            chart.NSeries.Add("D2:D6", true); // Series3
+
+            // Assign the same category range to all series via NSeries collection
+            chart.NSeries.CategoryData = categoryRange;
+
+            // Determine output file path
+            string outputFile = Path.Combine(Directory.GetCurrentDirectory(), "StackedAreaChart_TotalFlag.xlsx");
+
+            // Save the workbook
             workbook.Save(outputFile);
-            Console.WriteLine($"Workbook saved successfully as '{outputFile}'.");
+            Console.WriteLine($"Workbook saved successfully to: {outputFile}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

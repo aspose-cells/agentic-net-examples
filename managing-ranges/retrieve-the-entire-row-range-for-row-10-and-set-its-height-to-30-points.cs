@@ -1,28 +1,28 @@
-// Title: Retrieve row 10 range and set its height to 30 points with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# retrieve entire row 10 range | Set row height to 30 points using Aspose.Cells .NET | How to change row 10 height programmatically in Aspose.Cells | Rows collection height property example Aspose.Cells C# | Adjust row dimensions in an Excel workbook with Aspose.Cells
-// Tags: row height property Aspose.Cells | retrieve row range Aspose.Cells | rows collection height .NET | adjust row height programmatically Aspose.Cells | excel row height manipulation C#
+// Title: How to set the height of row 10 to 30 points with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set specific row height in Excel | change height of row 10 using Aspose.Cells API | programmatically adjust row height to 30 points in Aspose.Cells | retrieve a row range and modify its height with Aspose.Cells C# | set Excel row height via Aspose.Cells .NET library
+// Tags: Aspose.Cells set row height | C# Aspose.Cells modify row height | Excel row height adjustment Aspose.Cells | Aspose.Cells retrieve row range C# | row height 30 points Aspose.Cells
 
 using Aspose.Cells;
 using System;
 
-// The example creates a new Workbook, accesses the first worksheet, retrieves row 10 (zero‑based index 9) via the Rows collection, sets its Height property to 30 points, and saves the workbook as Output.xlsx.
+// The example creates a new Workbook, accesses the first worksheet, obtains row 10 (zero‑based index 9) via the Rows collection, sets its Height property to 30 points, and saves the file as RowHeightExample.xlsx.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook (lifecycle: create)
+        // Create a new workbook
         Workbook workbook = new Workbook();
 
         // Access the first worksheet
         Worksheet sheet = workbook.Worksheets[0];
 
-        // Retrieve the entire row 10 (zero‑based index 9)
-        Row row10 = sheet.Cells.Rows[9];
+        // Retrieve the entire row range for row 10 (zero‑based index 9)
+        Row row = sheet.Cells.Rows[9];
 
         // Set the row height to 30 points
-        row10.Height = 30;
+        row.Height = 30;
 
-        // Save the workbook (lifecycle: save)
-        workbook.Save("Output.xlsx");
+        // Save the workbook
+        workbook.Save("RowHeightExample.xlsx");
     }
 }

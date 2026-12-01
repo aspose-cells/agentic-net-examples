@@ -1,66 +1,59 @@
-// Title: How to generate an Excel workbook with master smart markers and a separate detail worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells example for placing detail smart markers on a different worksheet | using WorkbookDesigner to set a detail sheet for nested smart markers in .NET | Aspose.Cells master‑detail smart markers across multiple sheets tutorial | how to create a separate detail worksheet for smart marker collections with Aspose.Cells | Aspose.Cells generate Excel with master sheet and detail sheet smart markers C#
-// Tags: Aspose.Cells master smart markers worksheet | Aspose.Cells detail smart markers separate sheet | WorkbookDesigner set detail sheet parameter .NET | C# generate Excel with nested smart markers | Aspose.Cells master‑detail smart markers example
+// Title: Insert detail smart markers and process them with WorkbookDesigner in Aspose.Cells for .NET (C#)
+// Common Searches: how to insert detail smart markers into an Excel template using Aspose.Cells C# | Aspose.Cells C# set DetailSheet parameter for smart marker processing on a specific worksheet | using WorkbookDesigner to bind a DataTable to smart markers in a .NET Excel workbook | C# example generating Excel output from smart markers with Aspose.Cells | process smart markers on a chosen worksheet with Aspose.Cells WorkbookDesigner
+// Tags: insert detail smart markers Aspose.Cells | WorkbookDesigner smart marker processing C# | DetailSheet parameter Aspose.Cells | bind DataTable to smart markers .NET | generate Excel from template with smart markers
 
 using System;
+using System.Data;
 using System.IO;
 using Aspose.Cells;
 
-// The sample creates a new Workbook, adds a master sheet containing smart markers for customer fields, adds a separate 'Detail' sheet with smart markers for a nested Orders collection, optionally initializes a WorkbookDesigner, and saves the file as SmartMarkerDetail.xlsx.
+// The example loads a template workbook, adds «Orders.OrderID», «Orders.OrderDate», and «Orders.Amount» placeholders as detail smart markers, creates a DataTable with sample order data, assigns the table to a WorkbookDesigner, processes the smart markers, and saves the populated workbook as output.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
-            var workbook = new Workbook();
+            const string templatePath = "template.xlsx";
 
-            // ----- Master sheet with smart markers -----
-            Worksheet masterSheet = workbook.Worksheets[0];
-            masterSheet.Name = "Master";
-
-            // Header row
-            masterSheet.Cells["A1"].PutValue("Customer Name");
-            masterSheet.Cells["B1"].PutValue("Customer Age");
-
-            // Detail smart markers that will be expanded from the data source
-            masterSheet.Cells["A2"].PutValue("&=Customers.Name");
-            masterSheet.Cells["B2"].PutValue("&=Customers.Age");
-
-            // ----- Separate worksheet for nested detail data -----
-            Worksheet detailSheet = workbook.Worksheets.Add("Detail");
-
-            // Header row for the detail sheet
-            detailSheet.Cells["A1"].PutValue("Order ID");
-            detailSheet.Cells["B1"].PutValue("Product");
-
-            // Detail smart markers for the nested collection (e.g., Orders)
-            detailSheet.Cells["A2"].PutValue("&=Customers.Orders.OrderID");
-            detailSheet.Cells["B2"].PutValue("&=Customers.Orders.ProductName");
-
-            // (Optional) Initialize WorkbookDesigner if further processing is needed
-            var designer = new WorkbookDesigner(workbook);
-            // Note: In newer Aspose.Cells versions, the Options property may be unavailable.
-            // If you need to specify a detail sheet, use the appropriate API for your version.
-            // For this template creation example, no additional designer configuration is required.
-
-            // Save the workbook
-            string outputPath = "SmartMarkerDetail.xlsx";
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            // Verify that the template file exists before attempting to load it
+            if (!File.Exists(templatePath))
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"Template file '{templatePath}' not found.");
+                return;
             }
 
+            // Load the workbook (template)
+            Workbook workbook = new Workbook(templatePath);
+
+            // Insert smart markers in the main sheet (assumed first sheet)
+            Worksheet mainSheet = workbook.Worksheets[0];
+            mainSheet.Cells["A1"].PutValue("«Orders.OrderID»");
+            mainSheet.Cells["B1"].PutValue("«Orders.OrderDate»");
+            mainSheet.Cells["C1"].PutValue("«Orders.Amount»");
+
+            // Prepare a sample data source for the smart markers
+            DataTable ordersTable = new DataTable("Orders");
+            ordersTable.Columns.Add("OrderID", typeof(int));
+            ordersTable.Columns.Add("OrderDate", typeof(DateTime));
+            ordersTable.Columns.Add("Amount", typeof(double));
+            ordersTable.Rows.Add(1001, DateTime.Now.AddDays(-2), 250.75);
+            ordersTable.Rows.Add(1002, DateTime.Now.AddDays(-1), 180.00);
+            ordersTable.Rows.Add(1003, DateTime.Now, 320.40);
+
+            // Process the smart markers using WorkbookDesigner (replacement for SmartMarkerProcessor)
+            WorkbookDesigner designer = new WorkbookDesigner(workbook);
+            designer.SetDataSource(ordersTable);
+            designer.Process();
+
+            // Save the workbook
+            const string outputPath = "output.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

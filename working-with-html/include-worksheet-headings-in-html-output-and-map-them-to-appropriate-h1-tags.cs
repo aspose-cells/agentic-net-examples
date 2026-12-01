@@ -1,77 +1,82 @@
-// Title: Convert the first row of an exported Excel worksheet to <h1> headings in a single HTML file using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an Excel workbook, saves the active worksheet as a single UTF‑8 HTML file with embedded Base64 images, and then replaces the cells of the first table row with <h1> tags. | Show how to configure Aspose.Cells HtmlSaveOptions to export only the active sheet, include column and row headings, and embed images as Base64 for easy post‑processing of the HTML output. | Write a C# regex routine that transforms the first <tr> element in the HTML produced by Aspose.Cells, converting each <td> or <th> element into an <h1> element.
-// Common Searches: how to map Excel header row to h1 tags in HTML using Aspose.Cells C# | Aspose.Cells export active worksheet to single HTML file with embedded images | replace first table row cells with h1 after saving workbook as HTML in .NET | C# regex to change td elements to h1 in Aspose.Cells generated HTML
-// Tags: Aspose.Cells HTML export custom heading mapping | C# regex post‑process Aspose.Cells HTML | HtmlSaveOptions export active worksheet as single file | embed images as base64 in Aspose.Cells HTML output | first row cell conversion to h1 in Aspose.Cells HTML
+// Title: Convert an Excel worksheet to HTML and render the first row as <h1> headings using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells export worksheet to HTML with column titles as h1 elements | How to map Excel first row to h1 tags when generating HTML with Aspose.Cells | Aspose.Cells generate HTML file from XLSX and include headings as top-level headings | Create HTML output from Excel in .NET preserving header row as <h1> | Encode worksheet header values and write them as h1 tags using Aspose.Cells C#
+// Tags: Aspose.Cells HTML export with header h1 | C# convert XLSX to HTML using Aspose.Cells | write worksheet headings as top-level HTML headings | HTML table generation from Excel data Aspose.Cells | HTML encode worksheet cell values C#
 
 using System;
 using System.IO;
 using System.Text;
-using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-namespace AsposeCellsHtmlHeadingExample
+// The example loads an XLSX workbook with Aspose.Cells, extracts the first row values and writes each non‑empty cell as an <h1> element, then builds an HTML table where the same first row becomes <th> headers and the remaining rows are rendered as <td> cells, finally saving the UTF‑8 HTML file.
+class Program
 {
-    // The example loads an Excel workbook, uses Aspose.Cells HtmlSaveOptions to export the first worksheet as a single UTF‑8 HTML file with column/row headings and Base64‑encoded images, then applies a regex to the generated HTML to replace the cells of the first <tr> with <h1> tags before writing the final file.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        // Load the workbook from a file
+        string inputPath = "Input.xlsx";
+        Workbook workbook = new Workbook(inputPath);
+
+        // Get the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
+        Cells cells = sheet.Cells;
+
+        // Determine the used range
+        int maxRow = cells.MaxDataRow;
+        int maxCol = cells.MaxDataColumn;
+
+        // Build HTML output
+        StringBuilder html = new StringBuilder();
+        html.AppendLine("<!DOCTYPE html>");
+        html.AppendLine("<html>");
+        html.AppendLine("<head>");
+        html.AppendLine("<meta charset=\"UTF-8\"/>");
+        html.AppendLine("<title>Worksheet Export</title>");
+        html.AppendLine("</head>");
+        html.AppendLine("<body>");
+
+        // Write worksheet headings (first row) as <h1> tags
+        for (int col = 0; col <= maxCol; col++)
         {
-            // Load an existing workbook (replace with your actual file path)
-            string workbookPath = @"C:\Input\Sample.xlsx";
-            Workbook workbook = new Workbook(workbookPath);
-
-            // Get the first worksheet (you can adjust the index as needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Prepare HTML save options
-            HtmlSaveOptions saveOptions = new HtmlSaveOptions
+            string heading = cells[0, col].StringValue;
+            // If the cell is empty, skip it
+            if (!string.IsNullOrEmpty(heading))
             {
-                // Export column and row headings (A, B, 1, 2, ...) if needed
-                ExportHeadings = true,
-                // Export only the active sheet to keep the output simple
-                ExportActiveWorksheetOnly = true,
-                // Use a single HTML file (no separate CSS or images)
-                ExportImagesAsBase64 = true,
-                // Set the encoding to UTF-8
-                Encoding = Encoding.UTF8
-            };
-
-            // Save the workbook to a memory stream first
-            using (MemoryStream htmlStream = new MemoryStream())
-            {
-                workbook.Save(htmlStream, saveOptions);
-                htmlStream.Position = 0;
-
-                // Read the generated HTML into a string
-                string htmlContent = new StreamReader(htmlStream, Encoding.UTF8).ReadToEnd();
-
-                // Identify the first row of the worksheet in the HTML table.
-                // Aspose.Cells renders each row as <tr>...</tr>. We'll replace the first <tr> cells with <h1>.
-                // This simple regex assumes the first <tr> corresponds to the heading row.
-                string pattern = @"<tr>(.*?)</tr>";
-                MatchCollection rows = Regex.Matches(htmlContent, pattern, RegexOptions.Singleline);
-
-                if (rows.Count > 0)
-                {
-                    // Process the first row (index 0)
-                    string firstRow = rows[0].Value;
-
-                    // Replace each <td>...</td> (or <th>...</th>) with <h1>...</h1>
-                    string transformedRow = Regex.Replace(firstRow,
-                        @"<(td|th)[^>]*>(.*?)</\1>",
-                        m => $"<h1>{m.Groups[2].Value}</h1>",
-                        RegexOptions.Singleline | RegexOptions.IgnoreCase);
-
-                    // Rebuild the HTML with the transformed first row
-                    htmlContent = htmlContent.Replace(firstRow, transformedRow);
-                }
-
-                // Write the final HTML to a file (replace with your desired output path)
-                string outputPath = @"C:\Output\SampleWithHeadings.html";
-                File.WriteAllText(outputPath, htmlContent, Encoding.UTF8);
+                html.AppendLine($"<h1>{System.Web.HttpUtility.HtmlEncode(heading)}</h1>");
             }
-
-            Console.WriteLine("HTML export completed with headings mapped to <h1> tags.");
         }
+
+        // Write the rest of the data as an HTML table
+        html.AppendLine("<table border=\"1\" cellspacing=\"0\" cellpadding=\"5\">");
+
+        // Optional: write column headings inside the table as <th>
+        html.AppendLine("<tr>");
+        for (int col = 0; col <= maxCol; col++)
+        {
+            string colHeader = cells[0, col].StringValue;
+            html.AppendLine($"<th>{System.Web.HttpUtility.HtmlEncode(colHeader)}</th>");
+        }
+        html.AppendLine("</tr>");
+
+        // Write data rows starting from row index 1 (skip the heading row)
+        for (int row = 1; row <= maxRow; row++)
+        {
+            html.AppendLine("<tr>");
+            for (int col = 0; col <= maxCol; col++)
+            {
+                string cellValue = cells[row, col].StringValue;
+                html.AppendLine($"<td>{System.Web.HttpUtility.HtmlEncode(cellValue)}</td>");
+            }
+            html.AppendLine("</tr>");
+        }
+
+        html.AppendLine("</table>");
+        html.AppendLine("</body>");
+        html.AppendLine("</html>");
+
+        // Save the HTML to a file
+        string outputPath = "Output.html";
+        File.WriteAllText(outputPath, html.ToString(), Encoding.UTF8);
+
+        Console.WriteLine($"HTML file generated at: {Path.GetFullPath(outputPath)}");
     }
 }

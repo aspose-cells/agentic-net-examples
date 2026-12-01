@@ -1,14 +1,14 @@
-// Title: C# example: measuring Aspose.Cells formula calculation time before and after enabling fast formula mode
-// Common Searches: C# Aspose.Cells calculate formula performance with EnableFastFormulaCalculation | How to benchmark Excel formula calculation speed using Aspose.Cells in .NET | Compare workbook calculation time with and without fast formula mode in Aspose.Cells | Measure impact of EnableFastFormulaCalculation on large Excel files in C# | Aspose.Cells formula evaluation timing example for .NET developers
-// Tags: EnableFastFormulaCalculation impact analysis | Aspose.Cells formula recalculation performance | C# Excel workbook calculation benchmark | fast formula calculation setting Aspose.Cells | measure formula evaluation latency .NET
+// Title: Benchmark Aspose.Cells .NET formula calculation time before and after enabling fast formula mode while iterating worksheets
+// Common Searches: C# benchmark Aspose.Cells CalculateFormula execution time | measure Excel formula calculation latency with Aspose.Cells .NET | enable fast formula calculation in Aspose.Cells and compare performance | iterate over worksheets and time formula recalculation using Aspose.Cells C# | Aspose.Cells performance test for EnableFastFormulaCalculation property
+// Tags: Aspose.Cells CalculateFormula performance | fast formula calculation setting Aspose.Cells | benchmark workbook calculation time .NET | worksheet iteration Aspose.Cells C# | measure formula evaluation latency
 
 using System;
 using System.Diagnostics;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an Excel workbook, records the elapsed time for a full formula calculation, optionally enables the EnableFastFormulaCalculation setting, recalculates the formulas, records the second elapsed time, prints both durations, and saves the workbook. This demonstrates how to benchmark the performance benefit of fast formula mode in Aspose.Cells using C#.
-class FastFormulaCalculationDemo
+// The example loads an Excel workbook with Aspose.Cells, records the elapsed time for a full CalculateFormula call, iterates through each worksheet printing its name, notes that the EnableFastFormulaCalculation property may be unavailable in older versions, optionally enables fast formula calculation, runs CalculateFormula again to capture the post‑setting timing, and saves the workbook, while handling missing files and unexpected exceptions.
+class Program
 {
     static void Main()
     {
@@ -17,7 +17,7 @@ class FastFormulaCalculationDemo
             // Input workbook path
             string inputPath = "input.xlsx";
 
-            // Verify that the input file exists
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
@@ -27,55 +27,41 @@ class FastFormulaCalculationDemo
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Measure calculation time before any fast mode setting
+            // Measure calculation time before any performance optimizations
             Stopwatch swBefore = Stopwatch.StartNew();
-            try
-            {
-                workbook.CalculateFormula();
-            }
-            catch (Exception calcEx)
-            {
-                Console.WriteLine($"Error during calculation (before fast mode): {calcEx.Message}");
-                return;
-            }
+            workbook.CalculateFormula(); // Full calculation
             swBefore.Stop();
 
-            // NOTE: The EnableFastFormulaCalculation property may not be available in older Aspose.Cells versions.
-            // If your version supports it, uncomment the following line:
+            Console.WriteLine($"Calculation time before enabling fast formula calculation: {swBefore.ElapsedMilliseconds} ms");
+
+            // Example per‑worksheet processing
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                Console.WriteLine($"Processing worksheet: {sheet.Name}");
+            }
+
+            // NOTE: The EnableFastFormulaCalculation property is not available in the current Aspose.Cells version.
+            // If using a newer version that supports it, uncomment the following line:
             // workbook.Settings.EnableFastFormulaCalculation = true;
 
-            // Measure calculation time after (potential) fast mode setting
+            // Measure calculation time after (potential) fast formula calculation setting
             Stopwatch swAfter = Stopwatch.StartNew();
-            try
-            {
-                workbook.CalculateFormula();
-            }
-            catch (Exception calcEx)
-            {
-                Console.WriteLine($"Error during calculation (after fast mode): {calcEx.Message}");
-                return;
-            }
+            workbook.CalculateFormula(); // Re‑calculate (fast mode if enabled)
             swAfter.Stop();
 
-            // Output the timing results
-            Console.WriteLine($"Calculation time before enabling fast mode: {swBefore.ElapsedMilliseconds} ms");
-            Console.WriteLine($"Calculation time after enabling fast mode:  {swAfter.ElapsedMilliseconds} ms");
+            Console.WriteLine($"Calculation time after enabling fast formula calculation: {swAfter.ElapsedMilliseconds} ms");
 
-            // Save the workbook (output path)
+            // Output workbook path
             string outputPath = "output.xlsx";
-            try
-            {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to: {outputPath}");
-            }
-            catch (Exception saveEx)
-            {
-                Console.WriteLine($"Error saving workbook: {saveEx.Message}");
-            }
+
+            // Save the workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            // Catch any unexpected errors and display a friendly message
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

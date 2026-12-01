@@ -1,14 +1,13 @@
-// Title: How to remove a specific data series from an Excel chart using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code with Aspose.Cells that loads an .xlsx workbook, verifies the first worksheet contains a chart, and removes the series at index 1 from that chart. | Generate a robust C# example that checks for the input file, ensures the chart exists, uses NSeries.RemoveAt to delete a data series by zero‑based index, and saves the updated workbook. | Create a C# snippet that handles FileNotFound and out‑of‑range series index exceptions while programmatically dropping a specified series from an Excel chart with Aspose.Cells.
-// Common Searches: aspnet remove chart series by index Aspose.Cells example | C# Aspose.Cells delete second series from chart in existing workbook | how to programmatically drop a data series from an Excel chart using Aspose.Cells | remove unwanted series from Excel chart with Aspose.Cells .NET
-// Tags: Aspose.Cells remove chart series C# | NSeries.RemoveAt Excel chart | delete data series from Excel chart .NET | chart series index removal Aspose.Cells | handle missing chart Aspose.Cells
+// Title: How to remove a data series from an Excel chart by index using Aspose.Cells for .NET (C#)
+// Common Searches: c# aspnet remove chart series at specific index using Aspose.Cells | delete second series from Excel chart programmatically with Aspose.Cells | Aspose.Cells chart NSeries.RemoveAt example in C# | remove unwanted series from Excel chart workbook using Aspose.Cells .NET | how to hide a data series in Excel chart via Aspose.Cells code
+// Tags: Aspose.Cells chart series removal | C# NSeries.RemoveAt method | Excel chart data series deletion Aspose.Cells | modify chart series Aspose.Cells .NET | remove chart series by index Excel C#
 
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using System;
 using System.IO;
 
-// Loads an existing .xlsx file, checks for a chart in the first worksheet, removes the data series at the specified zero‑based index using NSeries.RemoveAt, and saves the workbook with the updated chart.
+// Loads an existing workbook, verifies a chart exists on the first worksheet, and removes the data series at a given zero‑based index from the chart's NSeries collection using Aspose.Cells before saving the updated file.
 class Program
 {
     static void Main()
@@ -18,41 +17,46 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Ensure the input file exists to avoid FileNotFoundException
+            // Verify that the input file exists
             if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"The input file '{inputPath}' was not found.");
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
 
             // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Get the first worksheet (adjust index if needed)
+            // Get the first worksheet (adjust index or name as needed)
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Verify that the worksheet contains at least one chart
+            // Ensure the worksheet contains at least one chart
             if (sheet.Charts.Count == 0)
-                throw new InvalidOperationException("No charts found in the first worksheet.");
-
-            // Access the target chart (here we use the first chart in the sheet)
-            int chartIndex = 0;
-            Chart chart = sheet.Charts[chartIndex];
-
-            // Index of the series to remove (0‑based). Change as required.
-            int seriesIndexToRemove = 1; // example: remove the second series
-
-            // Verify the index is valid before removal
-            if (seriesIndexToRemove >= 0 && seriesIndexToRemove < chart.NSeries.Count)
             {
-                // Remove the specified series from the chart
-                chart.NSeries.RemoveAt(seriesIndexToRemove);
+                Console.WriteLine("No charts found in the worksheet.");
+                return;
+            }
+
+            // Get the first chart on the worksheet (adjust index or name as needed)
+            Chart chart = sheet.Charts[0];
+
+            // Index of the series to remove (0‑based). Example: remove the second series.
+            int seriesIndex = 1;
+
+            // Verify that the index is valid before attempting removal
+            if (seriesIndex >= 0 && seriesIndex < chart.NSeries.Count)
+            {
+                chart.NSeries.RemoveAt(seriesIndex);
+                Console.WriteLine($"Series at index {seriesIndex} removed.");
             }
             else
             {
-                Console.WriteLine($"Series index {seriesIndexToRemove} is out of range. No series removed.");
+                Console.WriteLine("Series index out of range.");
             }
 
-            // Save the workbook with the updated chart
+            // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {

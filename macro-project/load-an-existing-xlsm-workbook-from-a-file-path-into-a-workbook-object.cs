@@ -1,6 +1,6 @@
-// Title: Loading a macro‑enabled XLSM workbook from a file path into an Aspose.Cells Workbook using C#
-// Common Searches: c# asp.net load existing .xlsm file with Aspose.Cells | aspocells read macro enabled workbook from disk c# | how to check file existence before loading workbook Aspose.Cells C# | write value to cell A1 and save as Xlsm using Aspose.Cells C# | load and modify macro-enabled Excel file programmatically with Aspose.Cells
-// Tags: load macro-enabled workbook Aspose.Cells C# | Workbook constructor file path Aspose.Cells | verify file existence Aspose.Cells C# | write cell value Aspose.Cells C# | save workbook as Xlsm Aspose.Cells
+// Title: How to load a macro-enabled XLSM workbook from a file path into an Aspose.Cells Workbook in C#
+// Common Searches: c# code to open a macro-enabled xlsm file with Aspose.Cells | aspose.cells load xlsm workbook from specific folder in C# | check if Excel file exists before loading with Aspose.Cells C# example | handle errors when opening a macro-enabled workbook using Aspose.Cells
+// Tags: load XLSM workbook Aspose.Cells C# | Aspose.Cells workbook constructor file path | verify Excel file existence before loading | exception handling Aspose.Cells workbook load
 
 using System;
 using System.IO;
@@ -8,51 +8,32 @@ using Aspose.Cells;
 
 namespace AsposeCellsExample
 {
-    // The example checks whether a specified .xlsm file exists, loads it into an Aspose.Cells Workbook via the file‑path constructor, writes a text string to cell A1 of the first worksheet, and then saves the workbook as a macro‑enabled XLSM file.
+    // The sample checks that the target XLSM file exists, then creates a new Aspose.Cells Workbook by passing the file path to the constructor, and reports success or any loading errors via console output.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
-            // Path to the XLSM workbook you want to load
+            // Specify the full path to the existing XLSM workbook
             string filePath = @"C:\Path\To\YourWorkbook.xlsm";
+
+            // Prevent FileNotFoundException by checking file existence
+            if (!File.Exists(filePath))
+            {
+                Console.WriteLine($"File not found: {filePath}");
+                return;
+            }
 
             try
             {
-                Workbook workbook;
-
-                if (File.Exists(filePath))
-                {
-                    // Load the existing workbook
-                    workbook = new Workbook(filePath);
-                    Console.WriteLine("Workbook loaded successfully.");
-                }
-                else
-                {
-                    // File not found – create a new workbook (will be saved as macro‑enabled later)
-                    workbook = new Workbook();
-                    workbook.Worksheets[0].Name = "Sheet1";
-                    Console.WriteLine("File not found. Created a new workbook.");
-                }
-
-                // Example operation: write text to cell A1 of the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-                sheet.Cells["A1"].PutValue("Hello Aspose.Cells!");
-
-                // Save the workbook (optional)
-                string outputPath = Path.Combine(Environment.CurrentDirectory, "Output.xlsm");
-                try
-                {
-                    workbook.Save(outputPath, SaveFormat.Xlsm);
-                    Console.WriteLine($"Workbook saved to: {outputPath}");
-                }
-                catch (Exception saveEx)
-                {
-                    Console.WriteLine($"Error saving workbook: {saveEx.Message}");
-                }
+                // Load the workbook from the file into a Workbook object
+                Workbook workbook = new Workbook(filePath);
+                Console.WriteLine("Workbook loaded successfully.");
+                // Further processing can be performed on 'workbook' here
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Handle any runtime errors during loading
+                Console.WriteLine($"Error loading workbook: {ex.Message}");
             }
         }
     }

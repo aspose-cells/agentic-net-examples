@@ -1,57 +1,103 @@
-// Title: How to clone an Excel worksheet and assign a unique TabId using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells .NET clone worksheet and change TabId | C# duplicate Excel sheet with new TabId using Aspose.Cells | preserve original TabId while copying worksheet in Aspose.Cells | assign different TabId to copied worksheet Aspose.Cells C# | AddCopy worksheet TabId handling Aspose.Cells .NET
-// Tags: Aspose.Cells worksheet duplication API | C# set distinct TabId on duplicated worksheet | handle TabId conflict after worksheet copy | prevent duplicate sheet name in Aspose.Cells | retrieve worksheet index after AddCopy
+// Title: Clone an Excel worksheet and assign a different TabId using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# clone worksheet and set a new TabId | preserve original TabId when copying a sheet with Aspose.Cells | assign unique TabId to duplicated worksheet in Aspose.Cells .NET | avoid TabId conflict after worksheet copy using Aspose.Cells | AddCopy method example with custom TabId in C#
+// Tags: worksheet cloning Aspose.Cells | custom TabId assignment Excel sheet | AddCopy method Aspose.Cells C# | prevent TabId duplication Aspose.Cells | unique worksheet TabId generation .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Loads a workbook, stores the original worksheet's TabId, clones the sheet with AddCopy, assigns a new distinct TabId to the cloned sheet, optionally renames it to avoid name clashes, and saves the updated workbook.
+// The example loads or creates an Excel workbook, sets a known TabId on the original worksheet, clones the sheet using Worksheets.AddCopy, determines an unused TabId, assigns it to the cloned worksheet, and saves the workbook.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+        Workbook workbook = null;
+
+        // Load existing workbook or create a new one if the file does not exist.
+        if (File.Exists(inputPath))
+        {
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook from '{inputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error loading workbook: {ex.Message}");
                 return;
             }
+        }
+        else
+        {
+            // Create a simple workbook with a single worksheet.
+            workbook = new Workbook();
+            Worksheet ws = workbook.Worksheets[0];
+            ws.Name = "Original";
+            ws.Cells["A1"].PutValue("Sample data");
+            // Assign a known TabId for demonstration.
+            ws.TabId = 100;
+            Console.WriteLine($"Input file not found. Created new workbook with sheet '{ws.Name}' (TabId = {ws.TabId}).");
+        }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+        if (workbook == null)
+        {
+            Console.WriteLine("Workbook could not be initialized.");
+            return;
+        }
 
-            // Access the first worksheet (or any desired worksheet)
-            Worksheet originalSheet = workbook.Worksheets[0];
+        // Reference the original worksheet (first sheet).
+        Worksheet original = workbook.Worksheets[0];
+        int originalTabId = original.TabId;
+        Console.WriteLine($"Original worksheet '{original.Name}' TabId = {originalTabId}");
 
-            // Preserve the original TabId
-            int originalTabId = originalSheet.TabId;
-
-            // Clone the worksheet; AddCopy returns the index of the new sheet
-            int clonedSheetIndex = workbook.Worksheets.AddCopy(originalSheet.Index);
-
-            // Retrieve the cloned worksheet using its index
-            Worksheet clonedSheet = workbook.Worksheets[clonedSheetIndex];
-
-            // Assign a distinct TabId to the cloned sheet
-            clonedSheet.TabId = originalTabId + 1;
-
-            // Optionally rename the cloned sheet to avoid name conflicts
-            clonedSheet.Name = originalSheet.Name + "_Clone";
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+        // Clone the original worksheet.
+        Worksheet cloned;
+        try
+        {
+            // AddCopy returns the index of the new sheet in older API versions.
+            int clonedIndex = workbook.Worksheets.AddCopy(original.Name);
+            cloned = workbook.Worksheets[clonedIndex];
+            cloned.Name = original.Name + "_Clone";
+            Console.WriteLine($"Cloned worksheet created with name '{cloned.Name}'.");
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error cloning worksheet: {ex.Message}");
+            return;
         }
+
+        // Assign a distinct TabId to the clone, ensuring no conflict.
+        int newTabId = originalTabId + 1;
+        while (IsTabIdInUse(workbook, newTabId))
+        {
+            newTabId++;
+        }
+        cloned.TabId = newTabId;
+        Console.WriteLine($"Cloned worksheet '{cloned.Name}' assigned new TabId = {cloned.TabId}");
+
+        // Save the modified workbook.
+        try
+        {
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error saving workbook: {ex.Message}");
+        }
+    }
+
+    // Helper method to verify whether a TabId is already used in the workbook.
+    private static bool IsTabIdInUse(Workbook wb, int tabId)
+    {
+        foreach (Worksheet ws in wb.Worksheets)
+        {
+            if (ws.TabId == tabId)
+                return true;
+        }
+        return false;
     }
 }

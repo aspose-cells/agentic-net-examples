@@ -1,13 +1,12 @@
-// Title: Retrieve a worksheet by name, set it as the active sheet, and save the workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Load an Excel file with Aspose.Cells, locate the worksheet named 'Data', assign its Index to ActiveSheetIndex, and write the workbook back in C#. | If the 'Data' worksheet is absent, select the first worksheet in the workbook, make it the active sheet, and save the updated file using Aspose.Cells.
-// Common Searches: aspnet c# get worksheet by name aspose.cells and set active sheet | aspose.cells fallback to first worksheet when named sheet not found | how to change ActiveSheetIndex programmatically with Aspose.Cells | select specific worksheet and save workbook using Aspose.Cells for .NET | c# check if worksheet exists in workbook aspose.cells
-// Tags: retrieve worksheet by name Aspose.Cells | change active sheet index Aspose.Cells | use first worksheet when named sheet missing Aspose.Cells | load and save workbook Aspose.Cells | handle missing worksheet Aspose.Cells
+// Title: How to select a worksheet by name or index and rename it with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# get worksheet by its name example | retrieve worksheet using zero‑based index with Aspose.Cells | rename an Excel sheet programmatically using Aspose.Cells .NET | add worksheets until a specific index exists in Aspose.Cells workbook
+// Tags: worksheet retrieval by name Aspose.Cells | worksheet retrieval by index Aspose.Cells | rename worksheet Aspose.Cells | add missing worksheets to reach index Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads 'input.xlsx', attempts to obtain the worksheet named 'Data', defaults to the first worksheet if the named one is not present, sets the chosen sheet as the active sheet via ActiveSheetIndex, and saves the workbook to 'output.xlsx' while handling missing files and exceptions.
+// The sample loads or creates an Excel workbook, guarantees at least three sheets, obtains a sheet by its name (creating it if missing), obtains another sheet by zero‑based index (adding sheets as needed), renames the named sheet, and saves the updated workbook.
 class Program
 {
     static void Main()
@@ -17,35 +16,56 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Verify input file exists
+            // Ensure the input file exists; create a simple workbook if it doesn't.
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
+                var wb = new Workbook();
+                wb.Worksheets[0].Name = "DataSheet";
+                // Add extra sheets so index 2 is valid.
+                wb.Worksheets.Add();
+                wb.Worksheets.Add();
+                wb.Save(inputPath);
             }
 
-            // Load the workbook
+            // Load the workbook.
             Workbook workbook = new Workbook(inputPath);
 
-            // Attempt to get worksheet by name
-            Worksheet sheet = workbook.Worksheets["Data"];
-            if (sheet == null)
+            // Retrieve worksheet by name.
+            Worksheet sheetByName = workbook.Worksheets["DataSheet"];
+            if (sheetByName == null)
             {
-                // Fallback to the first worksheet if the named one doesn't exist
-                sheet = workbook.Worksheets[0];
-                Console.WriteLine("Worksheet named 'Data' not found. Using the first worksheet.");
+                // Create the sheet if it does not exist.
+                int idx = workbook.Worksheets.Add();
+                sheetByName = workbook.Worksheets[idx];
+                sheetByName.Name = "DataSheet";
             }
 
-            // Set the selected worksheet as active
-            workbook.Worksheets.ActiveSheetIndex = sheet.Index;
+            // Retrieve worksheet by zero‑based index (2).
+            Worksheet sheetByIndex;
+            if (workbook.Worksheets.Count > 2)
+            {
+                sheetByIndex = workbook.Worksheets[2];
+            }
+            else
+            {
+                // Add missing sheets up to the required index.
+                while (workbook.Worksheets.Count <= 2)
+                {
+                    workbook.Worksheets.Add();
+                }
+                sheetByIndex = workbook.Worksheets[2];
+            }
 
-            // Save the workbook
+            // Example operation: rename the sheet selected by name.
+            sheetByName.Name = "RenamedSheet";
+
+            // Save the modified workbook.
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

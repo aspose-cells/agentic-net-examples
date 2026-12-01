@@ -1,64 +1,76 @@
-// Title: Add a ListObject (structured table) to an existing worksheet from a cell range using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# create structured table from a range of cells | how to add a ListObject with header row in an existing Excel file using Aspose.Cells | apply built‑in table style to a ListObject in C# Aspose.Cells example | convert Excel range to table and save workbook with Aspose.Cells .NET | C# code to add a ListObject and set TableStyleMedium9 in Aspose.Cells
-// Tags: Aspose.Cells ListObject creation | C# structured table insertion | Aspose.Cells built‑in table styling | header row activation ListObject | saving workbook after table addition
+// Title: Convert a specified cell range into a structured ListObject table in an existing Excel workbook with Aspose.Cells for .NET
+// Common Searches: how to add a ListObject table to an existing Excel file using Aspose.Cells C# | Aspose.Cells create structured table from a range of cells programmatically | C# command line tool to convert a cell range into an Excel table with Aspose | adding a header‑row table to a worksheet via Aspose.Cells API | save workbook after inserting ListObject table using Aspose.Cells .NET
+// Tags: Aspose.Cells ListObject table creation | convert cell range to structured table .NET | add table with header row Aspose.Cells | programmatic workbook modification Aspose.Cells | command‑line Excel table insertion C# | save workbook after ListObject addition
 
-using Aspose.Cells;
-using Aspose.Cells.Tables;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Tables;
 
-// The sample loads an existing workbook, defines a cell range, adds a ListObject (structured table) with a header row over that range, applies a built‑in table style, and saves the modified workbook to a new file.
-class Program
+// The example loads an existing Excel workbook, validates command‑line arguments for input and output paths and a zero‑based cell range, adds a ListObject (structured table) over that range with a header row, ensures the output directory exists, and saves the modified workbook to the specified location.
+class ConvertListToTable
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Expected arguments:
+        // 0 - input workbook path
+        // 1 - output workbook path
+        // 2 - start row (zero‑based)
+        // 3 - start column (zero‑based)
+        // 4 - end row (zero‑based)
+        // 5 - end column (zero‑based)
+        if (args.Length < 6)
+        {
+            Console.WriteLine("Usage: ConvertListToTable <inputPath> <outputPath> <startRow> <startColumn> <endRow> <endColumn>");
+            return;
+        }
+
+        string inputPath = args[0];
+        string outputPath = args[1];
+
+        // Validate input file existence
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file not found at '{inputPath}'.");
+            return;
+        }
+
+        // Parse range indices
+        if (!int.TryParse(args[2], out int startRow) ||
+            !int.TryParse(args[3], out int startColumn) ||
+            !int.TryParse(args[4], out int endRow) ||
+            !int.TryParse(args[5], out int endColumn))
+        {
+            Console.WriteLine("Error: Start/End row and column values must be valid integers.");
+            return;
+        }
+
         try
         {
-            // Input and output file paths
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                return;
-            }
-
             // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Get the first worksheet
+            // Access the first worksheet (adjust index if needed)
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Define the range that currently holds the list data (zero‑based indices)
-            int firstRow = 0;          // Row 1
-            int firstColumn = 0;       // Column A
-            int totalRows = 10;        // Number of rows in the list
-            int totalColumns = 4;      // Number of columns in the list
-
-            // Add a ListObject (structured table) over the defined range
-            int tableIndex = sheet.ListObjects.Add(
-                firstRow,
-                firstColumn,
-                firstRow + totalRows - 1,
-                firstColumn + totalColumns - 1,
-                true); // true = has header row
-
+            // Add a ListObject (structured table) over the specified range.
+            // The last parameter 'true' indicates that the range includes a header row.
+            int tableIndex = sheet.ListObjects.Add(startRow, startColumn, endRow, endColumn, true);
             ListObject table = sheet.ListObjects[tableIndex];
 
-            // Apply a built‑in table style (optional)
-            table.TableStyleType = TableStyleType.TableStyleMedium9;
+            // Optional: apply a built‑in table style if needed.
+            // Aspose.Cells may not expose TableStyles in all versions; this block is omitted for compatibility.
 
-            // Enable header row
-            table.ShowHeaderRow = true;
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
-            // NOTE: ShowTotalRow and TotalRowRange are not available in older Aspose.Cells versions.
-            // If needed, you can manually add a total row after the data range.
-
-            // Save the workbook with the new structured table
+            // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {

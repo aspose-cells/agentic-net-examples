@@ -1,74 +1,94 @@
-// Title: PowerShell script that uses Aspose.Cells for .NET to batch convert .xls and .xlsx workbooks to HTML files
-// AI Prompts: Write PowerShell code that loads the Aspose.Cells .NET assembly, iterates through all .xls and .xlsx files in a given directory (including subfolders), and saves each workbook as an .html file using Workbook.Save with SaveFormat.Html. | Create a PowerShell script that creates the target HTML output folder, includes try/catch blocks for folder creation and file conversion errors, and logs the conversion result for each Excel file.
-// Common Searches: How to convert multiple Excel workbooks to HTML with PowerShell and Aspose.Cells | PowerShell batch processing of .xls and .xlsx files for HTML export using Aspose.Cells .NET | Script to recursively convert Excel files to HTML via Aspose.Cells from the command line | Automating Excel to HTML conversion in PowerShell with error handling | Using Aspose.Cells SaveFormat.Html in a PowerShell automation script
-// Tags: Aspose.Cells PowerShell integration for HTML export | Excel workbook HTML rendering via .NET | PowerShell recursive directory traversal for file conversion | Error handling pattern for PowerShell and Aspose.Cells | Automated HTML generation from spreadsheets using Aspose
+// Title: PowerShell script that uses Aspose.Cells for .NET to batch convert Excel workbooks to HTML files
+// Common Searches: powershell batch convert xlsx files to html using aspose.cells | how to call Aspose.Cells .NET library from PowerShell to export Excel as HTML | script to convert all Excel files in a folder to HTML with Aspose.Cells | automate Excel to HTML conversion for multiple spreadsheet formats via PowerShell | invoke Aspose.Cells SaveFormat.Html from PowerShell for bulk workbook conversion
+// Tags: PowerShell invoke Aspose.Cells .NET for Excel to HTML conversion | batch conversion of Excel workbooks to HTML using SaveFormat.Html | process multiple spreadsheet extensions with Aspose.Cells in PowerShell | automated folder-level Excel to HTML export script | Aspose.Cells .NET library integration in PowerShell scripts
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace ExcelToHtmlConverter
+// A PowerShell script that validates input and output folders, scans a directory for supported Excel extensions, loads each workbook with Aspose.Cells, sets the workbook filename, saves it as an HTML file using SaveFormat.Html, disposes the workbook, and reports the number of successful and failed conversions.
+class Program
 {
-    // The script loads the Aspose.Cells .NET assembly, scans a specified input folder (including subfolders) for .xls and .xlsx files, creates an output directory, converts each workbook to an HTML file with SaveFormat.Html, and logs successes or errors for every file processed.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        // Validate arguments
+        if (args.Length < 1 || args.Length > 2)
         {
-            // Define input and output folders
-            string inputFolder = @"C:\ExcelFiles";
-            string outputFolder = @"C:\HtmlOutput";
+            Console.WriteLine("Usage: Program.exe <InputFolderPath> [OutputFolderPath]");
+            return;
+        }
+
+        string inputFolder = args[0];
+        string outputFolder = args.Length == 2 ? args[1] : Path.Combine(inputFolder, "HtmlOutput");
+
+        // Verify input folder exists
+        if (!Directory.Exists(inputFolder))
+        {
+            Console.Error.WriteLine($"Error: Input folder does not exist -> {inputFolder}");
+            return;
+        }
+
+        // Ensure output folder exists
+        try
+        {
+            Directory.CreateDirectory(outputFolder);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error: Unable to create output folder '{outputFolder}'. {ex.Message}");
+            return;
+        }
+
+        // Define supported Excel extensions
+        string[] supportedExtensions = new[] { ".xls", ".xlsx", ".xlsm", ".xlsb", ".csv", ".ods", ".xml" };
+
+        // Get all files in the input folder (non‑recursive)
+        string[] allFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
+
+        int processedCount = 0;
+        int failedCount = 0;
+
+        foreach (string filePath in allFiles)
+        {
+            string ext = Path.GetExtension(filePath).ToLowerInvariant();
+            if (Array.IndexOf(supportedExtensions, ext) < 0)
+            {
+                // Skip non‑Excel files
+                continue;
+            }
 
             try
             {
-                // Ensure the output directory exists
-                Directory.CreateDirectory(outputFolder);
+                Console.WriteLine($"Processing: {Path.GetFileName(filePath)}");
+
+                // Load the workbook
+                Workbook workbook = new Workbook(filePath);
+
+                // Set FileName property (helps with external references)
+                workbook.FileName = filePath;
+
+                // Determine output HTML file path
+                string htmlFileName = Path.Combine(
+                    outputFolder,
+                    Path.GetFileNameWithoutExtension(filePath) + ".html");
+
+                // Save as HTML
+                workbook.Save(htmlFileName, SaveFormat.Html);
+
+                // Clean up
+                workbook.Dispose();
+
+                Console.WriteLine($"Saved HTML: {htmlFileName}");
+                processedCount++;
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to create output folder '{outputFolder}': {ex.Message}");
-                return;
-            }
-
-            // Get all .xls and .xlsx files recursively
-            string[] excelFiles;
-            try
-            {
-                excelFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.AllDirectories);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error accessing input folder '{inputFolder}': {ex.Message}");
-                return;
-            }
-
-            foreach (string excelPath in excelFiles)
-            {
-                string extension = Path.GetExtension(excelPath);
-                if (!string.Equals(extension, ".xls", StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(extension, ".xlsx", StringComparison.OrdinalIgnoreCase))
-                {
-                    continue; // Skip non‑Excel files
-                }
-
-                // Build HTML output path
-                string htmlFileName = Path.GetFileNameWithoutExtension(excelPath) + ".html";
-                string htmlPath = Path.Combine(outputFolder, htmlFileName);
-
-                try
-                {
-                    // Load the workbook
-                    Workbook workbook = new Workbook(excelPath);
-
-                    // Save as HTML
-                    workbook.Save(htmlPath, SaveFormat.Html);
-
-                    Console.WriteLine($"Converted '{excelPath}' to '{htmlPath}'.");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error processing file '{excelPath}': {ex.Message}");
-                }
+                Console.Error.WriteLine($"Failed to convert '{filePath}': {ex.Message}");
+                failedCount++;
             }
         }
+
+        Console.WriteLine();
+        Console.WriteLine($"Batch conversion completed. Success: {processedCount}, Failed: {failedCount}");
     }
 }

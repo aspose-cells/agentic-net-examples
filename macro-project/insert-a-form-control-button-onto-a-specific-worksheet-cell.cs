@@ -1,60 +1,59 @@
-// Title: How to add a Form Control button to a specific cell in an Excel worksheet using Aspose.Cells for .NET
-// Common Searches: C# code to insert a form control button into cell B2 with Aspose.Cells | Aspose.Cells add button shape to a worksheet at a given cell | programmatically place a form control button on an Excel sheet using Aspose.Cells .NET | set button caption and size when adding a form control with Aspose.Cells | save workbook after adding a form control button using Aspose.Cells
-// Tags: add form control button Aspose.Cells .NET | insert button shape into Excel cell | set button caption Aspose.Cells | specify button dimensions Aspose.Cells | save workbook after shape insertion Aspose.Cells
+// Title: Add a Form Control button to a specific worksheet cell (e.g., B2) using Aspose.Cells for .NET
+// Common Searches: how to insert a form control button into cell B2 with Aspose.Cells C# | Aspose.Cells add rectangular shape as a button on a worksheet | assign a macro to a shape button using Aspose.Cells .NET | position a button on a worksheet cell with pixel offsets in Aspose.Cells | create an Excel file that contains a clickable button using Aspose.Cells for .NET
+// Tags: add form control button Aspose.Cells C# | rectangle shape button Excel Aspose.Cells | assign macro to shape Aspose.Cells | position button on worksheet cell Aspose.Cells | save workbook with button Aspose.Cells
 
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 using System;
 using System.IO;
 
-// The example loads an existing workbook, selects Sheet1 (or the first sheet), inserts a Form Control button shape at cell B2 with custom pixel dimensions, assigns the caption "Click Me", and saves the updated file to a new location.
+// The example creates a new workbook, selects the first worksheet, defines cell B2 as the target, adds a rectangular shape positioned with pixel offsets to act as a form control button, sets its caption to "Click Me", optionally assigns a macro name, and saves the workbook as ButtonOnCell.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+            // Get the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Target cell for the button (e.g., B2)
+            int targetRow = 1;      // Row index (zero‑based) for row 2
+            int targetColumn = 1;   // Column index (zero‑based) for column B
 
-            // Get the target worksheet (fallback to first sheet if not found)
-            Worksheet sheet = workbook.Worksheets["Sheet1"] ?? workbook.Worksheets[0];
+            // Button size and offset (in pixels)
+            int topOffset = 5;
+            int leftOffset = 5;
+            int buttonHeight = 30;
+            int buttonWidth = 80;
 
-            // Target cell B2 (zero‑based indices)
-            int targetRow = 1;
-            int targetColumn = 1;
+            // Add a rectangular shape that will act as a button
+            Shape button = sheet.Shapes.AddShape(
+                MsoDrawingType.Rectangle, // Shape type (compatible with older Aspose.Cells versions)
+                targetRow, targetColumn,
+                topOffset, leftOffset,
+                buttonHeight, buttonWidth);
 
-            // Position and size of the button in pixels
-            int top = 5;
-            int left = 5;
-            int height = 30;
-            int width = 80;
-
-            // Insert a button (form control) onto the specified cell
-            Shape button = sheet.Shapes.AddButton(
-                targetRow,
-                targetColumn,
-                top,
-                left,
-                height,
-                width);
-
-            // Set the button's caption
+            // Set the button caption
             button.Text = "Click Me";
 
-            // Save the modified workbook
+            // (Optional) Assign a macro name if you have a macro to run
+            // button.Macro = "MyMacro";
+
+            // Determine output path and ensure directory exists
+            string outputPath = "ButtonOnCell.xlsx";
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
         }
         catch (Exception ex)
         {

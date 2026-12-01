@@ -1,56 +1,26 @@
-// Title: C# script to delete every pivot table from all worksheets in an Excel workbook using Aspose.Cells
-// Common Searches: Aspose.Cells C# remove all pivot tables from workbook | how to programmatically delete pivot tables in each sheet with Aspose.Cells | C# code to clear pivot tables from an Excel file using Aspose.Cells | batch delete pivot tables across worksheets Aspose.Cells .NET | remove pivot tables from existing Excel workbook Aspose.Cells example
-// Tags: Aspose.Cells pivot table deletion | C# iterate worksheets to clear pivots | Excel workbook pivot table cleanup using Aspose | programmatic removal of pivot tables .NET | batch pivot table removal Aspose.Cells
+// Title: C# script to delete every pivot table in all worksheets of an Excel workbook with Aspose.Cells
+// Common Searches: aspnet delete all pivot tables from an Excel workbook using Aspose.Cells | c# code to clear pivot tables on each sheet with Aspose.Cells | remove pivot tables from every worksheet programmatically Aspose.Cells .NET | how to iterate worksheets and delete pivot tables using Aspose.Cells C# | batch process Excel file to strip all pivot tables with Aspose.Cells
+// Tags: Aspose.Cells clear PivotTables collection | C# loop through worksheets Aspose.Cells | delete workbook-wide pivot tables Aspose.Cells | strip Excel pivot tables using Aspose.Cells | programmatic pivot table removal C#
 
 using Aspose.Cells;
 using System;
-using System.IO;
 
-// The example loads an Excel file (or creates a new one if missing), iterates through each worksheet, removes all pivot tables via the PivotTables collection, and saves the updated workbook while handling Aspose.Cells‑specific and general exceptions.
-class RemovePivotTables
+// Loads an Excel file, iterates through each worksheet, clears the PivotTables collection on every sheet, and saves the workbook, effectively removing all pivot tables using Aspose.Cells for .NET.
+class Program
 {
     static void Main()
     {
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
+        // Load the workbook from a file
+        Workbook workbook = new Workbook("input.xlsx");
 
-        try
+        // Loop through each worksheet in the workbook
+        foreach (Worksheet sheet in workbook.Worksheets)
         {
-            Workbook workbook;
-
-            // Load existing workbook or create a new one if the file is missing
-            if (File.Exists(inputPath))
-            {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook(); // creates a default workbook with one worksheet
-                workbook.Worksheets[0].Name = "Sheet1";
-            }
-
-            // Remove all pivot tables from each worksheet
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                for (int i = sheet.PivotTables.Count - 1; i >= 0; i--)
-                {
-                    sheet.PivotTables.RemoveAt(i);
-                }
-            }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            // Remove all pivot tables from the current worksheet
+            sheet.PivotTables.Clear();
         }
-        catch (CellsException ex)
-        {
-            // Handles Aspose.Cells specific errors (e.g., corrupted file)
-            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            // Handles all other runtime errors
-            Console.WriteLine($"Error: {ex.Message}");
-        }
+
+        // Save the workbook after pivot tables have been removed
+        workbook.Save("output.xlsx");
     }
 }

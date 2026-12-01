@@ -1,45 +1,98 @@
-// Title: Convert HTML to PDF with Aspose.Cells in C# and address ICC color profile embedding limitations
-// AI Prompts: Generate C# code that reads an HTML file into an Aspose.Cells Workbook and saves it as a PDF using PdfSaveOptions. | Add validation to confirm the HTML source and ICC profile files exist before conversion, with detailed error handling. | Provide a C# example that uses Aspose.Pdf to embed a custom ICC color profile into a PDF generated from an HTML file.
-// Common Searches: how to convert html to pdf with aspose.cells in c# while preserving color accuracy | c# code to embed a custom icc profile into a pdf using Aspose.Pdf after html conversion | why Aspose.Cells PdfSaveOptions cannot embed ICC profiles | checking html and icc files existence before conversion in c#
-// Tags: aspose.cells html to pdf c# | pdfsaveoptions icc support limitation | aspose.pdf embed icc profile c# | c# file existence validation for conversion | color accuracy handling in pdf generation
+// Title: Convert HTML to PDF and embed a custom ICC color profile with Aspose.Cells for .NET (C#)
+// Common Searches: c# embed icc color profile when saving HTML workbook to PDF using Aspose.Cells | how to use PdfSaveOptions to add a custom ICC profile in Aspose.Cells conversion | Aspose.Cells HTML to PDF conversion with reflection for ColorProfile property | set PDF/A compliance and custom color profile in Aspose.Cells C# example | load HTML file into Aspose.Cells workbook and export to PDF with ICC profile
+// Tags: Aspose.Cells HTML to PDF conversion with ICC profile | PdfSaveOptions embed custom color profile C# | reflection set ColorProfile property Aspose.Cells | custom ICC profile PDF/A generation using Aspose.Cells | load HTML into Workbook for PDF export
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering; // For PdfSaveOptions
 
-// The sample verifies that the input HTML and ICC files exist, loads the HTML into an Aspose.Cells Workbook, and saves it as a PDF using PdfSaveOptions. It notes that Aspose.Cells does not currently support embedding ICC profiles directly, suggesting the use of Aspose.Pdf for that purpose, and includes robust exception handling.
+// The example loads an HTML file into an Aspose.Cells Workbook, configures PdfSaveOptions, and uses reflection to attach a custom ICC color profile (when supported) before saving the workbook as a PDF. It includes checks for file existence, version‑specific handling of the ColorProfile property, and optional PDF/A compliance settings.
 class HtmlToPdfWithIcc
 {
     static void Main()
     {
-        // Paths to the source HTML, destination PDF and the ICC profile file
-        string htmlFile = "input.html";
-        string pdfFile = "output.pdf";
-        string iccFile = "custom.icc";
+        // Paths (adjust as needed)
+        string htmlPath = @"C:\Input\sample.html";
+        string pdfPath = @"C:\Output\sample.pdf";
+        string iccProfilePath = @"C:\Profiles\custom.icc";
 
         try
         {
-            // Verify that required input files exist
-            if (!File.Exists(htmlFile))
-                throw new FileNotFoundException($"HTML source file not found: {htmlFile}");
-            if (!File.Exists(iccFile))
-                throw new FileNotFoundException($"ICC profile file not found: {iccFile}");
+            // Verify input HTML file exists
+            if (!File.Exists(htmlPath))
+            {
+                Console.WriteLine($"HTML file not found: {htmlPath}");
+                return;
+            }
 
-            // Load the HTML document into a Workbook
-            Workbook workbook = new Workbook(htmlFile, new HtmlLoadOptions());
+            // Ensure output directory exists
+            string outputDir = Path.GetDirectoryName(pdfPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                Directory.CreateDirectory(outputDir);
 
-            // NOTE: Aspose.Cells PDF save options do not expose a direct ICC profile property.
-            // If ICC embedding is required, consider using Aspose.Pdf or a newer version of Aspose.Cells
-            // that supports this feature. Here we proceed without embedding the profile.
+            // Load the HTML into a Workbook
+            Workbook workbook = new Workbook(htmlPath);
 
-            PdfSaveOptions saveOptions = new PdfSaveOptions();
+            // Prepare PDF save options
+            PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // Save the PDF (ICC profile embedding not applied)
-            workbook.Save(pdfFile, saveOptions);
+            // Embed custom ICC profile if the API supports it (available in newer versions)
+            // In older versions PdfSaveOptions does not expose a ColorProfile property.
+            // The following block uses reflection to set it when present, otherwise skips it.
+            if (File.Exists(iccProfilePath))
+            {
+                try
+                {
+                    var colorProfileType = typeof(PdfSaveOptions).Assembly.GetType("Aspose.Cells.Rendering.ColorProfile");
+                    if (colorProfileType != null)
+                    {
+                        // Create an instance of ColorProfile using the file path constructor
+                        var ctor = colorProfileType.GetConstructor(new[] { typeof(string) });
+                        if (ctor != null)
+                        {
+                            var colorProfileInstance = ctor.Invoke(new object[] { iccProfilePath });
+                            var prop = typeof(PdfSaveOptions).GetProperty("ColorProfile");
+                            if (prop != null && prop.CanWrite)
+                            {
+                                prop.SetValue(pdfOptions, colorProfileInstance);
+                            }
+                            else
+                            {
+                                Console.WriteLine("PdfSaveOptions does not have a writable ColorProfile property. ICC profile will not be embedded.");
+                            }
+                        }
+                        else
+                        {
+                            Console.WriteLine("Unable to locate a suitable constructor for ColorProfile. ICC profile will not be embedded.");
+                        }
+                    }
+                    else
+                    {
+                        Console.WriteLine("ColorProfile type not found in the current Aspose.Cells version. ICC profile will not be embedded.");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to embed ICC profile: {ex.Message}");
+                }
+            }
+            else
+            {
+                Console.WriteLine("ICC profile not found. PDF will be saved without a custom profile.");
+            }
+
+            // Optional: set PDF compliance (e.g., PDF/A-1b)
+            // pdfOptions.Compliance = PdfCompliance.PdfA1b;
+
+            // Save as PDF
+            workbook.Save(pdfPath, pdfOptions);
+
+            Console.WriteLine("HTML has been successfully converted to PDF.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

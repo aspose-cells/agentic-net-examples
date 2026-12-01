@@ -1,6 +1,6 @@
-// Title: Convert a folder of Excel workbooks (xls, xlsx, xlsm) to PDF in parallel with Aspose.Cells for .NET
-// Common Searches: C# code to batch convert Excel files to PDF using Aspose.Cells and Parallel.ForEach | How to speed up Excel to PDF conversion with multithreading in .NET | Aspose.Cells example for converting multiple workbooks to PDF in parallel | Best practice for converting large numbers of Excel files to PDF in C# | Using MaxDegreeOfParallelism with Aspose.Cells workbook.Save to PDF
-// Tags: parallel batch Excel to PDF conversion Aspose.Cells | Aspose.Cells Parallel.ForEach workbook export | C# multithreaded Excel workbook PDF generation | convert xls xlsx xlsm files to PDF .NET | maxdegreeofparallelism Aspose.Cells saveformat pdf
+// Title: Parallel batch conversion of Excel workbooks to PDF with Aspose.Cells in C#
+// Common Searches: C# how to convert a list of .xlsx files to PDF using Aspose.Cells with Parallel.ForEach | example of multithreaded Excel to PDF conversion using Aspose.Cells .NET | batch process Excel workbooks to PDF in parallel for high throughput | Aspose.Cells parallel conversion of multiple Excel files to PDF in .NET Core | speed up Excel to PDF conversion using C# Parallel.ForEach and Aspose.Cells
+// Tags: Aspose.Cells parallel Excel to PDF conversion | C# batch workbook PDF generation Aspose.Cells | multithreaded Excel file conversion .NET | Parallel.ForEach Excel to PDF processing | save workbook as PDF using Aspose.Cells C# | high‑throughput Excel PDF conversion .NET
 
 using System;
 using System.Collections.Generic;
@@ -8,73 +8,61 @@ using System.IO;
 using System.Threading.Tasks;
 using Aspose.Cells;
 
-namespace BatchExcelToPdf
+namespace ExcelToPdfBatch
 {
-    // The sample scans a directory for .xls, .xlsx, and .xlsm files, then uses Parallel.ForEach with a thread count equal to the processor cores to load each workbook via Aspose.Cells and save it as a PDF in the target folder, logging each conversion and handling errors without halting the batch process.
+    // The sample lists Excel file paths, creates an output folder, and uses Parallel.ForEach with a degree of parallelism equal to the processor count to load each workbook via Aspose.Cells and save it as a PDF. It logs successes and errors for each file and reports when the batch conversion is complete.
     class Program
     {
         static void Main(string[] args)
         {
-            // Example usage:
-            // var inputFiles = Directory.GetFiles(@"C:\ExcelFiles", "*.xlsx");
-            // ConvertAllToPdf(inputFiles, @"C:\PdfOutput");
+            // Example: list of Excel files to convert.
+            // In a real scenario, you might read these from a directory or an input source.
+            List<string> excelFiles = new List<string>
+            {
+                @"C:\Input\Report1.xlsx",
+                @"C:\Input\Report2.xls",
+                @"C:\Input\Report3.xlsx"
+                // Add more file paths as needed.
+            };
 
-            // For demonstration, replace with actual paths.
-            string inputFolder = @"C:\ExcelFiles";
-            string outputFolder = @"C:\PdfOutput";
+            // Destination folder for PDF files.
+            string outputFolder = @"C:\Output\PDFs";
 
-            // Ensure output directory exists.
+            // Ensure the output directory exists.
             Directory.CreateDirectory(outputFolder);
 
-            // Get all Excel files (xls, xlsx, xlsm) in the input folder.
-            var inputFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
-            var excelFiles = new List<string>();
-            foreach (var file in inputFiles)
+            // Use Parallel.ForEach to process files concurrently.
+            ParallelOptions parallelOptions = new ParallelOptions
             {
-                var ext = Path.GetExtension(file).ToLowerInvariant();
-                if (ext == ".xls" || ext == ".xlsx" || ext == ".xlsm")
-                {
-                    excelFiles.Add(file);
-                }
-            }
-
-            // Perform parallel conversion.
-            ConvertAllToPdf(excelFiles, outputFolder);
-        }
-
-        /// <param name="excelFilePaths">Full paths of the source Excel files.</param>
-        /// <param name="outputDirectory">Directory where PDF files will be saved.</param>
-        static void ConvertAllToPdf(IEnumerable<string> excelFilePaths, string outputDirectory)
-        {
-            // ParallelOptions can be tuned (e.g., MaxDegreeOfParallelism) if needed.
-            ParallelOptions options = new ParallelOptions
-            {
-                // Use as many threads as there are logical processors.
+                // Adjust the degree of parallelism based on the environment.
+                // Setting it to Environment.ProcessorCount is a common choice.
                 MaxDegreeOfParallelism = Environment.ProcessorCount
             };
 
-            Parallel.ForEach(excelFilePaths, options, excelPath =>
+            Parallel.ForEach(excelFiles, parallelOptions, excelPath =>
             {
                 try
                 {
                     // Load the Excel workbook.
-                    Workbook workbook = new Workbook(excelPath); // Load rule
+                    Workbook workbook = new Workbook(excelPath);
 
-                    // Determine output PDF file name.
-                    string pdfFileName = Path.GetFileNameWithoutExtension(excelPath) + ".pdf";
-                    string pdfPath = Path.Combine(outputDirectory, pdfFileName);
+                    // Determine the output PDF file name.
+                    string fileNameWithoutExt = Path.GetFileNameWithoutExtension(excelPath);
+                    string pdfPath = Path.Combine(outputFolder, fileNameWithoutExt + ".pdf");
 
                     // Save the workbook as PDF.
-                    workbook.Save(pdfPath, SaveFormat.Pdf); // Save rule
+                    workbook.Save(pdfPath, SaveFormat.Pdf);
 
-                    Console.WriteLine($"Converted: {excelPath} -> {pdfPath}");
+                    Console.WriteLine($"Successfully converted: {excelPath} -> {pdfPath}");
                 }
                 catch (Exception ex)
                 {
-                    // Log the error but continue processing other files.
+                    // Log the error; in production you might write to a log file.
                     Console.Error.WriteLine($"Error converting '{excelPath}': {ex.Message}");
                 }
             });
+
+            Console.WriteLine("Batch conversion completed.");
         }
     }
 }

@@ -1,46 +1,43 @@
-// Title: Delete rows in an Excel worksheet while preserving formulas by ensuring UpdateReference is false for each DeleteRows call using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that deletes the second and third rows of the first worksheet with Aspose.Cells, passing false for the updateReference parameter on both DeleteRows calls to keep all formulas unchanged. | Demonstrate how to verify that DeleteOptions.UpdateReference remains false before performing a second row deletion to avoid shifting cell references in an Aspose.Cells workbook.
-// Common Searches: Aspose.Cells DeleteRows keep formulas unchanged | C# delete multiple rows without updating cell references in Excel | How to prevent formula reference changes when removing rows with Aspose.Cells | Check UpdateReference flag before second DeleteRows call in Aspose.Cells
-// Tags: delete rows without updating references Aspose.Cells | DeleteRows updateReference false C# | preserve formulas during row deletion Aspose.Cells | Aspose.Cells DeleteOptions.UpdateReference usage | sequential row removal Excel workbook Aspose.Cells
+// Title: C# example: verify DeleteOptions.UpdateReference is false before deleting a column with Aspose.Cells
+// Common Searches: Aspose.Cells C# verify DeleteOptions.UpdateReference before deleting a column | how to prevent formula references from shifting when deleting columns with Aspose.Cells | C# example of DeleteOptions.UpdateReference set to false for column deletion | delete column without updating formulas using Aspose.Cells DeleteColumns | check DeleteOptions.UpdateReference property value prior to DeleteColumns in .NET
+// Tags: DeleteOptions.UpdateReference false | DeleteColumns without reference changes | Aspose.Cells preserve formula references | C# workbook column removal example | DeleteRows then DeleteColumns Aspose.Cells
 
-using System;
-using System.IO;
 using Aspose.Cells;
+using System;
 
-// The example loads an existing Excel file, deletes the second row and then the third row on the first worksheet using DeleteRows with the updateReference argument set to false for both operations, ensuring that all formulas and cell references remain unchanged, and saves the result to a new file.
+// The sample creates a workbook, fills cells A1:B3, deletes the second row with default DeleteOptions (which updates references), then creates a DeleteOptions instance with UpdateReference set to false, checks the flag, and deletes the second column without updating any formula references before saving the file as output.xlsx.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        // Create a new workbook
+        Workbook workbook = new Workbook();
+        Worksheet sheet = workbook.Worksheets[0];
 
-        // Ensure the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        // Populate some sample data
+        sheet.Cells["A1"].PutValue(1);
+        sheet.Cells["A2"].PutValue(2);
+        sheet.Cells["A3"].PutValue(3);
+        sheet.Cells["B1"].PutValue(10);
+        sheet.Cells["B2"].PutValue(20);
+        sheet.Cells["B3"].PutValue(30);
+
+        // First deletion: delete the second row (index 1) using default DeleteOptions
+        DeleteOptions firstDeleteOptions = new DeleteOptions(); // UpdateReference defaults to true
+        sheet.Cells.DeleteRows(1, 1, firstDeleteOptions);
+
+        // Prepare DeleteOptions for the second deletion
+        DeleteOptions secondDeleteOptions = new DeleteOptions();
+        secondDeleteOptions.UpdateReference = false; // Explicitly set to false
+
+        // Verify that UpdateReference is false before performing the second deletion
+        if (!secondDeleteOptions.UpdateReference)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
+            // Second deletion: delete the second column (original index 1) without updating references
+            sheet.Cells.DeleteColumns(1, 1, secondDeleteOptions);
         }
 
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // First deletion (delete the second row) without updating references
-            workbook.Worksheets[0].Cells.DeleteRows(1, 1, false);
-
-            // Second deletion (delete the third row) also without updating references
-            workbook.Worksheets[0].Cells.DeleteRows(2, 1, false);
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime exceptions gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+        // Save the workbook
+        workbook.Save("output.xlsx");
     }
 }

@@ -1,7 +1,6 @@
-// Title: Freeze the first two columns in every worksheet of multiple Excel workbooks concurrently with Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that loads a collection of .xlsx files, uses Aspose.Cells to freeze the first two columns on each worksheet, and saves the workbooks while processing them in parallel with Parallel.ForEach. | Adapt the example to freeze the first three rows instead of columns, preserving the parallel processing structure. | Add comprehensive error handling that logs any file that fails to load or save and ensures the parallel loop continues with remaining workbooks. | Create a reusable method that accepts a column count parameter and applies FreezePanes to all worksheets in a batch of Excel files processed concurrently.
-// Common Searches: how to use Aspose.Cells to freeze columns in all sheets of multiple Excel files in C# | parallel batch processing of .xlsx workbooks with FreezePanes using Aspose.Cells | C# example for freezing first two columns across worksheets in a folder of Excel workbooks | Aspose.Cells concurrent workbook modification freeze panes performance | process many Excel files simultaneously and apply column freeze with .NET
-// Tags: Aspose.Cells FreezePanes column freeze batch processing | parallel Excel workbook modification C# Aspose.Cells | freeze first two columns all worksheets Aspose.Cells | concurrent processing of .xlsx files with Aspose.Cells | batch apply FreezePanes to multiple workbooks .NET | error handling in parallel Aspose.Cells file loop
+// Title: Freeze the first two columns of every worksheet in multiple Excel workbooks in parallel using Aspose.Cells for .NET
+// Common Searches: C# code to freeze first two columns in every sheet of multiple Excel files with Aspose.Cells | How to apply FreezePanes to all worksheets while processing workbooks concurrently | Parallel.ForEach example for batch freezing columns in Excel workbooks using Aspose.Cells | Batch update Excel files to freeze columns A and B across all worksheets in .NET
+// Tags: freeze panes first two columns Aspose.Cells .NET | parallel workbook processing Aspose.Cells | batch freeze columns Excel Aspose.Cells | apply FreezePanes to all worksheets C# | concurrent Excel worksheet modification Aspose.Cells
 
 using System;
 using System.Collections.Generic;
@@ -9,82 +8,59 @@ using System.IO;
 using System.Threading.Tasks;
 using Aspose.Cells;
 
-// Processes a set of .xlsx files in parallel using Parallel.ForEach, loads each workbook with Aspose.Cells, freezes the first two columns of every worksheet via FreezePanes(0,2,0,0), and saves the modified files to a designated output folder.
-public class WorkbookProcessor
+namespace WorkbookProcessing
 {
-    /// <param name="inputFiles">Full paths of the source Excel files.</param>
-    /// <param name="outputFolder">Folder where the processed files will be saved.</param>
-    public void ProcessWorkbooksParallel(IEnumerable<string> inputFiles, string outputFolder)
+    // The example demonstrates a WorkbookProcessor class that receives a collection of Excel file paths, loads each workbook with Aspose.Cells, freezes columns A and B on every worksheet using FreezePanes(0,2,0,0), saves the workbook, and runs the entire operation concurrently via Parallel.ForEach while handling missing files and exceptions.
+    public class WorkbookProcessor
     {
-        // Ensure the output directory exists
-        Directory.CreateDirectory(outputFolder);
-
-        // Parallel processing of each workbook
-        Parallel.ForEach(inputFiles, inputFile =>
+        /// <param name="workbookPaths">Collection of full file paths to the workbooks.</param>
+        public void FreezeFirstTwoColumns(IEnumerable<string> workbookPaths)
         {
-            try
+            Parallel.ForEach(workbookPaths, path =>
             {
-                // Skip missing files
-                if (!File.Exists(inputFile))
+                try
                 {
-                    Console.WriteLine($"File not found: {inputFile}");
-                    return;
+                    if (!File.Exists(path))
+                    {
+                        Console.WriteLine($"File not found: {path}");
+                        return;
+                    }
+
+                    // Load the workbook from the specified file.
+                    var workbook = new Workbook(path);
+
+                    // Freeze the first two columns (A and B) in each worksheet.
+                    foreach (Worksheet sheet in workbook.Worksheets)
+                    {
+                        // row = 0 (no rows frozen), column = 2 (freeze columns before index 2), totalRows = 0, totalColumns = 0.
+                        sheet.FreezePanes(0, 2, 0, 0);
+                    }
+
+                    // Save the changes back to the original file (overwrites the existing workbook).
+                    workbook.Save(path);
+                    Console.WriteLine($"Processed: {path}");
                 }
-
-                // Load the workbook from the file
-                Workbook workbook = new Workbook(inputFile);
-
-                // Iterate through all worksheets in the workbook
-                foreach (Worksheet sheet in workbook.Worksheets)
+                catch (Exception ex)
                 {
-                    // Freeze the first two columns (row index 0, column index 2)
-                    // Aspose.Cells overload requires four parameters; set totalRows and totalColumns to 0
-                    sheet.FreezePanes(0, 2, 0, 0);
+                    Console.WriteLine($"Error processing {path}: {ex.Message}");
                 }
-
-                // Build the output file path (preserve original file name)
-                string outputPath = Path.Combine(outputFolder, Path.GetFileName(inputFile));
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error processing file '{inputFile}': {ex.Message}");
-            }
-        });
-    }
-}
-
-public class Program
-{
-    public static void Main(string[] args)
-    {
-        try
-        {
-            // Define input and output directories
-            string inputFolder = @"C:\InputExcels";
-            string outputFolder = @"C:\ProcessedExcels";
-
-            // Verify input directory exists
-            if (!Directory.Exists(inputFolder))
-            {
-                Console.WriteLine($"Input directory does not exist: {inputFolder}");
-                return;
-            }
-
-            // Get all .xlsx files from the input directory
-            IEnumerable<string> files = Directory.GetFiles(inputFolder, "*.xlsx");
-
-            // Process the workbooks
-            WorkbookProcessor processor = new WorkbookProcessor();
-            processor.ProcessWorkbooksParallel(files, outputFolder);
-
-            Console.WriteLine("Workbook processing completed.");
+            });
         }
-        catch (Exception ex)
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Unhandled exception: {ex.Message}");
+            // Example usage: replace with actual file paths or command‑line arguments.
+            var files = new List<string>
+            {
+                @"C:\Books\Book1.xlsx",
+                @"C:\Books\Book2.xlsx"
+            };
+
+            var processor = new WorkbookProcessor();
+            processor.FreezeFirstTwoColumns(files);
         }
     }
 }

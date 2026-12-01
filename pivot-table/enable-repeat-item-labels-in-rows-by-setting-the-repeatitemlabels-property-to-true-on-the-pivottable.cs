@@ -1,13 +1,13 @@
-// Title: Enable row repeat item labels in an Aspose.Cells PivotTable with C# (using reflection for version compatibility)
-// Common Searches: C# set RepeatItemLabels property on Aspose.Cells PivotTable rows | Enable repeat item labels for row fields in Aspose.Cells pivot table programmatically | Aspose.Cells pivot table repeat row labels using reflection for older versions | How to make row labels repeat in Excel pivot table with Aspose.Cells API | Set RepeatItemLabels to true in Aspose.Cells C# example
-// Tags: Aspose.Cells PivotTable RepeatItemLabels | C# enable row label repetition in pivot table | reflection set PivotTable property Aspose.Cells | Excel workbook pivot table settings Aspose.Cells | Aspose.Cells version compatibility repeat labels
+// Title: Enable repeat item labels for row fields in an Excel PivotTable using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells how to repeat row item labels in an Excel pivot table | set IsRepeatItemLabels to true for pivot table row fields with Aspose.Cells | Aspose.Cells .NET repeat item labels for each row in a pivot table | programmatically enable repeat labels on pivot rows using Aspose.Cells | Excel pivot table repeat row labels C# Aspose.Cells example
+// Tags: Aspose.Cells repeat item labels pivot row fields | C# IsRepeatItemLabels property usage | Excel pivot table row label repetition with Aspose | modify pivot table row fields Aspose.Cells | save workbook after updating pivot table labels
 
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 using System;
 using System.IO;
 
-// This C# example loads an Excel workbook, locates the first PivotTable, and uses reflection to set its RepeatItemLabels property to true when the property is available (Aspose.Cells 22.12+). It handles missing files, absent pivot tables, and version differences, then saves the modified workbook.
+// The example loads an existing Excel workbook, checks for a pivot table on the first worksheet, iterates through all row fields of the first pivot table, sets each field's IsRepeatItemLabels property to true to repeat item labels, and saves the modified workbook to a new file.
 class Program
 {
     static void Main()
@@ -27,39 +27,31 @@ class Program
             // Load the workbook containing the pivot table
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet (adjust index if needed)
+            // Get the first worksheet (adjust index if needed)
             Worksheet worksheet = workbook.Worksheets[0];
 
-            // Ensure there is at least one pivot table on the worksheet
-            if (worksheet.PivotTables.Count > 0)
+            // Ensure the worksheet contains at least one pivot table
+            if (worksheet.PivotTables.Count == 0)
             {
-                // Retrieve the first pivot table
-                PivotTable pivotTable = worksheet.PivotTables[0];
-
-                // Attempt to enable repeat item labels if the property exists (Aspose.Cells 22.12+)
-                // The property may not be available in older versions; in that case we skip it.
-                try
-                {
-                    // Use reflection to avoid compile‑time dependency on the property
-                    var prop = typeof(PivotTable).GetProperty("RepeatItemLabels");
-                    if (prop != null && prop.CanWrite)
-                    {
-                        prop.SetValue(pivotTable, true);
-                        Console.WriteLine("RepeatItemLabels property set to true.");
-                    }
-                    else
-                    {
-                        Console.WriteLine("RepeatItemLabels property not available in this Aspose.Cells version.");
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to set RepeatItemLabels: {ex.Message}");
-                }
+                Console.WriteLine("No pivot tables found on the first worksheet.");
+                return;
             }
-            else
+
+            // Access the first pivot table on the worksheet
+            PivotTable pivotTable = worksheet.PivotTables[0];
+
+            // Enable repeat item labels for all row fields in the pivot table
+            foreach (PivotField rowField in pivotTable.RowFields)
             {
-                Console.WriteLine("No pivot tables found in the worksheet.");
+                // Correct property name for Aspose.Cells: IsRepeatItemLabels
+                rowField.IsRepeatItemLabels = true;
+            }
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
             }
 
             // Save the modified workbook
@@ -68,7 +60,6 @@ class Program
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

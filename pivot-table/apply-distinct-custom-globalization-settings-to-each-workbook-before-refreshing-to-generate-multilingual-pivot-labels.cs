@@ -1,65 +1,64 @@
-// Title: Set workbook CultureInfo and refresh pivot tables to create multilingual labels with Aspose.Cells for .NET
-// Common Searches: how to change workbook culture to French before refreshing pivot tables using Aspose.Cells C# | Aspose.Cells example for applying different CultureInfo to multiple Excel files and updating pivot tables | C# code to localize pivot table field captions by setting workbook Settings.CultureInfo | refresh pivot tables after changing workbook globalization settings in Aspose.Cells | generate German and French pivot table labels from an English source workbook with Aspose.Cells
-// Tags: set workbook cultureinfo Aspose.Cells | pivot table data refresh Aspose.Cells | multilingual pivot labels .NET | process multiple workbooks distinct cultures | apply globalization settings Excel Aspose.Cells
+// Title: Set workbook CultureInfo and refresh all pivot tables for multilingual labels using Aspose.Cells for .NET
+// Common Searches: how to assign a specific CultureInfo to an Aspose.Cells workbook in C# | refresh pivot tables after changing workbook culture with Aspose.Cells | generate localized pivot table field names for each Excel file using Aspose.Cells | apply different locales to multiple workbooks and update pivot data in .NET | save workbooks with culture code suffix after pivot refresh in C#
+// Tags: Workbook.Settings.CultureInfo Aspose.Cells | pivot table refresh Aspose.Cells | multilingual pivot labels .NET | apply locale per workbook Aspose.Cells | save workbook with culture suffix C#
 
 using System;
 using System.Globalization;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot; // For PivotTable class
+using Aspose.Cells.Pivot; // Required for PivotTable class
 
-// The sample loads an English workbook, assigns a specific CultureInfo (e.g., fr-FR or de-DE) to the workbook's Settings, iterates through each worksheet to refresh and calculate all pivot tables, and saves the result as a localized file. The ProcessWorkbook method is called separately for each target language, enabling distinct globalization settings per workbook.
+// The example loads each Excel workbook, sets a distinct CultureInfo via Workbook.Settings.CultureInfo, refreshes and recalculates all pivot tables so that labels reflect the selected locale, and saves the file with a name that includes the culture code, handling missing files and runtime errors.
 class Program
 {
     static void Main()
     {
-        try
+        // Define the workbooks and the culture to apply to each one
+        var workbooks = new[]
         {
-            // Process English source workbook for French localization
-            ProcessWorkbook("Workbook_English.xlsx", "Workbook_French.xlsx", new CultureInfo("fr-FR"));
-        }
-        catch (Exception ex)
+            new { Path = "Workbook_EN.xlsx", Culture = "en-US" },
+            new { Path = "Workbook_FR.xlsx", Culture = "fr-FR" },
+            new { Path = "Workbook_JP.xlsx", Culture = "ja-JP" }
+        };
+
+        foreach (var wbInfo in workbooks)
         {
-            Console.WriteLine($"Error processing French workbook: {ex.Message}");
-        }
-
-        try
-        {
-            // Process English source workbook for German localization
-            ProcessWorkbook("Workbook_English.xlsx", "Workbook_German.xlsx", new CultureInfo("de-DE"));
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error processing German workbook: {ex.Message}");
-        }
-    }
-
-    /// <param name="inputPath">Path to the source workbook.</param>
-    /// <param name="outputPath">Path where the localized workbook will be saved.</param>
-    /// <param name="culture">CultureInfo to apply.</param>
-    private static void ProcessWorkbook(string inputPath, string outputPath, CultureInfo culture)
-    {
-        if (!File.Exists(inputPath))
-            throw new FileNotFoundException($"Input file not found: {inputPath}");
-
-        // Load the workbook
-        Workbook workbook = new Workbook(inputPath);
-
-        // Apply the desired culture to the workbook settings
-        workbook.Settings.CultureInfo = culture;
-
-        // Refresh all pivot tables to reflect the new culture
-        foreach (Worksheet sheet in workbook.Worksheets)
-        {
-            foreach (PivotTable pivot in sheet.PivotTables)
+            // Verify that the source file exists
+            if (!File.Exists(wbInfo.Path))
             {
-                pivot.RefreshData();
-                pivot.CalculateData();
+                Console.WriteLine($"Source file not found: {wbInfo.Path}");
+                continue;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(wbInfo.Path);
+
+                // Apply distinct globalization settings (culture) to the workbook
+                workbook.Settings.CultureInfo = new CultureInfo(wbInfo.Culture);
+
+                // Refresh all pivot tables so that labels reflect the new culture
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    foreach (PivotTable pivot in sheet.PivotTables)
+                    {
+                        pivot.RefreshData();
+                        pivot.CalculateData();
+                    }
+                }
+
+                // Save the workbook with a name that indicates the applied culture
+                string outputFile = Path.GetFileNameWithoutExtension(wbInfo.Path) +
+                                    "_" + wbInfo.Culture + ".xlsx";
+
+                workbook.Save(outputFile);
+                Console.WriteLine($"Workbook saved: {outputFile}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error processing '{wbInfo.Path}': {ex.Message}");
             }
         }
-
-        // Save the localized workbook
-        workbook.Save(outputPath);
-        Console.WriteLine($"Workbook saved: {outputPath}");
     }
 }

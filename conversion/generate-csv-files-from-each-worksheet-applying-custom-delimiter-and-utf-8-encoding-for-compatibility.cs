@@ -1,82 +1,71 @@
-// Title: Export every worksheet from an Excel workbook to separate UTF-8 CSV files with a custom delimiter using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells export each Excel sheet to its own CSV file with semicolon delimiter | How to save worksheets as UTF-8 encoded CSV using Aspose.Cells TxtSaveOptions | Aspose.Cells .NET generate CSV per worksheet with custom separator | Programmatically create CSV files from all sheets in a workbook using Aspose.Cells | Set custom CSV delimiter and UTF-8 encoding when exporting Excel with Aspose.Cells
-// Tags: Aspose.Cells export worksheet to CSV with custom delimiter | C# TxtSaveOptions CSV separator setting | UTF-8 CSV export from Excel using Aspose.Cells | save each Excel sheet as separate CSV .NET | Aspose.Cells per-sheet CSV generation
+// Title: Export each worksheet of an Excel workbook to separate CSV files with a custom semicolon delimiter and UTF-8 encoding using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export all worksheets to individual CSV files with semicolon separator | How to save each sheet of an .xlsx as UTF-8 CSV using Aspose.Cells .NET | C# generate CSV per worksheet with custom delimiter using TxtSaveOptions | Iterate workbook worksheets and save as CSV with UTF-8 encoding in Aspose.Cells | Set custom CSV separator when converting Excel sheets to CSV in C#
+// Tags: export worksheet to CSV custom delimiter Aspose.Cells | TxtSaveOptions CSV separator configuration | UTF-8 CSV output Aspose.Cells | iterate workbook worksheets C# | save active sheet as CSV Aspose.Cells
 
 using System;
 using System.IO;
 using System.Text;
 using Aspose.Cells;
 
-namespace AsposeCellsCsvExport
+// The C# program verifies the input Excel file, loads it with Aspose.Cells, and loops through every worksheet. For each sheet it activates the worksheet, configures TxtSaveOptions to use a semicolon as the CSV separator and UTF-8 encoding, then saves the sheet as a separate CSV file named after the worksheet. Errors are caught and reported.
+class CsvExport
 {
-    // Loads an Excel workbook, iterates through its worksheets, and saves each sheet as an individual CSV file using Aspose.Cells with a semicolon as the separator and UTF-8 encoding.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            // Path to the source Excel workbook
-            string inputFilePath = @"C:\Data\SourceWorkbook.xlsx";
+            const string inputPath = "input.xlsx";
 
-            // Folder where CSV files will be saved
-            string outputFolder = @"C:\Data\CsvExports";
+            // Verify that the source workbook exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                return;
+            }
 
-            // Custom delimiter to use in CSV files (e.g., semicolon)
+            // Load the source workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Define the custom delimiter you want to use in the CSV files
             char customDelimiter = ';';
 
-            try
+            // Iterate through each worksheet in the workbook
+            for (int sheetIndex = 0; sheetIndex < workbook.Worksheets.Count; sheetIndex++)
             {
-                // Verify that the input file exists
-                if (!File.Exists(inputFilePath))
+                // Set the current worksheet as the active sheet
+                workbook.Worksheets.ActiveSheetIndex = sheetIndex;
+                Worksheet sheet = workbook.Worksheets[sheetIndex];
+
+                // Configure CSV save options using TxtSaveOptions (the class for CSV in current API)
+                TxtSaveOptions csvOptions = new TxtSaveOptions(SaveFormat.Csv)
                 {
-                    Console.WriteLine($"Input file not found: {inputFilePath}");
-                    return;
-                }
+                    // Apply the custom delimiter
+                    Separator = customDelimiter,
+                    // Use UTF-8 encoding for compatibility
+                    Encoding = Encoding.UTF8
+                    // Note: Saving a workbook to CSV automatically saves only the active sheet,
+                    // so no explicit SaveOnlyActiveSheet property is required.
+                };
 
-                // Ensure the output directory exists
-                Directory.CreateDirectory(outputFolder);
+                // Build the output file name (e.g., "Sheet1.csv")
+                string outputFileName = $"{sheet.Name}.csv";
 
-                // Load the workbook (lifecycle rule: load)
-                Workbook workbook = new Workbook(inputFilePath);
-
-                // Preserve the original active sheet index
-                int originalActiveSheet = workbook.Worksheets.ActiveSheetIndex;
-
-                // Iterate through each worksheet in the workbook
-                foreach (Worksheet sheet in workbook.Worksheets)
+                try
                 {
-                    try
-                    {
-                        // Configure CSV save options with custom delimiter and UTF-8 encoding
-                        TxtSaveOptions csvOptions = new TxtSaveOptions(SaveFormat.Csv)
-                        {
-                            Separator = customDelimiter,   // Apply custom delimiter
-                            Encoding = Encoding.UTF8       // Ensure UTF-8 encoding
-                        };
-
-                        // Set the current worksheet as the active sheet for export
-                        workbook.Worksheets.ActiveSheetIndex = sheet.Index;
-
-                        // Build the output CSV file path (one file per worksheet)
-                        string csvFilePath = Path.Combine(outputFolder, $"{sheet.Name}.csv");
-
-                        // Save the current worksheet as a CSV file (lifecycle rule: save)
-                        workbook.Save(csvFilePath, csvOptions);
-                    }
-                    catch (Exception exSheet)
-                    {
-                        Console.WriteLine($"Failed to export sheet '{sheet.Name}': {exSheet.Message}");
-                    }
+                    // Save the active worksheet as a CSV file with the specified options
+                    workbook.Save(outputFileName, csvOptions);
+                    Console.WriteLine($"Worksheet \"{sheet.Name}\" saved as \"{outputFileName}\".");
                 }
-
-                // Restore the original active sheet index
-                workbook.Worksheets.ActiveSheetIndex = originalActiveSheet;
-
-                Console.WriteLine("CSV export completed successfully.");
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to save worksheet \"{sheet.Name}\": {ex.Message}");
+                }
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred during CSV export: {ex.Message}");
-            }
+        }
+        catch (Exception ex)
+        {
+            // Catch any unexpected errors and display a friendly message
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

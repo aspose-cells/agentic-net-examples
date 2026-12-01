@@ -5,8 +5,8 @@ product: Aspose.Cells for .NET
 language: C#
 parent: ../AGENTS.md
 version: 3.0
-last_reviewed: 2026-09-23
-last_updated: 2026-09-23
+last_reviewed: 2026-11-14
+last_updated: 2026-11-14
 primary_intent: Create, edit, copy, audit, and manage Excel formulas and named ranges in C#
 primary_apis: [Cell.Formula, Cell.FormulaLocal, Cell.SetArrayFormula, Cell.SetSharedFormula, Name.RefersTo, Cell.GetPrecedents, Cell.GetDependents]
 related_categories: [../calculate-formulas/, ../managing-ranges/, ../cells-data/, ../working-with-tables/]

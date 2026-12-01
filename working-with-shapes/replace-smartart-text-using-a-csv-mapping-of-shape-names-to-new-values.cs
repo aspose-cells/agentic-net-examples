@@ -1,7 +1,6 @@
-// Title: Replace SmartArt shape text in an Excel workbook using a CSV mapping with Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an .xlsx file with Aspose.Cells, reads a CSV file containing shape‑name and new‑label pairs, builds a case‑insensitive dictionary, and updates each SmartArt shape whose current label matches a key. | Create a method that iterates through all worksheets and their Shapes collection, checks the Shape.Text property, substitutes it with the mapped value, and saves the modified workbook to a new file. | Add try‑catch blocks around shape processing to log warnings for shapes that cannot be updated while allowing the rest of the SmartArt update operation to continue.
-// Common Searches: C# Aspose.Cells replace SmartArt text from CSV file | bulk update Excel SmartArt shape labels using a mapping file | read shape name to text mapping CSV and apply to Excel workbook with Aspose.Cells | iterate over worksheet shapes and change text in Aspose.Cells .NET | handle errors when updating SmartArt shapes in Aspose.Cells
-// Tags: Aspose.Cells update SmartArt shape labels | C# CSV mapping to modify Excel shapes | bulk update SmartArt shapes Aspose.Cells | shape processing error handling Aspose.Cells | iterate worksheet shapes with Aspose.Cells
+// Title: Replace SmartArt shape text in an Excel workbook using a CSV mapping with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# replace SmartArt shape text from CSV file | how to update Excel SmartArt shapes using a mapping dictionary in .NET | read shape name and new text from CSV and set shape.Text with Aspose.Cells | iterate all worksheets and shapes to change SmartArt text in C# | bulk replace SmartArt text in Excel workbook using external CSV mapping
+// Tags: Aspose.Cells SmartArt text replacement from CSV | C# shape.Text property update in Excel | load CSV mapping dictionary for workbook automation | iterate worksheet shapes Aspose.Cells | replace SmartArt shapes using name mapping .NET | save modified workbook as Xlsx with Aspose.Cells
 
 using System;
 using System.Collections.Generic;
@@ -9,75 +8,87 @@ using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an Excel workbook, reads a CSV file of shape‑name to new‑text mappings into a case‑insensitive dictionary, iterates through every worksheet and each shape, updates the shape's text when it matches a dictionary key, logs warnings for any shape that cannot be processed, and saves the result as a new .xlsx file.
+// The example loads an input.xlsx workbook, reads a mapping.csv file that pairs SmartArt shape names with new text, builds a case‑insensitive dictionary, iterates every worksheet and its shapes, and for each shape whose Name matches a key in the dictionary sets the Shape.Text property to the mapped value. The modified workbook is then saved as output.xlsx.
 class SmartArtTextReplacer
 {
     static void Main()
     {
-        // Paths to the Excel file and the CSV mapping file
-        string excelPath = "input.xlsx";
-        string csvPath = "mapping.csv";
-        string outputPath = "output.xlsx";
-
         try
         {
-            // Verify input files exist
-            if (!File.Exists(excelPath))
-                throw new FileNotFoundException($"Excel file not found: {excelPath}");
-            if (!File.Exists(csvPath))
-                throw new FileNotFoundException($"CSV mapping file not found: {csvPath}");
+            const string inputPath = "input.xlsx";
+            const string mappingPath = "mapping.csv";
+            const string outputPath = "output.xlsx";
 
-            // Load the workbook
-            Workbook workbook = new Workbook(excelPath);
-
-            // Build a dictionary from the CSV file: shapeName -> newText
-            var mapping = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var line in File.ReadAllLines(csvPath))
+            // Verify input workbook exists
+            if (!File.Exists(inputPath))
             {
-                if (string.IsNullOrWhiteSpace(line))
-                    continue;
-
-                // Expected format: ShapeName,NewValue
-                var parts = line.Split(new[] { ',' }, 2);
-                if (parts.Length == 2)
-                {
-                    string shapeName = parts[0].Trim();
-                    string newValue = parts[1].Trim();
-                    if (!mapping.ContainsKey(shapeName))
-                        mapping.Add(shapeName, newValue);
-                }
+                Console.WriteLine($"Error: Workbook file \"{inputPath}\" not found.");
+                return;
             }
 
-            // Iterate through all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Load CSV mapping (shape name, new text) into a dictionary
+            var mapping = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (File.Exists(mappingPath))
             {
-                // Iterate through all shapes on the worksheet
-                foreach (Shape shape in sheet.Shapes)
+                try
                 {
-                    try
+                    foreach (var line in File.ReadAllLines(mappingPath))
                     {
-                        // Attempt to replace the shape's text if it matches a key in the mapping
-                        string currentText = shape.Text?.Trim();
-                        if (!string.IsNullOrEmpty(currentText) && mapping.TryGetValue(currentText, out string replacement))
+                        if (string.IsNullOrWhiteSpace(line))
+                            continue;
+
+                        var parts = line.Split(new[] { ',' }, 2);
+                        if (parts.Length == 2)
                         {
-                            shape.Text = replacement;
+                            var shapeName = parts[0].Trim();
+                            var newText = parts[1].Trim();
+                            mapping[shapeName] = newText;
                         }
                     }
-                    catch (Exception exShape)
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to read mapping file: {ex.Message}");
+                }
+            }
+            else
+            {
+                Console.WriteLine($"Warning: Mapping file \"{mappingPath}\" not found. No replacements will be applied.");
+            }
+
+            // Iterate through all worksheets and replace shape texts based on the mapping
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                foreach (Shape shape in sheet.Shapes)
+                {
+                    if (shape == null)
+                        continue;
+
+                    if (mapping.TryGetValue(shape.Name, out string replacement))
                     {
-                        // Log shape‑level errors but continue processing other shapes
-                        Console.WriteLine($"Warning: Could not process shape '{shape.Name}'. {exShape.Message}");
+                        try
+                        {
+                            // For shapes that support text, set the Text property
+                            shape.Text = replacement;
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Failed to set text for shape \"{shape.Name}\": {ex.Message}");
+                        }
                     }
                 }
             }
 
             // Save the modified workbook
             workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

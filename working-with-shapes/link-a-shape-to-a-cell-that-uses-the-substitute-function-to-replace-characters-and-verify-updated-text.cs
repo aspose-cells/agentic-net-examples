@@ -1,14 +1,13 @@
-// Title: Link a textbox shape to a cell with a SUBSTITUTE formula and verify the displayed text using Aspose.Cells for .NET
-// AI Prompts: Create C# code that adds a textbox shape to a worksheet, sets its Text property to a cell containing a SUBSTITUTE formula, runs workbook.CalculateFormula(), and asserts that the shape shows the substituted string. | Show how to bind a shape’s text to a cell that uses the SUBSTITUTE function, recalculate the workbook with Aspose.Cells, and programmatically confirm the shape displays the expected result.
-// Common Searches: Aspose.Cells how to bind a textbox shape to a cell formula in C# | C# example linking shape text to SUBSTITUTE function result | verify that a shape updates after CalculateFormula in Aspose.Cells | display result of SUBSTITUTE formula in a textbox shape using Aspose.Cells for .NET
-// Tags: textbox shape linked to cell formula Aspose.Cells | SUBSTITUTE formula binding to shape text .NET | validate shape text after CalculateFormula Aspose.Cells | link shape to calculated cell value C# | Aspose.Cells shape text update verification
+// Title: How to link a rectangle shape to a cell with a SUBSTITUTE formula and verify automatic text update using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# link shape to cell formula and retrieve updated text | set rectangle shape AlternativeText to a cell reference for dynamic text | verify shape text matches cell value after CalculateFormula in .NET | dynamic shape text synchronization with cell formulas using Aspose.Cells drawing API | C# example linking shape to cell A1 to reflect SUBSTITUTE function result
+// Tags: link shape to cell reference Aspose.Cells | rectangle shape AlternativeText property | SUBSTITUTE formula evaluation Aspose.Cells | dynamic shape text synchronization C# | workbook.CalculateFormula automatic update
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a workbook, writes a SUBSTITUTE formula in B1, adds a textbox shape whose Text property is linked to B1, recalculates formulas, checks that the shape displays "Hello Aspose", and saves the file.
-class ShapeLinkWithSubstitute
+// The example creates a workbook, writes a SUBSTITUTE formula into cell A1, adds a rectangle shape, links the shape to the cell by setting its AlternativeText to "A1", clears the shape's text, recalculates formulas, and then confirms that the shape's displayed text matches the evaluated cell value before saving the file.
+class ShapeLinkExample
 {
     static void Main()
     {
@@ -19,39 +18,56 @@ class ShapeLinkWithSubstitute
 
             // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Put original text into cell A1
-            sheet.Cells["A1"].PutValue("Hello World");
+            // Put a SUBSTITUTE formula into cell A1
+            // This will replace "World" with "Aspose" in the string "Hello World"
+            cells["A1"].Formula = @"=SUBSTITUTE(""Hello World"",""World"",""Aspose"")";
 
-            // Set formula in B1 that substitutes "World" with "Aspose"
-            sheet.Cells["B1"].Formula = "SUBSTITUTE(A1, \"World\", \"Aspose\")";
+            // Add a rectangle shape to the worksheet and obtain the Shape object directly
+            // Parameters: type, upperLeftRow, upperLeftColumn, top, left, height, width
+            Shape shape = sheet.Shapes.AddShape(
+                MsoDrawingType.Rectangle, // shape type
+                5,   // upper left row
+                5,   // upper left column
+                5,   // top offset (pixels)
+                5,   // left offset (pixels)
+                50,  // height (pixels)
+                200  // width (pixels)
+            );
 
-            // Add a textbox shape to the worksheet and obtain the TextBox object directly
-            TextBox textBox = sheet.Shapes.AddTextBox(2, 2, 5, 5, 100, 300);
+            // Link the shape to cell A1 by setting AlternativeText
+            shape.AlternativeText = "A1";
 
-            // Link the shape's text to cell B1 using a formula
-            textBox.Text = "=B1";
+            // Ensure the shape displays the linked cell's value as its text
+            shape.Text = string.Empty; // Clear any existing text
+            shape.IsLocked = false;    // Allow the shape to update automatically
 
-            // Recalculate the workbook so the formula is evaluated
+            // Recalculate formulas so that the SUBSTITUTE function is evaluated
             workbook.CalculateFormula();
 
-            // Retrieve the evaluated value from cell B1
-            string cellResult = sheet.Cells["B1"].StringValue; // Expected: "Hello Aspose"
+            // Retrieve the updated text from the linked cell
+            string cellValue = cells["A1"].StringValue; // Expected: "Hello Aspose"
 
-            // Verify the result
-            string expected = "Hello Aspose";
+            // After linking, the shape's Text property reflects the cell's value
+            string shapeText = shape.Text;
 
-            if (cellResult == expected)
+            // Output verification result
+            Console.WriteLine("Cell A1 value: " + cellValue);
+            Console.WriteLine("Shape linked text: " + shapeText);
+            Console.WriteLine("Verification: " + (cellValue == shapeText ? "PASS" : "FAIL"));
+
+            // Save the workbook (optional)
+            string outputPath = "ShapeLinkExample.xlsx";
+            try
             {
-                Console.WriteLine("Success: Shape displays the updated text -> " + cellResult);
+                workbook.Save(outputPath);
+                Console.WriteLine("Workbook saved to: " + outputPath);
             }
-            else
+            catch (Exception saveEx)
             {
-                Console.WriteLine($"Failure: Expected '{expected}' but got '{cellResult}'");
+                Console.WriteLine("Failed to save workbook: " + saveEx.Message);
             }
-
-            // Save the workbook (optional, just to demonstrate saving)
-            workbook.Save("ShapeLinkedWithSubstitute.xlsx");
         }
         catch (Exception ex)
         {

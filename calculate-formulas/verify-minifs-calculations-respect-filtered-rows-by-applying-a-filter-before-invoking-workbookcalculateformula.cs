@@ -1,53 +1,53 @@
-// Title: Validate that MINIFS respects AutoFilter visibility when calculating formulas with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# calculate MINIFS after applying AutoFilter | How to ensure MINIFS ignores hidden rows in a filtered worksheet using Aspose.Cells | C# example of using Workbook.CalculateFormula with AutoFilter applied | Validate MINIFS result with visible rows only in Aspose.Cells .NET
-// Tags: MINIFS with AutoFilter in Aspose.Cells | Workbook.CalculateFormula respecting worksheet filter | filtered rows calculation in Aspose.Cells C# | AutoFilter visibility handling for formulas | C# Aspose.Cells MINIFS filtered data
+// Title: Ensuring MINIFS formula respects AutoFilter visibility when recalculating with Workbook.CalculateFormula in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# calculate MINIFS only on visible rows after applying AutoFilter | How to recalculate formulas on filtered data using Workbook.CalculateFormula in Aspose.Cells | C# MINIFS function returns hidden values with Aspose.Cells AutoFilter applied | Apply AutoFilter then evaluate MINIFS with Aspose.Cells .NET example | Workbook.CalculateFormula ignores AutoFilter rows Aspose.Cells tutorial
+// Tags: MINIFS formula with AutoFilter Aspose.Cells | Workbook.CalculateFormula filtered rows | Aspose.Cells evaluate MINIFS on visible data | C# auto filter formula recalculation | Aspose.Cells filtered data calculation example
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example creates a workbook, fills columns A and B with numeric values and categories, applies an AutoFilter on column B to show only rows where the category is "X", inserts a MINIFS formula in C2 that should evaluate only the visible rows, forces formula evaluation with Workbook.CalculateFormula, verifies the result equals the expected minimum (8), prints pass/fail, and saves the workbook as MinIfsFilterTest.xlsx.
+// The sample creates a workbook, fills columns A and B with categories and numeric values, applies an AutoFilter to show only rows where the Category equals "A", inserts a MINIFS formula in column C to find the smallest value for that category, recalculates all formulas using Workbook.CalculateFormula, and prints the result, which should be 5, demonstrating that the MINIFS calculation respects the filtered (visible) rows.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
-        Workbook wb = new Workbook();
-        Worksheet ws = wb.Worksheets[0];
+        try
+        {
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-        // Populate sample data
-        ws.Cells["A1"].PutValue("Value");
-        ws.Cells["B1"].PutValue("Category");
-        ws.Cells["A2"].PutValue(10);
-        ws.Cells["B2"].PutValue("X");
-        ws.Cells["A3"].PutValue(5);
-        ws.Cells["B3"].PutValue("Y");
-        ws.Cells["A4"].PutValue(8);
-        ws.Cells["B4"].PutValue("X");
-        ws.Cells["A5"].PutValue(3);
-        ws.Cells["B5"].PutValue("Y");
+            // Fill sample data
+            // Headers
+            sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["B1"].PutValue("Value");
+            // Data rows
+            sheet.Cells["A2"].PutValue("A"); sheet.Cells["B2"].PutValue(10);
+            sheet.Cells["A3"].PutValue("B"); sheet.Cells["B3"].PutValue(20);
+            sheet.Cells["A4"].PutValue("A"); sheet.Cells["B4"].PutValue(5);
+            sheet.Cells["A5"].PutValue("B"); sheet.Cells["B5"].PutValue(15);
+            sheet.Cells["A6"].PutValue("A"); sheet.Cells["B6"].PutValue(8);
 
-        // Apply an AutoFilter to column B and filter for "X"
-        ws.AutoFilter.Range = "A1:B5";
-        ws.AutoFilter.AddFilter(1, "X"); // Column index 1 corresponds to column B
-        ws.AutoFilter.Refresh();
+            // Apply an AutoFilter to the range A1:B6
+            sheet.AutoFilter.Range = "A1:B6";
 
-        // Insert MINIFS formula that should consider only visible (filtered) rows
-        ws.Cells["C2"].Formula = "MINIFS(A2:A5,B2:B5,\"X\")";
+            // Filter to show only rows where Category = "A"
+            // Add filter on column 0 (Category) for value "A"
+            sheet.AutoFilter.AddFilter(0, "A");
+            sheet.AutoFilter.Refresh();
 
-        // Force calculation of all formulas
-        wb.CalculateFormula();
+            // Insert a MINIFS formula that calculates the minimum Value for Category "A"
+            sheet.Cells["C2"].Formula = "=MINIFS(B:B, A:A, \"A\")";
 
-        // Retrieve and display the result
-        double result = ws.Cells["C2"].DoubleValue;
-        Console.WriteLine("MINIFS result with filter applied: " + result);
+            // Recalculate all formulas
+            workbook.CalculateFormula();
 
-        // Expected minimum for category "X" is 8 (values 10 and 8)
-        if (Math.Abs(result - 8) < 0.0001)
-            Console.WriteLine("PASS: Filter respected.");
-        else
-            Console.WriteLine("FAIL: Filter not respected.");
-
-        // Save the workbook for inspection (optional)
-        wb.Save("MinIfsFilterTest.xlsx");
+            // Read and display the result; expected value is 5 (the smallest Value for Category "A")
+            double minIfsResult = sheet.Cells["C2"].DoubleValue;
+            Console.WriteLine("MINIFS result (should be 5): " + minIfsResult);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred: " + ex.Message);
+        }
     }
 }

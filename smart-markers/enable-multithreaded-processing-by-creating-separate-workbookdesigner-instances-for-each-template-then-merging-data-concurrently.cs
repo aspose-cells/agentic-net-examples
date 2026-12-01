@@ -1,125 +1,138 @@
-// Title: How to process multiple Excel templates concurrently with WorkbookDesigner and merge them into a single workbook using Aspose.Cells for .NET
-// Common Searches: c# process multiple Excel templates in parallel using Aspose.Cells WorkbookDesigner | merge worksheets from several processed workbooks into one file with Aspose.Cells | thread‑safe usage of WorkbookDesigner inside Parallel.For loop | create master workbook from multiple smart‑marker templates Aspose.Cells .NET | parallel smart marker processing with separate WorkbookDesigner instances
-// Tags: parallel WorkbookDesigner processing Aspose.Cells | merge multiple workbooks Aspose.Cells .NET | smart markers multithreaded execution C# | copy worksheets to master workbook Aspose.Cells | thread‑safe Excel template processing Aspose.Cells
+// Title: Generate and merge multiple Excel files in parallel using WorkbookDesigner with Aspose.Cells for .NET
+// Common Searches: how to use WorkbookDesigner to process several Excel templates concurrently in C# | parallel smart markers processing with Aspose.Cells .NET | merge worksheets from multiple WorkbookDesigner instances into one workbook | thread‑safe collection for storing processed Aspose.Cells workbooks | run Aspose.Cells template merging inside Parallel.For loop
+// Tags: parallel WorkbookDesigner processing Aspose.Cells | multithreaded smart markers template merging | concurrent workbook collection C# | merge worksheets from multiple workbooks Aspose.Cells | thread‑safe Excel file generation .NET
 
 using System;
 using System.Collections.Generic;
 using System.Data;
 using System.IO;
 using System.Threading.Tasks;
+using System.Collections.Concurrent;
 using Aspose.Cells;
-using Aspose.Cells.Tables;
 
-// The example loads three Excel template files, assigns a distinct DataTable to each, and processes them concurrently using separate WorkbookDesigner instances inside a Parallel.For loop. Processed workbooks are collected, their worksheets are copied into a new master workbook, and the combined result is saved as MergedResult.xlsx. The code includes file existence checks, error handling, and creates the output directory if needed.
-class MultiThreadedWorkbookDesigner
+// The example loads several Excel template files, creates a separate WorkbookDesigner for each inside a Parallel.For loop, assigns DataTable sources to the "Data" smart‑marker, processes the templates concurrently, stores the resulting Workbook objects in a thread‑safe ConcurrentBag, then copies all worksheets into a single final workbook and saves it as MergedResult.xlsx.
+class Program
 {
     static void Main()
     {
         try
         {
             // Paths to the template files
-            var templatePaths = new List<string>
+            var templates = new List<string>
             {
-                @"Templates\Template1.xlsx",
-                @"Templates\Template2.xlsx",
-                @"Templates\Template3.xlsx"
+                "Template1.xlsx",
+                "Template2.xlsx",
+                "Template3.xlsx"
             };
 
-            // Verify that all template files exist
-            foreach (var path in templatePaths)
-            {
-                if (!File.Exists(path))
-                {
-                    throw new FileNotFoundException($"Template file not found: {path}");
-                }
-            }
-
-            // Prepare data sources for each template (example using DataTable)
+            // Corresponding data sources for each template
             var dataSources = new List<object>
             {
-                GetSampleDataTable("Employees"),
-                GetSampleDataTable("Products"),
-                GetSampleDataTable("Orders")
+                GetDataTable1(),
+                GetDataTable2(),
+                GetDataTable3()
             };
 
-            // Array to hold the processed workbooks
-            var processedWorkbooks = new Workbook[templatePaths.Count];
+            // Thread‑safe collection to store the processed workbooks
+            var processedWorkbooks = new ConcurrentBag<Workbook>();
 
-            // Process each template in parallel using separate WorkbookDesigner instances
-            Parallel.For(0, templatePaths.Count, i =>
+            // Process each template in parallel, each with its own WorkbookDesigner
+            Parallel.For(0, templates.Count, i =>
             {
                 try
                 {
+                    string templatePath = templates[i];
+
+                    // Ensure the template file exists
+                    if (!File.Exists(templatePath))
+                    {
+                        Console.WriteLine($"Template file not found: {templatePath}");
+                        return;
+                    }
+
+                    // Create a new designer instance for this thread
                     var designer = new WorkbookDesigner();
 
                     // Load the template workbook
-                    designer.Workbook = new Workbook(templatePaths[i]);
+                    designer.Workbook = new Workbook(templatePath);
 
-                    // Set the data source (the name "Data" is used in the template)
+                    // Assign the data source (named "Data" in the template)
                     designer.SetDataSource("Data", dataSources[i]);
 
-                    // Process the template (merge data into the workbook)
+                    // Merge the data into the template
                     designer.Process();
 
                     // Store the resulting workbook
-                    processedWorkbooks[i] = designer.Workbook;
+                    processedWorkbooks.Add(designer.Workbook);
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error processing template '{templatePaths[i]}': {ex.Message}");
-                    throw;
+                    Console.WriteLine($"Error processing template '{templates[i]}': {ex.Message}");
                 }
             });
 
-            // Merge all processed workbooks into a single workbook
-            var masterWorkbook = new Workbook();
+            // Create a workbook that will hold all merged worksheets
+            var finalWorkbook = new Workbook();
 
-            // Remove the default empty sheet created by the master workbook
-            if (masterWorkbook.Worksheets.Count > 0)
-            {
-                masterWorkbook.Worksheets.RemoveAt(0);
-            }
-
+            // Add each processed worksheet to the final workbook
             foreach (var wb in processedWorkbooks)
             {
-                foreach (Worksheet ws in wb.Worksheets)
+                foreach (Worksheet sheet in wb.Worksheets)
                 {
-                    // Copy each worksheet into the master workbook using the sheet name
-                    masterWorkbook.Worksheets.AddCopy(ws.Name);
+                    // Add a copy of the worksheet to the final workbook using its name
+                    finalWorkbook.Worksheets.AddCopy(sheet.Name);
                 }
             }
 
-            // Ensure the output directory exists
-            var outputDir = @"Output";
-            if (!Directory.Exists(outputDir))
+            // Remove the initial empty sheet if it was never used
+            if (finalWorkbook.Worksheets.Count > 0 &&
+                finalWorkbook.Worksheets[0].Name == "Sheet1" &&
+                finalWorkbook.Worksheets[0].Cells.MaxDataColumn == 0 &&
+                finalWorkbook.Worksheets[0].Cells.MaxDataRow == 0)
             {
-                Directory.CreateDirectory(outputDir);
+                finalWorkbook.Worksheets.RemoveAt(0);
             }
 
-            // Save the merged workbook
-            masterWorkbook.Save(Path.Combine(outputDir, "MergedResult.xlsx"));
-            Console.WriteLine("Merged workbook saved successfully.");
+            // Save the merged result
+            finalWorkbook.Save("MergedResult.xlsx");
+            Console.WriteLine("Merged workbook saved as 'MergedResult.xlsx'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Unhandled exception: {ex.Message}");
+            Console.WriteLine($"Unexpected error: {ex.Message}");
         }
     }
 
-    // Helper method to create a sample DataTable (replace with real data retrieval)
-    private static DataTable GetSampleDataTable(string tableName)
+    // Sample data for the first template
+    static DataTable GetDataTable1()
     {
-        var dt = new DataTable(tableName);
-        dt.Columns.Add("ID", typeof(int));
-        dt.Columns.Add("Name", typeof(string));
-        dt.Columns.Add("Value", typeof(double));
+        var dt = new DataTable();
+        dt.Columns.Add("Name");
+        dt.Columns.Add("Value");
+        dt.Rows.Add("Item1", 10);
+        dt.Rows.Add("Item2", 20);
+        return dt;
+    }
 
-        // Populate with dummy rows
-        for (int i = 1; i <= 5; i++)
-        {
-            dt.Rows.Add(i, $"{tableName}_Item{i}", i * 10.5);
-        }
+    // Sample data for the second template
+    static DataTable GetDataTable2()
+    {
+        var dt = new DataTable();
+        dt.Columns.Add("Product");
+        dt.Columns.Add("Price");
+        dt.Rows.Add("A", 5.5);
+        dt.Rows.Add("B", 7.25);
+        return dt;
+    }
 
+    // Sample data for the third template
+    static DataTable GetDataTable3()
+    {
+        var dt = new DataTable();
+        dt.Columns.Add("Country");
+        dt.Columns.Add("Population");
+        dt.Rows.Add("X", 1000000);
+        dt.Rows.Add("Y", 2000000);
         return dt;
     }
 }

@@ -1,84 +1,67 @@
-// Title: Insert three rows at the top of a worksheet and import a DataTable with headers starting at row 4 using Aspose.Cells for .NET
-// AI Prompts: Add three blank rows at the beginning of the first worksheet, then write a DataTable (including column names) beginning at cell A4. | Create a reusable helper method that accepts any DataTable, a start row, a start column, and a flag for headers, inserts the required rows, and populates the worksheet accordingly.
-// Common Searches: Aspose.Cells how to add rows at the top of an Excel sheet before importing data | C# import DataTable into worksheet starting at row 4 with Aspose.Cells | shift existing rows down in Aspose.Cells .NET before writing a DataTable | Aspose.Cells insert rows and preserve existing data then add DataTable headers
-// Tags: Aspose.Cells insert top rows .NET | Aspose.Cells DataTable import with column headers | worksheet row offset before loading DataTable | C# shift worksheet rows down using Aspose.Cells | import DataTable to specific cell range Aspose.Cells
+// Title: How to insert rows at a specific offset and import a DataTable into an Aspose.Cells worksheet using C#
+// Common Searches: C# Aspose.Cells insert rows at row index 4 and shift existing data down | Import a DataTable into an Excel worksheet starting at a specific row with Aspose.Cells .NET | Set firstRow offset when adding a DataTable to a worksheet using Aspose.Cells | How to use InsertRows method to create space before importing DataTable in Aspose.Cells | Aspose.Cells C# example for inserting rows and loading DataTable with column headers
+// Tags: insert rows with firstRow offset Aspose.Cells | DataTable import worksheet Aspose.Cells C# | shift existing rows down Aspose.Cells .NET | use InsertRows method Aspose.Cells | add column headers from DataTable Aspose.Cells | Excel row offset handling Aspose.Cells
 
 using Aspose.Cells;
 using System;
 using System.Data;
-using System.IO;
 
-// The example loads (or creates) an Excel workbook, inserts three rows at the top of the first worksheet to shift existing content downward, builds a DataTable with Name and Age columns, and imports the table—including column headers—starting at row 4 before saving the file.
+// The sample creates a workbook, adds initial data, defines a DataTable, sets a firstRow offset of three, inserts rows to shift existing content down, writes the DataTable's column names and rows starting at the offset, and saves the file as Result.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Ensure the input file exists; if not, create a blank workbook as a placeholder.
-            if (!File.Exists(inputPath))
-            {
-                var placeholder = new Workbook();
-                placeholder.Save(inputPath);
-            }
-
-            // Load the workbook.
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet.
+            // Create a new workbook (lifecycle rule)
+            Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Insert three rows at the top to shift existing rows down.
-            sheet.Cells.InsertRows(0, 3);
+            // Existing data before the offset (rows 0‑2)
+            sheet.Cells["A1"].PutValue("Header1");
+            sheet.Cells["B1"].PutValue("Header2");
+            sheet.Cells["A2"].PutValue("Row1Col1");
+            sheet.Cells["B2"].PutValue("Row1Col2");
+            sheet.Cells["A3"].PutValue("Row2Col1");
+            sheet.Cells["B3"].PutValue("Row2Col2");
 
-            // Create and populate a DataTable.
+            // Prepare the DataTable to import
             DataTable dt = new DataTable();
-            dt.Columns.Add("Name");
-            dt.Columns.Add("Age", typeof(int));
-            dt.Rows.Add("Alice", 30);
-            dt.Rows.Add("Bob", 25);
-            dt.Rows.Add("Charlie", 28);
+            dt.Columns.Add("Col1");
+            dt.Columns.Add("Col2");
+            dt.Rows.Add("Data1", "Data2");
+            dt.Rows.Add("Data3", "Data4");
+            dt.Rows.Add("Data5", "Data6");
 
-            // Import the DataTable manually (including headers) starting at row index 3, column 0.
-            ImportDataTable(sheet, dt, includeColumnNames: true, startRow: 3, startColumn: 0);
+            // Set the firstRow offset to three (zero‑based index)
+            int firstRowOffset = 3;
 
-            // Save the modified workbook.
-            workbook.Save(outputPath);
+            // Insert rows so existing rows shift down accordingly
+            sheet.Cells.InsertRows(firstRowOffset, dt.Rows.Count + 1); // +1 for column names
+
+            // Manually import column names
+            int currentRow = firstRowOffset;
+            for (int c = 0; c < dt.Columns.Count; c++)
+            {
+                sheet.Cells[currentRow, c].PutValue(dt.Columns[c].ColumnName);
+            }
+
+            // Import the DataTable rows
+            currentRow++; // start after column names
+            for (int r = 0; r < dt.Rows.Count; r++)
+            {
+                for (int c = 0; c < dt.Columns.Count; c++)
+                {
+                    sheet.Cells[currentRow + r, c].PutValue(dt.Rows[r][c]);
+                }
+            }
+
+            // Save the workbook (lifecycle rule)
+            workbook.Save("Result.xlsx");
         }
         catch (Exception ex)
         {
             Console.WriteLine($"Error: {ex.Message}");
-        }
-    }
-
-    private static void ImportDataTable(Worksheet sheet, DataTable table, bool includeColumnNames, int startRow, int startColumn)
-    {
-        int rowIndex = startRow;
-        int colIndex = startColumn;
-
-        // Write column headers if required.
-        if (includeColumnNames)
-        {
-            foreach (DataColumn col in table.Columns)
-            {
-                sheet.Cells[rowIndex, colIndex++].PutValue(col.ColumnName);
-            }
-            rowIndex++; // Move to the next row for data.
-            colIndex = startColumn;
-        }
-
-        // Write data rows.
-        foreach (DataRow row in table.Rows)
-        {
-            foreach (object item in row.ItemArray)
-            {
-                sheet.Cells[rowIndex, colIndex++].PutValue(item);
-            }
-            rowIndex++;
-            colIndex = startColumn;
         }
     }
 }

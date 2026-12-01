@@ -1,20 +1,20 @@
-// Title: Batch decrypt password‑protected Excel workbooks from a CSV list using Aspose.Cells for .NET (C#)
-// Common Searches: how to batch decrypt encrypted Excel files with a CSV of passwords using Aspose.Cells in C# | C# code to read a CSV of workbook paths and passwords and remove Excel protection | automate removal of password protection from multiple Excel workbooks using Aspose.Cells LoadOptions | process a list of encrypted Excel files and save them unprotected with Aspose.Cells .NET | example of parsing CSV and decrypting Excel workbooks programmatically in C#
-// Tags: mass decryption of Excel workbooks Aspose.Cells | CSV driven password removal for Excel files C# | Aspose.Cells LoadOptions password decryption | programmatic removal of Excel workbook protection .NET | process multiple encrypted workbooks using Aspose.Cells
+// Title: Decrypt multiple password‑protected Excel workbooks in bulk using a CSV of file paths and passwords with Aspose.Cells for .NET
+// Common Searches: C# program to read a CSV of Excel file paths and passwords and decrypt each workbook with Aspose.Cells | how to remove password protection from many .xlsx files using Aspose.Cells LoadOptions | batch process encrypted Excel files in .NET by supplying passwords from a text file | automate decryption of password‑protected workbooks with an Aspose.Cells console application | load encrypted XLSX with password from CSV and save unprotected using Aspose.Cells
+// Tags: Aspose.Cells bulk workbook decryption | load encrypted XLSX with password C# | CSV driven Excel password removal | programmatic workbook protection clearing | Aspose.Cells LoadOptions password parameter
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// A C# console utility that accepts a CSV file containing Excel workbook paths and their passwords, loads each encrypted workbook with Aspose.Cells LoadOptions, clears the password, and saves the file back unprotected, handling missing files and errors while processing the list in bulk.
-class Program
+// A console utility reads a CSV where each line contains an Excel file path and its password, loads each encrypted workbook using Aspose.Cells LoadOptions, clears the workbook's password, and saves the file back unencrypted, handling missing files and runtime errors.
+class WorkbookDecryptor
 {
     static void Main(string[] args)
     {
-        // Expect the CSV file path as the first argument
+        // Expect the first argument to be the path of the CSV file containing "filePath,password" per line.
         if (args.Length == 0)
         {
-            Console.WriteLine("Usage: DecryptWorkbooks <list.csv>");
+            Console.WriteLine("Usage: WorkbookDecryptor <csvFilePath>");
             return;
         }
 
@@ -25,22 +25,23 @@ class Program
             return;
         }
 
-        foreach (var line in File.ReadLines(csvPath))
+        // Read all non‑empty lines from the CSV.
+        var lines = File.ReadAllLines(csvPath);
+        foreach (var rawLine in lines)
         {
-            // Skip empty lines
-            if (string.IsNullOrWhiteSpace(line))
+            if (string.IsNullOrWhiteSpace(rawLine))
                 continue;
 
-            // Parse CSV line (path,password)
-            var parts = ParseCsvLine(line);
-            if (parts.Length < 2)
+            // Simple CSV split on first comma (file path may contain commas if quoted – not handled here).
+            var parts = rawLine.Split(new[] { ',' }, 2);
+            if (parts.Length != 2)
             {
-                Console.WriteLine($"Invalid line (expected path,password): {line}");
+                Console.WriteLine($"Invalid line (expected two columns): {rawLine}");
                 continue;
             }
 
-            string workbookPath = parts[0];
-            string password = parts[1];
+            string workbookPath = parts[0].Trim();
+            string password = parts[1].Trim();
 
             if (!File.Exists(workbookPath))
             {
@@ -50,52 +51,25 @@ class Program
 
             try
             {
-                // Load the encrypted workbook using the supplied password
-                LoadOptions loadOptions = new LoadOptions(LoadFormat.Auto);
-                loadOptions.Password = password;
-                Workbook wb = new Workbook(workbookPath, loadOptions);
+                // Load the encrypted workbook using the supplied password.
+                var loadOptions = new LoadOptions(LoadFormat.Xlsx)
+                {
+                    Password = password
+                };
+                var workbook = new Workbook(workbookPath, loadOptions);
 
-                // Remove password protection
-                wb.Settings.Password = string.Empty;
+                // Remove the password protection.
+                workbook.Settings.Password = string.Empty;
 
-                // Save the workbook back to the same file (now unencrypted)
-                wb.Save(workbookPath);
-                Console.WriteLine($"Decrypted: {workbookPath}");
+                // Save the workbook back, overwriting the original file (now unencrypted).
+                workbook.Save(workbookPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Successfully decrypted: {workbookPath}");
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"Failed to decrypt {workbookPath}: {ex.Message}");
             }
         }
-    }
-
-    // Simple CSV parser that handles commas inside quoted fields
-    static string[] ParseCsvLine(string line)
-    {
-        var fields = new System.Collections.Generic.List<string>();
-        bool inQuotes = false;
-        var current = new System.Text.StringBuilder();
-
-        foreach (char c in line)
-        {
-            if (c == '\"')
-            {
-                inQuotes = !inQuotes;
-                continue;
-            }
-
-            if (c == ',' && !inQuotes)
-            {
-                fields.Add(current.ToString());
-                current.Clear();
-            }
-            else
-            {
-                current.Append(c);
-            }
-        }
-
-        fields.Add(current.ToString());
-        return fields.ToArray();
     }
 }

@@ -1,63 +1,80 @@
-// Title: Set a custom gradient angle on WordArt shapes in Excel and export to PDF with Aspose.Cells for .NET
-// AI Prompts: Generate C# code that iterates over every shape in a worksheet, detects WordArt shapes, changes their fill type to gradient, assigns a specific GradientAngle (e.g., 45°), and saves the workbook as a PDF using Aspose.Cells. | Show how to safely apply a gradient rotation to WordArt shapes when the GradientAngle property may be unavailable, then export the workbook to PDF with Aspose.Cells.
-// Common Searches: how to change WordArt gradient direction in Excel using Aspose.Cells C# | Aspose.Cells set gradient angle for WordArt before saving as PDF | C# code to apply custom gradient rotation to Excel WordArt shapes | preserve WordArt gradient fill when converting Excel workbook to PDF with Aspose.Cells
-// Tags: WordArt gradient rotation Aspose.Cells | Excel shape gradient fill C# | custom WordArt styling PDF export | Aspose.Cells shape fill type gradient | set WordArt fill rotation .NET
+// Title: Apply a custom gradient direction and rotate a WordArt shape before converting an Excel workbook to PDF with Aspose.Cells for .NET
+// Common Searches: how to set a two‑color gradient direction for WordArt using Aspose.Cells in C# | rotate a WordArt shape programmatically before saving an Excel file as PDF with Aspose.Cells | Aspose.Cells example for applying custom gradient and rotation to WordArt during PDF export | C# code to change WordArt rotation angle and gradient style when converting workbook to PDF | pdf conversion with rotated WordArt and horizontal gradient using Aspose.Cells .NET
+// Tags: wordart two-color gradient aspose.cells c# | shape rotation angle wordart aspose.cells | pdf export wordart styling aspose.cells | horizontal gradient direction wordart aspose.cells | custom wordart appearance during pdf conversion
 
 using System;
+using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using Aspose.Cells.Rendering;
 
-// The program loads an Excel file, scans all shapes on the first worksheet, identifies WordArt shapes, switches their fill to a gradient, optionally sets a GradientAngle, and then saves the workbook as a PDF, handling missing files and shape‑processing errors.
-class Program
+namespace WordArtGradientPdfDemo
 {
-    static void Main()
+    // The sample creates a new workbook, inserts a WordArt shape, applies a two‑color horizontal gradient (LightBlue → DarkBlue), sets the shape's rotation angle to 30°, and then saves the workbook as a PDF using PdfSaveOptions with one page per sheet and PDF/A‑1b compliance.
+    class Program
     {
-        const string inputFilePath = "input.xlsx";
-        const string outputFilePath = "output.pdf";
-        const double gradientAngle = 45.0; // degrees
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists
-            if (!File.Exists(inputFilePath))
-                throw new FileNotFoundException($"Input file not found: {inputFilePath}");
+            const string outputPdfPath = "WordArtGradientDemo.pdf";
 
-            // Load the Excel workbook
-            var workbook = new Workbook(inputFilePath);
-
-            // Get the first worksheet
-            var sheet = workbook.Worksheets[0];
-
-            // Find WordArt shapes and set their gradient fill
-            foreach (Shape shape in sheet.Shapes)
+            try
             {
-                try
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPdfPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 {
-                    // Identify WordArt shapes
-                    if (shape.IsWordArt)
-                    {
-                        // Ensure the fill type is gradient so the angle would take effect (if supported)
-                        shape.Fill.FillType = FillType.Gradient;
+                    Directory.CreateDirectory(outputDir);
+                }
 
-                        // GradientAngle property may not be available in older versions of Aspose.Cells.
-                        // If supported, uncomment the following line:
-                        // shape.Fill.GradientAngle = gradientAngle;
-                    }
-                }
-                catch (Exception exShape)
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Add a WordArt shape with a preset style
+                Shape wordArt = sheet.Shapes.AddWordArt(
+                    PresetWordArtStyle.WordArtStyle1,
+                    "Aspose.Cells WordArt",
+                    2,   // top row index
+                    10,  // top offset (pixels)
+                    2,   // left column index
+                    10,  // left offset (pixels)
+                    100, // height (pixels)
+                    400  // width (pixels)
+                );
+
+                // Apply a two‑color horizontal gradient (LightBlue → DarkBlue)
+                // GradientStyleType.Horizontal corresponds to the desired direction
+                // Variant value of 1 is a typical choice (range 1‑4)
+                wordArt.Fill.SetTwoColorGradient(
+                    Color.LightBlue,
+                    Color.DarkBlue,
+                    GradientStyleType.Horizontal,
+                    1);
+
+                // Rotate the whole WordArt shape (degrees)
+                const float shapeRotation = 30f;
+                wordArt.RotationAngle = shapeRotation;
+
+                // Prepare PDF save options
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
                 {
-                    Console.WriteLine($"Warning: Could not process shape '{shape.Name}'. {exShape.Message}");
-                }
+                    OnePagePerSheet = true,
+                    Compliance = PdfCompliance.PdfA1b
+                };
+
+                // Save the workbook as PDF
+                workbook.Save(outputPdfPath, pdfOptions);
+
+                Console.WriteLine($"PDF successfully created at: {outputPdfPath}");
+                Console.WriteLine($"Shape rotation set to {shapeRotation}°.");
             }
-
-            // Save the workbook as PDF
-            workbook.Save(outputFilePath, SaveFormat.Pdf);
-            Console.WriteLine($"Workbook saved as PDF to: {outputFilePath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while generating the PDF:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

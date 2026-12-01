@@ -1,44 +1,48 @@
-// Title: How to set the ProjectId element as optional by enabling IsNillable in an Aspose.Cells XML map using C#
-// Common Searches: aspnet cells c# set isnillable true for xml map element | make projectid optional in excel xml map using aspose.cells | how to mark an xml map field as nillable in aspose cells .net | c# example for setting optional element in workbook xml schema | aspose.cells set optional property in xml map programmatically
-// Tags: Aspose.Cells XML map optional element | C# IsNillable flag Aspose.Cells | Excel XML schema nillable property | Modify XML map element attribute Aspose | Workbook XML map configuration C#
+// Title: Mark a custom ProjectId ContentType property as optional (IsNillable) in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells set custom content type property IsNillable C# | make ProjectId metadata optional in Excel file with Aspose.Cells | C# Aspose.Cells add optional custom property to workbook | how to mark workbook property as nillable using Aspose.Cells .NET | set optional flag for custom Excel property Aspose.Cells
+// Tags: Aspose.Cells ContentTypeProperties optional flag | C# add nillable custom property to Excel file | Excel workbook metadata optional property Aspose.Cells | set IsNillable on ContentTypeProperty Aspose.Cells | custom ProjectId property Excel Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Properties;
 
-// The sample loads an existing Excel workbook with Aspose.Cells, shows where to access the workbook's XML map, and demonstrates how to set the IsNillable flag of the ProjectId element to true, making the property optional, before saving the modified workbook.
+// The example creates a new Workbook, adds a custom ContentType property named "ProjectId" with an empty string value, sets its IsNillable flag to true to make the property optional, prints the property details, and saves the workbook as ProjectIdOptionalDemo.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+            // Add the newly introduced ProjectId property.
+            // Here we add it with an empty string value and specify its type as "string".
+            // Adjust the type if a different data type is required.
+            workbook.ContentTypeProperties.Add("ProjectId", "", "string");
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Retrieve the added property
+            ContentTypeProperty projectIdProperty = workbook.ContentTypeProperties["ProjectId"];
 
-            // NOTE: XML map manipulation code has been omitted because the
-            // current Aspose.Cells version does not expose the XmlMaps API.
-            // If needed, ensure you reference a version that supports XML maps
-            // and add the appropriate code here.
+            // Mark the ProjectId property as optional (nillable)
+            projectIdProperty.IsNillable = true;
 
-            // Save the (potentially modified) workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            // Output the current state to the console for verification
+            Console.WriteLine($"Property Name   : {projectIdProperty.Name}");
+            Console.WriteLine($"Property Value  : {projectIdProperty.Value}");
+            Console.WriteLine($"Property Type   : {projectIdProperty.Type}");
+            Console.WriteLine($"IsNillable (optional) : {projectIdProperty.IsNillable}");
+
+            // Save the workbook to disk
+            string outputFile = "ProjectIdOptionalDemo.xlsx";
+            workbook.Save(outputFile);
+            Console.WriteLine($"Workbook saved successfully to '{outputFile}'.");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Any unexpected errors are written to the console.
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

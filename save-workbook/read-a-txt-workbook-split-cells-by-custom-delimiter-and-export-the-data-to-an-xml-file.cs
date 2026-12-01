@@ -1,91 +1,80 @@
-// Title: Convert a pipe‑delimited TXT workbook to SpreadsheetML XML while splitting cells using Aspose.Cells for .NET
-// AI Prompts: Load a pipe‑delimited TXT file into an Aspose.Cells Workbook, split every string cell on the '|' character, and write each part into separate columns of a new workbook. | Traverse all worksheets and rows, copying non‑delimited values unchanged and expanding delimited values into adjacent cells. | Save the populated workbook as SpreadsheetML XML to a target path, creating the output directory if it does not exist.
-// Common Searches: Aspose.Cells C# split pipe‑delimited cells when converting TXT to XML | How to export a TXT workbook to SpreadsheetML XML with custom delimiter handling | C# read multi‑sheet TXT file, split cell values by '|' and save as XML using Aspose.Cells | Convert pipe‑separated text workbook to XML preserving original data in Aspose.Cells | Split cell contents during TXT to XML conversion in .NET with Aspose.Cells
-// Tags: pipe delimiter cell split Aspose.Cells | TXT to SpreadsheetML XML conversion C# | split cell values during workbook import | multi‑sheet processing Aspose.Cells | preserve non‑delimited cell data Aspose.Cells
+// Title: Convert a pipe‑delimited TXT workbook to an Excel XML spreadsheet by splitting cells with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells split pipe delimited text file into separate columns and save as XML | How to load a TXT workbook with a custom delimiter using Aspose.Cells .NET | Aspose.Cells parse delimited cell values and export to Excel XML format | Convert pipe‑separated text to an Excel XML spreadsheet in C# | Split cell contents by '|' while loading a TXT file with Aspose.Cells and export to XML
+// Tags: pipe delimited txt to excel xml conversion Aspose.Cells | split cell values by custom delimiter Aspose.Cells | load txt workbook and save as xml Aspose.Cells | cell splitting and column insertion Aspose.Cells | excel xml spreadsheet export using Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using AsposeRange = Aspose.Cells.Range;
 
-// The program loads a pipe‑delimited TXT file into an Aspose.Cells Workbook, iterates through each worksheet and cell, splits string cells on the '|' character into separate columns while copying other values unchanged, and saves the result as a SpreadsheetML XML file.
+// The example loads a pipe‑delimited TXT file as a workbook with Aspose.Cells, iterates through each used cell, splits values containing the '|' delimiter into separate parts, places the first part back into the original cell and the remaining parts into adjacent columns, and finally saves the modified workbook as an Excel XML Spreadsheet.
 class TxtToXmlConverter
 {
     static void Main()
     {
-        // Input TXT file path
-        string txtFilePath = @"C:\Data\input.txt";
+        // Path to the source TXT file
+        string txtPath = "input.txt";
 
-        // Output XML file path
-        string xmlOutputPath = @"C:\Data\output.xml";
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(txtPath))
+        {
+            Console.WriteLine($"Input file not found: {txtPath}");
+            return;
+        }
 
-        // Custom delimiter used to split cell contents
-        string delimiter = "|";
+        // Define the custom delimiter used in the TXT file (e.g., '|')
+        char delimiter = '|';
 
         try
         {
-            // Verify that the input file exists
-            if (!File.Exists(txtFilePath))
-                throw new FileNotFoundException($"Input file not found: {txtFilePath}");
+            // Load the TXT file as a workbook. Aspose.Cells can auto‑detect the format.
+            Workbook workbook = new Workbook(txtPath);
 
-            // Load the TXT workbook (Aspose.Cells automatically detects the format)
-            Workbook srcWorkbook = new Workbook(txtFilePath);
+            // Get the first worksheet (the TXT data is loaded into the first sheet)
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Create a new workbook that will hold the split data
-            Workbook destWorkbook = new Workbook();
-            Worksheet destSheet = destWorkbook.Worksheets[0];
+            // Determine the used range of the worksheet
+            AsposeRange usedRange = sheet.Cells.MaxDisplayRange;
+            int startRow = usedRange.FirstRow;
+            int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
+            int startCol = usedRange.FirstColumn;
+            int endCol = usedRange.FirstColumn + usedRange.ColumnCount - 1;
 
-            int destRow = 0; // Row index in the destination sheet
-
-            // Iterate through each worksheet in the source workbook
-            foreach (Worksheet srcSheet in srcWorkbook.Worksheets)
+            // Iterate through each cell in the used range
+            for (int row = startRow; row <= endRow; row++)
             {
-                // Determine the used range of rows and columns
-                int maxRow = srcSheet.Cells.MaxDataRow;
-                int maxCol = srcSheet.Cells.MaxDataColumn;
-
-                // Process each row
-                for (int i = 0; i <= maxRow; i++)
+                for (int col = startCol; col <= endCol; col++)
                 {
-                    int destCol = 0; // Column index in the destination sheet for the current row
+                    Cell cell = sheet.Cells[row, col];
+                    string cellValue = cell.StringValue;
 
-                    // Process each cell in the current row
-                    for (int j = 0; j <= maxCol; j++)
+                    // If the cell contains the delimiter, split it into parts
+                    if (!string.IsNullOrEmpty(cellValue) && cellValue.Contains(delimiter.ToString()))
                     {
-                        Cell srcCell = srcSheet.Cells[i, j];
+                        string[] parts = cellValue.Split(delimiter);
 
-                        // If the cell contains a string, split it by the custom delimiter
-                        if (srcCell.Type == CellValueType.IsString && srcCell.StringValue.Contains(delimiter))
+                        // Replace the original cell with the first part
+                        cell.PutValue(parts[0]);
+
+                        // Insert the remaining parts into subsequent columns
+                        for (int i = 1; i < parts.Length; i++)
                         {
-                            string[] parts = srcCell.StringValue.Split(new string[] { delimiter }, StringSplitOptions.None);
-                            foreach (string part in parts)
-                            {
-                                destSheet.Cells[destRow, destCol].PutValue(part);
-                                destCol++;
-                            }
-                        }
-                        else
-                        {
-                            // Copy the original cell value as‑is
-                            destSheet.Cells[destRow, destCol].PutValue(srcCell.Value);
-                            destCol++;
+                            int targetCol = col + i;
+                            sheet.Cells[row, targetCol].PutValue(parts[i]);
                         }
                     }
-
-                    destRow++; // Move to the next row in the destination sheet
                 }
             }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(xmlOutputPath);
-            if (!Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
+            // Save the processed workbook as an XML file (Excel XML Spreadsheet format)
+            string xmlPath = "output.xml";
+            workbook.Save(xmlPath, SaveFormat.Xml);
 
-            // Save the resulting workbook as an XML file (SpreadsheetML format)
-            destWorkbook.Save(xmlOutputPath, SaveFormat.Xml);
+            Console.WriteLine("Conversion completed. XML saved to: " + xmlPath);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred during conversion: " + ex.Message);
         }
     }
 }

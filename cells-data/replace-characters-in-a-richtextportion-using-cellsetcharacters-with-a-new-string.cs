@@ -1,51 +1,61 @@
-// Title: Replace a substring in a RichTextPortion of an Excel cell using Cell.SetCharacters with Aspose.Cells for .NET (C#)
-// Common Searches: how to use Cell.SetCharacters to change part of a RichTextPortion in Aspose.Cells C# | replace specific characters in an Excel cell rich text using Aspose.Cells .NET | Aspose.Cells C# example for updating a substring inside a cell with SetCharacters | modify RichTextPortion text in a worksheet cell programmatically with Aspose.Cells | C# code to replace a word in an Excel cell while preserving formatting using SetCharacters
-// Tags: cell.setcharacters replace richtextportion aspose.cells | update excel cell substring c# aspose | rich text manipulation aspose.cells c# | preserve cell formatting while replacing text aspose | excel workbook save after cell text update .net
+// Title: Replace a word in a cell's rich text by updating the string value and reapplying formatting with Aspose.Cells for .NET
+// Common Searches: how to replace a substring in a rich text cell using Aspose.Cells C# | Aspose.Cells replace word in cell while preserving existing formatting | C# example of updating cell characters when Cell.SetCharacters overload is missing | modify specific characters in an Excel cell with Aspose.Cells .NET | replace "World" with "Aspose" in cell A1 using Aspose.Cells C#
+// Tags: rich text substring replacement Aspose.Cells | preserve existing cell formatting Aspose.Cells | manual cell string update Aspose.Cells | Cell.Characters API formatting Aspose.Cells | Excel .xlsx word replace Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using System.Drawing;
+using Aspose.Cells;
 
-// Demonstrates how to retrieve a cell's RichTextPortion, replace a target substring using the Cell.SetCharacters method to keep existing formatting, and then save the workbook, all with Aspose.Cells for .NET in C#.
-class Program
+namespace AsposeCellsRichTextReplace
 {
-    static void Main()
+    // The example creates a workbook, writes "Hello World!" to cell A1, formats the word "Hello" in bold blue, then replaces the substring "World" with "Aspose" by manipulating the cell's string value, applies italic green formatting to the new word, and saves the file as RichTextReplaceDemo.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Access cell A1 and set initial text
-            Cell cell = sheet.Cells["A1"];
-            cell.PutValue("Hello World");
-
-            // Replace "World" with "Aspose" in the cell's text
-            string currentText = cell.StringValue;
-            if (!string.IsNullOrEmpty(currentText))
+            try
             {
-                string newText = currentText.Replace("World", "Aspose");
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Target cell
+                Cell cell = worksheet.Cells["A1"];
+
+                // Set initial rich text value
+                cell.PutValue("Hello World!");
+
+                // Apply formatting to the first word "Hello"
+                FontSetting helloFont = cell.Characters(0, 5);
+                helloFont.Font.IsBold = true;
+                helloFont.Font.Color = Color.Blue;
+                helloFont.Font.Size = 12;
+
+                // Replace the word "World" (starting at index 6, length 5) with "Aspose"
+                // Since Cell.SetCharacters overload is unavailable, perform manual replacement
+                string originalText = cell.StringValue;
+                string newText = originalText.Remove(6, 5).Insert(6, "Aspose");
                 cell.PutValue(newText);
+
+                // Optionally, format the newly inserted word
+                FontSetting asposeFont = cell.Characters(6, 6); // "Aspose" length is 6
+                asposeFont.Font.IsItalic = true;
+                asposeFont.Font.Color = Color.Green;
+                asposeFont.Font.Size = 12;
+
+                // Output the final cell text to console
+                Console.WriteLine("Final cell text: " + cell.StringValue);
+
+                // Save the workbook to verify the result
+                string outputPath = "RichTextReplaceDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
-
-            // Determine full output path and ensure its directory exists
-            string outputPath = "output.xlsx";
-            string fullOutputPath = Path.GetFullPath(outputPath);
-            string outputDir = Path.GetDirectoryName(fullOutputPath);
-
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine("An error occurred: " + ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Save the workbook
-            workbook.Save(fullOutputPath);
-            Console.WriteLine($"Workbook saved successfully to '{fullOutputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

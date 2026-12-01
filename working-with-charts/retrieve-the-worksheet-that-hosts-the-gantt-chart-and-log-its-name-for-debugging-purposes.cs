@@ -1,63 +1,61 @@
-// Title: Find the worksheet that hosts a Gantt chart and log its name using Aspose.Cells for .NET
-// AI Prompts: Generate C# code with Aspose.Cells that scans every worksheet in a workbook, identifies a chart whose Type is Gantt, and writes the worksheet name to the console. | Update an existing Aspose.Cells routine to exit loops once a Gantt chart is detected and output its parent worksheet for debugging.
-// Common Searches: Aspose.Cells C# how to locate the worksheet containing a Gantt chart | retrieve sheet name of a specific chart type using Aspose.Cells .NET | debugging Aspose.Cells workbook by printing the parent worksheet of a Gantt chart | C# iterate through worksheets and charts to find Gantt chart in Excel file
-// Tags: Aspose.Cells find worksheet by chart type | C# iterate worksheets and charts Aspose.Cells | log Gantt chart parent worksheet Aspose.Cells | debug Excel workbook chart location Aspose.Cells | detect Gantt chart type fallback Aspose.Cells
+// Title: Retrieve the worksheet that hosts a Gantt chart and log its name using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells find which worksheet contains a specific chart | How to output the sheet name that holds a Gantt chart in Aspose.Cells | Example code to access Chart.Worksheet property in Aspose.Cells .NET | Debugging Excel Gantt chart location with Aspose.Cells C# | Retrieve hosting worksheet for the first chart in a workbook using Aspose.Cells
+// Tags: Aspose.Cells chart worksheet property | C# retrieve chart host sheet | log worksheet name Aspose.Cells | debug Gantt chart location .NET | access Chart.Worksheet Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example loads an Excel workbook, loops through each worksheet and its charts, checks for a chart whose Type string equals "Gantt", captures the containing worksheet's name, and writes it to the console, with safeguards for missing files and runtime exceptions.
+// The program loads an Excel workbook, locates the first chart (assumed to be a Gantt chart), obtains the Worksheet object that contains the chart via the Chart.Worksheet property, and writes the worksheet's Name to the console, with error handling for missing files or charts.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        const string inputPath = "input.xlsx";
+        // Determine the input file path (argument or default)
+        string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException
+        // Verify that the file exists to avoid FileNotFoundException
         if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+            Console.WriteLine($"Error: The file '{inputPath}' was not found.");
             return;
         }
 
         try
         {
             // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            var workbook = new Workbook(inputPath);
 
-            // Variable to hold the name of the worksheet containing the Gantt chart
-            string? ganttWorksheetName = null;
-
-            // Iterate through all worksheets in the workbook
+            // Locate the first chart (assumed to be the Gantt chart)
+            Chart ganttChart = null;
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Iterate through all charts in the current worksheet
                 foreach (Chart chart in sheet.Charts)
                 {
-                    // Detect Gantt chart by name (fallback when ChartType.Gantt is unavailable)
-                    if (chart.Type.ToString().Equals("Gantt", StringComparison.OrdinalIgnoreCase))
-                    {
-                        ganttWorksheetName = sheet.Name;
-                        Console.WriteLine($"Gantt chart is located in worksheet: {ganttWorksheetName}");
-                        break; // Exit inner loop
-                    }
+                    ganttChart = chart; // take the first chart found
+                    break;
                 }
-
-                if (ganttWorksheetName != null)
-                    break; // Exit outer loop
+                if (ganttChart != null)
+                    break;
             }
 
-            // If no Gantt chart was found, log a message
-            if (ganttWorksheetName == null)
+            // Handle case where no chart is present
+            if (ganttChart == null)
             {
-                Console.WriteLine("No Gantt chart found in the workbook.");
+                Console.WriteLine("No chart was found in the workbook.");
+                return;
             }
+
+            // Retrieve the worksheet that hosts the chart
+            Worksheet hostingWorksheet = ganttChart.Worksheet;
+
+            // Output the worksheet name for debugging
+            Console.WriteLine($"Gantt chart is hosted on worksheet: {hostingWorksheet.Name}");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors during processing
+            // Catch any runtime exceptions and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

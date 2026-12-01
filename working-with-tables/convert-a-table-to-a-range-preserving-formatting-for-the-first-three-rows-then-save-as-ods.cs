@@ -1,74 +1,66 @@
-// Title: Convert an Excel ListObject to a regular range, preserve the first three rows' formatting, and save as ODS using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# convert Excel table (ListObject) to range while keeping row styles | How to retain formatting of the first three rows after converting a table to a range with Aspose.Cells | Save a workbook as ODS after converting a ListObject to a normal range in .NET | Reapply cell style after table conversion using Aspose.Cells for C# | Export Excel table to OpenDocument Spreadsheet format with Aspose.Cells
-// Tags: listobject range conversion Aspose.Cells | retain first rows formatting Aspose.Cells | export workbook to ODS Aspose.Cells | reapply cell style after table conversion | excel table to range .NET
+// Title: Convert a ListObject to a regular range while preserving the first three rows' formatting and save as ODS using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# convert ListObject to range preserving row styles | how to keep cell formatting when removing an Excel table with Aspose.Cells | save workbook as ODS after converting Excel table to range using Aspose.Cells | C# Aspose.Cells convert table to range without losing formatting | preserve first three rows formatting when converting ListObject to range Aspose.Cells
+// Tags: ListObject to range conversion Aspose.Cells | retain row styles during table conversion | save workbook as ODS format C# | apply background style to rows Aspose.Cells | convert Excel table to regular range Aspose.Cells
 
+using System;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
-using System;
-using System.IO;
 
-// The example loads an Excel file, checks for a ListObject on the first worksheet, records its area, converts the table to a normal range, explicitly reapplies the existing style to the first three rows to preserve formatting, and then saves the workbook as an ODS file using Aspose.Cells for .NET.
+// The example creates a workbook, fills a 5x3 range, adds a ListObject table, applies a light‑blue background to the first three rows, converts the table back to a normal range while keeping the applied styles, and finally saves the file as an ODS document.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.ods";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the source workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
             // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Ensure the worksheet contains at least one table (ListObject)
-            if (sheet.ListObjects.Count > 0)
+            // Populate sample data (5 rows x 3 columns)
+            for (int row = 0; row < 5; row++)
             {
-                // Reference the first table in the worksheet
-                ListObject table = sheet.ListObjects[0];
-
-                // Store the table's area before conversion
-                CellArea tableArea = new CellArea
+                for (int col = 0; col < 3; col++)
                 {
-                    StartRow = table.StartRow,
-                    StartColumn = table.StartColumn,
-                    EndRow = table.EndRow,
-                    EndColumn = table.EndColumn
-                };
-
-                // Convert the table to a normal range; formatting of the table cells is retained
-                table.ConvertToRange();
-
-                // Preserve formatting explicitly for the first three rows of the former table area
-                int rowsToPreserve = Math.Min(3, tableArea.EndRow - tableArea.StartRow + 1);
-                for (int r = 0; r < rowsToPreserve; r++)
-                {
-                    int rowIndex = tableArea.StartRow + r;
-                    for (int c = tableArea.StartColumn; c <= tableArea.EndColumn; c++)
-                    {
-                        // Reapply the existing style to ensure it is kept
-                        Style style = sheet.Cells[rowIndex, c].GetStyle();
-                        sheet.Cells[rowIndex, c].SetStyle(style);
-                    }
+                    sheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
                 }
             }
 
-            // Save the modified workbook as ODS
-            workbook.Save(outputPath, SaveFormat.Ods);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            // Add a table (ListObject) covering the data range A1:C5
+            int firstRow = 0, firstCol = 0, totalRows = 5, totalCols = 3;
+            int tableIndex = sheet.ListObjects.Add(firstRow, firstCol,
+                firstRow + totalRows - 1, firstCol + totalCols - 1, true);
+            ListObject table = sheet.ListObjects[tableIndex];
+
+            // Set a display name for the table (Name property may not be available in some versions)
+            table.DisplayName = "SampleTable";
+
+            // Apply formatting to the first three rows of the table
+            Style style = workbook.CreateStyle();
+            style.ForegroundColor = Color.LightBlue;
+            style.Pattern = BackgroundType.Solid;
+            StyleFlag flag = new StyleFlag { CellShading = true };
+
+            for (int r = 0; r < 3; r++)
+            {
+                for (int c = 0; c < totalCols; c++)
+                {
+                    sheet.Cells[r, c].SetStyle(style, flag);
+                }
+            }
+
+            // Convert the table back to a normal range while preserving formatting
+            table.ConvertToRange();
+
+            // Save the workbook as ODS
+            workbook.Save("ConvertedTable.ods", SaveFormat.Ods);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

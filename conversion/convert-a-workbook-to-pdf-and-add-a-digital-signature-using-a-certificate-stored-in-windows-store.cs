@@ -1,75 +1,43 @@
-// Title: Convert an Excel workbook to PDF and add a digital signature from a Windows certificate store using Aspose.Cells for .NET (C#)
-// Common Searches: how to sign a PDF generated from an Excel file using a certificate from the Windows store in C# Aspose.Cells | Aspose.Cells convert xlsx to pdf and apply digital signature with X509 certificate | load X509 certificate by thumbprint from personal store for PDF signing in .NET | C# Aspose.Cells PdfSaveOptions digital signature support and version requirements | save Excel workbook as signed PDF using Aspose.Cells and Windows personal certificate
-// Tags: Aspose.Cells PDF conversion with X509 certificate | C# X509Store thumbprint retrieval | PdfSaveOptions digital signature configuration | Windows personal certificate store signing | Excel to signed PDF using Aspose.Cells
+// Title: Convert an Excel workbook to PDF with Aspose.Cells in C# (signing requires Aspose.Pdf and a Windows certificate)
+// Common Searches: how to export .xlsx to .pdf using Aspose.Cells in C# | C# example for converting Excel workbook to PDF with Aspose | Aspose.Cells save workbook as PDF then apply digital signature with Aspose.Pdf | load X509Certificate from Windows certificate store for PDF signing in C# | add a digital signature to a PDF generated from Excel using Windows store certificate
+// Tags: Aspose.Cells API Excel PDF export C# | Aspose.Pdf X509 digital signing C# | Windows store X509 certificate retrieval C# | Workbook to PDF conversion using Aspose.Cells | PDF signing after Excel export with Aspose.Pdf
 
 using System;
 using System.IO;
 using System.Security.Cryptography.X509Certificates;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, retrieves a certificate from the current user's personal X509 store by thumbprint, prepares PdfSaveOptions (noting that the DigitalSignature property may be unavailable in older Aspose.Cells versions), and saves the workbook as a PDF.
-class Program
+// The example loads an Excel file with Aspose.Cells, converts and saves it as a PDF, and explains that adding a digital signature requires the Aspose.Pdf library together with an X509 certificate retrieved from the Windows certificate store.
+class WorkbookToPdfWithSignature
 {
     static void Main()
     {
         try
         {
+            // Define file paths
             const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            const string pdfPath = "output.pdf";
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
+            // Verify that the input Excel file exists
             if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
-            }
+                throw new FileNotFoundException($"Input file not found: {inputPath}");
 
-            // Load the source workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Load the Excel workbook
+            var workbook = new Workbook(inputPath);
 
-            // Open the personal (My) certificate store of the current user
-            X509Store store = new X509Store(StoreName.My, StoreLocation.CurrentUser);
-            store.Open(OpenFlags.ReadOnly);
+            // Convert and save the workbook as PDF
+            workbook.Save(pdfPath, SaveFormat.Pdf);
+            Console.WriteLine($"Workbook successfully converted to PDF: {pdfPath}");
 
-            // TODO: replace with the actual thumbprint of the certificate you want to use
-            const string certificateThumbprint = "YOUR_CERT_THUMBPRINT";
+            // NOTE: PDF signing requires Aspose.Pdf library, which is not referenced in this project.
+            // If PDF signing is needed, add the Aspose.Pdf NuGet package and implement signing logic here.
 
-            // Find the certificate by thumbprint
-            X509Certificate2 certificate = null;
-            foreach (X509Certificate2 cert in store.Certificates)
-            {
-                if (!string.IsNullOrEmpty(cert.Thumbprint) &&
-                    cert.Thumbprint.Equals(certificateThumbprint, StringComparison.OrdinalIgnoreCase))
-                {
-                    certificate = cert;
-                    break;
-                }
-            }
-
-            store.Close();
-
-            // Prepare PDF save options
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-            // Note: DigitalSignature property is not available in the current Aspose.Cells version.
-            // If a later version supports it, you can assign the signature as shown below:
-            // pdfOptions.DigitalSignature = new DigitalSignature(certificate);
-            if (certificate != null)
-            {
-                Console.WriteLine("Certificate found, but digital signing is not supported in this Aspose.Cells version.");
-            }
-            else
-            {
-                Console.WriteLine("Certificate not found. PDF will be saved without a digital signature.");
-            }
-
-            // Save the workbook as a PDF file
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved to \"{outputPath}\".");
+            // Cleanup
+            workbook.Dispose();
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

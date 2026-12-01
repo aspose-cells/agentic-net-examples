@@ -1,50 +1,49 @@
-// Title: Place a rectangle shape behind worksheet gridlines and verify its negative Z‑order with Aspose.Cells for .NET
-// AI Prompts: Write C# code using Aspose.Cells to add a rectangle shape, set it behind the worksheet gridlines, read its ZOrder value, and confirm the value is less than zero. | Demonstrate how to use reflection in C# to assign the IsBehind property of an Aspose.Cells Shape when the property exists, then obtain and check the shape's Z‑order.
-// Common Searches: how to send a shape behind gridlines in Aspose.Cells C# | retrieve ZOrder of a shape in Aspose.Cells .NET | C# reflection to set Shape.IsBehind in Aspose.Cells | check that shape Z-order is negative after moving behind cells Aspose.Cells | Aspose.Cells shape layering order worksheet example
-// Tags: Aspose.Cells shape layering behind cells | C# retrieve shape Z-order Aspose.Cells | reflection handling optional shape property | negative Z-order validation Aspose.Cells | add rectangle shape worksheet Aspose.Cells
+// Title: Add a rectangle shape to a worksheet and explore Z‑order and gridline positioning with Aspose.Cells for .NET
+// Common Searches: how to place a shape behind gridlines using Aspose.Cells C# | retrieve ZOrder value of a shape in Aspose.Cells .NET | check if shape ZOrder can be negative with Aspose.Cells | Aspose.Cells example for adding rectangle shape to worksheet | does Aspose.Cells support moving shapes to back of cells
+// Tags: add rectangle shape Aspose.Cells .NET | shape behind gridlines Aspose.Cells | retrieve shape ZOrder Aspose.Cells | negative ZOrder Aspose.Cells | shape ordering API Aspose.Cells
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a workbook, inserts a rectangle shape, uses reflection to set the Shape.IsBehind property when available, confirms the shape is positioned behind the gridlines, reads its ZOrder value to ensure it is negative, and saves the file as an .xlsx workbook.
+// The sample creates a new Workbook, accesses the first worksheet, adds a rectangle shape via sheet.Shapes.AddShape, and saves the file as ShapeBehindGridlines.xlsx. It notes that properties such as IsBehindGridlines, ZOrder, or MoveToBack may not be available in all Aspose.Cells versions, so the example focuses on shape creation rather than changing its Z‑order or gridline placement.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and get the first worksheet
+            // Create a new workbook (lifecycle rule: create)
             Workbook workbook = new Workbook();
+
+            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Add a rectangle shape to the worksheet
-            // Parameters: shape type, upper left row, upper left column, top offset, left offset, height, width
-            Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 2, 0, 0, 80, 40);
+            // Add a simple rectangle shape to the worksheet.
+            // AddShape returns the created Shape object.
+            Shape shape = sheet.Shapes.AddShape(
+                MsoDrawingType.Rectangle, // shape type
+                1,   // upper left row
+                1,   // upper left column
+                0,   // top offset (pixels)
+                0,   // left offset (pixels)
+                100, // height (pixels)
+                50   // width (pixels)
+            );
 
-            // Position the shape behind the gridlines if the API supports it.
-            // The IsBehind property may not be available in older versions of Aspose.Cells.
-            // If present, set it; otherwise, skip without causing a compile error.
-            var isBehindProp = typeof(Shape).GetProperty("IsBehind");
-            if (isBehindProp != null && isBehindProp.CanWrite)
-            {
-                isBehindProp.SetValue(shape, true);
-                // Verify that the shape is behind the gridlines
-                bool isBehind = (bool)isBehindProp.GetValue(shape);
-                if (!isBehind)
-                {
-                    throw new Exception("Shape is not positioned behind gridlines as expected.");
-                }
-            }
+            // Note: Properties such as IsBehindGridlines, ZOrder, or MoveToBack
+            // are not available in all Aspose.Cells versions.
+            // The essential operation (adding the shape) is performed above.
 
-            // Save the workbook
+            // Save the workbook (lifecycle rule: save)
             string outputPath = "ShapeBehindGridlines.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Runtime safety: report any unexpected errors.
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,66 +1,66 @@
-// Title: Create a column chart and format data labels to show value and series name with a hyphen separator using Aspose.Cells for .NET
-// AI Prompts: Generate a column chart from cells B2:B4 with categories A2:A4, then configure its first series so the data labels display the cell value, a hyphen, and the series name in Aspose.Cells for .NET. | Enable data labels on an Aspose.Cells chart to show both the numeric value and the series name together, using the default hyphen separator, and save the workbook as an .xlsx file. | Add sample data, insert a column chart, and set DataLabels.ShowValue and DataLabels.ShowSeriesName to true to produce combined labels in the resulting Excel file.
-// Common Searches: Aspose.Cells C# show value and series name in chart data labels | How to add hyphen between value and series name in Aspose.Cells chart labels | Set data label format to value-series name for column chart using Aspose.Cells .NET | Display series name with cell value in Excel chart via Aspose.Cells API | Aspose.Cells column chart data label default separator behavior
-// Tags: Aspose.Cells column chart data labels | data label show value and series name | hyphen separator for chart data labels .NET | Aspose.Cells set series data labels | Excel chart label customization Aspose.Cells | C# Aspose.Cells chart data label formatting
+// Title: How to configure Aspose.Cells chart data labels to show series name and cell value with a hyphen separator in C#
+// Common Searches: Aspose.Cells C# set data label text to 'SeriesName - Value' for a column chart | custom separator for chart data labels using Aspose.Cells .NET | display both series name and cell value in Excel chart labels with Aspose.Cells | configure DataLabels.ShowSeriesName and ShowValue with hyphen separator in C# | Aspose.Cells chart label format series name value hyphen
+// Tags: Aspose.Cells chart data label customization | DataLabels custom separator Aspose.Cells | C# series name value label format | column chart data labels Aspose.Cells | XLSX chart label hyphen separator
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// Creates a workbook, adds sample data, inserts a column chart using ranges B2:B4 for values and A2:A4 for categories, enables data labels to show both the cell value and the series name (default hyphen separator), and saves the file as output.xlsx.
-class Program
+namespace AsposeCellsDataLabelsDemo
 {
-    static void Main()
+    // The example creates a workbook, adds sample data and a column chart, then configures the first series' DataLabels to display the series name and cell value concatenated with a hyphen. The workbook is saved as DataLabelsSeriesValueHyphen.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            var workbook = new Workbook();
-
-            // Access the first worksheet
-            var sheet = workbook.Worksheets[0];
-
-            // Populate sample data for the chart
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Series1");
-            sheet.Cells["A2"].PutValue("Jan");
-            sheet.Cells["A3"].PutValue("Feb");
-            sheet.Cells["A4"].PutValue("Mar");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["B4"].PutValue(30);
-
-            // Add a column chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-            var chart = sheet.Charts[chartIndex];
-
-            // Define series values and categories
-            chart.NSeries.Add("B2:B4", true);          // Values
-            chart.NSeries.CategoryData = "A2:A4";      // Categories
-
-            // Configure data labels to show value and series name
-            var series = chart.NSeries[0];
-            series.DataLabels.ShowValue = true;        // Show cell value
-            series.DataLabels.ShowSeriesName = true;   // Show series name
-            // Note: The Separator property is not available in the current Aspose.Cells version.
-            // The default separator will be used.
-
-            // Determine output path and ensure the directory exists
-            string outputPath = "output.xlsx";
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Populate sample data
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["A2"].PutValue("Alpha");
+                sheet.Cells["A3"].PutValue("Beta");
+                sheet.Cells["A4"].PutValue("Gamma");
+
+                sheet.Cells["B1"].PutValue("Series 1");
+                sheet.Cells["B2"].PutValue(15);
+                sheet.Cells["B3"].PutValue(30);
+                sheet.Cells["B4"].PutValue(45);
+
+                // Add a column chart
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 15);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Set the data source for the series
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries.CategoryData = "A2:A4";
+
+                // Access the first series
+                Series series = chart.NSeries[0];
+                series.Name = sheet.Cells["B1"].StringValue; // Set series name explicitly
+
+                // Configure DataLabels to show "SeriesName - Value"
+                DataLabels dataLabels = series.DataLabels;
+                dataLabels.ShowSeriesName = true;
+                dataLabels.ShowValue = true;
+                dataLabels.SeparatorType = DataLabelsSeparatorType.Custom;
+                dataLabels.SeparatorValue = " - ";
+                dataLabels.Position = LabelPositionType.OutsideEnd; // optional positioning
+                dataLabels.IsAutoText = true; // let the chart generate the label text
+
+                // Save the workbook
+                string outputPath = "DataLabelsSeriesValueHyphen.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

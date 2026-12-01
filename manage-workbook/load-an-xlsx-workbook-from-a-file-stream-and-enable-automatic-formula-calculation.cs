@@ -1,45 +1,57 @@
-// Title: Load an XLSX workbook from a FileStream and calculate all formulas with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells load workbook from FileStream and recalculate formulas | How to open an Excel file via stream and trigger CalculateFormula in Aspose.Cells | Aspose.Cells .NET example for reading XLSX from FileStream and saving after formula evaluation | Using Aspose.Cells to read Excel file from memory stream and automatically compute formulas | Error handling when loading an Excel workbook from a stream with Aspose.Cells in C#
-// Tags: filestream workbook loading Aspose.Cells | automatic formula calculation Aspose.Cells | saving workbook after calculation Aspose.Cells | input file existence verification C# | exception handling for Aspose.Cells file operations
+// Title: Load an XLSX workbook from a FileStream and trigger automatic formula calculation using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells load Excel workbook from FileStream and calculate formulas | How to open an XLSX file as a read‑only stream and evaluate all formulas with Aspose.Cells | Aspose.Cells Workbook.CalculateFormula after loading workbook from stream in .NET | Read Excel file from FileStream and auto‑calculate formulas using Aspose.Cells C# | Example of loading XLSX via FileStream and forcing formula recalculation in Aspose.Cells
+// Tags: Aspose.Cells load workbook from stream | automatic formula recalculation Aspose.Cells | read‑only Excel stream .NET | Workbook.CalculateFormula method | exception handling Aspose.Cells file stream
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample verifies that the input XLSX file exists, opens it through a FileStream, loads it into an Aspose.Cells Workbook, runs full formula calculation with CalculateFormula(), and then saves the updated workbook to a new file while handling potential exceptions.
-class Program
+// The sample validates the file path, opens the XLSX file as a read‑only FileStream, loads it into an Aspose.Cells Workbook, immediately calls CalculateFormula to evaluate all formulas, and reports success while handling any exceptions.
+public class WorkbookLoader
 {
-    static void Main()
+    /// <param name="filePath">Full path to the XLSX file.</param>
+    public void LoadWorkbookWithAutoCalc(string filePath)
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        if (string.IsNullOrWhiteSpace(filePath))
+        {
+            Console.WriteLine("Error: File path is null or empty.");
+            return;
+        }
+
+        if (!File.Exists(filePath))
+        {
+            Console.WriteLine($"Error: File not found – \"{filePath}\"");
+            return;
+        }
 
         try
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Open the XLSX file as a read‑only stream
+            using (FileStream stream = new FileStream(filePath, FileMode.Open, FileAccess.Read))
             {
-                Console.WriteLine($"Error: Input file '{inputPath}' not found.");
-                return;
-            }
+                // Load the workbook from the stream
+                Workbook workbook = new Workbook(stream);
 
-            // Load the workbook from a file stream
-            using (FileStream fileStream = new FileStream(inputPath, FileMode.Open, FileAccess.Read))
-            {
-                Workbook workbook = new Workbook(fileStream);
-
-                // Calculate all formulas in the workbook
+                // Force an immediate calculation of all formulas
                 workbook.CalculateFormula();
 
-                // Save the workbook to the specified output file
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
+                // Workbook is now ready for further processing
+                Console.WriteLine("Workbook loaded and formulas calculated successfully.");
             }
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"An error occurred while loading the workbook: {ex.Message}");
         }
+    }
+
+    // Entry point for demonstration purposes
+    public static void Main(string[] args)
+    {
+        // Example usage – replace with an actual path to an existing XLSX file
+        string samplePath = @"C:\Temp\Sample.xlsx";
+
+        WorkbookLoader loader = new WorkbookLoader();
+        loader.LoadWorkbookWithAutoCalc(samplePath);
     }
 }

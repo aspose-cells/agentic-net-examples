@@ -1,42 +1,56 @@
-// Title: Load an XLSX workbook from a file path while excluding all embedded charts with Aspose.Cells for .NET
-// Common Searches: c# asp.net load xlsx workbook without embedded charts using aspose.cells | how to open an Excel file data only with Aspose.Cells in C# | Aspose.Cells LoadOptions to skip charts when loading workbook | load Excel file from path excluding charts with Aspose.Cells C# | use LoadDataOnly property to ignore charts in Aspose.Cells workbook loading
-// Tags: load workbook without charts Aspose.Cells | XLSX LoadOptions LoadDataOnly C# | exclude embedded charts Aspose.Cells | open Excel file data only Aspose.Cells | Aspose.Cells workbook loading options
+// Title: Load an XLSX workbook from a file path and strip all embedded charts using Aspose.Cells for .NET
+// Common Searches: how to open an Excel .xlsx file and delete all charts with Aspose.Cells C# | Aspose.Cells remove chart objects after loading workbook in .NET | C# code to clear worksheet charts when reading an XLSX file | load workbook without embedded drawings using Aspose.Cells library
+// Tags: load xlsx workbook Aspose.Cells | clear worksheet charts Aspose.Cells | remove embedded Excel charts C# | save workbook without charts Aspose.Cells | chart collection clear Aspose.Cells API
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The example checks that the specified XLSX file exists, creates a LoadOptions object for the Xlsx format (optionally setting LoadDataOnly to omit chart data), and loads the workbook from the given path using Aspose.Cells, with proper exception handling.
+// The example verifies the source file, loads the XLSX workbook with Aspose.Cells, iterates through each worksheet to clear the Charts and Shapes collections, ensures the output directory exists, and saves a new workbook that no longer contains any embedded chart objects.
 class Program
 {
     static void Main()
     {
         // Path to the source XLSX file
-        string filePath = @"C:\Path\To\YourWorkbook.xlsx";
+        string sourcePath = @"C:\Path\To\Your\File.xlsx";
 
-        // Verify that the file exists before attempting to load it
-        if (!File.Exists(filePath))
+        // Verify that the source file exists to avoid FileNotFoundException
+        if (!File.Exists(sourcePath))
         {
-            Console.WriteLine($"File not found: {filePath}");
+            Console.WriteLine($"Source file not found: {sourcePath}");
             return;
         }
 
         try
         {
-            // Configure load options for XLSX format
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
-            // If the current Aspose.Cells version supports LoadDataOnly, enable it:
-            // loadOptions.LoadDataOnly = true;
+            // Load the workbook (charts will be removed after loading)
+            Workbook workbook = new Workbook(sourcePath);
 
-            // Load the workbook with the specified options
-            Workbook workbook = new Workbook(filePath, loadOptions);
+            // Remove all chart objects from each worksheet
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                sheet.Charts.Clear();   // Delete charts
+                sheet.Shapes.Clear();   // Optionally delete other drawing objects
+            }
 
-            Console.WriteLine("Workbook loaded successfully.");
-            // Additional processing can be performed here
+            // Path for the output workbook without charts
+            string outputPath = @"C:\Path\To\Your\OutputWithoutCharts.xlsx";
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved without charts to: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
+            // Handle any unexpected errors gracefully
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

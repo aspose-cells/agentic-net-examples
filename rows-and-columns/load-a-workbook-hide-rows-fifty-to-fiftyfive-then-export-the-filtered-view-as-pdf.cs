@@ -1,58 +1,49 @@
-// Title: Hide rows 51‑56 in an Excel worksheet and export the visible content to PDF with Aspose.Cells for .NET
-// AI Prompts: Load an XLSX file, hide rows 51 through 56 using the Cells.Rows.IsHidden property, and save the worksheet as a PDF that excludes the hidden rows (C# Aspose.Cells). | Programmatically hide a specific row range in a workbook and generate a filtered PDF output with Aspose.Cells in a .NET application.
-// Common Searches: Aspose.Cells hide rows 51-56 before converting Excel to PDF in C# | C# export Excel to PDF while excluding hidden rows using Aspose.Cells | How to set row visibility and generate PDF with Aspose.Cells .NET | Hide a range of rows in an Excel workbook and save as PDF with Aspose.Cells | Aspose.Cells PDF export ignoring hidden rows in .NET
-// Tags: row visibility Aspose.Cells C# | export worksheet to PDF Aspose.Cells | Cells.Rows.IsHidden property | PDF conversion without hidden rows .NET | Excel row range filtering Aspose
+// Title: Hide rows 50‑55 in an Excel worksheet and export the visible area to PDF using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# hide rows 50 to 55 before saving workbook as PDF | How to export only visible rows to PDF with Aspose.Cells .NET | C# code to hide specific rows in Excel and generate PDF using Aspose.Cells | Skip hidden rows when converting Excel to PDF with Aspose.Cells | Hide a range of rows in Aspose.Cells and create PDF output
+// Tags: hide rows Aspose.Cells C# | Excel worksheet PDF export Aspose.Cells | skip hidden rows during PDF conversion Aspose.Cells | row visibility management Aspose.Cells | convert visible area to PDF Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The program loads input.xlsx, hides rows 51‑56 on the first worksheet by setting the IsHidden property, and then saves the workbook as output.pdf where the hidden rows are omitted.
+// The example loads an existing XLSX file with Aspose.Cells, hides rows 50 through 55 on the first worksheet by setting their IsHidden property, and then saves the workbook as a PDF that contains only the visible rows, handling file‑existence checks and runtime exceptions.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" was not found.");
-            return;
-        }
-
-        Workbook workbook;
         try
         {
-            // Load the workbook from the specified file
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return;
-        }
+            string inputPath = "input.xlsx";
+            string outputPath = "output.pdf";
 
-        // Access the first worksheet (index 0)
-        Worksheet sheet = workbook.Worksheets[0];
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
 
-        // Hide rows 51 to 56 in Excel (zero‑based indices 50 to 55)
-        for (int rowIndex = 50; rowIndex <= 55; rowIndex++)
-        {
-            // Use Cells.Rows collection to access row objects
-            sheet.Cells.Rows[rowIndex].IsHidden = true;
-        }
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
 
-        try
-        {
-            // Export the worksheet to PDF; hidden rows are omitted from the output
+            // Access the first worksheet (index 0)
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Hide rows 50 to 55 (zero‑based indices 49 to 54)
+            for (int rowIndex = 49; rowIndex <= 54; rowIndex++)
+            {
+                // Aspose.Cells creates rows on demand, so this works even if the row is empty
+                sheet.Cells.Rows[rowIndex].IsHidden = true;
+            }
+
+            // Export the visible part of the worksheet to PDF
             workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"PDF saved successfully to \"{outputPath}\".");
+            Console.WriteLine($"PDF saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error saving PDF: {ex.Message}");
+            // Catch any runtime exceptions and display a friendly message
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

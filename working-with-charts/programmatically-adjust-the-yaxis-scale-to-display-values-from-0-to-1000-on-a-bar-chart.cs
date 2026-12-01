@@ -1,13 +1,12 @@
-// Title: How to set a fixed Y‑axis range of 0‑1000 and define a major unit for a column chart using Aspose.Cells for .NET (C#)
-// AI Prompts: Create a column chart from worksheet data and set the value axis minimum to 0 and maximum to 1000 using Aspose.Cells in C#. | Configure the Y‑axis major unit to 200 for a bar chart generated with Aspose.Cells in a .NET project. | Produce an XLSX file containing a bar chart that uses a fixed Y‑axis scale of 0‑1000 via Aspose.Cells for C#.
-// Common Searches: Aspose.Cells C# how to set chart Y axis minimum and maximum values | custom Y axis range for column chart using Aspose.Cells .NET | C# example for setting major unit on Aspose.Cells chart axis | programmatically adjust Y‑axis scale of bar chart in Aspose.Cells | fixed Y axis limits for Excel chart with Aspose.Cells API
-// Tags: Aspose.Cells chart value axis range | column chart Y-axis scaling Aspose.Cells | chart major unit configuration Aspose.Cells | C# generate Excel bar chart with fixed Y-axis | Aspose.Cells axis formatting example
+// Title: Set a fixed 0‑to‑1000 Y‑axis range on a column chart using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set chart value axis minimum and maximum | how to disable automatic Y axis scaling in a bar chart with Aspose.Cells | C# code to define custom Y axis limits for a column chart in Excel | Aspose.Cells chart axis range 0 to 1000 example | programmatically adjust value axis range in Aspose.Cells .NET
+// Tags: custom Y axis limits Aspose.Cells | column chart axis scaling .NET | disable automatic value axis Aspose.Cells | Excel chart axis range configuration C# | fixed 0‑1000 Y axis Aspose.Cells chart
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The sample creates a new workbook, adds sample data, generates a column (bar) chart, sets the chart's value axis minimum to 0, maximum to 1000, defines a major unit of 200, and saves the workbook as BarChart_With_CustomYAxis.xlsx.
+// The example creates a workbook, populates sample data, adds a vertical column chart, disables automatic scaling on the value axis, sets the Y‑axis minimum to 0 and maximum to 1000, and saves the file as BarChartWithCustomYAxis.xlsx.
 class Program
 {
     static void Main()
@@ -18,33 +17,35 @@ class Program
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate sample data for the chart
+            // Populate sample data for the bar chart
             sheet.Cells["A1"].PutValue("Category");
             sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("Item 1");
-            sheet.Cells["A3"].PutValue("Item 2");
-            sheet.Cells["A4"].PutValue("Item 3");
+            sheet.Cells["A2"].PutValue("A");
             sheet.Cells["B2"].PutValue(200);
-            sheet.Cells["B3"].PutValue(600);
-            sheet.Cells["B4"].PutValue(900);
+            sheet.Cells["A3"].PutValue("B");
+            sheet.Cells["B3"].PutValue(500);
+            sheet.Cells["A4"].PutValue("C");
+            sheet.Cells["B4"].PutValue(800);
 
-            // Add a column (bar) chart
+            // Add a column chart (vertical bar chart) to the worksheet
             int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
             Chart chart = sheet.Charts[chartIndex];
 
-            // Set the data source for the chart
+            // Define the data series and categories for the chart
             chart.NSeries.Add("B2:B4", true);
             chart.NSeries.CategoryData = "A2:A4";
 
-            // Set Y‑axis (value axis) scale from 0 to 1000
+            // ---- Adjust Y‑axis (value axis) scale ----
+            // Disable automatic scaling for the value axis
+            chart.ValueAxis.IsAutomaticMinValue = false;
+            chart.ValueAxis.IsAutomaticMaxValue = false;
+            // Set the desired minimum and maximum values
             chart.ValueAxis.MinValue = 0;
             chart.ValueAxis.MaxValue = 1000;
+            // -----------------------------------------
 
-            // Optional: set major unit for better readability
-            chart.ValueAxis.MajorUnit = 200;
-
-            // Save the workbook to a file
-            workbook.Save("BarChart_With_CustomYAxis.xlsx");
+            // Save the workbook with the customized chart
+            workbook.Save("BarChartWithCustomYAxis.xlsx");
         }
         catch (Exception ex)
         {

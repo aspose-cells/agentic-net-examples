@@ -1,68 +1,67 @@
-// Title: Copy only cell values from a source range to another worksheet using PasteOptions in Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# copy range values without formulas | How to use PasteOptions to paste only values in Aspose.Cells | Copy cells from one workbook to another ignoring formatting with Aspose.Cells | C# example copying A1:C10 values to a new workbook using Aspose.Cells | PasteType.Values usage in Aspose.Cells for .NET
-// Tags: PasteOptions values copy range Aspose.Cells | copy cell values without formulas Aspose.Cells C# | range to range value-only paste Aspose.Cells | Aspose.Cells copy values only .NET | ignore formatting during copy Aspose.Cells
+// Title: Copy rows values only from one Excel workbook to another using Aspose.Cells for .NET (ignore formulas and formatting)
+// Common Searches: asp.net copy rows from source workbook to destination workbook without formulas using Aspose.Cells | c# copy only cell values from Excel sheet with Aspose.Cells | how to ignore cell formatting when copying rows in Aspose.Cells for .NET | copy multiple rows values only Aspose.Cells C# example | transfer Excel data values only using Aspose.Cells PutValue method
+// Tags: row value copy Aspose.Cells .NET | ignore formulas Aspose.Cells C# | skip formatting during Excel row transfer Aspose.Cells | PutValue method for copying cell values Aspose.Cells | bulk row copy values only Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The example loads a source workbook, creates a new destination workbook, and iterates over the first ten rows. For each cell it uses PutValue to transfer only the raw value, deliberately skipping formulas and any formatting, then saves the destination file.
+class Program
 {
-    // The example loads a source workbook, creates an empty destination workbook, defines a source range (A1:C10) and a destination range starting at A1, configures PasteOptions with PasteType.Values to copy only the cell values (excluding formulas and formatting), and saves the result to a new file.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            string sourcePath = "source.xlsx";
+            string destinationPath = "destination.xlsx";
+
+            // Verify source file exists
+            if (!File.Exists(sourcePath))
             {
-                string sourcePath = "source.xlsx";
-                string resultPath = "result.xlsx";
-
-                // Verify that the source file exists to avoid FileNotFoundException
-                if (!File.Exists(sourcePath))
-                {
-                    Console.WriteLine($"Source file '{sourcePath}' not found.");
-                    return;
-                }
-
-                // Load the source workbook
-                Workbook srcWorkbook = new Workbook(sourcePath);
-
-                // Create a new (empty) destination workbook
-                Workbook destWorkbook = new Workbook();
-
-                // Get the first worksheet from each workbook
-                Worksheet srcSheet = srcWorkbook.Worksheets[0];
-                Worksheet destSheet = destWorkbook.Worksheets[0];
-
-                // Define the source range (A1:C10) and destination range (starting at A1)
-                Aspose.Cells.Range srcRange = srcSheet.Cells.CreateRange("A1:C10");
-                Aspose.Cells.Range destRange = destSheet.Cells.CreateRange("A1");
-
-                // Configure paste options to copy only cell values
-                PasteOptions pasteOptions = new PasteOptions
-                {
-                    PasteType = PasteType.Values
-                };
-
-                // Perform the copy operation using the configured options
-                srcRange.Copy(destRange, pasteOptions);
-
-                // Ensure the directory for the result file exists
-                string resultDir = Path.GetDirectoryName(resultPath);
-                if (!string.IsNullOrEmpty(resultDir) && !Directory.Exists(resultDir))
-                {
-                    Directory.CreateDirectory(resultDir);
-                }
-
-                // Save the destination workbook
-                destWorkbook.Save(resultPath);
-                Console.WriteLine($"Data copied successfully to '{resultPath}'.");
+                Console.WriteLine($"Source file not found: {sourcePath}");
+                return;
             }
-            catch (Exception ex)
+
+            // Load the source workbook
+            Workbook srcWb = new Workbook(sourcePath);
+            Worksheet srcWs = srcWb.Worksheets[0];
+
+            // Create a new destination workbook
+            Workbook destWb = new Workbook();
+            Worksheet destWs = destWb.Worksheets[0];
+
+            // Define the rows to copy (example: rows 0‑9)
+            int sourceStartRow = 0;
+            int destinationStartRow = 0;
+            int rowCount = 10;
+
+            // Copy values only (ignore formulas and formatting)
+            for (int i = 0; i < rowCount; i++)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                int srcRow = sourceStartRow + i;
+                int destRow = destinationStartRow + i;
+
+                // Determine the number of columns with data in the source sheet
+                int maxColumn = srcWs.Cells.MaxColumn + 1; // MaxColumn is zero‑based
+
+                for (int col = 0; col < maxColumn; col++)
+                {
+                    Cell srcCell = srcWs.Cells[srcRow, col];
+                    Cell destCell = destWs.Cells[destRow, col];
+
+                    // Transfer only the cell value
+                    destCell.PutValue(srcCell.Value);
+                }
             }
+
+            // Save the destination workbook
+            destWb.Save(destinationPath);
+            Console.WriteLine($"Rows copied successfully to '{destinationPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

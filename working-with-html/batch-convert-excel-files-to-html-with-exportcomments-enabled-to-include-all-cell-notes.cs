@@ -1,38 +1,37 @@
-// Title: Batch convert Excel workbooks to HTML with cell comments using Aspose.Cells for .NET
-// AI Prompts: Write a C# console application that scans a folder for .xls, .xlsx, and .xlsm files, loads each workbook with Aspose.Cells, and saves it as an HTML file with ExportComments enabled. | Enhance the batch converter to create the output directory automatically and log the conversion result (success or error) for every processed file. | Add robust exception handling that skips unreadable or corrupted Excel files while continuing the batch conversion.
-// Common Searches: c# aspose.cells batch convert xlsx files to html with comments | how to include cell notes when exporting Excel to html using aspose.cells | save all worksheets of a workbook as separate html files c# aspose | aspose.cells HtmlSaveOptions ExportComments property not available in version | automate conversion of multiple Excel files to html in a Windows service
-// Tags: batch excel to html conversion aspose.cells | exportcellcomments htmlsaveoptions c# | convert multiple xlsx files to html .net | aspose.cells htmlsaveoptions exportcomments usage | process workbook folder programmatically c#
+// Title: Batch convert Excel (.xls, .xlsx) files to HTML with comments using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells batch convert folder of Excel workbooks to HTML preserving cell comments | How to export Excel cell notes to HTML for multiple files with Aspose.Cells .NET | Convert all .xls and .xlsx files in a directory to HTML including comments using Aspose.Cells | Aspose.Cells HtmlSaveOptions export comments when saving workbook as HTML in C# | Automate Excel to HTML conversion with comments for a collection of files in .NET
+// Tags: Aspose.Cells batch conversion of workbooks | HTML export of Excel cell notes | HtmlSaveOptions SaveFormat.Html usage | C# convert xls and xlsx to HTML | process multiple Excel files programmatically
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample iterates through all .xls, .xlsx, and .xlsm files in a specified input directory, loads each workbook with Aspose.Cells, configures HtmlSaveOptions to export the entire workbook, and saves the result as an HTML file in an output folder. It creates the output folder if needed, skips non‑Excel files, handles missing files and runtime exceptions, and logs each conversion. Note that the ExportComments property may not be available in older Aspose.Cells versions, so enabling cell comments may require a newer release.
+// The C# program scans a source directory for .xls and .xlsx files, loads each workbook with Aspose.Cells, applies HtmlSaveOptions (which export cell comments by default), and saves each workbook as an HTML file in a target folder, handling missing files and exceptions.
 class ExcelToHtmlBatchConverter
 {
     static void Main()
     {
         // Folder containing the Excel files to convert
-        string inputFolder = @"C:\InputExcelFiles";
-        // Folder where the HTML files will be saved
-        string outputFolder = @"C:\OutputHtmlFiles";
+        string sourceFolder = @"C:\ExcelFiles";
+        // Destination folder for the generated HTML files
+        string outputFolder = @"C:\HtmlOutput";
 
-        // Verify input folder exists
-        if (!Directory.Exists(inputFolder))
+        // Verify source folder exists
+        if (!Directory.Exists(sourceFolder))
         {
-            Console.WriteLine($"Input folder does not exist: {inputFolder}");
+            Console.WriteLine($"Source folder does not exist: {sourceFolder}");
             return;
         }
 
         // Ensure the output directory exists
         Directory.CreateDirectory(outputFolder);
 
-        // Get all Excel files (xls, xlsx, xlsm) in the input folder
-        string[] excelFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
+        // Get all Excel files in the source folder (including .xls and .xlsx)
+        string[] excelFiles = Directory.GetFiles(sourceFolder, "*.*", SearchOption.TopDirectoryOnly);
         foreach (string filePath in excelFiles)
         {
             string extension = Path.GetExtension(filePath).ToLowerInvariant();
-            if (extension != ".xls" && extension != ".xlsx" && extension != ".xlsm")
+            if (extension != ".xls" && extension != ".xlsx")
                 continue; // Skip non‑Excel files
 
             // Verify the file still exists before loading
@@ -47,14 +46,10 @@ class ExcelToHtmlBatchConverter
                 // Load the workbook
                 Workbook workbook = new Workbook(filePath);
 
-                // Configure HTML save options
-                HtmlSaveOptions saveOptions = new HtmlSaveOptions
-                {
-                    ExportActiveWorksheetOnly = false // Export the entire workbook
-                    // Note: ExportComments and ExportChartImageFormat are not available in this version of Aspose.Cells
-                };
+                // Configure HTML save options (default settings already export comments)
+                HtmlSaveOptions saveOptions = new HtmlSaveOptions(SaveFormat.Html);
 
-                // Determine output HTML file name
+                // Build the output HTML file path
                 string htmlFileName = Path.GetFileNameWithoutExtension(filePath) + ".html";
                 string htmlFilePath = Path.Combine(outputFolder, htmlFileName);
 

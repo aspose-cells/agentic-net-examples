@@ -1,43 +1,56 @@
-// Title: Transpose rows and columns of a CSV file using Aspose.Cells for .NET (C#) and export to a new CSV
-// Common Searches: C# Aspose.Cells example to transpose CSV data and write to another CSV file | How to swap rows and columns in a CSV using Aspose.Cells workbook in .NET | Programmatically transpose a CSV matrix with Aspose.Cells and save as CSV in C# | Aspose.Cells transpose worksheet data from CSV and export result as CSV | Remove original sheet after transposing CSV with Aspose.Cells in C#
-// Tags: Aspose.Cells transpose CSV worksheet | C# transpose rows to columns using Aspose.Cells | save transposed data as CSV with Aspose.Cells | remove original worksheet after CSV transpose Aspose.Cells | load CSV into workbook Aspose.Cells .NET
+// Title: How to transpose rows and columns of a CSV file with Aspose.Cells for .NET and export the transposed matrix as CSV
+// Common Searches: C# Aspose.Cells transpose CSV data matrix and save as new CSV file | programmatically swap rows and columns in a CSV using Aspose.Cells workbook | load CSV into Aspose.Cells, transpose worksheet, export to CSV in .NET | Aspose.Cells example for matrix transpose of CSV data in C# | convert CSV to transposed CSV using Aspose.Cells SaveFormat.Csv
+// Tags: transpose CSV matrix using Aspose.Cells | Aspose.Cells read CSV workbook C# | swap worksheet rows columns Aspose.Cells | export transposed data to CSV with Aspose.Cells | Aspose.Cells SaveFormat.Csv example
 
 using System;
 using Aspose.Cells;
 
-// The sample loads 'input.csv' into an Aspose.Cells Workbook, creates a new worksheet, copies each cell to its transposed position (row ↔ column), optionally removes the original sheet, and saves the transposed matrix as 'output.csv' using SaveFormat.Csv.
+// The sample loads an input CSV into an Aspose.Cells Workbook, copies its cell values into a two‑dimensional array, writes the values to a new workbook with row and column indices swapped, and saves the transposed matrix as a CSV file using SaveFormat.Csv.
 class CsvTranspose
 {
     static void Main()
     {
-        // Load the source CSV file into a workbook
-        Workbook workbook = new Workbook("input.csv");
+        // Load the source CSV file into a workbook.
+        // Aspose.Cells automatically detects CSV format.
+        Workbook sourceWorkbook = new Workbook("input.csv");
 
-        // Get the first worksheet (the CSV data is loaded into the first sheet)
-        Worksheet sourceSheet = workbook.Worksheets[0];
+        // Get the first worksheet (the CSV data is stored here).
+        Worksheet sourceSheet = sourceWorkbook.Worksheets[0];
+        Cells sourceCells = sourceSheet.Cells;
 
-        // Determine the used range dimensions
-        int rowCount = sourceSheet.Cells.MaxDataRow + 1;      // total rows
-        int colCount = sourceSheet.Cells.MaxDataColumn + 1;  // total columns
+        // Determine the used range dimensions.
+        int maxRow = sourceCells.MaxDataRow;   // zero‑based index of last row with data
+        int maxCol = sourceCells.MaxDataColumn; // zero‑based index of last column with data
 
-        // Add a new worksheet to hold the transposed data
-        int transSheetIndex = workbook.Worksheets.Add();
-        Worksheet transSheet = workbook.Worksheets[transSheetIndex];
+        int rowCount = maxRow + 1;
+        int colCount = maxCol + 1;
 
-        // Transpose: swap rows with columns
+        // Read the original data into a 2‑dimensional array.
+        object[,] originalData = new object[rowCount, colCount];
         for (int r = 0; r < rowCount; r++)
         {
             for (int c = 0; c < colCount; c++)
             {
-                // Copy the value from source (r, c) to transposed (c, r)
-                transSheet.Cells[c, r].Value = sourceSheet.Cells[r, c].Value;
+                originalData[r, c] = sourceCells[r, c].Value;
             }
         }
 
-        // Optional: remove the original sheet if you only want the transposed result
-        workbook.Worksheets.RemoveAt(0);
+        // Create a new workbook for the transposed data.
+        Workbook transposedWorkbook = new Workbook();
+        Worksheet transposedSheet = transposedWorkbook.Worksheets[0];
+        Cells transposedCells = transposedSheet.Cells;
 
-        // Save the transposed matrix as a new CSV file
-        workbook.Save("output.csv", SaveFormat.Csv);
+        // Write transposed values (swap rows and columns).
+        for (int r = 0; r < rowCount; r++)
+        {
+            for (int c = 0; c < colCount; c++)
+            {
+                // Destination row becomes original column, destination column becomes original row.
+                transposedCells[c, r].PutValue(originalData[r, c]);
+            }
+        }
+
+        // Save the transposed matrix as a CSV file.
+        transposedWorkbook.Save("output_transposed.csv", SaveFormat.Csv);
     }
 }

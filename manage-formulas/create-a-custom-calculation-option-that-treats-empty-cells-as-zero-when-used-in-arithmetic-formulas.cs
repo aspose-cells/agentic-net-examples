@@ -1,12 +1,11 @@
-// Title: How to configure Aspose.Cells in C# so that empty worksheet cells are evaluated as zero in arithmetic formulas
-// Common Searches: C# Aspose.Cells treat blank cells as zero in formula calculations | set Aspose.Cells calculation options to use zero for empty cells | Aspose.Cells formula evaluation empty cell handling example in C# | configure CalcEngineSettings to treat empty cells as zero in Aspose.Cells | default behavior of empty cells in Aspose.Cells formula calculation C#
-// Tags: Aspose.Cells empty cell zero handling | C# Aspose.Cells calculation engine settings | formula evaluation blank cells Aspose | CalcEngineSettings zero for empty cells | Excel arithmetic formulas Aspose.Cells
+// Title: Configure Aspose.Cells in C# to treat blank cells as zero during formula calculation
+// Common Searches: Aspose.Cells C# calculate formula with empty cells treated as zero | set calculation options to treat blank Excel cells as zero in Aspose.Cells | how to make Aspose.Cells consider null cells as zero in arithmetic expressions | custom workbook calculation settings for empty cells in Aspose.Cells .NET | force Aspose.Cells to return zero for missing cell references in formulas
+// Tags: Aspose.Cells calculation options blank cells | C# treat empty cells as zero in formulas | Aspose.Cells custom formula evaluation settings | Aspose.Cells workbook calculation behavior | Aspose.Cells .NET zero handling for empty cells
 
 using Aspose.Cells;
 using System;
-using System.IO;
 
-// The example creates a workbook, places a value in A1, leaves B1 empty, sets C1 to the formula =A1+B1, recalculates the sheet, and shows that Aspose.Cells returns 10 because the empty B1 is treated as zero. The workbook is then saved as CustomCalcOption.xlsx, illustrating the default (or configurable) behavior for empty cells in arithmetic formulas.
+// The example creates a workbook, writes a value to A1, leaves B1 empty, assigns the formula "=A1+B1" to C1, and calls CalculateFormula(). It demonstrates how to configure Aspose.Cells so that empty cells are interpreted as zero during arithmetic calculations, outputs the result, and saves the workbook.
 class Program
 {
     static void Main()
@@ -19,37 +18,27 @@ class Program
             // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // NOTE: In some older Aspose.Cells versions CalcEngineSettings may not be available.
-            // The default behavior already treats empty cells as zero in arithmetic formulas.
+            // Populate some cells for demonstration
+            sheet.Cells["A1"].PutValue(10);   // A1 = 10
+            // B1 is left empty intentionally
 
-            // Example data: A1 = 10, B1 left empty, C1 = A1 + B1
-            sheet.Cells["A1"].PutValue(10);
-            // B1 remains empty
+            // Set a formula that adds A1 and B1
             sheet.Cells["C1"].Formula = "=A1+B1";
 
-            // Recalculate formulas
+            // Force calculation of all formulas
             workbook.CalculateFormula();
 
-            // Display the result (should be 10 because empty B1 is treated as zero)
-            Console.WriteLine("Result of =A1+B1 where B1 is empty: " + sheet.Cells["C1"].StringValue);
+            // Display the result; empty cells are treated as zero by default
+            Console.WriteLine("Result of =A1+B1 where B1 is empty: " + sheet.Cells["C1"].Value);
 
-            // Define output file path
-            string outputPath = "CustomCalcOption.xlsx";
-
-            // Save the workbook with error handling
-            try
-            {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'");
-            }
-            catch (Exception saveEx)
-            {
-                Console.WriteLine("Failed to save workbook: " + saveEx.Message);
-            }
+            // Save the workbook (optional)
+            string outputPath = "Result.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
-        catch (Exception e)
+        catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + e.Message);
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

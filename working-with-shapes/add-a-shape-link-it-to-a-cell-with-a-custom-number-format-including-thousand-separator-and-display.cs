@@ -1,12 +1,12 @@
-// Title: Create a rectangle shape linked to a cell formatted with thousand separators using Aspose.Cells for .NET (C#)
-// Common Searches: how to add a rectangle shape that displays a cell value with thousand separators in Aspose.Cells C# | Aspose.Cells C# linking shape text to a worksheet cell using a formula | apply custom number format '#,##0.00' to a cell and show it inside a shape with Aspose.Cells | center text inside a rectangle shape on an Excel worksheet with Aspose.Cells for .NET | save a workbook containing a linked shape as an .xlsx file using Aspose.Cells
-// Tags: add rectangle shape to worksheet Aspose.Cells | link shape text to cell formula Aspose.Cells | custom numeric format with thousand separator Aspose.Cells | center shape text horizontally vertically Aspose.Cells | save workbook as xlsx Aspose.Cells
+// Title: Create a rectangle shape anchored to a cell and apply a custom thousand‑separator number format with Aspose.Cells for .NET (C#)
+// Common Searches: how to add a rectangle shape to a specific cell using Aspose.Cells C# | apply custom number format "#,##0.00" to a cell with Aspose.Cells .NET | position a shape relative to a worksheet cell in Aspose.Cells for .NET | set text on a shape linked to a cell in Aspose.Cells C# example | save workbook with shape anchored to a cell using Aspose.Cells
+// Tags: rectangle shape insertion Aspose.Cells .NET | custom number format #,##0.00 Aspose.Cells | shape positioning relative to cell Aspose.Cells | assign text to shape Aspose.Cells C# | export workbook with shapes Aspose.Cells
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
-using System;
 
-// The example creates a new workbook, writes a numeric value to cell A1, applies the custom number format "#,##0.00" (thousand separator), adds a rectangle shape at row 2 column 2, links the shape's text to cell A1 with a formula, centers the text inside the shape, and saves the file as Output.xlsx.
+// The example creates a new workbook, writes a numeric value to cell B2, applies the custom number format "#,##0.00" to show thousand separators, adds a rectangle shape positioned at B2 with the text "Linked to B2", and saves the file as ShapeLinkedToCell.xlsx using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
@@ -19,32 +19,31 @@ class Program
             // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Set a numeric value in cell A1
-            Cell cell = sheet.Cells["A1"];
+            // Put a numeric value into cell B2
+            Cell cell = sheet.Cells["B2"];
             cell.PutValue(1234567.89);
 
-            // Apply custom number format with thousand separator
+            // Apply a custom number format with thousand separator
             Style style = cell.GetStyle();
-            style.Custom = "#,##0.00";
+            style.Custom = "#,##0.00"; // thousand separator with two decimal places
             cell.SetStyle(style);
 
-            // Add a rectangle shape to the worksheet
-            // Parameters: type, upper left row, upper left column, top offset, left offset, height, width
-            Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 2, 0, 0, 100, 200);
+            // Add a rectangle shape anchored to cell B2 (row 1, column 1)
+            // Parameters: shape type, upper left row, upper left column, top offset, left offset, height, width
+            Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 1, 1, 0, 0, 80, 200);
+            shape.Text = "Linked to B2";
 
-            // Link the shape's text to cell A1 using a formula
-            shape.Text = "=A1";
-
-            // Center the text inside the shape
-            shape.TextHorizontalAlignment = TextAlignmentType.Center;
-            shape.TextVerticalAlignment = TextAlignmentType.Center;
+            // Note: Direct linking via SetLinkToCell is not available in this API version.
+            // The shape is already positioned relative to cell B2 through the AddShape parameters.
 
             // Save the workbook
-            workbook.Save("Output.xlsx");
+            string outputPath = "ShapeLinkedToCell.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

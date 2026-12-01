@@ -1,73 +1,88 @@
-// Title: How to measure managed memory usage while converting a large Excel workbook to HTML with CSS using Aspose.Cells for .NET
-// AI Prompts: Show C# code that records GC.GetTotalMemory before and after saving a Workbook to HTML with CSS enabled using Aspose.Cells. | Demonstrate how to profile memory consumption of a large .xlsx to HTML conversion with HtmlSaveOptions in a .NET console application. | Provide an example that outputs the memory delta of an Aspose.Cells HTML export, including error handling and output directory preparation.
-// Common Searches: C# measure memory before and after Aspose.Cells HTML export of a large workbook | how to profile heap usage when converting Excel to HTML with CSS in .NET | Aspose.Cells memory consumption example for large .xlsx to HTML conversion | track .NET managed memory during Excel to HTML conversion using HtmlSaveOptions | benchmark memory usage of Aspose.Cells HTMLSaveOptions with CSS enabled
-// Tags: Aspose.Cells HTMLSaveOptions memory measurement | C# managed heap profiling Aspose.Cells conversion | large workbook to HTML performance Aspose.Cells | export Excel to HTML with CSS memory usage | GC.GetTotalMemory Aspose.Cells example
+// Title: How to measure memory usage while converting a large Excel workbook to HTML with embedded CSS using Aspose.Cells for .NET
+// Common Searches: C# code to profile memory consumption of Aspose.Cells HTML export for a 5000x50 worksheet | measure private memory before and after saving workbook as HTML with CSS using Aspose.Cells | benchmark Aspose.Cells HTMLSaveOptions performance on large workbooks in .NET | track GC heap growth during Excel to HTML conversion with embedded CSS in C# | log memory increase when exporting Excel to HTML with Aspose.Cells
+// Tags: Aspose.Cells HTML export memory profiling | large Excel workbook to HTML conversion | embedded CSS in Aspose.Cells HTML output | C# process private memory measurement | benchmark Aspose.Cells HTMLSaveOptions
 
 using System;
+using System.Diagnostics;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads a large .xlsx file, captures the managed heap size before and after converting the workbook to HTML with CSS using HtmlSaveOptions, and prints the memory usage delta, illustrating how to monitor memory consumption during an Aspose.Cells HTML export.
+// The example creates a 5,000‑row by 50‑column workbook, fills each cell with deterministic data, configures HtmlSaveOptions to embed CSS, and then records the process's private memory and GC heap size before and after saving the workbook as an HTML file. It reports conversion time and the memory delta, helping developers benchmark and profile memory usage for large Excel‑to‑HTML conversions with Aspose.Cells.
 class Program
 {
     static void Main()
     {
-        // Paths for input workbook and output HTML
-        string workbookPath = @"C:\Data\LargeWorkbook.xlsx";
-        string htmlOutputPath = @"C:\Data\LargeWorkbook.html";
+        // Path for the generated HTML file
+        string outputHtmlPath = Path.Combine(Directory.GetCurrentDirectory(), "LargeWorkbook.html");
 
-        // Verify that the input workbook exists
-        if (!File.Exists(workbookPath))
+        // Create a large workbook (e.g., 5000 rows x 50 columns)
+        Workbook workbook = new Workbook();
+        Worksheet sheet = workbook.Worksheets[0];
+
+        const int totalRows = 5000;
+        const int totalCols = 50;
+
+        Console.WriteLine($"Generating workbook with {totalRows} rows and {totalCols} columns...");
+
+        // Fill the worksheet with sample data
+        for (int row = 0; row < totalRows; row++)
         {
-            Console.WriteLine($"Error: Workbook file not found at '{workbookPath}'.");
-            return;
+            for (int col = 0; col < totalCols; col++)
+            {
+                // Simple deterministic data to avoid randomness overhead
+                sheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+            }
         }
+
+        // Configure HTML save options with CSS enabled (embed CSS into the HTML)
+        HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+        {
+            ExportWorksheetCSSSeparately = false, // embed CSS
+            ExportGridLines = true,
+            ExportImagesAsBase64 = true,
+            ExportActiveWorksheetOnly = true
+        };
+
+        // Warm up: force a garbage collection before measurement
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        // Record memory usage before conversion
+        Process currentProcess = Process.GetCurrentProcess();
+        long memoryBefore = currentProcess.PrivateMemorySize64;
+        long gcMemoryBefore = GC.GetTotalMemory(forceFullCollection: true);
+
+        Console.WriteLine($"Memory before conversion: {memoryBefore / 1024 / 1024} MB (Private), {gcMemoryBefore / 1024 / 1024} MB (GC)");
+
+        // Measure conversion time
+        Stopwatch sw = Stopwatch.StartNew();
 
         try
         {
-            // Force garbage collection to obtain a clean memory baseline
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-            GC.Collect();
-
-            // Record memory usage before conversion (bytes)
-            long memoryBefore = GC.GetTotalMemory(true);
-
-            // Load the workbook
-            Workbook workbook = new Workbook(workbookPath);
-
-            // Configure HTML save options
-            HtmlSaveOptions saveOptions = new HtmlSaveOptions
-            {
-                // Export CSS is enabled by default; no explicit property needed
-                ExportImagesAsBase64 = false,          // Keep images as separate files
-                ExportActiveWorksheetOnly = false      // Export all worksheets
-            };
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(htmlOutputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Convert the workbook to HTML
-            workbook.Save(htmlOutputPath, saveOptions);
-
-            // Record memory usage after conversion (bytes)
-            long memoryAfter = GC.GetTotalMemory(true);
-
-            // Calculate memory consumed by the conversion
-            long memoryUsed = memoryAfter - memoryBefore;
-
-            // Output the results
-            Console.WriteLine($"Memory before conversion: {memoryBefore:N0} bytes");
-            Console.WriteLine($"Memory after conversion:  {memoryAfter:N0} bytes");
-            Console.WriteLine($"Memory used for conversion: {memoryUsed:N0} bytes");
+            // Save workbook as HTML
+            workbook.Save(outputHtmlPath, htmlOptions);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred during conversion: {ex.Message}");
+            Console.WriteLine("Error during HTML conversion: " + ex.Message);
+            return;
         }
+
+        sw.Stop();
+
+        // Record memory usage after conversion
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        long memoryAfter = currentProcess.PrivateMemorySize64;
+        long gcMemoryAfter = GC.GetTotalMemory(forceFullCollection: true);
+
+        Console.WriteLine($"HTML saved to: {outputHtmlPath}");
+        Console.WriteLine($"Conversion time: {sw.Elapsed.TotalSeconds:F2} seconds");
+        Console.WriteLine($"Memory after conversion: {memoryAfter / 1024 / 1024} MB (Private), {gcMemoryAfter / 1024 / 1024} MB (GC)");
+        Console.WriteLine($"Memory increase (Private): {(memoryAfter - memoryBefore) / 1024 / 1024} MB");
+        Console.WriteLine($"Memory increase (GC): {(gcMemoryAfter - gcMemoryBefore) / 1024 / 1024} MB");
     }
 }

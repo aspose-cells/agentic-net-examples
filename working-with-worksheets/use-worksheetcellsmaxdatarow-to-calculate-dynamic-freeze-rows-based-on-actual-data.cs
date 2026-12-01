@@ -1,46 +1,50 @@
-// Title: Dynamically freeze top rows up to the last populated row with Aspose.Cells for .NET
-// AI Prompts: Generate C# code that uses Worksheet.Cells.MaxDataRow to locate the last non‑empty row and then calls FreezePanes to lock all rows above it. | Create a C# example that populates a worksheet, computes the maximum data row, and freezes both the header rows and the first column with Aspose.Cells. | Write a reusable C# method that accepts a Workbook and automatically applies FreezePanes based on the worksheet's MaxDataRow value.
-// Common Searches: Aspose.Cells .NET freeze rows up to last data row programmatically | C# determine last populated row in Excel using MaxDataRow for freeze panes | How to set FreezePanes dynamically based on data range in Aspose.Cells | Freeze top header rows automatically with Aspose.Cells worksheet
-// Tags: Aspose.Cells FreezePanes based on MaxDataRow | C# calculate last data row in Excel worksheet | dynamic row freezing in .NET Excel export | programmatic freeze panes for Excel using Aspose.Cells | Excel header freeze using Worksheet.Cells.MaxDataRow
+// Title: Determine the last populated row with Worksheet.Cells.MaxDataRow and apply dynamic FreezePanes in Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells freeze top rows up to the last data row automatically | how to use MaxDataRow to set FreezePanes in Aspose.Cells .NET | dynamic freeze panes based on actual data range in Excel using Aspose.Cells | retrieve maximum data row index in worksheet with Aspose.Cells C# | apply FreezePanes after calculating max data row in Aspose.Cells workbook
+// Tags: Worksheet.Cells.MaxDataRow | dynamic FreezePanes with Aspose.Cells | C# programmatic row freeze in Excel | determine last populated row Aspose.Cells | freeze rows up to max data row .NET
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example creates a workbook, adds sample data, retrieves the index of the last row containing data via Cells.MaxDataRow, freezes all rows up to that index with FreezePanes, and saves the file as DynamicFreezeRows.xlsx.
-class DynamicFreezeRowsExample
+// The example loads an existing workbook, uses Worksheet.Cells.MaxDataRow to find the zero‑based index of the last row containing data, freezes all rows above that index with FreezePanes, and saves the updated file.
+class DynamicFreezeRows
 {
     static void Main()
     {
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
+
         try
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Load the workbook from the specified file
+            Workbook workbook = new Workbook(inputPath);
 
-            // -------------------------------------------------
-            // Sample data population (replace with actual data)
-            // -------------------------------------------------
-            sheet.Cells["A1"].PutValue("Header");
-            sheet.Cells["A2"].PutValue(10);
-            sheet.Cells["A3"].PutValue(20);
-            sheet.Cells["A4"].PutValue(30);
-            // -------------------------------------------------
+            // Access the first worksheet (index 0)
+            Worksheet worksheet = workbook.Worksheets[0];
 
             // Determine the last row that contains data (zero‑based index)
-            int maxDataRow = sheet.Cells.MaxDataRow;
+            int maxDataRow = worksheet.Cells.MaxDataRow;
 
-            // Freeze rows up to the last data row (inclusive)
-            // FreezePanes(firstVisibleRow, firstVisibleColumn, totalRowsToFreeze, totalColumnsToFreeze)
-            sheet.FreezePanes(maxDataRow + 1, 0, maxDataRow + 1, 0);
+            // Freeze rows up to the last data row.
+            // Use the 4‑parameter overload: FreezePanes(row, column, totalRows, totalColumns)
+            // Setting totalRows and totalColumns to 0 freezes everything above the specified row and left of the column.
+            worksheet.FreezePanes(maxDataRow + 1, 0, 0, 0);
 
-            // Save the workbook
-            workbook.Save("DynamicFreezeRows.xlsx");
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Catch any runtime exceptions and display a friendly message
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

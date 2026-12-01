@@ -1,39 +1,43 @@
-// Title: Assign row‑specific multiplication formulas to column B while looping column A using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# loop through column and set formula per row | How to create a dynamic multiplication formula in Excel with Aspose.Cells .NET | Generate row‑based formulas in column B using the Aspose.Cells API | Calculate and save formulas after assigning them in an Aspose.Cells workbook | C# code to populate column A and apply =Arow*row formula with Aspose.Cells
-// Tags: loop column assign formula Aspose.Cells | row based multiplication formula C# | programmatic cell formula setting .NET | calculate workbook formulas Aspose.Cells | save calculated Excel file .NET
+// Title: Create row‑specific multiplication formulas in column B with Aspose.Cells for .NET
+// Common Searches: how to assign a formula to each cell in a column using Aspose.Cells C# | generate incremental multiplication formulas based on row index with Aspose.Cells | loop through column A and set =Arow*row formula in Aspose.Cells .NET | calculate all formulas after adding them programmatically in Aspose.Cells | find the last used row in a worksheet using Aspose.Cells C#
+// Tags: dynamic cell formula assignment Aspose.Cells | row‑based multiplication formula C# | retrieve last data row Aspose.Cells | calculate workbook formulas Aspose.Cells | save workbook as XLSX Aspose.Cells
 
-using System;
 using Aspose.Cells;
+using System;
 
-// The example creates a new workbook, fills cells A1‑A10 with values 1‑10, iterates through those rows to place a formula "=A{row}*{row}" in column B, calculates all formulas, and saves the result as MultiplicationResults.xlsx.
+// The example creates a new workbook, fills column A with sequential numbers, determines the last occupied row, and then loops through each row to place a formula in column B that multiplies the A‑column value by the row's 1‑based index (e.g., =A1*1, =A2*2). After assigning all formulas it triggers calculation and saves the file as output.xlsx.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
+        // Create a new workbook (create rule)
         Workbook workbook = new Workbook();
+
+        // Access the first worksheet
         Worksheet sheet = workbook.Worksheets[0];
-        Cells cells = sheet.Cells;
 
-        // Populate column A with sample values (1 to 10)
+        // Populate column A with sample data (1, 2, 3, ...)
         for (int i = 0; i < 10; i++)
         {
-            cells[i, 0].PutValue(i + 1); // A1..A10
+            sheet.Cells[i, 0].PutValue(i + 1);
         }
 
-        // Loop through column A, assign incremental row references in a multiplication formula
-        // Formula in column B: =A{row}*{row}
-        for (int i = 0; i < 10; i++)
+        // Determine the last used row in column A
+        int lastRow = sheet.Cells.MaxDataRow;
+
+        // Loop through column A and assign an incremental multiplication formula in column B
+        for (int row = 0; row <= lastRow; row++)
         {
-            int rowIndex = i + 1; // Excel rows are 1‑based
-            string formula = $"=A{rowIndex}*{rowIndex}";
-            cells[i, 1].Formula = formula; // B column
+            // Formula uses the current row number (1‑based) as the multiplier
+            // Example for row 0 (Excel row 1): =A1*1
+            string formula = $"=A{row + 1}*{row + 1}";
+            sheet.Cells[row, 1].Formula = formula;
         }
 
-        // Calculate the formulas to store the results
+        // Calculate all formulas so that column B contains the results
         workbook.CalculateFormula();
 
-        // Save the workbook
-        workbook.Save("MultiplicationResults.xlsx");
+        // Save the workbook (save rule)
+        workbook.Save("output.xlsx");
     }
 }

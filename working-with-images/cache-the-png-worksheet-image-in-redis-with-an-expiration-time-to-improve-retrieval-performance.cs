@@ -1,136 +1,149 @@
-// Title: Cache a worksheet rendered as PNG in Redis with TTL using Aspose.Cells in C#
-// AI Prompts: Write C# code that loads an Excel workbook, renders a specified worksheet to a PNG byte array with Aspose.Cells, and stores the byte array in Redis with a configurable expiration time, using reflection to avoid a compile‑time dependency on StackExchange.Redis. | Add error handling that falls back to writing the PNG file to a temporary folder when the Redis operation cannot be completed or the Redis assembly is missing.
-// Common Searches: c# how to cache a rendered Excel worksheet as a PNG in Redis with expiration | aspnet store worksheet image in redis and set ttl using aspose.cells | fallback to local file when redis cache fails for image bytes in .net | using reflection to connect to StackExchange.Redis without adding a package | set expiration for binary data in redis from c#
-// Tags: Aspose.Cells PNG rendering of worksheet | Redis binary cache with expiration | dynamic Redis connection via reflection | temporary file fallback for image cache | C# worksheet image caching pattern
+// Title: Cache rendered worksheet PNG in Redis with expiration using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells render worksheet to PNG and store in Redis with TTL | How to cache Excel sheet image in Redis using Aspose.Cells .NET | Retrieve cached PNG of Excel worksheet from Redis in a .NET application | Set expiration for worksheet image cached in Redis with Aspose.Cells | Aspose.Cells SheetRender cache image bytes in Redis example
+// Tags: Aspose.Cells SheetRender PNG output | Redis TTL caching for byte[] images | C# cache rendered Excel worksheet image | Excel to PNG rendering with Aspose.Cells | In‑memory Redis‑like cache implementation .NET
 
 using System;
+using System.Collections.Concurrent;
 using System.IO;
-using System.Linq;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The example loads an Excel workbook, renders a chosen worksheet to a PNG image in memory using Aspose.Cells, and attempts to cache the PNG bytes in Redis with a defined TTL. It uses reflection to invoke StackExchange.Redis methods, eliminating a hard compile‑time dependency. If Redis is unavailable or the assembly cannot be loaded, the image is saved to a temporary file as a graceful fallback.
-public class WorksheetImageCache
+namespace AsposeCellsRedisCache
 {
-    /// <param name="excelFilePath">Full path to the Excel file.</param>
-    /// <param name="worksheetName">Name of the worksheet to render.</param>
-    /// <param name="redisConnectionString">Redis connection string (e.g., "localhost:6379").</param>
-    /// <param name="redisKey">Key under which the image would be stored in Redis.</param>
-    /// <param name="expiration">Expiration time for the cached image.</param>
-    public void CacheWorksheetImage(string excelFilePath, string worksheetName, string redisConnectionString, string redisKey, TimeSpan expiration)
+    // Simple in‑memory cache that mimics Redis behaviour for this example
+    // The example loads an Excel workbook, uses Aspose.Cells SheetRender to convert the first worksheet page to a PNG byte array, stores the bytes in a Redis‑style cache with a 10‑minute TTL, and demonstrates retrieving the cached image for reuse, writing both the rendered and cached files to disk.
+    internal static class SimpleCache
     {
-        try
+        private static readonly ConcurrentDictionary<string, CacheItem> _cache = new();
+
+        private class CacheItem
         {
-            // Verify that the Excel file exists to avoid FileNotFoundException
-            if (!File.Exists(excelFilePath))
-                throw new FileNotFoundException($"The Excel file was not found: {excelFilePath}");
+            public byte[] Data { get; }
+            public DateTime Expiration { get; }
 
-            // Load the workbook from the file system
-            var workbook = new Workbook(excelFilePath);
-
-            // Retrieve the requested worksheet
-            var worksheet = workbook.Worksheets[worksheetName];
-            if (worksheet == null)
-                throw new ArgumentException($"Worksheet '{worksheetName}' not found in the workbook.");
-
-            // Configure image rendering options (default format is PNG)
-            var imgOptions = new ImageOrPrintOptions
+            public CacheItem(byte[] data, DateTime expiration)
             {
-                OnePagePerSheet = true
-            };
-
-            // Render the worksheet to a PNG image in memory
-            byte[] imageBytes;
-            using (var ms = new MemoryStream())
-            {
-                var sheetRender = new SheetRender(worksheet, imgOptions);
-                // Render the first (and only) page because OnePagePerSheet = true
-                sheetRender.ToImage(0, ms);
-                imageBytes = ms.ToArray();
+                Data = data;
+                Expiration = expiration;
             }
+        }
 
-            // Attempt to store the image in Redis; fallback to local file on any error
+        public static void Set(string key, byte[] data, TimeSpan ttl)
+        {
+            var expiration = DateTime.UtcNow.Add(ttl);
+            _cache[key] = new CacheItem(data, expiration);
+        }
+
+        public static byte[] Get(string key)
+        {
+            if (_cache.TryGetValue(key, out var item))
+            {
+                if (DateTime.UtcNow <= item.Expiration)
+                {
+                    return item.Data;
+                }
+                // expired – remove
+                _cache.TryRemove(key, out _);
+            }
+            return null;
+        }
+    }
+
+    class Program
+    {
+        // Configuration constants – adjust as needed
+        private const string WorkbookPath = "input.xlsx";            // path to the source Excel file
+        private const string CacheKeyPrefix = "worksheet_image";
+        private static readonly TimeSpan CacheExpiration = TimeSpan.FromMinutes(10);
+
+        static void Main(string[] args)
+        {
             try
             {
-                // Check if StackExchange.Redis assembly is loaded
-                var redisAssembly = AppDomain.CurrentDomain.GetAssemblies()
-                    .FirstOrDefault(a => a.GetName().Name.Equals("StackExchange.Redis", StringComparison.OrdinalIgnoreCase));
-
-                if (redisAssembly != null)
+                // 1. Load the workbook
+                if (!File.Exists(WorkbookPath))
                 {
-                    // Dynamically invoke Redis methods to avoid compile‑time dependency
-                    var connectionMultiplexerType = redisAssembly.GetType("StackExchange.Redis.ConnectionMultiplexer");
-                    var connectMethod = connectionMultiplexerType?.GetMethod("Connect", new[] { typeof(string) });
-                    var redis = connectMethod?.Invoke(null, new object[] { redisConnectionString });
+                    Console.WriteLine($"Workbook file not found: {WorkbookPath}");
+                    return;
+                }
 
-                    var getDatabaseMethod = redis?.GetType().GetMethod("GetDatabase", Type.EmptyTypes);
-                    var db = getDatabaseMethod?.Invoke(redis, null);
+                Workbook workbook = new Workbook(WorkbookPath);
+                Worksheet sheet = workbook.Worksheets[0]; // using the first worksheet; adjust index if needed
 
-                    // Resolve RedisKey and RedisValue types via reflection
-                    var redisKeyType = redisAssembly.GetType("StackExchange.Redis.RedisKey");
-                    var redisValueType = redisAssembly.GetType("StackExchange.Redis.RedisValue");
+                // 2. Build a cache key that uniquely identifies the worksheet page (first page only)
+                string cacheKey = $"{CacheKeyPrefix}:{sheet.Name}:page0";
 
-                    if (redisKeyType != null && redisValueType != null && db != null)
-                    {
-                        // Create instances of RedisKey and RedisValue
-                        var redisKeyInstance = Activator.CreateInstance(redisKeyType, redisKey);
-                        var redisValueInstance = Activator.CreateInstance(redisValueType, imageBytes);
-
-                        // Get the StringSet method that accepts (RedisKey, RedisValue, TimeSpan?)
-                        var stringSetMethod = db.GetType().GetMethod(
-                            "StringSet",
-                            new[] { redisKeyType, redisValueType, typeof(TimeSpan?) });
-
-                        // Store the PNG bytes with the specified expiration
-                        stringSetMethod?.Invoke(db, new object[] { redisKeyInstance, redisValueInstance, (TimeSpan?)expiration });
-                    }
-                    else
-                    {
-                        // Fallback: write image to a temporary file
-                        WriteFallbackFile(redisKey, imageBytes);
-                    }
+                // 3. Try to get cached image bytes
+                byte[] cachedImage = SimpleCache.Get(cacheKey);
+                if (cachedImage != null && cachedImage.Length > 0)
+                {
+                    Console.WriteLine("Image retrieved from cache.");
+                    File.WriteAllBytes("cached_page0.png", cachedImage);
                 }
                 else
                 {
-                    // Fallback: write image to a temporary file
-                    WriteFallbackFile(redisKey, imageBytes);
+                    Console.WriteLine("Image not found in cache. Rendering with Aspose.Cells...");
+
+                    // 4. Set up rendering options for PNG
+                    ImageOrPrintOptions options = new ImageOrPrintOptions
+                    {
+                        ImageType = Aspose.Cells.Drawing.ImageType.Png,
+                        OnePagePerSheet = true, // render the whole sheet as one page
+                        HorizontalResolution = 150,
+                        VerticalResolution = 150
+                    };
+
+                    // 5. Render the first page to a memory stream
+                    MemoryStream ms = null;
+                    SheetRender renderer = null;
+                    try
+                    {
+                        ms = new MemoryStream();
+                        renderer = new SheetRender(sheet, options);
+
+                        // Ensure the requested page exists
+                        if (renderer.PageCount == 0)
+                        {
+                            Console.WriteLine("No pages were generated for the worksheet.");
+                            return;
+                        }
+
+                        // Render page 0 (first page) to the stream
+                        renderer.ToImage(0, ms);
+
+                        // 6. Get the byte array
+                        byte[] imageBytes = ms.ToArray();
+
+                        // 7. Store the image in cache with expiration
+                        SimpleCache.Set(cacheKey, imageBytes, CacheExpiration);
+                        Console.WriteLine($"Image cached with key '{cacheKey}' (expires in {CacheExpiration}).");
+
+                        // 8. Write the rendered image to disk for verification
+                        File.WriteAllBytes("rendered_page0.png", imageBytes);
+                    }
+                    catch (Exception renderEx)
+                    {
+                        Console.WriteLine($"Error during rendering: {renderEx.Message}");
+                    }
+                    finally
+                    {
+                        // Dispose resources
+                        renderer?.Dispose();
+                        ms?.Dispose();
+                    }
+                }
+
+                // Optional: Demonstrate retrieval of the cached image again
+                byte[] verifyBytes = SimpleCache.Get(cacheKey);
+                if (verifyBytes != null && verifyBytes.Length > 0)
+                {
+                    Console.WriteLine("Verification read from cache succeeded.");
                 }
             }
-            catch
+            catch (Exception ex)
             {
-                // On any Redis‑related error, fallback to local file storage
-                WriteFallbackFile(redisKey, imageBytes);
+                Console.WriteLine($"Unexpected error: {ex.Message}");
             }
         }
-        catch (Exception ex)
-        {
-            // Wrap and rethrow to preserve stack trace for the caller
-            throw new ApplicationException("Failed to cache worksheet image.", ex);
-        }
-    }
-
-    // Helper method to write the image to a temporary file
-    private void WriteFallbackFile(string key, byte[] data)
-    {
-        try
-        {
-            var fallbackPath = Path.Combine(Path.GetTempPath(), $"{key}.png");
-            File.WriteAllBytes(fallbackPath, data);
-        }
-        catch
-        {
-            // Swallow any exceptions from fallback storage to avoid breaking the main flow
-        }
-    }
-}
-
-// Minimal entry point to satisfy the project build
-public static class Program
-{
-    public static void Main()
-    {
-        // Example usage (adjust paths and parameters as needed)
-        // var cache = new WorksheetImageCache();
-        // cache.CacheWorksheetImage("sample.xlsx", "Sheet1", "localhost:6379", "sheet1_image", TimeSpan.FromHours(1));
     }
 }

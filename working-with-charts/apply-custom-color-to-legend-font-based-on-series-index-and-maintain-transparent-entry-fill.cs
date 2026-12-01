@@ -1,87 +1,111 @@
-// Title: How to set individual legend entry font colors by series index while keeping legend background transparent using Aspose.Cells for .NET
-// AI Prompts: Iterate through a chart's LegendEntries collection and assign Font.Color from a predefined Color[] based on the entry index in C# with Aspose.Cells. | Load or create a workbook, ensure a chart exists, and customize legend entry fonts without changing the entry fill transparency using the Aspose.Cells API.
-// Common Searches: Aspose.Cells set legend entry font color per series in C# | keep legend background transparent Aspose.Cells chart | apply different colors to Excel chart legend items using Aspose.Cells .NET | change legend font colors based on series index Aspose.Cells example | C# Aspose.Cells legend entry styling without fill change
-// Tags: legend entry color styling Aspose.Cells | series-index based legend formatting .NET | transparent legend fill Aspose.Cells | chart legend color array C# | Aspose.Cells legend customization
+// Title: Set custom font colors for chart legend entries by series index and keep legend background transparent using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# change legend entry font color based on series index | How to make legend entry background transparent in an Aspose.Cells chart | Apply different colors to each legend item in a column chart with Aspose.Cells .NET | Customize chart legend text color while preserving transparent fill using Aspose.Cells API | Set legend entry Font.Color and BackgroundMode programmatically in Aspose.Cells
+// Tags: legend entry Font.Color property Aspose.Cells | BackgroundMode.Transparent for legend entries | apply series-based colors to chart legend | Aspose.Cells chart legend text styling | column chart legend customization .NET
 
 using System;
 using System.Drawing;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsExample
+namespace LegendCustomColorDemo
 {
-    // The example loads or creates a workbook, obtains the first chart (or adds one if missing), defines a Color array, loops through the chart's legend entries, sets each entry's Font.Color according to its index, leaves the legend entry background transparent, and saves the workbook.
+    // The example creates a workbook with three data series, adds a column chart, and iterates over each series to assign a distinct font color to its legend entry from a predefined palette while setting the legend entry's background mode to transparent, then saves the workbook as an XLSX file.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                const string inputPath = "input.xlsx";
-                const string outputPath = "output.xlsx";
-
-                // Load existing workbook or create a new one if the file is missing.
-                Workbook workbook;
-                if (File.Exists(inputPath))
-                {
-                    workbook = new Workbook(inputPath);
-                }
-                else
-                {
-                    workbook = new Workbook(); // default workbook with one worksheet
-                }
-
-                // Get the first worksheet.
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // Obtain an existing chart or create a new placeholder chart.
-                Chart chart;
-                if (sheet.Charts.Count > 0)
-                {
-                    chart = sheet.Charts[0];
-                }
-                else
-                {
-                    int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-                    chart = sheet.Charts[chartIndex];
+                // ------------------------------------------------------------
+                // Populate sample data for three series
+                // ------------------------------------------------------------
+                // Categories
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["A2"].PutValue("Q1");
+                sheet.Cells["A3"].PutValue("Q2");
+                sheet.Cells["A4"].PutValue("Q3");
 
-                    // Add a dummy series so legend entries exist.
-                    int seriesIndex = chart.NSeries.Add("A1:A5", true);
-                    var series = chart.NSeries[seriesIndex];
-                    series.Name = "Series 1";
-                }
+                // Series 1
+                sheet.Cells["B1"].PutValue("Series 1");
+                sheet.Cells["B2"].PutValue(30);
+                sheet.Cells["B3"].PutValue(50);
+                sheet.Cells["B4"].PutValue(70);
 
-                // Define colors for legend fonts.
-                Color[] legendColors = new Color[]
+                // Series 2
+                sheet.Cells["C1"].PutValue("Series 2");
+                sheet.Cells["C2"].PutValue(40);
+                sheet.Cells["C3"].PutValue(60);
+                sheet.Cells["C4"].PutValue(80);
+
+                // Series 3
+                sheet.Cells["D1"].PutValue("Series 3");
+                sheet.Cells["D2"].PutValue(20);
+                sheet.Cells["D3"].PutValue(45);
+                sheet.Cells["D4"].PutValue(65);
+
+                // ------------------------------------------------------------
+                // Add a column chart
+                // ------------------------------------------------------------
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 25, 15);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Add each series to the chart
+                // Note: The first series (index 0) will be B2:B4, second C2:C4, third D2:D4
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries[0].Name = "Series 1";
+
+                chart.NSeries.Add("C2:C4", true);
+                chart.NSeries[1].Name = "Series 2";
+
+                chart.NSeries.Add("D2:D4", true);
+                chart.NSeries[2].Name = "Series 3";
+
+                // Set category (X‑axis) data
+                chart.NSeries.CategoryData = "A2:A4";
+
+                // ------------------------------------------------------------
+                // Apply custom font colors to legend entries based on series index
+                // Keep the legend entry fill transparent
+                // ------------------------------------------------------------
+                Color[] palette = new Color[]
                 {
-                    Color.Red,
-                    Color.Green,
-                    Color.Blue,
-                    Color.Orange,
-                    Color.Purple
+                    Color.DarkBlue,
+                    Color.DarkGreen,
+                    Color.DarkRed,
+                    Color.Purple,
+                    Color.Orange
                 };
 
-                // Apply font colors to each legend entry if legend exists.
-                if (chart.Legend != null && chart.Legend.LegendEntries.Count > 0)
+                for (int i = 0; i < chart.NSeries.Count; i++)
                 {
-                    int entryCount = chart.Legend.LegendEntries.Count;
-                    for (int i = 0; i < entryCount; i++)
-                    {
-                        LegendEntry entry = chart.Legend.LegendEntries[i];
-                        Color fontColor = legendColors[i % legendColors.Length];
-                        entry.Font.Color = fontColor;
-                        // Background of legend entries is transparent by default.
-                    }
+                    LegendEntry entry = chart.NSeries[i].LegendEntry;
+
+                    // Set the font color – pick from the palette (wrap around if more series than colors)
+                    entry.Font.Color = palette[i % palette.Length];
+
+                    // Ensure the legend entry background is transparent
+                    entry.BackgroundMode = BackgroundMode.Transparent;
+
+                    // Optional: keep text fill enabled (default). If you ever set IsTextNoFill, set it to false.
+                    entry.IsTextNoFill = false;
                 }
 
-                // Save the workbook.
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                // ------------------------------------------------------------
+                // Save the workbook
+                // ------------------------------------------------------------
+                string outFile = "LegendCustomColorDemo.xlsx";
+                workbook.Save(outFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outFile}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

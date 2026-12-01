@@ -1,63 +1,80 @@
-// Title: How to count cells that belong to array formulas in an Excel worksheet using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# count cells in array formulas in an existing workbook | C# iterate worksheet used range to find array formula cells with Aspose.Cells | Get total number of array formula cells from an XLSX file using Aspose.Cells .NET | Detect and tally array formula cells in a spreadsheet with Aspose.Cells API | Count array formula cells in the first worksheet of an Excel file using C#
-// Tags: count array formula cells Aspose.Cells .NET | IsArrayFormula property usage | iterate used range cells Aspose.Cells | detect array formulas in Excel workbook | worksheet cell enumeration Aspose.Cells
+// Title: Counting array‑formula cells in a selected worksheet using Aspose.Cells for .NET
+// Common Searches: aspocells c# count array formulas in a worksheet | how to get number of array formula cells with Aspose.Cells .NET | enumerate array formula cells in a specific sheet using Aspose.Cells | C# example to report total array formulas in an Excel file with Aspose.Cells | retrieve array formula count from worksheet index using Aspose.Cells
+// Tags: array formula counting Aspose.Cells | Cell.IsArrayFormula property | iterate used range cells C# | select worksheet by index Aspose.Cells | total array formulas report .NET
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, accesses the first worksheet, iterates over its used range, checks each cell's IsArrayFormula flag, increments a counter for cells that are part of an array formula, and prints the total number of such cells.
-class Program
+namespace ArrayFormulaCounter
 {
-    static void Main()
+    // The sample loads an Excel workbook with Aspose.Cells, optionally selects a worksheet by its zero‑based index, iterates over the used cell range via MaxDataRow/MaxDataColumn, checks each cell's IsArrayFormula flag, increments a counter for matching cells, and outputs the total number of array‑formula cells in the chosen worksheet while handling invalid arguments and runtime errors.
+    class Program
     {
-        try
+        /// <param name="args">
+        /// Optional command‑line arguments.
+        /// args[0] – path to the input Excel file (required).
+        /// args[1] – (optional) zero‑based index of the worksheet to inspect. Default is 0.
+        /// </param>
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-
-            // Verify that the input file exists before attempting to load it
-            if (!File.Exists(inputPath))
+            // Validate input arguments
+            if (args.Length == 0)
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                Console.WriteLine("Usage: ArrayFormulaCounter <input-file.xlsx> [worksheet-index]");
                 return;
             }
 
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
+            string inputPath = args[0];
+            int sheetIndex = 0;
 
-            // Access the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Counter for array formulas (counts each cell that belongs to an array formula)
-            int arrayFormulaCellCount = 0;
-
-            // Get the used range of the worksheet
-            Cells cells = worksheet.Cells;
-            int maxRow = cells.MaxDataRow;
-            int maxColumn = cells.MaxDataColumn;
-
-            // Iterate through all cells in the used range
-            for (int row = 0; row <= maxRow; row++)
+            if (args.Length > 1 && !int.TryParse(args[1], out sheetIndex))
             {
-                for (int col = 0; col <= maxColumn; col++)
-                {
-                    Cell cell = cells[row, col];
-
-                    // If the cell is part of an array formula, increment the counter
-                    if (cell.IsArrayFormula)
-                    {
-                        arrayFormulaCellCount++;
-                    }
-                }
+                Console.WriteLine("Invalid worksheet index supplied. Using the first worksheet (index 0).");
+                sheetIndex = 0;
             }
 
-            // Report the total number of cells that belong to array formulas
-            Console.WriteLine($"Total cells in array formulas: {arrayFormulaCellCount}");
-        }
-        catch (Exception ex)
-        {
-            // Handle unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Ensure the requested worksheet exists
+                if (sheetIndex < 0 || sheetIndex >= workbook.Worksheets.Count)
+                {
+                    Console.WriteLine($"Worksheet index {sheetIndex} is out of range. The workbook contains {workbook.Worksheets.Count} worksheet(s).");
+                    return;
+                }
+
+                Worksheet worksheet = workbook.Worksheets[sheetIndex];
+                Cells cells = worksheet.Cells;
+
+                // Iterate through all used cells and count array formulas
+                int arrayFormulaCount = 0;
+
+                // Using the MaxDataRow/MaxDataColumn properties limits the loop to the used range,
+                // which is far more efficient than scanning the entire sheet.
+                int maxRow = cells.MaxDataRow;
+                int maxCol = cells.MaxDataColumn;
+
+                for (int row = 0; row <= maxRow; row++)
+                {
+                    for (int col = 0; col <= maxCol; col++)
+                    {
+                        Cell cell = cells[row, col];
+                        // The Cell.IsArrayFormula property returns true if the cell belongs to an array formula.
+                        if (cell.IsArrayFormula)
+                        {
+                            arrayFormulaCount++;
+                        }
+                    }
+                }
+
+                Console.WriteLine($"Worksheet \"{worksheet.Name}\" contains {arrayFormulaCount} array formula cell(s).");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error processing file \"{inputPath}\": {ex.Message}");
+            }
         }
     }
 }

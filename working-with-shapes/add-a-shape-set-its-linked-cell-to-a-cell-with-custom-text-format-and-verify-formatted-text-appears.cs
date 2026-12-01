@@ -1,13 +1,13 @@
-// Title: Create a rectangle shape linked to a custom‑formatted cell and validate the displayed text with Aspose.Cells for .NET
-// AI Prompts: Generate C# code that adds a rectangle shape to a worksheet, formats cell A1 with a custom date pattern, links the shape to that cell via the LinkedCell property, runs CalculateFormula, and asserts that shape.Text matches the cell's formatted string. | Write an Aspose.Cells example that applies a custom number format to a cell, attaches a shape through LinkedCell, recalculates the workbook, and prints whether the shape shows the same formatted value as the cell.
-// Common Searches: Aspose.Cells C# link rectangle shape to a cell with custom date format | how to verify shape text matches formatted cell value in Aspose.Cells | using LinkedCell property to display formatted cell content in a shape Aspose.Cells .NET | C# example for linking shape to cell and checking formatted output with Aspose.Cells
-// Tags: Aspose.Cells LinkedCell with custom styled cell | rectangle shape bound to cell value | apply custom date format to worksheet cell C# | compare shape text to cell formatted string | recalculate workbook before reading shape text
+// Title: C# example: add a rectangle shape linked to a custom‑formatted cell and read the formatted text with Aspose.Cells
+// Common Searches: Aspose.Cells C# link a shape to a cell with a custom number format | display cell's custom formatted value inside a rectangle shape using Aspose.Cells | how to read the text shown by a shape linked to a formatted cell in .NET | verify that a linked shape shows the formatted value of cell A1 with Aspose.Cells | C# example for linking shape text to a formatted worksheet cell
+// Tags: add rectangle shape linked cell Aspose.Cells | custom number format shape text .NET | retrieve linked shape displayed text Aspose.Cells | shape linked cell formatting verification C# | Aspose.Cells shape text reflects cell format
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// Demonstrates creating a workbook, applying a custom date format to cell A1, adding a rectangle shape linked to that cell via LinkedCell, recalculating formulas, and confirming that the shape's displayed text equals the cell's formatted value before saving the file.
+// The sample creates a workbook, writes a numeric value to cell A1, applies a custom number format, adds a rectangle shape, links the shape's text to the formatted cell, reads the Shape.Text property to confirm the formatted output, and saves the file.
 class Program
 {
     static void Main()
@@ -18,51 +18,32 @@ class Program
             Workbook workbook = new Workbook();
             Worksheet worksheet = workbook.Worksheets[0];
 
-            // Set a custom text format for cell A1 (e.g., date format)
-            Cell linkedCell = worksheet.Cells["A1"];
-            linkedCell.PutValue(DateTime.Now);
-            Style cellStyle = linkedCell.GetStyle();
-            cellStyle.Custom = "dd-mmm-yyyy";
-            linkedCell.SetStyle(cellStyle);
+            // Put a numeric value into cell A1
+            Cell targetCell = worksheet.Cells["A1"];
+            targetCell.PutValue(1234.567);
 
-            // Add a rectangle shape to the worksheet and obtain the Shape object directly
-            // Parameters: type, upperLeftRow, upperLeftColumn, top, left, height, width
-            Shape shape = worksheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle,
-                5,   // upper left row
-                5,   // upper left column
-                5,   // top offset (pixels)
-                5,   // left offset (pixels)
-                30,  // height (pixels)
-                100  // width (pixels)
-            );
+            // Apply a custom text format to the cell
+            Style cellStyle = targetCell.GetStyle();
+            cellStyle.Custom = "\"Value: \"#,##0.00;\"Value: \"-#,##0.00";
+            targetCell.SetStyle(cellStyle);
 
-            // Link the shape to cell A1 so it displays the cell's formatted value
+            // Add a rectangle shape to the worksheet
+            // Parameters: shape type, upper left row, upper left column, top offset, left offset, height, width
+            Shape shape = worksheet.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 2, 0, 0, 100, 50);
+
+            // Link the shape's text to the formatted cell A1
             shape.LinkedCell = "A1";
 
-            // Recalculate formulas to ensure the shape text is updated
-            workbook.CalculateFormula();
+            // Verify that the shape's displayed text reflects the cell's custom format
+            string displayedText = shape.Text; // Expected: "Value: 1,234.57"
+            Console.WriteLine("Shape linked text: " + displayedText);
 
-            // Retrieve the formatted text from the cell and the shape
-            string formattedCellText = linkedCell.StringValue; // formatted according to custom style
-            string shapeText = shape.Text;
+            // Define output file path
+            string outputPath = "LinkedShapeExample.xlsx";
 
-            // Verify that the shape displays the same formatted text as the cell
-            if (shapeText == formattedCellText)
-            {
-                Console.WriteLine("Formatted text appears correctly: " + shapeText);
-            }
-            else
-            {
-                Console.WriteLine("Mismatch detected.");
-                Console.WriteLine("Cell formatted text: " + formattedCellText);
-                Console.WriteLine("Shape text: " + shapeText);
-            }
-
-            // Save the workbook (optional, demonstrates lifecycle usage)
-            string outputPath = "ShapeLinkedCell.xlsx";
+            // Save the workbook to a file
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {

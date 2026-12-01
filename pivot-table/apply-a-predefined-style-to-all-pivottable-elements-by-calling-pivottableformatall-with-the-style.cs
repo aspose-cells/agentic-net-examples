@@ -1,62 +1,66 @@
-// Title: How to apply a custom blue‑bold style to every PivotTable in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# apply same style to all pivot tables in a workbook | Set font color and background for every PivotTable element with PivotTable.FormatAll | C# code to format all pivot tables using a custom style in Aspose.Cells | Iterate worksheets and apply style to pivot tables Aspose.Cells .NET | Apply custom style to PivotTable elements programmatically with Aspose.Cells
-// Tags: PivotTable.FormatAll custom style Aspose.Cells | apply consistent formatting to all pivot tables .NET | create workbook style with blue bold font Aspose.Cells | iterate worksheets and pivot table collections C# | programmatic pivot table element formatting Excel
+// Title: How to apply a custom workbook style to all cells of a PivotTable using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells PivotTable.FormatAll method to set a uniform style | apply bold Arial font and light gray background to entire pivot table with Aspose.Cells | Aspose.Cells example for formatting every pivot table cell in a generated Excel file | using PivotTable.FormatAll to style pivot tables in .NET workbook | Aspose.Cells C# code to create and assign a style to a pivot table range
+// Tags: Aspose.Cells PivotTable.FormatAll styling | C# apply workbook style to pivot table | custom pivot table cell formatting Aspose.Cells | Excel pivot table style application .NET | create workbook style Aspose.Cells C#
 
 using System;
-using System.IO;
-using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
+using System.Drawing;
 
-namespace AsposeCellsExample
+namespace AsposeCellsPivotFormatAllDemo
 {
-    // The example loads an existing Excel file, creates a style with a blue bold font and light‑yellow background, loops through each worksheet and its PivotTable collection, applies the style to all PivotTable elements via PivotTable.FormatAll, and saves the updated workbook.
+    // The example creates a workbook, adds sample data, builds a PivotTable, defines a custom style with Arial bold font and a light gray background, applies the style to all PivotTable cells using PivotTable.FormatAll, and saves the file as an XLSX document.
     class Program
     {
-        static void Main(string[] args)
+        static void Main()
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
-            }
-
             try
             {
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
 
-                // Create a custom style
+                // Populate sample data for the pivot table
+                cells["A1"].Value = "Fruit";
+                cells["B1"].Value = "Quantity";
+
+                cells["A2"].Value = "Apple";
+                cells["B2"].Value = 10;
+
+                cells["A3"].Value = "Orange";
+                cells["B3"].Value = 5;
+
+                cells["A4"].Value = "Banana";
+                cells["B4"].Value = 7;
+
+                // Add a pivot table to the worksheet
+                PivotTableCollection pivotTables = worksheet.PivotTables;
+                int pivotIndex = pivotTables.Add("=Sheet1!A1:B4", "E3", "PivotTable1");
+                PivotTable pivotTable = pivotTables[pivotIndex];
+
+                // Configure the pivot table fields
+                pivotTable.AddFieldToArea(PivotFieldType.Row, "Fruit");
+                pivotTable.AddFieldToArea(PivotFieldType.Data, "Quantity");
+
+                // Create a style that will be applied to the entire pivot table
                 Style style = workbook.CreateStyle();
-                style.Font.Color = Color.Blue;
+                style.Font.Name = "Arial";
+                style.Font.Size = 10;
                 style.Font.IsBold = true;
+                style.ForegroundColor = Color.LightGray;
                 style.Pattern = BackgroundType.Solid;
-                style.ForegroundColor = Color.LightYellow;
 
-                // Apply the style to every PivotTable in the workbook
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    // Access the collection of pivot tables on the worksheet
-                    PivotTableCollection pivotTables = sheet.PivotTables;
+                // Apply the style to all cells of the pivot table
+                pivotTable.FormatAll(style);
 
-                    foreach (PivotTable pivotTable in pivotTables)
-                    {
-                        // Apply the style to all elements of the pivot table
-                        pivotTable.FormatAll(style);
-                    }
-                }
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+                // Save the workbook
+                string outputPath = "PivotTableFormatAllDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                // Catch any unexpected errors and display a friendly message
                 Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }

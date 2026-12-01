@@ -1,81 +1,110 @@
-// Title: Generate a Gantt chart in C# with Aspose.Cells by binding task names, start dates and durations to a stacked‑bar chart series
-// Common Searches: C# Aspose.Cells create Gantt chart from worksheet data | how to bind start date and duration columns to stacked bar series in Aspose.Cells | make invisible start series for offsetting bars in Aspose.Cells chart | set category axis labels from a range when building Gantt chart with Aspose.Cells | save Gantt chart as XLSX using Aspose.Cells .NET
-// Tags: Aspose.Cells stacked bar Gantt chart C# | bind worksheet range to chart series Aspose.Cells | transparent start series Aspose.Cells | category axis labels from cell range Aspose.Cells | export Gantt chart to XLSX Aspose.Cells
+// Title: Create a Gantt chart in C# with Aspose.Cells by reading task start dates and durations from worksheet cells
+// Common Searches: C# Aspose.Cells generate Gantt chart from start date and duration columns | how to hide the start‑date series in a stacked bar Gantt chart using Aspose.Cells | populate chart series with date values in Aspose.Cells C# example | Aspose.Cells create project schedule Gantt chart with stacked bar chart | set date number format for cells when building a Gantt chart with Aspose.Cells | add title and remove legend from a Gantt chart using Aspose.Cells C#
+// Tags: Aspose.Cells create stacked bar Gantt chart | Aspose.Cells populate series from worksheet range | Aspose.Cells hide series fill and border | Aspose.Cells apply date number format to cells | Aspose.Cells add chart title hide legend | Aspose.Cells save workbook as XLSX
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
-using System.Drawing;
+using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, writes task names, start dates and duration values, defines cell ranges, adds a stacked‑bar chart, adds an invisible start‑date series to offset the visible duration series, assigns the task names as Y‑axis category labels, and saves the file as GanttChart.xlsx.
-class Program
+namespace GanttChartDemo
 {
-    static void Main()
+    // The example creates a new workbook, writes task names, start dates (formatted as dates) and durations into columns A‑C, adds a stacked bar chart, defines two series (start dates hidden, durations visible), sets the category axis to the task names, removes fill and border from the start‑date series, adds a chart title, hides the legend, and saves the result as GanttChartDemo.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Tasks";
+            try
+            {
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Header
-            sheet.Cells["A1"].PutValue("Task");
-            sheet.Cells["B1"].PutValue("Start");
-            sheet.Cells["C1"].PutValue("Duration");
+                // -----------------------------------------------------------------
+                // 2. Populate sample task data.
+                //    Column A : Task Name
+                //    Column B : Start Date
+                //    Column C : Duration (in days)
+                // -----------------------------------------------------------------
+                sheet.Cells["A1"].PutValue("Task");
+                sheet.Cells["B1"].PutValue("Start");
+                sheet.Cells["C1"].PutValue("Duration");
 
-            // Sample data
-            sheet.Cells["A2"].PutValue("Task 1");
-            sheet.Cells["B2"].PutValue(new DateTime(2023, 1, 1));
-            sheet.Cells["C2"].PutValue(5);
+                var tasks = new[]
+                {
+                    new { Name = "Define Scope",   Start = new DateTime(2024, 1, 2), Duration = 5 },
+                    new { Name = "Design",         Start = new DateTime(2024, 1, 8), Duration = 8 },
+                    new { Name = "Implementation", Start = new DateTime(2024, 1, 17), Duration = 12 },
+                    new { Name = "Testing",        Start = new DateTime(2024, 2, 2), Duration = 6 },
+                    new { Name = "Deployment",     Start = new DateTime(2024, 2, 10), Duration = 3 }
+                };
 
-            sheet.Cells["A3"].PutValue("Task 2");
-            sheet.Cells["B3"].PutValue(new DateTime(2023, 1, 3));
-            sheet.Cells["C3"].PutValue(8);
+                for (int i = 0; i < tasks.Length; i++)
+                {
+                    int row = i + 2; // data starts at row 2
+                    sheet.Cells[$"A{row}"].PutValue(tasks[i].Name);
+                    sheet.Cells[$"B{row}"].PutValue(tasks[i].Start);
+                    sheet.Cells[$"C{row}"].PutValue(tasks[i].Duration);
 
-            sheet.Cells["A4"].PutValue("Task 3");
-            sheet.Cells["B4"].PutValue(new DateTime(2023, 1, 5));
-            sheet.Cells["C4"].PutValue(3);
+                    // Apply date number format to the start column
+                    Style dateStyle = workbook.CreateStyle();
+                    dateStyle.Number = 14; // m/d/yy
+                    sheet.Cells[$"B{row}"].SetStyle(dateStyle);
+                }
 
-            // Determine the last row with data
-            int lastRow = sheet.Cells.MaxDataRow;
-            if (lastRow < 1) return; // No data to plot
+                // -----------------------------------------------------------------
+                // 3. Add a stacked bar chart (the typical Gantt representation).
+                // -----------------------------------------------------------------
+                int chartIndex = sheet.Charts.Add(ChartType.BarStacked, 7, 0, 25, 10);
+                Chart chart = sheet.Charts[chartIndex];
 
-            // Define ranges for categories, start dates, and durations
-            string categoryRange = $"A2:A{lastRow}";
-            string startRange = $"B2:B{lastRow}";
-            string durationRange = $"C2:C{lastRow}";
+                // -----------------------------------------------------------------
+                // 4. Add two series:
+                //    - Series 0 : Start dates (will be hidden)
+                //    - Series 1 : Durations (visible bars)
+                // -----------------------------------------------------------------
+                chart.NSeries.Add("B2:B6", false); // Start dates
+                chart.NSeries.Add("C2:C6", false); // Durations
+                chart.NSeries.CategoryData = "A2:A6";
 
-            // Add a stacked bar chart (used for Gantt charts)
-            int chartIndex = sheet.Charts.Add(ChartType.BarStacked, 5, 0, 25, 10);
-            Chart ganttChart = sheet.Charts[chartIndex];
-            ganttChart.Title.Text = "Gantt Chart";
+                // -----------------------------------------------------------------
+                // 5. Hide the start‑date series so that only the duration bars appear.
+                // -----------------------------------------------------------------
+                Series startSeries = chart.NSeries[0];
+                startSeries.Area.FillFormat.Pattern = FillPattern.None; // No fill
+                startSeries.Border.IsVisible = false;                    // No border
 
-            // Series 1: Start dates (invisible, used to offset the duration bars)
-            int startSeriesIdx = ganttChart.NSeries.Add(startRange, true);
-            Series startSeries = ganttChart.NSeries[startSeriesIdx];
-            startSeries.Name = "Start";
-            startSeries.Area.ForegroundColor = Color.Transparent;
-            startSeries.Border.IsVisible = false;
+                // -----------------------------------------------------------------
+                // 6. Optional formatting (date axis). This step is skipped if the API is unavailable.
+                // -----------------------------------------------------------------
+                // Note: Axis.NumberFormat may not be supported in some versions; therefore it is omitted.
 
-            // Series 2: Durations (visible bars)
-            int durationSeriesIdx = ganttChart.NSeries.Add(durationRange, true);
-            Series durationSeries = ganttChart.NSeries[durationSeriesIdx];
-            durationSeries.Name = "Duration";
-            durationSeries.Area.ForegroundColor = Color.Blue;
+                // -----------------------------------------------------------------
+                // 7. Add a title and hide the legend.
+                // -----------------------------------------------------------------
+                chart.Title.Text = "Project Schedule (Gantt Chart)";
+                chart.ShowLegend = false;
 
-            // Assign task names as category (Y‑axis) labels
-            ganttChart.NSeries.CategoryData = categoryRange;
-
-            // Optional: reverse the category axis (not supported in this version)
-            // ganttChart.CategoryAxis.IsReverse = true;
-
-            // Save the workbook
-            workbook.Save("GanttChart.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // -----------------------------------------------------------------
+                // 8. Save the workbook.
+                // -----------------------------------------------------------------
+                string outFile = "GanttChartDemo.xlsx";
+                try
+                {
+                    workbook.Save(outFile, SaveFormat.Xlsx);
+                    Console.WriteLine($"Gantt chart saved to '{outFile}'.");
+                }
+                catch (Exception saveEx)
+                {
+                    Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

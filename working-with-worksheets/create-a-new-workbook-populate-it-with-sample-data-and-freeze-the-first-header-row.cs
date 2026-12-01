@@ -1,23 +1,20 @@
-// Title: Create a new Excel workbook, insert sample data rows, and freeze the header row using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code with Aspose.Cells that creates a workbook, adds a header row and several data rows, then freezes the first row. | Demonstrate the use of the FreezePanes method to lock the top header row after populating a worksheet with sample values.
-// Common Searches: asp.net freeze first row in Excel with Aspose.Cells C# example | how to programmatically add header and data rows then freeze pane using Aspose.Cells | C# code to create an .xlsx file with sample data and freeze the header row
-// Tags: Aspose.Cells create workbook with sample data | Aspose.Cells FreezePanes header row | C# populate worksheet cells programmatically | save Excel file as .xlsx using Aspose.Cells | initialize worksheet and lock top row
+// Title: Create a new Excel workbook, add sample data, and freeze the header row with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# freeze top row while scrolling | Create Excel file with sample data using Aspose.Cells .NET | How to use FreezePanes method in Aspose.Cells to lock header row | Saving workbook as .xlsx after adding data with Aspose.Cells | Initialize new workbook and write data to cells in C# Aspose.Cells
+// Tags: freeze panes API Aspose.Cells | sample data insertion Aspose.Cells | xlsx workbook saving Aspose.Cells | new workbook creation Aspose.Cells | header row freezing Aspose.Cells
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// C# program that creates a new workbook, writes a header and three data rows, freezes the first row using FreezePanes, and saves the file as SampleData.xlsx with Aspose.Cells for .NET.
+// The example creates a new Workbook, accesses the first Worksheet, writes a header row and three rows of sample data, freezes the top header row using the FreezePanes method, ensures the output directory exists, saves the file as SampleData.xlsx, and prints a success message while handling any exceptions.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-
-            // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
             // Populate header row
@@ -25,7 +22,7 @@ class Program
             sheet.Cells["B1"].PutValue("Name");
             sheet.Cells["C1"].PutValue("Score");
 
-            // Populate sample data rows
+            // Populate sample data
             sheet.Cells["A2"].PutValue(1);
             sheet.Cells["B2"].PutValue("Alice");
             sheet.Cells["C2"].PutValue(85);
@@ -38,27 +35,27 @@ class Program
             sheet.Cells["B4"].PutValue("Charlie");
             sheet.Cells["C4"].PutValue(78);
 
-            // Freeze the first header row (freeze rows above row 2)
-            // Parameters: row, column, totalRowsToFreeze, totalColumnsToFreeze
-            sheet.FreezePanes(1, 0, 1, 0);
+            // Freeze the first header row (freeze rows above row index 1)
+            // Use the overload with four parameters (row, column, totalRows, totalColumns)
+            sheet.FreezePanes(1, 0, 0, 0);
 
-            // Define output path
+            // Define output file path
             string outputPath = "SampleData.xlsx";
 
-            // Ensure the directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
+            // Ensure the output directory exists (if a directory part is present)
+            string directory = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
             {
-                Directory.CreateDirectory(outputDir);
+                Directory.CreateDirectory(directory);
             }
 
             // Save the workbook to a file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

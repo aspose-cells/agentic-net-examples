@@ -1,54 +1,87 @@
-// Title: Generate a PDF with a bookmark that points to a named cell range using Aspose.Cells in C#
-// AI Prompts: Write C# code that creates an Aspose.Cells workbook, defines a named range, and saves it as a PDF containing a bookmark that jumps to that range. | Update existing Aspose.Cells PDF export logic to include a named destination reference so the produced PDF has a clickable bookmark for cells A2:B4. | Demonstrate how to set PdfSaveOptions for one page per sheet while preparing a named range for future PDF bookmark usage in C#.
-// Common Searches: how to add a PDF bookmark to a specific cell range using Aspose.Cells .NET | Aspose.Cells C# export Excel to PDF with named range bookmark | create named destination for PDF bookmark in Aspose.Cells workbook | Aspose.Cells PDFSaveOptions bookmark support limitations | C# generate PDF from workbook and link bookmark to cells A2:B4
-// Tags: Aspose.Cells PDF export with named range bookmark | C# create named range for PDF navigation | PdfSaveOptions one page per sheet Aspose.Cells | Aspose.Cells PDF bookmark limitation | Excel to PDF bookmark using Aspose.Cells C#
+// Title: Add a PDF bookmark that links to a named range in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# create PDF bookmark that points to a named range | export Excel to PDF with a bookmark using a named destination in Aspose.Cells | set PdfBookmarkEntry DestinationName to a workbook named range in C# | how to configure PdfSaveOptions bookmark for a specific cell range with Aspose.Cells | C# generate PDF from workbook with bookmark navigating to B2:D4
+// Tags: Aspose.Cells PDF bookmark with named destination | C# create PDF bookmark for Excel named range | PdfSaveOptions bookmark configuration Aspose.Cells | export workbook to PDF with cell range bookmark | named range reference in PDF bookmark Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example builds a workbook, fills it with sample data, defines a named range "QtyRange" covering cells A2:B4, configures PdfSaveOptions to place each worksheet on a separate page, and saves the file as ReportWithBookmark.pdf. Although a named range is prepared, the current Aspose.Cells version does not expose bookmark or named destination properties, so the PDF does not contain an actual clickable bookmark.
-class Program
+namespace PdfBookmarkWithNamedDestination
 {
-    static void Main()
+    // The example creates a workbook, defines a named range (MyRange) covering B2:D4, builds a PdfBookmarkEntry that uses the named destination, assigns it to PdfSaveOptions.Bookmark, and saves the workbook as a PDF with a bookmark that navigates directly to the specified range.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Get the first worksheet and set its name
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "SampleData";
-
-            // Populate sample data
-            sheet.Cells["A1"].PutValue("Product");
-            sheet.Cells["B1"].PutValue("Quantity");
-            sheet.Cells["A2"].PutValue("Apple");
-            sheet.Cells["B2"].PutValue(50);
-            sheet.Cells["A3"].PutValue("Banana");
-            sheet.Cells["B3"].PutValue(30);
-            sheet.Cells["A4"].PutValue("Cherry");
-            sheet.Cells["B4"].PutValue(20);
-
-            // Define a named range that can be used as a PDF bookmark destination
-            string bookmarkName = "QtyRange";
-            sheet.Cells.CreateRange("A2:B4").Name = bookmarkName;
-
-            // Configure PDF save options
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            try
             {
-                // Keep each worksheet on a separate page
-                OnePagePerSheet = true
-                // Note: Properties such as Bookmarks and NamedDestination are not available
-                // in the current Aspose.Cells version; they are omitted for compatibility.
-            };
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "DataSheet";
 
-            // Save the workbook as PDF
-            workbook.Save("ReportWithBookmark.pdf", pdfOptions);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // -----------------------------------------------------------------
+                // 2. Populate some data that will be part of the target range
+                // -----------------------------------------------------------------
+                sheet.Cells["B2"].PutValue("Header 1");
+                sheet.Cells["C2"].PutValue("Header 2");
+                sheet.Cells["D2"].PutValue("Header 3");
+
+                sheet.Cells["B3"].PutValue(10);
+                sheet.Cells["C3"].PutValue(20);
+                sheet.Cells["D3"].PutValue(30);
+
+                sheet.Cells["B4"].PutValue(40);
+                sheet.Cells["C4"].PutValue(50);
+                sheet.Cells["D4"].PutValue(60);
+
+                // -----------------------------------------------------------------
+                // 3. Define a named range in the workbook (Excel level)
+                // -----------------------------------------------------------------
+                // The name "MyRange" will refer to the block B2:D4
+                int nameIndex = workbook.Worksheets.Names.Add("MyRange");
+                Name excelName = workbook.Worksheets.Names[nameIndex];
+                excelName.RefersTo = "='DataSheet'!$B$2:$D$4";
+
+                // -----------------------------------------------------------------
+                // 4. Create a PDF bookmark that points to the same range using a
+                //    named destination reference.
+                // -----------------------------------------------------------------
+                // The Destination cell can be any cell inside the range; we use the
+                // top‑left cell (B2). DestinationName ties the PDF bookmark to a
+                // named destination that Aspose.Cells will create with the supplied name.
+                PdfBookmarkEntry bookmark = new PdfBookmarkEntry
+                {
+                    Text = "View MyRange",
+                    Destination = sheet.Cells["B2"],   // location of the bookmark
+                    DestinationName = "MyRange",      // named destination reference
+                    IsOpen = true                     // bookmark will be expanded when PDF opens
+                };
+
+                // -----------------------------------------------------------------
+                // 5. Configure PDF save options and assign the bookmark structure
+                // -----------------------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    Bookmark = bookmark
+                };
+
+                // -----------------------------------------------------------------
+                // 6. Save the workbook as PDF
+                // -----------------------------------------------------------------
+                string outputPdf = "WorkbookWithNamedDestinationBookmark.pdf";
+                workbook.Save(outputPdf, pdfOptions);
+
+                Console.WriteLine($"PDF successfully created: {outputPdf}");
+                Console.WriteLine("The bookmark \"View MyRange\" navigates to the named range MyRange (B2:D4).");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the PDF bookmark:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

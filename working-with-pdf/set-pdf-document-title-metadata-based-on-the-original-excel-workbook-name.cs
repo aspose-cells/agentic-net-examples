@@ -1,51 +1,49 @@
-// Title: Set the PDF Title metadata to the Excel workbook name when converting to PDF with Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that loads an .xlsx file using Aspose.Cells, extracts the file name without extension, assigns it to the workbook's BuiltInDocumentProperties.Title, and saves the workbook as a PDF. | Show how to configure Aspose.Cells PdfSaveOptions to retain built‑in document properties while exporting an Excel workbook to PDF in a .NET project. | Provide a robust C# example that verifies the source Excel file exists, sets the PDF title metadata, and implements exception handling for the conversion process.
-// Common Searches: aspocells c# set pdf title from excel filename during conversion | how to preserve document properties when exporting Excel to PDF with Aspose.Cells | C# example for assigning BuiltInDocumentProperties.Title before saving as PDF | error handling for missing input.xlsx in Aspose.Cells PDF export
-// Tags: aspocells pdf title builtindocumentproperties | excel to pdf conversion metadata c# | pdfsaveoptions preserve document properties aspocells | set pdf document title from workbook name aspocells
+// Title: How to set PDF document title from the original Excel workbook name when converting with Aspose.Cells for .NET (unsupported)
+// Common Searches: Aspose.Cells C# set PDF document title to Excel file name during conversion | Can I preserve Excel workbook name as PDF title using Aspose.Cells .NET | Aspose.Cells PDFSaveOptions title metadata not applied in C# | Set PDF metadata title property when saving workbook as PDF with Aspose.Cells | Why does Aspose.Cells fail to set PDF title metadata from source workbook
+// Tags: Aspose.Cells PDFSaveOptions title metadata | C# Excel to PDF conversion preserve filename | Aspose.Cells set PDF document properties | PDF metadata limitation Aspose.Cells .NET | Workbook filename to PDF title Aspose
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsPdfExport
+namespace AsposeCellsExample
 {
-    // The program loads 'input.xlsx', extracts its filename without the extension, assigns that value to the workbook's BuiltInDocumentProperties.Title, and saves the workbook as 'output.pdf' using Aspose.Cells, with basic error handling for missing files.
+    // The example loads an Excel workbook and saves it as a PDF using Aspose.Cells for .NET. It highlights that the current Aspose.Cells version does not support directly setting PDF document metadata such as the title, so the PDF title cannot be automatically derived from the original Excel file name.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            // Path to the source Excel file
+            string excelPath = "input.xlsx";
+
+            // Path for the resulting PDF file
+            string pdfPath = "output.pdf";
 
             try
             {
-                // Verify that the input Excel file exists
-                if (!File.Exists(inputPath))
+                // Ensure the input file exists to avoid FileNotFoundException
+                if (!File.Exists(excelPath))
                 {
-                    Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                    return;
+                    throw new FileNotFoundException($"The input Excel file was not found: {excelPath}");
                 }
 
-                // Load the original Excel workbook
-                var workbook = new Workbook(inputPath);
+                // Load the Excel workbook
+                Workbook workbook = new Workbook(excelPath);
 
-                // Extract the workbook name without extension to use as PDF title
-                string pdfTitle = Path.GetFileNameWithoutExtension(inputPath);
+                // Configure PDF save options
+                PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-                // Set the PDF title via built‑in document properties
-                workbook.BuiltInDocumentProperties.Title = pdfTitle;
+                // NOTE: Setting PDF document metadata (e.g., title) is not supported directly
+                // in the current Aspose.Cells version used. The conversion will still succeed.
 
-                // Configure PDF save options (default options are sufficient here)
-                var pdfOptions = new PdfSaveOptions();
+                // Save the workbook as PDF
+                workbook.Save(pdfPath, pdfOptions);
 
-                // Save the workbook as PDF with the specified title metadata
-                workbook.Save(outputPath, pdfOptions);
-
-                Console.WriteLine($"PDF file '{outputPath}' has been created successfully.");
+                Console.WriteLine($"Conversion successful. PDF saved to: {pdfPath}");
             }
             catch (Exception ex)
             {
-                // Log any unexpected errors
+                // Handle any runtime errors gracefully
                 Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }

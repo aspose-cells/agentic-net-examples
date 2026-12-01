@@ -1,92 +1,74 @@
-// Title: How to enumerate all PivotField items and log their zero‑based positions using Aspose.Cells for .NET
-// Common Searches: asp.net list pivot field items with their index using Aspose.Cells | c# get absolute position of each pivot item in an Excel pivot table Aspose.Cells | debug pivot table item order with Aspose.Cells .NET | iterate through pivot fields and output item positions Aspose.Cells | retrieve pivot item index programmatically in C# Aspose.Cells
-// Tags: Aspose.Cells pivot item enumeration | Aspose.Cells pivot item position logging | C# pivot table field iteration | Excel pivot table debugging Aspose | Aspose.Cells zero‑based item index
+// Title: Iterate PivotFields and log each PivotItem’s absolute Position using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells iterate pivot fields and get item positions | how to retrieve absolute position of PivotItem in Aspose.Cells | debugging pivot table items with Aspose.Cells .NET | list all row and column pivot items and their positions in C# | Aspose.Cells example to print PivotItem.Position for each field
+// Tags: pivotfield iteration Aspose.Cells | pivotitem position retrieval C# | enumerate pivot items Aspose.Cells | debug pivot table items .NET | row and column pivotfield processing Aspose.Cells
 
-using Aspose.Cells;
-using Aspose.Cells.Pivot;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Pivot;   // Required for PivotTable, PivotField, PivotItem
 
-// The example loads an Excel workbook (creating a new one if the source file is missing), walks through every worksheet and each PivotTable it contains, and for each Row, Column, Data, and Page field calls a helper method that writes the field name and, for every PivotItem in that field, prints the item's name together with its zero‑based Position value for debugging. The workbook is then saved.
+// The sample loads an Excel workbook, walks through every worksheet and its pivot tables, iterates over both row and column PivotFields, and writes each PivotItem's name together with its absolute Position value to the console, then optionally saves the workbook.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            Workbook workbook;
-
-            // Ensure the input file exists; if not, create an empty workbook
-            if (File.Exists(inputPath))
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a new workbook.");
-                workbook = new Workbook();
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                return;
             }
 
-            // Iterate through all worksheets
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Iterate through all worksheets in the workbook
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Iterate through all pivot tables on the worksheet
+                // Iterate through all pivot tables on the current worksheet
                 foreach (PivotTable pivotTable in sheet.PivotTables)
                 {
                     Console.WriteLine($"PivotTable: {pivotTable.Name} (Sheet: {sheet.Name})");
 
-                    // Row fields
+                    // Iterate over row fields
                     foreach (PivotField field in pivotTable.RowFields)
                     {
-                        LogPivotFieldItems(field);
+                        Console.WriteLine($"  Row PivotField: {field.Name}");
+
+                        // List all items in the current field and log their absolute positions
+                        foreach (PivotItem item in field.PivotItems)
+                        {
+                            // Position property gives the absolute position of the item within the field
+                            Console.WriteLine($"    Item: {item.Name}, Position: {item.Position}");
+                        }
                     }
 
-                    // Column fields
+                    // Iterate over column fields (optional, if you also need column fields)
                     foreach (PivotField field in pivotTable.ColumnFields)
                     {
-                        LogPivotFieldItems(field);
-                    }
+                        Console.WriteLine($"  Column PivotField: {field.Name}");
 
-                    // Data fields
-                    foreach (PivotField field in pivotTable.DataFields)
-                    {
-                        LogPivotFieldItems(field);
-                    }
-
-                    // Page fields (filters)
-                    foreach (PivotField field in pivotTable.PageFields)
-                    {
-                        LogPivotFieldItems(field);
+                        foreach (PivotItem item in field.PivotItems)
+                        {
+                            Console.WriteLine($"    Item: {item.Name}, Position: {item.Position}");
+                        }
                     }
                 }
             }
 
-            // Save the workbook (optional)
+            // Save the workbook if any modifications were made (optional)
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
+            // Catch any unexpected exceptions and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
-
-    // Helper method to list items of a pivot field and log their absolute positions
-    static void LogPivotFieldItems(PivotField field)
-    {
-        Console.WriteLine($"  Field: {field.Name}");
-
-        // Iterate over each PivotItem in the field
-        foreach (PivotItem item in field.PivotItems)
-        {
-            // Position is the zero‑based index of the item within the field
-            int position = item.Position;
-
-            // Log the item name and its absolute position for debugging
-            Console.WriteLine($"    Item: {item.Name}, Position: {position}");
         }
     }
 }

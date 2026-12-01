@@ -1,53 +1,65 @@
-// Title: Convert an Excel worksheet with WordArt to a high‑resolution PNG image while preserving gradient fills using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an .xlsx file containing WordArt and exports the first worksheet to a 300 dpi PNG with gradient fill retained using Aspose.Cells. | Show how to configure ImageOrPrintOptions for high‑resolution PNG output and render each sheet to separate image files in C#. | Provide a C# snippet that checks for workbook existence, sets OnePagePerSheet, and saves the worksheet as a transparent‑background PNG with Aspose.Cells.
-// Common Searches: how to export Excel sheet with WordArt to PNG using Aspose.Cells C# | preserve gradient fill when converting Excel to high resolution PNG Aspose.Cells | set DPI for PNG export in Aspose.Cells ImageOrPrintOptions C# | render first worksheet as single‑page PNG Aspose.Cells .NET | export WordArt graphics from Excel to PNG without quality loss
-// Tags: Aspose.Cells PNG export with gradient fill | ImageOrPrintOptions DPI setting C# | SheetRender ToImage high‑resolution output | WordArt rendering to PNG Aspose.Cells | OnePagePerSheet Excel to image conversion | transparent background PNG export Aspose.Cells
+// Title: Export an Excel worksheet with WordArt to a high‑resolution PNG while preserving gradient fills using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells export worksheet containing WordArt to PNG with gradient fill intact | how to render Excel WordArt as PNG without losing gradient quality in .NET | Aspose.Cells ImageOrPrintOptions settings for high quality PNG of shapes | convert first sheet of Excel file to PNG preserving WordArt gradients using C# | save Excel sheet as PNG image with WordArt gradient using Aspose.Cells
+// Tags: Aspose.Cells WordArt PNG export | ImageOrPrintOptions gradient quality | SheetRender high resolution PNG | C# Excel to PNG shape preservation | OnePagePerSheet PNG rendering Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The program verifies the input Excel file, loads it with Aspose.Cells, configures ImageOrPrintOptions for 300 dpi and OnePagePerSheet, then uses SheetRender to export the first worksheet as a high‑resolution PNG that retains WordArt gradient quality.
-class Program
+// The example loads an Excel workbook, configures ImageOrPrintOptions (OnePagePerSheet, Quality = 100, Transparent = false) to keep gradient fills sharp, and uses SheetRender to convert the first worksheet—including WordArt objects—into a high‑resolution PNG file, creating the output folder if needed and handling missing files or runtime errors.
+class WordArtToPng
 {
     static void Main()
     {
+        // Path to the source workbook containing WordArt
+        string inputFile = "input.xlsx";
+
+        // Path for the resulting PNG image
+        string outputFile = "output.png";
+
+        // Verify that the input workbook exists
+        if (!File.Exists(inputFile))
+        {
+            Console.WriteLine($"Input file not found: {inputFile}");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.png";
+            // Load the workbook
+            Workbook workbook = new Workbook(inputFile);
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"The input file '{inputPath}' was not found.");
-
-            // Load the workbook that contains WordArt
-            Workbook workbook = new Workbook(inputPath);
-
-            // Ensure there is at least one worksheet to render
-            if (workbook.Worksheets.Count == 0)
-                throw new InvalidOperationException("The workbook does not contain any worksheets.");
-
-            // Configure image export options (default format is PNG)
-            ImageOrPrintOptions options = new ImageOrPrintOptions
+            // Configure image rendering options to preserve high‑quality gradient fills
+            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
             {
-                // Render each sheet on a single page
+                // Render each sheet on a single page (helps keep shapes intact)
                 OnePagePerSheet = true,
-                // High resolution improves gradient rendering
-                HorizontalResolution = 300,
-                VerticalResolution = 300
+
+                // Ensure maximum rendering quality
+                Quality = 100,
+
+                // Disable transparency to avoid artifacts in gradient rendering
+                Transparent = false
+                // ImageFormat defaults to PNG, so explicit setting is unnecessary
             };
 
-            // Render the first worksheet (index 0) to a PNG image
-            SheetRender sheetRender = new SheetRender(workbook.Worksheets[0], options);
-            sheetRender.ToImage(0, outputPath);
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputFile);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
-            Console.WriteLine($"Worksheet rendered successfully to '{outputPath}'.");
+            // Render the first worksheet (index 0) to an image
+            SheetRender sheetRender = new SheetRender(workbook.Worksheets[0], imgOptions);
+            sheetRender.ToImage(0, outputFile);
+
+            Console.WriteLine($"Image saved to {outputFile}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

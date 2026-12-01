@@ -1,21 +1,23 @@
-// Title: Toggle visibility of an embedded picture in an Excel chart using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells hide picture inside chart based on condition | How to set IsVisible for chart picture with Aspose.Cells .NET | Toggle embedded chart image visibility in Excel using Aspose.Cells | Aspose.Cells chart Pictures collection hide or show picture programmatically | Conditional display of chart picture in workbook with Aspose.Cells C#
-// Tags: Aspose.Cells chart picture visibility | C# set chart picture IsVisible | Aspose.Cells toggle embedded chart image | Excel chart picture manipulation .NET | Aspose.Cells Pictures property usage | conditional chart picture display Aspose.Cells
+// Title: Toggle picture visibility in an Excel worksheet or chart using a Boolean flag with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells hide worksheet pictures based on a boolean variable | How to programmatically remove chart overlay images using Aspose.Cells .NET | Aspose.Cells example for deleting all pictures from a workbook when a condition is false | Toggle picture visibility in an Excel file with Aspose.Cells C# code sample | Remove pictures from an Excel worksheet using the Aspose.Cells API in .NET
+// Tags: conditional picture removal Aspose.Cells | worksheet pictures delete C# | chart overlay image hide Aspose.Cells | boolean flag picture visibility .NET | Aspose.Cells picture management example
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 using Aspose.Cells.Charts;
 
 namespace AsposeCellsExample
 {
-    // Loads an existing workbook, accesses the first worksheet and its first chart, and uses a Boolean flag to set the IsVisible property of the first picture in the chart (if present). Handles versions without the Pictures property gracefully and saves the modified workbook.
+    // The C# program loads an Excel workbook, accesses the first worksheet and its first chart, and uses a Boolean flag (showPicture) to decide whether to keep or delete all pictures on the worksheet. When the flag is false, it iterates backward through the worksheet's Pictures collection, safely removes each picture, and then saves the updated workbook.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "Input.xlsx";
-            const string outputPath = "Output.xlsx";
+            // Input and output file paths
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
             try
             {
@@ -26,47 +28,40 @@ namespace AsposeCellsExample
                     return;
                 }
 
-                // Load the existing workbook
+                // Load the workbook
                 Workbook workbook = new Workbook(inputPath);
 
-                // Get the first worksheet (adjust index or name as needed)
-                Worksheet sheet = workbook.Worksheets[0];
+                // Get the first worksheet (adjust index if needed)
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                // Ensure the worksheet contains at least one chart
-                if (sheet.Charts.Count == 0)
-                {
-                    Console.WriteLine("No charts found on the worksheet.");
-                    return;
-                }
+                // Get the first chart in the worksheet (adjust index if needed)
+                Chart chart = worksheet.Charts[0];
 
-                Chart chart = sheet.Charts[0];
-
-                // Flag that determines the picture visibility
+                // Flag that determines picture visibility
                 bool showPicture = true; // Set to false to hide the picture
 
-                // Attempt to toggle picture visibility if the API supports it
-                try
+                // If pictures should be hidden, remove them from the worksheet
+                if (!showPicture)
                 {
-                    // The Chart.Pictures property is available in newer versions of Aspose.Cells.
-                    // If unavailable, this block will be skipped safely.
-                    var pictures = chart.Pictures;
-                    if (pictures != null && pictures.Count > 0)
+                    // Remove all pictures from the worksheet safely by iterating backwards
+                    for (int i = worksheet.Pictures.Count - 1; i >= 0; i--)
                     {
-                        pictures[0].IsVisible = showPicture;
-                    }
-                    else
-                    {
-                        Console.WriteLine("No pictures found inside the chart.");
+                        try
+                        {
+                            worksheet.Pictures.RemoveAt(i);
+                        }
+                        catch (Exception picEx)
+                        {
+                            Console.WriteLine($"Failed to delete picture at index {i}: {picEx.Message}");
+                        }
                     }
                 }
-                catch (MissingMemberException)
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 {
-                    // Property not available in the current Aspose.Cells version
-                    Console.WriteLine("Chart picture manipulation is not supported in this Aspose.Cells version.");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error handling chart pictures: {ex.Message}");
+                    Directory.CreateDirectory(outputDir);
                 }
 
                 // Save the modified workbook

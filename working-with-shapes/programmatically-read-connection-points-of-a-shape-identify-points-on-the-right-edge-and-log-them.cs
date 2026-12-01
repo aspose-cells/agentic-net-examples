@@ -1,31 +1,30 @@
-// Title: How to read and log right‑edge connection points of Excel shapes using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code with Aspose.Cells that opens a workbook, iterates every shape on the first worksheet, calls GetConnectionPoints(), and prints the points whose X coordinate is within 0.01 of the shape's Width. | Extend the shape loop to also capture left‑edge connection points by checking if the X coordinate is close to zero, and output their index and Y coordinate. | Add robust error handling: verify the input Excel file exists before loading, and wrap each shape's processing in a try‑catch that logs the shape name and exception without aborting the whole iteration.
-// Common Searches: Aspose.Cells C# get shape connection points and filter by right edge | How to identify right‑most connection point of a shape in an Excel file using Aspose.Cells | Iterate over shapes in a worksheet and read connection point coordinates with Aspose.Cells for .NET | C# code to log connection points of Excel shapes that lie on the shape's right border | Aspose.Cells GetConnectionPoints example with tolerance for floating point
-// Tags: Aspose.Cells shape connection point retrieval | filter right‑edge shape connection points C# | iterate worksheet shapes Aspose.Cells | compare shape width with connection point X C# | verify Excel file existence Aspose.Cells
+// Title: C# Aspose.Cells example: Read shape connection points and log those on the shape's right edge
+// Common Searches: Aspose.Cells C# get connection points of a shape in an Excel worksheet | How to identify right‑edge connection points of Excel shapes using Aspose.Cells | Iterate over worksheet shapes and log connection points on the right side with Aspose.Cells for .NET | C# code to compare shape LowerRightColumn with connection point column in Aspose.Cells | Read and output shape connection point coordinates from an Excel file using Aspose.Cells
+// Tags: Aspose.Cells shape connection points C# | right edge shape connection detection Aspose.Cells | iterate worksheet shapes Aspose.Cells .NET | shape lower right column comparison Aspose.Cells | log shape connection coordinates C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The program loads an Excel workbook using Aspose.Cells, iterates all shapes on the first worksheet, obtains each shape's connection points via GetConnectionPoints(), and logs the points whose X coordinate matches the shape's width (right‑edge) within a 0.01 tolerance. It includes a file‑existence check and per‑shape exception handling to keep processing uninterrupted.
+// The sample loads an Excel workbook (or creates a new one), ensures a worksheet exists, iterates through all shapes on the first worksheet, retrieves each shape's connection points via GetConnectionPoints(), checks whether a point's column matches the shape's LowerRightColumn (the right edge), writes matching points to the console, and finally saves the workbook.
 class Program
 {
     static void Main()
     {
         const string inputPath = "input.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
+        const string outputPath = "output.xlsx";
 
         try
         {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Load existing workbook or create a new one if the file is missing
+            Workbook workbook = File.Exists(inputPath) ? new Workbook(inputPath) : new Workbook();
+
+            // Ensure there is at least one worksheet
+            if (workbook.Worksheets.Count == 0)
+                workbook.Worksheets.Add();
+
+            // Access the first worksheet
             Worksheet worksheet = workbook.Worksheets[0];
 
             // Iterate through all shapes on the worksheet
@@ -33,40 +32,40 @@ class Program
             {
                 try
                 {
-                    // Width of the shape in points
-                    double shapeWidth = shape.Width;
+                    // Column index of the shape's right edge
+                    int rightEdgeColumn = shape.LowerRightColumn;
 
-                    Console.WriteLine($"Shape: {shape.Name}, Type: {shape.Type}");
+                    // Get the collection of connection points for the shape (use dynamic to avoid compile‑time type issues)
+                    dynamic cpCollection = shape.GetConnectionPoints();
 
-                    // Retrieve connection points for the shape (type is ConnectionPointInfo[])
-                    var connectionPoints = shape.GetConnectionPoints();
-
-                    // Examine each connection point
-                    foreach (var cpObj in connectionPoints)
+                    // Examine each connection point of the shape
+                    foreach (dynamic cp in cpCollection)
                     {
-                        // Use dynamic to access properties without explicit type reference
-                        dynamic cp = cpObj;
-                        double x = cp.X;
-                        double y = cp.Y;
-                        int index = cp.Index;
-
-                        // Identify points that lie on the right edge (X coordinate ≈ shape width)
-                        if (Math.Abs(x - shapeWidth) < 0.01) // tolerance for floating‑point precision
+                        // Check if the connection point lies on the right edge
+                        if ((int)cp.Column == rightEdgeColumn)
                         {
-                            Console.WriteLine($"  Right‑edge connection point - Index: {index}, X: {x}, Y: {y}");
+                            Console.WriteLine(
+                                $"Shape '{shape.Name}' has a right‑edge connection point at Row={cp.Row}, Column={cp.Column}");
                         }
                     }
                 }
                 catch (Exception shapeEx)
                 {
-                    // Handle errors related to a specific shape without stopping the whole process
-                    Console.WriteLine($"Error processing shape \"{shape.Name}\": {shapeEx.Message}");
+                    Console.WriteLine($"Error processing shape '{shape.Name}': {shapeEx.Message}");
                 }
             }
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                Directory.CreateDirectory(outputDir);
+
+            // Save the workbook (optional if modifications were made)
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors during processing
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

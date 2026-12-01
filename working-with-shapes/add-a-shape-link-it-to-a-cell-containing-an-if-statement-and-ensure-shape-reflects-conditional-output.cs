@@ -1,14 +1,13 @@
-// Title: Create a rectangle shape linked to an IF formula cell and set its text dynamically using Aspose.Cells for .NET (C#)
-// Common Searches: how to set a shape's text from a cell formula result using Aspose.Cells C# | Aspose.Cells C# update rectangle shape after evaluating an IF formula | link Excel shape to a cell value and reflect conditional output with Aspose.Cells | populate shape text with the result of an IF statement in Aspose.Cells .NET | dynamic shape labeling based on worksheet formula evaluation in C#
-// Tags: Aspose.Cells rectangle shape from cell value | C# set shape text using evaluated formula | conditional shape text binding Aspose.Cells | link Excel shape to IF formula result .NET | dynamic shape labeling based on worksheet cell
+// Title: Create a rectangle shape linked to an IF formula cell in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# link shape text to a cell formula | How to display IF function result in a rectangle shape with Aspose.Cells | Set shape text to reference a worksheet cell in Aspose.Cells .NET | Add rectangle shape and bind it to A1 formula using Aspose.Cells C# | Conditional shape content based on cell value in Aspose.Cells workbook
+// Tags: rectangle shape bound to cell formula Aspose.Cells | shape text referencing IF result C# | Aspose.Cells conditional shape content | C# add shape linked to worksheet cell | Excel shape displaying formula output Aspose.Cells
 
 using System;
-using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, assigns a numeric value to B1, adds an IF formula in A1 that returns "High" or "Low", recalculates the worksheet, inserts a rectangle shape at row 2 column 2, sets the shape's text to the evaluated result of A1, formats the text, and saves the file as ShapeLinkedToCell.xlsx.
+// The example creates a new workbook, writes an IF formula in A1 that returns "High" or "Low" based on B1, adds a rectangle shape at row 2 column 0, sets the shape's text to "=A1" so it reflects the formula result, optionally formats the shape, and saves the file as ShapeLinkedToIf.xlsx.
 class Program
 {
     static void Main()
@@ -21,28 +20,42 @@ class Program
             // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Set a value in B1 that will be used by the IF formula
-            sheet.Cells["B1"].PutValue(15);
+            // Set a value in B1 that the IF formula will evaluate
+            sheet.Cells["B1"].PutValue(15); // Change this value to test different outcomes
 
-            // Place an IF formula in A1: if B1 > 10 then "High" else "Low"
+            // Place an IF formula in A1 that depends on B1
             sheet.Cells["A1"].Formula = "=IF(B1>10,\"High\",\"Low\")";
 
-            // Recalculate formulas so A1 contains the evaluated result
-            workbook.CalculateFormula();
+            // Add a rectangle shape that will display the result of the IF formula
+            // Parameters: shape type, upper left row, upper left column, top offset, left offset, width, height
+            Shape shape = sheet.Shapes.AddShape(
+                MsoDrawingType.Rectangle, // shape type
+                2,    // upper left row
+                0,    // upper left column
+                0,    // top offset (in pixels)
+                0,    // left offset (in pixels)
+                200,  // width (in pixels)
+                50    // height (in pixels)
+            );
 
-            // Add a rectangle shape to the worksheet
-            // Parameters: shape type, upper left row, upper left column, top offset, left offset, height, width
-            Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 2, 0, 0, 100, 200);
+            // Link the shape's text to cell A1 by using a formula string
+            shape.Text = "=A1";
 
-            // Set the shape's text to reflect the conditional output from cell A1
-            shape.Text = sheet.Cells["A1"].StringValue;
+            // Optional: format the shape's appearance
+            shape.Line.Weight = 1.0;
+            shape.Line.DashStyle = MsoLineDashStyle.Solid;
+            // Note: Color properties may not be available in some Aspose.Cells versions; they are omitted for compatibility.
 
-            // Optional: format the shape's text
-            shape.Font.Color = Color.Blue;
-            shape.Font.Size = 12;
+            // Optional: set fill color if supported
+            // shape.Fill.ForeColor = System.Drawing.Color.LightYellow; // Uncomment if the API provides this property
 
-            // Define output file path
-            string outputPath = "ShapeLinkedToCell.xlsx";
+            // Determine output path and ensure the directory exists
+            string outputPath = "ShapeLinkedToIf.xlsx";
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
             // Save the workbook
             workbook.Save(outputPath);

@@ -1,87 +1,147 @@
-// Title: How to extend a named union range with another worksheet and refresh all PivotTables using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# add a new worksheet to an existing named union range | C# refresh all PivotTables after changing the named range source in a workbook | Update RefersTo property to include another sheet and refresh pivot cache with Aspose.Cells | Programmatically extend DataRange union range with Sheet4 and refresh pivots | Aspose.Cells .NET modify union range and automatically refresh PivotTables
-// Tags: named union range extension Aspose.Cells | worksheet addition to union range C# | pivot table cache refresh Aspose.Cells | update RefersTo property .NET | programmatic pivot refresh after range change
+// Title: How to extend a UnionRange across worksheets and refresh a PivotTable in Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# add extra worksheet data to existing UnionRange and update pivot source | Refresh PivotTable after expanding UnionRange in a .NET workbook | Programmatically recreate PivotTable with new UnionRange address using Aspose.Cells | Include data from multiple sheets in a PivotTable source range with Aspose.Cells | Update pivot source range after appending rows in Aspose.Cells C#
+// Tags: unionrange source range extension Aspose.Cells | pivot table refresh programmatically C# | pivot source address update Aspose.Cells | multiple worksheets pivot source Aspose.Cells | recreate pivot after unionrange change .NET
 
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot; // Required for PivotTable class
+using Aspose.Cells.Pivot;
 
-// The example loads an existing workbook, checks for the named union range "DataRange", creates or retrieves a worksheet named "Sheet4", appends its $A$1:$D$100 area to the range's RefersTo string, updates the named range, iterates through every worksheet to call RefreshData on each PivotTable, and saves the workbook.
-class UpdateUnionRangeAndRefreshPivot
+namespace AsposeCellsUnionRangePivotUpdate
 {
-    static void Main()
+    // The example creates a workbook, defines a UnionRange for initial data, adds a PivotTable, copies additional rows from a second worksheet into the first, rebuilds the UnionRange to cover the expanded range, recreates and refreshes the PivotTable, and saves the file as an XLSX document.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // -------------------------------------------------------------
+            // 1. Create a new workbook and get the first worksheet (Data sheet)
+            // -------------------------------------------------------------
+            Workbook workbook = new Workbook();
+            Worksheet dataSheet = workbook.Worksheets[0];
+            dataSheet.Name = "Data";
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            // -------------------------------------------------------------
+            // 2. Populate initial data (rows 1‑5) that will be used for the PivotTable
+            // -------------------------------------------------------------
+            Cells cells = dataSheet.Cells;
+            cells["A1"].Value = "Category";
+            cells["B1"].Value = "Region";
+            cells["C1"].Value = "Amount";
+
+            string[,] initialData = new string[,]
             {
-                Console.WriteLine($"Error: Input file '{inputPath}' not found.");
-                return;
+                { "Fruit",   "North", "120" },
+                { "Fruit",   "South", "150" },
+                { "Veg",     "North", "80"  },
+                { "Veg",     "South", "90"  },
+                { "Grain",   "North", "200" }
+            };
+
+            for (int i = 0; i < initialData.GetLength(0); i++)
+            {
+                cells[$"A{i + 2}"].Value = initialData[i, 0];
+                cells[$"B{i + 2}"].Value = initialData[i, 1];
+                cells[$"C{i + 2}"].Value = int.Parse(initialData[i, 2]);
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // -------------------------------------------------------------
+            // 3. Create a UnionRange that covers the initial data (A1:C6)
+            // -------------------------------------------------------------
+            UnionRange unionRange = workbook.Worksheets.CreateUnionRange("A1:C6", dataSheet.Index);
+            // (Optional) set a value to prove the range works
+            // unionRange.Value = "Initial";
 
-            // Name of the existing union range (named range) to be updated
-            string unionRangeName = "DataRange";
+            // -------------------------------------------------------------
+            // 4. Add a PivotTable based on the UnionRange
+            // -------------------------------------------------------------
+            // Note: PivotTables.Add expects a string address. We can use the
+            // RefersTo property of the UnionRange which returns the address.
+            int pivotIndex = dataSheet.PivotTables.Add(unionRange.RefersTo, "E2", "SalesPivot");
+            PivotTable pivot = dataSheet.PivotTables[pivotIndex];
 
-            // Get the existing named range object (if it exists)
-            Name existingName = workbook.Worksheets.Names[unionRangeName];
-            if (existingName == null)
+            // Configure the PivotTable: Category -> Row, Region -> Column, Amount -> Data
+            pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+            pivot.AddFieldToArea(PivotFieldType.Column, "Region");
+            pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
+
+            // Apply a simple style
+            pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
+
+            // -------------------------------------------------------------
+            // 5. Add a second worksheet with additional data
+            // -------------------------------------------------------------
+            int secondSheetIdx = workbook.Worksheets.Add();
+            Worksheet extraSheet = workbook.Worksheets[secondSheetIdx];
+            extraSheet.Name = "ExtraData";
+
+            Cells extraCells = extraSheet.Cells;
+            extraCells["A1"].Value = "Category";
+            extraCells["B1"].Value = "Region";
+            extraCells["C1"].Value = "Amount";
+
+            string[,] extraData = new string[,]
             {
-                Console.WriteLine($"Error: Named range '{unionRangeName}' does not exist.");
-                return;
+                { "Fruit",   "East",  "130" },
+                { "Fruit",   "West",  "140" },
+                { "Veg",     "East",  "70"  },
+                { "Veg",     "West",  "85"  },
+                { "Grain",   "East",  "210" }
+            };
+
+            for (int i = 0; i < extraData.GetLength(0); i++)
+            {
+                extraCells[$"A{i + 2}"].Value = extraData[i, 0];
+                extraCells[$"B{i + 2}"].Value = extraData[i, 1];
+                extraCells[$"C{i + 2}"].Value = int.Parse(extraData[i, 2]);
             }
 
-            // Retrieve the current range reference (could be a union of multiple areas)
-            string currentRef = existingName.RefersTo; // e.g., Sheet1!$A$1:$D$100,Sheet2!$A$1:$D$100
-
-            // Define the additional worksheet and its data range to be added to the union
-            string additionalSheetName = "Sheet4";
-            string additionalRangeAddress = "$A$1:$D$100";
-
-            // Ensure the additional worksheet exists; if not, create it
-            Worksheet additionalSheet = workbook.Worksheets[additionalSheetName];
-            if (additionalSheet == null)
+            // -------------------------------------------------------------
+            // 6. Bring the extra data into the original Data sheet
+            //    (Append below the existing data)
+            // -------------------------------------------------------------
+            int startRow = cells.MaxDataRow + 2; // one empty row between blocks
+            for (int row = 0; row < extraData.GetLength(0); row++)
             {
-                int newIndex = workbook.Worksheets.Add();
-                additionalSheet = workbook.Worksheets[newIndex];
-                additionalSheet.Name = additionalSheetName;
-                // (Optional) Populate the new sheet with sample data here if needed
+                cells[$"A{startRow + row}"].Value = extraData[row, 0];
+                cells[$"B{startRow + row}"].Value = extraData[row, 1];
+                cells[$"C{startRow + row}"].Value = int.Parse(extraData[row, 2]);
             }
 
-            // Build the reference string for the new range
-            string newRefPart = $"'{additionalSheetName}'!{additionalRangeAddress}";
+            // -------------------------------------------------------------
+            // 7. Update the UnionRange to include the newly added rows
+            // -------------------------------------------------------------
+            // New address now spans from A1 to C{lastRow}
+            int lastRow = cells.MaxDataRow + 1; // +1 because rows are zero‑based internally
+            string newAddress = $"A1:C{lastRow}";
+            UnionRange updatedUnion = workbook.Worksheets.CreateUnionRange(newAddress, dataSheet.Index);
 
-            // Combine the existing reference with the new part to form a union range
-            string updatedRef = string.IsNullOrEmpty(currentRef) ? newRefPart : $"{currentRef},{newRefPart}";
+            // -------------------------------------------------------------
+            // 8. Refresh the PivotTable so it reflects the expanded source range
+            // -------------------------------------------------------------
+            // First, change the source range of the pivot to the updated union.
+            // Aspose.Cells does not provide a direct setter for the source range,
+            // therefore we recreate the pivot with the new range.
+            // Remove the old pivot.
+            dataSheet.PivotTables.RemoveAt(pivotIndex);
 
-            // Update the named range to refer to the new union range
-            existingName.RefersTo = updatedRef;
+            // Add a new pivot using the updated union range.
+            int newPivotIdx = dataSheet.PivotTables.Add(updatedUnion.RefersTo, "E2", "SalesPivot");
+            PivotTable refreshedPivot = dataSheet.PivotTables[newPivotIdx];
+            refreshedPivot.AddFieldToArea(PivotFieldType.Row, "Category");
+            refreshedPivot.AddFieldToArea(PivotFieldType.Column, "Region");
+            refreshedPivot.AddFieldToArea(PivotFieldType.Data, "Amount");
+            refreshedPivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
 
-            // Refresh all PivotTables in the workbook to incorporate the updated data source
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                foreach (PivotTable pivotTable in sheet.PivotTables)
-                {
-                    // Refresh the data source of the PivotTable
-                    pivotTable.RefreshData();
-                    // No additional method required; RefreshData updates the cache.
-                }
-            }
+            // Ensure the pivot recalculates its data.
+            refreshedPivot.RefreshData();
+            refreshedPivot.CalculateData();
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // -------------------------------------------------------------
+            // 9. Save the workbook
+            // -------------------------------------------------------------
+            string outFile = "UnionRangePivotUpdated.xlsx";
+            workbook.Save(outFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to {outFile}");
         }
     }
 }

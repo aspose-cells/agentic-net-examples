@@ -1,62 +1,65 @@
-// Title: Insert a PNG image into a worksheet cell and attach a file:// hyperlink that opens a PDF when clicked using Aspose.Cells for .NET (C#)
-// AI Prompts: Insert a picture from a PNG file into cell B2 of a new workbook and set its Hyperlink.Address to a local PDF file path with a screen tip. | Add an image to an Excel worksheet, assign a file:// hyperlink that opens a document, and save the workbook using the Aspose.Cells C# API. | Create a workbook, embed a PNG picture, configure the picture's Hyperlink properties (Address and ScreenTip), and export the file as XLSX.
-// Common Searches: Aspose.Cells C# how to add a picture to a specific cell and link it to a local PDF file | set hyperlink on an inserted image in Excel using Aspose.Cells .NET | embed PNG in worksheet and open PDF on click with Aspose.Cells | assign screen tip to picture hyperlink in Aspose.Cells C# example
-// Tags: insert picture into worksheet cell Aspose.Cells | picture hyperlink to local file C# | set picture screen tip Aspose.Cells | save workbook with linked image .NET | add PNG image to Excel using Aspose.Cells
+// Title: Insert an image into an Excel worksheet and attach a hyperlink that opens a PDF using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# insert picture and link it to a PDF file | Add clickable image to Excel workbook using Aspose.Cells .NET | Set hyperlink on a picture in an Excel sheet with Aspose.Cells API | Create tooltip for picture hyperlink in Aspose.Cells workbook | Open external document from an Excel image using Aspose.Cells C#
+// Tags: insert picture with hyperlink Aspose.Cells | picture hyperlink to external PDF Aspose.Cells | add screen tip to Excel image Aspose.Cells | alternative text for picture Aspose.Cells | save workbook containing linked image Aspose.Cells
 
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The sample creates a new workbook, inserts a PNG image into cell B2, assigns a file:// hyperlink pointing to a PDF with a screen tip, and saves the workbook as output.xlsx using Aspose.Cells for .NET.
-class Program
+namespace InsertPictureWithHyperlink
 {
-    static void Main()
+    // The example creates a new workbook, inserts a PNG image at cell B2, assigns a hyperlink that opens a PDF file, sets a screen tip and alternative text for the picture, and saves the workbook as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Get the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Path to the image you want to insert
-            string imagePath = "sample.png";
-
-            // Ensure the image file exists before attempting to insert
-            if (!File.Exists(imagePath))
+            try
             {
-                Console.WriteLine($"Image file not found: {imagePath}");
-                return;
+                // Paths – adjust these to point to existing files on your machine.
+                string imagePath = "sampleImage.png";               // The picture to insert.
+                string targetDocumentPath = "TargetDocument.pdf";   // Document to open when picture is clicked.
+                string outputPath = "WorkbookWithPicture.xlsx";
+
+                // Validate input files.
+                if (!File.Exists(imagePath))
+                {
+                    Console.WriteLine($"Image file not found: {imagePath}");
+                    return;
+                }
+
+                if (!File.Exists(targetDocumentPath))
+                {
+                    Console.WriteLine($"Target document not found: {targetDocumentPath}");
+                    return;
+                }
+
+                // Create a new workbook.
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Demo";
+
+                // Insert the picture at cell B2 (row index 1, column index 1).
+                int pictureIndex = sheet.Pictures.Add(1, 1, imagePath);
+                Picture picture = sheet.Pictures[pictureIndex];
+
+                // Attach a hyperlink that points to the target document.
+                picture.Hyperlink.Address = targetDocumentPath;
+                picture.Hyperlink.ScreenTip = "Click to open the document";
+
+                // Optional: set the tooltip that appears when hovering over the picture.
+                picture.AlternativeText = "Click to open the document";
+
+                // Save the workbook.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Console.WriteLine("The picture now contains a hyperlink that opens the document when clicked.");
             }
-
-            // Insert the picture at cell B2 (row index 1, column index 1)
-            int pictureIndex = worksheet.Pictures.Add(1, 1, imagePath);
-
-            // Retrieve the inserted picture object
-            Picture picture = worksheet.Pictures[pictureIndex];
-
-            // Set hyperlink properties (the Hyperlink object is read‑only, so modify its members)
-            picture.Hyperlink.Address = "file:///C:/Docs/target.pdf";
-            picture.Hyperlink.ScreenTip = "Open target PDF";
-
-            // Save the workbook to a file
-            string outputPath = "output.xlsx";
-
-            // Ensure the directory for the output file exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

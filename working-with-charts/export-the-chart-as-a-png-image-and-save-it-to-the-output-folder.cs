@@ -1,62 +1,74 @@
-// Title: Export an Excel worksheet chart to PNG using Aspose.Cells for .NET (C# example)
-// Common Searches: Aspose.Cells C# export chart from workbook to PNG image | How to save the first chart in an Excel sheet as a PNG file with Aspose.Cells | C# code to convert Excel chart to PNG using Aspose.Cells Chart.ToImage | Export Excel chart to image folder using Aspose.Cells .NET library | Save chart as PNG in C# without opening Excel
-// Tags: Aspose.Cells chart export to PNG | C# Aspose.Cells Chart.ToImage usage | export Excel chart as image .NET | save worksheet chart as PNG file | Aspose.Cells image conversion for charts
+// Title: Export an Aspose.Cells column chart to a PNG file and store it in an output folder with C#
+// Common Searches: C# Aspose.Cells export column chart to PNG file | How to save Aspose.Cells chart as an image in .NET | Aspose.Cells chart ToImage method example for PNG output | Create output directory and write chart image using Aspose.Cells | Export Excel chart to PNG using Aspose.Cells API in C# | Save generated chart image to file system with Aspose.Cells
+// Tags: Aspose.Cells chart ToImage PNG | C# column chart image generation | export Excel chart to PNG using Aspose | output folder creation for chart export .NET | Aspose.Cells chart rendering to file
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
+using Aspose.Cells.Rendering;
 
-// This C# sample loads an Excel workbook, locates the first chart on the first worksheet, and uses Aspose.Cells' Chart.ToImage method to export the chart as a PNG file named "ChartExport.png" into a specified output folder, handling missing files and exceptions.
-class ExportChartAsPng
+namespace ExportChartToPng
 {
-    static void Main()
+    // The sample creates a workbook with fruit‑sales data, adds a column chart, and uses the Chart.ToImage method to render the chart as a PNG file. It ensures an "output" directory exists, writes the PNG image there, and also saves the workbook as an XLSX file for reference.
+    class Program
     {
-        // Define input workbook path and output folder
-        string workbookPath = @"C:\Input\Sample.xlsx";
-        string outputFolder = @"C:\Output";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input workbook exists
-            if (!File.Exists(workbookPath))
+            // Define paths
+            string outputFolder = Path.Combine(Directory.GetCurrentDirectory(), "output");
+            string chartImagePath = Path.Combine(outputFolder, "Chart.png");
+
+            try
             {
-                Console.WriteLine($"Input workbook not found: {workbookPath}");
-                return;
-            }
+                // Ensure the output directory exists
+                if (!Directory.Exists(outputFolder))
+                {
+                    Directory.CreateDirectory(outputFolder);
+                    Console.WriteLine($"Created output directory: {outputFolder}");
+                }
 
-            // Ensure the output folder exists
-            if (!Directory.Exists(outputFolder))
+                // Create a new workbook and populate it with sample data
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Sample data for the chart
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["A2"].PutValue("Apple");
+                sheet.Cells["A3"].PutValue("Orange");
+                sheet.Cells["A4"].PutValue("Banana");
+
+                sheet.Cells["B1"].PutValue("Sales");
+                sheet.Cells["B2"].PutValue(1200);
+                sheet.Cells["B3"].PutValue(800);
+                sheet.Cells["B4"].PutValue(1500);
+
+                // Add a column chart
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Set the data range for the chart
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries.CategoryData = "A2:A4";
+
+                // Optional: give the chart a title
+                chart.Title.Text = "Fruit Sales";
+
+                // Export the chart to PNG using the direct ToImage overload
+                chart.ToImage(chartImagePath, ImageType.Png);
+                Console.WriteLine($"Chart exported successfully to: {chartImagePath}");
+
+                // If you also want to save the workbook for reference
+                string workbookPath = Path.Combine(outputFolder, "SampleWorkbook.xlsx");
+                workbook.Save(workbookPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to: {workbookPath}");
+            }
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputFolder);
+                Console.Error.WriteLine($"Error occurred: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
             }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(workbookPath);
-
-            // Access the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Retrieve the first chart on the worksheet (adjust index if needed)
-            if (sheet.Charts.Count == 0)
-            {
-                Console.WriteLine("No charts found in the worksheet.");
-                return;
-            }
-
-            Chart chart = sheet.Charts[0];
-
-            // Define the output PNG file path
-            string pngPath = Path.Combine(outputFolder, "ChartExport.png");
-
-            // Export the chart as a PNG image (default format is PNG)
-            chart.ToImage(pngPath);
-
-            Console.WriteLine($"Chart exported successfully to: {pngPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

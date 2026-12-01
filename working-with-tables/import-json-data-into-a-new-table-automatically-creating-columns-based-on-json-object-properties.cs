@@ -1,7 +1,6 @@
-// Title: Create an Excel table from a JSON array with dynamic columns using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that reads a JSON file containing an array of objects, automatically creates matching column headers, fills an Aspose.Cells worksheet, adds an Excel table via the ListObjects API, and saves the workbook. | Extend the example to detect nested JSON objects and export each nesting level to its own worksheet while preserving the table styling applied by Aspose.Cells. | Add a command‑line option that lets the user choose an Aspose.Cells table style and resize columns to fit their content after the data is written.
-// Common Searches: asp.net read json array and export to excel table using aspose.cells | c# dynamic column creation from json properties for excel workbook | how to add an excel table after loading json data with Aspose.Cells in C# | resize columns to fit content after json import to excel c#
-// Tags: json-to-excel table generation Aspose.Cells | dynamic column mapping from JSON properties | excel table creation Aspose.Cells | auto-fit columns Aspose.Cells | custom table style selection Aspose.Cells
+// Title: Create an Excel table from a JSON array with automatic column generation using Aspose.Cells for .NET
+// Common Searches: how to read a JSON file and populate an Excel table with Aspose.Cells in C# | generate Excel table columns dynamically from JSON properties using Aspose.Cells | C# Aspose.Cells import JSON array into worksheet as ListObject | save JSON data to a formatted XLSX table with Aspose.Cells .NET | apply a predefined table style to a JSON‑driven Excel table in C#
+// Tags: automatic column creation from JSON Aspose.Cells | create ListObject from JSON array C# | apply table style to Excel table Aspose.Cells | import JSON data to XLSX using Aspose.Cells | auto‑populate worksheet headers from JSON properties
 
 using System;
 using System.Collections.Generic;
@@ -10,124 +9,112 @@ using System.Text.Json;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-// The program reads a JSON array from a file, extracts property names to generate header columns, writes each object's values into an Aspose.Cells worksheet, creates an Excel ListObject table with a predefined style, auto‑fits the columns, and saves the result as output.xlsx.
-class JsonToExcelTable
+// The example reads a JSON file containing an array, extracts the property names of the first element to build column headers, writes those headers and all row values into a new workbook worksheet, adds a ListObject (Excel table) over the populated range, applies a built‑in table style, and saves the workbook as an XLSX file.
+class Program
 {
     static void Main()
     {
         try
         {
-            // Path to the JSON file
+            // Path to the JSON source file
             string jsonPath = "data.json";
 
-            // Verify that the JSON file exists
+            // Verify that the JSON file exists to avoid FileNotFoundException
             if (!File.Exists(jsonPath))
             {
                 Console.WriteLine($"JSON file not found: {jsonPath}");
                 return;
             }
 
-            // Read JSON content
+            // Load JSON content
             string jsonContent = File.ReadAllText(jsonPath);
 
-            // Parse JSON (expects an array of objects)
+            // Parse the JSON document
             using JsonDocument doc = JsonDocument.Parse(jsonContent);
             JsonElement root = doc.RootElement;
 
             if (root.ValueKind != JsonValueKind.Array)
             {
-                Console.WriteLine("JSON root must be an array of objects.");
+                Console.WriteLine("The JSON root element must be an array.");
                 return;
             }
 
-            // Collect column names from the first object
-            List<string> columnNames = new List<string>();
+            // Determine column names from the first object in the array
+            List<string> columns = new List<string>();
             foreach (JsonProperty prop in root[0].EnumerateObject())
             {
-                columnNames.Add(prop.Name);
+                columns.Add(prop.Name);
             }
 
             // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "Data";
 
             // Write header row
-            for (int col = 0; col < columnNames.Count; col++)
+            for (int c = 0; c < columns.Count; c++)
             {
-                sheet.Cells[0, col].PutValue(columnNames[col]);
+                sheet.Cells[0, c].PutValue(columns[c]);
             }
 
             // Write data rows
             int rowIndex = 1; // start after header
             foreach (JsonElement element in root.EnumerateArray())
             {
-                for (int col = 0; col < columnNames.Count; col++)
+                for (int c = 0; c < columns.Count; c++)
                 {
-                    string columnName = columnNames[col];
-                    if (element.TryGetProperty(columnName, out JsonElement valueElement))
+                    string colName = columns[c];
+                    if (element.TryGetProperty(colName, out JsonElement value))
                     {
-                        // Handle different JSON value types
-                        switch (valueElement.ValueKind)
+                        switch (value.ValueKind)
                         {
                             case JsonValueKind.Number:
-                                if (valueElement.TryGetInt64(out long longVal))
-                                    sheet.Cells[rowIndex, col].PutValue(longVal);
-                                else if (valueElement.TryGetDouble(out double doubleVal))
-                                    sheet.Cells[rowIndex, col].PutValue(doubleVal);
+                                if (value.TryGetInt64(out long l))
+                                    sheet.Cells[rowIndex, c].PutValue(l);
+                                else if (value.TryGetDouble(out double d))
+                                    sheet.Cells[rowIndex, c].PutValue(d);
                                 break;
                             case JsonValueKind.String:
-                                sheet.Cells[rowIndex, col].PutValue(valueElement.GetString());
+                                sheet.Cells[rowIndex, c].PutValue(value.GetString());
                                 break;
                             case JsonValueKind.True:
                             case JsonValueKind.False:
-                                sheet.Cells[rowIndex, col].PutValue(valueElement.GetBoolean());
+                                sheet.Cells[rowIndex, c].PutValue(value.GetBoolean());
                                 break;
                             case JsonValueKind.Null:
-                                sheet.Cells[rowIndex, col].PutValue(string.Empty);
+                                sheet.Cells[rowIndex, c].PutValue(string.Empty);
                                 break;
                             default:
-                                // For complex types, store the raw JSON string
-                                sheet.Cells[rowIndex, col].PutValue(valueElement.GetRawText());
+                                sheet.Cells[rowIndex, c].PutValue(value.ToString());
                                 break;
                         }
                     }
                     else
                     {
-                        // Property missing in this object; leave cell empty
-                        sheet.Cells[rowIndex, col].PutValue(string.Empty);
+                        sheet.Cells[rowIndex, c].PutValue(string.Empty);
                     }
                 }
                 rowIndex++;
             }
 
-            // Define the range for the table (including header)
-            int totalRows = rowIndex; // rowIndex is already one past the last data row
-            int totalCols = columnNames.Count;
+            // Define the range for the table (including header row)
+            int totalRows = rowIndex - 1; // number of data rows
+            int totalCols = columns.Count;
+            string lastColLetter = CellsHelper.ColumnIndexToName(totalCols - 1);
+            string tableRange = $"A1:{lastColLetter}{totalRows + 1}"; // +1 because rows are 1‑based in Excel notation
 
-            // Add a ListObject (Excel Table) over the range
-            int tableIndex = sheet.ListObjects.Add(0, 0, totalRows - 1, totalCols - 1, true);
+            // Add a ListObject (Excel table) to the worksheet
+            int tableIndex = sheet.ListObjects.Add("JsonDataTable", tableRange, true);
             ListObject table = sheet.ListObjects[tableIndex];
-
-            // Set table properties (use DisplayName instead of Name for compatibility)
             table.DisplayName = "JsonDataTable";
+            table.TableStyleType = TableStyleType.TableStyleMedium9;
             table.ShowTableStyleFirstColumn = true;
             table.ShowTableStyleLastColumn = true;
-            table.TableStyleType = TableStyleType.TableStyleMedium9;
-
-            // Auto-fit columns for better appearance
-            sheet.AutoFitColumns();
 
             // Save the workbook
             string outputPath = "output.xlsx";
-            try
-            {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
-            }
-            catch (Exception saveEx)
-            {
-                Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
-            }
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {

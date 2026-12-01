@@ -1,76 +1,88 @@
-// Title: Testing Aspose.Cells auto‑filter with French‑language column headers in a C# workbook
-// Common Searches: how to test Aspose.Cells auto filter with French column headers in C# | filter rows by localized header after setting workbook culture to fr-FR using Aspose.Cells | verify auto‑filter visibility for accented column names in a .NET Excel file | apply globalization to an Aspose.Cells workbook and use AutoFilter on French headers | use Aspose.Cells AutoFilter.Filter method to select rows where Age equals 30 in French locale
-// Tags: auto-filter operation on French-language columns Aspose.Cells | workbook CultureInfo globalization Aspose.Cells .NET | row visibility validation after applying AutoFilter Aspose.Cells | saving workbook to MemoryStream as XLSX with Aspose.Cells | using AutoFilter.Filter method for column value filtering Aspose.Cells C#
+// Title: Verify Aspose.Cells AutoFilter works with French column headers after setting workbook CultureInfo (C#)
+// Common Searches: aspocells filter rows using French column names in C# | apply AutoFilter to a localized Excel worksheet with Aspose.Cells | test visible rows after filtering French category column in Aspose.Cells | set workbook CultureInfo to fr-FR and use AutoFilter in C# | validate Aspose.Cells AutoFilter behavior with non‑default locale
+// Tags: Aspose.Cells AutoFilter with CultureInfo | localized Excel headers AutoFilter C# | filter French category column Aspose.Cells | validate visible rows after AutoFilter Aspose.Cells | save workbook as Xlsx after applying AutoFilter
 
 using System;
 using System.Globalization;
-using System.IO;
 using Aspose.Cells;
 
-// The example creates a new Workbook, sets its CultureInfo to French (fr-FR), adds French headers (Nom, Âge, Ville) with sample data, applies an AutoFilter to range A1:C4, filters the Age column for the value "30" using AutoFilter.Filter, checks that only the matching rows remain visible, outputs the test result, and saves the workbook to a MemoryStream in XLSX format.
-class AutoFilterLocalizationTest
+// The example creates a workbook, sets its CultureInfo to French, adds French column headers and data, applies an AutoFilter to range A1:B5, filters the "Catégorie" column for "Électronique", counts non‑hidden rows to confirm only two rows remain visible, and saves the file as AutoFilterLocalizedDemo.xlsx.
+class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // -----------------------------------------------------------------
+            // 1. Create a new workbook and set a non‑default culture (French)
+            // -----------------------------------------------------------------
             Workbook workbook = new Workbook();
-
-            // Apply globalization (set culture to French - France)
             workbook.Settings.CultureInfo = new CultureInfo("fr-FR");
 
+            // -----------------------------------------------------------------
+            // 2. Populate the worksheet with localized (French) column headers
+            // -----------------------------------------------------------------
             Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Localized column headers (French)
-            sheet.Cells["A1"].PutValue("Nom");    // Name
-            sheet.Cells["B1"].PutValue("Âge");    // Age
-            sheet.Cells["C1"].PutValue("Ville"); // City
+            // Header row (row 0)
+            cells["A1"].PutValue("Produit");   // Product
+            cells["B1"].PutValue("Catégorie"); // Category
 
-            // Sample data rows
-            sheet.Cells["A2"].PutValue("Alice");
-            sheet.Cells["B2"].PutValue(30);
-            sheet.Cells["C2"].PutValue("Paris");
+            // Data rows
+            cells["A2"].PutValue("Ordinateur portable"); // Laptop
+            cells["B2"].PutValue("Électronique");        // Electronics
 
-            sheet.Cells["A3"].PutValue("Bob");
-            sheet.Cells["B3"].PutValue(25);
-            sheet.Cells["C3"].PutValue("Lyon");
+            cells["A3"].PutValue("Chemise");             // Shirt
+            cells["B3"].PutValue("Vêtements");           // Clothing
 
-            sheet.Cells["A4"].PutValue("Charlie");
-            sheet.Cells["B4"].PutValue(30);
-            sheet.Cells["C4"].PutValue("Marseille");
+            cells["A4"].PutValue("Téléphone");           // Phone
+            cells["B4"].PutValue("Électronique");        // Electronics
 
-            // Apply auto‑filter to the range that includes headers and data
-            sheet.AutoFilter.Range = "A1:C4";
+            cells["A5"].PutValue("Pantalon");            // Pants
+            cells["B5"].PutValue("Vêtements");           // Clothing
 
-            // Filter on the 'Âge' column (index 1, zero‑based) to show only rows where Age = 30
-            // Using the Filter method which is available in Aspose.Cells
-            sheet.AutoFilter.Filter(1, "30");
+            // -----------------------------------------------------------------
+            // 3. Apply an AutoFilter on the range that includes the header row
+            // -----------------------------------------------------------------
+            sheet.AutoFilter.Range = "A1:B5";
 
-            // Verify visibility: rows 2 and 4 (Excel rows) should be visible, row 3 hidden
-            bool row2Visible = !sheet.Cells.Rows[1].IsHidden; // Excel row 2
-            bool row3Visible = !sheet.Cells.Rows[2].IsHidden; // Excel row 3
-            bool row4Visible = !sheet.Cells.Rows[3].IsHidden; // Excel row 4
+            // -----------------------------------------------------------------
+            // 4. Filter the "Catégorie" column (index 1) for the French word "Électronique"
+            // -----------------------------------------------------------------
+            sheet.AutoFilter.Filter(1, "Électronique");
+            sheet.AutoFilter.Refresh();
 
-            if (row2Visible && row4Visible && !row3Visible)
+            // -----------------------------------------------------------------
+            // 5. Verify that only rows with "Électronique" are visible.
+            // -----------------------------------------------------------------
+            int visibleCount = 0;
+            for (int row = 1; row <= 4; row++) // rows 2‑5 in Excel (0‑based index)
             {
-                Console.WriteLine("Auto‑filter works correctly with localized headers.");
+                // Rows hidden by AutoFilter have IsHidden = true
+                if (!sheet.Cells.Rows[row].IsHidden)
+                {
+                    visibleCount++;
+                    Console.WriteLine($"Visible row {row + 1}: {cells[row, 0].StringValue} - {cells[row, 1].StringValue}");
+                }
             }
+
+            // Expected visible rows: 2 (Ordinateur portable) and 4 (Téléphone)
+            if (visibleCount == 2)
+                Console.WriteLine("AutoFilter works correctly with localized column headers.");
             else
-            {
-                Console.WriteLine("Auto‑filter test failed.");
-            }
+                Console.WriteLine($"Unexpected number of visible rows after filtering: {visibleCount}");
 
-            // Save the workbook to a memory stream (no physical file needed)
-            using (MemoryStream ms = new MemoryStream())
-            {
-                workbook.Save(ms, SaveFormat.Xlsx);
-                // The stream can be used for further processing or inspection if required.
-            }
+            // -----------------------------------------------------------------
+            // 6. Save the workbook for manual inspection (optional)
+            // -----------------------------------------------------------------
+            string outFile = "AutoFilterLocalizedDemo.xlsx";
+            workbook.Save(outFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{outFile}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

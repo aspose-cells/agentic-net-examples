@@ -1,71 +1,42 @@
-// Title: How to automatically adjust Excel formulas after deleting a column using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that deletes a specific column in a workbook and verifies that all dependent formulas are updated by Aspose.Cells. | Show how to recalculate a worksheet after column removal and compare the original and updated formula strings in C#. | Create a C# example that asserts the formula reference changes from =C1*2 to =B1*2 and the resulting cell value after deleting column B with Aspose.Cells.
-// Common Searches: Aspose.Cells C# update formula references when a column is removed | C# delete column in Excel workbook and keep formulas correct using Aspose.Cells | How to recalculate formulas after column deletion in Aspose.Cells for .NET | Verify formula adjustment after deleting column B in Aspose.Cells C# example | Aspose.Cells automatic formula shift after column removal .NET
-// Tags: Aspose.Cells delete column with formula update | C# recalculate workbook after column removal | Excel formula reference auto‑adjust Aspose.Cells | verify updated formula value .NET | column deletion impact on dependent formulas
+// Title: Check that Aspose.Cells for .NET automatically updates SUM formulas when a worksheet column is deleted
+// Common Searches: Aspose.Cells C# update formula range after deleting column B | how to ensure Excel formulas adjust after column removal using Aspose.Cells | C# verify SUM(A1:C1) changes to SUM(A1:B1) after DeleteColumn | recalculate workbook formulas after column deletion Aspose.Cells .NET | detect formula reference changes post column delete in Aspose.Cells
+// Tags: DeleteColumn method formula reference update | Aspose.Cells automatic formula adjustment | SUM range correction after column removal | C# workbook recalculate formulas after column delete | Excel column deletion impact on formulas Aspose.Cells
 
-using System;
 using Aspose.Cells;
+using System;
 
-// Demonstrates deleting column B in a workbook with Aspose.Cells for .NET, automatically updating the formula in D1 from =C1*2 to =B1*2, recalculating the sheet, and asserting the new value.
-class FormulaUpdateAfterColumnDeletion
+// The example creates a workbook, fills cells A1‑C1, sets D1 to =SUM(A1:C1), calculates the result, deletes column B with DeleteColumn, recalculates, and confirms that the formula in D1 is automatically changed to =SUM(A1:B1) with the correct new value, then saves the file.
+class Program
 {
     static void Main()
     {
-        try
-        {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+        // Create a new workbook and get the first worksheet
+        Workbook workbook = new Workbook();
+        Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate some sample data
-            sheet.Cells["A1"].PutValue(5);   // Column A
-            sheet.Cells["B1"].PutValue(10);  // Column B
-            sheet.Cells["C1"].PutValue(15);  // Column C
+        // Populate columns A, B, C with sample values
+        sheet.Cells["A1"].PutValue(10);
+        sheet.Cells["B1"].PutValue(20);
+        sheet.Cells["C1"].PutValue(30);
 
-            // Set a formula in D1 that references C1 (the third column)
-            sheet.Cells["D1"].Formula = "=C1*2";
+        // Set a formula in D1 that references the range A1:C1 (includes column B)
+        sheet.Cells["D1"].Formula = "=SUM(A1:C1)";
 
-            // Calculate to evaluate the formula
-            workbook.CalculateFormula();
+        // Calculate formulas before any deletion
+        workbook.CalculateFormula();
+        Console.WriteLine("Before deletion - D1 value: " + sheet.Cells["D1"].Value); // Expected 60
 
-            // Store original formula and value for later comparison
-            string originalFormula = sheet.Cells["D1"].Formula;
-            double originalValue = sheet.Cells["D1"].DoubleValue;
+        // Delete column B (zero‑based index 1)
+        sheet.Cells.DeleteColumn(1);
 
-            // Delete column B (index 1, zero‑based). Columns to the right shift left.
-            sheet.Cells.DeleteColumn(1);
+        // Recalculate formulas after column deletion
+        workbook.CalculateFormula();
 
-            // Recalculate after column deletion so the updated formula is evaluated
-            workbook.CalculateFormula();
+        // Verify that the formula has been updated automatically
+        Console.WriteLine("After deletion - D1 formula: " + sheet.Cells["D1"].Formula); // Expected "=SUM(A1:B1)"
+        Console.WriteLine("After deletion - D1 value: " + sheet.Cells["D1"].Value);   // Expected 40 (10 + 30)
 
-            // After deletion, the original C column becomes B.
-            // The formula should have been updated from "=C1*2" to "=B1*2".
-            string updatedFormula = sheet.Cells["D1"].Formula;
-            double updatedValue = sheet.Cells["D1"].DoubleValue;
-
-            // Output verification results
-            Console.WriteLine("Before deletion:");
-            Console.WriteLine($"  Formula : {originalFormula}");
-            Console.WriteLine($"  Value   : {originalValue}");
-
-            Console.WriteLine("After deletion of column B:");
-            Console.WriteLine($"  Updated Formula : {updatedFormula}");
-            Console.WriteLine($"  Updated Value   : {updatedValue}");
-
-            // Simple assertions (could be replaced with a testing framework)
-            if (updatedFormula.Equals("=B1*2", StringComparison.OrdinalIgnoreCase) &&
-                Math.Abs(updatedValue - 30.0) < 0.0001)
-            {
-                Console.WriteLine("Formula updated correctly after column deletion.");
-            }
-            else
-            {
-                Console.WriteLine("Formula update after column deletion failed.");
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
+        // Save the workbook (optional, just to demonstrate lifecycle usage)
+        workbook.Save("UpdatedFormulas.xlsx");
     }
 }

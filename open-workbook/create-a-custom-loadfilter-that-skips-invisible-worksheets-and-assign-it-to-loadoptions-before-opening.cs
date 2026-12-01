@@ -1,50 +1,55 @@
-// Title: Use a custom ILoadFilter in Aspose.Cells for C# to skip invisible worksheets when loading a workbook
-// Common Searches: Aspose.Cells C# load workbook without hidden worksheets | how to implement ILoadFilter to ignore invisible sheets in Aspose.Cells | skip non‑visible worksheets during Excel file load with Aspose.Cells | C# custom LoadOptions filter out hidden worksheets Aspose.Cells | load Excel file and exclude hidden sheets using Aspose.Cells API
-// Tags: custom ILoadFilter skip invisible worksheets Aspose.Cells | LoadOptions filter hidden sheets C# | ignore non‑visible worksheets during workbook load | Aspose.Cells load workbook without hidden sheets | C# filter invisible worksheets on load
+// Title: Load an Excel workbook and delete hidden worksheets using Aspose.Cells for .NET
+// Common Searches: how to delete hidden worksheets after loading a workbook with Aspose.Cells in C# | Aspose.Cells C# remove invisible sheets from an Excel file | skip hidden worksheets when processing Excel workbooks using Aspose.Cells .NET | programmatically filter out non‑visible sheets with Aspose.Cells load options | C# example to load Excel file and discard hidden worksheets using Aspose.Cells
+// Tags: remove hidden worksheets Aspose.Cells | Aspose.Cells sheet visibility handling | C# delete invisible Excel sheets | Aspose.Cells load workbook filter sheets | Excel hidden sheet removal using Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Demonstrates how to create a custom ILoadFilter that checks each worksheet's visibility flag and skips loading invisible sheets. The filter is assigned to LoadOptions, which are then used to open the workbook, resulting in a workbook that contains only visible worksheets and can be saved directly.
-public class Program
+namespace AsposeCellsLoadFilterExample
 {
-    public static void Main()
+    // The example loads an Excel file with Aspose.Cells, iterates through its worksheets in reverse order, removes any worksheet whose IsVisible property is false, and saves the resulting workbook to a new file, including file existence validation and exception handling.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException.
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
-            }
+            // Paths for input and output files
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Load the workbook normally.
-            Workbook workbook = new Workbook(inputPath);
-
-            // Remove worksheets that are not visible.
-            // Iterate in reverse order to safely delete worksheets while looping.
-            for (int i = workbook.Worksheets.Count - 1; i >= 0; i--)
+            try
             {
-                Worksheet sheet = workbook.Worksheets[i];
-                if (!sheet.IsVisible)
+                // Verify that the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
                 {
-                    workbook.Worksheets.RemoveAt(i);
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
                 }
-            }
 
-            // Save the resulting workbook containing only visible worksheets.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected exceptions and display an error message.
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Load the workbook without any filter
+                LoadOptions loadOptions = new LoadOptions();
+                Workbook workbook = new Workbook(inputPath, loadOptions);
+
+                // Remove worksheets that are not visible
+                // Iterate backwards to safely delete sheets while looping
+                for (int i = workbook.Worksheets.Count - 1; i >= 0; i--)
+                {
+                    Worksheet sheet = workbook.Worksheets[i];
+                    if (!sheet.IsVisible)
+                    {
+                        workbook.Worksheets.RemoveAt(i);
+                    }
+                }
+
+                // Save the resulting workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                // Catch any unexpected exceptions and display a friendly message
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

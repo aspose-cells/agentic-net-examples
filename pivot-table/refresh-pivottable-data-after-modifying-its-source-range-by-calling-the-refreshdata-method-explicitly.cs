@@ -1,61 +1,58 @@
-// Title: Refresh a PivotTable after modifying its source range with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# refresh PivotTable after changing source cells | How to call RefreshData on a PivotTable using Aspose.Cells .NET | Update Excel PivotTable programmatically after editing source data with Aspose.Cells | RefreshData method example for PivotTable in Aspose.Cells for .NET | Refresh PivotTable when source range is edited in C# using Aspose.Cells
-// Tags: Aspose.Cells RefreshData PivotTable | Aspose.Cells modify source range | Aspose.Cells programmatic pivot refresh | Aspose.Cells .NET update pivot data | Aspose.Cells C# pivot table refresh
+// Title: C# example: Refresh an Aspose.Cells PivotTable after changing its source data range
+// Common Searches: c# aspnet refresh pivot table after editing source data using Aspose.Cells | how to use RefreshData on an Aspose.Cells PivotTable in .NET | example of updating a cell value and refreshing the pivot cache with Aspose.Cells C# | programmatically refresh pivot table cache after changing source range in a workbook | Aspose.Cells C# code to refresh pivot table after modifying source worksheet
+// Tags: Aspose.Cells RefreshData pivot table | C# refresh pivot cache Aspose.Cells | update source range Aspose.Cells PivotTable | programmatic pivot table refresh .NET | modify cell and refresh pivot Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;
+using Aspose.Cells.Pivot;   // Required for PivotTable class
 
-// The example loads an Excel workbook, changes a cell in the source data range, retrieves the first PivotTable on the sheet, calls the RefreshData method to synchronize the PivotTable with the updated source, and saves the workbook.
+// The sample loads a workbook, changes a cell in the data sheet, accesses the first PivotTable on the pivot sheet, calls RefreshData to update the pivot cache, and saves the workbook to a new file.
 class Program
 {
     static void Main()
     {
+        // Define file paths (replace with actual paths as needed)
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
+
         try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            // Verify input file exists
+            // Verify that the input workbook exists
             if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
+                throw new FileNotFoundException($"Input file not found: {inputPath}");
 
-            // Load the workbook containing the PivotTable
+            // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the worksheet with the source data (first sheet in this example)
-            Worksheet dataSheet = workbook.Worksheets[0];
+            // Update a cell in the data sheet (example: B2)
+            Worksheet dataSheet = workbook.Worksheets["Data"];
+            if (dataSheet == null)
+                throw new InvalidOperationException("Worksheet named 'Data' was not found.");
 
-            // Example modification of the source range: change a cell value
-            dataSheet.Cells["A2"].PutValue(12345);
+            dataSheet.Cells["B2"].PutValue(12345);
 
-            // Access the worksheet that holds the PivotTable (same sheet here)
-            Worksheet pivotSheet = workbook.Worksheets[0];
+            // Access the pivot sheet and its first pivot table
+            Worksheet pivotSheet = workbook.Worksheets["Pivot"];
+            if (pivotSheet == null)
+                throw new InvalidOperationException("Worksheet named 'Pivot' was not found.");
 
-            // Ensure at least one PivotTable exists
-            if (pivotSheet.PivotTables.Count == 0)
-            {
-                Console.WriteLine("No PivotTables found on the worksheet.");
-                return;
-            }
+            if (pivotSheet.PivotTables == null || pivotSheet.PivotTables.Count == 0)
+                throw new InvalidOperationException("No pivot tables found on the 'Pivot' sheet.");
 
-            // Retrieve the first PivotTable
             PivotTable pivotTable = pivotSheet.PivotTables[0];
 
-            // Refresh the PivotTable data after source change
+            // Refresh the pivot table data
             pivotTable.RefreshData();
 
-            // Save the updated workbook
+            // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Log or display the error details
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

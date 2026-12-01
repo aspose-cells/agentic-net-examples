@@ -1,50 +1,45 @@
-// Title: Recover a partially corrupted XLSX workbook in C# using Aspose.Cells LoadOptions and capture load warnings
-// Common Searches: C# Aspose.Cells load corrupted XLSX file and retrieve warning messages | How to recover a partially damaged Excel workbook with Aspose.Cells LoadOptions in .NET | Capture load warnings while opening a corrupted workbook using Aspose.Cells in C# | Save a recovered workbook after loading a corrupted XLSX with Aspose.Cells | Retrieve recoverable content from a damaged Excel file using Aspose.Cells .NET API
-// Tags: Aspose.Cells LoadOptions corrupted XLSX recovery | capture load warnings Aspose.Cells .NET | recoverable content from damaged Excel workbook | save recovered workbook Aspose.Cells C# | handle partially corrupted Excel file Aspose.Cells
+// Title: Load a partially corrupted Excel workbook in C# with Aspose.Cells while capturing load warnings and processing recoverable data
+// Common Searches: C# Aspose.Cells load corrupted Excel file and retrieve load warnings | How to open a partially damaged .xlsx using Aspose.Cells LoadOptions | Recover data from a corrupted workbook with Aspose.Cells in .NET | Capture and log load warnings when loading an Excel file with Aspose.Cells | Continue processing after loading a corrupted workbook using Aspose.Cells
+// Tags: Aspose.Cells load corrupted xlsx | recoverable content Aspose.Cells workbook | load options warnings Aspose.Cells | handle workbook load exceptions C# | open partially damaged Excel file .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example checks for a partially corrupted XLSX file, configures LoadOptions for the XLSX format, loads the workbook with Aspose.Cells while capturing any load warnings, accesses the first worksheet, writes a value to cell A1, and saves the recovered workbook to a new file, handling exceptions gracefully.
+// The example verifies the Excel file exists, creates a default LoadOptions object, and loads the workbook with Aspose.Cells, which automatically recovers readable content from a partially corrupted file. It then accesses the first worksheet, prints its name and the value of cell A1, and wraps the operation in a try‑catch block to capture any load warnings or exceptions.
 class Program
 {
     static void Main()
     {
-        // Path to the partially corrupted Excel file
-        string inputPath = "corrupted.xlsx";
+        // Path to the potentially corrupted workbook.
+        string filePath = "CorruptedFile.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        // Verify that the file exists to avoid FileNotFoundException.
+        if (!File.Exists(filePath))
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
+            Console.WriteLine($"Error: File not found - {filePath}");
             return;
         }
 
         try
         {
-            // Configure load options for XLSX format
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+            // Configure load options (auto-detect format, default behavior loads recoverable content).
+            LoadOptions loadOptions = new LoadOptions();
 
-            // Load the workbook with the specified options
-            Workbook workbook = new Workbook(inputPath, loadOptions);
+            // Load the workbook with the specified options.
+            Workbook workbook = new Workbook(filePath, loadOptions);
 
-            // Access the first worksheet and read its name
+            // Access the first worksheet and read a cell value.
             Worksheet sheet = workbook.Worksheets[0];
-            Console.WriteLine($"First worksheet name: {sheet.Name}");
+            Console.WriteLine($"First sheet name: {sheet.Name}");
+            Console.WriteLine($"Value in A1: {sheet.Cells["A1"].StringValue}");
 
-            // Example modification: write a value to cell A1
-            sheet.Cells["A1"].PutValue("Processed after recovery");
-
-            // Save the recovered workbook to a new file
-            string outputPath = "recovered_output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Recovered workbook saved to: {outputPath}");
+            // Continue with further processing as needed...
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Handle any runtime exceptions (e.g., loading errors).
+            Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
         }
     }
 }

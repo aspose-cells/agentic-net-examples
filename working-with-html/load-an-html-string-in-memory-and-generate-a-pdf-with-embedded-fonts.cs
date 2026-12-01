@@ -1,38 +1,65 @@
-// Title: Convert an in‑memory HTML string to a PDF with embedded fonts using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that reads an HTML snippet from a string, loads it into a MemoryStream, creates an Aspose.Cells Workbook, and saves it as a PDF with fonts embedded. | Show how to configure PdfSaveOptions in Aspose.Cells to enable font embedding when converting HTML content to PDF. | Provide an example that converts HTML stored only in memory to a PDF file without writing the HTML to disk, using Aspose.Cells.
-// Common Searches: asp.net convert html string to pdf with embedded fonts using aspose.cells | load html from memory stream into aspose.cells workbook c# | pdfsaveoptions embed fonts aspose.cells example | convert in‑memory html to pdf without saving html file c# | aspose.cells html to pdf conversion with font embedding settings
-// Tags: Aspose.Cells HTML to PDF conversion | PdfSaveOptions embed fonts | MemoryStream HTML loading Aspose.Cells | C# generate PDF from HTML string | embedded fonts in PDF Aspose.Cells
+// Title: Generate a PDF from an HTML string with embedded fonts using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells convert HTML string to PDF with embedded fonts | How to embed Arial font when saving PDF from HTML using Aspose.Cells | Load HTML from MemoryStream into Aspose.Cells workbook for PDF export | Aspose.Cells PDFSaveOptions embed standard Windows fonts example | Create one‑page‑per‑sheet PDF from HTML using Aspose.Cells in .NET
+// Tags: html-to-pdf conversion aspnet aspose.cells | embed-standard-windows-fonts pdfsaveoptions | loadoptions html format workbook creation | memory-stream workbook loading aspnet | one-page-per-sheet pdf export option
 
 using System;
 using System.IO;
+using System.Text;
 using Aspose.Cells;
 
-// // Loads an HTML snippet into a UTF‑8 MemoryStream, creates an Aspose.Cells Workbook from the stream, and saves it as a PDF using PdfSaveOptions that embed the required fonts.
-class Program
+namespace HtmlToPdfWithEmbeddedFonts
 {
-    static void Main()
+    // The sample creates a MemoryStream from an HTML string, loads it into an Aspose.Cells Workbook with LoadOptions set to HTML format, configures PdfSaveOptions to embed standard Windows fonts and to place each worksheet on a separate PDF page, and then saves the workbook as a PDF file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // HTML content to be converted
-            string html = "<html><body><h1>Sample Report</h1><p>This is a paragraph.</p></body></html>";
+            // HTML content to be converted. Replace with any valid HTML string as needed.
+            string htmlContent = @"
+                <html>
+                    <head>
+                        <style>
+                            body { font-family: 'Arial'; font-size: 14pt; }
+                        </style>
+                    </head>
+                    <body>
+                        <p>Hello, Aspose.Cells PDF conversion with embedded fonts!</p>
+                    </body>
+                </html>";
 
-            // Convert the HTML string to a UTF‑8 byte array and wrap it in a MemoryStream
-            using (MemoryStream htmlStream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(html)))
+            // Convert the HTML string to a memory stream.
+            byte[] htmlBytes = Encoding.UTF8.GetBytes(htmlContent);
+            using (MemoryStream htmlStream = new MemoryStream(htmlBytes))
             {
-                // Load the HTML stream into an Aspose.Cells Workbook
-                Workbook workbook = new Workbook(htmlStream, new LoadOptions(LoadFormat.Html));
+                try
+                {
+                    // Load the HTML into a Workbook using LoadOptions for HTML format.
+                    LoadOptions loadOptions = new LoadOptions(LoadFormat.Html);
+                    Workbook workbook = new Workbook(htmlStream, loadOptions);
 
-                // Configure PDF save options (default options are sufficient for this example)
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                    // Configure PDF save options to embed fonts.
+                    PdfSaveOptions pdfOptions = new PdfSaveOptions
+                    {
+                        // Embed all standard Windows fonts (including Arial).
+                        EmbedStandardWindowsFonts = true,
+                        // Ensure each worksheet is saved on a separate PDF page.
+                        OnePagePerSheet = true
+                    };
 
-                // Save the workbook as a PDF file
-                workbook.Save("Result.pdf", pdfOptions);
+                    // Define output PDF file path.
+                    string outputPdfPath = "HtmlConverted.pdf";
+
+                    // Save the workbook as PDF with the specified options.
+                    workbook.Save(outputPdfPath, pdfOptions);
+
+                    Console.WriteLine($"PDF successfully generated at: {Path.GetFullPath(outputPdfPath)}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("An error occurred during conversion:");
+                    Console.WriteLine(ex.Message);
+                }
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

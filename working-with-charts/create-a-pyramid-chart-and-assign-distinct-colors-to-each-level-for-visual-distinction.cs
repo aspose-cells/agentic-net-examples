@@ -1,7 +1,6 @@
-// Title: Create a pyramid chart with distinct colors for each level using Aspose.Cells for .NET
-// AI Prompts: Generate a pyramid chart in a new workbook, bind it to three data rows, and set each pyramid level to a different color with Aspose.Cells. | Programmatically add level data, insert a Pyramid chart, and apply red, green, and blue colors to each chart point using Aspose.Cells for .NET.
-// Common Searches: how to assign individual colors to pyramid chart points in Aspose.Cells C# | Aspose.Cells example for creating a pyramid chart with custom level colors | C# code to color each level of a pyramid chart differently in Excel | set foreground color for chart series points Aspose.Cells .NET | save pyramid chart with colored levels as XLSX using Aspose.Cells
-// Tags: pyramid chart color customization Aspose.Cells | set point foreground color Aspose.Cells C# | add pyramid chart to worksheet Aspose.Cells | assign distinct colors to chart series points .NET | save pyramid chart as XLSX Aspose.Cells
+// Title: Generate a colored Pyramid chart in Excel using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# how to add a pyramid chart and set individual point colors | C# code sample for coloring each level of a pyramid chart in Excel with Aspose.Cells | Set custom colors for pyramid chart data points using Aspose.Cells .NET API | Create pyramid chart with red, green, blue levels in Aspose.Cells workbook | Aspose.Cells example for applying foreground colors to chart series points
+// Tags: Aspose.Cells pyramid chart custom colors | C# set chart point foreground color | Excel pyramid chart series point coloring | Aspose.Cells chart formatting example | apply distinct colors to pyramid levels
 
 using System;
 using System.Drawing;
@@ -9,57 +8,58 @@ using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The program creates an Excel workbook, populates three rows of level data, inserts a Pyramid chart, and assigns red, green, and blue colors to each chart point before saving the file as an XLSX document.
+// The sample creates a new workbook, fills three levels with values, adds a Pyramid chart, assigns distinct foreground colors (red, green, blue) to each data point, and saves the file as PyramidChart.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and get the first worksheet's cells collection
-            var workbook = new Workbook();
-            var cells = workbook.Worksheets[0].Cells;
+            // Create a new workbook
+            Workbook workbook = new Workbook();
+
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
             // Populate data for the pyramid chart
-            cells["A1"].PutValue("Level");
-            cells["B1"].PutValue("Value");
-            cells["A2"].PutValue("Level 1");
-            cells["B2"].PutValue(30);
-            cells["A3"].PutValue("Level 2");
-            cells["B3"].PutValue(20);
-            cells["A4"].PutValue("Level 3");
-            cells["B4"].PutValue(10);
+            // Column A: Category (Level), Column B: Value
+            sheet.Cells["A1"].PutValue("Level");
+            sheet.Cells["B1"].PutValue("Value");
+            sheet.Cells["A2"].PutValue("Level 1");
+            sheet.Cells["B2"].PutValue(30);
+            sheet.Cells["A3"].PutValue("Level 2");
+            sheet.Cells["B3"].PutValue(20);
+            sheet.Cells["A4"].PutValue("Level 3");
+            sheet.Cells["B4"].PutValue(10);
 
-            // Add a pyramid chart to the worksheet (returns the chart index)
-            int chartIndex = workbook.Worksheets[0].Charts.Add(ChartType.Pyramid, 5, 0, 20, 7);
-            Chart chart = workbook.Worksheets[0].Charts[chartIndex];
+            // Add a pyramid chart to the worksheet
+            // Parameters: chart type, upper-left row, upper-left column, lower-right row, lower-right column
+            int chartIndex = sheet.Charts.Add(ChartType.Pyramid, 5, 0, 25, 10);
+            Chart chart = sheet.Charts[chartIndex];
 
-            // Set the series data range and category labels
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
+            // Set the data range for the series and categories
+            chart.NSeries.Add("B2:B4", true);          // Values
+            chart.NSeries.CategoryData = "A2:A4";     // Categories
 
-            // Assign distinct colors to each level (point) in the pyramid
-            Color[] levelColors = { Color.Red, Color.Green, Color.Blue };
-            for (int i = 0; i < chart.NSeries[0].Points.Count; i++)
+            // Define distinct colors for each level (data point)
+            Color[] levelColors = new Color[] { Color.Red, Color.Green, Color.Blue };
+
+            // Apply colors to individual data points
+            for (int i = 0; i < chart.NSeries[0].Points.Count && i < levelColors.Length; i++)
             {
-                chart.NSeries[0].Points[i].Area.ForegroundColor = levelColors[i % levelColors.Length];
+                chart.NSeries[0].Points[i].Area.ForegroundColor = levelColors[i];
             }
 
-            // Determine output path and ensure the directory exists
-            string outputFile = Path.Combine(Directory.GetCurrentDirectory(), "PyramidChart.xlsx");
-            string outputDir = Path.GetDirectoryName(outputFile);
-            if (!Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+            // Determine output file path
+            string outputPath = "PyramidChart.xlsx";
 
-            // Save the workbook with the chart
-            workbook.Save(outputFile, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{outputFile}'.");
+            // Save the workbook with the pyramid chart
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

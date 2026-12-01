@@ -1,83 +1,126 @@
-// Title: Export a Progress Bar chart to a JPEG file with a white background using Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells export chart as JPEG with white background for email | How to save a progress bar chart from an Excel workbook as a JPEG image using Aspose.Cells | Aspose.Cells chart.ToImage JPEG white background example in .NET | Generate JPEG image of a worksheet chart for email attachment with Aspose.Cells | Export first worksheet chart to JPEG file and set background color using Aspose.Cells C#
-// Tags: Aspose.Cells chart to JPEG conversion | progress bar chart image export .NET | chart image white background Aspose.Cells | C# export Excel chart as JPEG file | email attachment chart image generation
+// Title: Export a stacked progress‑bar chart to a JPEG file with a white background using Aspose.Cells for .NET
+// Common Searches: how to save an Aspose.Cells chart as a JPEG with white background in C# | export progress bar stacked bar chart to JPEG for email attachment using Aspose.Cells | set chart area background color before exporting to image with Aspose.Cells .NET | C# Aspose.Cells ImageOrPrintOptions example for JPEG quality and DPI | convert Excel chart to JPEG with white background using Aspose.Cells library
+// Tags: Aspose.Cells chart to JPEG conversion | chart area white background Aspose.Cells | stacked bar progress chart export Aspose.Cells | ImageOrPrintOptions JPEG settings C# | export Excel chart as image for email Aspose.Cells
 
 using System;
-using System.Drawing.Imaging;
+using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing; // For ImageType enum
 
-// The sample loads a workbook, selects the first chart on the first worksheet, converts the chart to a JPEG image with a white background using Chart.ToImage, and writes the image to a specified file path, handling missing files, conversion errors, and write failures.
-class ExportProgressBarChart
+// The sample loads an existing workbook or creates one with a stacked bar chart that mimics a progress bar, sets the chart and plot areas to a white background, configures JPEG export options (quality 90, 150 DPI), and saves the first chart as a JPEG file suitable for email attachments.
+class Program
 {
     static void Main()
     {
-        try
-        {
-            // Path to the source workbook
-            string workbookPath = @"C:\Charts\ProgressBarChart.xlsx";
+        // Paths for the workbook and the output image.
+        string workbookPath = "ProgressBarChart.xlsx";
+        string outputImagePath = "ProgressBarChart.jpg";
 
-            // Verify that the workbook file exists to avoid FileNotFoundException
-            if (!File.Exists(workbookPath))
+        Workbook workbook;
+        Worksheet sheet;
+
+        // Load existing workbook if it exists; otherwise create a sample one.
+        if (File.Exists(workbookPath))
+        {
+            try
             {
-                Console.WriteLine($"Workbook not found at path: {workbookPath}");
+                workbook = new Workbook(workbookPath);
+                sheet = workbook.Worksheets[0];
+                Console.WriteLine($"Loaded workbook from \"{workbookPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook: {ex.Message}");
                 return;
             }
-
-            // Load the workbook that contains the progress bar chart
-            using (Workbook workbook = new Workbook(workbookPath))
+        }
+        else
+        {
+            try
             {
-                // Assume the progress bar chart is the first chart on the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-                if (sheet.Charts.Count == 0)
-                {
-                    Console.WriteLine("No charts found in the first worksheet.");
-                    return;
-                }
+                workbook = new Workbook();
+                sheet = workbook.Worksheets[0];
 
-                Chart chart = sheet.Charts[0];
+                // Sample data: Completed vs Remaining
+                sheet.Cells["A1"].PutValue("Task");
+                sheet.Cells["B1"].PutValue("Completed");
+                sheet.Cells["C1"].PutValue("Remaining");
 
-                // Export the chart as a JPEG image
-                using (MemoryStream ms = new MemoryStream())
-                {
-                    try
-                    {
-                        // Save the chart image to the memory stream in JPEG format
-                        chart.ToImage(ms, ImageFormat.Jpeg);
-                    }
-                    catch (Exception imgEx)
-                    {
-                        Console.WriteLine($"Failed to convert chart to image: {imgEx.Message}");
-                        return;
-                    }
+                sheet.Cells["A2"].PutValue("Project");
+                sheet.Cells["B2"].PutValue(70); // 70% completed
+                sheet.Cells["C2"].PutValue(30); // 30% remaining
 
-                    // Write the JPEG bytes to a file
-                    string outputPath = @"C:\Charts\ProgressBarChart.jpg";
+                // Add a stacked bar chart (acts as a progress bar)
+                int chartIndex = sheet.Charts.Add(ChartType.BarStacked, 5, 0, 15, 8);
+                Chart chart = sheet.Charts[chartIndex];
 
-                    // Ensure the output directory exists
-                    string? outputDir = Path.GetDirectoryName(outputPath);
-                    if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                    {
-                        Directory.CreateDirectory(outputDir);
-                    }
+                // Completed series (green)
+                chart.NSeries.Add("B2:B2", true);
+                chart.NSeries[0].Name = "Completed";
+                chart.NSeries[0].Area.ForegroundColor = Color.Green;
 
-                    try
-                    {
-                        File.WriteAllBytes(outputPath, ms.ToArray());
-                        Console.WriteLine($"Chart exported successfully to: {outputPath}");
-                    }
-                    catch (Exception writeEx)
-                    {
-                        Console.WriteLine($"Failed to write image file: {writeEx.Message}");
-                    }
-                }
+                // Remaining series (light gray)
+                chart.NSeries.Add("C2:C2", true);
+                chart.NSeries[1].Name = "Remaining";
+                chart.NSeries[1].Area.ForegroundColor = Color.LightGray;
+
+                // Remove gaps to make it look like a single bar
+                chart.GapWidth = 0;
+                chart.GapDepth = 0;
+
+                // Hide axes, legend and gridlines for a clean look
+                chart.CategoryAxis.IsVisible = false;
+                chart.ValueAxis.IsVisible = false;
+                chart.ShowLegend = false;
+
+                // Optional title
+                chart.Title.Text = "Project Progress";
+
+                Console.WriteLine("Created a sample progress‑bar chart because the source file was not found.");
             }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error creating sample workbook: {ex.Message}");
+                return;
+            }
+        }
+
+        // Ensure there is at least one chart.
+        if (sheet.Charts.Count == 0)
+        {
+            Console.WriteLine("No charts found in the worksheet.");
+            return;
+        }
+
+        Chart targetChart = sheet.Charts[0];
+
+        // Set white background for chart area and plot area.
+        targetChart.ChartArea.Area.ForegroundColor = Color.White;
+        targetChart.ChartArea.Border.IsVisible = false;
+        targetChart.PlotArea.Area.ForegroundColor = Color.White;
+        targetChart.PlotArea.Border.IsVisible = false;
+
+        // Configure image export options.
+        ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+        {
+            ImageType = ImageType.Jpeg,          // Use Aspose.Cells.Drawing.ImageType
+            Quality = 90,                        // JPEG quality (0‑100)
+            HorizontalResolution = 150,          // DPI
+            VerticalResolution = 150
+        };
+
+        // Export the chart to a JPEG file.
+        try
+        {
+            targetChart.ToImage(outputImagePath, imgOptions);
+            Console.WriteLine($"Chart exported successfully to \"{outputImagePath}\".");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"Error while exporting chart: {ex.Message}");
         }
     }
 }

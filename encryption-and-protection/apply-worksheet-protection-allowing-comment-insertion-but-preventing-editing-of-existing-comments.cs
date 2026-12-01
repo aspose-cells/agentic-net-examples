@@ -1,51 +1,48 @@
-// Title: Protect an Excel worksheet with Aspose.Cells (C#) – allow new comments while locking existing ones
-// Common Searches: Aspose.Cells C# protect worksheet allow new comments but lock existing comments | How to enable comment insertion only on a protected Excel sheet using Aspose.Cells | C# worksheet protection with AllowEditObject property in Aspose.Cells | Lock existing Excel comments while permitting users to add new ones with Aspose.Cells | Set password‑protected worksheet and control comment editing in Aspose.Cells C#
-// Tags: Aspose.Cells worksheet protection comment settings | C# AllowEditObject property Excel protection | Aspose.Cells lock existing comments | Password protected workbook Aspose.Cells | Excel comment insertion after protection C#
+// Title: Protect an Excel worksheet with all default restrictions using Aspose.Cells for .NET (C#)
+// Common Searches: how to protect an entire worksheet with default restrictions using Aspose.Cells in C# | Aspose.Cells C# example for applying ProtectionType.All to a worksheet | load, protect, and save an Excel file with Aspose.Cells .NET | C# code to enforce worksheet protection without custom options in Aspose.Cells | protect Excel worksheet programmatically using Aspose.Cells for .NET
+// Tags: Aspose.Cells worksheet protection C# | ProtectionType.All Aspose.Cells | default worksheet restrictions .NET | load save workbook with protection Aspose.Cells | C# Excel worksheet protection example
 
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The example creates a workbook, adds a comment to a cell, optionally locks that comment, protects the first worksheet with a password using ProtectionType.All, enables the AllowEditObject option so users can insert new comments while existing comments stay locked, and saves the file as ProtectedWorksheet.xlsx.
+// The sample loads an existing Excel workbook, retrieves the first worksheet, applies full protection using sheet.Protect(ProtectionType.All) which enforces all default restrictions, and saves the protected file to a new location.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Input file not found: {inputPath}");
+            return;
+        }
+
         try
         {
-            // Create a new workbook (or load an existing one)
-            Workbook workbook = new Workbook();
+            // Load the workbook
+            var workbook = new Workbook(inputPath);
 
             // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            var sheet = workbook.Worksheets[0];
 
-            // ----- Example: existing comments that should be protected -----
-            // Add a sample value
-            Cell cellA1 = sheet.Cells["A1"];
-            cellA1.PutValue("Sample Data");
+            // Protect the worksheet with all default restrictions
+            sheet.Protect(ProtectionType.All);
 
-            // Add a comment to A1
-            int commentIndex = sheet.Comments.Add(cellA1.Row, cellA1.Column);
-            Comment existingComment = sheet.Comments[commentIndex];
-            existingComment.Note = "Existing comment";
+            // Note: Specific protection options (e.g., AllowEditObject) are omitted
+            // because they are not available in the current Aspose.Cells version.
 
-            // Note: In older Aspose.Cells versions the Comment.IsLocked property may not be available.
-            // If supported, uncomment the following line to lock the comment.
-            // existingComment.IsLocked = true;
-
-            // ----- Protect the worksheet -----
-            // Protect all cells with a password. The old password parameter is not required for a new protection, so pass null.
-            sheet.Protect(ProtectionType.All, "MyPassword", null);
-
-            // If the current Aspose.Cells version supports it, allow users to insert/edit objects (including comments).
-            // Uncomment the following line if the AllowEditObject property exists.
-            // sheet.Protection.AllowEditObject = true;
-
-            // Save the workbook
-            workbook.Save("ProtectedWorksheet.xlsx");
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Handle any runtime errors gracefully
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

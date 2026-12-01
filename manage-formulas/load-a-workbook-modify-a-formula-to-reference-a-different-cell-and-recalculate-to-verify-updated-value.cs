@@ -1,63 +1,75 @@
-// Title: Change a cell reference in an Excel formula and recalculate the workbook with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# replace cell reference in existing formula | How to update an Excel formula to use a different cell and recalculate with Aspose.Cells | Recalculate workbook after modifying a formula programmatically in .NET | Load workbook and edit B2 formula from A1 to A2 using Aspose.Cells | Get updated formula result after changing cell reference in Aspose.Cells
-// Tags: Aspose.Cells modify formula reference | recalculate workbook formulas .NET | programmatic Excel formula update C# | change cell address in Aspose.Cells formula | get updated formula value Aspose.Cells
+// Title: Change a cell formula reference and recalculate workbook using Aspose.Cells for .NET (C#)
+// Common Searches: how to modify a formula in an existing Excel file with Aspose.Cells C# | replace A1 with A2 in a worksheet formula using Aspose.Cells .NET | recalculate workbook after updating a cell formula programmatically Aspose.Cells | load workbook, edit cell B2 formula, and save changes with Aspose.Cells C# example | Aspose.Cells calculate all formulas after changing a formula reference
+// Tags: modify cell formula Aspose.Cells | recalculate all formulas Aspose.Cells | replace Excel cell reference C# | load and save workbook Aspose.Cells .NET | programmatic formula update Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an existing Excel workbook (or creates one), changes the formula in cell B2 from referencing A1 to referencing A2, triggers a full recalculation of all formulas, prints the new value of the modified cell, and saves the updated workbook.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an existing 'input.xlsx' workbook (or creates one), accesses cell B2, replaces the formula reference from A1 to A2, triggers a full workbook recalculation, outputs the new cell value, and saves the updated workbook as 'output.xlsx', handling missing cells and errors.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main()
         {
-            Workbook workbook;
-
-            // Load existing workbook if it exists; otherwise create a sample workbook
-            if (File.Exists(inputPath))
+            try
             {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook();
-                Worksheet ws = workbook.Worksheets[0];
-                ws.Cells["A1"].PutValue(10);
-                ws.Cells["B2"].Formula = "=A1*2";
-            }
+                const string inputPath = "input.xlsx";
+                const string outputPath = "output.xlsx";
 
-            Worksheet worksheet = workbook.Worksheets[0];
-            Cell formulaCell = worksheet.Cells["B2"];
+                Workbook workbook;
 
-            // Modify the formula only if it exists
-            if (!string.IsNullOrEmpty(formulaCell.Formula))
-            {
-                string originalFormula = formulaCell.Formula;
+                // Load existing workbook if it exists; otherwise create a new one with sample data.
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
+                    ws.Cells["A1"].PutValue(10);
+                    ws.Cells["B2"].Formula = "A1";
+                }
+
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Access the target cell (B2) that contains the formula.
+                Cell formulaCell = worksheet.Cells["B2"];
+                if (formulaCell == null)
+                {
+                    Console.WriteLine("Cell B2 not found.");
+                    return;
+                }
+
+                // Retrieve the original formula; handle empty or null formulas safely.
+                string originalFormula = formulaCell.Formula ?? string.Empty;
+                if (string.IsNullOrEmpty(originalFormula))
+                {
+                    Console.WriteLine("Cell B2 does not contain a formula to modify.");
+                    return;
+                }
+
+                // Replace reference "A1" with "A2" (adjust as needed for more complex scenarios).
                 string updatedFormula = originalFormula.Replace("A1", "A2");
                 formulaCell.Formula = updatedFormula;
+
+                // Recalculate all formulas to reflect the change.
+                workbook.CalculateFormula();
+
+                // Output the new value of the modified cell.
+                object newValue = formulaCell.Value;
+                Console.WriteLine($"Cell {formulaCell.Name} updated value: {newValue}");
+
+                // Save the workbook with the modifications.
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
-
-            // Recalculate all formulas
-            workbook.CalculateFormula();
-
-            // Display the updated value
-            Console.WriteLine($"Updated value in {formulaCell.Name}: {formulaCell.Value}");
-
-            // Save the workbook with changes
-            workbook.Save(outputPath);
-        }
-        catch (CellsException ex)
-        {
-            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

@@ -1,82 +1,67 @@
-// Title: Add a ListObject table to a worksheet and write a numeric value to a specific cell using Cell.PutValue in Aspose.Cells for .NET (C#)
-// Common Searches: how to create a ListObject table in Aspose.Cells C# and set a numeric value in a cell | Aspose.Cells C# insert number into a table cell with Cell.PutValue | retrieve table range and write data using Aspose.Cells .NET API | C# example for adding a table to a worksheet and updating a cell value in Aspose.Cells | Aspose.Cells put numeric value into second column of first data row of a ListObject
-// Tags: ListObject creation Aspose.Cells C# | Cell.PutValue usage Aspose.Cells | populate table cell Aspose.Cells .NET | Aspose.Cells table range retrieval | insert numeric data into Aspose.Cells table
+// Title: Retrieve a ListObject from a cell with Cell.GetTable and write a numeric value using Cell.PutValue in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# get ListObject from a specific cell | C# example using Cell.GetTable to access a worksheet table | How to insert a number into a cell after retrieving a table with Aspose.Cells | Aspose.Cells put numeric value into cell C2 after GetTable | Retrieve table from cell A2 and write value 12345 using Aspose.Cells .NET
+// Tags: Cell.GetTable API usage | Cell.PutValue numeric insertion | Aspose.Cells ListObject creation range A1:B3 | Aspose.Cells workbook save to XLSX | C# retrieve table from cell
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Tables; // Required for ListObject
+using Aspose.Cells.Tables;
 
-namespace AsposeCellsExample
+// The example creates a new workbook, fills cells A1:B3 with headers and numbers, adds a ListObject covering that range, retrieves the table via Cell.GetTable from cell A2, and if the table is found writes the value 12345 to cell C2 using Cell.PutValue before saving the workbook as Result.xlsx.
+class Program
 {
-    // The example creates a new Workbook, defines a range A1:B2, adds a ListObject (table) covering that range, then uses Cell.PutValue to insert the number 12345 into the second column of the first data row, and finally saves the workbook as output.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            // Create a new workbook (create rule)
+            Workbook workbook = new Workbook();
+
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Populate some data to form a table
+            sheet.Cells["A1"].PutValue("Header1");
+            sheet.Cells["B1"].PutValue("Header2");
+            sheet.Cells["A2"].PutValue(10);
+            sheet.Cells["B2"].PutValue(20);
+            sheet.Cells["A3"].PutValue(30);
+            sheet.Cells["B3"].PutValue(40);
+
+            // Add a table (list object) covering the range A1:B3
+            int tableIndex = sheet.ListObjects.Add(0, 0, 2, 1, true);
+            ListObject table = sheet.ListObjects[tableIndex];
+
+            // Set a display name for the table (Name property may not be available in some versions)
+            table.DisplayName = "MyTable";
+
+            // Retrieve the table from a cell that belongs to the table
+            Cell cellInTable = sheet.Cells["A2"];
+            ListObject retrievedTable = cellInTable.GetTable();
+
+            // If the table is successfully retrieved, insert a numeric value into another cell
+            if (retrievedTable != null)
             {
-                // Create a new workbook (create rule)
-                Workbook workbook = new Workbook();
-
-                // Access the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // -------------------------------------------------
-                // Prepare a simple table to work with (header + data)
-                // -------------------------------------------------
-                worksheet.Cells["A1"].PutValue("Header1");
-                worksheet.Cells["B1"].PutValue("Header2");
-                worksheet.Cells["A2"].PutValue("Data1");
-                worksheet.Cells["B2"].PutValue("Data2");
-
-                // Define the range that will become a table (A1:B2)
-                int firstRow = 0;          // A1 row index
-                int firstColumn = 0;       // A1 column index
-                int totalRows = 2;
-                int totalColumns = 2;
-
-                // Add a ListObject (table) to the worksheet
-                int tableIndex = worksheet.ListObjects.Add(
-                    firstRow,
-                    firstColumn,
-                    firstRow + totalRows - 1,
-                    firstColumn + totalColumns - 1,
-                    true);
-
-                ListObject table = worksheet.ListObjects[tableIndex];
-
-                // -------------------------------------------------
-                // Insert a numeric value into a specific cell within the table
-                // -------------------------------------------------
-                // Determine the first data row (skip the header row)
-                int firstDataRow = table.DataRange.FirstRow;
-
-                // Choose the column where the value will be placed (e.g., second column of the table)
-                int targetColumn = table.DataRange.FirstColumn + 1;
-
-                // Get the target cell and insert the numeric value
-                Cell targetCell = worksheet.Cells[firstDataRow, targetColumn];
-                targetCell.PutValue(12345);
-
-                // Define output file path
-                string outputPath = "output.xlsx";
-
-                // Ensure the directory exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook (save rule)
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to: {Path.GetFullPath(outputPath)}");
+                // Insert numeric value using PutValue (insert rule)
+                sheet.Cells["C2"].PutValue(12345);
             }
-            catch (Exception ex)
+
+            // Determine output path and ensure its directory exists
+            string outputPath = "Result.xlsx";
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Directory.CreateDirectory(outputDir);
             }
+
+            // Save the workbook (save rule)
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

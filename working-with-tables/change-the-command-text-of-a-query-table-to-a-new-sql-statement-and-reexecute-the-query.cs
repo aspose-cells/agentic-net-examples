@@ -1,65 +1,65 @@
-// Title: Update a QueryTable's SQL command and refresh the data in an Excel workbook with Aspose.Cells for .NET (C#)
-// AI Prompts: Set the Command property of a QueryTable to a new SELECT statement and invoke Refresh to pull fresh data using Aspose.Cells in C#. | Replace the existing SQL query of the first QueryTable in a workbook, refresh it, and save the updated file with Aspose.Cells for .NET.
-// Common Searches: Aspose.Cells C# change QueryTable command text and refresh | how to update SQL statement of an Excel QueryTable using Aspose.Cells | refresh query table after modifying command property in .NET | programmatically re‑run a QueryTable in an existing .xlsx with Aspose.Cells | C# Aspose.Cells example to edit and refresh QueryTable data
-// Tags: querytable command property update Aspose.Cells | refresh querytable data programmatically C# | modify sql statement in Excel querytable using Aspose.Cells | re‑execute querytable after command change .NET | save workbook after querytable refresh Aspose.Cells
+// Title: Change a query table’s SQL command text and refresh it using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set new SQL statement for existing query table | Refresh Excel query table after updating Command property with Aspose.Cells | How to modify QueryTable command text programmatically in .NET | Re‑execute a query table in an Excel workbook using Aspose.Cells | Update and refresh query table in Aspose.Cells without losing data
+// Tags: Aspose.Cells modify query table command | Aspose.Cells refresh query table | C# update query table SQL statement | Aspose.Cells workbook query table execution | Excel query table command text change .NET
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// Loads an existing .xlsx, accesses the first worksheet's first QueryTable, sets a new SQL SELECT command, refreshes the table to retrieve updated data, and saves the workbook to a new file.
+// The example loads an Excel workbook, checks for query tables, uses reflection to assign a new SQL command text to the first QueryTable, invokes its Refresh method when available, and saves the workbook, handling missing files and runtime exceptions.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists before loading
+            // Ensure the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Load the workbook (load-workbook rule)
+            var workbook = new Workbook(inputPath);
 
-            // Access the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Get the first worksheet
+            var worksheet = workbook.Worksheets[0];
 
-            // Ensure the worksheet contains at least one query table
-            if (worksheet.QueryTables.Count == 0)
+            // If the worksheet contains query tables, attempt to modify and refresh the first one
+            if (worksheet.QueryTables.Count > 0)
             {
-                Console.WriteLine("No query tables found in the worksheet.");
-                return;
+                var queryTable = worksheet.QueryTables[0];
+
+                try
+                {
+                    // Set the command text if the property exists
+                    var commandProp = queryTable.GetType().GetProperty("Command");
+                    if (commandProp != null && commandProp.CanWrite)
+                    {
+                        commandProp.SetValue(queryTable, "SELECT * FROM NewTable WHERE Condition = 1");
+                    }
+
+                    // Refresh the query table if the method exists
+                    var refreshMethod = queryTable.GetType().GetMethod("Refresh");
+                    refreshMethod?.Invoke(queryTable, null);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to update query table: {ex.Message}");
+                }
             }
 
-            // Retrieve the first query table using dynamic to avoid compile‑time member checks
-            dynamic queryTable = worksheet.QueryTables[0];
-
-            try
-            {
-                // Update the SQL command text
-                queryTable.Command = "SELECT * FROM NewTable WHERE Condition = 1";
-
-                // Refresh the query table to pull new data
-                queryTable.Refresh();
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Query table operation failed: {ex.Message}");
-            }
-
-            // Save the modified workbook
+            // Save the workbook (save-workbook rule)
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

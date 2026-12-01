@@ -1,29 +1,65 @@
-// Title: Apply a 50% transparent reflection to a rectangle shape in an Excel worksheet using Aspose.Cells for .NET (C#)
-// AI Prompts: Create a workbook, add a rectangle shape, and assign a 50 % reflection opacity using the Shape.Reflection.Transparency property in Aspose.Cells C#. | Write C# code that generates an .xlsx file containing a shape whose reflection is half transparent via Aspose.Cells. | Use Aspose.Cells for .NET to insert a rectangle into a worksheet and apply a semi‑transparent reflection effect programmatically.
-// Common Searches: Aspose.Cells how to make shape reflection 50 percent transparent in C# | C# example for adding rectangle with reflection effect in Excel using Aspose.Cells | Set half transparent reflection on Excel shape via Aspose.Cells API | Programmatically apply reflection opacity to shape in Aspose.Cells .NET
-// Tags: Aspose.Cells shape reflection transparency | C# add rectangle shape Aspose.Cells | Reflection.Transparency property example | Excel shape semi transparent effect .NET | Aspose.Cells shape reflection API
+// Title: How to apply a 50% transparent reflection to a specific shape in an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set shape reflection transparency to 50 percent | Apply reflection effect with 0.5 transparency to a named shape in Excel using Aspose.Cells | Aspose.Cells shape.Reflection.Transparency example for .NET | How to add a semi‑transparent reflection to an Excel shape programmatically | Modify shape reflection properties in a workbook with Aspose.Cells C#
+// Tags: Aspose.Cells shape reflection transparency | C# shape reflection API Aspose.Cells | Excel shape visual effect Aspose.Cells | apply semi-transparent reflection .NET | update shape reflection settings C#
 
+using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The program creates a new workbook, inserts a rectangle shape on the first worksheet, sets the shape's reflection transparency to 50 % using the Reflection.Transparency property, and saves the file as ReflectionShape.xlsx.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an existing workbook, retrieves the shape named "MyShape" from the first worksheet, sets its Reflection.Transparency to 0.5 (50% transparent), and saves the workbook, handling missing files and ensuring the output directory exists.
+    class Program
     {
-        // Create a new workbook
-        var workbook = new Workbook();
-        var sheet = workbook.Worksheets[0];
+        static void Main(string[] args)
+        {
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-        // Add a rectangle shape to the worksheet
-        // Parameters: shape type, upper left row, upper left column, row offset, column offset, height, width
-        var shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 1, 1, 0, 0, 100, 50);
+            try
+            {
+                // Verify that the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file '{inputPath}' not found.");
+                    return;
+                }
 
-        // Apply a 50% transparent reflection to the shape
-        // Transparency range: 0 (opaque) to 1 (fully transparent)
-        shape.Reflection.Transparency = 0.5;
+                // Load the existing workbook
+                Workbook workbook = new Workbook(inputPath);
 
-        // Save the workbook to a file
-        workbook.Save("ReflectionShape.xlsx");
+                // Access the first worksheet (or any specific worksheet)
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Retrieve the shape by name
+                Shape shape = worksheet.Shapes["MyShape"];
+                if (shape == null)
+                {
+                    Console.WriteLine("Shape 'MyShape' not found in the worksheet.");
+                    return;
+                }
+
+                // Apply a reflection effect with 50% transparency
+                // The reflection type defaults to a standard reflection; only transparency is set explicitly
+                shape.Reflection.Transparency = 0.5; // 0.5 = 50% transparent
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook with the updated shape
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                // Catch any runtime exceptions and display a friendly message
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
+        }
     }
 }

@@ -1,80 +1,104 @@
-// Title: Resize data label font size for a bubble chart after scaling bubble sizes with Aspose.Cells for .NET
-// AI Prompts: Create a new Excel workbook, add a bubble chart, multiply the size values by a scaling factor, recalculate the chart, and set the data label font size proportionally using Aspose.Cells in C#. | Update an existing bubble chart's data label font size to reflect a custom scaling factor applied to the bubble size series in a .NET application. | Write C# code that reads bubble size data, applies a multiplier, refreshes the chart, and adjusts the data label font size before saving the workbook with Aspose.Cells.
-// Common Searches: how to change bubble chart data label font size with Aspose.Cells C# | scale bubble sizes and automatically resize labels in Excel using .NET | Aspose.Cells example for adjusting data label size after increasing bubble size | C# code to recalculate bubble chart after modifying size values | programmatically increase bubble chart markers and update label font in Aspose.Cells
-// Tags: bubble chart data label font resizing Aspose.Cells | scale bubble sizes chart .NET | adjust chart series data labels C# | Aspose.Cells bubble chart scaling example | programmatic Excel chart label customization
+// Title: Resize bubble chart data label shapes after increasing bubble scale with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# resize bubble chart data label shape after setting BubbleScale | C# set custom width and height for bubble chart point data labels using Aspose.Cells | disable auto‑fit of data label shapes in an Aspose.Cells bubble chart | change background color of bubble chart data labels with Aspose.Cells .NET | increase bubble size scaling and adjust label dimensions in Aspose.Cells
+// Tags: bubble chart data label custom size Aspose.Cells | set BubbleScale property Aspose.Cells | disable IsResizeShapeToFitText Aspose.Cells | custom data label background Aspose.Cells | C# chart point label dimensions Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
 
-// Demonstrates creating a bubble chart, scaling the bubble size values by a factor, recalculating the chart, and proportionally resizing the data label font before saving the workbook using Aspose.Cells for .NET.
-class ResizeBubbleChartDataLabels
+namespace BubbleChartDataLabelResize
 {
-    static void Main()
+    // The example creates a workbook, fills cells with X, Y, and size data, adds a bubble chart, sets the series BubbleScale to 180%, enables data labels, disables automatic shape resizing, assigns a fixed width of 70 points and height of 25 points to each point's label, applies a light‑yellow opaque background with a dark‑gray border, and saves the file as BubbleChart_DataLabelsResized.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
             // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate sample data for a bubble chart
-            // Column A: X values, Column B: Y values, Column C: Bubble sizes
+            // ------------------------------------------------------------
+            // 1. Populate sample data for a bubble chart
+            // ------------------------------------------------------------
+            // Header row
             sheet.Cells["A1"].PutValue("X");
             sheet.Cells["B1"].PutValue("Y");
             sheet.Cells["C1"].PutValue("Size");
 
-            double[] xValues = { 1, 2, 3, 4, 5 };
-            double[] yValues = { 2, 4, 1, 3, 5 };
-            double[] sizes   = { 10, 20, 30, 40, 50 }; // initial bubble sizes
+            // Sample data (5 points)
+            sheet.Cells["A2"].PutValue(1);
+            sheet.Cells["B2"].PutValue(10);
+            sheet.Cells["C2"].PutValue(5);
 
-            for (int i = 0; i < xValues.Length; i++)
-            {
-                sheet.Cells[i + 1, 0].PutValue(xValues[i]); // A column
-                sheet.Cells[i + 1, 1].PutValue(yValues[i]); // B column
-                sheet.Cells[i + 1, 2].PutValue(sizes[i]);   // C column
-            }
+            sheet.Cells["A3"].PutValue(2);
+            sheet.Cells["B3"].PutValue(20);
+            sheet.Cells["C3"].PutValue(10);
 
-            // Add a bubble chart
-            int chartIndex = sheet.Charts.Add(ChartType.Bubble, 7, 0, 27, 10);
+            sheet.Cells["A4"].PutValue(3);
+            sheet.Cells["B4"].PutValue(30);
+            sheet.Cells["C4"].PutValue(15);
+
+            sheet.Cells["A5"].PutValue(4);
+            sheet.Cells["B5"].PutValue(25);
+            sheet.Cells["C5"].PutValue(8);
+
+            sheet.Cells["A6"].PutValue(5);
+            sheet.Cells["B6"].PutValue(15);
+            sheet.Cells["C6"].PutValue(12);
+
+            // ------------------------------------------------------------
+            // 2. Add a bubble chart
+            // ------------------------------------------------------------
+            int chartIndex = sheet.Charts.Add(ChartType.Bubble, 8, 0, 25, 15);
             Chart chart = sheet.Charts[chartIndex];
 
-            // Add series and set its data range (X, Y, Size)
-            int seriesIndex = chart.NSeries.Add("A2:C6", true);
+            // Add a series and bind X, Y and bubble size ranges
+            int seriesIndex = chart.NSeries.Add("B2:B6", true); // Y values
             Series series = chart.NSeries[seriesIndex];
+            series.XValues = "A2:A6";
+            series.BubbleSizes = "C2:C6";
 
-            // Show data labels for the series
+            // Increase bubble sizes globally using BubbleScale (e.g., 180%)
+            series.BubbleScale = 180;
+
+            // Optional: give the chart a title
+            chart.Title.Text = "Bubble Chart – Data Labels Resized After Scaling";
+
+            // ------------------------------------------------------------
+            // 3. Resize data label shapes for each point
+            // ------------------------------------------------------------
+            // Ensure data labels are visible
             series.DataLabels.ShowValue = true;
+            series.DataLabels.IsAutoText = true;
 
-            // Increase bubble sizes to test scaling (multiply by a factor)
-            double scaleFactor = 3.0;
-            for (int i = 0; i < sizes.Length; i++)
+            // Iterate over each point in the series
+            foreach (ChartPoint point in series.Points)
             {
-                double newSize = sizes[i] * scaleFactor;
-                sheet.Cells[i + 1, 2].PutValue(newSize);
+                // Access the DataLabels object for the point
+                DataLabels dl = point.DataLabels;
+
+                // Disable automatic shape resizing to fit the text
+                dl.IsResizeShapeToFitText = false;
+
+                // Set a custom size for the label shape (width & height in points)
+                // These values are deliberately smaller than the default auto‑fit size
+                dl.Width = 70;   // width in points
+                dl.Height = 25;  // height in points
+
+                // Optionally change the background to make the label visible
+                dl.BackgroundMode = BackgroundMode.Opaque;
+                dl.Area.ForegroundColor = System.Drawing.Color.LightYellow;
+                dl.Border.IsVisible = true;
+                dl.Border.Color = System.Drawing.Color.DarkGray;
             }
 
-            // Refresh the chart to reflect new bubble sizes
-            chart.Calculate();
-
-            // Resize data label font size proportionally to bubble scaling
-            foreach (Series ser in chart.NSeries)
-            {
-                if (ser.DataLabels != null)
-                {
-                    ser.DataLabels.Font.Size = (int)(8 * scaleFactor); // base size 8pt
-                }
-            }
-
-            // Save the workbook
-            string outputPath = "BubbleChart_WithResizedDataLabels.xlsx";
+            // ------------------------------------------------------------
+            // 4. Save the workbook
+            // ------------------------------------------------------------
+            string outputPath = "BubbleChart_DataLabelsResized.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
     }
 }

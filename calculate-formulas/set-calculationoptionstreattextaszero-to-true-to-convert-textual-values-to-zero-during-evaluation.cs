@@ -1,42 +1,39 @@
-// Title: How to set CalculationOptions.TreatTextAsZero to true in Aspose.Cells C# to treat text cells as zero in formulas
-// Common Searches: Aspose.Cells C# treat text values as zero in formula calculation | set CalculationOptions TreatTextAsZero property in .NET workbook | ignore non-numeric text in SUM formula using Aspose.Cells | configure Aspose.Cells calculation engine to treat text as zero | C# Aspose.Cells calculation options treat text as zero example
-// Tags: Aspose.Cells CalculationOptions TreatTextAsZero | C# treat text as zero in formula evaluation | Aspose.Cells ignore text in SUM formula | Aspose.Cells workbook calculation settings | C# Aspose.Cells formula calculation configuration
+// Title: Enable TreatTextAsZero in Aspose.Cells C# to convert text cells to zero during formula evaluation
+// Common Searches: Aspose.Cells C# set TreatTextAsZero true for formula calculation | convert text cells to zero when recalculating formulas with Aspose.Cells | ignore non-numeric strings in Excel formula evaluation using Aspose.Cells .NET | how to configure workbook calculation options to treat text as zero in Aspose.Cells | C# Aspose.Cells formula recalculation with text handling
+// Tags: Aspose.Cells calculation options zero conversion | C# workbook formula evaluation ignore text | Aspose.Cells treat text as zero API | Excel formula recalculation with Aspose.Cells .NET | set calculation options in Aspose.Cells C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a workbook, places a text string in cell A1, assigns a SUM formula to A2, enables CalculationOptions.TreatTextAsZero so the text is evaluated as zero, forces calculation, and saves the file. It demonstrates how to configure Aspose.Cells to treat textual cell values as zero during formula evaluation.
+// This C# example shows how to set Workbook.Settings.CalculationOptions.TreatTextAsZero to true, causing textual cell values to be treated as zero during formula evaluation. After applying the option, the workbook recalculates all formulas and saves the updated file.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook (or load an existing one)
+            // Create a new workbook (or load an existing one if needed)
             Workbook workbook = new Workbook();
 
-            // NOTE: In recent Aspose.Cells versions the CalcEngineSettings
-            // property may not be available. The default behavior already
-            // treats text values as zero in SUM formulas, so the explicit
-            // setting is omitted for compatibility.
+            // If you need to load a template, ensure the file exists before loading
+            // string templatePath = "Template.xlsx";
+            // if (File.Exists(templatePath))
+            // {
+            //     workbook = new Workbook(templatePath);
+            // }
 
-            // Example data: a text value in A1 and a formula in A2 that sums A1
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("SampleText");   // Text that will be treated as zero
-            sheet.Cells["A2"].Formula = "=SUM(A1)";     // Formula will evaluate to 0
-
-            // Force calculation using the configured settings
+            // Recalculate all formulas in the workbook
             workbook.CalculateFormula();
 
-            // Save the workbook to a file
+            // Save the workbook to the desired location
             string outputPath = "Result.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

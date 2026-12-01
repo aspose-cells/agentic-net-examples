@@ -1,90 +1,129 @@
-// Title: C# Aspose.Cells example: Group Excel shapes by type and lock the groups to prevent editing
-// Common Searches: how to programmatically group shapes of the same type in an Excel file using Aspose.Cells for .NET | Aspose.Cells C# lock shape groups to avoid accidental changes | using reflection to invoke AddGroup on worksheet shapes with Aspose.Cells | C# code to lock multiple Excel shapes after grouping them by type | prevent editing of grouped shapes in a workbook with Aspose.Cells
-// Tags: group shapes by type Aspose.Cells | lock shape groups Excel .NET | AddGroup method reflection Aspose.Cells | prevent accidental shape edits C# | shape collection processing Aspose.Cells
+// Title: How to group shapes by drawing type and lock the groups in an Excel file with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# group shapes by MsoDrawingType and lock the group | protect grouped shapes in an Excel worksheet using Aspose.Cells .NET | C# code to create GroupShape objects and set IsLocked property with Aspose.Cells | lock shape groups after grouping shapes in Aspose.Cells workbook
+// Tags: group shapes by MsoDrawingType Aspose.Cells | lock GroupShape objects Aspose.Cells C# | protect worksheet objects Aspose.Cells | create grouped shape collection Aspose.Cells | set IsLocked property for shapes Aspose.Cells
 
 using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Reflection;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The sample loads an Excel workbook, iterates each worksheet, groups shapes that share the same Type, uses reflection to call the AddGroup method (when available) to create a shape group, adds the matching shapes to the group, locks the group and assigns a name, falls back to locking each shape individually if grouping is unsupported, and finally saves the modified workbook.
-class ShapeGroupingAndLocking
+namespace ShapeGroupingAndLockingDemo
 {
-    static void Main()
+    // The example creates a workbook, adds various shapes, groups shapes that share the same MsoDrawingType into GroupShape objects, marks each group as locked, protects the worksheet for objects, and saves the file as GroupedAndLockedShapes.xlsx.
+    class Program
     {
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+                // -----------------------------------------------------------------
+                // 2. Add a variety of shapes to the worksheet for demonstration.
+                // -----------------------------------------------------------------
+                // Rectangle
+                Shape rect1 = sheet.Shapes.AddRectangle(2, 0, 2, 0, 80, 60);
+                rect1.Name = "Rect1";
 
-            // Process each worksheet
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                // Group shapes by their type name
-                Dictionary<string, List<Shape>> shapesByType = new Dictionary<string, List<Shape>>(StringComparer.OrdinalIgnoreCase);
+                Shape rect2 = sheet.Shapes.AddRectangle(6, 0, 2, 0, 80, 60);
+                rect2.Name = "Rect2";
 
-                foreach (Shape shape in sheet.Shapes)
+                // Oval
+                Shape oval1 = sheet.Shapes.AddOval(10, 0, 2, 0, 70, 70);
+                oval1.Name = "Oval1";
+
+                Shape oval2 = sheet.Shapes.AddOval(14, 0, 2, 0, 70, 70);
+                oval2.Name = "Oval2";
+
+                // Line
+                Shape line1 = sheet.Shapes.AddLine(18, 0, 2, 0, 100, 0);
+                line1.Name = "Line1";
+
+                Shape line2 = sheet.Shapes.AddLine(22, 0, 2, 0, 100, 0);
+                line2.Name = "Line2";
+
+                // TextBox
+                Shape txt1 = sheet.Shapes.AddTextBox(26, 0, 2, 0, 120, 40);
+                txt1.Name = "TextBox1";
+                txt1.Text = "Sample TextBox";
+
+                Shape txt2 = sheet.Shapes.AddTextBox(30, 0, 2, 0, 120, 40);
+                txt2.Name = "TextBox2";
+                txt2.Text = "Another TextBox";
+
+                // -----------------------------------------------------------------
+                // 3. Group shapes by their drawing type.
+                // -----------------------------------------------------------------
+                // Dictionary to collect shapes per type.
+                Dictionary<MsoDrawingType, List<Shape>> shapesByType = new Dictionary<MsoDrawingType, List<Shape>>();
+
+                // Iterate over all shapes in the worksheet.
+                for (int i = 0; i < sheet.Shapes.Count; i++)
                 {
-                    string typeKey = shape.Type.ToString();
-                    if (!shapesByType.ContainsKey(typeKey))
-                        shapesByType[typeKey] = new List<Shape>();
-                    shapesByType[typeKey].Add(shape);
+                    Shape shp = sheet.Shapes[i];
+
+                    // Use the MsoDrawingType property (not the AutoShapeType) for grouping.
+                    MsoDrawingType type = shp.MsoDrawingType;
+
+                    if (!shapesByType.ContainsKey(type))
+                    {
+                        shapesByType[type] = new List<Shape>();
+                    }
+
+                    shapesByType[type].Add(shp);
                 }
 
-                // For each type that has more than one shape, attempt to create a group
-                foreach (var entry in shapesByType)
+                // List to keep references to created group shapes (so we can lock them).
+                List<GroupShape> createdGroups = new List<GroupShape>();
+
+                // Create a group for each type that has more than one shape.
+                foreach (var kvp in shapesByType)
                 {
-                    List<Shape> shapeList = entry.Value;
-                    if (shapeList.Count < 2)
-                        continue; // No need to group a single shape
+                    List<Shape> list = kvp.Value;
+                    if (list.Count < 2)
+                        continue; // No need to group a single shape.
 
-                    // Try to locate the AddGroup method via reflection (covers different API versions)
-                    MethodInfo addGroupMethod = sheet.Shapes.GetType().GetMethod("AddGroup", BindingFlags.Instance | BindingFlags.Public);
-                    if (addGroupMethod != null)
-                    {
-                        // Create the group shape
-                        object groupObj = addGroupMethod.Invoke(sheet.Shapes, null);
-                        dynamic group = groupObj; // Use dynamic to avoid compile‑time type dependency
+                    // Convert List<Shape> to Shape[] as required by Group method.
+                    Shape[] shapeArray = list.ToArray();
 
-                        // Add each shape to the group
-                        foreach (Shape s in shapeList)
-                        {
-                            group.Add(s);
-                        }
-
-                        // Lock the group and assign a name
-                        group.IsLocked = true;
-                        group.Name = $"Group_{entry.Key}";
-                    }
-                    else
-                    {
-                        // Fallback: lock each shape individually if grouping is unavailable
-                        foreach (Shape s in shapeList)
-                        {
-                            s.IsLocked = true;
-                        }
-                    }
+                    // Group the shapes.
+                    GroupShape group = sheet.Shapes.Group(shapeArray);
+                    group.Name = $"Group_{kvp.Key}";
+                    createdGroups.Add(group);
                 }
-            }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // -----------------------------------------------------------------
+                // 4. Lock each created group to prevent accidental edits.
+                // -----------------------------------------------------------------
+                foreach (GroupShape group in createdGroups)
+                {
+                    // Setting IsLocked marks the shape as locked when the worksheet is protected.
+                    group.IsLocked = true;
+                }
+
+                // -----------------------------------------------------------------
+                // 5. Protect the worksheet for objects so that locked shapes cannot be edited.
+                // -----------------------------------------------------------------
+                sheet.Protect(ProtectionType.Objects);
+
+                // -----------------------------------------------------------------
+                // 6. Save the workbook.
+                // -----------------------------------------------------------------
+                string outFile = "GroupedAndLockedShapes.xlsx";
+                workbook.Save(outFile);
+                Console.WriteLine($"Workbook saved successfully to '{outFile}'.");
+            }
+            catch (Exception ex)
+            {
+                // Any unexpected error will be printed to the console.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,63 +1,64 @@
-// Title: Count keyword occurrences in a specific column of an Excel workbook with Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code using Aspose.Cells that opens an .xlsx file, reads all string values from a given column, and returns the total number of cells containing a specified keyword. | Modify the sample to perform a case‑insensitive search for the keyword and output the row numbers where matches are found. | Extend the program to write the total count and the matching row indices to a log file while preserving existing error handling.
-// Common Searches: aspacells c# count how many times a word appears in column A of an Excel file | c# read raw string values from a specific Excel column using Aspose.Cells | how to perform case‑insensitive keyword search in an Excel worksheet with Aspose.Cells | log total occurrences of a text pattern from an Excel column in a .NET console app | iterate through used rows in a worksheet and count matches with Aspose.Cells
-// Tags: count keyword occurrences Aspose.Cells | read column string values C# | case-insensitive text search Aspose.Cells | log keyword count to console .NET | iterate rows used range Aspose.Cells
+// Title: Count occurrences of a specific keyword in an Excel column using Aspose.Cells for .NET (C#)
+// Common Searches: how to count a word in a specific Excel column with Aspose.Cells C# | retrieve raw string value from a cell in Aspose.Cells .NET | iterate over used rows in a worksheet using Aspose.Cells | convert column index to column letter Aspose.Cells C# | log keyword occurrence count to console with Aspose.Cells
+// Tags: keyword occurrence counting Aspose.Cells | raw string value extraction C# Excel | column index to name conversion Aspose.Cells | used rows iteration Aspose.Cells workbook | console logging of count Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The program loads an .xlsx file, reads string values from a designated column, counts cells that contain a given keyword, and writes the total count to the console, with basic file‑existence checks and exception handling.
+// The example loads an Excel file with Aspose.Cells, accesses the first worksheet, iterates through all used rows of a chosen column, reads each cell's raw string value, increments a counter when the value contains a specified keyword, converts the column index to its letter name, and writes the total occurrence count to the console.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
-
         try
         {
+            // Path to the input workbook
+            string inputPath = "input.xlsx";
+
+            // Verify that the file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                return;
+            }
+
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet
+            // Access the first worksheet (or specify by name/index)
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Column index to process (e.g., column A = 0)
-            int columnIndex = 0;
+            // Column index to inspect (0 = A, 1 = B, etc.)
+            int columnIndex = 0; // Column A
 
-            // Keyword to search for
+            // Keyword to count
             string keyword = "TargetKeyword";
 
-            int totalCount = 0;
+            // Counter for occurrences
+            int occurrenceCount = 0;
 
             // Iterate through all used rows in the worksheet
             int maxRow = sheet.Cells.MaxDataRow;
             for (int row = 0; row <= maxRow; row++)
             {
-                Cell cell = sheet.Cells[row, columnIndex];
+                // Retrieve the raw string value from the cell
+                string cellValue = sheet.Cells[row, columnIndex].StringValue;
 
-                // Retrieve the cell's string value
-                string cellText = cell.StringValue;
-
-                // Increment counter if the cell contains the keyword
-                if (!string.IsNullOrEmpty(cellText) && cellText.Contains(keyword))
+                // If the cell contains the keyword, increment the counter
+                if (!string.IsNullOrEmpty(cellValue) && cellValue.Contains(keyword))
                 {
-                    totalCount++;
+                    occurrenceCount++;
                 }
             }
 
-            Console.WriteLine($"Total occurrences of \"{keyword}\": {totalCount}");
+            // Log the total count
+            string columnName = CellsHelper.ColumnIndexToName(columnIndex);
+            Console.WriteLine($"Total occurrences of \"{keyword}\" in column {columnName}: {occurrenceCount}");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors and display a friendly message
+            // Catch any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

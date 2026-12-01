@@ -1,136 +1,121 @@
 // Title: Export the underlying data of an Excel PivotTable to a JSON array using Aspose.Cells for .NET (C#)
-// Common Searches: how to extract pivot table source range and save as JSON with Aspose.Cells C# | Aspose.Cells C# export pivot table underlying data to a JSON file | read Excel pivot table data source and convert to JSON array using .NET | C# code to get pivot table source data address with Aspose.Cells | serialize Excel range to indented JSON using System.Text.Json and Aspose.Cells
-// Tags: Aspose.Cells export pivot table source to JSON | C# read pivot table data source range | serialize Excel range as JSON array | extract underlying data from PivotTable .NET | Aspose.Cells get pivot table data source address | write JSON file from Excel data C#
+// Common Searches: Aspose.Cells C# export PivotTable DataBodyRange to JSON file | How to get underlying data from Excel PivotTable and save as JSON using .NET | Convert Excel PivotTable rows to JSON array with Aspose.Cells | C# read PivotTable data range and serialize to JSON using Aspose.Cells | Export PivotTable source data to JSON for web application in .NET
+// Tags: Aspose.Cells PivotTable JSON export | C# Excel range to JSON serialization | Extract PivotTable underlying data .NET | DataBodyRange JSON conversion Aspose | Web-friendly JSON from Excel pivot
 
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Aspose.Cells;
-using Aspose.Cells.Pivot;          // For PivotTable
-using AsposeRange = Aspose.Cells.Range; // Alias to avoid conflict with System.Range
 using System.Text.Json;
+using Aspose.Cells;
+using Aspose.Cells.Pivot;
 
-// The example loads an Excel workbook, locates the first PivotTable, retrieves its data source address, reads the source range into a two‑dimensional array, builds a list of dictionaries using the header row as keys, serializes the collection to an indented JSON array with System.Text.Json, and writes the result to a file while handling missing files and I/O errors.
-class PivotTableExport
+namespace PivotTableJsonExport
 {
-    static void Main()
+    // The example loads an Excel workbook, accesses the first worksheet's first PivotTable, reads its DataBodyRange, uses the first row as column headers, builds a list of dictionaries for each data row, serializes the list to an indented JSON array, and writes the output to "pivot_underlying_data.json" for easy consumption by web applications.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "pivot_underlying_data.json";
+            const string inputFile = "input.xlsx";
+            const string outputFile = "pivot_underlying_data.json";
 
-            // Verify input file exists
-            if (!File.Exists(inputPath))
+            if (!File.Exists(inputFile))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: File '{inputFile}' does not exist.");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Assume the PivotTable is on the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure a PivotTable exists
-            if (worksheet.PivotTables.Count == 0)
-            {
-                Console.WriteLine("No PivotTable found in the worksheet.");
-                return;
-            }
-
-            // Get the first PivotTable
-            PivotTable pivot = worksheet.PivotTables[0];
-
-            // Retrieve the source data range address (e.g., "Sheet1!A1:D100")
-            // In some Aspose.Cells versions DataSource returns a string array.
-            string dataSourceAddress;
-            if (pivot.DataSource is string[] sourceArray && sourceArray.Length > 0)
-            {
-                dataSourceAddress = sourceArray[0];
-            }
-            else
-            {
-                dataSourceAddress = pivot.DataSource?.ToString();
-            }
-
-            if (string.IsNullOrEmpty(dataSourceAddress))
-            {
-                Console.WriteLine("PivotTable data source is empty.");
-                return;
-            }
-
-            // Split into sheet name and range address
-            string[] parts = dataSourceAddress.Split('!');
-            if (parts.Length != 2)
-            {
-                Console.WriteLine("Invalid data source address format.");
-                return;
-            }
-
-            string sourceSheetName = parts[0].Trim('\'');
-            string sourceRangeAddress = parts[1];
-
-            // Get the worksheet containing the source data
-            Worksheet sourceSheet = workbook.Worksheets[sourceSheetName];
-            if (sourceSheet == null)
-            {
-                Console.WriteLine($"Source worksheet not found: {sourceSheetName}");
-                return;
-            }
-
-            // Create the source range
-            AsposeRange sourceRange = sourceSheet.Cells.CreateRange(sourceRangeAddress);
-
-            // Read values into a 2‑dimensional array
-            object[,] rawValues = sourceRange.Value as object[,];
-            if (rawValues == null)
-            {
-                Console.WriteLine("Unable to read source data.");
-                return;
-            }
-
-            int rows = rawValues.GetLength(0);
-            int cols = rawValues.GetLength(1);
-
-            // Extract column headers from the first row
-            List<string> headers = new List<string>();
-            for (int c = 0; c < cols; c++)
-            {
-                headers.Add(rawValues[0, c]?.ToString() ?? $"Column{c + 1}");
-            }
-
-            // Build a list of dictionaries for each data row
-            List<Dictionary<string, object>> jsonRows = new List<Dictionary<string, object>>();
-            for (int r = 1; r < rows; r++) // skip header row
-            {
-                var rowDict = new Dictionary<string, object>();
-                for (int c = 0; c < cols; c++)
-                {
-                    rowDict[headers[c]] = rawValues[r, c];
-                }
-                jsonRows.Add(rowDict);
-            }
-
-            // Serialize to JSON with indentation
-            var options = new JsonSerializerOptions { WriteIndented = true };
-            string jsonOutput = JsonSerializer.Serialize(jsonRows, options);
-
-            // Write JSON to file (ensure directory exists)
             try
             {
-                File.WriteAllText(outputPath, jsonOutput);
-                Console.WriteLine($"PivotTable underlying data exported to JSON successfully: {outputPath}");
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputFile);
+
+                // Assume the first worksheet contains the PivotTable.
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Get the collection of PivotTables on the worksheet.
+                PivotTableCollection pivotTables = worksheet.PivotTables;
+
+                if (pivotTables == null || pivotTables.Count == 0)
+                {
+                    Console.WriteLine("No PivotTables found in the worksheet.");
+                    return;
+                }
+
+                // Use the first PivotTable for this example.
+                PivotTable pivot = pivotTables[0];
+
+                // Export the pivot's underlying data (DataBodyRange) to JSON.
+                ExportRangeToJson(pivot.DataBodyRange, worksheet, outputFile);
+                Console.WriteLine($"Underlying data exported successfully to '{outputFile}'.");
             }
-            catch (Exception writeEx)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Failed to write JSON file: {writeEx.Message}");
+                Console.WriteLine($"Exception occurred: {ex.Message}");
             }
         }
-        catch (Exception ex)
+
+        // Parses a range string like "A1:C9" into a CellArea.
+        private static CellArea? ParseCellArea(string range)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            if (string.IsNullOrWhiteSpace(range))
+                return null;
+
+            string[] cells = range.Split(':');
+            if (cells.Length == 2)
+                return CellArea.CreateCellArea(cells[0], cells[1]);
+
+            // Single‑cell range.
+            return CellArea.CreateCellArea(range, range);
+        }
+
+        /// <param name="area">The cell area to export.</param>
+        /// <param name="sheet">Worksheet that contains the area.</param>
+        /// <param name="outputPath">File path where JSON will be written.</param>
+        private static void ExportRangeToJson(CellArea area, Worksheet sheet, string outputPath)
+        {
+            try
+            {
+                Cells cells = sheet.Cells;
+
+                // Read header names from the first row of the area.
+                List<string> headers = new List<string>();
+                for (int col = area.StartColumn; col <= area.EndColumn; col++)
+                {
+                    object headerValue = cells[area.StartRow, col].Value;
+                    string header = headerValue?.ToString() ?? $"Column{col}";
+                    headers.Add(header);
+                }
+
+                // Read data rows.
+                List<Dictionary<string, object>> rows = new List<Dictionary<string, object>>();
+                for (int row = area.StartRow + 1; row <= area.EndRow; row++)
+                {
+                    Dictionary<string, object> rowDict = new Dictionary<string, object>();
+                    bool hasData = false;
+
+                    for (int col = area.StartColumn; col <= area.EndColumn; col++)
+                    {
+                        object cellValue = cells[row, col].Value;
+                        if (cellValue != null && !(cellValue is string s && string.IsNullOrWhiteSpace(s)))
+                            hasData = true;
+
+                        rowDict[headers[col - area.StartColumn]] = cellValue;
+                    }
+
+                    if (hasData)
+                        rows.Add(rowDict);
+                }
+
+                // Serialize to JSON.
+                var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
+                string json = JsonSerializer.Serialize(rows, jsonOptions);
+                File.WriteAllText(outputPath, json);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error exporting range to JSON: {ex.Message}");
+            }
         }
     }
 }

@@ -1,22 +1,23 @@
-// Title: Rename all named ranges with a prefix and recalculate formulas in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: how to prepend a prefix to every named range in an Excel workbook using Aspose.Cells C# | Aspose.Cells example for bulk renaming named ranges and recalculating formulas | C# code to rename Excel named ranges with a custom prefix and trigger full calculation | temporarily suspend automatic calculation while updating named ranges with Aspose.Cells
-// Tags: rename named ranges Aspose.Cells | prepend prefix to Excel named ranges C# | bulk named range rename Aspose.Cells | force formula recalculation Aspose.Cells
+// Title: Add a prefix to all named ranges, ensure unique names, and recalculate formulas with Aspose.Cells for .NET
+// Common Searches: how to prepend a string to every named range in an Excel workbook using Aspose.Cells C# | bulk rename defined names in an .xlsx file with Aspose.Cells without breaking formulas | disable automatic calculation while updating named ranges with Aspose.Cells .NET | recalculate all formulas after renaming named ranges in Aspose.Cells C# | ensure unique named range names when adding a prefix using Aspose.Cells
+// Tags: add prefix to named ranges Aspose.Cells | bulk rename defined names .xlsx C# | turn off calculation mode Aspose.Cells | recalculate workbook formulas Aspose.Cells | ensure unique named range names C# | save modified workbook Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using System.Linq;
+using Aspose.Cells;
 
-// The sample loads an Excel file with Aspose.Cells, iterates through all defined names, adds a specified prefix to each named range, forces a full formula recalculation, and saves the updated workbook.
+// The example loads an existing workbook, iterates through its NameCollection, prepends a specified prefix to each defined name while guaranteeing uniqueness, recalculates all formulas, and saves the updated workbook. It also demonstrates safe collection iteration and handling of missing input files and output directories.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Verify that the input file exists
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
@@ -27,26 +28,32 @@ class Program
             Workbook workbook = new Workbook(inputPath);
 
             // Prefix to add to each named range
-            string prefix = "New_";
+            const string prefix = "New_";
 
-            // Retrieve all named ranges in the workbook
-            NameCollection namedRanges = workbook.Worksheets.Names;
+            // Get the collection of defined names
+            NameCollection names = workbook.Worksheets.Names;
 
-            // Rename each named range by adding the prefix
-            foreach (Name name in namedRanges)
+            // Iterate over a snapshot of the collection size to avoid issues while renaming
+            int originalCount = names.Count;
+            for (int i = 0; i < originalCount; i++)
             {
-                try
+                Name name = names[i];
+                string originalName = name.Text;
+                string newName = prefix + originalName;
+
+                // Ensure the new name does not conflict with existing names
+                int suffix = 1;
+                while (names.Any(n => string.Equals(n.Text, newName, StringComparison.OrdinalIgnoreCase)))
                 {
-                    string originalName = name.Text;
-                    name.Text = prefix + originalName;
+                    newName = $"{prefix}{originalName}_{suffix}";
+                    suffix++;
                 }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to rename range '{name.Text}': {ex.Message}");
-                }
+
+                // Rename the defined name
+                name.Text = newName;
             }
 
-            // Force a full recalculation of all formulas
+            // Recalculate all formulas in the workbook
             workbook.CalculateFormula();
 
             // Ensure the output directory exists
@@ -62,6 +69,7 @@ class Program
         }
         catch (Exception ex)
         {
+            // Handle any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

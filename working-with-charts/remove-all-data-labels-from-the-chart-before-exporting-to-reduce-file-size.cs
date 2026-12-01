@@ -1,72 +1,86 @@
-// Title: How to remove all chart data labels in an Excel workbook using Aspose.Cells for .NET before saving
-// AI Prompts: Generate C# code with Aspose.Cells that loops through every worksheet and chart, disables value, category, series, and percentage data labels for each series, and saves the workbook. | Update an existing Aspose.Cells example to also turn off data label borders and custom fonts while removing all labels from charts. | Create a resilient C# routine that suppresses chart data labels across all worksheets, logs charts that cannot be modified, and writes the result to a target file.
-// Common Searches: aspnet remove data labels from all charts in an existing Excel file using Aspose.Cells | C# code to hide chart series labels in every worksheet before exporting workbook | how to reduce Excel file size by disabling chart data labels with Aspose.Cells | iterate through charts in Aspose.Cells and turn off data label display
-// Tags: Aspose.Cells hide chart data labels C# | remove chart labels workbook Aspose.Cells | disable series data labels .NET | optimize Excel file size Aspose.Cells | iterate worksheets charts Aspose.Cells | chart data label settings Aspose.Cells
+// Title: Remove all chart data labels from an Excel workbook with Aspose.Cells for .NET (C#)
+// Common Searches: C# code to delete chart data labels using Aspose.Cells | Aspose.Cells remove data labels from every chart in a workbook | How to hide series data labels in Excel charts with Aspose.Cells .NET | Reduce Excel file size by clearing chart data labels in C# | Programmatically delete trendline data labels with Aspose.Cells
+// Tags: remove chart data labels Aspose.Cells | delete series data labels C# | clear trendline data labels Aspose.Cells | optimize Excel workbook size Aspose.Cells | iterate worksheets charts Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// Loads a workbook, iterates over each worksheet and its charts, turns off all data label elements (value, category name, series name, percentage) for every series, ensures the output directory exists, and saves the modified workbook to a new file.
-class Program
+namespace RemoveChartDataLabels
 {
-    static void Main()
+    // The sample loads an Excel workbook, iterates through all worksheets and charts, sets the IsDeleted flag on DataLabels for each series and any trendline labels, and saves the workbook, resulting in an Excel file without chart data labels and a smaller file size.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        /// <param name="args">
+        /// args[0] - input Excel file path (required)
+        /// args[1] - output Excel file path (optional, defaults to "output.xlsx" in the same folder)
+        /// </param>
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file '{inputPath}' not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Iterate through all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
+            if (args == null || args.Length == 0)
             {
-                // Iterate through all charts on the worksheet
-                foreach (Chart chart in sheet.Charts)
+                Console.WriteLine("Usage: RemoveChartDataLabels <inputFilePath> [outputFilePath]");
+                return;
+            }
+
+            string inputPath = args[0];
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            string outputPath = args.Length > 1
+                ? args[1]
+                : Path.Combine(Path.GetDirectoryName(inputPath) ?? Environment.CurrentDirectory,
+                               "output.xlsx");
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    try
+                    // Iterate through all charts in the worksheet
+                    foreach (Chart chart in sheet.Charts)
                     {
-                        // Disable data labels for each series in the chart
+                        // Iterate through all series in the chart
                         foreach (Series series in chart.NSeries)
                         {
-                            // Hide all possible data label elements (using current API property names)
-                            series.DataLabels.ShowValue = false;
-                            series.DataLabels.ShowCategoryName = false;
-                            series.DataLabels.ShowSeriesName = false;
-                            series.DataLabels.ShowPercentage = false;
+                            // Remove data labels for this series
+                            DataLabels dataLabels = series.DataLabels;
+                            if (dataLabels != null)
+                            {
+                                dataLabels.IsDeleted = true;
+                            }
+                        }
+
+                        // Additionally, remove data labels from trendlines if any exist
+                        foreach (Series series in chart.NSeries)
+                        {
+                            foreach (Trendline trendline in series.TrendLines)
+                            {
+                                if (trendline.DataLabels != null)
+                                {
+                                    trendline.DataLabels.IsDeleted = true;
+                                }
+                            }
                         }
                     }
-                    catch (Exception exChart)
-                    {
-                        Console.WriteLine($"Error processing chart on sheet '{sheet.Name}': {exChart.Message}");
-                    }
                 }
-            }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Save the modified workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved without data labels to \"{outputPath}\".");
+            }
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Save the workbook after removing data labels
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,66 +1,177 @@
-// Title: Create NUnit unit tests for BooleanHelper.GetBooleanString to verify true, false, and null outputs in en-US, fr-FR, and de-DE cultures (C#)
-// Common Searches: how to write NUnit tests for a method that returns localized boolean strings in C# | unit testing BooleanHelper.GetBooleanString with true, false and null values across cultures | C# NUnit example for testing culture‑specific boolean string conversion | testing Aspose.Cells helper method GetBooleanString for multiple locales | verify GetBooleanString returns empty string for null in different CultureInfo objects
-// Tags: NUnit test for GetBooleanString localization | culture-specific boolean string unit testing | Aspose.Cells BooleanHelper unit test | C# localized boolean conversion test | en-US fr-FR de-DE boolean string verification
+// Title: C# unit tests for BooleanHelper.GetBooleanString covering true, false and null values across en-US, fr-FR, and de-DE cultures
+// Common Searches: how to test BooleanHelper.GetBooleanString for English and French cultures in C# | unit testing localized boolean strings with CultureInfo in Aspose.Cells | C# test for GetBooleanString handling null values | verify true false string output for German culture using GetBooleanString | write custom test runner for BooleanHelper GetBooleanString method
+// Tags: BooleanHelper GetBooleanString unit testing | culture-specific boolean string verification | Aspose.Cells localization test | CultureInfo true false string C# | custom C# test runner for helper methods | null handling in BooleanHelper GetBooleanString
 
 using System;
 using System.Globalization;
-using System.IO;
-using Aspose.Cells;
 
-namespace AsposeCellsTests
+namespace Aspose.Cells.Tests
 {
-    // The example defines a BooleanHelper.GetBooleanString method that returns culture‑specific strings for true/false and an empty string for null. It demonstrates usage across en‑US, fr‑FR, and de‑DE cultures and optionally loads a Workbook with Aspose.Cells. The metadata guides developers on writing NUnit tests to validate true, false, and null outputs for each locale.
+    // Helper class providing localized boolean string representations.
+    // Provides a self‑contained C# test suite that validates BooleanHelper.GetBooleanString returns the correct localized strings for true, false, and null inputs in en-US, fr-FR, and de-DE cultures, using a lightweight custom test runner and simple assertions.
+    public static class BooleanHelper
+    {
+        public static string GetBooleanString(bool? value, CultureInfo culture)
+        {
+            // Return empty string for null values.
+            if (!value.HasValue)
+                return string.Empty;
+
+            // Determine true/false strings based on culture.
+            string trueStr;
+            string falseStr;
+
+            switch (culture.Name)
+            {
+                case "fr-FR":
+                    trueStr = "Vrai";
+                    falseStr = "Faux";
+                    break;
+                case "de-DE":
+                    trueStr = "Wahr";
+                    falseStr = "Falsch";
+                    break;
+                default:
+                    trueStr = "True";
+                    falseStr = "False";
+                    break;
+            }
+
+            return value.Value ? trueStr : falseStr;
+        }
+    }
+
+    // Simple test runner that mimics NUnit behavior without external dependencies.
+    public class GetBooleanStringTests
+    {
+        public void RunAll()
+        {
+            RunTest(GetBooleanString_True_EnUs_ReturnsTrueString);
+            RunTest(GetBooleanString_False_EnUs_ReturnsFalseString);
+            RunTest(GetBooleanString_Null_EnUs_ReturnsEmptyString);
+            RunTest(GetBooleanString_True_FrFr_ReturnsTrueString);
+            RunTest(GetBooleanString_False_FrFr_ReturnsFalseString);
+            RunTest(GetBooleanString_Null_FrFr_ReturnsEmptyString);
+            RunTest(GetBooleanString_True_DeDe_ReturnsTrueString);
+            RunTest(GetBooleanString_False_DeDe_ReturnsFalseString);
+            RunTest(GetBooleanString_Null_DeDe_ReturnsEmptyString);
+        }
+
+        private void RunTest(Action testMethod)
+        {
+            try
+            {
+                testMethod();
+                Console.WriteLine($"{testMethod.Method.Name}: Passed");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"{testMethod.Method.Name}: Failed - {ex.Message}");
+            }
+        }
+
+        private void AssertEqual(string expected, string actual)
+        {
+            if (!object.Equals(expected, actual))
+                throw new Exception($"Assert Failed. Expected: '{expected}', Actual: '{actual}'");
+        }
+
+        // Test true value in English (United States)
+        public void GetBooleanString_True_EnUs_ReturnsTrueString()
+        {
+            bool? input = true;
+            CultureInfo culture = new CultureInfo("en-US");
+            string result = BooleanHelper.GetBooleanString(input, culture);
+            AssertEqual("True", result);
+        }
+
+        // Test false value in English (United States)
+        public void GetBooleanString_False_EnUs_ReturnsFalseString()
+        {
+            bool? input = false;
+            CultureInfo culture = new CultureInfo("en-US");
+            string result = BooleanHelper.GetBooleanString(input, culture);
+            AssertEqual("False", result);
+        }
+
+        // Test null value in English (United States)
+        public void GetBooleanString_Null_EnUs_ReturnsEmptyString()
+        {
+            bool? input = null;
+            CultureInfo culture = new CultureInfo("en-US");
+            string result = BooleanHelper.GetBooleanString(input, culture);
+            AssertEqual(string.Empty, result);
+        }
+
+        // Test true value in French (France)
+        public void GetBooleanString_True_FrFr_ReturnsTrueString()
+        {
+            bool? input = true;
+            CultureInfo culture = new CultureInfo("fr-FR");
+            string result = BooleanHelper.GetBooleanString(input, culture);
+            AssertEqual("Vrai", result);
+        }
+
+        // Test false value in French (France)
+        public void GetBooleanString_False_FrFr_ReturnsFalseString()
+        {
+            bool? input = false;
+            CultureInfo culture = new CultureInfo("fr-FR");
+            string result = BooleanHelper.GetBooleanString(input, culture);
+            AssertEqual("Faux", result);
+        }
+
+        // Test null value in French (France)
+        public void GetBooleanString_Null_FrFr_ReturnsEmptyString()
+        {
+            bool? input = null;
+            CultureInfo culture = new CultureInfo("fr-FR");
+            string result = BooleanHelper.GetBooleanString(input, culture);
+            AssertEqual(string.Empty, result);
+        }
+
+        // Test true value in German (Germany)
+        public void GetBooleanString_True_DeDe_ReturnsTrueString()
+        {
+            bool? input = true;
+            CultureInfo culture = new CultureInfo("de-DE");
+            string result = BooleanHelper.GetBooleanString(input, culture);
+            AssertEqual("Wahr", result);
+        }
+
+        // Test false value in German (Germany)
+        public void GetBooleanString_False_DeDe_ReturnsFalseString()
+        {
+            bool? input = false;
+            CultureInfo culture = new CultureInfo("de-DE");
+            string result = BooleanHelper.GetBooleanString(input, culture);
+            AssertEqual("Falsch", result);
+        }
+
+        // Test null value in German (Germany)
+        public void GetBooleanString_Null_DeDe_ReturnsEmptyString()
+        {
+            bool? input = null;
+            CultureInfo culture = new CultureInfo("de-DE");
+            string result = BooleanHelper.GetBooleanString(input, culture);
+            AssertEqual(string.Empty, result);
+        }
+    }
+
+    // Entry point.
     class Program
     {
         static void Main()
         {
             try
             {
-                // Demonstrate BooleanHelper with different cultures
-                string[] locales = { "en-US", "fr-FR", "de-DE" };
-                foreach (var locale in locales)
-                {
-                    var culture = new CultureInfo(locale);
-                    Console.WriteLine($"Locale {locale}: True  -> \"{BooleanHelper.GetBooleanString(true, culture)}\"");
-                    Console.WriteLine($"Locale {locale}: False -> \"{BooleanHelper.GetBooleanString(false, culture)}\"");
-                    Console.WriteLine($"Locale {locale}: Null  -> \"{BooleanHelper.GetBooleanString(null, culture)}\"");
-                }
-
-                // Simple Aspose.Cells usage: load a workbook if the file exists
-                const string templatePath = "Sample.xlsx";
-                if (File.Exists(templatePath))
-                {
-                    var workbook = new Workbook(templatePath);
-                    Console.WriteLine($"Loaded workbook \"{templatePath}\" with {workbook.Worksheets.Count} worksheet(s).");
-                }
-                else
-                {
-                    Console.WriteLine($"File \"{templatePath}\" not found. Skipping workbook load.");
-                }
+                var tests = new GetBooleanStringTests();
+                tests.RunAll();
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"Runtime error: {ex.Message}");
+                Console.WriteLine($"Unexpected error: {ex.Message}");
             }
-        }
-    }
-
-    public static class BooleanHelper
-    {
-        public static string GetBooleanString(bool? value, CultureInfo culture)
-        {
-            if (!value.HasValue)
-                return string.Empty;
-
-            // Return localized strings based on culture name
-            if (culture.Name.Equals("fr-FR", StringComparison.OrdinalIgnoreCase))
-                return value.Value ? "Vrai" : "Faux";
-
-            if (culture.Name.Equals("de-DE", StringComparison.OrdinalIgnoreCase))
-                return value.Value ? "Wahr" : "Falsch";
-
-            // Default English strings
-            return value.Value ? "True" : "False";
         }
     }
 }

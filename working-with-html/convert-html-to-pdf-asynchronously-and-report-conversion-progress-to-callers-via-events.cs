@@ -1,7 +1,6 @@
-// Title: Asynchronously convert HTML to PDF with Aspose.Cells in C# and track progress via events
-// AI Prompts: Create an async C# method that loads an HTML file into an Aspose.Cells Workbook, saves it as a PDF, and raises a ProgressChanged event at key stages (start, load, save, finish). | Integrate a CancellationToken into the HTML‑to‑PDF conversion routine and adjust the progress‑reporting logic to handle cancellation requests safely. | Demonstrate how to subscribe to the HtmlToPdfConverter.ProgressChanged event and output the percentage and message to the console during conversion.
-// Common Searches: asp.net core async html to pdf conversion using Aspose.Cells with progress callback | c# convert html file to pdf with Aspose.Cells and get conversion percentage updates | how to cancel Aspose.Cells html to pdf conversion using CancellationToken | event based progress reporting for Aspose.Cells workbook save to PDF in C#
-// Tags: asynchronous html-to-pdf conversion Aspose.Cells | progress event Aspose.Cells workbook save | cancellation token Aspose.Cells conversion | HtmlLoadOptions usage Aspose.Cells | PdfSaveOptions Aspose.Cells PDF export
+// Title: Async HTML to PDF conversion with progress events using Aspose.Cells for .NET
+// Common Searches: c# async convert html file to pdf with progress callback using Aspose.Cells | how to report conversion progress while converting html to pdf with Aspose.Cells | aspnet core html to pdf conversion async method cancellation token Aspose.Cells | event based progress notification for Aspose.Cells HTML to PDF conversion | load html into workbook and save as pdf asynchronously Aspose.Cells example
+// Tags: asynchronous html to pdf conversion Aspose.Cells | progress event handling Aspose.Cells PDF generation | HtmlLoadOptions workbook loading Aspose.Cells | PdfSaveOptions configuration Aspose.Cells | cancellation token support Aspose.Cells conversion
 
 using System;
 using System.IO;
@@ -11,31 +10,23 @@ using Aspose.Cells;
 
 namespace HtmlToPdfConversion
 {
-    // Event arguments for progress reporting
-    // Provides an async C# example that loads an HTML document into an Aspose.Cells Workbook, saves it as a PDF, reports conversion progress through a ProgressChanged event at 0%, 10%, 70%, and 100%, and supports cancellation via a CancellationToken.
-    public class ProgressChangedEventArgs : EventArgs
+    // Event arguments that carry progress percentage (0‑100)
+    // The HtmlToPdfConverter class validates input paths, loads an HTML file into an Aspose.Cells Workbook via HtmlLoadOptions, and saves it as a PDF using PdfSaveOptions inside an async Task.Run call. It raises a ProgressChanged event at 0%, 40% (after loading), and 100% (after saving) and accepts an optional CancellationToken for cooperative cancellation.
+    public class ConversionProgressEventArgs : EventArgs
     {
         public int Percentage { get; }
-        public string Message { get; }
 
-        public ProgressChangedEventArgs(int percentage, string message)
-        {
-            Percentage = percentage;
-            Message = message;
-        }
+        public ConversionProgressEventArgs(int percentage) => Percentage = percentage;
     }
 
-    // Converter class that performs HTML → PDF conversion asynchronously
+    // Converter class exposing progress events and an async conversion method
     public class HtmlToPdfConverter
     {
-        // Event raised whenever conversion progress changes
-        public event EventHandler<ProgressChangedEventArgs>? ProgressChanged;
+        // Fired whenever the conversion progress changes
+        public event EventHandler<ConversionProgressEventArgs>? ProgressChanged;
 
-        // Helper method to raise the ProgressChanged event safely
-        private void OnProgressChanged(int percentage, string message)
-        {
-            ProgressChanged?.Invoke(this, new ProgressChangedEventArgs(percentage, message));
-        }
+        // Helper to raise the ProgressChanged event safely
+        private void OnProgressChanged(int percent) => ProgressChanged?.Invoke(this, new ConversionProgressEventArgs(percent));
 
         /// <param name="htmlPath">Full path to the source HTML file.</param>
         /// <param name="pdfPath">Full path where the resulting PDF will be saved.</param>
@@ -43,79 +34,88 @@ namespace HtmlToPdfConversion
         /// <returns>A task that completes when the conversion finishes.</returns>
         public async Task ConvertAsync(string htmlPath, string pdfPath, CancellationToken cancellationToken = default)
         {
-            // Validate arguments
+            // Validate arguments early
             if (string.IsNullOrWhiteSpace(htmlPath))
                 throw new ArgumentException("HTML path must be provided.", nameof(htmlPath));
             if (string.IsNullOrWhiteSpace(pdfPath))
                 throw new ArgumentException("PDF path must be provided.", nameof(pdfPath));
 
-            // Ensure source HTML file exists
+            // Ensure the source file exists
             if (!File.Exists(htmlPath))
-                throw new FileNotFoundException("The specified HTML file was not found.", htmlPath);
+                throw new FileNotFoundException("HTML file not found.", htmlPath);
 
-            // Report start
-            OnProgressChanged(0, "Conversion started.");
+            // Ensure output directory exists
+            string? outputDir = Path.GetDirectoryName(pdfPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                Directory.CreateDirectory(outputDir);
 
+            // Run the conversion on a background thread to avoid blocking the caller
             await Task.Run(() =>
             {
-                // 1. Load HTML into a Workbook
-                OnProgressChanged(10, "Loading HTML document.");
-                var loadOptions = new HtmlLoadOptions();
-                var workbook = new Workbook(htmlPath, loadOptions);
+                try
+                {
+                    // 0% – start
+                    OnProgressChanged(0);
 
-                cancellationToken.ThrowIfCancellationRequested();
+                    // -------------------------------------------------
+                    // Load HTML into a Workbook (Aspose.Cells can read HTML)
+                    // -------------------------------------------------
+                    var loadOptions = new HtmlLoadOptions();
 
-                // 2. (Optional) Perform any workbook manipulation here
-                // For this example we directly proceed to saving.
+                    using var workbook = new Workbook(htmlPath, loadOptions);
+                    // 40% – HTML loaded
+                    OnProgressChanged(40);
 
-                // 3. Save as PDF
-                OnProgressChanged(70, "Saving PDF document.");
-                var saveOptions = new PdfSaveOptions();
-                workbook.Save(pdfPath, saveOptions);
+                    // -------------------------------------------------
+                    // Prepare PDF save options (optional customizations)
+                    // -------------------------------------------------
+                    var saveOptions = new PdfSaveOptions
+                    {
+                        // Example: set other options if needed
+                        // Compliance = PdfCompliance.PdfA1b // Removed: not available in current API version
+                    };
 
-                cancellationToken.ThrowIfCancellationRequested();
-
-                // 4. Report completion
-                OnProgressChanged(100, "Conversion completed successfully.");
+                    // -------------------------------------------------
+                    // Save the workbook as PDF
+                    // -------------------------------------------------
+                    workbook.Save(pdfPath, saveOptions);
+                    // 100% – conversion finished
+                    OnProgressChanged(100);
+                }
+                catch (Exception ex)
+                {
+                    // Propagate exception after raising final progress (optional)
+                    OnProgressChanged(0);
+                    throw new InvalidOperationException("Error during HTML to PDF conversion.", ex);
+                }
             }, cancellationToken).ConfigureAwait(false);
         }
     }
 
-    // Entry point for the console application
-    public static class Program
+    // Example usage (for illustration; not part of the library)
+    class Program
     {
-        public static async Task Main(string[] args)
+        static async Task Main()
         {
-            // Example usage:
-            // args[0] = path to input HTML file
-            // args[1] = path to output PDF file
-            if (args.Length < 2)
-            {
-                Console.WriteLine("Usage: HtmlToPdfConversion <input.html> <output.pdf>");
-                return;
-            }
-
-            string htmlPath = args[0];
-            string pdfPath = args[1];
-
             var converter = new HtmlToPdfConverter();
+
+            // Subscribe to progress events
             converter.ProgressChanged += (sender, e) =>
             {
-                Console.WriteLine($"{e.Percentage}% - {e.Message}");
+                Console.WriteLine($"Conversion progress: {e.Percentage}%");
             };
+
+            string htmlFile = @"C:\Input\sample.html";
+            string pdfFile = @"C:\Output\sample.pdf";
 
             try
             {
-                await converter.ConvertAsync(htmlPath, pdfPath);
-                Console.WriteLine("Conversion finished.");
-            }
-            catch (OperationCanceledException)
-            {
-                Console.WriteLine("Conversion was canceled.");
+                await converter.ConvertAsync(htmlFile, pdfFile);
+                Console.WriteLine("Conversion completed successfully.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred during conversion: {ex.Message}");
+                Console.WriteLine($"Conversion failed: {ex.Message}");
             }
         }
     }

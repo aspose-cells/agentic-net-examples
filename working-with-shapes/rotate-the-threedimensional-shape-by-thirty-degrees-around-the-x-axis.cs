@@ -1,38 +1,71 @@
-// Title: Rotate a 3D rectangle shape 30° around the X‑axis using Aspose.Cells for .NET
-// AI Prompts: Write C# code that creates an Excel workbook, adds a rectangle shape, and sets its ThreeDFormat.RotationX to 30 degrees with Aspose.Cells. | Show how to change the ThreeDFormat.RotationX property to apply any custom X‑axis rotation angle for a shape in Aspose.Cells. | Implement a reusable method that receives a Shape object and an angle, then assigns the angle to ThreeDFormat.RotationX for any 3‑D shape on a worksheet.
-// Common Searches: Aspose.Cells C# set ThreeDFormat.RotationX property for a shape | example of rotating a rectangle shape on the X axis in an Excel file with Aspose.Cells | C# code to apply X‑axis 3D rotation to shapes in a worksheet using Aspose.Cells | how to enable 3D formatting and rotate shapes in Aspose.Cells .NET
-// Tags: Aspose.Cells ThreeDFormat.RotationX usage | rotate 3D shape X‑axis Aspose.Cells | C# add rectangle shape with 3D formatting | Excel workbook shape rotation .NET | set shape rotation angle Aspose.Cells
+// Title: Rotate a rectangle shape 30° around the X‑axis using Aspose.Cells ThreeDFormat in C#
+// Common Searches: C# Aspose.Cells rotate shape around X axis using ThreeDFormat | How to set RotationX for a 3‑D rectangle in Aspose.Cells .NET | Example of applying 30 degree X‑axis rotation to a shape with Aspose.Cells | Aspose.Cells ThreeDFormat extrusion and X‑axis rotation tutorial | Save a workbook with a rotated 3‑D shape as XLSX using Aspose.Cells
+// Tags: Aspose.Cells ThreeDFormat RotationX property | C# rectangle shape 3D extrusion Aspose.Cells | X‑axis rotation of 3D shape Aspose.Cells | apply lighting and bevel to shape Aspose.Cells | save rotated 3D shape to XLSX Aspose.Cells
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// // This program creates a new workbook, inserts a rectangle shape, sets its ThreeDFormat.RotationX to 30 degrees to rotate the shape around the X‑axis, and saves the file as RotatedShape.xlsx.
-class Program
+namespace RotateThreeDShapeDemo
 {
-    static void Main()
+    // The sample creates a new workbook, adds a rectangle shape, configures its ThreeDFormat (extrusion height, material, lighting, bevel), sets RotationX to 30 degrees to rotate the shape around the X‑axis, and saves the result as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            var workbook = new Workbook();
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Get the first worksheet
-            var sheet = workbook.Worksheets[0];
+                // Add a rectangle shape to the worksheet
+                // Parameters: drawing type, upper left row, upper left column, top, left, height, width
+                Shape shape = worksheet.Shapes.AddShape(
+                    MsoDrawingType.Rectangle, // shape type
+                    5,   // upper left row
+                    2,   // upper left column
+                    50,  // top (pixels)
+                    20,  // left (pixels)
+                    150, // height (pixels)
+                    200  // width (pixels)
+                );
 
-            // Add a rectangle shape to the sheet (this shape can be displayed in 3‑D)
-            // Parameters: shape type, upper left row, upper left column, top offset, left offset, height, width
-            var shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 1, 1, 0, 0, 150, 100);
+                // Give the shape some visible text
+                shape.Text = "3‑D Rotated Shape";
 
-            // Enable 3‑D formatting by setting rotation (no explicit Is3D property in Aspose.Cells)
-            shape.ThreeDFormat.RotationX = 30;
+                // Access the ThreeDFormat of the shape
+                ThreeDFormat threeD = shape.ThreeDFormat;
 
-            // Save the workbook
-            workbook.Save("RotatedShape.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Set basic 3‑D properties so the effect is visible
+                threeD.ExtrusionHeight = 30;          // give the shape depth
+                threeD.Material = PresetMaterialType.Plastic;
+                threeD.Lighting = LightRigType.ThreePoint;
+                threeD.LightingDirection = LightRigDirectionType.Top;
+                threeD.TopBevelType = BevelType.SoftRound;
+                threeD.TopBevelWidth = 10;
+                threeD.TopBevelHeight = 10;
+
+                // Rotate the shape 30 degrees around the X‑axis
+                threeD.RotationX = 30.0;
+
+                // Optionally, rotate around Y and Z to see combined effect
+                // threeD.RotationY = 0;
+                // threeD.RotationZ = 0;
+
+                // Save the workbook to an XLSX file
+                string outputPath = "RotatedThreeDShape.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Shape RotationX = {threeD.RotationX} degrees.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the 3‑D rotated shape:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

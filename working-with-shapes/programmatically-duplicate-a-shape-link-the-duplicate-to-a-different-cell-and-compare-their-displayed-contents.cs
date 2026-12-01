@@ -1,56 +1,76 @@
-// Title: Duplicate a textbox shape, link the copy to another cell, and compare their text using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that uses Aspose.Cells to copy an existing textbox shape to cell A6, set its Placement to MoveAndSize, and verify whether the copied shape's Text property equals the original. | Create a .NET example that adds a textbox linked to cell A1, duplicates it with AddCopy to a different cell, and prints a message indicating if the two shapes contain the same text.
-// Common Searches: Aspose.Cells C# duplicate shape and link to another cell example | How to use AddCopy to copy a textbox shape to a different location in a worksheet | Compare text of two shapes in an Aspose.Cells workbook using C# | Set shape placement to MoveAndSize after copying with Aspose.Cells | Save workbook after duplicating shapes with Aspose.Cells .NET
-// Tags: Aspose.Cells AddCopy shape duplication | textbox shape linked to cell placement | compare shape Text property C# | MoveAndSize placement for shapes | duplicate shape in worksheet .NET
+// Title: Duplicate a rectangle shape, link the copy to another cell, and compare shape texts with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# duplicate a shape and attach it to a different worksheet cell | compare text of two shapes in an Excel workbook using Aspose.Cells .NET | add a copy of a rectangle shape at a specific cell with Aspose.Cells API | set shape placement to MoveAndSize for cell‑linked shapes in Aspose.Cells | use AddCopy method to duplicate a shape and verify its Text property in C#
+// Tags: AddCopy shape method Aspose.Cells | shape placement MoveAndSize linking | compare shape Text property C# | duplicate rectangle shape Excel .NET | link shape to cell by row column Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace ShapeDuplicationDemoApp
+// The example creates a new workbook, adds a rectangle shape at cell C3, assigns text, and links it to the cell with MoveAndSize placement. It then duplicates the shape to cell E5 using the AddCopy method, updates the duplicate's text, links it similarly, compares the Text properties of both shapes, and saves the workbook as DuplicatedShapes.xlsx.
+class Program
 {
-    // The sample creates a workbook, adds a textbox shape linked to cell A1, duplicates the shape to cell A6 using the AddCopy method, sets both shapes to MoveAndSize placement, compares their Text values, outputs the comparison result, and saves the file as ShapeDuplicationResult.xlsx.
-    class ShapeDuplicationDemo
+    static void Main()
     {
-        static void Main()
+        try
         {
-            try
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Add a rectangle shape at cell C3 (row 2, column 2) with size 100x30 points
+            Shape originalShape = sheet.Shapes.AddShape(
+                MsoDrawingType.Rectangle, // shape type
+                2,   // upper left row
+                2,   // upper left column
+                0,   // top offset in points
+                0,   // left offset in points
+                100, // width in points
+                30   // height in points
+            );
+
+            originalShape.Text = "Original Shape";
+
+            // Link the original shape to cell C3 (so it moves/resizes with the cell)
+            originalShape.Placement = PlacementType.MoveAndSize;
+            originalShape.UpperLeftRow = 2;
+            originalShape.UpperLeftColumn = 2;
+
+            // Duplicate the shape and place the copy at cell E5 (row 4, column 4)
+            // AddCopy overload requires row/column offsets; use 0 for both
+            Shape duplicateShape = sheet.Shapes.AddCopy(originalShape, 4, 4, 0, 0);
+            duplicateShape.Text = "Duplicate Shape";
+
+            // Link the duplicate shape to cell E5
+            duplicateShape.Placement = PlacementType.MoveAndSize;
+            duplicateShape.UpperLeftRow = 4;
+            duplicateShape.UpperLeftColumn = 4;
+
+            // Compare the displayed text of both shapes
+            bool textsAreEqual = originalShape.Text == duplicateShape.Text;
+            Console.WriteLine("Are the shape texts equal? " + textsAreEqual);
+
+            // Save the workbook
+            string outputPath = "DuplicatedShapes.xlsx";
+
+            // Ensure the directory exists before saving
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (string.IsNullOrEmpty(outputDir))
             {
-                // Create a new workbook and get the first worksheet
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Add a textbox shape linked to cell A1 (row 0, column 0)
-                Shape originalShape = sheet.Shapes.AddTextBox(0, 0, 0, 0, 150, 40);
-                originalShape.Text = "Original Shape";
-                // Ensure the shape moves and resizes with its linked cell
-                originalShape.Placement = PlacementType.MoveAndSize;
-
-                // Duplicate the shape within the same worksheet.
-                // Provide the destination cell range (A6:A6) for the copy.
-                Shape duplicatedShape = sheet.Shapes.AddCopy(originalShape, 5, 0, 5, 0);
-                // Position the duplicate at cell A6 (row 5, column 0)
-                duplicatedShape.UpperLeftRow = 5;
-                duplicatedShape.UpperLeftColumn = 0;
-                duplicatedShape.Placement = PlacementType.MoveAndSize;
-
-                // Compare the text of the two shapes
-                bool contentsAreEqual = originalShape.Text == duplicatedShape.Text;
-
-                // Output the comparison result
-                Console.WriteLine($"Original shape text: \"{originalShape.Text}\"");
-                Console.WriteLine($"Duplicated shape text: \"{duplicatedShape.Text}\"");
-                Console.WriteLine($"Contents are {(contentsAreEqual ? "identical" : "different")}.");
-
-                // Save the workbook
-                string outputPath = "ShapeDuplicationResult.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                outputDir = Directory.GetCurrentDirectory();
             }
-            catch (Exception ex)
+
+            if (!Directory.Exists(outputDir))
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Directory.CreateDirectory(outputDir);
             }
+
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

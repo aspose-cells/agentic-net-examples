@@ -1,41 +1,46 @@
-// Title: How to delete a specific row in Aspose.Cells for .NET while ensuring DeleteOptions.UpdateReference is true
-// AI Prompts: Generate C# code that creates a workbook, fills sample data, and deletes row 2 using Aspose.Cells DeleteRows with a DeleteOptions instance whose UpdateReference property is set to true. | Demonstrate how to inspect the DeleteOptions.UpdateReference flag before calling DeleteRows and raise an error if the flag is false. | Provide a complete example that removes rows, updates all formula references, and includes robust try‑catch error handling with Aspose.Cells.
-// Common Searches: Aspose.Cells C# delete row and keep formulas updated using DeleteOptions | Verify DeleteOptions.UpdateReference before removing rows in a .NET workbook | How to use DeleteRows with the UpdateReference flag in Aspose.Cells for C# | Delete a row in an Excel file with Aspose.Cells while preserving cell references | C# Aspose.Cells DeleteRows example with DeleteOptions object
-// Tags: Aspose.Cells DeleteRows DeleteOptions | C# DeleteOptions usage | preserve formulas after row deletion | row removal update references .NET | exception handling Aspose.Cells workbook modification
+// Title: Ensuring DeleteOptions.UpdateReference is true before deleting rows with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells verify DeleteOptions.UpdateReference before calling DeleteRows | how to set DeleteOptions.UpdateReference to true to keep formulas when deleting rows in Aspose.Cells | sample code for checking DeleteOptions.UpdateReference property prior to row deletion in .NET | Aspose.Cells DeleteRows with DeleteOptions that updates formula references
+// Tags: Aspose.Cells DeleteOptions UpdateReference validation | C# DeleteRows method with DeleteOptions | preserve formula references when deleting rows Aspose.Cells | configure DeleteOptions for row removal in .NET | Aspose.Cells workbook row deletion with formula update
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example creates a workbook, populates cells A1‑B3, configures a DeleteOptions object with UpdateReference set to true, deletes the second row using DeleteRows, and saves the file as Result.xlsx, all wrapped in proper exception handling.
-class Program
+// The example creates a workbook, adds values and formulas, configures DeleteOptions with UpdateReference set to true, validates the setting, deletes the second row using DeleteRows with those options, and saves the file as DeleteOptionsDemo.xlsx.
+class DeleteOptionsDemo
 {
     static void Main()
     {
-        try
+        // Create a new workbook
+        Workbook workbook = new Workbook();
+
+        // Access the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
+
+        // Populate some sample data
+        sheet.Cells["A1"].PutValue(10);
+        sheet.Cells["A2"].PutValue(20);
+        sheet.Cells["A3"].PutValue(30);
+        sheet.Cells["B1"].PutValue("=A1*2");
+        sheet.Cells["B2"].PutValue("=A2*2");
+        sheet.Cells["B3"].PutValue("=A3*2");
+
+        // Configure DeleteOptions
+        DeleteOptions deleteOptions = new DeleteOptions
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Ensure that formulas referencing deleted cells are updated
+            UpdateReference = true
+        };
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate sample data
-            sheet.Cells["A1"].PutValue(100);
-            sheet.Cells["A2"].PutValue(200);
-            sheet.Cells["A3"].PutValue(300);
-            sheet.Cells["B1"].PutValue(1);
-            sheet.Cells["B2"].PutValue(2);
-            sheet.Cells["B3"].PutValue(3);
-
-            // Delete the second row (index 1) and update references
-            sheet.Cells.DeleteRows(1, 1, true);
-
-            // Save the workbook
-            workbook.Save("Result.xlsx");
-        }
-        catch (Exception ex)
+        // Verify that UpdateReference is set to true before performing deletion
+        if (!deleteOptions.UpdateReference)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            throw new InvalidOperationException("DeleteOptions.UpdateReference must be set to true before deletion.");
         }
+
+        // Delete the second row (index 1) using the configured DeleteOptions
+        sheet.Cells.DeleteRows(1, 1, deleteOptions);
+
+        // Save the workbook to verify the result (optional)
+        workbook.Save("DeleteOptionsDemo.xlsx");
     }
 }

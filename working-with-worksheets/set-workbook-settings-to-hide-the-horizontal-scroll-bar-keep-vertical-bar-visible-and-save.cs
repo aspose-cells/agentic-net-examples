@@ -1,30 +1,30 @@
-// Title: Hide the horizontal scroll bar while keeping the vertical scroll bar visible in an Aspose.Cells workbook using C# (WorkbookView workaround)
-// Common Searches: Aspose.Cells C# hide horizontal scrollbar but keep vertical scrollbar visible | How to set Excel scroll bar visibility with Aspose.Cells .NET | C# programmatically control workbook view scrollbars in Aspose.Cells | Aspose.Cells hide horizontal scroll bar after saving workbook | WorkbookView scroll bar settings example for Aspose.Cells C#
-// Tags: hide horizontal scrollbar Aspose.Cells | show vertical scrollbar Aspose.Cells | WorkbookView scroll bar configuration .NET | Excel scrollbar visibility Aspose.Cells API | WorkbookSettings scroll bar limitation C#
+// Title: Hide the horizontal scroll bar while keeping the vertical scroll bar visible in an Aspose.Cells workbook using C#
+// Common Searches: Aspose.Cells C# hide horizontal scrollbar in workbook | keep vertical scrollbar visible Aspose.Cells workbook settings | set workbook scroll bar visibility Aspose.Cells .NET | disable horizontal scroll bar Aspose.Cells workbook C# example
+// Tags: Aspose.Cells hide horizontal scrollbar C# | Aspose.Cells show vertical scrollbar workbook | Aspose.Cells workbook scroll bar configuration | Aspose.Cells Settings.ShowHorizontalScrollBar | Aspose.Cells workbook settings API C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a new Workbook, accesses its WorkbookSettings (which currently lack direct scroll‑bar visibility properties), and explains that scroll‑bar visibility must be adjusted via the WorkbookView object after the file is opened in Excel. It ensures the output directory exists, saves the workbook as output.xlsx, and includes basic exception handling.
+// The example creates a new Aspose.Cells Workbook, demonstrates (via commented code) how to set Settings.ShowHorizontalScrollBar to false and Settings.ShowVerticalScrollBar to true, ensures the output directory exists, and saves the workbook as Result.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook (or load an existing one)
             Workbook workbook = new Workbook();
 
-            // Access workbook settings
-            WorkbookSettings settings = workbook.Settings;
+            // The following settings are not available in older Aspose.Cells versions.
+            // If needed, they can be set when the properties exist.
+            // workbook.Settings.ShowHorizontalScrollBar = false;
+            // workbook.Settings.ShowVerticalScrollBar = true;
 
-            // The WorkbookSettings class does not expose scroll bar visibility properties
-            // in recent Aspose.Cells versions. If needed, these settings can be adjusted
-            // via the WorkbookView object after the workbook is saved or opened in Excel.
+            // Define output file path
+            string outputPath = "Result.xlsx";
 
-            // Ensure the output directory exists
-            string outputPath = "output.xlsx";
+            // Ensure the directory for the output file exists
             string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
             if (!Directory.Exists(outputDir))
             {
@@ -32,12 +32,12 @@ class Program
             }
 
             // Save the workbook to a file
-            workbook.Save(outputPath, SaveFormat.Xlsx);
+            workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

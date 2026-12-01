@@ -1,6 +1,6 @@
-// Title: Export all formulas from an Excel workbook to a JSON file with Aspose.Cells for .NET (C#)
-// Common Searches: how to extract all formulas from an .xlsx using Aspose.Cells in C# | C# code to write Excel cell formulas to a JSON document with Aspose.Cells | list worksheet formulas with sheet name and address using Aspose.Cells | serialize Aspose.Cells formula collection to indented JSON in .NET | export workbook formulas to JSON file handling missing file errors
-// Tags: export formulas to JSON Aspose.Cells | extract cell formulas C# Aspose.Cells | list worksheet formulas with addresses | serialize Excel formulas using System.Text.Json | iterate workbook cells Aspose.Cells
+// Title: Export all worksheet formulas to a JSON file using Aspose.Cells for .NET (C#)
+// Common Searches: how to extract every formula from an Excel workbook and save as JSON with Aspose.Cells C# | C# code to list cell formulas across all sheets and write to a JSON file | Aspose.Cells iterate MaxDataRow MaxDataColumn to collect formulas for external analysis | serialize Excel formula collection to indented JSON using System.Text.Json in .NET | command‑line tool to export Excel formulas to JSON using Aspose.Cells
+// Tags: Aspose.Cells export formulas to JSON | C# iterate workbook cells with MaxDataRow | collect non‑empty cell formulas across worksheets | System.Text.Json serialize formula list | write JSON output file in .NET
 
 using Aspose.Cells;
 using System;
@@ -8,57 +8,64 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 
-// The example loads an input.xlsx workbook with Aspose.Cells, iterates through every worksheet and cell, gathers cells that contain formulas together with their sheet name and address, serializes the collection to a formatted JSON string using System.Text.Json, and writes the result to formulas.json while handling missing files and runtime exceptions.
+// The example loads a workbook with Aspose.Cells, walks through each worksheet and every cell up to the maximum data row and column, captures cells that contain a formula together with their sheet name and address, creates a list of these objects, ensures the destination folder exists, serializes the list to indented JSON using System.Text.Json, and writes the JSON to a specified file. Command‑line arguments allow custom input and output paths, and errors are reported to the console.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Default placeholders; can be overridden by command‑line arguments
+        string workbookPath = "{WorkbookPath}";
+        string jsonPath = "{JsonPath}";
+
+        if (args.Length >= 1) workbookPath = args[0];
+        if (args.Length >= 2) jsonPath = args[1];
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "formulas.json";
+            // Verify the workbook file exists before loading
+            if (!File.Exists(workbookPath))
+                throw new FileNotFoundException($"Workbook file not found: {workbookPath}");
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Collect all formulas with their sheet name and address
+            var workbook = new Workbook(workbookPath);
             var formulaList = new List<object>();
 
+            // Iterate through all worksheets and collect formulas
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                Cells cells = sheet.Cells;
-                foreach (Cell cell in cells)
+                var cells = sheet.Cells;
+                int maxRow = cells.MaxDataRow;
+                int maxColumn = cells.MaxDataColumn;
+
+                for (int row = 0; row <= maxRow; row++)
                 {
-                    if (!string.IsNullOrEmpty(cell.Formula))
+                    for (int col = 0; col <= maxColumn; col++)
                     {
-                        formulaList.Add(new
+                        var cell = cells[row, col];
+                        if (!string.IsNullOrEmpty(cell.Formula))
                         {
-                            SheetName = sheet.Name,
-                            Address = cell.Name,
-                            Formula = cell.Formula
-                        });
+                            formulaList.Add(new
+                            {
+                                SheetName = sheet.Name,
+                                Address = cell.Name,
+                                Formula = cell.Formula
+                            });
+                        }
                     }
                 }
             }
 
-            // Serialize the list to JSON with indentation
-            var options = new JsonSerializerOptions { WriteIndented = true };
-            string json = JsonSerializer.Serialize(formulaList, options);
+            // Ensure the output directory exists
+            string jsonDir = Path.GetDirectoryName(jsonPath);
+            if (!string.IsNullOrEmpty(jsonDir) && !Directory.Exists(jsonDir))
+                Directory.CreateDirectory(jsonDir);
 
-            // Write JSON to file
-            File.WriteAllText(outputPath, json);
-            Console.WriteLine($"Formulas have been exported to \"{outputPath}\".");
+            // Serialize formulas to JSON and write to file
+            var json = JsonSerializer.Serialize(formulaList, new JsonSerializerOptions { WriteIndented = true });
+            File.WriteAllText(jsonPath, json);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,52 +1,68 @@
-// Title: Create a new Excel workbook, add a 'Data' worksheet, and attach an XML map from an XSD file using Aspose.Cells for .NET
-// AI Prompts: Write C# code with Aspose.Cells that creates a workbook, adds a worksheet named 'Data', checks if a given XSD file exists, and associates the XML map with the worksheet. | Show how to use the Aspose.Cells XmlMaps collection to programmatically assign the worksheet's XmlMapIndex property only when the schema file is present, then save the file as .xlsx.
-// Common Searches: aspnet c# how to add an XML map to a worksheet with Aspose.Cells only if XSD file exists | example of creating a workbook and linking an XSD schema using Aspose.Cells .NET | conditional XmlMap creation in Aspose.Cells based on file existence | saving an Excel file with an attached XML schema using Aspose.Cells C# | set worksheet XmlMapIndex programmatically Aspose.Cells
-// Tags: Aspose.Cells generate workbook and XML map from XSD | C# assign XmlMapIndex to worksheet via XmlMaps API | conditional XML schema mapping in Aspose.Cells | export Excel .xlsx with embedded XSD schema | verify XSD path before adding XmlMap in Aspose.Cells
+// Title: Create an Excel workbook, add a worksheet, and attach an XML map from an XSD schema using Aspose.Cells for .NET (C#)
+// Common Searches: c# how to add an XML map from an XSD file to an Aspose.Cells workbook | aspnetcells create a new worksheet and bind an XSD schema as an XML map | export Excel worksheet data to XML using a defined XML map in Aspose.Cells | save a workbook with an embedded XML map using Aspose.Cells for .NET | sample code for adding an XML map and exporting data with Aspose.Cells C#
+// Tags: aspnetcells create workbook xml map | c# add worksheet aspnetcells | aspnetcells bind xsd schema as xml map | aspnetcells export worksheet to xml | aspnetcells save workbook with xml map
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example creates a new Workbook, adds a worksheet named "Data", checks for the presence of an XSD file, and (if supported) adds an XML map from that schema to the worksheet before saving the workbook as WorkbookWithXmlMap.xlsx.
+// The example demonstrates how to instantiate a new Workbook with Aspose.Cells, add an additional Worksheet named "DataSheet", load an XSD schema file, create an XmlMap from that schema, populate sample cells, export the worksheet data to an XML file using the defined map, and finally save the workbook with the embedded XML map as an .xlsx file.
 class Program
 {
     static void Main()
     {
+        // Path to the XSD (XML Schema) file that defines the XML map.
+        // Ensure that "schema.xsd" exists in the same folder as the executable,
+        // or provide a full absolute path.
+        string xsdPath = "schema.xsd";
+
+        if (!File.Exists(xsdPath))
+        {
+            Console.WriteLine($"Error: XSD file not found at \"{Path.GetFullPath(xsdPath)}\".");
+            return;
+        }
+
         try
         {
-            // Create a new workbook
+            // 1. Create a new workbook.
             Workbook workbook = new Workbook();
 
-            // Add a new worksheet and give it a name
-            int sheetIndex = workbook.Worksheets.Add();
-            Worksheet worksheet = workbook.Worksheets[sheetIndex];
-            worksheet.Name = "Data";
+            // 2. Add a new worksheet (the workbook already contains one by default,
+            //    but we add an extra sheet to demonstrate the operation).
+            int newSheetIndex = workbook.Worksheets.Add();
+            Worksheet worksheet = workbook.Worksheets[newSheetIndex];
+            worksheet.Name = "DataSheet";
 
-            // Optional: define an XML map using an XSD file if the file exists
-            string xsdPath = @"C:\Path\To\Schema.xsd";
-            if (File.Exists(xsdPath))
-            {
-                // The XmlMaps API may not be available in all versions of Aspose.Cells.
-                // If it exists, the following code will add the XML map and associate it with the worksheet.
-                // Uncomment the lines below if your Aspose.Cells version supports XmlMaps.
+            // 3. Define an XML map using the XSD file.
+            //    The XmlMaps collection belongs to the Worksheets collection.
+            int mapIndex = workbook.Worksheets.XmlMaps.Add(xsdPath);
+            XmlMap xmlMap = workbook.Worksheets.XmlMaps[mapIndex];
 
-                // string mapName = "MyXmlMap";
-                // int mapIndex = workbook.XmlMaps.Add(mapName, xsdPath);
-                // worksheet.XmlMapIndex = mapIndex;
-            }
-            else
-            {
-                Console.WriteLine($"XSD file not found at '{xsdPath}'. Skipping XML map creation.");
-            }
+            Console.WriteLine("XML map successfully added.");
+            Console.WriteLine($"Map Name          : {xmlMap.Name}");
+            Console.WriteLine($"Root Element Name : {xmlMap.RootElementName}");
 
-            // Save the workbook
-            string outputPath = "WorkbookWithXmlMap.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            // (Optional) Demonstrate that the map can be used to export data.
+            // Add a few sample rows that match the schema (if any).
+            worksheet.Cells["A1"].PutValue("SampleHeader1");
+            worksheet.Cells["B1"].PutValue("SampleHeader2");
+            worksheet.Cells["A2"].PutValue("Value1");
+            worksheet.Cells["B2"].PutValue(123);
+
+            // Export the worksheet data to an XML file using the defined map.
+            string outputXmlPath = "ExportedData.xml";
+            workbook.ExportXml(xmlMap.Name, outputXmlPath);
+            Console.WriteLine($"Data exported to XML file: {Path.GetFullPath(outputXmlPath)}");
+
+            // Save the workbook so you can inspect the embedded XML map.
+            string outputWorkbookPath = "WorkbookWithXmlMap.xlsx";
+            workbook.Save(outputWorkbookPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved as: {Path.GetFullPath(outputWorkbookPath)}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An exception occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

@@ -1,51 +1,63 @@
-// Title: How to programmatically change a worksheet shape's Z-order to front and back using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code with Aspose.Cells that adds a rectangle shape to a worksheet, moves it to the front layer, then moves it to the back layer, and prints the ZOrderPosition after each operation. | Show how to read and set the ZOrderPosition property of a Shape object in Aspose.Cells to control shape layering in an Excel file.
-// Common Searches: Aspose.Cells C# set shape ZOrderPosition to bring shape to front | How to send a shape to the back layer in an Excel workbook using Aspose.Cells .NET | Retrieve initial Z-order of a shape after adding it with Aspose.Cells | Example of changing shape layering order in Aspose.Cells C#
-// Tags: Aspose.Cells shape ZOrderPosition API | C# worksheet shape layering with Aspose.Cells | modify shape Z-order in Excel using Aspose.Cells | Aspose.Cells shape front/back ordering | track shape Z-order values Aspose.Cells
+// Title: How to change a shape's Z-order (bring to front, send to back) and read its position using Aspose.Cells for .NET
+// Common Searches: how to set ZOrderPosition of a shape to bring it to front using Aspose.Cells in C# | C# Aspose.Cells example for sending a shape to the back of the worksheet | retrieve the Z-order index of an Excel shape after reordering with Aspose.Cells | Aspose.Cells .NET code to change shape stacking order in an .xlsx file | read shape.ZOrderPosition after BringToFront call in Aspose.Cells C#
+// Tags: Aspose.Cells shape stacking order | set ZOrderPosition property C# | bring shape to front worksheet.Shapes | send shape to back worksheet.Shapes | read shape ZOrderPosition value
 
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, adds a rectangle shape to the first worksheet, records its initial Z‑order, moves the shape to the front by setting ZOrderPosition to the highest index, then moves it to the back by setting ZOrderPosition to zero, prints each Z‑order value, and saves the workbook as ShapeZOrderDemo.xlsx.
+// Creates a new workbook, adds a rectangle shape, prints its initial Z-order, sets ZOrderPosition to 0 to bring the shape to the front, prints the updated value, then sets ZOrderPosition to Shapes.Count‑1 to send it to the back, prints the final value, and saves the workbook as an .xlsx file.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Add a rectangle shape to the worksheet
+            // Parameters: shape type, upper left row, upper left column, row offset, column offset, width, height
+            Shape shape = worksheet.Shapes.AddShape(
+                MsoDrawingType.Rectangle,
+                1,   // upper left row
+                1,   // upper left column
+                0,   // row offset (in pixels)
+                0,   // column offset (in pixels)
+                100, // width (in pixels)
+                50   // height (in pixels)
+            );
 
-            // Add a rectangle shape to the worksheet and obtain the Shape object
-            Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 1, 1, 0, 0, 100, 50);
+            // Display the initial Z-order position
+            Console.WriteLine("Initial Z-order: " + shape.ZOrderPosition);
 
-            // Record initial Z-order value
-            int initialZOrder = shape.ZOrderPosition;
-            Console.WriteLine($"Initial Z-order: {initialZOrder}");
-
-            // Bring the shape to the front by setting its Z-order to the highest position
-            shape.ZOrderPosition = sheet.Shapes.Count - 1;
-            int frontZOrder = shape.ZOrderPosition;
-            Console.WriteLine($"Z-order after bringing to front: {frontZOrder}");
+            // Bring the shape to the front by setting its Z-order to the topmost position (0)
+            shape.ZOrderPosition = 0;
+            Console.WriteLine("After BringToFront Z-order: " + shape.ZOrderPosition);
 
             // Send the shape to the back by setting its Z-order to the lowest position
-            shape.ZOrderPosition = 0;
-            int backZOrder = shape.ZOrderPosition;
-            Console.WriteLine($"Z-order after sending to back: {backZOrder}");
+            shape.ZOrderPosition = worksheet.Shapes.Count - 1;
+            Console.WriteLine("After SendToBack Z-order: " + shape.ZOrderPosition);
+
+            // Define output file path
+            string outputPath = "ShapeZOrderDemo.xlsx";
+
+            // Ensure the directory exists before saving
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
             // Save the workbook
-            string outputPath = "ShapeZOrderDemo.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+            Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

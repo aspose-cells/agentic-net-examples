@@ -1,61 +1,41 @@
-// Title: How to insert a multi‑line string into a ListObject table cell and enable text wrapping with Aspose.Cells for C#
-// AI Prompts: Insert a newline‑separated string into a specific ListObject cell using PutCellValue and apply a wrapped style in C#. | Write C# code that adds multi‑line text to a table cell in Aspose.Cells and turns on text wrapping via StyleFlag. | Demonstrate setting text wrap for a ListObject data cell after putting a multi‑line value with the Aspose.Cells API.
-// Common Searches: Aspose.Cells C# put multi line text into ListObject cell with newline characters | Enable text wrap for a table cell after using PutCellValue in Aspose.Cells | How to use StyleFlag to wrap text in an Excel table cell with Aspose.Cells C# | Insert multi‑line string into Excel table using Aspose.Cells ListObject PutCellValue | C# Aspose.Cells example for multiline cell content in a ListObject
-// Tags: Aspose.Cells ListObject PutCellValue multiline | Aspose.Cells text wrap StyleFlag C# | Excel table cell multiline Aspose.Cells | C# insert newline string into ListObject cell | Aspose.Cells table cell style wrapping
+// Title: Insert a multi‑line string into an Aspose.Cells ListObject table cell with text wrapping in C#
+// Common Searches: C# Aspose.Cells put multiline text into a ListObject table cell | Insert line breaks into Excel table cell using ListObject.PutCellValue | Enable text wrap for multi‑line cell values in Aspose.Cells tables | Aspose.Cells ListObject.PutCellValue with \r\n characters in .NET | Add multi‑line string to Excel table data range using Aspose.Cells
+// Tags: ListObject.PutCellValue multiline | Aspose.Cells table cell newline | text wrapping style Aspose.Cells | C# Excel table cell line breaks | Aspose.Cells data range styling
 
 using Aspose.Cells;
-using Aspose.Cells.Tables;
-using System;
 
-// The example creates a workbook, adds a ListObject table, inserts a newline‑separated string into the first data cell using PutCellValue, applies a text‑wrapped style with StyleFlag, and saves the file as Output.xlsx.
+// The example creates a workbook, defines a ListObject covering A1:A2, builds a string containing \r\n line breaks, inserts the multi‑line string into the first data cell of the table with ListObject.PutCellValue, applies a wrapped‑text style to the cell, and saves the file as Output.xlsx.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+        // Create a new workbook and get the first worksheet
+        var workbook = new Workbook();
+        var worksheet = workbook.Worksheets[0];
 
-            // Define the range for the table (A1:B2) – includes header row
-            int firstRow = 0;      // A1 row index
-            int firstColumn = 0;   // A1 column index
-            int totalRows = 2;     // header + 1 data row
-            int totalColumns = 2;  // two columns
+        // Populate header and a single data row to define the table range
+        worksheet.Cells["A1"].PutValue("Header");
+        worksheet.Cells["A2"].PutValue("Data");
 
-            // Add a ListObject (table) to the worksheet
-            int tableIndex = sheet.ListObjects.Add(firstRow, firstColumn,
-                                                   firstRow + totalRows,
-                                                   firstColumn + totalColumns, true);
-            ListObject table = sheet.ListObjects[tableIndex];
-            table.DisplayName = "MyTable";
+        // Add a ListObject (table) that covers the range A1:A2
+        int listObjectIndex = worksheet.ListObjects.Add(0, 0, 1, 0, true);
+        var listObject = worksheet.ListObjects[listObjectIndex];
+        listObject.DisplayName = "MyTable";
 
-            // Multi‑line string to insert (use \n for line breaks)
-            string multiLine = "Line 1\nLine 2\nLine 3";
+        // Multi‑line string with newline characters
+        string multiLine = "First line\r\nSecond line\r\nThird line";
 
-            // Put the value into the first data row, first column of the table
-            // Row and column are zero‑based relative to the data range (excluding header)
-            int dataRow = 0;   // first data row inside the table
-            int dataColumn = 0;
-            table.PutCellValue(dataRow, dataColumn, multiLine);
+        // Insert the multi‑line string into the first data row, first column of the table
+        // Row index 0 refers to the first data row (excluding the header)
+        listObject.PutCellValue(0, 0, multiLine);
 
-            // Enable text wrapping for the target cell so newlines are visible
-            Cell targetCell = sheet.Cells[table.DataRange.FirstRow + dataRow,
-                                         table.DataRange.FirstColumn + dataColumn];
-            Style wrapStyle = workbook.CreateStyle();
-            wrapStyle.IsTextWrapped = true;
+        // Enable text wrapping so the newlines are visible in Excel
+        var cell = listObject.DataRange[0, 0];
+        var style = cell.GetStyle();
+        style.IsTextWrapped = true;
+        cell.SetStyle(style);
 
-            // Apply the style to the cell (apply all style attributes)
-            StyleFlag flag = new StyleFlag { All = true };
-            targetCell.SetStyle(wrapStyle, flag);
-
-            // Save the workbook
-            workbook.Save("Output.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
+        // Save the workbook
+        workbook.Save("Output.xlsx");
     }
 }

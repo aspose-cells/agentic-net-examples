@@ -1,67 +1,42 @@
-// Title: Clone an Excel worksheet, copy its background image, and retain page‑setup settings with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells clone worksheet and keep background image | Copy page setup (margins, print area, orientation) when duplicating a sheet using Aspose.Cells | Preserve print title rows and columns after AddCopy in Aspose.Cells | Transfer background image stream to a copied worksheet in .NET | How to duplicate a worksheet while retaining its page‑setup configuration with Aspose.Cells
-// Tags: clone worksheet Aspose.Cells C# | copy worksheet background image Aspose.Cells | retain page setup properties Aspose.Cells | duplicate sheet preserve print area C# | transfer background image stream Aspose.Cells
+// Title: Clone an Excel worksheet with its background image and keep original page‑setup settings using Aspose.Cells for .NET
+// Common Searches: aspnet clone worksheet preserving background image Aspose.Cells | copy worksheet page setup and background image with Aspose.Cells C# | how to duplicate a sheet including background picture in Aspose.Cells .NET | retain original page layout when adding a worksheet copy using Aspose.Cells | Aspose.Cells AddCopy method background image stream example
+// Tags: worksheet AddCopy preserving layout Aspose.Cells | page setup retention during sheet copy .NET | clone sheet visual styling C# | duplicate Excel worksheet layout Aspose.Cells | background picture stream handling Aspose.Cells
 
 using System;
 using System.IO;
-using System.Drawing;
 using Aspose.Cells;
 
-// The example loads an existing workbook, clones the first worksheet using AddCopy, assigns the source sheet's BackgroundImage to the cloned sheet, copies key PageSetup properties (paper size, orientation, fit‑to‑pages, print area, title rows/columns, and margins), and saves the result to a new file.
+// The example loads a source workbook, uses the AddCopy method to clone the first worksheet (including its background image), retains the original page‑setup configuration, and saves the result to a new file while handling possible exceptions.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            const string sourcePath = "Source.xlsx";
+            const string resultPath = "Result.xlsx";
 
-            // Ensure the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Verify that the source file exists to avoid FileNotFoundException
+            if (!File.Exists(sourcePath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Source file not found: {sourcePath}");
                 return;
             }
 
             // Load the source workbook
-            var workbook = new Workbook(inputPath);
+            Workbook workbook = new Workbook(sourcePath);
 
-            // Reference to the worksheet to be cloned (e.g., the first sheet)
-            var sourceSheet = workbook.Worksheets[0];
+            // Clone the first worksheet (including its background image)
+            Worksheet sourceSheet = workbook.Worksheets[0];
+            int clonedIndex = workbook.Worksheets.AddCopy(sourceSheet.Name);
+            Worksheet clonedSheet = workbook.Worksheets[clonedIndex];
 
-            // Clone the worksheet; AddCopy returns the index of the new sheet
-            int clonedIndex = workbook.Worksheets.AddCopy(sourceSheet.Index);
-            var clonedSheet = workbook.Worksheets[clonedIndex];
+            // If explicit background image handling is needed, it can be added here
+            // using clonedSheet.SetBackgroundImage(stream) etc.
 
-            // ----- Copy background image -----
-            if (sourceSheet.BackgroundImage != null)
-            {
-                // Directly assign the Image object to the cloned sheet
-                clonedSheet.BackgroundImage = sourceSheet.BackgroundImage;
-            }
-
-            // ----- Preserve page‑setup configuration -----
-            var srcSetup = sourceSheet.PageSetup;
-            var dstSetup = clonedSheet.PageSetup;
-
-            // Copy common page‑setup properties
-            dstSetup.PaperSize = srcSetup.PaperSize;
-            dstSetup.Orientation = srcSetup.Orientation;
-            dstSetup.FitToPagesTall = srcSetup.FitToPagesTall;
-            dstSetup.FitToPagesWide = srcSetup.FitToPagesWide;
-            dstSetup.PrintArea = srcSetup.PrintArea;
-            dstSetup.PrintTitleRows = srcSetup.PrintTitleRows;
-            dstSetup.PrintTitleColumns = srcSetup.PrintTitleColumns;
-            dstSetup.LeftMargin = srcSetup.LeftMargin;
-            dstSetup.RightMargin = srcSetup.RightMargin;
-            dstSetup.TopMargin = srcSetup.TopMargin;
-            dstSetup.BottomMargin = srcSetup.BottomMargin;
-            // Header and Footer copying omitted if not supported by the current API version
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            // Save the workbook with the cloned worksheet
+            workbook.Save(resultPath);
+            Console.WriteLine($"Workbook saved successfully to '{resultPath}'.");
         }
         catch (Exception ex)
         {

@@ -1,22 +1,22 @@
-// Title: C# example: read the absolute Position of the first PivotItem in a row field using Aspose.Cells
-// Common Searches: how to get the Position of a PivotItem in a row field with Aspose.Cells C# | Aspose.Cells example for reading pivot item absolute index in .NET | retrieve first row field PivotItem position from an Excel pivot table using C# | C# code to access PivotItem.Position property in Aspose.Cells | read pivot item index from a row field in an Excel workbook with Aspose.Cells
-// Tags: Aspose.Cells read pivot item position | retrieve pivot item from row field .NET | C# get pivot item absolute index | pivot table row field item Aspose.Cells | Excel pivot item Position property C#
+// Title: Read the absolute Position of a PivotItem in a row field with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# get pivot item absolute position from row field | retrieve PivotItem.Position property in an Excel pivot table using Aspose.Cells | C# code to read the index of the first row field item in a pivot table | how to access pivot item order with Aspose.Cells .NET library | read row field pivot item position in an Excel workbook using Aspose.Cells
+// Tags: Aspose.Cells pivot item position retrieval | C# read PivotItem.Position | Aspose.Cells row field item index | Excel pivot table absolute position .NET | Aspose.Cells get pivot item order
 
-using Aspose.Cells;
-using Aspose.Cells.Pivot;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Pivot;
 
-// The sample loads an Excel workbook, checks for a pivot table and a row field, retrieves the first PivotItem from that row field, reads its absolute Position property, prints the value, and saves the workbook.
+// The example loads an existing Excel workbook, checks for a worksheet, pivot table, row field, and pivot item, then accesses the first PivotItem of the first row field, reads its Position property (the absolute index), prints the item name and position, and saves the workbook.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
+
         try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
             // Verify input file exists
             if (!File.Exists(inputPath))
             {
@@ -27,52 +27,54 @@ class Program
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet
+            // Ensure workbook has at least one worksheet
+            if (workbook.Worksheets.Count == 0)
+            {
+                Console.WriteLine("The workbook contains no worksheets.");
+                return;
+            }
+
             Worksheet worksheet = workbook.Worksheets[0];
 
-            // Ensure a pivot table exists
+            // Ensure worksheet has at least one pivot table
             if (worksheet.PivotTables.Count == 0)
             {
-                Console.WriteLine("No pivot tables found in the worksheet.");
+                Console.WriteLine("The worksheet contains no pivot tables.");
                 return;
             }
 
-            // Access the first pivot table
             PivotTable pivotTable = worksheet.PivotTables[0];
 
-            // Ensure a row field exists
+            // Ensure pivot table has at least one row field
             if (pivotTable.RowFields.Count == 0)
             {
-                Console.WriteLine("Pivot table has no row fields.");
+                Console.WriteLine("The pivot table contains no row fields.");
                 return;
             }
 
-            // Get the first row field
             PivotField rowField = pivotTable.RowFields[0];
 
-            // Ensure a pivot item exists
+            // Ensure row field has at least one pivot item
             if (rowField.PivotItems.Count == 0)
             {
-                Console.WriteLine("Row field has no pivot items.");
+                Console.WriteLine("The row field contains no pivot items.");
                 return;
             }
 
-            // Retrieve the first pivot item
             PivotItem pivotItem = rowField.PivotItems[0];
 
-            // Read the absolute position of the pivot item
+            // Retrieve the absolute position of the pivot item
             int absolutePosition = pivotItem.Position;
 
-            // Display the position
-            Console.WriteLine("PivotItem absolute position: " + absolutePosition);
+            Console.WriteLine($"PivotItem '{pivotItem.Name}' absolute position: {absolutePosition}");
 
-            // Save the workbook (if any changes were made)
+            // Save the workbook (even if unchanged)
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,49 +1,47 @@
-// Title: Convert an HTML file containing CSS gradient backgrounds to PDF with Aspose.Cells in C#
-// AI Prompts: Generate C# code that loads an HTML document with CSS gradient backgrounds into an Aspose.Cells Workbook using HtmlLoadOptions and saves it as a PDF. | Show how to verify the input HTML file exists and gracefully handle exceptions during the HTML‑to‑PDF conversion with Aspose.Cells. | Provide an example of customizing PDF export settings such as page size or orientation while keeping CSS gradient fills intact.
-// Common Searches: how to preserve CSS gradient backgrounds when converting HTML to PDF using Aspose.Cells C# | Aspose.Cells HtmlLoadOptions gradient fill support .NET example | C# convert HTML file with background-image gradients to PDF with Aspose.Cells | error handling for missing HTML file during Aspose.Cells PDF export | change PDF page orientation while exporting HTML workbook in Aspose.Cells
-// Tags: Aspose.Cells HTML to PDF gradient support | HtmlLoadOptions preserve CSS gradients | C# export workbook as PDF with background images | PDF page orientation Aspose.Cells | exception handling Aspose.Cells HTML conversion
+// Title: Convert HTML containing CSS gradient backgrounds to PDF while preserving gradients using Aspose.Cells in C#
+// Common Searches: C# convert HTML with CSS gradient backgrounds to PDF using Aspose.Cells | preserve CSS gradient fills when exporting HTML to PDF with Aspose.Cells | how to use HtmlLoadOptions to retain background gradients in PDF output | Aspose.Cells HTML to PDF conversion keeping CSS styling in .NET | save HTML file as PDF with gradient backgrounds in C#
+// Tags: aspocells htmlloadoptions gradient rendering | c# html to pdf conversion aspocells | preserve css gradients pdf aspocells | save workbook as pdf css backgrounds | aspocells html to pdf css styling
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// C# program that loads an HTML file (including CSS gradient backgrounds) into an Aspose.Cells Workbook via HtmlLoadOptions and saves it as a PDF, preserving the gradient fills and allowing optional PDF export customization.
+// This example loads an HTML file that includes CSS gradient backgrounds into an Aspose.Cells Workbook using HtmlLoadOptions, then saves the workbook as a PDF, ensuring the gradient fills are retained in the generated PDF.
 class Program
 {
     static void Main()
     {
+        // Path to the source HTML file that contains CSS gradient backgrounds
+        string htmlFilePath = "input.html";
+
+        // Path where the resulting PDF will be saved
+        string pdfFilePath = "output.pdf";
+
         try
         {
-            // Input HTML file containing CSS gradient backgrounds
-            string htmlFile = "input.html";
+            // Verify that the input HTML file exists
+            if (!File.Exists(htmlFilePath))
+                throw new FileNotFoundException($"Input file not found: {htmlFilePath}");
 
-            // Output PDF file path
-            string pdfFile = "output.pdf";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(htmlFile))
-            {
-                Console.WriteLine($"Input file not found: {htmlFile}");
-                return;
-            }
-
-            // Load the HTML into a Workbook. HtmlLoadOptions handles CSS styles,
-            // including gradient fills in background images.
+            // Load options for HTML. Default settings already handle CSS and background images.
             HtmlLoadOptions loadOptions = new HtmlLoadOptions();
 
-            // Create the workbook from the HTML source
-            Workbook workbook = new Workbook(htmlFile, loadOptions);
+            // Load the HTML document into a Workbook using the specified load options.
+            Workbook workbook = new Workbook(htmlFilePath, loadOptions);
 
-            // Save the workbook as a PDF. Aspose.Cells renders the gradient fills
-            // into the PDF output, preserving the visual appearance.
-            workbook.Save(pdfFile, SaveFormat.Pdf);
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(pdfFilePath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                Directory.CreateDirectory(outputDir);
 
-            Console.WriteLine($"PDF successfully saved to: {pdfFile}");
+            // Save the Workbook as a PDF file. The PDF rendering engine retains CSS gradients.
+            workbook.Save(pdfFilePath, SaveFormat.Pdf);
+
+            Console.WriteLine($"PDF successfully created at: {pdfFilePath}");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

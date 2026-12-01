@@ -1,13 +1,13 @@
-// Title: Convert an Excel ListObject to a regular range while preserving formatting for the first ten rows using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# convert ListObject to range keep first 10 rows formatting | how to retain cell styles for the first ten rows after ConvertToRange in Aspose.Cells | C# Aspose.Cells example clearing formatting beyond a specific row in a converted table | convert Excel table to range while preserving header formatting with Aspose.Cells .NET | Aspose.Cells remove styles after row 10 in a ListObject conversion
-// Tags: ListObject to range conversion Aspose.Cells | retain first ten rows formatting Aspose.Cells | remove styles after row ten Aspose.Cells | Excel table conversion C# Aspose.Cells | partial formatting preservation .NET
+// Title: Convert a named Excel table to a regular range while preserving formatting with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# convert ListObject Table1 to range preserving formatting | How to change an Excel table to a normal range using Aspose.Cells .NET | C# code to convert a named Excel table to a range without losing cell styles | Aspose.Cells example for converting a worksheet table to a range and saving the workbook
+// Tags: Aspose.Cells ListObject conversion | preserve formatting during Excel table conversion | load workbook modify ListObject .NET | Excel table to range conversion C# | Aspose.Cells table to range example
 
-using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
+using System;
+using System.IO;
 
-// The example loads an Excel workbook (or creates one), accesses a ListObject named "Table1", converts it to a normal range with ConvertToRange(), clears cell styles for rows beyond the tenth row while keeping the original formatting for the first ten rows, and saves the result.
+// The sample loads 'input.xlsx', checks its existence, accesses the first worksheet, retrieves the ListObject named 'Table1', converts the table into a regular range while keeping all data and formatting, and saves the result as 'output.xlsx', with error handling for missing files or tables.
 class Program
 {
     static void Main()
@@ -17,77 +17,39 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            Workbook workbook;
-
-            // Load existing workbook or create a sample one if the file is missing
-            if (File.Exists(inputPath))
+            // Verify that the input workbook exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook();
-                Worksheet ws = workbook.Worksheets[0];
-
-                // Sample data for the table
-                ws.Cells["A1"].PutValue("Header1");
-                ws.Cells["B1"].PutValue("Header2");
-                for (int i = 0; i < 20; i++)
-                {
-                    ws.Cells[i + 1, 0].PutValue($"R{i + 1}C1");
-                    ws.Cells[i + 1, 1].PutValue($"R{i + 1}C2");
-                }
-
-                // Add a ListObject (table) named "Table1"
-                int tableIndex = ws.ListObjects.Add(0, 0, 20, 1, true);
-                ListObject table = ws.ListObjects[tableIndex];
-                table.DisplayName = "Table1";
-
-                // Save the generated input file for reference
-                workbook.Save(inputPath);
-            }
-
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Retrieve the table by name
-            ListObject tableObj = worksheet.ListObjects["Table1"];
-            if (tableObj == null)
-            {
-                Console.WriteLine("Table 'Table1' not found.");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
                 return;
             }
 
-            // Preserve formatting information before converting to a normal range
-            int startRow = tableObj.StartRow;
-            int startColumn = tableObj.StartColumn;
-            int endRow = tableObj.EndRow;
-            int endColumn = tableObj.EndColumn;
+            // Load the workbook from the specified file
+            Workbook workbook = new Workbook(inputPath);
 
-            // Convert the table to a normal range while keeping values and formatting
-            tableObj.ConvertToRange();
+            // Get the first worksheet (or specify by name if needed)
+            Worksheet worksheet = workbook.Worksheets[0]; // or workbook.Worksheets["Sheet1"]
 
-            // Keep formatting only for the first 10 rows of the original table
-            int formattingEndRow = startRow + 9; // 10th row (0‑based)
-
-            // Create a default (no) style
-            Style defaultStyle = workbook.CreateStyle();
-
-            // Clear formatting for rows beyond the 10th row within the former table area
-            for (int r = formattingEndRow + 1; r <= endRow; r++)
+            // Retrieve the table (ListObject) by its name.
+            // Ensure the table name matches the one defined in the workbook.
+            ListObject table = worksheet.ListObjects["Table1"];
+            if (table == null)
             {
-                for (int c = startColumn; c <= endColumn; c++)
-                {
-                    worksheet.Cells[r, c].SetStyle(defaultStyle);
-                }
+                Console.WriteLine("Error: Table \"Table1\" not found in the worksheet.");
+                return;
             }
+
+            // Convert the table to a normal range while preserving data and formatting
+            table.ConvertToRange();
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Catch any unexpected exceptions and display a friendly message
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

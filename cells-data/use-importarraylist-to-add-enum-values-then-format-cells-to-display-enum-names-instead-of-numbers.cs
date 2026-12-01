@@ -1,53 +1,65 @@
-// Title: Import an ArrayList of C# enum values into an Excel sheet and display enum names with a custom number format using Aspose.Cells for .NET
-// AI Prompts: Use Aspose.Cells ImportArrayList to write a C# enum collection to a worksheet starting at cell A1. | Create and assign a custom number format that maps each enum numeric value to its corresponding name, then apply the style to the imported range. | Save the workbook after formatting, ensuring the cells show the enum names instead of numbers.
-// Common Searches: asp.net import enum list into excel cells using aspose.cells | custom number format to display enum names in excel with aspose.cells c# | how to map numeric enum values to text in an aspose.cells workbook | importarraylist example for enum values in aspose.cells .net
-// Tags: ImportArrayList enum collection Aspose.Cells | custom number format enum display Excel | apply style to range Aspose.Cells | save workbook as xlsx Aspose.Cells | map numeric values to text C# Excel
+// Title: Import enum values from an ArrayList into Excel and display enum names using a custom number format with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# import ArrayList of enum values into worksheet | show enum names instead of numeric values in Excel using Aspose.Cells custom format | how to map enum integers to text with ImportArrayList in Aspose.Cells | apply custom number format for enum display in Aspose.Cells .NET
+// Tags: ImportArrayList enum Aspose.Cells | custom number format enum Aspose.Cells | enum display in Excel using Aspose.Cells | C# map enum to text in worksheet | Aspose.Cells format cells based on enum values
 
 using System;
 using System.Collections;
 using Aspose.Cells;
 
-// The example creates a workbook, imports a C# enum ArrayList into cells A1:A5, applies a custom number format that converts the numeric enum values to their names, and saves the file as EnumDisplay.xlsx.
-public class EnumImportExample
+namespace AsposeCellsEnumExample
 {
-    // Define an enum whose values will be imported
+    // Example enum
     enum MyEnum
     {
-        First = 0,
-        Second = 1,
-        Third = 2
+        Red = 1,
+        Green = 2,
+        Blue = 3
     }
 
-    public static void Main()
+    // The example creates a workbook, builds an ArrayList containing MyEnum values, imports the list into cells A1:A5 with ImportArrayList, defines a custom number format that maps each enum numeric value to its name, applies this style to the range, and saves the file as EnumDisplay.xlsx.
+    class Program
     {
-        // Create a new workbook (lifecycle rule)
-        var workbook = new Workbook();
+        static void Main()
+        {
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-        // Get the first worksheet
-        var sheet = workbook.Worksheets[0];
+                // Prepare an ArrayList with enum values (as integers)
+                ArrayList enumValues = new ArrayList
+                {
+                    MyEnum.Red,
+                    MyEnum.Green,
+                    MyEnum.Blue,
+                    MyEnum.Red,
+                    MyEnum.Blue
+                };
 
-        // Build an ArrayList containing enum values
-        ArrayList enumValues = new ArrayList();
-        enumValues.Add(MyEnum.First);
-        enumValues.Add(MyEnum.Second);
-        enumValues.Add(MyEnum.Third);
-        enumValues.Add(MyEnum.First);
-        enumValues.Add(MyEnum.Third);
+                // Import the ArrayList into the worksheet starting at cell A1
+                // Parameters: list, firstRow, firstColumn, isColumnWise
+                sheet.Cells.ImportArrayList(enumValues, 0, 0, false);
 
-        // Import the ArrayList into cells starting at row 0, column 0 (ImportArrayList rule)
-        sheet.Cells.ImportArrayList(enumValues, 0, 0, false);
+                // Define a custom number format that maps enum numeric values to their names
+                // [=1]"Red";[=2]"Green";[=3]"Blue";General
+                string enumDisplayFormat = "[=1]\"Red\";[=2]\"Green\";[=3]\"Blue\";General";
 
-        // Create a style with a custom number format that maps numeric values to enum names
-        Style style = workbook.CreateStyle();
-        // Format: [=0]"First";[=1]"Second";[=2]"Third";General
-        style.Custom = "[=0]\"First\";[=1]\"Second\";[=2]\"Third\";General";
+                // Apply the custom format to the range that contains the imported values (A1:A5)
+                Aspose.Cells.Range range = sheet.Cells.CreateRange(0, 0, 5, 1);
+                Style style = workbook.CreateStyle();
+                style.Custom = enumDisplayFormat;
+                range.ApplyStyle(style, new StyleFlag { NumberFormat = true });
 
-        // Apply the style to the range where the enum values were imported (A1:A5)
-        StyleFlag flag = new StyleFlag();
-        flag.All = true;
-        sheet.Cells.CreateRange("A1:A5").ApplyStyle(style, flag);
-
-        // Save the workbook (lifecycle rule)
-        workbook.Save("EnumDisplay.xlsx");
+                // Save the workbook
+                string outputPath = "EnumDisplay.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
+        }
     }
 }

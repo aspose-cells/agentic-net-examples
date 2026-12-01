@@ -1,71 +1,120 @@
-// Title: Copy a VBA macro between two XLSM workbooks while retaining control references using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells copy VBA macro from one XLSM to another C# | How to transfer a VBA project between macro-enabled Excel files using Aspose.Cells | Preserve form control references when copying macros with Aspose.Cells .NET | Copy VBA project programmatically in C# with Aspose.Cells | Copy macro-enabled workbook VBA code using Aspose.Cells API
-// Tags: VbaProject CopyTo method | macro-enabled workbook transfer C# | Aspose.Cells VBA project migration | XLSM save with VBA Aspose.Cells | dynamic invocation for VBA copy Aspose.Cells
+// Title: Copy a VBA macro (module or UserForm) from one .xlsm workbook to another and rename its controls using Aspose.Cells for .NET
+// Common Searches: how to copy a VBA module from a source .xlsm file to a destination workbook using Aspose.Cells C# | replace control names in a copied UserForm VBA code with Aspose.Cells .NET | preserve UserForm designer storage when duplicating a macro-enabled Excel workbook in C# | Aspose.Cells copy VBA macro and update control references programmatically | C# method to copy VBA project between macro-enabled workbooks and rename controls
+// Tags: VbaProject module copy Aspose.Cells C# | rename VBA control references Aspose.Cells | retain UserForm designer storage Aspose.Cells | duplicate macro-enabled .xlsm workbook Aspose.Cells | copy VBA macro between workbooks C#
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Vba;
 
-// The CopyMacro method checks that source and destination XLSM files exist, loads them with Aspose.Cells, attempts to copy the VbaProject from the source workbook to the destination using dynamic invocation of the CopyTo method (if the method is available), and finally saves the destination workbook in XLSM format to preserve the VBA code and control references, throwing detailed exceptions on failure.
-public static class MacroHelper
+namespace AsposeCellsMacroCopy
 {
-    /// <param name="sourcePath">Full path of the workbook that contains the macro (must be a macro‑enabled format).</param>
-    /// <param name="destPath">Full path of the workbook that will receive the macro.</param>
-    public static void CopyMacro(string sourcePath, string destPath)
+    // Demonstrates a C# method that loads a source .xlsm workbook, extracts a specified VBA module or UserForm, adds an identical module to a destination workbook, copies the VBA code (including designer storage for UserForms), replaces old control names with new ones via a dictionary, and saves the result as a macro‑enabled file using Aspose.Cells.
+    class Program
     {
-        // Verify that both files exist before attempting to load them.
-        if (!File.Exists(sourcePath))
-            throw new FileNotFoundException($"Source workbook not found: {sourcePath}");
-
-        if (!File.Exists(destPath))
-            throw new FileNotFoundException($"Destination workbook not found: {destPath}");
-
-        try
+        /// <param name="sourcePath">Full path to the source workbook (must be macro‑enabled, e.g., .xlsm).</param>
+        /// <param name="destPath">Full path to the destination workbook (will be overwritten).</param>
+        /// <param name="macroName">Name of the VBA module/userform to copy.</param>
+        /// <param name="controlNameMap">
+        /// Dictionary where key = old control name, value = new control name.
+        /// The method will replace occurrences of the old name with the new name in the VBA code.
+        /// </param>
+        static void CopyMacroAndUpdateControls(string sourcePath, string destPath, string macroName, Dictionary<string, string> controlNameMap)
         {
-            // Load the workbooks. Aspose.Cells auto‑detects the file format.
-            Workbook sourceWb = new Workbook(sourcePath);
-            Workbook destWb   = new Workbook(destPath);
+            if (!File.Exists(sourcePath))
+                throw new FileNotFoundException($"Source workbook not found: {sourcePath}");
 
-            // Attempt to copy the VBA project if the API is available.
-            if (sourceWb.VbaProject != null && destWb.VbaProject != null)
+            // Load source workbook (must preserve VBA)
+            Workbook srcWorkbook = new Workbook(sourcePath);
+            VbaProject srcVba = srcWorkbook.VbaProject;
+
+            // Load (or create) destination workbook
+            Workbook destWorkbook;
+            if (File.Exists(destPath))
+                destWorkbook = new Workbook(destPath);
+            else
+                destWorkbook = new Workbook(); // creates a blank workbook
+
+            VbaProject destVba = destWorkbook.VbaProject;
+
+            // Find the source module by name
+            VbaModule srcModule = null;
+            foreach (VbaModule mod in srcVba.Modules)
             {
-                try
+                if (string.Equals(mod.Name, macroName, StringComparison.OrdinalIgnoreCase))
                 {
-                    // Use dynamic invocation to avoid compile‑time dependency on the CopyTo method.
-                    ((dynamic)sourceWb.VbaProject).CopyTo(destWb);
-                }
-                catch (Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
-                {
-                    // The CopyTo method is not present in this version; ignore and continue.
+                    srcModule = mod;
+                    break;
                 }
             }
 
-            // Save the destination workbook as a macro‑enabled file to retain the VBA project.
-            destWb.Save(destPath, SaveFormat.Xlsm);
-        }
-        catch (Exception ex)
-        {
-            throw new InvalidOperationException("Failed to copy macro.", ex);
-        }
-    }
-}
+            if (srcModule == null)
+                throw new ArgumentException($"Macro/module named '{macroName}' was not found in the source workbook.");
 
-public class Program
-{
-    public static void Main(string[] args)
-    {
-        // Example file paths – replace with actual locations.
-        string sourcePath = "source.xlsm";
-        string destPath   = "dest.xlsm";
+            // Add a module of the same type and name to the destination project
+            int destIndex = destVba.Modules.Add(srcModule.Type, srcModule.Name);
+            VbaModule destModule = destVba.Modules[destIndex];
 
-        try
-        {
-            MacroHelper.CopyMacro(sourcePath, destPath);
-            Console.WriteLine("Macro copied successfully.");
+            // Copy the VBA source code
+            destModule.Codes = srcModule.Codes;
+
+            // If the module is a Designer (UserForm), also copy its designer storage (binary .frx data)
+            if (srcModule.Type == VbaModuleType.Designer)
+            {
+                byte[] designerData = srcVba.Modules.GetDesignerStorage(srcModule.Name);
+                if (designerData != null && designerData.Length > 0)
+                {
+                    // Ensure any existing storage with the same name is removed first
+                    // (Aspose.Cells does not provide a direct remove, so we simply overwrite)
+                    destVba.Modules.AddDesignerStorage(srcModule.Name, designerData);
+                }
+            }
+
+            // Update control references inside the VBA code
+            if (controlNameMap != null && controlNameMap.Count > 0)
+            {
+                string updatedCode = destModule.Codes;
+                foreach (var kvp in controlNameMap)
+                {
+                    // Simple string replace – works for most cases where control names appear as literals
+                    // e.g., Me.CommandButton1 -> Me.NewButtonName
+                    updatedCode = updatedCode.Replace(kvp.Key, kvp.Value);
+                }
+                destModule.Codes = updatedCode;
+            }
+
+            // Save the destination workbook as a macro‑enabled file
+            destWorkbook.Save(destPath, SaveFormat.Xlsm);
+            Console.WriteLine($"Macro '{macroName}' successfully copied to '{destPath}'.");
         }
-        catch (Exception ex)
+
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Example usage:
+            //   source.xlsm  -> contains a UserForm named "MyForm" with a button "cmdOk"
+            //   dest.xlsm    -> target workbook (will be created/overwritten)
+            //   We want to rename "cmdOk" to "cmdConfirm" inside the copied form.
+
+            string sourceFile = "source.xlsm";
+            string destinationFile = "dest.xlsm";
+            string macroToCopy = "MyForm"; // name of the UserForm or standard module
+
+            // Map old control names to new ones
+            var controlMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "cmdOk", "cmdConfirm" },
+                { "txtInput", "txtUserInput" } // add more mappings as needed
+            };
+
+            try
+            {
+                CopyMacroAndUpdateControls(sourceFile, destinationFile, macroToCopy, controlMap);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error: " + ex.Message);
+            }
         }
     }
 }

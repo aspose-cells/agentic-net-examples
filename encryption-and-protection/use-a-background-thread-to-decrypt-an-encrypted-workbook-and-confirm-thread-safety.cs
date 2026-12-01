@@ -1,84 +1,94 @@
-// Title: Decrypt a password‑protected XLSX file on a background thread with Aspose.Cells for .NET and verify thread safety
-// Common Searches: how to decrypt a password protected Excel workbook asynchronously using Aspose.Cells in C# | Aspose.Cells load encrypted XLSX with password on a Task and save unprotected | verify thread safety of Aspose.Cells workbook operations when using background threads | C# example for decrypting an encrypted Excel file on a separate thread with Aspose.Cells | using LoadOptions.Password to open encrypted workbook in a background task
-// Tags: asynchronous workbook decryption Aspose.Cells | load encrypted xlsx with LoadOptions password | save decrypted workbook without password Aspose.Cells | thread‑safe Aspose.Cells workbook processing | background task Excel decryption C#
+// Title: Decrypt a password‑protected Excel workbook on a background thread with Aspose.Cells for .NET and verify thread‑safe operations
+// Common Searches: how to load an encrypted .xlsx file with a password using Aspose.Cells in C# | run Aspose.Cells workbook calculations on a Task thread safely | save a decrypted Excel workbook without a password after background processing in .NET | verify thread safety when modifying a workbook loaded with LoadOptions in Aspose.Cells | C# example for decrypting and editing a protected workbook on a separate thread
+// Tags: load encrypted workbook with LoadOptions Aspose.Cells | background thread workbook processing Aspose.Cells | thread‑safe formula calculation Aspose.Cells | save decrypted Excel file Aspose.Cells | C# Aspose.Cells password protected workbook
 
 using System;
 using System.IO;
 using System.Threading.Tasks;
 using Aspose.Cells;
 
-// The sample runs DecryptWorkbook on a Task, checks for the encrypted file, loads it with LoadOptions.Password, saves it unprotected, then the main thread waits, confirms the decrypted file exists, loads it without a password, reads cell A1 and prints the value, demonstrating background decryption and thread‑safe usage of Aspose.Cells.
-class WorkbookDecryptionDemo
+namespace WorkbookDecryptionDemoApp
 {
-    // Path to the encrypted workbook
-    private const string EncryptedFilePath = "encrypted.xlsx";
-    // Password used to encrypt the workbook
-    private const string Password = "myPassword";
-    // Path where the decrypted workbook will be saved
-    private const string DecryptedFilePath = "decrypted.xlsx";
-
-    static void Main()
+    // The sample loads a password‑protected XLSX file using LoadOptions, runs workbook operations (formula recalculation, cell update) inside a Task.Run background thread, saves the workbook without a password, and then reloads the saved file on the main thread to confirm successful decryption and thread‑safe processing.
+    class WorkbookDecryptionDemo
     {
-        // Ensure Aspose.Cells license is set if you have one
-        // License license = new License();
-        // license.SetLicense("Aspose.Cells.NET.lic");
+        // Path to the encrypted workbook file
+        private const string EncryptedFilePath = @"C:\Temp\EncryptedWorkbook.xlsx";
 
-        // Run the decryption on a background thread
-        Task decryptionTask = Task.Run(() => DecryptWorkbook());
+        // Password used to encrypt the workbook
+        private const string WorkbookPassword = "MySecretPassword";
 
-        // Wait for the background operation to complete
-        decryptionTask.Wait();
+        // Path to save the decrypted workbook after processing
+        private const string DecryptedFilePath = @"C:\Temp\DecryptedWorkbook.xlsx";
 
-        // Verify that the decrypted file exists and can be opened without a password
-        if (File.Exists(DecryptedFilePath))
+        static void Main()
         {
             try
             {
-                // Load the decrypted workbook without any password
-                Workbook decryptedWorkbook = new Workbook(DecryptedFilePath);
-                // Access a cell to confirm the workbook is usable
-                string firstCellValue = decryptedWorkbook.Worksheets[0].Cells["A1"].StringValue;
-                Console.WriteLine($"Decryption succeeded. First cell value: {firstCellValue}");
+                // Verify that the encrypted file exists
+                if (!File.Exists(EncryptedFilePath))
+                {
+                    Console.WriteLine($"Encrypted file not found: {EncryptedFilePath}");
+                    return;
+                }
+
+                // Load the encrypted workbook (required to obtain the Workbook object)
+                var loadOptions = new LoadOptions(LoadFormat.Xlsx)
+                {
+                    Password = WorkbookPassword
+                };
+                var workbook = new Workbook(EncryptedFilePath, loadOptions);
+
+                // Perform workbook operations on a background thread
+                Task backgroundTask = Task.Run(() =>
+                {
+                    try
+                    {
+                        Console.WriteLine($"Background thread: Workbook loaded with {workbook.Worksheets.Count} worksheets.");
+
+                        // Recalculate all formulas (thread‑safe)
+                        workbook.CalculateFormula();
+
+                        // Modify a cell value
+                        Worksheet sheet = workbook.Worksheets[0];
+                        sheet.Cells["A1"].PutValue("Decrypted on background thread");
+
+                        // Ensure the output directory exists
+                        string outputDir = Path.GetDirectoryName(DecryptedFilePath);
+                        if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                        {
+                            Directory.CreateDirectory(outputDir);
+                        }
+
+                        // Save the workbook without a password
+                        workbook.Save(DecryptedFilePath, SaveFormat.Xlsx);
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Background thread error: {ex.Message}");
+                    }
+                });
+
+                // Wait for the background operation to finish
+                backgroundTask.Wait();
+
+                // Verify that the decrypted file was created
+                if (File.Exists(DecryptedFilePath))
+                {
+                    // Load the saved workbook to confirm decryption succeeded
+                    var decryptedWorkbook = new Workbook(DecryptedFilePath);
+                    Console.WriteLine($"Main thread: Decrypted workbook loaded with {decryptedWorkbook.Worksheets.Count} worksheets.");
+                    Console.WriteLine($"Cell A1 value: {decryptedWorkbook.Worksheets[0].Cells["A1"].StringValue}");
+                }
+                else
+                {
+                    Console.WriteLine("Main thread: Decrypted file was not created.");
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to open decrypted workbook: {ex.Message}");
+                Console.WriteLine($"Unexpected error: {ex.Message}");
             }
-        }
-        else
-        {
-            Console.WriteLine("Decryption failed: decrypted file not found.");
-        }
-    }
-
-    private static void DecryptWorkbook()
-    {
-        // Verify the encrypted file exists before attempting to load it
-        if (!File.Exists(EncryptedFilePath))
-        {
-            Console.WriteLine($"Encrypted file not found: {EncryptedFilePath}");
-            return;
-        }
-
-        try
-        {
-            // LoadOptions allows specifying the password for an encrypted workbook
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
-            {
-                Password = Password
-            };
-
-            // Load the encrypted workbook inside the background thread
-            Workbook encryptedWorkbook = new Workbook(EncryptedFilePath, loadOptions);
-
-            // Save the workbook without a password (i.e., decrypted)
-            // By not providing a password in SaveOptions, the file will be saved unprotected
-            encryptedWorkbook.Save(DecryptedFilePath, SaveFormat.Xlsx);
-            Console.WriteLine("Workbook decrypted and saved successfully.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error during decryption: {ex.Message}");
         }
     }
 }

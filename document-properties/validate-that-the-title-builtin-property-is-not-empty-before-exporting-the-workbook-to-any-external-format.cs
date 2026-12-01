@@ -1,48 +1,53 @@
-// Title: Check and set the Title built‑in document property before exporting an Aspose.Cells workbook to PDF (C#)
-// Common Searches: how to set a default Title property in Aspose.Cells before saving to PDF in C# | Aspose.Cells C# verify built‑in document properties are not empty prior to export | prevent empty Title built‑in property when converting Excel to PDF with Aspose.Cells | C# code to check and assign workbook Title property using Aspose.Cells | Aspose.Cells save workbook as PDF after ensuring required document properties
-// Tags: check built-in document properties Aspose.Cells C# | set default workbook title Aspose.Cells PDF export | validate Title property before SaveFormat.Pdf | Aspose.Cells document property handling C# | export Excel to PDF with property validation Aspose.Cells
+// Title: Check that the Excel workbook's built‑in Title property is populated before saving to PDF with Aspose.Cells for .NET
+// Common Searches: how to verify Excel built‑in Title property with Aspose.Cells before PDF export in C# | Aspose.Cells C# prevent saving workbook to PDF when Title document property is empty | validate workbook metadata Title using Aspose.Cells .NET API | C# code to throw error if Excel Title property is missing before converting to PDF with Aspose.Cells | ensure document property Title is set in Aspose.Cells before calling Save as PDF
+// Tags: validate built-in Title property Aspose.Cells | prevent PDF export missing Title Aspose.Cells | Excel workbook metadata check C# | Aspose.Cells SaveFormat.Pdf property validation | C# workbook property validation before conversion
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Loads or creates a workbook, ensures the built‑in Title property has a non‑empty value (assigning a default if needed), and then saves the workbook as a PDF using Aspose.Cells.
+// The example loads an Excel file, confirms the file exists, handles password‑protected workbooks, retrieves the built‑in Title property, throws an InvalidOperationException if the Title is empty or whitespace, and then saves the workbook as a PDF, with comprehensive exception handling.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.pdf";
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+                throw new FileNotFoundException($"The input file '{inputPath}' was not found.");
 
+            // Load the workbook (handle possible password protection)
             Workbook workbook;
-
-            // Load existing workbook if it exists; otherwise create a new one.
-            if (File.Exists(inputPath))
+            try
             {
                 workbook = new Workbook(inputPath);
             }
-            else
+            catch (CellsException ex) when (ex.Message.Contains("Please provide password"))
             {
-                workbook = new Workbook();
-                workbook.Worksheets[0].Cells["A1"].PutValue("Sample data");
+                // If the workbook is password‑protected, inform the user and abort gracefully
+                Console.WriteLine("The workbook is password‑protected. Provide a valid password to load it.");
+                return;
             }
 
-            // Ensure the Title built‑in property is set.
-            var titleProp = workbook.BuiltInDocumentProperties["Title"];
-            if (titleProp != null && string.IsNullOrWhiteSpace(titleProp.Value?.ToString()))
-            {
-                titleProp.Value = "Untitled Workbook";
-            }
+            // Retrieve the built‑in Title property
+            string title = workbook.BuiltInDocumentProperties["Title"]?.ToString();
 
-            // Export to PDF.
+            // Validate that the Title is not empty or whitespace
+            if (string.IsNullOrWhiteSpace(title))
+                throw new InvalidOperationException("The workbook's Title built‑in property must not be empty before export.");
+
+            // Export the workbook to PDF
             workbook.Save(outputPath, SaveFormat.Pdf);
             Console.WriteLine($"Workbook exported successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // General exception handling for unexpected errors
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

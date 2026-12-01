@@ -1,41 +1,41 @@
-// Title: Set a VLOOKUP formula with comma separators using Cell.Formula in a newly added worksheet (Aspose.Cells for .NET)
-// Common Searches: Aspose.Cells C# assign VLOOKUP formula with commas to a cell | how to use Cell.Formula for VLOOKUP in a newly added worksheet | example of calculating formulas after setting VLOOKUP in Aspose.Cells | save workbook as .xlsx after applying VLOOKUP with Aspose.Cells .NET | populate lookup table and apply VLOOKUP using Aspose.Cells API
-// Tags: Cell.Formula VLOOKUP comma separators | add worksheet and fill lookup range Aspose.Cells | calculate workbook formulas Aspose.Cells | save workbook to xlsx Aspose.Cells | C# Aspose.Cells set formula example
+// Title: Add a VLOOKUP formula with comma separators to a cell using Cell.Formula in Aspose.Cells for .NET
+// Common Searches: how to assign a VLOOKUP formula to a cell with commas in Aspose.Cells C# | using Cell.Formula to insert VLOOKUP in a new worksheet with Aspose.Cells .NET | Aspose.Cells C# create lookup table and apply VLOOKUP formula programmatically | set VLOOKUP formula with comma delimiter in Excel file using Aspose.Cells API | save workbook after adding VLOOKUP formula with Aspose.Cells for .NET
+// Tags: Cell.Formula set VLOOKUP Aspose.Cells | comma-separated formula syntax C# | create lookup table worksheet Aspose.Cells | save workbook as XLSX Aspose.Cells | programmatic VLOOKUP Excel C#
 
 using Aspose.Cells;
 using System;
 
-// The example creates a new workbook, adds a worksheet named "VLookupSheet", fills columns A and B with key/value data, assigns a VLOOKUP formula to cell C2 using the Cell.Formula property with comma separators, optionally calculates all formulas, and saves the file as VLookupExample.xlsx.
+// The example creates a new workbook, adds a worksheet named "Data", builds a lookup table in A1:B5, places the lookup key in C2, assigns a VLOOKUP formula with comma separators to D2 using the Cell.Formula property, and saves the file as VlookupExample.xlsx.
 class Program
 {
     static void Main()
     {
         // Create a new workbook
-        var workbook = new Workbook();
+        Workbook workbook = new Workbook();
 
-        // Add a new worksheet
-        int sheetIndex = workbook.Worksheets.Add();
-        var sheet = workbook.Worksheets[sheetIndex];
-        sheet.Name = "VLookupSheet";
+        // Add a new worksheet and name it
+        Worksheet ws = workbook.Worksheets[workbook.Worksheets.Add()];
+        ws.Name = "Data";
 
-        // Populate sample data for lookup
-        sheet.Cells["A1"].PutValue("Key");
-        sheet.Cells["B1"].PutValue("Value");
-        sheet.Cells["A2"].PutValue("Apple");
-        sheet.Cells["B2"].PutValue(10);
-        sheet.Cells["A3"].PutValue("Banana");
-        sheet.Cells["B3"].PutValue(20);
-        sheet.Cells["A4"].PutValue("Cherry");
-        sheet.Cells["B4"].PutValue(30);
+        // Populate a lookup table in A1:B5
+        ws.Cells["A1"].PutValue("Key");
+        ws.Cells["B1"].PutValue("Value");
+        ws.Cells["A2"].PutValue("Apple");
+        ws.Cells["B2"].PutValue(10);
+        ws.Cells["A3"].PutValue("Banana");
+        ws.Cells["B3"].PutValue(20);
+        ws.Cells["A4"].PutValue("Cherry");
+        ws.Cells["B4"].PutValue(30);
+        ws.Cells["A5"].PutValue("Date");
+        ws.Cells["B5"].PutValue(40);
 
-        // Set a VLOOKUP formula in C2 using comma separators
-        // Formula: =VLOOKUP(A2, A:B, 2, FALSE)
-        sheet.Cells["C2"].Formula = "VLOOKUP(A2, A:B, 2, FALSE)";
+        // Value to look up
+        ws.Cells["C2"].PutValue("Banana");
 
-        // Calculate formulas (optional)
-        workbook.CalculateFormula();
+        // Set VLOOKUP formula with comma separators using Cell.Formula
+        ws.Cells["D2"].Formula = "VLOOKUP(C2, A1:B5, 2, FALSE)";
 
         // Save the workbook
-        workbook.Save("VLookupExample.xlsx");
+        workbook.Save("VlookupExample.xlsx");
     }
 }

@@ -1,40 +1,102 @@
-// Title: Position a FlowConnector line shape between cells A1 and B2 with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set FlowConnector start cell A1 and end cell B2 | How to attach a line connector to specific worksheet cells using Aspose.Cells | C# code to bind a FlowConnector shape to Excel cells dynamically | Using Aspose.Cells API to align connector shape with cells A1 and B2 | Set UpperLeftRow UpperLeftColumn LowerRightRow LowerRightColumn for line shape in Aspose.Cells
-// Tags: flowconnector connection points Aspose.Cells | line shape positioning worksheet cells C# | connector shape cell anchoring Aspose.Cells | Aspose.Cells shape coordinate properties | dynamic cell‑linked connector Aspose.Cells
+// Title: How to anchor a line shape’s connection points to cells A1 and B2 with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set line shape start and end cells A1 B2 | retrieve default connection points of a shape using Aspose.Cells | position a connector shape between two worksheet cells in Aspose.Cells | C# Aspose.Cells line connector anchored to specific cells | dynamic linking of Excel shapes to cell addresses with Aspose.Cells | how to get shape connection points array in Aspose.Cells .NET
+// Tags: Aspose.Cells line shape anchoring | shape connection points Aspose.Cells | set shape UpperLeftRow UpperLeftColumn Aspose.Cells | Excel connector shape positioning .NET | C# shape anchor to specific cells Aspose.Cells | retrieve default shape connection points Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, adds a straight line (FlowConnector) shape, sets its UpperLeftRow/Column to cell A1 and LowerRightRow/Column to cell B2, and saves the file as 'FlowConnector.xlsx', demonstrating how to anchor a connector shape to specific cells using Aspose.Cells for .NET.
-class Program
+namespace FlowConnectorDemo
 {
-    static void Main()
+    // The example creates a new workbook, adds a line shape, reads its default connection points, anchors the shape’s start and end to cells A1 and B2 by setting UpperLeftRow/Column and LowerRightRow/Column, and saves the file as an XLSX document.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            const string outputPath = "FlowConnectorDemo.xlsx";
 
-            // Add a straight line shape (acts as a connector) to the worksheet
-            // Parameters: upper left row, upper left column, lower right row, lower right column, height, width
-            Shape line = sheet.Shapes.AddLine(0, 0, 1, 1, 0, 0);
+            try
+            {
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
 
-            // Position the line: start at cell A1 and end at cell B2
-            line.UpperLeftRow = 0;
-            line.UpperLeftColumn = 0;
-            line.LowerRightRow = 1;
-            line.LowerRightColumn = 1;
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Save the workbook
-            string outputPath = "FlowConnector.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                // ------------------------------------------------------------
+                // 1. Add a line shape (as a simple connector) to the sheet
+                // ------------------------------------------------------------
+                // Use AddLine to create a line shape
+                Shape line = worksheet.Shapes.AddLine(
+                    0, // upper left row
+                    0, // upper left column
+                    0, // top offset (pixels)
+                    0, // left offset (pixels)
+                    0, // height (pixels) – will be adjusted later
+                    0  // width (pixels) – will be adjusted later
+                );
+
+                // ------------------------------------------------------------
+                // 2. Retrieve and display the default connection points of the shape
+                // ------------------------------------------------------------
+                float[][] connectionPoints = line.GetConnectionPoints();
+
+                Console.WriteLine("Default connection points of the line shape:");
+                for (int i = 0; i < connectionPoints.Length; i++)
+                {
+                    Console.WriteLine($"  Point {i + 1}: X = {connectionPoints[i][0]}, Y = {connectionPoints[i][1]}");
+                }
+
+                // ------------------------------------------------------------
+                // 3. Position the line so that its ends align with cells A1 and B2
+                // ------------------------------------------------------------
+                int startRow = 0, startColumn = 0; // A1
+                int endRow = 1, endColumn = 1;     // B2
+
+                // Set the shape's anchor to span the two cells
+                line.UpperLeftRow = startRow;
+                line.UpperLeftColumn = startColumn;
+                line.LowerRightRow = endRow;
+                line.LowerRightColumn = endColumn;
+
+                // ------------------------------------------------------------
+                // 4. Verify the positioning
+                // ------------------------------------------------------------
+                Console.WriteLine($"Line positioned from cell {CellIndexToName(startRow, startColumn)} to {CellIndexToName(endRow, endColumn)}.");
+
+                // ------------------------------------------------------------
+                // 5. Save the workbook
+                // ------------------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
-        catch (Exception ex)
+
+        private static string CellIndexToName(int row, int column)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Convert column index to letters (e.g., 0 -> A)
+            string colName = "";
+            int dividend = column + 1;
+            while (dividend > 0)
+            {
+                int modulo = (dividend - 1) % 26;
+                colName = Convert.ToChar('A' + modulo) + colName;
+                dividend = (dividend - modulo) / 26;
+            }
+
+            // Row index is zero‑based; Excel rows start at 1
+            return $"{colName}{row + 1}";
         }
     }
 }

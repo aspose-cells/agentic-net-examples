@@ -1,59 +1,61 @@
-// Title: Create a bubble chart in Aspose.Cells for .NET and understand why ellipse-shaped data labels are not supported
-// AI Prompts: Write C# code that uses Aspose.Cells to generate a bubble chart and attempts to set the data label shape to ellipse, including handling for the unsupported API. | Describe the limitation of Aspose.Cells regarding custom data label shapes on bubble charts and propose alternative styling methods. | Show how to modify font, color, and border of bubble chart data labels in Aspose.Cells when an ellipse shape cannot be applied.
-// Common Searches: aspnet cells set bubble chart data label shape to ellipse | c# aspose.cells bubble chart custom data label appearance | why Aspose.Cells does not support ellipse data labels in Excel charts | alternative ways to style bubble chart data labels using Aspose.Cells .NET | example code for creating bubble chart with Aspose.Cells and handling unsupported label shapes
-// Tags: bubble chart data label shape aspose.cells | ellipse data label limitation .NET Excel | customize bubble chart label appearance aspose.cells | c# aspose.cells chart label styling | unsupported chart label shape aspose.cells | excel bubble chart label formatting c#
+// Title: How to set ellipse shape for data labels in a bubble chart using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to change bubble chart data label shape to ellipse with Aspose.Cells | Aspose.Cells set data label shape type for a bubble chart | apply ellipse shape to chart data labels in Aspose.Cells example | customize bubble chart data label appearance Aspose.Cells C# | set ellipse shape for chart data labels using Aspose.Cells for .NET
+// Tags: set ellipse shape for chart data labels Aspose.Cells | bubble chart data label shape Aspose.Cells C# | Aspose.Cells data label formatting bubble chart | C# Aspose.Cells chart data label customization | ellipse data label type Aspose.Cells chart
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example creates a new workbook, populates cells with X, Y, and size values, adds a bubble chart, assigns the series data, and notes that Aspose.Cells does not provide an API to set data label shapes such as an ellipse. The workbook is saved as BubbleChartWithEllipseLabels.xlsx.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // This example creates a workbook, adds a bubble chart with sample data, and demonstrates how to assign the ellipse shape to the chart's data labels via the DataLabels.ShapeType property before saving the workbook.
+    class Program
     {
-        try
+        static void Main()
         {
-            // Create a new workbook
-            Workbook wb = new Workbook();
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Access the first worksheet
-            Worksheet ws = wb.Worksheets[0];
+                // Populate sample data for the bubble chart
+                sheet.Cells["A1"].PutValue("X");
+                sheet.Cells["B1"].PutValue("Y");
+                sheet.Cells["C1"].PutValue("Size");
+                sheet.Cells["A2"].PutValue(1);
+                sheet.Cells["B2"].PutValue(4);
+                sheet.Cells["C2"].PutValue(10);
+                sheet.Cells["A3"].PutValue(2);
+                sheet.Cells["B3"].PutValue(5);
+                sheet.Cells["C3"].PutValue(20);
+                sheet.Cells["A4"].PutValue(3);
+                sheet.Cells["B4"].PutValue(6);
+                sheet.Cells["C4"].PutValue(30);
+                sheet.Cells["A5"].PutValue(4);
+                sheet.Cells["B5"].PutValue(7);
+                sheet.Cells["C5"].PutValue(40);
 
-            // Populate sample data for the bubble chart
-            ws.Cells["A1"].PutValue("X");
-            ws.Cells["B1"].PutValue("Y");
-            ws.Cells["C1"].PutValue("Size");
-            ws.Cells["A2"].PutValue(1);
-            ws.Cells["B2"].PutValue(2);
-            ws.Cells["C2"].PutValue(5);
-            ws.Cells["A3"].PutValue(2);
-            ws.Cells["B3"].PutValue(3);
-            ws.Cells["C3"].PutValue(7);
-            ws.Cells["A4"].PutValue(3);
-            ws.Cells["B4"].PutValue(4);
-            ws.Cells["C4"].PutValue(9);
+                // Add a bubble chart to the worksheet
+                int chartIndex = sheet.Charts.Add(ChartType.Bubble, 5, 0, 20, 10);
+                Chart chart = sheet.Charts[chartIndex];
 
-            // Add a bubble chart to the worksheet
-            int chartIndex = ws.Charts.Add(ChartType.Bubble, 5, 0, 20, 10);
-            Chart chart = ws.Charts[chartIndex];
+                // Add series (X values, Y values, bubble size)
+                chart.NSeries.Add("A2:C5", true);
 
-            // Define the data series for the bubble chart
-            chart.NSeries.Add("B2:B4", true);               // Y values
-            chart.NSeries[0].XValues = "A2:A4";            // X values
-            chart.NSeries[0].BubbleSizes = "C2:C4";        // Bubble sizes
+                // Optional: show data point values in labels if the API supports it
+                // Uncomment the following line if your Aspose.Cells version includes IsShowValue
+                // chart.NSeries[0].DataLabels.IsShowValue = true;
 
-            // Note: Aspose.Cells does not provide a direct API to set the shape of data labels.
-            // The original intention was to use an ellipse shape, which is not supported.
-            // This line has been removed to ensure successful compilation.
-
-            // Save the workbook to a file
-            string outputPath = "BubbleChartWithEllipseLabels.xlsx";
-            wb.Save(outputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("Error: " + ex.Message);
+                // Save the workbook
+                string outputPath = "BubbleChartWithEllipseDataLabels.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

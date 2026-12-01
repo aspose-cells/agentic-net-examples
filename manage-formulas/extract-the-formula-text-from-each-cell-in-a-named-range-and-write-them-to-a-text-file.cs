@@ -1,77 +1,64 @@
-// Title: Extract cell formulas from a named range and save them to a text file with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells extract formulas from a specific named range to a .txt file | How to write Excel cell formulas to a text file using Aspose.Cells .NET | Retrieve formula text for each cell in a named range with Aspose.Cells in C# | Save named range cell addresses and formulas to a plain text file using Aspose.Cells | Aspose.Cells iterate over named range cells and export formulas in C#
-// Tags: named range formula extraction Aspose.Cells | export Excel formulas to text file C# | iterate cells in Aspose.Cells range | cell.IsFormula property Aspose.Cells | write cell address and formula to file C#
+// Title: Extract formulas from a named range in an Excel workbook and save them to a text file using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells extract formula text from a named range and export to txt | How to write Excel cell formulas to a .txt file with Aspose.Cells .NET | GetRangeByName iterate cells and retrieve formulas in C# | Save named range formulas to a plain text file using Aspose.Cells | Aspose.Cells C# write cell formulas or displayed values from a named range to file
+// Tags: Aspose.Cells GetRangeByName formula extraction | export named range formulas to text file C# | cell.IsFormula property usage Aspose.Cells | write Excel formulas with StreamWriter .NET | named range processing Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, locates a named range, iterates through each cell in that range, captures the formula text (or the cell value if no formula), and writes the cell address together with the extracted formula to a specified text file, creating the output directory when necessary.
-class ExtractFormulasFromNamedRange
+namespace ExtractFormulasFromNamedRange
 {
-    static void Main()
+    // The C# program loads an Excel workbook, obtains a named range via GetRangeByName, iterates each cell, and writes the cell name together with its formula (or displayed value if not a formula) to a text file using StreamWriter.
+    class Program
     {
-        // Path to the Excel workbook
-        string workbookPath = "input.xlsx";
-
-        // Name of the named range to process
-        string rangeName = "MyRange";
-
-        // Path to the output text file
-        string outputPath = "formulas.txt";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input workbook exists
-            if (!File.Exists(workbookPath))
+            // Path to the Excel file
+            string excelPath = "input.xlsx";
+
+            // Path to the output text file
+            string outputPath = "Formulas.txt";
+
+            // Verify that the input file exists
+            if (!File.Exists(excelPath))
             {
-                Console.WriteLine($"Input file \"{workbookPath}\" not found.");
+                Console.WriteLine($"Input file '{excelPath}' not found.");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(workbookPath);
-
-            // Retrieve the named range collection
-            NameCollection names = workbook.Worksheets.Names;
-
-            // Find the specific named range
-            Name namedRange = names[rangeName];
-            if (namedRange == null)
+            try
             {
-                Console.WriteLine($"Named range \"{rangeName}\" not found.");
-                return;
-            }
+                // Load the workbook
+                Workbook workbook = new Workbook(excelPath);
 
-            // Get the cells area of the named range (use fully qualified type to avoid ambiguity)
-            Aspose.Cells.Range range = namedRange.GetRange();
+                // Name of the named range to process
+                string namedRangeName = "MyRange";
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Prepare a StreamWriter for the output file
-            using (StreamWriter writer = new StreamWriter(outputPath, false))
-            {
-                // Iterate through each cell in the range
-                foreach (Cell cell in range)
+                // Retrieve the range object by name
+                Aspose.Cells.Range range = workbook.Worksheets.GetRangeByName(namedRangeName);
+                if (range == null)
                 {
-                    // Retrieve the formula text; if the cell has no formula, use its value as a fallback
-                    string formula = cell.IsFormula ? cell.Formula : cell.Value?.ToString() ?? string.Empty;
-
-                    // Write the cell address and its formula/value to the file
-                    writer.WriteLine($"{cell.Name}: {formula}");
+                    Console.WriteLine($"Named range '{namedRangeName}' not found.");
+                    return;
                 }
-            }
 
-            Console.WriteLine($"Formulas extracted to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Write formulas/values to the output file
+                using (StreamWriter writer = new StreamWriter(outputPath, false))
+                {
+                    foreach (Cell cell in range)
+                    {
+                        // Use formula if present; otherwise, use the cell's displayed value
+                        string output = cell.IsFormula ? cell.Formula : cell.StringValue;
+                        writer.WriteLine($"{cell.Name}: {output}");
+                    }
+                }
+
+                Console.WriteLine($"Formulas extracted to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

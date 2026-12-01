@@ -1,153 +1,151 @@
-// Title: Validate Excel formula localization between English and translated workbooks using Aspose.Cells for .NET
-// Common Searches: aspnet compare formulas in original and localized Excel files with Aspose.Cells | c# generate report of mismatched formulas between English and translated workbooks | how to verify formula localization accuracy in multi‑language spreadsheets using Aspose.Cells | detect formula differences in localized Excel workbook using C# | create formula mismatch report for translated Excel files with Aspose.Cells .NET
-// Tags: Aspose.Cells formula comparison | Excel formula localization validation | C# formula mismatch reporting | compare worksheet formulas Aspose.Cells | detect localized formula differences .NET
+// Title: C# Aspose.Cells utility to validate English versus localized Excel formulas and create a mismatch report
+// Common Searches: Aspose.Cells C# compare formulas in original and localized Excel workbooks | how to generate a formula translation mismatch report with Aspose.Cells | C# code to verify Excel formula localization accuracy using Aspose.Cells | detect formula differences between English and localized Excel files in .NET
+// Tags: formula equivalence check Aspose.Cells | localization mismatch report generation | worksheet formula comparison .NET | Excel formula translation validation C# | Aspose.Cells workbook diagnostic tool
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
 
-// The utility loads an English workbook and its localized counterpart, iterates through matching worksheets, determines a combined used range, and compares cell formulas case‑insensitively after normalizing whitespace. Any mismatched formulas are collected with sheet and cell identifiers, displayed on the console, and written to a new report workbook (FormulaLocalizationReport.xlsx) for further analysis.
-class FormulaLocalizationValidator
+namespace FormulaLocalizationDiagnostic
 {
-    // Simple container for mismatch information
-    class MismatchInfo
+    // The sample loads an English source workbook and its localized counterpart with Aspose.Cells, walks through matching worksheets and used cell ranges, compares each pair of formulas using a whitespace‑ and case‑insensitive equivalence test, records any mismatches, and writes an Excel report that lists the sheet name, cell address, English formula, and localized formula.
+    class Program
     {
-        public string SheetName { get; set; } = string.Empty;
-        public string CellName { get; set; } = string.Empty;
-        public string EnglishFormula { get; set; } = string.Empty;
-        public string LocalizedFormula { get; set; } = string.Empty;
-    }
-
-    static void Main(string[] args)
-    {
-        try
+        static void Main(string[] args)
         {
-            // Paths to the source workbooks
-            string englishPath = "OriginalEnglish.xlsx";
-            string localizedPath = "LocalizedVersion.xlsx";
+            // Paths to the workbooks (replace with actual file locations)
+            string originalPath = @"C:\Docs\OriginalEnglish.xlsx";
+            string localizedPath = @"C:\Docs\LocalizedVersion.xlsx";
+            string reportPath = @"C:\Docs\LocalizationReport.xlsx";
 
-            // Verify that input files exist
-            if (!File.Exists(englishPath))
-                throw new FileNotFoundException($"English workbook not found: {englishPath}");
-            if (!File.Exists(localizedPath))
-                throw new FileNotFoundException($"Localized workbook not found: {localizedPath}");
-
-            // Load the workbooks
-            Workbook englishWb = new Workbook(englishPath);
-            Workbook localizedWb = new Workbook(localizedPath);
-
-            // Collect all mismatches
-            List<MismatchInfo> mismatches = new List<MismatchInfo>();
-
-            // Compare worksheets one‑by‑one
-            int sheetCount = Math.Min(englishWb.Worksheets.Count, localizedWb.Worksheets.Count);
-            for (int s = 0; s < sheetCount; s++)
+            try
             {
-                Worksheet engSheet = englishWb.Worksheets[s];
-                Worksheet locSheet = localizedWb.Worksheets[s];
-
-                // Determine the used range for both sheets
-                AsposeRange engRange = engSheet.Cells.MaxDisplayRange;
-                AsposeRange locRange = locSheet.Cells.MaxDisplayRange;
-
-                // If a sheet is empty, MaxDisplayRange may be null; handle gracefully
-                if (engRange == null && locRange == null) continue;
-                if (engRange == null) engRange = locRange;
-                if (locRange == null) locRange = engRange;
-
-                // Calculate combined boundaries
-                int firstRow = Math.Min(engRange.FirstRow, locRange.FirstRow);
-                int lastRow = Math.Max(
-                    engRange.FirstRow + engRange.RowCount - 1,
-                    locRange.FirstRow + locRange.RowCount - 1);
-                int firstCol = Math.Min(engRange.FirstColumn, locRange.FirstColumn);
-                int lastCol = Math.Max(
-                    engRange.FirstColumn + engRange.ColumnCount - 1,
-                    locRange.FirstColumn + locRange.ColumnCount - 1);
-
-                // Scan every cell in the combined range
-                for (int row = firstRow; row <= lastRow; row++)
+                // Verify input files exist
+                if (!File.Exists(originalPath))
                 {
-                    for (int col = firstCol; col <= lastCol; col++)
+                    Console.WriteLine($"Original workbook not found: {originalPath}");
+                    return;
+                }
+
+                if (!File.Exists(localizedPath))
+                {
+                    Console.WriteLine($"Localized workbook not found: {localizedPath}");
+                    return;
+                }
+
+                // Load the original (English) workbook
+                Workbook originalWb = new Workbook(originalPath);
+                // Load the localized workbook
+                Workbook localizedWb = new Workbook(localizedPath);
+
+                // Prepare a list to hold mismatch information
+                List<string> mismatches = new List<string>();
+
+                // Iterate through each worksheet (assumes same worksheet order and count)
+                int sheetCount = Math.Min(originalWb.Worksheets.Count, localizedWb.Worksheets.Count);
+                for (int s = 0; s < sheetCount; s++)
+                {
+                    Worksheet origSheet = originalWb.Worksheets[s];
+                    Worksheet locSheet = localizedWb.Worksheets[s];
+
+                    // Determine the used range to limit iteration
+                    var usedRange = origSheet.Cells.MaxDisplayRange; // Returns a Range object
+
+                    int startRow = usedRange.FirstRow;
+                    int endRow = startRow + usedRange.RowCount - 1;
+                    int startCol = usedRange.FirstColumn;
+                    int endCol = startCol + usedRange.ColumnCount - 1;
+
+                    // Iterate through each cell in the used range
+                    for (int row = startRow; row <= endRow; row++)
                     {
-                        Cell engCell = engSheet.Cells[row, col];
-                        Cell locCell = locSheet.Cells[row, col];
-
-                        // Compare only when both cells contain formulas
-                        if (engCell.IsFormula && locCell.IsFormula)
+                        for (int col = startCol; col <= endCol; col++)
                         {
-                            string? engFormula = engCell.Formula?.Replace(" ", "").Trim();
-                            string? locFormula = locCell.Formula?.Replace(" ", "").Trim();
+                            Cell origCell = origSheet.Cells[row, col];
+                            Cell locCell = locSheet.Cells[row, col];
 
-                            // Case‑insensitive comparison of normalized formulas
-                            if (!string.Equals(engFormula, locFormula, StringComparison.OrdinalIgnoreCase))
+                            // Only process cells that contain formulas
+                            if (!string.IsNullOrEmpty(origCell.Formula) && !string.IsNullOrEmpty(locCell.Formula))
                             {
-                                mismatches.Add(new MismatchInfo
+                                string englishFormula = origCell.Formula;   // English (internal) formula
+                                string localizedFormula = locCell.Formula; // Localized formula as stored
+
+                                // Compare the formulas; if they differ, record the mismatch
+                                if (!AreFormulasEquivalent(englishFormula, localizedFormula))
                                 {
-                                    SheetName = engSheet.Name,
-                                    CellName = engCell.Name,
-                                    EnglishFormula = engCell.Formula ?? string.Empty,
-                                    LocalizedFormula = locCell.Formula ?? string.Empty
-                                });
+                                    string address = origCell.Name;
+                                    mismatches.Add($"Sheet: {origSheet.Name}, Cell: {address}, English: \"{englishFormula}\", Localized: \"{localizedFormula}\"");
+                                }
                             }
                         }
                     }
                 }
-            }
 
-            // Output results to console
-            if (mismatches.Count == 0)
-            {
-                Console.WriteLine("All formulas match between the English and localized workbooks.");
-            }
-            else
-            {
-                Console.WriteLine("Formula mismatches detected:");
-                foreach (var m in mismatches)
+                // Generate a simple report workbook
+                Workbook reportWb = new Workbook();
+                Worksheet reportSheet = reportWb.Worksheets[0];
+                reportSheet.Name = "Localization Mismatches";
+
+                // Header
+                reportSheet.Cells[0, 0].PutValue("Sheet");
+                reportSheet.Cells[0, 1].PutValue("Cell");
+                reportSheet.Cells[0, 2].PutValue("English Formula");
+                reportSheet.Cells[0, 3].PutValue("Localized Formula");
+
+                // Populate report rows
+                for (int i = 0; i < mismatches.Count; i++)
                 {
-                    Console.WriteLine($"Sheet: {m.SheetName}, Cell: {m.CellName}, English: \"{m.EnglishFormula}\", Localized: \"{m.LocalizedFormula}\"");
+                    // Split the stored string to extract components
+                    // Format: Sheet: {sheet}, Cell: {cell}, English: "{eng}", Localized: "{loc}"
+                    string entry = mismatches[i];
+                    string[] parts = entry.Split(new[] { ", " }, StringSplitOptions.None);
+
+                    string sheetPart = parts[0].Substring("Sheet: ".Length);
+                    string cellPart = parts[1].Substring("Cell: ".Length);
+                    string engPart = parts[2].Substring("English: \"".Length);
+                    engPart = engPart.Substring(0, engPart.Length - 1); // remove trailing quote
+                    string locPart = parts[3].Substring("Localized: \"".Length);
+                    locPart = locPart.Substring(0, locPart.Length - 1); // remove trailing quote
+
+                    int rowIdx = i + 1;
+                    reportSheet.Cells[rowIdx, 0].PutValue(sheetPart);
+                    reportSheet.Cells[rowIdx, 1].PutValue(cellPart);
+                    reportSheet.Cells[rowIdx, 2].PutValue(engPart);
+                    reportSheet.Cells[rowIdx, 3].PutValue(locPart);
                 }
-            }
 
-            // Create a simple report workbook
-            Workbook reportWb = new Workbook();
-            Worksheet reportSheet = reportWb.Worksheets[0];
-            reportSheet.Name = "Formula Mismatches";
+                // Auto-fit columns for readability
+                reportSheet.AutoFitColumns();
 
-            // Header row
-            reportSheet.Cells[0, 0].PutValue("Sheet");
-            reportSheet.Cells[0, 1].PutValue("Cell");
-            reportSheet.Cells[0, 2].PutValue("English Formula");
-            reportSheet.Cells[0, 3].PutValue("Localized Formula");
+                // Ensure the directory for the report exists
+                string reportDir = Path.GetDirectoryName(reportPath);
+                if (!string.IsNullOrEmpty(reportDir) && !Directory.Exists(reportDir))
+                {
+                    Directory.CreateDirectory(reportDir);
+                }
 
-            // Populate report rows
-            for (int i = 0; i < mismatches.Count; i++)
-            {
-                var m = mismatches[i];
-                int row = i + 1;
-                reportSheet.Cells[row, 0].PutValue(m.SheetName);
-                reportSheet.Cells[row, 1].PutValue(m.CellName);
-                reportSheet.Cells[row, 2].PutValue(m.EnglishFormula);
-                reportSheet.Cells[row, 3].PutValue(m.LocalizedFormula);
-            }
+                // Save the report
+                reportWb.Save(reportPath, SaveFormat.Xlsx);
 
-            // Save the report
-            try
-            {
-                string reportPath = "FormulaLocalizationReport.xlsx";
-                reportWb.Save(reportPath);
-                Console.WriteLine($"Report saved to \"{reportPath}\"");
+                Console.WriteLine($"Localization diagnostic completed. {mismatches.Count} mismatches found.");
+                Console.WriteLine($"Report saved to: {reportPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to save report: {ex.Message}");
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
             }
         }
-        catch (Exception ex)
+
+        // Simple equivalence check – can be extended for deeper analysis
+        private static bool AreFormulasEquivalent(string englishFormula, string localizedFormula)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // For a quick check, compare after normalizing whitespace and case.
+            string normEng = englishFormula.Replace(" ", "").ToUpperInvariant();
+            string normLoc = localizedFormula.Replace(" ", "").ToUpperInvariant();
+
+            return normEng == normLoc;
         }
     }
 }

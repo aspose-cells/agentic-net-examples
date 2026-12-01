@@ -1,79 +1,169 @@
-// Title: Generate a high‑resolution transparent PNG from an Excel worksheet and create a README that logs the rendering steps using Aspose.Cells for .NET
-// AI Prompts: Write C# code that builds a Workbook, fills cells with sample data, configures ImageOrPrintOptions for 300 DPI PNG with a transparent background, and uses SheetRender to save the first worksheet as a PNG file. | Add logic to the program that writes a README.txt file describing each conversion step, the chosen ImageOrPrintOptions values, and the generated output files. | Modify the rendering options to change the DPI, toggle the OnePagePerSheet flag, or disable transparency, and observe how the PNG output changes.
-// Common Searches: asp.net c# how to export an Excel sheet to a transparent PNG with specific DPI using Aspose.Cells | example code for SheetRender ToImage with ImageOrPrintOptions one page per sheet | create README file programmatically after rendering Excel to image in C# | set horizontal and vertical resolution for PNG export in Aspose.Cells .NET | fit entire worksheet on one page when converting to PNG with Aspose.Cells
-// Tags: worksheet PNG export using Aspose.Cells | ImageOrPrintOptions high DPI configuration | PNG rendering with alpha channel Aspose.Cells | SheetRender single-page PNG output | generate conversion README C#
+// Title: Generate a README that documents the PNG worksheet rendering workflow and ImageOrPrintOptions configuration using Aspose.Cells for .NET (C#)
+// Common Searches: how to render an Excel worksheet to PNG images with Aspose.Cells in C# and capture the steps in a README | sample code for creating a README that lists PNG conversion options using Aspose.Cells ImageOrPrintOptions | Aspose.Cells ImageOrPrintOptions high‑resolution PNG export example C# | render each page of an Excel sheet as separate PNG files with Aspose.Cells .NET | configure page setup for PNG export (print area, fit to page, orientation) in Aspose.Cells | automate README.md generation after converting a workbook to PNG using Aspose.Cells
+// Tags: Aspose.Cells PNG rendering workflow | ImageOrPrintOptions PNG configuration C# | Excel to PNG conversion Aspose.Cells | page setup fit to page Aspose.Cells | generate README after worksheet image export | high DPI PNG output Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing; // For ImageType enum
 
-// // This C# program creates a workbook with sample data, configures ImageOrPrintOptions for a 300 DPI PNG with a transparent background, renders the first worksheet to 'Worksheet.png' using SheetRender, and writes a README.txt that documents each step, the option values, and the resulting files.
-class Program
+namespace AsposeCellsPngRender
 {
-    static void Main()
+    // The C# program loads or creates an Excel workbook, sets page‑setup properties (print area, fit‑to‑page, portrait orientation), configures ImageOrPrintOptions for PNG output (image type, one page per sheet, 300 dpi), renders each worksheet page to separate PNG files in a 'PngOutput' folder, and automatically creates a README.md that records the input file, page‑setup values, PNG options, page count, and generated file names.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Step 1: Create a new workbook and add sample data
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "SampleSheet";
-            sheet.Cells["A1"].PutValue("Product");
-            sheet.Cells["B1"].PutValue("Price");
-            sheet.Cells["A2"].PutValue("Apple");
-            sheet.Cells["B2"].PutValue(1.2);
-            sheet.Cells["A3"].PutValue("Banana");
-            sheet.Cells["B3"].PutValue(0.8);
+            // Paths (relative to the executable folder)
+            string inputPath = "input.xlsx";
+            string outputFolder = "PngOutput";
+            string readmePath = Path.Combine(outputFolder, "README.md");
 
-            // Step 2: Define PNG rendering options (ImageFormat defaults to PNG)
-            ImageOrPrintOptions options = new ImageOrPrintOptions
+            try
             {
-                // Set the resolution (DPI)
-                HorizontalResolution = 300,
-                VerticalResolution = 300,
-                // Fit the entire sheet on one page
-                OnePagePerSheet = true,
-                // Make background transparent (optional)
-                Transparent = true
-            };
+                // Ensure output directory exists
+                Directory.CreateDirectory(outputFolder);
 
-            // Step 3: Render the worksheet to PNG
-            SheetRender sr = new SheetRender(sheet, options);
-            string pngPath = "Worksheet.png";
-            sr.ToImage(0, pngPath);
+                // ------------------------------------------------------------
+                // 1. Load or create a workbook
+                // ------------------------------------------------------------
+                Workbook workbook;
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                else
+                {
+                    // Create a simple workbook with sample data if the file does not exist
+                    workbook = new Workbook();
+                    Worksheet sheet = workbook.Worksheets[0];
+                    sheet.Name = "SampleData";
 
-            // Step 4: Generate README file documenting the conversion steps and options
-            string readmePath = "README.txt";
-            using (StreamWriter writer = new StreamWriter(readmePath))
-            {
-                writer.WriteLine("PNG Worksheet Rendering - Conversion Steps and Options");
-                writer.WriteLine("----------------------------------------------------");
-                writer.WriteLine();
-                writer.WriteLine("1. Workbook Creation");
-                writer.WriteLine("   - A new Workbook instance was created.");
-                writer.WriteLine("   - Sample data was added to the first worksheet.");
-                writer.WriteLine();
-                writer.WriteLine("2. Rendering Options (ImageOrPrintOptions)");
-                writer.WriteLine($"   - HorizontalResolution: {options.HorizontalResolution} DPI");
-                writer.WriteLine($"   - VerticalResolution: {options.VerticalResolution} DPI");
-                writer.WriteLine($"   - OnePagePerSheet: {options.OnePagePerSheet}");
-                writer.WriteLine($"   - Transparent background: {options.Transparent}");
-                writer.WriteLine();
-                writer.WriteLine("3. Rendering Process");
-                writer.WriteLine("   - SheetRender was instantiated with the target worksheet and options.");
-                writer.WriteLine($"   - The first page of the sheet was exported to '{pngPath}' using ToImage(0, ...).");
-                writer.WriteLine();
-                writer.WriteLine("4. Output Files");
-                writer.WriteLine($"   - {pngPath} : The rendered PNG image of the worksheet.");
-                writer.WriteLine($"   - {readmePath}    : This documentation file.");
+                    // Populate sample data
+                    for (int row = 0; row < 20; row++)
+                    {
+                        for (int col = 0; col < 5; col++)
+                        {
+                            sheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                        }
+                    }
+
+                    // Save the generated workbook for reference
+                    workbook.Save(inputPath);
+                    Console.WriteLine($"Created sample workbook and saved to \"{inputPath}\".");
+                }
+
+                // ------------------------------------------------------------
+                // 2. Configure page setup (optional but often required for PNG rendering)
+                // ------------------------------------------------------------
+                Worksheet worksheet = workbook.Worksheets[0];
+                PageSetup pageSetup = worksheet.PageSetup;
+                // Example: print area covers rows 1-20 and columns A-E
+                pageSetup.PrintArea = "A1:E20";
+                // Fit the whole sheet onto a single page
+                pageSetup.SetFitToPages(1, 1);
+                // Set orientation (use PageOrientationType enum)
+                pageSetup.Orientation = PageOrientationType.Portrait;
+
+                // ------------------------------------------------------------
+                // 3. Define ImageOrPrintOptions for PNG output
+                // ------------------------------------------------------------
+                ImageOrPrintOptions options = new ImageOrPrintOptions
+                {
+                    // Set the output image type to PNG
+                    ImageType = ImageType.Png,
+                    // Render each worksheet page as a separate image file
+                    OnePagePerSheet = true,
+                    // High resolution for better quality (dots per inch)
+                    HorizontalResolution = 300,
+                    VerticalResolution = 300,
+                    // Optional: set background color (transparent by default for PNG)
+                    // BackgroundColor = System.Drawing.Color.Transparent,
+                };
+
+                // ------------------------------------------------------------
+                // 4. Create SheetRender and render each page to PNG
+                // ------------------------------------------------------------
+                SheetRender renderer = new SheetRender(worksheet, options);
+                int pageCount = renderer.PageCount;
+                Console.WriteLine($"Worksheet \"{worksheet.Name}\" will be rendered to {pageCount} PNG page(s).");
+
+                // Store generated file names for README
+                string[] generatedFiles = new string[pageCount];
+
+                for (int pageIndex = 0; pageIndex < pageCount; pageIndex++)
+                {
+                    string pngFileName = Path.Combine(outputFolder, $"Page_{pageIndex + 1}.png");
+                    renderer.ToImage(pageIndex, pngFileName);
+                    generatedFiles[pageIndex] = Path.GetFileName(pngFileName);
+                    Console.WriteLine($"Rendered page {pageIndex + 1} to \"{pngFileName}\".");
+                }
+
+                // ------------------------------------------------------------
+                // 5. Generate README.md documenting the conversion steps and options
+                // ------------------------------------------------------------
+                using (StreamWriter writer = new StreamWriter(readmePath, false))
+                {
+                    writer.WriteLine("# PNG Worksheet Rendering with Aspose.Cells for .NET");
+                    writer.WriteLine();
+                    writer.WriteLine("## Overview");
+                    writer.WriteLine();
+                    writer.WriteLine("This README documents the exact steps and **ImageOrPrintOptions** used to convert a worksheet to PNG images using the Aspose.Cells for .NET library.");
+                    writer.WriteLine();
+                    writer.WriteLine("## Input");
+                    writer.WriteLine();
+                    writer.WriteLine($"- Workbook file: `{Path.GetFullPath(inputPath)}`");
+                    writer.WriteLine("- Worksheet rendered: first worksheet (`{worksheet.Name}`)");
+                    writer.WriteLine();
+                    writer.WriteLine("## Page Setup Configuration");
+                    writer.WriteLine();
+                    writer.WriteLine("| Property | Value |");
+                    writer.WriteLine("|----------|-------|");
+                    writer.WriteLine($"| PrintArea | `{pageSetup.PrintArea}` |");
+                    writer.WriteLine($"| FitToPagesWide | `{pageSetup.FitToPagesWide}` |");
+                    writer.WriteLine($"| FitToPagesTall | `{pageSetup.FitToPagesTall}` |");
+                    writer.WriteLine($"| Orientation | `{pageSetup.Orientation}` |");
+                    writer.WriteLine();
+                    writer.WriteLine("## ImageOrPrintOptions Used");
+                    writer.WriteLine();
+                    writer.WriteLine("| Option | Value |");
+                    writer.WriteLine("|--------|-------|");
+                    writer.WriteLine($"| ImageType | `Png` |");
+                    writer.WriteLine($"| OnePagePerSheet | `true` |");
+                    writer.WriteLine($"| HorizontalResolution | `{options.HorizontalResolution}` DPI |");
+                    writer.WriteLine($"| VerticalResolution | `{options.VerticalResolution}` DPI |");
+                    writer.WriteLine();
+                    writer.WriteLine("## Rendering Result");
+                    writer.WriteLine();
+                    writer.WriteLine($"- Total pages rendered: **{pageCount}**");
+                    writer.WriteLine("- Generated PNG files:");
+                    writer.WriteLine();
+                    foreach (string file in generatedFiles)
+                    {
+                        writer.WriteLine($"  - `{file}`");
+                    }
+                    writer.WriteLine();
+                    writer.WriteLine("All PNG files are stored in the `PngOutput` directory next to the executable.");
+                    writer.WriteLine();
+                    writer.WriteLine("## Code Snippet");
+                    writer.WriteLine();
+                    writer.WriteLine("```csharp");
+                    writer.WriteLine("using Aspose.Cells;");
+                    writer.WriteLine("using Aspose.Cells.Rendering;");
+                    writer.WriteLine("// ... (code shown in this Program.cs) ...");
+                    writer.WriteLine("```");
+                }
+
+                Console.WriteLine($"README documentation generated at \"{readmePath}\".");
             }
-
-            Console.WriteLine("Rendering completed. PNG and README files have been generated.");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred during PNG rendering:");
+                Console.Error.WriteLine(ex.ToString());
+                Environment.Exit(1);
+            }
         }
     }
 }

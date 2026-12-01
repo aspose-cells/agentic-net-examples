@@ -1,49 +1,55 @@
-// Title: Create a dark‑gray line shape in an Excel worksheet using Aspose.Cells for .NET
-// Common Searches: how to insert a line shape into an Excel file with Aspose.Cells C# | Aspose.Cells set line shape color to dark gray programmatically | add line shape to worksheet using Shapes.AddLine in C# | draw a line in Excel workbook with Aspose.Cells drawing API | change line format color of a shape in Aspose.Cells .NET
-// Tags: Shapes.AddLine Aspose.Cells .NET | line shape color setting Excel | drawing toolbar shape creation Aspose.Cells | dark gray line format Aspose.Cells | line shape insertion Aspose.Cells .NET
+// Title: Create a dark gray line shape in an Excel worksheet with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# add line shape with custom color to worksheet | set line shape color to dark gray using Aspose.Cells .NET | how to draw a horizontal line shape in Excel with Aspose.Cells C# | Aspose.Cells line shape placement MoveAndSize example | change line thickness and dash style in Aspose.Cells C#
+// Tags: add line shape Aspose.Cells C# | set line color Aspose.Cells | line shape formatting Aspose.Cells | line shape placement MoveAndSize Aspose.Cells | horizontal line shape Excel Aspose.Cells | line weight dash style Aspose.Cells
 
 using System;
 using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new Workbook, adds a line shape to the first worksheet using Shapes.AddLine with cell coordinates, optionally sets the line’s color to DarkGray, and saves the file as LineShape.xlsx.
-class Program
+namespace AddLineShapeDemo
 {
-    static void Main()
+    // The sample creates a new workbook, adds a horizontal LineShape at a specific cell location, sets its color to dark gray, adjusts line weight and dash style, configures the shape to move and size with cells, and saves the file as an XLSX workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Define the position of the line (upper‑left and lower‑right cells)
-            int upperLeftRow = 2;      // Row index (zero‑based)
-            int upperLeftColumn = 2;   // Column index (zero‑based)
-            int lowerRightRow = 5;
-            int lowerRightColumn = 5;
+            // Get the ShapeCollection from the worksheet
+            ShapeCollection shapes = worksheet.Shapes;
 
-            // Width and height offsets (in points) – set to 0 for default size
-            int width = 0;
-            int height = 0;
+            // Define the position and size of the line (in pixels)
+            // topRow, top, leftColumn, left, height, width
+            // Here we create a horizontal line 200 pixels wide and 0 pixels high (height is ignored for a line)
+            int topRow = 2;      // Row index where the line starts
+            int top = 0;         // Vertical offset within the row (pixels)
+            int leftColumn = 2;  // Column index where the line starts
+            int left = 0;        // Horizontal offset within the column (pixels)
+            int height = 0;      // Height of the line (0 for a straight line)
+            int width = 200;     // Length of the line (pixels)
 
-            // Add a line shape – equivalent to using the drawing toolbar
-            Shape lineShape = sheet.Shapes.AddLine(upperLeftRow, upperLeftColumn, lowerRightRow, lowerRightColumn, width, height);
+            // Add the line shape
+            LineShape line = shapes.AddLine(topRow, top, leftColumn, left, height, width);
 
-            // Optionally set the line color (commented out because LineFormat.Color may not be available in older versions)
-            // lineShape.Line.Color = Color.DarkGray;
+            // Set the line's appearance
+            // Use the modern Line property (not the obsolete LineFormat)
+            line.Line.SolidFill.Color = Color.DarkGray;   // Set line color to dark gray
+            line.Line.Weight = 2;                         // Optional: set line thickness
+            line.Line.DashStyle = MsoLineDashStyle.Solid; // Optional: solid line
+
+            // Ensure the shape moves and sizes with cells (optional)
+            line.Placement = PlacementType.MoveAndSize;
 
             // Save the workbook to a file
-            string outputPath = "LineShape.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            string outputPath = "LineShapeDemo.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
     }
 }

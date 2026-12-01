@@ -1,69 +1,67 @@
-// Title: Batch convert multiple Excel (.xlsx) files to PDF in C# using Aspose.Cells LoadOptions to skip chart loading
-// Common Searches: C# Aspose.Cells batch convert all .xlsx files in a folder to PDF without loading charts | How to loop through a directory of Excel workbooks and save each as PDF using LoadOptions in Aspose.Cells | Convert multiple Excel files to PDF in C# while ignoring chart objects with Aspose.Cells | Programmatically export a batch of Excel workbooks to PDF without chart data using Aspose.Cells | Aspose.Cells LoadOptions Xlsx to PDF conversion for many files in a C# application
-// Tags: batch workbook to pdf conversion aspnet cells | loadoptions skip charts aspnet cells | c# iterate folder convert xlsx to pdf aspnet cells | excel to pdf export without charts aspnet cells | aspnet cells save workbook as pdf c#
+// Title: Batch convert Excel workbooks (xls, xlsx, xlsm) to PDF in C# using Aspose.Cells
+// Common Searches: C# Aspose.Cells batch convert all Excel files in a folder to PDF | How to loop through .xlsx files and save each as PDF with Aspose.Cells | Automate directory‑wide Excel to PDF conversion in .NET using Aspose.Cells | Save each workbook as PDF while preserving original file name in C# | Aspose.Cells convert multiple workbooks to PDF without opening Excel
+// Tags: Aspose.Cells batch workbook to PDF conversion | C# iterate Excel files export PDF | SaveFormat.Pdf usage with Aspose.Cells | process multiple .xls .xlsx .xlsm files .NET | directory traversal Excel to PDF conversion
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The C# program scans a specified input directory for .xlsx files, loads each workbook with LoadOptions (set to Xlsx format) to avoid loading chart objects, and saves the workbook as a PDF in an output folder. It creates the output folder if needed, handles missing files and other exceptions, and logs conversion results for each workbook.
-class Program
+// The example scans a specified input directory for Excel files (xls, xlsx, xlsm), loads each workbook with Aspose.Cells, converts it to PDF using the SaveFormat.Pdf option, and writes the PDF to an output folder with the same base name, handling missing files and runtime errors.
+class BatchExcelToPdf
 {
     static void Main()
     {
-        // Folder containing the source Excel files
-        string inputFolder = @"C:\InputExcel";
+        // Folder containing the Excel files to process
+        string inputFolder = @"C:\InputExcelFiles";
+        // Folder where the resulting PDF files will be saved
+        string outputFolder = @"C:\OutputPdfFiles";
 
-        // Folder where the PDF files will be saved
-        string outputFolder = @"C:\OutputPdf";
-
-        try
+        // Verify input folder exists
+        if (!Directory.Exists(inputFolder))
         {
-            // Verify that the input directory exists
-            if (!Directory.Exists(inputFolder))
+            Console.WriteLine($"Input folder does not exist: {inputFolder}");
+            return;
+        }
+
+        // Ensure the output directory exists
+        Directory.CreateDirectory(outputFolder);
+
+        // Get all Excel files (xls, xlsx, xlsm) in the input folder
+        string[] excelFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
+        foreach (string filePath in excelFiles)
+        {
+            // Filter supported Excel extensions
+            string extension = Path.GetExtension(filePath).ToLowerInvariant();
+            if (extension != ".xls" && extension != ".xlsx" && extension != ".xlsm")
+                continue;
+
+            // Verify the file still exists before processing
+            if (!File.Exists(filePath))
             {
-                Console.WriteLine($"Input folder does not exist: {inputFolder}");
-                return;
+                Console.WriteLine($"File not found (skipped): {filePath}");
+                continue;
             }
 
-            // Ensure the output directory exists
-            Directory.CreateDirectory(outputFolder);
-
-            // Retrieve all Excel files (add other extensions if needed)
-            string[] excelFiles = Directory.GetFiles(inputFolder, "*.xlsx");
-
-            foreach (string excelPath in excelFiles)
+            try
             {
-                // Skip if the file somehow does not exist
-                if (!File.Exists(excelPath))
-                {
-                    Console.WriteLine($"File not found, skipping: {excelPath}");
-                    continue;
-                }
+                // Load the workbook (default options)
+                Workbook workbook = new Workbook(filePath);
 
-                try
-                {
-                    // Load the workbook (no special LoadOptions needed for basic conversion)
-                    LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
-                    Workbook workbook = new Workbook(excelPath, loadOptions);
+                // Build the output PDF file path (same name, .pdf extension)
+                string pdfFileName = Path.GetFileNameWithoutExtension(filePath) + ".pdf";
+                string pdfPath = Path.Combine(outputFolder, pdfFileName);
 
-                    // Build the output PDF file name
-                    string pdfFileName = Path.GetFileNameWithoutExtension(excelPath) + ".pdf";
-                    string pdfPath = Path.Combine(outputFolder, pdfFileName);
+                // Save the workbook as PDF
+                workbook.Save(pdfPath, SaveFormat.Pdf);
 
-                    // Save the workbook as a PDF document
-                    workbook.Save(pdfPath, SaveFormat.Pdf);
-                    Console.WriteLine($"Converted '{excelPath}' to PDF successfully.");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error processing file '{excelPath}': {ex.Message}");
-                }
+                Console.WriteLine($"Converted '{Path.GetFileName(filePath)}' to PDF.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error processing '{Path.GetFileName(filePath)}': {ex.Message}");
             }
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
-        }
+
+        Console.WriteLine("Batch conversion completed.");
     }
 }

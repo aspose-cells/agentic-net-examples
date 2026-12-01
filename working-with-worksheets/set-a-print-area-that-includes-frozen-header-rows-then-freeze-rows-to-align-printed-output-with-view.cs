@@ -1,15 +1,13 @@
-// Title: How to set a print area that includes frozen header rows and repeat the header on each printed page with Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code using Aspose.Cells to define a print area covering A1:D20, freeze the first worksheet row, and set that row as a repeated print title. | Show how to combine Worksheet.FreezePanes with PageSetup.PrintTitleRows so the printed pages display the same header that is frozen in the view. | Create an Excel workbook, populate sample data, configure the print area and frozen header, then save it as an .xlsx file using Aspose.Cells for .NET.
-// Common Searches: Aspose.Cells C# set print area and freeze first row together | repeat header row on each printed page using Aspose.Cells .NET | align printed output with frozen panes in Aspose.Cells | C# Aspose.Cells example for print titles and freeze panes
-// Tags: print area configuration Aspose.Cells C# | freeze panes implementation Aspose.Cells .NET | repeat header rows Aspose.Cells print titles | PageSetup.PrintTitleRows usage Aspose.Cells | save workbook as xlsx Aspose.Cells
+// Title: Define a print area with repeating header rows and freeze those rows in an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set print area and repeat header rows on each page | How to freeze top rows while defining print title rows in Aspose.Cells | C# example for using FreezePanes together with print titles in Aspose.Cells | Set print area A1:E22 and freeze first two rows using Aspose.Cells .NET | Aspose.Cells page setup print titles and freeze panes code sample
+// Tags: print area setup Aspose.Cells | repeat title rows Aspose.Cells | freeze top rows Aspose.Cells | page setup API Aspose.Cells .NET | Excel workbook print configuration C#
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsPrintAreaAndFreeze
+namespace PrintAreaAndFreezeDemo
 {
-    // // Creates a workbook, fills rows 1‑20 with sample data, sets the print area to A1:D20, freezes the first row, repeats that row as a print title on every page, and saves the file as PrintAreaAndFreeze.xlsx.
+    // The sample creates a workbook, adds header and data rows, defines the print area (A1:E22), sets rows 1‑2 as repeating title rows, freezes those rows in the UI with FreezePanes, auto‑fits columns, and saves the file as an XLSX document.
     class Program
     {
         static void Main(string[] args)
@@ -21,50 +19,58 @@ namespace AsposeCellsPrintAreaAndFreeze
 
                 // Access the first worksheet
                 Worksheet sheet = workbook.Worksheets[0];
-                Cells cells = sheet.Cells;
+                sheet.Name = "Report";
 
-                // Populate sample data (including header rows)
-                cells["A1"].PutValue("ID");
-                cells["B1"].PutValue("Name");
-                cells["C1"].PutValue("Department");
-                cells["D1"].PutValue("Salary");
+                // Populate sample data (header + 20 rows of data)
+                // Header rows (rows 1 and 2)
+                sheet.Cells["A1"].PutValue("Company");
+                sheet.Cells["B1"].PutValue("Quarter");
+                sheet.Cells["C1"].PutValue("Revenue");
+                sheet.Cells["D1"].PutValue("Expenses");
+                sheet.Cells["E1"].PutValue("Profit");
 
-                for (int i = 2; i <= 20; i++)
+                sheet.Cells["A2"].PutValue("Acme Corp");
+                sheet.Cells["B2"].PutValue("Q1");
+                sheet.Cells["C2"].PutValue(120000);
+                sheet.Cells["D2"].PutValue(80000);
+                sheet.Cells["E2"].PutValue(40000);
+
+                // Data rows (rows 3‑22)
+                for (int i = 3; i <= 22; i++)
                 {
-                    cells[$"A{i}"].PutValue(i - 1);
-                    cells[$"B{i}"].PutValue($"Employee {i - 1}");
-                    cells[$"C{i}"].PutValue("Sales");
-                    cells[$"D{i}"].PutValue(3000 + (i - 2) * 100);
+                    sheet.Cells[$"A{i}"].PutValue($"Company {i - 2}");
+                    sheet.Cells[$"B{i}"].PutValue($"Q{((i - 3) % 4) + 1}");
+                    sheet.Cells[$"C{i}"].PutValue(50000 + (i * 1000));
+                    sheet.Cells[$"D{i}"].PutValue(30000 + (i * 800));
+                    sheet.Cells[$"E{i}"].PutValue(20000 + (i * 200));
                 }
 
-                // Set the print area to include the header and data rows
-                sheet.PageSetup.PrintArea = "A1:D20";
+                // Define the print area to include the header rows and all data rows (A1:E22)
+                sheet.PageSetup.PrintArea = "A1:E22";
 
-                // Freeze the first row (header) while scrolling
-                // FreezePanes(row, column, totalRows, totalColumns)
-                int totalRows = cells.MaxDataRow + 1;
-                int totalColumns = cells.MaxDataColumn + 1;
-                sheet.FreezePanes(1, 0, totalRows, totalColumns);
+                // Set the rows that should repeat on each printed page (the header rows)
+                sheet.PageSetup.PrintTitleRows = "1:2";
 
-                // Repeat the header row on each printed page
-                sheet.PageSetup.PrintTitleRows = "$1:$1";
+                // Freeze the first two rows (rows 1‑2) in the UI.
+                // FreezePanes(row, column, freezedRows, freezedColumns)
+                // Row/column are zero‑based split positions; freeze 2 rows, 0 columns.
+                sheet.FreezePanes(2, 0, 2, 0);
+
+                // Adjust column widths for better visibility
+                sheet.AutoFitColumns();
 
                 // Save the workbook
-                string outputPath = "PrintAreaAndFreeze.xlsx";
-
-                // Ensure the directory exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
+                string outputPath = "PrintAreaAndFreezeDemo.xlsx";
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Console.WriteLine("Print area set to: " + sheet.PageSetup.PrintArea);
+                Console.WriteLine("Print title rows set to: " + sheet.PageSetup.PrintTitleRows);
+                Console.WriteLine("Rows 1‑2 are frozen in the worksheet view.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred: " + ex.Message);
             }
         }
     }

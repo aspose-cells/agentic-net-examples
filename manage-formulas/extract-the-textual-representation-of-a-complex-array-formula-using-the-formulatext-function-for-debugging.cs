@@ -1,12 +1,11 @@
-// Title: Extract array formula text using FORMULATEXT with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells how to get the text of an array formula | using FORMULATEXT in Aspose.Cells to debug Excel formulas | retrieve Excel formula string after calculation with Aspose.Cells .NET | Aspose.Cells extract SUM(A1:A5*B1:B5) formula text programmatically | debugging array formulas in C# by reading FORMULATEXT result
-// Tags: Aspose.Cells extract formula text | FORMULATEXT array formula debugging | C# read Excel formula text | calculate workbook before FORMULATEXT Aspose.Cells | Excel array formula extraction .NET
+// Title: Extract the textual representation of a complex array formula with FORMULATEXT using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# get formula string from a cell using FORMULATEXT | debugging array formulas in .NET with Aspose.Cells FORMULATEXT | retrieve Excel array formula text programmatically with Aspose.Cells | how to display a complex formula as text in an Aspose.Cells workbook | extract formula text for debugging in C# Aspose.Cells example
+// Tags: FORMULATEXT usage in Aspose.Cells .NET | extracting array formula text C# | Aspose.Cells workbook formula evaluation | displaying Excel formula as string | C# console output of formula text
 
 using Aspose.Cells;
 using System;
-using System.IO;
 
-// The example creates a workbook, populates columns A and B, assigns an array formula (SUM(A1:A5*B1:B5)) to cell C1, uses the Excel FORMULATEXT function in D1 to capture the formula as a string, calculates the workbook so FORMULATEXT evaluates, reads the resulting text from D1 for debugging, prints it, and saves the file as ArrayFormulaDebug.xlsx.
+// The example creates a workbook, assigns a complex array formula to cell A1, uses the FORMULATEXT function in cell B1 to capture the formula's textual representation, calculates all formulas, reads the resulting string from B1, and writes the extracted formula text to the console for debugging purposes.
 class Program
 {
     static void Main()
@@ -16,49 +15,30 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Access the first worksheet
+            // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Fill sample data in columns A and B (A1:A5 and B1:B5)
-            for (int i = 0; i < 5; i++)
-            {
-                sheet.Cells[i, 0].PutValue(i + 1);          // Column A
-                sheet.Cells[i, 1].PutValue((i + 1) * 2);    // Column B
-            }
+            // Define a complex array formula (example)
+            string arrayFormula = "SUM(IF({1,2,3}>1,{1,2,3},0))";
 
-            // Set an array formula in C1. Aspose.Cells supports FormulaArray, but if unavailable use regular formula.
-            // This will still allow FORMULATEXT to retrieve the formula text.
-            sheet.Cells["C1"].Formula = "SUM(A1:A5*B1:B5)";
+            // Apply the formula to cell A1 (Aspose.Cells treats this as an array formula when appropriate)
+            sheet.Cells["A1"].Formula = arrayFormula;
 
-            // Use the Excel FORMULATEXT function to retrieve the formula text of C1 into D1
-            sheet.Cells["D1"].Formula = "FORMULATEXT(C1)";
+            // Retrieve the formula text of A1 into B1 using FORMULATEXT
+            sheet.Cells["B1"].Formula = "=FORMULATEXT(A1)";
 
-            // Calculate the workbook so FORMULATEXT is evaluated
+            // Calculate all formulas in the workbook
             workbook.CalculateFormula();
 
-            // Extract the textual representation of the array formula from D1
-            string formulaText = sheet.Cells["D1"].StringValue;
+            // Read the textual representation from B1
+            string formulaText = sheet.Cells["B1"].StringValue;
 
             // Output the result for debugging
-            Console.WriteLine("Array formula in C1: " + formulaText);
-
-            // Define output file path
-            string outputPath = "ArrayFormulaDebug.xlsx";
-
-            // Ensure the directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'");
+            Console.WriteLine("Array formula text: " + formulaText);
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine("Error: " + ex.Message);
         }
     }
 }

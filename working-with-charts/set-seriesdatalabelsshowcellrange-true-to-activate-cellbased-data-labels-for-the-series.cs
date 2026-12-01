@@ -1,14 +1,13 @@
-// Title: Enable cell‑based data labels for a chart series using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that loads an Excel workbook with Aspose.Cells, retrieves the first chart series, and sets its DataLabels.ShowCellRange property to true. | Write a C# example that creates a column chart when none exists on a worksheet and activates cell‑based data labels for every series using Aspose.Cells. | Provide a C# snippet that iterates through all series in an existing Aspose.Cells chart and enables ShowCellRange for each series' data labels.
-// Common Searches: Aspose.Cells C# set chart series data labels to use cell range | Enable cell based data labels for Excel chart series with Aspose.Cells .NET | How to turn on ShowCellRange for a series in an Aspose.Cells chart | C# Aspose.Cells add column chart and activate cell range labels programmatically
-// Tags: Aspose.Cells ShowCellRange property | chart series data labels Aspose.Cells | create column chart programmatically Aspose.Cells | load workbook modify chart Aspose.Cells | C# Aspose.Cells update chart series
+// Title: How to enable cell‑based data labels for a chart series using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set chart series data labels to use cell range | Enable cell‑based data labels on an Excel chart using Aspose.Cells .NET | Show data labels from worksheet cells in a chart series with Aspose.Cells | C# Aspose.Cells example for Series.DataLabels.ShowCellRange property | Programmatically activate cell range data labels in Excel chart via Aspose.Cells
+// Tags: Aspose.Cells chart series ShowCellRange | Series.DataLabels.ShowCellRange usage | Excel chart cell range labels .NET | Aspose.Cells workbook chart manipulation C# | set chart series data labels programmatically
 
-using Aspose.Cells;
-using Aspose.Cells.Charts;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Charts;
 
-// The sample loads an existing workbook, obtains or creates the first column chart on the first worksheet, ensures a series is present, sets Series.DataLabels.ShowCellRange to true, and saves the workbook with the updated chart labels.
+// The sample loads an existing Excel workbook, checks for a chart and its first series, sets Series.DataLabels.ShowCellRange to true to display data labels sourced from worksheet cells, and saves the modified workbook.
 class Program
 {
     static void Main()
@@ -18,7 +17,7 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Verify that the input workbook exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file \"{inputPath}\" not found.");
@@ -31,31 +30,22 @@ class Program
             // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Get the first chart on the sheet, or create one if none exist
-            Chart chart;
+            // Ensure there is at least one chart on the worksheet
             if (sheet.Charts.Count > 0)
             {
-                chart = sheet.Charts[0];
-            }
-            else
-            {
-                // Add a new column chart and retrieve its instance
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
-                chart = sheet.Charts[chartIndex];
-            }
+                // Get the first chart
+                Chart chart = sheet.Charts[0];
 
-            // Ensure the chart has at least one series; add a dummy series if necessary
-            if (chart.NSeries.Count == 0)
-            {
-                // Add a series that references a range (adjust as needed)
-                chart.NSeries.Add("A1:A5", true);
+                // Ensure the chart has at least one series
+                if (chart.NSeries.Count > 0)
+                {
+                    // Get the first series
+                    Series series = chart.NSeries[0];
+
+                    // Activate cell‑based data labels for this series
+                    series.DataLabels.ShowCellRange = true;
+                }
             }
-
-            // Access the first series of the chart
-            Series series = chart.NSeries[0];
-
-            // Activate cell‑based data labels for this series
-            series.DataLabels.ShowCellRange = true;
 
             // Save the modified workbook
             workbook.Save(outputPath);
@@ -63,7 +53,6 @@ class Program
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -1,70 +1,110 @@
-// Title: Remove a specific XML map by name from an Excel workbook with Aspose.Cells for .NET (C#)
-// Common Searches: C# code to delete an XML map from an Excel file using Aspose.Cells | how to find and remove an XmlMap by its name in Aspose.Cells .NET | Aspose.Cells remove XmlMap from workbook dynamically | example of removing XML map from .xlsx using Aspose.Cells C# | delete specific XML map in Excel using Aspose.Cells API
-// Tags: Aspose.Cells remove XmlMap by name | XML map deletion in Excel workbook C# | dynamic access to XmlMaps collection Aspose | Excel .xlsx XML map manipulation Aspose.Cells | C# helper method find XmlMap by name
+// Title: How to remove an XML map by name from an Aspose.Cells workbook using C#
+// Common Searches: Aspose.Cells C# remove XML map by its name from workbook | Delete specific XmlMap from Excel file using Aspose.Cells .NET | Find and remove XML map in Aspose.Cells workbook programmatically | C# code to delete an XML schema map from a workbook with Aspose.Cells | Remove XmlMap entry by name in Aspose.Cells for .xlsx files
+// Tags: remove xml map Aspose.Cells C# | xmlmap collection delete Aspose.Cells | excel workbook xml map removal .NET | aspose.cells xml schema map management | c# delete xml map from workbook
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Loads an Excel workbook, uses dynamic typing to access its XmlMaps collection, searches for a map with a given name via a helper method, removes the map if present, and saves the updated workbook.
-class Program
+namespace RemoveXmlMapDemo
 {
-    static void Main()
+    // The example creates a workbook, adds an XML map from a temporary XSD file, assigns a custom name, then uses a helper method that searches the XmlMaps collection for that name and removes the map before saving the workbook.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-        const string xmlMapName = "MyXmlMap";
-
-        try
+        static void Main(string[] args)
         {
-            // Ensure the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
+                // Path to the workbook that will be saved (new workbook)
+                string workbookPath = "SampleWorkbook.xlsx";
+
+                // Create a new workbook
+                Workbook workbook = new Workbook();
+
+                // ------------------------------------------------------------
+                // Step 1: Add a sample XML map to the workbook
+                // ------------------------------------------------------------
+                string xmlSchema = @"
+                    <xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>
+                      <xs:element name='Employees'>
+                        <xs:complexType>
+                          <xs:sequence>
+                            <xs:element name='Employee' maxOccurs='unbounded'>
+                              <xs:complexType>
+                                <xs:sequence>
+                                  <xs:element name='ID' type='xs:int'/>
+                                  <xs:element name='Name' type='xs:string'/>
+                                </xs:sequence>
+                              </xs:complexType>
+                            </xs:element>
+                          </xs:sequence>
+                        </xs:complexType>
+                      </xs:element>
+                    </xs:schema>";
+
+                // Write the schema to a temporary file because Add(string) expects a file path
+                string tempSchemaPath = Path.Combine(Path.GetTempPath(), "tempSchema.xsd");
+                File.WriteAllText(tempSchemaPath, xmlSchema);
+
+                // Add the XML map using the temporary file path
+                int mapIndex = workbook.Worksheets.XmlMaps.Add(tempSchemaPath);
+                XmlMap xmlMap = workbook.Worksheets.XmlMaps[mapIndex];
+
+                // Assign a custom name to the map (this is the name we will later remove)
+                string targetMapName = "EmployeeMap";
+                xmlMap.Name = targetMapName;
+
+                Console.WriteLine($"Added XML map with name: {xmlMap.Name}");
+
+                // ------------------------------------------------------------
+                // Step 2: Remove the XML map by its name using a helper method
+                // ------------------------------------------------------------
+                bool removed = RemoveXmlMapByName(workbook, targetMapName);
+                Console.WriteLine(removed
+                    ? $"Successfully removed XML map '{targetMapName}'."
+                    : $"XML map '{targetMapName}' was not found.");
+
+                // ------------------------------------------------------------
+                // Step 3: Save the workbook (optional, just to verify the map is gone)
+                // ------------------------------------------------------------
+                workbook.Save(workbookPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{workbookPath}'.");
             }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Use dynamic to access XmlMaps (available in newer versions of Aspose.Cells)
-            dynamic wb = workbook;
-            dynamic xmlMaps = wb.XmlMaps;
-
-            // Find the XML map by name
-            dynamic mapToRemove = FindXmlMapByName(xmlMaps, xmlMapName);
-
-            if (mapToRemove != null)
+            catch (Exception ex)
             {
-                // Remove the map from the collection
-                xmlMaps.Remove(mapToRemove);
-                Console.WriteLine($"XML map '{xmlMapName}' has been removed.");
+                Console.WriteLine($"Error: {ex.Message}");
             }
-            else
-            {
-                Console.WriteLine($"XML map '{xmlMapName}' was not found.");
-            }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved as '{outputPath}'.");
         }
-        catch (Exception ex)
+
+        /// <param name="workbook">The workbook containing the XmlMaps collection.</param>
+        /// <param name="mapName">The name of the XML map to remove.</param>
+        /// <returns>True if the map was found and removed; otherwise false.</returns>
+        private static bool RemoveXmlMapByName(Workbook workbook, string mapName)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
+            if (workbook == null) throw new ArgumentNullException(nameof(workbook));
+            if (string.IsNullOrEmpty(mapName)) throw new ArgumentException("Map name cannot be null or empty.", nameof(mapName));
 
-    // Helper method that searches the XmlMaps collection by map name using dynamic typing
-    static dynamic FindXmlMapByName(dynamic xmlMaps, string name)
-    {
-        foreach (dynamic map in xmlMaps)
-        {
-            if (string.Equals((string)map.Name, name, StringComparison.OrdinalIgnoreCase))
+            XmlMapCollection xmlMaps = workbook.Worksheets.XmlMaps;
+            int targetIndex = -1;
+
+            // Linear search for the map name (case‑sensitive)
+            for (int i = 0; i < xmlMaps.Count; i++)
             {
-                return map;
+                if (xmlMaps[i].Name == mapName)
+                {
+                    targetIndex = i;
+                    break;
+                }
             }
+
+            if (targetIndex >= 0)
+            {
+                xmlMaps.RemoveAt(targetIndex);
+                return true;
+            }
+
+            // Map not found
+            return false;
         }
-        return null;
     }
 }

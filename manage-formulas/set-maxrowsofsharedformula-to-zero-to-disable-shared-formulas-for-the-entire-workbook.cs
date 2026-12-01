@@ -1,11 +1,10 @@
-// Title: How to disable shared formulas for an entire workbook by setting MaxRowsOfSharedFormula to 0 with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells set MaxRowsOfSharedFormula to zero to turn off shared formulas | C# disable shared formulas for all worksheets in Aspose.Cells | How to prevent shared formula generation when saving a workbook using Aspose.Cells | Aspose.Cells workbook Settings.MaxRowsOfSharedFormula example in .NET | Turn off shared formulas globally in Aspose.Cells .NET
-// Tags: Settings.MaxRowsOfSharedFormula property | disable shared formulas workbook | global formula sharing Aspose.Cells | Aspose.Cells workbook settings C# | shared formula limit zero Excel
+// Title: Disable shared formulas for an entire workbook by setting MaxRowsOfSharedFormula to zero in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells how to disable shared formulas for all worksheets in C# | set workbook.Settings.MaxRowsOfSharedFormula to 0 using Aspose.Cells .NET | turn off formula sharing across a workbook with Aspose.Cells API | C# code to prevent shared formulas when saving Excel file with Aspose.Cells | disable shared formula optimization in Aspose.Cells workbook settings
+// Tags: MaxRowsOfSharedFormula setting | disable shared formulas workbook | Aspose.Cells workbook settings C# | formula sharing optimization off | Excel file without shared formulas Aspose.Cells
 
 using Aspose.Cells;
-using System;
 
-// Creates (or loads) a workbook, sets Settings.MaxRowsOfSharedFormula to 0 to disable shared formulas for the whole workbook, and saves the file.
+// Creates (or loads) a workbook, sets Settings.MaxRowsOfSharedFormula to 0 to turn off shared formulas for the entire workbook, and saves the result as an Excel file.
 class Program
 {
     static void Main()
@@ -14,10 +13,10 @@ class Program
         Workbook workbook = new Workbook();
 
         // Disable shared formulas for the entire workbook
-        // Setting MaxRowsOfSharedFormula to 0 disables shared formulas
+        // Setting MaxRowsOfSharedFormula to 0 turns off shared formulas.
         workbook.Settings.MaxRowsOfSharedFormula = 0;
 
         // Save the workbook to a file
-        workbook.Save("output.xlsx");
+        workbook.Save("DisabledSharedFormulas.xlsx");
     }
 }

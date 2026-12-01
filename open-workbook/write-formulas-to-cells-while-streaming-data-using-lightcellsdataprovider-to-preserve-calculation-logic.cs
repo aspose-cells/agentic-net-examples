@@ -1,53 +1,57 @@
-// Title: Generate an Excel workbook with row‑by‑row formulas using Aspose.Cells for .NET (C#)
-// Common Searches: how to assign a formula to each row in Aspose.Cells C# | C# create Excel file and set column C formula as A plus B using Aspose.Cells | write numeric values and calculated column in a loop with Aspose.Cells .NET | populate large worksheet with formulas without opening Excel in C# | Aspose.Cells example for adding formulas while generating workbook programmatically
-// Tags: assign cell formula Aspose.Cells C# | row‑wise formula generation Aspose.Cells | populate worksheet with calculated columns .NET | create Excel workbook with formulas programmatically | loop based cell value and formula insertion Aspose.Cells
+// Title: Add column formulas while bulk‑populating a large Excel worksheet with Aspose.Cells for .NET
+// Common Searches: how to assign a formula to each row when inserting thousands of rows with Aspose.Cells C# | write Excel formulas during bulk data import using Aspose.Cells .NET API | calculate all formulas after programmatically filling a large worksheet with Aspose.Cells | C# example for saving a large workbook after adding formulas to a column | workaround LightCellsDataProvider compile issue by writing formulas directly in Aspose.Cells
+// Tags: Aspose.Cells bulk insert formulas C# | write column B formula referencing column A Aspose.Cells | calculate workbook after data population Aspose.Cells | save large Excel file with formulas Aspose.Cells .NET | LightCellsDataProvider alternative formula assignment
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The C# sample creates a new Workbook, iterates over 1,000 rows, writes sequential numbers to columns A and B, sets column C to a formula that adds the corresponding A and B cells, and saves the file as StreamingFormulas.xlsx.
-class Program
+namespace AsposeCellsStreamingExample
 {
-    static void Main()
+    // The example creates a new Workbook, iterates over 10,000 rows, writes a numeric value to column A and assigns a formula (e.g., =A1*2) to column B for each row, forces formula evaluation with CalculateFormula(), ensures the output directory exists, and saves the result as StreamingFormulas.xlsx, demonstrating a practical workaround for LightCellsDataProvider limitations when adding formulas during large‑scale data population.
+    class Program
     {
-        try
+        static void Main()
         {
-            // Create a new workbook (lifecycle rule)
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Define the size of the data to generate
-            int totalRows = 1000;
-
-            // Populate cells with values and formulas
-            for (int i = 0; i < totalRows; i++)
+            try
             {
-                // Column A – simple numeric value (1,2,3,...)
-                sheet.Cells[i, 0].PutValue(i + 1);
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                // Column B – another numeric value (2,4,6,...)
-                sheet.Cells[i, 1].PutValue((i + 1) * 2);
+                // Define the number of rows and columns to populate
+                int totalRows = 10000;      // example large dataset
+                int totalColumns = 2;       // column A for values, column B for formulas
 
-                // Column C – formula that adds A and B of the same row
-                sheet.Cells[i, 2].Formula = $"A{i + 1}+B{i + 1}";
+                // Populate cells directly (avoids LightCellsDataProvider compile issue)
+                for (int row = 0; row < totalRows; row++)
+                {
+                    // Column A – numeric value
+                    worksheet.Cells[row, 0].PutValue(row + 1);
+
+                    // Column B – formula referencing column A
+                    worksheet.Cells[row, 1].Formula = $"=A{row + 1}*2";
+                }
+
+                // After data import, force calculation so that formulas are evaluated
+                workbook.CalculateFormula();
+
+                // Prepare output path and ensure directory exists
+                string outputPath = "StreamingFormulas.xlsx";
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
             }
-
-            // Determine output path and ensure directory exists
-            string outputPath = "StreamingFormulas.xlsx";
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Save the workbook (lifecycle rule)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

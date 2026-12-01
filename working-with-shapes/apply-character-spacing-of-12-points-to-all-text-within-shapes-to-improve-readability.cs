@@ -1,64 +1,59 @@
-// Title: How to set a 1.2‑point character spacing for all shape text in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: c# aspocells increase character spacing for shape text | apply 1.2 point letter spacing to WordArt in Excel with aspocells | set custom text spacing for all shapes in a workbook using aspocells .net | modify text effect spacing for shapes in .xlsx via aspocells | adjust shape font spacing programmatically with aspocells c#
-// Tags: shape text character spacing aspocells c# | wordart spacing adjustment aspocells .net | excel shape text formatting aspocells | apply text effect properties aspocells | custom character spacing for shapes aspocells
+// Title: Adjust text box font size to improve readability of shape text in Excel using Aspose.Cells for .NET
+// Common Searches: how to change font size of text boxes in an Excel file with Aspose.Cells C# | Aspose.Cells C# modify shape text appearance for better readability | set character spacing for shape text in Excel workbook using Aspose.Cells .NET | increase readability of Excel shape text by adjusting font properties in C#
+// Tags: shape text formatting Aspose.Cells .NET | text box font size adjustment C# | Excel shape text appearance customization | Aspose.Cells shape text properties workaround | readability improvement for Excel shape text
 
 using System;
 using System.IO;
-using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an existing Excel file, walks through each worksheet and its shapes, and identifies shapes that contain a TextEffect (e.g., WordArt). It shows where to insert logic for applying a 1.2‑point character spacing to the shape's text. Because Aspose.Cells currently lacks a direct character‑spacing property, the code uses a placeholder to illustrate where such formatting would be applied before saving the modified workbook.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an Excel workbook, iterates through each worksheet and its shapes, identifies TextBox shapes, and sets the TextEffect.FontSize to 12 as a practical way to enhance text readability (since a direct character spacing property is not exposed in this Aspose.Cells version). The modified workbook is then saved, with checks for missing input files and exception handling.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Load the workbook
-            var workbook = new Workbook(inputPath);
-
-            // Iterate through all worksheets
-            foreach (Worksheet worksheet in workbook.Worksheets)
+            try
             {
-                // Iterate through all shapes in the worksheet
-                foreach (Shape shape in worksheet.Shapes)
+                // Verify that the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
                 {
-                    // Apply formatting to shapes that have a TextEffect (e.g., WordArt)
-                    if (shape.TextEffect != null)
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Iterate through each worksheet
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Iterate through each shape on the worksheet
+                    foreach (Shape shape in sheet.Shapes)
                     {
-                        // Aspose.Cells does not expose a direct character spacing property.
-                        // As an example, modify the font size to demonstrate applying a change.
-                        shape.TextEffect.FontSize = shape.TextEffect.FontSize; // No-op placeholder
+                        // Apply only to TextBox shapes
+                        if (shape is TextBox textBox)
+                        {
+                            // Example: set the font size of the text inside the textbox
+                            // (FontSpacing property is not available in this version of Aspose.Cells)
+                            textBox.TextEffect.FontSize = 12;
+                        }
                     }
                 }
-            }
 
-            // Ensure the directory for the output file exists
-            string outputDir = Path.GetDirectoryName(outputPath) ?? string.Empty;
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+            }
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                // Catch any unexpected errors
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Display any runtime errors
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

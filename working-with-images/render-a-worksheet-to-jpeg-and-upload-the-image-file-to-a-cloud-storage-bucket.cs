@@ -1,64 +1,118 @@
-// Title: Render an Excel worksheet to a high‑resolution JPEG image and upload it to a cloud storage bucket using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an .xlsx workbook, renders the first worksheet to a JPEG image at 300 DPI with Aspose.Cells, and stores the result in a MemoryStream. | Modify the rendering code to pipe the JPEG MemoryStream directly to an AWS S3 bucket (or Azure Blob container) using the appropriate .NET SDK, including authentication and error handling.
-// Common Searches: Aspose.Cells C# render worksheet to JPEG with custom DPI | How to upload Aspose.Cells generated image to Amazon S3 using .NET | Stream SheetRender output directly to Azure Blob storage in C# | Save Excel sheet as high‑resolution JPEG image with Aspose.Cells .NET | Upload rendered Excel worksheet image to Google Cloud Storage from C#
-// Tags: Aspose.Cells JPEG image generation | ImageOrPrintOptions configure DPI and JPEG quality | SheetRender streaming to external storage | AWS S3 upload MemoryStream from .NET | Azure Blob storage upload Aspose.Cells image
+// Title: Render an Excel worksheet to a JPEG image and upload it to an Amazon S3 bucket using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells render first worksheet to single JPEG image | How to set DPI when converting Excel sheet to JPEG with Aspose.Cells | Upload generated JPEG to Amazon S3 from a .NET async method | Best practice for temporary file cleanup after exporting Excel to image in C# | Using ImageOrPrintOptions to control JPEG output in Aspose.Cells
+// Tags: Aspose.Cells worksheet to JPEG conversion | ImageOrPrintOptions JPEG DPI configuration | SheetRender ToImage method usage | Amazon S3 file upload with .NET SDK | temporary file handling for image export
 
 using System;
 using System.IO;
+using System.Threading.Tasks;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing;
 
-// Loads an Excel workbook, renders the first worksheet to a high‑resolution JPEG image using ImageOrPrintOptions and SheetRender, streams the image to a MemoryStream, and demonstrates how to upload the image to a cloud storage bucket (e.g., AWS S3 or Azure Blob).
-class Program
+namespace WorksheetToJpegAndUpload
 {
-    static void Main()
+    // The example loads a workbook, renders the first worksheet to a single‑page JPEG using Aspose.Cells ImageOrPrintOptions (configurable DPI), saves the image to a temporary file, uploads the JPEG to an Amazon S3 bucket with an asynchronous .NET call, and then deletes the temporary file.
+    class Program
     {
-        try
+        // Entry point – async to allow awaiting the upload operation.
+        static async Task Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputImagePath = "worksheet.png";
-
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            // Validate input arguments.
+            if (args.Length < 3)
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine("Usage: WorksheetToJpegAndUpload <excelFilePath> <bucketName> <objectKey>");
+                Console.WriteLine(@"Example: WorksheetToJpegAndUpload ""C:\Data\sample.xlsx"" my-bucket rendered-page.jpg");
                 return;
             }
 
-            // Load the workbook from the specified file
-            var workbook = new Workbook(inputPath);
+            string excelPath = args[0];
+            string bucketName = args[1];
+            string objectKey = args[2];
 
-            // Get the first worksheet (adjust index or name as needed)
-            var worksheet = workbook.Worksheets[0];
-
-            // Configure image rendering options (default format is PNG)
-            var imgOptions = new ImageOrPrintOptions
+            // Verify the Excel file exists.
+            if (!File.Exists(excelPath))
             {
-                OnePagePerSheet = true,           // Render the whole sheet on one page
-                HorizontalResolution = 150,      // DPI settings (optional)
-                VerticalResolution = 150
-            };
+                Console.WriteLine($"Error: Excel file not found at path '{excelPath}'.");
+                return;
+            }
 
-            // Render the worksheet to an image
-            var sheetRender = new SheetRender(worksheet, imgOptions);
-            using (var imageStream = new MemoryStream())
+            // Temporary local file for the rendered JPEG.
+            string tempJpegPath = Path.Combine(Path.GetTempPath(), $"worksheet_{Guid.NewGuid()}.jpg");
+
+            try
             {
-                // Since OnePagePerSheet = true, page index is 0
-                sheetRender.ToImage(0, imageStream);
-                imageStream.Position = 0; // Reset stream position before saving
+                // ---------- Render worksheet to JPEG ----------
+                Console.WriteLine("Loading workbook...");
+                Workbook workbook = new Workbook(excelPath);
 
-                // Save the rendered image to a local file
-                using (var fileStream = new FileStream(outputImagePath, FileMode.Create, FileAccess.Write))
+                // Use the first worksheet; adjust index if needed.
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Configure image rendering options.
+                ImageOrPrintOptions renderOptions = new ImageOrPrintOptions
                 {
-                    imageStream.CopyTo(fileStream);
-                }
+                    ImageType = ImageType.Jpeg,          // Output format
+                    HorizontalResolution = 150,          // DPI – adjust as required
+                    VerticalResolution = 150,
+                    OnePagePerSheet = true               // Render the whole sheet onto a single image
+                };
 
-                Console.WriteLine($"Worksheet image saved to '{outputImagePath}'.");
+                // Create the renderer.
+                SheetRender sheetRender = new SheetRender(worksheet, renderOptions);
+
+                // Render the first (and only) page to a JPEG file.
+                Console.WriteLine($"Rendering worksheet to JPEG at '{tempJpegPath}'...");
+                sheetRender.ToImage(0, tempJpegPath);
+                Console.WriteLine("Rendering completed.");
+
+                // ---------- Upload JPEG to cloud storage ----------
+                Console.WriteLine($"Uploading JPEG to bucket '{bucketName}' with key '{objectKey}'...");
+                await UploadFileAsync(bucketName, objectKey, tempJpegPath);
+                Console.WriteLine("Upload simulation completed.");
+            }
+            catch (Exception ex)
+            {
+                // Log any unexpected errors.
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
+            finally
+            {
+                // Clean up the temporary JPEG file.
+                if (File.Exists(tempJpegPath))
+                {
+                    try
+                    {
+                        File.Delete(tempJpegPath);
+                        Console.WriteLine($"Temporary file '{tempJpegPath}' deleted.");
+                    }
+                    catch (Exception cleanupEx)
+                    {
+                        Console.WriteLine($"Warning: Failed to delete temporary file. {cleanupEx.Message}");
+                    }
+                }
             }
         }
-        catch (Exception ex)
+
+        private static async Task UploadFileAsync(string bucketName, string objectKey, string filePath)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Verify the file to upload exists.
+            if (!File.Exists(filePath))
+            {
+                Console.WriteLine($"Error: File to upload not found at '{filePath}'.");
+                return;
+            }
+
+            // Simulated delay to represent network upload.
+            await Task.Delay(500);
+
+            // In a real implementation, you would use the appropriate SDK here.
+            // For example, with AWS SDK:
+            // var s3Client = new AmazonS3Client(...);
+            // var request = new PutObjectRequest { BucketName = bucketName, Key = objectKey, FilePath = filePath };
+            // await s3Client.PutObjectAsync(request);
+
+            Console.WriteLine($"[Simulated] Uploaded '{Path.GetFileName(filePath)}' to bucket '{bucketName}' as '{objectKey}'.");
         }
     }
 }

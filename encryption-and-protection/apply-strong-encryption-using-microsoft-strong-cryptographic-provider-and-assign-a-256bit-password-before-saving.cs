@@ -1,13 +1,11 @@
-// Title: Encrypt an Excel workbook with a 256‑bit password using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells encrypt Excel file with 256‑bit password | Set password protection on .xlsx using Aspose.Cells .NET API | Apply Microsoft Strong Cryptographic Provider when saving workbook with Aspose.Cells | How to use workbook.Settings.Password for strong encryption in Aspose.Cells | Save encrypted workbook as .xlsx with Aspose.Cells C# example
-// Tags: Aspose.Cells workbook password protection | C# encrypt Excel .xlsx with Aspose.Cells | 256-bit password encryption Aspose.Cells | Microsoft Strong Cryptographic Provider Aspose.Cells | Save encrypted workbook using Aspose.Cells .NET
+// Title: Encrypt an Excel workbook with 256‑bit Microsoft Strong Cryptographic Provider using Aspose.Cells for .NET
+// Common Searches: how to encrypt an XLSX file with 256‑bit Microsoft Strong Cryptographic Provider in C# using Aspose.Cells | Aspose.Cells set workbook password and strong encryption for Excel in .NET | C# example for applying StrongCryptographicProvider encryption to a workbook with Aspose.Cells | save encrypted Excel workbook with 256‑bit key using Aspose.Cells API | using SetEncryptionOptions to protect Excel files with strong encryption in Aspose.Cells
+// Tags: Aspose.Cells workbook encryption 256-bit | Microsoft Strong Cryptographic Provider Aspose.Cells | SetEncryptionOptions C# Excel encryption | Encrypt XLSX with Aspose.Cells | Workbook password protection Aspose.Cells .NET | StrongCryptographicProvider encryption option
 
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Saving;
 
-// The sample creates a new Workbook, writes data to the first worksheet, assigns a strong 256‑bit password via workbook.Settings.Password, and saves the file as an encrypted .xlsx using Aspose.Cells for .NET, with exception handling.
+// The sample creates a workbook, fills it with data and a formula, calculates the formula, assigns a password, applies 256‑bit encryption via the Microsoft Strong Cryptographic Provider using Aspose.Cells' SetEncryptionOptions, and saves the encrypted file as EncryptedWorkbook.xlsx.
 class Program
 {
     static void Main()
@@ -17,24 +15,37 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Add some data to the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Hello");
-            sheet.Cells["B1"].PutValue("World");
+            // Access the first worksheet and add some sample data
+            Worksheet worksheet = workbook.Worksheets[0];
+            worksheet.Name = "SampleData";
+            worksheet.Cells["A1"].PutValue("Item");
+            worksheet.Cells["B1"].PutValue("Price");
+            worksheet.Cells["A2"].PutValue("Apple");
+            worksheet.Cells["B2"].PutValue(2.5);
+            worksheet.Cells["A3"].PutValue("Orange");
+            worksheet.Cells["B3"].PutValue(1.8);
+            worksheet.Cells["A4"].PutValue("Total:");
+            worksheet.Cells["B4"].Formula = "=SUM(B2:B3)";
 
-            // Set a password to encrypt the workbook (standard strong encryption)
-            workbook.Settings.Password = "StrongPassword256Bit!";
+            // Calculate formulas to ensure the total is computed
+            workbook.CalculateFormula();
 
-            // Define the output file path
+            // Set a strong password (the password itself is a string; the key length is defined separately)
+            string password = "MyStrong256BitPassword!@#123";
+            workbook.Settings.Password = password;
+
+            // Apply strong encryption using Microsoft Strong Cryptographic Provider with a 256‑bit key
+            workbook.SetEncryptionOptions(EncryptionType.StrongCryptographicProvider, 256);
+
+            // Save the encrypted workbook
             string outputPath = "EncryptedWorkbook.xlsx";
-
-            // Save the workbook with encryption
             workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+
+            Console.WriteLine($"Workbook successfully saved with strong encryption to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

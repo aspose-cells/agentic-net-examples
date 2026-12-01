@@ -1,78 +1,69 @@
-// Title: C# example: Filter Excel shapes linked to error cells and log details with Aspose.Cells
-// Common Searches: Aspose.Cells C# filter shapes that reference cells with #N/A error | How to log Excel shape information when the linked cell contains an error using Aspose.Cells | Iterate worksheet shapes and detect linked cell error values in .NET | Retrieve and report shapes linked to error cells in an Excel workbook with Aspose.Cells | C# code to find shapes with LinkedCell pointing to error cells in Excel
-// Tags: shape linked cell error detection Aspose.Cells | log problematic shapes in Excel workbook C# | worksheet shape enumeration Aspose.Cells .NET | cell error type extraction via shape link | Aspose.Cells shape error handling workflow
+// Title: Identify and log Excel shapes that sit on error cells using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells find shapes positioned on cells with error values | how to log Excel shapes that overlap error cells using Aspose.Cells | iterate worksheet shapes and check for CellValueType.IsError in Aspose.Cells | detect shapes linked to error cells in an Excel workbook with Aspose.Cells | Aspose.Cells shape UpperLeftRow UpperLeftColumn error detection example
+// Tags: Aspose.Cells iterate worksheet shapes | detect error cells linked to shapes | log shapes over error cells in Excel | CellValueType.IsError shape position check | C# Aspose.Cells shape error detection
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The sample loads an Excel workbook (or creates a new one), walks through each worksheet and its collection of shapes, checks whether a shape has a LinkedCell, retrieves that cell, and if the cell's value type is an error (CellValueType.IsError) it writes the worksheet name, shape name, linked cell address, and the error value to the console. Shape‑processing exceptions are caught and reported, and the workbook is saved to the specified output file.
+// The sample loads an Excel workbook with Aspose.Cells, loops through all shapes on the first worksheet, obtains each shape's UpperLeftRow and UpperLeftColumn to locate the underlying cell, checks if the cell's type is an error using CellValueType.IsError, and writes a console message identifying shapes that sit on error cells before optionally saving the workbook.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Load existing workbook or create a new one if the input file is missing.
-            Workbook workbook;
-            if (File.Exists(inputPath))
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a new workbook.");
-                workbook = new Workbook();
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                return;
             }
 
-            // Iterate through each worksheet.
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Get the first worksheet (adjust index if needed)
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Iterate through all shapes on the worksheet
+            foreach (Shape shape in worksheet.Shapes)
             {
-                // Iterate through each shape in the worksheet.
-                foreach (Shape shape in sheet.Shapes)
+                try
                 {
-                    try
-                    {
-                        // Process shapes that are linked to a cell (LinkedCell is non‑empty).
-                        if (!string.IsNullOrEmpty(shape.LinkedCell))
-                        {
-                            string linkedCellName = shape.LinkedCell;
+                    // Retrieve the cell coordinates the shape is positioned at
+                    int row = shape.UpperLeftRow;
+                    int column = shape.UpperLeftColumn;
 
-                            // Retrieve the linked cell.
-                            Cell linkedCell = sheet.Cells[linkedCellName];
+                    // Access the cell at that position
+                    Cell linkedCell = worksheet.Cells[row, column];
 
-                            // Check if the cell contains an error value.
-                            if (linkedCell.Type == CellValueType.IsError)
-                            {
-                                Console.WriteLine(
-                                    $"Worksheet: {sheet.Name}, Shape: {shape.Name}, Linked Cell: {linkedCellName}, Error Value: {linkedCell.StringValue}");
-                            }
-                        }
-                    }
-                    catch (Exception exShape)
+                    // Determine if the cell contains an error value
+                    if (linkedCell.Type == CellValueType.IsError)
                     {
-                        Console.WriteLine($"Error processing shape \"{shape.Name}\": {exShape.Message}");
+                        // Log the problematic shape information
+                        Console.WriteLine(
+                            $"Shape '{shape.Name}' is positioned over error cell {linkedCell.Name}.");
                     }
+                }
+                catch (Exception exShape)
+                {
+                    // Handle any unexpected errors while processing a specific shape
+                    Console.WriteLine($"Error processing shape '{shape.Name}': {exShape.Message}");
                 }
             }
 
-            // Ensure the output directory exists.
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook.
+            // Save the workbook (optional, if any changes were made)
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
+            // Catch any unexpected exceptions and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

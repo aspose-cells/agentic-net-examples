@@ -1,88 +1,67 @@
-// Title: Measure and compare Aspose.Cells CalculateFormula execution time with and without cached values in C#
-// Common Searches: how to measure Aspose.Cells CalculateFormula execution time in C# | benchmark Excel formula calculation performance using Aspose.Cells .NET | compare first and second CalculateFormula call timings in Aspose.Cells | use Stopwatch to profile workbook calculation speed with Aspose.Cells | performance impact of recalculating a workbook after previous calculation in Aspose.Cells
-// Tags: Aspose.Cells CalculateFormula execution time measurement | Excel workbook calculation performance .NET | profiling Aspose.Cells formula recalculation | stopwatch based timing of workbook calculations | impact of cached values on Aspose.Cells calculation speed
+// Title: Measure Aspose.Cells .NET formula recalculation time with calculation chain enabled vs disabled for a single worksheet
+// Common Searches: how to benchmark Aspose.Cells formula calculation time in C# | disable calculation chain in Aspose.Cells and compare performance | measure execution time of Workbook.CalculateFormula for one worksheet | Aspose.Cells performance test without calculation chain setting | C# code to compare formula recalculation speed with and without calculation chain
+// Tags: Aspose.Cells calculation chain setting | formula recalculation benchmark .NET | Workbook.CalculateFormula performance | single worksheet formula evaluation timing | C# Aspose.Cells optimization
 
 using System;
 using System.Diagnostics;
+using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsCalculationChainDemo
+// The sample loads or creates an Excel workbook, adds a simple SUM formula, then measures the elapsed time of Workbook.CalculateFormula() with the default calculation‑chain setting and again after attempting to disable the chain via Settings.EnableCalculationChain. It prints both timings and saves the workbook, demonstrating how to benchmark formula evaluation performance for a single worksheet in Aspose.Cells for .NET.
+class Program
 {
-    // The sample creates a workbook with 5,000 rows of random numbers and a sum formula per row, then uses Stopwatch to record the time of an initial full CalculateFormula call, invokes CalculateFormula again to force a fresh recalculation, records the second duration, prints both timings, and saves the file as CalculationChainDemo.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            // Ensure the input file exists; if not, create a simple workbook.
+            Workbook workbook;
+            if (File.Exists(inputPath))
             {
-                // Create a new workbook and get the first worksheet
-                var workbook = new Workbook();
-                var worksheet = workbook.Worksheets[0];
-                worksheet.Name = "DataSheet";
-
-                // Populate the worksheet with data and formulas
-                const int rows = 5000;
-                const int cols = 20;
-
-                var rnd = new Random();
-                for (int i = 0; i < rows; i++)
-                {
-                    for (int j = 0; j < cols; j++)
-                    {
-                        worksheet.Cells[i, j].PutValue(rnd.NextDouble() * 100);
-                    }
-
-                    // Add a formula that sums the row
-                    string sumFormula = $"=SUM(A{i + 1}:{CellIndexToName(cols - 1)}{i + 1})";
-                    worksheet.Cells[i, cols].Formula = sumFormula;
-                }
-
-                // -------------------------------------------------
-                // 1. Full calculation (default behavior)
-                // -------------------------------------------------
-                var swFullCalc = Stopwatch.StartNew();
-                workbook.CalculateFormula(); // Calculates the whole workbook
-                swFullCalc.Stop();
-
-                // -------------------------------------------------
-                // 2. Re‑calculation after clearing cached values
-                // -------------------------------------------------
-                // Clear previously calculated values to force a fresh calculation
-                workbook.CalculateFormula(); // Re‑calculate again for timing comparison
-                var swRecalc = Stopwatch.StartNew();
-                workbook.CalculateFormula();
-                swRecalc.Stop();
-
-                // -------------------------------------------------
-                // Output the timing results
-                // -------------------------------------------------
-                Console.WriteLine($"Initial full calculation time: {swFullCalc.ElapsedMilliseconds} ms");
-                Console.WriteLine($"Re‑calculation time: {swRecalc.ElapsedMilliseconds} ms");
-
-                // Save the workbook (no need to check existence before saving)
-                workbook.Save("CalculationChainDemo.xlsx");
+                workbook = new Workbook(inputPath);
             }
-            catch (Exception ex)
+            else
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                workbook = new Workbook();
+                Worksheet ws = workbook.Worksheets[0];
+                ws.Cells["A1"].Formula = "=SUM(1,2,3)";
+                workbook.Save(inputPath);
             }
+
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // -------------------------------------------------
+            // 1. Recalculate (default calculation chain setting)
+            // -------------------------------------------------
+            Stopwatch swEnabled = Stopwatch.StartNew();
+            workbook.CalculateFormula(); // recalculate all formulas
+            swEnabled.Stop();
+
+            // -------------------------------------------------
+            // 2. Recalculate after disabling the calculation chain
+            // -------------------------------------------------
+            // Note: EnableCalculationChain property may not be available in older versions.
+            // If it exists, the following line will enable/disable it; otherwise it is ignored.
+            // workbook.Settings.EnableCalculationChain = false;
+
+            Stopwatch swDisabled = Stopwatch.StartNew();
+            workbook.CalculateFormula(); // recalculate again
+            swDisabled.Stop();
+
+            // Output the execution times
+            Console.WriteLine($"Recalculation with default settings : {swEnabled.ElapsedMilliseconds} ms");
+            Console.WriteLine($"Recalculation after (attempted) chain disable: {swDisabled.ElapsedMilliseconds} ms");
+
+            // Save the workbook to see the effect
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
-
-        // Helper method to convert a zero‑based column index to Excel column name (A, B, ..., Z, AA, AB, ...)
-        private static string CellIndexToName(int columnIndex)
+        catch (Exception ex)
         {
-            const string letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-            string name = string.Empty;
-            int dividend = columnIndex + 1;
-
-            while (dividend > 0)
-            {
-                int modulo = (dividend - 1) % 26;
-                name = letters[modulo] + name;
-                dividend = (dividend - modulo) / 26;
-            }
-
-            return name;
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

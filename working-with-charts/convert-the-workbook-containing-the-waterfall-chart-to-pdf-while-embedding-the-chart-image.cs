@@ -1,85 +1,99 @@
-// Title: Convert a Waterfall chart from an Excel workbook to a PDF by embedding it as an image using Aspose.Cells for .NET
-// AI Prompts: Write C# code that opens an .xlsx file, finds the first Waterfall chart, uses Chart.ToImage to export it to PNG, inserts the PNG into a new worksheet, and saves the result as a PDF with Aspose.Cells. | Show how to detect the absence of a Waterfall chart in a workbook and return a friendly message while performing the conversion with Aspose.Cells. | Demonstrate proper cleanup of a temporary PNG file after converting an Excel chart to PDF in a C# application.
-// Common Searches: Aspose.Cells C# convert specific Waterfall chart to PDF | How to export only a chart from Excel to PDF using Aspose.Cells | Render Excel Waterfall chart as image and embed in PDF programmatically | C# sample for saving Excel chart as PNG then creating PDF with Aspose | Temporary file handling when converting Excel chart to PDF Aspose.Cells
-// Tags: Chart.ToImage method Aspose.Cells | Save workbook as PDF Aspose.Cells | Insert picture into worksheet Aspose.Cells | Waterfall chart detection Aspose.Cells | Temporary PNG cleanup C#
+// Title: Convert an Excel workbook with a Waterfall chart to PDF while embedding the chart using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells convert Excel file containing a waterfall chart to PDF | How to embed a Waterfall chart in a PDF generated from an Excel workbook using Aspose.Cells | Aspose.Cells export chart to PNG then save workbook as PDF with OnePagePerSheet option | Save Excel worksheet as PDF with chart image retained using PdfSaveOptions in C# | Render Waterfall chart to an image stream with Aspose.Cells before PDF conversion
+// Tags: waterfall chart PDF conversion Aspose.Cells | chart image export PNG Aspose.Cells | PdfSaveOptions OnePagePerSheet usage | chart.ToImage rendering to memory stream | Excel to PDF with embedded charts Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Rendering;
 
-// The example loads WaterfallChart.xlsx, locates the first Waterfall chart, renders it to a temporary PNG file, inserts the image into a new workbook, saves that workbook as WaterfallChart.pdf, and finally deletes the temporary image.
-class Program
+namespace WaterfallChartToPdf
 {
-    static void Main()
+    // The example loads a workbook that contains a Waterfall chart, optionally renders the first chart to a PNG image using ImageOrPrintOptions and Chart.ToImage, configures PdfSaveOptions (OnePagePerSheet) to place each worksheet on its own PDF page, and saves the workbook as a PDF where the chart is automatically embedded.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputFile = "WaterfallChart.xlsx";
-            const string outputPdf = "WaterfallChart.pdf";
+            // Input and output file paths
+            string inputPath = "WaterfallChart.xlsx";
+            string outputPdfPath = "WaterfallChart.pdf";
 
             // Verify that the input workbook exists
-            if (!File.Exists(inputFile))
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file '{inputFile}' not found.");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
                 return;
             }
-
-            // Load the workbook that contains the Waterfall chart
-            Workbook workbook = new Workbook(inputFile);
-
-            // Assume the chart is on the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Locate the first Waterfall chart in the worksheet
-            Chart waterfallChart = null;
-            foreach (Chart chart in worksheet.Charts)
-            {
-                if (chart.Type == ChartType.Waterfall)
-                {
-                    waterfallChart = chart;
-                    break;
-                }
-            }
-
-            if (waterfallChart == null)
-            {
-                Console.WriteLine("No Waterfall chart found in the workbook.");
-                return;
-            }
-
-            // Create a temporary PNG file for the chart image
-            string tempImagePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString() + ".png");
 
             try
             {
-                // Render the chart directly to the temporary PNG file
-                waterfallChart.ToImage(tempImagePath);
+                // Load the workbook that contains the Waterfall chart
+                Workbook workbook = new Workbook(inputPath);
 
-                // Create a temporary workbook to hold the chart image
-                Workbook imgWorkbook = new Workbook();
-                Worksheet imgSheet = imgWorkbook.Worksheets[0];
+                // OPTIONAL: Export the first chart to an image file (PNG) for verification
+                ExportFirstChartAsImage(workbook, Path.ChangeExtension(outputPdfPath, ".png"));
 
-                // Insert the chart image into the worksheet
-                imgSheet.Pictures.Add(0, 0, tempImagePath);
-
-                // Save the temporary workbook as PDF (contains only the chart image)
-                imgWorkbook.Save(outputPdf, SaveFormat.Pdf);
-            }
-            finally
-            {
-                // Clean up the temporary image file
-                if (File.Exists(tempImagePath))
+                // Configure PDF save options
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
                 {
-                    try { File.Delete(tempImagePath); } catch { /* ignore cleanup errors */ }
-                }
-            }
+                    // Render each worksheet on a separate PDF page.
+                    OnePagePerSheet = true
+                };
 
-            Console.WriteLine($"PDF file '{outputPdf}' created successfully.");
+                // Save the workbook as PDF. The Waterfall chart will be embedded automatically.
+                workbook.Save(outputPdfPath, pdfOptions);
+
+                Console.WriteLine($"Workbook successfully converted to PDF: \"{outputPdfPath}\"");
+                Console.WriteLine($"Chart image exported for reference: \"{Path.ChangeExtension(outputPdfPath, ".png")}\"");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
+            }
         }
-        catch (Exception ex)
+
+        /// <param name="workbook">The workbook containing the chart.</param>
+        /// <param name="imagePath">The file path where the PNG image will be saved.</param>
+        private static void ExportFirstChartAsImage(Workbook workbook, string imagePath)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // Iterate through worksheets to locate the first chart.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    if (sheet.Charts.Count > 0)
+                    {
+                        // Get the first chart (assumed to be the Waterfall chart).
+                        Chart chart = sheet.Charts[0];
+
+                        // Set image rendering options (default format is PNG).
+                        ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+                        {
+                            HorizontalResolution = 150,
+                            VerticalResolution = 150
+                        };
+
+                        // Render the chart to an image stream.
+                        using (MemoryStream imgStream = new MemoryStream())
+                        {
+                            chart.ToImage(imgStream, imgOptions);
+                            File.WriteAllBytes(imagePath, imgStream.ToArray());
+                        }
+
+                        Console.WriteLine($"Chart exported as image: \"{imagePath}\"");
+                        return;
+                    }
+                }
+
+                Console.WriteLine("No chart found in the workbook to export as an image.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Failed to export chart as image:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

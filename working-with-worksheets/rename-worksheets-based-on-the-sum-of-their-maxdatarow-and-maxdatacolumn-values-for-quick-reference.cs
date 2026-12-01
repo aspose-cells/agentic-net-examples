@@ -1,72 +1,97 @@
-// Title: Rename Excel worksheets to unique names derived from MaxDataRow and MaxDataColumn using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads a workbook with Aspose.Cells, computes MaxDataRow + MaxDataColumn for each worksheet, renames the sheet to "Sheet_<sum>" while guaranteeing uniqueness, and saves the updated file. | Create a .NET snippet that iterates over all worksheets, calculates the sum of the last data row and column indices, applies a unique name based on that sum, and writes the modified workbook back to disk. | Write a program using Aspose.Cells that checks for a missing input file, renames worksheets according to their data extents, adds numeric suffixes when a name collides, and handles CellsException gracefully.
-// Common Searches: aspnet rename excel worksheets based on max data row and column sum | c# Aspose.Cells generate unique worksheet names from data dimensions | how to avoid duplicate sheet names when renaming with Aspose.Cells | example code to rename worksheets using MaxDataRow + MaxDataColumn in .NET
-// Tags: Aspose.Cells worksheet renaming using MaxDataRow | unique sheet name generation from data extents | C# sum of MaxDataRow and MaxDataColumn | duplicate sheet name avoidance Aspose.Cells | save workbook after renaming Aspose.Cells
+// Title: Rename each Excel worksheet to "Sheet_{row+col}" based on MaxDataRow and MaxDataColumn using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells rename worksheet to Sheet_ based on MaxDataRow and MaxDataColumn sum | How to generate unique worksheet names from data dimensions with Aspose.Cells .NET | Programmatically set Excel sheet name to row plus column count using Aspose.Cells | Iterate worksheets and rename them using MaxDataRow and MaxDataColumn in C# | Avoid duplicate sheet names when renaming worksheets by data size in Aspose.Cells
+// Tags: worksheet renaming using MaxDataRow Aspose.Cells | unique sheet name generation Aspose.Cells .NET | calculate worksheet data size C# Aspose.Cells | duplicate sheet name handling Aspose.Cells | auto rename Excel sheets by row column sum Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.Collections.Generic;
 using System.IO;
+using Aspose.Cells;
 
-// The program loads an input XLSX file with Aspose.Cells, iterates through each worksheet, calculates the sum of its MaxDataRow and MaxDataColumn indices, builds a unique name like "Sheet_<sum>" (adding a numeric suffix if needed), renames the worksheet, and saves the result to a new file while handling missing files and Aspose.Cells exceptions.
-class Program
+namespace WorksheetRenamer
 {
-    static void Main()
+    // The example loads an Excel workbook with Aspose.Cells, loops through each worksheet, obtains its MaxDataRow and MaxDataColumn (treating -1 as 0), computes their sum, builds a name like "Sheet_{sum}" while ensuring the name is unique within the workbook, assigns the new name to the worksheet, and saves the updated workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Define input and output file paths.
+            // Adjust these paths as needed for your environment.
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Verify that the input file exists.
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
+                Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
                 return;
             }
 
-            // Load the workbook from the existing file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Keep track of worksheet names to ensure uniqueness
-            HashSet<string> usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-            // Iterate through all worksheets in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
-                // MaxDataRow and MaxDataColumn are zero‑based indices of the last cell that contains data
-                int maxRow = sheet.Cells.MaxDataRow;
-                int maxCol = sheet.Cells.MaxDataColumn;
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
+                WorksheetCollection worksheets = workbook.Worksheets;
 
-                // Calculate the sum of the two values
-                int sum = maxRow + maxCol;
+                Console.WriteLine($"Workbook loaded. Contains {worksheets.Count} worksheet(s).");
 
-                // Build a base name and ensure it is unique within the workbook
-                string baseName = $"Sheet_{sum}";
-                string newName = baseName;
-                int suffix = 1;
-                while (usedNames.Contains(newName))
+                // Iterate through each worksheet and rename it.
+                for (int i = 0; i < worksheets.Count; i++)
                 {
-                    newName = $"{baseName}_{suffix}";
-                    suffix++;
+                    Worksheet sheet = worksheets[i];
+                    // MaxDataRow and MaxDataColumn return -1 when there is no data.
+                    int maxRow = sheet.Cells.MaxDataRow;
+                    int maxCol = sheet.Cells.MaxDataColumn;
+
+                    // Convert -1 to 0 for a more intuitive sum.
+                    int effectiveRow = maxRow >= 0 ? maxRow : 0;
+                    int effectiveCol = maxCol >= 0 ? maxCol : 0;
+
+                    int sum = effectiveRow + effectiveCol;
+
+                    // Build a new name. Ensure the name is unique within the workbook.
+                    string baseName = $"Sheet_{sum}";
+                    string newName = baseName;
+                    int duplicateCounter = 1;
+                    while (IsWorksheetNameTaken(worksheets, newName, i))
+                    {
+                        newName = $"{baseName}_{duplicateCounter}";
+                        duplicateCounter++;
+                    }
+
+                    Console.WriteLine($"Renaming worksheet \"{sheet.Name}\" to \"{newName}\" (MaxRow={maxRow}, MaxCol={maxCol}, Sum={sum}).");
+                    sheet.Name = newName;
                 }
 
-                // Rename the worksheet
-                sheet.Name = newName;
-                usedNames.Add(newName);
+                // Save the modified workbook.
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An unexpected error occurred:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
+        }
 
-            // Save the modified workbook to a new file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (CellsException ex)
+        /// <summary>
+        /// Checks whether a worksheet name is already used in the collection,
+        /// excluding the worksheet at the specified index (the one currently being renamed).
+        /// </summary>
+        /// <param name="worksheets">The collection of worksheets.</param>
+        /// <param name="name">The name to test.</param>
+        /// <param name="excludeIndex">Index of the worksheet being renamed.</param>
+        /// <returns>True if the name exists elsewhere; otherwise false.</returns>
+        private static bool IsWorksheetNameTaken(WorksheetCollection worksheets, string name, int excludeIndex)
         {
-            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            for (int i = 0; i < worksheets.Count; i++)
+            {
+                if (i == excludeIndex) continue;
+                if (string.Equals(worksheets[i].Name, name, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
     }
 }

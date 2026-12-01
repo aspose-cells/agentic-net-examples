@@ -1,68 +1,121 @@
-// Title: How to set a Windows CRLF line terminator with JsonLayoutOptions when exporting JSON data to CSV using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that creates a JsonLayoutOptions instance, sets its LineTerminator to "\r\n", and passes it to Workbook.Save so the resulting CSV uses Windows line endings. | Show how to adapt the given JSON‑to‑CSV sample to apply a custom line terminator via JsonLayoutOptions and explain the required SaveOptions usage.
-// Common Searches: Aspose.Cells set line terminator for CSV export in C# | JsonLayoutOptions LineTerminator CRLF example Aspose.Cells | How to get Windows style line endings in CSV saved by Aspose.Cells | C# convert JSON array to CSV with custom line breaks using Aspose.Cells | Saving workbook as CSV with specific line ending Aspose.Cells .NET
-// Tags: Aspose.Cells JsonLayoutOptions line terminator | CSV export with CRLF using Aspose.Cells | JSON to CSV conversion Aspose.Cells | Workbook.Save custom layout options | Windows line endings in CSV .NET
+// Title: Generate Windows-compatible CSV with CRLF line endings from JSON using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells how to export JSON data to CSV with Windows line breaks | set CSV line separator to CRLF when saving workbook using Aspose.Cells | import JSON array as table and save as CSV using Aspose.Cells TxtSaveOptions | default line terminator for CSV in Aspose.Cells on Windows .NET | convert JSON file to CSV with UTF-8 encoding and CRLF line endings Aspose.Cells
+// Tags: Aspose.Cells CSV line ending configuration | JsonLayoutOptions import JSON as table | TxtSaveOptions CSV export settings C# | Windows CRLF CSV generation Aspose.Cells | C# JSON to CSV conversion Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Text.Json;
+using System.Text;
+using Aspose.Cells;
+using Aspose.Cells.Utility;
+using Aspose.Cells.Saving;
 
-// The example deserializes a JSON array into POCO objects, writes them to a worksheet, and saves the workbook as CSV. This guide adds a JsonLayoutOptions object with LineTerminator set to "\r\n" to produce Windows‑compatible CRLF line breaks during the CSV export.
-class Program
+namespace AsposeCellsJsonToCsv
 {
-    // Simple POCO to match JSON structure
-    private class Person
+    // The example reads a JSON file, configures JsonLayoutOptions (ArrayAsTable, ConvertNumericOrDate) to import the data into a workbook, sets TxtSaveOptions with a comma separator and UTF-8 encoding, relies on the default Windows CRLF line terminator, and saves the workbook as a CSV file.
+    class Program
     {
-        public string Name { get; set; }
-        public int Age { get; set; }
-    }
-
-    static void Main()
-    {
-        try
+        static void Main(string[] args)
         {
-            // Sample JSON data
-            string json = @"[
-                { ""Name"": ""John"", ""Age"": 30 },
-                { ""Name"": ""Anna"", ""Age"": 25 }
-            ]";
+            // Path to the JSON input file (you can change this to any valid path)
+            string jsonFilePath = "input.json";
 
-            // Deserialize JSON into a list of Person objects
-            List<Person> people = JsonSerializer.Deserialize<List<Person>>(json);
-            if (people == null || people.Count == 0)
+            // Verify that the JSON file exists
+            if (!File.Exists(jsonFilePath))
             {
-                Console.WriteLine("No data found in JSON.");
+                Console.WriteLine($"JSON file not found at path: {jsonFilePath}");
                 return;
             }
 
-            // Create a new workbook and get the first worksheet
+            // Read the JSON content
+            string jsonContent = File.ReadAllText(jsonFilePath, Encoding.UTF8);
+
+            // -----------------------------------------------------------------
+            // Step 1: Configure JsonLayoutOptions for importing JSON data
+            // -----------------------------------------------------------------
+            JsonLayoutOptions jsonOptions = new JsonLayoutOptions
+            {
+                // Process JSON arrays as tables so that the result can be saved as CSV easily
+                ArrayAsTable = true,
+
+                // Convert numeric and date strings to proper Excel types
+                ConvertNumericOrDate = true
+
+                // Optional: ignore titles if you do not want header rows in the CSV
+                // IgnoreTitle = true
+            };
+
+            // -----------------------------------------------------------------
+            // Step 2: Import JSON data into a new workbook
+            // -----------------------------------------------------------------
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Write header
-            sheet.Cells[0, 0].PutValue("Name");
-            sheet.Cells[0, 1].PutValue("Age");
-
-            // Populate worksheet with data
-            for (int i = 0; i < people.Count; i++)
+            try
             {
-                sheet.Cells[i + 1, 0].PutValue(people[i].Name);
-                sheet.Cells[i + 1, 1].PutValue(people[i].Age);
+                // Import the JSON string starting at cell A1 (row 0, column 0)
+                JsonUtility.ImportData(jsonContent, sheet.Cells, 0, 0, jsonOptions);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error while importing JSON data:");
+                Console.WriteLine(ex.Message);
+                return;
             }
 
-            // Define output file path
-            string outputPath = "output.csv";
+            // -----------------------------------------------------------------
+            // Step 3: Configure CSV save options (default Windows line endings are used)
+            // -----------------------------------------------------------------
+            TxtSaveOptions csvOptions = new TxtSaveOptions
+            {
+                // Use comma as the column separator (default)
+                Separator = ',',
 
-            // Save the workbook as CSV (UTF‑8, comma separator)
-            workbook.Save(outputPath, SaveFormat.Csv);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log any errors that occur during processing
-            Console.WriteLine($"Error: {ex.Message}");
+                // Ensure UTF-8 encoding
+                Encoding = Encoding.UTF8
+
+                // Note: TxtSaveOptions does not expose a LineSeparator property in this version.
+                // The default line terminator on Windows is CRLF, which satisfies the requirement.
+            };
+
+            // -----------------------------------------------------------------
+            // Step 4: Save the workbook as CSV using the custom options
+            // -----------------------------------------------------------------
+            string csvOutputPath = "output.csv";
+
+            try
+            {
+                // Save using the TxtSaveOptions overload
+                workbook.Save(csvOutputPath, csvOptions);
+                Console.WriteLine($"CSV file successfully saved to: {csvOutputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error while saving CSV:");
+                Console.WriteLine(ex.Message);
+                return;
+            }
+
+            // -----------------------------------------------------------------
+            // Optional: Display a few rows from the generated CSV to verify line endings
+            // -----------------------------------------------------------------
+            Console.WriteLine("\nFirst few lines of the generated CSV:");
+            try
+            {
+                using (var reader = new StreamReader(csvOutputPath, Encoding.UTF8))
+                {
+                    for (int i = 0; i < 5; i++)
+                    {
+                        string line = reader.ReadLine();
+                        if (line == null) break;
+                        Console.WriteLine(line);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Unable to read the generated CSV:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

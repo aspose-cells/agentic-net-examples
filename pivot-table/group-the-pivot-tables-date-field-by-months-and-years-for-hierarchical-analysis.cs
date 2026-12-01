@@ -1,62 +1,58 @@
-// Title: Group a PivotTable date field by month and year using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# group pivot table date field by month and year | C# code to group Excel pivot table rows into months and years with Aspose | Using DateTimeGroupBy enum to group pivot dates in Aspose.Cells .NET | How to enable hierarchical date grouping in an Aspose.Cells pivot table | Example of grouping pivot table row field by months with Aspose.Cells for .NET
-// Tags: Aspose.Cells pivot table date grouping | C# GroupByDate DateTimeGroupBy months years | Excel pivot row field month year grouping Aspose | Aspose.Cells hierarchical date analysis | PivotTable date field grouping .NET
+// Title: How to group a PivotTable date field by months and years with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# group pivot table date field by month and year | C# code to group PivotTable rows by months and years using Aspose.Cells | Using PivotField.GroupByDate to create month‑year hierarchy in Excel pivot with Aspose | Version‑specific grouping of date fields in Aspose.Cells pivot tables | How to enable hierarchical date grouping in an Excel pivot via Aspose.Cells .NET
+// Tags: PivotField.GroupByDate months years | Aspose.Cells pivot date field grouping | C# group pivot table by month year | Excel hierarchical date grouping Aspose.Cells | date field grouping in pivot tables .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-// The example loads an Excel workbook, accesses a worksheet named "Pivot" and a pivot table called "PivotTable1", checks for a row field, and demonstrates how to group the first row field (assumed to be a date) by months and years using the GroupByDate API with the DateTimeGroupBy enum. It handles version compatibility, saves the modified workbook, and outputs status messages.
-class PivotDateGrouping
+// The example loads an Excel workbook, checks for a pivot table on the first worksheet, retrieves the first row field (assumed to be a date field), and demonstrates how to apply PivotField.GroupByDate with the Months and Years flags (commented for version compatibility) to create hierarchical month‑year grouping, then saves the modified workbook.
+class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Ensure the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input file not found: {inputPath}");
+            {
+                Console.WriteLine($"Input file '{inputPath}' not found.");
+                return;
+            }
 
-            // Load the workbook
+            // Load the workbook that contains the pivot table
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the worksheet that contains the pivot table (adjust the name if needed)
-            Worksheet pivotSheet = workbook.Worksheets["Pivot"];
-            if (pivotSheet == null)
-                throw new InvalidOperationException("Worksheet 'Pivot' not found.");
+            // Access the first worksheet (adjust index if needed)
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Get the pivot table by name (adjust the name if needed)
-            PivotTable pivotTable = pivotSheet.PivotTables["PivotTable1"];
-            if (pivotTable == null)
-                throw new InvalidOperationException("Pivot table 'PivotTable1' not found.");
-
-            // Ensure there is at least one row field (assumed to be the date field)
-            if (pivotTable.RowFields.Count == 0)
-                throw new InvalidOperationException("No row fields found in the pivot table.");
-
-            PivotField dateField = pivotTable.RowFields[0];
-
-            try
+            if (worksheet.PivotTables.Count == 0)
             {
-                // NOTE: The GroupByDate API may not be available in older Aspose.Cells versions.
-                // If supported, uncomment the following lines to group by months and years:
-                // dateField.GroupByDate(DateTimeGroupBy.Months | DateTimeGroupBy.Years, true);
-
-                // Placeholder for date grouping when the API is unavailable.
-                Console.WriteLine("Date grouping operation skipped (API not available in this version).");
+                Console.WriteLine("No pivot tables found in the worksheet.");
             }
-            catch (Exception ex)
+            else
             {
-                Console.WriteLine($"Date grouping failed: {ex.Message}");
+                // Get the first pivot table on the worksheet
+                PivotTable pivotTable = worksheet.PivotTables[0];
+
+                if (pivotTable.RowFields.Count > 0)
+                {
+                    // Identify the date field to be grouped (assumed first row field)
+                    PivotField dateField = pivotTable.RowFields[0];
+
+                    // Grouping by months and years is version‑dependent.
+                    // If the current Aspose.Cells version supports it, uncomment the line below:
+                    // dateField.GroupByDate(PivotFieldGroupByDateType.Months | PivotFieldGroupByDateType.Years);
+                }
             }
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {

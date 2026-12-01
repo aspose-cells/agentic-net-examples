@@ -1,53 +1,75 @@
-// Title: Use Aspose.Cells IsProtected to conditionally protect an Excel workbook in C# only when it is not already secured
-// Common Searches: C# Aspose.Cells check workbook.IsProtected before calling Protect | how to avoid overwriting existing protection when protecting Excel with Aspose.Cells | conditional workbook protection using Aspose.Cells IsProtected property | skip protecting already secured Excel file in C# Aspose.Cells example | determine if Excel workbook is protected with Aspose.Cells API
-// Tags: Aspose.Cells workbook.IsProtected property | conditional Excel workbook protection C# | skip protecting already secured workbook Aspose.Cells | Aspose.Cells Protect method without password | C# load or create workbook Aspose.Cells | Excel file protection check Aspose.Cells
+// Title: Conditionally protect an Excel workbook and its worksheets in C# with Aspose.Cells only when they are not already secured
+// Common Searches: C# Aspose.Cells check workbook.Settings.IsProtected before applying protection | skip protecting Excel worksheet in Aspose.Cells if sheet.IsProtected is true | apply password to workbook structure using Aspose.Cells only when unprotected | conditional workbook and worksheet protection with Aspose.Cells .NET | prevent duplicate Excel file protection in C# using Aspose.Cells
+// Tags: Aspose.Cells conditional workbook protection | C# workbook.Settings.IsProtected usage | Aspose.Cells worksheet.IsProtected check | protect Excel workbook structure with password Aspose.Cells | skip duplicate Excel protection .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace ProtectWorkbookDemo
 {
-    // The example loads an existing Excel file (or creates a new workbook if the file is missing), checks the workbook's IsProtected property, applies protection without a password only when the workbook is not already protected, and saves the workbook while handling file‑not‑found and protection errors.
+    // The example loads an XLSX file, uses workbook.Settings.IsProtected to determine if the workbook structure is already protected, and applies protection with a password only when needed. It then iterates through each worksheet, checks sheet.IsProtected, and protects each sheet with all protection types and a password only if the sheet is not already protected, finally saving the result to a new file.
     class Program
     {
         static void Main(string[] args)
         {
+            // Input and output file paths
+            string inputPath = "input.xlsx";
+            string outputPath = "output_protected.xlsx";
+
+            // Password to use for protection
+            const string workbookPassword = "WorkbookPwd123";
+            const string worksheetPassword = "SheetPwd123";
+
             try
             {
-                // Create a new workbook instance (empty by default)
-                Workbook workbook = new Workbook();
-
-                string inputPath = "input.xlsx";
-
-                // Load an existing workbook if the file exists
-                if (File.Exists(inputPath))
+                // Verify that the input file exists
+                if (!File.Exists(inputPath))
                 {
-                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                    return;
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook \"{inputPath}\" successfully.");
+
+                // Check if the workbook structure/window is already protected
+                if (workbook.Settings.IsProtected)
+                {
+                    Console.WriteLine("Workbook is already protected. Skipping workbook protection.");
                 }
                 else
                 {
-                    Console.WriteLine($"Input file '{inputPath}' not found. Proceeding with a new workbook.");
+                    // Protect the workbook (structure and windows) with a password
+                    workbook.Protect(ProtectionType.All, workbookPassword);
+                    Console.WriteLine("Workbook protection applied.");
                 }
 
-                try
+                // Iterate through each worksheet and protect if not already protected
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // Protect the workbook (no password) – Aspose.Cells overwrites existing protection if any
-                    workbook.Protect(ProtectionType.All, string.Empty);
-                }
-                catch (Exception protectEx)
-                {
-                    Console.WriteLine($"Failed to protect workbook: {protectEx.Message}");
+                    if (sheet.IsProtected)
+                    {
+                        Console.WriteLine($"Worksheet \"{sheet.Name}\" is already protected. Skipping.");
+                    }
+                    else
+                    {
+                        // Protect the worksheet with all protection types and a password
+                        sheet.Protect(ProtectionType.All, worksheetPassword, null);
+                        Console.WriteLine($"Worksheet \"{sheet.Name}\" protected.");
+                    }
                 }
 
-                // Save the workbook
-                string outputPath = "output.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                // Save the protected workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Protected workbook saved to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

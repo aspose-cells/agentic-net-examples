@@ -1,47 +1,57 @@
-// Title: Apply bold font to Excel header cells with Aspose.Cells for .NET (C#)
-// Common Searches: C# code to set bold font for the first row in an Excel file using Aspose.Cells | how to format header row as bold in Aspose.Cells .NET | apply a bold style to a range of cells (A1:D1) with Aspose.Cells in C# | using Style and StyleFlag to make Excel headers bold with Aspose.Cells | save an Excel workbook with bold header cells using Aspose.Cells for .NET
-// Tags: Aspose.Cells bold font style range | C# Excel header row formatting Aspose.Cells | StyleFlag fontBold Aspose.Cells | create and apply style to Excel cells .NET | save workbook with styled headers Aspose.Cells
+// Title: How to make the first row of an Excel worksheet bold using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set first row font to bold in Excel workbook | apply bold style to header range A1:D1 using Aspose.Cells .NET | Aspose.Cells create bold header row programmatically in C# | using StyleFlag to make header text bold with Aspose.Cells | populate Excel header and apply bold formatting via Aspose.Cells API
+// Tags: apply bold font Aspose.Cells C# | header cells formatting Aspose.Cells | font bold attribute style flag Aspose.Cells | create style range Excel .NET | save workbook as Output.xlsx Aspose.Cells
 
 using System;
 using Aspose.Cells;
+using AsposeRange = Aspose.Cells.Range;
 
-// The example creates a workbook, writes header values to cells A1‑D1, defines a bold font style using Style and StyleFlag, applies the style to the header range, and saves the file as Output.xlsx.
-class Program
+namespace AsposeCellsHeaderBoldExample
 {
-    static void Main()
+    // The example creates a new workbook, writes header values to the first row, defines a bold font style with a StyleFlag, applies the style to the header range (A1:D1), and saves the file as Output.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Set header values in the first row
-            sheet.Cells["A1"].PutValue("Header1");
-            sheet.Cells["B1"].PutValue("Header2");
-            sheet.Cells["C1"].PutValue("Header3");
-            sheet.Cells["D1"].PutValue("Header4");
+                // Define header values
+                string[] headers = { "ID", "Name", "Date", "Amount" };
 
-            // Create a style with bold font
-            Style boldStyle = workbook.CreateStyle();
-            boldStyle.Font.IsBold = true;
+                // Populate header cells in the first row (A1:D1)
+                for (int col = 0; col < headers.Length; col++)
+                {
+                    sheet.Cells[0, col].PutValue(headers[col]);
+                }
 
-            // Define a style flag to apply only the font bold attribute
-            StyleFlag flag = new StyleFlag();
-            flag.FontBold = true;
+                // Create a style with bold font
+                Style boldStyle = workbook.CreateStyle();
+                boldStyle.Font.IsBold = true;
 
-            // Apply the bold style to the header range A1:D1
-            Aspose.Cells.Range headerRange = sheet.Cells.CreateRange("A1:D1");
-            headerRange.ApplyStyle(boldStyle, flag);
+                // Define a style flag to apply only the font bold attribute
+                StyleFlag styleFlag = new StyleFlag
+                {
+                    FontBold = true
+                };
 
-            // Save the workbook
-            workbook.Save("Output.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Apply the bold style to the header range (A1:D1)
+                AsposeRange headerRange = sheet.Cells.CreateRange(0, 0, 1, headers.Length);
+                headerRange.ApplyStyle(boldStyle, styleFlag);
+
+                // Save the workbook
+                workbook.Save("Output.xlsx");
+                Console.WriteLine("Workbook saved successfully as Output.xlsx");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

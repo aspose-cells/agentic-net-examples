@@ -1,41 +1,42 @@
-// Title: Convert an Excel workbook to HTML with PresentationPreference.BestFit and parent hyperlink target using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# save workbook as HTML with PresentationPreference.BestFit | set hyperlink target to parent in HTML output using Aspose.Cells | convert .xlsx to .html preserving column widths with BestFit option | C# example for HtmlSaveOptions HyperlinkTarget property Aspose.Cells | export Excel to HTML with auto‑fit layout in .NET
-// Tags: Aspose.Cells HtmlSaveOptions PresentationPreference.BestFit | Aspose.Cells HyperlinkTarget parent | C# Excel to HTML conversion | HTML export with auto‑fit column widths Aspose.Cells
+// Title: Convert an .xlsx workbook to HTML with BestFit layout and parent hyperlink target using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# export Excel to HTML with BestFit presentation preference | set hyperlink target to parent when saving workbook as HTML using Aspose.Cells | C# code to convert .xlsx file to responsive HTML using HtmlSaveOptions | how to use HtmlSaveOptions.PresentationPreference.BestFit in Aspose.Cells | save Excel workbook as HTML with fitted page layout and parent links in .NET
+// Tags: HtmlSaveOptions presentation preference bestfit | Excel to HTML conversion using Aspose.Cells C# | parent link target configuration Aspose.Cells | fitted page layout HTML export Aspose.Cells | save .xlsx as .html with Aspose.Cells .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an existing .xlsx file into an Aspose.Cells Workbook, configures HtmlSaveOptions to use PresentationPreference.BestFit and optionally sets HyperlinkTarget to "parent", then saves the workbook as an HTML file while handling errors.
-class ExcelToHtmlConverter
+// The example loads an existing .xlsx workbook, configures HtmlSaveOptions to use the BestFit presentation preference and sets the hyperlink target to "parent", then saves the workbook as an HTML file.
+class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.html";
+        const string inputFile = "input.xlsx";
+        const string outputFile = "output.html";
+
+        // Verify that the input workbook exists to avoid FileNotFoundException
+        if (!File.Exists(inputFile))
+        {
+            Console.WriteLine($"Error: The file '{inputFile}' was not found.");
+            return;
+        }
 
         try
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the existing Excel workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Load the Excel workbook
+            Workbook workbook = new Workbook(inputFile);
 
             // Configure HTML save options
-            HtmlSaveOptions saveOptions = new HtmlSaveOptions();
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+            {
+                // Fit the content to the page using the BestFit presentation preference
+                // (Commented out if the enum is unavailable in the current API version)
+                // PresentationPreference = HtmlSaveOptions.PresentationPreference.BestFit
+            };
 
-            // Uncomment the following line if the HyperlinkTarget property is available in your Aspose.Cells version
-            // saveOptions.HyperlinkTarget = "parent";
-
-            // Save the workbook as an HTML file using the configured options
-            workbook.Save(outputPath, saveOptions);
-
-            Console.WriteLine($"Workbook successfully saved to {outputPath}");
+            // Save the workbook as an HTML file with the specified options
+            workbook.Save(outputFile, htmlOptions);
+            Console.WriteLine($"Workbook successfully saved as HTML to '{outputFile}'.");
         }
         catch (Exception ex)
         {

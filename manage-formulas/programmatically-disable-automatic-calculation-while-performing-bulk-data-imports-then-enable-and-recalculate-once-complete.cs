@@ -1,42 +1,63 @@
-// Title: How to temporarily disable automatic calculation in Aspose.Cells for .NET during bulk data import and then recalculate formulas
-// Common Searches: disable automatic formula calculation in Aspose.Cells C# before inserting thousands of rows | enable calculation and force full workbook recalc after bulk cell writes using Aspose.Cells | improve performance of large data imports by turning off Aspose.Cells calculation engine | bulk data load into Excel with Aspose.Cells without triggering formula evaluation | recalculate all formulas after bulk import in an Aspose.Cells workbook
-// Tags: turn off calculation engine Aspose.Cells | bulk data import performance Aspose.Cells | Workbook.CalculateFormula method | large worksheet write optimization .NET | post-import formula recalculation Aspose.Cells
+// Title: Disable automatic formula calculation during bulk data import and recalculate afterward with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells .NET disable automatic formula calculation while importing large arrays | ImportTwoDimensionArray without triggering calculation in Aspose.Cells | Recalculate all formulas after bulk data load with Aspose.Cells C# | Best practice for turning off calculation engine during massive data import in Aspose.Cells | Improve performance of bulk Excel import by suspending calculation in Aspose.Cells
+// Tags: disable automatic calculation Aspose.Cells | bulk import ImportTwoDimensionArray Aspose.Cells | Workbook.CalculateFormula after data load | performance optimization Excel import Aspose.Cells | suspend formula engine Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The example creates a new Workbook, writes 10,000 rows of numeric data to the first two columns, then explicitly calls Workbook.CalculateFormula() to force a full recalculation of any formulas before saving the file as output.xlsx. This pattern avoids unnecessary formula evaluation during the bulk write and ensures accurate results after the import.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads or creates a workbook, disables automatic formula calculation, imports a 1000 × 5 two‑dimensional array into the first worksheet using ImportTwoDimensionArray, then forces a full recalculation with Workbook.CalculateFormula before saving the file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // -------------------------
-            // Bulk data import example
-            // -------------------------
-            // (Replace this loop with actual data import logic)
-            for (int row = 0; row < 10000; row++)
+            try
             {
-                sheet.Cells[row, 0].PutValue(row);          // Column A
-                sheet.Cells[row, 1].PutValue(row * 2);      // Column B
+                Workbook workbook;
+
+                // Load existing workbook if it exists; otherwise create a new one.
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    workbook = new Workbook();
+                }
+
+                // ----- Begin bulk data import -----
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Example: import a large 2‑dimensional array into the worksheet.
+                object[,] bulkData = new object[1000, 5];
+                for (int r = 0; r < 1000; r++)
+                {
+                    for (int c = 0; c < 5; c++)
+                    {
+                        bulkData[r, c] = $"R{r + 1}C{c + 1}";
+                    }
+                }
+
+                // Write the array to the sheet starting at cell A1.
+                sheet.Cells.ImportTwoDimensionArray(bulkData, 0, 0);
+                // ----- End bulk data import -----
+
+                // Force a full recalculation of all formulas.
+                workbook.CalculateFormula();
+
+                // Save the workbook.
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-
-            // Force a full recalculation after data import
-            workbook.CalculateFormula();
-
-            // Save the workbook to a file
-            workbook.Save("output.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

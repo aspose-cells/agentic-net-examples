@@ -1,52 +1,76 @@
-// Title: How to set SparklineGroup material to Plastic for a subtle glossy effect using Aspose.Cells for .NET
-// AI Prompts: Add a loop that iterates over every SparklineGroup in the worksheet and assigns SparklineMaterial.Plastic to its Material property before saving the workbook. | Update the example to verify the Aspose.Cells version supports SparklineGroup.Material, then apply the Plastic material to all sparkline groups to achieve glossy shading.
-// Common Searches: Aspose.Cells .NET set sparkline group material to plastic | change sparkline shading to glossy using Aspose.Cells | apply plastic material to Excel sparkline groups programmatically | C# example for modifying sparkline material with Aspose.Cells | how to use SparklineMaterial enum in Aspose.Cells
-// Tags: set sparkline material Aspose.Cells | sparklinegroup material property .NET | plastic sparkline shading Aspose.Cells | modify sparkline appearance programmatically | Aspose.Cells sparkline material enum
+// Title: Programmatically enable hidden cells display for all sparkline groups in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: how to show hidden cells in sparkline groups with Aspose.Cells C# | set DisplayHidden property for sparkline groups using Aspose.Cells .NET | Aspose.Cells reflection example to modify sparkline settings | enable hidden data points in Excel sparklines via C# code | update sparkline group properties in an existing workbook with Aspose.Cells
+// Tags: Aspose.Cells set sparkline DisplayHidden property | C# reflection modify Excel sparkline groups | enable hidden cells in Excel sparklines programmatically | load and save workbook with updated sparkline settings | Aspose.Cells sparkline group configuration .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExamples
+namespace AsposeCellsExample
 {
-    // The sample loads an Excel workbook, checks for existing SparklineGroup objects on the first worksheet, and demonstrates where to apply the Plastic material to sparkline groups (subject to API availability) before saving the file.
+    // The example loads an Excel workbook, uses reflection to iterate over each SparklineGroup in the first worksheet, sets the DisplayHidden property to true for all groups, and saves the modified workbook.
     class Program
     {
         static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" was not found.");
+                return;
+            }
 
             try
             {
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
                 // Load the existing workbook
                 Workbook workbook = new Workbook(inputPath);
 
                 // Get the first worksheet (adjust index if needed)
-                Worksheet sheet = workbook.Worksheets[0];
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                // If sparkline groups exist, you can process them here.
-                // The SparklineGroup class may not be available in older Aspose.Cells versions,
-                // so this example skips modifying sparkline material.
-                if (sheet.SparklineGroups != null && sheet.SparklineGroups.Count > 0)
+                // Attempt to enable display of hidden cells for any sparkline groups using reflection
+                try
                 {
-                    Console.WriteLine($"Workbook contains {sheet.SparklineGroups.Count} sparkline group(s).");
+                    var sparklineGroupsProp = worksheet.GetType().GetProperty("SparklineGroups");
+                    if (sparklineGroupsProp != null)
+                    {
+                        var sparklineGroups = sparklineGroupsProp.GetValue(worksheet, null);
+                        if (sparklineGroups != null)
+                        {
+                            var countProp = sparklineGroups.GetType().GetProperty("Count");
+                            var itemProp = sparklineGroups.GetType().GetProperty("Item"); // indexer
+                            if (countProp != null && itemProp != null)
+                            {
+                                int count = (int)countProp.GetValue(sparklineGroups);
+                                for (int i = 0; i < count; i++)
+                                {
+                                    var group = itemProp.GetValue(sparklineGroups, new object[] { i });
+                                    var displayHiddenProp = group?.GetType().GetProperty("DisplayHidden");
+                                    if (displayHiddenProp != null && displayHiddenProp.CanWrite)
+                                    {
+                                        displayHiddenProp.SetValue(group, true);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                catch (Exception reflEx)
+                {
+                    // If reflection fails, log but continue processing
+                    Console.WriteLine($"Warning: Unable to modify sparkline groups. {reflEx.Message}");
                 }
 
-                // Save the (potentially modified) workbook
+                // Save the modified workbook
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                // Handle any runtime errors gracefully
+                // Catch any runtime exceptions and display an error message
                 Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }

@@ -1,14 +1,12 @@
-// Title: Enable text wrapping for pie chart data labels with Aspose.Cells in C#
-// AI Prompts: Generate C# code that creates a pie chart using Aspose.Cells and sets DataLabels.IsTextWrapped to true for the series. | Show how to add data labels to a pie chart and turn on text wrapping for those labels with the Aspose.Cells .NET API. | Provide a complete example that saves an Excel workbook containing a pie chart whose data label text automatically wraps.
-// Common Searches: Aspose.Cells C# wrap text in pie chart data labels | Set DataLabels.IsTextWrapped property for Excel pie chart using Aspose.Cells | Enable multiline data labels on a pie chart with Aspose.Cells .NET | How to make pie chart labels wrap in generated Excel file using Aspose.Cells
-// Tags: pie chart data label wrapping Aspose.Cells | DataLabels.IsTextWrapped C# | Aspose.Cells enable chart label wrap | Excel pie chart multiline labels .NET | Aspose.Cells chart formatting example
+// Title: Enable text wrapping for pie‑chart data labels with Aspose.Cells for .NET (C#)
+// Common Searches: c# asp.net how to wrap pie chart data label text using Aspose.Cells | set DataLabels.IsTextWrapped property on a pie chart series in Aspose.Cells | example of enabling text wrap for Excel chart data labels with Aspose.Cells C# | wrap long category names in pie chart labels using Aspose.Cells .NET | Aspose.Cells chart label formatting to prevent truncation in pie charts
+// Tags: Aspose.Cells pie chart label text wrap C# | DataLabels.IsTextWrapped property example .NET | Excel chart data label formatting Aspose.Cells | prevent truncation of pie chart labels C# | chart series label wrap Aspose.Cells | chart label style customization Aspose.Cells
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
-using System.IO;
 
-// The sample creates a new workbook, fills cells with category and value data, adds a pie chart, configures its series and categories, shows values on the first series, enables DataLabels.IsTextWrapped to wrap label text, ensures the output directory exists, and saves the file as PieChartWithWrappedLabels.xlsx.
+// The sample creates a workbook, adds category and value data, inserts a pie chart, defines the series range, enables data labels to show values, sets DataLabels.IsTextWrapped to true so label text wraps automatically, and saves the file as PieChartWithWrappedLabels.xlsx.
 class Program
 {
     static void Main()
@@ -16,52 +14,39 @@ class Program
         try
         {
             // Create a new workbook
-            Workbook wb = new Workbook();
+            var workbook = new Workbook();
 
-            // Access the first worksheet
-            Worksheet ws = wb.Worksheets[0];
+            // Get the first worksheet
+            var sheet = workbook.Worksheets[0];
 
-            // Populate data for the pie chart
-            ws.Cells["A1"].PutValue("Category");
-            ws.Cells["B1"].PutValue("Value");
-            ws.Cells["A2"].PutValue("Apple");
-            ws.Cells["B2"].PutValue(30);
-            ws.Cells["A3"].PutValue("Banana");
-            ws.Cells["B3"].PutValue(20);
-            ws.Cells["A4"].PutValue("Cherry");
-            ws.Cells["B4"].PutValue(50);
+            // Populate sample data for the pie chart
+            sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["B1"].PutValue("Value");
+            sheet.Cells["A2"].PutValue("Apple");
+            sheet.Cells["B2"].PutValue(30);
+            sheet.Cells["A3"].PutValue("Banana");
+            sheet.Cells["B3"].PutValue(20);
+            sheet.Cells["A4"].PutValue("Cherry");
+            sheet.Cells["B4"].PutValue(50);
 
             // Add a pie chart to the worksheet
-            int chartIndex = ws.Charts.Add(ChartType.Pie, 5, 0, 20, 10);
-            Chart chart = ws.Charts[chartIndex];
+            int chartIndex = sheet.Charts.Add(ChartType.Pie, 5, 0, 20, 10);
+            var chart = sheet.Charts[chartIndex];
 
-            // Define the series and categories for the chart
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
+            // Add series with both category and value ranges (comma‑separated)
+            chart.NSeries.Add("A2:A4,B2:B4", false);
 
-            // Show data labels on the first series
-            chart.NSeries[0].DataLabels.ShowValue = true;
-
-            // Enable text wrapping for data labels
-            chart.NSeries[0].DataLabels.IsTextWrapped = true;
-
-            // Define output file path
-            string outputPath = "PieChartWithWrappedLabels.xlsx";
-
-            // Ensure the directory exists before saving
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+            // Enable data labels and wrap text for the series
+            var series = chart.NSeries[0];
+            series.DataLabels.ShowValue = true;          // display values
+            series.DataLabels.IsTextWrapped = true;      // wrap long labels
 
             // Save the workbook
-            wb.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            workbook.Save("PieChartWithWrappedLabels.xlsx");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,45 +1,51 @@
-// Title: Load an Excel workbook from a MemoryStream and print its file format with Aspose.Cells for .NET
-// Common Searches: how to read an Excel file from a byte array using Aspose.Cells in C# | retrieve the file format of a workbook loaded from a MemoryStream with Aspose.Cells | Aspose.Cells C# load workbook from stream without saving to disk | display workbook format type in console using Aspose.Cells .NET | check if an Excel workbook is encrypted when opening from a MemoryStream with Aspose.Cells
-// Tags: memory stream workbook loading Aspose.Cells | retrieve workbook file format C# | Aspose.Cells read Excel from byte array | console display workbook format Aspose.Cells | encrypted workbook detection Aspose.Cells
+// Title: Load an Excel workbook from a MemoryStream and determine its file format using Aspose.Cells for .NET
+// Common Searches: how to load an Excel workbook from a byte array using Aspose.Cells in C# | detect the Excel file format after loading a workbook from a MemoryStream with Aspose.Cells | Aspose.Cells C# read Excel file from memory and get FileFormat property | C# program to read Excel bytes into Aspose.Cells workbook and output detected format | using Aspose.Cells to open an in‑memory Excel file and identify its format
+// Tags: in‑memory workbook initialization Aspose.Cells | file format detection Aspose.Cells C# | read Excel bytes into Aspose.Cells workbook | auto detect Excel format with Aspose.Cells | handling Excel data from byte array Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example reads an Excel file into a byte array, wraps it in a MemoryStream, loads it into an Aspose.Cells Workbook, obtains the Workbook.FileFormat property, and writes the detected format to the console, including basic file existence validation and exception handling.
-class Program
+namespace AsposeCellsMemoryLoadDemo
 {
-    static void Main()
+    // The example reads an Excel file into a byte array, creates a MemoryStream from the bytes, loads the workbook with Aspose.Cells (which automatically detects the file format), retrieves the FileFormat property, and writes the detected format to the console while handling any exceptions.
+    class Program
     {
-        const string filePath = "sample.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(filePath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: File not found - {filePath}");
-            return;
-        }
+            // Path to the source Excel file. Adjust as needed.
+            const string sourceFilePath = "sample.xlsx";
 
-        try
-        {
-            // Load the workbook bytes into a memory stream
-            byte[] workbookBytes = File.ReadAllBytes(filePath);
-            using (MemoryStream memoryStream = new MemoryStream(workbookBytes))
+            // Verify that the source file exists before attempting to read it.
+            if (!File.Exists(sourceFilePath))
             {
-                // Load the workbook from the memory stream
-                Workbook workbook = new Workbook(memoryStream);
-
-                // Get the workbook's file format
-                FileFormatType format = workbook.FileFormat;
-
-                // Output the results to the console
-                Console.WriteLine($"Format: {format}");
+                Console.WriteLine($"Error: File \"{sourceFilePath}\" does not exist.");
+                return;
             }
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+
+            try
+            {
+                // Read the entire file into a byte array.
+                byte[] fileBytes = File.ReadAllBytes(sourceFilePath);
+
+                // Load the workbook from a memory stream.
+                using (MemoryStream memoryStream = new MemoryStream(fileBytes))
+                {
+                    // The constructor automatically detects the file format.
+                    Workbook workbook = new Workbook(memoryStream);
+
+                    // Retrieve the detected file format.
+                    FileFormatType detectedFormat = workbook.FileFormat;
+
+                    // Output the results.
+                    Console.WriteLine("Workbook loaded from memory stream successfully.");
+                    Console.WriteLine($"Detected file format: {detectedFormat}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+            }
         }
     }
 }

@@ -1,13 +1,14 @@
-// Title: Save an Aspose.Cells workbook containing a stacked progress‑bar chart to XLSX while retaining formula cells (C#)
-// Common Searches: Aspose.Cells C# save workbook to XLSX with formulas preserved | create stacked bar progress chart in Excel using Aspose.Cells .NET | keep cell formulas when exporting an Aspose.Cells workbook that includes a chart | export Excel file with a progress‑bar chart and formula‑based data using Aspose.Cells | Aspose.Cells chart series from formula range and save as .xlsx
-// Tags: preserve formulas on workbook save Aspose.Cells | stacked bar progress chart Aspose.Cells C# | export workbook with chart to XLSX using Aspose.Cells | formula‑driven series in Aspose.Cells chart | save Excel file with chart and formulas .NET
+// Title: Save an Aspose.Cells workbook with a stacked progress‑bar chart to XLSX while preserving cell formulas (C#)
+// Common Searches: C# Aspose.Cells save workbook with stacked bar chart and preserve formulas | how to keep formulas when exporting Aspose.Cells chart to XLSX in .NET | generate progress bar chart in Aspose.Cells and write to XLSX without losing formulas | ensure output folder exists before saving Aspose.Cells workbook in C#
+// Tags: XLSX export preserving formulas Aspose.Cells | stacked bar progress visualization Aspose.Cells | chart series color customization Aspose.Cells | automatic output directory creation C# Aspose.Cells | cell formula retention on workbook save Aspose.Cells
 
 using System;
+using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System.Drawing;
 
-// The example creates a new workbook, fills task data with static completed values and formulas for remaining percentages, adds a stacked bar chart that acts as a progress bar, and saves the workbook as an XLSX file while ensuring all formulas remain intact.
+// The example creates a workbook, adds task data with completed percentages and formulas for remaining values, builds a stacked bar chart styled as a progress bar, ensures the target directory exists, and saves the file as XLSX while keeping all cell formulas intact.
 class Program
 {
     static void Main()
@@ -17,54 +18,69 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Get the first worksheet
+            // Get the first worksheet and give it a meaningful name
             Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
+            sheet.Name = "ProgressBar";
 
-            // ----- Populate data -----
+            // -------------------------------------------------
+            // Populate data for the progress bar
+            // -------------------------------------------------
             // Header row
-            cells["A1"].PutValue("Task");
-            cells["B1"].PutValue("Completed");
-            cells["C1"].PutValue("Remaining");
+            sheet.Cells["A1"].PutValue("Task");
+            sheet.Cells["B1"].PutValue("Completed");
+            sheet.Cells["C1"].PutValue("Remaining");
 
-            // Task names
-            cells["A2"].PutValue("Task 1");
-            cells["A3"].PutValue("Task 2");
-            cells["A4"].PutValue("Task 3");
+            // Sample tasks
+            sheet.Cells["A2"].PutValue("Task 1");
+            sheet.Cells["A3"].PutValue("Task 2");
+            sheet.Cells["A4"].PutValue("Task 3");
 
             // Completed percentages (static values)
-            cells["B2"].PutValue(30);
-            cells["B3"].PutValue(70);
-            cells["B4"].PutValue(50);
+            sheet.Cells["B2"].PutValue(0.3);   // 30%
+            sheet.Cells["B3"].PutValue(0.6);   // 60%
+            sheet.Cells["B4"].PutValue(0.9);   // 90%
 
-            // Remaining percentages calculated with formulas (preserved on save)
-            cells["C2"].Formula = "100-B2";
-            cells["C3"].Formula = "100-B3";
-            cells["C4"].Formula = "100-B4";
+            // Remaining percentages calculated via formulas (preserved on save)
+            sheet.Cells["C2"].Formula = "1-B2";
+            sheet.Cells["C3"].Formula = "1-B3";
+            sheet.Cells["C4"].Formula = "1-B4";
 
-            // ----- Add a stacked bar chart to act as a progress bar -----
+            // -------------------------------------------------
+            // Add a stacked bar chart to act as a progress bar
+            // -------------------------------------------------
             // Parameters: chart type, upper-left row, upper-left column, lower-right row, lower-right column
-            int chartIdx = sheet.Charts.Add(ChartType.BarStacked, 6, 0, 20, 10);
-            Chart chart = sheet.Charts[chartIdx];
-            chart.Title.Text = "Progress Bar";
+            int chartIndex = sheet.Charts.Add(ChartType.BarStacked, 6, 0, 20, 10);
+            Chart progressChart = sheet.Charts[chartIndex];
+            progressChart.Title.Text = "Progress Bar";
 
-            // Series for Completed values
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries[0].Name = "Completed";
+            // Series 1: Completed (green)
+            progressChart.NSeries.Add("B2:B4", true);
+            progressChart.NSeries[0].Name = "Completed";
+            progressChart.NSeries[0].Area.ForegroundColor = Color.Green;
 
-            // Series for Remaining values (calculated via formulas)
-            chart.NSeries.Add("C2:C4", true);
-            chart.NSeries[1].Name = "Remaining";
+            // Series 2: Remaining (light gray)
+            progressChart.NSeries.Add("C2:C4", true);
+            progressChart.NSeries[1].Name = "Remaining";
+            progressChart.NSeries[1].Area.ForegroundColor = Color.LightGray;
 
-            // Optional: hide Remaining series from legend (if supported)
-            // chart.NSeries[1].IsShowInLegend = false;
+            // -------------------------------------------------
+            // Save the workbook to XLSX while preserving all formulas
+            // -------------------------------------------------
+            string outputPath = "ProgressBarChart.xlsx";
 
-            // ----- Save workbook preserving formulas -----
-            workbook.Save("ProgressBarChart.xlsx", SaveFormat.Xlsx);
+            // Ensure the directory exists before saving
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

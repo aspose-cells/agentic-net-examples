@@ -1,16 +1,15 @@
-// Title: Change a Pie Chart to a Doughnut Chart in an Existing Excel Workbook with Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code using Aspose.Cells that opens an existing .xlsx file, locates the first chart, sets its Type to ChartType.Doughnut, and saves the workbook. | Show how to programmatically replace a pie chart with a doughnut chart in a .NET application by modifying the Chart.Type property of an Aspose.Cells chart object.
-// Common Searches: aspnet aspose.cells change chart type from pie to doughnut in existing workbook | c# programmatically convert Excel pie chart to doughnut using Aspose.Cells | how to update chart type of a chart already in an .xlsx file with Aspose.Cells .NET | Aspose.Cells modify first worksheet chart to doughnut chart C# example | replace pie chart with doughnut chart in Excel file using Aspose.Cells library
-// Tags: Aspose.Cells chart type conversion | C# modify Excel chart to doughnut | Aspose.Cells load workbook edit chart | Chart.Type property doughnut Aspose.Cells | update existing Excel chart .NET
+// Title: Change an existing Excel pie chart to a doughnut chart using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells change chart type from pie to doughnut | How to convert a pie chart to a doughnut chart in an existing workbook with Aspose.Cells | Set Chart.Type to Doughnut using Aspose.Cells .NET example | Programmatically update Excel chart to doughnut with Aspose.Cells API | Modify chart type in Aspose.Cells C# code
+// Tags: Aspose.Cells chart type conversion | C# modify Excel chart to doughnut | Aspose.Cells Chart.Type property usage | Excel workbook chart update Aspose.Cells | Doughnut chart generation with Aspose.Cells .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsExample
+namespace AsposeCellsExamples
 {
-    // The example loads an existing Excel workbook, checks for a chart on the first worksheet, changes the first chart's type from Pie to Doughnut via the Chart.Type property, and saves the modified file to a new location.
+    // The example loads an existing Excel file, accesses the first worksheet's chart, changes its Type property to ChartType.Doughnut, and saves the workbook, demonstrating how to convert a pie chart to a doughnut chart with Aspose.Cells for .NET.
     class Program
     {
         static void Main(string[] args)
@@ -20,39 +19,39 @@ namespace AsposeCellsExample
 
             try
             {
-                // Verify input file exists
+                // Verify that the input file exists
                 if (!File.Exists(inputPath))
                 {
                     Console.WriteLine($"Input file not found: {inputPath}");
                     return;
                 }
 
-                // Load the existing workbook
+                // Load the workbook containing the chart
                 Workbook workbook = new Workbook(inputPath);
 
                 // Access the first worksheet (adjust index if needed)
                 Worksheet worksheet = workbook.Worksheets[0];
 
-                // Ensure there is at least one chart on the sheet
+                // Ensure the worksheet contains at least one chart
                 if (worksheet.Charts.Count == 0)
                 {
                     Console.WriteLine("No charts found in the worksheet.");
                     return;
                 }
 
-                // Retrieve the first chart (assumed to be a pie chart)
+                // Get the first chart on the worksheet
                 Chart chart = worksheet.Charts[0];
 
                 // Change the chart type from Pie to Doughnut
                 chart.Type = ChartType.Doughnut;
 
-                // Save the modified workbook
+                // Save the workbook with the updated chart
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                Console.WriteLine($"Workbook saved successfully to {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
     }

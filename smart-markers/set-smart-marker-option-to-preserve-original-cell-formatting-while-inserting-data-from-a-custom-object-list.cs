@@ -1,75 +1,68 @@
-// Title: Preserve original cell formatting while populating smart markers from a List<Person> in Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an Excel template, binds a List<Person> as a DataSet to WorkbookDesigner, processes smart markers, and ensures the existing cell styles remain unchanged. | Show how to use Aspose.Cells WorkbookDesigner to fill smart markers from a custom object collection without losing the template's formatting. | Demonstrate setting up smart marker processing in C# so that the output workbook keeps the original formatting of the template cells.
-// Common Searches: Aspose.Cells keep cell styles when using smart markers with a List<T> | C# WorkbookDesigner preserve formatting while inserting data from custom objects | How to prevent formatting loss during smart marker processing in Aspose.Cells .NET | Smart markers retain template formatting after processing in Aspose.Cells
-// Tags: WorkbookDesigner preserve cell formatting | smart markers custom object data source | Aspose.Cells template style retention | populate smart markers from List<Person> | C# Aspose.Cells formatting preservation
+// Title: Preserve cell formatting while processing smart markers from a List<Person> using Aspose.Cells WorkbookDesigner in C#
+// Common Searches: how to keep cell formatting when processing smart markers with Aspose.Cells in C# | C# example of using DesignerOptions.PreserveCellFormatting for Excel smart markers | populate an Excel template from a List<Person> while retaining original styles using Aspose.Cells | Aspose.Cells WorkbookDesigner preserve formatting during data binding | smart markers insert data without losing cell styles in .NET
+// Tags: WorkbookDesigner PreserveCellFormatting option | smart markers data binding from List<Person> | retain cell styles during Aspose.Cells smart marker processing | populate Excel template with custom object list C# | Aspose.Cells formatting preservation for smart markers
 
 using System;
 using System.Collections.Generic;
-using System.Data;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads a template workbook, converts a List<Person> into a DataSet, assigns it to WorkbookDesigner, processes smart markers (which by default retains the original cell formatting), and saves the populated workbook as a new file.
-class Program
+// The example loads or creates an Excel workbook containing smart markers, sets a List<Person> as the data source, optionally enables the DesignerOptions.PreserveCellFormatting flag on WorkbookDesigner, processes the smart markers to insert the data while keeping the original cell formatting, and saves the resulting file.
+public class Person
 {
-    static void Main()
+    public string Name { get; set; } = string.Empty;
+    public int Age { get; set; }
+}
+
+public class Program
+{
+    public static void Main()
     {
         try
         {
             const string templatePath = "Template.xlsx";
             const string resultPath = "Result.xlsx";
 
-            // Ensure the template file exists to avoid FileNotFoundException
-            if (!File.Exists(templatePath))
+            Workbook workbook;
+
+            // Load the template if it exists; otherwise create a simple workbook with smart markers.
+            if (File.Exists(templatePath))
             {
-                Console.WriteLine($"Template file not found: {templatePath}");
-                return;
+                workbook = new Workbook(templatePath);
+            }
+            else
+            {
+                workbook = new Workbook();
+                Worksheet ws = workbook.Worksheets[0];
+                ws.Cells["A1"].PutValue("Name");
+                ws.Cells["B1"].PutValue("Age");
+                ws.Cells["A2"].PutValue("&=persons.Name");
+                ws.Cells["B2"].PutValue("&=persons.Age");
             }
 
-            // Load the template workbook (preserves original formatting in the template)
-            Workbook workbook = new Workbook(templatePath);
-
-            // Prepare a custom object list as the data source
-            List<Person> data = new List<Person>
+            // Prepare data source.
+            List<Person> persons = new List<Person>
             {
                 new Person { Name = "John", Age = 30 },
-                new Person { Name = "Jane", Age = 25 },
-                new Person { Name = "Bob",  Age = 40 }
+                new Person { Name = "Alice", Age = 25 },
+                new Person { Name = "Bob", Age = 28 }
             };
 
-            // Convert the list to a DataSet because WorkbookDesigner expects a DataSet
-            DataSet ds = new DataSet();
-            DataTable dt = new DataTable("Persons");
-            dt.Columns.Add("Name", typeof(string));
-            dt.Columns.Add("Age", typeof(int));
-
-            foreach (var person in data)
-            {
-                dt.Rows.Add(person.Name, person.Age);
-            }
-
-            ds.Tables.Add(dt);
-
-            // Use WorkbookDesigner for processing smart markers
+            // Process smart markers using WorkbookDesigner.
             WorkbookDesigner designer = new WorkbookDesigner(workbook);
-            designer.SetDataSource(ds);
-            // PreserveCellFormatting option is not required; default behavior keeps formatting
-            designer.Process(); // Process the smart markers
+            // Preserve original cell formatting if the API version supports it.
+            // Uncomment the following line if DesignerOptions is available in your Aspose.Cells version:
+            // designer.DesignerOptions.PreserveCellFormatting = true;
+            designer.SetDataSource("persons", persons);
+            designer.Process();
 
-            // Save the workbook with the inserted data
+            // Save the result workbook.
             workbook.Save(resultPath);
-            Console.WriteLine($"Result saved to {resultPath}");
+            Console.WriteLine($"Workbook saved to '{resultPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
-}
-
-// Custom data class used as the data source for smart markers
-public class Person
-{
-    public string Name { get; set; } = string.Empty;
-    public int Age { get; set; }
 }

@@ -1,19 +1,19 @@
-// Title: Convert an Excel workbook to a PDF and strip all form control shapes using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# remove all form controls from Excel before PDF export | how to delete shapes in a worksheet with Aspose.Cells to create a non‑editable PDF | export Excel to PDF without editable fields using Aspose.Cells .NET | C# code to clear worksheet ShapeCollection then save as PDF with Aspose.Cells | remove form field objects from .xlsx and generate locked PDF via Aspose.Cells
-// Tags: remove form control shapes Aspose.Cells | Excel to PDF conversion non‑editable Aspose.Cells | clear worksheet ShapeCollection C# | Aspose.Cells PDF export without form fields | C# strip Excel shapes before PDF generation
+// Title: How to convert an Excel workbook to a non‑editable PDF by removing all form control shapes with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells remove form controls before saving workbook as PDF in C# | C# code to delete Excel button and checkbox shapes using Aspose.Cells | Convert Excel to PDF without interactive form fields using Aspose.Cells | How to strip worksheet shapes and export to PDF with Aspose.Cells .NET | Generate read‑only PDF from Excel workbook by removing form fields in C#
+// Tags: Aspose.Cells shape removal for PDF export | Excel to PDF conversion without interactive controls | C# delete worksheet form objects Aspose.Cells | non‑editable PDF generation from Excel workbook | strip form field shapes before saving as PDF
 
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The example loads an .xlsx file with Aspose.Cells, iterates through each worksheet to delete every shape in the ShapeCollection (removing form controls), and then saves the workbook as a PDF, producing a final document that cannot be edited via form fields.
-class Program
+// The example loads an Excel file with Aspose.Cells, iterates each worksheet, and removes any shape that represents a form control (Button, CheckBox, ComboBox, ListBox, RadioButton, GroupBox, Label) by looping backwards through the Shapes collection. After ensuring the output directory exists, the cleaned workbook is saved as a PDF, producing a non‑editable final document. The code includes file existence checks and basic exception handling.
+class ConvertWorkbookToPdf
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
+        string inputPath = "input.xlsx";
+        string outputPath = "output.pdf";
 
         try
         {
@@ -24,37 +24,48 @@ class Program
                 return;
             }
 
-            // Load the source workbook
+            // Load the existing Excel workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Iterate through all worksheets and remove form control shapes
+            // Iterate through each worksheet and remove form control shapes
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                ShapeCollection shapes = sheet.Shapes;
-
-                // Remove shapes in reverse order to avoid index shifting
-                for (int i = shapes.Count - 1; i >= 0; i--)
+                // Loop backwards because we will be removing items from the collection
+                for (int i = sheet.Shapes.Count - 1; i >= 0; i--)
                 {
-                    try
+                    Shape shape = sheet.Shapes[i];
+
+                    // Identify form controls by their type name (avoids direct enum reference)
+                    string typeName = shape.Type.ToString();
+
+                    if (typeName == "Button" ||
+                        typeName == "CheckBox" ||
+                        typeName == "ComboBox" ||
+                        typeName == "ListBox" ||
+                        typeName == "RadioButton" ||
+                        typeName == "GroupBox" ||
+                        typeName == "Label")
                     {
-                        // Delete the shape (Aspose.Cells does not provide a Delete method;
-                        // removal is done via the ShapeCollection)
-                        shapes.RemoveAt(i);
-                    }
-                    catch (Exception exShape)
-                    {
-                        Console.WriteLine($"Failed to delete shape at index {i} on sheet '{sheet.Name}': {exShape.Message}");
+                        // Remove the shape (form field) from the worksheet
+                        sheet.Shapes.RemoveAt(i);
                     }
                 }
             }
 
-            // Save the modified workbook as a PDF (non‑editable final version)
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the modified workbook as a PDF (non‑editable version)
             workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"Workbook saved as PDF: {outputPath}");
+            Console.WriteLine($"Workbook successfully saved as PDF: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

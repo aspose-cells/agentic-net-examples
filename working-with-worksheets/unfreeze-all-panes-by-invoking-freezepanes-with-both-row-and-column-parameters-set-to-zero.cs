@@ -1,65 +1,43 @@
-// Title: How to unfreeze all panes in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to remove freeze panes from an Excel file with Aspose.Cells | Aspose.Cells unfreeze all worksheet panes programmatically | Call UnfreezePanes method in Aspose.Cells when it may be missing | Use reflection to disable FreezePanes property in older Aspose.Cells versions | Save an Excel workbook after clearing frozen panes with Aspose.Cells .NET
-// Tags: Aspose.Cells UnfreezePanes API C# | Excel worksheet unfreeze panes .NET | fallback reflection FreezePanes property Aspose | programmatic removal of freeze panes Aspose.Cells | reset FreezePanes flag Aspose.Cells
+// Title: How to unfreeze all panes in an Excel worksheet with Aspose.Cells for .NET (C#) using FreezePanes(0,0,0,0)
+// Common Searches: Aspose.Cells C# unfreeze worksheet panes programmatically | remove frozen rows and columns in Excel using FreezePanes zero parameters | C# code to clear pane freeze in Aspose.Cells workbook | how to reset frozen panes in Aspose.Cells .NET example | unfreeze all panes in an Excel file with Aspose.Cells API
+// Tags: Aspose.Cells FreezePanes unfreeze panes | C# unfreeze Excel worksheet panes | Aspose.Cells remove frozen rows columns | Excel workbook pane reset Aspose .NET | FreezePanes zero parameters example
 
 using System;
 using System.IO;
-using System.Reflection;
 using Aspose.Cells;
 
-// The example loads an existing Excel workbook, accesses the first worksheet, and attempts to unfreeze all panes. It first invokes the UnfreezePanes method via reflection; if that method is unavailable, it falls back to setting the FreezePanes property to false using reflection, then saves the modified workbook.
+// This example creates a new Workbook (or loads an existing one), accesses the first Worksheet, and calls FreezePanes(0,0,0,0) to remove any frozen rows or columns. It ensures the output directory exists, saves the file as 'Unfrozen.xlsx', and includes basic exception handling.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Create a new workbook (or load an existing one)
+            Workbook workbook = new Workbook();
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                return;
-            }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Attempt to unfreeze panes using the appropriate API for the current Aspose.Cells version
-            try
+            // Unfreeze all panes. Use the 4‑parameter overload with zeros.
+            sheet.FreezePanes(0, 0, 0, 0);
+
+            // Define output file path
+            string outputPath = "Unfrozen.xlsx";
+
+            // Ensure the output directory exists (handle possible null)
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath)) ?? Directory.GetCurrentDirectory();
+            if (!Directory.Exists(outputDir))
             {
-                // Prefer the UnfreezePanes method if it exists (newer versions)
-                MethodInfo unfreezeMethod = sheet.GetType().GetMethod("UnfreezePanes", BindingFlags.Instance | BindingFlags.Public);
-                if (unfreezeMethod != null)
-                {
-                    unfreezeMethod.Invoke(sheet, null);
-                }
-                else
-                {
-                    // Fallback: try to set a boolean FreezePanes property via reflection (older versions)
-                    PropertyInfo freezeProp = sheet.GetType().GetProperty("FreezePanes", BindingFlags.Instance | BindingFlags.Public);
-                    if (freezeProp != null && freezeProp.CanWrite)
-                    {
-                        freezeProp.SetValue(sheet, false);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                // Log but continue – unfreeze failure should not stop saving
-                Console.WriteLine($"Warning: Unable to unfreeze panes. {ex.Message}");
+                Directory.CreateDirectory(outputDir);
             }
 
-            // Save the modified workbook
+            // Save the workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

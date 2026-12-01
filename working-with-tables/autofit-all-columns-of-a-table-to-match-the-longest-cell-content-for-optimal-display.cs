@@ -1,32 +1,63 @@
-// Title: Auto‑fit every column in an Excel worksheet to the longest cell value with Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that opens an existing .xlsx file using Aspose.Cells, determines the last used column, calls Worksheet.AutoFitColumn for each column, and saves the updated workbook. | Create a reusable C# method that receives a Worksheet object and automatically adjusts the width of all its columns based on the maximum content length with Aspose.Cells.
-// Common Searches: C# Aspose.Cells auto fit column width for entire worksheet | How to adjust Excel column widths to content using Aspose.Cells .NET | Iterate through columns and auto‑size them with Aspose.Cells in C# | Determine last used column and auto‑fit columns in Aspose.Cells workbook | Save workbook after auto‑fitting columns with Aspose.Cells
-// Tags: Worksheet.AutoFitColumn C# | auto‑fit columns Aspose.Cells | last used column detection Aspose.Cells | adjust Excel column width .NET | save workbook after column auto‑fit Aspose.Cells
+// Title: C# example: Auto‑fit columns of an Excel ListObject table using Aspose.Cells
+// Common Searches: Aspose.Cells C# auto fit columns for a ListObject table | How to adjust column width to the longest cell value in an Excel table with Aspose.Cells | C# code to auto size columns of a specific table range in a workbook using Aspose.Cells | AutoFitColumn for each column in an Excel table using Aspose.Cells .NET | Resize Excel table columns to content length programmatically with Aspose.Cells
+// Tags: Aspose.Cells AutoFitColumn ListObject | C# auto size Excel table columns | adjust column width based on content Aspose.Cells | Excel table column auto‑fit .NET | worksheet column auto‑fit for table range
 
 using Aspose.Cells;
+using Aspose.Cells.Tables;
 using System;
+using System.IO;
 
-// The example loads 'input.xlsx', finds the last used column, auto‑fits each column to its longest cell using Worksheet.AutoFitColumn, and saves the result as 'output.xlsx' with Aspose.Cells for .NET.
+// The sample loads an existing workbook, checks for a ListObject (Excel table) on the first worksheet, determines the table's full cell range, iterates through each column in that range calling AutoFitColumn to size columns according to the longest cell content, and saves the updated workbook.
 class Program
 {
     static void Main()
     {
-        // Load the existing workbook
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Get the first worksheet (or specify the desired one)
-        Worksheet sheet = workbook.Worksheets[0];
-
-        // Determine the last used column in the worksheet
-        int lastUsedColumn = sheet.Cells.MaxColumn;
-
-        // Auto‑fit each column from the first to the last used column
-        for (int col = 0; col <= lastUsedColumn; col++)
+        try
         {
-            sheet.AutoFitColumn(col);
-        }
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-        // Save the modified workbook
-        workbook.Save("output.xlsx");
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
+
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Process the first table (ListObject) if present
+            if (sheet.ListObjects.Count > 0)
+            {
+                // Get the first table
+                ListObject table = sheet.ListObjects[0];
+
+                // Determine the full range of the table (including header and data)
+                CellArea tableArea = new CellArea
+                {
+                    StartRow = table.StartRow,
+                    StartColumn = table.StartColumn,
+                    EndRow = table.EndRow,
+                    EndColumn = table.EndColumn
+                };
+
+                // Auto‑fit each column within the table range
+                for (int col = tableArea.StartColumn; col <= tableArea.EndColumn; col++)
+                {
+                    sheet.AutoFitColumn(col);
+                }
+            }
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            // Log any unexpected errors
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

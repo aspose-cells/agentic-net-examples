@@ -1,34 +1,78 @@
-// Title: Add try‑catch to handle missing data fields when processing smart markers with Aspose.Cells in C#
-// AI Prompts: Write C# code that wraps WorkbookDesigner.Process in a try‑catch block and logs the exception message when a smart marker references a column that does not exist in the data source. | Show how to continue saving the workbook after catching a missing‑field exception during smart marker processing in Aspose.Cells.
-// Common Searches: Aspose.Cells how to catch exception for undefined smart marker field in C# | smart marker processing error handling missing column Aspose.Cells .NET | C# try catch around WorkbookDesigner.Process for missing data source fields | handle smart marker missing field exception without stopping workbook generation Aspose.Cells | log error when smart marker references non‑existent column in Aspose.Cells
-// Tags: smart marker missing field handling Aspose.Cells | WorkbookDesigner exception handling C# | try‑catch around smart marker processing | Aspose.Cells error logging for data source issues | process smart markers with absent column handling
+// Title: Implement error handling for missing data fields during Aspose.Cells smart marker processing in C#
+// Common Searches: C# Aspose.Cells how to catch CellsException when a smart marker column is missing | handle missing data source fields in Aspose.Cells smart markers with try‑catch | Aspose.Cells smart marker processing error handling for absent columns in C# | validate smart marker data source before calling designer.Process in Aspose.Cells
+// Tags: smart marker missing column handling Aspose.Cells | CellsException processing smart markers C# | error handling workbook designer process Aspose.Cells | data source column mismatch validation Aspose.Cells | C# try-catch for smart marker processing errors
 
-// Create a new workbook
-Aspose.Cells.Workbook workbook = new Aspose.Cells.Workbook();
+using System;
+using System.Data;
+using System.IO;
+using Aspose.Cells;
 
-// Add a smart marker that references a field named "Name"
-workbook.Worksheets[0].Cells["A1"].PutValue("Hello &lt;#Name#&gt;");
-
-// Prepare a data source that does NOT contain the "Name" field
-System.Data.DataTable dataTable = new System.Data.DataTable();
-dataTable.Columns.Add("Age", typeof(int));
-dataTable.Rows.Add(30);
-
-// Set up the WorkbookDesigner with the workbook and data source
-Aspose.Cells.WorkbookDesigner designer = new Aspose.Cells.WorkbookDesigner();
-designer.Workbook = workbook;
-designer.SetDataSource(dataTable);
-
-// Process the smart markers with error handling for missing fields
-try
+// The example demonstrates loading a workbook template, assigning a DataTable that lacks a column required by a smart marker, and wrapping the designer.Process call in try‑catch blocks to capture CellsException for missing fields as well as generic exceptions, followed by safe workbook saving with additional error handling.
+class SmartMarkerExample
 {
-    designer.Process(); // This will throw if a referenced field is missing
-}
-catch (Exception ex)
-{
-    // Handle the exception when a smart marker references a missing field
-    System.Console.WriteLine("Error processing smart markers: " + ex.Message);
-}
+    static void Main()
+    {
+        const string templatePath = "SmartMarkerTemplate.xlsx";
+        const string outputPath = "SmartMarkerOutput.xlsx";
 
-// Save the workbook (even if processing failed, the file will be created)
-workbook.Save("Output.xlsx");
+        // Verify that the template file exists to avoid FileNotFoundException
+        if (!File.Exists(templatePath))
+        {
+            Console.WriteLine($"Template file not found: {templatePath}");
+            return;
+        }
+
+        WorkbookDesigner designer;
+
+        try
+        {
+            // Load the workbook that contains smart markers
+            designer = new WorkbookDesigner();
+            designer.Workbook = new Workbook(templatePath);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to load workbook: {ex.Message}");
+            return;
+        }
+
+        // Prepare a data source with a missing field (e.g., "Salary" is not added)
+        DataTable table = new DataTable("Employees");
+        table.Columns.Add("Name", typeof(string));
+        table.Columns.Add("Age", typeof(int));
+        // Note: The smart marker in the template expects a column named "Salary" which is not added here
+
+        // Add sample rows
+        table.Rows.Add("John Doe", 30);
+        table.Rows.Add("Jane Smith", 28);
+
+        // Set the data source for the smart markers
+        designer.SetDataSource(table);
+
+        // Process smart markers with error handling for missing fields
+        try
+        {
+            designer.Process(); // Throws if a smart marker references a missing field
+        }
+        catch (CellsException ex)
+        {
+            Console.WriteLine("Error processing smart markers: " + ex.Message);
+            // Optionally log the error or provide fallback behavior here
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An unexpected error occurred during processing: " + ex.Message);
+        }
+
+        // Save the resulting workbook (if processing succeeded)
+        try
+        {
+            designer.Workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to save workbook: {ex.Message}");
+        }
+    }
+}

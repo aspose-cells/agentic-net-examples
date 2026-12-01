@@ -1,40 +1,39 @@
 // Title: Set worksheet FitToPagesWide dynamically from column count with a configurable factor using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set FitToPagesWide based on number of used columns | calculate pages wide for Excel print layout using a factor in Aspose.Cells | dynamic print scaling in .NET workbook by dividing column count by custom factor | how to automatically adjust FitToPagesWide in Aspose.Cells according to column count | C# Aspose.Cells fit worksheet to pages wide using column count and factor
-// Tags: fit-to-pages-wide calculation Aspose.Cells | worksheet print scaling by column count | configurable factor for Excel page layout | dynamic page fit for .xlsx using C# | Aspose.Cells workbook print setup automation
+// Common Searches: how to calculate FitToPagesWide from MaxDataColumn in Aspose.Cells C# | set page width based on number of columns and custom factor Aspose.Cells | adjust Excel worksheet pagination dynamically using Aspose.Cells .NET | use configurable factor to determine pages wide in Aspose.Cells page setup | auto fit to pages wide by column count Aspose.Cells C# example
+// Tags: FitToPagesWide calculation using MaxDataColumn | configurable page width factor in Aspose.Cells | dynamic pagination for Excel worksheets .NET | Aspose.Cells page setup based on column count | C# Excel export page width adjustment
 
 using Aspose.Cells;
 using System;
 
-// The example loads an existing workbook, determines the count of used columns in the first worksheet, computes the required pages wide by dividing that count by a configurable factor and rounding up, sets the worksheet's FitToPagesWide to this value while keeping FitToPagesTall at zero for automatic height adjustment, and saves the updated workbook.
+// The example loads an Excel workbook, counts the data columns with MaxDataColumn, computes the required pages wide by dividing the column count by a configurable factor (rounded up, minimum 1), assigns this value to PageSetup.FitToPagesWide, sets FitToPagesTall to 0 for automatic height, and saves the updated workbook.
 class Program
 {
     static void Main()
     {
-        // Configurable factor that determines how many columns fit on one page
-        int factor = 5; // Adjust this value as needed
+        // Configurable factor for page width calculation
+        int factor = 5; // Change this value as needed
 
-        // Load an existing workbook (replace with actual path)
-        Workbook workbook = new Workbook("input.xlsx");
+        // Load the workbook (replace with your actual file path)
+        var workbook = new Workbook("input.xlsx");
 
-        // Work with the first worksheet (modify as required)
-        Worksheet sheet = workbook.Worksheets[0];
+        // Access the worksheet you want to modify (e.g., the first sheet)
+        var sheet = workbook.Worksheets[0];
 
-        // Get the index of the last column that contains data (0‑based)
-        int lastColumnIndex = sheet.Cells.MaxDataColumn;
+        // Determine the number of columns that contain data
+        // MaxDataColumn is zero‑based, so add 1 to get the count
+        int columnCount = sheet.Cells.MaxDataColumn + 1;
 
-        // Calculate total number of used columns (1‑based count)
-        int columnCount = lastColumnIndex + 1;
-
-        // Determine how many pages wide the sheet should be.
-        // Divide column count by the factor and round up to the next whole page.
+        // Calculate the number of pages wide based on the factor
         int pagesWide = (int)Math.Ceiling((double)columnCount / factor);
         if (pagesWide < 1) pagesWide = 1; // Ensure at least one page
 
-        // Apply the FitToPagesWide setting; set FitToPagesTall to 0 to let height adjust automatically
-        sheet.PageSetup.FitToPagesWide = pagesWide;
-        sheet.PageSetup.FitToPagesTall = 0;
+        // Apply the FitToPagesWide setting
+        var pageSetup = sheet.PageSetup;
+        pageSetup.FitToPagesWide = pagesWide;
+        // Allow the height to adjust automatically
+        pageSetup.FitToPagesTall = 0;
 
-        // Save the modified workbook (replace with desired output path)
+        // Save the modified workbook (replace with your desired output path)
         workbook.Save("output.xlsx");
     }
 }

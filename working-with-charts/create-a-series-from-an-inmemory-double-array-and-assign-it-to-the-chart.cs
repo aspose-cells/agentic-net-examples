@@ -1,45 +1,57 @@
-// Title: Create a column chart in an Excel workbook from an in‑memory double array using Aspose.Cells for .NET
-// AI Prompts: Write C# code that populates a worksheet with a double[] and adds a column chart whose series references the written cells using Aspose.Cells. | Show how to build an Aspose.Cells NSeries from a range that was filled from an in‑memory numeric array without intermediate files. | Provide a complete example that saves the workbook as an .xlsx file after creating the chart from the double array data.
-// Common Searches: Aspose.Cells C# create column chart from double array without CSV | how to bind in‑memory numeric array to Excel chart series using Aspose.Cells | add chart series from worksheet range populated by double[] in .NET | generate Excel file with chart from array data using Aspose.Cells for .NET
-// Tags: add column chart from double array Aspose.Cells | populate worksheet cells with in‑memory array C# | define NSeries using cell range Aspose.Cells | save workbook with chart as .xlsx Aspose.Cells | chart data source from in‑memory numeric array .NET
+// Title: Generate a column chart in an Excel workbook from an in‑memory double array using Aspose.Cells for .NET
+// Common Searches: how to bind a double[] to an Excel column chart with Aspose.Cells C# | Aspose.Cells create chart series from in‑memory numeric array | C# add column chart series using NSeries.Add range from array values | populate Excel chart with values written to worksheet cells using Aspose.Cells | save workbook with chart sourced from double array Aspose.Cells .NET
+// Tags: create column chart series Aspose.Cells | bind in‑memory double array to Excel chart | NSeries.Add range Aspose.Cells C# | write numeric array to worksheet cells Aspose.Cells | save workbook with chart Aspose.Cells .xlsx
 
-using Aspose.Cells;
-using Aspose.Cells.Charts;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Charts;
 
-// The example creates a new workbook, writes a double[] into column A, adds a column chart, sets the series to the A1:A4 range, names the series, and saves the file as ChartFromArray.xlsx.
+// The example creates a new workbook, writes a double[] to column A of the first worksheet, adds a column chart, links the array values to the chart series via a range reference, sets a chart title, and saves the workbook as an .xlsx file using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Initialize a new workbook and get the first worksheet
+            // Create a new workbook
             Workbook workbook = new Workbook();
+
+            // Get the first worksheet and rename it
             Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "Data";
 
-            // In‑memory double array
-            double[] values = new double[] { 10.5, 20.0, 30.75, 40.25 };
+            // In‑memory double array that will be used as series values
+            double[] values = new double[] { 10.5, 20.0, 30.2, 40.8, 50.1 };
 
-            // Write the array values to cells (column A)
+            // Write the array values to the worksheet (column A)
             for (int i = 0; i < values.Length; i++)
             {
                 sheet.Cells[i, 0].PutValue(values[i]);
             }
 
-            // Add a Column chart to the worksheet
+            // Add a column chart to the worksheet (positioned from row 5, column 0 to row 20, column 10)
             int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
             Chart chart = sheet.Charts[chartIndex];
 
-            // Create a series for the chart using the range that contains the array data
-            int seriesIndex = chart.NSeries.Add($"A1:A{values.Length}", true);
-            chart.NSeries[seriesIndex].Name = "Sample Data";
+            // Add the series to the chart using the range that contains the values
+            string range = $"{sheet.Name}!A1:A{values.Length}";
+            chart.NSeries.Add(range, true);
+
+            // Optional: set a title for the chart
+            chart.Title.Text = "Sample Chart from Array";
 
             // Define output file path
             string outputPath = "ChartFromArray.xlsx";
 
-            // Save the workbook
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook to a file
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }

@@ -1,47 +1,57 @@
-// Title: Load a large Excel workbook and retain only the first worksheet using Aspose.Cells for .NET
-// AI Prompts: Write C# code that opens an .xlsx file with Aspose.Cells, deletes every worksheet except the first, and saves the trimmed workbook to a new file. | Show how to efficiently trim a loaded workbook to a single sheet in .NET by removing extra worksheets with Aspose.Cells. | Provide a C# snippet that verifies the source file, loads the workbook, removes all but the first worksheet, and writes the result to a separate file.
-// Common Searches: Aspose.Cells .NET load workbook and delete all sheets except the first | C# remove extra worksheets from large Excel file using Aspose.Cells | how to save only the first worksheet of an Excel workbook with Aspose.Cells for .NET | optimize memory when loading large Excel workbook by discarding unnecessary sheets in C#
-// Tags: Aspose.Cells workbook trim to first sheet | C# delete trailing worksheets Aspose.Cells | load large Excel file with single worksheet .NET | remove worksheets by index Aspose.Cells API
+// Title: Load only the first worksheet from a large XLSX workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# load first worksheet only from a large Excel file | how to open an XLSX with Aspose.Cells and keep just the first sheet | memory‑efficient way to load a single sheet from a big workbook using Aspose.Cells | remove extra worksheets after loading a workbook with Aspose.Cells .NET | using LoadOptions MemorySetting to handle large Excel files in Aspose.Cells
+// Tags: load first worksheet Aspose.Cells .NET | memory preference loading large Excel workbook | remove worksheets after workbook load Aspose.Cells | LoadOptions MemorySetting Aspose.Cells | save workbook with single sheet Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Loads 'largeWorkbook.xlsx', removes every worksheet except the first, and saves the resulting single‑sheet workbook as 'firstSheetOnly.xlsx' using Aspose.Cells for .NET.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example demonstrates loading a large XLSX workbook with Aspose.Cells using LoadOptions, applying MemorySetting.MemoryPreference for efficient memory usage, then removing all worksheets except the first one and saving the result as a new file containing only that worksheet.
+    class Program
     {
-        const string inputPath = "largeWorkbook.xlsx";
-        const string outputPath = "firstSheetOnly.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
+            // Paths – adjust as needed
+            string inputFile = "large_workbook.xlsx";
+            string outputFile = "first_worksheet_only.xlsx";
 
-        try
-        {
-            // Load the entire workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Keep only the first worksheet and remove the rest
-            while (workbook.Worksheets.Count > 1)
+            try
             {
-                // Remove the last worksheet (index is zero‑based)
-                workbook.Worksheets.RemoveAt(workbook.Worksheets.Count - 1);
-            }
+                // Verify that the input file exists
+                if (!File.Exists(inputFile))
+                {
+                    Console.WriteLine($"Input file \"{inputFile}\" not found.");
+                    return;
+                }
 
-            // Save the workbook (contains only the first worksheet)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Load options – use default options (no worksheet filter)
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+                // Optional: prefer memory usage for large files
+                loadOptions.MemorySetting = MemorySetting.MemoryPreference;
+
+                // Load the workbook
+                using (Workbook workbook = new Workbook(inputFile, loadOptions))
+                {
+                    Console.WriteLine($"Workbook loaded. Total worksheets: {workbook.Worksheets.Count}");
+
+                    // Keep only the first worksheet (index 0)
+                    while (workbook.Worksheets.Count > 1)
+                    {
+                        workbook.Worksheets.RemoveAt(1);
+                    }
+
+                    // Save the workbook containing only the first worksheet
+                    workbook.Save(outputFile, SaveFormat.Xlsx);
+                    Console.WriteLine($"First worksheet saved to \"{outputFile}\".");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

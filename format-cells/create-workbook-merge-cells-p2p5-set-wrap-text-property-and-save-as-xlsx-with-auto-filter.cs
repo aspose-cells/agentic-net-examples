@@ -1,45 +1,35 @@
-// Title: Merge cells P2:P5, enable text wrap, add AutoFilter, and save as XLSX using Aspose.Cells for .NET (C#)
-// Common Searches: How to merge cells P2:P5 and enable text wrap with Aspose.Cells in C# | Aspose.Cells .NET code to add an AutoFilter to the first row after merging cells | Saving a workbook that contains merged and wrapped cells as an XLSX file using Aspose.Cells | C# example for merging column P rows 2 through 5 with Aspose.Cells | Applying wrap text to a merged cell and setting AutoFilter with Aspose.Cells
-// Tags: merge cells range Aspose.Cells | wrap text style merged cell Aspose.Cells | apply autofilter to header row Aspose.Cells | save workbook as xlsx Aspose.Cells | create workbook with merged cells Aspose.Cells
+// Title: Create an XLSX workbook, merge cells P2:P5, enable text wrap, and add an AutoFilter using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# merge cells P2 to P5 and wrap text | how to apply an AutoFilter to range A1:D10 with Aspose.Cells | save a workbook with merged cells as XLSX using Aspose.Cells .NET | set text wrapping on a merged range in Aspose.Cells C# | create a new workbook and define an AutoFilter with Aspose.Cells
+// Tags: merge cells P2:P5 Aspose.Cells .NET | enable text wrap merged cell Aspose.Cells | define autofilter range A1:D10 Aspose.Cells | save workbook as XLSX Aspose.Cells | create workbook with merged cells Aspose.Cells
 
-using System;
 using Aspose.Cells;
+using System;
 
-// The sample creates a new workbook, merges the range P2:P5, sets the merged cell to wrap text, adds header values, enables an AutoFilter on the header row, and saves the result as an XLSX file using Aspose.Cells for .NET.
+// The example creates a new workbook, merges the range P2:P5 on the first worksheet, applies a style that enables text wrapping to the merged cell, sets an AutoFilter for the range A1:D10, and saves the file as MergedWrapAutoFilter.xlsx in XLSX format using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            // Create a new workbook.
-            Workbook workbook = new Workbook();
+        // Create a new workbook
+        Workbook workbook = new Workbook();
 
-            // Access the first worksheet.
-            Worksheet sheet = workbook.Worksheets[0];
+        // Get the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
 
-            // Merge cells P2:P5 (column P = index 15, rows 2-5 = indices 1-4).
-            sheet.Cells.Merge(1, 15, 4, 1);
+        // Merge cells P2:P5 (column P = index 15, rows 2-5 = indices 1-4)
+        sheet.Cells.Merge(1, 15, 4, 1); // startRow, startColumn, totalRows, totalColumns
 
-            // Set wrap text for the merged cell.
-            Style mergedStyle = sheet.Cells[1, 15].GetStyle();
-            mergedStyle.IsTextWrapped = true;
-            sheet.Cells[1, 15].SetStyle(mergedStyle);
+        // Create a style with wrap text enabled
+        Style wrapStyle = workbook.CreateStyle();
+        wrapStyle.IsTextWrapped = true;
 
-            // Add sample headers.
-            sheet.Cells["A1"].PutValue("Header1");
-            sheet.Cells["B1"].PutValue("Header2");
-            sheet.Cells["C1"].PutValue("Header3");
+        // Apply the wrap style to the merged cell (top-left cell of the merged range)
+        sheet.Cells["P2"].SetStyle(wrapStyle);
 
-            // Enable AutoFilter on the header row.
-            sheet.AutoFilter.Range = "A1:C1";
+        // Define an AutoFilter range (adjust as needed; here we use A1:D10)
+        sheet.AutoFilter.Range = "A1:D10";
 
-            // Save the workbook as XLSX.
-            workbook.Save("output.xlsx", SaveFormat.Xlsx);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
+        // Save the workbook as XLSX
+        workbook.Save("MergedWrapAutoFilter.xlsx", SaveFormat.Xlsx);
     }
 }

@@ -1,39 +1,35 @@
-// Title: Apply a custom currency number format with two decimal places to a cell range using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# format range as currency with two decimal places | How to set custom number format "$#,##0.00" in Aspose.Cells | Applying a number format style to multiple cells with Aspose.Cells .NET | Create and apply a currency style to cells in Aspose.Cells C# example | Save workbook with currency‑formatted cells using Aspose.Cells
-// Tags: currency number format Aspose.Cells | apply style to cell range Aspose.Cells | StyleFlag NumberFormat Aspose.Cells | CreateStyle custom format Aspose.Cells | Excel currency formatting .NET
+// Title: Apply a custom currency number format ($#,##0.00) with two decimal places to an Excel cell using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# format cell as currency with two decimal places | set custom number format $#,##0.00 in Excel using Aspose.Cells .NET | apply currency style to a worksheet cell programmatically with Aspose.Cells | C# Aspose.Cells example for currency formatting and saving workbook | how to use a custom style to display numbers as currency in Aspose.Cells
+// Tags: Aspose.Cells custom currency format | C# apply number format to Excel cell | Excel cell style currency two decimals Aspose | Aspose.Cells set custom style workbook | currency number format $#,##0.00 Aspose.Cells
 
 using Aspose.Cells;
-using System;
 
-// The sample creates a workbook, writes numeric values to cells A1‑A3, defines a custom style with the "$#,##0.00" format, applies the style to the range A1:A3 using a StyleFlag that enables only number formatting, and saves the file as CurrencyFormatted.xlsx.
+// The sample creates a new workbook, writes the numeric value 1234.5 to cell A1, applies the custom number format "$#,##0.00" to display the value as currency with two decimal places, and saves the file as FormattedCurrency.xlsx.
 class Program
 {
     static void Main()
     {
         // Create a new workbook
-        Workbook workbook = new Workbook();
+        var workbook = new Workbook();
 
         // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+        var sheet = workbook.Worksheets[0];
 
-        // Insert sample numeric values
-        sheet.Cells["A1"].PutValue(1234.5);
-        sheet.Cells["A2"].PutValue(9876.543);
-        sheet.Cells["A3"].PutValue(-45.6);
+        // Example: put a numeric value into cell A1
+        var cell = sheet.Cells["A1"];
+        cell.PutValue(1234.5);
 
-        // Create a style for currency formatting with two decimal places
-        Style currencyStyle = workbook.CreateStyle();
-        // Custom number format: currency symbol with two decimal places
-        currencyStyle.Custom = "$#,##0.00";
+        // Get the current style of the cell
+        var style = cell.GetStyle();
 
-        // Define which style attributes to apply (only number format)
-        StyleFlag flag = new StyleFlag();
-        flag.NumberFormat = true;
+        // Apply a custom number format for currency with two decimal places
+        // Format: $#,##0.00  (e.g., $1,234.50)
+        style.Custom = "$#,##0.00";
 
-        // Apply the currency style to the range containing the numbers
-        sheet.Cells.CreateRange("A1:A3").ApplyStyle(currencyStyle, flag);
+        // Assign the modified style back to the cell
+        cell.SetStyle(style);
 
         // Save the workbook to a file
-        workbook.Save("CurrencyFormatted.xlsx");
+        workbook.Save("FormattedCurrency.xlsx");
     }
 }

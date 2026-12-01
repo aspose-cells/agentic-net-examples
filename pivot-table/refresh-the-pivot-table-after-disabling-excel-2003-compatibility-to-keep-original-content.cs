@@ -1,66 +1,68 @@
-// Title: Refresh and recalculate every pivot table in an XLSX workbook using Aspose.Cells for .NET while preserving original content
-// Common Searches: how to programmatically refresh pivot tables in an Excel file using Aspose.Cells C# | C# example to loop through worksheets and refresh all pivot tables with Aspose.Cells | update pivot table data source and recalculate after turning off Excel 2003 compatibility in .NET | Aspose.Cells .NET preserve original workbook while refreshing pivot tables | refresh pivot tables in XLSX workbook and save changes using Aspose.Cells for C#
-// Tags: Aspose.Cells refresh pivot tables .NET | C# iterate worksheets to update pivot tables | PivotTable RefreshData CalculateData API | preserve original workbook content Aspose.Cells | disable Excel 2003 compatibility handling Aspose.Cells
+// Title: Refresh all pivot tables in an Excel workbook after disabling Excel 2003 compatibility with Aspose.Cells for .NET
+// Common Searches: how to programmatically refresh pivot tables in a .xlsx file using Aspose.Cells C# | Aspose.Cells C# example to recalculate pivot table data after turning off Excel 2003 compatibility mode | iterate through worksheets and refresh each pivot table with Aspose.Cells .NET | C# code to call RefreshData and CalculateData on Aspose.Cells PivotTable objects | save workbook after updating pivot tables using Aspose.Cells for .NET | handling pivot table refresh errors with Aspose.Cells C#
+// Tags: Aspose.Cells RefreshData pivot table | Aspose.Cells CalculateData method | C# refresh all pivot tables in workbook | disable Excel 2003 compatibility Aspose.Cells | save workbook after pivot refresh Aspose.Cells | error handling for Aspose.Cells pivot tables
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot; // Required for PivotTable class
+using Aspose.Cells.Pivot;   // Required for PivotTable class
 
-namespace AsposeCellsExample
+// The sample loads an existing .xlsx workbook, iterates over each worksheet and its PivotTable collection, calls RefreshData to update the source data and CalculateData to recompute values, handles any pivot‑specific exceptions, ensures the output directory exists, and saves the modified workbook to a new file.
+class PivotTableRefresh
 {
-    // The C# program loads an XLSX workbook with Aspose.Cells, iterates each worksheet, checks for pivot tables, calls RefreshData() and CalculateData() on each PivotTable to update its source and recalculate values, then saves the workbook, ensuring the original content remains intact.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            try
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
 
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
 
-                // Refresh all pivot tables in each worksheet
-                foreach (Worksheet sheet in workbook.Worksheets)
+            // Refresh all pivot tables in the workbook
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                // Iterate through each pivot table on the worksheet
+                foreach (PivotTable pivot in sheet.PivotTables)
                 {
                     try
                     {
-                        // Ensure the worksheet contains pivot tables
-                        if (sheet.PivotTables == null || sheet.PivotTables.Count == 0)
-                            continue;
+                        // Refresh the data source of the pivot table
+                        pivot.RefreshData();
 
-                        foreach (PivotTable pivotTable in sheet.PivotTables)
-                        {
-                            // Refresh the data source of the pivot table
-                            pivotTable.RefreshData();
-
-                            // Recalculate the pivot table after refreshing
-                            pivotTable.CalculateData();
-                        }
+                        // Recalculate the pivot table values
+                        pivot.CalculateData();
                     }
-                    catch (Exception ex)
+                    catch (Exception exPivot)
                     {
-                        Console.WriteLine($"Error processing pivot tables in sheet '{sheet.Name}': {ex.Message}");
+                        Console.WriteLine($"Error refreshing pivot table '{pivot.Name}' on sheet '{sheet.Name}': {exPivot.Message}");
                     }
                 }
+            }
 
-                // Save the workbook with refreshed pivot tables
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
-            }
-            catch (Exception ex)
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Directory.CreateDirectory(outputDir);
             }
+
+            // Save the updated workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            // Log any unexpected errors
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

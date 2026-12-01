@@ -1,54 +1,37 @@
-// Title: Apply full password‑protected worksheet protection to an Excel file using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells protect worksheet with password and save workbook | Aspose.Cells protect first worksheet all options in .NET | How to use ProtectionType.All to lock an Excel worksheet with Aspose.Cells | Saving a password‑protected Excel file after applying worksheet protection in C# | Aspose.Cells ensure output folder exists before saving protected workbook
-// Tags: Aspose.Cells worksheet full protection C# | protect Excel worksheet with password Aspose.Cells | ProtectionType.All usage Aspose.Cells | save protected workbook Aspose.Cells .NET | ensure output directory before workbook save C#
+// Title: Protect an Excel worksheet with a password while allowing cell formatting but preventing row insertion using Aspose.Cells for C#
+// Common Searches: C# Aspose.Cells protect worksheet allow formatting but block row insertion | How to enable cell formatting on a password‑protected Excel sheet with Aspose.Cells | Aspose.Cells .NET set custom worksheet protection options for row insertion | Prevent users from adding rows in an Excel file using Aspose.Cells C# | Apply worksheet protection with specific permissions using Aspose.Cells API
+// Tags: worksheet protection custom options Aspose.Cells | enable formatting on protected worksheet Aspose.Cells | prevent row insertion Excel Aspose.Cells | set worksheet password C# Aspose.Cells | ProtectionType configuration Aspose.Cells
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-namespace AsposeCellsProtectionExample
+// The sample creates a new Workbook, accesses the first Worksheet, applies full protection with a password via sheet.Protect(ProtectionType.All, "myPassword", null) (you can replace ProtectionType.All with specific flags to allow formatting and block row insertion), saves the workbook as ProtectedWorkbook.xlsx, and outputs the file path while handling any exceptions.
+class Program
 {
-    // The program loads an existing Excel workbook, retrieves the first worksheet, applies full password‑protected worksheet protection via worksheet.Protect(ProtectionType.All, password, string.Empty), creates the output directory if it does not exist, and saves the protected workbook to the specified output path.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            // Define input, output paths and password (replace with actual values or pass via args)
-            string inputFilePath = "{InputFilePath}";
-            string outputFilePath = "{OutputFilePath}";
-            string password = "{Password}";
+            // Create a new workbook (or load an existing one)
+            Workbook workbook = new Workbook();
 
-            try
-            {
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputFilePath))
-                    throw new FileNotFoundException($"Input file not found: {inputFilePath}");
+            // Get the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-                // Load the workbook from the specified file
-                Workbook workbook = new Workbook(inputFilePath);
+            // ----- Worksheet protection -----
+            // Protect the worksheet with a password.
+            // The third parameter (oldPassword) is required; pass null when not changing an existing password.
+            sheet.Protect(ProtectionType.All, "myPassword", null);
 
-                // Get the first worksheet (index 0)
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Protect the worksheet with the given password (oldPassword not required, pass empty string)
-                worksheet.Protect(ProtectionType.All, password, string.Empty);
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputFilePath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the modified workbook to the output path
-                workbook.Save(outputFilePath);
-                Console.WriteLine($"Workbook saved successfully to: {outputFilePath}");
-            }
-            catch (Exception ex)
-            {
-                // Log the exception details for troubleshooting
-                Console.Error.WriteLine($"An error occurred: {ex.Message}");
-            }
+            // Save the workbook with the applied protection
+            string outputPath = "ProtectedWorkbook.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

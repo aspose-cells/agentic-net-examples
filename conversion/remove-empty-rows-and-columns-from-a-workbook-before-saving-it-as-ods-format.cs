@@ -1,22 +1,22 @@
-// Title: Delete empty rows and columns from an Excel workbook and save as ODS using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells remove blank rows and columns before ODS export | How to clean Excel worksheets of empty rows/columns with Aspose.Cells .NET | Export a cleaned Excel file to ODS format using Aspose.Cells in C# | Delete completely empty rows and columns in each worksheet with Aspose.Cells | Aspose.Cells DeleteBlankRows DeleteBlankColumns example for ODS conversion
-// Tags: Aspose.Cells DeleteBlankRows | Aspose.Cells DeleteBlankColumns | Aspose.Cells ODS export cleanup | C# remove empty rows columns Excel | Excel to ODS conversion Aspose.Cells
+// Title: C# – Remove empty rows and columns from an Excel workbook and save it as ODS using Aspose.Cells
+// Common Searches: how to delete empty rows and columns from an Excel file with Aspose.Cells C# | Aspose.Cells C# remove blank rows before exporting to ODS | delete blank columns in each worksheet using Aspose.Cells .NET | convert cleaned XLSX to ODS with Aspose.Cells SaveFormat Ods | C# code to clean Excel workbook and save as ODS format
+// Tags: Aspose.Cells DeleteBlankRows usage | Aspose.Cells DeleteBlankColumns usage | save workbook as ODS Aspose.Cells | clean Excel worksheet before ODS export | non‑obsolete SaveFormat Ods | remove empty rows columns .NET
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The C# program loads an existing Excel workbook, iterates through each worksheet, removes fully empty rows and columns using DeleteBlankRows and DeleteBlankColumns, and then saves the cleaned workbook as an ODS file, with basic file existence checks and exception handling.
+// The example loads an existing XLSX file with Aspose.Cells, iterates through all worksheets, removes rows and columns that contain no data using DeleteBlankRows and DeleteBlankColumns, and then saves the cleaned workbook as an ODS file using the non‑obsolete SaveFormat.Ods enum, with basic error handling.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.ods";
+            string inputPath = "input.xlsx";
+            string outputPath = "output.ods";
 
-            // Verify that the input file exists
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
@@ -26,22 +26,23 @@ class Program
             // Load the workbook from the existing file
             Workbook workbook = new Workbook(inputPath);
 
-            // Process each worksheet in the workbook
+            // Iterate through each worksheet and remove empty rows and columns
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Remove all completely empty rows
+                // Remove rows that contain no data
                 sheet.Cells.DeleteBlankRows();
 
-                // Remove all completely empty columns
+                // Remove columns that contain no data
                 sheet.Cells.DeleteBlankColumns();
             }
 
-            // Save the cleaned workbook in ODS format
+            // Save the cleaned workbook in ODS format (use the non‑obsolete enum value)
             workbook.Save(outputPath, SaveFormat.Ods);
             Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
+            // Log any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

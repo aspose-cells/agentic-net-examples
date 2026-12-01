@@ -1,14 +1,14 @@
-// Title: Replace multiple placeholder tags in Excel TextBox shapes using Aspose.Cells for .NET (C#)
-// Common Searches: C# replace <TAG_A> <TAG_B> placeholders in Excel TextBox with Aspose.Cells | Aspose.Cells iterate shapes and update TextBox text from a dictionary | How to perform bulk placeholder substitution in Excel shape text using Aspose.Cells .NET | Programmatically replace custom tags in Excel shape objects via Aspose.Cells | Using a dictionary to map placeholder tags to values in an Excel workbook with Aspose.Cells
-// Tags: placeholder tag replacement in Excel shapes Aspose.Cells | dictionary based shape text update Aspose.Cells C# | iterate over worksheet shapes to modify TextBox Aspose.Cells | bulk replace custom tags in .xlsx using Aspose.Cells | programmatic TextBox content substitution Aspose.Cells .NET
+// Title: Replace placeholder tags in Excel TextBox shapes using a dictionary with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells replace placeholder text in TextBox shape C# | C# dictionary based tag substitution in Excel TextBox using Aspose.Cells | Iterate worksheet shapes and update TextBox content with Aspose.Cells .NET | Batch replace <TAG_A> <TAG_B> <TAG_C> in an .xlsx file using Aspose.Cells | How to modify TextBox shapes in a workbook and save with Aspose.Cells
+// Tags: Aspose.Cells replace text in TextBox shape | C# dictionary placeholder substitution Excel | Iterate worksheet shapes Aspose.Cells | Update TextBox content in .xlsx with Aspose.Cells | Save modified workbook after shape text change
 
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The example loads an existing .xlsx file, defines a dictionary that maps placeholder tags (e.g., <TAG_A>, <TAG_B>, <TAG_C>) to replacement strings, iterates through every worksheet and each shape on the sheet, replaces any matching placeholders in TextBox shape text, ensures the output directory exists, and saves the modified workbook. It includes error handling for missing files and runtime exceptions.
+// The example loads an Excel workbook, loops through each worksheet and its shapes, identifies TextBox shapes, and replaces placeholder tags (<TAG_A>, <TAG_B>, <TAG_C>) with values from a C# dictionary. Updated text is written back to the TextBox, the output directory is created if needed, and the workbook is saved, with error handling for missing files and shape processing issues.
 class Program
 {
     static void Main()
@@ -18,51 +18,56 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Verify that the input workbook exists
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the existing workbook
+            // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Map placeholders to replacement values
+            // Placeholder tags and their replacement values
             var placeholderMap = new Dictionary<string, string>
             {
-                { "<TAG_A>", "Replacement for A" },
-                { "<TAG_B>", "Replacement for B" },
-                { "<TAG_C>", "Replacement for C" }
+                { "<TAG_A>", "ReplacementA" },
+                { "<TAG_B>", "ReplacementB" },
+                { "<TAG_C>", "ReplacementC" }
             };
 
             // Iterate through all worksheets
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Iterate through all shapes on the worksheet
+                // Iterate through all shapes in the worksheet
                 foreach (Shape shape in sheet.Shapes)
                 {
-                    // Process shapes that contain text (e.g., TextBox)
-                    if (!string.IsNullOrEmpty(shape.Text))
+                    try
                     {
-                        string text = shape.Text;
-
-                        // Replace placeholders
-                        foreach (var kvp in placeholderMap)
+                        // Process only TextBox shapes (fallback to string comparison for safety)
+                        if (shape.Type.ToString() == "TextBox")
                         {
-                            if (text.Contains(kvp.Key))
+                            // Get the current text of the TextBox (handle possible null)
+                            string text = shape.Text ?? string.Empty;
+
+                            // Replace each placeholder with its corresponding value
+                            foreach (KeyValuePair<string, string> kvp in placeholderMap)
                             {
                                 text = text.Replace(kvp.Key, kvp.Value);
                             }
-                        }
 
-                        // Update the shape text
-                        shape.Text = text;
+                            // Assign the updated text back to the TextBox
+                            shape.Text = text;
+                        }
+                    }
+                    catch (Exception exShape)
+                    {
+                        Console.WriteLine($"Error processing shape on sheet '{sheet.Name}': {exShape.Message}");
                     }
                 }
             }
 
-            // Ensure the output directory exists
+            // Ensure the directory for the output file exists
             string outputDir = Path.GetDirectoryName(outputPath);
             if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
@@ -71,10 +76,11 @@ class Program
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
+            // Log any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

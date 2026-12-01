@@ -1,53 +1,56 @@
-// Title: How to embed every used font when converting an Aspose.Cells workbook to PDF in C#
-// AI Prompts: Create C# code that converts an Aspose.Cells workbook to PDF and forces embedding of all referenced fonts. | Show how to configure PdfSaveOptions to embed Windows system fonts during PDF export. | Explain a fallback method for font embedding when the dedicated FontEmbeddingMode API is unavailable in Aspose.Cells.
-// Common Searches: Aspose.Cells C# export to PDF with embedded fonts for Chinese characters | how to ensure fonts are embedded in PDF generated from Excel using Aspose.Cells | example of PdfSaveOptions to include Windows fonts in PDF via C# | avoid glyph loss in PDF generated from an Aspose.Cells workbook | workaround for font embedding when Aspose.Cells lacks direct embedding mode
-// Tags: Aspose.Cells PDF font embedding C# | PdfSaveOptions Windows system font embedding | embed non-Latin fonts in PDF export | prevent missing glyphs in Aspose.Cells PDF | Excel to PDF font inclusion settings
+// Title: Embedding used fonts during Excel-to-PDF conversion with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells embed fonts in PDF to avoid missing glyphs | PdfSaveOptions EmbedStandardWindowsFonts true example | How to ensure all fonts are embedded when saving an Excel workbook as PDF using Aspose.Cells | Aspose.Cells PDF conversion missing characters font embedding workaround | Save workbook to PDF with embedded Windows fonts using Aspose.Cells .NET | Prevent missing glyphs in PDF generated from Excel with Aspose.Cells
+// Tags: Aspose.Cells PDF font embedding | PdfSaveOptions EmbedStandardWindowsFonts | Excel to PDF conversion .NET | prevent missing glyphs Aspose.Cells | embed used fonts Aspose.Cells PDF | C# Aspose.Cells PDFSaveOptions example
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example creates a workbook, adds Unicode text, applies a font that supports the characters, configures PdfSaveOptions with EmbedStandardWindowsFonts enabled, and saves the workbook as a PDF, ensuring all used fonts are embedded to avoid missing glyphs.
+// The sample loads an Excel workbook, sets PdfSaveOptions.EmbedStandardWindowsFonts to true, ensures the output folder exists, and saves the workbook as a PDF. It demonstrates how to embed standard Windows fonts during Excel‑to‑PDF conversion with Aspose.Cells for .NET while handling common file‑related errors.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.pdf";
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Verify that the input workbook exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                return;
+            }
 
-            // Add some text that uses non‑Latin glyphs
-            Cell cell = sheet.Cells["A1"];
-            cell.PutValue("Hello, 世界!"); // Sample text with Chinese characters
+            // Load the existing Excel workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Apply a font that supports the characters
-            Style style = workbook.CreateStyle();
-            style.Font.Name = "Arial Unicode MS";
-            style.Font.Size = 14;
-            cell.SetStyle(style);
-
-            // Configure PDF save options to embed standard Windows fonts
+            // Configure PDF save options
             PdfSaveOptions pdfOptions = new PdfSaveOptions
             {
-                // Ensure standard Windows fonts are embedded (fallback safety)
+                // Embed standard Windows fonts for completeness
                 EmbedStandardWindowsFonts = true
-                // Note: FontEmbeddingMode property is not available in this version of Aspose.Cells
+                // Note: Aspose.Cells does not expose an EmbedAllFonts property.
+                // Standard fonts are embedded automatically when possible.
             };
 
-            // Define output path
-            string outputPath = "EmbeddedFontsOutput.pdf";
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
-            // Save the workbook as a PDF with the embedding options applied
+            // Save the workbook as a PDF with the specified options
             workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            Console.WriteLine($"Workbook successfully saved as PDF to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Catch any unexpected errors and display a friendly message
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

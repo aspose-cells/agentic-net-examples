@@ -1,13 +1,12 @@
-// Title: How to delete all named ranges that start with 'Temp_' from every worksheet using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells remove named ranges with prefix Temp_ from workbook | Delete temporary named ranges across all sheets using Aspose.Cells .NET | Aspose.Cells iterate workbook names collection to filter and delete Temp_* ranges | Programmatically clear named ranges beginning with Temp_ in Excel via Aspose.Cells | Bulk delete of prefixed named ranges in Aspose.Cells C# example
-// Tags: named range prefix removal Aspose.Cells | workbook names collection filtering C# | bulk delete of Excel named ranges .NET | temporary named range cleanup Aspose.Cells | Aspose.Cells named range management
+// Title: How to delete all workbook‑level named ranges that start with the 'Temp_' prefix across every worksheet using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# remove all named ranges beginning with Temp_ from a workbook | Delete workbook level names that have a specific prefix in Aspose.Cells .NET | Programmatically filter and delete Excel named ranges with a prefix using Aspose.Cells | C# iterate NameCollection in reverse to remove temporary named ranges | How to clean up temporary named ranges across all sheets with Aspose.Cells
+// Tags: remove workbook named ranges Aspose.Cells | delete named ranges with prefix .NET | NameCollection iteration removal Aspose.Cells | clean temporary Excel names C# | Aspose.Cells workbook cleanup temporary names
 
-using Aspose.Cells;
 using System;
-using System.Collections.Generic;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, collects all defined names whose text starts with "Temp_", removes those named ranges from the workbook's Names collection, and saves the modified file.
+// Loads an Excel workbook, accesses its NameCollection, iterates the collection in reverse, removes any named range whose text starts with "Temp_", and saves the updated file.
 class Program
 {
     static void Main()
@@ -18,7 +17,7 @@ class Program
         // Verify that the input file exists to avoid FileNotFoundException
         if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
+            Console.WriteLine($"Input file not found: {inputPath}");
             return;
         }
 
@@ -27,35 +26,27 @@ class Program
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Collect names that start with the prefix "Temp_"
-            List<string> namesToDelete = new List<string>();
-            foreach (Name name in workbook.Worksheets.Names)
-            {
-                if (name.Text.StartsWith("Temp_", StringComparison.Ordinal))
-                {
-                    namesToDelete.Add(name.Text);
-                }
-            }
+            // Access the collection of named ranges (workbook‑level)
+            NameCollection names = workbook.Worksheets.Names;
 
-            // Delete the collected named ranges
-            foreach (string name in namesToDelete)
+            // Remove named ranges that start with "Temp_"
+            // Iterate in reverse order to safely remove items while looping
+            for (int i = names.Count - 1; i >= 0; i--)
             {
-                workbook.Worksheets.Names.Remove(name);
+                Name name = names[i];
+                if (name.Text.StartsWith("Temp_", StringComparison.OrdinalIgnoreCase))
+                {
+                    names.RemoveAt(i);
+                }
             }
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (CellsException ex)
-        {
-            // Handles Aspose.Cells specific errors (e.g., password protection)
-            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Handles any other unexpected errors
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

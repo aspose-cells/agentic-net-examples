@@ -1,11 +1,11 @@
-// Title: C# code sample: Catch exception when unprotecting an Aspose.Cells worksheet with an invalid password
-// Common Searches: how to catch exception for invalid password when unprotecting a worksheet using Aspose.Cells in C# | Aspose.Cells unprotect worksheet throws error with wrong password example C# | C# handling of Aspose.Cells worksheet protection failure due to incorrect password | capture Aspose.Cells worksheet unprotect exception caused by mismatched password
-// Tags: Aspose.Cells worksheet unprotect API C# | invalid password handling Aspose.Cells protection | exception handling for worksheet unprotect Aspose.Cells | Aspose.Cells Protect and Unprotect methods usage | C# capture Aspose.Cells protection error | worksheet password mismatch Aspose.Cells
+// Title: Handling the exception thrown by Aspose.Cells when unprotecting a worksheet with an invalid password in C#
+// Common Searches: Aspose.Cells C# catch exception for invalid worksheet unprotect password | How to detect wrong password error when calling worksheet.Unprotect in Aspose.Cells | What exception does Aspose.Cells throw if worksheet unprotect password is incorrect | C# example of handling password mismatch during worksheet unprotect with Aspose.Cells | Unprotect protected worksheet using Aspose.Cells and capture error in .NET
+// Tags: worksheet unprotect exception handling Aspose.Cells | Aspose.Cells worksheet protection password mismatch | C# catch Aspose.Cells protection error | Aspose.Cells unprotect password error handling | Aspose.Cells worksheet protection API error handling
 
 using System;
 using Aspose.Cells;
 
-// The example creates a workbook, protects the first worksheet with a known password, then attempts to unprotect it using an incorrect password. The resulting exception is caught and its message is written to the console, demonstrating proper error handling for worksheet protection failures.
+// The sample creates a new Workbook, protects its first worksheet with a password, then attempts to unprotect it using an incorrect password, catches the resulting exception, and writes the exception message to the console.
 class Program
 {
     static void Main()
@@ -15,34 +15,28 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Get the first worksheet and give it a name
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "ProtectedSheet";
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Protect the worksheet with a known password (protect all options)
-            // The third parameter is the old password; for a new protection it can be empty
-            sheet.Protect(ProtectionType.All, "correctPassword", string.Empty);
+            // Protect the worksheet with a password
+            worksheet.Protect(ProtectionType.All);
+            worksheet.Protection.Password = "correctPassword";
 
             try
             {
-                // Attempt to unprotect the worksheet using an incorrect password
-                sheet.Unprotect("wrongPassword");
+                // Attempt to unprotect using an incorrect password
+                worksheet.Unprotect("wrongPassword");
             }
             catch (Exception ex)
             {
-                // Capture and display the exception that occurs
-                Console.WriteLine("Exception caught while unprotecting worksheet:");
-                Console.WriteLine(ex.Message);
+                // Capture and display the exception details
+                Console.WriteLine("Exception caught: " + ex.Message);
             }
-
-            // (Optional) Save the workbook if needed
-            // workbook.Save("ProtectedWorkbook.xlsx");
         }
         catch (Exception ex)
         {
-            // General exception handling for unexpected errors
-            Console.WriteLine("An unexpected error occurred:");
-            Console.WriteLine(ex.Message);
+            // Handle any unexpected errors
+            Console.WriteLine("Unexpected error: " + ex.Message);
         }
     }
 }

@@ -1,24 +1,20 @@
-// Title: Convert an Excel workbook to PDF with default settings that automatically render Office Add‑Ins using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an .xlsx file and saves it as a PDF with Aspose.Cells using the default PdfSaveOptions so that any Office Add‑Ins are rendered. | Show how to export an Excel workbook to PDF in C# without modifying PdfSaveOptions, relying on the built‑in behavior to include Office Add‑Ins.
-// Common Searches: how to export Excel to PDF with Office Add‑Ins using Aspose.Cells C# | Aspose.Cells default PDF conversion renders add‑ins | C# convert .xlsx to PDF preserving Office Add‑Ins Aspose.Cells
-// Tags: Aspose.Cells default PdfSaveOptions rendering add‑ins | C# export Excel to PDF with Office Add‑Ins | PdfSaveOptions without custom settings Aspose.Cells | Excel workbook PDF conversion preserving add‑ins .NET | Aspose.Cells PDF export default behavior
+// Title: Convert an Excel workbook to PDF with default RenderOfficeAddIns setting using Aspose.Cells in C#
+// Common Searches: Aspose.Cells C# convert .xlsx to .pdf with default RenderOfficeAddIns | How to include Office Add‑Ins when saving Excel as PDF using Aspose.Cells | Default PDF conversion settings in Aspose.Cells C# example | Render Office Add‑Ins in PDF output with Aspose.Cells workbook.Save | C# Aspose.Cells PDF export preserving Office Add‑Ins without custom options
+// Tags: Aspose.Cells default PDF rendering options | RenderOfficeAddIns API C# | Excel workbook to PDF conversion Aspose.Cells | Preserve Office Add-Ins during PDF export | Workbook.Save PDF with default settings C#
 
+using System;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 
-// The program loads an Excel workbook (input.xlsx) and saves it as a PDF (output.pdf) using Aspose.Cells' PdfSaveOptions with default settings, which automatically render any Office Add‑Ins present in the workbook.
+// Loads input.xlsx with Aspose.Cells, applies the default rendering configuration (including RenderOfficeAddIns), and saves the workbook as output.pdf.
 class Program
 {
     static void Main()
     {
-        // Load the source workbook (replace with your actual file path)
+        // Load an existing Excel workbook.
+        // The default settings (including RenderOfficeAddIns) are used.
         Workbook workbook = new Workbook("input.xlsx");
 
-        // Create PDF save options with default settings.
-        // Default behavior renders Office Add‑Ins, so no additional configuration is required.
-        PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-        // Save the workbook as PDF using the default options.
-        workbook.Save("output.pdf", pdfOptions);
+        // Convert the workbook to PDF using the default rendering options.
+        workbook.Save("output.pdf", SaveFormat.Pdf);
     }
 }

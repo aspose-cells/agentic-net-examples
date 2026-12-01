@@ -1,45 +1,72 @@
-// Title: Create a thin border style and apply it to the N5:N15 range with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set thin borders on a specific column range | How to apply a custom style to cells N5 through N15 using Aspose.Cells | Using StyleFlag to apply borders to a range in Aspose.Cells for .NET | Create and apply a thin border style to a range in an Excel workbook with Aspose.Cells | Apply borders to range N5:N15 programmatically with Aspose.Cells C#
-// Tags: Aspose.Cells thin border style | range.ApplyStyle method Aspose.Cells | StyleFlag All property usage | CreateStyle with borders Aspose.Cells | C# Excel border formatting Aspose.Cells
+// Title: Apply thin black borders to cells N5 through N15 using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set thin borders on a specific cell range | How to apply only border formatting to N5:N15 in an Excel workbook with Aspose.Cells | Using StyleFlag to apply border style to a range in Aspose.Cells for .NET | Create and apply a custom border style to a column range with Aspose.Cells C# | Apply thin black borders to a range without affecting other cell styles Aspose.Cells
+// Tags: apply thin border style Aspose.Cells C# | StyleFlag border-only application Aspose.Cells | define range N5:N15 Aspose.Cells | custom cell border formatting .NET | Excel workbook border styling Aspose.Cells
 
 using System;
+using System.Drawing;
 using Aspose.Cells;
 
-// The example demonstrates how to create a Style with thin borders on all sides, configure a StyleFlag to apply all style attributes, and apply the style to the N5:N15 range of the first worksheet using Aspose.Cells for .NET, then save the workbook as StyledRange.xlsx.
-class Program
+namespace AsposeCellsStyleExample
 {
-    static void Main()
+    // The example creates a new workbook, defines a Style with thin black borders on all sides, uses a StyleFlag to limit the change to borders only, creates the cell range N5:N15, applies the border style to that range, and saves the file as StyledRange_N5_N15.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (lifecycle create rule)
-            Workbook workbook = new Workbook();
+            // Path to save the resulting workbook
+            string outputPath = "StyledRange_N5_N15.xlsx";
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Create a new style object
-            Style style = workbook.CreateStyle();
+                // ------------------------------------------------------------
+                // 1. Create a Style object and configure thin borders on all sides
+                // ------------------------------------------------------------
+                Style borderStyle = workbook.CreateStyle();
 
-            // Set thin borders on all four sides
-            style.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Thin;
-            style.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thin;
-            style.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Thin;
-            style.Borders[BorderType.RightBorder].LineStyle = CellBorderType.Thin;
+                // Set thin border for each side and optional black color
+                borderStyle.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Thin;
+                borderStyle.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thin;
+                borderStyle.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Thin;
+                borderStyle.Borders[BorderType.RightBorder].LineStyle = CellBorderType.Thin;
 
-            // Prepare a StyleFlag to apply all style attributes
-            StyleFlag flag = new StyleFlag { All = true };
+                borderStyle.Borders[BorderType.TopBorder].Color = Color.Black;
+                borderStyle.Borders[BorderType.BottomBorder].Color = Color.Black;
+                borderStyle.Borders[BorderType.LeftBorder].Color = Color.Black;
+                borderStyle.Borders[BorderType.RightBorder].Color = Color.Black;
 
-            // Define the target range N5:N15 and apply the style
-            Aspose.Cells.Range range = sheet.Cells.CreateRange("N5:N15");
-            range.ApplyStyle(style, flag);
+                // ------------------------------------------------------------
+                // 2. Create a StyleFlag to indicate that only border settings should be applied
+                // ------------------------------------------------------------
+                StyleFlag flag = new StyleFlag
+                {
+                    Borders = true // Enable border application
+                };
 
-            // Save the workbook (lifecycle save rule)
-            workbook.Save("StyledRange.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // ------------------------------------------------------------
+                // 3. Define the target range N5:N15 and apply the style
+                // ------------------------------------------------------------
+                // Create the range object using the address string
+                var targetRange = worksheet.Cells.CreateRange("N5:N15");
+
+                // Apply the style with the flag to the entire range
+                targetRange.ApplyStyle(borderStyle, flag);
+
+                // ------------------------------------------------------------
+                // 4. Save the workbook
+                // ------------------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

@@ -1,26 +1,25 @@
-// Title: Insert a new column at index 3 in an Excel worksheet and export the sheet to PDF using Aspose.Cells for .NET
-// AI Prompts: Insert a column at zero‑based index 3 in the first worksheet of an Excel file and save the workbook as a PDF with Aspose.Cells. | Add several columns before column D, then generate a PDF from the updated workbook using Aspose.Cells in C#.
-// Common Searches: asp.net insert column at index 3 using Aspose.Cells before PDF export | c# how to add a column to an existing Excel file and convert it to PDF with Aspose.Cells | insert column D in worksheet and save workbook as PDF using Aspose.Cells library
-// Tags: insert column Aspose.Cells C# | export worksheet to PDF Aspose.Cells | add column before PDF conversion .NET | modify Excel file structure programmatically | save workbook as PDF after column insertion
+// Title: Insert a new column at position 4 in an Excel worksheet and save it as PDF using Aspose.Cells for .NET (C#)
+// Common Searches: how to add a column before column D in an Excel file using Aspose.Cells C# | save a specific worksheet as PDF after inserting a column with Aspose.Cells | Aspose.Cells C# insert column at index 3 and export workbook to PDF | C# code to insert a column in Excel and convert the sheet to PDF using Aspose.Cells | Aspose.Cells example for inserting a column and generating PDF output
+// Tags: Aspose.Cells insert column C# | Aspose.Cells save as PDF | Excel column insertion zero‑based index | worksheet PDF export Aspose.Cells | modify worksheet before PDF conversion
 
-using System;
 using Aspose.Cells;
+using System;
 
-// The example loads 'input.xlsx', accesses the first worksheet, inserts a new column at zero‑based index 3 (before column D), and saves the workbook as 'output.pdf' in PDF format using Aspose.Cells for .NET.
+// Loads input.xlsx, inserts a new column at zero‑based index 3 (before column D) in the first worksheet, and saves the workbook as output.pdf in PDF format using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
-        // Load the existing workbook from file
-        Workbook workbook = new Workbook("input.xlsx");
+        // Load the existing Excel file
+        var workbook = new Workbook("input.xlsx");
 
-        // Access the first worksheet (you can change the index or name as needed)
-        Worksheet worksheet = workbook.Worksheets[0];
+        // Get the first worksheet (you can change the index or name as needed)
+        var worksheet = workbook.Worksheets[0];
 
-        // Insert a new column at index 3 (zero‑based, i.e., before column D)
+        // Insert a new column at index 3 (zero‑based, so before column D)
         worksheet.Cells.InsertColumn(3);
 
-        // Export the entire workbook (or specific worksheet) as PDF
+        // Export the workbook (or the specific worksheet) as PDF
         workbook.Save("output.pdf", SaveFormat.Pdf);
     }
 }

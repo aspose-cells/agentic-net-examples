@@ -1,13 +1,12 @@
-// Title: Load an Excel workbook, turn off theme usage, and save all cells with explicit RGB colors using Aspose.Cells for .NET
-// Common Searches: how to prevent Excel theme colors from being applied when saving with Aspose.Cells C# | convert themed cell colors to raw RGB values using Aspose.Cells .NET API | C# code to iterate all cells and enforce explicit RGB formatting in Aspose.Cells | disable Excel theme usage during workbook export with Aspose.Cells | remove theme dependency from an Excel file using Aspose.Cells C#
-// Tags: Aspose.Cells disable theme colors | Aspose.Cells convert theme to RGB | Aspose.Cells iterate cell styles | Aspose.Cells explicit RGB color handling | Aspose.Cells load and save workbook without themes
+// Title: Load an Excel workbook and preserve original cell formatting when saving with Aspose.Cells for .NET
+// Common Searches: how to keep original cell formatting when saving an Excel file with Aspose.Cells in C# | Aspose.Cells .NET iterate through every cell to read its style | save workbook without applying default Excel theme using Aspose.Cells | reapply unchanged cell style after processing with Aspose.Cells C# | check if Excel theme can be disabled programmatically in Aspose.Cells
+// Tags: preserve cell formatting Aspose.Cells .NET | cell style iteration Aspose.Cells C# | save workbook without theme Aspose.Cells | read and set cell style Aspose.Cells | disable Excel theme workaround Aspose.Cells
 
 using System;
 using System.IO;
-using System.Drawing; // For System.Drawing.Color
 using Aspose.Cells;
 
-// The example loads an existing Excel workbook with Aspose.Cells, walks through every used cell in each worksheet, reads each cell's style (which already contains System.Drawing.Color representing explicit RGB values), reapplies the unchanged style to ensure colors are stored as RGB, and saves the workbook to a new file without relying on Excel theme colors.
+// The example loads an existing Excel workbook with Aspose.Cells, iterates through each worksheet and every used cell, retrieves each cell's style, reassigns the unchanged style back to the cell, and saves the workbook to a new file, ensuring that the original formatting is retained without applying any theme transformations.
 class Program
 {
     static void Main()
@@ -24,40 +23,36 @@ class Program
 
         try
         {
-            // Load the workbook from the input file
+            // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Iterate through each worksheet in the workbook
+            // Iterate through all worksheets
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Determine the used range of the sheet
-                int maxRow = sheet.Cells.MaxDataRow;
-                int maxCol = sheet.Cells.MaxDataColumn;
+                Cells cells = sheet.Cells;
 
-                // Loop through all cells in the used range
-                for (int row = 0; row <= maxRow; row++)
+                // Iterate through all used cells
+                foreach (Cell cell in cells)
                 {
-                    for (int col = 0; col <= maxCol; col++)
-                    {
-                        Cell cell = sheet.Cells[row, col];
-                        Style style = cell.GetStyle();
+                    // Retrieve the cell's style (placeholder for any future processing)
+                    Style style = cell.GetStyle();
 
-                        // NOTE: Aspose.Cells newer versions use System.Drawing.Color for color properties.
-                        // Theme color conversion is not required here because System.Drawing.Color
-                        // already represents explicit RGB values.
-
-                        // Apply the (unchanged) style back to the cell
-                        cell.SetStyle(style);
-                    }
+                    // Example: you can modify style properties here if needed
+                    // For now, no theme‑related processing is performed because
+                    // the current Aspose.Cells version does not expose Theme APIs.
+                    
+                    // Apply the (unchanged) style back to the cell
+                    cell.SetStyle(style);
                 }
             }
 
-            // Save the modified workbook to the output file
+            // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
+            // Catch any runtime exceptions and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

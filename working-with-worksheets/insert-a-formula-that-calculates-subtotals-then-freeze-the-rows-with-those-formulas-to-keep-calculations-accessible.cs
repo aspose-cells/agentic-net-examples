@@ -1,46 +1,82 @@
-// Title: How to add a SUBTOTAL formula and freeze the top rows in an Excel file using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code with Aspose.Cells that populates column B, inserts a SUBTOTAL(9,B2:B10) formula in B11, adds a "Subtotal" label in A11, freezes the first 11 rows, and saves the workbook as SubtotalsAndFreeze.xlsx. | Generate an Aspose.Cells example that demonstrates inserting a SUBTOTAL function that ignores hidden rows, then applies FreezePanes to keep the subtotal row visible while scrolling.
-// Common Searches: Aspose.Cells C# insert SUBTOTAL function and freeze header rows | C# freeze panes after adding subtotal formula with Aspose.Cells | How to keep subtotal row visible in Excel using Aspose.Cells FreezePanes | Using Aspose.Cells to calculate subtotal that ignores hidden rows in .NET | Example of SUBTOTAL(9,…) with FreezePanes in Aspose.Cells for .NET
-// Tags: Aspose.Cells insert SUBTOTAL formula | Aspose.Cells freeze panes rows | C# calculate subtotal ignoring hidden rows | Aspose.Cells generate Excel with frozen rows | SUBTOTAL function with FreezePanes in .NET
+// Title: Create grouped subtotal rows and freeze top rows in an Excel worksheet with Aspose.Cells for .NET (C#)
+// Common Searches: how to add grouped subtotal rows in an Excel file using Aspose.Cells C# | freeze top rows after inserting subtotals with Aspose.Cells .NET | Aspose.Cells Subtotal method example for region based sales data | C# code to freeze panes on the first two rows in a generated workbook | generate Excel report with subtotals and frozen header using Aspose.Cells
+// Tags: Aspose.Cells subtotal rows C# | Aspose.Cells freeze panes .NET | grouped subtotal using Subtotal method | Excel worksheet header freeze Aspose.Cells | C# generate sales report with subtotals
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The program creates a new workbook, fills cells B2:B10 with incremental values, places a SUBTOTAL(9,B2:B10) formula in B11 with a "Subtotal" label in A11, freezes the first 11 rows to keep the subtotal visible, and saves the file as SubtotalsAndFreeze.xlsx.
-class Program
+namespace AsposeCellsSubtotalFreezeDemo
 {
-    static void Main()
+    // The sample creates a new workbook, fills it with region and sales data, inserts subtotal rows for each region using the Subtotal method, freezes the top two rows (header and first subtotal) with FreezePanes, and saves the file as an XLSX document.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            // Path to the output Excel file
+            string outputPath = "SubtotalAndFreezeDemo.xlsx";
 
-            // Populate sample data in column B (cells B2:B10)
-            for (int i = 1; i <= 9; i++) // rows 2‑10 (zero‑based index)
+            try
             {
-                sheet.Cells[i, 1].PutValue(i * 10); // example values: 10, 20, ...
+                // ------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "SalesData";
+
+                // ------------------------------------------------------------
+                // 2. Populate sample data
+                // ------------------------------------------------------------
+                // Header
+                sheet.Cells["A1"].PutValue("Region");
+                sheet.Cells["B1"].PutValue("Sales");
+
+                // Sample rows (Region groups)
+                string[] regions = { "North", "North", "South", "South", "East", "East", "West", "West" };
+                double[] sales =   { 1200, 1500, 800, 950, 1100, 1300, 700, 850 };
+
+                for (int i = 0; i < regions.Length; i++)
+                {
+                    int row = i + 2; // Data starts at row 2 (1‑based Excel index)
+                    sheet.Cells[row, 0].PutValue(regions[i]);   // Column A
+                    sheet.Cells[row, 1].PutValue(sales[i]);     // Column B
+                }
+
+                // ------------------------------------------------------------
+                // 3. Insert subtotal rows using the Subtotal method
+                // ------------------------------------------------------------
+                // Define the area that contains the data (including header)
+                CellArea dataArea = CellArea.CreateCellArea("A1", $"B{regions.Length + 1}");
+
+                // Parameters:
+                //   dataArea          – the range that contains the data
+                //   groupByColumnIndex – column index (0‑based) to group by (Region)
+                //   function           – ConsolidationFunction.Sum for the subtotal
+                //   subtotalColumnList – which columns to subtotal (Sales column = index 1)
+                sheet.Cells.Subtotal(dataArea, 0, ConsolidationFunction.Sum, new int[] { 1 });
+
+                // ------------------------------------------------------------
+                // 4. Freeze the rows that contain the header and the first subtotal
+                // ------------------------------------------------------------
+                // After calling Subtotal, Aspose.Cells inserts a subtotal row after each group.
+                // The first subtotal will appear after the first group (rows 2‑3). 
+                // To keep the header and that first subtotal always visible, freeze the top 2 rows.
+                sheet.FreezePanes(2, 0, 2, 0);
+
+                // ------------------------------------------------------------
+                // 5. Save the workbook
+                // ------------------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("The file contains subtotal rows and the top two rows are frozen.");
             }
-
-            // Insert a SUBTOTAL formula in row 11 (cell B11)
-            // Function_num 9 = SUM, which ignores hidden rows
-            sheet.Cells[10, 1].Formula = "SUBTOTAL(9,B2:B10)";
-
-            // Optional label for the subtotal
-            sheet.Cells[10, 0].PutValue("Subtotal");
-
-            // Freeze rows up to the subtotal row (rows 1‑11)
-            // Parameters: totalRows, totalColumns, frozenRows, frozenColumns
-            // Using 0 for totalRows/totalColumns means the whole sheet.
-            sheet.FreezePanes(0, 0, 11, 0);
-
-            // Save the workbook
-            workbook.Save("SubtotalsAndFreeze.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Report any errors that occur during processing
+                Console.Error.WriteLine("An error occurred while creating the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

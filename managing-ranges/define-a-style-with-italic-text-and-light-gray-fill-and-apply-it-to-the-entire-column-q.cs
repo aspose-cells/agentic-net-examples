@@ -1,47 +1,69 @@
-// Title: Apply italic font and light gray fill style to column Q using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# apply italic style to an entire column | Set light gray background for column Q in Excel using Aspose.Cells | How to use StyleFlag to format a whole column with Aspose.Cells .NET | Create and apply a custom style to column Q programmatically | Apply font and fill formatting to column Q with Aspose.Cells for .NET
-// Tags: column-wide style application Aspose.Cells | italic font with solid gray fill Aspose.Cells | StyleFlag All attribute usage Aspose.Cells | formatting column Q Excel Aspose.Cells | custom style creation Aspose.Cells .NET
+// Title: How to format column Q with italic font and light gray background using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# apply italic style to an entire column | Set light gray fill for column Q in an Excel workbook with Aspose.Cells | Use StyleFlag to format a whole column in Aspose.Cells .NET | Apply font and fill style to column Q programmatically with Aspose.Cells | C# Aspose.Cells apply solid background color to a column
+// Tags: column formatting with StyleFlag Aspose.Cells | italic font style Aspose.Cells .NET | light gray fill Aspose.Cells column | apply style to column Q Excel Aspose.Cells | C# Aspose.Cells column style application
 
-using Aspose.Cells;
 using System;
 using System.Drawing;
+using Aspose.Cells;
 
-// The example creates a workbook, defines a style with italic font and a solid light‑gray fill, sets a StyleFlag with All=true, and applies the style to column Q (index 16) via the Columns collection, then saves the file as Output.xlsx.
+// The example creates a workbook, defines a style with italic text and a light‑gray solid fill, configures a StyleFlag to apply all style attributes, applies the style to the entire column Q (index 16) using ApplyStyle, and saves the file as StyledColumnQ.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // -----------------------------------------------------------------
+            // 1. Create a new workbook (or load an existing one if you have a file)
+            // -----------------------------------------------------------------
+            Workbook workbook = new Workbook(); // creates an empty workbook with one worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
+            worksheet.Name = "Demo";
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Optional: put some sample data in column Q to see the effect
+            for (int row = 0; row < 10; row++)
+            {
+                worksheet.Cells[row, 16].PutValue($"Row {row + 1}");
+            }
 
-            // Create a new style
+            // -----------------------------------------------------------------
+            // 2. Define a style: italic text + light gray fill
+            // -----------------------------------------------------------------
             Style style = workbook.CreateStyle();
 
-            // Set the font to italic
+            // Font: italic
             style.Font.IsItalic = true;
 
-            // Set the fill to light gray
-            style.ForegroundColor = Color.LightGray;
+            // Fill: solid light gray background
             style.Pattern = BackgroundType.Solid;
+            style.ForegroundColor = Color.LightGray;   // light gray fill
 
-            // Define a style flag to apply all style attributes
-            StyleFlag flag = new StyleFlag { All = true };
+            // -----------------------------------------------------------------
+            // 3. Define a StyleFlag indicating which parts of the style to apply
+            // -----------------------------------------------------------------
+            StyleFlag flag = new StyleFlag
+            {
+                All = true   // apply all style attributes (font, fill, etc.)
+            };
 
-            // Apply the style to the entire column Q (zero‑based index 16)
-            // Use the Columns collection from the Cells object
-            sheet.Cells.Columns[16].ApplyStyle(style, flag);
+            // -----------------------------------------------------------------
+            // 4. Apply the style to the entire column Q (index 16, zero‑based)
+            // -----------------------------------------------------------------
+            // The Columns collection gives access to a whole column.
+            // ApplyStyle will affect every cell in that column, existing and future.
+            worksheet.Cells.Columns[16].ApplyStyle(style, flag);
 
-            // Save the workbook
-            workbook.Save("Output.xlsx");
+            // -----------------------------------------------------------------
+            // 5. Save the workbook
+            // -----------------------------------------------------------------
+            string outputPath = "StyledColumnQ.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

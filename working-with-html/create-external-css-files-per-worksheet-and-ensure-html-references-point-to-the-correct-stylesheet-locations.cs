@@ -1,59 +1,67 @@
-// Title: Generate separate HTML files with external CSS for each worksheet using Aspose.Cells for .NET
-// Common Searches: how to export each Excel worksheet to its own HTML file with external CSS using Aspose.Cells C# | Aspose.Cells create per‑worksheet CSS files when saving as HTML in .NET | C# save workbook worksheets as HTML with linked stylesheet files Aspose.Cells | export Excel sheets to HTML with separate CSS files and correct link paths using Aspose.Cells | Aspose.Cells HtmlSaveOptions external CSS per worksheet example C#
-// Tags: Aspose.Cells per-worksheet HTML export external CSS | HtmlSaveOptions ExportActiveWorksheetOnly linked stylesheet | C# generate separate CSS files for Excel worksheets | Excel to HTML conversion external stylesheet Aspose.Cells | output directory structure worksheet HTML CSS Aspose.Cells
+// Title: Create a separate external CSS file for each worksheet when converting an Excel workbook to HTML with Aspose.Cells for .NET (C#)
+// Common Searches: how to save each Excel worksheet as an HTML file with its own CSS using Aspose.Cells C# | Aspose.Cells C# generate per‑sheet external stylesheet during HTML export | C# convert workbook to HTML and create individual CSS files for each sheet | export active worksheet only to HTML with separate CSS file Aspose.Cells | Aspose.Cells HtmlSaveOptions external CSS per worksheet example C#
+// Tags: Aspose.Cells HtmlSaveOptions per‑worksheet external CSS | C# export Excel worksheet to HTML with separate stylesheet | Aspose.Cells generate individual CSS files for each sheet | HTML conversion of workbook with distinct CSS per sheet | C# save workbook as HTML using external CSS files
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, creates an output folder, iterates through each worksheet, activates it, and saves it as an individual HTML file. Aspose.Cells generates a dedicated external CSS file for each worksheet and updates the HTML <link> tag so the stylesheet path points to the correct location.
-class ExportWorksheetsToHtmlWithExternalCss
+// The sample loads an Excel file, creates an output folder, and iterates through each worksheet. For every sheet it sets HtmlSaveOptions to export only the active worksheet and to keep images as separate files, then saves the sheet as HTML. Aspose.Cells automatically creates a dedicated external CSS file (and image folder) for each worksheet, providing per‑sheet styling while handling errors individually.
+class Program
 {
     static void Main()
     {
         try
         {
-            // Path to the source workbook
-            string workbookPath = @"C:\Input\SampleWorkbook.xlsx";
+            const string inputPath = "input.xlsx";
 
-            // Verify that the workbook file exists
-            if (!File.Exists(workbookPath))
+            // Verify that the input workbook exists to avoid FileNotFoundException.
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Workbook not found: {workbookPath}");
+                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(workbookPath);
+            // Load the workbook from the existing Excel file.
+            Workbook workbook = new Workbook(inputPath);
 
-            // Output directory for HTML files (and any generated CSS/images)
-            string outputDir = @"C:\Output\HtmlExport";
+            // Directory where HTML, CSS and image files will be saved.
+            string outputDir = "output";
             Directory.CreateDirectory(outputDir);
 
-            // Export each worksheet to its own HTML file
+            // Process each worksheet individually.
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Activate the current worksheet
-                workbook.Worksheets.ActiveSheetIndex = sheet.Index;
-
-                // Configure HTML save options – export only the active worksheet
-                HtmlSaveOptions saveOptions = new HtmlSaveOptions(SaveFormat.Html)
+                try
                 {
-                    ExportActiveWorksheetOnly = true
-                };
+                    // Configure HTML save options for external CSS and separate images.
+                    HtmlSaveOptions options = new HtmlSaveOptions(SaveFormat.Html)
+                    {
+                        ExportActiveWorksheetOnly = true,   // Export only the current sheet.
+                        ExportImagesAsBase64 = false        // Store images as separate files.
+                        // ImageFolder is omitted; Aspose will create a default folder for images.
+                    };
 
-                // Build the HTML file path (one file per worksheet)
-                string htmlFileName = $"{sheet.Name}.html";
-                string htmlPath = Path.Combine(outputDir, htmlFileName);
+                    // Set the current worksheet as active.
+                    workbook.Worksheets.ActiveSheetIndex = sheet.Index;
 
-                // Save the worksheet as HTML
-                workbook.Save(htmlPath, saveOptions);
+                    // Full path for the HTML output file.
+                    string htmlPath = Path.Combine(outputDir, $"{sheet.Name}.html");
 
-                Console.WriteLine($"Exported worksheet '{sheet.Name}' to HTML: {htmlPath}");
+                    // Save the worksheet as HTML; Aspose creates the external CSS and image files automatically.
+                    workbook.Save(htmlPath, options);
+                }
+                catch (Exception exSheet)
+                {
+                    Console.WriteLine($"Error processing sheet '{sheet.Name}': {exSheet.Message}");
+                }
             }
+
+            Console.WriteLine("Conversion completed successfully.");
         }
         catch (Exception ex)
         {
+            // Log any unexpected errors.
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

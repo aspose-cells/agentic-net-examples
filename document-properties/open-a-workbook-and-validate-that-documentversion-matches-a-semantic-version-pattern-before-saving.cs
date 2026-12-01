@@ -1,80 +1,58 @@
-// Title: Validate a custom "Version" document property as a semantic version before saving an Excel workbook with Aspose.Cells for .NET
-// Common Searches: how to verify that an Excel custom document property follows semantic versioning using Aspose.Cells in C# | Aspose.Cells C# check custom property format before calling Workbook.Save | C# regex to enforce semver pattern on a custom property in an Excel file with Aspose.Cells | load workbook, add default Version property, ensure it matches semver and then save using Aspose.Cells | prevent saving an Excel workbook when the custom Version property is not a valid semantic version in C#
-// Tags: custom document property semver validation Aspose.Cells | conditional workbook save based on property format C# | regex semantic version check Excel property Aspose.Cells | fallback workbook creation when input file missing or password protected | default version property initialization Aspose.Cells
+// Title: Validate a custom DocumentVersion property against a semantic version pattern before saving an Excel workbook with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells read custom DocumentVersion property and ensure correct format before saving | How to use regex with Aspose.Cells to validate Excel custom property values in .NET | Throw InvalidOperationException when Excel custom document property does not match expected pattern using Aspose.Cells | Validate custom document property version string in an Excel workbook with Aspose.Cells for .NET | Check that DocumentVersion custom property follows major.minor.patch in C# Aspose.Cells code
+// Tags: custom property validation Aspose.Cells | regex version string check Excel C# | load workbook verify property before save Aspose.Cells | invalid operation exception for document version Aspose.Cells | semantic version pattern enforcement Excel Aspose.Cells
 
 using System;
 using System.IO;
 using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-// The example loads an existing Excel file if it exists, creates a new workbook when the file is missing or password‑protected, ensures a "Version" custom document property is present (adding a default "1.0.0" if needed), validates the property against a semantic version regular expression, and saves the workbook only when the validation succeeds.
+// The example loads an Excel file with Aspose.Cells, reads the custom DocumentVersion property if present, validates that its value matches a semantic version pattern (major.minor.patch) using a regular expression, throws an InvalidOperationException on mismatch, and saves the workbook to a new file.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        Workbook workbook = null;
-
         try
         {
-            // Load existing workbook if the file is present
-            if (File.Exists(inputPath))
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                try
-                {
-                    workbook = new Workbook(inputPath);
-                }
-                catch (CellsException ex) when (ex.Message.Contains("password"))
-                {
-                    // If the file is password‑protected, create a new workbook instead
-                    workbook = new Workbook();
-                }
+                Console.WriteLine($"Input file '{inputPath}' not found.");
+                return;
             }
-            else
+
+            // Load the workbook (load rule)
+            Workbook workbook = new Workbook(inputPath);
+
+            // Attempt to read a custom document property named "DocumentVersion"
+            string docVersion = string.Empty;
+            if (workbook.CustomDocumentProperties.Contains("DocumentVersion"))
             {
-                // Create a new workbook when the input file does not exist
-                workbook = new Workbook();
+                var prop = workbook.CustomDocumentProperties["DocumentVersion"];
+                docVersion = prop?.Value?.ToString() ?? string.Empty;
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return;
-        }
 
-        // Retrieve or create the "Version" custom document property
-        string version;
-        if (workbook.CustomDocumentProperties.Contains("Version"))
-        {
-            version = workbook.CustomDocumentProperties["Version"]?.ToString() ?? string.Empty;
-        }
-        else
-        {
-            version = "1.0.0";
-            workbook.CustomDocumentProperties.Add("Version", version);
-        }
+            // Semantic version pattern: major.minor.patch (e.g., 1.2.3)
+            const string semVerPattern = @"^\d+\.\d+\.\d+$";
 
-        // Semantic version pattern (e.g., 1.2.3, 1.2.3-alpha, 1.2.3+build)
-        const string semVerPattern = @"^\d+\.\d+\.\d+(-[0-9A-Za-z-.]+)?(\+[0-9A-Za-z-.]+)?$";
+            // Validate the DocumentVersion against the pattern
+            if (!Regex.IsMatch(docVersion ?? string.Empty, semVerPattern))
+            {
+                throw new InvalidOperationException(
+                    $"DocumentVersion '{docVersion}' does not match the required semantic version pattern.");
+            }
 
-        // Validate the version string
-        if (!Regex.IsMatch(version, semVerPattern))
-        {
-            Console.WriteLine($"DocumentVersion '{version}' does not match the required semantic version format.");
-            return;
-        }
-
-        // Save the workbook after successful validation
-        try
-        {
+            // Save the workbook (save rule)
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error saving workbook: {ex.Message}");
+            // Log the exception details for troubleshooting
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

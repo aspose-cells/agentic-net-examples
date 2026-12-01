@@ -1,85 +1,117 @@
-// Title: Batch process multiple Excel workbooks with Aspose.Cells, remove unused styles, and compare save performance against default settings
-// AI Prompts: Create a C# console application that scans a folder for .xlsx files, loads each workbook, saves it once with default options, then calls RemoveUnusedStyles and saves it again, logging the elapsed milliseconds for both saves. | Enhance the existing batch‑processing code to write the filename, default save time, and optimized save time to a CSV file for later performance analysis. | Add robust error handling and timing measurement to a routine that processes many workbooks, stores the default and optimized versions in separate directories, and prints a summary table of the timing results.
-// Common Searches: how to measure Aspose.Cells workbook save time in C# | remove unused styles from Excel files using Aspose.Cells batch processing | compare performance of default save versus RemoveUnusedStyles in Aspose.Cells | C# code to process all .xlsx files in a directory with Aspose.Cells | Aspose.Cells save performance optimization for multiple workbooks
-// Tags: batch removeunusedstyles Aspose.Cells | benchmark workbook save Aspose.Cells | default vs optimized save comparison Aspose.Cells | Aspose.Cells performance optimization Excel | C# folder iteration Aspose.Cells
+// Title: Batch convert multiple Excel workbooks to HTML with RemoveUnusedStyles and ExportGridLines using Aspose.Cells for .NET and compare save performance
+// Common Searches: c# batch convert excel files to html with Aspose.Cells and clean up unused styles | how to enable gridlines when saving a workbook to html using Aspose.Cells .NET | benchmark html save time for default versus optimized options in Aspose.Cells | process all xlsx files in a directory and generate html output with Aspose.Cells | measure performance impact of RemoveUnusedStyles and ExportGridLines in Aspose.Cells
+// Tags: batch workbook html conversion Aspose.Cells | unused style cleanup Aspose.Cells | gridlines export option Aspose.Cells | html save performance benchmark Aspose.Cells | c# excel folder processing Aspose.Cells
 
 using System;
 using System.Diagnostics;
 using System.IO;
 using Aspose.Cells;
 
-// The program iterates over every .xlsx file in an InputWorkbooks folder, loads each workbook with Aspose.Cells, saves it using default settings, then calls RemoveUnusedStyles and saves a second copy. It records the elapsed milliseconds for both saves, outputs the timings to the console, and places the default and optimized files in separate output directories.
-class Program
+namespace AsposeCellsBatchProcessing
 {
-    static void Main()
+    // The C# program scans a given folder for Excel workbooks (xlsx, xls, xlsb, xlsm, csv), creates separate output directories for default and optimized HTML, and for each file performs two saves: one with default HtmlSaveOptions and another after calling RemoveUnusedStyles() and setting ExportGridLines = true. Stopwatch records the elapsed milliseconds for each save, logging the times and any errors, and finally reports the total files processed and the locations of the generated HTML files.
+    class Program
     {
-        // Directories for input and output workbooks
-        string inputDir = "InputWorkbooks";
-        string outputDefaultDir = "OutputDefault";
-        string outputOptimizedDir = "OutputOptimized";
-
-        // Ensure output directories exist
-        Directory.CreateDirectory(outputDefaultDir);
-        Directory.CreateDirectory(outputOptimizedDir);
-
-        // Verify input directory exists
-        if (!Directory.Exists(inputDir))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input directory \"{inputDir}\" does not exist.");
-            return;
-        }
+            // Determine input and output directories
+            string inputFolder = args.Length > 0 ? args[0] : "InputWorkbooks";
+            string outputFolderOptimized = Path.Combine("Output", "Optimized");
+            string outputFolderDefault = Path.Combine("Output", "Default");
 
-        // Process each .xlsx file in the input directory
-        foreach (string filePath in Directory.GetFiles(inputDir, "*.xlsx"))
-        {
-            // Guard against missing files (should not happen with GetFiles, but added for safety)
-            if (!File.Exists(filePath))
+            // Ensure output directories exist
+            Directory.CreateDirectory(outputFolderOptimized);
+            Directory.CreateDirectory(outputFolderDefault);
+
+            // Verify input folder exists
+            if (!Directory.Exists(inputFolder))
             {
-                Console.WriteLine($"File not found: {filePath}");
-                continue;
+                Console.WriteLine($"Input folder '{inputFolder}' does not exist.");
+                return;
             }
 
-            string fileName = Path.GetFileNameWithoutExtension(filePath);
+            // Supported workbook extensions
+            string[] extensions = new[] { ".xlsx", ".xls", ".xlsb", ".xlsm", ".csv" };
 
-            try
+            // Collect all workbook files
+            var workbookFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.AllDirectories);
+            int processedCount = 0;
+
+            foreach (var filePath in workbookFiles)
             {
-                // ---------- Default processing (no special settings) ----------
-                Stopwatch swDefault = Stopwatch.StartNew();
+                // Skip unsupported files
+                if (Array.IndexOf(extensions, Path.GetExtension(filePath).ToLower()) < 0)
+                    continue;
 
-                // Load workbook (default load options)
-                Workbook wbDefault = new Workbook(filePath);
+                // Ensure the file actually exists (safety check)
+                if (!File.Exists(filePath))
+                {
+                    Console.WriteLine($"File not found: {filePath}");
+                    continue;
+                }
 
-                // Save workbook with default settings
-                string defaultOutputPath = Path.Combine(outputDefaultDir, fileName + "_default.xlsx");
-                wbDefault.Save(defaultOutputPath);
+                string fileNameWithoutExt = Path.GetFileNameWithoutExtension(filePath);
+                Console.WriteLine($"Processing file: {filePath}");
 
-                swDefault.Stop();
+                // ---------- Default processing (no style removal, gridlines off) ----------
+                try
+                {
+                    Stopwatch swDefault = Stopwatch.StartNew();
 
-                // ---------- Optimized processing (exclude unused styles) ----------
-                Stopwatch swOptimized = Stopwatch.StartNew();
+                    // Load workbook
+                    Workbook wbDefault = new Workbook(filePath);
 
-                // Load workbook again for a fresh instance
-                Workbook wbOptimized = new Workbook(filePath);
+                    // Default HTML save options (ExportGridLines defaults to false)
+                    HtmlSaveOptions defaultOptions = new HtmlSaveOptions();
 
-                // Remove unused styles to reduce file size
-                wbOptimized.RemoveUnusedStyles();
+                    // Save HTML
+                    string defaultOutputPath = Path.Combine(outputFolderDefault, $"{fileNameWithoutExt}_default.html");
+                    wbDefault.Save(defaultOutputPath, defaultOptions);
 
-                // Note: ExportGridLines setting is not available in this version of Aspose.Cells.
-                // Grid lines are exported by default; if needed, adjust via SaveOptions.
+                    swDefault.Stop();
+                    Console.WriteLine($"  Default save time: {swDefault.ElapsedMilliseconds} ms");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"  Error during default processing of '{filePath}': {ex.Message}");
+                }
 
-                // Save optimized workbook
-                string optimizedOutputPath = Path.Combine(outputOptimizedDir, fileName + "_optimized.xlsx");
-                wbOptimized.Save(optimizedOutputPath);
+                // ---------- Optimized processing (remove unused styles, export gridlines) ----------
+                try
+                {
+                    Stopwatch swOptimized = Stopwatch.StartNew();
 
-                swOptimized.Stop();
+                    // Load workbook
+                    Workbook wbOptimized = new Workbook(filePath);
 
-                // Output processing times for comparison
-                Console.WriteLine($"{fileName}: Default = {swDefault.ElapsedMilliseconds} ms, Optimized = {swOptimized.ElapsedMilliseconds} ms");
+                    // Remove unused styles
+                    wbOptimized.RemoveUnusedStyles();
+
+                    // HTML save options with gridlines exported
+                    HtmlSaveOptions optimizedOptions = new HtmlSaveOptions
+                    {
+                        ExportGridLines = true
+                    };
+
+                    // Save HTML
+                    string optimizedOutputPath = Path.Combine(outputFolderOptimized, $"{fileNameWithoutExt}_optimized.html");
+                    wbOptimized.Save(optimizedOutputPath, optimizedOptions);
+
+                    swOptimized.Stop();
+                    Console.WriteLine($"  Optimized save time: {swOptimized.ElapsedMilliseconds} ms");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"  Error during optimized processing of '{filePath}': {ex.Message}");
+                }
+
+                processedCount++;
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error processing file \"{filePath}\": {ex.Message}");
-            }
+
+            Console.WriteLine();
+            Console.WriteLine($"Batch processing completed. Total files processed: {processedCount}");
+            Console.WriteLine($"Optimized HTML files are located in: {Path.GetFullPath(outputFolderOptimized)}");
+            Console.WriteLine($"Default HTML files are located in: {Path.GetFullPath(outputFolderDefault)}");
         }
     }
 }

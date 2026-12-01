@@ -1,74 +1,82 @@
-// Title: Update the text of a specific TextBox shape in an Excel workbook and save it as XLSX with Aspose.Cells for .NET
-// AI Prompts: Write C# code using Aspose.Cells that opens an existing XLSX file, finds a TextBox shape named 'MyTextBox' on the first worksheet, sets its Text property to a supplied string, and saves the workbook to a new XLSX file. | Refactor the sample to accept the input file path, output file path, and new TextBox content as command‑line arguments while preserving the shape‑text update logic.
-// Common Searches: aspnet change textbox shape text in existing Excel file using Aspose.Cells | c# locate TextBox by name in workbook and modify its content | how to save Excel workbook after editing shape with Aspose.Cells | update specific TextBox in Excel and export as XLSX programmatically
-// Tags: Aspose.Cells edit TextBox shape text | C# find shape by name in Excel workbook | Aspose.Cells save workbook as XLSX after modification | update Excel shape content programmatically | Aspose.Cells TextBox manipulation example
+// Title: Change the text of a specific TextBox in an Excel worksheet and save the workbook as XLSX with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# change TextBox content in existing XLSX workbook | Find and edit a named TextBox shape using Aspose.Cells .NET | Programmatically update Excel TextBox text and save as XLSX with Aspose.Cells | C# code to locate a TextBox by name and modify its text in Aspose.Cells | Save modified Excel file after editing TextBox using Aspose.Cells for .NET
+// Tags: modify textbox text Aspose.Cells | locate shape by name Aspose.Cells | save workbook as xlsx Aspose.Cells | excel textbox manipulation .net | update shape content C# Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// // Loads an existing XLSX file, searches for a TextBox shape named "MyTextBox" (or falls back to the first shape), updates its Text property, and saves the modified workbook to a new XLSX file.
+// The example loads an existing XLSX workbook, searches for a TextBox named "MyTargetBox" (or falls back to the first TextBox), updates its Text property with a new string, and then saves the modified workbook as a new XLSX file using Aspose.Cells for .NET.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Paths to the source and destination files
+        // Paths to the input and output files.
         string inputPath = "input.xlsx";
         string outputPath = "output.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
+            Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
             return;
         }
 
         try
         {
-            // Load the workbook
+            // Load the workbook from the input file.
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
+            // Work with the first worksheet (adjust index if needed).
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Locate a TextBox shape (by name if possible, otherwise first shape)
-            Shape? textBox = null;
-
-            // Try to find by specific name first
-            foreach (Shape shape in sheet.Shapes)
+            // Ensure the worksheet contains at least one TextBox.
+            if (worksheet.TextBoxes.Count == 0)
             {
-                if (shape.Name == "MyTextBox")
+                Console.WriteLine("Error: No TextBox objects found in the worksheet.");
+                return;
+            }
+
+            // ------------------------------------------------------------
+            // Locate the specific TextBox you want to modify.
+            // ------------------------------------------------------------
+            // Option 1: Find by Name (if you know the name).
+            string targetName = "MyTargetBox"; // change this to the actual name if known.
+            TextBox targetBox = null;
+
+            foreach (TextBox tb in worksheet.TextBoxes)
+            {
+                if (tb.Name == targetName)
                 {
-                    textBox = shape;
+                    targetBox = tb;
                     break;
                 }
             }
 
-            // If not found by name, fall back to the first shape on the sheet
-            if (textBox == null && sheet.Shapes.Count > 0)
+            // Option 2: Fallback to the first TextBox if the named one is not found.
+            if (targetBox == null)
             {
-                textBox = sheet.Shapes[0];
+                targetBox = worksheet.TextBoxes[0];
+                Console.WriteLine($"Info: TextBox named \"{targetName}\" not found. Using the first TextBox (index 0) with name \"{targetBox.Name}\".");
             }
 
-            // Update the TextBox text if a shape was found
-            if (textBox != null)
-            {
-                textBox.Text = "New text for the TextBox";
-                Console.WriteLine("TextBox text updated.");
-            }
-            else
-            {
-                Console.WriteLine("No shape found in the worksheet.");
-            }
+            // ------------------------------------------------------------
+            // Change the text of the identified TextBox.
+            // ------------------------------------------------------------
+            string newText = "This text was changed programmatically.";
+            targetBox.Text = newText;
+            Console.WriteLine($"Success: TextBox \"{targetBox.Name}\" text set to \"{newText}\".");
 
-            // Save the workbook as XLSX
+            // ------------------------------------------------------------
+            // Save the workbook as XLSX.
+            // ------------------------------------------------------------
             workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Exception occurred: {ex.Message}");
         }
     }
 }

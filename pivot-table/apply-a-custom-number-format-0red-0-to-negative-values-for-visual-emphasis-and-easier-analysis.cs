@@ -1,42 +1,46 @@
-// Title: Apply a custom number format '#,##0;[Red]-#,##0' to a cell range using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set custom number format for negative values in Excel | How to display negative numbers in red with Aspose.Cells .NET | Apply '#,##0;[Red]-#,##0' format to a column using Aspose.Cells API | C# example for custom numeric formatting in an Aspose.Cells workbook | Using StyleFlag to apply number format to a range in Aspose.Cells
-// Tags: Aspose.Cells numeric pattern C# | red negative value styling Aspose.Cells | StyleFlag number format flag | range.ApplyStyle custom style Aspose | Excel workbook generation .NET custom format
+// Title: Apply a custom number format '#,##0;[Red]-#,##0' to highlight negative values in Excel using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set custom number format to display negative numbers in red | How to format negative Excel values with red color using Aspose.Cells .NET | C# example applying '#,##0;[Red]-#,##0' format with Aspose.Cells | Apply StyleFlag NumberFormat for red negative numbers in Aspose.Cells workbook | Create and apply custom number format to a cell range in Aspose.Cells C#
+// Tags: custom number format Aspose.Cells C# | red negative number style Aspose.Cells | StyleFlag NumberFormat usage Aspose.Cells | range.ApplyStyle custom format .NET | Excel negative values formatting Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
-// The sample creates a workbook, writes positive and negative numbers, defines a style with the custom format '#,##0;[Red]-#,##0' to show negatives in red, applies the style to the populated range using a StyleFlag that targets only the number format, and saves the file as 'CustomNumberFormat.xlsx'.
+// The sample creates a workbook, fills cells A1‑A5 with positive and negative numbers, defines a style with the custom number format '#,##0;[Red]-#,##0' to show negatives in red, applies the style to the range via a StyleFlag, and saves the file as CustomNumberFormat.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook (lifecycle create rule)
             Workbook workbook = new Workbook();
 
-            // Get the first worksheet
+            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Sample data with positive and negative numbers
-            double[] data = { 12500, -3400, 7200, -150 };
-            for (int i = 0; i < data.Length; i++)
-            {
-                sheet.Cells[i, 0].PutValue(data[i]);
-            }
+            // Populate some sample data (positive and negative values)
+            sheet.Cells["A1"].PutValue(12345);
+            sheet.Cells["A2"].PutValue(-6789);
+            sheet.Cells["A3"].PutValue(0);
+            sheet.Cells["A4"].PutValue(2500);
+            sheet.Cells["A5"].PutValue(-1500);
 
-            // Create a style and set the custom number format
-            // Format: positive numbers as normal, negative numbers in red with a minus sign
+            // Create a style object
             Style customStyle = workbook.CreateStyle();
+
+            // Apply the custom number format: positive numbers as normal,
+            // negative numbers in red with a minus sign
             customStyle.Custom = "#,##0;[Red]-#,##0";
 
-            // Apply the style to the range containing the numbers
-            Aspose.Cells.Range range = sheet.Cells.CreateRange(0, 0, data.Length, 1);
+            // Create a style flag to indicate which style attributes are applied
             StyleFlag flag = new StyleFlag();
-            flag.NumberFormat = true; // Apply only the number format part of the style
-            range.ApplyStyle(customStyle, flag);
+            flag.NumberFormat = true; // enable custom number format
 
-            // Save the workbook
+            // Apply the style to the range containing the data
+            Aspose.Cells.Range dataRange = sheet.Cells.CreateRange("A1:A5");
+            dataRange.ApplyStyle(customStyle, flag);
+
+            // Save the workbook (lifecycle save rule)
             workbook.Save("CustomNumberFormat.xlsx");
         }
         catch (Exception ex)

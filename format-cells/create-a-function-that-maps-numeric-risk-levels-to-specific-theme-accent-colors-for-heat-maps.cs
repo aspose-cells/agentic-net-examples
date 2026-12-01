@@ -1,78 +1,74 @@
-// Title: Map numeric risk levels to Excel theme accent colors and apply cell background colors with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells set cell background color based on numeric risk level | How to create a risk heat map in Excel using Aspose.Cells .NET | Apply conditional color formatting to cells programmatically with Aspose.Cells | Map risk score ranges to specific colors in an Aspose.Cells workbook | Set solid background pattern for Excel cells using custom color logic in C#
-// Tags: risk level to color mapping Aspose.Cells | apply solid background color to Excel cell C# | conditional cell styling based on numeric value Aspose.Cells | theme accent color heat map Aspose.Cells | programmatic cell formatting Excel .NET
+// Title: C# function to get a workbook’s theme accent color for a given risk level with Aspose.Cells
+// Common Searches: Aspose.Cells C# get theme accent color based on risk level value | how to map numeric risk levels to theme colors in a heat map using Aspose.Cells | C# retrieve workbook theme accent color for heat‑map risk categories | using Aspose.Cells to assign heat map colors from theme accents in C# | example code for getting theme accent colors from a workbook in Aspose.Cells
+// Tags: retrieve theme accent color Aspose.Cells C# | risk level color mapping workbook theme | heat map accent color selection Aspose.Cells | theme color lookup by numeric index Aspose.Cells | C# get workbook theme color for heat map
 
 using System;
 using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 
-// The example defines a GetRiskColor method that returns a System.Drawing.Color for a given risk score range and an ApplyRiskColor method that writes the score to a cell, sets the cell's foreground color using the mapping, and applies a solid background pattern. The Main routine creates a workbook, colors cells A1‑A5 with different risk levels, and saves the file as RiskHeatMap.xlsx.
-public static class RiskColorMapper
+// The GetRiskLevelColor method accepts an Aspose.Cells Workbook and an integer risk level (1‑5) and returns the corresponding theme accent color (Accent1‑Accent5) from the workbook, or Transparent for null workbooks or out‑of‑range values.
+public static class HeatMapHelper
 {
-    /// <param name="riskLevel">Numeric risk level (e.g., 0‑100).</param>
-    /// <returns>Corresponding System.Drawing.Color.</returns>
-    public static Color GetRiskColor(double riskLevel)
+    /// <param name="workbook">The Aspose.Cells workbook containing the theme.</param>
+    /// <param name="riskLevel">Numeric risk level (e.g., 1‑5).</param>
+    /// <returns>The corresponding theme accent color; Transparent if out of range.</returns>
+    public static Color GetRiskLevelColor(Workbook workbook, int riskLevel)
     {
-        // Low risk (0‑20) → Green
-        if (riskLevel <= 20)
-            return Color.Green;
+        // Ensure the workbook is not null to avoid NullReferenceException.
+        if (workbook == null)
+            return Color.Transparent;
 
-        // Moderate risk (21‑40) → Teal
-        if (riskLevel <= 40)
-            return Color.Teal;
-
-        // Elevated risk (41‑60) → Orange
-        if (riskLevel <= 60)
-            return Color.Orange;
-
-        // High risk (61‑80) → Red
-        if (riskLevel <= 80)
-            return Color.Red;
-
-        // Critical risk (81‑100) → Purple
-        return Color.Purple;
-    }
-
-    // Example usage: apply the mapped color to a cell for a heat‑map effect.
-    public static void ApplyRiskColor(Worksheet sheet, string cellName, double riskLevel)
-    {
-        Cell cell = sheet.Cells[cellName];
-        cell.PutValue(riskLevel);
-
-        Style style = cell.GetStyle();
-        style.ForegroundColor = GetRiskColor(riskLevel);
-        style.Pattern = BackgroundType.Solid; // Ensure background is filled
-        cell.SetStyle(style);
+        // Map risk levels to theme accent colors.
+        // Adjust the mapping as needed for your specific heat‑map design.
+        switch (riskLevel)
+        {
+            case 1:
+                return workbook.GetThemeColor(ThemeColorType.Accent1);
+            case 2:
+                return workbook.GetThemeColor(ThemeColorType.Accent2);
+            case 3:
+                return workbook.GetThemeColor(ThemeColorType.Accent3);
+            case 4:
+                return workbook.GetThemeColor(ThemeColorType.Accent4);
+            case 5:
+                return workbook.GetThemeColor(ThemeColorType.Accent5);
+            default:
+                // Return Transparent for undefined risk levels.
+                return Color.Transparent;
+        }
     }
 }
 
 public class Program
 {
-    public static void Main()
+    public static void Main(string[] args)
     {
         try
         {
-            // Create a new workbook and get the first worksheet.
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            // Path to an optional template workbook.
+            string templatePath = "template.xlsx";
 
-            // Apply risk colors to a few sample cells.
-            RiskColorMapper.ApplyRiskColor(sheet, "A1", 10); // Low risk
-            RiskColorMapper.ApplyRiskColor(sheet, "A2", 30); // Moderate risk
-            RiskColorMapper.ApplyRiskColor(sheet, "A3", 50); // Elevated risk
-            RiskColorMapper.ApplyRiskColor(sheet, "A4", 70); // High risk
-            RiskColorMapper.ApplyRiskColor(sheet, "A5", 90); // Critical risk
+            Workbook workbook;
 
-            // Define output path.
-            string outputPath = "RiskHeatMap.xlsx";
+            // Load existing workbook if the file exists; otherwise create a new one.
+            if (File.Exists(templatePath))
+            {
+                workbook = new Workbook(templatePath);
+            }
+            else
+            {
+                workbook = new Workbook();
+            }
 
-            // Save the workbook.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            // Example usage: retrieve the color for risk level 3.
+            Color riskColor = HeatMapHelper.GetRiskLevelColor(workbook, 3);
+            Console.WriteLine($"Risk level 3 color: {riskColor}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Log any unexpected errors.
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

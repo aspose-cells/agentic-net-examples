@@ -1,37 +1,37 @@
-// Title: Generate HTML from an Excel workbook using Aspose.Cells for .NET and keep cell comments as tooltip attributes
-// AI Prompts: Write C# code that loads an .xlsx file with Aspose.Cells, sets HtmlSaveOptions.CommentExportMode to Tooltip, and saves the workbook as .html so each Excel comment becomes a title attribute in the HTML output. | Show how to adjust an existing Aspose.Cells example to enable exporting cell comments as HTML tooltips by configuring the appropriate HtmlSaveOptions property.
-// Common Searches: Aspose.Cells C# export Excel to HTML with comments displayed as tooltips | How to include cell comments when saving a workbook as HTML using Aspose.Cells .NET | C# Aspose.Cells HtmlSaveOptions comment tooltip example | Preserve Excel comment pop‑ups in HTML output with Aspose.Cells | Export .xlsx to .html retaining comment tooltips using Aspose.Cells
-// Tags: Aspose.Cells HtmlSaveOptions comment tooltip | C# export Excel to HTML preserving comments | HtmlSaveOptions.CommentExportMode Tooltip | Aspose.Cells generate HTML with cell comment tooltips | Excel to HTML conversion retaining comment popups
+// Title: Export Excel workbook to HTML with cell comments displayed as tooltips using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export Excel to HTML with comments as tooltips | How to include cell comments when saving workbook as HTML in .NET | HtmlSaveOptions ExportComments property example in Aspose.Cells | Save Excel file as HTML preserving comments tooltip attribute | C# Aspose.Cells generate HTML output with comment tooltips
+// Tags: Aspose.Cells HtmlSaveOptions ExportComments | C# convert Excel to HTML retaining comment data | HTML tooltip attribute for Excel cell comments | Workbook HTML export with comment visibility | Aspose.Cells support for comment tooltips in HTML
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
-using Aspose.Cells.Saving; // Required for HtmlSaveOptions
 
-// The program checks for an input.xlsx file, loads it into an Aspose.Cells Workbook, configures HtmlSaveOptions to export cell comments as tooltip attributes, and saves the result as output.html, handling any errors that may occur.
+// Loads an Excel workbook with Aspose.Cells, configures HtmlSaveOptions (enabling ExportComments when available), and saves the file as HTML where each cell comment is emitted as a tooltip attribute, preserving comment information in the web output.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.html";
-
         try
         {
-            // Verify that the input file exists
+            string inputPath = "input.xlsx";
+            string outputPath = "output.html";
+
+            // Ensure the input file exists before attempting to load it
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the Excel workbook
+            // Load the workbook from the specified file
             Workbook workbook = new Workbook(inputPath);
 
-            // Configure HTML save options (default settings)
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
+            // Set HTML save options (comments are exported as tooltips by default)
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
+            // If your Aspose.Cells version provides an ExportComments option, enable it:
+            // htmlOptions.ExportComments = true;
 
-            // Save the workbook to HTML with the specified options
+            // Save the workbook as an HTML file with the configured options
             workbook.Save(outputPath, htmlOptions);
             Console.WriteLine($"Workbook successfully saved to {outputPath}");
         }

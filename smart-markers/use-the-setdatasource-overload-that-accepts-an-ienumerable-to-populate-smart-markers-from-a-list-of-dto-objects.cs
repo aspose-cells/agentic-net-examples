@@ -1,60 +1,74 @@
-// Title: Bind a List of PersonDto objects to Aspose.Cells smart markers with WorkbookDesigner.SetDataSource(IEnumerable) in C#
-// AI Prompts: Generate C# code that loads an Excel template, creates a List<PersonDto>, sets it as a smart‑marker data source using WorkbookDesigner.SetDataSource("persons", persons), processes the markers, recalculates formulas, and saves the workbook. | Show how to replace the DTO class and data source identifier in the smart‑marker example while still using the IEnumerable overload of SetDataSource. | Explain step‑by‑step how Aspose.Cells WorkbookDesigner can populate smart markers from any IEnumerable collection and then trigger formula recalculation.
-// Common Searches: aspnet aspocells setdatasource ienumerable smart markers example | how to populate smart markers from a List<T> using Aspose.Cells in C# | WorkbookDesigner SetDataSource with custom DTO collection | recalculate formulas after processing smart markers Aspose.Cells | using Aspose.Cells smart markers with a list of objects in .NET
-// Tags: WorkbookDesigner SetDataSource with IEnumerable | Aspose.Cells smart markers using DTO list | populate smart markers from List<T> | recalculate workbook formulas Aspose.Cells | process Excel template smart markers C#
+// Title: How to bind a List of PersonDto objects to Aspose.Cells smart markers using WorkbookDesigner.SetDataSource in C#
+// Common Searches: C# example for binding a List<PersonDto> to Excel smart markers with Aspose.Cells | using WorkbookDesigner SetDataSource to populate smart markers from a collection | Aspose.Cells smart marker data source from custom DTO list | populate Excel template smart markers with a List of objects in .NET | convert List<T> to DataSet for Aspose.Cells smart markers
+// Tags: WorkbookDesigner SetDataSource DataSet overload | binding DTO list to Aspose.Cells smart markers | C# convert List<PersonDto> to DataTable | Excel template smart markers with Aspose.Cells | Aspose.Cells data source for smart markers
 
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsSmartMarkerExample
+namespace SmartMarkerExample
 {
     // DTO class representing the data for smart markers
-    // The example loads an Excel template, creates a List<PersonDto>, binds it to smart markers via WorkbookDesigner.SetDataSource("persons", persons), processes the markers, recalculates all formulas, and saves the populated workbook.
+    // The sample loads or creates an Excel workbook with smart marker placeholders, defines a PersonDto class, builds a List<PersonDto>, converts the list into a DataTable and DataSet, sets the DataSet as the data source for WorkbookDesigner, processes the smart markers, and saves the populated workbook.
     public class PersonDto
     {
         public string Name { get; set; } = string.Empty;
         public int Age { get; set; }
-        public double Salary { get; set; }
     }
 
-    public class Program
+    class Program
     {
-        public static void Main()
+        static void Main()
         {
             try
             {
-                const string templatePath = "SmartMarkerTemplate.xlsx";
-                const string resultPath = "SmartMarkerResult.xlsx";
+                const string templatePath = "Template.xlsx";
+                const string resultPath = "Result.xlsx";
 
-                // Verify that the template file exists to avoid FileNotFoundException
-                if (!File.Exists(templatePath))
-                    throw new FileNotFoundException($"Template file not found: {templatePath}");
-
-                // Load a workbook that contains smart markers (template)
-                Workbook workbook = new Workbook(templatePath);
-
-                // Create a list of DTO objects to serve as the data source
-                List<PersonDto> persons = new List<PersonDto>
+                // Load existing template or create a minimal workbook with smart markers
+                Workbook workbook;
+                if (File.Exists(templatePath))
                 {
-                    new PersonDto { Name = "John", Age = 30, Salary = 50000 },
-                    new PersonDto { Name = "Jane", Age = 28, Salary = 55000 },
-                    new PersonDto { Name = "Bob", Age = 35, Salary = 60000 }
+                    workbook = new Workbook(templatePath);
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    Worksheet sheet = workbook.Worksheets[0];
+                    sheet.Cells["A1"].PutValue("&=Name");
+                    sheet.Cells["B1"].PutValue("&=Age");
+                }
+
+                // Prepare data source as a DataSet (required by WorkbookDesigner.SetDataSource)
+                List<PersonDto> people = new List<PersonDto>
+                {
+                    new PersonDto { Name = "John", Age = 30 },
+                    new PersonDto { Name = "Jane", Age = 25 },
+                    new PersonDto { Name = "Bob",  Age = 40 }
                 };
 
-                // Initialize the WorkbookDesigner (smart marker processor) and set the data source
+                DataTable table = new DataTable("People");
+                table.Columns.Add("Name", typeof(string));
+                table.Columns.Add("Age", typeof(int));
+
+                foreach (PersonDto person in people)
+                {
+                    table.Rows.Add(person.Name, person.Age);
+                }
+
+                DataSet dataSet = new DataSet();
+                dataSet.Tables.Add(table);
+
+                // Bind data and process smart markers
                 WorkbookDesigner designer = new WorkbookDesigner(workbook);
-                // Provide a name for the data source collection (e.g., "persons")
-                designer.SetDataSource("persons", persons);
-                designer.Process(); // Populate smart markers
+                designer.SetDataSource(dataSet);
+                designer.Process();
 
-                // Recalculate formulas after processing smart markers
-                workbook.CalculateFormula();
-
-                // Save the workbook with the populated data
+                // Save the processed workbook
                 workbook.Save(resultPath);
-                Console.WriteLine($"Smart marker processing completed. Result saved to '{resultPath}'.");
+                Console.WriteLine($"Workbook saved successfully to '{resultPath}'.");
             }
             catch (Exception ex)
             {

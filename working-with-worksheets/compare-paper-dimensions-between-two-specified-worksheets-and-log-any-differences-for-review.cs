@@ -1,94 +1,98 @@
-// Title: Identify and log differences in paper size, orientation, and margins between two Excel worksheets using Aspose.Cells for .NET
-// AI Prompts: Generate C# code with Aspose.Cells that loads a workbook, reads the PageSetup of two specified worksheets, and records any mismatches in PaperSize, Orientation, and all margin values. | Create a reusable method that compares two double margin values with a configurable tolerance and adds a descriptive message to a differences collection.
-// Common Searches: how to compare page setup properties of two sheets with Aspose.Cells C# | C# program to find differences in paper size and margins between Excel worksheets | log worksheet layout discrepancies using Aspose.Cells .NET API | detect orientation mismatch between Excel sheets in C# | compare top and bottom margins of two worksheets with tolerance Aspose.Cells
-// Tags: worksheet page setup comparison Aspose.Cells | paper size mismatch detection C# | margin tolerance evaluation Excel | orientation difference logging .NET | compare sheet layout properties Aspose
+// Title: C# program to compare paper size, width, and height of two Excel worksheets with Aspose.Cells and log differences
+// Common Searches: how to compare paper size of two worksheets using Aspose.Cells in C# | C# Aspose.Cells example to detect different page setup dimensions between sheets | log mismatched paper width and height of Excel worksheets with Aspose.Cells | compare worksheet page setup properties (PaperSize, PaperWidth, PaperHeight) in .NET | Aspose.Cells code to list differences in sheet printing settings
+// Tags: compare worksheet page setup Aspose.Cells | detect paper size mismatch Excel C# | log paper dimension differences Aspose.Cells | retrieve paper width height worksheet Aspose | Aspose.Cells page setup comparison example
 
-using Aspose.Cells;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel workbook, accesses two worksheets, and compares their PageSetup settings—including PaperSize, Orientation, and all margin values—using a small tolerance for margins. Any differences are collected, printed to the console, and the workbook can be saved.
-class Program
+namespace PaperDimensionComparer
 {
-    static void Main()
+    // The sample loads an Excel workbook, checks that two specified worksheets exist, accesses each sheet's PageSetup, and compares the PaperSize enum, PaperWidth, and PaperHeight values. Any mismatches are collected and written to the console for review.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Path to the Excel file (adjust as needed)
+            string filePath = @"C:\Path\To\YourWorkbook.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Names of the worksheets to compare
+            string firstSheetName = "Sheet1";
+            string secondSheetName = "Sheet2";
+
+            // Verify that the file exists before attempting to load it
+            if (!File.Exists(filePath))
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                Console.WriteLine($"Error: The file \"{filePath}\" was not found.");
                 return;
             }
 
-            // Load the workbook from the file
-            var workbook = new Workbook(inputPath);
-
-            // Retrieve worksheets by name; ensure they exist
-            var sheet1 = workbook.Worksheets["Sheet1"];
-            var sheet2 = workbook.Worksheets["Sheet2"];
-
-            if (sheet1 == null || sheet2 == null)
+            try
             {
-                Console.WriteLine("One or both worksheets (Sheet1, Sheet2) were not found in the workbook.");
-                return;
-            }
+                // Load the workbook
+                Workbook workbook = new Workbook(filePath);
 
-            // List to hold any differences found
-            var differences = new List<string>();
+                // Retrieve the worksheets; validate their existence
+                Worksheet firstSheet = workbook.Worksheets[firstSheetName];
+                Worksheet secondSheet = workbook.Worksheets[secondSheetName];
 
-            // Compare PaperSize
-            if (sheet1.PageSetup.PaperSize != sheet2.PageSetup.PaperSize)
-            {
-                differences.Add($"PaperSize differs: Sheet1={sheet1.PageSetup.PaperSize}, Sheet2={sheet2.PageSetup.PaperSize}");
-            }
-
-            // Compare Orientation
-            if (sheet1.PageSetup.Orientation != sheet2.PageSetup.Orientation)
-            {
-                differences.Add($"Orientation differs: Sheet1={sheet1.PageSetup.Orientation}, Sheet2={sheet2.PageSetup.Orientation}");
-            }
-
-            // Compare margins (values are in points)
-            CompareMargin("TopMargin", sheet1.PageSetup.TopMargin, sheet2.PageSetup.TopMargin, differences);
-            CompareMargin("BottomMargin", sheet1.PageSetup.BottomMargin, sheet2.PageSetup.BottomMargin, differences);
-            CompareMargin("LeftMargin", sheet1.PageSetup.LeftMargin, sheet2.PageSetup.LeftMargin, differences);
-            CompareMargin("RightMargin", sheet1.PageSetup.RightMargin, sheet2.PageSetup.RightMargin, differences);
-
-            // Output the results
-            if (differences.Count == 0)
-            {
-                Console.WriteLine("No differences in paper dimensions were found.");
-            }
-            else
-            {
-                Console.WriteLine("Differences found:");
-                foreach (var diff in differences)
+                if (firstSheet == null)
                 {
-                    Console.WriteLine(diff);
+                    Console.WriteLine($"Error: Worksheet \"{firstSheetName}\" does not exist in the workbook.");
+                    return;
+                }
+
+                if (secondSheet == null)
+                {
+                    Console.WriteLine($"Error: Worksheet \"{secondSheetName}\" does not exist in the workbook.");
+                    return;
+                }
+
+                // Get the page setup objects for each sheet
+                PageSetup firstSetup = firstSheet.PageSetup;
+                PageSetup secondSetup = secondSheet.PageSetup;
+
+                // List to collect any differences found
+                List<string> differences = new List<string>();
+
+                // Compare Paper Size (enum)
+                if (firstSetup.PaperSize != secondSetup.PaperSize)
+                {
+                    differences.Add($"PaperSize differs: {firstSheetName} = {firstSetup.PaperSize}, {secondSheetName} = {secondSetup.PaperSize}");
+                }
+
+                // Compare Paper Width (points)
+                if (Math.Abs(firstSetup.PaperWidth - secondSetup.PaperWidth) > 0.01)
+                {
+                    differences.Add($"PaperWidth differs: {firstSheetName} = {firstSetup.PaperWidth} pt, {secondSheetName} = {secondSetup.PaperWidth} pt");
+                }
+
+                // Compare Paper Height (points)
+                if (Math.Abs(firstSetup.PaperHeight - secondSetup.PaperHeight) > 0.01)
+                {
+                    differences.Add($"PaperHeight differs: {firstSheetName} = {firstSetup.PaperHeight} pt, {secondSheetName} = {secondSetup.PaperHeight} pt");
+                }
+
+                // Output the results
+                if (differences.Count == 0)
+                {
+                    Console.WriteLine("No differences in paper dimensions were found between the specified worksheets.");
+                }
+                else
+                {
+                    Console.WriteLine("Differences found:");
+                    foreach (string diff in differences)
+                    {
+                        Console.WriteLine(diff);
+                    }
                 }
             }
-
-            // Save the workbook (optional, if modifications were made)
-            workbook.Save(outputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
-
-    // Helper method to compare margin values with a tolerance
-    static void CompareMargin(string marginName, double value1, double value2, List<string> diffs)
-    {
-        const double tolerance = 0.01; // points tolerance
-        if (Math.Abs(value1 - value2) > tolerance)
-        {
-            diffs.Add($"{marginName} differs: Sheet1={value1}, Sheet2={value2}");
+            catch (Exception ex)
+            {
+                // Catch any unexpected errors and display a friendly message
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

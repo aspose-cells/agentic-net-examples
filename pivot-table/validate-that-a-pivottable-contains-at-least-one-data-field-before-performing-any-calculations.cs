@@ -1,67 +1,70 @@
-// Title: How to verify a PivotTable has at least one data field before refreshing and calculating with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells check PivotTable data fields before calling CalculateData | validate that a PivotTable contains data fields using Aspose.Cells .NET | how to ensure a PivotTable has at least one data field in Aspose.Cells C# | Aspose.Cells .NET prevent PivotTable calculation when no data fields are defined | sample code to test PivotTable data field count with Aspose.Cells
-// Tags: Aspose.Cells PivotTable data field validation | C# PivotTable data field count check | Aspose.Cells RefreshData and CalculateData example | Excel PivotTable existence verification .NET | Aspose.Cells workbook save after PivotTable processing
+// Title: How to validate that a PivotTable contains at least one data field before refreshing and calculating with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# check if a PivotTable contains any DataFields before calling RefreshData | How to verify PivotTable DataFields count using Aspose.Cells in .NET | Prevent InvalidOperationException when calculating a PivotTable without data fields in C# | Refresh and calculate a PivotTable only when it has at least one data field with Aspose.Cells | Validate all PivotTables in a workbook for data fields before processing in .NET
+// Tags: Aspose.Cells PivotTable data field check | C# ensure PivotTable has data fields | RefreshData after PivotTable validation | CalculateData with data field verification | PivotTable collection validation Aspose.Cells
 
-using Aspose.Cells;
-using Aspose.Cells.Pivot;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Pivot; // Required for PivotTable and PivotTableCollection
 
-// The example loads an Excel workbook, confirms the file exists, ensures the first worksheet contains a PivotTable, validates that the PivotTable has at least one data field, then refreshes and recalculates the PivotTable before saving the workbook.
-class PivotTableValidator
+namespace PivotTableValidation
 {
-    static void Main()
+    // The example loads a workbook, iterates through each PivotTable on the first worksheet, throws an exception if any PivotTable lacks data fields, then safely refreshes the cache and recalculates the PivotTable before saving the file.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index as needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one PivotTable
-            if (sheet.PivotTables.Count == 0)
+            try
             {
-                Console.WriteLine("No PivotTables found in the worksheet.");
-                return;
+                // Verify that the input workbook exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
+                    throw new FileNotFoundException($"The input file \"{inputPath}\" was not found.");
+
+                // Load the existing workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Access the first worksheet (adjust index as needed)
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Get the collection of PivotTables on the worksheet
+                PivotTableCollection pivotTables = worksheet.PivotTables;
+
+                // Ensure there is at least one PivotTable to validate
+                if (pivotTables.Count == 0)
+                    throw new InvalidOperationException("No PivotTable found on the worksheet.");
+
+                // Validate each PivotTable for at least one data field and refresh it
+                foreach (PivotTable pivot in pivotTables)
+                {
+                    // Check if the PivotTable contains any data fields
+                    if (pivot.DataFields.Count == 0)
+                        throw new InvalidOperationException($"PivotTable \"{pivot.Name}\" must contain at least one data field before calculations.");
+
+                    // Refresh the underlying cache and recalculate the PivotTable
+                    pivot.RefreshData();      // Refreshes the cache associated with the PivotTable
+                    pivot.CalculateData();    // Recalculates the PivotTable
+                }
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook after successful validation and calculations
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
-
-            // Get the first PivotTable (or iterate as required)
-            PivotTable pivot = sheet.PivotTables[0];
-
-            // Validate that the PivotTable has at least one data field
-            if (pivot.DataFields.Count == 0)
+            catch (Exception ex)
             {
-                Console.WriteLine("The PivotTable does not contain any data fields. Add at least one before performing calculations.");
-                return;
+                // Log the exception details for troubleshooting
+                Console.Error.WriteLine($"Error: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
             }
-
-            // PivotTable validation succeeded – proceed with calculations
-            Console.WriteLine("PivotTable validation passed. Performing calculations...");
-
-            // Refresh data and recalculate the PivotTable
-            pivot.RefreshData();
-            pivot.CalculateData();
-
-            // Save the workbook after processing
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

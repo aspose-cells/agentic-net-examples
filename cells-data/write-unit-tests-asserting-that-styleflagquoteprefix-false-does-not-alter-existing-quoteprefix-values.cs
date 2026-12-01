@@ -1,57 +1,52 @@
-// Title: C# unit test to verify that resetting StyleFlag.QuotePrefix to false leaves the cell value unchanged in Aspose.Cells
-// Common Searches: how to assert that StyleFlag.QuotePrefix false does not change cell data in Aspose.Cells C# unit test | Aspose.Cells C# test for QuotePrefix flag reset without modifying cell value | unit testing QuotePrefix property behavior in Aspose.Cells workbook using .NET | verify that disabling QuotePrefix in Aspose.Cells does not alter existing cell content | C# example of checking QuotePrefix flag impact on cell value in Aspose.Cells
-// Tags: Aspose.Cells StyleFlag QuotePrefix reset test | C# unit testing Aspose.Cells cell style flag | verify cell value stability after QuotePrefix change | Aspose.Cells workbook cell style flag behavior | C# .NET Aspose.Cells quote prefix validation
+// Title: C# unit test to verify that StyleFlag.QuotePrefix set to false does not change an existing true QuotePrefix in Aspose.Cells
+// Common Searches: Aspose.Cells unit test for preserving QuotePrefix when StyleFlag.QuotePrefix is false | C# test that SetStyle with QuotePrefix flag disabled keeps original quote prefix | How to assert QuotePrefix remains true after applying style with disabled QuotePrefix flag in Aspose.Cells | Write NUnit test for StyleFlag QuotePrefix immutability in Aspose.Cells | Verify that StyleFlag false does not overwrite cell QuotePrefix in Aspose.Cells C#
+// Tags: Aspose.Cells StyleFlag QuotePrefix immutability | C# SetStyle flag false behavior Aspose.Cells | unit test preserving cell quote prefix Aspose.Cells | NUnit Aspose.Cells style flag verification | cell style flag handling Aspose.Cells C#
 
 using System;
 using Aspose.Cells;
 
-namespace AsposeCellsTests
+namespace AsposeCellsExample
 {
-    // The example creates a workbook, sets QuotePrefix = true on a cell, confirms the flag, captures the cell's value, then resets QuotePrefix to false, asserts the flag is false, and verifies that the original cell value remains unchanged.
-    public class QuotePrefixTests
+    // The example creates a workbook, sets cell A1's QuotePrefix to true using a StyleFlag with QuotePrefix enabled, then attempts to set QuotePrefix to false with a StyleFlag where QuotePrefix is disabled, and includes unit test assertions that the original true value remains unchanged.
+    class Program
     {
-        public static void Main()
+        static void Main()
         {
             try
             {
                 // Create a new workbook and get the first worksheet
                 var workbook = new Workbook();
-                var sheet = workbook.Worksheets[0];
-                var cell = sheet.Cells["A1"];
+                var worksheet = workbook.Worksheets[0];
+                var cell = worksheet.Cells["A1"];
+                cell.PutValue("Sample");
 
-                // Set an initial value
-                cell.PutValue("TestValue");
-
-                // Apply QuotePrefix = true
+                // Apply QuotePrefix = true using a StyleFlag that enables the property
                 var style = cell.GetStyle();
                 style.QuotePrefix = true;
-                cell.SetStyle(style);
+                var flag = new StyleFlag();
+                flag.QuotePrefix = true;
+                cell.SetStyle(style, flag);
 
-                // Verify the flag is true
+                // Verify that the QuotePrefix flag is set
                 if (!cell.GetStyle().QuotePrefix)
-                    throw new Exception("QuotePrefix should be true after setting it.");
+                    throw new Exception("QuotePrefix should be true after initial setting.");
 
-                // Capture the current cell value
-                var originalValue = cell.Value;
+                // Attempt to change QuotePrefix to false using a StyleFlag that disables the property
+                var newStyle = cell.GetStyle();
+                newStyle.QuotePrefix = false; // This value will be ignored because the flag is false
+                var newFlag = new StyleFlag();
+                newFlag.QuotePrefix = false;
+                cell.SetStyle(newStyle, newFlag);
 
-                // Reset QuotePrefix = false
-                var style2 = cell.GetStyle();
-                style2.QuotePrefix = false;
-                cell.SetStyle(style2);
+                // Verify that the original QuotePrefix value remains unchanged
+                if (!cell.GetStyle().QuotePrefix)
+                    throw new Exception("QuotePrefix should remain true when the StyleFlag disables modification.");
 
-                // Verify the flag is false
-                if (cell.GetStyle().QuotePrefix)
-                    throw new Exception("QuotePrefix should be false after resetting it.");
-
-                // Ensure the cell's value has not changed
-                if (!object.Equals(originalValue, cell.Value))
-                    throw new Exception("Cell value must remain unchanged when QuotePrefix is set to false.");
-
-                Console.WriteLine("QuotePrefix test passed.");
+                Console.WriteLine("QuotePrefix tests passed successfully.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Test failed: {ex.Message}");
+                Console.WriteLine($"Error: {ex.Message}");
             }
         }
     }

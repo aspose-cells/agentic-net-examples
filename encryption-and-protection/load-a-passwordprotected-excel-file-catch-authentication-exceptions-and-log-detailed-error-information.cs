@@ -1,80 +1,73 @@
-// Title: Load a password‑protected Excel workbook with Aspose.Cells for .NET and log authentication errors
-// Common Searches: Aspose.Cells C# load encrypted XLSX file using password and catch incorrect password exception | catch CellsException when opening a protected Excel workbook with Aspose.Cells | log detailed error information for failed workbook load in Aspose.Cells .NET | verify Excel file exists before loading with Aspose.Cells and a password | use LoadOptions.Password to open a password‑protected workbook in Aspose.Cells
-// Tags: load password protected xlsx with Aspose.Cells | CellsException handling for workbook authentication | Aspose.Cells LoadOptions password configuration | detailed error logging for workbook load failures | file existence check before Aspose.Cells workbook load
+// Title: Open a password‑protected XLSX workbook with Aspose.Cells for .NET and log authentication failures
+// Common Searches: asp.net load encrypted Excel file using Aspose.Cells and handle wrong password exception | c# catch CellsException when opening password protected workbook with Aspose.Cells | log detailed error information for failed Excel decryption in Aspose.Cells | verify file existence before loading password protected XLSX with Aspose.Cells | how to use LoadOptions.Password in Aspose.Cells to open a protected workbook
+// Tags: Aspose.Cells LoadOptions password protection | C# CellsException handling for encrypted Excel | Aspose.Cells workbook loading error logging | password protected XLSX opening with Aspose.Cells | exception detail logging in .NET Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example demonstrates how to open a password‑protected Excel file using Aspose.Cells for .NET. It checks that the file exists, configures LoadOptions with the supplied password, and attempts to create a Workbook. Specific CellsException handling captures authentication errors such as an incorrect password, while a generic catch logs any other unexpected exceptions. The LogError method records a timestamp, exception type, message, stack trace, and inner‑exception details for comprehensive troubleshooting.
+// The example checks that the XLSX file exists, creates a LoadOptions object with the workbook password, and loads the file using Aspose.Cells. It catches CellsException to detect an incorrect password, handles any other exceptions, and writes detailed error information (message, source, stack trace, inner exceptions) to the console via a helper method.
 class Program
 {
     static void Main()
     {
         // Path to the password‑protected Excel file
-        string filePath = @"C:\Data\ProtectedWorkbook.xlsx";
+        string filePath = "protected.xlsx";
+
+        // Password to open the file
+        string password = "myPassword";
 
         // Verify that the file exists before attempting to load it
         if (!File.Exists(filePath))
         {
-            Console.WriteLine($"Error: The file \"{filePath}\" was not found.");
+            Console.Error.WriteLine($"File not found: {filePath}");
             return;
         }
 
-        // The password to open the workbook (replace with the correct one or test with a wrong password)
-        string password = "WrongPassword";
-
-        // Configure load options with the supplied password
-        LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
-        {
-            Password = password
-        };
-
         try
         {
-            // Attempt to load the workbook using the password
-            Workbook workbook = new Workbook(filePath, loadOptions);
+            // Configure load options with the password
+            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+            {
+                Password = password
+            };
 
-            // If loading succeeds, you can work with the workbook here
+            // Load the workbook using the specified options
+            Workbook workbook = new Workbook(filePath, loadOptions);
             Console.WriteLine("Workbook loaded successfully.");
+            // Additional processing can be done here
         }
+        // Handle incorrect password scenario
         catch (CellsException ex)
         {
-            // Aspose.Cells specific errors (e.g., incorrect password)
-            LogError("Aspose.Cells error occurred while loading the workbook.", ex);
+            if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                Console.Error.WriteLine("Authentication failed: Incorrect password.");
+            }
+            else
+            {
+                Console.Error.WriteLine("A CellsException occurred while loading the workbook.");
+            }
+            LogExceptionDetails(ex);
         }
+        // Catch any other exceptions that may occur during loading
         catch (Exception ex)
         {
-            // Any other unexpected errors
-            LogError("An unexpected error occurred.", ex);
+            Console.Error.WriteLine("An error occurred while loading the workbook.");
+            LogExceptionDetails(ex);
         }
     }
 
-    /// <param name="message">Custom message describing the context.</param>
-    /// <param name="ex">The exception to log.</param>
-    static void LogError(string message, Exception ex)
+    // Helper method to log detailed error information
+    static void LogExceptionDetails(Exception ex)
     {
-        Console.WriteLine("=== Error Log Start ===");
-        Console.WriteLine($"Timestamp   : {DateTime.UtcNow:O}");
-        Console.WriteLine($"Message     : {message}");
-        Console.WriteLine($"Exception   : {ex.GetType().FullName}");
-        Console.WriteLine($"Message     : {ex.Message}");
-        Console.WriteLine($"Stack Trace : {ex.StackTrace}");
-
-        if (ex is CellsException ce)
-        {
-            // CellsException may contain additional information; output what is available
-            Console.WriteLine($"Error Code  : {ce.Message}");
-        }
-
+        Console.Error.WriteLine($"Message   : {ex.Message}");
+        Console.Error.WriteLine($"Source    : {ex.Source}");
+        Console.Error.WriteLine($"StackTrace: {ex.StackTrace}");
         if (ex.InnerException != null)
         {
-            Console.WriteLine("--- Inner Exception ---");
-            Console.WriteLine($"Type        : {ex.InnerException.GetType().FullName}");
-            Console.WriteLine($"Message     : {ex.InnerException.Message}");
-            Console.WriteLine($"Stack Trace : {ex.InnerException.StackTrace}");
+            Console.Error.WriteLine("Inner Exception:");
+            LogExceptionDetails(ex.InnerException);
         }
-
-        Console.WriteLine("=== Error Log End ===");
     }
 }

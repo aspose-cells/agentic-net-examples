@@ -1,66 +1,63 @@
 // Title: Validate an Excel workbook's modify password without fully loading the file using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells verify modify password for an .xlsx file | how to test if an Excel workbook is editable with a password using Aspose.Cells | validate Excel file edit password without fully loading the workbook in .NET | check workbook modification rights programmatically with Aspose.Cells LoadOptions | determine if supplied password can open an encrypted Excel workbook for editing in C#
-// Tags: Aspose.Cells LoadOptions password parameter | C# check Excel workbook edit capability | detect invalid workbook password via CellsException | programmatic Excel protection verification | validate workbook modification rights without full load
+// Common Searches: how to test an Excel file's modify password with Aspose.Cells in C# | C# check if workbook password allows editing without opening the workbook | Aspose.Cells verify password for modifying XLSX without loading entire file | determine if Excel workbook is protected for editing using LoadOptions in .NET | validate workbook modify password programmatically with Aspose.Cells
+// Tags: Aspose.Cells LoadOptions password verification | C# validate Excel workbook modify protection | catch CellsException for invalid workbook password | test workbook edit password without full load | use LoadOptions to check Excel file password
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The WorkbookPasswordValidator class provides a static method ValidateModifyPassword that accepts a file path and a password, attempts to open the workbook using Aspose.Cells LoadOptions with the Password property, returns true when the workbook loads successfully (indicating the password grants modification rights), returns false when a CellsException is caught (incorrect password), and rethrows any other unexpected exceptions.
-public static class WorkbookPasswordValidator
+namespace Example
 {
-    // Returns true if the supplied password can open the workbook for modification, false otherwise.
-    public static bool ValidateModifyPassword(string filePath, string password)
+    // The ValidateModifyPassword method determines whether a supplied password can open an Excel workbook for modification. It first checks that the file exists, then creates LoadOptions with the password and attempts to load the workbook. If loading succeeds, the method returns true; if a CellsException or any other exception occurs, it returns false, indicating an invalid password or other load issue.
+    public class WorkbookPasswordValidator
     {
-        if (!File.Exists(filePath))
-            throw new FileNotFoundException($"File not found: {filePath}");
+        /// <param name="filePath">Full path to the workbook file.</param>
+        /// <param name="password">Password to validate.</param>
+        /// <returns>True if password is valid; false otherwise.</returns>
+        public static bool ValidateModifyPassword(string filePath, string password)
+        {
+            // Ensure the file exists to avoid FileNotFoundException.
+            if (!File.Exists(filePath))
+                return false;
 
-        try
-        {
-            // Attempt to load the workbook with the provided password.
-            var loadOptions = new LoadOptions(LoadFormat.Xlsx) { Password = password };
-            var workbook = new Workbook(filePath, loadOptions);
-            return true; // Loaded successfully, password is correct.
-        }
-        catch (CellsException)
-        {
-            // Assume password is incorrect if a CellsException is thrown.
-            return false;
-        }
-        catch
-        {
-            // Re‑throw any other unexpected exceptions.
-            throw;
+            // Prepare load options with the supplied password.
+            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+            {
+                Password = password
+            };
+
+            try
+            {
+                // Attempt to load the workbook using the password.
+                Workbook workbook = new Workbook(filePath, loadOptions);
+                // If loading succeeds, the password is valid.
+                return true;
+            }
+            catch (CellsException)
+            {
+                // Invalid password or protection error.
+                return false;
+            }
+            catch (Exception)
+            {
+                // Any other exception (e.g., corrupted file) treated as failure.
+                return false;
+            }
         }
     }
-}
 
-public class Program
-{
-    public static void Main(string[] args)
+    class Program
     {
-        // Expecting: <filePath> <password>
-        if (args.Length < 2)
+        static void Main(string[] args)
         {
-            Console.WriteLine("Usage: <exe> <filePath> <password>");
-            return;
-        }
+            // Example usage: provide path and password via command line or hard‑coded values.
+            string path = args.Length > 0 ? args[0] : "sample.xlsx";
+            string pwd = args.Length > 1 ? args[1] : "password";
 
-        string filePath = args[0];
-        string password = args[1];
-
-        try
-        {
-            bool canModify = WorkbookPasswordValidator.ValidateModifyPassword(filePath, password);
-            Console.WriteLine(canModify ? "Password is correct." : "Password is incorrect.");
-        }
-        catch (FileNotFoundException fnfEx)
-        {
-            Console.WriteLine(fnfEx.Message);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            bool isValid = WorkbookPasswordValidator.ValidateModifyPassword(path, pwd);
+            Console.WriteLine(isValid
+                ? "Password is valid for modifying the workbook."
+                : "Password is invalid or file could not be opened.");
         }
     }
 }

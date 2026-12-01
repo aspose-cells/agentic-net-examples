@@ -1,75 +1,100 @@
-// Title: Export numeric column from Excel to a little‑endian binary file using Aspose.Cells for .NET
-// Common Searches: how to write Excel numeric column values to a binary file with Aspose.Cells C# | export double values from a specific Excel column to little endian binary using Aspose.Cells | iterate through cells in a column and save numeric data as binary in .NET | Aspose.Cells export column data to binary file little endian | C# read numeric cells from Excel and write to binary using BinaryWriter
-// Tags: numeric column binary export Aspose.Cells | little endian double serialization C# | filter numeric cells while iterating Excel column | binarywriter usage with Aspose.Cells extracted data | byte array conversion for double values little endian
+// Title: Export numeric values from a specific Excel column to a little‑endian binary file using Aspose.Cells for .NET
+// Common Searches: how to write numeric column data from an .xlsx file to a binary file with Aspose.Cells in C# | convert Excel double values to little‑endian byte array using Aspose.Cells | enumerate cells in a column and save them as binary using Aspose.Cells .NET | export first worksheet column numeric values to a binary stream C# Aspose.Cells | handle password‑protected workbook while exporting column data to binary
+// Tags: Aspose.Cells column enumeration to binary | Aspose.Cells write double little-endian | Aspose.Cells load workbook password handling | Aspose.Cells binary writer for numeric data | Aspose.Cells convert double to little-endian bytes
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, selects a worksheet, iterates over all rows in a specified column, extracts numeric cells, converts each double to a little‑endian byte array, and writes the bytes sequentially to a binary file using BinaryWriter, handling missing files and password‑protected workbooks.
-class ExportNumericColumnToBinary
+// The example loads an Excel workbook (with optional password handling), selects the first worksheet, iterates through the used rows of a chosen column, extracts numeric cells, converts each double to a little‑endian byte array, and writes the bytes sequentially to a binary file using a BinaryWriter.
+class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Paths – adjust as needed
+        string excelPath = "input.xlsx";
+        string binaryPath = "output.bin";
+
         try
         {
-            // Path to the source Excel file
-            string excelPath = "input.xlsx";
-
-            // Path to the destination binary file
-            string binaryPath = "output.bin";
-
-            // Zero‑based index of the column to export (e.g., 0 = column A)
-            int columnIndex = 0;
-
-            // Verify that the input file exists
+            // Verify that the input Excel file exists
             if (!File.Exists(excelPath))
             {
-                Console.WriteLine($"Input file not found: {excelPath}");
+                Console.Error.WriteLine($"Error: The file \"{excelPath}\" was not found.");
                 return;
             }
 
-            // Load the workbook (no password supplied; handle password‑protected files in catch)
-            Workbook workbook = new Workbook(excelPath);
+            // Load the workbook (use LoadOptions in case the file is password‑protected)
+            Workbook workbook;
+            try
+            {
+                var loadOptions = new LoadOptions(); // no password supplied
+                workbook = new Workbook(excelPath, loadOptions);
+            }
+            catch (CellsException ex)
+            {
+                // Aspose.Cells throws CellsException for password‑protected files; check the message
+                if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    Console.Error.WriteLine("Error: The workbook is password‑protected. Provide a valid password.");
+                    return;
+                }
+                // Re‑throw other CellsException types
+                throw;
+            }
 
             // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
 
-            // Open a binary writer for the output file
-            using (BinaryWriter writer = new BinaryWriter(File.Open(binaryPath, FileMode.Create)))
+            // Define the column to export (0‑based index, e.g., column A = 0)
+            int columnIndex = 0;
+
+            // Ensure the column index is within the worksheet's column range
+            if (columnIndex < 0 || columnIndex > sheet.Cells.MaxColumn)
             {
-                // Iterate through rows that contain data
-                for (int row = cells.MinRow; row <= cells.MaxRow; row++)
+                Console.Error.WriteLine($"Error: Column index {columnIndex} is out of range.");
+                return;
+            }
+
+            // Prepare a binary writer for the output file
+            using (FileStream fs = new FileStream(binaryPath, FileMode.Create, FileAccess.Write))
+            using (BinaryWriter writer = new BinaryWriter(fs))
+            {
+                // Determine the used range for the column
+                int firstRow = sheet.Cells.MinRow;
+                int lastRow = sheet.Cells.MaxRow;
+
+                // Enumerate each cell in the column within the used range
+                for (int row = firstRow; row <= lastRow; row++)
                 {
-                    Cell cell = cells[row, columnIndex];
+                    Cell cell = sheet.Cells[row, columnIndex];
 
                     // Process only numeric cells
                     if (cell.Type == CellValueType.IsNumeric)
                     {
                         double value = cell.DoubleValue;
-                        byte[] bytes = BitConverter.GetBytes(value);
 
-                        // Ensure little‑endian order
+                        // Convert the double to little‑endian byte array
+                        byte[] bytes = BitConverter.GetBytes(value);
                         if (!BitConverter.IsLittleEndian)
                         {
+                            // Reverse to little‑endian if running on a big‑endian platform
                             Array.Reverse(bytes);
                         }
 
+                        // Write the bytes to the binary file
                         writer.Write(bytes);
                     }
                 }
             }
 
-            Console.WriteLine("Numeric column data exported to binary file successfully.");
-        }
-        catch (CellsException cex) when (cex.Message.Contains("password"))
-        {
-            Console.WriteLine("The workbook is password protected. Provide a password via LoadOptions if required.");
+            // Inform the user
+            Console.WriteLine($"Numeric data from column {columnIndex} exported to {binaryPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Catch any unexpected exceptions and display a friendly message
+            Console.Error.WriteLine($"An unexpected error occurred: {ex.Message}");
         }
     }
 }

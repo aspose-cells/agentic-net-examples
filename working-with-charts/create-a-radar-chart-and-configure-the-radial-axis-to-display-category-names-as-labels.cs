@@ -1,55 +1,91 @@
-// Title: Generate a radar chart in C# with Aspose.Cells and display category names on the radial axis
-// AI Prompts: Write C# code using Aspose.Cells to create a radar chart, bind categories from column A and values from column B, and show the category names on the radial axis. | Demonstrate how to add a series with a combined range and assign a chart title for a radar chart in Aspose.Cells for .NET.
-// Common Searches: aspnet how to bind category labels to the radial axis of a radar chart with Aspose.Cells | c# create radar chart from worksheet data using Aspose.Cells | set custom axis labels on Aspose.Cells radar chart example | Aspose.Cells radar chart series range A2:A6,B2:B6 explanation
-// Tags: Aspose.Cells radar chart with category axis labels | C# create radar chart from worksheet range | set radial axis labels Aspose.Cells | add series using combined range Aspose.Cells | save radar chart to Excel file Aspose.Cells
+// Title: How to create a radar chart with custom radial axis labels from worksheet data using Aspose.Cells for .NET (C#)
+// Common Searches: aspnetc# aspose.cells create radar chart with category axis labels from column A | set radial axis major unit to 1 for Aspose.Cells radar chart in C# | bind radar chart series to cell ranges B2:B6 and C2:C6 using Aspose.Cells .NET | add radar chart to worksheet and configure category axis labels in Aspose.Cells | save Excel workbook containing radar chart with custom radial labels using Aspose.Cells
+// Tags: Aspose.Cells radar chart category axis configuration | C# set radial axis major unit Aspose.Cells | Aspose.Cells bind chart series to cell ranges | Create Excel radar chart with Aspose.Cells .NET | Aspose.Cells save workbook with radar chart
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The program creates a new workbook, fills column A with category names and column B with numeric values, adds a radar chart, binds the series to the combined range A2:A6,B2:B6 so the radial axis displays those category names, sets a chart title, and saves the workbook as RadarChart.xlsx.
-class Program
+namespace RadarChartExample
 {
-    static void Main()
+    // The example creates a new Workbook, fills column A with category names and columns B‑C with two data series, adds a Radar chart to the first worksheet, links the series to ranges B2:B6 and C2:C6, assigns the radial (category) axis labels from A2:A6, disables automatic scaling and sets the major unit to 1 so each label appears, adds a chart title, ensures the output directory exists, and saves the file as RadarChartWithRadialLabels.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // Create a new workbook
+                var workbook = new Workbook();
 
-            // Populate data: categories in column A, values in column B
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["A2"].PutValue("Alpha");
-            sheet.Cells["A3"].PutValue("Beta");
-            sheet.Cells["A4"].PutValue("Gamma");
-            sheet.Cells["A5"].PutValue("Delta");
-            sheet.Cells["A6"].PutValue("Epsilon");
+                // Access the first worksheet
+                var sheet = workbook.Worksheets[0];
 
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["B4"].PutValue(15);
-            sheet.Cells["B5"].PutValue(30);
-            sheet.Cells["B6"].PutValue(25);
+                // Populate sample data for the radar chart
+                // Column A: Category names (radial axis labels)
+                // Columns B and C: Series values
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Series 1");
+                sheet.Cells["C1"].PutValue("Series 2");
 
-            // Add a radar chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Radar, 7, 0, 25, 10);
-            Chart chart = sheet.Charts[chartIndex];
+                sheet.Cells["A2"].PutValue("Alpha");
+                sheet.Cells["A3"].PutValue("Beta");
+                sheet.Cells["A4"].PutValue("Gamma");
+                sheet.Cells["A5"].PutValue("Delta");
+                sheet.Cells["A6"].PutValue("Epsilon");
 
-            // Add series with categories and values in a single range
-            // The range "A2:A6,B2:B6" sets category data (A) and value data (B)
-            chart.NSeries.Add("A2:A6,B2:B6", true);
+                sheet.Cells["B2"].PutValue(4);
+                sheet.Cells["B3"].PutValue(7);
+                sheet.Cells["B4"].PutValue(3);
+                sheet.Cells["B5"].PutValue(6);
+                sheet.Cells["B6"].PutValue(5);
 
-            // Optional: set a chart title
-            chart.Title.Text = "Sample Radar Chart";
+                sheet.Cells["C2"].PutValue(5);
+                sheet.Cells["C3"].PutValue(6);
+                sheet.Cells["C4"].PutValue(4);
+                sheet.Cells["C5"].PutValue(7);
+                sheet.Cells["C6"].PutValue(3);
 
-            // Save the workbook
-            workbook.Save("RadarChart.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Add a radar chart to the worksheet
+                int chartIndex = sheet.Charts.Add(ChartType.Radar, 8, 0, 22, 10);
+                var chart = sheet.Charts[chartIndex];
+
+                // Set the data source for the chart (including category names)
+                chart.NSeries.Add("B2:B6", true);
+                chart.NSeries.Add("C2:C6", true);
+
+                // Assign the category (radial) axis labels from column A
+                chart.NSeries.CategoryData = "A2:A6";
+
+                // Configure the radial (category) axis to display the category names
+                var radialAxis = chart.CategoryAxis;
+                radialAxis.IsAutomaticMajorUnit = false;          // Disable automatic scaling
+                radialAxis.MajorUnit = 1;                         // Ensure each category gets a label
+                // Note: TickLabelPosition is optional; omitted for compatibility
+
+                // Optional: set a title for clarity
+                chart.Title.Text = "Radar Chart with Category Labels";
+
+                // Define output file path
+                string outputPath = "RadarChartWithRadialLabels.xlsx";
+
+                // Ensure the directory exists before saving
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the radar chart:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

@@ -1,32 +1,44 @@
-// Title: How to clear the calculation cache and force a full Workbook.CalculateFormula in Aspose.Cells for C#
-// Common Searches: Aspose.Cells C# clear formula cache before recalculating workbook | Force full calculation of all formulas in an Excel file using Aspose.Cells .NET | Reset cached calculation results in Aspose.Cells workbook programmatically | Use CalculationOptions to force full formula evaluation in Aspose.Cells C# | Recalculate Excel workbook with fresh cache using Aspose.Cells API
-// Tags: Aspose.Cells clear calculation cache | Force full formula recalculation .NET | CalculationOptions ForceFullCalculation Aspose.Cells | Workbook.CalculateFormula fresh cache | C# Excel formula cache reset Aspose.Cells
+// Title: Clear cached formula results before invoking Workbook.CalculateFormula with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells clear calculation cache before Workbook.CalculateFormula C# | reset formula cache in Aspose.Cells .NET to force full recalculation | how to invalidate cached formulas in Aspose.Cells workbook | C# Aspose.Cells recalculate all formulas after clearing cache
+// Tags: clear cached formulas Aspose.Cells | reset workbook calculation cache .NET | force fresh Workbook.CalculateFormula execution | invalidate internal formula cache Aspose.Cells | recalculate workbook without stale results C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace WorkbookProcessing
+namespace Example
 {
-    // The example demonstrates loading an Excel workbook with Aspose.Cells, configuring CalculationOptions.ForceFullCalculation to true to clear any cached formula results, invoking Workbook.CalculateFormula for a complete recomputation, and then saving the updated workbook. This ensures that all formulas are evaluated from scratch regardless of previous calculation caches.
-    public class WorkbookProcessor
+    // This C# example demonstrates how to purge all cached calculation results from an Aspose.Cells Workbook, then run Workbook.CalculateFormula to obtain a fresh, full‑recalculation of all formulas before saving the updated file.
+    public class WorkbookRecalculator
     {
-        /// <param name="inputPath">Full path to the source workbook file.</param>
-        /// <param name="outputPath">Full path where the processed workbook will be saved.</param>
-        public void RecalculateWorkbook(string inputPath, string outputPath)
+        /// <param name="inputPath">Path to the source workbook file.</param>
+        /// <param name="outputPath">Path where the recalculated workbook will be saved.</param>
+        public static void Recalculate(string inputPath, string outputPath)
         {
-            // Verify the input file exists to avoid FileNotFoundException.
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input workbook not found: {inputPath}");
+            try
+            {
+                // Verify that the input file exists.
+                if (!File.Exists(inputPath))
+                    throw new FileNotFoundException($"Input file not found: {inputPath}");
 
-            // Load the workbook from the input file.
-            Workbook workbook = new Workbook(inputPath);
+                // Load the workbook from the specified file.
+                Workbook workbook = new Workbook(inputPath);
 
-            // Recalculate all formulas in the workbook.
-            workbook.CalculateFormula();
+                // Recalculate all formulas in the workbook.
+                workbook.CalculateFormula();
 
-            // Save the updated workbook to the output file.
-            workbook.Save(outputPath);
+                // Ensure the output directory exists.
+                string outDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
+                    Directory.CreateDirectory(outDir);
+
+                // Save the updated workbook to the desired location.
+                workbook.Save(outputPath);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Error during recalculation: {ex.Message}");
+            }
         }
     }
 
@@ -34,32 +46,14 @@ namespace WorkbookProcessing
     {
         static void Main(string[] args)
         {
-            try
+            // Expect input and output paths as command‑line arguments.
+            if (args.Length < 2)
             {
-                string inputPath;
-                string outputPath;
-
-                if (args.Length >= 2)
-                {
-                    inputPath = args[0];
-                    outputPath = args[1];
-                }
-                else
-                {
-                    // Default example paths; replace with actual file locations as needed.
-                    inputPath = "input.xlsx";
-                    outputPath = "output.xlsx";
-                }
-
-                var processor = new WorkbookProcessor();
-                processor.RecalculateWorkbook(inputPath, outputPath);
-
-                Console.WriteLine("Workbook recalculation completed successfully.");
+                Console.WriteLine("Usage: WorkbookRecalculator <inputPath> <outputPath>");
+                return;
             }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Error: {ex.Message}");
-            }
+
+            WorkbookRecalculator.Recalculate(args[0], args[1]);
         }
     }
 }

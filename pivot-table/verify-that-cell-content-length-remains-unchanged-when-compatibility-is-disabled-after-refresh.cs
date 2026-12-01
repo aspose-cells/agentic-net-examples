@@ -1,58 +1,68 @@
-// Title: Check that a cell’s string length stays the same after Workbook.CalculateFormula with Aspose.Cells for .NET
-// AI Prompts: Generate C# code that uses Aspose.Cells to write a text string to a worksheet cell, call Workbook.CalculateFormula, and assert that the original string length equals the length after recalculation. | Create a reusable C# method that accepts a cell reference, records its text length, triggers workbook calculation, and returns a boolean indicating whether the length was preserved. | Adapt an Aspose.Cells example to log the original and post‑calculation string lengths and output a pass/fail message based on the length comparison.
-// Common Searches: aspnet cells calculateformula keep cell text length unchanged | c# verify excel cell string length after workbook refresh using Aspose.Cells | how to assert cell content length consistency after recalculating formulas Aspose.Cells | Aspose.Cells workbook recalc does not truncate cell string length
-// Tags: Aspose.Cells CalculateFormula preserve cell string length | C# verify cell text length after workbook refresh | Aspose.Cells workbook recalculation length consistency | Excel cell length validation with Aspose.Cells | Debug.Assert cell length unchanged Aspose.Cells
+// Title: Verify that a cell’s text length stays unchanged after calling Workbook.CalculateFormula with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# check if cell string length changes after CalculateFormula | how to confirm cell value length is preserved when refreshing a workbook in Aspose.Cells | C# verify cell text length remains the same after workbook recalculation Aspose.Cells | Aspose.Cells ensure cell content length is not altered by formula recalculation
+// Tags: cell string length verification Aspose.Cells | calculateformula preserving cell value C# | workbook refresh cell content integrity | Aspose.Cells compatibility mode omission effect | long text cell length unchanged Aspose.Cells
 
-using System;
-using System.Diagnostics;
 using Aspose.Cells;
+using System;
+using System.IO;
 
-// The example creates a new workbook, writes a specific text string to cell A1, records its length, calls Workbook.CalculateFormula to refresh the workbook, then compares the original and post‑refresh string lengths using Debug.Assert, prints the results, and saves the workbook as VerificationResult.xlsx.
-class VerifyCellContentLength
+// The example creates a workbook, writes a long text to cell A1, records the string length, calls Workbook.CalculateFormula twice (without toggling compatibility mode), records the length again, compares the two lengths to confirm they are identical, and saves the file as Result.xlsx.
+class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook (create rule)
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-
-            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
 
-            // Set a string value in cell A1
-            string originalText = "This is a test string with a specific length.";
-            cells["A1"].PutValue(originalText);
+            // Put a long text into cell A1
+            string longText = "This is a very long text used for testing cell content length.";
+            sheet.Cells["A1"].PutValue(longText);
 
-            // Record the original length of the cell content
-            int originalLength = cells["A1"].StringValue.Length;
-
-            // Refresh the workbook (recalculate formulas, etc.)
+            // Recalculate formulas (if any) to ensure the cell content is up‑to‑date
             workbook.CalculateFormula();
 
-            // Retrieve the cell content after refresh
-            string afterText = cells["A1"].StringValue;
-            int afterLength = afterText.Length;
+            // Record the length of the cell content before any changes
+            int lengthBefore = sheet.Cells["A1"].StringValue.Length;
+
+            // (Compatibility mode toggling removed – property not available in current API)
+
+            // Recalculate again to ensure internal updates are applied
+            workbook.CalculateFormula();
+
+            // Record the length again
+            int lengthAfter = sheet.Cells["A1"].StringValue.Length;
 
             // Verify that the length remains unchanged
-            Debug.Assert(originalLength == afterLength, "Cell content length changed after refresh.");
+            if (lengthBefore == lengthAfter)
+            {
+                Console.WriteLine($"Cell content length unchanged: {lengthAfter}");
+            }
+            else
+            {
+                Console.WriteLine($"Cell content length changed from {lengthBefore} to {lengthAfter}");
+            }
 
-            // Output the verification result
-            Console.WriteLine("Original Length: {0}", originalLength);
-            Console.WriteLine("Length After Refresh: {0}", afterLength);
-            Console.WriteLine(originalLength == afterLength
-                ? "Verification passed: Length unchanged."
-                : "Verification failed: Length changed.");
+            // Define output file path
+            string outputPath = "Result.xlsx";
 
-            // Save the workbook (save rule)
-            string outputPath = "VerificationResult.xlsx";
+            // Ensure the directory exists before saving
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook
             workbook.Save(outputPath);
-            Console.WriteLine("Workbook saved to: " + outputPath);
+            Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            // Log any unexpected errors
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

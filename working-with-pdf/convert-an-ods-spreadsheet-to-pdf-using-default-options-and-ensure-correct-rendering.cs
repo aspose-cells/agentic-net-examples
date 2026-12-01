@@ -1,20 +1,19 @@
 // Title: Convert an ODS spreadsheet to PDF with Aspose.Cells for .NET using default options
-// AI Prompts: Write C# code that loads an .ods workbook using Aspose.Cells and saves it as a PDF with the library's default save settings. | Generate a minimal Aspose.Cells .NET snippet to convert an OpenDocument Spreadsheet file to PDF without customizing any conversion options.
-// Common Searches: Aspose.Cells C# convert ODS file to PDF with default settings | sample code to save OpenDocument spreadsheet as PDF using Aspose.Cells .NET | how to export .ods workbook to PDF in C# without specifying save options | default PDF rendering of ODS in Aspose.Cells example
-// Tags: Aspose.Cells ODS to PDF conversion | Workbook.Save default PDF export | C# OpenDocument spreadsheet PDF rendering | Aspose.Cells .NET default PDF options | Aspose.Cells ODS workbook PDF export
+// Common Searches: C# Aspose.Cells convert ODS file to PDF with default settings | How to export an OpenDocument spreadsheet as PDF using Aspose.Cells .NET | Aspose.Cells workbook.Save PDF example for .ods files | Default PDF export options for ODS in Aspose.Cells C# | Programmatically convert OpenDocument spreadsheet to PDF with Aspose.Cells
+// Tags: ODS to PDF conversion Aspose.Cells .NET | Aspose.Cells default PDF save options | Workbook.Save PDF format C# | OpenDocument spreadsheet export Aspose.Cells | SaveFormat.Pdf usage in Aspose.Cells
 
-using System;
 using Aspose.Cells;
+using System;
 
-// The example loads an ODS file (input.ods) into an Aspose.Cells Workbook and saves it as a PDF (output.pdf) using the library's default PDF save options, ensuring proper rendering.
+// Loads an ODS file into an Aspose.Cells Workbook and saves it as a PDF using the library's default PDF save options.
 class Program
 {
     static void Main()
     {
-        // Load the ODS spreadsheet from file using default load options
+        // Load the ODS spreadsheet from file
         Workbook workbook = new Workbook("input.ods");
 
-        // Save the workbook as PDF using default save options (ensures correct rendering)
+        // Convert and save the workbook to PDF using default settings
         workbook.Save("output.pdf", SaveFormat.Pdf);
     }
 }

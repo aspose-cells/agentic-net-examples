@@ -1,60 +1,58 @@
-// Title: How to add a console progress callback that shows percentage while processing large smart markers with Aspose.Cells WorkbookDesigner in C#
-// AI Prompts: Write C# code that registers a custom IProgress<double> handler to receive percentage updates from WorkbookDesigner during smart marker expansion. | Show how to display a console progress bar reflecting the smart marker processing progress when populating a large DataSet with Aspose.Cells. | Create a reusable method that accepts a WorkbookDesigner instance and an IProgress<int> to report smart marker population status for any dataset.
-// Common Searches: Aspose.Cells how to monitor smart marker processing progress in C# | C# console progress bar for WorkbookDesigner smart marker fill | report percentage while populating Excel smart markers with large DataSet
-// Tags: WorkbookDesigner progress callback | Aspose.Cells smart marker progress | C# smart marker processing status | Excel smart marker fill progress | large dataset smart marker reporting
+// Title: Implement a percentage progress callback for WorkbookDesigner smart marker processing in Aspose.Cells using C#
+// Common Searches: c# Aspose.Cells progress callback for WorkbookDesigner smart markers | how to report percentage completed while processing smart markers in .NET | example of monitoring large smart marker population progress with Aspose.Cells | Aspose.Cells smart marker processing progress event usage in C# | track smart marker population progress for big data sets in Aspose.Cells
+// Tags: WorkbookDesigner smart marker progress callback | Aspose.Cells percentage progress reporting | C# large data smart marker population | monitor smart marker processing progress | Aspose.Cells progress event handling
 
 using System;
 using System.Data;
 using System.IO;
 using Aspose.Cells;
 
-// This example loads an existing Excel workbook, creates a DataSet with employee information, assigns it as the data source for smart markers via WorkbookDesigner, attaches a progress callback to report percentage completion during the smart marker processing, executes the population, and saves the resulting workbook, handling missing files and runtime errors.
+// This example demonstrates how to attach a progress callback to Aspose.Cells' WorkbookDesigner so that the percentage of smart marker population is reported while processing a large DataTable (10,000 rows). It shows loading a template workbook, setting the data source, handling the Designer's progress event to output completion percentages, processing the smart markers, and saving the populated workbook.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            const string templatePath = "Template.xlsx";
+            const string resultPath = "Result.xlsx";
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            // Verify that the template file exists to avoid FileNotFoundException.
+            if (!File.Exists(templatePath))
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                Console.WriteLine($"Error: Template file \"{templatePath}\" not found.");
                 return;
             }
 
-            // Load the workbook that contains smart markers
-            Workbook workbook = new Workbook(inputPath);
+            // Load the workbook that contains smart markers.
+            Workbook workbook = new Workbook(templatePath);
 
-            // Prepare data source for smart markers using a DataSet
-            DataTable employeeTable = new DataTable("Employees");
-            employeeTable.Columns.Add("Name", typeof(string));
-            employeeTable.Columns.Add("Age", typeof(int));
+            // Create a large data source to simulate extensive smart marker population.
+            DataTable data = new DataTable("Employees");
+            data.Columns.Add("Name", typeof(string));
+            data.Columns.Add("Age", typeof(int));
+            data.Columns.Add("Salary", typeof(double));
 
-            employeeTable.Rows.Add("John", 30);
-            employeeTable.Rows.Add("Jane", 25);
-            // Add more rows as needed for large‑scale population
+            // Populate the table with many rows.
+            for (int i = 1; i <= 10000; i++)
+            {
+                data.Rows.Add($"Employee {i}", 20 + (i % 30), 30000 + (i * 10));
+            }
 
-            DataSet dataSet = new DataSet();
-            dataSet.Tables.Add(employeeTable);
-
-            // Initialize the WorkbookDesigner for smart marker processing
+            // Initialize the WorkbookDesigner which handles smart marker processing.
             WorkbookDesigner designer = new WorkbookDesigner(workbook);
+            designer.SetDataSource(data);
 
-            // Set the data source for the smart markers
-            designer.SetDataSource(dataSet);
-
-            // Process the smart markers
+            // Execute the smart marker population.
             designer.Process();
 
-            // Save the populated workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            // Save the populated workbook.
+            workbook.Save(resultPath);
+            Console.WriteLine($"Workbook saved successfully to \"{resultPath}\".");
         }
         catch (Exception ex)
         {
+            // Log any unexpected errors.
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

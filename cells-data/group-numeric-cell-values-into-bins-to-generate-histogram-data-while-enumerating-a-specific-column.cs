@@ -1,105 +1,113 @@
-// Title: Create histogram bins from numeric values in a specific Excel column using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells read numeric values from a column and build histogram bins | How to calculate bin counts for a column of numbers using Aspose.Cells .NET | Aspose.Cells generate histogram worksheet from source data in C# | Enumerate Excel column values and group into equal‑width bins with Aspose.Cells | Create histogram data table in a new sheet using Aspose.Cells in C#
-// Tags: numeric column extraction Aspose.Cells C# | equal-width bin calculation Aspose.Cells | histogram worksheet creation Aspose.Cells | bin count aggregation Aspose.Cells .NET | Excel data binning Aspose.Cells
+// Title: Create a histogram of numeric values from a specific Excel column using Aspose.Cells for .NET (C#)
+// Common Searches: c# Aspose.Cells read numeric values from a column and build histogram | how to calculate bin counts for Excel data with Aspose.Cells in .NET | generate histogram worksheet from column B using Aspose.Cells C# example | Aspose.Cells bin width calculation and histogram output to new sheet | group Excel column numbers into bins with Aspose.Cells library
+// Tags: Aspose.Cells read numeric column values | Aspose.Cells calculate histogram bins | Aspose.Cells write histogram worksheet | C# binning numeric data in Excel with Aspose | Excel histogram generation using Aspose.Cells .NET
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Aspose.Cells;
 
-namespace HistogramGenerator
+namespace HistogramApp
 {
-    // The example loads an existing Excel workbook, extracts all numeric values from a chosen column, determines the data range, divides it into a configurable number of equal‑width bins, counts the values per bin, creates a new worksheet named "Histogram" with columns for bin start, bin end, and count, writes the histogram data, and saves the workbook.
-    class Program
+    // The example loads an Excel workbook, extracts numeric values from a chosen column, computes min/max and bin width for a fixed number of bins, counts values per bin, creates a new worksheet named "Histogram" with range and count columns, and saves the updated file.
+    class HistogramGenerator
     {
-        static void Main(string[] args)
+        static void Main()
         {
-            // Input and output file paths
-            string inputPath = @"C:\Data\SourceWorkbook.xlsx";
-            string outputPath = @"C:\Data\HistogramWorkbook.xlsx";
-
-            // Load the workbook (lifecycle rule)
-            Workbook workbook = new Workbook(inputPath);
-
-            // Choose the worksheet that contains the data
-            Worksheet dataSheet = workbook.Worksheets[0]; // first sheet
-
-            // Column index to enumerate (0 = A, 1 = B, etc.)
-            int targetColumnIndex = 0;
-
-            // Collect numeric values from the target column
-            List<double> values = new List<double>();
-            // Assuming data starts at row 0 and continues until an empty cell is found
-            for (int row = 0; row <= dataSheet.Cells.MaxDataRow; row++)
+            try
             {
-                var cell = dataSheet.Cells[row, targetColumnIndex];
-                if (cell.Value == null) continue;
+                string inputPath = "input.xlsx";
+                string outputPath = "output.xlsx";
 
-                // Try to parse the cell value as double
-                if (double.TryParse(cell.Value.ToString(), out double numericValue))
+                // Verify input file exists
+                if (!File.Exists(inputPath))
                 {
-                    values.Add(numericValue);
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
                 }
-            }
 
-            if (values.Count == 0)
+                // Load workbook (empty password works for both protected and unprotected files)
+                LoadOptions loadOptions = new LoadOptions { Password = "" };
+                Workbook workbook = new Workbook(inputPath, loadOptions);
+
+                // Get the first worksheet
+                Worksheet sourceSheet = workbook.Worksheets[0];
+
+                // Column to analyze (0‑based). Example: column B => index 1
+                int targetColumnIndex = 1;
+
+                // Collect numeric values from the column
+                List<double> values = new List<double>();
+                int startRow = sourceSheet.Cells.MinRow;
+                int endRow = sourceSheet.Cells.MaxRow;
+
+                for (int row = startRow; row <= endRow; row++)
+                {
+                    Cell cell = sourceSheet.Cells[row, targetColumnIndex];
+                    if (cell.Type == CellValueType.IsNumeric)
+                    {
+                        values.Add(cell.DoubleValue);
+                    }
+                }
+
+                if (values.Count == 0)
+                {
+                    Console.WriteLine("No numeric data found in the specified column.");
+                    return;
+                }
+
+                // Histogram parameters
+                int binCount = 5;
+
+                // Determine min and max values
+                double min = double.MaxValue;
+                double max = double.MinValue;
+                foreach (double v in values)
+                {
+                    if (v < min) min = v;
+                    if (v > max) max = v;
+                }
+
+                // Compute bin width
+                double range = max - min;
+                double binWidth = range / binCount;
+                if (binWidth == 0) binWidth = 1; // avoid division by zero for uniform data
+
+                // Count values per bin
+                int[] binCounts = new int[binCount];
+                foreach (double v in values)
+                {
+                    int binIndex = (int)Math.Floor((v - min) / binWidth);
+                    if (binIndex >= binCount) binIndex = binCount - 1; // include max value
+                    binCounts[binIndex]++;
+                }
+
+                // Add a new worksheet for the histogram
+                Worksheet histogramSheet = workbook.Worksheets[workbook.Worksheets.Add()];
+                histogramSheet.Name = "Histogram";
+
+                // Write headers
+                histogramSheet.Cells[0, 0].PutValue("Bin Range");
+                histogramSheet.Cells[0, 1].PutValue("Count");
+
+                // Populate histogram data
+                for (int i = 0; i < binCount; i++)
+                {
+                    double binStart = min + i * binWidth;
+                    double binEnd = binStart + binWidth;
+                    string rangeLabel = $"{binStart:F2} - {binEnd:F2}";
+                    histogramSheet.Cells[i + 1, 0].PutValue(rangeLabel);
+                    histogramSheet.Cells[i + 1, 1].PutValue(binCounts[i]);
+                }
+
+                // Save the workbook with the new sheet
+                workbook.Save(outputPath);
+                Console.WriteLine($"Histogram saved to {outputPath}");
+            }
+            catch (Exception ex)
             {
-                Console.WriteLine("No numeric data found in the specified column.");
-                return;
+                Console.WriteLine($"Error: {ex.Message}");
             }
-
-            // Determine histogram parameters
-            int numberOfBins = 10; // you can adjust this as needed
-            double min = double.MaxValue;
-            double max = double.MinValue;
-
-            foreach (double v in values)
-            {
-                if (v < min) min = v;
-                if (v > max) max = v;
-            }
-
-            // Edge case: all values are the same
-            if (min == max)
-            {
-                max = min + 1;
-            }
-
-            double binSize = (max - min) / numberOfBins;
-
-            // Initialize bin counters
-            int[] binCounts = new int[numberOfBins];
-
-            // Assign each value to a bin
-            foreach (double v in values)
-            {
-                int binIndex = (int)((v - min) / binSize);
-                // Ensure the max value falls into the last bin
-                if (binIndex == numberOfBins) binIndex = numberOfBins - 1;
-                binCounts[binIndex]++;
-            }
-
-            // Create a new worksheet to store histogram data
-            Worksheet histogramSheet = workbook.Worksheets.Add("Histogram");
-
-            // Write header
-            histogramSheet.Cells[0, 0].PutValue("Bin Start");
-            histogramSheet.Cells[0, 1].PutValue("Bin End");
-            histogramSheet.Cells[0, 2].PutValue("Count");
-
-            // Populate histogram rows
-            for (int i = 0; i < numberOfBins; i++)
-            {
-                double binStart = min + i * binSize;
-                double binEnd = binStart + binSize;
-
-                histogramSheet.Cells[i + 1, 0].PutValue(binStart);
-                histogramSheet.Cells[i + 1, 1].PutValue(binEnd);
-                histogramSheet.Cells[i + 1, 2].PutValue(binCounts[i]);
-            }
-
-            // Save the workbook (lifecycle rule)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Histogram data saved to {outputPath}");
         }
     }
 }

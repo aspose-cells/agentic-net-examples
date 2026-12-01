@@ -1,79 +1,83 @@
-// Title: How to replace CONCATENATE formulas with the CONCAT operator in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# replace CONCATENATE function with CONCAT in all worksheets | Update Excel formulas from CONCATENATE to CONCAT using Aspose.Cells .NET | Programmatically change CONCATENATE to CONCAT operator in a workbook with Aspose.Cells | C# code to convert legacy CONCATENATE formulas to modern CONCAT in Excel files
-// Tags: replace CONCATENATE with CONCAT using Aspose.Cells | bulk formula update Excel .NET | regex formula transformation Aspose.Cells | recalculate workbook after formula change Aspose.Cells | save modified Excel workbook Aspose.Cells
+// Title: Replace CONCATENATE formulas with the '&' operator in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# replace CONCATENATE function with '&' operator in Excel formulas | convert legacy CONCATENATE formulas to '&' using Aspose.Cells .NET | update Excel workbook formulas from CONCATENATE to '&' with Aspose.Cells | iterate cells and modify CONCATENATE formulas in C# Aspose.Cells | replace CONCATENATE with modern concatenation operator in .xlsx using Aspose.Cells
+// Tags: Aspose.Cells formula conversion CONCATENATE to ampersand | C# batch Excel formula update Aspose.Cells | programmatic Excel concatenation operator migration | Excel .xlsx formula rewrite using Aspose.Cells .NET | automated legacy formula replacement in C#
 
 using System;
 using System.IO;
-using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-// The C# example loads an existing workbook (creating a blank one if missing), scans every worksheet and cell for formulas containing the legacy CONCATENATE function, replaces it with the modern CONCAT operator using a case‑insensitive regular expression, recalculates the workbook, and saves the updated file to a new location with Aspose.Cells.
-class ReplaceConcatenateWithConcat
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an input.xlsx workbook with Aspose.Cells, scans every worksheet and cell, detects formulas that use the CONCATENATE function, extracts their arguments, rebuilds each formula using the '&' concatenation operator, writes the new formula back to the cell, and saves the modified workbook as output.xlsx.
+    class Program
     {
-        // Define input and output file paths
-        string inputPath = @"C:\Docs\InputWorkbook.xlsx";
-        string outputPath = @"C:\Docs\OutputWorkbook.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists; create a blank workbook if it does not
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            // Ensure the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                Workbook emptyWb = new Workbook();
-                // Ensure the directory for the input file exists
-                string inputDir = Path.GetDirectoryName(inputPath);
-                if (!string.IsNullOrEmpty(inputDir) && !Directory.Exists(inputDir))
-                {
-                    Directory.CreateDirectory(inputDir);
-                }
-                emptyWb.Save(inputPath);
-                Console.WriteLine($"Created empty workbook at {inputPath}");
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Regular expression to replace CONCATENATE( with CONCAT(
-            Regex concatRegex = new Regex(@"CONCATENATE\s*\(", RegexOptions.IgnoreCase);
-
-            // Iterate through all worksheets and cells containing formulas
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
-                foreach (Cell cell in sheet.Cells)
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    if (cell.IsFormula)
+                    Cells cells = sheet.Cells;
+
+                    // Iterate through all used cells
+                    foreach (Cell cell in cells)
                     {
-                        string originalFormula = cell.Formula;
-                        if (originalFormula.IndexOf("CONCATENATE", StringComparison.OrdinalIgnoreCase) >= 0)
+                        // Process only formula cells containing CONCATENATE
+                        if (cell.IsFormula && cell.Formula.IndexOf("CONCATENATE", StringComparison.OrdinalIgnoreCase) >= 0)
                         {
-                            // Replace CONCATENATE with CONCAT
-                            string updatedFormula = concatRegex.Replace(originalFormula, "CONCAT(");
-                            cell.Formula = updatedFormula;
+                            string originalFormula = cell.Formula; // e.g., "=CONCATENATE(A1, \" \", B1)"
+
+                            int funcStart = originalFormula.IndexOf("CONCATENATE", StringComparison.OrdinalIgnoreCase);
+                            int openParen = originalFormula.IndexOf('(', funcStart);
+                            int closeParen = originalFormula.LastIndexOf(')');
+
+                            if (openParen > 0 && closeParen > openParen)
+                            {
+                                // Extract arguments inside CONCATENATE(...)
+                                string formulaArgs = originalFormula.Substring(openParen + 1, closeParen - openParen - 1);
+
+                                // Split arguments by commas (simple split; assumes no commas inside quoted strings)
+                                string[] parts = formulaArgs.Split(',');
+
+                                // Trim whitespace from each part
+                                for (int i = 0; i < parts.Length; i++)
+                                {
+                                    parts[i] = parts[i].Trim();
+                                }
+
+                                // Build the new formula using the modern CONCAT operator (&)
+                                string newFormula = "=" + string.Join("&", parts);
+
+                                // Assign the transformed formula back to the cell
+                                cell.Formula = newFormula;
+                            }
                         }
                     }
                 }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
-
-            // Recalculate all formulas after modifications
-            workbook.CalculateFormula();
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

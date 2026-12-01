@@ -1,60 +1,68 @@
-// Title: Insert a hyperlink into a specific ListObject cell using ListObject.PutCellValue in Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells add a hyperlink formula to a table cell using ListObject.PutCellValue | How to set an Excel HYPERLINK in a ListObject column with Aspose.Cells .NET | Aspose.Cells example for inserting a clickable link into a table row programmatically | Use PutCellValue to write a HYPERLINK formula into a ListObject cell in C# | Create an Excel table and add a hyperlink to a cell using the Aspose.Cells API
-// Tags: ListObject.PutCellValue with HYPERLINK formula | Aspose.Cells add hyperlink to table cell | C# insert Excel hyperlink into ListObject | Aspose.Cells table cell value assignment | Excel table hyperlink using Aspose.Cells .NET | programmatic hyperlink insertion in Aspose.Cells ListObject
+// Title: Add a clickable hyperlink to a specific cell in an Aspose.Cells ListObject table using C#
+// Common Searches: C# Aspose.Cells put hyperlink text into a ListObject cell | How to add a URL to a column of an Excel table using Aspose.Cells | Insert clickable link in Aspose.Cells table with PutCellValue and Hyperlinks | Aspose.Cells .NET create hyperlink inside a table row | Set cell hyperlink in Excel ListObject using Aspose.Cells API
+// Tags: ListObject.PutCellValue set hyperlink text | Aspose.Cells add hyperlink to table cell | HyperlinkCollection.Add single cell Excel | C# insert URL into ListObject column | Excel table hyperlink insertion Aspose.Cells | Clickable link generation with Aspose.Cells worksheet
 
-using System;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
+using System;
+using System.IO;
 
-// The sample creates a new workbook, defines the range A1:B3 as a ListObject named "MyTable", and uses ListObject.PutCellValue to place an Excel HYPERLINK formula (=HYPERLINK("https://www.example.com","Example Site")) into the second row, second column of the table. The workbook is then saved as output.xlsx.
-class Program
+namespace Example
 {
-    static void Main()
+    // The example creates a workbook, defines a ListObject covering A1:C4, uses ListObject.PutCellValue to place a URL string in a specific table cell, adds a clickable hyperlink to that cell via HyperlinkCollection.Add, and saves the file as Output.xlsx.
+    class Program
     {
-        try
+        static void Main()
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate header and sample data for the table
-            sheet.Cells["A1"].PutValue("ID");
-            sheet.Cells["B1"].PutValue("Name");
-            sheet.Cells["A2"].PutValue(1);
-            sheet.Cells["B2"].PutValue("Alice");
-            sheet.Cells["A3"].PutValue(2);
-            sheet.Cells["B3"].PutValue("Bob");
-
-            // Define the range that will become the ListObject (table)
-            CellArea tableArea = new CellArea
+            try
             {
-                StartRow = 0,    // Row 1 (zero‑based)
-                StartColumn = 0, // Column A
-                EndRow = 2,      // Row 3
-                EndColumn = 1    // Column B
-            };
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Convert CellArea to an address string (e.g., "A1:B3")
-            string startCell = CellsHelper.CellIndexToName(tableArea.StartRow, tableArea.StartColumn);
-            string endCell = CellsHelper.CellIndexToName(tableArea.EndRow, tableArea.EndColumn);
-            string source = $"{startCell}:{endCell}";
+                // Populate data to define the table range (A1:C4)
+                sheet.Cells["A1"].PutValue("ID");
+                sheet.Cells["B1"].PutValue("Name");
+                sheet.Cells["C1"].PutValue("Link");
+                sheet.Cells["A2"].PutValue(1);
+                sheet.Cells["B2"].PutValue("Item1");
+                sheet.Cells["A3"].PutValue(2);
+                sheet.Cells["B3"].PutValue("Item2");
+                sheet.Cells["A4"].PutValue(3);
+                sheet.Cells["B4"].PutValue("Item3");
 
-            // Add the ListObject to the worksheet (provide a name for the table)
-            int listObjectIndex = sheet.ListObjects.Add("MyTable", source, true);
-            ListObject table = sheet.ListObjects[listObjectIndex];
+                // Create a ListObject (table) covering the range A1:C4 (hasHeaders = true)
+                int firstRow = 0;          // zero‑based index for row 1
+                int firstColumn = 0;       // zero‑based index for column A
+                int totalRows = 4;
+                int totalColumns = 3;
+                int tableIndex = sheet.ListObjects.Add(firstRow, firstColumn, totalRows, totalColumns, true);
+                ListObject table = sheet.ListObjects[tableIndex];
+                table.DisplayName = "MyTable";
 
-            // Insert a hyperlink using the Excel HYPERLINK formula
-            string hyperlinkFormula = "=HYPERLINK(\"https://www.example.com\",\"Example Site\")";
-            table.PutCellValue(1, 1, hyperlinkFormula); // Row index 1 = second row, Column index 1 = second column
+                // Insert a hyperlink string into the third column of the second row of the table
+                int rowIndex = 1;          // second row inside the table (zero‑based)
+                int columnIndex = 2;       // third column inside the table (zero‑based)
+                string hyperlink = "http://example.com";
 
-            // Save the workbook
-            workbook.Save("output.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Set the display text in the cell
+                table.PutCellValue(rowIndex, columnIndex, hyperlink);
+
+                // Add an actual hyperlink to the cell so Excel treats it as clickable
+                int targetRow = table.StartRow + rowIndex;
+                int targetColumn = table.StartColumn + columnIndex;
+                // HyperlinkCollection.Add overload requires range size; use 1x1 for a single cell
+                sheet.Hyperlinks.Add(targetRow, targetColumn, 1, 1, hyperlink);
+
+                // Save the workbook
+                string outputPath = "Output.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

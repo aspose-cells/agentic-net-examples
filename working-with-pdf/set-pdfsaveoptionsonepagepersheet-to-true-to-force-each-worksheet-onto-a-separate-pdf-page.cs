@@ -1,24 +1,49 @@
-// Title: Force each worksheet onto a separate PDF page when converting Excel to PDF with Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an .xlsx file and saves it as a PDF where each worksheet is placed on a distinct PDF page using Aspose.Cells. | Demonstrate how to configure PdfSaveOptions in Aspose.Cells to produce a PDF with a separate page for every worksheet. | Provide a complete C# example that sets the PDF export option to render each sheet on its own page and saves the workbook.
-// Common Searches: Aspose.Cells C# export Excel workbook to PDF with each sheet on a new page | How to enable separate page per worksheet in PdfSaveOptions for PDF conversion .NET | Generate PDF where each Excel worksheet gets its own page using Aspose.Cells | C# example converting multi-sheet Excel to PDF with one page per sheet
-// Tags: Aspose.Cells PdfSaveOptions OnePagePerSheet | C# Excel to PDF conversion per worksheet | force separate PDF page per sheet Aspose.Cells | configure PDF export options Aspose.Cells .NET | multi-sheet workbook PDF pagination Aspose
+// Title: How to export an Excel workbook to PDF with each worksheet on a separate page using Aspose.Cells for .NET
+// Common Searches: how to set OnePagePerSheet in Aspose.Cells PDF export C# | Aspose.Cells C# export each Excel sheet to its own PDF page | convert .xlsx to PDF with one page per worksheet using Aspose.Cells | C# PdfSaveOptions OnePagePerSheet true example code | Aspose.Cells PDF conversion separate pages for each worksheet tutorial | save Excel workbook as PDF with sheet‑by‑sheet pagination in .NET
+// Tags: Aspose.Cells PdfSaveOptions OnePagePerSheet | Excel to PDF conversion per worksheet C# | force one PDF page per sheet Aspose | save workbook as PDF with sheet pagination | Aspose.Cells PDF export sheet-level pagination
 
+using System;
+using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 
-// Loads an Excel workbook, sets PdfSaveOptions.OnePagePerSheet to true so each worksheet is rendered on its own PDF page, and saves the result as a PDF.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an existing Excel file, sets PdfSaveOptions.OnePagePerSheet to true, and saves the workbook as a PDF so that each worksheet appears on its own PDF page, with basic error handling for missing files and runtime exceptions.
+    class Program
     {
-        // Load an existing workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
+        static void Main(string[] args)
+        {
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.pdf";
 
-        // Create PDF save options and set OnePagePerSheet to true
-        PdfSaveOptions pdfOptions = new PdfSaveOptions();
-        pdfOptions.OnePagePerSheet = true; // Force each worksheet onto a separate PDF page
+            try
+            {
+                // Verify that the input workbook exists
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                    return;
+                }
 
-        // Save the workbook as PDF using the configured options
-        workbook.Save("output.pdf", pdfOptions);
+                // Load the existing workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Configure PDF save options to fit each sheet on a single page
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    OnePagePerSheet = true
+                };
+
+                // Save the workbook as PDF using the configured options
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                // Handle any unexpected errors
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
+        }
     }
 }

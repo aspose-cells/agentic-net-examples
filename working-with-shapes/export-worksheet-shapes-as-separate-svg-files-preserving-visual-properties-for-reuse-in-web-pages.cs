@@ -1,65 +1,102 @@
-// Title: Export each shape from an Excel worksheet to individual SVG files using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that iterates through Worksheet.Shapes, clones each shape into a fresh workbook, and saves it as an SVG file with Aspose.Cells. | Show how to keep a shape's original row and column indices while saving it as SVG using Aspose.Cells in C#.
-// Common Searches: C# Aspose.Cells export Excel shape to SVG file | How to save each shape in an Excel sheet as separate SVG using Aspose.Cells | Copy Excel shape to new workbook and convert to SVG with Aspose.Cells .NET | Maintain exact shape alignment during Excel to SVG conversion using Aspose.Cells | Batch export worksheet shapes to SVG with Aspose.Cells example
-// Tags: export worksheet shapes to SVG Aspose.Cells | shape-to-SVG conversion .NET | copy shape to temporary workbook C# | preserve shape coordinates Aspose.Cells | batch SVG export of Excel shapes
+// Title: Export each worksheet shape to a separate SVG file using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells export individual shape from Excel to SVG | How to save worksheet shapes as separate SVG images with Aspose.Cells | Aspose.Cells ImageOrPrintOptions SVG CssPrefix example in C# | Batch export Excel drawing objects to SVG files using Aspose.Cells | Extract Excel shapes to SVG files with .NET API
+// Tags: shape.ToImage SVG export with Aspose.Cells | ImageOrPrintOptions SvgCssPrefix configuration | export worksheet shapes to individual SVG files | batch extract Excel shapes as SVG using .NET | sanitize worksheet name for SVG filenames
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using Aspose.Cells.Rendering;
 
-namespace ShapeExportExample
+namespace ExportWorksheetShapesToSvg
 {
-    // The example loads a workbook, loops through all shapes on the first worksheet, clones each shape into a temporary workbook while retaining its original row/column position, and saves each temporary workbook as a separate SVG file (Shape_1.svg, Shape_2.svg, …) for easy reuse on web pages.
+    // The sample loads an Excel workbook, creates an output folder, iterates through each worksheet's ShapeCollection, and exports every shape as an individual SVG file. It builds a safe filename using the worksheet name, configures ImageOrPrintOptions for SVG output with a CSS prefix, and calls shape.ToImage to generate the SVG files while handling missing files and export errors.
     class Program
     {
         static void Main(string[] args)
         {
+            // Input workbook path (first argument) or default file name.
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            // Prepare output folder.
+            string outputFolder = Path.Combine(Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory(), "output_shapes");
+            Directory.CreateDirectory(outputFolder);
+            Console.WriteLine($"SVG files will be saved to: {outputFolder}");
+
             try
             {
-                const string sourcePath = "SourceWorkbook.xlsx";
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
 
-                // Verify that the source workbook exists
-                if (!File.Exists(sourcePath))
+                // Iterate through each worksheet.
+                for (int wsIndex = 0; wsIndex < workbook.Worksheets.Count; wsIndex++)
                 {
-                    Console.WriteLine($"Source file not found: {sourcePath}");
-                    return;
+                    Worksheet sheet = workbook.Worksheets[wsIndex];
+                    ShapeCollection shapes = sheet.Shapes;
+
+                    if (shapes == null || shapes.Count == 0)
+                    {
+                        Console.WriteLine($"Worksheet \"{sheet.Name}\" contains no shapes.");
+                        continue;
+                    }
+
+                    Console.WriteLine($"Exporting {shapes.Count} shape(s) from worksheet \"{sheet.Name}\"...");
+
+                    // Export each shape as an individual SVG file.
+                    for (int shapeIndex = 0; shapeIndex < shapes.Count; shapeIndex++)
+                    {
+                        Shape shape = shapes[shapeIndex];
+
+                        // Build a unique file name for the shape.
+                        string safeSheetName = MakeFileSystemSafe(sheet.Name);
+                        string fileName = $"{safeSheetName}_Shape_{shapeIndex + 1}.svg";
+                        string fullPath = Path.Combine(outputFolder, fileName);
+
+                        // Configure image options for SVG output.
+                        ImageOrPrintOptions options = new ImageOrPrintOptions
+                        {
+                            ImageType = ImageType.Svg,
+                            OnePagePerSheet = true,
+                            // Use the (now deprecated) property to set a CSS prefix for the SVG.
+                            SvgCssPrefix = $"shape{shapeIndex + 1}_"
+                        };
+
+                        try
+                        {
+                            // Export the shape.
+                            shape.ToImage(fullPath, options);
+                            Console.WriteLine($"  Saved shape #{shapeIndex + 1} to \"{fileName}\"");
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"  Failed to export shape #{shapeIndex + 1}: {ex.Message}");
+                        }
+                    }
                 }
 
-                // Load the source workbook
-                Workbook sourceWorkbook = new Workbook(sourcePath);
-                Worksheet sourceSheet = sourceWorkbook.Worksheets[0]; // first worksheet
-
-                // Iterate through all shapes on the worksheet
-                for (int i = 0; i < sourceSheet.Shapes.Count; i++)
-                {
-                    Shape shape = sourceSheet.Shapes[i];
-
-                    // Create a temporary workbook to hold the single shape
-                    Workbook tempWorkbook = new Workbook();
-                    Worksheet tempSheet = tempWorkbook.Worksheets[0];
-
-                    // Copy the shape into the temporary worksheet, preserving its position
-                    tempSheet.Shapes.AddCopy(
-                        shape,
-                        shape.UpperLeftRow,
-                        shape.UpperLeftColumn,
-                        shape.UpperLeftRow,
-                        shape.UpperLeftColumn);
-
-                    // Define the output SVG file name
-                    string svgFileName = $"Shape_{i + 1}.svg";
-
-                    // Save the temporary workbook as SVG (contains only the copied shape)
-                    tempWorkbook.Save(svgFileName, SaveFormat.Svg);
-                }
-
-                Console.WriteLine("All shapes have been exported to SVG files.");
+                Console.WriteLine("Export completed successfully.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
+        }
+
+        // Replaces invalid filename characters with underscores.
+        private static string MakeFileSystemSafe(string name)
+        {
+            foreach (char c in Path.GetInvalidFileNameChars())
+            {
+                name = name.Replace(c, '_');
+            }
+            return name;
         }
     }
 }

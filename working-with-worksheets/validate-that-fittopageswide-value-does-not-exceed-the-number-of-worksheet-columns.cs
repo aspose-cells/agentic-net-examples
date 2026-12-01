@@ -1,11 +1,11 @@
-// Title: How to validate and adjust Worksheet.PageSetup.FitToPagesWide so it does not exceed Excel's 16,384 column limit with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# check if FitToPagesWide exceeds Excel's maximum column count | adjust worksheet PageSetup.FitToPagesWide when value is larger than 16384 columns in .NET | validate worksheet print scaling FitToPagesWide against Excel column limit using C# | set FitToPagesWide to the allowed maximum before saving a workbook with Aspose.Cells
-// Tags: fit-to-pages-wide column limit validation | worksheet page setup scaling adjustment | aspocells column limit enforcement | c# worksheet print scaling check | excel max columns fit-to-pages-wide correction
+// Title: How to validate and correct FitToPagesWide so it doesn't exceed the column count in an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# check if FitToPagesWide is larger than the number of columns in a worksheet | programmatically limit FitToPagesWide to the maximum column count with Aspose.Cells .NET | adjust worksheet PageSetup.FitToPagesWide based on actual column count using Aspose.Cells | prevent FitToPagesWide overflow when printing Excel files with Aspose.Cells in C# | iterate worksheets and reset FitToPagesWide to column count Aspose.Cells example
+// Tags: page setup FitToPagesWide limit Aspose.Cells | worksheet column count retrieval C# Aspose.Cells | adjust print scaling to column count Aspose.Cells | validate FitToPagesWide against MaxColumn Aspose.Cells | automated worksheet print settings correction Aspose.Cells
 
 using Aspose.Cells;
 using System;
 
-// The example loads a workbook, iterates through each worksheet, reads the PageSetup.FitToPagesWide property, compares it with Excel's maximum of 16,384 columns, resets the value if it exceeds the limit, and saves the workbook.
+// The example loads an Excel workbook, iterates each worksheet, calculates the used column count via Cells.MaxColumn, compares it with the worksheet's PageSetup.FitToPagesWide, logs a warning if the setting exceeds the column count, and resets FitToPagesWide to the column count before saving the workbook.
 class Program
 {
     static void Main()
@@ -16,21 +16,23 @@ class Program
         // Iterate through all worksheets in the workbook
         foreach (Worksheet sheet in workbook.Worksheets)
         {
-            // Retrieve the FitToPagesWide setting; 0 means automatic scaling
+            // Determine the number of columns that contain data.
+            // MaxColumn is zero‑based, so add 1 to get the count.
+            int columnCount = sheet.Cells.MaxColumn + 1;
+
+            // Retrieve the current FitToPagesWide setting.
             int fitToPagesWide = sheet.PageSetup.FitToPagesWide;
 
-            // Excel supports a maximum of 16,384 columns (XFD)
-            const int maxColumns = 16384;
-
-            // Validate that FitToPagesWide does not exceed the column limit
-            if (fitToPagesWide > maxColumns)
+            // Validate that FitToPagesWide does not exceed the column count.
+            if (fitToPagesWide > columnCount)
             {
-                Console.WriteLine($"Worksheet '{sheet.Name}': FitToPagesWide ({fitToPagesWide}) exceeds the maximum column count ({maxColumns}). Adjusting to {maxColumns}.");
-                sheet.PageSetup.FitToPagesWide = maxColumns;
+                Console.WriteLine($"Worksheet \"{sheet.Name}\": FitToPagesWide ({fitToPagesWide}) exceeds column count ({columnCount}). Adjusting to {columnCount}.");
+                // Adjust the setting to the maximum allowed value.
+                sheet.PageSetup.FitToPagesWide = columnCount;
             }
         }
 
-        // Save the workbook after validation (replace with your desired output path)
+        // Save the workbook (replace with your desired output path)
         workbook.Save("output.xlsx");
     }
 }

@@ -1,32 +1,34 @@
-// Title: Insert an array index placeholder (e.g., {0}) into cell A1 before calling a processing method with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells add smart marker placeholder {0} to a worksheet cell before processing | How to set an array index placeholder in an Excel cell using Aspose.Cells .NET | Place marker string in cell A1 prior to workbook processing with Aspose.Cells | Aspose.Cells insert placeholder for smart markers in C# example code | Using Aspose.Cells to write a marker string before invoking a custom Process method
-// Tags: insert placeholder smart marker Aspose.Cells C# | set cell value before workbook processing Aspose.Cells | array index placeholder marker Excel Aspose.Cells | preprocess worksheet with marker string C# | Aspose.Cells workbook marker placement
+// Title: How to place an array index placeholder smart marker (e.g., "{0},{1},{2}") into cell A1 using Aspose.Cells for .NET before workbook processing
+// Common Searches: Aspose.Cells C# insert smart marker placeholder string into a specific cell | place array index placeholders {0},{1},{2} in Excel cell using Aspose.Cells | set up marker string in cell A1 before calling Process method with Aspose.Cells | initialize worksheet cell with placeholder for smart markers in .NET | write custom marker string to Excel cell using Aspose.Cells API
+// Tags: placeholder string insertion Aspose.Cells | cell PutValue method with array index markers C# | initialize worksheet cell before workbook processing | Aspose.Cells workbook marker setup C# | write custom marker to Excel cell using Aspose.Cells
 
 using Aspose.Cells;
 
-// Creates a new workbook, defines an array index placeholder "{0}", writes it to cell A1, calls a custom Process method on the workbook, and saves the result as Result.xlsx using Aspose.Cells for .NET.
+// The example creates a new Workbook, accesses the first worksheet, defines a marker string "{0},{1},{2}" representing array index placeholders, writes this string into cell A1 with PutValue, calls a Process routine on the workbook, and saves the result as Output.xlsx.
 class Program
 {
     static void Main()
     {
         // Create a new workbook (using the provided create rule)
         Workbook workbook = new Workbook();
+
+        // Get the first worksheet
         Worksheet sheet = workbook.Worksheets[0];
 
-        // Marker string that defines an array index placeholder
-        string marker = "{0}"; // placeholder for array index
+        // Marker string that defines array index placeholders
+        string marker = "{0},{1},{2}";
 
-        // Place the marker string into cell A1 before processing
+        // Place the marker string into cell A1 before calling Process
         sheet.Cells["A1"].PutValue(marker);
 
-        // Call the processing method (implementation assumed to exist elsewhere)
+        // Call the processing routine (implementation assumed to exist elsewhere)
         Process(workbook);
 
         // Save the workbook (using the provided save rule)
-        workbook.Save("Result.xlsx");
+        workbook.Save("Output.xlsx");
     }
 
-    // Example processing method – replace with actual logic as needed
+    // Stub for the Process method; actual logic is external to this snippet
     static void Process(Workbook wb)
     {
         // Processing logic goes here

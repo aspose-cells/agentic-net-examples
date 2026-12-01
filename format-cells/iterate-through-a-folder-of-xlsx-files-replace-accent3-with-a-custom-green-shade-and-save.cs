@@ -1,62 +1,79 @@
-// Title: Batch replace the Accent3 theme color with a custom green shade across multiple XLSX workbooks using Aspose.Cells for .NET
-// Common Searches: C# code to change Accent3 theme color to a specific RGB value in all Excel files in a folder | How to programmatically update Excel theme accent colors for multiple workbooks with Aspose.Cells | Replace Excel Accent3 color with custom green in a batch process using .NET | Iterate through a directory of .xlsx files and modify theme colors with Aspose.Cells API
-// Tags: setthemecolor accent3 custom green Aspose.Cells | process multiple xlsx files Aspose.Cells | modify excel theme colors programmatically | iterate folder workbooks .NET | replace theme accent color c#
+// Title: Batch replace the Accent3 theme color with a custom green shade in multiple XLSX workbooks using Aspose.Cells for .NET
+// Common Searches: C# program to change Excel Accent3 theme color to a specific RGB value in all files of a folder | How to update the palette index for Accent3 across many .xlsx files with Aspose.Cells | Automate bulk Excel theme color replacement using Aspose.Cells ChangePalette method | Process a directory of workbooks and set Accent3 to custom green using Aspose.Cells .NET API
+// Tags: Aspose.Cells ChangePalette batch update XLSX | replace Accent3 theme color C# | custom green palette index 9 Aspose.Cells | bulk Excel theme color modification .NET | iterate folder XLSX files Aspose.Cells
 
 using System;
-using System.Drawing;
 using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 
-// The C# utility scans a specified folder for .xlsx files, loads each workbook with Aspose.Cells, uses SetThemeColor to replace the Accent3 theme color with a custom green (RGB 0,176,80), saves the workbook back to the original file, and logs processing results while handling missing files and exceptions.
-class Accent3Replacer
+namespace Accent3Replacer
 {
-    static void Main()
+    // The utility accepts a folder path, enumerates all .xlsx files, loads each workbook with Aspose.Cells, replaces the Accent3 palette entry (index 9) with a custom green RGB color via ChangePalette, and saves the workbooks back, enabling bulk theme‑color updates.
+    class Program
     {
-        // Folder containing the XLSX files
-        string folderPath = @"C:\Path\To\XlsxFolder";
+        // Index of the Accent3 color in the standard 56‑color palette.
+        // In the default Excel palette Accent3 corresponds to index 9.
+        // If you observe a different index in your files, adjust this constant.
+        private const int Accent3PaletteIndex = 9;
 
-        // Verify the folder exists
-        if (!Directory.Exists(folderPath))
+        // Define the custom green shade you want to use.
+        // Example: a medium green (RGB 0, 176, 80).
+        private static readonly Color CustomGreen = Color.FromArgb(0, 176, 80);
+
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Folder not found: {folderPath}");
-            return;
-        }
-
-        // Custom green shade to replace Accent3 (RGB: 0, 176, 80)
-        Color customGreen = Color.FromArgb(0, 176, 80);
-
-        // Get all .xlsx files in the folder (non‑recursive)
-        string[] files = Directory.GetFiles(folderPath, "*.xlsx");
-
-        foreach (string filePath in files)
-        {
-            try
+            // Validate arguments.
+            if (args.Length < 1)
             {
-                // Ensure the file exists before loading
-                if (!File.Exists(filePath))
+                Console.WriteLine("Usage: Accent3Replacer <folderPath>");
+                return;
+            }
+
+            string folderPath = args[0];
+
+            if (!Directory.Exists(folderPath))
+            {
+                Console.WriteLine($"Error: The folder \"{folderPath}\" does not exist.");
+                return;
+            }
+
+            // Get all .xlsx files in the folder (non‑recursive).
+            string[] files = Directory.GetFiles(folderPath, "*.xlsx", SearchOption.TopDirectoryOnly);
+
+            if (files.Length == 0)
+            {
+                Console.WriteLine($"No .xlsx files found in \"{folderPath}\".");
+                return;
+            }
+
+            Console.WriteLine($"Processing {files.Length} file(s) in \"{folderPath}\"...");
+
+            foreach (string filePath in files)
+            {
+                try
                 {
-                    Console.WriteLine($"File not found: {filePath}");
-                    continue;
+                    Console.WriteLine($"Processing \"{Path.GetFileName(filePath)}\"...");
+
+                    // Load the workbook.
+                    Workbook workbook = new Workbook(filePath);
+
+                    // Replace the Accent3 palette entry with the custom green.
+                    // This will affect all cells/styles that use the Accent3 theme color.
+                    workbook.ChangePalette(CustomGreen, Accent3PaletteIndex);
+
+                    // Save the workbook back to the same file (overwrites original).
+                    workbook.Save(filePath, SaveFormat.Xlsx);
+
+                    Console.WriteLine("  Success.");
                 }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(filePath);
-
-                // Replace the Accent3 theme color with the custom green shade
-                // Use SetThemeColor to modify the theme accent color
-                workbook.SetThemeColor(ThemeColorType.Accent3, customGreen);
-
-                // Save the workbook, overwriting the original file
-                workbook.Save(filePath, SaveFormat.Xlsx);
-
-                Console.WriteLine($"Processed: {Path.GetFileName(filePath)}");
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"  Failed: {ex.Message}");
+                }
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
-            }
+
+            Console.WriteLine("Processing completed.");
         }
-
-        Console.WriteLine("Accent3 color replacement completed.");
     }
 }

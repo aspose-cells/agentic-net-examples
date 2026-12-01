@@ -1,55 +1,72 @@
-// Title: Check an Excel workbook password with Aspose.Cells LoadOptions without fully loading the file (C#)
-// Common Searches: how to test Excel file password with Aspose.Cells without opening the workbook in C# | C# verify encrypted .xlsx password using Aspose.Cells LoadOptions | lightweight password validation for protected Excel workbook Aspose.Cells | Aspose.Cells check workbook password without reading all data | programmatically validate workbook encryption password with Aspose.Cells .NET
-// Tags: Aspose.Cells LoadOptions password validation | encrypted .xlsx password check C# | validate Excel workbook protection Aspose.Cells | lightweight workbook opening Aspose.Cells | C# password verification for protected Excel file
+// Title: Validate an encrypted Excel workbook password with Aspose.Cells in C# without fully loading the file
+// Common Searches: C# Aspose.Cells check Excel file password without opening workbook | how to test password of encrypted .xlsx using LoadOptions Aspose.Cells | lightweight password verification for protected Excel workbook in .NET | validate workbook password without reading all cells Aspose.Cells | detect if Excel file is password protected using Aspose.Cells C#
+// Tags: Aspose.Cells workbook password validation | LoadOptions password check encrypted XLSX | C# lightweight Excel password verification | CellsException handling invalid workbook password | verify Excel file protection without full load
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The example demonstrates how to use Aspose.Cells LoadOptions with a supplied password to attempt opening an encrypted workbook. If the Workbook loads successfully, the password is correct; otherwise, an exception indicates an invalid password, enabling password verification without fully processing the file.
-class Program
+// The example shows how to verify the password of an encrypted .xlsx workbook by loading it with LoadOptions that include the supplied password. If the password is correct the Workbook loads and true is returned; otherwise a CellsException is caught and false is returned, enabling a lightweight password check without processing the entire workbook.
+class PasswordValidator
 {
     static void Main()
     {
-        // Path to the encrypted workbook
-        string workbookPath = @"C:\Path\To\EncryptedWorkbook.xlsx";
-
-        // Password to validate
-        string passwordToTest = "MySecretPassword";
-
-        // Ensure the workbook file exists
-        if (!File.Exists(workbookPath))
-        {
-            Console.WriteLine("Error: Workbook file not found at the specified path.");
-            return;
-        }
-
-        bool isPasswordValid = false;
-
         try
         {
-            // Set load options with the password to attempt opening the workbook
+            // Path to the encrypted workbook file
+            string workbookPath = @"C:\Path\To\EncryptedWorkbook.xlsx";
+
+            // Password to validate
+            string passwordToTest = "MySecretPassword";
+
+            // Ensure the file exists before attempting validation
+            if (!File.Exists(workbookPath))
+            {
+                Console.WriteLine($"File not found: {workbookPath}");
+                return;
+            }
+
+            // Validate the password by attempting to load the workbook with the supplied password
+            bool isPasswordValid = ValidatePassword(workbookPath, passwordToTest);
+
+            // Output the result
+            Console.WriteLine(isPasswordValid
+                ? "Password is correct."
+                : "Password is incorrect or the file is not password protected.");
+        }
+        catch (Exception ex)
+        {
+            // Catch any unexpected exceptions
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
+    }
+
+    private static bool ValidatePassword(string filePath, string password)
+    {
+        try
+        {
+            // Set load options with the password
             LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
             {
-                Password = passwordToTest
+                Password = password
             };
 
-            // Attempt to load the workbook; if the password is incorrect, an exception will be thrown
-            using (Workbook wb = new Workbook(workbookPath, loadOptions))
+            // Attempt to load the workbook; if the password is wrong, an exception will be thrown
+            using (Workbook wb = new Workbook(filePath, loadOptions))
             {
-                // If loading succeeds, the password is valid
-                isPasswordValid = true;
+                // If we reach this point, the password is correct
+                return true;
             }
+        }
+        catch (CellsException)
+        {
+            // Incorrect password or file not password protected
+            return false;
         }
         catch (Exception)
         {
-            // Loading failed – most likely due to an invalid password
-            isPasswordValid = false;
+            // Any other error (e.g., corrupted file) is treated as validation failure
+            return false;
         }
-
-        // Output the result
-        Console.WriteLine(isPasswordValid
-            ? "Password is correct."
-            : "Password is invalid.");
     }
 }

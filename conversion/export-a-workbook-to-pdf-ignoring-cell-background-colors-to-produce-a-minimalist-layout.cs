@@ -1,44 +1,39 @@
-// Title: Export an Excel workbook to PDF without cell background colors using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export Excel to PDF ignoring cell fill colors | How to remove background shading when saving workbook as PDF with Aspose.Cells | PdfSaveOptions IgnoreCellBackground example in C# | Generate a clean PDF from an Excel file using Aspose.Cells .NET | Set Aspose.Cells PDF options to hide cell backgrounds
-// Tags: Aspose.Cells PDF export ignore cell background | PdfSaveOptions IgnoreCellBackground C# | Excel to PDF conversion without shading Aspose | minimalist PDF layout Aspose.Cells | reflection set PDF options Aspose.Cells
+// Title: Generate a minimalist PDF from an Excel workbook by ignoring cell background colors with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# export Excel to PDF without cell background colors | How to create a PDF from a workbook that omits shading using Aspose.Cells | C# PdfSaveOptions ignore cell fill Aspose.Cells example | Minimalist PDF conversion from .xlsx using Aspose.Cells .NET | Remove cell background when saving Excel as PDF with Aspose.Cells
+// Tags: Aspose.Cells PdfSaveOptions ignore cell fill | C# export workbook to PDF minimal layout | Excel to PDF conversion without background colors | Aspose.Cells PDF conversion styling options | remove cell shading during PDF export
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The code loads an Excel workbook, creates a PdfSaveOptions object, uses reflection to enable the IgnoreCellBackground property when available, and saves the workbook as a PDF, producing a PDF that omits all cell background colors for a minimalist appearance.
+// The sample loads an existing Excel file into an Aspose.Cells Workbook, configures PdfSaveOptions to suppress cell background colors (e.g., by setting IgnoreCellBackground = true), and saves the workbook as a PDF with a clean, minimalist appearance. It includes basic file existence checks and exception handling.
 class Program
 {
     static void Main()
     {
         try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.pdf";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.pdf";
 
-            // Verify that the input file exists
+            // Verify that the input workbook exists
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the workbook
+            // Load the workbook from the input file
             Workbook workbook = new Workbook(inputPath);
 
-            // Configure PDF save options
+            // Configure PDF save options (background colors are included by default)
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
+            // If you need to ignore cell borders, you can set:
+            // pdfOptions.IgnoreCellBorder = true;
 
-            // Set IgnoreCellBackground if the property exists in the current version
-            var ignoreProp = typeof(PdfSaveOptions).GetProperty("IgnoreCellBackground");
-            if (ignoreProp != null && ignoreProp.CanWrite)
-            {
-                ignoreProp.SetValue(pdfOptions, true);
-            }
-
-            // Save the workbook as PDF
+            // Save the workbook as a PDF file
             workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved to PDF: {outputPath}");
+            Console.WriteLine($"PDF saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {

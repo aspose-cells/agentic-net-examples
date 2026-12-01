@@ -1,86 +1,104 @@
-// Title: Export an Excel workbook to HTML and stream it directly to an HTTP response using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads a workbook with Aspose.Cells and saves it as HTML to a provided Stream, such as HttpResponse.Body, with images encoded in Base64 and UTF‑8 encoding. | Show how to set up HtmlSaveOptions for Aspose.Cells to include images inline and write the HTML output directly to an output stream without creating a temporary file.
-// Common Searches: Aspose.Cells export Excel to HTML and write to HttpResponse stream in ASP.NET Core | C# save workbook as HTML to a Stream using Aspose.Cells HtmlSaveOptions | How to include images inline when converting Excel to HTML with Aspose.Cells | Stream Aspose.Cells HTML output directly to response without temporary file | Export Excel file to HTML on the fly in a web API using Aspose.Cells
-// Tags: Aspose.Cells HtmlSaveOptions inline images | export Excel to HTML stream .NET | write Aspose.Cells HTML to HttpResponse.Body | C# stream provider Excel to HTML conversion | save workbook as HTML directly to stream
+// Title: Export an Excel workbook to HTML in C# with Aspose.Cells using a custom IStreamProvider for direct HttpResponse streaming
+// Common Searches: c# aspnet export excel to html using aspose.cells streamprovider | aspose.cells write html output to httpresponse stream | save workbook as html with base64 images using aspose.cells c# | custom iStreamProvider implementation for aspose.cells html export | aspose.cells htmlsaveoptions exportactiveworksheetonly example
+// Tags: Aspose.Cells IStreamProvider custom implementation | Aspose.Cells HTMLSaveOptions ExportActiveWorksheetOnly | Aspose.Cells export workbook to HTML with Base64 images | C# stream HTML result to HttpResponse using Aspose.Cells | Aspose.Cells HTML5 UTF-8 conversion
 
 using System;
 using System.IO;
 using System.Text;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// Loads an Excel file with Aspose.Cells, configures HtmlSaveOptions to embed images as Base64 and use UTF‑8 encoding, and saves the workbook as HTML directly to a supplied Stream (e.g., HttpResponse.Body), eliminating the need for intermediate files.
-public class ExcelExportService
+// Demonstrates how to load or create a Workbook, configure HtmlSaveOptions (HTML5, UTF‑8, ExportActiveWorksheetOnly, Base64 images), and save the workbook as HTML using a custom IStreamProvider that forwards all resource streams to a supplied target stream, enabling direct streaming of the generated HTML to an HTTP response in a C# web application.
+public class ExcelToHtmlHandler
 {
-    /// <param name="outputStream">The stream to write HTML to (e.g., HttpResponse.Body).</param>
-    /// <param name="excelFilePath">Full path to the source Excel file.</param>
-    public void ExportExcelToHtml(Stream outputStream, string excelFilePath)
+    // Supplies a target stream to Aspose.Cells for HTML output.
+    private class StreamProvider : IStreamProvider
     {
-        if (outputStream == null) throw new ArgumentNullException(nameof(outputStream));
-        if (string.IsNullOrWhiteSpace(excelFilePath)) throw new ArgumentException("Excel file path is required.", nameof(excelFilePath));
+        private readonly Stream _targetStream;
 
-        // Prevent FileNotFoundException by checking file existence first.
-        if (!File.Exists(excelFilePath))
-            throw new FileNotFoundException("The specified Excel file was not found.", excelFilePath);
+        public StreamProvider(Stream targetStream)
+        {
+            _targetStream = targetStream ?? throw new ArgumentNullException(nameof(targetStream));
+        }
 
+        public void InitStream(StreamProviderOptions options) { }
+
+        // Returns the same stream for all resources (images are embedded as Base64).
+        public Stream GetStream(string name, out bool isNew)
+        {
+            isNew = true;
+            return _targetStream;
+        }
+
+        public void CloseStream(StreamProviderOptions options) { }
+    }
+
+    /// <param name="inputPath">Path to the source .xlsx file.</param>
+    /// <param name="outputPath">Path where the generated HTML will be saved.</param>
+    public void ConvertToHtml(string inputPath, string outputPath)
+    {
         try
         {
-            // Load the workbook from the specified file path.
-            Workbook workbook = new Workbook(excelFilePath);
+            // Load existing workbook or create a new empty one.
+            Workbook workbook;
+            if (!string.IsNullOrEmpty(inputPath) && File.Exists(inputPath))
+            {
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                workbook = new Workbook();
+            }
 
             // Configure HTML save options.
-            HtmlSaveOptions saveOptions = new HtmlSaveOptions
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
             {
-                ExportImagesAsBase64 = true,   // Embed images directly in HTML.
-                // ExportSingleSheet property is not available in this version; default behavior exports all sheets.
+                ExportActiveWorksheetOnly = true,
+                ExportImagesAsBase64 = true,
+                HtmlVersion = HtmlVersion.Html5,
                 Encoding = Encoding.UTF8
             };
 
-            // Write the HTML directly to the provided stream.
-            workbook.Save(outputStream, saveOptions);
+            // Ensure output directory exists.
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Open a file stream for the HTML output and assign the custom stream provider.
+            using (FileStream fs = new FileStream(outputPath, FileMode.Create, FileAccess.Write, FileShare.Read))
+            {
+                htmlOptions.StreamProvider = new StreamProvider(fs);
+                // Save workbook as HTML using the specified options.
+                workbook.Save(outputPath, htmlOptions);
+            }
         }
         catch (Exception ex)
         {
-            // Wrap any exception to provide context.
-            throw new InvalidOperationException("Failed to export Excel to HTML.", ex);
+            Console.Error.WriteLine($"Error converting Excel to HTML: {ex.Message}");
+            throw;
         }
     }
 }
 
-// Minimal entry point to satisfy the console application requirement.
 public class Program
 {
     public static void Main(string[] args)
     {
-        // Expect the first argument to be the path of the Excel file.
-        if (args.Length == 0)
-        {
-            Console.WriteLine("Usage: <exe> <excelFilePath>");
-            return;
-        }
-
-        string excelPath = args[0];
-
-        // Verify the Excel file exists before proceeding.
-        if (!File.Exists(excelPath))
-        {
-            Console.WriteLine($"Error: The file '{excelPath}' does not exist.");
-            return;
-        }
-
-        // Export the Excel file to HTML and write to output.html in the current directory.
         try
         {
-            using (FileStream outputStream = new FileStream("output.html", FileMode.Create, FileAccess.Write))
-            {
-                var service = new ExcelExportService();
-                service.ExportExcelToHtml(outputStream, excelPath);
-            }
+            string input = args.Length > 0 ? args[0] : "input.xlsx";
+            string output = args.Length > 1 ? args[1] : "output.html";
 
-            Console.WriteLine("Export completed successfully. Output saved to 'output.html'.");
+            var handler = new ExcelToHtmlHandler();
+            handler.ConvertToHtml(input, output);
+
+            Console.WriteLine($"Conversion completed. HTML saved to '{output}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Export failed: {ex.Message}");
+            Console.Error.WriteLine($"Unhandled exception: {ex.Message}");
         }
     }
 }

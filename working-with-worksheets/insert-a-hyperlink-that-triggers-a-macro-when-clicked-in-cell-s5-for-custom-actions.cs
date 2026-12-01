@@ -1,34 +1,46 @@
-// Title: Add a macro:// hyperlink to cell S5 and save the workbook as a macro‑enabled .xlsm file with Aspose.Cells for .NET
-// AI Prompts: Create a macro-enabled workbook, write 'Run Macro' in cell S5, attach a macro://MyMacro hyperlink to that cell, and save as Xlsm using Aspose.Cells. | Modify the example to place a macro:// hyperlink in a different cell and reference a different macro name. | Generate C# code that adds multiple macro:// hyperlinks to various cells and saves the result as a macro‑enabled workbook.
-// Common Searches: Aspose.Cells C# add macro:// hyperlink to a specific cell | how to programmatically create an .xlsm file with a macro link using Aspose.Cells | insert clickable macro hyperlink in Excel cell with Aspose.Cells .NET | save workbook as macro‑enabled Xlsm format after adding hyperlink in Aspose.Cells | C# example for linking a cell to an Excel VBA macro with Aspose.Cells
-// Tags: macro hyperlink insertion Aspose.Cells | save workbook as xlsm Aspose.Cells | cell S5 hyperlink C# | macro:// scheme usage Excel | programmatic macro link creation Aspose.Cells
+// Title: Insert a hyperlink in cell S5 that launches a VBA macro using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# add hyperlink to a cell that runs a VBA macro | how to link a macro to a specific cell in an Xlsm workbook with Aspose.Cells | C# create macro‑enabled Excel file and assign hyperlink to MyMacro | Aspose.Cells add hyperlink for custom action on a worksheet cell | save workbook as .xlsm with hyperlink that triggers a macro using Aspose.Cells
+// Tags: add hyperlink to cell Aspose.Cells | hyperlink to VBA macro .NET | macro‑enabled workbook creation Aspose.Cells | save as Xlsm with macro link | cell S5 hyperlink macro trigger
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The code creates a new workbook, writes "Run Macro" into cell S5, adds a macro://MyMacro hyperlink to that cell, and saves the file as a macro‑enabled .xlsm workbook.
+// The example creates a macro‑enabled workbook, writes "Run Macro" into cell S5, adds a hyperlink that points to the VBA macro "MyMacro", ensures the output directory exists, and saves the file as "HyperlinkMacro.xlsm" using the Xlsm format.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and get the first worksheet
+            // Create a new macro‑enabled workbook
             Workbook workbook = new Workbook();
+
+            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Put display text in cell S5
+            // Set display text in cell S5
             Cell cell = sheet.Cells["S5"];
             cell.PutValue("Run Macro");
 
-            // Add a hyperlink that triggers the macro named "MyMacro"
-            // The "macro://" scheme tells Excel to execute the macro when the link is clicked.
-            int row = cell.Row;
-            int column = cell.Column;
-            sheet.Hyperlinks.Add(row, column, row, column, "macro://MyMacro");
+            // Add a hyperlink that points to a macro named "MyMacro"
+            // Hyperlink covers cell S5 (row index 4, column index 18)
+            // The overload without HyperlinkType defaults to a URL hyperlink
+            sheet.Hyperlinks.Add(4, 18, 1, 1, "MyMacro");
+
+            // Define output file path
+            string outputPath = "HyperlinkMacro.xlsm";
+
+            // Ensure the directory exists before saving
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
             // Save the workbook as a macro‑enabled file
-            workbook.Save("HyperlinkMacro.xlsm", SaveFormat.Xlsm);
+            workbook.Save(outputPath, SaveFormat.Xlsm);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {

@@ -1,13 +1,12 @@
-// Title: Automatically freeze the first 100 rows in Excel worksheets that contain more than 100 rows using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads a workbook, checks each worksheet’s row count, and applies FreezePanes to lock the top 100 rows when the sheet exceeds 100 rows. | Generate a method that iterates through all worksheets in an Aspose.Cells workbook and conditionally calls FreezePanes(100,0,…) for sheets with more than 100 data rows. | Create a script that validates the existence of an input Excel file, freezes the first hundred rows on large sheets, and saves the modified file using Aspose.Cells.
-// Common Searches: Aspose.Cells C# freeze top 100 rows only if worksheet has more than 100 rows | How to apply conditional freeze panes in a .NET Excel workbook with Aspose | C# iterate all worksheets and set FreezePanes based on row count using Aspose.Cells | Freeze first hundred rows in Excel file programmatically with Aspose.Cells for .NET
-// Tags: conditional freeze panes Aspose.Cells C# | freeze top rows Excel Aspose.Cells | apply FreezePanes based on row count | Aspose.Cells workbook row limit handling | C# iterate worksheets set freeze panes
+// Title: How to freeze the first 100 rows in Excel worksheets that contain more than 100 rows using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# freeze top 100 rows only when worksheet has more than 100 rows | C# apply FreezePanes to each sheet of an Excel workbook if row count exceeds 100 using Aspose.Cells | detect max data row and conditionally set freeze panes in Aspose.Cells .NET | skip freezing panes on sheets with fewer than 100 rows Aspose.Cells C# example | iterate all worksheets and freeze first hundred rows in large sheets with Aspose.Cells
+// Tags: freeze panes based on row count Aspose.Cells | Aspose.Cells FreezePanes for Excel worksheets | detect max data row in worksheet C# | iterate workbook worksheets Aspose.Cells | conditional freeze panes .NET Excel
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Loads input.xlsx, checks each worksheet’s data rows, freezes the first 100 rows on sheets with more than 100 rows using FreezePanes, and saves the result to output.xlsx.
+// The sample loads an Excel workbook, loops through each worksheet, checks the last used row with Cells.MaxDataRow, and if a sheet has more than 100 rows it freezes the first 100 rows (no columns) using the FreezePanes(100, 0, 100, 0) overload, then saves the updated file.
 class Program
 {
     static void Main()
@@ -18,7 +17,7 @@ class Program
         // Verify that the input file exists to avoid FileNotFoundException
         if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+            Console.WriteLine($"Input file not found: {inputPath}");
             return;
         }
 
@@ -27,25 +26,24 @@ class Program
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Iterate through all worksheets
+            // Iterate through all worksheets in the workbook
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Get the index of the last row that contains data (zero‑based)
-                int lastDataRow = sheet.Cells.MaxDataRow;
-                int totalRows = lastDataRow + 1; // Convert to 1‑based count
+                // Determine the last used row (0‑based). Returns -1 if the sheet is empty.
+                int lastUsedRow = sheet.Cells.MaxDataRow;
 
-                // If the worksheet has more than 100 rows, apply freeze panes
-                if (totalRows > 100)
+                // If the sheet contains more than 100 rows (i.e., row index >= 100)
+                if (lastUsedRow + 1 > 100)
                 {
-                    // Freeze the first 100 rows (rows 0‑99). No column freeze.
-                    // Using the overload that requires row, column, totalRows, totalColumns.
+                    // Freeze the first 100 rows. Columns are not frozen.
+                    // Use the 4‑parameter overload required by recent Aspose.Cells versions.
                     sheet.FreezePanes(100, 0, 100, 0);
                 }
             }
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {

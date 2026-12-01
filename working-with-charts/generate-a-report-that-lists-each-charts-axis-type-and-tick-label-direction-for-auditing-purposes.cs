@@ -1,100 +1,92 @@
-// Title: Generate a chart axis audit worksheet that lists each axis type and tick‑label position using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code with Aspose.Cells to iterate all worksheets, extract each chart’s CategoryAxis and ValueAxis properties, and record the axis class name and TickLabelPosition into a new sheet. | Modify the sample to also include secondary axes and output the collected axis information to a CSV file.
-// Common Searches: how to list axis type and tick label position for all charts in an Excel file using Aspose.Cells C# | Aspose.Cells C# create report of chart axes properties | retrieve chart axis TickLabelPosition with Aspose.Cells .NET | export chart axis metadata to a new worksheet in Aspose.Cells | C# enumerate charts and write axis details to a summary sheet
-// Tags: Aspose.Cells extract chart axis properties | C# generate chart axis audit worksheet | Aspose.Cells enumerate workbook charts | record TickLabelPosition Aspose.Cells | write axis metadata to Excel sheet
+// Title: Generate an Excel audit worksheet that lists each chart’s axis type and tick‑label direction using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# retrieve chart axis type and tick label position | How to create a chart audit report in an Excel workbook with Aspose.Cells | List all chart axes and their label directions using Aspose.Cells .NET | C# code to extract CategoryAxis and ValueAxis properties from Excel charts | Generate a summary sheet of chart axis information with Aspose.Cells
+// Tags: extract chart axis type Aspose.Cells | retrieve tick label position Aspose.Cells | audit Excel charts Aspose.Cells C# | generate chart properties worksheet Aspose.Cells | iterate workbook charts Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example loads an existing workbook, adds a worksheet named "Chart Axis Report", walks through every worksheet and its charts, captures the Category and Value axis types (using the runtime class name) and their TickLabelPosition values, writes these details to the report sheet, auto‑fits columns, and saves the workbook with the new audit data.
-class ChartAxisReport
+// The example loads an existing workbook, adds a "ChartAudit" worksheet, writes header columns, then iterates through every worksheet (excluding the audit sheet) and each chart it contains. For each chart it records the runtime type name and TickLabelPosition of the CategoryAxis (X axis) and ValueAxis (Y axis), along with worksheet name, chart index, and chart name, into the audit sheet and saves the file as output.xlsx, handling missing files and exceptions.
+class ChartAxisAudit
 {
     static void Main()
     {
         try
         {
-            // Input workbook path
-            string inputPath = "input.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Ensure the input file exists to avoid FileNotFoundException
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
                 return;
             }
 
-            // Load the source workbook
+            // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
             // Add a new worksheet for the audit report
             int reportSheetIndex = workbook.Worksheets.Add();
             Worksheet reportSheet = workbook.Worksheets[reportSheetIndex];
-            reportSheet.Name = "Chart Axis Report";
+            reportSheet.Name = "ChartAudit";
 
             // Write header row
-            reportSheet.Cells[0, 0].PutValue("Worksheet");
-            reportSheet.Cells[0, 1].PutValue("Chart Index");
-            reportSheet.Cells[0, 2].PutValue("Axis");
-            reportSheet.Cells[0, 3].PutValue("Axis Type");
-            reportSheet.Cells[0, 4].PutValue("Tick Label Position");
+            Cells cells = reportSheet.Cells;
+            cells["A1"].PutValue("Worksheet");
+            cells["B1"].PutValue("Chart Index");
+            cells["C1"].PutValue("Chart Name");
+            cells["D1"].PutValue("X Axis Type");
+            cells["E1"].PutValue("X Axis Tick Label Direction");
+            cells["F1"].PutValue("Y Axis Type");
+            cells["G1"].PutValue("Y Axis Tick Label Direction");
 
-            int reportRow = 1;
+            int reportRow = 1; // zero‑based index; row 1 is the second row (after header)
 
-            // Iterate through all worksheets except the report sheet itself
-            foreach (Worksheet ws in workbook.Worksheets)
+            // Iterate through all worksheets
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                if (ws.Name == reportSheet.Name) continue;
+                // Skip the report sheet itself
+                if (sheet.Name == "ChartAudit")
+                    continue;
 
-                // Process each chart on the worksheet
-                for (int i = 0; i < ws.Charts.Count; i++)
+                int chartIdx = 0;
+                // Iterate through all charts in the current worksheet
+                foreach (Chart chart in sheet.Charts)
                 {
-                    Chart chart = ws.Charts[i];
+                    // X Axis (Category Axis)
+                    Axis xAxis = chart.CategoryAxis;
+                    // Use the runtime type name as a fallback for axis type information
+                    string xAxisType = xAxis.GetType().Name;
+                    string xTickLabelDirection = xAxis.TickLabelPosition.ToString();
 
-                    // Primary Category (X) Axis
-                    Axis categoryAxis = chart.CategoryAxis;
-                    if (categoryAxis != null)
-                    {
-                        WriteAxisInfo(reportSheet, ref reportRow, ws.Name, i, "Category (X)", categoryAxis);
-                    }
+                    // Y Axis (Value Axis)
+                    Axis yAxis = chart.ValueAxis;
+                    string yAxisType = yAxis.GetType().Name;
+                    string yTickLabelDirection = yAxis.TickLabelPosition.ToString();
 
-                    // Primary Value (Y) Axis
-                    Axis valueAxis = chart.ValueAxis;
-                    if (valueAxis != null)
-                    {
-                        WriteAxisInfo(reportSheet, ref reportRow, ws.Name, i, "Value (Y)", valueAxis);
-                    }
+                    // Write data to the report sheet
+                    cells[reportRow, 0].PutValue(sheet.Name);
+                    cells[reportRow, 1].PutValue(chartIdx);
+                    cells[reportRow, 2].PutValue(chart.Name);
+                    cells[reportRow, 3].PutValue(xAxisType);
+                    cells[reportRow, 4].PutValue(xTickLabelDirection);
+                    cells[reportRow, 5].PutValue(yAxisType);
+                    cells[reportRow, 6].PutValue(yTickLabelDirection);
 
-                    // Note: Secondary axes are not accessed here due to API version differences.
+                    reportRow++;
+                    chartIdx++;
                 }
             }
 
-            // Adjust column widths for readability
-            reportSheet.AutoFitColumns();
-
-            // Save the workbook with the added report
-            string outputPath = "output_with_chart_axis_report.xlsx";
+            // Save the workbook with the audit report
             workbook.Save(outputPath);
-            Console.WriteLine($"Report saved to {outputPath}");
+            Console.WriteLine($"Audit report saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
-    }
-
-    // Helper method to write axis information to the report sheet
-    private static void WriteAxisInfo(Worksheet sheet, ref int row, string worksheetName, int chartIndex, string axisLabel, Axis axis)
-    {
-        sheet.Cells[row, 0].PutValue(worksheetName);
-        sheet.Cells[row, 1].PutValue(chartIndex);
-        sheet.Cells[row, 2].PutValue(axisLabel);
-        // Use the runtime type name as a fallback for axis type information
-        sheet.Cells[row, 3].PutValue(axis.GetType().Name);
-        // Use TickLabelPosition as a representative property for label direction/position
-        sheet.Cells[row, 4].PutValue(axis.TickLabelPosition.ToString());
-
-        row++;
     }
 }

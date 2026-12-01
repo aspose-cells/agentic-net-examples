@@ -1,54 +1,30 @@
-// Title: Apply German (de-DE) locale to named‑range formulas and recalculate workbook with Aspose.Cells for .NET (C#)
-// Common Searches: how to set workbook culture to de-DE in Aspose.Cells C# | recalculate Excel formulas using German locale with Aspose.Cells .NET | Aspose.Cells example for translating named range formulas to German | set thread culture to German for Excel processing in C# using Aspose.Cells | convert Excel workbook formulas to German language with Aspose.Cells
-// Tags: workbook culture de-DE Aspose.Cells | formula recalculation German locale Aspose.Cells | named range translation Aspose.Cells | thread culture de-DE C# Excel processing | save workbook with German settings Aspose.Cells
+// Title: How to apply German (de‑DE) locale to an Excel workbook and translate named‑range formulas with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells example for setting workbook CultureInfo to de‑DE and recalculating formulas | How to localize named‑range formulas to German in an Excel file using Aspose.Cells | Apply German locale to an Excel workbook and update formulas with Aspose.Cells .NET | Set thread and workbook culture to de‑DE before saving Excel with Aspose.Cells | Translate Excel formulas to German locale programmatically with Aspose.Cells
+// Tags: set workbook CultureInfo Aspose.Cells | translate named range formulas de-DE | recalculate workbook formulas C# | German locale Excel Aspose.Cells | apply de-DE culture to Excel file
 
-using System;
 using System.Globalization;
-using System.IO;
 using System.Threading;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The sample sets the .NET thread culture and the workbook's CultureInfo to German (de‑DE), loads an Excel workbook, recalculates all formulas so that named‑range expressions are translated to the German locale, and saves the updated file.
+class Program
 {
-    // The C# program loads an existing Excel file, sets the current thread and the workbook's Settings.CultureInfo to the German locale (de-DE), recalculates all formulas—including those in named ranges—under this culture, and saves the result as a new workbook. It includes checks for missing input files and generic exception handling.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
-        {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output_de.xlsx";
+        // Set the .NET thread culture to German (de-DE)
+        Thread.CurrentThread.CurrentCulture = new CultureInfo("de-DE");
+        Thread.CurrentThread.CurrentUICulture = new CultureInfo("de-DE");
 
-            try
-            {
-                // Verify that the input workbook exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                    return;
-                }
+        // Load the workbook (replace with actual file path)
+        Workbook workbook = new Workbook("input.xlsx"); // {LoadWorkbook}
 
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
+        // Apply German locale to the workbook so that named‑range formulas are translated
+        workbook.Settings.CultureInfo = new CultureInfo("de-DE");
 
-                // Simulate German locale for the current thread
-                Thread.CurrentThread.CurrentCulture = new CultureInfo("de-DE");
-                Thread.CurrentThread.CurrentUICulture = new CultureInfo("de-DE");
+        // Recalculate formulas to reflect locale changes
+        workbook.CalculateFormula();
 
-                // Apply German locale to the workbook for formula translation
-                workbook.Settings.CultureInfo = new CultureInfo("de-DE");
-
-                // Recalculate formulas using the German locale
-                workbook.CalculateFormula();
-
-                // Save the workbook with the desired output name
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-            }
-            catch (Exception ex)
-            {
-                // Catch any unexpected errors and display a friendly message
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
-        }
+        // Save the workbook (replace with desired output path)
+        workbook.Save("output.xlsx"); // {SaveWorkbook}
     }
 }

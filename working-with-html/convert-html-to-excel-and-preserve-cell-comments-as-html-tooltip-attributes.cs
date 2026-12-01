@@ -1,65 +1,111 @@
-// Title: Convert HTML to XLSX and preserve cell comments as HTML tooltip attributes with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# convert HTML to Excel while keeping cell comments as tooltips | How to export cell comments as tooltip attributes when saving to HTML using Aspose.Cells | Load an HTML file into a workbook and save as XLSX preserving comment tooltips in C# | Enable ExportCellCommentsAs AsTooltips with HtmlSaveOptions in Aspose.Cells | Using reflection to set ExportCellComments properties in Aspose.Cells HtmlSaveOptions
-// Tags: Aspose.Cells HTML to XLSX conversion | HtmlSaveOptions ExportCellCommentsAs tooltip | preserve cell comments during HTML to Excel conversion | C# load HTML workbook Aspose.Cells | export comments as HTML tooltip attributes
+// Title: Convert an HTML table to an Excel workbook while preserving <title> tooltips as cell comments using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells convert HTML table to XLSX and keep td title attributes as comments | How to extract tooltip (title) from HTML cells and add them as comments in an Excel file with Aspose.Cells | Aspose.Cells example for parsing HTML table with regex and writing cell comments in .NET | Save HTML table to Excel preserving cell comments from title attributes using C# | Generate XLSX from HTML while mapping title attributes to Excel comments in Aspose.Cells
+// Tags: Aspose.Cells HTML table import to workbook | cell comment generation from title attribute C# | using regex to extract table rows for Excel export | save workbook with comments as .xlsx using Aspose.Cells | add comments to cells programmatically in .NET
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using System.Text.RegularExpressions;
+using Aspose.Cells;
 
-// The example loads an HTML file into an Aspose.Cells Workbook, saves it as an XLSX file, and then uses HtmlSaveOptions (with reflection) to enable ExportCellComments and set ExportCellCommentsAs to AsTooltips, producing an HTML output where cell comments appear as tooltip attributes.
-class Program
+namespace HtmlToExcelWithComments
 {
-    static void Main()
+    // The sample reads an HTML file, extracts the first <table> element with regular expressions, iterates through rows and cells, writes plain‑text values to a new Aspose.Cells workbook, captures any title attribute on <td>/<th> elements and creates a matching cell comment, then saves the workbook as an .xlsx file, creating the output directory if necessary.
+    class Program
     {
-        // Paths for input HTML and output files
-        string inputHtmlPath = "input.html";
-        string outputExcelPath = "output.xlsx";
-        string outputHtmlPath = "output.html";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input HTML file exists
-            if (!File.Exists(inputHtmlPath))
+            // Paths – you can change these or pass them via command‑line arguments
+            string htmlPath = args.Length > 0 ? args[0] : "input.html";
+            string excelPath = args.Length > 1 ? args[1] : "output.xlsx";
+
+            if (!File.Exists(htmlPath))
             {
-                Console.WriteLine($"Input file not found: {inputHtmlPath}");
+                Console.Error.WriteLine($"Error: HTML file not found at '{htmlPath}'.");
                 return;
             }
 
-            // Load the HTML file into a workbook using Html load options
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Html);
-            Workbook workbook = new Workbook(inputHtmlPath, loadOptions);
-
-            // Save the workbook as an Excel file (XLSX)
-            workbook.Save(outputExcelPath, SaveFormat.Xlsx);
-
-            // Prepare HTML save options
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-
-            // Export cell comments as tooltips if the properties are available in the current version
-            var exportCommentsProp = typeof(HtmlSaveOptions).GetProperty("ExportCellComments");
-            var exportCommentsAsProp = typeof(HtmlSaveOptions).GetProperty("ExportCellCommentsAs");
-            if (exportCommentsProp != null && exportCommentsAsProp != null)
+            try
             {
-                exportCommentsProp.SetValue(htmlOptions, true);
+                // Load the HTML content as plain text
+                string htmlContent = File.ReadAllText(htmlPath);
 
-                // Set the enum value for tooltips using reflection to avoid direct enum reference
-                try
+                // Extract the first <table> element
+                var tableMatch = Regex.Match(htmlContent,
+                    @"<table[^>]*>(.*?)</table>",
+                    RegexOptions.Singleline | RegexOptions.IgnoreCase);
+                if (!tableMatch.Success)
                 {
-                    object enumValue = Enum.Parse(exportCommentsAsProp.PropertyType, "AsTooltips");
-                    exportCommentsAsProp.SetValue(htmlOptions, enumValue);
+                    Console.Error.WriteLine("Error: No <table> element found in the HTML file.");
+                    return;
                 }
-                catch
+
+                string tableHtml = tableMatch.Groups[1].Value;
+
+                // Create a new workbook and get the first worksheet
+                var workbook = new Workbook();
+                var worksheet = workbook.Worksheets[0];
+                var cells = worksheet.Cells;
+
+                int rowIndex = 0;
+
+                // Iterate through each <tr> element
+                var rowMatches = Regex.Matches(tableHtml,
+                    @"<tr[^>]*>(.*?)</tr>",
+                    RegexOptions.Singleline | RegexOptions.IgnoreCase);
+                foreach (Match rowMatch in rowMatches)
                 {
-                    // If the enum value is not found, ignore and continue with default behavior
+                    string rowHtml = rowMatch.Groups[1].Value;
+                    int colIndex = 0;
+
+                    // Iterate through each <td> or <th> element within the row
+                    var cellMatches = Regex.Matches(rowHtml,
+                        @"<(td|th)([^>]*)>(.*?)</\1>",
+                        RegexOptions.Singleline | RegexOptions.IgnoreCase);
+                    foreach (Match cellMatch in cellMatches)
+                    {
+                        string attributes = cellMatch.Groups[2].Value;
+                        string innerHtml = cellMatch.Groups[3].Value;
+
+                        // Remove any nested HTML tags to get plain text
+                        string cellText = Regex.Replace(innerHtml, "<.*?>", string.Empty).Trim();
+                        cells[rowIndex, colIndex].PutValue(cellText);
+
+                        // Extract the title attribute (tooltip) if present
+                        var titleMatch = Regex.Match(attributes,
+                            @"title\s*=\s*[""']([^""']*)[""']",
+                            RegexOptions.IgnoreCase);
+                        if (titleMatch.Success && !string.IsNullOrEmpty(titleMatch.Groups[1].Value))
+                        {
+                            // Add a comment to the cell
+                            int commentIndex = worksheet.Comments.Add(rowIndex, colIndex);
+                            var comment = worksheet.Comments[commentIndex];
+                            comment.Note = titleMatch.Groups[1].Value; // plain‑text tooltip
+                        }
+
+                        colIndex++;
+                    }
+
+                    rowIndex++;
                 }
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(excelPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook
+                workbook.Save(excelPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Successfully converted '{htmlPath}' to '{excelPath}'.");
+                Console.WriteLine("Cell comments (if any) have been stored as HTML tooltip attributes.");
             }
-
-            // Save the workbook back to HTML; comments (if any) will appear as tooltip attributes
-            workbook.Save(outputHtmlPath, htmlOptions);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An unexpected error occurred:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

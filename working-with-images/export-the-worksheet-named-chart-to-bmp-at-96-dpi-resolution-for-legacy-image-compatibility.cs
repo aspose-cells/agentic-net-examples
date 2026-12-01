@@ -1,57 +1,91 @@
-// Title: Export the 'Chart' worksheet to a 96 DPI BMP image using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells export worksheet named Chart to BMP with 96 DPI in C# | C# render Excel sheet to bitmap image at 96 DPI using Aspose.Cells | Save Excel chart worksheet as BMP file using ImageOrPrintOptions 96 DPI | Set horizontal and vertical resolution for BMP export in Aspose.Cells .NET | Export a single page of a worksheet to BMP with SheetRender in C#
-// Tags: Aspose.Cells ImageOrPrintOptions BMP resolution | SheetRender export single page bitmap | C# export named worksheet to bitmap | 96 DPI BMP output with Aspose.Cells | Excel chart sheet BMP conversion .NET
+// Title: Export the Chart worksheet to BMP files at 96 DPI using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells convert a specific worksheet named Chart to BMP with 96 DPI | How to use SheetRender to save each page of an Excel sheet as a BMP image in .NET | Set image resolution when exporting Excel worksheet to BMP with Aspose.Cells | Aspose.Cells render chart worksheet to multiple BMP files from command line | Export Excel worksheet to BMP format without metadata using Aspose.Cells C#
+// Tags: SheetRender BMP export Aspose.Cells | ImageOrPrintOptions 96 DPI BMP | export chart worksheet as bitmap C# | multiple page BMP output from Excel sheet | Aspose.Cells legacy BMP image generation
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
-using System.Drawing.Imaging;
 
-// The example loads an Excel workbook, selects the worksheet called "Chart", configures ImageOrPrintOptions for BMP format with 96 DPI horizontal and vertical resolution, renders the sheet using SheetRender, and saves the first page as a BMP file while handling missing file and worksheet errors.
-class Program
+namespace ExportWorksheetToBmp
 {
-    static void Main()
+    // The example loads a workbook, finds the worksheet named "Chart", configures ImageOrPrintOptions for BMP format with 96 DPI resolution, and uses SheetRender to generate a separate BMP file for each page, saving the images to a user‑specified directory.
+    class Program
     {
-        // Paths for input workbook and output BMP image
-        string inputFile = "input.xlsx";
-        string outputFile = "Chart.bmp";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputFile))
-                throw new FileNotFoundException($"Input file not found: {inputFile}");
-
-            // Load the workbook (lifecycle: load)
-            Workbook workbook = new Workbook(inputFile);
-
-            // Retrieve the worksheet named "Chart"
-            Worksheet chartSheet = workbook.Worksheets["Chart"];
-            if (chartSheet == null)
-                throw new InvalidOperationException("Worksheet 'Chart' does not exist in the workbook.");
-
-            // Configure image export options (BMP, 96 DPI)
-            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+            // Validate arguments
+            if (args.Length < 2)
             {
-                // ImageFormat property is optional; the file extension determines the format.
-                HorizontalResolution = 96,   // 96 DPI horizontal
-                VerticalResolution = 96,     // 96 DPI vertical
-                OnePagePerSheet = true       // Render the whole sheet on one page
-            };
+                Console.WriteLine("Usage: ExportWorksheetToBmp <inputWorkbookPath> <outputDirectory>");
+                return;
+            }
 
-            // Render the worksheet to an image (lifecycle: create/render)
-            SheetRender sheetRender = new SheetRender(chartSheet, imgOptions);
+            string inputPath = args[0];
+            string outputDir = args[1];
 
-            // Export the first (and only) page to BMP (lifecycle: save)
-            sheetRender.ToImage(0, outputFile);
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-            Console.WriteLine($"Worksheet exported successfully to '{outputFile}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log the exception details for troubleshooting
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            try
+            {
+                // Ensure output directory exists
+                Directory.CreateDirectory(outputDir);
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Find the worksheet named "Chart"
+                Worksheet chartSheet = null;
+                foreach (Worksheet ws in workbook.Worksheets)
+                {
+                    if (string.Equals(ws.Name, "Chart", StringComparison.OrdinalIgnoreCase))
+                    {
+                        chartSheet = ws;
+                        break;
+                    }
+                }
+
+                if (chartSheet == null)
+                {
+                    Console.WriteLine("Error: Worksheet named \"Chart\" was not found in the workbook.");
+                    return;
+                }
+
+                // Configure image options for BMP at 96 DPI
+                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+                {
+                    ImageType = Aspose.Cells.Drawing.ImageType.Bmp,
+                    HorizontalResolution = 96,
+                    VerticalResolution = 96,
+                    // Legacy compatibility: do not embed any extra metadata
+                    // (Bmp format is inherently simple, no extra settings required)
+                };
+
+                // Create a SheetRender for the target worksheet
+                SheetRender sheetRender = new SheetRender(chartSheet, imgOptions);
+
+                // Render each page of the worksheet to a separate BMP file
+                for (int pageIndex = 0; pageIndex < sheetRender.PageCount; pageIndex++)
+                {
+                    string outputFile = Path.Combine(outputDir, $"Chart_page{pageIndex + 1}.bmp");
+                    sheetRender.ToImage(pageIndex, outputFile);
+                    Console.WriteLine($"Rendered page {pageIndex + 1} to \"{outputFile}\"");
+                }
+
+                // Clean up
+                sheetRender.Dispose();
+
+                Console.WriteLine("Export completed successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An exception occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

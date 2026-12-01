@@ -1,64 +1,60 @@
-// Title: Add data label leader lines to a pie chart in Aspose.Cells for .NET to display long category names
-// AI Prompts: Generate C# code that creates a pie chart with data labels showing category names and values, and enables leader lines using Aspose.Cells. | Show how to configure an Aspose.Cells chart series to display long category labels with leader lines in a .NET workbook. | Provide an updated Aspose.Cells example that adds a pie chart and attempts to turn on data label leader lines, indicating the required library version.
-// Common Searches: aspnet pie chart leader lines Aspose.Cells example | C# Aspose.Cells show data label leader lines for pie chart | how to display long category names on pie chart using Aspose.Cells | enable data label leader lines in Aspose.Cells version 22.10 | Aspose.Cells pie chart data labels with category names and values
-// Tags: Aspose.Cells pie chart data labels | C# enable leader lines Aspose.Cells | display long category names Excel chart | Aspose.Cells chart label readability | pie chart leader lines .NET
+// Title: Add leader lines to pie chart data labels for long category names using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# how to show leader lines on pie chart labels | display long category names on pie chart with leader lines in .NET | customize pie chart data label leader line style using Aspose.Cells | enable outside label position with leader lines for pie chart in C# | set leader line color and thickness for Aspose.Cells pie chart
+// Tags: pie chart leader lines Aspose.Cells | data label outside end Aspose.Cells | leader line appearance Aspose.Cells | long category names chart labels .NET | pie chart data label percentage Aspose.Cells
 
 using System;
-using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExamples
+// The example creates a workbook, adds a pie chart with long‑text categories, configures data labels to show category names and percentages, enables leader lines, customizes their style (solid, 1 pt, dark gray), and saves the file as PieChartWithLeaderLines.xlsx.
+class Program
 {
-    // The example creates a new workbook, populates it with sample data, inserts a pie chart, configures the series to show category names and values as data labels, and demonstrates how to enable leader lines for those labels (available in newer Aspose.Cells releases), then saves the workbook to a file.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
-        {
-            try
-            {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
+        // Create a new workbook and get the first worksheet
+        Workbook workbook = new Workbook();
+        Worksheet sheet = workbook.Worksheets[0];
 
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
+        // Populate data with long category names to demonstrate leader lines
+        sheet.Cells["A1"].PutValue("Category");
+        sheet.Cells["B1"].PutValue("Value");
 
-                // Populate sample data for the pie chart
-                sheet.Cells["A1"].PutValue("Category");
-                sheet.Cells["B1"].PutValue("Value");
-                sheet.Cells["A2"].PutValue("Very Long Category Name 1");
-                sheet.Cells["B2"].PutValue(30);
-                sheet.Cells["A3"].PutValue("Very Long Category Name 2");
-                sheet.Cells["B3"].PutValue(45);
-                sheet.Cells["A4"].PutValue("Very Long Category Name 3");
-                sheet.Cells["B4"].PutValue(25);
+        sheet.Cells["A2"].PutValue("Very Long Category Name One");
+        sheet.Cells["A3"].PutValue("Extremely Long Category Name Two");
+        sheet.Cells["A4"].PutValue("Another Very Long Category Name Three");
 
-                // Add a pie chart (positioned from row 6, column 0 to row 20, column 5)
-                int chartIndex = sheet.Charts.Add(ChartType.Pie, 5, 0, 19, 5);
-                Chart pieChart = sheet.Charts[chartIndex];
+        sheet.Cells["B2"].PutValue(40);
+        sheet.Cells["B3"].PutValue(30);
+        sheet.Cells["B4"].PutValue(30);
 
-                // Set the data range for the series (values) and categories (labels)
-                pieChart.NSeries.Add("B2:B4", true);
-                pieChart.NSeries.CategoryData = "A2:A4";
+        // Add a pie chart to the worksheet
+        int chartIndex = sheet.Charts.Add(ChartType.Pie, 5, 0, 20, 8);
+        Chart chart = sheet.Charts[chartIndex];
 
-                // Enable data labels for the series
-                pieChart.NSeries[0].DataLabels.ShowCategoryName = true;
-                pieChart.NSeries[0].DataLabels.ShowValue = true;
+        // Set the data range for the chart
+        chart.NSeries.Add("B2:B4", true);          // Values
+        chart.NSeries.CategoryData = "A2:A4";      // Categories
 
-                // Note: ShowDataLabels and ShowLeaderLines properties are not available in the current Aspose.Cells version.
-                // If needed, they can be enabled using newer library versions.
+        // Configure data labels to show category names and percentages
+        Series series = chart.NSeries[0];
+        series.DataLabels.ShowCategoryName = true;
+        series.DataLabels.ShowPercentage = true;
+        series.DataLabels.Position = LabelPositionType.OutsideEnd;
 
-                // Define output file path
-                string outputPath = "PieChart_With_LeaderLines.xlsx";
+        // Enable leader lines so long category names are readable
+        series.HasLeaderLines = true;
 
-                // Save the workbook to a file
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
-        }
+        // Optional: customize the appearance of the leader lines
+        series.LeaderLines.IsAuto = false;               // Turn off automatic formatting
+        series.LeaderLines.Style = LineType.Solid;       // Solid line
+        series.LeaderLines.WeightPt = 1.0;               // 1 point thickness
+        series.LeaderLines.Color = Color.DarkGray;       // Dark gray color
+
+        // Save the workbook to a file
+        string outputPath = "PieChartWithLeaderLines.xlsx";
+        workbook.Save(outputPath);
+        Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
     }
 }

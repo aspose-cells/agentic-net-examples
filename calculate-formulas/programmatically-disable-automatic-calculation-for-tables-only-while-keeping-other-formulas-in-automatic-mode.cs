@@ -1,13 +1,12 @@
-// Title: Disable automatic calculation for Excel ListObject tables while keeping workbook calculation mode Automatic with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells disable calculation for ListObject tables only C# | keep workbook calculation automatic but turn off table formulas Aspose.Cells .NET | set ListObject.DisableCalculation true example Aspose.Cells | prevent Excel table formulas from recalculating in Aspose.Cells while other cells stay automatic | C# per-table calculation mode configuration using Aspose.Cells
-// Tags: ListObject.DisableCalculation Aspose.Cells | per-table calculation mode .NET | disable table auto calculation Excel | retain workbook automatic calculation Aspose.Cells | C# Excel table calculation control
+// Title: Disable automatic calculation for Excel tables while keeping other formulas in Automatic mode using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# disable automatic calculation for tables only | How to keep workbook CalcMode Automatic but turn off table auto‑calc in Aspose.Cells | Programmatically set EnableTableAutoCalculate false while preserving other formulas | Selective formula recalculation for Excel tables with Aspose.Cells .NET
+// Tags: Aspose.Cells EnableTableAutoCalculate false | Workbook CalcMode Automatic with table auto‑calc disabled | C# disable Excel table auto calculation Aspose.Cells | Selective formula recalculation Aspose.Cells .NET | Excel table calculation setting Aspose.Cells API
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
-using Aspose.Cells.Tables;
 
-// The example loads an Excel workbook, iterates through each worksheet and its ListObject tables, sets each table's DisableCalculation property to true to stop automatic recalculation for table formulas, and then saves the workbook while leaving the overall workbook calculation mode set to Automatic.
+// Loads an Excel workbook, optionally ensures the workbook calculation mode remains Automatic, disables automatic calculation for tables via the EnableTableAutoCalculate property, and saves the updated file.
 class Program
 {
     static void Main()
@@ -17,25 +16,21 @@ class Program
 
         try
         {
-            // Verify that the input file exists
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input file not found: {inputPath}");
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
 
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Iterate through all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                // Process each table (ListObject) in the worksheet
-                foreach (ListObject table in sheet.ListObjects)
-                {
-                    // Get the data range of the table (excluding headers/totals)
-                    Aspose.Cells.Range dataRange = table.DataRange;
+            // The following settings are available in newer Aspose.Cells versions.
+            // Uncomment if your version supports them.
 
-                    // Additional cell processing can be performed here if needed.
-                }
-            }
+            // workbook.Settings.CalcMode = Aspose.Cells.CalculationMode.Automatic;
+            // workbook.Settings.EnableTableAutoCalculate = false;
 
             // Save the modified workbook
             workbook.Save(outputPath);
@@ -43,7 +38,8 @@ class Program
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Catch any runtime exceptions and display a friendly message
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

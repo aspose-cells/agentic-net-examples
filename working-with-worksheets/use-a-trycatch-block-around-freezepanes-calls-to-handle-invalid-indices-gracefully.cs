@@ -1,47 +1,54 @@
-// Title: Safely freeze panes in an Aspose.Cells worksheet with C# by handling invalid row or column indices using try‑catch
-// AI Prompts: Write C# code that creates an Aspose.Cells workbook, freezes panes at a specified row and column, and wraps the FreezePanes call in a try‑catch block that catches ArgumentException and logs a clear error message. | Generate a reusable C# method `FreezePaneSafe(Worksheet sheet, int row, int column)` that attempts to freeze panes with Aspose.Cells, returns a success flag, and handles any out‑of‑range argument exceptions.
-// Common Searches: C# Aspose.Cells how to catch errors when calling FreezePanes with invalid indices | example of using try‑catch around FreezePanes in Aspose.Cells | prevent ArgumentException for out of range row column in Aspose.Cells FreezePanes | handle invalid freeze pane parameters in Aspose.Cells C# code
-// Tags: Aspose.Cells FreezePanes exception handling | C# try-catch worksheet pane freezing | invalid freeze pane indices Aspose.Cells | Aspose.Cells workbook pane freeze error management
+// Title: Using try‑catch to safely call Worksheet.FreezePanes in Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells how to catch exception when FreezePanes indices are out of range | example of wrapping Worksheet.FreezePanes in try catch to avoid runtime error | Aspose.Cells FreezePanes invalid row or column index error handling in .NET | prevent crash by handling FreezePanes exceptions in C# workbook code | best practice for exception handling around FreezePanes method Aspose.Cells
+// Tags: Worksheet FreezePanes error handling | Aspose.Cells try-catch usage | invalid FreezePanes indices handling | C# freeze panes exception management | protect workbook freeze operation
 
 using System;
 using Aspose.Cells;
 
-// Demonstrates creating an Aspose.Cells workbook, freezing panes at a given row and column, and wrapping the FreezePanes call in try‑catch blocks to gracefully handle ArgumentException for invalid indices and other unexpected errors before saving the file.
+// The sample creates a Workbook, fills the first worksheet with data, and attempts to freeze the first row and column using Worksheet.FreezePanes inside a try‑catch block that logs any exception, then saves the file with additional error handling.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook (standard creation rule)
+            // Create a new workbook
             Workbook workbook = new Workbook();
 
             // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Example indices for freezing panes
-            int row = 5;    // Freeze rows above this index
-            int column = 3; // Freeze columns to the left of this index
+            // Populate sample data
+            sheet.Cells["A1"].PutValue("Header1");
+            sheet.Cells["B1"].PutValue("Header2");
+            sheet.Cells["A2"].PutValue(123);
+            sheet.Cells["B2"].PutValue(456);
 
-            // Freeze panes using the correct overload (row, column, totalRows, totalColumns)
-            // Here we set totalRows and totalColumns to the same values to define the scrollable area.
-            sheet.FreezePanes(row, column, row, column);
-            Console.WriteLine($"Successfully froze panes at row {row}, column {column}.");
+            // Freeze the first row and first column (row index 1, column index 1)
+            // totalRows = 1, totalColumns = 1 to freeze that row/column
+            try
+            {
+                sheet.FreezePanes(1, 1, 1, 1);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to freeze panes: {ex.Message}");
+            }
 
-            // Save the workbook (standard saving rule)
-            string outputPath = "FrozenPanesExample.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (ArgumentException ex)
-        {
-            // Handle specific argument errors (e.g., negative indices)
-            Console.WriteLine($"Invalid freeze pane indices: {ex.Message}");
+            // Save the workbook
+            try
+            {
+                workbook.Save("Output.xlsx");
+                Console.WriteLine("Workbook saved successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
         }
         catch (Exception ex)
         {
-            // Handle any other unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Unexpected error: {ex.Message}");
         }
     }
 }

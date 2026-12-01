@@ -1,66 +1,72 @@
-// Title: Validate that an ODS workbook contains a rendered pivot table with Aspose.Cells for .NET
-// AI Prompts: Generate C# code using Aspose.Cells that loads an ODS file, iterates all worksheets, and returns true when a pivot table has at least one row, column, or data field. | Create a C# method that checks an ODS workbook for any rendered pivot tables by examining each worksheet's PivotTableCollection via Aspose.Cells.
-// Common Searches: how to programmatically confirm a pivot table exists in an ODS file using Aspose.Cells C# | C# Aspose.Cells example to detect rendered pivot tables in OpenDocument spreadsheets | verify ODS workbook contains pivot tables with row or column fields via Aspose.Cells | sample code for checking pivot table fields in ODS using Aspose.Cells for .NET | Aspose.Cells ODS pivot table validation tutorial
-// Tags: Aspose.Cells ODS pivot table detection | C# validate rendered pivot table | PivotTableCollection iteration Aspose.Cells | check pivot fields ODS workbook | verify pivot table presence .NET
+// Title: Detect rendered pivot tables in an ODS workbook with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells code to determine if an ODS file has any pivot tables | how to programmatically verify pivot table presence in OpenDocument Spreadsheet using Aspose.Cells | checking for rendered pivot tables in ODS workbooks with Aspose.Cells .NET API | sample C# method to validate pivot table existence in an ODS spreadsheet | Aspose.Cells iterate worksheets to find pivot tables in ODS format
+// Tags: Aspose.Cells ODS pivot table detection | C# verify pivot table existence in OpenDocument spreadsheet | iterate worksheets for pivot tables using Aspose.Cells | rendered pivot table validation in ODS files | load ODS workbook and check PivotTables collection
 
-using Aspose.Cells;
-using Aspose.Cells.Pivot;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Pivot; // Required for PivotTable classes
 
-// Loads an ODS workbook with Aspose.Cells, iterates each worksheet's PivotTableCollection, and returns true if any pivot table has at least one row, column, or data field, indicating the pivot table is rendered.
+// The provided C# example uses Aspose.Cells to load an ODS workbook, iterates through each worksheet, and checks the PivotTables collection. It returns true when a pivot table with at least one row, column, or data field is found, confirming that the ODS file contains a rendered pivot table.
 class PivotTableValidator
 {
-    // Checks whether the specified ODS file contains at least one rendered pivot table.
-    static bool ValidatePivotTable(string odsFilePath)
+    // Validates that the specified ODS file contains at least one rendered pivot table.
+    // Returns true if a pivot table is found; otherwise false.
+    public static bool ContainsRenderedPivotTable(string odsFilePath)
     {
+        // Ensure the file exists before attempting to load it.
+        if (!File.Exists(odsFilePath))
+        {
+            Console.WriteLine($"File not found: {odsFilePath}");
+            return false;
+        }
+
         try
         {
             // Load the ODS workbook.
             Workbook workbook = new Workbook(odsFilePath);
 
-            // Scan each worksheet for pivot tables.
+            // Iterate through all worksheets in the workbook.
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                PivotTableCollection pivots = sheet.PivotTables;
-                if (pivots != null && pivots.Count > 0)
+                // The PivotTables collection holds all pivot tables on the worksheet.
+                if (sheet.PivotTables.Count > 0)
                 {
-                    // Verify that the pivot table has fields (i.e., it is rendered).
-                    foreach (PivotTable pt in pivots)
+                    // Examine the first pivot table; if it has any fields defined, consider it rendered.
+                    PivotTable pt = sheet.PivotTables[0];
+                    if (pt != null &&
+                        (pt.RowFields.Count > 0 ||
+                         pt.ColumnFields.Count > 0 ||
+                         pt.DataFields.Count > 0))
                     {
-                        if (pt.RowFields.Count > 0 || pt.ColumnFields.Count > 0 || pt.DataFields.Count > 0)
-                        {
-                            return true; // Found a rendered pivot table.
-                        }
+                        return true;
                     }
                 }
             }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error while validating pivot table: {ex.Message}");
+            // Log any unexpected errors during processing.
+            Console.WriteLine($"Error processing file '{odsFilePath}': {ex.Message}");
         }
 
-        return false; // No rendered pivot table detected or an error occurred.
+        // No rendered pivot tables found.
+        return false;
     }
 
+    // Example usage.
     static void Main(string[] args)
     {
         if (args.Length == 0)
         {
-            Console.WriteLine("Usage: PivotTableValidator <path-to-ods-file>");
+            Console.WriteLine("Please provide the path to the ODS file as an argument.");
             return;
         }
 
         string odsPath = args[0];
-
-        if (!File.Exists(odsPath))
-        {
-            Console.WriteLine($"File not found: {odsPath}");
-            return;
-        }
-
-        bool hasPivot = ValidatePivotTable(odsPath);
-        Console.WriteLine(hasPivot ? "Pivot table is present and rendered." : "No rendered pivot table found.");
+        bool hasPivot = ContainsRenderedPivotTable(odsPath);
+        Console.WriteLine(hasPivot
+            ? "The ODS file contains a rendered pivot table."
+            : "No rendered pivot table was found in the ODS file.");
     }
 }

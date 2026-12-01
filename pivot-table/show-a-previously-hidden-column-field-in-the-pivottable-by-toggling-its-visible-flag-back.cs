@@ -1,82 +1,101 @@
-// Title: Unhide a hidden column field in an Excel PivotTable using Aspose.Cells for C#
-// Common Searches: C# how to unhide a pivot table column field using Aspose.Cells | Aspose.Cells example for setting PivotField IsHidden to false | programmatically show hidden column field in Excel pivot table with C# | toggle visibility of a pivot column field by name in Aspose.Cells | unhide pivot column field by index using Aspose.Cells C# code
-// Tags: Aspose.Cells PivotField IsHidden property | C# set pivot column field visibility | Excel pivot table column field visibility control | dynamic field visibility handling Aspose.Cells | programmatic pivot table field visibility C#
+// Title: Programmatically show a hidden column field in an Aspose.Cells PivotTable using C#
+// Common Searches: C# Aspose.Cells code to unhide a pivot table column field | add a removed column field back to an Aspose.Cells PivotTable | show hidden Year column in an Aspose.Cells pivot table programmatically | refresh pivot table after adding a column field with Aspose.Cells .NET | Aspose.Cells PivotTable column visibility toggle example in C#
+// Tags: Aspose.Cells PivotTable column field add | C# refresh pivot table after field update | Aspose.Cells hide and show pivot column | Excel Xlsx pivot column visibility C# | programmatic pivot column unhide Aspose
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
-using System;
-using System.IO;
 
-// The sample loads an existing workbook, checks for a PivotTable on the first worksheet, locates a column field by name (or index), uses a dynamic cast to set its IsHidden property to false (with version‑specific fallback), and saves the workbook with the previously hidden column field now visible.
-class Program
+namespace ShowHiddenPivotColumn
 {
-    static void Main()
+    // The sample creates a workbook, populates it with fruit, year, and amount data, and builds a PivotTable with Fruit as rows, Year as columns, and Amount as data. It hides the Year column by removing it from the ColumnFields collection, refreshes and recalculates the pivot, then restores the hidden column by adding the Year field back, refreshes again, and saves the result as ShowHiddenColumnPivot.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
-            }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Load the existing workbook that contains the PivotTable
-            Workbook workbook = new Workbook(inputPath);
+                // -------------------------------------------------
+                // Populate sample data for the pivot table
+                // -------------------------------------------------
+                cells["A1"].PutValue("Fruit");
+                cells["B1"].PutValue("Year");
+                cells["C1"].PutValue("Amount");
 
-            // Access the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
+                string[] fruits = { "Grape", "Blueberry", "Kiwi", "Cherry" };
+                int[] years = { 2020, 2021 };
+                int amount = 50;
 
-            // Ensure a PivotTable exists on the worksheet
-            if (worksheet.PivotTables.Count == 0)
-            {
-                Console.WriteLine("No PivotTable found on the first worksheet.");
-                return;
-            }
-
-            PivotTable pivotTable = worksheet.PivotTables[0];
-            PivotFieldCollection columnFields = pivotTable.ColumnFields;
-
-            // Example 1: Show a hidden column field by its name
-            string hiddenFieldName = "FieldName"; // replace with the actual field name
-            foreach (PivotField field in columnFields)
-            {
-                if (field.Name == hiddenFieldName)
+                int row = 1;
+                foreach (int y in years)
                 {
-                    try
+                    foreach (string f in fruits)
                     {
-                        // Use dynamic to access IsHidden property (available in newer versions)
-                        dynamic dynField = field;
-                        dynField.IsHidden = false;
+                        cells[row, 0].PutValue(f);      // Fruit
+                        cells[row, 1].PutValue(y);      // Year
+                        cells[row, 2].PutValue(amount); // Amount
+                        amount += 10;
+                        row++;
                     }
-                    catch (Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
-                    {
-                        // Property not available in this version; alternative handling can be added here
-                        Console.WriteLine($"Unable to set visibility for field \"{hiddenFieldName}\" – IsHidden property not supported.");
-                    }
-                    break;
                 }
+
+                // -------------------------------------------------
+                // Create a pivot table based on the data range
+                // -------------------------------------------------
+                PivotTableCollection pivots = sheet.PivotTables;
+                int lastDataRow = row; // row index after the last data row
+                string dataRange = $"=Sheet1!$A$1:$C${lastDataRow}";
+
+                // Add the pivot table at cell A12 with a name
+                int pivotIndex = pivots.Add(dataRange, "A12", "PivotTable1");
+                PivotTable pivot = pivots[pivotIndex];
+
+                // Add fields to the pivot table
+                pivot.AddFieldToArea(PivotFieldType.Row, "Fruit");
+                pivot.AddFieldToArea(PivotFieldType.Column, "Year");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
+
+                // -------------------------------------------------
+                // Hide the column field (Year) initially by removing it
+                // -------------------------------------------------
+                PivotField yearField = pivot.ColumnFields[0];
+                Console.WriteLine($"Initially, column field '{yearField.Name}' is present.");
+                // Remove the column field to simulate hiding
+                pivot.ColumnFields.RemoveAt(0);
+
+                // Refresh and calculate to apply the change
+                pivot.RefreshData();
+                pivot.CalculateData();
+
+                // -------------------------------------------------
+                // Show the previously hidden column field by adding it back
+                // -------------------------------------------------
+                Console.WriteLine($"Before showing, column fields count: {pivot.ColumnFields.Count}");
+                // Add the column field back
+                pivot.AddFieldToArea(PivotFieldType.Column, "Year");
+
+                // Refresh and calculate again to reflect the change
+                pivot.RefreshData();
+                pivot.CalculateData();
+
+                Console.WriteLine($"After showing, column fields count: {pivot.ColumnFields.Count}");
+
+                // -------------------------------------------------
+                // Save the workbook to verify the result
+                // -------------------------------------------------
+                string outputPath = "ShowHiddenColumnPivot.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
-
-            // Example 2: If you know the index of the hidden column field, you can set it directly
-            // int hiddenFieldIndex = 0; // replace with the correct zero‑based index
-            // try
-            // {
-            //     dynamic dynField = columnFields[hiddenFieldIndex];
-            //     dynField.IsHidden = false;
-            // }
-            // catch (Microsoft.CSharp.RuntimeBinder.RuntimeBinderException) { }
-
-            // Save the updated workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

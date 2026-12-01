@@ -1,65 +1,51 @@
-// Title: Unhide every row in all worksheets, show formulas, and save as a new Excel file with Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code using Aspose.Cells that loads an existing .xlsx workbook, iterates through each worksheet, makes all rows visible, enables formula display, and saves the result to a new file. | Create a .NET method that accepts input and output paths, opens the workbook with Aspose.Cells, clears hidden flags for all rows containing data, sets Settings.ShowFormula to true, and writes the modified workbook to a different filename.
-// Common Searches: Aspose.Cells C# unhide all rows in a workbook and keep formulas visible | How to display formulas instead of values when saving an Excel file with Aspose.Cells | C# iterate through worksheets and unhide rows up to the last used row using Aspose.Cells | Saving a modified workbook to a new file name with Aspose.Cells .NET
-// Tags: unhide all rows Aspose.Cells | display formulas Aspose.Cells | save modified workbook Aspose.Cells | worksheet iteration Aspose.Cells | max data row detection Aspose.Cells
+// Title: C# example: Unhide every row in an Aspose.Cells worksheet and save the workbook as a new file
+// Common Searches: C# Aspose.Cells unhide all rows in a worksheet | how to programmatically show hidden rows with Aspose.Cells for .NET | save a modified Excel workbook to a different file using Aspose.Cells C# | iterate over worksheet rows to change visibility with Aspose.Cells | Aspose.Cells .NET alternative to ShowFormula for displaying formulas
+// Tags: unhide rows Aspose.Cells C# | worksheet row visibility Aspose.Cells | save workbook to new file Aspose.Cells | iterate rows Aspose.Cells API | display formulas alternative Aspose.Cells
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// The program loads "input.xlsx", iterates over every worksheet, determines the last data row, clears the IsHidden flag for all rows up to that index, optionally sets Settings.ShowFormula to true, ensures the output directory exists, and saves the updated workbook as "output_unhidden.xlsx" while handling missing files and runtime exceptions.
+// The code loads an existing Excel file (or creates a new workbook), accesses the first worksheet, loops through all rows to set IsHidden = false, notes that the ShowFormula property is unavailable, and then saves the updated workbook to a new file while handling exceptions.
 class Program
 {
     static void Main()
     {
         const string inputPath = "input.xlsx";
-        const string outputPath = "output_unhidden.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
+        const string outputPath = "output.xlsx";
 
         try
         {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Iterate through all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Load existing workbook or create a new one if the file does not exist.
+            Workbook workbook;
+            if (File.Exists(inputPath))
             {
-                // Determine the last row that contains data
-                int maxDataRow = sheet.Cells.MaxDataRow;
-                int rowsToProcess = maxDataRow >= 0 ? maxDataRow + 1 : 0;
-
-                // Unhide every row that may contain data
-                for (int i = 0; i < rowsToProcess; i++)
-                {
-                    // Access the row via Cells.Rows collection
-                    sheet.Cells.Rows[i].IsHidden = false;
-                }
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                workbook = new Workbook(); // default workbook with one worksheet
             }
 
-            // If the current Aspose.Cells version supports showing formulas,
-            // uncomment the following line. Otherwise, this step is skipped.
-            // workbook.Settings.ShowFormula = true;
+            // Get the first worksheet.
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            // Unhide all rows in the worksheet.
+            int totalRows = sheet.Cells.Rows.Count;
+            for (int i = 0; i < totalRows; i++)
             {
-                Directory.CreateDirectory(outputDir);
+                sheet.Cells.Rows[i].IsHidden = false;
             }
 
-            // Save the modified workbook to a new file
+            // NOTE: The ShowFormula property is not available in the current Aspose.Cells version.
+            // If needed, alternative approaches can be used to display formulas.
+
+            // Save the modified workbook.
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Catch any runtime exceptions and display an informative message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

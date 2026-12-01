@@ -1,44 +1,75 @@
-// Title: Log addresses of empty cells while enumerating all cells in a worksheet using Aspose.Cells for .NET
-// AI Prompts: Write a C# program that uses Aspose.Cells to iterate every cell in the first worksheet, checks for null values, and writes each empty cell's address to a log file. | Create a .NET snippet that scans an Excel sheet with Aspose.Cells, captures the addresses of cells where Value is null, and saves the list to a text file without modifying the workbook.
-// Common Searches: asp.net find empty cells in Excel workbook using Aspose.Cells | how to export list of blank cell addresses from Excel with C# | Aspose.Cells enumerate cells and log null values to file | detect and record empty cells for data quality audit in .NET | save workbook after scanning for null cells Aspose.Cells
-// Tags: enumerate worksheet cells Aspose.Cells | detect null cell values C# | export empty cell addresses to text file | Aspose.Cells data completeness validation | log blank cells in Excel .NET
+// Title: Detect and log null or empty cells in an Excel worksheet and generate a report with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# find cells with null or blank values in a worksheet | how to create a report of empty cells using Aspose.Cells .NET | enumerate all cells in used range and capture blank cell addresses with Aspose.Cells | C# Aspose.Cells detect missing data and export cell addresses to a new workbook | handle password protected Excel file while scanning for null cells with Aspose.Cells
+// Tags: null cell detection Aspose.Cells | used range enumeration Aspose.Cells C# | blank cell address export to Excel | null cells report generation Aspose.Cells | password protected workbook handling Aspose.Cells
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, iterates all cells in the first worksheet, identifies cells whose Value is null, writes their addresses to a text log, and saves the workbook unchanged.
-class NullCellLogger
+// The example loads an Excel file with Aspose.Cells, iterates over every cell in the first worksheet's used range, identifies cells whose Value is null or whose StringValue is empty, records their addresses, creates a new workbook listing those addresses, saves the report, and includes error handling for missing files and password‑protected workbooks.
+class Program
 {
     static void Main()
     {
-        // Load the workbook from a file
-        Workbook workbook = new Workbook("input.xlsx");
+        const string inputPath = "input.xlsx";
+        const string reportPath = "NullCellsReport.xlsx";
 
-        // Get the first worksheet
-        Worksheet worksheet = workbook.Worksheets[0];
-        Cells cells = worksheet.Cells;
-
-        // Store addresses of cells that contain null values
-        List<string> nullCellAddresses = new List<string>();
-
-        // Enumerate all cells in the worksheet
-        foreach (Cell cell in cells)
+        // Verify that the input file exists before attempting to load it
+        if (!File.Exists(inputPath))
         {
-            // Check if the cell's value is null (empty)
-            if (cell.Value == null)
-            {
-                // Log the cell address (e.g., "A1")
-                string address = cell.Name;
-                Console.WriteLine($"Null value found at {address}");
-                nullCellAddresses.Add(address);
-            }
+            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+            return;
         }
 
-        // Write the list of null cell addresses to a log file
-        System.IO.File.WriteAllLines("NullCellsLog.txt", nullCellAddresses);
+        try
+        {
+            // Load the workbook (no password supplied; will throw if protected)
+            Workbook workbook = new Workbook(inputPath);
 
-        // Save the workbook (no modifications made, but lifecycle rule requires a save)
-        workbook.Save("output.xlsx");
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
+
+            // Collect addresses of cells that contain null or empty values
+            List<string> nullCellAddresses = new List<string>();
+
+            // Enumerate all cells in the used range
+            foreach (Cell cell in cells)
+            {
+                // Detect null or empty values
+                if (cell.Value == null || string.IsNullOrEmpty(cell.StringValue))
+                {
+                    Console.WriteLine($"Null/empty cell found at {cell.Name}");
+                    nullCellAddresses.Add(cell.Name);
+                }
+            }
+
+            // Create a simple report workbook listing the null cells
+            Workbook reportWorkbook = new Workbook();
+            Worksheet reportSheet = reportWorkbook.Worksheets[0];
+            reportSheet.Name = "NullCellsReport";
+
+            // Header
+            reportSheet.Cells[0, 0].PutValue("Cell Address");
+
+            // Populate report
+            for (int i = 0; i < nullCellAddresses.Count; i++)
+            {
+                reportSheet.Cells[i + 1, 0].PutValue(nullCellAddresses[i]);
+            }
+
+            // Save the report
+            reportWorkbook.Save(reportPath);
+            Console.WriteLine($"Report saved to \"{reportPath}\".");
+        }
+        catch (CellsException ex) when (ex.Message.Contains("password"))
+        {
+            Console.WriteLine("Error: The workbook is password protected. Provide a valid password to open it.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+        }
     }
 }

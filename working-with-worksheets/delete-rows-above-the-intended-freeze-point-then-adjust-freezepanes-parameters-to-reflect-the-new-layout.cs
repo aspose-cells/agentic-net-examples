@@ -1,7 +1,6 @@
-// Title: Delete rows above a freeze pane and reset FreezePanes with Aspose.Cells for .NET
-// AI Prompts: Delete the first N rows of a worksheet and then call FreezePanes(0,0,0,0) to keep the new top row frozen using Aspose.Cells. | After removing rows above the original freeze row, recalculate the freeze row index and apply the four‑parameter FreezePanes method to align the pane. | Programmatically shift a sheet upward by deleting rows and update the freeze pane with the FreezePanes overload in C#.
-// Common Searches: Aspose.Cells how to delete rows above a freeze pane in C# | reset freeze pane after deleting top rows using Aspose.Cells .NET | C# example for adjusting FreezePanes coordinates after row removal | remove leading rows while keeping freeze pane in Excel with Aspose.Cells | Aspose.Cells FreezePanes overload row column totalRows totalColumns usage
-// Tags: remove rows preceding freeze pane Aspose.Cells | reset FreezePanes coordinates after row removal | use FreezePanes(row, column, totalRows, totalColumns) Aspose.Cells | shift worksheet rows and maintain freeze pane .NET | Aspose.Cells top rows deletion with freeze pane update
+// Title: C# example: delete rows above a target row and set FreezePanes with Aspose.Cells
+// Common Searches: C# Aspose.Cells delete rows above a specific row before freezing panes | How to remove leading rows in an Excel file and then apply FreezePanes using Aspose.Cells | Aspose.Cells code to delete top rows and freeze the first visible row in .NET | Programmatically adjust FreezePanes after deleting rows with Aspose.Cells | Example for deleting rows prior to a freeze point and setting FreezePanes in C#
+// Tags: delete rows before freeze panes Aspose.Cells | set freeze panes after row deletion Aspose.Cells | Aspose.Cells remove top rows Excel | freeze first visible row Aspose.Cells C# | adjust freeze pane index Aspose.Cells .NET
 
 using System;
 using System.IO;
@@ -9,62 +8,64 @@ using Aspose.Cells;
 
 namespace AsposeCellsExample
 {
-    // Loads an Excel workbook, deletes rows above a specified freeze row, recalculates the new freeze row index, applies the four‑parameter FreezePanes method to reflect the shifted layout, and saves the modified file.
+    // Loads an Excel workbook, deletes all rows above the specified freeze row, updates the FreezePanes settings to freeze the new first row, and saves the modified file.
     class Program
     {
         static void Main(string[] args)
         {
-            // Define input and output file paths
+            // Example parameters – replace with actual values or pass via args
             string inputPath = "input.xlsx";
             string outputPath = "output.xlsx";
+            int freezeRow = 5; // 1‑based row that should become the frozen row after deletion
 
             try
             {
-                // Ensure the input workbook exists
+                ProcessWorkbook(inputPath, outputPath, freezeRow);
+                Console.WriteLine("Workbook processed successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Error: {ex.Message}");
+            }
+        }
+
+        static void ProcessWorkbook(string inputPath, string outputPath, int freezeRow)
+        {
+            try
+            {
+                // Verify input file exists
                 if (!File.Exists(inputPath))
+                    throw new FileNotFoundException($"Input file not found: {inputPath}");
+
+                // Load the workbook
+                var workbook = new Workbook(inputPath);
+                var sheet = workbook.Worksheets[0];
+
+                // Delete rows above the intended freeze row
+                int rowsToDelete = freezeRow - 1;
+                if (rowsToDelete > 0)
                 {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
+                    sheet.Cells.DeleteRows(0, rowsToDelete);
                 }
 
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
+                // Freeze the first visible row (now the intended row)
+                // FreezePanes(row, column, frozenRows, frozenColumns)
+                sheet.FreezePanes(1, 0, 1, 0); // freeze first row, no columns
 
-                // Get the first worksheet (adjust index if needed)
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // -------------------------------------------------------------------
-                // Define the original freeze point (row index, zero‑based)
-                // Example: freeze at row 5 (i.e., rows 0‑4 are frozen)
-                int originalFreezeRow = 5;
-
-                // Delete all rows above the intended freeze point
-                // This removes rows 0 … originalFreezeRow‑1
-                worksheet.Cells.DeleteRows(0, originalFreezeRow);
-
-                // After deletion the sheet has shifted up. The new freeze row index
-                // is the original index minus the number of rows removed, which becomes 0
-                int newFreezeRow = 0;
-
-                // Adjust the freeze panes to reflect the new layout.
-                // Use the 4‑parameter overload: FreezePanes(row, column, totalRows, totalColumns)
-                worksheet.FreezePanes(newFreezeRow, 0, newFreezeRow, 0);
-                // -------------------------------------------------------------------
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Ensure output directory exists
+                string outDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
                 {
-                    Directory.CreateDirectory(outputDir);
+                    Directory.CreateDirectory(outDir);
                 }
 
                 // Save the modified workbook
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Rethrow to allow outer handler to report the error
+                throw new ApplicationException($"Failed to process workbook: {ex.Message}", ex);
             }
         }
     }

@@ -1,105 +1,147 @@
-// Title: Flatten a list of Person objects with multiple Address entries into separate Excel columns using Aspose.Cells ImportObjectArray in C#
-// AI Prompts: Generate C# code that iterates over a List<Person>, extracts each person's name, age, and up to two address fields, builds a two‑dimensional object array, and writes it to an XLSX file with Cells.ImportObjectArray. | Create a mapping method for Aspose.Cells that converts a Person instance containing a List<Address> into a flat object[] suitable for ImportObjectArray, handling missing addresses gracefully. | Show how to construct a header row, use Cells.ImportObjectArray to export the flattened Person data to a worksheet, and then save the workbook as an Excel file.
-// Common Searches: how to export a list of objects with nested collections to Excel using Aspose.Cells C# | Aspose.Cells ImportObjectArray flatten nested list of addresses example | C# map Person class with multiple Address objects to separate Excel columns | write custom mapping function for ImportObjectArray with Aspose.Cells
-// Tags: importobjectarray flatten nested collections c# | aspocells export nested objects to xlsx | custom mapping function for excel export c# | person address flattening aspocells | c# write header row importobjectarray
+// Title: Export a list of Person objects with multiple addresses to an XLSX file by flattening nested collections into separate columns using Aspose.Cells for .NET
+// Common Searches: c# export list of objects with nested address collections to Excel using Aspose.Cells | how to flatten a Person object with multiple addresses into separate worksheet columns in Aspose.Cells | generate dynamic Excel columns based on the maximum number of items in a collection with Aspose.Cells .NET | map custom C# objects to a flat dictionary for spreadsheet export with Aspose.Cells | create fixed address columns for varying address counts when writing to XLSX in Aspose.Cells
+// Tags: flatten nested objects to Excel columns Aspose.Cells | dynamic column creation from collection size Aspose.Cells | export custom C# objects to XLSX Aspose.Cells | object‑to‑dictionary mapping for spreadsheet export Aspose.Cells | auto‑fit worksheet columns after data write Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.Collections.Generic;
+using Aspose.Cells;
 
-// The example creates a workbook, generates sample Person objects each with a list of Address objects, builds a header row and flat rows by extracting up to two address fields per person via a custom MapPersonToRow method, imports the resulting object array into the worksheet using Cells.ImportObjectArray, and saves the file as FlattenedData.xlsx.
-class Program
+namespace AsposeCellsNestedImport
 {
-    static void Main()
+    // Sample custom classes
+    // The example defines Person and Address classes, determines the maximum number of addresses across all persons, and uses a mapping function to convert each Person into a flat dictionary with columns for Name, Age, and a fixed set of AddressN_Street and AddressN_City fields. It writes a header row and data rows to the first worksheet of a new Workbook, auto‑fits the columns, and saves the file as PeopleFlattened.xlsx.
+    public class Person
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
-        Worksheet sheet = workbook.Worksheets[0];
-        Cells cells = sheet.Cells;
-
-        // Sample data: list of Person objects with nested Addresses
-        List<Person> people = GetSampleData();
-
-        // Flatten data using a custom mapping function
-        List<object[]> rows = new List<object[]>();
-
-        // Header row
-        rows.Add(new object[] { "Name", "Age", "Address1", "City1", "Address2", "City2" });
-
-        // Convert each Person to a flat row
-        foreach (var person in people)
-        {
-            rows.Add(MapPersonToRow(person));
-        }
-
-        // Import the flattened rows into the worksheet starting at cell A1
-        cells.ImportObjectArray(rows.ToArray(), 0, 0, true);
-
-        // Save the workbook
-        workbook.Save("FlattenedData.xlsx");
+        public string Name { get; set; }
+        public int Age { get; set; }
+        public List<Address> Addresses { get; set; }
     }
 
-    // Mapping function: converts a Person object into a flat object array
-    static object[] MapPersonToRow(Person p)
+    public class Address
     {
-        // Prepare placeholders for up to two addresses (adjust as needed)
-        string address1 = "";
-        string city1 = "";
-        string address2 = "";
-        string city2 = "";
-
-        if (p.Addresses != null && p.Addresses.Count > 0)
-        {
-            address1 = p.Addresses[0].Street;
-            city1 = p.Addresses[0].City;
-        }
-        if (p.Addresses != null && p.Addresses.Count > 1)
-        {
-            address2 = p.Addresses[1].Street;
-            city2 = p.Addresses[1].City;
-        }
-
-        return new object[] { p.Name, p.Age, address1, city1, address2, city2 };
+        public string Street { get; set; }
+        public string City { get; set; }
     }
 
-    // Sample data generator
-    static List<Person> GetSampleData()
+    class Program
     {
-        return new List<Person>
+        // Flattens a Person object into a dictionary of column names and values.
+        static Dictionary<string, object> MapPersonToFlatColumns(Person person, int maxAddressCount)
         {
-            new Person
+            // Guard against null Person
+            if (person == null)
+                person = new Person { Name = string.Empty, Age = 0, Addresses = new List<Address>() };
+
+            var dict = new Dictionary<string, object>
             {
-                Name = "John Doe",
-                Age = 30,
-                Addresses = new List<Address>
+                { "Name", person.Name ?? string.Empty },
+                { "Age", person.Age }
+            };
+
+            // Ensure a fixed number of address columns (maxAddressCount)
+            for (int i = 0; i < maxAddressCount; i++)
+            {
+                if (i < (person.Addresses?.Count ?? 0) && person.Addresses[i] != null)
                 {
-                    new Address { Street = "123 Main St", City = "New York" },
-                    new Address { Street = "456 Oak Ave", City = "Boston" }
+                    dict[$"Address{i + 1}_Street"] = person.Addresses[i].Street ?? string.Empty;
+                    dict[$"Address{i + 1}_City"]   = person.Addresses[i].City ?? string.Empty;
                 }
-            },
-            new Person
-            {
-                Name = "Jane Smith",
-                Age = 25,
-                Addresses = new List<Address>
+                else
                 {
-                    new Address { Street = "789 Pine Rd", City = "Chicago" }
+                    // Fill empty cells for missing addresses
+                    dict[$"Address{i + 1}_Street"] = string.Empty;
+                    dict[$"Address{i + 1}_City"]   = string.Empty;
                 }
             }
-        };
+
+            return dict;
+        }
+
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Sample data with nested collections
+                var people = new List<Person>
+                {
+                    new Person
+                    {
+                        Name = "Alice",
+                        Age = 30,
+                        Addresses = new List<Address>
+                        {
+                            new Address { Street = "123 Main St", City = "Springfield" },
+                            new Address { Street = "456 Oak Ave", City = "Shelbyville" }
+                        }
+                    },
+                    new Person
+                    {
+                        Name = "Bob",
+                        Age = 45,
+                        Addresses = new List<Address>
+                        {
+                            new Address { Street = "789 Pine Rd", City = "Capital City" }
+                        }
+                    },
+                    new Person
+                    {
+                        Name = "Charlie",
+                        Age = 28,
+                        Addresses = null // No addresses
+                    }
+                };
+
+                // Determine the maximum number of addresses any person has (used to create consistent columns)
+                int maxAddressCount = 0;
+                foreach (var p in people)
+                {
+                    int count = p.Addresses?.Count ?? 0;
+                    if (count > maxAddressCount) maxAddressCount = count;
+                }
+
+                // Create a new workbook (lifecycle rule)
+                var workbook = new Workbook();
+
+                // Access the first worksheet
+                var sheet = workbook.Worksheets[0];
+                sheet.Name = "People";
+
+                // Prepare header row using a dummy person (no addresses needed)
+                var headerDict = MapPersonToFlatColumns(
+                    new Person { Name = "Name", Age = 0, Addresses = new List<Address>() },
+                    maxAddressCount);
+
+                int colIndex = 0;
+                foreach (var header in headerDict.Keys)
+                {
+                    sheet.Cells[0, colIndex].PutValue(header);
+                    colIndex++;
+                }
+
+                // Write data rows
+                int rowIndex = 1;
+                foreach (var person in people)
+                {
+                    var rowDict = MapPersonToFlatColumns(person, maxAddressCount);
+                    colIndex = 0;
+                    foreach (var value in rowDict.Values)
+                    {
+                        sheet.Cells[rowIndex, colIndex].PutValue(value);
+                        colIndex++;
+                    }
+                    rowIndex++;
+                }
+
+                // Auto-fit columns for better appearance
+                sheet.AutoFitColumns();
+
+                // Save the workbook to a file (lifecycle rule)
+                workbook.Save("PeopleFlattened.xlsx");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
+        }
     }
-}
-
-// Custom data classes
-public class Person
-{
-    public string Name { get; set; }
-    public int Age { get; set; }
-    public List<Address> Addresses { get; set; }
-}
-
-public class Address
-{
-    public string Street { get; set; }
-    public string City { get; set; }
 }

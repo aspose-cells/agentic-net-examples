@@ -1,75 +1,94 @@
-// Title: Add a column chart with a dynamic secondary‑axis data range using INDEX/MATCH formulas in Aspose.Cells for .NET
-// AI Prompts: Generate C# code that creates a workbook, populates sample data, adds a column chart, and defines the secondary series range with an INDEX/MATCH formula. | Demonstrate how to assign a chart series to the secondary axis and use a dynamic range based on lookup values in Aspose.Cells.
-// Common Searches: how to use INDEX and MATCH in Aspose.Cells to define a chart series range | Aspose.Cells C# create column chart with secondary axis and dynamic data range | programmatically set secondary axis series source using Excel formulas in .NET | dynamic range for secondary axis chart using Aspose.Cells chart API | C# example of chart.NSeries.Add with INDEX/MATCH formula in Aspose.Cells
-// Tags: add column chart secondary axis Aspose.Cells | set chart series data range with INDEX MATCH | dynamic secondary axis range C# | chart series formula Aspose.Cells | assign series to secondary axis .NET
+// Title: Create an Excel chart with a dynamic secondary‑axis series using INDEX and MATCH formulas in Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# chart secondary axis dynamic range using INDEX MATCH | How to bind a secondary axis series to a cell value with INDEX MATCH in Aspose.Cells | C# add clustered column chart with formula‑based data source in Aspose.Cells | Update secondary axis data in an Aspose.Cells chart when a worksheet cell changes | Use INDEX and MATCH to define a dynamic range for a chart series in Aspose.Cells .NET
+// Tags: Aspose.Cells chart secondary axis formula | C# INDEX MATCH dynamic range Aspose.Cells | Aspose.Cells add chart with formula data source | Excel chart dynamic secondary series C# | Aspose.Cells calculate formulas for chart data
 
+using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
 
-// Shows how to create a workbook, fill it with categories and two data series, add a column chart, define the primary series with a static range, use an INDEX/MATCH formula to build a dynamic range for the secondary series, plot that series on the secondary axis, and save the file as an .xlsx.
-class Program
+namespace AsposeCellsDynamicRangeDemo
 {
-    static void Main()
+    // The example creates a new workbook, writes month, sales, and profit data, and adds a clustered column chart. The primary series (Sales) uses a static range, while the secondary series (Profit) is linked to an INDEX/MATCH formula that selects the profit value for the month specified in cell E1. The series is plotted on the secondary axis, formulas are recalculated, and the workbook is saved as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Data";
-
-            // Populate sample data
-            // Column A: Categories (e.g., months)
-            // Column B: Series1 values (primary axis)
-            // Column C: Series2 values (secondary axis)
-            // Column D: Dummy lookup column (not used directly in chart)
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Series1");
-            sheet.Cells["C1"].PutValue("Series2");
-            sheet.Cells["D1"].PutValue("Lookup");
-
-            string[] categories = { "Jan", "Feb", "Mar", "Apr", "May" };
-            double[] series1 = { 10, 20, 30, 40, 50 };
-            double[] series2 = { 15, 25, 35, 45, 55 };
-            string[] lookup = { "Apr", "May" }; // Example lookup values
-
-            for (int i = 0; i < categories.Length; i++)
+            try
             {
-                sheet.Cells[i + 1, 0].PutValue(categories[i]); // A column
-                sheet.Cells[i + 1, 1].PutValue(series1[i]);   // B column
-                sheet.Cells[i + 1, 2].PutValue(series2[i]);   // C column
-                sheet.Cells[i + 1, 3].PutValue(lookup[i % lookup.Length]); // D column (optional)
+                // Path to output file (adjust as needed)
+                string outputPath = "DynamicRangeSecondaryAxisChart.xlsx";
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Create a new workbook
+                Workbook workbook = new Workbook();
+
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Data";
+
+                // Populate sample data
+                string[] months = new string[]
+                {
+                    "Jan","Feb","Mar","Apr","May","Jun",
+                    "Jul","Aug","Sep","Oct","Nov","Dec"
+                };
+                double[] sales = new double[] { 12000, 15000, 13000, 17000, 16000, 18000, 19000, 17500, 16500, 20000, 21000, 22000 };
+                double[] profit = new double[] { 3000, 3500, 3200, 4000, 3800, 4200, 4400, 4100, 3900, 4600, 4800, 5000 };
+
+                // Write headers
+                sheet.Cells["A1"].PutValue("Month");
+                sheet.Cells["B1"].PutValue("Sales");
+                sheet.Cells["C1"].PutValue("Profit");
+
+                // Fill data rows
+                for (int i = 0; i < months.Length; i++)
+                {
+                    int row = i + 2; // Data starts at row 2
+                    sheet.Cells[row, 0].PutValue(months[i]);   // Column A
+                    sheet.Cells[row, 1].PutValue(sales[i]);    // Column B
+                    sheet.Cells[row, 2].PutValue(profit[i]);   // Column C
+                }
+
+                // Cell E1 will hold the month we want to look up for the dynamic range
+                sheet.Cells["E1"].PutValue("Jun"); // Example: user selects "Jun"
+
+                // Add a chart (Clustered Column) to the worksheet
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 1, 4, 20, 12);
+                Chart chart = sheet.Charts[chartIndex];
+                chart.Title.Text = "Sales and Profit (Dynamic Secondary Axis)";
+
+                // Primary axis series: Sales (static range)
+                int salesSeriesIdx = chart.NSeries.Add("Data!$B$2:$B$13", true);
+                Series salesSeries = chart.NSeries[salesSeriesIdx];
+                salesSeries.Name = "Sales";
+
+                // Secondary axis series: Profit (dynamic range using INDEX/MATCH)
+                int profitSeriesIdx = chart.NSeries.Add(
+                    "INDEX(Data!$C$2:$C$13, MATCH(Data!$E$1, Data!$A$2:$A$13, 0))",
+                    true);
+                Series profitSeries = chart.NSeries[profitSeriesIdx];
+                profitSeries.Name = "Profit (Dynamic)";
+                profitSeries.PlotOnSecondAxis = true;
+
+                // Recalculate formulas to ensure the dynamic value is evaluated
+                workbook.CalculateFormula();
+
+                // Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Open the file and verify that the secondary axis series updates when you change the month in cell E1.");
             }
-
-            // Add a column chart
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 20, 10);
-            Chart chart = sheet.Charts[chartIndex];
-            chart.Title.Text = "Dynamic Secondary Axis";
-
-            // Primary series (Series1) using a static range
-            chart.NSeries.Add("=Data!$B$2:$B$6", true);
-            chart.NSeries[0].Name = "Series1";
-
-            // Secondary series (Series2) using INDEX/MATCH to create a dynamic range
-            // Formula: =INDEX(Data!$C:$C, MATCH("Apr",Data!$A:$A,0)):INDEX(Data!$C:$C, MATCH("May",Data!$A:$A,0))
-            string startMatch = "MATCH(\"Apr\",Data!$A:$A,0)";
-            string endMatch = "MATCH(\"May\",Data!$A:$A,0)";
-            string seriesFormula = $"=INDEX(Data!$C:$C,{startMatch}):INDEX(Data!$C:$C,{endMatch})";
-
-            // Add the secondary series with the dynamic formula
-            chart.NSeries.Add(seriesFormula, true);
-            chart.NSeries[1].Name = "Series2";
-
-            // Assign the secondary series to the secondary axis
-            chart.NSeries[1].PlotOnSecondAxis = true;
-
-            // Save the workbook
-            workbook.Save("DynamicSecondaryAxis.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error: " + ex.Message);
+            }
         }
     }
 }

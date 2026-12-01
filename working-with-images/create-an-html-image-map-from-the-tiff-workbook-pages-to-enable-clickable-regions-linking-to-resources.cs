@@ -1,149 +1,219 @@
-// Title: Generate an HTML image map with clickable cells from Excel worksheets rendered as PNG using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that loads an Excel workbook with Aspose.Cells, renders each worksheet to a PNG image, and builds an HTML <map> containing <area> elements for every cell that has a hyperlink. | Implement a method that calculates the pixel rectangle of a specific cell based on column widths and row heights, then uses those coordinates to define rectangular clickable regions in an HTML image map. | Create a single HTML file that embeds the rendered worksheet images with usemap attributes, linking each image to its corresponding map of hyperlink areas.
-// Common Searches: how to generate an HTML image map from Excel sheets using Aspose.Cells C# | Aspose.Cells render worksheet to PNG and create clickable regions for cell hyperlinks | C# calculate Excel cell pixel coordinates for image map generation | export Excel workbook as images with hyperlink areas in HTML | build HTML <map> from Excel hyperlinks using Aspose.Cells .NET
-// Tags: Aspose.Cells render worksheet to PNG | HTML image map generation from Excel cells | calculate cell pixel rectangle C# | hyperlink area tags for Excel image map | export Excel as images with clickable regions | C# image map creation using Aspose.Cells
+// Title: Generate an HTML image map from Excel worksheets rendered as TIFF images with clickable comment links using Aspose.Cells for .NET (C#)
+// Common Searches: how to create an HTML usemap from Excel worksheet images with Aspose.Cells C# | Aspose.Cells render worksheet to TIFF and map comment URLs to clickable areas | calculate cell pixel coordinates for HTML image map from Excel comments in C# | export Excel comment notes as hyperlink regions in an image map using Aspose.Cells | C# program to generate HTML image map from multiple worksheets TIFF files
+// Tags: render worksheet to TIFF Aspose.Cells | generate HTML usemap from Excel comments | calculate cell pixel coordinates for image map | export comment notes as hyperlink areas | SheetRender ToImage single page TIFF
 
 using System;
-using System.Drawing;
 using System.IO;
-using System.Text;
+using System.Collections.Generic;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The example loads an Excel workbook, renders each worksheet to a PNG image with Aspose.Cells, computes pixel rectangles for cells containing hyperlinks, constructs an HTML <map> with <area> elements using those coordinates, and writes a single HTML file that displays the images linked to their respective clickable regions.
-class TiffImageMapGenerator
+// The C# utility validates input paths, loads an Excel workbook, and iterates through each worksheet. For every sheet it renders a single‑page TIFF image using Aspose.Cells' SheetRender, saves the image, and builds an HTML file containing an <img> tag with a usemap attribute. It scans the worksheet's comments, treats each comment's Note as a URL, computes the pixel rectangle of the anchored cell using column widths and row heights, and creates corresponding <area> elements inside a <map>. If no comment URLs exist, a placeholder comment is added. The final HTML image map is written to the specified output folder.
+class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        try
+        // ------------------------------------------------------------
+        // 1. Validate arguments
+        // ------------------------------------------------------------
+        if (args.Length < 2)
         {
-            // Input workbook path
-            string inputPath = "input.xlsx";
+            Console.WriteLine("Usage: Program.exe <inputWorkbookPath> <outputFolder>");
+            return;
+        }
 
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+        string workbookPath = args[0];
+        string outputFolder = args[1];
+
+        if (!File.Exists(workbookPath))
+        {
+            Console.WriteLine($"Error: Workbook file not found – {workbookPath}");
+            return;
+        }
+
+        if (!Directory.Exists(outputFolder))
+        {
+            try
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                Directory.CreateDirectory(outputFolder);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: Unable to create output folder – {ex.Message}");
                 return;
             }
+        }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Prepare output directories
-            string outputDir = "output";
-            string imageDir = Path.Combine(outputDir, "Images");
-            Directory.CreateDirectory(imageDir);
-            Directory.CreateDirectory(outputDir);
-
-            // HTML builder
-            StringBuilder htmlBuilder = new StringBuilder();
-            htmlBuilder.AppendLine("<!DOCTYPE html>");
-            htmlBuilder.AppendLine("<html><head><meta charset=\"UTF-8\"><title>Image Map</title></head><body>");
-
-            // Options for image rendering (default PNG)
-            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
-            {
-                HorizontalResolution = 96,
-                VerticalResolution = 96,
-                OnePagePerSheet = true
-            };
-
-            // Iterate through each worksheet
-            for (int sheetIndex = 0; sheetIndex < workbook.Worksheets.Count; sheetIndex++)
-            {
-                try
-                {
-                    Worksheet sheet = workbook.Worksheets[sheetIndex];
-                    string sheetName = sheet.Name;
-
-                    // ---------- 1. Render the worksheet as an image ----------
-                    string imgFileName = $"{sheetName}.png";
-                    string imgPath = Path.Combine(imageDir, imgFileName);
-
-                    // Ensure full sheet is printed
-                    sheet.PageSetup.PrintArea = "";
-                    sheet.PageSetup.PrintTitleRows = "";
-                    sheet.PageSetup.PrintTitleColumns = "";
-
-                    // Render the sheet to a single-page image
-                    SheetRender renderer = new SheetRender(sheet, imgOptions);
-                    renderer.ToImage(0, imgPath);
-
-                    // ---------- 2. Build image map based on cells that contain hyperlinks ----------
-                    StringBuilder mapBuilder = new StringBuilder();
-                    string mapName = $"map_{sheetIndex}";
-                    mapBuilder.AppendLine($"<map name=\"{mapName}\">");
-
-                    foreach (Hyperlink hl in sheet.Hyperlinks)
-                    {
-                        // Only process external hyperlinks (address not empty)
-                        if (string.IsNullOrEmpty(hl.Address))
-                            continue;
-
-                        int row = hl.Area.StartRow;
-                        int col = hl.Area.StartColumn;
-
-                        // Compute pixel rectangle for the cell
-                        Rectangle rect = GetCellRectangle(sheet, row, col);
-
-                        // Build the <area> element
-                        string area = $"<area shape=\"rect\" coords=\"{rect.Left},{rect.Top},{rect.Right},{rect.Bottom}\" href=\"{hl.Address}\" alt=\"{sheet.Cells[row, col].StringValue}\" />";
-                        mapBuilder.AppendLine(area);
-                    }
-
-                    mapBuilder.AppendLine("</map>");
-
-                    // ---------- 3. Insert the image and its map into the HTML ----------
-                    string relativeImagePath = Path.Combine("Images", imgFileName).Replace("\\", "/");
-                    htmlBuilder.AppendLine($"<h2>{sheetName}</h2>");
-                    htmlBuilder.AppendLine($"<img src=\"{relativeImagePath}\" usemap=\"#{mapName}\" alt=\"{sheetName}\" />");
-                    htmlBuilder.AppendLine(mapBuilder.ToString());
-                }
-                catch (Exception sheetEx)
-                {
-                    Console.WriteLine($"Error processing sheet index {sheetIndex}: {sheetEx.Message}");
-                }
-            }
-
-            htmlBuilder.AppendLine("</body></html>");
-
-            // Save the final HTML file
-            string htmlPath = Path.Combine(outputDir, "WorkbookImageMap.html");
-            File.WriteAllText(htmlPath, htmlBuilder.ToString());
-
-            Console.WriteLine("Images and HTML image map have been generated successfully.");
+        // ------------------------------------------------------------
+        // 2. Load workbook
+        // ------------------------------------------------------------
+        Workbook workbook;
+        try
+        {
+            workbook = new Workbook(workbookPath);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error loading workbook: {ex.Message}");
+            return;
         }
+
+        // ------------------------------------------------------------
+        // 3. Prepare HTML builder
+        // ------------------------------------------------------------
+        string htmlFilePath = Path.Combine(outputFolder, "WorkbookImageMap.html");
+        using (StreamWriter htmlWriter = new StreamWriter(htmlFilePath, false))
+        {
+            htmlWriter.WriteLine("<!DOCTYPE html>");
+            htmlWriter.WriteLine("<html lang=\"en\">");
+            htmlWriter.WriteLine("<head>");
+            htmlWriter.WriteLine("    <meta charset=\"UTF-8\">");
+            htmlWriter.WriteLine("    <title>Workbook Image Map</title>");
+            htmlWriter.WriteLine("</head>");
+            htmlWriter.WriteLine("<body>");
+
+            // ------------------------------------------------------------
+            // 4. Process each worksheet
+            // ------------------------------------------------------------
+            for (int wsIndex = 0; wsIndex < workbook.Worksheets.Count; wsIndex++)
+            {
+                Worksheet sheet = workbook.Worksheets[wsIndex];
+                string sheetNameSafe = MakeFileSystemSafe(sheet.Name);
+                string tiffFileName = $"{sheetNameSafe}_page0.tiff";
+                string tiffFullPath = Path.Combine(outputFolder, tiffFileName);
+
+                // --------------------------------------------------------
+                // 4.1 Render worksheet to a single‑page TIFF
+                // --------------------------------------------------------
+                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+                {
+                    ImageType = Aspose.Cells.Drawing.ImageType.Tiff,
+                    OnePagePerSheet = true,          // force one page per sheet
+                    TiffCompression = TiffCompression.CompressionLZW,
+                    HorizontalResolution = 150,
+                    VerticalResolution = 150
+                };
+
+                SheetRender renderer = new SheetRender(sheet, imgOptions);
+                try
+                {
+                    renderer.ToImage(0, tiffFullPath);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to render sheet \"{sheet.Name}\": {ex.Message}");
+                    continue;
+                }
+
+                // --------------------------------------------------------
+                // 4.2 Build image tag with usemap attribute
+                // --------------------------------------------------------
+                string mapName = $"map_{wsIndex}";
+                htmlWriter.WriteLine($"<h2>{System.Web.HttpUtility.HtmlEncode(sheet.Name)}</h2>");
+                htmlWriter.WriteLine($"<img src=\"{tiffFileName}\" usemap=\"#{mapName}\" alt=\"{System.Web.HttpUtility.HtmlEncode(sheet.Name)}\"/>");
+
+                // --------------------------------------------------------
+                // 4.3 Build the <map> element based on comments
+                // --------------------------------------------------------
+                List<string> areaElements = new List<string>();
+
+                foreach (Comment comment in sheet.Comments)
+                {
+                    // Only consider comments that have a non‑empty Note (treated as URL)
+                    if (string.IsNullOrWhiteSpace(comment.Note))
+                        continue;
+
+                    // Determine the cell that the comment is anchored to
+                    int row = comment.Row;
+                    int col = comment.Column;
+
+                    // Compute pixel coordinates of the cell rectangle
+                    double left = GetPixelsBeforeColumn(sheet, col);
+                    double top = GetPixelsBeforeRow(sheet, row);
+                    double width = sheet.Cells.GetColumnWidthPixel(col);
+                    double height = sheet.Cells.GetRowHeightPixel(row);
+
+                    // Round to integer pixel values (required for HTML coords)
+                    int leftInt = (int)Math.Round(left);
+                    int topInt = (int)Math.Round(top);
+                    int rightInt = (int)Math.Round(left + width);
+                    int bottomInt = (int)Math.Round(top + height);
+
+                    string url = comment.Note.Trim();
+                    string alt = $"Cell {CellIndexToName(row, col)}";
+
+                    string area = $"<area shape=\"rect\" coords=\"{leftInt},{topInt},{rightInt},{bottomInt}\" href=\"{System.Web.HttpUtility.HtmlAttributeEncode(url)}\" alt=\"{System.Web.HttpUtility.HtmlAttributeEncode(alt)}\" />";
+                    areaElements.Add(area);
+                }
+
+                // Write the map only if we have at least one area
+                if (areaElements.Count > 0)
+                {
+                    htmlWriter.WriteLine($"<map name=\"{mapName}\">");
+                    foreach (string area in areaElements)
+                    {
+                        htmlWriter.WriteLine(area);
+                    }
+                    htmlWriter.WriteLine("</map>");
+                }
+                else
+                {
+                    htmlWriter.WriteLine($"<!-- No clickable comments found in sheet \"{sheet.Name}\" -->");
+                }
+
+                htmlWriter.WriteLine("<hr/>");
+            }
+
+            htmlWriter.WriteLine("</body>");
+            htmlWriter.WriteLine("</html>");
+        }
+
+        Console.WriteLine($"HTML image map generated at: {htmlFilePath}");
     }
 
-    // Calculates the pixel rectangle of a cell based on column widths and row heights.
-    private static Rectangle GetCellRectangle(Worksheet sheet, int row, int col)
+    // ------------------------------------------------------------
+    // Helper: Compute total pixel width of all columns before the given index
+    // ------------------------------------------------------------
+    private static double GetPixelsBeforeColumn(Worksheet sheet, int columnIndex)
     {
-        // Left offset: sum of widths of all preceding columns
-        int left = 0;
-        for (int c = 0; c < col; c++)
+        double total = 0.0;
+        for (int c = 0; c < columnIndex; c++)
         {
-            left += sheet.Cells.GetColumnWidthPixel(c);
+            total += sheet.Cells.GetColumnWidthPixel(c);
         }
+        return total;
+    }
 
-        // Top offset: sum of heights of all preceding rows (convert points to pixels)
-        int top = 0;
-        for (int r = 0; r < row; r++)
+    // ------------------------------------------------------------
+    // Helper: Compute total pixel height of all rows before the given index
+    // ------------------------------------------------------------
+    private static double GetPixelsBeforeRow(Worksheet sheet, int rowIndex)
+    {
+        double total = 0.0;
+        for (int r = 0; r < rowIndex; r++)
         {
-            double heightPoints = sheet.Cells.GetRowHeight(r);
-            int heightPixels = (int)Math.Round(heightPoints * 96.0 / 72.0);
-            top += heightPixels;
+            total += sheet.Cells.GetRowHeightPixel(r);
         }
+        return total;
+    }
 
-        // Width and height of the current cell
-        int width = sheet.Cells.GetColumnWidthPixel(col);
-        double heightPts = sheet.Cells.GetRowHeight(row);
-        int height = (int)Math.Round(heightPts * 96.0 / 72.0);
+    // ------------------------------------------------------------
+    // Helper: Convert zero‑based row/column to Excel style address (e.g., A1)
+    // ------------------------------------------------------------
+    private static string CellIndexToName(int row, int column)
+    {
+        return CellsHelper.CellIndexToName(row, column);
+    }
 
-        return new Rectangle(left, top, width, height);
+    // ------------------------------------------------------------
+    // Helper: Make a string safe for use as a file name (remove invalid chars)
+    // ------------------------------------------------------------
+    private static string MakeFileSystemSafe(string name)
+    {
+        foreach (char c in Path.GetInvalidFileNameChars())
+        {
+            name = name.Replace(c, '_');
+        }
+        return name;
     }
 }

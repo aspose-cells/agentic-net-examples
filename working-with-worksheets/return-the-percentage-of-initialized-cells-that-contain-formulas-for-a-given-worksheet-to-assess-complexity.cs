@@ -1,95 +1,143 @@
-// Title: Calculate the percentage of initialized cells that contain formulas in an Excel worksheet using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells get percentage of formula cells in a worksheet | how to compute formula density of an Excel sheet with Aspose.Cells | determine proportion of formula cells versus data cells using Aspose.Cells .NET | Aspose.Cells count initialized cells and formula cells in a worksheet | measure spreadsheet complexity by formula cell ratio in C#
-// Tags: calculate formula cell ratio Aspose.Cells | worksheet formula density analysis .NET | count initialized cells Aspose.Cells | used range iteration Aspose.Cells C# | measure spreadsheet formula complexity
+// Title: C# console app to compute the percentage of initialized cells that contain formulas in an Excel worksheet using Aspose.Cells
+// Common Searches: C# program to calculate formula cell ratio in a specific Excel sheet with Aspose.Cells | how to determine formula density for a worksheet using Aspose.Cells .NET | Aspose.Cells count formula cells versus total initialized cells in used range | measure Excel worksheet formula complexity in a C# console application | retrieve initialized cell count and formula count from a workbook with Aspose.Cells
+// Tags: formula cell ratio Aspose.Cells | initialized cell count Aspose.Cells | used range traversal Aspose.Cells | worksheet selection by name or index Aspose.Cells | excel formula complexity metric .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsFormulaComplexity
+namespace FormulaComplexityCalculator
 {
-    // The GetFormulaCellPercentage method loads a workbook, selects the specified worksheet, determines its used range via MaxDataRow/MaxDataColumn, iterates through each cell counting initialized cells (non‑null value or formula) and formula cells, then returns the formula‑cell count divided by the initialized‑cell count as a percentage (0‑100). It handles empty sheets, missing files, and invalid worksheet names with appropriate exceptions.
-    public class WorksheetFormulaAnalyzer
+    // The example loads an Excel file, selects a worksheet by name or index, iterates over its used range counting all initialized cells and those that contain formulas (via IsFormula or a leading '='), computes the formula‑cell percentage, and prints the worksheet name, total initialized cells, formula cells, and density, with error handling for missing files and invalid worksheets.
+    class Program
     {
-        /// <param name="workbookPath">Full path to the Excel file.</param>
-        /// <param name="worksheetName">Name of the worksheet to analyze.</param>
-        /// <returns>Percentage of initialized cells that are formulas (0‑100). Returns 0 if there are no initialized cells.</returns>
-        public static double GetFormulaCellPercentage(string workbookPath, string worksheetName)
+        /// <param name="args">
+        /// args[0] - path to the Excel file (required)
+        /// args[1] - worksheet name or zero‑based index (optional, defaults to first worksheet)
+        /// </param>
+        static void Main(string[] args)
         {
-            // Verify that the file exists to avoid FileNotFoundException
-            if (!File.Exists(workbookPath))
-                throw new FileNotFoundException($"Workbook file not found: {workbookPath}");
+            if (args.Length == 0)
+            {
+                Console.WriteLine("Usage: FormulaComplexityCalculator <excelFilePath> [worksheetNameOrIndex]");
+                return;
+            }
 
-            Workbook workbook;
+            string filePath = args[0];
+            if (!File.Exists(filePath))
+            {
+                Console.WriteLine($"Error: File not found – {filePath}");
+                return;
+            }
+
             try
             {
                 // Load the workbook
-                workbook = new Workbook(workbookPath);
+                Workbook workbook = new Workbook(filePath);
+
+                // Resolve the worksheet
+                Worksheet worksheet = ResolveWorksheet(workbook, args);
+                if (worksheet == null)
+                {
+                    // ResolveWorksheet already printed an error message
+                    return;
+                }
+
+                // Get the cells collection
+                Cells cells = worksheet.Cells;
+
+                // Determine the used range using MaxDataRow/MaxDataColumn
+                int maxRow = cells.MaxDataRow;    // -1 if no data
+                int maxCol = cells.MaxDataColumn; // -1 if no data
+
+                if (maxRow < 0 || maxCol < 0)
+                {
+                    Console.WriteLine("The worksheet contains no initialized cells.");
+                    return;
+                }
+
+                long totalInitialized = 0;
+                long formulaCount = 0;
+
+                // Iterate through the used range
+                for (int row = 0; row <= maxRow; row++)
+                {
+                    for (int col = 0; col <= maxCol; col++)
+                    {
+                        Cell cell = cells[row, col];
+
+                        // Skip cells that have no value (null)
+                        if (cell.Type == CellValueType.IsNull)
+                            continue;
+
+                        totalInitialized++;
+
+                        // Determine if the cell contains a formula
+                        bool hasFormula = cell.IsFormula ||
+                                          (!string.IsNullOrEmpty(cell.Formula) && cell.Formula[0] == '=');
+
+                        if (hasFormula)
+                            formulaCount++;
+                    }
+                }
+
+                if (totalInitialized == 0)
+                {
+                    Console.WriteLine("No initialized cells were found in the examined range.");
+                    return;
+                }
+
+                double percentage = (double)formulaCount / totalInitialized * 100.0;
+                Console.WriteLine($"Worksheet: {worksheet.Name}");
+                Console.WriteLine($"Initialized cells: {totalInitialized}");
+                Console.WriteLine($"Cells with formulas: {formulaCount}");
+                Console.WriteLine($"Formula density: {percentage:F2}%");
             }
             catch (Exception ex)
             {
-                throw new InvalidOperationException($"Failed to load workbook: {ex.Message}", ex);
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
             }
-
-            // Get the target worksheet
-            Worksheet sheet = workbook.Worksheets[worksheetName];
-            if (sheet == null)
-                throw new ArgumentException($"Worksheet \"{worksheetName}\" not found.");
-
-            // Determine the used range (max row/column with data)
-            int maxRow = sheet.Cells.MaxDataRow;
-            int maxCol = sheet.Cells.MaxDataColumn;
-
-            // If the sheet is completely empty, return 0
-            if (maxRow < 0 || maxCol < 0)
-                return 0.0;
-
-            int initializedCellCount = 0;
-            int formulaCellCount = 0;
-
-            // Iterate through the used range
-            for (int row = 0; row <= maxRow; row++)
-            {
-                for (int col = 0; col <= maxCol; col++)
-                {
-                    Cell cell = sheet.Cells[row, col];
-
-                    // Consider a cell initialized if it contains a formula or a non‑null value
-                    bool isInitialized = cell.IsFormula || cell.Value != null;
-                    if (!isInitialized)
-                        continue;
-
-                    initializedCellCount++;
-
-                    // Count cells that contain a formula
-                    if (cell.IsFormula)
-                        formulaCellCount++;
-                }
-            }
-
-            // Avoid division by zero
-            if (initializedCellCount == 0)
-                return 0.0;
-
-            // Calculate percentage
-            double percentage = (double)formulaCellCount / initializedCellCount * 100.0;
-            return percentage;
         }
 
-        // Example usage
-        public static void Main()
+        private static Worksheet ResolveWorksheet(Workbook workbook, string[] args)
         {
             try
             {
-                string filePath = @"C:\Data\Sample.xlsx";
-                string sheetName = "Sheet1";
-
-                double formulaPercentage = GetFormulaCellPercentage(filePath, sheetName);
-                Console.WriteLine($"Formula cells: {formulaPercentage:F2}% of initialized cells in \"{sheetName}\".");
+                if (args.Length >= 2)
+                {
+                    string wsIdentifier = args[1];
+                    // Try to parse as integer index first
+                    if (int.TryParse(wsIdentifier, out int wsIndex))
+                    {
+                        if (wsIndex < 0 || wsIndex >= workbook.Worksheets.Count)
+                        {
+                            Console.WriteLine($"Error: Worksheet index {wsIndex} is out of range.");
+                            return null;
+                        }
+                        return workbook.Worksheets[wsIndex];
+                    }
+                    else
+                    {
+                        // Treat as name
+                        Worksheet ws = workbook.Worksheets[wsIdentifier];
+                        if (ws == null)
+                        {
+                            Console.WriteLine($"Error: Worksheet named \"{wsIdentifier}\" does not exist.");
+                            return null;
+                        }
+                        return ws;
+                    }
+                }
+                else
+                {
+                    // Default to first worksheet
+                    return workbook.Worksheets[0];
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"Error while resolving worksheet: {ex.Message}");
+                return null;
             }
         }
     }

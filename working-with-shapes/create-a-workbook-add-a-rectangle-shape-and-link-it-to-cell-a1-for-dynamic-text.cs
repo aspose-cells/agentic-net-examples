@@ -1,12 +1,11 @@
-// Title: Create an Excel workbook in C# with Aspose.Cells, add a rectangle shape and bind its text to cell A1 for dynamic updates
-// AI Prompts: Generate a new workbook, insert a rectangle shape at row 2 column 2, set the shape’s Text property to the formula "=A1" so it reflects the cell’s value, center the text horizontally, and save as output.xlsx. | Using Aspose.Cells for .NET, create a worksheet, add a Rectangle drawing, bind its text to cell A1 with a formula, apply center alignment, and export the file.
-// Common Searches: how to bind a shape's text to a cell value using Aspose.Cells C# | Aspose.Cells add rectangle shape and link text to A1 dynamically | C# Aspose.Cells set shape text formula =A1 | center text inside a shape Aspose.Cells .NET example | link Excel shape text to worksheet cell with Aspose.Cells API
-// Tags: add rectangle shape Aspose.Cells | shape text formula binding Aspose.Cells | dynamic shape text from cell C# | center shape text alignment Aspose.Cells | save workbook as XLSX Aspose.Cells
+// Title: Add a rectangle shape to an Excel worksheet and bind its text to cell A1 using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# add rectangle shape linked to cell A1 text | How to bind shape text to a worksheet cell with Aspose.Cells .NET | Set shape placement to move with cells using Aspose.Cells API | Create dynamic shape text from cell value in Aspose.Cells C# | Assign formula =A1 to rectangle shape in Aspose.Cells workbook
+// Tags: rectangle shape Aspose.Cells C# | bind shape text to cell formula Aspose.Cells | shape placement move with cells Aspose.Cells | dynamic shape text from worksheet cell | Aspose.Cells shape linking to cell
 
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// // Creates a new workbook, adds a rectangle shape at row 2/column 2, binds its Text property to cell A1 with the formula "=A1", centers the text, and saves the file as output.xlsx.
+// The example creates a new Workbook, accesses the first worksheet, adds a rectangle shape at row 2 column 2, sets the shape's text to the formula "=A1" so it updates automatically with cell A1, configures the shape to move with cells, and saves the file as "RectangleLinkedToCell.xlsx".
 class Program
 {
     static void Main()
@@ -17,24 +16,17 @@ class Program
         // Get the first worksheet
         Worksheet sheet = workbook.Worksheets[0];
 
-        // Add a rectangle shape (type: Rectangle) at row 2, column 2 with no offset, height 100, width 200
-        Shape rectangle = sheet.Shapes.AddShape(
-            MsoDrawingType.Rectangle, // shape type
-            2,   // upper left row
-            2,   // upper left column
-            0,   // upper left row offset (pixels)
-            0,   // upper left column offset (pixels)
-            100, // height (pixels)
-            200  // width (pixels)
-        );
+        // Add a rectangle shape.
+        // Parameters: shape type, upper left row, upper left column, top offset, left offset, height, width
+        Shape rectangle = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 2, 0, 0, 100, 200);
 
-        // Link the shape's text to cell A1 using a formula; the shape will display the cell's value dynamically
+        // Link the shape's text to cell A1 for dynamic content
         rectangle.Text = "=A1";
 
-        // Optional: center the text inside the shape
-        rectangle.TextHorizontalAlignment = TextAlignmentType.Center;
+        // Set the shape to move with cells (optional)
+        rectangle.Placement = PlacementType.Move;
 
-        // Save the workbook to a file
-        workbook.Save("output.xlsx");
+        // Save the workbook
+        workbook.Save("RectangleLinkedToCell.xlsx");
     }
 }

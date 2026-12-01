@@ -1,75 +1,81 @@
-// Title: Apply a bold text effect to shapes on Excel worksheets whose names start with "Report" using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set shape text to bold on worksheets with name starting Report | Iterate Excel worksheets and apply TextEffect.FontBold to shapes only on report sheets using .NET | How to change font size of shapes in specific worksheets with Aspose.Cells | Apply text formatting to shapes in Excel files based on worksheet name prefix in C# | Conditional formatting of shape TextEffect properties for worksheets that begin with Report
-// Tags: shape text effect modification Aspose.Cells | worksheet name prefix filtering Aspose.Cells | set shape FontBold property C# | adjust shape TextEffect font size Aspose.Cells | conditional shape styling Excel .NET
+// Title: Apply the Bold Wave WordArt preset to shapes on Excel worksheets whose names start with "Report" using Aspose.Cells for .NET
+// Common Searches: how to apply Bold Wave WordArt to shapes in specific worksheets using Aspose.Cells C# | filter worksheets by name prefix and set WordArt style on AutoShape with Aspose.Cells | C# code to set PresetWordArtStyle.WordArtStyle2 for shapes on Report* sheets | Aspose.Cells example for applying WordArt style only to shapes with TextBody | apply WordArt preset to Excel shapes conditionally based on worksheet name in .NET
+// Tags: apply preset WordArt Bold Wave to Excel shapes | conditional worksheet name filtering Aspose.Cells | set WordArt style via SetWordArtStyle method | shape TextBody validation before styling | process only worksheets starting with Report in .NET
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using Aspose.Cells.Drawing.Texts;
 
-namespace AsposeCellsExample
+namespace ApplyBoldWaveWordArt
 {
-    // The example loads an Excel workbook, filters worksheets whose names start with "Report", and for each shape on those sheets sets the TextEffect.FontBold flag to true and FontSize to 14. Shape‑specific errors are caught so processing continues, and the modified workbook is saved to a new file.
+    // The sample loads an Excel workbook, iterates through each worksheet, and processes only those whose names begin with "Report" (case‑insensitive). For each qualifying sheet it loops over all shapes, checks that the shape has a TextBody, and applies the preset WordArt style "Bold Wave" using SetWordArtStyle(PresetWordArtStyle.WordArtStyle2). The modified workbook is then saved to a new file.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Input and output file paths – adjust as needed.
+            const string inputFile = "ReportWorkbook.xlsx";
+            const string outputFile = "ReportWorkbook_Styled.xlsx";
 
+            // Load the workbook.
+            Workbook workbook;
             try
             {
-                // Verify that the input file exists before attempting to load it
-                if (!File.Exists(inputPath))
-                {
-                    throw new FileNotFoundException($"The input file '{inputPath}' was not found.");
-                }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Iterate through all worksheets
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    // Process only worksheets whose names start with "Report"
-                    if (sheet.Name.StartsWith("Report", StringComparison.OrdinalIgnoreCase))
-                    {
-                        // Iterate through all shapes on the worksheet
-                        foreach (Shape shape in sheet.Shapes)
-                        {
-                            try
-                            {
-                                // Apply a simple text effect (bold) to the shape as a safe alternative to WordArt
-                                shape.TextEffect.FontBold = true;
-                                shape.TextEffect.FontSize = 14;
-                            }
-                            catch (Exception shapeEx)
-                            {
-                                // Log shape‑specific errors but continue processing other shapes
-                                Console.Error.WriteLine($"Failed to modify shape '{shape.Name}': {shapeEx.Message}");
-                            }
-                        }
-                    }
-                }
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-            }
-            catch (FileNotFoundException fnfEx)
-            {
-                Console.Error.WriteLine(fnfEx.Message);
+                workbook = new Workbook(inputFile);
+                Console.WriteLine($"Workbook \"{inputFile}\" loaded successfully.");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Failed to load workbook \"{inputFile}\": {ex.Message}");
+                return;
+            }
+
+            // Iterate through all worksheets.
+            foreach (Worksheet worksheet in workbook.Worksheets)
+            {
+                // Process only worksheets whose name starts with "Report" (case‑insensitive).
+                if (!worksheet.Name.StartsWith("Report", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                Console.WriteLine($"Applying Bold Wave WordArt style to shapes on worksheet \"{worksheet.Name}\".");
+
+                // Iterate through all shapes on the worksheet.
+                foreach (Shape shape in worksheet.Shapes)
+                {
+                    // Only shapes that support a TextBody can receive a WordArt style.
+                    // TextBox, AutoShape, and existing WordArt objects expose TextBody.
+                    if (shape.TextBody == null)
+                    {
+                        Console.WriteLine($"  Skipping shape \"{shape.Name}\" (no TextBody).");
+                        continue;
+                    }
+
+                    try
+                    {
+                        // Apply the preset WordArt style "Bold Wave".
+                        // The exact enum value for "Bold Wave" is PresetWordArtStyle.WordArtStyle2
+                        // (based on Aspose.Cells documentation). If a different style is required,
+                        // replace the enum member accordingly.
+                        shape.TextBody.SetWordArtStyle(PresetWordArtStyle.WordArtStyle2);
+                        Console.WriteLine($"  Shape \"{shape.Name}\" styled successfully.");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"  Failed to style shape \"{shape.Name}\": {ex.Message}");
+                    }
+                }
+            }
+
+            // Save the modified workbook.
+            try
+            {
+                workbook.Save(outputFile);
+                Console.WriteLine($"Workbook saved as \"{outputFile}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook \"{outputFile}\": {ex.Message}");
             }
         }
     }

@@ -1,89 +1,55 @@
-// Title: Encrypt a batch of Excel workbooks in a folder using filename‑derived passwords with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells encrypt every .xls and .xlsx file in a directory using the file name as the password | How to apply password protection to multiple Excel workbooks while preserving their original format with Aspose.Cells | Batch set Workbook.Settings.Password based on file name in a Windows folder using Aspose.Cells | Automate encryption of Excel files in a folder with unique passwords derived from filenames in .NET | Save encrypted Excel workbook in its original format after setting password with Aspose.Cells
-// Tags: Aspose.Cells workbook password encryption | filename derived Excel password .NET | preserve original SaveFormat when saving encrypted workbook | batch process .xls and .xlsx files C# | Workbook.Settings.Password programmatic setting | encrypt Excel files in folder Aspose.Cells
+// Title: Encrypt a batch of Excel files with individual passwords derived from file names using Aspose.Cells for .NET
+// Common Searches: C# encrypt all .xlsx files in a folder with Aspose.Cells and unique passwords | How to apply a different password to each Excel workbook based on its filename using Aspose.Cells | Batch process Excel workbooks and save them encrypted while preserving original format in .NET | Generate password from file name and protect Excel files with Aspose.Cells C# example | Encrypt multiple Excel files programmatically with Aspose.Cells and custom password logic
+// Tags: batch encrypt Excel workbooks Aspose.Cells | set workbook password Aspose.Cells C# | derive password from filename C# | save encrypted workbook preserving format Aspose.Cells | process directory of Excel files C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example scans a specified directory for .xls, .xlsx, .xlsm, and .xlsb files, loads each workbook with Aspose.Cells, generates a password from the file name (without extension), assigns it to Workbook.Settings.Password, determines the original file format via a helper method, and saves the workbook back in the same format, overwriting the original file.
-class ExcelBatchEncryptor
+// The program scans a specified input directory for .xls, .xlsx, and .xlsm files, generates a unique password from each file's name, applies the password to the workbook using Aspose.Cells, and saves the encrypted files to an output folder while keeping the original file format.
+class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Path to the folder containing Excel files
-        string folderPath = @"C:\Path\To\Folder";
+        // Folder containing the source Excel files
+        string sourceFolder = @"C:\InputExcel";
 
-        // Verify that the folder exists
-        if (!Directory.Exists(folderPath))
+        // Folder where encrypted files will be saved
+        string outputFolder = @"C:\EncryptedExcel";
+
+        // Ensure the output directory exists
+        Directory.CreateDirectory(outputFolder);
+
+        // Retrieve all Excel files (xls, xlsx, xlsm) in the source folder
+        string[] files = Directory.GetFiles(sourceFolder, "*.*", SearchOption.TopDirectoryOnly);
+        foreach (string filePath in files)
         {
-            Console.WriteLine($"Folder not found: {folderPath}");
-            return;
-        }
+            string ext = Path.GetExtension(filePath).ToLowerInvariant();
+            if (ext != ".xls" && ext != ".xlsx" && ext != ".xlsm")
+                continue; // Skip non‑Excel files
 
-        string[] excelFiles;
-        try
-        {
-            // Get all Excel files (both .xls and .xlsx) in the folder
-            excelFiles = Directory.GetFiles(folderPath, "*.xls*");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error accessing files in folder: {ex.Message}");
-            return;
-        }
+            // Load the workbook
+            Workbook workbook = new Workbook(filePath);
 
-        foreach (string filePath in excelFiles)
-        {
-            // Ensure the file still exists before processing
-            if (!File.Exists(filePath))
-            {
-                Console.WriteLine($"File not found (skipped): {filePath}");
-                continue;
-            }
+            // Derive a unique password from the file name (without extension)
+            string fileName = Path.GetFileNameWithoutExtension(filePath);
+            string password = GeneratePassword(fileName);
 
-            try
-            {
-                // Load the workbook
-                Workbook workbook = new Workbook(filePath);
+            // Apply the password to the workbook (encryption)
+            workbook.Settings.Password = password;
 
-                // Derive a unique password from the file name (without extension)
-                string password = Path.GetFileNameWithoutExtension(filePath);
-
-                // Apply the password to the workbook (this encrypts the file)
-                workbook.Settings.Password = password;
-
-                // Determine the original file format to preserve it on save
-                SaveFormat saveFormat = GetSaveFormat(Path.GetExtension(filePath));
-
-                // Save the encrypted workbook, overwriting the original file
-                workbook.Save(filePath, saveFormat);
-
-                Console.WriteLine($"Encrypted '{Path.GetFileName(filePath)}' with password '{password}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error processing file '{Path.GetFileName(filePath)}': {ex.Message}");
-            }
+            // Save the encrypted workbook, preserving the original format
+            string outputPath = Path.Combine(outputFolder, Path.GetFileName(filePath));
+            workbook.Save(outputPath, SaveFormat.Auto);
         }
     }
 
-    // Helper method to map file extensions to Aspose.Cells SaveFormat values
-    private static SaveFormat GetSaveFormat(string extension)
+    // Simple password generator – can be replaced with any custom algorithm
+    static string GeneratePassword(string baseName)
     {
-        switch (extension.ToLower())
-        {
-            case ".xls":
-                return SaveFormat.Excel97To2003;
-            case ".xlsx":
-                return SaveFormat.Xlsx;
-            case ".xlsm":
-                return SaveFormat.Xlsm;
-            case ".xlsb":
-                return SaveFormat.Xlsb;
-            default:
-                // Default to XLSX if the extension is unrecognized
-                return SaveFormat.Xlsx;
-        }
+        // Example: reverse the base name and append a constant suffix
+        char[] chars = baseName.ToCharArray();
+        Array.Reverse(chars);
+        return new string(chars) + "Secure!";
     }
 }

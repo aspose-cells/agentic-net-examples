@@ -1,69 +1,49 @@
-// Title: Batch convert multiple Excel files to PDF with FitToPagesWide=1 and FitToPagesTall=1 using Aspose.Cells for .NET
-// Common Searches: how to convert all .xlsx files in a folder to PDF with fit to one page using Aspose.Cells C# | set page setup FitToPagesWide and FitToPagesTall for every worksheet before saving as PDF in Aspose.Cells | skip password‑protected Excel workbooks while batch exporting to PDF with Aspose.Cells .NET | batch process Excel files to PDF with Aspose.Cells and preserve one‑page layout | Aspose.Cells C# export workbook to PDF with page scaling set to 1 page wide and tall
-// Tags: batch Excel to PDF conversion Aspose.Cells | set FitToPagesWide FitToPagesTall Aspose.Cells | page setup scaling for PDF export C# | skip password protected workbooks Aspose.Cells | process folder of .xlsx files programmatically
+// Title: Batch convert multiple Excel workbooks to PDF with 1‑page‑wide and 1‑page‑tall scaling using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells batch convert .xls and .xlsx files to PDF with FitToPagesWide=1 and FitToPagesTall=1 | How to set page scaling for all worksheets before exporting Excel to PDF in Aspose.Cells | Programmatically process a folder of Excel files and save each as a PDF with single‑page layout using Aspose.Cells | Aspose.Cells example for applying FitToPages settings to every worksheet in a workbook | C# loop through Excel files and generate PDF with page fit settings using Aspose.Cells
+// Tags: batch Excel to PDF conversion Aspose.Cells | set FitToPagesWide FitToPagesTall Aspose.Cells | apply page scaling to all worksheets C# | export workbook as PDF with single page layout | process multiple Excel files programmatically
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The C# program scans a specified directory for .xlsx files, loads each workbook with Aspose.Cells, applies a page setup that fits each worksheet to one page wide and tall, saves the workbook as a PDF with the same name, skips password‑protected files, and logs any processing errors.
-class BatchExcelToPdf
+// The C# program scans a specified input folder for .xls and .xlsx files, loads each workbook with Aspose.Cells, sets each worksheet's PageSetup FitToPagesWide and FitToPagesTall properties to 1 (forcing a single‑page‑wide and single‑page‑tall layout), and saves the result as a PDF in an output folder.
+class ExcelToPdfBatchProcessor
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Folder containing the Excel files to process
-        string sourceFolder = @"C:\ExcelFiles";
+        // Input folder containing Excel files
+        string inputFolder = @"C:\InputExcelFiles";
+        // Output folder for generated PDFs
+        string outputFolder = @"C:\OutputPdfFiles";
 
-        // Ensure the folder exists
-        if (!Directory.Exists(sourceFolder))
+        // Ensure output directory exists
+        Directory.CreateDirectory(outputFolder);
+
+        // Get all Excel files (both .xls and .xlsx) in the input folder
+        string[] excelFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
+        foreach (string filePath in excelFiles)
         {
-            Console.WriteLine($"Source folder does not exist: {sourceFolder}");
-            return;
-        }
+            string extension = Path.GetExtension(filePath).ToLowerInvariant();
+            if (extension != ".xls" && extension != ".xlsx")
+                continue; // Skip non‑Excel files
 
-        // Get all Excel files (you can add other extensions if needed)
-        string[] excelFiles = Directory.GetFiles(sourceFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
+            // Load the workbook
+            Workbook workbook = new Workbook(filePath);
 
-        foreach (string excelPath in excelFiles)
-        {
-            // Verify the file still exists before attempting to load
-            if (!File.Exists(excelPath))
+            // Apply FitToPages settings to each worksheet
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                Console.WriteLine($"File not found: {excelPath}");
-                continue;
+                PageSetup pageSetup = sheet.PageSetup;
+                pageSetup.FitToPagesWide = 1;   // Fit to 1 page wide
+                pageSetup.FitToPagesTall = 1;   // Fit to 1 page tall
             }
 
-            try
-            {
-                // Load the workbook (no password)
-                Workbook workbook = new Workbook(excelPath);
+            // Determine output PDF file name
+            string pdfFileName = Path.GetFileNameWithoutExtension(filePath) + ".pdf";
+            string pdfPath = Path.Combine(outputFolder, pdfFileName);
 
-                // Set each worksheet to fit to one page wide and tall
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    PageSetup pageSetup = sheet.PageSetup;
-                    pageSetup.FitToPagesWide = 1;
-                    pageSetup.FitToPagesTall = 1;
-                }
-
-                // Determine PDF output path (same name, .pdf extension)
-                string pdfPath = Path.ChangeExtension(excelPath, ".pdf");
-
-                // Save the workbook as PDF
-                workbook.Save(pdfPath, SaveFormat.Pdf);
-
-                Console.WriteLine($"Converted '{Path.GetFileName(excelPath)}' to PDF.");
-            }
-            catch (CellsException ex) when (ex.Message.Contains("password"))
-            {
-                // Skip password‑protected files
-                Console.WriteLine($"Skipping password‑protected file: {Path.GetFileName(excelPath)}");
-            }
-            catch (Exception ex)
-            {
-                // Log any other errors and continue processing remaining files
-                Console.WriteLine($"Error processing '{Path.GetFileName(excelPath)}': {ex.Message}");
-            }
+            // Save the workbook as PDF
+            workbook.Save(pdfPath, SaveFormat.Pdf);
         }
 
         Console.WriteLine("Batch processing completed.");

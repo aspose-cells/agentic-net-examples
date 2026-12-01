@@ -1,43 +1,80 @@
-// Title: Export an Excel worksheet to HTML with row numbers displayed using Aspose.Cells HtmlSaveOptions in C#
-// AI Prompts: Generate C# code that creates a Workbook, populates sample data, sets HtmlSaveOptions.ExportRowHeaders = true, and saves the workbook as an HTML file. | Show how to configure Aspose.Cells HtmlSaveOptions in .NET to include row headers when converting an Excel sheet to HTML.
-// Common Searches: Aspose.Cells C# export worksheet to HTML showing row numbers | How to enable ExportRowHeaders in HtmlSaveOptions for Aspose.Cells | C# example of Aspose.Cells HTML conversion with row headers | Generate HTML from Excel with row headers using Aspose.Cells .NET
-// Tags: Aspose.Cells HtmlSaveOptions ExportRowHeaders | C# export Excel to HTML with row numbers | Aspose.Cells HTML row header display | Aspose.Cells .NET HTML conversion row headers
+// Title: Generate HTML from an Excel workbook with visible row numbers using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells export workbook to HTML showing row numbers | How to enable ExportRowColumnHeadings in HtmlSaveOptions for HTML output | Aspose.Cells HtmlSaveOptions PresentationPreference with row headers example | Save Excel as HTML with row and column headings using Aspose.Cells .NET | Display row numbers in HTML generated from Excel using Aspose.Cells C#
+// Tags: Aspose.Cells HtmlSaveOptions ExportRowColumnHeadings | HTML export with row numbers Aspose.Cells | C# Aspose.Cells save workbook as HTML | PresentationPreference option Aspose.Cells | Excel to HTML conversion with row headers
 
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The example creates a new Workbook, adds sample data, configures HtmlSaveOptions.ExportRowHeaders to true so row numbers appear, and saves the workbook as an HTML file while handling any exceptions.
-class Program
+namespace AsposeCellsHtmlExportDemo
 {
-    static void Main()
+    // The sample creates a Workbook, fills it with product data, configures HtmlSaveOptions to set ExportRowColumnHeadings=true and PresentationPreference=true, and saves the file as HTML. The resulting HTML displays row numbers on the left side of the grid.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and populate it with sample data.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Get the first worksheet and rename it
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Sample";
+                // Add header row
+                cells["A1"].PutValue("Product");
+                cells["B1"].PutValue("Quantity");
+                cells["C1"].PutValue("Price");
 
-            // Populate sample data
-            sheet.Cells["A1"].PutValue("Header");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("Row1");
-            sheet.Cells["B2"].PutValue(123);
-            sheet.Cells["A3"].PutValue("Row2");
-            sheet.Cells["B3"].PutValue(456);
+                // Add some sample rows
+                string[,] data = new string[,]
+                {
+                    { "Apple",  "120", "0.50" },
+                    { "Banana", "80",  "0.30" },
+                    { "Cherry", "150", "0.20" },
+                    { "Date",   "60",  "1.00" }
+                };
 
-            // Configure HTML export options
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
-            // Note: ExportRowHeaders property is not available in the current API version.
+                for (int i = 0; i < data.GetLength(0); i++)
+                {
+                    cells[i + 1, 0].PutValue(data[i, 0]); // Product
+                    cells[i + 1, 1].PutValue(int.Parse(data[i, 1])); // Quantity
+                    cells[i + 1, 2].PutValue(double.Parse(data[i, 2])); // Price
+                }
 
-            // Export the workbook to HTML using the configured options
-            workbook.Save("output.html", htmlOptions);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // -----------------------------------------------------------------
+                // 2. Configure HTML save options to export row headers (row numbers).
+                // -----------------------------------------------------------------
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+                {
+                    // Show row numbers and column headings
+                    ExportRowColumnHeadings = true,
+                    // Optional: nicer visual layout
+                    PresentationPreference = true
+                };
+
+                // Define output folder and file name
+                string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
+                Directory.CreateDirectory(outputDir);
+                string htmlPath = Path.Combine(outputDir, "WorkbookWithRowHeaders.html");
+
+                // -----------------------------------------------------------------
+                // 3. Save the workbook as HTML using the configured options.
+                // -----------------------------------------------------------------
+                workbook.Save(htmlPath, htmlOptions);
+
+                Console.WriteLine("HTML file generated successfully:");
+                Console.WriteLine(htmlPath);
+                Console.WriteLine();
+                Console.WriteLine("Open the HTML file in a browser to verify that row numbers are displayed on the left side of the grid.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during the HTML export process:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

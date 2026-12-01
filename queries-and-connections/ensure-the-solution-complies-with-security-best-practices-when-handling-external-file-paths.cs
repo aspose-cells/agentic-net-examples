@@ -1,98 +1,122 @@
-// Title: Securely validate file paths when loading and saving Excel workbooks with Aspose.Cells in C#
-// Common Searches: how to prevent path traversal attacks while using Aspose.Cells in a C# application | C# code to validate Excel file paths before loading with Aspose.Cells | restrict Aspose.Cells workbook save to a specific safe directory in .NET | validate absolute path against a whitelist folder when processing Excel files in C# | example of secure FileStream usage for Aspose.Cells workbook read/write
-// Tags: Aspose.Cells directory confinement | C# absolute path validation | restricted folder workbook save Aspose.Cells | safe base folder check before load | Excel workbook FileStream security
+// Title: How to securely load and save Excel workbooks with path validation using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells validate external file path before opening workbook | Prevent directory traversal attacks when saving Excel files with Aspose.Cells | Restrict Aspose.Cells workbook read/write to a specific folder in .NET | Create missing directories automatically when saving workbook using Aspose.Cells | Handle unauthorized access exception for out‑of‑scope paths in Aspose.Cells
+// Tags: Aspose.Cells secure path validation | C# workbook load with directory whitelist | Aspose.Cells directory traversal mitigation | save Excel workbook to allowed directory .NET | automatic directory creation Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample defines fixed input and output Excel file paths, validates each with a custom IsPathSecure method that checks for null or empty values, invalid characters, absolute paths, resolves the full path, and ensures the location resides within a predefined safe base directory. It then loads the workbook from the input path if it exists (using a read‑only FileStream) or creates a new workbook, adds a worksheet, creates the output directory if needed, and saves the workbook to the output path via a write‑only FileStream, handling any exceptions.
-class Program
+namespace SecureAsposeCellsDemo
 {
-    static void Main()
+    // Demonstrates how to enforce a whitelist base directory, validate external paths, and safely load, create, and save Aspose.Cells Workbook objects in C#, including automatic directory creation and proper exception handling for unauthorized or missing paths.
+    public static class WorkbookHandler
     {
-        // Define input and output file paths
-        string inputPath = @"C:\SafeFolder\input.xlsx";
-        string outputPath = @"C:\SafeFolder\output.xlsx";
+        // Base directory where all workbook files are allowed.
+        private static readonly string AllowedBaseDirectory = Path.GetFullPath(@"C:\SecureWorkbooks\");
 
-        // Validate the file paths to prevent path traversal and other attacks
-        if (!IsPathSecure(inputPath) || !IsPathSecure(outputPath))
+        // Validates that the provided path is within the allowed base directory.
+        private static string GetSafeFullPath(string userPath)
         {
-            Console.WriteLine("One or more file paths are invalid or insecure.");
-            return;
+            if (string.IsNullOrWhiteSpace(userPath))
+                throw new ArgumentException("File path cannot be null or empty.", nameof(userPath));
+
+            // Resolve to absolute path.
+            string fullPath = Path.GetFullPath(userPath);
+
+            // Ensure the resolved path starts with the allowed base directory.
+            if (!fullPath.StartsWith(AllowedBaseDirectory, StringComparison.OrdinalIgnoreCase))
+                throw new UnauthorizedAccessException("Access to the specified path is denied.");
+
+            return fullPath;
         }
 
-        Workbook workbook = null;
-
-        try
+        // Loads a workbook from an external file after validating the path.
+        public static Workbook LoadWorkbook(string externalFilePath)
         {
-            // Load existing workbook if it exists; otherwise create a new one
-            if (File.Exists(inputPath))
+            string safePath = GetSafeFullPath(externalFilePath);
+
+            // Verify the file exists to avoid FileNotFoundException.
+            if (!File.Exists(safePath))
+                throw new FileNotFoundException($"The workbook file was not found: {safePath}");
+
+            // Load the workbook using Aspose.Cells.
+            return new Workbook(safePath);
+        }
+
+        // Creates a new empty workbook.
+        public static Workbook CreateWorkbook()
+        {
+            // Create a new workbook instance.
+            return new Workbook();
+        }
+
+        // Saves a workbook to a specified location after validating the path.
+        public static void SaveWorkbook(Workbook workbook, string destinationPath)
+        {
+            if (workbook == null)
+                throw new ArgumentNullException(nameof(workbook));
+
+            string safePath = GetSafeFullPath(destinationPath);
+
+            // Ensure the directory exists.
+            string directory = Path.GetDirectoryName(safePath);
+            if (!Directory.Exists(directory))
+                Directory.CreateDirectory(directory);
+
+            // Save the workbook using Aspose.Cells.
+            workbook.Save(safePath);
+        }
+
+        // Example usage demonstrating secure handling.
+        public static void Example()
+        {
+            try
             {
-                using (FileStream fs = new FileStream(inputPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+                // Define paths relative to the allowed base directory.
+                string inputPath = Path.Combine(AllowedBaseDirectory, "Input", "sample.xlsx");
+                string outputPath = Path.Combine(AllowedBaseDirectory, "Output", "result.xlsx");
+
+                Workbook wb;
+
+                // Load an existing workbook securely if it exists; otherwise create a new one.
+                if (File.Exists(inputPath))
                 {
-                    workbook = new Workbook(fs);
+                    wb = LoadWorkbook(inputPath);
                 }
+                else
+                {
+                    wb = CreateWorkbook();
+                }
+
+                // Perform operations on the workbook (e.g., add a sheet).
+                Worksheet sheet = wb.Worksheets[wb.Worksheets.Add()];
+                sheet.Cells["A1"].PutValue("Secure Processing");
+
+                // Save the modified workbook securely.
+                SaveWorkbook(wb, outputPath);
             }
-            else
+            catch (Exception ex)
             {
-                workbook = new Workbook(); // create empty workbook
-                Console.WriteLine("Input file not found. A new workbook was created.");
+                Console.Error.WriteLine($"Error during Example execution: {ex.Message}");
+                throw;
             }
-
-            // Example operation: add a new worksheet
-            workbook.Worksheets.Add("NewSheet");
-
-            // Ensure the output directory exists
-            string outDir = Path.GetDirectoryName(outputPath);
-            if (!Directory.Exists(outDir))
-                Directory.CreateDirectory(outDir);
-
-            // Save the workbook to the validated output path using a FileStream
-            using (FileStream fsOut = new FileStream(outputPath, FileMode.Create, FileAccess.Write, FileShare.None))
-            {
-                workbook.Save(fsOut, SaveFormat.Xlsx);
-            }
-
-            Console.WriteLine("Workbook processed and saved successfully.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error processing workbook: {ex.Message}");
         }
     }
 
-    // Security check for file paths
-    static bool IsPathSecure(string path)
+    // Entry point for the application.
+    public static class Program
     {
-        // Null or empty check
-        if (string.IsNullOrWhiteSpace(path))
-            return false;
-
-        // Reject paths containing invalid characters
-        char[] invalidChars = Path.GetInvalidPathChars();
-        if (path.IndexOfAny(invalidChars) >= 0)
-            return false;
-
-        // Must be an absolute path
-        if (!Path.IsPathRooted(path))
-            return false;
-
-        // Resolve to a full path to eliminate ".." segments
-        string fullPath;
-        try
+        public static void Main()
         {
-            fullPath = Path.GetFullPath(path);
+            try
+            {
+                WorkbookHandler.Example();
+                Console.WriteLine("Workbook processing completed successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Unhandled exception: {ex.Message}");
+            }
         }
-        catch
-        {
-            return false;
-        }
-
-        // Define a safe base directory (adjust as needed)
-        string safeBase = Path.GetFullPath(@"C:\SafeFolder\");
-
-        // Ensure the resolved path resides within the safe base directory
-        return fullPath.StartsWith(safeBase, StringComparison.OrdinalIgnoreCase);
     }
 }

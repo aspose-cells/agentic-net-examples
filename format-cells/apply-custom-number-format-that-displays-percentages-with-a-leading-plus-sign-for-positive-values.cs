@@ -1,12 +1,11 @@
-// Title: How to apply a custom number format that adds a plus sign to positive percentages in Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# custom number format for positive percentages with leading plus sign | apply +0.00%;-0.00%;0.00% format to a range using Aspose.Cells .NET | format Excel percentages with a plus sign for positive values in C# | set custom percentage format for positive, negative and zero values in Aspose.Cells | range.ApplyStyle example with custom number format in Aspose.Cells
-// Tags: custom percentage format with plus sign Aspose.Cells | apply style to cell range Aspose.Cells .NET | range.ApplyStyle custom number format C# | Excel workbook save with custom number format | percentage formatting leading plus sign C#
+// Title: Create a custom percentage number format with a leading plus sign for positive values using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# custom number format to show + sign for positive percentages | How to format cells as +0.00% / -0.00% / 0.00% in Aspose.Cells | Apply a custom percentage format to a range of cells in a .NET workbook | Set positive percentage display with plus sign in Excel using Aspose.Cells API | C# Aspose.Cells style custom format string for percentages with sign
+// Tags: custom percentage format Aspose.Cells | positive sign percentage style .NET | apply number format to cell range Aspose.Cells | custom number format string +0.00%;-0.00%;0.00% C# | style flag numberformat Aspose.Cells
 
 using Aspose.Cells;
 using System;
-using System.IO;
 
-// The example creates a workbook, inserts numeric values, defines the custom format '+0.00%;-0.00%;0.00%' to show a leading plus sign for positive percentages, applies the style to cells A1:A3 via range.ApplyStyle, and saves the file as FormattedPercentages.xlsx.
+// The example creates a workbook, writes fractional values to cells A1‑A3, defines a style with the custom format "+0.00%;-0.00%;0.00%" to display positive percentages with a leading plus sign, negative percentages with a minus sign, and zeros as 0.00%, applies this style to the specified range using a StyleFlag, and saves the file as CustomPercentageFormat.xlsx.
 class Program
 {
     static void Main()
@@ -14,51 +13,35 @@ class Program
         try
         {
             // Create a new workbook
-            var workbook = new Workbook();
+            Workbook workbook = new Workbook();
 
             // Get the first worksheet
-            var sheet = workbook.Worksheets[0];
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Insert sample numeric values (these will be shown as percentages)
+            // Sample data (values are fractions; they will be shown as percentages)
             sheet.Cells["A1"].PutValue(0.1234);   // 12.34%
             sheet.Cells["A2"].PutValue(-0.0567); // -5.67%
             sheet.Cells["A3"].PutValue(0);       // 0%
 
-            // Define a custom number format:
-            //   +0.00%  -> positive values with a leading plus sign
-            //   -0.00%  -> negative values with a minus sign
-            //   0.00%   -> zero values without sign
-            string customFormat = "+0.00%;-0.00%;0.00%";
+            // Create a style with a custom number format:
+            // Positive values: +0.00%
+            // Negative values: -0.00%
+            // Zero values:      0.00%
+            Style percentStyle = workbook.CreateStyle();
+            percentStyle.Custom = "+0.00%;-0.00%;0.00%";
 
-            // Create a style that uses the custom format
-            Style style = workbook.CreateStyle();
-            style.Custom = customFormat;
-
-            // Indicate that the number format should be applied
-            StyleFlag flag = new StyleFlag();
-            flag.NumberFormat = true; // Apply number formatting
-
-            // Apply the style to the range A1:A3 (use fully qualified Aspose.Cells.Range)
+            // Apply the style to the range A1:A3
             Aspose.Cells.Range range = sheet.Cells.CreateRange("A1:A3");
-            range.ApplyStyle(style, flag);
+            StyleFlag flag = new StyleFlag();
+            flag.NumberFormat = true; // Apply only the number format part of the style
+            range.ApplyStyle(percentStyle, flag);
 
-            // Define output file path
-            string outputPath = "FormattedPercentages.xlsx";
-
-            // Ensure the directory exists before saving
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook to a file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            // Save the workbook
+            workbook.Save("CustomPercentageFormat.xlsx");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

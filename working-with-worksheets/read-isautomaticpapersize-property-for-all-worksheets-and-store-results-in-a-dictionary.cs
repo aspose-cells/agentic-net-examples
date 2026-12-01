@@ -1,34 +1,37 @@
-// Title: Collect IsAutomaticPaperSize setting for every worksheet into a C# dictionary using Aspose.Cells
-// Common Searches: how to get worksheet page setup IsAutomaticPaperSize value with Aspose.Cells in C# | read automatic paper size flag for all sheets in an Excel file using Aspose.Cells | store worksheet names and their IsAutomaticPaperSize property in a dictionary in .NET | Aspose.Cells iterate worksheets and retrieve page setup automatic paper size | C# example to extract IsAutomaticPaperSize from each worksheet
-// Tags: Aspose.Cells worksheet page setup property extraction | read IsAutomaticPaperSize flag C# | iterate workbook worksheets Aspose.Cells | dictionary mapping worksheet name to bool | automatic paper size detection Excel Aspose.Cells
+// Title: Read the IsAutomaticPaperSize setting for every worksheet and store it in a C# dictionary using Aspose.Cells
+// Common Searches: C# Aspose.Cells read IsAutomaticPaperSize for each worksheet in a workbook | store worksheet page‑setup automatic paper size flag in a dictionary with Aspose.Cells .NET | iterate through all worksheets and get IsAutomaticPaperSize property using Aspose.Cells | retrieve automatic paper size setting for multiple sheets in an Excel file with Aspose.Cells | dictionary of worksheet names and IsAutomaticPaperSize values in C#
+// Tags: Aspose.Cells worksheet page setup IsAutomaticPaperSize | C# dictionary mapping worksheet names to page setup flags | iterate workbook worksheets Aspose.Cells .NET | read automatic paper size setting Excel Aspose.Cells | page setup property extraction Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.Collections.Generic;
+using Aspose.Cells;
 
-// The sample loads an Excel workbook with Aspose.Cells, creates a Dictionary<string, bool>, loops through each Worksheet, reads the PageSetup.IsAutomaticPaperSize property, stores the boolean value keyed by the worksheet name, and then prints the collected name‑value pairs.
+// The example loads an Excel workbook with Aspose.Cells, loops through each worksheet, reads the IsAutomaticPaperSize flag from the worksheet's PageSetup, stores the boolean result in a Dictionary keyed by worksheet name, and then outputs the worksheet names with their corresponding flag values.
 class Program
 {
     static void Main()
     {
-        // Load the workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
+        // Path to the Excel file
+        string filePath = "input.xlsx";
+
+        // Load the workbook
+        Workbook workbook = new Workbook(filePath);
 
         // Dictionary to store worksheet name and its IsAutomaticPaperSize value
-        Dictionary<string, bool> isAutomaticPaperSizeMap = new Dictionary<string, bool>();
+        Dictionary<string, bool> automaticPaperSizeMap = new Dictionary<string, bool>();
 
         // Iterate through all worksheets in the workbook
         foreach (Worksheet sheet in workbook.Worksheets)
         {
             // Read the IsAutomaticPaperSize property from the worksheet's PageSetup
-            bool isAuto = sheet.PageSetup.IsAutomaticPaperSize;
+            bool isAutomatic = sheet.PageSetup.IsAutomaticPaperSize;
 
             // Store the result in the dictionary using the worksheet name as the key
-            isAutomaticPaperSizeMap[sheet.Name] = isAuto;
+            automaticPaperSizeMap[sheet.Name] = isAutomatic;
         }
 
-        // Example: display the collected values
-        foreach (var kvp in isAutomaticPaperSizeMap)
+        // Example usage: print the results
+        foreach (var kvp in automaticPaperSizeMap)
         {
             Console.WriteLine($"Worksheet: {kvp.Key}, IsAutomaticPaperSize: {kvp.Value}");
         }

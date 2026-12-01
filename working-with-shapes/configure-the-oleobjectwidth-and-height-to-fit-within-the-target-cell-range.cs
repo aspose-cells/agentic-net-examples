@@ -1,82 +1,72 @@
-// Title: Resize an OleObject to match a cell range size with Aspose.Cells for .NET
-// Common Searches: how to programmatically set OleObject width and height based on a worksheet range in Aspose.Cells C# | Aspose.Cells calculate pixel width of B2:D5 range for OLE object sizing | C# resize embedded OLE object to fit specific cells using Aspose.Cells | adjust OleObject dimensions to match cell range dimensions in .NET workbook | determine total pixel size of a cell range for OleObject scaling with Aspose.Cells
-// Tags: OleObject resize based on cell range Aspose.Cells | calculate range pixel dimensions C# | set OleObject width height programmatically | fit embedded OLE object within worksheet cells | Aspose.Cells adjust OLE object size .NET
+// Title: Setting OleObject dimensions to fit a target cell range with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells resize OLE object to cover cells B2:D5 | calculate total pixel width and height of a cell range for OleObject placement in Aspose.Cells | Aspose.Cells set OleObject placement to MoveAndSize programmatically | embed OLE file into a worksheet and fit it inside a specific cell block using Aspose.Cells | determine column width in pixels with Aspose.Cells for OLE object sizing
+// Tags: resize OleObject based on cell range dimensions | calculate cell range pixel size Aspose.Cells | set OleObject placement MoveAndSize Aspose.Cells | embed OLE document into worksheet C# | use GetColumnWidthPixel for OLE sizing
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;   // Required for OleObject
-using AsposeRange = Aspose.Cells.Range; // Alias to avoid conflict with System.Range
+using Aspose.Cells.Drawing;
 
-// The example loads or creates a workbook, defines a target range (e.g., B2:D5), computes the total pixel width and height of that range, and then sets the first OleObject's Width and Height properties to those values before saving the file.
+// The example creates a workbook, defines a cell range (B2:D5), reads an OLE file into a byte array, adds the OLE object to the sheet, computes the range's total pixel width and height using GetColumnWidthPixel and GetRowHeightPixel, assigns these values to the OleObject's Width and Height, sets its Placement to MoveAndSize, and saves the file as OleObjectFit.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            Workbook workbook;
-
-            // Load existing workbook if it exists; otherwise create a new one
-            if (File.Exists(inputPath))
-            {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook();
-                Console.WriteLine($"Input file not found. Created a new workbook.");
-            }
-
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Define the target cell range for the OLE object
-            string targetRange = "B2:D5";
-            AsposeRange range = sheet.Cells.CreateRange(targetRange);
+            // Define the target cell range (e.g., B2:D5)
+            int startRow = 1;      // B2 row (zero‑based)
+            int startColumn = 1;   // B2 column (zero‑based)
+            int endRow = 4;        // D5 row
+            int endColumn = 3;     // D5 column
 
-            // Calculate total width of the range in pixels
-            double totalWidth = 0;
-            int firstCol = range.FirstColumn;
-            int lastCol = range.FirstColumn + range.ColumnCount - 1;
-            for (int col = firstCol; col <= lastCol; col++)
-            {
-                totalWidth += sheet.Cells.GetColumnWidthPixel(col);
-            }
+            // Path to the OLE source file
+            string oleFilePath = "sample.docx";
 
-            // Calculate total height of the range in pixels
-            double totalHeight = 0;
-            int firstRow = range.FirstRow;
-            int lastRow = range.FirstRow + range.RowCount - 1;
-            for (int row = firstRow; row <= lastRow; row++)
+            // Verify the OLE source file exists before adding
+            if (File.Exists(oleFilePath))
             {
-                totalHeight += sheet.Cells.GetRowHeightPixel(row);
-            }
+                // Read the file into a byte array (required by OleObjects.Add)
+                byte[] oleData = File.ReadAllBytes(oleFilePath);
 
-            // Adjust the first OLE object's size if it exists
-            if (sheet.OleObjects.Count > 0)
-            {
-                OleObject ole = sheet.OleObjects[0];
-                ole.Width = (int)totalWidth;   // OleObject.Width expects int
-                ole.Height = (int)totalHeight; // OleObject.Height expects int
+                // Add the OLE object; Add returns the index of the newly added object
+                int oleIndex = sheet.OleObjects.Add(startRow, startColumn, 0, 0, oleData);
+                OleObject ole = sheet.OleObjects[oleIndex];
+
+                // Calculate total width of the range in pixels
+                double totalWidth = 0;
+                for (int col = startColumn; col <= endColumn; col++)
+                {
+                    totalWidth += sheet.Cells.GetColumnWidthPixel(col);
+                }
+
+                // Calculate total height of the range in pixels
+                double totalHeight = 0;
+                for (int row = startRow; row <= endRow; row++)
+                {
+                    totalHeight += sheet.Cells.GetRowHeightPixel(row);
+                }
+
+                // Set the OLE object's size to match the cell range
+                ole.Width = (int)totalWidth;
+                ole.Height = (int)totalHeight;
+
+                // Ensure the object moves and resizes with the cells
+                ole.Placement = PlacementType.MoveAndSize;
             }
             else
             {
-                Console.WriteLine("No OLE objects found on the worksheet.");
+                Console.WriteLine($"Warning: OLE source file '{oleFilePath}' not found. Skipping OLE insertion.");
             }
 
-            // Save the modified workbook
-            try
-            {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
-            }
-            catch (Exception saveEx)
-            {
-                Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
-            }
+            // Save the workbook
+            string outputPath = "OleObjectFit.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {

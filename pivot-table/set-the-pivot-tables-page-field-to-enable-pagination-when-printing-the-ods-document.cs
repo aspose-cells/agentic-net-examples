@@ -1,73 +1,102 @@
-// Title: Add a page field to a pivot table in an ODS workbook to enable pagination when printing using Aspose.Cells for .NET
-// AI Prompts: Insert a page field into the first pivot table of an ODS file and configure it to create page breaks during printing with Aspose.Cells for .NET. | Programmatically enable printed pagination for a pivot table in an ODS workbook by assigning a page field and saving the workbook via the Aspose.Cells C# API.
-// Common Searches: Aspose.Cells C# add page field to pivot table in ODS for printing pagination | how to enable page breaks for pivot tables when printing ODS files using Aspose.Cells | set pivot table page field programmatically in ODS workbook with Aspose.Cells .NET | C# example of pagination for ODS pivot table using Aspose.Cells
-// Tags: Aspose.Cells add page field pivot table ODS | pivot table pagination ODS Aspose.Cells | C# set pivot table page field Aspose.Cells | ODS workbook printing pagination Aspose.Cells | modify existing pivot table Aspose.Cells C#
+// Title: Add a page field to a pivot table for ODS print pagination using Aspose.Cells for .NET (C#)
+// Common Searches: how to add a page field to a pivot table in Aspose.Cells C# for ODS printing | Aspose.Cells C# example for printing each region on a separate ODS page using a pivot table | enable pagination of ODS documents with pivot table page fields in Aspose.Cells | configure Aspose.Cells to allow multiple filters per field for ODS pivot table pagination | save a workbook with a pivot table page field as an ODS file using Aspose.Cells C#
+// Tags: pivot table page field ODS | Aspose.Cells ODS pagination | set page field C# | multiple filters per field option | save workbook as ODS
 
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot; // Required for PivotTable and PivotField types
+using Aspose.Cells.Pivot;
 
-namespace AsposeCellsExample
+namespace AsposeCellsPivotOdsPagination
 {
-    // The sample loads an ODS workbook, checks for a pivot table, adds the first row field as a page field when none exists, optionally enables item drill‑down, and saves the file, allowing the pivot table to generate separate pages when printed.
+    // The sample creates a workbook, populates sample data, adds a pivot table, assigns the Region field as a page field to generate separate pages per region when printing the ODS file, enables multiple filters per field, sets the page field to show all items, refreshes and calculates the pivot, and saves the result as an ODS document using Aspose.Cells for .NET.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
-            const string inputPath = "input.ods";
-            const string outputPath = "output.ods";
-
             try
             {
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // ------------------------------------------------------------
+                // Populate sample data for the pivot table
+                // ------------------------------------------------------------
+                // Header row
+                cells["A1"].PutValue("Category");
+                cells["B1"].PutValue("Region");
+                cells["C1"].PutValue("Sales");
+
+                // Data rows
+                string[] categories = { "Electronics", "Electronics", "Furniture", "Furniture", "Office Supplies", "Office Supplies" };
+                string[] regions = { "North", "South", "North", "South", "North", "South" };
+                double[] sales = { 1200, 1500, 800, 950, 400, 600 };
+
+                for (int i = 0; i < categories.Length; i++)
                 {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
+                    cells[i + 1, 0].PutValue(categories[i]);   // Column A
+                    cells[i + 1, 1].PutValue(regions[i]);    // Column B
+                    cells[i + 1, 2].PutValue(sales[i]);      // Column C
                 }
 
-                // Load the existing ODS workbook
-                Workbook workbook = new Workbook(inputPath);
+                // ------------------------------------------------------------
+                // Create a pivot table based on the data range
+                // ------------------------------------------------------------
+                // Define the source data range (including headers)
+                string sourceData = "=Sheet1!A1:C7";
 
-                // Access the first worksheet (adjust index if needed)
-                Worksheet worksheet = workbook.Worksheets[0];
+                // Destination top‑left cell for the pivot table
+                string destination = "E3";
 
-                // Ensure the worksheet contains at least one pivot table
-                if (worksheet.PivotTables.Count == 0)
+                // Add the pivot table to the worksheet
+                int pivotIndex = sheet.PivotTables.Add(sourceData, destination, "SalesPivot");
+                PivotTable pivot = sheet.PivotTables[pivotIndex];
+
+                // ------------------------------------------------------------
+                // Add fields to the pivot table
+                // ------------------------------------------------------------
+                // Row field – Category
+                pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+
+                // Column field – Region
+                pivot.AddFieldToArea(PivotFieldType.Column, "Region");
+
+                // Data field – Sales (sum)
+                pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
+
+                // ------------------------------------------------------------
+                // Add a page field to enable pagination when printing ODS
+                // ------------------------------------------------------------
+                // The page field will be the Region field – each region will be printed on a separate page
+                pivot.AddFieldToArea(PivotFieldType.Page, "Region");
+
+                // Enable multiple filters per field (helps with pagination in ODS)
+                pivot.AllowMultipleFiltersPerField = true;
+
+                // Optionally, set the page field to show all items (so all pages are generated)
+                if (pivot.PageFields.Count > 0)
                 {
-                    Console.WriteLine("No pivot tables found in the worksheet.");
-                    return;
+                    // -1 means "All Items" – this ensures every page is printed
+                    pivot.PageFields[0].CurrentPageItem = -1;
                 }
 
-                // Retrieve the first pivot table on the worksheet
-                PivotTable pivotTable = worksheet.PivotTables[0];
+                // Refresh and calculate the pivot table data
+                pivot.RefreshData();
+                pivot.CalculateData();
 
-                // If no page field exists, add the first row field as a page field
-                if (pivotTable.PageFields.Count == 0 && pivotTable.RowFields.Count > 0)
-                {
-                    // Add the existing row field object directly (expects PivotField)
-                    PivotField rowField = pivotTable.RowFields[0];
-                    pivotTable.PageFields.Add(rowField);
-                }
-
-                // Enable drill-down for the first page field, if present
-                if (pivotTable.PageFields.Count > 0)
-                {
-                    // In some Aspose.Cells versions, PivotField does not expose EnableItemDrillDown.
-                    // If the property exists, it can be set here. Otherwise, this step is skipped.
-                    PivotField pageField = pivotTable.PageFields[0];
-                    // Uncomment the following line if your version supports it:
-                    // pageField.EnableItemDrillDown = true;
-                }
-
-                // Save the modified workbook back to ODS format
+                // ------------------------------------------------------------
+                // Save the workbook as an ODS file
+                // ------------------------------------------------------------
+                string outputPath = "PivotTableWithPageField.ods";
                 workbook.Save(outputPath, SaveFormat.Ods);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("The pivot table contains a page field which enables pagination when the ODS document is printed.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred: " + ex.Message);
             }
         }
     }

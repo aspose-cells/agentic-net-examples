@@ -1,71 +1,128 @@
-// Title: Update the 'TabId' custom document property in all .xlsx workbooks in a folder and generate a CSV log of changes using Aspose.Cells for .NET
-// AI Prompts: Write a C# console program that enumerates every .xlsx file in a given directory, reads the existing 'TabId' custom document property with Aspose.Cells, replaces it with a newly generated GUID (or adds it if missing), saves each workbook, and records the file name, previous TabId, and new GUID to a UTF‑8 CSV file. | Generate C# code that uses Aspose.Cells to batch‑process Excel files, update or insert a custom property named 'TabId' with a unique identifier, persist each workbook, and output a summary CSV containing columns for FileName, OldTabId, and NewTabId.
-// Common Searches: how to batch replace a custom document property in multiple Excel files using Aspose.Cells C# | c# program to add GUID to TabId property of all .xlsx workbooks in a folder | generate a CSV report of old and new custom property values after updating Excel files with Aspose.Cells | Aspose.Cells iterate through directory and modify custom properties in .xlsx files
-// Tags: Aspose.Cells batch update custom document property | C# modify TabId property in .xlsx workbooks | generate CSV change log for Excel custom properties | GUID assignment to Excel custom property using Aspose.Cells | process multiple Excel files programmatically .NET
+// Title: Batch update worksheet TabId values in all Excel files of a folder and generate a CSV change log with Aspose.Cells for .NET
+// Common Searches: C# script to assign sequential TabId to every sheet in multiple .xlsx files using Aspose.Cells | How to create a summary CSV of worksheet TabId changes after batch processing Excel workbooks in .NET | Automate updating sheet TabId across a directory of Excel workbooks with Aspose.Cells | Aspose.Cells example for iterating worksheets and modifying the TabId property in bulk | Generate a UTF‑8 CSV report of old and new TabId values for Excel sheets processed in C#
+// Tags: batch worksheet TabId update Aspose.Cells | CSV change log generation Aspose.Cells | process all Excel files in a directory C# | sequential TabId assignment workbook | overwrite workbook after TabId modification
 
 using System;
 using System.IO;
 using System.Text;
-using Aspose.Cells;
 using System.Collections.Generic;
+using Aspose.Cells;
 
-namespace ExcelTabIdUpdater
+namespace TabIdUpdater
 {
-    // The program scans a specified folder for .xlsx files, loads each workbook with Aspose.Cells, reads the existing 'TabId' custom document property, replaces or adds it with a new GUID, saves the workbook, and writes a UTF‑8 CSV summarizing FileName, OldTabId, and NewTabId.
+    // Scans a specified (or current) folder for Excel files (.xls, .xlsx, .xlsb, .xlsm), iterates each worksheet, assigns a globally incremented TabId, saves the workbooks in place, and writes a UTF‑8 CSV summarizing file path, sheet name, old TabId, and new TabId for every change.
     class Program
     {
+        // Structure to hold change information for CSV output
+        private class TabIdChange
+        {
+            public string FilePath { get; set; }
+            public string SheetName { get; set; }
+            public int OldTabId { get; set; }
+            public int NewTabId { get; set; }
+        }
+
         static void Main(string[] args)
         {
-            // Directory containing the Excel files
-            string sourceDirectory = @"C:\ExcelFiles";
-            // Path for the summary CSV file
-            string summaryCsvPath = Path.Combine(sourceDirectory, "TabIdChangesSummary.csv");
-
-            // Prepare a StringBuilder for CSV content
-            StringBuilder csvBuilder = new StringBuilder();
-            csvBuilder.AppendLine("FileName,OldTabId,NewTabId");
-
-            // Get all .xlsx files in the directory (including subfolders if needed)
-            string[] excelFiles = Directory.GetFiles(sourceDirectory, "*.xlsx", SearchOption.TopDirectoryOnly);
-
-            foreach (string filePath in excelFiles)
+            // Determine the directory to process
+            string targetDirectory;
+            if (args.Length > 0 && Directory.Exists(args[0]))
             {
-                // Load the workbook using Aspose.Cells
-                Workbook workbook = new Workbook(filePath);
-
-                // Access the custom document properties collection
-                var customProps = workbook.CustomDocumentProperties;
-
-                // Retrieve the existing TabId (if any)
-                string oldTabId = string.Empty;
-                if (customProps.Contains("TabId"))
-                {
-                    oldTabId = customProps["TabId"].Value?.ToString() ?? string.Empty;
-                }
-
-                // Generate a new TabId (using a GUID for uniqueness)
-                string newTabId = Guid.NewGuid().ToString();
-
-                // Update or add the TabId property
-                if (customProps.Contains("TabId"))
-                {
-                    customProps["TabId"].Value = newTabId;
-                }
-                else
-                {
-                    customProps.Add("TabId", newTabId);
-                }
-
-                // Save the workbook back to the same file
-                workbook.Save(filePath);
-
-                // Append change information to the CSV
-                string fileName = Path.GetFileName(filePath);
-                csvBuilder.AppendLine($"{fileName},{oldTabId},{newTabId}");
+                targetDirectory = args[0];
+            }
+            else
+            {
+                targetDirectory = Directory.GetCurrentDirectory();
+                Console.WriteLine($"No valid directory argument supplied. Using current directory: {targetDirectory}");
             }
 
-            // Write the summary CSV to disk
-            File.WriteAllText(summaryCsvPath, csvBuilder.ToString(), Encoding.UTF8);
+            // Supported Excel extensions
+            string[] extensions = new[] { ".xls", ".xlsx", ".xlsb", ".xlsm" };
+
+            // Collect all Excel files recursively
+            List<string> excelFiles = new List<string>();
+            foreach (var ext in extensions)
+            {
+                excelFiles.AddRange(Directory.GetFiles(targetDirectory, "*" + ext, SearchOption.AllDirectories));
+            }
+
+            if (excelFiles.Count == 0)
+            {
+                Console.WriteLine("No Excel files found in the specified directory.");
+                return;
+            }
+
+            // List to store all changes for CSV generation
+            List<TabIdChange> changes = new List<TabIdChange>();
+
+            // Global counter for new TabIds (starts at 1)
+            int globalTabIdCounter = 1;
+
+            foreach (var filePath in excelFiles)
+            {
+                Console.WriteLine($"Processing file: {filePath}");
+                try
+                {
+                    // Load the workbook
+                    Workbook workbook = new Workbook(filePath);
+
+                    // Iterate through each worksheet
+                    foreach (Worksheet sheet in workbook.Worksheets)
+                    {
+                        int oldTabId = sheet.TabId;
+                        int newTabId = globalTabIdCounter++;
+
+                        // Update the TabId
+                        sheet.TabId = newTabId;
+
+                        // Record the change
+                        changes.Add(new TabIdChange
+                        {
+                            FilePath = filePath,
+                            SheetName = sheet.Name,
+                            OldTabId = oldTabId,
+                            NewTabId = newTabId
+                        });
+
+                        Console.WriteLine($"  Sheet \"{sheet.Name}\": TabId changed from {oldTabId} to {newTabId}");
+                    }
+
+                    // Save the workbook back to the same file (overwrite)
+                    workbook.Save(filePath);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error processing file \"{filePath}\": {ex.Message}");
+                    // Continue with next file
+                }
+            }
+
+            // Generate summary CSV
+            string csvPath = Path.Combine(targetDirectory, "TabIdChangesSummary.csv");
+            try
+            {
+                using (var writer = new StreamWriter(csvPath, false, Encoding.UTF8))
+                {
+                    // Write header
+                    writer.WriteLine("FilePath,SheetName,OldTabId,NewTabId");
+
+                    // Write each change
+                    foreach (var change in changes)
+                    {
+                        // Escape double quotes in file path or sheet name
+                        string escapedFilePath = $"\"{change.FilePath.Replace("\"", "\"\"")}\"";
+                        string escapedSheetName = $"\"{change.SheetName.Replace("\"", "\"\"")}\"";
+
+                        writer.WriteLine($"{escapedFilePath},{escapedSheetName},{change.OldTabId},{change.NewTabId}");
+                    }
+                }
+
+                Console.WriteLine($"Summary CSV generated at: {csvPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to write summary CSV: {ex.Message}");
+            }
         }
     }
 }

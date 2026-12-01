@@ -1,35 +1,34 @@
-// Title: How to read a cell's calculated value after using Workbook.CalculateFormula with Aspose.Cells in C#
-// Common Searches: Aspose.Cells C# get value of a formula cell after workbook.CalculateFormula | read calculated result from B1 after setting formula =A1+A2 using Aspose.Cells | C# example for retrieving Excel formula output with Aspose.Cells API | how to access cell.Value after recalculating formulas in Aspose.Cells workbook | Aspose.Cells calculate all formulas then read result programmatically C#
-// Tags: Aspose.Cells calculate formula C# | retrieve cell value after Workbook.CalculateFormula | read formula result from worksheet Aspose.Cells | C# Excel formula evaluation example | Workbook.CalculateFormula usage Aspose.Cells
+// Title: Read a calculated cell value after evaluating formulas with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# get value of cell after workbook.CalculateFormula | How to retrieve evaluated result of an Excel formula using Aspose.Cells .NET | Read formula output from a specific cell after calculation in Aspose.Cells | C# Aspose.Cells example to display calculated cell value | Access cell.Value after calling CalculateFormula in Aspose.Cells
+// Tags: calculate formulas then read cell value Aspose.Cells | retrieve evaluated cell result .NET | Aspose.Cells workbook.CalculateFormula example | read cell.Value after formula evaluation C# | access evaluated Excel cell using Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The sample creates a Workbook, writes numbers to A1 and A2, assigns the formula "=A1+A2" to B1, calls Workbook.CalculateFormula to evaluate all formulas, then reads the computed result via B1.Value and prints it.
-class FormulaEvaluation
+// The example loads an Excel workbook, forces all formulas to be calculated with workbook.CalculateFormula(), accesses a target cell (e.g., A1), reads its evaluated Value property, and writes the result to the console.
+class Program
 {
     static void Main()
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        // Load an existing workbook (replace with your actual file path)
+        Workbook workbook = new Workbook("input.xlsx");
+
+        // Ensure all formulas in the workbook are calculated
+        workbook.CalculateFormula();
 
         // Access the first worksheet
         Worksheet sheet = workbook.Worksheets[0];
 
-        // Populate cells with sample data
-        sheet.Cells["A1"].PutValue(10);
-        sheet.Cells["A2"].PutValue(20);
+        // Specify the cell you want to check (e.g., A1)
+        Cell targetCell = sheet.Cells["A1"];
 
-        // Set a formula in B1 that adds A1 and A2
-        sheet.Cells["B1"].Formula = "=A1+A2";
+        // Read the evaluated value after calculation
+        object evaluatedValue = targetCell.Value;
 
-        // Recalculate all formulas in the workbook
-        workbook.CalculateFormula();
+        // Output the result to the console
+        Console.WriteLine($"Value of {targetCell.Name} after calculation: {evaluatedValue}");
 
-        // Retrieve the calculated value from B1
-        object result = sheet.Cells["B1"].Value;
-
-        // Display the result
-        Console.WriteLine($"Calculated value in B1: {result}");
+        // (Optional) Save the workbook if you made any changes
+        // workbook.Save("output.xlsx");
     }
 }

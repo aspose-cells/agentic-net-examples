@@ -1,67 +1,67 @@
-// Title: C# program that monitors a directory, encrypts incoming .xlsx workbooks with Aspose.Cells password protection, and records each action to a log file
-// Common Searches: how to automatically encrypt newly created .xlsx files using Aspose.Cells in C# | C# FileSystemWatcher example for applying password protection to Excel workbooks | log each Excel encryption event to a text file in a C# application | watch folder for Excel files and save them with password using Aspose.Cells | encrypt Excel workbook on creation and append operation details to a log
-// Tags: folder monitoring encrypt xlsx Aspose.Cells | password protect Excel workbook C# | file system watcher encrypt excel files | operation logging for encrypted workbooks | Aspose.Cells saveformat xlsx with password
+// Title: C# FileSystemWatcher that encrypts incoming .xlsx files with Aspose.Cells and logs each operation
+// Common Searches: C# FileSystemWatcher encrypt new Excel files using Aspose.Cells password protection | How to automatically apply a password to .xlsx files when they are added to a folder in C# | Log encryption actions for Excel files processed by Aspose.Cells in a .NET application | Retry opening newly created Excel file until it is ready before applying Aspose.Cells encryption | Save encrypted workbook back to original path with Aspose.Cells in C#
+// Tags: folder monitoring for new .xlsx files | Aspose.Cells password protection for workbooks | automated Excel encryption in .NET | operation logging to a text file | file readiness retry loop in C#
 
 using System;
 using System.IO;
 using System.Threading;
 using Aspose.Cells;
-using Aspose.Cells.Saving;
 
-// The C# application watches a specified folder for new .xlsx files, loads each workbook with Aspose.Cells, applies password protection via workbook settings, overwrites the original file with the encrypted version, and appends a timestamped entry to a log file for every successful or failed encryption.
-class ExcelEncryptor
+// The example creates a FileSystemWatcher that watches a specified directory for newly created .xlsx files, waits until each file is fully written, loads it with Aspose.Cells, applies password protection via Workbook.Settings, saves the encrypted file back to its original location, and appends a timestamped entry to an operations.log file indicating success or any errors.
+class Program
 {
-    // Folder to monitor for new Excel files
-    static readonly string folderToWatch = @"C:\WatchFolder";
-
-    // Log file path
-    static readonly string logFile = Path.Combine(folderToWatch, "encrypt_log.txt");
-
-    // Password used for encryption
-    static readonly string password = "Secret123";
-
     static void Main()
     {
-        try
+        // Folder to monitor
+        string watchPath = @"C:\WatchFolder";
+
+        // Log file path
+        string logPath = Path.Combine(watchPath, "operations.log");
+
+        // Ensure the folder exists
+        Directory.CreateDirectory(watchPath);
+
+        // Set up a FileSystemWatcher to detect new .xlsx files
+        using (FileSystemWatcher watcher = new FileSystemWatcher())
         {
-            // Ensure the watch folder exists
-            if (!Directory.Exists(folderToWatch))
-            {
-                Log($"{DateTime.Now}: Watch folder does not exist: {folderToWatch}");
-                return;
-            }
+            watcher.Path = watchPath;
+            watcher.Filter = "*.xlsx";
+            watcher.Created += (sender, e) => OnCreated(e, logPath);
+            watcher.EnableRaisingEvents = true;
 
-            // Set up a FileSystemWatcher to monitor the folder
-            using (FileSystemWatcher watcher = new FileSystemWatcher())
-            {
-                watcher.Path = folderToWatch;
-                watcher.Filter = "*.xlsx";               // Watch only .xlsx files
-                watcher.Created += OnCreated;            // Event when a new file appears
-                watcher.EnableRaisingEvents = true;      // Start watching
-
-                Console.WriteLine($"Monitoring folder: {folderToWatch}");
-                Console.WriteLine("Press 'q' then Enter to quit.");
-
-                // Keep the application running until user quits
-                while (Console.ReadLine() != "q") { }
-            }
-        }
-        catch (Exception ex)
-        {
-            Log($"{DateTime.Now}: Fatal error in Main. {ex.Message}");
+            Console.WriteLine($"Monitoring folder: {watchPath}");
+            Console.WriteLine("Press ENTER to exit.");
+            Console.ReadLine(); // Keep the application running
         }
     }
 
-    // Event handler triggered when a new Excel file is created
-    private static void OnCreated(object source, FileSystemEventArgs e)
+    // Event handler for newly created files
+    private static void OnCreated(FileSystemEventArgs e, string logPath)
     {
-        // Small delay to ensure the file is completely written
-        Thread.Sleep(500);
+        // Wait until the file is fully written and can be accessed exclusively
+        const int maxAttempts = 10;
+        const int delayMs = 500;
+        bool fileReady = false;
 
-        // Verify that the file actually exists before processing
-        if (!File.Exists(e.FullPath))
+        for (int i = 0; i < maxAttempts; i++)
         {
-            Log($"{DateTime.Now}: File not found '{e.Name}'. Skipping.");
+            try
+            {
+                using (FileStream stream = File.Open(e.FullPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                {
+                    fileReady = true;
+                    break;
+                }
+            }
+            catch (IOException)
+            {
+                Thread.Sleep(delayMs);
+            }
+        }
+
+        if (!fileReady)
+        {
+            LogOperation(logPath, $"[ERROR] File not ready for processing: {e.Name} at {DateTime.Now}");
             return;
         }
 
@@ -70,30 +70,32 @@ class ExcelEncryptor
             // Load the workbook using Aspose.Cells
             Workbook workbook = new Workbook(e.FullPath);
 
-            // Apply password protection (encryption) via workbook settings
-            workbook.Settings.Password = password;
+            // Apply password protection (encryption)
+            workbook.Settings.Password = "StrongPassword!123";
 
-            // Overwrite the original file with the encrypted version
+            // Save the workbook, overwriting the original file
             workbook.Save(e.FullPath, SaveFormat.Xlsx);
 
-            Log($"{DateTime.Now}: Encrypted file '{e.Name}' successfully.");
+            // Log successful encryption
+            LogOperation(logPath, $"[INFO] Encrypted file: {e.Name} at {DateTime.Now}");
         }
         catch (Exception ex)
         {
-            Log($"{DateTime.Now}: Failed to encrypt file '{e.Name}'. Error: {ex.Message}");
+            // Log any errors that occur during encryption
+            LogOperation(logPath, $"[ERROR] Failed to encrypt {e.Name}: {ex.Message} at {DateTime.Now}");
         }
     }
 
-    // Simple logging method that appends messages to the log file
-    private static void Log(string message)
+    // Simple logging helper
+    private static void LogOperation(string logFilePath, string message)
     {
         try
         {
-            File.AppendAllText(logFile, message + Environment.NewLine);
+            File.AppendAllText(logFilePath, message + Environment.NewLine);
         }
         catch
         {
-            // Suppress any logging errors to avoid crashing the watcher
+            // If logging fails, swallow the exception to avoid crashing the watcher
         }
     }
 }

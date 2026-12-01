@@ -1,74 +1,73 @@
-// Title: Add a rectangle shape linked to a cell with the TEXT function using scientific notation in Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# link shape text to a cell using the TEXT function with scientific notation | Create a rectangle shape that displays a cell value in scientific format with Aspose.Cells | Calculate shape formulas after adding a shape in Aspose.Cells .NET | Set shape text to =TEXT(A1,"0.00E+00") using Aspose.Cells API | Save a workbook containing a shape linked to a cell in C# Aspose.Cells
-// Tags: add rectangle shape Aspose.Cells C# | link shape text to cell using TEXT function | apply scientific notation to shape text Aspose.Cells | calculate formulas for shapes Aspose.Cells | save workbook with linked shape .xlsx
+// Title: Create a rectangle shape linked to a cell and display its value in scientific notation using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set shape text to cell value with scientific notation | how to add a rectangle shape linked to a worksheet cell using Aspose.Cells | verify shape text after saving and reloading an Excel file with Aspose.Cells | format cell value as scientific notation and assign to shape in .NET | link Excel shape to cell value programmatically with Aspose.Cells
+// Tags: rectangle shape linked to worksheet cell Aspose.Cells | shape text formatted as scientific notation C# | load workbook to validate shape content Aspose.Cells | assign cell value to shape text Aspose.Cells .NET | custom number format for shape text Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+// The example creates a workbook, writes a numeric value to cell A1, adds a rectangle shape, sets the shape's text to the cell value formatted in scientific notation, saves the file, reloads it, and prints the shape's text to confirm the formatting.
+class Program
 {
-    // The example creates a new workbook, writes a numeric value to cell A1, adds a rectangle shape positioned at row 1 column 0, assigns the shape's text to the formula =TEXT(A1,"0.00E+00") to display the value in scientific notation, forces formula calculation, outputs the stored formula, and saves the workbook as output.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main()
+        try
         {
-            try
+            // ---------- Create a new workbook ----------
+            Workbook workbook = new Workbook();
+
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Put a numeric value in cell A1
+            Cell cell = sheet.Cells["A1"];
+            cell.PutValue(1234567.89);
+
+            // Add a rectangle shape to the worksheet
+            // Parameters: type, upper left row, upper left column, top offset, left offset, height, width
+            Shape shape = sheet.Shapes.AddShape(
+                MsoDrawingType.Rectangle, // shape type
+                2,    // upper left row (zero‑based)
+                1,    // upper left column (zero‑based)
+                0,    // top offset in pixels
+                0,    // left offset in pixels
+                100,  // height in pixels
+                200   // width in pixels
+            );
+
+            // Format the cell value in scientific notation and assign to the shape's text
+            string formatted = string.Format("{0:0.00E+00}", cell.Value);
+            shape.Text = formatted;
+
+            // ---------- Save the workbook ----------
+            string filePath = "ShapeLinkedToCell.xlsx";
+            workbook.Save(filePath);
+
+            // ---------- Load the workbook to verify ----------
+            if (File.Exists(filePath))
             {
-                // Create a new workbook and get the first worksheet
-                Workbook workbook = new Workbook();
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Put a numeric value in cell A1
-                worksheet.Cells["A1"].PutValue(1234567.89);
-
-                // Add a rectangle shape to the worksheet
-                // Parameters: shape type, upper left row, upper left column, top offset, left offset, height, width
-                Shape shape = worksheet.Shapes.AddShape(
-                    MsoDrawingType.Rectangle, // shape type
-                    1,    // upper left row
-                    0,    // upper left column
-                    0,    // top offset (pixels)
-                    100,  // left offset (pixels)
-                    30,   // height (pixels)
-                    100   // width (pixels)
-                );
-
-                // Link the shape's text to cell A1 using the TEXT function with scientific notation
-                shape.Text = "=TEXT(A1,\"0.00E+00\")";
-
-                // Calculate all formulas so the shape displays the evaluated result
-                workbook.CalculateFormula();
-
-                // Output the formula stored in the shape (the displayed value is calculated by Excel)
-                Console.WriteLine("Shape text (formula): " + shape.Text);
-
-                // Save the workbook (optional verification file)
-                string outputPath = "output.xlsx";
-
-                // Ensure the directory exists before saving (handle cases where outputPath has no directory)
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                Workbook loadedWorkbook = new Workbook(filePath);
+                Worksheet loadedSheet = loadedWorkbook.Worksheets[0];
+                if (loadedSheet.Shapes.Count > 0)
                 {
-                    Directory.CreateDirectory(outputDir);
+                    Shape loadedShape = loadedSheet.Shapes[0];
+                    string displayedText = loadedShape.Text;
+                    Console.WriteLine("Shape text (should be in scientific notation): " + displayedText);
                 }
-
-                // Save the workbook safely
-                try
+                else
                 {
-                    workbook.Save(outputPath);
-                    Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
-                }
-                catch (Exception saveEx)
-                {
-                    Console.WriteLine("Error saving workbook: " + saveEx.Message);
+                    Console.WriteLine("No shapes found in the loaded workbook.");
                 }
             }
-            catch (Exception ex)
+            else
             {
-                Console.WriteLine("Error: " + ex.Message);
+                Console.WriteLine("Error: The file was not saved correctly.");
             }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

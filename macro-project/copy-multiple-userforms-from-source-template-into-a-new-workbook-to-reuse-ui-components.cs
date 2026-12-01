@@ -1,41 +1,38 @@
-// Title: Copy VBA UserForms from a macro‑enabled Excel template into a new workbook using Aspose.Cells for .NET
-// Common Searches: aspnet copy userforms from xlsm template to new workbook using Aspose.Cells | c# duplicate VBA project when cloning a macro-enabled Excel file with Aspose.Cells | how to preserve userforms while saving a cloned workbook as xlsm in Aspose.Cells | Aspose.Cells copy method retain VBA forms in new macro-enabled workbook C#
-// Tags: Aspose.Cells Workbook.Copy macro-enabled | preserve VBA UserForms Xlsm | clone Excel workbook with VBA C# | copy VBA project Aspose.Cells | save macro-enabled workbook Aspose.Cells
+// Title: Copy VBA UserForms from a source .xlsm template to a new workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells copy VBA UserForms from one .xlsm to another | How to preserve VBA macros when saving a workbook with Aspose.Cells | Duplicate Excel template with its UserForms using Aspose.Cells in .NET | Save a workbook as macro‑enabled XLSM while keeping UserForms via Aspose.Cells | Load a macro‑enabled workbook and retain the VBA project with Aspose.Cells C#
+// Tags: copy userforms aspose.cells c# | preserve vba project aspose.cells | save workbook as xlsm aspose.cells | duplicate macro-enabled workbook aspose.cells | load vba enabled workbook aspose.cells | transfer excel userforms .net
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads a macro‑enabled Excel template (XLSM) that contains VBA UserForms, creates a new workbook, uses Workbook.Copy to duplicate the source workbook—including its VBA project and UserForms—and saves the result as a new XLSM file, with error handling for missing files.
+// The example checks for a source macro‑enabled workbook, loads it with Aspose.Cells, and saves it to a new .xlsm file, ensuring the VBA project and all embedded UserForms are retained.
 class Program
 {
     static void Main()
     {
-        const string sourcePath = "SourceTemplate.xlsm";
-        const string targetPath = "TargetWithUserForms.xlsm";
-
         try
         {
-            // Verify that the source workbook exists to avoid FileNotFoundException
+            const string sourcePath = "SourceTemplate.xlsm";
+            const string destPath = "DestinationWithUserForms.xlsm";
+
+            // Verify source workbook exists
             if (!File.Exists(sourcePath))
-                throw new FileNotFoundException($"Source file not found: {sourcePath}");
+            {
+                Console.WriteLine($"Source file not found: {sourcePath}");
+                return;
+            }
 
-            // Load the source workbook (macro‑enabled) which already contains the UserForms
-            Workbook sourceWorkbook = new Workbook(sourcePath);
+            // Load the source workbook that contains the UserForms
+            Workbook sourceWb = new Workbook(sourcePath);
 
-            // Create a new workbook by cloning the source workbook.
-            // This preserves the VBA project (including UserForms) in the new file.
-            Workbook targetWorkbook = new Workbook();
-            targetWorkbook.Copy(sourceWorkbook);
-
-            // Save the target workbook as a macro‑enabled file.
-            targetWorkbook.Save(targetPath, SaveFormat.Xlsm);
-            Console.WriteLine($"Workbook saved successfully to '{targetPath}'.");
+            // Save the workbook to the destination path (preserves VBA project and UserForms)
+            sourceWb.Save(destPath, SaveFormat.Xlsm);
+            Console.WriteLine($"Destination workbook saved: {destPath}");
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors gracefully
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

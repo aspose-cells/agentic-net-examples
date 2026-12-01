@@ -1,75 +1,76 @@
-// Title: Add a calculated total row to the bottom of an Excel ListObject using ListObject.PutCellValue in Aspose.Cells for .NET (C#)
-// Common Searches: how to insert a sum row at the end of a ListObject table with Aspose.Cells C# | using ListObject.PutCellValue to write a total value in an Excel table via Aspose.Cells | calculate column total and add a footer row in a .NET Excel workbook with Aspose.Cells | C# code to add a summary row to an Excel table created by Aspose.Cells | Aspose.Cells ListObject add total row programmatically in C#
-// Tags: listobject putcellvalue add total row | aspose.cells calculate column sum c# | excel table footer insertion aspnet | c# insert summary row into listobject | aspose.cells datarange total calculation
+// Title: Add a sum row below an Excel ListObject table using Aspose.Cells C# PutValue with row offset
+// Common Searches: how to calculate and write a column total at the end of an Aspose.Cells ListObject in C# | Aspose.Cells C# insert sum row after table using worksheet.Cells.PutValue | C# sum values of a specific column in an Excel table and place total below the table with Aspose.Cells | using Aspose.Cells ListObject to get data range and add an aggregate row in C# | write aggregate value to a cell with offset from a ListObject data range Aspose.Cells
+// Tags: Aspose.Cells PutValue with offset | C# add aggregate row to Excel table | ListObject data range sum in C# | Insert total cell below table Aspose | Worksheet cell write numeric total
 
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 using System;
+using System.IO;
 
-// The example creates a workbook, defines a ListObject covering A1:B5, computes the sum of the 'Amount' column, and uses ListObject.PutCellValue with row and column offsets to place the total value and a "Total" label directly below the data rows before saving the file.
+// The example loads an Excel workbook, accesses the first ListObject, computes the sum of numeric values in a chosen column, and writes the total one row below the table using the worksheet's Cells.PutValue method, then saves the updated file.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Data";
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Populate sample data (header + 4 rows)
-            sheet.Cells["A1"].PutValue("Item");
-            sheet.Cells["B1"].PutValue("Amount");
-            sheet.Cells["A2"].PutValue("A");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["A3"].PutValue("B");
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["A4"].PutValue("C");
-            sheet.Cells["B4"].PutValue(30);
-            sheet.Cells["A5"].PutValue("D");
-            sheet.Cells["B5"].PutValue(40);
-
-            // Define the range for the table (A1:B5)
-            int firstRow = 0;          // zero‑based index for row 1
-            int firstColumn = 0;       // zero‑based index for column A
-            int totalRows = 5;         // header + 4 data rows
-            int totalColumns = 2;      // two columns (Item, Amount)
-
-            // Add the ListObject (table) and obtain a reference
-            int listObjectIndex = sheet.ListObjects.Add(
-                firstRow,
-                firstColumn,
-                firstRow + totalRows - 1,
-                firstColumn + totalColumns - 1,
-                true);
-            ListObject table = sheet.ListObjects[listObjectIndex];
-            table.DisplayName = "SalesTable";
-
-            // Calculate the sum of the Amount column (second column in the table)
-            double total = 0;
-            for (int r = 0; r < table.DataRange.RowCount; r++)
+            // Verify input file exists
+            if (!File.Exists(inputPath))
             {
-                // Column offset 1 corresponds to the "Amount" column
-                total += sheet.Cells[
-                    table.DataRange.FirstRow + r,
-                    table.DataRange.FirstColumn + 1].DoubleValue;
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
             }
 
-            // Insert the total value at the bottom of the table
-            int offsetRow = table.DataRange.RowCount; // after last data row
-            int amountColumnOffset = 1;               // same column as Amount
-            table.PutCellValue(offsetRow, amountColumnOffset, total);
-            table.PutCellValue(offsetRow, 0, "Total"); // label in first column
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Ensure the worksheet contains at least one table
+            if (worksheet.ListObjects.Count == 0)
+            {
+                Console.WriteLine("No tables found in the worksheet.");
+                return;
+            }
+
+            // Get the first table (ListObject)
+            ListObject table = worksheet.ListObjects[0];
+
+            // Zero‑based index of the column to sum within the table (e.g., third column)
+            int sumColumnIndex = 2;
+
+            // Determine data range (excluding header)
+            int firstDataRow = table.DataRange.FirstRow;
+            int lastDataRow = table.DataRange.FirstRow + table.DataRange.RowCount - 1;
+            int firstDataColumn = table.DataRange.FirstColumn;
+
+            // Calculate sum of the selected column
+            double total = 0;
+            for (int r = firstDataRow; r <= lastDataRow; r++)
+            {
+                object cellValue = worksheet.Cells[r, firstDataColumn + sumColumnIndex].Value;
+                if (cellValue != null && double.TryParse(cellValue.ToString(), out double d))
+                {
+                    total += d;
+                }
+            }
+
+            // Row and column where the total will be placed (one row below data)
+            int totalRow = lastDataRow + 1;
+            int totalColumn = firstDataColumn + sumColumnIndex;
+
+            // Insert the total directly into the worksheet cell
+            worksheet.Cells[totalRow, totalColumn].PutValue(total);
 
             // Save the workbook
-            string outputPath = "Output.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

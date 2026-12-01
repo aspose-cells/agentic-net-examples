@@ -1,40 +1,79 @@
-// Title: Generate HTML from an Aspose.Cells workbook with embedded Base64 images in C#
-// AI Prompts: Create an HTML file from a Workbook and embed all worksheet pictures as Base64 strings using Aspose.Cells HtmlSaveOptions in C#. | Set HtmlSaveOptions.ExportImagesAsBase64 to true and save the workbook as HTML with inline image data URIs. | Add a picture to a worksheet, then export the workbook to HTML ensuring the image appears as a Base64‑encoded data URI.
-// Common Searches: asp.net c# export excel to html with inline base64 images using aspose.cells | how to embed worksheet pictures as data URIs when saving as html with aspose cells | htmlsaveoptions exportimagesasbase64 example c# | save workbook as html with embedded images asp.net core aspose cells
-// Tags: Aspose.Cells HtmlSaveOptions ExportImagesAsBase64 property | C# generate HTML with inline image data URIs from Excel | Excel to HTML conversion with embedded images using Aspose | Base64 image embedding in Aspose.Cells HTML export | Save workbook as HTML with embedded pictures in .NET
+// Title: Save an Excel worksheet as HTML5 with images embedded as Base64 strings using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export worksheet to HTML5 with embedded Base64 images | how to embed picture in HTML output using Aspose.Cells HtmlSaveOptions | C# generate HTML from Excel and include images as Base64 data URIs | set ExportImagesAsBase64 true in Aspose.Cells example code | save Excel sheet as HTML with gridlines and Base64 images in .NET
+// Tags: Aspose.Cells HtmlSaveOptions ExportImagesAsBase64 | C# export Excel to HTML5 with Base64 images | embed picture as Base64 data URI Aspose.Cells | free-floating picture placement Aspose.Cells | ExportActiveWorksheetOnly option
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;   // Required for PlacementType enum
 
-// The example creates a workbook, optionally adds a picture, configures HtmlSaveOptions to export images as Base64 strings, and saves the result as an HTML file where all worksheet images are embedded directly as data URIs.
+// Creates a workbook with sample data and a PNG picture, then saves the active worksheet to an HTML5 file where all images are embedded directly as Base64 strings by enabling ExportImagesAsBase64 in HtmlSaveOptions.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
-
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
-
-        // Put some sample data
-        sheet.Cells["A1"].PutValue("Hello Aspose.Cells!");
-
-        // OPTIONAL: Insert an image to demonstrate base64 embedding
-        // Ensure the image file exists at the specified path
-        string imagePath = "sample.png";
-        if (File.Exists(imagePath))
+        try
         {
-            // Add the picture to the worksheet (row 2, column 0)
-            sheet.Pictures.Add(2, 0, imagePath);
+            // -----------------------------------------------------------------
+            // 1. Create a new workbook and add some sample data.
+            // -----------------------------------------------------------------
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "Demo";
+
+            sheet.Cells["A1"].PutValue("Product");
+            sheet.Cells["B1"].PutValue("Price");
+            sheet.Cells["A2"].PutValue("Widget");
+            sheet.Cells["B2"].PutValue(19.99);
+            sheet.Cells["A3"].PutValue("Gadget");
+            sheet.Cells["B3"].PutValue(29.99);
+
+            // -----------------------------------------------------------------
+            // 2. Insert a simple PNG image (embedded as a byte array) into the sheet.
+            // -----------------------------------------------------------------
+            // A tiny red dot PNG (1x1 pixel) encoded in Base64.
+            const string base64Png = "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAQAAAC1+jfqAAAAFklEQVR42mNk+M9Qz0AEYBxVSFIAABcAAf+V6nUAAAAASUVORK5CYII=";
+            byte[] pngBytes = Convert.FromBase64String(base64Png);
+
+            // Write the image to a temporary file (required by the Add method that uses a file path).
+            string tempImagePath = Path.Combine(Path.GetTempPath(), "sample_image.png");
+            File.WriteAllBytes(tempImagePath, pngBytes);
+
+            // Insert the image at row 5, column 0 (cell A6) as a free‑floating picture.
+            int pictureIndex = sheet.Pictures.Add(5, 0, tempImagePath);
+            sheet.Pictures[pictureIndex].Placement = PlacementType.FreeFloating;
+
+            // Optionally delete the temporary file after insertion.
+            if (File.Exists(tempImagePath))
+            {
+                try { File.Delete(tempImagePath); } catch { /* ignore cleanup errors */ }
+            }
+
+            // -----------------------------------------------------------------
+            // 3. Configure HTML save options to embed images as Base64 strings.
+            // -----------------------------------------------------------------
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+            {
+                ExportImagesAsBase64 = true,          // Embed images directly as Base64.
+                ExportActiveWorksheetOnly = true,     // Export only the prepared sheet.
+                ExportGridLines = true,               // Keep grid lines visible (optional).
+                HtmlVersion = HtmlVersion.Html5       // Generate HTML5 output (optional).
+            };
+
+            string outputHtmlFile = "WorkbookWithEmbeddedImages.html";
+
+            // -----------------------------------------------------------------
+            // 4. Save the workbook as HTML using the configured options.
+            // -----------------------------------------------------------------
+            workbook.Save(outputHtmlFile, htmlOptions);
+
+            Console.WriteLine($"HTML file '{outputHtmlFile}' has been created.");
+            Console.WriteLine("All images are embedded directly as Base64 strings.");
         }
-
-        // Configure HTML save options to embed images as Base64 strings
-        HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-        htmlOptions.ExportImagesAsBase64 = true; // Embed images directly in HTML
-
-        // Save the workbook as an HTML file with embedded images
-        workbook.Save("output.html", htmlOptions);
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
+        }
     }
 }

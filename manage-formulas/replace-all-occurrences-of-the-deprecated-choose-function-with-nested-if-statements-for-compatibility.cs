@@ -1,112 +1,107 @@
-// Title: Replace deprecated CHOOSE function with nested IF formulas in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: how to replace CHOOSE with IF statements in Aspose.Cells C# | convert Excel CHOOSE formulas to nested IF using Aspose.Cells .NET | regex replace CHOOSE function in workbook cells with Aspose.Cells C# | migrate old CHOOSE formulas to IF logic in Excel using Aspose.Cells | split CHOOSE arguments and generate nested IF in C# with Aspose.Cells
-// Tags: replace CHOOSE with nested IF Aspose.Cells | convert Excel CHOOSE formula .NET | regex based formula transformation Aspose.Cells | handle deprecated Excel functions C# | parse function arguments with nested parentheses C#
+// Title: Replace deprecated CHOOSE function with nested IF formulas in Excel files using Aspose.Cells for .NET
+// Common Searches: how to convert CHOOSE formulas to IF in Aspose.Cells C# | Aspose.Cells replace CHOOSE with nested IF in a workbook | C# program to update Excel formulas from CHOOSE to IF | migrate deprecated CHOOSE function to IF using Aspose.Cells API | batch convert CHOOSE formulas to IF statements in .xlsx with Aspose.Cells | automatically change Excel CHOOSE to IF in C# code
+// Tags: CHOOSE to IF formula conversion Aspose.Cells | nested IF generation for Excel formulas C# | deprecated Excel function update programmatically | cell formula transformation Aspose.Cells .NET | batch workbook formula processing C#
 
-using Aspose.Cells;
 using System;
-using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using System.Text.RegularExpressions;
+using Aspose.Cells;
 
-// The example loads an existing or new workbook, iterates through all cells, detects CHOOSE functions with a regular expression, converts each occurrence to an equivalent nested IF expression while correctly handling nested parentheses, updates the cell formulas, and saves the modified workbook.
-class Program
+// The example loads an Excel workbook with Aspose.Cells, iterates through all worksheets and cells, detects formulas that use the CHOOSE function, converts each occurrence to an equivalent nested IF expression using regular‑expression parsing, replaces the original formula, and saves the updated workbook to a new file.
+class ChooseToIfConverter
 {
-    static void Main()
+    // Convert a CHOOSE formula to an equivalent nested IF formula.
+    // Example: =CHOOSE(A1, "One", "Two", "Three")
+    // becomes: =IF(A1=1,"One",IF(A1=2,"Two","Three"))
+    static string ConvertChooseToIf(string formula)
     {
-        try
+        // Remove leading '=' if present
+        string expr = formula.StartsWith("=") ? formula.Substring(1) : formula;
+
+        // Find CHOOSE function and its arguments
+        var match = Regex.Match(expr, @"CHOOSE\s*\(([^)]*)\)", RegexOptions.IgnoreCase);
+        if (!match.Success)
+            return formula; // no CHOOSE found
+
+        // Split arguments by commas (simple split, assumes no commas inside quoted strings)
+        string[] args = match.Groups[1].Value.Split(',');
+
+        if (args.Length < 2)
+            return formula; // not enough arguments
+
+        string indexExpr = args[0].Trim(); // the index expression (e.g., A1 or 2)
+
+        // Build nested IF expression
+        StringBuilder ifBuilder = new StringBuilder();
+        for (int i = 1; i < args.Length; i++)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            string value = args[i].Trim();
 
-            Workbook workbook;
-
-            // Load existing workbook if it exists; otherwise create a new one
-            if (File.Exists(inputPath))
+            if (i == args.Length - 1)
             {
-                // LoadOptions can be used to specify a password if needed; here we assume none
-                var loadOptions = new LoadOptions();
-                workbook = new Workbook(inputPath, loadOptions);
+                // Last value: no further nesting
+                ifBuilder.Append($"IF({indexExpr}={i}, {value}, {value})");
             }
             else
             {
-                workbook = new Workbook(); // creates a default workbook with one sheet
+                ifBuilder.Append($"IF({indexExpr}={i}, {value}, ");
+            }
+        }
+
+        // Close opened parentheses
+        for (int i = 1; i < args.Length - 1; i++)
+        {
+            ifBuilder.Append(")");
+        }
+
+        // Replace original CHOOSE call with the new IF expression
+        string newExpr = Regex.Replace(expr, @"CHOOSE\s*\([^)]+\)", ifBuilder.ToString(), RegexOptions.IgnoreCase);
+        return "=" + newExpr;
+    }
+
+    static void Main()
+    {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
+        try
+        {
+            // Verify input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file '{inputPath}' not found.");
+                return;
             }
 
-            // Regex to locate CHOOSE functions: CHOOSE(index, value1, value2, ...)
-            Regex chooseRegex = new Regex(@"CHOOSE\s*\(\s*([^,]+)\s*,\s*(.+?)\)", RegexOptions.IgnoreCase);
+            // Load workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Iterate through all worksheets
+            // Iterate through worksheets and cells
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Iterate through all cells that contain formulas
                 foreach (Cell cell in sheet.Cells)
                 {
-                    if (!string.IsNullOrEmpty(cell.Formula))
+                    // Check if cell contains a formula with CHOOSE
+                    if (cell.IsFormula && cell.Formula.IndexOf("CHOOSE", StringComparison.OrdinalIgnoreCase) >= 0)
                     {
-                        string formula = cell.Formula;
-
-                        // Replace each CHOOSE occurrence with nested IF statements
-                        while (chooseRegex.IsMatch(formula))
+                        string originalFormula = cell.Formula;
+                        string updatedFormula = ConvertChooseToIf(originalFormula);
+                        if (!originalFormula.Equals(updatedFormula, StringComparison.Ordinal))
                         {
-                            formula = chooseRegex.Replace(formula, m => ConvertChooseToIf(m.Groups[1].Value, m.Groups[2].Value));
+                            cell.Formula = updatedFormula; // assign new IF‑based formula
                         }
-
-                        // Assign the transformed formula back to the cell
-                        cell.Formula = formula;
                     }
                 }
             }
 
-            // Save the modified workbook
+            // Save modified workbook
             workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
             Console.WriteLine($"Error: {ex.Message}");
         }
-    }
-
-    // Converts CHOOSE(index, val1, val2, ...) into IF(index=1,val1,IF(index=2,val2,...))
-    static string ConvertChooseToIf(string indexPart, string valuesPart)
-    {
-        // Split the value arguments while respecting nested parentheses
-        string[] values = SplitArguments(valuesPart);
-
-        // Start with the last value as the default else part
-        string nestedIf = values[values.Length - 1];
-
-        // Build nested IFs from the end towards the beginning
-        for (int i = values.Length - 2; i >= 0; i--)
-        {
-            // i+1 corresponds to the CHOOSE position (1‑based)
-            nestedIf = $"IF({indexPart}={i + 1},{values[i]},{nestedIf})";
-        }
-
-        return nestedIf;
-    }
-
-    // Splits a comma‑separated argument list, handling nested parentheses
-    static string[] SplitArguments(string args)
-    {
-        var list = new List<string>();
-        int depth = 0;
-        int start = 0;
-
-        for (int i = 0; i < args.Length; i++)
-        {
-            char c = args[i];
-            if (c == '(') depth++;
-            else if (c == ')') depth--;
-            else if (c == ',' && depth == 0)
-            {
-                list.Add(args.Substring(start, i - start).Trim());
-                start = i + 1;
-            }
-        }
-
-        // Add the final argument
-        list.Add(args.Substring(start).Trim());
-
-        return list.ToArray();
     }
 }

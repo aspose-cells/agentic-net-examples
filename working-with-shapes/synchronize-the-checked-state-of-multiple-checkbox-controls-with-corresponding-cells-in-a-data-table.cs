@@ -1,84 +1,79 @@
-// Title: Sync the checked state of multiple CheckBox shapes with worksheet cells in an Excel file using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that iterates over rows 2‑10 in column C of an Excel workbook, adds a CheckBox shape for each row with Aspose.Cells, and links the CheckBox's LinkedCell property to the corresponding cell. | Update the program so that only CheckBox shapes linked to cells within C2:C10 are removed, then recreate them with new positions while preserving any checkboxes outside that range, using Aspose.Cells. | Create a reusable C# method that takes startRow, endRow, columnIndex, and optional size parameters, and batch‑creates CheckBox shapes linked to the specified cell range with Aspose.Cells.
-// Common Searches: aspnet cells c# add checkboxes linked to cells programmatically | how to delete and recreate checkboxes in a specific Excel range using Aspose.Cells | batch create linked checkbox shapes for rows in an Excel worksheet with Aspose.Cells .NET | synchronize checkbox visual state with boolean values in Excel using Aspose.Cells | remove existing checkboxes in column C and add new ones with Aspose.Cells C#
-// Tags: Aspose.Cells linked checkbox shape creation | Aspose.Cells remove checkboxes by linked cell range | Aspose.Cells sync checkbox visual state with cell value | Aspose.Cells C# batch checkbox generation | Aspose.Cells worksheet checkbox management
+// Title: Sync the checked state of multiple CheckBox shapes with their linked Excel cells using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set linked cell for each CheckBox shape in a worksheet | how to update Excel cell boolean value based on CheckBox shape state with Aspose.Cells | iterate over worksheet shapes and synchronize CheckBox state in Aspose.Cells .NET | initialize empty cells to false when linking CheckBox controls in Aspose.Cells | save workbook after linking CheckBox shapes to column A cells using Aspose.Cells
+// Tags: Aspose.Cells set CheckBox linked cell | Aspose.Cells synchronize CheckBox state with cell | Aspose.Cells iterate worksheet shapes C# | Aspose.Cells initialize boolean cell from CheckBox | Aspose.Cells save workbook after shape processing
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The program loads DataTable.xlsx, deletes any CheckBox shapes linked to cells C2:C10, adds new CheckBox shapes for each row in that range, links each shape to its corresponding cell via the LinkedCell property, and saves the result as DataTable_Synced.xlsx.
-class CheckBoxSync
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an Excel workbook with Aspose.Cells, loops through all shapes on the first worksheet, identifies CheckBox shapes, assigns each CheckBox's LinkedCell to the cell in column A of its upper‑left row, ensures the linked cell holds a boolean value (initializing it to false when empty), and saves the updated workbook.
+    class Program
     {
-        const string inputFile = "DataTable.xlsx";
-        const string outputFile = "DataTable_Synced.xlsx";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputFile))
+        static void Main()
         {
-            Console.WriteLine($"Input file \"{inputFile}\" not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputFile);
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Define the range that contains the boolean values to sync with checkboxes
-            int startRow = 1;   // zero‑based index (row 2 in Excel)
-            int endRow   = 9;   // row 10
-            int colIndex = 2;   // column C (zero‑based)
-
-            // Remove any existing checkboxes that are linked to cells within the target range
-            for (int i = sheet.CheckBoxes.Count - 1; i >= 0; i--)
+            try
             {
-                CheckBox cb = sheet.CheckBoxes[i];
-                if (string.IsNullOrEmpty(cb.LinkedCell))
-                    continue;
+                const string inputPath = "input.xlsx";
+                const string outputPath = "output.xlsx";
 
-                CellsHelper.CellNameToIndex(cb.LinkedCell, out int linkedRow, out int linkedCol);
-                if (linkedCol == colIndex && linkedRow >= startRow && linkedRow <= endRow)
+                // Verify that the input file exists
+                if (!File.Exists(inputPath))
                 {
-                    sheet.CheckBoxes.RemoveAt(i);
+                    Console.WriteLine($"Input file '{inputPath}' not found.");
+                    return;
                 }
-            }
 
-            // Create a checkbox for each row and link it to the corresponding cell
-            for (int row = startRow; row <= endRow; row++)
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Iterate through all shapes on the worksheet
+                foreach (Shape shape in sheet.Shapes)
+                {
+                    // Process only CheckBox shapes
+                    if (shape is CheckBox checkBox)
+                    {
+                        try
+                        {
+                            // Row index where the CheckBox is anchored (upper‑left corner)
+                            int rowIndex = shape.UpperLeftRow;
+
+                            // Address of the linked cell in column A (e.g., "A2")
+                            string linkedCellAddress = sheet.Cells[rowIndex, 0].Name;
+                            checkBox.LinkedCell = linkedCellAddress;
+
+                            // Synchronize the cell value with the CheckBox state
+                            Cell targetCell = sheet.Cells[rowIndex, 0];
+                            if (targetCell.Value == null)
+                            {
+                                // Initialize the cell with the CheckBox's default state (unchecked)
+                                targetCell.Value = false;
+                            }
+                            else
+                            {
+                                // Ensure the cell contains a boolean value
+                                bool cellValue = Convert.ToBoolean(targetCell.Value);
+                                // If needed, additional logic can be added here to reflect the cell value elsewhere
+                            }
+                        }
+                        catch (Exception exShape)
+                        {
+                            Console.WriteLine($"Error processing CheckBox at row {shape.UpperLeftRow}: {exShape.Message}");
+                        }
+                    }
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
             {
-                // Simple positioning (in pixels)
-                int left   = 5;
-                int top    = row * 20 + 5;
-                int width  = 20;
-                int height = 20;
-
-                // Add the checkbox and obtain its object
-                int cbIndex = sheet.CheckBoxes.Add(left, top, width, height);
-                CheckBox checkBox = sheet.CheckBoxes[cbIndex];
-
-                // Assign a name (optional)
-                checkBox.Name = $"chk_{row + 1}";
-
-                // Link the checkbox to the cell (A1 style address)
-                string linkedCellAddress = CellsHelper.CellIndexToName(colIndex, row);
-                checkBox.LinkedCell = linkedCellAddress;
-
-                // The visual state of the checkbox is automatically reflected by the linked cell.
-                // No need to set a separate Checked property (not available in this API version).
+                Console.WriteLine($"Error: {ex.Message}");
             }
-
-            // Save the workbook with the synchronized states
-            workbook.Save(outputFile);
-            Console.WriteLine($"Workbook saved as \"{outputFile}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

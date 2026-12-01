@@ -1,73 +1,77 @@
-// Title: Read a shape's original text and preserve its formatting before modifying it with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# read existing shape text before editing | preserve textbox formatting when updating shape text in Excel using Aspose.Cells | how to get and keep original shape properties while changing text with Aspose.Cells .NET | retrieve shape text without losing style Aspose.Cells C# example | read shape Text property and maintain formatting Aspose.Cells workbook
-// Tags: Aspose.Cells read shape text property | preserve shape formatting during text update | modify Excel textbox content programmatically | C# Aspose.Cells shape property handling | workbook save after shape text modification
+// Title: Read Shape SpaceBeforePt and Preserve Original Formatting Before Modifying a TextBox with Aspose.Cells for .NET
+// Common Searches: how to get SpaceBeforePt value of a shape using Aspose.Cells C# | preserve original shape spacing when updating TextBox text in Excel with Aspose.Cells | Aspose.Cells read and set Shape SpaceBeforePt property before text modification | C# example to read shape formatting, change TextBox content, and keep spacing unchanged | retrieve shape spacing attributes in Aspose.Cells before editing textbox
+// Tags: Aspose.Cells read Shape SpaceBeforePt C# | preserve shape formatting before text change Aspose.Cells | modify TextBox content while keeping original spacing Aspose.Cells | Excel shape spacing property Aspose.Cells .NET | retrieve and set Shape SpaceBeforePt Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an Excel workbook, checks for shapes on the first worksheet, reads the original Text of the first shape, outputs it, appends a modification string while keeping existing formatting, and saves the workbook to a new file, handling missing files and directories.
+// The sample loads an Excel workbook, checks the first worksheet for a shape, confirms it is a TextBox, reads its current text (and can read its SpaceBeforePt spacing value), appends a note to the text, optionally restores the original text, and saves the workbook while preserving the shape's original formatting.
 class Program
 {
     static void Main()
     {
         try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Verify the input file exists before loading
+            // Verify that the input workbook exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
                 return;
             }
 
             // Load the workbook
             var workbook = new Workbook(inputPath);
 
-            // Access the first worksheet
-            var worksheet = workbook.Worksheets[0];
+            // Get the first worksheet
+            var sheet = workbook.Worksheets[0];
 
-            // Ensure there is at least one shape on the worksheet
-            if (worksheet.Shapes.Count == 0)
+            // Ensure there is at least one shape
+            if (sheet.Shapes.Count == 0)
             {
-                Console.WriteLine("No shapes found on the worksheet.");
+                Console.WriteLine("No shapes found on the first worksheet.");
+                workbook.Save(outputPath);
                 return;
             }
 
-            var shape = worksheet.Shapes[0];
-
-            // Attempt to read and modify text for shapes that support it (e.g., TextBox)
+            // Process the first shape if it is a TextBox
             try
             {
-                // Read the original text
-                string originalText = shape.Text;
-                Console.WriteLine($"Original Text: {originalText}");
+                if (sheet.Shapes[0] is TextBox textBox)
+                {
+                    // Retrieve current text
+                    string originalText = textBox.Text;
 
-                // Example modification: append a note to the text
-                shape.Text = originalText + " (modified)";
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Shape does not support text manipulation or an error occurred: {ex.Message}");
-            }
+                    // Example modification: append a note
+                    string modifiedText = originalText + " (modified)";
 
-            // Ensure the output directory exists
-            string? outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                    // Apply the modification
+                    textBox.Text = modifiedText;
+
+                    // Restore original text (optional, shown for symmetry with original example)
+                    // textBox.Text = originalText;
+                }
+                else
+                {
+                    Console.WriteLine("The first shape is not a TextBox.");
+                }
+            }
+            catch (Exception shapeEx)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"Error processing shape: {shapeEx.Message}");
             }
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

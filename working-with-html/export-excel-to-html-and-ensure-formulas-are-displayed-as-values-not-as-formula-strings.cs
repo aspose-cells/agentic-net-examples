@@ -1,43 +1,49 @@
-// Title: Export an Excel workbook to HTML with calculated formula results using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an .xlsx file with Aspose.Cells, configures HtmlSaveOptions so that formulas are output as their calculated results, and writes the workbook to an HTML file. | Show how to verify the source Excel file exists, handle exceptions, and rely on Aspose.Cells default settings to export a sheet to HTML with formula results displayed.
-// Common Searches: Aspose.Cells C# export Excel to HTML showing formula results instead of formulas | How to save a workbook as HTML with calculated values using Aspose.Cells .NET | Convert .xlsx to HTML with formulas evaluated in Aspose.Cells | HtmlSaveOptions to display formula values in HTML output Aspose.Cells | C# Aspose.Cells HTML conversion without formula strings
-// Tags: Aspose.Cells HTML export formula values | C# HtmlSaveOptions render formulas as values | convert Excel to HTML using Aspose.Cells | save workbook as HTML without formula text | Aspose.Cells .NET HTML conversion evaluated formulas
+// Title: Convert an Excel workbook to HTML with formula results using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export .xlsx to .html with calculated values | How to save Excel as HTML showing formula results instead of formulas in .NET | C# Aspose.Cells HtmlSaveOptions evaluate formulas before saving to HTML | Export Excel to HTML with formulas evaluated using Aspose.Cells library | Convert workbook to HTML and display formula outcomes in C#
+// Tags: Aspose.Cells HtmlSaveOptions for HTML export | calculate workbook formulas before HTML save | save workbook as HTML with evaluated formulas | C# convert .xlsx to .html using Aspose.Cells | display formula results in HTML output
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing .xlsx file with Aspose.Cells, optionally checks that the file is present, uses HtmlSaveOptions (default behavior) to render formulas as their evaluated results, and saves the workbook as an HTML file while handling any runtime exceptions.
-class Program
+// The example loads an Excel file with Aspose.Cells, calls CalculateFormula() to evaluate all formulas, configures HtmlSaveOptions, and saves the workbook as an HTML file so that cells show the computed values rather than the original formula strings.
+class ExcelToHtmlConverter
 {
     static void Main()
     {
+        // Paths for input Excel and output HTML files
+        string excelPath = "input.xlsx";
+        string htmlPath = "output.html";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(excelPath))
+        {
+            Console.WriteLine($"Error: The input file \"{excelPath}\" was not found.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.html";
+            // Load the workbook from the Excel file
+            Workbook workbook = new Workbook(excelPath);
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
-            }
+            // Ensure all formulas are evaluated so their results are available
+            workbook.CalculateFormula();
 
-            // Load the Excel workbook from file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure HTML save options (default behavior renders formulas as values)
+            // Configure HTML save options
             HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
+            // The ExportFormulasAsValues option is not required here because
+            // CalculateFormula() already evaluates formulas before saving.
 
             // Save the workbook as an HTML file using the configured options
-            workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully saved as HTML to '{outputPath}'.");
+            workbook.Save(htmlPath, htmlOptions);
+
+            Console.WriteLine($"Conversion successful. HTML saved to \"{htmlPath}\".");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Catch any unexpected errors and display a friendly message
+            Console.WriteLine($"An error occurred during conversion: {ex.Message}");
         }
     }
 }

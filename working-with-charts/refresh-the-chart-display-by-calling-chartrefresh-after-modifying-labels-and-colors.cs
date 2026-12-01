@@ -1,62 +1,65 @@
-// Title: Update Excel chart title, change series fill color, and refresh the chart using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# example to modify chart title and redraw chart | how to change series fill color in an Excel chart with Aspose.Cells and refresh it | C# code for calling Chart.Refresh after updating chart labels in Aspose.Cells | programmatically refresh an Excel chart after editing title and series color using .NET
-// Tags: Aspose.Cells chart title modification C# | Chart.Refresh method Aspose.Cells .NET | change series fill color Aspose.Cells chart | update Excel chart labels Aspose.Cells | refresh Excel chart display C# Aspose
+// Title: Refresh an Aspose.Cells chart after updating series label and fill color using C#
+// Common Searches: Aspose.Cells C# refresh chart after changing series name and fill color | call Chart.Refresh in Aspose.Cells to apply series label updates | C# update Excel chart series label and color then force redraw with Aspose.Cells | how to make chart reflect series color change without reopening workbook in Aspose.Cells | force chart redraw after modifying series properties in Aspose.Cells .NET
+// Tags: Aspose.Cells Chart.Refresh usage | modify chart series label Aspose.Cells | set chart series fill color Aspose.Cells | C# refresh Excel chart Aspose.Cells | update first chart series Aspose.Cells
 
-using System;
-using System.IO;
-using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using System;
+using System.Drawing;
+using System.IO;
 
-// This example demonstrates how to load an Excel workbook with Aspose.Cells, access the first chart, update its title, change the fill color of the first data series, invoke Chart.Refresh to redraw the chart, and save the workbook.
+// The example loads an Excel workbook, accesses the first worksheet and its first chart, updates the first series name to "Updated Series" and changes its fill color to orange, calls Chart.Refresh to redraw the chart, and then saves the workbook.
 class Program
 {
     static void Main()
     {
         try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Verify input file exists
+            // Verify that the input file exists before loading
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Input file '{inputPath}' not found.");
                 return;
             }
 
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Get the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Ensure the worksheet contains at least one chart
-            if (worksheet.Charts.Count == 0)
+            // Ensure there is at least one chart on the worksheet
+            if (sheet.Charts.Count == 0)
             {
                 Console.WriteLine("No charts found in the worksheet.");
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
                 return;
             }
 
             // Access the first chart
-            Chart chart = worksheet.Charts[0];
+            Chart chart = sheet.Charts[0];
 
-            // Modify the chart title
-            chart.Title.Text = "Updated Chart Title";
-
-            // Change fill color of the first series if it exists
+            // Modify the first series if it exists
             if (chart.NSeries.Count > 0)
             {
-                chart.NSeries[0].Area.ForegroundColor = Color.LightBlue;
+                // Update series name (label)
+                chart.NSeries[0].Name = "Updated Series";
+
+                // Change the series fill color
+                chart.NSeries[0].Area.ForegroundColor = Color.Orange;
             }
 
-            // Save the modified workbook
+            // Save the updated workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

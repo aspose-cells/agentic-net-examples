@@ -1,78 +1,123 @@
-// Title: Extract color palette from TIFF images generated from Excel worksheets using Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells render worksheet to TIFF and retrieve palette colors | How to get dominant colors from Excel sheet TIFF image with Aspose.Cells | Extract RGB values from TIFF files created by Aspose.Cells in .NET | Sample code for extracting color palette from workbook TIFF images using Aspose.Cells | Aspose.Cells SheetRender TIFF palette extraction example in C#
-// Tags: Aspose.Cells render worksheet to TIFF | SheetRender extract TIFF palette C# | TIFF color palette extraction .NET | ImageOrPrintOptions TIFF export Aspose.Cells | Analyze dominant colors in Excel sheet images
+// Title: Extract dominant cell colors from an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: how to list all cell foreground and background colors in an Excel file with Aspose.Cells C# | C# code to count color usage across worksheets using Aspose.Cells | retrieve ARGB values of cell styles in a workbook with Aspose.Cells .NET | find most frequent cell colors in an Excel workbook programmatically | extract color palette from Excel workbook cells using Aspose.Cells API
+// Tags: Aspose.Cells extract cell style colors | C# count cell foreground and background colors | Excel workbook dominant color analysis | cell style ARGB extraction Aspose.Cells | color usage frequency dictionary .NET
 
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Drawing;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 
-// The example loads an Excel workbook, configures ImageOrPrintOptions for TIFF output, iterates through each worksheet, renders the first page of each sheet to a TIFF image with SheetRender, and outlines where palette colors would be extracted (placeholder code because System.Drawing is unavailable). It then prints the collected (empty) list of ARGB values.
-class TiffPaletteExtractor
+namespace ExtractTiffPalette
 {
-    static void Main()
+    // The sample loads an Excel workbook with Aspose.Cells, walks through every used cell in each worksheet, gathers foreground and solid background colors from the cell styles, stores ARGB values in a frequency dictionary, sorts them by occurrence, and outputs the top ten dominant colors with their ARGB codes and usage counts.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Path to the input workbook
-            string workbookPath = "input.xlsx";
-
-            // Verify that the workbook file exists to avoid FileNotFoundException
-            if (!File.Exists(workbookPath))
+            if (args.Length != 1)
             {
-                Console.WriteLine($"Error: Workbook file not found at path '{workbookPath}'.");
+                Console.WriteLine("Usage: ExtractTiffPalette <excel-file-path>");
                 return;
             }
 
-            // Load the workbook
-            Workbook wb = new Workbook(workbookPath);
-
-            // Configure image options for TIFF export (ImageType property removed for compatibility)
-            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+            string excelPath = args[0];
+            if (!File.Exists(excelPath))
             {
-                // SaveFormat is obsolete but still functional; retained for TIFF output
-                SaveFormat = SaveFormat.Tiff,
-                OnePagePerSheet = true
-            };
+                Console.WriteLine($"Error: File not found – {excelPath}");
+                return;
+            }
 
-            // Collect palette colors from each worksheet (placeholder list)
-            List<System.Drawing.Color> paletteColors = new List<System.Drawing.Color>();
-
-            for (int i = 0; i < wb.Worksheets.Count; i++)
+            try
             {
-                Worksheet sheet = wb.Worksheets[i];
-                SheetRender sr = new SheetRender(sheet, imgOptions);
+                // Load the workbook
+                Workbook workbook = new Workbook(excelPath);
 
-                try
+                // Dictionary to hold color frequencies (ARGB -> count)
+                Dictionary<int, int> colorFrequency = new Dictionary<int, int>();
+
+                // Process each worksheet
+                for (int i = 0; i < workbook.Worksheets.Count; i++)
                 {
-                    // Render the first page of the sheet (OnePagePerSheet = true)
-                    using (MemoryStream ms = new MemoryStream())
+                    Worksheet sheet = workbook.Worksheets[i];
+                    Console.WriteLine($"Processing sheet \"{sheet.Name}\"...");
+
+                    try
                     {
-                        sr.ToImage(0, ms);
-                        // At this point, 'ms' contains the TIFF image bytes.
-                        // Palette extraction would normally be performed here using System.Drawing,
-                        // but System.Drawing is not available in the current runtime environment.
-                        // Therefore, we skip actual palette extraction while keeping the workflow intact.
+                        Cells cells = sheet.Cells;
+                        int maxRow = cells.MaxDataRow;
+                        int maxCol = cells.MaxDataColumn;
+
+                        // Iterate through used cells and collect foreground/background colors
+                        for (int row = 0; row <= maxRow; row++)
+                        {
+                            for (int col = 0; col <= maxCol; col++)
+                            {
+                                Cell cell = cells[row, col];
+                                if (cell == null) continue;
+
+                                Style style = cell.GetStyle();
+
+                                // Foreground color
+                                Color fg = style.ForegroundColor;
+                                if (fg.A != 0)
+                                {
+                                    int argb = fg.ToArgb();
+                                    if (colorFrequency.ContainsKey(argb))
+                                        colorFrequency[argb]++;
+                                    else
+                                        colorFrequency[argb] = 1;
+                                }
+
+                                // Background color (if solid fill)
+                                if (style.Pattern == BackgroundType.Solid)
+                                {
+                                    Color bg = style.BackgroundColor;
+                                    if (bg.A != 0)
+                                    {
+                                        int argb = bg.ToArgb();
+                                        if (colorFrequency.ContainsKey(argb))
+                                            colorFrequency[argb]++;
+                                        else
+                                            colorFrequency[argb] = 1;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    catch (Exception exSheet)
+                    {
+                        Console.WriteLine($"Error processing sheet \"{sheet.Name}\": {exSheet.Message}");
                     }
                 }
-                catch (Exception exSheet)
+
+                // Output the dominant colors
+                Console.WriteLine("\n=== Dominant Colors Across All Sheets ===");
+                if (colorFrequency.Count == 0)
                 {
-                    Console.WriteLine($"Warning: Failed to process sheet '{sheet.Name}'. Details: {exSheet.Message}");
+                    Console.WriteLine("No colors were found.");
+                }
+                else
+                {
+                    // Sort by frequency descending
+                    var sortedColors = new List<KeyValuePair<int, int>>(colorFrequency);
+                    sortedColors.Sort((a, b) => b.Value.CompareTo(a.Value));
+
+                    int topCount = Math.Min(10, sortedColors.Count);
+                    for (int i = 0; i < topCount; i++)
+                    {
+                        int argb = sortedColors[i].Key;
+                        int count = sortedColors[i].Value;
+                        Color c = Color.FromArgb(argb);
+                        Console.WriteLine($"{i + 1}. ARGB=0x{argb:X8}  (R={c.R}, G={c.G}, B={c.B})  – Used {count} time(s)");
+                    }
                 }
             }
-
-            // Output the (empty) collected palette colors
-            Console.WriteLine($"Extracted palette colors (total: {paletteColors.Count}):");
-            foreach (var c in paletteColors)
+            catch (Exception ex)
             {
-                Console.WriteLine($"ARGB: {c.ToArgb():X8} - R:{c.R} G:{c.G} B:{c.B}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

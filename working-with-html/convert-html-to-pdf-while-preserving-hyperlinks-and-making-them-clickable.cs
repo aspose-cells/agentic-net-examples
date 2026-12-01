@@ -1,30 +1,48 @@
-// Title: Convert an HTML file to a PDF with active hyperlinks using Aspose.Cells in C#
-// AI Prompts: Write C# code that loads an HTML document into an Aspose.Cells Workbook with LoadOptions set to LoadFormat.Html and saves it as a PDF preserving clickable hyperlinks. | Show how to configure Aspose.Cells to retain anchor‑tag links when exporting an HTML workbook to PDF in a .NET application. | Provide a minimal example that converts input.html to output.pdf using Aspose.Cells, ensuring all hyperlinks remain functional in the generated PDF.
-// Common Searches: Aspose.Cells C# convert HTML to PDF while keeping hyperlinks clickable | how to preserve anchor tags when exporting HTML to PDF with Aspose.Cells .NET | sample code for loading HTML into Workbook and saving as PDF with active links in C#
-// Tags: load HTML into Aspose.Cells Workbook | save workbook as PDF with hyperlinks | LoadOptions LoadFormat.Html usage | HTML to PDF conversion Aspose.Cells .NET | clickable hyperlink retention in PDF export
+// Title: Convert an HTML file to PDF while preserving clickable hyperlinks using Aspose.Cells for .NET (C#)
+// Common Searches: how to preserve hyperlink functionality when converting HTML to PDF with Aspose.Cells C# | Aspose.Cells C# convert HTML table to PDF with active links | C# example for exporting an HTML workbook to PDF while keeping links clickable using Aspose.Cells | save HTML file as PDF with clickable URLs using Aspose.Cells .NET
+// Tags: Aspose.Cells HTML workbook PDF export | hyperlink retention PdfSaveOptions Aspose.Cells | load HTML into Workbook C# Aspose.Cells | clickable links PDF generation Aspose.Cells | PDF/A compliance optional Aspose.Cells conversion
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// Loads an HTML file into an Aspose.Cells Workbook using LoadOptions (LoadFormat.Html) and saves it as a PDF, preserving all hyperlinks as clickable links in the output document.
+// The sample loads an HTML file into an Aspose.Cells Workbook, configures PdfSaveOptions (hyperlinks are retained by default), and saves the workbook as a PDF, producing a PDF where the original HTML hyperlinks remain clickable.
 class HtmlToPdfConverter
 {
     static void Main()
     {
-        // Path to the source HTML file
+        // Paths for input HTML and output PDF
         string htmlPath = "input.html";
-
-        // Path for the resulting PDF file
         string pdfPath = "output.pdf";
 
-        // Load the HTML file into a Workbook.
-        // LoadOptions with LoadFormat.Html tells Aspose.Cells to interpret the file as HTML.
-        LoadOptions loadOptions = new LoadOptions(LoadFormat.Html);
-        Workbook workbook = new Workbook(htmlPath, loadOptions);
+        try
+        {
+            // Verify that the source HTML file exists
+            if (!File.Exists(htmlPath))
+            {
+                Console.WriteLine($"Error: The input file '{htmlPath}' was not found.");
+                return;
+            }
 
-        // Save the workbook as PDF.
-        // Hyperlinks present in the HTML are converted to cell hyperlinks
-        // and are retained as clickable links in the generated PDF.
-        workbook.Save(pdfPath, SaveFormat.Pdf);
+            // Load the HTML file into a Workbook object.
+            // Aspose.Cells can interpret HTML tables and hyperlinks as spreadsheet data.
+            Workbook workbook = new Workbook(htmlPath);
+
+            // Configure PDF save options (hyperlinks are preserved by default).
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            {
+                // Example: set PDF/A compliance if required.
+                // Compliance = PdfCompliance.PdfA1b
+            };
+
+            // Save the workbook as a PDF file with the specified options.
+            workbook.Save(pdfPath, pdfOptions);
+
+            Console.WriteLine($"Conversion completed. PDF saved to: {pdfPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred during conversion: {ex.Message}");
+        }
     }
 }

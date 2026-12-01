@@ -1,37 +1,56 @@
-// Title: Insert an HTML <img> tag into a merged Excel cell using Aspose.Cells for .NET (C#)
-// Common Searches: how to display an image inside a merged cell with Aspose.Cells C# | using HtmlString property to embed picture in merged Excel cells Aspose.Cells | set HTML content with <img> tag for a merged range in Aspose.Cells .NET | adjust row height and column width for image rendering in merged cells Aspose.Cells | save workbook with merged cell containing an embedded image using Aspose.Cells C#
-// Tags: Aspose.Cells HtmlString merged cell image | C# merge range embed HTML Excel | render img tag in Excel Aspose.Cells | configure cell dimensions for HTML image Aspose.Cells | save workbook with merged cell picture Aspose.Cells
+// Title: Embedding a Base64‑encoded PNG into a merged Excel range using the HtmlString property with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# insert image into merged cells using HTML | display a PNG in a merged Excel range with HtmlString property | C# embed base64 image in Excel cell with Aspose.Cells | how to set row height and column width for images in merged cells Aspose.Cells | load image file and convert to data URI for Excel using Aspose.Cells .NET
+// Tags: HtmlString image embedding Aspose.Cells | merged range picture rendering Aspose.Cells | Base64 data URI for Excel cell image | C# image to Base64 conversion Aspose.Cells | row height column width adjustment for embedded images
 
-// Create a new workbook
-Aspose.Cells.Workbook workbook = new Aspose.Cells.Workbook();
+using Aspose.Cells;
+using System;
+using System.IO;
 
-// Access the first worksheet
-Aspose.Cells.Worksheet sheet = workbook.Worksheets[0];
-
-// Define the range to merge (e.g., B2:D4)
-int firstRow = 1;   // zero‑based index (row 2)
-int firstColumn = 1; // column B
-int totalRows = 3;   // rows 2‑4
-int totalColumns = 3; // columns B‑D
-
-// Merge the cells
-sheet.Cells.Merge(firstRow, firstColumn, totalRows, totalColumns);
-
-// Set the HTML string that contains an <img> tag.
-// The image can be referenced by a URL or a Base64 data URI.
-string imageUrl = "https://example.com/sample-image.png";
-string html = $"<img src=\"{imageUrl}\" style=\"width:100%;height:auto;\"/>";
-
-// Assign the HTML string to the top‑left cell of the merged area.
-// Aspose.Cells will render the image inside the merged cell.
-sheet.Cells[firstRow, firstColumn].HtmlString = html;
-
-// Optionally adjust the row height and column width to better display the picture
-sheet.Cells.SetRowHeight(firstRow, 120); // increase height for the merged rows
-for (int col = firstColumn; col < firstColumn + totalColumns; col++)
+// The example creates a workbook, merges cells B2:D4, reads a PNG file, converts it to a Base64 data URI, and assigns an <img> tag to the merged cell via the HtmlString property. Row heights and column widths are adjusted for proper image display, and the workbook is saved as output.xlsx, with fallback text if the image is missing.
+class Program
 {
-    sheet.Cells.SetColumnWidth(col, 30); // widen columns B‑D
-}
+    static void Main()
+    {
+        try
+        {
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-// Save the workbook
-workbook.Save("MergedCellWithImage.xlsx");
+            // Merge cells B2:D4 (rows 1‑3, columns 1‑3)
+            sheet.Cells.Merge(1, 1, 3, 3);
+
+            // Path to the image file
+            string imagePath = "sample.png";
+            string imgSrc = string.Empty;
+
+            if (File.Exists(imagePath))
+            {
+                // Load image bytes and convert to Base64 data URI
+                byte[] imageBytes = File.ReadAllBytes(imagePath);
+                string base64 = Convert.ToBase64String(imageBytes);
+                imgSrc = $"data:image/png;base64,{base64}";
+
+                // Insert HTML img tag into the merged cell (top‑left cell B2)
+                Cell targetCell = sheet.Cells[1, 1];
+                targetCell.HtmlString = $"<img src=\"{imgSrc}\" style=\"width:100%;height:auto;\"/>";
+            }
+            else
+            {
+                // If the image is missing, place a placeholder text
+                sheet.Cells[1, 1].PutValue("Image not found");
+            }
+
+            // Adjust row heights and column widths for better display
+            for (int r = 1; r <= 3; r++) sheet.Cells.SetRowHeight(r, 80);
+            for (int c = 1; c <= 3; c++) sheet.Cells.SetColumnWidth(c, 20);
+
+            // Save the workbook
+            workbook.Save("output.xlsx", SaveFormat.Xlsx);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
+        }
+    }
+}

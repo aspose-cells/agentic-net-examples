@@ -1,59 +1,119 @@
-// Title: How to log worksheet name and timestamp each time a WordArt shape is added with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells log each AddWordArt call with worksheet name and datetime | record shape addition events to a text file using Aspose.Cells .NET | append timestamped log entries when inserting WordArt into Excel workbook in C# | track worksheet name for every WordArt shape created with Aspose.Cells | write custom log for WordArt shape creation Aspose.Cells C# example
-// Tags: AddWordArt logging Aspose.Cells | timestamped shape addition .NET | worksheet name log file C# | Aspose.Cells shape event tracking | Excel WordArt audit log
+// Title: Log timestamp and worksheet name each time a WordArt shape is added using Aspose.Cells for .NET
+// Common Searches: c# log worksheet name when adding WordArt with Aspose.Cells | record timestamp for each WordArt shape created in an Excel workbook using Aspose.Cells | Aspose.Cells .NET write custom log file for shape additions | how to verify IsWordArt property while logging shape creation in Aspose.Cells | save WordArt shape details to a text file with Aspose.Cells for .NET
+// Tags: log WordArt shape addition Aspose.Cells | timestamp logging for worksheet shapes .NET | custom text file logging of Aspose.Cells shape creation | verify IsWordArt property during shape insertion | record worksheet name with shape logging Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The example creates a workbook, adds a WordArt shape to a worksheet, and appends a log entry containing the current date‑time and the worksheet name to a text file each time the shape is added, then saves the workbook.
-class Program
+namespace WordArtLoggingDemo
 {
-    static void Main()
+    // Demonstrates adding WordArt shapes to multiple worksheets and writing an ISO‑8601 timestamp, worksheet name, shape name, and IsWordArt flag to a custom text log using Aspose.Cells for .NET.
+    class Program
     {
-        try
+        // Path to the log file
+        private const string LogFilePath = "WordArtLog.txt";
+
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Ensure any previous log is cleared
+                if (File.Exists(LogFilePath))
+                {
+                    File.Delete(LogFilePath);
+                }
 
-            // Access the first worksheet and set its name
-            Worksheet worksheet = workbook.Worksheets[0];
-            worksheet.Name = "Sheet1";
+                // Create a new workbook (or load an existing one if needed)
+                Workbook workbook = new Workbook();
 
-            // Add a WordArt shape and log the action
-            AddWordArt(worksheet, "Sample WordArt");
+                // Add a few worksheets for demonstration
+                Worksheet sheet1 = workbook.Worksheets[0];
+                sheet1.Name = "SalesData";
 
-            // Save the workbook to a file
-            string outputPath = "Output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+                Worksheet sheet2 = workbook.Worksheets.Add("Summary");
+                Worksheet sheet3 = workbook.Worksheets.Add("Archive");
+
+                // Add WordArt to each worksheet and log the operation
+                AddWordArtWithLogging(sheet1, PresetWordArtStyle.WordArtStyle2, "Quarterly Sales", 2, 0, 2, 0, 100, 400);
+                AddWordArtWithLogging(sheet2, PresetWordArtStyle.WordArtStyle5, "Yearly Summary", 1, 0, 1, 0, 120, 500);
+                AddWordArtWithLogging(sheet3, PresetWordArtStyle.WordArtStyle9, "Archived Data", 3, 0, 3, 0, 80, 300);
+
+                // Save the workbook to verify the shapes are persisted
+                string outputPath = "WordArtDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Console.WriteLine($"Logging completed. See '{LogFilePath}' for details.");
+            }
+            catch (Exception ex)
+            {
+                // Log unexpected errors
+                Log($"ERROR: {ex.Message}");
+                Console.WriteLine("An error occurred. Check the log for details.");
+            }
         }
-        catch (Exception ex)
+
+        /// <param name="worksheet">Target worksheet.</param>
+        /// <param name="style">Preset WordArt style.</param>
+        /// <param name="text">Text to display in the WordArt.</param>
+        /// <param name="topRow">Upper left row index.</param>
+        /// <param name="top">Vertical offset in pixels.</param>
+        /// <param name="leftColumn">Upper left column index.</param>
+        /// <param name="left">Horizontal offset in pixels.</param>
+        /// <param name="height">Height in pixels.</param>
+        /// <param name="width">Width in pixels.</param>
+        private static void AddWordArtWithLogging(
+            Worksheet worksheet,
+            PresetWordArtStyle style,
+            string text,
+            int topRow,
+            int top,
+            int leftColumn,
+            int left,
+            int height,
+            int width)
         {
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Add the WordArt shape using the exact SDK signature
+            Shape wordArt = worksheet.Shapes.AddWordArt(
+                style,
+                text,
+                topRow,
+                top,
+                leftColumn,
+                left,
+                height,
+                width);
+
+            // Verify that the shape is indeed WordArt (property IsWordArt)
+            bool isWordArt = wordArt.IsWordArt;
+
+            // Build the log entry
+            string timestamp = DateTime.Now.ToString("o"); // ISO 8601 format
+            string logEntry = $"{timestamp} | Worksheet: '{worksheet.Name}' | Shape: '{wordArt.Name}' | IsWordArt: {isWordArt}";
+
+            // Write to log
+            Log(logEntry);
         }
-    }
 
-    // Adds a WordArt shape to the specified worksheet and logs the timestamp and worksheet name
-    static void AddWordArt(Worksheet worksheet, string text)
-    {
-        try
+        /// <summary>
+        /// Appends a line to the log file and also writes it to the console.
+        /// </summary>
+        /// <param name="message">Message to log.</param>
+        private static void Log(string message)
         {
-            // Add WordArt shape (type 0 = WordArt style 1)
-            // Signature: AddWordArt(int shapeType, string text, int upperLeftRow, int upperLeftColumn,
-            //                         int top, int left, int height, int width)
-            worksheet.Shapes.AddWordArt(0, text, 0, 0, 0, 0, 200, 50);
+            try
+            {
+                // Append to the log file
+                File.AppendAllText(LogFilePath, message + Environment.NewLine);
+            }
+            catch (IOException ioEx)
+            {
+                Console.WriteLine($"Failed to write to log file: {ioEx.Message}");
+            }
 
-            // Prepare log entry with current timestamp and worksheet name
-            string logEntry = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}\tWorksheet: {worksheet.Name}";
-
-            // Append the log entry to a log file
-            string logPath = "WordArtLog.txt";
-            File.AppendAllText(logPath, logEntry + Environment.NewLine);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to add WordArt: {ex.Message}");
+            // Also output to console for immediate feedback
+            Console.WriteLine(message);
         }
     }
 }

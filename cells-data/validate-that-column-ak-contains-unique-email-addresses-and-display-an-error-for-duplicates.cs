@@ -1,79 +1,148 @@
-// Title: Enforce unique email addresses in Excel column AK with Aspose.Cells for .NET using custom data validation
-// Common Searches: Aspose.Cells C# add custom validation to prevent duplicate emails in column AK | How to set a uniqueness rule for an email column in an Excel file using Aspose.Cells .NET | C# Aspose.Cells COUNTIF formula to ensure each email in column AK is unique | Validate duplicate email addresses in Excel with Aspose.Cells and display an error alert | Create data validation that blocks duplicate emails in column AK using Aspose.Cells
-// Tags: custom validation unique email column Aspose.Cells | COUNTIF uniqueness rule Excel .NET | error alert duplicate email Aspose.Cells | column AK data validation Aspose.Cells | prevent duplicate emails Excel C#
+// Title: C# program to validate unique email addresses in column AK and highlight duplicates using Aspose.Cells
+// Common Searches: C# Aspose.Cells how to find duplicate email addresses in column AK of an XLSX file | mark duplicate emails with red background and comment using Aspose.Cells .NET | validate email format and uniqueness in Excel column AK with Aspose.Cells | Aspose.Cells example for detecting and flagging duplicate email cells in C# | using HashSet to enforce unique email values in an Excel worksheet via Aspose.Cells
+// Tags: detect duplicate emails Aspose.Cells | highlight duplicate cells red background Aspose.Cells | add cell comment for validation error Aspose.Cells | email regex validation Aspose.Cells C# | column AK email uniqueness Aspose.Cells | hashset case-insensitive email tracking Aspose.Cells
 
 using System;
+using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
+using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace UniqueEmailValidator
 {
-    // The example loads an existing workbook, defines a CellArea covering column AK, adds a custom validation rule with a COUNTIF formula that forces each email to appear only once, configures a stop‑style error alert titled "Duplicate Email", and saves the modified workbook.
+    // The sample loads an XLSX workbook with Aspose.Cells, identifies column AK, iterates through each populated row, checks the cell value against a simple email regex, and uses a case‑insensitive HashSet to detect duplicates. Cells with invalid format or duplicate addresses are marked with a red background style and a comment describing the error. The workbook is then saved to a new file, providing a quick way to enforce unique email addresses in a specific Excel column.
     class Program
     {
+        // Simple e‑mail pattern – not exhaustive but sufficient for demonstration
+        private static readonly Regex EmailRegex = new Regex(
+            @"^[^@\s]+@[^@\s]+\.[^@\s]+$",
+            RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
         static void Main(string[] args)
         {
+            // -----------------------------------------------------------------
+            // Input / Output handling
+            // -----------------------------------------------------------------
+            string inputPath;
+            string outputPath;
+
+            if (args.Length >= 1)
+            {
+                inputPath = args[0];
+                outputPath = args.Length >= 2
+                    ? args[1]
+                    : Path.Combine(
+                        Path.GetDirectoryName(inputPath) ?? Environment.CurrentDirectory,
+                        Path.GetFileNameWithoutExtension(inputPath) + "_validated.xlsx");
+            }
+            else
+            {
+                Console.WriteLine("Usage: UniqueEmailValidator <input.xlsx> [output.xlsx]");
+                return;
+            }
+
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
             try
             {
-                // Define input and output file paths
-                string inputPath = "input.xlsx";
-                string outputPath = "output.xlsx";
-
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the existing workbook
+                // -----------------------------------------------------------------
+                // Load workbook
+                // -----------------------------------------------------------------
                 Workbook workbook = new Workbook(inputPath);
+                Worksheet worksheet = workbook.Worksheets[0]; // Assuming validation on the first sheet
+                Cells cells = worksheet.Cells;
 
-                // Get the first worksheet (or specify the required one)
-                Worksheet sheet = workbook.Worksheets[0];
+                // -----------------------------------------------------------------
+                // Determine column index for "AK"
+                // -----------------------------------------------------------------
+                int emailColumnIndex = CellsHelper.ColumnNameToIndex("AK"); // 0‑based index
 
-                // Determine the last used row in the sheet (zero‑based index)
-                int lastRow = sheet.Cells.MaxDataRow;
+                // -----------------------------------------------------------------
+                // Prepare structures for duplicate detection
+                // -----------------------------------------------------------------
+                var seenEmails = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var duplicateCells = new List<Cell>();
 
-                // Define the area covering column AK (index 36) from the first row to the last used row
-                CellArea emailArea = new CellArea
+                // -----------------------------------------------------------------
+                // Scan the column
+                // -----------------------------------------------------------------
+                int firstDataRow = cells.MinRow; // Usually 0
+                int lastDataRow = cells.MaxDataRow; // Last row that contains data
+
+                for (int row = firstDataRow; row <= lastDataRow; row++)
                 {
-                    StartRow = 0,
-                    EndRow = lastRow,
-                    StartColumn = 36,   // AK = 37th column (zero‑based index 36)
-                    EndColumn = 36
-                };
+                    Cell cell = cells[row, emailColumnIndex];
+                    if (cell == null || cell.Type == CellValueType.IsNull)
+                        continue; // Empty cell – nothing to validate
 
-                // Add a custom data‑validation rule to the defined area
-                int validationIndex = sheet.Validations.Add(emailArea);
-                Validation emailValidation = sheet.Validations[validationIndex];
+                    string email = cell.StringValue?.Trim();
+                    if (string.IsNullOrEmpty(email))
+                        continue; // Blank cell – ignore
 
-                // Set the validation type to Custom and provide a formula that ensures uniqueness
-                emailValidation.Type = ValidationType.Custom;
-                // Formula checks that the current email appears only once in the whole column
-                emailValidation.Formula1 = $"COUNTIF($AK$1:$AK${lastRow + 1},AK1)=1";
+                    // Optional: basic e‑mail format check
+                    if (!EmailRegex.IsMatch(email))
+                    {
+                        MarkCellAsInvalid(cell, "Invalid e‑mail format");
+                        continue;
+                    }
 
-                // Configure the error alert that will be shown when a duplicate is entered
-                emailValidation.ShowError = true;
-                // Default alert style is Stop, which blocks entry; explicit setting omitted for compatibility
-                emailValidation.ErrorTitle = "Duplicate Email";
-                emailValidation.ErrorMessage = "The email address must be unique in column AK.";
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
+                    // Duplicate detection
+                    if (!seenEmails.Add(email))
+                    {
+                        // Email already existed – mark as duplicate
+                        duplicateCells.Add(cell);
+                    }
                 }
 
-                // Save the workbook to the desired output path
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+                // -----------------------------------------------------------------
+                // Apply visual error indication to duplicates
+                // -----------------------------------------------------------------
+                foreach (Cell dupCell in duplicateCells)
+                {
+                    MarkCellAsInvalid(dupCell, "Duplicate e‑mail address");
+                }
+
+                // -----------------------------------------------------------------
+                // Save the workbook
+                // -----------------------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Validation complete. Result saved to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                // Handle any unexpected errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"An error occurred during processing: {ex.Message}");
+            }
+        }
+
+        /// <param name="cell">The cell to mark.</param>
+        /// <param name="message">Error message to display.</param>
+        private static void MarkCellAsInvalid(Cell cell, string message)
+        {
+            try
+            {
+                // Apply red background style
+                Style style = cell.GetStyle();
+                style.ForegroundColor = Color.Red;
+                style.Pattern = BackgroundType.Solid;
+                cell.SetStyle(style);
+
+                // Add a comment to the cell's worksheet
+                Worksheet sheet = cell.Worksheet;
+                string cellName = CellsHelper.CellIndexToName(cell.Row, cell.Column);
+                int commentIndex = sheet.Comments.Add(cellName);
+                Comment comment = sheet.Comments[commentIndex];
+                comment.Note = message;
+                comment.Author = "Validator";
+                // No explicit positioning needed; the comment is attached to the cell.
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to mark cell at ({cell.Row}, {cell.Column}): {ex.Message}");
             }
         }
     }

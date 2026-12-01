@@ -1,18 +1,15 @@
-// Title: How to automatically select the first slicer item when none are selected before saving an Excel workbook with Aspose.Cells for .NET
-// AI Prompts: Write C# code using Aspose.Cells that loops through every worksheet's slicers, checks each slicer's cache, and sets IsSelected = true on the first slicer item if the slicer has no selected items before calling Workbook.Save. | Update an existing Aspose.Cells .NET application to ensure each slicer automatically selects its first item when the slicer cache reports no selections, with per‑slicer error handling.
-// Common Searches: Aspose.Cells C# select default slicer item when slicer is empty | Set first slicer item as selected in Excel workbook using Aspose.Cells before saving | C# loop through workbook slicers and ensure a selection exists with Aspose.Cells | How to handle slicer cache with no selected items in Aspose.Cells .NET
-// Tags: Aspose.Cells slicer cache default selection | Aspose.Cells workbook slicer iteration | set slicer item IsSelected programmatically | auto-select first slicer item before workbook save | per-slicer error handling Aspose.Cells
+// Title: Select the first slicer item automatically when no selection exists before saving an Excel workbook with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set default slicer selection if none selected | How to ensure a slicer has a selected item before saving workbook using Aspose.Cells | C# code to auto-select first slicer cache item in Excel file with Aspose.Cells | Prevent empty slicer selection error Aspose.Cells .NET | Programmatically select first slicer entry when slicer is empty in Aspose.Cells
+// Tags: Aspose.Cells slicer cache manipulation | C# set slicer cache item selected property | Excel slicer item selection programmatically | Aspose.Cells workbook save with slicer defaults | handle empty slicer cache Aspose.Cells
 
 using System;
 using System.IO;
-using System.Linq;
-using System.Collections;
 using Aspose.Cells;
-using Aspose.Cells.Slicers; // Required for Slicer, SlicerCache, and SlicerItem classes
+using Aspose.Cells.Slicers;
 
-namespace AsposeCellsSlicerExample
+namespace AsposeCellsExample
 {
-    // The example loads an Excel file, iterates over each worksheet and its slicers, checks whether any slicer items are selected, and if none are, marks the first slicer item as selected before saving the workbook to a new file.
+    // The example loads an Excel workbook using Aspose.Cells, iterates through each worksheet's slicers, checks whether any slicer cache items are selected, and if none are selected it marks the first cache item as selected before saving the workbook.
     class Program
     {
         static void Main(string[] args)
@@ -20,79 +17,53 @@ namespace AsposeCellsSlicerExample
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                return;
+            }
+
             try
             {
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
-                    return;
-                }
-
                 // Load the workbook
                 Workbook workbook = new Workbook(inputPath);
 
-                // Iterate through all worksheets
+                // Iterate through all worksheets in the workbook
                 foreach (Worksheet worksheet in workbook.Worksheets)
                 {
-                    // Iterate through all slicers on the worksheet
+                    // Iterate through all slicers on the current worksheet
                     foreach (Slicer slicer in worksheet.Slicers)
                     {
-                        try
+                        // Get the slicer cache which holds the items and their selection state
+                        SlicerCache slicerCache = slicer.SlicerCache;
+
+                        // Determine if any item is currently selected
+                        bool anyItemSelected = false;
+                        foreach (SlicerCacheItem item in slicerCache.SlicerCacheItems)
                         {
-                            // Use dynamic to access slicer cache items (avoids compile‑time binding issues)
-                            dynamic cacheDyn = slicer.SlicerCache;
-                            if (cacheDyn == null)
-                                continue; // No cache, skip this slicer
-
-                            IEnumerable items = cacheDyn.SlicerItems as IEnumerable;
-                            if (items == null)
-                                continue; // No items to process
-
-                            // Determine if any item is selected
-                            bool anyItemSelected = false;
-                            foreach (dynamic item in items)
+                            if (item.Selected) // Correct property name
                             {
-                                if (item.IsSelected)
-                                {
-                                    anyItemSelected = true;
-                                    break;
-                                }
-                            }
-
-                            // If no items are selected, select the first item
-                            if (!anyItemSelected)
-                            {
-                                var enumerator = items.GetEnumerator();
-                                if (enumerator.MoveNext())
-                                {
-                                    dynamic firstItem = enumerator.Current;
-                                    firstItem.IsSelected = true;
-                                }
+                                anyItemSelected = true;
+                                break;
                             }
                         }
-                        catch (Exception ex)
+
+                        // If no items are selected, select the first item in the cache
+                        if (!anyItemSelected && slicerCache.SlicerCacheItems.Count > 0)
                         {
-                            // Handle errors related to a specific slicer without stopping the whole process
-                            Console.WriteLine($"Error processing slicer '{slicer.Name}': {ex.Message}");
+                            slicerCache.SlicerCacheItems[0].Selected = true; // Correct property name
                         }
                     }
                 }
 
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook
+                // Save the modified workbook
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {Path.GetFullPath(outputPath)}");
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                // Handle any unexpected errors
+                // Catch any runtime exceptions and display a friendly message
                 Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }

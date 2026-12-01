@@ -1,96 +1,69 @@
-// Title: C# example: replace INDIRECT formulas with direct cell references in an Excel workbook using Aspose.Cells
-// Common Searches: how to replace INDIRECT function with direct cell reference in C# using Aspose.Cells | Aspose.Cells C# replace INDIRECT formulas for calculation stability | regex based formula modification in Excel workbooks with Aspose.Cells | load password protected Excel file and edit formulas using Aspose.Cells C# | convert dynamic INDIRECT references to static addresses with Aspose.Cells API
-// Tags: replace indirect formulas Aspose.Cells C# | direct cell reference conversion Aspose.Cells | regex formula editing Aspose.Cells | password protected workbook loading Aspose.Cells | save modified workbook Aspose.Cells | excel calculation stability Aspose.Cells
+// Title: Replace INDIRECT formulas with direct references in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to replace Excel INDIRECT formulas with static cell references using Aspose.Cells | how to remove INDIRECT function from formulas in a .xlsx file with Aspose.Cells library | Aspose.Cells replace INDIRECT("A1") pattern with direct reference in C# | update Excel formulas for stability by eliminating INDIRECT via Aspose.Cells | programmatically convert INDIRECT formulas to direct references in C# workbook
+// Tags: Aspose.Cells formula transformation with regex | direct cell reference substitution C# | recalculate workbook after formula updates Aspose.Cells | Excel calculation stability improvement C# | eliminate INDIRECT usage Aspose.Cells
 
 using System;
 using System.IO;
 using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-namespace ReplaceIndirectFormulasApp
+// The C# program loads an XLSX workbook with Aspose.Cells, scans every worksheet and cell for formulas containing the INDIRECT function, uses a case‑insensitive regular expression to replace INDIRECT("ref") patterns with the plain reference "ref", updates the cell formula when a change occurs, recalculates all formulas, and saves the modified workbook to a new file.
+class ReplaceIndirectFormulas
 {
-    // The sample loads an Excel workbook (prompting for a password when required), iterates through all worksheets, detects cells that contain the INDIRECT function, uses a regular expression to replace the INDIRECT call with the actual cell address, updates the formula, and saves the modified workbook to a new file.
-    class ReplaceIndirectFormulas
+    static void Main()
     {
-        static void Main()
+        try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Verify input file exists
+            // Verify that the input workbook exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            Workbook workbook = null;
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Attempt to load workbook; if password is required, prompt the user
-            try
-            {
-                workbook = new Workbook(inputPath);
-            }
-            catch (Exception ex)
-            {
-                // Simple detection of password protection based on exception message
-                if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    Console.WriteLine("The workbook is password protected. Please provide a password.");
-                    Console.Write("Password: ");
-                    string pwd = Console.ReadLine();
+            // Regex to match INDIRECT functions with a quoted reference, e.g., INDIRECT("A1")
+            Regex indirectRegex = new Regex(@"INDIRECT\(\s*""([^""]+)""\s*\)", RegexOptions.IgnoreCase);
 
-                    try
-                    {
-                        LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx) { Password = pwd };
-                        workbook = new Workbook(inputPath, loadOptions);
-                    }
-                    catch (Exception innerEx)
-                    {
-                        Console.WriteLine($"Failed to load workbook with provided password: {innerEx.Message}");
-                        return;
-                    }
-                }
-                else
-                {
-                    Console.WriteLine($"Error loading workbook: {ex.Message}");
-                    return;
-                }
-            }
-
-            // Regex to match simple INDIRECT formulas
-            Regex indirectRegex = new Regex(
-                @"INDIRECT\(\s*(?:""(?<addr>[^""]+)""|(?<addr>[A-Za-z]+\d+))\s*\)",
-                RegexOptions.IgnoreCase);
-
-            // Iterate through worksheets and replace INDIRECT formulas
+            // Iterate through all worksheets
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                Cells cells = sheet.Cells;
-                foreach (Cell cell in cells)
+                // Iterate through all cells in the worksheet
+                foreach (Cell cell in sheet.Cells)
                 {
-                    if (cell.IsFormula && cell.Formula.IndexOf("INDIRECT", StringComparison.OrdinalIgnoreCase) >= 0)
+                    // Check if the cell contains a formula and the formula includes INDIRECT
+                    if (cell.IsFormula && cell.Formula.Contains("INDIRECT", StringComparison.OrdinalIgnoreCase))
                     {
                         string originalFormula = cell.Formula;
-                        string newFormula = indirectRegex.Replace(originalFormula, m => m.Groups["addr"].Value);
-                        if (!newFormula.Equals(originalFormula, StringComparison.Ordinal))
+
+                        // Replace each INDIRECT("ref") with the direct reference "ref"
+                        string updatedFormula = indirectRegex.Replace(originalFormula, "$1");
+
+                        // If a replacement was made, assign the new formula back to the cell
+                        if (!originalFormula.Equals(updatedFormula, StringComparison.Ordinal))
                         {
-                            cell.Formula = newFormula;
+                            cell.Formula = updatedFormula;
                         }
                     }
                 }
             }
 
-            // Save the modified workbook
-            try
-            {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error saving workbook: {ex.Message}");
-            }
+            // Recalculate all formulas after modifications
+            workbook.CalculateFormula();
+
+            // Save the updated workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            // Log any unexpected errors
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

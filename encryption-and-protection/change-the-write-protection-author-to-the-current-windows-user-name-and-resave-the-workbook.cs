@@ -1,49 +1,22 @@
-// Title: Set Excel write‑protection author to the logged‑in Windows user and overwrite the workbook with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set write protection author to Environment.UserName | How to change Excel workbook write‑protection author programmatically using Aspose.Cells | Overwrite existing .xlsx after updating write protection author with Aspose.Cells in .NET | Aspose.Cells example assigning current Windows user as write‑protection author | Save workbook after modifying write protection settings using Aspose.Cells C#
-// Tags: Aspose.Cells write protection author | C# set write protection author | Aspose.Cells overwrite workbook file | Environment.UserName Excel protection | Aspose.Cells modify workbook settings
+// Title: How to set the write‑protection author to the current Windows user and save the workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells change workbook write protection author to Environment.UserName | Set Excel file write‑protection author to logged‑in Windows user with Aspose.Cells | Save an Excel workbook after updating write protection metadata in .NET | Aspose.Cells update write protection author programmatically in C# | How to preserve write‑protection settings when re‑saving an Excel file with Aspose.Cells
+// Tags: Aspose.Cells write protection author | C# set workbook write protection metadata | environment username Excel protection | Aspose.Cells save workbook after protection change | Excel write protection author .NET
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace WorkbookWriteProtectionDemo
+// The example loads an existing Excel workbook with Aspose.Cells, assigns the current Windows user name to the workbook's write‑protection author via workbook.Settings.WriteProtection.Author, and then saves the modified workbook to a new file.
+class Program
 {
-    // The sample checks for the presence of an Excel file, creates a new workbook if needed, loads the workbook, assigns the current Windows user name (Environment.UserName) to the write‑protection author via workbook.Settings.WriteProtection.Author, and then saves the workbook back to the original path, handling file‑not‑found and generic exceptions.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
-        {
-            // Path to the workbook file – adjust as needed.
-            string filePath = @"C:\Path\To\YourWorkbook.xlsx";
+        // Load the existing workbook (replace with your actual file path)
+        Workbook workbook = new Workbook("input.xlsx");
 
-            try
-            {
-                // Ensure the file exists; create an empty workbook if it does not.
-                if (!File.Exists(filePath))
-                {
-                    Workbook newWorkbook = new Workbook();
-                    newWorkbook.Save(filePath);
-                }
+        // Change the write‑protection author to the current Windows user name
+        workbook.Settings.WriteProtection.Author = Environment.UserName;
 
-                // Load the existing workbook.
-                Workbook workbook = new Workbook(filePath);
-
-                // Set the write‑protection author to the current Windows user name.
-                workbook.Settings.WriteProtection.Author = Environment.UserName;
-
-                // Re‑save the workbook (overwrites the original file).
-                workbook.Save(filePath);
-
-                Console.WriteLine("Workbook write‑protection author set successfully.");
-            }
-            catch (FileNotFoundException fnfEx)
-            {
-                Console.Error.WriteLine($"File not found: {fnfEx.FileName}");
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"An error occurred: {ex.Message}");
-            }
-        }
+        // Re‑save the workbook (you can overwrite or specify a new file name)
+        workbook.Save("output.xlsx");
     }
 }

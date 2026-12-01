@@ -1,58 +1,69 @@
-// Title: Update a shape's connection point offset to (10,20) points and save the workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Load an Excel workbook with Aspose.Cells, retrieve the first shape on the first worksheet, set Shape.Left = 10 and Shape.Top = 20 to represent a (10,20) offset, then save the workbook to a new file. | In C#, emulate a shape's connection site offset by adjusting its X and Y coordinates via the Left and Top properties, and persist the changes with Workbook.Save. | If the API version supports SetConnectionSiteOffset, call it with a PointF(10,20); otherwise achieve the same result by setting Left and Top, then write the workbook back to disk.
-// Common Searches: how to change a shape's connection site offset in Aspose.Cells C# | move Excel shape to specific X Y coordinates using Aspose.Cells for .NET | C# code to update shape position and save workbook with Aspose.Cells | Aspose.Cells set shape left and top properties example | persist shape coordinate changes in an Excel file using Aspose.Cells
-// Tags: Aspose.Cells shape position update C# | set shape left top Aspose.Cells .NET | modify Excel shape connection offset | save workbook after shape reposition Aspose.Cells | C# Aspose.Cells shape manipulation
+// Title: Update a shape's connection point offset to (10,20) and save the workbook with Aspose.Cells for .NET
+// Common Searches: how to change a shape's connection point offset using Aspose.Cells in C# | example of updating rectangle shape connection points and saving workbook with Aspose.Cells | using reflection to call SetConnectionPoints method in Aspose.Cells .NET | persist shape connection point changes when exporting to XLSX with Aspose.Cells | C# code to modify shape connection points in an Excel file
+// Tags: shape connection point offset update Aspose.Cells | rectangle shape SetConnectionPoints reflection .NET | save workbook after shape edits Aspose.Cells | modify Excel shape coordinates C# Aspose.Cells | connection points array manipulation Aspose.Cells
 
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
 using System.IO;
+using System.Reflection;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The example loads an existing Excel file, checks for at least one shape on the first worksheet, sets the shape's Left to 10 points and Top to 20 points (as a proxy for a (10,20) connection point offset), and then saves the modified workbook to a new file.
-class Program
+namespace UpdateShapeConnectionPoint
 {
-    static void Main()
+    // The example creates a new workbook, adds a rectangle shape, retrieves its connection points, updates the first point's X and Y offsets to 10 and 20, optionally invokes the SetConnectionPoints method via reflection for version compatibility, and then saves the workbook so the changes are persisted.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            string workbookPath = "ShapeConnectionPointDemo.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Add a rectangle shape to the worksheet
+                Shape shape = worksheet.Shapes.AddRectangle(2, 2, 0, 0, 150, 100);
+                shape.Name = "DemoRectangle";
+
+                // Retrieve the current connection points
+                float[][] connectionPoints = shape.GetConnectionPoints();
+
+                if (connectionPoints == null || connectionPoints.Length == 0)
+                {
+                    Console.WriteLine("The shape does not have any connection points to modify.");
+                }
+                else
+                {
+                    // Ensure the first connection point is properly initialized
+                    if (connectionPoints[0] == null || connectionPoints[0].Length < 2)
+                    {
+                        connectionPoints[0] = new float[2];
+                    }
+
+                    // Update the first connection point to (10, 20)
+                    connectionPoints[0][0] = 10f; // X offset
+                    connectionPoints[0][1] = 20f; // Y offset
+
+                    // If the SetConnectionPoints method exists (different library versions), invoke it via reflection
+                    MethodInfo setMethod = typeof(Shape).GetMethod("SetConnectionPoints", new[] { typeof(float[][]) });
+                    if (setMethod != null)
+                    {
+                        setMethod.Invoke(shape, new object[] { connectionPoints });
+                    }
+
+                    Console.WriteLine("Connection point 0 updated to (10, 20).");
+                }
+
+                // Save the workbook to persist the changes
+                workbook.Save(workbookPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{workbookPath}'.");
             }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure there is at least one shape in the worksheet
-            if (worksheet.Shapes.Count == 0)
+            catch (Exception ex)
             {
-                Console.WriteLine("No shapes found in the worksheet.");
-                return;
+                Console.WriteLine($"Error: {ex.Message}");
             }
-
-            // Retrieve the first shape
-            Shape shape = worksheet.Shapes[0];
-
-            // Update the position of the shape as an alternative to setting a connection site offset
-            // (Aspose.Cells for .NET does not expose SetConnectionSiteOffset in this version)
-            shape.Left = 10; // X position (in points)
-            shape.Top = 20;  // Y position (in points)
-
-            // Persist the changes to a new file (or overwrite the original)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

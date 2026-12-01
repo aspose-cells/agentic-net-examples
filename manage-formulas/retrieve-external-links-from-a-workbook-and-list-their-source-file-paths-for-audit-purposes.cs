@@ -1,68 +1,66 @@
-// Title: Identify and list external workbook references in an Excel file using Aspose.Cells for .NET (C#)
-// Common Searches: how to find external workbook references in an Excel file with Aspose.Cells C# | C# code to enumerate external links and their source file paths in a .xlsx using Aspose.Cells | Aspose.Cells detect formulas that reference other workbooks in .NET | list cells containing external links in a workbook with Aspose.Cells for .NET | audit external formula references in Excel using the Aspose.Cells library in C#
-// Tags: enumerate external workbook links Aspose.Cells | detect external formula references .NET | list source file paths from Excel formulas C# | audit external links in .xlsx using Aspose.Cells | iterate worksheets cells Aspose.Cells C#
+// Title: Extract and list external link source paths from an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# enumerate external links in an Excel file with Aspose.Cells | Aspose.Cells .NET retrieve DataSource of external references in a workbook | list source file paths of external links in Excel using Aspose.Cells API | audit external link collection in a .xlsx workbook with C# Aspose.Cells | extract external link URLs from an Excel workbook programmatically in .NET
+// Tags: Aspose.Cells Worksheets.ExternalLinks | ExternalLink DataSource extraction | C# audit Excel external references | list external link source paths .NET | retrieve external link collection Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example verifies the presence of an input .xlsx file, loads it with Aspose.Cells, iterates through each worksheet and cell, checks formulas for bracketed workbook names (e.g., [Book1.xlsx]Sheet1!A1), and prints the worksheet name, cell address, and formula for every external reference found, reporting when none exist and handling runtime exceptions.
-class ExternalLinksAudit
+namespace ExternalLinkAudit
 {
-    static void Main()
+    // The sample validates a workbook path, loads the file with Aspose.Cells, accesses the Worksheets.ExternalLinks collection, and iterates through each ExternalLink to output its DataSource (the source file path or URL), handling cases with no links or errors.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
-            bool anyLinksFound = false;
-
-            // Iterate through each worksheet and inspect formulas for external references
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Validate input arguments
+            if (args.Length == 0)
             {
-                bool sheetHasLinks = false;
+                Console.WriteLine("Usage: ExternalLinkAudit <path-to-workbook>");
+                return;
+            }
 
-                // Scan all cells in the worksheet
-                foreach (Cell cell in sheet.Cells)
+            string workbookPath = args[0];
+
+            if (!File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Error: The file \"{workbookPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                using (Workbook workbook = new Workbook(workbookPath))
                 {
-                    if (cell.IsFormula)
+                    // Access the collection of external links in the workbook
+                    ExternalLinkCollection externalLinks = workbook.Worksheets.ExternalLinks;
+
+                    Console.WriteLine($"Workbook: {Path.GetFullPath(workbookPath)}");
+                    Console.WriteLine($"Number of external links found: {externalLinks.Count}");
+
+                    // Iterate through each external link and display its source file path
+                    for (int i = 0; i < externalLinks.Count; i++)
                     {
-                        string formula = cell.Formula;
+                        ExternalLink link = externalLinks[i];
 
-                        // Simple detection of external workbook reference (e.g., [Book1.xlsx]Sheet1!A1)
-                        if (formula.Contains("[") && formula.Contains("]"))
-                        {
-                            if (!sheetHasLinks)
-                            {
-                                Console.WriteLine($"External links in worksheet \"{sheet.Name}\":");
-                                sheetHasLinks = true;
-                            }
+                        // The DataSource property holds the source file path (or URL) of the external link
+                        string sourcePath = link.DataSource ?? "(null)";
 
-                            Console.WriteLine($"Cell {cell.Name}: {formula}");
-                            anyLinksFound = true;
-                        }
+                        Console.WriteLine($"External Link #{i + 1}: {sourcePath}");
+                    }
+
+                    if (externalLinks.Count == 0)
+                    {
+                        Console.WriteLine("No external links were found in this workbook.");
                     }
                 }
             }
-
-            if (!anyLinksFound)
+            catch (Exception ex)
             {
-                Console.WriteLine("No external links found in the workbook.");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors during processing
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

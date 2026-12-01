@@ -1,94 +1,94 @@
-// Title: Log IFormatProvider and ICustomFormatter method calls to a debug file for Aspose.Cells localization troubleshooting in C#
-// Common Searches: how to trace GetFormat and Format calls of a custom IFormatProvider in .NET | debug localization provider in Aspose.Cells by writing method calls to a log file | C# example of logging ICustomFormatter usage while formatting Excel cell values | record custom format provider activity to a file when generating an Excel workbook with Aspose.Cells | troubleshoot Aspose.Cells localization by capturing format provider method invocations
-// Tags: custom IFormatProvider logging for Aspose.Cells | ICustomFormatter method tracing in C# | Aspose.Cells localization debug log | write format provider calls to file .NET | debugging localization with custom formatter | Excel workbook formatting using custom provider
+// Title: C# wrapper for Aspose.Cells Workbook that logs constructor, Load and Save calls to a debug file for localization troubleshooting
+// Common Searches: how to log Aspose.Cells workbook Save overload parameters in C# | trace Load and Save method calls of Aspose.Cells for localization debugging | create a thread‑safe wrapper around Aspose.Cells Workbook to write method logs | debug runtime localization issues in Aspose.Cells by logging workbook operations | C# example of writing Aspose.Cells method call trace to a text file
+// Tags: Aspose.Cells workbook method call logging C# | thread‑safe file logging .NET | wrapper class for Aspose.Cells Workbook | debug localization runtime Aspose.Cells | log Save overload parameters Aspose.Cells | trace Load operation Aspose.Cells
 
 using System;
-using System.Diagnostics;
-using System.Globalization;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsLocalizationDebug
+// The LoggingWorkbook class acts as a C# wrapper around Aspose.Cells Workbook, recording each constructor, static Load, and all Save overload invocations to a thread‑safe log file (method_calls.log) with timestamps and parameter details. It forwards the actual workbook operations to the underlying Workbook while exposing the Worksheets collection and the raw Workbook for advanced usage, enabling developers to troubleshoot localization behavior at runtime.
+public class LoggingWorkbook
 {
-    // Custom format provider that logs each method call for troubleshooting.
-    // The sample defines a DebugLocalizationProvider that implements IFormatProvider and ICustomFormatter, logging each GetFormat and Format invocation to a specified file. The provider is passed to string.Format to format a date and a number, which are then written to cells of an Aspose.Cells workbook. Saving the workbook produces an Excel file while the debug log captures the localization provider's runtime behavior for troubleshooting.
-    public class DebugLocalizationProvider : IFormatProvider, ICustomFormatter
+    private readonly Workbook _workbook;
+    private static readonly string LogFilePath = "method_calls.log";
+    private static readonly object LogLock = new object();
+
+    private static void Log(string methodName, params string[] parameters)
     {
-        private readonly string _logFilePath;
-
-        public DebugLocalizationProvider(string logFilePath)
+        lock (LogLock)
         {
-            _logFilePath = logFilePath;
-            // Ensure the log file exists.
-            File.WriteAllText(_logFilePath, $"DebugLocalizationProvider initialized at {DateTime.Now}{Environment.NewLine}");
-        }
-
-        // IFormatProvider implementation.
-        public object GetFormat(Type formatType)
-        {
-            Log($"GetFormat called with formatType = {formatType}");
-            // Return this instance if the requested format is ICustomFormatter.
-            if (formatType == typeof(ICustomFormatter))
-                return this;
-            // Otherwise defer to the default provider.
-            return CultureInfo.CurrentCulture.GetFormat(formatType);
-        }
-
-        // ICustomFormatter implementation.
-        public string Format(string format, object arg, IFormatProvider formatProvider)
-        {
-            Log($"Format called with format = \"{format}\", arg = {arg}, formatProvider = {formatProvider?.GetType().Name ?? "null"}");
-            // Use the default formatting behavior.
-            if (arg is IFormattable formattable)
-                return formattable.ToString(format, CultureInfo.CurrentCulture);
-            return arg?.ToString() ?? string.Empty;
-        }
-
-        // Helper method to write log entries.
-        private void Log(string message)
-        {
-            string entry = $"{DateTime.Now:O} - {message}{Environment.NewLine}";
-            File.AppendAllText(_logFilePath, entry);
-            Debug.WriteLine(entry);
+            string entry = $"{DateTime.UtcNow:O} - {methodName}({string.Join(", ", parameters)}){Environment.NewLine}";
+            File.AppendAllText(LogFilePath, entry);
         }
     }
 
-    class Program
+    // Default constructor – creates a new empty workbook
+    public LoggingWorkbook()
     {
-        static void Main()
-        {
-            // Path for the debug log.
-            string logPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "localization_debug.log");
+        Log(nameof(LoggingWorkbook) + ".ctor", "default");
+        _workbook = new Workbook();
+    }
 
-            // Instantiate the custom provider.
-            var debugProvider = new DebugLocalizationProvider(logPath);
+    // Private constructor used by the Load method
+    private LoggingWorkbook(Workbook workbook)
+    {
+        Log(nameof(LoggingWorkbook) + ".ctor", "loaded");
+        _workbook = workbook;
+    }
 
-            // Create a new workbook using Aspose.Cells lifecycle rule.
-            var workbook = new Workbook(); // create
+    // Static Load method – logs the call and returns a wrapped workbook
+    public static LoggingWorkbook Load(string fileName)
+    {
+        Log(nameof(Load), $"fileName=\"{fileName}\"");
+        Workbook wb = new Workbook(fileName);
+        return new LoggingWorkbook(wb);
+    }
 
-            // Access the first worksheet.
-            var sheet = workbook.Worksheets[0];
+    // Save overloads – each logs its parameters before delegating to the underlying workbook
+    public void Save(string fileName)
+    {
+        Log(nameof(Save), $"fileName=\"{fileName}\"");
+        _workbook.Save(fileName);
+    }
 
-            // Add some data that will be formatted using the custom provider.
-            // Example: a date and a number.
-            DateTime now = DateTime.Now;
-            double number = 12345.6789;
+    public void Save(string fileName, SaveFormat format)
+    {
+        Log(nameof(Save), $"fileName=\"{fileName}\", format={format}");
+        _workbook.Save(fileName, format);
+    }
 
-            // Use string.Format with the custom provider to generate formatted strings.
-            string dateString = string.Format(debugProvider, "{0:D}", now);
-            string numberString = string.Format(debugProvider, "{0:N2}", number);
+    public void Save(Stream stream, SaveFormat format)
+    {
+        Log(nameof(Save), $"stream, format={format}");
+        _workbook.Save(stream, format);
+    }
 
-            // Write the formatted strings into cells.
-            sheet.Cells["A1"].PutValue(dateString);
-            sheet.Cells["A2"].PutValue(numberString);
+    // Expose the Worksheets collection for normal workbook operations
+    public WorksheetCollection Worksheets => _workbook.Worksheets;
 
-            // Save the workbook (using the provided save rule).
-            string outputPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "LocalizedOutput.xlsx");
-            workbook.Save(outputPath); // save
+    // Expose the underlying Workbook in case advanced features are needed
+    public Workbook UnderlyingWorkbook => _workbook;
+}
 
-            // Indicate completion.
-            Console.WriteLine($"Workbook saved to {outputPath}");
-            Console.WriteLine($"Debug log written to {logPath}");
-        }
+// Example usage demonstrating creation, modification, saving, and loading with logging
+class Program
+{
+    static void Main()
+    {
+        // Create a new workbook (log constructor)
+        var wb = new LoggingWorkbook();
+
+        // Write some data
+        wb.Worksheets[0].Cells["A1"].PutValue("Localized Text");
+
+        // Save the workbook (log Save)
+        wb.Save("Sample.xlsx");
+
+        // Load the workbook (log Load)
+        var loadedWb = LoggingWorkbook.Load("Sample.xlsx");
+
+        // Verify that data is accessible after load
+        string value = loadedWb.Worksheets[0].Cells["A1"].StringValue;
+        Console.WriteLine($"Loaded cell value: {value}");
     }
 }

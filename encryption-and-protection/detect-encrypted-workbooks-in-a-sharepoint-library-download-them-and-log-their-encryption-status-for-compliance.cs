@@ -1,34 +1,46 @@
-// Title: Detect password‑protected Excel workbooks in a SharePoint document library and log their encryption status with Aspose.Cells for .NET
-// Common Searches: C# how to identify password protected .xlsx files in a SharePoint library using Aspose.Cells | Aspose.Cells detect encrypted Excel workbook without providing a password in .NET | log encryption status of Excel files retrieved from a SharePoint folder | iterate through SharePoint document library Excel files and check for protection with Aspose.Cells | handle CellsException to determine if an Excel workbook is password protected in C#
-// Tags: Aspose.Cells password protected workbook detection | C# enumerate SharePoint document library Excel files | log encrypted workbook status Aspose.Cells | CellsException handling for protected .xlsx | download Excel files from SharePoint using .NET | compliance check encrypted Excel workbooks
+// Title: Detect password‑protected Excel workbooks in a SharePoint library and create a compliance log with Aspose.Cells for .NET
+// Common Searches: C# code to scan a SharePoint folder for password‑protected Excel files using Aspose.Cells | How to log encryption status of Excel workbooks from a SharePoint document library in .NET | Identify encrypted .xlsx files in SharePoint with Aspose.Cells LoadOptions | Generate compliance report of encrypted Excel files stored on SharePoint using C# | Detect password‑protected workbooks in a SharePoint library without opening them
+// Tags: Aspose.Cells load workbook without password | scan SharePoint folder for encrypted Excel workbooks | generate encryption compliance log .NET | handle CellsException for password‑protected workbooks | detect password‑protected .xlsx files using C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace SharePointWorkbookEncryptionCheck
+// The sample scans a specified directory that represents a SharePoint library, iterates through .xls, .xlsx, and .xlsm files, and attempts to open each workbook with Aspose.Cells without supplying a password. A CellsException indicates the workbook is password‑protected (encrypted). The program records the file name, timestamp, and encryption status (Encrypted or Not Encrypted) to a plain‑text compliance log.
+class SharePointEncryptedWorkbookDetector
 {
-    // The example scans a specified SharePoint folder (or local copy) for .xlsx files, attempts to open each workbook with Aspose.Cells without a password, catches a CellsException containing a password‑related message to flag the file as encrypted, and writes the filename together with its encryption status to the console for compliance reporting.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        // Folder containing Excel files to scan (replace with actual path)
+        string folderPath = "InputFiles";
+
+        // Path for the compliance log
+        string logFilePath = "EncryptionLog.txt";
+
+        // Verify the folder exists
+        if (!Directory.Exists(folderPath))
         {
-            // Folder path containing workbook files (replace with your actual path)
-            string folderPath = @"C:\Workbooks";
+            Console.WriteLine($"Folder not found: {folderPath}");
+            return;
+        }
 
-            if (!Directory.Exists(folderPath))
+        // Open the log file (overwrite any existing content)
+        using (StreamWriter logWriter = new StreamWriter(logFilePath, false))
+        {
+            // Retrieve all Excel files in the folder and subfolders
+            string[] files = Directory.GetFiles(folderPath, "*.*", SearchOption.AllDirectories);
+            foreach (string filePath in files)
             {
-                Console.WriteLine($"Folder not found: {folderPath}");
-                return;
-            }
+                string ext = Path.GetExtension(filePath).ToLowerInvariant();
+                if (ext != ".xls" && ext != ".xlsx" && ext != ".xlsm")
+                    continue; // Skip non‑Excel files
 
-            // Iterate through all Excel files in the folder
-            foreach (string filePath in Directory.GetFiles(folderPath, "*.xlsx"))
-            {
+                string fileName = Path.GetFileName(filePath);
+
                 // Ensure the file exists before processing
                 if (!File.Exists(filePath))
                 {
-                    Console.WriteLine($"File not found: {filePath}");
+                    logWriter.WriteLine($"{DateTime.Now}: {fileName} - File not found.");
                     continue;
                 }
 
@@ -36,38 +48,32 @@ namespace SharePointWorkbookEncryptionCheck
 
                 try
                 {
-                    // Load workbook without providing a password.
-                    // If the file is password‑protected, Aspose.Cells throws a CellsException.
-                    using (FileStream stream = new FileStream(filePath, FileMode.Open, FileAccess.Read))
+                    // Attempt to load the workbook without a password
+                    using (FileStream fs = new FileStream(filePath, FileMode.Open, FileAccess.Read))
                     {
-                        Workbook workbook = new Workbook(stream);
+                        LoadOptions loadOptions = new LoadOptions();
+                        Workbook workbook = new Workbook(fs, loadOptions);
+                        // If loaded successfully, the file is not password‑protected
+                        isEncrypted = false;
                     }
                 }
-                catch (CellsException ex)
+                catch (CellsException)
                 {
-                    // Determine if the exception is due to password protection.
-                    // Older Aspose.Cells versions may not expose ErrorCode, so inspect the message.
-                    if (ex.Message != null &&
-                        ex.Message.IndexOf("Password", StringComparison.OrdinalIgnoreCase) >= 0)
-                    {
-                        isEncrypted = true;
-                    }
-                    else
-                    {
-                        Console.WriteLine($"CellsException processing {Path.GetFileName(filePath)}: {ex.Message}");
-                        continue;
-                    }
+                    // Any CellsException during load is treated as an encrypted (password‑protected) file
+                    isEncrypted = true;
                 }
                 catch (Exception ex)
                 {
-                    // Log other errors and continue processing
-                    Console.WriteLine($"Error processing {Path.GetFileName(filePath)}: {ex.Message}");
+                    // Log unexpected errors and continue with next file
+                    logWriter.WriteLine($"{DateTime.Now}: {fileName} - Unexpected error: {ex.Message}");
                     continue;
                 }
 
-                // Log encryption status
-                Console.WriteLine($"{Path.GetFileName(filePath)}: Encrypted = {isEncrypted}");
+                string status = isEncrypted ? "Encrypted" : "Not Encrypted";
+                logWriter.WriteLine($"{DateTime.Now}: {fileName} - {status}");
             }
         }
+
+        Console.WriteLine($"Scanning completed. Log saved to {Path.GetFullPath(logFilePath)}");
     }
 }

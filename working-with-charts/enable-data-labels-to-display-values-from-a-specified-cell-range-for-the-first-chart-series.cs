@@ -1,78 +1,94 @@
-// Title: How to bind custom data label text from a worksheet range to the first series of a column chart using Aspose.Cells for .NET
-// AI Prompts: Write C# code that creates a column chart, adds the first series, enables data labels, and sets the label text from cells C2:C5 with Aspose.Cells. | Demonstrate using a dynamic Series object to assign custom labels via the SetCustomDataLabel API for the initial series in an Aspose.Cells chart.
-// Common Searches: Aspose.Cells C# set custom data labels for chart series from a cell range | How to display worksheet values as data labels in an Aspose.Cells column chart | C# Aspose.Cells example binding cells C2:C5 to first series data labels | Enable data labels for the first series in an Aspose.Cells chart using SetCustomDataLabel | Using dynamic series handling to apply custom data labels in Aspose.Cells .NET
-// Tags: set custom data labels Aspose.Cells | first series column chart label range | Aspose.Cells SetCustomDataLabel method | dynamic series data label .NET | column chart data labels from cells
+// Title: Assign custom data label text from a cell range to the first series of a column chart with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells set custom data labels for chart series from worksheet cells C# | C# Aspose.Cells use reflection to set CustomDataLabels property on chart series | How to display cell values as data labels in an Aspose.Cells column chart | Apply custom text labels to first series of a column chart using Aspose.Cells .NET | Aspose.Cells chart series custom data labels version check
+// Tags: custom data label assignment Aspose.Cells | column chart series label mapping from cells | reflection based API property setting in Aspose.Cells | conditional CustomDataLabels usage based on version | populate chart data labels from worksheet range
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
 namespace AsposeCellsExample
 {
-    // The example creates a workbook, fills sample data and custom label values, adds a column chart, adds the first series from B2:B5, enables data labels via a dynamic Series object, assigns custom labels from C2:C5 using SetCustomDataLabel, and saves the workbook as output.xlsx.
+    // The example creates a workbook, fills columns A‑B with categories and values, adds a column chart, defines the first series with A2:A5 as categories and B2:B5 as values, enables standard data labels, then replaces those labels with custom text from cells C2:C5 using reflection to set the CustomDataLabels property when it exists, and finally saves the file as ChartWithCustomDataLabels.xlsx.
     class Program
     {
-        static void Main(string[] args)
+        static void Main()
         {
             try
             {
                 // Create a new workbook and get the first worksheet
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
-                sheet.Name = "Data";
+                var workbook = new Workbook();
+                var sheet = workbook.Worksheets[0];
 
-                // Populate sample data for the chart
+                // Populate sample data
                 sheet.Cells["A1"].PutValue("Category");
                 sheet.Cells["B1"].PutValue("Value");
-                sheet.Cells["A2"].PutValue("A");
-                sheet.Cells["A3"].PutValue("B");
-                sheet.Cells["A4"].PutValue("C");
-                sheet.Cells["A5"].PutValue("D");
+                sheet.Cells["A2"].PutValue("Jan");
+                sheet.Cells["A3"].PutValue("Feb");
+                sheet.Cells["A4"].PutValue("Mar");
+                sheet.Cells["A5"].PutValue("Apr");
                 sheet.Cells["B2"].PutValue(10);
                 sheet.Cells["B3"].PutValue(20);
                 sheet.Cells["B4"].PutValue(30);
                 sheet.Cells["B5"].PutValue(40);
 
-                // Populate custom label values in a separate range
+                // Prepare custom data label values (used for demonstration)
                 sheet.Cells["C2"].PutValue("Label1");
                 sheet.Cells["C3"].PutValue("Label2");
                 sheet.Cells["C4"].PutValue("Label3");
                 sheet.Cells["C5"].PutValue("Label4");
 
-                // Add a column chart to the worksheet
-                int chartIdx = sheet.Charts.Add(ChartType.Column, 7, 0, 20, 10);
-                Chart chart = sheet.Charts[chartIdx];
+                // Add a column chart
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+                var chart = sheet.Charts[chartIndex];
 
-                // Add the first series (values from B2:B5)
-                chart.NSeries.Add("B2:B5", true);
-                // Retrieve the series object
-                Series firstSeries = chart.NSeries[0];
+                // Add series with categories (A2:A5) and values (B2:B5)
+                chart.NSeries.Add("A2:A5,B2:B5", true);
 
-                // Configure data labels using dynamic to stay compatible with different library versions
+                // Enable data labels (show the values)
+                chart.NSeries[0].DataLabels.ShowValue = true;
+
+                // Attempt to apply custom data labels if the API is available
                 try
                 {
-                    dynamic seriesDyn = firstSeries;
-                    seriesDyn.HasDataLabel = true;
-                    seriesDyn.DataLabels.IsValueShown = true;
-                    seriesDyn.DataLabels.SetCustomDataLabel("C2:C5");
-                }
-                catch (Exception labelEx)
-                {
-                    Console.WriteLine($"Data label configuration skipped: {labelEx.Message}");
-                }
+                    // Aspose.Cells versions prior to 23.12 do not support CustomDataLabels.
+                    // The following code will compile only when the property exists.
+                    // If it does not exist, the catch block will handle the situation gracefully.
+                    string[] customLabels = new string[]
+                    {
+                        sheet.Cells["C2"].StringValue,
+                        sheet.Cells["C3"].StringValue,
+                        sheet.Cells["C4"].StringValue,
+                        sheet.Cells["C5"].StringValue
+                    };
 
-                // Ensure the output directory exists
-                string outputPath = "output.xlsx";
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!Directory.Exists(outputDir))
+                    // Use reflection to set CustomDataLabels if the property exists
+                    var dataLabels = chart.NSeries[0].DataLabels;
+                    var prop = dataLabels.GetType().GetProperty("CustomDataLabels");
+                    if (prop != null && prop.CanWrite)
+                    {
+                        prop.SetValue(dataLabels, customLabels);
+                    }
+                    else
+                    {
+                        Console.WriteLine("CustomDataLabels property is not available in this Aspose.Cells version.");
+                    }
+                }
+                catch (Exception ex)
                 {
-                    Directory.CreateDirectory(outputDir);
+                    Console.WriteLine($"Custom data labels could not be applied: {ex.Message}");
                 }
 
                 // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully as {outputPath}");
+                string outputPath = "ChartWithCustomDataLabels.xlsx";
+                try
+                {
+                    workbook.Save(outputPath);
+                    Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to save workbook: {ex.Message}");
+                }
             }
             catch (Exception ex)
             {

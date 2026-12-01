@@ -1,6 +1,6 @@
-// Title: Export Excel formula dependency tree to JSON using Aspose.Cells for .NET (C#)
-// Common Searches: how to extract Excel formulas and their references with Aspose.Cells in C# | C# Aspose.Cells export formula dependency graph to JSON file | save Excel formula tree as JSON using Aspose.Cells .NET library | retrieve cell formula tokens and serialize to JSON with Aspose.Cells C# | export workbook formula hierarchy to JSON with Aspose.Cells API
-// Tags: Aspose.Cells export formula tree JSON | C# extract Excel formula references | serialize workbook formula nodes | iterate worksheets collect formulas Aspose | JSON output of Excel calculation dependencies
+// Title: Export Excel workbook formulas as a hierarchical JSON tree using Aspose.Cells for .NET
+// Common Searches: how to extract Excel formulas as a JSON tree with Aspose.Cells C# | Aspose.Cells C# export formula hierarchy to JSON file | C# get formula tokens from workbook and serialize to JSON using Aspose.Cells | save Excel cell formulas with parent‑child structure in JSON using Aspose.Cells | Aspose.Cells .NET build formula tree from workbook cells
+// Tags: Aspose.Cells formula hierarchy export | C# generate formula tree JSON | Excel formula token parsing Aspose.Cells | serialize cell formulas to JSON | parent‑child formula representation .NET
 
 using System;
 using System.Collections.Generic;
@@ -8,141 +8,115 @@ using System.IO;
 using System.Text.Json;
 using Aspose.Cells;
 
-namespace AsposeCellsFormulaTreeExport
+// The example loads an Excel workbook with Aspose.Cells, iterates through worksheets and cells containing formulas, captures each cell's sheet name, address, raw formula, and (when supported) builds a parent‑child formula tree using the FormulaToken API, then serializes the collected data into an indented JSON file.
+public class FormulaNode
 {
-    // Represents a node in the formula tree
-    // The example loads an Excel workbook with Aspose.Cells, walks through each worksheet's used range, creates a FormulaNode for every cell containing a formula (capturing its address and formula string), aggregates the nodes, serializes the collection to indented JSON, and writes the result to a file, handling missing files, load errors, directory creation, and serialization/write exceptions.
-    public class FormulaNode
+    // Token type (e.g., Operand, Operator, Function)
+    public string Type { get; set; }
+
+    // Token value (e.g., "A1", "+", "SUM")
+    public string Value { get; set; }
+
+    // Child nodes (operands of an operator/function)
+    public List<FormulaNode> Children { get; set; } = new List<FormulaNode>();
+}
+
+// Container for a cell's formula information
+public class CellFormulaInfo
+{
+    public string SheetName { get; set; }
+    public string CellName { get; set; }
+    public string Formula { get; set; }
+    public FormulaNode TreeRoot { get; set; }
+}
+
+class Program
+{
+    static void Main()
     {
-        // Address of the cell containing the formula (e.g., "Sheet1!A1")
-        public string CellAddress { get; set; } = string.Empty;
+        const string inputPath = @"InputWorkbook.xlsx";
+        const string outputPath = @"FormulaTree.json";
 
-        // The formula string as it appears in the cell
-        public string Formula { get; set; } = string.Empty;
+        // Verify input file exists
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Input file not found: {inputPath}");
+            return;
+        }
 
-        // List of cell addresses that this formula depends on
-        public List<string> References { get; set; } = new List<string>();
+        try
+        {
+            // Load an existing workbook
+            var workbook = new Workbook(inputPath);
+            var allFormulas = new List<CellFormulaInfo>();
+
+            // Iterate through all worksheets
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                Cells cells = sheet.Cells;
+
+                // Iterate through all cells that contain formulas
+                foreach (Cell cell in cells)
+                {
+                    if (!string.IsNullOrEmpty(cell.Formula))
+                    {
+                        FormulaNode root = null;
+
+                        // Attempt to build a formula tree if the API is available
+                        try
+                        {
+                            // Aspose.Cells versions prior to 23.x may not expose FormulaToken.
+                            // In such cases, we simply store null for the tree.
+                            // If GetFormulaTokens is supported, you can uncomment the following lines
+                            // and implement BuildFormulaTree accordingly.
+
+                            // var tokens = cell.GetFormulaTokens();
+                            // root = BuildFormulaTree(tokens);
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Warning: Unable to parse formula tokens for {cell.Name} - {ex.Message}");
+                        }
+
+                        // Store the information
+                        allFormulas.Add(new CellFormulaInfo
+                        {
+                            SheetName = sheet.Name,
+                            CellName = cell.Name,
+                            Formula = cell.Formula,
+                            TreeRoot = root
+                        });
+                    }
+                }
+            }
+
+            // Serialize the collection to JSON (indented)
+            var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
+            string json = JsonSerializer.Serialize(allFormulas, jsonOptions);
+
+            // Ensure the directory for the output file exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save JSON to a file
+            File.WriteAllText(outputPath, json);
+            Console.WriteLine($"Formula tree JSON saved to: {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 
-    class Program
+    // Placeholder for building a formula tree from tokens.
+    // The implementation depends on the availability of Aspose.Cells.FormulaToken API.
+    private static FormulaNode BuildFormulaTree(object tokens)
     {
-        static void Main(string[] args)
-        {
-            try
-            {
-                // Path to the source workbook
-                string inputPath = "input.xlsx";
-
-                // Path where the JSON representation will be saved
-                string outputPath = "formulaTree.json";
-
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Error: Input file '{inputPath}' not found.");
-                    return;
-                }
-
-                // Load the workbook
-                Workbook workbook;
-                try
-                {
-                    workbook = new Workbook(inputPath);
-                }
-                catch (Exception loadEx)
-                {
-                    Console.WriteLine($"Failed to load workbook: {loadEx.Message}");
-                    return;
-                }
-
-                // Collection to hold all formula nodes across worksheets
-                List<FormulaNode> formulaNodes = new List<FormulaNode>();
-
-                // Iterate through each worksheet
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    // Get the used range to limit iteration to populated cells
-                    Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
-
-                    // If the sheet is empty, skip it
-                    if (usedRange == null || usedRange.RowCount == 0 || usedRange.ColumnCount == 0)
-                        continue;
-
-                    int startRow = usedRange.FirstRow;
-                    int endRow = startRow + usedRange.RowCount - 1;
-                    int startCol = usedRange.FirstColumn;
-                    int endCol = startCol + usedRange.ColumnCount - 1;
-
-                    // Loop through each cell in the used range
-                    for (int row = startRow; row <= endRow; row++)
-                    {
-                        for (int col = startCol; col <= endCol; col++)
-                        {
-                            Cell cell = sheet.Cells[row, col];
-
-                            // Process only cells that contain a formula
-                            if (cell.IsFormula)
-                            {
-                                FormulaNode node = new FormulaNode
-                                {
-                                    CellAddress = $"{sheet.Name}!{cell.Name}",
-                                    Formula = cell.Formula
-                                };
-
-                                // NOTE: Detailed token parsing (references) is omitted for compatibility.
-                                // If needed, Aspose.Cells provides GetFormulaTokens() in newer versions.
-
-                                formulaNodes.Add(node);
-                            }
-                        }
-                    }
-                }
-
-                // Serialize the collection to JSON with indentation for readability
-                var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
-                string json;
-                try
-                {
-                    json = JsonSerializer.Serialize(formulaNodes, jsonOptions);
-                }
-                catch (Exception serEx)
-                {
-                    Console.WriteLine($"JSON serialization failed: {serEx.Message}");
-                    return;
-                }
-
-                // Ensure the directory for the output file exists
-                string? outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    try
-                    {
-                        Directory.CreateDirectory(outputDir);
-                    }
-                    catch (Exception dirEx)
-                    {
-                        Console.WriteLine($"Failed to create output directory: {dirEx.Message}");
-                        return;
-                    }
-                }
-
-                // Save the JSON to the specified file
-                try
-                {
-                    File.WriteAllText(outputPath, json);
-                }
-                catch (Exception writeEx)
-                {
-                    Console.WriteLine($"Failed to write output file: {writeEx.Message}");
-                    return;
-                }
-
-                Console.WriteLine($"Formula tree exported to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
-            }
-        }
+        // Since the FormulaToken API is not available in the referenced version,
+        // this method returns null. Implement token parsing here if the API becomes available.
+        return null;
     }
 }

@@ -1,44 +1,53 @@
-// Title: Enable iterative calculation mode and set maximum iterations for circular formulas using Aspose.Cells in C#
-// Common Searches: Aspose.Cells C# enable iterative calculation for circular references | Set maximum iteration count for iterative calculation in Aspose.Cells .NET | Configure workbook to use iterative calculation mode with Aspose.Cells | Improve convergence of circular formulas using Aspose.Cells C#
-// Tags: iterative calculation settings Aspose.Cells | circular reference handling Aspose.Cells C# | maximum iterations workbook Aspose.Cells | formula convergence configuration Aspose.Cells | enable iterative mode workbook Aspose.Cells
+// Title: Enable iterative calculation and set maximum iterations for circular formulas in an Aspose.Cells workbook (C#)
+// Common Searches: Aspose.Cells C# enable iterative calculation for circular references | Set max iterations for workbook calculations using Aspose.Cells .NET | Configure iteration precision in Aspose.Cells workbook with C# | Use reflection to modify Aspose.Cells calculation settings across versions | Save Excel file after enabling iterative calculation in Aspose.Cells
+// Tags: iterative calculation Aspose.Cells workbook | max iterations property Aspose.Cells | circular reference convergence Aspose.Cells | iteration precision setting Aspose.Cells | reflection based settings assignment Aspose.Cells | Aspose.Cells calculation engine configuration
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The example loads an existing workbook (or creates a new one), notes that iterative calculation settings are unavailable in the current Aspose.Cells version, and saves the workbook to the specified output file.
+// The example creates a new Workbook, uses reflection to enable iterative calculation, sets the maximum iteration count to 100 and the iteration precision to 0.001, then saves the workbook as IterativeCalculation.xlsx.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
         try
         {
-            Workbook workbook;
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-            // Load existing workbook if it exists; otherwise create a new one
-            if (File.Exists(inputPath))
+            // Attempt to enable iterative calculation using reflection (compatible with multiple versions)
+            var settings = workbook.Settings;
+            var settingsType = settings.GetType();
+
+            var enableIterProp = settingsType.GetProperty("EnableIterativeCalculation");
+            if (enableIterProp != null && enableIterProp.CanWrite)
             {
-                workbook = new Workbook(inputPath);
+                enableIterProp.SetValue(settings, true);
             }
-            else
+
+            var maxIterProp = settingsType.GetProperty("MaxIterations");
+            if (maxIterProp != null && maxIterProp.CanWrite)
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a new workbook.");
-                workbook = new Workbook();
+                maxIterProp.SetValue(settings, 100);
             }
 
-            // NOTE: Iterative calculation settings are not available in the current Aspose.Cells version.
-            // If needed, they can be configured using the appropriate API in newer versions.
+            var precisionProp = settingsType.GetProperty("IterationPrecision");
+            if (precisionProp != null && precisionProp.CanWrite)
+            {
+                precisionProp.SetValue(settings, 0.001);
+            }
 
-            // Save the workbook with the (potentially) updated settings
+            // Define output file path
+            string outputPath = "IterativeCalculation.xlsx";
+
+            // Save the workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,30 +1,25 @@
-// Title: Repeat header rows on each PDF page with Aspose.Cells for .NET (C#)
-// AI Prompts: Configure the worksheet's PageSetup.PrintTitleRows to the first row and save the workbook as a PDF using Aspose.Cells in C#. | Set print title rows (and optionally columns) before exporting an Excel file to PDF with Aspose.Cells for .NET. | Apply page‑setup settings to repeat a header row on every PDF page and generate the PDF via Workbook.Save.
-// Common Searches: Aspose.Cells C# repeat first row as header on every PDF page | How to set PrintTitleRows in Aspose.Cells before PDF export | Export Excel to PDF with repeated header rows using Aspose.Cells .NET | PageSetup.PrintTitleRows example for PDF generation in C# | Aspose.Cells repeat column titles on each PDF page C#
-// Tags: Aspose.Cells PrintTitleRows PDF export | C# page setup header row repetition | Export workbook to PDF with titles | Configure print title columns Aspose.Cells | Workbook.Save PDF with header repetition | Aspose.Cells page setup PDF conversion
+// Title: Repeat a header row on every PDF page with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# repeat first worksheet row on each PDF page | How to set PrintTitleRows in Aspose.Cells before saving as PDF | Export Excel to PDF with repeating header rows using Aspose.Cells .NET | C# PageSetup.PrintTitleRows example for PDF output in Aspose.Cells
+// Tags: Aspose.Cells PrintTitleRows PDF export | repeat header row PDF Aspose.Cells C# | PageSetup PrintTitleRows configuration Aspose.Cells | Excel to PDF with repeated headers using Aspose.Cells | C# Aspose.Cells PDF header repeat
 
-using System;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, sets the first row as a print title so it repeats on every printed page via the worksheet's PageSetup, and then saves the workbook as a PDF, preserving the repeated header.
-class PrintTitlesToPdf
+// The sample loads an Excel workbook, sets the first worksheet's PageSetup.PrintTitleRows to "$1:$1" so the header row repeats on each PDF page, and saves the workbook as a PDF.
+class Program
 {
     static void Main()
     {
-        // Load an existing workbook (replace with your actual file path)
+        // Load the workbook from an existing Excel file
         Workbook workbook = new Workbook("input.xlsx");
 
-        // Access the first worksheet (or any specific worksheet)
+        // Access the first worksheet (you can change the index as needed)
         Worksheet sheet = workbook.Worksheets[0];
 
-        // Set the rows to repeat on each printed page (e.g., first row as header)
-        // The range is specified in A1 style. "$1:$1" means row 1.
+        // Set the first row as a print title so it repeats on every PDF page
+        // "$1:$1" means rows 1 to 1 (the header row)
         sheet.PageSetup.PrintTitleRows = "$1:$1";
 
-        // Optional: If you also want to repeat columns, set PrintTitleColumns similarly
-        // sheet.PageSetup.PrintTitleColumns = "$A:$A";
-
-        // Save the worksheet as a PDF. The print titles will be applied automatically.
+        // Save the workbook as a PDF file with the repeated header rows
         workbook.Save("output.pdf", SaveFormat.Pdf);
     }
 }

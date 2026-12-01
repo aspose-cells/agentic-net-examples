@@ -1,40 +1,61 @@
-// Title: How to unhide a hidden worksheet, show its formulas, and save the workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Load an Excel file, locate the first hidden sheet, set its IsVisible property to true, enable ShowFormulas, and save the workbook with Aspose.Cells in C#. | Using Aspose.Cells for .NET, make any invisible worksheet visible, switch the view to display formulas instead of values, and write the updated file to a new location. | Programmatically reveal a hidden worksheet, turn on formula display, and export the modified workbook using C# and the Aspose.Cells API.
-// Common Searches: Aspose.Cells C# reveal invisible sheet and keep formulas visible when saving | How to enable ShowFormulas on a specific worksheet with Aspose.Cells .NET | Unhide hidden Excel worksheet and display formulas before exporting using Aspose.Cells | C# Aspose.Cells set worksheet IsVisible true and ShowFormulas true | Save workbook after changing sheet visibility and formula view in Aspose.Cells
-// Tags: unhide worksheet Aspose.Cells C# | show formulas property Aspose.Cells | worksheet visibility API Aspose.Cells .NET | export workbook after modifying sheet visibility Aspose.Cells | Aspose.Cells ShowFormulas usage example
+// Title: Unhide hidden worksheets and enable formula display before saving the workbook using Aspose.Cells for .NET
+// Common Searches: how to make hidden Excel sheets visible with Aspose.Cells C# | display cell formulas on a worksheet after unhiding it using Aspose.Cells | Aspose.Cells C# set ShowFormulas for hidden worksheets before saving | iterate through worksheets to unhide and show formulas in a .NET application | save workbook after changing sheet visibility and formula view with Aspose.Cells
+// Tags: unhide hidden sheet Aspose.Cells | show formulas on worksheet Aspose.Cells | ShowFormulas property C# | iterate worksheets visibility Aspose.Cells | save workbook after visibility change .NET
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The code loads 'input.xlsx', finds the first hidden worksheet, makes it visible, sets ShowFormulas to true so formulas are displayed, and saves the result as 'output.xlsx' using Aspose.Cells for .NET.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // Loads an Excel file, iterates over all worksheets, makes any hidden sheet visible, enables formula display with ShowFormulas, and saves the updated workbook to a new file.
+    class Program
     {
-        // Load the workbook from a file
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Find the first hidden worksheet
-        Worksheet hiddenSheet = null;
-        foreach (Worksheet ws in workbook.Worksheets)
+        static void Main()
         {
-            if (!ws.IsVisible)
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            try
             {
-                hiddenSheet = ws;
-                break;
+                // Verify input file exists
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
+
+                // Load the workbook from the input file
+                Workbook workbook = new Workbook(inputPath);
+
+                // Iterate through all worksheets to find hidden ones
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    if (!sheet.IsVisible)
+                    {
+                        // Make hidden worksheet visible
+                        sheet.IsVisible = true;
+
+                        // Enable formula display for this worksheet
+                        try
+                        {
+                            sheet.ShowFormulas = true;
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Unable to set ShowFormulas for sheet '{sheet.Name}': {ex.Message}");
+                        }
+                    }
+                }
+
+                // Save the modified workbook to the output file
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
-
-        if (hiddenSheet != null)
-        {
-            // Make the hidden worksheet visible
-            hiddenSheet.IsVisible = true;
-
-            // Show formulas instead of calculated values on this worksheet
-            hiddenSheet.ShowFormulas = true;
-        }
-
-        // Save the modified workbook to a new file
-        workbook.Save("output.xlsx");
     }
 }

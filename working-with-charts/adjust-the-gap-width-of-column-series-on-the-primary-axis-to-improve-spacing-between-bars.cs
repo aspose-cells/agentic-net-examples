@@ -1,14 +1,13 @@
-// Title: Increase bar spacing in a column chart by setting the GapWidth property using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that creates a column chart with Aspose.Cells and sets its GapWidth to 200 to widen the space between bars. | Show how to adjust the GapWidth of a column chart's primary axis in Aspose.Cells and save the workbook. | Provide an example that modifies column series spacing via the Chart.GapWidth property in a .NET application.
-// Common Searches: Aspose.Cells C# how to change column chart bar spacing | set GapWidth for column chart in Aspose.Cells .NET example | increase column series gap width primary axis Aspose.Cells | adjust spacing between columns in a chart using Aspose.Cells C# | Aspose.Cells chart GapWidth property usage tutorial
-// Tags: Aspose.Cells column chart gap width | C# set chart bar spacing Aspose.Cells | Chart.GapWidth property .NET | increase column series spacing Aspose.Cells | adjust column chart spacing programmatically
+// Title: Adjust column series gap width in a clustered column chart with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set gap width for clustered column chart | increase spacing between bars in Excel column chart using Aspose.Cells | how to change chart.GapWidth property in .NET workbook | customize column series spacing on primary axis with Aspose.Cells | adjust column chart bar gaps programmatically in C#
+// Tags: adjust column chart gap width Aspose.Cells | set chart.GapWidth property .NET | clustered column chart spacing Excel | modify primary axis bar spacing Aspose.Cells | column series gap width C#
 
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using System;
 using System.IO;
 
-// The sample creates a workbook, adds sample data, inserts a column chart, sets its data range, changes the chart's GapWidth to 200 to increase spacing between bars, and saves the file as AdjustedGapWidth.xlsx.
+// This example creates a workbook, adds sample data, inserts a clustered column chart, sets the chart's GapWidth property to 80 to widen the gaps between bars on the primary axis, and saves the file as AdjustedGapWidth.xlsx.
 class Program
 {
     static void Main()
@@ -21,8 +20,8 @@ class Program
 
             // Populate sample data for the column chart
             sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Series1");
-            sheet.Cells["C1"].PutValue("Series2");
+            sheet.Cells["B1"].PutValue("Series 1");
+            sheet.Cells["C1"].PutValue("Series 2");
             sheet.Cells["A2"].PutValue("A");
             sheet.Cells["A3"].PutValue("B");
             sheet.Cells["A4"].PutValue("C");
@@ -33,32 +32,25 @@ class Program
             sheet.Cells["C3"].PutValue(25);
             sheet.Cells["C4"].PutValue(35);
 
-            // Add a column chart to the worksheet (from row 5, column 0 to row 20, column 10)
+            // Add a clustered column chart (rows: 5‑20, columns: 0‑10)
+            // Use ChartType.Column for a standard clustered column chart
             int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
             Chart chart = sheet.Charts[chartIndex];
 
-            // Set the data range for the series (true = columns as categories)
+            // Set the data range for the series and categories
             chart.NSeries.Add("B2:C4", true);
+            chart.NSeries.CategoryData = "A2:A4";
 
-            // Adjust the gap width of the column series on the primary axis
-            // GapWidth is expressed as a percentage (default is 150). Higher values increase spacing.
-            chart.GapWidth = 200; // Example: increase spacing between bars
+            // Adjust the gap width (0‑500). Lower values increase spacing between bars.
+            chart.GapWidth = 80; // Example: set to 80 for wider gaps
 
-            // Determine output file path and ensure the directory exists
+            // Save the workbook (ensure the directory exists)
             string outputPath = "AdjustedGapWidth.xlsx";
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
             Console.WriteLine($"Error: {ex.Message}");
         }
     }

@@ -1,12 +1,11 @@
-// Title: Create a new Aspose.Cells Workbook and add a "PivotData" worksheet for pivot tables in C#
-// Common Searches: how to add a worksheet named PivotData to a new Aspose.Cells workbook in C# | C# Aspose.Cells example to create a workbook and retrieve the index of a newly added worksheet | save an Aspose.Cells workbook to a specific folder after creating the output directory | prepare a worksheet for pivot table data using Aspose.Cells in a .NET application
-// Tags: Aspose.Cells create workbook C# | Aspose.Cells add pivot data worksheet | Aspose.Cells get worksheet index | Aspose.Cells save workbook as XLSX | Aspose.Cells ensure output directory exists
+// Title: How to create a new Aspose.Cells Workbook and add a named worksheet for pivot table data in C#
+// Common Searches: C# Aspose.Cells create workbook and add a sheet named PivotData for a pivot table | How to add a worksheet to a new Aspose.Cells workbook before generating a pivot table | Initialize an Aspose.Cells workbook and set worksheet name for pivot table source data in .NET | Aspose.Cells example: create workbook, add worksheet, rename to PivotData for pivot table insertion | Programmatically create a workbook and worksheet for pivot table data using Aspose.Cells in C#
+// Tags: Aspose.Cells workbook initialization C# | worksheet addition for pivot tables Aspose.Cells | rename worksheet to PivotData Aspose.Cells | prepare worksheet source data Aspose.Cells | Aspose.Cells pivot table worksheet setup
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The sample demonstrates how to instantiate a new Aspose.Cells Workbook, add a worksheet called "PivotData" to hold pivot‑table source data, obtain the worksheet's index, ensure the target directory exists, and save the workbook as an XLSX file.
+// The sample demonstrates how to instantiate a new Aspose.Cells Workbook in C#, add a worksheet, retrieve its index, rename the sheet to "PivotData", and optionally save the workbook, all wrapped in error handling.
 class Program
 {
     static void Main()
@@ -16,28 +15,22 @@ class Program
             // Create a new workbook instance
             Workbook workbook = new Workbook();
 
-            // Add a worksheet that will hold the data for the pivot table
-            Worksheet pivotWorksheet = workbook.Worksheets.Add("PivotData");
+            // Add a new worksheet and get its index
+            int sheetIndex = workbook.Worksheets.Add();
 
-            // (Optional) Get the index of the newly added worksheet
-            int sheetIndex = workbook.Worksheets.IndexOf(pivotWorksheet);
+            // Get a reference to the newly added worksheet
+            Worksheet pivotWorksheet = workbook.Worksheets[sheetIndex];
 
-            // Save the workbook to verify creation
-            string outputPath = "PivotWorkbook.xlsx";
+            // Set the worksheet name to "PivotData"
+            pivotWorksheet.Name = "PivotData";
 
-            // Ensure the directory exists before saving
-            string directory = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(directory))
-            {
-                Directory.CreateDirectory(directory);
-            }
-
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'. Worksheet index: {sheetIndex}");
+            // (Optional) Save the workbook if you need to persist it
+            // workbook.Save("PivotWorkbook.xlsx");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Log or handle exceptions as needed
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

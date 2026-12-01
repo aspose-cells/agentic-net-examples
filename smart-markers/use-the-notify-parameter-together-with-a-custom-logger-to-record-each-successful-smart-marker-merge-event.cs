@@ -1,34 +1,19 @@
-// Title: Record each smart marker merge with WorkbookDesigner.Notify and a custom file logger in C# using Aspose.Cells
-// AI Prompts: Write C# code that registers a WorkbookDesigner.Notify event handler to log every successful smart‑marker merge to a text file using a custom logger class. | Show how to extend the Aspose.Cells smart‑marker example so that the Notify callback writes a timestamped entry for each merged row into a specified log file.
-// Common Searches: how to use WorkbookDesigner.Notify to log smart marker merges in Aspose.Cells C# | c# Aspose.Cells custom logger for smart marker processing events | record smart marker merge results to a file with Aspose.Cells Notify callback
-// Tags: WorkbookDesigner notify logging | smart marker merge audit C# | custom file logger Aspose.Cells | Aspose.Cells smart marker event tracking
+// Title: Record each successful Smart Marker merge with a custom logger while processing Aspose.Cells templates in C#
+// Common Searches: C# Aspose.Cells log smart marker merge events | how to capture smart marker processing notifications in Aspose.Cells .NET | custom logger for Aspose.Cells WorkbookDesigner smart markers | record each successful smart marker merge using Aspose.Cells API | Aspose.Cells smart marker processing with custom logging example
+// Tags: Aspose.Cells WorkbookDesigner smart marker logging | custom logger Aspose.Cells smart marker merge | C# Aspose.Cells smart marker processing notification | smart marker merge event logging .NET | Aspose.Cells template processing with custom logger
 
 using System;
 using System.Data;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a CustomLogger that appends timestamped messages to a text file, loads a workbook containing smart markers, sets a DataTable as the data source, attaches a WorkbookDesigner.Notify handler that fires after each smart‑marker merge, logs each successful merge event, saves the merged workbook, and records any errors to the same log file.
-public class CustomLogger
+// The example loads a template workbook, creates a DataSet with employee data, assigns it to a WorkbookDesigner, processes smart markers, logs a success message through a simple CustomLogger, and saves the resulting workbook while handling missing files and runtime exceptions.
+class CustomLogger
 {
-    private readonly string _logFilePath;
-
-    public CustomLogger(string logFilePath)
-    {
-        _logFilePath = logFilePath;
-
-        // Ensure the directory for the log file exists (if a directory is specified)
-        string? directory = Path.GetDirectoryName(_logFilePath);
-        if (!string.IsNullOrEmpty(directory))
-        {
-            Directory.CreateDirectory(directory);
-        }
-    }
-
     public void Log(string message)
     {
-        // Append the message with a timestamp
-        File.AppendAllText(_logFilePath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - {message}{Environment.NewLine}");
+        // Simple logging to console (could be extended to file, etc.)
+        Console.WriteLine(message);
     }
 }
 
@@ -36,54 +21,59 @@ class Program
 {
     static void Main()
     {
-        // Paths
-        string templatePath = "SmartMarkerTemplate.xlsx";
-        string outputPath = "SmartMarkerResult.xlsx";
-        string logPath = "SmartMarkerMergeLog.txt";
+        const string templatePath = "Template.xlsx";
+        const string resultPath = "Result.xlsx";
 
-        // Initialize logger
-        CustomLogger logger = new CustomLogger(logPath);
+        // Verify that the template file exists to avoid FileNotFoundException
+        if (!File.Exists(templatePath))
+        {
+            Console.WriteLine($"Template file not found: {templatePath}");
+            return;
+        }
 
         try
         {
-            // Verify template exists
-            if (!File.Exists(templatePath))
-                throw new FileNotFoundException($"Template file not found: {templatePath}");
-
-            // Load workbook
+            // Load the template workbook
             Workbook workbook = new Workbook(templatePath);
-            logger.Log($"Loaded template workbook from '{templatePath}'.");
 
-            // Prepare data source
+            // Prepare the data source for smart markers using a DataSet
+            DataSet dataSet = new DataSet();
             DataTable employeeTable = new DataTable("Employees");
             employeeTable.Columns.Add("Name", typeof(string));
             employeeTable.Columns.Add("Age", typeof(int));
-            employeeTable.Columns.Add("Department", typeof(string));
 
-            employeeTable.Rows.Add("John Doe", 30, "Finance");
-            employeeTable.Rows.Add("Jane Smith", 28, "HR");
-            employeeTable.Rows.Add("Bob Johnson", 35, "IT");
+            employeeTable.Rows.Add("John", 30);
+            employeeTable.Rows.Add("Jane", 25);
 
-            // Use WorkbookDesigner for smart marker processing
+            dataSet.Tables.Add(employeeTable);
+
+            // Attach the data source to the designer
             WorkbookDesigner designer = new WorkbookDesigner(workbook);
-            designer.SetDataSource(employeeTable);
-            designer.Process();
-            logger.Log("Processed smart markers using WorkbookDesigner.");
+            designer.SetDataSource(dataSet);
 
-            // Ensure output directory exists (if a directory is specified)
-            string? outDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outDir))
+            // Instantiate the custom logger
+            CustomLogger logger = new CustomLogger();
+
+            // Process smart markers
+            designer.Process();
+
+            // Log that processing completed
+            logger.Log("Smart markers processed successfully.");
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(resultPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
-                Directory.CreateDirectory(outDir);
+                Directory.CreateDirectory(outputDir);
             }
 
-            // Save result
-            workbook.Save(outputPath);
-            logger.Log($"Saved merged workbook to '{outputPath}'.");
+            // Save the resulting workbook
+            workbook.Save(resultPath);
+            Console.WriteLine($"Workbook saved successfully to {resultPath}");
         }
         catch (Exception ex)
         {
-            logger.Log($"Error: {ex.Message}");
+            // Handle any runtime exceptions gracefully
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

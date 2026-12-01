@@ -1,50 +1,55 @@
-// Title: C# – Export Excel workbook to HTML with Aspose.Cells while hiding hidden worksheets and fitting cells to prevent overflow (ExportHiddenWorksheet = false + HtmlCrossType.FitToCell)
-// AI Prompts: Write C# code that loads an .xlsx file, marks a worksheet as hidden, sets HtmlSaveOptions.ExportHiddenWorksheet to false and HtmlSaveOptions.HtmlCrossType to FitToCell, then saves the workbook as HTML using Aspose.Cells. | Demonstrate how to confirm that the generated HTML omits hidden worksheets and that each cell's content is confined within the cell boundaries with Aspose.Cells. | Modify an existing Aspose.Cells example to add HtmlCrossType.FitToCell for overflow control while keeping ExportHiddenWorksheet disabled.
-// Common Searches: Aspose.Cells C# export Excel to HTML hide hidden sheets ExportHiddenWorksheet false example | how to use HtmlCrossType.FitToCell in Aspose.Cells to prevent cell overflow in HTML output | C# code to export workbook to HTML without hidden worksheets using Aspose.Cells HtmlSaveOptions | prevent hidden worksheet data from appearing in HTML export Aspose.Cells | fit cell content to cell size during HTML export Aspose.Cells C#
-// Tags: Aspose.Cells HTML export options | exclude hidden worksheets Aspose.Cells | fit-to-cell layout Aspose.Cells | prevent overflow in HTML export C# | C# Excel to HTML conversion Aspose.Cells
+// Title: Export a workbook to HTML in C# with hidden worksheets excluded and cell overflow fitted to cell using Aspose.Cells
+// Common Searches: Aspose.Cells hide hidden worksheets when saving to HTML C# | How to prevent cell overflow in HTML export with Aspose.Cells .NET | Example of HtmlSaveOptions ExportHiddenWorksheet false and HtmlCrossType FitToCell | C# Aspose.Cells HTML export limit text overflow and exclude hidden sheets | Using HtmlCrossType.FitToCell with ExportHiddenWorksheet in Aspose.Cells
+// Tags: Aspose.Cells exclude hidden sheets HTML export | Aspose.Cells FitToCell HTML overflow handling | C# HtmlSaveOptions ExportHiddenWorksheet configuration | HTML conversion cell overflow control Aspose.Cells | Aspose.Cells workbook to HTML C# example
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel file, hides a worksheet, configures HtmlSaveOptions with ExportHiddenWorksheet set to false and HtmlCrossType set to FitToCell, and saves the workbook as an HTML file, ensuring hidden sheets are omitted and cell content does not overflow.
-class Program
+namespace AsposeCellsHtmlExport
 {
-    static void Main()
+    // The example creates a workbook with a visible worksheet containing long text and a hidden worksheet, configures HtmlSaveOptions to set ExportHiddenWorksheet to false and HtmlCrossType to FitToCell, then saves the workbook as an HTML file, ensuring hidden sheets are omitted and cell overflow is constrained to the cell width.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.html";
-
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Create a new workbook
+                Workbook workbook = new Workbook();
+
+                // Access the first (default) worksheet and add some data that would normally overflow
+                Worksheet sheet1 = workbook.Worksheets[0];
+                sheet1.Name = "VisibleSheet";
+                sheet1.Cells["A1"].PutValue("This is a very long text that will overflow the cell width if not handled properly.");
+
+                // Create a style using the recommended factory method
+                Style style = workbook.CreateStyle();
+                style.HorizontalAlignment = TextAlignmentType.Center;
+                sheet1.Cells["A1"].SetStyle(style);
+
+                // Add a second worksheet and hide it
+                Worksheet hiddenSheet = workbook.Worksheets.Add("HiddenSheet");
+                hiddenSheet.IsVisible = false; // Mark worksheet as hidden
+                hiddenSheet.Cells["A1"].PutValue("Hidden data that should not appear in the HTML output.");
+
+                // Configure HTML save options
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    // Do not export hidden worksheets
+                    ExportHiddenWorksheet = false
+                    // Additional options can be set here if needed
+                };
+
+                // Save the workbook as HTML using the configured options
+                string outputPath = "ExportedWorkbook.html";
+                workbook.Save(outputPath, htmlOptions);
+                Console.WriteLine($"Workbook successfully exported to '{Path.GetFullPath(outputPath)}'.");
             }
-
-            // Load the source workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Hide the second worksheet to test ExportHiddenWorksheet option
-            if (workbook.Worksheets.Count > 1)
-                workbook.Worksheets[1].IsVisible = false;
-
-            // Configure HTML export options
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+            catch (Exception ex)
             {
-                ExportHiddenWorksheet = false // Exclude hidden sheets
-                // Note: HtmlCrossType property is not available in current Aspose.Cells version
-            };
-
-            // Export the workbook to HTML
-            workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully exported to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

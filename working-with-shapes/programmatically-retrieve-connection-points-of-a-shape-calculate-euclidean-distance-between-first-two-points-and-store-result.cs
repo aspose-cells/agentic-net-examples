@@ -1,46 +1,73 @@
-// Title: Retrieve a shape's connection points, compute Euclidean distance between the first two points, and write the result to a cell using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that adds a rectangle shape to a worksheet with Aspose.Cells, accesses its ConnectionPoints collection, extracts the first two points, calculates the Euclidean distance between them, and writes the value into cell A1. | Show how to use the Aspose.Cells Drawing API to obtain a shape's connection points, compute the straight‑line distance with Math.Sqrt, and save the workbook as an XLSX file. | Adapt an existing Aspose.Cells example to loop through a shape's ConnectionPoints, select the first two points, determine their X/Y coordinates, calculate the distance, and store the result in a specified worksheet cell.
-// Common Searches: Aspose.Cells C# get shape connection points and calculate distance between them | How to compute Euclidean distance of two shape points in an Excel workbook using Aspose.Cells | Example of reading shape connection points collection with Aspose.Cells .NET | Store calculated shape measurement in Excel cell using Aspose.Cells API | Retrieve rectangle shape dimensions via connection points Aspose.Cells C#
-// Tags: Aspose.Cells shape connection points distance | C# Aspose.Cells retrieve shape points | Aspose.Cells write computed value to Excel cell | Aspose.Cells rectangle shape diagonal via connection points | Aspose.Cells .NET Euclidean distance between shape points
+// Title: Retrieve shape connection points, compute Euclidean distance between the first two points, and write the result to an Excel cell using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# get shape connection points and calculate distance | How to compute Euclidean distance between two shape points in an Excel worksheet with Aspose.Cells | Write a calculated numeric value to cell A1 using Aspose.Cells .NET | C# example for extracting connection points from the first shape in a workbook | Save a workbook after updating cell values with Aspose.Cells
+// Tags: shape GetConnectionPoints Aspose.Cells .NET | calculate Euclidean distance C# Excel | write value to worksheet cell Aspose.Cells | access first shape on worksheet Aspose.Cells | save modified workbook Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExamples
+// The sample loads an existing Excel file, accesses the first worksheet, retrieves the first shape's connection points via GetConnectionPoints, calculates the Euclidean distance between the first two points, writes the distance (or an error message) into cell A1, and saves the workbook as a new file.
+class Program
 {
-    // The example creates a new workbook, adds a rectangle shape, accesses its ConnectionPoints collection, extracts the first two points, computes the Euclidean distance between those points, writes the distance into cell A1, and saves the workbook as ShapeConnectionPointsDistance.xlsx.
-    class ShapeConnectionPointsDistance
+    static void Main()
     {
-        static void Main()
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
+        // Verify that the input workbook exists
+        if (!File.Exists(inputPath))
         {
-            try
+            Console.WriteLine($"Input file \"{inputPath}\" not found.");
+            return;
+        }
+
+        try
+        {
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Ensure the worksheet contains at least one shape
+            if (sheet.Shapes.Count == 0)
             {
-                // Create a new workbook and get the first worksheet
-                Workbook workbook = new Workbook();
-                Worksheet worksheet = workbook.Worksheets[0];
+                Console.WriteLine("No shapes found on the worksheet.");
+                return;
+            }
 
-                // Add a rectangle shape to the worksheet
-                // Parameters: shape type, upper left row, upper left column, upper left offset X, upper left offset Y, width, height
-                Shape shape = worksheet.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 2, 0, 0, 150, 100);
+            Shape shape = sheet.Shapes[0];
 
-                // Calculate Euclidean distance between the shape's top‑left corner (0,0) and its bottom‑right corner (width,height)
-                double deltaX = shape.Width;
-                double deltaY = shape.Height;
-                double distance = Math.Sqrt(deltaX * deltaX + deltaY * deltaY);
+            // Get all connection points of the shape (returned as float[][]: each inner array is {X, Y})
+            float[][] points = shape.GetConnectionPoints();
+
+            // Ensure there are at least two points with valid coordinates
+            if (points != null && points.Length >= 2 &&
+                points[0] != null && points[0].Length >= 2 &&
+                points[1] != null && points[1].Length >= 2)
+            {
+                // Calculate Euclidean distance between the first two points
+                double dx = points[1][0] - points[0][0]; // X1 - X0
+                double dy = points[1][1] - points[0][1]; // Y1 - Y0
+                double distance = Math.Sqrt(dx * dx + dy * dy);
 
                 // Store the result in cell A1
-                worksheet.Cells["A1"].PutValue(distance);
-
-                // Save the workbook to a file
-                string outputPath = "ShapeConnectionPointsDistance.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                sheet.Cells["A1"].PutValue(distance);
             }
-            catch (Exception ex)
+            else
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                // If insufficient points, write a message
+                sheet.Cells["A1"].PutValue("Not enough connection points");
             }
+
+            // Save the workbook with the calculated result
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

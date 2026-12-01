@@ -1,32 +1,54 @@
-// Title: Safely read the custom document property "Reviewer" from an Excel workbook using Aspose.Cells for .NET (C#) with try‑catch
-// Common Searches: C# Aspose.Cells example to get a custom document property named Reviewer | how to use try‑catch when reading Excel custom properties with Aspose.Cells | retrieve a missing custom property without crashing in Aspose.Cells .NET | read custom document property safely from a workbook using Aspose.Cells | exception handling for custom Excel properties in C# Aspose.Cells
-// Tags: Aspose.Cells custom property retrieval C# | try‑catch workbook property access .NET | Excel custom metadata reading Aspose.Cells | handle missing custom property Aspose.Cells | load workbook and access custom fields C#
+// Title: How to load an Excel workbook and safely read the custom property "Reviewer" with try‑catch in C# using Aspose.Cells
+// Common Searches: C# Aspose.Cells read custom document property with error handling | How to retrieve the Reviewer custom property from an Excel file using Aspose.Cells | Try-catch example for loading a workbook and accessing custom properties in Aspose.Cells | Check for existence of a custom property before reading it with Aspose.Cells C# | Handle missing custom property exception when using Aspose.Cells workbook
+// Tags: read custom document property Aspose.Cells | load workbook with try-catch C# | handle missing custom property Aspose | Excel custom property extraction C# | exception handling Aspose.Cells workbook
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The code loads an Excel file into an Aspose.Cells Workbook, accesses its CustomDocumentProperties collection, attempts to read the "Reviewer" property, and uses a try‑catch block to gracefully handle errors such as the property being absent.
+// The sample verifies that the input Excel file exists, loads it into an Aspose.Cells Workbook inside a try‑catch block, and then attempts to read the custom document property named "Reviewer" within another try‑catch, outputting the value or appropriate error messages if the property is missing or an exception occurs.
 class Program
 {
     static void Main()
     {
-        // Load the workbook from a file
-        Workbook workbook = new Workbook("input.xlsx");
+        const string inputPath = "input.xlsx";
 
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+            return;
+        }
+
+        Workbook workbook = null;
         try
         {
-            // Access the custom document properties collection
-            var customProps = workbook.CustomDocumentProperties;
-
-            // Attempt to read the "Reviewer" property safely
-            string reviewer = customProps["Reviewer"]?.ToString();
-
-            Console.WriteLine("Reviewer: " + reviewer);
+            // Load the workbook
+            workbook = new Workbook(inputPath);
         }
         catch (Exception ex)
         {
-            // Handle any errors (e.g., property not found)
-            Console.WriteLine("Error reading Reviewer property: " + ex.Message);
+            Console.WriteLine($"Error loading workbook: {ex.Message}");
+            return;
+        }
+
+        try
+        {
+            // Retrieve the custom property named "Reviewer"
+            var reviewerProp = workbook.CustomDocumentProperties["Reviewer"];
+            if (reviewerProp != null && reviewerProp.Value != null)
+            {
+                Console.WriteLine("Reviewer: " + reviewerProp.Value);
+            }
+            else
+            {
+                Console.WriteLine("Custom property \"Reviewer\" not found.");
+            }
+        }
+        catch (Exception ex)
+        {
+            // Handle any errors that occur while accessing the property
+            Console.WriteLine("Error reading custom property \"Reviewer\": " + ex.Message);
         }
     }
 }

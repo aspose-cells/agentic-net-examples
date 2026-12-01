@@ -1,35 +1,80 @@
-// Title: How to set worksheet TabId to zero for all sheets and handle the resulting exception using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells set worksheet TabId to 0 and catch exception in C# | C# loop through workbook worksheets and handle TabId assignment error with Aspose.Cells | How to log exception when setting TabId property to zero in Aspose.Cells | Saving workbook after attempting to set TabId to zero for each sheet using Aspose.Cells | Why does assigning zero to worksheet TabId throw an exception in Aspose.Cells
-// Tags: worksheet TabId modification Aspose.Cells | exception handling for TabId property C# | iterate workbook worksheets Aspose.Cells | log TabId assignment errors Aspose.Cells | save workbook after property changes Aspose.Cells
+// Title: Setting worksheet TabId to zero and handling the resulting exception with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set worksheet TabId to 0 and catch exception | How to handle exception when assigning zero TabId to worksheets in Aspose.Cells | Iterate all worksheets and log expected TabId zero error using Aspose.Cells .NET | C# example for catching Aspose.Cells TabId property exception | Why does setting TabId = 0 throw in Aspose.Cells and how to log it
+// Tags: Aspose.Cells worksheet TabId exception handling | C# set TabId zero Aspose.Cells | iterate worksheets catch TabId error Aspose.Cells | log expected exception Aspose.Cells TabId | save workbook after TabId operation Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel file, iterates over every worksheet, attempts to set each sheet's TabId to zero (which triggers an exception), catches and logs the exception message, and finally saves the workbook.
-class Program
+namespace AsposeCellsTabIdDemo
 {
-    static void Main()
+    // The sample loads an existing workbook or creates a new one, iterates through each worksheet, attempts to assign TabId = 0 (which triggers an exception), catches and logs the expected exception for every sheet, and finally saves the workbook to confirm that other operations succeed.
+    class Program
     {
-        // Load the workbook (using the provided load rule)
-        var workbook = new Workbook("input.xlsx");
-
-        // Iterate through all worksheets
-        foreach (Worksheet sheet in workbook.Worksheets)
+        static void Main(string[] args)
         {
+            // Input workbook path (optional). If the file does not exist, a new workbook will be created.
+            string inputPath = "input.xlsx";
+
+            Workbook workbook;
+
+            if (File.Exists(inputPath))
+            {
+                try
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from '{inputPath}'.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load workbook from '{inputPath}'. Exception: {ex.GetType().Name} - {ex.Message}");
+                    // Fallback to a new workbook if loading fails
+                    workbook = new Workbook();
+                    Console.WriteLine("Created a new workbook as fallback.");
+                }
+            }
+            else
+            {
+                // Create a new workbook with a few worksheets for demonstration
+                workbook = new Workbook();
+                workbook.Worksheets.Add("Sheet2");
+                workbook.Worksheets.Add("Sheet3");
+                Console.WriteLine("Input file not found. Created a new workbook with default sheets.");
+            }
+
+            // Iterate through all worksheets and attempt to set TabId to zero
+            foreach (Worksheet worksheet in workbook.Worksheets)
+            {
+                try
+                {
+                    // Attempt to set TabId to zero – this is expected to throw an exception
+                    worksheet.TabId = 0;
+
+                    // If no exception is thrown (unlikely), log the successful assignment
+                    Console.WriteLine($"[SUCCESS] Worksheet '{worksheet.Name}': TabId set to {worksheet.TabId}.");
+                }
+                catch (Exception ex)
+                {
+                    // Log the expected exception details
+                    Console.WriteLine($"[EXPECTED EXCEPTION] Worksheet '{worksheet.Name}': Unable to set TabId to zero. Exception: {ex.GetType().Name} - {ex.Message}");
+                }
+            }
+
+            // Save the workbook to verify that other operations succeeded
+            string outputPath = "output.xlsx";
             try
             {
-                // Attempt to set TabId to zero (expected to throw)
-                sheet.TabId = 0;
-                Console.WriteLine($"Worksheet '{sheet.Name}': TabId set to 0 successfully.");
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                // Log the expected exception
-                Console.WriteLine($"Worksheet '{sheet.Name}': Exception when setting TabId - {ex.Message}");
+                Console.WriteLine($"Failed to save workbook. Exception: {ex.GetType().Name} - {ex.Message}");
             }
-        }
 
-        // Save the workbook (using the provided save rule)
-        workbook.Save("output.xlsx");
+            // Keep console window open when run outside of an IDE
+            Console.WriteLine("Press any key to exit...");
+            Console.ReadKey();
+        }
     }
 }

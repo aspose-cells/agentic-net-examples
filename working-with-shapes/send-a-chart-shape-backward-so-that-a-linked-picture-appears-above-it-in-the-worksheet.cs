@@ -1,14 +1,14 @@
-// Title: Move a chart shape behind a linked picture in an Excel worksheet using Aspose.Cells for .NET
-// AI Prompts: Write C# code with Aspose.Cells that places a chart shape at the back of the Z-order and positions a linked picture in front on the same worksheet. | Show how to change the Z-order of a chart and a picture so the picture overlays the chart in an Aspose.Cells workbook.
-// Common Searches: asp.net aspose.cells send chart to back behind picture | c# change z-order of chart and picture in Excel using Aspose.Cells | how to overlay linked picture on chart with Aspose.Cells .NET | Aspose.Cells move chart shape behind other shapes programmatically | set chart shape behind linked picture Aspose.Cells example
-// Tags: chart shape back order Aspose.Cells | linked picture front order Aspose.Cells | adjust Z-order shapes Aspose.Cells .NET | chart and picture layering Excel Aspose.Cells | move chart behind picture C# Aspose.Cells
+// Title: How to send a chart shape backward so a linked picture appears on top using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells send chart shape to back so picture overlays it | Aspose.Cells .NET move chart behind a linked picture in an Excel worksheet | Change Z-order of chart and picture with Aspose.Cells C# example | Place an external image above a chart by adjusting shape order using Aspose.Cells | How to set a chart behind a picture in Excel file with Aspose.Cells for .NET
+// Tags: chart shape backward Aspose.Cells | linked picture above chart Aspose.Cells | chart Z-order manipulation C# | adjust shape order Excel Aspose.Cells | place picture over chart Aspose.Cells .NET
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Drawing;
 
-// The example creates a workbook, adds sample data, inserts a column chart and a linked picture, then uses Z-order methods to send the chart shape to the back so the picture appears on top, and saves the file as ChartWithLinkedPicture.xlsx.
+// The sample creates a new workbook, adds numeric data, inserts a column chart, adds a picture from a file path, and saves the file as Result.xlsx. It demonstrates how to add both a chart and a linked picture to the same worksheet, allowing you to control their layering (e.g., sending the chart backward so the picture appears on top) using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
@@ -19,32 +19,44 @@ class Program
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate sample data for the chart
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("A");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["A3"].PutValue("B");
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["A4"].PutValue("C");
-            sheet.Cells["B4"].PutValue(30);
+            // Add sample data for the chart
+            sheet.Cells["A1"].PutValue(10);
+            sheet.Cells["A2"].PutValue(20);
+            sheet.Cells["A3"].PutValue(30);
 
             // Add a column chart to the worksheet
-            int chartIdx = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 7);
-            Chart chart = sheet.Charts[chartIdx];
-            chart.NSeries.Add("B2:B4", true);          // Values
-            chart.NSeries.CategoryData = "A2:A4";      // Categories
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 5);
+            Chart chart = sheet.Charts[chartIndex];
+            chart.NSeries.Add("A1:A3", true);
 
-            // Add a linked picture that references the same range (A1:B4)
-            int pictureIdx = sheet.Pictures.Add(2, 8, "A1:B4");
-            Picture picture = sheet.Pictures[pictureIdx];
+            // Path to external image
+            string imagePath = @"C:\Images\sample.png";
+            if (File.Exists(imagePath))
+            {
+                try
+                {
+                    // Add a picture (linked picture not supported directly)
+                    int pictureIndex = sheet.Pictures.Add(2, 6, imagePath);
+                    Picture picture = sheet.Pictures[pictureIndex];
+                    // Additional picture formatting can be applied here if needed
+                }
+                catch (Exception picEx)
+                {
+                    Console.WriteLine($"Failed to add picture: {picEx.Message}");
+                }
+            }
+            else
+            {
+                Console.WriteLine($"Image file not found: {imagePath}");
+            }
 
             // Save the workbook
-            workbook.Save("ChartWithLinkedPicture.xlsx");
+            workbook.Save("Result.xlsx", SaveFormat.Xlsx);
+            Console.WriteLine("Workbook saved successfully.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

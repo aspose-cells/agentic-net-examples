@@ -1,54 +1,51 @@
-// Title: Generate PNG images with transparent background from a CSV workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells export CSV worksheet to transparent PNG file | How to render CSV data as PNG with alpha channel using Aspose.Cells | Aspose.Cells ImageOrPrintOptions Transparent true for CSV to PNG conversion | Save each sheet of a CSV workbook as separate transparent PNG in .NET | Load CSV with LoadOptions and create PNG images with transparency in C#
-// Tags: Aspose.Cells CSV to PNG conversion | ImageOrPrintOptions transparent background | SheetRender PNG export per worksheet | OnePagePerSheet image rendering | LoadOptions CSV format loading
+// Title: Create transparent PNG images from each sheet of a CSV workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export CSV worksheet to PNG with transparent background | How to render CSV sheets as transparent PNG files in .NET | Using ImageOrPrintOptions Transparent property to generate PNG from CSV workbook | Convert each worksheet in a CSV file to PNG with alpha channel using Aspose.Cells | C# code to load CSV with LoadOptions and save sheets as transparent PNG
+// Tags: CSV workbook to transparent PNG conversion Aspose.Cells | ImageOrPrintOptions PNG transparency setting C# | SheetRender ToImage PNG output Aspose.Cells | LoadOptions LoadFormat.Csv Aspose.Cells | export worksheet as PNG with alpha channel .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The example loads a CSV file as a Workbook using LoadOptions, sets ImageOrPrintOptions to enable transparent backgrounds and one-page-per-sheet rendering, then iterates through each worksheet and uses SheetRender to save each sheet as an individual PNG file with an alpha channel.
-class CsvToPngTransparent
+// The example verifies the CSV file, loads it into an Aspose.Cells Workbook with LoadOptions for CSV, then iterates through all worksheets. For each sheet it configures ImageOrPrintOptions with Transparent enabled, renders the first page via SheetRender, and saves the result as a PNG file (Sheet1.png, Sheet2.png, …) preserving a transparent background, while handling any rendering errors.
+class Program
 {
     static void Main()
     {
-        // Path to the source CSV file
-        string csvPath = "input.csv";
-
-        // Verify that the CSV file exists to avoid FileNotFoundException
-        if (!File.Exists(csvPath))
-        {
-            Console.WriteLine($"Error: The file \"{csvPath}\" was not found.");
-            return;
-        }
-
         try
         {
-            // Load the CSV workbook using LoadOptions to specify CSV format
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Csv);
-            Workbook workbook = new Workbook(csvPath, loadOptions);
+            const string inputPath = "input.csv";
 
-            // Configure image rendering options: PNG format with transparent background
-            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+            // Verify that the input CSV file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                // PNG is the default format; no need to set ImageFormat explicitly
-                Transparent = true,          // Enable transparent background
-                OnePagePerSheet = true       // Render each sheet on a single page
-            };
+                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                return;
+            }
 
-            // Render each worksheet to a separate PNG file
+            // Load the CSV file into a workbook
+            var loadOptions = new LoadOptions(LoadFormat.Csv);
+            var workbook = new Workbook(inputPath, loadOptions);
+
+            // Iterate through each worksheet in the workbook
             for (int i = 0; i < workbook.Worksheets.Count; i++)
             {
-                Worksheet sheet = workbook.Worksheets[i];
-                SheetRender renderer = new SheetRender(sheet, imgOptions);
+                var sheet = workbook.Worksheets[i];
 
-                // Build output file name (e.g., input_Sheet1.png, input_Sheet2.png, ...)
-                string outputFileName = $"{Path.GetFileNameWithoutExtension(csvPath)}_Sheet{i + 1}.png";
+                // Set image options: enable transparent background for PNG output
+                var imgOptions = new ImageOrPrintOptions
+                {
+                    Transparent = true // Enables transparent background for PNG
+                };
 
                 try
                 {
-                    // Render the first page of the worksheet to an image and save it
-                    renderer.ToImage(0, outputFileName);
+                    // Render the worksheet to an image using the specified options
+                    var sheetRender = new SheetRender(sheet, imgOptions);
+                    string outputFile = $"Sheet{i + 1}.png";
+
+                    // Export the first page (index 0) of the sheet
+                    sheetRender.ToImage(0, outputFile);
                 }
                 catch (Exception ex)
                 {
@@ -60,7 +57,6 @@ class CsvToPngTransparent
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors during processing
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

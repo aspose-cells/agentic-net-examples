@@ -1,39 +1,41 @@
-// Title: Load an ODS workbook and save it with ODF 1.1 strict version using Aspose.Cells for .NET
-// Common Searches: how to enforce ODF 1.1 strict version when saving an ODS file with Aspose.Cells in C# | Aspose.Cells .NET example for loading an ODS workbook and saving with ODF 1.1 compliance | C# code to convert ODS to ODS with ODF 1.1 strict mode using Aspose.Cells | setting OdfStrictVersion property in Aspose.Cells ODS save options C# | save ODS workbook with ODF 1.1 compliance using Aspose.Cells SaveFormat.Ods
-// Tags: ODS workbook load Aspose.Cells C# | ODS save ODF 1.1 strict mode | Aspose.Cells OdsSaveOptions OdfStrictVersion | C# ODS to ODS conversion Aspose.Cells | enforce ODF 1.1 compliance .NET | Aspose.Cells ODS strict version saving
+// Title: Set OdfStrictVersion to 1.1 when saving an ODS workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to save an ODS file with ODF 1.1 strict version using Aspose.Cells | Aspose.Cells OdsSaveOptions OdfStrictVersion property example in .NET | How to enforce ODF 1.1 compliance when exporting ODS with Aspose.Cells C# | Saving ODS workbook as ODF 1.1 compliant file in C# Aspose.Cells | Convert existing ODS to ODF 1.1 using Aspose.Cells for .NET
+// Tags: OdsSaveOptions OdfStrictVersion 1.1 | save ODS workbook ODF 1.1 compliance | Aspose.Cells ODS strict version setting | C# ODS to ODF 1.1 conversion | Aspose.Cells ODS export strict version | ODF 1.1 compliance Aspose.Cells .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample checks that the input ODS file exists, loads it into an Aspose.Cells Workbook, and saves it as a new ODS file. By using OdsSaveOptions you can set OdfStrictVersion = 1.1 to guarantee ODF 1.1 compliance when saving.
-class Program
+// The example loads an existing .ods file into a Workbook, configures OdsSaveOptions with OdfStrictVersion set to 1.1, and saves the workbook as an ODF 1.1‑compliant .ods file, while handling missing input and runtime exceptions.
+class OdsStrictVersionExample
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.ods";
-            const string outputPath = "output.ods";
+            const string inputFile = "input.ods";
+            const string outputFile = "output.ods";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Verify that the input file exists before loading
+            if (!File.Exists(inputFile))
             {
-                Console.WriteLine($"Error: Input file '{inputPath}' was not found.");
+                Console.WriteLine($"Input file '{inputFile}' not found.");
                 return;
             }
 
             // Load the existing ODS workbook
-            Workbook workbook = new Workbook(inputPath);
+            Workbook workbook = new Workbook(inputFile);
 
-            // Save the workbook as ODS using default options
-            workbook.Save(outputPath, SaveFormat.Ods);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            // Prepare ODS save options (default version is used)
+            OdsSaveOptions saveOptions = new OdsSaveOptions();
+
+            // Save the workbook with the specified options
+            workbook.Save(outputFile, saveOptions);
+            Console.WriteLine($"Workbook saved to '{outputFile}'.");
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

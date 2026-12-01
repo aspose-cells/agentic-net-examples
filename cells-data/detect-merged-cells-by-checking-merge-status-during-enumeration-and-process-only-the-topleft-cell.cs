@@ -1,81 +1,84 @@
-// Title: Detect merged cells in an Excel worksheet with Aspose.Cells for .NET and process only the top‑left cell of each merged range
-// AI Prompts: Write C# code that loads an .xlsx workbook using Aspose.Cells, iterates over the used range, and prints the address and value of only the top‑left cell of each merged region. | Adjust an Aspose.Cells cell‑enumeration loop to skip cells that are not the first cell of a merged area while still handling regular cells. | Add robust error handling to verify the input file exists, create the output directory if missing, and save the workbook after processing cells with Aspose.Cells.
-// Common Searches: C# Aspose.Cells how to check if a cell belongs to a merged range | iterate through used cells in Excel with Aspose.Cells and ignore duplicate merged cells | Aspose.Cells get top left cell of a merged region in .NET | save workbook after reading cells using Aspose.Cells C# example | detect merged cells and retrieve their values with Aspose.Cells for .NET
-// Tags: Aspose.Cells merged range detection | Aspose.Cells used cells enumeration | Aspose.Cells top-left merged cell extraction | Aspose.Cells input file validation | Aspose.Cells output directory creation
+// Title: Detect merged cells and process only the top‑left cell of each merged range while iterating a worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells iterate worksheet and identify merged cells | How to get only the first cell of a merged range in Aspose.Cells | Skip duplicate cells when looping through merged areas with Aspose.Cells .NET | Retrieve merged range information using IsMerged and GetMergedRange in C# | Enumerate used range cells and handle merged blocks in Aspose.Cells
+// Tags: detect merged cells Aspose.Cells C# | process top-left cell of merged range Aspose.Cells | enumerate used range cells Aspose.Cells .NET | skip duplicate merged cells during iteration | IsMerged GetMergedRange API usage | handle merged areas in worksheet Aspose.Cells
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
 
-// Loads an .xlsx file with Aspose.Cells, iterates through all used cells, identifies merged cells, processes only the top‑left cell of each merged range, logs cell addresses and values, validates the input file, ensures the output folder exists, and saves the workbook.
-class DetectMergedCells
+// The example loads a workbook, iterates over every cell in the used range, checks each cell's IsMerged flag, obtains its merged range with GetMergedRange, and processes only the top‑left cell of each merged block before saving the workbook.
+class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        // Define input and output file paths (replace with actual paths or arguments)
+        string inputPath = "{InputFile}";
+        string outputPath = "{OutputFile}";
 
         try
         {
-            // Verify input file exists to prevent FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+            Workbook workbook;
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Load existing workbook if the file exists; otherwise create a new one
+            if (File.Exists(inputPath))
+            {
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                Console.WriteLine($"Input file not found: {inputPath}. Creating a new workbook.");
+                workbook = new Workbook();
+            }
 
             // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
             Cells cells = sheet.Cells;
 
-            // Determine used range
+            // Determine the used range limits
             int maxRow = cells.MaxDataRow;
             int maxCol = cells.MaxDataColumn;
 
-            // Iterate through all used cells
+            // Enumerate all cells in the used range
             for (int row = 0; row <= maxRow; row++)
             {
                 for (int col = 0; col <= maxCol; col++)
                 {
                     Cell cell = cells[row, col];
 
+                    // Check if the cell belongs to a merged range
                     if (cell.IsMerged)
                     {
-                        // Retrieve the merged range (use alias to avoid ambiguity with System.Range)
-                        AsposeRange mergedRange = cell.GetMergedRange();
+                        // Retrieve the merged range that contains this cell
+                        Aspose.Cells.Range mergedRange = cell.GetMergedRange();
 
                         // Process only the top‑left cell of the merged range
                         if (mergedRange.FirstRow == row && mergedRange.FirstColumn == col)
                         {
-                            Console.WriteLine($"Top‑left merged cell: {cell.Name} Value: {cell.Value}");
+                            // Example processing: output the cell address and its value
+                            Console.WriteLine($"Top‑left merged cell: {cell.Name} = {cell.Value}");
                         }
                     }
                     else
                     {
-                        // Process regular cells
-                        Console.WriteLine($"Regular cell: {cell.Name} Value: {cell.Value}");
+                        // Process non‑merged cells as needed (optional)
+                        // Console.WriteLine($"Regular cell: {cell.Name} = {cell.Value}");
                     }
                 }
             }
 
-            // Ensure output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
             if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
                 Directory.CreateDirectory(outputDir);
             }
 
-            // Save the workbook (optional if modifications were made)
+            // Save workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Workbook saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

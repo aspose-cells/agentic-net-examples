@@ -1,66 +1,68 @@
-// Title: Programmatically increase a shape's Z-order by five positions in an Excel worksheet using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set shape ZOrderPosition to a higher value | how to move an Excel shape forward by multiple layers with Aspose.Cells | increase Z-order of a shape in a .xlsx file using Aspose.Cells API | C# code to adjust shape layering in an Excel workbook with Aspose.Cells | retrieve and modify shape ZOrderPosition in Aspose.Cells for .NET
-// Tags: shape ZOrderPosition adjustment Aspose.Cells | increase shape layer order .xlsx C# | modify Excel shape stacking Aspose.Cells | programmatic shape ordering in workbook | Aspose.Cells shape layering manipulation
+// Title: Increase a shape's Z-order by five positions in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set shape ZOrderPosition offset | how to move an Excel shape forward by 5 layers with Aspose.Cells | programmatically increase Z-order of a shape in .NET Aspose.Cells | adjust shape layering order in Excel using Aspose.Cells API | C# Aspose.Cells change shape Z-order relative to current value
+// Tags: shape ZOrderPosition manipulation Aspose.Cells | increase shape Z-order offset .NET | Excel shape layer ordering Aspose.Cells | C# adjust shape stacking order | Aspose.Cells example moving shape forward
 
-using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using System;
+using System.IO;
 
-// The example loads an existing .xlsx workbook, accesses the first worksheet, selects the first shape, reads its current ZOrderPosition, adds five to bring the shape forward in the layer stack, prints the before/after values, and saves the workbook. It includes file existence verification and basic exception handling.
-class AdjustShapeZOrder
+// The code loads or creates an Excel workbook, ensures a rectangle shape exists on the first worksheet, retrieves the first shape, reads its current ZOrderPosition, adds five to this value, updates the property, and saves the workbook to a new file.
+class Program
 {
     static void Main()
     {
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
-
         try
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
+
+            // Load workbook if it exists; otherwise create a new one.
+            Workbook workbook;
+            if (File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Get the collection of shapes on the worksheet
-            ShapeCollection shapes = worksheet.Shapes;
-
-            // Ensure there is at least one shape to work with
-            if (shapes.Count > 0)
-            {
-                // Select the first shape (or any shape by index)
-                Shape shape = shapes[0];
-
-                // Retrieve the current Z-order (layer position) of the shape
-                int currentZOrder = shape.ZOrderPosition;
-
-                // Increase the Z-order by five to bring the shape forward in the layer stack
-                shape.ZOrderPosition = currentZOrder + 5;
-
-                // Output the new Z-order to verify the change
-                Console.WriteLine($"Shape '{shape.Name}' Z-order changed from {currentZOrder} to {shape.ZOrderPosition}");
+                workbook = new Workbook(inputPath);
             }
             else
             {
-                Console.WriteLine("No shapes found on the worksheet.");
+                workbook = new Workbook(); // creates a default workbook with one worksheet
+                workbook.Save(inputPath);
+                Console.WriteLine($"Input file not found. Created a new workbook at '{inputPath}'.");
             }
 
-            // Save the workbook with the updated shape Z-order
+            // Access the first worksheet.
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Ensure there is at least one shape; add a rectangle if none exist.
+            if (sheet.Shapes.Count == 0)
+            {
+                Shape demoShape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 1, 1, 0, 0, 100, 50);
+                demoShape.Name = "DemoShape";
+            }
+
+            // Retrieve the first shape on the sheet.
+            Shape targetShape = sheet.Shapes[0];
+
+            try
+            {
+                // Get current Z-order and increase it using ZOrderPosition property.
+                int currentZOrder = targetShape.ZOrderPosition;
+                targetShape.ZOrderPosition = currentZOrder + 5;
+
+                Console.WriteLine($"Shape '{targetShape.Name}' Z-order changed from {currentZOrder} to {targetShape.ZOrderPosition}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error adjusting Z-order: {ex.Message}");
+            }
+
+            // Save the modified workbook.
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

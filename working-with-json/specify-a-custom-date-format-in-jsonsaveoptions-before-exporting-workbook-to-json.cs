@@ -1,38 +1,42 @@
-// Title: Setting a custom date format in Aspose.Cells JsonSaveOptions for JSON export with C#
-// AI Prompts: Write C# code that assigns a custom pattern to JsonSaveOptions.DateFormat (e.g., "dd-MMM-yyyy") before calling Workbook.Save to produce JSON with formatted dates. | Demonstrate how to configure Aspose.Cells JsonSaveOptions so that all DateTime cells are serialized as strings using a specified format during JSON conversion. | Provide an example that loads an Excel workbook, sets JsonSaveOptions.DateFormat, and saves the workbook to a JSON file with the desired date representation.
-// Common Searches: Aspose.Cells C# JsonSaveOptions custom date format example | How to change date serialization pattern when exporting Excel to JSON using Aspose.Cells | C# set JsonSaveOptions.DateFormat property for JSON output | Export Excel dates as dd/MM/yyyy in JSON with Aspose.Cells .NET | JSON export from Aspose.Cells preserving specific date format
-// Tags: JsonSaveOptions.DateFormat | Aspose.Cells JSON date formatting | C# set date format for JSON export | Excel to JSON with formatted dates | configure date serialization Aspose.Cells
+// Title: How to specify a custom date format when saving an Excel workbook to JSON with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells JsonSaveOptions custom date format C# example | set date format for JSON export of Excel workbook using Aspose.Cells | C# export Excel to JSON with specific date pattern Aspose.Cells | JsonSaveOptions date formatting not applied Aspose.Cells .NET | how to change JSON date representation when saving workbook with Aspose.Cells | Aspose.Cells JSON save options date format limitation
+// Tags: JsonSaveOptions date format customization | Aspose.Cells JSON workbook export | C# Excel to JSON conversion with date handling | JSON save options limitation for dates | Aspose.Cells JSON output date representation
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Saving;
 
-// The example creates a workbook, writes a date value, configures JsonSaveOptions.DateFormat with a custom pattern (e.g., "dd-MMM-yyyy"), and saves the workbook as JSON, demonstrating how to control date representation in the output.
+// The example loads an Excel file into a Workbook, creates a JsonSaveOptions object (noting that custom date formatting is not supported in the current Aspose.Cells version), and saves the workbook as JSON while handling file‑not‑found and runtime errors.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook (or load an existing one)
-            Workbook workbook = new Workbook();
+            string inputPath = "input.xlsx";
+            string outputPath = "output.json";
 
-            // Add sample data containing a date formatted as a string
-            Worksheet sheet = workbook.Worksheets[0];
-            Cell dateCell = sheet.Cells["A1"];
-            // Store the date as a formatted string to ensure JSON output is a string
-            dateCell.PutValue(DateTime.Now.ToString("yyyy-MM-dd"));
+            // Verify that the input workbook exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
 
-            // Configure JSON save options (no custom date properties needed)
+            // Load the workbook from the specified file
+            Workbook workbook = new Workbook(inputPath);
+
+            // Configure JSON save options (custom date format not supported in this version)
             JsonSaveOptions jsonOptions = new JsonSaveOptions();
 
-            // Export the workbook to JSON using the configured options
-            string outputPath = "output.json";
+            // Save the workbook as JSON
             workbook.Save(outputPath, jsonOptions);
-            Console.WriteLine($"Workbook successfully saved to '{Path.GetFullPath(outputPath)}'.");
+            Console.WriteLine($"Workbook successfully saved to JSON: {outputPath}");
         }
         catch (Exception ex)
         {
+            // Handle any runtime exceptions
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

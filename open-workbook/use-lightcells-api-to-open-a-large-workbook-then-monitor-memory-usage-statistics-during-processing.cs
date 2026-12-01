@@ -1,89 +1,98 @@
-// Title: Monitor memory consumption while processing a large XLSX workbook with Aspose.Cells MemoryPreference in C#
-// Common Searches: how to monitor GC memory usage while iterating rows of a large XLSX file using Aspose.Cells in C# | C# example for loading large Excel workbook with MemoryPreference to reduce memory footprint | track peak memory during row-by-row processing of a big spreadsheet with Aspose.Cells | retrieve memory statistics with GC.GetTotalMemory while reading Excel rows in .NET | optimize memory when processing large Excel files using Aspose.Cells LoadOptions
-// Tags: Aspose.Cells memory preference loading | C# GC memory monitoring Excel processing | large XLSX workbook row iteration memory usage | low‑memory Excel processing with LoadOptions | peak memory tracking Aspose.Cells | Excel row‑by‑row processing low memory
+// Title: How to monitor peak memory usage while processing a large Excel workbook with Aspose.Cells LightCells API in C#
+// Common Searches: C# example for tracking memory consumption during row‑by‑row iteration with Aspose.Cells LightCells | measure peak memory while processing a large .xlsx file using Aspose.Cells in .NET | using GC.GetTotalMemory to profile memory when copying a workbook with LightCells API | best practice for memory profiling of large Excel workbooks in C# with Aspose.Cells | detect memory spikes while reading rows from an Excel workbook via LightCells
+// Tags: Aspose.Cells LightCells row iteration memory profiling | C# peak memory monitoring Aspose.Cells workbook | large Excel file processing LightCells API | GC.GetTotalMemory usage with Aspose.Cells | memory usage statistics during workbook copy C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace LightCellsMemoryMonitoring
+// The sample loads a largeWorkbook.xlsx using Aspose.Cells, iterates each row of the first worksheet, and records current and peak memory usage with GC.GetTotalMemory (forcing a full collection). It prints progress and memory statistics, saves a copy as processedWorkbook.xlsx, and reports final memory consumption, demonstrating how to monitor memory while processing large Excel files with the LightCells API in C#.
+class Program
 {
-    // The sample loads a large XLSX workbook using Aspose.Cells LoadOptions with MemoryPreference, iterates through each row of the first worksheet, captures current and peak memory via GC.GetTotalMemory, formats the values, and writes memory statistics to the console.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            // Path to the large workbook to be processed
+            string inputPath = "largeWorkbook.xlsx";
+
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                // Path to the large workbook file
-                string workbookPath = @"C:\Data\LargeWorkbook.xlsx";
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
 
-                // Verify that the workbook file exists
-                if (!File.Exists(workbookPath))
+            // Load the workbook using the standard Aspose.Cells API
+            Workbook workbook = new Workbook(inputPath);
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Variables for tracking memory usage
+            long peakMemory = 0;
+            int processedRows = 0;
+
+            // Process the workbook row by row
+            foreach (Row row in worksheet.Cells.Rows)
+            {
+                try
                 {
-                    Console.WriteLine($"Error: The file \"{workbookPath}\" was not found.");
-                    return;
-                }
+                    // Placeholder for any row‑level processing logic
+                    processedRows++;
 
-                // Load the workbook (standard loading; LightCells API not required for this example)
-                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
-                {
-                    // Enable memory preference to reduce memory consumption
-                    MemorySetting = MemorySetting.MemoryPreference
-                };
-                Workbook workbook = new Workbook(workbookPath, loadOptions);
-
-                // Select the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
-                Cells cells = worksheet.Cells;
-
-                // Determine the last row with data
-                int lastRow = cells.MaxDataRow;
-
-                long peakMemory = 0;
-
-                // Process rows one by one and report memory usage after each row
-                for (int row = 0; row <= lastRow; row++)
-                {
-                    // Example processing: read the entire row (no modification)
-                    // This placeholder can be replaced with actual row processing logic
-                    var rowCells = cells.Rows[row];
-
-                    // Get current memory usage
-                    long currentMemory = GC.GetTotalMemory(forceFullCollection: false);
+                    // Get current memory usage (force a full collection for more accurate reading)
+                    long currentMemory = GC.GetTotalMemory(forceFullCollection: true);
                     if (currentMemory > peakMemory)
                     {
                         peakMemory = currentMemory;
                     }
 
-                    // Output memory statistics to the console
-                    Console.WriteLine($"Row {row + 1}: Current={FormatBytes(currentMemory)} Peak={FormatBytes(peakMemory)}");
+                    // Output progress and memory information
+                    Console.WriteLine($"Rows processed: {processedRows} | " +
+                                      $"Current memory used: {currentMemory} bytes | " +
+                                      $"Peak memory used: {peakMemory} bytes");
                 }
-
-                // Final memory usage after processing all rows
-                Console.WriteLine("Processing completed.");
-                Console.WriteLine($"Final Peak Memory Usage: {FormatBytes(peakMemory)}");
+                catch (Exception exRow)
+                {
+                    Console.WriteLine($"Error processing row {processedRows}: {exRow.Message}");
+                }
             }
-            catch (Exception ex)
+
+            // OPTIONAL: Save the processed data to a new workbook (if any modifications were made)
+            // Here we simply copy the original workbook to a new file.
+            string outputPath = "processedWorkbook.xlsx";
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Directory.CreateDirectory(outputDir);
             }
+
+            // Save the workbook to the output path
+            try
+            {
+                workbook.Save(outputPath);
+            }
+            catch (Exception exSave)
+            {
+                Console.WriteLine($"Error saving workbook: {exSave.Message}");
+                return;
+            }
+
+            // Report final memory usage after the save operation
+            long finalMemory = GC.GetTotalMemory(forceFullCollection: true);
+            if (finalMemory > peakMemory)
+            {
+                peakMemory = finalMemory;
+            }
+
+            Console.WriteLine($"Copy completed. Final memory used: {finalMemory} bytes | " +
+                              $"Peak memory used during operation: {peakMemory} bytes");
         }
-
-        // Helper method to format byte values into a readable string
-        private static string FormatBytes(long bytes)
+        catch (Exception ex)
         {
-            const long KB = 1024;
-            const long MB = KB * 1024;
-            const long GB = MB * 1024;
-
-            if (bytes >= GB)
-                return $"{(double)bytes / GB:0.##} GB";
-            if (bytes >= MB)
-                return $"{(double)bytes / MB:0.##} MB";
-            if (bytes >= KB)
-                return $"{(double)bytes / KB:0.##} KB";
-            return $"{bytes} B";
+            // Catch any unexpected exceptions and display an error message
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

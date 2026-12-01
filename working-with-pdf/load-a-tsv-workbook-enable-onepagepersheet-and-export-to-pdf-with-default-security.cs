@@ -1,51 +1,54 @@
-// Title: Convert a TSV file to PDF with one-page-per-sheet layout using Aspose.Cells for .NET
-// AI Prompts: Write C# code that reads a tab‑separated values (TSV) file into an Aspose.Cells Workbook, configures each worksheet to fit on a single printed page, and saves the workbook as a PDF with the default security settings. | Show how to programmatically set FitToPagesWide = 1 and FitToPagesTall = 1 for all worksheets in a TSV workbook before exporting it to PDF with Aspose.Cells.
-// Common Searches: asp.net convert tsv file to pdf using aspose.cells with fit to one page per sheet | c# load tab separated values into workbook and export to pdf with default protection | how to set FitToPagesWide and FitToPagesTall for all worksheets in Aspose.Cells before PDF conversion | aspose.cells pdf export default security settings for tsv input
-// Tags: load tsv workbook Aspose.Cells | set worksheet pagination to single page | pdfsaveoptions default security | export workbook to pdf c# | fit worksheet to one page Aspose.Cells
+// Title: Load a TSV file into Aspose.Cells, enable OnePagePerSheet, and save as PDF with default security in C#
+// Common Searches: C# Aspose.Cells load TSV workbook and export to PDF with one page per sheet | How to use PdfSaveOptions OnePagePerSheet when converting TSV to PDF in .NET | Aspose.Cells C# convert tab-separated values to PDF preserving sheet layout | Saving a workbook loaded from TSV as PDF with default security using Aspose.Cells | LoadOptions for TSV format in Aspose.Cells C# example
+// Tags: Aspose.Cells TSV LoadOptions | PdfSaveOptions OnePagePerSheet C# | Export workbook to PDF default security Aspose.Cells | C# convert TSV to PDF Aspose.Cells | Workbook.Save PDF page fitting Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The program checks for an input TSV file, loads it into an Aspose.Cells Workbook, configures every worksheet to fit on one printed page, and saves the workbook as a PDF using default security options.
+// The example checks for the input TSV file, loads it into an Aspose.Cells Workbook using LoadOptions with LoadFormat.Tsv, configures PdfSaveOptions to fit each sheet on a single page, ensures the output folder exists, and saves the workbook as a PDF with default security.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.tsv";
-            const string outputPath = "output.pdf";
+            // Path to the source TSV file
+            string inputPath = "input.tsv";
 
-            // Verify that the input TSV file exists to avoid FileNotFoundException
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
                 return;
             }
 
-            // Load the TSV file into a workbook
+            // Path for the resulting PDF file
+            string outputPath = "output.pdf";
+
+            // Load the TSV workbook using LoadOptions to specify the format
             LoadOptions loadOptions = new LoadOptions(LoadFormat.Tsv);
             Workbook workbook = new Workbook(inputPath, loadOptions);
 
-            // Set each worksheet to fit on a single page when printed
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Configure PDF save options to fit each sheet onto a single page
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
             {
-                sheet.PageSetup.FitToPagesWide = 1;   // fit width to one page
-                sheet.PageSetup.FitToPagesTall = 1;   // fit height to one page
-            }
+                OnePagePerSheet = true
+            };
 
-            // Prepare PDF save options (default security settings)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
             // Export the workbook to PDF
             workbook.Save(outputPath, pdfOptions);
-
-            Console.WriteLine($"PDF successfully saved to '{outputPath}'.");
+            Console.WriteLine($"PDF successfully saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Log or display any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

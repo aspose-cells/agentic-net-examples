@@ -1,58 +1,100 @@
-// Title: C# – Catch NotSupportedException for unsupported encryption algorithm while encrypting an Excel workbook with Aspose.Cells
-// Common Searches: how to handle unsupported encryption algorithm exception when saving an encrypted Excel file with Aspose.Cells in C# | Aspose.Cells encrypt workbook with password and catch NotSupportedException for invalid algorithm | C# example of error handling for unsupported encryption types in Aspose.Cells workbook encryption | catch NotSupportedException during Aspose.Cells workbook.Save with encryption in .NET | validate encryption algorithm before saving encrypted Excel using Aspose.Cells C#
-// Tags: Aspose.Cells workbook encryption NotSupportedException handling | C# encrypt Excel workbook with password error handling | unsupported encryption algorithm Aspose.Cells | save encrypted workbook with Aspose.Cells C# | Excel file encryption exception handling Aspose.Cells
+// Title: How to catch and handle unsupported encryption type errors when encrypting an Excel workbook with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells SetEncryptionOptions throws exception for an invalid EncryptionType enum value | C# sample for detecting unsupported encryption algorithm during Excel workbook encryption | handle Aspose.Cells encryption error when using an unknown EncryptionType | validate encryption type before calling SetEncryptionOptions in Aspose.Cells | verify password‑protected workbook after encrypting with Aspose.Cells
+// Tags: Aspose.Cells workbook encryption exception handling | SetEncryptionOptions invalid enum error C# | encrypt Excel workbook with StrongCryptographicProvider Aspose.Cells | C# validate encryption algorithm before workbook save | load password-protected workbook Aspose.Cells LoadOptions | error handling for unsupported encryption algorithms Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example creates a new Workbook, optionally adds data, sets a password, ensures the output directory exists, and saves the file as an encrypted XLSX. The save operation is wrapped in a try‑catch block that specifically catches NotSupportedException for unsupported encryption algorithms, ArgumentException for argument issues, and a generic Exception for any other unexpected errors.
-class Program
+namespace AsposeCellsEncryptionDemo
 {
-    static void Main()
+    // Demonstrates creating a workbook, intentionally using an out‑of‑range EncryptionType to trigger an exception, catching and reporting the error, then correctly encrypting with StrongCryptographicProvider, saving the file, and finally loading the encrypted workbook with the password to verify successful encryption.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (create rule)
+            // Path for the output files
+            string validEncryptedPath = "EncryptedWorkbook_Valid.xlsx";
+            string invalidEncryptedPath = "EncryptedWorkbook_Invalid.xlsx";
+
+            // Create a new workbook and add some sample data
             Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "Demo";
+            sheet.Cells["A1"].PutValue("Encryption Demo");
+            sheet.Cells["A2"].PutValue(DateTime.Now);
 
-            // Optional: add some data
-            workbook.Worksheets[0].Cells["A1"].PutValue("Sample Data");
+            // Set a password that will be used for encryption
+            workbook.Settings.Password = "SecretPassword";
 
-            // Set password for encryption
-            workbook.Settings.Password = "MyPassword";
-
-            // NOTE: The EncryptionAlgorithm property may not exist in older Aspose.Cells versions.
-            // If needed, it can be set via SaveOptions in newer versions. Here we rely on the default algorithm.
-
-            // Define output path
-            string outputPath = "EncryptedWorkbook.xlsx";
-
-            // Ensure the directory exists
-            string directory = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+            // -----------------------------------------------------------------
+            // 1. Attempt to encrypt with an unsupported/invalid encryption type
+            // -----------------------------------------------------------------
+            try
             {
-                Directory.CreateDirectory(directory);
+                // The EncryptionType enum does not have a value for 999.
+                // Casting an out‑of‑range integer simulates an unsupported algorithm.
+                EncryptionType invalidEncryption = (EncryptionType)999;
+                int keyLength = 128; // Typical key length, but irrelevant here
+
+                Console.WriteLine("Attempting encryption with an invalid algorithm...");
+
+                // This call is expected to throw an exception because the enum value is not supported.
+                workbook.SetEncryptionOptions(invalidEncryption, keyLength);
+
+                // If no exception is thrown (unlikely), try to save the workbook.
+                workbook.Save(invalidEncryptedPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved (unexpected) to {invalidEncryptedPath}");
+            }
+            catch (Exception ex)
+            {
+                // Catch the specific Aspose.Cells exception if available, otherwise generic.
+                Console.WriteLine("Error: Unsupported encryption type detected.");
+                Console.WriteLine($"Exception Message: {ex.Message}");
             }
 
-            // Save the encrypted workbook (save rule)
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (NotSupportedException ex)
-        {
-            // Handle unsupported encryption algorithms
-            Console.WriteLine($"Error: {ex.Message}");
-        }
-        catch (ArgumentException ex)
-        {
-            // Handle other argument errors
-            Console.WriteLine($"Error: {ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            // -----------------------------------------------------------------
+            // 2. Encrypt with a supported algorithm (for comparison)
+            // -----------------------------------------------------------------
+            try
+            {
+                // Use a valid encryption type – StrongCryptographicProvider is widely supported.
+                EncryptionType validEncryption = EncryptionType.StrongCryptographicProvider;
+                int keyLength = 128; // 128‑bit key
+
+                Console.WriteLine("\nEncrypting workbook with a supported algorithm...");
+
+                // Apply encryption options
+                workbook.SetEncryptionOptions(validEncryption, keyLength);
+
+                // Save the encrypted workbook
+                workbook.Save(validEncryptedPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook successfully encrypted and saved to {validEncryptedPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Unexpected error during valid encryption:");
+                Console.WriteLine($"Exception Message: {ex.Message}");
+            }
+
+            // -----------------------------------------------------------------
+            // 3. Verify that the encrypted file can be opened with the password
+            // -----------------------------------------------------------------
+            try
+            {
+                LoadOptions loadOptions = new LoadOptions
+                {
+                    Password = "SecretPassword"
+                };
+
+                Workbook loaded = new Workbook(validEncryptedPath, loadOptions);
+                Console.WriteLine("\nVerification: Encrypted workbook loaded successfully.");
+                Console.WriteLine($"First cell value: {loaded.Worksheets[0].Cells["A1"].StringValue}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Failed to load the encrypted workbook:");
+                Console.WriteLine($"Exception Message: {ex.Message}");
+            }
         }
     }
 }

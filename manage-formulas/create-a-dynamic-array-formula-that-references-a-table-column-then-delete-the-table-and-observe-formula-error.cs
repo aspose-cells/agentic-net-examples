@@ -1,79 +1,92 @@
-// Title: Create a dynamic array formula that references a ListObject column and capture the #REF! error after deleting the table using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set a dynamic array formula to spill a table column values | C# Aspose.Cells detect #REF! error when a ListObject is removed | How to reference a ListObject column in a formula with Aspose.Cells .NET | Spill array formula from a table and handle error after table deletion in Aspose.Cells | Aspose.Cells calculate formulas after removing a ListObject programmatically
-// Tags: dynamic array formula ListObject Aspose.Cells | reference ListObject column in C# formula | handle #REF! after table deletion Aspose.Cells | spill table column values using Aspose.Cells | recalculate workbook after ListObject removal C#
+// Title: Create a dynamic array formula referencing a table column and capture the #REF! error after deleting the table with Aspose.Cells for .NET
+// Common Searches: how to insert a SORT dynamic array formula that uses a ListObject column in Aspose.Cells C# | Aspose.Cells C# retrieve #REF! error when a structured table reference is removed | recalculate workbook formulas after deleting a ListObject in Aspose.Cells | example of using structured references with dynamic arrays in Aspose.Cells .NET | save workbook after dynamic array formula spills and table deletion using Aspose.Cells
+// Tags: dynamic array formula with structured table reference | Aspose.Cells SORT function on ListObject column | handle #REF! error after table removal | recalculate formulas after ListObject deletion | C# Aspose.Cells create and delete ListObject
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-// The example creates a workbook, adds a single‑column ListObject named MyTable, assigns the dynamic array formula "=MyTable[Value]" to cell C1, forces calculation to spill the column values, prints the spilled data, removes the table, recalculates the workbook, and then checks cell C1 for a #REF! error, outputting the result.
-class Program
+// The sample builds a workbook, fills column A with fruit names, creates a ListObject named MyTable with a Fruit column, inserts a =SORT(MyTable[Fruit]) dynamic array formula in B1, calculates and prints the spilled results, then removes the table, recalculates, verifies that the formula cell returns a #REF! error, and saves the workbook.
+class DynamicArrayFormulaDemo
 {
     static void Main()
     {
         try
         {
             // Create a new workbook and get the first worksheet
-            Workbook wb = new Workbook();
-            Worksheet ws = wb.Worksheets[0];
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Populate data for the table (A1 header, A2:A6 values)
-            ws.Cells["A1"].PutValue("Value");
-            ws.Cells["A2"].PutValue(10);
-            ws.Cells["A3"].PutValue(20);
-            ws.Cells["A4"].PutValue(30);
-            ws.Cells["A5"].PutValue(40);
-            ws.Cells["A6"].PutValue(50);
-
-            // Add a ListObject (table) covering A1:A6 and name it "MyTable"
-            int firstRow = 0;   // zero‑based index for row 1
-            int firstCol = 0;   // zero‑based index for column A
-            int totalRows = 6;  // rows 1‑6
-            int totalCols = 1;  // single column
-            int tableIndex = ws.ListObjects.Add(firstRow, firstCol,
-                                                firstRow + totalRows - 1,
-                                                firstCol + totalCols - 1, true);
-            ListObject table = ws.ListObjects[tableIndex];
-            // Use DisplayName to set the table name
-            table.DisplayName = "MyTable";
-
-            // Set a dynamic array formula that references the table column.
-            // The formula will spill the entire column values into adjacent cells.
-            ws.Cells["C1"].Formula = "=MyTable[Value]";
-
-            // Force calculation so the array spills
-            wb.CalculateFormula();
-
-            // Display spilled values before deleting the table
-            Console.WriteLine("Spilled values before deleting the table:");
-            for (int i = 0; i < 5; i++) // 5 data rows
+            // Fill sample data in column A (A1:A5)
+            string[] data = { "Apple", "Banana", "Apple", "Cherry", "Banana" };
+            for (int i = 0; i < data.Length; i++)
             {
-                Console.WriteLine(ws.Cells[i, 2].StringValue); // Column C (index 2)
+                cells[i, 0].PutValue(data[i]); // A1, A2, ...
             }
 
-            // Delete the table
-            ws.ListObjects.RemoveAt(0);
+            // Create a table (ListObject) over the data range A1:A5
+            int firstRow = 0, firstCol = 0, totalRows = data.Length, totalCols = 1;
+            int tableIndex = sheet.ListObjects.Add(firstRow, firstCol, firstRow + totalRows - 1, firstCol + totalCols - 1, true);
+            ListObject table = sheet.ListObjects[tableIndex];
 
-            // Recalculate formulas after table deletion
-            wb.CalculateFormula();
+            // Set table name (use DisplayName for compatibility)
+            table.DisplayName = "MyTable";
 
-            // Check the result of the formula cell (C1) for error
-            Cell formulaCell = ws.Cells["C1"];
+            // Set a column name for the table (required for structured references)
+            table.ListColumns[0].Name = "Fruit";
+
+            // Insert a dynamic array formula that references the table column.
+            // The formula will spill into adjacent cells starting at B1.
+            cells[0, 1].Formula = "=SORT(MyTable[Fruit])";
+
+            // Calculate all formulas
+            workbook.CalculateFormula();
+
+            // Display the results of the array formula before deleting the table
+            Console.WriteLine("Array formula results before deleting the table:");
+            for (int r = 0; r < data.Length; r++)
+            {
+                // The spilled results start at B1 and occupy B1:B5
+                Console.WriteLine(cells[r, 1].StringValue);
+            }
+
+            // Delete the table (ListObject) from the worksheet
+            sheet.ListObjects.RemoveAt(0); // Removes "MyTable"
+
+            // Recalculate formulas after the table has been removed
+            workbook.CalculateFormula();
+
+            // Observe the formula error after the table deletion
+            Console.WriteLine("\nAfter deleting the table, the formula cell contains:");
+            Cell formulaCell = cells[0, 1];
             if (formulaCell.Type == CellValueType.IsError)
             {
-                Console.WriteLine($"Formula error after table deletion: {formulaCell.StringValue}");
+                // Expected: #REF! error because the structured reference is no longer valid
+                Console.WriteLine(formulaCell.StringValue); // Should display "#REF!"
             }
             else
             {
-                Console.WriteLine("Formula did not produce an error after table deletion.");
+                // If not an error, display whatever value is present
+                Console.WriteLine(formulaCell.StringValue);
             }
 
-            // Optional: Save the workbook to verify manually (can be omitted)
-            // wb.Save("DynamicArrayFormulaDemo.xlsx");
+            // Optionally, save the workbook to inspect the result manually
+            string outputPath = "DynamicArrayFormulaDemo.xlsx";
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"\nWorkbook saved to '{Path.GetFullPath(outputPath)}'");
+            }
+            catch (Exception saveEx)
+            {
+                Console.WriteLine("Failed to save workbook: " + saveEx.Message);
+            }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

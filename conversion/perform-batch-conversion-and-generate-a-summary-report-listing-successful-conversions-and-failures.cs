@@ -1,120 +1,65 @@
-// Title: C# batch conversion of Excel, CSV, ODS, and other spreadsheets to PDF with Aspose.Cells and CSV summary report
-// Common Searches: C# Aspose.Cells batch convert multiple Excel files to PDF and log results to CSV | How to process all .xls, .xlsx, .csv, .ods files in a folder and save as PDF using Aspose.Cells | Generate conversion report for spreadsheet‑to‑PDF batch job in .NET | Aspose.Cells error handling for batch workbook to PDF conversion in C# | Create CSV summary of successful and failed spreadsheet conversions with Aspose.Cells
-// Tags: batch spreadsheet to PDF conversion Aspose.Cells | Aspose.Cells save workbook as PDF C# | CSV conversion summary report .NET | error handling during workbook conversion Aspose.Cells | process multiple spreadsheet formats programmatically
+// Title: C# batch conversion of multiple Excel (.xlsx) files to PDF with Aspose.Cells and generate a detailed conversion report
+// Common Searches: C# code to convert all .xlsx files in a folder to PDF using Aspose.Cells | how to create a conversion log for batch Excel to PDF conversion in .NET | Aspose.Cells batch processing example with error handling and report file | save multiple workbooks as PDF and write status to a text file using Aspose.Cells | automate Excel to PDF conversion for many files and capture failures in C#
+// Tags: batch excel to pdf conversion Aspose.Cells | c# generate conversion report for workbook saves | aspocells saveformat pdf batch operation | c# exception handling for workbook conversion | process multiple xlsx files with Aspose.Cells
 
 using System;
-using System.Collections.Generic;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Cells;
 
 namespace BatchConversion
 {
-    // The C# program scans a given input directory for supported spreadsheet files (.xls, .xlsx, .xlsb, .xlsm, .csv, .ods), loads each workbook with Aspose.Cells, saves it as a PDF in an output folder, records success or failure for each file, and writes a CSV report containing source path, destination PDF path, conversion status, and any error messages.
+    // The program scans a specified input directory for .xlsx files, loads each workbook with Aspose.Cells, saves it as a PDF in an output folder, and writes a tab‑delimited report that records the file name, conversion status (Success or Failed), and any error messages.
     class Program
     {
-        // Structure to hold conversion result for each file
-        class ConversionResult
-        {
-            public string SourceFile { get; set; }
-            public string DestinationFile { get; set; }
-            public bool Success { get; set; }
-            public string Message { get; set; }
-        }
-
         static void Main(string[] args)
         {
-            // Input folder containing source spreadsheets
-            string inputFolder = @"C:\InputFiles";
-            // Output folder where converted PDFs will be placed
-            string outputFolder = @"C:\ConvertedFiles";
-            // Path for the summary report (CSV format)
-            string reportPath = @"C:\ConversionReport.csv";
+            // Input folder containing source Excel files
+            string inputFolder = @"C:\Input";
 
-            // Verify input folder exists
-            if (!Directory.Exists(inputFolder))
-            {
-                Console.WriteLine($"Input folder not found: {inputFolder}");
-                return;
-            }
+            // Output folder where converted files and the report will be saved
+            string outputFolder = @"C:\Output";
 
-            // Ensure output folder exists
+            // Ensure the output directory exists
             Directory.CreateDirectory(outputFolder);
 
-            // Collect all supported spreadsheet files in the input folder
-            string[] supportedExtensions = new[] { ".xls", ".xlsx", ".xlsb", ".xlsm", ".csv", ".ods" };
-            var sourceFiles = new List<string>();
-            foreach (var ext in supportedExtensions)
+            // Path for the summary report
+            string reportPath = Path.Combine(outputFolder, "ConversionReport.txt");
+
+            // Collection to hold report lines
+            List<string> reportLines = new List<string>();
+
+            // Header for the report
+            reportLines.Add("FileName\tStatus\tMessage");
+
+            // Process each Excel file in the input folder
+            foreach (string filePath in Directory.GetFiles(inputFolder, "*.xlsx"))
             {
+                string fileName = Path.GetFileName(filePath);
                 try
                 {
-                    sourceFiles.AddRange(Directory.GetFiles(inputFolder, "*" + ext, SearchOption.TopDirectoryOnly));
+                    // Load the workbook (load rule)
+                    Workbook workbook = new Workbook(filePath);
+
+                    // Determine the output file path (PDF in this example)
+                    string outputFilePath = Path.Combine(outputFolder,
+                        Path.GetFileNameWithoutExtension(filePath) + ".pdf");
+
+                    // Save the workbook in the desired format (save rule)
+                    workbook.Save(outputFilePath, SaveFormat.Pdf);
+
+                    // Record successful conversion
+                    reportLines.Add($"{fileName}\tSuccess\t");
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error enumerating files with extension '{ext}': {ex.Message}");
+                    // Record failure with the exception message
+                    reportLines.Add($"{fileName}\tFailed\t{ex.Message}");
                 }
             }
 
-            var results = new List<ConversionResult>();
-
-            foreach (var sourcePath in sourceFiles)
-            {
-                var result = new ConversionResult
-                {
-                    SourceFile = sourcePath,
-                    DestinationFile = Path.Combine(outputFolder,
-                        Path.GetFileNameWithoutExtension(sourcePath) + ".pdf")
-                };
-
-                try
-                {
-                    // Verify the source file still exists before loading
-                    if (!File.Exists(sourcePath))
-                        throw new FileNotFoundException("Source file not found.", sourcePath);
-
-                    // Load the workbook using Aspose.Cells
-                    Workbook workbook = new Workbook(sourcePath);
-
-                    // Save as PDF
-                    workbook.Save(result.DestinationFile, SaveFormat.Pdf);
-
-                    result.Success = true;
-                    result.Message = "Converted successfully.";
-                }
-                catch (Exception ex)
-                {
-                    result.Success = false;
-                    result.Message = ex.Message;
-                }
-
-                results.Add(result);
-            }
-
-            // Generate CSV summary report
-            try
-            {
-                using (var writer = new StreamWriter(reportPath))
-                {
-                    // Header
-                    writer.WriteLine("SourceFile,DestinationFile,Success,Message");
-
-                    foreach (var r in results)
-                    {
-                        // Escape commas and quotes in paths/messages
-                        string sourceEscaped = $"\"{r.SourceFile}\"";
-                        string destEscaped = $"\"{r.DestinationFile}\"";
-                        string messageEscaped = $"\"{r.Message?.Replace("\"", "\"\"")}\"";
-
-                        writer.WriteLine($"{sourceEscaped},{destEscaped},{r.Success},{messageEscaped}");
-                    }
-                }
-
-                Console.WriteLine($"Batch conversion completed. Report saved to: {reportPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to write report: {ex.Message}");
-            }
+            // Write the summary report to disk
+            File.WriteAllLines(reportPath, reportLines);
         }
     }
 }

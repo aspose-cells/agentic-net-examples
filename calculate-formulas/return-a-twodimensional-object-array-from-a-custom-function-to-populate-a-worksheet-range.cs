@@ -1,40 +1,58 @@
-// Title: How to populate an Excel worksheet range from a two‑dimensional object[,] array using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# fill worksheet range with object[,] data | set Excel cell values from a 2D object array using Aspose.Cells | populate Excel sheet starting at A1 from custom function returning object[,] in C# | create range and assign multi‑dimensional array Aspose.Cells .NET | write 3x3 data array to Excel workbook using Aspose.Cells C#
-// Tags: Worksheet.Cells.CreateRange object array | assign 2D object[,] to Excel range | Aspose.Cells write multi‑dimensional data to .xlsx | C# load custom data array into worksheet | set range value using object[,] Aspose.Cells
+// Title: Write a two‑dimensional object[,] array to an Excel range with Aspose.Cells in C#
+// Common Searches: how to assign a 2D object array to a worksheet range using Aspose.Cells C# | populate Excel cells from a custom function returning object[,] in C# | create a range that matches array dimensions and set its value with Aspose.Cells | save workbook after filling range with object[,] data in C# Aspose.Cells
+// Tags: Aspose.Cells set range value from object[,] array | C# create matching range dimensions for 2D array | populate Excel worksheet range with object array Aspose.Cells | write two dimensional data to XLSX using Aspose.Cells
 
-using System;
 using Aspose.Cells;
+using System;
+using System.IO;
 
-// The example creates a new Workbook, obtains a 3x3 two‑dimensional object[,] array from a custom function, determines its dimensions, and uses Worksheet.Cells.CreateRange to assign the array directly to the range beginning at A1, then saves the file as Output.xlsx.
+// The example creates a workbook, obtains a two‑dimensional object[,] from a custom method, builds a range whose size matches the array starting at A1, assigns the array to the range's Value property, and saves the file as Output.xlsx.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook (lifecycle rule)
-        Workbook workbook = new Workbook();
+        try
+        {
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            // Retrieve a two‑dimensional object array from a custom function
+            object[,] data = GetSampleData();
 
-        // Retrieve a two‑dimensional object array from a custom function
-        object[,] data = GetSampleData();
+            // Determine the size of the array
+            int rows = data.GetLength(0);
+            int cols = data.GetLength(1);
 
-        // Determine the size of the array
-        int rows = data.GetLength(0);
-        int cols = data.GetLength(1);
+            // Create a range that matches the array dimensions (starting at A1)
+            Aspose.Cells.Range range = sheet.Cells.CreateRange(0, 0, rows, cols);
 
-        // Populate the worksheet range starting at cell A1 with the array
-        // CreateRange(row, column, totalRows, totalColumns) sets the target range
-        sheet.Cells.CreateRange(0, 0, rows, cols).Value = data;
+            // Populate the range with the array values
+            range.Value = data;
 
-        // Save the workbook (lifecycle rule)
-        workbook.Save("Output.xlsx");
+            // Ensure the output directory exists
+            string outputPath = "Output.xlsx";
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            // Log any unexpected errors
+            Console.Error.WriteLine($"Error: {ex.Message}");
+        }
     }
 
     // Custom function that returns a two‑dimensional object array
     static object[,] GetSampleData()
     {
-        // Example 3x3 data set
+        // Example: 3 rows x 3 columns
         object[,] arr = new object[3, 3];
         arr[0, 0] = "Name";
         arr[0, 1] = "Age";

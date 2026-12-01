@@ -1,67 +1,62 @@
-// Title: Copy a protected worksheet range to another workbook without a password using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells copy range from a protected worksheet without password C# | How to copy cells from a locked sheet to a new workbook using Aspose.Cells | Exception thrown when copying protected range with Aspose.Cells .NET | Copy protected worksheet data to another workbook example Aspose.Cells
-// Tags: copy protected range Aspose.Cells .NET | worksheet protection password handling Aspose.Cells | range copy exception Aspose.Cells | protected worksheet to another workbook Aspose.Cells | Aspose.Cells copy range without password
+// Title: Attempt to copy a password‑protected worksheet range to another workbook without providing the password using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells copy range from a password protected worksheet without providing the password in C# | How to catch the exception when copying a protected range to another workbook using Aspose.Cells .NET | Copy cells from a worksheet protected with ProtectionType.All to a new workbook in C# | What error is thrown by Aspose.Cells when copying a protected range without a password | C# example of copying a protected sheet range to a different workbook using Aspose.Cells
+// Tags: Aspose.Cells protected worksheet range copy | password protected sheet copy exception | range copy without password .NET | Aspose.Cells copy cells across workbooks | worksheet protection handling Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
-// The example creates a source workbook, protects its first worksheet with a password, and then attempts to copy the A1:B2 range to a destination workbook without supplying the password. The operation fails, the expected exception is caught, and both workbooks are saved.
+// The sample creates a source workbook, protects its first worksheet with a password, defines a range (A1:A2), and attempts to copy that protected range to a different workbook without supplying the password. The expected exception is caught, and both workbooks are saved.
 class Program
 {
     static void Main()
     {
         try
         {
-            // ---------- Create source workbook ----------
-            Workbook srcWb = new Workbook();
-            Worksheet srcWs = srcWb.Worksheets[0];
-            srcWs.Name = "ProtectedSheet";
+            // -------------------- Create source workbook --------------------
+            Workbook sourceWorkbook = new Workbook();
+            Worksheet sourceSheet = sourceWorkbook.Worksheets[0];
+            sourceSheet.Name = "ProtectedSheet";
 
-            // Populate some data in the source worksheet
-            srcWs.Cells["A1"].PutValue("Header");
-            srcWs.Cells["A2"].PutValue(123);
-            srcWs.Cells["B2"].PutValue(456);
+            // Fill some data in the sheet
+            sourceSheet.Cells["A1"].PutValue("First");
+            sourceSheet.Cells["A2"].PutValue("Second");
 
-            // Protect the worksheet with a password
-            string password = "Secret123";
-            srcWs.Protect(ProtectionType.All);          // enable protection
-            srcWs.Protection.Password = password;       // set password
+            // Protect the worksheet with a password (oldPassword is not required, pass empty string)
+            sourceSheet.Protect(ProtectionType.All, "SecretPwd", string.Empty);
 
-            // Save the source workbook (optional, just for verification)
-            srcWb.Save("Source.xlsx");
+            // -------------------- Create destination workbook --------------------
+            Workbook destinationWorkbook = new Workbook();
+            Worksheet destinationSheet = destinationWorkbook.Worksheets[0];
+            destinationSheet.Name = "DestinationSheet";
 
-            // ---------- Create destination workbook ----------
-            Workbook destWb = new Workbook();
-            Worksheet destWs = destWb.Worksheets[0];
-            destWs.Name = "DestinationSheet";
+            // -------------------- Attempt to copy protected range without password --------------------
+            // Define the range to copy (A1:A2) from the protected sheet
+            Aspose.Cells.Range protectedRange = sourceSheet.Cells.CreateRange("A1:A2");
 
-            // ---------- Attempt to copy protected range without password ----------
             try
             {
-                // Define the range to copy from the protected worksheet
-                Aspose.Cells.Range srcRange = srcWs.Cells.CreateRange("A1:B2");
+                // Destination range starting at B1
+                Aspose.Cells.Range destinationRange = destinationSheet.Cells.CreateRange("B1");
 
-                // Define the target range in the destination worksheet
-                Aspose.Cells.Range destRange = destWs.Cells.CreateRange("C3:D4");
-
-                // This operation will fail because the source worksheet is protected
-                // and no password is supplied.
-                srcRange.Copy(destRange);
-
-                Console.WriteLine("Copy succeeded unexpectedly.");
+                // Try to copy the protected range to the destination sheet
+                // No password is supplied, so this should fail or copy only values depending on protection settings
+                protectedRange.Copy(destinationRange);
+                Console.WriteLine("Range copied successfully (unexpected).");
             }
             catch (Exception ex)
             {
-                // Expected exception: cannot copy from a protected worksheet without password
+                // Expected path: copying fails because the source range is protected
                 Console.WriteLine("Copy failed as expected: " + ex.Message);
             }
 
-            // Save the destination workbook
-            destWb.Save("Destination.xlsx");
+            // -------------------- Save workbooks (optional) --------------------
+            sourceWorkbook.Save("SourceWorkbook.xlsx");
+            destinationWorkbook.Save("DestinationWorkbook.xlsx");
         }
-        catch (Exception e)
+        catch (Exception ex)
         {
-            Console.WriteLine("An unexpected error occurred: " + e.Message);
+            // General exception handling for unexpected errors
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

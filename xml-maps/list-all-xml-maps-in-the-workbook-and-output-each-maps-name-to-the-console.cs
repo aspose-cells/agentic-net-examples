@@ -1,60 +1,56 @@
-// Title: Enumerate XML maps in an Excel workbook and print each map name using Aspose.Cells for .NET (C#)
-// AI Prompts: Create a C# console application that opens a .xlsx file with Aspose.Cells, accesses the Workbook.XmlMaps collection, and writes the Name of every XmlMap to the console, including error handling for missing files. | Write a .NET code snippet that uses reflection to safely obtain the XmlMaps property from a Workbook object and iterates through the collection to display each XML map's name.
-// Common Searches: Aspose.Cells C# list all XML maps in an existing workbook | How to read XmlMap names from an Excel file using Aspose.Cells .NET | C# example for retrieving Workbook.XmlMaps collection with Aspose.Cells | Print XML map names to console with Aspose.Cells for .NET | Fallback method for accessing XmlMaps property in older Aspose.Cells versions
-// Tags: xml map enumeration Aspose.Cells .NET | Workbook.XmlMaps access C# | console output xml map names | reflection based XmlMaps retrieval | handle missing XmlMaps property Aspose.Cells
+// Title: How to list all XML maps in an Excel workbook and print each map’s name using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# enumerate XML maps in an Excel file | Get names of XML maps from a workbook with Aspose.Cells .NET | C# code to display all XML map names in an .xlsx using Aspose.Cells | Iterate through XmlMapCollection in Aspose.Cells example | How to check for XML maps in an Excel workbook with Aspose.Cells
+// Tags: enumerate xml maps Aspose.Cells | xml map collection iteration C# | list workbook xml maps .NET | retrieve xml map names Aspose.Cells | excel xml map enumeration Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
-using System.Collections;
+using Aspose.Cells;
 
-// // Loads an Excel workbook, safely obtains the XmlMaps collection (using reflection when necessary), iterates through each XmlMap, extracts its Name, and writes the names to the console while handling missing files and absent XmlMaps support.
+// The sample loads an Excel workbook (defaulting to input.xlsx or a path supplied via command line), accesses the Worksheets.XmlMaps collection, reports the count of XML maps, and writes each map's Name property to the console, with handling for missing files and runtime exceptions.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        const string filePath = "input.xlsx";
+        // Determine the workbook file to process.
+        // If a path is supplied as a command‑line argument it is used,
+        // otherwise a default file name "input.xlsx" in the current directory is assumed.
+        string workbookPath = args.Length > 0 ? args[0] : "input.xlsx";
 
-        // Ensure the input file exists to avoid FileNotFoundException
-        if (!File.Exists(filePath))
+        // Verify that the file exists before attempting to load it.
+        if (!File.Exists(workbookPath))
         {
-            Console.WriteLine($"File not found: {filePath}");
+            Console.WriteLine($"Error: The file \"{workbookPath}\" does not exist.");
             return;
         }
 
         try
         {
-            // Load the workbook
-            Workbook workbook = new Workbook(filePath);
+            // Load the workbook.
+            Workbook workbook = new Workbook(workbookPath);
 
-            // Attempt to get the XmlMaps property via reflection (covers versions where XmlMaps may be absent)
-            var xmlMapsProp = workbook.GetType().GetProperty("XmlMaps");
-            if (xmlMapsProp == null)
+            // Access the collection of XML maps attached to the workbook.
+            XmlMapCollection xmlMaps = workbook.Worksheets.XmlMaps;
+
+            // Report the result.
+            if (xmlMaps.Count == 0)
             {
-                Console.WriteLine("The XmlMaps property is not available in this Aspose.Cells version.");
-                return;
+                Console.WriteLine("No XML maps were found in the workbook.");
             }
-
-            // Retrieve the collection of XML maps
-            var xmlMaps = xmlMapsProp.GetValue(workbook, null) as IEnumerable;
-            if (xmlMaps == null)
+            else
             {
-                Console.WriteLine("No XML maps found in the workbook.");
-                return;
-            }
-
-            // Iterate through each XmlMap and output its name
-            foreach (var map in xmlMaps)
-            {
-                var nameProp = map.GetType().GetProperty("Name");
-                string mapName = nameProp?.GetValue(map, null)?.ToString() ?? "<Unnamed>";
-                Console.WriteLine(mapName);
+                Console.WriteLine($"XML maps found: {xmlMaps.Count}");
+                for (int i = 0; i < xmlMaps.Count; i++)
+                {
+                    XmlMap map = xmlMaps[i];
+                    // The Name property holds the map's identifier.
+                    Console.WriteLine($"- Map {i + 1}: {map.Name}");
+                }
             }
         }
         catch (Exception ex)
         {
-            // Catch any runtime exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Any exception (e.g., corrupted file, unsupported format) is reported.
+            Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
         }
     }
 }

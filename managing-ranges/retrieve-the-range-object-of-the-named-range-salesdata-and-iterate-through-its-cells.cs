@@ -1,22 +1,22 @@
-// Title: How to retrieve a named range and loop through its cells using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# get range by name and read each cell | C# iterate over cells in a named range using Aspose.Cells | example code for retrieving named range SalesData with Aspose.Cells | how to loop through cells of a named range in an Excel workbook with Aspose.Cells for .NET | Aspose.Cells GetRangeByName returns null handling in C#
-// Tags: Aspose.Cells GetRangeByName C# | named range iteration Aspose.Cells | read cell values from named range .NET | Excel workbook named range handling Aspose.Cells | enumerate cells in Excel range C#
+// Title: Retrieve the "SalesData" named range and iterate its cells with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# get named range SalesData from workbook | loop through cells of a named range using Aspose.Cells in .NET | read cell addresses and values from a named range with Aspose.Cells C# | how to handle missing named range in Aspose.Cells C# code | example of using GetRangeByName and foreach cell in Aspose.Cells
+// Tags: Aspose.Cells GetRangeByName C# | iterate cells in named range Aspose.Cells | read named range values .NET | Excel workbook named range processing Aspose.Cells | C# foreach cell in Aspose.Cells range
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The sample loads an Excel file with Aspose.Cells, obtains the range defined by the named range "SalesData" using GetRangeByName, checks for its existence, then iterates over each Cell in the range, printing the cell address and its value. It includes basic file‑existence validation, exception handling, and an optional save step.
+// Loads an Excel workbook with Aspose.Cells, retrieves the "SalesData" named range via GetRangeByName, checks for its existence, and iterates each cell in the range, outputting the cell address and value.
 class Program
 {
     static void Main()
     {
         const string inputPath = "input.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException
+        // Ensure the input file exists to avoid FileNotFoundException
         if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Input file '{inputPath}' not found.");
+            Console.WriteLine($"Input file not found: {inputPath}");
             return;
         }
 
@@ -26,20 +26,21 @@ class Program
             Workbook workbook = new Workbook(inputPath);
 
             // Retrieve the range associated with the named range "SalesData"
-            Aspose.Cells.Range salesRange = workbook.Worksheets.GetRangeByName("SalesData");
-            if (salesRange == null)
+            Aspose.Cells.Range range = workbook.Worksheets.GetRangeByName("SalesData");
+            if (range == null)
             {
                 Console.WriteLine("Named range 'SalesData' not found.");
                 return;
             }
 
-            // Iterate through each cell in the range and output its address and value
-            foreach (Cell cell in salesRange)
+            // Iterate through each cell in the range
+            foreach (Cell cell in range)
             {
+                // Example processing: output cell address and value
                 Console.WriteLine($"Cell {cell.Name}: {cell.Value}");
             }
 
-            // (Optional) Save the workbook if any modifications were made
+            // Save the workbook if any changes were made (optional)
             // workbook.Save("output.xlsx");
         }
         catch (Exception ex)

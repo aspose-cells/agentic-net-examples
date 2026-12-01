@@ -1,65 +1,83 @@
-// Title: Batch convert Excel workbooks with WordArt to PDF while preserving gradient fills using Aspose.Cells for .NET
-// AI Prompts: Write a C# console application that scans a folder for .xls, .xlsx, and .xlsm files, loads each workbook with Aspose.Cells, and saves it as a PDF using PdfSaveOptions to retain WordArt gradient effects. | Generate C# code that creates an output directory if missing, iterates over all Excel files in a source folder, converts each to PDF, and logs any conversion errors without aborting the batch.
-// Common Searches: asp.net batch export Excel files containing WordArt to PDF preserving gradients | c# convert multiple .xlsx workbooks to PDF with Aspose.Cells and keep shape formatting | how to automate PDF conversion of Excel workbooks that have WordArt objects | Aspose.Cells PdfSaveOptions settings for gradient rendering in exported PDFs
-// Tags: batch Excel to PDF conversion Aspose.Cells | preserve WordArt gradient Aspose.Cells PDF export | C# directory iteration workbook conversion | PdfSaveOptions gradient rendering | automated Excel PDF generation .NET
+// Title: Batch convert Excel workbooks with WordArt to PDF in C# using Aspose.Cells while preserving gradient fills
+// Common Searches: C# Aspose.Cells batch convert multiple Excel files to PDF preserving WordArt gradients | How to export .xls/.xlsx workbooks containing WordArt to PDF with correct gradient rendering | Save Excel worksheets with WordArt as PDF in a folder using Aspose.Cells | Automate conversion of Excel files to PDF while keeping shape gradients in C# | Aspose.Cells PdfSaveOptions default settings keep WordArt gradient colors
+// Tags: batch Excel to PDF conversion Aspose.Cells | preserve WordArt gradient in PDF Aspose.Cells | C# process multiple workbooks to PDF | PdfSaveOptions for gradient rendering | convert .xls .xlsx .xlsm files to PDF in bulk
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample enumerates .xls, .xlsx, and .xlsm files in a specified input folder, loads each workbook with Aspose.Cells, and saves it as a PDF using default PdfSaveOptions, which retain WordArt gradient rendering. PDFs are written to an output folder, and any file‑specific errors are logged without stopping the batch process.
-class Program
+namespace BatchWordArtToPdfApp
 {
-    static void Main()
+    // The C# program scans a given directory for .xls, .xlsx, and .xlsm files, loads each workbook with Aspose.Cells, and saves it as a PDF using default PdfSaveOptions, which retain WordArt gradient rendering, writing the resulting PDFs to a specified output folder.
+    class BatchWordArtToPdf
     {
-        // Folder containing the source Excel files
-        string inputFolder = @"C:\InputSpreadsheets";
-
-        // Folder where the resulting PDFs will be saved
-        string outputFolder = @"C:\OutputPDFs";
-
-        // Ensure the output directory exists
-        Directory.CreateDirectory(outputFolder);
-
-        // Verify the input directory exists; if not, inform the user and exit gracefully
-        if (!Directory.Exists(inputFolder))
+        static void Main()
         {
-            Console.WriteLine($"Input folder not found: {inputFolder}");
-            return;
-        }
+            // Folder containing the Excel files with WordArt
+            string inputFolder = @"C:\InputExcelFiles";
+            // Folder where the resulting PDFs will be saved
+            string outputFolder = @"C:\OutputPdfFiles";
 
-        // Retrieve all Excel files (xls, xlsx, xlsm) in the input folder
-        string[] excelFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
-        foreach (string excelPath in excelFiles)
-        {
-            string ext = Path.GetExtension(excelPath).ToLowerInvariant();
-            if (ext != ".xls" && ext != ".xlsx" && ext != ".xlsm")
-                continue; // Skip non‑Excel files
+            // Verify input folder exists
+            if (!Directory.Exists(inputFolder))
+            {
+                Console.WriteLine($"Input folder not found: {inputFolder}");
+                return;
+            }
 
-            // Verify the file exists before attempting to load
-            if (!File.Exists(excelPath))
-                continue;
+            // Ensure output directory exists
+            Directory.CreateDirectory(outputFolder);
 
+            string[] excelFiles;
             try
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(excelPath);
-
-                // Configure PDF save options (default options are sufficient for WordArt rendering)
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-                // Determine the output PDF file name
-                string pdfFileName = Path.GetFileNameWithoutExtension(excelPath) + ".pdf";
-                string pdfPath = Path.Combine(outputFolder, pdfFileName);
-
-                // Save the workbook as PDF using the configured options
-                workbook.Save(pdfPath, pdfOptions);
+                // Get all Excel files in the input folder (supports .xls, .xlsx, .xlsm)
+                excelFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
             }
             catch (Exception ex)
             {
-                // Log or handle errors for individual files without stopping the whole process
-                Console.WriteLine($"Error processing '{excelPath}': {ex.Message}");
+                Console.WriteLine($"Error accessing input folder: {ex.Message}");
+                return;
             }
+
+            foreach (string filePath in excelFiles)
+            {
+                string extension = Path.GetExtension(filePath).ToLowerInvariant();
+                if (extension != ".xls" && extension != ".xlsx" && extension != ".xlsm")
+                    continue; // Skip non‑Excel files
+
+                // Verify the file exists before loading
+                if (!File.Exists(filePath))
+                {
+                    Console.WriteLine($"File not found: {filePath}");
+                    continue;
+                }
+
+                try
+                {
+                    // Load the workbook inside a using block for proper disposal
+                    using (Workbook workbook = new Workbook(filePath))
+                    {
+                        // Configure PDF save options (default handling preserves WordArt gradients)
+                        PdfSaveOptions pdfOptions = new PdfSaveOptions();
+
+                        // Build output PDF file name
+                        string pdfFileName = Path.GetFileNameWithoutExtension(filePath) + ".pdf";
+                        string pdfPath = Path.Combine(outputFolder, pdfFileName);
+
+                        // Save the workbook as PDF
+                        workbook.Save(pdfPath, pdfOptions);
+
+                        Console.WriteLine($"Converted '{Path.GetFileName(filePath)}' to PDF successfully.");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error processing '{Path.GetFileName(filePath)}': {ex.Message}");
+                }
+            }
+
+            Console.WriteLine("Batch conversion completed.");
         }
     }
 }

@@ -1,56 +1,39 @@
-// Title: Create a merged header row across columns A‑D with bold centered text using Aspose.Cells for .NET (C#)
-// Common Searches: how to merge cells A1 to D1 and set bold centered style with Aspose.Cells in C# | Aspose.Cells C# example for creating a header row with merged cells and bold formatting | C# code to apply bold and center alignment to a merged range in an Excel worksheet using Aspose.Cells | using Aspose.Cells to merge a row and style it as a header in .NET | Aspose.Cells .NET merge cells and apply style flag for bold centered header
-// Tags: Aspose.Cells merge range across columns | Aspose.Cells apply bold font style | Aspose.Cells center alignment for merged cells | Excel header row styling with Aspose.Cells .NET | Aspose.Cells style flag for cell formatting
+// Title: Create a bold, centered header row that merges cells A‑D in an Excel file using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells merge cells A1 to D1 and set bold centered header | How to add a merged header row with bold text in an Excel workbook using Aspose.Cells | Aspose.Cells example for inserting a top row and applying style to merged cells in C# | Create a merged header spanning columns A-D with bold font using Aspose.Cells .NET | Set bold centered style on a merged range in Excel with Aspose.Cells C# code
+// Tags: merged header row A-D Aspose.Cells | bold centered header style Aspose.Cells | insert top row Excel workbook Aspose.Cells | Excel header formatting C# Aspose.Cells | cell style for merged range Aspose.Cells
 
 using Aspose.Cells;
-using System;
 using System.Drawing;
 
-// Alias to avoid ambiguity with System.Range
-using AsposeRange = Aspose.Cells.Range;
-
-// The program creates a new workbook, merges cells A1 through D1 on the first worksheet, inserts the text "Header Title", applies a bold centered style to the merged range using a StyleFlag, and saves the workbook as Output.xlsx.
+// The sample creates a new workbook, inserts a row at the top, merges cells A1 through D1, writes a header text, defines a style with bold font and centered alignment, applies the style to the merged range, and saves the workbook as Output.xlsx.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+        // Create a new workbook
+        Workbook workbook = new Workbook();
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+        // Get the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
 
-            // Insert header text in cell A1
-            Cell headerCell = sheet.Cells["A1"];
-            headerCell.PutValue("Header Title");
+        // Insert a new row at the top (row index 0)
+        sheet.Cells.InsertRows(0, 1);
 
-            // Merge cells A1:D1 (row 0, column 0, 1 row, 4 columns)
-            sheet.Cells.Merge(0, 0, 1, 4);
+        // Merge cells A1 to D1 (row 0, columns 0-3)
+        sheet.Cells.Merge(0, 0, 1, 4);
 
-            // Create a style with bold font and centered alignment
-            Style style = workbook.CreateStyle();
-            style.Font.IsBold = true;
-            style.HorizontalAlignment = TextAlignmentType.Center;
+        // Set the header text in the merged cell
+        sheet.Cells[0, 0].PutValue("Header Title");
 
-            // Define which style attributes to apply
-            StyleFlag flag = new StyleFlag
-            {
-                FontBold = true,
-                HorizontalAlignment = true
-            };
+        // Create a style with bold font and centered alignment
+        Style headerStyle = workbook.CreateStyle();
+        headerStyle.Font.IsBold = true;
+        headerStyle.HorizontalAlignment = TextAlignmentType.Center;
 
-            // Apply the style to the merged range A1:D1
-            AsposeRange headerRange = sheet.Cells.CreateRange("A1:D1");
-            headerRange.ApplyStyle(style, flag);
+        // Apply the style to the merged range
+        sheet.Cells[0, 0].SetStyle(headerStyle);
 
-            // Save the workbook to a file
-            workbook.Save("Output.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+        // Save the workbook to a file
+        workbook.Save("Output.xlsx");
     }
 }

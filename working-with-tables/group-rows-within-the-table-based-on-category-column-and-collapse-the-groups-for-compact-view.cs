@@ -1,6 +1,6 @@
-// Title: Group rows by a category column and collapse them in an Excel worksheet with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# group rows by column value and hide the group | How to create outline groups in an Excel sheet using Aspose.Cells .NET | Programmatically collapse rows with the same category in Excel using Aspose.Cells | C# code to hide grouped rows based on a category column with Aspose.Cells | Excel row grouping and collapsing example using Aspose.Cells for .NET
-// Tags: group rows by column value Aspose.Cells .NET | collapse outline groups Excel C# | hide grouped rows programmatically Aspose.Cells | create row outlines based on category Aspose.Cells | Excel worksheet row grouping Aspose.Cells
+// Title: How to group and collapse rows by a Category column in an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# code to group consecutive rows with the same value and hide the group | programmatically create outline groups in Excel based on a column using Aspose.Cells | C# example for grouping rows by category and collapsing them in an .xlsx file | using Aspose.Cells to auto‑group duplicate rows in a spreadsheet | how to apply row grouping and collapse in a generated Excel workbook with Aspose.Cells
+// Tags: Aspose.Cells outline rows programmatically | collapse grouped rows Excel .NET | auto‑group rows based on column value | C# row grouping with Cells.GroupRows | generate Excel outline using Aspose.Cells
 
 using System;
 using System.IO;
@@ -8,7 +8,7 @@ using Aspose.Cells;
 
 namespace Example
 {
-    // The sample loads an Excel workbook, scans the first worksheet, groups consecutive rows that share the same value in a designated category column, collapses each group by hiding the rows, and saves the modified file.
+    // The sample loads (or creates) an Excel workbook, scans the Category column, groups consecutive rows that share the same category using Cells.GroupRows, collapses each group for a compact outline view, and saves the updated file.
     class Program
     {
         static void Main()
@@ -18,80 +18,64 @@ namespace Example
                 string inputPath = "input.xlsx";
                 string outputPath = "output.xlsx";
 
-                // Ensure the input file exists
+                // Ensure the input file exists; create a simple one if it does not.
                 if (!File.Exists(inputPath))
                 {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
+                    var wb = new Workbook();
+                    var ws = wb.Worksheets[0];
+                    ws.Cells[0, 0].PutValue("Category");
+                    ws.Cells[1, 0].PutValue("A");
+                    ws.Cells[2, 0].PutValue("A");
+                    ws.Cells[3, 0].PutValue("B");
+                    ws.Cells[4, 0].PutValue("B");
+                    ws.Cells[5, 0].PutValue("C");
+                    wb.Save(inputPath);
                 }
 
-                // Load the workbook
+                // Load the workbook.
                 Workbook workbook = new Workbook(inputPath);
-                Worksheet worksheet = workbook.Worksheets[0];
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // Column that contains the category (0 = column A)
-                int categoryColumnIndex = 0;
+                int categoryColumnIndex = 0;          // Column A (0‑based)
+                int firstDataRow = 1;                 // Data starts after header row.
+                int lastDataRow = sheet.Cells.MaxDataRow;
 
-                // Data range (assumes first row is header)
-                int firstDataRow = 1; // zero‑based index
-                int lastDataRow = worksheet.Cells.MaxDataRow;
+                int groupStart = firstDataRow;
+                string previousCategory = null;
 
-                if (lastDataRow < firstDataRow)
+                for (int row = firstDataRow; row <= lastDataRow; row++)
                 {
-                    Console.WriteLine("No data rows found.");
-                    return;
-                }
+                    string currentCategory = sheet.Cells[row, categoryColumnIndex].StringValue;
 
-                // Track current group
-                int groupStartRow = firstDataRow;
-                string previousCategory = worksheet.Cells[groupStartRow, categoryColumnIndex]?.StringValue ?? string.Empty;
-
-                // Detect category changes and create outline groups
-                for (int row = firstDataRow + 1; row <= lastDataRow; row++)
-                {
-                    string currentCategory = worksheet.Cells[row, categoryColumnIndex]?.StringValue ?? string.Empty;
-
-                    if (!currentCategory.Equals(previousCategory, StringComparison.Ordinal))
+                    if (previousCategory == null)
                     {
-                        // Close previous group if it has more than one row
-                        if (row - 1 > groupStartRow)
+                        previousCategory = currentCategory;
+                        continue;
+                    }
+
+                    // Category changed – close the previous group if it has more than one row.
+                    if (!string.Equals(currentCategory, previousCategory, StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (row - 1 > groupStart)
                         {
-                            // Group rows and hide them
-                            int totalRows = (row - 1) - groupStartRow + 1;
-                            worksheet.Cells.GroupRows(groupStartRow, totalRows, true);
-                            for (int i = groupStartRow; i <= row - 1; i++)
-                            {
-                                worksheet.Cells.Rows[i].IsHidden = true;
-                            }
+                            int totalRows = (row - 1) - groupStart + 1;
+                            sheet.Cells.GroupRows(groupStart, totalRows, true);
                         }
 
-                        // Start new group
-                        groupStartRow = row;
+                        groupStart = row;
                         previousCategory = currentCategory;
                     }
                 }
 
-                // Handle the final group
-                if (lastDataRow > groupStartRow)
+                // Handle the final group.
+                if (lastDataRow > groupStart)
                 {
-                    int totalRows = lastDataRow - groupStartRow + 1;
-                    worksheet.Cells.GroupRows(groupStartRow, totalRows, true);
-                    for (int i = groupStartRow; i <= lastDataRow; i++)
-                    {
-                        worksheet.Cells.Rows[i].IsHidden = true;
-                    }
+                    int totalRows = lastDataRow - groupStart + 1;
+                    sheet.Cells.GroupRows(groupStart, totalRows, true);
                 }
 
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the modified workbook
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {

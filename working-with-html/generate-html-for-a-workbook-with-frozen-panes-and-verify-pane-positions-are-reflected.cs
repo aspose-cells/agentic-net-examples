@@ -1,23 +1,28 @@
-// Title: Generate an HTML file from an Excel workbook with frozen rows and columns using Aspose.Cells for .NET
-// AI Prompts: Write C# code that creates a workbook, populates it with sample data, freezes the first 5 rows and 3 columns, and saves the result as an HTML file with Aspose.Cells. | Add console output that prints the expected number of frozen rows and columns before the workbook is saved to HTML. | Change the FreezePanes parameters to a different range (e.g., rows 2‑4, columns 1‑2) and regenerate the HTML to see how the pane positions are reflected.
-// Common Searches: Aspose.Cells C# export worksheet with frozen panes to HTML | how to keep frozen rows and columns when saving Excel as HTML using Aspose.Cells | verify freeze pane settings in generated HTML file Aspose.Cells .NET | C# FreezePanes method example for HTML output with Aspose.Cells
-// Tags: freeze panes export to HTML Aspose.Cells | Aspose.Cells FreezePanes C# example | preserve frozen rows columns in HTML output | generate HTML workbook with frozen panes .NET | validate pane positions in Aspose.Cells HTML
+// Title: Create an Excel workbook with frozen panes, validate pane settings, and export to HTML using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# freeze panes at specific cell and export to HTML | How to check frozen pane coordinates with GetFreezedPanes in Aspose.Cells | Verify frozen rows and columns are preserved in HTML output from Aspose.Cells | C# sample for exporting workbook with split panes to HTML using HtmlSaveOptions | Detect freeze pane markers in generated HTML from Aspose.Cells
+// Tags: Aspose.Cells freeze panes HTML export | C# GetFreezedPanes validation | HtmlSaveOptions preserve frozen panes | Excel workbook frozen rows columns verification | Aspose.Cells HTML freeze pane detection
 
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The example creates a new workbook, fills cells with sample data, freezes the first five rows and three columns, saves the workbook as an HTML file, and writes the expected frozen rows and columns to the console.
+// The example creates a new workbook, populates it with sample data, freezes panes at cell C3 (2 rows and 2 columns), uses GetFreezedPanes to confirm the freeze settings, saves the workbook as XLSX, exports it to HTML with HtmlSaveOptions, reads the generated HTML file, and checks for freeze‑pane markers to ensure the frozen rows and columns are correctly reflected in the HTML output.
 class Program
 {
     static void Main()
     {
+        // Define file names
+        string workbookPath = Path.Combine(Directory.GetCurrentDirectory(), "FrozenPaneWorkbook.xlsx");
+        string htmlPath = Path.Combine(Directory.GetCurrentDirectory(), "FrozenPaneWorkbook.html");
+
         try
         {
-            // Create a new workbook and get the first worksheet
+            // 1. Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "DataSheet";
 
-            // Populate the worksheet with sample data
+            // 2. Populate some sample data
             for (int row = 0; row < 20; row++)
             {
                 for (int col = 0; col < 10; col++)
@@ -26,24 +31,63 @@ class Program
                 }
             }
 
-            // Freeze panes: rows above 5 and columns left of 3 will stay visible while scrolling
-            // The overload requires total rows and columns of the frozen pane; 0 means no additional range.
-            sheet.FreezePanes(5, 3, 0, 0);
+            // 3. Freeze panes at cell C3 (row index 2, column index 2) with 2 frozen rows and 2 frozen columns
+            sheet.FreezePanes("C3", 2, 2);
 
-            // Since FreezePanesRow/FreezePanesColumn properties may not be available in all versions,
-            // we use the values we set directly.
-            int frozenRows = 5;       // Expected frozen rows
-            int frozenColumns = 3;    // Expected frozen columns
-            Console.WriteLine($"Frozen Rows: {frozenRows}, Frozen Columns: {frozenColumns}");
+            // 4. Verify that the freeze pane settings are as expected using GetFreezedPanes
+            bool hasFreeze = sheet.GetFreezedPanes(out int freezeRow, out int freezeColumn, out int frozenRows, out int frozenColumns);
+            Console.WriteLine($"GetFreezedPanes returned: {hasFreeze}");
+            Console.WriteLine($"Freeze position - Row: {freezeRow}, Column: {freezeColumn}");
+            Console.WriteLine($"Frozen rows: {frozenRows}, Frozen columns: {frozenColumns}");
 
-            // Save the workbook as HTML
-            string outputPath = "FrozenPaneWorkbook.html";
-            workbook.Save(outputPath, SaveFormat.Html);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            // Expected values
+            int expectedRow = 2;          // zero‑based index for cell C3
+            int expectedColumn = 2;
+            int expectedFrozenRows = 2;
+            int expectedFrozenColumns = 2;
+
+            bool verificationPassed =
+                hasFreeze &&
+                freezeRow == expectedRow &&
+                freezeColumn == expectedColumn &&
+                frozenRows == expectedFrozenRows &&
+                frozenColumns == expectedFrozenColumns;
+
+            Console.WriteLine($"Freeze pane verification {(verificationPassed ? "PASSED" : "FAILED")}.");
+
+            // 5. Save the workbook as XLSX (optional, just to have a binary version)
+            workbook.Save(workbookPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to: {workbookPath}");
+
+            // 6. Export the workbook to HTML
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
+            // Ensure that the HTML export keeps the frozen panes (default behavior)
+            workbook.Save(htmlPath, htmlOptions);
+            Console.WriteLine($"HTML exported to: {htmlPath}");
+
+            // 7. Verify that the generated HTML contains markers for frozen panes
+            string htmlContent = File.ReadAllText(htmlPath);
+            // Aspose.Cells adds a div with class "asposegrid" and a script that sets scroll positions.
+            // A reliable way is to look for the "freeze" keyword in the generated script.
+            bool htmlContainsFreeze = htmlContent.IndexOf("freeze", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                      htmlContent.IndexOf("split", StringComparison.OrdinalIgnoreCase) >= 0;
+
+            Console.WriteLine($"HTML freeze pane marker {(htmlContainsFreeze ? "found" : "not found")}.");
+
+            // Final result
+            if (verificationPassed && htmlContainsFreeze)
+            {
+                Console.WriteLine("Overall verification SUCCESS: frozen panes are correctly reflected in HTML.");
+            }
+            else
+            {
+                Console.WriteLine("Overall verification FAILURE: frozen pane settings are not correctly reflected.");
+            }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

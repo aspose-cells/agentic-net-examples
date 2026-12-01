@@ -1,57 +1,69 @@
-// Title: Set a custom calculation error string for an Excel PivotTable using Aspose.Cells in C#
-// Common Searches: Aspose.Cells C# set custom error string for PivotTable calculation errors | display custom error message in Excel PivotTable with Aspose.Cells | enable DisplayErrorString and assign ErrorString in a PivotTable using .NET | handle PivotTable calculation errors by showing a custom message in C# | Aspose.Cells example to show custom error text for a PivotTable
-// Tags: Aspose.Cells PivotTable DisplayErrorString | set PivotTable ErrorString C# | custom calculation error message Excel PivotTable | C# Aspose.Cells modify PivotTable error handling | Excel workbook save with custom PivotTable error text
+// Title: How to set a custom calculation error message for a PivotTable using Aspose.Cells in C#
+// Common Searches: Aspose.Cells C# set custom error text for PivotTable calculation errors | DisplayErrorString property example for Aspose.Cells PivotTable | Show custom error string when PivotTable calculation fails in .NET | Configure PivotTable error handling with Aspose.Cells API | Set ErrorString for a PivotTable using Aspose.Cells C#
+// Tags: Aspose.Cells set PivotTable error string | DisplayErrorString property Aspose.Cells | PivotTable custom calculation error C# | Aspose.Cells error handling for PivotTables | PivotTable error message Excel generation
 
+using Aspose.Cells;
+using Aspose.Cells.Pivot;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The example loads an existing Excel workbook, checks for a PivotTable on the first worksheet, enables the DisplayErrorString flag, assigns a custom message to the ErrorString property, and saves the workbook. It also includes handling for missing files, password‑protected workbooks, and other Aspose.Cells exceptions.
+// The example creates a workbook, adds sample data, builds a PivotTable, enables the DisplayErrorString flag, assigns a custom error message via the ErrorString property, and saves the file as PivotTableErrorString.xlsx.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
         try
         {
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+            // Create a new workbook
+            Workbook workbook = new Workbook();
+
+            // Add data to the first worksheet (named "Data")
+            Worksheet dataSheet = workbook.Worksheets[0];
+            dataSheet.Name = "Data";
+
+            // Populate sample data
+            dataSheet.Cells["A1"].PutValue("Category");
+            dataSheet.Cells["B1"].PutValue("Amount");
+            dataSheet.Cells["A2"].PutValue("A");
+            dataSheet.Cells["B2"].PutValue(100);
+            dataSheet.Cells["A3"].PutValue("B");
+            dataSheet.Cells["B3"].PutValue(200);
+            dataSheet.Cells["A4"].PutValue("A");
+            dataSheet.Cells["B4"].PutValue(150);
+            dataSheet.Cells["A5"].PutValue("B");
+            dataSheet.Cells["B5"].PutValue(250);
+
+            // Add a new worksheet to host the pivot table
+            int pivotSheetIndex = workbook.Worksheets.Add();
+            Worksheet pivotSheet = workbook.Worksheets[pivotSheetIndex];
+            pivotSheet.Name = "Pivot";
+
+            // Define source data range for the pivot table
+            string sourceData = "Data!A1:B5";
+
+            // Create the pivot table (classic behavior is default)
+            int pivotTableIndex = pivotSheet.PivotTables.Add(sourceData, 2, 2, "PivotTable1");
+            PivotTable pivotTable = pivotSheet.PivotTables[pivotTableIndex];
+
+            // Configure pivot fields: Category as row, Amount as data
+            pivotTable.AddFieldToArea(PivotFieldType.Row, 0);   // Column A (Category)
+            pivotTable.AddFieldToArea(PivotFieldType.Data, 1);  // Column B (Amount)
+
+            // Set a custom message to display when calculation errors occur
+            pivotTable.DisplayErrorString = true;
+            pivotTable.ErrorString = "Error in calculation";
+
+            // Determine output path and ensure directory exists
+            string outputPath = "PivotTableErrorString.xlsx";
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!Directory.Exists(outputDir))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                Directory.CreateDirectory(outputDir);
             }
 
-            // Load the workbook (no password supplied)
-            var workbook = new Workbook(inputPath);
-
-            // Get the first worksheet
-            var worksheet = workbook.Worksheets[0];
-
-            // If a pivot table exists, set custom error handling
-            if (worksheet.PivotTables.Count > 0)
-            {
-                var pivotTable = worksheet.PivotTables[0];
-                pivotTable.DisplayErrorString = true;
-                pivotTable.ErrorString = "Calculation error occurred. Please verify the source data.";
-            }
-
-            // Save the modified workbook
+            // Save the workbook to a file
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (CellsException ex)
-        {
-            // Handle password‑protected files or other Cells-specific errors
-            if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                Console.WriteLine("The workbook is password protected. Provide a password to load it.");
-            }
-            else
-            {
-                Console.WriteLine($"Aspose.Cells error: {ex.Message}");
-            }
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {

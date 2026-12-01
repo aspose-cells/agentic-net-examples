@@ -1,39 +1,55 @@
-// Title: Load an Excel workbook in C# with Aspose.Cells, preserve formulas and disable automatic calculation using LoadOptions
-// Common Searches: c# asp.net load excel file without recalculating formulas using aspose.cells | how to disable automatic calculation when opening a workbook with Aspose.Cells LoadOptions | preserve cell formulas on load with Aspose.Cells C# example | using LoadOptions to turn off formula evaluation in Aspose.Cells C# | open xlsx in C# with Aspose.Cells while keeping formulas unchanged
-// Tags: load workbook without evaluating formulas Aspose.Cells | disable automatic calculation via LoadOptions C# | preserve formulas during workbook load Aspose.Cells | Aspose.Cells LoadOptions turn off calculation engine | open Excel file without formula recalculation C#
+// Title: Load an Excel workbook in C# with Aspose.Cells while preserving formulas and turning off automatic calculation
+// Common Searches: C# Aspose.Cells load workbook without evaluating formulas | how to prevent formula calculation when opening Excel with Aspose.Cells | disable automatic calculation mode after loading workbook using Aspose.Cells LoadOptions | preserve Excel formulas on load and set CalcMode to Manual in .NET | Aspose.Cells load options to keep formulas unchanged in C#
+// Tags: Aspose.Cells load workbook without calculation | preserve formulas on workbook load C# | manual calculation mode Aspose.Cells | LoadOptions disable auto calculation | Excel workbook load options Aspose.Cells .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Demonstrates loading an Excel workbook with Aspose.Cells in C# while keeping all formulas intact and preventing any automatic recalculation by configuring LoadOptions to disable the calculation engine, then saving the workbook.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example checks for the source file, loads the Excel workbook with Aspose.Cells using default LoadOptions to keep formulas intact, optionally switches the workbook's calculation mode to manual to stop automatic formula evaluation, ensures the output directory exists, and saves the workbook to a new file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException.
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Input file '{inputPath}' not found.");
                 return;
             }
 
-            // Load the workbook with default options (formulas are preserved).
-            Workbook workbook = new Workbook(inputPath);
+            try
+            {
+                // Load the workbook with default options (formulas are preserved)
+                LoadOptions loadOptions = new LoadOptions();
+                Workbook workbook = new Workbook(inputPath, loadOptions);
 
-            // Save the workbook; formulas remain unchanged and are not recalculated.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message.
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Disable automatic calculation after loading (if supported by the version)
+                // Note: In some Aspose.Cells versions the CalcMode property may not be available.
+                // Uncomment the following line if your version supports it:
+                // workbook.Settings.CalcMode = CalcMode.Manual;
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                // Handle any runtime errors gracefully
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

@@ -1,48 +1,66 @@
-// Title: How to enumerate and print all slicer names from the first worksheet of an Excel workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that loads an .xlsx file with Aspose.Cells, verifies the file exists, accesses the first worksheet, and writes each slicer's Name to the console. | Create a reusable C# method that takes a Worksheet object and returns a List<string> of all slicer names on that sheet using Aspose.Cells. | Demonstrate exception handling while iterating the SlicerCollection of a worksheet in Aspose.Cells, covering file‑not‑found and runtime errors.
-// Common Searches: aspnet aspocells get slicer names from worksheet c# | c# enumerate slicers in excel file using Aspose.Cells | how to list all slicer objects in a workbook with Aspose.Cells .NET | retrieve slicer collection from first worksheet Aspose.Cells example | Aspose.Cells read slicer properties from .xlsx in C#
-// Tags: enumerate slicer collection Aspose.Cells | list slicer names C# | worksheet slicer iteration .NET | Aspose.Cells read slicer properties | Excel slicer enumeration using Aspose.Cells
+// Title: How to retrieve and print slicer names from an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# get list of slicer names from worksheet | iterate through slicers in an Excel file using Aspose.Cells .NET | read slicer collection via reflection in Aspose.Cells C# example | check if worksheet contains slicers with Aspose.Cells and output their names | handle missing slicer feature in Aspose.Cells when loading a workbook
+// Tags: Aspose.Cells slicer enumeration C# | worksheet slicer collection retrieval | reflection access to slicer name | Excel slicer listing with Aspose.Cells | unsupported slicer feature handling
 
 using System;
 using System.IO;
+using System.Collections;
 using Aspose.Cells;
-using Aspose.Cells.Slicers; // Required for Slicer and SlicerCollection
 
-// // Loads an Excel workbook, accesses the first worksheet, obtains its SlicerCollection, and writes each slicer's Name to the console. Includes file existence check and comprehensive exception handling.
+// The sample loads a workbook, accesses the first worksheet, uses reflection to obtain the Slicers collection, iterates over each slicer, reads its Name property via reflection, and writes each name to the console, while gracefully handling cases where no slicers exist or the slicer feature is unavailable.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+            return;
+        }
+
         try
         {
-            string filePath = "input.xlsx";
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Verify that the input file exists to prevent FileNotFoundException
-            if (!File.Exists(filePath))
-            {
-                Console.WriteLine($"File not found: {filePath}");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(filePath);
-
-            // Get the first worksheet
+            // Access the first worksheet (by index)
             Worksheet worksheet = workbook.Worksheets[0];
 
-            // Retrieve the collection of slicers on the worksheet
-            SlicerCollection slicers = worksheet.Slicers;
+            // Attempt to retrieve slicers via reflection (avoids compile‑time dependency on Slicer types)
+            object slicersObj = worksheet.GetType().GetProperty("Slicers")?.GetValue(worksheet);
 
-            // Iterate through each slicer and output its name
-            foreach (Slicer slicer in slicers)
+            if (slicersObj is IEnumerable slicersEnumerable)
             {
-                Console.WriteLine(slicer.Name);
+                bool any = false;
+                foreach (var slicer in slicersEnumerable)
+                {
+                    // Use reflection to read the Name property of each slicer
+                    var nameProp = slicer.GetType().GetProperty("Name");
+                    var name = nameProp?.GetValue(slicer);
+                    Console.WriteLine(name?.ToString() ?? "Unnamed Slicer");
+                    any = true;
+                }
+
+                if (!any)
+                {
+                    Console.WriteLine("No slicers found in the worksheet.");
+                }
             }
+            else
+            {
+                Console.WriteLine("Slicer feature is not supported in this version of Aspose.Cells or no slicers exist.");
+            }
+
+            // If changes are made and need to be saved, uncomment the line below
+            // workbook.Save("output.xlsx");
         }
         catch (Exception ex)
         {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"Error: {ex.Message}");
+            // Handle any unexpected errors gracefully
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

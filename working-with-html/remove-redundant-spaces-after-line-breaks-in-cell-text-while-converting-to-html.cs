@@ -1,13 +1,11 @@
-// Title: Remove extra spaces that follow line‑break characters in Excel cells before saving as HTML with Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an Excel workbook using Aspose.Cells, iterates every worksheet, and trims whitespace that appears after newline characters in string cells, then saves the workbook as HTML. | Create a reusable method that replaces a line‑break followed by one or more spaces with a single line‑break in all cell values of a workbook via Aspose.Cells. | Demonstrate how to apply a regular expression to clean up cell text whitespace across a workbook before exporting to HTML with Aspose.Cells.
-// Common Searches: aspocells how to eliminate spaces after line feeds when exporting to html | c# delete trailing whitespace in excel cell strings before html conversion | regex to clean up newline spacing in an Aspose.Cells workbook | export excel to html without extra blank spaces using Aspose.Cells
-// Tags: remove newline trailing spaces Aspose.Cells | regex cleanup cell text C# | process all worksheets string cells Aspose.Cells | html export without extra line break spaces Aspose.Cells
+// Title: Trim extra spaces after line breaks in Excel cell strings before saving as HTML with Aspose.Cells for .NET
+// Common Searches: c# Aspose.Cells remove spaces that follow a newline character in worksheet cells | how to clean up line‑break whitespace in Excel cells prior to HTML export using Aspose.Cells | replace \n followed by spaces in Excel cell values with a single line break in .NET | regex to collapse newline‑space sequences in Aspose.Cells before generating HTML
+// Tags: regex newline space removal Aspose.Cells | cell string cleanup before HTML export | Aspose.Cells update cell value C# | Excel to HTML whitespace normalization | line break whitespace handling .NET
 
 using System;
-using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-// The program loads an Excel workbook, scans each string cell, uses a regular expression to replace line‑breaks followed by spaces with a single line‑break, updates modified cells, and saves the workbook as an HTML file using Aspose.Cells.
+// The example loads an Excel workbook, iterates through each used cell, and for string cells applies a regular expression that replaces a line‑break character followed by one or more spaces with a single line break. Modified cells are updated, and the workbook is saved as an HTML file.
 class Program
 {
     static void Main()
@@ -15,30 +13,36 @@ class Program
         // Load the workbook (replace with your actual file path)
         Workbook workbook = new Workbook("input.xlsx");
 
-        // Define a regex that matches line breaks followed by one or more spaces
-        Regex lineBreakSpaceRegex = new Regex(@"(\r?\n)\s+", RegexOptions.Compiled);
-
         // Iterate through all worksheets
         foreach (Worksheet sheet in workbook.Worksheets)
         {
-            // Get the used range to limit iteration to cells that contain data
+            // Get the used range of the worksheet
             var cells = sheet.Cells;
             var maxRow = cells.MaxDataRow;
-            var maxColumn = cells.MaxDataColumn;
+            var maxCol = cells.MaxDataColumn;
 
+            // Loop through each cell in the used range
             for (int row = 0; row <= maxRow; row++)
             {
-                for (int col = 0; col <= maxColumn; col++)
+                for (int col = 0; col <= maxCol; col++)
                 {
                     Cell cell = cells[row, col];
-                    // Process only string cells
+
+                    // Process only cells that contain string values
                     if (cell.Type == CellValueType.IsString && cell.Value != null)
                     {
-                        string original = cell.StringValue;
-                        // Replace line break + spaces with just line break
-                        string cleaned = lineBreakSpaceRegex.Replace(original, "$1");
+                        string text = cell.StringValue;
+
+                        // Replace line break followed by one or more spaces with a single line break
+                        // Excel line break is represented by '\n' (char 10)
+                        string cleaned = System.Text.RegularExpressions.Regex.Replace(
+                            text,
+                            @"\n\s+",
+                            "\n"
+                        );
+
                         // Update the cell only if changes were made
-                        if (!original.Equals(cleaned))
+                        if (!object.ReferenceEquals(text, cleaned))
                         {
                             cell.PutValue(cleaned);
                         }
@@ -47,11 +51,7 @@ class Program
             }
         }
 
-        // Set HTML save options if needed (e.g., to embed CSS)
-        HtmlSaveOptions saveOptions = new HtmlSaveOptions();
-        saveOptions.ExportActiveWorksheetOnly = false; // export all worksheets
-
-        // Save the workbook as HTML
-        workbook.Save("output.html", saveOptions);
+        // Save the workbook as HTML (replace with your desired output path)
+        workbook.Save("output.html", SaveFormat.Html);
     }
 }

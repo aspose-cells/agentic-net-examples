@@ -1,44 +1,50 @@
-// Title: How to create a bold font with yellow background style and apply it to cells E2:E10 using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# apply bold text and yellow fill to a range of cells | Create and use a custom style for cells E2 to E10 in Aspose.Cells .NET | Set font bold and background color for a specific range with Aspose.Cells API | Using StyleFlag to apply font and shading to a cell range in Aspose.Cells C# | How to style a column range with solid yellow background in Aspose.Cells
-// Tags: custom style creation Aspose.Cells .NET | apply style to specific range Aspose.Cells | font boldness with background color Aspose.Cells | StyleFlag configuration for cell shading Aspose.Cells | solid yellow background using Aspose.Cells style
+// Title: Apply a custom bold font and yellow background style to range E2:E10 with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# apply bold font and yellow fill to a specific cell range | Create and apply a custom style to cells E2 through E10 in a .NET workbook | Using StyleFlag to format a range of cells with Aspose.Cells .NET | How to set a solid yellow background for a range in Aspose.Cells C# | Programmatically style a column range with bold text in Aspose.Cells
+// Tags: custom cell style creation Aspose.Cells | apply style to specific range Aspose.Cells | bold font with solid yellow background Aspose.Cells | using StyleFlag for full style application C# | formatting Excel range programmatically Aspose.Cells
 
 using System;
-using Aspose.Cells;
 using System.Drawing;
+using Aspose.Cells;
 
-// The example demonstrates creating a custom style with a bold font and yellow solid background, configuring a StyleFlag for font boldness and cell shading, applying the style to the range E2:E10, and saving the workbook as StyledWorkbook.xlsx.
+// The example creates a new workbook, defines a custom style with a bold font and solid yellow background, builds the range E2:E10, and applies the style to the entire range using a StyleFlag that enables all style attributes. Sample data is written to the cells for visual verification, and the workbook is saved as StyledRange.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Create a custom style
+            // Create a custom style with bold font and yellow background
             Style customStyle = workbook.CreateStyle();
-            customStyle.Font.IsBold = true;                     // Bold font
-            customStyle.ForegroundColor = Color.Yellow;        // Yellow background
-            customStyle.Pattern = BackgroundType.Solid;        // Solid fill
+            customStyle.Font.IsBold = true;
+            customStyle.Pattern = BackgroundType.Solid;
+            customStyle.ForegroundColor = Color.Yellow;
 
-            // Apply the style to the range E2:E10
-            Aspose.Cells.Range range = sheet.Cells.CreateRange("E2", "E10");
-            range.ApplyStyle(customStyle, new StyleFlag
+            // Define the target range E2:E10 (use fully qualified Aspose.Cells.Range to avoid ambiguity)
+            Aspose.Cells.Range targetRange = worksheet.Cells.CreateRange("E2", "E10");
+
+            // Apply the style to the entire range
+            StyleFlag flag = new StyleFlag { All = true };
+            targetRange.ApplyStyle(customStyle, flag);
+
+            // Optional: put sample data to visualize the style
+            for (int row = 1; row <= 9; row++) // rows are zero‑based; row 1 = E2
             {
-                FontBold = true,
-                CellShading = true
-            });
+                worksheet.Cells[row, 4].PutValue($"Row {row + 1}");
+            }
 
             // Save the workbook
-            workbook.Save("StyledWorkbook.xlsx");
+            string outputPath = "StyledRange.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

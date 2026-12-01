@@ -1,13 +1,12 @@
-// Title: Read worksheet paper size and compute custom print zoom to fit a target page using Aspose.Cells for .NET
-// AI Prompts: Write C# code that extracts PageSetup.PaperWidth and PaperHeight, converts the values from points to inches, and calculates a zoom percentage to fit a specified target page size. | Create a reusable C# method that accepts target width and height in inches, computes the appropriate Worksheet.PageSetup.Zoom, and clamps the result between 10% and 400%. | Show how to output the original paper dimensions, scaling factors, and the applied zoom before saving the workbook.
-// Common Searches: Aspose.Cells how to get worksheet paper width in inches | C# calculate print zoom from PageSetup.PaperHeight Aspose.Cells | Set worksheet zoom to match letter size using Aspose.Cells .NET API | Convert PageSetup paper dimensions from points to inches Aspose.Cells example | Clamp Aspose.Cells PageSetup.Zoom between 10 and 400 percent
-// Tags: Aspose.Cells PageSetup paper size retrieval | worksheet print zoom calculation C# | convert points to inches Aspose.Cells | custom scaling factor for worksheet printing | set PageSetup.Zoom programmatically .NET
+// Title: How to read worksheet paper width and height from PageSetup and apply custom zoom scaling with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# get worksheet paper width and height from PageSetup | calculate zoom percentage to fit Excel sheet to Letter size using Aspose.Cells | set custom print scaling based on paper dimensions in Aspose.Cells .NET | convert PageSetup PaperWidth points to inches in C# | apply zoom limits 10-400% with Aspose.Cells PageSetup
+// Tags: PageSetup.PaperWidth retrieval Aspose.Cells | custom zoom calculation Aspose.Cells .NET | points to inches conversion C# | worksheet print scaling Aspose.Cells | set PageSetup.Zoom Aspose.Cells
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// The example loads a workbook, reads the worksheet's PaperWidth and PaperHeight (in points), converts them to inches, computes X and Y scaling factors for a desired target page size, determines a zoom percentage (clamped to 10‑400%), applies it via PageSetup.Zoom, and saves the updated file.
+// The example loads an existing workbook (or creates a new one if missing), accesses the first worksheet's PageSetup, reads PaperWidth and PaperHeight in points, converts those values to inches, computes scaling factors to match a desired Letter size, selects the smaller factor, clamps the resulting zoom to the allowed 10‑400% range, assigns it to PageSetup.Zoom, and saves the workbook.
 class Program
 {
     static void Main()
@@ -17,59 +16,57 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            // Ensure the input file exists; if not, create a new workbook as a fallback.
+            Workbook workbook;
+            if (File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                return;
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                workbook = new Workbook(); // creates a default workbook with one worksheet
+                Console.WriteLine($"Input file \"{inputPath}\" not found. A new workbook has been created.");
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Access the first worksheet.
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Get the PageSetup object.
+            PageSetup pageSetup = worksheet.PageSetup;
 
-            // Get the PageSetup object for the worksheet
-            PageSetup pageSetup = sheet.PageSetup;
-
-            // Retrieve paper width and height in points (1 point = 1/72 inch)
+            // Retrieve paper dimensions in points (1 point = 1/72 inch).
             double paperWidthPoints = pageSetup.PaperWidth;
             double paperHeightPoints = pageSetup.PaperHeight;
 
-            // Convert points to inches for easier calculations
+            // Convert points to inches.
             double paperWidthInches = paperWidthPoints / 72.0;
             double paperHeightInches = paperHeightPoints / 72.0;
 
-            // Define desired custom dimensions (in inches)
-            double targetWidthInches = 8.5;   // Example: Letter width
-            double targetHeightInches = 11.0; // Example: Letter height
+            // Desired dimensions (adjust as needed).
+            double desiredWidthInches = 8.5;   // standard Letter width
+            double desiredHeightInches = 11.0; // standard Letter height
 
-            // Calculate scaling factors based on target vs. actual paper size
-            double scaleX = targetWidthInches / paperWidthInches;
-            double scaleY = targetHeightInches / paperHeightInches;
+            // Calculate scaling factors.
+            double scaleX = desiredWidthInches / paperWidthInches;
+            double scaleY = desiredHeightInches / paperHeightInches;
 
-            // Determine zoom percentage (must be between 10 and 400)
-            int zoom = (int)(Math.Min(scaleX, scaleY) * 100);
-            zoom = Math.Max(10, Math.Min(zoom, 400)); // Clamp to valid range
+            // Choose the smaller factor to keep content within both dimensions.
+            double scaleFactor = Math.Min(scaleX, scaleY);
 
-            // Apply the zoom
+            // Convert to zoom percentage and clamp to the allowed range (10‑400).
+            int zoom = (int)Math.Round(scaleFactor * 100);
+            zoom = Math.Max(10, Math.Min(400, zoom));
+
+            // Apply the zoom.
             pageSetup.Zoom = zoom;
 
-            // Output the retrieved dimensions and calculated scaling factors
-            Console.WriteLine($"Paper Width: {paperWidthInches:F2} inches");
-            Console.WriteLine($"Paper Height: {paperHeightInches:F2} inches");
-            Console.WriteLine($"Scale X: {scaleX:F3}");
-            Console.WriteLine($"Scale Y: {scaleY:F3}");
-            Console.WriteLine($"Applied Zoom: {pageSetup.Zoom}%");
-
-            // Save the workbook if any changes need to be persisted
+            // Save the modified workbook.
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved to \"{outputPath}\" with zoom set to {zoom}%.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,37 +1,42 @@
-// Title: Create a TextBox shape on Sheet1 at cell B2 with a 200‑point width using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that adds a TextBox shape to the first worksheet at cell B2, sets its width to 200 points, and saves the workbook. | Provide Aspose.Cells commands to position a TextBox at B2 on Sheet1 with custom width and height in points. | Write a C# snippet that creates a workbook, inserts a TextBox at B2, defines its size in points, adds sample text, and writes the file.
-// Common Searches: Aspose.Cells C# add textbox to worksheet at specific cell | set textbox width in points using Aspose.Cells | how to position a shape at B2 cell with Aspose.Cells | C# Aspose.Cells shape size and location example | create textbox shape on Sheet1 with custom dimensions Aspose.Cells
-// Tags: insert textbox shape Aspose.Cells | set textbox width points Aspose.Cells | place shape at cell B2 Aspose.Cells | textbox dimensions C# Aspose.Cells | worksheet shape creation Aspose.Cells
+// Title: Create a 200‑point wide TextBox shape anchored to cell B2 on Sheet1 using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# add TextBox shape at cell B2 with specific width | set textbox width to 200 points in Aspose.Cells workbook | how to position a TextBox on a worksheet cell using Aspose.Cells .NET | Aspose.Cells shape dimensions example C# | anchor TextBox to a cell in Aspose.Cells and define size
+// Tags: Aspose.Cells add TextBox shape | TextBox shape width points Aspose.Cells | anchor shape to worksheet cell Aspose.Cells | C# Aspose.Cells shape positioning | Aspose.Cells shape dimensions setting | Aspose.Cells workbook save with shapes
 
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using System;
 
-// // Creates a workbook, inserts a TextBox shape on Sheet1 at cell B2 with a width of 200 points (height 100 points), sets sample text, and saves the file as Output.xlsx.
+// The example creates a new Workbook, accesses Sheet1, adds a TextBox shape anchored to cell B2 with a height of 100 points and a width of 200 points, sets sample text, and saves the file as output.xlsx, demonstrating shape creation, sizing, and positioning with Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        try
+        {
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-        // Get the first worksheet (named Sheet1 by default)
-        Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet (Sheet1)
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "Sheet1";
 
-        // Define the position: cell B2 (row index 1, column index 1)
-        int upperLeftRow = 1;      // B2 row (zero‑based)
-        int upperLeftColumn = 1;   // B2 column (zero‑based)
+            // Add a TextBox shape positioned at cell B2 (row index 1, column index 1)
+            // Parameters: upperLeftRow, upperLeftColumn, top, left, height, width
+            // Top and left offsets are set to 0, height is arbitrary (e.g., 100 points)
+            TextBox textbox = sheet.Shapes.AddTextBox(1, 1, 0, 0, 100, 200);
 
-        // Define size in points
-        int height = 100; // height of the TextBox
-        int width = 200;  // width of the TextBox as required
+            // Ensure the width is exactly 200 points
+            textbox.Width = 200;
 
-        // Add a TextBox shape at the specified cell with the given size
-        Shape textbox = sheet.Shapes.AddTextBox(upperLeftRow, upperLeftColumn, 0, 0, height, width);
+            // Optional: set some text inside the TextBox
+            textbox.Text = "Sample TextBox";
 
-        // Optional: set some default text
-        textbox.Text = "Sample TextBox";
-
-        // Save the workbook to a file
-        workbook.Save("Output.xlsx");
+            // Save the workbook to a file
+            workbook.Save("output.xlsx");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
+        }
     }
 }

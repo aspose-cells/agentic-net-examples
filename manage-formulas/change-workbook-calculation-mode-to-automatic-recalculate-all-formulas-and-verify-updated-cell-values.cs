@@ -1,50 +1,48 @@
-// Title: Set Aspose.Cells workbook calculation mode to Automatic, recalculate formulas, and read updated cell values in C#
-// Common Searches: Aspose.Cells C# set calculation mode to Automatic | Recalculate all formulas in an Excel workbook using Aspose.Cells .NET | Get cell value after CalculateFormula with Aspose.Cells | Save workbook after formula recalculation in Aspose.Cells C# | Verify updated Excel cell values programmatically with Aspose.Cells
-// Tags: automatic calculation mode Aspose.Cells | recalculate workbook formulas Aspose.Cells | read cell value after formula evaluation Aspose.Cells | save workbook with refreshed values Aspose.Cells | load Excel file verify cell content Aspose.Cells
+// Title: Set Aspose.Cells workbook to Automatic calculation mode, recalculate all formulas, and read updated cell values in C#
+// Common Searches: Aspose.Cells set calculation mode to Automatic and recalculate workbook in C# | C# code to force formula recalculation and retrieve updated cell values using Aspose.Cells | How to read cell values after recalculating formulas with Aspose.Cells .NET | Programmatically verify Excel formula results after calculation with Aspose.Cells | Change workbook calculation settings and recalculate all formulas using Aspose.Cells for .NET
+// Tags: automatic calculation mode Aspose.Cells .NET | recalculate workbook formulas Aspose.Cells | access cell values after calculation Aspose.Cells | set workbook calculation mode C# | verify formula results Aspose.Cells
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// The example loads an existing Excel workbook with Aspose.Cells for .NET, optionally switches the calculation mode to Automatic, forces a full formula recalculation, reads the updated value of a specific cell, and saves the workbook with the refreshed results.
+// The example loads an existing Excel file into an Aspose.Cells Workbook, ensures the calculation mode is Automatic, forces a full formula recalculation with CalculateFormula(), reads the updated values of specific cells (e.g., A1 and B2), outputs them to the console, and saves the workbook to a new file, handling any errors that may occur.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" was not found.");
-            return;
-        }
-
         try
         {
-            // Load the workbook from the existing file
-            Workbook workbook = new Workbook(inputPath);
+            const string inputFile = "input.xlsx";
+            const string outputFile = "output.xlsx";
 
-            // Optional: set calculation mode to Automatic if supported
-            // In recent versions CalcMode may be unavailable; the default mode recalculates automatically.
-            // workbook.Settings.CalcMode = CalcMode.Automatic;
+            // Ensure the input workbook exists
+            if (!File.Exists(inputFile))
+            {
+                Console.WriteLine($"Error: Input file \"{inputFile}\" not found.");
+                return;
+            }
 
-            // Recalculate all formulas in the workbook
+            // Load the workbook from the file
+            Workbook workbook = new Workbook(inputFile);
+
+            // Recalculate all formulas in the workbook (default mode is Automatic)
             workbook.CalculateFormula();
 
-            // Read a sample cell value after recalculation (A1 in the first worksheet)
+            // Access cells to verify updated values
             Worksheet sheet = workbook.Worksheets[0];
-            Cell cell = sheet.Cells["A1"];
-            Console.WriteLine($"A1 value after recalculation: {cell.Value}");
+            Cell cellA1 = sheet.Cells["A1"];
+            Cell cellB2 = sheet.Cells["B2"];
 
-            // Save the workbook with updated values
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            Console.WriteLine($"A1 = {cellA1.Value}");
+            Console.WriteLine($"B2 = {cellB2.Value}");
+
+            // Save the workbook after recalculation
+            workbook.Save(outputFile);
+            Console.WriteLine($"Workbook saved to \"{outputFile}\".");
         }
         catch (Exception ex)
         {
-            // Catch any runtime exceptions and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

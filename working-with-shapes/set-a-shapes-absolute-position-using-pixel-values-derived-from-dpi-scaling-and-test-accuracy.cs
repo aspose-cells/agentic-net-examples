@@ -1,16 +1,15 @@
-// Title: Position a rectangle shape at specific pixel coordinates in an Excel worksheet using Aspose.Cells for .NET with DPI conversion
-// AI Prompts: Compute point values from a 200 px horizontal offset and a 150 px vertical offset using a 96 DPI factor, then assign those values to the Shape.Left and Shape.Top properties to place the rectangle precisely. | Read the Shape.Left and Shape.Top after placement, convert them back to pixels, calculate the deviation from the original pixel offsets, and report whether the difference is within a 0.5‑pixel tolerance.
-// Common Searches: Aspose.Cells set shape position using pixel coordinates | convert pixel offset to points for shape placement in Excel .NET | how to verify shape location accuracy after setting Left and Top in Aspose.Cells | apply DPI scaling when positioning shapes in an Excel workbook with Aspose.Cells | C# Aspose.Cells shape absolute positioning tolerance test
-// Tags: pixel-to-point conversion Aspose.Cells | shape left top properties .NET | absolute shape positioning Excel | DPI scaling shape coordinates | shape placement tolerance verification
+// Title: Set a rectangle shape's absolute position in an Excel worksheet using pixel coordinates and DPI scaling with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set shape left and top using pixel values | convert screen pixels to points for Excel shape placement Aspose | how to position a rectangle shape at exact pixel coordinates in Aspose.Cells | apply DPI scaling when positioning shapes in an Excel file with Aspose.Cells | verify shape coordinates after setting Left and Top in Aspose.Cells C#
+// Tags: pixel-to-point conversion Aspose.Cells C# | absolute shape positioning Excel Aspose | DPI scaling for Excel shapes | rectangle shape placement Aspose.Cells | shape coordinate verification Aspose.Cells | set shape Left Top properties C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace ShapePositionDemo
+namespace ShapePositionExample
 {
-    // The example creates a workbook, adds a rectangle shape, converts a 200 px × 150 px offset to points using a 96 DPI factor, sets the shape's Left and Top properties, converts the stored values back to pixels, compares them with the requested coordinates within a 0.5‑pixel tolerance, and saves the file.
+    // The example creates a new workbook, adds a rectangle shape to the first worksheet, converts desired pixel offsets (200 px X, 150 px Y) to points using a 96 DPI scaling factor, assigns the calculated points to the shape's Left and Top properties, checks the values against a small tolerance, and saves the workbook as ShapePositionTest.xlsx.
     class Program
     {
         static void Main()
@@ -19,57 +18,53 @@ namespace ShapePositionDemo
             {
                 // Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                // Define DPI (dots per inch) used for pixel‑to‑point conversion.
-                const double dpi = 96.0;
+                // Add a rectangle shape to the worksheet
+                Shape shape = worksheet.Shapes.AddShape(
+                    MsoDrawingType.Rectangle,
+                    0, // upper left row
+                    0, // upper left column
+                    0, // upper left row offset (pixels)
+                    0, // upper left column offset (pixels)
+                    100, // height (points)
+                    100); // width (points)
 
                 // Desired absolute position in pixels
-                double pixelX = 200; // horizontal offset from the left edge
-                double pixelY = 150; // vertical offset from the top edge
+                int pixelX = 200; // horizontal pixel offset
+                int pixelY = 150; // vertical pixel offset
+
+                // DPI scaling factor (typical screen DPI is 96)
+                double dpi = 96.0;
 
                 // Convert pixel values to points (1 point = 1/72 inch)
-                double pointsX = pixelX * 72.0 / dpi;
-                double pointsY = pixelY * 72.0 / dpi;
+                double pointsPerPixel = 72.0 / dpi;
+                double leftInPoints = pixelX * pointsPerPixel;
+                double topInPoints = pixelY * pointsPerPixel;
 
-                // Add a rectangle shape to the worksheet.
-                // Parameters: shape type, upper left row, upper left column, top offset, left offset, height, width (all in points)
-                Shape rect = sheet.Shapes.AddShape(
-                    MsoDrawingType.Rectangle, // correct enum for shape type
-                    0, 0,                     // upper left cell (row, column)
-                    0, 0,                     // top and left offsets (initially 0)
-                    100, 100);                // height and width in points
+                // Set the shape's absolute position (cast to int if the API expects integer values)
+                shape.Left = (int)Math.Round(leftInPoints);
+                shape.Top = (int)Math.Round(topInPoints);
 
-                // Set the absolute position using the calculated point values (cast to int if required by the API)
-                rect.Left = (int)pointsX;
-                rect.Top = (int)pointsY;
+                // Verify that the position was set correctly
+                double actualLeft = shape.Left;
+                double actualTop = shape.Top;
+                double tolerance = 0.001; // tolerance for floating‑point comparison
 
-                // ---- Test Accuracy ----
-                // Retrieve the shape's stored position (in points) and convert back to pixels
-                double actualPixelX = rect.Left * dpi / 72.0;
-                double actualPixelY = rect.Top * dpi / 72.0;
+                bool leftMatches = Math.Abs(actualLeft - leftInPoints) < tolerance;
+                bool topMatches = Math.Abs(actualTop - topInPoints) < tolerance;
 
-                // Compute differences
-                double diffX = Math.Abs(actualPixelX - pixelX);
-                double diffY = Math.Abs(actualPixelY - pixelY);
+                Console.WriteLine($"Expected Left (pts): {leftInPoints}, Actual Left (pts): {actualLeft}, Match: {leftMatches}");
+                Console.WriteLine($"Expected Top (pts): {topInPoints}, Actual Top (pts): {actualTop}, Match: {topMatches}");
 
-                // Define an acceptable tolerance (e.g., 0.5 pixel)
-                const double tolerance = 0.5;
-
-                // Output results
-                Console.WriteLine($"Requested position: ({pixelX} px, {pixelY} px)");
-                Console.WriteLine($"Actual position   : ({actualPixelX:F2} px, {actualPixelY:F2} px)");
-                Console.WriteLine($"Difference        : ({diffX:F2} px, {diffY:F2} px)");
-                Console.WriteLine($"Within tolerance? : {(diffX <= tolerance && diffY <= tolerance ? "Yes" : "No")}");
-
-                // Save the workbook to verify the shape visually (optional)
-                string outputPath = "ShapePositionDemo.xlsx";
+                // Save the workbook to verify the shape appears at the intended location
+                string outputPath = "ShapePositionTest.xlsx";
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
+                Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Error: {ex.Message}");
             }
         }
     }

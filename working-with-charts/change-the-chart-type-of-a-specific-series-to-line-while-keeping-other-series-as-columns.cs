@@ -1,66 +1,75 @@
-// Title: Change a specific chart series to a line type while keeping other series as columns using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that opens an existing .xlsx workbook with Aspose.Cells, selects the first chart on the first worksheet, sets the second data series to ChartType.Line, ensures the first series stays ChartType.Column, and saves the modified file. | Generate a C# snippet using Aspose.Cells to convert only one series of a chart to a line chart while preserving the column chart type for the remaining series.
-// Common Searches: Aspose.Cells change only second series to line chart in C# | How to set different chart types for individual series using Aspose.Cells .NET | C# Aspose.Cells keep column series and convert another series to line | Modify chart series type without affecting other series Aspose.Cells | Example code for mixed column and line chart series in Aspose.Cells
-// Tags: Aspose.Cells set individual series chart type | C# change chart series to line | mixed column and line chart Aspose.Cells | chart series type manipulation .NET | Excel chart series conversion Aspose.Cells
+// Title: Change a single chart series to a line type while keeping other series as columns with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# change only one chart series to line type | set specific series to line chart in an existing Excel workbook using Aspose.Cells | keep other chart series as column while converting one series to line in .NET | modify chart series by index without recreating the chart Aspose.Cells | change chart series type without affecting other series in C#
+// Tags: Aspose.Cells modify chart series type | C# change series to line chart | preserve other series as column chart | chart series index manipulation Aspose.Cells | update existing chart series .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// Loads input.xlsx, accesses the first worksheet's first chart, forces the first series to a column chart and the second series to a line chart, then saves the workbook as output.xlsx.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an existing Excel workbook, checks for a worksheet and chart, then changes the chart series at index 1 to a line type while leaving all other series as columns, and finally saves the modified workbook.
+    class Program
     {
-        try
+        static void Main()
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify input file exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                const string inputPath = "input.xlsx";
+                const string outputPath = "output.xlsx";
+
+                // Verify that the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file '{inputPath}' not found.");
+                    return;
+                }
+
+                // Load the existing workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Ensure the workbook contains at least one worksheet
+                if (workbook.Worksheets.Count == 0)
+                {
+                    Console.WriteLine("The workbook does not contain any worksheets.");
+                    return;
+                }
+
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Ensure the worksheet contains at least one chart
+                if (worksheet.Charts.Count == 0)
+                {
+                    Console.WriteLine("The worksheet does not contain any charts.");
+                    return;
+                }
+
+                // Retrieve the first chart on the worksheet
+                Chart chart = worksheet.Charts[0];
+
+                // Index of the series to modify (0‑based)
+                int seriesIndex = 1;
+
+                // Verify the series index is within range
+                if (seriesIndex >= 0 && seriesIndex < chart.NSeries.Count)
+                {
+                    // Change the series type to Line while other series remain unchanged
+                    chart.NSeries[seriesIndex].Type = ChartType.Line;
+                }
+                else
+                {
+                    Console.WriteLine($"Series index {seriesIndex} is out of range. The chart contains {chart.NSeries.Count} series.");
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one chart
-            if (sheet.Charts.Count == 0)
+            catch (Exception ex)
             {
-                Console.WriteLine("No charts found on the first worksheet.");
-                return;
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Get the first chart
-            Chart chart = sheet.Charts[0];
-
-            // Ensure the chart has at least two series
-            if (chart.NSeries.Count < 2)
-            {
-                Console.WriteLine("The chart does not contain enough series to modify.");
-                return;
-            }
-
-            // Change the second series to a line chart
-            chart.NSeries[1].Type = ChartType.Line;
-
-            // Explicitly set the first series to column type
-            chart.NSeries[0].Type = ChartType.Column;
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

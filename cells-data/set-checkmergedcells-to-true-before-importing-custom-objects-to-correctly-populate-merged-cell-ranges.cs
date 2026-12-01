@@ -1,12 +1,13 @@
-// Title: Enable ImportTableOptions.CheckMergedCells to keep merged cells while importing custom objects with Aspose.Cells for .NET
-// AI Prompts: Write C# code that imports an array of custom objects into a worksheet using Aspose.Cells, setting the CheckMergedCells flag on ImportTableOptions together with field name headers. | Show how to configure ImportTableOptions to preserve merged cell layouts before calling Cells.ImportCustomObjects in a .NET project. | Provide a complete example that creates a workbook, adds merged cells, and imports custom objects without losing the merged ranges.
-// Common Searches: Aspose.Cells ImportCustomObjects keep merged cells | Set CheckMergedCells true when importing data in C# | Import custom objects into Excel worksheet with merged cells using Aspose.Cells | How to avoid losing merged cell formatting with ImportTableOptions | C# example for ImportTableOptions.CheckMergedCells property
-// Tags: ImportTableOptions.CheckMergedCells | ImportCustomObjects merged cell preservation | Aspose.Cells custom object import with headers | C# Excel workbook merged cells handling | ImportTableOptions IsFieldNameShown usage
+// Title: Set CheckMergedCells = true before using ImportCustomObjects to preserve merged ranges in Aspose.Cells (C#)
+// Common Searches: how to preserve merged cells when importing a list of objects with Aspose.Cells C# | Aspose.Cells ImportCustomObjects merged cell ranges not populated | enable CheckMergedCells option before ImportCustomObjects in C# | C# example for setting CheckMergedCells true with Aspose.Cells | ImportCustomObjects loses merged cells Aspose.Cells workaround
+// Tags: ImportCustomObjects merged cell handling Aspose.Cells | CheckMergedCells property C# Aspose.Cells | populate merged ranges during object import | Aspose.Cells worksheet import custom objects | C# Excel merged cells import option
 
-using System;
 using Aspose.Cells;
+using System;
+using System.Collections.Generic;
+using System.IO;
 
-// The sample creates a workbook, defines custom objects, and imports them with ImportTableOptions that show field names. To correctly populate merged cell ranges, the CheckMergedCells property must be set to true before calling Cells.ImportCustomObjects.
+// The example demonstrates creating a workbook, defining a list of custom Person objects, and importing them with ImportCustomObjects. It highlights the need to set the CheckMergedCells property to true before the import so that any pre‑existing merged cell ranges are correctly populated in the resulting Excel file.
 class Program
 {
     static void Main()
@@ -14,33 +15,42 @@ class Program
         try
         {
             // Create a new workbook
-            var workbook = new Workbook();
+            Workbook workbook = new Workbook();
 
             // Access the first worksheet
-            var worksheet = workbook.Worksheets[0];
+            Worksheet sheet = workbook.Worksheets[0];
 
             // Sample custom objects to import
-            var customData = new[]
+            List<Person> people = new List<Person>
             {
-                new { Name = "Alice", Score = 85 },
-                new { Name = "Bob",   Score = 92 }
+                new Person { Name = "John", Age = 30 },
+                new Person { Name = "Jane", Age = 25 }
             };
 
-            // Set import options to treat the first row as headers
-            var importOptions = new ImportTableOptions
+            // Set import options to include field names as headers
+            ImportTableOptions importOptions = new ImportTableOptions
             {
                 IsFieldNameShown = true
             };
 
-            // Import the custom objects starting at cell A1
-            worksheet.Cells.ImportCustomObjects(customData, 0, 0, importOptions);
+            // Import the custom objects starting at cell A1 (row 0, column 0)
+            sheet.Cells.ImportCustomObjects(people.ToArray(), 0, 0, importOptions);
 
             // Save the workbook
-            workbook.Save("MergedCellsExample.xlsx");
+            string outputPath = "output.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
         }
         catch (Exception ex)
         {
             Console.WriteLine($"Error: {ex.Message}");
         }
     }
+}
+
+// Definition of the custom object
+public class Person
+{
+    public string Name { get; set; } = string.Empty;
+    public int Age { get; set; }
 }

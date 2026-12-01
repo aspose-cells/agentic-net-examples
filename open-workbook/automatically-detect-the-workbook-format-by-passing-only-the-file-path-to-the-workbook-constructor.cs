@@ -1,45 +1,24 @@
-// Title: Automatically detect Excel workbook format by using only the file path with Aspose.Cells Workbook constructor in C#
-// Common Searches: Aspose.Cells C# load workbook without specifying format using file path | How to let Aspose.Cells infer Excel file type from its extension when opening | Create a new workbook automatically when source file does not exist Aspose.Cells | Save Aspose.Cells workbook and have format determined by output file extension | C# Aspose.Cells auto-detect input workbook format from .xls or .xlsx path
-// Tags: auto format detection via Workbook constructor Aspose.Cells | load Excel file by path without format argument | save workbook with inferred extension Aspose.Cells | fallback create new workbook when file missing Aspose.Cells | file extension based format inference Aspose.Cells
+// Title: Open a spreadsheet file of any supported format by providing only the file path to the Aspose.Cells Workbook constructor in C#
+// Common Searches: C# Aspose.Cells load workbook from file path without specifying format | How to let Aspose.Cells automatically detect xls, xlsx, csv when opening | Aspose.Cells Workbook constructor example using only the file name | Open Excel or CSV file with Aspose.Cells by providing just the path | Automatic spreadsheet format detection in .NET using Aspose.Cells
+// Tags: automatic workbook format detection Aspose.Cells | Workbook constructor file path only | load spreadsheet without format argument C# | open multiple spreadsheet formats Aspose.Cells | Aspose.Cells load workbook by path
 
-using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace Example
+// The code creates a Workbook by passing only the file path, letting Aspose.Cells automatically determine the workbook format (e.g., .xls, .xlsx, .csv) and then accesses the first worksheet.
+class Program
 {
-    // The example checks whether the input Excel file exists; if it does, a Workbook is instantiated with just the file path, letting Aspose.Cells automatically determine the source format (XLS, XLSX, etc.). If the file is missing, a new default workbook is created. The workbook is then saved to a target path, where the output format is inferred from the file extension.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
-        {
-            // Paths for input and output workbooks
-            string inputPath = @"C:\Data\SourceWorkbook.xls";
-            string outputPath = @"C:\Data\ConvertedWorkbook.xlsx";
+        // Provide only the file path to the Workbook constructor.
+        // Aspose.Cells automatically detects the workbook format (xls, xlsx, csv, etc.).
+        string filePath = @"C:\Data\SampleWorkbook.xlsx";
+        Workbook workbook = new Workbook(filePath);
 
-            Workbook workbook = null;
+        // Example: Access the first worksheet to verify loading succeeded.
+        Worksheet sheet = workbook.Worksheets[0];
+        // Perform any additional operations here...
 
-            try
-            {
-                // Load existing workbook if it exists; otherwise create a new one
-                if (File.Exists(inputPath))
-                {
-                    workbook = new Workbook(inputPath); // format auto‑detected
-                }
-                else
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}. Creating a new workbook.");
-                    workbook = new Workbook(); // creates a default workbook with one worksheet
-                }
-
-                // Save the workbook; format inferred from the file extension
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to: {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
-        }
+        // Optionally, save the workbook in a different format.
+        // workbook.Save(@"C:\Data\ConvertedWorkbook.pdf", SaveFormat.Pdf);
     }
 }

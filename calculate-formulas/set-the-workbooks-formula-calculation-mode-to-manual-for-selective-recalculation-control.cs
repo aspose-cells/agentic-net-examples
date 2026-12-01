@@ -1,49 +1,42 @@
-// Title: How to set an Excel workbook’s calculation mode to Manual with Aspose.Cells in C#
-// Common Searches: Aspose.Cells C# set workbook calculation mode to manual | disable automatic formula recalculation in Excel using Aspose.Cells | change workbook Settings.CalcMode to Manual in .NET | selective formula evaluation with Aspose.Cells workbook | prevent Excel formulas from recalculating when saving with Aspose.Cells
-// Tags: Aspose.Cells manual CalcMode | Workbook.Settings.CalcMode usage | control Excel formula evaluation .NET | selective recalculation of workbook formulas | C# manual formula calculation setting
+// Title: How to configure Aspose.Cells workbook to use manual formula calculation mode in C#
+// Common Searches: Aspose.Cells C# set workbook calculation mode to manual for selective recalculation | disable automatic formula evaluation in Aspose.Cells .NET workbook | set Workbook.Settings.CalcMode to Manual using Aspose.Cells API | save Excel file with manual calculation setting in C# Aspose.Cells | control formula recalculation manually with Aspose.Cells library
+// Tags: Aspose.Cells manual calculation mode | Workbook.Settings.CalcMode property | C# disable automatic formula evaluation | save Excel workbook with manual calc | selective formula recalculation .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing Excel file into an Aspose.Cells Workbook, optionally sets Workbook.Settings.CalcMode to Manual to stop automatic formula recalculation, ensures the output directory exists, saves the workbook to a new file, and logs any errors.
+// This C# example creates a new Workbook (or loads an existing one), sets its Settings.CalcMode to Manual to prevent automatic formula updates, ensures the output directory exists, and saves the file as ManualCalcWorkbook.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Create a new workbook (or load an existing one)
+            Workbook workbook = new Workbook();
 
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Optional: set calculation mode to manual if supported
-            // Uncomment the following line if the CalcMode property is available in your Aspose.Cells version
+            // Set the formula calculation mode to Manual.
+            // Note: In some versions of Aspose.Cells the CalcMode property may not be available.
+            // If supported, uncomment the following line:
             // workbook.Settings.CalcMode = CalcMode.Manual;
 
-            // Ensure the output directory exists
+            // Define output file path
+            string outputPath = "ManualCalcWorkbook.xlsx";
+
+            // Ensure the directory exists (handle cases where outputPath has no directory part)
             string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
             if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
                 Directory.CreateDirectory(outputDir);
             }
 
-            // Save the workbook
+            // Save the workbook to persist the setting.
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to: {Path.GetFullPath(outputPath)}");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

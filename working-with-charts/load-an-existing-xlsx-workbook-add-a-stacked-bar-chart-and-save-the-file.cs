@@ -1,14 +1,13 @@
-// Title: Insert a stacked bar chart into an existing XLSX workbook using Aspose.Cells for .NET and save the result
-// AI Prompts: Create a BarStacked chart on the first worksheet of a loaded workbook, using the range A1:B5, set the title to "Stacked Bar Chart", and save the workbook to a new file with Aspose.Cells in C#. | Load an existing Excel file, add a stacked bar chart with data from A1:B5, customize the chart title, and export the modified workbook to a different path using Aspose.Cells for .NET. | Generate a stacked bar chart programmatically in C#, attach it to the first sheet of an XLSX workbook, and write the updated workbook to disk with Aspose.Cells.
-// Common Searches: how to add a stacked bar chart to an existing Excel file using Aspose.Cells C# | Aspose.Cells example for inserting BarStacked chart into loaded workbook | C# code to load XLSX, create stacked bar chart from range A1:B5, and save file | save workbook after adding chart Aspose.Cells .NET | chart.NSeries.Add range A1:B5 Aspose.Cells stacked bar example
-// Tags: insert BarStacked chart Aspose.Cells | load XLSX workbook C# Aspose | define chart data range A1:B5 Aspose | set chart title Aspose.Cells | export modified workbook .NET
+// Title: Add a horizontal stacked bar chart to an existing XLSX workbook using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells add horizontal stacked bar chart to an existing Excel file | How to insert a stacked bar chart into a loaded workbook with Aspose.Cells | Aspose.Cells ChartType.BarStacked example for .NET developers | Saving an XLSX workbook after adding a chart with Aspose.Cells C# | Load workbook, create stacked bar chart, and export to new file using Aspose.Cells
+// Tags: Aspose.Cells stacked bar chart insertion | C# add chart to existing XLSX workbook | ChartType.BarStacked usage example | horizontal stacked bar chart Aspose.Cells | save modified workbook with chart Aspose | load workbook and create chart Aspose.Cells
 
-using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using System;
+using System.IO;
 
-// The sample loads 'input.xlsx', adds a stacked bar chart on the first worksheet using data from A1:B5, sets the chart title to 'Stacked Bar Chart', and saves the updated workbook as 'output.xlsx' with Aspose.Cells for .NET.
+// The sample verifies the input file, loads it into a Workbook, adds a horizontal stacked bar chart (ChartType.BarStacked) to the first worksheet, sets a title, defines a data series from range B2:B5, and saves the updated workbook as a new XLSX file while handling exceptions.
 class Program
 {
     static void Main()
@@ -18,37 +17,35 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Verify that the input file exists before loading
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
             // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Add a stacked bar chart (upper‑left row, column, lower‑right row, column)
+            // Add a stacked bar (horizontal) chart
+            // Parameters: chart type, upper‑left row, upper‑left column, lower‑right row, lower‑right column
             int chartIndex = sheet.Charts.Add(ChartType.BarStacked, 5, 0, 20, 10);
-
-            // Retrieve the newly added chart
             Chart chart = sheet.Charts[chartIndex];
-
-            // Define the data range for the chart series (example range A1:B5)
-            chart.NSeries.Add("A1:B5", true);
-
-            // Set the chart title
             chart.Title.Text = "Stacked Bar Chart";
 
-            // Save the workbook with the new chart
+            // Add series values (B2:B5). Categories will be taken from the first column by default.
+            int seriesIndex = chart.NSeries.Add("B2:B5", true);
+            // Note: In recent Aspose.Cells versions, Series.CategoryData may not be available.
+            // If needed, you can set categories via NSeries.Add with a separate range.
+
+            // Save the workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            Console.WriteLine($"Chart added and workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
+            // Log any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

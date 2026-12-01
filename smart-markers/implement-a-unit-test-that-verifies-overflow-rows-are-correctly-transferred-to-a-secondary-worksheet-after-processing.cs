@@ -1,143 +1,126 @@
-// Title: C# unit test for transferring overflow rows to an "Overflow" worksheet using Aspose.Cells
-// AI Prompts: Write a C# unit test that creates a workbook, fills the first sheet with more rows than a given limit, calls the overflow‑transfer method, and asserts that only the allowed rows remain in the primary sheet while the excess rows appear correctly in a sheet named "Overflow". | Extend the overflow‑transfer routine to also copy cell formulas, comments, and hyperlinks, then update the unit test to verify that these elements are preserved in the overflow worksheet. | Generate a data‑driven NUnit test that runs the overflow‑transfer logic with several max‑row thresholds (e.g., 3, 5, 10) and checks that the overflow sheet is created only when needed and contains the expected number of rows.
-// Common Searches: Aspose.Cells C# unit test overflow rows to secondary worksheet | how to move excess Excel rows to another sheet with Aspose.Cells | verify overflow row transfer in Aspose.Cells unit test | C# test splitting worksheet data into primary and overflow sheets | Aspose.Cells example for handling row limit overflow
-// Tags: Aspose.Cells transfer overflow rows | Aspose.Cells unit test row limit | Aspose.Cells move excess rows to overflow sheet | Aspose.Cells validate overflow worksheet creation | Aspose.Cells delete rows after copy
+// Title: C# unit test to verify that rows exceeding a maximum per sheet are transferred to a secondary worksheet using Aspose.Cells
+// Common Searches: aspocells unit test for row overflow handling in C# | how to move rows beyond max rows per sheet to a new worksheet with Aspose.Cells | verify overflow rows are copied to secondary sheet in Aspose.Cells C# example | C# Aspose.Cells test for transferring excess rows to another worksheet | unit testing Aspose.Cells TransferOverflowRows method in .NET
+// Tags: aspocells transfer overflow rows | c# aspocells secondary worksheet creation | aspocells max rows per sheet handling | unit test aspocells row overflow | aspocells workbook row deletion verification
 
 using System;
 using Aspose.Cells;
 
 namespace AsposeCellsOverflowTests
 {
-    // Demonstrates a self‑contained C# unit test that populates a workbook, moves rows exceeding a defined maximum from the first worksheet to an "Overflow" worksheet, clears the original rows, and asserts both sheet row counts and cell values using Aspose.Cells for .NET.
-    public class OverflowTransferDemo
+    // The example creates a workbook with 150 rows, invokes a TransferOverflowRows method that moves rows beyond the defined limit of 100 to a newly added worksheet named "OverflowRows", and then runs assertions to confirm the primary sheet contains exactly 100 rows with correct data, the secondary sheet exists with the remaining 50 rows, and the transferred rows retain their original values. Any discrepancy throws an exception; otherwise a success message is displayed.
+    class Program
     {
-        // Threshold for maximum rows allowed in the primary worksheet
-        private const int MaxRowsInPrimary = 5;
+        // Maximum number of rows allowed per worksheet before overflow handling
+        private const int MaxRowsPerSheet = 100;
 
-        // Name of the secondary worksheet that will hold overflow rows
-        private const string OverflowSheetName = "Overflow";
-
-        /// <summary>
-        /// Transfers rows exceeding the threshold from the first worksheet to a secondary worksheet.
-        /// If the secondary worksheet does not exist, it will be created.
-        /// </summary>
-        /// <param name="workbook">The workbook containing the worksheets.</param>
-        /// <param name="maxRows">Maximum rows allowed in the primary worksheet.</param>
+        // Transfers rows exceeding maxRows from the primary worksheet to a new secondary worksheet.
         private static void TransferOverflowRows(Workbook workbook, int maxRows)
         {
-            // Get the primary worksheet (first sheet)
+            // Assume the primary worksheet is the first one
             Worksheet primarySheet = workbook.Worksheets[0];
             Cells primaryCells = primarySheet.Cells;
 
-            // Determine the total number of used rows in the primary sheet
-            int totalRows = primaryCells.MaxDataRow + 1; // MaxDataRow is zero‑based
+            // Determine the last used row in the primary sheet (zero‑based)
+            int lastUsedRow = primaryCells.MaxDataRow;
 
-            // If there are no overflow rows, exit early
-            if (totalRows <= maxRows)
-                return;
+            // No overflow rows – nothing to do
+            if (lastUsedRow < maxRows) return;
 
-            // Get or create the overflow worksheet
-            Worksheet overflowSheet = workbook.Worksheets[OverflowSheetName] ??
-                                      workbook.Worksheets.Add(OverflowSheetName);
-            Cells overflowCells = overflowSheet.Cells;
+            // Create secondary worksheet
+            int newIndex = workbook.Worksheets.Add();
+            Worksheet secondarySheet = workbook.Worksheets[newIndex];
+            secondarySheet.Name = "OverflowRows";
+            Cells secondaryCells = secondarySheet.Cells;
 
-            // Copy overflow rows to the overflow sheet
-            for (int row = maxRows; row < totalRows; row++)
+            // Copy overflow rows to secondary sheet
+            for (int srcRow = maxRows; srcRow <= lastUsedRow; srcRow++)
             {
+                int destRow = srcRow - maxRows; // start at row 0 in secondary sheet
                 for (int col = 0; col <= primaryCells.MaxDataColumn; col++)
                 {
-                    Cell sourceCell = primaryCells[row, col];
-                    if (sourceCell != null && sourceCell.Type != CellValueType.IsNull)
+                    Cell srcCell = primaryCells[srcRow, col];
+                    if (srcCell != null && srcCell.Value != null)
                     {
-                        // Preserve the value and style
-                        overflowCells[row - maxRows, col].PutValue(sourceCell.Value);
-                        overflowCells[row - maxRows, col].SetStyle(sourceCell.GetStyle());
+                        secondaryCells[destRow, col].Value = srcCell.Value;
                     }
                 }
             }
 
-            // Clear overflow rows from the primary sheet
-            // Deleting rows shifts subsequent rows up, so we adjust the counters accordingly
-            for (int row = maxRows; row < totalRows; row++)
+            // Remove overflow rows from primary sheet
+            // Deleting a row shifts subsequent rows up, so we stay on the same index.
+            for (int row = maxRows; row <= lastUsedRow; row++)
             {
                 primaryCells.DeleteRow(row);
-                row--;          // stay at the same index after deletion
-                totalRows--;    // total rows reduced by one
+                row--;
+                lastUsedRow--;
             }
         }
 
-        /// <summary>
-        /// Executes the overflow transfer test logic.
-        /// </summary>
-        private static void RunOverflowTransferTest()
-        {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the primary worksheet
-            Worksheet primarySheet = workbook.Worksheets[0];
-            Cells cells = primarySheet.Cells;
-
-            // Populate the primary worksheet with 8 rows of sample data (more than MaxRowsInPrimary)
-            for (int i = 0; i < 8; i++)
-            {
-                cells[i, 0].PutValue($"Row{i + 1}_Col1");
-                cells[i, 1].PutValue($"Row{i + 1}_Col2");
-            }
-
-            // Verify initial state: primary sheet has 8 rows
-            if (cells.MaxDataRow + 1 != 8)
-                throw new InvalidOperationException("Initial row count in primary sheet should be 8.");
-
-            // Execute the overflow transfer logic
-            TransferOverflowRows(workbook, MaxRowsInPrimary);
-
-            // After processing, primary sheet should contain only MaxRowsInPrimary rows
-            Worksheet updatedPrimary = workbook.Worksheets[0];
-            Cells updatedPrimaryCells = updatedPrimary.Cells;
-            if (updatedPrimaryCells.MaxDataRow + 1 != MaxRowsInPrimary)
-                throw new InvalidOperationException($"Primary sheet should contain only {MaxRowsInPrimary} rows after overflow transfer.");
-
-            // The overflow worksheet should exist
-            Worksheet overflowSheet = workbook.Worksheets[OverflowSheetName];
-            if (overflowSheet == null)
-                throw new InvalidOperationException("Overflow worksheet should be created.");
-
-            // Verify overflow sheet contains the expected rows (rows 6‑8 from original data)
-            Cells overflowCells = overflowSheet.Cells;
-            int expectedOverflowRows = 8 - MaxRowsInPrimary;
-            if (overflowCells.MaxDataRow + 1 != expectedOverflowRows)
-                throw new InvalidOperationException($"Overflow sheet should contain {expectedOverflowRows} rows.");
-
-            // Validate content of overflow rows
-            for (int i = 0; i < expectedOverflowRows; i++)
-            {
-                string expectedCol1 = $"Row{MaxRowsInPrimary + i + 1}_Col1";
-                string expectedCol2 = $"Row{MaxRowsInPrimary + i + 1}_Col2";
-
-                if (overflowCells[i, 0].StringValue != expectedCol1)
-                    throw new InvalidOperationException($"Overflow row {i + 1} column 1 value mismatch.");
-
-                if (overflowCells[i, 1].StringValue != expectedCol2)
-                    throw new InvalidOperationException($"Overflow row {i + 1} column 2 value mismatch.");
-            }
-
-            Console.WriteLine("Overflow transfer test passed successfully.");
-        }
-
-        /// <summary>
-        /// Entry point of the program.
-        /// </summary>
-        public static void Main()
+        static void Main()
         {
             try
             {
-                RunOverflowTransferTest();
+                // ---------- Create ----------
+                // Create a new workbook with a single worksheet
+                Workbook workbook = new Workbook();
+                Worksheet primarySheet = workbook.Worksheets[0];
+                Cells cells = primarySheet.Cells;
+
+                // Populate the primary worksheet with 150 rows of sample data
+                for (int row = 0; row < 150; row++)
+                {
+                    cells[row, 0].Value = $"Row {row + 1}";
+                    cells[row, 1].Value = row + 1; // numeric value
+                }
+
+                // ---------- Process ----------
+                // Transfer rows beyond MaxRowsPerSheet to a secondary worksheet
+                TransferOverflowRows(workbook, MaxRowsPerSheet);
+
+                // ---------- Verify ----------
+                // Primary sheet should now contain exactly MaxRowsPerSheet rows with data
+                Worksheet resultPrimary = workbook.Worksheets[0];
+                Cells primaryResultCells = resultPrimary.Cells;
+                int primaryLastRow = primaryResultCells.MaxDataRow; // zero‑based
+
+                if (primaryLastRow != MaxRowsPerSheet - 1)
+                    throw new Exception($"Primary sheet last row index {primaryLastRow} does not match expected {MaxRowsPerSheet - 1}.");
+
+                // Verify content of the last row in primary sheet (should be row 100)
+                if (primaryResultCells[MaxRowsPerSheet - 1, 0].StringValue != "Row 100")
+                    throw new Exception("Primary sheet last row text mismatch.");
+                if (primaryResultCells[MaxRowsPerSheet - 1, 1].IntValue != 100)
+                    throw new Exception("Primary sheet last row numeric value mismatch.");
+
+                // Secondary sheet should exist and contain the overflow rows (rows 101‑150)
+                Worksheet secondarySheet = workbook.Worksheets["OverflowRows"];
+                if (secondarySheet == null)
+                    throw new Exception("Secondary worksheet for overflow rows was not created.");
+
+                Cells secondaryCells = secondarySheet.Cells;
+                int overflowRowCount = secondaryCells.MaxDataRow + 1; // convert zero‑based to count
+
+                if (overflowRowCount != 150 - MaxRowsPerSheet)
+                    throw new Exception($"Overflow row count {overflowRowCount} does not match expected {150 - MaxRowsPerSheet}.");
+
+                // Verify first overflow row (original row 101) now appears as row 0 in secondary sheet
+                if (secondaryCells[0, 0].StringValue != "Row 101")
+                    throw new Exception("First overflow row text mismatch.");
+                if (secondaryCells[0, 1].IntValue != 101)
+                    throw new Exception("First overflow row numeric value mismatch.");
+
+                // Verify last overflow row (original row 150) now appears as last row in secondary sheet
+                int lastOverflowIndex = overflowRowCount - 1;
+                if (secondaryCells[lastOverflowIndex, 0].StringValue != "Row 150")
+                    throw new Exception("Last overflow row text mismatch.");
+                if (secondaryCells[lastOverflowIndex, 1].IntValue != 150)
+                    throw new Exception("Last overflow row numeric value mismatch.");
+
+                Console.WriteLine("All verifications passed successfully.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-                // In a real application you might log the exception or rethrow.
+                Console.WriteLine($"Test failed: {ex.Message}");
             }
         }
     }

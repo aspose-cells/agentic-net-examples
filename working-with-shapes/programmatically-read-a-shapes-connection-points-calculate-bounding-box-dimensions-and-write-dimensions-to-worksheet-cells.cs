@@ -1,68 +1,69 @@
-// Title: Read a shape's width and height from an Excel worksheet and write the values to cells using Aspose.Cells for .NET
-// Common Searches: how to retrieve shape width and height in an Excel file with Aspose.Cells C# | write shape dimensions to specific cells in a workbook using Aspose.Cells for .NET | Aspose.Cells get shape size and store in A1 and B1 cells C# example | C# code to read shape bounding box dimensions from Excel and save to a new file | extract shape dimensions from the first worksheet shape using Aspose.Cells
-// Tags: Aspose.Cells shape width extraction | Aspose.Cells shape height extraction | write shape size to worksheet cells C# | read shape bounding box dimensions Aspose.Cells | export shape dimensions to Excel cells .NET | process first worksheet shape Aspose.Cells
+// Title: Read a shape's width, height and top‑left cell coordinates and write them to Excel cells using Aspose.Cells for .NET
+// Common Searches: how to read shape width and height in an Excel file with Aspose.Cells C# | Aspose.Cells C# write shape dimensions to specific worksheet cells | retrieve shape upper left row and column indices using Aspose.Cells .NET | calculate bounding box of a shape in a workbook with Aspose.Cells | save shape size information to cells A1 and B1 using Aspose.Cells
+// Tags: Aspose.Cells shape dimension extraction | Aspose.Cells write shape size to cells | Aspose.Cells bounding box calculation | C# read shape position indices | C# write numeric values to worksheet cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
+using Aspose.Cells.Drawing;   // Required for Shape class
 
-namespace AsposeCellsExample
+// The example loads an existing workbook, accesses the first worksheet, reads the first shape's Width, Height, UpperLeftRow, and UpperLeftColumn properties, writes the width and height to cells A1 and B1 and the position to A2 and B2, and saves the modified workbook as a new file.
+class ShapeBoundingBoxExample
 {
-    // The example loads an existing workbook, checks for at least one shape on the first worksheet, reads the shape's Width and Height properties, writes the width to cell A1 and the height to cell B1, and saves the modified workbook to a new file.
-    class Program
+    static void Main()
     {
-        static void Main()
+        try
         {
-            try
+            // Input and output file paths
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
+
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                string inputPath = "input.xlsx";
-                string outputPath = "output.xlsx";
-
-                // Verify input file existence
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load workbook
-                Workbook workbook = new Workbook(inputPath);
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Ensure the worksheet contains at least one shape
-                if (sheet.Shapes.Count == 0)
-                {
-                    Console.WriteLine("No shapes found in the worksheet.");
-                    return;
-                }
-
-                // Get the first shape
-                Shape shape = sheet.Shapes[0];
-
-                // Use shape's Width and Height as the bounding dimensions
-                float width = shape.Width;
-                float height = shape.Height;
-
-                // Write dimensions to cells A1 (width) and B1 (height)
-                sheet.Cells["A1"].PutValue(width);
-                sheet.Cells["B1"].PutValue(height);
-
-                // Ensure output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Dimensions saved to {outputPath}");
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                return;
             }
-            catch (Exception ex)
+
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Access the first worksheet (adjust index if needed)
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Ensure the worksheet contains at least one shape
+            if (sheet.Shapes.Count == 0)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("No shapes found on the worksheet.");
+                return;
             }
+
+            // Retrieve the first shape (or select by name if required)
+            Shape shape = sheet.Shapes[0];
+
+            // Use the shape's Width and Height properties as the bounding box dimensions
+            double width = shape.Width;
+            double height = shape.Height;
+
+            // Obtain the shape's top‑left position (row/column)
+            int upperLeftRow = shape.UpperLeftRow;
+            int upperLeftColumn = shape.UpperLeftColumn;
+
+            // Write dimensions to cells
+            sheet.Cells["A1"].PutValue(width);
+            sheet.Cells["B1"].PutValue(height);
+
+            // Write position information for reference
+            sheet.Cells["A2"].PutValue(upperLeftRow);
+            sheet.Cells["B2"].PutValue(upperLeftColumn);
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

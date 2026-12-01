@@ -1,84 +1,70 @@
-// Title: Create a merged title row spanning columns A‑D with bold centered text in an Excel worksheet using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# merge cells A1 to D1 for a table title | set bold centered title across multiple columns in Excel with Aspose.Cells .NET | create header row that spans columns in an Aspose.Cells workbook using C# | apply style to merged cells in Aspose.Cells C# example | auto‑fit columns after merging cells with Aspose.Cells for .NET
-// Tags: merge cells Aspose.Cells .NET | styled merged title Excel Aspose | header row spanning columns Aspose.Cells | auto fit columns Aspose.Cells workbook | populate sample data Aspose.Cells worksheet
+// Title: Create a merged title row with centered bold styling and a styled header in an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# merge cells across columns for a table title | apply centered bold style to merged cells in Excel with Aspose.Cells | create a styled header row in an Aspose.Cells worksheet | save a workbook that contains a merged header row using Aspose.Cells C# | set font size and alignment for a merged title cell with Aspose.Cells
+// Tags: merge cells Aspose.Cells C# | styled header row Aspose.Cells | centered bold title Excel Aspose | create workbook Aspose.Cells .NET | apply style to range Aspose.Cells
 
-using System;
 using Aspose.Cells;
+using System;
 
-namespace AsposeCellsHeaderTableExample
+// The example demonstrates how to generate an Excel workbook with Aspose.Cells for .NET, merge cells A1 through D1 to create a centered, bold, larger‑font title, add a styled header row (Product, Region, Quantity, Revenue), populate sample data rows, and save the file as TableWithMergedHeader.xlsx, with exception handling.
+class Program
 {
-    // The example creates a new workbook, merges cells A1:D1 to form a centered bold title, adds a formatted header row, fills sample data rows, auto‑fits the columns, and saves the file as HeaderTable.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            // Create a new workbook.
+            // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Access the first worksheet.
+            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // -------------------------------------------------
-            // 1. Create a merged title cell that spans columns A to D.
-            // -------------------------------------------------
-            // Merge cells A1:D1 (zero‑based indexes: row 0, columns 0‑3).
-            sheet.Cells.Merge(0, 0, 1, 4);
-            // Set the title text.
-            sheet.Cells["A1"].PutValue("Sales Report 2024");
-            // Apply simple formatting to the title.
+            // Set the title text in the first cell
+            sheet.Cells["A1"].PutValue("Sales Report");
+
+            // Merge cells A1 to D1 to span the title across four columns
+            sheet.Cells.Merge(0, 0, 1, 4); // row, column, totalRows, totalColumns
+
+            // Apply style to the merged title (centered, bold, larger font)
             Style titleStyle = workbook.CreateStyle();
+            titleStyle.HorizontalAlignment = TextAlignmentType.Center;
             titleStyle.Font.IsBold = true;
             titleStyle.Font.Size = 14;
-            titleStyle.HorizontalAlignment = TextAlignmentType.Center;
             sheet.Cells["A1"].SetStyle(titleStyle);
 
-            // -------------------------------------------------
-            // 2. Add header row (row 2) with column names.
-            // -------------------------------------------------
-            int headerRow = 1; // zero‑based index for the second row.
-            sheet.Cells[headerRow, 0].PutValue("Product");
-            sheet.Cells[headerRow, 1].PutValue("Region");
-            sheet.Cells[headerRow, 2].PutValue("Quantity");
-            sheet.Cells[headerRow, 3].PutValue("Revenue");
+            // Create header row in the second row
+            sheet.Cells["A2"].PutValue("Product");
+            sheet.Cells["B2"].PutValue("Region");
+            sheet.Cells["C2"].PutValue("Quantity");
+            sheet.Cells["D2"].PutValue("Revenue");
 
-            // Apply header style.
+            // Apply style to header cells (centered, bold)
             Style headerStyle = workbook.CreateStyle();
-            headerStyle.Font.IsBold = true;
-            headerStyle.ForegroundColor = System.Drawing.Color.LightGray;
-            headerStyle.Pattern = BackgroundType.Solid;
             headerStyle.HorizontalAlignment = TextAlignmentType.Center;
-            for (int col = 0; col < 4; col++)
-            {
-                sheet.Cells[headerRow, col].SetStyle(headerStyle);
-            }
+            headerStyle.Font.IsBold = true;
 
-            // -------------------------------------------------
-            // 3. Populate some sample data rows.
-            // -------------------------------------------------
-            object[,] data = new object[,]
-            {
-                { "Widget A", "North", 120, 2400 },
-                { "Widget B", "South", 85, 1700 },
-                { "Widget C", "East",  60, 1800 },
-                { "Widget D", "West",  95, 2850 }
-            };
+            // Apply the style to the range A2:D2
+            Aspose.Cells.Range headerRange = sheet.Cells.CreateRange("A2:D2");
+            StyleFlag flag = new StyleFlag() { All = true };
+            headerRange.ApplyStyle(headerStyle, flag);
 
-            int startDataRow = headerRow + 1;
-            for (int i = 0; i < data.GetLength(0); i++)
-            {
-                for (int j = 0; j < data.GetLength(1); j++)
-                {
-                    sheet.Cells[startDataRow + i, j].PutValue(data[i, j]);
-                }
-            }
+            // Example data rows
+            sheet.Cells["A3"].PutValue("Widget");
+            sheet.Cells["B3"].PutValue("North");
+            sheet.Cells["C3"].PutValue(120);
+            sheet.Cells["D3"].PutValue(3000);
 
-            // -------------------------------------------------
-            // 4. Auto‑fit columns for better appearance.
-            // -------------------------------------------------
-            sheet.AutoFitColumns();
+            sheet.Cells["A4"].PutValue("Gadget");
+            sheet.Cells["B4"].PutValue("South");
+            sheet.Cells["C4"].PutValue(85);
+            sheet.Cells["D4"].PutValue(2125);
 
-            // Save the workbook to a file.
-            workbook.Save("HeaderTable.xlsx");
+            // Save the workbook to a file
+            string outputPath = "TableWithMergedHeader.xlsx";
+            workbook.Save(outputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

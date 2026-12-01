@@ -1,69 +1,45 @@
-// Title: Insert multiple rows with inherited formatting from an Excel template using Aspose.Cells InsertRows (CopyStyle) in C#
-// Common Searches: C# Aspose.Cells insert rows and keep template row style | How to use InsertRows with CopyStyle true to preserve formatting in Aspose.Cells | Load an Excel template and add data rows while inheriting cell styles with Aspose.Cells | Aspose.Cells InsertRows copy style example for dynamic record insertion | Preserve row formatting when inserting rows in a workbook using Aspose.Cells C#
-// Tags: InsertRows CopyStyle Aspose.Cells C# | inherit row formatting Excel template Aspose | dynamic row insertion Excel workbook Aspose.Cells | load template workbook Aspose.Cells C# | preserve cell style when adding records Aspose.Cells
+// Title: Insert rows with inherited formatting into an Excel template using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# insert row while keeping original cell style | How to use CopyStyle when adding rows to an Excel template with Aspose.Cells | Load an Excel template and populate data rows preserving formatting in .NET | Example of InsertRows with CopyStyle = true in Aspose.Cells C# | Add records to a workbook template without losing cell formatting using Aspose.Cells
+// Tags: insert rows copystyle Aspose.Cells | load workbook template C# Aspose.Cells | preserve cell formatting during row insertion | populate Excel template with data Aspose.Cells | copy style attribute InsertRows Aspose.Cells
 
 using Aspose.Cells;
-using System;
 using System.Collections.Generic;
-using System.IO;
 
-namespace Example
+// The example loads an Excel template (Template.xlsx), iterates over a list of records, inserts new rows with the CopyStyle flag set to true so the new rows inherit the formatting of the previous row, writes the record values into the inserted cells, and saves the result as Result.xlsx.
+class Program
 {
-    // The example loads an existing Excel template (or creates a new workbook if the template is missing), inserts the required number of rows at a specified start index using InsertRows with the CopyStyle flag set to true so the new rows inherit the template row's formatting, populates the rows with data, and saves the workbook as an XLSX file.
-    class Program
+    static void Main()
     {
-        static void Main()
+        // Load the workbook template
+        var workbook = new Workbook("Template.xlsx");
+        var worksheet = workbook.Worksheets[0];
+
+        // Sample data to be added
+        var records = new List<string[]>
         {
-            try
+            new[] { "John", "Doe", "30" },
+            new[] { "Jane", "Smith", "25" }
+        };
+
+        // Assume the template has a header row at index 0 and a sample data row at index 1
+        int insertRowIndex = 1; // Row where new records start
+
+        foreach (var record in records)
+        {
+            // Insert a new row and copy the style from the row above (CopyStyle = true)
+            worksheet.Cells.InsertRows(insertRowIndex, 1, true);
+
+            // Fill the inserted row with values
+            for (int col = 0; col < record.Length; col++)
             {
-                // Define template and output file paths
-                string templatePath = "template.xlsx";
-                string outputPath = "output.xlsx";
-
-                Workbook workbook;
-
-                // Load existing template if it exists; otherwise create a new workbook
-                if (File.Exists(templatePath))
-                {
-                    workbook = new Workbook(templatePath);
-                }
-                else
-                {
-                    workbook = new Workbook(); // creates a default workbook with one worksheet
-                }
-
-                var worksheet = workbook.Worksheets[0];
-
-                // Sample data to be added as new records
-                var records = new List<string[]>
-                {
-                    new[] { "Alice", "Johnson", "28" },
-                    new[] { "Bob", "Williams", "35" }
-                };
-
-                // Row index (zero‑based) where new records should start, e.g., after a header row
-                int startRow = 1;
-
-                // Insert the required number of rows and inherit the formatting from the template row
-                worksheet.Cells.InsertRows(startRow, records.Count, true); // CopyStyle = true
-
-                // Fill the inserted rows with data
-                for (int i = 0; i < records.Count; i++)
-                {
-                    for (int j = 0; j < records[i].Length; j++)
-                    {
-                        worksheet.Cells[startRow + i, j].PutValue(records[i][j]);
-                    }
-                }
-
-                // Save the workbook with the new data
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to: {Path.GetFullPath(outputPath)}");
+                worksheet.Cells[insertRowIndex, col].PutValue(record[col]);
             }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"An error occurred: {ex.Message}");
-            }
+
+            // Move to the next row position for the following record
+            insertRowIndex++;
         }
+
+        // Save the workbook with the generated records
+        workbook.Save("Result.xlsx", SaveFormat.Xlsx);
     }
 }

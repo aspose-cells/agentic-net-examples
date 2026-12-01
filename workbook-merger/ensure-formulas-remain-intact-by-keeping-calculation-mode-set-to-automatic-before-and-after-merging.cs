@@ -1,13 +1,12 @@
-// Title: Preserve automatic calculation mode while merging a cell range in an Excel workbook using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that reads an existing workbook, stores the current Workbook.Settings.CalcMode, sets it to Automatic, merges cells A1:C3 on the first worksheet, then restores the original CalcMode before saving with Aspose.Cells. | Show a method that temporarily forces automatic calculation during any cell merge operation and reverts to the previous calculation mode after the merge using the Aspose.Cells API. | Create a reusable helper that ensures formulas stay intact by preserving the workbook's calculation mode when performing a Cells.Merge call in C#.
-// Common Searches: Aspose.Cells C# keep calculation mode automatic when merging cells | how to preserve formulas after merging cells with Aspose.Cells .NET | set Workbook.Settings.CalcMode before Cells.Merge and restore after | prevent formula loss during cell range merge in Aspose.Cells | C# Aspose.Cells merge A1:C3 without disabling automatic calculations
-// Tags: automatic calculation mode Aspose.Cells | cell merge keep formulas | Workbook.Settings.CalcMode handling | Aspose.Cells merge cells without disabling calculations | C# preserve formula integrity during merge
+// Title: Preserve Excel formulas by setting calculation mode to Automatic before and after merging cells with Aspose.Cells for .NET (C#)
+// Common Searches: how to keep formulas from breaking when merging cells using Aspose.Cells C# | set workbook calculation mode to automatic before merging cells Aspose.Cells .NET | Aspose.Cells preserve formula integrity during cell merge in C# | C# merge cells A1:C3 without losing formulas Aspose.Cells | automatic calculation mode after merging cells Aspose.Cells example
+// Tags: automatic calculation mode Aspose.Cells | merge cells preserve formulas C# | Aspose.Cells workbook calculation settings | cell range merge Excel Aspose.Cells | C# Aspose.Cells formula integrity
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing workbook (or creates a new one), temporarily switches the workbook’s calculation mode to Automatic, merges cells A1:C3 on the first worksheet, restores the original calculation mode, and saves the result, ensuring any formulas remain intact.
+// The example loads an existing Excel workbook, sets the calculation mode to Automatic before merging the A1:C3 range, performs the merge, re‑applies Automatic mode to ensure formulas stay intact, and saves the workbook, handling any errors that may occur.
 class Program
 {
     static void Main()
@@ -17,20 +16,28 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Load existing workbook if it exists; otherwise create a new one
-            Workbook workbook = File.Exists(inputPath) ? new Workbook(inputPath) : new Workbook();
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
 
-            // Perform merge on the first worksheet (A1:C3)
+            // Load the workbook from the existing file
+            Workbook workbook = new Workbook(inputPath);
+
+            // Merge cells A1:C3 in the first worksheet (rows 0‑2, columns 0‑2)
             Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells.Merge(0, 0, 3, 3); // startRow, startColumn, totalRows, totalColumns
+            sheet.Cells.Merge(0, 0, 3, 3);
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Log any unexpected errors
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,30 +1,30 @@
-// Title: How to enable printing of gridlines only on the first three worksheets in an Excel file using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an .xlsx workbook with Aspose.Cells, sets the PageSetup.PrintGridlines flag to true for the first three worksheets, and saves the updated file. | Generate a C# loop using Aspose.Cells that applies the gridline‑printing setting to selected sheets while leaving the rest unchanged. | Create a .NET snippet that modifies an existing Excel file so that only the initial three sheets print gridlines when printed.
-// Common Searches: Aspose.Cells C# enable gridline printing for specific sheets in a workbook | how to apply page setup options to the first three worksheets using Aspose.Cells | C# loop through Excel worksheets and turn on gridlines for selected sheets with Aspose.Cells | set print options per worksheet Aspose.Cells .NET example
-// Tags: Aspose.Cells set PrintGridlines per worksheet | C# enable gridline printing for selected Excel sheets | Aspose.Cells page setup gridlines first three sheets | modify workbook print options Aspose.Cells .NET | loop worksheets Aspose.Cells PrintGridlines
+// Title: Enable printing of gridlines only on the first three worksheets in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# enable gridline printing on specific worksheets | How to turn on print gridlines for the first three sheets of an Excel file with Aspose.Cells | C# set PrintGridlines property for selected worksheets using Aspose.Cells | Selective worksheet printing settings Aspose.Cells .NET | Limit gridline printing to certain worksheets in an Excel workbook with Aspose.Cells
+// Tags: Aspose.Cells selective PrintGridlines setting | C# worksheet PageSetup.PrintGridlines configuration | Excel workbook modify printing options Aspose.Cells | per‑sheet gridline printing Aspose.Cells .NET | adjust worksheet print settings programmatically
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// Loads an existing Excel workbook, enables gridline printing on the first three worksheets by setting PageSetup.PrintGridlines to true, and saves the modified file.
+// The example loads an existing workbook, iterates over up to three worksheets, sets each worksheet's PageSetup.PrintGridlines flag to true, and saves the workbook, thereby enabling gridline printing only on those selected sheets while leaving other sheets unchanged.
 class Program
 {
     static void Main()
     {
-        // Load an existing workbook (replace with your file path)
-        string inputPath = @"C:\Input\Sample.xlsx";
-        Workbook workbook = new Workbook(inputPath);
+        // Load an existing workbook
+        Workbook workbook = new Workbook("input.xlsx");
+
+        // Determine how many worksheets to modify (up to the first three)
+        int sheetsToProcess = Math.Min(3, workbook.Worksheets.Count);
 
         // Enable printing of gridlines for the first three worksheets
-        for (int i = 0; i < workbook.Worksheets.Count && i < 3; i++)
+        for (int i = 0; i < sheetsToProcess; i++)
         {
             Worksheet sheet = workbook.Worksheets[i];
-            // Set the PrintOptions to print gridlines
+            // Set the PrintGridlines flag to true for this worksheet
             sheet.PageSetup.PrintGridlines = true;
         }
 
-        // Save the modified workbook (replace with your desired output path)
-        string outputPath = @"C:\Output\Sample_GridlinesEnabled.xlsx";
-        workbook.Save(outputPath);
+        // Save the modified workbook
+        workbook.Save("output.xlsx");
     }
 }

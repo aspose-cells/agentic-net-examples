@@ -1,75 +1,57 @@
-// Title: Generate separate worksheets for each master category using smart‑marker sheet‑break syntax with Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that loads an Excel template containing a smart‑marker sheet‑break, binds a master‑detail DataSet, and creates a new worksheet for each master row. | Modify the example to insert a custom sheet‑break marker and apply header formatting to each generated worksheet. | Replace the in‑memory DataSet with a SQL query result while preserving the sheet‑break grouping behavior.
-// Common Searches: aspocells c# smart marker sheet break generate separate worksheets per master group | how to use WorkbookDesigner to create a new sheet for each category in a master‑detail report | excel report with multiple sheets using smart markers and sheet break syntax in .NET | c# Aspose.Cells master‑detail dataset to multiple worksheets example | smart marker sheet break syntax for grouping data into separate Excel tabs
-// Tags: smart marker sheet break Aspose.Cells | master‑detail grouping to multiple worksheets | WorkbookDesigner populate template C# | Excel report generation with sheet breaks | C# Aspose.Cells master‑detail export
+// Title: Create separate worksheets for each master‑detail group using Aspose.Cells smart markers with sheet‑break syntax in C#
+// Common Searches: C# Aspose.Cells smart marker sheet break to generate a worksheet for each order | How to split master‑detail data into multiple Excel sheets using Aspose.Cells WorkbookDesigner | Using sheet break marker in an Excel template to create separate sheets per master record with Aspose.Cells | Aspose.Cells example for grouping orders and order details into individual worksheets | Process DataSet with relations in Aspose.Cells smart markers to produce per‑group worksheets
+// Tags: WorkbookDesigner dataset integration | Aspose.Cells worksheet break syntax | master‑detail worksheet generation C# | Excel smart marker group output | per‑order worksheet creation Aspose.Cells
 
 using System;
-using System.Collections.Generic;
 using System.Data;
-using System.IO;
 using Aspose.Cells;
 
-// The sample loads an Excel template (or creates a new workbook if missing), builds master and detail DataTables, adds them to a DataSet, processes smart markers with WorkbookDesigner—including a sheet‑break marker—to generate a separate worksheet for each master category, and saves the result as Result.xlsx.
+// The example loads a template workbook containing a sheet‑break smart marker, builds master (Orders) and detail (OrderDetails) DataTables, defines a relation on OrderID, sets the combined DataSet as the data source for WorkbookDesigner, processes the smart markers to create an individual worksheet for each OrderID, and saves the result to Result.xlsx.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            // Load the template workbook that contains smart markers.
-            // If the file does not exist, create an empty workbook to avoid FileNotFoundException.
-            string templatePath = "Template.xlsx";
-            Workbook workbook;
-            if (File.Exists(templatePath))
-            {
-                workbook = new Workbook(templatePath);
-            }
-            else
-            {
-                workbook = new Workbook(); // creates a new workbook with a default worksheet
-                // Optionally, you could add placeholder smart markers here.
-            }
+        // Load the template workbook that contains smart markers.
+        // The template should have a sheet break marker like &="SheetBreak"
+        // placed before the master‑detail group to create a new worksheet per group.
+        Workbook workbook = new Workbook("Template.xlsx");
 
-            // ---------- Prepare master‑detail data ----------
-            // Master table (e.g., categories)
-            DataTable masterTable = new DataTable("Master");
-            masterTable.Columns.Add("Category", typeof(string));
-            masterTable.Columns.Add("Total", typeof(double));
-            masterTable.Rows.Add("Fruits", 120);
-            masterTable.Rows.Add("Vegetables", 80);
+        // ---------- Prepare master‑detail data ----------
+        // Master table (e.g., Orders)
+        DataTable master = new DataTable("Orders");
+        master.Columns.Add("OrderID", typeof(int));
+        master.Columns.Add("CustomerName", typeof(string));
+        master.Rows.Add(1, "Alice");
+        master.Rows.Add(2, "Bob");
+        master.Rows.Add(3, "Charlie");
 
-            // Detail table (items belonging to each category)
-            DataTable detailTable = new DataTable("Detail");
-            detailTable.Columns.Add("Category", typeof(string));
-            detailTable.Columns.Add("Item", typeof(string));
-            detailTable.Columns.Add("Quantity", typeof(int));
-            detailTable.Rows.Add("Fruits", "Apple", 30);
-            detailTable.Rows.Add("Fruits", "Banana", 50);
-            detailTable.Rows.Add("Fruits", "Orange", 40);
-            detailTable.Rows.Add("Vegetables", "Carrot", 20);
-            detailTable.Rows.Add("Vegetables", "Tomato", 30);
-            detailTable.Rows.Add("Vegetables", "Cucumber", 30);
+        // Detail table (e.g., OrderDetails)
+        DataTable detail = new DataTable("OrderDetails");
+        detail.Columns.Add("OrderID", typeof(int));
+        detail.Columns.Add("Product", typeof(string));
+        detail.Columns.Add("Quantity", typeof(int));
+        detail.Rows.Add(1, "Apple", 10);
+        detail.Rows.Add(1, "Banana", 5);
+        detail.Rows.Add(2, "Orange", 7);
+        detail.Rows.Add(2, "Grape", 3);
+        detail.Rows.Add(3, "Mango", 12);
+        detail.Rows.Add(3, "Peach", 8);
 
-            // Combine tables into a DataSet. The table names must match the smart marker names.
-            DataSet dataSource = new DataSet();
-            dataSource.Tables.Add(masterTable);
-            dataSource.Tables.Add(detailTable);
+        // Combine tables into a DataSet and define the relation.
+        DataSet ds = new DataSet();
+        ds.Tables.Add(master);
+        ds.Tables.Add(detail);
+        ds.Relations.Add("Orders_OrderDetails",
+                         master.Columns["OrderID"],
+                         detail.Columns["OrderID"]);
 
-            // ---------- Process smart markers ----------
-            // Use WorkbookDesigner to process the workbook with the provided data source.
-            WorkbookDesigner designer = new WorkbookDesigner(workbook);
-            designer.SetDataSource(dataSource);
-            designer.Process();
+        // ---------- Process smart markers ----------
+        // WorkbookDesigner handles smart marker processing.
+        WorkbookDesigner designer = new WorkbookDesigner(workbook);
+        designer.SetDataSource(ds);
+        designer.Process(); // This will create a separate worksheet for each OrderID.
 
-            // ---------- Save the result ----------
-            string resultPath = "Result.xlsx";
-            workbook.Save(resultPath);
-            Console.WriteLine($"Workbook saved successfully to '{resultPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log or display any unexpected errors.
-            Console.WriteLine($"Error: {ex.Message}");
-        }
+        // ---------- Save the output ----------
+        workbook.Save("Result.xlsx");
     }
 }

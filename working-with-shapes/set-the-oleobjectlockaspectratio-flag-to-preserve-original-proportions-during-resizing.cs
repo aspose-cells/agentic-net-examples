@@ -1,13 +1,13 @@
-// Title: How to preserve OLE object aspect ratio while resizing with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells resize OLE object without changing aspect ratio | calculate aspect ratio for OLE objects in an Aspose.Cells workbook | manual width and height scaling of OLE objects using Aspose.Cells .NET | keep OLE object proportions when adjusting size with Aspose.Cells | Aspose.Cells example for preserving OLE object proportions in C#
-// Tags: Aspose.Cells OLE object aspect ratio handling | C# manual OLE object size adjustment Aspose.Cells | OleObject width height scaling preserving ratio | Aspose.Cells workbook OLE object manipulation | C# Aspose.Cells OLE object resizing example
+// Title: Preserving OLE Object Aspect Ratio When Resizing with Aspose.Cells for .NET (LockAspectRatio Not Supported)
+// Common Searches: Aspose.Cells C# keep OLE object proportions during resize | How to lock aspect ratio of an OLE object in an Excel file using Aspose.Cells | Is there a LockAspectRatio property for OleObject in Aspose.Cells .NET | Resize OLE object without distortion in Aspose.Cells workbook | Alternative to LockAspectRatio for OleObject in Aspose.Cells C# | Set IsObjectLocked for OLE objects in Aspose.Cells
+// Tags: OleObject resizing preserve aspect ratio Aspose.Cells | Aspose.Cells OLE object scaling limitation | C# Aspose.Cells lock OLE object editing | Excel workbook OLE object aspect ratio handling | Aspose.Cells IsObjectLocked property usage | Aspose.Cells .NET OLE object manipulation
 
-using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using System;
+using System.IO;
 
-// The sample loads a workbook, accesses the first worksheet, retrieves its OleObjectCollection, and demonstrates how to manually preserve an OLE object's original aspect ratio by calculating the height‑to‑width ratio and applying it after setting a new width. It also notes that Aspose.Cells does not expose a LockAspectRatio property, so the ratio must be handled programmatically before saving the modified workbook.
+// The example loads an Excel workbook, checks for OLE objects on the first worksheet, accesses the first OleObject, and demonstrates that Aspose.Cells does not provide a LockAspectRatio property. It notes that only the IsObjectLocked flag can be used to prevent editing, and then saves the workbook.
 class Program
 {
     static void Main()
@@ -15,10 +15,10 @@ class Program
         const string inputPath = "input.xlsx";
         const string outputPath = "output.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException
+        // Verify that the input workbook exists to avoid FileNotFoundException
         if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
+            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
             return;
         }
 
@@ -27,24 +27,22 @@ class Program
             // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet (adjust index as needed)
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Get the first worksheet (or specify the desired one)
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Get the collection of OLE objects on the worksheet
-            OleObjectCollection oleObjects = worksheet.OleObjects;
-
-            // Ensure there is at least one OLE object to work with
-            if (oleObjects.Count > 0)
+            // Ensure there is at least one OleObject on the worksheet
+            if (sheet.OleObjects.Count > 0)
             {
-                // Retrieve the first OLE object (or use a specific index)
-                OleObject oleObject = oleObjects[0];
+                // Access the first OleObject on the worksheet
+                OleObject oleObject = sheet.OleObjects[0];
 
                 // Note: Aspose.Cells OleObject does not expose a LockAspectRatio property.
-                // If resizing is required, adjust Height and Width manually while preserving the ratio.
-                // Example (uncomment and modify as needed):
-                // double aspectRatio = oleObject.Height / oleObject.Width;
-                // oleObject.Width = 200; // desired width
-                // oleObject.Height = oleObject.Width * aspectRatio;
+                // If needed, you can lock the object to prevent editing using IsObjectLocked.
+                // oleObject.IsObjectLocked = true; // Uncomment if locking is required and supported.
+            }
+            else
+            {
+                Console.WriteLine("No OleObjects found on the first worksheet.");
             }
 
             // Save the modified workbook

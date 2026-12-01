@@ -1,15 +1,13 @@
-// Title: How to link a rectangle shape to a VLOOKUP result cell so the shape text updates automatically using Aspose.Cells for .NET (C#)
-// AI Prompts: Create a rectangle shape on a worksheet and set its Text property to "=D2" to display the result of a VLOOKUP formula with Aspose.Cells. | Write C# code that builds a lookup table, adds a VLOOKUP formula in a cell, and binds a shape’s displayed text to that formula cell using Aspose.Cells. | Show how to make a shape’s text refresh automatically when the lookup key changes by linking the shape to the VLOOKUP result cell.
-// Common Searches: asp.net c# link shape text to vlookup cell aspose.cells | how to bind an Excel shape to a formula result using Aspose.Cells | dynamic shape content based on VLOOKUP in Aspose.Cells C# example | update rectangle shape automatically when VLOOKUP key changes Aspose.Cells
-// Tags: link shape text to formula cell Aspose.Cells | rectangle shape bound to VLOOKUP result .NET | dynamic shape content from worksheet calculation C# | Aspose.Cells bind shape to cell value | Excel shape updates with lookup value using Aspose
+// Title: How to bind a rectangle shape to a VLOOKUP result cell in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# link rectangle shape text to a cell formula result | Update shape text automatically when VLOOKUP value changes with Aspose.Cells | Set shape text to =D2 in Aspose.Cells workbook C# example | Bind Excel shape to lookup cell using Aspose.Cells .NET API | Dynamic shape content based on VLOOKUP in Aspose.Cells C#
+// Tags: bind shape text to worksheet cell Aspose.Cells | rectangle shape linked to VLOOKUP output C# | dynamic shape content from cell reference .NET | Aspose.Cells set shape text via formula result | Excel shape auto-updates with lookup value using Aspose
 
-using System;
-using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using System;
 
-// The example creates a workbook, defines a lookup table, inserts a VLOOKUP formula, adds a rectangle shape, links the shape's Text property to the formula cell so the displayed text reflects the lookup result, applies basic formatting, and saves the file.
-class ShapeLinkVlookupExample
+// The example creates a new workbook, builds a lookup table, places a VLOOKUP formula in D2, adds a rectangle shape, assigns the shape's text to "=D2" so it reflects the lookup result, applies basic line formatting, and saves the file as ShapeLinkedToVlookup.xlsx.
+class Program
 {
     static void Main()
     {
@@ -19,51 +17,41 @@ class ShapeLinkVlookupExample
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate lookup table (A2:B5)
-            sheet.Cells["A2"].PutValue("Apple");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["A3"].PutValue("Banana");
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["A4"].PutValue("Cherry");
-            sheet.Cells["B4"].PutValue(30);
-            sheet.Cells["A5"].PutValue("Date");
-            sheet.Cells["B5"].PutValue(40);
+            // ----- Build lookup table (A5:B9) -----
+            sheet.Cells["A5"].PutValue("Apple");
+            sheet.Cells["B5"].PutValue(10);
+            sheet.Cells["A6"].PutValue("Banana");
+            sheet.Cells["B6"].PutValue(20);
+            sheet.Cells["A7"].PutValue("Cherry");
+            sheet.Cells["B7"].PutValue(30);
+            sheet.Cells["A8"].PutValue("Date");
+            sheet.Cells["B8"].PutValue(40);
+            sheet.Cells["A9"].PutValue("Elderberry");
+            sheet.Cells["B9"].PutValue(50);
 
-            // Cell that will contain the lookup key (C2)
-            sheet.Cells["C2"].PutValue("Cherry");
+            // ----- Value to look up (A2) -----
+            sheet.Cells["A2"].PutValue("Cherry");
 
-            // Cell with VLOOKUP formula that returns the price (D2)
-            // =VLOOKUP(C2, A2:B5, 2, FALSE)
-            sheet.Cells["D2"].Formula = "=VLOOKUP(C2, A2:B5, 2, FALSE)";
+            // ----- VLOOKUP formula result in D2 -----
+            sheet.Cells["D2"].Formula = "VLOOKUP(A2,$A$5:$B$9,2,FALSE)";
 
-            // Add a rectangle shape and obtain the Shape object directly
-            Shape rect = sheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle, // shape type
-                5,   // upper left row
-                0,   // upper left column
-                5,   // top offset (pixels)
-                0,   // left offset (pixels)
-                200, // width (pixels)
-                50   // height (pixels)
-            );
+            // ----- Add a rectangle shape -----
+            // Parameters: type, upper left row, upper left row offset, upper left column, upper left column offset, width, height
+            Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 5, 0, 5, 0, 200, 50);
 
-            // Link the shape's text to the VLOOKUP result cell (D2)
-            rect.Text = "=D2";
+            // Link shape's text to the VLOOKUP result cell D2
+            shape.Text = "=D2";
 
-            // Optional: format the shape (fill color, line, etc.)
-            // FillColor may not be available in older library versions; comment if not supported
-            // rect.FillColor = Color.LightYellow;
-            rect.Line.Weight = 1.0;
-            rect.Line.DashStyle = MsoLineDashStyle.Solid;
+            // Optional formatting for visibility
+            shape.Line.Weight = 1;
+            shape.Line.DashStyle = MsoLineDashStyle.Solid;
 
             // Save the workbook
-            string outputPath = "ShapeLinkedToVlookup.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            workbook.Save("ShapeLinkedToVlookup.xlsx");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine("Error: " + ex.Message);
         }
     }
 }

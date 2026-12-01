@@ -1,61 +1,63 @@
-// Title: Refresh all pivot tables after modifying source data in an Excel workbook with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# refresh pivot tables after changing source data | How to recalculate pivot cache programmatically using Aspose.Cells .NET | Update a cell value and refresh all pivot tables in an Excel file with Aspose.Cells | Iterate through worksheets to refresh pivot tables using Aspose.Cells API | RefreshData and CalculateData methods example in Aspose.Cells C#
-// Tags: Aspose.Cells RefreshData method C# | Aspose.Cells CalculateData API | refresh pivot tables Excel Aspose.Cells | update source data and refresh pivot cache Aspose.Cells | iterate worksheets pivot tables Aspose.Cells
+// Title: Programmatically refresh an existing PivotTable after modifying source data with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# refresh pivot table after updating worksheet cells | How to recalculate a PivotTable programmatically using Aspose.Cells .NET | RefreshData and CalculateData methods for PivotTable in Aspose.Cells C# example | Update source data and refresh pivot table in an Excel file with Aspose.Cells | C# code to refresh pivot table when source data changes using Aspose.Cells
+// Tags: Aspose.Cells RefreshData API | Aspose.Cells CalculateData API | programmatic pivot table refresh .NET | modify worksheet cell Aspose.Cells | pivot table data source update C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot; // PivotTable class resides in this namespace
+using Aspose.Cells.Pivot;
 
-// The example loads an existing workbook, modifies cell B2 on the "Data" sheet, then loops through every worksheet and each pivot table, calling RefreshData() and CalculateData() to update the pivot cache and recalculate values before saving the workbook.
-class PivotTableRefreshExample
+// The example loads a workbook (or creates one), changes a cell value on the first worksheet, checks for an existing PivotTable, and calls RefreshData() followed by CalculateData() to synchronize the PivotTable with the updated source before saving the file.
+class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Load the workbook if the file exists; otherwise create a new workbook.
+            Workbook workbook;
+            if (File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                workbook = new Workbook();
+                // Optional: add some default data to avoid empty workbook issues.
+                Worksheet ws = workbook.Worksheets[0];
+                ws.Cells["A1"].PutValue("Value");
+                ws.Cells["A2"].PutValue(0);
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Access the first worksheet (assumed to contain source data).
+            Worksheet dataSheet = workbook.Worksheets[0];
 
-            // Modify the source data (example: change cell B2 in the sheet named "Data")
-            Worksheet dataSheet = workbook.Worksheets["Data"];
-            if (dataSheet == null)
+            // Modify source data as needed (example: change value in cell A2).
+            dataSheet.Cells["A2"].PutValue(12345);
+
+            // Ensure a pivot table exists before attempting to refresh it.
+            if (dataSheet.PivotTables.Count > 0)
             {
-                Console.WriteLine("Error: Worksheet 'Data' does not exist.");
-                return;
+                PivotTable pivot = dataSheet.PivotTables[0];
+                // Refresh the pivot table to reflect the updated source data.
+                pivot.RefreshData();      // Refreshes the data source.
+                pivot.CalculateData();    // Recalculates the pivot table.
             }
-            dataSheet.Cells["B2"].PutValue(12345);
-
-            // Refresh all pivot tables in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            else
             {
-                foreach (PivotTable pivotTable in sheet.PivotTables)
-                {
-                    // Refresh the pivot table's cache with the updated source data
-                    pivotTable.RefreshData();
-
-                    // Recalculate the pivot table values
-                    pivotTable.CalculateData();
-                }
+                Console.WriteLine("No pivot tables found on the first worksheet.");
             }
 
-            // Save the workbook with the refreshed pivot tables
+            // Save the updated workbook.
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
+            // Log or display the exception details for troubleshooting.
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

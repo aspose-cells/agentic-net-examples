@@ -1,70 +1,63 @@
-// Title: Append version number and author initials to an Excel table comment using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads a workbook with Aspose.Cells, retrieves the first ListObject, and appends a version string and author initials to its Comment property before saving the file. | Refactor an existing Aspose.Cells example to merge any existing table comment with new tracking metadata (version and author) and persist the updated workbook.
-// Common Searches: how to add version info to an Excel table comment with Aspose.Cells C# | Aspose.Cells C# update ListObject comment with author initials | append tracking metadata to Excel table comment programmatically .NET | modify existing table comment without overwriting previous text Aspose.Cells | save workbook after changing Excel table comment using Aspose.Cells
-// Tags: Aspose.Cells update ListObject comment | C# append version metadata to Excel table | Excel table comment tracking with Aspose | save workbook after comment modification Aspose.Cells | add author initials to ListObject comment .NET
+// Title: How to add version number and author initials to an Excel table (ListObject) comment using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells add version and author to ListObject comment | update Excel table comment with version info using Aspose.Cells .NET | append author initials to Excel table comment programmatically Aspose.Cells | modify ListObject comment to include metadata in a C# workbook | Aspose.Cells example for editing table comment and saving workbook
+// Tags: Aspose.Cells edit ListObject comment | C# add version metadata to Excel table | Aspose.Cells update table comment | Excel ListObject comment modification .NET | append author initials to Excel table using Aspose
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-namespace AsposeCellsExample
+// The example loads an existing workbook, verifies the first worksheet contains a table (ListObject), reads the current table comment, appends a version string and author initials, updates the Comment property, and saves the workbook to a new file while handling missing files and runtime exceptions.
+class Program
 {
-    // The example loads an XLSX workbook, checks for a table, builds version and author strings, concatenates them with any existing table comment, updates the ListObject's Comment property, and saves the workbook to a new file.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        const string inputFile = "input.xlsx";
+        const string outputFile = "output.xlsx";
+
+        try
         {
-            try
+            // Verify that the input workbook exists
+            if (!File.Exists(inputFile))
             {
-                // Define input and output file paths
-                string inputPath = "input.xlsx";
-                string outputPath = "output.xlsx";
-
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Access the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Ensure the worksheet contains at least one table (ListObject)
-                if (worksheet.ListObjects.Count == 0)
-                {
-                    Console.WriteLine("No tables found in the worksheet.");
-                    return;
-                }
-
-                // Retrieve the first table
-                ListObject table = worksheet.ListObjects[0];
-
-                // Prepare version and author information
-                string versionInfo = "Version: 1.2";
-                string authorInitials = "AB";
-
-                // Combine existing comment with new tracking information
-                string updatedComment = string.IsNullOrWhiteSpace(table.Comment)
-                    ? $"{versionInfo} {authorInitials}"
-                    : $"{table.Comment} {versionInfo} {authorInitials}";
-
-                // Update the table's comment
-                table.Comment = updatedComment.Trim();
-
-                // Save the workbook with the updated comment
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+                Console.WriteLine($"Error: Input file \"{inputFile}\" not found.");
+                return;
             }
-            catch (Exception ex)
+
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputFile);
+
+            // Get the first worksheet (adjust index if needed)
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Ensure the worksheet contains at least one table (ListObject)
+            if (worksheet.ListObjects.Count == 0)
             {
-                // Handle any unexpected errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("Error: No tables (ListObjects) found in the worksheet.");
+                return;
             }
+
+            // Access the first table on the worksheet
+            ListObject table = worksheet.ListObjects[0];
+
+            // Retrieve the current comment (may be empty)
+            string currentComment = table.Comment ?? string.Empty;
+
+            // Define version information and author initials
+            string versionInfo = "Version: 1.2";
+            string authorInfo = "Author: AB";
+
+            // Append the new information to the existing comment
+            table.Comment = $"{currentComment} {versionInfo}, {authorInfo}".Trim();
+
+            // Save the modified workbook
+            workbook.Save(outputFile);
+            Console.WriteLine($"Workbook saved successfully to \"{outputFile}\".");
+        }
+        catch (Exception ex)
+        {
+            // Catch any unexpected errors
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

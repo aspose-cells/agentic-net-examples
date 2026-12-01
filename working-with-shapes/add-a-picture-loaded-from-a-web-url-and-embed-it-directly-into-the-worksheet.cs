@@ -1,54 +1,54 @@
-// Title: Embed a picture from an online URL into an Excel worksheet using Aspose.Cells for .NET
-// AI Prompts: Download an image from a web address with HttpClient, load it into a MemoryStream, and add it to a worksheet at a chosen cell using the Aspose.Cells C# API. | After inserting the picture, adjust its Width and Height properties in pixels via Aspose.Cells. | Save the workbook to a .xlsx file after embedding and resizing the image, then confirm the output path.
-// Common Searches: how to add a picture from a URL to an Excel file using Aspose.Cells C# | Aspose.Cells insert image from web into worksheet memory stream | set picture width and height in pixels with Aspose.Cells API | download image with HttpClient and embed into Excel workbook Aspose.Cells | place picture at row 3 column 2 in Aspose.Cells worksheet
-// Tags: insert picture from URL using Aspose.Cells memory stream | resize embedded image Aspose.Cells C# | download image with HttpClient for Excel workbook | add picture to specific cell coordinates Aspose.Cells | embed web image into .xlsx file Aspose.Cells
+// Title: Insert a picture from an online URL into an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: asp.net download image and embed into Excel with Aspose.Cells | c# add picture from http url to worksheet cell using Aspose.Cells | how to use Pictures.Add with a MemoryStream in Aspose.Cells | save workbook with embedded web image using Aspose.Cells .NET | async download image and insert into Excel file programmatically
+// Tags: Aspose.Cells Pictures.Add from MemoryStream | embed web image into Excel worksheet .NET | download image byte array for Excel shape | insert picture into cell A1 using Aspose.Cells | C# Aspose.Cells image embedding from URL
 
 using System;
 using System.IO;
 using System.Net.Http;
+using System.Threading.Tasks;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, retrieves an image from a specified web URL using HttpClient, streams the image into the first worksheet at row 3, column 2, sets the picture's width to 200 px and height to 150 px, and saves the result as OutputWithPicture.xlsx.
+// The example creates a new Workbook, downloads an image from a specified web URL with HttpClient, wraps the bytes in a MemoryStream, and uses the worksheet's Pictures.Add method to place the picture in cell A1. The workbook is then saved as EmbeddedPicture.xlsx.
 class Program
 {
-    static void Main()
+    static async Task Main()
     {
         try
         {
-            // URL of the picture to embed
-            const string imageUrl = "https://example.com/image.png";
-
-            // Create a new workbook and get the first worksheet
+            // Create a new workbook
             var workbook = new Workbook();
+
+            // Access the first worksheet
             var sheet = workbook.Worksheets[0];
 
-            // Download the image data from the web URL using HttpClient
-            byte[] imageData;
+            // URL of the picture to embed
+            var imageUrl = "https://example.com/image.png";
+
+            // Download the image data
+            byte[] imageBytes;
             using (var httpClient = new HttpClient())
             {
-                imageData = httpClient.GetByteArrayAsync(imageUrl).Result;
+                imageBytes = await httpClient.GetByteArrayAsync(imageUrl);
             }
 
-            // Add the picture to the worksheet using a memory stream (embed directly)
-            using (var ms = new MemoryStream(imageData))
+            // Ensure image data was retrieved
+            if (imageBytes == null || imageBytes.Length == 0)
+                throw new InvalidOperationException("Failed to download image data.");
+
+            // Add the picture to cell A1 (row 0, column 0) using a MemoryStream
+            using (var imageStream = new MemoryStream(imageBytes))
             {
-                // Parameters: upper-left row, upper-left column, picture stream
-                int pictureIndex = sheet.Pictures.Add(2, 1, ms);
-                // Adjust picture size or position if needed
-                Picture picture = sheet.Pictures[pictureIndex];
-                picture.Width = 200;   // width in pixels
-                picture.Height = 150;  // height in pixels
+                sheet.Pictures.Add(0, 0, imageStream);
             }
 
-            // Save the workbook to a file
-            const string outputPath = "OutputWithPicture.xlsx";
+            // Save the workbook
+            var outputPath = "EmbeddedPicture.xlsx";
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

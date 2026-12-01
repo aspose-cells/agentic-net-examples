@@ -1,11 +1,11 @@
-// Title: Create an XLSX workbook, merge cells R2:S2, lock the merged range, and protect the worksheet with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells merge cells R2:S2 and set read‑only | how to lock only a merged range in an Excel sheet using Aspose.Cells C# | save a worksheet with a protected merged area to XLSX with Aspose.Cells | unlock all cells then lock a specific merged region in Aspose.Cells .NET example | apply password‑based worksheet protection for locked cells using Aspose.Cells
-// Tags: merged range lock Aspose.Cells | global cell unlock selective lock C# | export locked worksheet to XLSX Aspose | password protected worksheet .NET | cell style lock flag Aspose.Cells
+// Title: Create and protect a merged cell range (R2:S2) in an Excel workbook using Aspose.Cells for .NET and save as XLSX
+// Common Searches: Aspose.Cells C# merge cells R2 S2 and make them read‑only | How to protect only a merged range in an Excel worksheet with Aspose.Cells .NET | Saving a workbook with a protected merged region to XLSX using Aspose.Cells | C# code to lock merged cells while allowing other cells to be edited in Aspose.Cells | Apply worksheet protection after unlocking all cells in Aspose.Cells
+// Tags: CellArea merge R2:S2 Aspose.Cells | apply locked style to range Aspose.Cells C# | worksheet protect read‑only merged region Aspose.Cells | workbook save as XLSX Aspose.Cells | unlock all cells before worksheet protection Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example creates a new Workbook, unlocks every cell, merges the range R2:S2, locks that merged region, protects the worksheet with a password, and saves the file as MergedProtected.xlsx in XLSX format using Aspose.Cells for .NET.
+// The example creates a new Workbook, unlocks all cells, merges the range R2:S2, applies a locked style to that merged area, protects the worksheet so only the merged cells are read‑only, and saves the file as MergedProtected.xlsx in XLSX format using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
@@ -18,22 +18,23 @@ class Program
             // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Unlock all cells so that only the merged region will be read‑only
-            Style unlockedStyle = sheet.Cells.Style;
-            unlockedStyle.IsLocked = false;
-            // Apply the unlocked style to all cells (Lock flag indicates which attribute to apply)
-            sheet.Cells.ApplyStyle(unlockedStyle, new StyleFlag { Locked = true });
+            // Unlock all cells so they can be edited after protection
+            sheet.Cells.Style.IsLocked = false;
 
-            // Merge cells R2:S2 (row index 1, column indices 17 to 18)
-            sheet.Cells.Merge(1, 17, 1, 18);
+            // Merge cells R2:S2
+            CellArea mergedArea = CellArea.CreateCellArea("R2", "S2");
+            sheet.Cells.Merge(mergedArea.StartRow, mergedArea.StartColumn,
+                              mergedArea.EndRow, mergedArea.EndColumn);
 
-            // Lock the merged region
-            Style lockedStyle = sheet.Cells[1, 17].GetStyle();
+            // Apply a locked style to the merged region (read‑only)
+            Style lockedStyle = workbook.CreateStyle();
             lockedStyle.IsLocked = true;
-            sheet.Cells[1, 17].SetStyle(lockedStyle);
+            StyleFlag flag = new StyleFlag();
+            flag.Locked = true;
+            sheet.Cells.CreateRange("R2:S2").ApplyStyle(lockedStyle, flag);
 
-            // Protect the worksheet (read‑only for locked cells)
-            sheet.Protect(ProtectionType.All, "pwd123", string.Empty);
+            // Protect the worksheet – only locked cells (the merged region) become read‑only
+            sheet.Protect(ProtectionType.All);
 
             // Save the workbook as XLSX
             workbook.Save("MergedProtected.xlsx", SaveFormat.Xlsx);

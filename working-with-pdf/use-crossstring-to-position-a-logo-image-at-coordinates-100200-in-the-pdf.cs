@@ -1,53 +1,62 @@
-// Title: Insert a PNG logo at (100,200) coordinates when converting an Excel workbook to PDF with Aspose.Cells for .NET
-// AI Prompts: Add a free‑floating picture to the first worksheet, set its Left property to 100 and Top property to 200, then save the workbook as PDF. | Load an Excel file, embed a PNG image, position it using absolute point coordinates, and export the sheet to PDF using the Aspose.Cells C# API.
-// Common Searches: how to set picture left and top values in Aspose.Cells before PDF conversion C# | Aspose.Cells place PNG logo at specific point coordinates in generated PDF | free floating image positioning in Excel to PDF conversion using Aspose.Cells .NET
-// Tags: Aspose.Cells free-floating picture positioning | C# set picture left top properties Aspose.Cells | Aspose.Cells Excel to PDF conversion with image overlay | absolute coordinate image placement Aspose.Cells | insert PNG logo into PDF using Aspose.Cells
+// Title: Insert a PNG logo at coordinates (100,200) in a PDF generated from an Aspose.Cells workbook (C#)
+// Common Searches: C# Aspose.Cells add image to worksheet at absolute position before exporting to PDF | How to set picture.Left and picture.Top for logo placement in Aspose.Cells PDF output | Aspose.Cells free-floating picture placement at specific X Y coordinates in PDF | Saving workbook as PDF with logo positioned at (100,200) using Aspose.Cells .NET | Place PNG watermark at exact coordinates in PDF using Aspose.Cells rendering options
+// Tags: free-floating picture Aspose.Cells | absolute image coordinates PDF | insert PNG logo worksheet | PdfSaveOptions one page per sheet | picture.Left picture.Top C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
+using Aspose.Cells.Rendering;
 
-// The program loads an Excel workbook, adds a PNG logo as a free‑floating picture on the first worksheet, positions it at 100 points from the left and 200 points from the top, and saves the result as a PDF.
-class Program
+namespace AsposeCellsPdfLogoExample
 {
-    static void Main()
+    // Creates a new workbook, adds a PNG logo as a free‑floating picture, sets its Left and Top properties to 100 and 200 points for absolute positioning, and saves the workbook as a single‑page PDF.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
             const string logoPath = "logo.png";
-            const string outputPath = "output.pdf";
+            const string outputPdfPath = "Result.pdf";
 
-            // Verify that the required files exist to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input workbook not found: {inputPath}");
+            // Verify that the logo image exists
             if (!File.Exists(logoPath))
-                throw new FileNotFoundException($"Logo image not found: {logoPath}");
+            {
+                Console.WriteLine($"Error: Logo image not found at \"{logoPath}\".");
+                return;
+            }
 
-            // Load the source workbook
-            Workbook workbook = new Workbook(inputPath);
+            try
+            {
+                // 1. Create a new workbook and obtain the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Get the first worksheet where the logo will be placed
-            Worksheet sheet = workbook.Worksheets[0];
+                // 2. Insert the logo image onto the worksheet
+                int pictureIndex = sheet.Pictures.Add(0, 0, logoPath);
+                Aspose.Cells.Drawing.Picture picture = sheet.Pictures[pictureIndex];
 
-            // Add the logo image; the method returns the index of the new picture
-            int pictureIndex = sheet.Pictures.Add(0, 0, logoPath);
-            Picture logo = sheet.Pictures[pictureIndex];
+                // 3. Set the picture to be free‑floating for absolute positioning
+                picture.Placement = Aspose.Cells.Drawing.PlacementType.FreeFloating;
 
-            // Make the picture free‑floating so it can be positioned by absolute coordinates
-            logo.Placement = PlacementType.FreeFloating;
+                // 4. Position the picture at (100, 200) points
+                picture.Left = 100; // X‑coordinate
+                picture.Top = 200;  // Y‑coordinate
 
-            // Position the logo using absolute coordinates (points)
-            logo.Left = 100; // horizontal offset
-            logo.Top = 200;  // vertical offset
+                // 5. Prepare PDF save options
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    OnePagePerSheet = true
+                };
 
-            // Save the workbook as a PDF file with the logo positioned as specified
-            workbook.Save(outputPath, SaveFormat.Pdf);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // 6. Save the workbook as a PDF
+                workbook.Save(outputPdfPath, pdfOptions);
+
+                Console.WriteLine($"PDF successfully created at \"{outputPdfPath}\" with the logo positioned at (100, 200).");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the PDF:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

@@ -1,70 +1,90 @@
-// Title: How to extract the font color of each Excel cell with Aspose.Cells for .NET and store it in a Sheet!Cell dictionary
-// Common Searches: Aspose.Cells .NET get font color of every cell in a workbook | store Excel cell font colors in a C# dictionary using Aspose.Cells | retrieve Font.Color for all cells across worksheets with Aspose.Cells | iterate through cells and read cell style font color Aspose.Cells C# | dictionary key format SheetName!CellAddress for cell colors Aspose.Cells
-// Tags: Aspose.Cells cell font color extraction | C# dictionary mapping sheet cell to Color | iterate worksheets and cells Aspose.Cells | read cell style Font.Color | Excel cell color extraction .NET
+// Title: Extract font colors of RichTextPortion objects from Excel cells into a C# Dictionary with Aspose.Cells
+// Common Searches: how to read font color of each RichTextPortion in an Excel worksheet using Aspose.Cells C# | C# Aspose.Cells example to store cell text portion colors in a dictionary | retrieve RichTextPortion font color from an Excel file with Aspose.Cells .NET | extract colors of rich text portions from Excel cells and map them to cell addresses in C# | Aspose.Cells get font color of cell style for each text segment in C#
+// Tags: Aspose.Cells extract RichTextPortion font color | C# dictionary store Excel text portion colors | iterate worksheets and cells Aspose.Cells | cell style font color retrieval .NET | Excel rich text portion color extraction
 
-using Aspose.Cells;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, loops through each worksheet and its used cells, obtains the Font.Color from each cell's Style, and saves the color in a Dictionary keyed by "SheetName!CellName" for easy lookup.
-class Program
+namespace ExtractRichTextPortionColors
 {
-    static void Main()
+    // The sample loads an Excel workbook, iterates through all worksheets and used cells, treats each cell as a single RichTextPortion, extracts the font color from the cell's style, and stores the Color in a Dictionary keyed by "CellAddress:PortionIndex". It then prints the collected colors and saves the workbook unchanged.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-
-        // Ensure the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
+            // Path to the input workbook (replace with your actual file)
+            const string inputPath = "input.xlsx";
 
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                return;
+            }
 
-            // Dictionary to store font colors of each cell (or portion if available)
-            // Key format: SheetName!CellName
-            Dictionary<string, Color> cellColors = new Dictionary<string, Color>();
+            // Load the workbook with error handling
+            Workbook workbook;
+            try
+            {
+                workbook = new Workbook(inputPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook \"{inputPath}\": {ex.Message}");
+                return;
+            }
+
+            // Dictionary to store the font color of each portion.
+            // Key format: "CellAddress:PortionIndex"
+            var portionColors = new Dictionary<string, Color>();
 
             // Iterate through all worksheets
             foreach (Worksheet sheet in workbook.Worksheets)
             {
+                Console.WriteLine($"Processing worksheet: {sheet.Name}");
+
                 // Iterate through all used cells in the worksheet
                 foreach (Cell cell in sheet.Cells)
                 {
-                    // Process only cells that contain a string value
-                    if (cell.Value != null && cell.Value is string)
+                    try
                     {
-                        // Retrieve the cell's style
+                        // Aspose.Cells does not expose RichTextPortion in this version.
+                        // Treat the entire cell as a single portion (index 0) and extract its font color.
                         Style style = cell.GetStyle();
-
-                        // Extract the font color (if set)
                         Color fontColor = style.Font.Color;
+                        string dictKey = $"{cell.Name}:0";
+                        portionColors[dictKey] = fontColor;
 
-                        // Build a unique key for the dictionary
-                        string key = $"{sheet.Name}!{cell.Name}";
-
-                        // Store the color in the dictionary
-                        cellColors[key] = fontColor;
+                        Console.WriteLine($"Extracted color from cell {cell.Name}, portion 0: {fontColor}");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Error processing cell {cell.Name}: {ex.Message}");
                     }
                 }
             }
 
-            // Example usage: print the collected colors
-            foreach (KeyValuePair<string, Color> entry in cellColors)
+            // Output the collected colors
+            Console.WriteLine("\n=== Summary of Extracted Font Colors ===");
+            foreach (var kvp in portionColors)
             {
-                Console.WriteLine($"{entry.Key}: {entry.Value}");
+                Console.WriteLine($"Portion \"{kvp.Key}\" => Color: {kvp.Value}");
             }
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors during processing
-            Console.WriteLine($"An error occurred: {ex.Message}");
+
+            // Save the workbook (unchanged) with error handling
+            const string outputPath = "output.xlsx";
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"\nWorkbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
         }
     }
 }

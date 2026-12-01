@@ -1,73 +1,124 @@
-// Title: Export Excel chart to PNG images when saving as HTML with Aspose.Cells for .NET and confirm image sources
-// AI Prompts: Generate C# code that configures HtmlSaveOptions.ExportChartImageFormat to PNG, creates a chart in a workbook, and saves the workbook as an HTML file. | Write a C# routine that reads the saved HTML file, extracts every <img> src attribute, and checks that each referenced chart image file ends with .png. | Modify the example to export a line chart instead of a column chart while still using PNG format and performing the same verification steps.
-// Common Searches: how to export Excel chart as PNG when saving workbook to HTML using Aspose.Cells .NET | Aspose.Cells HtmlSaveOptions ExportChartImageFormat property example C# | verify that chart images in generated HTML are PNG files with Aspose.Cells | C# read Aspose.Cells HTML output and list chart image file names | change chart type in Aspose.Cells HTML export while keeping PNG image format
-// Tags: Aspose.Cells export chart PNG in HTML | HtmlSaveOptions ExportChartImageFormat PNG | C# validate chart image extensions in generated HTML | regex extract img src Aspose.Cells HTML output | change chart type Aspose.Cells HTML export
+// Title: Export Aspose.Cells chart images as PNG when saving a workbook to HTML and verify the PNG references in C#
+// Common Searches: how to export chart images as PNG using Aspose.Cells HTMLSaveOptions in C# | C# code to check that chart images in Aspose.Cells generated HTML are PNG files | Aspose.Cells save workbook to HTML with PNG chart images example | validate img src extensions for charts in HTML output from Aspose.Cells .NET | verify chart image format after exporting workbook to HTML with Aspose.Cells
+// Tags: Aspose.Cells HTMLSaveOptions chart PNG export | C# chart image format verification in HTML | Aspose.Cells generated HTML image path validation | export workbook charts as PNG using Aspose.Cells | regex extract img src from Aspose.Cells HTML output
 
 using System;
-using System.Drawing.Imaging;
 using System.IO;
-using System.Linq;
 using System.Text.RegularExpressions;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Saving;
 
-// The sample creates a workbook, adds data and a column chart, sets HtmlSaveOptions.ExportChartImageFormat to PNG, and saves the workbook as an HTML file. It then reads the HTML, extracts all <img> src attributes with a regular expression, and verifies that every chart image reference ends with .png, outputting the verification result.
-class ExportChartAsPngExample
+// The sample creates a workbook, adds a column chart, and saves it to HTML using Aspose.Cells HtmlSaveOptions, which outputs chart images as PNG files. It then reads the generated HTML, extracts all <img> src attributes with a regular expression, resolves each image path, and confirms that every referenced chart image has a .png extension and exists on disk.
+class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and get the first worksheet
+            // Path for the output HTML file
+            string htmlPath = "ChartExport.html";
+
+            // Create a new workbook and add sample data
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
             // Populate data for the chart
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("Jan");
-            sheet.Cells["A3"].PutValue("Feb");
-            sheet.Cells["A4"].PutValue("Mar");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["B4"].PutValue(30);
+            cells["A1"].PutValue("Category");
+            cells["B1"].PutValue("Value");
+            cells["A2"].PutValue("A");
+            cells["A3"].PutValue("B");
+            cells["A4"].PutValue("C");
+            cells["B2"].PutValue(10);
+            cells["B3"].PutValue(20);
+            cells["B4"].PutValue(30);
 
-            // Add a column chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 5);
+            // Add a column chart
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
             Chart chart = sheet.Charts[chartIndex];
             chart.NSeries.Add("B2:B4", true);
             chart.NSeries.CategoryData = "A2:A4";
 
-            // Save workbook as HTML (charts are exported as PNG by default)
-            string htmlPath = "ChartExport.html";
-            HtmlSaveOptions saveOptions = new HtmlSaveOptions(SaveFormat.Html);
-            workbook.Save(htmlPath, saveOptions);
+            // Configure HTML save options (default chart image format is PNG)
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
 
-            // Verify that chart images referenced in the HTML are PNG files
-            if (File.Exists(htmlPath))
-            {
-                string htmlContent = File.ReadAllText(htmlPath);
-                var imgSrcs = Regex.Matches(htmlContent, @"<img[^>]+src\s*=\s*[""']([^""']+)[""']")
-                                   .Cast<Match>()
-                                   .Select(m => m.Groups[1].Value)
-                                   .ToList();
+            // Save the workbook as HTML
+            workbook.Save(htmlPath, htmlOptions);
+            Console.WriteLine($"Workbook saved as HTML to '{htmlPath}' with chart images in PNG format.");
 
-                bool allPng = imgSrcs.All(src => src.EndsWith(".png", StringComparison.OrdinalIgnoreCase));
-                Console.WriteLine("Chart images in HTML are PNG: " + allPng);
-
-                foreach (var src in imgSrcs)
-                {
-                    Console.WriteLine("Image source: " + src);
-                }
-            }
-            else
-            {
-                Console.WriteLine("HTML file was not created: " + htmlPath);
-            }
+            // Verify that the generated HTML references PNG files for chart images
+            VerifyChartImagesArePng(htmlPath);
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
+    }
+
+    static void VerifyChartImagesArePng(string htmlFilePath)
+    {
+        if (!File.Exists(htmlFilePath))
+        {
+            Console.WriteLine("HTML file not found. Verification aborted.");
+            return;
+        }
+
+        // Read the HTML content
+        string htmlContent = File.ReadAllText(htmlFilePath);
+
+        // Regex to extract src attributes from img tags
+        Regex imgSrcRegex = new Regex("<img[^>]+src\\s*=\\s*\"([^\"]+)\"", RegexOptions.IgnoreCase);
+        MatchCollection matches = imgSrcRegex.Matches(htmlContent);
+
+        if (matches.Count == 0)
+        {
+            Console.WriteLine("No <img> tags found in the HTML. No chart images to verify.");
+            return;
+        }
+
+        // Determine the folder where Aspose.Cells stores the image files
+        string htmlDirectory = Path.GetDirectoryName(htmlFilePath) ?? string.Empty;
+        string htmlFileNameWithoutExt = Path.GetFileNameWithoutExtension(htmlFilePath);
+        string imageFolder = Path.Combine(htmlDirectory, $"{htmlFileNameWithoutExt}_files");
+
+        bool allPng = true;
+
+        foreach (Match match in matches)
+        {
+            string src = match.Groups[1].Value;
+            // Resolve relative path to absolute path
+            string imagePath = Path.Combine(htmlDirectory, src.Replace('/', Path.DirectorySeparatorChar));
+
+            // If the src points to the image folder, adjust the path
+            if (!Path.IsPathRooted(imagePath) && Directory.Exists(imageFolder))
+            {
+                imagePath = Path.Combine(imageFolder, Path.GetFileName(src));
+            }
+
+            string extension = Path.GetExtension(imagePath).ToLowerInvariant();
+
+            Console.WriteLine($"Found image: '{src}' -> Extension: '{extension}'");
+
+            if (extension != ".png")
+            {
+                allPng = false;
+                Console.WriteLine($"[ERROR] Image '{src}' is not a PNG file.");
+            }
+            else if (!File.Exists(imagePath))
+            {
+                allPng = false;
+                Console.WriteLine($"[ERROR] Expected PNG file '{imagePath}' does not exist on disk.");
+            }
+        }
+
+        if (allPng)
+        {
+            Console.WriteLine("Verification succeeded: All chart images referenced in the HTML are PNG files.");
+        }
+        else
+        {
+            Console.WriteLine("Verification failed: Some chart images are not PNG files or missing.");
         }
     }
 }

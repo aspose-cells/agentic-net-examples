@@ -1,65 +1,75 @@
-// Title: Copy a shape's absolute position to another shape in an Excel worksheet using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# get shape top and left coordinates from worksheet | How to align two shapes to the same location with Aspose.Cells .NET | Set target shape position equal to source shape in an .xlsx file using Aspose.Cells API | Retrieve absolute position of a shape and apply it to another shape in C# | Programmatically copy shape location in Excel with Aspose.Cells
-// Tags: Aspose.Cells shape coordinate transfer | C# align worksheet shapes | Excel shape top left positioning Aspose | copy shape location .xlsx Aspose.Cells | shape alignment using Aspose.Cells .NET
+// Title: How to read a shape’s absolute position and align another shape to the same coordinates with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells get shape pixel coordinates | Aspose.Cells set shape LeftToCorner and TopToCorner values | Copy location of one Excel shape to another using Aspose.Cells | Retrieve absolute position of a rectangle shape in a worksheet | Align an ellipse to a rectangle’s position with Aspose.Cells .NET
+// Tags: Aspose.Cells shape LeftToCorner property | Aspose.Cells shape TopToCorner property | align two shapes Aspose.Cells | copy shape coordinates Excel .NET | retrieve shape absolute position Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an Excel workbook, obtains two shapes by name, reads the source shape's Top and Left values, assigns those coordinates to the target shape to align them, and saves the updated file.
-class ShapeAlignment
+namespace ShapeAlignmentDemo
 {
-    static void Main()
+    // The example creates a workbook, adds a rectangle (source) and an ellipse (target) to the first worksheet, reads the source shape's LeftToCorner and TopToCorner pixel offsets, assigns those offsets to the target shape to align it, and saves the result as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Path where the resulting workbook will be saved
+            const string outputPath = "AlignedShapes.xlsx";
 
-            // Ensure the input file exists before loading
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
+                // ------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // ------------------------------------------------------------
+                // 2. Add two shapes to the worksheet
+                //    - shapeA: the source shape whose position we will read
+                //    - shapeB: the target shape that will be aligned to shapeA
+                // ------------------------------------------------------------
+                // Add a rectangle shape (shapeA)
+                // Parameters: upper left row, upper left column, top offset, left offset, height, width
+                Shape shapeA = worksheet.Shapes.AddRectangle(2, 2, 0, 0, 80, 150);
+                shapeA.Name = "SourceRectangle";
+                shapeA.AlternativeText = "Source shape";
+
+                // Add an ellipse shape (shapeB) at an arbitrary different location
+                // Use AddAutoShape with AutoShapeType.Oval to create an ellipse
+                Shape shapeB = worksheet.Shapes.AddAutoShape(AutoShapeType.Oval, 5, 5, 0, 0, 80, 150);
+                shapeB.Name = "TargetEllipse";
+                shapeB.AlternativeText = "Target shape (will be aligned)";
+
+                // ------------------------------------------------------------
+                // 3. Retrieve the absolute position of shapeA
+                //    LeftToCorner  -> horizontal offset from the worksheet's left border (pixels)
+                //    TopToCorner   -> vertical offset from the worksheet's top border (pixels)
+                // ------------------------------------------------------------
+                int sourceLeft = shapeA.LeftToCorner;
+                int sourceTop = shapeA.TopToCorner;
+
+                Console.WriteLine($"Source shape position: LeftToCorner = {sourceLeft}, TopToCorner = {sourceTop}");
+
+                // ------------------------------------------------------------
+                // 4. Align shapeB to the same coordinates as shapeA
+                // ------------------------------------------------------------
+                shapeB.LeftToCorner = sourceLeft;
+                shapeB.TopToCorner = sourceTop;
+
+                Console.WriteLine($"Target shape aligned to LeftToCorner = {shapeB.LeftToCorner}, TopToCorner = {shapeB.TopToCorner}");
+
+                // ------------------------------------------------------------
+                // 5. Save the workbook
+                // ------------------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
             }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Access the shapes collection on the worksheet
-            ShapeCollection shapes = sheet.Shapes;
-
-            // Retrieve the source shape (replace with actual shape name)
-            Shape sourceShape = shapes["SourceShapeName"];
-            if (sourceShape == null)
+            catch (Exception ex)
             {
-                Console.WriteLine("Source shape not found.");
-                return;
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Retrieve the target shape (replace with actual shape name)
-            Shape targetShape = shapes["TargetShapeName"];
-            if (targetShape == null)
-            {
-                Console.WriteLine("Target shape not found.");
-                return;
-            }
-
-            // Align the target shape to the same coordinates as the source shape
-            targetShape.Top = sourceShape.Top;
-            targetShape.Left = sourceShape.Left;
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

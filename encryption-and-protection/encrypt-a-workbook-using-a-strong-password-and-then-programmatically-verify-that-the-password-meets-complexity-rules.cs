@@ -1,104 +1,171 @@
-// Title: Encrypt an Excel workbook with a strong password and enforce password complexity using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells encrypt workbook with a strong password and validate complexity | How to verify Excel file encryption by opening without password using Aspose.Cells | Load an encrypted XLSX file with password using Aspose.Cells LoadOptions in .NET | Set workbook structure protection with password in Aspose.Cells C# | Implement password complexity rules before protecting an Excel workbook with Aspose.Cells
-// Tags: Aspose.Cells workbook password protection | C# strong password validation for Excel | Aspose.Cells structure protection API | LoadOptions password-based workbook loading | check Excel file encryption status Aspose.Cells
+// Title: Encrypt an Excel workbook with a strong password and enforce password‑complexity rules using Aspose.Cells for .NET
+// Common Searches: how to set a password on an Aspose.Cells workbook in C# | c# validate Excel password complexity before saving with Aspose.Cells | check if an Excel file saved with Aspose.Cells is encrypted | open a password‑protected workbook using Aspose.Cells LoadOptions in C# | example of password complexity regex for Excel encryption in .NET
+// Tags: Aspose.Cells workbook password encryption C# | Workbook.Settings.Password property usage | LoadOptions.Password for opening protected Excel | Workbook.Settings.IsEncrypted verification | password complexity validation regex .NET
 
 using System;
 using System.IO;
-using System.Linq;
+using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-// The example defines a method that checks a password for minimum length, uppercase, lowercase, digit, and special‑character requirements. After validation, it creates a Workbook, assigns the strong password to Settings.Password, protects the workbook structure, and saves the file as an encrypted XLSX. It then demonstrates verification by attempting to open the file without a password (which fails) and successfully opening it with the correct password using LoadOptions.
-class WorkbookEncryptionDemo
+namespace WorkbookEncryptionDemo
 {
-    // Checks if the password meets complexity requirements:
-    // - Minimum 8 characters
-    // - At least one uppercase letter
-    // - At least one lowercase letter
-    // - At least one digit
-    // - At least one special character
-    static bool IsPasswordComplex(string password)
+    // The sample demonstrates creating a new Workbook, validating a strong password with regex rules, applying the password via Workbook.Settings.Password (which encrypts the file), saving it as an XLSX, confirming encryption using Workbook.Settings.IsEncrypted, and loading the protected workbook with correct and incorrect passwords using LoadOptions.Password.
+    class Program
     {
-        if (string.IsNullOrEmpty(password) || password.Length < 8)
+        // Define the path for the encrypted workbook
+        private const string EncryptedFilePath = "EncryptedWorkbook.xlsx";
+
+        static void Main(string[] args)
+        {
+            // Example strong password (you can replace this with user input)
+            string password = "Str0ng!Passw0rd#2024";
+
+            Console.WriteLine("Starting workbook encryption demo...");
+
+            // Verify password complexity before applying it
+            if (!IsPasswordComplex(password, out string complexityMessage))
+            {
+                Console.WriteLine("Password does not meet complexity requirements:");
+                Console.WriteLine(complexityMessage);
+                return;
+            }
+
+            Console.WriteLine("Password meets complexity requirements.");
+
+            // Create, encrypt, and save the workbook
+            CreateAndEncryptWorkbook(password);
+
+            // Verify that the workbook is indeed encrypted
+            VerifyWorkbookEncryption();
+
+            // Attempt to open the encrypted workbook using the correct password
+            LoadWorkbookWithPassword(password);
+
+            // Attempt to open the encrypted workbook using an incorrect password (should fail)
+            LoadWorkbookWithPassword("WrongPassword123!");
+
+            Console.WriteLine("Demo completed.");
+        }
+
+        private static bool IsPasswordComplex(string password, out string message)
+        {
+            var errors = new System.Collections.Generic.List<string>();
+
+            if (string.IsNullOrEmpty(password) || password.Length < 8)
+                errors.Add("- Minimum length of 8 characters.");
+
+            if (!Regex.IsMatch(password, @"[A-Z]"))
+                errors.Add("- At least one uppercase letter.");
+
+            if (!Regex.IsMatch(password, @"[a-z]"))
+                errors.Add("- At least one lowercase letter.");
+
+            if (!Regex.IsMatch(password, @"\d"))
+                errors.Add("- At least one digit.");
+
+            if (!Regex.IsMatch(password, @"[\W_]"))
+                errors.Add("- At least one special character (e.g., !@#$%).");
+
+            if (errors.Count == 0)
+            {
+                message = string.Empty;
+                return true;
+            }
+
+            message = string.Join(Environment.NewLine, errors);
             return false;
-
-        bool hasUpper = password.Any(char.IsUpper);
-        bool hasLower = password.Any(char.IsLower);
-        bool hasDigit = password.Any(char.IsDigit);
-        bool hasSpecial = password.Any(ch => !char.IsLetterOrDigit(ch));
-
-        return hasUpper && hasLower && hasDigit && hasSpecial;
-    }
-
-    static void Main()
-    {
-        // Define a strong password
-        string strongPassword = "Str0ng!Passw0rd";
-
-        // Verify password complexity before applying it
-        if (!IsPasswordComplex(strongPassword))
-        {
-            Console.WriteLine("Password does not meet complexity requirements.");
-            return;
         }
 
-        try
+        /// <summary>
+        /// Creates a simple workbook, sets a strong password, and saves it encrypted.
+        /// </summary>
+        private static void CreateAndEncryptWorkbook(string password)
         {
-            // ---------- Create a new workbook ----------
-            Workbook workbook = new Workbook();
-
-            // Add some sample data (optional)
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Hello, Aspose.Cells!");
-
-            // ---------- Encrypt the workbook with the strong password ----------
-            // Set the password for opening the file (encryption)
-            workbook.Settings.Password = strongPassword;
-
-            // Optional: protect workbook structure
-            workbook.Protect(ProtectionType.Structure, strongPassword);
-
-            // Save the encrypted workbook
-            string encryptedPath = "EncryptedWorkbook.xlsx";
-            workbook.Save(encryptedPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved and encrypted at: {Path.GetFullPath(encryptedPath)}");
-
-            // ---------- Verify that the workbook is encrypted ----------
-            if (File.Exists(encryptedPath))
+            try
             {
-                // Attempt to load without a password (should fail)
-                try
+                // Initialize a new workbook
+                using (Workbook workbook = new Workbook())
                 {
-                    Workbook loadFail = new Workbook(encryptedPath);
-                    Console.WriteLine("Error: Workbook opened without password (encryption not applied).");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine("Successfully blocked opening without password: " + ex.Message);
+                    // Add some sample data
+                    Worksheet sheet = workbook.Worksheets[0];
+                    sheet.Name = "Data";
+                    sheet.Cells["A1"].PutValue("Item");
+                    sheet.Cells["B1"].PutValue("Quantity");
+                    sheet.Cells["A2"].PutValue("Apples");
+                    sheet.Cells["B2"].PutValue(10);
+                    sheet.Cells["A3"].PutValue("Oranges");
+                    sheet.Cells["B3"].PutValue(15);
+
+                    // Set the workbook password (this encrypts the file)
+                    workbook.Settings.Password = password;
+
+                    // Save the encrypted workbook
+                    workbook.Save(EncryptedFilePath, SaveFormat.Xlsx);
                 }
 
-                // Load with the correct password
-                try
-                {
-                    LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
-                    {
-                        Password = strongPassword
-                    };
-                    Workbook loadedWorkbook = new Workbook(encryptedPath, loadOptions);
-                    Console.WriteLine("Workbook opened successfully with the correct password.");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine("Failed to open workbook with password: " + ex.Message);
-                }
+                Console.WriteLine($"Workbook encrypted and saved to '{EncryptedFilePath}'.");
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine("Encrypted file not found.");
+                Console.WriteLine($"Error during workbook creation/encryption: {ex.Message}");
+                throw;
             }
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Loads the saved workbook without a password to confirm that it is encrypted.
+        /// </summary>
+        private static void VerifyWorkbookEncryption()
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // Load the workbook without providing a password
+                Workbook wb = new Workbook(EncryptedFilePath);
+                bool isEncrypted = wb.Settings.IsEncrypted;
+                Console.WriteLine($"Workbook.IsEncrypted property reports: {isEncrypted}");
+
+                if (!isEncrypted)
+                {
+                    Console.WriteLine("Warning: The workbook does not appear to be encrypted.");
+                }
+                else
+                {
+                    Console.WriteLine("Encryption verification succeeded: workbook is encrypted.");
+                }
+            }
+            catch (Exception ex)
+            {
+                // Expected exception when trying to open an encrypted file without a password
+                Console.WriteLine($"Expected error when opening encrypted workbook without password: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Attempts to load the encrypted workbook using the supplied password.
+        /// </summary>
+        private static void LoadWorkbookWithPassword(string passwordToUse)
+        {
+            Console.WriteLine($"Attempting to load workbook with password: '{passwordToUse}'");
+            try
+            {
+                LoadOptions loadOptions = new LoadOptions
+                {
+                    Password = passwordToUse
+                };
+
+                using (Workbook wb = new Workbook(EncryptedFilePath, loadOptions))
+                {
+                    Console.WriteLine("Workbook opened successfully.");
+                    Console.WriteLine($"IsEncrypted flag after load: {wb.Settings.IsEncrypted}");
+                    // Display a cell value to prove data integrity
+                    string item = wb.Worksheets[0].Cells["A2"].StringValue;
+                    Console.WriteLine($"Sample cell value (A2): {item}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to open workbook with provided password. Error: {ex.Message}");
+            }
         }
     }
 }

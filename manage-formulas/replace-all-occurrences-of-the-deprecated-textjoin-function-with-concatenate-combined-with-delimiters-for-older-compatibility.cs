@@ -1,99 +1,92 @@
-// Title: Replace deprecated TEXTJOIN formulas with CONCATENATE in Excel workbooks using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells replace TEXTJOIN function with CONCATENATE in an existing workbook | How to convert TEXTJOIN formulas to CONCATENATE for older Excel versions using Aspose.Cells | Programmatically update Excel formulas: replace TEXTJOIN with CONCATENATE via Aspose.Cells .NET | Regex‑based formula transformation in Aspose.Cells to remove TEXTJOIN usage | Batch modify Excel workbook formulas from TEXTJOIN to CONCATENATE using C#
-// Tags: Aspose.Cells formula conversion | C# Excel function replacement | batch modify Excel formulas | regex based formula editing | legacy Excel compatibility
+// Title: Programmatically replace deprecated TEXTJOIN formulas with CONCATENATE in Excel files using Aspose.Cells for .NET
+// Common Searches: C# code to convert TEXTJOIN formulas to CONCATENATE with Aspose.Cells | how to update Excel workbook formulas from TEXTJOIN to CONCATENATE using Aspose.Cells .NET | replace TEXTJOIN function in existing .xlsx files via Aspose.Cells API | regex based transformation of TEXTJOIN to CONCATENATE in C# | migrate legacy Excel formulas for older version compatibility using Aspose.Cells
+// Tags: Aspose.Cells formula replacement | TEXTJOIN to CONCATENATE migration | C# regex for Excel formula conversion | handle deprecated Excel functions .NET | parse and split Excel arguments C#
 
 using System;
-using System.IO;
-using System.Linq;
 using System.Text.RegularExpressions;
-using System.Collections.Generic;
 using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, scans every worksheet and formula cell, uses a case‑insensitive regular expression to locate TEXTJOIN calls, extracts the delimiter and text arguments, builds an equivalent CONCATENATE formula by interleaving the delimiter, replaces the original formula, and saves the updated workbook to a new file for compatibility with older Excel versions.
+// The example loads an Excel workbook with Aspose.Cells, scans every worksheet and cell for formulas containing the TEXTJOIN function, captures its delimiter, ignore‑empty flag, and arguments using a regular expression, splits the argument list while respecting nested parentheses, builds an equivalent CONCATENATE formula that inserts the delimiter between arguments (ignoring the ignore‑empty flag), replaces the original formula, and saves the updated workbook.
 class TextJoinReplacer
 {
-    static void Main(string[] args)
+    static void Main()
     {
-        // Input and output file paths
-        string inputPath = @"C:\Docs\SourceWorkbook.xlsx";
-        string outputPath = @"C:\Docs\UpdatedWorkbook.xlsx";
+        // Load the workbook (replace with your file path)
+        Workbook workbook = new Workbook("Input.xlsx");
 
-        try
+        // Regular expression to capture TEXTJOIN arguments:
+        // Group 1: delimiter (e.g., \", \" or \",\")
+        // Group 2: ignore_empty flag (TRUE/FALSE)
+        // Group 3: the remaining arguments (could be a range or list of values)
+        Regex textJoinRegex = new Regex(@"TEXTJOIN\(\s*([^,]+)\s*,\s*([^,]+)\s*,\s*(.+?)\)", RegexOptions.IgnoreCase);
+
+        foreach (Worksheet sheet in workbook.Worksheets)
         {
-            // Verify input file exists
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input file not found: {inputPath}");
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Regex to capture TEXTJOIN arguments (case‑insensitive)
-            Regex textJoinRegex = new Regex(@"TEXTJOIN\(([^)]*)\)", RegexOptions.IgnoreCase);
-
-            // Iterate through all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Iterate through all cells that contain formulas
+            foreach (Cell cell in sheet.Cells)
             {
-                // Iterate through all cells in the sheet
-                foreach (Cell cell in sheet.Cells)
+                if (!cell.IsFormula) continue;
+
+                string formula = cell.Formula;
+
+                // Check if the formula contains TEXTJOIN
+                if (!formula.Contains("TEXTJOIN", StringComparison.OrdinalIgnoreCase)) continue;
+
+                // Replace each TEXTJOIN occurrence with an equivalent CONCATENATE formula
+                string newFormula = textJoinRegex.Replace(formula, match =>
                 {
-                    // Process only formula cells
-                    if (cell.IsFormula)
+                    string delimiter = match.Groups[1].Value.Trim();
+                    string ignoreEmpty = match.Groups[2].Value.Trim();
+                    string arguments = match.Groups[3].Value.Trim();
+
+                    // Split arguments by commas that are not inside parentheses
+                    var argsList = SplitArguments(arguments);
+
+                    // Build CONCATENATE formula inserting the delimiter between arguments
+                    // Note: This simple conversion does not handle ignore_empty = TRUE.
+                    // For full compatibility, additional logic would be required.
+                    string concatFormula = "CONCATENATE(";
+                    for (int i = 0; i < argsList.Length; i++)
                     {
-                        string formula = cell.Formula; // Formula includes leading '='
-
-                        // Look for TEXTJOIN in the formula
-                        Match match = textJoinRegex.Match(formula);
-                        if (match.Success)
+                        concatFormula += argsList[i];
+                        if (i < argsList.Length - 1)
                         {
-                            // Arguments inside TEXTJOIN(...)
-                            string argsInside = match.Groups[1].Value;
-
-                            // Split on commas (simple split, assumes no nested commas)
-                            string[] allArgs = argsInside
-                                .Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
-                                .Select(a => a.Trim())
-                                .ToArray();
-
-                            // TEXTJOIN requires at least three arguments: delimiter, ignore_empty, text1
-                            if (allArgs.Length >= 3)
-                            {
-                                string delimiter = allArgs[0]; // First argument is the delimiter
-                                // string ignoreEmpty = allArgs[1]; // Ignored for CONCATENATE conversion
-                                string[] textArgs = allArgs.Skip(2).ToArray(); // Remaining texts to join
-
-                                // Build CONCATENATE argument list interleaving the delimiter
-                                List<string> newParts = new List<string>();
-                                for (int i = 0; i < textArgs.Length; i++)
-                                {
-                                    newParts.Add(textArgs[i]); // Add the text argument
-                                    if (i < textArgs.Length - 1)
-                                        newParts.Add(delimiter); // Add delimiter between texts
-                                }
-
-                                // Construct the new formula string
-                                string newFormula = "=CONCATENATE(" + string.Join(", ", newParts) + ")";
-
-                                // Replace the original formula
-                                cell.Formula = newFormula;
-                            }
+                            concatFormula += $", {delimiter}, ";
                         }
                     }
-                }
+                    concatFormula += ")";
+
+                    return concatFormula;
+                });
+
+                // Assign the transformed formula back to the cell
+                cell.Formula = newFormula;
             }
-
-            // Ensure output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to: {outputPath}");
         }
-        catch (Exception ex)
+
+        // Save the modified workbook (replace with your desired output path)
+        workbook.Save("Output.xlsx");
+    }
+
+    // Helper method to split function arguments while respecting nested parentheses
+    private static string[] SplitArguments(string args)
+    {
+        var result = new System.Collections.Generic.List<string>();
+        int start = 0;
+        int depth = 0;
+        for (int i = 0; i < args.Length; i++)
         {
-            Console.WriteLine("An error occurred:");
-            Console.WriteLine(ex.Message);
+            char c = args[i];
+            if (c == '(') depth++;
+            else if (c == ')') depth--;
+            else if (c == ',' && depth == 0)
+            {
+                result.Add(args.Substring(start, i - start).Trim());
+                start = i + 1;
+            }
         }
+        // Add the last argument
+        result.Add(args.Substring(start).Trim());
+        return result.ToArray();
     }
 }

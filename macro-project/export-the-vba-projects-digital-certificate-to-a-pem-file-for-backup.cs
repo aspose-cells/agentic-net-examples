@@ -1,65 +1,87 @@
-// Title: Export a VBA project's digital certificate to a PEM file using Aspose.Cells for .NET (C#)
-// Common Searches: aspnet export vba project certificate to pem using aspose.cells | c# backup vba digital signature from xlsm workbook | how to retrieve DigitalSignatureInfo from VbaProject in Aspose.Cells | save vba macro certificate as pem file with reflection in C# | export vba digital certificate from macro-enabled workbook using Aspose.Cells
-// Tags: Aspose.Cells VBA project certificate handling | VbaProject signature info reflection | C# retrieve VBA signing certificate | Generate PEM from VBA macro certificate | Macro-enabled workbook certificate extraction
+// Title: Export a signed VBA project's digital certificate to a PEM file using Aspose.Cells for .NET
+// Common Searches: aspocells export vba project certificate to pem c# | retrieve signed vba macro certificate using aspose.cells .net | backup vba digital certificate as pem file in c# | extract certificate from signed vba project with aspose.cells | convert x509certificate2 to pem using c# aspocells
+// Tags: Aspose.Cells VBA certificate PEM export workflow | Reflection access to VbaProject SignatureInfo | DER to PEM conversion for X509Certificate2 in C# | Backing up signed VBA macro certificates | Workbook loading and VBA signing verification Aspose.Cells
 
 using System;
 using System.IO;
 using System.Reflection;
+using System.Security.Cryptography.X509Certificates;
 using Aspose.Cells;
-using Aspose.Cells.Vba; // Provides VbaProject and related classes
 
-// The example loads a macro‑enabled XLSM workbook with Aspose.Cells, accesses its VbaProject, uses reflection to obtain the DigitalSignatureInfo when available, and invokes its Export method to write the VBA project's digital certificate to a PEM file, including checks for missing files or certificates and robust error handling.
-class Program
+// The example loads an Excel workbook, verifies the presence of a signed VBA project, uses reflection to obtain the SignatureInfo and its X509Certificate2, exports the certificate in DER format, converts it to PEM text, and writes the PEM file to disk, with comprehensive error handling.
+class ExportVbaCertificate
 {
     static void Main()
     {
-        const string inputPath = "input.xlsm";
-        const string certPath = "vba_certificate.pem";
+        // Path to the Excel file that contains the VBA project
+        string excelFilePath = "input.xlsx";
 
-        // Verify that the input workbook exists to avoid FileNotFoundException.
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
+        // Path where the PEM file will be saved
+        string pemFilePath = "vba_certificate.pem";
 
         try
         {
-            // Load the workbook that contains the VBA project.
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the VBA project from the workbook.
-            VbaProject vbaProject = workbook.VbaProject;
-
-            // Attempt to retrieve the DigitalSignatureInfo via reflection
-            // (property may not exist in older Aspose.Cells versions).
-            object digitalSignature = null;
-            if (vbaProject != null)
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(excelFilePath))
             {
-                PropertyInfo sigProp = vbaProject.GetType().GetProperty("DigitalSignatureInfo",
-                    BindingFlags.Public | BindingFlags.Instance);
-                if (sigProp != null)
-                {
-                    digitalSignature = sigProp.GetValue(vbaProject);
-                }
+                Console.WriteLine($"Error: The file '{excelFilePath}' was not found.");
+                return;
             }
 
-            if (digitalSignature != null)
+            // Load the workbook
+            Workbook workbook = new Workbook(excelFilePath);
+
+            // Check if the workbook has a VBA project and if it is signed
+            if (workbook.VbaProject != null && workbook.VbaProject.IsSigned)
             {
-                // Export the certificate to a PEM file for backup using reflection.
-                MethodInfo exportMethod = digitalSignature.GetType().GetMethod("Export",
-                    new[] { typeof(string) });
-                exportMethod?.Invoke(digitalSignature, new object[] { certPath });
-                Console.WriteLine("VBA digital certificate exported successfully.");
+                // Try to obtain the SignatureInfo property via reflection (covers different library versions)
+                PropertyInfo signatureInfoProp = workbook.VbaProject.GetType().GetProperty("SignatureInfo", BindingFlags.Public | BindingFlags.Instance);
+                if (signatureInfoProp != null)
+                {
+                    object signatureInfo = signatureInfoProp.GetValue(workbook.VbaProject);
+                    if (signatureInfo != null)
+                    {
+                        // Retrieve the Certificate property from the SignatureInfo object
+                        PropertyInfo certProp = signatureInfo.GetType().GetProperty("Certificate", BindingFlags.Public | BindingFlags.Instance);
+                        X509Certificate2 cert = certProp?.GetValue(signatureInfo) as X509Certificate2;
+
+                        if (cert != null)
+                        {
+                            // Export the certificate bytes in DER format
+                            byte[] derBytes = cert.Export(X509ContentType.Cert);
+
+                            // Convert DER bytes to PEM format
+                            string pem = "-----BEGIN CERTIFICATE-----\n" +
+                                         Convert.ToBase64String(derBytes, Base64FormattingOptions.InsertLineBreaks) +
+                                         "\n-----END CERTIFICATE-----";
+
+                            // Write the PEM string to the specified file
+                            File.WriteAllText(pemFilePath, pem);
+                            Console.WriteLine($"VBA digital certificate exported successfully to '{pemFilePath}'.");
+                        }
+                        else
+                        {
+                            Console.WriteLine("The VBA project is signed, but the certificate could not be retrieved.");
+                        }
+                    }
+                    else
+                    {
+                        Console.WriteLine("Signature information is unavailable for the signed VBA project.");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("The current Aspose.Cells version does not expose SignatureInfo; cannot extract the certificate.");
+                }
             }
             else
             {
-                Console.WriteLine("No digital certificate found in the VBA project.");
+                Console.WriteLine("The workbook does not contain a signed VBA project.");
             }
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors gracefully.
+            // Catch any unexpected errors and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

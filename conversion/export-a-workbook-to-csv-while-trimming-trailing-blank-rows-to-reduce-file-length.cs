@@ -1,37 +1,62 @@
-// Title: Trim trailing blank rows from an Excel workbook and export to CSV using Aspose.Cells for .NET (C#)
-// Common Searches: c# aspose.cells remove trailing empty rows before saving as csv | how to delete rows after the last data row in each worksheet using aspose.cells | export excel to csv without extra blank rows in asp.net with aspose.cells | trim blank rows in workbook then save as csv using aspose.cells c# | aspose.cells c# save first worksheet as csv after removing empty rows
-// Tags: clean empty rows aspose.cells c# | export worksheet to csv aspose.cells | delete rows after MaxDataRow aspose.cells | save workbook as csv without empty rows | iterate worksheets aspose.cells c# | remove extra rows excel aspose.cells
+// Title: Export an Excel workbook to CSV with Aspose.Cells while removing trailing blank rows in C#
+// Common Searches: Aspose.Cells C# export worksheet to CSV after deleting empty rows at the bottom | how to trim trailing blank rows in Excel file before saving as CSV using Aspose.Cells | remove extra rows beyond MaxDataRow and save as UTF‑8 CSV with Aspose.Cells | C# code to delete rows after last data row in each sheet and convert to CSV | save trimmed Excel workbook as CSV with UTF-8 encoding using Aspose.Cells
+// Tags: delete rows after MaxDataRow Aspose.Cells | export trimmed workbook to CSV UTF-8 | Aspose.Cells CSV conversion with row trimming | remove trailing blank rows Excel C# | TxtSaveOptions CSV encoding UTF8 Aspose.Cells
 
 using System;
+using System.IO;
+using System.Text;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, iterates through each worksheet to locate the last populated row using MaxDataRow, deletes any rows that follow, and then saves the first worksheet as a CSV file, eliminating trailing blank rows.
-class Program
+// The example loads an existing XLSX file, iterates through each worksheet to find the last populated row (MaxDataRow), deletes any rows below it, and then saves the cleaned workbook as a UTF‑8 encoded CSV using TxtSaveOptions.
+class ExportWorkbookToCsv
 {
     static void Main()
     {
-        // Load the source workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Process each worksheet to remove trailing blank rows
-        foreach (Worksheet sheet in workbook.Worksheets)
+        try
         {
-            // Determine the last row that contains data
-            int lastDataRow = sheet.Cells.MaxDataRow; // zero‑based index
+            // Path to the source workbook
+            string inputPath = "input.xlsx";
 
-            // If there are rows after the last data row, delete them
-            int totalRows = sheet.Cells.MaxRow; // total rows in the sheet (zero‑based)
-            int rowsToDelete = totalRows - lastDataRow;
-
-            if (rowsToDelete > 0)
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                // Delete rows starting from the row after the last data row
-                // Parameters: start row index (zero‑based), number of rows to delete
-                sheet.Cells.DeleteRows(lastDataRow + 1, rowsToDelete);
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
             }
-        }
 
-        // Save the trimmed workbook as CSV (only the first worksheet is exported by default)
-        workbook.Save("output.csv", SaveFormat.Csv);
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Trim trailing blank rows in each worksheet
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                // Determine the last row that contains data (zero‑based index)
+                int lastDataRow = sheet.Cells.MaxDataRow;
+
+                // Index of the last possible row in the sheet (zero‑based)
+                int totalRows = sheet.Cells.MaxRow;
+
+                // If there are rows after the last data row, delete them
+                if (lastDataRow < totalRows)
+                {
+                    int rowsToDelete = totalRows - lastDataRow;
+                    sheet.Cells.DeleteRows(lastDataRow + 1, rowsToDelete);
+                }
+            }
+
+            // Save the trimmed workbook as CSV with UTF‑8 encoding
+            string outputPath = "output.csv";
+            TxtSaveOptions csvOptions = new TxtSaveOptions(SaveFormat.CSV)
+            {
+                Encoding = Encoding.UTF8
+            };
+            workbook.Save(outputPath, csvOptions);
+
+            Console.WriteLine($"Workbook successfully exported to CSV: {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

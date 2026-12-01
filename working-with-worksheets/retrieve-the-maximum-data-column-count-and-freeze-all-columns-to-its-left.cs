@@ -1,50 +1,61 @@
-// Title: Freeze columns to the left of the last populated column in an Excel sheet using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that loads an XLSX file with Aspose.Cells, finds the worksheet's MaxDataColumn, and calls FreezePanes to lock all columns before that column. | Show how to combine Cells.MaxDataColumn and FreezePanes to dynamically freeze columns up to the used range in a .NET Excel workbook. | Create a .NET example that determines the last data column, freezes the pane at column (maxDataColumn + 1), and saves the modified workbook.
-// Common Searches: aspocells c# freeze panes up to the last used column | how to lock columns before the max data column in an Excel workbook using Aspose.Cells | retrieve maximum data column and apply FreezePanes in .NET | dynamic freeze panes based on used range with Aspose.Cells for .NET | C# example for freezing columns left of the populated area in Excel
-// Tags: Aspose.Cells FreezePanes using MaxDataColumn | C# get last populated column Excel | dynamic column freeze Aspose.Cells | Excel used range column count .NET | lock columns left of used range Aspose.Cells | determine MaxDataColumn property C#
+// Title: How to find the highest used column across all worksheets and freeze columns to its left with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# get last column with data across multiple worksheets | freeze panes up to the maximum data column in an Excel workbook using Aspose.Cells | determine maximum used column index in a .xlsx file with Aspose.Cells .NET | apply FreezePanes to all sheets based on the furthest data column in C# | C# script to freeze columns left of the last populated column in every worksheet
+// Tags: max used column detection Aspose.Cells | column freeze based on data extent C# | worksheet iteration for column analysis .NET | global FreezePanes application Aspose.Cells | Excel workbook column range calculation
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads 'input.xlsx', accesses the first worksheet, uses Cells.MaxDataColumn (and MaxDataRow) to locate the furthest populated column, then freezes all columns to its left with FreezePanes, and saves the result as 'output.xlsx' while handling errors.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an existing Excel workbook, scans every worksheet to identify the furthest column that contains data, then freezes all columns to the left of that column on each sheet using Aspose.Cells for .NET, and finally saves the updated file.
+    class Program
     {
-        try
+        static void Main()
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                string inputPath = "input.xlsx";
+                string outputPath = "output.xlsx";
+
+                // Ensure the input file exists
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Find the maximum data column index across all worksheets
+                int maxDataColumnIndex = -1;
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    int lastCol = sheet.Cells.MaxDataColumn; // zero‑based index of last column with data
+                    if (lastCol > maxDataColumnIndex)
+                        maxDataColumnIndex = lastCol;
+                }
+
+                // Freeze columns up to the maximum data column (if any)
+                if (maxDataColumnIndex >= 0)
+                {
+                    int columnsToFreeze = maxDataColumnIndex + 1; // convert index to count
+                    foreach (Worksheet sheet in workbook.Worksheets)
+                    {
+                        // Freeze 0 rows and the calculated number of columns
+                        sheet.FreezePanes(0, columnsToFreeze, 0, 0);
+                    }
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to {outputPath}");
             }
-
-            // Load the workbook
-            var workbook = new Workbook(inputPath);
-
-            // Work with the first worksheet
-            var worksheet = workbook.Worksheets[0];
-
-            // Determine the maximum column and row that contain data (0‑based)
-            int maxDataColumn = worksheet.Cells.MaxDataColumn;
-            int maxDataRow = worksheet.Cells.MaxDataRow;
-
-            // Freeze all columns to the left of the max data column.
-            // row = 0 (no rows frozen), column = maxDataColumn + 1.
-            // totalRows and totalColumns define the scrollable area size.
-            worksheet.FreezePanes(0, maxDataColumn + 1, maxDataRow + 1, maxDataColumn + 1);
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

@@ -1,11 +1,11 @@
-// Title: Insert an IFERROR formula with Aspose.Cells for .NET (C#) to return a default value on division‑by‑zero
-// Common Searches: Aspose.Cells C# how to use IFERROR to catch division by zero | set a default text for Excel formula errors using Aspose.Cells .NET | apply IFERROR to a worksheet cell programmatically with Aspose.Cells | calculate workbook after adding IFERROR formula in C# | avoid #DIV/0! error in Aspose.Cells by using IFERROR
-// Tags: IFERROR formula insertion Aspose.Cells C# | default error value in Excel formula Aspose.Cells | programmatic formula evaluation Aspose.Cells .NET | save workbook after calculation Aspose.Cells | handling division errors with IFERROR Aspose.Cells
+// Title: Use IFERROR in Aspose.Cells for .NET to return a custom value when a division by zero occurs
+// Common Searches: how to apply IFERROR in Aspose.Cells C# to avoid #DIV/0! errors | Aspose.Cells set formula with fallback text for division by zero in .NET | C# example of using IFERROR to display N/A when dividing cells with Aspose | calculate Excel formulas with Aspose.Cells and replace errors with custom string | programmatically handle division errors in Excel using Aspose.Cells API
+// Tags: Aspose.Cells IFERROR formula | division by zero handling Aspose.Cells | set cell formula programmatically .NET | calculate workbook formulas Aspose.Cells | custom error value Excel formula C#
 
 using System;
 using Aspose.Cells;
 
-// The example creates a workbook, writes 10 to A1 and 0 to B1, inserts an IFERROR formula in C1 that returns "N/A" when A1/B1 causes a division‑by‑zero error, evaluates the formulas, and saves the file as ConditionalFormula.xlsx.
+// The sample creates a workbook, writes 10 to A1 and 0 to B1, assigns an IFERROR formula to C1 that returns "N/A" when A1/B1 triggers a division‑by‑zero error, forces formula calculation, and saves the file as ConditionalFormula.xlsx.
 class Program
 {
     static void Main()
@@ -16,15 +16,16 @@ class Program
         // Access the first worksheet
         Worksheet sheet = workbook.Worksheets[0];
 
-        // Sample data: A1 = 10, B1 = 0 (division by zero scenario)
+        // Populate cells with sample data
+        // A1 = numerator, B1 = denominator
         sheet.Cells["A1"].PutValue(10);
-        sheet.Cells["B1"].PutValue(0);
+        sheet.Cells["B1"].PutValue(0); // This will cause division by zero
 
-        // Apply IFERROR formula in C1.
-        // If A1/B1 results in an error (e.g., division by zero), display "N/A" instead.
-        sheet.Cells["C1"].Formula = "=IFERROR(A1/B1, \"N/A\")";
+        // Set a formula in C1 that uses IFERROR to handle division by zero
+        // If A1/B1 results in an error, display the default value "N/A"
+        sheet.Cells["C1"].Formula = "IFERROR(A1/B1, \"N/A\")";
 
-        // Evaluate the formula so the result is stored in the cell
+        // Optionally calculate the formulas immediately
         workbook.CalculateFormula();
 
         // Save the workbook to a file

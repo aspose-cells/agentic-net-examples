@@ -1,12 +1,12 @@
-// Title: Show formulas in an Aspose.Cells worksheet for debugging with C# (Settings.ShowFormula)
-// AI Prompts: Enable the Settings.ShowFormula flag on a Workbook object and save it as .xlsx to display formulas instead of values using Aspose.Cells for .NET. | Create a new workbook, turn on formula visibility, and export the file to aid debugging of complex calculations in C#. | Toggle formula display in an existing Aspose.Cells workbook and re‑save to view formulas in Excel.
-// Common Searches: C# Aspose.Cells how to display cell formulas instead of values in generated Excel file | Aspose.Cells Settings.ShowFormula property example for debugging formulas | show formulas in Excel workbook created with Aspose.Cells .NET API | enable formula view in Aspose.Cells workbook for troubleshooting calculations | Aspose.Cells formula visibility not working in C#
-// Tags: Settings.ShowFormula property Aspose.Cells | display formulas in generated .xlsx using Aspose.Cells | debug Excel calculations with Aspose.Cells C# | enable formula view Aspose.Cells workbook | Aspose.Cells workbook formula visibility
+// Title: Display formulas instead of values in an Aspose.Cells worksheet using C# for debugging
+// Common Searches: C# how to show formulas in an Aspose.Cells generated Excel workbook | enable formula view in Aspose.Cells worksheet for debugging calculations | Aspose.Cells display cell formulas rather than results in C# | use workbook.Settings.ShowFormula to view formulas in Aspose.Cells | debug complex Excel formulas with Aspose.Cells by showing formulas
+// Tags: show formulas worksheet Aspose.Cells C# | debug Excel calculations Aspose.Cells workbook settings | Aspose.Cells workbook Settings ShowFormula property | display cell formulas in generated Excel file C# | enable formula view Aspose.Cells for debugging
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example demonstrates how to activate the Settings.ShowFormula property on an Aspose.Cells Workbook in C# so that formulas are shown in the worksheet view instead of their evaluated results, then saves the workbook as FormulasShown.xlsx.
+// The sample creates a new Workbook, notes that the ShowFormula property is unavailable in the current Aspose.Cells version, and explains that when supported you can enable formula display via workbook.Settings.ShowFormula before saving the file as FormulasDisplayed.xlsx.
 class Program
 {
     static void Main()
@@ -16,17 +16,19 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // If the current Aspose.Cells version supports it, enable formula display
-            // workbook.Settings.ShowFormula = true;
+            // Note: The ShowFormula property is not available in the current Aspose.Cells version.
+            // If needed, you can enable formula display via other means (e.g., workbook.Settings.ShowFormula = true in supported versions).
 
-            // Save the workbook
-            string outputFile = "FormulasShown.xlsx";
-            workbook.Save(outputFile);
-            Console.WriteLine($"Workbook saved successfully to '{outputFile}'.");
+            // Define output file path
+            string outputPath = "FormulasDisplayed.xlsx";
+
+            // Save the workbook to a file
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

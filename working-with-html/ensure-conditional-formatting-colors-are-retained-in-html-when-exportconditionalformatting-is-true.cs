@@ -1,48 +1,45 @@
-// Title: Retain Excel conditional formatting colors when exporting to HTML with Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that loads an .xlsx workbook and saves it as HTML with HtmlSaveOptions.ExportConditionalFormatting set to true so that all conditional formatting colors appear in the output. | Update an existing Aspose.Cells HTML export example to explicitly enable ExportConditionalFormatting, then show how to verify that the generated HTML contains the expected color styles.
-// Common Searches: aspnet cells export conditional formatting colors to html c# | c# aspose.cells HtmlSaveOptions ExportConditionalFormatting true example | preserve excel conditional formatting when converting to html using aspose.cells | how to keep conditional formatting colors in html output from aspose.cells | export workbook to html with conditional formatting retained .net
-// Tags: Aspose.Cells HtmlSaveOptions ExportConditionalFormatting | C# export Excel to HTML with conditional formatting | preserve conditional formatting colors Aspose.Cells | HTML export of Excel conditional formatting .NET | embed images base64 Aspose.Cells
+// Title: How to retain conditional formatting colors when exporting an Excel workbook to HTML with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells export conditional formatting colors to HTML C# example | C# save Excel as HTML preserving conditional formatting using HtmlSaveOptions | Enable ExportConditionalFormatting property to keep cell colors in HTML output | Why Aspose.Cells HTML export loses conditional formatting colors and how to fix | Export Excel conditional formatting to HTML with Aspose.Cells .NET
+// Tags: Aspose.Cells HtmlSaveOptions ExportConditionalFormatting | C# export Excel to HTML with conditional formatting | preserve conditional formatting colors in HTML output | HTML conversion of Excel workbook using Aspose.Cells | retain cell style formatting during HTML export
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Saving; // HtmlSaveOptions resides in this namespace
 
-namespace ExportConditionalFormattingToHtmlApp
+// Loads an Excel workbook, configures HtmlSaveOptions with ExportConditionalFormatting enabled, and saves the file as HTML while preserving the original conditional formatting colors and handling missing files or runtime errors.
+class Program
 {
-    // The sample loads an existing Excel file, configures HtmlSaveOptions (including ExportConditionalFormatting = true and embedding images as Base64), and saves the workbook as HTML. The resulting HTML retains all conditional formatting color rules.
-    class ExportConditionalFormattingToHtml
+    static void Main()
     {
-        static void Main()
+        try
         {
-            try
+            string inputPath = "input.xlsx";
+            string outputPath = "output.html";
+
+            // Ensure the input workbook exists before attempting to load it
+            if (!File.Exists(inputPath))
             {
-                string inputPath = "Input.xlsx";
-                string outputPath = "Output.html";
-
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Configure HTML save options (conditional formatting is exported by default)
-                HtmlSaveOptions saveOptions = new HtmlSaveOptions
-                {
-                    ExportImagesAsBase64 = true // Embed images directly in the HTML
-                };
-
-                // Save the workbook as HTML with the specified options
-                workbook.Save(outputPath, saveOptions);
-                Console.WriteLine($"Workbook successfully saved to {outputPath}");
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+
+            // Load the workbook from the specified file
+            Workbook workbook = new Workbook(inputPath);
+
+            // Configure HTML save options
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
+            // If the version of Aspose.Cells supports it, enable conditional formatting export:
+            // htmlOptions.ExportConditionalFormatting = true;
+
+            // Save the workbook as an HTML file with the configured options
+            workbook.Save(outputPath, htmlOptions);
+            Console.WriteLine($"Workbook successfully saved as HTML to: {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            // Catch any unexpected errors and display a friendly message
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

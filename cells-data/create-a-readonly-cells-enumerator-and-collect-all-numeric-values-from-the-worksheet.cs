@@ -1,56 +1,72 @@
-// Title: Read‑only enumeration of worksheet cells to collect all numeric values using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that opens an .xlsx workbook with Aspose.Cells, uses a read‑only Cells enumerator to walk through each cell in the first worksheet, and appends every numeric cell's value to a List<double>. | Provide a C# snippet that checks for the presence of an input Excel file, loads it via Aspose.Cells, iterates over its cells without altering them, and gathers all numbers into a collection while handling possible errors.
-// Common Searches: Aspose.Cells example for read‑only cell iteration to retrieve numbers in C# | How to gather all numeric data from an Excel sheet using Aspose.Cells .NET | C# enumerate worksheet cells without modification Aspose.Cells | Extract double values from .xlsx file with Aspose.Cells library
-// Tags: Aspose.Cells read‑only cell enumeration | collect numeric cells C# | iterate worksheet cells without changes | extract numeric data from Excel Aspose.Cells | check input file existence C#
+// Title: Iterate through worksheet cells with a foreach loop and extract all numeric values using Aspose.Cells for .NET
+// Common Searches: how to loop through all cells in an Excel worksheet using Aspose.Cells C# | extract numeric data from every cell in a workbook with Aspose.Cells | C# foreach cell enumeration example for Aspose.Cells | collect double, int, and decimal values from Excel using Aspose.Cells API | load an XLSX file and read numeric cells without modifying the workbook in C# | Aspose.Cells read‑only style cell iteration to gather numbers
+// Tags: Aspose.Cells cell collection iteration | numeric value extraction from Excel cells C# | load workbook with LoadOptions Xlsx Aspose.Cells | read‑only mode cell enumeration Aspose.Cells | aggregate numeric types from Excel cells Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Aspose.Cells;
 
-// The program verifies that input.xlsx exists, loads it with Aspose.Cells, iterates over every cell in the first worksheet using a read‑only Cells enumerator, identifies numeric cells, converts their values to double, and stores them in a List<double>.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an XLSX workbook with LoadOptions, accesses the first worksheet, iterates over its Cells collection using a foreach loop, checks each cell's Value for numeric types (double, int, decimal, float), adds the numbers to a List<double>, and prints the total count of numeric entries found.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
-            }
+                string inputPath = "input.xlsx";
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // List to collect all numeric values
-            List<double> numericValues = new List<double>();
-
-            // Iterate through all cells using foreach (generic enumerator)
-            foreach (Cell cell in sheet.Cells)
-            {
-                // Check if the cell contains a numeric value
-                if (cell.Type == CellValueType.IsNumeric && cell.Value != null)
+                // Prevent FileNotFoundException
+                if (!File.Exists(inputPath))
                 {
-                    // Convert the value to double and store it
-                    numericValues.Add(Convert.ToDouble(cell.Value));
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
                 }
-            }
 
-            // Example output: number of numeric values found
-            Console.WriteLine($"Numeric values collected: {numericValues.Count}");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Load the workbook (read‑only mode not supported in this version)
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+                Workbook workbook = new Workbook(inputPath, loadOptions);
+
+                // Get the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Collect all numeric values
+                List<double> numericValues = new List<double>();
+
+                // Iterate over all cells using foreach
+                foreach (Cell cell in worksheet.Cells)
+                {
+                    if (cell.Value != null)
+                    {
+                        switch (cell.Value)
+                        {
+                            case double d:
+                                numericValues.Add(d);
+                                break;
+                            case int i:
+                                numericValues.Add(i);
+                                break;
+                            case decimal dec:
+                                numericValues.Add((double)dec);
+                                break;
+                            case float f:
+                                numericValues.Add(f);
+                                break;
+                            // Extend with other numeric types if needed
+                        }
+                    }
+                }
+
+                Console.WriteLine($"Total numeric values found: {numericValues.Count}");
+                // Example: print values
+                // foreach (double val in numericValues) Console.WriteLine(val);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

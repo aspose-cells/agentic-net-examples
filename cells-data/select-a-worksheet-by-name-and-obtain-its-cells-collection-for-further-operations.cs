@@ -1,60 +1,44 @@
-// Title: Select a worksheet by name, create it if missing, and obtain its Cells collection using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that loads an existing Excel file or creates a new workbook, selects a worksheet by its name (adding the sheet when it does not exist), and returns the Worksheet.Cells object. | Show how to read the current value of cell A1 and then write a new string to that cell after acquiring the Cells collection from a named worksheet with Aspose.Cells.
-// Common Searches: Aspose.Cells C# get worksheet by name and add it if not present | C# retrieve Cells collection from a specific sheet using Aspose.Cells | How to read and write a cell after selecting a worksheet by name in Aspose.Cells .NET | Load existing Excel file or create new one then access cells of a named worksheet Aspose.Cells | Aspose.Cells example for checking worksheet existence and accessing cell A1
-// Tags: worksheet name selection Aspose.Cells | auto-create missing sheet Aspose.Cells | cells collection access Aspose.Cells | cell A1 read write Aspose.Cells | excel workbook initialization Aspose.Cells
+// Title: Select a worksheet by its name and obtain the Cells collection with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# get cells from a worksheet named 'Data' | How to access a specific worksheet's cells using workbook.Worksheets indexer | C# code to select worksheet by name and write to cell A1 with Aspose.Cells | Retrieve Cells object from named worksheet in Aspose.Cells for .NET | Example of selecting a worksheet by name and saving workbook in Aspose.Cells
+// Tags: worksheet name selection Aspose.Cells | cells collection retrieval C# | write value to cell A1 Aspose.Cells | Aspose.Cells workbook save example | access named worksheet cells .NET
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
 namespace AsposeCellsExample
 {
-    // The example loads an existing workbook or creates a new one, ensures a worksheet named "MyWorksheet" exists (adding it if necessary), obtains its Cells collection, reads the value of cell A1, writes "Hello Aspose!" to A1, and saves the workbook.
+    // The sample creates a Workbook, adds a worksheet named "Data", selects that worksheet via workbook.Worksheets["Data"], obtains its Cells collection, writes "Hello Aspose.Cells" to cell A1, and saves the file as Output.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                string filePath = "input.xlsx";
-                Workbook workbook;
+                // Create a new workbook (or load an existing one)
+                Workbook workbook = new Workbook(); // creates a new workbook
 
-                // Load existing workbook if present; otherwise create a new one.
-                if (File.Exists(filePath))
-                {
-                    workbook = new Workbook(filePath);
-                }
-                else
-                {
-                    workbook = new Workbook();
-                    workbook.Save(filePath);
-                }
+                // Add a worksheet with a specific name if it does not already exist
+                int sheetIndex = workbook.Worksheets.Add();
+                Worksheet sheet = workbook.Worksheets[sheetIndex];
+                sheet.Name = "Data";
 
-                // Select worksheet by name; create it if it does not exist.
-                string sheetName = "MyWorksheet";
-                Worksheet sheet = workbook.Worksheets[sheetName];
-                if (sheet == null)
-                {
-                    int idx = workbook.Worksheets.Add();
-                    sheet = workbook.Worksheets[idx];
-                    sheet.Name = sheetName;
-                }
+                // Select the worksheet by its name
+                Worksheet selectedSheet = workbook.Worksheets["Data"];
 
-                // Obtain the Cells collection.
-                Cells cells = sheet.Cells;
+                // Obtain the Cells collection of the selected worksheet for further operations
+                Cells cells = selectedSheet.Cells;
 
-                // Read value from A1 (empty if not set).
-                string value = cells["A1"].StringValue;
-                Console.WriteLine($"Value in A1: '{value}'");
+                // Example usage: write a value to cell A1
+                cells["A1"].PutValue("Hello Aspose.Cells");
 
-                // Write a value to A1 and save the workbook.
-                cells["A1"].PutValue("Hello Aspose!");
-                workbook.Save(filePath);
-                Console.WriteLine("Workbook saved successfully.");
+                // Optionally, save the workbook to verify the result
+                string outputPath = "Output.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
     }

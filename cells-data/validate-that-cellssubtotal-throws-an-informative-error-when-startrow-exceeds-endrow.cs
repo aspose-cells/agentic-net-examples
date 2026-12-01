@@ -1,58 +1,82 @@
-// Title: Check that Cells.Subtotal raises a clear exception when the start row index is greater than the end row index in Aspose.Cells for .NET
-// AI Prompts: Write a C# example that invokes Workbook.Worksheets[0].Cells.Subtotal with a CellArea where StartRow exceeds EndRow and captures the exception message. | Add an NUnit assertion to confirm that Cells.Subtotal throws an ArgumentException when the row range is reversed. | Log the full exception details from Cells.Subtotal when the CellArea has StartRow larger than EndRow and output the message to the console.
-// Common Searches: Aspose.Cells Subtotal method error when start row is after end row | how to catch exception from Cells.Subtotal invalid row range in C# | validate CellArea parameters before calling Subtotal in Aspose.Cells | exception message for reversed startRow and endRow in Aspose.Cells Subtotal
-// Tags: Aspose.Cells Subtotal invalid row range | C# Cells.Subtotal argument validation | CellArea startRow greater than endRow handling | Aspose.Cells exception handling for Subtotal | subtotal method error message Aspose.Cells
+// Title: How to verify that Cells.Subtotal throws a clear exception when startRow is greater than endRow in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells Subtotal throws exception when startRow > endRow C# example | validate range parameters for Cells.Subtotal in .NET | catch informative error from Cells.Subtotal with reversed row indices | unit test for Cells.Subtotal invalid row range Aspose.Cells | error message content for Aspose.Cells Subtotal invalid range
+// Tags: Aspose.Cells Subtotal invalid range | Cells.Subtotal exception handling C# | validate startRow endRow order Aspose.Cells | Aspose.Cells error message verification | subtotal range parameter validation .NET
 
 using System;
 using Aspose.Cells;
 
-// Demonstrates calling Cells.Subtotal with a CellArea where StartRow (5) is greater than EndRow (2), catches the resulting exception, and shows how to verify that a descriptive error is thrown.
-class Program
+namespace AsposeCellsSubtotalValidation
 {
-    static void Main()
+    // The example creates a workbook, fills sample data, defines a CellArea where startRow (5) exceeds endRow (3), calls Cells.Subtotal with this invalid range, catches the Aspose.Cells.Exception, and checks that the exception message includes keywords like "start row", "end row" or "range" to confirm the error is informative.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (lifecycle rule)
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
-
-            // Populate sample data
-            cells["A1"].PutValue("Category");
-            cells["B1"].PutValue("Amount");
-            cells["A2"].PutValue("A");
-            cells["B2"].PutValue(10);
-            cells["A3"].PutValue("B");
-            cells["B3"].PutValue(20);
-            cells["A4"].PutValue("A");
-            cells["B4"].PutValue(30);
-            cells["A5"].PutValue("B");
-            cells["B5"].PutValue(40);
-
-            // Intentionally set startRow greater than endRow (zero‑based indices)
-            int startRow = 5; // corresponds to Excel row 6
-            int endRow = 2;   // corresponds to Excel row 3
-
-            // Define the cell area for the subtotal operation.
-            CellArea area = new CellArea
+            try
             {
-                StartRow = startRow,
-                StartColumn = 0,
-                EndRow = endRow,
-                EndColumn = 1
-            };
+                // Create a new workbook and get the first worksheet
+                using (Workbook workbook = new Workbook())
+                {
+                    Worksheet sheet = workbook.Worksheets[0];
+                    Cells cells = sheet.Cells;
 
-            // Attempt to create a subtotal with invalid row range.
-            // Subtotal(area, columnIndex, function, totalColumns, replace, pageBreak, summaryBelowData)
-            cells.Subtotal(area, 0, ConsolidationFunction.Sum, new int[] { 1 }, true, true, true);
-            Console.WriteLine("No exception was thrown – validation failed.");
-        }
-        catch (Exception ex)
-        {
-            // Expected path: an informative exception should be thrown
-            Console.WriteLine("Caught expected exception:");
-            Console.WriteLine(ex.Message);
+                    // Populate sample data required for the subtotal operation
+                    cells["A1"].PutValue("Item");
+                    cells["B1"].PutValue("Quantity");
+                    cells["A2"].PutValue("Apple");
+                    cells["B2"].PutValue(10);
+                    cells["A3"].PutValue("Banana");
+                    cells["B3"].PutValue(20);
+                    cells["A4"].PutValue("Cherry");
+                    cells["B4"].PutValue(30);
+
+                    // Define an invalid range where startRow > endRow (zero‑based indices)
+                    int startRow = 5;      // row 6 in Excel
+                    int endRow = 3;        // row 4 in Excel
+                    int startColumn = 0;   // column A
+                    int endColumn = 1;     // column B
+
+                    Console.WriteLine("Attempting to apply Subtotal with startRow > endRow...");
+
+                    try
+                    {
+                        // Build the cell area with the invalid row order
+                        CellArea area = CellArea.CreateCellArea(startRow, startColumn, endRow, endColumn);
+
+                        // Apply subtotal using the overload that requires all parameters.
+                        // groupBy = 0 (first column), subtotal on column 1, no replace, no page breaks, no summary rows.
+                        cells.Subtotal(area, 0, ConsolidationFunction.Sum, new int[] { 1 }, false, false, false);
+
+                        // If no exception is thrown, the test has failed
+                        Console.WriteLine("ERROR: No exception was thrown. The method did not validate the range.");
+                    }
+                    catch (Exception ex)
+                    {
+                        // Aspose.Cells throws Aspose.Cells.Exception (derived from System.Exception)
+                        Console.WriteLine("Caught expected exception:");
+                        Console.WriteLine($"Type: {ex.GetType().FullName}");
+                        Console.WriteLine($"Message: {ex.Message}");
+
+                        // Simple validation that the message is informative
+                        if (ex.Message.IndexOf("start row", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            ex.Message.IndexOf("end row", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            ex.Message.IndexOf("range", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            Console.WriteLine("The exception message appears to be informative.");
+                        }
+                        else
+                        {
+                            Console.WriteLine("The exception message may not be sufficiently informative.");
+                        }
+                    }
+                }
+            }
+            catch (Exception unexpectedEx)
+            {
+                // Catch any unexpected errors to prevent the program from crashing
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(unexpectedEx);
+            }
         }
     }
 }

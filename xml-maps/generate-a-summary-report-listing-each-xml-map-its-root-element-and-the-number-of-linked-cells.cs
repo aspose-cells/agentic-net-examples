@@ -1,88 +1,113 @@
-// Title: Generate an Excel worksheet that lists each XML map’s name, root element, and linked‑cell count using Aspose.Cells for .NET
-// AI Prompts: Write C# code with Aspose.Cells to load a workbook, add a sheet named "XML Map Summary", and populate it with the XML map name, root element, and the count of linked cells for every map. | Update the program to safely obtain the linked‑cells count via reflection, skip maps where the property is unavailable, and log those map names. | Extend the summary sheet to also record each map’s namespace URI and auto‑fit all columns before saving the workbook.
-// Common Searches: how to list all XML maps in an Excel file with Aspose.Cells C# | asp.net count linked cells of XML maps using Aspose.Cells | c# generate report of XML map root element and linked cells count in workbook
-// Tags: enumerate xml maps Aspose.Cells C# | retrieve root element name xml map | linked cells count via reflection Aspose.Cells | add summary worksheet xml map details | auto fit columns Aspose.Cells report
+// Title: Generate a CSV report of XML map names, root elements, and linked cell counts with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# list all XML maps in a workbook and export their details to CSV | How to count cells linked to an XML map across worksheets using Aspose.Cells | C# retrieve XML map root element name and linked cell total with Aspose.Cells | Create a summary report of Excel XML maps using Aspose.Cells .NET library | Export XML map information (name, root element, cell count) to a CSV file in C#
+// Tags: Aspose.Cells XML map enumeration | CSV export of XML map details | linked cell counting with XmlMapQuery | root element extraction from Excel XML maps | C# workbook XML map summary
 
 using System;
+using System.Collections;
 using System.IO;
 using Aspose.Cells;
 
-namespace XmlMapSummaryReport
+// Loads an Excel workbook with Aspose.Cells, iterates its XmlMapCollection, obtains each map's name and root element, uses XmlMapQuery to count every cell linked to the map across all worksheets, and writes the map name, root element, and total linked cells to a CSV file while also printing the information to the console.
+class Program
 {
-    // The program loads an existing workbook, creates a new worksheet called "XML Map Summary", and writes each XML map’s name, root element, and linked‑cell count (using reflection when necessary). It then auto‑fits the columns and saves the workbook as a new file.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        // Determine the workbook file to process.
+        string workbookPath = args.Length > 0 ? args[0] : "input.xlsx";
+
+        if (!File.Exists(workbookPath))
         {
-            try
+            Console.WriteLine($"Error: Workbook file \"{workbookPath}\" does not exist.");
+            return;
+        }
+
+        try
+        {
+            // Load the workbook.
+            Workbook workbook = new Workbook(workbookPath);
+
+            // Access the collection of XML maps defined for the workbook.
+            XmlMapCollection xmlMaps = workbook.Worksheets.XmlMaps;
+
+            if (xmlMaps.Count == 0)
             {
-                const string inputFile = "InputWithXmlMaps.xlsx";
-                const string outputFile = "Output_With_XMLMap_Summary.xlsx";
+                Console.WriteLine("No XML maps were found in the workbook.");
+                return;
+            }
 
-                // Verify that the input workbook exists to avoid FileNotFoundException
-                if (!File.Exists(inputFile))
+            // Prepare a report file.
+            string reportPath = "XmlMapSummaryReport.csv";
+            using (StreamWriter reportWriter = new StreamWriter(reportPath))
+            {
+                // Write CSV header.
+                reportWriter.WriteLine("XmlMapName,RootElementName,LinkedCellCount");
+
+                // Iterate through each XML map.
+                for (int i = 0; i < xmlMaps.Count; i++)
                 {
-                    Console.WriteLine($"Error: The file '{inputFile}' was not found.");
-                    return;
-                }
+                    XmlMap xmlMap = xmlMaps[i];
+                    string mapName = xmlMap.Name ?? $"Map_{i}";
+                    string rootElement = xmlMap.RootElementName ?? string.Empty;
 
-                // Load the existing workbook that contains XML maps
-                Workbook workbook = new Workbook(inputFile);
+                    // Count linked cells across all worksheets.
+                    int linkedCellCount = 0;
 
-                // Add a new worksheet for the summary report
-                int reportSheetIndex = workbook.Worksheets.Add();
-                Worksheet reportSheet = workbook.Worksheets[reportSheetIndex];
-                reportSheet.Name = "XML Map Summary";
+                    // The path to query – using the root element name.
+                    // The XmlMapQuery method expects an XPath-like string.
+                    // Using \"//\" + rootElement will match any occurrence of the root element.
+                    string queryPath = string.IsNullOrEmpty(rootElement) ? string.Empty : $"//{rootElement}";
 
-                // Write header titles
-                reportSheet.Cells[0, 0].PutValue("XML Map Name");
-                reportSheet.Cells[0, 1].PutValue("Root Element");
-                reportSheet.Cells[0, 2].PutValue("Linked Cells Count");
-
-                // Iterate through each XML map in the workbook
-                int rowIndex = 1;
-                foreach (XmlMap xmlMap in workbook.Worksheets.XmlMaps)
-                {
-                    // XML map name
-                    string mapName = xmlMap.Name;
-
-                    // Root element name of the XML map
-                    string rootElement = xmlMap.RootElementName;
-
-                    // Determine the number of linked cells.
-                    // The LinkedCells property may not be available in all versions,
-                    // so reflection is used to obtain the count safely.
-                    int linkedCellsCount = 0;
-                    var linkedCellsProp = xmlMap.GetType().GetProperty("LinkedCells");
-                    if (linkedCellsProp != null)
+                    // Iterate each worksheet to collect areas linked to this map.
+                    foreach (Worksheet sheet in workbook.Worksheets)
                     {
-                        var linkedCellsObj = linkedCellsProp.GetValue(xmlMap, null);
-                        var countProp = linkedCellsObj?.GetType().GetProperty("Count");
-                        if (countProp != null)
+                        // XmlMapQuery is obsolete but still functional; it returns an ArrayList of CellArea objects.
+                        // If the queryPath is empty, skip the call to avoid exceptions.
+                        if (string.IsNullOrEmpty(queryPath))
+                            continue;
+
+                        ArrayList areas = sheet.XmlMapQuery(queryPath, xmlMap);
+                        foreach (object obj in areas)
                         {
-                            linkedCellsCount = (int)countProp.GetValue(linkedCellsObj, null);
+                            if (obj is CellArea area)
+                            {
+                                int rows = area.EndRow - area.StartRow + 1;
+                                int cols = area.EndColumn - area.StartColumn + 1;
+                                linkedCellCount += rows * cols;
+                            }
                         }
                     }
 
-                    // Populate the report row
-                    reportSheet.Cells[rowIndex, 0].PutValue(mapName);
-                    reportSheet.Cells[rowIndex, 1].PutValue(rootElement);
-                    reportSheet.Cells[rowIndex, 2].PutValue(linkedCellsCount);
+                    // Output to console.
+                    Console.WriteLine($"Map: {mapName}");
+                    Console.WriteLine($"  Root Element: {rootElement}");
+                    Console.WriteLine($"  Linked Cells : {linkedCellCount}");
+                    Console.WriteLine();
 
-                    rowIndex++;
+                    // Write to CSV.
+                    reportWriter.WriteLine($"{EscapeCsv(mapName)},{EscapeCsv(rootElement)},{linkedCellCount}");
                 }
-
-                // Auto-fit columns for better readability
-                reportSheet.AutoFitColumns();
-
-                // Save the workbook with the new summary report
-                workbook.Save(outputFile);
-                Console.WriteLine($"Summary report saved to '{outputFile}'.");
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+
+            Console.WriteLine($"Summary report written to \"{reportPath}\".");
         }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+            Console.WriteLine(ex.StackTrace);
+        }
+    }
+
+    // Helper to escape CSV fields that may contain commas or quotes.
+    private static string EscapeCsv(string field)
+    {
+        if (field == null)
+            return string.Empty;
+
+        if (field.Contains(",") || field.Contains("\"") || field.Contains("\n"))
+        {
+            string escaped = field.Replace("\"", "\"\"");
+            return $"\"{escaped}\"";
+        }
+        return field;
     }
 }

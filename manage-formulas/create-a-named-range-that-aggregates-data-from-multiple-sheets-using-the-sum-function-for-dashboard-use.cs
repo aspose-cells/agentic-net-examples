@@ -1,59 +1,95 @@
-// Title: Create a dashboard worksheet with a SUM formula that aggregates data from multiple sheets using Aspose.Cells for .NET
-// Common Searches: how to add a SUM formula that references multiple worksheets in Aspose.Cells C# | Aspose.Cells .NET create dashboard sheet that totals ranges across sheets | C# code to sum A1:A10 from Sheet1, Sheet2, and Sheet3 using Aspose.Cells | generate an Excel workbook with aggregated totals on a dashboard worksheet using Aspose.Cells | populate several worksheets and compute a combined sum in a single cell with Aspose.Cells
-// Tags: Aspose.Cells SUM formula across worksheets | C# create dashboard worksheet Aspose.Cells | Excel multi-sheet aggregation Aspose.Cells | programmatic workbook generation Aspose.Cells .NET | populate cells and apply formula Aspose.Cells
+// Title: Define a named range that sums sales data from multiple worksheets and use it on a dashboard with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# create a named range that sums values from two worksheets | Reference a named range in a dashboard sheet formula using Aspose.Cells | Aggregate sales data across multiple sheets with SUM and named range in Aspose.Cells | Calculate all formulas after adding a named range in an Aspose.Cells workbook | Save an XLSX file after defining a cross‑sheet named range with Aspose.Cells
+// Tags: named range SUM definition Aspose.Cells | cross‑sheet data aggregation Aspose.Cells | named range reference on dashboard sheet Aspose.Cells | workbook formula calculation Aspose.Cells | export workbook to XLSX after aggregation Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example creates a new workbook, adds three worksheets named Sheet1, Sheet2, and Sheet3, fills cells A1:A10 in each sheet with incremental values, then adds a Dashboard worksheet where cell A1 contains a SUM formula that references the same range on all three sheets, and finally saves the workbook as Dashboard.xlsx.
-class Program
+namespace AsposeCellsDashboardDemo
 {
-    static void Main()
+    // The example creates a workbook with Sheet1, Sheet2, and a Dashboard sheet, populates sales data, defines a named range "TotalSales" using a SUM formula that spans both data sheets, inserts the =TotalSales formula on the Dashboard, calculates all formulas, prints the aggregated total, and saves the result as DashboardAggregated.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (contains one default worksheet)
-            Workbook wb = new Workbook();
-
-            // Get reference to the first worksheet and rename it
-            Worksheet ws1 = wb.Worksheets[0];
-            ws1.Name = "Sheet1";
-
-            // Add second worksheet and rename
-            int ws2Idx = wb.Worksheets.Add();
-            Worksheet ws2 = wb.Worksheets[ws2Idx];
-            ws2.Name = "Sheet2";
-
-            // Add third worksheet and rename
-            int ws3Idx = wb.Worksheets.Add();
-            Worksheet ws3 = wb.Worksheets[ws3Idx];
-            ws3.Name = "Sheet3";
-
-            // Populate sample data in each sheet (A1:A10)
-            for (int i = 0; i < 10; i++)
+            try
             {
-                ws1.Cells[i, 0].PutValue(i + 1);               // 1..10
-                ws2.Cells[i, 0].PutValue((i + 1) * 2);         // 2..20 (step 2)
-                ws3.Cells[i, 0].PutValue((i + 1) * 3);         // 3..30 (step 3)
+                // Create a new workbook
+                Workbook workbook = new Workbook();
+
+                // -------------------------------------------------
+                // 1. Prepare source worksheets with sample data
+                // -------------------------------------------------
+                // Ensure we have at least three worksheets: Sheet1, Sheet2, Dashboard
+                Worksheet sheet1 = workbook.Worksheets[0];
+                sheet1.Name = "Sheet1";
+
+                Worksheet sheet2 = workbook.Worksheets.Add("Sheet2");
+                Worksheet dashboard = workbook.Worksheets.Add("Dashboard");
+
+                // Populate Sheet1!B2:B5
+                sheet1.Cells["A1"].PutValue("Item");
+                sheet1.Cells["B1"].PutValue("Sales");
+                sheet1.Cells["A2"].PutValue("Product A");
+                sheet1.Cells["B2"].PutValue(1200);
+                sheet1.Cells["A3"].PutValue("Product B");
+                sheet1.Cells["B3"].PutValue(850);
+                sheet1.Cells["A4"].PutValue("Product C");
+                sheet1.Cells["B4"].PutValue(430);
+                sheet1.Cells["A5"].PutValue("Product D");
+                sheet1.Cells["B5"].PutValue(670);
+
+                // Populate Sheet2!B2:B5
+                sheet2.Cells["A1"].PutValue("Item");
+                sheet2.Cells["B1"].PutValue("Sales");
+                sheet2.Cells["A2"].PutValue("Service X");
+                sheet2.Cells["B2"].PutValue(1500);
+                sheet2.Cells["A3"].PutValue("Service Y");
+                sheet2.Cells["B3"].PutValue(950);
+                sheet2.Cells["A4"].PutValue("Service Z");
+                sheet2.Cells["B4"].PutValue(720);
+                sheet2.Cells["A5"].PutValue("Service W");
+                sheet2.Cells["B5"].PutValue(310);
+
+                // -------------------------------------------------
+                // 2. Create a named range that aggregates data from both sheets using SUM
+                // -------------------------------------------------
+                // Add a new name to the workbook's name collection
+                int nameIndex = workbook.Worksheets.Names.Add("TotalSales");
+                Name totalSalesName = workbook.Worksheets.Names[nameIndex];
+
+                // Define the RefersTo formula. It must start with '='.
+                // The formula sums the same range across both sheets.
+                totalSalesName.RefersTo = "=SUM(Sheet1!$B$2:$B$5,Sheet2!$B$2:$B$5)";
+
+                // -------------------------------------------------
+                // 3. Use the named range on the Dashboard sheet
+                // -------------------------------------------------
+                dashboard.Cells["A1"].PutValue("Aggregated Sales (Dashboard)");
+                // Place the formula that references the named range
+                dashboard.Cells["B1"].Formula = "=TotalSales";
+
+                // Calculate all formulas in the workbook
+                workbook.CalculateFormula();
+
+                // Retrieve the calculated value
+                object aggregatedValue = dashboard.Cells["B1"].Value;
+                Console.WriteLine($"Aggregated Sales (using named range 'TotalSales'): {aggregatedValue}");
+
+                // -------------------------------------------------
+                // 4. Save the workbook to verify the result
+                // -------------------------------------------------
+                string outputPath = "DashboardAggregated.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
-
-            // Add a dashboard sheet and display the aggregated result using a direct SUM formula
-            int dashIdx = wb.Worksheets.Add();
-            Worksheet dashboard = wb.Worksheets[dashIdx];
-            dashboard.Name = "Dashboard";
-            dashboard.Cells["A1"].Formula = "=SUM(Sheet1!A1:A10,Sheet2!A1:A10,Sheet3!A1:A10)";
-
-            // Determine output file path
-            string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "Dashboard.xlsx");
-
-            // Save the workbook
-            wb.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Output any unexpected errors
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

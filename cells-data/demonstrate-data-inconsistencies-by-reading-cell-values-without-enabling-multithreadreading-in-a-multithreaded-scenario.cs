@@ -1,76 +1,100 @@
-// Title: Demonstrate race‑condition data inconsistencies when reading Aspose.Cells worksheet cells concurrently without MultiThreadReading in C#
-// AI Prompts: Write C# code that creates a workbook, fills a column with deterministic values, starts several threads that read the same cells without enabling workbook.Settings.MultiThreadReading, and logs any rows where the values differ between threads. | Show how to capture each thread's read results from an Aspose.Cells worksheet and compare them to identify race‑condition errors when MultiThreadReading is disabled.
-// Common Searches: Aspose.Cells multithreaded read without MultiThreadReading example C# | detect inconsistent cell values when reading Excel with multiple threads .NET | C# race condition reading Aspose.Cells worksheet concurrently | why Aspose.Cells returns different values in parallel reads | how to test thread safety of Aspose.Cells cell access
-// Tags: concurrent cell reading without MultiThreadReading Aspose.Cells | race condition detection in worksheet read C# | Aspose.Cells multi‑thread read safety test | cell value inconsistency detection .NET | disable MultiThreadReading Aspose.Cells example
+// Title: Demonstrate cell value inconsistencies in multithreaded reads without MultiThreadReading using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells multithreaded read example without MultiThreadReading in C# | how to detect race conditions when reading Excel cells concurrently with Aspose.Cells | C# code to reproduce data inconsistencies using ThreadPool and Aspose.Cells | reading Excel workbook in parallel without enabling MultiThreadReading Aspose.Cells | sample program showing inconsistent cell values in concurrent reads Aspose.Cells .NET
+// Tags: Aspose.Cells multithreaded read without MultiThreadReading | C# ThreadPool random Excel cell reads | parallel Excel Xlsx read race condition | LoadOptions read‑only workbook concurrent access | detect inconsistent cell values Aspose.Cells
 
 using System;
+using System.IO;
 using System.Threading;
 using Aspose.Cells;
 
-// The program creates a workbook, populates the first column with values 0‑999, launches multiple threads that read those cells without enabling MultiThreadReading, stores each thread's results, and then scans for any row where the values differ, reporting detected inconsistencies.
+// The example creates a workbook with deterministic values (0‑999) in column A, saves it to a memory stream, and reloads it with LoadOptions. Eight ThreadPool threads each perform 10,000 random reads of cells in the first worksheet without enabling MultiThreadReading. Each read validates that the cell value matches the row index, incrementing an inconsistency counter on mismatch or exception. After all threads finish, the total reads and any detected inconsistencies are printed, illustrating potential data races when reading cells concurrently without MultiThreadReading.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook and get the first worksheet
-        Workbook workbook = new Workbook();
-        Worksheet sheet = workbook.Worksheets[0];
-
-        // Populate the first column with deterministic values (0..999)
-        for (int i = 0; i < 1000; i++)
+        try
         {
-            sheet.Cells[i, 0].PutValue(i);
-        }
-
-        // Number of concurrent reader threads
-        int threadCount = 10;
-        Thread[] threads = new Thread[threadCount];
-
-        // Store read values per thread for later comparison
-        int[,] readValues = new int[threadCount, 1000];
-
-        // Launch threads WITHOUT enabling MultiThreadReading
-        for (int t = 0; t < threadCount; t++)
-        {
-            int threadIndex = t; // capture loop variable
-            threads[t] = new Thread(() =>
+            // -------------------------------------------------
+            // Create a workbook with deterministic data
+            // -------------------------------------------------
+            Workbook wb = new Workbook();                     // create workbook
+            Worksheet ws = wb.Worksheets[0];
+            for (int i = 0; i < 1000; i++)
             {
-                // Each thread reads all 1000 rows
-                for (int row = 0; row < 1000; row++)
-                {
-                    // Directly read the cell value
-                    object val = sheet.Cells[row, 0].Value;
+                ws.Cells[i, 0].PutValue(i);                  // cell A1..A1000 = 0..999
+            }
 
-                    // Convert to int (use -1 if null for safety)
-                    readValues[threadIndex, row] = val == null ? -1 : Convert.ToInt32(val);
-                }
-            });
-            threads[t].Start();
-        }
-
-        // Wait for all threads to finish
-        foreach (Thread th in threads)
-            th.Join();
-
-        // Detect any inconsistencies among the threads' reads
-        bool inconsistencyFound = false;
-        for (int row = 0; row < 1000; row++)
-        {
-            int reference = readValues[0, row];
-            for (int t = 1; t < threadCount; t++)
+            // -------------------------------------------------
+            // Save to a memory stream (no physical file needed)
+            // -------------------------------------------------
+            using (MemoryStream ms = new MemoryStream())
             {
-                if (readValues[t, row] != reference)
+                wb.Save(ms, SaveFormat.Xlsx);                // save workbook
+                ms.Position = 0;                             // reset stream position
+
+                // -------------------------------------------------
+                // Load workbook (thread‑safe reading is inherent for read‑only operations)
+                // -------------------------------------------------
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+                Workbook readWb = new Workbook(ms, loadOptions);
+                Worksheet readWs = readWb.Worksheets[0];
+
+                // -------------------------------------------------
+                // Multithreaded read scenario
+                // -------------------------------------------------
+                int threadCount = 8;                         // number of concurrent threads
+                int readsPerThread = 10000;                  // how many reads each thread performs
+                int inconsistencies = 0;                     // counter for mismatched values
+                ManualResetEventSlim done = new ManualResetEventSlim(false);
+                int completedThreads = 0;
+
+                for (int t = 0; t < threadCount; t++)
                 {
-                    inconsistencyFound = true;
-                    Console.WriteLine($"Inconsistency detected at row {row}: Thread0={reference}, Thread{t}={readValues[t, row]}");
-                    break;
+                    ThreadPool.QueueUserWorkItem(_ =>
+                    {
+                        try
+                        {
+                            // Use a thread‑specific Random instance
+                            Random rnd = new Random(Guid.NewGuid().GetHashCode());
+                            for (int i = 0; i < readsPerThread; i++)
+                            {
+                                int row = rnd.Next(0, 1000);      // pick a random row
+                                object val = readWs.Cells[row, 0].Value; // read cell value
+
+                                // Expected value equals the row index
+                                if (val == null || Convert.ToInt32(val) != row)
+                                {
+                                    Interlocked.Increment(ref inconsistencies);
+                                }
+                            }
+                        }
+                        catch
+                        {
+                            // Any unexpected exception is counted as an inconsistency
+                            Interlocked.Increment(ref inconsistencies);
+                        }
+                        finally
+                        {
+                            // Signal completion of this thread
+                            if (Interlocked.Increment(ref completedThreads) == threadCount)
+                                done.Set();
+                        }
+                    });
                 }
+
+                // Wait for all threads to finish
+                done.Wait();
+
+                // -------------------------------------------------
+                // Output results – any inconsistencies indicate data race issues
+                // -------------------------------------------------
+                Console.WriteLine($"Total reads performed : {threadCount * readsPerThread}");
+                Console.WriteLine($"Inconsistencies detected: {inconsistencies}");
             }
         }
-
-        if (!inconsistencyFound)
+        catch (Exception ex)
         {
-            Console.WriteLine("No inconsistency detected in this run (but reading without MultiThreadReading can cause race conditions).");
+            Console.WriteLine($"Unhandled exception: {ex.Message}");
         }
     }
 }

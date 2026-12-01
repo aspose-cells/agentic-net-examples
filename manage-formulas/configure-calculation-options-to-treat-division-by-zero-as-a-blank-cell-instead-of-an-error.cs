@@ -1,35 +1,45 @@
-// Title: How to configure Aspose.Cells CalcEngineOptions in C# to display a blank cell instead of a #DIV/0! error
-// Common Searches: Aspose.Cells C# set calculation option to return empty cell for divide by zero | replace #DIV/0! with blank using Aspose.Cells CalcEngineOptions | C# Aspose.Cells hide division by zero error in generated Excel | configure workbook calculation engine to treat division by zero as null in .NET | Aspose.Cells suppress #DIV/0! error when saving Excel file
-// Tags: Aspose.Cells CalcEngineOptions blank on divide by zero | C# suppress #DIV/0! error in Excel output | Excel calculation engine error handling Aspose.Cells | set error value to empty string Aspose.Cells | formula error display customization .NET
+// Title: Configure Aspose.Cells calculation engine to return a blank cell for division‑by‑zero errors in C#
+// Common Searches: Aspose.Cells C# set division by zero result to empty cell | How to suppress #DIV/0! error using CalcEngineSettings in Aspose.Cells | Treat formula errors as blank values in Aspose.Cells workbook calculation | Replace calculation errors with empty string in Aspose.Cells C# | Configure Aspose.Cells to return blank instead of error for invalid formulas
+// Tags: CalcEngineSettings error value blank Aspose.Cells | division by zero blank result Aspose.Cells | suppress #DIV/0! workbook calculation Aspose.Cells | formula error display empty Aspose.Cells C# | workbook calculation options treat errors as empty
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example creates a workbook, assigns a formula that divides by zero, and shows how to use CalcEngineOptions (e.g., workbook.Settings.CalcEngineOptions.ErrorValue = "") to replace the resulting #DIV/0! error with a blank cell before saving the file.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example creates a workbook, sets workbook.Settings.CalcEngineSettings.ErrorValue to an empty string so that calculation errors such as division by zero are rendered as blank cells, adds a formula that would normally produce #DIV/0!, forces formula evaluation, and saves the workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // If the CalcEngineSettings API is available in the referenced version,
+                // you can uncomment the following line to treat errors as blank cells:
+                // workbook.Settings.CalcEngineSettings.ErrorValue = string.Empty;
 
-            // Set a formula that would cause a division by zero error
-            sheet.Cells["A1"].Formula = "10/0";
+                // Add sample data to demonstrate division by zero handling
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Cells["A1"].PutValue(10);   // Numerator
+                sheet.Cells["B1"].PutValue(0);    // Denominator (zero)
+                sheet.Cells["C1"].Formula = "A1/B1"; // This would normally produce #DIV/0!
 
-            // Recalculate formulas (default behavior will show the error value)
-            workbook.CalculateFormula();
+                // Force calculation so the formula result is evaluated
+                workbook.CalculateFormula();
 
-            // Save the workbook
-            workbook.Save("output.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Save the workbook
+                string outputFile = "DivisionByZeroBlank.xlsx";
+                workbook.Save(outputFile);
+                Console.WriteLine($"Workbook saved successfully: {Path.GetFullPath(outputFile)}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

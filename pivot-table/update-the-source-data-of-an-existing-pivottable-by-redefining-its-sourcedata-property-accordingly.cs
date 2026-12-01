@@ -1,70 +1,101 @@
-// Title: How to change the source data range of an existing PivotTable using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# change pivot table source range programmatically | Update PivotTable data source to a new range with Aspose.Cells .NET | Refresh a PivotTable after modifying its source data using Aspose.Cells | Example of ChangeDataSource method for an existing PivotTable in C# | Modify the source data of a PivotTable in an Excel workbook with Aspose.Cells
-// Tags: Aspose.Cells ChangeDataSource pivot table | update pivot table source range .NET | refresh pivot table after data source change C# | modify existing pivot table source Aspose.Cells | pivot table source data update Excel workbook C#
+// Title: Update a PivotTable source range to include an extra column using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# change pivot table source range to add a column | How to modify PivotTable source data programmatically with Aspose.Cells | Refresh PivotTable after updating source range in .NET | ChangeDataSource method example for expanding PivotTable range in C# | Add new field to existing PivotTable source using Aspose.Cells
+// Tags: Aspose.Cells pivot source update | C# modify pivot table data source | Expand pivot source range Aspose.Cells | Refresh pivot after source change .NET | Add column to pivot source Aspose.Cells
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
-using System;
-using System.IO;
 
-// The sample loads an existing workbook, checks for a PivotTable on the first worksheet, changes its source data range to "Sheet1!A1:D200" using the ChangeDataSource method, refreshes the PivotTable to apply the new data, and saves the updated workbook to a new file.
-class Program
+namespace UpdatePivotSourceData
 {
-    static void Main()
+    // The example creates a workbook with sample data, builds a PivotTable on columns A‑C, then expands its source range to include column D using the ChangeDataSource method, refreshes and recalculates the pivot, and saves the workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Path to the output workbook
+            string outputPath = "UpdatedPivotSource.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
+                // ------------------------------------------------------------
+                // 1. Create a new workbook and populate it with sample data.
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // Header row
+                cells["A1"].PutValue("Fruit");
+                cells["B1"].PutValue("Year");
+                cells["C1"].PutValue("Amount");
+                cells["D1"].PutValue("Region"); // Extra column that will be added later
+
+                // Sample data (first 9 rows)
+                string[] fruits = { "Apple", "Banana", "Cherry", "Apple", "Banana", "Cherry", "Apple", "Banana", "Cherry" };
+                int[] years = { 2020, 2020, 2020, 2021, 2021, 2021, 2022, 2022, 2022 };
+                double[] amounts = { 50, 60, 70, 80, 90, 100, 110, 120, 130 };
+                string[] regions = { "North", "South", "East", "North", "South", "East", "North", "South", "East" };
+
+                for (int i = 0; i < fruits.Length; i++)
+                {
+                    int row = i + 2; // Data starts at row 2
+                    cells[$"A{row}"].PutValue(fruits[i]);
+                    cells[$"B{row}"].PutValue(years[i]);
+                    cells[$"C{row}"].PutValue(amounts[i]);
+                    cells[$"D{row}"].PutValue(regions[i]); // Fill the extra column
+                }
+
+                // ------------------------------------------------------------
+                // 2. Create an initial PivotTable using the first three columns (A:C).
+                // ------------------------------------------------------------
+                // Define the initial source range (A1:C9)
+                string initialSource = "Sheet1!A1:C9";
+
+                // Add the PivotTable at cell E2 with name "FruitPivot"
+                int pivotIndex = sheet.PivotTables.Add(initialSource, "E2", "FruitPivot");
+                PivotTable pivot = sheet.PivotTables[pivotIndex];
+
+                // Configure the PivotTable fields
+                pivot.AddFieldToArea(PivotFieldType.Row, "Fruit");
+                pivot.AddFieldToArea(PivotFieldType.Column, "Year");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
+
+                // Apply a style (optional)
+                pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
+
+                // Refresh and calculate the initial PivotTable
+                pivot.RefreshData();
+                pivot.CalculateData();
+
+                // ------------------------------------------------------------
+                // 3. Redefine the PivotTable's source data to include the fourth column (Region).
+                // ------------------------------------------------------------
+                // New source range now includes column D (A:D)
+                string newSource = "Sheet1!A1:D9";
+
+                // Update the source data (ChangeDataSource expects a string array in newer API versions)
+                pivot.ChangeDataSource(new string[] { newSource });
+
+                // Refresh and recalculate after changing the source
+                pivot.RefreshData();
+                pivot.CalculateData();
+
+                // ------------------------------------------------------------
+                // 4. Save the workbook.
+                // ------------------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("PivotTable source data was updated from:");
+                Console.WriteLine($"  Old source: {initialSource}");
+                Console.WriteLine($"  New source: {newSource}");
             }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index or name as needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one PivotTable
-            if (worksheet.PivotTables.Count == 0)
+            catch (Exception ex)
             {
-                Console.WriteLine("No PivotTable found in the worksheet.");
-                return;
+                Console.WriteLine("An error occurred while updating the PivotTable source data:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Retrieve the first PivotTable (change index if another is required)
-            PivotTable pivotTable = worksheet.PivotTables[0];
-
-            // Define the new source data range (e.g., Sheet1!A1:D200)
-            string newSourceData = "Sheet1!A1:D200";
-
-            // Update the source data range of the PivotTable
-            // ChangeDataSource expects a string array in this API version
-            pivotTable.ChangeDataSource(new[] { newSourceData });
-
-            // Refresh the PivotTable so it reflects the new source data
-            pivotTable.RefreshData();
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook with the updated PivotTable
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

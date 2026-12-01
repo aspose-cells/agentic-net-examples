@@ -1,14 +1,14 @@
-// Title: Center a chart legend at the bottom and apply a fully transparent fill without altering its alignment using Aspose.Cells for .NET
-// Common Searches: c# aspose.cells set chart legend to bottom and keep it centered | apply 100% transparent fill to a chart legend in aspose.cells without moving it | how to verify legend position after changing fill transparency with aspose.cells | asp.net aspose.cells chart legend alignment after setting fill transparency | make chart legend transparent while preserving bottom alignment in aspose.cells
-// Tags: set legend position bottom Aspose.Cells | center legend alignment Aspose.Cells | legend fill transparency Aspose.Cells | verify legend placement Aspose.Cells | solid fill full transparency chart legend Aspose.Cells
+// Title: Set chart legend to bottom center and apply 50% transparent fill using Aspose.Cells for .NET
+// Common Searches: how to position a chart legend at the bottom center using Aspose.Cells in C# | apply 50% transparent fill to a chart legend without changing its alignment in Aspose.Cells | check that legend remains at bottom after setting fill transparency in an Aspose.Cells chart | Aspose.Cells example for setting legend position and transparent fill
+// Tags: bottom legend alignment Aspose.Cells | legend area fill transparency C# | maintain legend position after fill change Aspose.Cells | column chart legend formatting Aspose.Cells | transparent legend fill without offset Aspose.Cells
 
 using System;
+using System.Diagnostics;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using Aspose.Cells.Drawing;
 
-// The example creates a workbook, adds a column chart, positions the legend at the bottom (centered), applies a solid fill with 100 % transparency to the legend area, confirms the legend remains bottom‑centered, and saves the file as LegendAlignmentDemo.xlsx.
-class Program
+// The sample creates a workbook, adds data, inserts a column chart, positions the legend at the bottom (centered horizontally), sets the legend's area fill to 50% transparency, asserts that the legend stays at the bottom, and saves the file as LegendAlignmentTransparentFill.xlsx.
+class LegendAlignmentExample
 {
     static void Main()
     {
@@ -20,27 +20,45 @@ class Program
             // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
+            // Add sample data for the chart
+            sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["B1"].PutValue("Value");
+            sheet.Cells["A2"].PutValue("A");
+            sheet.Cells["A3"].PutValue("B");
+            sheet.Cells["A4"].PutValue("C");
+            sheet.Cells["B2"].PutValue(10);
+            sheet.Cells["B3"].PutValue(20);
+            sheet.Cells["B4"].PutValue(30);
+
             // Add a column chart to the worksheet
             int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
             Chart chart = sheet.Charts[chartIndex];
 
-            // Set legend position to bottom (centered)
+            // Set the data source for the chart
+            chart.NSeries.Add("B2:B4", true);
+            chart.NSeries.CategoryData = "A2:A4";
+
+            // -------------------- Legend Alignment --------------------
+            // Position the legend at the bottom (centered horizontally)
             chart.Legend.Position = LegendPositionType.Bottom;
 
-            // Apply a fully transparent fill to the legend (Transparency = 1.0 means 100% transparent)
-            chart.Legend.Area.FillFormat.FillType = FillType.Solid;
-            chart.Legend.Area.FillFormat.Transparency = 1.0;
+            // -------------------- Transparent Fill Verification --------------------
+            // Apply a transparent fill to the legend (50% transparency)
+            // Legend does not expose FillFormat directly; use the Area object.
+            chart.Legend.Area.FillFormat.Transparency = 0.5; // 0 = opaque, 1 = fully transparent
 
-            // Verify that the legend is positioned at the bottom
-            bool isPositionBottom = chart.Legend.Position == LegendPositionType.Bottom;
-            Console.WriteLine("Legend position is bottom (centered): " + isPositionBottom);
+            // Verify that the legend's position remains Bottom after applying transparency
+            Debug.Assert(chart.Legend.Position == LegendPositionType.Bottom,
+                "Legend position should remain Bottom (centered) even with transparent fill.");
 
-            // Save the workbook
-            workbook.Save("LegendAlignmentDemo.xlsx");
+            // Save the workbook to a file
+            string outputPath = "LegendAlignmentTransparentFill.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

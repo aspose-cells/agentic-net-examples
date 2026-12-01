@@ -1,73 +1,27 @@
-// Title: How to enumerate all named ranges in an Excel workbook and write their names and addresses to the debug log using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells list all named ranges with their RefersTo addresses | iterate through NameCollection in Aspose.Cells and output to Debug.WriteLine | retrieve named range address from workbook using Aspose.Cells .NET | log Excel named range names and addresses in C# with Aspose.Cells | how to get name and address of each defined name in an Excel file using Aspose.Cells
-// Tags: Aspose.Cells enumerate named ranges | C# retrieve RefersTo address Aspose.Cells | debug log Excel named ranges .NET | NameCollection iteration Aspose.Cells | list defined names workbook Aspose.Cells | extract named range addresses C#
+// Title: Iterate over all named ranges in an Excel workbook and write each name with its RefersTo address to the debug log using Aspose.Cells for .NET
+// Common Searches: how to enumerate named ranges and get their RefersTo addresses with Aspose.Cells in C# | Aspose.Cells C# example for writing named range names and addresses to Debug output | retrieve all defined names from an Excel file and log their cell references using Aspose.Cells | C# code to list workbook named ranges and output address to Visual Studio debug window | Aspose.Cells iterate workbook Names collection and print name and address
+// Tags: named range address extraction Aspose.Cells | Aspose.Cells workbook defined names iteration | output named range details to Debug in C# | RefersTo property usage Aspose.Cells | log Excel defined names .NET
 
 using System;
 using System.Diagnostics;
-using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, accesses its NameCollection, iterates over each defined name, extracts the range's name and RefersTo address, and writes the information to the debug output using Debug.WriteLine.
+// The sample loads an Excel workbook, loops through the Worksheets.Names collection, reads each Name's RefersTo address, and writes the name and its address to the Visual Studio debug log.
 class Program
 {
     static void Main()
     {
-        // Path to the input workbook
-        string filePath = "input.xlsx";
+        // Load the workbook (replace the path with your actual file)
+        Workbook workbook = new Workbook("input.xlsx");
 
-        // Verify that the file exists before attempting to load it
-        if (!File.Exists(filePath))
+        // Iterate through all named ranges defined in the workbook
+        foreach (Name namedRange in workbook.Worksheets.Names)
         {
-            Console.WriteLine($"Error: The file \"{filePath}\" was not found.");
-            return;
-        }
+            // The RefersTo property contains the address the name points to (e.g., =Sheet1!$A$1:$B$2)
+            string address = namedRange.RefersTo;
 
-        Workbook workbook = null;
-
-        try
-        {
-            // Load the workbook (no password supplied)
-            workbook = new Workbook(filePath);
+            // Output the name and its address to the debug log
+            Debug.WriteLine($"Name: {namedRange.Text}, Address: {address}");
         }
-        catch (CellsException ex)
-        {
-            // Handle password-protected workbook
-            if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                Console.WriteLine("Error: The workbook is password protected. Provide a valid password to open it.");
-            }
-            else
-            {
-                Console.WriteLine($"Error loading workbook: {ex.Message}");
-            }
-            return;
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return;
-        }
-
-        try
-        {
-            // Get the collection of all named ranges in the workbook
-            NameCollection names = workbook.Worksheets.Names;
-
-            // Iterate through each named range and output its details
-            foreach (Name name in names)
-            {
-                string rangeName = name.Text;   // The name of the range
-                string address = name.RefersTo; // The address it refers to (e.g., =Sheet1!$A$1:$B$5)
-
-                Debug.WriteLine($"Name: {rangeName}, Address: {address}");
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error processing named ranges: {ex.Message}");
-        }
-
-        // (Optional) Save the workbook if any changes were made
-        // workbook.Save("output.xlsx");
     }
 }

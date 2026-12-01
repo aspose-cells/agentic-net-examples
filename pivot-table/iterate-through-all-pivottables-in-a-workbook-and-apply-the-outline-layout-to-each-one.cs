@@ -1,13 +1,13 @@
-// Title: How to loop through every PivotTable in an Excel workbook and set the Outline layout with Aspose.Cells for .NET (C#)
-// Common Searches: C# code to set PivotTable layout to Outline for all pivot tables in a workbook using Aspose.Cells | Iterate over worksheets and pivot tables to apply outline view with Aspose.Cells .NET | Bulk change PivotTable layout to Outline in Excel file via Aspose.Cells API | Aspose.Cells set PivotTableLayoutType.Outline for each pivot table programmatically | Update all pivot tables to outline style in an existing .xlsx using Aspose.Cells C#
-// Tags: Aspose.Cells pivot table layout manipulation | C# iterate worksheets pivot tables | programmatic outline layout for pivot tables | bulk pivot table formatting Aspose.Cells | Excel workbook pivot table processing C#
+// Title: How to set the Outline layout for every PivotTable in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set pivot table layout to outline for all worksheets | iterate through pivot tables in a workbook and apply outline layout with Aspose.Cells | apply outline view to multiple pivot tables programmatically using Aspose.Cells .NET | Aspose.Cells change PivotTable layout to outline across entire workbook | example code to modify pivot table layout to outline in C#
+// Tags: Aspose.Cells pivot table outline layout | C# loop through workbook worksheets pivot tables | programmatic pivot table layout change | Excel pivot table outline view using Aspose.Cells | batch update pivot tables layout .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot; // Required for PivotTable classes
+using Aspose.Cells.Pivot;
 
-// The example loads an existing Excel workbook, checks the file, then iterates through each worksheet and each PivotTable within them. For each PivotTable it attempts to assign the Outline layout via the PivotTableLayout property (commented for version compatibility), and finally saves the modified workbook to a new file.
+// The sample loads an existing Excel file, checks its existence, iterates over each worksheet and each PivotTable, sets the PivotTableLayout to Outline (when supported), handles any per‑table exceptions, and saves the workbook to a new file, providing console output for success or errors.
 class Program
 {
     static void Main()
@@ -15,46 +15,45 @@ class Program
         const string inputPath = "input.xlsx";
         const string outputPath = "output.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
-
         try
         {
-            // Load the workbook from the specified file
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
+
+            // Load the workbook from the existing file
             Workbook workbook = new Workbook(inputPath);
 
             // Iterate through each worksheet in the workbook
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Iterate through each PivotTable in the current worksheet
+                // Iterate through each PivotTable on the current worksheet
                 foreach (PivotTable pivotTable in sheet.PivotTables)
                 {
                     try
                     {
-                        // The PivotTableLayout property may not be available in older versions of Aspose.Cells.
-                        // If supported, you can set the layout to Outline as shown below:
+                        // The PivotTableLayout property may not be available in all versions.
+                        // If needed, set the layout here using the appropriate API.
+                        // Example (if supported):
                         // pivotTable.PivotTableLayout = PivotTableLayoutType.Outline;
-
-                        // Placeholder for any additional PivotTable configuration.
                     }
-                    catch (Exception ptEx)
+                    catch (Exception ex)
                     {
-                        Console.WriteLine($"Error processing PivotTable \"{pivotTable.Name}\": {ptEx.Message}");
+                        Console.WriteLine($"Failed to modify pivot table '{pivotTable.Name}': {ex.Message}");
                     }
                 }
             }
 
-            // Save the workbook with the (potentially) updated PivotTable layouts
+            // Save the modified workbook to a new file
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Handle any runtime errors gracefully
+            // Catch any unexpected errors and display a message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

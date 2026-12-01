@@ -1,61 +1,59 @@
-// Title: How to count non‑empty cells in each worksheet row using Aspose.Cells Rows enumerator in C#
-// AI Prompts: Write C# code with Aspose.Cells that loops through the Rows collection of a worksheet and prints the number of cells that contain a value for each row. | Modify the example to skip rows that have zero non‑empty cells and only display counts for rows that contain data. | Add functionality to store the per‑row non‑empty cell counts in a Dictionary<int,int> and write the results to a CSV file using Aspose.Cells.
-// Common Searches: Aspose.Cells C# count filled cells per row in a worksheet | how to iterate rows and get non empty cell count with Aspose.Cells for .NET | skip empty rows when counting cells using Aspose.Cells Rows enumerator | C# Aspose.Cells example to output non‑null cell count per row | save workbook after analyzing row data with Aspose.Cells
-// Tags: Aspose.Cells row-wise non‑empty cell tally | Rows collection enumeration in Aspose.Cells C# | worksheet row cell count extraction Aspose.Cells | CSV export of per‑row cell statistics Aspose.Cells | post‑analysis workbook saving Aspose.Cells
+// Title: How to count non‑empty cells in each worksheet row with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells iterate rows and count cells that are not blank | Get number of non‑empty cells per row using Aspose.Cells Rows collection | Aspose.Cells count non‑empty cells in a row C# example | Skip null and empty string values when counting cells with Aspose.Cells | Console output row index and non‑blank cell count Aspose.Cells C#
+// Tags: Rows enumerator cell count Aspose.Cells | detect empty cells Aspose.Cells C# | per‑row non‑blank cell tally Aspose.Cells | worksheet row iteration Aspose.Cells | console row index cell count Aspose.Cells
 
-using System;
-using System.IO;
 using Aspose.Cells;
+using System;
 
-// The sample creates a workbook, adds data to several cells, then iterates each worksheet row via the Rows collection. For each row it counts cells whose Type is not IsNull, prints the count, ensures the output directory exists, saves the workbook as Output.xlsx, and handles any exceptions.
+// The example creates a workbook, fills sample data, then uses the worksheet's Rows enumerator to walk through each row. For every row it iterates over its cells, treats null or empty strings as empty, counts the remaining non‑empty cells, writes the row index and count to the console, and finally saves the workbook as an XLSX file.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook (or load an existing one if a template file is provided)
-            Workbook workbook = new Workbook();
+            // Create a new workbook (or load an existing one)
+            Workbook workbook = new Workbook(); // create rule
 
+            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate sample data
+            // Sample data (you can replace this with loading real data)
             sheet.Cells["A1"].PutValue("Hello");
             sheet.Cells["B1"].PutValue(123);
-            sheet.Cells["D2"].PutValue(DateTime.Now);
-            sheet.Cells["A3"].PutValue("Test");
-            sheet.Cells["C3"].PutValue(3.14);
-            sheet.Cells["E3"].PutValue(true);
+            sheet.Cells["C1"].PutValue(null);
+            sheet.Cells["A2"].PutValue("");
+            sheet.Cells["B2"].PutValue(45);
+            sheet.Cells["C2"].PutValue("World");
 
-            // Enumerate rows and count non‑empty cells in each row
+            // Enumerate each row in the worksheet
             foreach (Row row in sheet.Cells.Rows)
             {
                 int nonEmptyCount = 0;
 
-                // Row implements IEnumerable<Cell>; count cells that contain data
+                // Enumerate each cell in the current row
                 foreach (Cell cell in row)
                 {
-                    if (cell.Type != CellValueType.IsNull)
+                    // Determine if the cell is considered empty
+                    bool isEmpty = cell.Value == null ||
+                                   (cell.Value is string s && string.IsNullOrEmpty(s));
+
+                    if (!isEmpty)
+                    {
                         nonEmptyCount++;
+                    }
                 }
 
-                Console.WriteLine($"Row {row.Index + 1}: {nonEmptyCount} non‑empty cell(s)");
+                // Output the count for the current row (row index is zero‑based)
+                Console.WriteLine($"Row {row.Index}: {nonEmptyCount} non‑empty cells");
             }
 
-            // Save the workbook
-            string outputPath = "Output.xlsx";
-
-            // Ensure the directory exists before saving
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
-
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            // Save the workbook if needed
+            workbook.Save("output.xlsx"); // save rule
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

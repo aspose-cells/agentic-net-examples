@@ -1,63 +1,64 @@
-// Title: Read merged cell ranges from an Excel worksheet using Aspose.Cells LightCells API in C# and output their start and end coordinates
-// Common Searches: Aspose.Cells LightCells example to read merged cells in C# | How to enumerate merged ranges with LightCells API | C# code to list merged cell start and end rows and columns from an .xlsx file | Retrieve merged cell areas for layout analysis using Aspose.Cells | Extract merged cell boundaries from the first worksheet with LightCells
-// Tags: LightCells merged area extraction | Aspose.Cells merged range coordinates | C# enumerate merged cells Excel | Excel merged cell boundaries Aspose | layout analysis with LightCells merged cells
+// Title: Extract merged cell ranges and their start/end addresses from an Excel workbook using Aspose.Cells in C#
+// Common Searches: c# get merged cell ranges from an xlsx file using Aspose.Cells | how to list start and end addresses of merged cells with Aspose.Cells | enumerate merged areas in each worksheet Aspose.Cells C# example | Aspose.Cells read merged cell coordinates for layout analysis | retrieve merged cell ranges and convert to A1 notation in C#
+// Tags: Aspose.Cells get merged cell areas | C# enumerate merged ranges in Excel workbook | convert merged cell indices to A1 address Aspose | Excel merged cell extraction using Aspose.Cells | output merged range start end coordinates C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an Excel file, accesses the first worksheet, uses Cells.GetMergedAreas() via the LightCells API to obtain all merged cell ranges, converts zero‑based indices to 1‑based Excel coordinates, and prints each range's start and end row/column positions.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The program loads an Excel workbook with Aspose.Cells, iterates each worksheet, obtains all merged CellArea objects via Cells.GetMergedAreas(), reads their start and end row/column indices, converts those indices to A1‑style addresses using CellsHelper.CellIndexToName, and prints the sheet name along with each merged range (e.g., A1:C3) to the console.
+    class Program
     {
-        // Path to the Excel file to be analyzed
-        string filePath = "input.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(filePath))
+        static void Main()
         {
-            Console.WriteLine($"Error: The file \"{filePath}\" was not found.");
-            return;
-        }
+            // Path to the workbook to be analyzed
+            string inputPath = "input.xlsx";
 
-        try
-        {
-            // Load the workbook using Aspose.Cells
-            Workbook workbook = new Workbook(filePath);
-
-            // Index of the worksheet to inspect (0 = first worksheet)
-            int sheetIndex = 0;
-
-            // Ensure the worksheet index is within range
-            if (sheetIndex < 0 || sheetIndex >= workbook.Worksheets.Count)
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Worksheet index {sheetIndex} is out of range.");
+                Console.WriteLine($"File not found: {inputPath}");
                 return;
             }
 
-            // Retrieve the worksheet
-            Worksheet sheet = workbook.Worksheets[sheetIndex];
-
-            // Get all merged cell ranges in the specified worksheet (new API)
-            CellArea[] mergedRanges = sheet.Cells.GetMergedAreas();
-
-            // Output the start and end coordinates of each merged range
-            foreach (CellArea area in mergedRanges)
+            try
             {
-                // Convert zero‑based indices to 1‑based Excel coordinates for readability
-                int startRow = area.StartRow + 1;
-                int startColumn = area.StartColumn + 1;
-                int endRow = area.EndRow + 1;
-                int endColumn = area.EndColumn + 1;
+                // Load the workbook (standard API, suitable for reading merged cells)
+                Workbook workbook = new Workbook(inputPath);
 
-                Console.WriteLine($"Merged Range: Start=({startRow},{startColumn}) End=({endRow},{endColumn})");
+                // Iterate through each worksheet in the workbook
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Get all merged cell areas in the current worksheet
+                    CellArea[] mergedAreas = sheet.Cells.GetMergedAreas();
+
+                    // Iterate through each merged area
+                    foreach (CellArea area in mergedAreas)
+                    {
+                        // Start coordinates (zero‑based indices)
+                        int startRow = area.StartRow;
+                        int startColumn = area.StartColumn;
+
+                        // End coordinates (zero‑based indices)
+                        int endRow = area.EndRow;
+                        int endColumn = area.EndColumn;
+
+                        // Convert indices to A1 style addresses for readability
+                        string startAddress = CellsHelper.CellIndexToName(startRow, startColumn);
+                        string endAddress = CellsHelper.CellIndexToName(endRow, endColumn);
+
+                        // Output the merged range with sheet name
+                        Console.WriteLine($"Sheet: {sheet.Name} - Merged Range: {startAddress}:{endAddress}");
+                    }
+                }
             }
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Handle any runtime errors gracefully
+                Console.WriteLine($"Error processing workbook: {ex.Message}");
+            }
         }
     }
 }

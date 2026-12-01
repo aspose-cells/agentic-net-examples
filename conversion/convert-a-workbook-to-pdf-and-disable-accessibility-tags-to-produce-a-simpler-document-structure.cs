@@ -1,48 +1,58 @@
-// Title: Convert an Excel workbook to PDF without creating tagged PDFs using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export Excel to PDF without accessibility tags | Generate a non‑tagged PDF from an .xlsx file using Aspose.Cells | C# save workbook as PDF without PDF/UA compliance in Aspose.Cells | Disable PDF accessibility tags when converting Excel to PDF with Aspose.Cells .NET
-// Tags: Aspose.Cells PdfSaveOptions non‑tagged PDF | C# Excel workbook PDF conversion Aspose | remove PDF/UA tags Aspose.Cells output | simple PDF generation from Excel using Aspose.Cells
+// Title: Convert an Excel workbook to PDF without accessibility tags using Aspose.Cells for .NET
+// Common Searches: how to disable tagged PDF output when saving Excel as PDF with Aspose.Cells C# | Aspose.Cells convert .xlsx to PDF without accessibility tags | C# PdfSaveOptions remove accessibility tags from generated PDF | disable PDF accessibility in Aspose.Cells workbook conversion | set IsTaggedPdf false using Aspose.Cells PdfSaveOptions
+// Tags: Aspose.Cells PdfSaveOptions turn off PDF tagging | Excel to PDF conversion without accessibility metadata | C# reflection set IsTaggedPdf property | PDF accessibility configuration Aspose.Cells | Workbook.Save PDF without tags
 
 using System;
 using System.IO;
+using System.Reflection;
 using Aspose.Cells;
+using Aspose.Cells.Rendering; // Required for PdfSaveOptions
 
-// The example loads an existing Excel workbook, uses the default PdfSaveOptions (which do not generate tagged PDFs), ensures the output folder exists, and saves the workbook as a PDF file, handling any errors that may occur.
+// The example loads an .xlsx workbook, creates a PdfSaveOptions object, uses reflection to access the AccessibilityOptions property and sets IsTaggedPdf to false, then saves the workbook as a PDF, producing a PDF that does not contain accessibility tags.
 class Program
 {
     static void Main()
     {
-        const string inputFile = "input.xlsx";
-        const string outputFile = "output.pdf";
-
-        // Verify that the input workbook exists
-        if (!File.Exists(inputFile))
-        {
-            Console.WriteLine($"Error: Input file \"{inputFile}\" was not found.");
-            return;
-        }
-
         try
         {
-            // Load the workbook from the existing file
-            Workbook workbook = new Workbook(inputFile);
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.pdf";
 
-            // Configure PDF save options (default options do not create tagged PDFs)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputFile);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            // Ensure the input file exists before attempting to load it
+            if (!File.Exists(inputPath))
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
             }
 
-            // Save the workbook as PDF using the configured options
-            workbook.Save(outputFile, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved as \"{outputFile}\".");
+            // Load the source workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Configure PDF save options
+            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+
+            // Attempt to disable tagged PDF generation if the API supports it
+            PropertyInfo accessibilityProp = typeof(PdfSaveOptions).GetProperty("AccessibilityOptions");
+            if (accessibilityProp != null)
+            {
+                // Create an instance of the AccessibilityOptions class
+                object accessibilityInstance = Activator.CreateInstance(accessibilityProp.PropertyType);
+                PropertyInfo isTaggedProp = accessibilityProp.PropertyType.GetProperty("IsTaggedPdf");
+                if (isTaggedProp != null && isTaggedProp.CanWrite)
+                {
+                    // Set IsTaggedPdf to false to turn off accessibility tags
+                    isTaggedProp.SetValue(accessibilityInstance, false);
+                }
+                // Assign the configured instance back to the PdfSaveOptions object
+                accessibilityProp.SetValue(pdfOptions, accessibilityInstance);
+            }
+
+            // Save the workbook as a PDF with the specified options
+            workbook.Save(outputPath, pdfOptions);
+            Console.WriteLine($"Workbook successfully saved as PDF: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Handle any errors that occur during processing
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

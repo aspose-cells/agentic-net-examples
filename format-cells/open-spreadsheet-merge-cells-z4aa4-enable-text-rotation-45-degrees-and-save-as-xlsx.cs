@@ -1,56 +1,32 @@
-// Title: Merge cells Z4:AA4 and set 45° text rotation in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# merge range Z4:AA4 and rotate text 45 degrees | how to apply text rotation to merged cells with Aspose.Cells .NET | save merged and rotated cells to XLSX using Aspose.Cells | C# code to merge cells Z4 to AA4 and set orientation angle | load workbook with optional password and format cells Aspose.Cells
-// Tags: cell range merging Z4 AA4 Aspose.Cells | text orientation 45 degrees Aspose.Cells | XLSX file saving Aspose.Cells | workbook loading with password Aspose.Cells | style application to merged cell Aspose.Cells
+// Title: Merge cells Z4:AA4 and set a 45-degree text rotation in an XLSX workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells merge Z4:AA4 cells and rotate text 45 degrees | How to apply 45° text orientation to a merged range with Aspose.Cells | Saving an Excel file after merging cells and setting text rotation using Aspose.Cells .NET | Aspose.Cells style merged cells with rotation angle in C# | Set text rotation on merged cells in an XLSX workbook using Aspose.Cells
+// Tags: merge cells Z4 AA4 Aspose.Cells | apply text rotation Aspose.Cells C# | merged cell style Aspose.Cells | save workbook as xlsx Aspose.Cells | cell range formatting Aspose.Cells .NET
 
 using Aspose.Cells;
 using System;
-using System.IO;
 
-// The example loads an existing workbook (or creates a new one), merges the Z4:AA4 range on the first worksheet, applies a 45‑degree text rotation to the merged cell, and saves the result as an XLSX file, with optional password handling during load.
+// Loads input.xlsx, merges the Z4:AA4 range, applies a 45-degree text rotation to the merged cells, and saves the result as output.xlsx using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+        // Load the existing workbook
+        Workbook workbook = new Workbook("input.xlsx");
 
-            Workbook workbook;
+        // Get the first worksheet (adjust index or name as needed)
+        Worksheet sheet = workbook.Worksheets[0];
 
-            // Load existing workbook if it exists; otherwise create a new one
-            if (File.Exists(inputPath))
-            {
-                // If the file is password‑protected, provide the password here (empty string means no password)
-                var loadOptions = new LoadOptions { Password = "" };
-                workbook = new Workbook(inputPath, loadOptions);
-            }
-            else
-            {
-                workbook = new Workbook();
-                // Ensure at least one worksheet is present
-                workbook.Worksheets.Clear();
-                workbook.Worksheets.Add("Sheet1");
-            }
+        // Merge cells Z4:AA4
+        // Row index for row 4 is 3 (zero‑based), column index for Z is 25, AA is 26
+        // Merge(startRow, startColumn, totalRows, totalColumns)
+        sheet.Cells.Merge(3, 25, 1, 2);
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+        // Set text rotation to 45 degrees for the merged range
+        Style style = sheet.Cells[3, 25].GetStyle();
+        style.RotationAngle = 45;
+        sheet.Cells[3, 25].SetStyle(style); // merged cells share the style of the first cell
 
-            // Merge cells Z4:AA4 (row index 3, columns 25‑26)
-            sheet.Cells.Merge(3, 25, 1, 2);
-
-            // Apply 45° rotation to the merged cell (top‑left cell Z4)
-            Cell mergedCell = sheet.Cells["Z4"];
-            Style style = mergedCell.GetStyle();
-            style.RotationAngle = 45;
-            mergedCell.SetStyle(style);
-
-            // Save the workbook
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
+        // Save the modified workbook as XLSX
+        workbook.Save("output.xlsx", SaveFormat.Xlsx);
     }
 }

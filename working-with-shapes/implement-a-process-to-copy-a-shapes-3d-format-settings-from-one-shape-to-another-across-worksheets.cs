@@ -1,6 +1,6 @@
-// Title: Copy 3‑D formatting from one shape to another across worksheets using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells copy shape ThreeDFormat from one worksheet to another in C# | How to duplicate shape rotation, depth and perspective on a different sheet with Aspose.Cells | C# example for cloning shape bevel and light rig properties using Aspose.Cells | Transfer ThreeDFormat properties between shapes via reflection in Aspose.Cells | Copy shape 3D formatting across worksheets without losing bevel settings in .NET
-// Tags: shape threeDformat cloning Aspose.Cells | bevel property duplication C# | light rig transfer Aspose.Cells | reflection based shape formatting copy | cross‑worksheet shape 3D settings
+// Title: Copy 3D formatting from a source shape to a target shape on another worksheet with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# copy ThreeDFormat from one shape to another worksheet | how to transfer shape 3D properties between worksheets using Aspose.Cells | C# example for cloning shape 3D formatting in Excel with Aspose.Cells | copy shape threeDformat across worksheets Aspose.Cells .NET | duplicate shape 3D format settings in a different sheet using Aspose.Cells
+// Tags: copy shape threeDformat Aspose.Cells | transfer shape 3d properties Excel .NET | clone shape 3d formatting across worksheets | Aspose.Cells shape 3d format reflection | copy shape formatting between worksheets C#
 
 using System;
 using System.IO;
@@ -8,140 +8,140 @@ using System.Reflection;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads a workbook, retrieves a shape named "SourceShape" from Sheet1, creates or accesses a shape named "TargetShape" on Sheet2, and uses reflection to copy the ThreeDFormat properties—including Depth, RotationX/Y/Z, Perspective, LightRig, BevelTop, and BevelBottom—from the source shape to the target shape before saving the workbook as output.xlsx.
-class Shape3DCopy
+namespace Shape3DCopyDemo
 {
-    static void Main()
+    // Loads an Excel workbook, finds a source shape and a target shape (creating the target worksheet and a placeholder rectangle if needed), then uses reflection to copy all writable ThreeDFormat properties from the source shape to the target shape, and saves the modified workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string sourceFile = "source.xlsx";
-            const string outputFile = "output.xlsx";
-
-            // Verify that the source workbook exists.
-            if (!File.Exists(sourceFile))
+            // Expected arguments:
+            // 0 - input workbook path
+            // 1 - source worksheet name
+            // 2 - source shape name
+            // 3 - target worksheet name
+            // 4 - target shape name (if shape does not exist it will be created)
+            // 5 - output workbook path
+            if (args.Length != 6)
             {
-                Console.WriteLine($"File not found: {sourceFile}");
+                Console.WriteLine("Usage: Shape3DCopyDemo <input.xlsx> <SourceSheet> <SourceShapeName> <TargetSheet> <TargetShapeName> <output.xlsx>");
                 return;
             }
 
-            // Load the workbook containing the source and target worksheets.
-            Workbook workbook = new Workbook(sourceFile);
+            string inputPath = args[0];
+            string sourceSheetName = args[1];
+            string sourceShapeName = args[2];
+            string targetSheetName = args[3];
+            string targetShapeName = args[4];
+            string outputPath = args[5];
 
-            // Access the source worksheet and the shape whose 3‑D format will be copied.
-            Worksheet sourceSheet = workbook.Worksheets["Sheet1"];
-            Shape sourceShape = sourceSheet.Shapes["SourceShape"];
-            if (sourceShape == null)
+            try
             {
-                Console.WriteLine("Source shape not found.");
-                return;
-            }
-
-            // Access the target worksheet where the shape will receive the 3‑D format.
-            Worksheet targetSheet = workbook.Worksheets["Sheet2"];
-            Shape targetShape = targetSheet.Shapes["TargetShape"];
-            if (targetShape == null)
-            {
-                // Create a new shape with the same position and size as the source shape.
-                // Use a generic rectangle; the visual type can be adjusted later if needed.
-                targetShape = targetSheet.Shapes.AddShape(
-                    MsoDrawingType.Rectangle,
-                    sourceShape.UpperLeftRow,
-                    sourceShape.UpperLeftColumn,
-                    sourceShape.Top,
-                    sourceShape.Left,
-                    sourceShape.Height,
-                    sourceShape.Width);
-
-                if (targetShape == null)
+                // Verify input file exists
+                if (!File.Exists(inputPath))
                 {
-                    Console.WriteLine("Failed to create target shape.");
+                    Console.WriteLine($"Input file \"{inputPath}\" not found.");
                     return;
                 }
 
-                targetShape.Name = "TargetShape";
-            }
+                // Load workbook
+                Workbook workbook = new Workbook(inputPath);
 
-            // Attempt to copy 3‑D formatting using reflection (available in newer versions only).
-            try
-            {
-                CopyThreeDFormat(sourceShape, targetShape);
+                // Get source worksheet
+                Worksheet srcSheet = workbook.Worksheets[sourceSheetName];
+                if (srcSheet == null)
+                {
+                    Console.WriteLine($"Source worksheet \"{sourceSheetName}\" not found.");
+                    return;
+                }
+
+                // Get source shape
+                Shape srcShape = GetShapeByName(srcSheet, sourceShapeName);
+                if (srcShape == null)
+                {
+                    Console.WriteLine($"Source shape \"{sourceShapeName}\" not found in worksheet \"{sourceSheetName}\".");
+                    return;
+                }
+
+                // Get or create target worksheet
+                Worksheet tgtSheet = workbook.Worksheets[targetSheetName];
+                if (tgtSheet == null)
+                {
+                    Console.WriteLine($"Target worksheet \"{targetSheetName}\" not found. Creating new worksheet.");
+                    tgtSheet = workbook.Worksheets.Add(targetSheetName);
+                }
+
+                // Get or create target shape
+                Shape tgtShape = GetShapeByName(tgtSheet, targetShapeName);
+                if (tgtShape == null)
+                {
+                    Console.WriteLine($"Target shape \"{targetShapeName}\" not found. Adding a rectangle as placeholder.");
+                    // Parameters: upper left row, upper left column, upper left offsetX, upper left offsetY, height, width
+                    RectangleShape rect = tgtSheet.Shapes.AddRectangle(1, 0, 0, 100, 100, 100);
+                    rect.Name = targetShapeName;
+                    tgtShape = rect;
+                }
+
+                // Ensure both shapes support 3D format
+                if (srcShape.ThreeDFormat == null || tgtShape.ThreeDFormat == null)
+                {
+                    Console.WriteLine("One of the shapes does not support 3D formatting.");
+                    return;
+                }
+
+                // Copy 3D format settings
+                CopyThreeDFormat(srcShape.ThreeDFormat, tgtShape.ThreeDFormat);
+
+                // Save the workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"3D format copied successfully. Output saved to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("ThreeDFormat copy skipped: " + ex.Message);
+                Console.WriteLine($"Error: {ex.Message}");
             }
+        }
 
-            // Save the workbook with the updated shape.
-            try
+        private static Shape GetShapeByName(Worksheet sheet, string shapeName)
+        {
+            foreach (Shape shape in sheet.Shapes)
             {
-                workbook.Save(outputFile);
-                Console.WriteLine($"Workbook saved as {outputFile}");
+                if (string.Equals(shape.Name, shapeName, StringComparison.OrdinalIgnoreCase))
+                {
+                    return shape;
+                }
             }
-            catch (Exception ex)
+            return null;
+        }
+
+        private static void CopyThreeDFormat(ThreeDFormat source, ThreeDFormat destination)
+        {
+            if (source == null || destination == null) return;
+
+            PropertyInfo[] properties = typeof(ThreeDFormat).GetProperties(BindingFlags.Public | BindingFlags.Instance);
+            foreach (PropertyInfo prop in properties)
             {
-                Console.WriteLine("Error saving workbook: " + ex.Message);
+                if (!prop.CanWrite) continue;
+
+                try
+                {
+                    object value = prop.GetValue(source);
+                    // Attempt shallow clone for complex reference types
+                    if (value != null && !prop.PropertyType.IsValueType && prop.PropertyType != typeof(string))
+                    {
+                        MethodInfo cloneMethod = prop.PropertyType.GetMethod("Clone", BindingFlags.Public | BindingFlags.Instance);
+                        if (cloneMethod != null)
+                        {
+                            value = cloneMethod.Invoke(value, null);
+                        }
+                    }
+                    prop.SetValue(destination, value);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Warning: Could not copy property \"{prop.Name}\" – {ex.Message}");
+                }
             }
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine("An error occurred: " + e.Message);
-        }
-    }
-
-    // Copies 3‑D format properties via reflection to avoid compile‑time dependencies on newer APIs.
-    private static void CopyThreeDFormat(Shape srcShape, Shape tgtShape)
-    {
-        PropertyInfo src3DProp = srcShape.GetType().GetProperty("ThreeDFormat");
-        PropertyInfo tgt3DProp = tgtShape.GetType().GetProperty("ThreeDFormat");
-
-        if (src3DProp == null || tgt3DProp == null) return;
-
-        object src3D = src3DProp.GetValue(srcShape);
-        object tgt3D = tgt3DProp.GetValue(tgtShape);
-        if (src3D == null || tgt3D == null) return;
-
-        // Basic 3‑D properties.
-        CopyProperty(src3D, tgt3D, "Depth");
-        CopyProperty(src3D, tgt3D, "RotationX");
-        CopyProperty(src3D, tgt3D, "RotationY");
-        CopyProperty(src3D, tgt3D, "RotationZ");
-        CopyProperty(src3D, tgt3D, "Perspective");
-
-        // LightRig.
-        CopyNestedProperties(src3D, tgt3D, "LightRig", new[] { "Type", "Direction", "X", "Y", "Z" });
-
-        // BevelTop.
-        CopyNestedProperties(src3D, tgt3D, "BevelTop", new[] { "Type", "Width", "Height" });
-
-        // BevelBottom.
-        CopyNestedProperties(src3D, tgt3D, "BevelBottom", new[] { "Type", "Width", "Height" });
-    }
-
-    private static void CopyProperty(object src, object tgt, string propName)
-    {
-        PropertyInfo srcProp = src.GetType().GetProperty(propName);
-        PropertyInfo tgtProp = tgt.GetType().GetProperty(propName);
-        if (srcProp != null && tgtProp != null && srcProp.CanRead && tgtProp.CanWrite)
-        {
-            object value = srcProp.GetValue(src);
-            tgtProp.SetValue(tgt, value);
-        }
-    }
-
-    private static void CopyNestedProperties(object srcParent, object tgtParent, string nestedName, string[] subProps)
-    {
-        PropertyInfo srcNestedProp = srcParent.GetType().GetProperty(nestedName);
-        PropertyInfo tgtNestedProp = tgtParent.GetType().GetProperty(nestedName);
-        if (srcNestedProp == null || tgtNestedProp == null) return;
-
-        object srcNested = srcNestedProp.GetValue(srcParent);
-        object tgtNested = tgtNestedProp.GetValue(tgtParent);
-        if (srcNested == null || tgtNested == null) return;
-
-        foreach (string subProp in subProps)
-        {
-            CopyProperty(srcNested, tgtNested, subProp);
         }
     }
 }

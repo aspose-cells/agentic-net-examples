@@ -1,78 +1,79 @@
-// Title: Batch decrypt and re‑encrypt Excel .xlsx files with a new password using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells batch change password for multiple encrypted .xlsx files | How to load a password‑protected Excel workbook and save it with a different password using Aspose.Cells | Re‑encrypt all Excel files in a folder with a new password in .NET | Aspose.Cells process folder of encrypted workbooks and update password programmatically | Automate Excel file password update with LoadOptions in C#
-// Tags: batch password update Aspose.Cells | decrypt and re‑encrypt .xlsx Aspose.Cells | load encrypted workbook LoadOptions | save workbook with new password | process folder of Excel files .NET
+// Title: How to batch decrypt and re‑encrypt Excel .xlsx workbooks with a new password using Aspose.Cells for .NET (C#)
+// Common Searches: C# batch process encrypted .xlsx files to change password with Aspose.Cells | Aspose.Cells load password‑protected workbook and save with new encryption policy in a folder | How to programmatically re‑encrypt multiple Excel files using a new password in .NET | Decrypt and re‑encrypt Excel files in bulk using Aspose.Cells LoadOptions and Workbook.Settings | Automate changing workbook passwords for all .xlsx files in a directory with Aspose.Cells
+// Tags: batch decrypt reencrypt Excel Aspose.Cells | load protected xlsx with LoadOptions C# | set workbook password Aspose.Cells | save workbook with new encryption password | process Excel files in directory Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsBatchEncryption
+// The C# utility scans a source folder for .xlsx files, loads each encrypted workbook using LoadOptions with the old password, assigns a new password via Workbook.Settings.Password, and saves the files to an output folder, handling errors per file and logging progress.
+class BatchDecryptReencrypt
 {
-    // The BatchEncryptor class scans a specified directory for .xlsx files, opens each workbook with the existing password via LoadOptions, assigns a new password through Workbook.Settings.Password, and saves the workbook back, effectively decrypting and re‑encrypting every Excel file with the updated protection policy.
-    class BatchEncryptor
+    // Folder containing the encrypted Excel files
+    private const string InputFolder = @"C:\EncryptedFiles";
+
+    // Folder where re‑encrypted files will be saved
+    private const string OutputFolder = @"C:\ReEncryptedFiles";
+
+    // Current password used to decrypt the files
+    private const string OldPassword = "oldPassword123";
+
+    // New password (policy) to apply when re‑encrypting
+    private const string NewPassword = "NewStrongPassword!@#";
+
+    static void Main()
     {
-        /// <param name="folderPath">Path to the folder containing the Excel files.</param>
-        /// <param name="oldPassword">Current password used to open the files.</param>
-        /// <param name="newPassword">New password to apply to the files.</param>
-        public static void ProcessFolder(string folderPath, string oldPassword, string newPassword)
+        try
         {
-            if (!Directory.Exists(folderPath))
+            // Verify input folder exists
+            if (!Directory.Exists(InputFolder))
             {
-                Console.WriteLine($"Folder not found: {folderPath}");
+                Console.WriteLine($"Input folder not found: {InputFolder}");
                 return;
             }
 
-            // Get all Excel files in the folder (adjust the pattern if needed)
-            string[] files = Directory.GetFiles(folderPath, "*.xlsx", SearchOption.TopDirectoryOnly);
+            // Ensure the output directory exists
+            Directory.CreateDirectory(OutputFolder);
+
+            // Get all Excel files in the input folder (top‑level only)
+            string[] files = Directory.GetFiles(InputFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
 
             foreach (string filePath in files)
             {
                 try
                 {
-                    if (!File.Exists(filePath))
+                    // Load the workbook using the old password
+                    var loadOptions = new LoadOptions(LoadFormat.Xlsx)
                     {
-                        Console.WriteLine($"File not found (skipped): {filePath}");
-                        continue;
-                    }
-
-                    // Load the workbook using the old password (decryption)
-                    LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
-                    {
-                        Password = oldPassword
+                        Password = OldPassword
                     };
-                    Workbook workbook = new Workbook(filePath, loadOptions);
+                    var workbook = new Workbook(filePath, loadOptions);
 
-                    // Apply the new password to the workbook
-                    workbook.Settings.Password = newPassword;
+                    // Prepare the output file path
+                    string fileName = Path.GetFileName(filePath);
+                    string outputPath = Path.Combine(OutputFolder, fileName);
 
-                    // Overwrite the original file with the newly encrypted version
-                    workbook.Save(filePath, SaveFormat.Xlsx);
+                    // Set the new password for encryption when saving
+                    workbook.Settings.Password = NewPassword;
 
-                    Console.WriteLine($"Successfully re‑encrypted: {Path.GetFileName(filePath)}");
+                    // Save the workbook with the new encryption policy
+                    workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                    Console.WriteLine($"Processed: {fileName}");
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error processing file '{Path.GetFileName(filePath)}': {ex.Message}");
+                    // Log any errors but continue processing other files
+                    Console.WriteLine($"Error processing '{filePath}': {ex.Message}");
                 }
             }
+
+            Console.WriteLine("Batch job completed.");
         }
-
-        // Example usage
-        static void Main(string[] args)
+        catch (Exception ex)
         {
-            // Replace with actual values or retrieve from configuration
-            string folder = @"C:\ExcelFiles";
-            string oldPwd = "oldPassword123";
-            string newPwd = "newSecurePassword456";
-
-            try
-            {
-                ProcessFolder(folder, oldPwd, newPwd);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Unexpected error: {ex.Message}");
-            }
+            // Catch any unexpected errors
+            Console.WriteLine($"Fatal error: {ex.Message}");
         }
     }
 }

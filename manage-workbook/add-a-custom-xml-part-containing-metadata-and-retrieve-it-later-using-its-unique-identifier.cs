@@ -1,67 +1,89 @@
-// Title: Add and retrieve a custom XML part as workbook metadata using Aspose.Cells for .NET (C#)
-// Common Searches: how to embed custom XML metadata into an Excel workbook with Aspose.Cells C# | retrieve custom XML part from an existing .xlsx file using Aspose.Cells .NET API | store XML metadata in a workbook and read it back with Aspose.Cells for .NET | Aspose.Cells CustomXmlParts add example in C# | read custom XML part data from a saved workbook using Aspose.Cells
-// Tags: add custom xml part to workbook Aspose.Cells | retrieve custom xml part from workbook Aspose.Cells | custom xml metadata storage in .xlsx using C# | Aspose.Cells CustomXmlParts add method example | Aspose.Cells CustomXmlParts read data example
+// Title: Add a custom XML part with a GUID to an Excel workbook and retrieve it using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# add custom XML part to workbook with GUID | How to retrieve a custom XML part by its ID in Aspose.Cells .NET | Store workbook metadata as a custom XML part using Aspose.Cells | Select custom XML part by unique identifier in Aspose.Cells C# | Example of adding and reading custom XML parts in Excel with Aspose.Cells
+// Tags: add custom xml part Aspose.Cells | assign guid to custom xml part | select custom xml part by id Aspose.Cells | store workbook metadata xml Aspose.Cells | retrieve custom xml part from Excel .NET | custom xml parts workbook management
 
 using System;
 using System.IO;
 using System.Text;
 using Aspose.Cells;
+using Aspose.Cells.Markup;
 
-namespace AsposeCellsCustomXmlExample
+namespace CustomXmlPartDemo
 {
-    // The sample creates a new Workbook, converts an XML metadata string to UTF‑8 bytes, adds it as a custom XML part via Workbook.CustomXmlParts.Add, saves the file, reloads the workbook, accesses the first CustomXmlPart, converts its Data back to a string, and prints the retrieved XML metadata.
+    // Demonstrates creating a workbook, adding a custom XML part that holds metadata, assigning a GUID as its identifier, saving the file, reloading it, and then locating and reading the same XML part using SelectByID with Aspose.Cells for .NET.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
+            // Path for the workbook that will be saved and later reloaded
+            const string outputPath = "CustomXmlDemo.xlsx";
+
             try
             {
-                // Create a new workbook
-                var workbook = new Workbook();
+                // 1. Create a new workbook
+                Workbook workbook = new Workbook();
 
-                // XML content to store as metadata
-                const string xmlContent = @"<Metadata>
+                // 2. Prepare XML data (metadata) to store in the custom XML part
+                string xmlData = @"<Metadata>
     <Author>John Doe</Author>
-    <Created>2023-10-01</Created>
+    <Created>" + DateTime.UtcNow.ToString("o") + @"</Created>
+    <Description>Sample custom XML part added via Aspose.Cells</Description>
 </Metadata>";
 
-                // Convert XML to byte array
-                byte[] xmlBytes = Encoding.UTF8.GetBytes(xmlContent);
+                // Convert the XML string to UTF‑8 bytes
+                byte[] dataBytes = Encoding.UTF8.GetBytes(xmlData);
 
-                // Add the custom XML part to the workbook (schemaData is optional, pass null)
-                workbook.CustomXmlParts.Add(xmlBytes, null);
+                // 3. (Optional) Prepare an XML schema – not required for this demo, so pass null
+                byte[] schemaBytes = null;
 
-                // Save the workbook
-                const string filePath = "CustomXmlPart.xlsx";
-                workbook.Save(filePath);
-                Console.WriteLine($"Workbook saved to '{filePath}'.");
+                // 4. Add the custom XML part to the workbook
+                // The Add method returns the index of the newly added part
+                int partIndex = workbook.CustomXmlParts.Add(dataBytes, schemaBytes);
 
-                // Verify the file exists before loading
-                if (!File.Exists(filePath))
+                // 5. Retrieve the part object and assign a unique identifier (GUID)
+                CustomXmlPart xmlPart = workbook.CustomXmlParts[partIndex];
+                string uniqueId = Guid.NewGuid().ToString();
+                xmlPart.ID = uniqueId;
+
+                Console.WriteLine("Custom XML part added.");
+                Console.WriteLine($"Assigned ID: {uniqueId}");
+                Console.WriteLine("Stored XML content:");
+                Console.WriteLine(xmlData);
+                Console.WriteLine();
+
+                // 6. Save the workbook to disk
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
+                Console.WriteLine();
+
+                // -----------------------------------------------------------------
+                // 7. Reload the workbook to demonstrate retrieval of the custom part
+                // -----------------------------------------------------------------
+                Workbook loadedWorkbook = new Workbook(outputPath);
+
+                // 8. Use the unique identifier to locate the custom XML part
+                CustomXmlPart retrievedPart = loadedWorkbook.CustomXmlParts.SelectByID(uniqueId);
+
+                if (retrievedPart == null)
                 {
-                    Console.WriteLine($"Error: File '{filePath}' was not found.");
-                    return;
-                }
-
-                // Load the workbook back
-                var loadedWorkbook = new Workbook(filePath);
-
-                // Retrieve the first custom XML part (only one was added)
-                if (loadedWorkbook.CustomXmlParts.Count > 0)
-                {
-                    var retrievedPart = loadedWorkbook.CustomXmlParts[0];
-                    string retrievedXml = Encoding.UTF8.GetString(retrievedPart.Data);
-                    Console.WriteLine("Retrieved XML Metadata:");
-                    Console.WriteLine(retrievedXml);
+                    Console.WriteLine($"ERROR: No custom XML part found with ID '{uniqueId}'.");
                 }
                 else
                 {
-                    Console.WriteLine("No custom XML parts were found in the workbook.");
+                    // 9. Convert the stored byte[] back to a string for display
+                    string retrievedXml = Encoding.UTF8.GetString(retrievedPart.Data);
+                    Console.WriteLine("Custom XML part successfully retrieved.");
+                    Console.WriteLine($"Retrieved ID: {retrievedPart.ID}");
+                    Console.WriteLine("Retrieved XML content:");
+                    Console.WriteLine(retrievedXml);
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Any unexpected exception will be printed to the console
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

@@ -1,70 +1,61 @@
-// Title: Generate a PDF report with a summary sheet of clickable worksheet links using Aspose.Cells for .NET (C#)
-// Common Searches: how to create a PDF report from an Excel workbook with clickable sheet links using Aspose.Cells in C# | C# add a summary worksheet with hyperlinks to each sheet before exporting to PDF with Aspose.Cells | Aspose.Cells PDFSaveOptions OnePagePerSheet example that includes navigation links between sheets | generate PDF where each Excel worksheet appears on its own page and a table of contents links to them | preserve Excel hyperlink functionality in PDF output using Aspose.Cells C#
-// Tags: Aspose.Cells PDFSaveOptions OnePagePerSheet | Aspose.Cells add worksheet hyperlinks | Excel to PDF with worksheet navigation links Aspose.Cells | summary worksheet hyperlink generation C# | preserve hyperlinks when saving Excel as PDF Aspose.Cells
+// Title: Create a PDF report from a processed Excel workbook with internal worksheet hyperlinks using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells add hyperlink to another worksheet before saving as PDF | How to embed internal worksheet links in a PDF generated from Excel with Aspose.Cells | Save Excel workbook as PDF/A-1b with navigation links using Aspose.Cells in .NET | Aspose.Cells PdfSaveOptions fit columns to page width while keeping sheet layout | Generate PDF report from a processed workbook and link to a specific cell using Aspose.Cells
+// Tags: add internal worksheet hyperlink Aspose.Cells | PdfSaveOptions column fit per sheet | save workbook as PDF/A-1b Aspose.Cells | generate PDF report from Excel Aspose.Cells | embed worksheet navigation links PDF Aspose.Cells
 
+using Aspose.Cells;
+using Aspose.Cells.Rendering;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The example loads an existing Excel workbook, creates (or reuses) a "Summary" sheet, writes each worksheet name with a hyperlink to its A1 cell, configures PdfSaveOptions to render each sheet on a separate PDF page, and saves the workbook as a PDF while preserving the clickable links.
+// The example loads a processed Excel workbook, verifies it contains at least two worksheets, adds an internal hyperlink from cell A1 on the first sheet to cell B2 on the second sheet, sets the display text, configures PdfSaveOptions to keep the original sheet layout, fit all columns to the page width, and optionally enforce PDF/A-1b compliance, then saves the workbook as a PDF report with the embedded navigation hyperlink.
 class PdfReportGenerator
 {
     static void Main()
     {
-        // Paths for input Excel workbook and output PDF report
-        string excelPath = "input.xlsx";
-        string pdfPath = "report.pdf";
-
-        // Verify that the input Excel file exists
-        if (!File.Exists(excelPath))
-        {
-            Console.WriteLine($"Input file not found: {excelPath}");
-            return;
-        }
-
         try
         {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(excelPath);
+            const string inputFile = "ProcessedWorkbook.xlsx";
+            const string outputFile = "Report.pdf";
 
-            // Ensure a summary worksheet exists to hold the hyperlinks
-            Worksheet summarySheet = workbook.Worksheets["Summary"];
-            if (summarySheet == null)
+            // Verify that the input workbook exists
+            if (!File.Exists(inputFile))
             {
-                int index = workbook.Worksheets.Add();
-                summarySheet = workbook.Worksheets[index];
-                summarySheet.Name = "Summary";
+                Console.WriteLine($"Error: The file '{inputFile}' was not found.");
+                return;
             }
 
-            // Populate the summary sheet with hyperlinks to each worksheet
-            int row = 0;
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Load the processed workbook
+            Workbook workbook = new Workbook(inputFile);
+
+            // Ensure there are at least two worksheets for the example
+            if (workbook.Worksheets.Count < 2)
             {
-                // Skip the summary sheet itself
-                if (sheet.Name == "Summary")
-                    continue;
-
-                // Write the worksheet name in the summary sheet
-                summarySheet.Cells[row, 0].PutValue(sheet.Name);
-
-                // Add a hyperlink that points to cell A1 of the target worksheet
-                // Use overload that specifies a single-cell range (1 row, 1 column)
-                summarySheet.Hyperlinks.Add(row, 0, 1, 1, $"{sheet.Name}!A1");
-
-                row++;
+                Console.WriteLine("Error: The workbook must contain at least two worksheets.");
+                return;
             }
+
+            // Reference worksheets
+            Worksheet firstSheet = workbook.Worksheets[0];
+            Worksheet targetSheet = workbook.Worksheets[1];
+
+            // Add an internal hyperlink pointing to the target sheet cell B2
+            // Use the 5‑parameter overload (row, column, rowsCount, columnsCount, address)
+            firstSheet.Hyperlinks.Add(0, 0, 1, 1, $"{targetSheet.Name}!B2");
+
+            // Set display text for the hyperlink
+            firstSheet.Cells["A1"].PutValue($"Go to {targetSheet.Name} B2");
 
             // Configure PDF save options
             PdfSaveOptions pdfOptions = new PdfSaveOptions
             {
-                // Each worksheet will be rendered on a separate PDF page
-                OnePagePerSheet = true
+                OnePagePerSheet = false,               // Keep original sheet layout
+                AllColumnsInOnePagePerSheet = true,    // Fit columns to page width
+                Compliance = PdfCompliance.PdfA1b      // PDF/A-1b compliance (optional)
             };
 
-            // Save the workbook as a PDF file; hyperlinks will be preserved
-            workbook.Save(pdfPath, pdfOptions);
-
-            Console.WriteLine($"PDF report generated successfully at: {pdfPath}");
+            // Save the workbook as a PDF report with embedded hyperlinks
+            workbook.Save(outputFile, pdfOptions);
+            Console.WriteLine($"PDF report generated successfully: {outputFile}");
         }
         catch (Exception ex)
         {

@@ -1,75 +1,73 @@
-// Title: Apply a custom number format to column C starting from row 3 with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# apply custom number format to column C after skipping first two rows | CreateRange offset by two rows and set number format in Aspose.Cells .NET | Set Excel column C number format beginning at row 3 using Aspose.Cells API | Apply style with custom number format to a column range in Aspose.Cells C# example | How to format cells in column C from row 3 onward with Aspose.Cells for .NET
-// Tags: custom number format style Aspose.Cells | CreateRange with row offset Aspose.Cells | StyleFlag NumberFormat property Aspose.Cells | format column C Excel using Aspose.Cells | skip initial rows apply style Aspose.Cells
+// Title: Apply a custom number format to column C starting from row 3 using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# apply custom number format to column C from row 3 | offset a range by two rows and set number format in Aspose.Cells | create dynamic range to last used row and apply style Aspose.Cells .NET | set thousand separator format for an entire column in an existing workbook using Aspose.Cells | apply style with custom number format to a column after skipping header rows in C#
+// Tags: custom number format Aspose.Cells .NET | apply style to column range Aspose.Cells | offset range by rows Aspose.Cells | dynamic range based on MaxDataRow Aspose.Cells | format column C with thousand separator Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The example loads or creates a workbook, defines a style with the custom number format "#,##0.00", builds a range that starts at row 3 column C and extends to the last used row, applies the style to that range, and saves the updated workbook.
+class Program
 {
-    // The example loads an existing workbook, calculates the last used row, creates a range that covers column C starting at the third row (offset by two rows), defines a style with the custom number format "#,##0.00", applies the style to the range using a StyleFlag that targets only the number format, and saves the updated workbook.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
+            // Input and output file paths
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            try
+            // Load existing workbook if it exists; otherwise create a new one
+            Workbook workbook = File.Exists(inputPath) ? new Workbook(inputPath) : new Workbook();
+
+            // Ensure there is at least one worksheet
+            Worksheet sheet;
+            if (workbook.Worksheets.Count > 0)
             {
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                    return;
-                }
-
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Determine the last used row in the sheet
-                int lastRow = sheet.Cells.MaxDataRow;
-
-                // Ensure there are rows beyond the offset row (row index 2)
-                int startRow = 2; // zero‑based index (third row)
-                int totalRows = Math.Max(0, lastRow - startRow + 1);
-                if (totalRows == 0)
-                {
-                    Console.WriteLine("No data rows found after the specified offset.");
-                    workbook.Save(outputPath);
-                    Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-                    return;
-                }
-
-                // Create a range that represents column C (index 2) offset by two rows
-                Aspose.Cells.Range offsetRange = sheet.Cells.CreateRange(startRow, 2, totalRows, 1);
-
-                // Create a style with a custom number format
-                Style customStyle = workbook.CreateStyle();
-                customStyle.Custom = "#,##0.00";
-
-                // Define which style attributes to apply (only number format)
-                StyleFlag flag = new StyleFlag
-                {
-                    NumberFormat = true
-                };
-
-                // Apply the custom style to the offset range
-                offsetRange.ApplyStyle(customStyle, flag);
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook successfully saved to \"{outputPath}\".");
+                sheet = workbook.Worksheets[0];
             }
-            catch (Exception ex)
+            else
             {
-                // Log any unexpected errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Add a new worksheet and retrieve it by its index
+                int newIndex = workbook.Worksheets.Add();
+                sheet = workbook.Worksheets[newIndex];
             }
+
+            // Create a custom number format style (e.g., thousand separator with two decimals)
+            Style customStyle = workbook.CreateStyle();
+            customStyle.Custom = "#,##0.00";
+
+            // Apply only the number format part of the style
+            StyleFlag flag = new StyleFlag { NumberFormat = true };
+
+            // Define the range start (row 3, column C) – zero‑based indexes
+            int startRow = 2;      // third row in Excel
+            int startColumn = 2;   // column C
+
+            // Calculate how many rows to include from startRow to the last used row
+            int totalRows = sheet.Cells.MaxDataRow - startRow + 1;
+            if (totalRows < 0) totalRows = 0; // handle empty sheets
+
+            // Create the range (use fully qualified Aspose.Cells.Range to avoid ambiguity)
+            Aspose.Cells.Range range = sheet.Cells.CreateRange(startRow, startColumn, totalRows, 1);
+
+            // Apply the custom number format to the range
+            range.ApplyStyle(customStyle, flag);
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+        }
+        catch (Exception ex)
+        {
+            // Log or display the error details
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

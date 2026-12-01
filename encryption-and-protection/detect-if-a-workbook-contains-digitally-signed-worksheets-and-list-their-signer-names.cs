@@ -1,70 +1,160 @@
-// Title: Detect digitally signed worksheets and extract signer names using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells how to find signed worksheets in an .xlsx file | list signer names of digital signatures in Excel workbook using Aspose.Cells | use reflection to access DigitalSignatureCollection with Aspose.Cells .NET | check if an Excel workbook contains digital signatures via Aspose.Cells API | retrieve signed object information from workbook using Aspose.Cells C#
-// Tags: Aspose.Cells digital signature enumeration C# | extract signer names from Excel workbook Aspose.Cells | detect signed worksheets using Aspose.Cells .NET | Aspose.Cells DigitalSignatureCollection reflection usage | C# check workbook for digital signatures Aspose.Cells
+// Title: Detect digitally signed worksheets and retrieve signer names using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to enumerate workbook digital signatures with Aspose.Cells | how to get signer name from Excel signature line using Aspose.Cells | retrieve VBA project certificate from an Excel file in .NET | list all signature lines in Excel worksheets with Aspose.Cells C# | check if an Excel workbook has a signed VBA project using Aspose.Cells | extract signer information from Aspose.Cells DigitalSignature collection
+// Tags: workbook digital signature enumeration Aspose.Cells | signature line extraction from worksheet pictures C# | VBA project certificate retrieval Aspose.Cells | signer name extraction from DigitalSignature object | detect signed worksheets using Aspose.Cells | list workbook level digital signatures C#
 
 using System;
+using System.Collections.Generic;
 using System.IO;
-using System.Collections;
 using Aspose.Cells;
+using Aspose.Cells.DigitalSignatures;
+using Aspose.Cells.Drawing;
+using System.Security.Cryptography.X509Certificates;
 
-// The example loads an Excel file with Aspose.Cells, uses reflection to obtain the DigitalSignatureCollection property, verifies the presence of digital signatures, iterates through each signature, and prints the signer name and the signed object. It also includes handling for missing files, unavailable signature features, and runtime errors.
-class Program
+namespace DetectDigitalSignatures
 {
-    static void Main()
+    // The sample loads an Excel workbook with Aspose.Cells, enumerates any workbook‑level digital signatures and prints each signer’s name, comments, timestamp and validity, examines the VBA project for a signed certificate, and scans each worksheet’s pictures for signature lines, outputting the signer and title of each line found.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
+            // ------------------------------------------------------------
+            // 1. Get the workbook path
+            // ------------------------------------------------------------
+            string workbookPath;
 
-        try
-        {
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Attempt to retrieve the DigitalSignatureCollection via reflection
-            var signatureProp = workbook.GetType().GetProperty("DigitalSignatureCollection");
-            if (signatureProp == null)
+            if (args.Length > 0 && File.Exists(args[0]))
             {
-                Console.WriteLine("Digital signature feature is not available in this version of Aspose.Cells.");
-                return;
-            }
-
-            var signaturesObj = signatureProp.GetValue(workbook);
-            if (signaturesObj is IEnumerable signatures && signatures.GetEnumerator().MoveNext())
-            {
-                // Iterate through each digital signature using reflection to avoid compile‑time dependencies
-                foreach (var signature in signatures)
-                {
-                    try
-                    {
-                        var signerProp = signature.GetType().GetProperty("Signer");
-                        var signedObjectProp = signature.GetType().GetProperty("SignedObject");
-
-                        string signerName = signerProp?.GetValue(signature)?.ToString() ?? "Unknown signer";
-                        string signedObject = signedObjectProp?.GetValue(signature)?.ToString() ?? "Unknown object";
-
-                        Console.WriteLine($"Signed Object: {signedObject}, Signer: {signerName}");
-                    }
-                    catch (Exception innerEx)
-                    {
-                        Console.WriteLine($"Failed to read a signature: {innerEx.Message}");
-                    }
-                }
+                workbookPath = args[0];
             }
             else
             {
-                Console.WriteLine("The workbook does not contain any digitally signed worksheets.");
+                Console.Write("Enter the full path to the Excel workbook: ");
+                workbookPath = Console.ReadLine();
+
+                if (string.IsNullOrWhiteSpace(workbookPath) || !File.Exists(workbookPath))
+                {
+                    Console.WriteLine("Invalid file path. Exiting.");
+                    return;
+                }
+            }
+
+            try
+            {
+                // ------------------------------------------------------------
+                // 2. Load the workbook
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook(workbookPath);
+
+                // ------------------------------------------------------------
+                // 3. Check for workbook‑level digital signatures
+                // ------------------------------------------------------------
+                DigitalSignatureCollection workbookSignatures = workbook.GetDigitalSignature();
+
+                int signatureCount = 0;
+                if (workbookSignatures != null)
+                {
+                    foreach (DigitalSignature _ in workbookSignatures)
+                        signatureCount++;
+                }
+
+                if (signatureCount > 0)
+                {
+                    Console.WriteLine($"Workbook contains {signatureCount} digital signature(s):");
+                    foreach (DigitalSignature sig in workbookSignatures)
+                    {
+                        string signer = GetSignerName(sig);
+                        Console.WriteLine($"  - Signer: {signer}");
+                        Console.WriteLine($"    Comments : {sig.Comments}");
+                        Console.WriteLine($"    Sign Time: {sig.SignTime}");
+                        Console.WriteLine($"    Is Valid : {sig.IsValid}");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("No workbook‑level digital signatures were found.");
+                }
+
+                // ------------------------------------------------------------
+                // 4. Check for signed VBA project (sometimes used to sign a sheet)
+                // ------------------------------------------------------------
+                if (workbook.VbaProject != null && workbook.VbaProject.IsSigned)
+                {
+                    Console.WriteLine("\nThe workbook contains a signed VBA project.");
+                    byte[] rawData = workbook.VbaProject.CertRawData;
+                    if (rawData != null && rawData.Length > 0)
+                    {
+                        // Load certificate from raw data (obsolete constructor is still functional)
+                        X509Certificate2 vbaCert = new X509Certificate2(rawData);
+                        Console.WriteLine($"  VBA Project Signer: {vbaCert.Subject}");
+                        Console.WriteLine($"  VBA Project Valid : {workbook.VbaProject.IsValidSigned}");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("\nNo signed VBA project detected.");
+                }
+
+                // ------------------------------------------------------------
+                // 5. Scan worksheets for signature lines (via pictures)
+                // ------------------------------------------------------------
+                Console.WriteLine("\nScanning worksheets for signature lines...");
+                bool anySignatureLine = false;
+
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    foreach (Picture picture in sheet.Pictures)
+                    {
+                        if (picture.SignatureLine != null)
+                        {
+                            anySignatureLine = true;
+                            SignatureLine line = picture.SignatureLine;
+                            Console.WriteLine($"Worksheet \"{sheet.Name}\" has a signature line:");
+                            Console.WriteLine($"  Signer : {line.Signer}");
+                            Console.WriteLine($"  Title  : {line.Title}");
+                        }
+                    }
+                }
+
+                if (!anySignatureLine)
+                {
+                    Console.WriteLine("No signature lines were found on any worksheet.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
             }
         }
-        catch (Exception ex)
+
+        private static string GetSignerName(DigitalSignature signature)
         {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            if (signature == null)
+                return "Unknown";
+
+            // Prefer the certificate's Subject; fallback to Comments if no certificate.
+            if (signature.Certificate != null)
+            {
+                try
+                {
+                    // Example: "CN=John Doe, O=Company, C=US"
+                    string subject = signature.Certificate.Subject;
+                    foreach (string part in subject.Split(','))
+                    {
+                        string trimmed = part.Trim();
+                        if (trimmed.StartsWith("CN=", StringComparison.OrdinalIgnoreCase))
+                        {
+                            return trimmed.Substring(3);
+                        }
+                    }
+                    return subject; // fallback to full subject
+                }
+                catch
+                {
+                    return signature.Certificate.Subject;
+                }
+            }
+
+            return string.IsNullOrEmpty(signature.Comments) ? "Unknown" : signature.Comments;
         }
     }
 }

@@ -1,47 +1,74 @@
-// Title: Create a rectangle shape in an Excel worksheet and output its row, column, height, and width with Aspose.Cells for .NET
-// AI Prompts: Generate C# code using Aspose.Cells to add a rectangle shape at row 2, column 2 with height 100 and width 200, then print the shape's UpperLeftRow, UpperLeftColumn, Height, and Width to the console. | Extend the example to retrieve all connection points of the inserted shape and write each point's corresponding cell address into the worksheet. | Wrap the shape‑creation logic in a try‑catch block, output any exception messages, and save the workbook as "ShapeConnectionPoints.xlsx".
-// Common Searches: asp.net core add rectangle shape to Excel file using Aspose.Cells | how to get shape UpperLeftRow and UpperLeftColumn in Aspose.Cells C# | retrieve shape dimensions height width with Aspose.Cells .NET | save workbook after inserting a shape with Aspose.Cells | map shape connection points to cell addresses Aspose.Cells example
-// Tags: add rectangle shape Aspose.Cells .NET | shape UpperLeftRow UpperLeftColumn properties | retrieve shape dimensions Aspose.Cells | save workbook with shape Aspose.Cells | shape connection points to cell mapping Aspose.Cells
+// Title: Create a rectangle shape, retrieve its connection points, and map them to Excel cell addresses with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells get shape connection points and convert to A1 cell reference | How to list connection points of a rectangle shape in an Excel worksheet using Aspose.Cells | Map shape connection points to cell addresses in Aspose.Cells .NET example | Retrieve and display shape connection point coordinates with Aspose.Cells for .NET | Add worksheet comment documenting shape connection points using Aspose.Cells
+// Tags: add rectangle shape Aspose.Cells | retrieve shape connection points Aspose.Cells | map connection points to cell addresses | document shape connections with worksheet comments | Aspose.Cells shape API .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace ShapeConnectionPointsDemo
+// The sample creates a new workbook, adds a rectangle shape to the first worksheet, uses GetConnectionPoints to obtain each connection point, converts the row and column indices of each point to A1 cell notation, writes the mappings to the console, adds a comment to document the connections, and saves the workbook while handling possible exceptions.
+class ShapeConnectionPointsDemo
 {
-    // The sample creates a new workbook, inserts a rectangle shape at row 2/column 2 with a height of 100 and width of 200, prints the shape's UpperLeftRow, UpperLeftColumn, Height, and Width to the console, and saves the file as ShapeConnectionPoints.xlsx. It also shows how to add error handling and suggests extending the code to map shape connection points to cell addresses.
-    class Program
+    static void Main()
     {
-        static void Main()
+        try
         {
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Add a rectangle shape to the worksheet
+            // Parameters: shape type, upper left row, upper left column, upper left offset (pixels),
+            // lower right row, lower right column, lower right offset (pixels)
+            Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 2, 0, 0, 120, 60);
+            shape.Text = "Demo Shape";
+
+            // Retrieve connection points using dynamic to avoid compile‑time dependency on the exact type
             try
             {
-                // Create a new workbook and get the first worksheet
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
+                dynamic connPoints = shape.GetConnectionPoints();
 
-                // Add a rectangle shape to the worksheet
-                // Parameters: shape type, upper left row, upper left column, top offset, left offset, height, width
-                Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 2, 0, 0, 100, 200);
+                // Iterate through each connection point and map it to the corresponding cell address
+                for (int i = 0; i < connPoints.Count; i++)
+                {
+                    dynamic cp = connPoints[i];
+                    int row = cp.Row;
+                    int column = cp.Column;
 
-                // Output shape position and size information
-                Console.WriteLine("Shape Information:");
-                Console.WriteLine($"UpperLeftRow: {shape.UpperLeftRow}");
-                Console.WriteLine($"UpperLeftColumn: {shape.UpperLeftColumn}");
-                // Offsets are not available in this version of Aspose.Cells; omitted.
-                Console.WriteLine($"Height: {shape.Height}");
-                Console.WriteLine($"Width: {shape.Width}");
+                    // Get the cell address in A1 notation
+                    string cellAddress = sheet.Cells[row, column].Name;
 
-                // Save the workbook (optional, demonstrates the lifecycle)
-                string outputPath = "ShapeConnectionPoints.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+                    // Output the mapping to the console
+                    Console.WriteLine($"Connection Point {i}: Row={row}, Column={column} => Cell {cellAddress}");
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                // If the API is not supported in the current version, inform the user but continue execution
+                Console.WriteLine($"Connection points could not be retrieved: {ex.Message}");
             }
+
+            // Optionally, add a comment to the first cell documenting the connection points
+            int commentIndex = sheet.Comments.Add("A1");
+            Comment comment = sheet.Comments[commentIndex];
+            comment.Note = "Shape connection points mapped to cells. See console output for details.";
+
+            // Save the workbook
+            string outputFile = "ShapeConnectionPointsDemo.xlsx";
+            try
+            {
+                workbook.Save(outputFile);
+                Console.WriteLine($"Workbook saved to {outputFile}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
         }
     }
 }

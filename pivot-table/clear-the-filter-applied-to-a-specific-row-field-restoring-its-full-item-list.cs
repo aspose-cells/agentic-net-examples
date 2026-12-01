@@ -1,83 +1,87 @@
-// Title: How to clear a filter on a specific pivot table row field using Aspose.Cells for C#
-// AI Prompts: Generate C# code with Aspose.Cells that locates a pivot row field by name and disables its filtering settings. | Show a full example that updates the pivot table after modifying the row field settings and writes the workbook to disk.
-// Common Searches: Aspose.Cells C# remove filter from pivot table row field named Category | reset auto‑show and auto‑sort on a pivot field using Aspose.Cells | refresh pivot table after changing row field filter in .NET | example code to clear pivot row filter in a workbook with Aspose.Cells | how to programmatically unfilter a specific pivot row field in C#
-// Tags: Aspose.Cells pivot row field filter removal | C# modify pivot table filter Aspose.Cells | disable IsAutoShow IsAutoSort pivot field | refresh pivot data after filter change Aspose.Cells | save workbook with updated pivot Aspose.Cells
+// Title: How to clear a filter on a specific row field of an Aspose.Cells pivot table using C#
+// Common Searches: Aspose.Cells C# clear filter for a pivot table row field | remove pivot row field filter programmatically with Aspose.Cells .NET | reset items in a pivot row field using the ClearFilter method | C# code example to clear a pivot table row field filter in Excel | using Aspose.Cells to delete filters from a pivot table row field
+// Tags: Aspose.Cells ClearFilter PivotField | C# remove pivot row field filter | Aspose.Cells pivot table filter reset | Excel workbook pivot filter manipulation .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-// The sample loads an existing workbook, accesses the first pivot table, finds the row field named "Category", turns off its IsAutoShow and IsAutoSort flags to remove the filter, refreshes and recalculates the pivot table, and saves the modified workbook.
-class Program
+namespace AsposeCellsRunner
 {
-    static void Main()
+    // The example loads an Excel workbook, accesses the first worksheet, retrieves a pivot table named "PivotTable1", selects a row field by its index, calls ClearFilter() on that PivotField to remove any applied filter, and saves the updated workbook.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one pivot table
-            if (worksheet.PivotTables.Count == 0)
+            try
             {
-                Console.WriteLine("No pivot tables found on the worksheet.");
-                return;
-            }
+                string inputPath = "input.xlsx";
+                string outputPath = "output.xlsx";
 
-            // Access the first pivot table on the sheet
-            PivotTable pivotTable = worksheet.PivotTables[0];
-
-            // Name of the row field whose filter should be cleared
-            string targetRowFieldName = "Category"; // replace with your actual row field name
-
-            // Locate the row field by name
-            PivotField rowField = null;
-            foreach (PivotField field in pivotTable.RowFields)
-            {
-                if (field.Name.Equals(targetRowFieldName, StringComparison.OrdinalIgnoreCase))
+                // Verify that the input file exists
+                if (!File.Exists(inputPath))
                 {
-                    rowField = field;
-                    break;
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
                 }
-            }
 
-            // If the row field is found, clear its filter
-            if (rowField != null)
+                // Load the workbook containing the pivot table
+                Workbook workbook = new Workbook(inputPath);
+
+                // Access the first worksheet (adjust index if needed)
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Get the pivot table collection from the worksheet
+                PivotTableCollection pivotTables = sheet.PivotTables;
+
+                // Locate the pivot table by its name
+                string pivotName = "PivotTable1";
+
+                // Retrieve the pivot table using its name
+                PivotTable pivotTable = null;
+                try
+                {
+                    pivotTable = pivotTables[pivotName];
+                }
+                catch (Exception)
+                {
+                    // Indexer throws if name not found; handle below
+                }
+
+                if (pivotTable == null)
+                {
+                    Console.WriteLine($"Pivot table '{pivotName}' not found.");
+                    return;
+                }
+
+                // Identify the row field to clear the filter from (by index)
+                int rowFieldIndex = 0; // change to the appropriate index
+                if (rowFieldIndex < 0 || rowFieldIndex >= pivotTable.RowFields.Count)
+                {
+                    Console.WriteLine("Row field index is out of range.");
+                    return;
+                }
+
+                // Clear any filter applied to this row field, restoring the full item list
+                PivotField rowField = pivotTable.RowFields[rowFieldIndex];
+                rowField.ClearFilter();
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook with the changes
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to {outputPath}");
+            }
+            catch (Exception ex)
             {
-                // Clear filter by disabling auto‑show and auto‑sort (Aspose.Cells does not expose a direct ClearFilter method in older versions)
-                rowField.IsAutoShow = false;
-                rowField.IsAutoSort = false;
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-            else
-            {
-                Console.WriteLine($"Row field '{targetRowFieldName}' not found in the pivot table.");
-            }
-
-            // Refresh the pivot table to apply the change
-            pivotTable.RefreshData();
-            pivotTable.CalculateData();
-
-            // Save the workbook with the cleared filter
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

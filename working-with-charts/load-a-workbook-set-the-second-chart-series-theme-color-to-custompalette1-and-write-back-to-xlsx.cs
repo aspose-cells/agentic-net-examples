@@ -1,69 +1,96 @@
-// Title: Set a custom palette color for the second series of the first chart in an existing XLSX workbook using Aspose.Cells for .NET
-// AI Prompts: Open input.xlsx with Aspose.Cells, locate the first worksheet’s first chart, change the second series’ Area.ForegroundColor to a chosen Color (e.g., Red), and save the workbook as output.xlsx. | Using Aspise.Cells for .NET, verify that a chart contains at least two series, assign a custom palette color to the second series, and write the modified workbook back to an XLSX file.
-// Common Searches: Aspose.Cells C# change color of second chart series in existing Excel file | set custom palette for a specific chart series using Aspose.Cells .NET | programmatically modify chart series foreground color in XLSX with Aspose | how to update chart series theme color without recreating chart Aspose.Cells
-// Tags: Aspose.Cells chart series foreground color | second series color update Excel C# | apply custom series color Aspose.Cells | modify chart series theme Aspose.Cells | save workbook after chart color change .NET
+// Title: Change the second chart series to the workbook’s Accent1 theme color and save the workbook as XLSX using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells set second chart series fill to workbook Accent1 theme color | How to apply a custom palette color to a specific series in an Excel chart with Aspose.Cells | Use GetThemeColor to change chart series border color in Aspose.Cells .NET | Save an updated Excel workbook after modifying chart series colors using Aspose.Cells | Aspose.Cells example for changing chart series theme color and exporting to XLSX | Modify second series area fill format in Excel chart programmatically with Aspose.Cells
+// Tags: Aspose.Cells set chart series theme color | apply workbook Accent1 color to chart series C# | modify second series fill format Aspose.Cells | chart series border color using GetThemeColor | save workbook as XLSX after chart update Aspose.Cells | Excel chart series area fill pattern Aspose.Cells | use GetThemeColor Accent1 Aspose.Cells
 
 using System;
 using System.IO;
 using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
 
-// The example loads an existing XLSX file, accesses the first worksheet and its first chart, checks that the chart has at least two series, sets the foreground color of the second series to a custom color (e.g., Red), and saves the modified workbook as a new XLSX file, handling missing files and errors gracefully.
-class Program
+namespace AsposeCellsChartSeriesTheme
 {
-    static void Main()
+    // The example loads an existing XLSX workbook, accesses the first worksheet's first chart, changes the fill and border colors of the second series to the workbook's Accent1 theme color (used as a custom palette entry), and then saves the modified workbook as a new XLSX file.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
+            // Paths to the input and output files.
+            // Adjust these paths as needed for your environment.
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Assume the first worksheet contains the chart
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet has at least one chart
-            if (sheet.Charts.Count == 0)
+            // Verify that the input file exists.
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine("No charts found on the first worksheet.");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
                 return;
             }
 
-            // Get the first chart (index 0)
-            Chart chart = sheet.Charts[0];
-
-            // Ensure there are at least two series in the chart
-            if (chart.NSeries.Count >= 2)
+            try
             {
-                // Get the second series (index 1)
-                Series secondSeries = chart.NSeries[1];
+                // Load the workbook from the specified file.
+                Workbook workbook = new Workbook(inputPath);
 
-                // Set the series color to a custom color (e.g., Red)
-                secondSeries.Area.ForegroundColor = Color.Red;
+                // Assume we are working with the first worksheet.
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Ensure that the worksheet contains at least one chart.
+                if (worksheet.Charts.Count == 0)
+                {
+                    Console.WriteLine("Error: No charts found in the first worksheet.");
+                    return;
+                }
+
+                // Get the first chart in the worksheet.
+                Chart chart = worksheet.Charts[0];
+
+                // Ensure the chart has at least two series.
+                SeriesCollection seriesCollection = chart.NSeries;
+                if (seriesCollection.Count < 2)
+                {
+                    Console.WriteLine("Error: The chart does not contain a second series.");
+                    return;
+                }
+
+                // Access the second series (index 1).
+                Series secondSeries = seriesCollection[1];
+
+                // ------------------------------------------------------------
+                // Set the theme color for the second series.
+                // Aspose.Cells does not expose a direct "CustomPalette1" enum,
+                // but the typical way to apply a theme‑based color is to use
+                // the workbook's GetThemeColor method with a ThemeColorType.
+                // Here we map "CustomPalette1" to the Accent1 theme color,
+                // which is commonly the first custom palette entry.
+                // ------------------------------------------------------------
+                Color themeColor = workbook.GetThemeColor(ThemeColorType.Accent1);
+
+                // Apply the theme color to the series area.
+                secondSeries.Area.FillFormat.Pattern = FillPattern.Solid;
+                secondSeries.Area.ForegroundColor = themeColor;
+
+                // Optionally, set the border color to match the theme.
+                secondSeries.Border.Color = themeColor;
+
+                // Ensure the output directory exists.
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the modified workbook back to XLSX format.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine("The chart does not contain a second series.");
+                Console.WriteLine("An exception occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Save the workbook back to XLSX
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

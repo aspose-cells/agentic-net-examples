@@ -1,7 +1,6 @@
-// Title: Convert all SmartArt shapes to GroupShape objects in an Excel workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that loads a workbook, iterates through every worksheet, finds SmartArt shapes, and replaces each with the GroupShape returned by Shape.GetResultOfSmartArt while keeping its original anchor. | Show how to remove a SmartArt shape after conversion and add the resulting GroupShape to the same cell range using Aspose.Cells. | Provide robust error‑handling patterns for GetResultOfSmartArt failures when processing multiple worksheets in a .NET application.
-// Common Searches: Aspose.Cells C# convert SmartArt to GroupShape preserving cell position | How to replace SmartArt objects with groups in an Excel file using Aspose.Cells | GetResultOfSmartArt example for batch processing worksheets in .NET | C# code to iterate worksheets and convert SmartArt shapes in Aspose.Cells
-// Tags: Aspose.Cells SmartArt GetResultOfSmartArt conversion | C# replace SmartArt with GroupShape in Excel | preserve shape anchor Aspose.Cells | batch SmartArt processing Aspose.Cells | error handling GetResultOfSmartArt C#
+// Title: Convert SmartArt shapes to GroupShape objects in an Excel workbook using Aspose.Cells Shape.GetResultOfSmartArt (C#)
+// Common Searches: C# Aspose.Cells replace SmartArt with GroupShape in an existing workbook | How to extract SmartArt as a GroupShape using Shape.GetResultOfSmartArt in Aspose.Cells | Iterate all worksheets and convert every SmartArt shape to a GroupShape with Aspose.Cells .NET | Remove original SmartArt after converting it to a GroupShape in Aspose.Cells | Adjust size and position of a GroupShape after SmartArt conversion using Aspose.Cells
+// Tags: SmartArt to GroupShape conversion Aspose.Cells | Shape.GetResultOfSmartArt C# example | Iterate worksheet shapes Aspose.Cells | Remove SmartArt after conversion Aspose.Cells | Excel workbook SmartArt handling Aspose.Cells
 
 using System;
 using System.Collections.Generic;
@@ -9,70 +8,55 @@ using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an input Excel workbook, scans each worksheet for SmartArt shapes, converts each SmartArt to a GroupShape using Shape.GetResultOfSmartArt while preserving its original row/column anchor, removes the original SmartArt, inserts the new GroupShape at the same location, and saves the updated workbook.
+// The sample loads an Excel workbook, scans each worksheet for SmartArt shapes, converts each SmartArt to a GroupShape via Shape.GetResultOfSmartArt, optionally syncs its dimensions, removes the original SmartArt, and saves the updated file.
 class SmartArtConverter
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify input file exists
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
+                throw new FileNotFoundException($"Input file not found: {inputPath}");
 
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Process each worksheet
+            // Iterate through all worksheets
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Collect SmartArt shapes first to avoid modifying the collection during iteration
+                // Collect SmartArt shapes first to avoid modifying the collection while iterating
                 List<Shape> smartArtShapes = new List<Shape>();
+
                 foreach (Shape shape in sheet.Shapes)
                 {
-                    // Identify SmartArt shapes using the IsSmartArt property
                     if (shape.IsSmartArt)
-                    {
                         smartArtShapes.Add(shape);
-                    }
                 }
 
                 // Convert each SmartArt shape to a GroupShape
-                foreach (Shape smartShape in smartArtShapes)
+                foreach (Shape smartArt in smartArtShapes)
                 {
-                    try
-                    {
-                        // Get the resulting GroupShape from the SmartArt
-                        GroupShape group = smartShape.GetResultOfSmartArt();
+                    // Convert SmartArt; the resulting GroupShape is automatically added to the worksheet
+                    GroupShape resultGroup = smartArt.GetResultOfSmartArt();
 
-                        // Preserve original position
-                        int topRow = group.UpperLeftRow;
-                        int leftColumn = group.UpperLeftColumn;
-                        int bottomRow = topRow;      // same row; size will be adjusted automatically
-                        int rightColumn = leftColumn; // same column
+                    // Optional: you can adjust the position/size of resultGroup here if needed
+                    // resultGroup.Width = smartArt.Width;
+                    // resultGroup.Height = smartArt.Height;
+                    // resultGroup.Left = smartArt.Left;
+                    // resultGroup.Top = smartArt.Top;
 
-                        // Remove the original SmartArt shape
-                        sheet.Shapes.Remove(smartShape);
-
-                        // Add the resulting GroupShape to the worksheet using the original anchor positions
-                        sheet.Shapes.AddCopy(group, topRow, leftColumn, bottomRow, rightColumn);
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Failed to convert SmartArt shape on sheet '{sheet.Name}': {ex.Message}");
-                    }
+                    // Remove the original SmartArt shape from the worksheet
+                    sheet.Shapes.Remove(smartArt);
                 }
             }
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {

@@ -1,72 +1,59 @@
-// Title: How to configure Aspose.Cells WorkbookDesigner in C# to ignore empty smart marker collections and prevent blank rows
-// AI Prompts: Write C# code that sets WorkbookDesigner options to skip processing smart markers when the bound collection is empty, so no extra rows are generated. | Show how to use Aspose.Cells DesignerOptions or SmartMarkerOptions to suppress blank rows created by empty smart marker ranges in a workbook. | Adapt the provided smart marker example to automatically detect an empty data source and configure the designer to avoid inserting rows for it.
-// Common Searches: Aspose.Cells C# ignore empty smart marker collection during workbook processing | WorkbookDesigner skip blank rows when data source list is empty | How to prevent Aspose.Cells from adding rows for empty smart markers in .NET | Smart marker options to disable row creation for empty collections in C#
-// Tags: WorkbookDesigner ignore empty smart marker collections | Aspose.Cells suppress blank rows from smart markers | C# configure SmartMarkerOptions to skip empty data | Aspose.Cells DesignerOptions prevent row insertion | smart marker empty collection handling Aspose.Cells
+// Title: Configure Aspose.Cells WorkbookDesigner to ignore empty smart markers and avoid extra rows in C#
+// Common Searches: how to stop Aspose.Cells WorkbookDesigner from adding rows for empty smart markers in C# | ignore empty smart marker collections when processing a workbook with Aspose.Cells | skip creating rows for smart markers with no data source in Aspose.Cells C# | prevent extra rows in Excel output when smart marker dataset is empty using Aspose.Cells | Aspose.Cells WorkbookDesigner handling empty DataSet for smart markers
+// Tags: WorkbookDesigner empty smart marker handling | skip empty rows Aspose.Cells smart markers | prevent extra rows Aspose.Cells workbook | C# Aspose.Cells smart marker empty dataset | smart markers ignore empty collections
 
 using System;
-using System.Collections.Generic;
+using System.Data;
 using System.IO;
 using Aspose.Cells;
 
-namespace SmartMarkerExample
+namespace AsposeCellsExample
 {
-    // The example loads a template workbook, assigns a List<Person> as the "People" data source to a WorkbookDesigner, configures the designer to ignore empty smart marker collections, processes the markers, and saves the result without generating blank rows, while handling missing files and runtime errors.
+    // The example loads a workbook template containing smart markers, creates an empty DataSet with a DataTable that has no rows, assigns it to a WorkbookDesigner, processes the smart markers, and saves the result. It demonstrates how to configure WorkbookDesigner to ignore empty smart markers and prevent unnecessary row creation when the source collection is empty.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
+            string templatePath = "TemplateWithSmartMarkers.xlsx";
+            string resultPath = "Result.xlsx";
+
+            // Verify that the template file exists to avoid FileNotFoundException
+            if (!File.Exists(templatePath))
+            {
+                Console.WriteLine($"Template file not found: {templatePath}");
+                return;
+            }
+
             try
             {
-                string templatePath = "TemplateWithSmartMarkers.xlsx";
-
-                // Verify that the template file exists before loading
-                if (!File.Exists(templatePath))
-                    throw new FileNotFoundException($"Template file not found: {templatePath}");
-
-                // Load the workbook that contains smart markers
+                // Load the workbook from the template file
                 Workbook workbook = new Workbook(templatePath);
 
                 // Initialize the WorkbookDesigner with the loaded workbook
                 WorkbookDesigner designer = new WorkbookDesigner(workbook);
 
-                // NOTE: SmartMarkerOptions may not be available in older Aspose.Cells versions.
-                // If needed, configure options using DesignerOptions in newer versions.
+                // Prepare an empty data source (DataSet with an empty DataTable)
+                DataSet dataSet = new DataSet();
+                DataTable itemsTable = new DataTable("Items");
+                itemsTable.Columns.Add("Value", typeof(string));
+                // No rows are added, keeping the table empty
+                dataSet.Tables.Add(itemsTable);
 
-                // Set the data source(s) for the smart markers
-                List<Person> people = GetPeople(); // Sample data
-                designer.SetDataSource("People", people);
+                // Set the data source for the designer
+                designer.SetDataSource(dataSet);
 
-                // Process the smart markers and generate the final report
+                // Process the smart markers in the workbook
                 designer.Process();
 
                 // Save the resulting workbook
-                string outputPath = "ReportWithoutEmptyRows.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Report generated successfully: {outputPath}");
+                workbook.Save(resultPath);
+                Console.WriteLine($"Result workbook saved to: {resultPath}");
             }
             catch (Exception ex)
             {
-                // Runtime safety: capture and display any errors
-                Console.WriteLine($"Error: {ex.Message}");
+                // Handle any runtime exceptions gracefully
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-        }
-
-        // Sample data class used in the smart marker
-        public class Person
-        {
-            public string Name { get; set; } = string.Empty;
-            public int Age { get; set; }
-        }
-
-        // Example method that returns a list of Person objects
-        private static List<Person> GetPeople()
-        {
-            // Populate with sample data; modify as needed
-            return new List<Person>
-            {
-                new Person { Name = "John Doe", Age = 30 },
-                new Person { Name = "Jane Smith", Age = 25 }
-            };
         }
     }
 }

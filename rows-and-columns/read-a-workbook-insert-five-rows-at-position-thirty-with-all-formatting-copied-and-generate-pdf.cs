@@ -1,24 +1,24 @@
-// Title: Insert five rows at row 30 with formatting preserved and export the worksheet to PDF using Aspose.Cells for .NET
-// AI Prompts: Load an existing Excel workbook, insert five rows beginning at row 30 while copying the source row styles, and save the result as a PDF file using Aspose.Cells in C#. | Using Aspose.Cells, add five new rows at position 30 in the first worksheet, ensure all cell formatting from the original rows is retained, then generate a PDF output. | Programmatically insert multiple rows with style duplication at a specific index and convert the modified workbook to PDF with Aspose.Cells for .NET.
-// Common Searches: how to insert rows with style copy in Aspose.Cells C# | Aspose.Cells insert multiple rows at specific index and keep formatting | convert modified Excel workbook to PDF after inserting rows using Aspose.Cells .NET | C# Aspose.Cells insert rows at row 30 and export to PDF | preserve cell formatting when adding rows with Aspose.Cells
-// Tags: Aspose.Cells insert rows preserve formatting | C# Aspose.Cells generate PDF from workbook | multiple row insertion Aspose.Cells | copy cell style on row insert Aspose.Cells | save workbook as PDF Aspose.Cells
+// Title: Insert five rows at row 30 with formatting preserved and save the worksheet as PDF using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# insert multiple rows at a specific index while keeping cell styles | convert modified Excel worksheet to PDF after inserting rows with Aspose.Cells | C# code to add rows at row 30 and export workbook to PDF using Aspose.Cells | preserve formatting when inserting rows in an Aspose.Cells workbook | Aspose.Cells insert rows and generate PDF in a single operation
+// Tags: Aspose.Cells InsertRows preserving formatting | C# insert rows at specific worksheet index | Aspose.Cells export worksheet to PDF | SaveFormat.Pdf parameter in Aspose.Cells Save method | copy cell styles during row insertion Aspose.Cells
 
 using Aspose.Cells;
-using System;
 
-// The sample loads 'input.xlsx' into a Workbook, inserts five rows at the 30th position (zero‑based index 29) on the first worksheet while copying existing styles, and then saves the modified workbook as 'output.pdf' in PDF format.
+// The example loads an existing Excel file (input.xlsx), inserts five rows at zero‑based index 29 (row 30) on the first worksheet while copying the original formatting, and then saves the updated workbook directly as a PDF file (output.pdf) using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
         // Load the existing workbook
-        Workbook workbook = new Workbook("input.xlsx");
+        var workbook = new Workbook("input.xlsx");
 
-        // Insert five rows at position 30 (zero‑based index 29) and copy formatting
-        Worksheet sheet = workbook.Worksheets[0];
-        sheet.Cells.InsertRows(29, 5, true); // true = copy style and formatting
+        // Access the first worksheet (adjust index if needed)
+        var worksheet = workbook.Worksheets[0];
 
-        // Save the workbook as PDF
+        // Insert five rows at position 30 (row index 29, zero‑based) and copy formatting
+        worksheet.Cells.InsertRows(29, 5, true);
+
+        // Save the modified workbook as a PDF file
         workbook.Save("output.pdf", SaveFormat.Pdf);
     }
 }

@@ -1,48 +1,47 @@
-// Title: Load a massive XLSX workbook with Aspose.Cells for .NET using MemoryPreference to avoid OutOfMemoryException
-// Common Searches: Aspose.Cells C# load large XLSX file without OutOfMemoryException | How to use MemoryPreference in LoadOptions for big Excel workbooks in .NET | Set MemorySetting to MemoryPreference when opening massive workbook with Aspose.Cells | Low‑memory loading of huge Excel files using Aspose.Cells LoadOptions C# | Prevent memory overflow when reading large Excel workbook with Aspose.Cells
-// Tags: MemoryPreference LoadOptions Aspose.Cells | load massive XLSX workbook .NET | prevent OutOfMemoryException Aspose.Cells | low‑memory Excel loading C# | configure LoadOptions for large workbooks
+// Title: Loading a massive XLSX workbook in C# with Aspose.Cells using MemoryPreference to avoid OutOfMemoryException
+// Common Searches: C# Aspose.Cells load large XLSX file with MemoryPreference to reduce memory usage | How to set LoadOptions.MemorySetting for huge Excel workbooks in Aspose.Cells | Prevent OutOfMemoryException when opening big Excel files with Aspose.Cells .NET | Example of using LoadOptions MemoryPreference in Aspose.Cells C# code | Best practice for low‑memory loading of massive workbooks in Aspose.Cells
+// Tags: Aspose.Cells LoadOptions MemoryPreference | load large XLSX low memory Aspose.Cells | prevent OutOfMemoryException Aspose.Cells | C# memory optimization Aspose.Cells | massive workbook loading Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example checks for the XLSX file, creates LoadOptions with MemorySetting set to MemoryPreference to reduce memory consumption, loads the massive workbook using these options, optionally processes it, and saves the result while handling any runtime exceptions.
+// The sample creates a LoadOptions object for XLSX files, sets its MemorySetting to MemoryPreference to lower memory consumption, loads the specified workbook with these options, and saves it to a new file; it also generates a placeholder workbook if the input file is missing.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "MassiveWorkbook.xlsx";
+        const string outputPath = "MassiveWorkbook_Output.xlsx";
+
         try
         {
-            string inputPath = "MassiveWorkbook.xlsx";
-            string outputPath = "MassiveWorkbook_Processed.xlsx";
-
-            // Verify that the input file exists before attempting to load it
+            // Ensure the input file exists; create a placeholder if it does not.
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
-                return;
+                Console.WriteLine($"Input file '{inputPath}' not found. Creating an empty workbook as a placeholder.");
+                var placeholder = new Workbook();
+                placeholder.Save(inputPath);
             }
 
-            // Configure load options for memory‑efficient loading of large workbooks
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+            // Configure load options to use memory preferences, reducing OOM risk.
+            var loadOptions = new LoadOptions(LoadFormat.Xlsx)
             {
                 MemorySetting = MemorySetting.MemoryPreference
             };
 
-            // Load the workbook using the configured options
-            Workbook workbook = new Workbook(inputPath, loadOptions);
+            // Load the workbook with the specified memory settings.
+            var workbook = new Workbook(inputPath, loadOptions);
 
-            // (Optional) Perform any required operations on the workbook here
-            // ...
+            // (Optional) Perform any required operations on the workbook here.
 
-            // Save the processed workbook
+            // Save the workbook after processing.
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to: {Path.GetFullPath(outputPath)}");
+            Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Catch and display any runtime errors
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

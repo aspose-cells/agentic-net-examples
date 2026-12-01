@@ -1,59 +1,56 @@
-// Title: Copy all cells, styles, and formatting from one worksheet to another within the same workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# copy worksheet contents to another sheet without creating a new workbook | How to duplicate a sheet with formatting using Aspose.Cells for .NET | Copy data and styles between worksheets in the same Excel file with Aspose.Cells | C# Aspose.Cells copy Sheet1 to Sheet2 preserving cell formatting | Transfer entire worksheet to another tab using Aspose.Cells Worksheet.Copy method
-// Tags: worksheet copy Aspose.Cells .NET | duplicate sheet preserving formatting C# | copy cells and styles between worksheets | Aspose.Cells copy sheet without new workbook | transfer worksheet data within same workbook
+// Title: Copy the first worksheet from source.xlsx to dest.xlsx using Aspose.Cells Worksheet.Copy in C#
+// Common Searches: how to copy first sheet from one Excel file to another using Aspose.Cells C# | Aspose.Cells copy worksheet without losing formatting example C# | C# duplicate a worksheet from source.xlsx into dest.xlsx with Aspose.Cells | using Aspose.Cells to copy a worksheet between workbooks and save changes | Aspose.Cells copy sheet when destination file may not exist C#
+// Tags: worksheet copy Aspose.Cells C# | copy worksheet between Excel workbooks Aspose.Cells | ensure destination worksheet exists Aspose.Cells | load and save Excel files Aspose.Cells C# | Worksheet.Copy method example
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The example verifies the source file, creates an empty destination workbook if needed, loads both workbooks, ensures the destination has a worksheet at the target index, copies the first worksheet from the source to the destination using Worksheet.Copy, and saves the updated destination file.
+class LightCellsCopyExample
 {
-    // The example loads an existing Excel file, ensures source (Sheet1) and destination (Sheet2) worksheets exist, uses the Worksheet.Copy method to duplicate all cells, styles, and other sheet contents from the source to the destination, and saves the updated workbook, handling errors gracefully.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            // Paths to the source and destination Excel files
+            string sourcePath = "source.xlsx";
+            string destinationPath = "dest.xlsx";
+
+            // Verify that the source file exists
+            if (!File.Exists(sourcePath))
+                throw new FileNotFoundException($"Source file not found: {sourcePath}");
+
+            // Ensure the destination file exists; create an empty workbook if it does not
+            if (!File.Exists(destinationPath))
             {
-                const string sourcePath = "source.xlsx";
-                const string outputPath = "output.xlsx";
-
-                // Verify source file exists
-                if (!File.Exists(sourcePath))
-                {
-                    Console.WriteLine($"Source file not found: {sourcePath}");
-                    return;
-                }
-
-                // Load workbook containing both source and destination worksheets
-                Workbook workbook = new Workbook(sourcePath);
-
-                // Get the source worksheet (e.g., "Sheet1")
-                Worksheet sourceSheet = workbook.Worksheets["Sheet1"];
-                if (sourceSheet == null)
-                {
-                    Console.WriteLine("Source worksheet 'Sheet1' not found.");
-                    return;
-                }
-
-                // Ensure the destination worksheet exists (e.g., "Sheet2")
-                Worksheet destinationSheet = workbook.Worksheets["Sheet2"];
-                if (destinationSheet == null)
-                {
-                    destinationSheet = workbook.Worksheets.Add("Sheet2");
-                }
-
-                // Copy all cells, styles, and other sheet contents from sourceSheet to destinationSheet
-                sourceSheet.Copy(destinationSheet);
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                var emptyWb = new Workbook();
+                emptyWb.Save(destinationPath);
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+
+            // Load workbooks
+            var sourceWb = new Workbook(sourcePath);
+            var destWb = new Workbook(destinationPath);
+
+            // Indexes of the worksheets to copy (0‑based)
+            int sourceSheetIndex = 0;      // first worksheet in source file
+            int destinationSheetIndex = 0; // first worksheet in destination file
+
+            // Ensure the destination workbook has enough worksheets
+            if (destWb.Worksheets.Count <= destinationSheetIndex)
+                destWb.Worksheets.Add();
+
+            // Copy the source worksheet to the destination worksheet
+            destWb.Worksheets[destinationSheetIndex].Copy(sourceWb.Worksheets[sourceSheetIndex]);
+
+            // Save the changes
+            destWb.Save(destinationPath);
+
+            Console.WriteLine("Worksheet copied successfully using standard API.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

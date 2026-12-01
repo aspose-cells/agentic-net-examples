@@ -1,57 +1,85 @@
-// Title: How to center an Excel chart on a PDF page when converting with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# center chart on PDF page during workbook.Save | Set horizontal and vertical centering for charts in PDF output using Aspose.Cells | Align Excel chart to the middle of a PDF page with Aspose.Cells .NET | Center printed area that contains a chart when saving Excel to PDF in C# | PageSetup.CenterHorizontally not affecting chart placement in PDF Aspose.Cells
-// Tags: Aspose.Cells PageSetup centering | C# PDF chart positioning | Excel workbook SaveFormat.Pdf layout | center chart using PageSetup | PDF page layout Aspose.Cells
+// Title: How to center an Excel chart on a PDF page using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export chart to PDF with horizontal and vertical centering | center chart in PDF output when converting an Excel workbook with Aspose.Cells | remove page margins to make a chart fill the PDF page using Aspose.Cells .NET | set print area for a specific chart before saving as PDF in C# Aspose.Cells | adjust worksheet PageSetup to center chart during PDF conversion with Aspose.Cells
+// Tags: chart centering PDF export Aspose.Cells | worksheet pagesetup margins removal Aspose.Cells | print area configuration chart Aspose.Cells | C# Aspose.Cells PDF layout adjustment | Excel chart to PDF centered Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Charts;
 
-// The example loads an existing Excel file (or creates a new workbook), accesses the first worksheet, enables both horizontal and vertical centering of the printed area—including any charts—via the PageSetup properties, and then saves the workbook as a PDF, handling Aspose.Cells, I/O, and general exceptions.
+// The example loads an Excel workbook, checks for a chart, configures the worksheet's PageSetup to center content horizontally and vertically, optionally removes all margins, and saves the result as a PDF, ensuring the chart appears centered on the page.
 class Program
 {
     static void Main()
     {
         try
         {
-            Workbook workbook;
+            // Input and output file paths
+            string inputPath = "input.xlsx";
+            string outputPath = "output.pdf";
 
-            // Verify that the input file exists; if not, create a new workbook.
-            const string inputPath = "input.xlsx";
-            if (File.Exists(inputPath))
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                // Load the existing workbook.
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                // Create a new workbook with a default worksheet.
-                workbook = new Workbook();
-                workbook.Worksheets[0].Name = "Sheet1";
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                return;
             }
 
-            // Access the first worksheet (or the one containing the chart).
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Load the Excel workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Center the printed area (including charts) on the PDF page.
-            PageSetup pageSetup = worksheet.PageSetup;
-            pageSetup.CenterHorizontally = true;
-            pageSetup.CenterVertically = true;
+            // Get the first worksheet (adjust index if needed)
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Save the workbook as a PDF file.
-            const string outputPath = "output.pdf";
+            // Ensure the worksheet contains at least one chart
+            if (sheet.Charts.Count == 0)
+            {
+                Console.WriteLine("Error: No charts found in the first worksheet.");
+                return;
+            }
+
+            // Access the first chart
+            Chart chart = sheet.Charts[0];
+
+            // OPTIONAL: Define a print area that includes the chart.
+            // If the Chart class does not expose UpperLeft/LowerRight properties in the current version,
+            // we fall back to printing the entire sheet.
+            // Uncomment and adjust the following lines if your version supports these properties.
+            /*
+            int topRow = chart.UpperLeftRow;
+            int leftColumn = chart.UpperLeftColumn;
+            int bottomRow = chart.LowerRightRow;
+            int rightColumn = chart.LowerRightColumn;
+
+            string startCell = CellsHelper.CellIndexToName(topRow, leftColumn);
+            string endCell = CellsHelper.CellIndexToName(bottomRow, rightColumn);
+            sheet.PageSetup.PrintArea = $"{startCell}:{endCell}";
+            */
+
+            // Center the printed content horizontally and vertically on the PDF page
+            sheet.PageSetup.CenterHorizontally = true;
+            sheet.PageSetup.CenterVertically = true;
+
+            // Optional: remove margins to let the chart occupy the full page width/height
+            sheet.PageSetup.LeftMargin = 0;
+            sheet.PageSetup.RightMargin = 0;
+            sheet.PageSetup.TopMargin = 0;
+            sheet.PageSetup.BottomMargin = 0;
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook as a PDF file
             workbook.Save(outputPath, SaveFormat.Pdf);
-        }
-        catch (CellsException ex)
-        {
-            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
-        }
-        catch (IOException ex)
-        {
-            Console.WriteLine($"I/O error: {ex.Message}");
+            Console.WriteLine($"PDF saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

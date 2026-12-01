@@ -1,7 +1,6 @@
-// Title: Write a C# unit test to confirm rectangle shape text replacement persists after saving an Aspose.Cells workbook
-// AI Prompts: Create an MSTest method that adds a rectangle shape to a worksheet, sets its Text property, saves the workbook to a MemoryStream, reloads it, and asserts that the Text equals the replaced value. | Generate a NUnit test that inserts a rectangle shape, changes its Text, persists the workbook, loads it back, and verifies the new text using Assert.AreEqual.
-// Common Searches: how to assert shape text change in Aspose.Cells unit test C# | verify that rectangle shape text is saved in an Aspose.Cells workbook | C# Aspose.Cells unit test for shape Text property persistence | unit testing Aspose.Cells shape text replacement with MSTest | NUnit example for checking shape text after workbook save in Aspose.Cells
-// Tags: Aspose.Cells shape text replacement verification | C# unit test workbook persistence Aspose.Cells | MSTest shape Text property assertion | NUnit Aspose.Cells shape validation | memory stream save load Aspose.Cells
+// Title: C# unit test for verifying rectangle shape text replacement with Aspose.Cells
+// Common Searches: how to assert shape text after saving workbook using Aspose.Cells C# | unit testing Aspose.Cells shape Text property persistence | C# example testing rectangle shape text replacement in Excel file | verify Aspose.Cells shape text remains after workbook reload | write MSTest or NUnit test for Aspose.Cells shape text change
+// Tags: Aspose.Cells shape text replacement unit test | rectangle shape Text property verification C# | Excel workbook save reload shape persistence | memory stream validation of Aspose.Cells workbook | MsoDrawingType.Rectangle text assignment test
 
 using System;
 using System.IO;
@@ -10,63 +9,62 @@ using Aspose.Cells.Drawing;
 
 namespace AsposeCellsSmartArtDemo
 {
-    // The example creates a workbook, adds a rectangle shape, sets initial text, replaces it, saves the workbook to a MemoryStream, reloads the file, and confirms that the replaced text persists, throwing exceptions if any verification fails.
+    // The example creates a new Workbook, adds a rectangle shape, sets its Text to "Replaced", saves the workbook to a MemoryStream as XLSX, reloads it, retrieves the shape, and asserts that the loaded shape's Text matches the expected value, throwing an exception on mismatch.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
+        {
+            try
+            {
+                ShapeTextReplacement_ShouldReplaceText();
+                Console.WriteLine("Shape text replacement test passed.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Test failed: {ex.Message}");
+            }
+        }
+
+        static void ShapeTextReplacement_ShouldReplaceText()
         {
             try
             {
                 // Create a new workbook
                 var workbook = new Workbook();
 
-                // Access the first worksheet
-                var worksheet = workbook.Worksheets[0];
+                // Get the first worksheet
+                var sheet = workbook.Worksheets[0];
 
-                // Add a rectangle shape to the worksheet
-                // Parameters: type, upperLeftRow, upperLeftColumn, top, left, height, width
-                var shape = worksheet.Shapes.AddShape(
-                    MsoDrawingType.Rectangle,
-                    upperLeftRow: 0,
-                    upperLeftColumn: 0,
-                    top: 0,
-                    left: 0,
-                    height: 300,
-                    width: 400);
+                // Add a simple rectangle shape to the worksheet
+                // Parameters: drawing type, upper left row, column, row offset, column offset, height, width
+                var shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 1, 1, 0, 0, 50, 100);
 
-                // Set original text for the shape
-                shape.Text = "Original Text";
+                // Replace the shape's text with a new value
+                const string newText = "Replaced";
+                shape.Text = newText;
 
-                // Verify the original text was set correctly
-                if (shape.Text != "Original Text")
-                    throw new InvalidOperationException("Initial text assignment failed.");
-
-                // Replace the text of the shape
-                shape.Text = "Replaced Text";
-
-                // Verify that the text replacement succeeded
-                if (shape.Text != "Replaced Text")
-                    throw new InvalidOperationException("Shape text replacement did not work as expected.");
-
-                // Save to a memory stream to ensure the workbook can be saved without errors
+                // Save to a memory stream and reload to verify persistence
                 using (var ms = new MemoryStream())
                 {
                     workbook.Save(ms, SaveFormat.Xlsx);
-                    ms.Position = 0; // Reset stream position for further operations
+                    ms.Position = 0;
 
-                    // Load the workbook back to confirm persistence of the changed text
                     var loadedWorkbook = new Workbook(ms);
                     var loadedShape = loadedWorkbook.Worksheets[0].Shapes[0];
 
-                    if (loadedShape.Text != "Replaced Text")
-                        throw new InvalidOperationException("Saved shape text does not match expected value.");
-                }
+                    if (loadedShape == null)
+                        throw new InvalidOperationException("Loaded shape is null.");
 
-                Console.WriteLine("Shape text replacement test passed successfully.");
+                    // Verify that the shape's text matches the new value
+                    if (!string.Equals(loadedShape.Text, newText, StringComparison.Ordinal))
+                        throw new InvalidOperationException(
+                            $"Shape text mismatch. Expected: '{newText}', Actual: '{loadedShape.Text}'.");
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                // Rethrow to be caught by the outer handler with a clear message
+                throw new Exception($"Shape text replacement failed: {ex.Message}", ex);
             }
         }
     }

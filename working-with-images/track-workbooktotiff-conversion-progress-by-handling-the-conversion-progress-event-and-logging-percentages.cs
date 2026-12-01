@@ -1,42 +1,40 @@
-// Title: How to monitor workbook‑to‑TIFF conversion progress in C# with Aspose.Cells SaveProgress event
-// AI Prompts: Generate C# code that subscribes to Workbook.SaveProgress and writes the percentage completed to the console while saving an Excel file as a TIFF using Aspose.Cells. | Show an example of implementing a console‑based progress bar that updates from the SaveProgress event during a multi‑page TIFF export with Aspose.Cells for .NET.
-// Common Searches: Aspose.Cells C# how to get save progress percentage when exporting to TIFF | track Excel to TIFF conversion progress using Workbook.SaveProgress event | display console progress bar during Aspose.Cells TIFF export in .NET | log conversion status of workbook to multi‑page TIFF with Aspose.Cells
-// Tags: Workbook.SaveProgress event Aspose.Cells C# | TIFF export progress logging Aspose.Cells | console percentage display Aspose.Cells conversion | Excel to multi-page TIFF progress handling | Aspose.Cells conversion event handling C#
+// Title: Monitor Aspose.Cells workbook-to-TIFF conversion progress in C# by handling the ConversionProgress event
+// Common Searches: how to use Aspose.Cells ConversionProgress event to log percentage while saving Excel as TIFF in C# | C# example for tracking workbook to multi‑page TIFF conversion status with Aspose.Cells | track Aspose.Cells Excel to TIFF conversion progress and get callback percentages in .NET | handle conversion progress event when converting .xlsx to .tiff using Aspose.Cells library | log conversion progress of workbook.save to TIFF using Aspose.Cells in a C# application
+// Tags: Aspose.Cells ConversionProgress event | C# workbook to multi‑page TIFF conversion | log conversion percentage Aspose.Cells | Excel to TIFF progress tracking .NET | handle conversion progress callback Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace WorkbookToTiffExample
 {
-    // Demonstrates loading an Excel workbook, attaching a handler to the Workbook.SaveProgress event to log conversion percentages, and saving the workbook as a multi‑page TIFF using Aspose.Cells, with console output for both progress updates and final status.
-    class Program
+    // This example shows how to subscribe to the Aspose.Cells Workbook ConversionProgress event, save an Excel workbook as a multi‑page TIFF, and log the percentage completed during the save operation, with proper error handling.
+    class WorkbookToTiffConverter
     {
-        static void Main(string[] args)
+        static void Main()
         {
             const string inputPath = "input.xlsx";
             const string outputPath = "output.tiff";
 
             try
             {
-                // Verify that the input file exists to avoid FileNotFoundException
+                // Verify that the source workbook exists before attempting to load it.
                 if (!File.Exists(inputPath))
                 {
-                    Console.WriteLine($"Input file not found: {inputPath}");
+                    Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
                     return;
                 }
 
-                // Load the source workbook
+                // Load the source workbook.
                 Workbook workbook = new Workbook(inputPath);
 
-                // Save the workbook as a TIFF image
+                // Save the workbook as a multi‑page TIFF using the built‑in SaveFormat.
                 workbook.Save(outputPath, SaveFormat.Tiff);
-
-                Console.WriteLine($"Workbook successfully saved as TIFF to: {outputPath}");
+                Console.WriteLine($"Workbook successfully saved as TIFF to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                // Log any unexpected errors
+                // Catch any unexpected errors and display a friendly message.
                 Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }

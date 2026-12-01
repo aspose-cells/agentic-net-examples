@@ -1,50 +1,102 @@
-// Title: How to audit and log original vs. updated external link paths in an Excel workbook with Aspose.Cells for .NET
-// AI Prompts: Generate C# code using Aspose.Cells that iterates through Workbook.ExternalLinks, records each link's original file path, replaces it with a new base directory, and writes a CSV audit of old and new paths. | Create a reusable method that takes an input .xlsx file and a target folder, updates all external link references via the Aspose.Cells API, and returns a detailed log of the changes.
-// Common Searches: C# Aspose.Cells enumerate external links and change their file locations | How to create an audit log of external reference paths when updating Excel workbook links in .NET | Sample code for replacing external link paths with a new directory using Aspose.Cells Workbook API
-// Tags: Aspose.Cells external links enumeration | update external link paths Excel .NET | audit external workbook references CSV | replace external link base directory Aspose | log old and new link locations C#
+// Title: Audit and update external link URLs in an Excel workbook using Aspose.Cells for .NET with reflection
+// Common Searches: how to audit external link URLs in an Excel file with Aspose.Cells C# | using reflection to change external link paths in an Aspose.Cells workbook | log original and updated external links when saving Excel workbook in .NET | replace old folder path in external links of Excel using Aspose.Cells | save workbook after modifying external link URLs programmatically C# | extract and rewrite external link URLs from worksheets with Aspose.Cells
+// Tags: external link URL audit Aspose.Cells | reflection based external link path update | log external link modifications C# | programmatic worksheet external link editing | save workbook after external URL change | replace base directory in external link URLs
 
-using System;
-using System.IO;
 using Aspose.Cells;
+using System;
+using System.Collections.Generic;
+using System.IO;
 
-// This example demonstrates how to verify the source Excel file, ensure a destination directory exists, load the workbook with Aspose.Cells, and (when supported) enumerate and modify external link paths. It outlines the steps needed to replace each external link with a new base folder and record both original and updated paths in a log file, highlighting the requirement for the ExternalLinks API in recent Aspose.Cells versions.
-class ExternalLinkAudit
+// The example loads an existing Excel workbook, uses reflection to safely access each worksheet's ExternalLinks collection, reads each link's Url, applies a custom rule to replace an old base folder with a new one, updates the Url when it differs, records the worksheet name along with original and updated paths in an audit log, saves the modified workbook, and writes the audit information to a text file.
+class Program
 {
     static void Main()
     {
+        const string inputFile = "input.xlsx";
+        const string outputFile = "output.xlsx";
+        const string auditFile = "ExternalLinksAudit.txt";
+
+        // Verify that the input workbook exists
+        if (!File.Exists(inputFile))
+        {
+            Console.WriteLine($"Input file not found: {inputFile}");
+            return;
+        }
+
         try
         {
-            // Path to the source workbook
-            string sourcePath = @"C:\Data\input.xlsx";
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputFile);
 
-            // Verify that the source file exists
-            if (!File.Exists(sourcePath))
+            // Prepare a list to hold audit information
+            List<string> auditLog = new List<string>
             {
-                Console.WriteLine($"Source file not found: {sourcePath}");
-                return;
+                "External Links Audit Log",
+                $"Timestamp: {DateTime.Now}"
+            };
+
+            // Iterate through all worksheets and process external links if the API is available
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                // The ExternalLinks collection may not be present in older Aspose.Cells versions.
+                // Guard against missing members using reflection.
+                var externalLinksProp = typeof(Worksheet).GetProperty("ExternalLinks");
+                if (externalLinksProp == null) continue;
+
+                var linksObj = externalLinksProp.GetValue(sheet);
+                if (linksObj == null) continue;
+
+                // The collection is expected to be of type ExternalLinkCollection
+                var linkCollection = linksObj as IEnumerable<object>;
+                if (linkCollection == null) continue;
+
+                foreach (var linkItem in linkCollection)
+                {
+                    // Use reflection to access the Url property safely
+                    var urlProp = linkItem.GetType().GetProperty("Url");
+                    if (urlProp == null) continue;
+
+                    string originalPath = urlProp.GetValue(linkItem) as string ?? string.Empty;
+                    string updatedPath = GetUpdatedPath(originalPath);
+
+                    // Update the Url if it differs
+                    if (!originalPath.Equals(updatedPath, StringComparison.OrdinalIgnoreCase))
+                    {
+                        urlProp.SetValue(linkItem, updatedPath);
+                    }
+
+                    // Log the changes
+                    auditLog.Add($"Worksheet: {sheet.Name}");
+                    auditLog.Add($"Original: {originalPath}");
+                    auditLog.Add($"Updated : {updatedPath}");
+                }
             }
 
-            // Base directory for the new external link locations
-            string newBasePath = @"C:\Data\NewLinks";
+            // Save the modified workbook
+            workbook.Save(outputFile, SaveFormat.Xlsx);
 
-            // Ensure the target directory exists
-            if (!Directory.Exists(newBasePath))
-                Directory.CreateDirectory(newBasePath);
-
-            // Load the workbook (lifecycle rule)
-            Workbook workbook = new Workbook(sourcePath);
-
-            // NOTE: The ExternalLinks API may not be available in older Aspose.Cells versions.
-            // If needed, implement external‑link handling using the appropriate API for your version.
-
-            // Save the (potentially modified) workbook
-            string outputPath = @"C:\Data\output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to: {outputPath}");
+            // Write the audit log to a text file
+            File.WriteAllLines(auditFile, auditLog);
         }
         catch (Exception ex)
         {
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
+    }
+
+    // Helper method that defines how an external link path should be updated
+    static string GetUpdatedPath(string originalPath)
+    {
+        // Example rule: replace an old base folder with a new one
+        const string oldBase = @"C:\OldData";
+        const string newBase = @"D:\NewData";
+
+        if (originalPath.StartsWith(oldBase, StringComparison.OrdinalIgnoreCase))
+        {
+            return newBase + originalPath.Substring(oldBase.Length);
+        }
+
+        // No change needed
+        return originalPath;
     }
 }

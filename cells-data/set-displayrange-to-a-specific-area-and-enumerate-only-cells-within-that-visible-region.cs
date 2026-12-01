@@ -1,13 +1,15 @@
-// Title: Iterate over a custom display range (B2:D5) and write each cell's address using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that creates a CellArea for B2:D5, loops through every cell in that area, and writes the cell's address into the cell with Aspose.Cells. | Show how to set a visible range on a worksheet, fill the cells with sample data, and save the workbook as an .xlsx file using Aspose.Cells for .NET. | Provide a snippet that builds a workbook, ensures the output folder exists, enumerates only the cells inside a specified CellArea, and then saves the file.
-// Common Searches: Aspose.Cells C# iterate only cells within a defined display range | how to set a custom visible area B2:D5 in Aspose.Cells and loop through it | write cell address into each cell of a specific range using Aspose.Cells .NET | save workbook after modifying a specific CellArea with Aspose.Cells
-// Tags: CellArea loop Aspose.Cells C# | custom visible range definition Aspose.Cells | populate cells with address Aspose.Cells | export workbook to .xlsx Aspose.Cells | enumerate cells in specific area Aspose.Cells
+// Title: Define a display range and iterate only the visible cells using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set visible range B2:D5 and loop through cells | How to enumerate only cells inside a defined range with Aspose.Cells .NET | Using Worksheet.Cells.CreateRange to iterate visible cells in C# | C# example for limiting cell iteration to a display range in Aspose.Cells | Iterate cells in a specific worksheet region with Aspose.Cells for .NET
+// Tags: Aspose.Cells CreateRange cell enumeration | C# define worksheet display range Aspose.Cells | iterate cells within visible range Aspose.Cells | save workbook to .xlsx using Aspose.Cells | display range B2:D5 Aspose.Cells example
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// Creates a workbook, defines a CellArea covering B2:D5 as the visible range, iterates through those cells to write each cell's address, and saves the result as DisplayRangeDemo.xlsx.
+// Alias to avoid conflict with System.Range
+using AsposeRange = Aspose.Cells.Range;
+
+// The sample creates a new workbook, defines a display range covering cells B2 to D5, obtains that range via Worksheet.Cells.CreateRange, iterates over each Cell in the range printing its name and value, and saves the workbook as 'DisplayRangeDemo.xlsx'.
 class Program
 {
     static void Main()
@@ -15,48 +17,45 @@ class Program
         try
         {
             // Create a new workbook
-            var workbook = new Workbook();
+            Workbook workbook = new Workbook();
 
-            // Get the first worksheet
-            var sheet = workbook.Worksheets[0];
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Define the visible (display) range B2:D5 using zero‑based indexes
-            var visibleArea = new CellArea
+            // Define the display range (example: B2:D5)
+            int startRow = 1;      // B2 -> row index 1
+            int startColumn = 1;   // B2 -> column index 1
+            int endRow = 4;        // D5 -> row index 4
+            int endColumn = 3;     // D5 -> column index 3
+
+            // Calculate size of the range
+            int totalRows = endRow - startRow + 1;
+            int totalColumns = endColumn - startColumn + 1;
+
+            // Retrieve the same range as an Aspose.Cells.Range object
+            AsposeRange visibleRange = sheet.Cells.CreateRange(startRow, startColumn, totalRows, totalColumns);
+
+            // Enumerate only cells within the visible region
+            foreach (Cell cell in visibleRange)
             {
-                StartRow = 1,      // Row 2 (zero‑based)
-                StartColumn = 1,   // Column B (zero‑based)
-                EndRow = 4,        // Row 5
-                EndColumn = 3      // Column D
-            };
-
-            // Enumerate only the cells inside the defined range
-            for (int row = visibleArea.StartRow; row <= visibleArea.EndRow; row++)
-            {
-                for (int col = visibleArea.StartColumn; col <= visibleArea.EndColumn; col++)
-                {
-                    Cell cell = sheet.Cells[row, col];
-                    // Write the cell address into the cell as an example operation
-                    cell.PutValue(cell.Name);
-                }
+                Console.WriteLine($"Cell {cell.Name} = {cell.Value}");
             }
 
-            // Define output file path
+            // Save the workbook (optional)
             string outputPath = "DisplayRangeDemo.xlsx";
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
             }
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            catch (Exception saveEx)
+            {
+                Console.WriteLine($"Error saving workbook: {saveEx.Message}");
+            }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

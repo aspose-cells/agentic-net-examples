@@ -1,85 +1,81 @@
-// Title: C# console program to compare HTML page source before and after removing downlevel revealed conditional comments
-// AI Prompts: Write a C# console application that loads two HTML files, strips downlevel revealed conditional comments using a regular expression, and outputs the differing lines with simple +/- markers. | Refactor the diff routine to produce a unified diff format (including context lines and @@ headers) instead of the basic line‑by‑line markers. | Enhance the tool to write each removed conditional comment block to a separate log file while still performing the source comparison.
-// Common Searches: how to strip IE conditional comments from HTML in a C# application | C# code to compare two HTML documents after removing conditional comments | using Regex to delete downlevel revealed comments from HTML files | display differences between cleaned HTML sources in a .NET console app | example of line‑by‑line diff for HTML strings in C#
-// Tags: downlevel revealed comment removal C# | HTML conditional comment regex .NET | compare cleaned HTML sources C# | line-by-line HTML diff console app | log stripped conditional blocks C#
+// Title: C# program to compare two HTML files after stripping downlevel revealed conditional comments
+// Common Searches: how to remove IE downlevel revealed conditional comments from HTML using C# | C# compare two HTML files while ignoring conditional comments | regex pattern to strip downlevel revealed comments in C# | line by line diff of HTML sources after cleaning conditional comments in C# | programmatically compare cleaned page source files in .NET
+// Tags: downlevel revealed comment removal C# | HTML source diff ignoring IE conditional comments | C# regular expression for conditional comments | line‑by‑line HTML comparison C# | cleaned HTML file comparison .NET
 
 using System;
 using System.IO;
 using System.Text.RegularExpressions;
 
-// A C# console utility that reads two HTML files, removes downlevel revealed conditional comments via a regular expression, and compares the cleaned content line by line, reporting any differences.
-class Program
+// The utility reads two HTML files, removes downlevel revealed conditional comments with a case‑insensitive single‑line regex, then compares the cleaned content. It reports whether the sources are identical or outputs line‑by‑line differences, enabling reliable HTML comparison after IE‑specific comments are stripped.
+class PageSourceComparer
 {
+    // Regular expression to match downlevel revealed conditional comments:
+    // <!--[if ...]> ... <![endif]-->
+    private static readonly Regex DownlevelRevealedCommentRegex = new Regex(
+        @"<!--\s*\[if[^\]]*\]>.*?<!\s*\[endif\]\s*-->",
+        RegexOptions.Singleline | RegexOptions.IgnoreCase);
+
     static void Main(string[] args)
     {
-        try
+        // Expect two file paths: original page source and modified page source
+        if (args.Length != 2)
         {
-            // Paths to the HTML files before and after disabling downlevel revealed comments
-            string beforePath = "before.html";
-            string afterPath = "after.html";
-
-            // Verify that the input files exist
-            if (!File.Exists(beforePath))
-            {
-                Console.WriteLine($"Input file not found: {beforePath}");
-                return;
-            }
-
-            if (!File.Exists(afterPath))
-            {
-                Console.WriteLine($"Input file not found: {afterPath}");
-                return;
-            }
-
-            // Load the page sources
-            string beforeSource = File.ReadAllText(beforePath);
-            string afterSource = File.ReadAllText(afterPath);
-
-            // Remove downlevel revealed comments from both sources
-            string cleanedBefore = RemoveDownlevelRevealedComments(beforeSource);
-            string cleanedAfter = RemoveDownlevelRevealedComments(afterSource);
-
-            // Compare the cleaned sources
-            if (cleanedBefore == cleanedAfter)
-            {
-                Console.WriteLine("No differences detected after disabling downlevel revealed comments.");
-            }
-            else
-            {
-                Console.WriteLine("Differences detected:");
-                ShowDifferences(cleanedBefore, cleanedAfter);
-            }
+            Console.WriteLine("Usage: PageSourceComparer <original.html> <modified.html>");
+            return;
         }
-        catch (Exception ex)
+
+        string originalPath = args[0];
+        string modifiedPath = args[1];
+
+        if (!File.Exists(originalPath) || !File.Exists(modifiedPath))
         {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("One or both files do not exist.");
+            return;
+        }
+
+        // Load page sources
+        string originalSource = File.ReadAllText(originalPath);
+        string modifiedSource = File.ReadAllText(modifiedPath);
+
+        // Disable (remove) downlevel revealed comments from both sources
+        string cleanedOriginal = DisableDownlevelRevealedComments(originalSource);
+        string cleanedModified = DisableDownlevelRevealedComments(modifiedSource);
+
+        // Compare the cleaned sources
+        if (cleanedOriginal == cleanedModified)
+        {
+            Console.WriteLine("The page sources are identical after disabling downlevel revealed comments.");
+        }
+        else
+        {
+            Console.WriteLine("Differences detected after disabling downlevel revealed comments:");
+            ShowDifferences(cleanedOriginal, cleanedModified);
         }
     }
 
-    // Removes downlevel revealed conditional comments from HTML content
-    static string RemoveDownlevelRevealedComments(string html)
+    // Removes downlevel revealed conditional comments from the HTML source
+    private static string DisableDownlevelRevealedComments(string html)
     {
-        // Matches patterns like <!--[if ...]> ... <![endif]--> and removes them
-        const string pattern = @"<!--\s*\[if[^\]]*\]>(.*?)<!\s*\[endif\]\s*-->";
-        return Regex.Replace(html, pattern, string.Empty, RegexOptions.Singleline | RegexOptions.IgnoreCase);
+        return DownlevelRevealedCommentRegex.Replace(html, string.Empty);
     }
 
     // Simple line‑by‑line diff output
-    static void ShowDifferences(string before, string after)
+    private static void ShowDifferences(string original, string modified)
     {
-        var beforeLines = before.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
-        var afterLines = after.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
-        int maxLines = Math.Max(beforeLines.Length, afterLines.Length);
+        var originalLines = original.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
+        var modifiedLines = modified.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
+        int maxLines = Math.Max(originalLines.Length, modifiedLines.Length);
 
         for (int i = 0; i < maxLines; i++)
         {
-            string lineBefore = i < beforeLines.Length ? beforeLines[i] : string.Empty;
-            string lineAfter = i < afterLines.Length ? afterLines[i] : string.Empty;
+            string oLine = i < originalLines.Length ? originalLines[i] : string.Empty;
+            string mLine = i < modifiedLines.Length ? modifiedLines[i] : string.Empty;
 
-            if (lineBefore != lineAfter)
+            if (!string.Equals(oLine, mLine, StringComparison.Ordinal))
             {
-                Console.WriteLine($"Line {i + 1}:\n- {lineBefore}\n+ {lineAfter}\n");
+                Console.WriteLine($"Line {i + 1}:");
+                Console.WriteLine($"  Original: {oLine}");
+                Console.WriteLine($"  Modified: {mLine}");
             }
         }
     }

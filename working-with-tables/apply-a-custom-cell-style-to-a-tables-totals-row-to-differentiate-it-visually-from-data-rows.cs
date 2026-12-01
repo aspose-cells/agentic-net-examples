@@ -1,74 +1,56 @@
-// Title: How to apply a custom light‑gray bold style to the totals row of a ListObject table using Aspose.Cells for C#
-// AI Prompts: Write C# code that creates a ListObject, enables its totals row, adds SUM formulas for numeric columns, defines a Style with a solid light‑gray fill and bold black font, and applies that style to each cell in the totals row using Aspose.Cells. | Show step‑by‑step how to programmatically format the totals row of an Aspose.Cells table—setting background color, font weight, and applying the style after calculating column totals.
-// Common Searches: Aspose.Cells C# format totals row of a ListObject with custom background color | C# apply bold font and gray fill to table totals row using Aspose.Cells | How to set style for totals row in an Aspose.Cells worksheet programmatically | Add SUM formulas and style the totals row in an Aspose.Cells table C#
-// Tags: listobject totals row custom style Aspose.Cells | apply background color to totals row C# | bold font totals row Aspose.Cells | solid fill style for table rows Aspose.Cells | sum formula totals row Aspose.Cells | style totals row cells programmatically
+// Title: How to apply a custom style to the totals row of an Excel table using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# apply background color to table totals row | Set bold font for Excel ListObject totals row with Aspose.Cells | Change style of totals row in an Excel table programmatically using Aspose.Cells .NET | Customize totals row appearance in a workbook loaded with Aspose.Cells | Apply solid fill style to totals row cells in an Excel table via Aspose.Cells C#
+// Tags: custom ListObject totals row style Aspose.Cells | solid fill totals row cells C# | bold font totals row formatting | Excel table totals row appearance Aspose.Cells | C# style totals row in workbook
 
 using System;
 using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-// Demonstrates creating a workbook, adding a ListObject table with a totals row, inserting SUM formulas for Quantity and Price columns, defining a light‑gray bold Style, and applying that Style to every cell in the totals row before saving the file.
+// The example loads an existing workbook, checks for a table with a visible totals row, creates a style with a light gray solid background and bold black font, applies this style to each cell in the totals row, and saves the modified file.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
+
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate sample data for the table (A1:C5)
-            sheet.Cells["A1"].PutValue("Product");
-            sheet.Cells["B1"].PutValue("Quantity");
-            sheet.Cells["C1"].PutValue("Price");
-            sheet.Cells["A2"].PutValue("Apple");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["C2"].PutValue(0.5);
-            sheet.Cells["A3"].PutValue("Banana");
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["C3"].PutValue(0.3);
-            sheet.Cells["A4"].PutValue("Orange");
-            sheet.Cells["B4"].PutValue(15);
-            sheet.Cells["C4"].PutValue(0.4);
-            sheet.Cells["A5"].PutValue("Grape");
-            sheet.Cells["B5"].PutValue(12);
-            sheet.Cells["C5"].PutValue(0.6);
+            // Ensure the worksheet contains at least one table (ListObject)
+            if (sheet.ListObjects.Count == 0)
+            {
+                Console.WriteLine("No tables found in the worksheet.");
+                return;
+            }
 
-            // Define the table range (A1:C5)
-            int firstRow = 0;          // zero‑based index for row 1
-            int firstColumn = 0;       // zero‑based index for column A
-            int dataRows = 5;          // number of data rows including header
-            int totalColumns = 3;      // columns A‑C
+            ListObject table = sheet.ListObjects[0];
 
-            // Add a ListObject (table) and enable the totals row
-            int tableIndex = sheet.ListObjects.Add(
-                firstRow,
-                firstColumn,
-                firstRow + dataRows - 1,
-                firstColumn + totalColumns - 1,
-                true);
-            ListObject table = sheet.ListObjects[tableIndex];
-            table.DisplayName = "SalesTable";
-            table.ShowTotals = true;
+            // Verify that the table displays a totals row
+            if (!table.ShowTotals)
+            {
+                Console.WriteLine("The table does not have a totals row.");
+                return;
+            }
 
-            // Configure totals row: label for first column, sum formulas for the others
-            table.ListColumns[0].TotalsRowLabel = "Total";
+            // Get the index of the totals row (row after the data range)
+            int totalsRowIndex = table.DataRange.FirstRow + table.DataRange.RowCount;
 
-            int totalsRowIndex = firstRow + dataRows; // zero‑based index of the totals row
-
-            // Quantity column total (B)
-            Cell qtyTotalCell = sheet.Cells[totalsRowIndex, firstColumn + 1];
-            string qtyStart = sheet.Cells[firstRow + 1, firstColumn + 1].Name; // B2
-            string qtyEnd = sheet.Cells[firstRow + dataRows - 1, firstColumn + 1].Name; // B5
-            qtyTotalCell.Formula = $"=SUM({qtyStart}:{qtyEnd})";
-
-            // Price column total (C)
-            Cell priceTotalCell = sheet.Cells[totalsRowIndex, firstColumn + 2];
-            string priceStart = sheet.Cells[firstRow + 1, firstColumn + 2].Name; // C2
-            string priceEnd = sheet.Cells[firstRow + dataRows - 1, firstColumn + 2].Name; // C5
-            priceTotalCell.Formula = $"=SUM({priceStart}:{priceEnd})";
+            // Determine the column range of the table's data (excluding header/totals)
+            int firstCol = table.DataRange.FirstColumn;
+            int lastCol = firstCol + table.DataRange.ColumnCount - 1;
 
             // Create a custom style for the totals row
             Style totalsStyle = workbook.CreateStyle();
@@ -77,19 +59,20 @@ class Program
             totalsStyle.Font.IsBold = true;
             totalsStyle.Font.Color = Color.Black;
 
-            // Apply the style to each cell in the totals row
-            for (int col = firstColumn; col < firstColumn + totalColumns; col++)
+            // Apply the style to each cell in the totals row within the table range
+            for (int col = firstCol; col <= lastCol; col++)
             {
                 Cell cell = sheet.Cells[totalsRowIndex, col];
                 cell.SetStyle(totalsStyle);
             }
 
-            // Save the workbook
-            workbook.Save("TableWithStyledTotals.xlsx");
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

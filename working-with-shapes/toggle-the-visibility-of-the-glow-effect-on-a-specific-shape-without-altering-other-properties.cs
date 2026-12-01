@@ -1,76 +1,65 @@
-// Title: How to toggle the glow effect of a specific shape in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# toggle shape glow visibility without changing other effects | C# set shape EffectFormat.Glow.Size to hide glow in an Excel file | How to enable or disable glow on a named shape with Aspose.Cells | Remove glow from a shape in an existing .xlsx using Aspose.Cells .NET | Programmatically change shape glow size in an Aspose.Cells workbook
-// Tags: shape effectformat glow control Aspose.Cells | c# set glow size zero Excel shape | Aspose.Cells modify shape visual effects | excel shape glow visibility .NET | EffectFormat Glow property Aspose.Cells
+// Title: How to toggle a shape’s glow effect on and off in Aspose.Cells for .NET without changing other properties
+// Common Searches: Aspose.Cells C# hide shape glow by setting size to zero | how to toggle glow effect of a rectangle shape in an Excel workbook using Aspose.Cells | restore previous glow size after hiding it with Aspose.Cells .NET | change only the glow effect of a shape while keeping other formatting unchanged in Aspose.Cells | toggle shape glow visibility on and off without affecting other shape properties in C#
+// Tags: shape glow size control Aspose.Cells | hide shape glow Aspose.Cells .NET | restore shape glow properties Aspose.Cells | preserve shape formatting Aspose.Cells | C# Aspose.Cells glow effect handling
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using System.Drawing;
 
-// The example loads an existing .xlsx workbook, retrieves a shape by name from the first worksheet, and shows how to toggle the shape's glow effect by checking the EffectFormat.Glow.Size property and setting it to 0 to hide or to a positive value (e.g., 5) to show, then saves the modified workbook.
-class Program
+namespace ToggleGlowEffectDemo
 {
-    static void Main()
+    // The example creates a workbook, adds a rectangle shape, applies a purple glow, saves the file, hides the glow by setting its Size to 0 while preserving other properties, saves again, restores the original glow size, and saves a final workbook.
+    class Program
     {
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+            // Path where the output files will be saved
+            string outputFolder = AppDomain.CurrentDomain.BaseDirectory;
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Access the first worksheet (adjust index or name as needed)
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Add a rectangle shape to the worksheet
+            // Parameters: upper left row, upper left column, upper left offsetX, upper left offsetY, width, height
+            Shape shape = sheet.Shapes.AddRectangle(1, 0, 0, 0, 200, 100);
+            shape.Name = "DemoRectangle";
 
-            // Retrieve the target shape by its name (replace "MyShape" with the actual shape name)
-            Shape shape = worksheet.Shapes["MyShape"];
+            // Configure initial glow effect (visible)
+            GlowEffect glow = shape.Glow;
+            CellsColor glowColor = workbook.CreateCellsColor();
+            glowColor.Color = Color.Purple; // Set glow color
+            glow.Color = glowColor;
+            glow.Size = 12;               // Radius in points (non‑zero makes it visible)
+            glow.Transparency = 0.3;      // 30% transparent
 
-            // Ensure the shape exists
-            if (shape != null)
-            {
-                // The EffectFormat API may not be available in older Aspose.Cells versions.
-                // If your version supports it, uncomment the following block to toggle the Glow effect.
+            // Save workbook with glow visible
+            string visiblePath = System.IO.Path.Combine(outputFolder, "GlowVisible.xlsx");
+            workbook.Save(visiblePath);
+            Console.WriteLine($"Saved workbook with glow visible: {visiblePath}");
 
-                /*
-                EffectFormat effectFormat = shape.EffectFormat;
-                GlowEffect glow = effectFormat.Glow;
+            // Toggle glow visibility off by setting Size to 0 (other properties stay unchanged)
+            double previousSize = glow.Size; // Remember current size to restore later
+            glow.Size = 0;                   // Size 0 effectively hides the glow
 
-                // Toggle visibility:
-                // - If the current Glow size is greater than 0, hide it by setting Size to 0.
-                // - If the size is 0, show it with a default size (e.g., 5 points).
-                if (glow.Size > 0)
-                {
-                    glow.Size = 0; // Hide glow
-                }
-                else
-                {
-                    glow.Size = 5; // Show glow with a default size
-                }
-                */
+            // Save workbook with glow hidden
+            string hiddenPath = System.IO.Path.Combine(outputFolder, "GlowHidden.xlsx");
+            workbook.Save(hiddenPath);
+            Console.WriteLine($"Saved workbook with glow hidden: {hiddenPath}");
 
-                Console.WriteLine($"Shape '{shape.Name}' found.");
-            }
-            else
-            {
-                Console.WriteLine("Shape 'MyShape' not found.");
-            }
+            // Toggle glow visibility back on by restoring the previous size
+            glow.Size = previousSize; // Restore original size
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any runtime exceptions and display the error message
-            Console.WriteLine($"Error: {ex.Message}");
+            // Save workbook with glow visible again
+            string restoredPath = System.IO.Path.Combine(outputFolder, "GlowRestored.xlsx");
+            workbook.Save(restoredPath);
+            Console.WriteLine($"Saved workbook with glow restored: {restoredPath}");
+
+            // Clean up
+            workbook.Dispose();
+
+            Console.WriteLine("Glow toggle demonstration completed.");
         }
     }
 }

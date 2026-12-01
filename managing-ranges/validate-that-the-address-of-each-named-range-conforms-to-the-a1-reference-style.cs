@@ -1,21 +1,21 @@
-// Title: Check that all named ranges in an Excel workbook use A1 reference style with Aspose.Cells for .NET
-// Common Searches: how to ensure named ranges use A1 notation in Aspose.Cells C# | C# code to detect R1C1 references in Excel named ranges using Aspose.Cells | list named ranges and validate their address format with Aspose.Cells for .NET | validate Excel named range addresses are not R1C1 style in a .NET application | Aspose.Cells verify A1 reference style for workbook names
-// Tags: A1 reference style check for named ranges Aspose.Cells | R1C1 pattern detection in Excel names C# | enumerate workbook defined names Aspose.Cells | regex based Excel address validation .NET | named range address verification Aspose.Cells
+// Title: Validate that named range addresses follow A1 notation using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells verify named range RefersTo uses A1 reference style | Check Excel named range address format with Aspose.Cells .NET | Validate A1 notation of named ranges in a workbook using Aspose.Cells C# | Regex for A1 style address validation of named ranges in Aspose.Cells | Iterate workbook named ranges and ensure A1 address compliance in C#
+// Tags: named range address validation Aspose.Cells | A1 reference style check .NET | iterate workbook names Aspose.Cells | regex A1 notation C# | Excel named range verification Aspose.Cells
 
 using Aspose.Cells;
 using System;
 using System.IO;
 using System.Text.RegularExpressions;
 
-// The example loads an Excel workbook with Aspose.Cells, iterates through all defined names, uses a regular expression to identify R1C1‑style references, flags each named range as valid when its RefersTo string does not match the pattern (i.e., it follows A1 notation), outputs the results, and saves the workbook.
+// The example loads an Excel workbook with Aspose.Cells, iterates through all defined names, extracts each name's RefersTo formula, strips the leading '=', isolates the cell address, validates the address against a regular expression that matches A1‑style references, prints whether each address is valid, and finally saves the workbook.
 class NamedRangeValidator
 {
     static void Main()
     {
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
 
-        // Verify that the input file exists
+        // Ensure the input file exists before attempting to load it
         if (!File.Exists(inputPath))
         {
             Console.WriteLine($"Error: Input file '{inputPath}' not found.");
@@ -25,38 +25,48 @@ class NamedRangeValidator
         Workbook workbook = null;
         try
         {
-            // Load the workbook (no password)
+            // Load the workbook
             workbook = new Workbook(inputPath);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
+            Console.WriteLine($"Failed to load workbook: {ex.Message}");
             return;
         }
 
-        // Regex to detect R1C1 style references (e.g., R1C1, R[1]C[1])
-        Regex r1c1Pattern = new Regex(@"R(\[?-?\d+\]?|)\s*C(\[?-?\d+\]?|)", RegexOptions.IgnoreCase);
+        // Regex that matches A1 style references (single cell or range)
+        Regex a1Regex = new Regex(@"^\$?[A-Z]+\$?\d+(:\$?[A-Z]+\$?\d+)?$", RegexOptions.IgnoreCase);
 
         // Iterate through all named ranges in the workbook
         foreach (Name namedRange in workbook.Worksheets.Names)
         {
-            string refersTo = namedRange.RefersTo; // Example: Sheet1!$A$1:$B$2
+            // RefersTo contains the formula, e.g., "=Sheet1!$A$1"
+            string refersTo = namedRange.RefersTo ?? string.Empty;
 
-            // Determine if the address conforms to A1 style (i.e., does NOT match R1C1 pattern)
-            bool isA1Style = !r1c1Pattern.IsMatch(refersTo);
+            // Remove leading '=' if present
+            if (refersTo.StartsWith("="))
+                refersTo = refersTo.Substring(1);
 
-            Console.WriteLine($"Named range '{namedRange.Text}' refers to '{refersTo}' -> {(isA1Style ? "Valid A1" : "Invalid (R1C1)")}.");
+            // Separate sheet name and address part
+            int exclPos = refersTo.LastIndexOf('!');
+            string address = exclPos >= 0 ? refersTo.Substring(exclPos + 1) : refersTo;
+
+            // Validate the address against the A1 regex
+            bool isA1 = a1Regex.IsMatch(address);
+
+            // Use the RefersTo string as an identifier (Name property may not be available in some versions)
+            Console.WriteLine($"Named range '{refersTo}' address '{address}' is {(isA1 ? "valid A1" : "invalid")}.");
         }
 
         try
         {
-            // Save the workbook (optional, if modifications were made)
+            // Save the workbook (no modifications made, just to follow lifecycle rules)
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error saving workbook: {ex.Message}");
+            Console.WriteLine($"Failed to save workbook: {ex.Message}");
         }
     }
 }

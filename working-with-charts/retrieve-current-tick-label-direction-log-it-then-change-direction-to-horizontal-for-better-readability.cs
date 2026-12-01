@@ -1,90 +1,66 @@
-// Title: Read current tick label rotation of an Excel chart and set it to horizontal using Aspose.Cells for .NET
-// AI Prompts: Write C# code with Aspose.Cells that retrieves the CategoryAxis.TickLabelRotationAngle of the first chart, prints the angle, and updates it to 0 degrees for horizontal labels. | Demonstrate how to use reflection to modify the TickLabelRotationAngle property of a chart axis when the property is not directly exposed, ensuring compatibility across Aspose.Cells versions.
-// Common Searches: how to read chart tick label rotation angle with Aspose.Cells C# | set Excel chart category axis labels to horizontal using Aspose.Cells | Aspose.Cells change tick label direction programmatically | use reflection to access TickLabelRotationAngle in Aspose.Cells chart | log current tick label angle before modifying chart in .NET
-// Tags: Aspose.Cells modify category axis rotation | C# reflection for Aspose.Cells chart properties | horizontal Excel chart tick labels .NET | Aspose.Cells chart axis label rotation handling | set tick label direction Aspose.Cells
+// Title: Read current tick label direction and set it to horizontal on a chart’s category axis with Aspose.Cells for .NET (C#)
+// Common Searches: how to get the current tick label direction of a chart in Aspose.Cells C# | changing chart category axis tick labels to horizontal using Aspose.Cells for .NET | Aspose.Cells C# example to read and modify tick label orientation | retrieve and set ChartTextDirectionType for axis tick labels in a .xlsx file | C# code to log and update chart axis tick label direction with Aspose.Cells
+// Tags: chart category axis tick label direction Aspose.Cells | set tick label orientation horizontal Aspose.Cells | retrieve chart tick label DirectionType C# | modify axis text direction .NET Aspose.Cells | Aspose.Cells chart tick labels DirectionType example
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// Loads an Excel workbook, obtains the first chart's category axis, uses reflection to read the current TickLabelRotationAngle, logs the angle, sets the rotation to 0 (horizontal), and saves the updated file.
-class Program
+namespace TickLabelDirectionDemo
 {
-    static void Main()
+    // The sample creates a workbook, adds a column chart, accesses the category axis tick labels, logs the existing DirectionType, changes it to Horizontal for better readability, verifies the update, and saves the file as TickLabelDirectionDemo.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            // Verify input file exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Populate sample data for the chart
+                worksheet.Cells["A1"].PutValue("Category");
+                worksheet.Cells["A2"].PutValue("Jan");
+                worksheet.Cells["A3"].PutValue("Feb");
+                worksheet.Cells["A4"].PutValue("Mar");
+
+                worksheet.Cells["B1"].PutValue("Value");
+                worksheet.Cells["B2"].PutValue(120);
+                worksheet.Cells["B3"].PutValue(150);
+                worksheet.Cells["B4"].PutValue(180);
+
+                // Add a column chart to the worksheet
+                int chartIndex = worksheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
+                Chart chart = worksheet.Charts[chartIndex];
+
+                // Set the data source for the chart
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries.CategoryData = "A2:A4";
+
+                // Access the category axis tick labels
+                Axis categoryAxis = chart.CategoryAxis;
+                TickLabels tickLabels = categoryAxis.TickLabels;
+
+                // Retrieve and log the current direction
+                ChartTextDirectionType currentDirection = tickLabels.DirectionType;
+                Console.WriteLine($"Current Tick Labels Direction: {currentDirection}");
+
+                // Change the direction to Horizontal for better readability
+                tickLabels.DirectionType = ChartTextDirectionType.Horizontal;
+
+                // Verify the change
+                Console.WriteLine($"New Tick Labels Direction: {tickLabels.DirectionType}");
+
+                // Save the workbook
+                string outputPath = "TickLabelDirectionDemo.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to: {outputPath}");
             }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure there is at least one chart
-            if (sheet.Charts.Count == 0)
+            catch (Exception ex)
             {
-                Console.WriteLine("No charts found in the worksheet.");
-                return;
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Get the first chart
-            Chart chart = sheet.Charts[0];
-
-            // Adjust tick label rotation using reflection (compatible with various Aspose.Cells versions)
-            Axis categoryAxis = chart.CategoryAxis;
-            if (categoryAxis != null)
-            {
-                try
-                {
-                    var prop = categoryAxis.GetType().GetProperty("TickLabelRotationAngle");
-                    if (prop != null && prop.CanRead && prop.CanWrite)
-                    {
-                        int currentAngle = (int)prop.GetValue(categoryAxis);
-                        Console.WriteLine($"Current tick label rotation angle: {currentAngle} degrees");
-                        prop.SetValue(categoryAxis, 0);
-                        Console.WriteLine("Tick label rotation angle set to 0 (horizontal).");
-                    }
-                    else
-                    {
-                        Console.WriteLine("TickLabelRotationAngle property is not available in this version.");
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error adjusting tick label rotation: {ex.Message}");
-                }
-            }
-            else
-            {
-                Console.WriteLine("Unable to access CategoryAxis for rotation adjustment.");
-                return;
-            }
-
-            // Ensure output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

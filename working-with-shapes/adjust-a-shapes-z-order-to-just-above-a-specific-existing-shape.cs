@@ -1,84 +1,61 @@
-// Title: How to set a shape's Z‑order just above another shape in an Excel worksheet using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set ZOrderPosition of a shape relative to another shape | move Excel shape above a specific shape with Aspose.Cells .NET | bring a named shape to front of another shape in Aspose.Cells workbook | adjust stacking order of worksheet shapes using Aspose.Cells API | find shape by name and change its Z‑order in Aspose.Cells C#
-// Tags: Aspose.Cells shape ZOrderPosition manipulation | C# adjust Excel shape stacking order | Aspose.Cells find shape by name | set shape order relative to another shape Aspose.Cells | Excel worksheet shape Z‑order .NET
+// Title: How to set a shape's Z-order just above another shape in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set shape Z-order above another shape | move Excel drawing object to top of specific shape with Aspose.Cells | change ZOrderPosition of a shape relative to another shape in .NET | place one worksheet shape over another using Aspose.Cells API | adjust stacking order of Excel shapes programmatically in C#
+// Tags: Aspose.Cells shape ZOrderPosition manipulation | C# reorder Excel drawing objects | set shape stacking order in workbook | move shape above reference shape .NET | Excel shape layering with Aspose.Cells
 
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 using System;
 using System.IO;
 
-// The example loads an Excel file, locates two shapes by their names, and sets the ZOrderPosition of the target shape to one higher than the reference shape, placing it directly above the reference shape before saving the workbook.
+// The example loads an existing Excel file, retrieves two named shapes, sets the ZOrderPosition of the first shape to one greater than the second shape's ZOrderPosition (placing it directly above), and saves the workbook.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        const string inputFile = "input.xlsx";
+        const string outputFile = "output.xlsx";
 
         // Verify that the input workbook exists
-        if (!File.Exists(inputPath))
+        if (!File.Exists(inputFile))
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+            Console.WriteLine($"Error: Input file \"{inputFile}\" not found.");
             return;
         }
 
         try
         {
             // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            Workbook workbook = new Workbook(inputFile);
 
-            // Access the first worksheet (adjust index or name as needed)
+            // Get the first worksheet (adjust index if needed)
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Get the collection of shapes on the worksheet
-            ShapeCollection shapes = sheet.Shapes;
-
-            // Retrieve the shapes by name
-            Shape shapeToMove = FindShapeByName(shapes, "ShapeToMove");
-            Shape referenceShape = FindShapeByName(shapes, "ReferenceShape");
-
+            // Retrieve the shape to move
+            Shape shapeToMove = sheet.Shapes["ShapeToMove"];
             if (shapeToMove == null)
             {
-                Console.WriteLine("Error: Shape \"ShapeToMove\" not found on the worksheet.");
+                Console.WriteLine("Error: Shape \"ShapeToMove\" not found.");
                 return;
             }
 
+            // Retrieve the reference shape that should be directly below the moved shape
+            Shape referenceShape = sheet.Shapes["ReferenceShape"];
             if (referenceShape == null)
             {
-                Console.WriteLine("Error: Shape \"ReferenceShape\" not found on the worksheet.");
+                Console.WriteLine("Error: Shape \"ReferenceShape\" not found.");
                 return;
             }
 
-            // Adjust Z‑order: place shapeToMove just above referenceShape
-            // Aspose.Cells does not provide MoveToAbove; adjust ZOrderPosition instead
-            int refPos = referenceShape.ZOrderPosition;
-            shapeToMove.ZOrderPosition = refPos + 1;
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+            // Adjust Z-order: place shapeToMove just above referenceShape
+            shapeToMove.ZOrderPosition = referenceShape.ZOrderPosition + 1;
 
             // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            workbook.Save(outputFile);
+            Console.WriteLine($"Workbook saved successfully to \"{outputFile}\".");
         }
         catch (Exception ex)
         {
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
-    }
-
-    // Helper method to locate a shape by its name
-    private static Shape FindShapeByName(ShapeCollection shapes, string name)
-    {
-        foreach (Shape shape in shapes)
-        {
-            if (shape.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
-                return shape;
-        }
-        return null;
     }
 }

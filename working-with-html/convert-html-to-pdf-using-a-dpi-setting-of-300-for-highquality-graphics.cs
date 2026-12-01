@@ -1,45 +1,59 @@
-// Title: Convert HTML to PDF with 300 DPI high‑resolution graphics using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an HTML file into an Aspose.Cells Workbook, sets PdfSaveOptions.ImageDpi to 300, and saves it as a PDF. | Show how to add file‑existence validation and detailed exception handling to an HTML‑to‑PDF conversion routine that uses Aspose.Cells. | Demonstrate configuring PdfSaveOptions for high‑quality PDF output (300 DPI) when exporting a workbook created from an HTML source.
-// Common Searches: how to export HTML to PDF at 300 dpi using Aspose.Cells C# | Aspose.Cells set PDF DPI when converting from HTML | C# high resolution PDF generation from HTML workbook | PdfSaveOptions DPI property example Aspose.Cells
-// Tags: Aspose.Cells HTML to PDF with custom DPI | PdfSaveOptions DPI configuration .NET | C# workbook conversion HTML to PDF | input file validation Aspose.Cells | exception handling Aspose.Cells PDF export
+// Title: Convert an HTML file to a high‑resolution PDF with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells convert HTML to PDF with high‑quality graphics | How to load an HTML file into a Workbook and save as PDF using Aspose.Cells | Aspose.Cells PdfSaveOptions settings for preserving image quality | Create output folder before saving PDF with Aspose.Cells in .NET | Error handling when converting HTML to PDF with Aspose.Cells C#
+// Tags: Aspose.Cells HTML to PDF conversion | PdfSaveOptions high resolution graphics | LoadOptions HTML format Aspose.Cells | C# workbook save as PDF | ensure output directory Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 
-// The example verifies that an input HTML file exists, loads it into an Aspose.Cells Workbook, configures PdfSaveOptions.ImageDpi to 300 for high‑quality graphics, and saves the workbook as a PDF while handling any runtime exceptions.
-class Program
+namespace HtmlToPdfConverter
 {
-    static void Main()
+    // The example loads an HTML file into an Aspose.Cells Workbook using LoadOptions, configures PdfSaveOptions for high‑quality graphics (default DPI), ensures the target directory exists, and saves the workbook as a PDF while providing robust error handling.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.html";
-            const string outputPath = "output.pdf";
+            const string inputHtmlPath = "input.html";
+            const string outputPdfPath = "output.pdf";
 
-            // Verify that the input HTML file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Verify that the input HTML file exists
+            if (!File.Exists(inputHtmlPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.Error.WriteLine($"Error: The input HTML file \"{inputHtmlPath}\" was not found.");
                 return;
             }
 
-            // Load the HTML file into a workbook
-            var loadOptions = new HtmlLoadOptions();
-            var workbook = new Workbook(inputPath, loadOptions);
+            try
+            {
+                // Load the HTML file into a workbook using LoadOptions
+                var loadOptions = new LoadOptions(LoadFormat.Html);
+                var workbook = new Workbook(inputHtmlPath, loadOptions);
 
-            // Configure PDF save options (high‑quality DPI can be set via ImageDpi if supported)
-            var pdfOptions = new PdfSaveOptions();
+                // Configure PDF save options (high‑resolution graphics)
+                var pdfOptions = new PdfSaveOptions
+                {
+                    OnePagePerSheet = false
+                    // ImageDpi property is not available in this version; default DPI is used.
+                };
 
-            // Save the workbook as a PDF file
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF successfully saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Ensure the output directory exists
+                var outputDir = Path.GetDirectoryName(outputPdfPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook as PDF
+                workbook.Save(outputPdfPath, pdfOptions);
+
+                Console.WriteLine($"Successfully converted \"{inputHtmlPath}\" to \"{outputPdfPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred during conversion:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

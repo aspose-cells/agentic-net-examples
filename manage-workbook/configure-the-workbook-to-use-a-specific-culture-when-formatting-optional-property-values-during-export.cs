@@ -1,52 +1,29 @@
-// Title: Setting workbook CultureInfo to French (France) for culture‑aware date formatting during PDF export with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set workbook culture to French before PDF conversion | export PDF from Aspose.Cells with French date format in .NET | configure Settings.CultureInfo for optional property values in Aspose.Cells | apply locale‑specific date formatting when converting Excel to PDF using Aspose.Cells | how to use CultureInfo with Aspose.Cells PDFSaveOptions
-// Tags: Aspose.Cells workbook Settings.CultureInfo | PDF export culture-specific formatting | French locale date style Aspose.Cells | culture-aware Excel to PDF conversion .NET | custom date format dd MMMM yyyy Aspose.Cells
+// Title: Set workbook culture to format optional property values during export with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells set workbook cultureinfo to French before saving | C# export Excel with locale-specific date and number formatting using Aspose.Cells | How to apply culture settings to optional properties in Aspose.Cells workbook | Configure workbook.Settings.CultureInfo for Excel export in .NET | Change workbook culture for culture-aware formatting in Aspose.Cells
+// Tags: workbook.Settings.CultureInfo Aspose.Cells | locale specific formatting workbook export | culture aware number date formatting Aspose.Cells | set workbook culture for Excel save .NET | optional property value culture formatting Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.Globalization;
-using System.IO;
+using Aspose.Cells;
 
-// The example creates a Workbook, assigns Settings.CultureInfo to "fr-FR", writes the current date to a cell, applies a custom date style (dd MMMM yyyy) that follows the French locale, and saves the workbook as a PDF using PdfSaveOptions, demonstrating culture‑aware formatting during export.
+// Demonstrates setting Workbook.Settings.CultureInfo (e.g., "fr-FR") so that dates and numbers are formatted according to the specified locale when the workbook is saved.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+        // Create a new workbook (or load an existing one)
+        Workbook workbook = new Workbook(); // create
 
-            // Set the workbook's culture to French (France)
-            workbook.Settings.CultureInfo = new CultureInfo("fr-FR");
+        // Set the culture that will be used for formatting optional property values during export
+        // For example, use French (France) culture
+        workbook.Settings.CultureInfo = new CultureInfo("fr-FR");
 
-            // Add sample data to demonstrate culture‑sensitive formatting
-            Worksheet sheet = workbook.Worksheets[0];
-            Cell cell = sheet.Cells["A1"];
-            cell.PutValue(DateTime.Now); // Insert current date/time
+        // Optional: add some data to demonstrate culture-specific formatting
+        Worksheet sheet = workbook.Worksheets[0];
+        sheet.Cells["A1"].PutValue(DateTime.Now);          // Date will be formatted according to the set culture
+        sheet.Cells["A2"].PutValue(12345.67);              // Number will be formatted according to the set culture
 
-            // Apply a date format that will be rendered according to the culture
-            Style style = cell.GetStyle();
-            style.Custom = "dd MMMM yyyy";
-            cell.SetStyle(style);
-
-            // Configure PDF export options (no culture property needed)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-            // Ensure the output directory exists
-            string outputPath = "ExportedWorkbook.pdf";
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Export the workbook to PDF using the specified culture settings
-            workbook.Save(outputPath, pdfOptions);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
+        // Save the workbook to a file (export)
+        workbook.Save("ExportedWorkbook.xlsx"); // save
     }
 }

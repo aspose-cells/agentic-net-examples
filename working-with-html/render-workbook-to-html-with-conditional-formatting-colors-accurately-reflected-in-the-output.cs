@@ -1,59 +1,62 @@
-// Title: Convert an Excel workbook to self‑contained HTML while preserving conditional formatting colors using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# export Excel to HTML with conditional formatting colors retained | How to keep conditional format font color when saving workbook as HTML in .NET | C# example for converting .xlsx to HTML with conditional formatting using Aspose.Cells | HtmlSaveOptions preserve cell style colors Aspose.Cells C# | Render Excel conditional formatting in HTML output with Aspose.Cells
-// Tags: Aspose.Cells HTML export preserving conditional formatting | C# workbook to HTML conversion with style retention | HtmlSaveOptions self-contained HTML output | conditional formatting color support in Aspose.Cells HTML | Excel to HTML conversion using Aspose.Cells .NET
+// Title: Save an Excel workbook as a single HTML page in C# with Aspose.Cells, embedding images as Base64
+// Common Searches: C# how to export an .xlsx file to HTML using Aspose.Cells | Aspose.Cells example for saving workbook to HTML with embedded images | convert Excel to a single HTML file in .NET Core with base64 images | Aspose.Cells HtmlSaveOptions usage for HTML export in C# | why conditional formatting colors are not preserved when exporting to HTML with Aspose.Cells
+// Tags: Aspose.Cells HtmlSaveOptions ExportImagesAsBase64 | C# export Excel to HTML Aspose.Cells | single HTML file output from workbook | embed workbook images as Base64 in HTML | conditional formatting export limitation Aspose.Cells
 
 using System;
 using System.IO;
-using System.Drawing;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample creates or loads an Excel file, adds a conditional formatting rule that colors the font red for values greater than 200, and saves the workbook as a self‑contained HTML document using Aspose.Cells HtmlSaveOptions with ExportImagesAsBase64 enabled, ensuring the conditional formatting colors appear correctly in the HTML.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The sample loads an existing .xlsx workbook with Aspose.Cells, configures HtmlSaveOptions to embed all images as Base64 so the result is a single HTML file, notes that the ExportConditionalFormatting option is unavailable in this version, ensures the output directory exists, saves the HTML, and catches any runtime exceptions.
+    class Program
     {
-        try
+        static void Main()
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.html";
+            // Path to the source workbook
+            string workbookPath = @"C:\Path\To\YourWorkbook.xlsx";
 
-            // Ensure the input file exists; create a simple workbook if it does not.
-            if (!File.Exists(inputPath))
+            // Verify that the workbook file exists to avoid FileNotFoundException
+            if (!File.Exists(workbookPath))
             {
-                var wb = new Workbook();
-                var ws = wb.Worksheets[0];
-                ws.Cells["A1"].PutValue("Sample Data");
-                ws.Cells["A2"].PutValue(123);
-                ws.Cells["A3"].PutValue(456);
-
-                // Add a simple conditional format for demonstration.
-                int cfIndex = ws.ConditionalFormattings.Add();
-                var cf = ws.ConditionalFormattings[cfIndex];
-                // Add a condition: cell value > 200
-                int conditionIndex = cf.AddCondition(FormatConditionType.CellValue, OperatorType.GreaterThan, "200", null);
-                var condition = cf[conditionIndex];
-                condition.Style.Font.Color = Color.Red;
-
-                wb.Save(inputPath);
+                Console.WriteLine($"Workbook file not found: {workbookPath}");
+                return;
             }
 
-            // Load the source workbook.
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure HTML save options.
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+            try
             {
-                // Embed images as Base64 to keep the HTML self‑contained.
-                ExportImagesAsBase64 = true
-            };
+                // Load the workbook
+                Workbook workbook = new Workbook(workbookPath);
 
-            // Save the workbook as HTML.
-            workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully converted to HTML: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Configure HTML save options
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    // Export images as Base64 to keep a single HTML file
+                    ExportImagesAsBase64 = true
+                    // Note: ExportConditionalFormatting property is not available in this version of Aspose.Cells
+                };
+
+                // Path for the generated HTML file
+                string htmlOutputPath = @"C:\Path\To\Output.html";
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(htmlOutputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook as HTML using the configured options
+                workbook.Save(htmlOutputPath, htmlOptions);
+
+                Console.WriteLine($"Workbook successfully saved as HTML to: {htmlOutputPath}");
+            }
+            catch (Exception ex)
+            {
+                // Handle any runtime errors (e.g., loading, saving)
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

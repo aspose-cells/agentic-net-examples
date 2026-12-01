@@ -1,73 +1,167 @@
-// Title: Load only numeric and date cells from an Excel template using FilterDataKind with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells FilterDataKind example for loading only numeric and datetime cells in C# | C# code to open an Excel file and filter cells by numeric or date type using Aspose.Cells | How to extract numeric and date values from a workbook with Aspose.Cells .NET API | Selective cell type loading with FilterDataKind for statistical analysis in Aspose.Cells | Load workbook with only numeric and date cells for data analysis using Aspose.Cells C#
-// Tags: FilterDataKind numeric cell extraction | FilterDataKind datetime cell extraction | Aspose.Cells selective cell type loading | C# load workbook numeric date cells | Excel statistical analysis Aspose.Cells
+// Title: Extract numeric and date cells from an Excel workbook for statistical analysis using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells read only numeric and date cells from an existing XLSX workbook | How to iterate through worksheet cells and collect numbers and dates with Aspose.Cells .NET | Perform statistical calculations on numeric and datetime cells after loading a workbook in Aspose.Cells | Aspose.Cells filter cells by CellValueType IsNumeric and IsDateTime in C# | Save analysis results to a new worksheet using Aspose.Cells after extracting numeric/date data
+// Tags: numeric cell extraction Aspose.Cells .NET | datetime cell extraction Aspose.Cells C# | cell type filtering Aspose.Cells | statistical summary worksheet Aspose.Cells | load workbook iterate cells Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using System.Collections.Generic;
 using System.IO;
+using Aspose.Cells;
 
-// The sample verifies the template file, opens it with Aspose.Cells, uses the worksheet's used range to iterate over cells, identifies cells whose type is numeric or DateTime, and saves the workbook. This demonstrates how to apply FilterDataKind to load only numeric and date cells for downstream statistical processing.
-class Program
+namespace FilterDataKindDemo
 {
-    static void Main()
+    // Loads a template XLSX workbook, iterates through all cells to collect numeric and DateTime values, computes sum, average, min, max for numbers and earliest/latest dates, writes these statistics to a new worksheet, and saves the result as AnalyzedResult.xlsx.
+    class Program
     {
-        const string templatePath = "template.xlsx";
-        const string outputPath = "filtered_output.xlsx";
-
-        // Verify that the template file exists before attempting to load it
-        if (!File.Exists(templatePath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Template file \"{templatePath}\" not found.");
-            return;
-        }
+            // Path to the template workbook (replace with your actual file)
+            string templatePath = "template.xlsx";
 
-        Workbook workbook;
-        try
-        {
-            // Load the workbook
-            workbook = new Workbook(templatePath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return;
-        }
-
-        try
-        {
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Get the used range of the worksheet (fully qualified to avoid ambiguity)
-            Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
-            int startRow = usedRange.FirstRow;
-            int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
-            int startCol = usedRange.FirstColumn;
-            int endCol = usedRange.FirstColumn + usedRange.ColumnCount - 1;
-
-            // Iterate through the used cells and process numeric and date cells
-            for (int row = startRow; row <= endRow; row++)
+            // Verify that the template file exists
+            if (!File.Exists(templatePath))
             {
-                for (int col = startCol; col <= endCol; col++)
-                {
-                    Cell cell = sheet.Cells[row, col];
-
-                    if (cell.Type == CellValueType.IsNumeric || cell.Type == CellValueType.IsDateTime)
-                    {
-                        // Placeholder for statistical analysis
-                        // double numericValue = cell.DoubleValue;   // for numeric cells
-                        // DateTime dateValue = cell.DateTimeValue; // for date cells
-                    }
-                }
+                Console.WriteLine($"Error: Template file \"{templatePath}\" not found.");
+                return;
             }
 
-            // Save the processed workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Runtime error: {ex.Message}");
+            try
+            {
+                // -----------------------------------------------------------------
+                // 1. Configure LoadOptions (numeric and date cells will be filtered
+                //    manually after loading because LoadDataFilter is not available
+                //    in the current Aspose.Cells version).
+                // -----------------------------------------------------------------
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+
+                // -----------------------------------------------------------------
+                // 2. Load the workbook with the configured options.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook(templatePath, loadOptions);
+                Worksheet sheet = workbook.Worksheets[0]; // Assuming analysis on the first sheet
+
+                // -----------------------------------------------------------------
+                // 3. Gather numeric and date values for statistical analysis.
+                // -----------------------------------------------------------------
+                List<double> numericValues = new List<double>();
+                List<DateTime> dateValues = new List<DateTime>();
+
+                Cells cells = sheet.Cells;
+                int maxRow = cells.MaxDataRow;
+                int maxCol = cells.MaxDataColumn;
+
+                for (int row = 0; row <= maxRow; row++)
+                {
+                    for (int col = 0; col <= maxCol; col++)
+                    {
+                        Cell cell = cells[row, col];
+                        if (cell == null) continue;
+
+                        // Numeric cells (including dates stored as numbers)
+                        if (cell.Type == CellValueType.IsNumeric)
+                        {
+                            numericValues.Add(cell.DoubleValue);
+                        }
+                        // Explicit DateTime cells
+                        else if (cell.Type == CellValueType.IsDateTime)
+                        {
+                            dateValues.Add(cell.DateTimeValue);
+                        }
+                    }
+                }
+
+                // -----------------------------------------------------------------
+                // 4. Perform statistical calculations.
+                // -----------------------------------------------------------------
+                double sum = 0, avg = 0, min = 0, max = 0;
+                DateTime earliest = DateTime.MaxValue, latest = DateTime.MinValue;
+
+                Console.WriteLine("=== Statistical Analysis (Numeric & Date Cells) ===");
+
+                if (numericValues.Count > 0)
+                {
+                    foreach (double v in numericValues) sum += v;
+                    avg = sum / numericValues.Count;
+
+                    min = double.MaxValue;
+                    max = double.MinValue;
+                    foreach (double v in numericValues)
+                    {
+                        if (v < min) min = v;
+                        if (v > max) max = v;
+                    }
+
+                    Console.WriteLine($"Numeric Cells Count : {numericValues.Count}");
+                    Console.WriteLine($"Sum                : {sum}");
+                    Console.WriteLine($"Average            : {avg}");
+                    Console.WriteLine($"Minimum            : {min}");
+                    Console.WriteLine($"Maximum            : {max}");
+                }
+                else
+                {
+                    Console.WriteLine("No numeric cells found.");
+                }
+
+                if (dateValues.Count > 0)
+                {
+                    foreach (DateTime dt in dateValues)
+                    {
+                        if (dt < earliest) earliest = dt;
+                        if (dt > latest) latest = dt;
+                    }
+
+                    Console.WriteLine($"Date Cells Count   : {dateValues.Count}");
+                    Console.WriteLine($"Earliest Date      : {earliest:d}");
+                    Console.WriteLine($"Latest Date        : {latest:d}");
+                }
+                else
+                {
+                    Console.WriteLine("No date cells found.");
+                }
+
+                // -----------------------------------------------------------------
+                // 5. (Optional) Write the results back to a new worksheet.
+                // -----------------------------------------------------------------
+                Worksheet resultSheet = workbook.Worksheets[workbook.Worksheets.Add()];
+                resultSheet.Name = "Statistics";
+
+                int r = 0;
+                resultSheet.Cells[r, 0].PutValue("Metric");
+                resultSheet.Cells[r, 1].PutValue("Value");
+                r++;
+
+                if (numericValues.Count > 0)
+                {
+                    resultSheet.Cells[r++, 0].PutValue("Numeric Count");
+                    resultSheet.Cells[r - 1, 1].PutValue(numericValues.Count);
+                    resultSheet.Cells[r++, 0].PutValue("Numeric Sum");
+                    resultSheet.Cells[r - 1, 1].PutValue(sum);
+                    resultSheet.Cells[r++, 0].PutValue("Numeric Average");
+                    resultSheet.Cells[r - 1, 1].PutValue(avg);
+                    resultSheet.Cells[r++, 0].PutValue("Numeric Min");
+                    resultSheet.Cells[r - 1, 1].PutValue(min);
+                    resultSheet.Cells[r++, 0].PutValue("Numeric Max");
+                    resultSheet.Cells[r - 1, 1].PutValue(max);
+                }
+
+                if (dateValues.Count > 0)
+                {
+                    resultSheet.Cells[r++, 0].PutValue("Date Count");
+                    resultSheet.Cells[r - 1, 1].PutValue(dateValues.Count);
+                    resultSheet.Cells[r++, 0].PutValue("Earliest Date");
+                    resultSheet.Cells[r - 1, 1].PutValue(earliest);
+                    resultSheet.Cells[r++, 0].PutValue("Latest Date");
+                    resultSheet.Cells[r - 1, 1].PutValue(latest);
+                }
+
+                // Save the workbook with the statistics sheet.
+                string outputPath = "AnalyzedResult.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Analysis complete. Results saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

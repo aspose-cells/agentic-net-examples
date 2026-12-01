@@ -1,46 +1,45 @@
-// Title: Convert an Excel workbook to PDF with 600 DPI images using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export Excel to PDF with 600 DPI image resolution | How to set ImageDPI in PdfSaveOptions when saving workbook as PDF | High‑resolution PDF generation from engineering drawings in Excel using Aspose.Cells | C# code sample for converting .xlsx to PDF with custom image DPI | Aspose.Cells PdfSaveOptions ImageDPI property usage example
-// Tags: Aspose.Cells PdfSaveOptions ImageDPI | Excel to PDF high resolution conversion | C# set PDF image DPI Aspose.Cells | engineering drawing PDF export .NET | custom image DPI PDF generation
+// Title: Convert an Excel workbook to a 600 DPI PDF using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set PDF image resolution to 600 DPI | Convert XLSX to high‑resolution PDF with Aspose.Cells .NET | Save Excel workbook as PDF with 600 DPI images using PdfSaveOptions | C# example exporting engineering drawings to PDF at 600 DPI | PdfSaveOptions ImageResolution property usage example
+// Tags: Aspose.Cells PDF export DPI control | Excel to PDF high‑resolution export C# | Aspose.Cells ImageResolution configuration | engineering drawing PDF generation Aspose.Cells | 600 DPI PDF export from XLSX
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 
-// The example loads an .xlsx file with Aspose.Cells, configures PdfSaveOptions to set ImageDPI to 600 for high‑resolution PDF output, and saves the workbook as a PDF while handling missing‑file and runtime exceptions.
+// The sample verifies the input XLSX file, loads it into an Aspose.Cells Workbook, creates a PdfSaveOptions object (optionally setting ImageResolution to 600 DPI), and saves the workbook as a high‑resolution PDF, handling any exceptions that may occur.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-            return;
-        }
-
         try
         {
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.pdf";
+
+            // Verify that the source workbook exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                return;
+            }
+
             // Load the source workbook
             Workbook workbook = new Workbook(inputPath);
 
             // Configure PDF save options
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // Uncomment the following line if your Aspose.Cells version supports ImageDPI
-            // pdfOptions.ImageDPI = 600; // Set image DPI to 600 for high‑resolution output
+            // Note: In some versions of Aspose.Cells the ImageResolution property is not available.
+            // If your version supports it, you can uncomment the following line to set a higher DPI.
+            // pdfOptions.ImageResolution = 600;
 
-            // Convert and save the workbook as a PDF file
+            // Save the workbook as a PDF using the specified options
             workbook.Save(outputPath, pdfOptions);
-
             Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors during processing
+            // Log any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -1,100 +1,97 @@
-// Title: Batch convert XLS files to PDF while applying Japanese era date format with Aspose.Cells for .NET
-// Common Searches: how to format Excel dates as Japanese era when exporting to PDF with Aspose.Cells C# | C# batch process .xls files to PDF and change date cells to Reiwa era format | Aspose.Cells apply custom number format for Japanese era across all worksheets | convert a folder of legacy .xls workbooks to PDF with locale‑specific date style in .NET | set Japanese era date style for DateTime cells before saving workbook as PDF using Aspose.Cells
-// Tags: apply Japanese era custom number format Aspose.Cells | batch XLS to PDF conversion Aspose.Cells | date cell styling for Japanese locale .NET | export workbook to PDF with localized dates | process multiple Excel files programmatically C#
+// Title: Convert multiple Excel workbooks to PDF while applying Japanese era date format using Aspose.Cells for .NET
+// Common Searches: how to apply Japanese era (ggge) date format to all date cells in Excel files with Aspose.Cells C# | batch process XLSX files to PDF with custom Japanese era date style in .NET | convert a folder of Excel workbooks to PDF and change date cells to Reiwa era using Aspose.Cells | C# code to iterate through worksheets and set custom number format for DateTime values before PDF export | Aspose.Cells example for localized date formatting during Excel to PDF conversion
+// Tags: japanese era custom number format Aspose.Cells | batch convert excel workbooks to pdf .net | apply ggge date format to cells programmatically | iterate worksheets and cells with Aspose.Cells | localized date formatting during pdf export
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using System.Globalization;
 
-// The utility scans every .xls file in a given input directory, loads each workbook with Aspose.Cells, walks through all worksheets and cells to detect DateTime values, applies a custom number format that renders dates in Japanese era (e.g., "令和3年4月5日"), and then saves each workbook as a PDF in the specified output folder.
-class Program
+namespace DateToJapaneseEraPdf
 {
-    static void Main(string[] args)
+    // The utility scans a specified input folder for .xls and .xlsx files, loads each workbook with Aspose.Cells, walks through every worksheet and cell, applies the custom Japanese era format "ggge年M月d日" to any DateTime value, and then saves the modified workbook as a PDF in an output directory.
+    class Program
     {
-        // Input folder containing the XLS files (default "Input" if not provided)
-        string inputFolder = args.Length > 0 ? args[0] : "Input";
+        // Japanese era custom number format (e.g., Reiwa 3年4月5日)
+        private const string JapaneseEraFormat = "ggge年M月d日";
 
-        // Output folder where the generated PDFs will be saved (default "Output" if not provided)
-        string outputFolder = args.Length > 1 ? args[1] : "Output";
-
-        try
+        static void Main(string[] args)
         {
-            // Ensure the input directory exists
+            // Input folder containing XLS/XLSX files
+            string inputFolder = @"C:\InputXls";
+            // Output folder for generated PDFs
+            string outputFolder = @"C:\OutputPdf";
+
+            // Ensure output directory exists
+            Directory.CreateDirectory(outputFolder);
+
+            // Verify input directory exists; if not, inform the user and exit
             if (!Directory.Exists(inputFolder))
             {
-                Console.WriteLine($"Input folder \"{inputFolder}\" does not exist. No files to process.");
+                Console.WriteLine($"Input directory not found: {inputFolder}");
                 return;
             }
 
-            // Ensure the output directory exists
-            Directory.CreateDirectory(outputFolder);
-
-            // Retrieve all .xls files from the input folder (non‑recursive)
-            string[] xlsFiles = Directory.GetFiles(inputFolder, "*.xls", SearchOption.TopDirectoryOnly);
-
-            foreach (string xlsPath in xlsFiles)
+            string[] files;
+            try
             {
+                // Get all .xls and .xlsx files in the input folder
+                files = Directory.GetFiles(inputFolder, "*.xls*", SearchOption.TopDirectoryOnly);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error accessing input directory: {ex.Message}");
+                return;
+            }
+
+            foreach (string filePath in files)
+            {
+                // Verify the file still exists before processing
+                if (!File.Exists(filePath))
+                {
+                    Console.WriteLine($"File not found: {filePath}");
+                    continue;
+                }
+
                 try
                 {
-                    // Verify the file exists before loading
-                    if (!File.Exists(xlsPath))
-                    {
-                        Console.WriteLine($"File not found: {xlsPath}");
-                        continue;
-                    }
+                    // Load the workbook
+                    Workbook workbook = new Workbook(filePath);
 
-                    // Load the workbook from the XLS file
-                    Workbook workbook = new Workbook(xlsPath);
-
-                    // Iterate through each worksheet in the workbook
+                    // Process each worksheet
                     foreach (Worksheet sheet in workbook.Worksheets)
                     {
-                        Cells cells = sheet.Cells;
-                        int maxRow = cells.MaxDataRow;
-                        int maxCol = cells.MaxDataColumn;
+                        // Get the used range of the worksheet
+                        Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
 
-                        // Scan every cell within the used range
-                        for (int row = 0; row <= maxRow; row++)
+                        // Iterate through all cells in the used range
+                        foreach (Cell cell in usedRange)
                         {
-                            for (int col = 0; col <= maxCol; col++)
+                            // Check if the cell contains a DateTime value
+                            if (cell.Value is DateTime)
                             {
-                                Cell cell = cells[row, col];
-
-                                // Identify cells that contain a DateTime value
-                                if (cell.Type == CellValueType.IsDateTime)
-                                {
-                                    // Retrieve the current style of the cell
-                                    Style style = cell.GetStyle();
-
-                                    // Apply a custom number format that displays the date in Japanese era format.
-                                    // Example output: "令和3年4月5日"
-                                    style.Custom = "[$-ja-JP]ggge\"年\"m\"月\"d\"日\"";
-
-                                    // Assign the modified style back to the cell
-                                    cell.SetStyle(style);
-                                }
+                                // Apply Japanese era custom number format
+                                Style style = cell.GetStyle();
+                                style.Custom = JapaneseEraFormat;
+                                cell.SetStyle(style);
                             }
                         }
                     }
 
-                    // Construct the PDF file name based on the original XLS file name
-                    string pdfFileName = Path.GetFileNameWithoutExtension(xlsPath) + ".pdf";
-                    string pdfPath = Path.Combine(outputFolder, pdfFileName);
+                    // Build output PDF file path (same name as source but .pdf extension)
+                    string fileNameWithoutExt = Path.GetFileNameWithoutExtension(filePath);
+                    string pdfPath = Path.Combine(outputFolder, fileNameWithoutExt + ".pdf");
 
-                    // Save the workbook as a PDF document
+                    // Save the workbook as PDF
                     workbook.Save(pdfPath, SaveFormat.Pdf);
-                    Console.WriteLine($"Converted \"{xlsPath}\" to \"{pdfPath}\".");
+                    Console.WriteLine($"Converted '{filePath}' to PDF successfully.");
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error processing file \"{xlsPath}\": {ex.Message}");
+                    Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
                 }
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+
+            Console.WriteLine("Conversion completed.");
         }
     }
 }

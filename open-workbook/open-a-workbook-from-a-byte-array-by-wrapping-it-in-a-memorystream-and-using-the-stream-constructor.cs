@@ -1,35 +1,37 @@
-// Title: Open an Excel workbook from a byte array using Aspose.Cells MemoryStream constructor in C#
-// Common Searches: C# Aspose.Cells load workbook from a byte[] using MemoryStream | How to create an Aspose.Cells Workbook from Excel bytes in .NET | Read Excel file stored as byte array into Aspose.Cells workbook | Using Stream constructor to open .xlsx from memory with Aspose.Cells | Load workbook from byte array without saving to disk Aspose.Cells C#
-// Tags: load workbook from MemoryStream Aspose.Cells | create workbook from byte array stream C# | Aspose.Cells Workbook constructor Stream overload | open Excel bytes in .NET without file | initialize Aspose.Cells workbook with in‑memory data
+// Title: Load an Excel workbook from a byte[] using Aspose.Cells Workbook(Stream) constructor in C#
+// Common Searches: aspnet load excel from byte array without saving file using Aspose.Cells | c# create Workbook from MemoryStream with Aspose.Cells | how to open .xlsx from byte[] in .NET Aspose.Cells | read Excel data from byte[] stream using Aspose.Cells Workbook constructor | load workbook from in‑memory byte array Aspose.Cells C# example
+// Tags: Aspose.Cells Workbook constructor Stream overload | C# load Excel workbook from byte array | MemoryStream Excel file loading Aspose.Cells | in‑memory .xlsx loading with Aspose.Cells | byte[] to Workbook conversion Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example demonstrates wrapping an Excel byte array in a MemoryStream and passing it to the Aspose.Cells Workbook constructor that accepts a Stream, allowing the workbook to be opened directly from memory and accessed programmatically.
-class Program
+// Demonstrates how to wrap a byte array containing an Excel file in a MemoryStream and instantiate an Aspose.Cells Workbook using the Stream constructor, enabling in‑memory loading of .xlsx files without writing to disk.
+public class WorkbookLoader
 {
-    static void Main()
+    /// <param name="excelBytes">Byte array containing the Excel file.</param>
+    /// <returns>Loaded Workbook instance.</returns>
+    public static Workbook LoadFromBytes(byte[] excelBytes)
     {
-        // Obtain the Excel file as a byte array (replace with your actual source)
-        byte[] excelBytes = GetExcelFileBytes();
-
-        // Wrap the byte array in a MemoryStream
+        // Wrap the byte array in a MemoryStream.
         using (MemoryStream stream = new MemoryStream(excelBytes))
         {
-            // Load the workbook from the stream using the Workbook constructor that accepts a Stream
+            // Use the Workbook constructor that accepts a Stream.
             Workbook workbook = new Workbook(stream);
-
-            // Example usage: print the name of the first worksheet
-            Console.WriteLine("First worksheet: " + workbook.Worksheets[0].Name);
+            return workbook;
         }
     }
 
-    // Placeholder method to retrieve the byte array; replace with your actual implementation.
-    static byte[] GetExcelFileBytes()
+    // Example usage
+    public static void Main()
     {
-        // Example: read an existing .xlsx file into a byte array.
-        // In practice, the bytes could come from a database, web service, etc.
-        return File.ReadAllBytes("sample.xlsx");
+        // Example: read a file into a byte array (replace with your source).
+        byte[] fileData = File.ReadAllBytes("sample.xlsx");
+
+        // Load the workbook from the byte array.
+        Workbook wb = LoadFromBytes(fileData);
+
+        // Perform any workbook operations here.
+        Console.WriteLine("Workbook loaded. Worksheets count: " + wb.Worksheets.Count);
     }
 }

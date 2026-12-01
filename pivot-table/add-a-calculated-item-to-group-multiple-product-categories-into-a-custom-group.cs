@@ -1,98 +1,109 @@
-// Title: Create a custom calculated item to combine product categories in an Excel PivotTable with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# add calculated item to pivot table field | group product categories into a single item in Excel pivot using Aspose.Cells | how to define a calculated item formula for a pivot field in Aspose.Cells .NET | C# code to sum specific categories in a pivot table with Aspose.Cells | add custom group to pivot table rows using Aspose.Cells API
-// Tags: calculated item pivotfield Aspose.Cells | product category custom group pivot Aspose.Cells | pivot table calculated item formula C# | Aspose.Cells Excel pivot manipulation | custom group pivot rows Aspose.Cells
+// Title: Create a custom calculated item to group product categories in an Aspose.Cells pivot table (C#)
+// Common Searches: how to add a calculated item to a pivot table using Aspose.Cells in C# | group multiple product categories into one pivot item with Aspose.Cells API | Aspose.Cells C# example for creating a custom pivot field item | combine pivot items with a formula in Aspose.Cells workbook | search for a pivot field by name and add a calculated item in C#
+// Tags: Aspose.Cells calculated item pivot table | C# add calculated item to pivot field | group product categories Aspose.Cells | custom pivot group using formula | find pivot field by name Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;
+using Aspose.Cells.Pivot; // Required for PivotTable and PivotField classes
 
-namespace Example
+// The sample loads an existing workbook, locates the first pivot table, finds the "Product Category" field, and adds a calculated item named "Food & Drinks" with the formula "Beverages+Condiments" to combine selected categories, then saves the updated workbook.
+class Program
 {
-    // The example loads an Excel workbook, locates the first pivot table, finds the 'Product Category' field, and adds a calculated item named 'Custom Group' with the formula ='Category A' + 'Category B' to group those categories, then saves the updated file.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                string inputPath = "input.xlsx";
-                string outputPath = "output.xlsx";
-
-                // Verify input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                    return;
-                }
-
-                // Load workbook (no password)
-                Workbook workbook = new Workbook(inputPath);
-
-                // Access first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Ensure there is at least one pivot table
-                if (worksheet.PivotTables.Count == 0)
-                {
-                    Console.WriteLine("No pivot tables found on the first worksheet.");
-                    return;
-                }
-
-                // Get the first pivot table
-                PivotTable pivotTable = worksheet.PivotTables[0];
-
-                // Name of the pivot field that contains product categories
-                string fieldName = "Product Category";
-
-                // Locate the field in row or column fields
-                PivotField productCategoryField = FindPivotField(pivotTable, fieldName);
-
-                if (productCategoryField != null)
-                {
-                    // Define the name of the new calculated item
-                    string calculatedItemName = "Custom Group";
-
-                    // Define the formula that sums the desired categories.
-                    // The formula syntax uses single quotes around item names.
-                    string formula = "='Category A' + 'Category B'";
-
-                    // Add the calculated item to the pivot field
-                    productCategoryField.AddCalculatedItem(calculatedItemName, formula);
-                }
-                else
-                {
-                    Console.WriteLine($"Pivot field \"{fieldName}\" not found.");
-                }
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                return;
             }
-            catch (CellsException ex)
+
+            // Load the existing workbook that contains a pivot table
+            Workbook workbook = new Workbook(inputPath);
+
+            // Access the first worksheet (adjust index if needed)
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Ensure the worksheet contains at least one pivot table
+            if (worksheet.PivotTables.Count == 0)
             {
-                Console.WriteLine($"Aspose.Cells error: {ex.Message}");
+                Console.WriteLine("Error: No pivot tables found on the first worksheet.");
+                return;
             }
-            catch (Exception ex)
+
+            // Assume the first pivot table on the sheet is the target
+            PivotTable pivotTable = worksheet.PivotTables[0];
+
+            // Define the field that holds product categories (e.g., "Product Category")
+            string fieldName = "Product Category";
+
+            // Name of the new calculated item that will group selected categories
+            string newItemName = "Food & Drinks";
+
+            // Formula to combine the desired categories.
+            // The formula uses the names of existing items separated by '+'.
+            // Adjust the item names to match those in your source data.
+            string formula = "Beverages+Condiments";
+
+            // Locate the pivot field by name (searching row, column, page, and data fields)
+            PivotField targetField = FindPivotFieldByName(pivotTable, fieldName);
+            if (targetField == null)
             {
-                Console.WriteLine($"Unexpected error: {ex.Message}");
+                Console.WriteLine($"Error: Field \"{fieldName}\" not found in the pivot table.");
+                return;
             }
+
+            // Add the calculated item to the specified field
+            targetField.AddCalculatedItem(newItemName, formula);
+
+            // Save the workbook with the new calculated item
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            // Catch any unexpected exceptions and display a friendly message
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
+    }
+
+    // Helper method to locate a pivot field by its name across all field collections
+    private static PivotField FindPivotFieldByName(PivotTable pivotTable, string fieldName)
+    {
+        // Search row fields
+        foreach (PivotField field in pivotTable.RowFields)
+        {
+            if (field.Name.Equals(fieldName, StringComparison.OrdinalIgnoreCase))
+                return field;
         }
 
-        // Helper method to locate a pivot field by name
-        private static PivotField FindPivotField(PivotTable pivotTable, string fieldName)
+        // Search column fields
+        foreach (PivotField field in pivotTable.ColumnFields)
         {
-            foreach (PivotField field in pivotTable.RowFields)
-            {
-                if (field.Name.Equals(fieldName, StringComparison.OrdinalIgnoreCase))
-                    return field;
-            }
-            foreach (PivotField field in pivotTable.ColumnFields)
-            {
-                if (field.Name.Equals(fieldName, StringComparison.OrdinalIgnoreCase))
-                    return field;
-            }
-            return null;
+            if (field.Name.Equals(fieldName, StringComparison.OrdinalIgnoreCase))
+                return field;
         }
+
+        // Search page fields
+        foreach (PivotField field in pivotTable.PageFields)
+        {
+            if (field.Name.Equals(fieldName, StringComparison.OrdinalIgnoreCase))
+                return field;
+        }
+
+        // Search data fields (if applicable)
+        foreach (PivotField field in pivotTable.DataFields)
+        {
+            if (field.Name.Equals(fieldName, StringComparison.OrdinalIgnoreCase))
+                return field;
+        }
+
+        return null; // Not found
     }
 }

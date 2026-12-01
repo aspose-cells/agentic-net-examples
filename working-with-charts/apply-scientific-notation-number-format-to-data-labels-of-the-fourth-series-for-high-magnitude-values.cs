@@ -1,76 +1,77 @@
-// Title: Apply scientific notation number format to the fourth series data labels in an Excel chart with Aspose.Cells for .NET
-// AI Prompts: Enable data labels for the fourth series (index 3) of a chart and set its NumberFormat to "0.00E+00" using Aspose.Cells in C#. | Load an existing workbook, locate the first chart, and format the fourth series' data labels to display values in scientific notation. | Modify an Excel file so that only the fourth chart series shows its values with the 0.00E+00 scientific format via the Aspose.Cells API.
-// Common Searches: Aspose.Cells how to set scientific notation for specific chart series data labels in C# | format fourth series data labels as 0.00E+00 in an Excel chart using Aspose.Cells | C# code to apply number format to chart series labels in an existing workbook | change data label display for series index 3 in Aspose.Cells chart | apply scientific number format to Excel chart series with Aspose.Cells .NET
-// Tags: set chart series data label number format Aspose.Cells | apply scientific notation to Excel chart labels C# | fourth series data label formatting Aspose.Cells | chart series number format 0.00E+00 Aspose.Cells | enable data labels for specific series .NET
+// Title: Set scientific notation (0.00E+00) for data labels of the fourth series in an Excel chart using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# how to format chart series data labels in scientific notation | set number format 0.00E+00 for the fourth series data labels in an Excel chart with Aspose.Cells | enable data labels for a specific series and apply custom number format using Aspose.Cells | C# example to apply scientific notation to high‑magnitude chart values with Aspose.Cells | change data label format of series index 3 in an Aspose.Cells chart
+// Tags: chart series data label number format Aspose.Cells | apply scientific notation to chart data labels C# | set data label format for specific series Aspose.Cells | Excel chart fourth series formatting Aspose.Cells | custom number format 0.00E+00 Aspose.Cells chart
 
-using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using System;
+using System.IO;
 
-// The example loads an existing workbook, accesses the first chart, verifies it contains at least four series, enables data labels on the fourth series, applies the scientific notation format "0.00E+00" to those labels, and saves the updated workbook.
+// The sample loads an existing workbook, accesses the first worksheet and its first chart, enables data labels for the fourth series (index 3), applies the scientific notation format "0.00E+00" to those labels, and saves the workbook while handling missing files, absent charts, and out‑of‑range series.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
         try
         {
-            // Verify that the input workbook exists
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Input file '{inputPath}' not found.");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
                 return;
             }
 
-            // Load the existing workbook
+            // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Get the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Access the first worksheet (adjust index if needed)
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Access the first chart on the worksheet (adjust index if needed)
-            if (worksheet.Charts.Count == 0)
+            // Ensure the worksheet contains at least one chart
+            if (sheet.Charts.Count == 0)
             {
                 Console.WriteLine("Error: No charts found on the first worksheet.");
                 return;
             }
 
-            Chart chart = worksheet.Charts[0];
+            // Access the first chart on the sheet
+            Chart chart = sheet.Charts[0];
 
-            // Verify that the chart has at least four series
-            if (chart.NSeries.Count >= 4)
+            // Index of the fourth series (zero‑based)
+            int seriesIndex = 3;
+
+            // Verify that the requested series exists
+            if (chart.NSeries.Count > seriesIndex)
             {
-                // The fourth series has zero‑based index 3
-                Series fourthSeries = chart.NSeries[3];
-
-                // Ensure data labels are displayed
-                fourthSeries.DataLabels.ShowValue = true;
+                // Enable data labels for this series
+                // (Setting ShowValue to true displays the values as data labels)
+                chart.NSeries[seriesIndex].DataLabels.ShowValue = true;
 
                 // Apply scientific notation number format to the data labels
-                // Format string "0.00E+00" displays numbers like 1.23E+04
-                fourthSeries.DataLabels.NumberFormat = "0.00E+00";
+                chart.NSeries[seriesIndex].DataLabels.NumberFormat = "0.00E+00";
             }
             else
             {
-                Console.WriteLine("Warning: Chart does not contain at least four series. No changes applied.");
-            }
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"Warning: Series index {seriesIndex} is out of range. Series count: {chart.NSeries.Count}");
             }
 
             // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception saveEx)
+            {
+                Console.WriteLine($"Error saving workbook: {saveEx.Message}");
+            }
         }
         catch (Exception ex)
         {
+            // Catch any unexpected errors and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

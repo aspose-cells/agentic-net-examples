@@ -1,43 +1,70 @@
-// Title: Using an IF smart marker to display Pass or Fail based on a numeric Score with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# conditional smart marker IF function example | generate Pass/Fail column using smart markers in Excel with Aspose.Cells | set up WorkbookDesigner with DataTable and conditional smart marker in C# | use IF expression in Aspose.Cells smart marker to evaluate score values | create conditional smart markers for pass fail logic in .NET
-// Tags: IF smart marker expression in Aspose.Cells | WorkbookDesigner data source binding for smart markers | C# generate Pass Fail column using smart markers | Aspose.Cells conditional smart marker Excel output | smart marker evaluation with DataTable in .NET
+// Title: Use Aspose.Cells for .NET to apply conditional smart markers that display “Pass” or “Fail” based on a numeric Score field
+// Common Searches: how to insert an IF smart marker in Aspose.Cells C# workbook | Aspose.Cells conditional smart marker syntax for numeric comparison | C# example of using WorkbookDesigner with DataSet to generate Pass/Fail results | display Pass or Fail in Excel using Aspose.Cells smart markers and a Score column | process conditional smart markers in Aspose.Cells after setting a DataSource
+// Tags: conditional smart marker IF syntax Aspose.Cells | WorkbookDesigner SetDataSource DataSet C# | generate Pass Fail text with smart markers | Aspose.Cells smart marker processing workflow | Excel export conditional text using Aspose.Cells
 
 using System;
+using System.Collections.Generic;
 using System.Data;
 using Aspose.Cells;
 
-// The example demonstrates how to create a new workbook, add header cells, insert a simple smart marker for a numeric Score, and apply a conditional smart marker using the IF function to output "Pass" when Score > 60 and "Fail" otherwise. It binds a DataTable containing Score values as the data source, processes the markers with WorkbookDesigner, and saves the resulting Excel file.
-class ConditionalSmartMarkerExample
+namespace ConditionalSmartMarkerExample
 {
-    static void Main()
+    // Simple data class with a numeric score property
+    // The example creates a new workbook, places the conditional smart marker '&IF{Score>=60}Pass;Fail&' in cell A1, builds a DataTable from a list of Student objects, wraps it in a DataSet, assigns the DataSet to a WorkbookDesigner, processes the smart markers, and saves the resulting XLSX file.
+    public class Student
     {
-        // Create a new workbook (create rule)
-        Workbook workbook = new Workbook();
-        Worksheet sheet = workbook.Worksheets[0];
+        public int Score { get; set; }
+    }
 
-        // Header row
-        sheet.Cells["A1"].PutValue("Score");
-        sheet.Cells["B1"].PutValue("Result");
+    class Program
+    {
+        static void Main()
+        {
+            try
+            {
+                // Create a new workbook (lifecycle: create)
+                Workbook workbook = new Workbook();
 
-        // Smart markers for data rows (starting at row 2)
-        // Simple smart marker for the numeric score
-        sheet.Cells["A2"].PutValue("&=Score");
-        // Conditional smart marker: displays "Pass" if Score > 60, otherwise "Fail"
-        sheet.Cells["B2"].PutValue("&=IF(Score>60,\"Pass\",\"Fail\")");
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
 
-        // Prepare the data source (a DataTable named "Data")
-        DataTable dt = new DataTable("Data");
-        dt.Columns.Add("Score", typeof(int));
-        dt.Rows.Add(85); // Example score that will be "Pass"
-        dt.Rows.Add(58); // Example score that will be "Fail"
-        dt.Rows.Add(73); // Example score that will be "Pass"
+                // Insert a conditional smart marker that shows "Pass" if Score >= 60, otherwise "Fail"
+                // Syntax: &IF{condition}TrueText;FalseText&
+                sheet.Cells["A1"].PutValue("&IF{Score>=60}Pass;Fail&");
 
-        // Process the smart markers (designer uses the data source)
-        WorkbookDesigner designer = new WorkbookDesigner(workbook);
-        designer.SetDataSource(dt);
-        designer.Process();
+                // Prepare sample data
+                List<Student> data = new List<Student>
+                {
+                    new Student { Score = 85 },
+                    new Student { Score = 55 },
+                    new Student { Score = 70 }
+                };
 
-        // Save the workbook (save rule)
-        workbook.Save("ConditionalSmartMarkers_Output.xlsx");
+                // Convert the list to a DataTable and wrap it in a DataSet (required by SetDataSource overload)
+                DataTable dt = new DataTable("Students");
+                dt.Columns.Add("Score", typeof(int));
+                foreach (Student s in data)
+                {
+                    dt.Rows.Add(s.Score);
+                }
+
+                DataSet ds = new DataSet();
+                ds.Tables.Add(dt);
+
+                // Set the data source and process the smart markers (lifecycle: load/process)
+                WorkbookDesigner designer = new WorkbookDesigner(workbook);
+                designer.SetDataSource(ds);
+                designer.Process();
+
+                // Save the workbook (lifecycle: save)
+                string outputPath = "ConditionalSmartMarkerResult.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
+        }
     }
 }

@@ -1,12 +1,13 @@
-// Title: How to enable anti‑aliasing and configure custom ChartGlobalizationSettings for Excel charts using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells enable chart anti aliasing and set ChartGlobalizationSettings | apply custom ChartGlobalizationSettings to improve Excel chart rendering quality in .NET | Aspose.Cells chart anti‑aliasing example with localization settings | set global chart rendering options for Excel workbook using Aspose.Cells C# | configure chart anti‑aliasing and culture settings in Aspose.Cells .NET
-// Tags: high‑quality chart output Aspose.Cells .NET | ChartGlobalizationSettings usage C# | Excel chart localization Aspose.Cells | column chart creation Aspose.Cells C# | custom chart rendering options Aspose.Cells
+// Title: How to enable chart anti‑aliasing with ChartGlobalizationSettings in Aspose.Cells for .NET (feature not available)
+// Common Searches: asp.net enable anti-aliasing for Excel charts using Aspose.Cells | apply ChartGlobalizationSettings to improve chart rendering quality in C# | set anti-aliasing option for column chart with Aspose.Cells .NET | configure chart globalization settings for Excel files in Aspose.Cells C# | why Aspose.Cells chart anti-aliasing is unavailable in current version
+// Tags: chart anti-aliasing Aspose.Cells .NET | ChartGlobalizationSettings usage C# | Aspose.Cells chart rendering quality | Excel chart anti-aliasing configuration | Aspose.Cells chart globalization API
 
-using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using System;
+using System.IO;
 
-// The example creates a new workbook, fills cells A1:B4 with month and sales data, adds a column chart, sets the chart title to "Monthly Sales", defines the series and category ranges, and saves the workbook as ChartWithAntiAliasing.xlsx.
+// The sample creates a workbook, populates data, adds a column chart, and notes that ChartGlobalizationSettings for anti‑aliasing are not supported in the current Aspose.Cells version, then saves the workbook as ChartWithAntiAliasing.xlsx.
 class Program
 {
     static void Main()
@@ -14,38 +15,40 @@ class Program
         try
         {
             // Create a new workbook
-            var workbook = new Workbook();
+            Workbook workbook = new Workbook();
 
             // Get the first worksheet
-            var sheet = workbook.Worksheets[0];
+            Worksheet sheet = workbook.Worksheets[0];
 
             // Populate sample data for the chart
-            sheet.Cells["A1"].PutValue("Month");
-            sheet.Cells["B1"].PutValue("Sales");
-            sheet.Cells["A2"].PutValue("Jan");
-            sheet.Cells["A3"].PutValue("Feb");
-            sheet.Cells["A4"].PutValue("Mar");
-            sheet.Cells["B2"].PutValue(120);
-            sheet.Cells["B3"].PutValue(150);
-            sheet.Cells["B4"].PutValue(130);
+            sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["B1"].PutValue("Value");
+            sheet.Cells["A2"].PutValue("A");
+            sheet.Cells["B2"].PutValue(10);
+            sheet.Cells["A3"].PutValue("B");
+            sheet.Cells["B3"].PutValue(20);
+            sheet.Cells["A4"].PutValue("C");
+            sheet.Cells["B4"].PutValue(30);
 
             // Add a column chart to the worksheet
             int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-            var chart = sheet.Charts[chartIndex];
+            Chart chart = sheet.Charts[chartIndex];
 
-            // Set chart title
-            chart.Title.Text = "Monthly Sales";
+            // Set the data source for the chart
+            chart.NSeries.Add("B2:B4", true);          // Values
+            chart.NSeries.CategoryData = "A2:A4";     // Categories
 
-            // Define the series (values) and categories (labels)
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
+            // Note: Chart globalization settings (anti‑aliasing, custom formats) are not
+            // available in the current Aspose.Cells version, so this part is omitted.
 
-            // Save the workbook with the chart
-            workbook.Save("ChartWithAntiAliasing.xlsx");
+            // Save the workbook
+            string outputPath = "ChartWithAntiAliasing.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

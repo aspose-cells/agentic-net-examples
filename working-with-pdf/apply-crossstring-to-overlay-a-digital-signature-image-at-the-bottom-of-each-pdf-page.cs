@@ -1,65 +1,74 @@
-// Title: Add a PNG digital signature to the bottom of each worksheet and export to PDF using Aspose.Cells for .NET
-// AI Prompts: Write C# code that inserts a PNG signature at the last used row of every worksheet, sets its dimensions, and saves the workbook as a PDF with Aspose.Cells. | Create a reusable C# method that adds a scaled signature picture to each sheet's footer area before converting the workbook to PDF using Aspose.Cells. | Adjust the example to position the signature image in the PDF page footer by configuring picture placement and worksheet margins with Aspose.Cells.
-// Common Searches: how to add a digital signature image to each page when converting Excel to PDF with Aspose.Cells C# | C# Aspose.Cells place picture at bottom of worksheet before PDF export | scale PNG signature to points and embed in PDF using Aspose.Cells .NET | move and size picture placement Aspose.Cells for PDF generation
-// Tags: add signature image Aspose.Cells PDF export | insert picture bottom row worksheet C# | scale PNG to points Aspose.Cells | picture placement MoveAndSize Aspose.Cells | automate digital signature overlay PDF Aspose.Cells
+// Title: Add a digital signature image with caption to every worksheet in an Excel file using Aspose.Cells for .NET
+// Common Searches: how to insert a signature PNG into each sheet with Aspose.Cells C# | Aspose.Cells C# add picture and textbox at specific row and column | C# loop through all worksheets and place a logo at the bottom | set picture size and add centered text box above it using Aspose.Cells | save modified workbook to new file after adding signature in C#
+// Tags: Aspose.Cells embed image in worksheet | Aspose.Cells create caption textbox | C# define picture width height Aspose.Cells | Aspose.Cells process each worksheet | C# save workbook after adding signature image
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using System.Drawing;
 
-// The sample checks for the Excel workbook and PNG signature files, loads the workbook, calculates the signature size, inserts the image at the first column of the last used row on each worksheet with MoveAndSize placement, and then saves the workbook as a PDF.
-class Program
+// The example loads an Excel workbook, iterates over every worksheet, embeds a PNG signature image anchored at a specific row and column, adjusts its width and height, adds a centered textbox caption above the image, and finally saves the updated workbook to a new file while handling missing files and directory creation.
+class ExcelSignatureOverlay
 {
     static void Main()
     {
+        // Paths for the source Excel file, signature image, and the output Excel file
+        string sourceExcelPath = @"C:\Docs\input.xlsx";
+        string signatureImagePath = @"C:\Images\signature.png";
+        string outputExcelPath = @"C:\Docs\output_signed.xlsx";
+
         try
         {
-            // Paths
-            string excelPath = "input.xlsx";
-            string signatureImagePath = "signature.png";
-            string outputPdfPath = "output_signed.pdf";
-
-            // Verify input files exist
-            if (!File.Exists(excelPath))
-                throw new FileNotFoundException($"Excel file not found: {excelPath}");
+            // Verify that required files exist
+            if (!File.Exists(sourceExcelPath))
+                throw new FileNotFoundException("Source Excel file not found.", sourceExcelPath);
             if (!File.Exists(signatureImagePath))
-                throw new FileNotFoundException($"Signature image not found: {signatureImagePath}");
+                throw new FileNotFoundException("Signature image file not found.", signatureImagePath);
 
-            // Load workbook
-            Workbook workbook = new Workbook(excelPath);
+            // Ensure output directory exists
+            string outputDir = Path.GetDirectoryName(outputExcelPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                Directory.CreateDirectory(outputDir);
 
-            // Define signature size (points; 1 point = 1/72 inch)
-            const double sigWidthPoints = 150;
-            const double sigHeightPoints = 50;
+            // Load the workbook
+            Workbook workbook = new Workbook(sourceExcelPath);
 
-            // Convert points to pixels (approx. 96 DPI)
-            int sigWidthPixels = (int)(sigWidthPoints * 96 / 72);
-            int sigHeightPixels = (int)(sigHeightPoints * 96 / 72);
-
-            // Add signature image to each worksheet
+            // Iterate through all worksheets
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Determine the bottom row of the used range
-                Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
-                int bottomRow = usedRange != null
-                    ? usedRange.FirstRow + usedRange.RowCount
-                    : 0; // if sheet is empty, start at first row
+                try
+                {
+                    // Add the signature image to the worksheet (anchor at row 20, column 0)
+                    using (FileStream imgStream = new FileStream(signatureImagePath, FileMode.Open, FileAccess.Read))
+                    {
+                        int pictureIndex = sheet.Pictures.Add(20, 0, imgStream);
+                        Picture picture = sheet.Pictures[pictureIndex];
+                        picture.Width = 150;   // pixels
+                        picture.Height = 50;   // pixels
+                    }
 
-                // Add picture at the first column of the bottom row
-                int picIndex = sheet.Pictures.Add(bottomRow, 0, signatureImagePath);
-                Picture pic = sheet.Pictures[picIndex];
+                    // Add a textbox shape above the signature image (anchor at row 19, column 0)
+                    Shape textShape = sheet.Shapes.AddTextBox(19, 0, 0, 0, 150, 20);
+                    textShape.Text = "Digitally signed by John Doe";
+                    textShape.TextHorizontalAlignment = TextAlignmentType.Center;
+                    textShape.TextVerticalAlignment = TextAlignmentType.Center;
 
-                // Set size (pixels)
-                pic.Width = sigWidthPixels;
-                pic.Height = sigHeightPixels;
-
-                // Ensure the picture moves and resizes with cells
-                pic.Placement = PlacementType.MoveAndSize;
+                    // Apply font styling
+                    Font font = textShape.Font;
+                    font.Size = 12;
+                    font.IsBold = true;
+                    font.Color = Color.Black;
+                }
+                catch (Exception exSheet)
+                {
+                    Console.WriteLine($"Error processing sheet '{sheet.Name}': {exSheet.Message}");
+                }
             }
 
-            // Save as PDF
-            workbook.Save(outputPdfPath, SaveFormat.Pdf);
+            // Save the modified workbook
+            workbook.Save(outputExcelPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputExcelPath}'.");
         }
         catch (Exception ex)
         {

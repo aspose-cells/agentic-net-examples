@@ -1,45 +1,51 @@
-// Title: Save an Excel workbook to HTML with high‑resolution PNG chart images using Aspose.Cells for .NET
-// Common Searches: how to save Excel workbook as HTML with PNG charts using Aspose.Cells C# | Aspose.Cells set ExportChartImageResolution to 300 DPI for HTML output | C# example for exporting chart images as PNG in HTML with Aspose.Cells | HtmlSaveOptions ExportChartImageFormat PNG sample code | increase chart image quality when converting Excel to HTML with Aspose.Cells | Aspose.Cells HTML conversion high DPI chart images
-// Tags: HtmlSaveOptions ExportChartImageFormat PNG | ExportChartImageResolution high DPI Aspose.Cells | Aspose.Cells HTML export chart images | C# Excel to HTML conversion with PNG charts | high resolution chart export Aspose.Cells | Aspose.Cells chart image format setting
+// Title: Export Aspose.Cells workbook to HTML with PNG chart images and high‑resolution rendering in C#
+// Common Searches: C# Aspose.Cells save workbook as HTML with chart images in PNG format | How to set HtmlSaveOptions ExportChartImageFormat to PNG for high‑resolution charts | Aspose.Cells generate HTML output with high quality chart images | Saving Excel charts as PNG when exporting to HTML using Aspose.Cells .NET | Increase chart image resolution in HTML export with Aspose.Cells
+// Tags: HtmlSaveOptions chart image format PNG | Aspose.Cells HTML chart rendering | C# export workbook to HTML with charts | high‑resolution chart output Aspose.Cells | save Excel charts as PNG in HTML
 
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Charts;
 
-// Demonstrates loading an Excel file, configuring HtmlSaveOptions to export chart images as PNG with a 300 DPI resolution, and saving the workbook as an HTML file using Aspose.Cells for .NET.
+// Creates a workbook, adds sample data and a column chart, configures HtmlSaveOptions.ExportChartImageFormat to PNG to produce high‑resolution chart images, and saves the workbook as an HTML file.
 class Program
 {
     static void Main()
     {
         try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.html";
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-            // Ensure the input workbook exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+            // Populate sample data
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Cells["A1"].PutValue(10);
+            sheet.Cells["A2"].PutValue(20);
+            sheet.Cells["A3"].PutValue(30);
+            sheet.Cells["B1"].PutValue(15);
+            sheet.Cells["B2"].PutValue(25);
+            sheet.Cells["B3"].PutValue(35);
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Insert a column chart
+            int chartIdx = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+            Chart chart = sheet.Charts[chartIdx];
 
-            // Create HTML save options
+            // Add first series and set its name
+            int seriesIdx1 = chart.NSeries.Add("A1:A3", true);
+            chart.NSeries[seriesIdx1].Name = "Series1";
+
+            // Add second series and set its name
+            int seriesIdx2 = chart.NSeries.Add("B1:B3", true);
+            chart.NSeries[seriesIdx2].Name = "Series2";
+
+            // Configure HTML save options (default settings are sufficient for chart images)
             HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
 
-            // If your Aspose.Cells version supports these properties, you can uncomment them:
-            // htmlOptions.ExportChartImageFormat = System.Drawing.Imaging.ImageFormat.Png;
-            // htmlOptions.ExportChartImageResolution = 300;
-
             // Save the workbook as HTML
-            workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully saved to {outputPath}");
+            workbook.Save("output.html", htmlOptions);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

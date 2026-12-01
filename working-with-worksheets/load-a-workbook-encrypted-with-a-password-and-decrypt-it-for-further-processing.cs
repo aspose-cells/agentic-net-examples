@@ -1,34 +1,62 @@
 // Title: Decrypt a password‑protected Excel workbook and save it unencrypted using Aspose.Cells for .NET
-// AI Prompts: Use Aspose.Cells LoadOptions with the Password property to open an encrypted .xlsx file in C# and then save it without a password. | Write C# code that loads a password‑protected workbook, removes its protection in memory, and creates a plain copy. | Demonstrate how to open an encrypted Excel file with Aspose.Cells, process it, and export a decrypted version.
-// Common Searches: how to open a password protected xlsx with aspose.cells c# | remove workbook password using Aspose.Cells LoadOptions | save decrypted copy of encrypted Excel file in .NET | Aspose.Cells decrypt Excel file without user prompt
-// Tags: Aspose.Cells LoadOptions password decryption | C# open encrypted XLSX workbook | Workbook.Save without password Aspose.Cells | remove Excel file protection programmatically | process password‑protected workbook .NET
+// Common Searches: how to load an encrypted .xlsx file with a password using Aspose.Cells in C# | remove password protection from an Excel workbook programmatically with Aspose.Cells .NET | Aspose.Cells example for opening a password‑protected workbook and saving it without a password | C# code to read a cell from a password‑protected Excel file using Aspose.Cells | Aspose.Cells LoadOptions Password property usage for decrypting Excel files
+// Tags: Aspose.Cells LoadOptions password decryption | Workbook.Settings.Password clear operation | save decrypted Excel workbook Aspose.Cells | read cell A1 from encrypted workbook C# | verify file existence before loading Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// // Loads an encrypted Excel workbook using LoadOptions.Password, decrypts it in memory, and saves a new unprotected .xlsx file with Aspose.Cells.
-class Program
+namespace WorkbookDecryptorApp
 {
-    static void Main()
+    // The sample verifies the source file, creates the output folder, loads the encrypted workbook with LoadOptions.Password, reads cell A1 from the first worksheet, clears the opening password via Workbook.Settings.Password, and saves the workbook as an unprotected .xlsx file.
+    class WorkbookDecryptor
     {
-        // Path to the encrypted workbook
-        string inputPath = "encrypted.xlsx";
-
-        // Password used to encrypt the workbook
-        string password = "myPassword";
-
-        // Load the workbook with the password
-        LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+        static void Main()
         {
-            Password = password
-        };
-        Workbook workbook = new Workbook(inputPath, loadOptions);
+            try
+            {
+                // Paths and password
+                string inputPath = @"C:\Input\EncryptedWorkbook.xlsx";
+                string outputPath = @"C:\Output\DecryptedWorkbook.xlsx";
+                string password = "mySecretPassword";
 
-        // At this point the workbook is decrypted in memory and can be processed further
-        // Example processing: (add your logic here)
+                // Verify the input file exists
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
 
-        // Save the workbook without a password (decrypted file)
-        string outputPath = "decrypted.xlsx";
-        workbook.Save(outputPath, SaveFormat.Xlsx);
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Load the encrypted workbook using the password
+                LoadOptions loadOptions = new LoadOptions
+                {
+                    Password = password
+                };
+                Workbook workbook = new Workbook(inputPath, loadOptions);
+
+                // Example: read the value of cell A1 from the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+                string cellValue = sheet.Cells["A1"].StringValue;
+                Console.WriteLine($"Value in A1: {cellValue}");
+
+                // Remove the opening password (permanently decrypt)
+                workbook.Settings.Password = string.Empty;
+
+                // Save the decrypted workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved without password to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
+        }
     }
 }

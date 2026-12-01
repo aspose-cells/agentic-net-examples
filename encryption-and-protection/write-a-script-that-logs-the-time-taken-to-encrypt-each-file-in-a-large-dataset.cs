@@ -1,83 +1,101 @@
-// Title: C# script to encrypt a batch of Excel (.xlsx) files with Aspose.Cells and log per‑file processing time
-// Common Searches: how to encrypt multiple .xlsx files using Aspose.Cells in C# and record execution time | C# program to batch encrypt Excel workbooks with password and write timing log | measure encryption duration for each Excel file with Aspose.Cells library | preserve folder structure while encrypting Excel files in C# using Aspose.Cells | log encryption performance of a large Excel dataset to a text file in .NET
-// Tags: batch encryption of Excel files with Aspose.Cells | Aspose.Cells password protection for .xlsx | measure encryption time using Stopwatch in C# | log processing duration to text file in .NET | preserve directory hierarchy when saving encrypted workbooks | performance logging for Aspose.Cells encryption
+// Title: C# script to batch encrypt Excel and ODS workbooks with a password and log per‑file processing time using Aspose.Cells
+// Common Searches: C# program to encrypt all .xlsx files in a folder with Aspose.Cells and log time per file | How to batch password protect Excel workbooks using Aspose.Cells and measure processing speed | Recursive encryption of Excel and ODS files with Aspose.Cells while tracking elapsed milliseconds | Measure time taken to encrypt each workbook in a large dataset using Aspose.Cells .NET | Preserve directory structure when encrypting Excel files with Aspose.Cells in C#
+// Tags: batch encrypt Excel workbooks Aspose.Cells | track encryption latency C# Stopwatch | preserve relative folder structure Aspose.Cells | password protect ODS files programmatically | recursive file enumeration for workbook encryption | set workbook password Aspose.Cells API
 
 using System;
-using System.Diagnostics;
 using System.IO;
+using System.Diagnostics;
 using Aspose.Cells;
 
-// The C# utility scans a source directory (including subfolders) for .xlsx files, loads each workbook with Aspose.Cells, applies a password to encrypt it, saves the encrypted copy to a target folder while preserving the original folder hierarchy, measures the encryption time with Stopwatch, and writes a timestamped entry containing the relative file path and elapsed milliseconds to EncryptionLog.txt; any errors are captured and logged per file.
-class EncryptAndLog
+// The C# console application accepts input and output folder paths plus a password, recursively scans the input directory for .xlsx, .xls, .xlsm, and .ods files, loads each workbook with Aspose.Cells, applies the password, saves the encrypted file to the matching output location while preserving the original folder hierarchy, and uses a Stopwatch to log the milliseconds taken for each encryption operation, reporting successes and failures to the console.
+class Program
 {
     static void Main(string[] args)
     {
-        // Input folder containing the original Excel files
-        string inputFolder = @"C:\Data\OriginalFiles";
-        // Output folder where encrypted files will be saved
-        string outputFolder = @"C:\Data\EncryptedFiles";
-
-        // Verify input folder exists
-        if (!Directory.Exists(inputFolder))
+        if (args.Length < 3)
         {
-            Console.WriteLine($"Input folder not found: {inputFolder}");
+            Console.WriteLine("Usage: Program.exe <inputFolder> <outputFolder> <password>");
             return;
         }
 
-        // Ensure output directory exists
+        string inputFolder = args[0];
+        string outputFolder = args[1];
+        string password = args[2];
+
+        if (!Directory.Exists(inputFolder))
+        {
+            Console.WriteLine($"Error: Input folder does not exist -> {inputFolder}");
+            return;
+        }
+
+        // Ensure the output directory exists.
         Directory.CreateDirectory(outputFolder);
 
-        // Log file to record processing times
-        string logFilePath = Path.Combine(outputFolder, "EncryptionLog.txt");
-        using (StreamWriter logWriter = new StreamWriter(logFilePath, false))
+        // Gather all files recursively.
+        string[] allFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.AllDirectories);
+        Console.WriteLine($"Discovered {allFiles.Length} files in \"{inputFolder}\".");
+
+        foreach (string sourcePath in allFiles)
         {
-            // Iterate over all Excel files in the input folder (including subfolders)
-            foreach (string filePath in Directory.GetFiles(inputFolder, "*.xlsx", SearchOption.AllDirectories))
+            string extension = Path.GetExtension(sourcePath).ToLowerInvariant();
+
+            // Only process formats that Aspose.Cells can encrypt.
+            if (extension != ".xlsx" && extension != ".xls" && extension != ".xlsm" && extension != ".ods")
             {
-                // Skip if the file somehow does not exist
-                if (!File.Exists(filePath))
+                Console.WriteLine($"Skipping unsupported file: {sourcePath}");
+                continue;
+            }
+
+            // Verify the source file actually exists.
+            if (!File.Exists(sourcePath))
+            {
+                Console.WriteLine($"Source file not found (skipped): {sourcePath}");
+                continue;
+            }
+
+            // Build the destination path preserving the relative folder structure.
+            string relativePath = Path.GetRelativePath(inputFolder, sourcePath);
+            string destinationPath = Path.Combine(outputFolder, relativePath);
+            string destinationDir = Path.GetDirectoryName(destinationPath);
+            if (!string.IsNullOrEmpty(destinationDir))
+            {
+                Directory.CreateDirectory(destinationDir);
+            }
+
+            Stopwatch timer = Stopwatch.StartNew();
+
+            try
+            {
+                // Load the workbook (no password needed for loading because we are encrypting, not decrypting).
+                LoadOptions loadOptions = new LoadOptions();
+                Workbook workbook = new Workbook(sourcePath, loadOptions);
+
+                // Apply encryption password.
+                workbook.Settings.Password = password;
+
+                // Determine the appropriate SaveFormat based on the original extension.
+                SaveFormat format = extension switch
                 {
-                    Console.WriteLine($"File not found, skipping: {filePath}");
-                    continue;
-                }
+                    ".xlsx" => SaveFormat.Xlsx,
+                    ".xls"  => SaveFormat.Excel97To2003, // Correct enum value for .xls
+                    ".xlsm" => SaveFormat.Xlsm,
+                    ".ods"  => SaveFormat.Ods,
+                    _       => SaveFormat.Xlsx // Fallback (should never hit due to earlier filter)
+                };
 
-                try
-                {
-                    // Measure time for each file
-                    Stopwatch sw = Stopwatch.StartNew();
+                // Save the encrypted workbook.
+                workbook.Save(destinationPath, format);
 
-                    // Load the workbook
-                    Workbook workbook = new Workbook(filePath);
-
-                    // Set encryption password
-                    workbook.Settings.Password = "StrongPassword123";
-
-                    // Determine output file path preserving relative structure
-                    string relativePath = Path.GetRelativePath(inputFolder, filePath);
-                    string encryptedFilePath = Path.Combine(outputFolder, relativePath);
-                    Directory.CreateDirectory(Path.GetDirectoryName(encryptedFilePath));
-
-                    // Save the encrypted workbook
-                    workbook.Save(encryptedFilePath, SaveFormat.Xlsx);
-
-                    // Stop timing
-                    sw.Stop();
-
-                    // Log the result
-                    string logEntry = $"{DateTime.Now:u} | File: {relativePath} | TimeTaken(ms): {sw.ElapsedMilliseconds}";
-                    Console.WriteLine(logEntry);
-                    logWriter.WriteLine(logEntry);
-                }
-                catch (Exception ex)
-                {
-                    // Log any errors for this file and continue processing others
-                    string errorEntry = $"{DateTime.Now:u} | File: {filePath} | Error: {ex.Message}";
-                    Console.WriteLine(errorEntry);
-                    logWriter.WriteLine(errorEntry);
-                }
+                timer.Stop();
+                Console.WriteLine($"Encrypted \"{relativePath}\" in {timer.ElapsedMilliseconds} ms.");
+            }
+            catch (Exception ex)
+            {
+                timer.Stop();
+                Console.WriteLine($"Failed to encrypt \"{relativePath}\". Error: {ex.Message}");
             }
         }
 
-        Console.WriteLine("Encryption process completed. See log for details.");
+        Console.WriteLine("All files processed.");
     }
 }

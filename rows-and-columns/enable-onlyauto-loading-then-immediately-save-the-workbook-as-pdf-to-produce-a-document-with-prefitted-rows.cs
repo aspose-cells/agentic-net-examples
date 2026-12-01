@@ -1,49 +1,50 @@
-// Title: Load an XLSX workbook with Aspose.Cells LoadOptions and immediately save as PDF while preserving auto‑fit row heights (C#)
-// AI Prompts: Write C# code that creates a LoadOptions object for Xlsx, loads a workbook with those options, and saves it directly to PDF using Aspose.Cells. | Show how to export an Excel file to PDF in C# with Aspose.Cells so that rows keep their auto‑fit heights.
-// Common Searches: Aspose.Cells C# load workbook with LoadOptions then export to PDF preserving row heights | How to convert an .xlsx to PDF using Aspose.Cells without loading full data into memory | C# example for using OnlyAuto loading option with Aspose.Cells PDF conversion
-// Tags: Aspose.Cells LoadOptions PDF export C# | Excel to PDF conversion preserving row heights | OnlyAuto loading option Aspose.Cells example | C# Workbook SaveFormat.Pdf usage
+// Title: Enable LoadDataOnly and auto‑fit rows before exporting an Excel workbook to PDF using Aspose.Cells for .NET
+// Common Searches: how to use LoadOptions.LoadDataOnly with Aspose.Cells to speed up Excel loading in C# | auto fit all rows in a workbook before saving as PDF with Aspose.Cells .NET | convert an XLSX file to PDF while preserving row heights using Aspose.Cells | Aspose.Cells C# example for loading workbook with data‑only mode and exporting to PDF
+// Tags: LoadDataOnly option Aspose.Cells | auto fit rows before PDF export | Excel to PDF conversion C# Aspose.Cells | fast workbook loading Aspose.Cells | worksheet AutoFitRows method | save workbook as PDF Aspose.Cells
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The sample verifies the input XLSX file, creates LoadOptions (optionally enabling LoadDataOnly), loads the workbook, auto‑fits rows in every worksheet, and saves the result directly as a PDF, handling any exceptions that may occur.
+class Program
 {
-    // The program checks that the input XLSX file exists, creates LoadOptions for the Xlsx format, loads the workbook with those options, and immediately saves it as a PDF, handling any exceptions that may occur.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
             const string inputPath = "input.xlsx";
             const string outputPath = "output.pdf";
 
-            try
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                    return;
-                }
-
-                // Load options for XLSX format
-                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
-                // Note: LoadDataOnly property is not available in this version of Aspose.Cells.
-                // If needed, it can be set via reflection in newer versions.
-
-                // Load the workbook with the specified options
-                Workbook workbook = new Workbook(inputPath, loadOptions);
-
-                // Save the workbook as PDF
-                workbook.Save(outputPath, SaveFormat.Pdf);
-
-                Console.WriteLine($"Successfully converted '{inputPath}' to PDF as '{outputPath}'.");
+                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                return;
             }
-            catch (Exception ex)
+
+            // Load options – if the used Aspose.Cells version supports LoadDataOnly, enable it.
+            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+            // Uncomment the following line if the LoadDataOnly property is available in your version.
+            // loadOptions.LoadDataOnly = true;
+
+            // Load the workbook with the specified options
+            Workbook workbook = new Workbook(inputPath, loadOptions);
+
+            // Auto‑fit rows in each worksheet so they are pre‑fitted before saving
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Handle any unexpected errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                sheet.AutoFitRows();
             }
+
+            // Save the workbook as PDF
+            workbook.Save(outputPath, SaveFormat.Pdf);
+            Console.WriteLine($"Successfully saved PDF to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            // Catch any unexpected errors and display a friendly message
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

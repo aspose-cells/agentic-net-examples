@@ -1,80 +1,65 @@
-// Title: Read the address of a global named range on Sheet3 using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# get RefersTo address of a global named range on a specific sheet | How to access a workbook's global named range and retrieve its address with Aspose.Cells | Retrieve the address of a named range defined in Sheet3 using Aspose.Cells .NET API | C# code to read the address of a global named range from the Names collection in Aspose.Cells
-// Tags: global named range address Aspose.Cells | Workbook.Names collection RefersTo C# | retrieve named range worksheet Aspose.Cells | read named range address .NET | Aspose.Cells named range on specific sheet
+// Title: Read the address of a global named range on Sheet3 using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells get address of a global named range defined on Sheet3 | How to retrieve the RefersTo formula of a workbook global name with Aspose.Cells .NET | Access workbook.Worksheets.Names collection to read a named range address in C# | Aspose.Cells read global named range location without opening Excel | Get cell range address from a global name in an Excel file using Aspose.Cells for .NET
+// Tags: global named range address Aspose.Cells | Workbook.Worksheets.Names collection C# | RefersTo property read formula Aspose.Cells | read named range location .NET | Aspose.Cells retrieve named range address
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// The example loads an Excel workbook, accesses a global named range via the workbook's Worksheets.Names collection, verifies that it belongs to Sheet3, reads its address using the RefersTo property, prints the address, and saves the workbook.
+// The example loads an Excel workbook with Aspose.Cells, accesses a global named range via the workbook.Worksheets.Names collection, extracts its RefersTo formula (optionally stripping the leading '='), prints the cleaned address, and saves the workbook if needed.
 class Program
 {
     static void Main()
     {
         const string inputPath = "input.xlsx";
         const string outputPath = "output.xlsx";
-        const string namedRange = "MyGlobalRange";
-
-        // Verify that the input file exists
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: Input file '{inputPath}' was not found.");
-            return;
-        }
+        const string rangeName = "MyGlobalRange";
 
         try
         {
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
+
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Retrieve the global named range from the workbook's Names collection
-            Name? globalName = null;
-            try
-            {
-                // The Names collection provides indexed access by name; returns null if not found
-                globalName = workbook.Worksheets.Names[namedRange];
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to retrieve named range '{namedRange}': {ex.Message}");
-            }
+            // Retrieve a global named range from the workbook's Names collection
+            Name globalName = workbook.Worksheets.Names[rangeName];
 
             if (globalName != null)
             {
-                // Obtain the actual cell range the name refers to
-                Aspose.Cells.Range range = globalName.GetRange();
+                // RefersTo returns a formula string like "=Sheet3!$A$1:$B$5"
+                string address = globalName.RefersTo;
 
-                // Verify that the range belongs to Sheet3
-                if (range.Worksheet != null &&
-                    range.Worksheet.Name.Equals("Sheet3", StringComparison.OrdinalIgnoreCase))
-                {
-                    // Display the address (e.g., Sheet3!$A$1:$B$5)
-                    string address = globalName.RefersTo;
-                    Console.WriteLine($"Global named range '{namedRange}' is on Sheet3 with address: {address}");
-                }
-                else
-                {
-                    Console.WriteLine($"Global named range '{namedRange}' does not refer to Sheet3.");
-                }
+                // Remove the leading '=' for a cleaner display (optional)
+                if (address.StartsWith("="))
+                    address = address.Substring(1);
+
+                Console.WriteLine($"Global named range address: {address}");
             }
             else
             {
-                Console.WriteLine($"Global named range '{namedRange}' was not found in the workbook.");
+                Console.WriteLine($"The specified global named range \"{rangeName}\" was not found.");
             }
 
-            // Save the workbook (optional, if any modifications were made)
-            try
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Directory.CreateDirectory(outputDir);
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to save workbook: {ex.Message}");
-            }
+
+            // Save the workbook (optional – only if modifications were made)
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
+            // Catch any unexpected errors and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

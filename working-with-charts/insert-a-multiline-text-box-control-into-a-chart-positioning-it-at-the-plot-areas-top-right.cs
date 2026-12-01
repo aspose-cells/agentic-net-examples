@@ -1,65 +1,62 @@
-// Title: How to add a multiline textbox to the top‑right corner of a chart’s plot area using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that creates a textbox shape, sets its width and height, positions it at the chart’s plot‑area top‑right corner, and fills it with multiline text using Aspose.Cells. | Write a C# snippet that calculates the left and top coordinates from Chart.PlotArea and adds a centered multiline textbox to a column chart in an Aspose.Cells workbook. | Provide C# instructions to add a resizable textbox shape to a chart, align its text both horizontally and vertically, and save the workbook with Aspose.Cells.
-// Common Searches: Aspose.Cells C# add textbox to chart plot area top right | place multiline text box in Aspose.Cells chart using C# | calculate chart plot area coordinates for shape positioning Aspose.Cells | insert a textbox shape with line breaks into a column chart Aspose.Cells | Aspose.Cells set textbox alignment and size in chart
-// Tags: Aspose.Cells add textbox to chart | C# chart plot area shape positioning | multiline textbox Aspose.Cells | textbox dimensions alignment Aspose.Cells | column chart textbox Aspose.Cells
+// Title: Add a multiline TextBox to a chart and position it at the plot area’s top‑right corner with Aspose.Cells for .NET
+// Common Searches: how to insert a multiline textbox into a chart using Aspose.Cells C# | align a shape to the top right of a chart plot area in Aspose.Cells .NET | set textbox left and top coordinates based on chart plot area dimensions Aspose.Cells
+// Tags: multiline textbox shape insertion Aspose.Cells | chart plot area coordinate retrieval Aspose.Cells | shape positioning at chart top‑right Aspose.Cells | Aspose.Cells chart shape alignment .NET | add text box to worksheet chart Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Drawing;
 
-// The example creates a workbook, adds sample data, inserts a column chart, then creates a 120 × 50‑point textbox shape, positions it at the chart’s plot‑area top‑right corner, sets multiline text with line breaks, centers the text horizontally and vertically, unlocks the shape for editing, and saves the file as ChartWithMultilineTextbox.xlsx.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example creates a workbook, adds a column chart, inserts a multiline TextBox shape on the worksheet, reads the chart’s PlotArea size and location, moves the TextBox to the plot area’s top‑right corner, and saves the file as an .xlsx workbook.
+    class Program
     {
-        try
+        static void Main()
         {
-            // Create a new workbook and get the first worksheet
-            Workbook wb = new Workbook();
-            Worksheet ws = wb.Worksheets[0];
+            try
+            {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-            // Sample data for the chart
-            ws.Cells["A1"].PutValue("Category");
-            ws.Cells["B1"].PutValue("Value");
-            ws.Cells["A2"].PutValue("A");
-            ws.Cells["A3"].PutValue("B");
-            ws.Cells["A4"].PutValue("C");
-            ws.Cells["B2"].PutValue(10);
-            ws.Cells["B3"].PutValue(20);
-            ws.Cells["B4"].PutValue(30);
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Add a column chart to the worksheet
-            int chartIdx = ws.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-            Chart chart = ws.Charts[chartIdx];
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
+                // Add a column chart to the worksheet (rows 5‑25, columns 0‑10)
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 25, 10);
+                Chart chart = sheet.Charts[chartIndex];
 
-            // Define textbox dimensions (in points)
-            double tbWidth = 120;   // width of the textbox
-            double tbHeight = 50;   // height of the textbox
+                // Add a multiline TextBox shape to the worksheet.
+                // Parameters: upper‑left row, upper‑left column, row offset, column offset, width (points), height (points)
+                Shape textBox = sheet.Shapes.AddTextBox(5, 0, 0, 0, 200, 80);
 
-            // Position the textbox at the plot area's top‑right corner
-            double left = chart.PlotArea.X + chart.PlotArea.Width - tbWidth;
-            double top = chart.PlotArea.Y;
+                // Set multiline text (use \r\n for line breaks)
+                textBox.Text = "First line\r\nSecond line\r\nThird line";
 
-            // Add a textbox shape (initially at (0,0)) and then set its position
-            Shape txtBox = chart.Shapes.AddTextBox(0, 0, 0, 0, (int)tbWidth, (int)tbHeight);
-            txtBox.Left = (int)left;   // Shape.Left expects an int
-            txtBox.Top = (int)top;     // Shape.Top expects an int
+                // Optional formatting
+                textBox.Font.IsBold = true;
+                textBox.Font.Size = 12;
 
-            // Set textbox content and formatting
-            txtBox.Text = "First line\r\nSecond line\r\nThird line";
-            txtBox.TextHorizontalAlignment = TextAlignmentType.Center;
-            txtBox.TextVerticalAlignment = TextAlignmentType.Center;
-            txtBox.IsLocked = false; // allow editing if needed
+                // Retrieve plot area dimensions and position
+                double plotAreaWidth = chart.PlotArea.Width;
+                double plotAreaHeight = chart.PlotArea.Height;
+                double plotAreaX = chart.PlotArea.X; // left position of plot area
+                double plotAreaY = chart.PlotArea.Y; // top position of plot area
 
-            // Save the workbook
-            wb.Save("ChartWithMultilineTextbox.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+                // Align the TextBox to the top‑right corner of the plot area
+                textBox.Left = (int)(plotAreaX + plotAreaWidth - textBox.Width);
+                textBox.Top = (int)plotAreaY;
+
+                // Save the workbook
+                string outputFile = "ChartWithMultilineTextBox.xlsx";
+                workbook.Save(outputFile);
+                Console.WriteLine($"Workbook saved successfully: {Path.GetFullPath(outputFile)}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

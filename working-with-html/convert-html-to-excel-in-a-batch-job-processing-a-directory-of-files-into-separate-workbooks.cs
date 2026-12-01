@@ -1,73 +1,71 @@
-// Title: Convert multiple HTML files to individual Excel workbooks in a batch using Aspose.Cells for .NET
-// AI Prompts: Write a C# console application that scans a given directory for *.html files, loads each file with Aspose.Cells HtmlLoadOptions, and saves it as a separate .xlsx workbook in an output folder. | Implement per‑file try/catch logic so that if converting one HTML file fails, the batch process continues with the remaining files. | Extend the program to copy the original HTML file's last‑modified timestamp to the generated Excel workbook after saving.
-// Common Searches: aspnet batch convert html files to xlsx using Aspose.Cells | c# console app to convert a folder of html pages to separate Excel workbooks | how to process multiple html files with Aspose.Cells HtmlLoadOptions in .NET | bulk html to excel conversion with error handling in C# | preserve original file timestamps when exporting html to xlsx with Aspose.Cells
-// Tags: Aspose.Cells batch HTML to XLSX conversion | C# HtmlLoadOptions workbook loading | directory iteration for file format conversion | per‑file exception handling in bulk conversion | preserve file timestamps during Excel export
+// Title: Convert a folder of HTML files to individual XLSX workbooks using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells convert all HTML files in a directory to separate Excel files | How to batch process HTML to XLSX with Aspose.Cells .NET | Automate conversion of multiple .html documents to .xlsx using C# | Load HTML into Aspose.Cells Workbook and save as Excel in a loop | Directory scan and export each HTML file to Excel with Aspose.Cells
+// Tags: Aspose.Cells batch HTML to XLSX conversion | C# directory iteration for file format conversion | Workbook.Load from HTML using Aspose.Cells | Workbook.Save as Xlsx programmatically | Automated HTML to Excel conversion .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace HtmlToExcelBatch
+// The C# program scans a specified input folder for *.html files, loads each file into an Aspose.Cells Workbook, and saves it as an .xlsx workbook with the same base name in an output folder. It creates the destination directory if it does not exist and logs any file‑specific or unexpected errors while continuing the batch process.
+class HtmlToExcelBatchProcessor
 {
-    // The sample enumerates all *.html files in a specified input folder, loads each file into an Aspose.Cells Workbook using HtmlLoadOptions, and saves it as an .xlsx workbook with the same base name in an output folder. It creates the output directory if needed, logs per‑file errors, and continues processing despite individual failures.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        // Define source and destination directories
+        string sourceDirectory = @"C:\InputHtmlFiles";
+        string destinationDirectory = @"C:\OutputExcelFiles";
+
+        try
         {
-            // Define the input directory containing HTML files
-            string inputDirectory = @"C:\InputHtmlFiles";
-
-            // Define the output directory where Excel workbooks will be saved
-            string outputDirectory = @"C:\OutputExcelFiles";
-
-            try
+            // Verify source directory exists
+            if (!Directory.Exists(sourceDirectory))
             {
-                // Ensure the input directory exists; if not, inform the user and exit
-                if (!Directory.Exists(inputDirectory))
-                {
-                    Console.WriteLine($"Input directory does not exist: {inputDirectory}");
-                    return;
-                }
-
-                // Ensure the output directory exists
-                if (!Directory.Exists(outputDirectory))
-                {
-                    Directory.CreateDirectory(outputDirectory);
-                }
-
-                // Get all HTML files in the input directory (top level only)
-                string[] htmlFiles = Directory.GetFiles(inputDirectory, "*.html", SearchOption.TopDirectoryOnly);
-
-                foreach (string htmlFilePath in htmlFiles)
-                {
-                    try
-                    {
-                        // Load the HTML file into an Aspose.Cells Workbook
-                        Workbook workbook = new Workbook(htmlFilePath, new HtmlLoadOptions());
-
-                        // Determine the output file name (same as input but with .xlsx extension)
-                        string fileNameWithoutExtension = Path.GetFileNameWithoutExtension(htmlFilePath);
-                        string outputFilePath = Path.Combine(outputDirectory, fileNameWithoutExtension + ".xlsx");
-
-                        // Save the workbook as an Excel file
-                        workbook.Save(outputFilePath, SaveFormat.Xlsx);
-
-                        Console.WriteLine($"Converted: {htmlFilePath} -> {outputFilePath}");
-                    }
-                    catch (Exception ex)
-                    {
-                        // Log any errors for the current file and continue processing others
-                        Console.WriteLine($"Error processing file '{htmlFilePath}': {ex.Message}");
-                    }
-                }
-
-                Console.WriteLine("Batch conversion completed.");
+                Console.WriteLine($"Source directory does not exist: {sourceDirectory}");
+                return;
             }
-            catch (Exception ex)
+
+            // Ensure the destination directory exists
+            if (!Directory.Exists(destinationDirectory))
             {
-                // Log unexpected errors
-                Console.WriteLine($"Unexpected error: {ex.Message}");
+                Directory.CreateDirectory(destinationDirectory);
             }
+
+            // Process each HTML file in the source directory
+            foreach (string htmlFilePath in Directory.GetFiles(sourceDirectory, "*.html"))
+            {
+                try
+                {
+                    // Verify the HTML file exists before loading
+                    if (!File.Exists(htmlFilePath))
+                    {
+                        Console.WriteLine($"File not found: {htmlFilePath}");
+                        continue;
+                    }
+
+                    // Load the HTML file into an Aspose.Cells Workbook
+                    Workbook workbook = new Workbook(htmlFilePath);
+
+                    // Build the output Excel file path (same name, .xlsx extension)
+                    string excelFileName = Path.GetFileNameWithoutExtension(htmlFilePath) + ".xlsx";
+                    string excelFilePath = Path.Combine(destinationDirectory, excelFileName);
+
+                    // Save the workbook as an Excel file
+                    workbook.Save(excelFilePath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Converted: {htmlFilePath} -> {excelFilePath}");
+                }
+                catch (Exception ex)
+                {
+                    // Log errors for individual files without stopping the batch
+                    Console.WriteLine($"Error processing '{htmlFilePath}': {ex.Message}");
+                }
+            }
+
+            Console.WriteLine("Batch conversion completed.");
+        }
+        catch (Exception ex)
+        {
+            // Log any unexpected errors
+            Console.WriteLine($"Unexpected error: {ex.Message}");
         }
     }
 }

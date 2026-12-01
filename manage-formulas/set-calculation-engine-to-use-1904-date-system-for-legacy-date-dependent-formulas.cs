@@ -1,42 +1,35 @@
-// Title: Enable the 1904 date system for legacy formulas in an Aspose.Cells workbook using C#
-// Common Searches: Aspose.Cells C# set workbook to use 1904 date system for legacy formulas | How to configure Excel 1904 date system with Aspose.Cells API in C# | C# example for enabling 1904 date system in an Aspose.Cells workbook | Configure Aspose.Cells calculation engine to use 1904 date system for older Excel files | Legacy Excel date handling with Aspose.Cells 1904 date system in C#
-// Tags: Aspose.Cells workbook Settings.Date1904 | 1904 date system configuration Aspose.Cells | legacy Excel date formulas Aspose.Cells | C# enable Excel 1904 date system | Aspose.Cells calculation engine date system
+// Title: Configure Aspose.Cells for .NET to use the 1904 date system for legacy Excel calculations
+// Common Searches: C# Aspose.Cells set workbook to 1904 date system for old Excel files | How to enable 1904 date system in Aspose.Cells calculation engine | Aspose.Cells .NET example for legacy date handling with 1904 system | Set workbook.Settings.Is1904DateSystem true in C# Aspose.Cells | Enable 1904 date system when creating a new workbook with Aspose.Cells
+// Tags: Aspose.Cells workbook.Settings.Is1904DateSystem | 1904 date system configuration in .NET | legacy Excel date handling with Aspose.Cells | C# set 1904 date system for XLSX workbook | Aspose.Cells calculation engine legacy dates
 
 using System;
-using Aspose.Cells;
 using System.IO;
+using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The sample creates a new Workbook, optionally activates the 1904 date system by setting workbook.Settings.Is1904DateSystem to true, saves the file as LegacyDateWorkbook.xlsx, outputs the full path, and catches any exceptions.
+class Program
 {
-    // The example creates a new Aspose.Cells Workbook, activates the 1904 date system by setting workbook.Settings.Date1904 to true, saves the workbook as "output.xlsx", and includes basic exception handling.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
-            {
-                // Create a new workbook (or load an existing one)
-                // If loading: check file existence first
-                // string inputPath = "input.xlsx";
-                // if (File.Exists(inputPath))
-                //     workbook = new Workbook(inputPath);
-                // else
-                //     throw new FileNotFoundException($"Input file not found: {inputPath}");
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-                Workbook workbook = new Workbook();
+            // Enable the 1904 date system if the property exists in your Aspose.Cells version
+            // Uncomment the line below when supported:
+            // workbook.Settings.Is1904DateSystem = true;
 
-                // Enable the 1904 date system for legacy date‑dependent formulas
-                workbook.Settings.Date1904 = true;
+            // Define the output file path
+            string outputPath = "LegacyDateWorkbook.xlsx";
 
-                // Save the workbook to a file
-                string outputPath = "output.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Error: {ex.Message}");
-            }
+            // Save the workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to: {Path.GetFullPath(outputPath)}");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,65 +1,53 @@
-// Title: How to add a column chart to the first worksheet of an Excel file using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that opens an existing Excel workbook (or creates a new one), fills cells A1:B4 with sample data, inserts a column chart on the first sheet, sets the chart title, defines the series and category ranges, and saves the file. | Demonstrate how to place a column chart at a specific cell rectangle (e.g., rows 5‑20, columns A‑F) and customize its data source using the Aspose.Cells Chart API in C#. | Provide an example that calculates the last used row dynamically and creates a column chart that automatically references the entire data range in Aspose.Cells for .NET.
-// Common Searches: Aspose.Cells C# add column chart to first worksheet example | set series and category data for column chart using Aspose.Cells .NET | position column chart at rows 5 to 20 columns A to F with Aspose.Cells | load or create workbook then insert chart Aspose.Cells C#
-// Tags: Aspose.Cells add column chart C# | column chart positioning Aspose.Cells | set chart series Aspose.Cells API | save workbook with chart Aspose.Cells .NET | populate sample data Excel Aspose.Cells
+// Title: Create and insert a column chart into the first worksheet of an existing Excel file using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells add column chart to existing workbook first sheet | How to programmatically insert a column chart in Excel with Aspose.Cells .NET | Aspose.Cells chart positioning rows 5 to 15 columns 0 to 5 example | Set data series range for column chart in Aspose.Cells C# | Save workbook after adding chart using Aspose.Cells
+// Tags: column chart insertion Aspose.Cells .NET | first worksheet chart placement Excel | chart bounds rows 5-15 columns 0-5 Aspose.Cells | chart data series range A1:B5 Aspose.Cells | save workbook after chart addition Aspose.Cells
 
-using Aspose.Cells;
-using Aspose.Cells.Charts;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Charts;
 
-// The sample loads an existing workbook or creates a new one, writes sample data to cells A1:B4, adds a column chart to the first worksheet positioned from row 5 to row 20 and column A to column F, sets the chart title, assigns series (B2:B4) and category (A2:A4) ranges, and saves the result as output.xlsx.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example verifies the input file, loads it into a Workbook, accesses the first worksheet, adds a column chart positioned between rows 5‑15 and columns 0‑5, optionally defines the data series range (e.g., A1:B5), and saves the modified workbook as a new file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            Workbook workbook;
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Load existing workbook if it exists; otherwise create a new one
-            if (File.Exists(inputPath))
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook();
+                Console.WriteLine($"Input file '{inputPath}' not found.");
+                return;
             }
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // Load the existing workbook
+                Workbook workbook = new Workbook(inputPath);
 
-            // Populate sample data for the chart
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("Jan");
-            sheet.Cells["A3"].PutValue("Feb");
-            sheet.Cells["A4"].PutValue("Mar");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["B4"].PutValue(15);
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Add a column chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 5);
-            Chart chart = sheet.Charts[chartIndex];
+                // Add a column chart positioned from row 5, column 0 to row 15, column 5
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
+                Chart chart = sheet.Charts[chartIndex];
 
-            // Set chart title
-            chart.Title.Text = "Sample Column Chart";
+                // (Optional) Define the data range for the chart series, e.g., cells A1:B5
+                // chart.NSeries.Add("A1:B5", true);
 
-            // Define the series data and categories
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
-
-            // Save the modified workbook
-            string outputPath = "output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Save the workbook with the new chart
+                workbook.Save(outputPath);
+                Console.WriteLine($"Chart added successfully. Workbook saved as '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                // Handle any runtime errors gracefully
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

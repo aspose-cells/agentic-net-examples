@@ -1,67 +1,41 @@
-// Title: Read the first chart title and set a custom title in an Excel workbook with Aspose.Cells for .NET (C#)
-// AI Prompts: Load an existing .xlsx workbook, retrieve the text of the first chart's title, replace it with a custom string, ensure the title is visible, and save the file using Aspose.Cells in C#. | Show how to verify a chart exists, read its current title, modify the Title.Text and Title.IsVisible properties, and write the updated workbook back to disk with Aspose.Cells.
-// Common Searches: C# Aspose.Cells read chart title from first worksheet | how to change Excel chart title programmatically using Aspose.Cells .NET | set custom chart title and make it visible with Aspose.Cells in C# | Aspose.Cells example for updating chart title and saving workbook | check if chart exists before modifying title Aspose.Cells C#
-// Tags: Aspose.Cells modify chart title C# | update Excel chart title .NET | read chart title Aspose.Cells | chart title visibility Aspose.Cells | first chart manipulation Aspose.Cells
+// Title: Set a custom title for an Excel chart using Aspose.Cells in C#
+// Common Searches: C# code to change the title of an existing chart in an Excel file with Aspose.Cells | How to make a chart title visible and set its text using Aspose.Cells for .NET | Update the first chart title in a workbook programmatically with Aspose.Cells | Aspose.Cells example for reading and modifying chart title in .xlsx | Changing Excel chart title programmatically in C# using Aspose.Cells library
+// Tags: Aspose.Cells set chart title | C# modify Excel chart title | Aspose.Cells chart title visibility | update chart title .NET | Excel chart title manipulation Aspose
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// Loads input.xlsx, verifies a chart exists, reads the first chart's title, replaces it with "Sales Performance Q1 2024", sets Title.IsVisible = true, and saves the workbook as output.xlsx.
-class ModifyChartTitle
+// The sample loads an existing .xlsx workbook, accesses the first worksheet, checks for charts, retrieves the first chart, assigns a custom string to its Title.Text, ensures the title is visible, and saves the workbook with the updated chart title.
+class Program
 {
     static void Main()
     {
-        try
+        // Load an existing workbook
+        Workbook workbook = new Workbook("input.xlsx");
+
+        // Access the first worksheet (you can change the index as needed)
+        Worksheet sheet = workbook.Worksheets[0];
+
+        // Get the first chart in the worksheet
+        // Ensure that the worksheet contains at least one chart
+        if (sheet.Charts.Count > 0)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
-            }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure there is at least one chart in the worksheet
-            if (sheet.Charts.Count == 0)
-            {
-                Console.WriteLine("No charts found in the worksheet.");
-                return;
-            }
-
-            // Get the first chart
             Chart chart = sheet.Charts[0];
 
-            // Read the current chart title
-            string originalTitle = chart.Title.Text;
-            Console.WriteLine("Original Chart Title: " + originalTitle);
+            // Modify the chart title
+            // If the chart does not have a title, this will create one
+            chart.Title.Text = "My Custom Chart Title";
 
-            // Modify the chart title to a custom string
-            string customTitle = "Sales Performance Q1 2024";
-            chart.Title.Text = customTitle;
-
-            // Ensure the title is visible
+            // Optionally, make sure the title is visible
             chart.Title.IsVisible = true;
-
-            Console.WriteLine("Modified Chart Title: " + chart.Title.Text);
-
-            // Save the workbook with the updated chart title
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully as \"{outputPath}\".");
         }
-        catch (Exception ex)
+        else
         {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine("No charts found in the worksheet.");
         }
+
+        // Save the workbook with the updated chart title
+        workbook.Save("output.xlsx");
     }
 }

@@ -1,116 +1,106 @@
-// Title: How to add a signature line to an Excel workbook in C# with Aspose.Cells using a Windows certificate thumbprint
-// Common Searches: aspnet add signature line to Excel file using Aspose.Cells and certificate thumbprint | c# retrieve X509Certificate2 from Windows store to sign an Excel workbook with Aspose.Cells | using reflection to add SignatureLineCollection in older Aspose.Cells versions | sign Excel workbook programmatically with a specific certificate thumbprint in .NET | handle missing SignatureLineCollection API when adding a signature line with Aspose.Cells
-// Tags: Aspose.Cells signature line API usage | C# digital signing of Excel files | X509Certificate2 lookup by thumbprint in .NET | reflection fallback for Aspose.Cells features | Windows certificate store integration with Aspose.Cells
+// Title: Create an Excel signature line and apply a digital signature from a Windows certificate store thumbprint using Aspose.Cells for .NET
+// Common Searches: how to add a signature line to an Excel file with Aspose.Cells and sign it using a certificate thumbprint | Aspose.Cells C# retrieve X509Certificate2 by thumbprint from CurrentUser\My store for digital signing | set digital signature on a workbook using Aspose.Cells SetDigitalSignature method and a Windows store certificate | C# insert a signature line shape and link it to a digital signature in Aspose.Cells | sign an .xlsx file with a specific certificate thumbprint using Aspose.Cells for .NET
+// Tags: Aspose.Cells add signature line shape | Aspose.Cells digital signature with X509Certificate2 | retrieve certificate by thumbprint from Windows store C# | SetDigitalSignature method Aspose.Cells | sign Excel workbook using Windows certificate thumbprint
 
+using System;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography.X509Certificates;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
-using System;
-using System.Security.Cryptography.X509Certificates;
+using Aspose.Cells.DigitalSignatures;
 
-// The example creates a new Workbook, uses reflection to access Worksheet.SignatureLineCollection when available, adds a signature line, sets suggested signer name and email, retrieves an X509Certificate2 from the current user's Windows certificate store by thumbprint, signs the line with that certificate, and saves the workbook as SignedWorkbook.xlsx, handling missing API or certificate errors.
-class Program
+namespace AsposeCellsSignatureLineDemo
 {
-    static void Main()
+    // The example creates a new Excel workbook, adds a signature line shape, retrieves an X509Certificate2 from the CurrentUser\My certificate store using a provided thumbprint, creates a DigitalSignature linked to the signature line, adds it to a DigitalSignatureCollection, applies the collection to the workbook with SetDigitalSignature, and saves the signed file as SignedWorkbook.xlsx.
+    class Program
     {
-        try
+        // Replace this with the thumbprint of the certificate you want to use.
+        // Thumbprint should be a hex string without spaces, e.g. "3A5F7C9E2D4B6A8C9D0E1F2A3B4C5D6E7F8A9B0C"
+        private const string CertificateThumbprint = "YOUR_CERTIFICATE_THUMBPRINT_HERE";
+
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            var workbook = new Workbook();
-
-            // Access the first worksheet
-            var worksheet = workbook.Worksheets[0];
-
-            // ------------------------------------------------------------
-            // Add a signature line (available in newer Aspose.Cells versions)
-            // ------------------------------------------------------------
-            // The SignatureLineCollection API may not be present in older versions.
-            // This block is wrapped in a separate try-catch and uses reflection to
-            // avoid compile‑time errors if the property is missing.
             try
             {
-                var signatureLineProp = typeof(Worksheet).GetProperty("SignatureLineCollection");
-                if (signatureLineProp != null)
-                {
-                    var collection = signatureLineProp.GetValue(worksheet);
-                    var addMethod = collection?.GetType().GetMethod("Add", new[] { typeof(int), typeof(int), typeof(double), typeof(double) });
-                    if (addMethod != null)
-                    {
-                        // Add signature line at row 1, column 1 with width 200 and height 50
-                        var signatureLine = addMethod.Invoke(collection, new object[] { 1, 1, 200.0, 50.0 });
-                        var propertiesProp = signatureLine?.GetType().GetProperty("SignatureLineProperties");
-                        var properties = propertiesProp?.GetValue(signatureLine);
-                        var suggestedSignerProp = properties?.GetType().GetProperty("SuggestedSigner");
-                        suggestedSignerProp?.SetValue(properties, "John Doe");
-                        var suggestedEmailProp = properties?.GetType().GetProperty("SuggestedSignerEmail");
-                        suggestedEmailProp?.SetValue(properties, "john.doe@example.com");
+                // 1. Create a new workbook.
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Demo";
 
-                        const string thumbprint = "YOUR_CERTIFICATE_THUMBPRINT";
-                        X509Certificate2 cert = GetCertificateByThumbprint(thumbprint);
-                        if (cert != null)
-                        {
-                            var signMethod = signatureLine?.GetType().GetMethod("Sign", new[] { typeof(X509Certificate2) });
-                            signMethod?.Invoke(signatureLine, new object[] { cert });
-                        }
-                        else
-                        {
-                            Console.WriteLine("Certificate with the specified thumbprint was not found.");
-                        }
-                    }
-                }
-                else
+                // Add some sample content.
+                sheet.Cells["A1"].PutValue("Document requiring a digital signature");
+                sheet.Cells["A2"].PutValue("Signed by the certificate with thumbprint: " + CertificateThumbprint);
+
+                // 2. Create a SignatureLine object and configure it.
+                SignatureLine signatureLine = new SignatureLine
                 {
-                    Console.WriteLine("SignatureLineCollection API is not available in this Aspose.Cells version.");
+                    Id = Guid.NewGuid(),
+                    Instructions = "Please sign here",
+                    IsLine = true,
+                    ShowSignedDate = true,
+                    AllowComments = true
+                };
+
+                // Add the signature line shape to the worksheet.
+                // Parameters: top row index, left column index, signature line object.
+                Picture signaturePicture = sheet.Shapes.AddSignatureLine(5, 1, signatureLine);
+
+                // 3. Retrieve the certificate from the Windows certificate store using the thumbprint.
+                X509Certificate2 signingCertificate = GetCertificateFromStore(CertificateThumbprint);
+                if (signingCertificate == null)
+                {
+                    Console.WriteLine($"Certificate with thumbprint '{CertificateThumbprint}' was not found in the CurrentUser\\My store.");
+                    return;
                 }
+
+                // 4. Create a DigitalSignature object using the certificate.
+                DigitalSignature digitalSignature = new DigitalSignature(
+                    signingCertificate,
+                    "Approved by corporate policy",
+                    DateTime.Now)
+                {
+                    Id = signatureLine.Id // Link the digital signature to the signature line.
+                };
+
+                // 5. Add the digital signature to a collection and apply it to the workbook.
+                DigitalSignatureCollection signatureCollection = new DigitalSignatureCollection();
+                signatureCollection.Add(digitalSignature);
+                workbook.SetDigitalSignature(signatureCollection);
+
+                // 6. Save the signed workbook.
+                string outputPath = Path.Combine(Environment.CurrentDirectory, "SignedWorkbook.xlsx");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved and signed successfully at: {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Signature line could not be added: {ex.Message}");
-            }
-
-            // Save the workbook
-            string outputPath = "SignedWorkbook.xlsx";
-            try
-            {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
 
-    // Helper method to locate a certificate by thumbprint
-    static X509Certificate2 GetCertificateByThumbprint(string thumbprint)
-    {
-        try
+        /// <param name="thumbprint">The certificate thumbprint (hex string, case‑insensitive, spaces ignored).</param>
+        /// <returns>The matching X509Certificate2 or null if not found.</returns>
+        private static X509Certificate2 GetCertificateFromStore(string thumbprint)
         {
-            // Normalize thumbprint (remove spaces, make uppercase)
+            if (string.IsNullOrWhiteSpace(thumbprint))
+                return null;
+
+            // Normalize thumbprint: remove spaces and make uppercase.
             string normalizedThumbprint = thumbprint.Replace(" ", string.Empty).ToUpperInvariant();
 
-            using (var store = new X509Store(StoreName.My, StoreLocation.CurrentUser))
+            using (X509Store store = new X509Store(StoreName.My, StoreLocation.CurrentUser))
             {
                 store.Open(OpenFlags.ReadOnly);
-                foreach (var cert in store.Certificates)
-                {
-                    if (!string.IsNullOrEmpty(cert.Thumbprint) &&
-                        cert.Thumbprint.Equals(normalizedThumbprint, StringComparison.OrdinalIgnoreCase))
-                    {
-                        return cert;
-                    }
-                }
+                X509Certificate2Collection found = store.Certificates.Find(
+                    X509FindType.FindByThumbprint,
+                    normalizedThumbprint,
+                    validOnly: false);
+
+                return found.OfType<X509Certificate2>().FirstOrDefault();
             }
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error accessing certificate store: {ex.Message}");
-        }
-
-        return null;
     }
 }

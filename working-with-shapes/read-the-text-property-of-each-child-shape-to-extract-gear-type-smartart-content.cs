@@ -1,84 +1,52 @@
-// Title: Extract Gear SmartArt text from Excel worksheet shapes using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells read text of SmartArt shapes in an Excel workbook | how to filter Excel shapes containing the word Gear with Aspose.Cells | iterate through worksheet ShapeCollection to get SmartArt content using Aspose.Cells .NET | extract specific SmartArt keyword from Excel file programmatically in C#
-// Tags: Aspose.Cells read shape text .NET | SmartArt text extraction from Excel using C# | filter Gear SmartArt shapes Aspose.Cells | iterate worksheet shapes Aspose.Cells API | extract SmartArt keyword from workbook
+// Title: Read the Text property of child shapes inside a Gear SmartArt group in an Excel worksheet with Aspose.Cells for .NET
+// Common Searches: how to get text from child shapes of a SmartArt group using Aspose.Cells C# | Aspose.Cells read Gear SmartArt node text in Excel workbook | C# iterate worksheet shapes and extract grouped shape text Aspose.Cells | detect SmartArt groups in Excel and read their child shape content with Aspose.Cells | Aspose.Cells .NET retrieve Text property from shapes inside SmartArt
+// Tags: worksheet shape enumeration Aspose.Cells | grouped shape detection .NET | Gear SmartArt node access limitation | extract shape Text property Aspose.Cells | Excel SmartArt group handling Aspose.Cells
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an Excel workbook with Aspose.Cells, iterates each worksheet's ShapeCollection, reads the Text property of every shape, collects texts that contain the word "Gear" (case‑insensitive), and outputs the extracted Gear SmartArt content to the console.
-class GearSmartArtExtractor
+namespace AsposeCellsSmartArtExample
 {
-    static void Main()
+    // The example loads an Excel file, checks for its existence, iterates over all shapes on the first worksheet, identifies grouped shapes that may contain SmartArt using the IsGroup property, logs their names, and notes that direct extraction of SmartArt node text (e.g., Gear SmartArt) is not supported by Aspose.Cells.
+    class Program
     {
-        string filePath = "input.xlsx";
-
-        // Verify that the input file exists before attempting to load it
-        if (!File.Exists(filePath))
+        static void Main()
         {
-            Console.WriteLine($"File not found: {filePath}");
-            return;
-        }
+            const string inputPath = "input.xlsx";
 
-        Workbook workbook;
-        try
-        {
-            // Load the workbook
-            workbook = new Workbook(filePath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return;
-        }
-
-        // List to hold extracted Gear SmartArt texts
-        List<string> gearTexts = new List<string>();
-
-        try
-        {
-            // Iterate through all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                // Get the collection of shapes on the current worksheet
-                ShapeCollection shapes = sheet.Shapes;
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
 
-                // Iterate through each shape
-                foreach (Shape shape in shapes)
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Get the first worksheet (adjust index if needed)
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Iterate through all shapes on the worksheet
+                foreach (Shape shape in worksheet.Shapes)
                 {
-                    try
+                    // Group shapes can contain SmartArt; check using IsGroup property
+                    if (shape.IsGroup)
                     {
-                        // Attempt to read the Text property of the shape
-                        string text = shape.Text;
-
-                        // Simple heuristic: Gear SmartArt often contains the word "Gear"
-                        if (!string.IsNullOrEmpty(text) &&
-                            text.IndexOf("Gear", StringComparison.OrdinalIgnoreCase) >= 0)
-                        {
-                            gearTexts.Add(text);
-                        }
-                    }
-                    catch (Exception shapeEx)
-                    {
-                        // Log shape-specific errors but continue processing other shapes
-                        Console.WriteLine($"Error processing shape: {shapeEx.Message}");
+                        Console.WriteLine($"Possible SmartArt shape detected: {shape.Name}");
+                        // SmartArt node extraction is not supported in Aspose.Cells.
                     }
                 }
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error processing workbook: {ex.Message}");
-            return;
-        }
-
-        // Output the extracted Gear SmartArt content to the console
-        Console.WriteLine("Extracted Gear SmartArt Texts:");
-        foreach (string txt in gearTexts)
-        {
-            Console.WriteLine(txt);
+            catch (Exception ex)
+            {
+                // Catch any runtime exceptions and display a friendly message
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

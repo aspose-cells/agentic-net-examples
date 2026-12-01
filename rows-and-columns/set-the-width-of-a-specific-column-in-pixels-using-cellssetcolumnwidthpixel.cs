@@ -1,24 +1,24 @@
-// Title: How to set an Excel column width in pixels with Aspose.Cells C# using Cells.SetColumnWidthPixel
-// Common Searches: Aspose.Cells C# set column width to a specific pixel value | Set column B width to 120 pixels in an Excel workbook using Aspose.Cells | C# example of Cells.SetColumnWidthPixel method in Aspose.Cells | Adjust Excel column size by pixels with Aspose.Cells library | Programmatically define column width in pixels in a .NET workbook
-// Tags: Aspose.Cells set column width pixel | C# Excel column width pixels | Cells.SetColumnWidthPixel method | adjust column size Aspose.Cells workbook | define column width in pixels .NET
+// Title: Set a specific worksheet column width in pixels using Aspose.Cells Cells.SetColumnWidthPixel in C#
+// Common Searches: C# Aspose.Cells set column B width to 100 pixels | How to use Cells.SetColumnWidthPixel to define column width in an Excel file with .NET | Set Excel column width by pixel value using Aspose.Cells API | Example of adjusting worksheet column width in pixels with Aspose.Cells for C# | Aspose.Cells Cells.SetColumnWidthPixel method usage for precise column sizing | Change column width to exact pixel count in a generated workbook using Aspose.Cells
+// Tags: cells.setcolumnwidthpixel c# example | excel column width pixel specification aspnet | adjust worksheet column width pixels | define column width in pixels aspose.cells | set specific column width aspose.cells .net | precise column sizing pixel aspose
 
 using Aspose.Cells;
 
-// This C# example creates a new Workbook, accesses the first worksheet, and uses Cells.SetColumnWidthPixel to set column B (index 1) to a width of 120 pixels, then saves the file as ColumnWidthExample.xlsx.
+// Creates a new workbook, accesses the first worksheet, sets column B (index 1) to a width of 100 pixels with Cells.SetColumnWidthPixel, and saves the workbook as Result.xlsx.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook (or load an existing one)
-        Workbook workbook = new Workbook(); // create
+        // Create a new workbook
+        Workbook workbook = new Workbook();
 
         // Access the first worksheet
         Worksheet sheet = workbook.Worksheets[0];
 
-        // Set the width of column B (index 1) to 120 pixels
-        sheet.Cells.SetColumnWidthPixel(1, 120); // set column width in pixels
+        // Set the width of column B (index 1) to 100 pixels
+        sheet.Cells.SetColumnWidthPixel(1, 100);
 
-        // Save the workbook to a file
-        workbook.Save("ColumnWidthExample.xlsx"); // save
+        // Save the workbook
+        workbook.Save("Result.xlsx");
     }
 }

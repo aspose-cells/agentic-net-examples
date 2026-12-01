@@ -1,55 +1,74 @@
-// Title: How to insert a rectangle shape into a specific cell (e.g., B2) using Aspose.Cells for .NET C#
-// Common Searches: C# Aspose.Cells add rectangle shape to cell B2 | Insert Excel shape at row and column coordinates with Aspose.Cells | Aspose.Cells place rectangle at specific worksheet cell using AddShape | Set shape size in points when adding rectangle in Aspose.Cells C# | Create rectangle shape in Excel workbook with Aspose.Cells .NET API
-// Tags: AddShape rectangle Aspose.Cells | position shape by row column indices | MsoDrawingType.Rectangle example | set shape height width points | save workbook with inserted shape
+// Title: How to insert a rectangle shape anchored to a specific cell using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# add rectangle shape to cell C5 | how to anchor a rectangle shape to a specific worksheet cell using Aspose.Cells | set rectangle height and width in pixels with Aspose.Cells .NET | apply solid fill and border to a shape in Aspose.Cells | save Excel file with inserted rectangle shape using Aspose.Cells
+// Tags: Aspose.Cells rectangle shape insertion | cell‑anchored shape Aspose.Cells | shape dimensions pixels Aspose.Cells | shape fill and line styling Aspose.Cells | export workbook with shapes Xlsx
 
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
 using System.Drawing;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, accesses the first worksheet, and inserts a rectangle shape at cell B2 using the AddShape method with MsoDrawingType.Rectangle. Shape dimensions are defined in points (height 100, width 200). Optional fill and line color customizations are shown, and the workbook is saved as RectangleShape.xlsx.
-class Program
+namespace AsposeCellsRectangleInsert
 {
-    static void Main()
+    // The example creates a new workbook, locates cell C5, and adds a rectangle shape anchored to that cell with a height of 80 px and width of 150 px. It sets a solid fill, applies a thin black border, and saves the file as RectangleAtCell.xlsx, handling any runtime exceptions.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Path where the resulting workbook will be saved
+            const string outputPath = "RectangleAtCell.xlsx";
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // 1. Create a new workbook
+                Workbook workbook = new Workbook();
 
-            // Target cell location (e.g., B2)
-            int targetRow = 1;      // Row index (zero‑based) for row 2
-            int targetColumn = 1;   // Column index (zero‑based) for column B
+                // 2. Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Define shape size (in points)
-            int shapeHeight = 100;
-            int shapeWidth = 200;
+                // 3. Define the target cell where the rectangle should be anchored (e.g., "C5")
+                const string targetCellName = "C5";
+                Cell targetCell = worksheet.Cells[targetCellName];
 
-            // Insert a rectangle shape at the target cell.
-            // Use MsoDrawingType.Rectangle for compatibility with older Aspose.Cells versions.
-            Shape rectangle = sheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle, // Rectangle shape type
-                targetRow,                // Upper left row
-                targetColumn,             // Upper left column
-                0,                        // Top offset within the cell
-                0,                        // Left offset within the cell
-                shapeHeight,              // Height of the shape
-                shapeWidth);              // Width of the shape
+                // 4. Retrieve zero‑based row and column indices of the target cell
+                int topRow = targetCell.Row;
+                int leftColumn = targetCell.Column;
 
-            // Optional: customize appearance if supported
-            // Uncomment the following lines if the version of Aspose.Cells supports these properties.
-            // rectangle.FillColor = Color.LightBlue;
-            // rectangle.Line.Color = Color.DarkBlue;
+                // 5. Define rectangle dimensions (in pixels)
+                const int rectangleHeight = 80;
+                const int rectangleWidth = 150;
+                const int topOffset = 0;   // vertical offset within the row
+                const int leftOffset = 0;  // horizontal offset within the column
 
-            // Save the workbook
-            workbook.Save("RectangleShape.xlsx", SaveFormat.Xlsx);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // 6. Add the rectangle shape
+                RectangleShape rectangle = worksheet.Shapes.AddRectangle(
+                    topRow,        // upper‑left row index
+                    topOffset,    // vertical offset (pixels)
+                    leftColumn,   // upper‑left column index
+                    leftOffset,   // horizontal offset (pixels)
+                    rectangleHeight,
+                    rectangleWidth);
+
+                // 7. Optional appearance customizations
+                // Set a solid fill type (default color will be used)
+                rectangle.Fill.FillType = FillType.Solid;
+
+                // Add a thin black border
+                rectangle.Line.Weight = 1.0f;                     // thickness in points
+                rectangle.Line.DashStyle = MsoLineDashStyle.Solid;
+
+                // 8. Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Rectangle shape successfully inserted at cell {targetCellName}.");
+                Console.WriteLine($"Workbook saved to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                // Log any unexpected errors
+                Console.WriteLine("An error occurred while inserting the rectangle shape:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,43 +1,36 @@
-// Title: How to trigger a CellsException by disabling blank page output when saving an empty workbook to PDF with Aspose.Cells (C#)
-// AI Prompts: Generate C# code that creates a new Workbook, clears all worksheets, sets PdfSaveOptions.OutputBlankPageWhenNothingToPrint = false, and attempts to save the workbook as a PDF while catching the expected CellsException. | Explain how to catch and process the CellsException that occurs when Aspose.Cells tries to export an empty workbook to PDF with the blank‑page output option turned off, including sample try‑catch logic.
-// Common Searches: Aspose.Cells C# save empty workbook to PDF without generating a blank page | PdfSaveOptions OutputBlankPageWhenNothingToPrint false throws CellsException | How to catch CellsException when exporting an empty Excel file to PDF using Aspose.Cells | Prevent blank page creation for empty workbook PDF export Aspose.Cells
-// Tags: Aspose.Cells PDF blank page setting | empty workbook PDF export exception Aspose.Cells | C# handle CellsException during PDF save | disable blank page generation Aspose.Cells | Aspose.Cells export empty workbook as PDF
+// Title: How to disable blank page generation and force a CellsException when exporting an empty workbook to PDF using Aspose.Cells in C#
+// Common Searches: Aspose.Cells C# export empty workbook to PDF without adding a blank page and get an exception | set PdfSaveOptions.OutputBlankPageWhenNothingToPrint false to trigger CellsException on PDF save | prevent blank page creation when saving an empty worksheet as PDF with Aspose.Cells | catch CellsException while saving an empty workbook to PDF using Aspose.Cells C# API | configure PDF save options for empty content handling in Aspose.Cells C#
+// Tags: PdfSaveOptions.OutputBlankPageWhenNothingToPrint configuration | Aspose.Cells empty workbook PDF export | CellsException handling on PDF save | C# disable blank page generation Aspose.Cells | Aspose.Cells PDF save options for empty content
 
 using System;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 
-// Demonstrates creating an empty Workbook, removing all worksheets, configuring PdfSaveOptions to suppress blank page output, attempting to save the workbook as a PDF, and catching the expected CellsException.
+// Demonstrates creating an empty Workbook, clearing its default sheet, setting PdfSaveOptions.OutputBlankPageWhenNothingToPrint to false, and attempting to save to PDF, which throws a CellsException that is caught and logged.
 class Program
 {
     static void Main()
     {
-        // Create a new, empty workbook.
+        // Create a new workbook (empty)
         Workbook workbook = new Workbook();
 
-        // Remove all worksheets to make the workbook truly empty.
-        workbook.Worksheets.Clear();
+        // Clear the default worksheet so there is nothing to print
+        workbook.Worksheets[0].Cells.Clear();
 
-        // Configure PDF save options to NOT output a blank page when there is nothing to print.
+        // Set PDF save options: do NOT output a blank page when nothing to print
         PdfSaveOptions pdfOptions = new PdfSaveOptions();
-        pdfOptions.OutputBlankPageWhenNothingToPrint = false; // This will cause a CellsException on empty workbooks.
+        pdfOptions.OutputBlankPageWhenNothingToPrint = false;
 
         try
         {
-            // Attempt to save the empty workbook as PDF.
-            // Expect a CellsException because there is nothing to render.
-            workbook.Save("EmptyWorkbook.pdf", pdfOptions);
+            // Attempt to save the empty workbook to PDF.
+            // This should throw a CellsException because there is nothing to render.
+            workbook.Save("empty.pdf", pdfOptions);
             Console.WriteLine("PDF saved successfully (unexpected).");
         }
         catch (CellsException ex)
         {
-            // Expected exception for an empty workbook when OutputBlankPageWhenNothingToPrint is false.
-            Console.WriteLine($"CellsException caught as expected: {ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            // Any other unexpected exceptions.
-            Console.WriteLine($"Unexpected exception: {ex.Message}");
+            // Expected exception handling
+            Console.WriteLine($"Expected exception caught: {ex.Message}");
         }
     }
 }

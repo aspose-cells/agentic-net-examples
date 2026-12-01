@@ -1,13 +1,12 @@
-// Title: Export an Excel workbook to HTML with full cell style preservation and a fallback Arial font using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an .xlsx file with Aspose.Cells, configures HtmlSaveOptions.DefaultFontName to "Arial", enables style preservation, and saves the workbook as an HTML document. | Show how to set up Aspose.Cells HtmlSaveOptions in C# to retain borders, fonts, and colors while providing a default font for missing typefaces during HTML export.
-// Common Searches: Aspose.Cells C# export Excel to HTML keep original formatting and specify default font | How to set fallback font when converting .xlsx to HTML with Aspose.Cells | Preserve cell borders and colors in HTML output using Aspose.Cells HtmlSaveOptions | C# HtmlSaveOptions DefaultFontName example for Excel to HTML conversion
-// Tags: Aspose.Cells HtmlSaveOptions default font | Excel to HTML style preservation Aspose.Cells | C# export workbook with fallback font | HTML conversion retain cell formatting Aspose.Cells | Aspose.Cells save format Html default font
+// Title: Convert an Excel workbook to HTML with original cell styles and a fallback font using Aspose.Cells for C#
+// Common Searches: Aspose.Cells C# export Excel to HTML preserving cell formatting | How to set default font when saving workbook as HTML with Aspose.Cells | C# convert .xlsx to .html with fallback font using Aspose.Cells | Save workbook to HTML with HtmlSaveOptions DefaultFontName in C# | Preserve Excel styles in HTML output using Aspose.Cells library
+// Tags: Aspose.Cells HtmlSaveOptions DefaultFontName | Excel to HTML conversion preserving styles | fallback font for HTML export in Aspose.Cells | C# workbook.Save HTML with cell formatting | save workbook as HTML with style retention
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The program checks for the input.xlsx file, loads it with Aspose.Cells, configures HtmlSaveOptions to use Arial as the DefaultFontName while preserving all original cell styles, and saves the result as output.html.
+// This C# example loads an existing XLSX file, configures HtmlSaveOptions to use Arial as the DefaultFontName for missing fonts, and saves the workbook as an HTML file while keeping the original cell formatting. It also includes basic file existence checking and exception handling.
 class Program
 {
     static void Main()
@@ -15,24 +14,23 @@ class Program
         const string inputPath = "input.xlsx";
         const string outputPath = "output.html";
 
+        // Verify that the input workbook exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+            return;
+        }
+
         try
         {
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
-            }
-
             // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
             // Configure HTML save options
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
             {
-                // Specify a fallback font to use when the original font is not available
+                // Specify a fallback font when the original font is not available on the system
                 DefaultFontName = "Arial"
-                // Other style‑preserving options (borders, fonts, colors) are true by default
             };
 
             // Save the workbook as an HTML file with the specified options
@@ -41,7 +39,7 @@ class Program
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors and display a friendly message
+            // Catch any runtime exceptions and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

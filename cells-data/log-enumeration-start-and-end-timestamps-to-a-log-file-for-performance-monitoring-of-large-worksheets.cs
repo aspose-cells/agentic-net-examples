@@ -1,63 +1,91 @@
-// Title: Append UTC start and end timestamps to a log file while enumerating used cells of a large worksheet with Aspose.Cells in C#
-// AI Prompts: Write C# code that opens an Excel workbook with Aspose.Cells, iterates over the used range of the first worksheet, records the UTC start and end times, calculates the elapsed seconds, and appends these values to a text log file. | Adjust the enumeration loop so that after logging the processing duration a separator line is written, ensuring the log file remains in append mode.
-// Common Searches: C# Aspose.Cells how to log enumeration start and end time for large Excel worksheet | measure performance of worksheet cell iteration using Aspose.Cells .NET | append processing timestamps to a text file while reading Excel cells with Aspose.Cells | log total duration of used range traversal in Aspose.Cells C# example | performance monitoring large workbook enumeration Aspose.Cells logging timestamps
-// Tags: Aspose.Cells worksheet enumeration timing | log timestamps during Excel cell traversal .NET | measure used range iteration performance Aspose.Cells | append UTC timestamps to text log C# | performance monitoring large workbook Aspose.Cells
+// Title: Log worksheet enumeration start and end timestamps to a file with Aspose.Cells for .NET
+// Common Searches: how to write start and end timestamps to a log file while iterating worksheets using Aspose.Cells C# | Aspose.Cells performance logging example for large Excel workbooks in .NET | measure worksheet enumeration duration with Aspose.Cells and output to a text log | C# code to record enumeration time of rows in each sheet using Aspose.Cells | append timestamp and duration to a performance.log during Excel file processing with Aspose.Cells
+// Tags: worksheet enumeration logging Aspose.Cells | performance monitoring Excel workbook .NET | write timestamps to log file C# | measure row iteration duration Aspose.Cells | loadoptions error handling Aspose.Cells | append performance data to text log C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Loads a large Excel workbook with Aspose.Cells, iterates over the used cells of the first worksheet, and appends UTC start time, end time, and total duration to a performance log file.
-class WorksheetPerformanceLogger
+// The example checks for the input XLSX file, loads it with Aspose.Cells, and iterates through every worksheet up to the last data row. It creates the log directory if needed, appends a start timestamp, end timestamp, and total duration to a performance.log file, and includes robust error handling for workbook loading and I/O operations.
+class PerformanceMonitor
 {
     static void Main()
     {
-        // Path to the Excel file to be processed
-        string excelPath = "LargeWorkbook.xlsx";
+        // Paths for the workbook and the log file
+        string workbookPath = "input.xlsx";
+        string logFilePath = "performance.log";
 
-        // Path to the log file where timestamps will be recorded
-        string logPath = "PerformanceLog.txt";
-
-        // Open the log file for appending timestamps
-        using (StreamWriter logWriter = new StreamWriter(logPath, true))
+        // Verify that the workbook file exists
+        if (!File.Exists(workbookPath))
         {
-            // Log the start timestamp
-            DateTime startTime = DateTime.UtcNow;
-            logWriter.WriteLine($"Enumeration Start: {startTime:O}");
-
-            // Load the workbook using Aspose.Cells (lifecycle rule: load)
-            Workbook workbook = new Workbook(excelPath);
-
-            // Assume we are interested in the first worksheet (adjust as needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Get the used range to limit enumeration to actual data
-            int maxRow = worksheet.Cells.MaxDataRow;
-            int maxColumn = worksheet.Cells.MaxDataColumn;
-
-            // Enumerate through rows and columns (example of large worksheet processing)
-            for (int row = 0; row <= maxRow; row++)
-            {
-                for (int col = 0; col <= maxColumn; col++)
-                {
-                    // Access each cell (placeholder for actual processing logic)
-                    Cell cell = worksheet.Cells[row, col];
-                    // Example: read the cell value (no operation performed)
-                    var value = cell.Value;
-                }
-            }
-
-            // Log the end timestamp
-            DateTime endTime = DateTime.UtcNow;
-            logWriter.WriteLine($"Enumeration End: {endTime:O}");
-
-            // Optionally, log the elapsed time
-            TimeSpan duration = endTime - startTime;
-            logWriter.WriteLine($"Total Duration: {duration.TotalSeconds:F2} seconds");
-            logWriter.WriteLine(new string('-', 50));
+            Console.WriteLine($"Workbook file not found: {workbookPath}");
+            return;
         }
 
-        // If any modifications were made and need to be saved, use the save lifecycle rule
-        // workbook.Save("ProcessedWorkbook.xlsx");
+        Workbook workbook = null;
+
+        try
+        {
+            // Load the workbook (no password assumed; adjust LoadOptions if needed)
+            LoadOptions loadOptions = new LoadOptions();
+            workbook = new Workbook(workbookPath, loadOptions);
+        }
+        catch (CellsException ex)
+        {
+            Console.WriteLine($"Error loading workbook: {ex.Message}");
+            return;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Unexpected error: {ex.Message}");
+            return;
+        }
+
+        try
+        {
+            // Open the log file for appending (create directory if necessary)
+            string logDir = Path.GetDirectoryName(logFilePath);
+            if (!string.IsNullOrEmpty(logDir) && !Directory.Exists(logDir))
+            {
+                Directory.CreateDirectory(logDir);
+            }
+
+            using (StreamWriter log = new StreamWriter(logFilePath, true))
+            {
+                // Log start timestamp
+                DateTime startTime = DateTime.Now;
+                log.WriteLine($"Enumeration started: {startTime:O}");
+
+                // Enumerate all worksheets and their rows
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Determine the last row that contains data
+                    int maxDataRow = sheet.Cells.MaxDataRow;
+
+                    // Simple enumeration: read the first cell of each row
+                    for (int row = 0; row <= maxDataRow; row++)
+                    {
+                        Cell cell = sheet.Cells[row, 0];
+                        // Optionally read the value (commented out to avoid unnecessary processing)
+                        // var value = cell.Value;
+                    }
+                }
+
+                // Log end timestamp and duration
+                DateTime endTime = DateTime.Now;
+                log.WriteLine($"Enumeration ended: {endTime:O}");
+                TimeSpan duration = endTime - startTime;
+                log.WriteLine($"Duration (seconds): {duration.TotalSeconds}");
+                log.WriteLine(new string('-', 50));
+            }
+        }
+        catch (IOException ex)
+        {
+            Console.WriteLine($"I/O error while writing log: {ex.Message}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Unexpected error during processing: {ex.Message}");
+        }
     }
 }

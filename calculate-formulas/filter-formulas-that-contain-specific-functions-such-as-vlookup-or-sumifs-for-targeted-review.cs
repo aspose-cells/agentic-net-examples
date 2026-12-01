@@ -1,6 +1,6 @@
-// Title: Identify and highlight Excel cells with VLOOKUP or SUMIFS formulas using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to find cells that contain VLOOKUP formula in an .xlsx workbook with Aspose.Cells | how to highlight SUMIFS formulas in Excel using Aspose.Cells .NET library | list all formulas containing specific functions in a workbook with Aspose.Cells C# | filter Excel cells by formula function name using Aspose.Cells API | detect and mark VLOOKUP or SUMIFS formulas in a spreadsheet programmatically in C#
-// Tags: formula function search Aspose.Cells | cell highlighting based on formula content C# | retrieve formula addresses for VLOOKUP SUMIFS | worksheet iteration for formula detection .NET | apply yellow background style to matched cells
+// Title: Identify and highlight Excel cells that use VLOOKUP or SUMIFS formulas with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# find cells containing VLOOKUP formula | filter workbook for SUMIFS functions using Aspose.Cells .NET | highlight cells with specific formulas in an .xlsx file via Aspose.Cells | list addresses of cells that contain VLOOKUP or SUMIFS in C# | apply background color to cells based on formula content with Aspose.Cells
+// Tags: search formulas by function name Aspose.Cells | highlight cells based on formula content .NET | filter workbook formulas VLOOKUP SUMIFS | apply style to cells with specific Excel functions | extract cell addresses of target formulas C# | iterate worksheets used range Aspose.Cells | case‑insensitive formula search Aspose.Cells
 
 using System;
 using System.Collections.Generic;
@@ -8,107 +8,81 @@ using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an .xlsx workbook, iterates through each worksheet and cell, detects formulas that contain the VLOOKUP or SUMIFS functions (case‑insensitive), records their addresses, highlights those cells with a yellow background, saves the modified file, and prints the matched formulas to the console.
-class Program
+// The example loads an Excel workbook, scans each worksheet's used range, and collects cells whose formulas contain the functions VLOOKUP or SUMIFS (case‑insensitive). It prints the sheet name, address, and formula for each match, applies a light‑yellow background style to those cells, and saves the modified workbook to a new file.
+class FormulaFilter
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists before attempting to load it
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
-
-        Workbook workbook = null;
-
         try
         {
-            // Load the workbook (no password handling in this example)
-            var loadOptions = new LoadOptions();
-            workbook = new Workbook(inputPath, loadOptions);
-        }
-        catch (Exception ex)
-        {
-            // Simple detection of password‑protected files via message inspection
-            if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
+            const string inputPath = "InputWorkbook.xlsx";
+            const string outputPath = "HighlightedWorkbook.xlsx";
+
+            // Verify input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine("Error: The workbook is password protected. Unable to open without a password.");
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
             }
-            else
-            {
-                Console.WriteLine($"Error loading workbook: {ex.Message}");
-            }
-            return;
-        }
 
-        // List to collect cells that contain the target functions
-        List<string> matchedFormulas = new List<string>();
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
 
-        // Functions to search for (case‑insensitive)
-        string[] targetFunctions = { "VLOOKUP", "SUMIFS" };
+            // List to hold cells with target formulas
+            List<Cell> targetFormulaCells = new List<Cell>();
 
-        try
-        {
-            // Iterate through each worksheet in the workbook
+            // Functions to search for
+            string[] functionsToFind = { "VLOOKUP", "SUMIFS" };
+
+            // Iterate through all worksheets
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                Cells cells = sheet.Cells;
+                // Get the used range of the worksheet (Aspose.Cells.Range)
+                Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
 
-                // Determine the used range to limit iteration
-                int maxRow = cells.MaxDataRow;
-                int maxCol = cells.MaxDataColumn;
-
-                for (int row = 0; row <= maxRow; row++)
+                // Iterate through each cell in the used range
+                foreach (Cell cell in usedRange)
                 {
-                    for (int col = 0; col <= maxCol; col++)
+                    // Check if the cell contains a formula
+                    if (!string.IsNullOrEmpty(cell.Formula))
                     {
-                        Cell cell = cells[row, col];
-
-                        // Process only cells that contain a formula
-                        if (cell.IsFormula)
+                        // Determine if the formula contains any of the target functions
+                        foreach (string func in functionsToFind)
                         {
-                            string formula = cell.Formula;
-
-                            // Check if the formula contains any of the target functions
-                            foreach (string func in targetFunctions)
+                            if (cell.Formula.IndexOf(func, StringComparison.OrdinalIgnoreCase) >= 0)
                             {
-                                if (formula.IndexOf(func, StringComparison.OrdinalIgnoreCase) >= 0)
-                                {
-                                    // Record the cell address and its formula
-                                    matchedFormulas.Add($"{sheet.Name}!{cell.Name}: {formula}");
-
-                                    // Highlight the cell for visual review
-                                    Style style = cell.GetStyle();
-                                    style.ForegroundColor = Color.Yellow;
-                                    style.Pattern = BackgroundType.Solid;
-                                    cell.SetStyle(style);
-
-                                    // No need to check other functions once a match is found
-                                    break;
-                                }
+                                targetFormulaCells.Add(cell);
+                                break; // No need to check other functions for this cell
                             }
                         }
                     }
                 }
             }
 
-            // Save the workbook with highlighted cells
+            // Output the results
+            Console.WriteLine("Cells containing specified functions:");
+            foreach (Cell cell in targetFormulaCells)
+            {
+                Console.WriteLine($"Sheet: {cell.Worksheet.Name}, Address: {cell.Name}, Formula: {cell.Formula}");
+            }
+
+            // Highlight the found cells with a light yellow background
+            foreach (Cell cell in targetFormulaCells)
+            {
+                Style style = cell.GetStyle();
+                style.ForegroundColor = Color.LightYellow;
+                style.Pattern = BackgroundType.Solid;
+                cell.SetStyle(style);
+            }
+
+            // Save the highlighted workbook
             workbook.Save(outputPath);
+            Console.WriteLine($"Highlighted workbook saved as: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error processing workbook: {ex.Message}");
-            return;
-        }
-
-        // Output the list of matched formulas to the console
-        foreach (string entry in matchedFormulas)
-        {
-            Console.WriteLine(entry);
+            // Log unexpected errors
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

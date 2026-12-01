@@ -1,37 +1,40 @@
-// Title: Recalculate formulas on a protected worksheet and verify results using Aspose.Cells for .NET (C#)
-// Common Searches: how to recalculate Excel formulas after protecting a worksheet with Aspose.Cells C# | Aspose.Cells calculate formula on protected sheet example | verify formula value in protected cells using Workbook.CalculateFormula C# | protect worksheet and still evaluate formulas with Aspose.Cells .NET | C# Aspose.Cells recalculate formulas after sheet protection
-// Tags: protect worksheet calculate formulas Aspose.Cells | Workbook.CalculateFormula on protected sheet | C# evaluate formula in protected Excel worksheet | Aspose.Cells protected sheet formula recalculation | Excel file protection formula evaluation .NET
+// Title: Recalculate formulas on a protected worksheet using Aspose.Cells Workbook.CalculateFormula in C#
+// Common Searches: Aspose.Cells calculate formulas after protecting a worksheet in C# | C# recalculate Excel formulas on a locked sheet using Workbook.CalculateFormula | verify formula evaluation on a protected worksheet with Aspose.Cells | protect worksheet and still compute cell formulas using Aspose.Cells .NET | how to keep formulas active after sheet protection in Aspose.Cells
+// Tags: Workbook.CalculateFormula method | worksheet protection API Aspose.Cells | formula calculation on protected Excel sheet | C# Aspose.Cells recalculate after protect | export protected workbook to XLSX
 
 using Aspose.Cells;
 using System;
 
-// The sample creates a new Workbook, writes values to A1 and A2, sets a formula in A3, protects the first worksheet with all protection types, calls Workbook.CalculateFormula to recompute the formula, reads the result from the protected cell, prints it, and saves the file as ProtectedSheet.xlsx.
+// The example creates a new workbook, writes values to cells A1 and A2, sets a formula in A3, protects the worksheet with all protection options, calls Workbook.CalculateFormula to recalculate all formulas, reads the result from the protected cell, prints it, and saves the file as ProtectedSheet.xlsx.
 class Program
 {
     static void Main()
     {
         // Create a new workbook
-        var workbook = new Workbook();
+        Workbook workbook = new Workbook();
 
-        // Get the first worksheet
-        var sheet = workbook.Worksheets[0];
+        // Access the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
+        sheet.Name = "Data";
 
-        // Populate cells with data and a formula
+        // Populate some cells with values
         sheet.Cells["A1"].PutValue(10);
         sheet.Cells["A2"].PutValue(20);
+
+        // Add a formula that depends on the above cells
         sheet.Cells["A3"].Formula = "=A1+A2";
 
-        // Protect the worksheet (all protection types)
+        // Protect the worksheet (all protection options enabled)
         sheet.Protect(ProtectionType.All);
 
         // Recalculate all formulas in the workbook
         workbook.CalculateFormula();
 
-        // Verify that the protected cell still calculates
-        var result = sheet.Cells["A3"].Value;
-        Console.WriteLine("Result of A3 (expected 30): " + result);
+        // Retrieve the calculated value from the protected cell
+        double result = sheet.Cells["A3"].DoubleValue;
+        Console.WriteLine("Calculated value in protected cell A3: " + result);
 
-        // Save the workbook
+        // Save the workbook (optional)
         workbook.Save("ProtectedSheet.xlsx");
     }
 }

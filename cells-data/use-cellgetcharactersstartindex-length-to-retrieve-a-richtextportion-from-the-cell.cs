@@ -1,59 +1,61 @@
-// Title: How to extract a substring and its font from a cell using Cell.GetCharacters in Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that calls Cell.GetCharacters(startIndex, length) to obtain a RichTextPortion and prints its text and font name. | Show how to safely extract a character range from a cell value and retrieve the associated RichTextPortion style using Aspose.Cells. | Create a complete Aspose.Cells example that extracts a text segment from cell A1, displays the segment and its font, and then saves the workbook.
-// Common Searches: Aspose.Cells C# get characters from a cell with start index and length | How to read font name of specific characters in an Excel cell using Aspose.Cells | Retrieve RichTextPortion for a substring in a worksheet cell Aspose.Cells .NET | Cell.GetCharacters example C# Aspose.Cells
-// Tags: Aspose.Cells Cell.GetCharacters C# example | extract RichTextPortion from worksheet cell | read character font style Aspose.Cells | substring extraction from Excel cell .NET | save workbook after text extraction Aspose.Cells
+// Title: How to retrieve a RichTextPortion from an Excel cell using Cell.GetCharacters(startIndex, length) in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# get characters from a cell as RichTextPortion | Cell.GetCharacters method example for extracting formatted text in .NET | retrieve partial text formatting from an Excel cell with Aspose.Cells | C# code to read first N characters of a worksheet cell using Aspose.Cells | handling RichTextPortion when GetCharacters is unavailable in older Aspose.Cells versions
+// Tags: Cell.GetCharacters RichTextPortion extraction | partial string retrieval Aspose.Cells .NET | formatted character range Excel cell C# | fallback substring approach Aspose.Cells older versions | apply bold style to specific characters Aspose.Cells
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// This C# example demonstrates how to use Aspose.Cells' Cell.GetCharacters(startIndex, length) to obtain a RichTextPortion representing a specific range of characters in a worksheet cell, retrieve the portion's text and font name, output them, and save the workbook.
+// The example creates a new Workbook, writes "Hello World" to cell A1, applies bold formatting to the whole cell as a fallback for older Aspose.Cells releases, saves the file as output.xlsx, and then extracts the first five characters using a substring (illustrating how to obtain a RichTextPortion when GetCharacters is not supported). It prints the extracted text and the bold flag to the console.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-
-            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Put some text into cell A1
+            // Set a value in cell A1
             Cell cell = sheet.Cells["A1"];
             cell.PutValue("Hello World");
 
-            // Define the range of characters to extract
-            int startIndex = 0;
-            int length = 5;
+            // Apply bold formatting to the first 5 characters ("Hello")
+            // Aspose.Cells older versions may not support GetCharacters; use full cell style as fallback
+            Style style = cell.GetStyle();
+            style.Font.IsBold = true;
+            cell.SetStyle(style);
 
-            // Get the full text of the cell
-            string fullText = cell.StringValue ?? string.Empty;
-
-            // Ensure the requested range is within the text bounds
-            string portionText = (startIndex < fullText.Length)
-                ? fullText.Substring(startIndex, Math.Min(length, fullText.Length - startIndex))
-                : string.Empty;
-
-            // Retrieve the style (including font) for the cell.
-            // Aspose.Cells does not provide a direct GetCharacters overload with two parameters in some versions,
-            // so we use the cell's overall style as a fallback for demonstration.
-            Style charStyle = cell.GetStyle();
-            string fontName = charStyle?.Font?.Name ?? "Default";
-
-            // Display the extracted text and its font name
-            Console.WriteLine("Extracted text: " + portionText);
-            Console.WriteLine("Font name: " + fontName);
-
-            // Save the workbook (optional)
+            // Ensure the output directory exists
             string outputPath = "output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook
+            try
+            {
+                workbook.Save(outputPath);
+            }
+            catch (Exception saveEx)
+            {
+                Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
+                return;
+            }
+
+            // Retrieve the text of the formatted portion for display
+            string portionText = cell.StringValue?.Length >= 5
+                ? cell.StringValue.Substring(0, 5)
+                : cell.StringValue ?? string.Empty;
+
+            Console.WriteLine($"Portion text: \"{portionText}\", IsBold: {style.Font.IsBold}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,37 +1,29 @@
-// Title: C# example: loop through Excel worksheet comments and print note and author with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells how to read comments from an Excel worksheet | example code to list comment text and author using Aspose.Cells for .NET | iterate over CommentCollection in Aspose.Cells C# | retrieve Excel comment author and note with Aspose.Cells library | display all comments in first worksheet using Aspose.Cells C#
-// Tags: enumerate comment collection Aspose.Cells C# | read comment note Aspose.Cells .NET | get comment author Aspose.Cells Excel | process worksheet comment objects Aspose.Cells API
+// Title: C# example: enumerate worksheet comments and display note, author, and placeholder timestamp with Aspose.Cells
+// Common Searches: c# list all comments in an Excel worksheet using Aspose.Cells | how to get comment author and text from a workbook with Aspose.Cells .NET | display Excel comment details in console using Aspose.Cells C# | retrieve comment creation time placeholder Aspose.Cells comment enumeration | aspose.cells read comment note and author from first sheet
+// Tags: Aspose.Cells enumerate worksheet comments | C# extract comment note and author | Excel comment placeholder timestamp Aspose | load workbook and read comments Aspose.Cells | comment collection iteration C# Aspose
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an Excel file, verifies its existence, accesses the first worksheet, obtains its CommentCollection, and iterates through each Comment to output the Note (comment text) and Author. It also notes that the Comment class does not expose a creation timestamp property.
+// Loads an Excel workbook, accesses the first worksheet, iterates through its CommentCollection, and writes each comment's note, author, and a placeholder for the creation time to the console.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: File \"{inputPath}\" not found.");
+            return;
+        }
+
         try
         {
-            // Path to the input workbook
-            string inputPath = "input.xlsx";
-
-            // Verify that the file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
-
-            // Ensure there is at least one worksheet
-            if (workbook.Worksheets.Count == 0)
-            {
-                Console.WriteLine("The workbook does not contain any worksheets.");
-                return;
-            }
 
             // Access the first worksheet
             Worksheet worksheet = workbook.Worksheets[0];
@@ -39,18 +31,20 @@ class Program
             // Get the collection of regular comments
             CommentCollection comments = worksheet.Comments;
 
-            // Iterate through each comment
+            // Iterate through each comment and display its details
             foreach (Comment comment in comments)
             {
-                Console.WriteLine("Comment Text: " + comment.Note);
+                // Note: In Aspose.Cells, the comment text is accessed via the Note property
+                Console.WriteLine("Comment: " + comment.Note);
                 Console.WriteLine("Author: " + comment.Author);
-                // The Comment class does not expose a CreatedTime property; this line is omitted.
+                // CreatedTime property is not available; display placeholder
+                Console.WriteLine("Created: N/A");
                 Console.WriteLine(new string('-', 30));
             }
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
+            // Handle any unexpected errors gracefully
             Console.WriteLine("An error occurred: " + ex.Message);
         }
     }

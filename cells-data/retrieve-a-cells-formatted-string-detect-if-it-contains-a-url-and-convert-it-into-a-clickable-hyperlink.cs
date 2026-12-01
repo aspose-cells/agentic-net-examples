@@ -1,15 +1,13 @@
-// Title: Read a cell's displayed text, detect embedded URLs, and convert them into clickable hyperlinks with Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code using Aspose.Cells that reads the formatted string from a worksheet cell, uses a regular expression to locate an http or https URL, and inserts a hyperlink into that same cell. | Demonstrate how to apply the conventional hyperlink appearance (blue font color and single underline) to a cell after adding a hyperlink with Aspose.Cells.
-// Common Searches: Aspose.Cells C# convert URL found in cell text to clickable hyperlink | detect and replace URLs with hyperlinks in Excel using Aspose.Cells .NET | add hyperlink to Excel cell based on regex match with Aspose.Cells | C# Aspose.Cells create hyperlink from cell string value and style it | read formatted cell value and insert hyperlink programmatically in Aspose.Cells
-// Tags: read cell display text Aspose.Cells | regex URL detection worksheet cell C# | insert cell hyperlink Aspose.Cells | apply hyperlink style blue underline Aspose.Cells | save workbook after hyperlink insertion Aspose.Cells
+// Title: Read a cell's displayed text, detect an embedded URL, and add a clickable hyperlink with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# read cell displayed value and convert detected URL to hyperlink | C# regex to find HTTP link in Excel cell and create hyperlink using Aspose.Cells | Add hyperlink to Excel cell based on its string content with Aspose.Cells .NET | Programmatically turn plain URL text in a worksheet cell into a clickable link using Aspose.Cells | Save workbook after inserting hyperlink into cell A1 with Aspose.Cells C#
+// Tags: read cell displayed text Aspose.Cells | detect url in cell using regex C# | add hyperlink to worksheet cell Aspose.Cells | hyperlink insertion based on cell content .NET | save workbook after hyperlink Aspose.Cells
 
 using Aspose.Cells;
 using System;
-using System.Drawing;
 using System.IO;
 using System.Text.RegularExpressions;
 
-// The example loads or creates an Excel workbook, reads the formatted text of a target cell, uses a regular expression to find an http/https URL, adds a hyperlink that covers the same cell, applies the standard blue underlined hyperlink style, and saves the updated workbook.
+// The example loads an existing workbook (or creates a new one), reads the displayed text of a specified cell, uses a regular expression to locate an HTTP/HTTPS URL, adds a hyperlink that covers the same cell when a URL is found, ensures the output directory exists, and saves the modified workbook.
 class Program
 {
     static void Main()
@@ -19,28 +17,24 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            Workbook workbook;
+            // Load existing workbook or create a new one if the file is missing
+            Workbook workbook = File.Exists(inputPath) ? new Workbook(inputPath) : new Workbook();
 
-            // Load existing workbook if it exists; otherwise create a new one.
-            if (File.Exists(inputPath))
+            // Ensure there is at least one worksheet
+            if (workbook.Worksheets.Count == 0)
             {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook();
                 workbook.Worksheets.Add();
             }
 
-            Worksheet worksheet = workbook.Worksheets[0];
+            Worksheet sheet = workbook.Worksheets[0]; // first worksheet
 
-            // Target cell (modify address as needed)
-            Cell cell = worksheet.Cells["A1"];
+            // Specify the cell to process (change as needed)
+            Cell cell = sheet.Cells["A1"];
 
-            // Retrieve the cell's formatted string
+            // Retrieve the cell's displayed text
             string formattedText = cell.StringValue;
 
-            // Detect a URL in the formatted text
+            // Detect a URL inside the formatted text using a simple regex
             Regex urlRegex = new Regex(@"\bhttps?://[^\s]+", RegexOptions.IgnoreCase);
             Match match = urlRegex.Match(formattedText);
 
@@ -48,14 +42,15 @@ class Program
             {
                 string url = match.Value;
 
-                // Add a hyperlink that covers the same cell
-                worksheet.Hyperlinks.Add(cell.Row, cell.Column, 1, 1, url);
+                // Add a hyperlink covering the same cell (1 row x 1 column)
+                sheet.Hyperlinks.Add(cell.Row, cell.Column, 1, 1, url);
+            }
 
-                // Apply typical hyperlink style (blue & underlined)
-                Style hyperlinkStyle = workbook.CreateStyle();
-                hyperlinkStyle.Font.Color = Color.Blue;
-                hyperlinkStyle.Font.Underline = FontUnderlineType.Single;
-                cell.SetStyle(hyperlinkStyle);
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
             }
 
             // Save the modified workbook
@@ -63,7 +58,7 @@ class Program
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

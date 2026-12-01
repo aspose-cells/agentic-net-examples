@@ -1,72 +1,88 @@
-// Title: Set a Data Bar conditional formatting rule to use the workbook’s Accent5 theme color with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set data bar conditional format to workbook theme Accent5 color | How to use Excel theme Accent5 for data bar in Aspose.Cells .NET | Apply workbook theme color to conditional formatting data bar using Aspose.Cells | Retrieve Accent5 color from workbook theme for conditional formatting in Aspose.Cells | C# Aspose.Cells change data bar color to theme accent color
-// Tags: Aspose.Cells data bar theme color | C# conditional formatting Accent5 | Excel workbook theme color Aspose.Cells | set data bar color from theme .NET | conditional formatting data bar API Aspose.Cells
+// Title: Apply the workbook’s Accent5 theme color to a Data Bar conditional formatting rule using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set data bar color using workbook theme Accent5 | how to use workbook theme accent colors for conditional formatting data bars in Aspose.Cells | retrieve Accent5 palette entry from Aspose.Cells workbook for data bar styling | example code for applying theme-based colors to Excel data bars with Aspose.Cells .NET | change data bar conditional formatting color to workbook theme accent in C#
+// Tags: Aspose.Cells data bar conditional formatting | theme accent color retrieval Aspose.Cells | C# set data bar color from workbook palette | Excel data bar formatting with Aspose.Cells | Accent5 color usage Aspose.Cells | conditional formatting data bar color .NET
 
 using System;
 using System.Drawing;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;   // Required for Theme and ColorScheme classes
 
-// The example loads an existing Excel workbook, creates a Data Bar conditional formatting rule for the range A1:A10 on the first worksheet, assigns the data bar's color to the workbook's Accent5 theme color (with a fallback to blue), and saves the modified file as a new workbook.
+// The example creates a new workbook, fills cells A2:A10 with random numbers, adds a Data Bar conditional formatting rule to that range, obtains the workbook's Accent5 color (falling back to blue if unavailable), assigns it to the DataBar.Color property, configures bar display options, and saves the file as DataBar_Accent5.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // -----------------------------------------------------------------
+            // 1. Create a new workbook and get the first worksheet
+            // -----------------------------------------------------------------
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+            // -----------------------------------------------------------------
+            // 2. Populate some sample numeric data (A2:A10)
+            // -----------------------------------------------------------------
+            Random rnd = new Random();
+            for (int i = 0; i < 9; i++)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                cells[i + 1, 0].PutValue(rnd.Next(10, 100));
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            // -----------------------------------------------------------------
+            // 3. Add a conditional formatting rule that uses Data Bars
+            // -----------------------------------------------------------------
+            int cfIndex = sheet.ConditionalFormattings.Add();
+            FormatConditionCollection cfCollection = sheet.ConditionalFormattings[cfIndex];
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Define the range A1:A10 for conditional formatting
+            // Define the range the rule applies to (A2:A10)
             CellArea area = new CellArea
             {
-                StartRow = 0,
-                StartColumn = 0,
+                StartRow = 1,
                 EndRow = 9,
+                StartColumn = 0,
                 EndColumn = 0
             };
-
-            // Add a new conditional formatting entry
-            int cfIndex = sheet.ConditionalFormattings.Add();
-            var cf = sheet.ConditionalFormattings[cfIndex];
-            cf.AddArea(area);
+            cfCollection.AddArea(area);
 
             // Add a DataBar condition
-            int conditionIndex = cf.AddCondition(FormatConditionType.DataBar);
-            var condition = cf[conditionIndex];
-            DataBar dataBar = condition.DataBar;
+            int conditionIndex = cfCollection.AddCondition(FormatConditionType.DataBar);
+            FormatCondition dataBarCondition = cfCollection[conditionIndex];
 
-            // Set the data bar color (fallback to a default color)
-            Color barColor = Color.Blue;
-            dataBar.Color = barColor;
+            // -----------------------------------------------------------------
+            // 4. Apply the theme's Accent5 color to the Data Bar
+            // -----------------------------------------------------------------
+            DataBar dataBar = dataBarCondition.DataBar;
 
-            // Save the modified workbook
-            try
-            {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
-            }
-            catch (Exception saveEx)
-            {
-                Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
-            }
+            // Retrieve the Accent5 color from the workbook's theme.
+            // In newer Aspose.Cells versions, Workbook.Theme is a string (theme name).
+            // Use the workbook's color palette as a fallback to obtain an accent color.
+            Color accent5;
+            if (workbook.Colors != null && workbook.Colors.Length > 5)
+                accent5 = workbook.Colors[5]; // Typically the 6th palette entry corresponds to Accent5
+            else
+                accent5 = Color.Blue; // Fallback color if palette is unavailable
+
+            // Apply the color to the data bar
+            dataBar.Color = accent5;
+
+            // Optional: adjust other visual aspects
+            dataBar.ShowValue = true;   // Show the cell value next to the bar
+            dataBar.MinLength = 0;      // 0% of the cell width
+            dataBar.MaxLength = 100;    // 100% of the cell width
+
+            // -----------------------------------------------------------------
+            // 5. Save the workbook
+            // -----------------------------------------------------------------
+            string outPath = "DataBar_Accent5.xlsx";
+            workbook.Save(outPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

@@ -1,45 +1,75 @@
-// Title: Set the workbook’s default style to the Light2 theme color for automatic row fill in Aspose.Cells for .NET (C#)
-// Common Searches: how to make newly inserted rows use a theme color as background in Aspose.Cells C# | Aspose.Cells set default row fill to Light2 theme color | C# Aspose.Cells default style inheritance for inserted rows | apply workbook default style with solid fill using theme color in Aspose.Cells | set default background color for rows when inserting rows with Aspose.Cells .NET
-// Tags: default row background Aspose.Cells | Workbook.DefaultStyle usage Aspose.Cells | insert rows inherit style Aspose.Cells | theme color solid fill Aspose.Cells | solid fill style with theme color .NET
+// Title: How to set the default row fill to the Light2 theme color for newly inserted rows using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set default row background color to Light2 theme | C# Aspose.Cells apply Light2 theme as default fill for inserted rows | How to use ThemeColor Accent2 with tint to create Light2 row style in Aspose.Cells | Set workbook default style to Light2 theme color for new rows in Aspose.Cells .NET | Insert rows that automatically inherit Light2 theme fill using Aspose.Cells API
+// Tags: default row style with ThemeColor in Aspose.Cells | Light2 theme color fill for rows .NET | Aspose.Cells workbook default style Accent2 tint | solid background using ThemeColor Accent2 C# | insert rows inherit default workbook style Aspose.Cells
 
 using System;
-using System.Drawing;
+using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing; // For ThemeColor
 
-// The example creates a workbook, retrieves the Light2 theme color, builds a solid‑fill style with that color, assigns it to Workbook.DefaultStyle, and demonstrates that any newly inserted rows automatically inherit the theme‑based background before saving the file.
-class Program
+namespace SetThemeLight2AsDefaultRowFill
 {
-    static void Main()
+    // The example creates a new workbook, builds a style that uses the Accent2 theme color with a positive tint to approximate the Light2 shade, assigns this style to the workbook's DefaultStyle, inserts rows to demonstrate that they inherit the Light2 fill, and saves the file as ThemeLight2DefaultRowFill.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Path to the output workbook
+            string outputPath = "ThemeLight2DefaultRowFill.xlsx";
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-            // Retrieve a theme color (use Accent1 which is available in all versions)
-            Color themeColor = workbook.GetThemeColor(ThemeColorType.Accent1);
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Demo";
 
-            // Create a style with a solid fill using the theme color
-            Style themeStyle = workbook.CreateStyle();
-            themeStyle.Pattern = BackgroundType.Solid;
-            themeStyle.ForegroundColor = themeColor;
+                // ------------------------------------------------------------
+                // 1. Build a style that uses a light version of Accent2 (Light2) as a solid fill background
+                // ------------------------------------------------------------
+                Style rowStyle = workbook.CreateStyle();
+                // Use ThemeColor with a positive tint to obtain a lighter shade (approximate Light2)
+                rowStyle.ForegroundThemeColor = new ThemeColor(ThemeColorType.Accent2, 0.5);
+                rowStyle.Pattern = BackgroundType.Solid; // Solid fill
 
-            // Set this style as the default style for the workbook.
-            // Newly inserted rows will inherit this fill automatically.
-            workbook.DefaultStyle = themeStyle;
+                // ------------------------------------------------------------
+                // 2. Assign the style as the default style for the workbook.
+                //    All newly inserted rows (and cells) will inherit this style.
+                // ------------------------------------------------------------
+                workbook.DefaultStyle = rowStyle;
 
-            // Example: Insert a new row at index 5 (will use the default fill)
-            sheet.Cells.InsertRows(5, 1);
+                // ------------------------------------------------------------
+                // 3. Demonstrate the effect by inserting a few rows
+                // ------------------------------------------------------------
+                sheet.Cells["A1"].PutValue("Header");
+                sheet.Cells["A2"].PutValue("Row 1");
+                sheet.Cells["A3"].PutValue("Row 2");
 
-            // Save the workbook
-            workbook.Save("output.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Insert a new row at index 2 (between Row 1 and Row 2)
+                sheet.Cells.InsertRows(2, 1); // Inserts one row at row index 2 (zero‑based)
+
+                // Insert another row at the bottom of the existing data
+                int lastRow = sheet.Cells.MaxDataRow + 1;
+                sheet.Cells.InsertRows(lastRow, 1);
+
+                // Ensure the output directory exists
+                string directory = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+                {
+                    Directory.CreateDirectory(directory);
+                }
+
+                // Save the workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Inserted rows should display the Light2 theme color as their background fill.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error: " + ex.Message);
+            }
         }
     }
 }

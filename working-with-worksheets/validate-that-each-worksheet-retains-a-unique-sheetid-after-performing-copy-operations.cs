@@ -1,50 +1,73 @@
-// Title: Verify that each worksheet keeps a unique Index (SheetId) after using AddCopy in Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# check for duplicate worksheet indexes after AddCopy | how to confirm worksheet IDs are unique after copying a sheet in .NET | detect duplicate sheet indices in a workbook using Aspose.Cells API | C# code to validate unique worksheet Index values after copying worksheets | ensure worksheet Index remains distinct when duplicating sheets with Aspose.Cells
-// Tags: AddCopy worksheet index uniqueness Aspose.Cells | C# verify unique worksheet IDs | duplicate sheet index detection Aspose.Cells | HashSet validation of worksheet indices | Aspose.Cells workbook integrity check
+// Title: How to verify that each worksheet retains a unique TabId after copying sheets with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# check for duplicate worksheet TabId after AddCopy | detect same TabId on copied worksheets using Aspose.Cells .NET | validate unique TabId values for worksheets after Worksheet.Copy | ensure worksheet identifiers stay distinct when cloning sheets in Aspose.Cells | C# code to list worksheet TabId and find duplicates in a workbook
+// Tags: Aspose.Cells worksheet TabId uniqueness | AddCopy TabId handling Aspose.Cells | Worksheet.Copy unique TabId preservation | C# workbook validation unique identifiers | Aspose.Cells .NET worksheet identifier check | detect worksheet identifier collisions
 
 using System;
 using System.Collections.Generic;
 using Aspose.Cells;
 
-// The example creates a workbook, adds two worksheets, copies one with AddCopy, and then uses a HashSet to iterate through all worksheets, confirming that each worksheet's Index (used as SheetId) is unique and reporting any duplicates.
+// The example creates a workbook with two original sheets, copies them using AddCopy and Worksheet.Copy, then iterates through all worksheets to collect their TabId values in a HashSet, flags any duplicates, outputs the validation result, and saves the workbook for manual inspection.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook with two original worksheets
             Workbook workbook = new Workbook();
 
-            // Add first worksheet and set a name
-            int sheet1Index = workbook.Worksheets.Add();
-            Worksheet sheet1 = workbook.Worksheets[sheet1Index];
-            sheet1.Name = "Sheet1";
+            // First original worksheet
+            Worksheet original1 = workbook.Worksheets[0];
+            original1.Name = "Original1";
+            original1.Cells["A1"].PutValue("Data in Original1");
 
-            // Add second worksheet and set a name
-            int sheet2Index = workbook.Worksheets.Add();
-            Worksheet sheet2 = workbook.Worksheets[sheet2Index];
-            sheet2.Name = "Sheet2";
+            // Second original worksheet
+            Worksheet original2 = workbook.Worksheets.Add("Original2");
+            original2.Cells["A1"].PutValue("Data in Original2");
 
-            // Copy the first worksheet to a new worksheet
-            int copiedIndex = workbook.Worksheets.AddCopy(sheet1.Index);
-            Worksheet copiedSheet = workbook.Worksheets[copiedIndex];
-            copiedSheet.Name = "Sheet1_Copy";
+            // ----- Perform copy operations -----
 
-            // Validate that each worksheet retains a unique Index (acts as SheetId)
-            HashSet<int> sheetIndices = new HashSet<int>();
+            // 1. Copy using AddCopy (creates a new worksheet based on the source)
+            // AddCopy expects the source sheet name, not the Worksheet object.
+            int copyIndex1 = workbook.Worksheets.AddCopy(original1.Name);
+            Worksheet copy1 = workbook.Worksheets[copyIndex1];
+            copy1.Name = "CopyOfOriginal1";
+
+            // 2. Copy using Worksheet.Copy (copies source into an existing empty worksheet)
+            Worksheet emptySheet = workbook.Worksheets.Add("EmptyForCopy");
+            original2.Copy(emptySheet);
+            emptySheet.Name = "CopyOfOriginal2";
+
+            // ----- Validation: each worksheet must retain a unique TabId -----
+            HashSet<int> seenTabIds = new HashSet<int>();
+            bool duplicateFound = false;
+
+            Console.WriteLine("Worksheet TabId values after copy operations:");
             foreach (Worksheet ws in workbook.Worksheets)
             {
-                int idx = ws.Index;
-                // If the Index already exists in the set, it's a duplicate
-                if (!sheetIndices.Add(idx))
+                int tabId = ws.TabId;
+                Console.WriteLine($"  Name: {ws.Name}, TabId: {tabId}");
+
+                if (!seenTabIds.Add(tabId))
                 {
-                    Console.WriteLine($"Duplicate worksheet Index detected: {idx} on worksheet '{ws.Name}'.");
-                    return;
+                    duplicateFound = true;
+                    Console.WriteLine($"  *** Duplicate TabId detected: {tabId} ***");
                 }
             }
 
-            Console.WriteLine("All worksheets have unique indices.");
+            if (duplicateFound)
+            {
+                Console.WriteLine("Validation FAILED: One or more worksheets share the same TabId.");
+            }
+            else
+            {
+                Console.WriteLine("Validation PASSED: All worksheets have unique TabId values.");
+            }
+
+            // Save the workbook for manual inspection (optional)
+            string outputPath = "CopyValidationResult.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {

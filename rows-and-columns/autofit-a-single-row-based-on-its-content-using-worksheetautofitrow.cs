@@ -1,29 +1,39 @@
-// Title: How to auto‑fit the height of a single worksheet row using Worksheet.AutoFitRow in Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells auto fit row height for a specific row | Worksheet.AutoFitRow usage example to adjust row size based on cell text | programmatically resize row height in a .NET workbook with Aspose.Cells | auto fit a row after inserting long text in Aspose.Cells C# | adjust Excel row height automatically for a single row using Aspose.Cells
-// Tags: auto fit row height Aspose.Cells C# | Worksheet.AutoFitRow method example | resize single worksheet row based on content | adjust Excel row height programmatically .NET | long text row auto‑fit Aspose.Cells
+// Title: Auto‑fit the height of a single worksheet row based on its content using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# auto fit row height for long text in a cell | How to use Worksheet.AutoFitRow to adjust a specific row in .NET | C# code example for auto‑fitting a single row in an Excel workbook with Aspose | Set row height automatically based on cell content using Aspose.Cells | AutoFitRow overload that takes only row index in Aspose.Cells for .NET
+// Tags: Worksheet.AutoFitRow row height API | single row auto‑sizing with Aspose.Cells | C# Excel row height auto‑adjustment | auto‑fit row using cell content .NET | AutoFitRow overload row index
 
 using System;
 using Aspose.Cells;
 
-// The example creates a new workbook, writes a long string into cell A1, calls Worksheet.AutoFitRow(0) to automatically resize the first row's height according to the cell content, and saves the file as AutoFitRowResult.xlsx.
-class AutoFitRowExample
+// The example creates a new Workbook, writes a long text string into cell A1 of the first worksheet, calls Worksheet.AutoFitRow(0) to automatically adjust the height of that row according to the cell's content, and saves the file as AutoFitRowExample.xlsx.
+class Program
 {
     static void Main()
     {
-        // Create a new workbook (lifecycle create rule)
-        Workbook workbook = new Workbook();
+        try
+        {
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            // Get the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-        // Put some long text into cell A1
-        Cell cell = sheet.Cells["A1"];
-        cell.PutValue("This is a very long text that should cause the row height to increase when auto‑fitted.");
+            // Add a long text to cell A1
+            sheet.Cells["A1"].PutValue(
+                "This is a very long piece of text that will cause the row height to increase when auto‑fitted.");
 
-        // Auto‑fit the first row (row index is zero‑based)
-        sheet.AutoFitRow(0);
+            // Auto‑fit the first row based on its content
+            // Use the overload that accepts only the row index (available in all versions)
+            sheet.AutoFitRow(0);
 
-        // Save the workbook (lifecycle save rule)
-        workbook.Save("AutoFitRowResult.xlsx");
+            // Save the workbook
+            string outputPath = "AutoFitRowExample.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

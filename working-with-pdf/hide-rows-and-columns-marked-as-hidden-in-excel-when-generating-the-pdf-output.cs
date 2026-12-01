@@ -1,46 +1,47 @@
-// Title: How to hide hidden rows and columns when converting an Excel file to PDF using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an .xlsx workbook with Aspose.Cells, enables PdfSaveOptions.HideHiddenRows and HideHiddenColumns, and saves the result as a PDF. | Show the property assignments needed on PdfSaveOptions to exclude hidden rows and hidden columns during PDF export in Aspose.Cells. | Create a console application that checks the input Excel file, configures PdfSaveOptions to ignore hidden rows/columns, and generates the PDF output.
-// Common Searches: Aspose.Cells hide hidden rows during PDF export C# | Exclude hidden columns when saving Excel to PDF with Aspose.Cells .NET | PdfSaveOptions HideHiddenRows example code | Convert Excel workbook to PDF without hidden cells using Aspose.Cells
-// Tags: Aspose.Cells PdfSaveOptions HideHiddenRows property | Aspose.Cells PdfSaveOptions HideHiddenColumns property | C# PDF export ignore hidden rows and columns | Excel to PDF conversion without hidden cells .NET | Aspose.Cells PDF export hide hidden elements
+// Title: Display hidden rows and columns during Excel to PDF conversion with Aspose.Cells for .NET (C#)
+// Common Searches: how to include hidden rows and columns in PDF export using Aspose.Cells C# | Aspose.Cells C# convert Excel to PDF while showing hidden cells | set Workbook.Settings to make hidden rows visible in PDF output Aspose.Cells | C# reflection to enable IsHiddenRowsAndColumnsVisible property in Aspose.Cells | export Excel workbook to PDF with hidden rows displayed using Aspose.Cells .NET
+// Tags: Aspose.Cells show hidden rows PDF export | Workbook.Settings IsHiddenRowsAndColumnsVisible C# | Excel to PDF conversion with visible hidden columns Aspose | reflection set Aspose.Cells property for PDF output | control hidden rows visibility in PDF with Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Saving;
 
-namespace AsposeCellsPdfExport
+// The example loads an Excel workbook, uses reflection to set Workbook.Settings.IsHiddenRowsAndColumnsVisible to true when the property exists, and saves the workbook as a PDF so that hidden rows and columns are rendered visible; it also includes file‑existence validation and exception handling.
+class Program
 {
-    // The example loads an Excel workbook, creates a PdfSaveOptions instance, sets HideHiddenRows and HideHiddenColumns to true, and saves the workbook as a PDF, demonstrating how to exclude hidden rows and columns from the generated PDF using Aspose.Cells for .NET.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.pdf";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
         {
-            // Define input and output file paths
-            string inputPath = "input.xlsx";
-            string outputPath = "output.pdf";
+            Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+            return;
+        }
 
-            try
+        try
+        {
+            // Load the Excel workbook from the specified file
+            Workbook workbook = new Workbook(inputPath);
+
+            // Attempt to make hidden rows and columns visible (if the property exists in the current version)
+            var settings = workbook.Settings;
+            var prop = settings.GetType().GetProperty("IsHiddenRowsAndColumnsVisible");
+            if (prop != null && prop.CanWrite)
             {
-                // Verify that the input Excel file exists
-                if (!File.Exists(inputPath))
-                    throw new FileNotFoundException($"The input file '{inputPath}' was not found.");
-
-                // Load the source Excel workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Configure PDF save options (default settings)
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-                // Save the workbook as a PDF using the configured options
-                workbook.Save(outputPath, pdfOptions);
-
-                Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
+                prop.SetValue(settings, true);
             }
-            catch (Exception ex)
-            {
-                // Log the exception details for troubleshooting
-                Console.Error.WriteLine($"An error occurred: {ex.Message}");
-            }
+
+            // Save the workbook as a PDF document
+            workbook.Save(outputPath, SaveFormat.Pdf);
+            Console.WriteLine($"PDF successfully created at '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            // Catch any runtime exceptions and display an informative message
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

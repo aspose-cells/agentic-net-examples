@@ -1,47 +1,75 @@
-// Title: How to add an 8‑point blue glow to every shape in an Excel worksheet using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that iterates over all Worksheet.Shapes and sets each shape's EffectFormat.Glow.Color to Color.Blue and Glow.Size to 8f with Aspose.Cells. | Write a C# method that applies a blue outer glow of 8 points to every shape on a worksheet using the Aspose.Cells EffectFormat API. | Create a snippet that checks for EffectFormat support and then assigns a blue glow of size eight to each shape in an Excel file via Aspose.Cells for .NET.
-// Common Searches: Aspose.Cells C# add blue outer glow to all worksheet shapes | How to set an 8‑point glow on Excel shapes using Aspose.Cells .NET | C# loop through worksheet shapes and modify EffectFormat.Glow size | Enable visual glow effects for shapes in an Aspose.Cells workbook
-// Tags: Aspose.Cells shape glow effect C# | EffectFormat.Glow property Aspose.Cells | apply blue glow to Excel shapes .NET | iterate worksheet shapes Aspose.Cells | set glow size eight points C#
+// Title: How to apply an 8‑point blue glow effect to every shape in an Aspose.Cells worksheet using C#
+// Common Searches: C# Aspose.Cells set blue glow with 8 point radius on all worksheet shapes | apply glow effect to multiple shapes in Aspose.Cells workbook programmatically | iterate shapes and configure Glow property in Aspose.Cells C# example | Aspose.Cells shape formatting add blue outer glow to rectangles and ovals | set shape glow size and color in Aspose.Cells using .NET
+// Tags: Aspose.Cells shape glow API C# | apply outer glow to Excel shapes | set glow radius and color programmatically | enumerate worksheet shapes Aspose.Cells | blue glow effect example Aspose.Cells
 
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
 using System.Drawing;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+// The sample creates a workbook, adds a rectangle, an oval, and a line shape, then loops through all shapes on the first worksheet and sets each shape's Glow property to a blue color with an 8‑point radius and full opacity, finally saving the file as GlowedShapes.xlsx.
+class Program
 {
-    // The example creates (or loads) a workbook, accesses the first worksheet, loops through each shape, and—when the Aspose.Cells version supports it—sets the shape's EffectFormat.Glow color to blue and its size to 8 points before saving the file as Result.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            // Create a new workbook
+            using (Workbook workbook = new Workbook())
             {
-                // Create a new workbook (or load an existing one)
-                Workbook workbook = new Workbook(); // create a blank workbook
-                Worksheet worksheet = workbook.Worksheets[0]; // get first sheet
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // Iterate through all shapes in the worksheet
-                for (int i = 0; i < worksheet.Shapes.Count; i++)
+                // Add a rectangle shape
+                Shape rect = sheet.Shapes.AddRectangle(1, 0, 1, 0, 150, 80);
+                rect.Name = "SampleRectangle";
+
+                // Add an oval (ellipse) shape using the correct enum value
+                Shape ellipse = sheet.Shapes.AddShape(MsoDrawingType.Oval, 2, 0, 2, 0, 150, 80);
+                ellipse.Name = "SampleEllipse";
+
+                // Add a line shape
+                Shape line = sheet.Shapes.AddShape(MsoDrawingType.Line, 3, 0, 3, 0, 200, 0);
+                line.Name = "SampleLine";
+
+                // Apply a blue glow effect (size = 8 points) to all shapes
+                foreach (Shape shape in sheet.Shapes)
                 {
-                    Shape shape = worksheet.Shapes[i];
+                    try
+                    {
+                        GlowEffect glow = shape.Glow; // read‑only property, members are settable
 
-                    // NOTE: The EffectFormat (Glow) feature is not available in older Aspose.Cells versions.
-                    // If supported, you could set the glow like this:
-                    // shape.EffectFormat.Glow.Color = Color.Blue;
-                    // shape.EffectFormat.Glow.Size = 8f;
+                        CellsColor glowColor = workbook.CreateCellsColor();
+                        glowColor.Color = Color.Blue; // System.Drawing.Color
+
+                        glow.Color = glowColor;
+                        glow.Size = 8;               // 8‑point radius
+                        glow.Transparency = 0.0;     // fully opaque
+
+                        Console.WriteLine($"Applied blue glow (size 8pt) to shape \"{shape.Name}\" of type {shape.Type}.");
+                    }
+                    catch (Exception exShape)
+                    {
+                        Console.WriteLine($"Failed to apply glow to shape \"{shape.Name}\": {exShape.Message}");
+                    }
+                }
+
+                // Ensure the output directory exists
+                string outputPath = "GlowedShapes.xlsx";
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
                 }
 
                 // Save the workbook
-                string outputPath = "Result.xlsx";
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

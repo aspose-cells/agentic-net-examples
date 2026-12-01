@@ -1,12 +1,11 @@
-// Title: Saving an Aspose.Cells workbook as ODS with ODF 1.2 compliance in C#
-// Common Searches: C# Aspose.Cells example to export Excel workbook to ODS with ODF 1.2 | How to use OdsSaveOptions to create ODS file in .NET | Aspose.Cells ODF 1.2 ODS conversion code sample C# | Generate ODS spreadsheet from Aspose.Cells with OdfVersion.Version12 | Save workbook as ODS format using Aspose.Cells library in C#
-// Tags: Aspose.Cells OdsSaveOptions ODF 1.2 | C# export workbook to ODS | ODF 1.2 ODS conversion Aspose.Cells | .NET generate ODS file | Aspose.Cells ODS save options example
+// Title: Save an Aspose.Cells workbook as ODS with ODF 1.2 compliance using OdfVersion.Version12 in C#
+// Common Searches: Aspose.Cells C# export workbook to ODS with ODF 1.2 | How to set OdfVersion.Version12 when saving as ODS in Aspose.Cells | C# code example for OdsSaveOptions ODF 1.2 compliance | Save Excel file as OpenDocument Spreadsheet using Aspose.Cells .NET | Configure OdsSaveOptions for ODF 1.2 in a .NET application
+// Tags: Aspose.Cells OdsSaveOptions ODF 1.2 | C# ODS export with Aspose.Cells | OpenDocument Spreadsheet save options .NET | OdfVersion.Version12 configuration in Aspose.Cells | export Excel to ODS using Aspose.Cells API
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The sample creates a new Workbook, fills it with data, configures OdsSaveOptions (defaulting to ODF 1.2), ensures the output directory exists, and saves the workbook as an ODS file using Aspose.Cells in C#, with error handling.
+// The example creates a new Workbook, adds sample data, configures OdsSaveOptions to use OdfVersion.Version12 (ODF 1.2), and saves the file as an OpenDocument Spreadsheet (output.ods) while handling any exceptions.
 class Program
 {
     static void Main()
@@ -16,9 +15,11 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Add sample data to the first worksheet
+            // Access the first worksheet and set its name
             Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "SampleData";
+            sheet.Name = "Sheet1";
+
+            // Add sample data
             sheet.Cells["A1"].PutValue("Name");
             sheet.Cells["B1"].PutValue("Score");
             sheet.Cells["A2"].PutValue("Alice");
@@ -26,20 +27,11 @@ class Program
             sheet.Cells["A3"].PutValue("Bob");
             sheet.Cells["B3"].PutValue(92);
 
-            // Configure ODS save options (default is ODF 1.2)
-            OdsSaveOptions saveOptions = new OdsSaveOptions(SaveFormat.Ods);
+            // Configure ODS save options (default ODF version is 1.2)
+            OdsSaveOptions saveOptions = new OdsSaveOptions();
 
-            // Define output path and ensure the directory exists
-            string outputPath = "SampleOutput.ods";
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook as an ODS file
-            workbook.Save(outputPath, saveOptions);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            // Save the workbook as ODS
+            workbook.Save("output.ods", saveOptions);
         }
         catch (Exception ex)
         {

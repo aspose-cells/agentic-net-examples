@@ -1,14 +1,14 @@
-// Title: Enable ShowValuesRow only when a single data field exists in an Aspose.Cells PivotTable (C#)
-// Common Searches: C# Aspose.Cells set ShowValuesRow only if pivot table has one data field | how to hide values row in Excel pivot table using Aspose.Cells when multiple data fields are present | conditional ShowValuesRow property in Aspose.Cells PivotTable example | Aspose.Cells pivot table DataFields count check before showing values row | remove redundant values row from a pivot table with Aspose.Cells .NET
-// Tags: Aspose.Cells pivot table ShowValuesRow conditional | C# check PivotTable DataFields count Aspose | hide redundant values row Excel pivot Aspose.Cells | modify pivot table properties programmatically Aspose.Cells | Excel workbook pivot table manipulation using .NET | Aspose.Cells set ShowValuesRow based on data field count
+// Title: Set ShowValuesRow for Aspose.Cells PivotTables only when a single data field exists (C#)
+// Common Searches: C# Aspose.Cells set ShowValuesRow only if pivot table has one data field | How to hide the values row in an Excel pivot table using Aspose.Cells when multiple data fields are present | Aspose.Cells pivot table ShowValuesRow property conditional based on DataFields count | Programmatically enable values row for single-data-field pivot tables with Aspose.Cells .NET | Remove redundant values row in Excel pivot using Aspose.Cells C#
+// Tags: Aspose.Cells ShowValuesRow conditional | C# pivot table single data field | Excel pivot hide redundant values row | set ShowValuesRow based on DataFields count | modify pivot layout with Aspose.Cells
 
-using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
+using System;
+using System.IO;
 
-// The example loads an existing Excel workbook, accesses the first worksheet and its first pivot table, and sets the ShowValuesRow property to true only when the pivot table contains exactly one data field, preventing redundant values rows before saving the workbook.
-class PivotTableShowValuesRowExample
+// The example loads a workbook, iterates through each PivotTable on the first worksheet, and sets the ShowValuesRow property to true only when the pivot contains exactly one data field, preventing redundant rows, then saves the workbook.
+class PivotTableShowValuesRow
 {
     static void Main()
     {
@@ -17,40 +17,33 @@ class PivotTableShowValuesRowExample
             string inputPath = "input.xlsx";
             string outputPath = "output.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Ensure the input file exists before loading
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the workbook from the existing file
+            // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Assume pivot tables are on the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Get the collection of pivot tables in the worksheet
-            PivotTableCollection pivotTables = worksheet.PivotTables;
-
-            // Ensure there is at least one pivot table
-            if (pivotTables != null && pivotTables.Count > 0)
+            // Iterate through all pivot tables in the worksheet
+            foreach (PivotTable pivot in sheet.PivotTables)
             {
-                // Work with the first pivot table (adjust index if needed)
-                PivotTable pivotTable = pivotTables[0];
-
-                // Show the values row only when a single data field exists
-                pivotTable.ShowValuesRow = pivotTable.DataFields.Count == 1;
+                // Show values row only when there is a single data field
+                pivot.ShowValuesRow = pivot.DataFields.Count == 1;
             }
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

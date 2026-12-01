@@ -1,66 +1,49 @@
-// Title: Replace CONCATENATE with CONCAT in every formula of an Excel workbook using Aspose.Cells for .NET
-// Common Searches: how to programmatically change CONCATENATE to CONCAT in an .xlsx file with Aspose.Cells C# | Aspose.Cells replace legacy CONCATENATE function across all worksheets | C# code to update Excel formulas from CONCATENATE to CONCAT using Aspose.Cells | bulk formula text substitution in Excel workbook with Aspose.Cells .NET | iterate through cells and modify formula strings in Aspose.Cells
-// Tags: replace CONCATENATE with CONCAT Aspose.Cells | bulk formula update .xlsx C# | iterate worksheets cells Aspose.Cells | modify Excel formula text programmatically | load save workbook after formula change Aspose.Cells
+// Title: Replace CONCATENATE with CONCAT in every Excel formula using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# replace CONCATENATE function in all worksheets | programmatically convert legacy CONCATENATE formulas to CONCAT in an Excel workbook | bulk update Excel formulas to modern CONCAT using Aspose.Cells .NET | C# code to change Excel formula functions from CONCATENATE to CONCAT across workbook | how to modernize Excel formulas with Aspose.Cells by swapping CONCATENATE for CONCAT
+// Tags: CONCATENATE to CONCAT conversion Aspose.Cells | bulk formula replacement .NET | Excel formula modernization C# | regex based formula edit Aspose.Cells | iterate all cells Aspose.Cells
 
-using System;
-using System.IO;
 using Aspose.Cells;
+using System;
+using System.Text.RegularExpressions;
 
-// The example loads an Excel workbook with Aspose.Cells, walks through each worksheet and cell, detects formulas containing the legacy CONCATENATE function, replaces it with the modern CONCAT function, and saves the modified workbook to a new file.
+// The example loads an Excel workbook with Aspose.Cells, iterates through every worksheet and cell, detects formulas that use the legacy CONCATENATE function (case‑insensitive), replaces the function name with the modern CONCAT using a regular expression, writes the updated formula back to each cell, and saves the modified workbook.
 class Program
 {
     static void Main()
     {
-        // Paths for input and output workbooks
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
+        // Load the workbook (replace with your actual file path)
+        Workbook workbook = new Workbook("input.xlsx");
 
-        try
+        // Iterate through all worksheets in the workbook
+        foreach (Worksheet sheet in workbook.Worksheets)
         {
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                return;
-            }
+            Cells cells = sheet.Cells;
 
-            // Load the workbook (use LoadOptions in case the file is password‑protected)
-            var loadOptions = new LoadOptions
+            // Iterate through all cells that contain formulas
+            foreach (Cell cell in cells)
             {
-                // If a password is required, set it here; empty string for no password
-                Password = string.Empty
-            };
-            Workbook workbook = new Workbook(inputPath, loadOptions);
-
-            // Iterate through all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                Cells cells = sheet.Cells;
-
-                // Iterate through all cells that contain data
-                foreach (Cell cell in cells)
+                if (cell.IsFormula)
                 {
-                    // Check if the cell contains a formula with CONCATENATE
-                    if (cell.IsFormula && cell.Formula != null && cell.Formula.Contains("CONCATENATE"))
+                    string formula = cell.Formula;
+
+                    // Detect usage of the old CONCATENATE function (case‑insensitive)
+                    if (formula.IndexOf("CONCATENATE", StringComparison.OrdinalIgnoreCase) >= 0)
                     {
-                        // Replace CONCATENATE with CONCAT
-                        string updatedFormula = cell.Formula.Replace("CONCATENATE", "CONCAT");
-                        cell.Formula = updatedFormula;
+                        // Replace the function name with the modern CONCAT
+                        string newFormula = Regex.Replace(
+                            formula,
+                            @"\bCONCATENATE\b",
+                            "CONCAT",
+                            RegexOptions.IgnoreCase);
+
+                        // Update the cell with the new formula
+                        cell.Formula = newFormula;
                     }
                 }
             }
+        }
 
-            // Save the updated workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (CellsException ex)
-        {
-            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
-        }
+        // Save the modified workbook
+        workbook.Save("output.xlsx");
     }
 }

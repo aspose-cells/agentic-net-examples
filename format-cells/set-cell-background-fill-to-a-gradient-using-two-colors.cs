@@ -1,45 +1,41 @@
-// Title: Apply a two‑color gradient background to an Excel cell with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set cell background gradient using two colors | C# example of applying gradient fill to an Excel cell with Aspose.Cells | How to use ForegroundColor and BackgroundColor for gradient effect in Aspose.Cells | Aspose.Cells gradient fill not supported version workaround | Set gradient degree for cell fill in Aspose.Cells .NET
-// Tags: Aspose.Cells cell gradient background C# | foregroundcolor backgroundcolor gradient Aspose.Cells | gradientdegree property usage Aspose.Cells | solid fill pattern fallback Aspose.Cells | Excel workbook creation Aspose.Cells C#
+// Title: Set a two‑color gradient‑like background for an Excel cell using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells how to apply start and end colors to a cell background | simulate gradient fill in Excel cell with Aspose.Cells .NET | Aspose.Cells set foreground and background colors for a single cell | apply solid fill pattern with custom colors to Excel cell using Aspose.Cells | create gradient‑style cell shading in Aspose.Cells C# example
+// Tags: Aspose.Cells set cell foreground and background colors | solid fill pattern gradient simulation Aspose.Cells | StyleFlag cell shading C# Aspose.Cells | Excel cell background custom colors Aspose.Cells .NET | save workbook with styled cell Aspose.Cells
 
 using System;
 using System.Drawing;
 using Aspose.Cells;
 
-// The example creates a new workbook, writes "Gradient Fill" to cell A1, sets the foreground color to blue and the background color to light blue, applies a solid fill pattern because gradient fills are unavailable in this version, shows how the GradientDegree property could be used, and saves the workbook as GradientFill.xlsx.
+// The example creates a new workbook, writes text to cell A1, defines a style with Yellow as the foreground (start) color and Orange as the background (end) color, sets the fill pattern to solid (to simulate a gradient), applies the style to the cell using a StyleFlag that enables cell shading, and saves the workbook as GradientFill.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-
-            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Get cell A1 and set its value
+            // Put text into cell A1
             Cell cell = sheet.Cells["A1"];
-            cell.PutValue("Gradient Fill");
+            cell.PutValue("Gradient Fill (simulated with solid colors)");
 
-            // Retrieve the current style of the cell
-            Style style = cell.GetStyle();
+            // Create a new style
+            Style style = workbook.CreateStyle();
 
-            // Set the start and end colors (used for gradient or solid fill)
-            style.ForegroundColor = Color.Blue;        // Start color
-            style.BackgroundColor = Color.LightBlue;   // End color
+            // Set start (foreground) and end (background) colors
+            style.ForegroundColor = Color.Yellow;   // start color
+            style.BackgroundColor = Color.Orange;   // end color
 
-            // Apply a solid fill pattern (gradient pattern not available in this version)
+            // Apply solid fill pattern (gradient not directly supported in this version)
             style.Pattern = BackgroundType.Solid;
 
-            // If a gradient pattern were supported, you could set the angle like this:
-            // style.GradientDegree = 45;
+            // Apply the style to the cell (only shading part)
+            StyleFlag flag = new StyleFlag { CellShading = true };
+            cell.SetStyle(style, flag);
 
-            // Apply the modified style back to the cell
-            cell.SetStyle(style);
-
-            // Save the workbook to a file
+            // Save the workbook
             string outputPath = "GradientFill.xlsx";
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");

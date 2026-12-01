@@ -1,46 +1,61 @@
-// Title: Export an Excel worksheet to PDF with gridlines visible while hidden rows remain excluded using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells export PDF with gridlines but ignore hidden rows | How to keep hidden rows hidden when saving Excel as PDF with gridlines in .NET | Enable PrintGridlines and hide rows during PDF conversion using Aspose.Cells | Aspose.Cells PDF export preserving worksheet gridlines without showing hidden rows | Export Excel to PDF with visible gridlines and hidden rows excluded in C#
-// Tags: Aspose.Cells PDF export with gridlines | PrintGridlines property C# | exclude hidden rows during PDF conversion | Excel to PDF gridline rendering Aspose.Cells | worksheet IsGridlinesVisible Aspose.Cells
+// Title: Export an Excel workbook to HTML with visible gridlines while ignoring hidden rows using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells export worksheet to HTML with gridlines and hidden rows omitted | How to keep Excel gridlines in HTML output when rows are hidden using Aspose.Cells | Aspose.Cells HtmlSaveOptions ExportGridLines example for hidden rows | Generate HTML from Excel in .NET preserving gridlines but skipping hidden rows | Export hidden rows Excel to HTML without affecting gridline rendering Aspose
+// Tags: Aspose.Cells HtmlSaveOptions ExportGridLines C# | Excel to HTML conversion with hidden rows omitted | Render Excel gridlines in HTML using Aspose.Cells | Hide rows before HTML export Aspose.Cells | Worksheet.IsGridlinesVisible Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an existing Excel file, sets both IsGridlinesVisible and PageSetup.PrintGridlines to true, and saves the workbook as a PDF. Aspose.Cells automatically omits hidden rows while rendering gridlines, producing a PDF where gridlines are visible but hidden rows do not affect the layout.
-class Program
+namespace AsposeCellsGridLinesDemo
 {
-    static void Main()
+    // The sample loads an existing workbook, hides specific rows, ensures worksheet gridlines are visible, configures HtmlSaveOptions with ExportGridLines enabled, and saves the file as HTML. Hidden rows are excluded from the output while gridlines are rendered correctly.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            const string inputFile = "input.xlsx";
+            const string outputFile = "output.html";
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
-                return;
+                // Verify that the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputFile))
+                {
+                    Console.WriteLine($"Input file '{inputFile}' not found.");
+                    return;
+                }
+
+                // Load the workbook (it may already contain hidden rows)
+                Workbook workbook = new Workbook(inputFile);
+
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Ensure gridlines are visible in the worksheet itself
+                sheet.IsGridlinesVisible = true;
+
+                // Hide specific rows (zero‑based indexes)
+                sheet.Rows[2].IsHidden = true; // Row 3
+                sheet.Rows[4].IsHidden = true; // Row 5
+
+                // Configure HTML export options
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    ExportGridLines = true // Render gridlines in HTML
+                    // Hidden rows/columns are omitted by default when they are hidden
+                };
+
+                // Save the workbook as HTML using the configured options
+                workbook.Save(outputFile, htmlOptions);
+
+                Console.WriteLine($"Workbook successfully saved to '{outputFile}'.");
+                Console.WriteLine("Gridlines are exported and hidden rows do not affect rendering.");
             }
-
-            // Load the workbook that contains hidden rows/columns
-            Workbook workbook = new Workbook(inputPath);
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Enable gridlines for export (both view and when saving to PDF/Image)
-            sheet.IsGridlinesVisible = true;          // shows gridlines in the UI
-            sheet.PageSetup.PrintGridlines = true;    // includes gridlines in exported files
-
-            // Aspose.Cells automatically respects hidden rows and columns when exporting.
-            // No need to modify visibility flags; the hidden state (IsHidden) is sufficient.
-
-            // Save the workbook as PDF with gridlines exported and hidden rows/columns ignored
-            workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"Workbook saved successfully to {Path.GetFullPath(outputPath)}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

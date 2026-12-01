@@ -1,7 +1,6 @@
-// Title: Export all Excel worksheet comments to a formatted JSON file with Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that opens an .xlsx workbook using Aspose.Cells, iterates through every worksheet, extracts each comment's author, note, and cell address, and writes the data to an indented JSON file. | Create a method that converts comment row and column indices to Excel cell names via CellsHelper.CellIndexToName and builds a List of objects containing WorksheetName, CellName, Author, and Note for JSON serialization. | Add robust error handling that verifies the input file exists, catches exceptions during workbook loading or JSON writing, and logs the total number of exported comments.
-// Common Searches: how to extract comments from all sheets in an Excel file using Aspose.Cells C# | Aspose.Cells C# export cell comments to JSON file | read Excel comment author and note with Aspose.Cells in .NET | serialize Aspose.Cells comment collection to indented JSON | convert comment row column to cell address Aspose.Cells C#
-// Tags: export worksheet comments to JSON Aspose.Cells | extract comment author and note Aspose.Cells | convert comment indices to cell name Aspose.Cells | serialize comment list to indented JSON C# | Aspose.Cells comment extraction sample
+// Title: Read all cell comments from an Excel workbook and save them as JSON using Aspose.Cells for .NET (C#)
+// Common Searches: how to read Excel cell comments with Aspose.Cells in C# and output JSON | Aspose.Cells extract worksheet comment author and text to a JSON file | C# code to export Excel comments to a JSON array using Aspose.Cells | save Excel comments as JSON using the Aspose.Cells .NET library | retrieve comment visibility flag from an Excel sheet with Aspose.Cells and serialize it
+// Tags: Aspose.Cells export comments to JSON | read worksheet comments C# | serialize Excel cell notes .NET | extract comment author Aspose.Cells | comment visibility Aspose.Cells
 
 using System;
 using System.Collections.Generic;
@@ -9,74 +8,82 @@ using System.IO;
 using System.Text.Json;
 using Aspose.Cells;
 
-namespace AsposeCellsCommentExport
+namespace ExportCommentsToJson
 {
-    // Model to hold comment information; properties are nullable to satisfy non‑nullable warnings
-    // The program loads an Excel workbook, iterates through each worksheet, gathers every comment's worksheet name, cell address, author, and note, and writes the collected information as formatted JSON to an output file.
+    // Simple DTO to hold comment information for JSON serialization
+    // The example loads an Excel workbook with Aspose.Cells, iterates through every worksheet's Comments collection, captures each comment's worksheet name, zero‑based row and column indices, author, note text, and visibility flag into a DTO, serializes the list to indented JSON, and writes the output to a user‑specified file while handling missing files and runtime exceptions.
     public class CellCommentInfo
     {
-        public string? WorksheetName { get; set; }
-        public string? CellName { get; set; }
-        public string? Author { get; set; }
-        public string? Note { get; set; }
+        public string Worksheet { get; set; }
+        public int Row { get; set; }          // Zero‑based row index
+        public int Column { get; set; }       // Zero‑based column index
+        public string Author { get; set; }
+        public string Note { get; set; }
+        public bool IsVisible { get; set; }
     }
 
     class Program
     {
         static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "comments.json";
+            // Determine input and output paths
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "comments.json";
+
+            if (!File.Exists(inputPath))
+            {
+                Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
             try
             {
-                // Ensure the input file exists before attempting to load it
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file '{inputPath}' not found.");
-                    return;
-                }
-
                 // Load the workbook
                 Workbook workbook = new Workbook(inputPath);
 
-                // Collect comments from all worksheets
+                // Collect all comments from all worksheets
                 List<CellCommentInfo> allComments = new List<CellCommentInfo>();
 
                 foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    CommentCollection comments = sheet.Comments;
-
-                    foreach (Comment comment in comments)
+                    // The Comments collection contains all comments on the sheet
+                    foreach (Comment comment in sheet.Comments)
                     {
-                        // Convert row/column indices to Excel cell name (e.g., "B2")
-                        string cellName = CellsHelper.CellIndexToName(comment.Row, comment.Column);
+                        // Some versions expose Row/Column via comment.Row and comment.Column.
+                        // If not available, we can retrieve the cell address from comment.Note's cell.
+                        // Here we use the properties that are part of the SDK.
+                        int row = comment.Row;
+                        int column = comment.Column;
 
                         CellCommentInfo info = new CellCommentInfo
                         {
-                            WorksheetName = sheet.Name,
-                            CellName = cellName,
+                            Worksheet = sheet.Name,
+                            Row = row,
+                            Column = column,
                             Author = comment.Author,
-                            Note = comment.Note
+                            Note = comment.Note,
+                            IsVisible = comment.IsVisible
                         };
 
                         allComments.Add(info);
                     }
                 }
 
-                // Serialize comments to formatted JSON
-                JsonSerializerOptions options = new JsonSerializerOptions { WriteIndented = true };
-                string json = JsonSerializer.Serialize(allComments, options);
+                // Serialize to JSON with indentation for readability
+                var jsonOptions = new JsonSerializerOptions
+                {
+                    WriteIndented = true
+                };
+                string json = JsonSerializer.Serialize(allComments, jsonOptions);
 
-                // Write JSON to output file
+                // Write JSON to file
                 File.WriteAllText(outputPath, json);
-
-                Console.WriteLine($"Exported {allComments.Count} comments to '{outputPath}'.");
+                Console.WriteLine($"Successfully exported {allComments.Count} comment(s) to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                // Catch any unexpected errors and display a friendly message
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

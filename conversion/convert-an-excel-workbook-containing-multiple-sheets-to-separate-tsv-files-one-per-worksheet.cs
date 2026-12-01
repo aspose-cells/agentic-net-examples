@@ -1,53 +1,67 @@
-// Title: Export each worksheet of an Excel workbook to a separate TSV file with Aspose.Cells for .NET (C#)
-// Common Searches: how to export every sheet of an Excel workbook to individual TSV files using Aspose.Cells in C# | Aspose.Cells C# code to save each worksheet as a tab‑separated values file | convert multi‑sheet Excel file to separate .tsv files programmatically | C# iterate Excel worksheets and write them to TSV with Aspose.Cells | export Excel worksheet data to TSV including column headers using Aspose.Cells | batch export Excel sheets to TSV format with Aspose.Cells .NET
-// Tags: Aspose.Cells export worksheet to TSV | C# write DataTable as tab separated file | multiple Excel sheets to individual TSV files | convert Excel workbook sheets to TSV using Aspose.Cells | save Excel worksheet as .tsv in .NET
+// Title: Export each worksheet of an Excel workbook to separate TSV files using Aspose.Cells for .NET
+// Common Searches: how to export each sheet of an Excel workbook to a separate TSV file with Aspose.Cells C# | Aspose.Cells C# save individual worksheets as tab‑delimited files | convert multi‑sheet Excel to multiple TSV files programmatically | C# iterate Excel worksheets and generate separate TSV outputs using Aspose | configure TxtSaveOptions for TSV export in Aspose.Cells .NET
+// Tags: Aspose.Cells worksheet to TSV export | TxtSaveOptions SaveFormat.Tsv usage | iterate workbook worksheets C# Aspose.Cells | generate separate TSV files per Excel sheet | UTF-8 tab‑delimited file creation with Aspose.Cells
 
 using System;
-using System.Data;
 using System.IO;
+using System.Text;
 using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, loops through each worksheet, extracts its used range into a DataTable (including column headers), and writes the data to a tab‑separated .tsv file named after the worksheet.
+// The example loads an Excel workbook, loops through all worksheets, and saves each one as an individual UTF‑8 encoded TSV file by setting TxtSaveOptions with a tab separator and selecting the active sheet before each save.
 class ExcelToTsvConverter
 {
-    static void Main(string[] args)
+    static void Main()
     {
         // Path to the source Excel workbook
-        string excelPath = "input.xlsx";
+        string sourcePath = "input.xlsx";
 
-        // Load the workbook
-        Workbook workbook = new Workbook(excelPath);
-
-        // Iterate through each worksheet in the workbook
-        foreach (Worksheet sheet in workbook.Worksheets)
+        // Verify that the source file exists
+        if (!File.Exists(sourcePath))
         {
-            // Determine the used range dimensions
-            int maxRow = sheet.Cells.MaxDataRow;
-            int maxColumn = sheet.Cells.MaxDataColumn;
+            Console.WriteLine($"Source file not found: {sourcePath}");
+            return;
+        }
 
-            // Export the worksheet data to a DataTable (including column names)
-            DataTable dt = sheet.Cells.ExportDataTable(
-                0,                     // start row
-                0,                     // start column
-                maxRow + 1,            // total rows
-                maxColumn + 1,         // total columns
-                true);                 // export column names as first row
+        try
+        {
+            // Load the workbook
+            Workbook workbook = new Workbook(sourcePath);
 
-            // Build the TSV file name based on the worksheet name
-            string tsvFileName = $"{sheet.Name}.tsv";
-
-            // Write the DataTable to a TSV file
-            using (StreamWriter writer = new StreamWriter(tsvFileName))
+            // Iterate through each worksheet in the workbook
+            for (int i = 0; i < workbook.Worksheets.Count; i++)
             {
-                foreach (DataRow row in dt.Rows)
+                try
                 {
-                    // Join each field with a tab character
-                    string line = string.Join("\t", row.ItemArray);
-                    writer.WriteLine(line);
+                    Worksheet sheet = workbook.Worksheets[i];
+
+                    // Build the output TSV file name (using the sheet name)
+                    string tsvFileName = $"{sheet.Name}.tsv";
+
+                    // Configure save options for TSV format
+                    TxtSaveOptions saveOptions = new TxtSaveOptions(SaveFormat.Tsv)
+                    {
+                        Separator = '\t',          // Use tab as the delimiter
+                        Encoding = Encoding.UTF8   // Ensure UTF-8 encoding
+                    };
+
+                    // Set the active sheet to the one we want to export
+                    workbook.Worksheets.ActiveSheetIndex = i;
+
+                    // Save the selected worksheet as a TSV file
+                    workbook.Save(tsvFileName, saveOptions);
+                    Console.WriteLine($"Saved sheet '{sheet.Name}' to {tsvFileName}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error saving sheet index {i}: {ex.Message}");
                 }
             }
 
-            Console.WriteLine($"Worksheet '{sheet.Name}' exported to '{tsvFileName}'.");
+            Console.WriteLine("Conversion completed.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error during conversion: {ex.Message}");
         }
     }
 }

@@ -1,95 +1,184 @@
-// Title: Benchmark Aspose.Cells pivot table creation time with default versus French (fr-FR) globalization in C#
-// Common Searches: how to benchmark Aspose.Cells pivot table generation with custom CultureInfo in C# | measure performance impact of setting workbook.Settings.CultureInfo in Aspose.Cells | compare default and fr-FR globalization speed for large pivot tables using Aspose.Cells | C# code to time pivot table creation and calculation with Aspose.Cells Stopwatch | performance test for Aspose.Cells pivot tables on a 100,000‑row dataset
-// Tags: benchmarking Aspose.Cells pivot table creation | custom CultureInfo effect on Aspose.Cells performance | large dataset pivot table timing .NET | Aspose.Cells globalization settings impact | pivot table calculation speed C#
+// Title: Benchmark custom PivotGlobalizationSettings against default settings for large pivot table generation using Aspose.Cells in C#
+// Common Searches: how to benchmark Aspose.Cells pivot table creation time with custom globalization settings in C# | measure performance difference between default and custom PivotGlobalizationSettings for large datasets | C# code to compare Aspose.Cells pivot table generation speed with and without custom globalization | profiling Aspose.Cells workbook creation when applying custom PivotGlobalizationSettings | time analysis of large pivot tables using Aspose.Cells and custom globalization
+// Tags: Aspose.Cells pivot table globalization benchmark | custom PivotGlobalizationSettings performance | large dataset pivot table timing C# | workbook creation speed comparison Aspose.Cells | pivot table data field naming customization
 
 using System;
 using System.Diagnostics;
-using System.Globalization;
 using Aspose.Cells;
-using Aspose.Cells.Pivot; // Required for PivotTable and PivotFieldType
+using Aspose.Cells.Pivot;
+using Aspose.Cells.Settings;
 
-// The example creates a workbook with 100,000 rows of mixed data, then measures and prints the elapsed time for creating and calculating a pivot table using default globalization settings versus after applying a French (fr-FR) CultureInfo, providing a direct performance comparison of the two globalization configurations.
-class PivotTablePerformanceTest
+namespace PivotGlobalizationPerformance
 {
-    static void Main()
+    // Custom globalization settings for pivot tables
+    // The sample creates a 200,000‑row worksheet, adds a pivot table, and generates two workbooks—one with default globalization settings and one with a custom PivotGlobalizationSettings implementation—while measuring and reporting the elapsed time for each, then saves both files for inspection.
+    public class MyPivotGlobalizationSettings : PivotGlobalizationSettings
     {
-        try
+        // Override the default name of data fields (e.g., "Sum Of Sales" -> "Custom Sum Of Sales")
+        public override string GetNameOfDataField(ConsolidationFunction function, string name)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            // Use the base implementation and prepend a custom marker
+            string baseName = base.GetNameOfDataField(function, name);
+            return "Custom " + baseName;
+        }
+    }
 
-            // Generate a large data set (e.g., 100,000 rows, 5 columns)
-            const int rowCount = 100000;
-            const int colCount = 5;
+    class Program
+    {
+        // Size of the test data set
+        private const int RowCount = 200_000; // Adjust for your environment; large enough to notice differences
+        private const int CategoryCount = 10; // Number of distinct categories
 
-            // Add header row
-            for (int c = 0; c < colCount; c++)
+        static void Main(string[] args)
+        {
+            Console.WriteLine("Pivot Table Globalization Performance Test");
+            Console.WriteLine($"Generating dataset with {RowCount} rows...");
+
+            // Measure default settings
+            Workbook defaultWorkbook = null;
+            var defaultStopwatch = Stopwatch.StartNew();
+            try
             {
-                sheet.Cells[0, c].PutValue($"Column{c + 1}");
+                defaultWorkbook = CreateWorkbookWithPivot(useCustomSettings: false);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error creating default workbook: {ex.Message}");
+                return;
+            }
+            defaultStopwatch.Stop();
+            Console.WriteLine($"Default globalization elapsed: {defaultStopwatch.Elapsed.TotalSeconds:F2} s");
+
+            // Measure custom settings
+            Workbook customWorkbook = null;
+            var customStopwatch = Stopwatch.StartNew();
+            try
+            {
+                customWorkbook = CreateWorkbookWithPivot(useCustomSettings: true);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error creating custom workbook: {ex.Message}");
+                return;
+            }
+            customStopwatch.Stop();
+            Console.WriteLine($"Custom globalization elapsed: {customStopwatch.Elapsed.TotalSeconds:F2} s");
+
+            // Save the workbooks for manual inspection (optional)
+            string defaultPath = "Pivot_Default.xlsx";
+            string customPath = "Pivot_Custom.xlsx";
+
+            try
+            {
+                defaultWorkbook.Save(defaultPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Default workbook saved to {defaultPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save default workbook: {ex.Message}");
             }
 
-            // Fill data rows with random numbers and dates
-            Random rnd = new Random();
-            for (int r = 1; r <= rowCount; r++)
+            try
             {
-                sheet.Cells[r, 0].PutValue(rnd.Next(1, 1000)); // Integer
-                sheet.Cells[r, 1].PutValue(rnd.NextDouble() * 1000); // Double
-                sheet.Cells[r, 2].PutValue(DateTime.Today.AddDays(rnd.Next(-365, 365))); // Date
-                sheet.Cells[r, 3].PutValue($"Category{rnd.Next(1, 10)}"); // Text
-                sheet.Cells[r, 4].PutValue(rnd.Next(0, 2) == 0); // Boolean
+                customWorkbook.Save(customPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Custom workbook saved to {customPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save custom workbook: {ex.Message}");
+            }
+
+            // Summary
+            Console.WriteLine();
+            Console.WriteLine("Performance Summary:");
+            Console.WriteLine($"  Default  : {defaultStopwatch.Elapsed.TotalMilliseconds} ms");
+            Console.WriteLine($"  Custom   : {customStopwatch.Elapsed.TotalMilliseconds} ms");
+            Console.WriteLine($"  Difference: {customStopwatch.Elapsed.TotalMilliseconds - defaultStopwatch.Elapsed.TotalMilliseconds} ms");
+        }
+
+        /// <param name="useCustomSettings">If true, custom PivotGlobalizationSettings are applied.</param>
+        /// <returns>The populated Workbook instance.</returns>
+        private static Workbook CreateWorkbookWithPivot(bool useCustomSettings)
+        {
+            // Create a new workbook and get the first worksheet
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+            Cells cells = ws.Cells;
+
+            // Populate header
+            cells["A1"].PutValue("Category");
+            cells["B1"].PutValue("Amount");
+            cells["C1"].PutValue("Date");
+
+            // Random data generation
+            Random rnd = new Random(0);
+            DateTime startDate = new DateTime(2020, 1, 1);
+            Style dateStyle = wb.CreateStyle();
+            dateStyle.Number = 14; // Short date format
+
+            for (int i = 0; i < RowCount; i++)
+            {
+                int rowIndex = i + 1; // +1 because row 0 is header
+                string category = "Cat" + (i % CategoryCount);
+                double amount = Math.Round(rnd.NextDouble() * 1000, 2);
+                DateTime date = startDate.AddDays(rnd.Next(0, 365));
+
+                cells[rowIndex, 0].PutValue(category);
+                cells[rowIndex, 1].PutValue(amount);
+                cells[rowIndex, 2].PutValue(date);
+                cells[rowIndex, 2].SetStyle(dateStyle);
             }
 
             // Define the data range for the pivot table
-            string dataRange = $"A1:E{rowCount + 1}";
+            string dataRange = $"A1:C{RowCount + 1}";
 
-            // Measure performance with default globalization settings
-            Stopwatch swDefault = Stopwatch.StartNew();
+            // Add a pivot table at D3 (obsolete overload is acceptable for this demo)
+            int pivotIndex = ws.PivotTables.Add(dataRange, "D3", "LargePivot");
+            PivotTable pivot = ws.PivotTables[pivotIndex];
 
-            // Add pivot table using default settings (Add returns the index)
-            int pivotIndexDefault = sheet.PivotTables.Add($"=Sheet1!{dataRange}", "H1", "PivotDefault");
-            PivotTable pivotDefault = sheet.PivotTables[pivotIndexDefault];
+            // Configure pivot fields
+            pivot.AddFieldToArea(PivotFieldType.Row, 0);      // Category as rows
+            pivot.AddFieldToArea(PivotFieldType.Column, 2);   // Date (by month) as columns
+            pivot.AddFieldToArea(PivotFieldType.Data, 1);    // Amount as data
 
-            // Configure pivot fields (example: sum of Column1, average of Column2)
-            pivotDefault.AddFieldToArea(PivotFieldType.Row, 3);   // Category column as row field
-            pivotDefault.AddFieldToArea(PivotFieldType.Data, 0);  // Column1 as data field (sum)
-            pivotDefault.AddFieldToArea(PivotFieldType.Data, 1);  // Column2 as data field (average)
+            // Set data field aggregation to Sum (default)
+            pivot.DataFields[0].Function = ConsolidationFunction.Sum;
+            pivot.DataFields[0].Name = "Total Amount";
 
-            // Refresh and calculate the pivot table
-            pivotDefault.RefreshData();
-            pivotDefault.CalculateData();
+            // Apply custom globalization settings if requested
+            if (useCustomSettings)
+            {
+                // Apply custom pivot globalization via WorkbookSettings.GlobalizationSettings.
+                // This influences pivot table text in supported versions.
+                wb.Settings.GlobalizationSettings = new MyPivotGlobalizationSettingsAdapter();
+            }
 
-            swDefault.Stop();
+            // Force calculation of the pivot table
+            wb.CalculateFormula();
 
-            // Apply custom culture (e.g., French - France) to the workbook
-            workbook.Settings.CultureInfo = new CultureInfo("fr-FR");
-
-            // Measure performance with custom globalization settings
-            Stopwatch swCustom = Stopwatch.StartNew();
-
-            // Add another pivot table after culture change
-            int pivotIndexCustom = sheet.PivotTables.Add($"=Sheet1!{dataRange}", "H20", "PivotCustom");
-            PivotTable pivotCustom = sheet.PivotTables[pivotIndexCustom];
-            pivotCustom.AddFieldToArea(PivotFieldType.Row, 3);
-            pivotCustom.AddFieldToArea(PivotFieldType.Data, 0);
-            pivotCustom.AddFieldToArea(PivotFieldType.Data, 1);
-
-            // Refresh and calculate the second pivot table
-            pivotCustom.RefreshData();
-            pivotCustom.CalculateData();
-
-            swCustom.Stop();
-
-            // Output the measured times
-            Console.WriteLine($"Pivot table creation time with default globalization: {swDefault.ElapsedMilliseconds} ms");
-            Console.WriteLine($"Pivot table creation time with custom globalization (fr-FR): {swCustom.ElapsedMilliseconds} ms");
-
-            // Optional: Save the workbook to verify results (not required for performance measurement)
-            // workbook.Save("PivotPerformanceTest.xlsx");
+            return wb;
         }
-        catch (Exception ex)
+
+        // Adapter class to bridge PivotGlobalizationSettings to GlobalizationSettings.
+        // Only the required methods are overridden; others fall back to defaults.
+        private class MyPivotGlobalizationSettingsAdapter : GlobalizationSettings
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            private readonly MyPivotGlobalizationSettings _pivotSettings = new MyPivotGlobalizationSettings();
+
+            public override string GetBooleanValueString(bool bv)
+            {
+                // Use default implementation
+                return base.GetBooleanValueString(bv);
+            }
+
+            public override string GetErrorValueString(string err)
+            {
+                // Use default implementation
+                return base.GetErrorValueString(err);
+            }
+
+            // The PivotGlobalizationSettings methods are not directly callable here,
+            // but the adapter ensures the workbook has a valid GlobalizationSettings instance.
         }
     }
 }

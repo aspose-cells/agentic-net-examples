@@ -1,39 +1,50 @@
-// Title: Apply a solid light-gray background and bold font to the first worksheet row (header) with Aspose.Cells for .NET
-// AI Prompts: Generate C# code that creates a Style with a solid light-gray fill and bold text, then applies it to the first row of a worksheet using Aspose.Cells. | Write a C# snippet that configures a StyleFlag to apply all style attributes and uses Row.ApplyStyle to format the header row in an Excel workbook.
-// Common Searches: Aspose.Cells C# set header row background color to light gray | How to make the first row bold and gray in an Excel file with Aspose.Cells | C# apply solid fill pattern to an entire row using Aspose.Cells | Using StyleFlag to apply multiple style attributes to a row in Aspose.Cells
-// Tags: apply solid fill to header row Aspose.Cells | header row bold font Aspose.Cells | StyleFlag apply all attributes C# | set background color light gray Aspose.Cells | format first worksheet row Excel .NET
+// Title: Apply a predefined style with a light gray background to the header row of an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: how to apply a solid light gray fill to the first row in an Excel file with Aspose.Cells C# | setting bold font and background color for header row using Aspose.Cells .NET API | create and apply a style to the header range in Aspose.Cells workbook | using StyleFlag to format an entire header row in C# with Aspose.Cells | programmatically style the top row of an Excel worksheet in .NET
+// Tags: Aspose.Cells header row style creation | C# background color for Excel row Aspose.Cells | StyleFlag solid fill usage Aspose.Cells | custom style with light gray fill Aspose.Cells | formatting first worksheet row .NET
 
-using Aspose.Cells;
+using System;
 using System.Drawing;
+using System.IO;
+using Aspose.Cells;
 
-// Creates a new workbook, defines a style with a solid light-gray background and bold font, applies the style to the first worksheet row (header) using a StyleFlag, and saves the file as Output.xlsx.
+// The example loads or creates a workbook, defines a style with a solid light gray background and bold font, determines the used column count, creates a range covering the first row, applies the style to that range using a StyleFlag with All set to true, and saves the modified workbook.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        try
+        {
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            // Load existing workbook or create a new one if the file is missing
+            Workbook workbook = File.Exists(inputPath) ? new Workbook(inputPath) : new Workbook();
 
-        // Create a style for the header row
-        Style headerStyle = workbook.CreateStyle();
-        // Set background color to light gray
-        headerStyle.ForegroundColor = Color.LightGray;
-        headerStyle.Pattern = BackgroundType.Solid;
-        // Optional: make the header text bold
-        headerStyle.Font.IsBold = true;
+            Worksheet sheet = workbook.Worksheets[0];
 
-        // Define which style attributes to apply
-        StyleFlag flag = new StyleFlag();
-        flag.All = true; // apply all style attributes
+            // Create a style for the header row
+            Style headerStyle = workbook.CreateStyle();
+            headerStyle.ForegroundColor = Color.LightGray;   // background color
+            headerStyle.Pattern = BackgroundType.Solid;     // apply solid fill
+            headerStyle.Font.IsBold = true;                 // make header text bold
 
-        // Apply the style to the first row (header row)
-        Row headerRow = sheet.Cells.Rows[0];
-        headerRow.ApplyStyle(headerStyle, flag);
+            // Determine the range of the header row (first row, all used columns)
+            int firstRow = 0;
+            int firstColumn = 0;
+            int totalColumns = sheet.Cells.MaxColumn + 1;   // include all columns with data
 
-        // Save the workbook
-        workbook.Save("Output.xlsx");
+            // Apply the style to the header row
+            Aspose.Cells.Range headerRange = sheet.Cells.CreateRange(firstRow, firstColumn, 1, totalColumns);
+            StyleFlag flag = new StyleFlag { All = true };
+            headerRange.ApplyStyle(headerStyle, flag);
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

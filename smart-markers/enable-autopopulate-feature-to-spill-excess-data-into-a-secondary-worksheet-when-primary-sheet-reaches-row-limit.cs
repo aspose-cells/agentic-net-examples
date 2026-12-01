@@ -1,82 +1,71 @@
-// Title: How to automatically spill rows to an overflow worksheet when a primary sheet reaches a row limit using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code with Aspose.Cells that fills a primary worksheet up to a configurable row count and then continues inserting rows into a second worksheet. | Create a method that accepts a list of string arrays and a maximum rows‑per‑sheet value, and generates an Excel file where excess rows are written to an overflow sheet using Aspose.Cells. | Generate a sample workbook that demonstrates splitting 2500 rows between "PrimaryData" and "OverflowData" worksheets based on a 1000‑row threshold.
-// Common Searches: Aspose.Cells C# write data to multiple worksheets after reaching row limit | How to split Excel rows into an overflow sheet with Aspose.Cells .NET | C# Aspose.Cells auto move rows to secondary worksheet when first sheet is full | limit rows per worksheet Aspose.Cells example | auto populate overflow worksheet when primary sheet exceeds row count
-// Tags: spill rows to overflow worksheet Aspose.Cells | row limit per sheet C# Aspose.Cells | auto populate secondary worksheet Aspose.Cells | split data across worksheets Aspose.Cells .NET | write large dataset to multiple Excel sheets Aspose.Cells
+// Title: How to automatically spill excess rows to a secondary worksheet when the primary sheet reaches Excel’s 1,048,576‑row limit using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# write data beyond Excel row limit to another sheet | C# split large dataset across multiple worksheets with Aspose.Cells | How to handle Excel max rows in Aspose.Cells by creating overflow worksheet | Aspose.Cells example for spilling rows to secondary worksheet after row limit | Write 2 million rows to Excel using Aspose.Cells and overflow to second sheet
+// Tags: spill rows to secondary worksheet Aspose.Cells | handle Excel max row limit C# | auto overflow rows Aspose.Cells | multiple worksheets data export Aspose.Cells | large dataset Excel generation Aspose.Cells
 
+using Aspose.Cells;
 using System;
 using System.Collections.Generic;
-using Aspose.Cells;
 
-// The example creates a new workbook, adds a primary sheet named "PrimaryData" and an overflow sheet named "OverflowData", generates sample data, writes rows to the primary sheet up to a defined maximum (e.g., 1000 rows), then automatically continues writing remaining rows to the overflow sheet, and finally saves the workbook as AutoPopulateSpillResult.xlsx.
-class AutoPopulateSpillExample
+// The sample defines Excel's maximum row count, generates two million rows, creates a workbook with a primary and a secondary worksheet, writes headers, fills the primary sheet until the 1,048,576‑row limit is reached, then continues writing remaining rows to the secondary sheet, and saves the file as Spillover.xlsx.
+class Program
 {
     static void Main()
     {
-        // Create a new workbook (lifecycle rule: create)
+        // Maximum rows per worksheet in Excel (1,048,576)
+        const int MaxRows = 1048576;
+
+        // Example data source with more rows than the limit
+        List<string[]> data = GenerateData(2000000); // 2 million rows
+
+        // Create a new workbook (primary sheet is created by default)
         Workbook workbook = new Workbook();
 
-        // Access the primary worksheet (default sheet)
+        // Rename the default sheet to "Primary"
         Worksheet primarySheet = workbook.Worksheets[0];
-        primarySheet.Name = "PrimaryData";
+        primarySheet.Name = "Primary";
 
-        // Add a secondary worksheet for overflow data
-        Worksheet overflowSheet = workbook.Worksheets.Add("OverflowData");
+        // Add a secondary worksheet to receive overflow rows
+        Worksheet secondarySheet = workbook.Worksheets.Add("Secondary");
 
-        // Define the maximum number of rows allowed in the primary sheet
-        // (e.g., 1000 rows for demonstration; adjust as needed)
-        const int maxPrimaryRows = 1000;
+        // Optional: write column headers on both sheets
+        primarySheet.Cells[0, 0].PutValue("Column1");
+        primarySheet.Cells[0, 1].PutValue("Column2");
+        secondarySheet.Cells[0, 0].PutValue("Column1");
+        secondarySheet.Cells[0, 1].PutValue("Column2");
 
-        // Sample data to populate (replace with actual data source)
-        List<string[]> data = GenerateSampleData(2500); // 2500 rows of sample data
-
-        // Populate data, spilling excess rows to the overflow sheet
-        int primaryRowIndex = 0;   // zero‑based index for primary sheet
-        int overflowRowIndex = 0;  // zero‑based index for overflow sheet
+        // Start writing data after the header row
+        int primaryRow = 1;
+        int secondaryRow = 1;
 
         foreach (var row in data)
         {
-            // Determine target worksheet based on current row index
-            Worksheet targetSheet;
-            int targetRowIndex;
-
-            if (primaryRowIndex < maxPrimaryRows)
+            if (primaryRow < MaxRows)
             {
-                targetSheet = primarySheet;
-                targetRowIndex = primaryRowIndex;
-                primaryRowIndex++;
+                // Write to primary sheet while within row limit
+                primarySheet.Cells[primaryRow, 0].PutValue(row[0]);
+                primarySheet.Cells[primaryRow, 1].PutValue(row[1]);
+                primaryRow++;
             }
             else
             {
-                targetSheet = overflowSheet;
-                targetRowIndex = overflowRowIndex;
-                overflowRowIndex++;
-            }
-
-            // Write each column value into the target worksheet
-            for (int col = 0; col < row.Length; col++)
-            {
-                // Cells are addressed by zero‑based indices
-                targetSheet.Cells[targetRowIndex, col].PutValue(row[col]);
+                // Spill excess rows into secondary sheet
+                secondarySheet.Cells[secondaryRow, 0].PutValue(row[0]);
+                secondarySheet.Cells[secondaryRow, 1].PutValue(row[1]);
+                secondaryRow++;
             }
         }
 
-        // Save the workbook to a file (lifecycle rule: save)
-        workbook.Save("AutoPopulateSpillResult.xlsx");
+        // Save the workbook to a file
+        workbook.Save("Spillover.xlsx");
     }
 
-    // Helper method to generate sample data (rows x columns)
-    static List<string[]> GenerateSampleData(int rowCount)
+    // Generates dummy data for demonstration purposes
+    static List<string[]> GenerateData(int rowCount)
     {
-        var list = new List<string[]>();
-        for (int i = 1; i <= rowCount; i++)
+        var list = new List<string[]>(rowCount);
+        for (int i = 0; i < rowCount; i++)
         {
-            // Example: three columns per row
-            list.Add(new string[]
-            {
-                $"Row{i}",
-                $"ValueA{i}",
-                $"ValueB{i}"
-            });
+            list.Add(new string[] { $"Item {i + 1}", $"Value {i + 1}" });
         }
         return list;
     }

@@ -1,12 +1,12 @@
-// Title: Apply password write protection, set author, and add audit comments to an Excel workbook with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells protect Excel workbook with password and set author name | How to add custom document property for audit comments using Aspose.Cells .NET | Aspose.Cells example for write‑protecting a workbook and recording audit metadata | Saving a password‑protected .xlsx file with author and comments via Aspose.Cells | Set workbook author and custom property before saving protected Excel file in C#
-// Tags: workbook write protection Aspose.Cells | set workbook author Aspose.Cells .NET | custom document property audit Aspose.Cells | protect Excel file with password Aspose.Cells | save protected workbook as xlsx Aspose.Cells
+// Title: Apply write protection with author name and audit comments to an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells how to protect a workbook and store author information | set user name and comments on Excel workbook protection with Aspose.Cells | apply write‑protect to entire workbook and add audit log in .NET | using reflection to set Protection properties in Aspose.Cells C# | save password‑protected Excel file with metadata using Aspose.Cells
+// Tags: workbook password protection Aspose.Cells | set protection user name Aspose.Cells | add audit comments to protected Excel workbook C# | protect entire Excel file Aspose.Cells .NET | reflection access Protection object Aspose.Cells
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The C# program creates a new workbook, inserts sample data, applies write protection with a password, assigns an author name, adds a custom document property for audit comments, and saves the result as a password‑protected Excel file.
+// The example creates a new workbook, inserts sample data, applies password‑based write protection to the whole workbook, and—via reflection—sets the protection's user name and audit comments when the Protection API is available, then saves the file while ensuring the output directory exists.
 class Program
 {
     static void Main()
@@ -16,30 +16,48 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Add some sample data
+            // Add sample data
             Worksheet sheet = workbook.Worksheets[0];
             sheet.Cells["A1"].PutValue("Sample Data");
+            sheet.Cells["B1"].PutValue(100);
 
-            // Apply write protection with a password
-            workbook.Protect(ProtectionType.All, "StrongPassword123");
+            // Define a password for write protection
+            string password = "MySecurePassword";
 
-            // Set author name
-            workbook.Settings.Author = "John Doe";
+            // Apply write protection to the entire workbook
+            workbook.Protect(ProtectionType.All, password);
 
-            // Add a custom document property for audit comments
-            string auditComment = $"Workbook protected for audit purposes on {DateTime.Now:yyyy-MM-dd}";
-            workbook.CustomDocumentProperties.Add("Comments", auditComment);
-
-            // Define output path
-            string outputPath = "ProtectedWorkbook.xlsx";
+            // Set audit information if the Protection API is available (newer versions)
+            var protectionProp = workbook.GetType().GetProperty("Protection");
+            if (protectionProp != null)
+            {
+                // Retrieve the Protection object via reflection
+                object protectionObj = protectionProp.GetValue(workbook);
+                if (protectionObj != null)
+                {
+                    // Use dynamic to invoke methods without compile‑time binding
+                    dynamic protection = protectionObj;
+                    protection.SetUserName("Jane Smith");
+                    protection.SetComments("Workbook write‑protected for audit tracking on " + DateTime.Now.ToString("yyyy-MM-dd"));
+                }
+            }
 
             // Save the protected workbook
+            string outputPath = "WriteProtectedWorkbook.xlsx";
+
+            // Ensure the directory exists (prevents FileNotFoundException for invalid paths)
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

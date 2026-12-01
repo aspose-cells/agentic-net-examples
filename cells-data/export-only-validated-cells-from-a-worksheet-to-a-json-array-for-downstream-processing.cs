@@ -1,15 +1,14 @@
-// Title: Export validated cells from the first worksheet of an Excel workbook to a JSON file using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that loads an .xlsx file with Aspose.Cells, iterates over the used range of the first worksheet, and writes each cell's address and value to a pretty‑printed JSON array on disk. | Create a method that verifies the input Excel file exists, ensures the output directory is created, and serializes a list of objects containing cell address and value to JSON using System.Text.Json. | Write robust error‑handling that logs cell‑level exceptions during iteration, continues processing remaining cells, and finally saves the collected data to a JSON file.
-// Common Searches: how to use Aspose.Cells in C# to convert worksheet cells to JSON | C# export Excel used range to JSON array with Aspose.Cells | serialize cell address and value to JSON using Aspose.Cells .NET | Aspose.Cells example for writing validated cell data to a JSON file | handle missing Excel file and create output folder when exporting cells to JSON in C#
-// Tags: Aspose.Cells export worksheet cells to JSON | C# serialize Excel cell address and value | used range iteration Aspose.Cells | System.Text.Json output file creation | cell processing error handling Aspose.Cells
+// Title: Export cells with data validation from an Excel worksheet to a JSON array using Aspose.Cells for .NET
+// Common Searches: how to retrieve only data‑validated cells from an .xlsx file with Aspose.Cells in C# | C# Aspose.Cells example to export validated cell addresses and values to JSON | serialize Excel cells that have validation rules to JSON using Aspose.Cells .NET | extract cells with validation from first worksheet and write JSON array in C# | Aspose.Cells get validation object for each cell and output as JSON
+// Tags: Aspose.Cells export validated cells JSON | C# extract data validation cells Aspose.Cells | serialize Excel validation data to JSON | iterate worksheet used range Aspose.Cells | retrieve cell validation objects C#
 
-using Aspose.Cells;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using Aspose.Cells;
 
-// The sample loads an input.xlsx workbook, accesses the first worksheet, iterates through its used range, treats every cell as validated, collects each cell's address and value into a list, serializes the list to an indented JSON array with System.Text.Json, creates the output directory if necessary, writes the result to validated_cells.json, and logs any cell‑level errors while continuing processing.
+// Loads an Excel workbook, scans the first worksheet's used range for cells that have data validation, collects each cell's address and value, serializes the collection into a formatted JSON array, and writes the JSON to the console.
 class ExportValidatedCells
 {
     static void Main()
@@ -17,80 +16,58 @@ class ExportValidatedCells
         try
         {
             const string inputPath = "input.xlsx";
-            const string outputPath = "validated_cells.json";
 
-            // Verify that the input workbook exists
+            // Ensure the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
                 return;
             }
 
-            // Load the workbook
+            // Load the workbook (lifecycle rule: load)
             Workbook workbook = new Workbook(inputPath);
 
             // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Determine the used range of the worksheet (avoid ambiguity with System.Range)
-            Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
-            int startRow = usedRange.FirstRow;
-            int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
-            int startCol = usedRange.FirstColumn;
-            int endCol = usedRange.FirstColumn + usedRange.ColumnCount - 1;
+            // Prepare a list to hold validated cell information
+            var validatedCells = new List<Dictionary<string, object>>();
 
-            // List to hold validated cell information
-            var validatedCells = new List<object>();
+            // Determine the used range of the worksheet
+            Aspose.Cells.Range usedRange = worksheet.Cells.MaxDisplayRange;
 
             // Iterate through each cell in the used range
-            for (int row = startRow; row <= endRow; row++)
+            for (int row = usedRange.FirstRow; row < usedRange.FirstRow + usedRange.RowCount; row++)
             {
-                for (int col = startCol; col <= endCol; col++)
+                for (int col = usedRange.FirstColumn; col < usedRange.FirstColumn + usedRange.ColumnCount; col++)
                 {
-                    try
-                    {
-                        Cell cell = sheet.Cells[row, col];
+                    Cell cell = worksheet.Cells[row, col];
 
-                        // In this example we treat all cells as "validated"
-                        // Add cell address and value to the result list
-                        validatedCells.Add(new
+                    // Retrieve validation object for the cell, if any
+                    Validation validation = cell.GetValidation();
+
+                    // If the cell has validation applied, store its address and value
+                    if (validation != null)
+                    {
+                        var cellInfo = new Dictionary<string, object>
                         {
-                            Address = cell.Name,
-                            Value = cell.Value
-                        });
-                    }
-                    catch (Exception cellEx)
-                    {
-                        // Log cell‑level errors but continue processing other cells
-                        Console.WriteLine($"Cell processing error at {sheet.Cells[row, col].Name}: {cellEx.Message}");
+                            ["Address"] = cell.Name,
+                            ["Value"] = cell.Value
+                        };
+                        validatedCells.Add(cellInfo);
                     }
                 }
             }
 
-            // Serialize the list of validated cells to JSON
-            var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
-            string json = JsonSerializer.Serialize(validatedCells, jsonOptions);
+            // Serialize the list of validated cells to a JSON array
+            string jsonOutput = JsonSerializer.Serialize(validatedCells, new JsonSerializerOptions { WriteIndented = true });
 
-            // Ensure the output directory exists
-            try
-            {
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-            }
-            catch (Exception dirEx)
-            {
-                Console.WriteLine($"Failed to create output directory: {dirEx.Message}");
-            }
-
-            // Write the JSON output to a file
-            File.WriteAllText(outputPath, json);
-            Console.WriteLine($"Validated cells have been exported to \"{outputPath}\".");
+            // Output the JSON string
+            Console.WriteLine(jsonOutput);
         }
         catch (Exception ex)
         {
+            // Log unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -1,66 +1,73 @@
-// Title: Convert multiple Excel workbooks to HTML in C# with file‑size‑based HtmlCrossType using Aspose.Cells
-// AI Prompts: Generate C# code that scans a folder for .xlsx files, loads each workbook with Aspose.Cells, checks the file size, and saves it as HTML using HtmlSaveOptions where the output mode is a single file for files larger than 1 MB and multiple files for smaller ones. | Modify the existing conversion loop to enable base‑64 image embedding when the workbook size exceeds a configurable threshold and to switch the HTML output mode accordingly, then write the HTML output to a designated directory. | Create a helper method `ConvertToHtml(string sourcePath, string destFolder, long sizeThreshold)` that determines the workbook size, configures HtmlSaveOptions with the appropriate output mode (single‑file or split) and image embedding options, saves the HTML file, and returns the generated file path.
-// Common Searches: aspnet convert a batch of .xlsx files to html with different output modes based on file size | c# Aspose.Cells how to set HTML output mode per workbook in a loop | conditional base64 image embedding for large Excel files when saving as HTML using Aspose.Cells | example code for size‑dependent HTML export options in Aspose.Cells C#
-// Tags: Aspose.Cells batch workbook to HTML conversion | HtmlSaveOptions HtmlCrossType based on file size | C# conditional HTML export settings for Excel | ExportImagesAsBase64 large Excel files Aspose.Cells | automated folder processing Excel to HTML .NET
+// Title: Batch convert Excel workbooks to HTML with file‑size‑based HtmlSaveOptions in C# (Aspose.Cells)
+// Common Searches: C# code to convert all .xlsx files in a folder to HTML using Aspose.Cells | how to set HtmlSaveOptions.ExportImagesAsBase64 based on workbook size | loop through multiple workbooks and apply different HtmlSaveOptions per file | save large Excel files as HTML with external images using Aspose.Cells | automate Excel to HTML conversion with size thresholds in .NET
+// Tags: batch Excel to HTML conversion Aspose.Cells C# | size‑dependent HtmlSaveOptions configuration | ExportImagesAsBase64 conditional setting | process multiple workbooks in a directory | HTML export for large Excel files Aspose.Cells | file size based HTML save options .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace WorkbookHtmlConversion
+// The sample scans a directory for *.xlsx files, checks each file’s byte size, configures Aspose.Cells HtmlSaveOptions (toggling ExportImagesAsBase64) according to defined size thresholds, loads the workbook, and saves it as an HTML file in a target folder, with error handling for missing files.
+class WorkbookHtmlConverter
 {
-    // The sample program enumerates all .xlsx files in a given input directory, creates an output folder if needed, and for each workbook determines its byte size. It loads the workbook with Aspose.Cells, configures HtmlSaveOptions (adjusting the output mode and optionally embedding images as Base64 when a size threshold is exceeded), saves the workbook as an .html file in the output directory, and logs success or any errors.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        // Folder containing the source workbooks
+        string inputFolder = @"C:\InputWorkbooks";
+        // Folder where the HTML files will be saved
+        string outputFolder = @"C:\OutputHtml";
+
+        // Ensure the output directory exists
+        Directory.CreateDirectory(outputFolder);
+
+        // Get all Excel files in the input folder
+        string[] workbookFiles = Directory.GetFiles(inputFolder, "*.xlsx");
+
+        foreach (string workbookPath in workbookFiles)
         {
-            // Input and output directories (adjust as needed)
-            string inputFolder = @"C:\InputWorkbooks";
-            string outputFolder = @"C:\OutputHtml";
-
-            // Ensure output directory exists
-            if (!Directory.Exists(outputFolder))
-                Directory.CreateDirectory(outputFolder);
-
-            // Get all Excel files in the input folder
-            string[] workbookFiles = Directory.GetFiles(inputFolder, "*.xlsx");
-
-            foreach (string workbookPath in workbookFiles)
+            // Verify the workbook file exists before attempting to load it
+            if (!File.Exists(workbookPath))
             {
-                // Verify the workbook file exists before attempting to load
-                if (!File.Exists(workbookPath))
+                Console.WriteLine($"File not found: {workbookPath}");
+                continue;
+            }
+
+            try
+            {
+                // Determine the file size (in bytes)
+                long fileSize = new FileInfo(workbookPath).Length;
+
+                // Create HtmlSaveOptions (cross‑type handling is not available in this version)
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
+
+                // Optionally adjust other settings based on size (example: export images as base64 for smaller files)
+                if (fileSize < 1_000_000) // less than 1 MB
                 {
-                    Console.WriteLine($"File not found: {workbookPath}");
-                    continue;
+                    htmlOptions.ExportImagesAsBase64 = true;
+                }
+                else if (fileSize < 5_000_000) // between 1 MB and 5 MB
+                {
+                    htmlOptions.ExportImagesAsBase64 = false;
+                }
+                else // 5 MB or larger
+                {
+                    // For large files, keep images as separate files to reduce HTML size
+                    htmlOptions.ExportImagesAsBase64 = false;
                 }
 
-                try
-                {
-                    // Determine file size (bytes)
-                    long fileSize = new FileInfo(workbookPath).Length;
+                // Load the workbook
+                Workbook workbook = new Workbook(workbookPath);
 
-                    // Load the workbook
-                    Workbook workbook = new Workbook(workbookPath);
+                // Build the output HTML file path
+                string fileNameWithoutExt = Path.GetFileNameWithoutExtension(workbookPath);
+                string htmlPath = Path.Combine(outputFolder, fileNameWithoutExt + ".html");
 
-                    // Configure HTML save options (default settings)
-                    HtmlSaveOptions saveOptions = new HtmlSaveOptions();
-
-                    // Optionally, you could adjust save options based on file size here
-                    // For example, you might set saveOptions.ExportImagesAsBase64 = true for large files
-
-                    // Build output HTML file path
-                    string outputFileName = Path.GetFileNameWithoutExtension(workbookPath) + ".html";
-                    string outputPath = Path.Combine(outputFolder, outputFileName);
-
-                    // Save the workbook as HTML
-                    workbook.Save(outputPath, saveOptions);
-                    Console.WriteLine($"Converted '{workbookPath}' to '{outputPath}'.");
-                }
-                catch (Exception ex)
-                {
-                    // Log the error and continue processing other files
-                    Console.WriteLine($"Error processing '{workbookPath}': {ex.Message}");
-                }
+                // Save the workbook as HTML with the configured options
+                workbook.Save(htmlPath, htmlOptions);
+                Console.WriteLine($"Converted '{workbookPath}' to '{htmlPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error processing '{workbookPath}': {ex.Message}");
             }
         }
     }

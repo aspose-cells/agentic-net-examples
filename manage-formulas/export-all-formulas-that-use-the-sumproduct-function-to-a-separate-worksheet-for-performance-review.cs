@@ -1,90 +1,81 @@
-// Title: Export all SUMPRODUCT formulas to a new worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells example to list cells containing SUMPRODUCT formula | How to create a summary sheet of SUMPRODUCT functions with Aspose.Cells | Extract Excel formulas that use SUMPRODUCT into a separate worksheet in .NET | Iterate through workbook cells and filter by SUMPRODUCT using Aspose.Cells | Save workbook after adding a sheet for SUMPRODUCT formula export in C#
-// Tags: export SUMPRODUCT formulas Aspose.Cells | iterate workbook cells C# Aspose.Cells | filter Excel formulas by function name .NET | add summary worksheet for specific formulas Aspose.Cells | save modified workbook after formula extraction C# | create header row in new worksheet Aspose.Cells
+// Title: Export all SUMPRODUCT formulas to a new worksheet with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells code to copy cells that use SUMPRODUCT into another sheet | How to list Excel formulas containing SUMPRODUCT using Aspose.Cells library | Extract SUMPRODUCT function formulas from a workbook and save to a separate worksheet in .NET | Aspose.Cells iterate through workbook cells and filter by SUMPRODUCT formula | Create a summary sheet of SUMPRODUCT formulas with source address using Aspose.Cells C#
+// Tags: export SUMPRODUCT formulas Aspose.Cells | list cells by function name C# | filter workbook formulas .NET | write formula details to new worksheet | extract Excel formulas using Aspose.Cells | create summary sheet for specific formulas
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace SumProductExport
+// The example loads an existing workbook (or creates a new one if missing), adds a worksheet named "SUMPRODUCT_Formulas", writes a header row, then iterates through every worksheet (excluding the export sheet) to find cells whose formulas contain the SUMPRODUCT function. For each match it records the source sheet name, cell address, and the full formula on the new sheet, and finally saves the workbook with the added summary worksheet.
+class ExportSumProductFormulas
 {
-    // The C# program loads an existing Excel workbook, adds a new worksheet named "SUMPRODUCT_Formulas", writes a header row, scans every used cell in all other worksheets, detects cells whose formula contains the SUMPRODUCT function (case‑insensitive), and records the source sheet name, cell address, and formula in the new sheet before saving the workbook to the specified output file.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            // Input and output file paths (replace with actual paths)
-            string inputFile = "input.xlsx";
-            string outputFile = "output.xlsx";
+            const string inputPath = "InputWorkbook.xlsx";
+            const string outputPath = "OutputWorkbook.xlsx";
 
-            try
+            // Ensure the input file exists; if not, create an empty workbook to avoid FileNotFoundException
+            Workbook workbook;
+            if (File.Exists(inputPath))
             {
-                // Verify input file exists
-                if (!File.Exists(inputFile))
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a new workbook.");
+                workbook = new Workbook();
+            }
+
+            // Add a new worksheet to hold the SUMPRODUCT formulas
+            int exportSheetIndex = workbook.Worksheets.Add();
+            Worksheet exportSheet = workbook.Worksheets[exportSheetIndex];
+            exportSheet.Name = "SUMPRODUCT_Formulas";
+
+            // Write header row
+            exportSheet.Cells[0, 0].PutValue("Source Sheet");
+            exportSheet.Cells[0, 1].PutValue("Cell Address");
+            exportSheet.Cells[0, 2].PutValue("Formula");
+
+            int exportRow = 1; // start after header
+
+            // Iterate through all worksheets in the workbook
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                // Skip the export sheet itself to avoid self‑reference
+                if (sheet.Name == exportSheet.Name) continue;
+
+                // Get the used range of the current sheet
+                Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
+
+                // Iterate through each cell in the used range
+                foreach (Cell cell in usedRange)
                 {
-                    Console.WriteLine($"Input file not found: {inputFile}");
-                    return;
-                }
-
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputFile);
-
-                // Add a new worksheet for SUMPRODUCT formulas
-                int exportSheetIndex = workbook.Worksheets.Add();
-                Worksheet exportSheet = workbook.Worksheets[exportSheetIndex];
-                exportSheet.Name = "SUMPRODUCT_Formulas";
-
-                // Write header row
-                exportSheet.Cells[0, 0].PutValue("Source Sheet");
-                exportSheet.Cells[0, 1].PutValue("Cell Address");
-                exportSheet.Cells[0, 2].PutValue("Formula");
-
-                int exportRow = 1; // Start after header
-
-                // Iterate through all worksheets in the workbook
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    // Skip the export sheet itself
-                    if (sheet.Name == exportSheet.Name) continue;
-
-                    // Determine the used range
-                    int maxRow = sheet.Cells.MaxDataRow;
-                    int maxCol = sheet.Cells.MaxDataColumn;
-
-                    // Scan each cell in the used range
-                    for (int row = 0; row <= maxRow; row++)
+                    // Check if the cell contains a formula
+                    if (cell.IsFormula)
                     {
-                        for (int col = 0; col <= maxCol; col++)
+                        // Look for the SUMPRODUCT function (case‑insensitive)
+                        if (cell.Formula.IndexOf("SUMPRODUCT", StringComparison.OrdinalIgnoreCase) >= 0)
                         {
-                            Cell cell = sheet.Cells[row, col];
-                            if (cell.IsFormula && !string.IsNullOrEmpty(cell.Formula) &&
-                                cell.Formula.IndexOf("SUMPRODUCT", StringComparison.OrdinalIgnoreCase) >= 0)
-                            {
-                                // Export details to the new worksheet
-                                exportSheet.Cells[exportRow, 0].PutValue(sheet.Name);
-                                exportSheet.Cells[exportRow, 1].PutValue(cell.Name);
-                                exportSheet.Cells[exportRow, 2].PutValue(cell.Formula);
-                                exportRow++;
-                            }
+                            // Write details to the export sheet
+                            exportSheet.Cells[exportRow, 0].PutValue(sheet.Name);
+                            exportSheet.Cells[exportRow, 1].PutValue(cell.Name); // e.g., "B5"
+                            exportSheet.Cells[exportRow, 2].PutValue(cell.Formula);
+                            exportRow++;
                         }
                     }
                 }
-
-                // Ensure output directory exists
-                string outputDir = Path.GetDirectoryName(outputFile);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook with the new worksheet
-                workbook.Save(outputFile);
-                Console.WriteLine($"Export completed. File saved to {outputFile}");
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+
+            // Save the workbook with the new worksheet
+            workbook.Save(outputPath);
+            Console.WriteLine($"Export completed. Output saved to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            // Log any unexpected errors
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

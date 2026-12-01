@@ -1,50 +1,54 @@
-// Title: How to apply a custom number format in Aspose.Cells for .NET to keep large integer IDs from showing scientific notation
-// AI Prompts: Generate C# code that creates a workbook, writes an array of long values to a column, and applies a style with custom number format "0" to keep the full integer display. | Show how to create a Style object in Aspose.Cells, set its Custom property to "0", enable the Number format flag, and apply it to a specific range. | Demonstrate saving the workbook as an .xlsx file after formatting large numbers to avoid scientific notation.
-// Common Searches: Aspose.Cells .NET prevent scientific notation for large numeric values | C# write big integer IDs to Excel without exponential format using Aspose.Cells | custom number format 0 in Aspose.Cells to display full integer | apply number format to a range in Aspose.Cells C# example | format large identifiers in Excel workbook with Aspose.Cells style flag
-// Tags: integer display format Aspose.Cells | disable exponential notation Aspose.Cells | range style application Aspose.Cells C# | large identifier formatting Excel Aspose.Cells | custom integer format string Aspose.Cells
+// Title: How to apply a custom number format to a cell range in Aspose.Cells for .NET to prevent scientific notation of large identifiers
+// Common Searches: Aspose.Cells C# apply custom number format to prevent scientific notation | set number format "0" for a specific range of cells using Aspose.Cells .NET | avoid exponential display of large IDs in Excel with Aspose.Cells | use StyleFlag NumberFormat to format a column in Aspose.Cells C# | load workbook and format column A as plain numbers with Aspose.Cells
+// Tags: custom number format string Aspose.Cells | cell range style application Aspose.Cells | disable scientific notation Excel .NET | StyleFlag NumberFormat property Aspose.Cells | format large ID column Aspose.Cells
 
 using Aspose.Cells;
 using System;
+using System.IO;
 
-// The program creates a new workbook, writes an array of large long identifiers to column A, defines a style with the custom number format "0" to force full integer display, applies the style to the identifier range using a StyleFlag, and saves the file as LargeIdentifiers.xlsx.
+// The example loads an existing workbook, creates a style with the custom number format "0" to keep large identifiers from appearing in scientific notation, applies this style to the range A2:A100 using a StyleFlag that targets only the number format, and saves the updated workbook.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file not found at '{inputPath}'.");
+            return;
+        }
+
         try
         {
-            // Create a new workbook (lifecycle rule)
-            Workbook workbook = new Workbook();
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet
+            // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Sample large identifiers that could be shown in scientific notation
-            long[] ids = { 1234567890123L, 9876543210987L, 1234567890123456L };
+            // Create a style with a custom number format to prevent scientific notation
+            Style customStyle = workbook.CreateStyle();
+            customStyle.Custom = "0";
 
-            // Write the identifiers to column A
-            for (int i = 0; i < ids.Length; i++)
-            {
-                sheet.Cells[i, 0].PutValue(ids[i]);
-            }
+            // Define the range containing large identifiers (e.g., A2:A100)
+            Aspose.Cells.Range idRange = sheet.Cells.CreateRange("A2:A100");
 
-            // Create a style with a custom number format that forces full display (no scientific notation)
-            Style style = workbook.CreateStyle();
-            style.Custom = "0";               // Custom format: plain integer
-            style.Number = 0;                 // Ensure the cell is treated as a number
-
-            // Apply the style to the range containing the identifiers
-            Aspose.Cells.Range range = sheet.Cells.CreateRange(0, 0, ids.Length, 1);
+            // Apply the custom style only to the number‑format property
             StyleFlag flag = new StyleFlag();
-            flag.NumberFormat = true;         // Apply only the number format part of the style
-            range.ApplyStyle(style, flag);
+            flag.NumberFormat = true;
+            idRange.ApplyStyle(customStyle, flag);
 
-            // Save the workbook (lifecycle rule)
-            workbook.Save("LargeIdentifiers.xlsx");
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Catch any runtime exceptions and display a friendly message
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

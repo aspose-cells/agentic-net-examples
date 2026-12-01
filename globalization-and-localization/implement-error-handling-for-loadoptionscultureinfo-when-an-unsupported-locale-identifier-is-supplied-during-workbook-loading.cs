@@ -1,45 +1,54 @@
-// Title: Handle unsupported locale identifiers with LoadOptions.CultureInfo and fallback to InvariantCulture in Aspose.Cells for .NET
-// Common Searches: Aspose.Cells LoadOptions CultureInfo invalid locale handling in C# | fallback to InvariantCulture when loading Excel workbook with unsupported culture | catch CultureNotFoundException while setting LoadOptions.CultureInfo Aspose.Cells | set default culture for workbook loading in Aspose.Cells .NET | how to provide safe locale for Aspose.Cells workbook load options
-// Tags: LoadOptions CultureInfo fallback | unsupported locale handling Aspose.Cells | CultureNotFoundException Aspose.Cells .NET | InvariantCulture workbook loading | globalization settings Aspose.Cells
+// Title: How to implement fallback to InvariantCulture for unsupported CultureInfo in Aspose.Cells LoadOptions while loading a workbook (C#)
+// Common Searches: how to catch CultureNotFoundException when assigning LoadOptions.CultureInfo in Aspose.Cells | fallback to invariant culture for unsupported locale during Excel workbook load with Aspose.Cells | set default culture for Excel import using Aspose.Cells LoadOptions in C# | handle invalid locale identifier with Aspose.Cells LoadOptions CultureInfo | Aspose.Cells workbook loading error handling for custom CultureInfo
+// Tags: Aspose.Cells LoadOptions culture fallback | unsupported locale handling workbook load | CultureNotFoundException handling C# | default invariant culture Excel import | globalization error handling Aspose.Cells
 
 using System;
 using System.Globalization;
 using Aspose.Cells;
 
-// Demonstrates assigning a user‑supplied locale to LoadOptions.CultureInfo, catching CultureNotFoundException for unsupported identifiers, switching to CultureInfo.InvariantCulture, and then loading and saving the workbook with the safe culture settings.
+// The example demonstrates loading an Excel file with Aspose.Cells while safely assigning a CultureInfo to LoadOptions. It catches CultureNotFoundException for unsupported locale identifiers, falls back to CultureInfo.InvariantCulture, and then proceeds to load and save the workbook.
 class WorkbookLoader
 {
     static void Main()
     {
         // Path to the Excel file to be loaded
-        string inputPath = "Sample.xlsx";
+        string filePath = "input.xlsx";
 
         // Locale identifier supplied by the user or external source
         string localeIdentifier = "invalid-locale"; // Example of an unsupported locale
 
-        // Prepare LoadOptions with culture handling
+        // Initialize LoadOptions
         LoadOptions loadOptions = new LoadOptions();
 
+        // Attempt to set CultureInfo based on the supplied locale identifier
         try
         {
-            // Attempt to assign the requested culture
+            // This will throw CultureNotFoundException if the locale is unsupported
             loadOptions.CultureInfo = new CultureInfo(localeIdentifier);
         }
-        catch (CultureNotFoundException)
+        catch (CultureNotFoundException ex)
         {
-            // The supplied locale identifier is not supported.
-            // Fallback to InvariantCulture (or any default you prefer)
-            Console.WriteLine($"Locale '{localeIdentifier}' is not supported. Using InvariantCulture instead.");
+            // Handle unsupported locale identifier
+            Console.WriteLine($"Warning: Locale '{localeIdentifier}' is not supported. Using InvariantCulture instead.");
+            // Fallback to a safe default culture (InvariantCulture or any other preferred culture)
             loadOptions.CultureInfo = CultureInfo.InvariantCulture;
+
+            // Optional: Log the exception details for diagnostics
+            // LogException(ex);
         }
 
-        // Load the workbook using the configured LoadOptions
-        Workbook workbook = new Workbook(inputPath, loadOptions);
+        // Load the workbook with the configured LoadOptions
+        Workbook workbook = new Workbook(filePath, loadOptions);
 
-        // (Optional) Perform any workbook operations here
+        // (Optional) Perform operations on the workbook here
 
-        // Save the workbook to verify successful loading
-        string outputPath = "LoadedOutput.xlsx";
-        workbook.Save(outputPath);
+        // Save the workbook to verify successful loading (optional)
+        workbook.Save("output.xlsx");
     }
+
+    // Example placeholder for a logging method
+    // static void LogException(Exception ex)
+    // {
+    //     // Implement logging as needed
+    // }
 }

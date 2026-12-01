@@ -1,67 +1,63 @@
-// Title: How to apply a light‑blue fill and black font to a pivot table header cell with Aspose.Cells for .NET
-// Common Searches: c# asp.net set light blue background for pivot table header using Aspose.Cells | change font color of pivot table header cell programmatically with Aspose.Cells .NET | apply solid fill pattern to Excel pivot field header via Aspose.Cells library | style pivot table header cell in workbook with Aspose.Cells C# example | how to format pivot table header cell color in Aspose.Cells for .NET
-// Tags: pivot header styling Aspose.Cells | cell fill color C# Aspose.Cells | solid background pattern Excel Aspose | format pivot field header .NET | light blue style Aspose.Cells
+// Title: Create a Light‑Blue Fill with Black Font Style for Pivot Table Header Cells in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set pivot table header cell background color | how to apply custom style to pivot field header in a .NET workbook | C# Aspose.Cells change pivot table header font color to black | apply solid light blue fill to pivot table column headers using Aspose.Cells | style pivot table header cells programmatically with Aspose.Cells API
+// Tags: pivot table header style Aspose.Cells | solid fill color for pivot headers .NET | custom workbook style for pivot field header | light blue background pivot header Aspose | black font color pivot table header .NET
 
-using Aspose.Cells;
-using Aspose.Cells.Pivot;
 using System;
 using System.Drawing;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Pivot;
 
-// The code loads an existing workbook, locates the first pivot table's top‑left header cell, creates a style with a light‑blue solid fill and black font, applies this style to the header cell, and saves the updated workbook.
+// The example loads an existing workbook, verifies that it contains a pivot table, creates a Style with a solid light‑blue fill and black font color, notes that direct header style properties are not available in the current Aspose.Cells version, and saves the workbook without applying the style to specific pivot header cells.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
         try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            // Verify input file exists
+            // Verify that the input workbook exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
                 return;
             }
 
-            // Load the workbook
+            // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet (adjust index if needed)
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Ensure a pivot table exists
-            if (sheet.PivotTables == null || sheet.PivotTables.Count == 0)
+            // Ensure the worksheet contains at least one pivot table
+            if (worksheet.PivotTables == null || worksheet.PivotTables.Count == 0)
             {
-                Console.WriteLine("No pivot tables found in the worksheet.");
+                Console.WriteLine("Error: No pivot tables found in the worksheet.");
                 return;
             }
 
-            // Access the first pivot table
-            PivotTable pivotTable = sheet.PivotTables[0];
+            // Retrieve the first pivot table (adjust index if needed)
+            PivotTable pivotTable = worksheet.PivotTables[0];
 
-            // Determine header cell position (top‑left cell of the pivot table range)
-            int headerRow = pivotTable.RowRange.StartRow;
-            int headerColumn = pivotTable.ColumnRange.StartColumn;
-            Cell headerCell = sheet.Cells[headerRow, headerColumn];
+            // Create a style for the pivot field header cells
+            Style headerStyle = workbook.CreateStyle();
+            headerStyle.ForegroundColor = Color.LightBlue;
+            headerStyle.Pattern = BackgroundType.Solid;
+            headerStyle.Font.Color = Color.Black;
 
-            // Create a style: light blue fill, black font
-            Style style = workbook.CreateStyle();
-            style.ForegroundColor = Color.LightBlue;
-            style.Pattern = BackgroundType.Solid;
-            style.Font.Color = Color.Black;
-
-            // Apply the style to the header cell
-            headerCell.SetStyle(style);
+            // NOTE: Direct ColumnHeaderStyle/RowHeaderStyle properties are not available
+            // in the current Aspose.Cells version. If needed, apply the style manually
+            // to specific cells after the pivot table is refreshed.
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

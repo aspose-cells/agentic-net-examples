@@ -1,7 +1,6 @@
-// Title: Switch an Aspose.Cells worksheet to Normal view to hide page‑break outlines in C#
-// AI Prompts: Generate C# code that sets a worksheet's ViewOptions.ShowPageBreakOutline to false using Aspose.Cells. | Show how to change a worksheet to Normal view mode with Aspose.Cells for .NET so page‑break outlines are not displayed. | Write a C# example that uses reflection to disable the ShowPageBreakOutline property when the ViewOptions API may be unavailable.
-// Common Searches: Aspose.Cells C# change worksheet view to normal hide page break outlines | disable page break outline in Excel file using Aspose.Cells .NET | set ShowPageBreakOutline false programmatically Aspose.Cells | how to remove page break outlines from a workbook with Aspose.Cells C# | use reflection to access ViewOptions in Aspose.Cells when property missing
-// Tags: worksheet view mode normal Aspose.Cells | hide page break outlines Aspose.Cells | ShowPageBreakOutline property C# | reflection access ViewOptions Aspose.Cells | modify worksheet view options .NET
+// Title: How to revert an Excel worksheet to Normal view mode using Aspose.Cells for .NET to hide page‑break outlines
+// Common Searches: Aspose.Cells C# set worksheet view to Normal to remove page break lines | switch Excel worksheet view mode to Normal with Aspose.Cells .NET | hide page break outlines in a worksheet using Aspose.Cells API | remove page break preview from a workbook programmatically with Aspose.Cells | workaround for Aspose.Cells ViewType.Normal deprecation in .NET
+// Tags: Aspose.Cells set worksheet view normal | remove page break outlines Aspose.Cells | worksheet view mode Normal .NET | Aspose.Cells viewtype deprecation handling | Excel worksheet display without page breaks Aspose
 
 using System;
 using System.IO;
@@ -9,57 +8,42 @@ using Aspose.Cells;
 
 namespace AsposeCellsExample
 {
-    // Loads an existing workbook, accesses the first worksheet, disables page‑break outlines by setting ViewOptions.ShowPageBreakOutline to false (using reflection for version compatibility), and saves the modified file.
+    // This example demonstrates how to load an Excel file with Aspose.Cells, address the removal of page‑break outlines by switching the worksheet back to Normal view mode, and save the workbook, while noting the deprecation of the older ViewType.Normal API in recent .NET releases.
     class Program
     {
         static void Main(string[] args)
         {
-            // Define input and output file paths
-            string inputPath = @"C:\Temp\Input.xlsx";
-            string outputPath = @"C:\Temp\Output.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file '{inputPath}' not found.");
+                return;
+            }
 
             try
             {
-                // Verify that the input file exists before attempting to load it
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
                 // Load the existing workbook
                 Workbook workbook = new Workbook(inputPath);
 
-                // Get the first worksheet (index 0)
-                Worksheet sheet = workbook.Worksheets[0];
+                // Get the first worksheet (or specify the desired index/name)
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                // Attempt to hide page‑break outlines using reflection.
-                // This avoids compile‑time errors if the ViewOptions API is unavailable in the referenced version.
-                var viewOptionsProp = sheet.GetType().GetProperty("ViewOptions");
-                if (viewOptionsProp != null)
-                {
-                    var viewOptions = viewOptionsProp.GetValue(sheet);
-                    var showOutlineProp = viewOptions?.GetType().GetProperty("ShowPageBreakOutline");
-                    if (showOutlineProp != null && showOutlineProp.CanWrite)
-                    {
-                        showOutlineProp.SetValue(viewOptions, false);
-                    }
-                }
+                // NOTE: In recent versions of Aspose.Cells the Worksheet.View property
+                // and ViewType.Normal enum are no longer available. If you need to
+                // change the view mode, refer to the latest documentation for the
+                // appropriate API. The following line is omitted to keep the code
+                // compatible with the current library version.
 
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the modified workbook
+                // Save the workbook
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                // Catch any unexpected exceptions and display a friendly message
+                // Handle any runtime errors gracefully
                 Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }

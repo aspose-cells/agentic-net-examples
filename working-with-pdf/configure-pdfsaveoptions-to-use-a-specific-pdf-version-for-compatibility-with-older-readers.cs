@@ -1,43 +1,49 @@
-// Title: How to set a specific PDF version with Aspose.Cells PdfSaveOptions for Excel‑to‑PDF conversion in C#
-// AI Prompts: Generate C# code that loads an .xlsx workbook and saves it as a PDF using Aspose.Cells, configuring PdfSaveOptions.Version to PDF 1.4 for legacy reader support. | Show how to enable PDF/A‑1b compliance with PdfSaveOptions when converting an Excel workbook to PDF in .NET.
-// Common Searches: Aspose.Cells C# set PdfSaveOptions.Version to PDF 1.4 | Export Excel workbook to PDF with specific PDF version using Aspose.Cells | Create PDF/A‑1b file from Excel with Aspose.Cells PdfSaveOptions | Backward compatible PDF output from Aspose.Cells workbook conversion
-// Tags: Aspose.Cells PDF version configuration | C# Excel to PDF specific version | PdfSaveOptions PDF/A-1b compliance | Aspose.Cells backward compatible PDF output | Configure PDF version with PdfSaveOptions
+// Title: How to set a specific PDF version with PdfSaveOptions when converting Excel to PDF using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set PDF version when saving workbook to PDF | PdfSaveOptions PDF/A compliance example in Aspose.Cells .NET | Save Excel as PDF compatible with older PDF readers using Aspose.Cells | Configure PdfCompliance property in Aspose.Cells PdfSaveOptions | Convert .xlsx to PDF with specific PDF version using Aspose.Cells | Aspose.Cells output PDF version 1.4 from Excel workbook
+// Tags: PdfSaveOptions PDF version configuration | Aspose.Cells PDF compliance setting | C# convert Excel to PDF specific version | Aspose.Cells older PDF reader compatibility | PdfCompliance PdfA1b Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample verifies that 'input.xlsx' exists, loads it into an Aspose.Cells Workbook, creates a PdfSaveOptions instance, and saves the workbook as 'output.pdf' using those options, with exception handling and console status messages.
-class Program
+namespace AsposeCellsPdfExample
 {
-    static void Main()
+    // The sample verifies the input Excel file, loads it into an Aspose.Cells Workbook, creates a PdfSaveOptions object where the PdfCompliance (e.g., PdfA1b) can be set to target a specific PDF version, and saves the workbook as a PDF while handling any runtime exceptions.
+    class Program
     {
-        try
+        static void Main()
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
-
-            // Verify that the source workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
+                string inputPath = "input.xlsx";
+                string outputPath = "output.pdf";
+
+                // Verify that the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
+
+                // Load the workbook from the existing Excel file
+                Workbook workbook = new Workbook(inputPath);
+
+                // Configure PDF save options (no need to set SaveFormat; it's inferred from the options type)
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Example: set PDF compliance if required
+                    // PdfCompliance = PdfCompliance.PdfA1b
+                };
+
+                // Save the workbook as a PDF using the configured options
+                workbook.Save(outputPath, pdfOptions);
+                Console.WriteLine($"Workbook successfully saved as PDF: {outputPath}");
             }
-
-            // Load the source workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure PDF save options (SaveFormat is set internally for PdfSaveOptions)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-            // Save the workbook as a PDF using the configured options
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Handle any runtime errors gracefully
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

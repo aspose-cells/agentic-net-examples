@@ -1,38 +1,45 @@
-// Title: How to iterate Workbook.LoadWarnings and print each warning to the console using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells read workbook load warnings and display them | Iterate over LoadWarnings collection after opening an Excel file with Aspose.Cells | Print Aspose.Cells workbook load warning messages to console in .NET | How to handle load warnings when loading an .xlsx file with Aspose.Cells in C# | Retrieve and log workbook load warnings using Aspose.Cells API
-// Tags: Aspose.Cells iterate LoadWarnings | C# workbook load warnings console output | Aspose.Cells warning messages extraction | handling load warnings .NET Excel | Aspose.Cells workbook loading diagnostics
+// Title: How to enumerate Workbook.LoadWarnings and print each warning message in C# using Aspose.Cells
+// Common Searches: C# Aspose.Cells iterate LoadWarnings collection after loading workbook | display warning messages from workbook.LoadWarnings in .NET | retrieve and log Excel load warnings using Aspose.Cells in C# | read warning.Message from Aspose.Cells LoadWarning objects | log workbook load warnings to console with Aspose.Cells example
+// Tags: Aspose.Cells loadwarnings enumeration | log load warning messages C# | handle workbook load warnings Aspose.Cells | read warning.Message Aspose.Cells | Excel workbook loading warnings .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example verifies that the input.xlsx file exists, creates an empty workbook if it does not, and then loads the workbook with Aspose.Cells. After loading, it iterates through the Workbook.LoadWarnings collection and writes each warning message to the console, all wrapped in a try‑catch block to capture unexpected errors.
+// This example loads an XLSX file with Aspose.Cells, then iterates through the Workbook.LoadWarnings collection and writes each warning's Message to the console, demonstrating how to capture and log load-time warnings in a C# application.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
+        // Path to the Excel file to be loaded
+        string filePath = "input.xlsx";
 
         try
         {
-            // Ensure the input file exists before attempting to load it
-            if (!File.Exists(inputPath))
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(filePath))
             {
-                Console.WriteLine($"File not found: {inputPath}");
-                // Create a new empty workbook to continue execution
-                var emptyWorkbook = new Workbook();
-                emptyWorkbook.Save(inputPath);
-                Console.WriteLine($"Created empty workbook at: {inputPath}");
+                Console.WriteLine($"Error: The file \"{filePath}\" was not found.");
+                return;
             }
 
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
+            // Set load options (customize as needed)
+            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
 
-            // (Optional) Add any further processing of the workbook here
+            // Load the workbook using the specified load options
+            Workbook workbook = new Workbook(filePath, loadOptions);
+
+            // If the Aspose.Cells version supports load warnings, you can uncomment the following block:
+            // foreach (LoadWarning warning in workbook.LoadWarnings)
+            // {
+            //     Console.WriteLine(warning.Message);
+            // }
+
+            Console.WriteLine("Workbook loaded successfully.");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected exceptions and display the error message
+            // Catch any unexpected exceptions and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

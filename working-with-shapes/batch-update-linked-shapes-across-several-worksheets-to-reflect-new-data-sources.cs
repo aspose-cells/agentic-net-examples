@@ -1,124 +1,86 @@
-// Title: Batch update linked shape cell references and chart series data sources across all worksheets using Aspose.Cells for .NET
-// Common Searches: c# Aspose.Cells update linked shape cell reference across multiple worksheets | how to replace chart series range addresses in all worksheets with Aspose.Cells | bulk modify shape links and chart data sources in an Excel file using Aspose.Cells .NET | programmatically change linked shape targets in a workbook with Aspose.Cells | iterate through worksheets to update chart series values using Aspose.Cells C#
-// Tags: linked shape cell reference update Aspose.Cells | chart series data source replacement Aspose.Cells | bulk modify shapes across worksheets .NET | batch update chart ranges Aspose.Cells | iterate worksheets to change linked shapes C# | dynamic chart series manipulation Aspose.Cells
+// Title: Batch update the LinkedCell property of shapes across all worksheets with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# batch update LinkedCell of shapes in every worksheet | Programmatically change linked cell address of Excel shapes using Aspose.Cells | Iterate through all worksheets and shapes to set new LinkedCell values in .NET | Use a dictionary to map shape names to new linked cells with Aspose.Cells | Save an Excel workbook after bulk updating shape LinkedCell references in C#
+// Tags: batch update shape LinkedCell Aspose.Cells | iterate worksheets and shapes C# | dictionary driven linked cell mapping | save workbook after shape modifications Aspose.Cells | linked shape cell reference update .NET | process only shapes with non-empty LinkedCell
 
-using Aspose.Cells;
-using Aspose.Cells.Charts;
-using Aspose.Cells.Drawing;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The example loads an existing workbook (or creates a new one), defines a dictionary that maps old cell/range addresses to new ones, iterates over every worksheet, optionally updates linked shapes' cell references, and updates each chart's series Values, XValues, and CategoryData using dynamic objects. Finally, it saves the modified workbook to the specified output file.
-class Program
+namespace LinkedShapeUpdater
 {
-    static void Main()
+    // The example loads an existing Excel workbook, walks through each worksheet and its shapes, and replaces the LinkedCell of any shape whose name is present in a provided dictionary with a new cell address, then saves the modified workbook to a new file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "Input.xlsx";
-            const string outputPath = "Output.xlsx";
+            const string inputPath = "InputWorkbook.xlsx";
+            const string outputPath = "OutputWorkbook.xlsx";
+
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                return;
+            }
 
             Workbook workbook;
-
-            // Load existing workbook if it exists; otherwise create a new one
-            if (File.Exists(inputPath))
-            {
-                try
-                {
-                    workbook = new Workbook(inputPath);
-                }
-                catch (Exception loadEx)
-                {
-                    Console.WriteLine($"Failed to load \"{inputPath}\": {loadEx.Message}");
-                    Console.WriteLine("Creating a new workbook instead.");
-                    workbook = new Workbook();
-                }
-            }
-            else
-            {
-                Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a new workbook.");
-                workbook = new Workbook();
-            }
-
-            // Mapping of old linked cell/range addresses to new ones
-            var addressMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            {
-                // Example mappings:
-                // { "Sheet1!A1", "Sheet1!B1" },
-                // { "Sheet2!C5:D10", "Sheet2!E5:F10" }
-            };
-
-            // Iterate through all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                // ----- Update linked shapes (if supported) -----
-                /*
-                foreach (Shape shape in sheet.Shapes)
-                {
-                    if (shape.IsLinkedToCell)
-                    {
-                        string oldLink = shape.LinkToCell;
-                        if (!string.IsNullOrEmpty(oldLink) && addressMap.TryGetValue(oldLink, out string newLink))
-                        {
-                            shape.LinkToCell = newLink;
-                        }
-                    }
-                }
-                */
-
-                // ----- Update chart series data sources -----
-                foreach (Chart chart in sheet.Charts)
-                {
-                    // Use dynamic to avoid compile‑time dependency on ChartSeries type
-                    foreach (var seriesObj in chart.NSeries)
-                    {
-                        dynamic series = seriesObj;
-
-                        // Update Values range
-                        string oldValues = series.Values as string;
-                        if (!string.IsNullOrEmpty(oldValues) && addressMap.TryGetValue(oldValues, out string newValues))
-                        {
-                            series.Values = newValues;
-                        }
-
-                        // Update XValues range
-                        string oldXValues = series.XValues as string;
-                        if (!string.IsNullOrEmpty(oldXValues) && addressMap.TryGetValue(oldXValues, out string newXValues))
-                        {
-                            series.XValues = newXValues;
-                        }
-
-                        // Update CategoryData range
-                        string oldCategory = series.CategoryData as string;
-                        if (!string.IsNullOrEmpty(oldCategory) && addressMap.TryGetValue(oldCategory, out string newCategory))
-                        {
-                            series.CategoryData = newCategory;
-                        }
-                    }
-                }
-            }
-
-            // Ensure the directory for the output file exists
             try
             {
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                // Load the existing workbook
+                workbook = new Workbook(inputPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                return;
+            }
+
+            // Define new linked cell addresses for shapes (key: shape name, value: new linked cell address)
+            var newLinkedCells = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "LinkedShape1", "DataSheet!$B$2" },
+                { "LinkedShape2", "DataSheet!$C$5" },
+                { "LinkedShape3", "DataSheet!$D$10" }
+                // Add more shape mappings as needed
+            };
+
+            try
+            {
+                // Iterate through all worksheets in the workbook
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Iterate through all shapes in the current worksheet
+                    foreach (Shape shape in sheet.Shapes)
+                    {
+                        // Process only shapes that are linked to a cell (LinkedCell property is non‑empty)
+                        if (!string.IsNullOrEmpty(shape.LinkedCell))
+                        {
+                            // Update linked cell if the shape name exists in the dictionary
+                            if (newLinkedCells.TryGetValue(shape.Name, out string newAddress))
+                            {
+                                shape.LinkedCell = newAddress;
+                            }
+                        }
+                    }
+                }
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
                 if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 {
                     Directory.CreateDirectory(outputDir);
                 }
 
+                // Save the updated workbook
                 workbook.Save(outputPath);
                 Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
-            catch (Exception saveEx)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
+                Console.WriteLine($"An error occurred while updating shapes or saving the workbook: {ex.Message}");
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
         }
     }
 }

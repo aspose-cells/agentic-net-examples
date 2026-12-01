@@ -1,26 +1,34 @@
-// Title: Load a pipe‑delimited text file with TxtLoadOptions.Separator and export to XLSX using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# load pipe delimited txt file with custom separator | How to convert pipe‑separated values to Excel workbook in .NET | Set TxtLoadOptions.Separator to '|' for reading pipe delimited files with Aspose.Cells | Save a workbook loaded from a pipe‑delimited text as .xlsx using Aspose.Cells | C# example for loading custom delimited text into Aspose.Cells and exporting to XLSX
-// Tags: TxtLoadOptions custom delimiter | pipe delimited text to XLSX conversion | Aspose.Cells load txt with separator | C# export workbook to XLSX | Aspose.Cells delimiter handling
+// Title: Convert a pipe‑delimited TXT file to XLSX using Aspose.Cells TxtLoadOptions in C#
+// Common Searches: C# Aspose.Cells load pipe delimited text with custom separator and export to Excel | How to set TxtLoadOptions.Separator to '|' for TXT to XLSX conversion in .NET | Example of converting pipe separated values file to .xlsx using Aspose.Cells library | Load a text file with pipe delimiter into Workbook and save as XLSX in C# | Aspose.Cells TxtLoadOptions pipe character usage for Excel export
+// Tags: Aspose.Cells TxtLoadOptions pipe separator | C# load pipe delimited TXT into Workbook | convert pipe separated values to XLSX Aspose | custom delimiter import with Aspose.Cells | save Aspose.Cells workbook as XLSX | TxtLoadOptions Separator property usage
 
 using System;
 using Aspose.Cells;
 
-// Demonstrates using Aspose.Cells for .NET to set TxtLoadOptions.Separator to the pipe character, load a pipe‑delimited text file into a Workbook, and save the workbook as an XLSX file.
-class Program
+namespace PipeDelimitedToXlsx
 {
-    static void Main()
+    // The code sets TxtLoadOptions.Separator to the pipe character, loads a pipe‑delimited TXT file into an Aspose.Cells Workbook, and saves the workbook as an XLSX file.
+    class Program
     {
-        // Define load options for a pipe‑delimited text file
-        TxtLoadOptions loadOptions = new TxtLoadOptions
+        static void Main(string[] args)
         {
-            // Set the column separator to the pipe character '|'
-            Separator = '|'
-        };
+            // Path to the pipe‑delimited source file
+            string sourcePath = "input.txt";
 
-        // Load the pipe‑delimited file into a workbook using the specified options
-        Workbook workbook = new Workbook("input.txt", loadOptions);
+            // Path for the resulting XLSX file
+            string destinationPath = "output.xlsx";
 
-        // Save the workbook in XLSX format
-        workbook.Save("output.xlsx", SaveFormat.Xlsx);
+            // Configure load options to use pipe (|) as the column separator
+            TxtLoadOptions loadOptions = new TxtLoadOptions
+            {
+                Separator = '|'
+            };
+
+            // Load the pipe‑delimited file into a workbook using the specified options
+            Workbook workbook = new Workbook(sourcePath, loadOptions);
+
+            // Save the workbook in XLSX format
+            workbook.Save(destinationPath, SaveFormat.Xlsx);
+        }
     }
 }

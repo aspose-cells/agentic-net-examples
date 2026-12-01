@@ -1,56 +1,47 @@
-// Title: How to unprotect an Excel worksheet and remove frozen panes with Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code using Aspose.Cells that opens a workbook, calls Worksheet.Unprotect(), then clears any frozen panes with Worksheet.FreezePanes(0,0,0,0), and saves the file. | Show a try‑catch example that verifies the source file, creates missing output directories, and performs worksheet unprotection before unfreezing panes in Aspose.Cells. | Demonstrate how to programmatically reset pane freezing on a protected sheet after calling Unprotect() in a .NET application with Aspose.Cells.
-// Common Searches: aspnet unprotect worksheet before using FreezePanes in Aspose.Cells | remove frozen panes from a protected Excel file using C# Aspose.Cells | how to reset frozen panes after worksheet protection with Aspose.Cells .NET | C# code to unprotect Excel sheet and clear pane freezing using Aspose.Cells library
-// Tags: aspocells unprotect method usage | aspocells freezepanes reset example | c# modify worksheet protection aspocells | excel pane clearing with aspocells | aspocells workbook save after protection change
+// Title: Unprotect an Excel worksheet and clear frozen panes using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells how to remove frozen panes from a protected worksheet | unprotect worksheet before calling FreezePanes with Aspose.Cells .NET | Aspose.Cells example to clear freeze panes after worksheet unprotect | remove worksheet protection and reset pane freezing in C# | Aspose.Cells unfreeze panes on a password‑less protected sheet
+// Tags: worksheet unprotect Aspose.Cells C# | clear frozen panes Aspose.Cells .NET | reset FreezePanes on protected Excel sheet | Aspose.Cells unprotect then unfreeze worksheet | remove worksheet protection before FreezePanes
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample verifies that input.xlsx exists, loads it with Aspose.Cells, accesses the first worksheet, calls Unprotect() to lift protection, clears any frozen panes using FreezePanes(0,0,0,0), ensures the output directory is present, and saves the modified workbook to output.xlsx while handling exceptions.
+// Loads an Excel file, unprotects the first worksheet, clears any frozen panes by calling FreezePanes(0,0,0,0), and saves the modified workbook.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Verify that the input file exists
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the workbook
+            // Load the workbook from the input file
             Workbook workbook = new Workbook(inputPath);
 
             // Access the first worksheet
             Worksheet worksheet = workbook.Worksheets[0];
 
-            // Unprotect the worksheet to allow modifications
+            // Unprotect the worksheet (no password required)
             worksheet.Unprotect();
 
-            // Unfreeze any frozen panes (using FreezePanes method with zero parameters)
+            // Clear any frozen panes (use four‑parameter overload with zeros)
             worksheet.FreezePanes(0, 0, 0, 0);
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Log unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

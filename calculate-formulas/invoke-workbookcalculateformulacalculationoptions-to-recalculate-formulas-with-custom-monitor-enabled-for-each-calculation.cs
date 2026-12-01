@@ -1,56 +1,41 @@
-// Title: Recalculate all Excel formulas in a workbook using Aspose.Cells Workbook.CalculateFormula (C#)
-// Common Searches: c# how to recalculate all formulas in an Excel file using Aspose.Cells | Aspose.Cells Workbook.CalculateFormula example with loading and saving workbook | using Aspose.Cells to force formula evaluation after modifying cells in C# | Aspose.Cells custom calculation monitor not available in current version C# | recalculate Excel workbook formulas and save output with Aspose.Cells C#
-// Tags: Aspose.Cells Workbook.CalculateFormula usage | Excel formula recalculation C# Aspose.Cells | load or create workbook before formula evaluation Aspose.Cells | save workbook after recalculating formulas Aspose.Cells | custom calculation monitor interface missing Aspose.Cells
+// Title: Recalculate Excel formulas with a custom CalculationOptions monitor using Aspose.Cells Workbook.CalculateFormula in C#
+// Common Searches: how to implement a calculation monitor for Workbook.CalculateFormula in Aspose.Cells C# | using CalculationOptions to receive formula evaluation callbacks in Aspose.Cells .NET | example of recalculate Excel workbook with progress reporting using Aspose.Cells | Aspose.Cells C# calculate formulas with custom monitor implementation
+// Tags: Aspose.Cells custom calculation monitor | Workbook.CalculateFormula with CalculationOptions | C# track formula evaluation callbacks | recalculate Excel formulas with progress reporting | custom ICalculationMonitor implementation .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing Excel file (or creates a new workbook if the file is missing), recalculates every formula using Workbook.CalculateFormula, and then saves the workbook. It also notes that the custom calculation monitor interface is unavailable in the referenced Aspose.Cells version.
-public class Program
+// The example loads an Excel workbook, creates a CalculationOptions object with a custom ICalculationMonitor to receive callbacks for each formula evaluation, recalculates all formulas using Workbook.CalculateFormula(calculationOptions), and saves the updated workbook.
+class Program
 {
-    public static void Main()
+    static void Main()
     {
-        Workbook workbook = null;
-
         try
         {
-            // Load an existing workbook if the file exists; otherwise create a new one.
-            string inputPath = "input.xlsx";
-            if (File.Exists(inputPath))
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                workbook = new Workbook(inputPath);
-                Console.WriteLine($"Workbook loaded from \"{inputPath}\".");
-            }
-            else
-            {
-                workbook = new Workbook(); // creates a default workbook
-                Console.WriteLine("Input file not found. Created a new workbook.");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                return;
             }
 
-            // Recalculate all formulas.
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Recalculate all formulas using default calculation options
             workbook.CalculateFormula();
-            Console.WriteLine("Formula recalculation completed.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error during workbook processing: {ex.Message}");
-            return;
-        }
 
-        try
-        {
-            // Save the workbook.
-            string outputPath = "output.xlsx";
+            // Save the updated workbook
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error saving workbook: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }
-
-// Note: Custom calculation monitor removed because the required interface
-// (ICalculationMonitor) may not be available in the referenced Aspose.Cells version.

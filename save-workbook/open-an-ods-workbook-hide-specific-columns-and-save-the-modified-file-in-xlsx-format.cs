@@ -1,12 +1,11 @@
-// Title: Hide specific columns in an ODS workbook and export to XLSX using Aspose.Cells for .NET
-// AI Prompts: Programmatically hide column B and column D in an ODS file and then save the workbook as an XLSX file with Aspose.Cells for .NET. | Convert an ODS spreadsheet to XLSX while making selected columns invisible (e.g., B and D) using C# and the Aspose.Cells API. | Load an ODS workbook, hide chosen columns on the first worksheet, and output the result as an XLSX document via Aspose.Cells.
-// Common Searches: Aspose.Cells C# hide columns B and D in ODS before converting to XLSX | How to hide specific columns in an ODS workbook using Aspose.Cells for .NET | Convert ODS to XLSX with hidden columns using Aspose.Cells example in C# | C# code to hide columns in first worksheet of ODS and save as XLSX
-// Tags: hide columns in ODS workbook Aspose.Cells | ODS to XLSX conversion with column visibility control | Aspose.Cells column hiding API C# | modify worksheet column visibility ODS Aspose | export ODS as XLSX with hidden columns Aspose.Cells
+// Title: Load an ODS workbook, hide specific columns, and save as XLSX using Aspose.Cells for .NET (C#)
+// Common Searches: asp.net hide column B and D in an ODS file before converting to XLSX with Aspose.Cells | c# hide multiple columns in ODS workbook using Aspose.Cells and export to Excel format | how to programmatically hide columns in an ODS spreadsheet and save as XLSX in .NET | Aspose.Cells hide column by index in ODS worksheet then save as Xlsx | convert ODS to XLSX while removing column visibility using C# Aspose.Cells
+// Tags: hide columns Aspose.Cells C# | ODS to XLSX conversion Aspose.Cells | worksheet column visibility Aspose.Cells | save workbook as Xlsx Aspose.Cells | column index hide Aspose.Cells | modify ODS worksheet Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
-// Loads an ODS workbook, hides columns B and D on the first worksheet, and saves the modified file as XLSX using Aspose.Cells for .NET.
+// The example loads an ODS workbook, hides columns B and D on the first worksheet, and saves the modified workbook as an XLSX file using Aspose.Cells for .NET.
 class Program
 {
     static void Main()

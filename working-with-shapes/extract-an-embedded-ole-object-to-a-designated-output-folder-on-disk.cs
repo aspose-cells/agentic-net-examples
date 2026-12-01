@@ -1,108 +1,130 @@
-// Title: How to extract embedded OLE objects from an Excel file and save them to a folder using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that opens a workbook with Aspose.Cells, enumerates all worksheets, extracts each OleObject's ObjectData, determines the correct file extension, and writes the bytes to a specified output directory. | Create a utility method in C# that maps Aspose.Cells OleObject.FileFormatType values to common file extensions for use during OLE extraction. | Add robust error handling to the extraction loop to skip objects with missing data, log the sheet name and object index, and continue processing remaining OLE objects.
-// Common Searches: aspnet extract ole objects from xlsx using Aspose.Cells | c# save embedded OLE objects from Excel workbook to disk | determine file extension from OleObject.FileFormatType Aspose.Cells example | how to loop through worksheets and extract OLE objects with Aspose.Cells | Aspose.Cells OLE object extraction error handling
-// Tags: extract OLE objects Aspose.Cells C# | OleObject binary extraction to file | map OleObject FileFormatType to extension | save embedded OLE data Aspose.Cells | worksheet iteration OLE extraction
+// Title: C# code to extract embedded OLE objects from an Excel workbook and save them to a directory using Aspose.Cells
+// Common Searches: how to extract embedded OLE objects from an .xlsx file with Aspose.Cells in C# | Aspose.Cells C# extract OLE object data and write to disk | save each OLE object from an Excel worksheet as a separate file using Aspose.Cells | iterate worksheets and export embedded OLE objects with Aspose.Cells for .NET | determine file extension of an OLE object when extracting via Aspose.Cells
+// Tags: Aspose.Cells OLE object extraction | C# OleObjectCollection iteration | FileFormatType to file extension Aspose.Cells | write embedded OLE bytes to disk C# | export Excel OLE objects to folder
 
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The sample loads an Excel workbook with Aspose.Cells, iterates each worksheet, retrieves the binary data of every embedded OleObject, determines an appropriate file extension based on its FileFormatType, and writes the data to a designated output folder using uniquely constructed filenames, with error handling for missing data.
-class Program
+namespace OleObjectExtractor
 {
-    static void Main()
+    // The sample loads an Excel workbook with Aspose.Cells, loops through every worksheet's OleObjectCollection, retrieves each object's binary data, creates a safe file name from its label (or a generated fallback), maps the object's FileFormatType to an appropriate file extension, and writes the data to a user‑specified output folder while handling missing data and I/O errors.
+    class Program
     {
-        // Path to the workbook containing embedded OLE objects
-        string inputFile = @"C:\Input\sample.xlsx";
-
-        // Folder where extracted OLE objects will be saved
-        string outputFolder = @"C:\Output\OleObjects";
-
-        // Ensure the output directory exists
-        Directory.CreateDirectory(outputFolder);
-
-        // Verify that the input file exists before attempting to load it
-        if (!File.Exists(inputFile))
+        /// <param name="args">
+        /// args[0] - Path to the source Excel file (e.g., "C:\Temp\sample.xlsx").
+        /// args[1] - Path to the output folder where extracted files will be written (e.g., "C:\Temp\ExtractedOle").
+        /// </param>
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputFile}");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook (lifecycle rule: load)
-            Workbook workbook = new Workbook(inputFile);
-
-            // Iterate through each worksheet in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Validate arguments
+            if (args.Length < 2)
             {
-                // Access the collection of OLE objects on the current sheet
-                OleObjectCollection oleObjects = sheet.OleObjects;
+                Console.WriteLine("Usage: OleObjectExtractor <input_excel_path> <output_folder_path>");
+                return;
+            }
 
-                // Process each OLE object
-                for (int i = 0; i < oleObjects.Count; i++)
+            string inputPath = args[0];
+            string outputFolder = args[1];
+
+            // Verify input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file not found: {inputPath}");
+                return;
+            }
+
+            // Ensure output folder exists (create if necessary)
+            try
+            {
+                Directory.CreateDirectory(outputFolder);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: Unable to create output folder '{outputFolder}'. {ex.Message}");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Workbook loaded: {inputPath}");
+
+                // Iterate through all worksheets
+                for (int wsIndex = 0; wsIndex < workbook.Worksheets.Count; wsIndex++)
                 {
-                    OleObject ole = oleObjects[i];
+                    Worksheet sheet = workbook.Worksheets[wsIndex];
+                    OleObjectCollection oleObjects = sheet.OleObjects;
 
-                    try
+                    if (oleObjects.Count == 0)
+                        continue; // No OLE objects on this sheet
+
+                    Console.WriteLine($"Worksheet \"{sheet.Name}\" contains {oleObjects.Count} OLE object(s).");
+
+                    // Process each OLE object
+                    for (int oleIndex = 0; oleIndex < oleObjects.Count; oleIndex++)
                     {
-                        // Retrieve the raw binary data of the OLE object
-                        byte[] data = ole.ObjectData;
+                        OleObject ole = oleObjects[oleIndex];
 
+                        // Retrieve the embedded data
+                        byte[] data = ole.ObjectData;
                         if (data == null || data.Length == 0)
                         {
-                            Console.WriteLine($"No data found for OLE object {i} on sheet {sheet.Name}.");
+                            Console.WriteLine($"  OLE object #{oleIndex + 1} has no data; skipping.");
                             continue;
                         }
 
-                        // Determine a suitable file extension based on the OLE object's format
-                        string extension = GetExtensionFromOleObject(ole);
+                        // Determine a file name
+                        string label = ole.Label;
+                        if (string.IsNullOrWhiteSpace(label))
+                        {
+                            // Fallback to a generated name
+                            label = $"OleObject_{wsIndex + 1}_{oleIndex + 1}";
+                        }
 
-                        // Build a unique file name for the extracted object
-                        string fileName = $"{Path.GetFileNameWithoutExtension(inputFile)}_{sheet.Name}_Ole_{i}{extension}";
-                        string outputPath = Path.Combine(outputFolder, fileName);
+                        // Clean label to be a valid file name
+                        foreach (char invalid in Path.GetInvalidFileNameChars())
+                        {
+                            label = label.Replace(invalid, '_');
+                        }
 
-                        // Write the binary data to disk (lifecycle rule: save)
-                        File.WriteAllBytes(outputPath, data);
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Failed to extract OLE object {i} on sheet {sheet.Name}: {ex.Message}");
+                        // Determine extension based on the stored file format type
+                        string extension = GetExtensionFromFileFormat(ole.FileFormatType);
+                        string outputFilePath = Path.Combine(outputFolder, $"{label}{extension}");
+
+                        // Write the file safely
+                        try
+                        {
+                            File.WriteAllBytes(outputFilePath, data);
+                            Console.WriteLine($"  Extracted OLE object #{oleIndex + 1} to: {outputFilePath}");
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"  Failed to write OLE object #{oleIndex + 1}: {ex.Message}");
+                        }
                     }
                 }
+
+                Console.WriteLine("Extraction completed successfully.");
             }
-
-            Console.WriteLine("OLE objects extraction completed successfully.");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error during extraction: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
-        catch (Exception ex)
+
+        private static string GetExtensionFromFileFormat(FileFormatType format)
         {
-            Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+            // Use the enum name as the basis for the extension.
+            // Example: Xlsx -> .xlsx, Pdf -> .pdf, etc.
+            string name = format.ToString().ToLowerInvariant();
+
+            // Some enum names already include the dot-less extension.
+            // Prepend a dot to form a proper file extension.
+            return "." + name;
         }
-    }
-
-    // Maps the OLE object's file format to a common file extension
-    static string GetExtensionFromOleObject(OleObject ole)
-    {
-        // Use the string representation of the format to avoid dependency on specific enum members
-        string fmt = ole.FileFormatType.ToString().ToLowerInvariant();
-
-        if (fmt.Contains("excel"))
-            return ".xls";
-        if (fmt.Contains("word"))
-            return ".doc";
-        if (fmt.Contains("powerpoint"))
-            return ".ppt";
-        if (fmt.Contains("pdf"))
-            return ".pdf";
-        if (fmt.Contains("jpeg") || fmt.Contains("jpg"))
-            return ".jpg";
-        if (fmt.Contains("png"))
-            return ".png";
-        if (fmt.Contains("bmp"))
-            return ".bmp";
-
-        // Default binary extension
-        return ".bin";
     }
 }

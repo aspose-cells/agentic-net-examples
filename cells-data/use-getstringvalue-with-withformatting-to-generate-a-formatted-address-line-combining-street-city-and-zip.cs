@@ -1,61 +1,61 @@
-// Title: Use Cell.GetStringValue(WithFormatting) to create a formatted address line from street, city, and ZIP in Aspose.Cells for .NET
-// AI Prompts: Read cells A1, B1, and C1 using Cell.GetStringValue(WithFormatting), concatenate them as "{street}, {city} {zip}", and write the result to cell D1. | Update the sample to replace StringValue with GetStringValue(WithFormatting) so any numeric or date formatting in the source cells is retained in the combined address string. | Create a reusable method that takes three cell references, extracts their formatted text via GetStringValue(WithFormatting), builds an address line, and returns the string for insertion elsewhere.
-// Common Searches: Aspose.Cells C# get cell value with formatting for concatenation | how to preserve Excel cell formatting when merging address parts using Aspose.Cells | combine street city zip into one cell with GetStringValue WithFormatting in .NET | Aspose.Cells read formatted string from multiple cells and write merged address
-// Tags: GetStringValue with formatting Aspose.Cells | concatenate address parts Aspose.Cells C# | preserve cell formatting Aspose.Cells | write combined address line Aspose.Cells | formatted cell value extraction .NET
+// Title: Create a formatted address line from street, city, and ZIP cells using Aspose.Cells for .NET (C#)
+// Common Searches: how to concatenate street, city and zip cell values into one address string with Aspose.Cells C# | Aspose.Cells retrieve cell string values and build formatted address line in .NET | write combined address to another cell and save workbook using Aspose.Cells | C# example merging multiple Excel cells into a single formatted address with Aspose.Cells | generate address line from separate Excel cells using Aspose.Cells API
+// Tags: concatenate cell values Aspose.Cells C# | format address line Excel .NET | retrieve string value Aspose.Cells | write combined address to cell Aspose | save workbook Aspose.Cells .NET | populate Excel cells with address components C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace Example
 {
-    // The example loads an Excel workbook, reads the street, city, and ZIP values from cells A1, B1, and C1 using Cell.GetStringValue(WithFormatting) to keep original formatting, builds a single address string "street, city ZIP", writes it to cell D1, and saves the workbook, demonstrating how to preserve cell formatting while concatenating values.
+    // The example creates a new workbook, places street, city, and ZIP values in cells A1, B1, and C1, reads each cell's string value, concatenates them into a formatted address line ("street, city ZIP"), writes the result to cell D1, and saves the file as Address.xlsx.
     class Program
     {
-        static void Main(string[] args)
+        static void Main()
         {
             try
             {
-                const string inputPath = "input.xlsx";
-                const string outputPath = "output.xlsx";
+                // Create a new workbook and get the first worksheet
+                var workbook = new Workbook();
+                var sheet = workbook.Worksheets[0];
 
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
+                // Example data: street in A1, city in B1, zip in C1
+                var streetCell = sheet.Cells["A1"];
+                var cityCell = sheet.Cells["B1"];
+                var zipCell = sheet.Cells["C1"];
 
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
+                // Populate cells
+                streetCell.PutValue("123 Main St");
+                cityCell.PutValue("Springfield");
+                zipCell.PutValue("12345");
 
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Cells containing address components
-                Cell streetCell = sheet.Cells["A1"]; // Street
-                Cell cityCell   = sheet.Cells["B1"]; // City
-                Cell zipCell    = sheet.Cells["C1"]; // ZIP code
-
-                // Retrieve formatted string values
+                // Retrieve formatted string values directly from the cells
                 string street = streetCell.StringValue;
-                string city   = cityCell.StringValue;
-                string zip    = zipCell.StringValue;
+                string city = cityCell.StringValue;
+                string zip = zipCell.StringValue;
 
                 // Combine into a single formatted address line
                 string addressLine = $"{street}, {city} {zip}";
 
-                // Write the combined address back to the sheet
+                // Write the combined address to another cell (e.g., D1)
                 sheet.Cells["D1"].PutValue(addressLine);
 
                 // Save the workbook
+                string outputPath = "Address.xlsx";
+
+                // Ensure the directory exists before saving
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+                Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
             }
             catch (Exception ex)
             {
-                // Log or display the exception details for troubleshooting
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine($"Error: {ex.Message}");
             }
         }
     }

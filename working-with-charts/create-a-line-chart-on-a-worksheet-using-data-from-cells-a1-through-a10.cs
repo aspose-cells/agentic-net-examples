@@ -1,13 +1,12 @@
-// Title: Create a line chart from cells A1‑A10 on a worksheet with Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that adds a line chart to the first worksheet, binds its series to the range A1:A10, sets a chart title, and saves the workbook using Aspose.Cells. | Show how to populate column A with sample values, position a line chart (rows 5‑25, columns 0‑10), and define its data source in Aspose.Cells. | Provide a step‑by‑step example of creating and customizing a line chart in an Excel file with Aspose.Cells, including data population, series definition, title assignment, and file saving.
-// Common Searches: Aspose.Cells C# example for creating a line chart from column A data | How to bind a line chart series to A1:A10 using Aspose.Cells .NET | C# code to add and position a line chart in an Excel worksheet with Aspose.Cells | Set chart title and save workbook with chart using Aspose.Cells for .NET | Create line chart in Excel file programmatically with Aspose.Cells C# tutorial
-// Tags: Aspose.Cells create line chart | Aspose.Cells set chart series range | Aspose.Cells add chart to worksheet | Aspose.Cells line chart positioning | Aspose.Cells save workbook with chart | C# Aspose.Cells line chart example
+// Title: Create a line chart from cells A1‑A10 in an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells example to add a line chart using data range A1:A10 | how to use NSeries.Add to plot column A values as a line chart in Aspose.Cells | generate an XLSX file with a line chart from cells A1 to A10 using Aspose.Cells .NET | Aspose.Cells line chart positioning on worksheet C# code sample | set chart title and series name for a line chart in Aspose.Cells C#
+// Tags: Aspose.Cells line chart from cell range | C# add NSeries range A1:A10 | chart positioning with Aspose.Cells worksheet | set chart title and series name Aspose.Cells | save workbook with chart as XLSX using Aspose.Cells | generate Excel line chart programmatically .NET
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
 
-// The sample creates a new workbook, fills cells A1‑A10 with values 1‑10, adds a line chart positioned from row 5 column 0 to row 25 column 10, binds the chart series to the range A1:A10, assigns a title, and saves the file as LineChart.xlsx.
+// The sample creates a new workbook, fills cells A1 through A10 with numeric values, adds a line chart to the first worksheet, sets the chart title to "Line Chart", adds a series referencing the range A1:A10 with the series name "Sample Data", positions the chart on the sheet, and saves the file as LineChart.xlsx while handling potential exceptions.
 class Program
 {
     static void Main()
@@ -23,22 +22,29 @@ class Program
             // Populate cells A1 through A10 with sample data
             for (int i = 0; i < 10; i++)
             {
-                // Row index i, column index 0 corresponds to column A
-                sheet.Cells[i, 0].PutValue(i + 1); // A1=1, A2=2, ..., A10=10
+                // Cells are 0‑based index: row i, column 0 corresponds to A(i+1)
+                sheet.Cells[i, 0].PutValue(i + 1); // Example values 1..10
             }
 
-            // Add a line chart to the worksheet (positioned from row 5, column 0 to row 25, column 10)
-            int chartIndex = sheet.Charts.Add(ChartType.Line, 5, 0, 25, 10);
+            // Add a line chart to the worksheet
+            // Parameters: chart type, upper left row, upper left column, lower right row, lower right column
+            int chartIndex = sheet.Charts.Add(ChartType.Line, 12, 0, 25, 10);
             Chart chart = sheet.Charts[chartIndex];
 
-            // Define the data range for the chart series (A1:A10)
+            // Set chart title
+            chart.Title.Text = "Line Chart";
+
+            // Add a series using data from A1:A10
+            // The second parameter (true) indicates that the data is plotted against the default category axis
             chart.NSeries.Add("A1:A10", true);
 
-            // Optional: set a title for the chart
-            chart.Title.Text = "Line Chart Example";
+            // Optionally, set the series name (displayed in legend)
+            chart.NSeries[0].Name = "Sample Data";
 
             // Save the workbook to a file
-            workbook.Save("LineChart.xlsx");
+            string outputPath = "LineChart.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {

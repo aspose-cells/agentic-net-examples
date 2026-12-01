@@ -1,60 +1,76 @@
-// Title: How to remove all filters from an Aspose.Cells PivotTable and refresh it in C#
-// AI Prompts: Write C# code that iterates over every PivotField in an Aspose.Cells PivotTable, removes any filter criteria, then refreshes and saves the workbook. | Show a .NET snippet that programmatically resets filter settings on a PivotTable using Aspose.Cells and recalculates the pivot data. | Generate an example that unfilters a PivotTable in C#, calls RefreshData and CalculateData, and writes the result to a new Excel file.
-// Common Searches: Aspose.Cells C# how to clear filters on all pivot fields | programmatically reset pivot table filters in Excel using Aspose.Cells | remove pivot table filter criteria and recalculate data with Aspose.Cells .NET | unfilter a PivotTable and save workbook using Aspose.Cells C#
-// Tags: Aspose.Cells reset pivot filters | Aspose.Cells refresh pivot after filter reset | C# Aspose.Cells clear pivot field criteria | Aspose.Cells programmatic pivot unfilter | Excel workbook save after pivot refresh Aspose.Cells
+// Title: Remove all filters from an Excel pivot table using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to clear every filter on an Excel pivot table with Aspose.Cells | Aspose.Cells .NET how to reset pivot table filters programmatically | Remove row, column, page, and data field filters from a pivot table in C# | Clear pivot table filters and display all data using Aspose.Cells workbook | Aspose.Cells ClearFilters method example for pivot tables in .NET
+// Tags: Aspose.Cells ClearFilters API | C# unfilter Excel pivot table | Aspose.Cells pivot table filter reset | programmatic Excel pivot table filter removal .NET | Aspose.Cells workbook pivot table filter clearing
 
-using Aspose.Cells;
-using Aspose.Cells.Pivot;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Pivot;
 
-// The sample loads an existing Excel workbook, accesses the first PivotTable, refreshes its data and recalculates it (Aspose.Cells does not provide a single ClearFilter method, so filters must be cleared via individual field properties), and then saves the updated file.
-class Program
+// The sample loads an Excel workbook, checks for a pivot table on the first worksheet, calls ClearFilters() on the pivot table, clears filters on all row, column, page, and data fields, and saves the workbook so the pivot table displays unfiltered data.
+class RemovePivotFilters
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Input file \"{inputPath}\" not found.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
-            }
-
             // Load the workbook containing the pivot table
             Workbook workbook = new Workbook(inputPath);
 
-            // Get the first worksheet (adjust index or name as needed)
-            Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet (adjust index if needed)
+            Worksheet worksheet = workbook.Worksheets[0];
 
             // Ensure the worksheet contains at least one pivot table
-            if (sheet.PivotTables.Count == 0)
+            if (worksheet.PivotTables.Count == 0)
             {
                 Console.WriteLine("No pivot tables found on the first worksheet.");
                 return;
             }
 
-            // Access the first pivot table on the worksheet
-            PivotTable pivotTable = sheet.PivotTables[0];
+            // Get the first pivot table on the worksheet
+            PivotTable pivotTable = worksheet.PivotTables[0];
 
-            // NOTE: Aspose.Cells .NET API does not expose a ClearFilter method for PivotField.
-            // If filter removal is required, it can be handled via specific filter properties.
-            // For this example we simply refresh the pivot table without explicit filter clearing.
+            // Clear all filters applied to the pivot table
+            pivotTable.ClearFilters();
 
-            // Refresh the pivot table to apply any changes
-            pivotTable.RefreshData();
-            pivotTable.CalculateData();
+            // Additionally, clear filters on each field type to ensure no residual filters remain
+            foreach (PivotField field in pivotTable.RowFields)
+            {
+                field.ClearFilter();
+            }
 
-            // Save the workbook with the (potentially) unfiltered pivot table
+            foreach (PivotField field in pivotTable.ColumnFields)
+            {
+                field.ClearFilter();
+            }
+
+            foreach (PivotField field in pivotTable.PageFields)
+            {
+                field.ClearFilter();
+            }
+
+            foreach (PivotField field in pivotTable.DataFields)
+            {
+                field.ClearFilter();
+            }
+
+            // Save the workbook with the pivot table now showing unfiltered data
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
+            // Handle any runtime errors gracefully
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

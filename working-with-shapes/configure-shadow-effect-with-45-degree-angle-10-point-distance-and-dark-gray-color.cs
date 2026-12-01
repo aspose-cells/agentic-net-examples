@@ -1,51 +1,43 @@
-// Title: How to apply a 45‑degree dark gray shadow with 10‑point offset to a shape using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells set shape shadow angle to 45 degrees in C# | C# add dark gray shadow with 10 point distance to Excel shape using Aspose.Cells | How to configure custom shadow effect for a rectangle shape in Aspose.Cells .NET | Set shadow offset and color for shape in Aspose.Cells workbook C# example | Apply 45° shadow and distance to shape with Aspose.Cells API
-// Tags: Aspose.Cells shape shadow properties | C# configure shape shadow angle | Aspose.Cells shadow distance setting | dark gray shadow color Aspose.Cells | 45 degree shape shadow .NET
+// Title: Add a 45‑degree dark gray shadow with 10‑point offset to a rectangle shape using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set shape shadow angle to 45 degrees | how to apply a dark gray shadow with specific distance to a shape in Aspose.Cells | configure shadow offset and color for rectangle shape in Aspose.Cells .NET | set shadow distance 10 points for shape using Aspose.Cells API | apply custom shadow effect to shapes in an Excel workbook with Aspose.Cells
+// Tags: shadow angle setting Aspose.Cells | shadow distance setting Aspose.Cells | custom shadow color Aspose.Cells | rectangle shape shadow Aspose.Cells | shape shadow configuration Aspose.Cells
 
 using System;
 using System.Drawing;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;   // Required for Shape and MsoDrawingType
+using Aspose.Cells.Drawing;
 
-// The program creates a new workbook, adds a rectangle shape to the first worksheet, sets the shape’s fill color to light blue, and saves the workbook as ShadowEffectDemo.xlsx. It serves as a basis for applying a 45‑degree dark gray shadow with a 10‑point offset using Aspose.Cells shape‑shadow APIs.
+// Demonstrates creating a workbook, adding a rectangle shape, and applying a shadow effect with a 45° angle, 10‑point distance, and dark gray color using Aspose.Cells for .NET, then saving the file.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            // Create a new workbook (or load an existing one)
-            Workbook workbook = new Workbook();
+        // Initialize a new workbook
+        Workbook workbook = new Workbook();
+        Worksheet worksheet = workbook.Worksheets[0];
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+        // Add a rectangle shape to demonstrate the shadow effect
+        // Parameters: upper left row, upper left column, upper left offset X, upper left offset Y, width, height
+        Shape shape = worksheet.Shapes.AddRectangle(2, 0, 2, 0, 200, 100);
 
-            // Add a rectangle shape to demonstrate basic shape handling
-            // Parameters: drawing type, upper left row, upper left column,
-            // upper left offset (pixels), upper left offset (pixels), height (pixels), width (pixels)
-            Shape shape = sheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle, // Shape type
-                2,   // Upper left row
-                2,   // Upper left column
-                0,   // Upper left offset (pixels)
-                0,   // Upper left offset (pixels)
-                150, // Height (pixels)
-                100  // Width (pixels)
-            );
+        // Configure the shadow effect
+        ShadowEffect shadow = shape.ShadowEffect;
+        shadow.Angle = 45;          // 45 degree angle
+        shadow.Distance = 10;       // 10 points distance
 
-            // Set a fill color so the shape is visible.
-            // Use FillFormat.ForeColor for the shape's fill color.
-            shape.FillFormat.ForeColor = Color.LightBlue;
+        // Create a dark gray CellsColor and assign it to the shadow
+        CellsColor darkGray = workbook.CreateCellsColor();
+        darkGray.Color = Color.DarkGray; // System.Drawing.Color
+        shadow.Color = darkGray;
 
-            // Save the workbook to a file
-            string outputPath = "ShadowEffectDemo.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log the exception details for troubleshooting
-            Console.WriteLine("An error occurred: " + ex.Message);
-        }
+        // Optional: adjust other shadow properties if desired
+        // shadow.Blur = 5;
+        // shadow.Transparency = 0.2;
+
+        // Save the workbook
+        string outputPath = "ShadowEffectDemo.xlsx";
+        workbook.Save(outputPath);
+
+        Console.WriteLine($"Workbook saved to '{outputPath}'. Shadow effect applied: Angle=45°, Distance=10pt, Color=DarkGray.");
     }
 }

@@ -1,12 +1,12 @@
-// Title: C# example: Merge header cells A1:D1, set 14‑point font, and save workbook with Aspose.Cells
-// Common Searches: how to merge cells A1 to D1 and apply a 14 point font using Aspose.Cells in C# | Aspose.Cells C# code to style a merged header row and export to a new Excel file | load an existing workbook, merge first‑row cells, set header font size, and save with Aspose.Cells .NET | C# Aspose.Cells example for merging header cells and setting font size before saving | handling password‑protected Excel load with Aspose.Cells while formatting header row
-// Tags: merge range A1:D1 Aspose.Cells C# | set header font size 14 Aspose.Cells | load workbook with empty password fallback Aspose.Cells | save workbook to XLSX Aspose.Cells .NET | apply style to merged cells Aspose.Cells
+// Title: C# example: Merge header cells A1:D1 and set font size to 14 using Aspose.Cells, then save the workbook
+// Common Searches: Aspose.Cells C# merge first row cells and apply font size 14 | How to set font size for a merged header range in Excel with Aspose.Cells | C# code to merge cells A1 to D1 and format header font using Aspose.Cells | Load existing Excel file or create new workbook, then merge header cells with Aspose.Cells | Saving a workbook after merging cells and styling the header in Aspose.Cells .NET
+// Tags: merge cells Aspose.Cells C# | apply font size Aspose.Cells style | header row formatting Aspose.Cells | load or create workbook Aspose.Cells | save workbook Aspose.Cells .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an existing Excel file (or creates a new workbook if missing), merges cells A1:D1 on the first worksheet, creates a style with a 14‑point font, applies the style to the merged header cell, and saves the workbook as output.xlsx, including handling of password‑protected files.
+// The sample loads an existing Excel file (or creates a new workbook if the file is missing), merges cells A1 through D1 on the first worksheet, applies a 14‑point font to the merged header range using a Style and StyleFlag, and saves the modified workbook to output.xlsx, with error handling for load and save operations.
 class Program
 {
     static void Main()
@@ -14,59 +14,75 @@ class Program
         const string inputPath = "input.xlsx";
         const string outputPath = "output.xlsx";
 
-        Workbook workbook;
-
-        // Load existing workbook if the file exists; otherwise create a new one
-        if (File.Exists(inputPath))
-        {
-            try
-            {
-                workbook = new Workbook(inputPath);
-            }
-            catch (Exception)
-            {
-                // If loading fails (e.g., password‑protected), try with an empty password
-                var loadOptions = new LoadOptions(LoadFormat.Xlsx) { Password = string.Empty };
-                try
-                {
-                    workbook = new Workbook(inputPath, loadOptions);
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to load workbook: {ex.Message}");
-                    return;
-                }
-            }
-        }
-        else
-        {
-            // No source file – start with a fresh workbook
-            workbook = new Workbook();
-        }
-
         try
         {
+            Workbook workbook;
+
+            // Load existing workbook if it exists; otherwise create a new one
+            if (File.Exists(inputPath))
+            {
+                try
+                {
+                    workbook = new Workbook(inputPath);
+                }
+                catch (CellsException ex)
+                {
+                    // If the file cannot be opened (e.g., password protected), create a new workbook
+                    Console.WriteLine($"Failed to load \"{inputPath}\": {ex.Message}. Creating a new workbook instead.");
+                    workbook = new Workbook();
+                }
+            }
+            else
+            {
+                Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a new workbook.");
+                workbook = new Workbook();
+            }
+
             // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Merge cells A1:D1 (row 0, column 0, 1 row, 4 columns)
-            sheet.Cells.Merge(0, 0, 1, 4);
+            // Define the range to merge (A1:D1)
+            CellArea headerArea = new CellArea
+            {
+                StartRow = 0,
+                EndRow = 0,
+                StartColumn = 0,
+                EndColumn = 3
+            };
 
-            // Create a style with font size 14
+            // Merge the defined cells
+            sheet.Cells.Merge(
+                headerArea.StartRow,
+                headerArea.StartColumn,
+                headerArea.EndRow - headerArea.StartRow + 1,
+                headerArea.EndColumn - headerArea.StartColumn + 1);
+
+            // Apply font size 14 to the merged header range
             Style headerStyle = workbook.CreateStyle();
             headerStyle.Font.Size = 14;
+            StyleFlag styleFlag = new StyleFlag { FontSize = true };
 
-            // Apply the style to the merged cell (top‑left cell of the range)
-            StyleFlag styleFlag = new StyleFlag { All = true };
-            sheet.Cells[0, 0].SetStyle(headerStyle, styleFlag);
+            sheet.Cells.CreateRange(
+                headerArea.StartRow,
+                headerArea.StartColumn,
+                headerArea.EndRow - headerArea.StartRow + 1,
+                headerArea.EndColumn - headerArea.StartColumn + 1)
+                .ApplyStyle(headerStyle, styleFlag);
 
             // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception saveEx)
+            {
+                Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
+            }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
         }
     }
 }

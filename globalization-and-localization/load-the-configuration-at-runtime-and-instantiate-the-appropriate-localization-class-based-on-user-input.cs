@@ -1,138 +1,105 @@
-// Title: Load a JSON localization configuration at runtime and instantiate the appropriate language class using reflection in C#
-// Common Searches: how to read a JSON localization config file at runtime and create language objects with reflection in .NET | C# example for mapping language codes to fully qualified type names and instantiating them dynamically | fallback to default language mappings when localization JSON file is missing in a console app | using Type.GetType to load a class by name from a configuration and cast to an interface in C# | create ILocalization implementation based on user input language code with Activator.CreateInstance
-// Tags: runtime JSON localization mapping with reflection | dynamic language class instantiation using Type.GetType | default language fallback configuration C# | ILocalization interface implementation pattern | activator createinstance for localization classes
+// Title: Load a JSON localization config at runtime and create language-specific ILocalization instances using reflection in C#
+// Common Searches: C# load localization settings from a JSON file and instantiate class by type name | How to use System.Text.Json to map language codes to localization classes in .NET | Create a dynamic ILocalization implementation based on user-entered language code | Reflection based factory for language-specific localization objects in C# | Handle missing configuration file when loading localization map in a console app
+// Tags: json driven localization mapping c# | reflection localization instance creation | runtime language code to type resolution | system.text.json configuration loading c# | dynamic ILocalization factory pattern
 
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text.Json;
 using System.Reflection;
+using System.Text.Json;
 
-// Interface that all localization classes must implement
-public interface ILocalization
+namespace LocalizationDemo
 {
-    string GetGreeting();
-}
-
-// Example localization implementations
-// The example reads a JSON file that maps language codes to fully‑qualified type names, ensures default mappings for English and French, prompts the user for a language code, and uses reflection (Type.GetType and Activator.CreateInstance) to create an ILocalization instance for the selected language, handling missing files or invalid mappings gracefully.
-public class EnglishLocalization : ILocalization
-{
-    public string GetGreeting() => "Hello!";
-}
-
-public class FrenchLocalization : ILocalization
-{
-    public string GetGreeting() => "Bonjour!";
-}
-
-// Model representing the configuration file structure
-public class LocalizationConfig
-{
-    // Maps a language code (e.g., "en", "fr") to the fully‑qualified type name of the class
-    public Dictionary<string, string> LanguageMap { get; set; } = new Dictionary<string, string>();
-}
-
-public class Program
-{
-    // Path to the JSON configuration file (adjust as needed)
-    private const string ConfigFilePath = "localizationConfig.json";
-
-    public static void Main()
+    // Interface that all localization classes must implement
+    public interface ILocalization
     {
-        try
-        {
-            // Load configuration at runtime (fallback to defaults if file missing)
-            LocalizationConfig config = LoadConfiguration(ConfigFilePath);
-
-            // Prompt user for language selection
-            Console.WriteLine("Enter language code (e.g., en, fr):");
-            string? userInput = Console.ReadLine()?.Trim().ToLower();
-
-            if (string.IsNullOrEmpty(userInput))
-            {
-                Console.WriteLine("No language code entered.");
-                return;
-            }
-
-            // Instantiate the appropriate localization class based on user input
-            ILocalization? localization = CreateLocalizationInstance(config, userInput);
-
-            // Use the localization instance
-            if (localization != null)
-            {
-                Console.WriteLine(localization.GetGreeting());
-            }
-            else
-            {
-                Console.WriteLine("Unsupported language or configuration error.");
-            }
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors to prevent the application from crashing
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+        string GetGreeting();
     }
 
-    // Loads the JSON configuration file and deserializes it into a LocalizationConfig object.
-    // If the file does not exist or cannot be parsed, returns a config with default mappings.
-    private static LocalizationConfig LoadConfiguration(string path)
+    // Example localization implementations
+    // The console program prompts for a language code, reads a JSON file that maps language keys to fully qualified type names, validates the input, uses reflection to instantiate the corresponding ILocalization implementation, and outputs the localized greeting, handling missing files and type errors gracefully.
+    public class EnglishLocalization : ILocalization
     {
-        var config = new LocalizationConfig();
+        public string GetGreeting() => "Hello!";
+    }
 
-        if (File.Exists(path))
+    public class SpanishLocalization : ILocalization
+    {
+        public string GetGreeting() => "¡Hola!";
+    }
+
+    // Class representing the configuration file structure
+    public class LocalizationConfig
+    {
+        // Maps a language key (e.g., "en", "es") to the fully‑qualified type name of the class
+        public Dictionary<string, string> LanguageMap { get; set; } = new Dictionary<string, string>();
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
         {
             try
             {
-                string json = File.ReadAllText(path);
-                var deserialized = JsonSerializer.Deserialize<LocalizationConfig>(json);
-                if (deserialized?.LanguageMap != null)
+                // Prompt user for language code
+                Console.Write("Enter language code (e.g., en, es): ");
+                string userInput = Console.ReadLine()?.Trim().ToLower();
+
+                // Load configuration at runtime
+                LocalizationConfig config = LoadConfiguration("localizationConfig.json");
+
+                // Validate input
+                if (string.IsNullOrEmpty(userInput) || !config.LanguageMap.ContainsKey(userInput))
                 {
-                    config.LanguageMap = deserialized.LanguageMap;
+                    Console.WriteLine("Unsupported language. Falling back to default (English).");
+                    userInput = "en";
                 }
+
+                // Instantiate the appropriate localization class
+                ILocalization localization = CreateLocalizationInstance(config.LanguageMap[userInput]);
+
+                // Use the localization instance
+                Console.WriteLine(localization.GetGreeting());
             }
-            catch
+            catch (FileNotFoundException ex)
             {
-                // If deserialization fails, fall back to defaults.
+                Console.WriteLine($"Error: {ex.Message}");
+            }
+            catch (InvalidOperationException ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unexpected error: {ex.Message}");
             }
         }
 
-        // Ensure default mappings are present (use fully‑qualified type names)
-        if (!config.LanguageMap.ContainsKey("en"))
+        // Loads the JSON configuration file into a LocalizationConfig object
+        private static LocalizationConfig LoadConfiguration(string filePath)
         {
-            config.LanguageMap["en"] = typeof(EnglishLocalization).FullName!;
-        }
-        if (!config.LanguageMap.ContainsKey("fr"))
-        {
-            config.LanguageMap["fr"] = typeof(FrenchLocalization).FullName!;
-        }
+            if (!File.Exists(filePath))
+                throw new FileNotFoundException($"Configuration file not found: {filePath}");
 
-        return config;
-    }
-
-    // Creates an instance of the localization class mapped to the supplied language code.
-    private static ILocalization? CreateLocalizationInstance(LocalizationConfig config, string languageCode)
-    {
-        if (config.LanguageMap == null || !config.LanguageMap.TryGetValue(languageCode, out string? typeName))
-        {
-            return null; // No mapping found for the requested language
+            string json = File.ReadAllText(filePath);
+            return JsonSerializer.Deserialize<LocalizationConfig>(json) 
+                   ?? throw new InvalidOperationException("Failed to deserialize configuration.");
         }
 
-        // Attempt to locate the type using the fully‑qualified name
-        Type? targetType = Type.GetType(typeName);
-        if (targetType == null)
+        // Uses reflection to create an instance of the class whose name is provided
+        private static ILocalization CreateLocalizationInstance(string typeName)
         {
-            return null; // Type not found (could be missing assembly reference)
-        }
+            // Attempt to get the Type from the current assembly
+            Type? type = Type.GetType(typeName);
+            if (type == null)
+                throw new InvalidOperationException($"Type '{typeName}' could not be found.");
 
-        // Ensure the type implements ILocalization and has a parameterless constructor
-        if (!typeof(ILocalization).IsAssignableFrom(targetType))
-        {
-            return null; // Type does not implement the required interface
-        }
+            // Ensure the type implements ILocalization
+            if (!typeof(ILocalization).IsAssignableFrom(type))
+                throw new InvalidOperationException($"Type '{typeName}' does not implement ILocalization.");
 
-        // Create an instance via reflection
-        return Activator.CreateInstance(targetType) as ILocalization;
+            // Create an instance (assumes a parameterless constructor)
+            return (ILocalization)Activator.CreateInstance(type)!;
+        }
     }
 }

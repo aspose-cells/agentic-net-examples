@@ -1,51 +1,46 @@
-// Title: How to add worksheet names as <h1> headings when converting an Excel workbook to a single HTML file using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that loads an .xlsx file with Aspose.Cells, enables the option to insert a heading for each worksheet, and saves the workbook to one HTML file where every sheet name appears as an <h1> element. | Show the minimal changes required in the given Aspose.Cells example to include worksheet titles as top‑level headings in the generated HTML without altering the output file path. | Explain how the HtmlSaveOptions properties that control worksheet header inclusion and active‑worksheet export work together to produce an HTML document containing all worksheets with their names as headings.
-// Common Searches: Aspose.Cells C# export multiple worksheets to one HTML file with sheet names as headings | how to include worksheet title as heading when saving Excel to HTML using Aspose.Cells | HtmlSaveOptions property to add worksheet headings in .NET example | convert workbook to HTML with each sheet displayed under its own h1 using Aspose.Cells | C# Aspose.Cells save workbook to HTML include worksheet headers
-// Tags: Aspose.Cells HtmlSaveOptions include worksheet headings | C# export Excel workbook to single HTML file | Aspose.Cells convert multiple sheets to HTML with titles | HTML conversion preserve worksheet names Aspose.Cells | Aspose.Cells workbook to HTML with sheet headers
+// Title: Export Excel worksheets as top‑level headings when saving to HTML with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# save workbook to HTML with each sheet name as an H1 heading | How to include worksheet titles as headings in HTML output using Aspose.Cells .NET | Export all worksheets to a single HTML file preserving sheet names Aspose.Cells | HtmlSaveOptions ExportActiveWorksheetOnly false example for HTML conversion | Convert Excel to HTML with sheet headings using Aspose.Cells in C#
+// Tags: Aspose.Cells export worksheets to HTML headings | HtmlSaveOptions ExportActiveWorksheetOnly false | convert Excel workbook to HTML with sheet titles | C# Aspose.Cells HTML conversion preserving sheet names | save workbook as HTML with top-level headings
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 
-namespace AsposeCellsExample
+// The code loads an Excel workbook, sets HtmlSaveOptions.ExportActiveWorksheetOnly to false so every worksheet is exported, and saves the file as HTML where each worksheet name appears as a top‑level heading.
+class Program
 {
-    // The example loads an existing Excel file, checks its presence, and uses Aspose.Cells to save it as HTML. By setting HtmlSaveOptions.ExportActiveWorksheetOnly = false and enabling the option that adds a heading for each worksheet, the resulting HTML file contains all worksheets with their names rendered as top‑level <h1> headings. The code also includes basic error handling.
-    class Program
+    static void Main()
     {
-        static void Main()
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.html";
+
+        try
         {
-            try
+            // Verify that the input workbook exists
+            if (!File.Exists(inputPath))
             {
-                string inputPath = "input.xlsx";
-                string outputPath = "output.html";
-
-                // Verify that the input file exists before loading
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the workbook from the specified file
-                Workbook workbook = new Workbook(inputPath);
-
-                // Set HTML save options
-                HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
-                {
-                    // Export all worksheets, not just the active one
-                    ExportActiveWorksheetOnly = false
-                };
-
-                // Save the workbook as an HTML file with the specified options
-                workbook.Save(outputPath, htmlOptions);
-                Console.WriteLine($"Workbook successfully saved to {outputPath}");
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
             }
-            catch (Exception ex)
+
+            // Load the existing workbook
+            var workbook = new Workbook(inputPath);
+
+            // Configure HTML save options
+            var htmlOptions = new HtmlSaveOptions
             {
-                // Handle any runtime exceptions
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+                // Export all worksheets (default behavior). Worksheet names are rendered as headings.
+                ExportActiveWorksheetOnly = false
+            };
+
+            // Save the workbook to HTML using the configured options
+            workbook.Save(outputPath, htmlOptions);
+            Console.WriteLine($"Workbook successfully saved to HTML: {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            // Handle any runtime errors gracefully
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

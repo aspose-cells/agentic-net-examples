@@ -1,81 +1,83 @@
-// Title: How to apply a solid fill pattern to Excel cells containing {{placeholder}} text using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set solid background for cells that contain double curly braces | Apply custom fill pattern to placeholder strings in an existing workbook with Aspose.Cells | Iterate used range and change cell style based on placeholder text in C# | How to change foreground and background colors of specific Excel cells using Aspose.Cells | C# code to style cells with {{}} markers in an XLSX file using Aspose.Cells
-// Tags: Aspose.Cells apply solid fill pattern | C# conditional cell styling placeholder text | modify cell style used range Aspose.Cells | set foreground background colors Excel .NET | placeholder cell formatting Aspose.Cells
+// Title: Applying a Gray6 dotted fill pattern to placeholder cells in an Excel workbook with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set Gray6 pattern for cells that contain specific text | replace placeholder text with dotted background using Aspose.Cells .NET | apply custom dot fill style to cells in an existing XLSX file with Aspose.Cells | iterate through used range and change cell style based on string value Aspose.Cells | save workbook after applying background pattern to placeholder cells in C#
+// Tags: gray6 fill pattern Aspose.Cells | style cells based on string value C# | custom dot background Excel Aspose.Cells | modify cell style in existing XLSX Aspose.Cells | set cell pattern background color Aspose.Cells
 
 using System;
 using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing XLSX workbook with Aspose.Cells, scans every used cell, detects strings that contain "{{" and "}}", and applies a solid fill pattern with black foreground and white background colors before saving the updated file.
-class Program
+namespace ApplyCustomFillPattern
 {
-    static void Main()
+    // The example loads a template XLSX workbook, scans each worksheet's used range, identifies cells whose text equals "PLACEHOLDER" (case‑insensitive), and applies a Gray6 dotted fill pattern with black foreground and white background using the Aspose.Cells style API, then saves the updated workbook as a new file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            const string inputPath = "Template.xlsx";
+            const string outputPath = "Template_WithDots.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load existing workbook
-            var workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            var sheet = workbook.Worksheets[0];
-            var cells = sheet.Cells;
-
-            // Determine the used range
-            int maxRow = cells.MaxDataRow;
-            int maxCol = cells.MaxDataColumn;
-
-            // Iterate through all used cells
-            for (int row = 0; row <= maxRow; row++)
-            {
-                for (int col = 0; col <= maxCol; col++)
+                // Verify that the input file exists to avoid FileNotFoundException.
+                if (!File.Exists(inputPath))
                 {
-                    var cell = cells[row, col];
+                    Console.Error.WriteLine($"Input file \"{inputPath}\" not found.");
+                    return;
+                }
 
-                    // Identify placeholder text wrapped in {{ }}
-                    if (cell.Type == CellValueType.IsString &&
-                        cell.StringValue.Contains("{{") && cell.StringValue.Contains("}}"))
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
+
+                // Iterate through all worksheets.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    Cells cells = sheet.Cells;
+
+                    // Scan only the used range for efficiency.
+                    int maxRow = cells.MaxDataRow;
+                    int maxColumn = cells.MaxDataColumn;
+
+                    for (int row = 0; row <= maxRow; row++)
                     {
-                        // Get current style
-                        var style = cell.GetStyle();
+                        for (int col = 0; col <= maxColumn; col++)
+                        {
+                            Cell cell = cells[row, col];
 
-                        // Apply a fill pattern (using a valid BackgroundType)
-                        style.Pattern = BackgroundType.Solid; // fallback to a common pattern
+                            // Replace placeholder text with a dotted fill pattern.
+                            if (cell.Type == CellValueType.IsString &&
+                                string.Equals(cell.StringValue, "PLACEHOLDER", StringComparison.OrdinalIgnoreCase))
+                            {
+                                Style style = cell.GetStyle();
 
-                        style.ForegroundColor = Color.Black;   // Pattern color
-                        style.BackgroundColor = Color.White;   // Background color
+                                // Use a fine‑gray pattern (Gray6) to simulate small dots.
+                                style.Pattern = BackgroundType.Gray6;
+                                style.ForegroundColor = Color.Black;   // Dot colour
+                                style.BackgroundColor = Color.White;   // Cell background colour
 
-                        // Set the modified style back to the cell
-                        cell.SetStyle(style);
+                                cell.SetStyle(style);
+                            }
+                        }
                     }
                 }
-            }
 
-            // Ensure the output directory exists
-            var outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Ensure the output directory exists.
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the modified workbook.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Successfully applied dot pattern. Output saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.Error.WriteLine("An error occurred while applying the custom fill pattern:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,57 +1,63 @@
-// Title: Enable first and last point markers on a line sparkline in cell I4 using Aspose.Cells for .NET
-// AI Prompts: Set the ShowFirstPoint and ShowLastPoint properties of the sparkline group that contains the line sparkline in cell I4, then save the workbook. | Load an existing Excel file, locate the sparkline group for cell I4, turn on first and last point markers for the line sparkline, and write the changes to a new file with C# and Aspose.Cells.
-// Common Searches: Aspose.Cells C# how to show first point on a line sparkline in a specific cell | enable both first and last markers for a sparkline at I4 using Aspose.Cells .NET | modify sparkline group properties to display end points in Excel with Aspose.Cells
-// Tags: Aspose.Cells sparkline first point marker | Aspose.Cells sparkline last point marker | C# edit sparkline group properties Excel | line sparkline end point markers .NET
+// Title: Show first and last points in a line sparkline placed in cell I4 with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# line sparkline show first point marker | C# Aspose.Cells enable last point marker in sparkline | set custom colors for first and last points of a sparkline using Aspose.Cells | add a line sparkline to cell I4 with endpoint markers in Aspose.Cells .NET | Aspose.Cells SparklineGroup ShowFirstPoint and ShowLastPoint example
+// Tags: line sparkline first point visibility Aspose.Cells | sparklinegroup showlastpoint property C# | custom endpoint colors sparkline Aspose.Cells | sparkline placement cell I4 Aspose.Cells | enable endpoint markers sparkline .NET
 
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Charts;
+using System.Drawing;
 
-// The example loads an existing workbook, accesses the first worksheet, finds the sparkline group, enables ShowFirstPoint and ShowLastPoint to display the first and last markers on the line sparkline in cell I4, and saves the modified workbook.
-class SparklineExample
+namespace SparklineFirstLastPointDemo
 {
-    static void Main()
+    // The example creates a workbook, fills row 4 with numeric data, adds a line sparkline in cell I4 based on range A4:H4, enables the first and last point markers, assigns green to the first point and red to the last point, and saves the file as SparklineFirstLastPoint.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-            // Verify input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
+            // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Check for existing sparkline groups
-            if (sheet.SparklineGroups.Count > 0)
+            // Populate sample data in row 4 (index 3) from column A to H
+            // This data will be used by the sparkline
+            for (int col = 0; col < 8; col++)
             {
-                // Get the first sparkline group
-                var sparklineGroup = sheet.SparklineGroups[0];
-
-                // Enable display of first and last points
-                sparklineGroup.ShowFirstPoint = true;
-                sparklineGroup.ShowLastPoint = true;
-            }
-            else
-            {
-                Console.WriteLine("No sparkline groups found in the worksheet.");
+                sheet.Cells[3, col].PutValue((col + 1) * 10); // Example values: 10,20,...,80
             }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Define the cell where the sparkline will be placed (I4)
+            // I column = index 8, row 4 = index 3
+            CellArea sparklineLocation = CellArea.CreateCellArea("I4", "I4");
+
+            // Add a line sparkline group that uses the data range A4:H4
+            // The third parameter (false) indicates that the data is plotted left‑to‑right
+            int groupIndex = sheet.SparklineGroups.Add(
+                SparklineType.Line,          // Line sparkline
+                "A4:H4",                     // Data range
+                false,                       // Plot right‑to‑left = false
+                sparklineLocation);          // Where the sparkline will appear
+
+            // Retrieve the created sparkline group
+            SparklineGroup group = sheet.SparklineGroups[groupIndex];
+
+            // Enable display of the first and last points
+            group.ShowFirstPoint = true;
+            group.ShowLastPoint = true;
+
+            // (Optional) Set colors for the first and last points to make them visible
+            group.FirstPointColor = workbook.CreateCellsColor();
+            group.FirstPointColor.Color = Color.Green;   // First point in green
+
+            group.LastPointColor = workbook.CreateCellsColor();
+            group.LastPointColor.Color = Color.Red;      // Last point in red
+
+            // Save the workbook
+            string outputPath = "SparklineFirstLastPoint.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook saved to '{outputPath}'. Sparkline at I4 now shows first and last points.");
         }
     }
 }

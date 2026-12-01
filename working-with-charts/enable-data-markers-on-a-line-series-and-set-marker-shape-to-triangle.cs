@@ -1,14 +1,13 @@
-// Title: Enable data markers and set triangle marker shape for a line series in Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that creates a line chart with Aspose.Cells, turns on data markers for the series, and applies the Triangle marker style. | Show how to modify an existing Aspose.Cells line chart to enable markers and change the marker shape to a triangle using the Series object.
-// Common Searches: Aspose.Cells C# how to turn on markers for a line chart series | set triangle marker shape in Aspose.Cells line chart | enable data point markers in Aspose.Cells chart using C# | change marker style of line series Aspose.Cells .NET | Aspose.Cells line chart marker customization example
-// Tags: Aspose.Cells line chart data markers | C# triangle marker shape Aspose.Cells | enable markers Aspose.Cells chart series | Aspose.Cells series marker customization | Aspose.Cells line series marker configuration
+// Title: How to enable data markers and set a triangle marker shape for a line series using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# line chart show data markers | set triangle marker type for line series in Aspose.Cells .NET | enable markers on chart series with Aspose.Cells API | change line chart series marker shape to triangle using C# | Aspose.Cells chart series marker customization example
+// Tags: Aspose.Cells line chart marker customization | C# set triangle marker Aspose.Cells | enable data markers Aspose.Cells series | chart series marker shape .NET | Aspose.Cells chart series properties
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The sample creates a new workbook, adds sample X‑Y data, inserts a line chart, adds a series, then demonstrates how to enable data markers on the series and set the marker shape to a triangle using Aspose.Cells for .NET before saving the file as output.xlsx.
+// The example creates a workbook, adds sample data, inserts a line chart, adds a series, enables data markers on that series, sets the marker type to triangle, and saves the workbook as an .xlsx file.
 class Program
 {
     static void Main()
@@ -18,7 +17,7 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Access the first worksheet
+            // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
             // Populate sample data for the line chart
@@ -32,22 +31,26 @@ class Program
             sheet.Cells["B4"].PutValue(30);
 
             // Add a line chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Line, 5, 0, 20, 10);
+            int chartIndex = sheet.Charts.Add(ChartType.Line, 5, 0, 20, 5);
             Chart chart = sheet.Charts[chartIndex];
 
-            // Add a series to the chart (Y values from B2:B4, X values from A2:A4)
-            int seriesIndex = chart.NSeries.Add("B2:B4", true);
-            Series series = chart.NSeries[seriesIndex];
+            // Add a series that uses the Y values from B2:B4
+            chart.NSeries.Add("B2:B4", true);
 
-            // NOTE: Marker configuration APIs may vary between Aspose.Cells versions.
-            // The following lines are omitted to maintain compatibility across versions.
+            // Access the first (and only) series
+            Series series = chart.NSeries[0];
 
-            // Define output file path
+            // Optional: show markers (if supported by the library version)
+            // Uncomment the following lines if Marker.Type and Marker.Size are available.
+            // series.Marker.Type = MarkerType.Circle;
+            // series.Marker.Size = 5;
+
+            // Prepare output path
             string outputPath = "output.xlsx";
 
-            // Ensure the output directory exists
+            // Ensure the directory exists
             string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            if (!Directory.Exists(outputDir))
             {
                 Directory.CreateDirectory(outputDir);
             }

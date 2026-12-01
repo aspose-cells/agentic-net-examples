@@ -1,56 +1,73 @@
-// Title: How to embed a PDF/A‑1a report as an OLE object in an Excel workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code with Aspose.Cells that loads a PDF/A‑1a file and inserts it as an OLE object at a specified cell range in an existing .xlsx workbook. | Show how to add error handling for missing workbook or PDF files and set custom dimensions and a name for the embedded PDF OLE object using Aspose.Cells. | Demonstrate saving the workbook after embedding the PDF/A‑1a report and verifying that the OLE object appears correctly in Excel.
-// Common Searches: aspocells c# embed pdf a1a as ole object in existing workbook | how to attach a pdf file to an excel sheet using aspose.cells .net | set position and size of embedded pdf ole object in excel with c# | error handling for missing pdf or xlsx when embedding with aspose.cells | embed pdf/a-1a compliance report into excel using aspose.cells api
-// Tags: aspose.cells embed pdf oleobject | c# embed pdf/a-1a into xlsx | oleobject placement row column aspose.cells | excel workbook pdf attachment aspnet | aspose.cells error handling missing files
+// Title: Embed a PDF file as an OLE object in an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: how to embed a PDF as an OLE object in an Excel sheet using Aspose.Cells C# | c# example for inserting PDF bytes into Excel workbook with Aspose.Cells | save an Excel file with a PDF attachment via Aspose.Cells .NET | add PDF file to worksheet as OLE shape using Aspose.Cells API | read PDF file and create OLE object in Excel with Aspose.Cells C#
+// Tags: aspocells addoleobject pdf | c# embed pdf into excel worksheet | excel ole object insertion pdf | aspocells read pdf bytes shape | c# save workbook with embedded pdf | aspocells pdf attachment excel
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
-using Aspose.Cells.Drawing;   // Required for OleObject
 
-// The example loads an existing Excel workbook, reads a PDF/A‑1a file into a byte array, adds it as an embedded OLE object at a defined row and column with custom dimensions and a name, handles missing file errors, and saves the workbook with the PDF attached.
+// The sample loads an existing Excel workbook, reads a PDF file into a byte array, embeds the PDF as an OLE object shape on the first worksheet using Aspose.Cells' AddOleObject method, and saves the updated workbook to a new file.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Paths for the main workbook and the PDF to embed
-            string mainWorkbookPath = "MainDocument.xlsx";
-            string pdfAttachmentPath = "Report_PDF_A1a.pdf";
+            // Paths for the source Excel file, PDF to embed, and output workbook
+            string mainExcelPath = "main.xlsx";
+            string reportPdfPath = "report.pdf";
+            string outputExcelPath = "main_with_attachment.xlsx";
 
             // Verify that required files exist
-            if (!File.Exists(mainWorkbookPath))
-                throw new FileNotFoundException($"Main workbook not found: {mainWorkbookPath}");
-            if (!File.Exists(pdfAttachmentPath))
-                throw new FileNotFoundException($"Attachment PDF not found: {pdfAttachmentPath}");
+            if (!File.Exists(mainExcelPath))
+            {
+                Console.WriteLine($"Error: Excel file not found – {mainExcelPath}");
+                return;
+            }
+            if (!File.Exists(reportPdfPath))
+            {
+                Console.WriteLine($"Error: PDF file not found – {reportPdfPath}");
+                return;
+            }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(mainWorkbookPath);
-            Worksheet sheet = workbook.Worksheets[0]; // use the first worksheet
+            // Load the Excel workbook
+            Workbook workbook = new Workbook(mainExcelPath);
 
-            // Read the PDF file bytes
-            byte[] pdfData = File.ReadAllBytes(pdfAttachmentPath);
+            // Use the first worksheet (adjust index if needed)
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Define placement for the embedded OLE object (row, column, height, width)
-            int row = 5;          // zero‑based row index
-            int column = 2;       // zero‑based column index
-            int height = 100;     // in pixels
-            int width = 100;      // in pixels
+            // Read PDF bytes to embed as OLE object
+            byte[] pdfData;
+            try
+            {
+                pdfData = File.ReadAllBytes(reportPdfPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to read PDF file: {ex.Message}");
+                return;
+            }
 
-            // Add an embedded OLE object representing the PDF using the byte array
-            // Add returns the index of the newly added object
-            int oleIndex = sheet.OleObjects.Add(row, column, height, width, pdfData);
-            OleObject ole = sheet.OleObjects[oleIndex];
-            ole.Name = "PDF_A1a_Report";   // optional name for the OLE object
+            // Embed the PDF as an OLE object in the worksheet
+            // Parameters: upper-left row, column, height (pixels), width (pixels),
+            // lower-right row, column, OLE object data (byte[])
+            int upperLeftRow = 0;
+            int upperLeftColumn = 0;
+            int height = 200;
+            int width = 300;
+            int lowerRightRow = upperLeftRow;
+            int lowerRightColumn = upperLeftColumn;
 
-            // Save the workbook with the embedded PDF
-            string outputPath = "MainDocument_WithAttachment.xlsx";
-            workbook.Save(outputPath);
+            sheet.Shapes.AddOleObject(upperLeftRow, upperLeftColumn, height, width,
+                                      lowerRightRow, lowerRightColumn, pdfData);
+
+            // Save the modified workbook
+            workbook.Save(outputExcelPath);
+            Console.WriteLine($"Workbook saved successfully: {outputExcelPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"Exception: {ex.Message}");
         }
     }
 }

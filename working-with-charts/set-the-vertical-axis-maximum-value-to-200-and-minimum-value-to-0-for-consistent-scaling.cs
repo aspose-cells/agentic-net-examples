@@ -1,60 +1,51 @@
-// Title: Set the vertical axis minimum to 0 and maximum to 200 for the first chart in an existing Excel workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Load an Excel file with Aspose.Cells in C#, turn off automatic scaling on the chart's ValueAxis, assign MinValue = 0 and MaxValue = 200, and save the workbook. | Programmatically fix the Y‑axis range of the first chart in a .xlsx workbook to 0‑200 by setting chart.ValueAxis.IsAutomaticMinValue/IsAutomaticMaxValue to false and specifying MinValue and MaxValue. | Using Aspose.Cells, locate the first worksheet's first chart, disable its automatic axis limits, set explicit minimum and maximum values, and write the changes back to a new file.
-// Common Searches: Aspose.Cells C# set chart vertical axis minimum and maximum values | how to fix chart value axis range to 0-200 with Aspose.Cells .NET | disable automatic axis scaling for Excel chart using Aspose.Cells library | change Y‑axis limits of the first chart in an existing workbook programmatically
-// Tags: Aspose.Cells chart valueaxis minmax | C# set chart vertical axis range | Aspose.Cells disable automatic axis scaling | modify existing workbook chart axis .NET | Excel chart fixed Y-axis Aspose.Cells
+// Title: How to set the vertical (value) axis minimum to 0 and maximum to 200 for an Excel chart using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set chart Y-axis minimum and maximum values | programmatically define vertical axis range for Excel chart with Aspose.Cells | C# change value axis scaling of a chart in an existing workbook using Aspose.Cells | set fixed Y-axis limits 0 to 200 in Aspose.Cells generated Excel chart | adjust chart axis bounds in .NET Excel file with Aspose.Cells API
+// Tags: Aspose.Cells chart value axis range | set vertical axis maxvalue Aspose.Cells | define chart Y-axis minvalue .NET | Excel chart axis scaling C# | modify chart axis bounds Aspose.Cells
 
-using Aspose.Cells;
-using Aspose.Cells.Charts;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Charts;
 
-// The example loads an existing Excel workbook, accesses the first worksheet's first chart, disables automatic scaling on its value (vertical) axis, sets the axis minimum to 0 and maximum to 200, and saves the updated workbook to a new file.
+// The example loads an existing Excel workbook, verifies that a chart exists on the first worksheet, accesses the chart's value (vertical) axis, sets its MaxValue to 200 and MinValue to 0, and saves the modified workbook to a new file.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
         try
         {
-            // Verify that the input workbook exists
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the existing workbook
+            // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Get the first worksheet
+            // Get the first worksheet (adjust index if needed)
             Worksheet sheet = workbook.Worksheets[0];
 
             // Ensure the worksheet contains at least one chart
-            if (sheet.Charts.Count == 0)
+            if (sheet.Charts.Count > 0)
+            {
+                // Retrieve the first chart
+                Chart chart = sheet.Charts[0];
+
+                // Access the vertical (value) axis
+                Axis verticalAxis = chart.ValueAxis; // equivalent to chart.Axis[0]
+
+                // Set the desired range directly
+                verticalAxis.MaxValue = 200;
+                verticalAxis.MinValue = 0;
+            }
+            else
             {
                 Console.WriteLine("No charts found in the first worksheet.");
-                return;
-            }
-
-            // Get the first chart on the worksheet
-            Chart chart = sheet.Charts[0];
-
-            try
-            {
-                // Disable automatic scaling for the vertical (value) axis
-                chart.ValueAxis.IsAutomaticMaxValue = false;
-                chart.ValueAxis.IsAutomaticMinValue = false;
-
-                // Set the vertical axis maximum to 200 and minimum to 0
-                chart.ValueAxis.MaxValue = 200;
-                chart.ValueAxis.MinValue = 0;
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error configuring chart axis: {ex.Message}");
-                return;
             }
 
             // Save the modified workbook
@@ -63,7 +54,7 @@ class Program
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors
+            // Log any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

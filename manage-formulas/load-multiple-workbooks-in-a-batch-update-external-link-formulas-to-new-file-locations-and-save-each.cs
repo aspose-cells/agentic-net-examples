@@ -1,61 +1,81 @@
-// Title: Batch updating external link formulas in multiple Excel workbooks with Aspose.Cells for .NET
-// Common Searches: C# code to change external reference paths in a batch of Excel files using Aspose.Cells | Aspose.Cells .NET update external links across many workbooks programmatically | How to replace old external workbook links with new locations in Excel files via Aspose.Cells | Automate external link formula updates for multiple .xlsx files in C# | Bulk modify external link formulas in Excel workbooks using Aspose.Cells API
-// Tags: batch external link update Aspose.Cells | update external references Excel C# | process multiple workbooks Aspose.Cells | replace external file paths in formulas .NET | save modified workbooks to new folder Aspose.Cells
+// Title: Batch replace external workbook link paths in multiple Excel .xlsx files with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells batch update external link paths for a folder of .xlsx files | How to change ExternalFileName for all external links in multiple workbooks using Aspose.Cells | Programmatically replace old external workbook references with new locations in Excel files using Aspose.Cells .NET | Iterate through Worksheets.ExternalLinks collection to modify link paths in bulk with C# | Update external data source paths in a batch of Excel workbooks using Aspose.Cells API
+// Tags: batch external link path update Aspose.Cells | modify Worksheets.ExternalLinks C# | replace ExternalFileName in .xlsx files | process multiple Excel workbooks Aspose.Cells | update linked workbook references programmatically
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The example iterates through all *.xlsx files in a source directory, loads each workbook with Aspose.Cells, updates any external link formulas according to a dictionary that maps old file locations to new ones, and saves the modified workbooks to a separate output folder while handling missing files and exceptions.
-class Program
+// The C# program scans a specified input folder for .xlsx workbooks, loads each with Aspose.Cells, iterates the Worksheets.ExternalLinks collection, replaces any ExternalFileName that starts with an old base path with a new base path, and saves the modified workbook to an output directory.
+class BatchExternalLinkUpdater
 {
     static void Main()
     {
-        // Folder containing the workbooks to process
-        string sourceFolder = @"C:\Workbooks\Input";
-
+        // Folder containing the source workbooks
+        string inputFolder = @"C:\InputWorkbooks";
         // Folder where the updated workbooks will be saved
-        string destinationFolder = @"C:\Workbooks\Output";
+        string outputFolder = @"C:\UpdatedWorkbooks";
 
-        // Mapping of old external file locations to new locations
-        var externalLinkMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        // Define old and new base paths for external links
+        // Example: replace "C:\OldData\" with "D:\NewData\"
+        string oldBasePath = @"C:\OldData\";
+        string newBasePath = @"D:\NewData\";
+
+        try
         {
-            { @"C:\OldLinks\Reference1.xlsx", @"D:\NewLinks\Reference1.xlsx" },
-            { @"C:\OldLinks\Reference2.xlsx", @"D:\NewLinks\Reference2.xlsx" }
-            // Add more mappings as needed
-        };
+            // Ensure the output directory exists
+            Directory.CreateDirectory(outputFolder);
 
-        // Ensure the destination folder exists
-        Directory.CreateDirectory(destinationFolder);
+            // Get all Excel files in the input folder
+            string[] workbookFiles = Directory.GetFiles(inputFolder, "*.xlsx");
 
-        // Process each workbook file in the source folder (e.g., *.xlsx)
-        foreach (string filePath in Directory.GetFiles(sourceFolder, "*.xlsx"))
-        {
-            if (!File.Exists(filePath))
-                continue; // Skip missing files
-
-            try
+            foreach (string filePath in workbookFiles)
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(filePath);
+                // Verify the source file exists before loading
+                if (!File.Exists(filePath))
+                {
+                    Console.WriteLine($"Source file not found: {filePath}");
+                    continue;
+                }
 
-                // NOTE: The ExternalLinks API may not be available in older Aspose.Cells versions.
-                // If needed, update external links using the appropriate API for your version here.
+                try
+                {
+                    // Load the workbook
+                    Workbook workbook = new Workbook(filePath);
 
-                // Build the output file path
-                string fileName = Path.GetFileName(filePath);
-                string outputPath = Path.Combine(destinationFolder, fileName);
+                    // Iterate through all external links in the workbook
+                    foreach (var linkObj in workbook.Worksheets.ExternalLinks)
+                    {
+                        // Use dynamic to access the ExternalFileName property (avoids compile‑time binding issues)
+                        dynamic link = linkObj;
 
-                // Save the updated workbook
-                workbook.Save(outputPath);
+                        // Get the current source file path of the external link
+                        string currentPath = link.ExternalFileName as string;
+
+                        // If the path starts with the old base path, replace it with the new base path
+                        if (!string.IsNullOrEmpty(currentPath) &&
+                            currentPath.StartsWith(oldBasePath, StringComparison.OrdinalIgnoreCase))
+                        {
+                            string updatedPath = newBasePath + currentPath.Substring(oldBasePath.Length);
+                            link.ExternalFileName = updatedPath;
+                        }
+                    }
+
+                    // Save the updated workbook to the output folder, preserving the original file name
+                    string outputFilePath = Path.Combine(outputFolder, Path.GetFileName(filePath));
+                    workbook.Save(outputFilePath);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                }
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error processing '{filePath}': {ex.Message}");
-            }
+
+            Console.WriteLine("Batch processing completed.");
         }
-
-        Console.WriteLine("Batch processing completed.");
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Unexpected error: {ex.Message}");
+        }
     }
 }

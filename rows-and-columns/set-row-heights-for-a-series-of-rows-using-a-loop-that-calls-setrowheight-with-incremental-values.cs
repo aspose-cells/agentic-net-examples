@@ -1,12 +1,11 @@
-// Title: How to set incremental row heights for a range of rows using Aspose.Cells in C#
-// AI Prompts: Generate C# code that uses Aspose.Cells to loop through rows 0‑9 and set each row height increasing by 2 points starting from 15 points. | Show how to call Worksheet.Cells.SetRowHeight inside a for‑loop to adjust several consecutive rows and then save the workbook as an .xlsx file. | Provide an example that calculates row height based on the row index and applies it with Aspose.Cells for .NET.
-// Common Searches: asp.net set different row heights in Excel using Aspose.Cells loop | c# Aspose.Cells increase row height by 2 points for each row | how to programmatically adjust multiple row heights in an Excel file with Aspose.Cells .NET
-// Tags: Aspose.Cells SetRowHeight loop | C# incremental Excel row height | Worksheet.Cells.SetRowHeight multiple rows | Aspose.Cells dynamic row height .xlsx | programmatic row height adjustment .NET
+// Title: How to set incremental row heights for multiple rows in an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: c# aspose.cells set row height in a for loop | increase each row height by 2 points using Aspose.Cells | programmatically assign different heights to rows 0-9 in Excel with Aspose.Cells | example of SetRowHeight with incremental values in C# | automate dynamic row height changes in an Excel file using Aspose.Cells .NET
+// Tags: Aspose.Cells SetRowHeight loop | C# incremental Excel row height | Aspose.Cells dynamic row height assignment | Excel row height automation .NET | SetRowHeight multiple rows Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// Demonstrates creating a workbook, looping through ten rows, and using Worksheet.Cells.SetRowHeight to increase each row's height by 2 points starting from 15 points, then saving the file as RowHeights.xlsx.
+// The example creates a new Workbook, accesses the first worksheet, and uses a for‑loop to set the height of rows 0 through 9. Each row starts at 15 points and grows by 2 points per row via sheet.Cells.SetRowHeight(i, height), then saves the workbook as RowHeights.xlsx.
 class Program
 {
     static void Main()
@@ -17,19 +16,12 @@ class Program
         // Access the first worksheet
         Worksheet sheet = workbook.Worksheets[0];
 
-        // Starting row index (0‑based), number of rows to modify, and base height
-        int startRow = 0;
-        int rowCount = 10;
-        double baseHeight = 15.0; // points
-
-        // Loop through the rows and set incremental heights
-        for (int i = 0; i < rowCount; i++)
+        // Set row heights for rows 0 through 9 with incremental values
+        for (int i = 0; i < 10; i++)
         {
-            // Increase height by 2 points for each subsequent row
-            double height = baseHeight + i * 2.0;
-
-            // Apply the height to the current row
-            sheet.Cells.SetRowHeight(startRow + i, height);
+            // Example: start at 15 points and increase by 2 points each row
+            double height = 15 + i * 2;
+            sheet.Cells.SetRowHeight(i, height);
         }
 
         // Save the workbook to a file

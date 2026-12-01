@@ -1,82 +1,135 @@
-// Title: Read Excel from a Stream, reset slicer filters, refresh pivot tables, and export to PDF using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that opens an Excel file from a Stream, resets all slicer filters, recalculates each pivot table, and writes the workbook as a PDF to an output Stream using Aspose.Cells. | Write a method that accepts input and output streams, loads the workbook, clears slicer states, updates pivot calculations, and saves the result as a PDF with Aspose.Cells for .NET.
-// Common Searches: how to clear slicer filters in Aspose.Cells before PDF conversion | refresh pivot tables after modifying slicer state using Aspose.Cells C# | convert Excel workbook to PDF from memory stream with Aspose.Cells .NET | programmatically clear all slicer selections in an Excel file using Aspose.Cells | save PDF to a Stream after updating slicers in Aspose.Cells
-// Tags: Aspose.Cells load workbook from stream | Aspose.Cells reset slicer filters | Aspose.Cells recalculate pivot tables | Aspose.Cells export PDF to stream | Aspose.Cells slicer‑pivot synchronization
+// Title: Load an Excel workbook from a MemoryStream, modify slicer selections, refresh pivot tables, and save as PDF with Aspose.Cells for .NET
+// Common Searches: c# aspnet load xlsx from memory stream modify slicer cache items | asp.net aspose.cells update slicer selection programmatically | refresh pivot tables after slicer change using Aspose.Cells C# | export workbook to PDF directly from MemoryStream with Aspose.Cells | how to select a single slicer item in a loaded workbook using Aspose.Cells
+// Tags: slicer cache item selection Aspose.Cells | refresh pivot tables Aspose.Cells C# | save workbook as PDF from MemoryStream Aspose.Cells | load workbook from MemoryStream Aspose.Cells | export Excel to PDF with slicer state Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 using Aspose.Cells.Slicers;
+using Aspose.Cells.Rendering;
 
-// The ConvertToPdfWithSlicerUpdate method loads an Excel workbook from an input Stream, iterates through worksheets to reset slicer filters (no direct API for deselection), refreshes and recalculates all pivot tables, and saves the workbook as a PDF to the provided output Stream, handling errors and supporting console execution.
-public class WorkbookProcessor
+namespace AsposeCellsSlicerPdfDemo
 {
-    /// <param name="inputStream">Stream containing the source Excel file.</param>
-    /// <param name="outputPdfStream">Stream where the generated PDF will be written.</param>
-    public static void ConvertToPdfWithSlicerUpdate(Stream inputStream, Stream outputPdfStream)
+    // The example creates a workbook with data, a pivot table and a slicer, saves it to a MemoryStream, reloads it, programmatically selects only the first slicer item, refreshes all pivot tables to apply the slicer change, and finally writes the workbook as a PDF into another MemoryStream using Aspose.Cells for .NET.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Load the workbook from the provided stream.
-            var workbook = new Workbook(inputStream);
-
-            // Clear selections for all slicers in each worksheet (if supported).
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
-                foreach (Slicer slicer in sheet.Slicers)
+                // ------------------------------------------------------------
+                // 1. Create a sample workbook with data, a pivot table and a slicer
+                // ------------------------------------------------------------
+                Workbook sourceWorkbook = new Workbook();
+                Worksheet sheet = sourceWorkbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // Populate sample data
+                // Header
+                cells["A1"].PutValue("Fruit");
+                cells["B1"].PutValue("Year");
+                cells["C1"].PutValue("Amount");
+
+                // Data rows
+                string[,] data = new string[,]
                 {
-                    // In current Aspose.Cells versions there is no direct API to deselect all items.
-                    // The slicer state will be reflected when the pivot tables are refreshed.
-                }
-            }
+                    { "Apple",  "2020", "50" },
+                    { "Banana", "2020", "60" },
+                    { "Apple",  "2021", "70" },
+                    { "Banana", "2021", "80" },
+                    { "Cherry", "2020", "90" },
+                    { "Cherry", "2021", "100" }
+                };
 
-            // Refresh all pivot tables to reflect slicer changes.
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                foreach (PivotTable pivotTable in sheet.PivotTables)
+                for (int r = 0; r < data.GetLength(0); r++)
                 {
-                    pivotTable.RefreshData();      // Refresh underlying data source.
-                    pivotTable.CalculateData();    // Recalculate the pivot table.
+                    cells[r + 1, 0].PutValue(data[r, 0]);
+                    cells[r + 1, 1].PutValue(int.Parse(data[r, 1]));
+                    cells[r + 1, 2].PutValue(double.Parse(data[r, 2]));
                 }
+
+                // Create a pivot table based on the data range
+                int pivotIdx = sheet.PivotTables.Add("A1:C7", "E3", "FruitPivot");
+                PivotTable pivot = sheet.PivotTables[pivotIdx];
+                pivot.AddFieldToArea(PivotFieldType.Row, "Fruit");
+                pivot.AddFieldToArea(PivotFieldType.Column, "Year");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
+                pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
+                pivot.RefreshData();
+                pivot.CalculateData();
+
+                // Add a slicer linked to the "Fruit" field of the pivot table
+                int slicerIdx = sheet.Slicers.Add(pivot, "Fruit", "F2");
+                Slicer slicer = sheet.Slicers[slicerIdx];
+
+                // ------------------------------------------------------------
+                // 2. Save the workbook to a memory stream (XLSX format)
+                // ------------------------------------------------------------
+                using (MemoryStream workbookStream = new MemoryStream())
+                {
+                    sourceWorkbook.Save(workbookStream, SaveFormat.Xlsx);
+                    workbookStream.Position = 0; // Reset for reading
+
+                    // ------------------------------------------------------------
+                    // 3. Load the workbook from the memory stream
+                    // ------------------------------------------------------------
+                    Workbook loadedWorkbook = new Workbook(workbookStream);
+                    Worksheet loadedSheet = loadedWorkbook.Worksheets[0];
+
+                    // ------------------------------------------------------------
+                    // 4. Update slicer selections
+                    // ------------------------------------------------------------
+                    // For demonstration, select the first item and deselect others
+                    foreach (Slicer loadedSlicer in loadedSheet.Slicers)
+                    {
+                        SlicerCache cache = loadedSlicer.SlicerCache;
+                        SlicerCacheItemCollection items = cache.SlicerCacheItems;
+
+                        Console.WriteLine($"Slicer '{loadedSlicer.Name}' has {items.Count} items.");
+
+                        for (int i = 0; i < items.Count; i++)
+                        {
+                            // Select only the first item (index 0)
+                            items[i].Selected = (i == 0);
+                            Console.WriteLine($"  Item {i}: Value='{items[i].Value}', Selected={items[i].Selected}");
+                        }
+                    }
+
+                    // ------------------------------------------------------------
+                    // 5. Refresh all pivot tables (ensures they reflect slicer changes)
+                    // ------------------------------------------------------------
+                    loadedWorkbook.Worksheets.RefreshAll();
+
+                    // ------------------------------------------------------------
+                    // 6. Save the workbook as PDF into another memory stream
+                    // ------------------------------------------------------------
+                    using (MemoryStream pdfStream = new MemoryStream())
+                    {
+                        // Optional: customize PDF save options
+                        PdfSaveOptions pdfOptions = new PdfSaveOptions
+                        {
+                            // Example options – adjust as needed
+                            OnePagePerSheet = true,
+                            Compliance = PdfCompliance.PdfA1b
+                        };
+
+                        loadedWorkbook.Save(pdfStream, pdfOptions);
+                        Console.WriteLine($"PDF generated. Stream length = {pdfStream.Length} bytes.");
+
+                        // For verification you may write the PDF to a file (optional)
+                        // File.WriteAllBytes("Result.pdf", pdfStream.ToArray());
+                    }
+                }
+
+                Console.WriteLine("Process completed successfully.");
             }
-
-            // Save the workbook as a PDF to the output stream.
-            workbook.Save(outputPdfStream, SaveFormat.Pdf);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error during conversion: {ex.Message}");
-            throw;
-        }
-    }
-
-    // Entry point for the console application.
-    public static void Main(string[] args)
-    {
-        // Determine input and output file paths.
-        string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
-        string outputPath = args.Length > 1 ? args[1] : "output.pdf";
-
-        if (!File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
-        try
-        {
-            using (FileStream inputStream = File.OpenRead(inputPath))
-            using (FileStream outputStream = File.Create(outputPath))
+            catch (Exception ex)
             {
-                ConvertToPdfWithSlicerUpdate(inputStream, outputStream);
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            Console.WriteLine($"PDF successfully created at: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Conversion failed: {ex.Message}");
         }
     }
 }

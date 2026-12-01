@@ -1,65 +1,90 @@
-// Title: Check for an ActiveX ComboBox on the second worksheet with Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that loads an .xlsx file using Aspose.Cells, accesses the worksheet at index 1, and determines whether an OleObject named "ComboBox1" exists. | Show how to iterate over all OleObjects on a given worksheet in Aspose.Cells and provide a fallback when the control name is unknown. | Explain how to safely handle a missing workbook file and output a clear message about the presence of an ActiveX ComboBox using Aspose.Cells.
-// Common Searches: Aspose.Cells C# find ActiveX ComboBox on second worksheet | how to verify OleObject named ComboBox1 in Excel with Aspose.Cells | enumerate ActiveX controls on a specific sheet using Aspose.Cells .NET | detect presence of ActiveX ComboBox in .xlsx file via C# | Aspose.Cells cannot read ComboBox value but can check control existence
-// Tags: enumerate oleobjects Aspose.Cells C# | detect activeX combobox presence Aspose.Cells | access second worksheet oleobject Aspose.Cells | handle missing excel file Aspose.Cells | activeX oleobject lookup Aspose.Cells
+// Title: Read the selected value of an ActiveX ComboBox on the second worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# read selected item from ActiveX ComboBox on sheet index 1 | Get value of an ActiveX ComboBox control in the second worksheet with Aspose.Cells | Retrieve linked cell content of a ComboBoxActiveXControl using Aspose.Cells in C# | Iterate worksheet shapes to locate ComboBoxActiveXControl with Aspose.Cells .NET | Read ActiveX ComboBox selected value from an Excel file via Aspose.Cells library
+// Tags: Aspose.Cells read ActiveX ComboBox value C# | ComboBoxActiveXControl selected value extraction | second worksheet shape enumeration Aspose.Cells | linked cell retrieval from ComboBoxActiveXControl | C# console output Excel ActiveX control data
 
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;   // Required for OleObject
+using Aspose.Cells.Drawing;
+using Aspose.Cells.Drawing.ActiveXControls;
 
-// The example loads an Excel workbook, accesses the second worksheet, searches for an ActiveX ComboBox OleObject named "ComboBox1" (or falls back to the first OleObject), notes that Aspose.Cells does not expose the selected value, and prints a message indicating whether the control was found.
-class Program
+namespace ActiveXComboBoxReader
 {
-    static void Main()
+    // The example loads an Excel workbook, accesses the second worksheet, scans its Shapes collection to find the first ComboBoxActiveXControl, reads the control's Value and LinkedCell properties, optionally reads the linked cell's content, and prints the worksheet name, linked cell address, linked cell value, and the ComboBox's selected value to the console.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
+            // Path to the workbook that contains the ActiveX ComboBox.
+            // Adjust the file name/path as needed.
+            const string inputFile = "SampleWorkbook.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Load the workbook.
+            Workbook workbook;
+            try
             {
-                Console.WriteLine($"Error: File '{inputPath}' not found.");
+                workbook = new Workbook(inputFile);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook \"{inputFile}\": {ex.Message}");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the second worksheet (index 1)
-            Worksheet sheet = workbook.Worksheets[1];
-
-            // Locate the ActiveX ComboBox OleObject.
-            // If you know the name of the control, replace "ComboBox1" with that name.
-            OleObject comboOle = null;
-            foreach (OleObject ole in sheet.OleObjects)
+            // Ensure the workbook has at least two worksheets.
+            if (workbook.Worksheets.Count < 2)
             {
-                if (ole.Name == "ComboBox1")
+                Console.WriteLine("The workbook does not contain a second worksheet.");
+                return;
+            }
+
+            // Get the second worksheet (index 1, zero‑based).
+            Worksheet secondSheet = workbook.Worksheets[1];
+
+            // Find the first ActiveX ComboBox control on the sheet.
+            ComboBoxActiveXControl comboBoxControl = null;
+            foreach (Shape shape in secondSheet.Shapes)
+            {
+                // The Shape.ActiveXControl property returns an ActiveXControl instance
+                // if the shape hosts an ActiveX control; otherwise it is null.
+                if (shape.ActiveXControl != null && shape.ActiveXControl is ComboBoxActiveXControl)
                 {
-                    comboOle = ole;
-                    break;
+                    comboBoxControl = (ComboBoxActiveXControl)shape.ActiveXControl;
+                    break; // Stop after the first ComboBox is found.
                 }
             }
 
-            // If the control name is unknown, fall back to the first OleObject on the sheet.
-            if (comboOle == null && sheet.OleObjects.Count > 0)
+            if (comboBoxControl == null)
             {
-                comboOle = sheet.OleObjects[0];
+                Console.WriteLine("No ActiveX ComboBox control was found on the second worksheet.");
+                return;
             }
 
-            // Aspose.Cells does not expose ActiveX control values directly,
-            // so we simply indicate whether the control was found.
-            string selectedValue = comboOle != null
-                ? "Control found (value retrieval not supported)"
-                : "Control not found";
+            // The Value property of ComboBoxActiveXControl holds the currently selected item.
+            // It may be null if nothing is selected.
+            object selectedValue = comboBoxControl.Value;
 
-            // Output the result.
-            Console.WriteLine("Selected value: " + selectedValue);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            // If the control is linked to a cell, the linked cell also reflects the selection.
+            // We'll display both for completeness.
+            string linkedCellAddress = comboBoxControl.LinkedCell;
+            string linkedCellValue = string.Empty;
+            if (!string.IsNullOrEmpty(linkedCellAddress))
+            {
+                try
+                {
+                    Cell linkedCell = secondSheet.Cells[linkedCellAddress];
+                    linkedCellValue = linkedCell.Value?.ToString() ?? string.Empty;
+                }
+                catch
+                {
+                    // Ignore errors reading the linked cell.
+                }
+            }
+
+            Console.WriteLine("=== ActiveX ComboBox Information ===");
+            Console.WriteLine($"Worksheet: {secondSheet.Name}");
+            Console.WriteLine($"ComboBox Linked Cell: {linkedCellAddress}");
+            Console.WriteLine($"Linked Cell Value   : {linkedCellValue}");
+            Console.WriteLine($"Selected Value      : {selectedValue ?? "(none)"}");
         }
     }
 }

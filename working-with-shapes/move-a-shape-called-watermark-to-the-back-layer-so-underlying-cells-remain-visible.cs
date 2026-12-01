@@ -1,70 +1,71 @@
-// Title: How to send a named "Watermark" shape to the back layer in an Excel worksheet using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# move a shape behind worksheet cells | set ZOrderPosition of a named shape in Aspose.Cells workbook | place watermark shape at the back of an Excel sheet with Aspose.Cells | change shape layering order in Aspose.Cells .NET example
-// Tags: Aspose.Cells set shape Z-order | C# move Excel shape to back layer | adjust watermark shape layering Aspose.Cells | shape ZOrderPosition property usage | send named shape behind cells Aspose.Cells
+// Title: Move a Watermark shape to the back layer in an Excel workbook with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells move watermark shape behind cells | How to send a shape to the back layer in an Excel file using Aspose.Cells | Aspose.Cells ToFrontOrBack example for shape layering | Set shape Z-order to back in .xlsx with Aspose.Cells .NET | Remove watermark overlay by moving shape to back in Aspose.Cells workbook
+// Tags: move shape to back Aspose.Cells | shape Z-order manipulation C# | Aspose.Cells ToFrontOrBack method | Excel watermark shape layering | adjust shape order in XLSX workbook
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+namespace MoveWatermarkToBack
 {
-    // The example loads an existing Excel file, retrieves the shape named "Watermark" from the first worksheet, sets its ZOrderPosition to 0 to move it to the back layer so the underlying cells stay visible, and saves the modified workbook, with error handling for missing files and shape lookup.
+    // The example loads an XLSX file with Aspose.Cells, iterates through each worksheet's shapes, finds the shape named "Watermark", uses shape.ToFrontOrBack(-1000) to send it to the back layer so underlying cells stay visible, and saves the updated workbook.
     class Program
     {
         static void Main(string[] args)
         {
+            // Paths – adjust as needed
             string inputPath = "input.xlsx";
             string outputPath = "output.xlsx";
 
+            // Load the workbook
+            Workbook workbook;
             try
             {
-                // Verify input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Retrieve the shape named "Watermark"
-                Shape watermark = sheet.Shapes["Watermark"];
-                if (watermark == null)
-                {
-                    Console.WriteLine("Shape 'Watermark' not found.");
-                }
-                else
-                {
-                    try
-                    {
-                        // Move the shape to the back layer by setting its Z-order position to the minimum
-                        watermark.ZOrderPosition = 0;
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Failed to adjust shape order: {ex.Message}");
-                    }
-                }
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                workbook = new Workbook(inputPath);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"Failed to load workbook '{inputPath}': {ex.Message}");
+                return;
+            }
+
+            bool watermarkFound = false;
+
+            // Iterate through all worksheets
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                // Iterate through all shapes in the worksheet
+                foreach (Shape shape in sheet.Shapes)
+                {
+                    // The Shape class has a Name property (inherited from the base class)
+                    // Compare with the expected watermark name
+                    if (string.Equals(shape.Name, "Watermark", StringComparison.OrdinalIgnoreCase))
+                    {
+                        // Send the shape to the back layer.
+                        // Using a large negative number ensures it goes to the very back.
+                        shape.ToFrontOrBack(-1000);
+                        Console.WriteLine($"Watermark shape moved to back on worksheet '{sheet.Name}'.");
+                        watermarkFound = true;
+                        // If there could be multiple watermarks, continue searching;
+                        // otherwise break out of loops.
+                    }
+                }
+            }
+
+            if (!watermarkFound)
+            {
+                Console.WriteLine("No shape named 'Watermark' was found in the workbook.");
+            }
+
+            // Save the modified workbook
+            try
+            {
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved as '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
             }
         }
     }

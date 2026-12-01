@@ -1,14 +1,13 @@
-// Title: Create a rectangle shape with a 2.5‑point dashed border in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: how to add a rectangle shape with a custom dashed border in Aspose.Cells C# | Aspose.Cells set shape line thickness and dash style programmatically | C# code to draw a shape with specific line weight and dash pattern in Excel | Aspose.Cells shape line formatting example for .NET developers | set shape border dash style using Aspose.Cells workbook
-// Tags: Aspose.Cells rectangle shape line formatting | C# set shape dash style Excel | Aspose.Cells line weight property | Excel shape border thickness .NET | Aspose.Cells shape line dash pattern
+// Title: Create a rectangle shape with dashed line style and 2.5‑point thickness using Aspose.Cells for .NET
+// Common Searches: how to add a rectangle shape with dashed border in Aspose.Cells C# | setting line dash style and weight for shapes in Aspose.Cells .NET | Aspose.Cells C# shape line formatting example | apply custom line thickness to a shape in an Excel workbook using Aspose.Cells | define dash pattern for rectangle shape using Aspose.Cells API
+// Tags: shape dash style configuration Aspose.Cells | custom line thickness for Excel shape C# | MsoLineDashStyle dash usage Aspose.Cells | apply border formatting to rectangle shape .NET | Aspose.Cells shape line formatting API
 
 using System;
-using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
-using System.Drawing;
 
-// The example creates a new workbook, adds a rectangle shape to the first worksheet, sets the shape's line weight to 2.5 points and its dash style to a dashed pattern, optionally assigns a line color, and saves the file as ShapeWithLineStyle.xlsx.
+// The sample creates a new workbook, inserts a rectangle shape on the first worksheet, sets its line dash style to dash and its weight to 2.5 points, and saves the result as ShapeLineStyle.xlsx.
 class Program
 {
     static void Main()
@@ -23,23 +22,19 @@ class Program
 
             // Add a rectangle shape to the worksheet
             // Parameters: shape type, upper left row, upper left column, top offset, left offset, height, width
-            Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 2, 0, 0, 80, 120);
+            Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 2, 50, 50, 100, 200);
 
-            // Set the line (border) thickness (points)
-            shape.Line.Weight = 2.5;
+            // Define the line style for the shape
+            shape.Line.DashStyle = MsoLineDashStyle.Dash;   // dash pattern
+            shape.Line.Weight = 2.5f;                      // line thickness in points
 
-            // Set the dash pattern for the line
-            shape.Line.DashStyle = MsoLineDashStyle.Dash;
-
-            // Optional: set line color (commented out if not supported by the current library version)
+            // Optional: set line color (commented out because LineFormat.Color may not be available in some versions)
             // shape.Line.Color = Color.Blue;
 
-            // Define output file path
-            string outputPath = "ShapeWithLineStyle.xlsx";
-
-            // Save the workbook
+            // Save the workbook to a file
+            string outputPath = "ShapeLineStyle.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {

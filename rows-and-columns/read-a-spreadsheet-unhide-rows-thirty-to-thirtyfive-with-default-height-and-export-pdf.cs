@@ -1,12 +1,12 @@
-// Title: How to unhide rows 30‑35 in an Excel worksheet and export the workbook to PDF using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# unhide rows 30 to 35 before saving as PDF | C# code to make hidden rows visible in an Excel file with Aspose.Cells | Export Excel to PDF after revealing specific rows using Aspose.Cells .NET | Set row.IsHidden false for a range of rows in Aspose.Cells and generate PDF | Aspose.Cells .NET hide/unhide rows and convert workbook to PDF example
-// Tags: unhide specific rows Aspose.Cells | row.IsHidden Aspose.Cells API | save workbook as PDF Aspose.Cells | Excel to PDF conversion Aspose.Cells .NET | default row height handling Aspose.Cells
+// Title: How to unhide rows 30‑35 in an Excel worksheet and save the workbook as PDF using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# unhide rows 30 to 35 before exporting to PDF | C# code to make hidden rows visible in an Excel file with Aspose.Cells | Save Excel workbook as PDF after revealing specific rows using Aspose.Cells .NET | Programmatically unhide multiple rows in an Aspose.Cells worksheet C# | Export Excel to PDF while handling previously hidden rows with Aspose.Cells
+// Tags: unhide specific rows Aspose.Cells | row.IsHidden property C# Aspose.Cells | export workbook to PDF Aspose.Cells .NET | zero‑based row indexing Aspose.Cells | auto create rows when unhiding Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample verifies the input file, loads it with Aspose.Cells, accesses the first worksheet, iterates rows 30‑35 (indices 29‑34) to set each row's IsHidden property to false, and then saves the workbook as a PDF file.
+// The example verifies the input file, loads it into a Workbook, accesses the first worksheet, iterates rows 30‑35 (zero‑based indices 29‑34) and sets each row's IsHidden property to false (creating the row if it does not exist), ensures the output directory exists, and then saves the workbook as a PDF file.
 class Program
 {
     static void Main()
@@ -19,28 +19,43 @@ class Program
             // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
                 return;
             }
 
             // Load the existing spreadsheet
             Workbook workbook = new Workbook(inputPath);
 
-            // Get the first worksheet (adjust index if needed)
+            // Access the first worksheet (you can change the index or name as needed)
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Unhide rows 30 to 35 (row numbers are 1‑based, indices are 0‑based)
-            for (int rowIndex = 29; rowIndex <= 34; rowIndex++)
+            // Unhide rows 30 to 35 (Aspose.Cells uses zero‑based indexing)
+            // Row 30 => index 29, Row 35 => index 34
+            for (int i = 29; i <= 34; i++)
             {
-                // Access the row via Cells.Rows collection
-                Row row = sheet.Cells.Rows[rowIndex];
-                row.IsHidden = false; // make the row visible
-                // Height reset is optional; omitted to avoid API compatibility issues
+                try
+                {
+                    // Access the row via the Cells collection; this creates the row if it does not exist
+                    Row row = sheet.Cells.Rows[i];
+                    row.IsHidden = false; // Unhide the row
+                    // Height reset is optional; omitted to avoid compatibility issues
+                }
+                catch (Exception exRow)
+                {
+                    Console.WriteLine($"Failed to process row {i + 1}: {exRow.Message}");
+                }
+            }
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
             }
 
             // Export the workbook to PDF
             workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"Workbook successfully saved as \"{outputPath}\".");
+            Console.WriteLine($"Workbook successfully saved as PDF to: {outputPath}");
         }
         catch (Exception ex)
         {

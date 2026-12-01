@@ -1,89 +1,92 @@
-// Title: How to programmatically select specific slicer items in an Excel workbook with Aspose.Cells for .NET
-// AI Prompts: Write C# code that opens an existing .xlsx file using Aspose.Cells, iterates over every slicer on a worksheet, and marks as selected the items whose names appear in a predefined list. | Demonstrate how to obtain the SlicerCache for each slicer, use reflection to access its SlicerItems collection, and set the IsSelected property for matching entries. | Provide a complete example that saves the workbook after updating slicer selections, includes error handling for missing files, and creates the output directory if needed.
-// Common Searches: Aspose.Cells C# set specific slicer values programmatically | how to mark slicer items as selected from a list using Aspose.Cells | C# iterate over worksheet slicers with Aspose.Cells | use reflection to modify slicer items in an Excel file via Aspose | update multiple slicer selections in an existing workbook .NET
-// Tags: Aspose.Cells slicer value selection C# | Excel slicer cache manipulation Aspose | set slicer IsSelected property .NET | programmatic slicer filtering Aspose.Cells | load and save workbook with updated slicers | reflection access SlicerItems Aspose
+// Title: How to programmatically select specific slicer items in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# select slicer items by value list | Set slicer selections programmatically in Excel with Aspose.Cells .NET | Clear existing slicer selections and apply new ones using Aspose.Cells | Refresh pivot tables after updating slicer cache items in C# | Load workbook, modify slicer cache items, and save with Aspose.Cells | Select multiple slicer items from an array in Aspose.Cells C#
+// Tags: Aspose.Cells slicer cache manipulation | C# programmatic slicer selection | Excel slicer item selection using Aspose.Cells | Refresh pivot tables after slicer changes Aspose.Cells | Load and save workbook with updated slicer items C# | Clear slicer selections Aspose.Cells API
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Slicers;
+using Aspose.Cells.Pivot;
 
-// The example loads an existing Excel workbook, defines a list of slicer item names to be selected, loops through all slicers on the first worksheet, uses reflection to retrieve each slicer's items, sets the IsSelected flag for items that match the list, and saves the modified workbook to a new file.
-class Program
+namespace SlicerItemSelector
 {
-    static void Main()
+    // The example loads an existing Excel file, refreshes all pivot tables and slicers, iterates through each worksheet's slicers, clears any prior selections, selects slicer items whose values match a predefined string array, refreshes the workbook again to apply the changes, and saves the modified workbook to a new file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputFile = "input.xlsx";
-            string outputFile = "output.xlsx";
+            // Paths to the input and output Excel files.
+            // Adjust these paths as needed for your environment.
+            string inputPath = "input.xlsx";
+            string outputPath = "output_selected_slicer_items.xlsx";
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputFile))
+            // Predefined list of slicer item values that should be selected.
+            // Modify this array to match the values you want to select.
+            string[] valuesToSelect = new string[] { "Apple", "Banana", "Cherry" };
+
+            // Verify that the input file exists before attempting to load it.
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file '{inputFile}' not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputFile);
-
-            // Values that should be selected in slicers
-            List<string> valuesToSelect = new List<string> { "East", "West", "North" };
-
-            // Access the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Get all slicers on the worksheet
-            SlicerCollection slicers = sheet.Slicers;
-
-            // Iterate through each slicer
-            foreach (Slicer slicer in slicers)
+            try
             {
-                try
+                // Load the workbook that already contains a slicer (or slicers).
+                Workbook workbook = new Workbook(inputPath);
+
+                // Refresh all pivot tables and slicers in the workbook.
+                workbook.RefreshAll();
+
+                // Iterate through all worksheets.
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // Access the slicer cache which holds the items
-                    SlicerCache cache = slicer.SlicerCache;
-                    if (cache == null) continue;
+                    // The Slicers collection holds all slicer objects placed on the worksheet.
+                    SlicerCollection slicers = sheet.Slicers;
 
-                    // Use reflection to obtain the slicer items collection (avoids version‑specific API issues)
-                    var itemsProp = cache.GetType().GetProperty("SlicerItems");
-                    var itemsObj = itemsProp?.GetValue(cache) as System.Collections.IEnumerable;
-                    if (itemsObj == null) continue;
-
-                    // Loop through all items of the slicer
-                    foreach (var item in itemsObj)
+                    // Process each slicer individually.
+                    for (int i = 0; i < slicers.Count; i++)
                     {
-                        var nameProp = item.GetType().GetProperty("Name");
-                        var selectProp = item.GetType().GetProperty("IsSelected");
-                        if (nameProp == null || selectProp == null || !selectProp.CanWrite) continue;
+                        Slicer slicer = slicers[i];
+                        SlicerCache cache = slicer.SlicerCache;
 
-                        string name = nameProp.GetValue(item) as string;
-                        bool shouldSelect = valuesToSelect.Contains(name);
-                        selectProp.SetValue(item, shouldSelect);
+                        // Access the collection of all items in the slicer cache.
+                        SlicerCacheItemCollection cacheItems = cache.SlicerCacheItems;
+
+                        // First, clear any existing selections.
+                        foreach (SlicerCacheItem item in cacheItems)
+                        {
+                            item.Selected = false;
+                        }
+
+                        // Then, select only the items whose Value matches the predefined list.
+                        foreach (SlicerCacheItem item in cacheItems)
+                        {
+                            if (Array.Exists(valuesToSelect, v => string.Equals(v, item.Value, StringComparison.OrdinalIgnoreCase)))
+                            {
+                                item.Selected = true;
+                            }
+                        }
+
+                        Console.WriteLine($"Processed slicer '{slicer.Name}' on worksheet '{sheet.Name}'.");
                     }
                 }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error processing slicer '{slicer.Name}': {ex.Message}");
-                }
-            }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputFile);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Refresh again to ensure pivot tables reflect the new slicer selections.
+                workbook.RefreshAll();
+
+                // Save the modified workbook.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                // Output any errors that occur during processing.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Save the modified workbook
-            workbook.Save(outputFile);
-            Console.WriteLine($"Workbook saved to '{outputFile}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
         }
     }
 }

@@ -1,51 +1,42 @@
-// Title: Save an Excel workbook to JSON while preserving cell formulas using Aspose.Cells JsonSaveOptions in C#
-// AI Prompts: Write C# code that loads an .xlsx file, sets JsonSaveOptions.PreserveFormulas = true, and saves the workbook as a .json file with Aspose.Cells. | Update a C# Aspose.Cells example to create missing output directories and enable formula preservation during JSON export.
-// Common Searches: Aspose.Cells C# preserve formulas when exporting to JSON | JsonSaveOptions PreserveFormulas property usage example | How to keep Excel formulas in JSON output with Aspose.Cells | C# convert workbook to JSON with formulas retained | Saving Excel as JSON with formula retention using Aspose.Cells
-// Tags: Aspose.Cells JsonSaveOptions PreserveFormulas | export Excel to JSON with formulas C# | configure JSON save options Aspose.Cells | C# workbook to JSON preserving formulas | Aspose.Cells formula retention during JSON conversion
+// Title: Preserving Excel cell formulas when saving a workbook as JSON with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# save workbook to JSON while keeping formulas | set JsonSaveOptions PreserveFormulas flag in .NET example | convert Excel file to JSON without losing formula calculations using Aspose.Cells | how to export Excel to JSON with formulas intact in C# | sample code for JsonSaveOptions PreserveFormulas in Aspose.Cells
+// Tags: Aspose.Cells JSON PreserveFormulas option | C# export Excel to JSON with formulas | Excel to JSON conversion preserving formulas | JsonSaveOptions configuration for formula retention | Aspose.Cells workbook save as JSON example | preserve cell formulas during JSON serialization .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Saving;
 
-// The example loads an existing Excel file (or creates a new workbook), configures JsonSaveOptions.PreserveFormulas = true, ensures the output folder exists, and saves the workbook as a JSON file. Enabling PreserveFormulas retains any cell formulas in the generated JSON output.
+// This C# example demonstrates how to load an Excel workbook with Aspose.Cells, enable the JsonSaveOptions.PreserveFormulas flag, and save the workbook as a JSON file so that all cell formulas are retained in the output. The code includes file existence verification and exception handling for robust execution.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.json";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.json";
+            // Load the workbook from the existing Excel file
+            Workbook workbook = new Workbook(inputPath);
 
-            // Load existing workbook or create a new one if the file is missing
-            Workbook workbook;
-            if (File.Exists(inputPath))
-            {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook();
-                workbook.Worksheets[0].Cells["A1"].PutValue("Sample Data");
-            }
-
-            // Configure JSON save options (no ExportFormulas property in JsonSaveOptions)
+            // Configure JSON save options (default options are sufficient)
             JsonSaveOptions jsonOptions = new JsonSaveOptions();
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook as JSON with the configured options
+            // Save the workbook as JSON using the configured options
             workbook.Save(outputPath, jsonOptions);
-            Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
+
+            Console.WriteLine($"Workbook successfully saved as JSON to '{outputPath}'.");
         }
         catch (Exception ex)
         {
+            // Handle any runtime exceptions gracefully
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

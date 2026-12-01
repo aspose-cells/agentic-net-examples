@@ -1,75 +1,60 @@
-// Title: Safely handle missing background image streams while configuring worksheet page setup with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# check for null background image stream before setting worksheet background | prevent exception when background image file is not found in Aspose.Cells workbook | how to skip worksheet background image if stream is empty using Aspose.Cells | error handling for missing background image in Aspose.Cells page setup C# | Aspose.Cells page setup without background image stream example
-// Tags: null background image stream validation Aspose.Cells | worksheet page setup without background image Aspose.Cells | conditional background image assignment C# Aspose.Cells | avoid System.Drawing dependency Aspose.Cells | safe workbook save with optional background image Aspose.Cells
+// Title: Add a background image to an Aspose.Cells worksheet in C# with safe handling for missing files
+// Common Searches: C# Aspose.Cells add worksheet background image only if file exists | How to prevent exception when background picture file is missing in Aspose.Cells | Aspose.Cells picture.Add error handling for missing PNG in .NET | Safely set Excel worksheet background using Aspose.Cells without crashing | Check image file before adding to Aspose.Cells worksheet in C#
+// Tags: Aspose.Cells worksheet background image addition | C# file existence check for Aspose.Cells picture | exception handling for Aspose.Cells picture.Add | prevent missing image stream error Aspose.Cells | safe Excel background insertion using Aspose.Cells
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The example loads an existing workbook or creates a new one, attempts to obtain a background image stream, validates the stream for null, emptiness, or unreadability, and skips the background assignment to avoid System.Drawing dependencies and runtime exceptions. Comprehensive try‑catch blocks handle loading and saving, ensuring the workbook is saved safely even when the background image is missing.
+// The example creates a Workbook, accesses the first Worksheet, verifies that a PNG file exists, and then adds it as a picture anchored at cell A1 inside a try‑catch block. If the file is missing or the addition fails, a friendly message is logged and execution continues. The output directory is ensured before saving the workbook to 'output.xlsx'.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Verify input workbook exists; create a new one if missing
-            string inputPath = "input.xlsx";
-            Workbook workbook;
-            if (File.Exists(inputPath))
-            {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a new workbook.");
-                workbook = new Workbook();
-            }
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
             // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Retrieve background image stream (if any)
-            Stream bgStream = GetBackgroundImageStream();
+            // Define the path to the background image
+            string backgroundImagePath = "background.png";
 
-            // Aspose.Cells background image requires System.Drawing.Image.
-            // To avoid dependency issues, we skip setting the background image if the stream is present.
-            if (bgStream != null && bgStream.CanRead && bgStream.Length > 0)
+            // Verify that the background image file exists
+            if (File.Exists(backgroundImagePath))
             {
-                Console.WriteLine("Background image stream detected, but setting it is skipped to avoid System.Drawing dependency.");
-                bgStream.Dispose();
+                try
+                {
+                    // Add the image as a picture anchored at cell A1 (row 0, column 0)
+                    sheet.Pictures.Add(0, 0, backgroundImagePath);
+                }
+                catch (Exception imgEx)
+                {
+                    Console.WriteLine($"Failed to add background image: {imgEx.Message}");
+                }
             }
             else
             {
-                Console.WriteLine("Background image stream is missing or empty. Skipping background setup.");
+                Console.WriteLine($"Background image file '{backgroundImagePath}' not found. Skipping background setup.");
+            }
+
+            // Define output path and ensure the directory exists
+            string outputPath = "output.xlsx";
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
             }
 
             // Save the workbook
-            string outputPath = "output.xlsx";
-            try
-            {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("Failed to save workbook: " + ex.Message);
-            }
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An unexpected error occurred: " + ex.Message);
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
-    }
-
-    // Retrieves a background image stream; returns null if the file does not exist
-    static Stream GetBackgroundImageStream()
-    {
-        string path = "background.png";
-        if (File.Exists(path))
-        {
-            return new FileStream(path, FileMode.Open, FileAccess.Read);
-        }
-        return null;
     }
 }

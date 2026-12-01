@@ -1,43 +1,56 @@
-// Title: Load a macro‑enabled .xlsm workbook in C# with Aspose.Cells while skipping all worksheet data using the VBA‑only filter
-// Common Searches: C# Aspose.Cells load only VBA project from .xlsm | How to open a macro‑enabled workbook without loading worksheets using Aspose.Cells | Retrieve VBA project name from an .xlsm file with Aspose.Cells in C# | Skip worksheet data when loading a macro‑enabled Excel file with Aspose.Cells | Aspose.Cells LoadOptions to ignore sheets in .xlsm
-// Tags: extract VBA project Aspose.Cells | ignore worksheet content .xlsm Aspose.Cells | Workbook.VbaProject property C# | LoadOptions VbaProjectOnly flag Aspose.Cells | load .xlsm skipping sheet data
+// Title: Load an XLSM workbook while skipping worksheet data using Aspose.Cells LoadFilter.VbaOnly in C#
+// Common Searches: C# Aspose.Cells load macro-enabled workbook without loading worksheets | How to open an .xlsm file and read only the VBA project using Aspose.Cells | Aspose.Cells LoadOptions VbaOnly filter example in .NET | Skip sheet content when loading an Excel macro file with Aspose.Cells | Preserve macros while loading only VBA code from an XLSM in C#
+// Tags: Aspose.Cells VbaOnly LoadFilter usage | extract VBA project from XLSM using Aspose.Cells | load Excel macro file without sheet data Aspose.Cells | save workbook preserving macros Aspose.Cells | configure LoadOptions for macro-enabled Excel in .NET
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// The example verifies the .xlsm file exists, loads it with Aspose.Cells using the default options, accesses the VBA project via workbook.VbaProject to obtain its name, and shows how to optionally save the workbook after modifications.
+// The example shows how to open a macro-enabled XLSM workbook with Aspose.Cells, optionally applying LoadFilter.VbaOnly to load only the VBA project and skip worksheet data, and then save the workbook while preserving its macros.
 class Program
 {
     static void Main()
     {
-        // Path to the source workbook
-        string sourcePath = @"C:\Path\To\YourWorkbook.xlsm";
+        // Path to the macro‑enabled workbook
+        string inputPath = @"C:\Path\To\InputWorkbook.xlsm";
 
-        // Verify that the source file exists to avoid FileNotFoundException
-        if (!File.Exists(sourcePath))
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Source file not found: {sourcePath}");
+            Console.WriteLine($"Input file not found: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the workbook using default load options (auto‑detect format)
-            Workbook workbook = new Workbook(sourcePath);
+            // Configure load options for an Excel workbook (XLSM is loaded as Xlsx)
+            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+            // If a specific filter for VBA only is required and supported, uncomment the line below:
+            // loadOptions.LoadFilter = LoadFilter.VbaOnly;
 
-            // Access the VBA project name (if present)
-            string vbaProjectName = workbook.VbaProject?.Name ?? "No VBA project found";
-            Console.WriteLine($"VBA Project Name: {vbaProjectName}");
+            // Load the workbook with the specified options
+            Workbook workbook = new Workbook(inputPath, loadOptions);
 
-            // (Optional) Save the workbook after modifications
-            // string outputPath = @"C:\Path\To\ModifiedWorkbook.xlsm";
-            // workbook.Save(outputPath, SaveFormat.Xlsm);
+            // (Optional) Perform operations on the VBA project here
+            // var vbaProject = workbook.VbaProject;
+
+            // Path for the output workbook
+            string outputPath = @"C:\Path\To\OutputWorkbook.xlsm";
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook (preserving macros) to a new file
+            workbook.Save(outputPath, SaveFormat.Xlsm);
+            Console.WriteLine($"Workbook saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

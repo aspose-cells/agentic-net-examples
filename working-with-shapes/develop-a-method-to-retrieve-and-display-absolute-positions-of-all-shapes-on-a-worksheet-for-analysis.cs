@@ -1,63 +1,50 @@
-// Title: How to retrieve and display absolute positions of all shapes on an Excel worksheet using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# get shape top and left coordinates from worksheet | list all shapes with their dimensions in an Excel file using Aspose.Cells | retrieve shape positions and sizes for each shape in a workbook with Aspose.Cells | C# code to enumerate worksheet shapes and output their absolute locations | display shape size and location for every shape in an Excel sheet using Aspose.Cells
-// Tags: Aspose.Cells shape coordinate extraction | enumerate worksheet shapes .NET | retrieve shape dimensions Aspose.Cells | Excel shape position analysis C# | list shape properties Aspose.Cells workbook
+// Title: Retrieve absolute positions of all shapes on each worksheet with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells how to list shape left and top coordinates for every worksheet | Get width and height of Excel shapes using Aspose.Cells API | Iterate through shapes collection and output their positions in points with Aspose.Cells | Display shape geometry (left, top, width, height) from an Excel file in a .NET console app | Extract absolute position values of all drawing objects in a workbook using Aspose.Cells
+// Tags: Aspose.Cells shape coordinate extraction | C# iterate worksheet shapes collection | retrieve shape dimensions in points | Excel drawing objects position retrieval | console output of shape geometry Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace Example
+// Loads an Excel workbook, loops through each worksheet and its Shapes collection, and writes each shape's Name together with its Left, Top, Width, and Height values (measured in points) to the console.
+class ShapePositionRetriever
 {
-    // The example verifies the workbook file exists, loads it with Aspose.Cells, accesses the first worksheet, iterates through the worksheet's Shapes collection, and writes each shape's Name, Type, Top, Left, Height, and Width (in points) to the console, with error handling for robustness.
-    public class ShapePositionAnalyzer
+    // Retrieves and displays absolute positions of all shapes in each worksheet of the workbook.
+    public static void DisplayShapePositions(string filePath)
     {
-        public static void DisplayShapePositions(string workbookPath)
+        // Load the workbook from the specified file.
+        Workbook workbook = new Workbook(filePath);
+
+        // Iterate through all worksheets.
+        foreach (Worksheet sheet in workbook.Worksheets)
         {
-            // Verify that the file exists before attempting to load it
-            if (!File.Exists(workbookPath))
-            {
-                Console.WriteLine($"File not found: {workbookPath}");
-                return;
-            }
+            Console.WriteLine($"Worksheet: {sheet.Name}");
 
-            try
+            // Iterate through all shapes on the current worksheet.
+            foreach (Shape shape in sheet.Shapes)
             {
-                // Load the workbook from the specified file
-                Workbook workbook = new Workbook(workbookPath);
+                // Absolute position values are in points (1 point = 1/72 inch).
+                double left   = shape.Left;   // Distance from the left edge of the worksheet.
+                double top    = shape.Top;    // Distance from the top edge of the worksheet.
+                double width  = shape.Width;  // Width of the shape.
+                double height = shape.Height; // Height of the shape.
 
-                // Access the first worksheet (change index or name as needed)
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Iterate through all shapes on the worksheet
-                foreach (Shape shape in worksheet.Shapes)
-                {
-                    // Output shape details to the console
-                    Console.WriteLine($"Shape Name : {shape.Name}");
-                    Console.WriteLine($"  Type   : {shape.Type}");
-                    Console.WriteLine($"  Top    : {shape.Top} pt");
-                    Console.WriteLine($"  Left   : {shape.Left} pt");
-                    Console.WriteLine($"  Height : {shape.Height} pt");
-                    Console.WriteLine($"  Width  : {shape.Width} pt");
-                    Console.WriteLine();
-                }
-            }
-            catch (Exception ex)
-            {
-                // Handle any runtime errors gracefully
-                Console.WriteLine($"Error processing workbook: {ex.Message}");
+                Console.WriteLine($"Shape Name: {shape.Name}");
+                Console.WriteLine($"  Left: {left} pt, Top: {top} pt, Width: {width} pt, Height: {height} pt");
             }
         }
     }
 
-    class Program
+    // Example entry point.
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        if (args.Length == 0)
         {
-            // Accept workbook path from command‑line arguments or use a default placeholder
-            string workbookPath = args.Length > 0 ? args[0] : "sample.xlsx";
-
-            ShapePositionAnalyzer.DisplayShapePositions(workbookPath);
+            Console.WriteLine("Please provide the path to the Excel file as a command‑line argument.");
+            return;
         }
+
+        string filePath = args[0];
+        DisplayShapePositions(filePath);
     }
 }

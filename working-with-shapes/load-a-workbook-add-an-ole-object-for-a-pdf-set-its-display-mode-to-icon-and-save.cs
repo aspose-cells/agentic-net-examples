@@ -1,51 +1,75 @@
-// Title: How to embed a PDF as an OLE object in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: aspocells c# add ole object pdf to worksheet | embed a PDF file as an OLE object in Excel using Aspose.Cells | C# code to insert a PDF into an XLSX workbook as an OLE object | how to programmatically embed a PDF in an Excel sheet with Aspose.Cells for .NET | save workbook after adding PDF OLE object using Aspose.Cells
-// Tags: aspocells add oleobject pdf | excel worksheet embed pdf oleobject c# | aspose.cells insert ole object into xlsx | programmatic pdf embedding in excel workbook | worksheet shapes add oleobject aspocells
+// Title: How to embed a PDF file as an OLE object with a custom icon in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# embed PDF as OLE object and show as icon in Excel | Add OLE object with custom icon to worksheet using Aspose.Cells .NET | Set DisplayAsIcon property for PDF OLE object in Aspose.Cells workbook | Save workbook with embedded PDF OLE object using Aspose.Cells C# | Load PDF bytes and icon image into OLE object in Aspose.Cells
+// Tags: add OLE object with custom icon Aspose.Cells | embed PDF as OLE object Excel .NET | set OLE object DisplayAsIcon property C# | assign ObjectData bytes to OLE object Aspose.Cells | specify FileFormatType Pdf for OLE object
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example checks for the presence of an input Excel file and a PDF file, loads the workbook, reads the PDF bytes, inserts the PDF as an OLE object at a specified cell range using Aspose.Cells, and saves the updated workbook to a new file.
-class Program
+namespace OleObjectPdfDemo
 {
-    static void Main()
+    // The example reads a PDF file and an icon image, creates a new workbook, adds an OLE object at a specific cell using the icon bytes, assigns the PDF bytes to the object's data, sets the file format to PDF, enables display as an icon, labels the object with the PDF filename, and saves the workbook as an .xlsx file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input workbook exists
-            const string inputPath = "input.xlsx";
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input workbook not found: {inputPath}");
+            // Paths – adjust if necessary. Files must exist in the same folder as the executable
+            const string pdfPath = "sample.pdf";
+            const string iconPath = "icon.png";
+            const string outputPath = "WorkbookWithPdfOle.xlsx";
 
-            // Verify that the PDF file to embed exists
-            const string pdfPath = "document.pdf";
-            if (!File.Exists(pdfPath))
-                throw new FileNotFoundException($"PDF file not found: {pdfPath}");
+            try
+            {
+                // Verify input files
+                if (!File.Exists(pdfPath))
+                    throw new FileNotFoundException($"PDF file not found: {pdfPath}");
+                if (!File.Exists(iconPath))
+                    throw new FileNotFoundException($"Icon image file not found: {iconPath}");
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+                // Load PDF bytes (the data that will be embedded)
+                byte[] pdfBytes = File.ReadAllBytes(pdfPath);
 
-            // Get the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
+                // Load icon image bytes (the picture shown in the worksheet)
+                byte[] iconBytes = File.ReadAllBytes(iconPath);
 
-            // Read PDF bytes
-            byte[] pdfData = File.ReadAllBytes(pdfPath);
+                // Create a new workbook (empty)
+                Workbook workbook = new Workbook();
 
-            // Add the OLE object (PDF) to the worksheet.
-            // Parameters: upper left row, upper left column, height (pixels), width (pixels),
-            // oleObjectType (0 = unknown), oleObjectProgId (0 = unknown), OLE object data bytes
-            OleObject ole = sheet.Shapes.AddOleObject(2, 2, 100, 200, 0, 0, pdfData);
+                // Get the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Save the modified workbook
-            const string outputPath = "output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Add an OLE object to the sheet.
+                // Parameters: upper left row, upper left column, height (pixels), width (pixels), image data (icon)
+                int oleIndex = sheet.OleObjects.Add(2, 2, 100, 100, iconBytes);
+
+                // Retrieve the newly added OleObject
+                OleObject oleObject = sheet.OleObjects[oleIndex];
+
+                // Set the embedded PDF data
+                oleObject.ObjectData = pdfBytes;
+
+                // Specify that the embedded object is a PDF file
+                oleObject.FileFormatType = FileFormatType.Pdf;
+
+                // Display the OLE object as an icon
+                oleObject.DisplayAsIcon = true;
+
+                // Optional: set a friendly label that appears when the icon is hovered
+                oleObject.Label = Path.GetFileName(pdfPath);
+
+                // Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("The PDF is embedded as an OLE object displayed as an icon.");
+            }
+            catch (Exception ex)
+            {
+                // Do not hide failures – report the full exception
+                Console.Error.WriteLine("An error occurred:");
+                Console.Error.WriteLine(ex.ToString());
+            }
         }
     }
 }

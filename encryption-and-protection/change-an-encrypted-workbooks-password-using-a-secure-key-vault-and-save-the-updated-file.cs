@@ -1,69 +1,60 @@
-// Title: Update the password of an encrypted Excel workbook using Aspose.Cells for .NET and save it as a new file
-// Common Searches: asp.net change password of encrypted xlsx workbook using Aspose.Cells | load encrypted Excel file with old password and re‑save with new password in C# | how to retrieve workbook passwords from environment variables in Aspose.Cells .NET | replace workbook protection password programmatically with Aspose.Cells | securely update Excel file encryption password using Aspose.Cells LoadOptions
-// Tags: Aspose.Cells change workbook password C# | load encrypted XLSX with password Aspose.Cells | save Excel file with new protection password Aspose.Cells | environment variable password retrieval .NET | secure workbook re‑encryption Aspose.Cells
+// Title: Change the password of an encrypted Excel workbook using Aspose.Cells for .NET and environment variables
+// Common Searches: how to replace workbook password in an encrypted Excel file using Aspose.Cells C# | load an encrypted .xlsx with old password and save with new password Aspose.Cells .NET | using environment variables to manage Excel file passwords with Aspose.Cells | update protection of an encrypted workbook programmatically in C# | Aspose.Cells change Excel file password without opening in UI
+// Tags: Aspose.Cells change workbook password .NET | load encrypted Excel workbook with password Aspose.Cells | save Excel workbook with new password Aspose.Cells | environment variable password handling C# | programmatic Excel file protection update Aspose.Cells
 
 using System;
 using System.IO;
-using System.Threading.Tasks;
 using Aspose.Cells;
 
-// The example reads old and new passwords from environment variables, loads an encrypted .xlsx workbook with the old password via Aspose.Cells LoadOptions, assigns a new password to Workbook.Settings.Password, and saves the workbook as a new file, handling missing files and missing environment variables.
+// The example reads the old and new passwords from environment variables, loads an encrypted XLSX workbook with the original password via LoadOptions, assigns a new password to workbook.Settings.Password, and saves the file as a new encrypted workbook, handling missing variables and file‑not‑found errors.
 class Program
 {
-    // Environment variable names for passwords (replace with your own method of secure storage)
-    private const string OldPasswordEnv = "WORKBOOK_OLD_PASSWORD";
-    private const string NewPasswordEnv = "WORKBOOK_NEW_PASSWORD";
-
-    static async Task Main(string[] args)
+    static void Main()
     {
-        // Paths to the workbook files
-        string inputFilePath = @"C:\Files\EncryptedWorkbook.xlsx";
-        string outputFilePath = @"C:\Files\EncryptedWorkbook_Updated.xlsx";
-
         try
         {
-            // Verify input file exists
-            if (!File.Exists(inputFilePath))
+            // Retrieve passwords from environment variables (replace with your secure source)
+            string oldPassword = Environment.GetEnvironmentVariable("WorkbookOldPassword");
+            string newPassword = Environment.GetEnvironmentVariable("WorkbookNewPassword");
+
+            if (string.IsNullOrEmpty(oldPassword) || string.IsNullOrEmpty(newPassword))
             {
-                Console.Error.WriteLine($"Input file not found: {inputFilePath}");
+                Console.WriteLine("Error: Passwords are not set in environment variables.");
                 return;
             }
 
-            // Retrieve passwords (simulated async for compatibility)
-            var (oldPassword, newPassword) = await GetPasswordsAsync();
+            // Input workbook path
+            string inputPath = "encryptedWorkbook.xlsx";
+
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file '{inputPath}' not found.");
+                return;
+            }
 
             // Load the encrypted workbook using the old password
             var loadOptions = new LoadOptions(LoadFormat.Xlsx)
             {
                 Password = oldPassword
             };
-            var workbook = new Workbook(inputFilePath, loadOptions);
 
-            // Change the workbook password to the new one
+            var workbook = new Workbook(inputPath, loadOptions);
+
+            // Set the new password for the workbook
             workbook.Settings.Password = newPassword;
 
-            // Save the workbook; the new password will be applied automatically
-            workbook.Save(outputFilePath, SaveFormat.Xlsx);
+            // Output workbook path
+            string outputPath = "encryptedWorkbook_updated.xlsx";
 
-            Console.WriteLine("Workbook password has been successfully updated.");
+            // Save the workbook with the updated password
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
-    }
-
-    // Retrieves passwords from environment variables; replace with your secure retrieval logic if needed
-    private static Task<(string oldPassword, string newPassword)> GetPasswordsAsync()
-    {
-        string oldPwd = Environment.GetEnvironmentVariable(OldPasswordEnv);
-        string newPwd = Environment.GetEnvironmentVariable(NewPasswordEnv);
-
-        if (string.IsNullOrEmpty(oldPwd) || string.IsNullOrEmpty(newPwd))
-        {
-            throw new InvalidOperationException("Password environment variables are not set.");
-        }
-
-        return Task.FromResult((oldPwd, newPwd));
     }
 }

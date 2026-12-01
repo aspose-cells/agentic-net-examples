@@ -1,77 +1,96 @@
-// Title: Create a composite timeline line chart from two date‑value series and export it as an SVG file using Aspose.Cells for .NET (C#)
-// Common Searches: how to plot two separate date columns on one line chart with Aspose.Cells C# | Aspose.Cells C# export line chart as SVG image | combine multiple timeline series into a single chart using Aspose.Cells for .NET | C# code to add two data series to a line chart in Aspose.Cells workbook | save Aspose.Cells chart to SVG format programmatically
-// Tags: Aspose.Cells line chart multiple series | export Aspose.Cells chart to SVG | C# composite timeline chart | Aspose.Cells chart rendering options | combine two data series Aspose.Cells | SVG output for Aspose.Cells charts
+// Title: Create a dual‑axis timeline line chart and export it as an SVG image with Aspose.Cells for .NET (C#)
+// Common Searches: how to create a line chart with two timelines on primary and secondary axes using Aspose.Cells in C# | export an Excel chart to SVG format with Aspose.Cells for .NET | combine multiple series into a single chart and render it as SVG in C# | set a secondary axis for a series in an Aspose.Cells line chart | save a chart as an SVG file using Aspose.Cells ImageOrPrintOptions C#
+// Tags: Aspose.Cells dual axis line chart | export chart to SVG Aspose.Cells | combined timeline chart C# | render Excel chart as SVG using ImageOrPrintOptions | secondary axis series Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Rendering;
 
-// The example creates a workbook with two separate date‑value series, adds a line chart that includes both series as a composite timeline, sets a chart title, and saves the chart as an SVG file named CompositeTimeline.svg using Aspose.Cells for .NET.
-class Program
+namespace MergeTimelinesToSvg
 {
-    static void Main()
+    // The example creates a new workbook, fills columns with dates and two sets of values, adds a line chart that plots both series (placing the second series on a secondary axis), sets chart titles and legend, and then renders the chart to an SVG file using ImageOrPrintOptions in Aspose.Cells for .NET (C#).
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "TimelineData";
-
-            // ----- First timeline data -----
-            // Header
-            sheet.Cells["A1"].PutValue("Date");
-            sheet.Cells["B1"].PutValue("Value1");
-            // Data rows
-            sheet.Cells["A2"].PutValue(new DateTime(2023, 1, 1));
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["A3"].PutValue(new DateTime(2023, 2, 1));
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["A4"].PutValue(new DateTime(2023, 3, 1));
-            sheet.Cells["B4"].PutValue(15);
-
-            // ----- Second timeline data (placed in columns D and E) -----
-            sheet.Cells["D1"].PutValue("Date");
-            sheet.Cells["E1"].PutValue("Value2");
-            sheet.Cells["D2"].PutValue(new DateTime(2023, 1, 15));
-            sheet.Cells["E2"].PutValue(12);
-            sheet.Cells["D3"].PutValue(new DateTime(2023, 2, 15));
-            sheet.Cells["E3"].PutValue(18);
-            sheet.Cells["D4"].PutValue(new DateTime(2023, 3, 15));
-            sheet.Cells["E4"].PutValue(22);
-
-            // Add a line chart that will hold both timelines
-            // Parameters: chart type, upper-left row, upper-left column, lower-right row, lower-right column
-            int chartIndex = sheet.Charts.Add(ChartType.Line, 5, 0, 25, 10);
-            Chart chart = sheet.Charts[chartIndex];
-
-            // First series: values from B2:B4, X‑values from A2:A4
-            int series1 = chart.NSeries.Add("B2:B4", true);
-            chart.NSeries[series1].XValues = "A2:A4";
-
-            // Second series: values from E2:E4, X‑values from D2:D4
-            int series2 = chart.NSeries.Add("E2:E4", true);
-            chart.NSeries[series2].XValues = "D2:D4";
-
-            // Optional: set series names for clarity
-            chart.NSeries[series1].Name = "Timeline 1";
-            chart.NSeries[series2].Name = "Timeline 2";
-
-            // Set chart title
-            chart.Title.Text = "Composite Timeline View";
-
-            // Export the chart as an SVG file
-            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+            try
             {
-                // Use SaveFormat to specify SVG output (compatible with current API)
-                SaveFormat = SaveFormat.Svg
-            };
-            chart.ToImage("CompositeTimeline.svg", imgOptions);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // 2. Populate sample data for two separate timelines
+                // Header row
+                sheet.Cells["A1"].PutValue("Date");
+                sheet.Cells["B1"].PutValue("Timeline 1");
+                sheet.Cells["C1"].PutValue("Timeline 2");
+
+                // Sample dates and values
+                DateTime startDate = new DateTime(2023, 1, 1);
+                for (int i = 0; i < 6; i++)
+                {
+                    // Date column (store as DateTime)
+                    sheet.Cells[i + 1, 0].PutValue(startDate.AddMonths(i));
+
+                    // Timeline 1 values
+                    sheet.Cells[i + 1, 1].PutValue(100 + i * 20);
+
+                    // Timeline 2 values (different scale)
+                    sheet.Cells[i + 1, 2].PutValue(50 + i * 15);
+                }
+
+                // Format the date column for readability
+                Style dateStyle = workbook.CreateStyle();
+                dateStyle.Number = 14; // "m/d/yyyy"
+                sheet.Cells.Columns[0].ApplyStyle(dateStyle, new StyleFlag { NumberFormat = true });
+
+                // 3. Add a line chart that combines both timelines
+                int chartIndex = sheet.Charts.Add(ChartType.Line, 8, 0, 25, 10);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Add first series (Timeline 1) – primary axis
+                chart.NSeries.Add("B2:B7", true);
+                chart.NSeries[0].Name = "Timeline 1";
+
+                // Add second series (Timeline 2) – secondary axis
+                chart.NSeries.Add("C2:C7", true);
+                chart.NSeries[1].Name = "Timeline 2";
+                chart.NSeries[1].PlotOnSecondAxis = true; // place on secondary axis
+
+                // Set the category (X) axis data – dates from column A
+                chart.NSeries.CategoryData = "A2:A7";
+
+                // Chart titles
+                chart.Title.Text = "Combined Timelines";
+                chart.Title.Font.Size = 12;
+                chart.CategoryAxis.Title.Text = "Date";
+                chart.ValueAxis.Title.Text = "Timeline 1 Values";
+
+                // Optional: improve appearance
+                chart.Legend.Position = LegendPositionType.Bottom;
+
+                // 4. Render the combined chart to an SVG file
+                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+                {
+                    ImageType = Aspose.Cells.Drawing.ImageType.Svg,
+                    OnePagePerSheet = true
+                };
+
+                string outputPath = Path.Combine(Environment.CurrentDirectory, "CombinedTimelines.svg");
+
+                // Save the chart as SVG
+                chart.ToImage(outputPath, imgOptions);
+
+                Console.WriteLine("Combined timeline chart successfully saved as SVG at:");
+                Console.WriteLine(outputPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the combined timeline SVG:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

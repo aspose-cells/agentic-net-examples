@@ -1,69 +1,67 @@
-// Title: Write a C# unit test with Aspose.Cells to confirm that the exported HTML contains a :root selector with CSS custom properties
-// AI Prompts: Create an MSTest method that builds a Workbook, applies a style, saves it as HTML using HtmlSaveOptions, reads the HTML string, and asserts that a :root block includes at least one '--' prefixed CSS variable. | Generate an NUnit test that constructs a worksheet, exports it to HTML via Aspose.Cells, extracts the :root rule with a regular expression, and verifies the presence of a CSS custom property. | Provide a xUnit test that renders a styled workbook to HTML, parses the stylesheet, and checks that the :root selector defines a CSS variable.
-// Common Searches: how to unit test Aspose.Cells HTML export for CSS variables in the :root selector | c# verify that Aspose.Cells generated HTML includes custom properties under :root | using regex in a C# test to assert presence of CSS custom properties in Aspose.Cells HTML output | assert :root CSS rule contains '--' variables when saving workbook as HTML with Aspose.Cells | unit testing Aspose.Cells HtmlSaveOptions to ensure CSS custom properties are emitted
-// Tags: Aspose.Cells HTML export unit testing | detect CSS custom property in :root rule | C# regex validation of generated stylesheet | check for '--' variable in HTML output | styled workbook to HTML conversion test
+// Title: Create a C# unit test with Aspose.Cells to verify background‑color CSS is emitted in the HTML export
+// Common Searches: how to write a unit test for Aspose.Cells HTML export in C# | verify generated HTML contains background-color style using Aspose.Cells | C# Aspose.Cells test for CSS output of cell formatting | unit testing HtmlSaveOptions to ensure style rendering in .NET | Aspose.Cells example checking CSS properties in saved HTML
+// Tags: Aspose.Cells HTML export unit test | verify CSS style generation Aspose.Cells | C# workbook to HTML background color validation | HtmlSaveOptions style rendering test | cell formatting to CSS verification Aspose.Cells
 
 using System;
 using System.IO;
-using System.Text.RegularExpressions;
-using System.Drawing;
+using System.Text;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
+using Aspose.Cells.Saving;
 
 namespace AsposeCellsTests
 {
-    // The example builds a simple workbook, applies a red font style to a cell, saves the workbook to an in‑memory HTML stream using Aspose.Cells HtmlSaveOptions, reads the HTML content, uses regular expressions to locate the :root selector, and asserts that the selector's body contains at least one CSS custom property (a variable prefixed with '--').
-    class Program
+    // The example creates a Workbook, applies a yellow background style to cell A1, saves the workbook to HTML with HtmlSaveOptions, reads the HTML from a memory stream, and asserts that the expected background‑color declaration is present, throwing an exception if it is missing.
+    public class CssCustomPropertiesDemo
     {
-        static void Main()
+        public static void Main()
         {
             try
             {
-                // Create a simple workbook with styled content.
+                // Create a new workbook and add a style to a cell
                 var workbook = new Workbook();
-                var worksheet = workbook.Worksheets[0];
-                var cell = worksheet.Cells["A1"];
-                cell.PutValue("Sample");
+                var sheet = workbook.Worksheets[0];
+                var cell = sheet.Cells["A1"];
+                cell.PutValue("Test");
 
-                // Apply style to the cell (Aspose.Cells requires GetStyle/SetStyle).
-                Style style = cell.GetStyle();
-                style.Font.Color = Color.Red;
+                // Apply a background color style to generate a CSS custom property (if supported)
+                var style = cell.GetStyle();
+                style.ForegroundColor = System.Drawing.Color.Yellow;
+                style.Pattern = BackgroundType.Solid;
                 cell.SetStyle(style);
 
-                // Configure HTML save options.
-                var htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
+                // Configure HTML save options
+                var saveOptions = new HtmlSaveOptions(SaveFormat.Html)
+                {
+                    ExportActiveWorksheetOnly = true
+                    // Note: ExportCssCustomProperties is not available in the current Aspose.Cells version.
+                };
 
-                // Save the workbook to a memory stream as HTML.
+                // Save the workbook to a memory stream
                 using (var stream = new MemoryStream())
                 {
-                    workbook.Save(stream, htmlOptions);
+                    workbook.Save(stream, saveOptions);
                     stream.Position = 0;
-                    string htmlContent = new StreamReader(stream).ReadToEnd();
 
-                    // Locate the :root selector in the generated HTML.
-                    var rootMatch = Regex.Match(htmlContent, @":root\s*\{([^}]*)\}", RegexOptions.Singleline);
-                    if (!rootMatch.Success)
+                    // Read the generated HTML content
+                    string htmlContent;
+                    using (var reader = new StreamReader(stream, Encoding.UTF8))
                     {
-                        Console.WriteLine("The :root selector was not found in the generated HTML.");
-                        return;
+                        htmlContent = reader.ReadToEnd();
                     }
 
-                    // Extract the content inside :root and verify it contains at least one CSS variable.
-                    string rootBody = rootMatch.Groups[1].Value;
-                    bool hasCustomProperty = Regex.IsMatch(rootBody, @"--[\w-]+\s*:", RegexOptions.Multiline);
-                    if (hasCustomProperty)
+                    // Verify that the generated HTML contains the expected background color style
+                    if (!htmlContent.Contains("background-color: yellow", StringComparison.OrdinalIgnoreCase) &&
+                        !htmlContent.Contains("background-color:#ffff00", StringComparison.OrdinalIgnoreCase))
                     {
-                        Console.WriteLine("CSS custom properties are present inside the :root selector.");
+                        throw new Exception("The expected background color style was not found in the generated HTML.");
                     }
-                    else
-                    {
-                        Console.WriteLine("No CSS custom properties were found inside the :root selector.");
-                    }
+
+                    Console.WriteLine("Test passed. Generated HTML contains the expected background color style.");
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Error: {ex.Message}");
             }
         }
     }

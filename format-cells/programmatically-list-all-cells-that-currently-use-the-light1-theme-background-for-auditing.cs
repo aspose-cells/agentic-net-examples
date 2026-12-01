@@ -1,63 +1,97 @@
-// Title: How to list Excel cells that use the Light1 theme background color with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# find cells with Light1 theme background color | enumerate Excel cells that have Light1 theme fill using .NET | audit workbook for cells using Light1 theme color in C# Aspose.Cells | retrieve addresses of cells with Light1 background theme in an .xlsx file | list all cells styled with Light1 theme color using Aspose.Cells API
-// Tags: Aspose.Cells enumerate cells by theme background | C# list cells with Light1 theme fill | Excel theme color auditing using Aspose.Cells .NET | retrieve cell addresses based on background theme color | iterate worksheets and check cell style theme color
+// Title: How to list all cells with the Light1 (Background1) theme background in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: C# code to find cells that use Light1 theme background with Aspose.Cells | Aspose.Cells enumerate cells having Background1 theme color in a workbook | audit an Excel file for cells styled with Light1 background using .NET | retrieve addresses of cells with Light1 theme background in C# Aspose.Cells example
+// Tags: enumerate cells by theme background Aspose.Cells | list cells with Background1 theme color .NET | audit Excel workbook theme background C# | retrieve cell addresses using Light1 theme Aspose.Cells | scan used range for theme background cells Aspose.Cells
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, iterates through each worksheet and cell, checks each cell's Style.BackgroundThemeColor for the Light1 value, collects matching cell addresses (e.g., "Sheet1!A1"), and prints the list for auditing purposes.
-class ListLight1ThemeBackgroundCells
+namespace Light1ThemeAuditor
 {
-    static void Main()
+    // The sample loads an Excel workbook, iterates through each worksheet's used range, checks each cell's style for a BackgroundThemeColor of type Background1 (Light1), records the cell addresses in A1 notation with the sheet name, and outputs the list of matching cells together with a total count.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // List to hold addresses of cells using Light1 theme background
-            List<string> light1Cells = new List<string>();
-
-            // Iterate through all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Determine the input workbook path
+            string workbookPath;
+            if (args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
             {
-                // Iterate through all cells that have data or formatting
-                foreach (Cell cell in sheet.Cells)
-                {
-                    // Get the style of the current cell
-                    Style style = cell.GetStyle();
+                workbookPath = args[0];
+            }
+            else
+            {
+                Console.WriteLine("Please provide the path to the Excel file as the first argument.");
+                return;
+            }
 
-                    // Check if the background theme color is Light1 (using string comparison for safety)
-                    if (style.BackgroundThemeColor.ToString() == "Light1")
+            // Verify that the file exists before attempting to load it
+            if (!File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Error: File not found at '{workbookPath}'.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(workbookPath);
+                List<string> cellsUsingLight1 = new List<string>();
+
+                // Iterate through each worksheet
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    Cells cells = sheet.Cells;
+
+                    // Determine the used range to avoid scanning the entire sheet
+                    int maxRow = cells.MaxDataRow;
+                    int maxCol = cells.MaxDataColumn;
+
+                    // Scan each cell within the used range
+                    for (int row = 0; row <= maxRow; row++)
                     {
-                        // Add the cell address (e.g., "Sheet1!A1") to the list
-                        light1Cells.Add($"{sheet.Name}!{cell.Name}");
+                        for (int col = 0; col <= maxCol; col++)
+                        {
+                            Cell cell = cells[row, col];
+
+                            // Skip empty cells (no value)
+                            if (cell == null || cell.Type == CellValueType.IsNull)
+                                continue;
+
+                            Style style = cell.GetStyle();
+
+                            // BackgroundThemeColor may be null if the background is not a theme color
+                            ThemeColor bgThemeColor = style.BackgroundThemeColor;
+                            if (bgThemeColor != null && bgThemeColor.ColorType == ThemeColorType.Background1)
+                            {
+                                // Record the address in A1 notation with sheet name
+                                string address = $"{sheet.Name}!{cell.Name}";
+                                cellsUsingLight1.Add(address);
+                            }
+                        }
                     }
                 }
-            }
 
-            // Output the results
-            Console.WriteLine("Cells using Light1 theme background:");
-            foreach (string address in light1Cells)
-            {
-                Console.WriteLine(address);
+                // Output the results
+                Console.WriteLine("=== Cells Using Light1 (Background1) Theme Background ===");
+                if (cellsUsingLight1.Count == 0)
+                {
+                    Console.WriteLine("No cells with Light1 theme background were found.");
+                }
+                else
+                {
+                    foreach (string addr in cellsUsingLight1)
+                    {
+                        Console.WriteLine(addr);
+                    }
+                    Console.WriteLine($"\nTotal cells found: {cellsUsingLight1.Count}");
+                }
             }
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+            }
         }
     }
 }

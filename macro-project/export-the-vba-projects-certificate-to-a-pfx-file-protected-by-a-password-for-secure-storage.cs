@@ -1,15 +1,15 @@
-// Title: Export a VBA project's digital certificate to a password‑protected PFX file with Aspose.Cells for .NET (C#)
-// Common Searches: how to export a VBA project's certificate to a .pfx file using Aspose.Cells in C# | C# code example for saving Excel macro certificate as password protected PFX with Aspose.Cells | retrieve VBA signature from an XLSM workbook and export to PFX using Aspose.Cells | using reflection to call ExportCertificate on VBA project in Aspose.Cells .NET | Aspose.Cells VbaProject ExportCertificate method usage for secure certificate storage
-// Tags: export vba certificate to pfx Aspose.Cells | Aspose.Cells VbaProject ExportCertificate API | C# extract VBA macro certificate password protected pfx | reflection based VBA signature export .NET | secure storage of Excel VBA project certificate
+// Title: Export a VBA project's digital certificate to a password‑protected PFX file using Aspose.Cells for .NET
+// Common Searches: how to extract a VBA project's certificate from an XLSM workbook with Aspose.Cells in C# | C# code to save a VBA macro certificate as a password protected .pfx file | using reflection to retrieve VBA project signature certificate via Aspose.Cells | export X509Certificate2 from an Aspose.Cells VBA project to a PFX file with a password | store VBA project certificate securely as PFX using .NET
+// Tags: VBA certificate export to PFX Aspose.Cells | Aspose.Cells VBA signature extraction | C# generate password protected PFX | reflection based VBA certificate access | secure macro certificate storage .NET
 
-using Aspose.Cells;
-using Aspose.Cells.Vba;
 using System;
 using System.IO;
 using System.Reflection;
+using System.Security.Cryptography.X509Certificates;
+using Aspose.Cells;
 
-// The sample loads an XLSM workbook, checks for a VBA project, uses reflection to access the project's Signature property, and invokes the ExportCertificate method to write the VBA certificate to a password‑protected .pfx file, handling missing features and runtime errors gracefully.
-class Program
+// The example loads an XLSM workbook with Aspose.Cells, uses reflection to access the VBA project's SignatureInfo and its X509Certificate2, then exports the certificate to a password‑protected PFX byte array and writes it to a .pfx file, handling missing files and errors throughout.
+class ExportVbaCertificate
 {
     static void Main()
     {
@@ -17,69 +17,78 @@ class Program
         {
             const string inputPath = "input.xlsm";
 
-            // Ensure the input workbook exists to avoid FileNotFoundException
+            // Verify that the input workbook exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Input file '{inputPath}' not found.");
                 return;
             }
 
             // Load the workbook that contains the VBA project
             Workbook workbook = new Workbook(inputPath);
 
-            // Get the VBA project from the workbook
-            VbaProject vbaProject = workbook.VbaProject;
-
-            if (vbaProject == null)
-            {
-                Console.WriteLine("The workbook does not contain a VBA project.");
-                return;
-            }
-
-            // Use reflection to access the Signature property (may not exist in older versions)
-            PropertyInfo signatureProp = vbaProject.GetType().GetProperty("Signature", BindingFlags.Public | BindingFlags.Instance);
-            if (signatureProp == null)
-            {
-                Console.WriteLine("VBA signature functionality is not available in the current Aspose.Cells version.");
-                return;
-            }
-
-            object signature = signatureProp.GetValue(vbaProject);
-            if (signature == null)
-            {
-                Console.WriteLine("No VBA certificate found in the workbook.");
-                return;
-            }
-
-            // Define the output .pfx file path and the password to protect it
-            string pfxPath = "vba_certificate.pfx";
-            string password = "StrongPassword123";
-
+            // Attempt to retrieve the VBA project's certificate via reflection
+            X509Certificate2 certificate = null;
             try
             {
-                // Use reflection to call ExportCertificate(string, string)
-                MethodInfo exportMethod = signature.GetType().GetMethod("ExportCertificate", new[] { typeof(string), typeof(string) });
-                if (exportMethod == null)
+                var vbaProject = workbook.VbaProject;
+                if (vbaProject != null)
                 {
-                    Console.WriteLine("ExportCertificate method is not available on the VBA signature object.");
-                    return;
+                    // Look for a property named "SignatureInfo"
+                    PropertyInfo signatureInfoProp = vbaProject.GetType().GetProperty("SignatureInfo");
+                    if (signatureInfoProp != null)
+                    {
+                        object signatureInfo = signatureInfoProp.GetValue(vbaProject);
+                        if (signatureInfo != null)
+                        {
+                            // Look for a property named "Certificate" inside SignatureInfo
+                            PropertyInfo certProp = signatureInfo.GetType().GetProperty("Certificate");
+                            if (certProp != null)
+                            {
+                                certificate = certProp.GetValue(signatureInfo) as X509Certificate2;
+                            }
+                        }
+                    }
                 }
-
-                exportMethod.Invoke(signature, new object[] { pfxPath, password });
-                Console.WriteLine($"Certificate exported successfully to {pfxPath}");
-            }
-            catch (TargetInvocationException tie) when (tie.InnerException != null)
-            {
-                Console.WriteLine($"Failed to export certificate: {tie.InnerException.Message}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to export certificate: {ex.Message}");
+                Console.WriteLine($"Error retrieving certificate via reflection: {ex.Message}");
+            }
+
+            if (certificate != null)
+            {
+                const string pfxFilePath = "vba_certificate.pfx";
+                const string password = "StrongPassword123";
+
+                try
+                {
+                    // Export the certificate to a byte array in PFX format protected by the password
+                    byte[] pfxBytes = certificate.Export(X509ContentType.Pfx, password);
+
+                    // Ensure the directory for the output file exists
+                    string outputDir = Path.GetDirectoryName(pfxFilePath);
+                    if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                    {
+                        Directory.CreateDirectory(outputDir);
+                    }
+
+                    // Write the PFX data to the file system
+                    File.WriteAllBytes(pfxFilePath, pfxBytes);
+                    Console.WriteLine($"Certificate exported successfully to '{pfxFilePath}'.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to export certificate: {ex.Message}");
+                }
+            }
+            else
+            {
+                Console.WriteLine("No certificate is associated with the VBA project or the API does not expose it.");
             }
         }
         catch (Exception ex)
         {
-            // Handle unexpected errors gracefully
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -1,45 +1,49 @@
-// Title: Remove an Excel ListObject (table) while preserving cell formulas using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# delete Excel table but keep formulas | How to convert a ListObject to a normal range with Aspose.Cells | Remove first ListObject from worksheet while preserving formulas Aspose.Cells | C# Aspose.Cells keep cell formulas after removing a table | Convert Excel ListObject to range without losing formulas in .NET
-// Tags: remove ListObject preserving formulas Aspose.Cells | convert Excel table to range Aspose.Cells | ListObjects.RemoveAt keep formulas | Aspose.Cells table deletion retain formulas | C# Excel ListObject to regular cells
+// Title: Convert an Excel ListObject back to a regular range while keeping formulas using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# remove ListObject but keep formulas | Convert Excel table back to a normal range while preserving formulas in .NET | Unlist a ListObject without losing cell formulas using Aspose.Cells | How to delete an Excel table and retain its data with Aspose.Cells for C# | Example of ListObjects.RemoveAt that preserves formulas in a workbook
+// Tags: ListObjects.RemoveAt keep formulas | Aspose.Cells convert table to range | strip ListObject data preservation | delete table object without formula loss | C# Aspose.Cells table unlisting sample
 
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 using System;
 using System.IO;
 
-// The example loads a workbook, checks for a ListObject on the first worksheet, removes the first ListObject using ListObjects.RemoveAt (which leaves the underlying cell data and formulas intact), ensures the output directory exists, and saves the modified file, handling errors gracefully.
+// The code loads an existing workbook (or creates a new one), checks the first worksheet for any ListObjects, and removes the first ListObject using ListObjects.RemoveAt(0). This operation converts the table back to a regular cell range while preserving all underlying data and formulas, then saves the updated workbook.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
-
         try
         {
-            // Load the workbook containing the ListObject (table)
-            Workbook workbook = new Workbook(inputPath);
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Get the first worksheet (adjust index or name as needed)
-            Worksheet sheet = workbook.Worksheets[0];
+            Workbook workbook;
 
-            // Ensure there is at least one ListObject (table) on the sheet
-            if (sheet.ListObjects.Count > 0)
+            // Load existing workbook if it exists; otherwise create a new one
+            if (File.Exists(inputPath))
             {
-                // Remove the first ListObject while keeping its data.
-                // Using RemoveAt on the collection avoids ambiguity with extension methods.
-                sheet.ListObjects.RemoveAt(0);
+                workbook = new Workbook(inputPath);
             }
             else
             {
-                Console.WriteLine("No ListObject (table) found on the worksheet.");
+                workbook = new Workbook();
+                workbook.Worksheets[0].Name = "Sheet1";
+            }
+
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // If the worksheet contains a ListObject, convert it back to a normal range
+            if (worksheet.ListObjects.Count > 0)
+            {
+                try
+                {
+                    // Remove the first ListObject while preserving its data
+                    worksheet.ListObjects.RemoveAt(0);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to unlist ListObject: {ex.Message}");
+                }
             }
 
             // Ensure the output directory exists
@@ -51,11 +55,11 @@ class Program
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

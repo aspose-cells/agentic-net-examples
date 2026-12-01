@@ -1,13 +1,13 @@
-// Title: Enable text wrapping in a textbox shape using Aspose.Cells for .NET (C#)
-// AI Prompts: Add a textbox shape to a worksheet, set its TextBox.TextWrapping flag to true, assign a long string, and save the workbook as an .xlsx file. | Modify an existing Aspose.Cells textbox to turn on wrapping of its content and re‑save the spreadsheet.
-// Common Searches: Aspose.Cells C# enable wrap text in textbox shape | How to set TextBox.TextWrapping property with Aspose.Cells .NET | Make long sentences break into multiple lines inside an Excel textbox using Aspose.Cells | C# example for adding a textbox with automatic line wrap in Aspose.Cells | Enable text wrapping for shape objects when creating an Excel file with Aspose.Cells
-// Tags: Aspose.Cells textbox automatic line break | enable wrap mode for Excel shape .NET | configure textbox shape wrapping Aspose.Cells | export workbook with wrapped textbox | C# Aspose.Cells shape text wrap
+// Title: How to enable text wrapping for a TextBox shape in an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set textbox IsTextWrapped property to true | wrap long text inside Excel textbox shape with Aspose.Cells .NET | enable multiline text in Aspose.Cells TextBox shape | C# Aspose.Cells example for text wrapping in worksheet textbox | prevent textbox overflow by enabling text wrap in Aspose.Cells workbook
+// Tags: Aspose.Cells TextBox text wrapping | C# Excel shape IsTextWrapped property | Aspose.Cells set textbox multiline | Excel worksheet textbox formatting Aspose.Cells | Aspose.Cells workbook save with wrapped textbox
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// Creates a new workbook, inserts a textbox shape, assigns a lengthy sentence, activates the TextBox.TextWrapping option to wrap the text onto multiple lines, and saves the file as TextBoxWrap.xlsx.
+// The example creates a workbook, adds a TextBox shape to the first worksheet, assigns a long sentence, enables automatic line breaking by setting IsTextWrapped to true, and saves the file as an .xlsx workbook.
 class Program
 {
     static void Main()
@@ -18,35 +18,32 @@ class Program
             Workbook workbook = new Workbook();
 
             // Get the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Define textbox position and size (in points)
-            int upperRow = 2;          // zero‑based row index
-            int upperColumn = 2;       // zero‑based column index
-            int topOffset = 0;         // offset from the upper edge of the cell (in points)
-            int leftOffset = 0;        // offset from the left edge of the cell (in points)
-            int width = 200;           // width of the textbox (in points)
-            int height = 100;          // height of the textbox (in points)
-
-            // Add a textbox shape to the worksheet
-            Shape textBoxShape = worksheet.Shapes.AddTextBox(
-                upperRow, upperColumn, topOffset, leftOffset, width, height);
+            // Add a textbox shape to the worksheet.
+            // Parameters: upper left row, upper left column, lower right row, lower right column, width, height
+            // Width and height are in pixels.
+            TextBox textbox = sheet.Shapes.AddTextBox(1, 1, 4, 4, 200, 80);
 
             // Set the text content of the textbox
-            textBoxShape.Text = "This is a very long sentence that should automatically wrap onto multiple lines inside the textbox shape created using Aspose.Cells.";
+            textbox.Text = "This is a very long sentence that should automatically wrap onto multiple lines within the textbox when text wrapping is enabled.";
 
-            // Enable text wrapping inside the textbox (available in newer versions)
-            // If the TextBox property is not present in the referenced Aspose.Cells version, this line can be omitted.
-            // textBoxShape.TextBox.TextWrapping = true;
+            // Enable text wrapping so long sentences break onto multiple lines
+            textbox.IsTextWrapped = true;
+
+            // Optionally keep the textbox size fixed (AutoSize is not available in this version)
+            // No action needed; the size remains as defined by width and height.
+
+            // Define output file path
+            string outputPath = "TextBoxWrap.xlsx";
 
             // Save the workbook to a file
-            string outputPath = "TextBoxWrap.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

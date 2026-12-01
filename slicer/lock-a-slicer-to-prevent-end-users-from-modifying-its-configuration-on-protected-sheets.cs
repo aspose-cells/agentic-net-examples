@@ -1,50 +1,68 @@
-// Title: Lock slicer objects on a worksheet and protect the sheet using Aspose.Cells for .NET
-// AI Prompts: Set the IsLocked property to true for every slicer in a worksheet and then call Worksheet.Protect(ProtectionType.All) with Aspose.Cells in C#. | Load or create an Excel workbook, loop through Worksheet.Slicers to disable user edits, apply sheet protection without a password, and save the workbook using Aspose.Cells for .NET.
-// Common Searches: Aspose.Cells C# lock slicer on protected worksheet | prevent users from changing slicer settings in Excel using Aspose.Cells | how to protect a sheet while keeping slicers read‑only with Aspose.Cells | set slicer IsLocked property in Aspose.Cells .NET example | worksheet protection without password Aspose.Cells C#
-// Tags: Aspose.Cells slicer lock flag | C# protect worksheet without password | enumerate worksheet slicers Aspose.Cells | read‑only slicer configuration .NET | lock slicer objects on worksheet
+// Title: How to lock an Excel slicer on a protected worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# lock slicer after protecting worksheet | prevent end users from changing slicer settings in Excel with Aspose.Cells | set slicer IsLocked property in Aspose.Cells .NET example | protect sheet and lock slicer using Aspose.Cells API | C# code to lock slicer on protected Excel sheet with Aspose.Cells
+// Tags: Aspose.Cells slicer IsLocked usage | C# protect worksheet while locking slicer | Excel slicer lock with Aspose.Cells API | C# lock slicer on a protected worksheet | Aspose.Cells worksheet protection with slicer lock
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Slicers;   // Required for Slicer class
 
-// The example loads an existing workbook or creates a new one, accesses the first worksheet, iterates over all slicers to set their IsLocked property to true, protects the worksheet with all protection types (no password), and saves the modified file.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an existing workbook, locates a specific slicer, sets its IsLocked property to true, protects the worksheet with a password using ProtectionType.All, and saves the result, ensuring end users cannot modify the slicer's configuration.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
+            const string sheetName = "Sheet1";          // adjust if needed
+            const string slicerName = "Slicer_Name";    // replace with actual slicer name
+            const string password = "password123";
 
-            // Load existing workbook if it exists; otherwise create a new one.
-            Workbook workbook = File.Exists(inputPath) ? new Workbook(inputPath) : new Workbook();
-
-            // Get the first worksheet (a new workbook always contains at least one sheet).
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Attempt to lock all slicers on the worksheet (if slicer support is available).
             try
             {
-                foreach (var slicer in worksheet.Slicers)
+                // Verify that the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
                 {
-                    slicer.IsLocked = true;
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
                 }
+
+                // Load the existing workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Get the worksheet that contains the slicer
+                Worksheet sheet = workbook.Worksheets[sheetName];
+                if (sheet == null)
+                {
+                    Console.WriteLine($"Worksheet \"{sheetName}\" not found.");
+                    return;
+                }
+
+                // Retrieve the slicer by its name
+                Slicer slicer = sheet.Slicers[slicerName];
+                if (slicer == null)
+                {
+                    Console.WriteLine($"Slicer \"{slicerName}\" not found on sheet \"{sheetName}\".");
+                    return;
+                }
+
+                // Lock the slicer so users cannot change its configuration
+                slicer.IsLocked = true;
+
+                // Protect the worksheet (specify the protection type, password, and old password)
+                sheet.Protect(ProtectionType.All, password, string.Empty);
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
-            catch
+            catch (Exception ex)
             {
-                // Slicer API may not be available in the current Aspose.Cells version; ignore.
+                // Catch any unexpected errors
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Protect the worksheet without a password using the appropriate overload.
-            worksheet.Protect(ProtectionType.All);
-
-            // Save the modified workbook.
-            workbook.Save(outputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

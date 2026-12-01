@@ -1,80 +1,42 @@
-// Title: How to extract a two‑dimensional range returned by a custom Excel function using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# get array result from custom worksheet function after CalculateFormula | read multi‑cell range returned by user‑defined function in Aspose.Cells | retrieve object[,] from evaluated cell B2 using Aspose.Cells .NET | extract dimensions of custom function range result in C# Aspose.Cells | handle custom function returning a range in Aspose.Cells workbook
-// Tags: custom function range extraction Aspose.Cells | evaluate formula object array Aspose.Cells | read two dimensional array from cell Aspose.Cells | C# retrieve multi‑cell range Aspose.Cells | Aspose.Cells calculate custom functions
+// Title: Retrieve a range of values returned by a custom array function after calculating formulas with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells get 2D array result from a custom Excel function after CalculateFormula | how to extract values from a cell that returns a range in Aspose.Cells | iterate over custom function returned range in a worksheet using Aspose.Cells .NET | retrieve object[,] output of a user‑defined function in Aspose.Cells | save evaluated workbook after processing custom array function results in C#
+// Tags: custom function array result Aspose.Cells | extract 2d object array from evaluated cell | calculate formulas with user‑defined functions .NET | iterate over returned range values C# | retrieve range values from custom Excel function
 
-using Aspose.Cells;
-using System;
-using System.IO;
+// Load an existing workbook (replace with your file path)
+Aspose.Cells.Workbook workbook = new Aspose.Cells.Workbook(@"C:\Path\To\YourWorkbook.xlsx");
 
-namespace AsposeCellsExample
+// Force calculation of all formulas (including custom functions)
+workbook.CalculateFormula();
+
+// Get the cell that contains the custom function (adjust the address as needed)
+Aspose.Cells.Worksheet worksheet = workbook.Worksheets[0];
+Aspose.Cells.Cell targetCell = worksheet.Cells["A1"];   // e.g., =MyCustomArrayFunction()
+
+// The custom function returns an array/range. After calculation Aspose.Cells stores it as a 2‑D object array.
+object cellValue = targetCell.Value;
+
+// Check if the result is an array and retrieve its values
+if (cellValue is object[,] resultArray)
 {
-    // The example loads an Excel workbook with Aspose.Cells, forces calculation of all formulas (including custom functions), accesses cell B2, checks whether the evaluated value is a two‑dimensional object array, prints the range size and each element, and saves the workbook.
-    class Program
+    int rows = resultArray.GetLength(0);
+    int cols = resultArray.GetLength(1);
+
+    // Example: iterate through the returned range and print each value
+    for (int r = 0; r < rows; r++)
     {
-        static void Main()
+        for (int c = 0; c < cols; c++)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            try
-            {
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the workbook; set a password here if the file is protected
-                LoadOptions loadOptions = new LoadOptions();
-                // loadOptions.Password = "yourPassword"; // uncomment and set if needed
-
-                Workbook workbook = new Workbook(inputPath, loadOptions);
-
-                // Force calculation of all formulas, including custom functions
-                workbook.CalculateFormula();
-
-                // Access the worksheet and the cell that contains the custom function
-                Worksheet sheet = workbook.Worksheets[0];
-                Cell funcCell = sheet.Cells["B2"]; // adjust the address as needed
-
-                // Retrieve the evaluated result of the custom function
-                object result = funcCell.Value;
-
-                // If the custom function returns a range, it is provided as a two‑dimensional object array
-                if (result is object[,] range)
-                {
-                    int rows = range.GetLength(0);
-                    int cols = range.GetLength(1);
-                    Console.WriteLine($"Custom function returned a range of size {rows}x{cols}:");
-
-                    for (int i = 0; i < rows; i++)
-                    {
-                        for (int j = 0; j < cols; j++)
-                        {
-                            Console.Write($"{range[i, j]}\t");
-                        }
-                        Console.WriteLine();
-                    }
-                }
-                else
-                {
-                    // The function returned a single value or an unexpected type
-                    Console.WriteLine($"Custom function did not return a range. Value: {result}");
-                }
-
-                // Save the workbook if any changes were made
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
-            }
-            catch (CellsException ex)
-            {
-                Console.WriteLine($"Aspose.Cells error: {ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Unexpected error: {ex.Message}");
-            }
+            // Each element can be cast to its actual type (e.g., double, string, etc.)
+            object value = resultArray[r, c];
+            System.Console.WriteLine($"Row {r + 1}, Column {c + 1}: {value}");
         }
     }
 }
+else
+{
+    // If the function does not return an array, handle the scalar result
+    System.Console.WriteLine($"Scalar result: {cellValue}");
+}
+
+// (Optional) Save the workbook if any changes were made
+workbook.Save(@"C:\Path\To\YourWorkbook_Evaluated.xlsx");

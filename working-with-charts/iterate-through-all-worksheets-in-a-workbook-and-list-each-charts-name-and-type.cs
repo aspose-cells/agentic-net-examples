@@ -1,46 +1,51 @@
-// Title: How to enumerate all charts in every worksheet of an Excel workbook and display their names and types using Aspose.Cells for .NET (C#)
-// AI Prompts: Write a C# program that uses Aspose.Cells to open an .xlsx file, loops through each worksheet, and prints the worksheet name together with each chart's Name property and its ChartType enumeration value. | Provide sample code that demonstrates retrieving the Name and Type of every chart on all sheets of a workbook with Aspose.Cells, including handling missing files and runtime exceptions.
-// Common Searches: Aspose.Cells C# list chart names and chart types for all worksheets | How to get chart type from each chart in an Excel file using Aspose.Cells .NET | Iterate through worksheets and retrieve chart information with Aspose.Cells | C# code example to enumerate charts in a workbook using Aspose.Cells | Display worksheet name, chart name, and chart type using Aspose.Cells
-// Tags: enumerate charts Aspose.Cells .NET | retrieve chart name and type C# | loop worksheets Aspose.Cells chart extraction | Aspose.Cells chart enumeration example | Excel workbook chart metadata extraction
+// Title: C# – List every chart’s name and type across all worksheets in an Excel file using Aspose.Cells
+// Common Searches: how to list chart names and types from all worksheets with Aspose.Cells in C# | C# loop through each worksheet and retrieve Excel chart metadata using Aspose.Cells | Aspose.Cells get chart type for every chart in a workbook programmatically | enumerate charts on every sheet of an Excel file using Aspose.Cells .NET | retrieve chart name and chart type from multiple worksheets with Aspose.Cells
+// Tags: Aspose.Cells enumerate worksheet charts | retrieve chart name and type .NET | list Excel chart metadata using Aspose.Cells | iterate workbook sheets for chart information C# | Aspose.Cells chart enumeration across worksheets
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example loads an existing Excel workbook with Aspose.Cells, iterates over every worksheet, and for each chart prints the worksheet name, the chart's Name, and its ChartType, while safely handling missing files and runtime errors.
+// The example loads an existing Excel workbook, iterates through each worksheet, and for every chart on a sheet extracts its Name (or an empty string) and its Type. It then prints the worksheet name, chart name, and chart type to the console, handling missing files and unexpected errors gracefully.
 class Program
 {
     static void Main()
     {
         const string inputPath = "input.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
         try
         {
-            // Load the existing workbook
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
+
+            // Load the workbook from the specified file
             Workbook workbook = new Workbook(inputPath);
 
-            // Iterate through all worksheets in the workbook
+            // Iterate through each worksheet in the workbook
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Iterate through all charts on the current worksheet
+                // Iterate through each chart on the current worksheet
                 foreach (Chart chart in sheet.Charts)
                 {
-                    // Output the worksheet name, chart name, and chart type
-                    Console.WriteLine($"Worksheet: {sheet.Name}, Chart Name: {chart.Name}, Chart Type: {chart.Type}");
+                    // Retrieve the chart's name (empty string if not set)
+                    string chartName = chart.Name ?? string.Empty;
+
+                    // Retrieve the chart's type as a string
+                    string chartType = chart.Type.ToString();
+
+                    // Output worksheet name, chart name, and chart type
+                    Console.WriteLine($"Worksheet: {sheet.Name}, Chart Name: {chartName}, Chart Type: {chartType}");
                 }
             }
         }
         catch (Exception ex)
         {
-            // Handle any runtime errors gracefully
+            // Catch any unexpected errors and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

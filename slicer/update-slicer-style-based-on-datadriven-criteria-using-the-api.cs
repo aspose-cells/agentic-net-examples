@@ -1,25 +1,24 @@
-// Title: Conditionally apply a custom style to Excel slicers based on worksheet data using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that reads a specific cell value and sets each slicer's style to a predefined style when the value exceeds a given threshold using Aspose.Cells. | Generate a method that iterates all slicers on a worksheet and changes their background color if the linked pivot table contains more than a specified number of rows, then saves the workbook. | Provide sample code to rename every slicer by prefixing its current caption with a project identifier and persist the changes with Aspose.Cells.
-// Common Searches: how to change slicer style programmatically with Aspose.Cells C# | apply conditional formatting to Excel slicers using Aspose.Cells .NET | iterate over slicers in a workbook and modify their properties Aspose.Cells | rename slicer objects based on cell values in C# Aspose.Cells | set slicer style based on pivot table data using Aspose.Cells API
-// Tags: conditional slicer styling with Aspose.Cells | C# iterate worksheet slicers Aspose.Cells API | programmatic slicer renaming .NET | apply custom slicer style based on cell data | Aspose.Cells slicer property modification example
+// Title: Conditionally apply a slicer style in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: how to set slicer style based on caption text with Aspose.Cells C# | Aspose.Cells iterate slicers and change style when caption contains Sales | apply conditional formatting to Excel slicers using Aspose.Cells .NET API | C# code to change slicer style programmatically in an existing workbook | check slicer caption and assign predefined slicer style with Aspose.Cells
+// Tags: conditional slicer styling with Aspose.Cells | assign slicer style by caption in C# | enumerate worksheet slicers using Aspose.Cells API | apply predefined slicer style to Excel workbook | handle missing SlicerStyles collection Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Slicers;
 
-namespace AsposeCellsSlicerExample
+namespace AsposeCellsExample
 {
-    // The example loads an existing Excel workbook, checks the input file, accesses the first worksheet, loops through all slicers on that sheet, prints each slicer's caption, and includes placeholders for conditional style changes or renaming before saving the modified workbook to a new file.
+    // The example loads an existing Excel file, enumerates all slicers on the first worksheet, and for each slicer whose Caption contains the word "Sales" it attempts to assign a predefined slicer style (code commented out due to possible API version limits). It logs a placeholder message when the style cannot be applied and then saves the workbook to a new file.
     class Program
     {
         static void Main(string[] args)
         {
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
             try
             {
-                const string inputPath = "input.xlsx";
-                const string outputPath = "output.xlsx";
-
                 // Verify that the input file exists to avoid FileNotFoundException
                 if (!File.Exists(inputPath))
                 {
@@ -30,34 +29,45 @@ namespace AsposeCellsSlicerExample
                 // Load the existing workbook
                 Workbook workbook = new Workbook(inputPath);
 
-                // Assume slicers are on the first worksheet (adjust index if needed)
-                Worksheet sheet = workbook.Worksheets[0];
+                // Access the first worksheet (adjust index as needed)
+                Worksheet worksheet = workbook.Worksheets[0];
 
                 // Iterate through all slicers on the worksheet
-                foreach (Slicer slicer in sheet.Slicers)
+                foreach (Slicer slicer in worksheet.Slicers)
                 {
-                    try
+                    // Apply style when the slicer caption contains the word "Sales"
+                    if (!string.IsNullOrEmpty(slicer.Caption) && slicer.Caption.Contains("Sales"))
                     {
-                        // Example operation: display slicer information
-                        Console.WriteLine($"Slicer Caption: {slicer.Caption}");
+                        try
+                        {
+                            // NOTE: The SlicerStyles collection may not be available in some versions.
+                            // If it is available, you can uncomment the following lines and adjust as needed.
+                            // if (workbook.SlicerStyles.IndexOf("SlicerStyle1") != -1)
+                            // {
+                            //     slicer.Style = workbook.SlicerStyles["SlicerStyle1"];
+                            // }
+                            // else
+                            // {
+                            //     Console.WriteLine("Style 'SlicerStyle1' not found in the workbook.");
+                            // }
 
-                        // Additional logic can be added here using supported Aspose.Cells APIs.
-                        // For instance, you could rename the slicer:
-                        // slicer.Name = $"Slicer_{Guid.NewGuid()}";
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Error processing slicer '{slicer?.Caption}': {ex.Message}");
+                            // Placeholder action when style cannot be applied
+                            Console.WriteLine($"Slicer '{slicer.Caption}' matches criteria but style application is skipped (API not available).");
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Failed to apply style to slicer '{slicer.Caption}': {ex.Message}");
+                        }
                     }
                 }
 
                 // Save the modified workbook
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                // Log or display any unexpected errors
+                // Catch any runtime exceptions and display a friendly message
                 Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }

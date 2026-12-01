@@ -1,34 +1,99 @@
-// Title: Create a backup of an Excel workbook before updating worksheet TabId values with Aspose.Cells in C#
-// Common Searches: c# asp.net create backup of Excel workbook before changing worksheet tab identifiers with Aspose.Cells | how to preserve original Excel file while updating worksheet TabId using Aspose.Cells library | example code to save a copy of a workbook and then set TabId values in C# | aspocells backup workbook then modify worksheet properties programmatically | C# Aspose.Cells modify worksheet TabId after creating backup copy
-// Tags: Aspose.Cells generate backup copy of workbook | set worksheet TabId using Aspose.Cells C# | Workbook.Save duplicate file programmatically | modify worksheet properties with Aspose.Cells | retain source workbook during Excel modifications
+// Title: How to create a timestamped backup of an Excel workbook before updating worksheet TabId values with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# backup original Excel file before changing worksheet TabId | Create a copy of a workbook with a timestamp using Aspose.Cells .NET | Preserve original workbook when modifying worksheet TabId in C# | C# program to backup Excel file then set new TabId for each sheet with Aspose.Cells | How to copy an Excel workbook to a backup folder before editing with Aspose.Cells
+// Tags: automated workbook backup Aspose.Cells | set worksheet TabId C# Aspose.Cells | preserve original Excel file Aspose.Cells | save modified workbook to new file Aspose.Cells | create backup directory .NET
 
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The sample loads an existing Excel file, creates a duplicate backup using Workbook.Save, updates each worksheet's TabId property, and then saves the altered workbook as a new file, ensuring the original workbook remains unchanged.
-class Program
+namespace WorkbookTabIdBackupDemo
 {
-    static void Main()
+    // The sample validates input arguments, determines output and backup locations, creates a timestamped backup copy of the original workbook, loads the workbook with Aspose.Cells, iterates through each worksheet to assign new TabId values, and saves the modified workbook to a separate file while handling exceptions.
+    class Program
     {
-        // Path to the original workbook
-        string originalPath = "original.xlsx";
-
-        // Load the workbook (load rule)
-        Workbook workbook = new Workbook(originalPath);
-
-        // Create a backup copy before making any changes (save rule)
-        string backupPath = "original_backup.xlsx";
-        workbook.Save(backupPath);
-
-        // Modify TabId values for each worksheet
-        foreach (Worksheet sheet in workbook.Worksheets)
+        static void Main(string[] args)
         {
-            // Example: set TabId to a new unique value (e.g., current index + 100)
-            sheet.TabId = sheet.Index + 100;
-        }
+            try
+            {
+                // Validate arguments
+                if (args.Length < 1)
+                {
+                    Console.WriteLine("Error: Input workbook path is required.");
+                    Console.WriteLine("Usage: WorkbookTabIdBackupDemo.exe <inputWorkbookPath> [outputWorkbookPath] [backupDirectory]");
+                    return;
+                }
 
-        // Save the modified workbook (save rule)
-        string modifiedPath = "original_modified.xlsx";
-        workbook.Save(modifiedPath);
+                string inputPath = args[0];
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                    return;
+                }
+
+                // Determine output path
+                string outputPath;
+                if (args.Length >= 2 && !string.IsNullOrWhiteSpace(args[1]))
+                {
+                    outputPath = args[1];
+                }
+                else
+                {
+                    string dir = Path.GetDirectoryName(inputPath);
+                    string nameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
+                    string ext = Path.GetExtension(inputPath);
+                    outputPath = Path.Combine(dir, $"{nameWithoutExt}_modified{ext}");
+                }
+
+                // Determine backup directory
+                string backupDir;
+                if (args.Length >= 3 && !string.IsNullOrWhiteSpace(args[2]))
+                {
+                    backupDir = args[2];
+                }
+                else
+                {
+                    backupDir = Path.GetDirectoryName(inputPath);
+                }
+
+                // Ensure backup directory exists
+                if (!Directory.Exists(backupDir))
+                {
+                    Directory.CreateDirectory(backupDir);
+                }
+
+                // Create backup file name with timestamp
+                string timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+                string backupFileName = $"{Path.GetFileNameWithoutExtension(inputPath)}_backup_{timestamp}{Path.GetExtension(inputPath)}";
+                string backupPath = Path.Combine(backupDir, backupFileName);
+
+                // Perform the backup (copy the original file)
+                File.Copy(inputPath, backupPath, overwrite: true);
+                Console.WriteLine($"Backup created at: {backupPath}");
+
+                // Load the workbook from the original file (not the backup)
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Workbook loaded. Worksheet count: {workbook.Worksheets.Count}");
+
+                // Modify TabId for each worksheet
+                // Example strategy: set TabId = worksheet index + 100
+                for (int i = 0; i < workbook.Worksheets.Count; i++)
+                {
+                    Worksheet ws = workbook.Worksheets[i];
+                    int originalTabId = ws.TabId;
+                    ws.TabId = i + 100; // arbitrary new value
+                    Console.WriteLine($"Worksheet \"{ws.Name}\": TabId changed from {originalTabId} to {ws.TabId}");
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Modified workbook saved at: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

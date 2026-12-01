@@ -1,13 +1,13 @@
-// Title: Add an Average Price calculated field to an Excel PivotTable using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# add a calculated field to an existing pivot table | Create an average price field in an Excel pivot table with Aspose.Cells | Use AddCalculatedField method to divide Total Sales by Quantity in .NET | How to define custom calculations in a PivotTable using Aspose.Cells library | C# example for adding a custom calculated field to a workbook pivot
-// Tags: Aspose.Cells AddCalculatedField pivot table | C# average price calculated field Excel | custom pivot table calculation Aspose.Cells | divide total sales quantity calculated field | Excel pivot table custom formula .NET
+// Title: Create an Average Price calculated field in an existing PivotTable with Aspose.Cells for .NET (C#)
+// Common Searches: how to add a calculated field that divides total sales by quantity in an Aspose.Cells PivotTable using C# | Aspose.Cells C# example for adding average price formula to a PivotTable | C# code to insert a custom calculated field into an existing PivotTable with Aspose.Cells | using Aspose.Cells to compute average price in a PivotTable from Total Sales and Quantity columns | add calculated field to PivotTable in Aspose.Cells workbook programmatically
+// Tags: add calculated field to PivotTable Aspose.Cells | average price formula in PivotTable C# | custom calculated field Aspose.Cells .NET | modify existing PivotTable programmatically | Aspose.Cells workbook pivot table calculation
 
-using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
+using System;
+using System.IO;
 
-// The sample loads an existing workbook, accesses the first worksheet, retrieves the pivot table named "PivotTable1", defines a formula that divides the 'Total Sales' field by the 'Quantity' field, adds a new calculated field called "AveragePrice" using the AddCalculatedField method, and saves the updated workbook.
+// Loads a workbook, checks for a PivotTable on the first worksheet, defines the formula ='Total Sales'/'Quantity' as an Average Price calculated field, adds it to the PivotTable, and saves the updated file.
 class Program
 {
     static void Main()
@@ -17,39 +17,43 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
                 return;
             }
 
-            // Load the existing workbook
+            // Load the existing workbook that contains the PivotTable
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet (adjust index if needed)
+            // Get the first worksheet (adjust index if needed)
             Worksheet worksheet = workbook.Worksheets[0];
 
-            // Retrieve the pivot table by its name (ensure the name matches the workbook)
-            PivotTable pivotTable = worksheet.PivotTables["PivotTable1"];
-            if (pivotTable == null)
+            // Ensure the worksheet contains at least one PivotTable
+            if (worksheet.PivotTables.Count == 0)
             {
-                Console.WriteLine("Pivot table 'PivotTable1' not found.");
+                Console.WriteLine("Error: No PivotTables found in the first worksheet.");
                 return;
             }
 
-            // Define the formula for the calculated field: Total Sales divided by Quantity
+            // Access the first PivotTable in the worksheet
+            PivotTable pivotTable = worksheet.PivotTables[0];
+
+            // Define the formula for the calculated field: Average Price = Total Sales / Quantity
+            // Field names are enclosed in single quotes if they contain spaces.
             string formula = "='Total Sales'/'Quantity'";
 
-            // Add the calculated field named "AveragePrice" to the pivot table
-            pivotTable.AddCalculatedField("AveragePrice", formula);
+            // Add the calculated field to the PivotTable
+            pivotTable.AddCalculatedField("Average Price", formula);
 
             // Save the workbook with the new calculated field
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
+            // Catch any unexpected exceptions and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

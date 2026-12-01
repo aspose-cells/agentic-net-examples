@@ -1,63 +1,73 @@
-// Title: How to configure Aspose.Cells PivotTable to display a dash for empty cells in C#
-// Common Searches: Aspose.Cells C# set pivot table empty cell display to dash | display dash for blank values in Excel pivot table using Aspose.Cells .NET | how to use EmptyCellDisplay property in Aspose.Cells pivot tables | C# Aspose.Cells pivot table show '-' for null values | set empty cell placeholder in Aspose.Cells pivot table programmatically
-// Tags: Aspose.Cells EmptyCellDisplay | pivot table dash placeholder .NET | C# configure pivot table empty cells | Excel pivot table blank cell formatting | Aspose.Cells pivot table display options
+// Title: Set a dash character for empty cells in an Aspose.Cells pivot table using C#
+// Common Searches: Aspose.Cells C# pivot table show dash for blank cells | how to replace null values with '-' in Aspose.Cells pivot tables | C# code to display empty pivot table cells as a dash in Excel | Aspose.Cells DisplayNullString property example for pivot tables | set NullString for empty cells in Aspose.Cells pivot table C#
+// Tags: Aspose.Cells pivot table null string setting | C# configure empty cell placeholder in Excel pivot | dash character for blank values in Aspose.Cells pivot | Aspose.Cells pivot table empty cell formatting | Excel .xlsx pivot table null handling with Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;   // Required for PivotTable
+using Aspose.Cells.Pivot;
 
-// Shows how to load an existing workbook, access its first pivot table, set the EmptyCellDisplay property so that empty cells appear as a dash, and save the modified workbook using Aspose.Cells for .NET.
+// The example creates a workbook, adds sample data containing nulls, builds a pivot table, and configures it to show a dash ('-') for empty cells by enabling DisplayNullString and setting NullString to '-'. The pivot is refreshed, calculated, and saved as an XLSX file.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
-
         try
         {
-            // Load the existing workbook that contains the pivot table
-            Workbook workbook = new Workbook(inputPath);
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
 
-            // Get the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
+            // Populate sample data with some null (empty) values
+            cells["A1"].PutValue("Product");
+            cells["B1"].PutValue("Region");
+            cells["C1"].PutValue("Sales");
 
-            // Ensure the worksheet contains at least one pivot table
-            if (sheet.PivotTables.Count == 0)
+            // Sample rows
+            string[] products = { "Apple", "Banana", null, "Orange" };
+            string[] regions  = { "North", null, "South", "East" };
+            double?[] sales   = { 1200, 800, null, 1500 };
+
+            for (int i = 0; i < products.Length; i++)
             {
-                Console.WriteLine("Error: No pivot tables found in the worksheet.");
-                return;
+                // Column A – Product
+                cells[i + 2, 0].PutValue(products[i]);
+
+                // Column B – Region
+                cells[i + 2, 1].PutValue(regions[i]);
+
+                // Column C – Sales (may be null)
+                if (sales[i].HasValue)
+                    cells[i + 2, 2].PutValue(sales[i].Value);
+                else
+                    cells[i + 2, 2].PutValue(null);
             }
 
-            // Retrieve the first pivot table in the worksheet
-            PivotTable pivotTable = sheet.PivotTables[0];
+            // Add a pivot table that uses the data range A1:C5 and place it at E3
+            int pivotIndex = worksheet.PivotTables.Add("=Sheet1!A1:C5", "E3", "SalesPivot");
+            PivotTable pivotTable = worksheet.PivotTables[pivotIndex];
 
-            // NOTE: The EmptyCellDisplay property is available in newer versions of Aspose.Cells.
-            // If using an older version, this setting is not supported and can be omitted.
+            // Configure the pivot table fields
+            pivotTable.AddFieldToArea(PivotFieldType.Row, "Product");
+            pivotTable.AddFieldToArea(PivotFieldType.Column, "Region");
+            pivotTable.AddFieldToArea(PivotFieldType.Data, "Sales");
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+            // Set the option to display empty cells as a dash ("-")
+            pivotTable.DisplayNullString = true;
+            pivotTable.NullString = "-";
 
-            // Save the workbook with the (potentially) updated pivot table setting
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            // Refresh the pivot table data and calculate the results
+            pivotTable.RefreshData();
+            pivotTable.CalculateData();
+
+            // Save the workbook
+            string outputPath = "PivotDisplayDash.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors (e.g., Aspose.Cells specific exceptions)
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

@@ -1,38 +1,44 @@
-// Title: Force full integer display when exporting a workbook to HTML with Aspose.Cells for .NET
-// AI Prompts: Generate C# code that creates a style with Custom = "0" to show integers without scientific notation, applies it to a cell range, and saves the workbook as HTML using Aspose.Cells. | Write a method that sets the NumberFormat of selected cells to an integer‑only format and then exports the workbook to HTML in Aspose.Cells .NET.
-// Common Searches: Aspose.Cells C# export to HTML keep integer formatting | prevent scientific notation in HTML output using Aspose.Cells | set custom number format 0 for cells before saving as HTML Aspose.Cells | apply integer number format to a range in Aspose.Cells .NET | how to force full integer values in Aspose.Cells HTML export
-// Tags: integer number format Aspose.Cells | HTML export number format .NET | apply style to cell range Aspose.Cells | custom number format 0 Aspose.Cells | prevent scientific notation HTML Aspose.Cells
+// Title: How to set a custom integer number format in Aspose.Cells for .NET so HTML export shows full integer values
+// Common Searches: Aspose.Cells .NET how to display full integer values in HTML export | prevent scientific notation when saving workbook as HTML using Aspose.Cells | set custom number format '0' for cells before HTML conversion in C# | apply integer style to cells to keep full digits in Aspose.Cells HTML output | configure HtmlSaveOptions to retain cell number formatting in Aspose.Cells
+// Tags: Aspose.Cells custom number format for HTML export | integer display format in Aspose.Cells .NET | apply style with custom format to cells C# | HtmlSaveOptions preserve cell formatting Aspose.Cells | full integer values in exported HTML Aspose.Cells
 
-using System;
 using Aspose.Cells;
+using System;
 
-// Creates a workbook, writes integer values, defines a style with Custom = "0" to force integer‑only display, applies the style to cells A1:A3, and saves the workbook as an HTML file.
+// The example creates a workbook, inserts large integer values, defines a style with the custom number format "0" to force full integer display, applies the style to the cells, and saves the workbook as HTML using HtmlSaveOptions, ensuring the integers appear without scientific notation.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        try
+        {
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-        // Populate some integer values
-        sheet.Cells["A1"].PutValue(123456);
-        sheet.Cells["A2"].PutValue(987654321);
-        sheet.Cells["A3"].PutValue(-42);
+            // Insert integer values to demonstrate full integer display
+            sheet.Cells["A1"].PutValue(123456789);
+            sheet.Cells["A2"].PutValue(987654321);
 
-        // Define a style that forces full integer display (no scientific notation)
-        Style intStyle = workbook.CreateStyle();
-        // Custom number format "0" displays the number as an integer without decimals
-        intStyle.Custom = "0";
+            // Create a style with a custom number format that shows full integers (no scientific notation)
+            Style intStyle = workbook.CreateStyle();
+            intStyle.Custom = "0"; // "0" forces display of the entire integer without decimals
 
-        // Apply the style to the range containing the integers
-        StyleFlag flag = new StyleFlag();
-        flag.NumberFormat = true; // Apply only the number format part of the style
-        sheet.Cells.CreateRange("A1:A3").ApplyStyle(intStyle, flag);
+            // Apply the style to the cells containing integers
+            sheet.Cells["A1"].SetStyle(intStyle);
+            sheet.Cells["A2"].SetStyle(intStyle);
 
-        // Export the workbook to HTML
-        workbook.Save("output.html", SaveFormat.Html);
+            // Configure HTML save options (default behavior exports formatted values)
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
+
+            // Save the workbook as HTML
+            workbook.Save("output.html", htmlOptions);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
+        }
     }
 }

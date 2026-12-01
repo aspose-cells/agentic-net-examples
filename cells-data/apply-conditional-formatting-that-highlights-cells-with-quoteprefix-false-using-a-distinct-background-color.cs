@@ -1,79 +1,85 @@
-// Title: Highlight Excel cells that lack a leading quote using Aspose.Cells for .NET with a custom background color
-// Common Searches: Aspose.Cells C# highlight cells without leading apostrophe | How to apply background color to cells where QuotePrefix is false in .NET | Conditional formatting based on QuotePrefix property using Aspose.Cells | Set style for cells that do not start with a single quote in C# Excel library | Iterate used range and color cells without quote prefix Aspose.Cells
-// Tags: highlight cells without leading quote Aspose.Cells | conditional formatting based on QuotePrefix .NET | custom background style for Excel cells C# | iterate worksheet used range set style Aspose.Cells | apply style when QuotePrefix is false
+// Title: How to use Aspose.Cells for .NET to conditionally format cells with QuotePrefix disabled and apply a background color
+// Common Searches: Aspose.Cells C# conditional formatting cells where QuotePrefix is false | apply background color to Excel cells without text prefix using Aspose.Cells .NET | detect and highlight cells lacking QuotePrefix flag in a workbook with Aspose.Cells | C# iterate over worksheet cells and set shading based on QuotePrefix property | Aspose.Cells style flag CellShading example for conditional formatting
+// Tags: Aspose.Cells style flag CellShading | Excel QuotePrefix detection with Aspose.Cells | conditional background shading for non‑prefixed cells | C# workbook cell style manipulation Aspose.Cells | apply light yellow shading via Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using System.Drawing;
 
-namespace AsposeCellsExample
+namespace QuotePrefixConditionalFormatting
 {
-    // The example loads an existing workbook, creates a solid LightYellow style, scans the worksheet's used range, checks each cell's string value for a leading single quote, and applies the style only to cells where the QuotePrefix is false, then saves the updated file.
+    // The example creates a new workbook, sets the QuotePrefix flag on specific cells (A1 and B1) to treat their values as text, then loops through all used cells. For each cell whose Style.QuotePrefix property is false, it merges a light‑yellow background style using a StyleFlag that only modifies CellShading, preserving existing formatting. Finally, the workbook is saved as an XLSX file.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                string inputPath = "input.xlsx";
-                string outputPath = "output.xlsx";
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file '{inputPath}' not found.");
-                    return;
-                }
+                // ------------------------------------------------------------
+                // Populate sample data
+                // ------------------------------------------------------------
+                // Cell A1 – value that should be treated as text (QuotePrefix = true)
+                Cell cellA1 = worksheet.Cells["A1"];
+                cellA1.PutValue("12345");
+                Style styleA1 = workbook.CreateStyle();
+                styleA1.QuotePrefix = true; // Enable QuotePrefix
+                // Apply the style (only QuotePrefix flag)
+                cellA1.SetStyle(styleA1, new StyleFlag { QuotePrefix = true });
 
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-                Worksheet sheet = workbook.Worksheets[0];
+                // Cell A2 – same value but without QuotePrefix (default false)
+                worksheet.Cells["A2"].PutValue("12345");
 
-                // Create a distinct background style (LightYellow)
+                // Cell B1 – value with leading single quote (Excel treats it as text)
+                Cell cellB1 = worksheet.Cells["B1"];
+                cellB1.PutValue("'ABC"); // The leading quote is part of the string
+                Style styleB1 = workbook.CreateStyle();
+                styleB1.QuotePrefix = true;
+                cellB1.SetStyle(styleB1, new StyleFlag { QuotePrefix = true });
+
+                // Cell B2 – plain text without QuotePrefix
+                worksheet.Cells["B2"].PutValue("ABC");
+
+                // ------------------------------------------------------------
+                // Apply conditional formatting: highlight cells where QuotePrefix is false
+                // ------------------------------------------------------------
+                // Define the highlight style (light yellow background)
                 Style highlightStyle = workbook.CreateStyle();
                 highlightStyle.ForegroundColor = Color.LightYellow;
                 highlightStyle.Pattern = BackgroundType.Solid;
 
-                // Get the used range of the worksheet (fully qualified to avoid ambiguity)
-                Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
-
-                // Iterate through each cell in the used range
-                for (int row = usedRange.FirstRow; row <= usedRange.FirstRow + usedRange.RowCount - 1; row++)
+                // Iterate through all used cells
+                foreach (Cell cell in worksheet.Cells)
                 {
-                    for (int col = usedRange.FirstColumn; col <= usedRange.FirstColumn + usedRange.ColumnCount - 1; col++)
+                    // Retrieve the current style of the cell
+                    Style currentStyle = cell.GetStyle();
+
+                    // Check the QuotePrefix flag
+                    if (!currentStyle.QuotePrefix)
                     {
-                        Cell cell = sheet.Cells[row, col];
+                        // Merge the highlight background with the existing style
+                        currentStyle.ForegroundColor = highlightStyle.ForegroundColor;
+                        currentStyle.Pattern = highlightStyle.Pattern;
 
-                        // Determine if the cell has a leading quote (quote prefix)
-                        bool hasQuotePrefix = false;
-                        if (cell.Value != null && cell.Value is string s && s.StartsWith("'"))
-                        {
-                            hasQuotePrefix = true;
-                        }
-
-                        // Apply the highlight style only when the cell does NOT have a quote prefix
-                        if (!hasQuotePrefix)
-                        {
-                            cell.SetStyle(highlightStyle);
-                        }
+                        // Apply only the CellShading flag to avoid altering other formatting
+                        StyleFlag flag = new StyleFlag { CellShading = true };
+                        cell.SetStyle(currentStyle, flag);
                     }
                 }
 
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                // ------------------------------------------------------------
+                // Save the workbook
+                // ------------------------------------------------------------
+                string outputPath = "QuotePrefixConditionalFormatting.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("An error occurred: " + ex.Message);
             }
         }
     }

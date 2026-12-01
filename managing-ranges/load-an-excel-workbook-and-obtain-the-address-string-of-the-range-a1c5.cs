@@ -1,12 +1,12 @@
-// Title: Load an Excel workbook and get the address string of range A1:C5 with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells how to retrieve the address of a specific range after loading a workbook | Get range reference string A1:C5 using Aspose.Cells .NET | Aspose.Cells create range and read RefersTo property in C# example | Load Excel file and obtain range address without using Excel Interop | Aspose.Cells read cell range address from first worksheet in C#
-// Tags: Aspose.Cells load workbook C# | Aspose.Cells create range A1:C5 | Aspose.Cells RefersTo property usage | Aspose.Cells get range address string | Aspose.Cells first worksheet range address
+// Title: Load an Excel workbook and retrieve the address string of range A1:C5 with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells load workbook and get range address A1:C5 | How to use Aspose.Cells CreateRange to obtain RefersTo string in .NET | Reading the address of a specific cell range from an Excel file using Aspose.Cells | Aspose.Cells example for extracting range address without opening Excel | Retrieve Excel range address programmatically with Aspose.Cells C#
+// Tags: Aspose.Cells load workbook | Aspose.Cells create range A1:C5 | Aspose.Cells RefersTo property | C# extract Excel range address | Aspose.Cells range address string
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example checks for the presence of "input.xlsx", loads it into an Aspose.Cells Workbook, accesses the first worksheet, creates the range A1:C5, reads the range's RefersTo property to obtain its address string, prints the address, and includes basic exception handling.
+// The sample verifies the presence of an input.xlsx file, loads it into an Aspose.Cells Workbook, creates a range covering cells A1:C5 on the first worksheet, obtains the range's address via the RefersTo property, and prints the address to the console.
 class Program
 {
     static void Main()
@@ -22,16 +22,14 @@ class Program
                 return;
             }
 
-            // Load the workbook from the specified file
+            // Load the Excel workbook from the specified file
             Workbook workbook = new Workbook(inputPath);
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Create a range that refers to cells A1:C5 in the first worksheet
+            // Use the fully qualified Aspose.Cells.Range to avoid ambiguity with System.Range
+            Aspose.Cells.Range range = workbook.Worksheets[0].Cells.CreateRange("A1:C5");
 
-            // Create the range A1:C5 (use fully qualified Aspose.Cells.Range to avoid ambiguity)
-            Aspose.Cells.Range range = sheet.Cells.CreateRange("A1", "C5");
-
-            // Obtain the address string of the range
+            // Obtain the address string of the range (e.g., "A1:C5")
             string address = range.RefersTo;
 
             // Output the address

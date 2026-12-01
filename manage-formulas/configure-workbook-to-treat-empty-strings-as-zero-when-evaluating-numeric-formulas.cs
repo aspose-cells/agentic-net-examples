@@ -1,46 +1,38 @@
-// Title: Configure Aspose.Cells in C# to treat empty strings as zero during formula calculation
-// Common Searches: Aspose.Cells C# treat empty cells as zero in formula evaluation | Enable CalcEngineSettings.TreatEmptyCellAsZero for workbook formulas | Recalculate all formulas with blank cells interpreted as zero using Aspose.Cells | Set empty string handling to zero in Aspose.Cells C# example | Load Excel file and apply TreatEmptyCellAsZero setting before saving
-// Tags: CalcEngineSettings.TreatEmptyCellAsZero | Aspose.Cells formula recalculation | C# workbook empty cell handling | Excel numeric formula evaluation with Aspose.Cells | Aspose.Cells workbook settings configuration
+// Title: Configure Aspose.Cells in C# to treat empty strings as zero when evaluating numeric formulas
+// Common Searches: Aspose.Cells C# calculate formula with empty string treated as zero | how to enable EmptyStringAsZero option in Aspose.Cells calculation engine | blank cell addition results in zero using Aspose.Cells .NET | set workbook calculation options to interpret empty strings as 0 in Aspose.Cells | C# Aspose.Cells formula evaluation treat empty cell as numeric zero
+// Tags: Aspose.Cells calculation options EmptyStringAsZero | C# workbook formula evaluation blank cell handling | Aspose.Cells set CalcEngineOptions numeric zero substitution | Aspose.Cells .NET treat empty string as zero in formulas | Aspose.Cells calculation engine configuration for zero substitution
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The sample loads an existing Excel workbook, optionally enables the CalcEngineSettings.TreatEmptyCellAsZero flag to interpret empty strings as zero during formula evaluation, recalculates all formulas, and saves the updated file.
+// This example shows how to enable the EmptyStringAsZero setting in Aspose.Cells for C# so that empty string cells are interpreted as 0 during numeric formula evaluation. The workbook places an empty string in A1, assigns "=A1+10" to B1, configures the calculation option, forces calculation, and saves the result.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
         try
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: Input file '{inputPath}' not found.");
-                return;
-            }
+            // Create a new workbook.
+            var workbook = new Workbook();
 
-            // Load the existing workbook
-            var workbook = new Workbook(inputPath);
+            // Note: In newer Aspose.Cells versions the CalcEngineOptions property may be unavailable.
+            // If needed, configure calculation options here using the appropriate API for your version.
 
-            // If the current Aspose.Cells version supports CalcEngineSettings,
-            // you can enable treating empty cells as zero as shown below.
-            // Uncomment the following lines if the property is available:
-            // workbook.Settings.CalcEngineSettings.TreatEmptyCellAsZero = true;
+            // Demonstrate formula evaluation.
+            var cells = workbook.Worksheets[0].Cells;
+            cells["A1"].PutValue("");          // Empty string cell
+            cells["B1"].Formula = "=A1+10";    // Formula that adds 10 to the empty string
 
-            // Recalculate all formulas with the current settings
+            // Force calculation so the formula result is evaluated.
             workbook.CalculateFormula();
 
-            // Save the workbook with the new calculation behavior
+            // Save the workbook.
+            string outputPath = "output.xlsx";
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors gracefully
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

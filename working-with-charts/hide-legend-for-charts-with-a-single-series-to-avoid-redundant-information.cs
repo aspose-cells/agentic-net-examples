@@ -1,68 +1,63 @@
-// Title: Hide the legend of a single‑series column chart in Excel using Aspose.Cells for .NET
-// AI Prompts: Generate C# code with Aspose.Cells that creates a column chart and automatically disables its legend when the chart contains only one series. | Demonstrate how to use Chart.ShowLegend together with NSeries.Count to conditionally hide a legend in an Excel chart via Aspose.Cells. | Provide a complete example that builds a workbook, adds a single‑series column chart, suppresses the redundant legend, and saves the file.
-// Common Searches: Aspose.Cells hide chart legend when only one series C# | conditional legend visibility for Excel charts using Aspose.Cells .NET | how to check NSeries count and remove legend in Aspose.Cells | create column chart without legend for single series in Aspose.Cells | Chart.ShowLegend false example Aspose.Cells C#
-// Tags: Aspose.Cells conditional chart legend visibility | single-series chart hide legend .NET | Chart.ShowLegend property Aspose.Cells | Excel column chart without legend Aspose.Cells | detect NSeries count Aspose.Cells chart
+// Title: Hide the legend of single‑series Excel charts with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# hide chart legend when only one series is present | remove legend from Excel chart programmatically using Aspose.Cells .NET | how to suppress redundant legend in a single‑series chart with Aspose.Cells | set ShowLegend false for charts with one series in an Aspose.Cells workbook | iterate through worksheets and charts to hide legend in .NET Excel automation
+// Tags: Aspose.Cells ShowLegend property | single series chart legend suppression | Excel chart legend hide .NET | worksheet chart iteration Aspose.Cells | conditional legend visibility Aspose.Cells
 
-using Aspose.Cells;
-using Aspose.Cells.Charts;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Charts;
 
-// The sample creates a workbook, fills month‑sales data, adds a column chart, checks if the chart has only one series, sets Chart.ShowLegend to false to remove the redundant legend, and saves the workbook as ChartWithConditionalLegend.xlsx.
-class Program
+namespace Example
 {
-    static void Main()
+    // The example loads a workbook, iterates over each worksheet and its charts, checks for charts that contain exactly one data series, disables the legend by setting ShowLegend to false, and saves the updated file.
+    class HideLegendForSingleSeriesChart
     {
-        try
+        static void Main()
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            string inputPath = "Input.xlsx";
+            string outputPath = "Output.xlsx";
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate sample data for a single‑series chart
-            sheet.Cells["A1"].PutValue("Month");
-            sheet.Cells["B1"].PutValue("Sales");
-            sheet.Cells["A2"].PutValue("Jan");
-            sheet.Cells["A3"].PutValue("Feb");
-            sheet.Cells["A4"].PutValue("Mar");
-            sheet.Cells["B2"].PutValue(150);
-            sheet.Cells["B3"].PutValue(200);
-            sheet.Cells["B4"].PutValue(250);
-
-            // Add a column chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 5);
-            Chart chart = sheet.Charts[chartIndex];
-
-            // Define the series and category data ranges
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
-
-            // Hide the legend if the chart contains only one series
-            if (chart.NSeries.Count == 1)
+            try
             {
-                // Use Chart.ShowLegend to control visibility
-                chart.ShowLegend = false;
+                // Verify input file exists
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Iterate through worksheets and their charts
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    foreach (Chart chart in sheet.Charts)
+                    {
+                        // Hide legend if the chart contains only one series
+                        if (chart.NSeries.Count == 1)
+                        {
+                            // Use ShowLegend property to control visibility
+                            chart.ShowLegend = false;
+                        }
+                    }
+                }
+
+                // Ensure output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to {outputPath}");
             }
-
-            // Determine output file path
-            string outputPath = "ChartWithConditionalLegend.xlsx";
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"Error: {ex.Message}");
             }
-
-            // Save the workbook to a file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,79 +1,60 @@
-// Title: Get a dictionary of Excel workbook connection names and their command texts with Aspose.Cells in C#
-// AI Prompts: Write a C# method that accepts a file path, loads the workbook with Aspose.Cells, and returns a Dictionary<string,string> where each key is a connection name and each value is its CommandText. | Create a helper that receives an Aspose.Cells Workbook object, uses reflection to iterate over WorkbookConnections, and populates a case‑insensitive dictionary with connection.Name and connection.Command.
-// Common Searches: c# aspocells retrieve workbook connection commandtext dictionary | how to list data connections in an .xlsx using Aspose.Cells | extract connection names from Excel file with Aspose.Cells .NET | reflection to access WorkbookConnections property in Aspose.Cells | get connection command strings from Excel workbook programmatically
-// Tags: Aspose.Cells workbook connections dictionary | C# extract Excel data connection command text | reflection enumerate WorkbookConnections Aspose.Cells | load Excel file and retrieve connection names .NET | case-insensitive dictionary of connection command texts
+// Title: C# method that returns a dictionary of Excel workbook connection names and their CommandText using Aspose.Cells
+// Common Searches: how to extract data connection command text from an Excel workbook with Aspose.Cells in C# | Aspose.Cells get list of workbook connections and command texts in .NET | C# retrieve connection names and command texts from an .xlsx file using Aspose.Cells | using reflection to access WorkbookConnections when the property is unavailable in Aspose.Cells | create a dictionary of connection name to command text from an Excel file with Aspose.Cells
+// Tags: retrieve workbook connections Aspose.Cells | extract connection command text C# | reflection access WorkbookConnections property | dictionary of connection name to command text | handle missing WorkbookConnections in Aspose.Cells | validate Excel file path before loading
 
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsDemo
+namespace AsposeCellsExample
 {
-    // Provides two static helper methods—one that loads an Excel file by path and another that works with an existing Workbook—to return a case‑insensitive Dictionary mapping each workbook connection’s Name to its Command text, using reflection for version‑agnostic access to WorkbookConnections.
-    public static class AsposeCellsHelper
+    // The GetConnectionCommandTexts method validates the supplied file path, loads the workbook with Aspose.Cells, and uses reflection to safely access the WorkbookConnections collection (if present). It iterates through each connection, reads the Name and CommandText properties, substitutes empty strings for null values, and returns a Dictionary<string, string> mapping each connection name to its command text.
+    public static class WorkbookHelper
     {
         /// <param name="filePath">Full path to the Excel file.</param>
-        /// <returns>Dictionary of connection names and their command texts.</returns>
+        /// <returns>Dictionary where key is connection name and value is command text (empty string if null).</returns>
         public static Dictionary<string, string> GetConnectionCommandTexts(string filePath)
         {
             if (string.IsNullOrWhiteSpace(filePath))
                 throw new ArgumentException("File path must be provided.", nameof(filePath));
 
             if (!File.Exists(filePath))
-                throw new FileNotFoundException("Excel file not found.", filePath);
+                throw new FileNotFoundException($"The file '{filePath}' does not exist.", filePath);
 
             try
             {
                 // Load the workbook from the specified file.
-                Workbook workbook = new Workbook(filePath);
-                return GetConnectionCommandTexts(workbook);
-            }
-            catch (Exception ex)
-            {
-                // Wrap any loading errors.
-                throw new InvalidOperationException("Failed to load workbook.", ex);
-            }
-        }
+                var workbook = new Workbook(filePath);
+                var connections = new Dictionary<string, string>();
 
-        /// <param name="workbook">An already loaded Aspose.Cells Workbook.</param>
-        /// <returns>Dictionary of connection names and their command texts.</returns>
-        public static Dictionary<string, string> GetConnectionCommandTexts(Workbook workbook)
-        {
-            if (workbook == null) throw new ArgumentNullException(nameof(workbook));
-
-            var connectionInfo = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-
-            try
-            {
-                // Use reflection to stay compatible with different Aspose.Cells versions.
-                var connectionsProp = workbook.GetType().GetProperty("WorkbookConnections");
-                if (connectionsProp == null) return connectionInfo; // No connections support.
-
-                var connections = connectionsProp.GetValue(workbook) as IEnumerable;
-                if (connections == null) return connectionInfo;
-
-                foreach (var conn in connections)
+                // Use reflection to access WorkbookConnections (may not exist in older versions).
+                var connProp = workbook.GetType().GetProperty("WorkbookConnections");
+                if (connProp != null)
                 {
-                    if (conn == null) continue;
+                    var connCollection = connProp.GetValue(workbook) as System.Collections.IEnumerable;
+                    if (connCollection != null)
+                    {
+                        foreach (var connObj in connCollection)
+                        {
+                            var nameProp = connObj.GetType().GetProperty("Name");
+                            var cmdProp = connObj.GetType().GetProperty("CommandText");
 
-                    var nameProp = conn.GetType().GetProperty("Name");
-                    var commandProp = conn.GetType().GetProperty("Command");
+                            string name = nameProp?.GetValue(connObj) as string ?? string.Empty;
+                            string cmd = cmdProp?.GetValue(connObj) as string ?? string.Empty;
 
-                    string name = nameProp?.GetValue(conn) as string ?? string.Empty;
-                    string command = commandProp?.GetValue(conn) as string ?? string.Empty;
-
-                    connectionInfo[name] = command;
+                            connections[name] = cmd ?? string.Empty;
+                        }
+                    }
                 }
+
+                return connections;
             }
             catch (Exception ex)
             {
-                // Log or handle reflection errors if needed.
+                // Wrap any exception to provide context.
                 throw new InvalidOperationException("Failed to retrieve workbook connections.", ex);
             }
-
-            return connectionInfo;
         }
     }
 
@@ -81,14 +62,19 @@ namespace AsposeCellsDemo
     {
         static void Main(string[] args)
         {
+            // Expect the first argument to be the Excel file path.
+            if (args.Length == 0)
+            {
+                Console.WriteLine("Usage: AsposeCellsExample <excel-file-path>");
+                return;
+            }
+
+            string filePath = args[0];
+
             try
             {
-                // Use first argument as file path or fallback to a default name.
-                string filePath = args.Length > 0 ? args[0] : "sample.xlsx";
-
-                var connections = AsposeCellsHelper.GetConnectionCommandTexts(filePath);
-
-                Console.WriteLine($"Connections found in '{filePath}':");
+                var connections = WorkbookHelper.GetConnectionCommandTexts(filePath);
+                Console.WriteLine($"Found {connections.Count} connection(s) in '{filePath}':");
                 foreach (var kvp in connections)
                 {
                     Console.WriteLine($"Name: {kvp.Key}, CommandText: {kvp.Value}");

@@ -1,58 +1,40 @@
-// Title: How to set a default column width of 15 characters for every column in an Aspose.Cells worksheet using C#
-// AI Prompts: Use Aspose.Cells for .NET to iterate over each column index and apply a column width of 15 characters. | Generate a workbook, retrieve its primary sheet, and assign a 15‑character width to each column via the Cells API.
-// Common Searches: C# Aspose.Cells set column width for all columns in a worksheet | default column width 15 characters Aspose.Cells .NET example | loop through columns to apply uniform width using Aspose.Cells | how to set column width for entire sheet in Aspose.Cells C# | Aspose.Cells bulk column width setting for Excel file
-// Tags: Aspose.Cells SetColumnWidth all columns | C# set default column width Excel worksheet | loop column width Aspose.Cells workbook | initialize worksheet with fixed column width | save workbook after column width adjustment Aspose.Cells
+// Title: How to set the default column width to 15 characters for an entire worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set worksheet default column width to 15 characters | Set global column width for all columns in an Excel workbook with Aspose.Cells | C# Aspose.Cells StandardWidth property example | Change default column width for new Excel sheet using Aspose.Cells .NET | Apply a uniform column width across a worksheet in Aspose.Cells
+// Tags: worksheet default column width Aspose.Cells | Cells.StandardWidth property C# | set column width for entire sheet .NET | Aspose.Cells global column width configuration | Excel column width characters Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// Creates a new Workbook, accesses the first Worksheet, and iterates over the 256 columns, calling Cells.SetColumnWidth(col, 15) to assign a 15‑character width to each column before saving the workbook as output.xlsx.
+// The example creates a new Workbook, accesses its first Worksheet, and sets the worksheet's default column width to 15 characters via the Cells.StandardWidth property. Sample data is added to demonstrate the effect, and the workbook is saved as an XLSX file.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook (default format is XLSX)
             Workbook workbook = new Workbook();
 
             // Access the first worksheet in the workbook
             Worksheet worksheet = workbook.Worksheets[0];
 
-            // Set the width of all columns to 15 characters
-            const double columnWidth = 15;
-            const int totalColumns = 256; // Excel supports up to 256 columns in older formats
+            // Set the default column width for the entire worksheet to 15 characters
+            // The StandardWidth property is expressed in character units.
+            worksheet.Cells.StandardWidth = 15;
 
-            // Aspose.Cells does not provide a bulk SetColumnWidth overload in all versions,
-            // so set the width column by column.
-            for (int col = 0; col < totalColumns; col++)
-            {
-                worksheet.Cells.SetColumnWidth(col, columnWidth);
-            }
-
-            // Define output file path
-            string outputPath = "output.xlsx";
-
-            // Ensure the directory for the output file exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (string.IsNullOrEmpty(outputDir))
-            {
-                outputDir = Directory.GetCurrentDirectory();
-            }
-
-            if (!Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+            // (Optional) Add some sample data to demonstrate the width effect
+            worksheet.Cells["A1"].PutValue("Short");
+            worksheet.Cells["B1"].PutValue("This is a longer text that will wrap according to the column width.");
 
             // Save the workbook to a file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            string outputPath = "DefaultColumnWidth.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'. Default column width set to 15 characters.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

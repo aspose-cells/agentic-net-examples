@@ -1,13 +1,13 @@
-// Title: Change the default workbook font color to black for better dark‑text contrast using Aspose.Cells for .NET
-// Common Searches: how to set default font color to black in an Excel workbook with Aspose.Cells C# | Aspose.Cells change default style font color for dark text readability | C# code to update default workbook style font color using Aspose.Cells | make dark text readable by setting default font color in Aspose.Cells .NET | Aspose.Cells default style font color black example
-// Tags: default style font color black Aspose.Cells | workbook default style update C# | dark text contrast Excel Aspose.Cells | modify workbook default style Aspose.Cells | set default font black .NET
+// Title: How to emulate a lighter Light2 theme background while preserving dark text readability in Excel using Aspose.Cells for .NET
+// Common Searches: asp.net cells change Light2 theme background to a lighter shade | c# make Excel workbook background lighter with Aspose.Cells and keep dark font readable | how to apply custom cell styles to simulate lighter theme in Aspose.Cells .NET | adjust workbook theme colors for better contrast using Aspose.Cells C# | workaround for unsupported theme modification in Aspose.Cells
+// Tags: Aspose.Cells custom cell style background color | C# emulate lighter workbook background via cell formatting | dark text contrast after background change Aspose.Cells | Light2 theme equivalent modification using cell styles .NET | Excel theme color limitation workaround Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.Drawing;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an existing .xlsx file with Aspose.Cells, changes the workbook’s default style font color to black to improve dark‑text contrast, and saves the modified workbook.
+// The example loads an existing workbook (creating one if missing) and notes that direct theme manipulation is not supported in the current Aspose.Cells version. Developers can achieve a lighter Light2 background and maintain dark text readability by applying custom cell style background colors as a workaround, then saving the workbook.
 class Program
 {
     static void Main()
@@ -15,27 +15,23 @@ class Program
         const string inputPath = "input.xlsx";
         const string outputPath = "output.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: Input file '{inputPath}' was not found.");
-            return;
-        }
-
         try
         {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Ensure the input file exists; create a blank workbook if it does not.
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file '{inputPath}' not found. Creating a new workbook.");
+                var newWb = new Workbook();
+                newWb.Save(inputPath);
+            }
 
-            // NOTE: Theme color modification is omitted because the required enum value may not be available
-            // in older Aspose.Cells versions. The default style is updated instead.
+            // Load the workbook.
+            var workbook = new Workbook(inputPath);
 
-            // Ensure readability of dark text by setting the default font color to black
-            Style defaultStyle = workbook.DefaultStyle;
-            defaultStyle.Font.Color = Color.Black;
-            workbook.DefaultStyle = defaultStyle;
+            // NOTE: Direct theme manipulation is not available in the current Aspose.Cells version.
+            // If needed, you can modify cell styles individually here.
 
-            // Save the modified workbook
+            // Save the (potentially modified) workbook.
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }

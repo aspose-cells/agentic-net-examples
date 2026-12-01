@@ -1,55 +1,60 @@
-// Title: C# example: Load an Excel workbook and keep only worksheets whose names match the pattern Q[0-9]+ using a regular expression filter
-// Common Searches: how to filter worksheets by name pattern when opening an Excel file with Aspose.Cells in C# | C# Aspose.Cells load workbook and retain only sheets starting with Q followed by numbers | using regex to select specific worksheets during workbook processing with Aspose.Cells | remove non‑matching worksheets from an Excel workbook programmatically in C# | Aspose.Cells example for keeping only Q1, Q2, etc. sheets after loading
-// Tags: Aspose.Cells worksheet name regex filter C# | load workbook selective sheets Aspose.Cells | regex based worksheet selection Excel C# | filter Excel worksheets by pattern Aspose.Cells | remove nonmatching sheets Aspose.Cells C#
+// Title: Filter worksheets by regex when loading an Excel workbook with Aspose.Cells for .NET (retain only Q‑number sheets)
+// Common Searches: asp.net filter Excel worksheets by name pattern using Aspose.Cells | c# load workbook and keep only sheets that match ^Q\d+$ with Aspose.Cells | how to use LoadOptions.LoadFilter to include only worksheets named Q1 Q2 in Aspose.Cells | remove Excel sheets that do not follow naming convention Q<number> using Aspose.Cells .NET | regex based worksheet selection during workbook load Aspose.Cells C#
+// Tags: regex worksheet filtering Aspose.Cells .NET | load workbook with sheet name pattern Aspose.Cells | retain specific worksheets Excel C# | exclude nonmatching sheets Aspose.Cells | worksheet name pattern Q\d+ filter
 
 using Aspose.Cells;
 using System;
 using System.IO;
 using System.Text.RegularExpressions;
 
-// The sample checks that the source Excel file exists, opens it with Aspose.Cells, iterates through the worksheets in reverse order, removes any sheet whose name does not satisfy the regular expression ^Q\d+$, prints the names of the retained sheets, and saves the resulting workbook to a new file while handling exceptions.
+// The example loads an Excel file with Aspose.Cells, defines a regular expression ^Q\d+$ to identify worksheets named like Q1, Q23, etc., removes all sheets that do not match this pattern, and saves the resulting workbook. It demonstrates how to filter worksheets by name using regex in C#, handling missing files and runtime errors.
 class Program
 {
     static void Main()
     {
-        const string inputFile = "input.xlsx";
-        const string outputFile = "output.xlsx";
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" was not found.");
+            return;
+        }
 
         try
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputFile))
-            {
-                Console.WriteLine($"Error: Input file \"{inputFile}\" not found.");
-                return;
-            }
+            // Load the workbook without any filter
+            Workbook workbook = new Workbook(inputPath);
 
-            // Load the workbook without a filter (filtering will be done manually)
-            Workbook workbook = new Workbook(inputFile);
+            // Define the regex pattern for worksheet names to keep (e.g., Q1, Q23, etc.)
+            string pattern = @"^Q\d+$";
+            Regex regex = new Regex(pattern, RegexOptions.Compiled);
 
-            // Remove worksheets whose names do not match the pattern Q[0-9]+
-            for (int i = workbook.Worksheets.Count - 1; i >= 0; i--)
+            // Collect indexes of worksheets that do NOT match the pattern
+            var indexesToRemove = new System.Collections.Generic.List<int>();
+            for (int i = 0; i < workbook.Worksheets.Count; i++)
             {
                 Worksheet sheet = workbook.Worksheets[i];
-                if (!Regex.IsMatch(sheet.Name, @"^Q\d+$"))
+                if (!regex.IsMatch(sheet.Name))
                 {
-                    workbook.Worksheets.RemoveAt(i);
+                    indexesToRemove.Add(i);
                 }
             }
 
-            // Output the names of the remaining worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Remove worksheets in descending order to preserve indexes
+            for (int i = indexesToRemove.Count - 1; i >= 0; i--)
             {
-                Console.WriteLine(sheet.Name);
+                workbook.Worksheets.RemoveAt(indexesToRemove[i]);
             }
 
-            // Save the processed workbook
-            workbook.Save(outputFile);
-            Console.WriteLine($"Workbook saved to \"{outputFile}\".");
+            // Save the filtered workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Filtered workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors
+            // Catch any runtime exceptions and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

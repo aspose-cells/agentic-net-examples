@@ -1,91 +1,105 @@
-// Title: Add a calculated "Total" column and a grand‑total row to an Excel ListObject using structured references with Aspose.Cells for .NET
-// AI Prompts: Generate C# code that creates a ListObject, inserts a new column, and applies the formula =[@Quantity]*[@Price] to each data row using structured references. | Show how to enable the totals row of an Aspose.Cells table and assign a SUM formula that aggregates the calculated column. | Demonstrate saving the workbook after adding the table, calculated column, and totals row to an .xlsx file.
-// Common Searches: asp.net how to add a calculated column to an Excel table with Aspose.Cells structured reference | c# Aspose.Cells set formula for each row in ListObject using @ syntax | asp.net create totals row in Excel table and sum a column with Aspose.Cells | using Aspose.Cells .NET to automatically expand table range when adding columns
-// Tags: Aspose.Cells add calculated column with structured reference | Aspose.Cells ListObject totals row SUM formula | Aspose.Cells dynamic table range expansion .NET | C# Excel table structured reference formula | Aspose.Cells create ListObject from range
+// Title: Create an Excel table with structured reference formulas and a calculated column using Aspose.Cells for .NET (C#)
+// Common Searches: how to use structured references in Aspose.Cells to sum a column in a ListObject total row C# | adding a calculated column with row-level structured reference in an Aspose.Cells table | resize an Aspose.Cells ListObject to include a new column while keeping formulas dynamic | Aspose.Cells C# example of SUM formula using table name and column header | populate total price column using [@Quantity]*[@Price] in Aspose.Cells
+// Tags: Aspose.Cells structured reference SUM formula | C# ListObject calculated column | Aspose.Cells table resize add column | Excel table total row formula Aspose.Cells | row-level structured reference formula C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Tables;
+using Aspose.Cells.Tables; // For ListObject
 
-namespace StructuredReferenceExample
+// The example creates a workbook, defines a ListObject named SalesData over product data, enables the total row, and inserts a SUM formula that uses a structured reference (SalesData[Quantity]). It then adds a new column "TotalPrice", resizes the table to include it, and fills each cell with a calculated formula using row-level structured references ([@Quantity]*[@Price]). Finally, the workbook is saved as StructuredReferenceExample.xlsx.
+class Program
 {
-    // The example creates a new workbook, defines a ListObject named SalesTable covering A1:C5, adds a calculated "Total" column using the structured reference formula =[@Quantity]*[@Price] for each data row, enables the table's totals row, sets a SUM formula over the Total column, and saves the result as StructuredReferenceDemo.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "Data";
+
+            // ----- Populate sample data -----
+            // Header row
+            sheet.Cells["A1"].PutValue("Product");
+            sheet.Cells["B1"].PutValue("Quantity");
+            sheet.Cells["C1"].PutValue("Price");
+
+            // Data rows
+            sheet.Cells["A2"].PutValue("Apple");
+            sheet.Cells["B2"].PutValue(10);
+            sheet.Cells["C2"].PutValue(0.5);
+
+            sheet.Cells["A3"].PutValue("Banana");
+            sheet.Cells["B3"].PutValue(20);
+            sheet.Cells["C3"].PutValue(0.3);
+
+            sheet.Cells["A4"].PutValue("Cherry");
+            sheet.Cells["B4"].PutValue(15);
+            sheet.Cells["C4"].PutValue(0.8);
+
+            // ----- Create a table (ListObject) over the data range A1:C4 -----
+            // Parameters are zero‑based indices: firstRow, firstColumn, lastRow, lastColumn, hasHeaders
+            int tableIndex = sheet.ListObjects.Add(0, 0, 3, 2, true);
+            ListObject table = sheet.ListObjects[tableIndex];
+
+            // Set table name (DisplayName works across Aspose.Cells versions)
+            table.DisplayName = "SalesData";
+
+            // Enable the total row
+            table.ShowTotals = true;
+
+            // ----- Use structured reference in the total row -----
+            // Quantity column is the second column (index 1) within the table
+            int quantityColumnIndex = 1;
+            // Total row is the last row of the table when ShowTotals is true
+            int totalRowIndex = table.EndRow;
+            sheet.Cells[totalRowIndex, table.StartColumn + quantityColumnIndex].Formula =
+                $"=SUM({table.DisplayName}[Quantity])";
+
+            // ----- Add a calculated column that uses structured references -----
+            // Insert a new column header for TotalPrice (column D)
+            int totalPriceColumnIndex = 3; // zero‑based column index for D
+            sheet.Cells[0, totalPriceColumnIndex].PutValue("TotalPrice");
+
+            // Expand the table to include the new column
+            int currentRows = table.EndRow - table.StartRow + 1; // includes header, data, and total row
+            int newColumns = table.EndColumn - table.StartColumn + 2; // add one column
+            // The last parameter indicates that the table has headers
+            table.Resize(table.StartRow, table.StartColumn, currentRows, newColumns, true);
+
+            // Apply a formula to each cell in the new column: =[@Quantity]*[@Price]
+            int newColumnIndex = totalPriceColumnIndex; // after resizing this is the new column
+            int firstDataRow = table.StartRow + 1; // row after header
+            int lastDataRow = table.EndRow - (table.ShowTotals ? 1 : 0); // exclude total row
+            for (int r = firstDataRow; r <= lastDataRow; r++)
+            {
+                sheet.Cells[r, newColumnIndex].Formula = "=[@Quantity]*[@Price]";
+            }
+
+            // ----- Save the workbook -----
+            string outputPath = "StructuredReferenceExample.xlsx";
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
             try
             {
-                // Create a new workbook.
-                Workbook workbook = new Workbook();
-
-                // Access the first worksheet.
-                Worksheet sheet = workbook.Worksheets[0];
-                sheet.Name = "Data";
-
-                // Populate sample data (A1:C5).
-                // Header row.
-                sheet.Cells["A1"].PutValue("Item");
-                sheet.Cells["B1"].PutValue("Quantity");
-                sheet.Cells["C1"].PutValue("Price");
-
-                // Data rows.
-                sheet.Cells["A2"].PutValue("Apple");
-                sheet.Cells["B2"].PutValue(10);
-                sheet.Cells["C2"].PutValue(0.5);
-
-                sheet.Cells["A3"].PutValue("Banana");
-                sheet.Cells["B3"].PutValue(20);
-                sheet.Cells["C3"].PutValue(0.3);
-
-                sheet.Cells["A4"].PutValue("Cherry");
-                sheet.Cells["B4"].PutValue(15);
-                sheet.Cells["C4"].PutValue(0.8);
-
-                sheet.Cells["A5"].PutValue("Date");
-                sheet.Cells["B5"].PutValue(5);
-                sheet.Cells["C5"].PutValue(1.2);
-
-                // Define the range that will become a table (A1:C5).
-                int firstRow = 0;        // zero‑based index for row 1
-                int firstColumn = 0;     // zero‑based index for column A
-                int totalRows = 5;
-                int totalColumns = 3;
-
-                // Add a ListObject (table) to the worksheet.
-                int tableIndex = sheet.ListObjects.Add(firstRow, firstColumn,
-                    firstRow + totalRows - 1, firstColumn + totalColumns - 1, true);
-                ListObject table = sheet.ListObjects[tableIndex];
-                table.DisplayName = "SalesTable"; // Table name used in structured references.
-
-                // Add a new column for "Total" (Quantity * Price) using a structured reference formula.
-                int totalColumnIndex = totalColumns; // Next column after existing ones (D column).
-                sheet.Cells[0, totalColumnIndex].PutValue("Total"); // Header for the new column.
-
-                // Set the formula for each data row using structured reference.
-                string formula = "=[@Quantity]*[@Price]";
-                for (int row = 1; row < totalRows; row++) // start from row 2 (index 1)
-                {
-                    sheet.Cells[row, totalColumnIndex].Formula = formula;
-                }
-
-                // Enable the total row and set its formulas.
-                table.ShowTotals = true;
-                int totalRowIndex = totalRows; // zero‑based index for row 6.
-                sheet.Cells[totalRowIndex, 0].PutValue("Grand Total");
-                string totalFormula = "=SUM(SalesTable[Total])";
-                sheet.Cells[totalRowIndex, totalColumnIndex].Formula = totalFormula;
-
-                // Save the workbook to a file.
-                string outputPath = "StructuredReferenceDemo.xlsx";
                 workbook.Save(outputPath);
                 Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
             }
-            catch (Exception ex)
+            catch (Exception saveEx)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("Failed to save workbook: " + saveEx.Message);
             }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

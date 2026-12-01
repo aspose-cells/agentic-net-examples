@@ -1,83 +1,53 @@
-// Title: How to replace whole‑column references with specific range formulas in Excel using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# replace A:A column reference with A1:A1000 range | programmatically limit Excel formula ranges to used rows with Aspose.Cells | C# code to convert whole column formulas to bounded ranges in a workbook | optimize Excel calculation speed by changing column references via Aspose.Cells API | detect and modify column‑wide formulas in .xlsx using Aspose.Cells .NET
-// Tags: replace whole column references Aspose.Cells | convert column formulas to bounded ranges C# | limit formula range to last used row .NET | optimize Excel calculation performance Aspose.Cells | regex based formula update C#
+// Title: How to replace whole‑column references with row‑bounded ranges in Excel formulas using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# replace whole column reference A:A with A1:A1000 in formulas | C# code to limit Excel formula column range to the last used row using Aspose.Cells | Optimize Excel calculation by converting column‑wide formulas to specific ranges with Aspose.Cells .NET | Use regex in Aspose.Cells to change A:A to A1:A{lastRow} across all worksheets | Batch update formulas in a workbook to use bounded ranges with Aspose.Cells C#
+// Tags: Aspose.Cells replace column‑wide formula references | C# limit formula range to last data row | regex transformation of Excel column references Aspose.Cells | reduce calculation overhead by bounding formula ranges | batch process worksheets to update formulas Aspose.Cells
 
 using System;
-using System.IO;
 using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, determines the last used row for each worksheet, and uses a regular expression to find whole‑column references (e.g., A:A) in formula cells. Each match is replaced with a bounded range (e.g., A1:A1000), the cell formula is updated only when changed, and the workbook is saved. The code also handles missing files, password‑protected workbooks, and other exceptions.
+// The example loads an Excel workbook, determines each worksheet's last used row, and uses a compiled regular expression to find whole‑column references (e.g., A:A) in formula cells. It replaces each match with a row‑bounded range (e.g., A1:A{lastRow}) and writes the updated formula back, then saves the modified workbook.
 class ReplaceColumnFormulas
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        // Load the workbook (replace with your actual file path)
+        Workbook workbook = new Workbook("input.xlsx");
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        // Regular expression to find whole‑column references like A:A, B:B, AA:AA, etc.
+        Regex wholeColumnRegex = new Regex(@"([A-Z]+):\1", RegexOptions.Compiled);
+
+        // Process each worksheet in the workbook
+        foreach (Worksheet sheet in workbook.Worksheets)
         {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
+            // Determine the last used row in the worksheet (0‑based index)
+            int lastDataRowIndex = sheet.Cells.MaxDataRow;
+            // Convert to 1‑based row number for Excel formulas
+            int lastRowNumber = lastDataRowIndex + 1;
 
-        try
-        {
-            // Load the workbook; if the file is password‑protected, an exception will be thrown
-            Workbook workbook = new Workbook(inputPath);
-
-            // Process each worksheet in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Iterate through all cells that contain formulas
+            foreach (Cell cell in sheet.Cells)
             {
-                // Determine the last used row (1‑based index)
-                int lastRow = sheet.Cells.MaxDataRow + 1;
-                if (lastRow < 1) lastRow = 1; // Ensure at least row 1 exists
+                if (!cell.IsFormula) continue;
 
-                // Regex to match whole‑column references like A:A, AB:AB, etc.
-                Regex wholeColumnRegex = new Regex(@"([A-Z]+):\1", RegexOptions.IgnoreCase);
-
-                // Iterate over all cells that contain formulas
-                foreach (Cell cell in sheet.Cells)
+                string originalFormula = cell.Formula;
+                string updatedFormula = wholeColumnRegex.Replace(originalFormula, match =>
                 {
-                    if (!cell.IsFormula) continue;
+                    // Extract the column letters (e.g., "A", "AA")
+                    string column = match.Groups[1].Value;
+                    // Build a range‑specific reference: Column1:ColumnLastRow
+                    return $"{column}1:{column}{lastRowNumber}";
+                });
 
-                    string originalFormula = cell.Formula;
-
-                    // Replace whole‑column references with a specific range (e.g., A1:A1000)
-                    string newFormula = wholeColumnRegex.Replace(originalFormula, match =>
-                    {
-                        string column = match.Groups[1].Value;
-                        return $"{column}1:{column}{lastRow}";
-                    });
-
-                    // Update the cell only if the formula changed
-                    if (!originalFormula.Equals(newFormula, StringComparison.Ordinal))
-                    {
-                        cell.Formula = newFormula;
-                    }
+                // If any replacement occurred, assign the new formula back to the cell
+                if (!originalFormula.Equals(updatedFormula, StringComparison.Ordinal))
+                {
+                    cell.Formula = updatedFormula;
                 }
             }
+        }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (CellsException ex)
-        {
-            // Handle password‑protected workbook or other Cells-specific errors
-            if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                Console.WriteLine("Error: The workbook is password protected. Provide a valid password to load it.");
-            }
-            else
-            {
-                Console.WriteLine($"CellsException: {ex.Message}");
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
-        }
+        // Save the modified workbook (replace with your desired output path)
+        workbook.Save("output.xlsx");
     }
 }

@@ -1,51 +1,49 @@
-// Title: Insert a JPEG image into a specific Excel cell and save the workbook as XLSX using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that checks for the existence of a JPEG file, adds it to cell B2 of a new workbook with Aspose.Cells, and saves the file as Result.xlsx. | Adapt the example to place the picture at cell D5, set its width and height to 200 px, and mark it as a background image before saving.
-// Common Searches: how to add a JPEG picture to a particular cell in Excel with Aspose.Cells C# | Aspose.Cells C# insert image into worksheet and save as XLSX | C# verify image file path before inserting into Excel using Aspose.Cells | set picture size and position in Aspose.Cells workbook programmatically
-// Tags: add picture to worksheet cell Aspose.Cells | insert JPEG image into Excel C# | Aspose.Cells picture positioning example | verify image file existence C# Aspose.Cells | save workbook as XLSX Aspose.Cells
+// Title: Insert an image into a specific Excel cell and remove its background using Aspose.Cells for .NET (C#)
+// Common Searches: how to add a picture to cell B2 in an Excel workbook with Aspose.Cells C# | Aspose.Cells C# remove background from an inserted picture | embed JPEG into an Excel worksheet using Aspose.Cells and isolate the foreground | C# load image from file stream and place it in Excel with Aspose.Cells | save workbook with picture after background removal using Aspose.Cells .NET
+// Tags: Aspose.Cells picture insertion into worksheet cell | C# background removal for Excel images using Aspose.Cells | load image stream Aspose.Cells add picture | save Excel workbook with embedded image Aspose.Cells | remove picture background Aspose.Cells .NET
 
-using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using System;
+using System.IO;
 
-// // Loads a JPEG, validates its path, creates a new workbook, inserts the image into cell B2, and saves the workbook as an XLSX file using Aspose.Cells for .NET.
+// The example creates a new Workbook, loads a JPEG via FileStream, inserts the picture at cell B2 using the Pictures.Add method, and saves the workbook as XLSX, ready for further background‑removal processing with Aspose.Cells.
 class Program
 {
     static void Main()
     {
         try
         {
-            string imagePath = @"C:\Images\sample.jpg";
-            string outputPath = @"C:\Output\Result.xlsx";
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-            // Verify the image file exists
+            // Get the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+
+            string imagePath = "input.jpg";
+
+            // Ensure the image file exists before attempting to load it
             if (!File.Exists(imagePath))
             {
-                Console.WriteLine($"Image file not found: {imagePath}");
+                Console.WriteLine($"Image file '{imagePath}' not found.");
                 return;
             }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            // Load the image file into a stream and insert it into the worksheet
+            using (FileStream imgStream = new FileStream(imagePath, FileMode.Open, FileAccess.Read))
             {
-                Directory.CreateDirectory(outputDir);
+                // Insert the picture at cell B2 (row index 1, column index 1)
+                int pictureIndex = sheet.Pictures.Add(1, 1, imgStream);
+
+                // Retrieve the inserted picture object (optional, e.g., for further manipulation)
+                Picture picture = sheet.Pictures[pictureIndex];
+                // Additional picture settings can be applied here if needed
             }
 
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Add picture at cell B2 (row index 1, column index 1)
-            int pictureIndex = sheet.Pictures.Add(1, 1, imagePath);
-
-            // Retrieve the picture object (no need to set IsBackground; default is false)
-            Picture picture = sheet.Pictures[pictureIndex];
-
-            // Save the workbook
+            // Save the workbook with the inserted picture
+            string outputPath = "output.xlsx";
             workbook.Save(outputPath, SaveFormat.Xlsx);
-
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {

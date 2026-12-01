@@ -1,76 +1,80 @@
-// Title: How to Refresh Pivot Table Formulas After Repositioning Row Field Items Using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# refresh pivot table after moving row field items | recalculate dependent totals in an Excel pivot table with Aspose.Cells .NET | C# code to reposition a pivot row field item and update formulas using Aspose.Cells | how to refresh pivot data and recalculate worksheet formulas in an Aspose.Cells workbook | programmatically move the first item of a pivot row field with Aspose.Cells
-// Tags: refresh pivot table with Aspose.Cells | recalculate formulas after pivot refresh in .NET | move pivot row field item using Aspose.Cells API | update dependent totals in Excel pivot via C# | Aspose.Cells workbook calculate formula
+// Title: Move a pivot table row field and recalculate dependent totals with Aspose.Cells for C#
+// Common Searches: C# Aspose.Cells move pivot row field and refresh totals | How to recalculate worksheet formulas after changing pivot layout using Aspose.Cells | Programmatically reposition pivot table items in a .NET workbook | Refresh pivot cache and update dependent formulas with Aspose.Cells | Update Excel pivot row fields and recalc totals in C# code
+// Tags: aspocells move pivot row field c# | aspocells refresh pivot cache calculate data | aspocells recalculate worksheet formulas after pivot change | c# reposition pivot table item aspocells | excel dependent totals update aspocells
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot; // Required for PivotTable and PivotField classes
 
-namespace AsposeCellsExample
+namespace AsposeCellsPivotExample
 {
-    // The example loads an Excel workbook, accesses a pivot table named "PivotTable1", attempts to reposition the first item of the first row field, refreshes the pivot data, recalculates all worksheet formulas, and saves the updated workbook.
+    // The example loads an Excel workbook, verifies a pivot table exists, moves a row field item to a new position, refreshes the pivot cache, recalculates the pivot data, updates any worksheet formulas that depend on the pivot results, and saves the modified file.
     class Program
     {
         static void Main(string[] args)
         {
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
+
             try
             {
-                string inputPath = "input.xlsx";
-                string outputPath = "output.xlsx";
-
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file '{inputPath}' not found.");
-                    return;
-                }
-
                 // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
+                var workbook = new Workbook(inputPath);
 
-                // Get the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Access the pivot table by name
-                PivotTable pivotTable = worksheet.PivotTables["PivotTable1"];
-                if (pivotTable == null)
+                // Ensure there is at least one worksheet
+                if (workbook.Worksheets.Count == 0)
                 {
-                    Console.WriteLine("PivotTable 'PivotTable1' not found.");
+                    Console.WriteLine("The workbook does not contain any worksheets.");
                     return;
                 }
 
-                // Reposition the first item of the first row field, if possible
-                if (pivotTable.RowFields.Count > 0)
+                // Access the first worksheet (adjust index if needed)
+                var worksheet = workbook.Worksheets[0];
+
+                // Ensure the worksheet contains at least one pivot table
+                if (worksheet.PivotTables.Count == 0)
                 {
-                    PivotField rowField = pivotTable.RowFields[0];
-                    if (rowField != null && rowField.ItemCount > 1)
-                    {
-                        // Note: SetItemPosition may not be available in some versions of Aspose.Cells.
-                        // If needed, implement custom logic here. Currently skipping repositioning.
-                    }
+                    Console.WriteLine("No pivot tables found on the first worksheet.");
+                    return;
                 }
 
-                // Refresh the pivot table data
-                pivotTable.RefreshData();
+                // Get the first pivot table
+                var pivotTable = worksheet.PivotTables[0];
 
-                // Recalculate all worksheet formulas
+                // Example: Reposition a row field item.
+                // Move the item at index 2 to index 0 in the RowFields collection.
+                if (pivotTable.RowFields.Count > 2)
+                {
+                    // Remove the field from its current position
+                    var fieldToMove = pivotTable.RowFields[2];
+                    pivotTable.RowFields.RemoveAt(2);
+
+                    // Insert the field at the new position (index 0)
+                    pivotTable.RowFields.Insert(0, fieldToMove);
+                }
+
+                // Refresh the pivot cache and recalculate the pivot data
+                pivotTable.RefreshData();      // Refreshes the source data for the pivot table
+                pivotTable.CalculateData();    // Recalculates the pivot table values (including totals)
+
+                // Recalculate any worksheet formulas that depend on the pivot table results
                 workbook.CalculateFormula();
 
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the modified workbook
+                // Save the updated workbook
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Console.WriteLine($"Workbook saved successfully to {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                // Handle any unexpected errors
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
     }

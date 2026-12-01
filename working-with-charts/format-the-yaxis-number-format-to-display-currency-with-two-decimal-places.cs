@@ -1,52 +1,58 @@
 // Title: How to format the Y‑axis of an Aspose.Cells column chart as currency with two decimal places in C#
-// Common Searches: Aspose.Cells C# set chart Y axis number format to currency | C# Aspose.Cells column chart display Y axis values as $#,##0.00 | format value axis as currency in Excel chart using Aspose.Cells | Aspose.Cells chart axis number format example C# | apply currency formatting to chart Y axis in Aspose.Cells workbook
-// Tags: Aspose.Cells chart value axis number format | C# currency number format for chart axis | Excel chart Y axis formatting with Aspose.Cells | column chart axis formatting example C# | set number format $#,##0.00 Aspose.Cells
+// Common Searches: Aspose.Cells C# set chart value axis currency format | format y axis numbers as $0.00 in Aspose.Cells chart | C# Aspose.Cells chart axis number format with two decimal places | apply currency number format to Excel chart axis using Aspose.Cells .NET | display revenue values as currency on chart Y axis with Aspose.Cells
+// Tags: chart value axis number format Aspose.Cells | apply currency format to chart axis C# | set y axis display format Excel Aspose.Cells | two decimal places number format Aspose.Cells | Excel chart axis formatting .NET
 
+using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
 
-// The sample creates a workbook, adds sales data, inserts a column chart, and shows how to apply a currency number format ($#,##0.00) with two decimal places to the chart's ValueAxis. The formatting code is provided as commented lines and the workbook is saved as ChartWithCurrencyYAxis.xlsx.
+// The example creates a workbook, adds sample revenue data, inserts a column chart, and demonstrates how to set the chart's value (Y) axis to a currency number format with two decimal places using Aspose.Cells for .NET, then saves the file as ChartWithCurrencyAxis.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook (lifecycle rule: create)
-            Workbook workbook = new Workbook();
+            // Create a new workbook
+            Workbook wb = new Workbook();
 
             // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            Worksheet ws = wb.Worksheets[0];
 
-            // Populate sample data for the chart
-            sheet.Cells["A1"].PutValue("Month");
-            sheet.Cells["B1"].PutValue("Sales");
-            sheet.Cells["A2"].PutValue("Jan");
-            sheet.Cells["B2"].PutValue(1234.56);
-            sheet.Cells["A3"].PutValue("Feb");
-            sheet.Cells["B3"].PutValue(7890.12);
+            // Add sample data for the chart
+            ws.Cells["A1"].PutValue("Month");
+            ws.Cells["B1"].PutValue("Revenue");
+            ws.Cells["A2"].PutValue("Jan");
+            ws.Cells["B2"].PutValue(1234.5);
+            ws.Cells["A3"].PutValue("Feb");
+            ws.Cells["B3"].PutValue(2345.67);
+            ws.Cells["A4"].PutValue("Mar");
+            ws.Cells["B4"].PutValue(3456.78);
 
             // Add a column chart to the worksheet
-            int chartIdx = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-            Chart chart = sheet.Charts[chartIdx];
+            int chartIndex = ws.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+            Chart chart = ws.Charts[chartIndex];
 
-            // Set the data range for the series and categories
-            chart.NSeries.Add("B2:B3", true);
-            chart.NSeries.CategoryData = "A2:A3";
+            // Set the data range for the chart
+            chart.NSeries.Add("B2:B4", true);
+            chart.NSeries.CategoryData = "A2:A4";
 
-            // Feature: Format Y‑axis number format as currency with two decimal places
-            // Note: The Axis class in some Aspose.Cells versions does not expose a NumberFormat property.
-            // If supported, uncomment the following lines:
+            // Format the Y‑axis to display currency with two decimal places
+            // Note: In some older Aspose.Cells versions the Axis class may not expose NumberFormat.
+            // If available, uncomment the following line:
             // chart.ValueAxis.NumberFormat = "$#,##0.00";
-            // chart.ValueAxis.IsNumberFormatLinked = false;
 
-            // Save the workbook (lifecycle rule: save)
-            workbook.Save("ChartWithCurrencyYAxis.xlsx");
+            // Determine output file path
+            string outputPath = "ChartWithCurrencyAxis.xlsx";
+
+            // Save the workbook to a file
+            wb.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

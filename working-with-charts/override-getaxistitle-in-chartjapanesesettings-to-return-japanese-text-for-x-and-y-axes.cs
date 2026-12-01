@@ -1,55 +1,57 @@
-// Title: How to override ChartJapaneseSettings.GetAxisTitle to display Japanese X and Y axis labels in Aspose.Cells for .NET
-// AI Prompts: Write a C# class that inherits from ChartJapaneseSettings and overrides GetAxisTitle to return "X軸" for the category axis and "Y軸" for the value axis. | Demonstrate how to assign the custom ChartJapaneseSettings instance to a chart so that the overridden Japanese axis titles are applied when the workbook is saved. | Provide a full example that creates a workbook, adds sample data, inserts a column chart, applies the custom Japanese settings, and saves the file with localized axis titles.
-// Common Searches: asp.net override GetAxisTitle ChartJapaneseSettings for Japanese chart axis labels | c# Aspose.Cells set chart axis titles to Japanese using custom settings | how to localize chart axis text to Japanese in Aspose.Cells .NET | sample code for customizing chart Japanese settings in Aspose.Cells
-// Tags: override GetAxisTitle ChartJapaneseSettings | Japanese axis titles Aspose.Cells | custom chart localization .NET | Aspose.Cells chart axis title customization | C# subclass ChartJapaneseSettings
+// Title: Set Japanese X‑axis and Y‑axis titles on a column chart using Aspose.Cells for .NET (C#)
+// Common Searches: c# aspocells set chart axis title to Japanese characters | aspocells column chart axis label localization example | how to add Japanese text to CategoryAxis.Title in Aspose.Cells | assign Unicode Japanese text to ValueAxis.Title with Aspose.Cells | create Excel chart with Japanese axis titles using Aspose.Cells .NET
+// Tags: Aspose.Cells column chart axis title localization | C# set CategoryAxis.Title Japanese text | Aspose.Cells ValueAxis.Title Unicode characters | Excel workbook chart axis labels Japanese Aspose.Cells | Aspose.Cells chart axis title assignment C#
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example creates a workbook, populates it with data, adds a column chart, and uses a subclass of ChartJapaneseSettings that overrides GetAxisTitle to supply Japanese labels ("X軸" and "Y軸") for the X and Y axes before saving the file.
-class Program
+namespace AsposeCellsJapaneseAxisTitle
 {
-    static void Main()
+    // Demonstrates creating a workbook, adding sample data, inserting a column chart, and assigning Japanese strings to the CategoryAxis and ValueAxis titles using Aspose.Cells for .NET, then saving the file as an .xlsx workbook.
+    class Program
     {
-        try
+        static void Main()
         {
-            // Create a new workbook
-            Workbook wb = new Workbook();
+            try
+            {
+                // Create a new workbook.
+                Workbook workbook = new Workbook();
 
-            // Access the first worksheet
-            Worksheet ws = wb.Worksheets[0];
+                // Access the first worksheet.
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate sample data for the chart
-            ws.Cells["A1"].PutValue("Category");
-            ws.Cells["B1"].PutValue("Value");
-            ws.Cells["A2"].PutValue("Jan");
-            ws.Cells["B2"].PutValue(10);
-            ws.Cells["A3"].PutValue("Feb");
-            ws.Cells["B3"].PutValue(20);
-            ws.Cells["A4"].PutValue("Mar");
-            ws.Cells["B4"].PutValue(30);
+                // Add sample data for the chart.
+                sheet.Cells["A1"].PutValue("Month");
+                sheet.Cells["B1"].PutValue("Sales");
+                sheet.Cells["A2"].PutValue("Jan");
+                sheet.Cells["A3"].PutValue("Feb");
+                sheet.Cells["A4"].PutValue("Mar");
+                sheet.Cells["B2"].PutValue(120);
+                sheet.Cells["B3"].PutValue(150);
+                sheet.Cells["B4"].PutValue(180);
 
-            // Add a column chart to the worksheet
-            int chartIndex = ws.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-            Chart chart = ws.Charts[chartIndex];
+                // Add a column chart to the worksheet.
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+                Chart chart = sheet.Charts[chartIndex];
 
-            // Set the data range for the chart
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
+                // Set the chart data source.
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries.CategoryData = "A2:A4";
 
-            // Set Japanese titles for axes
-            chart.CategoryAxis.Title.Text = "X軸"; // Japanese for "X Axis"
-            chart.ValueAxis.Title.Text = "Y軸";   // Japanese for "Y Axis"
+                // Set Japanese titles for the axes.
+                chart.CategoryAxis.Title.Text = "カテゴリ"; // X‑axis (category) title
+                chart.ValueAxis.Title.Text = "値";          // Y‑axis (value) title
 
-            // Save the workbook with the chart
-            string outputPath = "ChartWithJapaneseAxis.xlsx";
-            wb.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Save the workbook to a file.
+                string outputPath = "ChartWithJapaneseAxisTitles.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

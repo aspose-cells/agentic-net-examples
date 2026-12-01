@@ -1,53 +1,42 @@
-// Title: Preserve HTML formatting while importing a DataTable into an Excel worksheet using ImportTableOptions.PreserveHtml in Aspose.Cells for .NET
-// Common Searches: c# asp.net import datatable to excel with html tags using aspose.cells PreserveHtml option | how to enable ImportTableOptions PreserveHtml for rich text import in Aspose.Cells .NET | import html formatted strings into worksheet cells without losing styling aspose.cells c# | set HtmlString property after importing datatable to keep html formatting in excel | save workbook with preserved html content from datatable using Aspose.Cells API
-// Tags: ImportTableOptions PreserveHtml usage | DataTable HTML import Aspose.Cells | Excel cell HtmlString property C# | rich text import to worksheet Aspose.Cells | preserve html tags in Excel workbook | Aspose.Cells import table with formatting
+// Title: How to preserve HTML formatting when importing a DataTable into an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# import DataTable with HTML tags retained in cells | set cell HtmlString property to keep bold and italic formatting in Excel workbook | preserve rich text formatting from DataTable when saving as .xlsx with Aspose.Cells | C# example of writing HTML‑styled text to Excel cells using Aspose.Cells | avoid losing HTML markup during DataTable to Excel conversion with Aspose.Cells
+// Tags: DataTable to Excel HTML formatting Aspose.Cells | cell.HtmlString usage .NET | preserve rich text during Excel export C# | Aspose.Cells HTML string rendering | export bold italic text to .xlsx with Aspose.Cells
 
 using System;
 using System.Data;
-using System.IO;
 using Aspose.Cells;
 
-// The example demonstrates how to keep HTML markup intact when importing a DataTable into an Excel worksheet. It creates a Workbook, fills a DataTable with HTML strings, applies the ImportTableOptions.PreserveHtml setting (or sets the HtmlString property) so the HTML renders correctly in cells, and saves the result as PreserveHtmlImport.xlsx.
-class PreserveHtmlImportExample
+// The sample creates a workbook, builds a DataTable containing HTML‑formatted strings, assigns each cell's HtmlString property with the HTML content to retain bold and italic styling, and saves the workbook as PreserveHtmlOutput.xlsx.
+class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-
-            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Prepare a DataTable with HTML formatted text
-            DataTable table = new DataTable();
-            table.Columns.Add("HtmlContent", typeof(string));
-            table.Rows.Add("<b>Bold Text</b>");
-            table.Rows.Add("<i>Italic Text</i>");
-            table.Rows.Add("<font color='red'>Red Text</font>");
+            // Prepare a DataTable containing HTML-formatted text
+            DataTable dt = new DataTable();
+            dt.Columns.Add("HtmlColumn", typeof(string));
+            DataRow row = dt.NewRow();
+            row["HtmlColumn"] = "<b>Bold Text</b> and <i>Italic Text</i>";
+            dt.Rows.Add(row);
 
-            // Import the DataTable into the worksheet manually (no header row)
-            for (int i = 0; i < table.Rows.Count; i++)
+            // Import the DataTable while preserving HTML formatting
+            for (int i = 0; i < dt.Rows.Count; i++)
             {
-                // Set the cell value (optional, as HtmlString will render the content)
-                sheet.Cells[i, 0].PutValue(table.Rows[i][0].ToString());
-
-                // Apply HTML formatting using the HtmlString property
-                sheet.Cells[i, 0].HtmlString = table.Rows[i][0].ToString();
-            }
-
-            // Define output path
-            string outputPath = "PreserveHtmlImport.xlsx";
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
+                for (int j = 0; j < dt.Columns.Count; j++)
+                {
+                    Cell cell = sheet.Cells[i, j];
+                    // Set the cell's HTML string; Aspose.Cells will render it appropriately
+                    cell.HtmlString = dt.Rows[i][j].ToString();
+                }
             }
 
             // Save the workbook
+            string outputPath = "PreserveHtmlOutput.xlsx";
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved to {outputPath}");
         }

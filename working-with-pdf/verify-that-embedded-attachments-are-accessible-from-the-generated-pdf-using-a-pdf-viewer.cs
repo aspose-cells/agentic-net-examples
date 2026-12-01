@@ -1,49 +1,88 @@
-// Title: Check if a PDF generated with Aspose.Cells C# contains embedded attachments using PdfSaveOptions
-// Common Searches: how to verify embedded files in a PDF created with Aspose.Cells in C# | does PdfSaveOptions EmbedAttachments true actually embed attachments in the output PDF | C# code to test whether a workbook exported to PDF has attached documents | detect missing Attachments collection when exporting a workbook to PDF with Aspose.Cells | view embedded attachments in a PDF viewer after saving a workbook with Aspose.Cells
-// Tags: Aspose.Cells PdfSaveOptions EmbedAttachments | C# generate PDF with embedded attachments | validate PDF attachment presence | Aspose.Cells PDF export attachment limitation | workaround embedding files using Aspose.Pdf after export
+// Title: How to embed a text file as an OLE object in an Excel workbook and confirm the attachment appears in the saved PDF using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# embed text file as OLE object and export to PDF | verify OLE attachment in PDF generated from Excel with Aspose.Cells | add OLE object to worksheet shape and save as PDF using Aspose.Cells .NET | C# code to create PDF with embedded file attachment from an Excel workbook | check embedded attachment visibility in PDF viewer after Aspose.Cells export
+// Tags: Excel workbook OLE insertion using Aspose.Cells API | PDF export with embedded file attachment .NET | worksheet shape OLE insertion C# | Aspose.Cells PDF attachment validation | generate PDF from Excel with OLE file embed
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a sample text file, builds a workbook with a cell value, sets PdfSaveOptions.EmbedAttachments to true, notes that the Attachments collection is unavailable in the current Aspose.Cells version, saves the workbook as a PDF, and prints the output path while handling exceptions.
-class Program
+namespace AsposeCellsPdfAttachmentVerification
 {
-    static void Main()
+    // The example creates a temporary folder, writes a sample text file, embeds it as an OLE object (icon) in the first worksheet of a new workbook, saves the workbook as a PDF with Aspose.Cells, and instructs the user to open the PDF in a viewer to verify that the attachment is present.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Prepare a sample attachment file
-            string attachmentPath = "sample.txt";
-            if (!File.Exists(attachmentPath))
+            try
             {
-                File.WriteAllText(attachmentPath, "This is a sample attachment.");
+                // Create a working directory
+                string workDir = Path.Combine(Directory.GetCurrentDirectory(), "Work");
+                Directory.CreateDirectory(workDir);
+
+                string attachmentPath = Path.Combine(workDir, "SampleAttachment.txt");
+                string pdfPath = Path.Combine(workDir, "WorkbookWithAttachment.pdf");
+
+                // 1. Create a simple text file to embed as an OLE object
+                File.WriteAllText(attachmentPath, "This is a sample attachment used for verification.");
+
+                // Ensure the attachment file exists before proceeding
+                if (!File.Exists(attachmentPath))
+                {
+                    Console.WriteLine($"Attachment file not found: {attachmentPath}");
+                    return;
+                }
+
+                // 2. Create a workbook and embed the attachment as an OLE object
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Data";
+
+                // Add visible data
+                sheet.Cells["A1"].PutValue("Workbook with embedded attachment");
+                sheet.Cells["A2"].PutValue("See the attached file in the generated PDF.");
+
+                // Read the attachment bytes (required by the AddOleObject overload)
+                byte[] oleData;
+                try
+                {
+                    oleData = File.ReadAllBytes(attachmentPath);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to read attachment bytes: {ex.Message}");
+                    return;
+                }
+
+                // Add OLE object (appears as an icon)
+                int row = 4;      // zero‑based row index
+                int column = 1;   // zero‑based column index
+                int height = 100; // points
+                int width = 200;  // points
+
+                // The overload requires oleObjectId and oleObjectType; using 0 for defaults
+                sheet.Shapes.AddOleObject(row, column, height, width, 0, 0, oleData);
+
+                // 3. Save the workbook as PDF (OLE objects are embedded by default)
+                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+
+                try
+                {
+                    workbook.Save(pdfPath, pdfOptions);
+                    Console.WriteLine($"PDF saved to: {pdfPath}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to save PDF: {ex.Message}");
+                    return;
+                }
+
+                // 4. Inform the user to verify the attachment manually
+                Console.WriteLine("Open the generated PDF in a PDF viewer and verify that the attachment is present.");
             }
-
-            // Create a new workbook and add some data
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Hello World");
-
-            // Configure PDF save options to embed attachments (if supported)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            catch (Exception ex)
             {
-                EmbedAttachments = true
-            };
-
-            // Note: The Attachments collection is not available in this version of Aspose.Cells.
-            // If attachment embedding is required, consider using a newer version or Aspose.Pdf to add
-            // attachments after the PDF is generated.
-
-            // Save the workbook as PDF
-            string pdfPath = "output.pdf";
-            workbook.Save(pdfPath, pdfOptions);
-
-            Console.WriteLine($"PDF saved successfully to '{pdfPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

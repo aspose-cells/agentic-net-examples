@@ -1,77 +1,58 @@
-// Title: How to validate that "Invoice" and "Summary" worksheets exist in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# check if worksheet named Invoice exists in workbook | C# validate required sheets Invoice and Summary before processing Excel file | Throw exception when mandatory worksheet is missing using Aspose.Cells .NET | How to ensure specific worksheets are present in an Excel file with Aspose.Cells | Load Excel workbook and verify required sheet names with Aspose.Cells API
-// Tags: Aspose.Cells worksheet existence validation | C# required worksheet check Excel | Aspose.Cells missing sheet exception handling | validate mandatory sheets Aspose.Cells .NET | load workbook verify sheet names Aspose.Cells
+// Title: How to validate that required worksheets like Invoice and Summary exist in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells check if worksheet exists before processing in C# | C# code to ensure specific sheets are present in an Excel file with Aspose.Cells | Throw exception when a required sheet is missing in an Aspose.Cells workbook | Validate presence of multiple worksheets in a .xlsx using Aspose.Cells .NET | How to verify required worksheets in an Excel workbook loaded with Aspose.Cells
+// Tags: worksheet existence check Aspose.Cells | required sheet verification .NET | missing worksheet invalid operation exception | Excel workbook sheet validation C# | Aspose.Cells ensure specific worksheets
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The example demonstrates loading an Excel workbook with Aspose.Cells in C#, checking for the presence of the "Invoice" and "Summary" worksheets, and throwing a detailed exception if either is missing. It also includes file‑not‑found handling and wraps other errors, confirming successful validation with a console message.
-public class WorkbookValidator
+// The example loads an Excel file with Aspose.Cells, iterates over a list of required sheet names (e.g., "Invoice" and "Summary"), and throws an InvalidOperationException if any of those worksheets are absent, ensuring the workbook contains all needed sheets before further processing.
+class Program
 {
-    /// <param name="filePath">Path to the Excel file to validate.</param>
-    public void ValidateRequiredSheets(string filePath)
+    static void Main()
     {
-        // Ensure the file exists before attempting to load.
-        if (!File.Exists(filePath))
-        {
-            throw new FileNotFoundException($"The file \"{filePath}\" was not found.");
-        }
-
         try
         {
-            // Load the workbook from the specified file.
-            Workbook workbook = new Workbook(filePath);
+            // Path to the input workbook
+            string filePath = "input.xlsx";
 
-            // Attempt to retrieve the required worksheets by name.
-            Worksheet invoiceSheet = workbook.Worksheets["Invoice"];
-            Worksheet summarySheet = workbook.Worksheets["Summary"];
-
-            // If either worksheet is not found, throw an informative exception.
-            if (invoiceSheet == null || summarySheet == null)
+            // Ensure the file exists before attempting to load it
+            if (!File.Exists(filePath))
             {
-                string missingSheets = "";
-                if (invoiceSheet == null) missingSheets += "\"Invoice\" ";
-                if (summarySheet == null) missingSheets += "\"Summary\" ";
-                throw new Exception($"The workbook is missing required worksheet(s): {missingSheets.Trim()}.");
+                Console.WriteLine($"Error: The file \"{filePath}\" was not found.");
+                return;
             }
 
-            // Both required worksheets are present.
-            Console.WriteLine("Validation succeeded: Required worksheets are present.");
-        }
-        catch (Exception ex) when (!(ex is FileNotFoundException))
-        {
-            // Wrap any loading or processing errors.
-            throw new Exception($"An error occurred while validating the workbook: {ex.Message}", ex);
-        }
-    }
-}
+            // Load the workbook
+            Workbook workbook = new Workbook(filePath);
 
-public class Program
-{
-    public static void Main(string[] args)
-    {
-        // Example usage: provide the Excel file path as the first argument.
-        if (args.Length == 0)
-        {
-            Console.WriteLine("Please provide the path to the Excel file as a command-line argument.");
-            return;
-        }
+            // Validate that the required worksheets exist
+            ValidateWorksheets(workbook, new[] { "Invoice", "Summary" });
 
-        string filePath = args[0];
-        WorkbookValidator validator = new WorkbookValidator();
-
-        try
-        {
-            validator.ValidateRequiredSheets(filePath);
+            // Further processing can continue here...
+            Console.WriteLine("All required worksheets are present.");
         }
-        catch (FileNotFoundException fnfEx)
+        catch (InvalidOperationException ex)
         {
-            Console.WriteLine($"File error: {fnfEx.Message}");
+            // Handle missing worksheet errors
+            Console.WriteLine($"Validation error: {ex.Message}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Validation error: {ex.Message}");
+            // Handle any other unexpected errors
+            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+        }
+    }
+
+    static void ValidateWorksheets(Workbook workbook, string[] requiredSheets)
+    {
+        foreach (string sheetName in requiredSheets)
+        {
+            // workbook.Worksheets returns null if the sheet is not found
+            if (workbook.Worksheets[sheetName] == null)
+            {
+                throw new InvalidOperationException($"Required worksheet \"{sheetName}\" is missing.");
+            }
         }
     }
 }

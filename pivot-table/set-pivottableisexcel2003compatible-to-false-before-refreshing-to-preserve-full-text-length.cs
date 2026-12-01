@@ -1,60 +1,59 @@
-// Title: Disable Excel 2003 compatibility for a PivotTable in Aspose.Cells for .NET to preserve full text length
-// Common Searches: Aspose.Cells C# set PivotTable.IsExcel2003Compatible false before RefreshData | how to keep full text in Excel pivot table using Aspose.Cells .NET | disable Excel 2003 compatibility for pivot tables when processing workbooks with Aspose.Cells | refresh pivot table after changing IsExcel2003Compatible property in C# | Aspose.Cells example for modifying pivot table compatibility settings
-// Tags: pivot table disable Excel2003 compatibility Aspose.Cells | set PivotTable.IsExcel2003Compatible false .NET | refresh pivot table after compatibility change Aspose.Cells | preserve full text length in Excel pivot tables C# | modify pivot table settings with Aspose.Cells
+// Title: Disable Excel 2003 compatibility for a PivotTable and refresh it using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set PivotTable.IsExcel2003Compatible to false before RefreshData | How to keep full text length in a PivotTable when exporting with Aspose.Cells | Refresh and recalculate a PivotTable after changing compatibility mode in .NET | Disable Excel 2003 compatibility for PivotTables in a workbook with Aspose.Cells | C# code to turn off Excel 2003 compatibility for a PivotTable and save workbook
+// Tags: pivot table disable Excel2003 compatibility Aspose.Cells | refresh pivot table after property change .NET | preserve full text length in pivot tables Aspose | set IsExcel2003Compatible false C# | calculate pivot data after compatibility mode change
 
-using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
+using System;
+using System.IO;
 
-// The sample loads an existing XLSX workbook, checks for a pivot table on the first worksheet, sets the PivotTable.IsExcel2003Compatible property to false to retain the full text length, refreshes and recalculates the pivot data, and saves the updated workbook to a new file.
+// The example loads an existing workbook, accesses the first worksheet's first pivot table, disables Excel 2003 compatibility to retain full text length, refreshes and recalculates the pivot data, and saves the modified workbook.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Verify that the input file exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the workbook from the existing file
+            // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Get the first worksheet (adjust index if needed)
+            // Access the first worksheet (adjust index if needed)
             Worksheet worksheet = workbook.Worksheets[0];
 
             // Ensure the worksheet contains at least one pivot table
             if (worksheet.PivotTables.Count == 0)
             {
-                Console.WriteLine("No pivot tables found on the first worksheet.");
+                Console.WriteLine("No pivot tables found in the worksheet.");
                 return;
             }
 
-            // Access the first pivot table on the worksheet
+            // Get the first pivot table
             PivotTable pivotTable = worksheet.PivotTables[0];
 
-            // Disable Excel 2003 compatibility to keep full text length
+            // Disable Excel 2003 compatibility to preserve full text length
             pivotTable.IsExcel2003Compatible = false;
 
-            // Refresh and recalculate the pivot table after changing the setting
+            // Refresh and recalculate the pivot table
             pivotTable.RefreshData();
             pivotTable.CalculateData();
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {Path.GetFullPath(outputPath)}");
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

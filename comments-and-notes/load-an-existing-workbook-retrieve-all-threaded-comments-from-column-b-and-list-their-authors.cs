@@ -1,61 +1,48 @@
-// Title: Extract distinct authors of threaded comments in column B from an Excel workbook using Aspose.Cells for .NET
-// AI Prompts: Write C# code with Aspose.Cells that opens an existing .xlsx file, scans all worksheets, and returns a list of unique comment authors located in column B. | Show how to safely handle missing files and null author values while collecting comment authors from a specific column using Aspose.Cells.
-// Common Searches: Aspose.Cells C# get unique comment authors from column B | How to list authors of Excel comments in a specific column using Aspose.Cells | Retrieve distinct comment author names across all worksheets with Aspose.Cells .NET | C# Aspose.Cells filter comments by column index | Extract comment authors from Excel file with Aspose.Cells handling null values
-// Tags: Aspose.Cells extract comment authors | C# filter comments by column Aspose.Cells | retrieve distinct comment authors Excel .NET | handle null comment author Aspose.Cells | iterate worksheets comments Aspose.Cells
+// Title: Load an Excel workbook and list comment authors from column B using Aspose.Cells for .NET (C#)
+// Common Searches: asp.net c# read comment author from column B in existing Excel file using Aspose.Cells | how to filter worksheet comments by column index with Aspose.Cells in C# | retrieve threaded comment authors from a specific column in an Excel workbook with Aspose.Cells | c# iterate Excel comments and output authors for column B using Aspose.Cells library | list all comment authors in column B of a loaded workbook with Aspose.Cells for .NET
+// Tags: Aspose.Cells load workbook | Aspose.Cells read worksheet comments | Aspose.Cells filter comments by column | Aspose.Cells get comment author | C# extract Excel comment authors | Excel column B comment retrieval Aspose.Cells
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// Loads input.xlsx, iterates through each worksheet, collects distinct authors of threaded comments located in column B (zero‑based index 1) into a HashSet, and prints each author while safely handling missing files and null author values.
+// The example checks for 'input.xlsx', loads it with Aspose.Cells, accesses the first worksheet, iterates over all worksheet comments, filters those whose Column index equals 1 (column B), and writes each comment's Author to the console while handling potential exceptions.
 class Program
 {
     static void Main()
     {
         const string inputPath = "input.xlsx";
 
-        // Ensure the input file exists to avoid FileNotFoundException
+        // Verify that the input file exists to avoid FileNotFoundException
         if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
+            Console.WriteLine($"Error: The file '{inputPath}' was not found.");
             return;
         }
 
         try
         {
-            // Load the workbook
+            // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
-            var authors = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            // Iterate through all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Work with the first worksheet (adjust index if needed)
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Iterate through all regular comments in the worksheet (fallback if threaded comments are unavailable)
+            foreach (Comment comment in worksheet.Comments)
             {
-                // Access the collection of (regular) comments on the worksheet
-                CommentCollection comments = sheet.Comments;
-
-                // Loop through each comment
-                foreach (Comment comment in comments)
+                // Column B corresponds to index 1 (zero‑based)
+                if (comment.Column == 1)
                 {
-                    // Column index is zero‑based; column B => index 1
-                    if (comment.Column == 1)
-                    {
-                        // Add the author's name to the set (handle possible null)
-                        authors.Add(comment.Author ?? "Unknown");
-                    }
+                    // Output the author of the comment
+                    Console.WriteLine(comment.Author);
                 }
-            }
-
-            // Output distinct authors
-            foreach (string author in authors)
-            {
-                Console.WriteLine(author);
             }
         }
         catch (Exception ex)
         {
-            // Runtime safety: report any unexpected errors
-            Console.WriteLine($"Error: {ex.Message}");
+            // Catch any unexpected errors and display a friendly message
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

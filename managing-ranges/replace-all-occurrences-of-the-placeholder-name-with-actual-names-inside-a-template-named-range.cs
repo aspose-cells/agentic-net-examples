@@ -1,64 +1,56 @@
-// Title: Replace {{Name}} placeholders in a named range of an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to replace {{Name}} placeholder inside a named range with Aspose.Cells | How to update template range cells in an Excel file using Aspose.Cells .NET | Aspose.Cells replace text in a specific named range programmatically | Iterate over cells of a named range and modify values with Aspose.Cells in C# | Replace placeholder values in an Excel template using the Aspose.Cells workbook API
-// Tags: Aspose.Cells named range text replacement | C# iterate cells in Excel named range Aspose.Cells | Excel template placeholder update using Aspose.Cells | modify cell values in named range .NET | Aspose.Cells workbook placeholder substitution
+// Title: Replace {{Name}} placeholder in a named range (TemplateRange) using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# replace placeholder text in a named range of an Excel file | How to update cells containing {{Name}} within a named range with Aspose.Cells | Iterate through cells of a named range and substitute a token using Aspose.Cells .NET | C# code to find and replace {{Name}} in TemplateRange of an XLSX workbook | Replace template placeholders in Excel named ranges with Aspose.Cells library
+// Tags: replace placeholder in named range Aspose.Cells | named range cell iteration C# | Aspose.Cells string replacement Excel | template range token substitution .NET | update cells in TemplateRange Aspose.Cells
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The example loads an Excel workbook, retrieves the named range "TemplateRange", iterates through each cell within that range, and replaces any occurrence of the "{{Name}}" placeholder with "John Doe". It then saves the modified workbook, handling file existence checks and exceptions.
+// The example loads an Excel workbook, retrieves the named range "TemplateRange", iterates over each cell, replaces any occurrence of the "{{Name}}" placeholder with "John Doe", and saves the modified file, while handling missing files and missing named range scenarios.
 class Program
 {
     static void Main()
     {
-        // Define input and output file paths (replace placeholders with actual paths)
-        string inputPath = "{InputPath}";
-        string outputPath = "{OutputPath}";
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
 
         try
         {
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Ensure the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input file not found: {inputPath}");
+            {
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                return;
+            }
 
             // Load the workbook
-            var workbook = new Workbook(inputPath);
+            Workbook workbook = new Workbook(inputPath);
 
-            // Retrieve the named range "TemplateRange"
-            var range = workbook.Worksheets.GetRangeByName("TemplateRange");
-            if (range != null)
+            // Retrieve the range defined by the named range "TemplateRange"
+            Aspose.Cells.Range templateRange = workbook.Worksheets.GetRangeByName("TemplateRange");
+            if (templateRange == null)
             {
-                // Access the cells of the worksheet where the named range resides
-                var cells = range.Worksheet.Cells;
+                Console.WriteLine("Named range \"TemplateRange\" not found.");
+                return;
+            }
 
-                // Determine the start and end rows/columns of the named range
-                int startRow = range.FirstRow;
-                int endRow = range.FirstRow + range.RowCount - 1;
-                int startColumn = range.FirstColumn;
-                int endColumn = range.FirstColumn + range.ColumnCount - 1;
-
-                // Iterate through each cell inside the named range
-                for (int row = startRow; row <= endRow; row++)
+            // Iterate through each cell in the named range and replace the placeholder
+            foreach (Cell cell in templateRange)
+            {
+                if (cell.Type == CellValueType.IsString && cell.StringValue.Contains("{{Name}}"))
                 {
-                    for (int col = startColumn; col <= endColumn; col++)
-                    {
-                        Cell cell = cells[row, col];
-                        // Replace placeholder "{{Name}}" with actual value
-                        if (cell.Value != null && cell.StringValue.Contains("{{Name}}"))
-                        {
-                            cell.PutValue(cell.StringValue.Replace("{{Name}}", "John Doe"));
-                        }
-                    }
+                    string updatedValue = cell.StringValue.Replace("{{Name}}", "John Doe");
+                    cell.PutValue(updatedValue);
                 }
             }
 
             // Save the modified workbook
             workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Log or handle exceptions as needed
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,68 +1,84 @@
-// Title: Create a C# program with Aspose.Cells to generate an Excel report listing all named ranges and their RefersTo formulas
-// Common Searches: C# Aspose.Cells list all defined names with their formulas and export to a new workbook | how to generate a named range documentation sheet using Aspose.Cells for .NET | export named ranges and RefersTo expressions from an existing Excel file with Aspose.Cells | Aspose.Cells iterate NameCollection to create a report of named ranges | save named range definitions to a separate Excel file using Aspose.Cells C#
-// Tags: Aspose.Cells named range documentation | C# extract named range RefersTo | export NameCollection to new workbook | list defined names Aspose.Cells | generate Excel report of named ranges
+// Title: Generate an Excel documentation workbook listing all global and worksheet‑scoped named ranges with their RefersTo formulas using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells list all named ranges and their RefersTo formulas | how to export global and local named ranges to a new Excel file using Aspose.Cells | create a named range report workbook in .NET with Aspose.Cells | retrieve worksheet‑scoped named range definitions programmatically in C# | Aspose.Cells generate documentation of named ranges in Excel
+// Tags: Aspose.Cells enumerate named ranges in .NET | export named range RefersTo to Excel workbook | global and local named range extraction C# | named range documentation generation Aspose.Cells | dynamic Names collection handling Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads a source workbook, iterates through its NameCollection to retrieve each named range's Text and RefersTo formula, writes these details into a new worksheet with headers, and saves the result as a separate Excel file, handling missing files and runtime errors.
-class NamedRangeReport
+namespace NamedRangeReport
 {
-    static void Main()
+    // The example loads a source workbook, creates a new workbook for reporting, writes header cells, iterates through all global named ranges via the workbook's Names collection, then iterates each worksheet's local named ranges, records each name (prefixed with the sheet name for locals) and its RefersTo formula into the report sheet, auto‑fits columns, and saves the documentation workbook while handling missing files and runtime exceptions.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string sourcePath = "source.xlsx";
-            const string reportPath = "NamedRangeReport.xlsx";
+            // Paths (adjust as needed)
+            string sourceFilePath = @"C:\Path\To\SourceWorkbook.xlsx";
+            string reportFilePath = @"C:\Path\To\NamedRangeReport.xlsx";
 
-            // Verify that the source workbook exists before attempting to load it
-            if (!File.Exists(sourcePath))
+            // Verify source file exists to avoid FileNotFoundException
+            if (!File.Exists(sourceFilePath))
             {
-                Console.WriteLine($"Error: The source file \"{sourcePath}\" was not found.");
+                Console.WriteLine($"Source file not found: {sourceFilePath}");
                 return;
             }
 
-            // Load the source workbook containing the named ranges
-            Workbook srcWorkbook = new Workbook(sourcePath);
-
-            // Create a new workbook that will hold the report
-            Workbook reportWorkbook = new Workbook();
-
-            // Use the first worksheet for the report and give it a meaningful name
-            Worksheet reportSheet = reportWorkbook.Worksheets[0];
-            reportSheet.Name = "NamedRanges";
-
-            // Write column headers
-            reportSheet.Cells[0, 0].PutValue("Named Range");
-            reportSheet.Cells[0, 1].PutValue("Refers To (Formula)");
-
-            // Retrieve the collection of named ranges from the source workbook
-            NameCollection namedRanges = srcWorkbook.Worksheets.Names;
-
-            int rowIndex = 1; // Start writing data from the second row
-            foreach (Name namedRange in namedRanges)
+            try
             {
-                // The name of the defined range (use Text property)
-                string rangeName = namedRange.Text;
+                // Load the source workbook
+                Workbook sourceWorkbook = new Workbook(sourceFilePath);
 
-                // The formula that the name refers to (e.g., =Sheet1!$A$1:$B$5)
-                string refersToFormula = namedRange.RefersTo;
+                // Create a new workbook for the report
+                Workbook reportWorkbook = new Workbook();
+                Worksheet reportSheet = reportWorkbook.Worksheets[0];
 
-                // Populate the report sheet
-                reportSheet.Cells[rowIndex, 0].PutValue(rangeName);
-                reportSheet.Cells[rowIndex, 1].PutValue(refersToFormula);
+                // Write header titles
+                reportSheet.Cells["A1"].PutValue("Named Range");
+                reportSheet.Cells["B1"].PutValue("Refers To");
 
-                rowIndex++;
+                int rowIndex = 1; // Start after header (0‑based)
+
+                // ---- Global named ranges ----
+                // Use dynamic to access Names collection in case of version differences
+                dynamic wbDynamic = sourceWorkbook;
+                foreach (var globalName in wbDynamic.Names)
+                {
+                    // Access properties via dynamic as well
+                    string name = globalName.Name;
+                    string refersTo = globalName.RefersTo;
+
+                    reportSheet.Cells[rowIndex, 0].PutValue(name);
+                    reportSheet.Cells[rowIndex, 1].PutValue(refersTo);
+                    rowIndex++;
+                }
+
+                // ---- Local (worksheet‑scoped) named ranges ----
+                foreach (Worksheet ws in sourceWorkbook.Worksheets)
+                {
+                    dynamic wsDynamic = ws;
+                    foreach (var localName in wsDynamic.Names)
+                    {
+                        string fullName = $"{ws.Name}!{localName.Name}";
+                        string refersTo = localName.RefersTo;
+
+                        reportSheet.Cells[rowIndex, 0].PutValue(fullName);
+                        reportSheet.Cells[rowIndex, 1].PutValue(refersTo);
+                        rowIndex++;
+                    }
+                }
+
+                // Auto‑fit columns for readability
+                reportSheet.AutoFitColumns();
+
+                // Save the report workbook
+                reportWorkbook.Save(reportFilePath);
+                Console.WriteLine($"Report saved to: {reportFilePath}");
             }
-
-            // Save the report workbook to a file
-            reportWorkbook.Save(reportPath);
-            Console.WriteLine($"Report generated successfully: {reportPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

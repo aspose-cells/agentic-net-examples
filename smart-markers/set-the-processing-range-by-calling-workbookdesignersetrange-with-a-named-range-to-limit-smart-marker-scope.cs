@@ -1,59 +1,50 @@
-// Title: Restrict Aspose.Cells Smart Marker Processing to a Specific Named Range with WorkbookDesigner.SetRange (C#)
-// AI Prompts: Generate C# code that retrieves an Excel named range and calls WorkbookDesigner.SetRange to limit smart marker processing to that range. | Show how to bind a DataTable to the retrieved named range before invoking designer.Process() in Aspose.Cells. | Provide error‑handling that checks whether the named range exists and falls back to processing the whole workbook when it does not.
-// Common Searches: how to use WorkbookDesigner.SetRange with a named range in Aspose.Cells C# | limit smart marker processing to a specific area in an Excel template using Aspose.Cells .NET | example of checking for a named range before processing smart markers in C# | fallback to full workbook when named range is missing Aspose.Cells
-// Tags: WorkbookDesigner.SetRange for Excel named range C# | restrict smart marker scope to specific cells Aspose.Cells | bind DataTable to named range before smart marker processing | handle missing named range fallback Aspose.Cells .NET
+// Title: How to limit Aspose.Cells smart marker processing to a named range using WorkbookDesigner.SetRange in C#
+// Common Searches: Aspose.Cells C# set smart marker processing range with WorkbookDesigner | limit smart markers to a named range using SetRange method | example of WorkbookDesigner.SetRange for Excel smart markers | restrict Aspose.Cells smart marker scope to specific cells in C# | parameters for SetRange when processing smart markers in Aspose.Cells
+// Tags: limit smart marker processing | SetRange API usage | named range smart markers | Aspose.Cells C# range restriction | WorkbookDesigner smart marker scope
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads a template workbook, obtains a named range called "DataRange", optionally assigns a data source, limits smart marker processing to that range with WorkbookDesigner.SetRange, and saves the result, while gracefully handling missing files or absent named ranges.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // This example loads an Excel workbook, creates a WorkbookDesigner, optionally limits smart marker processing to a named range with SetRange, processes the markers, and saves the result, handling missing files and runtime errors.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string templatePath = "template.xlsx";
+            const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
-            const string rangeName = "DataRange";
 
-            // Verify that the template file exists.
-            if (!File.Exists(templatePath))
+            // Verify that the input workbook exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Template file not found: {templatePath}");
+                Console.WriteLine($"Error: Input file '{inputPath}' was not found.");
                 return;
             }
 
-            // Load the workbook.
-            Workbook workbook = new Workbook(templatePath);
-
-            // Initialize the WorkbookDesigner.
-            WorkbookDesigner designer = new WorkbookDesigner(workbook);
-
-            // Retrieve the named range (use fully qualified type to avoid ambiguity).
-            Aspose.Cells.Range namedRange = workbook.Worksheets.GetRangeByName(rangeName);
-            if (namedRange != null)
+            try
             {
-                // If needed, you can set a data source for the named range here.
-                // For this example we simply note its existence.
-                Console.WriteLine($"Named range '{rangeName}' found on sheet index {namedRange.Worksheet.Index}.");
+                // Load the existing workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Create a WorkbookDesigner for smart marker processing
+                WorkbookDesigner designer = new WorkbookDesigner(workbook);
+
+                // If you need to limit processing to a named range, uncomment and adjust the following line:
+                // designer.SetRange("DataRange", 0, 0, 0, 0); // parameters: name, startRow, startColumn, totalRows, totalColumns
+
+                // Process the smart markers
+                designer.Process();
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook processed and saved to '{outputPath}'.");
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine($"Named range '{rangeName}' not found. Processing the entire workbook.");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Process smart markers.
-            designer.Process();
-
-            // Save the resulting workbook.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

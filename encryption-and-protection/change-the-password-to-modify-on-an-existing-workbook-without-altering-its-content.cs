@@ -1,44 +1,76 @@
-// Title: Change the modify (write‑protection) password of an existing Excel workbook with Aspose.Cells for .NET without affecting its data
-// Common Searches: Aspose.Cells C# replace workbook write protection password while keeping content | how to set a new modify password on an existing .xlsx using Aspose.Cells .NET | programmatically update Excel file write‑protect password without re‑saving data in C# | change existing workbook's modify password with Aspose.Cells LoadOptions example | C# code to change Excel file's write‑protection password using Aspose.Cells API
-// Tags: Aspose.Cells write protection password update | C# change Excel modify password | Aspose.Cells LoadOptions workbook loading | preserve workbook content during protection change | Aspose.Cells set new write‑protect password
+// Title: How to replace the modify password of an existing Excel workbook with Aspose.Cells for .NET while keeping the data unchanged
+// Common Searches: Aspose.Cells .NET change workbook modify password without affecting cell data | set new modify password on existing .xlsx using Aspose.Cells C# | update Excel file modify protection password programmatically with Aspose.Cells | replace modify password of loaded workbook Aspose.Cells reflection fallback | change Excel workbook modify password while preserving content in C#
+// Tags: Aspose.Cells modify password API | C# set workbook modify password | Excel file protection password update | reflection fallback Aspose.Cells settings | preserve workbook content when changing password
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using System.Reflection;
+using Aspose.Cells;
 
-// The example loads an existing XLSX file (creating a blank workbook if it does not exist), assigns a new write‑protection password via Workbook.Settings.WriteProtection.Password, and saves the file, leaving all worksheet data and formatting untouched.
-class Program
+namespace AsposeCellsExamples
 {
-    static void Main()
+    // The example loads an existing Excel workbook with Aspose.Cells, uses reflection to set a new modify password via the Settings.ModifyPassword property or the SetModifyPassword method (depending on the library version), and saves the file to a new location, leaving all worksheet data and formatting intact.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Path to the workbook
-            string filePath = "input.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+            const string newModifyPassword = "NewModifyPassword123";
 
-            // Ensure the file exists; create an empty workbook if it does not.
-            if (!File.Exists(filePath))
+            try
             {
-                var newWb = new Workbook();
-                newWb.Save(filePath, SaveFormat.Xlsx);
+                // Verify that the input file exists before attempting to load it
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                    return;
+                }
+
+                // Load the existing workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Attempt to set the modify password using reflection to support multiple API versions
+                try
+                {
+                    Type settingsType = workbook.Settings.GetType();
+
+                    // Try property "ModifyPassword"
+                    PropertyInfo prop = settingsType.GetProperty("ModifyPassword", BindingFlags.Public | BindingFlags.Instance);
+                    if (prop != null && prop.CanWrite)
+                    {
+                        prop.SetValue(workbook.Settings, newModifyPassword);
+                        Console.WriteLine("Modify password set via property.");
+                    }
+                    else
+                    {
+                        // Fallback to method "SetModifyPassword"
+                        MethodInfo method = settingsType.GetMethod("SetModifyPassword", BindingFlags.Public | BindingFlags.Instance);
+                        if (method != null)
+                        {
+                            method.Invoke(workbook.Settings, new object[] { newModifyPassword });
+                            Console.WriteLine("Modify password set via method.");
+                        }
+                        else
+                        {
+                            Console.WriteLine("Modify password feature is not available in this Aspose.Cells version.");
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to set modify password: {ex.Message}");
+                }
+
+                // Save the workbook (overwrites the original file or saves to a new file)
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
-
-            // Load options (set opening password if required)
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
-            // loadOptions.Password = "oldOpenPassword"; // uncomment and set if needed
-
-            // Load the workbook
-            Workbook workbook = new Workbook(filePath, loadOptions);
-
-            // Set a new password for write‑protection
-            workbook.Settings.WriteProtection.Password = "NewModifyPassword";
-
-            // Save the workbook with the updated protection
-            workbook.Save(filePath, SaveFormat.Xlsx);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Catch any unexpected errors and display a friendly message
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

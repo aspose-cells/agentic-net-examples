@@ -4,8 +4,8 @@ description: C# examples for line, column, and win-loss sparklines, source range
 product: Aspose.Cells for .NET
 category: sparkline
 language: C#
-last_reviewed: 2026-09-23
-last_updated: 2026-09-23
+last_reviewed: 2026-11-14
+last_updated: 2026-11-14
 ---
 
 # Create Excel Sparklines in C# with Aspose.Cells for .NET

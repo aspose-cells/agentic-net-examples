@@ -1,85 +1,79 @@
-// Title: Import an exported VBA project certificate into an XLSM workbook with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells import VBA project certificate into existing XLSM file | load VBA project signature from .cer file using Aspose.Cells .NET | use reflection to call ImportCertificate on VBA project in Aspose.Cells | add signing authority to macro-enabled workbook programmatically with Aspose.Cells | how to apply exported VBA certificate to another workbook in C#
-// Tags: import VBA certificate Aspose.Cells | VBA project signature Aspose.Cells | macro-enabled workbook certificate C# | reflection call ImportCertificate Aspose.Cells | share VBA signing authority across XLSM files
+// Title: Import a VBA project certificate into a macro‑enabled Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: how to add a VBA project certificate to an .xlsm file with Aspose.Cells C# | using Aspose.Cells to apply a .pfx certificate to a macro-enabled workbook in .NET | C# code to sign a VBA project in an Excel workbook via Aspose.Cells reflection | load exported VBA certificate and set workbook signature with Aspose.Cells | Aspose.Cells VbaProject.Signature SetCertificate example C#
+// Tags: import VBA certificate Aspose.Cells | macro-enabled workbook signing C# | VbaProject Signature SetCertificate method | apply .pfx certificate to Excel workbook using reflection | Aspose.Cells VBA project signing workflow
 
 using Aspose.Cells;
+using Aspose.Cells.Vba;
 using System;
 using System.IO;
+using System.Reflection;
 
-// The example loads a target XLSM workbook, checks for a VBA project, and uses reflection to invoke the Signature.ImportCertificate method (when available) to import an exported .cer certificate, then saves the workbook preserving the macro and the new signing authority.
+// The sample loads a target .xlsm workbook, checks for an exported .pfx certificate, and uses reflection to invoke the VbaProject.Signature.SetCertificate method provided by Aspose.Cells. If the method is present, the certificate is applied with the supplied password, and the workbook is saved as a signed copy; otherwise the program logs the missing API and saves the original file.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Paths to the workbook and the exported VBA certificate
-            string targetWorkbookPath = "TargetWorkbook.xlsm";
-            string exportedCertificatePath = "ExportedVbaCertificate.cer";
+            const string targetPath = "TargetWorkbook.xlsm";
+            const string certificatePath = "ExportedCertificate.pfx";
+            const string certificatePassword = "your_certificate_password";
+            const string outputPath = "TargetWorkbook_Signed.xlsm";
 
-            // Verify that the workbook file exists
-            if (!File.Exists(targetWorkbookPath))
+            // Verify that the target workbook exists
+            if (!File.Exists(targetPath))
             {
-                Console.WriteLine($"Workbook file not found: {targetWorkbookPath}");
+                Console.WriteLine($"Error: Target workbook not found at '{targetPath}'.");
                 return;
             }
 
-            // Verify that the certificate file exists
-            if (!File.Exists(exportedCertificatePath))
-            {
-                Console.WriteLine($"Certificate file not found: {exportedCertificatePath}");
-                return;
-            }
+            // Load the workbook that will receive the VBA project certificate
+            Workbook targetWorkbook = new Workbook(targetPath);
 
-            // Load the target workbook
-            Workbook targetWorkbook = new Workbook(targetWorkbookPath);
-
-            // Check if the workbook contains a VBA project
-            if (targetWorkbook.VbaProject == null)
+            // Attempt to apply the certificate if the file exists and the API is available
+            if (File.Exists(certificatePath))
             {
-                Console.WriteLine("The workbook does not contain a VBA project. No certificate will be imported.");
-            }
-            else
-            {
-                // Attempt to import the certificate if the API supports it
                 try
                 {
-                    // In newer Aspose.Cells versions the Signature property is available.
-                    // Use reflection to call ImportCertificate if the property exists.
-                    var signatureProp = targetWorkbook.VbaProject.GetType().GetProperty("Signature");
+                    // Use reflection to avoid compile‑time dependency on the Signature API
+                    object vbaProject = targetWorkbook.VbaProject;
+                    PropertyInfo signatureProp = vbaProject.GetType().GetProperty("Signature", BindingFlags.Public | BindingFlags.Instance);
                     if (signatureProp != null)
                     {
-                        var signatureObj = signatureProp.GetValue(targetWorkbook.VbaProject);
-                        var importMethod = signatureObj?.GetType().GetMethod("ImportCertificate", new[] { typeof(string) });
-                        if (importMethod != null)
+                        object signature = signatureProp.GetValue(vbaProject);
+                        MethodInfo setCertMethod = signature?.GetType().GetMethod("SetCertificate", new[] { typeof(string), typeof(string) });
+                        if (setCertMethod != null)
                         {
-                            importMethod.Invoke(signatureObj, new object[] { exportedCertificatePath });
-                            Console.WriteLine("Certificate imported successfully.");
+                            setCertMethod.Invoke(signature, new object[] { certificatePath, certificatePassword });
+                            Console.WriteLine("Certificate applied to VBA project.");
                         }
                         else
                         {
-                            Console.WriteLine("ImportCertificate method not found on Signature object.");
+                            Console.WriteLine("Signature.SetCertificate method not found. Skipping signing.");
                         }
                     }
                     else
                     {
-                        Console.WriteLine("Signature property not available in this Aspose.Cells version.");
+                        Console.WriteLine("VbaProject.Signature property not found. Skipping signing.");
                     }
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Failed to import certificate: {ex.Message}");
+                    Console.WriteLine($"Failed to apply certificate: {ex.Message}");
                 }
             }
+            else
+            {
+                Console.WriteLine($"Certificate file not found at '{certificatePath}'. Skipping signing.");
+            }
 
-            // Save the workbook (XLSM preserves VBA)
-            string signedWorkbookPath = "TargetWorkbook_Signed.xlsm";
-            targetWorkbook.Save(signedWorkbookPath);
-            Console.WriteLine($"Workbook saved: {signedWorkbookPath}");
+            // Save the workbook (signed if signing succeeded, otherwise unchanged)
+            targetWorkbook.Save(outputPath, SaveFormat.Xlsm);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            Console.WriteLine($"Unexpected error: {ex.Message}");
         }
     }
 }

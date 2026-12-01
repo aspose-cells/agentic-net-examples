@@ -1,49 +1,42 @@
-// Title: Convert a macro‑enabled XLSM workbook to PDF using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to export an XLSM file to PDF with Aspose.Cells | How to use PdfSaveOptions when saving a macro‑enabled workbook as PDF in .NET | Aspose.Cells example for converting macro‑enabled Excel to PDF with file existence check | Saving an XLSM workbook as PDF in C# without losing macros | Aspose.Cells .NET tutorial for XLSM to PDF conversion with default options
-// Tags: XLSM to PDF conversion with Aspose.Cells | PdfSaveOptions configuration in C# | macro-enabled workbook export to PDF | Aspose.Cells workbook.Save PDF example | input file validation before Excel conversion
+// Title: Convert a macro‑enabled XLSM workbook to PDF with Aspose.Cells for .NET (C#)
+// Common Searches: how to export an XLSM file to PDF using Aspose.Cells in C# | Aspose.Cells C# convert macro enabled Excel workbook to PDF | C# code example for saving an XLSM workbook as PDF with Aspose.Cells | save Excel macro workbook as PDF using Aspose.Cells .NET library | load XLSM workbook and generate PDF in C# with Aspose.Cells
+// Tags: Aspose.Cells XLSM to PDF conversion C# | export macro-enabled Excel to PDF Aspose.Cells | C# workbook.Save PDF Aspose.Cells example | load XLSM workbook Aspose.Cells .NET | Aspose.Cells PDF export without macros
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The sample verifies the XLSM file exists, loads it into an Aspose.Cells Workbook, applies default PdfSaveOptions, ensures the output directory is created, and saves the workbook as a PDF, handling any runtime exceptions.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The sample program verifies that an input.xlsm file exists, loads it into an Aspose.Cells Workbook, and saves the workbook as a PDF file (output.pdf) using the SaveFormat.Pdf enumeration. It includes basic error handling to report any issues during the conversion.
+    class Program
     {
-        string inputPath = "input.xlsm";
-        string outputPath = "output.pdf";
-
-        try
+        static void Main()
         {
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                string inputFile = "input.xlsm";
+                string outputFile = "output.pdf";
+
+                // Verify that the input file exists
+                if (!File.Exists(inputFile))
+                {
+                    Console.WriteLine($"Input file not found: {inputFile}");
+                    return;
+                }
+
+                // Load the XLSM workbook
+                Workbook workbook = new Workbook(inputFile);
+
+                // Save the workbook as PDF
+                workbook.Save(outputFile, SaveFormat.Pdf);
+
+                Console.WriteLine($"Workbook successfully saved as PDF: {outputFile}");
             }
-
-            // Load the XLSM workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure PDF save options (default options used)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Export the workbook to PDF
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved to PDF: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

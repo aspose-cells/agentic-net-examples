@@ -1,47 +1,63 @@
-// Title: Disable editing of pivot tables while protecting an Excel worksheet with a password using Aspose.Cells for C#
-// Common Searches: Aspose.Cells C# protect worksheet but allow pivot table refresh | How to prevent pivot table editing in a protected Excel sheet using Aspose.Cells | C# set worksheet protection options to keep pivot tables usable with Aspose.Cells | Apply password protection to Excel worksheet while keeping pivot tables functional in Aspose.Cells | Enable pivot table data refresh on a protected sheet with Aspose.Cells C#
-// Tags: worksheet password protection Aspose.Cells C# | pivot table refresh allowed on protected sheet Aspose.Cells | pivot table editing disabled Aspose.Cells | ProtectionType.All usage Aspose.Cells | AllowUsePivotTable setting Aspose.Cells
+// Title: Disable editing of PivotTables while allowing refresh on a protected worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells protect worksheet but keep PivotTable refresh enabled | How to prevent users from editing PivotTable objects in a protected Excel sheet with Aspose.Cells | Set AllowEditObject to false and AllowRefreshPivotTable to true using Aspose.Cells .NET | Protect Excel worksheet and allow pivot cache refresh in C# Aspose.Cells example | Aspose.Cells worksheet protection settings for PivotTables in .NET
+// Tags: worksheet protection allowrefreshpivottable Aspose.Cells | disable pivot table editing Aspose.Cells | protect Excel sheet with password C# Aspose.Cells | reflection set AllowEditObject property C# | Aspose.Cells worksheet protection options .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing workbook, accesses the first worksheet, applies full protection with a password using sheet.Protect(ProtectionType.All, "myPassword", string.Empty), and saves the workbook, ensuring pivot tables can be refreshed but not edited.
+// The example loads an existing Excel workbook, applies full worksheet protection with a password, uses reflection to set the AllowEditObject flag to false (blocking PivotTable edits) and the AllowRefreshPivotTable flag to true (permitting PivotTable data refresh), then saves the protected file to a new location.
 class Program
 {
     static void Main()
     {
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Ensure the input file exists to avoid FileNotFoundException
+            // Verify that the input file exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Input file '{inputPath}' not found.");
                 return;
             }
 
             // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            var workbook = new Workbook(inputPath);
 
-            // Access the first worksheet (or use workbook.Worksheets["Sheet1"])
-            Worksheet sheet = workbook.Worksheets[0];
+            // Get the first worksheet
+            var worksheet = workbook.Worksheets[0];
 
-            // ----- Configure protection options (if supported by the version) -----
-            // Example of setting options:
-            // sheet.Protection.AllowEditObject = false;
-            // sheet.Protection.AllowUsePivotTable = true;
-            // The above properties may not be available in older versions; they can be omitted.
+            // Protect the worksheet (all protection options) – oldPassword is empty for a new protection
+            worksheet.Protect(ProtectionType.All, "MyPassword", string.Empty);
 
-            // Protect the worksheet with a password.
-            // The overload requires the old password; an empty string is used when there is none.
-            sheet.Protect(ProtectionType.All, "myPassword", string.Empty);
+            // Disallow editing of objects (including PivotTable reports) if the property exists
+            // Some older Aspose.Cells versions may not expose this property; use reflection to set it safely
+            var protectionObj = worksheet.Protection;
+            var allowEditObjectProp = protectionObj.GetType().GetProperty("AllowEditObject");
+            if (allowEditObjectProp != null && allowEditObjectProp.CanWrite)
+            {
+                allowEditObjectProp.SetValue(protectionObj, false);
+            }
+
+            // Enable refreshing of PivotTables if the property exists
+            var allowRefreshProp = protectionObj.GetType().GetProperty("AllowRefreshPivotTable");
+            if (allowRefreshProp != null && allowRefreshProp.CanWrite)
+            {
+                allowRefreshProp.SetValue(protectionObj, true);
+            }
+
+            // Ensure the output directory exists
+            var outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {

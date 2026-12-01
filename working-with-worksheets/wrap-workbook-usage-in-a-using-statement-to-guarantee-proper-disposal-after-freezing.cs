@@ -1,38 +1,39 @@
-// Title: Use a using block to automatically dispose an Aspose.Cells Workbook after freezing the first row in C#
-// AI Prompts: Generate C# code that creates an Aspose.Cells Workbook, applies FreezePanes to the first row, saves the file, and wraps the workbook in a using statement for automatic disposal. | Provide a concise example demonstrating how a using block can manage the lifecycle of an Aspose.Cells Workbook while freezing panes in .NET.
-// Common Searches: C# Aspose.Cells apply FreezePanes to the top row and manage workbook lifecycle | using block for workbook disposal after FreezePanes in Aspose.Cells | best practice for handling Aspose.Cells workbook resources in .NET
-// Tags: using pattern Aspose.Cells workbook cleanup | freeze panes first row Aspose.Cells C# | auto dispose workbook after FreezePanes | save workbook with frozen rows Aspose.Cells
+// Title: Wrap an Aspose.Cells Workbook in a using statement to ensure automatic disposal after freezing panes (C#)
+// Common Searches: c# using block for Aspose.Cells workbook to guarantee disposal after freezing panes | how to automatically dispose an Aspose.Cells workbook after saving it | freeze first row with Aspose.Cells and ensure workbook cleanup in .NET | best practice for resource management with Aspose.Cells Workbook in C# | example of using statement with Aspose.Cells to freeze panes and save workbook
+// Tags: using statement Aspose.Cells workbook disposal | freeze panes Aspose.Cells C# example | automatic workbook cleanup .NET Aspose.Cells | save frozen workbook Aspose.Cells | resource management pattern Aspose.Cells
 
 using System;
-using Aspose.Cells; // Aspose.Cells namespace
+using System.IO;
+using Aspose.Cells;
 
-// // Demonstrates creating a Workbook, freezing the first row, saving to "FrozenWorkbook.xlsx", and guaranteeing disposal via a using block.
+// The code creates a Workbook inside a using block, freezes the first row of the first worksheet, saves the file as FrozenWorkbook.xlsx, and relies on the using statement to automatically dispose the Workbook resource, ensuring proper cleanup.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and ensure it is disposed properly
-            using (Workbook workbook = new Workbook())
+            // Create a new workbook inside a using block to ensure proper disposal
+            using (var workbook = new Workbook())
             {
                 // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Example: put some data into a cell
-                sheet.Cells["A1"].PutValue("Sample Data");
+                var sheet = workbook.Worksheets[0];
 
                 // Freeze the first row (row index 1, column index 0)
-                // totalRows = 1 (freeze one row), totalColumns = 0 (no column freeze)
+                // Overload with 4 parameters: row, column, totalRows, totalColumns
                 sheet.FreezePanes(1, 0, 1, 0);
 
-                // Save the workbook to a file
-                workbook.Save("FrozenWorkbook.xlsx");
-            } // Workbook is automatically disposed here after freezing and saving.
+                // Define output file path
+                string outputPath = "FrozenWorkbook.xlsx";
+
+                // Save the workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            } // Workbook is automatically disposed here
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

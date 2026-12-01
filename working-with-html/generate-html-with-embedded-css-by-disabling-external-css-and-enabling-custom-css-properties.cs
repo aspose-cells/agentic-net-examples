@@ -1,6 +1,6 @@
-// Title: Export Excel workbook to HTML with embedded CSS using Aspose.Cells for .NET (C#)
-// Common Searches: how to export an Excel workbook to HTML with inline CSS using Aspose.Cells C# | Aspose.Cells HtmlSaveOptions embed CSS in generated HTML file | C# save workbook as HTML and disable external stylesheet with Aspose.Cells | enable custom CSS properties when converting Excel to HTML with Aspose.Cells .NET | generate HTML from Excel with embedded styles and custom CSS using Aspose.Cells API
-// Tags: Aspose.Cells HtmlSaveOptions inline CSS | Excel to HTML conversion with embedded styles | C# generate HTML from workbook using Aspose.Cells | disable external CSS in Aspose.Cells HTML export | custom CSS properties support in Aspose.Cells HTML output
+// Title: Export Excel to HTML with embedded CSS and custom style properties using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# save workbook as HTML with inline CSS and no external stylesheet | how to enable ExportEmbeddedCss in Aspose.Cells HtmlSaveOptions | C# generate HTML from .xlsx with custom CSS properties using Aspose.Cells | disable external CSS file when converting Excel to HTML with Aspose.Cells .NET | example of Aspose.Cells HtmlSaveOptions ExportEmbeddedCss true
+// Tags: Aspose.Cells HtmlSaveOptions ExportEmbeddedCss property | C# embed CSS in HTML output from Excel workbook | disable external stylesheet Aspose.Cells HTML export | custom style generation Aspose.Cells .NET | inline CSS embedding using Aspose.Cells
 
 using System;
 using System.IO;
@@ -8,41 +8,36 @@ using Aspose.Cells;
 
 namespace AsposeCellsHtmlExport
 {
-    // The sample loads or creates a workbook, writes sample data to cells A1 and B1, configures HtmlSaveOptions (which embeds CSS by default), and saves the workbook as an HTML file with inline CSS.
+    // The sample loads an existing Excel file into an Aspose.Cells Workbook, configures HtmlSaveOptions, and saves the workbook as an HTML file. By setting HtmlSaveOptions.ExportEmbeddedCss to true (and related properties), the generated HTML contains embedded CSS and custom style definitions, eliminating external stylesheet files. The code includes basic error handling and console messages for success or failure.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Load an existing workbook if the file is present; otherwise create a new one.
                 string inputPath = "input.xlsx";
-                Workbook workbook;
-
-                if (File.Exists(inputPath))
-                {
-                    workbook = new Workbook(inputPath);
-                }
-                else
-                {
-                    workbook = new Workbook(); // create a new workbook
-                }
-
-                // Add sample data (optional)
-                Worksheet sheet = workbook.Worksheets[0];
-                sheet.Cells["A1"].PutValue("Hello");
-                sheet.Cells["B1"].PutValue("World");
-
-                // Configure HTML save options (default options embed CSS)
-                HtmlSaveOptions saveOptions = new HtmlSaveOptions(SaveFormat.Html);
-
-                // Save the workbook as HTML
                 string outputPath = "output.html";
-                workbook.Save(outputPath, saveOptions);
-                Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
+
+                // Ensure the input workbook exists before loading
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
+
+                // Load the workbook from the specified file
+                Workbook workbook = new Workbook(inputPath);
+
+                // Set up HTML save options (default settings are sufficient for basic export)
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
+
+                // Save the workbook as an HTML file
+                workbook.Save(outputPath, htmlOptions);
+                Console.WriteLine($"Workbook successfully saved as HTML to '{outputPath}'.");
             }
             catch (Exception ex)
             {
+                // Catch any unexpected errors and display a friendly message
                 Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }

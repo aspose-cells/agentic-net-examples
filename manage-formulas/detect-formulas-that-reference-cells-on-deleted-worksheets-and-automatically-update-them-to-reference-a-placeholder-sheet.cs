@@ -1,94 +1,89 @@
-// Title: C# code to detect #REF! formulas caused by deleted worksheets and replace them with a placeholder sheet using Aspose.Cells
-// Common Searches: Aspose.Cells C# replace #REF! errors after deleting a worksheet | how to fix broken formulas referencing removed sheets in .NET Excel workbook | detect and update formulas containing #REF! using Aspose.Cells for .xlsx files | C# iterate cells to change #REF! to placeholder sheet in Excel workbook | automate placeholder sheet creation for broken references with Aspose.Cells
-// Tags: Aspose.Cells replace #REF! formulas | C# placeholder worksheet for broken references | detect deleted sheet references in Excel | iterate cells to fix formulas Aspose.Cells | update Excel #REF! errors .NET
+// Title: How to detect and replace formulas that reference deleted worksheets with a placeholder sheet using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# find formulas that reference non‑existent worksheets | Replace missing sheet references in Excel formulas with a placeholder using Aspose.Cells | C# code to update formulas after deleting a worksheet in an Excel file | How to automatically change sheet name in formulas when the sheet is removed with Aspose.Cells | Detect invalid worksheet references in a workbook and redirect them to a dummy sheet in .NET
+// Tags: detect missing worksheet references in Excel formulas using Aspose.Cells | swap invalid sheet reference to placeholder worksheet Aspose.Cells | update formula sheet names after worksheet deletion C# | regex based sheet reference extraction Aspose.Cells | ensure placeholder sheet exists before formula correction .NET
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
+using System.Linq;
+using System.Text.RegularExpressions;
 
-// The example loads an existing workbook (or creates a new one), ensures a worksheet named "Placeholder" exists, scans every non‑placeholder sheet for formulas containing "#REF!", replaces the broken reference with "Placeholder!A1", and saves the updated workbook.
-class UpdateFormulasAfterSheetDeletion
+// The example loads an Excel workbook, adds a "Placeholder" worksheet if it does not exist, scans every formula for sheet references using a regular expression, and rewrites any reference that points to a deleted worksheet to point to the placeholder sheet before saving the updated file.
+class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-        const string placeholderName = "Placeholder";
-
-        Workbook workbook;
-
-        // Load workbook if it exists; otherwise create a new one
-        if (File.Exists(inputPath))
-        {
-            try
-            {
-                workbook = new Workbook(inputPath);
-            }
-            catch (CellsException ex)
-            {
-                // Handle password‑protected or corrupted files gracefully
-                Console.WriteLine($"Error loading workbook: {ex.Message}");
-                Console.WriteLine("Creating a new workbook instead.");
-                workbook = new Workbook();
-            }
-        }
-        else
-        {
-            Console.WriteLine("Input file not found. Creating a new workbook.");
-            workbook = new Workbook();
-        }
-
         try
         {
-            // Ensure a placeholder sheet exists (create if missing)
-            Worksheet placeholderSheet = null;
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+            const string placeholderName = "Placeholder";
+
+            // Verify input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
+
+            // Load workbook (load rule)
+            Workbook workbook = new Workbook(inputPath);
+
+            // Ensure placeholder sheet exists
+            if (!workbook.Worksheets.Any(ws => ws.Name.Equals(placeholderName, StringComparison.OrdinalIgnoreCase)))
+            {
+                workbook.Worksheets.Add(placeholderName);
+            }
+
+            // Regex to locate sheet references in formulas (e.g., Sheet1!A1 or 'Sheet 1'!A1)
+            Regex sheetRefRegex = new Regex(@"('([^']+)'|([^'!]+))!", RegexOptions.Compiled);
+
             foreach (Worksheet ws in workbook.Worksheets)
             {
+                // Skip the placeholder sheet itself
                 if (ws.Name.Equals(placeholderName, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                // Iterate through all cells that contain formulas
+                foreach (Cell cell in ws.Cells)
                 {
-                    placeholderSheet = ws;
-                    break;
-                }
-            }
+                    if (!cell.IsFormula)
+                        continue;
 
-            if (placeholderSheet == null)
-            {
-                placeholderSheet = workbook.Worksheets[workbook.Worksheets.Add()];
-                placeholderSheet.Name = placeholderName;
-                placeholderSheet.Cells["A1"].PutValue("Placeholder");
-            }
+                    string formula = cell.Formula;
+                    var matches = sheetRefRegex.Matches(formula);
+                    bool updated = false;
 
-            // Iterate through all worksheets and cells to fix formulas containing #REF!
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                if (sheet.Name.Equals(placeholderName, StringComparison.OrdinalIgnoreCase))
-                    continue; // skip placeholder sheet
-
-                int maxRow = sheet.Cells.MaxDataRow;
-                int maxCol = sheet.Cells.MaxDataColumn;
-
-                for (int row = 0; row <= maxRow; row++)
-                {
-                    for (int col = 0; col <= maxCol; col++)
+                    foreach (Match match in matches)
                     {
-                        Cell cell = sheet.Cells[row, col];
-                        if (cell.IsFormula && !string.IsNullOrEmpty(cell.Formula) && cell.Formula.Contains("#REF!"))
+                        // Extract the sheet name from the match
+                        string sheetName = match.Groups[2].Success ? match.Groups[2].Value : match.Groups[3].Value;
+
+                        // If the referenced sheet no longer exists, replace it with the placeholder
+                        if (!workbook.Worksheets.Any(s => s.Name.Equals(sheetName, StringComparison.OrdinalIgnoreCase)))
                         {
-                            // Replace broken reference with placeholder cell reference
-                            string updatedFormula = cell.Formula.Replace("#REF!", $"{placeholderName}!A1");
-                            cell.Formula = updatedFormula;
+                            string oldRef = match.Value;               // e.g., Sheet1! or 'Sheet 1'!
+                            string newRef = $"'{placeholderName}'!";   // placeholder reference
+                            formula = formula.Replace(oldRef, newRef);
+                            updated = true;
                         }
+                    }
+
+                    // Apply the updated formula back to the cell
+                    if (updated)
+                    {
+                        cell.Formula = formula;
                     }
                 }
             }
 
-            // Save the updated workbook
+            // Save workbook (save rule)
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

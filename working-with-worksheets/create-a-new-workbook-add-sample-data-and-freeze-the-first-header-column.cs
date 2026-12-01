@@ -1,13 +1,12 @@
-// Title: Create a new Excel workbook, add sample data, and freeze the first column using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that uses Aspose.Cells to create a workbook, write a header row and several data rows, then freeze column A while keeping the rest of the sheet scrollable. | Show the exact FreezePanes parameters required to lock the first column in an Aspose.Cells worksheet and save the file as an XLSX document. | Extend the example to also freeze the top header row together with the first column using Aspose.Cells in C#.
-// Common Searches: Aspose.Cells C# freeze first column without freezing rows | C# example to create Excel file with sample data and freeze column A using Aspose.Cells | How to use FreezePanes in Aspose.Cells to lock column A and keep other columns scrollable | Saving a new workbook with header and data rows to XLSX using Aspose.Cells .NET | Freeze panes for first column only in Aspose.Cells C# code
-// Tags: freeze column A Aspose.Cells | populate worksheet with sample data C# | create and save new workbook Aspose.Cells | apply FreezePanes to lock first column .NET | add header row and data rows Aspose.Cells
+// Title: Generate an Excel workbook with sample data and freeze the first column using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells how to freeze column A while creating a new workbook | Aspose.Cells create workbook with header row and sample rows in C# | Freeze first column in Excel using Aspose.Cells FreezePanes method example | Saving a workbook as .xlsx after applying FreezePanes with Aspose.Cells .NET | Add sample data to worksheet and lock first column using Aspose.Cells C# code
+// Tags: freeze panes functionality Aspose.Cells C# | create workbook with sample rows Aspose.Cells | add header row to worksheet Aspose.Cells | save workbook as xlsx Aspose.Cells .NET | lock first column Excel Aspose.Cells
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// Creates a new workbook, writes a header row and three data rows, freezes column A using FreezePanes, and saves the file as SampleData.xlsx with Aspose.Cells for .NET.
+// The C# program creates a new Workbook, writes a header row (ID, Name, Score) and three data rows, freezes column A via FreezePanes(0,1,0,0), saves the file as SampleData_FrozenColumn.xlsx, and outputs the full path while handling exceptions.
 class Program
 {
     static void Main()
@@ -17,14 +16,15 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Access the first worksheet
+            // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Add sample data (header + a few rows)
+            // Add header row
             sheet.Cells["A1"].PutValue("ID");
             sheet.Cells["B1"].PutValue("Name");
             sheet.Cells["C1"].PutValue("Score");
 
+            // Add sample data rows
             sheet.Cells["A2"].PutValue(1);
             sheet.Cells["B2"].PutValue("Alice");
             sheet.Cells["C2"].PutValue(85);
@@ -38,20 +38,20 @@ class Program
             sheet.Cells["C4"].PutValue(78);
 
             // Freeze the first column (column A)
-            // FreezePanes(totalRows, totalColumns, row, column)
-            // To freeze column A, set column index to 1 (column B becomes the first scrollable column)
-            sheet.FreezePanes(0, 1, 0, 1);
+            // Parameters: row index, column index, total rows to freeze, total columns to freeze
+            // Setting row = 0 (no rows frozen), column = 1 (freeze column A), totals = 0
+            sheet.FreezePanes(0, 1, 0, 0);
 
             // Define output file path
-            string outputPath = "SampleData.xlsx";
+            string outputPath = "SampleData_FrozenColumn.xlsx";
 
             // Save the workbook to a file
-            workbook.Save(outputPath, SaveFormat.Xlsx);
+            workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,159 +1,156 @@
-// Title: How to keep a digital signature intact when encrypting and decrypting an Excel workbook using Aspose.Cells for .NET
-// Common Searches: C# encrypt an Excel workbook with a password using Aspose.Cells and preserve its digital signature | Aspose.Cells verify digital signature after saving an encrypted XLSX file | load password‑protected XLSX in Aspose.Cells and check digital signature count | use reflection to set OoxmlSaveOptions encryption properties in Aspose.Cells | preserve digital signature when re‑saving a protected workbook with Aspose.Cells
-// Tags: Aspose.Cells encrypt workbook with password preserving digital signature | C# OoxmlSaveOptions strong encryption Aspose.Cells | LoadOptions password protected XLSX Aspose.Cells | digital signature collection count Aspose.Cells | reflection set encryption properties Aspose.Cells
+// Title: How to keep an Aspose.Cells workbook digitally signed after password encryption and decryption in C#
+// Common Searches: C# Aspose.Cells preserve digital signature when saving workbook with password protection | Load encrypted Excel file with Aspose.Cells and verify signature remains | Remove password from an Aspose.Cells workbook without losing its digital signature | Check IsDigitallySigned after decrypting a password‑protected XLSX using Aspose.Cells | Apply a digital signature to a workbook then encrypt it with Aspose.Cells .NET
+// Tags: Aspose.Cells password‑protected workbook signature handling | C# digital signature retention after workbook encryption | LoadOptions encrypted XLSX signature verification | SetDigitalSignature on encrypted Excel file | IsDigitallySigned property after decryption
 
 using System;
 using System.IO;
-using System.Reflection;
+using System.Security.Cryptography.X509Certificates;
 using Aspose.Cells;
+using Aspose.Cells.DigitalSignatures;
 using Aspose.Cells.Saving;
 
-// The example loads a signed Excel workbook, encrypts it by applying a password and strong AES encryption via OoxmlSaveOptions (using reflection when needed), saves the encrypted file, then reloads it with LoadOptions using the same password, saves a decrypted copy, and finally compares the digital signature count before and after the round‑trip to confirm that the signature remains intact.
-class DigitalSignaturePreservation
+// The example creates an Excel workbook, attaches a digital signature from a PFX certificate, saves the file with password protection, reloads it using LoadOptions, removes the password, and confirms that the digital signature remains present and valid throughout the encryption‑decryption cycle.
+class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Expected arguments:
+        // 0 - Path to a PFX certificate file that contains a private key.
+        // 1 - Password for the PFX file.
+        // 2 - (Optional) Folder where the demo files will be written.
+        if (args.Length < 2)
+        {
+            Console.WriteLine("Usage: Program.exe <certificate.pfx> <certPassword> [outputFolder]");
+            return;
+        }
+
+        string certPath = args[0];
+        string certPassword = args[1];
+        string outputFolder = args.Length >= 3 ? args[2] : Directory.GetCurrentDirectory();
+
+        if (!File.Exists(certPath))
+        {
+            Console.WriteLine($"Certificate file not found: {certPath}");
+            return;
+        }
+
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
+
+        // Prepare file names
+        string unsignedPath = Path.Combine(outputFolder, "UnsignedWorkbook.xlsx");
+        string encryptedPath = Path.Combine(outputFolder, "EncryptedSignedWorkbook.xlsx");
+        string decryptedPath = Path.Combine(outputFolder, "DecryptedSignedWorkbook.xlsx");
+
         try
         {
-            // Path to the original workbook that already contains a digital signature
-            const string originalPath = "SignedWorkbook.xlsx";
-
-            // Ensure the source file exists
-            if (!File.Exists(originalPath))
+            // -------------------------------------------------
+            // 1. Create a workbook and add some sample data.
+            // -------------------------------------------------
+            using (Workbook workbook = new Workbook())
             {
-                Console.WriteLine($"Error: File \"{originalPath}\" not found.");
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Demo";
+                sheet.Cells["A1"].PutValue("Aspose.Cells Digital Signature Demo");
+                sheet.Cells["A2"].PutValue(DateTime.Now);
+
+                // -------------------------------------------------
+                // 2. Load the certificate and create a digital signature.
+                // -------------------------------------------------
+                X509Certificate2 certificate = new X509Certificate2(certPath, certPassword);
+                DigitalSignature signature = new DigitalSignature(certificate,
+                                                                 "Signed by Aspose.Cells demo",
+                                                                 DateTime.UtcNow);
+
+                DigitalSignatureCollection signatures = new DigitalSignatureCollection();
+                signatures.Add(signature);
+
+                // -------------------------------------------------
+                // 3. Attach the signature to the workbook.
+                // -------------------------------------------------
+                workbook.SetDigitalSignature(signatures);
+
+                // Verify that the signature is present before any encryption.
+                Console.WriteLine($"Before encryption - IsDigitallySigned: {workbook.IsDigitallySigned}");
+
+                // -------------------------------------------------
+                // 4. Save the workbook with encryption (password protection).
+                // -------------------------------------------------
+                workbook.Settings.Password = "EncryptPwd123!"; // encryption password
+                workbook.Save(encryptedPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved encrypted to: {encryptedPath}");
+            }
+
+            // -------------------------------------------------
+            // 5. Load the encrypted workbook using the same password.
+            // -------------------------------------------------
+            if (!File.Exists(encryptedPath))
+            {
+                Console.WriteLine($"Encrypted file not found: {encryptedPath}");
                 return;
             }
 
-            // Load the signed workbook
-            Workbook signedWorkbook = new Workbook(originalPath);
-
-            // Try to obtain the digital signature count via reflection (API may be absent)
-            int originalSignatureCount = GetDigitalSignatureCount(signedWorkbook);
-            Console.WriteLine($"Original signature count: {originalSignatureCount}");
-
-            // --------------------------------------------------------------------
-            // Encrypt the workbook by saving it with a password (AES 256 encryption)
-            // --------------------------------------------------------------------
-            const string password = "StrongPassword123";
-
-            // Create save options for XLSX
-            OoxmlSaveOptions encryptOptions = new OoxmlSaveOptions(SaveFormat.Xlsx);
-
-            // Attempt to set encryption properties via reflection
-            bool encryptionSupported = SetPropertyIfExists(encryptOptions, "EncryptionType", Enum.Parse(typeof(EncryptionType), "StrongEncryption"));
-            bool passwordSupported = SetPropertyIfExists(encryptOptions, "Password", password);
-
-            if (!encryptionSupported || !passwordSupported)
+            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
             {
-                Console.WriteLine("Encryption options are not supported in this Aspose.Cells version; saving without encryption.");
+                Password = "EncryptPwd123!"
+            };
+
+            using (Workbook encryptedWorkbook = new Workbook(encryptedPath, loadOptions))
+            {
+                // Verify that the digital signature survived the encryption round‑trip.
+                Console.WriteLine($"After decryption - IsDigitallySigned: {encryptedWorkbook.IsDigitallySigned}");
+
+                // -------------------------------------------------
+                // 6. Save the workbook again without encryption (plain file).
+                // -------------------------------------------------
+                encryptedWorkbook.Settings.Password = null; // remove password
+                encryptedWorkbook.Save(decryptedPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Decrypted workbook saved to: {decryptedPath}");
             }
 
-            // Save the (potentially) encrypted workbook
-            const string encryptedPath = "EncryptedWorkbook.xlsx";
-            signedWorkbook.Save(encryptedPath, encryptOptions);
-            Console.WriteLine($"Workbook saved to: {encryptedPath}");
-
-            // --------------------------------------------------------------------
-            // Decrypt the workbook by loading it with the password and re‑saving
-            // --------------------------------------------------------------------
-            LoadOptions loadOptions = new LoadOptions();
-
-            // Attempt to set the password for loading via reflection
-            bool loadPasswordSupported = SetPropertyIfExists(loadOptions, "Password", password);
-            if (!loadPasswordSupported)
-            {
-                Console.WriteLine("LoadOptions.Password is not supported; attempting to load without explicit password.");
-            }
-
-            // Load the encrypted workbook
-            Workbook encryptedWorkbook = new Workbook(encryptedPath, loadOptions);
-
-            // Save the decrypted workbook (no password)
-            const string decryptedPath = "DecryptedWorkbook.xlsx";
-            encryptedWorkbook.Save(decryptedPath);
-            Console.WriteLine($"Workbook decrypted and saved to: {decryptedPath}");
-
-            // --------------------------------------------------------------------
-            // Verify that the digital signature is still present after the round‑trip
-            // --------------------------------------------------------------------
+            // -------------------------------------------------
+            // 7. Load the plain (decrypted) workbook and confirm the signature still exists.
+            // -------------------------------------------------
             if (!File.Exists(decryptedPath))
             {
-                Console.WriteLine($"Error: Decrypted file \"{decryptedPath}\" not found.");
+                Console.WriteLine($"Decrypted file not found: {decryptedPath}");
                 return;
             }
 
-            Workbook finalWorkbook = new Workbook(decryptedPath);
-            int finalSignatureCount = GetDigitalSignatureCount(finalWorkbook);
-            Console.WriteLine($"Final signature count after encryption/decryption: {finalSignatureCount}");
-
-            // Simple check – the counts should match when signature data is available
-            if (originalSignatureCount >= 0 && finalSignatureCount >= 0)
+            using (Workbook finalWorkbook = new Workbook(decryptedPath))
             {
-                if (originalSignatureCount == finalSignatureCount && originalSignatureCount > 0)
+                Console.WriteLine($"Final check - IsDigitallySigned: {finalWorkbook.IsDigitallySigned}");
+
+                // Enumerate signatures and display their comments and timestamps.
+                DigitalSignatureCollection finalSignatures = finalWorkbook.GetDigitalSignature();
+                if (finalSignatures != null)
                 {
-                    Console.WriteLine("Success: Digital signature retained after encryption and decryption.");
+                    int count = 0;
+                    foreach (DigitalSignature ds in finalSignatures)
+                    {
+                        count++;
+                        Console.WriteLine($"Signature {count}:");
+                        Console.WriteLine($"  Comments : {ds.Comments}");
+                        Console.WriteLine($"  SignTime : {ds.SignTime:u}");
+                        Console.WriteLine($"  IsValid  : {ds.IsValid}");
+                    }
+
+                    if (count == 0)
+                    {
+                        Console.WriteLine("No digital signatures found in the final workbook.");
+                    }
                 }
                 else
                 {
-                    Console.WriteLine("Failure: Digital signature was lost during the process.");
+                    Console.WriteLine("No digital signatures found in the final workbook.");
                 }
-            }
-            else
-            {
-                Console.WriteLine("Signature verification could not be performed due to missing API support.");
             }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred during the process:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
         }
-    }
-
-    // Attempts to set a property via reflection; returns true if successful.
-    private static bool SetPropertyIfExists(object target, string propertyName, object value)
-    {
-        try
-        {
-            PropertyInfo prop = target.GetType().GetProperty(propertyName, BindingFlags.Public | BindingFlags.Instance);
-            if (prop != null && prop.CanWrite)
-            {
-                prop.SetValue(target, value);
-                return true;
-            }
-        }
-        catch
-        {
-            // Ignored – property not available or cannot be set.
-        }
-        return false;
-    }
-
-    // Retrieves the digital signature count using reflection; returns -1 if unavailable.
-    private static int GetDigitalSignatureCount(Workbook workbook)
-    {
-        try
-        {
-            PropertyInfo sigProp = workbook.GetType().GetProperty("DigitalSignatureCollection", BindingFlags.Public | BindingFlags.Instance);
-            if (sigProp != null)
-            {
-                object collection = sigProp.GetValue(workbook);
-                if (collection != null)
-                {
-                    PropertyInfo countProp = collection.GetType().GetProperty("Count", BindingFlags.Public | BindingFlags.Instance);
-                    if (countProp != null)
-                    {
-                        object countObj = countProp.GetValue(collection);
-                        if (countObj is int count)
-                            return count;
-                    }
-                }
-            }
-        }
-        catch
-        {
-            // Ignored – API not present.
-        }
-        return -1; // Indicates that signature information could not be retrieved.
     }
 }

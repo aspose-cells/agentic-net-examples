@@ -1,68 +1,67 @@
-// Title: Log the size of a merged Excel workbook after saving with Aspose.Cells for .NET
-// AI Prompts: Write C# code that merges two .xlsx workbooks using Aspose.Cells, saves the combined workbook, and prints the saved file size in bytes. | Show how to retrieve and log the file size of a workbook after calling Workbook.Save in a .NET console application with Aspose.Cells.
-// Common Searches: aspnet get file size after saving merged workbook with Aspose.Cells | c# log merged Excel file size after combining worksheets using Aspose.Cells | how to measure output size of merged workbook in Aspose.Cells .NET | retrieve byte length of saved workbook after Aspose.Cells Save method | monitor storage impact when merging multiple Excel files with Aspose.Cells
-// Tags: Aspose.Cells merge workbooks and log file size | C# retrieve workbook byte length after Save | measure Excel output size with Aspose.Cells | log merged workbook storage impact .NET | Aspose.Cells SaveFormat.Xlsx file size monitoring
+// Title: Log the size of a merged Excel workbook after saving with Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells get file size of saved merged workbook | how to measure output Excel file size after combining workbooks using Aspose.Cells | retrieve merged workbook size in kilobytes after SaveFormat.Xlsx in .NET | log saved workbook size when merging multiple .xlsx files with Aspose.Cells | determine storage impact of workbook merge using Aspose.Cells C#
+// Tags: Aspose.Cells merged workbook size logging | C# retrieve saved workbook file length | Aspose.Cells SaveFormat.Xlsx size check | remove initial empty worksheet after merge Aspose.Cells | monitor storage impact of workbook combination
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// // Merges two Excel workbooks using Aspose.Cells, saves the result as 'MergedWorkbook.xlsx', and writes the resulting file size in bytes to the console.
+// The example merges several Excel files into a single workbook, removes the automatically created empty sheet, saves the result as an Xlsx file, and writes the final file size in kilobytes to the console for storage impact monitoring.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Input workbook file paths
-            string path1 = "Workbook1.xlsx";
-            string path2 = "Workbook2.xlsx";
+            // Create a new workbook that will hold the merged worksheets
+            Workbook mergedWorkbook = new Workbook();
 
-            // Verify that the source files exist
-            if (!File.Exists(path1))
+            // Paths of workbooks to be merged
+            string[] sourceFiles = { "Book1.xlsx", "Book2.xlsx", "Book3.xlsx" };
+
+            // Load each source workbook and copy its worksheets into the merged workbook
+            foreach (string filePath in sourceFiles)
             {
-                Console.WriteLine($"File not found: {path1}");
-                return;
-            }
-            if (!File.Exists(path2))
-            {
-                Console.WriteLine($"File not found: {path2}");
-                return;
-            }
+                if (!File.Exists(filePath))
+                {
+                    Console.WriteLine($"Warning: Source file \"{filePath}\" not found. Skipping.");
+                    continue;
+                }
 
-            // Load the workbooks to be merged
-            Workbook wb1 = new Workbook(path1);
-            Workbook wb2 = new Workbook(path2);
+                // Load source workbook
+                Workbook srcWorkbook = new Workbook(filePath);
 
-            // Create a new workbook that will contain the merged sheets
-            Workbook merged = new Workbook();
-
-            // Remove the default empty worksheet created with a new workbook
-            merged.Worksheets.Clear();
-
-            // Copy all worksheets from the first workbook into the merged workbook
-            foreach (Worksheet ws in wb1.Worksheets)
-            {
-                merged.Worksheets.AddCopy(ws.Name);
+                // Copy each worksheet from the source workbook
+                foreach (Worksheet ws in srcWorkbook.Worksheets)
+                {
+                    // AddCopy expects the worksheet name, not the Worksheet object
+                    mergedWorkbook.Worksheets.AddCopy(ws.Name);
+                }
             }
 
-            // Copy all worksheets from the second workbook into the merged workbook
-            foreach (Worksheet ws in wb2.Worksheets)
+            // Remove the initially created empty sheet if it still exists
+            if (mergedWorkbook.Worksheets.Count > 1)
             {
-                merged.Worksheets.AddCopy(ws.Name);
+                Worksheet firstSheet = mergedWorkbook.Worksheets[0];
+                bool isEmpty = firstSheet.Cells.MaxDataRow == -1 && firstSheet.Cells.MaxDataColumn == -1;
+                if (isEmpty)
+                {
+                    mergedWorkbook.Worksheets.RemoveAt(0);
+                }
             }
 
-            // Define the output file path and save the merged workbook
+            // Save the merged workbook
             string outputPath = "MergedWorkbook.xlsx";
-            merged.Save(outputPath, SaveFormat.Xlsx);
+            mergedWorkbook.Save(outputPath, SaveFormat.Xlsx);
 
-            // After saving, obtain and log the file size to monitor storage impact
+            // Log the file size after saving
             FileInfo fileInfo = new FileInfo(outputPath);
-            Console.WriteLine($"Merged workbook size: {fileInfo.Length} bytes");
+            long sizeInBytes = fileInfo.Length;
+            Console.WriteLine($"Merged workbook size: {sizeInBytes / 1024.0:F2} KB");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

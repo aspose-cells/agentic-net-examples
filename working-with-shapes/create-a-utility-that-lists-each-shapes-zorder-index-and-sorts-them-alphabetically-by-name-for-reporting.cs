@@ -1,7 +1,6 @@
-// Title: C# utility with Aspose.Cells to list each worksheet shape’s name and Z‑order index, then sort alphabetically
-// AI Prompts: Generate C# code that opens an .xlsx file with Aspose.Cells, iterates over Worksheet.Shapes, captures Shape.Name and Shape.ZOrderPosition, orders the results by name, and writes a formatted console table. | Extend the shape‑listing program to also include Shape.Type in the output and export the sorted data to a CSV file using Aspose.Cells. | Add robust error handling so the utility checks for a missing input file, handles worksheets without shapes, and logs any exceptions to a log file.
-// Common Searches: how to retrieve ZOrderPosition of shapes in an Excel file using Aspose.Cells C# | C# Aspose.Cells list all shapes on a worksheet and sort by shape name | example code to print shape name and Z‑order index from an .xlsx workbook | Aspose.Cells shape enumeration and alphabetical sorting tutorial | C# console app to report Excel shape metadata with Aspose.Cells
-// Tags: Aspose.Cells enumerate worksheet shapes C# | retrieve shape ZOrderPosition Aspose.Cells | sort shape list alphabetically Aspose.Cells | C# console reporting of Excel shape metadata | export shape information to CSV Aspose.Cells
+// Title: C# program to list each Excel shape’s Z‑order index and output an alphabetically sorted report using Aspose.Cells
+// Common Searches: how to get ZOrderPosition of shapes in an Excel file with Aspose.Cells C# | list all shapes in a workbook and sort them by name using Aspose.Cells .NET | generate a shape Z‑order report from an .xlsx file in C# | retrieve shape names and Z‑order indices across worksheets with Aspose.Cells | C# console application to output Excel shape Z‑order sorted alphabetically
+// Tags: Aspose.Cells shape ZOrderPosition extraction | C# enumerate Excel shapes across worksheets | alphabetical sorting of shape names Aspose.Cells | console reporting of shape Z‑order indices | placeholder naming for unnamed shapes Aspose.Cells
 
 using System;
 using System.Collections.Generic;
@@ -12,12 +11,13 @@ using Aspose.Cells.Drawing;
 
 namespace ShapeZOrderReporter
 {
-    // Loads an Excel workbook, iterates over all shapes on the first worksheet, collects each shape's Name and ZOrderPosition, sorts the collection alphabetically by name, and prints a table of shape names with their Z‑order indices.
+    // The utility loads an .xlsx workbook with Aspose.Cells, iterates through every worksheet’s ShapeCollection, captures each shape’s Name (or generates a placeholder when the name is empty) and its ZOrderPosition, stores these pairs, sorts them alphabetically ignoring case, and writes the name‑and‑Z‑order index report to the console (with optional file output).
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
+            // Path to the Excel file to be processed
+            string inputPath = "input.xlsx";
 
             // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
@@ -28,32 +28,47 @@ namespace ShapeZOrderReporter
 
             try
             {
-                // Load the workbook
+                // Load the workbook using Aspose.Cells
                 Workbook workbook = new Workbook(inputPath);
 
-                // Get the first worksheet (or specify the desired one)
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Collection to hold shape name and its Z‑order index
+                // List to hold shape information (Name and Z‑order index)
                 List<(string Name, int ZOrder)> shapeInfo = new List<(string, int)>();
 
-                // Iterate through all shapes on the worksheet
-                foreach (Shape shape in worksheet.Shapes)
+                // Iterate through all worksheets in the workbook
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // Add shape name and Z‑order position to the list
-                    shapeInfo.Add((shape.Name, shape.ZOrderPosition));
+                    // Access the collection of shapes on the current worksheet
+                    ShapeCollection shapes = sheet.Shapes;
+
+                    // Gather name and Z‑order index for each shape
+                    foreach (Shape shape in shapes)
+                    {
+                        // Use shape name if available; otherwise create a placeholder using Z‑order position
+                        string shapeName = string.IsNullOrEmpty(shape.Name)
+                            ? $"Unnamed_{shape.ZOrderPosition}"
+                            : shape.Name;
+
+                        int zOrder = shape.ZOrderPosition;
+
+                        shapeInfo.Add((shapeName, zOrder));
+                    }
                 }
 
-                // Sort the list alphabetically by shape name
-                var sortedShapes = shapeInfo.OrderBy(s => s.Name).ToList();
+                // Sort the collected shapes alphabetically by name (case‑insensitive)
+                var sortedShapes = shapeInfo
+                    .OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
 
-                // Output the sorted shape information
-                Console.WriteLine("Shape Name\tZ‑Order Index");
-                Console.WriteLine("-------------------------------");
-                foreach (var s in sortedShapes)
+                // Output the report to the console
+                Console.WriteLine("Shape Z‑Order Report (sorted by name):");
+                Console.WriteLine("--------------------------------------");
+                foreach (var item in sortedShapes)
                 {
-                    Console.WriteLine($"{s.Name}\t{s.ZOrder}");
+                    Console.WriteLine($"Name: {item.Name}, Z‑Order Index: {item.ZOrder}");
                 }
+
+                // Optional: write the report to a text file
+                // File.WriteAllLines("ShapeReport.txt", sortedShapes.Select(s => $"Name: {s.Name}, Z‑Order Index: {s.ZOrder}"));
             }
             catch (Exception ex)
             {

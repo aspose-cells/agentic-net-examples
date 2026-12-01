@@ -1,66 +1,120 @@
-// Title: Generate a nested master‑detail Excel report with department and employee smart markers using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells example for nested smart markers with master‑detail relationship | How to use WorkbookDesigner to create department and employee hierarchy in Excel | Aspose.Cells smart markers repeat for each department and its employees C# | Generating Excel report from DataSet relations using smart markers in Aspose.Cells | Set up DataSet relation for nested smart markers in Aspose.Cells C#
-// Tags: nested smart markers with WorkbookDesigner | master‑detail Excel generation Aspose.Cells | populate Excel from DataSet relations C# | department employee hierarchy smart markers | repeat rows using smart markers Aspose.Cells | C# Aspose.Cells nested markers example
+// Title: Create a master smart marker for departments with nested employee detail markers using Aspose.Cells WorkbookDesigner in C#
+// Common Searches: how to use Aspose.Cells WorkbookDesigner to create master‑detail smart markers in C# | nested smart markers example for department and employee data in Aspose.Cells | generate Excel report with department header and employee rows using smart markers | convert POCO department and employee lists to DataSet for Aspose.Cells smart markers | Aspose.Cells C# code for hierarchical smart markers with data relations
+// Tags: master‑detail smart markers Aspose.Cells | WorkbookDesigner hierarchical data processing | department employee Excel generation with smart markers | POCO to DataSet conversion for Aspose.Cells | DataRelation usage in Excel smart marker templates
 
 using System;
+using System.Collections.Generic;
 using System.Data;
 using Aspose.Cells;
 
-// The sample creates a workbook, defines a master smart marker that repeats for each department row, and nests employee smart markers that repeat for employees linked via a DataSet relation. WorkbookDesigner processes the markers and saves the output as SmartMarkersNested.xlsx.
-class Program
+namespace SmartMarkerDemo
 {
-    static void Main()
+    // Simple POCO classes for data source
+    // This example demonstrates how to build an Excel workbook with a master smart marker for departments and nested employee detail markers using Aspose.Cells WorkbookDesigner in C#. It converts Department and Employee POCO collections into a DataSet with related tables, creates a DataRelation for hierarchical processing, applies the data source to the designer, processes the smart markers, and saves the output as SmartMarker_Nested_Departments.xlsx.
+    public class Employee
     {
-        // Create a new workbook and get the first worksheet
-        Workbook workbook = new Workbook();
-        Worksheet sheet = workbook.Worksheets[0];
+        public string Name { get; set; } = string.Empty;
+        public int Age { get; set; }
+    }
 
-        // ----- Master smart marker for each department -----
-        // This marker will repeat for each row in the Departments table
-        sheet.Cells["A1"].PutValue("Department: &=\"DepartmentName\"");
+    public class Department
+    {
+        public string Name { get; set; } = string.Empty;
+        public List<Employee> Employees { get; set; } = new List<Employee>();
+    }
 
-        // ----- Header for nested employee details -----
-        sheet.Cells["A3"].PutValue("Employee Name");
-        sheet.Cells["B3"].PutValue("Title");
+    class Program
+    {
+        static void Main()
+        {
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-        // ----- Employee detail smart markers (nested) -----
-        // These markers will repeat for each employee belonging to the current department
-        sheet.Cells["A4"].PutValue("&=\"EmployeeName\"");
-        sheet.Cells["B4"].PutValue("&=\"EmployeeTitle\"");
+                // Set up the smart marker template
+                sheet.Cells[0, 0].PutValue("${Departments}");
+                sheet.Cells[1, 0].PutValue("Department:");
+                sheet.Cells[1, 1].PutValue("${Name}");
+                sheet.Cells[2, 0].PutValue("Employee Name");
+                sheet.Cells[2, 1].PutValue("Employee Age");
+                sheet.Cells[3, 0].PutValue("${Employees.Name}");
+                sheet.Cells[3, 1].PutValue("${Employees.Age}");
 
-        // ----- Prepare data source with master-detail relationship -----
-        DataSet dataSet = new DataSet();
+                // Prepare sample data
+                List<Department> departments = new List<Department>
+                {
+                    new Department
+                    {
+                        Name = "Sales",
+                        Employees = new List<Employee>
+                        {
+                            new Employee { Name = "Alice", Age = 30 },
+                            new Employee { Name = "Bob", Age = 28 }
+                        }
+                    },
+                    new Department
+                    {
+                        Name = "Engineering",
+                        Employees = new List<Employee>
+                        {
+                            new Employee { Name = "Charlie", Age = 35 },
+                            new Employee { Name = "Diana", Age = 32 },
+                            new Employee { Name = "Ethan", Age = 29 }
+                        }
+                    }
+                };
 
-        // Master table: Departments
-        DataTable deptTable = new DataTable("Departments");
-        deptTable.Columns.Add("DepartmentID", typeof(int));
-        deptTable.Columns.Add("DepartmentName", typeof(string));
-        deptTable.Rows.Add(1, "Sales");
-        deptTable.Rows.Add(2, "Engineering");
-        dataSet.Tables.Add(deptTable);
+                // Convert POCO data to DataSet for WorkbookDesigner (required by this API version)
+                DataSet dataSet = new DataSet();
 
-        // Detail table: Employees
-        DataTable empTable = new DataTable("Employees");
-        empTable.Columns.Add("DepartmentID", typeof(int));
-        empTable.Columns.Add("EmployeeName", typeof(string));
-        empTable.Columns.Add("EmployeeTitle", typeof(string));
-        empTable.Rows.Add(1, "Alice", "Sales Manager");
-        empTable.Rows.Add(1, "Bob", "Sales Representative");
-        empTable.Rows.Add(2, "Charlie", "Software Engineer");
-        empTable.Rows.Add(2, "Diana", "Senior Engineer");
-        dataSet.Tables.Add(empTable);
+                // Departments table
+                DataTable deptTable = new DataTable("Departments");
+                deptTable.Columns.Add("DepartmentId", typeof(int));
+                deptTable.Columns.Add("Name", typeof(string));
+                dataSet.Tables.Add(deptTable);
 
-        // Define the relation between Departments and Employees
-        dataSet.Relations.Add("DeptEmp",
-            deptTable.Columns["DepartmentID"],
-            empTable.Columns["DepartmentID"]);
+                // Employees table
+                DataTable empTable = new DataTable("Employees");
+                empTable.Columns.Add("DepartmentId", typeof(int));
+                empTable.Columns.Add("Name", typeof(string));
+                empTable.Columns.Add("Age", typeof(int));
+                dataSet.Tables.Add(empTable);
 
-        // ----- Process smart markers -----
-        WorkbookDesigner designer = new WorkbookDesigner(workbook);
-        designer.SetDataSource(dataSet);
-        designer.Process();
+                // Populate tables and maintain relation via DepartmentId
+                int deptId = 1;
+                foreach (var dept in departments)
+                {
+                    deptTable.Rows.Add(deptId, dept.Name);
+                    foreach (var emp in dept.Employees)
+                    {
+                        empTable.Rows.Add(deptId, emp.Name, emp.Age);
+                    }
+                    deptId++;
+                }
 
-        // ----- Save the resulting workbook -----
-        workbook.Save("SmartMarkersNested.xlsx");
+                // Create relation for nested smart markers
+                DataRelation relation = new DataRelation(
+                    "Dept_Employees",
+                    deptTable.Columns["DepartmentId"],
+                    empTable.Columns["DepartmentId"]);
+                dataSet.Relations.Add(relation);
+
+                // Process the smart markers using WorkbookDesigner
+                WorkbookDesigner designer = new WorkbookDesigner(workbook);
+                designer.SetDataSource(dataSet);
+                designer.Process();
+
+                // Save the resulting workbook
+                string outputFile = "SmartMarker_Nested_Departments.xlsx";
+                workbook.Save(outputFile);
+                Console.WriteLine($"Workbook saved to {outputFile}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
+        }
     }
 }

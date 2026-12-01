@@ -1,56 +1,50 @@
-// Title: How to inherit text wrap style using CopyStyle for long text cells in Aspose.Cells for .NET
-// AI Prompts: Create a C# workbook with Aspose.Cells, define a style with IsTextWrapped = true, and apply it to several cells using SetStyle/GetStyle. | Show how to copy a wrapped‑text style from a source cell to other cells with CopyStyle in Aspose.Cells for .NET. | Write code that inserts long strings into multiple cells, reuses the source cell's wrap style, and saves the workbook as an Excel file.
-// Common Searches: aspnet copy cell style with text wrap aspose.cells | inherit IsTextWrapped property when duplicating cell style c# | apply text wrapping to multiple cells using SetStyle in Aspose.Cells | example of using CopyStyle to propagate wrap setting in Excel workbook .NET
-// Tags: aspocells style inheritance text wrap | c# aspocells inherit cell style properties | excel .net apply text wrapping to cells | long text cell formatting aspocells | smart markers style copying aspocells
+// Title: How to copy text wrap formatting to other cells using SetStyle and GetStyle in Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# copy wrap style from one cell to another | SetStyle GetStyle example for text wrapping in Aspose.Cells .NET | inherit text wrap formatting when generating Excel with Aspose.Cells | apply automatic text wrap to multiple cells using Aspose.Cells C# | copy cell style including IsTextWrapped property in Aspose.Cells
+// Tags: copy cell style with SetStyle Aspose.Cells | text wrap formatting inheritance Aspose.Cells | SetStyle GetStyle text wrap C# | apply text wrap to generated Excel cells | Aspose.Cells style inheritance for long text
 
-using System;
 using Aspose.Cells;
+using System;
 
-namespace AsposeCellsExample
+// The example creates a workbook, defines a style with IsTextWrapped enabled, applies it to a source cell, and then copies that style to other cells using sourceCell.GetStyle() and SetStyle, ensuring long text automatically wraps in all generated cells before saving the file.
+class Program
 {
-    // Demonstrates creating a workbook, defining a style with IsTextWrapped = true, applying it to a source cell, copying the style to other cells via SetStyle/GetStyle (or CopyStyle), inserting long strings, and saving the file as WrappedTextExample.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main()
+        try
         {
-            try
-            {
-                // Create a new workbook
-                var workbook = new Workbook();
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-                // Get the first worksheet
-                var sheet = workbook.Worksheets[0];
+            // Get the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-                // Create a style with text wrapping enabled
-                var wrapStyle = workbook.CreateStyle();
-                wrapStyle.IsTextWrapped = true;
+            // Create a style with text wrap enabled
+            Style wrapStyle = workbook.CreateStyle();
+            wrapStyle.IsTextWrapped = true;
 
-                // Write a long text into cell A1
-                var sourceCell = sheet.Cells["A1"];
-                sourceCell.PutValue(
-                    "This is a very long text that should automatically wrap within the generated cell. " +
-                    "It demonstrates how text wrapping can be inherited using CopyStyle in Aspose.Cells.");
+            // Apply the style to a source cell and set a long text value
+            Cell sourceCell = sheet.Cells["A1"];
+            sourceCell.PutValue("This is a very long text that should automatically wrap within the cell when the column width is limited.");
+            sourceCell.SetStyle(wrapStyle);
 
-                // Apply the wrap style to the source cell
-                sourceCell.SetStyle(wrapStyle);
+            // Adjust column width to demonstrate wrapping
+            sheet.Cells.SetColumnWidth(0, 20); // Column A
 
-                // Copy the style (including text wrap) to other cells using SetStyle with the source cell's style
-                sheet.Cells["B1"].SetStyle(sourceCell.GetStyle());
-                sheet.Cells["C1"].SetStyle(sourceCell.GetStyle());
+            // Copy the wrap style to other cells using SetStyle
+            Cell targetCellB = sheet.Cells["B1"];
+            targetCellB.PutValue("Another long text that needs wrapping.");
+            targetCellB.SetStyle(sourceCell.GetStyle());
 
-                // Optionally put different long texts into the copied cells
-                sheet.Cells["B1"].PutValue(
-                    "Another long piece of text placed in B1 to verify that wrapping works correctly after copying the style.");
-                sheet.Cells["C1"].PutValue(
-                    "Yet another example of a lengthy string in C1, ensuring that the wrap setting is inherited.");
+            Cell targetCellC = sheet.Cells["C1"];
+            targetCellC.PutValue("Short text");
+            targetCellC.SetStyle(sourceCell.GetStyle());
 
-                // Save the workbook
-                workbook.Save("WrappedTextExample.xlsx");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            // Save the workbook
+            workbook.Save("WrappedTextDemo.xlsx");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

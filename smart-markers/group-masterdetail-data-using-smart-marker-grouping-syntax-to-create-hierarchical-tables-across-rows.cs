@@ -1,81 +1,83 @@
-// Title: Create hierarchical master‑detail tables in Excel using Aspose.Cells smart marker grouping with C#
-// AI Prompts: Generate an Excel workbook that expands each master row and nests its related detail rows by applying smart marker grouping with a DataSet in Aspose.Cells C#. | Add extra detail columns to the smart marker template and reprocess the workbook so the hierarchical output includes the new fields. | Extend the template to introduce a second grouping level (e.g., product category) and produce a multi‑level grouped report using WorkbookDesigner.
-// Common Searches: Aspose.Cells C# example for master‑detail smart marker grouping in Excel | How to use WorkbookDesigner with a DataSet to create hierarchical Excel reports | C# code to link master and detail tables via DataRelation for smart markers | Generate grouped rows in an Excel template using Aspose.Cells smart markers | Populate Excel template from multiple DataTables with a master‑detail relationship C#
-// Tags: smart marker grouping with WorkbookDesigner | master-detail DataSet relation Aspose.Cells | hierarchical Excel generation C# | populate Excel template from DataTables | grouped rows using smart markers
+// Title: Generate hierarchical master‑detail Excel tables with Aspose.Cells smart marker grouping in C#
+// Common Searches: Aspose.Cells C# smart markers group master detail rows | How to use TableStart and GroupStart markers for hierarchical data in Aspose.Cells | C# example for master‑detail report using WorkbookDesigner | Create grouped master‑detail Excel sheet with smart marker syntax in .NET | Aspose.Cells smart marker grouping syntax for nested collections C# | Generate Excel master‑detail tables from List<Master> using Aspose.Cells
+// Tags: Aspose.Cells smart marker grouping | C# master detail Excel report | WorkbookDesigner SetDataSource hierarchical data | TableStart TableEnd smart marker syntax | GroupStart GroupEnd Aspose.Cells | Excel hierarchical tables C#
 
 using System;
-using System.Data;
-using System.IO;
+using System.Collections.Generic;
 using Aspose.Cells;
 
-// The sample loads a template workbook, builds master and detail DataTables, creates a DataRelation on OrderID, adds both tables to a DataSet, assigns the DataSet to a WorkbookDesigner, processes the smart markers to produce hierarchical rows, and saves the populated workbook as Result.xlsx.
+// The sample creates a new workbook, inserts smart marker tags (TableStart, GroupStart, Master.Name, GroupEnd, Master.Details.Description, TableEnd) to define a master‑detail hierarchy, binds a List<Master> (each with a List<Detail>) to the WorkbookDesigner via SetDataSource, processes the markers, and saves the hierarchical Excel file as GroupedMasterDetail.xlsx.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            // Path to the template workbook
-            string templatePath = "Template.xlsx";
+        // Create a new workbook
+        var workbook = new Workbook();
+        var sheet = workbook.Worksheets[0];
 
-            // Ensure the template file exists to avoid FileNotFoundException
-            if (!File.Exists(templatePath))
+        // Add headers
+        sheet.Cells["A1"].PutValue("Master Name");
+        sheet.Cells["B1"].PutValue("Detail Description");
+
+        // Insert smart markers using grouping syntax
+        // Table start
+        sheet.Cells["A2"].PutValue("&=TableStart");
+        // Group start for master records
+        sheet.Cells["A3"].PutValue("&=GroupStart");
+        // Master field
+        sheet.Cells["A4"].PutValue("&=Master.Name");
+        // Group end
+        sheet.Cells["A5"].PutValue("&=GroupEnd");
+        // Detail field (will repeat for each detail of the current master)
+        sheet.Cells["B6"].PutValue("&=Master.Details.Description");
+        // Table end
+        sheet.Cells["A7"].PutValue("&=TableEnd");
+
+        // Prepare hierarchical data source
+        var masters = new List<Master>();
+
+        var master1 = new Master
+        {
+            Name = "Master 1",
+            Details = new List<Detail>
             {
-                Console.WriteLine($"Error: Template file '{templatePath}' not found.");
-                return;
+                new Detail { Description = "Detail 1‑A" },
+                new Detail { Description = "Detail 1‑B" }
             }
+        };
+        masters.Add(master1);
 
-            // Load the Excel template that contains smart markers for grouping
-            Workbook workbook = new Workbook(templatePath);
-
-            // ---------- Prepare master data ----------
-            DataTable masterTable = new DataTable("Master");
-            masterTable.Columns.Add("OrderID", typeof(int));
-            masterTable.Columns.Add("Customer", typeof(string));
-
-            masterTable.Rows.Add(1, "Alice");
-            masterTable.Rows.Add(2, "Bob");
-            masterTable.Rows.Add(3, "Charlie");
-
-            // ---------- Prepare detail data ----------
-            DataTable detailTable = new DataTable("Detail");
-            detailTable.Columns.Add("OrderID", typeof(int));
-            detailTable.Columns.Add("Product", typeof(string));
-            detailTable.Columns.Add("Quantity", typeof(int));
-
-            detailTable.Rows.Add(1, "Apple", 10);
-            detailTable.Rows.Add(1, "Banana", 5);
-            detailTable.Rows.Add(2, "Orange", 7);
-            detailTable.Rows.Add(2, "Grape", 3);
-            detailTable.Rows.Add(3, "Mango", 12);
-            detailTable.Rows.Add(3, "Peach", 8);
-
-            // ---------- Combine into a DataSet and define relation ----------
-            DataSet dataSet = new DataSet();
-            dataSet.Tables.Add(masterTable);
-            dataSet.Tables.Add(detailTable);
-
-            // Relation on OrderID links master rows to their detail rows
-            dataSet.Relations.Add(
-                "MasterDetail",
-                masterTable.Columns["OrderID"]!,
-                detailTable.Columns["OrderID"]!
-            );
-
-            // ---------- Process smart markers ----------
-            // Use WorkbookDesigner to process smart markers with the dataset
-            WorkbookDesigner designer = new WorkbookDesigner(workbook);
-            designer.SetDataSource(dataSet);
-            designer.Process();
-
-            // Save the populated workbook
-            string resultPath = "Result.xlsx";
-            workbook.Save(resultPath);
-            Console.WriteLine($"Workbook saved successfully to '{resultPath}'.");
-        }
-        catch (Exception ex)
+        var master2 = new Master
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+            Name = "Master 2",
+            Details = new List<Detail>
+            {
+                new Detail { Description = "Detail 2‑A" },
+                new Detail { Description = "Detail 2‑B" },
+                new Detail { Description = "Detail 2‑C" }
+            }
+        };
+        masters.Add(master2);
+
+        // Process smart markers with WorkbookDesigner
+        var designer = new WorkbookDesigner(workbook);
+        designer.SetDataSource("Master", masters);
+        designer.Process();
+
+        // Save the result
+        workbook.Save("GroupedMasterDetail.xlsx");
     }
+}
+
+// Master class containing a collection of details
+public class Master
+{
+    public string Name { get; set; }
+    public List<Detail> Details { get; set; }
+}
+
+// Detail class
+public class Detail
+{
+    public string Description { get; set; }
 }

@@ -1,59 +1,64 @@
-// Title: Backup selected worksheets with a name prefix to a new Excel file using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads a source workbook, filters worksheets whose names start with a given prefix, copies those sheets into a new workbook, and saves it as a backup file using Aspose.Cells. | Write a C# method that receives a source path, a destination path, and a sheet name prefix, then creates a backup workbook containing only the matching worksheets via Worksheets.AddCopy. | Provide a C# example that verifies the source Excel file exists, iterates over its worksheets, copies each sheet whose name matches a specific prefix to a new workbook, and handles any runtime errors with Aspose.Cells.
-// Common Searches: Aspose.Cells C# copy worksheets that start with 'Report_' to another workbook | How to create a backup Excel file containing only sheets with a certain prefix using Aspose.Cells | C# filter worksheets by name prefix and export to new workbook Aspose.Cells | Selective worksheet copy in Aspose.Cells .NET based on sheet name pattern
-// Tags: prefix-based worksheet selection Aspose.Cells | duplicate filtered sheets into separate workbook C# | using Worksheets.AddCopy for selective export | create Excel backup with specific sheet names .NET | conditional sheet copying Aspose.Cells API
+// Title: Backup worksheets with a specific name prefix to a new Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells copy only worksheets that start with 'Report_' to another workbook in C# | How to create a backup Excel file containing selected sheets by name prefix using Aspose.Cells .NET | C# code to filter worksheets by prefix and save them into a new workbook with Aspose.Cells | Save subset of worksheets to a new .xlsx file using Aspose.Cells AddCopy method | Backup specific sheets from source.xlsx to backup.xlsx based on sheet name prefix in C#
+// Tags: Aspose.Cells AddCopy worksheet copying | C# create backup workbook from selected sheets | select worksheets by name prefix Aspose.Cells | save subset of sheets to new .xlsx using Aspose.Cells | ensure output directory exists before saving workbook C#
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// The program loads a source Excel workbook, removes the default sheet from a new workbook, iterates through all worksheets, and copies each sheet whose name begins with a defined prefix (e.g., "Report_") into the new workbook using Worksheets.AddCopy. It then saves the new workbook as a backup file, handling missing source files and runtime exceptions.
-class Program
+// The example loads a source Excel file, creates an empty workbook, iterates through all worksheets, and uses Aspose.Cells' AddCopy method to copy only those whose names start with a given prefix. It ensures the target directory exists, saves the new workbook as a backup, and reports success or errors.
+class BackupWorksheets
 {
     static void Main()
     {
-        // Paths for source and backup workbooks
-        string sourcePath = "source.xlsx";
-        string backupPath = "backup.xlsx";
-
-        // Verify that the source file exists to avoid FileNotFoundException
-        if (!File.Exists(sourcePath))
-        {
-            Console.WriteLine($"Source file not found: {sourcePath}");
-            return;
-        }
-
         try
         {
+            // Path to the original workbook
+            string sourcePath = "source.xlsx";
+
+            // Prefix to filter worksheets (e.g., "Report_")
+            string prefix = "Report_";
+
+            // Path for the backup workbook
+            string backupPath = "backup.xlsx";
+
+            // Verify that the source file exists
+            if (!File.Exists(sourcePath))
+                throw new FileNotFoundException($"Source file not found: {sourcePath}");
+
             // Load the original workbook
             Workbook sourceWorkbook = new Workbook(sourcePath);
 
-            // Create a new workbook for the backup and remove the default sheet
+            // Create a new workbook for backup
             Workbook backupWorkbook = new Workbook();
+
+            // Remove the default empty worksheet created with the new workbook
             backupWorkbook.Worksheets.Clear();
 
-            // Define the prefix to filter worksheets (e.g., all sheets starting with "Report_")
-            string prefix = "Report_";
-
-            // Iterate through each worksheet in the source workbook
+            // Iterate through all worksheets in the source workbook
             foreach (Worksheet sheet in sourceWorkbook.Worksheets)
             {
                 // Check if the worksheet name starts with the specified prefix
                 if (sheet.Name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
                 {
-                    // Copy the matching worksheet into the backup workbook using its name
+                    // Copy the matching worksheet into the backup workbook
+                    // AddCopy expects the worksheet name, not the Worksheet object
                     backupWorkbook.Worksheets.AddCopy(sheet.Name);
                 }
             }
 
+            // Ensure the directory for the backup file exists
+            string backupDir = Path.GetDirectoryName(backupPath);
+            if (!string.IsNullOrEmpty(backupDir) && !Directory.Exists(backupDir))
+                Directory.CreateDirectory(backupDir);
+
             // Save the backup workbook to the specified file
             backupWorkbook.Save(backupPath);
-            Console.WriteLine($"Backup created successfully at: {backupPath}");
+            Console.WriteLine($"Backup created successfully at '{backupPath}'.");
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

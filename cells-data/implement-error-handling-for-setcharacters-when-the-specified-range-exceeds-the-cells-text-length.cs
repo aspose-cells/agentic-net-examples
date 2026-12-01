@@ -1,64 +1,108 @@
-// Title: Validate character range and handle errors when using SetCharacters in Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells how to check character range before calling SetCharacters | Aspose.Cells SetCharacters throws ArgumentOutOfRangeException when range exceeds cell text | example of error handling for SetCharacters method in Aspose.Cells .NET | prevent out of range error while replacing characters in an Excel cell with Aspose.Cells | validate start index and length for cell text in Aspose.Cells C#
-// Tags: SetCharacters range validation Aspose.Cells | ArgumentOutOfRangeException handling Aspose.Cells C# | replace characters in Excel cell Aspose.Cells .NET | cell text length check Aspose.Cells | error handling for Excel cell modification Aspose.Cells
+// Title: Implement safe Shape.Characters range validation to prevent out‑of‑bounds errors in Aspose.Cells for .NET
+// Common Searches: C# how to check startIndex and length before calling Shape.Characters in Aspose.Cells | Aspose.Cells example for handling ArgumentException when character range exceeds shape text length | validate shape text length before applying font settings with Aspose.Cells | prevent out of range errors with Shape.Characters method in .NET workbook | safe wrapper for GetCharacters on a shape in Aspose.Cells
+// Tags: shape characters range validation Aspose.Cells | Aspose.Cells safe GetCharacters wrapper | C# argument exception handling for shape text range | out‑of‑bounds character index protection Aspose.Cells | shape text formatting error handling .NET
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
+using System.Drawing;
 
-// The sample creates a workbook, writes "Hello Aspose" to cell A1, verifies that the zero‑based start index and length do not exceed the existing cell text, throws an ArgumentOutOfRangeException for invalid ranges, replaces the specified characters with "World" when valid, saves the file, and logs any exceptions.
-class Program
+namespace AsposeCellsCharactersErrorHandling
 {
-    static void Main()
+    // The sample defines a GetCharactersSafe method that verifies a Shape's text, ensures startIndex and length are non‑negative and within the text length, and throws ArgumentException for invalid ranges before invoking shape.Characters. It demonstrates applying font formatting to a valid character range, catching out‑of‑range errors with try‑catch blocks, and saving the workbook to confirm the applied styling.
+    class Program
     {
-        try
+        /// <param name="shape">The shape containing the text.</param>
+        /// <param name="startIndex">Zero‑based start index of the character range.</param>
+        /// <param name="length">Number of characters in the range.</param>
+        /// <returns>FontSetting object for the valid range.</returns>
+        private static FontSetting GetCharactersSafe(Shape shape, int startIndex, int length)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            if (shape == null) throw new ArgumentNullException(nameof(shape));
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Shape.Text may be null; treat null as empty string.
+            string text = shape.Text ?? string.Empty;
 
-            // Put initial text into cell A1
-            Cell cell = sheet.Cells["A1"];
-            cell.PutValue("Hello Aspose");
+            if (startIndex < 0)
+                throw new ArgumentException("startIndex cannot be negative.", nameof(startIndex));
 
-            // Define the character range to replace
-            int startIndex = 6;   // zero‑based start position
-            int length = 10;      // number of characters to replace
-            string newText = "World";
+            if (length < 0)
+                throw new ArgumentException("length cannot be negative.", nameof(length));
 
-            // Retrieve the current text of the cell
-            string currentText = cell.StringValue ?? string.Empty;
+            if (startIndex > text.Length)
+                throw new ArgumentException($"startIndex ({startIndex}) exceeds the text length ({text.Length}).", nameof(startIndex));
 
-            // Validate that the specified range does not exceed the text length
-            if (startIndex < 0 || length < 0 || startIndex + length > currentText.Length)
-            {
-                throw new ArgumentOutOfRangeException(
-                    nameof(startIndex),
-                    "The specified character range exceeds the cell's text length.");
-            }
+            if (startIndex + length > text.Length)
+                throw new ArgumentException($"The range (startIndex + length = {startIndex + length}) exceeds the text length ({text.Length}).", nameof(length));
 
-            // Replace the specified character range with new text
-            string updatedText = currentText.Remove(startIndex, length).Insert(startIndex, newText);
-            cell.PutValue(updatedText);
-
-            // Define output file path
-            string outputPath = "output.xlsx";
-
-            // Ensure the directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook
-            workbook.Save(outputPath);
+            // The range is valid – call the Aspose API.
+            return shape.Characters(startIndex, length);
         }
-        catch (Exception ex)
+
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Create a new workbook and get the first worksheet.
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Add a rectangle shape with some sample text.
+            Shape shape = worksheet.Shapes.AddRectangle(1, 0, 0, 300, 100, 0);
+            shape.Text = "Aspose.Cells Demo";
+
+            Console.WriteLine($"Shape text: \"{shape.Text}\" (Length = {shape.Text.Length})");
+
+            // Example 1: Valid character range.
+            try
+            {
+                int validStart = 0;
+                int validLength = 6; // "Aspose"
+                FontSetting fontSetting = GetCharactersSafe(shape, validStart, validLength);
+                fontSetting.Font.Color = Color.Red;
+                fontSetting.Font.IsBold = true;
+                fontSetting.Font.Size = 14;
+
+                Console.WriteLine($"Applied formatting to characters [{validStart}, {validStart + validLength - 1}].");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error applying valid range: {ex.Message}");
+            }
+
+            // Example 2: Invalid character range (exceeds text length).
+            try
+            {
+                int invalidStart = 5;
+                int invalidLength = 20; // This goes beyond the text length.
+                FontSetting fontSetting = GetCharactersSafe(shape, invalidStart, invalidLength);
+                // The line above should throw; the following lines will not execute.
+                fontSetting.Font.Color = Color.Blue;
+                fontSetting.Font.IsItalic = true;
+                fontSetting.Font.Size = 12;
+
+                Console.WriteLine("This line will not be reached because the range is invalid.");
+            }
+            catch (ArgumentException argEx)
+            {
+                // Expected handling for out‑of‑range parameters.
+                Console.WriteLine($"Argument error: {argEx.Message}");
+            }
+            catch (Exception ex)
+            {
+                // Any other unexpected errors.
+                Console.WriteLine($"Unexpected error: {ex.Message}");
+            }
+
+            // Save the workbook to verify that the valid formatting was applied.
+            string outputPath = "ShapeCharactersErrorHandlingDemo.xlsx";
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
         }
     }
 }

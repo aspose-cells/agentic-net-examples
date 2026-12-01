@@ -1,52 +1,42 @@
-// Title: Synchronize only changed cell values from a source worksheet to a target worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: c# copy only modified cells between two Excel worksheets with Aspose.Cells | how to update a target workbook only where source cell values differ using Aspose.Cells | iterate through Excel cells and conditionally write values in Aspose.Cells .NET | merge changes from one Excel sheet into another without overwriting identical data in C# | Aspose.Cells example for incremental worksheet synchronization
-// Tags: copy changed cells Aspose.Cells | worksheet synchronization C# | conditional cell update Aspose.Cells | excel workbook merge Aspose.Cells .NET | compare cell values Aspose.Cells
+// Title: Copy only changed cell values from a source worksheet to a target worksheet using Aspose.Cells for .NET
+// Common Searches: how to copy only modified cells from one Excel sheet to another using Aspose.Cells in C# | sync two worksheets by comparing cell values with Aspose.Cells .NET | iterate over cells and update target sheet when values differ Aspose.Cells C# example | determine max used range of two worksheets and synchronize data Aspose.Cells | C# code to copy changed cells between worksheets in an existing workbook
+// Tags: copy changed cells Aspose.Cells C# | worksheet cell comparison Aspose.Cells | synchronize worksheets Excel .NET | iterate cells max data range Aspose.Cells | update target worksheet based on source values
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads a source and a target workbook, ensures the target has enough worksheets, determines the union of used rows and columns, iterates each cell, and copies the source cell value to the target only when the values differ (styles can be copied optionally). The updated target workbook is then saved.
+// The example loads an existing workbook, obtains the 'Source' and 'Target' worksheets, calculates the larger used range, iterates each cell, and copies the source value to the target only when the values differ, then saves the synchronized workbook.
 class WorksheetSynchronizer
 {
     static void Main()
     {
-        // Paths to the source and target Excel files
-        string sourcePath = @"C:\Data\SourceWorkbook.xlsx";
-        string targetPath = @"C:\Data\TargetWorkbook.xlsx";
-
         try
         {
-            // Verify source file exists
-            if (!File.Exists(sourcePath))
-                throw new FileNotFoundException($"Source file not found: {sourcePath}");
+            const string inputFile = "InputWorkbook.xlsx";
+            const string outputFile = "SynchronizedWorkbook.xlsx";
 
-            // Load the source workbook
-            Workbook sourceWorkbook = new Workbook(sourcePath);
-
-            Workbook targetWorkbook;
-
-            // Load the target workbook if it exists; otherwise create a new one
-            if (File.Exists(targetPath))
+            // Verify that the input workbook exists to avoid FileNotFoundException
+            if (!File.Exists(inputFile))
             {
-                targetWorkbook = new Workbook(targetPath);
-            }
-            else
-            {
-                // Create a new workbook with a single worksheet
-                targetWorkbook = new Workbook();
-                // Ensure the new workbook has at least the same number of worksheets as the source
-                while (targetWorkbook.Worksheets.Count < sourceWorkbook.Worksheets.Count)
-                {
-                    targetWorkbook.Worksheets.Add();
-                }
+                Console.WriteLine($"Input file '{inputFile}' not found.");
+                return;
             }
 
-            // Assume we are synchronizing the first worksheet in each workbook
-            Worksheet sourceSheet = sourceWorkbook.Worksheets[0];
-            Worksheet targetSheet = targetWorkbook.Worksheets[0];
+            // Load the workbook containing both source and target worksheets
+            Workbook workbook = new Workbook(inputFile);
 
-            // Determine the maximum rows and columns to iterate (union of used ranges)
+            // Get the source and target worksheets by name (adjust names as needed)
+            Worksheet sourceSheet = workbook.Worksheets["Source"];
+            Worksheet targetSheet = workbook.Worksheets["Target"];
+
+            if (sourceSheet == null || targetSheet == null)
+            {
+                Console.WriteLine("Source or Target worksheet not found in the workbook.");
+                return;
+            }
+
+            // Determine the maximum rows and columns to iterate (using the larger of the two used ranges)
             int maxRows = Math.Max(sourceSheet.Cells.MaxDataRow, targetSheet.Cells.MaxDataRow);
             int maxCols = Math.Max(sourceSheet.Cells.MaxDataColumn, targetSheet.Cells.MaxDataColumn);
 
@@ -55,26 +45,31 @@ class WorksheetSynchronizer
             {
                 for (int col = 0; col <= maxCols; col++)
                 {
+                    // Get the source cell
                     Cell sourceCell = sourceSheet.Cells[row, col];
+
+                    // Skip if the source cell has no value
+                    if (sourceCell.Value == null)
+                        continue;
+
+                    // Get the corresponding target cell
                     Cell targetCell = targetSheet.Cells[row, col];
 
-                    // Copy value if different
-                    if (!Object.Equals(sourceCell.Value, targetCell.Value))
+                    // If values differ, copy the source value to the target
+                    if (!object.Equals(sourceCell.Value, targetCell.Value))
                     {
                         targetCell.PutValue(sourceCell.Value);
-                        // Uncomment to copy style as well
-                        // targetCell.SetStyle(sourceCell.GetStyle());
                     }
                 }
             }
 
-            // Save the updated target workbook
-            targetWorkbook.Save(targetPath);
-            Console.WriteLine("Synchronization completed successfully.");
+            // Save the workbook with the synchronized target worksheet
+            workbook.Save(outputFile);
+            Console.WriteLine($"Workbook synchronized and saved as '{outputFile}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,50 +1,40 @@
-// Title: Merge header row cells, set bold font and center alignment with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# merge A1:D1 and apply bold centered header | C# code to merge cells and center text using Aspose.Cells | How to format a merged header row with bold and center alignment in Aspose.Cells for .NET | Set horizontal alignment and bold style on merged cells with Aspose.Cells C# | Create a merged header and style it in an Excel file using Aspose.Cells .NET
-// Tags: merge cells header Aspose.Cells C# | apply bold style merged cell Aspose.Cells | center horizontal alignment Aspose.Cells | CellArea range merging Aspose.Cells | save workbook as xlsx Aspose.Cells
+// Title: Merge header cells, apply bold font, and center text horizontally in an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# merge A1:D1 and make the header bold and centered | How to format a merged header row with bold font and horizontal alignment using Aspose.Cells .NET | C# example for merging first row cells and applying bold centered style in an XLSX file with Aspose.Cells | Set bold style and center alignment on a merged cell in Aspose.Cells for .NET | Create a bold centered header in Excel using Aspose.Cells C# code
+// Tags: merge cells A1:D1 Aspose.Cells | apply bold font Aspose.Cells C# | horizontal text alignment Aspose.Cells | header row styling Aspose.Cells | save workbook to XLSX Aspose.Cells
 
-using System;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, merges cells A1‑D1 on the first worksheet, writes "Report Header", applies a bold font, centers the text horizontally, and saves the file as MergedHeader.xlsx using Aspose.Cells for .NET.
+// The sample creates a new workbook, merges cells A1 through D1, inserts "Sales Report", applies a bold font and centers the text horizontally, then saves the file as Output.xlsx.
 class Program
 {
     static void Main()
     {
         // Create a new workbook
         Workbook workbook = new Workbook();
-
-        // Access the first worksheet
         Worksheet sheet = workbook.Worksheets[0];
 
-        // Define the range to merge (e.g., cells A1 to D1)
-        CellArea headerArea = new CellArea
-        {
-            StartRow = 0,   // Row index is zero‑based (0 = first row)
-            StartColumn = 0, // Column index is zero‑based (0 = column A)
-            EndRow = 0,
-            EndColumn = 3   // D column
-        };
+        // Merge cells A1 to D1 (first row)
+        // Parameters: firstRow, firstColumn, totalRows, totalColumns
+        sheet.Cells.Merge(0, 0, 1, 4);
 
-        // Merge the defined range
-        sheet.Cells.Merge(headerArea.StartRow, headerArea.StartColumn,
-                          headerArea.EndRow - headerArea.StartRow + 1,
-                          headerArea.EndColumn - headerArea.StartColumn + 1);
+        // Set the header text in the merged cell
+        Cell headerCell = sheet.Cells[0, 0];
+        headerCell.PutValue("Sales Report");
 
-        // Set the header text
-        Cell headerCell = sheet.Cells[headerArea.StartRow, headerArea.StartColumn];
-        headerCell.PutValue("Report Header");
+        // Retrieve the current style of the cell
+        Style style = headerCell.GetStyle();
 
         // Apply bold font
-        Style style = headerCell.GetStyle();
         style.Font.IsBold = true;
 
         // Center the text horizontally
         style.HorizontalAlignment = TextAlignmentType.Center;
 
-        // Apply the style back to the cell
+        // Apply the modified style back to the cell
         headerCell.SetStyle(style);
 
         // Save the workbook to a file
-        workbook.Save("MergedHeader.xlsx");
+        workbook.Save("Output.xlsx");
     }
 }

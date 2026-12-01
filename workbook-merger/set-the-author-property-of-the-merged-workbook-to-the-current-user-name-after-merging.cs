@@ -1,72 +1,88 @@
-// Title: Merge several Excel workbooks into one file and set the merged workbook’s Author property to the current Windows user using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads a list of .xlsx files, copies each worksheet into a new Aspose.Cells workbook, assigns Environment.UserName to BuiltInDocumentProperties.Author, and saves the result. | Write a .NET program that merges multiple Excel workbooks, removes the default sheet, copies worksheets with AddCopy, sets the Author document property to the logged‑in user, and outputs a combined workbook.
-// Common Searches: c# aspnet merge multiple excel files and set author property programmatically | how to assign current Windows user as author in merged workbook using Aspose.Cells | copy worksheets from several workbooks into one and update built‑in document properties in .NET | Aspose.Cells set BuiltInDocumentProperties.Author after merging workbooks
-// Tags: Aspose.Cells merge workbooks C# | set built‑in document property author Aspose.Cells | copy worksheets using AddCopy Aspose.Cells | Environment.UserName workbook author property | save merged workbook as xlsx Aspose.Cells
+// Title: Set the Author metadata of a merged Excel workbook to the logged‑in Windows user with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set workbook author after merging multiple Excel files | How to assign the current Windows user as the author property in a merged workbook using Aspose.Cells | Merge several .xlsx files and set author metadata programmatically with Aspose.Cells | Aspose.Cells example for Workbook.Settings.WriteProtection.Author in C# | Use Environment.UserName to set Excel file author with Aspose.Cells
+// Tags: Aspose.Cells merge workbooks set author | Workbook.Settings.WriteProtection.Author C# | set Excel file author programmatically Aspose.Cells | merge multiple .xlsx files Aspose.Cells | Environment.UserName Excel author metadata
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// // This C# example uses Aspose.Cells to merge several .xlsx workbooks by copying each worksheet into a new workbook, clears the default sheet, sets the merged workbook’s Author built‑in document property to the current Windows user (Environment.UserName), and saves the combined file as an Xlsx document.
-class WorkbookMerger
+namespace MergeWorkbooksSetAuthor
 {
-    static void Main()
+    // The sample loads the first workbook as a base, copies worksheets from additional .xlsx files, sets the merged workbook's author to the current Windows user via Workbook.Settings.WriteProtection.Author, creates the output folder if needed, and saves the combined workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Paths of workbooks to merge
-            string[] sourceFiles = new string[]
+            // Expected arguments: input1.xlsx input2.xlsx ... output.xlsx
+            if (args.Length < 2)
             {
-                @"C:\Data\Workbook1.xlsx",
-                @"C:\Data\Workbook2.xlsx",
-                @"C:\Data\Workbook3.xlsx"
-            };
+                Console.WriteLine("Usage: MergeWorkbooksSetAuthor.exe <input1.xlsx> [<input2.xlsx> ...] <output.xlsx>");
+                return;
+            }
 
-            // Create a new workbook that will hold the merged content
-            Workbook mergedWorkbook = new Workbook();
+            // The last argument is the output file, the rest are input files
+            string outputPath = args[args.Length - 1];
+            string[] inputPaths = new string[args.Length - 1];
+            Array.Copy(args, inputPaths, args.Length - 1);
 
-            // Remove the default empty worksheet created by the constructor
-            mergedWorkbook.Worksheets.Clear();
-
-            // Iterate through each source workbook and copy its worksheets into the merged workbook
-            foreach (string filePath in sourceFiles)
+            // Validate input files exist
+            foreach (var path in inputPaths)
             {
-                if (!File.Exists(filePath))
+                if (!File.Exists(path))
                 {
-                    Console.WriteLine($"Source file not found: {filePath}");
-                    continue; // Skip missing files
-                }
-
-                // Load the source workbook
-                Workbook source = new Workbook(filePath);
-
-                // Copy each worksheet from the source workbook
-                foreach (Worksheet sheet in source.Worksheets)
-                {
-                    // Clone the worksheet into the merged workbook using its name
-                    mergedWorkbook.Worksheets.AddCopy(sheet.Name);
+                    Console.WriteLine($"Error: Input file not found - {path}");
+                    return;
                 }
             }
 
-            // Set the Author property of the merged workbook to the current user name
-            mergedWorkbook.BuiltInDocumentProperties.Author = Environment.UserName;
-
-            // Ensure output directory exists
-            string outputPath = @"C:\Data\MergedWorkbook.xlsx";
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
+                // Load the first workbook as the base merged workbook
+                Workbook mergedWorkbook = new Workbook(inputPaths[0]);
+
+                // Merge remaining workbooks
+                for (int i = 1; i < inputPaths.Length; i++)
+                {
+                    Workbook srcWorkbook;
+                    try
+                    {
+                        srcWorkbook = new Workbook(inputPaths[i]);
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Failed to load workbook '{inputPaths[i]}': {ex.Message}");
+                        continue; // skip this workbook and continue with others
+                    }
+
+                    foreach (Worksheet srcSheet in srcWorkbook.Worksheets)
+                    {
+                        // Add a copy of each worksheet to the merged workbook by name (compatible overload)
+                        mergedWorkbook.Worksheets.AddCopy(srcSheet.Name);
+                    }
+                }
+
+                // Set the author of the merged workbook to the current user name
+                string currentUser = Environment.UserName;
+                mergedWorkbook.Settings.WriteProtection.Author = currentUser;
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the merged workbook
+                mergedWorkbook.Save(outputPath);
+                Console.WriteLine($"Merged workbook saved to: {outputPath}");
+                Console.WriteLine($"Author property set to: {currentUser}");
             }
-
-            // Save the merged workbook
-            mergedWorkbook.Save(outputPath, SaveFormat.Xlsx);
-
-            Console.WriteLine($"Workbooks merged and saved to '{outputPath}'. Author set to '{Environment.UserName}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during merging:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,35 +1,36 @@
-// Title: Set narrow 0.25‑inch margins and landscape orientation for every worksheet using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells set 0.25 inch margins for all worksheets C# | C# Aspose.Cells change workbook page orientation to landscape | Apply identical page setup to each worksheet in Aspose.Cells .NET | Programmatically set narrow top and bottom margins in Aspose.Cells | Configure page layout margins and orientation for an Aspose.Cells workbook
-// Tags: worksheet margin configuration Aspose.Cells | landscape orientation page setup Aspose.Cells | apply page setup to all worksheets .NET | narrow worksheet margins Aspose.Cells | C# workbook print settings Aspose.Cells
+// Title: Set narrow page margins and print a worksheet in landscape orientation using Aspose.Cells for C#
+// Common Searches: Aspose.Cells C# set worksheet margins to 0.25 inches | How to print an Excel worksheet in landscape mode with Aspose.Cells | Configure page setup margins and orientation in Aspose.Cells .NET | C# Aspose.Cells PageSetup narrow margins example | Set custom page margins and landscape orientation for Excel file using Aspose.Cells
+// Tags: worksheet margin configuration Aspose.Cells C# | landscape orientation PageSetup Aspose.Cells | Aspose.Cells set margins inches | print layout settings workbook Aspose.Cells | custom page setup Aspose.Cells .NET
 
 using Aspose.Cells;
+using System;
 
-// The example creates a workbook, iterates through all worksheets, sets every margin (top, bottom, left, right, header, footer) to 18 points (0.25 inch), changes the page orientation to landscape, and saves the file as output.xlsx.
+// Creates a new workbook, accesses the first worksheet, sets all page margins to 0.25 inches, changes the orientation to landscape, and saves the file as Output.xlsx.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook (or load an existing one)
-        var workbook = new Workbook();
+        // Create a new workbook
+        Workbook workbook = new Workbook();
 
-        // Apply page setup to each worksheet in the workbook
-        foreach (Worksheet ws in workbook.Worksheets)
-        {
-            PageSetup pageSetup = ws.PageSetup;
+        // Access the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
 
-            // Set narrow margins (0.25 inch = 18 points)
-            pageSetup.TopMargin = 18;      // points
-            pageSetup.BottomMargin = 18;   // points
-            pageSetup.LeftMargin = 18;     // points
-            pageSetup.RightMargin = 18;    // points
-            pageSetup.HeaderMargin = 18;   // points
-            pageSetup.FooterMargin = 18;   // points
+        // Get the page setup object for the worksheet
+        PageSetup pageSetup = sheet.PageSetup;
 
-            // Set orientation to landscape
-            pageSetup.Orientation = PageOrientationType.Landscape;
-        }
+        // Set narrow margins (values are in inches)
+        pageSetup.LeftMargin = 0.25;    // left margin
+        pageSetup.RightMargin = 0.25;   // right margin
+        pageSetup.TopMargin = 0.25;     // top margin
+        pageSetup.BottomMargin = 0.25;  // bottom margin
+        pageSetup.HeaderMargin = 0.25;  // header margin
+        pageSetup.FooterMargin = 0.25;  // footer margin
 
-        // Save the workbook with the new page settings
-        workbook.Save("output.xlsx");
+        // Configure the worksheet to print in landscape orientation
+        pageSetup.Orientation = PageOrientationType.Landscape;
+
+        // Save the workbook to a file
+        workbook.Save("Output.xlsx", SaveFormat.Xlsx);
     }
 }

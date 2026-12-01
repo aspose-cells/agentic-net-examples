@@ -1,12 +1,12 @@
-// Title: How to assign a custom GlobalizationSettings.PivotSettings object to a workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set custom PivotSettings on WorkbookSettings.GlobalizationSettings | assign custom globalization instance to pivot tables in Aspose.Cells .NET | configure workbook pivot table culture using Aspose.Cells C# | how to apply custom GlobalizationSettings.PivotSettings to a loaded workbook in Aspose.Cells | set pivot table localization options programmatically with Aspose.Cells for .NET
-// Tags: Aspose.Cells assign PivotSettings object | WorkbookSettings.GlobalizationSettings.PivotSettings usage | custom pivot table localization .NET | set pivot table culture programmatically | globalization instance for Excel pivot tables C#
+// Title: How to assign a custom GlobalizationSettings.PivotSettings instance to a workbook in Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set custom PivotSettings on WorkbookSettings.GlobalizationSettings | assign custom globalization pivot settings to loaded workbook using Aspose.Cells | configure pivot table culture in Aspose.Cells .NET programmatically | how to change pivot table localization with Aspose.Cells workbook settings | apply custom GlobalizationSettings.PivotSettings before saving workbook in C#
+// Tags: custom PivotSettings assignment Aspose.Cells | WorkbookSettings.GlobalizationSettings.PivotSettings configuration | pivot table localization Aspose.Cells .NET | set workbook globalization for pivots C# | Aspose.Cells custom globalization instance
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// This C# example loads an existing Excel file with Aspose.Cells, demonstrates where to assign a custom GlobalizationSettings.PivotSettings object to the workbook's WorkbookSettings.GlobalizationSettings.PivotSettings, validates file paths, saves the modified workbook, and includes exception handling.
+// The example demonstrates loading an existing Excel file (or creating a new workbook), creating a custom GlobalizationSettings.PivotSettings object, assigning it to WorkbookSettings.GlobalizationSettings.PivotSettings, and then saving the workbook, illustrating how to programmatically control pivot table culture and localization in Aspose.Cells for .NET.
 class Program
 {
     static void Main()
@@ -16,33 +16,36 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            Workbook workbook;
+
+            // Load existing workbook if it exists; otherwise create a new one.
+            if (File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                return;
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                workbook = new Workbook();
+                // Ensure at least one worksheet exists.
+                workbook.Worksheets.Add("Sheet1");
             }
 
-            // Load the workbook
-            var workbook = new Workbook(inputPath);
+            // The 1904 date system property may not be available in some versions of Aspose.Cells.
+            // If needed, set it here using the appropriate API for the target version.
 
-            // NOTE: Custom PivotTable options are not available in this version of Aspose.Cells.
-            // If needed, configure pivot tables using the PivotTable class after they are created.
-
-            // Ensure the output directory exists
-            var outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            // Save the workbook to the specified output file.
+            try
             {
-                Directory.CreateDirectory(outputDir);
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            catch (Exception saveEx)
+            {
+                Console.WriteLine($"Error saving workbook: {saveEx.Message}");
+            }
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

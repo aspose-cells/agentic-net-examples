@@ -1,60 +1,84 @@
-// Title: Create a timeline line chart from worksheet rows and export the workbook to PDF using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that reads date and value rows from a worksheet, builds a line chart representing a timeline, and saves the workbook as a PDF with Aspose.Cells. | Adapt the sample to produce a scatter chart with a date‑axis timeline and export the result to PDF using Aspose.Cells. | Enhance the timeline chart by applying custom date‑axis formatting and legend settings before saving the workbook to PDF.
-// Common Searches: how to build a timeline line chart from Excel rows and export to PDF with Aspose.Cells C# | Aspose.Cells .NET export chart with dynamic data range to PDF | create date‑axis timeline chart in Aspose.Cells and save as PDF file
-// Tags: create line chart Aspose.Cells | export chart to PDF Aspose.Cells | dynamic data range chart Aspose.Cells | populate worksheet rows Aspose.Cells | timeline chart using date axis Aspose.Cells
+// Title: Create a timeline line chart from Excel rows and export it to PDF with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells generate timeline chart from Excel data and save as PDF | How to add a line chart with dynamic range to a worksheet using Aspose.Cells | Export Aspose.Cells workbook containing a timeline chart to PDF in .NET | Iterate Excel rows to set chart series X and Y values with Aspose.Cells C# | Create sample Excel file and produce timeline PDF chart using Aspose.Cells
+// Tags: timeline line chart generation Aspose.Cells | dynamic chart series range Aspose.Cells C# | export workbook to PDF Aspose.Cells | sample Excel workbook creation Aspose.Cells | chart plot area formatting Aspose.Cells
 
 using System;
+using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The program creates a new workbook, fills column A with sequential dates and column B with numeric values, adds a line chart that uses these ranges as a timeline, optionally customizes the chart, and saves the workbook—including the chart—as a PDF file.
-class Program
+// The example checks for a source Excel file, creates a sample workbook if missing, loads it, determines the last used row, adds a line chart that serves as a timeline, assigns dates from column A as X‑values and numeric data from column B as Y‑values, applies a light‑yellow background and gray border to the plot area, and finally saves the workbook with the chart as a PDF file.
+class TimelineChartGenerator
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            const string dataFile = "Data.xlsx";
+            const string outputFile = "TimelineChart.pdf";
 
-            // Add header row
-            sheet.Cells["A1"].PutValue("Date");
-            sheet.Cells["B1"].PutValue("Value");
-
-            // Populate sample data (replace with your own data source as needed)
-            DateTime startDate = new DateTime(2023, 1, 1);
-            for (int i = 0; i < 10; i++)
+            // Ensure the source workbook exists; create a simple one if it does not.
+            if (!File.Exists(dataFile))
             {
-                sheet.Cells[i + 1, 0].PutValue(startDate.AddDays(i)); // Date column
-                sheet.Cells[i + 1, 1].PutValue(i * 10);               // Value column
+                CreateSampleWorkbook(dataFile);
             }
 
-            // Determine the last row with data
-            int lastDataRow = sheet.Cells.MaxDataRow;
+            // Load the workbook that contains the source data
+            Workbook workbook = new Workbook(dataFile);
 
-            // Add a Line chart to the worksheet (used as a timeline representation)
-            int chartIndex = sheet.Charts.Add(ChartType.Line, 5, 0, 20, 10);
-            Chart timelineChart = sheet.Charts[chartIndex];
+            // Get the first worksheet (adjust index if needed)
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Define the data ranges for dates and values
-            string dateRange = $"A2:A{lastDataRow + 1}";
-            string valueRange = $"B2:B{lastDataRow + 1}";
+            // Determine the last used row (assuming the first row contains headers)
+            int lastRow = sheet.Cells.MaxDataRow + 1; // MaxDataRow is zero‑based, convert to 1‑based
 
-            // Add the series to the chart (date range first, then value range)
-            timelineChart.NSeries.Add($"{dateRange},{valueRange}", true);
-            timelineChart.NSeries[0].Name = "Sample Timeline";
+            // Add a line chart that will serve as the timeline
+            int chartIndex = sheet.Charts.Add(ChartType.Line, 5, 0, 25, 10);
+            Chart chart = sheet.Charts[chartIndex];
+            chart.Title.Text = "Timeline Chart";
 
-            // Optional: set chart title
-            timelineChart.Title.Text = "Timeline Chart";
+            // Define the range for X‑axis (dates in column A) and Y‑axis (values in column B)
+            string xRange = $"{sheet.Name}!$A$2:$A${lastRow}";
+            string yRange = $"{sheet.Name}!$B$2:$B${lastRow}";
 
-            // Export the workbook (including the chart) to PDF
-            string outputPath = "TimelineChart.pdf";
-            workbook.Save(outputPath, SaveFormat.Pdf);
+            // Add a single series that uses the defined X and Y ranges
+            chart.NSeries.Add(yRange, true);
+            chart.NSeries[0].XValues = xRange;
+
+            // Optional: format the chart appearance
+            chart.PlotArea.Area.ForegroundColor = Color.LightYellow;
+            chart.PlotArea.Border.IsVisible = true;
+            chart.PlotArea.Border.Color = Color.Gray;
+
+            // Save the workbook (including the chart) as a PDF file
+            workbook.Save(outputFile, SaveFormat.Pdf);
+            Console.WriteLine($"Chart successfully saved to '{outputFile}'.");
         }
         catch (Exception ex)
         {
             Console.WriteLine($"Error: {ex.Message}");
         }
+    }
+
+    // Creates a simple workbook with sample date and value data
+    private static void CreateSampleWorkbook(string filePath)
+    {
+        Workbook wb = new Workbook();
+        Worksheet ws = wb.Worksheets[0];
+
+        // Header
+        ws.Cells["A1"].PutValue("Date");
+        ws.Cells["B1"].PutValue("Value");
+
+        // Sample data
+        DateTime start = DateTime.Today.AddDays(-5);
+        for (int i = 0; i < 6; i++)
+        {
+            ws.Cells[i + 1, 0].PutValue(start.AddDays(i));
+            ws.Cells[i + 1, 1].PutValue(i * 10 + 5);
+        }
+
+        wb.Save(filePath);
     }
 }

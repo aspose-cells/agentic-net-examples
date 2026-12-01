@@ -1,122 +1,88 @@
-// Title: Create an Excel ListObject from XML file with dynamic column detection using Aspose.Cells for .NET (C#)
-// Common Searches: how to convert XML file to Excel table using Aspose.Cells C# | Aspose.Cells import XML and create ListObject with dynamic columns | C# read XML and generate Excel table with automatic headers Aspose | map XML elements to Excel columns programmatically Aspose.Cells | save XML data as styled Excel table using Aspose.Cells .NET
-// Tags: Aspose.Cells XML to ListObject conversion | dynamic column detection from XDocument | C# generate Excel table from XML data | apply table style to imported XML worksheet | error handling for missing XML file Aspose.Cells
+// Title: Import XML data into an Excel worksheet and generate a formatted ListObject table using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# import XML file into worksheet and create table | How to map XML elements to Excel table columns with Aspose.Cells | Create a ListObject from imported XML data with header detection in C# | Apply built‑in table style after importing XML into Excel using Aspose.Cells | Generate a sample XML file when missing and import it with Aspose.Cells
+// Tags: ImportXml method Excel worksheet | Create ListObject from imported data | Automatic header detection ListObject | TableStyleMedium9 application | C# generate sample XML for import
 
 using System;
 using System.IO;
-using System.Linq;
-using System.Xml.Linq;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-// The example loads an XML document, automatically derives column names from the first repeating element, writes headers and row data to the first worksheet, creates a ListObject (Excel table) over the populated range with a predefined style, and saves the workbook as an XLSX file, including robust error handling for missing files and load/save failures.
-class Program
+namespace XmlToTableImport
 {
-    static void Main()
+    // The example creates a new Workbook, imports XML data from a file into the first worksheet using the ImportXml method, determines the used range, adds a ListObject (Excel table) that treats the first row as headers, assigns a display name, applies the TableStyleMedium9 style, and saves the result as an XLSX file. If the XML source is absent, a simple sample XML file is generated automatically.
+    class Program
     {
-        // Path to the source XML file
-        string xmlPath = "data.xml";
-
-        // Verify that the XML file exists
-        if (!File.Exists(xmlPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: XML file not found at path '{xmlPath}'.");
-            return;
-        }
+            // Path to the XML file. You can pass a custom path as the first argument.
+            string xmlFilePath = args.Length > 0 ? args[0] : "data.xml";
 
-        XDocument xdoc;
-        try
-        {
-            // Load the XML document
-            xdoc = XDocument.Load(xmlPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading XML file: {ex.Message}");
-            return;
-        }
-
-        XElement? root = xdoc.Root;
-        if (root == null)
-        {
-            Console.WriteLine("The XML file does not contain a root element.");
-            return;
-        }
-
-        // Identify the first repeating element (e.g., <Item>) to derive column names
-        XElement? firstItem = root.Elements().FirstOrDefault();
-        if (firstItem == null)
-        {
-            Console.WriteLine("The XML file does not contain any data elements.");
-            return;
-        }
-
-        // Extract column names from child element names of the first item
-        var columnNames = firstItem.Elements()
-                                   .Select(e => e.Name.LocalName)
-                                   .ToList();
-
-        if (columnNames.Count == 0)
-        {
-            Console.WriteLine("No columns were detected in the XML data.");
-            return;
-        }
-
-        // Create a new workbook and get the first worksheet
-        Workbook workbook = new Workbook();
-        Worksheet sheet = workbook.Worksheets[0];
-        Cells cells = sheet.Cells;
-
-        // Write header row with column names
-        for (int col = 0; col < columnNames.Count; col++)
-        {
-            cells[0, col].PutValue(columnNames[col]);
-        }
-
-        // Write data rows for each repeating element
-        int currentRow = 1;
-        foreach (XElement item in root.Elements())
-        {
-            for (int col = 0; col < columnNames.Count; col++)
+            // Ensure the XML file exists. If not, create a simple sample file.
+            if (!File.Exists(xmlFilePath))
             {
-                string colName = columnNames[col];
-                XElement? element = item.Element(colName);
-                string value = element != null ? element.Value : string.Empty;
-                cells[currentRow, col].PutValue(value);
+                Console.WriteLine($"XML file \"{xmlFilePath}\" not found. Creating a sample XML file.");
+                string sampleXml = @"<?xml version='1.0' encoding='UTF-8'?>
+<Products>
+    <Product>
+        <Name>Apple</Name>
+        <Price>1.20</Price>
+        <Quantity>50</Quantity>
+    </Product>
+    <Product>
+        <Name>Banana</Name>
+        <Price>0.80</Price>
+        <Quantity>80</Quantity>
+    </Product>
+    <Product>
+        <Name>Orange</Name>
+        <Price>1.00</Price>
+        <Quantity>60</Quantity>
+    </Product>
+</Products>";
+                File.WriteAllText(xmlFilePath, sampleXml);
+                Console.WriteLine($"Sample XML file created at \"{Path.GetFullPath(xmlFilePath)}\".");
             }
-            currentRow++;
-        }
 
-        // Determine the range of the table (including header)
-        int totalRows = currentRow;               // number of rows written (header + data)
-        int totalCols = columnNames.Count;        // number of columns
+            try
+            {
+                // Create a new workbook.
+                Workbook workbook = new Workbook();
 
-        // Add a ListObject (Excel table) over the populated range
-        try
-        {
-            int tableIndex = sheet.ListObjects.Add(0, 0, totalRows - 1, totalCols - 1, true);
-            ListObject table = sheet.ListObjects[tableIndex];
-            table.DisplayName = "XmlDataTable";
-            table.TableStyleType = TableStyleType.TableStyleMedium9;
-            table.ShowTableStyleFirstColumn = true;
-            table.ShowTableStyleLastColumn = true;
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error creating Excel table: {ex.Message}");
-            // Continue without a table; the data is still written to the sheet.
-        }
+                // Import the XML data into the first worksheet starting at cell A1 (row 0, column 0).
+                workbook.ImportXml(xmlFilePath, "Sheet1", 0, 0);
 
-        // Save the workbook to an XLSX file
-        string outputPath = "Output.xlsx";
-        try
-        {
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error saving workbook: {ex.Message}");
+                // Get reference to the worksheet where data was imported.
+                Worksheet worksheet = workbook.Worksheets["Sheet1"];
+
+                // Determine the used range after import.
+                int maxRow = worksheet.Cells.MaxDataRow;
+                int maxCol = worksheet.Cells.MaxDataColumn;
+
+                // Create a table (ListObject) that covers the imported data.
+                // The first parameter (true) indicates that the first row contains column headers.
+                int tableIndex = worksheet.ListObjects.Add(0, 0, maxRow, maxCol, true);
+                ListObject table = worksheet.ListObjects[tableIndex];
+
+                // Give the table a meaningful display name (use DisplayName instead of Name for compatibility).
+                table.DisplayName = "ProductsTable";
+
+                // Apply a built‑in table style (optional).
+                table.TableStyleType = TableStyleType.TableStyleMedium9;
+
+                // Save the workbook.
+                string outputPath = "XmlImportedTable.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"XML data successfully imported and mapped to table \"{table.DisplayName}\".");
+                Console.WriteLine($"Workbook saved to \"{Path.GetFullPath(outputPath)}\".");
+            }
+            catch (Exception ex)
+            {
+                // Report any errors that occur during processing.
+                Console.WriteLine("An error occurred while importing XML to a table:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

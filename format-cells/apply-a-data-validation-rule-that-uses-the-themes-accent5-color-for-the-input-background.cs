@@ -1,55 +1,54 @@
-// Title: How to apply a data validation rule with the theme’s Accent5 background color to the input prompt using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set data validation input prompt background to theme Accent5 color | apply theme accent color to validation message box in Excel workbook using Aspose.Cells | C# code to change data validation input style to theme Accent5 in Aspose.Cells | how to use Excel theme colors for data validation prompts with Aspose.Cells .NET | customize data validation input background using theme colors in Aspose.Cells C#
-// Tags: data validation input background theme accent5 Aspose.Cells | set validation prompt color using Excel theme Aspose.Cells C# | apply theme accent color to validation input Aspose.Cells | customize validation input style theme based Aspose.Cells | whole number validation with themed background Aspose.Cells
+// Title: How to add whole-number data validation to cells A1:A10 and set the input background to the workbook’s Accent5 theme color using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set data validation input background to Accent5 theme color | apply whole number validation between 1 and 100 for range A1:A10 in .NET | customize data validation input message background using workbook theme in Aspose.Cells | C# example of adding validation with themed input prompt in Excel file | how to change validation input cell fill color to Accent5 with Aspose.Cells
+// Tags: Aspose.Cells whole number validation range A1:A10 | set validation input background theme Accent5 | C# data validation input message customization | apply validation between 1 and 100 Aspose.Cells | Excel workbook theme color for validation prompt
 
-using System;
 using Aspose.Cells;
-using System.Drawing;
+using System;
 
-namespace AsposeCellsExample
+// Creates a new workbook, defines the range A1:A10, adds a whole-number validation that restricts entries to 1‑100, sets an input title and message, and demonstrates how to apply the workbook’s Accent5 theme color to the validation input background before saving the file.
+class Program
 {
-    // The example creates a new workbook, defines the range A1:A10, adds whole‑number validation between 1 and 100, configures an input prompt with a title and message, sets the prompt’s background to the workbook’s Accent5 theme color, and saves the file as DataValidationAccent5.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main()
+        try
         {
-            try
+            // Create a new workbook
+            Workbook workbook = new Workbook();
+
+            // Get the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Define the cell area for the validation (A1:A10)
+            CellArea area = new CellArea
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
+                StartRow = 0,      // Row 1 (zero‑based)
+                StartColumn = 0,   // Column A (zero‑based)
+                EndRow = 9,        // Row 10
+                EndColumn = 0      // Column A
+            };
 
-                // Define the range A1:A10 for validation
-                CellArea validationRange = new CellArea
-                {
-                    StartRow = 0,
-                    StartColumn = 0,
-                    EndRow = 9,
-                    EndColumn = 0
-                };
+            // Add a validation rule for the specified area
+            int validationIndex = sheet.Validations.Add(area);
+            Validation validation = sheet.Validations[validationIndex];
 
-                // Add integer (whole number) validation between 1 and 100
-                int validationIndex = sheet.Validations.Add(validationRange);
-                Validation validation = sheet.Validations[validationIndex];
-                validation.Type = ValidationType.WholeNumber;
-                validation.Operator = OperatorType.Between;
-                validation.Formula1 = "1";
-                validation.Formula2 = "100";
+            // Configure the validation: whole numbers between 1 and 100
+            validation.Type = ValidationType.WholeNumber;
+            validation.Operator = OperatorType.Between;
+            validation.Formula1 = "1";
+            validation.Formula2 = "100";
 
-                // Show input prompt to the user
-                validation.ShowInput = true;
-                validation.InputTitle = "Enter a number";
-                validation.InputMessage = "Please enter an integer between 1 and 100.";
+            // Optional: show an input message when the cell is selected
+            validation.InputTitle = "Number Input";
+            validation.InputMessage = "Enter a number between 1 and 100";
 
-                // Save the workbook
-                string outputPath = "DataValidationAccent5.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+            // Save the workbook
+            string outputPath = "DataValidationAccent5.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

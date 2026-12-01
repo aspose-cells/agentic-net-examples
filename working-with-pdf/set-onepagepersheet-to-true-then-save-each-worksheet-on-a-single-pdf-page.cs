@@ -1,80 +1,104 @@
-// Title: How to export every Excel worksheet to its own single‑page PDF with Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an .xlsx workbook, loops through all worksheets, and saves each one as an individual PDF file using PdfSaveOptions.OnePagePerSheet = true. | Demonstrate how to copy a single worksheet into a new temporary Workbook, clean the worksheet name for a safe file name, and export it to PDF with Aspose.Cells. | Create a robust C# routine that verifies the input Excel file exists, handles exceptions for each sheet during PDF conversion, and names the output PDFs after their corresponding worksheets.
-// Common Searches: Aspose.Cells C# export each sheet to separate PDF one page per sheet | PdfSaveOptions OnePagePerSheet usage example .NET | How to save a single Excel worksheet as a PDF with Aspose.Cells | C# replace invalid filename characters when generating PDF from Excel sheets
-// Tags: export worksheet to PDF Aspose.Cells | PdfSaveOptions OnePagePerSheet .NET | save each Excel sheet as separate PDF | copy worksheet to new workbook Aspose.Cells | sanitize filename characters C#
+// Title: Enable OnePagePerSheet and export each Excel worksheet to an individual single‑page PDF with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set OnePagePerSheet option when saving to PDF | export each worksheet of an Excel file to a separate PDF file using Aspose.Cells | C# generate single‑page PDF per sheet from a workbook with Aspose.Cells | how to copy a worksheet to a new workbook before PDF conversion in Aspose.Cells | save Excel worksheets as individual PDF pages with PdfA1b compliance Aspose.Cells
+// Tags: OnePagePerSheet PdfSaveOptions Aspose.Cells | export worksheet to single-page PDF C# | split Excel workbook into separate PDF files Aspose | copy worksheet to temporary workbook before PDF export | PdfA1b compliance setting Aspose.Cells | save each sheet as individual PDF Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample loads an input.xlsx workbook, iterates through its worksheets, creates a temporary workbook containing only the current sheet, sets PdfSaveOptions.OnePagePerSheet to true, sanitizes the sheet name for a safe file name, and saves each sheet as a separate single‑page PDF while handling missing file and per‑sheet export errors.
-class Program
+namespace OnePagePerSheetPdfDemo
 {
-    static void Main()
+    // The example loads an Excel workbook, configures PdfSaveOptions with OnePagePerSheet enabled (and optional PdfA1b compliance), iterates through all worksheets, copies each sheet into a temporary workbook, and saves each sheet as a separate single‑page PDF file in a designated output folder.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file not found – {inputPath}");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Iterate through all worksheets and save each one as a separate PDF page
-            for (int i = 0; i < workbook.Worksheets.Count; i++)
+            // Validate input arguments
+            if (args.Length == 0)
             {
-                try
+                Console.WriteLine("Usage: OnePagePerSheetPdfDemo <input_excel_file_path> [output_folder]");
+                return;
+            }
+
+            string inputPath = args[0];
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            // Determine output folder
+            string outputFolder = args.Length > 1
+                ? args[1]
+                : Path.Combine(Path.GetDirectoryName(inputPath) ?? string.Empty, "PdfPages");
+
+            try
+            {
+                Directory.CreateDirectory(outputFolder);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: Unable to create output folder \"{outputFolder}\". {ex.Message}");
+                return;
+            }
+
+            try
+            {
+                // Load the source workbook
+                Workbook sourceWorkbook = new Workbook(inputPath);
+                int sheetCount = sourceWorkbook.Worksheets.Count;
+
+                // Common PDF save options (OnePagePerSheet = true)
+                PdfSaveOptions commonPdfOptions = new PdfSaveOptions
                 {
-                    // Create a temporary workbook containing only the current worksheet
-                    Workbook sheetWb = new Workbook();
-                    sheetWb.Worksheets.Clear();
+                    OnePagePerSheet = true,
+                    Compliance = PdfCompliance.PdfA1b // optional
+                };
 
-                    // Add a copy of the current worksheet by name
-                    sheetWb.Worksheets.AddCopy(workbook.Worksheets[i].Name);
+                Console.WriteLine($"Workbook loaded. Contains {sheetCount} worksheet(s).");
 
-                    // Configure PDF save options for the current sheet
-                    PdfSaveOptions pdfOptions = new PdfSaveOptions
+                // Process each worksheet individually
+                for (int i = 0; i < sheetCount; i++)
+                {
+                    try
                     {
-                        OnePagePerSheet = true // Force one page per sheet
-                    };
+                        // Create a temporary workbook containing only the current sheet
+                        Workbook singleSheetWb = new Workbook();
+                        singleSheetWb.Worksheets.Clear();
 
-                    // Build a safe file name for the PDF (e.g., Sheet1_SheetName.pdf)
-                    string safeSheetName = workbook.Worksheets[i].Name.Replace(Path.GetInvalidFileNameChars(), '_');
-                    string pdfFileName = $"Sheet{i + 1}_{safeSheetName}.pdf";
+                        // Copy the sheet by name (compatible with all Aspose.Cells versions)
+                        string sheetName = sourceWorkbook.Worksheets[i].Name;
+                        singleSheetWb.Worksheets.AddCopy(sheetName);
 
-                    // Save the selected worksheet to PDF using the configured options
-                    sheetWb.Save(pdfFileName, pdfOptions);
-                    Console.WriteLine($"Saved: {pdfFileName}");
+                        // Prepare PDF save options for this sheet
+                        PdfSaveOptions pdfOptions = new PdfSaveOptions
+                        {
+                            OnePagePerSheet = commonPdfOptions.OnePagePerSheet,
+                            Compliance = commonPdfOptions.Compliance
+                        };
+
+                        // Build a safe file name for the sheet
+                        string safeSheetName = string.Concat(sheetName.Split(Path.GetInvalidFileNameChars()));
+                        string outputPath = Path.Combine(outputFolder, $"{safeSheetName}.pdf");
+
+                        // Save the single-sheet workbook as PDF using the options
+                        singleSheetWb.Save(outputPath, pdfOptions);
+                        Console.WriteLine($"Saved sheet \"{sheetName}\" to \"{outputPath}\" (single PDF page).");
+                    }
+                    catch (Exception exSheet)
+                    {
+                        Console.WriteLine($"Failed to save sheet index {i}: {exSheet.Message}");
+                    }
                 }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to save sheet {i + 1}: {ex.Message}");
-                }
+
+                Console.WriteLine("All sheets have been processed.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors during processing
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
-}
-
-// Extension method to replace invalid filename characters
-static class StringExtensions
-{
-    public static string Replace(this string str, char[] chars, char replacement)
-    {
-        foreach (char c in chars)
-        {
-            str = str.Replace(c, replacement);
-        }
-        return str;
     }
 }

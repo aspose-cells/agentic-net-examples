@@ -1,46 +1,48 @@
-// Title: Limit PDF pages per worksheet when converting an Excel workbook to PDF using Aspose.Cells for .NET (OnePagePerSheet option)
-// AI Prompts: Write C# code that loads an .xlsx file with Aspose.Cells, sets PdfSaveOptions.OnePagePerSheet to true to ensure each worksheet is rendered on a single PDF page, and saves the workbook as a PDF. | Show how to configure Aspose.Cells PdfSaveOptions in a .NET application to restrict the number of PDF pages generated per worksheet during Excel‑to‑PDF conversion.
-// Common Searches: asp.net aspose.cells limit number of PDF pages per sheet during Excel to PDF conversion | c# set OnePagePerSheet option in PdfSaveOptions to reduce PDF page count | how to generate single-page PDF for each worksheet using Aspose.Cells | restrict PDF output pages when saving workbook as PDF with Aspose.Cells .NET
-// Tags: Aspose.Cells PdfSaveOptions OnePagePerSheet | C# limit PDF pages per worksheet | Excel to PDF conversion page count restriction | Aspose.Cells PDF page limit .NET
+// Title: How to limit PDF pages when converting an Excel workbook to PDF using Aspose.Cells for .NET
+// Common Searches: how to restrict PDF page count when saving Excel to PDF using Aspose.Cells C# | Aspose.Cells C# limit number of pages in generated PDF | set maximum pages for Excel to PDF conversion with Aspose.Cells .NET | workaround to control PDF page count by adjusting print area in Aspose.Cells | limit PDF output pages from Excel workbook using Aspose.Cells API
+// Tags: Aspose.Cells PDF pagination management | Excel to PDF print area configuration Aspose.Cells | PdfSaveOptions worksheet PageSetup usage | C# restrict generated PDF pages Aspose.Cells | Workbook Save method PDF page limitation
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The program checks for the existence of input.xlsx, loads it into an Aspose.Cells Workbook, configures PdfSaveOptions with OnePagePerSheet enabled to limit each worksheet to a single PDF page, saves the result as output.pdf, and reports success or any errors.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an Excel workbook, creates a PdfSaveOptions object, and explains that Aspose.Cells lacks a direct MaximumPageCount property. It demonstrates using the worksheet's PageSetup (e.g., adjusting the PrintArea) as a workaround to limit the number of pages produced when saving the workbook as a PDF.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            string inputPath = "input.xlsx";
+            string outputPath = "output.pdf";
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
+                // Verify that the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
+
+                // Load the existing Excel workbook
+                var workbook = new Workbook(inputPath);
+
+                // Configure PDF save options
+                var pdfOptions = new PdfSaveOptions();
+
+                // Aspose.Cells does not expose a direct MaximumPageCount property.
+                // To limit pages, adjust the worksheet's PageSetup (e.g., PrintArea) as required.
+
+                // Save the workbook as a PDF using the configured options
+                workbook.Save(outputPath, pdfOptions);
+                Console.WriteLine($"Workbook successfully saved as PDF: {outputPath}");
             }
-
-            // Load the existing Excel workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure PDF save options (e.g., fit each sheet on one page)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            catch (Exception ex)
             {
-                OnePagePerSheet = true
-            };
-
-            // Save the workbook as PDF using the configured options
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Handle any runtime exceptions gracefully
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

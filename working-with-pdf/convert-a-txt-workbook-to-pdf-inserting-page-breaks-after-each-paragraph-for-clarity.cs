@@ -1,59 +1,47 @@
-// Title: Convert a TXT file to PDF with a page break after each line using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that reads a .txt file, writes each line into separate rows of an Aspose.Cells worksheet, inserts a horizontal page break after each row, and saves the workbook as a PDF. | Show how to add page breaks between rows when exporting a text‑based worksheet to PDF with Aspose.Cells in a .NET application.
-// Common Searches: Aspose.Cells C# add horizontal page break after each row when saving workbook as PDF | How to convert a plain text file to PDF with line‑by‑line page breaks using Aspose.Cells | C# example for reading a .txt file into a worksheet and inserting page breaks before PDF export | Save text workbook as PDF with page breaks per paragraph Aspose.Cells .NET
-// Tags: Aspose.Cells insert horizontal page breaks | C# convert txt to PDF with Aspose.Cells | Aspose.Cells workbook to PDF with page breaks | read text file into worksheet Aspose.Cells | save worksheet as PDF Aspose.Cells
+// Title: Convert a TXT file to PDF with a page break after each paragraph using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells convert txt file to pdf with page break after each line | How to add a horizontal page break after each row when exporting to PDF with Aspose.Cells | Load plain text into an Aspose.Cells worksheet and save as PDF preserving paragraph breaks | Insert page breaks programmatically in Aspose.Cells before PDF conversion | Aspose.Cells txt to pdf conversion with paragraph spacing in C#
+// Tags: txt to workbook loading Aspose.Cells | horizontal page break insertion Aspose.Cells | pdf export with page breaks Aspose.Cells | auto-detect text format Aspose.Cells | row based paragraph breaks Aspose.Cells
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// The program reads a .txt file, writes each line into successive rows of a new Aspose.Cells workbook, adds a horizontal page break after every populated row, ensures the output folder exists, and then saves the workbook as a PDF document.
+// The example verifies the existence of an input.txt file, loads it into an Aspose.Cells Workbook (auto‑detecting the TXT format), adds a horizontal page break after each row to treat rows as paragraphs, and then saves the workbook as a PDF file using the SaveFormat.Pdf option.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.txt";
-        const string outputPath = "output.pdf";
+        const string inputFile = "input.txt";
+        const string outputFile = "output.pdf";
 
         try
         {
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+            // Verify that the input TXT file exists
+            if (!File.Exists(inputFile))
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                Console.WriteLine($"Error: Input file \"{inputFile}\" not found.");
                 return;
             }
 
-            // Read all lines from the text file; each line will become a row in the worksheet
-            string[] lines = File.ReadAllLines(inputPath);
+            // Load the TXT file into a workbook (format is auto‑detected)
+            Workbook workbook = new Workbook(inputFile);
 
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
+            // Work with the first worksheet (the TXT data is placed here)
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate the worksheet with the text lines
-            for (int i = 0; i < lines.Length; i++)
-            {
-                sheet.Cells[i, 0].PutValue(lines[i]);
-            }
+            // Determine the last row that contains data
+            int lastRow = sheet.Cells.MaxDataRow;
 
-            // Insert a horizontal page break after each populated row
-            // (row index is zero‑based, so we add a break at row+1)
-            for (int row = 0; row < lines.Length; row++)
+            // Insert a horizontal page break after each row (treat each row as a paragraph)
+            for (int row = 0; row <= lastRow; row++)
             {
+                // Add a page break after the current row
                 sheet.HorizontalPageBreaks.Add(row + 1);
             }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
             // Save the workbook as a PDF file
-            workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"PDF successfully created at \"{outputPath}\".");
+            workbook.Save(outputFile, SaveFormat.Pdf);
+            Console.WriteLine($"PDF file saved successfully to \"{outputFile}\".");
         }
         catch (Exception ex)
         {

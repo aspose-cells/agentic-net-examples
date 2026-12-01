@@ -1,15 +1,14 @@
-// Title: Create a PivotChart linked to an existing PivotTable in an XLS workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that opens an existing .xls file with Aspose.Cells, locates the first PivotTable, adds a column PivotChart bound to that PivotTable, sets a chart title, and saves the workbook. | Show how to use Aspose.Cells Chart.NSeries.Add method to bind a chart series to a PivotTable name and configure the chart type in C#. | Demonstrate error handling in C# for scenarios where the input .xls file is missing or the worksheet contains no PivotTables before creating a PivotChart with Aspose.Cells.
-// Common Searches: aspnet how to add a pivotchart to an existing xls file using Aspose.Cells | c# bind chart series to a pivot table name with Aspose.Cells | create column chart from pivot table in an xls workbook Aspose.Cells example | asp.net check for pivot tables before adding chart with Aspose.Cells
-// Tags: add pivotchart to xls workbook Aspose.Cells | bind chart series to pivot table Aspose.Cells C# | column pivotchart creation Aspose.Cells | load and save xls with chart Aspose.Cells | missing pivot table error handling Aspose.Cells
+// Title: Add a PivotChart to an existing XLS workbook and bind it to a PivotTable using Aspose.Cells for .NET
+// Common Searches: C# code to insert a PivotChart into an existing XLS file with Aspose.Cells | how to bind a column chart to a pivot table in Aspose.Cells .NET | Aspose.Cells example for creating and positioning a PivotChart in an XLS workbook | load XLS, add PivotChart, save workbook using Aspose.Cells C# | Aspose.Cells .NET add chart to worksheet and link to pivot table
+// Tags: pivotchart creation in XLS using Aspose.Cells | column chart pivot source assignment Aspose.Cells | chart positioning rows columns Aspose.Cells | loading and saving XLS workbook Aspose.Cells | setting chart title Aspose.Cells example
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Pivot;
 
-// The example loads an existing XLS workbook, retrieves the first PivotTable on the first worksheet, adds a column PivotChart bound to that PivotTable, sets a chart title, and saves the modified workbook as a new XLS file, including basic error handling for missing files or PivotTables.
+// The sample loads an existing XLS workbook, checks for a PivotTable on the first worksheet, adds a column PivotChart at a specified range, assigns the PivotTable as the chart's data source, sets a chart title, and saves the updated workbook to a new file.
 class Program
 {
     static void Main()
@@ -19,47 +18,51 @@ class Program
             const string inputPath = "input.xls";
             const string outputPath = "output.xls";
 
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Verify the input file exists before loading
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                Console.WriteLine($"Input file '{inputPath}' not found.");
                 return;
             }
 
-            // Load the existing XLS workbook
+            // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Get the first worksheet (adjust index if needed)
+            // Access the first worksheet
             Worksheet worksheet = workbook.Worksheets[0];
 
-            // Retrieve the first PivotTable on the worksheet
-            // (Assumes at least one PivotTable exists)
+            // Ensure there is at least one pivot table on the worksheet
             if (worksheet.PivotTables.Count == 0)
             {
-                Console.WriteLine("No PivotTable found on the first worksheet.");
+                Console.WriteLine("No pivot tables found on the first worksheet.");
                 return;
             }
+
+            // Retrieve the first pivot table
             PivotTable pivotTable = worksheet.PivotTables[0];
 
-            // Add a new chart to the worksheet
-            // Parameters: chart type, upper-left row, upper-left column, lower-right row, lower-right column
-            int chartIndex = worksheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+            // Define chart position
+            int upperLeftRow = 5;
+            int upperLeftColumn = 0;
+            int lowerRightRow = 20;
+            int lowerRightColumn = 10;
+
+            // Add a new column chart and obtain its reference
+            int chartIndex = worksheet.Charts.Add(ChartType.Column, upperLeftRow, upperLeftColumn, lowerRightRow, lowerRightColumn);
             Chart chart = worksheet.Charts[chartIndex];
 
-            // Set a title for the chart
-            chart.Title.Text = "Pivot Chart";
+            // Bind the chart to the pivot table (pivot chart)
+            chart.PivotSource = pivotTable.Name;
 
-            // Bind the chart to the PivotTable
-            // The first argument is the name of the PivotTable, the second indicates that the series are in columns
-            chart.NSeries.Add(pivotTable.Name, true);
+            // Set chart title
+            chart.Title.Text = "PivotChart Example";
 
-            // Save the workbook with the new PivotChart
+            // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

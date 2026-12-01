@@ -1,36 +1,55 @@
-// Title: How to update or add an integer custom property (ProjectId) in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# update existing custom document property value in Excel | Add integer custom property to Excel file with Aspose.Cells .NET | Set ProjectId custom property programmatically in a workbook using Aspose.Cells | Check and create missing custom document property in Excel via C# Aspose.Cells | Modify custom document properties of .xlsx using Aspose.Cells API
-// Tags: update custom document property Aspose.Cells | add integer custom property Excel .NET | custom property index lookup Aspose.Cells | modify workbook custom properties C# | Aspose.Cells custom property handling
+// Title: How to update or add an integer custom document property (ProjectId) in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set integer custom document property in existing Excel file | Add or modify custom property named ProjectId with Aspose.Cells .NET | Update custom document property value in workbook and save using Aspose.Cells C# | Check if custom property exists and change its value in Excel using Aspose.Cells | Aspose.Cells create new integer custom property when missing in workbook
+// Tags: Aspose.Cells custom document property manipulation | C# change numeric custom property in Excel workbook | Add new custom property when absent using Aspose.Cells | Workbook.CustomDocumentProperties example code | Persist workbook after property update with Aspose.Cells
 
 using Aspose.Cells;
 using System;
+using System.IO;
 
-// The example loads an Excel workbook, accesses its CustomDocumentProperties collection, searches for a property named "ProjectId", updates its integer value to 12345 if it exists, or adds the property with that value if it does not, and then saves the modified workbook.
+// The sample loads an existing Excel file into a Workbook, accesses its CustomDocumentProperties collection, checks for a property named "ProjectId", updates its integer value to 12345 if it exists or adds it if missing, and then saves the workbook to a new file.
 class Program
 {
     static void Main()
     {
-        // Load the workbook from a file
-        Workbook workbook = new Workbook("input.xlsx");
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
 
-        // Access the collection of custom document properties
-        var customProps = workbook.CustomDocumentProperties;
-
-        // Try to find the index of the property named "ProjectId"
-        int propIndex = customProps.IndexOf("ProjectId");
-
-        if (propIndex != -1)
+        // Ensure the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
         {
-            // Property exists – update its integer value
-            customProps[propIndex].Value = 12345; // set the new integer value here
-        }
-        else
-        {
-            // Property does not exist – optionally add it with the desired value
-            customProps.Add("ProjectId", 12345);
+            Console.WriteLine($"Error: Input file '{inputPath}' was not found.");
+            return;
         }
 
-        // Save the modified workbook to a new file
-        workbook.Save("output.xlsx");
+        try
+        {
+            // Load the workbook from the existing file
+            Workbook workbook = new Workbook(inputPath);
+
+            // Access the custom document properties collection
+            var customProps = workbook.CustomDocumentProperties;
+
+            // Check if the property "ProjectId" already exists
+            var existingProp = customProps["ProjectId"];
+            if (existingProp != null)
+            {
+                // Update the existing property's integer value
+                existingProp.Value = 12345;
+            }
+            else
+            {
+                // Add a new custom property with the integer value
+                customProps.Add("ProjectId", 12345);
+            }
+
+            // Save the workbook with the updated property
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            // Handle any unexpected errors gracefully
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

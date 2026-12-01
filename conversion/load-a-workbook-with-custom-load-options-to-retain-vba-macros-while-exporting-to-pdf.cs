@@ -1,39 +1,42 @@
-// Title: Convert a macro-enabled .xlsm workbook to PDF while preserving VBA macros using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export macro-enabled Excel file to PDF preserving VBA | How to keep VBA macros when converting .xlsm to PDF with Aspose.Cells | Load .xlsm workbook with macros and save as PDF in .NET | C# Aspose.Cells save workbook as PDF without losing macros | Convert macro-enabled Excel to PDF using Aspose.Cells .NET library
-// Tags: Aspose.Cells .xlsm PDF export | macro-enabled workbook loading C# | save workbook as PDF Aspose.Cells | VBA macro preservation .NET | Excel macro-enabled PDF generation
+// Title: Load an .xlsm workbook with VBA macros and save it as PDF using Aspose.Cells for .NET
+// Common Searches: how to open an .xlsm file with Aspose.Cells in C# and convert it to PDF | C# Aspose.Cells preserve VBA macros when converting Excel to PDF | load macro-enabled workbook using Aspose.Cells and export to PDF without losing macros | Aspose.Cells .NET convert macro-enabled Excel workbook to PDF example
+// Tags: Aspose.Cells .xlsm loading | Aspose.Cells PDF export | C# preserve VBA macros during conversion | Aspose.Cells custom load options | macro-enabled Excel PDF conversion
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example verifies the .xlsm file exists, loads it with Aspose.Cells (which automatically retains VBA macros), and saves the workbook as a PDF, handling errors and confirming successful conversion.
+// The sample checks for the presence of an input.xlsm file, loads it into an Aspose.Cells Workbook (keeping VBA macros in memory), and then saves the workbook as a PDF file using SaveFormat.Pdf, with error handling for any runtime issues.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsm";
-        const string outputPath = "output.pdf";
+        // Path to the source workbook that contains VBA macros
+        string sourcePath = "input.xlsm";
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        // Verify that the source file exists to avoid FileNotFoundException
+        if (!File.Exists(sourcePath))
         {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+            Console.WriteLine($"Error: The file \"{sourcePath}\" was not found.");
             return;
         }
 
+        // Path for the output PDF
+        string pdfPath = "output.pdf";
+
         try
         {
-            // Load the workbook (VBA macros are retained automatically for .xlsm files)
-            Workbook workbook = new Workbook(inputPath);
+            // Load the workbook (Aspose.Cells automatically detects the format)
+            Workbook workbook = new Workbook(sourcePath);
 
-            // Export the workbook to PDF
-            workbook.Save(outputPath, SaveFormat.Pdf);
+            // Save the workbook as PDF; macros are retained in the workbook object but not in the PDF
+            workbook.Save(pdfPath, SaveFormat.Pdf);
 
-            Console.WriteLine($"Successfully saved PDF to \"{outputPath}\".");
+            Console.WriteLine($"PDF successfully created at \"{pdfPath}\".");
         }
         catch (Exception ex)
         {
-            // Handle any runtime errors (e.g., loading or saving issues)
+            // Handle any runtime errors gracefully
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

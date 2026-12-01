@@ -1,87 +1,119 @@
-// Title: Highlight Circular Reference Cells in an Excel Workbook Using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells how to highlight cells involved in circular references | detect and mark circular reference errors while calculating formulas with Aspose.Cells | programmatically apply yellow background to Excel cells that cause circular reference exceptions | iterate through formula cells and catch circular reference exceptions using Aspose.Cells .NET | find circular reference cells in a workbook and save highlighted version with Aspose.Cells
-// Tags: circular reference detection Aspose.Cells | highlight circular reference cells C# | formula calculation exception handling Aspose.Cells | apply solid yellow style to Excel cells Aspose.Cells | iterate formula cells workbook Aspose.Cells | save highlighted workbook Aspose.Cells
+// Title: Identify and highlight circular‑reference cells in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: C# code to find and highlight circular reference cells with Aspose.Cells | how to automatically resolve circular references in an Excel file using Aspose.Cells | Aspose.Cells CalculateFormula catch circular reference exception and mark cells | extract offending cell address from Aspose.Cells circular reference error message | replace circular reference formula with its evaluated value in .NET
+// Tags: detect circular references Aspose.Cells .NET | apply yellow fill style Aspose.Cells | replace formula with value to break circular reference C# | parse cell address from Aspose.Cells exception | loop CalculateFormula until no circular references Aspose.Cells
 
 using System;
-using System.Drawing;
 using System.IO;
+using System.Drawing;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-namespace CircularReferenceHighlighter
+// The example loads an Excel workbook, creates a yellow fill style, and repeatedly calls CalculateFormula while catching circular‑reference exceptions. It parses the offending cell address from the exception message, applies the highlight style, clears the formula by inserting its evaluated value, and saves the corrected workbook.
+class CircularReferenceHighlighter
 {
-    // The example loads an Excel file, walks through each worksheet and formula cell, attempts to calculate each formula with CalculationOptions, catches exceptions that contain "circular reference", and highlights the offending cells by applying a solid yellow background style before saving the updated workbook.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        const string inputPath = @"Input.xlsx";
+        const string outputPath = @"Output.xlsx";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            Console.WriteLine($"Input file not found: {inputPath}");
+            return;
+        }
 
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+        Workbook workbook;
+        try
+        {
+            // Load the workbook
+            workbook = new Workbook(inputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to load workbook: {ex.Message}");
+            return;
+        }
 
-            Workbook workbook;
+        // Create a style for highlighting circular‑reference cells (yellow fill)
+        Style highlightStyle = workbook.CreateStyle();
+        highlightStyle.ForegroundColor = Color.Yellow;
+        highlightStyle.Pattern = BackgroundType.Solid;
+        StyleFlag styleFlag = new StyleFlag { CellShading = true };
+
+        // Repeatedly calculate formulas, removing circular references one by one
+        while (true)
+        {
             try
             {
-                workbook = new Workbook(inputPath);
+                workbook.CalculateFormula();
+                // No exception → all circular references resolved
+                break;
             }
-            catch (Exception ex)
+            // Catch circular reference errors by inspecting the exception message
+            catch (Exception ex) when (ex.Message != null && ex.Message.IndexOf("circular reference", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                Console.WriteLine($"Failed to load workbook: {ex.Message}");
-                return;
-            }
+                // Extract cell address from the exception message
+                string message = ex.Message;
+                string cellName = string.Empty;
 
-            // Options for formula calculation
-            var calcOptions = new CalculationOptions();
-
-            // Iterate through each worksheet and examine formula cells
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                Cells cells = sheet.Cells;
-
-                foreach (Cell cell in cells)
+                int start = message.IndexOf("cell ", StringComparison.OrdinalIgnoreCase);
+                if (start >= 0)
                 {
-                    if (!cell.IsFormula) continue;
+                    start += 5; // length of "cell "
+                    int end = message.IndexOfAny(new[] { '.', ' ', '\n', '\r' }, start);
+                    if (end > start)
+                        cellName = message.Substring(start, end - start);
+                }
 
-                    try
-                    {
-                        // Calculate the formula; if a circular reference exists an exception is thrown
-                        cell.Calculate(calcOptions);
-                    }
-                    catch (Exception ex)
-                    {
-                        // Detect circular reference by inspecting the exception message
-                        if (ex.Message.IndexOf("circular reference", StringComparison.OrdinalIgnoreCase) >= 0)
-                        {
-                            // Highlight cells involved in a circular reference
-                            Style style = cell.GetStyle();
-                            style.ForegroundColor = Color.Yellow;
-                            style.Pattern = BackgroundType.Solid;
-                            cell.SetStyle(style);
-                        }
-                        else
-                        {
-                            // Log other calculation errors without stopping the process
-                            Console.WriteLine($"Error calculating cell {cell.Name}: {ex.Message}");
-                        }
-                    }
+                if (string.IsNullOrEmpty(cellName))
+                {
+                    Console.WriteLine($"Unable to parse cell name from exception: {message}");
+                    break;
+                }
+
+                // Locate the cell (first worksheet is used here)
+                Worksheet sheet = workbook.Worksheets[0];
+                Cell cell = sheet?.Cells[cellName];
+                if (cell == null)
+                {
+                    Console.WriteLine($"Cell {cellName} not found.");
+                    break;
+                }
+
+                // Apply highlight style
+                cell.SetStyle(highlightStyle, styleFlag);
+
+                // Break the circular reference by replacing the formula with its current value
+                if (!string.IsNullOrEmpty(cell.Formula))
+                {
+                    object evaluatedValue = cell.Value;
+                    cell.Formula = string.Empty;
+                    cell.PutValue(evaluatedValue);
+                }
+                else
+                {
+                    // No formula to clear – exit to avoid infinite loop
+                    break;
                 }
             }
-
-            // Save the modified workbook
-            try
-            {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
-            }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+                // Unexpected exception – report and exit
+                Console.WriteLine($"Unexpected error during calculation: {ex.Message}");
+                break;
             }
+        }
+
+        // Save the modified workbook
+        try
+        {
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to save workbook: {ex.Message}");
         }
     }
 }

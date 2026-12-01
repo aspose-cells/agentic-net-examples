@@ -1,77 +1,75 @@
-// Title: Generate a localization report for multiple Excel workbooks with applied CultureInfo and error logging using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# apply French locale to Excel workbooks and log errors | create a summary workbook of processed files with culture info using Aspose.Cells | C# generate Excel report of workbook processing results and localization exceptions | save workbook after setting Settings.CultureInfo with Aspose.Cells .NET | capture and record localization errors when updating Excel file culture in C#
-// Tags: Aspose.Cells workbook cultureinfo assignment | C# Excel localization report generation | Aspose.Cells error handling for culture settings | Excel file processing summary with Aspose.Cells | Aspose.Cells save report workbook
+// Title: Create a localization error report in Excel that lists workbook paths, applied CultureInfo locales, and processing exceptions using Aspose.Cells for .NET (C#)
+// Common Searches: how to build an Excel localization report for multiple workbooks with Aspose.Cells in C# | Aspose.Cells set CultureInfo on a workbook and capture loading errors | C# generate a summary worksheet with workbook file path, locale and exception message using Aspose.Cells | auto‑fit columns and save a localization report workbook as .xlsx with Aspose.Cells | log localization processing failures to an Excel sheet using Aspose.Cells .NET API
+// Tags: Aspose.Cells set workbook CultureInfo | Aspose.Cells log localization errors to worksheet | Aspose.Cells auto-fit columns for report sheet | Aspose.Cells save workbook as Xlsx format | Aspose.Cells generate Excel localization summary
 
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using Aspose.Cells;
 
-// The example loads each Excel file from a list, assigns a target CultureInfo (e.g., fr-FR) to the workbook via Settings.CultureInfo, saves the workbook, and captures any exception. It records the workbook name, applied locale, and error message, then creates a new workbook, writes a header (Workbook, Applied Locale, Error) and populates rows with the collected data, finally saving the report as LocalizationReport.xlsx.
-class Program
+namespace LocalizationReportGenerator
 {
-    static void Main()
+    // The C# program iterates a list of workbook file paths with target locale identifiers, loads each workbook via Aspose.Cells, assigns the specified CultureInfo to the workbook's Settings, and records the file path, applied locale, and any exception message into a new worksheet. It auto‑fits the columns and saves the report as an Xlsx file.
+    class Program
     {
-        // List of workbook file paths to process
-        var workbookFiles = new List<string>
+        static void Main(string[] args)
         {
-            "Book1.xlsx",
-            "Book2.xlsx"
-            // Add additional workbook paths as needed
-        };
-
-        // Desired locale to apply to each workbook
-        var targetLocale = new CultureInfo("fr-FR");
-
-        // Collection to hold report entries
-        var reportEntries = new List<(string WorkbookName, string Locale, string ErrorMessage)>();
-
-        foreach (var filePath in workbookFiles)
-        {
-            string error = string.Empty;
-
-            try
+            // List of workbooks to process with their target locale identifiers.
+            // Example entries; replace with actual data as needed.
+            var workbooksToProcess = new List<(string FilePath, string Locale)>
             {
-                // Load workbook (use provided load rule)
-                var wb = new Workbook(filePath);
+                (@"C:\Data\Workbook1.xlsx", "en-US"),
+                (@"C:\Data\Workbook2.xlsx", "fr-FR"),
+                (@"C:\Data\Workbook3.xlsx", "de-DE")
+            };
 
-                // Apply locale (use provided create rule by setting property)
-                wb.Settings.CultureInfo = targetLocale;
+            // Create a new workbook that will hold the report.
+            var reportWorkbook = new Workbook();
+            var reportSheet = reportWorkbook.Worksheets[0];
+            reportSheet.Name = "Localization Report";
 
-                // Save workbook after applying locale (use provided save rule)
-                wb.Save(filePath);
-            }
-            catch (Exception ex)
+            // Write header row.
+            reportSheet.Cells[0, 0].PutValue("Workbook Path");
+            reportSheet.Cells[0, 1].PutValue("Applied Locale");
+            reportSheet.Cells[0, 2].PutValue("Localization Error");
+
+            int currentRow = 1; // Start writing data from the second row.
+
+            foreach (var (filePath, locale) in workbooksToProcess)
             {
-                // Capture any localization errors
-                error = ex.Message;
+                try
+                {
+                    // Load the workbook.
+                    var workbook = new Workbook(filePath);
+
+                    // Apply the requested locale.
+                    var cultureInfo = new CultureInfo(locale);
+                    workbook.Settings.CultureInfo = cultureInfo;
+
+                    // Record successful processing.
+                    reportSheet.Cells[currentRow, 0].PutValue(filePath);
+                    reportSheet.Cells[currentRow, 1].PutValue(cultureInfo.Name);
+                    reportSheet.Cells[currentRow, 2].PutValue(string.Empty);
+                }
+                catch (Exception ex)
+                {
+                    // Record any error that occurred during loading or locale application.
+                    reportSheet.Cells[currentRow, 0].PutValue(filePath);
+                    reportSheet.Cells[currentRow, 1].PutValue(locale);
+                    reportSheet.Cells[currentRow, 2].PutValue(ex.Message);
+                }
+
+                currentRow++;
             }
 
-            // Record the result for the report
-            reportEntries.Add((Path.GetFileName(filePath), targetLocale.Name, error));
+            // Auto-fit columns for better readability.
+            reportSheet.AutoFitColumns();
+
+            // Save the report workbook.
+            string reportPath = @"C:\Data\LocalizationReport.xlsx";
+            reportWorkbook.Save(reportPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Localization report generated at: {reportPath}");
         }
-
-        // Create a new workbook for the report (use provided create rule)
-        var reportWb = new Workbook();
-        var sheet = reportWb.Worksheets[0];
-        sheet.Name = "Localization Report";
-
-        // Write header row
-        sheet.Cells["A1"].PutValue("Workbook");
-        sheet.Cells["B1"].PutValue("Applied Locale");
-        sheet.Cells["C1"].PutValue("Error");
-
-        // Populate report rows
-        for (int i = 0; i < reportEntries.Count; i++)
-        {
-            int rowIndex = i + 2; // Data starts at row 2
-            sheet.Cells[$"A{rowIndex}"].PutValue(reportEntries[i].WorkbookName);
-            sheet.Cells[$"B{rowIndex}"].PutValue(reportEntries[i].Locale);
-            sheet.Cells[$"C{rowIndex}"].PutValue(reportEntries[i].ErrorMessage);
-        }
-
-        // Save the report workbook (use provided save rule)
-        reportWb.Save("LocalizationReport.xlsx");
     }
 }

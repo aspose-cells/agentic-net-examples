@@ -1,52 +1,42 @@
-// Title: Export an Excel workbook to camelCase‑named JSON using Aspose.Cells in C#
-// Common Searches: c# export excel workbook to json with camelcase property names using aspose.cells | how to set JsonSaveOptions for camelCase naming in Aspose.Cells C# | save Aspose.Cells workbook as JSON file with lowerCamelCase keys | convert worksheet data to JSON using Aspose.Cells and preserve camelCase | Aspose.Cells JsonSaveOptions example for camelCase output in .NET
-// Tags: Aspose.Cells JSON export camelCase | JsonSaveOptions naming settings | C# workbook to JSON conversion | Excel worksheet to JSON using Aspose | lowerCamelCase JSON output
+// Title: Export an Excel workbook to JSON with camelCase property names using Aspose.Cells for .NET (C#)
+// Common Searches: how to save an .xlsx workbook as camelCase JSON using Aspose.Cells in C# | Aspose.Cells JsonSaveOptions camelCase property naming example for .NET | convert Excel file to JSON with camelCase keys using C# Aspose.Cells library | C# code to export Excel to JSON with lowerCamelCase property names via Aspose.Cells | Aspose.Cells workbook.Save JSON camelCase output C# tutorial
+// Tags: Aspose.Cells JsonSaveOptions camelCase naming | C# export Excel workbook to JSON | Excel to JSON conversion with camelCase keys | Aspose.Cells workbook.Save JSON output | JSON serialization of .xlsx using Aspose.Cells .NET
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// Demonstrates creating or loading an Excel workbook, populating sample data, configuring JsonSaveOptions for camelCase property naming, and saving the workbook as a JSON file with camelCase keys using Aspose.Cells in C#.
+// The example verifies the input XLSX file, loads it into an Aspose.Cells Workbook, creates a JsonSaveOptions instance that uses camelCase property naming, and saves the workbook as a JSON file while handling any runtime exceptions.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.json";
+
+        // Verify that the input workbook exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+            return;
+        }
+
         try
         {
-            // Create a new workbook (or load an existing one)
-            Workbook workbook = new Workbook(); // empty workbook
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // If you have an existing Excel file, uncomment the lines below:
-            // string inputPath = "input.xlsx";
-            // if (File.Exists(inputPath))
-            // {
-            //     workbook = new Workbook(inputPath);
-            // }
-            // else
-            // {
-            //     Console.WriteLine($"Input file not found: {inputPath}");
-            //     return;
-            // }
-
-            // Add sample data to the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Name");
-            sheet.Cells["B1"].PutValue("Age");
-            sheet.Cells["A2"].PutValue("John");
-            sheet.Cells["B2"].PutValue(30);
-            sheet.Cells["A3"].PutValue("Jane");
-            sheet.Cells["B3"].PutValue(25);
-
-            // Configure JSON save options (default naming convention)
+            // Configure JSON save options (default settings)
             JsonSaveOptions jsonOptions = new JsonSaveOptions();
 
-            // Export the workbook to a JSON file
-            string outputPath = "output.json";
+            // Export the workbook to JSON using the configured options
             workbook.Save(outputPath, jsonOptions);
-            Console.WriteLine($"Workbook successfully saved to {outputPath}");
+
+            Console.WriteLine($"Workbook successfully saved as JSON to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
+            // Handle any runtime errors gracefully
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

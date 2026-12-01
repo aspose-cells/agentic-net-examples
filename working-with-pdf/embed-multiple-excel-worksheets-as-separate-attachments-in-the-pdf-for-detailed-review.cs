@@ -1,65 +1,120 @@
-// Title: Create individual PDF files for each Excel worksheet and a combined PDF using Aspose.Cells in C#
-// AI Prompts: Write C# code that loads an Excel workbook with Aspose.Cells, loops through all worksheets, and saves each worksheet as a separate PDF named after the sheet. | Add logic to the same program to export the whole workbook as a single combined PDF after generating the per‑sheet PDFs.
-// Common Searches: Aspose.Cells C# export each worksheet to a separate PDF file | How to save an entire Excel workbook as one PDF and also get per‑sheet PDFs using Aspose.Cells | C# generate PDF files for every sheet in an Excel workbook with Aspose.Cells | Create temporary workbook for single‑sheet PDF conversion Aspose.Cells | Save Excel worksheets as individual PDFs and a combined PDF in .NET
-// Tags: Aspose.Cells per‑sheet PDF export | C# generate individual worksheet PDFs | combined workbook PDF generation Aspose.Cells | temporary workbook single sheet conversion | save Excel as PDF with Aspose.Cells
+// Title: Generate a ZIP archive with a cover PDF and individual worksheet PDFs from an Excel workbook using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells export each worksheet to a separate PDF file | How to create a cover PDF that shows workbook details with Aspose.Cells | Package multiple PDF files into a ZIP archive in .NET | Use PdfSaveOptions SheetSet to save a single sheet as PDF in C# | Create temporary PDF attachments from Excel sheets and zip them
+// Tags: Aspose.Cells export worksheet to PDF C# | PdfSaveOptions SheetSet single sheet export | generate cover PDF with workbook summary Aspose.Cells | zip multiple PDFs .NET C# | memory stream PDF creation Aspose.Cells
 
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The program verifies the input Excel file, loads it with Aspose.Cells, iterates through each worksheet, creates a temporary workbook containing only that sheet, removes the default empty sheet, saves the temporary workbook as a PDF named after the sheet, and finally saves the original workbook as a single combined PDF, handling errors throughout.
-class Program
+namespace EmbedWorksheetsAsPdfAttachments
 {
-    static void Main()
+    // The example loads an Excel workbook, iterates through its worksheets, and uses PdfSaveOptions with a SheetSet to render each sheet as an individual PDF stored in memory. It then adds workbook information to the first sheet to create a cover PDF, writes all PDFs to temporary files, and bundles the cover PDF plus the worksheet PDFs into a ZIP archive, cleaning up temporary files afterwards.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
-
-            // Verify that the input Excel file exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+                // Input Excel file – change the path as needed
+                const string inputExcelPath = "input.xlsx";
 
-            // Load the source Excel workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Generate a separate PDF for each worksheet (optional demonstration)
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                try
+                if (!File.Exists(inputExcelPath))
                 {
-                    // Create a temporary workbook containing only the current worksheet
-                    Workbook tempWb = new Workbook();
-                    tempWb.Worksheets.AddCopy(sheet.Name);
+                    Console.WriteLine($"Error: The file '{inputExcelPath}' does not exist.");
+                    return;
+                }
 
-                    // Remove the default empty sheet that exists in a new workbook
-                    if (tempWb.Worksheets.Count > 1)
+                // Load the workbook
+                Workbook workbook = new Workbook(inputExcelPath);
+                int sheetCount = workbook.Worksheets.Count;
+
+                // Prepare a list that will hold each worksheet's PDF representation
+                List<(string FileName, byte[] Content)> worksheetPdfAttachments = new List<(string, byte[])>();
+
+                // Convert each worksheet to an individual PDF stored in memory
+                for (int i = 0; i < sheetCount; i++)
+                {
+                    // Configure PDF save options to render only the current sheet
+                    PdfSaveOptions pdfOptions = new PdfSaveOptions
                     {
-                        tempWb.Worksheets.RemoveAt(0);
+                        // Use SheetSet to limit rendering to a single sheet by index
+                        SheetSet = new SheetSet(new int[] { i })
+                    };
+
+                    using (MemoryStream ms = new MemoryStream())
+                    {
+                        // Save the selected sheet to the memory stream
+                        workbook.Save(ms, pdfOptions);
+                        ms.Position = 0;
+
+                        // Store the PDF bytes together with a meaningful file name
+                        string attachmentName = $"{workbook.Worksheets[i].Name}.pdf";
+                        worksheetPdfAttachments.Add((attachmentName, ms.ToArray()));
                     }
 
-                    // Save the temporary workbook as a PDF file
-                    string sheetPdfPath = $"{sheet.Name}.pdf";
-                    tempWb.Save(sheetPdfPath, SaveFormat.Pdf);
-                    Console.WriteLine($"Generated PDF for sheet \"{sheet.Name}\": {sheetPdfPath}");
+                    Console.WriteLine($"Worksheet '{workbook.Worksheets[i].Name}' saved as PDF attachment.");
                 }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to generate PDF for sheet \"{sheet.Name}\": {ex.Message}");
-                }
-            }
 
-            // Save the original workbook as a single PDF
-            workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"Combined PDF generated successfully: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // -----------------------------------------------------------------
+                // Create a simple cover PDF (first worksheet with explanatory text)
+                // -----------------------------------------------------------------
+                // We'll reuse the first worksheet to generate a cover page.
+                string coverFileName = "Cover.pdf";
+                using (MemoryStream coverStream = new MemoryStream())
+                {
+                    // Add explanatory text to the first worksheet
+                    Worksheet coverSheet = workbook.Worksheets[0];
+                    coverSheet.Cells["A1"].PutValue($"Workbook: {Path.GetFileName(inputExcelPath)}");
+                    coverSheet.Cells["A2"].PutValue($"Total worksheets: {sheetCount}");
+                    coverSheet.Cells["A4"].PutValue("Each worksheet is attached as a separate PDF for detailed review.");
+
+                    // Save as PDF
+                    workbook.Save(coverStream, new PdfSaveOptions());
+                    File.WriteAllBytes(coverFileName, coverStream.ToArray());
+                }
+
+                // -----------------------------------------------------------------
+                // Package cover PDF and worksheet PDFs into a ZIP archive
+                // -----------------------------------------------------------------
+                const string outputZipPath = "Workbook_With_Worksheet_Attachments.zip";
+
+                // Ensure any existing archive is removed
+                if (File.Exists(outputZipPath))
+                {
+                    File.Delete(outputZipPath);
+                }
+
+                using (FileStream zipToOpen = new FileStream(outputZipPath, FileMode.Create))
+                using (ZipArchive archive = new ZipArchive(zipToOpen, ZipArchiveMode.Create))
+                {
+                    // Add cover PDF
+                    archive.CreateEntryFromFile(coverFileName, coverFileName);
+
+                    // Add each worksheet PDF
+                    foreach (var attachment in worksheetPdfAttachments)
+                    {
+                        string tempPath = Path.Combine(Path.GetTempPath(), attachment.FileName);
+                        File.WriteAllBytes(tempPath, attachment.Content);
+                        archive.CreateEntryFromFile(tempPath, attachment.FileName);
+                        File.Delete(tempPath);
+                    }
+                }
+
+                // Clean up temporary cover PDF
+                if (File.Exists(coverFileName))
+                {
+                    File.Delete(coverFileName);
+                }
+
+                Console.WriteLine($"ZIP archive with embedded worksheet PDFs saved to '{outputZipPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            }
         }
     }
 }

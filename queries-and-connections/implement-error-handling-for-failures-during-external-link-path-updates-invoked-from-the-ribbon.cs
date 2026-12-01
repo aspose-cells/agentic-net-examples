@@ -1,80 +1,65 @@
-// Title: Add comprehensive exception handling while updating external workbook link paths with Aspose.Cells for .NET
-// Common Searches: how to catch errors when changing external link paths in an Excel file using Aspose.Cells C# | Aspose.Cells update external workbook link path with try‑catch in .NET | C# code to safely modify ExternalLinkExternalWorkbook path and handle missing file errors | handle per‑link failures while updating external links via Aspose.Cells ribbon command | best practice for exception handling when saving workbook after external link updates in Aspose.Cells
-// Tags: Aspose.Cells external link path update exception handling | C# reflection external link modification Aspose.Cells | Excel workbook load save error handling Aspose.Cells | per‑link error handling external workbook links | updating ExternalLinkExternalWorkbook path .NET
+// Title: Add comprehensive exception handling for updating external link paths in Excel workbooks using Aspose.Cells for .NET
+// Common Searches: how to catch errors when changing external reference paths in an Aspose.Cells workbook via C# | C# Aspose.Cells replace external link path from ribbon and log failures | handle file not found exception while updating external links in Excel using Aspose.Cells | best practice for exception handling when modifying formulas that contain external file paths in Aspose.Cells | debugging external link update errors in Aspose.Cells .NET application
+// Tags: Aspose.Cells external link path update exception handling | C# workbook formula external reference replacement | validate workbook existence Aspose.Cells | log external link update failures .NET | ribbon command external link path change Aspose.Cells
 
 using System;
 using System.IO;
-using System.Reflection;
 using Aspose.Cells;
 
-// The example shows how to verify a workbook file exists, load it with Aspose.Cells, iterate through its ExternalLinks, use reflection to set the ExternalLinkPath for ExternalLinkExternalWorkbook objects, and save the workbook, while wrapping each step in try‑catch blocks to report missing files, load/save failures, and individual link update errors.
+// The example demonstrates loading an Excel workbook with Aspose.Cells, scanning all worksheets and cells for formulas that contain a specified old external file path, replacing the path with a new one, and saving the workbook. The entire operation is wrapped in a try‑catch block that validates the workbook file, captures any exceptions (including FileNotFoundException), and writes error details to the console, providing robust error handling for ribbon‑initiated link updates.
 public class ExternalLinkUpdater
 {
-    /// <param name="workbookPath">Full path to the workbook file.</param>
-    /// <param name="newExternalPath">The new path to assign to each external link.</param>
-    public void UpdateExternalLinkPaths(string workbookPath, string newExternalPath)
+    // Entry point for console execution.
+    public static void Main(string[] args)
     {
-        // Verify that the workbook file exists before attempting to load it
-        if (!File.Exists(workbookPath))
+        if (args.Length < 3)
         {
-            Console.WriteLine($"Workbook file not found: {workbookPath}");
+            Console.WriteLine("Usage: ExternalLinkUpdater <workbookPath> <oldExternalPath> <newExternalPath>");
             return;
         }
 
+        var updater = new ExternalLinkUpdater();
+        updater.UpdateExternalLinkPath(args[0], args[1], args[2]);
+    }
+
+    // This method can be called from any UI or service layer.
+    public void UpdateExternalLinkPath(string workbookPath, string oldExternalPath, string newExternalPath)
+    {
         try
         {
-            // Load the workbook (lifecycle rule: load)
+            // Verify that the workbook file exists to avoid FileNotFoundException.
+            if (!File.Exists(workbookPath))
+                throw new FileNotFoundException($"Workbook file not found: {workbookPath}");
+
+            // Load the workbook.
             Workbook workbook = new Workbook(workbookPath);
 
-            // Iterate through all external links in the workbook
-            foreach (ExternalLink link in workbook.Worksheets.ExternalLinks)
+            int updatedLinks = 0;
+
+            // Iterate through all worksheets and cells to replace external link paths in formulas.
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                try
+                Cells cells = sheet.Cells;
+                foreach (Cell cell in cells)
                 {
-                    // Use reflection to avoid direct dependency on a specific ExternalLink type
-                    Type linkType = link.GetType();
-                    if (linkType.Name == "ExternalLinkExternalWorkbook")
+                    if (cell.IsFormula && !string.IsNullOrEmpty(cell.Formula) && cell.Formula.Contains(oldExternalPath))
                     {
-                        PropertyInfo pathProp = linkType.GetProperty("ExternalLinkPath", BindingFlags.Public | BindingFlags.Instance);
-                        if (pathProp != null && pathProp.CanWrite)
-                        {
-                            pathProp.SetValue(link, newExternalPath);
-                        }
+                        cell.Formula = cell.Formula.Replace(oldExternalPath, newExternalPath);
+                        updatedLinks++;
                     }
-                }
-                catch (Exception linkEx)
-                {
-                    // Handle failure for a specific external link
-                    Console.WriteLine($"Failed to update external link (type: {link.GetType().Name}): {linkEx.Message}");
                 }
             }
 
-            // Save the workbook (lifecycle rule: save)
-            workbook.Save(workbookPath);
+            // Save the workbook back to the same file.
+            workbook.Save(workbookPath, SaveFormat.Xlsx);
+
+            // Inform the caller of success.
+            Console.WriteLine($"{updatedLinks} external link(s) were updated successfully.");
         }
         catch (Exception ex)
         {
-            // General error handling for load/save failures
-            Console.WriteLine($"Error processing workbook '{workbookPath}': {ex.Message}");
+            // Log the error details.
+            Console.Error.WriteLine($"An error occurred while updating external link paths: {ex.Message}");
         }
-    }
-}
-
-public class Program
-{
-    // Entry point required for a console application
-    public static void Main(string[] args)
-    {
-        if (args.Length < 2)
-        {
-            Console.WriteLine("Usage: <exe> <workbookPath> <newExternalPath>");
-            return;
-        }
-
-        string workbookPath = args[0];
-        string newExternalPath = args[1];
-
-        var updater = new ExternalLinkUpdater();
-        updater.UpdateExternalLinkPaths(workbookPath, newExternalPath);
     }
 }

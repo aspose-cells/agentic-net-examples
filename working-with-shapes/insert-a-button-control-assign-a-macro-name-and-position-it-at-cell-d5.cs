@@ -1,53 +1,69 @@
-// Title: Insert a button shape at cell D5, set its caption, and assign a macro name using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code with Aspose.Cells that adds a Button shape covering cells D5:E6 on the first worksheet, sets the button text to "Run Macro", assigns an OnAction macro name, and saves the workbook. | Create a reusable C# method that takes a worksheet, a target cell address (e.g., D5), a button caption, and a macro name, then inserts the button shape at that location using Aspose.Cells and returns the updated workbook.
-// Common Searches: Aspose.Cells C# add button shape to specific cell D5 | How to assign a VBA macro to a button created with Aspose.Cells .NET | Place Excel button over D5:E6 using Aspose.Cells API | Set button caption and OnAction property in Aspose.Cells C# example | Save workbook with macro‑linked button using Aspose.Cells for .NET
-// Tags: add button shape Aspose.Cells C# | assign macro name to Aspose.Cells button | position button at cell D5 Excel | Aspose.Cells shape API button placement | create macro‑linked button in .xlsx with Aspose.Cells
+// Title: Add a Button shape to cell D5, assign a VBA macro, and save the workbook using Aspose.Cells for .NET
+// Common Searches: asp.net add button shape to cell D5 with macro using Aspose.Cells | c# Aspose.Cells place button at D5 and set MacroName property | how to assign a VBA macro to a button control in Aspose.Cells worksheet | Aspose.Cells example for creating an Excel button that runs MyMacro() | save an Excel file with a button that triggers a macro using Aspose.Cells C#
+// Tags: add button shape Aspose.Cells C# | set button MacroName Aspose.Cells | position button at cell D5 Aspose.Cells | button control Excel VBA macro Aspose.Cells | save workbook with button macro Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, adds a Button shape covering cells D5:E6 on the first worksheet, sets its caption to "Run Macro", and saves the file as ButtonWithMacro.xlsx.
-class Program
+namespace AsposeCellsButtonMacroDemo
 {
-    static void Main()
+    // The sample creates a new workbook, adds a Button shape positioned at cell D5 (row 4, column 3) with defined height and width, assigns the MacroName "MyMacro()" and a caption, then saves the file as an XLSX workbook using Aspose.Cells for .NET.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Define the cell range for the button (D5:E6)
-            int upperLeftRow = 4;      // Row 5 (zero‑based)
-            int upperLeftColumn = 3;   // Column D
-            int lowerRightRow = 5;     // Row 6
-            int lowerRightColumn = 4;  // Column E
+                // Define the target cell for the button (D5)
+                // Row and column indices are zero‑based: D -> column 3, 5 -> row 4
+                int targetRow = 4;      // Row 5 (zero‑based)
+                int targetColumn = 3;   // Column D (zero‑based)
 
-            // Height and width of the button (in points)
-            int height = 30;
-            int width = 100;
+                // Define button size (in pixels)
+                int buttonHeight = 30;
+                int buttonWidth = 80;
 
-            // Add a button shape to the worksheet
-            Button button = sheet.Shapes.AddButton(
-                upperLeftRow, upperLeftColumn,
-                lowerRightRow, lowerRightColumn,
-                height, width);
+                // Offsets within the cell (top and left) – set to 0 for top‑left alignment
+                int offsetTop = 0;
+                int offsetLeft = 0;
 
-            // Set the button's caption
-            button.Text = "Run Macro";
+                // Add a Button control to the worksheet
+                // Signature: AddButton(int upperLeftRow, int top, int upperLeftColumn, int left, int height, int width)
+                Shape buttonShape = worksheet.Shapes.AddButton(
+                    targetRow,          // upper left row index
+                    offsetTop,          // vertical offset in pixels
+                    targetColumn,       // upper left column index
+                    offsetLeft,         // horizontal offset in pixels
+                    buttonHeight,       // height in pixels
+                    buttonWidth);       // width in pixels
 
-            // Save the workbook
-            string outputPath = "ButtonWithMacro.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Set the macro name that will be called when the button is clicked
+                // The macro name must match a VBA macro defined in the workbook (e.g., "MyMacro")
+                buttonShape.MacroName = "MyMacro()";
+
+                // Optionally set the button caption
+                buttonShape.Text = "Run Macro";
+
+                // Save the workbook to a file
+                string outputPath = "ButtonWithMacro.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Button added at cell D5 with macro name 'MyMacro()'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

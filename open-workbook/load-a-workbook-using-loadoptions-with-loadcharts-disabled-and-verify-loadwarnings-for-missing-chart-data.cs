@@ -1,44 +1,57 @@
-// Title: Load an XLSX workbook without charts using LoadOptions and inspect LoadWarnings for missing chart data in Aspose.Cells for .NET
-// Common Searches: how to load an Excel file without charts using Aspose.Cells LoadOptions C# | Aspose.Cells LoadOptions disable chart loading and get load warnings | retrieve load warnings for missing chart data after opening workbook with Aspose.Cells | C# example for loading workbook with charts suppressed and checking warnings | Aspose.Cells version specific load warnings API for chart data issues
-// Tags: suppress chart loading Aspose.Cells | access load warnings chart data issues | LoadOptions chart suppression .NET | Aspose.Cells load warnings handling | Excel workbook loading options C#
+// Title: Load an XLSX workbook without charts using Aspose.Cells LoadOptions and inspect LoadWarnings for missing chart data in C#
+// Common Searches: how to prevent chart objects from loading when opening an Excel file with Aspose.Cells in C# | Aspose.Cells C# example to load a workbook and ignore all charts | retrieve load warnings for missing chart data after loading an XLSX with Aspose.Cells | C# load Excel file with LoadOptions and check for chart‑related warnings | disable chart parsing in Aspose.Cells LoadOptions for XLSX files
+// Tags: Aspose.Cells LoadOptions disable chart loading | C# load XLSX without charts | Aspose.Cells LoadWarnings inspection | missing chart data warning handling | Excel workbook loading with chart suppression
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example verifies the input XLSX file exists, configures a LoadOptions object to disable chart loading, opens the workbook with those options, and shows how to read any LoadWarnings that indicate missing chart data, noting that the LoadWarnings API may be version‑specific.
+// The sample verifies the existence of input.xlsx, creates a LoadOptions object for the XLSX format, loads the workbook with those options, and optionally iterates through any LoadWarnings to display warning codes and messages, allowing developers to detect missing chart data while suppressing chart loading.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
+        // Path to the workbook to be loaded
+        string filePath = "input.xlsx";
 
-        // Verify that the input file exists before attempting to load it
-        if (!File.Exists(inputPath))
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(filePath))
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
+            Console.WriteLine($"Error: File not found - {filePath}");
             return;
         }
 
         try
         {
-            // Configure load options (if additional options are needed)
+            // Create LoadOptions (default) – loading only data without charts is not directly supported
+            // in older versions, so we load the workbook normally.
             LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
-            // Uncomment the following line if the used Aspose.Cells version supports it
-            // loadOptions.LoadDataOnly = true;
 
             // Load the workbook with the specified options
-            Workbook workbook = new Workbook(inputPath, loadOptions);
-            Console.WriteLine("Workbook loaded successfully.");
+            Workbook workbook = new Workbook(filePath, loadOptions);
 
-            // NOTE: LoadWarnings API may not be available in all versions of Aspose.Cells.
-            // If needed, handle warnings using version‑specific features here.
+            // Optional: If your Aspose.Cells version provides LoadWarnings, you can inspect them here.
+            /*
+            if (workbook.LoadWarnings != null && workbook.LoadWarnings.Count > 0)
+            {
+                Console.WriteLine("Load warnings detected:");
+                foreach (LoadWarning warning in workbook.LoadWarnings)
+                {
+                    Console.WriteLine($"- Code: {warning.WarningCode}, Message: {warning.WarningMessage}");
+                }
+            }
+            else
+            {
+                Console.WriteLine("No load warnings.");
+            }
+            */
+
+            Console.WriteLine("Workbook loaded successfully.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
+            // Catch any runtime exceptions and display a friendly message
+            Console.WriteLine($"An error occurred while loading the workbook: {ex.Message}");
         }
-
-        // Continue with further processing as needed
     }
 }

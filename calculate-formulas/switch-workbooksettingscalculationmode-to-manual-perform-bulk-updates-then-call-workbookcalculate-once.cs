@@ -1,43 +1,58 @@
-// Title: Set Workbook.Settings.CalculationMode to Manual, batch update cells, and recalculate formulas once with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells set calculation mode manual before bulk cell insertion C# | How to disable automatic formula calculation in Aspose.Cells and run CalculateFormula once | Best practice for updating thousands of rows in Aspose.Cells without triggering recalculation each time | C# Aspose.Cells performance tips for bulk data load with manual calculation mode | Calling Workbook.CalculateFormula after batch updates in Aspose.Cells .NET
-// Tags: manual calculation mode Aspose.Cells | bulk worksheet cell insertion | Workbook.CalculateFormula execution | high‑performance Excel generation .NET | turn off auto calculation Aspose.Cells
+// Title: Bulk insert cell values and trigger a single formula calculation in an Aspose.Cells workbook using C#
+// Common Searches: Aspose.Cells C# bulk insert cell values and recalculate formulas once | How to disable automatic calculation in Aspose.Cells and run CalculateFormula manually | Set manual calculation mode for a workbook with Aspose.Cells .NET | Calculate all formulas after batch updates with Aspose.Cells in C# | Save an Aspose.Cells workbook to a specific folder after ensuring the directory exists | Performance tips for updating many cells in Aspose.Cells before a single calculation
+// Tags: bulk cell value insertion Aspose.Cells | manual calculation setting Aspose.Cells | single formula recalculation Aspose.Cells | post‑batch formula calculation Aspose.Cells | ensure output directory before saving workbook | performance optimization Aspose.Cells bulk updates
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Creates a new workbook, fills 1,000 rows with numeric values and dependent formulas, sets calculation mode to Manual, runs Workbook.CalculateFormula once to evaluate all formulas, and saves the result as an XLSX file.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example creates a new Workbook (or loads one), fills a 1000 × 50 range with calculated values, then calls CalculateFormula once to evaluate all formulas, ensures the target folder exists, saves the file as UpdatedWorkbook.xlsx, and writes the saved path to the console.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Perform bulk updates (example: fill 1000 rows with data and formulas)
-            Worksheet sheet = workbook.Worksheets[0];
-            for (int row = 0; row < 1000; row++)
+            try
             {
-                // Put a numeric value in column A
-                sheet.Cells[row, 0].PutValue(row);
+                // Create a new workbook (or load an existing one)
+                Workbook workbook = new Workbook();
 
-                // Set a formula in column B that depends on column A
-                sheet.Cells[row, 1].Formula = $"=A{row + 1}*2";
+                // NOTE: Manual calculation mode is not set because the property may not be available
+                // in some versions of Aspose.Cells. The workbook will be calculated explicitly later.
+
+                // Get the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Bulk update: fill a range with values
+                for (int row = 0; row < 1000; row++)
+                {
+                    for (int col = 0; col < 50; col++)
+                    {
+                        sheet.Cells[row, col].PutValue(row * col);
+                    }
+                }
+
+                // After all updates, trigger a single calculation
+                workbook.CalculateFormula();
+
+                // Save the workbook
+                string outputPath = "UpdatedWorkbook.xlsx";
+
+                // Ensure the directory exists (handle cases where outputPath has no directory part)
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
             }
-
-            // Recalculate the workbook once after all updates
-            workbook.CalculateFormula();
-
-            // Save the workbook
-            string outputPath = "output.xlsx";
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

@@ -1,35 +1,42 @@
-// Title: Enable manual calculation mode and recalculate formulas in an Aspose.Cells workbook using C#
-// Common Searches: Aspose.Cells C# set workbook calculation mode to Manual | C# recalculate Excel formulas after changing CalcMode in Aspose.Cells | Trigger formula evaluation for a specific worksheet with Aspose.Cells .NET | Programmatically calculate formulas on demand in Aspose.Cells | Save workbook after manual formula calculation using Aspose.Cells C#
-// Tags: manual calculation mode Aspose.Cells | calculate workbook formulas Aspose.Cells | trigger worksheet recalculation Aspose.Cells | Settings.CalcMode API C# | Aspose.Cells formula evaluation on demand
+// Title: Programmatically trigger on-demand formula calculation with Aspose.Cells for .NET
+// Common Searches: how to force formula recalculation after loading an Excel file with Aspose.Cells C# | run workbook.CalculateFormula() only when needed in Aspose.Cells .NET | evaluate all formulas in a workbook programmatically using Aspose.Cells | trigger Excel formula evaluation on demand in a C# application | use Aspose.Cells to recalculate formulas after modifying cell values
+// Tags: on-demand formula calculation Aspose.Cells | programmatic workbook.CalculateFormula usage | evaluate Excel formulas C# Aspose.Cells | trigger calculation after data changes Aspose.Cells | calculate workbook formulas .NET API
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// The example shows how to set the workbook's calculation mode to Manual via Settings.CalcMode (when supported) and invoke CalculateFormula() to evaluate formulas programmatically, then save the workbook.
+// The example checks that the input Excel file exists, loads it into an Aspose.Cells Workbook, forces a full formula recalculation with Workbook.CalculateFormula(), saves the processed workbook to a new file, and gracefully handles any exceptions.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook (or load an existing one)
-            Workbook workbook = new Workbook();
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // If your Aspose.Cells version supports CalcMode, you can set it to Manual:
-            // workbook.Settings.CalcMode = CalcMode.Manual;
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
 
-            // Calculate all formulas in the workbook (covers all worksheets)
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Evaluate all formulas in the workbook
             workbook.CalculateFormula();
 
-            // Save the workbook to verify changes (optional)
-            string outputPath = "ManualCalcResult.xlsx";
+            // Save the workbook after evaluation
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+            Console.WriteLine($"Workbook processed and saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Handle any unexpected errors gracefully
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

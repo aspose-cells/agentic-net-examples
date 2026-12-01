@@ -1,50 +1,71 @@
-// Title: Change the linked cell of an existing CheckBox shape in an Excel workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Locate a CheckBox shape on a worksheet, assign a new address to its LinkedCell property, and save the workbook with Aspose.Cells in C#. | After rearranging a sheet layout, modify the linked cell reference of a checkbox by updating the CheckBox.LinkedCell value and persisting the changes.
-// Common Searches: asp.net c# how to set linked cell for a checkbox shape using aspose.cells | update checkbox linked cell address programmatically in an existing Excel workbook | change linked cell of Excel form control checkbox with Aspose.Cells C# example | modify checkbox shape binding after rearranging cells in Aspose.Cells
-// Tags: Aspose.Cells CheckBox LinkedCell property | C# edit Excel shape linked cell | programmatic checkbox binding Aspose.Cells | modify form control cell reference | update Excel checkbox link via API
+// Title: Update the LinkedCell of an existing CheckBox shape in an Excel worksheet with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells change linked cell of a checkbox after moving it | how to set new LinkedCell address for Excel form control checkbox using Aspose.Cells | update checkbox linked cell programmatically in .NET workbook | Aspose.Cells modify CheckBox LinkedCell property in existing spreadsheet
+// Tags: Aspose.Cells CheckBox LinkedCell property | C# update Excel form control linked cell | modify checkbox linked cell address Aspose.Cells | Excel worksheet programmatic checkbox cell reference | Aspose.Cells shape property manipulation C#
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// Loads an existing workbook, finds the first CheckBox shape on the first worksheet, sets its LinkedCell property to a new cell address (e.g., "D5"), and saves the updated file.
-class Program
+namespace UpdateCheckBoxLinkedCell
 {
-    static void Main()
+    // Loads an existing Excel file, ensures a CheckBox shape is present on the first worksheet, changes its LinkedCell property to a new address (e.g., B2), and saves the workbook with the updated linked cell reference using Aspose.Cells for .NET.
+    class Program
     {
-        // Load the existing workbook (replace with your file path)
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Get the worksheet that contains the CheckBox (using index or name)
-        Worksheet worksheet = workbook.Worksheets[0]; // or workbook.Worksheets["Sheet1"]
-
-        // Locate the CheckBox shape.
-        // If you know the name of the CheckBox, you can compare ws.Shapes[i].Name.
-        CheckBox checkBox = null;
-        for (int i = 0; i < worksheet.Shapes.Count; i++)
+        static void Main(string[] args)
         {
-            if (worksheet.Shapes[i] is CheckBox)
-            {
-                // Example: match by name
-                // if (worksheet.Shapes[i].Name == "CheckBox1")
-                // {
-                //     checkBox = (CheckBox)worksheet.Shapes[i];
-                //     break;
-                // }
+            // Paths for input and output files.
+            // Adjust these paths as needed for your environment.
+            string inputPath = "input.xlsx";
+            string outputPath = "output_updated.xlsx";
 
-                // If name is not known, take the first CheckBox found
-                checkBox = (CheckBox)worksheet.Shapes[i];
-                break;
+            try
+            {
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
+                // Assume we are working with the first worksheet.
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Retrieve the collection of check boxes on the worksheet.
+                CheckBoxCollection checkBoxes = worksheet.CheckBoxes;
+
+                // If there are no check boxes, create one for demonstration.
+                if (checkBoxes.Count == 0)
+                {
+                    Console.WriteLine("No CheckBox found. Adding a new CheckBox at A1.");
+                    int addedIndex = checkBoxes.Add(0, 0, 20, 100); // row, column, height, width
+                    CheckBox newBox = checkBoxes[addedIndex];
+                    newBox.Text = "Demo CheckBox";
+                    // Initially link it to cell A1.
+                    newBox.LinkedCell = "A1";
+                }
+
+                // For this example, we will update the first CheckBox in the collection.
+                CheckBox checkBoxToUpdate = checkBoxes[0];
+
+                // Display current linked cell.
+                Console.WriteLine($"Current LinkedCell of CheckBox[0]: {checkBoxToUpdate.LinkedCell}");
+
+                // Define the new linked cell address.
+                // This could be calculated based on layout changes; here we use a static example.
+                string newLinkedCell = "B2";
+
+                // Update the LinkedCell property.
+                checkBoxToUpdate.LinkedCell = newLinkedCell;
+
+                // Verify the update.
+                Console.WriteLine($"LinkedCell updated to: {checkBoxToUpdate.LinkedCell}");
+
+                // Save the workbook with the updated linked cell reference.
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                // Output any errors that occur during processing.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
-
-        if (checkBox != null)
-        {
-            // Update the linked cell reference to reflect the new layout.
-            // Change "D5" to whatever cell you need the CheckBox to be linked to.
-            checkBox.LinkedCell = "D5";
-        }
-
-        // Save the modified workbook (replace with your desired output path)
-        workbook.Save("output.xlsx");
     }
 }

@@ -1,13 +1,12 @@
-// Title: Hide Y‑axis major gridlines in a column chart with Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code using Aspose.Cells to create a column chart and turn off the Y‑axis major gridlines. | Show how to set the ValueAxis.MajorGridLines.IsVisible property to false for a chart in Aspose.Cells .NET. | Provide a complete Aspose.Cells example that builds a workbook, adds data, inserts a column chart, and hides the Y‑axis gridlines before saving.
-// Common Searches: Aspose.Cells C# hide Y axis gridlines in column chart | disable value axis major gridlines Aspose.Cells .NET example | remove Y‑axis lines from Excel chart using Aspose.Cells C# | chart formatting hide Y‑axis gridlines Aspose.Cells tutorial | how to turn off Y axis gridlines in Aspose.Cells generated Excel file
-// Tags: hide value axis major gridlines Aspose.Cells C# | column chart gridline visibility Aspose.Cells | Aspose.Cells chart formatting hide Y axis | set ValueAxis.MajorGridLines.IsVisible false | Aspose.Cells workbook chart appearance customization
+// Title: C# example for hiding major and minor Y‑axis gridlines in an Aspose.Cells column chart
+// Common Searches: C# hide Y axis gridlines in Aspose.Cells column chart | Aspose.Cells hide value axis major gridlines .NET | remove minor gridlines from chart axis using Aspose.Cells C# | how to disable chart gridlines in an Excel workbook with Aspose.Cells | Aspose.Cells chart formatting hide Y‑axis gridlines example
+// Tags: aspnet hide chart value axis gridlines | aspnet column chart gridline visibility | aspnet chart formatting hide major gridlines | aspnet chart formatting hide minor gridlines | excel workbook chart appearance customization
 
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using System;
 
-// The sample creates a new workbook, fills it with sample sales data, adds a column chart, disables the Y‑axis major gridlines by setting ValueAxis.MajorGridLines.IsVisible to false, and saves the file as ChartWithHiddenYGridlines.xlsx.
+// The sample creates a new workbook, adds sample sales data, inserts a column chart, and then disables both major and minor gridlines on the chart's Y‑axis (value axis) before saving the file as ChartHideYGridlines.xlsx.
 class Program
 {
     static void Main()
@@ -28,26 +27,24 @@ class Program
             sheet.Cells["B3"].PutValue(150);
             sheet.Cells["B4"].PutValue(130);
 
-            // Add a column chart (positioned from row 5, column 0 to row 20, column 7)
+            // Add a column chart to the worksheet (rows 5‑20, columns 0‑7)
             int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 7);
             Chart chart = sheet.Charts[chartIndex];
 
-            // Define the data range for the series (values)
+            // Set the data range for the series and categories
             chart.NSeries.Add("B2:B4", true);
-            // Category (X‑axis) data – optional; if omitted, default numeric categories are used
-            // chart.NSeries[0].CategoryData = "A2:A4";
+            chart.NSeries.CategoryData = "A2:A4";
 
-            // Hide Y‑axis (value axis) major gridlines for a cleaner look
+            // Hide Y‑axis (value axis) major and minor gridlines for a cleaner look
             chart.ValueAxis.MajorGridLines.IsVisible = false;
+            chart.ValueAxis.MinorGridLines.IsVisible = false;
 
-            // Save the workbook
-            string outputPath = "ChartWithHiddenYGridlines.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            // Save the workbook with the chart
+            workbook.Save("ChartHideYGridlines.xlsx");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,13 +1,13 @@
-// Title: Create a worksheet table from a cell range and assign a custom name with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# create table from range A1:C5 and set custom table name | Add ListObject to worksheet using zero‑based indices and assign DisplayName in Aspose.Cells | Apply TableStyleMedium9 to a worksheet table programmatically with Aspose.Cells .NET | Save workbook containing a named table as XLSX using Aspose.Cells C# | Set custom name for ListObject table in Aspose.Cells example code
-// Tags: add ListObject from cell range Aspose.Cells | set custom table DisplayName C# | apply TableStyleMedium9 programmatically | define table range using zero‑based indices | save workbook with XLSX format containing table
+// Title: Create a worksheet table from a cell range and assign a custom display name using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells create a ListObject from a specific cell range with header row | Aspose.Cells set custom display name for a worksheet table in .NET | How to define CellArea and add a table with style in Aspose.Cells C# | Saving a workbook with a named table to XLSX using Aspose.Cells | Apply built‑in table style to a ListObject in Aspose.Cells C#
+// Tags: CellArea‑based ListObject generation Aspose.Cells | Assigning DisplayName to Aspose.Cells tables | Setting TableStyleType for Aspose.Cells ListObject | Workbook.Save to XLSX format Aspose.Cells | Renaming worksheet and adding table Aspose.Cells
 
-using Aspose.Cells;
-using Aspose.Cells.Tables;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Tables;
 
-// The example creates a new workbook, fills cells A1:C5 with sample data, defines the range using zero‑based row and column indices, adds a ListObject covering that range, sets its DisplayName to "MyCustomTable" and applies TableStyleMedium9, then saves the file as Output.xlsx.
+// The example creates a new Workbook, renames the first worksheet, fills cells A1:C5 with sample data, defines a CellArea covering that range, adds a ListObject (table) with headers, sets its DisplayName to a custom value, applies a built‑in table style, and saves the workbook as an XLSX file.
 class Program
 {
     static void Main()
@@ -17,49 +17,73 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Access the first worksheet and give it a friendly name
+            // Access the first worksheet and give it a name
             Worksheet sheet = workbook.Worksheets[0];
             sheet.Name = "DataSheet";
 
-            // Fill sample data into range A1:C5
+            // Populate sample data in the range A1:C5
             sheet.Cells["A1"].PutValue("ID");
             sheet.Cells["B1"].PutValue("Name");
             sheet.Cells["C1"].PutValue("Score");
+
             sheet.Cells["A2"].PutValue(1);
             sheet.Cells["B2"].PutValue("Alice");
             sheet.Cells["C2"].PutValue(85);
+
             sheet.Cells["A3"].PutValue(2);
             sheet.Cells["B3"].PutValue("Bob");
             sheet.Cells["C3"].PutValue(92);
+
             sheet.Cells["A4"].PutValue(3);
             sheet.Cells["B4"].PutValue("Charlie");
             sheet.Cells["C4"].PutValue(78);
+
             sheet.Cells["A5"].PutValue(4);
             sheet.Cells["B5"].PutValue("Diana");
             sheet.Cells["C5"].PutValue(88);
 
-            // Define the range that will become a table (A1:C5)
-            int firstRow = 0;          // zero‑based index for row 1
-            int firstColumn = 0;       // zero‑based index for column A
-            int totalRows = 5;
-            int totalColumns = 3;
+            // Define the cell area that will become the table (A1:C5)
+            CellArea tableArea = new CellArea
+            {
+                StartRow = 0,      // Row 1 (zero‑based)
+                StartColumn = 0,   // Column A
+                EndRow = 4,        // Row 5
+                EndColumn = 2      // Column C
+            };
 
-            // Add a table (ListObject) to the worksheet based on the defined range
-            int tableIndex = sheet.ListObjects.Add(firstRow, firstColumn, totalRows, totalColumns, true);
+            // Add a ListObject (table) to the worksheet using the defined area
+            int tableIndex = sheet.ListObjects.Add(
+                tableArea.StartRow,
+                tableArea.StartColumn,
+                tableArea.EndRow,
+                tableArea.EndColumn,
+                true); // true indicates the first row contains column headers
+
             ListObject table = sheet.ListObjects[tableIndex];
 
-            // Assign a custom name and style to the table
+            // Assign a custom display name to the table (Aspose.Cells uses DisplayName)
             table.DisplayName = "MyCustomTable";
+
+            // Apply a built‑in table style
             table.TableStyleType = TableStyleType.TableStyleMedium9;
 
-            // Save the workbook to a file
+            // Define output path
             string outputPath = "Output.xlsx";
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook to a file
             workbook.Save(outputPath, SaveFormat.Xlsx);
             Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

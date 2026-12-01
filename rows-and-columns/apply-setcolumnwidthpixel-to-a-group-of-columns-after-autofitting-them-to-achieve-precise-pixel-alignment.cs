@@ -1,52 +1,32 @@
-// Title: Auto‑fit columns B‑D and then enforce a 120‑pixel width for each column using Aspose.Cells for .NET (C#)
-// AI Prompts: Auto‑fit columns B, C, and D in a worksheet and then set each column to exactly 120 pixels using Aspose.Cells in C#. | After calling AutoFitColumn for a range, apply SetColumnWidthPixel to the same columns to achieve precise pixel alignment in a .NET workbook.
-// Common Searches: Aspose.Cells C# set exact pixel width after AutoFitColumn for multiple columns | How to force column width to 120 pixels after auto‑fitting in Aspose.Cells .NET | Batch adjust column widths to a specific pixel size after autofit using Aspose.Cells | SetColumnWidthPixel on a range of columns following AutoFitColumn in C# | Precise column sizing in Excel with Aspose.Cells after auto‑fit
-// Tags: auto-fit column width Aspose.Cells C# | set column width pixel Aspose.Cells | multiple column pixel sizing .NET | column width alignment after autofit | fixed pixel column width Aspose.Cells
+// Title: Auto‑fit a range of columns and then set precise pixel widths using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells auto fit columns then set column width in pixels | Set exact pixel width for multiple columns after AutoFitColumn in Aspose.Cells | How to apply SetColumnWidthPixel to a column range after auto‑fitting in .NET | Aspose.Cells .NET example for adjusting column widths to specific pixel values | AutoFitColumn followed by SetColumnWidthPixel for precise column layout in C#
+// Tags: auto-fit columns Aspose.Cells C# | set column width pixel Aspose.Cells | column pixel alignment .NET | adjust column widths after autofit C# | Aspose.Cells column width customization
 
-using System;
-using Aspose.Cells;
+// Load an existing workbook (replace with your actual file path)
+Aspose.Cells.Workbook workbook = new Aspose.Cells.Workbook("Input.xlsx");
 
-// The example creates a workbook, populates columns B‑D with data, auto‑fits those columns, then overrides the auto‑fit result by setting each column to a fixed 120‑pixel width using SetColumnWidthPixel, and finally saves the file as Result.xlsx.
-class Program
+// Get the first worksheet (or any worksheet you need)
+Aspose.Cells.Worksheet sheet = workbook.Worksheets[0];
+
+// Define the range of columns you want to auto‑fit and then set precise pixel widths
+int startColumn = 0;   // Column A (zero‑based index)
+int endColumn   = 4;   // Column E (exclusive)
+
+// Auto‑fit the columns to their contents
+for (int col = startColumn; col < endColumn; col++)
 {
-    static void Main()
-    {
-        try
-        {
-            // Create a new workbook
-            var workbook = new Workbook();
-
-            // Get the first worksheet
-            var sheet = workbook.Worksheets[0];
-
-            // Sample data in columns B to D (indexes 1‑3)
-            sheet.Cells["B1"].PutValue("Header1");
-            sheet.Cells["C1"].PutValue("Header2");
-            sheet.Cells["D1"].PutValue("Header3");
-            sheet.Cells["B2"].PutValue("Longer text in column B");
-            sheet.Cells["C2"].PutValue(12345);
-            sheet.Cells["D2"].PutValue(DateTime.Now);
-
-            // Auto‑fit columns B‑D (zero‑based column indexes 1‑3)
-            for (int col = 1; col <= 3; col++)
-            {
-                sheet.AutoFitColumn(col);
-            }
-
-            // Set precise pixel width after auto‑fit
-            int targetPixelWidth = 120; // desired width in pixels
-            for (int col = 1; col <= 3; col++)
-            {
-                // Use Cells collection to set column width in pixels
-                sheet.Cells.SetColumnWidthPixel(col, targetPixelWidth);
-            }
-
-            // Save the workbook
-            workbook.Save("Result.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
+    sheet.AutoFitColumn(col);
 }
+
+// After auto‑fitting, set exact pixel widths for each column
+// Adjust the pixel values as required for your layout
+int[] pixelWidths = new int[] { 80, 120, 100, 150 }; // Widths for columns A‑D
+
+for (int i = 0; i < pixelWidths.Length; i++)
+{
+    int colIndex = startColumn + i;
+    sheet.Cells.SetColumnWidthPixel(colIndex, pixelWidths[i]);
+}
+
+// Save the modified workbook (replace with your desired output path)
+workbook.Save("Output.xlsx");

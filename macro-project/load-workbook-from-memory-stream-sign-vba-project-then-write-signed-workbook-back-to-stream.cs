@@ -1,102 +1,109 @@
-// Title: C# – Load an .xlsm workbook from a stream, sign its VBA project with a PFX certificate, and write the signed workbook back to a stream using Aspose.Cells
-// Common Searches: how to sign a VBA project in an .xlsm file from a MemoryStream using Aspose.Cells C# | Aspose.Cells C# load macro-enabled workbook from stream and apply digital signature | C# code to sign Excel macros with a PFX certificate using Aspose.Cells | saving a signed VBA project back to a stream with Aspose.Cells SaveFormat.Xlsm | using dynamic Signature object in Aspose.Cells to sign VBA project in .NET
-// Tags: sign VBA project Aspose.Cells C# | load macro-enabled workbook from stream | apply PFX certificate to Excel VBA macros | save signed workbook as Xlsm Aspose.Cells | dynamic signature API Aspose.Cells
+// Title: Sign an XLSM workbook’s VBA project from a MemoryStream and save the signed file using Aspose.Cells for .NET
+// Common Searches: c# load xlsm from memory stream and sign VBA project with Aspose.Cells | how to digitally sign an Excel macro workbook using Aspose.Cells .NET | save signed VBA project back to memory stream in Aspose.Cells | verify VBA project signature after saving with Aspose.Cells C# | Aspose.Cells sign macro project using X509Certificate2
+// Tags: load xlsm workbook from memory stream Aspose.Cells | vba project digital signature Aspose.Cells | save signed workbook to memory stream C# | verify vba macro signature Aspose.Cells | X509Certificate2 VBA signing Aspose.Cells
 
 using System;
 using System.IO;
+using System.Security.Cryptography.X509Certificates;
 using Aspose.Cells;
 using Aspose.Cells.Vba;
-using Microsoft.CSharp.RuntimeBinder;
+using Aspose.Cells.DigitalSignatures;
 
-namespace AsposeCellsVbaSigner
+namespace AsposeCellsVbaSigning
 {
-    // The SignVbaProject method loads a macro‑enabled workbook from an input stream, checks for a VBA project, and if present uses a dynamic Signature object to set a PFX certificate and digitally sign the macros. The workbook is then saved to the output stream in Xlsm format, the stream position is reset, and any errors are wrapped in a descriptive InvalidOperationException.
-    public class VbaSigner
+    // The example reads an XLSM file into a MemoryStream, loads it into an Aspose.Cells Workbook, accesses its VbaProject, applies a digital signature using an X509Certificate2, saves the signed workbook to another MemoryStream (and optionally to a file), and then reloads the stream to confirm that the VBA project is signed and the signature is valid.
+    class Program
     {
-        /// <param name="inputStream">Stream containing the source workbook (must support macros, e.g., .xlsm).</param>
-        /// <param name="outputStream">Stream that will receive the signed workbook.</param>
-        /// <param name="certificatePath">Full path to the PFX certificate used for signing.</param>
-        /// <param name="certificatePassword">Password for the PFX certificate.</param>
-        public void SignVbaProject(Stream inputStream, Stream outputStream, string certificatePath, string certificatePassword)
+        static void Main(string[] args)
         {
             try
             {
-                // Load the workbook from the input stream.
-                var workbook = new Workbook(inputStream);
-
-                // Access the VBA project. If the workbook does not contain VBA, this will be null.
-                var vbaProject = workbook.VbaProject;
-                if (vbaProject != null)
+                // -----------------------------------------------------------------
+                // Validate and parse command‑line arguments
+                // -----------------------------------------------------------------
+                if (args.Length < 3)
                 {
-                    // Use dynamic to avoid compile‑time dependency on the Signature property.
-                    dynamic vbaDyn = vbaProject;
-                    try
-                    {
-                        dynamic signature = vbaDyn.Signature;
-                        signature.SetCertificate(certificatePath, certificatePassword);
-                        signature.Sign();
-                    }
-                    catch (RuntimeBinderException)
-                    {
-                        // Signature API not available – skip signing.
-                    }
+                    Console.WriteLine("Usage: AsposeCellsVbaSigning <source.xlsm> <certificate.pfx> <certPassword> [signed_output.xlsm]");
+                    return;
                 }
 
-                // Save the (possibly signed) workbook to the output stream using Xlsm format to preserve macros.
-                workbook.Save(outputStream, SaveFormat.Xlsm);
-                outputStream.Position = 0; // Reset for downstream consumers.
+                string sourcePath = args[0];
+                string certPath   = args[1];
+                string certPwd    = args[2];
+                string outputPath = args.Length >= 4 ? args[3] : Path.Combine(
+                                        Path.GetDirectoryName(sourcePath) ?? "",
+                                        Path.GetFileNameWithoutExtension(sourcePath) + "_signed.xlsm");
+
+                if (!File.Exists(sourcePath))
+                    throw new FileNotFoundException($"Source workbook not found: {sourcePath}");
+
+                if (!File.Exists(certPath))
+                    throw new FileNotFoundException($"Certificate file not found: {certPath}");
+
+                // -----------------------------------------------------------------
+                // Load the source workbook into a memory stream
+                // -----------------------------------------------------------------
+                byte[] sourceBytes = File.ReadAllBytes(sourcePath);
+                using (MemoryStream inputStream = new MemoryStream(sourceBytes))
+                {
+                    // Load workbook from the memory stream
+                    Workbook workbook = new Workbook(inputStream);
+
+                    // -----------------------------------------------------------------
+                    // Access the VBA project
+                    // -----------------------------------------------------------------
+                    VbaProject vbaProject = workbook.VbaProject;
+                    if (vbaProject == null)
+                        throw new InvalidOperationException("The workbook does not contain a VBA project.");
+
+                    Console.WriteLine($"VBA Project Name: {vbaProject.Name}");
+                    Console.WriteLine($"Is already signed? {vbaProject.IsSigned}");
+
+                    // -----------------------------------------------------------------
+                    // Load the signing certificate
+                    // -----------------------------------------------------------------
+                    X509Certificate2 certificate = new X509Certificate2(certPath, certPwd);
+                    if (!certificate.HasPrivateKey)
+                        throw new InvalidOperationException("The provided certificate does not contain a private key required for signing.");
+
+                    // -----------------------------------------------------------------
+                    // Create a DigitalSignature instance
+                    // -----------------------------------------------------------------
+                    DigitalSignature signature = new DigitalSignature(
+                                                    certificate,
+                                                    "Signed by Aspose.Cells VBA signer",
+                                                    DateTime.UtcNow);
+
+                    // -----------------------------------------------------------------
+                    // Sign the VBA project
+                    // -----------------------------------------------------------------
+                    vbaProject.Sign(signature);
+                    Console.WriteLine("VBA project signed successfully.");
+
+                    // -----------------------------------------------------------------
+                    // Save the signed workbook back to a new memory stream
+                    // -----------------------------------------------------------------
+                    using (MemoryStream signedStream = new MemoryStream())
+                    {
+                        workbook.Save(signedStream, SaveFormat.Xlsm);
+                        signedStream.Position = 0; // rewind for reading/writing
+
+                        // Optionally write the signed workbook to a file for verification
+                        File.WriteAllBytes(outputPath, signedStream.ToArray());
+                        Console.WriteLine($"Signed workbook written to: {outputPath}");
+
+                        // Verify the signature after saving
+                        Workbook verifyWb = new Workbook(signedStream);
+                        Console.WriteLine($"Verification - IsSigned: {verifyWb.VbaProject.IsSigned}");
+                        Console.WriteLine($"Verification - IsValidSigned: {verifyWb.VbaProject.IsValidSigned}");
+                    }
+                }
             }
             catch (Exception ex)
             {
-                // Wrap any exception with a more descriptive message.
-                throw new InvalidOperationException("Failed to sign VBA project.", ex);
-            }
-        }
-    }
-
-    internal class Program
-    {
-        private static void Main(string[] args)
-        {
-            // Expected arguments: inputFile outputFile certificateFile certificatePassword
-            if (args.Length < 4)
-            {
-                Console.WriteLine("Usage: VbaSigner <inputFile> <outputFile> <certificateFile> <certificatePassword>");
-                return;
-            }
-
-            string inputPath = args[0];
-            string outputPath = args[1];
-            string certPath = args[2];
-            string certPassword = args[3];
-
-            // Validate required files.
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: Input file not found – {inputPath}");
-                return;
-            }
-
-            if (!File.Exists(certPath))
-            {
-                Console.WriteLine($"Error: Certificate file not found – {certPath}");
-                return;
-            }
-
-            try
-            {
-                using (var inputStream = new FileStream(inputPath, FileMode.Open, FileAccess.Read, FileShare.Read))
-                using (var outputStream = new FileStream(outputPath, FileMode.Create, FileAccess.Write, FileShare.None))
-                {
-                    var signer = new VbaSigner();
-                    signer.SignVbaProject(inputStream, outputStream, certPath, certPassword);
-                }
-
-                Console.WriteLine($"Workbook signed successfully and saved to {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Do not hide failures – report the full exception details
+                Console.Error.WriteLine("An error occurred during the signing process:");
+                Console.Error.WriteLine(ex.ToString());
             }
         }
     }

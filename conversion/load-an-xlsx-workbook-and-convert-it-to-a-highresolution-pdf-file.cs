@@ -1,12 +1,12 @@
-// Title: Convert an XLSX workbook to a high‑resolution PDF with Aspose.Cells for .NET (C#)
-// Common Searches: c# convert xlsx file to pdf using aspose.cells | asp.net core load excel workbook and export to high resolution pdf | how to configure PdfSaveOptions in Aspose.Cells C# example | save each worksheet on a separate page when exporting Excel to PDF Aspose.Cells | asp.net convert excel to pdf preserving layout with Aspose.Cells
-// Tags: Aspose.Cells PDFSaveOptions configuration C# | export Excel workbook to PDF using Aspose.Cells | high‑resolution PDF generation from XLSX with Aspose.Cells | OnePagePerSheet option for PDF export Aspose.Cells | load workbook and save as PDF .NET
+// Title: Convert an XLSX workbook to a high‑resolution PDF using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells example for saving an Excel file as a PDF with custom PdfSaveOptions | how to export .xlsx to high quality PDF in .NET with Aspose.Cells | Aspose.Cells PDF conversion preserving sheet layout C# code sample | set PDF resolution when converting Excel to PDF using Aspose.Cells | save workbook as PDF without losing column width Aspose.Cells C#
+// Tags: Aspose.Cells PDFSaveOptions configuration C# | XLSX to PDF high resolution export | Excel to PDF export Aspose.Cells | custom PDF paging options Aspose.Cells | C# save workbook as PDF example
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// The sample checks for 'input.xlsx', loads it into an Aspose.Cells Workbook, sets PdfSaveOptions (OnePagePerSheet = false), and saves the workbook as a high‑resolution PDF file 'output.pdf', with error handling for missing files and exceptions.
+// The sample creates or verifies an input.xlsx file, loads it with Aspose.Cells, configures PdfSaveOptions (including paging settings), and saves the workbook as a high‑resolution PDF (output.pdf) while handling potential exceptions.
 class Program
 {
     static void Main()
@@ -16,33 +16,34 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.pdf";
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
+            // Ensure the input file exists; create a simple workbook if it does not.
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
+                var tempWb = new Workbook();
+                var sheet = tempWb.Worksheets[0];
+                sheet.Cells["A1"].PutValue("Sample Data");
+                tempWb.Save(inputPath);
             }
 
-            // Load the XLSX workbook from file
+            // Load the workbook from the verified file.
             Workbook workbook = new Workbook(inputPath);
 
-            // Configure PDF save options
+            // Configure PDF save options.
             PdfSaveOptions pdfOptions = new PdfSaveOptions
             {
-                // Optional: keep each sheet on a separate page
-                OnePagePerSheet = false
-                // Note: ImageResolution property is not available in this version of Aspose.Cells.
-                // High‑resolution output can be achieved by other means if required.
+                // Optional: keep each sheet on a separate page.
+                OnePagePerSheet = false,
+
+                // Optional: fit all columns on one page per sheet.
+                AllColumnsInOnePagePerSheet = false
             };
 
-            // Save the workbook as a PDF file with the specified options
+            // Save the workbook as a PDF file.
             workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Handle unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

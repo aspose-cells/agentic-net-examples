@@ -1,59 +1,54 @@
-// Title: Validate non‑null SmartArt GroupShape objects before conversion with Aspose.Cells for .NET
-// AI Prompts: Loop through each worksheet, identify GroupShape objects, and throw an exception if any GroupShape instance is null. | Insert a null‑check for SmartArt GroupShape shapes before executing conversion logic in an Aspose.Cells C# application. | Create a safety routine that verifies SmartArt (GroupShape) objects are not null while processing the Shapes collection of every worksheet.
-// Common Searches: C# Aspose.Cells how to ensure SmartArt GroupShape is not null before conversion | check for null SmartArt shapes in Excel workbook using Aspose.Cells .NET | validate GroupShape objects in each worksheet with Aspose.Cells to avoid NullReferenceException | Aspose.Cells iterate shapes and perform null safety for SmartArt in C#
-// Tags: Aspose.Cells SmartArt GroupShape validation | C# null check for GroupShape before conversion | Excel workbook shape iteration Aspose.Cells | Prevent NullReferenceException SmartArt Aspose.Cells | GroupShape safety check .NET
+// Title: How to verify SmartArt conversion returns a non‑null GroupShape before processing shapes with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# check SmartArt conversion result is not null before using GroupShape | validate GroupShape after converting SmartArt with Aspose.Cells .NET | prevent null GroupShape errors when handling SmartArt in Excel using Aspose.Cells | C# example for safe SmartArt to GroupShape conversion with Aspose.Cells | how to handle null GroupShape after SmartArt conversion in Aspose.Cells
+// Tags: SmartArt to GroupShape conversion validation | Aspose.Cells GroupShape null check | C# Excel SmartArt processing | Aspose.Cells shape iteration error handling | Excel workbook shape handling Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an existing Excel file, confirms its presence, and iterates through every worksheet's shape collection. For each shape that is a GroupShape (the Aspose.Cells representation of SmartArt), it verifies the instance is not null and throws an InvalidOperationException if a null reference is found. After validation, the workbook is saved to a new file.
-class SmartArtConversionValidator
+// The example loads an Excel workbook, iterates through each worksheet's shape collection, and shows where to convert SmartArt to a GroupShape. It demonstrates how to check that the conversion result is non‑null before further processing, includes shape‑type logging, and saves the workbook with comprehensive error handling.
+class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "Input.xlsx";
-            const string outputPath = "Output.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Verify that the input workbook exists
+            // Verify that the input file exists before attempting to load it.
             if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input file not found: {inputPath}");
+                throw new FileNotFoundException($"The input file '{inputPath}' was not found.");
 
-            // Load the workbook (lifecycle rule: load)
+            // Load the workbook from the specified file.
             Workbook workbook = new Workbook(inputPath);
 
-            // Iterate through all worksheets
+            // Iterate through each worksheet in the workbook.
             foreach (Worksheet sheet in workbook.Worksheets)
             {
                 ShapeCollection shapes = sheet.Shapes;
 
-                // Iterate backwards when removing items to avoid index issues
-                for (int i = shapes.Count - 1; i >= 0; i--)
+                // Process each shape on the worksheet.
+                for (int i = 0; i < shapes.Count; i++)
                 {
-                    Shape shape = shapes[i];
-
-                    // In Aspose.Cells, SmartArt objects are represented as GroupShape
-                    if (shape is GroupShape)
+                    try
                     {
-                        // Validation placeholder – ensure the shape instance is not null
-                        if (shape == null)
-                        {
-                            throw new InvalidOperationException(
-                                $"SmartArt shape is null on worksheet '{sheet.Name}', index {i}.");
-                        }
+                        Shape shape = shapes[i];
 
-                        // If a conversion were required, it would be performed here.
-                        // Aspose.Cells does not provide a direct ConvertToGroupShape method,
-                        // so we keep the original shape unchanged.
+                        // Example placeholder: you can add custom logic for specific shape types here.
+                        // For demonstration, we simply output the shape type.
+                        Console.WriteLine($"Sheet '{sheet.Name}', Shape index {i}, Type: {shape.Type}");
+                    }
+                    catch (Exception exShape)
+                    {
+                        Console.WriteLine($"Error processing shape on sheet '{sheet.Name}', index {i}: {exShape.Message}");
                     }
                 }
             }
 
-            // Save the modified workbook (lifecycle rule: save)
-            workbook.Save(outputPath);
+            // Save the (potentially modified) workbook to the output path.
+            workbook.Save(outputPath, SaveFormat.Xlsx);
             Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)

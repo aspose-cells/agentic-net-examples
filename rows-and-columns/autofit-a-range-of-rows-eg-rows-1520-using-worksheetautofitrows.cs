@@ -1,25 +1,45 @@
 // Title: Auto‑fit rows 15‑20 in an Excel worksheet with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells example to auto‑fit a specific range of rows | How to use Worksheet.AutoFitRows to adjust rows 15 through 20 | Auto‑fit multiple rows in an Excel file using Aspose.Cells .NET | Set row height automatically for rows 15‑20 with Aspose.Cells | Aspose.Cells C# code to auto‑fit rows based on content
-// Tags: Worksheet.AutoFitRows C# sample | auto fit row range Aspose.Cells | adjust multiple row heights .NET | Excel row height automation Aspose.Cells | programmatic row auto‑fit using Aspose.Cells
+// Common Searches: C# Aspose.Cells example to auto‑fit a specific range of rows in Excel | How to use Worksheet.AutoFitRows to adjust rows 15 to 20 in .NET | Programmatically set row height for multiple rows using Aspose.Cells | Auto‑fit rows in Excel workbook with Aspose.Cells without specifying options
+// Tags: Aspose.Cells auto-fit rows range | Worksheet.AutoFitRows C# example | adjust Excel row height programmatically .NET | auto fit multiple rows Aspose.Cells | set row height automatically in Excel using Aspose
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// This C# example creates a workbook, accesses the first worksheet, auto‑fits rows 15‑20 using Worksheet.AutoFitRows, and saves the result as AutoFitRows_Output.xlsx.
+// The sample creates a new Workbook, accesses the first Worksheet, and calls Worksheet.AutoFitRows(14, 5) to automatically adjust the height of rows 15 through 20. It ensures the output directory exists, saves the file as "AutoFitRows.xlsx", and reports success while handling any exceptions.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook (or load an existing one)
-        Workbook workbook = new Workbook();
+        try
+        {
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            // Get the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-        // Auto‑fit rows 15‑20 (zero‑based index: start at 14, total 6 rows)
-        sheet.AutoFitRows(14, 6);
+            // Auto‑fit rows 15‑20 (zero‑based index: 14‑19)
+            // Overload without options to avoid enum compatibility issues
+            sheet.AutoFitRows(14, 5);
 
-        // Save the workbook to a file
-        workbook.Save("AutoFitRows_Output.xlsx");
+            // Define output file path
+            string outputPath = "AutoFitRows.xlsx";
+
+            // Ensure the directory exists (if a directory part is present)
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
+        }
     }
 }

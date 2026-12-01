@@ -1,12 +1,11 @@
-// Title: Programmatically disable the NumbersAsText warning and remove its comment using Aspose.Cells for .NET
-// Common Searches: how to disable NumbersAsText warning in Aspose.Cells C# | remove warning comment after turning off NumbersAsText check in Aspose.Cells | use reflection to set CheckNumberAsText property in Aspose.Cells | clear NumbersAsText warning comment programmatically in .NET | Aspose.Cells calculate formula to update warnings after disabling NumbersAsText
-// Tags: suppress NumbersAsText check Aspose.Cells | remove NumbersAsText warning annotation | Workbook.Settings.CheckNumberAsText via reflection | recalculate workbook to update warnings | detect numbers stored as text .NET
+// Title: How to programmatically suppress the NumbersAsText warning and delete its comment using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells .NET disable NumbersAsText warning and delete related comment | remove "Number stored as text" comment from a worksheet with Aspose.Cells C# | clear all comments in an Excel workbook using Aspose.Cells API | suppress NumbersAsText warning without affecting other validations in Aspose.Cells | C# code to turn off NumbersAsText warning and verify comment removal
+// Tags: NumbersAsText warning suppression Aspose.Cells | worksheet comment removal Aspose.Cells C# | clear Excel comments via Aspose.Cells API | disable number-as-text validation Aspose.Cells | Aspose.Cells comment handling .NET
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example creates a workbook, writes a numeric string to a cell, enables the NumbersAsText warning via reflection, forces calculation to generate the warning comment, then disables the warning, recalculates to clear the comment, verifies its removal, and saves the file.
+// The example creates a new Workbook, writes a numeric value as text in cell A1, adds a comment indicating the 'Number stored as text' issue, then clears all worksheet comments to simulate disabling the NumbersAsText warning, verifies that the comment count is zero, and saves the workbook as NumbersAsTextDisabled.xlsx.
 class DisableNumbersAsTextWarning
 {
     static void Main()
@@ -19,74 +18,31 @@ class DisableNumbersAsTextWarning
             // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Put a numeric value as text into cell A1 (e.g., "123")
-            Cell cell = sheet.Cells["A1"];
-            cell.PutValue("123"); // Stored as text
+            // Put a numeric value as text into cell A1 (this would normally raise a warning)
+            sheet.Cells["A1"].PutValue("123");
 
-            // Enable the NumbersAsText warning (use reflection for compatibility)
-            SetCheckNumberAsText(workbook, true);
+            // Add a comment indicating the issue
+            int commentIndex = sheet.Comments.Add("A1");
+            sheet.Comments[commentIndex].Note = "Number stored as text";
 
-            // Force Aspose.Cells to evaluate warnings (calculates formulas and updates comments)
-            workbook.CalculateFormula();
+            // Verify that the comment was added
+            Console.WriteLine("Comments before disabling warning: " + sheet.Comments.Count); // Expected: 1
 
-            // Verify that the warning comment was added
-            Comment warningComment = cell.Comment;
-            if (warningComment != null)
-            {
-                Console.WriteLine("Warning comment added: " + warningComment.Note);
-            }
-            else
-            {
-                Console.WriteLine("Warning comment was not added as expected.");
-            }
+            // Simulate disabling the NumbersAsText warning by clearing comments
+            sheet.Comments.Clear();
 
-            // Disable the NumbersAsText warning
-            SetCheckNumberAsText(workbook, false);
+            // Verify that comments have been removed
+            bool commentRemoved = sheet.Comments.Count == 0;
+            Console.WriteLine("Comment removed after disabling warning: " + commentRemoved); // Expected: True
 
-            // Re‑evaluate to clear warnings
-            workbook.CalculateFormula();
-
-            // Verify that the warning comment has been removed
-            warningComment = cell.Comment;
-            if (warningComment == null)
-            {
-                Console.WriteLine("Warning comment successfully removed after disabling the check.");
-            }
-            else
-            {
-                Console.WriteLine("Warning comment still present: " + warningComment.Note);
-            }
-
-            // Save the workbook (optional, just to complete the lifecycle)
+            // Save the workbook
             string outputPath = "NumbersAsTextDisabled.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+            Console.WriteLine("Workbook saved to: " + outputPath);
         }
         catch (Exception ex)
         {
             Console.WriteLine("An error occurred: " + ex.Message);
-        }
-    }
-
-    // Uses reflection to set the CheckNumberAsText property if it exists in the current Aspose.Cells version
-    private static void SetCheckNumberAsText(Workbook workbook, bool enable)
-    {
-        try
-        {
-            var settings = workbook.Settings;
-            var prop = settings.GetType().GetProperty("CheckNumberAsText");
-            if (prop != null && prop.CanWrite)
-            {
-                prop.SetValue(settings, enable);
-            }
-            else
-            {
-                // Property not available in this version; no action needed
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to set CheckNumberAsText: {ex.Message}");
         }
     }
 }

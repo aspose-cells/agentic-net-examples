@@ -1,67 +1,73 @@
-// Title: How to filter and keep only defined names containing "Total" in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# filter defined names by keyword during workbook load | remove Excel named ranges that do not contain "Total" using Aspose.Cells | retain only named ranges with specific text in Aspose.Cells .NET example | case-insensitive removal of unwanted defined names in an Aspose.Cells workbook | verify that all remaining defined names contain a keyword after filtering with Aspose.Cells
-// Tags: Aspose.Cells defined name filtering | C# remove unwanted Excel named ranges | case-insensitive named range selection .NET | validate retained defined names after workbook load | retain named ranges containing specific text
+// Title: Load an Excel workbook with Aspose.Cells in C# and keep only defined names that contain "Total"
+// Common Searches: Aspose.Cells C# filter defined names that contain the word Total when opening a workbook | How to delete named ranges that do not include 'Total' from an Excel file using Aspose.Cells | Check that only specific defined names remain after loading an Excel workbook with Aspose.Cells | C# example for retaining only defined names matching a keyword in Aspose.Cells | Remove unwanted defined names during workbook load with Aspose.Cells API
+// Tags: Aspose.Cells defined name filtering | retain named ranges with keyword | remove non-matching defined names | validate defined name list after load | C# Excel defined name manipulation
 
+using Aspose.Cells;
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using Aspose.Cells;
 
-// The example loads an Excel file with Aspose.Cells, iterates the workbook's defined name collection in reverse, removes any name whose text does not contain the word "Total" (case‑insensitive), checks that all remaining names include "Total", and saves the updated workbook.
+// The code loads an existing Excel file (or creates a new one), iterates through the workbook's defined names, removes any name that does not contain the word "Total" (case‑insensitive), verifies that only the desired names remain, and saves the result to a new file.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            Workbook workbook;
 
-            // Ensure the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"The input file \"{inputPath}\" was not found.");
-
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the collection of defined names via Worksheets
-            NameCollection definedNames = workbook.Worksheets.Names;
-
-            // Remove names that do NOT contain "Total" (case‑insensitive) by iterating backwards
-            for (int i = definedNames.Count - 1; i >= 0; i--)
+            // Load existing workbook if the file exists; otherwise create a new empty workbook.
+            if (File.Exists(inputPath))
             {
-                Name nameObj = definedNames[i];
-                if (!nameObj.Text.Contains("Total", StringComparison.OrdinalIgnoreCase))
-                {
-                    try
-                    {
-                        definedNames.RemoveAt(i);
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.Error.WriteLine($"Failed to remove defined name at index {i}: {ex.Message}");
-                    }
-                }
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                workbook = new Workbook(); // empty workbook as fallback
             }
 
-            // Verify that only names containing "Total" remain
-            foreach (Name definedName in definedNames)
+            // Collect defined names that do NOT contain "Total"
+            List<string> namesToRemove = new List<string>();
+            foreach (Name definedName in workbook.Worksheets.Names)
             {
                 if (!definedName.Text.Contains("Total", StringComparison.OrdinalIgnoreCase))
                 {
-                    throw new InvalidOperationException(
-                        $"A defined name does not contain \"Total\". Text: \"{definedName.Text}\"");
+                    namesToRemove.Add(definedName.Text);
                 }
             }
 
-            // Save the modified workbook
+            // Remove the unwanted defined names from the workbook
+            foreach (string nameText in namesToRemove)
+            {
+                // NameCollection.Remove returns true if the name existed and was removed
+                workbook.Worksheets.Names.Remove(nameText);
+            }
+
+            // Verify that only names containing "Total" remain
+            foreach (Name definedName in workbook.Worksheets.Names)
+            {
+                if (!definedName.Text.Contains("Total", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new Exception($"Unexpected defined name retained: {definedName.Text}");
+                }
+            }
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook (optional, to see the result)
             workbook.Save(outputPath);
         }
         catch (Exception ex)
         {
-            // Log or display the error as needed
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

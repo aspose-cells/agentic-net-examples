@@ -1,6 +1,6 @@
-// Title: Apply a diagonal CONFIDENTIAL text‑effect watermark to all worksheets and export the workbook to PDF with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells add rotated text watermark to each worksheet before PDF export | How to create a semi‑transparent WordArt watermark in an Excel file using Aspose.Cells | Export Excel workbook to PDF with diagonal watermark using Aspose.Cells .NET API | Add watermark shape to all sheets in a workbook with Aspose.Cells and save as PDF
-// Tags: Aspose.Cells text effect watermark | rotate watermark shape worksheet | semi transparent shape fill Aspose.Cells | save workbook as PDF with watermark | apply watermark to all worksheets C#
+// Title: Apply a diagonal CONFIDENTIAL text watermark to each worksheet and save the workbook as a PDF with Aspose.Cells for .NET
+// Common Searches: how to add a diagonal text watermark to all worksheets in an Excel file using Aspose.Cells C# | Aspose.Cells C# export workbook to PDF with custom watermark on each sheet | C# code to insert WordArt watermark into Excel worksheets before saving as PDF | apply CONFIDENTIAL watermark to an Excel workbook and convert to PDF using Aspose.Cells | set rotation angle for a shape watermark in Aspose.Cells C#
+// Tags: add diagonal text watermark Aspose.Cells | worksheet TextEffect shape Aspose.Cells C# | export workbook to PDF with watermark C# | set shape rotation angle Aspose.Cells | apply WordArt watermark to Excel sheets
 
 using System;
 using System.IO;
@@ -8,68 +8,76 @@ using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The program checks for the input XLSX file, loads it into an Aspose.Cells Workbook, iterates through every worksheet, and adds a WordArt‑style text effect shape containing the word "CONFIDENTIAL". Each shape is positioned centrally, set to free‑floating placement, rotated -45°, and given 50 % transparency for both fill and outline. After processing all sheets, the workbook is saved as a PDF document.
-class WatermarkPdfExport
+// The program loads an existing Excel workbook, iterates through each worksheet, and adds a WordArt TextEffect shape containing the text "CONFIDENTIAL" with a specified font, size, color, and a -45° rotation to create a diagonal watermark. After processing all sheets, it saves the workbook as a PDF file.
+class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            // Input workbook path
+            string inputPath = "input.xlsx";
 
             // Verify that the input file exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the workbook
+            // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
-            const string watermarkText = "CONFIDENTIAL";
 
-            // Add watermark to each worksheet
+            // Watermark settings
+            string watermarkText = "CONFIDENTIAL";
+            string fontName = "Arial";
+            int fontSize = 72;
+            Color watermarkColor = Color.LightGray;
+            double rotationAngle = -45;
+
+            // Apply watermark to each worksheet
             foreach (Worksheet sheet in workbook.Worksheets)
             {
                 try
                 {
-                    // Create a WordArt‑like text effect shape
-                    Shape watermarkShape = sheet.Shapes.AddTextEffect(
+                    // Add WordArt shape (TextEffect) as watermark
+                    Shape shape = sheet.Shapes.AddTextEffect(
                         MsoPresetTextEffect.TextEffect1,
                         watermarkText,
-                        "Arial",
-                        72,          // font size
-                        false,       // bold
-                        false,       // italic
-                        0, 0,        // left, top (initial)
-                        500, 200,    // width, height
-                        0, 0);       // additional required parameters (shape type placeholders)
+                        fontName,
+                        fontSize,
+                        false,
+                        false,
+                        0,   // left
+                        0,   // top
+                        0,   // width
+                        0,   // height
+                        0,   // textEffectFormat
+                        0);  // textEffectShape
 
-                    // Configure appearance
-                    watermarkShape.Placement = PlacementType.FreeFloating;
-                    watermarkShape.RotationAngle = -45; // rotate the text
-                    // Semi‑transparent fill and outline
-                    watermarkShape.Fill.Transparency = 0.5; // 50 % transparent fill
-                    watermarkShape.Line.Transparency = 0.5; // 50 % transparent outline
-
-                    // Position the shape roughly at the centre of the sheet
-                    watermarkShape.Top = 200;
-                    watermarkShape.Left = 100;
+                    // Set visual properties
+                    shape.Font.Color = watermarkColor;      // text color
+                    shape.RotationAngle = rotationAngle;    // diagonal orientation
+                    shape.Width = 500;                      // adjust as needed
+                    shape.Height = 200;                     // adjust as needed
+                    shape.ZOrderPosition = -1;              // send to back
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Failed to add watermark to sheet \"{sheet.Name}\": {ex.Message}");
+                    Console.WriteLine($"Failed to add watermark to sheet '{sheet.Name}': {ex.Message}");
                 }
             }
 
-            // Save as PDF
+            // Output PDF path
+            string outputPath = "output.pdf";
+
+            // Save workbook as PDF
             workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"Workbook successfully saved as PDF to \"{outputPath}\".");
+            Console.WriteLine($"PDF saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

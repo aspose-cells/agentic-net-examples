@@ -1,55 +1,66 @@
-// Title: Get a worksheet shape's absolute top and left coordinates in points and convert them to pixels using Aspose.Cells for .NET
-// AI Prompts: Write C# code with Aspose.Cells that loads a workbook, accesses the first shape on the first worksheet, and prints its Top and Left values in both points and pixels. | Create a helper method in C# that returns a shape's position as a struct containing the top/left measurements in points and the equivalent pixel values using Aspose.Cells. | Extend the sample to also output the shape's width and height, converting those dimensions from points to pixels with the 96/72 conversion factor.
-// Common Searches: Aspose.Cells get shape top coordinate in points C# | convert shape left position from points to pixels Aspose.Cells | how to read absolute position of Excel drawing shape using Aspose.Cells .NET | pixel conversion formula for Excel shape measurements C# Aspose
-// Tags: Aspose.Cells shape position points to pixels conversion | C# retrieve worksheet shape coordinates | Aspose.Cells get shape top left values | Excel shape measurement conversion .NET | Aspose.Cells shape dimensions conversion points pixels
+// Title: How to get a shape’s absolute row, column and point coordinates with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells get shape top and left position in points C# | retrieve shape anchor row and column using Aspose.Cells .NET | convert shape pixel offset to points with Aspose.Cells API | C# code to read shape coordinates from an Excel worksheet using Aspose.Cells | determine absolute position of a shape in Excel file via Aspose.Cells
+// Tags: shape absolute position points Aspose.Cells | read shape anchor row column .NET | pixel to point conversion Aspose.Cells | Aspose.Cells shape coordinate extraction | C# Excel shape measurement
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads a workbook, accesses the first shape on the first worksheet, reads its Top and Left properties (stored in points), converts those values to pixels using the 96/72 ratio, prints both units, and saves the workbook.
+// Loads a workbook, accesses the first worksheet, verifies that shapes exist, reads the first shape’s UpperLeftRow, UpperLeftColumn, Top and Left properties (expressed in points), outputs these values to the console, and saves the workbook.
 class ShapePositionExample
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Input file \"{inputPath}\" not found.");
+            return;
+        }
+
         try
         {
-            // Load an existing workbook if present; otherwise create a new one.
-            const string inputPath = "input.xlsx";
-            Workbook workbook = File.Exists(inputPath) ? new Workbook(inputPath) : new Workbook();
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet.
+            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Ensure there is at least one shape on the sheet.
-            if (sheet.Shapes.Count == 0)
+            // Ensure the worksheet contains at least one shape
+            if (sheet.Shapes.Count > 0)
             {
-                Console.WriteLine("No shapes found on the first worksheet.");
-                return;
+                // Get the first shape
+                Shape shape = sheet.Shapes[0];
+
+                // Row and column where the shape is anchored
+                int upperLeftRow = shape.UpperLeftRow;
+                int upperLeftColumn = shape.UpperLeftColumn;
+
+                // Offsets are stored in points (1 point = 1/72 inch)
+                double shapeTopPoints = shape.Top;   // distance from top of the sheet in points
+                double shapeLeftPoints = shape.Left; // distance from left of the sheet in points
+
+                // Output the retrieved values
+                Console.WriteLine($"Shape anchored at row {upperLeftRow}, column {upperLeftColumn}");
+                Console.WriteLine($"Shape.Top (points): {shapeTopPoints:F2} pt");
+                Console.WriteLine($"Shape.Left (points): {shapeLeftPoints:F2} pt");
+            }
+            else
+            {
+                Console.WriteLine("No shapes found on the worksheet.");
             }
 
-            // Retrieve the first shape.
-            Shape shape = sheet.Shapes[0];
-
-            // Excel stores the shape's top/left position in points.
-            double shapeTopPoints = shape.Top;
-            double shapeLeftPoints = shape.Left;
-
-            // Convert points to pixels (1 point = 1/72 inch, 1 pixel = 1/96 inch).
-            double shapeTopPixels = shapeTopPoints * 96.0 / 72.0;
-            double shapeLeftPixels = shapeLeftPoints * 96.0 / 72.0;
-
-            Console.WriteLine($"Shape top: {shapeTopPoints:F2} pts ({shapeTopPixels:F0} px)");
-            Console.WriteLine($"Shape left: {shapeLeftPoints:F2} pts ({shapeLeftPixels:F0} px)");
-
-            // Save the workbook.
-            const string outputPath = "output.xlsx";
+            // Save the workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
+            // Catch any unexpected errors and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

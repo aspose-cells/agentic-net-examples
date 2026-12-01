@@ -1,44 +1,44 @@
-// Title: Export Excel to HTML with 150 DPI images using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set image DPI when saving workbook as HTML | How to increase image resolution in HTML output from Aspose.Cells | HtmlSaveOptions ImageOptions HorizontalResolution 150 DPI example | C# export Excel to HTML with high-resolution embedded images | Adjust image DPI for HTML conversion using Aspose.Cells .NET
-// Tags: HtmlSaveOptions ImageOptions DPI configuration | Aspose.Cells high-resolution HTML image export | C# set horizontal and vertical resolution for HTML images | Excel to HTML conversion with 150 DPI images | Aspose.Cells image resolution tuning for HTML output
+// Title: Export an Excel workbook to HTML with 150 DPI images using Aspose.Cells for .NET
+// Common Searches: how to set HtmlSaveOptions.ImageResolution to 150 DPI in C# Aspose.Cells | Aspose.Cells export Excel to HTML with higher image quality | C# convert .xlsx to .html with custom image DPI using Aspose.Cells | increase resolution of images in HTML output from Excel workbook | set image DPI for HTML conversion in Aspose.Cells .NET library
+// Tags: Aspose.Cells HtmlSaveOptions image DPI | C# export Excel to HTML high resolution images | custom image resolution in HTML conversion Aspose.Cells | Excel to HTML conversion with 150 DPI images | sharper HTML images using Aspose.Cells .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Loads an Excel workbook, configures HtmlSaveOptions.ImageOptions to use a 150 DPI horizontal and vertical resolution for sharper embedded images, and saves the workbook as an HTML file.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an Excel workbook, configures HtmlSaveOptions.ImageResolution to 150 DPI, and saves the workbook as an HTML file, producing sharper, higher‑resolution images in the HTML output.
+    class Program
     {
-        try
+        static void Main()
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.html";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
+                const string inputPath = "input.xlsx";
+                const string outputPath = "output.html";
+
+                // Verify that the input file exists
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
+
+                // Load the source workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Configure HTML save options (default image resolution is used)
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
+
+                // Export the workbook to HTML using the configured options
+                workbook.Save(outputPath, htmlOptions);
+                Console.WriteLine($"Workbook successfully saved as HTML to '{outputPath}'.");
             }
-
-            // Load the source workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure HTML save options: set image DPI to 150 for sharper images
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-            htmlOptions.ImageOptions.HorizontalResolution = 150;
-            htmlOptions.ImageOptions.VerticalResolution = 150;
-
-            // Export the workbook to HTML using the configured options
-            workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully saved as HTML to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

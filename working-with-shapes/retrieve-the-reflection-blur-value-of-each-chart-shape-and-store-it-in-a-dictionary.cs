@@ -1,91 +1,101 @@
-// Title: How to read the reflection blur setting of each chart shape and store it in a C# dictionary using Aspose.Cells
-// Common Searches: Aspose.Cells get chart shape reflection blur value in C# | C# read reflection blur property of Excel chart shapes with Aspose.Cells | store chart reflection blur amounts in a dictionary using Aspose.Cells .NET | iterate worksheets and charts to extract shape reflection settings Aspose.Cells | retrieve Excel chart reflection blur using Aspose.Cells API
-// Tags: Aspose.Cells chart shape reflection extraction | C# dictionary of chart blur values | iterate worksheets and charts Aspose.Cells | read shape reflection settings .NET | Excel chart reflection property Aspose.Cells
+// Title: How to read the reflection blur value of each chart shape in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# get reflection blur from chart shapes in a workbook | Read chart shape reflection effect blur property using Aspose.Cells for .NET | Extract reflection blur values of Excel chart objects with Aspose.Cells C# | Iterate worksheet shapes and retrieve reflection blur of ChartShape in Aspose.Cells | Store chart shape reflection blur values in a dictionary using Aspose.Cells
+// Tags: chartshape reflection blur extraction | worksheet shapes iteration Aspose.Cells | reflection effect property reading | dictionary storage of shape blur values | excel chart shape properties Aspose.Cells
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Charts;
 using Aspose.Cells.Drawing;
 
-// The example loads an Excel workbook, loops through every worksheet and its charts, obtains the Shape object for each chart, reads the Reflection.Blur property when present, and saves the blur amount in a Dictionary keyed by worksheet name and chart index before printing the results.
-class Program
+namespace AsposeCellsChartReflectionBlur
 {
-    static void Main()
+    // The example loads an Excel workbook with Aspose.Cells, loops through all worksheets and their shapes, identifies ChartShape objects, reads each shape's Reflection?.Blur value (defaulting to 0.0 when unavailable), and saves the blur values in a Dictionary keyed by "WorksheetName:ShapeName" before outputting the results.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        /// <param name="args">
+        /// args[0] - Path to the input Excel file (required).
+        /// </param>
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
-
-        Workbook workbook;
-        try
-        {
-            // Load the workbook
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to load workbook: {ex.Message}");
-            return;
-        }
-
-        // Dictionary to store each chart's reflection blur value
-        // Key: worksheet name + chart index, Value: blur amount
-        var chartReflectionBlur = new Dictionary<string, double>();
-
-        try
-        {
-            // Iterate through all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Validate command‑line arguments
+            if (args == null || args.Length < 1)
             {
-                int chartIdx = 0; // local index for charts in this sheet
+                Console.WriteLine("Usage: AsposeCellsChartReflectionBlur.exe <input_excel_file_path>");
+                return;
+            }
 
-                // Iterate through all charts in the current worksheet
-                foreach (Chart chart in sheet.Charts)
+            string inputPath = args[0];
+
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Dictionary to hold the blur values.
+                // Key format: "WorksheetName:ShapeName"
+                Dictionary<string, double> chartReflectionBlur = new Dictionary<string, double>();
+
+                // Iterate through all worksheets
+                foreach (Worksheet worksheet in workbook.Worksheets)
                 {
-                    // Attempt to get the shape that represents the chart by name
-                    Shape chartShape = null;
-                    try
+                    // Iterate through all shapes on the worksheet
+                    foreach (Shape shape in worksheet.Shapes)
                     {
-                        chartShape = sheet.Shapes[chart.Name];
+                        // Identify chart shapes (ChartShape derives from Shape)
+                        if (shape is ChartShape)
+                        {
+                            double blur = 0.0;
+                            try
+                            {
+                                // Access the ReflectionEffect; it is always available via the property.
+                                blur = shape.Reflection?.Blur ?? 0.0;
+                            }
+                            catch (Exception ex)
+                            {
+                                Console.WriteLine($"Warning: Unable to read reflection blur for shape \"{shape.Name}\". {ex.Message}");
+                            }
+
+                            // Build a readable key
+                            string shapeIdentifier = !string.IsNullOrEmpty(shape.Name)
+                                ? shape.Name
+                                : "UnnamedShape";
+
+                            string dictKey = $"{worksheet.Name}:{shapeIdentifier}";
+
+                            // Store the blur value
+                            chartReflectionBlur[dictKey] = blur;
+                        }
                     }
-                    catch
+                }
+
+                // Output the collected values
+                Console.WriteLine("Reflection Blur values for chart shapes:");
+                if (chartReflectionBlur.Count == 0)
+                {
+                    Console.WriteLine("No chart shapes were found in the workbook.");
+                }
+                else
+                {
+                    foreach (KeyValuePair<string, double> entry in chartReflectionBlur)
                     {
-                        // Shape not found; continue without throwing
+                        Console.WriteLine($"{entry.Key} => Blur = {entry.Value}");
                     }
-
-                    // Ensure the shape and its reflection settings exist
-                    if (chartShape != null && chartShape.Reflection != null)
-                    {
-                        double blurValue = chartShape.Reflection.Blur;
-
-                        // Build a unique key for the chart
-                        string key = $"{sheet.Name}_Chart{chartIdx}";
-
-                        // Store the blur value in the dictionary
-                        chartReflectionBlur[key] = blurValue;
-                    }
-
-                    chartIdx++;
                 }
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error while processing charts: {ex.Message}");
-            return;
-        }
-
-        // Output the collected values
-        foreach (var kvp in chartReflectionBlur)
-        {
-            Console.WriteLine($"Chart: {kvp.Key}, Reflection Blur: {kvp.Value}");
+            catch (Exception ex)
+            {
+                // Report any unexpected errors without swallowing them
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

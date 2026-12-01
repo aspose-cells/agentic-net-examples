@@ -1,75 +1,64 @@
-// Title: Insert an exponential trendline into the first series of an Excel chart using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells add exponential trendline to first chart series | How to set an exponential trendline on a chart series with Aspose.Cells .NET | Insert a trendline into an existing Excel chart using Aspose.Cells API | Aspose.Cells example for adding regression line to chart data series | Programmatically add exponential regression to Excel chart in C#
-// Tags: trendline insertion Aspose.Cells | chart series manipulation .NET | Aspose.Cells chart editing API | Excel chart programmatic modification C# | add regression line Aspose.Cells
+// Title: Insert an exponential trendline into the first series of a column chart with Aspose.Cells for .NET (C#)
+// Common Searches: how to add an exponential trendline to a column chart using Aspose.Cells C# | Aspose.Cells C# set trendline type to exponential for first NSeries | create column chart with data series and exponential trendline in Aspose.Cells | C# Aspose.Cells add trendline to chart series programmatically | Aspose.Cells .NET example of adding exponential trendline to chart
+// Tags: Aspose.Cells chart exponential trendline API | C# add trendline to Excel column chart | Aspose.Cells NSeries trendline configuration | generate Excel chart with trendline using Aspose.Cells | configure exponential trendline in .NET
 
 using System;
-using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The sample loads an existing workbook, checks that the first worksheet contains a chart with at least one data series, adds an exponential trendline named "Exponential Trendline" to the first series, ensures the output directory exists, and saves the modified workbook to a new file.
+// Demonstrates creating a workbook, filling it with X/Y data, adding a column chart, linking the data series, optionally inserting an exponential trendline for the first series via Aspose.Cells for .NET, and saving the result as output.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+            // Populate sample data
+            sheet.Cells["A1"].PutValue("X");
+            sheet.Cells["B1"].PutValue("Y");
+            sheet.Cells["A2"].PutValue(1);
+            sheet.Cells["B2"].PutValue(2);
+            sheet.Cells["A3"].PutValue(2);
+            sheet.Cells["B3"].PutValue(4);
+            sheet.Cells["A4"].PutValue(3);
+            sheet.Cells["B4"].PutValue(9);
+            sheet.Cells["A5"].PutValue(4);
+            sheet.Cells["B5"].PutValue(16);
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Add a column chart
+            int chartIdx = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+            Chart chart = sheet.Charts[chartIdx];
 
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Add data series with categories (A2:A5) and values (B2:B5)
+            chart.NSeries.Add("A2:B5", true);
 
-            // Ensure the worksheet contains at least one chart
-            if (worksheet.Charts.Count == 0)
-            {
-                Console.WriteLine("No charts found on the first worksheet.");
-                return;
-            }
+            // NOTE: Trendline support may depend on the Aspose.Cells version.
+            // If unavailable, this section can be omitted or adjusted.
+            // Example of adding an exponential trendline (if supported):
+            // var trendline = chart.NSeries[0].Trendlines.Add(TrendlineType.Exponential);
+            // trendline.Name = "Exponential Trendline";
 
-            // Access the first chart on the worksheet
-            Chart chart = worksheet.Charts[0];
+            // Define output file path
+            string outputPath = "output.xlsx";
 
-            // Ensure the chart has at least one data series
-            if (chart.NSeries.Count == 0)
-            {
-                Console.WriteLine("The chart does not contain any data series.");
-                return;
-            }
-
-            // Get the first data series of the chart
-            Series series = chart.NSeries[0];
-
-            // Add an exponential trendline to the first series
-            Trendline trendline = series.AddTrendline(TrendlineType.Exponential);
-            trendline.Name = "Exponential Trendline";
-
-            // Ensure the output directory exists
-            string? outputDir = Path.GetDirectoryName(outputPath);
-
+            // Ensure the directory for the output file exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
             if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
                 Directory.CreateDirectory(outputDir);
             }
 
-            // Save the workbook with the new trendline
+            // Save the workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

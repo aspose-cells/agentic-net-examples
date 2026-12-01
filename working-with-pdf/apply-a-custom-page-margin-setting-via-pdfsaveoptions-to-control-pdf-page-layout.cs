@@ -1,14 +1,13 @@
-// Title: Apply custom worksheet margins and export an Excel workbook to PDF using Aspose.Cells PdfSaveOptions in C#
-// AI Prompts: Generate C# code that sets left, right, top, and bottom margins on a worksheet, selects A4 paper size, and saves the workbook as a PDF with PdfSaveOptions preserving pagination. | Show how to configure Aspose.Cells PdfSaveOptions to turn off OnePagePerSheet while applying specific margin measurements before PDF conversion. | Provide a complete example that verifies the source .xlsx file, applies margin values in points, and writes the resulting PDF to a target path.
-// Common Searches: Aspose.Cells set worksheet page margins before converting to PDF in C# | C# how to export Excel to PDF with custom margins using PdfSaveOptions | PdfSaveOptions OnePagePerSheet false margin settings Aspose.Cells example | Set A4 paper size and custom margins for PDF output with Aspose.Cells
-// Tags: worksheet page margin configuration Aspose.Cells | PdfSaveOptions margin control C# | Excel to PDF conversion with A4 layout | disable pagination per sheet Aspose.Cells PDF | apply page setup margins prior to PDF export
+// Title: Set custom page margins when converting an Excel workbook to PDF with Aspose.Cells for .NET
+// Common Searches: how to define custom top and bottom margins for PDF export using Aspose.Cells C# | Aspose.Cells C# set left and right page margins before saving workbook as PDF | C# PdfSaveOptions margin configuration for Excel to PDF conversion with Aspose.Cells | adjust worksheet page setup margins for PDF output in Aspose.Cells .NET | example code to change page margins when exporting Excel to PDF using Aspose.Cells
+// Tags: Aspose.Cells worksheet page margin settings | PdfSaveOptions custom margin values C# | Excel to PDF margin adjustment Aspose | C# export workbook with specific page margins | page setup margin configuration Aspose.Cells
 
-using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
+using System;
+using System.IO;
 
-// The program loads input.xlsx, sets 0.5‑inch left/right and 1‑inch top/bottom margins on the first worksheet, selects A4 paper size, configures PdfSaveOptions with OnePagePerSheet = false, and saves the workbook as output.pdf.
+// The sample loads an existing Excel file or creates a new workbook, applies custom top/bottom (0.5 inch) and left/right (1 inch) margins to each worksheet via PageSetup, configures PdfSaveOptions, and saves the workbook as a PDF with the defined margins.
 class Program
 {
     static void Main()
@@ -18,45 +17,37 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.pdf";
 
-            // Verify that the input workbook exists to avoid FileNotFoundException.
-            if (!File.Exists(inputPath))
+            // Load workbook if the file exists; otherwise create a simple workbook.
+            Workbook workbook;
+            if (File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                workbook = new Workbook();
+                Worksheet ws = workbook.Worksheets[0];
+                ws.Cells["A1"].PutValue("Sample data");
             }
 
-            // Load the existing workbook.
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index if needed).
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Set custom page margins (values are in points; 1 inch = 72 points).
-            // Ensure margins are reasonable so their sum does not exceed the page width.
-            sheet.PageSetup.LeftMargin = 0.5 * 72;   // 0.5 inch
-            sheet.PageSetup.RightMargin = 0.5 * 72;  // 0.5 inch
-            sheet.PageSetup.TopMargin = 1.0 * 72;    // 1 inch
-            sheet.PageSetup.BottomMargin = 1.0 * 72; // 1 inch
-
-            // Optionally set a standard paper size to keep margins within bounds.
-            sheet.PageSetup.PaperSize = PaperSizeType.PaperA4;
-
-            // Create PDF save options.
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            // Set custom page margins (values are in points; 1 point = 1/72 inch).
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Keep original pagination based on margins.
-                OnePagePerSheet = false
-            };
+                sheet.PageSetup.TopMargin = 36;    // 0.5 inch
+                sheet.PageSetup.BottomMargin = 36; // 0.5 inch
+                sheet.PageSetup.LeftMargin = 72;   // 1 inch
+                sheet.PageSetup.RightMargin = 72;  // 1 inch
+            }
 
-            // Save the workbook as a PDF with the custom margins applied.
+            // Configure PDF save options if needed.
+            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+
+            // Save the workbook as PDF using the custom margin settings.
             workbook.Save(outputPath, pdfOptions);
-
-            Console.WriteLine($"PDF saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors and display a friendly message.
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

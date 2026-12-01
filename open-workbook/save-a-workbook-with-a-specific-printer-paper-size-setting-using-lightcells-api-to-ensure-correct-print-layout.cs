@@ -1,12 +1,12 @@
-// Title: Set worksheet printer paper size to A4 and save the workbook as XLSX using Aspose.Cells in C#
-// Common Searches: how to set A4 paper size for an Excel worksheet with Aspose.Cells C# | Aspose.Cells C# preserve page setup settings when saving a workbook | C# set worksheet PageSetup PaperSize before exporting to XLSX | save Excel file with specific printer paper size using Aspose.Cells | Aspose.Cells retain printer layout after saving workbook in C#
-// Tags: Aspose.Cells set worksheet paper size | C# Aspose.Cells PageSetup PaperSize | save workbook with printer settings Aspose.Cells | Aspose.Cells export Excel A4 layout | C# configure Excel print paper size Aspose.Cells
+// Title: How to set A4 printer paper size in an Excel workbook and save it with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set worksheet paper size to A4 before saving | Save Excel file with specific printer paper size using Aspose.Cells .NET | Configure PageSetup.PaperSize programmatically in Aspose.Cells workbook | Ensure printed layout matches A4 when exporting Excel with Aspose.Cells | Create workbook, set page setup paper size, and save as XLSX in C#
+// Tags: set worksheet paper size Aspose.Cells C# | page setup printer paper size Excel Aspose | save workbook with A4 layout Aspose.Cells | Workbook.Save preserving page setup Aspose | configure print settings Aspose.Cells .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a new Workbook, accesses the first Worksheet, sets its PageSetup.PaperSize to PaperA4, fills sample data cell by cell, ensures the output directory exists, and saves the file as an XLSX while preserving the printer paper size setting.
+// The example creates a new Workbook, accesses the first Worksheet, sets its PageSetup.PaperSize to PaperA4, ensures the output directory exists, and saves the file as XLSX, preserving the A4 printer paper size for correct print layout.
 class Program
 {
     static void Main()
@@ -17,43 +17,33 @@ class Program
             Workbook workbook = new Workbook();
 
             // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Set the printer paper size (e.g., A4) for the worksheet
-            worksheet.PageSetup.PaperSize = PaperSizeType.PaperA4;
+            // Set the printer paper size to A4 (use PaperSizeType for compatibility)
+            sheet.PageSetup.PaperSize = PaperSizeType.PaperA4;
 
-            // Sample data to be written
-            object[,] data = new object[,]
+            // Define the output file path
+            string outputPath = "PrintedWorkbook.xlsx";
+
+            // Determine the directory part of the output path
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (string.IsNullOrEmpty(outputDir))
             {
-                { "Name", "Age", "City" },
-                { "John", 30, "New York" },
-                { "Anna", 25, "London" },
-                { "Mike", 35, "Sydney" }
-            };
-
-            // Fill the worksheet cell by cell (compatible with all Aspose.Cells versions)
-            int rows = data.GetLength(0);
-            int cols = data.GetLength(1);
-            for (int i = 0; i < rows; i++)
-            {
-                for (int j = 0; j < cols; j++)
-                {
-                    worksheet.Cells[i, j].PutValue(data[i, j]);
-                }
+                // If no directory is specified, use the current working directory
+                outputDir = Directory.GetCurrentDirectory();
+                outputPath = Path.Combine(outputDir, outputPath);
             }
 
-            // Determine output path
-            string outputPath = "output.xlsx";
-
-            // Ensure the output directory exists (handle case where outputPath has no directory)
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            // Ensure the output directory exists
+            if (!Directory.Exists(outputDir))
             {
                 Directory.CreateDirectory(outputDir);
             }
 
-            // Save the workbook; the printer paper size setting is retained
+            // Save the workbook in XLSX format (preserves page setup settings)
             workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {

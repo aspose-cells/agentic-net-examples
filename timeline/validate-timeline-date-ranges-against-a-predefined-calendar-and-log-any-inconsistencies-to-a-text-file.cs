@@ -1,28 +1,39 @@
-// Title: Validate timeline start and end dates against a calendar worksheet and log errors using Aspose.Cells in C#
-// AI Prompts: Create a C# console program that opens an Excel workbook containing 'Timeline' and 'Calendar' sheets, builds a HashSet of dates from column A of the Calendar sheet, checks each row in the Timeline sheet for valid DateTime values, ensures the start date is not later than the end date, and writes any violations to a specified text log. | Modify an existing Aspose.Cells script to handle missing worksheets, verify date formats, compare dates against a predefined calendar range, and output detailed discrepancy messages (including row number and ID) to a log file.
-// Common Searches: aspnet c# how to check if Excel dates exist in a separate calendar sheet using Aspose.Cells | c# Aspose.Cells validate start date before end date in timeline worksheet | write validation log for Excel date range errors with Aspose.Cells | load Excel workbook and verify date consistency across two sheets in C# | fast lookup of calendar dates in C# using Aspose.Cells
-// Tags: Aspose.Cells read Excel dates into HashSet | compare timeline entries to master calendar using Aspose.Cells | log Excel validation errors to text file | ensure chronological order of timeline dates with Aspose.Cells | detect missing calendar dates in Excel timeline
+// Title: Validate timeline date ranges in an Excel workbook against a predefined calendar and log inconsistencies with Aspose.Cells (C#)
+// Common Searches: C# Aspose.Cells read Excel rows and verify start/end dates are within allowed year ranges | How to log rows with invalid or out-of-range timeline dates from an Excel sheet using Aspose.Cells | Validate that Excel start date is not after end date and fits a predefined calendar with Aspose.Cells in .NET
+// Tags: Aspose.Cells validate timeline dates | Excel date consistency check C# | C# write inconsistency log to file | calendar range verification Aspose.Cells | parse Excel date columns C#
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-namespace TimelineValidation
+namespace TimelineValidator
 {
-    // A C# console application that loads 'TimelineData.xlsx', extracts valid dates from the 'Calendar' sheet into a HashSet, iterates through rows of the 'Timeline' sheet, validates date formats, checks that start dates precede end dates, confirms each date exists in the calendar, and records any inconsistencies to 'TimelineValidationLog.txt'.
-    class TimelineValidator
+    // The example loads an Excel workbook with Aspose.Cells, iterates each row to parse start and end dates, ensures the start date precedes the end date, checks that the interval falls within predefined calendar ranges (e.g., 2023‑2024), and writes any format errors, reversed dates, or out‑of‑range entries to a text log, optionally including a description column.
+    class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
-            // Paths to the Excel file and the log file
-            string excelPath = @"C:\Data\TimelineData.xlsx";
-            string logPath = @"C:\Data\TimelineValidationLog.txt";
+            // Path to the Excel file containing the timeline data
+            string excelPath = "TimelineData.xlsx";
 
-            // Ensure the Excel file exists before loading
+            // Path to the log file where inconsistencies will be recorded
+            string logPath = "Inconsistencies.txt";
+
+            // Ensure the directory for the log file exists
+            string logDir = Path.GetDirectoryName(logPath);
+            if (!string.IsNullOrEmpty(logDir) && !Directory.Exists(logDir))
+            {
+                Directory.CreateDirectory(logDir);
+            }
+
+            // Ensure the log file is empty before starting
+            File.WriteAllText(logPath, string.Empty);
+
+            // Verify that the Excel file exists before attempting to load it
             if (!File.Exists(excelPath))
             {
-                Console.WriteLine($"Error: Excel file not found at '{excelPath}'.");
+                Console.WriteLine($"Error: The file '{excelPath}' was not found.");
                 return;
             }
 
@@ -31,84 +42,102 @@ namespace TimelineValidation
                 // Load the workbook
                 Workbook workbook = new Workbook(excelPath);
 
-                // Retrieve required worksheets
-                Worksheet timelineSheet = workbook.Worksheets["Timeline"];
-                Worksheet calendarSheet = workbook.Worksheets["Calendar"];
+                // Assume the timeline data is in the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
 
-                if (timelineSheet == null || calendarSheet == null)
-                {
-                    Console.WriteLine("Error: Required worksheets 'Timeline' or 'Calendar' not found.");
-                    return;
-                }
+                // Determine the used range to iterate over rows
+                Cells cells = sheet.Cells;
+                int maxRow = cells.MaxDataRow; // zero‑based index of the last row with data
+                int startRow = 1; // assuming row 0 contains headers
 
-                // Build a set of valid dates from the calendar sheet (dates in column A)
-                HashSet<DateTime> validDates = new HashSet<DateTime>();
-                int calendarRowCount = calendarSheet.Cells.MaxDataRow + 1;
-                for (int i = 0; i < calendarRowCount; i++)
+                // Column indices (zero‑based). Adjust if your layout differs.
+                int startDateCol = 0; // Column A
+                int endDateCol = 1;   // Column B
+                int descriptionCol = 2; // Column C (optional, for logging)
+
+                // Define the predefined calendar as a list of allowed date ranges
+                List<(DateTime Start, DateTime End)> allowedRanges = new List<(DateTime, DateTime)>
                 {
-                    object cellValue = calendarSheet.Cells[i, 0].Value;
-                    if (cellValue is DateTime dt)
+                    (new DateTime(2023, 1, 1), new DateTime(2023, 12, 31)),
+                    (new DateTime(2024, 1, 1), new DateTime(2024, 12, 31))
+                };
+
+                for (int row = startRow; row <= maxRow; row++)
+                {
+                    // Read start and end dates from the cells
+                    object startObj = cells[row, startDateCol].Value;
+                    object endObj = cells[row, endDateCol].Value;
+
+                    // Skip rows with missing dates
+                    if (startObj == null || endObj == null)
+                        continue;
+
+                    // Try to parse the dates
+                    if (!DateTime.TryParse(startObj.ToString(), out DateTime startDate) ||
+                        !DateTime.TryParse(endObj.ToString(), out DateTime endDate))
                     {
-                        validDates.Add(dt.Date); // store date only
+                        LogInconsistency(logPath, row, "Invalid date format.", cells, descriptionCol);
+                        continue;
+                    }
+
+                    // Validate that start date is not after end date
+                    if (startDate > endDate)
+                    {
+                        LogInconsistency(logPath, row, "Start date is after end date.", cells, descriptionCol);
+                        continue;
+                    }
+
+                    // Check if the timeline range fits within any allowed calendar range
+                    bool isWithinAllowed = false;
+                    foreach (var range in allowedRanges)
+                    {
+                        if (startDate >= range.Start && endDate <= range.End)
+                        {
+                            isWithinAllowed = true;
+                            break;
+                        }
+                    }
+
+                    if (!isWithinAllowed)
+                    {
+                        LogInconsistency(logPath, row, "Date range falls outside the predefined calendar.", cells, descriptionCol);
                     }
                 }
 
-                // Ensure the log directory exists
-                string logDir = Path.GetDirectoryName(logPath);
-                if (!string.IsNullOrEmpty(logDir) && !Directory.Exists(logDir))
-                {
-                    Directory.CreateDirectory(logDir);
-                }
-
-                // Prepare the log file (overwrite any existing content)
-                using (StreamWriter logWriter = new StreamWriter(logPath, false))
-                {
-                    // Iterate through timeline rows (header in row 0, data starts at row 1)
-                    int timelineRowCount = timelineSheet.Cells.MaxDataRow + 1;
-                    for (int row = 1; row < timelineRowCount; row++)
-                    {
-                        // Read ID (optional, for reporting)
-                        string id = timelineSheet.Cells[row, 0].StringValue;
-
-                        // Read start and end dates (columns B and C)
-                        object startObj = timelineSheet.Cells[row, 1].Value;
-                        object endObj = timelineSheet.Cells[row, 2].Value;
-
-                        // Validate that both cells contain dates
-                        if (!(startObj is DateTime startDate) || !(endObj is DateTime endDate))
-                        {
-                            logWriter.WriteLine($"Row {row + 1} (ID: {id}) - Invalid date format.");
-                            continue;
-                        }
-
-                        // Normalize to date only
-                        startDate = startDate.Date;
-                        endDate = endDate.Date;
-
-                        // Check logical order
-                        if (startDate > endDate)
-                        {
-                            logWriter.WriteLine($"Row {row + 1} (ID: {id}) - Start date {startDate:d} is after end date {endDate:d}.");
-                        }
-
-                        // Verify each date falls within the predefined calendar
-                        if (!validDates.Contains(startDate))
-                        {
-                            logWriter.WriteLine($"Row {row + 1} (ID: {id}) - Start date {startDate:d} is not in the calendar.");
-                        }
-
-                        if (!validDates.Contains(endDate))
-                        {
-                            logWriter.WriteLine($"Row {row + 1} (ID: {id}) - End date {endDate:d} is not in the calendar.");
-                        }
-                    }
-                }
-
-                Console.WriteLine($"Validation completed. Log written to '{logPath}'.");
+                Console.WriteLine("Validation complete. Check the log file for any inconsistencies.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"An error occurred during processing: {ex.Message}");
+            }
+        }
+
+        /// <param name="logPath">Path to the log file.</param>
+        /// <param name="rowIndex">Zero‑based row index where the issue was found.</param>
+        /// <param name="message">Description of the inconsistency.</param>
+        /// <param name="cells">Reference to the worksheet cells (used to fetch optional description).</param>
+        /// <param name="descriptionCol">Column index containing a description or identifier for the timeline entry.</param>
+        private static void LogInconsistency(string logPath, int rowIndex, string message, Cells cells, int descriptionCol)
+        {
+            try
+            {
+                string description = string.Empty;
+                if (descriptionCol >= 0 && cells[rowIndex, descriptionCol].Value != null)
+                {
+                    description = cells[rowIndex, descriptionCol].Value.ToString();
+                }
+
+                string logEntry = $"Row {rowIndex + 1}: {message}";
+                if (!string.IsNullOrEmpty(description))
+                {
+                    logEntry += $" (Description: {description})";
+                }
+
+                File.AppendAllText(logPath, logEntry + Environment.NewLine);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to write log entry for row {rowIndex + 1}: {ex.Message}");
             }
         }
     }

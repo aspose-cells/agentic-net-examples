@@ -1,54 +1,41 @@
-// Title: Handle failed decryption of an encrypted Excel workbook with a wrong password using Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells how to catch CellsException when opening a password‑protected XLSX with an invalid password | using LoadOptions to open encrypted Excel file with wrong password and retrieve error details in Aspose.Cells | Aspose.Cells C# example of handling decryption failure for a protected workbook | what exception is thrown by Aspose.Cells when workbook password is incorrect | debugging failed workbook load due to wrong password with Aspose.Cells C#
-// Tags: Aspose.Cells LoadOptions incorrect password handling | CellsException capture decryption error C# | open encrypted XLSX with wrong password Aspose.Cells | error handling for password‑protected workbook Aspose.Cells | failed workbook decryption Aspose.Cells C#
+// Title: Catch and display exception details when loading an encrypted Excel workbook with an incorrect password using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# how to handle wrong password exception when opening an encrypted workbook | catch exception for invalid password in LoadOptions with Aspose.Cells | retrieve exception message and stack trace when loading a password‑protected XLSX using Aspose.Cells | C# load encrypted Excel file with wrong password and log error details Aspose.Cells | Aspose.Cells workbook load fails with invalid password how to capture exception
+// Tags: load encrypted xlsx with incorrect password Aspose.Cells | exception handling for workbook decryption failure | Aspose.Cells LoadOptions password error handling | capture stack trace for failed workbook load | invalid password handling in Aspose.Cells .NET
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The sample verifies the encrypted Excel file exists, sets an intentionally wrong password in LoadOptions, attempts to load the workbook, and catches CellsException (and generic Exception) to display detailed error messages and stack traces, illustrating proper handling of decryption failures with Aspose.Cells in C#.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example sets an incorrect password in LoadOptions, attempts to open an encrypted XLSX workbook with Aspose.Cells, catches any thrown exception, and prints the failure message, exception type, message, and stack trace.
+    class Program
     {
-        // Path to the encrypted workbook file
-        string filePath = "EncryptedWorkbook.xlsx";
+        static void Main(string[] args)
+        {
+            // Path to the encrypted workbook file
+            string filePath = "encrypted.xlsx";
 
-        // Verify that the file exists to avoid FileNotFoundException
-        if (!File.Exists(filePath))
-        {
-            Console.WriteLine($"File not found: {filePath}");
-            return;
-        }
+            // Set an incorrect password in LoadOptions
+            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+            {
+                Password = "incorrectPassword"
+            };
 
-        // Intentionally incorrect password
-        string wrongPassword = "wrongPassword";
-
-        // Configure load options with the wrong password
-        LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
-        {
-            Password = wrongPassword
-        };
-
-        try
-        {
-            // Attempt to open the encrypted workbook
-            Workbook workbook = new Workbook(filePath, loadOptions);
-            Console.WriteLine("Workbook opened successfully (this is unexpected with a wrong password).");
-        }
-        catch (CellsException ex)
-        {
-            // Capture and display Aspose.Cells specific exception details
-            Console.WriteLine("Failed to open the encrypted workbook:");
-            Console.WriteLine($"Message: {ex.Message}");
-            Console.WriteLine($"Stack Trace: {ex.StackTrace}");
-        }
-        catch (Exception ex)
-        {
-            // Capture any other unexpected exceptions
-            Console.WriteLine("An unexpected error occurred:");
-            Console.WriteLine($"Message: {ex.Message}");
-            Console.WriteLine($"Stack Trace: {ex.StackTrace}");
+            try
+            {
+                // Attempt to load the workbook with the wrong password
+                Workbook workbook = new Workbook(filePath, loadOptions);
+                Console.WriteLine("Workbook loaded successfully (unexpected).");
+            }
+            catch (Exception ex)
+            {
+                // Capture and display exception details
+                Console.WriteLine("Failed to open the encrypted workbook.");
+                Console.WriteLine("Exception Message: " + ex.Message);
+                Console.WriteLine("Exception Type: " + ex.GetType().FullName);
+                Console.WriteLine("Stack Trace:");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

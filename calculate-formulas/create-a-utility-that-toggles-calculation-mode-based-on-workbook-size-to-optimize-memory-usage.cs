@@ -1,67 +1,91 @@
-// Title: C# utility to toggle Aspose.Cells calculation mode based on Excel workbook size for memory optimization
-// Common Searches: how to switch calculation mode in Aspose.Cells when Excel file exceeds a size limit | C# code to recalculate formulas only for small Excel workbooks using Aspose.Cells | disable automatic formula recalculation for large Excel files in .NET with Aspose.Cells | set calculation mode conditionally based on workbook file size in Aspose.Cells | optimize memory usage by toggling Aspose.Cells calculation mode in C#
-// Tags: Aspose.Cells conditional calculation mode | Excel workbook size threshold calculation toggle | C# memory optimization large workbooks | CalculateFormula for small Excel files | disable automatic recalculation Aspose.Cells
+// Title: C# utility to toggle Aspose.Cells workbook calculation mode between Automatic and Manual based on file size
+// Common Searches: C# Aspose.Cells set workbook calculation mode to manual for files larger than 5 MB | How to automatically change Excel calculation mode with Aspose.Cells depending on workbook size | Toggle Aspose.Cells calculation mode based on file size threshold in .NET | Use reflection to modify CalcMode property of an Aspose.Cells workbook | Optimize memory usage by switching Excel calculation mode in Aspose.Cells
+// Tags: Aspose.Cells toggle calculation mode by file size | C# set workbook CalcMode using reflection | Automatic to manual calculation mode for large Excel workbooks | Excel memory optimization with Aspose.Cells calculation settings | CalculateFormula after switching to manual mode Aspose.Cells
 
 using System;
 using System.IO;
+using System.Reflection;
 using Aspose.Cells;
 
-// The CalculationModeToggler class checks that the Excel file exists, loads it with Aspose.Cells, measures its size, and forces a full formula recalculation only when the file size is at or below a specified byte threshold. For larger files the default (non‑automatic) calculation mode is retained, reducing memory consumption. The workbook is then saved back, with robust error handling for missing files and runtime exceptions.
-public class CalculationModeToggler
+namespace AsposeCellsUtilities
 {
-    /// <param name="filePath">Full path to the Excel file.</param>
-    /// <param name="sizeThresholdInBytes">Size threshold in bytes to decide the mode.</param>
-    public static void ToggleCalculationMode(string filePath, long sizeThresholdInBytes)
+    // The CalculationModeToggler class loads an Excel workbook with Aspose.Cells, checks the file size, and switches the workbook's Settings.CalcMode between Automatic and Manual based on a configurable size threshold. It uses reflection to assign the appropriate enum, forces a formula recalculation when manual mode is applied, saves the workbook, and wraps any errors for clearer diagnostics.
+    public static class CalculationModeToggler
     {
-        // Verify that the file exists before attempting to load it.
-        if (!File.Exists(filePath))
+        /// <param name="filePath">Full path to the Excel file.</param>
+        /// <param name="sizeThresholdInBytes">Size threshold in bytes that determines the calculation mode.</param>
+        public static void ToggleCalculationMode(string filePath, long sizeThresholdInBytes)
         {
-            Console.WriteLine($"Error: File not found – {filePath}");
-            return;
-        }
+            // Validate input
+            if (string.IsNullOrEmpty(filePath))
+                throw new ArgumentException("File path must be provided.", nameof(filePath));
 
-        try
-        {
-            // Load the workbook from the specified file.
-            Workbook workbook = new Workbook(filePath);
+            if (!File.Exists(filePath))
+                throw new FileNotFoundException("The specified Excel file does not exist.", filePath);
 
-            // Determine the actual file size on disk.
-            long fileSize = new FileInfo(filePath).Length;
-
-            // For large workbooks we avoid automatic recalculations.
-            // For smaller workbooks we perform a full recalculation to ensure data consistency.
-            if (fileSize <= sizeThresholdInBytes)
+            try
             {
-                // Force a full recalculation for smaller workbooks.
-                workbook.CalculateFormula();
-            }
+                // Load the workbook
+                Workbook workbook = new Workbook(filePath);
 
-            // Save the workbook back to the same file (overwrites the original).
-            workbook.Save(filePath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+                // Determine the file size
+                long fileSize = new FileInfo(filePath).Length;
+
+                // Decide which calculation mode to apply
+                string targetMode = fileSize > sizeThresholdInBytes ? "Manual" : "Automatic";
+
+                // Use reflection to set the calculation mode (covers API variations)
+                PropertyInfo calcModeProp = workbook.Settings.GetType().GetProperty("CalcMode",
+                    BindingFlags.Public | BindingFlags.Instance);
+                if (calcModeProp != null && calcModeProp.CanWrite)
+                {
+                    // Convert the string to the appropriate enum value
+                    object enumValue = Enum.Parse(calcModeProp.PropertyType, targetMode, ignoreCase: true);
+                    calcModeProp.SetValue(workbook.Settings, enumValue);
+                }
+
+                // If manual mode was set, force a calculation pass to keep formulas up‑to‑date
+                if (string.Equals(targetMode, "Manual", StringComparison.OrdinalIgnoreCase))
+                {
+                    workbook.CalculateFormula();
+                }
+
+                // Save the workbook back
+                workbook.Save(filePath);
+            }
+            catch (Exception ex)
+            {
+                // Preserve stack trace while providing context
+                throw new InvalidOperationException($"Failed to toggle calculation mode for '{filePath}'.", ex);
+            }
         }
     }
 
-    // Example usage.
-    public static void Main(string[] args)
+    // Simple entry point for demonstration / testing purposes
+    internal class Program
     {
-        if (args.Length < 2)
+        private static void Main(string[] args)
         {
-            Console.WriteLine("Usage: CalculationModeToggler <excelFilePath> <sizeThresholdInBytes>");
-            return;
-        }
+            // Example usage: adjust the path and threshold as needed
+            string excelPath = @"C:\Temp\Sample.xlsx";
+            long sizeThreshold = 5 * 1024 * 1024; // 5 MB
 
-        string excelFilePath = args[0];
-        if (!long.TryParse(args[1], out long threshold))
-        {
-            Console.WriteLine("Invalid size threshold.");
-            return;
-        }
+            try
+            {
+                // Ensure the file exists before attempting to toggle calculation mode
+                if (!File.Exists(excelPath))
+                {
+                    Console.WriteLine($"File not found: {excelPath}");
+                    return;
+                }
 
-        ToggleCalculationMode(excelFilePath, threshold);
-        Console.WriteLine("Calculation mode toggled based on workbook size.");
+                CalculationModeToggler.ToggleCalculationMode(excelPath, sizeThreshold);
+                Console.WriteLine("Calculation mode toggled successfully.");
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"Error: {e.Message}");
+            }
+        }
     }
 }

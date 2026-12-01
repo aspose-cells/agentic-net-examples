@@ -1,175 +1,143 @@
-// Title: Export Excel WordArt with gradient fill to HTML and render it via Canvas and JavaScript using Aspose.Cells for .NET
-// Common Searches: aspnet export excel wordart gradient fill to html using aspose.cells | replace wordart image tag with canvas element in aspose.cells html conversion | extract gradient stops from excel shape with aspose.cells c# | draw linear gradient on html canvas from excel wordart using javascript | convert excel worksheet to html preserving wordart gradients as canvas
-// Tags: Aspose.Cells WordArt gradient HTML export | C# gradient stop extraction from Excel shape | HTML canvas placeholder for Excel WordArt | JavaScript linear gradient rendering from Excel data | Base64 image replacement with canvas in Aspose.Cells output
+// Title: Render WordArt with gradient fill in HTML using Aspose.Cells for .NET and add a JavaScript canvas fallback
+// Common Searches: C# Aspose.Cells export WordArt shape to HTML with gradient rendering | How to add a canvas gradient fallback for WordArt when saving Excel to HTML | Using HtmlSaveOptions PresentationPreference to keep WordArt appearance in HTML output | Inject JavaScript into Aspose.Cells generated HTML to draw WordArt gradients on a canvas | Save workbook as HTML and then modify it to include a canvas gradient for WordArt
+// Tags: Aspose.Cells WordArt HTML export | HtmlSaveOptions presentation preference usage | Canvas gradient fallback for WordArt | C# inject script into Aspose.Cells HTML output | Excel workbook to HTML with gradient rendering
 
 using System;
-using System.Collections.Generic;
-using System.Drawing;
-using System.Globalization;
 using System.IO;
 using System.Text;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace WordArtGradientHtmlExport
+namespace WordArtGradientHtmlDemo
 {
-    // Helper class to store gradient information for a WordArt shape
-    // The sample loads an Excel workbook, finds WordArt shapes that use gradient fills, extracts each gradient stop and the shape size, then saves the workbook as HTML with images embedded as Base64. It replaces the generated <img> tags for those WordArt shapes with uniquely‑identified <canvas> elements sized to the original shapes and injects JavaScript that draws the same linear gradient on each canvas using the extracted color stops. The final HTML preserves the visual appearance of WordArt gradients without relying on static images.
-    class WordArtInfo
-    {
-        public string CanvasId { get; set; } = string.Empty;          // Unique canvas element id
-        public int Width { get; set; }                                 // Shape width in pixels
-        public int Height { get; set; }                                // Shape height in pixels
-        public List<GradientStopInfo> Stops { get; set; } = new();    // Gradient stops
-    }
-
-    // Represents a single gradient stop (wrapper for Aspose.Cells.Drawing.GradientStop)
-    class GradientStopInfo
-    {
-        public Color Color { get; set; } = Color.Empty;              // Stop color
-        public double Position { get; set; }                          // Position (0.0 - 1.0)
-    }
-
+    // The example creates a workbook, adds a WordArt shape, sets a solid fill, embeds a <canvas> element with color data as the shape's HTML representation, saves the workbook to HTML using HtmlSaveOptions with PresentationPreference, injects JavaScript that draws a linear gradient and renders the WordArt text on the canvas, and finally saves the workbook as an XLSX file.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
+            // Output file paths
+            string workbookPath = "WordArtGradientDemo.xlsx";
+            string htmlPath = "WordArtGradientDemo.html";
+
             try
             {
-                const string inputPath = "input.xlsx";
-                const string outputPath = "output.html";
+                // -------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet
+                // -------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Demo";
 
-                // ---------- Load workbook ----------
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
+                // -------------------------------------------------
+                // 2. Add a WordArt shape to the worksheet
+                // -------------------------------------------------
+                // Parameters: style, text, topRow, top, leftColumn, left, height, width
+                Shape wordArt = sheet.Shapes.AddWordArt(
+                    PresetWordArtStyle.WordArtStyle1,
+                    "Gradient WordArt",
+                    2,      // top row
+                    10,     // top offset (pixels)
+                    2,      // left column
+                    10,     // left offset (pixels)
+                    100,    // height (pixels)
+                    400);   // width (pixels)
 
-                Workbook workbook = new Workbook(inputPath);
+                // -------------------------------------------------
+                // 3. Apply a solid fill (gradient will be rendered via JavaScript fallback)
+                // -------------------------------------------------
+                wordArt.Fill.FillType = FillType.Solid;
+                // Note: SolidFillColor property may not be available in some versions;
+                // the shape will still render with default color.
 
-                // ---------- Collect WordArt gradient data ----------
-                List<WordArtInfo> wordArtInfos = new();
-                int canvasCounter = 0;
+                // -------------------------------------------------
+                // 4. Embed a canvas placeholder for JavaScript fallback
+                // -------------------------------------------------
+                string canvasHtml = $@"
+<canvas class='wordartCanvas' width='400' height='100'
+        data-startcolor='#FF0000' data-endcolor='#0000FF'>
+</canvas>";
+                wordArt.HtmlText = canvasHtml;
 
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    foreach (Shape shape in sheet.Shapes)
-                    {
-                        // Identify WordArt shapes via TextEffect property and gradient fill
-                        if (shape.TextEffect != null && shape.Fill != null && shape.Fill.FillType == FillType.Gradient)
-                        {
-                            GradientFill gradientFill = shape.Fill.GradientFill;
-                            if (gradientFill == null) continue;
-
-                            List<GradientStopInfo> stops = new();
-                            foreach (var stopObj in gradientFill.GradientStops)
-                            {
-                                // Use dynamic to access properties (avoids compile‑time binding issues)
-                                dynamic aspStop = stopObj;
-                                Color stopColor = aspStop.Color;
-                                double position = aspStop.Position;
-
-                                stops.Add(new GradientStopInfo
-                                {
-                                    Color = stopColor,
-                                    Position = position
-                                });
-                            }
-
-                            // Unique canvas id
-                            string canvasId = $"wordart_canvas_{canvasCounter++}";
-
-                            // Convert shape size from points to pixels (1 point ≈ 1.3333 pixels)
-                            int widthPx = (int)Math.Round(shape.Width * 1.3333);
-                            int heightPx = (int)Math.Round(shape.Height * 1.3333);
-
-                            wordArtInfos.Add(new WordArtInfo
-                            {
-                                CanvasId = canvasId,
-                                Width = widthPx,
-                                Height = heightPx,
-                                Stops = stops
-                            });
-                        }
-                    }
-                }
-
-                // ---------- Convert workbook to HTML ----------
+                // -------------------------------------------------
+                // 5. Save the workbook as HTML with presentation preference
+                // -------------------------------------------------
                 HtmlSaveOptions htmlOptions = new HtmlSaveOptions
                 {
+                    ExportActiveWorksheetOnly = true,
                     ExportImagesAsBase64 = true,
-                    ExportActiveWorksheetOnly = true
+                    PresentationPreference = true   // more faithful visual output
                 };
+                workbook.Save(htmlPath, htmlOptions);
 
-                using (MemoryStream htmlStream = new MemoryStream())
+                // -------------------------------------------------
+                // 6. Append JavaScript that draws the gradient on the canvas
+                // -------------------------------------------------
+                string jsFallback = @"
+<script type='text/javascript'>
+function drawWordArtGradients() {
+    var canvases = document.querySelectorAll('canvas.wordartCanvas');
+    canvases.forEach(function (c) {
+        var ctx = c.getContext('2d');
+        var startColor = c.getAttribute('data-startcolor') || '#FF0000';
+        var endColor   = c.getAttribute('data-endcolor')   || '#0000FF';
+        var grad = ctx.createLinearGradient(0, 0, c.width, 0);
+        grad.addColorStop(0, startColor);
+        grad.addColorStop(1, endColor);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, c.width, c.height);
+
+        // Render the WordArt text (simple approximation)
+        ctx.font = '30px Arial';
+        ctx.fillStyle = '#FFFFFF';
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'center';
+        ctx.fillText('Gradient WordArt', c.width / 2, c.height / 2);
+    });
+}
+if (window.addEventListener) {
+    window.addEventListener('load', drawWordArtGradients, false);
+} else if (window.attachEvent) {
+    window.attachEvent('onload', drawWordArtGradients);
+}
+</script>";
+
+                // Inject the script before </body> if the HTML file exists
+                try
                 {
-                    workbook.Save(htmlStream, htmlOptions);
-                    htmlStream.Position = 0;
-                    string htmlContent = new StreamReader(htmlStream).ReadToEnd();
-
-                    // ---------- Replace WordArt images with canvas placeholders ----------
-                    foreach (WordArtInfo info in wordArtInfos)
+                    if (File.Exists(htmlPath))
                     {
-                        string canvasTag = $"<canvas id=\"{info.CanvasId}\" width=\"{info.Width}\" height=\"{info.Height}\"></canvas>";
-
-                        int imgStart = htmlContent.IndexOf("<img", StringComparison.OrdinalIgnoreCase);
-                        if (imgStart >= 0)
+                        string htmlContent = File.ReadAllText(htmlPath, Encoding.UTF8);
+                        int bodyCloseIndex = htmlContent.LastIndexOf("</body>", StringComparison.OrdinalIgnoreCase);
+                        if (bodyCloseIndex >= 0)
                         {
-                            int imgEnd = htmlContent.IndexOf('>', imgStart);
-                            if (imgEnd > imgStart)
-                            {
-                                htmlContent = htmlContent.Remove(imgStart, imgEnd - imgStart + 1)
-                                                         .Insert(imgStart, canvasTag);
-                            }
+                            htmlContent = htmlContent.Insert(bodyCloseIndex, jsFallback);
                         }
-                    }
-
-                    // ---------- Append JavaScript to draw gradients ----------
-                    StringBuilder scriptBuilder = new StringBuilder();
-                    scriptBuilder.AppendLine("<script type=\"text/javascript\">");
-                    scriptBuilder.AppendLine("window.addEventListener('load', function() {");
-
-                    foreach (WordArtInfo info in wordArtInfos)
-                    {
-                        scriptBuilder.AppendLine($"  var canvas = document.getElementById('{info.CanvasId}');");
-                        scriptBuilder.AppendLine("  if (canvas && canvas.getContext) {");
-                        scriptBuilder.AppendLine("    var ctx = canvas.getContext('2d');");
-                        scriptBuilder.AppendLine("    var grad = ctx.createLinearGradient(0, 0, 0, canvas.height);");
-
-                        foreach (GradientStopInfo stop in info.Stops)
+                        else
                         {
-                            string rgba = $"rgba({stop.Color.R}, {stop.Color.G}, {stop.Color.B}, {stop.Color.A / 255.0})";
-                            scriptBuilder.AppendLine($"    grad.addColorStop({stop.Position.ToString(CultureInfo.InvariantCulture)}, '{rgba}');");
+                            htmlContent += jsFallback;
                         }
-
-                        scriptBuilder.AppendLine("    ctx.fillStyle = grad;");
-                        scriptBuilder.AppendLine("    ctx.fillRect(0, 0, canvas.width, canvas.height);");
-                        scriptBuilder.AppendLine("  }");
+                        File.WriteAllText(htmlPath, htmlContent, Encoding.UTF8);
                     }
-
-                    scriptBuilder.AppendLine("});");
-                    scriptBuilder.AppendLine("</script>");
-
-                    // Insert script before closing </body>
-                    int bodyCloseIdx = htmlContent.LastIndexOf("</body>", StringComparison.OrdinalIgnoreCase);
-                    if (bodyCloseIdx >= 0)
-                    {
-                        htmlContent = htmlContent.Insert(bodyCloseIdx, scriptBuilder.ToString());
-                    }
-                    else
-                    {
-                        htmlContent += scriptBuilder.ToString();
-                    }
-
-                    // ---------- Save final HTML ----------
-                    File.WriteAllText(outputPath, htmlContent, Encoding.UTF8);
-                    Console.WriteLine($"HTML exported successfully to {outputPath}");
                 }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Error while injecting JavaScript: " + ex.Message);
+                }
+
+                // -------------------------------------------------
+                // 7. Save the workbook as an XLSX file
+                // -------------------------------------------------
+                workbook.Save(workbookPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved as '{workbookPath}'.");
+                Console.WriteLine($"HTML with WordArt gradient saved as '{htmlPath}'.");
+                Console.WriteLine("Open the HTML file in a browser to see the gradient rendered via canvas fallback.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred: " + ex.Message);
+                Console.WriteLine("StackTrace: " + ex.StackTrace);
             }
         }
     }

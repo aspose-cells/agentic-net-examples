@@ -1,70 +1,71 @@
-// Title: C# batch script to open multiple Excel workbooks and set a shared SUM formula using Aspose.Cells
-// Common Searches: how to apply the same shared formula to several Excel files with Aspose.Cells in C# | C# code for batch updating workbooks with a shared SUM(B1:B10) formula | using Aspose.Cells to set shared formulas across multiple .xlsx files programmatically | automate shared formula insertion in a list of Excel workbooks with .NET | process a collection of Excel workbooks and overwrite them after adding a shared formula
-// Tags: Aspose.Cells set shared formula C# | batch process Excel workbooks Aspose.Cells | shared formula group index Aspose | programmatic Excel formula insertion .NET | overwrite original workbook after formula change | iterate workbook files Aspose.Cells
+// Title: Batch apply a shared SUM formula to all .xlsx workbooks in a folder using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set shared formula for a range across multiple workbooks | process every .xlsx file in a directory and add a shared formula with Aspose.Cells | apply SUM(B1:B10) as a shared formula to column A in many Excel files programmatically | iterate through Excel workbooks folder and set shared formulas using Aspose.Cells C# | batch update Excel workbooks to use shared formulas in Aspose.Cells .NET
+// Tags: batch shared formula Aspose.Cells C# | apply shared formula to range Aspose.Cells | process multiple .xlsx workbooks C# | set shared formula programmatically Aspose.Cells | update Excel files in folder Aspose.Cells
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The C# program iterates over a list of Excel file paths, loads each workbook with Aspose.Cells, defines a shared SUM(B1:B10) formula in cell A1, propagates the shared formula to cells A2‑A10, saves the workbook back to its original location, and logs missing files or processing errors.
-class Program
+// The C# program scans a specified folder for .xlsx files, loads each workbook with Aspose.Cells, sets the formula SUM(B1:B10) as a shared formula in cells A1:A10 of the first worksheet, saves the workbook back to its original location, and logs the processing outcome while handling missing files and exceptions.
+class BatchSharedFormula
 {
     static void Main()
     {
-        // List of workbook file paths to process
-        List<string> workbookFiles = new List<string>
+        try
         {
-            @"C:\Workbooks\Book1.xlsx",
-            @"C:\Workbooks\Book2.xlsx",
-            @"C:\Workbooks\Book3.xlsx"
-            // Add more file paths as needed
-        };
+            // Folder containing the workbooks
+            string folderPath = @"C:\Workbooks";
 
-        foreach (string filePath in workbookFiles)
-        {
-            try
+            if (!Directory.Exists(folderPath))
             {
-                // Verify that the file exists before attempting to load it
+                Console.WriteLine($"Folder not found: {folderPath}");
+                return;
+            }
+
+            // Get all Excel files in the folder (you can adjust the pattern as needed)
+            string[] files = Directory.GetFiles(folderPath, "*.xlsx");
+
+            foreach (string filePath in files)
+            {
                 if (!File.Exists(filePath))
                 {
-                    Console.WriteLine($"File not found: {filePath}");
+                    Console.WriteLine($"File not found (skipped): {filePath}");
                     continue;
                 }
 
                 // Load the workbook
                 Workbook workbook = new Workbook(filePath);
 
-                // Get the first worksheet (adjust index if needed)
+                // Access the first worksheet (adjust index if needed)
                 Worksheet sheet = workbook.Worksheets[0];
                 Cells cells = sheet.Cells;
 
-                // Define the shared formula (sums column B for rows 1‑10)
-                string sharedFormula = "SUM(B1:B10)";
+                // Define the range where the shared formula will be applied (A1:A10)
+                int startRow = 0;   // Row 1 (zero‑based)
+                int endRow   = 9;   // Row 10
+                int column   = 0;   // Column A
 
-                // Index for the shared formula group (0 = first group)
-                int sharedFormulaIndex = 0;
+                // Set the original formula in the first cell of the range
+                Cell firstCell = cells[startRow, column];
+                firstCell.Formula = "SUM(B1:B10)";
 
-                // Set the shared formula for the master cell (A1)
-                // Third parameter is the shared formula group index (use 0 for master)
-                cells["A1"].SetSharedFormula(sharedFormula, sharedFormulaIndex, 0);
-
-                // Apply the shared formula to the rest of the range (A2:A10)
-                for (int row = 1; row < 10; row++) // rows are zero‑based; row 1 = A2
+                // Apply the shared formula to the rest of the cells in the range
+                for (int row = startRow + 1; row <= endRow; row++)
                 {
-                    // Use the same shared formula index; group index remains 0
-                    cells[row, 0].SetSharedFormula(null, sharedFormulaIndex, 0);
+                    // Share the formula from the first cell (A1)
+                    cells[row, column].SetSharedFormula(firstCell.Formula, startRow, column);
                 }
 
                 // Save the workbook (overwrites the original file)
                 workbook.Save(filePath);
-                Console.WriteLine($"Processed and saved: {filePath}");
+                Console.WriteLine($"Processed: {Path.GetFileName(filePath)}");
             }
-            catch (Exception ex)
-            {
-                // Log any unexpected errors for this file and continue with the next one
-                Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
-            }
+
+            Console.WriteLine("Shared formulas applied to all workbooks.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

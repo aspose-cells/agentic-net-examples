@@ -1,111 +1,139 @@
-// Title: Reset all shape visual effects to default values in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# how to reset every shape's visual effects in an Excel file | Remove shadows, glow, and reflection from all shapes across worksheets using Aspose.Cells | Clear 3D formatting and line borders on shapes in a workbook with Aspose.Cells .NET | C# utility to iterate through worksheets and disable shape effects with Aspose.Cells | Programmatically reset shape formatting to defaults in Excel using Aspose.Cells API
-// Tags: reset shape visual effects Aspose.Cells | clear shape shadows Aspose.Cells | disable shape glow Aspose.Cells | remove shape reflection Aspose.Cells | reset three‑d format shapes Aspose.Cells | hide shape line borders Aspose.Cells | iterate workbook shapes Aspose.Cells
+// Title: Reset all shape effects (shadow, glow, reflection) to default values in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# reset shadow, glow and reflection for every shape in a workbook | remove all shape formatting effects from Excel worksheets with Aspose.Cells .NET | reset shape line and fill transparency to defaults using Aspose.Cells API | clear 3D shadow property of shapes across multiple worksheets in C# | utility method to restore default visual effects of shapes in an Excel file with Aspose.Cells
+// Tags: Aspose.Cells reset shape effects | clear shape formatting Excel .NET | default shape visual effects | iterate workbook shape collections C# | remove 3d shadow Aspose.Cells shape
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an Excel workbook, loops through each worksheet and its shapes, and uses reflection to turn off shadow, glow, soft edges, reflection, 3‑D format, and line visibility properties when they exist, then saves the workbook with all shape effects reset to their defaults.
-class Program
+namespace ResetShapeEffectsDemo
 {
-    static void Main()
+    // The example loads an Excel workbook, iterates through each worksheet's ShapeCollection, and for every shape resets shadow, glow, reflection, line and fill transparency to their default values, clears any 3‑D shadow flag, then saves the workbook to the specified output path.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Ensure the input file exists before loading
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input file not found: {inputPath}");
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Reset all shape effects in the workbook
-            ResetAllShapeEffects(workbook);
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
-    }
-
-    // Utility method to reset shape effects to their defaults
-    static void ResetAllShapeEffects(Workbook workbook)
-    {
-        foreach (Worksheet sheet in workbook.Worksheets)
-        {
-            foreach (Shape shape in sheet.Shapes)
+            if (args.Length != 2)
             {
-                try
+                Console.WriteLine("Usage: ResetShapeEffectsDemo <inputWorkbookPath> <outputWorkbookPath>");
+                return;
+            }
+
+            string inputPath = args[0];
+            string outputPath = args[1];
+
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Reset shape effects in every worksheet
+                ResetAllShapeEffects(workbook);
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
+
+        /// <param name="workbook">The workbook whose shapes will be processed.</param>
+        private static void ResetAllShapeEffects(Workbook workbook)
+        {
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                ShapeCollection shapes = sheet.Shapes;
+                for (int i = 0; i < shapes.Count; i++)
                 {
-                    // Disable shadow effect if available
-                    var shadow = shape.GetType().GetProperty("Shadow")?.GetValue(shape);
-                    if (shadow != null)
+                    Shape shape = shapes[i];
+                    try
                     {
-                        var isEnabledProp = shadow.GetType().GetProperty("IsEnabled");
-                        if (isEnabledProp != null && isEnabledProp.CanWrite)
-                            isEnabledProp.SetValue(shadow, false);
+                        ResetShapeEffects(shape);
                     }
-
-                    // Disable glow effect if available
-                    var glow = shape.GetType().GetProperty("Glow")?.GetValue(shape);
-                    if (glow != null)
+                    catch (Exception ex)
                     {
-                        var isEnabledProp = glow.GetType().GetProperty("IsEnabled");
-                        if (isEnabledProp != null && isEnabledProp.CanWrite)
-                            isEnabledProp.SetValue(glow, false);
+                        Console.WriteLine($"Failed to reset effects for shape \"{shape.Name}\": {ex.Message}");
                     }
-
-                    // Disable soft edges effect if available
-                    var softEdges = shape.GetType().GetProperty("SoftEdges")?.GetValue(shape);
-                    if (softEdges != null)
-                    {
-                        var isEnabledProp = softEdges.GetType().GetProperty("IsEnabled");
-                        if (isEnabledProp != null && isEnabledProp.CanWrite)
-                            isEnabledProp.SetValue(softEdges, false);
-                    }
-
-                    // Disable reflection effect if available
-                    var reflection = shape.GetType().GetProperty("Reflection")?.GetValue(shape);
-                    if (reflection != null)
-                    {
-                        var isEnabledProp = reflection.GetType().GetProperty("IsEnabled");
-                        if (isEnabledProp != null && isEnabledProp.CanWrite)
-                            isEnabledProp.SetValue(reflection, false);
-                    }
-
-                    // Disable 3‑D format if available
-                    var threeD = shape.GetType().GetProperty("ThreeDFormat")?.GetValue(shape);
-                    if (threeD != null)
-                    {
-                        var isEnabledProp = threeD.GetType().GetProperty("IsEnabled");
-                        if (isEnabledProp != null && isEnabledProp.CanWrite)
-                            isEnabledProp.SetValue(threeD, false);
-                    }
-
-                    // Disable line format (border) if available
-                    var line = shape.GetType().GetProperty("Line")?.GetValue(shape);
-                    if (line != null)
-                    {
-                        var isVisibleProp = line.GetType().GetProperty("IsVisible");
-                        if (isVisibleProp != null && isVisibleProp.CanWrite)
-                            isVisibleProp.SetValue(line, false);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    // Log but continue processing other shapes
-                    Console.WriteLine($"Warning: Unable to reset effects for a shape on sheet '{sheet.Name}'. Details: {ex.Message}");
                 }
             }
+        }
+
+        /// <summary>
+        /// Resets the visual effect properties of a single shape to their default states.
+        /// </summary>
+        /// <param name="shape">The shape to reset.</param>
+        private static void ResetShapeEffects(Shape shape)
+        {
+            // Reset ShadowEffect
+            ShadowEffect shadow = shape.ShadowEffect;
+            // Use the enum value that represents no preset shadow (if available)
+            shadow.PresetType = PresetShadowType.NoShadow;
+            shadow.Angle = 0;
+            shadow.Blur = 0;
+            shadow.Distance = 0;
+            shadow.Size = 0;
+            shadow.Transparency = 0;
+            shadow.Color = null;
+
+            // Reset Glow effect
+            GlowEffect glow = shape.Glow;
+            glow.Size = 0;
+            glow.Transparency = 0;
+            glow.Color = null;
+
+            // Reset Reflection effect
+            ReflectionEffect reflection = shape.Reflection;
+            // Use the enum value that represents no reflection (if available)
+            reflection.Type = ReflectionEffectType.None;
+            reflection.Transparency = 0;
+            reflection.Size = 0;
+            reflection.Blur = 0;
+            reflection.Distance = 0;
+
+            // Reset line format transparency (new API)
+            if (shape.Line != null)
+            {
+                shape.Line.Transparency = 0;
+            }
+
+            // Reset fill format transparency (new API)
+            if (shape.Fill != null)
+            {
+                shape.Fill.Transparency = 0;
+            }
+
+            // Clear any 3‑D shadow flags that may exist on specific shape types
+            try
+            {
+                dynamic dynShape = shape;
+                if (HasProperty(dynShape, "Shadow"))
+                {
+                    dynShape.Shadow = false;
+                }
+            }
+            catch
+            {
+                // Ignored – not all shapes expose a boolean Shadow property.
+            }
+        }
+
+        /// <summary>
+        /// Helper that checks at runtime whether an object has a given property.
+        /// </summary>
+        private static bool HasProperty(object obj, string propertyName)
+        {
+            return obj.GetType().GetProperty(propertyName) != null;
         }
     }
 }

@@ -1,74 +1,85 @@
-// Title: Export an Excel worksheet chart to an SVG vector file using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that opens an .xlsx workbook, selects a given chart, and saves it as an SVG using Aspose.Cells ImageOrPrintOptions. | Demonstrate how to iterate over all charts in a worksheet and export each one to a separate SVG file, creating the output folder if needed. | Provide a resilient C# example that checks the workbook path, verifies chart existence, and catches exceptions while converting charts to SVG.
-// Common Searches: Aspose.Cells C# export chart to SVG vector graphic | How to save an Excel chart as an SVG file using .NET | C# convert worksheet chart to scalable SVG with Aspose.Cells | Export multiple charts from a workbook to separate SVG files in C# | ImageOrPrintOptions SaveFormat.Svg example for chart export Aspose.Cells
-// Tags: chart.ToImage SVG export Aspose.Cells | ImageOrPrintOptions SaveFormat.Svg C# | batch export worksheet charts to SVG | save chart as vector graphic C# | Aspose.Cells chart SVG conversion
+// Title: Export a column chart to an SVG vector graphic with Aspose.Cells for .NET (C#)
+// Common Searches: how to save an Excel column chart as SVG using Aspose.Cells C# | Aspose.Cells C# export chart to scalable SVG image | C# code example for chart.ToImage SVG output Aspose.Cells | set custom CSS prefix when exporting chart to SVG with Aspose.Cells | use ImageOrPrintOptions to generate SVG from Excel chart in .NET
+// Tags: chart to SVG conversion Aspose.Cells | ImageOrPrintOptions SVG settings Aspose.Cells | C# export Excel chart as SVG file | custom SvgCssPrefix configuration Aspose.Cells | OnePagePerSheet rendering option for chart SVG | column chart SVG output .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing; // For ImageType
 
-// Loads an Excel workbook, retrieves charts from the first worksheet, and writes each chart to an SVG file using Aspose.Cells ImageOrPrintOptions with SaveFormat.Svg. Includes validation of input paths, chart presence checks, and automatic creation of the output directory.
-class ExportChartToSvg
+namespace ExportChartToSvgDemo
 {
-    static void Main()
+    // The sample creates a workbook, adds a column chart, configures ImageOrPrintOptions for SVG output (including a custom CSS prefix and OnePagePerSheet), and uses chart.ToImage to export the chart as a scalable SVG file, then verifies the file creation.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Path to the input workbook
-            string workbookPath = "input.xlsx";
+            // Define output paths
+            string outputDirectory = Path.Combine(Directory.GetCurrentDirectory(), "Output");
+            string svgFilePath = Path.Combine(outputDirectory, "SampleChart.svg");
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(workbookPath))
+            // Ensure the output directory exists
+            Directory.CreateDirectory(outputDirectory);
+
+            try
             {
-                Console.WriteLine($"Input file not found: {workbookPath}");
-                return;
+                // 1. Create a new workbook and add sample data
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Value");
+
+                sheet.Cells["A2"].PutValue("Apple");
+                sheet.Cells["B2"].PutValue(120);
+                sheet.Cells["A3"].PutValue("Orange");
+                sheet.Cells["B3"].PutValue(80);
+                sheet.Cells["A4"].PutValue("Banana");
+                sheet.Cells["B4"].PutValue(150);
+
+                // 2. Add a column chart
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 8);
+                Chart chart = sheet.Charts[chartIndex];
+                chart.NSeries.CategoryData = "A2:A4";
+                chart.NSeries.Add("B2:B4", true);
+                chart.Title.Text = "Fruit Sales";
+
+                // 3. Configure image options for SVG output
+                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+                {
+                    ImageType = ImageType.Svg,      // Specify SVG output
+                    OnePagePerSheet = true          // Render whole sheet/chart on one page
+                };
+
+                // The newer SvgImageOptions property may not be available in older versions.
+                // Use the legacy (still functional) properties instead.
+                imgOptions.SvgCssPrefix = "myChart_";
+                imgOptions.SVGFitToViewPort = true;
+
+                // 4. Export the chart to an SVG file
+                chart.ToImage(svgFilePath, imgOptions);
+                Console.WriteLine($"Chart successfully exported to SVG at: {svgFilePath}");
+
+                // 5. Verify the SVG file was created and contains the CSS prefix
+                if (File.Exists(svgFilePath))
+                {
+                    string svgContent = File.ReadAllText(svgFilePath);
+                    bool containsPrefix = svgContent.Contains("myChart_");
+                    Console.WriteLine($"SVG file contains CSS prefix \"myChart_\": {containsPrefix}");
+                }
+                else
+                {
+                    Console.WriteLine("Error: SVG file was not created.");
+                }
             }
-
-            // Load the workbook that contains a chart
-            Workbook workbook = new Workbook(workbookPath);
-
-            // Access the first worksheet (adjust index as needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one chart
-            if (sheet.Charts.Count == 0)
+            catch (Exception ex)
             {
-                Console.WriteLine("No charts found in the worksheet.");
-                return;
+                Console.WriteLine("An error occurred while exporting the chart to SVG:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Retrieve the first chart
-            Chart chart = sheet.Charts[0];
-
-            // Set up image options for SVG output using SaveFormat
-            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
-            {
-                SaveFormat = SaveFormat.Svg
-            };
-
-            // Path for the SVG output
-            string svgOutputPath = "chart.svg";
-
-            // Ensure the directory for the output file exists
-            string outputDir = Path.GetDirectoryName(svgOutputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Export the chart to an SVG file
-            using (FileStream svgStream = new FileStream(svgOutputPath, FileMode.Create, FileAccess.Write))
-            {
-                chart.ToImage(svgStream, imgOptions);
-            }
-
-            Console.WriteLine($"Chart exported successfully to '{svgOutputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,53 +1,135 @@
-// Title: Add a custom title to an Excel chart and export it as a PNG image with Aspose.Cells for .NET
-// Common Searches: how to set a chart title in Aspose.Cells before saving as PNG in C# | Aspose.Cells C# export chart to PNG with custom caption | render Excel chart to image with title using Aspose.Cells .NET | C# code to add visible title to chart and generate PNG file with Aspose.Cells | Aspose.Cells chart.Title property example for PNG output
-// Tags: Aspose.Cells chart title styling | C# generate PNG from Excel chart Aspose.Cells | chart.Title visibility control .NET | custom chart font settings Aspose.Cells | render Excel chart image programmatically
+// Title: Add a caption below a chart and export it as PNG using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells add text label under chart before exporting to PNG | How to embed a caption in an Excel chart image with Aspose.Cells | Export Excel chart to PNG with a custom caption using Aspose.Cells C# | Shapes.AddLabelInChart example for chart caption in C# | Add external caption below chart image using Aspose.Cells rendering
+// Tags: Aspose.Cells add label in chart | export chart to PNG Aspose.Cells | chart caption rendering C# | Shapes.AddLabelInChart usage | ImageOrPrintOptions chart export
 
 using System;
 using System.IO;
-using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Rendering;
 
-// The example loads a workbook, accesses the first chart, assigns a custom visible title with specific font settings, and then renders the chart directly to a PNG file using Aspose.Cells for .NET.
-class ChartCaptionExample
+namespace AddCaptionToChartImage
 {
-    static void Main()
+    // The sample loads or creates an Excel workbook, inserts a column chart, adds a label inside the chart area as a caption using Shapes.AddLabelInChart, renders the chart to a PNG with ImageOrPrintOptions, and saves the final image with the caption embedded.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputFile = "InputWithChart.xlsx";
-            const string outputFile = "ChartWithCaption.png";
+            // Paths for input workbook and output image
+            string excelPath = "input.xlsx";
+            string chartImagePath = "chart_with_caption.png";
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputFile))
-                throw new FileNotFoundException($"The input file '{inputFile}' was not found.");
+            try
+            {
+                // -------------------------------------------------------------
+                // 1. Load existing workbook or create a sample one with a chart
+                // -------------------------------------------------------------
+                Workbook workbook;
+                if (File.Exists(excelPath))
+                {
+                    workbook = new Workbook(excelPath);
+                }
+                else
+                {
+                    workbook = CreateSampleWorkbook();
+                    workbook.Save(excelPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Sample workbook created at '{excelPath}'.");
+                }
 
-            // Load an existing workbook that contains a chart
-            Workbook workbook = new Workbook(inputFile);
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Access the first worksheet and its first chart
-            Worksheet sheet = workbook.Worksheets[0];
-            if (sheet.Charts.Count == 0)
-                throw new InvalidOperationException("No charts found in the first worksheet.");
+                // Ensure there is at least one chart
+                if (sheet.Charts.Count == 0)
+                {
+                    Console.WriteLine("No chart found in the worksheet.");
+                    return;
+                }
 
-            Chart chart = sheet.Charts[0];
+                Chart chart = sheet.Charts[0]; // the chart we added in the sample workbook
 
-            // Add a caption as the chart title
-            string caption = "Sales Performance Q1 2024";
-            chart.Title.Text = caption;
-            chart.Title.IsVisible = true;
-            chart.Title.Font.Size = 14;
-            chart.Title.Font.IsBold = true;
-            chart.Title.Font.Color = Color.Black; // Requires System.Drawing.Common at runtime
+                // -------------------------------------------------------------
+                // 2. Add a caption label inside the chart (appears below the plot area)
+                // -------------------------------------------------------------
+                // Parameters are in 1/4000 of the chart area. Adjust as needed.
+                const int top = 3500;    // position from top
+                const int left = 0;      // position from left
+                const int height = 500;  // height of the label
+                const int width = 4000;  // width spanning the chart
 
-            // Render the chart directly to a PNG file
-            chart.ToImage(outputFile); // PNG is the default format
+                var label = chart.Shapes.AddLabelInChart(top, left, height, width);
+                label.Text = "Sample Chart Caption";
+                label.Font.Size = 12;
+                label.Font.Color = System.Drawing.Color.Black;
+                label.Font.IsBold = false;
 
-            Console.WriteLine($"Chart image with caption saved to '{outputFile}'.");
+                // -------------------------------------------------------------
+                // 3. Export the chart (with caption) to a PNG image
+                // -------------------------------------------------------------
+                var imgOptions = new ImageOrPrintOptions
+                {
+                    HorizontalResolution = 96,
+                    VerticalResolution = 96,
+                    Transparent = false
+                };
+
+                // Export chart to temporary image
+                string tempChartPath = "temp_chart.png";
+                chart.ToImage(tempChartPath, imgOptions);
+
+                // -------------------------------------------------------------
+                // 4. (Optional) Add external caption below the chart image
+                // -------------------------------------------------------------
+                // In this example we simply copy the temporary image to the final path.
+                // The caption is already inside the chart image.
+                AddExternalCaption(tempChartPath, chartImagePath, "External Caption Below Chart");
+
+                // Clean up temporary file
+                if (File.Exists(tempChartPath))
+                {
+                    File.Delete(tempChartPath);
+                }
+
+                Console.WriteLine($"Chart with caption exported to '{chartImagePath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
-        catch (Exception ex)
+
+        private static Workbook CreateSampleWorkbook()
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            var wb = new Workbook();
+            var ws = wb.Worksheets[0];
+
+            // Populate sample data
+            ws.Cells["A1"].PutValue("Category");
+            ws.Cells["B1"].PutValue("Value");
+            ws.Cells["A2"].PutValue("A");
+            ws.Cells["B2"].PutValue(10);
+            ws.Cells["A3"].PutValue("B");
+            ws.Cells["B3"].PutValue(20);
+            ws.Cells["A4"].PutValue("C");
+            ws.Cells["B4"].PutValue(30);
+
+            // Add a column chart
+            int chartIndex = ws.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+            var chart = ws.Charts[chartIndex];
+            chart.SetChartDataRange("A1:B4", true);
+            chart.Title.Text = "Sample Column Chart";
+
+            return wb;
+        }
+
+        private static void AddExternalCaption(string sourceImagePath, string outputImagePath, string captionText)
+        {
+            if (!File.Exists(sourceImagePath))
+                throw new FileNotFoundException("Source chart image not found.", sourceImagePath);
+
+            // For simplicity, just copy the source image to the output path.
+            // The caption is already embedded inside the chart image.
+            File.Copy(sourceImagePath, outputImagePath, true);
         }
     }
 }

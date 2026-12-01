@@ -1,38 +1,45 @@
-// Title: Enable text wrap for a specific cell range (A1:C3) using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# enable wrap text for a range of cells | How to apply text wrapping to multiple cells with Aspose.Cells API | Using StyleFlag to set IsTextWrapped on a cell block in Aspose.Cells | CreateRange ApplyStyle example for text wrap in Aspose.Cells .NET | Set wrap text style for A1:C3 in an Excel workbook with Aspose.Cells
-// Tags: apply text wrap Aspose.Cells | StyleFlag ApplyStyle range | CreateRange text wrapping | IsTextWrapped property C# | wrap text Excel Aspose.Cells
+// Title: How to wrap text in a specific cell range using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells wrap text for cells A1:C3 | apply text wrapping to a range of cells using Aspose.Cells .NET | how to set IsTextWrapped on multiple cells with Aspose.Cells StyleFlag | Aspose.Cells example to enable wrap text in a worksheet range | using StyleFlag to apply wrap text style to a cell range in C#
+// Tags: text wrap style application Aspose.Cells | StyleFlag All usage Aspose.Cells | define cell range A1:C3 Aspose.Cells | save workbook with text wrapping Aspose.Cells | C# Aspose.Cells wrap text example
 
 using Aspose.Cells;
 using System;
 
-// The example creates a workbook, defines the A1:C3 range, builds a style with IsTextWrapped enabled, uses a StyleFlag with All set to true, applies the style to the range via CreateRange.ApplyStyle, and saves the file as WrappedText.xlsx.
+// The C# program creates a new Workbook, accesses the first worksheet, defines the range A1:C3, creates a Style with IsTextWrapped set to true, uses a StyleFlag with All enabled, applies the style to the range, and saves the workbook as TextWrapExample.xlsx.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        try
+        {
+            // Create a new workbook (lifecycle create)
+            Workbook workbook = new Workbook();
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
 
-        // Define the cell range (A1:C3) to apply text wrap
-        int startRow = 0;      // Row 1 (zero‑based)
-        int startColumn = 0;   // Column A
-        int totalRows = 3;     // Rows 1‑3
-        int totalColumns = 3;  // Columns A‑C
+            // Define the cell range to apply text wrap (e.g., A1:C3)
+            Aspose.Cells.Range range = worksheet.Cells.CreateRange("A1:C3");
 
-        // Create a style with text wrap enabled
-        Style wrapStyle = workbook.CreateStyle();
-        wrapStyle.IsTextWrapped = true;
+            // Create a style with text wrap enabled
+            Style wrapStyle = workbook.CreateStyle();
+            wrapStyle.IsTextWrapped = true;
 
-        // Define which style attributes to apply (all in this case)
-        StyleFlag flag = new StyleFlag() { All = true };
+            // Define a StyleFlag to apply all style attributes
+            StyleFlag flag = new StyleFlag();
+            flag.All = true;
 
-        // Apply the wrap style to the specified range
-        sheet.Cells.CreateRange(startRow, startColumn, totalRows, totalColumns).ApplyStyle(wrapStyle, flag);
+            // Apply the wrap style to the specified range
+            range.ApplyStyle(wrapStyle, flag);
 
-        // Save the workbook
-        workbook.Save("WrappedText.xlsx");
+            // Save the workbook (lifecycle save)
+            string outputPath = "TextWrapExample.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error: {ex.Message}");
+        }
     }
 }

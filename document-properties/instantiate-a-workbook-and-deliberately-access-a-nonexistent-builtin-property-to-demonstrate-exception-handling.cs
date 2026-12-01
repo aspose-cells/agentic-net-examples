@@ -1,30 +1,28 @@
-// Title: C# example: handling exception when accessing a non‑existent built‑in document property in Aspose.Cells Workbook
-// Common Searches: Aspose.Cells C# catch exception for missing built‑in document property | how to safely read a built‑in property that may not exist using Aspose.Cells | example of accessing non‑existent workbook built‑in property with try‑catch in .NET | Aspose.Cells built‑in document properties error handling tutorial | retrieve built‑in property with exception handling in Aspose.Cells for .NET
-// Tags: exception handling for missing built‑in document property Aspose.Cells | Aspose.Cells workbook built‑in property access error | C# try‑catch Aspose.Cells document properties | Aspose.Cells built‑in document properties missing key handling | Aspose.Cells .NET workbook property retrieval exception
+// Title: C# example: handling exception when accessing a missing built‑in document property with Aspose.Cells Workbook
+// Common Searches: Aspose.Cells C# catch exception for invalid BuiltInDocumentProperties key | how to safely read a non‑existent built‑in property from an Excel workbook using Aspose.Cells | example of exception handling when accessing unknown built‑in document property in .NET | retrieve built‑in document property that does not exist with Aspose.Cells and handle error | Aspose.Cells workbook built‑in property access throws KeyNotFoundException handling
+// Tags: Aspose.Cells BuiltInDocumentProperties key error handling | C# missing Excel built‑in property exception | Workbook property access error Aspose.Cells | .NET Aspose.Cells document property not found handling | invalid built‑in property handling in Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
-// The sample creates a new Workbook, attempts to read a built‑in document property named "NonExistentProperty", and uses a try‑catch block to capture the resulting exception, demonstrating proper error handling for absent built‑in properties in Aspose.Cells for .NET.
+// The code creates a new Workbook, attempts to read a built‑in document property named "NonExistentProperty", catches the resulting exception, and prints the exception message to the console, demonstrating proper error handling for missing properties.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook instance
+        // Instantiate a new workbook
         Workbook workbook = new Workbook();
 
         try
         {
-            // Attempt to access a built‑in property that does not exist
-            var prop = workbook.BuiltInDocumentProperties["NonExistentProperty"];
-            // If no exception occurs, display the (unexpected) value
-            Console.WriteLine($"Property value: {prop.Value}");
+            // Deliberately access a non‑existent built‑in property
+            var value = workbook.BuiltInDocumentProperties["NonExistentProperty"];
+            Console.WriteLine("Property value: " + value);
         }
         catch (Exception ex)
         {
-            // Expected exception handling for a missing property
-            Console.WriteLine("Exception caught while accessing non‑existent built‑in property:");
-            Console.WriteLine(ex.Message);
+            // Handle the expected exception
+            Console.WriteLine("Exception caught: " + ex.Message);
         }
     }
 }

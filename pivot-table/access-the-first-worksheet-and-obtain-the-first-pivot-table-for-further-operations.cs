@@ -1,52 +1,56 @@
-// Title: Retrieve the first pivot table from the first worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: asp.net c# retrieve first pivot table from an Excel worksheet with Aspose.Cells | example code to access pivot table collection in Aspose.Cells C# | how to check pivot table count and read its name using Aspose.Cells .NET | load workbook and list all pivot tables with Aspose.Cells C# | c# Aspose.Cells get pivot tables from first worksheet
-// Tags: aspocells pivot table collection handling | c# load excel workbook aspocells | first worksheet pivot table extraction aspocells | pivot table existence check aspocells c# | read pivot table name aspocells c#
+// Title: How to retrieve the first pivot table from the first worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells get first pivot table from worksheet | Aspose.Cells .NET retrieve pivot table by index example | Read pivot table name from first sheet using Aspose.Cells | Check if a worksheet contains pivot tables with Aspose.Cells C# | Load Excel file and access pivot tables collection Aspose.Cells
+// Tags: Aspose.Cells workbook load and pivot table access | retrieve first pivot table Aspose.Cells C# | pivot table collection index Aspose.Cells | verify pivot table count on worksheet Aspose.Cells | output pivot table name Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot; // Required for PivotTableCollection and PivotTable
+using Aspose.Cells.Pivot;
 
-// Loads an Excel workbook, accesses the first worksheet, obtains its PivotTableCollection, checks for any pivot tables, and retrieves the first PivotTable (if present) to display its name.
-class Program
+namespace AsposeCellsPivotExample
 {
-    static void Main()
+    // The example loads an Excel workbook, accesses the first worksheet, verifies that it contains at least one pivot table, retrieves the first pivot table by its index, prints the pivot table's name, and includes error handling for missing files or runtime exceptions.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
+            // Path to the input workbook
             string inputPath = "input.xlsx";
 
-            // Verify that the input file exists to prevent FileNotFoundException
+            // Verify that the file exists before attempting to load it
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Get the collection of pivot tables on the worksheet
-            PivotTableCollection pivotTables = worksheet.PivotTables;
-
-            // Retrieve the first pivot table for further operations
-            if (pivotTables.Count > 0)
+            try
             {
-                PivotTable firstPivot = pivotTables[0];
-                // Example operation: display the pivot table name
-                Console.WriteLine($"First pivot table name: {firstPivot.Name}");
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Access the first worksheet (index 0)
+                Worksheet firstWorksheet = workbook.Worksheets[0];
+
+                // Ensure the worksheet contains at least one pivot table
+                if (firstWorksheet.PivotTables.Count > 0)
+                {
+                    // Obtain the first pivot table (index 0) for further operations
+                    PivotTable firstPivotTable = firstWorksheet.PivotTables[0];
+
+                    // Example: output the name of the pivot table
+                    Console.WriteLine("First Pivot Table Name: " + firstPivotTable.Name);
+                }
+                else
+                {
+                    Console.WriteLine("No pivot tables found on the first worksheet.");
+                }
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine("No pivot tables found on the first worksheet.");
+                // Handle any runtime errors gracefully
+                Console.WriteLine("An error occurred: " + ex.Message);
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

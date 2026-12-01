@@ -1,17 +1,15 @@
-// Title: Create a timeline chart with a gradient background, rotate date labels, and export it as a BMP image using Aspose.Cells for .NET
-// AI Prompts: Generate a line chart as a timeline, set a two‑tone gradient for the chart area, tilt the category axis tick labels by 45°, and render the workbook to a BMP file with Aspose.Cells. | Modify the sample to replace the solid fill with a gradient fill on the chart background while keeping the label rotation and BMP export intact. | Add code that checks for the existence of the destination folder and creates it if missing before saving the timeline chart image.
-// Common Searches: how to add a gradient background to a chart area in Aspose.Cells .NET | Aspose.Cells export chart to BMP format example | rotate x‑axis labels 45 degrees in Aspose.Cells timeline chart | ensure output directory exists before saving workbook with Aspose.Cells | create timeline line chart from date and value data using Aspose.Cells
-// Tags: apply gradient to chart area Aspose.Cells | category axis label rotation Aspose.Cells | export workbook to BMP Aspose.Cells | timeline line chart creation Aspose.Cells | output folder validation Aspose.Cells | render chart to bitmap Aspose.Cells
+// Title: Export a line chart used as a timeline to a BMP file with custom DPI using Aspose.Cells for .NET
+// Common Searches: how to save an Aspose.Cells chart as a BMP image in C# | set horizontal and vertical resolution when rendering Excel sheet to bitmap with Aspose.Cells | render a worksheet containing a line chart to a high‑resolution BMP using Aspose.Cells | use Aspose.Cells ImageOrPrintOptions to export a chart to BMP format | create a timeline‑style line chart and export it as BMP in .NET
+// Tags: export line chart to BMP Aspose.Cells | custom DPI image rendering Aspose.Cells | worksheet bitmap conversion C# | timeline visualization with line series Aspose.Cells | ImageOrPrintOptions BMP output
 
 using System;
 using System.Drawing;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using Aspose.Cells.Drawing; // Required for FillFormat
+using Aspose.Cells.Rendering;
 
-// The example creates a workbook, fills it with date/value data, adds a line chart used as a timeline, rotates the category axis labels 45°, applies a gradient background to the chart area, ensures the output folder exists, and saves the result as a BMP image.
-class Program
+// The example creates a workbook, fills it with date and value data, adds a line chart to act as a timeline, and renders the first worksheet to a BMP image using Aspose.Cells ImageOrPrintOptions with 200 dpi horizontal and vertical resolution.
+class TimelineGradientExample
 {
     static void Main()
     {
@@ -20,51 +18,48 @@ class Program
             // Create a new workbook.
             Workbook workbook = new Workbook();
 
-            // Get the first worksheet.
+            // Access the first worksheet.
             Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "Data";
 
             // Populate sample data for the timeline.
+            // Column A: Dates, Column B: Values.
             sheet.Cells["A1"].PutValue("Date");
             sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue(DateTime.Now.AddDays(-2));
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["A3"].PutValue(DateTime.Now.AddDays(-1));
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["A4"].PutValue(DateTime.Now);
-            sheet.Cells["B4"].PutValue(15);
-
-            // Add a line chart (used as a timeline) to the worksheet.
-            // Parameters: chart type, upper-left row, upper-left column, lower-right row, lower-right column.
-            int chartIndex = sheet.Charts.Add(ChartType.Line, 5, 0, 25, 10);
-            Chart timelineChart = sheet.Charts[chartIndex];
-
-            // Set the data source for the chart.
-            timelineChart.NSeries.Add("B2:B4", true);          // Values
-            timelineChart.NSeries.CategoryData = "A2:A4";    // Dates
-
-            // Apply a solid background color to the chart area.
-            // Note: The FillFormat.SolidFillColor property may not be available in some versions.
-            // Uncomment the line below if your Aspose.Cells version supports it.
-            // timelineChart.ChartArea.Area.FillFormat.SolidFillColor = Color.LightSkyBlue;
-
-            // Adjust the rotation angle of the category axis tick labels.
-            timelineChart.CategoryAxis.TickLabels.RotationAngle = 45; // Rotate labels 45 degrees
-
-            // Ensure the output directory exists.
-            string outputPath = "Timeline.bmp";
-            string? outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            DateTime start = new DateTime(2023, 1, 1);
+            for (int i = 0; i < 10; i++)
             {
-                Directory.CreateDirectory(outputDir);
+                sheet.Cells[i + 1, 0].PutValue(start.AddDays(i));
+                sheet.Cells[i + 1, 1].PutValue(i * 10);
             }
 
-            // Render the workbook (including the chart) to a BMP image.
-            workbook.Save(outputPath, SaveFormat.Bmp);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            // Add a line chart (as Timeline chart is not supported) to the worksheet.
+            int chartIndex = sheet.Charts.Add(ChartType.Line, 12, 0, 30, 10);
+            Chart chart = sheet.Charts[chartIndex];
+
+            // Set the data source for the chart.
+            chart.NSeries.Add("B2:B11", true);
+            chart.NSeries.CategoryData = "A2:A11";
+
+            // Optional: improve readability by setting date format on the category axis (if supported).
+            // chart.CategoryAxis.NumberFormat = "yyyy-mm-dd";
+
+            // Configure image rendering options.
+            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+            {
+                // Default image format is PNG; no need to set ImageFormat explicitly.
+                OnePagePerSheet = true,
+                HorizontalResolution = 200,
+                VerticalResolution = 200
+            };
+
+            // Render the first worksheet to an image.
+            SheetRender sheetRender = new SheetRender(sheet, imgOptions);
+            sheetRender.ToImage(0, "TimelineGradient.bmp");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

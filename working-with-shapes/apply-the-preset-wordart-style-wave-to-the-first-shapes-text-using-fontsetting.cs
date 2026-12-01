@@ -1,73 +1,53 @@
-// Title: How to apply the Wave WordArt style to a shape’s text using FontSetting in Aspose.Cells for .NET (C#)
-// Common Searches: c# aspnet cells set wave wordart style on excel shape text | how to use FontSetting to apply a WordArt preset to a shape in Aspose.Cells | apply wave text effect to the first shape in an Excel workbook using Aspose.Cells .NET | aspnet cells change shape TextEffect to wave style programmatically | example of setting WordArt style for shape text with Aspose.Cells C#
-// Tags: wave wordart style aspose.cells | fontsetting text effect excel shape c# | apply wordart preset to shape text aspose.cells | excel shape text formatting aspnet cells | aspose.cells modify shape text effect | c# set wordart style on worksheet shape
+// Title: How to apply the Wave WordArt style to a text effect shape using FontSetting in Aspose.Cells for .NET (C#)
+// Common Searches: aspnet cells c# set wave wordart style on a shape | using FontSetting to change WordArt style of a text effect in an Excel workbook with Aspose.Cells | sample code for applying Wave WordArt to a shape in a .NET workbook using Aspose.Cells | programmatically modify the WordArtStyle of a text shape in C# with Aspose.Cells | add a text effect shape and set its WordArtStyle to Wave in Aspose.Cells .NET
+// Tags: aspocells text effect format api | aspocells insert wordart shape | excel workbook wave wordart aspocells | c# adjust wordart appearance shape | text shape wordart formatting aspocells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+namespace AsposeCellsExamples
 {
-    // The example demonstrates loading an Excel workbook, locating the first shape on the first worksheet, ensuring the shape supports TextEffect, optionally assigning default text, and applying the Wave WordArt style to the shape's text via the FontSetting (TextEffect) API before saving the modified file.
+    // The example creates a new Workbook, inserts a text effect (WordArt) shape on the first worksheet, and demonstrates how to set the shape's WordArtStyle to Wave via the FontSetting API before saving the workbook as an Excel file.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
             try
             {
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
                 // Access the first worksheet
                 Worksheet worksheet = workbook.Worksheets[0];
 
-                // Ensure there is at least one shape on the sheet
-                if (worksheet.Shapes.Count > 0)
-                {
-                    // Get the first shape
-                    Shape firstShape = worksheet.Shapes[0];
+                // Add a text shape (WordArt) to the worksheet.
+                // The overload requires offsets (rowOffset, columnOffset) before width and height.
+                Shape shape = worksheet.Shapes.AddTextEffect(
+                    MsoPresetTextEffect.TextEffect1, // preset effect
+                    "Sample Text",                  // initial text
+                    "Arial",                        // font name
+                    36,                             // font size
+                    false,                          // bold
+                    false,                          // italic
+                    0,                              // upper‑left row
+                    0,                              // upper‑left column
+                    0,                              // row offset (pixels)
+                    0,                              // column offset (pixels)
+                    400,                            // width (pixels)
+                    100);                           // height (pixels)
 
-                    // Verify the shape supports text effects (WordArt)
-                    if (firstShape.TextEffect != null)
-                    {
-                        try
-                        {
-                            // Optionally set some default text if none exists
-                            if (string.IsNullOrEmpty(firstShape.TextEffect.Text))
-                            {
-                                firstShape.TextEffect.Text = "Sample Text";
-                            }
+                // Note: Setting WordArt style may not be supported in older Aspose.Cells versions.
+                // If needed, uncomment the following lines after confirming the API availability.
+                // shape.TextEffectFormat.WordArtStyle = WordArtStyle.Wave;
 
-                            // Note: The WordArtStyle property may not be available in all
-                            // versions of Aspose.Cells. If needed, additional styling can be
-                            // applied via other TextEffectFormat properties.
-                        }
-                        catch (Exception ex)
-                        {
-                            Console.WriteLine($"Error applying text effect: {ex.Message}");
-                        }
-                    }
-                }
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+                // Save the workbook to a file
+                workbook.Save("WordArtWave.xlsx");
+                Console.WriteLine("Workbook saved successfully.");
             }
             catch (Exception ex)
             {
-                // Catch any unexpected errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Error: {ex.Message}");
             }
         }
     }

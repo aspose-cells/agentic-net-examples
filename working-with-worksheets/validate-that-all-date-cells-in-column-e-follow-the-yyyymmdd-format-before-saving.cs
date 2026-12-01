@@ -1,53 +1,71 @@
-// Title: Validate yyyy‑MM‑dd date format in column E of an Excel workbook using Aspose.Cells for .NET before saving
-// AI Prompts: Loop through column E with Aspose.Cells, read each cell's displayed string, apply DateTime.TryParseExact with the 'yyyy-MM-dd' pattern, and throw an InvalidOperationException if any cell fails the check. | Inspect every DateTime cell in column E of a loaded workbook, confirm its text matches the ISO date format, and only invoke Workbook.Save after all cells pass validation.
-// Common Searches: c# aspocells verify date format in specific column before saving workbook | how to enforce ISO yyyy-mm-dd dates in Excel column using Aspose.Cells .NET | throw exception for invalid date string in Excel cell with Aspose.Cells | validate date cells in column E of an .xlsx file using Aspose.Cells C#
-// Tags: Aspose.Cells column date format validation | C# DateTime.TryParseExact with Aspose.Cells | Excel column E date pattern enforcement | InvalidOperationException for mismatched Excel dates | Workbook.Save after date validation Aspose
+// Title: Validate date strings in column E (yyyy‑MM‑dd) with Aspose.Cells for .NET before saving the workbook
+// Common Searches: C# Aspose.Cells validate yyyy-MM-dd dates in a specific Excel column | How to enforce a date format in column E using Aspose.Cells before saving | Throw exception for invalid date cells with Aspose.Cells .NET | Check Excel column for correct date pattern programmatically with Aspose.Cells | Validate Excel worksheet dates format using Aspose.Cells C#
+// Tags: Aspose.Cells column E date validation | C# yyyy-MM-dd pattern check in Excel | Excel cell format verification with Aspose.Cells | Invalid date exception handling Aspose.Cells | Workbook save after date validation Aspose.Cells
 
 using Aspose.Cells;
 using System;
 using System.Globalization;
+using System.IO;
 
-// The program loads an Excel workbook, iterates over all rows in column E, validates that each DateTime cell's displayed text conforms to the 'yyyy-MM-dd' pattern using DateTime.TryParseExact, throws an InvalidOperationException on any mismatch, and saves the workbook only after successful validation.
+// The example loads an Excel file with Aspose.Cells, iterates through all used rows in column E, skips empty cells, and uses DateTime.TryParseExact with the "yyyy-MM-dd" pattern to ensure each cell's text matches the required format. If any cell fails the check, an InvalidOperationException is thrown; otherwise the workbook is saved to the specified output file.
 class Program
 {
     static void Main()
     {
-        // Load the workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
 
-        // Access the first worksheet (adjust index if needed)
-        Worksheet sheet = workbook.Worksheets[0];
-        Cells cells = sheet.Cells;
-
-        // Expected date format
-        const string expectedFormat = "yyyy-MM-dd";
-
-        // Determine the last used row in the sheet
-        int lastRow = cells.MaxDataRow;
-
-        // Iterate through all rows in column E (zero‑based index 4)
-        for (int row = 0; row <= lastRow; row++)
+        try
         {
-            Cell cell = cells[row, 4]; // Column E
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+                throw new FileNotFoundException($"The input file '{inputPath}' was not found.");
 
-            // Process only cells that contain a DateTime value
-            if (cell.Type == CellValueType.IsDateTime)
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Determine the last row that contains data
+            int maxRow = sheet.Cells.MaxDataRow;
+
+            // Column E (zero‑based index)
+            const int columnE = 4;
+
+            // Iterate through each used row in column E
+            for (int row = 0; row <= maxRow; row++)
             {
-                // Retrieve the cell's displayed text
-                string cellText = cell.StringValue;
+                Cell cell = sheet.Cells[row, columnE];
 
-                // Validate the text against the expected format
-                if (!DateTime.TryParseExact(cellText, expectedFormat, CultureInfo.InvariantCulture,
-                                            DateTimeStyles.None, out _))
+                // Skip null or empty cells
+                if (cell.Type == CellValueType.IsNull || string.IsNullOrWhiteSpace(cell.StringValue))
+                    continue;
+
+                // Retrieve the cell's displayed text safely
+                string cellText = (cell.StringValue ?? string.Empty).Trim();
+
+                // Validate the date format yyyy-MM-dd
+                if (!DateTime.TryParseExact(
+                        cellText,
+                        "yyyy-MM-dd",
+                        CultureInfo.InvariantCulture,
+                        DateTimeStyles.None,
+                        out _))
                 {
-                    // Throw an exception if the format is incorrect
                     throw new InvalidOperationException(
-                        $"Cell {cell.Name} does not follow the required format '{expectedFormat}'.");
+                        $"Cell {cell.Name} does not follow the required date format yyyy-MM-dd.");
                 }
             }
-        }
 
-        // Save the workbook after successful validation
-        workbook.Save("output.xlsx");
+            // Save the workbook after successful validation
+            workbook.Save(outputPath);
+            Console.WriteLine($"Validation succeeded. Workbook saved as '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            // Log the exception details
+            Console.Error.WriteLine($"Error: {ex.Message}");
+        }
     }
 }

@@ -1,81 +1,104 @@
-// Title: C# – Filter Excel defined names containing “Total” and export the matched ranges to a PDF with Aspose.Cells
-// Common Searches: Aspose.Cells C# filter defined names that include the word Total and generate a PDF | How to copy only named ranges with "Total" to a new workbook and save as PDF using Aspose.Cells | C# code to extract named ranges matching a keyword and convert them to PDF with Aspose.Cells | Create PDF from specific named ranges in Excel with Aspose.Cells .NET
-// Tags: keyword‑based defined name filtering Aspose.Cells | named‑range extraction to PDF C# | copy selected ranges into new worksheet Aspose.Cells | PDF generation from specific Excel ranges .NET | C# Aspose.Cells range selection and PDF export
+// Title: Generate a PDF that includes only named ranges containing "Total" using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells filter defined names by keyword and export to PDF | How to copy specific named ranges to a new workbook and save as PDF with Aspose.Cells | Aspose.Cells create PDF from selected named ranges that contain 'Total' | Export only named ranges with a certain text to PDF using Aspose.Cells .NET | C# code example for generating PDF from filtered defined names in Excel
+// Tags: defined name keyword filtering Aspose.Cells | named range extraction to new worksheet C# | Aspose.Cells PDF export with PdfSaveOptions | one page per sheet PDF compliance Aspose.Cells | copy range between worksheets Aspose.Cells
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example loads an Excel workbook, selects all defined names whose text contains "Total" (case‑insensitive), copies each referenced range into a new worksheet, and saves the assembled workbook as a PDF using Aspose.Cells for .NET.
-class Program
+namespace DefinedNamePdfExport
 {
-    static void Main()
+    // The sample loads an Excel workbook, iterates through its defined names, selects those whose name includes the word "Total" (case‑insensitive), copies each corresponding range into a newly created worksheet named after the defined name, and then saves the assembled workbook as a PDF using PdfSaveOptions with one page per sheet and PDF/A‑1b compliance.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string sourcePath = "SourceWorkbook.xlsx";
-            const string outputPdf = "FilteredTotals.pdf";
+            // Input workbook path – can be passed as a command‑line argument.
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            // Output PDF path.
+            string outputPdfPath = "FilteredNames.pdf";
 
-            // Verify source file exists
-            if (!File.Exists(sourcePath))
-                throw new FileNotFoundException($"Source file not found: {sourcePath}");
-
-            // Load the source workbook
-            Workbook sourceWb = new Workbook(sourcePath);
-
-            // Collect defined names that contain "Total" (case‑insensitive)
-            List<Name> totalNames = new List<Name>();
-            foreach (Name name in sourceWb.Worksheets.Names)
+            try
             {
-                if (!string.IsNullOrEmpty(name.Text) &&
-                    name.Text.IndexOf("Total", StringComparison.OrdinalIgnoreCase) >= 0)
+                // Verify that the input file exists.
+                if (!File.Exists(inputPath))
                 {
-                    totalNames.Add(name);
-                }
-            }
-
-            // Prepare result workbook
-            Workbook resultWb = new Workbook();
-            // Remove the default empty sheet
-            if (resultWb.Worksheets.Count > 0)
-                resultWb.Worksheets.RemoveAt(0);
-            // Add a sheet to hold the filtered ranges
-            Worksheet resultSheet = resultWb.Worksheets.Add("FilteredRanges");
-
-            int nextRow = 0; // Row index where the next range will be placed
-
-            foreach (Name totalName in totalNames)
-            {
-                // Resolve the range referenced by the defined name
-                Aspose.Cells.Range srcRange = sourceWb.Worksheets.GetRangeByName(totalName.Text);
-                if (srcRange == null)
-                    continue; // Skip if the name does not refer to a valid range
-
-                int rowCount = srcRange.RowCount;
-                int colCount = srcRange.ColumnCount;
-
-                // Optionally write the name above the copied data (skip for the first block)
-                if (nextRow > 0)
-                {
-                    resultSheet.Cells[nextRow, 0].PutValue(totalName.Text);
-                    nextRow++; // Move one row down to start the data
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
                 }
 
-                // Copy the source range to the result sheet at the current position
-                Aspose.Cells.Range destRange = resultSheet.Cells.CreateRange(nextRow, 0, rowCount, colCount);
-                destRange.Copy(srcRange);
+                // Load the source workbook.
+                Workbook sourceWb = new Workbook(inputPath);
 
-                // Update the next row position (add one empty row after each block)
-                nextRow += rowCount + 1;
+                // Get the collection of defined names in the workbook.
+                NameCollection definedNames = sourceWb.Worksheets.Names;
+
+                // Create a new empty workbook that will contain only the filtered ranges.
+                Workbook resultWb = new Workbook();
+                // Remove the default sheet that comes with a new workbook.
+                resultWb.Worksheets.Clear();
+
+                int addedSheets = 0;
+
+                foreach (Name definedName in definedNames)
+                {
+                    // Filter names that contain the word "Total" (case‑insensitive).
+                    if (!string.IsNullOrEmpty(definedName.Text) &&
+                        definedName.Text.IndexOf("Total", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        // Get the range that the defined name refers to.
+                        Aspose.Cells.Range srcRange = definedName.GetRange();
+
+                        if (srcRange == null)
+                            continue; // Skip if the name does not refer to a range.
+
+                        // Add a new worksheet to the result workbook – name it after the defined name.
+                        Worksheet destSheet = resultWb.Worksheets.Add(definedName.Text);
+
+                        try
+                        {
+                            // Create a destination range at the top‑left corner of the new sheet.
+                            Aspose.Cells.Range destRange = destSheet.Cells.CreateRange(
+                                0, 0, srcRange.RowCount, srcRange.ColumnCount);
+
+                            // Copy the source range to the destination range using paste options.
+                            PasteOptions pasteOptions = new PasteOptions();
+                            srcRange.Copy(destRange, pasteOptions);
+                        }
+                        catch (Exception copyEx)
+                        {
+                            Console.WriteLine($"Failed to copy range for defined name '{definedName.Text}': {copyEx.Message}");
+                            continue;
+                        }
+
+                        addedSheets++;
+                    }
+                }
+
+                if (addedSheets == 0)
+                {
+                    Console.WriteLine("No defined names containing \"Total\" were found. PDF will not be created.");
+                    return;
+                }
+
+                // Prepare PDF save options (customize as needed).
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    OnePagePerSheet = true,
+                    Compliance = PdfCompliance.PdfA1b
+                };
+
+                // Save the result workbook as PDF using the options.
+                resultWb.Save(outputPdfPath, pdfOptions);
+
+                Console.WriteLine($"PDF generated successfully: {outputPdfPath}");
             }
-
-            // Save the result workbook as PDF
-            resultWb.Save(outputPdf, SaveFormat.Pdf);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

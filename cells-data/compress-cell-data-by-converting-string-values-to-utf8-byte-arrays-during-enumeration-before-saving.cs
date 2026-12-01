@@ -1,7 +1,6 @@
-// Title: Compress string cell values to GZip‑encoded Base64 in an Excel workbook using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an .xlsx file with Aspose.Cells, iterates every string cell, compresses its UTF‑8 bytes using GZip, encodes the result to Base64, and writes it back to the cell. | Create a .NET console utility that reads a workbook, enumerates the used range of each worksheet, applies GZip compression to textual cell contents, stores the compressed data as a Base64 string, and saves the modified file. | Adapt an existing Aspose.Cells example to replace each string cell value with its GZip‑compressed Base64 representation while preserving the workbook structure.
-// Common Searches: how to gzip compress text in Excel cells using Aspose.Cells C# | store compressed string as base64 in Excel worksheet with Aspose.Cells .NET | enumerate used range and compress string values in Aspose.Cells workbook | C# example for compressing cell data before saving Excel file
-// Tags: gzip compression of string cells Aspose.Cells | utf-8 byte array conversion for Excel cells | base64 encoding of compressed cell values | used-range enumeration Aspose.Cells .NET | c# utility to compress Excel cell text
+// Title: Compress string values in Excel cells to GZip‑encoded Base64 using Aspose.Cells for .NET
+// Common Searches: how to gzip compress string cells in an Excel file with Aspose.Cells C# | store compressed UTF‑8 data as Base64 in worksheet cells using Aspose.Cells | enumerate used cells and replace text with compressed Base64 strings in .NET | Aspose.Cells example for compressing cell content before saving workbook | C# code to convert Excel cell string to UTF‑8 bytes, gzip them, and write back as Base64
+// Tags: gzip compress cell string values Aspose.Cells | store compressed data as base64 in Excel cells | convert cell text to utf8 byte array C# | iterate used cells and replace values Aspose.Cells | compress worksheet data before saving workbook
 
 using System;
 using System.IO;
@@ -9,81 +8,61 @@ using System.IO.Compression;
 using System.Text;
 using Aspose.Cells;
 
-// Loads input.xlsx, iterates each worksheet's used range, compresses every string cell's text to UTF‑8, GZip‑compresses it, encodes the bytes as Base64, writes the result back to the cell, and saves the workbook as output.xlsx.
-class CompressCellData
+// The example creates a workbook, fills several cells with text, iterates over all used cells, and for each string cell converts the text to a UTF‑8 byte array, compresses it with GZip, encodes the compressed bytes to a Base64 string, writes the Base64 string back into the cell, and finally saves the workbook as 'CompressedData.xlsx'.
+class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        // Create a new workbook (using the provided create rule)
+        Workbook workbook = new Workbook();
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        // Access the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
+
+        // Sample data (string values)
+        sheet.Cells["A1"].PutValue("Hello World");
+        sheet.Cells["A2"].PutValue("Aspose.Cells");
+        sheet.Cells["B1"].PutValue("Sample Text");
+        sheet.Cells["B2"].PutValue("Compression Test");
+
+        // Enumerate used cells
+        Cells cells = sheet.Cells;
+        int maxRow = cells.MaxDataRow;
+        int maxColumn = cells.MaxDataColumn;
+
+        for (int row = 0; row <= maxRow; row++)
         {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Iterate through all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
+            for (int col = 0; col <= maxColumn; col++)
             {
-                Cells cells = sheet.Cells;
+                Cell cell = cells[row, col];
 
-                // Get the used range of the worksheet (Aspose.Cells.Range object)
-                Aspose.Cells.Range usedRange = cells.MaxDisplayRange;
-
-                // Determine start and end indices
-                int startRow = usedRange.FirstRow;
-                int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
-                int startCol = usedRange.FirstColumn;
-                int endCol = usedRange.FirstColumn + usedRange.ColumnCount - 1;
-
-                // Enumerate each cell in the used range
-                for (int row = startRow; row <= endRow; row++)
+                // Process only string cells
+                if (cell.Type == CellValueType.IsString)
                 {
-                    for (int col = startCol; col <= endCol; col++)
+                    string original = cell.StringValue;
+
+                    // Convert string to UTF‑8 byte array
+                    byte[] utf8Bytes = Encoding.UTF8.GetBytes(original);
+
+                    // Compress the UTF‑8 bytes using GZip
+                    byte[] compressedBytes;
+                    using (MemoryStream ms = new MemoryStream())
                     {
-                        Cell cell = cells[row, col];
-
-                        // Process only string values
-                        if (cell.Type == CellValueType.IsString)
+                        using (GZipStream gzip = new GZipStream(ms, CompressionMode.Compress, true))
                         {
-                            string originalText = cell.StringValue;
-
-                            // Convert the string to UTF‑8 byte array
-                            byte[] utf8Bytes = Encoding.UTF8.GetBytes(originalText);
-
-                            // Compress the UTF‑8 bytes using GZip
-                            byte[] compressedBytes;
-                            using (MemoryStream output = new MemoryStream())
-                            {
-                                using (GZipStream gzip = new GZipStream(output, CompressionMode.Compress, leaveOpen: true))
-                                {
-                                    gzip.Write(utf8Bytes, 0, utf8Bytes.Length);
-                                }
-                                compressedBytes = output.ToArray();
-                            }
-
-                            // Store the compressed data as a Base64 string back into the cell
-                            string base64Compressed = Convert.ToBase64String(compressedBytes);
-                            cell.PutValue(base64Compressed);
+                            gzip.Write(utf8Bytes, 0, utf8Bytes.Length);
                         }
+                        compressedBytes = ms.ToArray();
                     }
+
+                    // Store compressed data back as a Base64 string (still a string value)
+                    string base64Compressed = Convert.ToBase64String(compressedBytes);
+                    cell.PutValue(base64Compressed);
                 }
             }
+        }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+        // Save the workbook (using the provided save rule)
+        workbook.Save("CompressedData.xlsx");
     }
 }

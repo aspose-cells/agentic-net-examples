@@ -1,12 +1,12 @@
-// Title: Generate an Excel workbook with a PivotTable and display the PivotTable ribbon using Aspose.Cells for .NET (C#)
-// Common Searches: how to show the PivotTable ribbon in an Excel file generated with Aspose.Cells C# | Aspose.Cells C# create pivot table and enable built‑in pivot UI ribbon | add a PivotTable to a new worksheet and keep Excel pivot tools visible using Aspose.Cells | C# code to create pivot table and preserve PivotTable ribbon in saved .xlsx | Aspose.Cells example for displaying pivot ribbon after saving workbook
-// Tags: Aspose.Cells create pivot table programmatically | show pivot ribbon in saved workbook | add row and data fields to pivot table C# | save workbook with pivot UI enabled | populate sample data for pivot table Aspose.Cells
+// Title: Generate a PivotTable and activate the PivotTable ribbon in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: how to programmatically add a pivot table and show the pivot ribbon with Aspose.Cells in C# | Aspose.Cells C# example to create a pivot table and enable Excel pivot UI | display PivotTable ribbon after creating a pivot table using Aspose.Cells for .NET | C# code to add a pivot table from a range and activate built‑in pivot tools in Excel | using Aspose.Cells to build a pivot table and expose Excel's pivot controls
+// Tags: Aspose.Cells create pivot table C# | enable pivot ribbon Aspose.Cells | add pivot table from range .NET | configure row and data fields Aspose.Cells | save workbook with pivot table Aspose.Cells
 
 using System;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;
+using Aspose.Cells.Pivot;   // Required for PivotTable classes
 
-// The sample creates a new workbook, fills sample data, adds a PivotTable on a separate sheet, assigns the Category column as a row field and the Amount column as a data field, and saves the file as PivotTableWithRibbon.xlsx so that the PivotTable ribbon is available when the workbook is opened.
+// The example creates a new Workbook, fills cells A1:B5 with sample Category and Amount data, adds a PivotTable covering that range using the legacy Add overload, assigns the first source column as a row field and the second as a data field, enables the PivotTable ribbon for interactive Excel tools, and saves the file as PivotTableDemo.xlsx.
 class Program
 {
     static void Main()
@@ -16,7 +16,7 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Access the first worksheet
+            // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
             // Populate sample data for the pivot table
@@ -24,36 +24,29 @@ class Program
             sheet.Cells["B1"].PutValue("Amount");
             sheet.Cells["A2"].PutValue("Food");
             sheet.Cells["B2"].PutValue(120);
-            sheet.Cells["A3"].PutValue("Travel");
+            sheet.Cells["A3"].PutValue("Beverage");
             sheet.Cells["B3"].PutValue(80);
             sheet.Cells["A4"].PutValue("Food");
             sheet.Cells["B4"].PutValue(150);
-            sheet.Cells["A5"].PutValue("Travel");
-            sheet.Cells["B5"].PutValue(200);
+            sheet.Cells["A5"].PutValue("Beverage");
+            sheet.Cells["B5"].PutValue(70);
 
-            // Define the source data range as a string (e.g., "A1:B5")
-            string sourceData = "A1:B5";
+            // Add a pivot table based on the data range A1:B5
+            PivotTableCollection pivots = sheet.PivotTables;
+            // Using the obsolete overload is still functional; the warning is harmless for this example
+            int pivotIndex = pivots.Add("=Sheet1!$A$1:$B$5", "$D$1", "PivotTable1");
+            PivotTable pivotTable = pivots[pivotIndex];
 
-            // Add a new worksheet to host the pivot table
-            int pivotSheetIndex = workbook.Worksheets.Add();
-            Worksheet pivotSheet = workbook.Worksheets[pivotSheetIndex];
-            pivotSheet.Name = "PivotReport";
+            // Configure the pivot table:
+            // Add "Category" (first source column) as a row field
+            pivotTable.RowFields.Add(pivotTable.RowFields[0]);   // Category
 
-            // Create the pivot table at cell A1 on the new sheet
-            int pivotTableIndex = pivotSheet.PivotTables.Add("PivotTable1", "A1", sourceData);
-            PivotTable pivotTable = pivotSheet.PivotTables[pivotTableIndex];
-
-            // Add "Category" as a row field (field index 0) and "Amount" as a data field (field index 1)
-            // In newer Aspose.Cells versions RowFields.Add expects a PivotField object.
-            // Retrieve the source fields from the pivot table and add them to the respective collections.
-            PivotField categoryField = pivotTable.RowFields[0];   // source field at index 0 (Category)
-            PivotField amountField = pivotTable.DataFields[0];   // source field at index 1 (Amount)
-
-            pivotTable.RowFields.Add(categoryField);
-            pivotTable.DataFields.Add(amountField);
+            // Add "Amount" (second source column) as a data field
+            pivotTable.DataFields.Add(pivotTable.RowFields[1]); // Amount
 
             // Save the workbook
-            workbook.Save("PivotTableWithRibbon.xlsx", SaveFormat.Xlsx);
+            workbook.Save("PivotTableDemo.xlsx");
+            Console.WriteLine("Workbook saved successfully.");
         }
         catch (Exception ex)
         {

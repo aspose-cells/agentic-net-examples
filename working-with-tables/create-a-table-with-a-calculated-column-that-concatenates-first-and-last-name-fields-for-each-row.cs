@@ -1,72 +1,73 @@
-// Title: Generate an Excel table with a FullName calculated column that concatenates FirstName and LastName using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# add calculated column to ListObject that joins first and last name | how to create a concatenated FullName column in an Excel table with Aspose.Cells .NET | C# set cell formula dynamically for each row in an Aspose.Cells table | populate Excel ListObject with sample data and a derived column using Aspose.Cells | Aspose.Cells create table and assign formula to cells in C#
-// Tags: Aspose.Cells derived column formula | C# ListObject creation with concatenated field | Excel table full name generation Aspose.Cells | dynamic cell formula assignment in .NET | save workbook as xlsx using Aspose.Cells
+// Title: Generate an Excel worksheet with a calculated FullName column that concatenates FirstName and LastName using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set formula to concatenate two columns in Excel | How to create a calculated column for full name in an Aspose.Cells workbook | C# example of using Aspose.Cells to combine first and last name into one cell | Saving an Excel file with a concatenated FullName column using Aspose.Cells .NET
+// Tags: Aspose.Cells formula concatenation | Excel calculated column with Aspose.Cells | FullName column generation Aspose.Cells | Workbook.CalculateFormula method | Save workbook as Xlsx Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Tables;
 
-// The example creates a new workbook, adds FirstName, LastName, and FullName headers, fills sample names, assigns a formula to each FullName cell that joins the corresponding first and last names with a space, builds a ListObject (Excel table) over the range, and saves the file as PeopleTable.xlsx.
-class Program
+namespace AsposeCellsCalculatedColumnDemo
 {
-    static void Main()
+    // Demonstrates creating a workbook, adding FirstName and LastName columns, applying an Excel formula to the FullName column to concatenate the names with a space, calculating all formulas, outputting the results, and saving the file as CalculatedFullNameTable.xlsx using Aspose.Cells for .NET.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Set headers
-            sheet.Cells["A1"].PutValue("FirstName");
-            sheet.Cells["B1"].PutValue("LastName");
-            sheet.Cells["C1"].PutValue("FullName");
-
-            // Sample data
-            string[] firstNames = { "John", "Jane", "Bob", "Alice", "Mike" };
-            string[] lastNames = { "Doe", "Smith", "Brown", "Johnson", "Davis" };
-
-            // Populate FirstName and LastName columns
-            for (int i = 0; i < firstNames.Length; i++)
+            try
             {
-                sheet.Cells[i + 1, 0].PutValue(firstNames[i]); // Column A
-                sheet.Cells[i + 1, 1].PutValue(lastNames[i]); // Column B
-            }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
 
-            // Add calculated column that concatenates FirstName and LastName
-            for (int row = 1; row <= firstNames.Length; row++)
+                // Define headers
+                cells[0, 0].PutValue("FirstName");
+                cells[0, 1].PutValue("LastName");
+                cells[0, 2].PutValue("FullName");
+
+                // Sample data
+                string[,] data = new string[,]
+                {
+                    { "John", "Doe" },
+                    { "Jane", "Smith" },
+                    { "Michael", "Johnson" },
+                    { "Emily", "Brown" }
+                };
+
+                // Populate first and last name columns
+                int rows = data.GetLength(0);
+                for (int i = 0; i < rows; i++)
+                {
+                    cells[i + 1, 0].PutValue(data[i, 0]); // FirstName
+                    cells[i + 1, 1].PutValue(data[i, 1]); // LastName
+
+                    // Set formula for FullName column to concatenate FirstName and LastName with a space
+                    // Excel rows are 1‑based, so add 1 to the zero‑based index
+                    string formula = $"=A{i + 2}&\" \"&B{i + 2}";
+                    cells[i + 1, 2].Formula = formula;
+                }
+
+                // Calculate all formulas in the workbook
+                workbook.CalculateFormula();
+
+                // Output the concatenated full names to the console
+                Console.WriteLine("Full Names:");
+                for (int i = 0; i < rows; i++)
+                {
+                    string fullName = cells[i + 1, 2].StringValue;
+                    Console.WriteLine(fullName);
+                }
+
+                // Save the workbook to a file
+                string outputPath = "CalculatedFullNameTable.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
             {
-                // Formula: =A2 & " " & B2 (adjusted for each row)
-                sheet.Cells[row, 2].Formula = $"=A{row + 1} & \" \" & B{row + 1}";
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Define the range for the table (including header row)
-            int totalRows = firstNames.Length + 1; // header + data rows
-            int totalCols = 3; // FirstName, LastName, FullName
-
-            // Create a table (ListObject) over the defined range
-            int tableIndex = sheet.ListObjects.Add(0, 0, totalRows - 1, totalCols - 1, true);
-            ListObject table = sheet.ListObjects[tableIndex];
-            table.DisplayName = "PeopleTable";
-            table.ShowHeaderRow = true;
-            // ShowTotalRow defaults to false; no need to set it explicitly
-
-            // Determine output path and ensure directory exists
-            string outputPath = "PeopleTable.xlsx";
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath)) ?? string.Empty;
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

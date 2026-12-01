@@ -1,66 +1,93 @@
-// Title: How to use Aspose.Cells for .NET to apply conditional formatting that highlights cells exceeding a dynamic threshold value
-// Common Searches: Aspose.Cells C# conditional formatting with cell reference threshold | apply expression‑based conditional formatting to a range using Aspose.Cells .NET | highlight cells in an Excel workbook when value is greater than B1 using Aspose.Cells | dynamic threshold conditional formatting example in C# with Aspose.Cells | programmatically add a conditional formatting rule with a formula in Aspose.Cells
-// Tags: conditional formatting expression Aspose.Cells .NET | dynamic threshold formatting Excel Aspose | add conditional formatting to cell range Aspose.Cells | CellArea usage for conditional formatting Aspose | style customization for conditional formatting C#
+// Title: Apply expression‑based conditional formatting with Aspose.Cells for .NET to highlight totals that exceed a user‑defined threshold in an Excel workbook
+// Common Searches: Aspose.Cells C# apply conditional formatting based on another cell value | highlight Excel cells where a formula result is greater than a dynamic threshold using Aspose.Cells | C# expression conditional formatting referencing D2 in Aspose.Cells | how to set up conditional formatting for a column with a formula result in Aspose.Cells .NET | apply yellow background and red bold font to totals exceeding a threshold in an Aspose.Cells workbook
+// Tags: expression conditional formatting Aspose.Cells .NET | conditional formatting with cell reference Aspose.Cells | highlight totals exceeding threshold Excel C# | style applied to conditional format Aspose.Cells | dynamic threshold formatting Aspose.Cells workbook
 
-using Aspose.Cells;
 using System;
 using System.Drawing;
-using System.IO;
+using Aspose.Cells;
 
-// The C# sample creates a workbook, fills A2:A10 with incremental numbers, stores a threshold in B1, and adds an expression‑based conditional formatting rule (A2>$B$1) to the range. Cells that exceed the threshold are highlighted with a light‑green background, and the file is saved as ConditionalFormattingDemo.xlsx.
+// The example creates a new workbook, populates item data, calculates total values with a formula, stores a user‑editable threshold in cell D2, evaluates all formulas, and then adds an expression‑based conditional formatting rule to the Total column (E2:E6). Cells whose total exceeds the threshold are highlighted with a yellow background and red bold font, and the workbook is saved as an .xlsx file.
 class Program
 {
     static void Main()
     {
+        const string outputPath = "ConditionalFormattingDemo.xlsx";
+
         try
         {
-            // Create a new workbook
+            // 1. Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-
-            // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Fill sample data in A2:A10
-            for (int i = 0; i < 9; i++)
+            // 2. Populate sample data and a formula column
+            cells["A1"].PutValue("Item");
+            cells["B1"].PutValue("Quantity");
+            cells["C1"].PutValue("Unit Price");
+            cells["D1"].PutValue("Threshold"); // Dynamic threshold label
+            cells["E1"].PutValue("Total");    // Formula result column
+
+            string[] items = { "Apple", "Orange", "Banana", "Grape", "Mango" };
+            double[] quantities = { 10, 5, 12, 8, 7 };
+            double[] unitPrices = { 1.2, 0.9, 0.5, 2.0, 1.5 };
+
+            for (int i = 0; i < items.Length; i++)
             {
-                sheet.Cells[i + 1, 0].PutValue(i * 10); // A2 = 0, A3 = 10, ...
+                int row = i + 2; // Data starts at row 2 (1‑based)
+                cells[$"A{row}"].PutValue(items[i]);
+                cells[$"B{row}"].PutValue(quantities[i]);
+                cells[$"C{row}"].PutValue(unitPrices[i]);
+                cells[$"E{row}"].Formula = $"=B{row}*C{row}";
             }
 
-            // Place a dynamic threshold value in B1
-            sheet.Cells["B1"].PutValue(30);
+            // 3. Define a dynamic threshold in D2 (users can change this later)
+            cells["D2"].PutValue(8.0);
 
-            // Define the range to which the conditional formatting will be applied
-            string targetRange = "A2:A10";
+            // 4. Calculate formulas so that totals are available for formatting
+            workbook.CalculateFormula();
 
-            // Create a CellArea for the target range (required by the Add method)
-            CellArea area = CellArea.CreateCellArea("A2", "A10");
+            // 5. Apply conditional formatting to the Total column (E2:E6)
+            int firstRow = 1;   // zero‑based index (row 2 in Excel)
+            int firstCol = 4;   // column E (zero‑based)
+            int totalRows = items.Length;
+            int lastRow = firstRow + totalRows - 1;
 
-            // Add a new ConditionalFormatting object for the target range
-            int cfIndex = sheet.ConditionalFormattings.Add(); // create empty CF
+            // Define the cell area for the target range
+            CellArea targetArea = new CellArea
+            {
+                StartRow = firstRow,
+                StartColumn = firstCol,
+                EndRow = lastRow,
+                EndColumn = firstCol
+            };
 
-            // Use dynamic to avoid compile‑time dependency on ConditionalFormatting type
-            dynamic cf = sheet.ConditionalFormattings[cfIndex];
-            cf.AddArea(area); // assign the range
+            // Add a new conditional formatting entry
+            int cfIndex = sheet.ConditionalFormattings.Add();
+            FormatConditionCollection fcc = sheet.ConditionalFormattings[cfIndex];
+            fcc.AddArea(targetArea);
 
-            // Add a condition based on an expression: cell value > $B$1
-            // The expression uses the top‑left cell of the range (A2) as a relative reference
-            FormatCondition condition = cf.AddCondition(FormatConditionType.Expression);
-            condition.Formula1 = "A2>$B$1";
+            // Add an expression‑based condition: highlight when total > threshold in D2
+            int conditionIndex = fcc.AddCondition(FormatConditionType.Expression);
+            FormatCondition condition = fcc[conditionIndex];
+            condition.Formula1 = "E2>$D$2"; // Excel will adjust the row for each cell
 
-            // Create a style to highlight cells (e.g., light green background)
-            Style highlightStyle = workbook.CreateStyle();
-            highlightStyle.ForegroundColor = Color.LightGreen;
-            highlightStyle.Pattern = BackgroundType.Solid;
-            condition.Style = highlightStyle;
+            // Define the style to apply when the condition is true
+            Style style = workbook.CreateStyle();
+            style.ForegroundColor = Color.Yellow;
+            style.Pattern = BackgroundType.Solid;
+            style.Font.Color = Color.Red;
+            style.Font.IsBold = true;
+            condition.Style = style;
 
-            // Save the workbook
-            string outputPath = "ConditionalFormattingDemo.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            // 6. Save the workbook
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine("Cells in column E with totals greater than the threshold in D2 are highlighted.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred while creating the workbook:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

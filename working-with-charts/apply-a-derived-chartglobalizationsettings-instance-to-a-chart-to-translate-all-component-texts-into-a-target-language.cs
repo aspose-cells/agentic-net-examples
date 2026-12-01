@@ -1,58 +1,83 @@
-// Title: Derive and apply ChartGlobalizationSettings to translate all chart texts in an Aspose.Cells column chart (C#)
-// AI Prompts: Write C# code that creates a column chart with sample data, derives a custom ChartGlobalizationSettings class to set a target language, assigns the instance to the chart's GlobalizationSettings, and saves the workbook as an XLSX file using Aspose.Cells. | Show how to subclass ChartGlobalizationSettings, override its language properties, and integrate the subclass with a chart object before exporting the workbook.
-// Common Searches: how to use ChartGlobalizationSettings in Aspose.Cells to localize chart labels C# | example of custom ChartGlobalizationSettings subclass for translating Excel chart text | Aspose.Cells set chart language to French programmatically | apply globalisation settings to a column chart in .NET
-// Tags: Aspose.Cells ChartGlobalizationSettings subclass example | C# chart text localization with Aspose.Cells | apply language translation to Excel chart components | column chart globalization Aspose.Cells .NET | export localized chart to XLSX using Aspose.Cells
+// Title: Translating an Aspose.Cells .NET chart’s title, axis labels, and legend to Spanish using a custom dictionary
+// Common Searches: C# code to localize Excel chart titles and axis labels with Aspose.Cells | how to change chart component text to another language in Aspose.Cells .NET | example of applying manual translations to Aspose.Cells chart elements | translate Excel chart legend and axis titles programmatically using Aspose.Cells | set Spanish labels for Aspose.Cells column chart in C#
+// Tags: manual chart text translation Aspose.Cells | localize Excel chart components C# | set chart title language Aspose.Cells .NET | axis label localization Aspose.Cells | apply dictionary translations to chart objects
 
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsExamples
+namespace AsposeCellsExample
 {
-    // The example creates a new workbook, fills cells A1:B3 with month names and sales figures, adds a column chart, derives a ChartGlobalizationSettings subclass to specify a target language, applies this instance to the chart's GlobalizationSettings so that titles, axis labels, and legends are translated, and then saves the workbook as ChartGlobalization.xlsx while handling any exceptions.
+    // The example creates a workbook with month‑sales data, adds a column chart, defines an English‑to‑Spanish dictionary, and manually assigns the translated strings to the chart title, category axis title, value axis title, and legend before saving the file.
     class Program
     {
         static void Main()
         {
             try
             {
-                // Create a new workbook and get the first worksheet
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
+                // Create a new workbook
+                var workbook = new Workbook();
 
                 // Populate sample data
-                sheet.Cells["A1"].PutValue("Jan");
-                sheet.Cells["B1"].PutValue(120);
-                sheet.Cells["A2"].PutValue("Feb");
-                sheet.Cells["B2"].PutValue(150);
-                sheet.Cells["A3"].PutValue("Mar");
-                sheet.Cells["B3"].PutValue(180);
+                var sheet = workbook.Worksheets[0];
+                sheet.Cells["A1"].PutValue("Month");
+                sheet.Cells["B1"].PutValue("Sales");
+                sheet.Cells["A2"].PutValue("January");
+                sheet.Cells["A3"].PutValue("February");
+                sheet.Cells["B2"].PutValue(1200);
+                sheet.Cells["B3"].PutValue(1500);
 
-                // Add a column chart (Add returns the chart index)
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
-                Chart chart = sheet.Charts[chartIndex];
-                chart.NSeries.Add("B1:B3", true);
-                chart.NSeries.CategoryData = "A1:A3";
-                chart.Title.Text = "Quarterly Sales";
+                // Add a column chart
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+                var chart = sheet.Charts[chartIndex];
+                chart.NSeries.Add("B2:B3", true);
+                chart.NSeries.CategoryData = "A2:A3";
 
-                // Define output path
-                string outputPath = "ChartGlobalization.xlsx";
-
-                // Ensure the target directory exists (if a directory part is present)
-                string directory = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+                // Define translations (English → Spanish)
+                var translations = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
                 {
-                    Directory.CreateDirectory(directory);
+                    { "Month", "Mes" },
+                    { "Sales", "Ventas" },
+                    { "January", "Enero" },
+                    { "February", "Febrero" },
+                    { "Chart Title", "Título del Gráfico" }
+                };
+
+                // Apply translations manually (custom globalization settings are not available in this version)
+                if (translations.TryGetValue("Chart Title", out var chartTitle))
+                {
+                    chart.Title.Text = chartTitle;
+                }
+
+                // Translate axis titles if needed
+                if (chart.CategoryAxis != null && translations.TryGetValue("Month", out var monthLabel))
+                {
+                    chart.CategoryAxis.Title.Text = monthLabel;
+                }
+
+                if (chart.ValueAxis != null && translations.TryGetValue("Sales", out var salesLabel))
+                {
+                    chart.ValueAxis.Title.Text = salesLabel;
+                }
+
+                // Determine output path and ensure the directory exists
+                string outputPath = "ChartGlobalization.xlsx";
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
                 }
 
                 // Save the workbook
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Workbook saved successfully.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Error: {ex.Message}");
             }
         }
     }

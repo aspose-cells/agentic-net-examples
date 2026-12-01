@@ -1,39 +1,61 @@
-// Title: Lock a specific 'Signature' drawing shape in an Excel file with Aspose.Cells for .NET to stop moving or resizing
-// AI Prompts: Write C# code that locates a shape by its Name property in a worksheet and sets its IsLocked flag using Aspose.Cells. | Demonstrate how to protect a drawing object in an existing .xlsx file so it cannot be resized or repositioned with Aspose.Cells. | Show how to iterate through worksheet.Shapes, find the 'Signature' shape, enable locking, and save the workbook in C#.
-// Common Searches: Aspose.Cells C# lock drawing shape from being moved | prevent users from resizing a shape in Excel using Aspose.Cells API | set IsLocked on a specific shape in a workbook with Aspose.Cells | C# find shape by name in worksheet and make it read‑only | how to protect a signature image in an Excel file programmatically
-// Tags: Aspose.Cells IsLocked drawing protection | C# retrieve worksheet shape using Name property | Excel shape immutability with Aspose.Cells | prevent shape movement in .xlsx via API | signature image locking example
+// Title: Lock a rectangle shape used as a signature placeholder to prevent resizing, moving, and selection in an Excel workbook with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# lock shape from resizing in Excel | prevent moving rectangle shape in Excel using Aspose.Cells | set shape locked properties with ShapeLockType in Aspose.Cells | protect worksheet objects to enforce shape locks Aspose.Cells | create signature placeholder shape and lock it in Aspose.Cells .NET
+// Tags: Aspose.Cells shape lock resizing | Aspose.Cells ShapeLockType usage | C# protect worksheet objects Aspose.Cells | Aspose.Cells rectangle shape signature placeholder | Aspose.Cells lock shape selection | Aspose.Cells workbook shape protection
 
+using System;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// Load the existing workbook
-Workbook workbook = new Workbook("input.xlsx");
-
-// Access the first worksheet (adjust index if needed)
-Worksheet worksheet = workbook.Worksheets[0];
-
-// Find the shape named "Signature"
-Shape signatureShape = null;
-foreach (Shape shape in worksheet.Shapes)
+namespace ShapeSignatureLockDemo
 {
-    if (shape.Name == "Signature")
+    // The example creates a new workbook, adds a rectangle shape as a signature placeholder, styles it, applies ShapeLockType flags to block resizing, moving, and selection, protects the worksheet for objects, and saves the workbook as an .xlsx file using Aspose.Cells for .NET.
+    class Program
     {
-        signatureShape = shape;
-        break;
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "SignatureSheet";
+
+                // Add a rectangle shape that will act as a signature placeholder
+                // Parameters: upper left row, upper left column, upper left row offset, upper left column offset, width, height
+                // Placed at row 2, column 2 with a size of 200x80 pixels
+                Shape signatureShape = sheet.Shapes.AddRectangle(2, 2, 0, 0, 200, 80);
+                signatureShape.Name = "SignatureShape";
+                signatureShape.AlternativeText = "Signature placeholder";
+
+                // Optional visual styling so the user can see the placeholder
+                signatureShape.Line.Weight = 1.5;
+                signatureShape.Line.DashStyle = MsoLineDashStyle.Solid;
+                // Note: LineFormat does not expose a Color property in some versions; this line is omitted for compatibility
+                signatureShape.Fill.FillType = FillType.Solid;
+                signatureShape.Fill.SolidFill.Color = Color.LightYellow;
+
+                // Lock the shape to prevent resizing, moving, and selection changes
+                signatureShape.SetLockedProperty(ShapeLockType.AdjustHandles, true); // Prevent resizing via handles
+                signatureShape.SetLockedProperty(ShapeLockType.Selection, true);    // Prevent selection (optional)
+                signatureShape.SetLockedProperty(ShapeLockType.Move, true);        // Prevent moving
+
+                // Protect the worksheet for objects so that locked shapes cannot be edited
+                sheet.Protect(ProtectionType.Objects);
+
+                // Save the workbook
+                string outputPath = "SignatureLockedWorkbook.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("The signature shape is locked against resizing and repositioning.");
+                Console.WriteLine("Open the file in Excel, try to move or resize the shape – it will be prevented.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
+        }
     }
 }
-
-// If the shape is found, lock it to prevent moving or resizing
-if (signatureShape != null)
-{
-    // This property locks the shape from being moved, resized, or edited
-    signatureShape.IsLocked = true;
-}
-else
-{
-    // Optionally handle the case where the shape does not exist
-    System.Console.WriteLine("Shape 'Signature' not found.");
-}
-
-// Save the workbook with the changes
-workbook.Save("output.xlsx");

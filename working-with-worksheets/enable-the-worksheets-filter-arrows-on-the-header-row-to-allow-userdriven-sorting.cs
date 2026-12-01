@@ -1,36 +1,63 @@
-// Title: How to display filter arrows on a worksheet header row using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that creates a workbook, adds a header row, sets the AutoFilter range to that header, calls Refresh, and saves the file so the filter arrows are visible. | Write a C# snippet that applies an AutoFilter to the first row of an Excel worksheet with Aspose.Cells and activates the sorting dropdowns programmatically.
-// Common Searches: asp.net cells c# enable filter arrows on excel header row | set autofilter range and refresh aspose.cells c# example | programmatically show excel filter dropdowns using Aspose.Cells in C#
-// Tags: Aspose.Cells AutoFilter activation C# | C# set AutoFilter range Excel worksheet | Aspose.Cells display Excel filter UI | Excel header sorting dropdown Aspose.Cells | programmatic Excel filter arrows C#
+// Title: How to enable AutoFilter arrows on an Excel worksheet header row using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set AutoFilter range for header row to show filter arrows | Enable Excel column filter dropdowns programmatically with Aspose.Cells .NET | Add AutoFilter to the first row of a workbook using Aspose.Cells in C# | Create a sortable Excel sheet with filter arrows via Aspose.Cells API | Determine last used column and set worksheet.AutoFilter.Range dynamically in Aspose.Cells
+// Tags: Aspose.Cells AutoFilter header range C# | enable filter arrows worksheet Aspose.Cells | dynamic AutoFilter range calculation Aspose.Cells | programmatic Excel sorting arrows Aspose.Cells | C# calculate last column for AutoFilter Aspose
 
 using Aspose.Cells;
+using System;
 
-// Creates a new workbook, adds a header row, defines the AutoFilter range covering the header cells, refreshes the filter to show filter arrows, and saves the workbook as FilteredWorkbook.xlsx.
-class Program
+// The example creates a new workbook, adds sample data with a header row, computes the last used column to build the header range string, assigns that range to the worksheet's AutoFilter, refreshes it to display filter arrows for user‑driven sorting, and saves the file as FilteredWorkbook.xlsx.
+class EnableFilterArrows
 {
     static void Main()
     {
-        // Create a new workbook
+        // Create a new workbook (lifecycle create rule)
         Workbook workbook = new Workbook();
 
-        // Get the first worksheet
+        // Access the first worksheet
         Worksheet sheet = workbook.Worksheets[0];
 
-        // Sample data with a header row
-        sheet.Cells["A1"].PutValue("Name");
-        sheet.Cells["B1"].PutValue("Age");
-        sheet.Cells["A2"].PutValue("John");
-        sheet.Cells["B2"].PutValue(30);
-        sheet.Cells["A3"].PutValue("Alice");
-        sheet.Cells["B3"].PutValue(25);
+        // Populate sample data with a header row
+        sheet.Cells["A1"].PutValue("ID");
+        sheet.Cells["B1"].PutValue("Name");
+        sheet.Cells["C1"].PutValue("Category");
+        sheet.Cells["D1"].PutValue("Price");
 
-        // Define the auto‑filter range covering the header row (A1:B1)
-        sheet.AutoFilter.Range = "A1:B1";
+        sheet.Cells["A2"].PutValue(1);
+        sheet.Cells["B2"].PutValue("Apple");
+        sheet.Cells["C2"].PutValue("Fruit");
+        sheet.Cells["D2"].PutValue(0.5);
 
-        // Refresh the filter to display filter arrows on the header cells
+        sheet.Cells["A3"].PutValue(2);
+        sheet.Cells["B3"].PutValue("Carrot");
+        sheet.Cells["C3"].PutValue("Vegetable");
+        sheet.Cells["D3"].PutValue(0.3);
+
+        // Determine the last used column in the header row
+        int lastColumn = sheet.Cells.MaxColumn;
+
+        // Build the range string for the header row (e.g., "A1:D1")
+        string headerRange = $"A1:{CellIndexToName(0, lastColumn)}1";
+
+        // Enable filter arrows on the header row (feature implementation)
+        sheet.AutoFilter.Range = headerRange;
         sheet.AutoFilter.Refresh();
 
-        // Save the workbook to a file
+        // Save the workbook (lifecycle save rule)
         workbook.Save("FilteredWorkbook.xlsx");
+    }
+
+    // Helper method to convert column index to Excel column name (0‑based index)
+    private static string CellIndexToName(int rowIndex, int columnIndex)
+    {
+        int dividend = columnIndex + 1;
+        string columnName = string.Empty;
+        while (dividend > 0)
+        {
+            int modulo = (dividend - 1) % 26;
+            columnName = Convert.ToChar(65 + modulo) + columnName;
+            dividend = (dividend - modulo) / 26;
+        }
+        // Row index is not used for column name conversion; return column name only
+        return columnName;
     }
 }

@@ -1,7 +1,6 @@
-// Title: Export an Excel worksheet to a Markdown table with bold headers and aligned columns using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads the first worksheet of an Excel file with Aspose.Cells, detects bold header cells, and generates a Markdown table where those headers are wrapped with ** markers. | Create a method that scans all cells to compute the maximum width per column, pads each value for left‑aligned columns, inserts the Markdown alignment separator row, and saves the output as a UTF‑8 .md file.
-// Common Searches: how to convert an Excel sheet to a markdown table with Aspose.Cells in C# | preserve Excel bold header formatting when exporting to markdown using Aspose.Cells | generate aligned markdown columns from worksheet data in .NET | Aspose.Cells export worksheet to markdown file with column width calculation | C# write worksheet data to markdown with left-aligned cells
-// Tags: Aspose.Cells export worksheet to markdown | calculate markdown column widths C# | preserve bold header Aspose.Cells | write UTF-8 markdown file .NET | aligned markdown table from Excel data
+// Title: Export an Excel worksheet to a Markdown table with header alignment using Aspose.Cells for .NET (C#)
+// Common Searches: C# how to convert an Excel worksheet to a markdown table with column alignment using Aspose.Cells | Aspose.Cells export first sheet to markdown preserving left, center, right alignment | Generate markdown table from .xlsx file in .NET while keeping header formatting | Save Excel data as markdown with pipe escaping and alignment rows in C# | Aspose.Cells markdown export example with header style detection
+// Tags: Aspose.Cells export worksheet to markdown | markdown table generation from Excel in C# | preserve cell alignment in markdown using Aspose | pipe character escaping for markdown tables | C# convert .xlsx to markdown with style based alignment | Aspose.Cells style detection for markdown alignment
 
 using System;
 using System.IO;
@@ -10,24 +9,85 @@ using Aspose.Cells;
 
 namespace AsposeCellsMarkdownExport
 {
-    // The example loads a workbook, identifies the used range, computes the widest content per column, builds a Markdown table with left‑aligned cells, adds ** markers for bold header cells, inserts the alignment separator row, and writes the result to a UTF‑8 .md file while handling missing source files and creating the output directory.
+    // The sample loads an Excel workbook with Aspose.Cells, selects the first worksheet, determines the used range, and builds a Markdown table. It creates a header row, escapes pipe characters, adds an alignment row based on each header cell's horizontal alignment (left, center, right), writes data rows, and saves the result to a .md file, ensuring the output directory exists.
     class Program
     {
         static void Main(string[] args)
         {
-            // Path to the source Excel file
-            string excelPath = @"C:\Data\SourceWorkbook.xlsx";
+            // Input Excel file path
+            string excelPath = @"C:\Data\Sample.xlsx";
 
-            // Path to the output Markdown file
-            string markdownPath = @"C:\Data\WorksheetExport.md";
+            // Output Markdown file path
+            string markdownPath = @"C:\Data\Sample.md";
 
             try
             {
-                // Verify that the source workbook exists
+                // Verify that the input file exists
                 if (!File.Exists(excelPath))
                 {
-                    Console.WriteLine($"Source Excel file not found: {excelPath}");
+                    Console.WriteLine($"Error: The Excel file was not found at '{excelPath}'.");
                     return;
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(excelPath);
+
+                // Choose the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Determine the used range
+                Cells cells = sheet.Cells;
+                int maxRow = cells.MaxDataRow;
+                int maxCol = cells.MaxDataColumn;
+
+                // Build the markdown table
+                StringBuilder md = new StringBuilder();
+
+                // ---- Header row ----
+                for (int col = 0; col <= maxCol; col++)
+                {
+                    string header = cells[0, col].StringValue ?? string.Empty;
+                    header = header.Replace("|", "\\|");
+                    md.Append("| ").Append(header).Append(' ');
+                }
+                md.AppendLine("|");
+
+                // Alignment row (---, :---, ---:, :---:)
+                for (int col = 0; col <= maxCol; col++)
+                {
+                    string align = "---";
+                    Style style = cells[0, col].GetStyle();
+
+                    switch (style.HorizontalAlignment)
+                    {
+                        case TextAlignmentType.Left:
+                            align = ":---";
+                            break;
+                        case TextAlignmentType.Center:
+                            align = ":---:";
+                            break;
+                        case TextAlignmentType.Right:
+                            align = "---:";
+                            break;
+                        default:
+                            align = ":---";
+                            break;
+                    }
+
+                    md.Append("| ").Append(align).Append(' ');
+                }
+                md.AppendLine("|");
+
+                // ---- Data rows ----
+                for (int row = 1; row <= maxRow; row++)
+                {
+                    for (int col = 0; col <= maxCol; col++)
+                    {
+                        string value = cells[row, col].StringValue ?? string.Empty;
+                        value = value.Replace("|", "\\|");
+                        md.Append("| ").Append(value).Append(' ');
+                    }
+                    md.AppendLine("|");
                 }
 
                 // Ensure the output directory exists
@@ -37,88 +97,16 @@ namespace AsposeCellsMarkdownExport
                     Directory.CreateDirectory(outputDir);
                 }
 
-                // Load the workbook
-                Workbook workbook = new Workbook(excelPath);
-
-                // Get the first worksheet (adjust index or name as needed)
-                Worksheet sheet = workbook.Worksheets[0];
-                Cells cells = sheet.Cells;
-
-                // Determine the used range
-                int maxRow = cells.MaxDataRow;        // zero‑based index of the last row with data
-                int maxCol = cells.MaxDataColumn;     // zero‑based index of the last column with data
-
-                // Compute the maximum width for each column (including header)
-                int[] colWidths = new int[maxCol + 1];
-                for (int col = 0; col <= maxCol; col++)
-                {
-                    int maxWidth = 0;
-                    for (int row = 0; row <= maxRow; row++)
-                    {
-                        Cell cell = cells[row, col];
-                        string text = cell.Value?.ToString() ?? string.Empty;
-
-                        // If the header cell is bold, account for markdown ** markers
-                        if (row == 0 && cell.GetStyle().Font.IsBold)
-                        {
-                            text = $"**{text}**";
-                        }
-
-                        if (text.Length > maxWidth)
-                            maxWidth = text.Length;
-                    }
-                    colWidths[col] = maxWidth;
-                }
-
-                // Build the markdown table
-                StringBuilder md = new StringBuilder();
-
-                for (int row = 0; row <= maxRow; row++)
-                {
-                    md.Append("|");
-                    for (int col = 0; col <= maxCol; col++)
-                    {
-                        Cell cell = cells[row, col];
-                        string text = cell.Value?.ToString() ?? string.Empty;
-
-                        // Apply markdown bold formatting if the header cell is bold
-                        if (row == 0 && cell.GetStyle().Font.IsBold)
-                        {
-                            text = $"**{text}**";
-                        }
-
-                        // Pad the cell content to the column width (left‑aligned)
-                        md.Append(' ');
-                        md.Append(text.PadRight(colWidths[col]));
-                        md.Append(' ');
-                        md.Append("|");
-                    }
-                    md.AppendLine();
-
-                    // After writing the header row, insert the alignment separator line
-                    if (row == 0)
-                    {
-                        md.Append("|");
-                        for (int col = 0; col <= maxCol; col++)
-                        {
-                            string dashes = new string('-', colWidths[col]);
-                            md.Append(' ');
-                            md.Append(dashes);
-                            md.Append(' ');
-                            md.Append("|");
-                        }
-                        md.AppendLine();
-                    }
-                }
-
                 // Write the markdown content to file
                 File.WriteAllText(markdownPath, md.ToString(), Encoding.UTF8);
 
-                Console.WriteLine($"Worksheet exported to markdown at: {markdownPath}");
+                Console.WriteLine("Markdown table exported successfully to:");
+                Console.WriteLine(markdownPath);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred during the export process:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

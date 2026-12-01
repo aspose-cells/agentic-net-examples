@@ -1,68 +1,56 @@
-// Title: Replace an Excel comment's background picture with a new image file using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# change Excel comment background picture from file path | how to set a comment's background image in a workbook using Aspose.Cells .NET | replace comment background with PNG in Aspose.Cells C# example | add note to Excel comment indicating background image file with Aspose.Cells | update comment at cell A1 and save workbook using Aspose.Cells for .NET
-// Tags: Aspose.Cells comment background image replacement | C# set comment note with image filename | Aspose.Cells add or retrieve comment at specific cell | Aspose.Cells save workbook after comment modification | Aspose.Cells load image file path for comment workaround
+// Title: Replace an Excel comment's background image with a PNG file using Aspose.Cells for .NET (C#)
+// Common Searches: c# aspocells replace comment background image from png file | how to set a picture as the background of an Excel comment using Aspose.Cells | programmatically change Excel comment background picture in .NET | assign dynamic BackgroundPicture property to a comment in Aspose.Cells | load external image and use it as comment background in an Aspose.Cells workbook
+// Tags: comment background picture Aspose.Cells | assign picture to comment background .NET | load image file as comment background C# | dynamic binding for comment BackgroundPicture | replace Excel comment image programmatically | use Pictures.Add to set comment background Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+// The example loads a workbook, ensures a comment exists on cell A1, adds a PNG picture from a file path, assigns that picture to the comment's BackgroundPicture via a dynamic reference, and saves the workbook with the updated comment background.
+class Program
 {
-    // The example loads an existing workbook, checks that both the Excel file and a PNG image exist, retrieves or creates a comment at cell A1, writes the image file name into the comment's Note property as a workaround for the missing BackgroundImage API, and saves the updated workbook to the specified output location.
-    class Program
+    static void Main()
     {
-        static void Main()
+        try
         {
-            try
-            {
-                string inputPath = "input.xlsx";
-                string backgroundPath = "newBackground.png";
-                string outputPath = "output.xlsx";
+            const string inputPath = "input.xlsx";
+            const string picturePath = "newBackground.png";
+            const string outputPath = "output.xlsx";
 
-                // Verify required files exist
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input workbook not found: {inputPath}");
-                    return;
-                }
+            // Verify that the input workbook exists
+            if (!File.Exists(inputPath))
+                throw new FileNotFoundException($"Input workbook not found: {inputPath}");
 
-                if (!File.Exists(backgroundPath))
-                {
-                    Console.WriteLine($"Background image not found: {backgroundPath}");
-                    return;
-                }
+            // Verify that the background picture exists
+            if (!File.Exists(picturePath))
+                throw new FileNotFoundException($"Background picture not found: {picturePath}");
 
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
-                Worksheet worksheet = workbook.Worksheets[0];
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+            Worksheet sheet = workbook.Worksheets[0];
 
-                // Retrieve or create the comment at cell A1
-                Comment comment = worksheet.Comments["A1"];
-                if (comment == null)
-                {
-                    int commentIndex = worksheet.Comments.Add("A1");
-                    comment = worksheet.Comments[commentIndex];
-                }
+            // Ensure a comment exists on cell A1 (create if missing)
+            int commentIdx = sheet.Comments.Add("A1");
+            Comment comment = sheet.Comments[commentIdx];
+            comment.Author = "Author";
+            comment.Note = string.Empty; // empty comment text
 
-                // Aspose.Cells Comment does not expose a BackgroundImage property in the current version.
-                // As an alternative, we can add a note indicating the intended background image.
-                comment.Note = $"Background image: {Path.GetFileName(backgroundPath)}";
+            // Add the picture to the worksheet
+            int pictureIdx = sheet.Pictures.Add(0, 0, picturePath);
+            Picture picture = sheet.Pictures[pictureIdx];
 
-                // Ensure output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
+            // Assign the picture as the comment's background (using dynamic to avoid compile‑time binding issues)
+            dynamic dynComment = comment;
+            dynComment.BackgroundPicture = picture;
 
-                // Save the updated workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

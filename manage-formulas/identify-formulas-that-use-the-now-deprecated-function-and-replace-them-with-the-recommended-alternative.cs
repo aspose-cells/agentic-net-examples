@@ -1,89 +1,66 @@
-// Title: Replace deprecated Excel functions in worksheet formulas with Aspose.Cells for .NET (C#)
-// Common Searches: how to replace a deprecated Excel function in formulas using Aspose.Cells C# | Aspose.Cells C# iterate through all cells to update formula function names | search and replace old function name in workbook formulas with Aspose.Cells .NET | C# code to modify Excel formulas that contain a specific function using Aspose.Cells | replace function name in Excel formula across multiple worksheets with Aspose.Cells
-// Tags: deprecated function substitution Aspose.Cells | update cell formulas C# | iterate worksheets modify formulas | regex formula name replacement Aspose.Cells | modify workbook formulas .NET
+// Title: Replace deprecated Excel functions with updated formulas using Aspose.Cells for .NET (C#)
+// Common Searches: how to replace an old Excel function with a new one using Aspose.Cells C# | Aspose.Cells iterate all cells and update formulas containing a specific function | C# code to find and replace deprecated formula names in an Excel workbook | replace OLDFUNC with NEWFUNC in all worksheets using Aspose.Cells library | search and modify Excel formulas programmatically with Aspose.Cells .NET
+// Tags: replace deprecated Excel function with Aspose.Cells | update formulas across all worksheets C# | regex based formula replacement .NET | iterate cells to modify formulas Aspose.Cells | detect and substitute function names in Excel formulas
 
 using System;
-using System.IO;
-using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-// The example loads an .xlsx workbook with Aspose.Cells, scans every worksheet and cell for formulas containing a specified deprecated function, replaces the function name with a new one using a case‑insensitive regular expression, and saves the updated workbook to a new file.
-class Program
+// The example loads an Excel workbook with Aspose.Cells, defines a deprecated function name and its recommended replacement, iterates through every worksheet and cell, identifies formulas that contain the old function (case‑insensitive), replaces the function using a regular‑expression replace, writes the updated formula back to each cell, and saves the modified workbook to a new file.
+class ReplaceDeprecatedFormulas
 {
     static void Main()
     {
+        // Path to the input Excel file
         string inputPath = "input.xlsx";
+        // Path to the output Excel file
         string outputPath = "output.xlsx";
 
-        // Verify that the input file exists
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+        // Load the workbook (use the provided load rule)
+        Workbook workbook = new Workbook(inputPath);
 
-        Workbook workbook = null;
-        try
-        {
-            // Load the workbook (no password)
-            workbook = new Workbook(inputPath);
-        }
-        catch (CellsException ex) when (ex.Message.Contains("password"))
-        {
-            Console.WriteLine("The workbook is password protected. Unable to load without a password.");
-            return;
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return;
-        }
+        // Define the deprecated function and its recommended alternative
+        const string deprecatedFunction = "OLDFUNC";   // replace with actual deprecated function name
+        const string alternativeFunction = "NEWFUNC"; // replace with the recommended alternative
 
-        // Define deprecated function and its replacement
-        string deprecatedFunction = "OLD_FUNC";
-        string replacementFunction = "NEW_FUNC";
-
-        // Iterate through all worksheets
+        // Iterate through all worksheets in the workbook
         foreach (Worksheet sheet in workbook.Worksheets)
         {
+            // Get the cells collection of the current worksheet
             Cells cells = sheet.Cells;
-            int maxRow = cells.MaxDataRow;
-            int maxColumn = cells.MaxDataColumn;
 
-            for (int row = 0; row <= maxRow; row++)
+            // Iterate through all used cells
+            foreach (Cell cell in cells)
             {
-                for (int col = 0; col <= maxColumn; col++)
+                // Process only cells that contain a formula
+                if (cell.IsFormula)
                 {
-                    Cell cell = cells[row, col];
+                    string formula = cell.Formula;
 
-                    // Process only cells that contain a formula
-                    if (!string.IsNullOrEmpty(cell.Formula) &&
-                        cell.Formula.IndexOf(deprecatedFunction, StringComparison.OrdinalIgnoreCase) >= 0)
+                    // Check if the formula uses the deprecated function (case‑insensitive)
+                    if (formula.IndexOf(deprecatedFunction, StringComparison.OrdinalIgnoreCase) >= 0)
                     {
-                        // Replace deprecated function name
-                        string updatedFormula = ReplaceFunctionName(cell.Formula, deprecatedFunction, replacementFunction);
+                        // Replace the deprecated function with the alternative
+                        string updatedFormula = ReplaceFunction(formula, deprecatedFunction, alternativeFunction);
+
+                        // Assign the updated formula back to the cell
                         cell.Formula = updatedFormula;
                     }
                 }
             }
         }
 
-        // Save the modified workbook
-        try
-        {
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error saving workbook: {ex.Message}");
-        }
+        // Save the modified workbook (use the provided save rule)
+        workbook.Save(outputPath);
     }
 
-    // Replaces the function name in a formula while preserving its arguments
-    static string ReplaceFunctionName(string formula, string oldName, string newName)
+    private static string ReplaceFunction(string formula, string oldFunc, string newFunc)
     {
-        string pattern = @"\b" + Regex.Escape(oldName) + @"\b";
-        return Regex.Replace(formula, pattern, newName, RegexOptions.IgnoreCase);
+        // Build a case‑insensitive replacement while preserving the original case of the surrounding text
+        // Use a simple replace with StringComparison since function names are distinct tokens
+        return System.Text.RegularExpressions.Regex.Replace(
+            formula,
+            $@"\b{oldFunc}\b",
+            newFunc,
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
     }
 }

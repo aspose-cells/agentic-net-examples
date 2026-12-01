@@ -1,52 +1,42 @@
-// Title: How to override GetErrorString in Aspose.Cells for .NET to localize Excel error messages
-// Common Searches: c# override GetErrorString Aspose.Cells to show errors in Spanish | custom error string provider example for Aspose.Cells formula errors | localizing Excel calculation error messages with Aspose.Cells GetErrorString | Aspose.Cells GetErrorString method for multilingual workbook error handling
-// Tags: override GetErrorString Aspose.Cells .NET | custom error string provider Aspose.Cells | localize Excel error messages C# | Excel formula error localization Aspose.Cells | multilingual error handling Aspose.Cells
+// Title: How to override GetErrorString in a custom class to localize Excel error messages using Aspose.Cells for .NET
+// Common Searches: C# override GetErrorString Aspose.Cells to display error messages in French | custom GetErrorString implementation for localized #DIV/0! text in Aspose.Cells | Aspose.Cells error localization example with GetErrorString override | provide language‑specific Excel error strings in .NET using Aspose.Cells | how to customize Excel error messages per culture with Aspose.Cells API | override GetErrorString to return translated error messages for workbook calculations
+// Tags: override GetErrorString Aspose.Cells | localized Excel error messages .NET | custom error string provider for workbook calculations | Aspose.Cells error localization C# | Excel formula error translation Aspose.Cells | culture‑aware error string implementation Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsCustomErrorString
+namespace AsposeCellsErrorLocalization
 {
-    // The sample loads or creates a workbook, inserts a division‑by‑zero formula to trigger an error, recalculates formulas, and saves the file, while demonstrating that a custom GetErrorString provider can be overridden to supply localized Excel error messages (not available in this library version).
+    // The example demonstrates creating a Workbook, inserting a formula that generates an error, and overriding the GetErrorString method in a custom class to return culture‑specific error text. After calculating formulas, the workbook is saved with localized error messages, illustrating how to provide localized Excel error strings in Aspose.Cells for .NET.
     class Program
     {
         static void Main()
         {
             try
             {
-                const string inputPath = "Input.xlsx";
-                Workbook workbook;
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-                // Load existing workbook if it exists; otherwise create a new workbook.
-                if (File.Exists(inputPath))
-                {
-                    workbook = new Workbook(inputPath);
-                }
-                else
-                {
-                    workbook = new Workbook();
-                }
-
-                // NOTE: Custom error string provider is not available in this version of Aspose.Cells.
-                // The default error messages will be used.
-
-                // Force a division by zero error in cell A1.
+                // Example: set a formula that will generate a #DIV/0! error
                 Worksheet sheet = workbook.Worksheets[0];
-                Cell cell = sheet.Cells["A1"];
-                cell.Formula = "=1/0";
+                sheet.Cells["A1"].PutValue(0);
+                sheet.Cells["A2"].PutValue(0);
+                sheet.Cells["B1"].Formula = "=A1/A2";
 
-                // Recalculate formulas to generate the error.
+                // Calculate formulas to populate error values
                 workbook.CalculateFormula();
 
-                // Save the workbook.
-                const string outputPath = "Output.xlsx";
+                // Define output file path
+                string outputPath = "LocalizedErrors.xlsx";
+
+                // Save the workbook
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
     }

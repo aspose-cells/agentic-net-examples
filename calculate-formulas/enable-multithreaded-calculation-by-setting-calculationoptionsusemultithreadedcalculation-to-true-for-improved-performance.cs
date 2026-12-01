@@ -1,73 +1,69 @@
-// Title: Enable Multi‑Threaded Formula Calculation in Aspose.Cells for .NET
-// Common Searches: Aspose.Cells enable multi threaded formula calculation C# | set UseThreadedCalculation property on Workbook settings Aspose.Cells | improve Excel formula calculation performance with Aspose.Cells multi‑threading | Aspose.Cells CalculationOptions.UseMultiThreadedCalculation example C# | parallel formula evaluation using Aspose.Cells workbook.CalculateFormula
-// Tags: Aspose.Cells multi‑threaded calculation | Workbook.Settings.UseThreadedCalculation C# | Parallel formula evaluation Aspose.Cells | Excel calculation performance .NET | CalculationOptions.UseMultiThreadedCalculation
+// Title: Enable multi‑threaded formula calculation in Aspose.Cells for .NET (C#) by setting WorkbookSettings.UseThreadedCalculation
+// Common Searches: C# Aspose.Cells enable multi threaded calculation for large workbooks | How to turn on multi‑threaded formula evaluation in Aspose.Cells .NET | Set WorkbookSettings.UseThreadedCalculation property in Aspose.Cells example | Improve Excel formula calculation speed with Aspose.Cells multi‑threading | Using reflection to set UseThreadedCalculation in older Aspose.Cells versions | Force full recalculation after enabling multi‑threaded calculation Aspose.Cells
+// Tags: multi-threaded formula calculation Aspose.Cells | WorkbookSettings.UseThreadedCalculation C# | optimize Excel calculation performance .NET | reflection set Aspose.Cells workbook property | force CalculateFormula after settings change | enable parallel calculation Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example shows how to activate multi‑threaded formula calculation in Aspose.Cells by setting the appropriate workbook or calculation options flag, then forces a full recalculation and saves the workbook, demonstrating performance‑optimized Excel processing in C#.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an Excel workbook, uses reflection to enable WorkbookSettings.UseThreadedCalculation (when the property exists), forces a full formula recalculation with CalculateFormula, ensures the output directory exists, and saves the workbook, providing error handling throughout.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            Workbook workbook;
-
-            // Example of loading an existing workbook.
-            // Uncomment and adjust the path as needed.
-            // string inputPath = "input.xlsx";
-            // if (File.Exists(inputPath))
-            // {
-            //     workbook = new Workbook(inputPath);
-            // }
-            // else
-            // {
-            //     Console.WriteLine($"Input file not found: {inputPath}. Creating a new workbook instead.");
-            //     workbook = new Workbook();
-            // }
-
-            // For demonstration, create a new workbook.
-            workbook = new Workbook();
-
-            // Enable multi‑threaded calculation if the API supports it.
-            // The property UseThreadedCalculation may not be available in older versions.
-            // Uncomment the following line if your Aspose.Cells version includes it.
-            // workbook.Settings.UseThreadedCalculation = true;
-
-            // Force a full calculation to apply any settings.
-            try
-            {
-                workbook.CalculateFormula();
-            }
-            catch (Exception calcEx)
-            {
-                Console.WriteLine($"Formula calculation error: {calcEx.Message}");
-            }
-
-            // Ensure the output directory exists.
+            string inputPath = "input.xlsx";
             string outputPath = "output.xlsx";
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
 
-            // Save the workbook.
             try
             {
+                // Verify input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
+
+                // Load the existing workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Enable multi‑threaded calculation if supported by the current Aspose.Cells version
+                // (Older versions may not expose this property; safely ignore if unavailable)
+                try
+                {
+                    // The property may not exist in some versions; use reflection to set it when possible
+                    var settingsType = typeof(WorkbookSettings);
+                    var prop = settingsType.GetProperty("UseThreadedCalculation");
+                    if (prop != null && prop.CanWrite)
+                    {
+                        prop.SetValue(workbook.Settings, true);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Unable to set threaded calculation: {ex.Message}");
+                }
+
+                // Force a full recalculation after changing the option
+                workbook.CalculateFormula();
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook to the desired output path
                 workbook.Save(outputPath);
                 Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-            catch (Exception saveEx)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Error saving workbook: {saveEx.Message}");
+                // Handle any runtime errors gracefully
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
         }
     }
 }

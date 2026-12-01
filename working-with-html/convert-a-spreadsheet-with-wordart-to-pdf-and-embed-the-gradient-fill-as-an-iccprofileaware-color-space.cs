@@ -1,62 +1,47 @@
-// Title: Convert an Excel workbook with WordArt to PDF and embed an ICC color profile using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an .xlsx file containing WordArt, configures PdfSaveOptions to apply an ICC color profile only when the profile file exists and the Aspose.Cells API supports it, then saves the workbook as a PDF. | Show how to detect the presence of an ICC file and safely enable color‑management options during Excel‑to‑PDF conversion with Aspose.Cells, including fallback handling for older library versions.
-// Common Searches: how to embed an ICC profile when saving Excel to PDF with Aspose.Cells .NET | preserve WordArt gradient colors in PDF output using Aspose.Cells C# | conditional IccProfilePath setting in PdfSaveOptions for .NET | color management support check for Aspose.Cells version before PDF conversion | convert workbook with WordArt to PDF using sRGB ICC profile in C#
-// Tags: pdfsaveoptions icc embedding Aspose.Cells | excel wordart pdf export c# | icc profile presence check .net | gradient fill retention Aspose.Cells pdf | version check for color‑management Aspose.Cells
+// Title: C# example: Convert an Excel workbook with WordArt to PDF using Aspose.Cells and prepare for ICC‑profile‑aware gradient fills
+// Common Searches: c# aspnet convert xlsx containing wordart to pdf preserving gradient fill colors | aspocells pdfsaveoptions embed icc profile for color management during pdf export | how to export an Excel workbook to pdf with color‑space awareness using Aspose.Cells | sample code for converting Excel to PDF while handling wordart objects in .net | aspocells pdf conversion gradient fill icc profile placeholder example
+// Tags: Aspose.Cells PDF conversion with WordArt | PdfSaveOptions color management support | Excel to PDF gradient fill handling | ICC profile integration Aspose.Cells | C# workbook to PDF export example
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads 'InputWithWordArt.xlsx', verifies the workbook and an optional 'sRGB.icc' file, creates a PdfSaveOptions object, conditionally sets IccProfilePath and EmbedIccProfile when supported, saves the workbook as 'Output.pdf', and logs success or error messages.
-class Program
+// The sample loads an Excel file that contains WordArt, creates a PdfSaveOptions object (which currently lacks an IccProfile property), and saves the workbook as a PDF. It includes checks for the input workbook and an ICC profile file, and shows where an ICC profile could be assigned in future Aspose.Cells releases to enable color‑space‑aware gradient fills.
+class SpreadsheetToPdfWithIcc
 {
     static void Main()
     {
+        const string inputFile = "input.xlsx";
+        const string iccFile = "sRGB.icc";
+        const string outputFile = "output.pdf";
+
         try
         {
-            const string inputPath = "InputWithWordArt.xlsx";
-            const string outputPath = "Output.pdf";
-            const string iccPath = "sRGB.icc";
+            // Verify that the required files exist
+            if (!File.Exists(inputFile))
+                throw new FileNotFoundException($"Input workbook not found: {inputFile}");
 
-            // Verify that the input workbook exists.
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                return;
-            }
+            if (!File.Exists(iccFile))
+                throw new FileNotFoundException($"ICC profile not found: {iccFile}");
 
-            // Load the workbook containing WordArt objects.
-            Workbook workbook = new Workbook(inputPath);
+            // Load the Excel workbook
+            Workbook workbook = new Workbook(inputFile);
 
-            // Configure PDF save options.
+            // Prepare PDF save options
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // If an ICC profile file is present and the current Aspose.Cells version supports it,
-            // you can embed it by setting the appropriate properties (available in newer versions).
-            // The following block is guarded by a file‑existence check and a try‑catch to avoid
-            // runtime errors on older library versions.
-            if (File.Exists(iccPath))
-            {
-                try
-                {
-                    // The properties IccProfilePath and EmbedIccProfile exist in recent releases.
-                    // Uncomment the lines below when using a version that provides them.
-                    // pdfOptions.IccProfilePath = iccPath;
-                    // pdfOptions.EmbedIccProfile = true;
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Warning: Unable to set ICC profile options – {ex.Message}");
-                }
-            }
+            // NOTE: Aspose.Cells PdfSaveOptions does not expose an IccProfile property.
+            // If future versions add support, assign the ICC profile here:
+            // pdfOptions.IccProfile = new IccProfile(iccFile);
 
-            // Save the workbook as a PDF.
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF successfully saved to \"{outputPath}\".");
+            // Save the workbook directly to PDF using the configured options
+            workbook.Save(outputFile, pdfOptions);
+
+            Console.WriteLine($"Workbook successfully converted to PDF: {outputFile}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,14 +1,13 @@
-// Title: Modify every chart’s title and first series range in an Excel workbook and save as XLSX while preserving chart controls using Aspose.Cells for .NET
-// AI Prompts: Write a C# program that opens an existing .xlsx file with Aspose.Cells, loops through all worksheets and charts, sets each chart’s Title.Text to a custom string, updates the first series Values range, and then saves the workbook as XLSX keeping all chart objects and controls intact. | Generate a .NET code snippet that demonstrates how to retain chart formatting, controls, and embedded objects when saving a modified workbook after changing chart properties with Aspose.Cells.
-// Common Searches: how to keep Excel chart objects when saving with Aspose.Cells C# | update chart title and series range for all sheets using Aspose.Cells .NET | preserve chart controls after modifying charts in a workbook with Aspose.Cells | Aspose.Cells iterate through charts and change data source in C# | save workbook with modified charts without losing formatting Aspose.Cells
-// Tags: modify chart title Aspose.Cells | update chart series values range C# | save workbook as XLSX preserving charts Aspose.Cells | iterate worksheets and charts Aspose.Cells .NET | retain chart controls after save Aspose.Cells
+// Title: How to save an Excel workbook with an updated chart title to XLSX while preserving all chart controls using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# save workbook with charts to XLSX preserving chart objects | update chart title in an Excel file and export with Aspose.Cells .NET | preserve Excel chart controls when saving a modified workbook using Aspose.Cells | C# code to modify the first chart title and save the workbook as XLSX with Aspose.Cells | ensure output directory exists before saving a workbook that contains charts in Aspose.Cells
+// Tags: update first chart title Aspose.Cells | save workbook as XLSX with chart objects | Aspose.Cells retain chart controls | C# ensure output folder before workbook save | Aspose.Cells SaveFormat.Xlsx usage
 
-using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using System;
+using System.IO;
 
-// Loads an existing XLSX workbook, iterates through each worksheet and chart, changes the chart title and the first series data range, then saves the workbook as XLSX while preserving all chart objects, controls, and formatting using Aspose.Cells for .NET.
+// The example loads an existing XLSX workbook, checks for charts on the first worksheet, updates the title of the first chart, creates the output directory if needed, and then saves the workbook back to XLSX using Aspose.Cells, which automatically retains all chart controls. It also includes basic error handling for missing files and other exceptions.
 class Program
 {
     static void Main()
@@ -16,42 +15,37 @@ class Program
         const string inputPath = "input.xlsx";
         const string outputPath = "output.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: Input file not found at path '{inputPath}'.");
-            return;
-        }
-
         try
         {
-            // Load the existing workbook that contains charts
-            Workbook workbook = new Workbook(inputPath);
-
-            // Iterate through all worksheets in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                // Iterate through all charts on the current worksheet
-                foreach (Chart chart in sheet.Charts)
-                {
-                    // Update the chart title
-                    chart.Title.Text = "Updated Chart Title";
-
-                    // Change the data range of the first series, if it exists
-                    if (chart.NSeries.Count > 0)
-                    {
-                        var firstSeries = chart.NSeries[0];
-                        // Set a new values range (adjust the range as needed)
-                        firstSeries.Values = "=Sheet1!$B$2:$B$5";
-                    }
-
-                    // Aspose.Cells automatically retains all chart objects, controls, and formatting
-                }
+                Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
+                return;
             }
 
-            // Save the workbook, preserving all chart controls and modifications
+            // Load the workbook that contains the charts
+            Workbook workbook = new Workbook(inputPath);
+
+            // Example modification: update the title of the first chart
+            Worksheet sheet = workbook.Worksheets[0];
+            if (sheet.Charts.Count > 0)
+            {
+                Chart chart = sheet.Charts[0];
+                chart.Title.Text = "Updated Chart Title";
+            }
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook to XLSX format.
+            // Aspose.Cells preserves all chart controls automatically.
             workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved successfully to {Path.GetFullPath(outputPath)}");
         }
         catch (Exception ex)
         {

@@ -1,12 +1,11 @@
-// Title: How to password‑protect an Excel worksheet while allowing specific cells to remain editable using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code with Aspose.Cells that protects a worksheet with a password and keeps cell B1 unlocked for user edits. | Demonstrate creating a style that sets IsLocked = false for selected cells before calling Worksheet.Protect in Aspose.Cells. | Show the steps to lock all cells by default, unlock chosen cells, apply ProtectionType.All with a custom password, and save the workbook as an .xlsx file using Aspose.Cells.
-// Common Searches: Aspose.Cells C# protect worksheet with password but allow editing of specific cells | unlock cells before worksheet protection Aspose.Cells .NET example | set IsLocked false style for a cell in Aspose.Cells C# | protect Excel sheet with ProtectionType.All and custom password using Aspose.Cells | save password‑protected workbook as .xlsx with Aspose.Cells C#
-// Tags: worksheet protection password Aspose.Cells C# | unlock specific cells Aspose.Cells style | set IsLocked false Aspose.Cells | ProtectionType.All usage Aspose.Cells | save protected workbook xlsx Aspose.Cells
+// Title: How to password‑protect an Excel worksheet while keeping selected cells editable using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# protect worksheet with password but allow specific cells to be edited | Unlock cells before applying sheet protection in Aspose.Cells .NET | Use StyleFlag to keep certain cells editable when protecting an Excel sheet with Aspose.Cells | Protect Excel worksheet with password and exclude B1 from protection using Aspose.Cells C# | C# code to set cell IsLocked false then protect worksheet in Aspose.Cells
+// Tags: worksheet protection with password Aspose.Cells | unlock cells before sheet protection C# | StyleFlag Locked property Aspose.Cells | ProtectionType.All usage Aspose.Cells | set cell IsLocked false Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// Creates a new workbook, unlocks cell B1 by applying a style with IsLocked = false, protects the worksheet with a password using ProtectionType.All, and saves the result as ProtectedWorksheet.xlsx.
+// The example creates a workbook, marks cell B1 as unlocked by setting its Style.IsLocked to false with a StyleFlag, then protects the entire worksheet with a password using sheet.Protect(ProtectionType.All, "MySecurePassword", null). Only the unlocked cell remains editable, and the file is saved as ProtectedWorksheet.xlsx.
 class Program
 {
     static void Main()
@@ -16,18 +15,24 @@ class Program
             // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "ProtectedSheet";
 
-            // Add data to cells
-            sheet.Cells["A1"].PutValue("This cell will be locked");
-            sheet.Cells["B1"].PutValue("This cell will be editable");
+            // Add sample data
+            sheet.Cells["A1"].PutValue("This cell is locked");
+            sheet.Cells["B1"].PutValue("This cell is editable");
 
-            // Unlock cell B1 so it can be edited after protection
+            // Unlock cell B1 (or any range you want users to edit)
             Style unlockedStyle = workbook.CreateStyle();
-            unlockedStyle.IsLocked = false;               // Mark as unlocked
-            sheet.Cells["B1"].SetStyle(unlockedStyle);    // Apply the style
+            unlockedStyle.IsLocked = false; // Mark as unlocked
 
-            // Protect the worksheet. Provide the new password and an empty old password.
-            sheet.Protect(ProtectionType.All, "MySecurePassword", string.Empty);
+            // Apply only the Locked property change
+            StyleFlag flag = new StyleFlag();
+            flag.Locked = true;
+            sheet.Cells["B1"].SetStyle(unlockedStyle, flag);
+
+            // Protect the worksheet with a password
+            // Users can edit only the cells that are unlocked (B1 in this case)
+            sheet.Protect(ProtectionType.All, "MySecurePassword", null);
 
             // Save the workbook
             workbook.Save("ProtectedWorksheet.xlsx");

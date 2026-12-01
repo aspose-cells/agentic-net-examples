@@ -1,67 +1,80 @@
-// Title: Hide rows with "Inactive" status after importing a CSV file using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# hide rows where column value equals Inactive after loading CSV | How to filter out rows with status Inactive in a workbook imported from CSV using Aspose.Cells | C# Aspose.Cells hide rows based on cell text after CSV conversion | Set row IsHidden property for rows with "Inactive" status in Aspose.Cells .NET | Programmatically hide rows in Excel after converting CSV with Aspose.Cells
-// Tags: hide rows based on cell value Aspose.Cells | filter rows after CSV import Aspose.Cells | set row IsHidden property C# | load CSV into workbook Aspose.Cells | conditional row visibility Excel .NET | status column filtering Aspose.Cells
+// Title: Apply an AutoFilter in C# to hide rows with Status = 'Inactive' after importing a CSV using Aspose.Cells
+// Common Searches: c# aspocells load csv file and hide rows where status column equals inactive | how to set a custom AutoFilter to exclude 'Inactive' rows in Aspose.Cells .NET | using Aspose.Cells to apply NotEqual filter on a CSV column in C# | programmatically define AutoFilter range for imported CSV with Aspose.Cells | filter out rows with specific column value after loading CSV into workbook using Aspose.Cells
+// Tags: Aspose.Cells CSV AutoFilter C# | custom NotEqual filter Aspose.Cells | set AutoFilter range programmatically Aspose.Cells | exclude inactive status rows Excel .NET | load CSV into workbook Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads a CSV file into an Aspose.Cells workbook, iterates through the data rows, hides any row whose "Status" column (column B) contains the value "Inactive", and saves the result as an XLSX file.
+// The example loads a CSV file into an Aspose.Cells Workbook, identifies the 'Status' column, sets an AutoFilter over the used range, applies a custom NotEqual filter to hide rows where Status is 'Inactive', refreshes the filter, and saves the filtered data as an XLSX file.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        const string inputFile = "input.csv";
-        const string outputFile = "output.xlsx";
+        // Input CSV file path (change as needed)
+        string csvPath = "data.csv";
+        // Output workbook path
+        string outputPath = "filtered_output.xlsx";
 
-        // Verify that the input CSV file exists to avoid FileNotFoundException
-        if (!File.Exists(inputFile))
+        if (!File.Exists(csvPath))
         {
-            Console.WriteLine($"Input file not found: {Path.GetFullPath(inputFile)}");
+            Console.WriteLine($"Error: CSV file not found at '{csvPath}'.");
             return;
         }
 
         try
         {
-            // Load CSV data into a new workbook using appropriate LoadOptions
-            var loadOptions = new LoadOptions(LoadFormat.Csv);
-            var workbook = new Workbook(inputFile, loadOptions);
+            // Load CSV into a workbook. Aspose.Cells automatically detects CSV format.
+            // Using LoadOptions to be explicit.
+            LoadOptions loadOptions = new LoadOptions(LoadFormat.Csv);
+            Workbook workbook = new Workbook(csvPath, loadOptions);
 
-            // Reference to the first worksheet (contains the imported CSV data)
-            var sheet = workbook.Worksheets[0];
+            // Get the first worksheet (the CSV data is loaded into the first sheet)
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Assume the "Status" column is column B (zero‑based index = 1)
-            const int statusColumnIndex = 1;
+            // Determine the column index of the "Status" header (case‑insensitive)
+            int statusColumnIndex = -1;
+            Cells cells = sheet.Cells;
+            int headerRow = 0; // Assuming first row contains headers
+            int maxColumn = cells.MaxDataColumn;
 
-            // Determine the last row with data
-            int lastRow = sheet.Cells.MaxDataRow;
-
-            // Loop through each data row (skip header row at index 0)
-            for (int row = 1; row <= lastRow; row++)
+            for (int col = 0; col <= maxColumn; col++)
             {
-                // Check if the cell in the Status column equals "Inactive"
-                var cellValue = sheet.Cells[row, statusColumnIndex].StringValue;
-                if (cellValue.Equals("Inactive", StringComparison.OrdinalIgnoreCase))
+                string header = cells[headerRow, col].StringValue?.Trim();
+                if (!string.IsNullOrEmpty(header) && header.Equals("Status", StringComparison.OrdinalIgnoreCase))
                 {
-                    // Hide the entire row
-                    sheet.Cells.Rows[row].IsHidden = true;
+                    statusColumnIndex = col;
+                    break;
                 }
             }
 
-            // Ensure the output directory exists
-            var outputDir = Path.GetDirectoryName(Path.GetFullPath(outputFile));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            if (statusColumnIndex == -1)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine("Error: Could not find a column named 'Status' in the CSV header row.");
+                return;
             }
 
-            // Save the modified workbook to a new Excel file
-            workbook.Save(outputFile);
-            Console.WriteLine($"Processing complete. Output saved to {Path.GetFullPath(outputFile)}");
+            // Define the range for the AutoFilter (from A1 to the bottom‑right used cell)
+            int lastRow = cells.MaxDataRow;
+            int lastCol = cells.MaxDataColumn;
+            string startCell = CellsHelper.CellIndexToName(0, 0); // A1
+            string endCell = CellsHelper.CellIndexToName(lastRow, lastCol);
+            sheet.AutoFilter.Range = $"{startCell}:{endCell}";
+
+            // Apply a custom filter to hide rows where Status = "Inactive"
+            // Show rows where Status is NOT equal to "Inactive"
+            sheet.AutoFilter.Custom(statusColumnIndex, FilterOperatorType.NotEqual, "Inactive");
+
+            // Refresh the filter to apply changes
+            sheet.AutoFilter.Refresh();
+
+            // Save the filtered workbook
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Filter applied successfully. Output saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Catch any runtime exceptions and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

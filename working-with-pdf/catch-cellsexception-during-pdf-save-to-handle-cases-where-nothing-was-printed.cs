@@ -1,42 +1,75 @@
-// Title: Catch Aspose.Cells CellsException when saving a workbook to PDF to handle 'nothing was printed' errors in C#
-// AI Prompts: Generate C# code that saves an Excel workbook as PDF with Aspose.Cells inside a try‑catch block and checks the CellsException message for the phrase "nothing was printed". | Provide a C# example that logs a custom warning and optionally creates a placeholder PDF page when Aspose.Cells throws a CellsException indicating no printable content.
-// Common Searches: asp.net catch CellsException during Excel to PDF conversion when workbook has no printable area | how to detect 'nothing was printed' error in Aspose.Cells PDF export C# | handle empty worksheet PDF save exception Aspose.Cells | C# Aspose.Cells save as PDF returns CellsException with no content message
-// Tags: catch CellsException PDF export Aspose.Cells | handle empty printable area exception | Aspose.Cells PDF save error handling | C# exception handling for no printable content | detect missing printable content Aspose.Cells
+// Title: C# – Catch CellsException for "nothing was printed" when saving an Excel workbook to PDF with Aspose.Cells
+// Common Searches: Aspose.Cells C# catch CellsException when PDF export reports nothing was printed | handle no printable content error during Excel to PDF conversion using Aspose.Cells | detect empty worksheet and skip PDF generation with Aspose.Cells in .NET | C# try‑catch CellsException for empty workbook PDF save Aspose.Cells | how to check for "nothing was printed" message in CellsException while saving PDF
+// Tags: Aspose.Cells PDF save exception handling | CellsException handling in C# | detect empty worksheet during PDF export | Excel to PDF conversion error handling | Aspose.Cells no printable content scenario
 
-using System;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
+using System;
+using System.IO;
 
-// The program loads an Excel workbook, attempts to save it as a PDF using Aspose.Cells, and catches a CellsException to specifically handle cases where the exception message indicates that nothing was printed (e.g., empty workbook or no printable area).
+// The example loads an Excel file, attempts to save it as a PDF using Aspose.Cells, and catches CellsException to identify the "nothing was printed" condition. It logs a friendly message when the workbook contains no printable content, rethrows other CellsExceptions, and also handles unexpected errors during PDF conversion.
 class Program
 {
     static void Main()
     {
-        // Load an existing workbook (replace with your file path)
-        Workbook workbook = new Workbook("input.xlsx");
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.pdf";
 
-        // Define the output PDF file path
-        string pdfPath = "output.pdf";
+        // Verify that the input workbook exists before attempting to load it.
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Input file not found: {inputPath}");
+            return;
+        }
+
+        Workbook workbook;
+        try
+        {
+            // Load the workbook from the specified file.
+            workbook = new Workbook(inputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to load workbook: {ex.Message}");
+            return;
+        }
+
+        // Configure PDF save options if required.
+        PdfSaveOptions pdfOptions = new PdfSaveOptions();
+        // Example option: one page per sheet
+        // pdfOptions.OnePagePerSheet = true;
 
         try
         {
-            // Attempt to save the workbook as PDF
-            workbook.Save(pdfPath, SaveFormat.Pdf);
-            Console.WriteLine("PDF saved successfully.");
+            // Save the workbook as PDF using the options object.
+            workbook.Save(outputPath, pdfOptions);
+            Console.WriteLine($"Workbook successfully saved as PDF: {outputPath}");
         }
         catch (CellsException ex)
         {
-            // Handle the case where nothing was printed (e.g., empty workbook or no printable area)
-            if (ex.Message != null && ex.Message.Contains("nothing was printed", StringComparison.OrdinalIgnoreCase))
+            // Aspose.Cells may throw a CellsException when there is nothing to print.
+            bool noDataToPrint = false;
+
+            // Fallback: inspect the exception message for known text.
+            if (ex.Message != null && ex.Message.IndexOf("nothing was printed", StringComparison.OrdinalIgnoreCase) >= 0)
+                noDataToPrint = true;
+
+            if (noDataToPrint)
             {
-                Console.WriteLine("Save failed: No printable content was found in the workbook.");
-                // Additional handling logic can be placed here (e.g., create a placeholder page, log, etc.)
+                // Handle the "nothing was printed" scenario gracefully.
+                Console.WriteLine("PDF generation skipped: no printable content found in the workbook.");
             }
             else
             {
-                // Re-throw or handle other CellsException types as needed
-                Console.WriteLine($"An unexpected CellsException occurred: {ex.Message}");
+                // Re‑throw or handle other CellsExceptions as appropriate.
+                Console.WriteLine($"CellsException occurred: {ex.Message}");
                 throw;
             }
+        }
+        catch (Exception ex)
+        {
+            // Handle any other unexpected exceptions.
+            Console.WriteLine($"An error occurred while saving PDF: {ex.Message}");
         }
     }
 }

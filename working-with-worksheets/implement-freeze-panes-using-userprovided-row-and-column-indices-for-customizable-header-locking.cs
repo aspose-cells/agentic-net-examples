@@ -1,7 +1,6 @@
-// Title: Apply customizable freeze panes to lock header rows and columns in an Excel worksheet using Aspose.Cells for .NET
-// AI Prompts: Write a C# method that opens an Excel workbook, freezes the top N rows and left M columns with Aspose.Cells, and saves the modified file. | Create a console program that reads input file path, output file path, freeze row index, and freeze column index from command‑line arguments and applies FreezePanes to the first worksheet using Aspose.Cells. | Implement robust error handling that checks for the source file, creates missing output directories, and wraps exceptions when applying FreezePanes in Aspose.Cells.
-// Common Searches: Aspose.Cells C# freeze panes based on row and column indices | how to lock header rows and columns in Excel using Aspose.Cells .NET | C# console app to apply FreezePanes to the first worksheet with Aspose.Cells | example of saving an Excel file after setting FreezePanes with Aspose.Cells | validate input file and create output folder when using Aspose.Cells FreezePanes
-// Tags: Aspose.Cells FreezePanes C# | custom header lock Excel Aspose.Cells | load and save workbook Aspose.Cells .NET | command line Excel processing Aspose.Cells | error handling Aspose.Cells file operations
+// Title: How to apply freeze panes at a specific row and column in an Excel file using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# freeze panes after a given row and column programmatically | set freeze panes dynamically with user‑provided indices in a .NET Excel workbook | C# example to lock top rows and left columns using Worksheet.FreezePanes | load existing workbook or create a new one then apply freeze panes with Aspose.Cells | using Worksheet.FreezePanes overload with zero‑based row and column values in C#
+// Tags: Aspose.Cells Worksheet.FreezePanes API | freeze panes based on row and column indices .NET | programmatic Excel freeze panes customization | load or create workbook before applying freeze panes | C# Excel worksheet freeze panes implementation
 
 using System;
 using System.IO;
@@ -9,42 +8,60 @@ using Aspose.Cells;
 
 namespace AsposeCellsExamples
 {
-    // The example validates the source file, loads it into a Workbook, accesses the first worksheet, applies FreezePanes using user‑provided row and column indices, ensures the output directory exists, and saves the updated workbook with comprehensive exception handling.
-    public class FreezePaneHelper
+    // The example demonstrates a C# method that loads an existing workbook (or creates a new one), populates sample data, converts 1‑based row and column parameters to zero‑based indices, and calls Worksheet.FreezePanes to lock rows above and columns to the left of the specified cell. It also ensures the output directory exists before saving the modified workbook.
+    public class FreezePanesDemo
     {
-        /// <param name="inputFilePath">Path to the source Excel file.</param>
-        /// <param name="outputFilePath">Path where the modified file will be saved.</param>
-        /// <param name="freezeRow">Number of rows to freeze (rows above this index will be locked).</param>
-        /// <param name="freezeColumn">Number of columns to freeze (columns left of this index will be locked).</param>
-        public void ApplyFreezePanes(string inputFilePath, string outputFilePath, int freezeRow, int freezeColumn)
+        /// <param name="freezeRow">1‑based index of the first row that should remain scrollable (rows above are frozen).</param>
+        /// <param name="freezeColumn">1‑based index of the first column that should remain scrollable (columns to the left are frozen).</param>
+        /// <param name="inputPath">Path to an existing workbook to load. If null or empty, a new workbook is created.</param>
+        /// <param name="outputPath">Path where the modified workbook will be saved.</param>
+        public void ApplyFreezePanes(int freezeRow, int freezeColumn, string inputPath, string outputPath)
         {
-            // Validate input file existence
-            if (!File.Exists(inputFilePath))
-                throw new FileNotFoundException($"Input file not found: {inputFilePath}");
-
             try
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(inputFilePath);
+                Workbook workbook;
 
-                // Access the first worksheet (modify index if needed)
-                Worksheet worksheet = workbook.Worksheets[0];
+                // Load existing workbook if the file exists; otherwise create a new workbook.
+                if (!string.IsNullOrEmpty(inputPath) && File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    workbook = new Workbook();
+                }
 
-                // Apply freeze panes: rows above freezeRow and columns left of freezeColumn
-                worksheet.FreezePanes(freezeRow, freezeColumn, freezeRow, freezeColumn);
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // Ensure the output directory exists
-                string outDir = Path.GetDirectoryName(outputFilePath);
+                // Optional: populate sample data for demonstration.
+                for (int i = 0; i < 20; i++)
+                {
+                    for (int j = 0; j < 10; j++)
+                    {
+                        sheet.Cells[i, j].PutValue($"R{i + 1}C{j + 1}");
+                    }
+                }
+
+                // Convert to zero‑based indices.
+                int rowIndex = Math.Max(freezeRow - 1, 0);
+                int colIndex = Math.Max(freezeColumn - 1, 0);
+
+                // Apply freeze panes using the 4‑parameter overload.
+                sheet.FreezePanes(rowIndex, colIndex, rowIndex, colIndex);
+
+                // Ensure the output directory exists.
+                string outDir = Path.GetDirectoryName(outputPath);
                 if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
+                {
                     Directory.CreateDirectory(outDir);
+                }
 
-                // Save the modified workbook
-                workbook.Save(outputFilePath);
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                // Wrap exception for clearer context
-                throw new ApplicationException("Error applying freeze panes.", ex);
+                Console.Error.WriteLine($"Error applying freeze panes: {ex.Message}");
             }
         }
     }
@@ -53,38 +70,15 @@ namespace AsposeCellsExamples
     {
         static void Main(string[] args)
         {
-            // args[0] = input file path, args[1] = output file path, args[2] = freeze row, args[3] = freeze column
-            if (args.Length < 4)
-            {
-                Console.WriteLine("Usage: <inputFilePath> <outputFilePath> <freezeRow> <freezeColumn>");
-                return;
-            }
+            var demo = new FreezePanesDemo();
 
-            string inputPath = args[0];
-            string outputPath = args[1];
+            // Example parameters: freeze after row 5, column 3, no input file, output to Demo.xlsx.
+            int freezeRow = 5;
+            int freezeColumn = 3;
+            string inputPath = ""; // Empty means create a new workbook.
+            string outputPath = "Demo.xlsx";
 
-            if (!int.TryParse(args[2], out int freezeRow))
-            {
-                Console.WriteLine("Invalid freezeRow value.");
-                return;
-            }
-
-            if (!int.TryParse(args[3], out int freezeColumn))
-            {
-                Console.WriteLine("Invalid freezeColumn value.");
-                return;
-            }
-
-            try
-            {
-                var helper = new FreezePaneHelper();
-                helper.ApplyFreezePanes(inputPath, outputPath, freezeRow, freezeColumn);
-                Console.WriteLine($"Freeze panes applied successfully. Output saved to: {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+            demo.ApplyFreezePanes(freezeRow, freezeColumn, inputPath, outputPath);
         }
     }
 }

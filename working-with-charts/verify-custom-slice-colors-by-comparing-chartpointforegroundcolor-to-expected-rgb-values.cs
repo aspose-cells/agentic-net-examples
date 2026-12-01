@@ -1,51 +1,53 @@
-// Title: Verify Excel chart slice colors with Aspose.Cells for .NET by comparing ChartPoint.Area.ForegroundColor to expected RGB values
-// AI Prompts: Write C# code using Aspose.Cells that opens a workbook, locates the first chart, iterates through each series point, reads point.Area.ForegroundColor, and checks it against a dictionary of expected Color values, printing match or mismatch results. | Update the sample to ignore points that have no predefined expected color, log a warning for those slices, and continue reporting matches for the defined colors.
-// Common Searches: aspocells c# read pie chart slice color | how to compare chart point foreground color with expected RGB in Aspose.Cells | validate custom colors of Excel chart slices using Aspose.Cells .NET | retrieve ChartPoint.Area.ForegroundColor in C# Aspose.Cells | check if Excel chart slice colors match predefined palette Aspose
-// Tags: Aspose.Cells chart slice color verification | C# ChartPoint foreground color comparison | Excel pie chart color validation Aspose | read chart point area color .NET | compare chart point RGB Aspose.Cells
+// Title: Validate custom pie chart slice colors in an Excel workbook with Aspose.Cells for .NET by comparing ChartPoint.Area.ForegroundColor to expected RGB values
+// Common Searches: Aspose.Cells C# read pie chart slice foreground color | compare Excel chart slice color with expected RGB using Aspose.Cells | verify pie chart slice colors programmatically in .NET | how to get ChartPoint foreground color in Aspose.Cells | check if Excel chart slice colors match predefined colors in C#
+// Tags: Aspose.Cells chart slice color verification | ChartPoint Area ForegroundColor retrieval | compare chart point ARGB color in C# | Excel pie chart color validation using Aspose.Cells | C# dictionary of expected colors for chart points
 
+using Aspose.Cells;
+using Aspose.Cells.Charts;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
-using Aspose.Cells;
-using Aspose.Cells.Charts;
 
-// The example loads an Excel workbook, accesses the first chart on the first worksheet, defines expected RGB colors for each slice index, iterates through all series points, reads each point's Area.ForegroundColor, compares it to the expected color, and writes match or mismatch information to the console.
-class VerifyChartSliceColors
+// The example loads an Excel workbook, accesses the first chart on the first worksheet, defines a dictionary of expected ARGB colors for each slice index, iterates through chart series and points, reads each slice's actual foreground color via ChartPoint.Area.ForegroundColor, compares it to the expected color, and outputs whether each slice matches or mismatches the predefined color.
+class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+            return;
+        }
+
         try
         {
-            const string inputFile = "InputChart.xlsx";
-
-            // Verify that the input workbook exists
-            if (!File.Exists(inputFile))
-            {
-                Console.WriteLine($"Error: File \"{inputFile}\" not found.");
-                return;
-            }
-
             // Load the workbook containing the chart
-            Workbook workbook = new Workbook(inputFile);
+            Workbook workbook = new Workbook(inputPath);
 
-            // Assume the chart is on the first worksheet and is the first chart object
-            Worksheet sheet = workbook.Worksheets[0];
-            if (sheet.Charts.Count == 0)
+            // Access the first worksheet (adjust index if needed)
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Ensure the worksheet contains at least one chart
+            if (worksheet.Charts.Count == 0)
             {
-                Console.WriteLine("No charts found in the first worksheet.");
+                Console.WriteLine("No charts found in the worksheet.");
                 return;
             }
 
-            Chart chart = sheet.Charts[0];
+            // Get the first chart on the worksheet (adjust index if needed)
+            Chart chart = worksheet.Charts[0];
 
-            // Expected colors for each slice (point index -> expected RGB color)
+            // Define the expected RGB colors for each slice (index -> Color)
             Dictionary<int, Color> expectedColors = new Dictionary<int, Color>()
             {
                 { 0, Color.FromArgb(255, 255, 0, 0) },   // Red
                 { 1, Color.FromArgb(255, 0, 255, 0) },   // Green
                 { 2, Color.FromArgb(255, 0, 0, 255) }    // Blue
-                // Add more expected colors as needed
+                // Add more entries as required
             };
 
             // Iterate through each series in the chart
@@ -56,18 +58,14 @@ class VerifyChartSliceColors
                 {
                     ChartPoint point = series.Points[i];
 
-                    // Retrieve the actual foreground color of the slice via the point's Area
+                    // Retrieve the actual foreground color of the slice via the Area object
                     Color actualColor = point.Area.ForegroundColor;
 
-                    // Determine the expected color for this point index
+                    // Compare with the expected color if defined
                     if (expectedColors.TryGetValue(i, out Color expectedColor))
                     {
                         bool colorsMatch = actualColor.ToArgb() == expectedColor.ToArgb();
-
-                        Console.WriteLine($"Slice {i}: " +
-                                          $"Actual = #{actualColor.ToArgb():X8}, " +
-                                          $"Expected = #{expectedColor.ToArgb():X8} => " +
-                                          (colorsMatch ? "Match" : "Mismatch"));
+                        Console.WriteLine($"Slice {i}: {(colorsMatch ? "Match" : "Mismatch")} - Expected: {expectedColor}, Actual: {actualColor}");
                     }
                     else
                     {
@@ -75,11 +73,10 @@ class VerifyChartSliceColors
                     }
                 }
             }
-
-            // No need to save the workbook as we are only verifying colors
         }
         catch (Exception ex)
         {
+            // Catch any unexpected errors and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

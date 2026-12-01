@@ -1,53 +1,50 @@
-// Title: Load multiple .xls workbooks into Aspose.Cells Workbook objects with file‑existence checks and error handling in C#
-// AI Prompts: Generate C# code that iterates over a list of .xls file paths, verifies each file exists, and creates an Aspose.Cells Workbook instance for every valid file while catching and logging load exceptions. | Write a method that accepts a collection of Excel file paths, loads each into a List<Workbook> using Aspose.Cells, skips missing files, and returns the successfully loaded workbooks with detailed error messages.
-// Common Searches: c# load a list of .xls files into Aspose.Cells Workbook objects and skip missing files | how to safely create Aspose.Cells Workbook instances from multiple Excel file paths in C# | example code for loading multiple Excel workbooks with Aspose.Cells and handling load exceptions | validate file existence before loading workbooks using Aspose.Cells in a C# application
-// Tags: load xls workbooks Aspose.Cells C# | file existence validation before Aspose.Cells workbook creation | exception handling Aspose.Cells workbook loading | batch loading Excel workbooks with Aspose.Cells
+// Title: How to load multiple .xls workbooks into a List<Workbook> using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells batch load .xls files into a workbook collection | Aspose.Cells load several Excel files with file‑existence check in .NET | Create a List<Workbook> from multiple Excel file paths using Aspose.Cells | Handle exceptions while opening multiple .xls workbooks with Aspose.Cells in C# | Iterate over file paths to instantiate Aspose.Cells Workbook objects
+// Tags: load multiple xls workbooks Aspose.Cells C# | Aspose.Cells workbook collection from file paths | file existence validation before Workbook creation | exception handling for Excel workbook loading | batch processing of Excel files Aspose.Cells
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-namespace WorkbookMergeExample
+// The example shows how to define a list of .xls file paths, verify each file's existence, instantiate an Aspose.Cells Workbook for each existing file, add the workbooks to a List<Workbook>, and log successes or errors, finally reporting the total number of loaded workbooks.
+class Program
 {
-    // The sample defines a list of source .xls file paths, checks each path for existence, loads each file into an Aspose.Cells Workbook via the Workbook constructor, adds the workbook to a collection, logs successful loads or errors, and finally reports the total number of workbooks loaded.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        // List of source Excel file paths to be merged
+        List<string> sourceFiles = new List<string>
         {
-            // List of source XLS file paths to be merged
-            List<string> sourceFilePaths = new List<string>
+            @"C:\Data\File1.xls",
+            @"C:\Data\File2.xls",
+            @"C:\Data\File3.xls"
+        };
+
+        // Collection to hold loaded workbooks
+        List<Workbook> workbooks = new List<Workbook>();
+
+        // Load each workbook safely
+        foreach (string filePath in sourceFiles)
+        {
+            try
             {
-                @"C:\Data\Source1.xls",
-                @"C:\Data\Source2.xls",
-                @"C:\Data\Source3.xls"
-            };
-
-            // Collection to hold loaded workbooks
-            List<Workbook> sourceWorkbooks = new List<Workbook>();
-
-            // Load each source workbook safely
-            foreach (string filePath in sourceFilePaths)
-            {
-                try
+                if (!File.Exists(filePath))
                 {
-                    if (!File.Exists(filePath))
-                    {
-                        Console.WriteLine($"File not found: {filePath}. Skipping.");
-                        continue;
-                    }
+                    Console.WriteLine($"File not found: {filePath}. Skipping.");
+                    continue;
+                }
 
-                    Workbook wb = new Workbook(filePath); // Load workbook
-                    sourceWorkbooks.Add(wb);
-                    Console.WriteLine($"Loaded workbook: {Path.GetFileName(filePath)}");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error loading workbook '{filePath}': {ex.Message}");
-                }
+                Workbook wb = new Workbook(filePath);
+                workbooks.Add(wb);
+                Console.WriteLine($"Loaded workbook: {Path.GetFileName(filePath)}");
             }
-
-            Console.WriteLine($"Loaded {sourceWorkbooks.Count} workbooks successfully.");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error loading workbook '{filePath}': {ex.Message}");
+            }
         }
+
+        Console.WriteLine($"Total workbooks loaded: {workbooks.Count}");
+        // Further processing can be performed on the 'workbooks' collection.
     }
 }

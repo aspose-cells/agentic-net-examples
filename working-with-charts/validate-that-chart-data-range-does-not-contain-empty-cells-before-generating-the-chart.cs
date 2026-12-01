@@ -1,91 +1,152 @@
-// Title: How to verify an Excel data range for empty cells before generating a column chart with Aspose.Cells in C#
-// AI Prompts: Iterate over a specified worksheet range, detect any cells whose Value is null, and abort chart creation when a blank cell is found using Aspose.Cells for .NET. | Add a column chart only after confirming that every cell in the source range contains data, then set the series and save the workbook with Aspose.Cells in C#.
-// Common Searches: Aspose.Cells C# check for blank cells in a range before adding a chart | prevent chart generation when Excel source range contains empty values using Aspose.Cells | validate data source range for null values before creating a chart in Aspose.Cells .NET | how to stop chart creation if any cell in the source range is empty in C#
-// Tags: Aspose.Cells range empty cell check | C# column chart creation after validation | Excel data source integrity Aspose.Cells | Aspose.Cells chart generation with non‑blank range | validate worksheet range before chart Aspose.Cells
+// Title: Validate chart data range for empty cells before creating a chart with Aspose.Cells in C#
+// Common Searches: C# code to check for blank cells in a chart data range using Aspose.Cells | how to prevent Aspose.Cells chart generation when source range contains empty cells | validate Excel range for null values before adding a column chart with Aspose.Cells .NET | Aspose.Cells chart creation abort on empty cells in data series C# example | detect empty cells in worksheet range prior to charting with Aspose.Cells
+// Tags: chart data range validation Aspose.Cells | empty cell detection before chart creation C# | Aspose.Cells NSeries source range check | skip chart generation on blank data Aspose.Cells | column chart with validated range Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using AsposeRange = Aspose.Cells.Range;
 
-// The example loads or creates an Excel workbook, defines a data range (A1:B5), scans the cells for null values, aborts chart creation if a blank is found, otherwise adds a column chart linked to the validated range, sets a title, and saves the workbook.
-class ChartGenerator
+namespace ChartDataRangeValidator
 {
-    static void Main()
+    // The example loads or creates a workbook, scans the specified cell range for null values, aborts chart creation if any empty cells are found, and otherwise adds a column chart using the clean range, sets category data, names the series, and saves the workbook as ChartWithValidatedData.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "Input.xlsx";
-            const string outputPath = "Output.xlsx";
-
-            // Ensure the input workbook exists; create a simple one if missing
-            Workbook workbook;
-            if (File.Exists(inputPath))
+            try
             {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook();
-                Worksheet ws = workbook.Worksheets[0];
-                // Populate sample data in A1:B5
-                ws.Cells["A1"].PutValue("Category");
-                ws.Cells["B1"].PutValue("Value");
-                ws.Cells["A2"].PutValue("A");
-                ws.Cells["B2"].PutValue(10);
-                ws.Cells["A3"].PutValue("B");
-                ws.Cells["B3"].PutValue(20);
-                ws.Cells["A4"].PutValue("C");
-                ws.Cells["B4"].PutValue(30);
-                ws.Cells["A5"].PutValue("D");
-                ws.Cells["B5"].PutValue(40);
-                workbook.Save(inputPath);
-            }
+                // -----------------------------------------------------------------
+                // 1. Load or create a workbook with data that will be used for the chart.
+                // -----------------------------------------------------------------
+                Workbook workbook = null;
+                string sourceFile = args.Length > 0 ? args[0] : null;
 
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Define the data range for the chart (e.g., A1:B5)
-            const string dataRangeAddress = "A1:B5";
-            AsposeRange dataRange = sheet.Cells.CreateRange(dataRangeAddress);
-
-            // Validate that the range does not contain empty cells
-            bool hasEmptyCell = false;
-            foreach (Cell cell in dataRange)
-            {
-                // In Aspose.Cells, a cell is considered empty if its Value is null
-                if (cell.Value == null)
+                if (!string.IsNullOrEmpty(sourceFile))
                 {
-                    hasEmptyCell = true;
-                    Console.WriteLine($"Empty cell found at {cell.Name}");
-                    break;
+                    // Verify that the file exists before attempting to load it.
+                    if (File.Exists(sourceFile))
+                    {
+                        workbook = new Workbook(sourceFile);
+                        Console.WriteLine($"Loaded workbook from \"{sourceFile}\".");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"File \"{sourceFile}\" not found. Creating a workbook with sample data instead.");
+                        workbook = CreateSampleWorkbook();
+                    }
+                }
+                else
+                {
+                    workbook = CreateSampleWorkbook();
+                }
+
+                // -----------------------------------------------------------------
+                // 2. Determine the chart data range to validate.
+                // -----------------------------------------------------------------
+                string dataRange = args.Length > 1 ? args[1] : "A2:B5"; // Default range excludes header row.
+                Console.WriteLine($"Validating data range \"{dataRange}\".");
+
+                // Obtain the first worksheet (the one containing the data).
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Create a Range object from the address string (use Aspose.Cells.Range to avoid ambiguity).
+                Aspose.Cells.Range range = worksheet.Cells.CreateRange(dataRange);
+
+                // -----------------------------------------------------------------
+                // 3. Validate that the range does not contain empty cells.
+                // -----------------------------------------------------------------
+                bool hasEmptyCells = false;
+                int startRow = range.FirstRow;
+                int endRow = startRow + range.RowCount - 1;
+                int startCol = range.FirstColumn;
+                int endCol = startCol + range.ColumnCount - 1;
+
+                for (int row = startRow; row <= endRow; row++)
+                {
+                    for (int col = startCol; col <= endCol; col++)
+                    {
+                        // Treat a cell as empty when its Value is null.
+                        if (worksheet.Cells[row, col].Value == null)
+                        {
+                            hasEmptyCells = true;
+                            Console.WriteLine($"Empty cell found at {CellIndexToName(row, col)} within the range.");
+                        }
+                    }
+                }
+
+                if (hasEmptyCells)
+                {
+                    Console.WriteLine("Chart creation aborted because the data range contains empty cells.");
+                }
+                else
+                {
+                    // -----------------------------------------------------------------
+                    // 4. Create the chart because the data range is clean.
+                    // -----------------------------------------------------------------
+                    // Define chart position on the worksheet (rows/columns are zero‑based).
+                    int chartTopRow = 7;
+                    int chartLeftColumn = 0;
+                    int chartBottomRow = 25;
+                    int chartRightColumn = 10;
+
+                    int chartIndex = worksheet.Charts.Add(
+                        ChartType.Column, chartTopRow, chartLeftColumn, chartBottomRow, chartRightColumn);
+                    Chart chart = worksheet.Charts[chartIndex];
+
+                    // Set the data source for the chart.
+                    chart.NSeries.Add(dataRange, true);
+
+                    // Optionally set the category axis data explicitly (useful when the range includes headers).
+                    string categoryRange = $"{CellIndexToName(startRow, startCol)}:{CellIndexToName(endRow, startCol)}";
+                    chart.NSeries.CategoryData = categoryRange;
+
+                    // Give the series a friendly name.
+                    if (chart.NSeries.Count > 0)
+                    {
+                        chart.NSeries[0].Name = "Sample Series";
+                    }
+
+                    // Save the workbook with the chart.
+                    string outputPath = "ChartWithValidatedData.xlsx";
+                    workbook.Save(outputPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Chart created successfully and saved to \"{outputPath}\".");
                 }
             }
-
-            if (hasEmptyCell)
+            catch (Exception ex)
             {
-                Console.WriteLine("Chart generation aborted due to empty cells in the data range.");
-            }
-            else
-            {
-                // Add a column chart
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 25, 10);
-                Chart chart = sheet.Charts[chartIndex];
-
-                // Set the chart's data source to the validated range
-                chart.NSeries.Add(dataRangeAddress, true);
-
-                // Optional: set chart title
-                chart.Title.Text = "Sample Chart";
-
-                // Save the workbook with the new chart
-                workbook.Save(outputPath);
-                Console.WriteLine("Chart created and workbook saved successfully.");
+                // Any unexpected error is reported to the console.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
-        catch (Exception ex)
+
+        // Creates a workbook populated with sample data.
+        private static Workbook CreateSampleWorkbook()
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+
+            ws.Cells["A1"].PutValue("Category");
+            ws.Cells["B1"].PutValue("Value");
+            ws.Cells["A2"].PutValue("Q1");
+            ws.Cells["B2"].PutValue(120);
+            ws.Cells["A3"].PutValue("Q2");
+            ws.Cells["B3"].PutValue(150);
+            ws.Cells["A4"].PutValue("Q3");
+            ws.Cells["B4"].PutValue(180);
+            ws.Cells["A5"].PutValue("Q4");
+            ws.Cells["B5"].PutValue(200);
+
+            Console.WriteLine("Created a workbook with sample data.");
+            return wb;
+        }
+
+        private static string CellIndexToName(int rowIndex, int columnIndex)
+        {
+            // Aspose.Cells provides a utility method for this conversion.
+            return CellsHelper.CellIndexToName(rowIndex, columnIndex);
         }
     }
 }

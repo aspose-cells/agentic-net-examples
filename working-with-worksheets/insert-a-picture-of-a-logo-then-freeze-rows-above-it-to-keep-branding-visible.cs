@@ -1,56 +1,125 @@
-// Title: Insert a PNG logo at the top of an Excel worksheet and freeze the rows above it with Aspose.Cells for .NET (C#)
-// AI Prompts: Place a PNG logo in cell A1 of the first worksheet using Aspose.Cells for .NET and lock the rows that contain the logo so the branding remains visible while scrolling. | After inserting a picture, obtain its UpperLeftRow property and call the appropriate method to freeze the rows above the image in a C# Aspose.Cells workbook. | Rewrite the sample to read the logo from a MemoryStream instead of a file path while still applying the row‑freezing logic with Aspose.Cells.
-// Common Searches: Aspose.Cells C# insert image at top of sheet and keep header frozen | freeze rows after adding picture with Aspose.Cells .NET | how to programmatically add a logo to Excel and freeze rows using Aspose.Cells | C# Aspose.Cells freeze rows based on picture position
-// Tags: insert image into Excel worksheet Aspose.Cells C# | apply FreezePanes API to lock rows Aspose.Cells | logo branding in Excel workbook using Aspose.Cells | load picture from MemoryStream Aspose.Cells | determine picture UpperLeftRow property Aspose.Cells
+// Title: Insert a PNG logo into cell A1 and freeze the top row using Aspose.Cells for .NET
+// Common Searches: how to add a logo image to the first row of an Excel sheet with Aspose.Cells C# | Aspose.Cells C# freeze top row after inserting picture | insert picture at A1 and freeze panes in .NET Excel workbook | set picture size and freeze rows using Aspose.Cells for .NET | load template workbook, add branding image, freeze header row Aspose.Cells
+// Tags: add picture to worksheet Aspose.Cells | freeze panes after inserting image Aspose.Cells | set picture dimensions C# Aspose.Cells | insert logo into Excel file .NET | freeze top row for branding Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, inserts a PNG logo at the top‑left cell, calculates the picture's starting row, freezes all rows above that row using FreezePanes, and saves the file as OutputWithLogo.xlsx.
+// The example loads a workbook (or creates a new one), inserts a PNG logo at cell A1 on the first worksheet, optionally sets its width and height, freezes the top row containing the logo to keep branding visible, and saves the result as an XLSX file using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
-        try
+        // Define paths for input workbook, logo image and output workbook.
+        string dataDir = Path.Combine(Directory.GetCurrentDirectory(), "Data");
+        string inputFile = Path.Combine(dataDir, "Template.xlsx");
+        string logoFile = Path.Combine(dataDir, "logo.png");
+        string outputFile = Path.Combine(dataDir, "Result.xlsx");
+
+        // Verify that the data directory exists.
+        if (!Directory.Exists(dataDir))
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            Console.WriteLine($"Error: Data directory does not exist: {dataDir}");
+            return;
+        }
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+        // Verify that the logo image exists.
+        if (!File.Exists(logoFile))
+        {
+            Console.WriteLine($"Error: Logo image not found at: {logoFile}");
+            return;
+        }
 
-            // Path to the logo image
-            string logoPath = "logo.png";
+        Workbook workbook = null;
 
-            // Verify that the logo file exists
-            if (!File.Exists(logoPath))
+        // Load an existing workbook if present; otherwise create a new one.
+        if (File.Exists(inputFile))
+        {
+            try
             {
-                Console.WriteLine($"Logo file not found: {logoPath}");
+                workbook = new Workbook(inputFile);
+                Console.WriteLine($"Loaded workbook from \"{inputFile}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error loading workbook: {ex.Message}");
                 return;
             }
+        }
+        else
+        {
+            workbook = new Workbook();
+            Console.WriteLine("No template found – created a new workbook.");
+        }
 
-            // Insert the logo picture at the top‑left corner (row 0, column 0)
-            int pictureIndex = sheet.Pictures.Add(0, 0, logoPath);
+        // Work with the first worksheet.
+        Worksheet sheet = workbook.Worksheets[0];
+        sheet.Name = "Branding";
 
-            // Retrieve the inserted picture to determine its position
-            Picture logo = sheet.Pictures[pictureIndex];
+        // Insert the logo picture at cell A1 (zero‑based row/column indices).
+        int pictureRow = 0;      // Row index for the picture (A1)
+        int pictureColumn = 0;   // Column index for the picture (A1)
 
-            // Freeze rows above the picture (including the row where the picture starts)
-            int freezeRow = logo.UpperLeftRow + 1; // UpperLeftRow is the starting row of the picture
+        try
+        {
+            // Add returns the picture index.
+            int pictureIndex = sheet.Pictures.Add(pictureRow, pictureColumn, logoFile);
+            Picture logoPicture = sheet.Pictures[pictureIndex];
 
-            // Freeze panes: row, column, number of rows to freeze, number of columns to freeze
-            sheet.FreezePanes(freezeRow, 0, freezeRow, 0);
+            // Optional: set explicit size for the picture.
+            logoPicture.Width = 200;   // pixels
+            logoPicture.Height = 80;   // pixels
 
-            // Save the workbook to a file
-            string outputPath = "OutputWithLogo.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine("Logo picture inserted successfully.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"Error inserting picture: {ex.Message}");
+            return;
+        }
+
+        // Freeze the rows that contain the picture (the first row in this case).
+        int rowsToFreeze = pictureRow + 1; // Freeze the top row(s) that hold the logo.
+
+        try
+        {
+            // FreezePanes(row, column, freezedRows, freezedColumns)
+            // row/column are zero‑based indices where the split occurs.
+            sheet.FreezePanes(rowsToFreeze, 0, rowsToFreeze, 0);
+            Console.WriteLine($"Frozen top {rowsToFreeze} row(s) to keep branding visible.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error freezing panes: {ex.Message}");
+            return;
+        }
+
+        // Ensure the output directory exists.
+        try
+        {
+            string outDir = Path.GetDirectoryName(outputFile);
+            if (!Directory.Exists(outDir))
+            {
+                Directory.CreateDirectory(outDir);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error preparing output directory: {ex.Message}");
+            return;
+        }
+
+        // Save the modified workbook.
+        try
+        {
+            workbook.Save(outputFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to \"{outputFile}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error saving workbook: {ex.Message}");
         }
     }
 }

@@ -1,51 +1,69 @@
-// Title: How to convert an Excel workbook to a 24‑bit TIFF image with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells export worksheet to 24-bit TIFF file | How to save an Excel workbook as a high‑quality TIFF using Aspose.Cells | Aspose.Cells ImageOrPrintOptions set 24-bit color depth for TIFF output | Render first sheet of .xlsx to TIFF with one page per sheet in C# | Convert .xlsx to TIFF with 24-bit color using Aspose.Cells .NET API
-// Tags: Aspose.Cells ImageOrPrintOptions TIFF settings | C# SheetRender ToImage for TIFF output | Excel to 24-bit TIFF conversion Aspose.Cells | OnePagePerSheet worksheet rendering | high‑quality TIFF generation .NET
+// Title: Convert an Excel workbook to a 24‑bit multi‑page TIFF file with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells export Excel worksheet to 24-bit TIFF image | How to generate high‑resolution multi‑page TIFF from a workbook using Aspose.Cells | Set TIFF color depth to 24‑bit with ImageOrPrintOptions in Aspose.Cells | Apply LZW compression and 300 DPI when converting Excel to TIFF in .NET | Render entire workbook to a single TIFF file using WorkbookRender Aspose.Cells
+// Tags: Aspose.Cells ImageOrPrintOptions TIFF conversion | 24-bit TIFF color depth Aspose.Cells | WorkbookRender multi-page TIFF output | LZW compression TIFF Aspose.Cells | 300 DPI TIFF resolution Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing;
 
-// The sample checks for the source Excel file, loads it into a Workbook, configures ImageOrPrintOptions with OnePagePerSheet, creates a SheetRender for the first worksheet, and saves the rendered image as a 24‑bit TIFF file, handling any exceptions that may occur.
-class Program
+namespace ConvertWorkbookToTiff
 {
-    static void Main()
+    // The example loads an Excel workbook, configures ImageOrPrintOptions to use TIFF format with LZW compression, 24‑bit color depth, and 300 DPI resolution, then uses WorkbookRender to render the whole workbook into a single multi‑page TIFF file, handling missing files and runtime errors.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.tiff";
+            // Define input and output file paths.
+            // You can modify these paths as needed.
+            string inputPath = "input.xlsx";
+            string outputPath = "output_24bit.tiff";
 
-            // Verify that the source workbook exists to avoid FileNotFoundException
+            // Verify that the input file exists.
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine($"Error: The input file \"{inputPath}\" does not exist.");
                 return;
             }
 
-            // Load the source workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure image options for TIFF output
-            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+            try
             {
-                // Render each worksheet on a separate page
-                OnePagePerSheet = true
-                // Additional properties such as ImageFormat or ImageColorMode are omitted
-                // because they are not available in the referenced Aspose.Cells version.
-            };
+                // Load the workbook from the specified file.
+                Workbook workbook = new Workbook(inputPath);
 
-            // Render the first worksheet to a TIFF image
-            SheetRender sheetRender = new SheetRender(workbook.Worksheets[0], imgOptions);
-            sheetRender.ToImage(0, outputPath);
+                // Configure image rendering options.
+                ImageOrPrintOptions options = new ImageOrPrintOptions
+                {
+                    // Set the output format to TIFF.
+                    ImageType = ImageType.Tiff,
 
-            Console.WriteLine($"Successfully saved TIFF image to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                    // Use a lossless compression (LZW) for better quality.
+                    TiffCompression = TiffCompression.CompressionLZW,
+
+                    // Set the desired color depth to 24‑bit.
+                    TiffColorDepth = ColorDepth.Format24bpp,
+
+                    // Optional: set resolution for higher quality output.
+                    HorizontalResolution = 300,
+                    VerticalResolution = 300
+                };
+
+                // Create a WorkbookRender object with the workbook and options.
+                WorkbookRender renderer = new WorkbookRender(workbook, options);
+
+                // Render the entire workbook to a single multi‑page TIFF file.
+                renderer.ToImage(outputPath);
+
+                Console.WriteLine($"Successfully converted \"{inputPath}\" to 24‑bit TIFF \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Output any errors that occur during processing.
+                Console.WriteLine("An error occurred while converting the workbook to TIFF:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

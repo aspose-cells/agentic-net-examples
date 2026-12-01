@@ -1,64 +1,72 @@
-// Title: Enforce integer values between 10 and 500 in column G with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells how to restrict column G to integers between 10 and 500 | Add whole‑number data validation to an Excel column using Aspose.Cells .NET | Set numeric range validation for column G in a workbook with Aspose.Cells | Aspose.Cells example for integer range validation (10‑500) in C# | Validate Excel cells to accept only numbers 10‑500 using Aspose.Cells
-// Tags: Aspose.Cells integer validation | C# Excel column G numeric range | data validation whole number Aspose.Cells | Excel column validation between 10 and 500 | Aspose.Cells set validation for column
+// Title: Add whole-number validation (10‑500) to column G of an Excel file using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# how to enforce integer values between 10 and 500 in column G | C# add data validation for a specific column in Excel with Aspose.Cells | Set whole number range validation on Excel column using Aspose.Cells .NET API | Validate Excel column G values are between 10 and 500 with Aspose.Cells | Apply numeric range restriction to a column in an existing workbook using Aspose.Cells
+// Tags: Aspose.Cells whole number validation C# | Excel column G data validation Aspose.Cells | numeric range restriction Aspose.Cells .NET | add validation rule to worksheet Aspose.Cells | C# restrict Excel cell values between 10 and 500
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The code loads or creates an Excel workbook, selects the first worksheet, determines the last used row, defines a range covering column G, and adds a whole‑number validation that only allows integers from 10 to 500. The workbook is then saved with the validation applied.
+// The example loads an existing workbook, defines the entire column G as a validation area, and adds a whole-number validation that permits only integers from 10 to 500. It configures error and input messages, ensures the output directory exists, saves the modified file, and includes basic file‑existence and exception handling.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
+        // Verify that the input workbook exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Input file not found: {inputPath}");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Load existing workbook if it exists; otherwise create a new one.
-            Workbook workbook;
-            if (File.Exists(inputPath))
-            {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook(); // creates a default workbook with one worksheet
-            }
-
-            // Access the first worksheet (adjust index if needed)
+            // Get the first worksheet (adjust index if needed)
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Determine the last used row; if none, default to row 0.
-            int lastRow = sheet.Cells.MaxDataRow >= 0 ? sheet.Cells.MaxDataRow : 0;
-
-            // Define the range covering the entire column G (zero‑based column index 6)
-            CellArea range = new CellArea
+            // Define the range for column G (entire column)
+            // Column G is the 7th column, index 6 (zero‑based)
+            CellArea area = new CellArea
             {
                 StartRow = 0,
-                EndRow = lastRow,
+                EndRow = sheet.Cells.MaxDataRow, // apply to all used rows; you can also use 1048575 for full column
                 StartColumn = 6,
                 EndColumn = 6
             };
 
-            // Add a validation rule that restricts values to whole numbers between 10 and 500
-            int validationIndex = sheet.Validations.Add(range);
+            // Add a validation rule to the worksheet
+            int validationIndex = sheet.Validations.Add(area);
             Validation validation = sheet.Validations[validationIndex];
-            validation.Type = ValidationType.WholeNumber;   // integer validation
-            validation.Operator = OperatorType.Between;
-            validation.Formula1 = "10";
-            validation.Formula2 = "500";
-            validation.ShowError = true;
+            validation.Type = ValidationType.WholeNumber;          // Restrict to whole numbers (integers)
+            validation.Operator = OperatorType.Between;           // Value must be between two limits
+            validation.Formula1 = "10";                            // Minimum allowed value
+            validation.Formula2 = "500";                           // Maximum allowed value
+            validation.ShowError = true;                           // Show error dialog when invalid data entered
             validation.ErrorTitle = "Invalid Input";
-            validation.ErrorMessage = "Please enter an integer between 10 and 500.";
+            validation.ErrorMessage = "Please enter an integer between 10 and 500 in column G.";
+            // ShowInputMessage property may not be available in older versions; omitted for compatibility
+            validation.InputTitle = "Input Required";
+            validation.InputMessage = "Enter an integer between 10 and 500.";
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
             // Save the modified workbook
             workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

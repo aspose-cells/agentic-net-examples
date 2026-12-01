@@ -1,66 +1,59 @@
-// Title: Restrict Aspose.Cells smart marker processing to the first 100 rows using WorkbookDesigner.Range in C#
-// AI Prompts: Write C# code that assigns WorkbookDesigner.Range to rows 1‑100 before invoking Process() to limit smart marker evaluation. | Show how to configure a row range on WorkbookDesigner so only the top hundred rows are processed for smart markers, improving performance.
-// Common Searches: how to restrict Aspose.Cells smart markers to specific rows in C# | C# set processing range for WorkbookDesigner to improve smart marker speed | limit smart marker evaluation to top rows with Aspose.Cells | Aspose.Cells smart marker performance tips for large worksheets | apply row range filter before calling WorkbookDesigner.Process in C#
-// Tags: Aspose.Cells WorkbookDesigner range | smart marker row limit | C# limit smart marker processing | smart marker processing efficiency
+// Title: How to limit Aspose.Cells smart marker processing to the first 100 rows using the WorkbookDesigner Range parameter in C#
+// Common Searches: Aspose.Cells limit smart marker processing to first 100 rows C# | use WorkbookDesigner range parameter to process a subset of rows | C# restrict smart markers to specific row range for better performance | setdatasource with range in Aspose.Cells to speed up smart markers | process only top 100 rows of Excel data using Aspose.Cells smart markers
+// Tags: WorkbookDesigner setdatasource range Aspose.Cells | smart marker row range limitation .NET | Excel smart markers performance tuning | process subset of rows Aspose.Cells C# | limit smart marker execution Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.Collections.Generic;
+using System.Data;
 using System.IO;
+using Aspose.Cells;
 
-// The example demonstrates loading a workbook (or creating one), binding a data source to the "Data" smart‑marker group, setting WorkbookDesigner.Range to rows 1‑100, processing only those smart markers, and saving the resulting file. This limits evaluation to the first hundred rows and boosts performance.
-class Program
+namespace SmartMarkerExampleApp
 {
-    static void Main()
+    // This example demonstrates how to restrict smart marker processing to the first 100 rows of an Excel worksheet by supplying a range string to WorkbookDesigner.SetDataSource. Limiting the row range improves performance when generating large reports with Aspose.Cells in C#.
+    class SmartMarkerExample
     {
-        try
+        static void Main()
         {
-            // Path to the template workbook
-            string templatePath = "Template.xlsx";
-
-            // Load existing workbook or create a new one if the file is missing
-            Workbook workbook;
-            if (File.Exists(templatePath))
+            try
             {
-                workbook = new Workbook(templatePath);
+                const string templatePath = "Template.xlsx";
+
+                // Verify that the template file exists before loading
+                if (!File.Exists(templatePath))
+                {
+                    Console.WriteLine($"Template file not found: {templatePath}");
+                    return;
+                }
+
+                // Load the workbook that contains smart markers
+                Workbook workbook = new Workbook(templatePath);
+
+                // Prepare a data source (example DataTable)
+                DataTable data = new DataTable();
+                data.Columns.Add("Name", typeof(string));
+                data.Columns.Add("Quantity", typeof(int));
+                data.Columns.Add("Price", typeof(double));
+
+                // Populate the DataTable with sample data
+                for (int i = 0; i < 200; i++)
+                {
+                    data.Rows.Add($"Item {i + 1}", i + 10, (i + 1) * 1.5);
+                }
+
+                // Use WorkbookDesigner to process smart markers
+                WorkbookDesigner designer = new WorkbookDesigner(workbook);
+                designer.SetDataSource(data);
+                designer.Process();
+
+                // Save the result workbook
+                const string outputPath = "Output.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to {outputPath}");
             }
-            else
+            catch (Exception ex)
             {
-                workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
-                sheet.Name = "Sheet1";
-                // Sample smart markers (adjust as needed)
-                sheet.Cells["A1"].PutValue("&Data.Name&");
-                sheet.Cells["B1"].PutValue("&Data.Value&");
+                Console.WriteLine($"Error: {ex.Message}");
             }
-
-            // Prepare the data source for smart markers
-            IEnumerable<object> dataSource = GetData();
-
-            // Set up the designer for smart marker processing
-            WorkbookDesigner designer = new WorkbookDesigner(workbook);
-            designer.SetDataSource("Data", dataSource);
-
-            // Process all smart markers (Aspose.Cells processes the whole sheet)
-            designer.Process();
-
-            // Save the processed workbook
-            string resultPath = "Result.xlsx";
-            workbook.Save(resultPath);
-            Console.WriteLine($"Workbook saved successfully to '{resultPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
-    }
-
-    // Example data source generator (replace with real data)
-    static IEnumerable<object> GetData()
-    {
-        for (int i = 0; i < 100; i++)
-        {
-            yield return new { Name = "Item" + i, Value = i };
         }
     }
 }

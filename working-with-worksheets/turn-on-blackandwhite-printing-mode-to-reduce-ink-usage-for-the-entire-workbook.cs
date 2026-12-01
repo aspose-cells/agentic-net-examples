@@ -1,17 +1,16 @@
-// Title: Set black‑and‑white printing for all worksheets in an Excel file using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set black and white print mode for every sheet | How to reduce ink usage by enabling monochrome printing in a workbook with Aspose.Cells | C# code to apply PageSetup.BlackAndWhite to all worksheets in an XLSX file | Bulk configure print settings across worksheets using Aspose.Cells .NET | Programmatically turn on black‑and‑white printing for an entire workbook in C#
-// Tags: Aspose.Cells BlackAndWhite page setup | set monochrome printing for workbook | bulk worksheet print configuration .NET | ink saving print settings Excel | C# PageSetup BlackAndWhite usage
+// Title: How to set black‑and‑white printing mode for all worksheets in an Aspose.Cells workbook using C#
+// Common Searches: Aspose.Cells C# set black and white printing for every worksheet in a workbook | Enable grayscale printing for all sheets with Aspose.Cells API | Reduce ink usage by configuring PageSetup.BlackAndWhite in C# Excel export | Apply black‑and‑white page setup to all worksheets programmatically | Iterate worksheets to set BlackAndWhite property in Aspose.Cells
+// Tags: Aspose.Cells PageSetup.BlackAndWhite C# | grayscale printing for entire workbook | bulk worksheet print configuration Aspose.Cells | ink saving Excel export Aspose.Cells | programmatic black‑and‑white mode workbook
 
 using Aspose.Cells;
-using System;
 
-// Loads an existing XLSX file, iterates through each worksheet, sets the PageSetup.BlackAndWhite property to true to enable monochrome printing, and saves the workbook.
+// The code creates a Workbook, iterates through each Worksheet, sets the PageSetup.BlackAndWhite property to true to enforce black‑and‑white (grayscale) printing for the whole workbook, and then saves the file.
 class Program
 {
     static void Main()
     {
-        // Load the existing workbook
-        Workbook workbook = new Workbook("input.xlsx");
+        // Create a new workbook (replace with load if needed)
+        Workbook workbook = new Workbook();
 
         // Enable black‑and‑white printing for every worksheet in the workbook
         foreach (Worksheet sheet in workbook.Worksheets)
@@ -19,7 +18,7 @@ class Program
             sheet.PageSetup.BlackAndWhite = true;
         }
 
-        // Save the workbook with the updated printing settings
-        workbook.Save("output.xlsx");
+        // Save the workbook to a file
+        workbook.Save("BlackAndWhiteWorkbook.xlsx");
     }
 }

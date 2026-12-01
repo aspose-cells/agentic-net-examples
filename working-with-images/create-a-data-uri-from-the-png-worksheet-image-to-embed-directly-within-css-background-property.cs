@@ -1,76 +1,112 @@
-// Title: Create a Base64‑encoded PNG data URI from an Excel worksheet using Aspose.Cells for CSS background in C#
-// Common Searches: how to convert an Excel worksheet to a Base64 PNG data URI with Aspose.Cells in C# | embed an Excel sheet image as a CSS background using Aspose.Cells rendering | generate a data:image/png;base64 string from a worksheet without writing to disk C# | C# code to render a worksheet to memory stream and use it in CSS background-image | Aspose.Cells one page per sheet option for PNG image generation
-// Tags: Aspose.Cells render worksheet to PNG | C# generate Base64 image data URI | Excel worksheet image for CSS background | memory stream PNG rendering with Aspose.Cells | one page per sheet image option
+// Title: Create a Base64‑encoded PNG data URI from an Aspose.Cells worksheet and embed it in a CSS background using C#
+// Common Searches: how to render an Excel worksheet to PNG and get a data URI in C# with Aspose.Cells | C# generate CSS background-image from Aspose.Cells worksheet image | convert Aspose.Cells SheetRender output to base64 string for inline CSS | embed Excel sheet snapshot as data:image/png in stylesheet using Aspose.Cells | Aspose.Cells render worksheet to memory stream and create data URI for web page
+// Tags: Aspose.Cells SheetRender PNG data URI | C# convert rendered worksheet to base64 | inline CSS background-image from Excel image | Excel worksheet image to data URI Aspose.Cells | render worksheet to memory stream .NET | base64 PNG for CSS background C#
 
 using System;
 using System.IO;
-using System.Drawing.Imaging;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing;
 
-// The example loads an Excel workbook, renders the first worksheet to a PNG image in a memory stream using Aspose.Cells, converts the image bytes to a Base64 string, builds a data:image/png;base64 URI, and outputs a CSS background-image rule that embeds the worksheet image directly.
-class Program
+namespace AsposeCellsDataUriDemo
 {
-    static void Main()
+    // The example creates a workbook, uses Aspose.Cells SheetRender to render the first worksheet to a PNG image in a memory stream, encodes the PNG bytes to a Base64 data URI, and builds a CSS snippet that embeds the data URI as a background-image.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-
-        // Verify that the input file exists
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: File not found – {inputPath}");
-            return;
-        }
-
-        Workbook workbook;
-        try
-        {
-            // Load the workbook
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return;
-        }
-
-        try
-        {
-            // Get the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Set image options for PNG rendering (default format is PNG)
-            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+            try
             {
-                OnePagePerSheet = true,
-                Transparent = true
-            };
+                // ------------------------------------------------------------
+                // 1. Create a sample workbook with some data
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Render the worksheet to an image
-            SheetRender sheetRender = new SheetRender(worksheet, imgOptions);
+                // Populate a few cells so the rendered image is not empty
+                sheet.Cells["A1"].PutValue("Product");
+                sheet.Cells["B1"].PutValue("Price");
+                sheet.Cells["A2"].PutValue("Apple");
+                sheet.Cells["B2"].PutValue(1.20);
+                sheet.Cells["A3"].PutValue("Banana");
+                sheet.Cells["B3"].PutValue(0.80);
+                sheet.Cells["A4"].PutValue("Cherry");
+                sheet.Cells["B4"].PutValue(2.50);
 
-            // Use a memory stream to avoid writing to disk
-            using (MemoryStream pngStream = new MemoryStream())
-            {
-                // Render the first page (index 0) of the worksheet to the stream
-                sheetRender.ToImage(0, pngStream);
+                // Optional: adjust column widths for better appearance
+                sheet.AutoFitColumn(0);
+                sheet.AutoFitColumn(1);
 
-                // Convert the PNG bytes to a Base64 string
-                string base64 = Convert.ToBase64String(pngStream.ToArray());
+                // ------------------------------------------------------------
+                // 2. Render the worksheet to a PNG image in memory
+                // ------------------------------------------------------------
+                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+                {
+                    ImageType = ImageType.Png,      // PNG for the data URI
+                    OnePagePerSheet = true,         // Render the whole sheet as a single page
+                    Transparent = true              // Keep background transparent (optional)
+                };
 
-                // Build the data URI for embedding in CSS
-                string dataUri = $"data:image/png;base64,{base64}";
+                SheetRender renderer = new SheetRender(sheet, imgOptions);
 
-                // Example CSS background property using the data URI
-                string cssBackground = $"background-image: url('{dataUri}');";
+                // ------------------------------------------------------------
+                // 3. Convert the rendered image to a Base64‑encoded PNG data URI
+                // ------------------------------------------------------------
+                string dataUri;
+                using (MemoryStream ms = new MemoryStream())
+                {
+                    // Render the first page directly into the memory stream
+                    renderer.ToImage(0, ms);
+                    byte[] pngBytes = ms.ToArray();
 
-                // Output the CSS string
-                Console.WriteLine(cssBackground);
+                    // Encode the byte array to Base64 and build the data URI
+                    string base64 = Convert.ToBase64String(pngBytes);
+                    dataUri = $"data:image/png;base64,{base64}";
+                }
+
+                // ------------------------------------------------------------
+                // 4. Produce a CSS snippet that uses the data URI as a background
+                // ------------------------------------------------------------
+                string css = $@".worksheet-background {{
+    width: 100%;
+    height: auto;
+    background-image: url(""{dataUri}"");
+    background-repeat: no-repeat;
+    background-size: contain;
+}}";
+
+                // Output the CSS to the console
+                Console.WriteLine("=== CSS with embedded worksheet image ===");
+                Console.WriteLine(css);
+                Console.WriteLine("=== End of CSS ===");
+
+                // (Optional) Save the CSS to a file for verification
+                try
+                {
+                    File.WriteAllText("worksheet-background.css", css);
+                    Console.WriteLine("CSS file saved as 'worksheet-background.css'.");
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"Failed to write CSS file: {ex.Message}");
+                }
+
+                // (Optional) Save the PNG image to disk for visual comparison
+                try
+                {
+                    renderer.ToImage(0, "worksheet.png");
+                    Console.WriteLine("Rendered PNG saved as 'worksheet.png'.");
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"Failed to save PNG image: {ex.Message}");
+                }
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Runtime error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

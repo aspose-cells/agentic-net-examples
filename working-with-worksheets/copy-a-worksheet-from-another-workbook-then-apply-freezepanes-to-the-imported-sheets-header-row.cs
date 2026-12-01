@@ -1,46 +1,46 @@
-// Title: Copy a worksheet from one Excel workbook to another and freeze the header row using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# copy worksheet from one workbook to another | how to freeze the first row after copying a sheet with Aspose.Cells | using AddCopy to duplicate a sheet and apply FreezePanes in .NET | remove default worksheet before copying sheet in Aspose.Cells | set FreezePanes to A2 on copied worksheet using Aspose.Cells for .NET
-// Tags: Aspose.Cells AddCopy worksheet duplication | freeze panes after sheet copy Aspose.Cells | remove default sheet Aspose.Cells .NET | set frozen header row Aspose.Cells | copy Excel sheet between workbooks C#
+// Title: Copy a worksheet to a new workbook and freeze its header row using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# copy worksheet from source workbook to new workbook and freeze first row | C# example using Worksheets.AddCopy and FreezePanes together in Aspose.Cells | How to freeze header row after duplicating a sheet with Aspose.Cells for .NET | Copy first sheet of source.xlsx to result.xlsx and lock header using Aspose.Cells | Apply FreezePanes to imported worksheet in Aspose.Cells C# code
+// Tags: Worksheets.AddCopy method Aspose.Cells | FreezePanes API C# | copy sheet between workbooks Aspose.Cells | freeze header row Excel .NET | load and save workbook Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads a source Excel file, creates a new workbook, clears its default sheet, copies the first worksheet using the AddCopy method, applies FreezePanes to lock the first row (making A2 the top‑left scrollable cell), and saves the destination file, with error handling for missing files.
+// The sample loads a source Excel file, creates an empty destination workbook, copies the first worksheet using Worksheets.AddCopy, applies FreezePanes to lock the first row as a header, and saves the result, with error handling for missing files.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string sourcePath = "Source.xlsx";
-            const string destinationPath = "Destination.xlsx";
+            const string sourcePath = "source.xlsx";
+            const string resultPath = "result.xlsx";
 
-            // Verify that the source workbook exists to avoid FileNotFoundException
+            // Verify that the source file exists before attempting to load it
             if (!File.Exists(sourcePath))
                 throw new FileNotFoundException($"Source file not found: {sourcePath}");
 
-            // Load the source workbook containing the worksheet to copy
+            // Load the source workbook that contains the worksheet to copy
             Workbook sourceWorkbook = new Workbook(sourcePath);
 
-            // Create a new (empty) destination workbook
+            // Create a new workbook (empty destination workbook)
             Workbook destinationWorkbook = new Workbook();
 
-            // Remove the default sheet that Aspose.Cells creates in a new workbook
-            destinationWorkbook.Worksheets.Clear();
+            // Copy the first worksheet from the source workbook into the destination workbook
+            // AddCopy expects the name of the source worksheet
+            int copiedIndex = destinationWorkbook.Worksheets.AddCopy(sourceWorkbook.Worksheets[0].Name);
 
-            // Copy the first worksheet from the source workbook to the destination workbook
-            Worksheet sourceSheet = sourceWorkbook.Worksheets[0];
-            // AddCopy expects the sheet name, returns the index of the newly added sheet
-            int copiedIndex = destinationWorkbook.Worksheets.AddCopy(sourceSheet.Name);
+            // Get a reference to the newly copied worksheet
             Worksheet copiedSheet = destinationWorkbook.Worksheets[copiedIndex];
 
-            // Freeze the first row (header). FreezePanes(row, column, frozenRows, frozenColumns)
-            // Top‑left cell of the scrollable area is A2 (row 2, column 1)
-            copiedSheet.FreezePanes(2, 1, 1, 0);
+            // Freeze the first row (header). Use the 4‑parameter overload:
+            // row = 2 (first row below the frozen area), column = 0 (no column freeze),
+            // totalRows = 1 (freeze one row), totalColumns = 0 (no column freeze)
+            copiedSheet.FreezePanes(2, 0, 1, 0);
 
-            // Save the destination workbook with the copied and frozen sheet
-            destinationWorkbook.Save(destinationPath);
+            // Save the destination workbook with the copied and modified worksheet
+            destinationWorkbook.Save(resultPath);
+            Console.WriteLine($"Workbook saved successfully to '{resultPath}'.");
         }
         catch (Exception ex)
         {

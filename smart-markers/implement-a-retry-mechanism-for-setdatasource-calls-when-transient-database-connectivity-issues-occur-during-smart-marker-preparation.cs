@@ -1,6 +1,6 @@
-// Title: Implement retry logic for WorkbookDesigner.SetDataSource when handling transient database errors in Aspose.Cells smart markers (C#)
-// Common Searches: C# retry pattern for Aspose.Cells WorkbookDesigner SetDataSource transient failures | How to handle database connectivity issues while setting smart marker data source in Aspose.Cells | Aspose.Cells smart markers retry on SetDataSource exception example | Implement exponential backoff for WorkbookDesigner SetDataSource in C# | Retrying SetDataSource call in Aspose.Cells when database query fails
-// Tags: WorkbookDesigner SetDataSource retry | Aspose.Cells smart marker data source handling | C# transient database retry | Excel template processing with retry | smart markers error handling C#
+// Title: Implement exponential back‑off retry for WorkbookDesigner.SetDataSource with Aspose.Cells smart markers in C#
+// Common Searches: C# how to retry WorkbookDesigner.SetDataSource on transient database errors | Aspose.Cells smart markers exponential backoff example for data source binding | Implement retry mechanism for SetDataSource during smart marker preparation in .NET | Resilient Excel template processing with transient error handling in C# | Best practice for handling transient connectivity when using Aspose.Cells smart markers
+// Tags: Aspose.Cells WorkbookDesigner resilient data binding | smart markers retry delay strategy | transient connectivity handling in Excel automation | C# SetDataSource exception handling pattern | Excel template processing fallback data source
 
 using System;
 using System.Data;
@@ -8,100 +8,97 @@ using System.IO;
 using System.Threading;
 using Aspose.Cells;
 
-// The example loads an Excel template, obtains a DataTable, and uses a custom SetDataSourceWithRetry method that attempts to set the smart‑marker data source via WorkbookDesigner up to three times with a 2‑second pause between attempts. On success it processes the smart markers, recalculates formulas, and saves the result workbook.
-class SmartMarkerProcessor
+// The sample loads an Excel template, creates a WorkbookDesigner, retrieves employee data into a DataTable, and sets the smart marker data source using a custom SetDataSourceWithRetry method. The method retries transient failures with exponential back‑off, ensuring reliable data binding before processing smart markers and saving the result workbook.
+class Program
 {
-    // Maximum number of retry attempts
-    private const int MaxRetryAttempts = 3;
-    // Delay between retries (in milliseconds)
-    private const int RetryDelay = 2000;
-
     static void Main()
     {
         try
         {
-            // Load the template workbook (lifecycle rule)
-            Workbook workbook;
             const string templatePath = "Template.xlsx";
-
-            if (File.Exists(templatePath))
-            {
-                workbook = new Workbook(templatePath);
-            }
-            else
-            {
-                // If the template is missing, create a new workbook as a fallback
-                Console.WriteLine($"Template file '{templatePath}' not found. Creating a new workbook.");
-                workbook = new Workbook();
-            }
-
-            // Prepare the data source (example DataTable)
-            DataTable dt = GetDataFromDatabase();
-
-            // Set the data source with retry logic and process smart markers
-            SetDataSourceWithRetry(workbook, "MyDataSource", dt);
-
-            // Recalculate formulas after processing smart markers
-            workbook.CalculateFormula();
-
-            // Save the result workbook (lifecycle rule)
             const string resultPath = "Result.xlsx";
-            try
-            {
-                workbook.Save(resultPath);
-                Console.WriteLine($"Workbook saved to '{resultPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error saving workbook: {ex.Message}");
-            }
+
+            // Verify that the template file exists to avoid FileNotFoundException
+            if (!File.Exists(templatePath))
+                throw new FileNotFoundException($"Template file not found: {templatePath}");
+
+            // Load the workbook template that contains smart markers
+            Workbook workbook = new Workbook(templatePath);
+
+            // Create a WorkbookDesigner for processing smart markers
+            WorkbookDesigner designer = new WorkbookDesigner(workbook);
+
+            // Obtain data from the database (placeholder implementation)
+            DataTable employeeTable = GetEmployeeData();
+
+            // Set the data source for the smart marker with a retry mechanism
+            SetDataSourceWithRetry(designer, "Employees", employeeTable, maxRetries: 3, initialDelayMs: 2000);
+
+            // Process the smart markers after the data source has been set
+            designer.Process();
+
+            // Ensure the output directory exists
+            string resultDir = Path.GetDirectoryName(Path.GetFullPath(resultPath));
+            if (!string.IsNullOrEmpty(resultDir) && !Directory.Exists(resultDir))
+                Directory.CreateDirectory(resultDir);
+
+            // Save the resulting workbook
+            workbook.Save(resultPath);
+            Console.WriteLine($"Workbook saved successfully to '{resultPath}'.");
         }
         catch (Exception ex)
         {
-            // Global exception handling
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 
-    // Retrieves data from a database (placeholder for actual DB call)
-    private static DataTable GetDataFromDatabase()
-    {
-        // In a real scenario, replace this with actual DB access code.
-        DataTable table = new DataTable();
-        table.Columns.Add("Id", typeof(int));
-        table.Columns.Add("Name", typeof(string));
-        table.Rows.Add(1, "Alice");
-        table.Rows.Add(2, "Bob");
-        return table;
-    }
-
-    // Sets a smart marker data source with retry on transient connectivity issues
-    private static void SetDataSourceWithRetry(Workbook workbook, string dataSourceName, DataTable data)
+    // Retries SetDataSource when a transient exception occurs
+    static void SetDataSourceWithRetry(WorkbookDesigner designer, string dataSourceName, object dataSource, int maxRetries, int initialDelayMs)
     {
         int attempt = 0;
+        int delay = initialDelayMs;
+
         while (true)
         {
             try
             {
-                // Use WorkbookDesigner to work with smart markers
-                WorkbookDesigner designer = new WorkbookDesigner(workbook);
-                designer.SetDataSource(dataSourceName, data);
-                designer.Process(); // Process smart markers
-                break; // Success
+                // Attempt to set the data source for the smart marker
+                designer.SetDataSource(dataSourceName, dataSource);
+                break; // Success – exit the retry loop
             }
-            catch (Exception ex)
+            catch (Exception ex) when (IsTransient(ex))
             {
                 attempt++;
-                if (attempt >= MaxRetryAttempts)
+
+                if (attempt > maxRetries)
                 {
-                    // Re‑throw after exceeding max attempts
-                    throw new InvalidOperationException($"Failed to set data source after {MaxRetryAttempts} attempts.", ex);
+                    // Exceeded the allowed number of retries; rethrow the exception
+                    throw;
                 }
 
-                // Log the error and wait before retrying
-                Console.WriteLine($"Error setting data source (attempt {attempt}): {ex.Message}");
-                Thread.Sleep(RetryDelay);
+                // Wait before the next retry (exponential back‑off)
+                Thread.Sleep(delay);
+                delay *= 2;
             }
         }
+    }
+
+    // Determines whether an exception is transient (placeholder logic)
+    static bool IsTransient(Exception ex)
+    {
+        // In a real scenario, inspect the exception type/message (e.g., SqlException with specific error numbers)
+        // For demonstration purposes, treat all exceptions as transient
+        return true;
+    }
+
+    // Placeholder method that simulates retrieving data from a database
+    static DataTable GetEmployeeData()
+    {
+        DataTable table = new DataTable();
+        table.Columns.Add("Name", typeof(string));
+        table.Columns.Add("Age", typeof(int));
+        table.Rows.Add("John Doe", 30);
+        table.Rows.Add("Jane Smith", 28);
+        return table;
     }
 }

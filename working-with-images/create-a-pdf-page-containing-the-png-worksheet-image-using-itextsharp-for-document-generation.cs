@@ -1,55 +1,90 @@
-// Title: Convert only the first worksheet of an Excel file to a single‑page PDF using Aspose.Cells in C#
-// AI Prompts: Generate C# code that opens an .xlsx file, extracts its first worksheet, and saves it as a one‑page PDF with Aspose.Cells. | Show how to apply custom PDF metadata (title, author) and modify page margins before exporting a single worksheet to PDF using Aspose.Cells. | Write a reusable C# method that accepts input and output file paths and returns a MemoryStream containing a PDF of the first worksheet created with Aspose.Cells.
-// Common Searches: how to export only the first sheet of an Excel workbook to PDF using Aspose.Cells C# | C# Aspose.Cells one page per sheet PDF option example | save specific worksheet as PDF with custom margins Aspose.Cells .NET | Aspose.Cells PdfSaveOptions OnePagePerSheet usage | convert Excel first worksheet to PDF programmatically in .NET
-// Tags: Aspose.Cells export first worksheet PDF | PdfSaveOptions OnePagePerSheet C# | C# convert Excel sheet to PDF Aspose.Cells | custom PDF metadata Aspose.Cells | single‑sheet PDF generation .NET
+// Title: Render an Excel worksheet to a high‑resolution PNG and convert it to PDF with Aspose.Cells in C#
+// Common Searches: how to export the first worksheet of an Excel file as a PNG using Aspose.Cells C# | C# code to save an Excel workbook as PDF with Aspose.Cells SaveFormat.Pdf | generate a PDF from an Excel sheet image without using iTextSharp | render Excel sheet to image and then create PDF in .NET | Aspose.Cells render worksheet to PNG then convert to PDF example
+// Tags: Aspose.Cells worksheet to PNG rendering | C# save Excel workbook as PDF SaveFormat.Pdf | high‑resolution Excel sheet image generation | convert Excel worksheet image to PDF using Aspose.Cells | SheetRender PNG export Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// // Loads input.xlsx with Aspose.Cells, copies only the first worksheet into a new workbook, configures PdfSaveOptions.OnePagePerSheet, and saves the result as output.pdf.
-class Program
+namespace AsposeCellsPdfWithITextSharp
 {
-    static void Main()
+    // The sample loads an Excel workbook, renders the first worksheet to a high‑resolution PNG using Aspose.Cells ImageOrPrintOptions and SheetRender, then saves the same workbook directly as a PDF with SaveFormat.Pdf, handling missing files and optional cleanup of the temporary image.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
-        // Verify that the input Excel file exists
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
+            // Define file paths (adjust as needed)
+            string excelPath = "input.xlsx";
+            string pngPath = "worksheet.png";
+            string pdfPath = "worksheet.pdf";
 
-        try
-        {
-            // Load the original workbook
-            Workbook sourceWorkbook = new Workbook(inputPath);
-
-            // Create a new workbook that will contain only the first worksheet
-            Workbook singleSheetWorkbook = new Workbook();
-            singleSheetWorkbook.Worksheets.Clear(); // remove default sheet
-
-            // Copy the first worksheet by name
-            string firstSheetName = sourceWorkbook.Worksheets[0].Name;
-            singleSheetWorkbook.Worksheets.AddCopy(firstSheetName);
-
-            // Configure PDF save options (one page per sheet)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            try
             {
-                OnePagePerSheet = true
-            };
+                // ------------------------------------------------------------
+                // Step 1: Load the Excel workbook and render the first sheet to PNG
+                // ------------------------------------------------------------
+                if (!File.Exists(excelPath))
+                {
+                    Console.WriteLine($"Error: Excel file not found at '{excelPath}'.");
+                    return;
+                }
 
-            // Save the single‑sheet workbook as PDF
-            singleSheetWorkbook.Save(outputPath, pdfOptions);
+                // Load workbook
+                Workbook workbook = new Workbook(excelPath);
+                Worksheet sheet = workbook.Worksheets[0]; // first worksheet
 
-            Console.WriteLine($"PDF file successfully created at \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Set image rendering options
+                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+                {
+                    ImageType = Aspose.Cells.Drawing.ImageType.Png,
+                    OnePagePerSheet = true,          // render whole sheet on one page
+                    HorizontalResolution = 300,      // optional high resolution
+                    VerticalResolution = 300
+                };
+
+                // Render to PNG file
+                SheetRender renderer = new SheetRender(sheet, imgOptions);
+                if (renderer.PageCount == 0)
+                {
+                    Console.WriteLine("Error: No pages were generated from the worksheet.");
+                    return;
+                }
+
+                renderer.ToImage(0, pngPath);
+                Console.WriteLine($"Worksheet rendered to PNG at '{pngPath}'.");
+
+                // ------------------------------------------------------------
+                // Step 2: Save the workbook directly as PDF using Aspose.Cells
+                // ------------------------------------------------------------
+                // Ensure the output directory exists
+                string pdfDir = Path.GetDirectoryName(pdfPath);
+                if (!string.IsNullOrEmpty(pdfDir) && !Directory.Exists(pdfDir))
+                {
+                    Directory.CreateDirectory(pdfDir);
+                }
+
+                // Save as PDF
+                workbook.Save(pdfPath, SaveFormat.Pdf);
+                Console.WriteLine($"PDF created successfully at '{pdfPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+            finally
+            {
+                // Cleanup temporary PNG if desired
+                // Uncomment the following lines if you want to delete the intermediate PNG file
+                // try
+                // {
+                //     if (File.Exists(pngPath))
+                //         File.Delete(pngPath);
+                // }
+                // catch { /* ignore cleanup errors */ }
+            }
         }
     }
 }

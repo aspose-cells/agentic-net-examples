@@ -1,12 +1,12 @@
-// Title: Prepend "Reviewed:" to every non‑empty cell in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells prepend text to each cell in used range | How to add a prefix to all non‑empty Excel cells with Aspose.Cells .NET | Iterate through worksheet cells and modify values using Aspose.Cells C# | Bulk update cell values in an .xlsx file with Aspose.Cells | Aspose.Cells C# prepend string to cell values while skipping blanks
-// Tags: prepend text to Excel cells Aspose.Cells | bulk modify cell values .xlsx C# | iterate used range Aspose.Cells | skip empty cells Aspose.Cells C# | update cell value with custom prefix .NET
+// Title: How to prepend "Reviewed:" to every non‑empty cell in an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells prepend text to each non‑empty cell in a worksheet | How to add a prefix to all populated Excel cells with Aspose.Cells .NET | Iterate over used range and modify cell values using Aspose.Cells API | Bulk update cell strings in an Excel file with Aspose.Cells C# | Prefix cell content with "Reviewed:" using Aspose.Cells library
+// Tags: prepend prefix to cell values Aspose.Cells | bulk modify non‑empty Excel cells C# | iterate used range worksheet Aspose.Cells | update cell string content .NET Excel | add text to Excel cell values Aspose
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// The example loads a workbook, iterates over the used range of the first worksheet, skips empty cells, prepends the string "Reviewed:" to each cell's existing value, and saves the result to a new Excel file.
+// The example loads an existing workbook (or creates a new one), accesses the first worksheet, scans the used range for cells that contain non‑empty string values, prepends the literal "Reviewed:" to each cell's text, and saves the modified workbook. It demonstrates safe iteration over populated cells and bulk text updates with Aspose.Cells for .NET.
 class Program
 {
     static void Main()
@@ -16,50 +16,37 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
-            }
+            // Load existing workbook if it exists; otherwise create a new one.
+            Workbook workbook = File.Exists(inputPath) ? new Workbook(inputPath) : new Workbook();
 
-            // Load the workbook from the input file
-            Workbook workbook = new Workbook(inputPath);
+            // Access the first worksheet.
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Get the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
+            // Determine the used range.
+            int maxRow = worksheet.Cells.MaxDataRow;
+            int maxCol = worksheet.Cells.MaxDataColumn;
 
-            // Determine the used range of the worksheet
-            int maxRow = sheet.Cells.MaxDataRow;
-            int maxColumn = sheet.Cells.MaxDataColumn;
-
-            // Iterate through each used cell and prepend "Reviewed:" to its current value
+            // Iterate through all cells that contain a value.
             for (int row = 0; row <= maxRow; row++)
             {
-                for (int col = 0; col <= maxColumn; col++)
+                for (int col = 0; col <= maxCol; col++)
                 {
-                    Cell cell = sheet.Cells[row, col];
-
-                    // Skip empty cells
-                    if (cell.Value == null)
-                        continue;
-
-                    // Get the existing string representation of the cell's value
-                    string originalValue = cell.StringValue;
-
-                    // Prepend the prefix and write back to the cell
-                    cell.PutValue("Reviewed:" + originalValue);
+                    Cell cell = worksheet.Cells[row, col];
+                    if (cell != null && cell.Value != null && !string.IsNullOrEmpty(cell.StringValue))
+                    {
+                        string originalValue = cell.StringValue;
+                        cell.PutValue("Reviewed:" + originalValue);
+                    }
                 }
             }
 
-            // Save the modified workbook to the output file
+            // Save the modified workbook.
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

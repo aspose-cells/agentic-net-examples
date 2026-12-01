@@ -1,12 +1,12 @@
-// Title: Configure Aspose.Cells workbook to use French (fr-FR) CultureInfo for localized date and number formatting in C#
-// Common Searches: C# how to apply French culture to Aspose.Cells workbook for date formatting | set workbook Settings.CultureInfo to fr-FR in Aspose.Cells example | localize numeric and date cells in Excel using Aspose.Cells and CultureInfo | Aspose.Cells date style respects workbook culture in C# | export Excel with French number format using Aspose.Cells C#
-// Tags: Aspose.Cells workbook cultureinfo setting | French fr-FR localization Aspose.Cells | date formatting with CultureInfo in Excel C# | numeric formatting culture-specific Aspose.Cells | C# Excel export culture settings Aspose
+// Title: Set a specific CultureInfo for date and number formatting in an Aspose.Cells workbook (C#)
+// Common Searches: C# Aspose.Cells set workbook culture to French for date formatting | How to apply custom CultureInfo to Excel file using Aspose.Cells .NET | Localize numbers and dates in Aspose.Cells workbook with CultureInfo | Aspose.Cells workbook Settings.CultureInfo example code | Configure Excel globalization in Aspose.Cells C# project
+// Tags: Aspose.Cells workbook cultureinfo configuration | Workbook.Settings.CultureInfo date localization | Excel number formatting French locale Aspose.Cells | C# Aspose.Cells globalization and localization | Apply CultureInfo to Excel workbook using Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.Globalization;
+using Aspose.Cells;
 
-// The sample creates a Workbook, assigns Settings.CultureInfo to French (fr-FR), adds a date and a numeric value, applies a short date style and a two‑decimal number style that follow the specified culture, and saves the file as LocalizedWorkbook.xlsx.
+// The example creates a new Workbook, assigns a French (fr-FR) CultureInfo to the workbook's Settings.CultureInfo, writes a date and a numeric value so they are formatted according to that culture, and saves the file as LocalizedWorkbook.xlsx.
 class Program
 {
     static void Main()
@@ -14,27 +14,16 @@ class Program
         // Create a new workbook
         Workbook workbook = new Workbook();
 
-        // Configure the workbook to use a specific CultureInfo (e.g., French - France)
-        workbook.Settings.CultureInfo = new CultureInfo("fr-FR");
+        // Define the specific culture (e.g., French - France)
+        CultureInfo culture = new CultureInfo("fr-FR");
 
-        // Add sample data to demonstrate localized formatting
+        // Apply the culture to the workbook settings for date and number formatting
+        workbook.Settings.CultureInfo = culture;
+
+        // Example data to demonstrate localization
         Worksheet sheet = workbook.Worksheets[0];
-        Cells cells = sheet.Cells;
-
-        // Insert a date value
-        cells["A1"].PutValue(DateTime.Now);
-        // Insert a numeric value
-        cells["B1"].PutValue(12345.6789);
-
-        // Apply a date style that respects the workbook's culture
-        Style dateStyle = workbook.CreateStyle();
-        dateStyle.Number = 14; // Short date format
-        cells["A1"].SetStyle(dateStyle);
-
-        // Apply a numeric style that respects the workbook's culture
-        Style numberStyle = workbook.CreateStyle();
-        numberStyle.Number = 2; // Number with two decimal places
-        cells["B1"].SetStyle(numberStyle);
+        sheet.Cells["A1"].PutValue(DateTime.Now);   // Date will be formatted according to the culture
+        sheet.Cells["B1"].PutValue(12345.67);       // Number will be formatted according to the culture
 
         // Save the workbook
         workbook.Save("LocalizedWorkbook.xlsx");

@@ -1,60 +1,48 @@
-// Title: Create a time‑range data validation (09:00‑17:00) for the entire column T using Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells set time validation for a whole column in Excel | How to restrict Excel column T to business hours (09:00 to 17:00) with Aspose.Cells | Aspose.Cells add between operator time validation programmatically in .NET | Create data validation for time values in column T using Aspose.Cells API | Set allowed time range 09:00‑17:00 for cells in column T with C#
-// Tags: aspocells time range validation c# | excel column t validation aspocells | between operator validation aspocells | c# workbook business hours restriction | set allowed time values aspocells
+// Title: Create a time validation for column T to allow only 09:00‑17:00 entries with Aspose.Cells in C#
+// Common Searches: Aspose.Cells C# how to restrict column T to business hours 09:00 to 17:00 | C# set Excel time validation between 9 AM and 5 PM using Aspose.Cells | Add data validation for time range in Excel column with Aspose.Cells .NET | Configure ValidationType.Time with OADate boundaries in Aspose.Cells workbook | Excel time entry validation for specific column using Aspose.Cells API
+// Tags: Aspose.Cells time validation C# | Excel column T data validation .NET | ValidationType.Time with OADate Aspose.Cells | business hours validation Aspose.Cells | C# set time range validation Excel
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example creates a new workbook, defines a CellArea that covers the entire column T, adds a Time validation with the Between operator, limits acceptable entries to 09:00‑17:00, configures an error title and message, and saves the file as TimeValidation.xlsx.
+// The example creates a workbook, defines the entire column T as a CellArea, adds a Validation of type Time with the Between operator, sets the lower and upper limits to 09:00 and 17:00 using OLE Automation dates, configures an error alert, and saves the file as ValidatedWorkbook.xlsx.
 class Program
 {
     static void Main()
     {
-        try
+        // Create a new workbook
+        Workbook workbook = new Workbook();
+        Worksheet sheet = workbook.Worksheets[0];
+
+        // Define the range covering the entire column T (index 19)
+        CellArea timeRange = new CellArea
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            StartRow = 0,
+            EndRow = sheet.Cells.MaxRow,   // 0‑based index, covers all rows
+            StartColumn = 19,              // Column T
+            EndColumn = 19
+        };
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+        // Add a time validation to the defined range
+        int validationIndex = sheet.Validations.Add(timeRange);
+        Validation timeValidation = sheet.Validations[validationIndex];
 
-            // Define the range for the validation (entire column T)
-            int firstRow = 0;
-            int lastRow = 1048575; // Excel's maximum row index (zero‑based)
-            int columnIndex = 19;  // Column T (zero‑based)
+        // Set validation type to Time and require a value between 09:00 and 17:00
+        timeValidation.Type = ValidationType.Time;
+        timeValidation.Operator = OperatorType.Between;
 
-            // Create a CellArea representing the target range
-            CellArea area = new CellArea
-            {
-                StartRow = firstRow,
-                StartColumn = columnIndex,
-                EndRow = lastRow,
-                EndColumn = columnIndex
-            };
+        // Convert the boundary times to OLE Automation dates (double) and assign as formulas
+        double startTime = DateTime.Today.AddHours(9).ToOADate();   // 09:00
+        double endTime   = DateTime.Today.AddHours(17).ToOADate();  // 17:00
+        timeValidation.Formula1 = startTime.ToString();
+        timeValidation.Formula2 = endTime.ToString();
 
-            // Add a new validation rule for the specified area (returns the index)
-            int validationIndex = sheet.Validations.Add(area);
-            Validation validation = sheet.Validations[validationIndex];
+        // Optional: display an error message when the rule is violated
+        timeValidation.ShowError = true;
+        timeValidation.ErrorTitle = "Invalid Time";
+        timeValidation.ErrorMessage = "Please enter a time between 09:00 and 17:00.";
 
-            // Set validation type to Time and operator to Between
-            validation.Type = ValidationType.Time;
-            validation.Operator = OperatorType.Between;
-
-            // Define the allowed time range: 09:00 to 17:00
-            validation.Formula1 = "09:00";
-            validation.Formula2 = "17:00";
-
-            // Optional: configure error message
-            validation.ShowError = true;
-            validation.ErrorTitle = "Invalid Time";
-            validation.ErrorMessage = "Please enter a time between 09:00 and 17:00.";
-
-            // Save the workbook
-            workbook.Save("TimeValidation.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+        // Save the workbook
+        workbook.Save("ValidatedWorkbook.xlsx");
     }
 }

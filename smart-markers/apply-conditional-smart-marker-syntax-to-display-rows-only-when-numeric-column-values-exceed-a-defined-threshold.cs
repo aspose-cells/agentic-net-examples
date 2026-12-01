@@ -1,50 +1,46 @@
-// Title: Use Aspose.Cells C# smart markers with {if} condition to show rows only when a numeric column exceeds a threshold
-// AI Prompts: Write C# code that creates an Excel workbook with Aspose.Cells, inserts a smart‑marker row using the {if} syntax to display the row only when the Amount column is greater than a specified value, and binds a DataTable as the data source. | Show how to configure WorkbookDesigner in C# to apply conditional smart markers for numeric comparisons, including setting up the marker tags and processing the workbook.
-// Common Searches: aspocells c# conditional smart marker row based on amount value | how to hide Excel rows with Aspose.Cells smart markers when a column is below a threshold | using {if} smart marker syntax in Aspose.Cells to filter rows by numeric column | c# example of WorkbookDesigner processing smart markers with numeric condition
-// Tags: Aspose.Cells conditional smart marker | WorkbookDesigner conditional row | Excel row visibility numeric threshold | smart marker numeric comparison C#
+// Title: Use Aspose.Cells C# conditional smart markers to display rows only when a numeric column exceeds a threshold
+// Common Searches: how to hide Excel rows with Aspose.Cells smart markers based on a numeric value in C# | Aspose.Cells example for filtering rows where Amount is greater than 500 using {if} smart marker | C# WorkbookDesigner {if} syntax to render rows only when a column meets a condition | using a DataTable as the data source for Aspose.Cells smart markers with conditional blocks | Aspose.Cells smart marker conditional block to show rows above a specified threshold
+// Tags: WorkbookDesigner conditional rendering C# | if block smart marker Aspose.Cells | numeric threshold row filtering Excel | DataTable integration with Aspose.Cells smart markers | smart marker {if} syntax for Excel export
 
-using System;
-using System.Data;
 using Aspose.Cells;
-using Aspose.Cells.Tables;
+using System.Data;
 
-// The example creates a workbook, adds header cells, and places a smart‑marker row that uses the {if Amount > 500}{endif} syntax so rows appear only when the Amount exceeds 500. A DataTable supplies sample data, WorkbookDesigner binds the data source, processes the conditional markers, and the result is saved as an Excel file.
-class ConditionalSmartMarkerExample
+// The sample creates a workbook, adds Product and Amount headers, and inserts a smart marker row that uses the {if Amount > 500}{Product}{Amount}{endif} syntax. A DataTable with sample data is set as the data source for WorkbookDesigner, which processes the markers so only rows with Amount greater than 500 are rendered. The resulting file is saved as ConditionalSmartMarkerOutput.xlsx.
+class Program
 {
     static void Main()
     {
-        // Create a new workbook
+        // Create a new workbook and get the first worksheet
         Workbook workbook = new Workbook();
         Worksheet sheet = workbook.Worksheets[0];
 
-        // Set up header row
+        // Write column headers
         sheet.Cells["A1"].PutValue("Product");
         sheet.Cells["B1"].PutValue("Amount");
 
-        // Insert smart marker row with conditional syntax.
-        // The row will be displayed only when the Amount value exceeds the threshold (e.g., 500).
-        // {if Amount > 500} starts the condition, {endif} ends it.
-        // Place the start tag in the first cell and the end tag in the last cell of the same row.
+        // Insert a smart marker row with a conditional block.
+        // The row will be rendered only when the numeric column "Amount" exceeds the threshold (e.g., 500).
+        // The {if ...} ... {endif} syntax controls the visibility.
         sheet.Cells["A2"].PutValue("{if Amount > 500}{Product}");
         sheet.Cells["B2"].PutValue("{Amount}{endif}");
 
-        // Prepare data source
-        DataTable dt = new DataTable("Data");
-        dt.Columns.Add("Product", typeof(string));
-        dt.Columns.Add("Amount", typeof(double));
+        // Prepare a data source (DataTable) with sample data
+        DataTable data = new DataTable();
+        data.Columns.Add("Product", typeof(string));
+        data.Columns.Add("Amount", typeof(double));
 
-        // Sample data
-        dt.Rows.Add("Apple", 300);   // Below threshold – row will be hidden
-        dt.Rows.Add("Banana", 750);  // Above threshold – row will be shown
-        dt.Rows.Add("Cherry", 1200); // Above threshold – row will be shown
-        dt.Rows.Add("Date", 150);    // Below threshold – row will be hidden
+        data.Rows.Add("Apple", 300);   // Below threshold – row will be omitted
+        data.Rows.Add("Banana", 600);  // Above threshold – row will be displayed
+        data.Rows.Add("Cherry", 800);  // Above threshold – row will be displayed
 
-        // Apply the data source to the workbook using WorkbookDesigner
+        // Set the data source for the smart marker processor
         WorkbookDesigner designer = new WorkbookDesigner(workbook);
-        designer.SetDataSource(dt);
-        designer.Process(); // Process smart markers
+        designer.SetDataSource(data);
 
-        // Save the result
+        // Process the smart markers, applying the conditional logic
+        designer.Process();
+
+        // Save the resulting workbook
         workbook.Save("ConditionalSmartMarkerOutput.xlsx");
     }
 }

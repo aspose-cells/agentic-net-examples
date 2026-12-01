@@ -1,40 +1,88 @@
-// Title: Delete a specific pivot table from an Excel worksheet using Aspose.Cells for .NET and verify that no pivot tables remain
-// AI Prompts: Remove a pivot table at a specified index from a worksheet with Aspose.Cells in C# and save the updated workbook. | After deleting the pivot table, query the worksheet's PivotTables collection to confirm it is empty and output the result.
-// Common Searches: Aspose.Cells C# delete pivot table by index example | How to remove a pivot table from an Excel file using Aspose.Cells .NET | Check for remaining pivot tables after deletion with Aspose.Cells | Save workbook after removing pivot tables in C# | Verify pivot table count in a worksheet using Aspose.Cells
-// Tags: remove pivot table Aspose.Cells C# | pivot table deletion verification .NET | worksheet pivot tables count Aspose.Cells | save workbook after pivot table removal C# | delete pivot table by index Aspose.Cells | check empty pivot tables collection .NET
+// Title: Delete all pivot tables from an Excel worksheet with Aspose.Cells for .NET and verify removal
+// Common Searches: C# code to remove pivot tables from an Excel worksheet using Aspose.Cells | Aspose.Cells delete all pivot tables and check remaining count | How to programmatically clear pivot tables in a .NET workbook | Verify no pivot tables exist after removal with Aspose.Cells | Sample code for deleting pivot tables in Aspose.Cells for .NET
+// Tags: Aspose.Cells delete pivot tables | C# worksheet pivot table removal | Aspose.Cells check pivot table count | Aspose.Cells reverse loop RemoveAt | Aspose.Cells save workbook after pivot deletion
 
 using System;
+using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Pivot;   // Required for PivotTable and PivotFieldType
 
-// The example loads an Excel workbook, accesses a worksheet, deletes the first pivot table (or a specified one) using Aspose.Cells, confirms that the worksheet's PivotTables collection is empty, prints a status message, and saves the modified file.
+// The example loads an existing Excel file (or creates a sample workbook with a pivot table if missing), counts the pivot tables on the first worksheet, removes each pivot table using a reverse loop with RemoveAt, confirms that the worksheet's PivotTables collection is empty, and saves the modified workbook to a new file.
 class DeletePivotTableExample
 {
     static void Main()
     {
-        // Load the workbook from a file (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Access the worksheet that contains the pivot table (by index or name)
-        Worksheet worksheet = workbook.Worksheets[0]; // or workbook.Worksheets["Sheet1"]
-
-        // Ensure there is at least one pivot table before attempting deletion
-        if (worksheet.PivotTables.Count > 0)
+        try
         {
-            // Delete the first pivot table (or specify the index you want to remove)
-            worksheet.PivotTables.RemoveAt(0);
-        }
+            string inputPath = "InputWithPivot.xlsx";
+            string outputPath = "OutputWithoutPivot.xlsx";
 
-        // Verify that no pivot tables remain in the worksheet
-        if (worksheet.PivotTables.Count == 0)
-        {
-            Console.WriteLine("Pivot table successfully deleted. No remaining pivot tables.");
-        }
-        else
-        {
-            Console.WriteLine($"There are still {worksheet.PivotTables.Count} pivot table(s) present.");
-        }
+            Workbook workbook;
 
-        // Save the modified workbook to a new file
-        workbook.Save("output.xlsx");
+            // Load existing workbook or create a sample one if the file is missing
+            if (File.Exists(inputPath))
+            {
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                workbook = CreateSampleWorkbookWithPivot();
+                workbook.Save(inputPath);
+                Console.WriteLine($"Input file not found. Created sample workbook '{inputPath}'.");
+            }
+
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            int initialPivotCount = worksheet.PivotTables.Count;
+            Console.WriteLine($"Initial pivot tables count: {initialPivotCount}");
+
+            // Delete all pivot tables from the worksheet
+            for (int i = worksheet.PivotTables.Count - 1; i >= 0; i--)
+            {
+                worksheet.PivotTables.RemoveAt(i);
+            }
+
+            bool noPivotTables = worksheet.PivotTables.Count == 0;
+            Console.WriteLine($"Pivot tables remaining after deletion: {worksheet.PivotTables.Count}");
+            Console.WriteLine($"Deletion successful: {noPivotTables}");
+
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
+        }
+    }
+
+    // Creates a workbook with sample data and a pivot table for demonstration purposes
+    private static Workbook CreateSampleWorkbookWithPivot()
+    {
+        Workbook wb = new Workbook();
+        Worksheet ws = wb.Worksheets[0];
+
+        // Sample data
+        ws.Cells["A1"].PutValue("Category");
+        ws.Cells["B1"].PutValue("Amount");
+        ws.Cells["A2"].PutValue("Food");
+        ws.Cells["B2"].PutValue(120);
+        ws.Cells["A3"].PutValue("Transport");
+        ws.Cells["B3"].PutValue(80);
+        ws.Cells["A4"].PutValue("Food");
+        ws.Cells["B4"].PutValue(150);
+
+        // Define source range for the pivot table
+        string sourceData = "A1:B4";
+
+        // Add pivot table at cell G1; the last parameter (true) indicates a pivot table should be created
+        int pivotIndex = ws.PivotTables.Add("G1", "A1", sourceData, true);
+        PivotTable pt = ws.PivotTables[pivotIndex];
+        pt.Name = "PivotTable1";
+
+        // Configure pivot fields
+        pt.AddFieldToArea(PivotFieldType.Row, 0);   // Category as row field
+        pt.AddFieldToArea(PivotFieldType.Data, 1);  // Amount as data field
+
+        return wb;
     }
 }

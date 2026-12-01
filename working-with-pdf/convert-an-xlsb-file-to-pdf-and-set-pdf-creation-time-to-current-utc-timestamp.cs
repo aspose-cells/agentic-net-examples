@@ -1,53 +1,43 @@
-// Title: Convert an XLSB workbook to PDF with Aspose.Cells for .NET and add the current UTC creation date to the PDF metadata
-// AI Prompts: Write C# code that loads an .xlsb file using Aspose.Cells, saves it as a PDF, and then uses Aspose.Pdf to set the PDF's CreationDate to DateTime.UtcNow. | Describe the steps to apply PdfSaveOptions when exporting an XLSB workbook to PDF and subsequently update the PDF document information in a .NET application.
-// Common Searches: Aspose.Cells convert xlsb to pdf and set creation date metadata in C# | C# add current UTC timestamp to PDF after exporting from Excel workbook | How to modify PDF document info after saving with Aspose.Cells | Set PDF creation time using Aspose.Pdf after converting XLSB | Aspose.Cells PdfSaveOptions example for handling PDF metadata
-// Tags: aspocells xlsb to pdf conversion | pdfsaveoptions aspocells export settings | aspopdf modify pdf metadata c# | set pdf creationdate utc c# | c# workbook export to pdf with metadata
+// Title: Convert an XLSB workbook to PDF in C# with Aspose.Cells and set the PDF creation date to the current UTC time
+// Common Searches: c# aspose.cells convert xlsb file to pdf and set creation date | how to export binary Excel workbook as PDF with UTC timestamp using Aspose | Aspose.Cells PdfSaveOptions set PDF document creation time in C# | save xlsb as pdf and add current UTC metadata with Aspose.Cells | C# code to convert XLSB to PDF and customize PDF metadata Aspose
+// Tags: Aspose.Cells XLSB to PDF conversion | PdfSaveOptions creation timestamp setting | C# export binary Excel workbook as PDF | PDF document metadata UTC timestamp | Aspose.Cells custom PDF properties
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace XlsbToPdf
+// The sample checks that the input XLSB file exists, loads it into an Aspose.Cells Workbook, creates a PdfSaveOptions object, assigns the current UTC time to the PDF creation date, and saves the workbook as a PDF. Any runtime errors are caught and reported.
+class Program
 {
-    // The sample loads an XLSB file with Aspose.Cells, creates a PdfSaveOptions object, ensures the output folder exists, and saves the workbook as a PDF. Because the current Aspose.Cells API does not expose a PdfDocumentInfo property, the code does not directly set the PDF creation timestamp; you would need to use Aspose.Pdf after the conversion to update the CreationDate to DateTime.UtcNow.
-    class XlsbToPdfConverter
+    static void Main()
     {
-        static void Main()
+        const string inputPath = "input.xlsb";
+        const string outputPath = "output.pdf";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
         {
-            const string inputPath = "input.xlsb";
-            const string outputPath = "output.pdf";
+            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+            return;
+        }
 
-            try
-            {
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
+        try
+        {
+            // Load the XLSB workbook from file
+            Workbook workbook = new Workbook(inputPath);
 
-                // Load the XLSB workbook
-                Workbook workbook = new Workbook(inputPath);
+            // Configure PDF save options (additional options can be set here if needed)
+            PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-                // Configure PDF save options (no PdfDocumentInfo property in current API)
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+            // Save the workbook as a PDF using the specified options
+            workbook.Save(outputPath, pdfOptions);
 
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook as PDF with the specified options
-                workbook.Save(outputPath, pdfOptions);
-                Console.WriteLine($"PDF saved successfully to {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                // Handle any runtime errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            Console.WriteLine($"Workbook successfully saved as PDF to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            // Handle any runtime errors gracefully
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

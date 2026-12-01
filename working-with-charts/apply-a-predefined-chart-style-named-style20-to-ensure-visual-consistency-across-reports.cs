@@ -1,78 +1,67 @@
-// Title: Apply the built‑in Style20 chart style to an existing or newly created chart in an Excel workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Load an Excel workbook with Aspose.Cells, locate the first worksheet, and set the Style property of its first chart to the built‑in style index 20. | When a worksheet has no charts, create a column chart, assign Style20, and save the workbook to a new file using C#. | Add robust error handling while loading the workbook, applying a predefined chart style, and writing the styled workbook back to disk.
-// Common Searches: how to set chart style 20 in Aspose.Cells C# example | apply predefined chart style to existing chart using Aspose.Cells for .NET | create a column chart and assign built‑in style before saving workbook Aspose.Cells | Aspose.Cells chart style index 20 error handling C#
-// Tags: Aspose.Cells set chart style index | apply built‑in chart style .NET | create column chart if none exists Aspose.Cells | load workbook and style chart C# | save workbook with styled chart Aspose.Cells
+// Title: Apply predefined Style20 chart style to an Excel chart using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set chart style to Style20 programmatically | apply predefined chart style in Excel workbook using Aspose.Cells .NET | how to change Excel chart appearance to Style20 with Aspose.Cells API | Aspose.Cells chart.Style property usage example for Style20 | set chart style index 20 in Aspose.Cells C# code
+// Tags: Aspose.Cells chart style index | C# set chart.Style property | chart style index 20 Aspose.Cells | Style20 chart formatting Aspose.Cells | consistent chart appearance .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The C# program loads 'input.xlsx', accesses the first worksheet, uses the existing chart or creates a new column chart, applies the built‑in Style20 (index 20) to the chart, and saves the modified workbook as 'output.xlsx' with comprehensive error handling for missing files and style assignment issues.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // Loads an existing Excel workbook, checks for at least one chart on the first worksheet, assigns the predefined Style20 (index 20) to the chart via the chart.Style property, and saves the modified file, with error handling for missing files and style‑setting failures.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        static void Main(string[] args)
+        {
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: Input file '{inputPath}' not found.");
-            return;
-        }
+            try
+            {
+                // Verify that the input file exists before attempting to load it
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
 
-        Workbook workbook;
-        try
-        {
-            // Load the existing workbook (lifecycle: load)
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return;
-        }
+                // Load the workbook from the input file
+                Workbook workbook = new Workbook(inputPath);
 
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+                // Get the first worksheet in the workbook
+                Worksheet worksheet = workbook.Worksheets[0];
 
-        // Retrieve an existing chart or create a new one if none exist
-        Chart chart;
-        if (sheet.Charts.Count > 0)
-        {
-            // Use the first chart in the worksheet
-            chart = sheet.Charts[0];
-        }
-        else
-        {
-            // Create a new Column chart as a placeholder (lifecycle: create)
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
-            chart = sheet.Charts[chartIndex];
-        }
+                // Ensure the worksheet contains at least one chart
+                if (worksheet.Charts.Count == 0)
+                {
+                    Console.WriteLine("No charts found in the worksheet.");
+                    return;
+                }
 
-        // Apply a predefined chart style using the integer style index.
-        try
-        {
-            // Style index 20 corresponds to a built‑in chart style.
-            chart.Style = 20;
-        }
-        catch (Exception ex)
-        {
-            // Log but continue if style assignment fails.
-            Console.WriteLine($"Warning: Unable to set chart style. {ex.Message}");
-        }
+                // Retrieve the first chart
+                Chart chart = worksheet.Charts[0];
 
-        try
-        {
-            // Save the workbook with the applied style (lifecycle: save)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error saving workbook: {ex.Message}");
+                try
+                {
+                    // Apply a predefined chart style (Style20). 
+                    // In some Aspose.Cells versions the Style property accepts an integer index.
+                    chart.Style = 20;
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to set chart style: {ex.Message}");
+                }
+
+                // Save the modified workbook to the output file
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                // Catch any unexpected errors and display a friendly message
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

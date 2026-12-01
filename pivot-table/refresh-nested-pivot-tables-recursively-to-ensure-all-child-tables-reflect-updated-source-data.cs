@@ -1,79 +1,74 @@
-// Title: How to recursively refresh nested pivot tables in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: C# code to refresh all pivot tables in an Excel file with Aspose.Cells | update dependent nested pivot tables after data change using Aspose.Cells .NET | recursive pivot table refresh example with Aspose.Cells workbook | Aspose.Cells refresh pivot tables twice to handle child tables in C# | load workbook, refresh nested pivot tables, and save using Aspose.Cells
-// Tags: recursive pivot table refresh Aspose.Cells | refresh nested pivot tables .NET | update dependent pivot tables Excel C# | Aspose.Cells refresh data cache pivot | refresh all pivot tables workbook
+// Title: Refresh all nested pivot tables in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: C# code to refresh every pivot table in an Excel file with Aspose.Cells | How to update child pivot tables after changing source data using Aspose.Cells .NET | Programmatically iterate and refresh nested pivot tables in a workbook with Aspose.Cells | Aspose.Cells .NET refresh all pivot tables before saving the workbook | Recursive refresh of pivot tables in Excel using the Aspose.Cells API
+// Tags: Aspose.Cells .NET refresh all pivot tables | recursive pivot table refresh in Excel | C# iterate worksheets pivot tables Aspose.Cells | update nested pivot tables programmatically | refresh pivot data source Aspose.Cells API
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;
+using Aspose.Cells.Pivot; // Required for PivotTable class
 
-// The sample loads an existing Excel workbook with Aspose.Cells, iterates through each worksheet to refresh every pivot table, performs a second pass to ensure child (nested) pivot tables are updated, and then saves the modified workbook, handling file‑not‑found and runtime exceptions.
-class Program
+namespace PivotTableRefreshExample
 {
-    static void Main()
+    // The example loads an Excel workbook, walks through each worksheet and its PivotTable collection, calls RefreshData on every pivot table to synchronize with the source data, and then saves the workbook, handling missing files and runtime errors.
+    class Program
     {
-        const string inputFile = "input.xlsx";
-        const string outputFile = "output.xlsx";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputFile))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file '{inputFile}' not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the existing workbook (lifecycle rule: load)
-            Workbook workbook = new Workbook(inputFile);
-
-            // Refresh all pivot tables, handling nested tables recursively
-            RefreshAllPivotTables(workbook);
-
-            // Save the updated workbook (lifecycle rule: save)
-            workbook.Save(outputFile);
-            Console.WriteLine($"Workbook saved successfully to '{outputFile}'.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any runtime exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
-
-    // Recursively refreshes pivot tables in the entire workbook
-    static void RefreshAllPivotTables(Workbook workbook)
-    {
-        // First pass: refresh every pivot table
-        foreach (Worksheet sheet in workbook.Worksheets)
-        {
-            foreach (PivotTable pt in sheet.PivotTables)
+            try
             {
-                try
+                // Determine input and output file paths
+                string inputPath = args.Length > 0 ? args[0] : "Input.xlsx";
+                string outputPath = args.Length > 1 ? args[1] : "Output.xlsx";
+
+                // Verify that the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
                 {
-                    // Refresh the data cache of the pivot table
-                    pt.RefreshData();
+                    throw new FileNotFoundException($"Input file not found: {inputPath}");
                 }
-                catch (Exception ex)
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Refresh all pivot tables in the workbook
+                RefreshAllPivotTables(workbook);
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 {
-                    Console.WriteLine($"Failed to refresh pivot table '{pt.Name}' on sheet '{sheet.Name}': {ex.Message}");
+                    Directory.CreateDirectory(outputDir);
                 }
+
+                // Save the updated workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                // Log the exception details
+                Console.Error.WriteLine($"Error: {ex.Message}");
             }
         }
 
-        // Second pass: ensures that child (nested) pivot tables that depend on the results
-        // of other pivot tables are also updated after the first pass
-        foreach (Worksheet sheet in workbook.Worksheets)
+        /// <param name="workbook">The Aspose.Cells workbook instance.</param>
+        private static void RefreshAllPivotTables(Workbook workbook)
         {
-            foreach (PivotTable pt in sheet.PivotTables)
+            // Iterate through each worksheet in the workbook
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                try
+                // Iterate through each pivot table on the current worksheet
+                foreach (PivotTable pivotTable in sheet.PivotTables)
                 {
-                    pt.RefreshData();
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to re‑refresh pivot table '{pt.Name}' on sheet '{sheet.Name}': {ex.Message}");
+                    try
+                    {
+                        // Refresh the pivot table's data source
+                        pivotTable.RefreshData();
+                    }
+                    catch (Exception ex)
+                    {
+                        // Log any pivot-specific errors but continue processing others
+                        Console.Error.WriteLine($"Failed to refresh pivot table '{pivotTable.Name}' on sheet '{sheet.Name}': {ex.Message}");
+                    }
                 }
             }
         }

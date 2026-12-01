@@ -1,43 +1,33 @@
-// Title: How to apply a light gray solid background to rows 5 through 9 in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set solid fill color for rows 5 to 9 | apply background color to a range of rows in Excel with Aspose.Cells .NET | create row range 5-9 and style it using Aspose.Cells API | C# code to color multiple rows light gray in an Excel file with Aspose.Cells | range.ApplyStyle example for row range in Aspose.Cells
-// Tags: apply style to row range Aspose.Cells | solid fill for Excel rows using Aspose.Cells | create range by row numbers Aspose.Cells | StyleFlag All property Aspose.Cells | background color rows Aspose.Cells .NET
+// Title: Set a light gray background for rows 5‑9 by creating a row range with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# create row range 5 to 9 and apply background color | How to apply a solid light gray fill to multiple rows using Aspose.Cells | Set background color for rows 5‑9 in an Excel file with Aspose.Cells .NET | Apply style to entire rows via CreateRange in Aspose.Cells C# | Styling rows 5 through 9 with a gray background using Aspose.Cells API
+// Tags: row range styling Aspose.Cells C# | apply solid fill to rows Aspose.Cells | create range by row numbers Aspose.Cells | light gray background rows Aspose.Cells | Aspose.Cells style entire rows | set background color for specific rows Aspose.Cells
 
-using System;
-using System.Drawing;
 using Aspose.Cells;
+using System.Drawing;
 
-// The example creates a new workbook, defines a range covering rows 5 to 9, builds a style with a LightGray solid background, applies the style to the entire range using StyleFlag.All, and saves the workbook as output.xlsx.
+// Creates a new workbook, defines a range covering rows 5 through 9, builds a style with a light‑gray solid background, applies the style to the entire range, and saves the file as output.xlsx.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+        // Create a new workbook
+        var workbook = new Workbook();
+        var worksheet = workbook.Worksheets[0];
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+        // Create a range that covers the entire rows 5 to 9
+        var range = worksheet.Cells.CreateRange("5:9");
 
-            // Create a range that covers rows 5 to 9 (address "5:9")
-            // Use fully qualified name to avoid conflict with System.Range
-            Aspose.Cells.Range range = sheet.Cells.CreateRange("5:9");
+        // Define a style with light gray background
+        var style = workbook.CreateStyle();
+        style.ForegroundColor = Color.LightGray;
+        style.Pattern = BackgroundType.Solid;
 
-            // Create a style and set background color
-            Style style = workbook.CreateStyle();
-            style.ForegroundColor = Color.LightGray;
-            style.Pattern = BackgroundType.Solid;
+        // Apply the style to the whole range
+        var styleFlag = new StyleFlag();
+        styleFlag.All = true;
+        range.ApplyStyle(style, styleFlag);
 
-            // Apply the style to the entire range
-            StyleFlag flag = new StyleFlag { All = true };
-            range.ApplyStyle(style, flag);
-
-            // Save the workbook
-            workbook.Save("output.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
+        // Save the workbook
+        workbook.Save("output.xlsx");
     }
 }

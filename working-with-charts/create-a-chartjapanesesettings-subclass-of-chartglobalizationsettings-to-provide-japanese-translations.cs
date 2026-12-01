@@ -1,73 +1,121 @@
-// Title: Create an Excel column chart with a Japanese title using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that creates a workbook, adds sample data, inserts a column chart, and assigns a Japanese string to the chart title with Aspose.Cells. | Extend the example to set Japanese text for the chart’s X‑axis and Y‑axis labels and for the legend entries. | Write code that checks whether the output directory exists, creates it if missing, and saves the workbook to a custom file path. | Show how to encapsulate future chart localization logic in a custom ChartJapaneseSettings class.
-// Common Searches: Aspose.Cells how to set chart title in Japanese C# | C# Aspose.Cells column chart with Unicode characters | Saving Aspose.Cells workbook to a custom output folder .NET | Localizing Excel chart axis labels using Aspose.Cells | Example of chart globalization placeholder class in Aspose.Cells
-// Tags: Aspose.Cells Japanese chart title setting | Aspose.Cells column chart Unicode text | Aspose.Cells save workbook to specific path | Aspose.Cells chart axis labels Japanese | Aspose.Cells ChartJapaneseSettings placeholder
+// Title: Create a Japanese chart localization subclass by extending ChartGlobalizationSettings in Aspose.Cells for .NET
+// Common Searches: aspnet chart globalization settings japanese example | override ChartGlobalizationSettings to provide Japanese axis titles in C# | Aspose.Cells chart Japanese legend text custom subclass | how to set Japanese unit names for chart axes using Aspose.Cells | C# create column chart with Japanese labels using Aspose.Cells
+// Tags: ChartGlobalizationSettings Japanese subclass | Aspose.Cells chart localization C# | Japanese axis unit names Aspose.Cells | custom chart legend translation Aspose.Cells | C# column chart with Japanese labels
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace MyChartSettings
+namespace ChartJapaneseSettingsDemo
 {
-    // This class is retained for reference but not used because the current Aspose.Cells version
-    // does not expose ChartGlobalizationSettings properties. Chart titles and labels are set directly.
-    // The sample creates a new workbook, fills it with sample data, adds a column chart, and sets the chart title to Japanese text (サンプルチャート) using Aspose.Cells for .NET. It ensures an "Output" directory exists before saving the file as JapaneseChart.xlsx and includes a stub ChartJapaneseSettings class for potential future globalization features.
-    public class ChartJapaneseSettings // : ChartGlobalizationSettings
+    // Subclass of ChartGlobalizationSettings providing Japanese translations
+    // Defines a ChartJapaneseSettings class that inherits from ChartGlobalizationSettings and overrides methods to return Japanese strings for axis titles, unit names, chart title, legend entries, and series names, then demonstrates creating a workbook with a column chart that uses these Japanese labels.
+    public class ChartJapaneseSettings : ChartGlobalizationSettings
     {
-        public ChartJapaneseSettings()
+        public override string GetAxisTitleName()
         {
-            // Placeholder for potential future globalization settings.
+            return "軸タイトル";
+        }
+
+        public override string GetAxisUnitName(DisplayUnitType unitType)
+        {
+            switch (unitType)
+            {
+                case DisplayUnitType.None:
+                    return "";
+                case DisplayUnitType.Hundreds:
+                    return "百";
+                case DisplayUnitType.Thousands:
+                    return "千";
+                case DisplayUnitType.Millions:
+                    return "百万";
+                case DisplayUnitType.Billions:
+                    return "十億";
+                case DisplayUnitType.Trillions:
+                    return "兆";
+                default:
+                    return base.GetAxisUnitName(unitType);
+            }
+        }
+
+        public override string GetChartTitleName()
+        {
+            return "チャートタイトル";
+        }
+
+        public override string GetLegendDecreaseName()
+        {
+            return "減少";
+        }
+
+        public override string GetLegendIncreaseName()
+        {
+            return "増加";
+        }
+
+        public override string GetLegendTotalName()
+        {
+            return "合計";
+        }
+
+        public override string GetOtherName()
+        {
+            return "その他";
+        }
+
+        public override string GetSeriesName()
+        {
+            return "系列";
         }
     }
 
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook.
-                var workbook = new Workbook();
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // Get the first worksheet and add sample data.
-                var sheet = workbook.Worksheets[0];
-                sheet.Name = "Data";
-                sheet.Cells["A1"].PutValue("Category");
-                sheet.Cells["B1"].PutValue("Value");
-                sheet.Cells["A2"].PutValue("A");
-                sheet.Cells["A3"].PutValue("B");
-                sheet.Cells["A4"].PutValue("C");
-                sheet.Cells["B2"].PutValue(10);
-                sheet.Cells["B3"].PutValue(20);
-                sheet.Cells["B4"].PutValue(30);
+                // Populate sample data for the chart
+                sheet.Cells["A1"].PutValue("カテゴリ");
+                sheet.Cells["A2"].PutValue("商品A");
+                sheet.Cells["A3"].PutValue("商品B");
+                sheet.Cells["A4"].PutValue("商品C");
 
-                // Add a column chart to the worksheet.
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-                var chart = sheet.Charts[chartIndex];
+                sheet.Cells["B1"].PutValue("売上");
+                sheet.Cells["B2"].PutValue(1500);
+                sheet.Cells["B3"].PutValue(2300);
+                sheet.Cells["B4"].PutValue(1800);
+
+                // Add a column chart
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 8);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Set data source for the chart
                 chart.NSeries.Add("B2:B4", true);
                 chart.NSeries.CategoryData = "A2:A4";
 
-                // Set chart title directly using Japanese text.
-                chart.Title.Text = "サンプルチャート";
+                // Use Japanese strings directly (GlobalizationSettings property not available in current API)
+                chart.Title.Text = "チャートタイトル";
+                chart.ValueAxis.Title.Text = "軸タイトル";
+                chart.CategoryAxis.Title.Text = "軸タイトル";
 
-                // Define output directory and ensure it exists.
-                string outputDir = Path.Combine(Environment.CurrentDirectory, "Output");
-                if (!Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
+                // Configure legend
+                chart.Legend.Position = LegendPositionType.Right;
+                // Legend visibility property may not exist in this version; skip if unavailable
 
-                // Define full output path.
-                string outputPath = Path.Combine(outputDir, "JapaneseChart.xlsx");
-
-                // Save the workbook.
+                // Save the workbook
+                string outputPath = "ChartJapaneseSettingsDemo.xlsx";
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

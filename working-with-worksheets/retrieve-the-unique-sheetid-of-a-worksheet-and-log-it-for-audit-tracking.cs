@@ -1,44 +1,47 @@
-// Title: Get and log the unique worksheet index (SheetId) from an Excel workbook using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that checks for an .xlsx file, loads it with Aspose.Cells, reads the Index property of the first worksheet, and writes the worksheet name and index to the console for audit purposes. | Show how to use Aspose.Cells Workbook and Worksheet objects to retrieve a worksheet's SheetId and output it as a log entry in a .NET application.
-// Common Searches: asp.net retrieve worksheet index with Aspose.Cells for audit logging | c# how to get SheetId of an Excel sheet using Aspose.Cells | example code to log worksheet unique identifier from a workbook in .NET | Aspose.Cells get worksheet Index property after loading .xlsx file | verify file existence before reading worksheet SheetId with Aspose.Cells
-// Tags: Aspose.Cells worksheet identifier extraction | C# log Excel sheet ID | audit trail worksheet SheetId | load workbook read sheet Index .NET | pre‑load file existence validation Aspose.Cells
+// Title: Retrieve a worksheet's unique index (SheetId) and log it for audit tracking with Aspose.Cells for .NET
+// Common Searches: how to obtain worksheet index as identifier with Aspose.Cells in C# | log Excel worksheet unique id for audit using Aspose.Cells .NET | retrieve worksheet.Index value for tracking changes in Aspose.Cells | C# Aspose.Cells get worksheet unique identifier for logging | audit trail worksheet id Aspose.Cells workbook
+// Tags: Aspose.Cells worksheet index extraction | C# audit log worksheet unique id | Worksheet.Index as SheetId in .NET | track Excel sheet identifier with Aspose.Cells | unique worksheet identifier for logging
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The sample verifies that 'input.xlsx' exists, loads it with Aspose.Cells, accesses the first worksheet, reads its Index property (the unique SheetId within the workbook), and writes the worksheet name and index to the console while handling any runtime exceptions.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example verifies the presence of an input Excel file, loads it into an Aspose.Cells Workbook, accesses the first worksheet, uses the worksheet's zero‑based Index property as a unique SheetId, and writes the worksheet name and identifier to the console. It includes exception handling to ensure robust audit‑ready logging.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main()
         {
-            Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-            return;
-        }
+            const string filePath = "input.xlsx";
 
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            try
+            {
+                // Verify that the input file exists to avoid FileNotFoundException
+                if (!File.Exists(filePath))
+                {
+                    Console.WriteLine($"Input file not found: {filePath}");
+                    return;
+                }
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // Load the workbook from the specified file
+                Workbook workbook = new Workbook(filePath);
 
-            // Retrieve the worksheet's index (unique within the workbook)
-            int sheetIndex = sheet.Index;
+                // Access the first worksheet (index 0)
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Log the index for audit tracking
-            Console.WriteLine($"Worksheet '{sheet.Name}' has Index: {sheetIndex}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Aspose.Cells for .NET does not expose a SheetId property.
+                // Use the worksheet's zero‑based Index as a unique identifier.
+                int sheetId = worksheet.Index;
+
+                // Log the identifier for audit tracking
+                Console.WriteLine($"Worksheet '{worksheet.Name}' has SheetId (Index): {sheetId}");
+            }
+            catch (Exception ex)
+            {
+                // Catch any runtime exceptions and display a friendly message
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

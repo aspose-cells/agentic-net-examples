@@ -1,68 +1,48 @@
-// Title: Generate an Excel ListObject table from a CSV file with automatic column mapping using Aspose.Cells in C#
-// Common Searches: how to load a CSV into a workbook and create a ListObject table with Aspose.Cells C# | Aspose.Cells C# add Excel table from CSV data range automatically | convert CSV to XLSX and define a table using ListObjects in Aspose.Cells | C# Aspose.Cells import CSV and set display name for ListObject | programmatically create Excel table from CSV using Aspose.Cells LoadOptions
-// Tags: load CSV into Aspose.Cells workbook C# | add ListObject table programmatically | automatic column mapping for ListObject | CSV to XLSX conversion Aspose.Cells | set ListObject display name C#
+// Title: Load an external CSV into an Aspose.Cells workbook, auto‑fit columns, rename the sheet, and save as XLSX using C#
+// Common Searches: how to load a CSV file into Aspose.Cells workbook in C# | Aspose.Cells C# example for converting CSV to XLSX with auto column width | C# code to rename worksheet after importing CSV with Aspose.Cells | using LoadOptions to read CSV and save as Excel file in Aspose.Cells | Aspose.Cells auto‑fit columns after loading CSV data in C#
+// Tags: load csv with Aspose.Cells LoadOptions C# | convert csv to xlsx Aspose.Cells | auto fit columns Aspose.Cells worksheet | rename worksheet after csv import Aspose.Cells | save workbook as xlsx Aspose.Cells C#
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
-using Aspose.Cells.Tables;
 
-// The sample checks for a CSV file, creates one if missing, loads it into an Aspose.Cells Workbook with LoadFormat.Csv, determines the used range, adds a ListObject (Excel table) over that range, assigns a display name, ensures the output directory exists, and saves the workbook as an XLSX file, all wrapped in exception handling.
+// The sample checks for a CSV file, loads it into an Aspose.Cells Workbook using LoadOptions for CSV format, renames the first worksheet to "CSVData", auto‑fits all columns, and then saves the result as an XLSX workbook.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Paths for input CSV and output workbook.
+            // Path to the external CSV file (adjust as needed)
             string csvPath = @"C:\Data\sample.csv";
-            string outputPath = @"C:\Output\Result.xlsx";
 
-            // Ensure the CSV file exists; create a simple one if missing.
+            // Verify that the CSV file exists to avoid FileNotFoundException
             if (!File.Exists(csvPath))
             {
-                string? csvDir = Path.GetDirectoryName(csvPath);
-                if (!string.IsNullOrEmpty(csvDir))
-                {
-                    Directory.CreateDirectory(csvDir);
-                }
-                File.WriteAllText(csvPath, "Header1,Header2,Header3\nValue1,Value2,Value3");
+                Console.WriteLine($"CSV file not found: {csvPath}");
+                return;
             }
 
-            // Load CSV into a workbook.
+            // Load the CSV file into a workbook using LoadOptions for CSV format
             LoadOptions loadOptions = new LoadOptions(LoadFormat.Csv);
             Workbook workbook = new Workbook(csvPath, loadOptions);
+
+            // Get the first worksheet and rename it
             Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "CSVData";
 
-            // Determine the used range after import.
-            int maxRow = sheet.Cells.MaxDataRow;
-            int maxCol = sheet.Cells.MaxDataColumn;
+            // Auto‑fit columns for better readability
+            sheet.AutoFitColumns();
 
-            // Define the area for the Excel table (ListObject).
-            int startRow = 0;
-            int startColumn = 0;
-            int totalRows = maxRow - startRow + 1;
-            int totalColumns = maxCol - startColumn + 1;
-
-            // Add a ListObject (Excel table) over the imported range.
-            int tableIndex = sheet.ListObjects.Add(startRow, startColumn, totalRows, totalColumns, true);
-            ListObject table = sheet.ListObjects[tableIndex];
-            // Set a display name for the table (Name property not available in this version).
-            table.DisplayName = "ImportedCsvTable";
-
-            // Ensure the output directory exists.
-            string? outDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outDir))
-            {
-                Directory.CreateDirectory(outDir);
-            }
-
-            // Save the workbook to an XLSX file.
-            workbook.Save(outputPath);
+            // Save the workbook to an XLSX file
+            string outputPath = "Output.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully as {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            // Catch any unexpected errors
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

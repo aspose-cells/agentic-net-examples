@@ -1,17 +1,16 @@
-// Title: Load an XLSX workbook from a stream with cache parsing, rename the first pivot table row field, refresh it, and save the workbook back to a stream using Aspose.Cells for .NET
-// Common Searches: c# aspnet load xlsx from memory stream with cache parsing aspose.cells | how to rename a pivot table row field using Aspose.Cells in C# | refresh and recalculate pivot table after changing field name with Aspose.Cells | save modified workbook to a MemoryStream using Aspose.Cells .NET | process workbook stream and output stream aspose.cells pivot table example
-// Tags: load workbook from stream cache parsing | pivot table row field rename | pivot table refresh calculate Aspose.Cells | write workbook to memory stream | Aspose.Cells pivot table modification C#
+// Title: Load an XLSX workbook from a stream with cache parsing, modify the first pivot table (add a data field and move a column to rows), and save back to a stream using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# load workbook from memory stream with cache parsing option | how to add a data field to a pivot table using Aspose.Cells in .NET | move a column field to rows in an Aspose.Cells pivot table programmatically | save modified Excel workbook to output stream with Aspose.Cells OoxmlSaveOptions | process pivot table from input stream and write result to output stream using Aspose.Cells
+// Tags: cache parsing load options Aspose.Cells | add Quantity data field to pivot Aspose.Cells C# | transfer first column field to row area pivot Aspose.Cells | recalculate pivot data Aspose.Cells | save workbook to output stream OoxmlSaveOptions Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Pivot;
 
-// The example demonstrates loading an XLSX workbook from an input Stream with cache‑parsing LoadOptions, locating the first pivot table, renaming its first row field, refreshing and recalculating the pivot data, and then saving the updated workbook to an output Stream in XLSX format. The code also resets the output stream position for downstream consumption.
+// The example demonstrates loading an XLSX workbook from an input stream with cache parsing enabled, locating the first pivot table, adding a "Quantity" data field, moving the first column field to the row area when no row fields exist, recalculating the pivot, and saving the updated workbook to an output stream using OoxmlSaveOptions, while handling errors and resetting stream positions.
 public class PivotModifier
 {
-    /// <param name="inputStream">Stream containing the source workbook.</param>
-    /// <param name="outputStream">Stream that will receive the modified workbook.</param>
-    public void Process(Stream inputStream, Stream outputStream)
+    public void ProcessPivot(Stream inputStream, Stream outputStream)
     {
         try
         {
@@ -19,68 +18,86 @@ public class PivotModifier
             var loadOptions = new LoadOptions(LoadFormat.Xlsx);
             var workbook = new Workbook(inputStream, loadOptions);
 
-            // Ensure there is at least one worksheet and one pivot table
-            if (workbook.Worksheets.Count > 0 && workbook.Worksheets[0].PivotTables.Count > 0)
+            // Ensure there is at least one worksheet
+            if (workbook.Worksheets.Count == 0)
+                throw new InvalidOperationException("The workbook contains no worksheets.");
+
+            // Find the first pivot table in the workbook
+            PivotTable pivot = null;
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Get the first pivot table in the first worksheet
-                var pivotTable = workbook.Worksheets[0].PivotTables[0];
-
-                // Example modification: rename the first row field (if it exists)
-                if (pivotTable.RowFields.Count > 0)
+                if (sheet.PivotTables.Count > 0)
                 {
-                    // Change the display name of the first row field
-                    pivotTable.RowFields[0].Name = "ModifiedField";
+                    pivot = sheet.PivotTables[0];
+                    break;
                 }
-
-                // Refresh the pivot table to apply changes
-                pivotTable.RefreshData();
-                pivotTable.CalculateData();
             }
 
-            // Save the modified workbook back to the output stream in XLSX format
-            workbook.Save(outputStream, SaveFormat.Xlsx);
-            // Reset the position of the output stream for downstream consumers
-            outputStream.Position = 0;
+            if (pivot == null)
+                throw new InvalidOperationException("No pivot table found in the workbook.");
+
+            // Add a new data field named "Quantity"
+            pivot.AddFieldToArea(PivotFieldType.Data, "Quantity");
+
+            // If there are no row fields but column fields exist, move the first column field to rows
+            if (pivot.RowFields.Count == 0 && pivot.ColumnFields.Count > 0)
+            {
+                var columnField = pivot.ColumnFields[0];
+                string fieldName = columnField.Name;
+
+                // Add the field to the row area
+                pivot.AddFieldToArea(PivotFieldType.Row, fieldName);
+
+                // Remove the field from the column area
+                pivot.ColumnFields.RemoveAt(0);
+            }
+
+            // Recalculate pivot data after modifications
+            pivot.CalculateData();
+
+            // Save the modified workbook to the output stream
+            var saveOptions = new OoxmlSaveOptions(SaveFormat.Xlsx);
+            workbook.Save(outputStream, saveOptions);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error processing workbook: {ex.Message}");
+            // Log the error and rethrow for the caller to handle if needed
+            Console.Error.WriteLine($"Error processing pivot: {ex.Message}");
             throw;
+        }
+        finally
+        {
+            // Reset stream positions for potential further use
+            if (inputStream.CanSeek) inputStream.Position = 0;
+            if (outputStream.CanSeek) outputStream.Position = 0;
         }
     }
 }
 
-public static class Program
+public class Program
 {
-    public static void Main()
+    public static void Main(string[] args)
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
+
+        // Verify that the input file exists before proceeding
+        if (!File.Exists(inputPath))
+        {
+            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            return;
+        }
 
         try
         {
-            // Ensure the input file exists; create a simple workbook if it does not
-            if (!File.Exists(inputPath))
-            {
-                var wb = new Workbook();
-                wb.Worksheets[0].Name = "Sheet1";
-                wb.Save(inputPath, SaveFormat.Xlsx);
-            }
-
-            using (var inputStream = new FileStream(inputPath, FileMode.Open, FileAccess.Read, FileShare.Read))
-            using (var outputStream = new MemoryStream())
+            using (FileStream inputStream = new FileStream(inputPath, FileMode.Open, FileAccess.Read))
+            using (FileStream outputStream = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
             {
                 var modifier = new PivotModifier();
-                modifier.Process(inputStream, outputStream);
-
-                // Write the modified workbook to the output file
-                using (var fileOut = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
-                {
-                    outputStream.WriteTo(fileOut);
-                }
+                modifier.ProcessPivot(inputStream, outputStream);
             }
 
-            Console.WriteLine($"Workbook processed successfully. Output saved to '{outputPath}'.");
+            Console.WriteLine($"Pivot table modified and saved to {outputPath}");
         }
         catch (Exception ex)
         {

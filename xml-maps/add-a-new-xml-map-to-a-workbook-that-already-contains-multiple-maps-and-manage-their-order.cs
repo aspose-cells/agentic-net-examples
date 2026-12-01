@@ -1,75 +1,118 @@
-// Title: Add a new XML map to an existing Excel workbook and change its order with Aspose.Cells for .NET
-// Common Searches: how to insert an XML map at a specific position in an Excel file using Aspose.Cells C# | Aspose.Cells .NET reorder existing XML maps in a workbook | add multiple XML maps to a workbook and set their index with Aspose.Cells | using reflection to access the XmlMaps collection in Aspose.Cells when the property is not public | move a newly added XML map to the second slot in an Excel workbook with Aspose.Cells
-// Tags: aspacells add xml map | aspacells reorder xml maps | c# xmlmaps collection insert | aspacells reflection xmlmaps | excel xml map ordering with aspacells
+// Title: Add and reorder XML maps in an existing Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: aspnet add additional XML map to existing workbook with Aspose.Cells | c# reorder XmlMapCollection order after adding new map using Aspose.Cells | move newly added XML map to first position in Excel file with Aspose.Cells .NET | clear and rebuild XML map collection to change map order Aspose.Cells C# | how to change XML map sequence in an Excel workbook programmatically with Aspose.Cells
+// Tags: add XML map to Excel workbook using Aspose.Cells | reorder XmlMapCollection programmatically | recreate XML map collection order Aspose.Cells | place new XML map at beginning of collection | manage multiple XML maps in Excel file
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using System.Collections.Generic;
+using Aspose.Cells;
 
-// The example loads an existing workbook, reads an XML file, uses reflection to obtain the XmlMaps collection, adds a new XML map, repositions it to a desired index (e.g., second), and saves the workbook, demonstrating how to manage multiple XML maps and their order with Aspose.Cells for .NET.
-class Program
+namespace XmlMapOrderDemo
 {
-    static void Main()
+    // The C# example loads an existing workbook, ensures it contains at least two XML maps, adds a new XML map from a schema file, displays the current map order, clears the XmlMapCollection, re‑adds the maps in a custom sequence (new map first), verifies the final order, and saves the workbook with the updated XML map arrangement.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string xmlPath = "newmap.xml";
-            const string outputPath = "output.xlsx";
+            // Paths to input files – adjust these paths as needed.
+            string workbookPath = "input.xlsx";
+            string schemaPath1 = "schema1.xsd";
+            string schemaPath2 = "schema2.xsd";
+            string newSchemaPath = "newSchema.xsd";
 
-            // Ensure the input workbook exists
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Workbook file not found: {inputPath}");
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Ensure the XML map source file exists
-            if (!File.Exists(xmlPath))
-                throw new FileNotFoundException($"XML map file not found: {xmlPath}");
-
-            // Read the XML content that will be used for the new map
-            string xmlContent = File.ReadAllText(xmlPath);
-            string xmlMapName = "NewMap";
-
-            // Use reflection to access XmlMaps (may not be available in older versions)
-            var xmlMapsProp = workbook.GetType().GetProperty("XmlMaps");
-            if (xmlMapsProp == null)
-                throw new NotSupportedException("The current Aspose.Cells version does not support XML maps.");
-
-            // Get the XmlMapCollection instance
-            object xmlMapsObj = xmlMapsProp.GetValue(workbook);
-            dynamic xmlMaps = xmlMapsObj; // use dynamic to invoke members
-
-            // Add the new XML map; the method returns the index of the added map
-            int addedMapIndex = xmlMaps.Add(xmlMapName, xmlContent);
-
-            // Desired position for the new map (e.g., make it the second map in the collection)
-            int desiredIndex = 1; // zero‑based index
-
-            // Reorder the XML maps if needed
-            if (addedMapIndex != desiredIndex &&
-                addedMapIndex >= 0 &&
-                desiredIndex >= 0 &&
-                desiredIndex < (int)xmlMaps.Count)
+            // Validate that required files exist before proceeding.
+            if (!System.IO.File.Exists(workbookPath))
             {
-                // Retrieve the added map instance
-                var addedMap = xmlMaps[addedMapIndex];
-
-                // Remove it from its current position
-                xmlMaps.RemoveAt(addedMapIndex);
-
-                // Insert it at the desired position
-                xmlMaps.Insert(desiredIndex, addedMap);
+                Console.WriteLine($"Error: Workbook file \"{workbookPath}\" not found.");
+                return;
+            }
+            if (!System.IO.File.Exists(schemaPath1) ||
+                !System.IO.File.Exists(schemaPath2) ||
+                !System.IO.File.Exists(newSchemaPath))
+            {
+                Console.WriteLine("Error: One or more XML schema files are missing.");
+                return;
             }
 
-            // Save the workbook with the updated XML map order
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            try
+            {
+                // Load the existing workbook.
+                Workbook workbook = new Workbook(workbookPath);
+                XmlMapCollection xmlMaps = workbook.Worksheets.XmlMaps;
+
+                // -----------------------------------------------------------------
+                // Step 1 – Ensure the workbook already has some XML maps.
+                // If the collection is empty, add two initial maps for demonstration.
+                // -----------------------------------------------------------------
+                if (xmlMaps.Count == 0)
+                {
+                    Console.WriteLine("Workbook has no XML maps. Adding two initial maps.");
+                    xmlMaps.Add(schemaPath1);
+                    xmlMaps.Add(schemaPath2);
+                }
+
+                // -----------------------------------------------------------------
+                // Step 2 – Add a new XML map.
+                // -----------------------------------------------------------------
+                int newMapIndex = xmlMaps.Add(newSchemaPath);
+                XmlMap newMap = xmlMaps[newMapIndex];
+                Console.WriteLine($"Added new XML map: Index={newMapIndex}, Name=\"{newMap.Name}\"");
+
+                // -----------------------------------------------------------------
+                // Step 3 – Display current order of XML maps.
+                // -----------------------------------------------------------------
+                Console.WriteLine("\nCurrent XML map order:");
+                for (int i = 0; i < xmlMaps.Count; i++)
+                {
+                    Console.WriteLine($"  [{i}] Name = \"{xmlMaps[i].Name}\"");
+                }
+
+                // -----------------------------------------------------------------
+                // Step 4 – Reorder maps: move the newly added map to the first position.
+                // Since XmlMapCollection does not expose an Insert method, we rebuild the collection.
+                // -----------------------------------------------------------------
+                // Capture the schema file paths associated with each map.
+                // The XmlMap class does not expose the original schema path, so we maintain our own list.
+                // For this demo we know the order we added them, so we construct the list accordingly.
+                List<string> orderedSchemaPaths = new List<string>();
+
+                // Existing maps (before adding the new one) were added from schemaPath1 and schemaPath2.
+                // The new map was added from newSchemaPath.
+                // Desired order: newSchemaPath, schemaPath1, schemaPath2
+                orderedSchemaPaths.Add(newSchemaPath);
+                orderedSchemaPaths.Add(schemaPath1);
+                orderedSchemaPaths.Add(schemaPath2);
+
+                // Clear the existing collection.
+                xmlMaps.Clear();
+
+                // Re‑add maps in the new order.
+                foreach (string schemaPath in orderedSchemaPaths)
+                {
+                    int idx = xmlMaps.Add(schemaPath);
+                    XmlMap map = xmlMaps[idx];
+                    Console.WriteLine($"Re‑added map: Index={idx}, Name=\"{map.Name}\" (Source=\"{schemaPath}\")");
+                }
+
+                // -----------------------------------------------------------------
+                // Step 5 – Verify final order.
+                // -----------------------------------------------------------------
+                Console.WriteLine("\nFinal XML map order after reordering:");
+                for (int i = 0; i < xmlMaps.Count; i++)
+                {
+                    Console.WriteLine($"  [{i}] Name = \"{xmlMaps[i].Name}\"");
+                }
+
+                // Save the workbook with the updated XML map order.
+                string outputPath = "output.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"\nWorkbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An exception occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,11 +1,14 @@
-// Title: Merge cells F12:G12, apply a thick border style, and save as a macro‑enabled XLSM workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# merge specific cells and set thick borders | How to create a macro‑enabled XLSM file with merged cells using Aspose.Cells | Apply style to a merged range F12:G12 in Aspose.Cells .NET | Saving a workbook as XLSM after formatting merged cells in C# | Set border formatting for merged cells with Aspose.Cells
-// Tags: cell merging with thick borders Aspose.Cells | macro enabled XLSM export Aspose.Cells | range styling merged cells Aspose.Cells | border formatting merged range Aspose.Cells | create workbook merged cells Aspose.Cells
+// Title: Create a macro‑enabled XLSM workbook, merge cells F12:G12, and apply a thick black border using Aspose.Cells for .NET
+// Common Searches: how to merge a range of cells and add a thick border with Aspose.Cells in C# | saving a workbook as a macro‑enabled XLSM file using Aspose.Cells .NET | apply a custom style with thick borders to a merged range in Aspose.Cells | Aspose.Cells C# example for merging cells F12 to G12 and styling borders | create and style merged cells then export as .xlsm with Aspose.Cells
+// Tags: merge cells with Aspose.Cells C# | apply thick border style to merged range | save workbook as macro enabled XLSM | create custom cell style using CellBorderType.Thick | style merged cells using StyleFlag All
 
 using System;
+using System.Drawing;
+using System.IO;
 using Aspose.Cells;
+using AsposeRange = Aspose.Cells.Range;
 
-// The example creates a new workbook, merges cells F12:G12 on the first worksheet, defines a style with thick borders on all sides, applies this style to the merged range, and saves the workbook as a macro‑enabled XLSM file using Aspose.Cells for .NET.
+// Creates a new workbook, merges cells F12:G12, applies a thick black border style to the merged range, and saves the file as a macro‑enabled XLSM.
 class Program
 {
     static void Main()
@@ -18,29 +21,37 @@ class Program
             // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Merge cells F12:G12 (zero‑based indices: row 11, column 5 to column 6)
+            // Merge cells F12:G12 (row 11, columns 5 and 6; zero‑based indexing)
             sheet.Cells.Merge(11, 5, 1, 2);
 
-            // Create a style with thick borders on all sides
+            // Create a style with a thick border on all sides
             Style thickBorderStyle = workbook.CreateStyle();
             thickBorderStyle.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Thick;
             thickBorderStyle.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thick;
             thickBorderStyle.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Thick;
             thickBorderStyle.Borders[BorderType.RightBorder].LineStyle = CellBorderType.Thick;
 
+            // Optional: set border color
+            thickBorderStyle.Borders[BorderType.TopBorder].Color = Color.Black;
+            thickBorderStyle.Borders[BorderType.BottomBorder].Color = Color.Black;
+            thickBorderStyle.Borders[BorderType.LeftBorder].Color = Color.Black;
+            thickBorderStyle.Borders[BorderType.RightBorder].Color = Color.Black;
+
             // Apply the style to the merged range
-            Aspose.Cells.Range mergedRange = sheet.Cells.CreateRange("F12:G12");
-            StyleFlag flag = new StyleFlag { All = true };
-            mergedRange.ApplyStyle(thickBorderStyle, flag);
+            AsposeRange mergedRange = sheet.Cells.CreateRange("F12:G12");
+            mergedRange.ApplyStyle(thickBorderStyle, new StyleFlag() { All = true });
+
+            // Define output file path
+            string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "MergedCells.xlsm");
 
             // Save the workbook as a macro‑enabled XLSM file
-            string outputPath = "MergedCells.xlsm";
             workbook.Save(outputPath, SaveFormat.Xlsm);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

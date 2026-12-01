@@ -1,33 +1,53 @@
-// Title: Configure Aspose.Cells for .NET to use multi‑threaded calculation for faster formula evaluation
-// Common Searches: how to turn on threaded calculation in Aspose.Cells .NET workbook | set Aspose.Cells workbook Settings.EnableThreadedCalculation to true | increase spreadsheet formula calculation speed with MaxThreadCount in Aspose.Cells | use all CPU cores for workbook calculation in Aspose.Cells C# | enable multi‑core formula processing for large Excel files using Aspose.Cells
-// Tags: EnableThreadedCalculation property Aspose.Cells | MaxThreadCount configuration for workbook | multi‑core formula processing .NET | optimize large Excel calculation Aspose.Cells | threaded calculation engine settings
+// Title: Configure Aspose.Cells Workbook to use multi‑threaded calculation for faster Excel processing in C#
+// Common Searches: how to turn on multi thread calculation in Aspose.Cells C# | Aspose.Cells enable parallel workbook calculation for large datasets | set Workbook.Settings.EnableMultiThreadedCalculation property in .NET | improve Excel formula evaluation speed with Aspose.Cells multi‑threading | upgrade Aspose.Cells version to support multi‑threaded calculation engine
+// Tags: Workbook.Settings.EnableMultiThreadedCalculation property usage | parallel formula evaluation Aspose.Cells | multi‑threaded calculation engine .NET | Excel calculation performance tuning with Aspose | Aspose.Cells version with multi‑thread support
 
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The example creates or loads a Workbook, activates the multi‑threaded calculation engine by setting Settings.EnableThreadedCalculation to true, optionally configures Settings.MaxThreadCount to the processor count, and saves the workbook, resulting in faster formula evaluation for large data sets.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The sample loads an existing Excel file or creates a new workbook, indicates that multi‑threaded calculation requires a newer Aspose.Cells release, recommends upgrading to use the Workbook.Settings.EnableMultiThreadedCalculation API, ensures the output directory exists, and saves the workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (or load an existing one)
-            Workbook workbook = new Workbook(); // For loading: new Workbook("input.xlsx");
+            try
+            {
+                // Define input and output file paths
+                string inputPath = "input.xlsx";
+                string outputPath = "output.xlsx";
 
-            // Multi‑threaded calculation is available in newer Aspose.Cells versions.
-            // If your version supports it, uncomment the following lines:
-            // workbook.Settings.EnableThreadedCalculation = true;
-            // workbook.Settings.MaxThreadCount = Environment.ProcessorCount;
+                // Load an existing workbook if it exists; otherwise create a new one
+                Workbook workbook;
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    workbook = new Workbook(); // create a new workbook
+                }
 
-            // Save the workbook to a file
-            string outputPath = "output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // NOTE: Multi‑threaded calculation is not available in the current Aspose.Cells version.
+                // If needed, upgrade to a version that supports Workbook.Settings.EnableMultiThreadedCalculation.
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

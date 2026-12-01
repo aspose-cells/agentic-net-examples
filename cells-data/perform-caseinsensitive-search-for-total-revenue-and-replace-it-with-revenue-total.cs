@@ -1,13 +1,13 @@
-// Title: Perform case‑insensitive search and replace of 'total revenue' with 'Revenue Total' in all worksheets of an Excel file using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells replace text case‑insensitively in entire workbook | How to find and replace a phrase in every sheet of an Excel file with Aspose.Cells .NET | Using Regex with Aspose.Cells to change 'total revenue' to 'Revenue Total' in Excel | Iterate through used range cells and update string values in Aspose.Cells C# | Case‑insensitive find and replace across multiple worksheets using Aspose.Cells API
-// Tags: case-insensitive find replace Aspose.Cells | replace text in Excel workbook C# | iterate worksheets used range Aspose.Cells | regex text substitution spreadsheet cells | update string cell values Aspose.Cells .NET
+// Title: Perform a case‑insensitive find‑and‑replace of the phrase “total revenue” with “Revenue Total” in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: asp.net c# find and replace text in Excel workbook case insensitive Aspose.Cells | replace all occurrences of 'total revenue' in .xlsx with Aspose.Cells C# | how to search cell values containing a phrase and update them using Aspose.Cells | using FindOptions to perform contains search in Excel sheets with Aspose.Cells | regex based case‑insensitive text replacement in Excel cells C# Aspose
+// Tags: case-insensitive find replace Aspose.Cells | Excel workbook text replacement C# | FindOptions contains search Aspose.Cells | regex replace cell values Aspose.Cells | iterate worksheets update text Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
 using System.Text.RegularExpressions;
+using Aspose.Cells;
 
-// The example loads an input.xlsx workbook with Aspose.Cells, walks through each worksheet and its used cell range, detects the phrase "total revenue" in string cells without regard to case, replaces every occurrence with "Revenue Total" using a case‑insensitive regular expression, writes the modified values back, and saves the result as output.xlsx while handling missing files and runtime errors.
+// The example loads an existing .xlsx file with Aspose.Cells, configures FindOptions for a case‑insensitive, contains search on cell values, iterates every worksheet, finds each cell containing the phrase “total revenue”, replaces it with “Revenue Total” using a Regex replace that ignores case, writes the updated string back to the cell, and saves the modified workbook as a new file while handling missing input and runtime errors.
 class Program
 {
     static void Main()
@@ -17,66 +17,60 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Ensure the input file exists to avoid FileNotFoundException
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Iterate through all worksheets in the workbook
+            // Text to find (case‑insensitive) and its replacement
+            string searchText = "total revenue";
+            string replaceText = "Revenue Total";
+
+            // Configure find options for a case‑insensitive, contains search in cell values
+            FindOptions findOptions = new FindOptions
+            {
+                LookInType = LookInType.Values,
+                LookAtType = LookAtType.Contains,
+                CaseSensitive = false
+            };
+
+            // Iterate through all worksheets
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                Cells cells = sheet.Cells;
+                // Find the first matching cell
+                Cell cell = sheet.Cells.Find(searchText, null, findOptions);
 
-                // Determine the used range of the worksheet (Aspose.Cells returns a Range object)
-                var usedRange = cells.MaxDisplayRange; // use var to avoid ambiguity with System.Range
-                int startRow = usedRange.FirstRow;
-                int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
-                int startCol = usedRange.FirstColumn;
-                int endCol = usedRange.FirstColumn + usedRange.ColumnCount - 1;
-
-                // Loop through each cell within the used range
-                for (int row = startRow; row <= endRow; row++)
+                // Loop through all matches
+                while (cell != null)
                 {
-                    for (int col = startCol; col <= endCol; col++)
-                    {
-                        Cell cell = cells[row, col];
+                    // Perform a case‑insensitive replacement within the cell's string value
+                    string originalValue = cell.StringValue;
+                    string newValue = Regex.Replace(
+                        originalValue,
+                        Regex.Escape(searchText),
+                        replaceText,
+                        RegexOptions.IgnoreCase);
 
-                        // Process only string cells
-                        if (cell.Type == CellValueType.IsString)
-                        {
-                            string text = cell.StringValue;
+                    // Write the updated value back to the cell
+                    cell.PutValue(newValue);
 
-                            // Check for the target phrase case‑insensitively
-                            if (!string.IsNullOrEmpty(text) &&
-                                text.IndexOf("total revenue", StringComparison.OrdinalIgnoreCase) >= 0)
-                            {
-                                // Replace all occurrences of 'total revenue' with 'Revenue Total' (case‑insensitive)
-                                string replaced = Regex.Replace(
-                                    text,
-                                    "total revenue",
-                                    "Revenue Total",
-                                    RegexOptions.IgnoreCase);
-
-                                // Write the new value back to the cell
-                                cell.PutValue(replaced);
-                            }
-                        }
-                    }
+                    // Find the next matching cell starting after the current one
+                    cell = sheet.Cells.Find(searchText, cell, findOptions);
                 }
             }
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {Path.GetFullPath(outputPath)}");
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
+            // Log unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

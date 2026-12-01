@@ -1,63 +1,64 @@
-// Title: How to verify that embedded images are preserved when merging two Excel workbooks using Workbook.Combine in Aspose.Cells for .NET
-// AI Prompts: Create two workbooks, add a PNG picture to each worksheet, merge them with Workbook.Combine, then programmatically count the pictures to confirm both images remain. | Write C# code that loads two Excel files containing pictures, combines them via Aspose.Cells, validates that the images are retained, and saves the resulting workbook.
-// Common Searches: Aspose.Cells Workbook.Combine keep pictures in merged file | C# merge Excel workbooks with embedded images using Aspose.Cells | count pictures after combining workbooks Aspose.Cells .NET | verify image retention after Workbook.Combine operation | preserve PNG images when merging Excel workbooks with Aspose.Cells
-// Tags: Workbook.Combine preserve embedded images | Aspose.Cells count pictures after merge | merge Excel workbooks with PNG images .NET | validate image retention in combined workbook | C# Aspose.Cells picture handling during combine
+// Title: How to verify that embedded images are preserved when merging Excel workbooks using Workbook.Combine in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# combine two workbooks and keep pictures | check if pictures are retained after Workbook.Combine in .NET | merge Excel files with embedded images using Aspose.Cells | count pictures in combined workbook Aspose.Cells C# | preserve embedded PNGs when merging workbooks with Workbook.Combine
+// Tags: Workbook.Combine image retention | Aspose.Cells merge workbooks with embedded pictures | C# verify picture count after combine | Excel workbook combine preserving graphics | temporary workbook picture verification Aspose
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates two workbooks, embeds a PNG image in each, merges the second workbook into the first using Workbook.Combine, iterates through all worksheets to count pictures, confirms that both images are retained, and saves the merged workbook as MergedWorkbook.xlsx.
+// The example creates two temporary workbooks, adds a PNG picture to each worksheet, saves and reloads them, then merges the workbooks with Workbook.Combine. It iterates through all worksheets in the combined workbook, sums the Pictures.Count, and prints the total to confirm that both embedded images are retained before cleaning up the temporary files.
 class Program
 {
     static void Main()
     {
-        try
+        // Create first workbook and embed an image
+        Workbook wb1 = new Workbook();
+        Worksheet ws1 = wb1.Worksheets[0];
+        // Add a picture from a sample image file (ensure the file exists)
+        string imagePath = "sample1.png"; // replace with actual image path
+        if (File.Exists(imagePath))
         {
-            // Paths to the images (replace with actual paths if needed)
-            string imagePath1 = "image1.png";
-            string imagePath2 = "image2.png";
-
-            // Verify that image files exist before proceeding
-            if (!File.Exists(imagePath1) || !File.Exists(imagePath2))
-            {
-                Console.WriteLine("One or both image files were not found. Please ensure the paths are correct.");
-                return;
-            }
-
-            // Create the first workbook and embed the first image
-            Workbook wb1 = new Workbook();
-            // Add picture to cell A1 (row 0, column 0) using the file path overload
-            wb1.Worksheets[0].Pictures.Add(0, 0, imagePath1);
-
-            // Create the second workbook and embed the second image
-            Workbook wb2 = new Workbook();
-            wb2.Worksheets[0].Pictures.Add(0, 0, imagePath2);
-
-            // Combine the second workbook into the first workbook
-            wb1.Combine(wb2);
-
-            // Count total pictures after combine
-            int totalPictures = 0;
-            foreach (Worksheet ws in wb1.Worksheets)
-            {
-                totalPictures += ws.Pictures.Count;
-            }
-
-            Console.WriteLine("Total pictures after combine: " + totalPictures);
-            if (totalPictures == 2)
-                Console.WriteLine("Embedded images are retained.");
-            else
-                Console.WriteLine("Embedded images are missing.");
-
-            // Save the merged workbook
-            string outputPath = "MergedWorkbook.xlsx";
-            wb1.Save(outputPath);
-            Console.WriteLine($"Merged workbook saved to '{outputPath}'.");
+            ws1.Pictures.Add(1, 1, imagePath);
         }
-        catch (Exception ex)
+
+        // Save first workbook to a temporary file
+        string tempFile1 = Path.GetTempFileName();
+        wb1.Save(tempFile1);
+
+        // Create second workbook and embed another image
+        Workbook wb2 = new Workbook();
+        Worksheet ws2 = wb2.Worksheets[0];
+        string imagePath2 = "sample2.png"; // replace with actual image path
+        if (File.Exists(imagePath2))
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            ws2.Pictures.Add(2, 2, imagePath2);
         }
+
+        // Save second workbook to a temporary file
+        string tempFile2 = Path.GetTempFileName();
+        wb2.Save(tempFile2);
+
+        // Load the workbooks (using the provided load mechanism)
+        Workbook loadWb1 = new Workbook(tempFile1);
+        Workbook loadWb2 = new Workbook(tempFile2);
+
+        // Combine the two workbooks into a new workbook
+        Workbook combined = new Workbook();
+        combined.Combine(loadWb1);
+        combined.Combine(loadWb2);
+
+        // Verify that embedded images are retained after combine
+        int totalPictures = 0;
+        foreach (Worksheet sheet in combined.Worksheets)
+        {
+            totalPictures += sheet.Pictures.Count;
+        }
+
+        Console.WriteLine($"Total pictures in combined workbook: {totalPictures}");
+        // Expect totalPictures to be at least 2 if both images were retained
+
+        // Clean up temporary files
+        File.Delete(tempFile1);
+        File.Delete(tempFile2);
     }
 }

@@ -1,55 +1,49 @@
-// Title: Insert external hyperlinks into Excel using Aspose.Cells smart markers with a DataTable in C#
-// AI Prompts: Write C# code that uses Aspose.Cells WorkbookDesigner to replace a smart marker with clickable URLs sourced from a DataTable column. | Show how to place the '&="Hyperlink"' smart marker in a worksheet and bind it to a DataTable so that Excel cells become dynamic hyperlinks.
-// Common Searches: Aspose.Cells C# bind DataTable to smart marker for hyperlink generation | Create clickable URLs in Excel with WorkbookDesigner and smart markers .NET | Replace smart marker with external link from DataTable using Aspose.Cells | C# example of inserting multiple hyperlinks into an Excel file via smart markers
-// Tags: smart-marker hyperlink Aspose.Cells | WorkbookDesigner populate URLs from DataTable | generate external links Excel C# Aspose.Cells | dynamic hyperlink insertion Excel .NET
+// Title: Create clickable external hyperlinks in an Excel worksheet from a DataTable using Aspose.Cells HYPERLINK formula in C#
+// Common Searches: asp.net generate Excel file with clickable links from a DataTable using Aspose.Cells | c# add HYPERLINK formula to Excel cells from a list of URLs with Aspose.Cells | how to export URLs as hyperlinked cells in Excel using Aspose.Cells C# | create Excel workbook with dynamic external hyperlinks from DataTable in a console application | save Excel workbook with "Click Here" hyperlinks using Aspose.Cells library
+// Tags: Aspose.Cells insert HYPERLINK formula | C# generate Excel hyperlinks from DataTable | Excel external link creation with Aspose | save workbook with clickable URLs Aspose.Cells | populate worksheet cells with URLs using Aspose.Cells
 
 using System;
 using System.Data;
+using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsHyperlinkExample
+// The example creates a new workbook, builds a DataTable of URL strings, and iterates through each row to assign an Excel HYPERLINK formula (display text "Click Here") to successive cells in the first column. The workbook is saved as Hyperlinks.xlsx, and the full file path is printed, with exception handling for robustness.
+class Program
 {
-    // The example creates a new workbook, adds a smart marker '&="Hyperlink"' to cell A1, builds a DataTable containing a 'Url' column with target addresses, assigns the table to a WorkbookDesigner as the data source named 'Links', processes the smart markers to replace the placeholder with actual clickable hyperlinks, and saves the workbook as 'HyperlinksOutput.xlsx'.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            // Create a new workbook and get the first worksheet.
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Prepare a data source containing dynamic URLs.
+            DataTable urlTable = new DataTable("Links");
+            urlTable.Columns.Add("url", typeof(string));
+            urlTable.Rows.Add("https://www.example.com");
+            urlTable.Rows.Add("https://www.openai.com");
+            urlTable.Rows.Add("https://www.github.com");
+
+            // Insert a hyperlink for each URL in the data table.
+            // The displayed text for each hyperlink is set to "Click Here".
+            for (int i = 0; i < urlTable.Rows.Count; i++)
             {
-                // Create a new workbook.
-                var workbook = new Workbook();
-
-                // Access the first worksheet.
-                var worksheet = workbook.Worksheets[0];
-
-                // Insert a smart marker that will be replaced by a hyperlink.
-                // The syntax &="Hyperlink" tells Aspose.Cells to treat the cell as a hyperlink.
-                // The column name "Url" (provided in the data source) will be used as the hyperlink address.
-                worksheet.Cells["A1"].PutValue("&=\"Hyperlink\"");
-
-                // Prepare the data source – a DataTable with a single column "Url" containing the target URLs.
-                var dataTable = new DataTable();
-                dataTable.Columns.Add("Url", typeof(string));
-
-                // Add sample rows – in a real scenario these would be populated dynamically.
-                dataTable.Rows.Add("https://www.example.com");
-                dataTable.Rows.Add("https://www.openai.com");
-                dataTable.Rows.Add("https://www.github.com");
-
-                // Use WorkbookDesigner to process smart markers.
-                var designer = new WorkbookDesigner(workbook);
-                designer.SetDataSource("Links", dataTable);
-                designer.Process(); // Replaces the placeholder with actual hyperlinks.
-
-                // Save the workbook.
-                string outputPath = "HyperlinksOutput.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                string url = urlTable.Rows[i]["url"].ToString();
+                // Use the HYPERLINK formula to create a clickable link.
+                sheet.Cells[i, 0].Formula = $"=HYPERLINK(\"{url}\", \"Click Here\")";
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+
+            // Define output file path.
+            string outputPath = "Hyperlinks.xlsx";
+
+            // Save the workbook.
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

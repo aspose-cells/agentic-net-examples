@@ -1,44 +1,36 @@
-// Title: Copy an XLSM workbook with VBA UserForms while preserving macros using Aspose.Cells for .NET
-// Common Searches: how to duplicate a macro-enabled .xlsm file with UserForms using Aspose.Cells in C# | preserve VBA UserForm storage when saving a workbook as Xlsm with Aspose.Cells .NET | copy Excel workbook with macros and keep macro functionality using Aspose.Cells C# | save workbook to new location without losing macros Aspose.Cells SaveFormat.Xlsm | Aspose.Cells copy workbook while retaining VBA code and UserForms
-// Tags: copy Xlsm workbook Aspose.Cells | retain VBA UserForms .NET | save as Xlsm retaining macros | workbook duplication with macro support | Aspose.Cells macro-enabled file handling
+// Title: Copy an XLSM workbook while preserving VBA UserForms using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# copy macro-enabled XLSM workbook without losing VBA UserForms | How to save an Excel file with macros using SaveFormat.Xlsm in .NET | Preserve VBA project when duplicating an XLSM file with Aspose.Cells | Copy Excel workbook and keep UserForm storage using Aspose.Cells API | C# code to duplicate a macro-enabled workbook while retaining macros
+// Tags: copy XLSM workbook preserving VBA project Aspose.Cells | save workbook as Xlsm with macros C# | retain UserForm storage during workbook duplication | Aspose.Cells SaveFormat.Xlsm macro preservation | duplicate macro-enabled Excel file using .NET API
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads a macro‑enabled .xlsm workbook that contains VBA UserForms, ensures the output directory exists, and saves it to a new location using SaveFormat.Xlsm. Aspose.Cells automatically retains all VBA code and UserForm storage, providing a straightforward way to duplicate macro‑enabled workbooks without losing functionality.
-class Program
+// The example loads a macro-enabled XLSM workbook with Aspose.Cells, which automatically includes the VBA project, and then saves it to a new location using SaveFormat.Xlsm, ensuring that all macros and UserForm storage remain intact.
+class PreserveUserFormStorage
 {
     static void Main()
     {
         try
         {
-            // Path to the source workbook containing macros and UserForms
-            string sourcePath = @"C:\Input\SourceWithMacros.xlsm";
+            const string sourcePath = "source.xlsm";
+            const string destinationPath = "destination.xlsm";
 
-            // Verify source file exists
+            // Verify source workbook exists
             if (!File.Exists(sourcePath))
             {
-                Console.WriteLine($"Source file not found: {sourcePath}");
+                Console.WriteLine($"Source file \"{sourcePath}\" not found.");
                 return;
             }
 
-            // Load the source workbook (macros are retained automatically)
+            // Load the source workbook (VBA project is loaded automatically)
             Workbook sourceWorkbook = new Workbook(sourcePath);
 
-            // Path for the destination workbook
-            string destinationPath = @"C:\Output\DestinationWithMacros.xlsm";
-
-            // Ensure the output directory exists
-            string? destDir = Path.GetDirectoryName(destinationPath);
-            if (!string.IsNullOrEmpty(destDir) && !Directory.Exists(destDir))
-            {
-                Directory.CreateDirectory(destDir);
-            }
-
-            // Save the workbook to the destination path preserving macros
+            // Save the workbook to the destination path.
+            // Saving as Xlsm automatically preserves the VBA project (including UserForms).
             sourceWorkbook.Save(destinationPath, SaveFormat.Xlsm);
-            Console.WriteLine($"Destination workbook saved successfully: {destinationPath}");
+
+            Console.WriteLine($"Workbook saved successfully to \"{destinationPath}\".");
         }
         catch (Exception ex)
         {

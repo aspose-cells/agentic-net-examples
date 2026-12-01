@@ -1,84 +1,140 @@
-// Title: How to set a relative path for an external workbook link and test portability with Aspose.Cells for .NET
-// AI Prompts: Create a source workbook, fill cells A1:A5 with numbers 1‑5, save it in a subfolder, then build a target workbook that inserts a SUM formula referencing the source workbook using a relative path (Data/Source.xlsx) and save the target file. | Reload the target workbook, read the formula in B2 to confirm the relative path is retained, and evaluate the formula to verify the external link works after reload.
-// Common Searches: Aspose.Cells set external link to relative file path in C# | verify external workbook reference remains after saving with Aspose.Cells | C# example for using relative paths in Excel formulas with Aspose.Cells | how to calculate a formula that references another workbook using a relative path in Aspose.Cells | make Excel workbook portable by using relative external links in Aspose.Cells .NET
-// Tags: Aspose.Cells external link relative path | C# set workbook external reference | Aspose.Cells calculate formula with external workbook | Excel workbook portability Aspose.Cells | relative file path in Excel formula C#
+// Title: Set relative external link path and test workbook portability using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set external link DataSource to a relative path | How to make Excel workbooks portable with relative external links in Aspose.Cells | Calculate formulas after moving linked workbooks using Aspose.Cells .NET | Copy source and destination folders while preserving external links in Aspose.Cells | Resolve relative external links with AbsolutePath in Aspose.Cells C#
+// Tags: relative external link DataSource Aspose.Cells C# | workbook portability Aspose.Cells .NET | calculate formulas with external links Aspose.Cells | copy Excel folders for linked workbooks Aspose.Cells | AbsolutePath property for resolving relative links Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExternalLinkDemo
+namespace ExternalLinkPathDemo
 {
-    // The sample creates a source workbook with values 1‑5, saves it under a Data folder, then creates a target workbook that uses a SUM formula referencing the source workbook via a relative path (Data/Source.xlsx). After saving, the target workbook is reloaded to confirm the formula retains the relative path and evaluates correctly, demonstrating workbook portability.
+    // The example creates a source workbook (source.xlsx) with sample data, then builds a destination workbook (dest.xlsx) whose formulas reference the source file. It sets the external link's DataSource to a relative path ("..\Source\source.xlsx"), saves both workbooks, copies the Source and Destination directories to a new portable location, opens the copied destination workbook, assigns its AbsolutePath to the new folder, recalculates the formulas, and prints the retrieved values to confirm that the relative external link resolves correctly.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
             try
             {
-                // Define paths
-                string baseFolder = Path.Combine(Directory.GetCurrentDirectory(), "WorkbookDemo");
-                string sourceFolder = Path.Combine(baseFolder, "Data");
-                string sourceFile = Path.Combine(sourceFolder, "Source.xlsx");
-                string targetFile = Path.Combine(baseFolder, "Target.xlsx");
+                // -----------------------------------------------------------------
+                // 1. Prepare folders
+                // -----------------------------------------------------------------
+                string baseDir = Path.Combine(Directory.GetCurrentDirectory(), "DemoData");
+                string sourceDir = Path.Combine(baseDir, "Source");
+                string destDir = Path.Combine(baseDir, "Destination");
+                string portableDir = Path.Combine(baseDir, "Portable");
 
-                // Ensure directories exist
-                Directory.CreateDirectory(sourceFolder);
-                Directory.CreateDirectory(baseFolder);
+                Directory.CreateDirectory(sourceDir);
+                Directory.CreateDirectory(destDir);
+                Directory.CreateDirectory(portableDir);
 
                 // -----------------------------------------------------------------
-                // Step 1: Create a source workbook that will be referenced externally
+                // 2. Create the source workbook (source.xlsx) with some data
                 // -----------------------------------------------------------------
+                string sourceFileName = "source.xlsx";
+                string sourceFilePath = Path.Combine(sourceDir, sourceFileName);
+
                 Workbook sourceWb = new Workbook();
                 Worksheet sourceWs = sourceWb.Worksheets[0];
-                sourceWs.Name = "Sheet1";
+                sourceWs.Name = "DataSheet";
+                sourceWs.Cells["A1"].PutValue("Hello from source!");
+                sourceWs.Cells["A2"].PutValue(12345);
+                sourceWb.Save(sourceFilePath, SaveFormat.Xlsx);
+                Console.WriteLine($"Source workbook saved to: {sourceFilePath}");
 
-                // Populate some data in the source workbook (A1:A5)
-                for (int i = 0; i < 5; i++)
+                // -----------------------------------------------------------------
+                // 3. Create the destination workbook (dest.xlsx) that links to source.xlsx
+                // -----------------------------------------------------------------
+                string destFileName = "dest.xlsx";
+                string destFilePath = Path.Combine(destDir, destFileName);
+
+                Workbook destWb = new Workbook();
+                Worksheet destWs = destWb.Worksheets[0];
+                destWs.Name = "LinkSheet";
+
+                // Add formulas that reference the source workbook (file name only)
+                destWs.Cells["A1"].Formula = $"='[source.xlsx]DataSheet'!A1";
+                destWs.Cells["A2"].Formula = $"='[source.xlsx]DataSheet'!A2";
+
+                // Set the external link to a relative path
+                if (destWb.Worksheets.ExternalLinks.Count > 0)
                 {
-                    sourceWs.Cells[i, 0].PutValue(i + 1); // Values 1..5
+                    string relativePath = Path.Combine("..", "Source", sourceFileName);
+                    destWb.Worksheets.ExternalLinks[0].DataSource = relativePath;
+                    Console.WriteLine($"External link DataSource set to relative path: {relativePath}");
+                }
+                else
+                {
+                    Console.WriteLine("No external links were created – something went wrong.");
+                    return;
                 }
 
-                // Save the source workbook
-                sourceWb.Save(sourceFile);
+                destWb.Save(destFilePath, SaveFormat.Xlsx);
+                Console.WriteLine($"Destination workbook saved to: {destFilePath}");
 
                 // -----------------------------------------------------------------
-                // Step 2: Create the target workbook that will contain an external link
+                // 4. Simulate portability: copy both folders to a new location
                 // -----------------------------------------------------------------
-                Workbook targetWb = new Workbook();
-                Worksheet targetWs = targetWb.Worksheets[0];
-                targetWs.Name = "Main";
+                string portableSourceDir = Path.Combine(portableDir, "Source");
+                CopyDirectory(sourceDir, portableSourceDir);
 
-                // Build a relative path to the source workbook
-                string relativePath = Path.Combine("Data", "Source.xlsx").Replace("\\", "/");
+                string portableDestDir = Path.Combine(portableDir, "Destination");
+                CopyDirectory(destDir, portableDestDir);
 
-                // Insert a formula that references the source workbook using the relative path
-                targetWs.Cells["B2"].Formula = $"=SUM('[" + relativePath + "]Sheet1'!A1:A5)";
-
-                // -----------------------------------------------------------------
-                // Step 3: Save the target workbook
-                // -----------------------------------------------------------------
-                targetWb.Save(targetFile);
+                string portableDestPath = Path.Combine(portableDestDir, destFileName);
+                Console.WriteLine("\n--- Portability Test ---");
+                Console.WriteLine($"Opening destination workbook from portable location: {portableDestPath}");
 
                 // -----------------------------------------------------------------
-                // Step 4: Load the saved workbook to verify that the relative path is retained
+                // 5. Open the copied destination workbook and evaluate the formulas
                 // -----------------------------------------------------------------
-                if (!File.Exists(targetFile))
-                    throw new FileNotFoundException("Target workbook not found.", targetFile);
+                if (!File.Exists(portableDestPath))
+                {
+                    Console.WriteLine("Portable destination workbook not found.");
+                    return;
+                }
 
-                Workbook loadedWb = new Workbook(targetFile);
-                Worksheet loadedWs = loadedWb.Worksheets[0];
+                Workbook portableDestWb = new Workbook(portableDestPath);
 
-                // Output the formula to confirm the relative path
-                Console.WriteLine("Formula in B2 after reload: " + loadedWs.Cells["B2"].Formula);
+                // Set the absolute path so that relative external links can be resolved
+                portableDestWb.AbsolutePath = portableDestDir;
 
-                // Evaluate the formula (requires the source file to be accessible)
-                loadedWb.CalculateFormula();
-                Console.WriteLine("Calculated value in B2: " + loadedWs.Cells["B2"].Value);
+                // Calculate formulas (external links will be resolved using the relative path)
+                portableDestWb.CalculateFormula();
+
+                Worksheet portableDestWs = portableDestWb.Worksheets[0];
+                Console.WriteLine($"Value of A1 (should be from source): {portableDestWs.Cells["A1"].StringValue}");
+                Console.WriteLine($"Value of A2 (should be from source): {portableDestWs.Cells["A2"].StringValue}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error: " + ex.Message);
+                Console.WriteLine($"Error: {ex.Message}");
+            }
+        }
+
+        // Copies all files and sub‑directories from source to destination.
+        static void CopyDirectory(string source, string destination)
+        {
+            try
+            {
+                Directory.CreateDirectory(destination);
+
+                foreach (string filePath in Directory.GetFiles(source))
+                {
+                    string fileName = Path.GetFileName(filePath);
+                    string destFile = Path.Combine(destination, fileName);
+                    File.Copy(filePath, destFile, true);
+                }
+
+                foreach (string dirPath in Directory.GetDirectories(source))
+                {
+                    string dirName = Path.GetFileName(dirPath);
+                    string destSubDir = Path.Combine(destination, dirName);
+                    CopyDirectory(dirPath, destSubDir);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to copy directory '{source}' to '{destination}': {ex.Message}");
             }
         }
     }

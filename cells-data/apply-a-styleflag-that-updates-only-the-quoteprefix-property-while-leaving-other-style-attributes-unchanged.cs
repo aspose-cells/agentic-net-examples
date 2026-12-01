@@ -1,39 +1,39 @@
-// Title: Update only the QuotePrefix property of a cell with a StyleFlag in Aspose.Cells for .NET
-// AI Prompts: Apply a StyleFlag that sets QuotePrefix to true on a specific cell while leaving all other formatting unchanged in C#. | Toggle the QuotePrefix attribute of a cell without resetting its existing style using Aspose.Cells. | Use Aspose.Cells to modify only the QuotePrefix flag of a cell style programmatically.
-// Common Searches: Aspose.Cells C# set QuotePrefix on a cell without changing other styles | How to use StyleFlag to change only the QuotePrefix property in a workbook | Preserve existing cell formatting while enabling QuotePrefix in Aspose.Cells | Apply selective style flag for QuotePrefix in .NET Excel generation | Update cell QuotePrefix flag without affecting font color Aspose.Cells
-// Tags: Aspose.Cells StyleFlag QuotePrefix | C# update cell QuotePrefix without altering style | selective style flag application Aspose.Cells | preserve existing cell formatting Aspose.Cells | modify single style attribute .NET Excel
+// Title: How to use Aspose.Cells StyleFlag to change only the QuotePrefix of a cell in C#
+// Common Searches: Aspose.Cells C# set QuotePrefix without affecting other cell styles | Use StyleFlag to update only QuotePrefix property in Aspose.Cells workbook | Preserve existing cell formatting while enabling QuotePrefix in Aspose.Cells | C# Aspose.Cells SetStyle with selective StyleFlag for QuotePrefix | Apply QuotePrefix to a cell using Aspose.Cells StyleFlag example
+// Tags: StyleFlag selective update Aspose.Cells | QuotePrefix cell style Aspose.Cells | preserve existing formatting Aspose.Cells | SetStyle with flag Aspose.Cells | Excel cell style modification Aspose.Cells
 
+using System.Drawing;
 using Aspose.Cells;
 
-// The example creates a workbook, writes text to cell A1, retrieves its current style, sets the QuotePrefix property to true, creates a StyleFlag with only the QuotePrefix flag enabled, applies the style using this flag to keep all other formatting intact, and saves the file as output.xlsx.
+// Creates a workbook, applies a red font to cell A1, then defines a StyleFlag that enables only the QuotePrefix flag. Using SetStyle with this flag updates just the QuotePrefix property while all other cell formatting remains unchanged, and saves the workbook as Output.xlsx.
 class Program
 {
     static void Main()
     {
         // Create a new workbook
         Workbook workbook = new Workbook();
-
-        // Access the first worksheet
         Worksheet sheet = workbook.Worksheets[0];
 
-        // Get cell A1
+        // Access the target cell (e.g., A1)
         Cell cell = sheet.Cells["A1"];
-        cell.PutValue("Sample text");
 
-        // Retrieve the current style of the cell
-        Style style = cell.GetStyle();
+        // Example: set an initial style attribute to show it remains unchanged
+        Style initialStyle = cell.GetStyle();
+        initialStyle.Font.Color = Color.Red;
+        cell.SetStyle(initialStyle);
 
-        // Set only the QuotePrefix property to true
-        style.QuotePrefix = true;
+        // Prepare a new style with only the QuotePrefix property set
+        Style quoteStyle = cell.GetStyle();
+        quoteStyle.QuotePrefix = true;
 
-        // Create a StyleFlag and enable only the QuotePrefix flag
+        // Define a StyleFlag that enables updating only QuotePrefix
         StyleFlag flag = new StyleFlag();
-        flag.QuotePrefix = true;   // other flags remain false (default)
+        flag.QuotePrefix = true; // other flags remain false
 
-        // Apply the style to the cell using the flag
-        cell.SetStyle(style, flag);
+        // Apply the style using the flag; only QuotePrefix will be updated
+        cell.SetStyle(quoteStyle, flag);
 
         // Save the workbook
-        workbook.Save("output.xlsx");
+        workbook.Save("Output.xlsx");
     }
 }

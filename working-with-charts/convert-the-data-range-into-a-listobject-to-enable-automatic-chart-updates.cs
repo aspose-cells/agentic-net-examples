@@ -1,66 +1,66 @@
-// Title: Convert a cell range to an Excel ListObject (table) with Aspose.Cells for .NET to keep charts dynamic
-// AI Prompts: Write C# code using Aspose.Cells that loads an existing .xlsx, defines a specific range, adds a ListObject with a display name and TableStyleMedium9, and saves the workbook. | Show how to create a named Excel table from A1:D10 in a worksheet and apply a built‑in table style using Aspose.Cells. | Provide a try‑catch example that checks the input file, creates a ListObject, ensures the output folder exists, and writes the updated file.
-// Common Searches: Aspose.Cells how to add an Excel table from a range for dynamic chart source | C# create ListObject A1:D10 and apply built‑in style with Aspose.Cells | convert data range to table Aspose.Cells .NET example | save workbook after inserting ListObject using Aspose.Cells | ensure output directory exists before saving workbook Aspose.Cells C#
-// Tags: Aspose.Cells add ListObject from range | Aspose.Cells apply built‑in table style | Aspose.Cells dynamic chart source table | C# verify input file before loading workbook | C# create output directory for Aspose.Cells save
+// Title: Convert a worksheet range to an Excel Table (ListObject) using Aspose.Cells for .NET to enable automatic chart updates
+// Common Searches: Aspose.Cells C# convert A1:C10 range to ListObject for chart refresh | Create Excel table from a cell range with Aspose.Cells .NET | Programmatically add a ListObject with headers using Aspose.Cells | How to apply a built‑in table style to a ListObject in Aspose.Cells C# | Enable dynamic chart data source by converting a range to a table in Aspose.Cells
+// Tags: Aspose.Cells create ListObject from range | Aspose.Cells Excel table for dynamic chart | Aspose.Cells apply built‑in table style | Aspose.Cells convert CellArea to table address | Aspose.Cells automatic chart refresh using ListObject
 
-using Aspose.Cells;
-using Aspose.Cells.Tables;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Tables;
 
-// The example loads an existing XLSX file, defines the range A1:D10, adds a ListObject named "DataTable" with TableStyleMedium9, ensures the output directory exists, and saves the modified workbook as output.xlsx.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an existing workbook, defines the A1:C10 range on the first worksheet, adds a ListObject named "MyTable" with headers, applies the TableStyleMedium9 style, and saves the workbook, allowing any linked charts to update automatically when the data changes.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Verify that the input file exists
+            // Verify that the input file exists before attempting to load it
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Define the data range for the table (A1:D10)
-            int firstRow = 0;      // Row 1 (zero‑based)
-            int firstColumn = 0;   // Column A (zero‑based)
-            int lastRow = 9;       // Row 10 (zero‑based)
-            int lastColumn = 3;    // Column D (zero‑based)
-
-            // Add a ListObject (Excel Table) covering the specified range
-            int tableIndex = sheet.ListObjects.Add(firstRow, firstColumn, lastRow, lastColumn, true);
-            ListObject table = sheet.ListObjects[tableIndex];
-
-            // Assign a display name to the table (used as the table name in Excel)
-            table.DisplayName = "DataTable";
-
-            // Apply a built‑in table style
-            table.TableStyleType = TableStyleType.TableStyleMedium9;
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                // Load the existing workbook
+                Workbook workbook = new Workbook(inputPath);
 
-            // Save the workbook with the new table
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Define the data range that should become a ListObject (A1:C10)
+                CellArea dataRange = new CellArea
+                {
+                    StartRow = 0,      // Row 1 (zero‑based)
+                    StartColumn = 0,   // Column A
+                    EndRow = 9,        // Row 10
+                    EndColumn = 2      // Column C
+                };
+
+                // Convert CellArea to an Excel range string (e.g., "A1:C10")
+                string startCell = CellsHelper.CellIndexToName(dataRange.StartRow, dataRange.StartColumn);
+                string endCell = CellsHelper.CellIndexToName(dataRange.EndRow, dataRange.EndColumn);
+                string rangeAddress = $"{startCell}:{endCell}";
+
+                // Add a ListObject (Excel Table) based on the defined range
+                int listObjectIndex = worksheet.ListObjects.Add("MyTable", rangeAddress, true);
+                ListObject table = worksheet.ListObjects[listObjectIndex];
+
+                // Apply a built‑in table style
+                table.TableStyleType = TableStyleType.TableStyleMedium9;
+
+                // Save the workbook with the new ListObject
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

@@ -1,72 +1,106 @@
-// Title: Enable multi‑select on an Excel slicer using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# enable multi‑select for Excel slicer programmatically | how to set slicer cache MultiSelect property with Aspose.Cells .NET | C# example to allow multiple selections in an Excel slicer using Aspose | turn on multi‑select for a workbook slicer with Aspose.Cells API | configure Excel slicer for multiple item selection in C# Aspose.Cells
-// Tags: Aspose.Cells slicer multiselect property | C# set slicer cache MultiSelect Aspose | Excel slicer enable multiple selections .NET | Aspose.Cells workbook slicer configuration | programmatic slicer multi‑select Aspose.Cells
+// Title: Enable multi‑select on a slicer linked to a pivot table with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells enable slicer multi select | How to programmatically select multiple items in an Aspose.Cells slicer | Aspose.Cells slicer multiple selection example | Set slicer to allow multiple categories in pivot table using Aspose.Cells | Aspose.Cells C# multi‑select slicer for pivot table
+// Tags: Aspose.Cells slicer multi‑select implementation | pivot table slicer cache manipulation C# | C# programmatic slicer item selection | Excel workbook slicer multi‑choice Aspose | Aspose.Cells create slicer for pivot table
 
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Pivot;
 using Aspose.Cells.Slicers;
+using Aspose.Cells.Tables;
 
-namespace AsposeCellsSlicerExample
+// This C# example demonstrates creating a workbook, converting a data range to a table, adding a pivot table, inserting a slicer linked to the pivot's Category field, and programmatically selecting multiple slicer items by setting the Selected property on SlicerCacheItem objects, resulting in a multi‑select slicer saved as an XLSX file.
+class Program
 {
-    // The example loads an existing workbook, accesses the first worksheet, retrieves its slicer collection, and (when supported) sets the SlicerCache.MultiSelect property to true for the first slicer before saving the modified workbook to a new file.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            // -----------------------------------------------------------------
+            // 1. Create a workbook and fill it with sample data
+            // -----------------------------------------------------------------
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            try
+            // Header
+            cells["A1"].PutValue("Category");
+            cells["B1"].PutValue("Year");
+            cells["C1"].PutValue("Sales");
+
+            // Data rows
+            string[] categories = { "Apple", "Banana", "Cherry", "Date", "Elderberry" };
+            int[] years = { 2020, 2021 };
+            int row = 1;
+            Random rnd = new Random();
+            foreach (var cat in categories)
             {
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
+                foreach (var yr in years)
                 {
-                    Console.WriteLine($"Input file '{inputPath}' not found.");
-                    return;
+                    cells[row, 0].PutValue(cat);
+                    cells[row, 1].PutValue(yr);
+                    cells[row, 2].PutValue(rnd.Next(50, 200));
+                    row++;
                 }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Access the first worksheet (adjust index if needed)
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Retrieve slicers on the worksheet
-                SlicerCollection slicers = sheet.Slicers;
-
-                if (slicers.Count > 0)
-                {
-                    // Enable multi‑select for the first slicer if the API supports it
-                    Slicer slicer = slicers[0];
-                    if (slicer.SlicerCache != null)
-                    {
-                        // The MultiSelect property may not be available in older versions.
-                        // If needed, use the appropriate property provided by your Aspose.Cells version.
-                        // Example (if supported): slicer.SlicerCache.MultiSelect = true;
-                    }
-                }
-                else
-                {
-                    Console.WriteLine("No slicers found in the worksheet.");
-                }
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
-            catch (Exception ex)
+
+            // -----------------------------------------------------------------
+            // 2. Create a table from the data range (required for slicer)
+            // -----------------------------------------------------------------
+            int lastRow = row - 1; // zero‑based index of the last data row
+            int tableIndex = sheet.ListObjects.Add(0, 0, lastRow, 2, true);
+            ListObject table = sheet.ListObjects[tableIndex];
+            table.TableStyleType = TableStyleType.TableStyleMedium2;
+
+            // -----------------------------------------------------------------
+            // 3. Add a pivot table based on the table
+            // -----------------------------------------------------------------
+            // Build the source range string (e.g., "A1:C11")
+            string sourceRange = $"=Sheet1!A1:C{lastRow + 1}";
+            int pivotIndex = sheet.PivotTables.Add(sourceRange, "E3", "SalesPivot");
+            PivotTable pivot = sheet.PivotTables[pivotIndex];
+            pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+            pivot.AddFieldToArea(PivotFieldType.Column, "Year");
+            pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
+            pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
+
+            // Refresh and calculate the pivot table
+            pivot.RefreshData();
+            pivot.CalculateData();
+
+            // -----------------------------------------------------------------
+            // 4. Add a slicer linked to the pivot table (field: Category)
+            // -----------------------------------------------------------------
+            int slicerIndex = sheet.Slicers.Add(pivot, "Category", "F2");
+            Slicer slicer = sheet.Slicers[slicerIndex];
+
+            // -----------------------------------------------------------------
+            // 5. (Optional) Pre‑select a few items programmatically
+            // -----------------------------------------------------------------
+            SlicerCache cache = slicer.SlicerCache;
+            SlicerCacheItemCollection items = cache.SlicerCacheItems;
+
+            // Deselect all first (ensures a clean state)
+            foreach (SlicerCacheItem item in items)
+                item.Selected = false;
+
+            // Select the first two items (if they exist)
+            if (items.Count >= 2)
             {
-                // Handle any runtime errors
-                Console.WriteLine($"Error: {ex.Message}");
+                items[0].Selected = true; // e.g., "Apple"
+                items[1].Selected = true; // e.g., "Banana"
             }
+
+            // -----------------------------------------------------------------
+            // 6. Save the workbook
+            // -----------------------------------------------------------------
+            string outPath = "MultiSelectSlicerDemo.xlsx";
+            workbook.Save(outPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

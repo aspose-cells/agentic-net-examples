@@ -1,14 +1,14 @@
-// Title: Display a custom message for an empty DataTable using the If parameter in Aspose.Cells smart markers (C#)
-// AI Prompts: Generate C# code that inserts a smart marker with the &=If syntax to show "No orders found." when the bound Orders table has zero rows, then processes it with WorkbookDesigner. | Create an Excel template, place a conditional smart marker that checks Orders.Count=0, bind an empty DataSet, and save the output workbook using Aspose.Cells for .NET. | Write a C# example demonstrating how to use the If parameter in smart markers to handle empty collections and output a fallback message.
-// Common Searches: Aspose.Cells C# smart marker show message when DataTable is empty | How to use &=If in Aspose.Cells smart markers for zero‑record collections | WorkbookDesigner conditional smart marker syntax for empty dataset | Display "No data" text in Excel using Aspose.Cells smart markers and If parameter | C# example of smart marker If parameter with empty Orders table
-// Tags: Aspose.Cells smart marker If parameter | C# WorkbookDesigner empty collection handling | Excel template conditional text with smart markers | Aspose.Cells display no‑data message | smart marker collection count check C#
+// Title: Show a custom message for an empty collection using the If parameter in Aspose.Cells smart markers (C#)
+// Common Searches: how to use the If parameter in Aspose.Cells smart markers to show a message for an empty list in C# | Aspose.Cells smart marker conditional output when the data source collection has no rows | display custom text for empty dataset with WorkbookDesigner smart markers | C# example of handling empty smart marker collection using If clause in Aspose.Cells
+// Tags: smart marker if parameter | empty collection handling Aspose.Cells | conditional smart marker output C# | WorkbookDesigner empty dataset message | Aspose.Cells custom empty collection text
 
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads a template workbook, inserts a smart marker using the If parameter to output "No orders found." when the Orders DataTable is empty, binds an empty DataSet as the data source, processes the markers with WorkbookDesigner, and saves the resulting Excel file.
+// The example loads a template workbook, creates an empty Items list, converts it into a DataSet with a matching DataTable, processes the smart markers via WorkbookDesigner, and saves the resulting workbook. It demonstrates how the If parameter can be used to display a custom message when the collection is empty.
 class SmartMarkerIfExample
 {
     static void Main()
@@ -18,43 +18,49 @@ class SmartMarkerIfExample
             const string templatePath = "Template.xlsx";
             const string resultPath = "Result.xlsx";
 
-            // Verify that the template file exists to avoid FileNotFoundException
+            // Ensure the template file exists before loading.
             if (!File.Exists(templatePath))
-                throw new FileNotFoundException($"Template file not found: {templatePath}");
+            {
+                Console.WriteLine($"Template file \"{templatePath}\" not found.");
+                return;
+            }
 
-            // Load the template workbook
+            // Load the workbook that contains the smart marker template.
             Workbook workbook = new Workbook(templatePath);
 
-            // Access the first worksheet where the smart marker is placed
-            Worksheet sheet = workbook.Worksheets[0];
+            // Prepare the data source with an empty collection.
+            var data = new
+            {
+                Items = new List<string>()
+            };
 
-            // Insert a smart marker that uses the If parameter.
-            // Syntax: &=If(Orders.Count=0, "No orders found.", "")
-            sheet.Cells["A1"].PutValue("&=If(Orders.Count=0, \"No orders found.\", \"\")");
+            // Convert the anonymous object to a DataSet for WorkbookDesigner.
+            DataSet dataSet = new DataSet();
 
-            // Prepare the data source: an empty DataTable named "Orders"
-            DataTable ordersTable = new DataTable("Orders");
-            ordersTable.Columns.Add("OrderID", typeof(int));
-            ordersTable.Columns.Add("Product", typeof(string));
-            ordersTable.Columns.Add("Quantity", typeof(int));
-            // No rows are added, so the collection is empty
+            // Create a DataTable that matches the smart marker collection name.
+            DataTable itemsTable = new DataTable("Items");
+            itemsTable.Columns.Add("Item", typeof(string));
 
-            // Create a DataSet and add the empty table
-            DataSet data = new DataSet();
-            data.Tables.Add(ordersTable);
+            // Populate rows (none in this example because the list is empty).
+            foreach (var item in data.Items)
+            {
+                itemsTable.Rows.Add(item);
+            }
 
-            // Process the smart markers using WorkbookDesigner (correct API)
+            dataSet.Tables.Add(itemsTable);
+
+            // Process the smart markers using WorkbookDesigner.
             WorkbookDesigner designer = new WorkbookDesigner(workbook);
-            designer.SetDataSource(data);
+            designer.SetDataSource(dataSet);
             designer.Process();
 
-            // Save the result workbook
+            // Save the result workbook.
             workbook.Save(resultPath);
-            Console.WriteLine($"Workbook saved successfully to '{resultPath}'.");
+            Console.WriteLine($"Result saved to \"{resultPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

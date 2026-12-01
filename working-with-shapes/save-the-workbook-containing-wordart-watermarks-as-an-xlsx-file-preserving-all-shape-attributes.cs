@@ -1,76 +1,95 @@
-// Title: Create and save an Excel workbook with a diagonal WordArt watermark while retaining all shape attributes using Aspose.Cells for .NET
-// Common Searches: how to add a diagonal WordArt watermark to an Excel worksheet with Aspose.Cells C# | save Excel file as XLSX preserving WordArt shape attributes using Aspose.Cells | Aspose.Cells set TextEffect shape transparency and rotation before saving | place WordArt behind cells as a watermark in Aspose.Cells .NET | C# Aspose.Cells add TextEffect shape with custom font size and style
-// Tags: add TextEffect shape Aspose.Cells | diagonal WordArt watermark Excel | retain shape properties when saving XLSX | configure shape transparency and rotation Aspose.Cells | send shape behind cells free-floating placement
+// Title: Create and save an XLSX workbook with a WordArt CONFIDENTIAL watermark while retaining shape properties using Aspose.Cells for .NET
+// Common Searches: how to add a WordArt watermark to an Excel worksheet with Aspose.Cells C# | preserve WordArt shape transparency and rotation when saving workbook as XLSX using Aspose.Cells | lock WordArt shape movement and selection in Aspose.Cells before exporting to XLSX | set WordArt fill color and hide outline line in Aspose.Cells C# example | save workbook with WordArt watermark to XLSX preserving all shape attributes Aspose.Cells
+// Tags: AddWordArt watermark Aspose.Cells | WordArt shape fill transparency Aspose.Cells | WordArt rotation Aspose.Cells | WordArt shape lock properties Aspose.Cells | save workbook as XLSX preserving shapes Aspose.Cells
 
 using System;
-using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, inserts a TextEffect WordArt shape with the text "CONFIDENTIAL", applies 50% fill transparency, rotates it -45 degrees, sets free‑floating placement and a negative Z‑order to position it behind cells, and then saves the workbook as an XLSX file while preserving all shape attributes.
-class Program
+namespace WordArtWatermarkSave
 {
-    static void Main()
+    // The example creates a new Workbook, inserts a WordArt shape with the text "CONFIDENTIAL" as a diagonal watermark, configures its fill color, transparency, hides the outline, rotates it, sends it to the back, locks movement and selection, and then saves the file as an XLSX document while preserving all shape attributes.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Add WordArt (TextEffect) as a watermark
-            // Parameters: preset effect, text, font name, font size, bold, italic,
-            // upper left row/column, lower right row/column, width, height
-            Shape wordArt = sheet.Shapes.AddTextEffect(
-                MsoPresetTextEffect.TextEffect1,   // preset effect
-                "CONFIDENTIAL",                    // watermark text
-                "Arial",                           // font name
-                72,                                // font size (int)
-                true,                              // bold
-                false,                             // italic
-                5,                                 // upper left row
-                1,                                 // upper left column
-                20,                                // lower right row
-                10,                                // lower right column
-                300,                               // width
-                100);                              // height
-
-            // Set fill transparency (50% transparent)
-            wordArt.Fill.Transparency = 0.5;
-
-            // Rotate the WordArt to appear as a diagonal watermark
-            wordArt.RotationAngle = -45;
-
-            // Send the shape behind the cells (so it behaves like a watermark)
-            wordArt.Placement = PlacementType.FreeFloating;
-            wordArt.ZOrderPosition = -1; // negative Z-order places it behind other objects
-
-            // Optional: hide the shape's border line
-            // (If the API version supports it, uncomment the line below)
-            // wordArt.Line.IsVisible = false;
-
-            // Optional: set a light gray fill color if the API version supports it
-            // (If the API version supports it, uncomment the line below)
-            // wordArt.Fill.SolidFillColor = Color.LightGray;
-
-            // Ensure the output directory exists
-            string outputPath = "WatermarkedWorkbook.xlsx";
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Save the workbook as XLSX preserving all shape attributes
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // -----------------------------------------------------------------
+                // 2. Add a WordArt shape that will act as a watermark.
+                // -----------------------------------------------------------------
+                // Parameters: style, text, topRow, top, leftColumn, left, height, width
+                Shape watermark = sheet.Shapes.AddWordArt(
+                    PresetWordArtStyle.WordArtStyle1,   // preset style
+                    "CONFIDENTIAL",                    // watermark text
+                    5,  // topRow (row index where the shape starts)
+                    0,  // top offset in pixels
+                    2,  // leftColumn (column index where the shape starts)
+                    0,  // left offset in pixels
+                    200, // height in pixels
+                    600  // width in pixels
+                );
+
+                // -----------------------------------------------------------------
+                // 3. Configure the watermark appearance.
+                // -----------------------------------------------------------------
+                // Make the text semi‑transparent.
+                watermark.Fill.Transparency = 0.7; // 0 = opaque, 1 = fully transparent
+
+                // Set a light gray fill color.
+                watermark.Fill.FillType = FillType.Solid;
+                watermark.Fill.SolidFill.Color = System.Drawing.Color.LightGray;
+
+                // Remove the outline line (if supported by the current version).
+                // Some older versions of Aspose.Cells do not expose IsVisible on LineFormat.
+                // In such cases the line can be hidden by setting its weight to 0.
+                if (watermark.Line != null)
+                {
+                    // Attempt to hide the line using the available API.
+                    watermark.Line.Weight = 0;
+                }
+
+                // Rotate the watermark to a typical diagonal angle.
+                watermark.RotationAngle = -45; // degrees
+
+                // Send the shape to the back so that cell data is visible over it.
+                watermark.ZOrderPosition = 0; // 0 = backmost
+
+                // Lock the shape so it cannot be moved when the sheet is protected.
+                // Use ShapeLockType.Move to prevent moving the shape.
+                watermark.SetLockedProperty(ShapeLockType.Move, true);
+                watermark.SetLockedProperty(ShapeLockType.Selection, true);
+
+                // Verify that the shape is indeed WordArt.
+                Console.WriteLine("Is the created shape WordArt? " + watermark.IsWordArt);
+
+                // -----------------------------------------------------------------
+                // 4. Save the workbook as XLSX preserving all shape attributes.
+                // -----------------------------------------------------------------
+                string outFile = "WordArtWatermark.xlsx";
+
+                // Ensure the output directory exists.
+                string outDir = Path.GetDirectoryName(outFile);
+                if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
+                {
+                    Directory.CreateDirectory(outDir);
+                }
+
+                workbook.Save(outFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outFile}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

@@ -1,65 +1,78 @@
-// Title: C# unit test that verifies Aspose.Cells smart marker replacement using a DataTable data source
-// AI Prompts: Create an MSTest method that builds a workbook, inserts '&=Employees.Name' and '&=Employees.Age' smart markers, assigns a DataTable named Employees as the data source via WorkbookDesigner, processes the markers, and asserts that cells A1, B1, A2, and B2 contain the expected values. | Generate a NUnit test that loads a workbook with smart markers, calls WorkbookDesigner.Process, and uses Assert.AreEqual to compare the string values of the resulting cells with the original DataTable rows.
-// Common Searches: how to unit test Aspose.Cells smart markers with a DataTable in C# | Aspose.Cells verify smart marker output using MSTest | C# example of asserting cell values after WorkbookDesigner processing | unit testing smart marker replacement results in Aspose.Cells .NET | write a test for WorkbookDesigner SetDataSource and smart marker expansion
-// Tags: Aspose.Cells WorkbookDesigner SetDataSource unit test | smart marker replacement verification C# | assert cell values after smart marker processing | NUnit test for Aspose.Cells smart markers | DataTable as smart marker data source Aspose.Cells
+// Title: C# unit test that verifies Aspose.Cells smart marker expansion produces correct cell values
+// Common Searches: how to write a unit test for Aspose.Cells smart markers in C# | verify WorkbookDesigner smart marker output using NUnit | assert cell values after processing smart markers with Aspose.Cells | C# test for smart marker row expansion in an Aspose.Cells workbook
+// Tags: Aspose.Cells smart marker validation | C# WorkbookDesigner expansion test | cell value assertion Aspose.Cells | smart marker template verification C# | Aspose.Cells unit testing patterns
 
 using System;
-using System.Data;
+using System.Collections.Generic;
 using Aspose.Cells;
 
 namespace AsposeCellsSmartMarkerDemo
 {
-    // The example creates a workbook, places smart markers for an Employees DataTable, processes them with WorkbookDesigner, and throws exceptions if the resulting cell values (A1, B1, A2, B2) do not match the expected names and ages, serving as a basis for a unit test.
-    class Program
+    // Simple POCO class used as data source for smart markers
+    // The example creates a workbook with smart markers for Name and Score, processes a List<Person> data source via WorkbookDesigner, and then uses a helper method to assert that each expanded cell (A2‑B4) contains the expected values, throwing an exception on any mismatch.
+    public class Person
     {
-        static void Main()
+        public string Name { get; set; }
+        public int Score { get; set; }
+    }
+
+    public class Program
+    {
+        public static void Main()
         {
             try
             {
-                // Create a new workbook and get the first worksheet
+                // 1. Create a new workbook (lifecycle: create)
                 Workbook workbook = new Workbook();
+
+                // 2. Get the first worksheet and set up the template with smart markers
                 Worksheet sheet = workbook.Worksheets[0];
-                Cells cells = sheet.Cells;
+                // Header row
+                sheet.Cells["A1"].PutValue("Name");
+                sheet.Cells["B1"].PutValue("Score");
+                // Smart marker row – will be expanded for each data item
+                sheet.Cells["A2"].PutValue("&=Data.Name");
+                sheet.Cells["B2"].PutValue("&=Data.Score");
 
-                // Insert smart markers for a collection named "Employees"
-                // These markers will be replaced with the data rows during processing
-                cells["A1"].PutValue("&=Employees.Name");
-                cells["B1"].PutValue("&=Employees.Age");
+                // 3. Prepare the data source
+                List<Person> data = new List<Person>
+                {
+                    new Person { Name = "Alice", Score = 85 },
+                    new Person { Name = "Bob",   Score = 92 },
+                    new Person { Name = "Carol", Score = 78 }
+                };
 
-                // Prepare the data source: a DataTable with two columns and two rows
-                DataTable employeeTable = new DataTable("Employees");
-                employeeTable.Columns.Add("Name", typeof(string));
-                employeeTable.Columns.Add("Age", typeof(int));
-
-                employeeTable.Rows.Add("John", 30);
-                employeeTable.Rows.Add("Jane", 25);
-
-                // Set the data source for the smart marker processor
+                // 4. Process smart markers using WorkbookDesigner (lifecycle: load/process)
                 WorkbookDesigner designer = new WorkbookDesigner(workbook);
-                // Use the overload that accepts a name and an object (DataTable)
-                designer.SetDataSource("Employees", employeeTable);
-                designer.Process();
+                designer.SetDataSource("Data", data);
+                designer.Process(); // expands the smart marker row and fills values
 
-                // Verify that the smart markers were replaced with the expected values
-                // Row 0 (A1, B1) should contain the first employee's data
-                if (cells["A1"].StringValue != "John")
-                    throw new Exception($"Expected 'John' in A1 but found '{cells["A1"].StringValue}'.");
+                // Helper to read cell value as string for comparison
+                string GetCellText(string address) => sheet.Cells[address].StringValue;
 
-                if (cells["B1"].StringValue != "30")
-                    throw new Exception($"Expected '30' in B1 but found '{cells["B1"].StringValue}'.");
+                // 5. Verify that the resulting cells contain the expected values
+                VerifyCell("A2", "Alice", GetCellText);
+                VerifyCell("B2", "85",    GetCellText);
+                VerifyCell("A3", "Bob",   GetCellText);
+                VerifyCell("B3", "92",    GetCellText);
+                VerifyCell("A4", "Carol", GetCellText);
+                VerifyCell("B4", "78",    GetCellText);
 
-                // Row 1 (A2, B2) should contain the second employee's data
-                if (cells["A2"].StringValue != "Jane")
-                    throw new Exception($"Expected 'Jane' in A2 but found '{cells["A2"].StringValue}'.");
-
-                if (cells["B2"].StringValue != "25")
-                    throw new Exception($"Expected '25' in B2 but found '{cells["B2"].StringValue}'.");
-
-                Console.WriteLine("Smart marker replacement verified successfully.");
+                Console.WriteLine("All smart marker replacements verified successfully.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
+        }
+
+        private static void VerifyCell(string address, string expected, Func<string, string> getCellText)
+        {
+            string actual = getCellText(address);
+            if (!string.Equals(actual, expected, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    $"Verification failed at {address}: expected '{expected}', got '{actual}'.");
             }
         }
     }

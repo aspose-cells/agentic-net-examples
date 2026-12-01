@@ -1,13 +1,12 @@
-// Title: Export an Aspose.Cells workbook to HTML with default CSS and custom document properties in C#
-// AI Prompts: Write C# code that adds a custom document property to a Workbook and saves it as HTML using Aspose.Cells with the built‑in HtmlSaveOptions. | Show how to use HtmlSaveOptions to export an Excel workbook to HTML while keeping the automatically generated CSS and retaining any custom properties.
-// Common Searches: C# Aspose.Cells export workbook to HTML preserving generated CSS | How to include custom document properties when saving Excel as HTML with Aspose.Cells | Aspose.Cells HtmlSaveOptions default styling example in C# | Save Excel file to HTML with custom properties using Aspose.Cells library | Export workbook to HTML with default CSS and custom properties Aspose.Cells C#
-// Tags: Aspose.Cells HtmlSaveOptions default CSS | export workbook to HTML Aspose.Cells | custom property handling Aspose.Cells | C# Excel to HTML conversion Aspose.Cells | preserve generated CSS Aspose.Cells HTML export
+// Title: Export an Aspose.Cells workbook to HTML with custom document properties while keeping default CSS generation (C#)
+// Common Searches: C# Aspose.Cells save workbook as HTML with custom document properties | How to include custom document properties in HTML output using Aspose.Cells | Aspose.Cells HTML export default CSS style preservation C# | Save Excel workbook to HTML with custom properties using HtmlSaveOptions | Export workbook to HTML while retaining built‑in CSS in Aspose.Cells C#
+// Tags: Aspose.Cells HtmlSaveOptions custom document properties | export workbook to HTML default CSS Aspose.Cells | C# Aspose.Cells HTML export with custom properties | preserve built‑in CSS when saving Excel as HTML Aspose.Cells | HtmlSaveOptions SaveFormat.Html example
 
 using System;
 using Aspose.Cells;
 
-// The sample creates a workbook, adds a custom document property, and saves it as an HTML file using Aspose.Cells with default HtmlSaveOptions, which retains the automatically generated CSS.
-class Program
+// The example creates a Workbook, adds sample data and a custom document property, configures HtmlSaveOptions for HTML output (relying on the default CSS generation), and saves the workbook as an HTML file using Aspose.Cells in C#.
+class ExportWorkbookToHtml
 {
     static void Main()
     {
@@ -16,19 +15,27 @@ class Program
             // Create a new workbook (or load an existing one)
             Workbook workbook = new Workbook();
 
-            // Populate some data (optional, just for demonstration)
-            workbook.Worksheets[0].Cells["A1"].PutValue("Sample Text");
+            // Add sample data to the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Cells["A1"].PutValue("Name");
+            sheet.Cells["B1"].PutValue("Score");
+            sheet.Cells["A2"].PutValue("Alice");
+            sheet.Cells["B2"].PutValue(85);
+            sheet.Cells["A3"].PutValue("Bob");
+            sheet.Cells["B3"].PutValue(92);
 
-            // Add a custom document property
-            workbook.CustomDocumentProperties.Add("MyCustomProperty", "CustomValue");
+            // Set a custom document property (will be exported to HTML if supported)
+            workbook.CustomDocumentProperties.Add("Project", "Aspose.Cells Demo");
 
-            // Configure HTML save options (default settings are sufficient)
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
+            // Configure HTML save options
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
+            // The properties ExportCustomProperties and ExportCssStyle are not available in this version;
+            // default behavior will handle CSS generation and property export.
 
             // Export the workbook to HTML with the specified options
-            string outputPath = "ExportedWorkbook.html";
-            workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully exported to '{outputPath}'.");
+            string outputFile = "ExportedWorkbook.html";
+            workbook.Save(outputFile, htmlOptions);
+            Console.WriteLine($"Workbook successfully exported to '{outputFile}'.");
         }
         catch (Exception ex)
         {

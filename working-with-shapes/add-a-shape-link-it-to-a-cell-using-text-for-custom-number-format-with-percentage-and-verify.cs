@@ -1,63 +1,60 @@
-// Title: Add a rectangle shape linked to a cell with a custom 0.00% number format using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that inserts a rectangle shape, sets its Text property to a formula referencing cell B2, and ensures the shape displays the cell's custom percentage format. | Write a snippet that applies the custom number format "0.00%" to a cell, links a shape's text to that cell via a formula, triggers workbook calculation, and prints the shape's displayed text. | Create a program that places a shape at a specific row/column, binds its text to a formatted cell, recalculates all formulas, and saves the workbook.
-// Common Searches: how to bind a shape's text to a cell value in Aspose.Cells .NET | display cell's custom percentage format inside a rectangle shape using Aspose.Cells | link shape to cell formula and recalculate workbook Aspose.Cells C# example | add rectangle shape at C3 and show B2 formatted as percentage Aspose.Cells
-// Tags: rectangle shape insertion Aspose.Cells | shape text formula linking Aspose.Cells | cell custom percentage format Aspose.Cells | workbook formula calculation Aspose.Cells | shape text verification Aspose.Cells
+// Title: Create a rectangle shape linked to a worksheet cell using the TEXT function for percentage formatting and verify the result with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# link shape text to cell using TEXT function with percentage format | how to display cell value as percentage inside a shape in Aspose.Cells | verify shape text after workbook.CalculateFormula in Aspose.Cells .NET | add rectangle shape and bind its text to A1 with custom number format using Aspose.Cells | C# Aspose.Cells shape text evaluation example
+// Tags: rectangle shape cell binding Aspose.Cells | percentage formatting with TEXT function in shape | shape text verification after formula recalculation | Aspose.Cells workbook.CalculateFormula usage | C# shape text evaluation from worksheet cell
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, writes a numeric value to B2, applies a custom 0.00% format, adds a rectangle shape at C3, links the shape's text to B2 using a formula, recalculates formulas so the shape shows "12.34%", prints the displayed text, and saves the file as LinkedShape.xlsx.
-class Program
+namespace AsposeCellsShapeLinkExample
 {
-    static void Main()
+    // The example creates a new workbook, writes a numeric value to cell A1, adds a rectangle shape, sets the shape's text to the result of the TEXT function with a custom percentage format referencing A1, recalculates all formulas, retrieves the evaluated shape text, compares it to the expected "12.34%" and outputs the verification result, then saves the workbook as ShapeLinkExample.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook (lifecycle rule: create)
+                Workbook workbook = new Workbook();
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Put a numeric value into cell B2 (12.34%)
-            Cell targetCell = sheet.Cells["B2"];
-            targetCell.PutValue(0.1234);
+                // Put a numeric value in cell A1
+                sheet.Cells["A1"].PutValue(0.1234);
 
-            // Apply a custom number format for percentage (e.g., 0.00%)
-            Style style = targetCell.GetStyle();
-            style.Custom = "0.00%";
-            targetCell.SetStyle(style);
+                // Add a rectangle shape to the worksheet
+                // Parameters: shape type, upper left row, upper left column, top, left, height, width
+                Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 2, 0, 0, 100, 200);
 
-            // Add a rectangle shape to the worksheet
-            // Parameters: shape type, upper left row, upper left column, top, left, height, width
-            Shape shape = sheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle, // shape type
-                2,    // upper left row (zero‑based, row 3)
-                2,    // upper left column (zero‑based, column C)
-                0,    // top offset in pixels
-                0,    // left offset in pixels
-                100,  // height in points
-                200   // width in points
-            );
+                // Link the shape's text to cell A1 using the TEXT function with a custom percentage format
+                shape.Text = "=TEXT(A1,\"0.00%\")";
 
-            // Link the shape's text to the cell using a formula.
-            // The shape will display the formatted value of B2 (12.34%).
-            shape.Text = "=B2";
+                // Recalculate all formulas so the shape's text is updated
+                workbook.CalculateFormula();
 
-            // Calculate all formulas so the linked shape reflects the cell's value
-            workbook.CalculateFormula();
+                // Retrieve the evaluated text from the shape
+                string shapeText = shape.Text;
 
-            // Verify the shape's displayed text
-            string displayedText = shape.Text; // Should be "12.34%" after calculation
-            Console.WriteLine($"Shape text: {displayedText}");
+                // Verify that the shape's text matches the expected formatted value
+                string expectedText = "12.34%";
+                if (shapeText == expectedText)
+                {
+                    Console.WriteLine("Verification succeeded: Shape text is correctly formatted as " + shapeText);
+                }
+                else
+                {
+                    Console.WriteLine($"Verification failed: Expected '{expectedText}' but got '{shapeText}'.");
+                }
 
-            // Save the workbook to verify the result in Excel
-            workbook.Save("LinkedShape.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Save the workbook to a file (lifecycle rule: save)
+                workbook.Save("ShapeLinkExample.xlsx");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred: " + ex.Message);
+            }
         }
     }
 }

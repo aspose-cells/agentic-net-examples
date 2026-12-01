@@ -1,55 +1,60 @@
-// Title: C# command‑line tool to encrypt an Excel workbook with Aspose.Cells and save it with an _encrypted suffix
-// Common Searches: how to encrypt an existing .xlsx file using Aspose.Cells in a C# console application | C# command line program to add password protection to an Excel workbook with Aspose.Cells | save encrypted Excel workbook to a new file name using Aspose.Cells CLI tool | encrypt Excel workbook from file path argument and output encrypted file location in C# | Aspose.Cells encrypt workbook from command line and specify output directory
-// Tags: Aspose.Cells workbook password encryption | C# console tool for Excel file protection | command‑line generation of encrypted .xlsx | output path with _encrypted suffix for Excel | Workbook.Settings.Password usage in .NET
+// Title: Create a C# command‑line tool that encrypts an Excel workbook with a password using Aspose.Cells and saves it with an _encrypted suffix
+// Common Searches: how to add password protection to an Excel file using Aspose.Cells in a C# console app | C# command line program to encrypt a .xlsx workbook and output to a new file | Aspose.Cells encrypt workbook from file path argument and save with custom suffix | encrypt Excel workbook via command line and get encrypted file path in C# | save password‑protected Excel workbook using Aspose.Cells console application
+// Tags: Aspose.Cells workbook password encryption | C# console utility for Excel file protection | Workbook.Settings.Password API usage | command‑line Excel encryption with output suffix | generate encrypted file path programmatically
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// A C# console application that takes an input file path, loads the workbook with Aspose.Cells, sets a static password via Workbook.Settings.Password to encrypt the file, builds an output path by appending "_encrypted" to the original name, saves the encrypted workbook as XLSX, and writes the new file location to the console while handling missing arguments, missing files, and runtime exceptions.
-class Program
+namespace WorkbookEncryptor
 {
-    static void Main(string[] args)
+    // A C# console application that accepts an Excel file path, loads the workbook with Aspose.Cells, applies a password via Workbook.Settings.Password, builds a new filename by appending "_encrypted", saves the protected workbook, and prints the encrypted file location, with basic argument validation and error handling.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
             // Verify that a file path argument was provided
             if (args.Length == 0)
             {
-                Console.WriteLine("Usage: encryptworkbook <inputFilePath>");
+                Console.WriteLine("Usage: WorkbookEncryptor <input-file-path>");
                 return;
             }
 
             string inputPath = args[0];
 
-            // Check that the input file exists
+            // Validate input file existence
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"File not found: {inputPath}");
+                Console.WriteLine($"Error: File not found - {inputPath}");
                 return;
             }
 
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
+            try
+            {
+                // Load the workbook from the specified path
+                Workbook workbook = new Workbook(inputPath);
 
-            // Set a password to encrypt the workbook
-            workbook.Settings.Password = "Password123"; // Replace or obtain from user input as needed
+                // Set a password to encrypt the workbook.
+                // Change the password value as needed.
+                string password = "MySecretPassword";
+                workbook.Settings.Password = password;
 
-            // Build the output file path (original name with "_encrypted" suffix)
-            string directory = Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory();
-            string fileNameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
-            string outputPath = Path.Combine(directory, $"{fileNameWithoutExt}_encrypted.xlsx");
+                // Build the output file path (same folder, with "_encrypted" suffix)
+                string directory = Path.GetDirectoryName(inputPath);
+                string filenameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
+                string extension = Path.GetExtension(inputPath);
+                string outputPath = Path.Combine(directory, $"{filenameWithoutExt}_encrypted{extension}");
 
-            // Save the encrypted workbook to the new location
-            workbook.Save(outputPath, SaveFormat.Xlsx);
+                // Save the encrypted workbook to the new location
+                workbook.Save(outputPath);
 
-            // Output the location of the encrypted file
-            Console.WriteLine($"Encrypted workbook saved to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Output the new location
+                Console.WriteLine($"Encrypted workbook saved to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

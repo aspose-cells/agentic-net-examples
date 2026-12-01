@@ -1,13 +1,12 @@
-// Title: Change a worksheet’s page setup paper size to A3, A4, and Letter sequentially with Aspose.Cells for .NET
-// AI Prompts: Assign PaperSizeType.PaperA3 to sheet.PageSetup.PaperSize, then PaperSizeType.PaperA4, then PaperSizeType.PaperLetter, adding each size label to a List<string>. | Iterate over the List<string> to write each recorded size to the console and finally save the workbook as PaperSizeDemo.xlsx.
-// Common Searches: asp.net set worksheet paper size to A3 using Aspose.Cells | c# change Aspose.Cells worksheet page setup to A4 then Letter | how to log paper size changes in an Aspose.Cells workbook | using PaperSizeType enumeration to modify page setup in Aspose.Cells C# | save workbook after updating page setup paper size Aspose.Cells
-// Tags: Aspose.Cells worksheet page setup paper size | C# PaperSizeType enumeration usage | record applied paper sizes in Aspose.Cells | save workbook after page setup modification Aspose.Cells | sequential paper size changes Aspose.Cells
+// Title: How to change a worksheet's page setup paper size sequentially to A3, A4, and Letter using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set worksheet page setup to A3 then A4 then Letter | record each PaperSizeType after changing page setup in Aspose.Cells | C# example for sequential paper size changes in an Excel worksheet | how to log applied paper sizes when modifying worksheet PageSetup with Aspose.Cells | save workbook after updating multiple page setup paper sizes in C#
+// Tags: Aspose.Cells set worksheet page setup paper size | C# sequential PaperSizeType changes | record applied PaperSizeType values | save workbook after page setup modifications | Aspose.Cells PaperSizeType enumeration usage
 
-using Aspose.Cells;
 using System;
 using System.Collections.Generic;
+using Aspose.Cells;
 
-// // Demonstrates creating a workbook, accessing the first worksheet, sequentially setting its PageSetup.PaperSize to A3, A4, and Letter, recording each size in a list, printing the recorded sizes, and saving the workbook.
+// The sample creates a new workbook, accesses the first worksheet, and changes its PageSetup.PaperSize property to A3, then A4, then Letter. Each applied PaperSizeType is added to a List, printed to the console, and the workbook is saved as SequentialPaperSizes.xlsx.
 class Program
 {
     static void Main()
@@ -19,27 +18,28 @@ class Program
         Worksheet sheet = workbook.Worksheets[0];
 
         // List to record the paper sizes applied
-        List<string> recordedSizes = new List<string>();
+        List<PaperSizeType> appliedSizes = new List<PaperSizeType>();
 
-        // Change paper size to A3 and record
+        // Set paper size to A3 and record
         sheet.PageSetup.PaperSize = PaperSizeType.PaperA3;
-        recordedSizes.Add("A3");
+        appliedSizes.Add(sheet.PageSetup.PaperSize);
 
-        // Change paper size to A4 and record
+        // Set paper size to A4 and record
         sheet.PageSetup.PaperSize = PaperSizeType.PaperA4;
-        recordedSizes.Add("A4");
+        appliedSizes.Add(sheet.PageSetup.PaperSize);
 
-        // Change paper size to Letter and record
+        // Set paper size to Letter and record
         sheet.PageSetup.PaperSize = PaperSizeType.PaperLetter;
-        recordedSizes.Add("Letter");
+        appliedSizes.Add(sheet.PageSetup.PaperSize);
 
         // Output the recorded paper sizes
-        foreach (string size in recordedSizes)
+        Console.WriteLine("Applied paper sizes in sequence:");
+        foreach (PaperSizeType size in appliedSizes)
         {
-            Console.WriteLine($"Recorded paper size: {size}");
+            Console.WriteLine(size);
         }
 
-        // Save the workbook (optional)
-        workbook.Save("PaperSizeDemo.xlsx");
+        // Save the workbook to a file
+        workbook.Save("SequentialPaperSizes.xlsx");
     }
 }

@@ -1,53 +1,48 @@
-// Title: How to register a custom calculation engine with an Aspose.Cells workbook before calling CalculateFormula in C#
-// Common Searches: Aspose.Cells C# register custom calculation engine before CalculateFormula | override default formula calculation engine in Aspose.Cells .NET | use custom formula evaluator with Aspose.Cells workbook in C# | set custom calculation engine for Excel formulas using Aspose.Cells | C# Aspose.Cells example for plugging in a custom calculation engine | how to replace the default calculation engine in Aspose.Cells
-// Tags: custom formula engine Aspose.Cells C# | replace default calculation engine .NET | register custom engine workbook Aspose.Cells | Aspose.Cells CalculateFormula custom engine | C# Excel custom evaluator Aspose.Cells
+// Title: How to register a custom calculation engine with an Aspose.Cells workbook in C# before evaluating formulas
+// Common Searches: c# set custom calculation engine for Aspose.Cells workbook before CalculateFormula | how to replace default formula evaluator with a custom engine in Aspose.Cells | Aspose.Cells custom calculation engine example C# | register user-defined calculation engine in an Aspose.Cells workbook | override Excel formula calculation in Aspose.Cells using a custom engine
+// Tags: custom calculation engine registration Aspose.Cells | override default formula evaluator C# | Aspose.Cells workbook calculation engine customization | replace Aspose.Cells formula evaluator with custom engine | Excel formula calculation custom engine Aspose.Cells | assign custom engine before CalculateFormula
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// This C# example creates a new Aspose.Cells Workbook, writes numeric values to cells A1 and A2, assigns a SUM formula to A3, demonstrates where to register a custom calculation engine with the workbook's CalculationEngine before invoking CalculateFormula, performs the calculation, ensures the output directory exists, and saves the workbook as CustomEngineResult.xlsx with comprehensive error handling.
-public class Program
+namespace CustomCalculationEngineDemo
 {
-    static void Main()
+    // The sample creates a new Workbook, writes values to cells A1 and A2, sets a SUM formula in A3, and saves the file as Output.xlsx. To use a custom calculation engine, assign an implementation of ICalculationEngine to workbook.CalculationEngine before calling workbook.CalculateFormula, which replaces the default evaluator for all subsequent formula calculations.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook.
-            Workbook workbook = new Workbook();
-
-            // Add data and a formula.
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue(10);
-            sheet.Cells["A2"].PutValue(20);
-            sheet.Cells["A3"].Formula = "=SUM(A1:A2)";
-
-            // Calculate all formulas using the default calculation engine.
-            workbook.CalculateFormula();
-
-            // Define output path.
-            string outputPath = "CustomEngineResult.xlsx";
-
-            // Save the workbook, ensuring the directory exists.
             try
             {
-                string directory = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+                // Create a new workbook (create rule)
+                Workbook workbook = new Workbook();
+
+                // Example: add data and a formula
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Cells["A1"].PutValue(10);
+                sheet.Cells["A2"].PutValue(20);
+                sheet.Cells["A3"].Formula = "=SUM(A1:A2)";
+
+                // Invoke calculation (uses default engine)
+                workbook.CalculateFormula();
+
+                // Define output path and ensure directory exists
+                string outputPath = "Output.xlsx";
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!Directory.Exists(outputDir))
                 {
-                    Directory.CreateDirectory(directory);
+                    Directory.CreateDirectory(outputDir);
                 }
 
+                // Save the workbook (save rule)
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-            catch (Exception saveEx)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Error saving workbook: {saveEx.Message}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

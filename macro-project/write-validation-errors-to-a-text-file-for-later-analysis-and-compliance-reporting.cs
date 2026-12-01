@@ -1,54 +1,104 @@
-// Title: Export Excel workbook validation errors to a text file using Aspose.Cells for .NET (fallback when ValidationOptions missing)
-// Common Searches: how to log Excel validation errors to a .txt file with Aspose.Cells in C# | Aspose.Cells fallback code for missing ValidationOptions when exporting validation messages | write custom validation error report to a text file while processing a workbook in .NET | save placeholder validation message to a log file when Aspose.Cells validation API is unavailable | export workbook processing compliance errors to a text file using Aspose.Cells
-// Tags: Aspose.Cells export validation errors to text file | C# fallback handling missing ValidationOptions | Excel workbook error logging .NET | placeholder validation message file output | compliance reporting workbook processing Aspose.Cells
+// Title: Create a C# .NET program that scans an Excel workbook with Aspose.Cells and writes all error‑type cells to a validation_errors.txt report
+// Common Searches: C# Aspose.Cells scan workbook for #DIV/0! and other error values and export to txt | how to generate a validation error log from an Excel file using Aspose.Cells in .NET | write Excel error cells to a text file with Aspose.Cells C# example | Aspose.Cells detect IsError cells across all worksheets and save report | command line tool for extracting Excel formula errors using Aspose.Cells
+// Tags: Aspose.Cells extract error cells C# | write validation error report txt Aspose.Cells | scan worksheets used range for IsError Aspose.Cells | C# generate Excel error log Aspose.Cells | command line Excel validation tool .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example checks for the input workbook, loads it with Aspose.Cells, writes a placeholder message to validation_errors.txt indicating that validation APIs are unavailable, ensures the output directory exists, saves the workbook unchanged, and logs completion.
-class ValidationErrorExporter
+namespace ValidationErrorReporter
 {
-    static void Main()
+    // The sample validates a command‑line argument, loads the specified Excel file with Aspose.Cells, iterates through every worksheet’s used range, identifies cells whose type is IsError (e.g., #DIV/0!, #N/A), and writes each worksheet name, cell address, and error text to a validation_errors.txt file placed beside the executable. If no error cells are found, a corresponding message is recorded, and any unexpected exceptions are appended to the same report.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-            const string errorLogPath = "validation_errors.txt";
-
-            // Ensure the input workbook exists.
-            if (!File.Exists(inputPath))
+            // Validate input arguments
+            if (args.Length == 0)
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                Console.WriteLine("Usage: ValidationErrorReporter <excel-file-path>");
                 return;
             }
 
-            // Load the workbook.
-            Workbook workbook = new Workbook(inputPath);
+            string excelPath = args[0];
 
-            // Attempt to perform validation if the API is available.
-            // In some Aspose.Cells versions ValidationOptions and related types are not present.
-            // Write a placeholder message to the log file.
-            using (StreamWriter writer = new StreamWriter(errorLogPath, false))
+            if (!File.Exists(excelPath))
             {
-                writer.WriteLine("Validation not performed: Validation APIs are unavailable in this Aspose.Cells version.");
+                Console.WriteLine($"Error: The file \"{excelPath}\" does not exist.");
+                return;
             }
 
-            // Ensure the directory for the output file exists.
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+            // Determine output file path (same folder as the executable)
+            string outputPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "validation_errors.txt");
 
-            // Save the workbook (no changes made during validation).
-            workbook.Save(outputPath);
-            Console.WriteLine("Processing completed. Message written to " + errorLogPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(excelPath);
+
+                // Prepare the writer (overwrite any existing file)
+                using (StreamWriter writer = new StreamWriter(outputPath, false))
+                {
+                    writer.WriteLine($"Validation Error Report for \"{Path.GetFileName(excelPath)}\"");
+                    writer.WriteLine($"Generated on {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+                    writer.WriteLine(new string('=', 80));
+                    writer.WriteLine();
+
+                    bool anyErrors = false;
+
+                    // Iterate through all worksheets
+                    foreach (Worksheet sheet in workbook.Worksheets)
+                    {
+                        Cells cells = sheet.Cells;
+
+                        // Determine the used range via max data row/column
+                        int maxRow = cells.MaxDataRow;
+                        int maxCol = cells.MaxDataColumn;
+
+                        // If the sheet is empty, skip
+                        if (maxRow < 0 || maxCol < 0)
+                            continue;
+
+                        // Iterate row by row within the used range
+                        for (int row = 0; row <= maxRow; row++)
+                        {
+                            for (int col = 0; col <= maxCol; col++)
+                            {
+                                Cell cell = cells[row, col];
+
+                                // Detect error cells by checking the cell type
+                                if (cell.Type == CellValueType.IsError)
+                                {
+                                    anyErrors = true;
+                                    string address = cell.Name; // e.g., "B5"
+                                    string error = cell.StringValue; // error string like "#DIV/0!"
+                                    writer.WriteLine($"Worksheet: \"{sheet.Name}\", Cell: {address}, Error: {error}");
+                                }
+                            }
+                        }
+                    }
+
+                    if (!anyErrors)
+                    {
+                        writer.WriteLine("No validation (error) cells were found in the workbook.");
+                    }
+                }
+
+                Console.WriteLine($"Validation error report written to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Log unexpected exceptions to console and also to the output file for traceability
+                Console.WriteLine($"An exception occurred: {ex.Message}");
+                try
+                {
+                    File.AppendAllText(outputPath, $"Exception: {ex}{Environment.NewLine}");
+                }
+                catch
+                {
+                    // Swallow any secondary errors while attempting to write the exception details
+                }
+            }
         }
     }
 }

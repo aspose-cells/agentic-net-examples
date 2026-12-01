@@ -1,49 +1,35 @@
-// Title: How to retrieve the page‑setup Zoom scaling factor after fitting an Aspose.Cells worksheet to a single printed page in C#
-// AI Prompts: Create C# code that sets Worksheet.PageSetup.FitToPagesWide = 1 and FitToPagesTall = 1 with Aspose.Cells, then reads the Worksheet.PageSetup.Zoom value and prints it. | Write a C# example that configures a workbook to print on one page using Aspose.Cells and returns the calculated scaling percentage from the Zoom property.
-// Common Searches: Aspose.Cells .NET get Zoom percentage after setting FitToPagesWide and FitToPagesTall | C# determine print scaling factor for Excel worksheet using Aspose.Cells page setup | How to read page setup scaling factor when fitting worksheet to one page in Aspose.Cells | Retrieve worksheet zoom value after FitToPagesWide=1 in Aspose.Cells C#
-// Tags: Aspose.Cells page setup FitToPagesWide property | Aspose.Cells page setup FitToPagesTall usage | Aspose.Cells retrieve Zoom scaling | C# Aspose.Cells print scaling factor | Aspose.Cells fit worksheet on one printed page
+// Title: How to obtain the page‑setup scaling factor after fitting an Excel worksheet to a single printed page with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# get page setup zoom after setting FitToPagesWide and FitToPagesTall | retrieve scaling percentage for one‑page print using Aspose.Cells PageSetup | determine print scaling factor programmatically with Aspose.Cells .NET | C# read calculated zoom value when fitting an Excel sheet to a single page in Aspose.Cells | how to fetch PageSetup.Zoom after applying FitToPages in Aspose.Cells
+// Tags: Aspose.Cells PageSetup FitToPages scaling | retrieve PageSetup.Zoom value C# | fit worksheet to single printed page Aspose.Cells | calculate print scaling factor .NET | Excel workbook page setup zoom Aspose.Cells
 
 using Aspose.Cells;
 using System;
 
-// Demonstrates creating a workbook, populating data, configuring the worksheet to fit on a single printed page with FitToPagesWide and FitToPagesTall, reading the resulting Zoom scaling factor, and outputting the percentage.
+// The example loads an existing workbook, accesses the first worksheet, sets PageSetup.FitToPagesWide and FitToPagesTall to 1 to force the content onto one printed page, reads the resulting PageSetup.Zoom property as the scaling factor (percentage), outputs it, and saves the workbook preserving the page‑setup configuration.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+        // Load an existing workbook
+        Workbook workbook = new Workbook("input.xlsx");
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+        // Access the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate the worksheet with sample data
-            sheet.Cells["A1"].PutValue("Item");
-            sheet.Cells["B1"].PutValue("Quantity");
-            sheet.Cells["A2"].PutValue("Apples");
-            sheet.Cells["B2"].PutValue(150);
-            sheet.Cells["A3"].PutValue("Oranges");
-            sheet.Cells["B3"].PutValue(200);
-            // Add more rows as needed...
+        // Get the page‑setup object
+        PageSetup pageSetup = sheet.PageSetup;
 
-            // Configure page setup to fit the entire sheet on a single printed page
-            sheet.PageSetup.FitToPagesWide = 1; // fit width to 1 page
-            sheet.PageSetup.FitToPagesTall = 1; // fit height to 1 page
+        // Configure the page setup to fit the entire sheet on a single printed page
+        pageSetup.FitToPagesWide = 1;
+        pageSetup.FitToPagesTall = 1;
 
-            // After setting FitToPages, the Zoom property reflects the scaling factor (percentage)
-            double scalingFactor = sheet.PageSetup.Zoom;
+        // After setting FitToPages, the Zoom property reflects the scaling factor (percentage)
+        int scalingFactor = pageSetup.Zoom;
 
-            // Output the scaling factor
-            Console.WriteLine("Scaling factor to fit on one page: " + scalingFactor + "%");
+        // Output the scaling factor
+        Console.WriteLine($"Scaling factor to fit on one printed sheet: {scalingFactor}%");
 
-            // Save the workbook (optional)
-            workbook.Save("ScaledWorksheet.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
-        }
+        // Save the workbook (optional, retains the page‑setup settings)
+        workbook.Save("output.xlsx");
     }
 }

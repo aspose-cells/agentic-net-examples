@@ -1,36 +1,68 @@
-// Title: Insert a new column at position 2, copy original column styles, and export the worksheet to PDF using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code with Aspose.Cells that inserts a column at index 1, copies the style from column A to the new column for every row, and saves the workbook as a PDF file. | Generate a .NET routine that loads an Excel workbook, adds a second column while preserving the formatting of the first column, and converts the updated sheet to PDF using Aspose.Cells.
-// Common Searches: Aspose.Cells C# insert column at second position and keep original formatting | How to copy column A style to a newly inserted column with Aspose.Cells .NET | Save Excel workbook as PDF after adding a column using Aspose.Cells | C# Aspose.Cells duplicate cell style between columns before PDF export | Preserve formatting when inserting a column in Aspose.Cells and convert to PDF
-// Tags: insert column Aspose.Cells C# | duplicate column formatting Aspose.Cells | export workbook to PDF Aspose.Cells | preserve cell style after column insertion | copy cell style between columns Aspose.Cells
+// Title: Insert a new column at position 2, copy its style from the left column, and export the worksheet to PDF with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells insert column at second position and copy formatting | How to duplicate column styles after inserting a column using Aspose.Cells .NET | Save modified Excel workbook as PDF with Aspose.Cells in C# | Copy cell style from one column to another before PDF export using Aspose.Cells | Insert column with style copy and export to PDF Aspose.Cells example
+// Tags: insert column with style copy Aspose.Cells | copy column cell style C# Aspose.Cells | save worksheet as PDF Aspose.Cells .NET | Excel to PDF conversion after column insertion Aspose.Cells | preserve formatting when inserting column Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// Loads input.xlsx, inserts a column at index 1, copies the style from column A to the new column for all rows, and saves the workbook as output.pdf in PDF format.
+// The C# program loads an existing Excel file, checks its presence, inserts a new column at index 1 (second position) while copying the style from the adjacent left column, iterates through all populated rows to transfer the original column's cell styles to the new column, ensures the output directory exists, and finally saves the updated workbook as a PDF file using Aspose.Cells' SaveFormat.Pdf, with basic error handling for missing files and runtime exceptions.
 class Program
 {
     static void Main()
     {
-        // Load the existing workbook
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
-
-        // Insert a new column at position two (zero‑based index 1)
-        sheet.Cells.InsertColumn(1);
-
-        // Copy cell styles from the original first column (index 0) to the new column (index 1)
-        int maxRow = sheet.Cells.MaxDataRow;
-        int totalRows = Math.Max(maxRow + 1, sheet.Cells.MaxRow + 1);
-        for (int row = 0; row < totalRows; row++)
+        try
         {
-            Cell sourceCell = sheet.Cells[row, 0];
-            Cell destCell = sheet.Cells[row, 1];
-            destCell.SetStyle(sourceCell.GetStyle());
-        }
+            // Path to the source Excel file
+            string inputPath = "input.xlsx";
 
-        // Save the workbook as PDF
-        workbook.Save("output.pdf", SaveFormat.Pdf);
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
+
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Get the first worksheet (adjust index if needed)
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Insert a new column at position two (zero‑based index 1)
+            // The second argument 'true' copies the style from the left column
+            sheet.Cells.InsertColumn(1, true);
+
+            // Copy cell styles from the original column (now at index 0) to the new column (index 1)
+            // Iterate through all rows that have data
+            int maxRow = sheet.Cells.MaxDataRow;
+            for (int row = 0; row <= maxRow; row++)
+            {
+                // Source cell (original column)
+                Cell sourceCell = sheet.Cells[row, 0];
+                // Destination cell (new column)
+                Cell destCell = sheet.Cells[row, 1];
+
+                // Copy the style
+                destCell.SetStyle(sourceCell.GetStyle());
+            }
+
+            // Ensure the output directory exists
+            string outputPath = "output.pdf";
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the modified workbook as PDF
+            workbook.Save(outputPath, SaveFormat.Pdf);
+            Console.WriteLine($"Workbook saved as PDF: {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            // Log any unexpected errors
+            Console.WriteLine($"Error: {ex.Message}");
+        }
     }
 }

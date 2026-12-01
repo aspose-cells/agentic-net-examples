@@ -1,75 +1,50 @@
-// Title: Import a variable‑length List of product reviews into an Excel template using foreach smart markers with Aspose.Cells in C#
-// Common Searches: how to bind a List<Review> to Excel smart markers using foreach syntax in Aspose.Cells C# | populate an Excel template with a dynamic collection using WorkbookDesigner and foreach smart markers | convert a List of objects to a DataSet for Aspose.Cells smart markers processing in C# | use foreach smart markers to generate rows for product reviews in an Excel workbook | Aspose.Cells example for variable length data with foreach smart markers in C#
-// Tags: foreach smart markers Aspose.Cells C# | WorkbookDesigner data source from List | List to DataTable conversion Aspose.Cells | populate Excel template with variable length collection | dynamic rows generation using smart markers
+// Title: How to use foreach smart markers in Aspose.Cells C# to import a variable‑length list of product reviews
+// Common Searches: Aspose.Cells foreach smart marker with List<Review> example in C# | populate Excel template rows from a POCO collection using WorkbookDesigner | C# generate product review report with Aspose.Cells smart markers | bind a variable‑length collection to a smart marker name and expand rows automatically | load template containing ${Reviews:ProductName} markers and export to Excel
+// Tags: foreach smart markers with WorkbookDesigner | bind POCO collection to Aspose.Cells smart marker | dynamic row generation in Excel using Aspose.Cells | C# import variable length collection into Excel template | product review report generation Aspose.Cells
 
 using System;
 using System.Collections.Generic;
-using System.Data;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Tables;
 
-// The sample loads an Excel template that contains foreach smart markers, creates a List of Review objects, converts the list into a DataTable within a DataSet, sets this DataSet as the data source for WorkbookDesigner, processes the smart markers to fill the workbook with the review data, and saves the populated workbook to a new file.
-public class Review
+namespace SmartMarkerDemo
 {
-    public string Product { get; set; } = string.Empty;
-    public int Rating { get; set; }
-    public string Comment { get; set; } = string.Empty;
-}
-
-public class Program
-{
-    public static void Main()
+    // Define a simple POCO to represent a product review
+    // The example loads an Excel template that contains foreach smart markers, creates a List<Review> with product name, rating, and comment, binds this collection to the smart marker name "Reviews" via WorkbookDesigner, processes the markers to repeat the row for each review, and saves the resulting workbook as ReviewsReport.xlsx.
+    public class Review
     {
-        try
+        public string ProductName { get; set; }
+        public int Rating { get; set; }          // e.g., 1‑5 stars
+        public string Comment { get; set; }
+    }
+
+    class Program
+    {
+        static void Main()
         {
-            const string templatePath = "Template.xlsx";
-            const string resultPath = "Result.xlsx";
+            // Load the Excel template that contains smart markers.
+            // The template should have a row with foreach smart markers like:
+            // ${Reviews:ProductName}   ${Reviews:Rating}   ${Reviews:Comment}
+            Workbook workbook = new Workbook("TemplateWithSmartMarkers.xlsx");
 
-            // Verify that the template file exists to avoid FileNotFoundException
-            if (!File.Exists(templatePath))
-            {
-                Console.WriteLine($"Template file not found: {templatePath}");
-                return;
-            }
-
-            // Load the template workbook that contains smart markers with foreach syntax
-            Workbook workbook = new Workbook(templatePath);
-
-            // Prepare a variable‑length collection of product reviews
+            // Prepare a variable‑length collection of reviews.
             List<Review> reviews = new List<Review>
             {
-                new Review { Product = "Laptop", Rating = 5, Comment = "Excellent performance." },
-                new Review { Product = "Headphones", Rating = 4, Comment = "Good sound quality." },
-                new Review { Product = "Mouse", Rating = 3, Comment = "Average ergonomics." }
+                new Review { ProductName = "Widget A", Rating = 5, Comment = "Excellent!" },
+                new Review { ProductName = "Gadget B", Rating = 4, Comment = "Very good, but could be cheaper." },
+                new Review { ProductName = "Device C", Rating = 3, Comment = "Average performance." }
+                // Add as many items as needed; the foreach smart marker will expand rows automatically.
             };
 
-            // Convert the list to a DataTable and add it to a DataSet (required by older WorkbookDesigner overloads)
-            DataTable table = new DataTable("Reviews");
-            table.Columns.Add("Product", typeof(string));
-            table.Columns.Add("Rating", typeof(int));
-            table.Columns.Add("Comment", typeof(string));
-
-            foreach (var r in reviews)
-            {
-                table.Rows.Add(r.Product, r.Rating, r.Comment);
-            }
-
-            DataSet dataSet = new DataSet();
-            dataSet.Tables.Add(table);
-
-            // Process the smart markers using WorkbookDesigner
+            // Bind the collection to the smart marker name "Reviews".
             WorkbookDesigner designer = new WorkbookDesigner(workbook);
-            designer.SetDataSource(dataSet);
+            designer.SetDataSource("Reviews", reviews);
+
+            // Process the smart markers – the foreach syntax will repeat the row for each review.
             designer.Process();
 
-            // Save the populated workbook
-            workbook.Save(resultPath);
-            Console.WriteLine($"Workbook saved successfully to {resultPath}");
-        }
-        catch (Exception ex)
-        {
-            // Log the exception details for troubleshooting
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Save the populated workbook.
+            workbook.Save("ReviewsReport.xlsx");
         }
     }
 }

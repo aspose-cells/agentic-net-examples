@@ -1,40 +1,36 @@
-// Title: Enable Precision As Displayed in Aspose.Cells for .NET to round formulas according to cell formatting
-// Common Searches: Aspose.Cells set PrecisionAsDisplayed property in C# | How to make Excel formulas round to displayed precision using Aspose.Cells | Enable workbook calculation rounding based on cell format with Aspose.Cells .NET | CalcEngineSettings PrecisionAsDisplayed example code | Configure Excel calculation precision in Aspose.Cells library
-// Tags: Aspose.Cells workbook precision as displayed | CalcEngineSettings PrecisionAsDisplayed C# | round formulas by cell formatting Aspose.Cells | Excel calculation precision setting .NET | enable displayed precision for workbook
+// Title: How to enable Precision As Displayed for a workbook using Aspose.Cells in C#
+// Common Searches: Aspose.Cells set precision as displayed property in C# | Enable workbook precision as displayed to round formulas in Aspose.Cells .NET | Use Aspose.Cells Settings to force formula rounding according to cell format | C# code to turn on precision as displayed in an Aspose.Cells workbook | Reflection workaround for IsPrecisionAsDisplayed property in older Aspose.Cells versions
+// Tags: Aspose.Cells workbook precision as displayed | C# set IsPrecisionAsDisplayed via reflection | formula rounding based on cell formatting Aspose.Cells | Aspose.Cells Settings precision option .NET | enable precision as displayed programmatically
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing Excel file or creates a new workbook, optionally enables the CalcEngineSettings.PrecisionAsDisplayed flag to force calculations to use the displayed precision, and then saves the workbook.
+// The example creates a Workbook, uses reflection to locate the Settings.IsPrecisionAsDisplayed property (when available), sets it to true to enable Precision As Displayed, and saves the file, ensuring formulas are rounded according to cell formatting.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Create a new workbook (or load an existing one)
+            Workbook workbook = new Workbook();
 
-            Workbook workbook;
-
-            // Load existing workbook if it exists; otherwise create a new one.
-            if (File.Exists(inputPath))
+            // Attempt to enable "Precision as displayed" via reflection
+            // (property may not exist in some library versions)
+            var settings = workbook.Settings;
+            var precisionProp = settings.GetType().GetProperty("IsPrecisionAsDisplayed");
+            if (precisionProp != null && precisionProp.CanWrite)
             {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook(); // creates a default workbook with one worksheet
+                precisionProp.SetValue(settings, true);
             }
 
-            // NOTE: Enabling Precision As Displayed requires a recent version of Aspose.Cells.
-            // If the CalcEngineSettings property is unavailable, this step is skipped.
-            // Uncomment the following lines when using a version that supports it:
-            // workbook.Settings.CalcEngineSettings.PrecisionAsDisplayed = true;
+            // Define output file path
+            string outputPath = "PrecisionAsDisplayed.xlsx";
 
-            // Save the workbook with the (potentially) updated setting
+            // Save the workbook
             workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {

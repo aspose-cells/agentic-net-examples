@@ -1,33 +1,31 @@
-// Title: Encrypt an Excel workbook with a password and save it as an XLS file using Aspose.Cells for .NET
-// Common Searches: C# how to encrypt an existing Excel file and output as .xls using Aspose.Cells | Aspose.Cells set password on workbook before saving to Excel 97‑2003 format | Encrypt Excel workbook with user supplied password via command line arguments in .NET | Save password‑protected workbook as XLS with Aspose.Cells API | Apply workbook password protection and convert to XLS in C#
-// Tags: Workbook.Settings.Password encryption | Save as Excel97To2003 format | C# password protect XLS workbook | Aspose.Cells command line encryption | Encrypt Excel file for Excel 97‑2003 output
+// Title: Encrypt an Excel workbook with a custom password and save it as an XLS (Excel 97‑2003) file using Aspose.Cells for .NET
+// Common Searches: how to set a password on an Excel workbook using Aspose.Cells C# | C# encrypt an XLSX file and save as XLS with Aspose.Cells | Aspose.Cells .NET protect Excel file with user‑defined password | save password‑protected Excel 97‑2003 file in C# | apply workbook password before saving as XLS using Aspose.Cells
+// Tags: Aspose.Cells workbook password encryption | C# save encrypted Excel 97-2003 file | Workbook.Settings.Password usage | convert XLSX to password‑protected XLS | Excel file protection with Aspose.Cells .NET
 
 using System;
 using Aspose.Cells;
 
-// The example reads an input path, output path, and password from the command line, loads the source workbook with Aspose.Cells, assigns the password via Workbook.Settings.Password, and saves the encrypted workbook as an Excel 97‑2003 (.xls) file using SaveFormat.Excel97To2003.
+// The example loads an existing XLSX workbook, assigns a user‑specified password via the Workbook.Settings.Password property, and saves the workbook as an encrypted XLS (Excel 97‑2003) file using SaveFormat.Excel97To2003.
 class Program
 {
-    static void Main(string[] args)
+    static void Main()
     {
-        // Expect three arguments: input file path, output file path, and password
-        if (args.Length < 3)
-        {
-            Console.WriteLine("Usage: Program.exe <inputPath> <outputPath> <password>");
-            return;
-        }
+        // Path to the source workbook (plain Excel file)
+        string inputPath = "input.xlsx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string password = args[2];
+        // Path where the encrypted workbook will be saved (XLS format)
+        string outputPath = "encrypted.xls";
 
-        // Load the plain Excel workbook (any supported format)
+        // User‑specified password for encryption
+        string password = "YourPasswordHere";
+
+        // Load the existing workbook
         Workbook workbook = new Workbook(inputPath);
 
-        // Apply password protection (encryption) to the workbook
+        // Apply password protection (encryption)
         workbook.Settings.Password = password;
 
-        // Save the encrypted workbook as an XLS file (Excel 97‑2003 format)
+        // Save the workbook as an XLS file (Excel 97‑2003 format)
         workbook.Save(outputPath, SaveFormat.Excel97To2003);
     }
 }

@@ -1,50 +1,49 @@
-// Title: Save a password‑protected Aspose.Cells workbook to a MemoryStream and compare its size to detect encryption overhead (C#)
-// Common Searches: C# how to encrypt an Excel workbook with Aspose.Cells and write it to a MemoryStream | measure size difference between protected and unprotected XLSX using Aspose.Cells in .NET | Aspose.Cells protect workbook with password and get memory stream length | detect encryption overhead when saving a protected workbook to MemoryStream in C# | compare unencrypted and encrypted workbook stream sizes with Aspose.Cells
-// Tags: Aspose.Cells workbook password protection XLSX | saving Excel workbook to MemoryStream with Aspose.Cells | detecting encryption overhead in protected XLSX files | C# stream length comparison for encrypted Excel | Aspose.Cells encryption size impact analysis
+// Title: Save a password‑protected Excel workbook with Aspose.Cells to a MemoryStream and measure encryption overhead in C#
+// Common Searches: C# Aspose.Cells save encrypted XLSX to MemoryStream and get stream length | How to determine size difference between password protected and unprotected Excel files using Aspose.Cells | Measure encryption overhead when saving a workbook with a password in Aspose.Cells C# | Retrieve MemoryStream length after saving a protected workbook with Aspose.Cells | Compare protected and unprotected workbook stream sizes in .NET
+// Tags: Aspose.Cells password encryption to MemoryStream | measure encrypted XLSX stream length | compare protected vs unprotected workbook size | C# detect Excel encryption overhead | save workbook as encrypted stream Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a Workbook, adds data, saves it unprotected to a MemoryStream, records its length, then applies password protection with ProtectionType.All, saves the protected workbook to another MemoryStream, records the new length, and checks whether the protected stream is larger, indicating encryption overhead.
+// The example creates a workbook, fills a few cells, applies a password to encrypt it, and saves the encrypted workbook to a MemoryStream. It then creates an identical unprotected workbook, saves it to another MemoryStream, and writes both stream lengths to the console, demonstrating the size increase caused by encryption.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook and add some data
-        Workbook wb = new Workbook();
-        Worksheet sheet = wb.Worksheets[0];
-        sheet.Cells["A1"].PutValue("Hello");
-        sheet.Cells["B1"].PutValue("World");
-        sheet.Cells["A2"].PutValue(123);
-        sheet.Cells["B2"].PutValue(456);
+        // ---------- Create a workbook ----------
+        Workbook workbook = new Workbook();
+        Worksheet sheet = workbook.Worksheets[0];
+        sheet.Cells["A1"].PutValue("Sample Text");
+        sheet.Cells["B1"].PutValue(42);
+        sheet.Cells["A2"].PutValue(DateTime.Now);
 
-        // Save the unprotected workbook to a memory stream
-        using (MemoryStream unprotectedStream = new MemoryStream())
+        // ---------- Protect (encrypt) the workbook ----------
+        // Setting a password encrypts the file when saved.
+        workbook.Settings.Password = "MySecretPwd";
+
+        // ---------- Save protected workbook to a memory stream ----------
+        using (MemoryStream protectedStream = new MemoryStream())
         {
-            wb.Save(unprotectedStream, SaveFormat.Xlsx);
-            long unprotectedLength = unprotectedStream.Length;
-            Console.WriteLine($"Unprotected stream length: {unprotectedLength} bytes");
+            workbook.Save(protectedStream, SaveFormat.Xlsx);
+            long protectedLength = protectedStream.Length;
 
-            // Protect the workbook with a password (encryption)
-            wb.Protect(ProtectionType.All, "MySecretPassword");
+            // ---------- Save an unprotected version for comparison ----------
+            Workbook unprotectedWb = new Workbook();
+            Worksheet unprotectedSheet = unprotectedWb.Worksheets[0];
+            unprotectedSheet.Cells["A1"].PutValue("Sample Text");
+            unprotectedSheet.Cells["B1"].PutValue(42);
+            unprotectedSheet.Cells["A2"].PutValue(DateTime.Now);
 
-            // Save the protected workbook to another memory stream
-            using (MemoryStream protectedStream = new MemoryStream())
+            using (MemoryStream unprotectedStream = new MemoryStream())
             {
-                wb.Save(protectedStream, SaveFormat.Xlsx);
-                long protectedLength = protectedStream.Length;
-                Console.WriteLine($"Protected stream length: {protectedLength} bytes");
+                unprotectedWb.Save(unprotectedStream, SaveFormat.Xlsx);
+                long unprotectedLength = unprotectedStream.Length;
 
-                // Verify that the protected stream length reflects encryption overhead
-                if (protectedLength > unprotectedLength)
-                {
-                    Console.WriteLine("Encryption overhead detected: protected stream is larger than unprotected stream.");
-                }
-                else
-                {
-                    Console.WriteLine("No encryption overhead detected (unexpected).");
-                }
+                // ---------- Verify encryption overhead ----------
+                Console.WriteLine($"Protected stream length: {protectedLength}");
+                Console.WriteLine($"Unprotected stream length: {unprotectedLength}");
+                Console.WriteLine($"Encryption overhead detected: {protectedLength > unprotectedLength}");
             }
         }
     }

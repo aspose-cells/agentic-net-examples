@@ -1,61 +1,56 @@
-// Title: Create a C# dictionary that maps worksheet names to their internal SheetId indexes using Aspose.Cells
-// AI Prompts: Write a C# function that loads an Excel workbook with Aspose.Cells and returns a Dictionary<string, int> where each key is a worksheet name and each value is the worksheet's SheetId. | Enhance the worksheet‑to‑SheetId mapper to also capture hidden worksheets and log any loading exceptions to a file. | Develop a console app that accepts a file path, uses Aspose.Cells to generate the name‑to‑SheetId map, and prints each worksheet and its SheetId to the console.
-// Common Searches: C# Aspose.Cells get worksheet index by name | How to create a name-to-SheetId map for Excel worksheets in .NET | Retrieve internal SheetId of each sheet using Aspose.Cells | Dictionary of worksheet names and their indexes with Aspose.Cells C# example
-// Tags: aspocells map worksheet name to sheetid | c# dictionary of excel sheet indexes | load workbook and enumerate worksheets aspocells | include hidden worksheets aspocells | exception handling for workbook load aspocells
+// Title: Map worksheet names to their SheetId indices with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells get worksheet index by name | How to create a dictionary of worksheet names and sheet IDs in Aspose.Cells | Retrieve SheetId for a specific worksheet using Aspose.Cells .NET | Iterate through worksheets and store their indices in a C# dictionary | Case‑insensitive lookup of worksheet SheetId in an Aspose.Cells workbook | Aspose.Cells example for mapping worksheet names to sheet indexes
+// Tags: worksheet name to sheetid mapping Aspose.Cells | c# dictionary of worksheet indices | iterate workbook worksheets Aspose.Cells | case-insensitive worksheet lookup .NET | aspocells sheet index retrieval example
 
-using Aspose.Cells;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Aspose.Cells;
 
-// Provides a C# method that loads an Excel file with Aspose.Cells, iterates through all worksheets, and builds a Dictionary<string,int> mapping each worksheet's name to its internal SheetId (index). Includes file‑existence verification and basic exception logging.
-class WorksheetIdMapper
+namespace WorksheetIdMapperApp
 {
-    // Returns a dictionary where the key is the worksheet name
-    // and the value is the worksheet's internal SheetId (index).
-    public static Dictionary<string, int> GetWorksheetIdMap(string filePath)
+    // The sample loads an Excel file with Aspose.Cells, iterates over all worksheets, and builds a case‑insensitive Dictionary<string,int> where each key is the worksheet name and each value is its SheetId (index). It then prints the mapping and includes basic file‑existence checking and exception handling.
+    class WorksheetIdMapper
     {
-        var sheetIdMap = new Dictionary<string, int>();
-
-        try
+        static void Main()
         {
-            // Verify that the file exists before attempting to load.
-            if (!File.Exists(filePath))
-                throw new FileNotFoundException($"File not found: {filePath}");
+            string inputPath = "input.xlsx";
 
-            // Load the workbook from the specified file.
-            Workbook workbook = new Workbook(filePath);
-
-            // Iterate through all worksheets in the workbook.
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                // Store the sheet name as the key and its SheetId (index) as the value.
-                sheetIdMap[sheet.Name] = sheet.Index;
+                Console.WriteLine($"Error: File '{inputPath}' not found.");
+                return;
             }
-        }
-        catch (Exception ex)
-        {
-            // Log the error and continue with an empty map.
-            Console.Error.WriteLine($"Error loading workbook: {ex.Message}");
-        }
 
-        return sheetIdMap;
-    }
-}
+            try
+            {
+                // Load the workbook from the specified file
+                Workbook workbook = new Workbook(inputPath);
 
-class Program
-{
-    static void Main(string[] args)
-    {
-        // Use the first argument as the file path, or a default placeholder.
-        string filePath = args.Length > 0 ? args[0] : "sample.xlsx";
+                // Dictionary to hold worksheet name as key and its unique index as value
+                Dictionary<string, int> sheetIdMap = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
-        var worksheetMap = WorksheetIdMapper.GetWorksheetIdMap(filePath);
+                // Iterate through all worksheets and store their names and indices
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    sheetIdMap[sheet.Name] = sheet.Index;
+                }
 
-        // Output the mapping.
-        foreach (var kvp in worksheetMap)
-        {
-            Console.WriteLine($"Worksheet: {kvp.Key}, SheetId: {kvp.Value}");
+                // Output the mapping
+                foreach (KeyValuePair<string, int> kvp in sheetIdMap)
+                {
+                    Console.WriteLine($"Worksheet: {kvp.Key}, SheetId: {kvp.Value}");
+                }
+
+                // (Optional) Save the workbook if any changes were made
+                // workbook.Save("output.xlsx");
+            }
+            catch (Exception ex)
+            {
+                // Catch any runtime exceptions and display a friendly message
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

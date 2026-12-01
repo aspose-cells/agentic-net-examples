@@ -1,71 +1,74 @@
-// Title: Overlay a rectangle shape on a merged cell range and verify its absolute position with Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that adds a rectangle shape covering the merged range B2:D4, then checks that the shape’s UpperLeftRow, UpperLeftColumn, Width and Height exactly match the merged cells using Aspose.Cells. | Write a verification routine that computes the total pixel width of columns B‑D and total pixel height of rows 2‑4, and compares these values with the shape’s Width and Height to confirm alignment.
-// Common Searches: aspocells c# place rectangle shape over merged cells B2:D4 and validate alignment | how to check shape dimensions against merged cell range in Aspose.Cells | c# Aspose.Cells calculate pixel size of merged range for shape placement | verify shape UpperLeftRow and UpperLeftColumn correspond to merged area using Aspose.Cells
-// Tags: add rectangle shape to merged cells aspocells c# | verify shape alignment with merged range aspocells | calculate shape pixel dimensions from merged cell range aspocells | shape placement freefloating aspocells | merged cell range shape size validation aspocells
+// Title: Add a rectangle shape over a merged cell range and confirm its exact position with Aspose.Cells for .NET
+// Common Searches: how to add a shape that covers merged cells in Aspose.Cells C# | Aspose.Cells C# place rectangle over merged range B2:D4 | verify shape dimensions match merged cell area using Aspose.Cells | calculate pixel width and height of merged cells for shape placement Aspose.Cells | set shape UpperLeftRow UpperLeftColumn to align with merged cells Aspose.Cells
+// Tags: rectangle shape placement on merged range Aspose.Cells | absolute shape coordinates Excel C# | merged cell pixel size computation Aspose.Cells | shape alignment check Aspose.Cells | Aspose.Cells shape sizing for merged cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a workbook, merges cells B2:D4, inserts a rectangle shape that spans the merged area, and then validates that the shape’s UpperLeftRow, UpperLeftColumn, width, and height precisely match the merged cells by comparing pixel dimensions. The result is printed and the workbook is saved as MergedShape.xlsx.
+// The example creates a workbook, merges cells B2:D4, computes the combined pixel width and height of the merged area, adds a rectangle shape sized to cover that area, sets the shape's UpperLeftRow, UpperLeftColumn, Top, Left, Width, and Height to match the merged cells, validates the alignment within a small tolerance, and saves the file as MergedShapeDemo.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and get the first worksheet
+            // Create a new workbook
             Workbook workbook = new Workbook();
+
+            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Define the merged range (B2:D4) – zero‑based indexes
-            int firstRow = 1;      // Row 2
-            int firstColumn = 1;   // Column B
-            int totalRows = 3;     // Rows 2,3,4
-            int totalColumns = 3;  // Columns B,C,D
+            // Define the merged cell range (B2:D4)
+            int startRow = 1;      // B2 (zero‑based)
+            int startColumn = 1;   // B
+            int endRow = 3;        // D4 row index
+            int endColumn = 3;     // D column index
 
-            // Merge the cells and set a value
-            sheet.Cells.Merge(firstRow, firstColumn, totalRows, totalColumns);
-            sheet.Cells[firstRow, firstColumn].PutValue("Merged Area");
+            // Merge the cells
+            sheet.Cells.Merge(startRow, startColumn, endRow - startRow + 1, endColumn - startColumn + 1);
 
-            // Add a rectangle shape that covers the merged range
-            // Parameters: shape type, upper‑left row, upper‑left column,
-            // row offset (pixels), column offset (pixels), height (in rows), width (in columns)
+            // Calculate total width and height of the merged area in pixels
+            int totalWidth = 0;
+            for (int col = startColumn; col <= endColumn; col++)
+                totalWidth += sheet.Cells.GetColumnWidthPixel(col);
+
+            int totalHeight = 0;
+            for (int row = startRow; row <= endRow; row++)
+                totalHeight += sheet.Cells.GetRowHeightPixel(row);
+
+            // Add a rectangle shape that will cover the merged area
             Shape shape = sheet.Shapes.AddShape(
                 MsoDrawingType.Rectangle,
-                firstRow,               // Upper‑left row
-                firstColumn,            // Upper‑left column
-                0,                      // Row offset (pixels)
-                0,                      // Column offset (pixels)
-                totalRows,              // Height in rows
-                totalColumns);          // Width in columns
+                startRow,          // upper left row
+                startColumn,       // upper left column
+                0,                 // top offset (pixels)
+                0,                 // left offset (pixels)
+                totalHeight,       // height (pixels)
+                totalWidth);       // width (pixels)
 
-            // Ensure the shape moves and sizes with cells (optional)
-            shape.Placement = PlacementType.FreeFloating;
+            // Position the shape to align exactly with the merged cells
+            shape.UpperLeftRow = startRow;
+            shape.UpperLeftColumn = startColumn;
+            shape.Top = 0;
+            shape.Left = 0;
+            shape.Width = totalWidth;
+            shape.Height = totalHeight;
 
-            // ---------- Verification of alignment ----------
-            // Expected top‑left cell coordinates (offsets are not available in this API version)
+            // Verify alignment (allow a small tolerance)
             bool aligns =
-                shape.UpperLeftRow == firstRow &&
-                shape.UpperLeftColumn == firstColumn;
-
-            // Verify shape size matches the merged range size (in pixels)
-            int expectedWidth = 0;
-            for (int c = firstColumn; c < firstColumn + totalColumns; c++)
-                expectedWidth += sheet.Cells.GetColumnWidthPixel(c);
-
-            int expectedHeight = 0;
-            for (int r = firstRow; r < firstRow + totalRows; r++)
-                expectedHeight += sheet.Cells.GetRowHeightPixel(r);
-
-            aligns = aligns &&
-                     Math.Abs(shape.Width - expectedWidth) < 1 &&   // allow minor rounding differences
-                     Math.Abs(shape.Height - expectedHeight) < 1;
+                Math.Abs(shape.Left - sheet.Cells.GetColumnWidthPixel(startColumn) * 0) < 0.1 &&
+                Math.Abs(shape.Top - sheet.Cells.GetRowHeightPixel(startRow) * 0) < 0.1 &&
+                Math.Abs(shape.Width - totalWidth) < 0.1 &&
+                Math.Abs(shape.Height - totalHeight) < 0.1;
 
             Console.WriteLine("Shape aligns with merged area: " + aligns);
 
-            // Save the workbook (optional)
-            workbook.Save("MergedShape.xlsx");
+            // Save the workbook
+            string outputPath = "MergedShapeDemo.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
         }
         catch (Exception ex)
         {

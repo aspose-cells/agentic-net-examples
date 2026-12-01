@@ -1,52 +1,36 @@
-// Title: Encrypt an Excel workbook with a password using Aspose.Cells for .NET and verify that opening it without the password fails
-// Common Searches: how to encrypt an Excel file with a password using Aspose.Cells C# | Aspose.Cells load encrypted workbook without password exception | C# verify password protection on saved .xlsx using Aspose.Cells | using LoadOptions to open password‑protected Excel in Aspose.Cells .NET | catch access denied error when opening encrypted workbook Aspose.Cells
-// Tags: Workbook.Settings.Password property Aspose.Cells | LoadOptions with password for encrypted .xlsx Aspose.Cells | handling access denied exception Aspose.Cells | validate Excel file encryption C# Aspose.Cells | password‑protected workbook loading error Aspose.Cells
+// Title: Encrypt an Excel workbook with a password using Aspose.Cells for .NET and verify that opening it without a password throws a CellsException
+// Common Searches: how to set a password on an Excel workbook with Aspose.Cells in C# | load a password‑protected .xlsx file without providing a password using Aspose.Cells | catch CellsException when opening an encrypted workbook in .NET | verify that a workbook saved with wb.Settings.Password cannot be opened without the password | Aspose.Cells example for encrypting and testing access denial of an Excel file
+// Tags: set workbook password Aspose.Cells | save encrypted Excel file Aspose.Cells | open encrypted workbook without password Aspose.Cells | handle CellsException on workbook load | validate workbook encryption Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
-// The example creates a new workbook, writes sample data, sets a password via Workbook.Settings.Password, saves it as an encrypted .xlsx file, then attempts to load the file without providing a password, catches the expected access‑denied exception, and finally demonstrates successful loading using LoadOptions with the correct password.
+// The sample creates a new workbook, writes data to cell A1, assigns a password via wb.Settings.Password, saves the file as an encrypted .xlsx, then attempts to load the same file without supplying a password. The resulting CellsException is caught and its message is displayed, confirming that access is denied without the correct password.
 class Program
 {
     static void Main()
     {
         // Create a new workbook and add some data
-        Workbook workbook = new Workbook();
-        Worksheet sheet = workbook.Worksheets[0];
+        Workbook wb = new Workbook();
+        Worksheet sheet = wb.Worksheets[0];
         sheet.Cells["A1"].PutValue("Sensitive Data");
-        sheet.Cells["A2"].PutValue(DateTime.Now);
 
         // Encrypt the workbook with a password
-        workbook.Settings.Password = "Secret123";
+        wb.Settings.Password = "Secret123";
         string encryptedPath = "EncryptedWorkbook.xlsx";
-        workbook.Save(encryptedPath, SaveFormat.Xlsx);
+        wb.Save(encryptedPath);
 
         // Attempt to open the encrypted workbook without providing a password
         try
         {
-            // This should throw an exception because the password is required
-            Workbook openedWithoutPassword = new Workbook(encryptedPath);
+            // This should fail because no password is supplied
+            Workbook wbWithoutPassword = new Workbook(encryptedPath);
             Console.WriteLine("Workbook opened without password (unexpected).");
         }
-        catch (Exception ex)
+        catch (CellsException ex)
         {
-            // Expected outcome: access denied due to missing password
+            // Expected outcome: access denied due to missing/incorrect password
             Console.WriteLine("Access denied as expected: " + ex.Message);
-        }
-
-        // Optional: demonstrate successful opening with the correct password
-        try
-        {
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
-            {
-                Password = "Secret123"
-            };
-            Workbook openedWithPassword = new Workbook(encryptedPath, loadOptions);
-            Console.WriteLine("Workbook opened successfully with password.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("Failed to open with password: " + ex.Message);
         }
     }
 }

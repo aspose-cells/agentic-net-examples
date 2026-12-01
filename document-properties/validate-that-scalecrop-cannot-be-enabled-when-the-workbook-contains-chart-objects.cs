@@ -1,14 +1,15 @@
-// Title: Validate that picture ScaleCrop cannot be enabled when an Excel workbook contains chart objects using Aspose.Cells for .NET
-// Common Searches: how to prevent picture ScaleCrop when workbook has charts using Aspose.Cells C# | Aspose.Cells C# verify no ScaleCrop on images if worksheet contains a chart | C# code to detect charts before setting picture ScaleCrop with Aspose.Cells | validate picture ScaleCrop restriction with chart objects in Aspose.Cells .NET | Aspose.Cells example to check for charts before applying ScaleCrop to pictures
-// Tags: Aspose.Cells picture ScaleCrop validation | detect charts in Excel workbook Aspose.Cells | prevent ScaleCrop on images when charts present | C# Aspose.Cells workbook chart detection | Excel picture processing with chart constraints
+// Title: Validate that ScaleCrop is disabled on pictures when an Excel workbook contains chart objects using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells check if any picture has ScaleCrop enabled when workbook contains charts | how to read the ScaleCrop property of an image in an Excel file with Aspose.Cells using reflection | throw exception if ScaleCrop is true on a picture and the workbook has chart objects in Aspose.Cells
+// Tags: Aspose.Cells picture ScaleCrop validation | chart detection before image processing Aspose.Cells | C# reflection read ScaleCrop property Aspose.Cells | prevent ScaleCrop on pictures in chart‑containing workbook | Excel workbook chart presence check Aspose.Cells
 
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 using System;
 using System.IO;
+using System.Reflection;
 
-// The sample loads an Excel file with Aspose.Cells, scans all worksheets to see if any chart objects exist, and if charts are found iterates through each picture as a placeholder for future ScaleCrop validation (the current API does not expose a ScaleCrop property). It then saves the workbook while handling I/O and runtime errors.
-class Program
+// The example loads an Excel workbook with Aspose.Cells, checks whether any worksheet contains chart objects, and if so iterates through all shapes to find picture objects. Using reflection it reads the boolean ScaleCrop property (if available) and throws an InvalidOperationException when ScaleCrop is enabled on any picture, then saves the workbook unchanged.
+class ScaleCropValidator
 {
     static void Main()
     {
@@ -17,18 +18,16 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Ensure the input file exists before loading
             if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+                throw new FileNotFoundException($"Input file '{inputPath}' not found.");
 
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Determine if the workbook contains any chart objects
             bool containsChart = false;
+
+            // Determine if any worksheet contains chart objects
             foreach (Worksheet sheet in workbook.Worksheets)
             {
                 if (sheet.Charts.Count > 0)
@@ -38,35 +37,38 @@ class Program
                 }
             }
 
-            // If charts are present, validate that ScaleCrop is not enabled on any picture
-            // Note: Aspose.Cells' Picture class does not expose a ScaleCrop property in the current version.
-            // Therefore, this validation is omitted. Adjust as needed for newer versions that support ScaleCrop.
+            // If charts exist, ensure no picture has ScaleCrop enabled
             if (containsChart)
             {
                 foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    foreach (Picture picture in sheet.Pictures)
+                    foreach (Shape shape in sheet.Shapes)
                     {
-                        // Placeholder for future ScaleCrop validation if the API provides it.
-                        // Example: if (picture.ScaleCrop) { throw new InvalidOperationException(...); }
+                        if (shape is Picture picture)
+                        {
+                            // Use reflection to read ScaleCrop if the property exists in the current version
+                            bool scaleCropEnabled = false;
+                            PropertyInfo prop = picture.GetType().GetProperty("ScaleCrop", BindingFlags.Public | BindingFlags.Instance);
+                            if (prop != null && prop.PropertyType == typeof(bool))
+                            {
+                                scaleCropEnabled = (bool)prop.GetValue(picture);
+                            }
+
+                            if (scaleCropEnabled)
+                            {
+                                throw new InvalidOperationException(
+                                    $"ScaleCrop is enabled on picture '{picture.Name}' in sheet '{sheet.Name}' while the workbook contains chart objects.");
+                            }
+                        }
                     }
                 }
             }
 
-            // Save the workbook (optional)
-            try
-            {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
-            }
-            catch (Exception saveEx)
-            {
-                Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
-            }
+            // Save the workbook (unchanged)
+            workbook.Save(outputPath);
         }
         catch (Exception ex)
         {
-            // Handle any runtime errors gracefully
             Console.WriteLine($"Error: {ex.Message}");
         }
     }

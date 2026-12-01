@@ -1,21 +1,21 @@
-// Title: Read a shape's glow color from an Excel worksheet with Aspose.Cells for .NET (C#)
-// Common Searches: how to retrieve the glow color of a shape in an Excel file using Aspose.Cells C# | Aspose.Cells C# read shape effectformat glow property | C# get visual effect color of a worksheet shape via Aspose.Cells | Aspose.Cells shape effectformat not accessible how to work around | extract shape glow settings from .xlsx using Aspose.Cells .NET
-// Tags: read shape glow color Aspose.Cells | Aspose.Cells shape effectformat .NET | Excel worksheet shape visual effect extraction C# | C# retrieve shape properties Aspose.Cells | Aspose.Cells limitation effectformat access
+// Title: How to read a shape's glow color (ARGB) from an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells read ARGB values of a shape's glow effect in Excel | Get glow color of a named shape in an .xlsx file with Aspose.Cells | Retrieve shape glow property using Aspose.Cells .NET API | Aspose.Cells example to read shape effect color in C# | Read shape glow attribute from workbook with Aspose.Cells
+// Tags: Aspose.Cells shape glow extraction | C# read shape effect color from workbook | Excel shape glow property access | convert CellsColor to System.Drawing.Color | retrieve ARGB components of shape glow
 
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
 using System.Drawing;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The example loads an Excel workbook, accesses the first worksheet, and obtains a shape by name or index. It logs the shape's name and type, and explains that Aspose.Cells for .NET does not expose the EffectFormat (glow) property, so the current glow color cannot be read directly.
+// The sample loads an existing .xlsx file, accesses the first worksheet, obtains a shape by its name, checks for a defined Glow effect, converts the Aspose.Cells CellsColor to a System.Drawing.Color, and writes the ARGB components of the glow color to the console, with handling for missing files or shapes.
 class Program
 {
     static void Main()
     {
         const string inputPath = "input.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException
+        // Verify that the input workbook exists to avoid FileNotFoundException
         if (!File.Exists(inputPath))
         {
             Console.WriteLine($"Input file not found: {inputPath}");
@@ -27,22 +27,24 @@ class Program
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet (or any specific worksheet)
+            // Access the first worksheet (adjust index if needed)
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Retrieve the shape by name or index.
-            // Example using name "MyShape". Change as needed.
-            Shape shape = sheet.Shapes["MyShape"]; // or sheet.Shapes[0] for index
+            // Retrieve the shape by name (replace "MyShape" with the actual shape name)
+            Shape shape = sheet.Shapes["MyShape"];
 
-            if (shape != null)
+            // Check that the shape exists and has a Glow effect defined
+            if (shape != null && shape.Glow != null && shape.Glow.Color != null)
             {
-                // Aspose.Cells Shape does not expose EffectFormat (glow) directly.
-                // Output basic shape information.
-                Console.WriteLine($"Shape found: Name = '{shape.Name}', Type = {shape.Type}");
+                // Convert Aspose.Cells.CellsColor to System.Drawing.Color
+                Color glowColor = shape.Glow.Color.Color;
+
+                // Output ARGB components
+                Console.WriteLine($"Glow Color - A:{glowColor.A}, R:{glowColor.R}, G:{glowColor.G}, B:{glowColor.B}");
             }
             else
             {
-                Console.WriteLine("Shape not found.");
+                Console.WriteLine("Shape not found or does not have a glow effect.");
             }
         }
         catch (Exception ex)

@@ -1,28 +1,49 @@
-// Title: Convert an Excel workbook to HTML with external image files and CSS custom properties using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an XLSX file with Aspose.Cells and saves it as HTML while exporting images as separate files for CSS reuse. | Show how to configure HtmlSaveOptions in Aspose.Cells to disable ExportImagesAsBase64 and keep default HTML settings. | Provide a minimal example that converts a workbook to HTML and stores images in the output folder for use with CSS custom properties.
-// Common Searches: Aspose.Cells save workbook as HTML with images saved as separate files | C# export Excel to HTML without embedding images as Base64 | How to use CSS custom properties for image reuse in Aspose.Cells HTML output | HtmlSaveOptions ExportImagesAsBase64 false example in .NET | Generate HTML from XLSX using Aspose.Cells and keep images external
-// Tags: Aspose.Cells HtmlSaveOptions ExportImagesAsBase64 false | C# export Excel to HTML external images | HTML output with CSS custom properties Aspose.Cells | convert workbook to HTML default settings .NET | separate image files Aspose.Cells HTML export
+// Title: Convert an Excel workbook to HTML with external image files using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export Excel to HTML with images saved as separate files | How to disable base64 image embedding when saving a workbook as HTML in .NET | Save Excel workbook as HTML and reuse images via CSS custom properties using Aspose.Cells | Generate HTML from .xlsx with external image resources using Aspose.Cells API | C# Aspose.Cells HtmlSaveOptions ExportImagesAsBase64 false example
+// Tags: Aspose.Cells HtmlSaveOptions external image export | C# convert Excel workbook to HTML Aspose.Cells | HTML output with separate image files .NET | Disable base64 image embedding Aspose.Cells | CSS custom properties for HTML images Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// Loads input.xlsx, creates HtmlSaveOptions with default settings, sets ExportImagesAsBase64 to false so images are written as separate files, and saves the workbook as output.html, enabling CSS custom property image reuse.
-class Program
+namespace AsposeCellsRunner
 {
-    static void Main()
+    // This example loads an Excel workbook with Aspose.Cells, configures HtmlSaveOptions to turn off Base64 image embedding, and saves the workbook as HTML so that images are written as separate files that can be referenced via CSS custom properties.
+    class Program
     {
-        // Load the Excel workbook from a file (default load options are used)
-        Workbook workbook = new Workbook("input.xlsx");
+        static void Main(string[] args)
+        {
+            string inputPath = "input.xlsx";
+            string outputPath = "output.html";
 
-        // Create HTML save options with default settings
-        HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file '{inputPath}' not found.");
+                return;
+            }
 
-        // Disable embedding images as Base64 so that images are saved as separate files.
-        // This allows the generated HTML to reference images via CSS custom properties,
-        // enabling image reuse across the document.
-        htmlOptions.ExportImagesAsBase64 = false;
+            try
+            {
+                // Load the Excel workbook from the file
+                var workbook = new Workbook(inputPath);
 
-        // Save the workbook as an HTML file using the configured options
-        workbook.Save("output.html", htmlOptions);
+                // Create HTML save options with default settings
+                var htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+                {
+                    // Export images as separate files (not Base64) for CSS reuse
+                    ExportImagesAsBase64 = false
+                };
+
+                // Save the workbook as HTML using the configured options
+                workbook.Save(outputPath, htmlOptions);
+                Console.WriteLine($"Workbook successfully saved as HTML to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                // Handle any runtime errors gracefully
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
+        }
     }
 }

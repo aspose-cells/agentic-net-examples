@@ -1,29 +1,66 @@
 // Title: Identify Excel worksheets with more than ten shapes using Aspose.Cells for .NET
-// AI Prompts: Generate C# code with Aspose.Cells that prints each worksheet name and its shape count when the count exceeds ten. | Create a method that returns a collection of worksheet names where the number of shapes is greater than ten using Aspose.Cells. | Adapt the sample to log the worksheet name together with the total shapes for all sheets that have more than ten drawings.
-// Common Searches: aspnet how to list worksheets that have over 10 shapes with Aspose.Cells | C# Aspose.Cells count drawings per worksheet and filter results | retrieve Excel sheet names where shape count is greater than ten using Aspose.Cells | filter worksheets by number of shapes in a workbook Aspose.Cells .NET | find complex graphical content in Excel sheets with Aspose.Cells C#
-// Tags: Aspose.Cells count worksheet shapes | C# filter worksheets by shape count | Aspose.Cells retrieve sheets with many drawings | Excel workbook shape analysis Aspose.Cells | list worksheets exceeding shape threshold .NET
+// Common Searches: C# code to find worksheets that have over 10 shapes with Aspose.Cells | how to count shapes in each Excel sheet using Aspose.Cells .NET | list worksheets containing complex graphics in an Excel workbook Aspose.Cells | Aspose.Cells shape collection threshold example C# | detect Excel sheets with high shape count using Aspose.Cells library
+// Tags: enumerate worksheet shapes Aspose.Cells | filter sheets by number of shapes | Aspose.Cells shape limit detection | identify worksheets with many graphics | C# iterate Excel shapes per sheet
 
 using System;
+using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// // Loads an Excel workbook with Aspose.Cells, iterates through each worksheet, checks the Shapes collection count, and writes to the console the worksheet name and shape count for any sheet that contains more than ten shapes.
-class Program
+namespace ShapeCountChecker
 {
-    static void Main()
+    // The example loads a workbook, iterates through all worksheets, retrieves each sheet's ShapeCollection, counts the shapes, and prints the worksheet name and shape count for any sheet that contains more than ten shapes, indicating complex graphical content.
+    class Program
     {
-        // Load the workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Iterate through all worksheets
-        foreach (Worksheet sheet in workbook.Worksheets)
+        static void Main(string[] args)
         {
-            // Get the number of shapes on the current worksheet
-            int shapeCount = sheet.Shapes.Count;
-
-            // If the worksheet has more than ten shapes, output its name and count
-            if (shapeCount > 10)
+            // Validate input arguments
+            if (args.Length == 0)
             {
-                Console.WriteLine($"Worksheet \"{sheet.Name}\" contains {shapeCount} shapes.");
+                Console.WriteLine("Usage: ShapeCountChecker <workbook_path>");
+                return;
+            }
+
+            string workbookPath = args[0];
+
+            if (!File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Error: File not found - {workbookPath}");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(workbookPath);
+
+                bool anyComplexSheet = false;
+
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Get the ShapeCollection for the current worksheet
+                    ShapeCollection shapes = sheet.Shapes;
+
+                    // Count the shapes
+                    int shapeCount = shapes.Count;
+
+                    // Check if the count exceeds the threshold
+                    if (shapeCount > 10)
+                    {
+                        anyComplexSheet = true;
+                        Console.WriteLine($"Worksheet \"{sheet.Name}\" contains {shapeCount} shapes (complex graphical content).");
+                    }
+                }
+
+                if (!anyComplexSheet)
+                {
+                    Console.WriteLine("No worksheets contain more than 10 shapes.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
             }
         }
     }

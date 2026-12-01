@@ -1,37 +1,86 @@
-// Title: Create a C# Dictionary Mapping Excel Cell Addresses to Their Values by Enumerating Aspose.Cells Worksheet Cells
-// AI Prompts: Generate C# code that opens an .xlsx workbook with Aspose.Cells, loops through worksheet.Cells, and adds each cell's Name and Value to a Dictionary<string, object>. | Provide a .NET console example that reads all cells from the first worksheet using Aspose.Cells and returns a dictionary where keys are cell addresses like "B2" and values are the corresponding cell contents.
-// Common Searches: aspocells c# enumerate all cells and get address-value pairs | how to build dictionary of Excel cell names and values using Aspose.Cells | C# Aspose.Cells read worksheet cells into key value collection | extract cell address and content from .xlsx with Aspose.Cells in .NET | loop through Cells collection Aspose.Cells and store results in Dictionary
-// Tags: Aspose.Cells enumerate worksheet cells | C# dictionary of Excel cell addresses | extract cell name and value Aspose.Cells | map cell address to content .NET | read all cells from .xlsx using Aspose.Cells
+// Title: Create a C# dictionary of Excel cell addresses and their values by iterating the Cells collection with Aspose.Cells
+// Common Searches: how to build a dictionary of cell address and value using Aspose.Cells in C# | enumerate all cells in a worksheet and get their names with Aspose.Cells .NET | Aspose.Cells map cell addresses to objects in a Dictionary | retrieve cell name and value pairs from an Excel file using Aspose.Cells | C# iterate worksheet.Cells collection to collect address‑value pairs
+// Tags: iterate worksheet.Cells Aspose.Cells | cell address to value dictionary C# | load password‑protected workbook Aspose.Cells | extract cell names and values Aspose.Cells | map Excel cell addresses to objects .NET
 
 using Aspose.Cells;
 using System;
 using System.Collections.Generic;
+using System.IO;
 
-// // Loads an Excel workbook with Aspose.Cells, iterates over every cell in the first worksheet, builds a Dictionary<string, object> that maps each cell's address (e.g., "A1") to its value, and prints the resulting key/value pairs.
+// The example loads an Excel workbook (including optional password handling), accesses the first worksheet, iterates through its Cells collection, and stores each cell's address (Name) together with its Value in a Dictionary<string, object>. The resulting address‑value pairs are then printed to the console.
 class Program
 {
     static void Main()
     {
-        // Load an existing workbook (replace with your file path)
-        Workbook workbook = new Workbook("input.xlsx");
+        const string inputPath = "input.xlsx";
+        Workbook workbook = null;
 
-        // Access the first worksheet (or any specific worksheet)
-        Worksheet worksheet = workbook.Worksheets[0];
-
-        // Dictionary to map cell addresses (e.g., "A1") to their values
-        Dictionary<string, object> cellAddressToValue = new Dictionary<string, object>();
-
-        // Enumerate all cells in the worksheet's Cells collection
-        foreach (Cell cell in worksheet.Cells)
+        try
         {
-            // Store the cell's address and its value in the dictionary
-            cellAddressToValue[cell.Name] = cell.Value;
+            // Verify that the input file exists before attempting to load it
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"File not found: {inputPath}");
+                return;
+            }
+
+            // Attempt to load the workbook without a password
+            workbook = new Workbook(inputPath);
+        }
+        catch (CellsException)
+        {
+            // If loading fails, assume the workbook may be password‑protected
+            Console.WriteLine("The workbook may be password protected. Attempting to load with a password.");
+
+            // TODO: Replace with the actual password
+            const string password = "yourPassword";
+
+            try
+            {
+                var loadOptions = new LoadOptions(LoadFormat.Xlsx) { Password = password };
+                workbook = new Workbook(inputPath, loadOptions);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook with password: {ex.Message}");
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading workbook: {ex.Message}");
+            return;
         }
 
-        // Example usage: print the dictionary contents
-        foreach (var kvp in cellAddressToValue)
+        if (workbook == null)
         {
-            Console.WriteLine($"{kvp.Key}: {kvp.Value}");
+            Console.WriteLine("Workbook could not be loaded.");
+            return;
+        }
+
+        try
+        {
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Map cell addresses to their values
+            var addressToValue = new Dictionary<string, object>();
+
+            foreach (Cell cell in worksheet.Cells)
+            {
+                addressToValue[cell.Name] = cell.Value;
+            }
+
+            // Output the collected address‑value pairs
+            Console.WriteLine("Cell address‑value pairs:");
+            foreach (var kvp in addressToValue)
+            {
+                Console.WriteLine($"{kvp.Key}: {kvp.Value}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error processing workbook: {ex.Message}");
         }
     }
 }

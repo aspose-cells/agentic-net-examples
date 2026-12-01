@@ -1,74 +1,124 @@
-// Title: Toggle Excel chart legend visibility and position with Aspose.Cells for .NET using a boolean flag
-// AI Prompts: Create a C# method that receives a bool parameter and adds a column chart to a new workbook, setting chart.Legend.Position to Bottom and ShowLegend to true when the flag is true, otherwise setting ShowLegend to false. | Write C# code using Aspose.Cells to generate a workbook with sample data, insert a column chart, and conditionally display the chart legend at the bottom based on a user‑defined boolean variable. | Provide a C# example that demonstrates how to programmatically hide or show the legend of an Aspose.Cells chart by toggling the ShowLegend property and adjusting the legend position.
-// Common Searches: how to hide chart legend in Aspose.Cells C# based on a condition | Aspose.Cells set legend position bottom programmatically | toggle Excel chart legend visibility with a boolean flag in .NET | conditional display of chart legend using Aspose.Cells chart API | C# Aspose.Cells example for showing or hiding chart legend
-// Tags: Aspose.Cells chart legend visibility | C# conditional chart legend | set legend position bottom Aspose.Cells | Excel column chart legend control | toggle legend display .NET | chart legend conditional visibility
+// Title: How to toggle the legend visibility of an Excel chart with Aspose.Cells for .NET using a command‑line boolean
+// Common Searches: aspnet hide chart legend based on command line argument using Aspose.Cells | c# set Legend.IsDeleted true or false in an Excel workbook with Aspose.Cells | programmatically show or hide Excel chart legend from a boolean flag | Aspose.Cells example to control chart legend visibility in a .xlsx file
+// Tags: Aspose.Cells toggle chart legend visibility | Legend.IsDeleted API C# | Excel chart manipulation Aspose.Cells .xlsx | conditional chart legend display C# | programmatic chart formatting Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The program creates a workbook, fills it with sample data, adds a column chart, and uses a boolean flag to either show the legend at the bottom or hide it entirely before saving the file as ChartWithLegend.xlsx.
+// The sample loads an existing workbook or creates a new one, ensures a column chart exists, reads a boolean flag from the command line, sets the chart's Legend.IsDeleted property to hide or show the legend accordingly, and saves the modified workbook as a new .xlsx file.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // ------------------------------------------------------------
+        // Determine the desired legend visibility from the command line.
+        // Pass "true" to show the legend, "false" to hide it.
+        // ------------------------------------------------------------
+        bool showLegend = false; // default: hide
+        if (args.Length > 0)
+        {
+            if (!bool.TryParse(args[0], out showLegend))
+            {
+                Console.WriteLine("Invalid argument. Use 'true' to show the legend or 'false' to hide it.");
+                return;
+            }
+        }
+        else
+        {
+            Console.WriteLine("No argument supplied. Defaulting to hide the legend.");
+        }
+
+        // ------------------------------------------------------------
+        // File paths – adjust as needed.
+        // ------------------------------------------------------------
+        const string inputPath = "InputChart.xlsx";
+        const string outputPath = "OutputChart.xlsx";
+
+        Workbook workbook = null;
+
         try
         {
-            // Flag to control legend visibility
-            bool showLegend = true; // Set to false to hide the legend
-
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate sample data for the chart
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("A");
-            sheet.Cells["A3"].PutValue("B");
-            sheet.Cells["A4"].PutValue("C");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["B4"].PutValue(30);
-
-            // Add a column chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
-            Chart chart = sheet.Charts[chartIndex];
-
-            // Set the data range for the series and categories
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
-
-            // Toggle legend visibility based on the flag
-            if (showLegend)
+            // ------------------------------------------------------------
+            // Load an existing workbook if it exists; otherwise create a sample.
+            // ------------------------------------------------------------
+            if (System.IO.File.Exists(inputPath))
             {
-                // Show legend at the bottom
-                chart.Legend.Position = LegendPositionType.Bottom;
-                chart.ShowLegend = true;
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
             }
             else
             {
-                // Hide the legend
-                chart.ShowLegend = false;
+                workbook = CreateSampleWorkbook();
+                Console.WriteLine($"\"{inputPath}\" not found – created a sample workbook in memory.");
             }
 
-            // Save the workbook to a file
-            string outputPath = "ChartWithLegend.xlsx";
+            // ------------------------------------------------------------
+            // Work with the first worksheet and its first chart.
+            // ------------------------------------------------------------
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Ensure the directory exists before saving
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            if (sheet.Charts.Count == 0)
             {
-                Directory.CreateDirectory(outputDir);
+                // Add a simple column chart if none exist.
+                int chartIdx = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
+                Chart chart = sheet.Charts[chartIdx];
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries.CategoryData = "A2:A4";
+                Console.WriteLine("Added a default column chart.");
             }
 
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Chart targetChart = sheet.Charts[0];
+            Legend legend = targetChart.Legend;
+
+            // ------------------------------------------------------------
+            // Toggle legend visibility.
+            // Legend.IsDeleted = true  -> legend is hidden.
+            // Legend.IsDeleted = false -> legend is visible.
+            // ------------------------------------------------------------
+            legend.IsDeleted = !showLegend;
+            Console.WriteLine($"Legend visibility set to {(showLegend ? "visible" : "hidden")}.");
+
+            // ------------------------------------------------------------
+            // Save the modified workbook.
+            // ------------------------------------------------------------
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
+    }
+
+    // ------------------------------------------------------------
+    // Helper: creates a workbook with sample data and a chart.
+    // ------------------------------------------------------------
+    private static Workbook CreateSampleWorkbook()
+    {
+        Workbook wb = new Workbook();
+        Worksheet ws = wb.Worksheets[0];
+        Cells cells = ws.Cells;
+
+        // Header
+        cells["A1"].PutValue("Category");
+        cells["B1"].PutValue("Value");
+
+        // Sample rows
+        cells["A2"].PutValue("A");
+        cells["B2"].PutValue(10);
+        cells["A3"].PutValue("B");
+        cells["B3"].PutValue(20);
+        cells["A4"].PutValue("C");
+        cells["B4"].PutValue(30);
+
+        // Add a column chart linked to the data.
+        int chartIdx = ws.Charts.Add(ChartType.Column, 5, 0, 20, 8);
+        Chart chart = ws.Charts[chartIdx];
+        chart.NSeries.Add("B2:B4", true);
+        chart.NSeries.CategoryData = "A2:A4";
+
+        return wb;
     }
 }

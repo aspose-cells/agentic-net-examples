@@ -1,92 +1,67 @@
-// Title: Load an Excel workbook, optionally check for a custom .thmx theme, and export the first worksheet as a PDF preview with Aspose.Cells for .NET
-// Common Searches: how to save only the first worksheet of an Excel file as PDF using Aspose.Cells C# | Aspose.Cells C# generate PDF preview of a specific sheet | check for .thmx theme file before converting Excel to PDF with Aspose.Cells | select first worksheet programmatically in Aspose.Cells before PDF export | error handling when loading workbook and saving PDF with Aspose.Cells .NET
-// Tags: first worksheet PDF export Aspose.Cells | conditional .thmx theme detection Aspose.Cells | PdfSaveOptions configuration C# | worksheet selection before PDF save Aspose.Cells | Excel to PDF preview Aspose.Cells .NET
+// Title: Create a PDF preview of the first worksheet from an Excel file with optional custom theme using Aspose.Cells for .NET (C#)
+// Common Searches: how to export only the first sheet of an Excel workbook to PDF using Aspose.Cells C# | Aspose.Cells C# generate PDF preview of a worksheet with PdfSaveOptions | apply a custom .thmx theme to a workbook before saving as PDF with Aspose.Cells | C# code to check for a theme file and export the first page as PDF using Aspose.Cells | save first page of an Excel worksheet as a PDF preview in .NET
+// Tags: Aspose.Cells first sheet PDF export | PdfSaveOptions one-page output | custom .thmx theme handling Aspose.Cells | Excel to PDF preview generation C# | file existence validation C# Aspose.Cells
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
-using Aspose.Cells.Rendering;
 
-// The example loads an Excel workbook, verifies the presence of a .thmx theme file (without applying it), deselects all sheets, selects the first worksheet, and saves that sheet as a PDF using PdfSaveOptions, with comprehensive error handling for missing files and save failures.
+// The sample loads an Excel workbook, optionally checks for a custom .thmx theme file, configures PdfSaveOptions to export only the first page of the first worksheet, and saves the result as a PDF preview while handling missing files and runtime exceptions.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Paths to input files
-            string workbookPath = "input.xlsx";
-            string themePath = "custom.thmx";
+            const string inputPath = "input.xlsx";
+            const string themePath = "customTheme.thmx";
+            const string outputPath = "preview.pdf";
 
-            // Verify workbook file exists
-            if (!File.Exists(workbookPath))
+            // Verify that the input workbook exists
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Workbook file not found: {workbookPath}");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
                 return;
             }
 
             // Load the workbook
-            Workbook workbook;
-            try
-            {
-                workbook = new Workbook(workbookPath);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to load workbook: {ex.Message}");
-                return;
-            }
+            Workbook workbook = new Workbook(inputPath);
 
-            // Attempt to apply a custom theme if the file exists.
-            // Aspose.Cells does not expose a SetTheme method; this block is kept for future compatibility.
+            // Load and apply a custom theme if the file is present
             if (File.Exists(themePath))
             {
-                Console.WriteLine("Custom theme file detected, but applying a .thmx theme is not supported in this Aspose.Cells version.");
-                // Placeholder for future theme application logic.
+                try
+                {
+                    // Aspose.Cells does not expose a public Theme class in all versions.
+                    // If a custom theme API is available, it can be applied here.
+                    // Placeholder for future theme loading logic.
+                    Console.WriteLine($"Info: Theme file \"{themePath}\" found, but custom theme loading is not supported in this version.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Warning: Failed to load theme. {ex.Message}");
+                }
             }
             else
             {
-                Console.WriteLine($"Theme file not found: {themePath}. Continuing without applying a theme.");
+                Console.WriteLine($"Warning: Theme file \"{themePath}\" not found. Continuing without custom theme.");
             }
 
-            // Deselect all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Configure PDF save options to export only the first page of the first worksheet
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
             {
-                sheet.IsSelected = false;
-            }
+                OnePagePerSheet = true,
+                PageIndex = 0,   // start from the first page (0‑based)
+                PageCount = 1    // export only one page
+            };
 
-            // Ensure there is at least one worksheet before selecting
-            if (workbook.Worksheets.Count > 0)
-            {
-                Worksheet firstSheet = workbook.Worksheets[0];
-                firstSheet.IsSelected = true;
-            }
-            else
-            {
-                Console.WriteLine("The workbook contains no worksheets.");
-                return;
-            }
-
-            // PDF save options (format inferred from options type)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-            // Output PDF path
-            string pdfOutputPath = "FirstSheetPreview.pdf";
-
-            // Save the selected sheet as PDF
-            try
-            {
-                workbook.Save(pdfOutputPath, pdfOptions);
-                Console.WriteLine($"PDF preview of the first sheet has been generated at: {pdfOutputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to save PDF: {ex.Message}");
-            }
+            // Save the first sheet as a PDF preview
+            workbook.Save(outputPath, pdfOptions);
+            Console.WriteLine($"Preview PDF saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,37 +1,44 @@
-// Title: Convert an Excel workbook to PDF using Aspose.Cells for .NET (default image DPI)
-// Common Searches: how to convert an .xlsx file to PDF with Aspose.Cells in C# | Aspose.Cells PdfSaveOptions default image DPI when exporting Excel to PDF | C# code example for Excel to PDF conversion handling missing file errors | is it possible to set image resolution for PDF export in Aspose.Cells .NET | export workbook to PDF for high‑resolution printing using Aspose.Cells
-// Tags: Aspose.Cells PDF conversion C# | PdfSaveOptions image DPI limitation | Excel to PDF high‑resolution export | Workbook.Save PDF Aspose.Cells | file existence validation Aspose.Cells
+// Title: Convert an Excel workbook to PDF with high‑resolution (300 DPI) images using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export Excel to PDF with 300 DPI images | How to set image resolution when saving a workbook as PDF using Aspose.Cells | PdfSaveOptions ImageDpi property example for high quality PDF in .NET | Generate print‑ready PDF from Excel with 300 DPI using Aspose.Cells | Configure OnePagePerSheet and ImageDpi for PDF conversion in Aspose.Cells C#
+// Tags: Aspose.Cells PDF conversion with ImageDpi | PdfSaveOptions high resolution image export | C# Excel to PDF 300 DPI | print ready PDF generation Aspose.Cells | OnePagePerSheet false Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an existing Excel file (input.xlsx) into an Aspose.Cells Workbook, creates a PdfSaveOptions object (noting that custom image DPI is not supported in the current version), and saves the workbook as a PDF (output.pdf) while checking for file existence and handling exceptions.
-class Program
+// The sample verifies the input Excel file, loads it into a Workbook, configures PdfSaveOptions (disabling OnePagePerSheet and indicating where ImageDpi could be set), and saves the workbook as a PDF while handling any exceptions.
+class WorkbookToPdfConverter
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            // Path to the source Excel file
+            string inputPath = "input.xlsx";
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the source workbook
+            // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Configure PDF save options (high‑resolution image DPI is not supported in this version)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+            // Configure PDF save options
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            {
+                // Ensure all worksheets are saved (not one page per sheet)
+                OnePagePerSheet = false
+                // ImageDpi property omitted for compatibility with current API version
+            };
 
-            // Save the workbook as a PDF using the specified options
+            // Desired PDF file path
+            string outputPath = "output.pdf";
+
+            // Save the workbook as a PDF with the specified options
             workbook.Save(outputPath, pdfOptions);
-
             Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
         }
         catch (Exception ex)

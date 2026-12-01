@@ -1,57 +1,61 @@
-// Title: Add percentage sign to pie chart data labels using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code with Aspose.Cells that creates a pie chart, turns on data labels, and formats them to show values as percentages. | Demonstrate how to assign the number format "0%" to chart series data labels in an Aspose.Cells workbook using .NET. | Provide a full example that builds sample data, adds a pie chart, enables label display, and applies a percentage format to each label in C#.
-// Common Searches: aspocells c# format pie chart labels as percent | set data label number format to 0% in Aspose.Cells chart | display pie slice values with % using Aspose.Cells .NET | how to show percentages on Excel pie chart labels with Aspose.Cells
-// Tags: Aspose.Cells pie chart label formatting | C# Excel chart label number format | Aspose.Cells data label customization | percentage display on pie chart labels | Aspose.Cells workbook chart settings
+// Title: Add a percentage sign to pie chart data labels with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set pie chart data label to show percentages | How to apply a custom number format to Excel pie chart labels using Aspose.Cells | Aspose.Cells .NET example for formatting pie chart data labels as 0% | Add percentage sign to data labels in a pie chart with Aspose.Cells C# | Customize pie chart label format in an Excel workbook using the Aspose.Cells API
+// Tags: aspocells chart label numberformat property c# | excel chart label formatting using aspocells | c# aspocells set chart datalabel percentage | aspocells data labels formatting .net | apply numberformat to chart labels aspocells
 
-using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using System;
+using System.IO;
 
-// The example creates a workbook, adds sample data, inserts a pie chart, enables data labels, applies the "0%" number format so each slice shows its value with a trailing percent sign, and saves the file as an Excel workbook.
+// The example creates a workbook, fills it with sample data, adds a pie chart, enables data labels, and uses the DataLabels.NumberFormat property set to "0%" so each label displays a percentage sign before saving the file.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Create a new workbook and get the first worksheet
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
 
             // Populate sample data for the pie chart
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["A2"].PutValue("A");
-            sheet.Cells["A3"].PutValue("B");
-            sheet.Cells["A4"].PutValue("C");
-
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["B2"].PutValue(30);
-            sheet.Cells["B3"].PutValue(45);
-            sheet.Cells["B4"].PutValue(25);
+            ws.Cells["A1"].PutValue("Category");
+            ws.Cells["B1"].PutValue("Value");
+            ws.Cells["A2"].PutValue("A");
+            ws.Cells["B2"].PutValue(30);
+            ws.Cells["A3"].PutValue("B");
+            ws.Cells["B3"].PutValue(45);
+            ws.Cells["A4"].PutValue("C");
+            ws.Cells["B4"].PutValue(25);
 
             // Add a pie chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Pie, 5, 0, 20, 7);
-            Chart chart = sheet.Charts[chartIndex];
+            int chartIndex = ws.Charts.Add(ChartType.Pie, 5, 0, 20, 10);
+            Chart chart = ws.Charts[chartIndex];
 
-            // Set the data source for the chart series (values)
+            // Set the data range for the series (values)
             chart.NSeries.Add("B2:B4", true);
 
-            // (Optional) Set category labels for the pie slices.
-            // For pie charts, category data can be omitted; Excel will use the first column by default.
-            // If needed, you can uncomment the line below and ensure your Aspose.Cells version supports it.
+            // For pie charts, categories are optional; if needed, uncomment the line below
             // chart.NSeries[0].CategoryData = "A2:A4";
 
-            // Show data labels on the pie slices
+            // Enable data labels to show values
             chart.NSeries[0].DataLabels.ShowValue = true;
 
             // Apply a custom number format that appends a percentage sign
             chart.NSeries[0].DataLabels.NumberFormat = "0%";
 
-            // Save the workbook to a file
+            // Define output file path
             string outputPath = "PieChartWithCustomLabels.xlsx";
-            workbook.Save(outputPath);
+
+            // Ensure the directory exists before saving (handle cases where outputPath has no directory)
+            string directory = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            // Save the workbook with the chart
+            wb.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)

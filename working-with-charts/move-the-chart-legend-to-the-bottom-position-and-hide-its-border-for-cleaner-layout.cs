@@ -1,14 +1,13 @@
-// Title: How to move an Excel chart legend to the bottom and hide its border using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that loads an existing .xlsx file with Aspose.Cells, sets the first chart's legend position to Bottom, and disables the legend border. | Show a minimal Aspose.Cells example that repositions a chart legend to the bottom and turns off its border visibility. | Provide a step‑by‑step C# snippet to adjust a chart's legend placement and border using the Aspose.Cells Chart.Legend API.
-// Common Searches: Aspose.Cells C# move chart legend to bottom | Hide legend border in Excel chart using Aspose.Cells | Change legend position of a chart with Aspose.Cells .NET | Aspose.Cells example for customizing chart legend appearance | C# code to set chart legend position and border visibility in Aspose.Cells
-// Tags: set chart legend position bottom Aspose.Cells | disable legend border Aspose.Cells C# | customize Excel chart legend Aspose.Cells | Aspose.Cells chart legend formatting C# | modify chart legend placement Aspose.Cells
+// Title: Move an Excel chart legend to the bottom and hide its border with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set chart legend to bottom position | remove border from chart legend using Aspose.Cells .NET | how to reposition and style Excel chart legend programmatically | C# code to place chart legend at bottom and disable its border | Aspose.Cells example for customizing chart legend layout
+// Tags: chart legend bottom placement Aspose.Cells | disable legend border .NET | Excel chart legend formatting Aspose.Cells | modify chart legend layout C# | set legend position enum Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// Loads an existing workbook, accesses the first chart, moves its legend to the bottom, hides the legend border, and saves the updated workbook.
+// The sample loads a workbook, accesses the first chart, moves its legend to the bottom, hides the legend border, and saves the updated file using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
@@ -28,26 +27,34 @@ class Program
             // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Get the first worksheet
+            // Access the first worksheet (adjust index if needed)
             Worksheet sheet = workbook.Worksheets[0];
 
             // Ensure the worksheet contains at least one chart
             if (sheet.Charts.Count == 0)
             {
-                Console.WriteLine("No charts found in the worksheet.");
+                Console.WriteLine("No charts found on the first worksheet.");
                 return;
             }
 
-            // Access the first chart on the worksheet
+            // Get the first chart on the worksheet
             Chart chart = sheet.Charts[0];
 
             // Move the legend to the bottom of the chart
+            // Use LegendPositionType enum (compatible with various Aspose.Cells versions)
             chart.Legend.Position = LegendPositionType.Bottom;
 
-            // Hide the legend border
+            // Hide the legend border for a cleaner layout
             chart.Legend.Border.IsVisible = false;
 
-            // Save the workbook with the updated chart
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the modified workbook
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }

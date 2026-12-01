@@ -1,66 +1,67 @@
-// Title: Create an Excel workbook with file‑path text in column A and clickable hyperlinks in column B using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loops through a string array of file paths, writes each path into column A of a new workbook, verifies the file exists, and inserts an "Open File" hyperlink in column B using Aspose.Cells. | Demonstrate how to convert a Windows file path to a file:// URI and use the Aspose.Cells Hyperlinks.Add method to add the link, while writing "File not found" when the target file is missing.
-// Common Searches: How to create Excel hyperlinks that open local PDF files using Aspose.Cells in C# | C# Aspose.Cells add hyperlink only when the referenced file exists | Convert Windows file path to URI for Excel hyperlink with Aspose.Cells | Write an array of file paths to column A and link them in column B using Aspose.Cells
-// Tags: Aspose.Cells hyperlink cell API | C# generate Excel links from local files | file existence check before Excel hyperlink Aspose | Windows path to file URI conversion C# | write file paths to worksheet column C#
+// Title: Generate adjacent file‑path hyperlinks in Excel using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# add hyperlink to a cell from a string array of file paths | Generate an Excel sheet with file path column and adjacent Open File hyperlink column using Aspose.Cells | How to check if a file exists before creating a hyperlink in Aspose.Cells worksheet | Programmatically create clickable links to local files in Excel with Aspose.Cells .NET | Save an Excel workbook with hyperlinks to PDFs and DOCX files using Aspose.Cells
+// Tags: Aspose.Cells insert cell hyperlink | C# write file paths to Excel column | hyperlink column B referencing column A file paths | validate file existence before hyperlink creation | save workbook as XLSX using Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example iterates over a string array of file paths, writes each path to column A of a new workbook, checks if the file exists, adds a clickable "Open File" hyperlink in column B (or a "File not found" note), and saves the result as Hyperlinks.xlsx.
-class HyperlinkExample
+namespace HyperlinkExample
 {
-    static void Main()
+    // The example reads a string array of local file paths, optionally verifies each file's existence, writes the paths to column A of a new workbook, places the text "Open File" in column B, adds a hyperlink in column B that points to the corresponding file, and saves the result as an XLSX file using Aspose.Cells for .NET.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Array of file paths to be linked
-            string[] filePaths = new string[]
+            try
             {
-                @"C:\Docs\file1.pdf",
-                @"C:\Docs\file2.pdf",
-                @"C:\Docs\file3.pdf"
-            };
-
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Loop through the file paths and add them to column A,
-            // then create a hyperlink in column B pointing to each file
-            for (int i = 0; i < filePaths.Length; i++)
-            {
-                // Write the file path text in column A (zero‑based index)
-                sheet.Cells[i, 0].PutValue(filePaths[i]);
-
-                // Verify that the target file exists to avoid FileNotFoundException
-                if (File.Exists(filePaths[i]))
+                // Array of file paths to be inserted into the worksheet
+                string[] filePaths = new string[]
                 {
-                    // Convert Windows path to URI format for the hyperlink
-                    string uri = "file:///" + filePaths[i].Replace("\\", "/");
+                    @"C:\Docs\file1.pdf",
+                    @"C:\Docs\file2.docx",
+                    @"C:\Docs\file3.xlsx"
+                };
 
-                    // Add a hyperlink to column B (same row)
-                    // Parameters: firstRow, firstColumn, totalRows, totalColumns, address
-                    sheet.Hyperlinks.Add(i, 1, 1, 1, uri);
-
-                    // Set display text for the hyperlink cell
-                    sheet.Cells[i, 1].PutValue("Open File");
-                }
-                else
+                // Verify that each file exists to avoid runtime errors
+                foreach (string path in filePaths)
                 {
-                    // If the file does not exist, indicate it in column B
-                    sheet.Cells[i, 1].PutValue("File not found");
+                    if (!File.Exists(path))
+                    {
+                        Console.WriteLine($"Warning: File not found - {path}");
+                    }
                 }
+
+                // Create a new workbook
+                Workbook workbook = new Workbook();
+
+                // Get the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Loop through the file paths and write them to column A,
+                // then create a hyperlink in column B pointing to the same file
+                for (int i = 0; i < filePaths.Length; i++)
+                {
+                    // Write the file path text in column A (zero‑based index)
+                    worksheet.Cells[i, 0].PutValue(filePaths[i]);
+
+                    // Set display text for the hyperlink in column B
+                    worksheet.Cells[i, 1].PutValue("Open File");
+
+                    // Add a hyperlink to the cell in column B.
+                    // Using the overload that specifies the range (single cell).
+                    worksheet.Hyperlinks.Add(i, 1, i, 1, filePaths[i]);
+                }
+
+                // Save the workbook to an XLSX file
+                string outputPath = "HyperlinksOutput.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to {Path.GetFullPath(outputPath)}");
             }
-
-            // Save the workbook to a file
-            workbook.Save("Hyperlinks.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

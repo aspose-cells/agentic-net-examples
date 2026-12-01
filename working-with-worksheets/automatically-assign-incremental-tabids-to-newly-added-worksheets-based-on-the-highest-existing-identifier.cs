@@ -1,39 +1,101 @@
-// Title: Automatically assign the next TabId to a newly added worksheet in Aspose.Cells for .NET
-// AI Prompts: Generate C# code using Aspose.Cells that scans all worksheets to find the highest TabId, adds a new sheet, and sets its TabId to the next integer. | Show how to programmatically assign a custom sequential TabId to a worksheet after adding it to a workbook with Aspose.Cells.
-// Common Searches: aspnet how to get the highest TabId of worksheets in an Aspose.Cells workbook | c# add new worksheet and set TabId to max+1 using Aspose.Cells | aspose.cells sequential TabId assignment for newly created sheets | retrieve and increment worksheet TabId in a .xlsx file with Aspose.Cells
-// Tags: set worksheet TabId Aspose.Cells .NET | retrieve maximum worksheet TabId Aspose.Cells | add worksheet with sequential TabId C# | incremental TabId assignment Aspose.Cells workbook | custom TabId for new worksheet Aspose.Cells
+// Title: C# example: Assign incremental TabId to new worksheets with Aspose.Cells when adding sheets
+// Common Searches: how to assign incremental TabId to worksheets using Aspose.Cells in C# | Aspose.Cells set custom TabId for newly added worksheet | C# get next available TabId in an Excel workbook with Aspose.Cells | auto increment worksheet TabId when adding sheets Aspose.Cells .NET | determine maximum TabId in workbook before adding new sheet Aspose.Cells
+// Tags: Aspose.Cells set worksheet TabId programmatically | C# calculate next TabId in Excel workbook | custom TabId for new sheets Aspose.Cells | worksheet TabId management Aspose.Cells | Excel TabId auto increment C#
 
-using Aspose.Cells;
 using System;
-using System.Linq;
+using System.IO;
+using Aspose.Cells;
 
-// Loads an existing workbook, determines the highest TabId among its worksheets, adds a new worksheet, assigns the new sheet a TabId of max+1, and saves the updated file.
-class Program
+namespace TabIdAssignmentDemo
 {
-    static void Main()
+    // The sample loads an existing workbook (or creates a new one), lists each worksheet's current TabId, adds three new worksheets, and assigns each a TabId that is one higher than the highest existing TabId using a GetNextTabId helper. The workbook is saved, reloaded, and the TabIds are printed again to confirm the incremental assignment.
+    class Program
     {
-        // Load an existing workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Determine the highest existing TabId among all worksheets
-        int maxTabId = 0;
-        foreach (Worksheet sheet in workbook.Worksheets)
+        static void Main(string[] args)
         {
-            // Assume Worksheet has a TabId property (int). If not, replace with appropriate property.
-            int currentId = sheet.TabId;
-            if (currentId > maxTabId)
-                maxTabId = currentId;
+            try
+            {
+                // Path to an existing workbook (if any). Change as needed.
+                string inputPath = "input.xlsx";
+                string outputPath = "output_with_tabids.xlsx";
+
+                Workbook workbook;
+
+                if (File.Exists(inputPath))
+                {
+                    // Load existing workbook
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook \"{inputPath}\" with {workbook.Worksheets.Count} worksheet(s).");
+                }
+                else
+                {
+                    // Create a new workbook if the file does not exist
+                    workbook = new Workbook();
+                    Console.WriteLine("Created a new workbook.");
+                }
+
+                // Display current TabIds
+                Console.WriteLine("Current worksheets and their TabIds:");
+                foreach (Worksheet ws in workbook.Worksheets)
+                {
+                    Console.WriteLine($" - {ws.Name} : TabId = {ws.TabId}");
+                }
+
+                // Add three new worksheets and assign incremental TabIds
+                for (int i = 1; i <= 3; i++)
+                {
+                    int newIndex = workbook.Worksheets.Add();
+                    Worksheet newSheet = workbook.Worksheets[newIndex];
+                    newSheet.Name = $"NewSheet{i}";
+
+                    // Determine the next TabId based on existing worksheets
+                    int nextTabId = GetNextTabId(workbook);
+                    newSheet.TabId = nextTabId;
+
+                    Console.WriteLine($"Added worksheet \"{newSheet.Name}\" with assigned TabId = {newSheet.TabId}");
+                }
+
+                // Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+
+                // Verify TabIds after saving by reloading
+                Workbook verifyWorkbook = new Workbook(outputPath);
+                Console.WriteLine("Verification after reload:");
+                foreach (Worksheet ws in verifyWorkbook.Worksheets)
+                {
+                    Console.WriteLine($" - {ws.Name} : TabId = {ws.TabId}");
+                }
+            }
+            catch (Exception ex)
+            {
+                // Do not hide failures; output full exception details
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.ToString());
+            }
         }
 
-        // Add a new worksheet
-        int newSheetIndex = workbook.Worksheets.Add();
-        Worksheet newSheet = workbook.Worksheets[newSheetIndex];
-        newSheet.Name = "NewSheet";
+        /// <summary>
+        /// Calculates the next TabId value by finding the maximum TabId among all worksheets
+        /// in the given workbook and adding one.
+        /// </summary>
+        /// <param name="workbook">The workbook to inspect.</param>
+        /// <returns>The next incremental TabId.</returns>
+        private static int GetNextTabId(Workbook workbook)
+        {
+            int maxTabId = 0;
+            foreach (Worksheet ws in workbook.Worksheets)
+            {
+                // TabId can be zero if not set; treat zero as a valid value.
+                if (ws.TabId > maxTabId)
+                {
+                    maxTabId = ws.TabId;
+                }
+            }
 
-        // Assign an incremental TabId based on the highest existing identifier
-        newSheet.TabId = maxTabId + 1;
-
-        // Save the workbook (replace with your desired output path)
-        workbook.Save("output.xlsx");
+            // Increment to obtain the next identifier.
+            // If all TabIds are zero, the first new sheet will receive TabId = 1.
+            return maxTabId + 1;
+        }
     }
 }

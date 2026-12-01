@@ -1,37 +1,60 @@
-// Title: How to retrieve and log the ResultRange address of a QueryTable with Aspose.Cells for .NET (C#)
-// AI Prompts: Write a C# function that opens an Excel file using Aspose.Cells, finds the first QueryTable on a worksheet, and returns its ResultRange address as a string. | Generate C# code to iterate through all QueryTables in a workbook with Aspose.Cells and print each ResultRange address to the console. | Create a reusable method in C# that accepts a workbook path and a QueryTable index, then logs the corresponding ResultRange address using Aspose.Cells.
-// Common Searches: Aspose.Cells C# get address of QueryTable result range | How to print QueryTable ResultRange address in .NET Excel processing | Retrieve QueryTable output range address with Aspose.Cells for .NET
-// Tags: Aspose.Cells QueryTable ResultRange retrieval | C# log QueryTable address with Aspose | Excel workbook QueryTable range extraction .NET | Iterate QueryTables Aspose.Cells
+// Title: How to obtain and log the A1 address of a QueryTable ResultRange using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# get the address of a QueryTable result range | retrieve QueryTable ResultRange RefersTo property in .NET | log Excel QueryTable range address for downstream processing with Aspose | C# example to read QueryTable result range address from a workbook | Aspose.Cells query table result range A1 notation extraction
+// Tags: Aspose.Cells querytable resultrange extraction | C# retrieve querytable address A1 notation | Excel workbook querytable range logging | Aspose.Cells RefersTo property usage | downstream processing of querytable range
 
-using System;
 using Aspose.Cells;
+using System;
+using System.IO;
 
-// Loads an Excel workbook with Aspose.Cells, accesses the first worksheet, checks for QueryTables, obtains the ResultRange.Address of the first QueryTable, and writes the address to the console for downstream processing.
+// The sample loads an existing Excel workbook, checks for a QueryTable on the first worksheet, accesses its ResultRange, reads the A1‑style address via the RefersTo property, and writes the address to the console, with file‑existence validation and exception handling.
 class Program
 {
     static void Main()
     {
-        // Load the workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
+        const string inputPath = "input.xlsx";
 
-        // Access the first worksheet (or any specific worksheet by index/name)
-        Worksheet worksheet = workbook.Worksheets[0];
-
-        // Ensure the worksheet contains at least one QueryTable
-        if (worksheet.QueryTables.Count > 0)
+        try
         {
-            // Get the first QueryTable (adjust index if needed)
-            QueryTable queryTable = worksheet.QueryTables[0];
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
+                return;
+            }
 
-            // Obtain the address of the ResultRange
-            string resultRangeAddress = queryTable.ResultRange.Address;
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Log the address for downstream processing
-            Console.WriteLine("QueryTable ResultRange address: " + resultRangeAddress);
+            // Access the first worksheet (adjust index if needed)
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Ensure the worksheet contains at least one QueryTable
+            if (sheet.QueryTables.Count > 0)
+            {
+                // Get the first QueryTable
+                QueryTable queryTable = sheet.QueryTables[0];
+
+                // Obtain the ResultRange of the QueryTable (use fully qualified Aspose.Cells.Range)
+                Aspose.Cells.Range resultRange = queryTable.ResultRange;
+
+                // Get the address in A1 notation (e.g., "A1:B10")
+                string address = resultRange.RefersTo;
+
+                // Log the address for downstream processing
+                Console.WriteLine("QueryTable ResultRange address: " + address);
+            }
+            else
+            {
+                Console.WriteLine("No QueryTable found in the worksheet.");
+            }
+
+            // Optional: save the workbook if modifications were made
+            // workbook.Save("output.xlsx");
         }
-        else
+        catch (Exception ex)
         {
-            Console.WriteLine("No QueryTable found in the worksheet.");
+            // Catch any unexpected errors and display a friendly message
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

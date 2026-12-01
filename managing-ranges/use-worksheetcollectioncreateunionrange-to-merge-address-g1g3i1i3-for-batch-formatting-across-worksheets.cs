@@ -1,55 +1,48 @@
-// Title: How to merge cells G1:G3 and I1:I3 across multiple worksheets and apply a solid background style using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# create combined range for G1:G3 and I1:I3 on every worksheet | How to apply a solid background color to the same cells across multiple sheets with Aspose.Cells | Batch formatting non‑contiguous cells using CreateUnionRange in a .NET Excel workbook | C# example for merging G1:G3 and I1:I3 ranges across sheets with Aspose.Cells | Set uniform style for a multi‑sheet range in Aspose.Cells for .NET
-// Tags: combined cell range batch formatting | multi‑sheet style application Aspose.Cells | solid fill for non‑contiguous cells | C# Aspose.Cells unified range formatting | Excel workbook unified range styling
+// Title: Applying a yellow bold style to a union range G1:G3 and I1:I3 across all worksheets with WorksheetCollection.CreateUnionRange in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# create union range G1:G3 I1:I3 on each worksheet | apply same style to multiple sheets using WorksheetCollection.CreateUnionRange | batch formatting cells G1:G3 and I1:I3 across all worksheets in Aspose.Cells | C# example of UnionRange.ApplyStyle with background color and bold font | how to iterate worksheets and style union ranges in Aspose.Cells .NET
+// Tags: WorksheetCollection.CreateUnionRange collective styling | union range styling across worksheets | Aspose.Cells C# apply background color to union range | style union range G1:G3 I1:I3 | C# Aspose.Cells multiple sheet formatting
 
-using System;
 using Aspose.Cells;
+using System;
 using System.Drawing;
 
-namespace AsposeCellsUnionRangeExample
+// The example creates a workbook with three worksheets, defines a yellow solid background and bold font style, then uses WorksheetCollection.CreateUnionRange to build a union range covering G1:G3 and I1:I3 on each sheet, applies the style to the range, and saves the file as UnionRangeFormatting.xlsx.
+class Program
 {
-    // The example creates a workbook with two worksheets, builds a union address that includes the ranges G1:G3 and I1:I3 on each sheet, creates a UnionRange via CreateUnionRange, applies a solid light‑blue background style to all cells in the union, and saves the file as MergedRangeFormatted.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            // Create a new workbook
+            Workbook workbook = new Workbook();
+
+            // Ensure there are multiple worksheets to demonstrate batch formatting
+            Worksheet ws1 = workbook.Worksheets[0];
+            ws1.Name = "Sheet1";
+            Worksheet ws2 = workbook.Worksheets.Add("Sheet2");
+            Worksheet ws3 = workbook.Worksheets.Add("Sheet3");
+
+            // Define a style to apply to the union range
+            Style style = workbook.CreateStyle();
+            style.ForegroundColor = Color.Yellow;
+            style.Pattern = BackgroundType.Solid;
+            style.Font.IsBold = true;
+
+            // Apply the style to the union range on each worksheet
+            foreach (Worksheet ws in workbook.Worksheets)
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
-
-                // Rename the default worksheet and add another one
-                workbook.Worksheets[0].Name = "Sheet1";
-                workbook.Worksheets.Add("Sheet2");
-
-                // Build the union address that includes the same ranges on each worksheet
-                string unionAddress = "";
-                foreach (Worksheet ws in workbook.Worksheets)
-                {
-                    // Append the ranges for the current worksheet
-                    unionAddress += $"{ws.Name}!G1:G3,{ws.Name}!I1:I3,";
-                }
-                // Remove the trailing comma
-                unionAddress = unionAddress.TrimEnd(',');
-
-                // Create the UnionRange across all worksheets (sheetIndex 0 is required by the API)
-                UnionRange unionRange = workbook.Worksheets.CreateUnionRange(unionAddress, 0);
-
-                // Apply batch formatting (e.g., set a solid background color)
-                Style style = workbook.CreateStyle();
-                style.ForegroundColor = Color.LightBlue;
-                style.Pattern = BackgroundType.Solid;
-                unionRange.ApplyStyle(style, new StyleFlag { All = true });
-
-                // Save the workbook
-                string outputPath = "MergedRangeFormatted.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                // Create a union range that includes cells G1:G3 and I1:I3 on the current worksheet
+                UnionRange unionRange = workbook.Worksheets.CreateUnionRange("G1:G3,I1:I3", ws.Index);
+                // Apply the style to the union range
+                unionRange.ApplyStyle(style, new StyleFlag() { All = true });
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+
+            // Save the workbook
+            workbook.Save("UnionRangeFormatting.xlsx");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,13 +1,12 @@
-// Title: Set the font size of a RichTextPortion to 12 points in an Excel cell with Aspose.Cells for .NET
-// AI Prompts: Update the sample to locate the first RichTextPortion in cell A1 and set its Font.Size property to 12 using Aspose.Cells. | Write a reusable C# method that accepts a worksheet, cell address, and font size, then applies the size to all RichTextPortions within that cell via Aspose.Cells.
-// Common Searches: Aspose.Cells C# change font size of a single rich text segment in a cell | how to set font size for part of cell text using Aspose.Cells .NET | modify specific RichTextPortion formatting in Excel with Aspose.Cells library | C# Aspose.Cells example to adjust font size of a text portion inside a cell
-// Tags: Aspose.Cells RichTextPortion font size | C# set Excel rich text segment size | Aspose.Cells modify specific text portion style | Excel .NET change part of cell font | Aspose.Cells adjust RichTextPortion formatting
+// Title: Set a cell’s font size to 12 points with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# change font size of cell A1 to 12 points | How to apply 12pt font to specific text in an Excel cell using Aspose.Cells | C# example for setting cell text font size with Aspose.Cells library | Update Excel cell style to 12 point font in .NET using Aspose | Set whole cell font size when RichTextPortion editing is unavailable in Aspose.Cells
+// Tags: Aspose.Cells set cell font size .NET | C# Excel cell style modification Aspose | apply 12pt font to cell text Aspose.Cells | modify workbook cell formatting using Aspose.Cells C# | save updated Excel file with new font size Aspose
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// The example loads an existing workbook, retrieves cell A1, accesses its RichText collection, changes the Font.Size of the targeted RichTextPortion to 12 points, and saves the workbook. This demonstrates how to format a specific segment of cell text with Aspose.Cells for .NET.
+// The sample loads (or creates) an Excel workbook, accesses cell A1 on the first worksheet, retrieves the cell's style, sets the font size to 12 points (applied to the entire cell because RichTextPortion editing is not supported in this version), reapplies the style, and saves the workbook to a new file.
 class Program
 {
     static void Main()
@@ -17,30 +16,36 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Ensure the input file exists to avoid FileNotFoundException
+            // Ensure the input file exists; create a simple workbook if it does not.
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                var tempWb = new Workbook();
+                var tempWs = tempWb.Worksheets[0];
+                tempWs.Cells["A1"].PutValue("Sample Text");
+                tempWb.Save(inputPath);
             }
 
-            // Load the existing workbook
+            // Load the workbook.
             Workbook workbook = new Workbook(inputPath);
 
-            // Get the first worksheet
+            // Access the first worksheet.
             Worksheet worksheet = workbook.Worksheets[0];
 
-            // Access the cell that may contain rich text (e.g., A1)
+            // Target cell (e.g., A1).
             Cell cell = worksheet.Cells["A1"];
 
-            // Modify the font size of the entire cell (applies to all text portions)
+            // Retrieve the cell's current style.
             Style style = cell.GetStyle();
-            style.Font.Size = 12; // set desired font size
+
+            // Set the font size for the entire cell (as RichTextPortion manipulation is not available in this version).
+            style.Font.Size = 12;
+
+            // Apply the updated style back to the cell.
             cell.SetStyle(style);
 
-            // Save the modified workbook
+            // Save the modified workbook.
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {

@@ -1,11 +1,12 @@
-// Title: Create an XLS workbook, merge cells B1:B3, and protect the merged range with a password using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# merge a vertical range B1:B3 and set password protection | How to save a merged cell range as a password‑protected XLS file with Aspose.Cells | Apply sheet protection after merging cells B1 to B3 in a .NET workbook using Aspose.Cells
-// Tags: merge cells B1:B3 Aspose.Cells | worksheet password protection Aspose.Cells | save workbook as XLS Aspose.Cells | protect merged range Aspose.Cells | cell merging with sheet protection .NET
+// Title: Generate an XLS workbook, merge cells B1:B3, and protect the merged range with a password using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# merge a range of cells and set password protection for the worksheet | How to create an Excel 97-2003 file with merged cells and password protection in .NET | C# code to protect merged cells B1:B3 in an XLS workbook using Aspose.Cells
+// Tags: merge cell range B1:B3 Aspose.Cells | worksheet protection with password Aspose.Cells | save as Excel97To2003 XLS Aspose.Cells | merged region password protection .NET | create workbook with merged cells Aspose.Cells
 
-using System;
 using Aspose.Cells;
+using System;
+using System.IO;
 
-// The example creates a new workbook, merges cells B1:B3 on the first worksheet, applies full sheet protection with the password "MyPassword", and saves the file as an XLS workbook named MergedProtected.xls.
+// The example creates a new workbook, merges cells B1:B3 on the first worksheet, inserts a value, applies password protection to the worksheet, and saves the file as an Excel 97‑2003 (.xls) document.
 class Program
 {
     static void Main()
@@ -18,15 +19,28 @@ class Program
             // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Merge cells B1:B3 (row 0, column 1, spanning 3 rows, 1 column)
+            // Merge cells B1:B3 (row index 0‑based, column index 1 for column B)
+            // Parameters: startRow, startColumn, totalRows, totalColumns
             sheet.Cells.Merge(0, 1, 3, 1);
 
-            // Protect the entire sheet with a password.
-            // The third parameter (oldPassword) is not required here, so pass null.
+            // Optional: put a value into the merged cell
+            sheet.Cells["B1"].PutValue("Merged Region");
+
+            // Protect the worksheet with a password.
+            // The overload requires oldPassword; pass null when there is no existing password.
             sheet.Protect(ProtectionType.All, "MyPassword", null);
 
-            // Save the workbook; format is inferred from the file extension.
-            workbook.Save("MergedProtected.xls");
+            // Determine output path and ensure directory exists
+            string outputPath = "MergedProtected.xls";
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook as an XLS file
+            workbook.Save(outputPath, SaveFormat.Excel97To2003);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {

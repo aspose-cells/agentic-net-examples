@@ -1,57 +1,63 @@
 // Title: Unprotect an Excel worksheet and recalculate all formulas with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells remove worksheet protection and recalculate formulas | How to call Workbook.CalculateFormula after unprotecting a sheet in Aspose.Cells | Load password‑protected XLSX, unprotect sheet, then recalc all cells using Aspose.Cells | Example code for unprotecting a worksheet and triggering full formula calculation in C# | Aspose.Cells recalculate workbook after sheet unprotect without manual cell iteration
-// Tags: unprotect worksheet Aspose.Cells C# | Workbook.CalculateFormula usage Aspose.Cells | load password protected xlsx Aspose.Cells | save recalculated workbook C# | worksheet protection removal Aspose.Cells
+// Common Searches: C# Aspose.Cells unprotect worksheet then recalculate formulas | How to call Workbook.CalculateFormula after sheet.Unprotect in .NET | Load password‑protected XLSX with Aspose.Cells and refresh formulas | Aspose.Cells example to remove sheet protection and recalc all cells | Re‑enable full calculation after unprotecting a sheet using Aspose.Cells C#
+// Tags: worksheet unprotect Aspose.Cells C# | Workbook.CalculateFormula usage | load password protected XLSX Aspose.Cells | recalculate all formulas after unprotect | Aspose.Cells exception handling example
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Loads an XLSX workbook (optionally with a password), unprotects the first worksheet, runs Workbook.CalculateFormula to recompute every formula, and saves the updated file.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // This C# example loads an optional password‑protected XLSX file with Aspose.Cells, unprotects the first worksheet, triggers full formula recalculation via Workbook.CalculateFormula, and saves the result, demonstrating proper error handling for both Aspose.Cells‑specific and general exceptions.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Define input and output file paths
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Verify that the input file exists
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
                 return;
             }
 
-            // Load the workbook. If the file is password‑protected, set the password here.
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+            try
             {
-                // Set to the workbook password if required; leave empty for no password
-                Password = ""
-            };
-            Workbook workbook = new Workbook(inputPath, loadOptions);
+                // If the workbook is password‑protected, set the password here.
+                // Leave empty ("") if no password is required.
+                var loadOptions = new LoadOptions(LoadFormat.Xlsx)
+                {
+                    Password = "" // TODO: replace with actual password if needed
+                };
 
-            // Access the first worksheet (or specify by name/index)
-            Worksheet worksheet = workbook.Worksheets[0];
+                // Load the workbook with the specified options
+                var workbook = new Workbook(inputPath, loadOptions);
 
-            // Unprotect the worksheet. Provide the sheet password if it is protected.
-            worksheet.Unprotect(""); // use "" if the sheet has no password
+                // Access the first worksheet
+                var sheet = workbook.Worksheets[0];
 
-            // Re‑calculate all formulas in the workbook
-            workbook.CalculateFormula();
+                // If the worksheet is protected, provide the password; otherwise this call is safe.
+                sheet.Unprotect(); // TODO: sheet.Unprotect("sheetPassword") if needed
 
-            // Save the workbook after recalculation
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook processed and saved to: {outputPath}");
-        }
-        catch (CellsException ex)
-        {
-            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+                // Re‑enable full calculation of all cells
+                workbook.CalculateFormula();
+
+                // Save the processed workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (CellsException ex)
+            {
+                // Handles Aspose.Cells specific errors (e.g., wrong password)
+                Console.WriteLine($"Aspose.Cells error: {ex.Message}");
+            }
+            catch (Exception ex)
+            {
+                // Handles any other unexpected errors
+                Console.WriteLine($"Unexpected error: {ex.Message}");
+            }
         }
     }
 }

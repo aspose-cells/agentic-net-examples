@@ -1,63 +1,53 @@
-// Title: Convert an Excel workbook to a self‑contained HTML file with active hyperlinks using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads a .xlsx file with Aspose.Cells and saves it as an HTML document while keeping all hyperlinks clickable. | Show how to set HtmlSaveOptions to embed worksheet images as Base64 strings and export every worksheet in the workbook. | Add error handling that verifies the source file exists, creates the destination folder if needed, and logs any conversion exceptions.
-// Common Searches: Aspose.Cells .NET export Excel to HTML preserving hyperlinks | C# generate self‑contained HTML from .xlsx with embedded images | How to keep Excel cell links active when converting to HTML using Aspose | HtmlSaveOptions ExportActiveWorksheetOnly false example | Save workbook as HTML with Base64 images Aspose.Cells C#
-// Tags: Aspose.Cells HtmlSaveOptions ExportActiveWorksheetOnly | Aspose.Cells embed images Base64 HTML | Aspose.Cells preserve hyperlinks HTML export | C# convert Excel to self-contained HTML | Aspose.Cells create output directory before save
+// Title: Export Excel workbook to HTML with functional hyperlinks using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells export Excel to HTML with clickable hyperlinks | How to keep Excel hyperlinks functional when saving as HTML using Aspose.Cells | Save workbook as self‑contained HTML file with embedded images Aspose.Cells C# | Aspose.Cells HtmlSaveOptions settings for preserving links and images | Convert .xlsx to HTML preserving formatting and links in .NET
+// Tags: Aspose.Cells HtmlSaveOptions export HTML | maintain hyperlink functionality in HTML | embed images as Base64 in HTML | UTF-8 encoding for HTML export | export all worksheets to single HTML file
 
 using System;
 using System.IO;
+using System.Text;
 using Aspose.Cells;
 
-namespace ExcelToHtmlExport
+// The example loads an existing .xlsx file with Aspose.Cells, configures HtmlSaveOptions to export all worksheets, use UTF-8 encoding, and embed images as Base64 strings, then saves the workbook as an HTML file. Hyperlinks from the original workbook remain clickable in the browser, and the code includes basic file‑existence checking and exception handling.
+class Program
 {
-    // The program loads an Excel workbook, configures HtmlSaveOptions to export all worksheets and embed images as Base64, ensures the output folder exists, and saves the workbook as a self‑contained HTML file where all original hyperlinks remain functional, with error handling for missing files and conversion failures.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.html";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
         {
-            // Path to the source Excel file
-            string excelPath = @"C:\Input\SampleWorkbook.xlsx";
+            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+            return;
+        }
 
-            // Path for the generated HTML file
-            string htmlPath = @"C:\Output\SampleWorkbook.html";
+        try
+        {
+            // Load the source Excel workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Verify that the input file exists
-            if (!File.Exists(excelPath))
+            // Configure HTML save options
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
             {
-                Console.WriteLine($"Input file not found: {excelPath}");
-                return;
-            }
+                // Export all worksheets (set to true to export only the active sheet)
+                ExportActiveWorksheetOnly = false,
 
-            try
-            {
-                // Load the workbook from the file system
-                Workbook workbook = new Workbook(excelPath);
+                // Use UTF-8 encoding for proper character rendering
+                Encoding = Encoding.UTF8,
 
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(htmlPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
+                // Embed images directly into the HTML as Base64 strings (optional but keeps files self‑contained)
+                ExportImagesAsBase64 = true
+            };
 
-                // Configure HTML save options
-                HtmlSaveOptions saveOptions = new HtmlSaveOptions
-                {
-                    // Export all worksheets (set to true to export only the active sheet)
-                    ExportActiveWorksheetOnly = false,
-
-                    // Embed images as Base64 strings to keep the HTML self‑contained
-                    ExportImagesAsBase64 = true
-                };
-
-                // Save the workbook as HTML using the configured options
-                workbook.Save(htmlPath, saveOptions);
-
-                Console.WriteLine("Excel file has been successfully exported to HTML with functional hyperlinks.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred during conversion: {ex.Message}");
-            }
+            // Save the workbook as an HTML file with the specified options
+            workbook.Save(outputPath, htmlOptions);
+            Console.WriteLine($"Workbook successfully saved to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            // Handle any runtime errors gracefully
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

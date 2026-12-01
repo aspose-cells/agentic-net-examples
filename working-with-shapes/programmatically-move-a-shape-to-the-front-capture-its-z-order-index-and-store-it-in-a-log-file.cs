@@ -1,75 +1,83 @@
-// Title: Move an Excel worksheet shape to the front, capture its Z‑order index, and log the change using Aspose.Cells for .NET
-// AI Prompts: Write C# code with Aspose.Cells that selects a shape on a worksheet, moves it to the topmost Z‑order, and returns the new ZOrderPosition. | Create a method that updates a shape's ZOrderPosition to the highest value, records the shape name and new index, and appends the information to a text log. | Show how to iterate through all shapes in a worksheet to find the maximum Z‑order, then set a specific shape's ZOrderPosition to max+1 using Aspose.Cells.
-// Common Searches: how to bring a shape to front in Excel using Aspose.Cells C# | retrieve and log Z-order of worksheet drawing objects with Aspose.Cells .NET | Aspose.Cells move shape to top layer and write details to a file | C# Aspose.Cells example for changing shape ZOrderPosition | log shape position changes in Excel workbook using Aspose.Cells
-// Tags: Aspose.Cells move shape to front | C# Aspose.Cells ZOrderPosition | log shape changes to text file | Excel worksheet shape Z-order manipulation | Aspose.Cells shape ordering example
+// Title: Bring an Excel shape to the front, read its Z‑order index, and log the value using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# move overlapping shape to front and get ZOrderPosition | log Excel shape Z‑order index to a text file with Aspose.Cells .NET | retrieve ZOrderPosition after ToFrontOrBack call in Aspose.Cells example | save workbook after changing shape order using Aspose.Cells for .NET | handle errors while logging shape ordering information with Aspose.Cells
+// Tags: Aspose.Cells ToFrontOrBack shape ordering | Aspose.Cells ZOrderPosition retrieval C# | log shape Z‑order to file Aspose.Cells | Excel shape front layer Aspose.Cells .NET | exception handling shape order logging Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// // Loads an Excel workbook, moves the first shape on the first worksheet to the front by setting its ZOrderPosition to the highest existing value plus one, captures the shape name and new Z‑order index, appends this information to a log file, and saves the updated workbook.
+// The sample loads or creates an Excel workbook, adds overlapping rectangle shapes, moves the first shape to the front with ToFrontOrBack(1), captures the updated ZOrderPosition, appends a timestamped entry with the shape name and Z‑order index to a log file, saves a modified copy of the workbook, and logs any exceptions that occur.
 class Program
 {
     static void Main()
     {
+        // Paths for the workbook and the log file
+        string workbookPath = "Sample.xlsx";
+        string logPath = "ShapeZOrderLog.txt";
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-            const string logPath = "shape_log.txt";
+            Workbook workbook;
 
-            // Verify input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Load an existing workbook if it exists; otherwise create a new one with sample shapes
+            if (File.Exists(workbookPath))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
+                workbook = new Workbook(workbookPath);
+                Console.WriteLine($"Loaded workbook \"{workbookPath}\".");
+            }
+            else
+            {
+                workbook = new Workbook();
+                Worksheet ws = workbook.Worksheets[0];
+
+                // Add two overlapping rectangle shapes for demonstration
+                Shape shape1 = ws.Shapes.AddRectangle(2, 0, 2, 0, 150, 150);
+                shape1.Name = "Shape1";
+
+                Shape shape2 = ws.Shapes.AddRectangle(4, 0, 4, 0, 150, 150);
+                shape2.Name = "Shape2";
+
+                workbook.Save(workbookPath);
+                Console.WriteLine($"Created sample workbook \"{workbookPath}\" with two shapes.");
+            }
+
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Ensure there is at least one shape to work with
+            if (worksheet.Shapes.Count == 0)
+            {
+                Console.WriteLine("No shapes found in the worksheet. Exiting.");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Choose the first shape as the target
+            Shape targetShape = worksheet.Shapes[0];
+            Console.WriteLine($"Target shape before move: Name=\"{targetShape.Name}\", ZOrder={targetShape.ZOrderPosition}");
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Bring the shape to the front (positive order value)
+            targetShape.ToFrontOrBack(1);
 
-            // Ensure there is at least one shape on the sheet
-            if (sheet.Shapes.Count == 0)
-            {
-                Console.WriteLine("No shapes found on the worksheet.");
-                return;
-            }
+            // Capture the new Z‑order index
+            int newZOrder = targetShape.ZOrderPosition;
+            Console.WriteLine($"Target shape after move: Name=\"{targetShape.Name}\", ZOrder={newZOrder}");
 
-            // Get the first shape (or select by index/name as needed)
-            Shape shape = sheet.Shapes[0];
-
-            // Determine the highest Z-order position among all shapes
-            int maxZOrder = 0;
-            foreach (Shape s in sheet.Shapes)
-            {
-                if (s.ZOrderPosition > maxZOrder)
-                    maxZOrder = s.ZOrderPosition;
-            }
-
-            // Move the shape to the front by setting its Z-order to max+1
-            shape.ZOrderPosition = maxZOrder + 1;
-
-            // Capture the current Z-order index after moving to front
-            int zOrderIndex = shape.ZOrderPosition;
-
-            // Prepare log entry
-            string logEntry = $"Shape '{shape.Name}' moved to front. Z-order index: {zOrderIndex}{Environment.NewLine}";
-
-            // Append the log entry to the log file
+            // Write the Z‑order information to the log file
+            string logEntry = $"{DateTime.UtcNow:u} | Shape \"{targetShape.Name}\" Z‑order index: {newZOrder}{Environment.NewLine}";
             File.AppendAllText(logPath, logEntry);
+            Console.WriteLine($"Z‑order index logged to \"{logPath}\".");
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-
-            Console.WriteLine("Shape moved to front, Z-order captured, and log written successfully.");
+            // Save the modified workbook (optional, but useful for verification)
+            string modifiedPath = "Modified_" + workbookPath;
+            workbook.Save(modifiedPath);
+            Console.WriteLine($"Modified workbook saved as \"{modifiedPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Log any unexpected errors
+            string errorMessage = $"ERROR: {ex.Message}{Environment.NewLine}{ex.StackTrace}";
+            Console.WriteLine(errorMessage);
+            File.AppendAllText(logPath, $"{DateTime.UtcNow:u} | {errorMessage}{Environment.NewLine}");
         }
     }
 }

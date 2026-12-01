@@ -1,106 +1,105 @@
-// Title: Ungroup WordArt GroupShape and edit fill color, line weight, and rotation of individual shapes with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# ungroup WordArt shapes and change each shape's fill color | set line weight for individual Excel shapes after ungrouping using Aspose.Cells | rotate WordArt shapes programmatically with Aspose.Cells .NET | iterate over worksheet shapes and modify properties with Aspose.Cells in C# | C# code to ungroup grouped shapes in an Excel workbook using Aspose.Cells
-// Tags: Aspose.Cells ungroup GroupShape | modify shape fill color Aspose.Cells | set shape line weight Aspose.Cells | rotate Excel shape Aspose.Cells | process WordArt shapes Aspose.Cells
+// Title: How to ungroup WordArt shapes and edit each shape’s fill color, rotation, and text with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# ungroup WordArt shapes and change fill color | modify individual WordArt shape rotation after grouping using Aspose.Cells | C# example for updating WordArt text after ungrouping in Aspose.Cells | Ungroup grouped WordArt in Aspose.Cells and set shape properties programmatically | iterate WordArt shapes in Aspose.Cells to apply fill and rotation changes
+// Tags: ungroup WordArt shapes Aspose.Cells | set WordArt fill color C# | rotate WordArt shape Aspose.Cells | modify WordArt text programmatically | group and ungroup shapes API Aspose.Cells
 
 using System;
-using System.Collections.Generic;
-using System.Drawing;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using System.Drawing;
 
-// The example loads an Excel workbook, iterates through all shapes on the first worksheet, ungroups any GroupShape objects, collects the resulting individual shapes, and then sets each shape's fill color to LightBlue, line weight to 1.5, and rotation angle to 15 degrees before saving the modified workbook.
-class Program
+namespace UngroupWordArtDemo
 {
-    static void Main()
+    // The sample creates a workbook, adds two WordArt shapes, groups them, then uses the Ungroup method to separate the shapes. It iterates over each WordArt shape to change its fill color, rotation angle, and text before saving the workbook as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Path where the resulting workbook will be saved
+            string outputPath = "UngroupWordArtDemo.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input file not found: {inputPath}");
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ungroup any grouped shapes first
-            for (int i = sheet.Shapes.Count - 1; i >= 0; i--)
+            try
             {
-                Shape shape = sheet.Shapes[i];
-                if (shape is GroupShape groupShape)
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // -----------------------------------------------------------------
+                // 2. Add two WordArt shapes to the worksheet
+                // -----------------------------------------------------------------
+                // Parameters: style, text, topRow, top, leftColumn, left, height, width
+                Shape wordArt1 = worksheet.Shapes.AddWordArt(
+                    PresetWordArtStyle.WordArtStyle1,
+                    "First WordArt",
+                    2,   // topRow
+                    20,  // top (pixels)
+                    2,   // leftColumn
+                    20,  // left (pixels)
+                    100, // height (pixels)
+                    300  // width (pixels)
+                );
+
+                Shape wordArt2 = worksheet.Shapes.AddWordArt(
+                    PresetWordArtStyle.WordArtStyle2,
+                    "Second WordArt",
+                    5,   // topRow
+                    150, // top (pixels)
+                    5,   // leftColumn
+                    150, // left (pixels)
+                    100, // height (pixels)
+                    300  // width (pixels)
+                );
+
+                // Verify that the shapes are indeed WordArt
+                Console.WriteLine($"WordArt1.IsWordArt = {wordArt1.IsWordArt}");
+                Console.WriteLine($"WordArt2.IsWordArt = {wordArt2.IsWordArt}");
+
+                // -----------------------------------------------------------------
+                // 3. Group the two WordArt shapes
+                // -----------------------------------------------------------------
+                Shape[] shapesToGroup = new Shape[] { wordArt1, wordArt2 };
+                GroupShape group = worksheet.Shapes.Group(shapesToGroup);
+
+                Console.WriteLine($"Group created. IsGroup = {group.IsGroup}");
+
+                // -----------------------------------------------------------------
+                // 4. Ungroup the previously grouped WordArt shapes
+                // -----------------------------------------------------------------
+                // Ungroup returns void; after this call the individual shapes are back in the collection
+                group.Ungroup();
+
+                Console.WriteLine("Shapes have been ungrouped.");
+
+                // -----------------------------------------------------------------
+                // 5. Modify individual shape properties independently
+                // -----------------------------------------------------------------
+                foreach (Shape shape in worksheet.Shapes)
                 {
-                    try
+                    // Ensure we are working with a WordArt shape
+                    if (shape.IsWordArt)
                     {
-                        // Ungroup adds inner shapes to the worksheet and removes the group shape
-                        groupShape.Ungroup();
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.Error.WriteLine($"Failed to ungroup shape at index {i}: {ex.Message}");
+                        // Example modifications:
+                        // - Change fill color
+                        // - Rotate the shape
+                        // - Change the text
+                        shape.Fill.SolidFill.Color = Color.LightBlue;
+                        shape.RotationAngle = 15; // rotate 15 degrees
+                        shape.Text = shape.Text + " (modified)";
                     }
                 }
-            }
 
-            // Collect all individual shapes for processing
-            List<Shape> individualShapes = new List<Shape>();
-            foreach (Shape shape in sheet.Shapes)
+                // -----------------------------------------------------------------
+                // 6. Save the workbook
+                // -----------------------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
             {
-                individualShapes.Add(shape);
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Modify each shape independently
-            foreach (Shape shp in individualShapes)
-            {
-                // Set fill color if supported
-                try
-                {
-                    if (shp.FillFormat != null)
-                    {
-                        shp.FillFormat.ForeColor = Color.LightBlue;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Console.Error.WriteLine($"Failed to set fill color: {ex.Message}");
-                }
-
-                // Set line weight
-                try
-                {
-                    if (shp.Line != null)
-                    {
-                        shp.Line.Weight = 1.5f;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Console.Error.WriteLine($"Failed to set line weight: {ex.Message}");
-                }
-
-                // Rotate each shape by 15 degrees
-                try
-                {
-                    shp.RotationAngle = 15;
-                }
-                catch (Exception ex)
-                {
-                    Console.Error.WriteLine($"Failed to set rotation angle: {ex.Message}");
-                }
-            }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

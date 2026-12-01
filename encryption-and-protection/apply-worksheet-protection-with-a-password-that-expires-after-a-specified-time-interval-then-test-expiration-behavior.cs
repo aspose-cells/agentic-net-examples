@@ -1,90 +1,76 @@
-// Title: Protect an Excel worksheet with a password that expires after a set interval using Aspose.Cells for .NET (C#)
-// Common Searches: how to set a timed password for worksheet protection with Aspose.Cells in C# | Aspose.Cells example for worksheet protection that expires after seconds | test unprotecting an Excel sheet after password expiration using Aspose.Cells | C# code to apply and verify expiration of worksheet protection in Aspose.Cells
-// Tags: worksheet protection expiration Aspose.Cells | timed password protection Excel C# | Aspose.Cells unprotect worksheet after timeout | ProtectionType.All usage Aspose.Cells | save protected workbook Aspose.Cells
+// Title: Apply password protection that expires after a set interval to an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# protect worksheet with password that expires after minutes | set expiration for Excel sheet protection using Aspose.Cells .NET | remove worksheet protection automatically after a time interval in C# | store worksheet protection expiry timestamp in custom document property Aspose.Cells | test if Excel worksheet protection has expired with Aspose.Cells API
+// Tags: worksheet password protection expiration Aspose.Cells | custom document property for protection expiry .NET | programmatic unprotect sheet after timeout C# | temporary Excel sheet protection using Aspose.Cells | time‑based sheet protection removal .NET
 
 using System;
 using System.IO;
-using System.Threading;
 using Aspose.Cells;
 
-// The sample creates a workbook, protects the first worksheet with a password using ProtectionType.All, records an expiration time based on a configurable interval, demonstrates successful unprotect before expiration, waits past the interval, shows that unprotect is denied after expiration, and finally saves the workbook.
-class WorksheetProtectionWithExpiration
+// The example creates a workbook, applies password protection to a worksheet, records an expiration DateTime in a custom document property, saves the file, reloads it, checks whether the current time exceeds the stored expiration, and automatically removes the protection if it has expired before saving the updated workbook.
+class WorksheetProtectionDemo
 {
     static void Main()
     {
         try
         {
             // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "ProtectedSheet";
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+            ws.Name = "ProtectedSheet";
 
-            // Add some sample data
-            sheet.Cells["A1"].PutValue("Sensitive Data");
-            sheet.Cells["A2"].PutValue(12345);
+            // Add sample data
+            ws.Cells["A1"].PutValue("Sensitive Data");
+            ws.Cells["A2"].PutValue(12345);
 
-            // Define protection password and expiration interval (in seconds)
-            string password = "SecretPwd";
-            int expirationSeconds = 5;
+            // Apply protection with a password (oldPassword not required, pass null)
+            string password = "Secret123";
+            ws.Protect(ProtectionType.All, password, null);
 
-            // Apply worksheet protection with the password (oldPassword not required, pass empty string)
-            sheet.Protect(ProtectionType.All, password, string.Empty);
-            Console.WriteLine("Worksheet protected with password.");
+            // Define expiration time (e.g., 10 seconds from now)
+            DateTime expiration = DateTime.Now.AddSeconds(10);
 
-            // Store the expiration time
-            DateTime expirationTime = DateTime.Now.AddSeconds(expirationSeconds);
-            Console.WriteLine($"Protection will expire at: {expirationTime:HH:mm:ss}");
+            // Store expiration time in a custom document property
+            wb.CustomDocumentProperties.Add("SheetProtectionExpiration", expiration);
 
-            // ----- Test before expiration -----
-            Console.WriteLine("\n--- Testing before expiration ---");
-            TryUnprotect(sheet, password, expirationTime);
+            // Save the workbook
+            string originalPath = "ProtectedWorkbook.xlsx";
+            wb.Save(originalPath);
 
-            // Wait until after the expiration time
-            int waitTime = expirationSeconds + 2; // extra buffer
-            Console.WriteLine($"\nWaiting {waitTime} seconds to exceed expiration...");
-            Thread.Sleep(waitTime * 1000);
+            // ------------------- Test expiration behavior -------------------
+            // Ensure the file exists before loading
+            if (!File.Exists(originalPath))
+                throw new FileNotFoundException($"File not found: {originalPath}");
 
-            // ----- Test after expiration -----
-            Console.WriteLine("\n--- Testing after expiration ---");
-            TryUnprotect(sheet, password, expirationTime);
+            // Load the workbook
+            Workbook loadedWb = new Workbook(originalPath);
+            Worksheet loadedWs = loadedWb.Worksheets["ProtectedSheet"];
 
-            // Save the workbook (optional)
-            string outputPath = "ProtectedSheet.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"\nWorkbook saved to '{Path.GetFullPath(outputPath)}'.");
+            // Retrieve the stored expiration time
+            var prop = loadedWb.CustomDocumentProperties["SheetProtectionExpiration"];
+            if (prop == null)
+                throw new InvalidOperationException("Expiration property not found.");
+
+            DateTime exp = (DateTime)prop.Value;
+
+            // Check if the protection has expired
+            if (DateTime.Now > exp)
+            {
+                // Expired: remove protection
+                loadedWs.Unprotect(password);
+                Console.WriteLine("Protection expired; sheet is now unprotected.");
+            }
+            else
+            {
+                Console.WriteLine($"Protection still active. Expires at: {exp}");
+            }
+
+            // Save any changes after the check
+            string updatedPath = "ProtectedWorkbook_Updated.xlsx";
+            loadedWb.Save(updatedPath);
         }
         catch (Exception ex)
         {
             Console.WriteLine($"Error: {ex.Message}");
-        }
-    }
-
-    // Helper method to attempt unprotecting the worksheet respecting expiration
-    static void TryUnprotect(Worksheet sheet, string password, DateTime expiration)
-    {
-        try
-        {
-            if (DateTime.Now <= expiration)
-            {
-                // Within valid period: unprotect succeeds
-                sheet.Unprotect(password);
-                Console.WriteLine("Unprotect succeeded (within expiration).");
-
-                // Re‑apply protection to keep the sheet protected for further tests
-                sheet.Protect(ProtectionType.All, password, string.Empty);
-            }
-            else
-            {
-                // After expiration: do not allow unprotect
-                Console.WriteLine("Unprotect denied: protection has expired.");
-                // Optionally, automatically remove protection after expiration
-                // sheet.Unprotect(password);
-                // Console.WriteLine("Protection automatically removed after expiration.");
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unprotect attempt failed: {ex.Message}");
         }
     }
 }

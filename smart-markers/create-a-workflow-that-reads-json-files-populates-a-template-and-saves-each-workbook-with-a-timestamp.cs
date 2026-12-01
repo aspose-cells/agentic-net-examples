@@ -1,7 +1,6 @@
-// Title: Batch convert JSON files to timestamped Excel workbooks using an Aspose.Cells template in C#
-// AI Prompts: Write C# code that iterates over every *.json file in a directory, deserializes each file into a Dictionary<string,object>, loads a given .xlsx template with Aspose.Cells, writes keys to column A and values to column B starting at row 2, and saves the workbook with a filename that appends the current yyyyMMdd_HHmmss timestamp. | Create a C# routine that checks that the JSON input folder and template file exist, creates the output folder if needed, processes each JSON file while logging success or failure, and catches any exceptions thrown by Aspose.Cells during workbook generation. | Implement a helper method that generates a timestamp string in the format yyyyMMdd_HHmmss, combines it with the original JSON file name, and uses Aspose.Cells SaveFormat.Xlsx to write the populated workbook to the output directory.
-// Common Searches: c# read multiple json files and fill an Aspose.Cells template with key value pairs | how to add timestamp to Excel file name when saving with Aspose.Cells | batch processing json to xlsx using Aspose.Cells smart markers | generate Excel reports from a folder of json files in .NET | Aspose.Cells populate worksheet from dictionary and save with unique name
-// Tags: populate worksheet from dictionary using Aspose.Cells | save workbook with timestamped filename C# | batch json to xlsx conversion Aspose.Cells | validate input and template paths Aspose.Cells | exception handling during Excel generation Aspose.Cells
+// Title: Generate timestamped Excel workbooks from JSON files using Aspose.Cells template copying in C#
+// Common Searches: C# read multiple JSON files and fill an Excel template with Aspose.Cells | How to copy an Excel template and populate cells from a JSON dictionary using Aspose.Cells | Save Aspose.Cells workbook with a timestamped filename in .NET | Batch generate Excel files from JSON data with Aspose.Cells and include creation time | Aspose.Cells populate cells by address from JSON and export as .xlsx
+// Tags: Aspose.Cells copy template workbook | populate cells from JSON dictionary Aspose.Cells | save workbook with timestamp filename C# | batch JSON to Excel conversion Aspose.Cells | deserialize JSON to cell address mapping .NET
 
 using System;
 using System.IO;
@@ -9,85 +8,119 @@ using System.Collections.Generic;
 using System.Text.Json;
 using Aspose.Cells;
 
-namespace JsonToExcelWorkflow
+namespace AsposeCellsJsonWorkflow
 {
-    // The program scans a configured directory for .json files, deserializes each into a Dictionary<string,object>, loads a predefined Excel template with Aspose.Cells, writes each key/value pair to columns A and B starting at row 2 of the first worksheet, and saves the populated workbook to an output folder using a filename that combines the original JSON name with a yyyyMMdd_HHmmss timestamp, while handling missing paths and runtime errors.
+    // The example iterates through all JSON files in a folder, deserializes each into a dictionary where keys are cell addresses, copies a predefined Excel template workbook, writes the values into the corresponding cells, appends a current timestamp to the original JSON filename, and saves the populated workbook as an .xlsx file in an output directory using Aspose.Cells for .NET.
     class Program
     {
+        // Path to the folder containing JSON files
+        private const string JsonFolderPath = @"C:\Data\JsonFiles";
+
+        // Path to the Excel template file
+        private const string TemplatePath = @"C:\Data\Template.xlsx";
+
+        // Output folder for generated workbooks
+        private const string OutputFolder = @"C:\Data\GeneratedWorkbooks";
+
         static void Main(string[] args)
         {
-            // Paths configuration
-            string jsonInputFolder = @"C:\Data\JsonFiles";                     // Folder containing JSON files
-            string templatePath = @"C:\Data\Template\Template.xlsx";          // Path to the Excel template
-            string outputFolder = @"C:\Data\Output";                          // Folder to save generated workbooks
-
-            // Verify input folder
-            if (!Directory.Exists(jsonInputFolder))
+            try
             {
-                Console.WriteLine($"Input folder not found: {jsonInputFolder}");
-                return;
-            }
+                // Ensure output directory exists
+                Directory.CreateDirectory(OutputFolder);
 
-            // Verify template file
-            if (!File.Exists(templatePath))
-            {
-                Console.WriteLine($"Template file not found: {templatePath}");
-                return;
-            }
-
-            // Ensure output directory exists
-            Directory.CreateDirectory(outputFolder);
-
-            // Get all JSON files in the input folder
-            string[] jsonFiles = Directory.GetFiles(jsonInputFolder, "*.json");
-
-            foreach (string jsonFilePath in jsonFiles)
-            {
-                try
+                // Verify template file exists
+                if (!File.Exists(TemplatePath))
                 {
-                    // Read JSON content
-                    string jsonContent = File.ReadAllText(jsonFilePath);
+                    Console.WriteLine($"Template file not found: {TemplatePath}");
+                    return;
+                }
 
-                    // Deserialize to a dictionary for flexible key/value handling
-                    Dictionary<string, object> data = JsonSerializer.Deserialize<Dictionary<string, object>>(jsonContent);
+                // Load the template workbook once
+                Workbook templateWorkbook = new Workbook(TemplatePath);
 
-                    // Load the Excel template
-                    Workbook workbook = new Workbook(templatePath);
-                    Worksheet sheet = workbook.Worksheets[0]; // Assuming data goes to the first worksheet
+                // Verify JSON folder exists
+                if (!Directory.Exists(JsonFolderPath))
+                {
+                    Console.WriteLine($"JSON folder not found: {JsonFolderPath}");
+                    return;
+                }
 
-                    // Simple population logic:
-                    // Write each key/value pair starting from row 2 (row 1 can be headers)
-                    int startRow = 1; // zero‑based index (row 2 in Excel)
-                    int keyColumn = 0; // Column A
-                    int valueColumn = 1; // Column B
+                // Get all JSON files in the specified folder
+                string[] jsonFiles = Directory.GetFiles(JsonFolderPath, "*.json");
+                if (jsonFiles.Length == 0)
+                {
+                    Console.WriteLine("No JSON files found.");
+                    return;
+                }
 
-                    foreach (var kvp in data)
+                foreach (string jsonFilePath in jsonFiles)
+                {
+                    try
                     {
-                        // Write the key
-                        sheet.Cells[startRow, keyColumn].PutValue(kvp.Key);
-                        // Write the value (convert to string to avoid type issues)
-                        sheet.Cells[startRow, valueColumn].PutValue(kvp.Value?.ToString() ?? string.Empty);
-                        startRow++;
+                        // Read JSON content
+                        string jsonContent = File.ReadAllText(jsonFilePath);
+
+                        // Deserialize JSON into a dictionary where key = cell address (e.g., "A1")
+                        var cellData = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(jsonContent);
+                        if (cellData == null)
+                        {
+                            Console.WriteLine($"Failed to deserialize JSON: {jsonFilePath}");
+                            continue;
+                        }
+
+                        // Create a new workbook and copy the template content
+                        Workbook workbook = new Workbook();
+                        workbook.Copy(templateWorkbook);
+
+                        // Get the first worksheet (adjust if needed)
+                        Worksheet sheet = workbook.Worksheets[0];
+
+                        // Populate cells based on JSON data
+                        foreach (KeyValuePair<string, JsonElement> kvp in cellData)
+                        {
+                            // Use the cell address from the JSON key
+                            Cell cell = sheet.Cells[kvp.Key];
+
+                            // Convert JsonElement to a .NET type that Aspose.Cells can handle
+                            object value = kvp.Value.ValueKind switch
+                            {
+                                JsonValueKind.Number => kvp.Value.GetDouble(),
+                                JsonValueKind.True => true,
+                                JsonValueKind.False => false,
+                                JsonValueKind.String => kvp.Value.GetString(),
+                                _ => kvp.Value.ToString()
+                            };
+
+                            // Set the cell value; Aspose.Cells will handle type conversion
+                            cell.PutValue(value);
+                        }
+
+                        // Build a timestamp string (e.g., 20231124_150530)
+                        string timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+
+                        // Create output file name: original JSON name + timestamp
+                        string jsonFileName = Path.GetFileNameWithoutExtension(jsonFilePath);
+                        string outputFileName = $"{jsonFileName}_{timestamp}.xlsx";
+                        string outputPath = Path.Combine(OutputFolder, outputFileName);
+
+                        // Save the populated workbook
+                        workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                        Console.WriteLine($"Generated workbook: {outputPath}");
                     }
-
-                    // Create a timestamp for the filename
-                    string timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
-                    string jsonFileNameWithoutExt = Path.GetFileNameWithoutExtension(jsonFilePath);
-                    string outputFileName = $"{jsonFileNameWithoutExt}_{timestamp}.xlsx";
-                    string outputPath = Path.Combine(outputFolder, outputFileName);
-
-                    // Save the populated workbook
-                    workbook.Save(outputPath, SaveFormat.Xlsx);
-
-                    Console.WriteLine($"Processed '{jsonFilePath}' -> '{outputPath}'");
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Error processing file '{jsonFilePath}': {ex.Message}");
+                    }
                 }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error processing '{jsonFilePath}': {ex.Message}");
-                }
+
+                Console.WriteLine("Processing completed.");
             }
-
-            Console.WriteLine("All files have been processed.");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Fatal error: {ex.Message}");
+            }
         }
     }
 }

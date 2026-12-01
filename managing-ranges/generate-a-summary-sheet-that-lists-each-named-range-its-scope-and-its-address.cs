@@ -1,83 +1,83 @@
-// Title: Generate a summary worksheet of all named ranges with scope and address using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# list all defined names with their addresses | how to create a summary sheet of named ranges in an Excel workbook using Aspose.Cells | C# Aspose.Cells write named range scope and address to a new worksheet | export workbook named ranges to a summary worksheet with Aspose.Cells .NET | retrieve named range RefersTo and scope in Aspose.Cells C# example
-// Tags: Aspose.Cells list defined names to worksheet | C# export named ranges to summary sheet | Aspose.Cells write range address and scope | generate named range summary XLSX Aspose | iterate workbook.Worksheets.Names Aspose.Cells
+// Title: Create a summary worksheet that lists every named range, its scope, and address in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells how to export all defined names to a new worksheet | list named ranges with their scope and address using Aspose.Cells .NET | generate an Excel summary sheet of named ranges programmatically | retrieve the RefersTo address of a named range with Aspose.Cells in C# | save a workbook that includes a named‑range report using Aspose.Cells
+// Tags: list defined names Aspose.Cells C# | write named range metadata worksheet | extract named range address Aspose.Cells | generate named range summary sheet .NET | auto-fit columns after inserting data Aspose.Cells
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The example loads an existing workbook, adds a worksheet named "Summary", writes column headers for Name, Scope, and Address, then iterates through workbook.Worksheets.Names to record each defined name's text, a default "Workbook" scope, and its RefersTo address into successive rows before saving the workbook as an XLSX file.
+// The example loads an existing workbook (or creates a new one), adds a worksheet named "Summary", writes headers for Named Range, Scope, and Address, then iterates through workbook.Worksheets.Names. For each defined name it records the name text, assumes a "Workbook" scope, extracts the RefersTo address (removing a leading '='), and writes these values to the summary sheet. After auto‑fitting the columns and ensuring the output directory exists, the workbook is saved as "output.xlsx" with exception handling.
 class Program
 {
     static void Main()
     {
-        // Define input and output file paths (replace placeholders with actual paths)
-        string inputPath = "{InputFilePath}";
-        string outputPath = "{OutputFilePath}";
-
         try
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (string.IsNullOrWhiteSpace(inputPath) || !File.Exists(inputPath))
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            // Load existing workbook or create a new one if the input file is missing.
+            Workbook workbook;
+            if (File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                workbook = new Workbook(); // creates a new workbook with a default sheet
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Add a new worksheet for the summary
+            // Add a new worksheet for the summary and name it "Summary".
             int summaryIndex = workbook.Worksheets.Add();
             Worksheet summarySheet = workbook.Worksheets[summaryIndex];
             summarySheet.Name = "Summary";
 
-            // Write header titles
-            summarySheet.Cells["A1"].PutValue("Name");
-            summarySheet.Cells["B1"].PutValue("Scope");
-            summarySheet.Cells["C1"].PutValue("Address");
+            // Write header titles.
+            Cells cells = summarySheet.Cells;
+            cells["A1"].PutValue("Named Range");
+            cells["B1"].PutValue("Scope");
+            cells["C1"].PutValue("Address");
 
-            // Populate the summary with each named range
-            int row = 2; // Start from the second row (1‑based index)
-            foreach (Aspose.Cells.Name definedName in workbook.Worksheets.Names)
+            int currentRow = 1; // Start writing data from the second row.
+
+            // Iterate through all defined names in the workbook.
+            foreach (Name definedName in workbook.Worksheets.Names)
             {
-                // Name of the range
-                summarySheet.Cells[row, 0].PutValue(definedName.Text);
-
-                // Scope: workbook‑level or worksheet‑level.
-                // The Name class in some Aspose.Cells versions does not expose IsWorkbookScope,
-                // so we default to "Workbook". Adjust as needed for your version.
+                // Aspose.Cells older versions may not expose scope properties.
+                // Default to "Workbook" scope.
                 string scope = "Workbook";
-                summarySheet.Cells[row, 1].PutValue(scope);
 
-                // Address the range refers to
-                summarySheet.Cells[row, 2].PutValue(definedName.RefersTo);
-
-                row++;
-            }
-
-            // Ensure the output directory exists
-            if (!string.IsNullOrWhiteSpace(outputPath))
-            {
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Get the address the name refers to (remove leading '=' if present).
+                string address = definedName.RefersTo;
+                if (!string.IsNullOrEmpty(address) && address.StartsWith("="))
                 {
-                    Directory.CreateDirectory(outputDir);
+                    address = address.Substring(1);
                 }
 
-                // Save the modified workbook
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+                // Populate the summary sheet.
+                cells[currentRow, 0].PutValue(definedName.Text); // Named range.
+                cells[currentRow, 1].PutValue(scope);           // Scope.
+                cells[currentRow, 2].PutValue(address);         // Address.
+
+                currentRow++;
             }
-            else
+
+            // Adjust column widths to fit content.
+            summarySheet.AutoFitColumns();
+
+            // Ensure the directory for the output file exists.
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
-                Console.WriteLine("Output path is not specified.");
+                Directory.CreateDirectory(outputDir);
             }
+
+            // Save the updated workbook.
+            workbook.Save(outputPath);
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

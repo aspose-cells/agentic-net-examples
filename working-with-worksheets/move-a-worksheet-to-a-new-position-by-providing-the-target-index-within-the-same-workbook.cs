@@ -1,64 +1,63 @@
-// Title: Move a worksheet to a specific position within the same workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that loads an .xlsx file, validates source and destination indices, moves the worksheet with Worksheet.MoveTo, and saves the updated workbook. | Create a reusable C# method that takes a workbook path, source index, and target index, reorders the sheet using Aspose.Cells, and returns the path of the saved file. | Write a console application example that demonstrates moving the first worksheet to the third position in an Excel file with Aspose.Cells for .NET.
-// Common Searches: aspnet move worksheet to third position Aspose.Cells example | c# Aspose.Cells reorder sheets by index | how to use Worksheet.MoveTo to change sheet order in .xlsx | validate worksheet index range before moving with Aspose.Cells C# | move sheet from index 0 to index 2 using Aspose.Cells .NET
-// Tags: Worksheet.MoveTo method Aspose.Cells | reorder Excel worksheets .NET | check sheet index bounds C# | save reordered workbook Aspose | load .xlsx file Aspose.Cells
+// Title: Move a worksheet to a specific index within the same workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells move worksheet to index 1 in same workbook | reorder Excel sheets programmatically with Aspose.Cells .NET | using Worksheet.MoveTo to change sheet order in Aspose.Cells | Aspose.Cells example for moving a worksheet to a new position | how to change worksheet order in an Excel file using C# Aspose.Cells
+// Tags: Aspose.Cells Worksheet.MoveTo method | reorder worksheets Aspose.Cells .NET | move Excel sheet to specific index C# | change worksheet order programmatically Aspose.Cells | Excel workbook sheet positioning Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The sample loads "input.xlsx", ensures the source and target worksheet indices are valid, moves the worksheet at the source index to the target index using Worksheet.MoveTo, and saves the reordered workbook as "output.xlsx".
+// The sample creates a workbook with three sheets, displays the original order, moves the sheet named "ThirdSheet" to index 1 using Worksheet.MoveTo, shows the updated order, and saves the file as MovedWorksheetDemo.xlsx.
 class Program
 {
     static void Main()
     {
+        // Path where the resulting workbook will be saved
+        const string outputPath = "MovedWorksheetDemo.xlsx";
+
         try
         {
-            // Path to the input workbook
-            string inputPath = "input.xlsx";
+            // Create a new workbook (contains a default sheet named "Sheet1")
+            Workbook workbook = new Workbook();
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
-            }
+            // Add additional worksheets for demonstration
+            Worksheet sheet2 = workbook.Worksheets.Add("SecondSheet");
+            Worksheet sheet3 = workbook.Worksheets.Add("ThirdSheet");
 
-            // Load the existing workbook
-            var workbook = new Workbook(inputPath);
+            // Populate each sheet with a simple identifier so we can see the order later
+            workbook.Worksheets[0].Cells["A1"].PutValue("This is Sheet1");
+            sheet2.Cells["A1"].PutValue("This is SecondSheet");
+            sheet3.Cells["A1"].PutValue("This is ThirdSheet");
 
-            // Index of the worksheet you want to move (0‑based)
-            int sourceIndex = 0;   // e.g., first worksheet
+            // Display the original order of worksheets
+            Console.WriteLine("Original worksheet order:");
+            PrintWorksheetOrder(workbook);
 
-            // Target index where the worksheet should be placed (0‑based)
-            int targetIndex = 2;   // e.g., move to third position
+            // Move "ThirdSheet" to index 1 (second position, zero‑based)
+            // After the move the order should be: Sheet1, ThirdSheet, SecondSheet
+            Worksheet sheetToMove = workbook.Worksheets["ThirdSheet"];
+            sheetToMove.MoveTo(1);
 
-            // Ensure source index is within range
-            if (sourceIndex < 0 || sourceIndex >= workbook.Worksheets.Count)
-            {
-                Console.WriteLine("Error: Source index is out of range.");
-                return;
-            }
+            // Display the new order after moving
+            Console.WriteLine("\nWorksheet order after moving \"ThirdSheet\" to index 1:");
+            PrintWorksheetOrder(workbook);
 
-            // Ensure target index is within the allowed range (0 to Count)
-            if (targetIndex < 0 || targetIndex > workbook.Worksheets.Count)
-            {
-                Console.WriteLine("Error: Target index is out of range.");
-                return;
-            }
-
-            // Move the worksheet using the Worksheet.MoveTo method
-            workbook.Worksheets[sourceIndex].MoveTo(targetIndex);
-
-            // Save the workbook with the updated order
-            string outputPath = "output.xlsx";
+            // Save the workbook to disk
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            Console.WriteLine($"\nWorkbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
+        }
+    }
+
+    /// <param name="workbook">The workbook whose worksheets will be listed.</param>
+    private static void PrintWorksheetOrder(Workbook workbook)
+    {
+        for (int i = 0; i < workbook.Worksheets.Count; i++)
+        {
+            Worksheet ws = workbook.Worksheets[i];
+            Console.WriteLine($"  Index {i}: {ws.Name}");
         }
     }
 }

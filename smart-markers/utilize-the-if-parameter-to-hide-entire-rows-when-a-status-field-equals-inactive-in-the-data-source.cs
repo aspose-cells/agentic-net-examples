@@ -1,75 +1,66 @@
-// Title: Use Aspose.Cells Smart Marker If parameter to automatically hide rows where Status equals "Inactive" in C#
-// AI Prompts: Write C# code that defines a smart‑marker template with an If condition to hide rows whose Status field is "Inactive" when generating an Excel file with Aspose.Cells. | Show how to embed an Aspose.Cells If smart marker in a worksheet so that rows are hidden based on the Status value from the data source. | Transform a manual row‑hiding loop into a smart‑marker‑driven solution that automatically hides rows with an Inactive status during workbook creation.
-// Common Searches: aspnet aspocells hide rows based on status column using smart markers if condition | c# aspocells smart marker hide rows where status is inactive | excel export hide rows conditionally with aspocells if smart marker | how to use if parameter in aspocells smart markers to hide rows
-// Tags: Aspose.Cells If smart marker row hiding | C# hide Excel rows by status using Aspose.Cells | smart marker conditional row visibility | Excel workbook row hiding with data source | status column based row hiding Aspose.Cells
+// Title: Hide entire rows in an Excel worksheet when the status column equals 'Inactive' using Aspose.Cells for C#
+// Common Searches: C# Aspose.Cells hide rows where column B value is Inactive | How to programmatically hide Excel rows based on a status field with Aspose.Cells | Using Cells.HideRow to hide rows conditionally in a .xlsx file via Aspose.Cells C# | Aspose.Cells example for hiding rows when a cell contains 'Inactive' | Smart markers If parameter to hide rows with specific status in C# Aspose.Cells
+// Tags: hide rows based on cell value Aspose.Cells C# | Cells.HideRow method Excel Aspose.Cells | conditional row visibility .xlsx C# Aspose | filter rows by status column Aspose.Cells | programmatic row hiding Excel workbook Aspose.Cells | smart markers If parameter row hide example
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The program loads an Excel workbook, locates the "Status" column, and uses a smart‑marker If condition to automatically hide any row whose Status value is "Inactive", then saves the modified file.
-class HideInactiveRows
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The sample loads an Excel workbook, iterates through rows of the first worksheet, checks the status column (B) for the value "Inactive", hides matching rows using the Cells.HideRow method, and saves the updated file.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-        try
-        {
-            // Load the workbook from the input file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Find the column index of the "Status" header
-            int statusColumnIndex = -1;
-            for (int col = 0; col <= sheet.Cells.MaxDataColumn; col++)
+            try
             {
-                if (sheet.Cells[0, col].StringValue.Equals("Status", StringComparison.OrdinalIgnoreCase))
+                // Verify that the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
                 {
-                    statusColumnIndex = col;
-                    break;
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
                 }
-            }
 
-            // If the "Status" column was not found, exit
-            if (statusColumnIndex == -1)
-            {
-                Console.WriteLine("Status column not found.");
-                return;
-            }
+                // Load the workbook from the input file
+                Workbook workbook = new Workbook(inputPath);
+                Worksheet worksheet = workbook.Worksheets[0]; // first worksheet
 
-            // Iterate through all data rows (starting after the header)
-            for (int row = 1; row <= sheet.Cells.MaxDataRow; row++)
-            {
-                // Get the cell value in the Status column
-                string status = sheet.Cells[row, statusColumnIndex].StringValue;
+                // Column B (index 1) holds the status field
+                const int statusColumnIndex = 1;
+                const int firstDataRow = 1; // assuming row 0 contains headers
+                int lastDataRow = worksheet.Cells.MaxDataRow;
 
-                // Hide the entire row if the status equals "Inactive"
-                if (status.Equals("Inactive", StringComparison.OrdinalIgnoreCase))
+                // Hide rows where the status is "Inactive"
+                for (int row = firstDataRow; row <= lastDataRow; row++)
                 {
-                    // Use Cells.Rows collection to access the row object
-                    sheet.Cells.Rows[row].IsHidden = true;
+                    Cell statusCell = worksheet.Cells[row, statusColumnIndex];
+                    if (statusCell.StringValue.Equals("Inactive", StringComparison.OrdinalIgnoreCase))
+                    {
+                        // Use Cells.HideRow to hide the entire row
+                        worksheet.Cells.HideRow(row);
+                    }
                 }
-            }
 
-            // Save the modified workbook to a new file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                // Catch any runtime exceptions and display a friendly message
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

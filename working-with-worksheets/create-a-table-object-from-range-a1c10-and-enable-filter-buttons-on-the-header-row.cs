@@ -1,12 +1,13 @@
-// Title: How to create an Excel table from range A1:C10 with filter buttons using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# create a table from A1:C10 and show filter dropdowns | Add a ListObject with headers and filter buttons to a worksheet using Aspose.Cells | Enable Excel table header filters in C# with Aspose.Cells ListObjects | Set ShowHeaderRow property for a table range in Aspose.Cells | Define CellArea A1:C10 and add a ListObject in Aspose.Cells example
-// Tags: create ListObject from CellArea Aspose.Cells | enable filter dropdowns on Excel table header Aspose.Cells | show header row property Aspose.Cells C# | define range A1:C10 for Excel table Aspose.Cells | assign display name to ListObject Aspose.Cells
+// Title: Add a filtered Excel table from range A1:C10 using Aspose.Cells for .NET
+// Common Searches: how to create an Excel table with auto‑filter using Aspose.Cells C# | Aspose.Cells ListObject add range A1:C10 and enable header filters | C# example to apply a built‑in table style and filter buttons in an Excel workbook | saving a workbook that contains a filtered table with Aspose.Cells .NET | code sample for showing header row filters on a ListObject in Aspose.Cells
+// Tags: Aspose.Cells ListObject creation from range | enable auto‑filter on Excel table header Aspose.Cells | apply built‑in table style Aspose.Cells | save workbook with filtered table .NET | populate sample data A1:C10 Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-// Creates a new workbook, defines the CellArea covering A1:C10, adds a ListObject (Excel table) with headers, enables filter dropdowns by setting ShowHeaderRow to true, assigns a display name, and saves the file as TableWithFilters.xlsx.
+// The example creates a new workbook, fills cells A1:C10 with sample data, adds a ListObject covering that range, makes the header row visible to provide filter buttons, applies a built‑in table style, and saves the file as TableWithFilters.xlsx.
 class Program
 {
     static void Main()
@@ -16,36 +17,39 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Get the first worksheet
+            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Define the range A1:C10 for the table (0‑based indices)
-            CellArea tableArea = new CellArea
+            // Fill sample data in the range A1:C10 (optional, for demonstration)
+            for (int row = 0; row < 10; row++)
             {
-                StartRow = 0,
-                StartColumn = 0,
-                EndRow = 9,
-                EndColumn = 2
-            };
+                sheet.Cells[row, 0].PutValue($"Item {row + 1}");
+                sheet.Cells[row, 1].PutValue(row * 10);
+                sheet.Cells[row, 2].PutValue(DateTime.Today.AddDays(row));
+            }
 
-            // Add a ListObject (Excel table) with headers (hasHeaders = true)
-            int listObjectIndex = sheet.ListObjects.Add(
-                tableArea.StartRow,
-                tableArea.StartColumn,
-                tableArea.EndRow,
-                tableArea.EndColumn,
-                true); // hasHeaders
+            // Create a table (ListObject) from the range A1:C10
+            // Add returns the index of the created ListObject
+            int tableIndex = sheet.ListObjects.Add(0, 0, 9, 2, true);
+            ListObject table = sheet.ListObjects[tableIndex];
 
-            ListObject table = sheet.ListObjects[listObjectIndex];
-
-            // Optional: give the table a display name
-            table.DisplayName = "MyTable";
-
-            // Ensure the header row is shown (filter dropdowns appear automatically)
+            // Ensure the header row is visible
             table.ShowHeaderRow = true;
 
-            // Save the workbook to a file
+            // Apply a built‑in table style
+            table.TableStyleType = TableStyleType.TableStyleMedium9;
+
+            // Define output file path
             string outputPath = "TableWithFilters.xlsx";
+
+            // Ensure the directory exists (handle case when outputPath has no directory part)
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook to a file
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }

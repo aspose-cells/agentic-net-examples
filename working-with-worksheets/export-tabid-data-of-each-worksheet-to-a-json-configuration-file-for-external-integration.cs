@@ -1,7 +1,6 @@
-// Title: Export each worksheet's name and TabId (index) to a JSON configuration file using Aspose.Cells for .NET
-// AI Prompts: Write a C# console program that loads an Excel workbook with Aspose.Cells, extracts each worksheet's Name and Index, and saves the data as an indented JSON file using System.Text.Json. | Generate code that iterates through Workbook.Worksheets, builds a list of objects containing worksheet Name and TabId, and writes the list to a JSON configuration file for external integration. | Modify the example to include additional worksheet properties (e.g., visibility, tab color) while exporting the metadata to JSON with Aspose.Cells and System.Text.Json.
-// Common Searches: how to get worksheet index with Aspose.Cells and export to json in C# | c# Aspose.Cells serialize worksheet names and tab ids to json file | export Excel sheet metadata to json configuration using Aspose.Cells .NET | write worksheet name and index to json for external integration in .NET
-// Tags: Aspose.Cells generate JSON configuration for worksheets | C# serialize worksheet index and name | Workbook.Worksheets JSON export | System.Text.Json Excel sheet config output | Extract worksheet TabId with Aspose.Cells
+// Title: How to export each worksheet's TabId to a JSON configuration file using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells export worksheet TabId values to JSON file | Save Excel sheet TabId and name as JSON using Aspose.Cells | Generate JSON mapping of worksheet names and TabId with Aspose.Cells .NET | Command‑line tool to write worksheet TabId list to JSON in C# | Aspose.Cells retrieve TabId property for all worksheets and serialize to JSON
+// Tags: Aspose.Cells export worksheet TabId to JSON | C# serialize Excel sheet identifiers | Workbook.Worksheets TabId property usage | JSON configuration file for Excel worksheets | command line Aspose.Cells workbook processing
 
 using System;
 using System.Collections.Generic;
@@ -11,41 +10,76 @@ using Aspose.Cells;
 
 namespace ExportWorksheetTabIds
 {
-    // Model for JSON serialization
-    // The sample loads an Excel workbook with Aspose.Cells, collects each worksheet's Name and its Index (used as TabId), and writes the collection to a formatted JSON configuration file using System.Text.Json.
-    public class WorksheetInfo
-    {
-        public string Name { get; set; }
-        public int TabId { get; set; }   // Using worksheet index as TabId
-    }
-
+    // A C# console application that loads an Excel workbook via Aspose.Cells, iterates through all worksheets to collect each sheet's Name and TabId, serializes the collection into an indented JSON file named worksheet_tabids.json placed alongside the source workbook, and reports success or errors to the console.
     class Program
     {
+        public class WorksheetTabInfo
+        {
+            public string WorksheetName { get; set; }
+            public int TabId { get; set; }
+        }
+
         static void Main(string[] args)
         {
-            // Load the Excel workbook (replace with your file path)
-            string excelPath = "input.xlsx";
-            Workbook workbook = new Workbook(excelPath);
-
-            // Collect TabId information for each worksheet
-            List<WorksheetInfo> sheetsInfo = new List<WorksheetInfo>();
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Expect exactly one argument: the path to the source Excel workbook.
+            if (args.Length != 1)
             {
-                sheetsInfo.Add(new WorksheetInfo
-                {
-                    Name = sheet.Name,
-                    TabId = sheet.Index   // Index serves as the TabId
-                });
+                Console.WriteLine("Usage: ExportWorksheetTabIds <input-workbook-path>");
+                return;
             }
 
-            // Serialize the collection to JSON
-            string json = JsonSerializer.Serialize(sheetsInfo, new JsonSerializerOptions { WriteIndented = true });
+            string inputPath = args[0];
 
-            // Save JSON to a configuration file
-            string jsonPath = "worksheets_config.json";
-            File.WriteAllText(jsonPath, json);
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The file '{inputPath}' does not exist.");
+                return;
+            }
 
-            Console.WriteLine($"Worksheet TabId data exported to '{jsonPath}'.");
+            // Determine output JSON file path (same folder, fixed name)
+            string outputPath = Path.Combine(Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory(),
+                                             "worksheet_tabids.json");
+
+            try
+            {
+                // Load the workbook. Using a using block ensures proper disposal.
+                using (Workbook workbook = new Workbook(inputPath))
+                {
+                    // Collect TabId data for each worksheet.
+                    List<WorksheetTabInfo> tabInfoList = new List<WorksheetTabInfo>();
+
+                    foreach (Worksheet sheet in workbook.Worksheets)
+                    {
+                        // The TabId property is an integer identifier for the sheet.
+                        tabInfoList.Add(new WorksheetTabInfo
+                        {
+                            WorksheetName = sheet.Name,
+                            TabId = sheet.TabId
+                        });
+                    }
+
+                    // Serialize the list to JSON with indentation for readability.
+                    JsonSerializerOptions jsonOptions = new JsonSerializerOptions
+                    {
+                        WriteIndented = true
+                    };
+
+                    string jsonContent = JsonSerializer.Serialize(tabInfoList, jsonOptions);
+
+                    // Write JSON to the output file.
+                    File.WriteAllText(outputPath, jsonContent);
+
+                    Console.WriteLine($"Successfully exported TabId data for {tabInfoList.Count} worksheet(s).");
+                    Console.WriteLine($"JSON configuration saved to: {outputPath}");
+                }
+            }
+            catch (Exception ex)
+            {
+                // Do not hide failures – report the full exception message and stack trace.
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

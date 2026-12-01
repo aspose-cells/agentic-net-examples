@@ -1,31 +1,29 @@
-// Title: Setting a column’s width in pixels with Aspose.Cells for .NET before inserting numeric values
-// AI Prompts: Write C# code that uses Aspose.Cells to define a column’s pixel width and then populate the column with numbers. | Show an example of applying SetColumnWidthPixel to column B, adding several numeric cells, and saving the workbook. | Demonstrate how to control Excel column width in pixels prior to writing data using the Aspose.Cells API.
-// Common Searches: Aspose.Cells C# SetColumnWidthPixel column B before adding numbers | how to specify Excel column width in pixels with Aspose.Cells .NET | set column width to 120 pixels then write numeric data using Aspose.Cells | C# example for adjusting column width before populating cells in Aspose.Cells | pixel column sizing in Aspose.Cells prior to data insertion
-// Tags: column width pixel method Aspose.Cells | pixel‑based column sizing C# | pre‑data column width adjustment | numeric values insertion after column sizing | Excel column B width configuration | save workbook after column formatting
+// Title: How to set Excel column width in pixels before inserting numeric data using Aspose.Cells for .NET (C#)
+// Common Searches: aspocells set column width to 100 pixels before adding values c# | c# example using SetColumnWidthPixel to control Excel column size | how to apply pixel‑based column width in Aspose.Cells prior to putting numbers | set precise column width in Excel with Aspose.Cells then write numeric data | Aspose.Cells C# tutorial for column width pixel precision before data entry
+// Tags: Aspose.Cells SetColumnWidthPixel method | C# pixel column width Excel | Excel column width control before data insertion | numeric column pixel sizing Aspose.Cells | SetColumnWidthPixel C# example
 
 using Aspose.Cells;
-using System;
 
-// // Creates a workbook, sets column B to 120 pixels with SetColumnWidthPixel, writes three numeric values into B1‑B3, and saves the file as ColumnWidthExample.xlsx.
+// The sample creates a workbook, accesses the first worksheet, sets column B's width to 100 pixels with SetColumnWidthPixel, adds numeric values to B1‑B3, and saves the file as ColumnWidthExample.xlsx.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
+        // Create a new workbook (create rule)
         Workbook workbook = new Workbook();
 
-        // Access the first worksheet
+        // Get the first worksheet
         Worksheet sheet = workbook.Worksheets[0];
 
-        // Set column width for column B (index 1) to 120 pixels
-        sheet.Cells.SetColumnWidthPixel(1, 120);
+        // Set the width of column B (index 1) to 100 pixels before adding data
+        sheet.Cells.SetColumnWidthPixel(1, 100); // precise pixel width
 
-        // Add numeric data to cells in column B
+        // Add numeric values to column B
         sheet.Cells["B1"].PutValue(123);
         sheet.Cells["B2"].PutValue(456.78);
-        sheet.Cells["B3"].PutValue(0.00123);
+        sheet.Cells["B3"].PutValue(0.99);
 
-        // Save the workbook to a file
+        // Save the workbook (save rule)
         workbook.Save("ColumnWidthExample.xlsx");
     }
 }

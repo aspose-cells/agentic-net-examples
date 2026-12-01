@@ -1,6 +1,6 @@
-// Title: Create a consolidated Excel report of built-in document properties from multiple workbooks using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# read built-in document properties from several Excel files and write them to a summary sheet | How to generate a workbook metadata summary across multiple .xlsx files with Aspose.Cells | C# code to aggregate Excel built-in properties into one report workbook | Combine document properties of multiple spreadsheets into a single Excel file using Aspose.Cells | Export built-in properties of many workbooks to a consolidated .xlsx with Aspose.Cells .NET
-// Tags: Aspose.Cells read built-in document properties | aggregate Excel workbook metadata C# | consolidate built-in properties into summary worksheet | export workbook properties to new Excel file | auto-fit columns Aspose.Cells summary report
+// Title: C# code to aggregate built‑in document properties from multiple Excel workbooks into a single summary worksheet using Aspose.Cells
+// Common Searches: Aspose.Cells C# read built‑in document properties from a list of Excel files | How to create a summary worksheet that lists workbook metadata with Aspose.Cells .NET | C# aggregate Excel file properties into one report using Aspose.Cells | Generate a consolidated built‑in properties report for several XLSX workbooks in C# | Iterate over multiple workbooks and export document properties to a new Excel file with Aspose.Cells
+// Tags: read built-in document properties Aspose.Cells | write summary worksheet Aspose.Cells | aggregate workbook metadata C# | consolidate Excel properties Aspose.Cells | auto-fit columns Aspose.Cells | load multiple workbooks Aspose.Cells
 
 using System;
 using System.Collections.Generic;
@@ -9,13 +9,13 @@ using Aspose.Cells;
 
 namespace BuiltInPropertiesAggregator
 {
-    // The example loads a list of Excel workbooks, extracts each workbook's BuiltInDocumentProperties via Aspose.Cells, and writes the workbook name, property name, and property value into a new "Summary" worksheet. It auto-fits columns and saves the consolidated report, handling missing files and save errors.
+    // The example loads a collection of Excel files, extracts each workbook's BuiltInDocumentProperties, and writes the workbook name, property name, and value to a new workbook's "Summary" sheet. It adds a header row, appends rows for every property, auto‑fits columns for readability, and saves the consolidated report as an XLSX file while handling missing files and processing errors.
     class Program
     {
         static void Main(string[] args)
         {
             // List of source workbook file paths to aggregate.
-            // Replace with actual paths or populate dynamically.
+            // Replace these paths with the actual locations of your Excel files.
             List<string> sourceFiles = new List<string>
             {
                 @"C:\Data\Workbook1.xlsx",
@@ -26,42 +26,41 @@ namespace BuiltInPropertiesAggregator
             // Create a new workbook that will hold the consolidated report.
             Workbook summaryWorkbook = new Workbook();
 
-            // Add a worksheet named "Summary".
+            // Access the first (default) worksheet and rename it to "Summary".
             Worksheet summarySheet = summaryWorkbook.Worksheets[0];
             summarySheet.Name = "Summary";
 
             // Write header row.
-            Cells cells = summarySheet.Cells;
-            cells["A1"].PutValue("Workbook");
-            cells["B1"].PutValue("Property Name");
-            cells["C1"].PutValue("Value");
+            summarySheet.Cells[0, 0].PutValue("Workbook");
+            summarySheet.Cells[0, 1].PutValue("Property Name");
+            summarySheet.Cells[0, 2].PutValue("Value");
 
-            int currentRow = 1; // Zero‑based index; row 1 is the second row (after header).
+            int currentRow = 1; // Start writing data from the second row.
 
+            // Iterate over each source workbook.
             foreach (string filePath in sourceFiles)
             {
+                if (!File.Exists(filePath))
+                {
+                    Console.WriteLine($"File not found: {filePath}");
+                    continue;
+                }
+
                 try
                 {
-                    // Ensure the source file exists before attempting to load.
-                    if (!File.Exists(filePath))
-                    {
-                        Console.WriteLine($"Source file not found: {filePath}");
-                        continue;
-                    }
-
                     // Load the source workbook.
-                    Workbook srcWorkbook = new Workbook(filePath);
+                    Workbook sourceWorkbook = new Workbook(filePath);
 
-                    // Access built‑in document properties.
-                    var props = srcWorkbook.BuiltInDocumentProperties;
+                    // Retrieve built‑in document properties.
+                    var properties = sourceWorkbook.BuiltInDocumentProperties;
 
                     // Iterate through all built‑in properties.
-                    foreach (var prop in props)
+                    foreach (var prop in properties)
                     {
                         // Write workbook name, property name, and property value to the summary sheet.
-                        cells[currentRow, 0].PutValue(Path.GetFileName(filePath));
-                        cells[currentRow, 1].PutValue(prop.Name);
-                        cells[currentRow, 2].PutValue(prop.Value?.ToString() ?? string.Empty);
+                        summarySheet.Cells[currentRow, 0].PutValue(Path.GetFileName(filePath));
+                        summarySheet.Cells[currentRow, 1].PutValue(prop.Name);
+                        summarySheet.Cells[currentRow, 2].PutValue(prop.Value?.ToString() ?? string.Empty);
                         currentRow++;
                     }
                 }
@@ -74,19 +73,13 @@ namespace BuiltInPropertiesAggregator
             // Auto‑fit columns for better readability.
             summarySheet.AutoFitColumns();
 
-            // Save the consolidated report.
+            // Save the consolidated report to a new Excel file.
             string outputPath = @"C:\Data\BuiltInPropertiesSummary.xlsx";
+
             try
             {
-                // Ensure the output directory exists.
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                summaryWorkbook.Save(outputPath);
-                Console.WriteLine($"Summary report generated at: {outputPath}");
+                summaryWorkbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Summary report generated successfully at: {outputPath}");
             }
             catch (Exception ex)
             {

@@ -1,70 +1,60 @@
-// Title: Create an Excel column chart template with right‑aligned legend and value data labels using Aspose.Cells for .NET
-// AI Prompts: Generate C# code with Aspose.Cells that adds a column chart, positions the legend on the right, and enables value data labels for the first series. | Adjust the chart template to move the legend to the top and configure data labels to display both values and percentages for each series.
-// Common Searches: Aspose.Cells C# set chart legend position to right | Enable value data labels for a column chart series using Aspose.Cells | Create reusable Excel chart template with predefined legend and data label settings in .NET | How to change legend placement and data label format in Aspose.Cells charts | Aspose.Cells column chart example with sample data and customized legend
-// Tags: Aspose.Cells chart legend right alignment | Aspose.Cells series data label values | Aspose.Cells column chart template | Aspose.Cells reusable chart formatting .NET | Aspose.Cells chart with sample data
+// Title: Create a reusable column chart template with right-aligned legend and blue data-label font using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set chart legend position to right | Add data labels with custom font color and size to a column chart in Aspose.Cells | Generate a chart template with predefined legend and data label settings using Aspose.Cells for .NET | How to customize data label appearance in Aspose.Cells chart programmatically
+// Tags: set chart legend position right Aspose.Cells | customize data label font Aspose.Cells C# | column chart template generation Aspose.Cells | enable data labels show value Aspose.Cells | predefined chart template with legend Aspose.Cells
 
 using System;
-using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example creates a new workbook, fills it with category and value data, adds a column chart, sets the legend to the right side, enables value data labels for the first series, and saves the file as 'WorkbookWithChart.xlsx'.
-class Program
+// The example creates a new workbook, adds a column chart with sample data, positions the legend on the right side, enables data labels to display each point's value, customizes the label font to blue size 10, and saves the workbook as WorkbookWithChart.xlsx.
+class ChartTemplateCreator
 {
     static void Main()
     {
         try
         {
-            // ---------- Create a workbook and add sample data ----------
-            Workbook wb = new Workbook();
-            Worksheet ws = wb.Worksheets[0];
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-            ws.Cells["A1"].PutValue("Category");
-            ws.Cells["B1"].PutValue("Value");
-            ws.Cells["A2"].PutValue("A");
-            ws.Cells["A3"].PutValue("B");
-            ws.Cells["A4"].PutValue("C");
-            ws.Cells["B2"].PutValue(10);
-            ws.Cells["B3"].PutValue(20);
-            ws.Cells["B4"].PutValue(30);
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // ---------- Add a chart ----------
-            int chartIdx = ws.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-            Chart chart = ws.Charts[chartIdx];
+            // Populate sample data for the chart
+            sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["B1"].PutValue("Value");
+            sheet.Cells["A2"].PutValue("Jan");
+            sheet.Cells["A3"].PutValue("Feb");
+            sheet.Cells["A4"].PutValue("Mar");
+            sheet.Cells["B2"].PutValue(120);
+            sheet.Cells["B3"].PutValue(150);
+            sheet.Cells["B4"].PutValue(180);
 
-            // Set the data range for the chart
+            // Add a column chart to the worksheet
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+            Chart chart = sheet.Charts[chartIndex];
+
+            // Set the data source for the chart
             chart.NSeries.Add("B2:B4", true);
             chart.NSeries.CategoryData = "A2:A4";
 
-            // ---------- Predefined legend position ----------
-            chart.Legend.Position = LegendPositionType.Right; // Options: Top, Bottom, Left, Right, etc.
+            // Position the legend on the right side
+            chart.Legend.Position = LegendPositionType.Right;
 
-            // ---------- Data label settings ----------
-            // Enable data labels for the first series (show values)
-            chart.NSeries[0].DataLabels.ShowValue = true;
-            // Optional: set position of data labels if needed
-            // chart.NSeries[0].DataLabels.Position = DataLabelPositionType.Center;
+            // Enable data labels and show values
+            Series series = chart.NSeries[0];
+            series.DataLabels.ShowValue = true; // Show the value of each point
 
-            // ---------- Save the workbook ----------
-            string outputPath = "WorkbookWithChart.xlsx";
+            // Optional: customize data label font
+            series.DataLabels.Font.Color = Color.Blue;
+            series.DataLabels.Font.Size = 10;
 
-            // Ensure the directory exists before saving
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (string.IsNullOrEmpty(outputDir))
-            {
-                outputDir = Directory.GetCurrentDirectory();
-            }
-            if (!Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            wb.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            // Save the workbook (the chart is stored inside)
+            workbook.Save("WorkbookWithChart.xlsx");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("Error: " + ex.Message);
         }
     }
 }

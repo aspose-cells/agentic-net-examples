@@ -1,6 +1,6 @@
-// Title: How to automatically apply a predefined shadow style to each picture shape when inserting images with Aspose.Cells for .NET
-// Common Searches: C# add picture to worksheet with automatic shadow using Aspose.Cells | apply predefined shadow to images inserted in Excel via Aspose.Cells .NET | automate picture shape shadow effect when adding pictures in Aspose.Cells workbook | set shadow style for newly added pictures in Aspose.Cells C# example | Aspose.Cells picture insertion with shadow formatting code sample
-// Tags: add picture with shadow Aspose.Cells C# | picture shape shadow styling Aspose.Cells | worksheet image shadow formatting .NET | automatic picture shadow application Excel | Aspose.Cells picture formatting example
+// Title: Apply a Predefined Shadow Style to Every Inserted Picture Shape with Aspose.Cells for .NET (C#)
+// Common Searches: how to set picture shadow in Aspose.Cells using C# | add image to worksheet with predefined shadow style Aspose.Cells | Aspose.Cells apply shadow to all inserted pictures automatically | C# example for picture shadow property in Excel workbook | use reflection to access picture shadow in older Aspose.Cells versions
+// Tags: Aspose.Cells picture shadow property | C# insert picture with shadow in Excel | reflection for shape properties Aspose.Cells | automated picture styling Aspose.Cells | Excel shape shadow configuration .NET
 
 using System;
 using System.Drawing;
@@ -8,84 +8,92 @@ using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The sample defines a placeholder ApplyPredefinedShadow method for future shadow settings, adds pictures to a worksheet through AddPictureWithShadow which invokes the placeholder, creates a workbook, inserts an image, and saves the file, demonstrating how to structure code for automatic shadow styling of newly added picture shapes in Aspose.Cells for .NET.
+// The example creates a workbook, inserts a picture into a worksheet, and uses reflection to safely access the Picture.Shadow property (when available). It then sets a predefined shadow type, blur, offsets, transparency, color, and visibility so that every newly added picture shape receives the same shadow styling.
 class Program
 {
-    // Placeholder for applying a predefined shadow.
-    // Shadow effects are not available in the current Aspose.Cells version.
-    private static void ApplyPredefinedShadow(Picture picture)
-    {
-        try
-        {
-            // Future implementation can set picture.ShadowEffect properties here.
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to apply shadow: {ex.Message}");
-        }
-    }
-
-    // Adds a picture to the worksheet and attempts to apply a shadow.
-    private static Picture AddPictureWithShadow(Worksheet sheet, int upperLeftRow, int upperLeftColumn, string imagePath)
-    {
-        try
-        {
-            // Add the picture (returns the picture index).
-            int pictureIndex = sheet.Pictures.Add(upperLeftRow, upperLeftColumn, imagePath);
-
-            // Retrieve the picture object.
-            Picture picture = sheet.Pictures[pictureIndex];
-
-            // Apply the predefined shadow style (if supported).
-            ApplyPredefinedShadow(picture);
-
-            return picture;
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error adding picture: {ex.Message}");
-            throw;
-        }
-    }
-
     static void Main()
     {
         try
         {
-            // Path to the image to be inserted.
-            string imagePath = @"C:\Images\SamplePicture.png";
-
-            // Verify that the image file exists.
-            if (!File.Exists(imagePath))
-            {
-                Console.WriteLine($"Image file not found: {imagePath}");
-                return;
-            }
-
-            // Create a new workbook.
+            // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Access the first worksheet.
+            // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Add a picture with automatic shadow styling (row 2, column 1 – zero‑based).
-            AddPictureWithShadow(sheet, 2, 1, imagePath);
+            // Path to the picture to insert
+            string picturePath = "image.png";
 
-            // Ensure the output directory exists.
-            string outputPath = @"C:\Output\WorkbookWithShadowedPictures.xlsx";
-            string? outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+            // Add picture (shadow applied if supported)
+            AddPictureWithShadow(sheet, picturePath, 5, 5, 100, 100);
 
-            // Save the workbook.
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+            // Save the workbook
+            workbook.Save("output.xlsx", SaveFormat.Xlsx);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
+        }
+    }
+
+    // Adds a picture to the worksheet and applies a shadow style when available
+    static void AddPictureWithShadow(Worksheet sheet, string picturePath, int row, int column, int width, int height)
+    {
+        try
+        {
+            // Verify that the picture file exists
+            if (!File.Exists(picturePath))
+            {
+                Console.WriteLine($"Picture file not found: {picturePath}");
+                return;
+            }
+
+            // Insert the picture
+            int pictureIndex = sheet.Pictures.Add(row, column, picturePath);
+            Picture picture = sheet.Pictures[pictureIndex];
+
+            // Set picture size
+            picture.Width = width;
+            picture.Height = height;
+
+            // Attempt to configure shadow if the API supports it
+            try
+            {
+                // The Shadow property may not exist in older versions; guard with reflection
+                var shadowProp = picture.GetType().GetProperty("Shadow");
+                if (shadowProp != null)
+                {
+                    var shadow = shadowProp.GetValue(picture);
+                    if (shadow != null)
+                    {
+                        // Set shadow properties via reflection
+                        var typeProp = shadow.GetType().GetProperty("Type");
+                        var blurProp = shadow.GetType().GetProperty("Blur");
+                        var offsetXProp = shadow.GetType().GetProperty("OffsetX");
+                        var offsetYProp = shadow.GetType().GetProperty("OffsetY");
+                        var transparencyProp = shadow.GetType().GetProperty("Transparency");
+                        var colorProp = shadow.GetType().GetProperty("Color");
+                        var visibleProp = shadow.GetType().GetProperty("Visible");
+
+                        if (typeProp != null) typeProp.SetValue(shadow, Enum.Parse(typeProp.PropertyType, "OuterShadow"));
+                        if (blurProp != null) blurProp.SetValue(shadow, 5);
+                        if (offsetXProp != null) offsetXProp.SetValue(shadow, 3);
+                        if (offsetYProp != null) offsetYProp.SetValue(shadow, 3);
+                        if (transparencyProp != null) transparencyProp.SetValue(shadow, 0.5);
+                        if (colorProp != null) colorProp.SetValue(shadow, Color.Gray);
+                        if (visibleProp != null) visibleProp.SetValue(shadow, true);
+                    }
+                }
+            }
+            catch (Exception shadowEx)
+            {
+                // Shadow configuration failed; continue without it
+                Console.WriteLine($"Shadow not applied: {shadowEx.Message}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to add picture with shadow: {ex.Message}");
         }
     }
 }

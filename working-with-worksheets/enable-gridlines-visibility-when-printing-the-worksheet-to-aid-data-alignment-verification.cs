@@ -1,26 +1,80 @@
-// Title: Enable gridlines when printing a worksheet with Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that creates a workbook, sets PageSetup.PrintGridlines to true for the first worksheet, and saves it as an XLSX file. | Show a minimal Aspose.Cells example that configures printing options to include gridlines in the output document. | Demonstrate how to toggle the PrintGridlines flag on a worksheet's PageSetup and persist the changes with Aspose.Cells.
-// Common Searches: Aspose.Cells C# print worksheet with gridlines visible | set PrintGridlines property in Aspose.Cells .NET example | enable gridlines for printed Excel file using Aspose.Cells API | how to show Excel gridlines when exporting to XLSX with Aspose.Cells | C# Aspose.Cells page setup print gridlines configuration
-// Tags: Aspose.Cells worksheet PrintGridlines setting | C# enable printing gridlines Aspose.Cells | Aspose.Cells page setup print options | export Excel with gridlines using Aspose.Cells | save workbook with visible gridlines .NET
+// Title: How to show and print gridlines on an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# enable gridlines for printed worksheet | Print Excel sheet with visible gridlines using Aspose.Cells .NET | Set PageSetup.PrintGridlines and IsGridlinesVisible in Aspose.Cells example | Export workbook to PDF with gridlines using Aspose.Cells for .NET | Aspose.Cells keep gridlines visible when saving as PDF
+// Tags: Aspose.Cells PrintGridlines API | worksheet IsGridlinesVisible property C# | export workbook to PDF with gridlines Aspose.Cells | page setup print options Aspose.Cells .NET | show gridlines in printed Excel Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// // Creates a new workbook, turns on PrintGridlines for the first worksheet, and saves it as PrintedWithGridlines.xlsx.
-class Program
+namespace GridlinesPrintDemo
 {
-    static void Main()
+    // The sample loads an existing workbook or creates a new one, sets the worksheet's IsGridlinesVisible flag to true, enables PageSetup.PrintGridlines, configures additional print settings, and saves the file as both XLSX and PDF to demonstrate gridlines in the UI and in the printed/PDF output.
+    class Program
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Determine input workbook path (optional)
+                string inputPath = args.Length > 0 ? args[0] : string.Empty;
+                Workbook workbook;
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+                if (!string.IsNullOrEmpty(inputPath) && File.Exists(inputPath))
+                {
+                    // Load existing workbook
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                else
+                {
+                    // Create a new workbook with sample data
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
+                    ws.Name = "SampleData";
 
-        // Enable gridlines visibility when printing
-        sheet.PageSetup.PrintGridlines = true;
+                    // Populate some cells so gridlines are visible
+                    ws.Cells["A1"].PutValue("Item");
+                    ws.Cells["B1"].PutValue("Quantity");
+                    ws.Cells["A2"].PutValue("Apples");
+                    ws.Cells["B2"].PutValue(10);
+                    ws.Cells["A3"].PutValue("Oranges");
+                    ws.Cells["B3"].PutValue(15);
+                    ws.AutoFitColumns();
 
-        // Save the workbook
-        workbook.Save("PrintedWithGridlines.xlsx", SaveFormat.Xlsx);
+                    Console.WriteLine("Created a new workbook with sample data.");
+                }
+
+                // Get the first worksheet (or the active one)
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Ensure gridlines are visible on the sheet itself
+                worksheet.IsGridlinesVisible = true;
+
+                // Enable gridlines in the printed output
+                worksheet.PageSetup.PrintGridlines = true;
+
+                // Optional: set other print options for clarity
+                worksheet.PageSetup.PrintHeadings = false; // hide row/column headings
+                worksheet.PageSetup.FitToPagesWide = 1;
+                worksheet.PageSetup.FitToPagesTall = 0; // let height adjust automatically
+
+                // Define output file names
+                string outputExcel = "GridlinesEnabled.xlsx";
+                string outputPdf = "GridlinesEnabled.pdf";
+
+                // Save the workbook as Excel (to verify the setting in the UI)
+                workbook.Save(outputExcel, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved with gridlines visible: {outputExcel}");
+
+                // Save as PDF to demonstrate printed appearance with gridlines
+                workbook.Save(outputPdf, SaveFormat.Pdf);
+                Console.WriteLine($"Workbook saved as PDF with gridlines printed: {outputPdf}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

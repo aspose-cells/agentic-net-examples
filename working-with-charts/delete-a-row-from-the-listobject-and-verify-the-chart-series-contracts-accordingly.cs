@@ -1,15 +1,15 @@
-// Title: Delete a row from an Excel ListObject and ensure chart series ranges are updated with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells delete a table row and keep chart series references updated | How to remove a data row from a ListObject and automatically adjust chart ranges in .NET | Verify chart series formulas after deleting a row from an Excel table using Aspose.Cells | Aspose.Cells delete rows from worksheet cells and refresh chart NSeries | Update chart data source after removing a row from an Excel table with Aspose.Cells
-// Tags: Aspose.Cells ListObject row deletion | automatic chart series range adjustment | C# worksheet.Cells.DeleteRows chart update | Excel table modification affecting NSeries | chart data source verification Aspose.Cells
+// Title: Delete a specific row from an Excel ListObject (table) and automatically adjust linked chart series using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# delete a row from a ListObject and keep chart data ranges synchronized | how to remove a table row and update chart series formulas with Aspose.Cells .NET | C# example for deleting the second data row of an Excel table and refreshing chart series using Aspose.Cells | verify chart series ranges after deleting a ListObject row in Aspose.Cells | Aspose.Cells code to delete a table row and automatically adjust linked chart data
+// Tags: listobject row deletion aspose.cells | chart series range refresh after table change | c# aspose.cells delete table row | excel chart data update aspose.cells | cells.deleterow listobject example
 
+using Aspose.Cells;
+using Aspose.Cells.Charts;
+using Aspose.Cells.Tables;
 using System;
 using System.IO;
-using Aspose.Cells;
-using Aspose.Cells.Tables;
-using Aspose.Cells.Charts;
 
-// The example loads an Excel workbook, checks for a ListObject, deletes a specific data row from the first table, iterates through all charts on the worksheet to display each series' name and its XValues/YValues formulas, and saves the workbook, demonstrating that chart series ranges are automatically updated after the row removal.
-class DeleteRowAndVerifyChart
+// The sample loads a workbook, accesses a ListObject named "Table1", deletes its second data row using Cells.DeleteRow, iterates through all charts on the worksheet to display each series' XValues and Values formulas (confirming they reflect the deletion), and saves the modified workbook to a new file.
+class Program
 {
     static void Main()
     {
@@ -18,62 +18,80 @@ class DeleteRowAndVerifyChart
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Ensure the input file exists to avoid FileNotFoundException
+            // Verify that the input workbook exists.
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Input file '{inputPath}' not found.");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Verify that a ListObject (table) exists
-            if (worksheet.ListObjects.Count == 0)
+            Workbook workbook;
+            try
             {
-                Console.WriteLine("No ListObject found in the worksheet.");
+                // Load the workbook that contains the ListObject (table) and chart.
+                workbook = new Workbook(inputPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook: {ex.Message}");
                 return;
             }
 
-            // Get the first ListObject
-            ListObject listObject = worksheet.ListObjects[0];
+            // Get the first worksheet (adjust index or name as needed).
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Determine which data row to delete (e.g., the second data row)
-            // ListObject.DataRange includes the header row, so add 1 to skip header
-            int rowToDelete = listObject.DataRange.FirstRow + 1; // zero‑based index
-
-            // Delete the row from the worksheet
-            worksheet.Cells.DeleteRows(rowToDelete, 1);
-
-            // Verify that chart series ranges have been updated accordingly
-            Console.WriteLine("Verifying chart series after row deletion:");
-            foreach (Chart chart in worksheet.Charts)
+            // Retrieve the ListObject (table) by its name. Replace "Table1" with the actual name.
+            ListObject listObject = sheet.ListObjects["Table1"];
+            if (listObject == null)
             {
-                Console.WriteLine($"Chart: {chart.Name ?? "(unnamed)"}");
-                foreach (Series series in chart.NSeries)
+                Console.WriteLine("ListObject 'Table1' not found.");
+                return;
+            }
+
+            // Delete a specific data row from the ListObject (second data row, zero‑based index 1).
+            // Use the worksheet's Cells.DeleteRow to remove the row from the underlying range.
+            int dataStartRow = listObject.DataRange.FirstRow; // corrected property
+            int rowToDelete = dataStartRow + 1; // second data row
+
+            try
+            {
+                sheet.Cells.DeleteRow(rowToDelete);
+                Console.WriteLine($"Deleted row index {rowToDelete} from ListObject 'Table1'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to delete row: {ex.Message}");
+                return;
+            }
+
+            // Verify that chart series formulas have been updated after the row deletion.
+            foreach (Chart chart in sheet.Charts)
+            {
+                Console.WriteLine($"Chart: {chart.Name}");
+
+                for (int i = 0; i < chart.NSeries.Count; i++)
                 {
-                    // Series name (if defined)
-                    string seriesName = !string.IsNullOrEmpty(series.Name) ? series.Name : "(no name)";
+                    Series series = chart.NSeries[i];
+                    // XValues and Values contain the range formulas.
+                    string xValues = series.XValues;
+                    string values = series.Values;
 
-                    // XValues range formula
-                    string xValuesFormula = !string.IsNullOrEmpty(series.XValues) ? series.XValues : "(no X values)";
-
-                    // YValues range formula
-                    string yValuesFormula = !string.IsNullOrEmpty(series.Values) ? series.Values : "(no Y values)";
-
-                    Console.WriteLine($"  Series:");
-                    Console.WriteLine($"    Name      : {seriesName}");
-                    Console.WriteLine($"    XValues   : {xValuesFormula}");
-                    Console.WriteLine($"    YValues   : {yValuesFormula}");
+                    Console.WriteLine($" Series {i}:");
+                    Console.WriteLine($"  XValues: {xValues}");
+                    Console.WriteLine($"  Values: {values}");
                 }
             }
 
-            // Save the modified workbook
+            // Ensure the output directory exists.
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the modified workbook.
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {

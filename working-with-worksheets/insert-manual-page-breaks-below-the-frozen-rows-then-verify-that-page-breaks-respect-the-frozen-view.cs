@@ -1,53 +1,104 @@
-// Title: Insert a manual horizontal page break below frozen rows and verify its placement with Aspose.Cells for .NET (C#)
-// AI Prompts: Insert a horizontal page break immediately after the frozen rows and output true if the break exists at row index 5. | Freeze the first five rows, add a manual break below them, then iterate the HorizontalPageBreaks collection to confirm the break's row position using Aspose.Cells in C#.
-// Common Searches: C# Aspose.Cells add page break after freezing rows | how to confirm page break location after FreezePanes in .NET | sample code for manual page break insertion below frozen rows
-// Tags: insert page break Aspose.Cells C# | freeze top rows Aspose.Cells .NET | verify break position Aspose.Cells | manual break insertion after FreezePanes | horizontal break verification C#
+// Title: Add manual horizontal page breaks below frozen rows and verify they respect the frozen pane using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# add horizontal page break after frozen rows | verify page break placement relative to freeze panes using Aspose.Cells | insert manual page breaks below freeze panes in Excel with Aspose.Cells .NET | C# code to set freeze panes then add page breaks in Aspose.Cells workbook | check that horizontal page breaks respect frozen rows in Aspose.Cells
+// Tags: horizontal page break insertion Aspose.Cells | freeze panes with Aspose.Cells C# | page break validation after freeze panes | Aspose.Cells workbook pagination control | Excel Xlsx page break handling Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The example creates a new workbook, freezes the top five rows, inserts a horizontal page break right after the frozen area (row index 5), checks the HorizontalPageBreaks collection to ensure the break was added at the expected position, prints the verification result, and saves the file as FrozenRowsWithPageBreak.xlsx.
-class Program
+namespace AsposeCellsPageBreakDemo
 {
-    static void Main()
+    // The example creates a workbook, populates 20 rows and 5 columns, freezes the top five rows and first two columns, adds horizontal page breaks at rows 6, 12, and 18, checks that each break occurs at or below the first unfrozen row, and saves the file as an XLSX to demonstrate that the page breaks respect the frozen pane.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet and rename it
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Demo";
-
-            // Freeze the top 5 rows (rows 0‑4). The overload requires totalRows and totalColumns parameters.
-            sheet.FreezePanes(5, 0, 0, 0);
-
-            // Insert a manual horizontal page break right after the frozen rows (after row 5)
-            // Row index is zero‑based, so 5 corresponds to the 6th row in Excel UI.
-            sheet.HorizontalPageBreaks.Add(5);
-
-            // Verify that the page break is correctly placed below the frozen rows
-            bool breakExists = false;
-            foreach (HorizontalPageBreak hpb in sheet.HorizontalPageBreaks)
+            try
             {
-                if (hpb.Row == 5)
+                // ------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet.
+                // ------------------------------------------------------------
+                using (Workbook workbook = new Workbook())
                 {
-                    breakExists = true;
-                    break;
+                    Worksheet sheet = workbook.Worksheets[0];
+                    sheet.Name = "Demo";
+
+                    // ------------------------------------------------------------
+                    // 2. Populate some sample data (20 rows, 5 columns).
+                    // ------------------------------------------------------------
+                    const int totalRows = 20;
+                    const int totalCols = 5;
+                    for (int row = 0; row < totalRows; row++)
+                    {
+                        for (int col = 0; col < totalCols; col++)
+                        {
+                            sheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                        }
+                    }
+
+                    // ------------------------------------------------------------
+                    // 3. Freeze the top 5 rows (rows 0‑4) and the first 2 columns (A‑B).
+                    //    FreezePanes(row, column, freezedRows, freezedColumns)
+                    // ------------------------------------------------------------
+                    int freezeRow = 5;   // first unfrozen row (zero‑based)
+                    int freezeCol = 2;   // first unfrozen column (zero‑based)
+                    sheet.FreezePanes(freezeRow, freezeCol, freezeRow, freezeCol);
+                    Console.WriteLine($"Frozen pane set at row {freezeRow} (1‑based: {freezeRow + 1}), column {freezeCol} (1‑based: {freezeCol + 1}).");
+
+                    // ------------------------------------------------------------
+                    // 4. Insert manual horizontal page breaks *below* the frozen rows.
+                    //    We'll add breaks at rows 6, 12 and 18 (1‑based). The API expects
+                    //    zero‑based row indices.
+                    // ------------------------------------------------------------
+                    int[] breakRowsOneBased = { 6, 12, 18 };
+                    foreach (int rowOneBased in breakRowsOneBased)
+                    {
+                        int zeroBasedRow = rowOneBased - 1;
+                        sheet.HorizontalPageBreaks.Add(zeroBasedRow);
+                        Console.WriteLine($"Added horizontal page break at row {rowOneBased} (zero‑based index {zeroBasedRow}).");
+                    }
+
+                    // ------------------------------------------------------------
+                    // 5. Verify that all page breaks are after the frozen rows.
+                    // ------------------------------------------------------------
+                    bool allBreaksRespectFreeze = true;
+                    foreach (HorizontalPageBreak hpb in sheet.HorizontalPageBreaks)
+                    {
+                        if (hpb.Row < freezeRow)
+                        {
+                            allBreaksRespectFreeze = false;
+                            Console.WriteLine($"Warning: Page break at row {hpb.Row + 1} is above the frozen area (first unfrozen row = {freezeRow + 1}).");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"Page break at row {hpb.Row + 1} respects the frozen view.");
+                        }
+                    }
+
+                    Console.WriteLine(allBreaksRespectFreeze
+                        ? "All manual page breaks are positioned below the frozen rows."
+                        : "One or more page breaks violate the frozen rows positioning.");
+
+                    // ------------------------------------------------------------
+                    // 6. Save the workbook to verify the result in Excel.
+                    // ------------------------------------------------------------
+                    string outputPath = "PageBreaksDemo.xlsx";
+
+                    // Ensure the directory exists before saving
+                    string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                    if (!Directory.Exists(outputDir))
+                    {
+                        Directory.CreateDirectory(outputDir);
+                    }
+
+                    workbook.Save(outputPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Workbook saved to '{outputPath}'. Open it in Excel to see the frozen pane and page breaks.");
                 }
             }
-
-            Console.WriteLine(breakExists
-                ? "Page break correctly placed below frozen rows."
-                : "Page break not found at expected position.");
-
-            // Save the workbook
-            workbook.Save("FrozenRowsWithPageBreak.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

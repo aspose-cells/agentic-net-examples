@@ -1,13 +1,12 @@
-// Title: Insert a hyperlink to a PDF on a UNC network share into an Excel cell with Aspose.Cells for .NET (C#)
-// AI Prompts: Create a new workbook, write display text to a cell, and add a file:// hyperlink that points to a PDF located on a UNC path using Aspose.Cells. | Check that a network‑share PDF file exists, convert the UNC path to a URI, and attach the hyperlink to cell A1 with Aspose.Cells. | Save the workbook after embedding the external PDF link and output the full path of the generated .xlsx file.
-// Common Searches: Aspose.Cells C# add hyperlink to PDF on network share UNC path | How to create file:// link to a shared PDF in Excel using Aspose.Cells | Validate existence of a PDF on a network share before inserting hyperlink with Aspose.Cells | Convert UNC path to URI for Excel hyperlink in C# Aspose.Cells example | Add external document hyperlink to Excel cell programmatically with Aspose.Cells .NET
-// Tags: Aspose.Cells add UNC hyperlink | Excel file URI hyperlink C# | network share PDF hyperlink Aspose | validate file existence before hyperlink Aspose.Cells | hyperlink cell A1 Aspose.Cells example
+// Title: Create an Excel hyperlink to a PDF on a UNC network share using Aspose.Cells for .NET (C#)
+// Common Searches: how to insert a UNC path hyperlink to a PDF in an Excel file using Aspose.Cells C# | Aspose.Cells add hyperlink to network share PDF example | C# code to link a worksheet cell to a PDF located on a file server with Aspose.Cells | using Aspose.Cells Hyperlinks.Add to reference a PDF on a Windows share | save workbook after adding external PDF link with Aspose.Cells .NET
+// Tags: Aspose.Cells Hyperlinks.Add UNC path | add external PDF hyperlink Excel C# | link to network share PDF Aspose.Cells | set TextToDisplay for worksheet hyperlink | save workbook after adding hyperlink Aspose.Cells
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// The sample creates a new workbook, writes "Open PDF Document" to cell A1, verifies that a PDF file exists on a UNC network share, converts the UNC path to a file:// URI, adds the hyperlink to the cell, and saves the workbook as HyperlinkExample.xlsx.
+// The example creates a new workbook, writes "Open PDF" to cell B2, defines a UNC path to a PDF on a network share, adds a hyperlink to that cell using Hyperlinks.Add, sets the display text, ensures the output directory exists, and saves the workbook as HyperlinkExample.xlsx while handling potential errors.
 class Program
 {
     static void Main()
@@ -20,33 +19,36 @@ class Program
             // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Set the display text for the hyperlink in cell A1
-            Cell cell = sheet.Cells["A1"];
-            cell.PutValue("Open PDF Document");
+            // Define the cell where the hyperlink will be placed
+            Cell cell = sheet.Cells["B2"];
+            cell.PutValue("Open PDF");
 
-            // UNC path to the PDF on the network share
-            string pdfPath = @"\\ServerName\SharedFolder\Document.pdf";
+            // Path to the external PDF on a network share
+            // Example: \\ServerName\ShareFolder\Document.pdf
+            string pdfPath = @"\\ServerName\ShareFolder\Document.pdf";
 
-            // Validate the UNC path
+            // Ensure the PDF path is not empty (actual existence check is optional for network shares)
             if (string.IsNullOrWhiteSpace(pdfPath))
-                throw new FileNotFoundException("The PDF path is not specified.");
+                throw new FileNotFoundException("PDF path is not specified.");
 
-            // Optional: verify the file exists to avoid runtime errors
-            if (!File.Exists(pdfPath))
-                throw new FileNotFoundException($"The PDF file was not found at '{pdfPath}'.");
+            // Add a hyperlink to the cell that points to the PDF.
+            // Hyperlinks.Add(row, column, totalRows, totalColumns, hyperlinkAddress)
+            // Row and column indices are zero‑based; B2 => row 1, column 1.
+            int hyperlinkIndex = sheet.Hyperlinks.Add(1, 1, 1, 1, pdfPath);
 
-            // Convert the UNC path to a file URI (e.g., file://ServerName/SharedFolder/Document.pdf)
-            string fileUri = new Uri(pdfPath).AbsoluteUri;
+            // Set the display text for the hyperlink
+            sheet.Hyperlinks[hyperlinkIndex].TextToDisplay = "Open PDF";
 
-            // Add the hyperlink to cell A1 (row 0, column 0, 1 row, 1 column)
-            sheet.Hyperlinks.Add(0, 0, 1, 1, fileUri);
-
-            // Define output file name
+            // Save the workbook to a file
             string outputPath = "HyperlinkExample.xlsx";
 
-            // Save the workbook
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!Directory.Exists(outputDir))
+                Directory.CreateDirectory(outputDir);
+
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {

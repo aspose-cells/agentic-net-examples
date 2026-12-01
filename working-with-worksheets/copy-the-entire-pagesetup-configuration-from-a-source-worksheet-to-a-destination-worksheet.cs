@@ -1,64 +1,106 @@
-// Title: Copy worksheet PageSetup configuration from a source sheet to a destination sheet using Aspose.Cells for .NET (C#)
-// Common Searches: aspnet copy page setup from one worksheet to another using Aspose.Cells | c# transfer printable page settings between Excel sheets with Aspose.Cells | duplicate worksheet printing configuration programmatically in .NET | reflectively copy all writable PageSetup properties Aspose.Cells C# | how to copy page margins and orientation between worksheets using Aspose.Cells
-// Tags: Aspose.Cells copy worksheet PageSetup | C# transfer printable settings between Excel sheets | clone worksheet printing configuration .NET | reflection copy PageSetup properties C# | copy page margins orientation Aspose.Cells
+// Title: Copy full page‑setup settings from one Excel worksheet to another using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells copy worksheet page setup to another sheet | How to duplicate print area and margins between worksheets with Aspose.Cells | Transfer Excel page layout (orientation, paper size) using Aspose.Cells .NET | Clone worksheet print options programmatically in C# with Aspose.Cells | Copy page setup properties from source to destination worksheet Aspose.Cells example
+// Tags: Aspose.Cells copy worksheet page setup C# | duplicate Excel print area margins Aspose.Cells | clone worksheet print options .NET | transfer page layout settings between sheets Aspose.Cells | copy page setup properties Aspose.Cells API | worksheet page setup cloning C#
 
 using System;
 using System.IO;
-using System.Reflection;
 using Aspose.Cells;
 
-// The example loads a workbook, accesses the 'Source' and 'Destination' worksheets, uses reflection to iterate over all writable PageSetup properties, copies each value from the source sheet's PageSetup to the destination sheet's PageSetup, and saves the modified workbook.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an Excel workbook, selects the first worksheet as the source, creates or retrieves a second worksheet as the destination, and copies every page‑setup property—including orientation, paper size, fit‑to‑pages, zoom, print area, title rows/columns, margins, centering, and print options—from the source to the destination worksheet before saving the file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Define input and output file paths
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Verify input file exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Retrieve source and destination worksheets
-            Worksheet sourceSheet = workbook.Worksheets["Source"];
-            Worksheet destSheet = workbook.Worksheets["Destination"];
-
-            if (sourceSheet == null || destSheet == null)
-            {
-                Console.WriteLine("Required worksheets 'Source' or 'Destination' are missing.");
-                return;
-            }
-
-            // Copy all writable PageSetup properties from source to destination
-            PageSetup srcSetup = sourceSheet.PageSetup;
-            PageSetup dstSetup = destSheet.PageSetup;
-
-            PropertyInfo[] props = typeof(PageSetup).GetProperties(BindingFlags.Public | BindingFlags.Instance);
-            foreach (PropertyInfo prop in props)
-            {
-                // Skip read‑only or indexed properties
-                if (prop.CanRead && prop.CanWrite && prop.GetIndexParameters().Length == 0)
+                // Ensure the input file exists before loading
+                if (!File.Exists(inputPath))
                 {
-                    object value = prop.GetValue(srcSetup);
-                    prop.SetValue(dstSetup, value);
+                    Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
+                    return;
                 }
-            }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Get source worksheet (first sheet)
+                Worksheet sourceSheet = workbook.Worksheets[0];
+                Worksheet destSheet;
+
+                // Create or get destination sheet (second sheet)
+                if (workbook.Worksheets.Count > 1)
+                {
+                    destSheet = workbook.Worksheets[1];
+                }
+                else
+                {
+                    // Worksheets.Add() may return the index of the new sheet in some versions
+                    int newIndex = workbook.Worksheets.Add();
+                    destSheet = workbook.Worksheets[newIndex];
+                }
+
+                // Copy page‑setup configuration
+                CopyPageSetup(sourceSheet, destSheet);
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to {Path.GetFullPath(outputPath)}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+
+        // Copies the entire page‑setup configuration from one worksheet to another
+        static void CopyPageSetup(Worksheet sourceWorksheet, Worksheet destinationWorksheet)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // Get the PageSetup objects of both worksheets
+                PageSetup srcSetup = sourceWorksheet.PageSetup;
+                PageSetup destSetup = destinationWorksheet.PageSetup;
+
+                // General page layout
+                destSetup.Orientation = srcSetup.Orientation;
+                destSetup.PaperSize = srcSetup.PaperSize;
+                destSetup.FitToPagesWide = srcSetup.FitToPagesWide;
+                destSetup.FitToPagesTall = srcSetup.FitToPagesTall;
+                destSetup.Zoom = srcSetup.Zoom;
+
+                // Print area and titles
+                destSetup.PrintArea = srcSetup.PrintArea;
+                destSetup.PrintTitleRows = srcSetup.PrintTitleRows;
+                destSetup.PrintTitleColumns = srcSetup.PrintTitleColumns;
+
+                // Margins (in points)
+                destSetup.LeftMargin = srcSetup.LeftMargin;
+                destSetup.RightMargin = srcSetup.RightMargin;
+                destSetup.TopMargin = srcSetup.TopMargin;
+                destSetup.BottomMargin = srcSetup.BottomMargin;
+                destSetup.HeaderMargin = srcSetup.HeaderMargin;
+                destSetup.FooterMargin = srcSetup.FooterMargin;
+
+                // Centering options
+                destSetup.CenterHorizontally = srcSetup.CenterHorizontally;
+                destSetup.CenterVertically = srcSetup.CenterVertically;
+
+                // Print options
+                destSetup.BlackAndWhite = srcSetup.BlackAndWhite;
+                destSetup.PrintDraft = srcSetup.PrintDraft;
+                destSetup.PrintGridlines = srcSetup.PrintGridlines;
+                destSetup.PrintHeadings = srcSetup.PrintHeadings;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error copying page setup: {ex.Message}");
+            }
         }
     }
 }

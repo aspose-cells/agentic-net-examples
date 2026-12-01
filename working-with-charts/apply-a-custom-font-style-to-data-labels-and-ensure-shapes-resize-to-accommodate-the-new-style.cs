@@ -1,67 +1,62 @@
-// Title: Apply a custom font to chart data labels and auto‑resize label shapes using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that sets the font name, size, color, bold and italic attributes for data labels on an Aspose.Cells column chart. | Show how to make chart data label shapes automatically adjust their size after changing the label font in Aspose.Cells. | Create a complete example that builds a workbook, adds a column chart, enables styled data labels, and saves the file as an .xlsx.
-// Common Searches: Aspose.Cells C# change font of Excel chart data labels | how to auto adjust data label size after font change in Aspose.Cells chart | set bold italic font for column chart data labels using Aspose.Cells .NET | C# example for styling chart data labels and saving workbook with Aspose.Cells | resize chart data label shape to fit custom font Aspose.Cells
-// Tags: set chart data label font Aspose.Cells | auto resize data label shape .NET | column chart label styling C# | Aspose.Cells custom font for Excel chart labels | chart data label formatting with Aspose.Cells | Excel chart label auto size adjustment C#
+// Title: Set a custom font for chart data labels and let Aspose.Cells automatically resize label shapes in a .NET column chart
+// Common Searches: how to set data label font in Aspose.Cells column chart C# | Aspose.Cells automatically adjust data label size after changing font | C# example for customizing chart data label appearance with Aspose.Cells | increase data label font size without clipping in Aspose.Cells chart | apply bold red Arial font to Excel chart labels using Aspose.Cells .NET
+// Tags: chart data label font customization Aspose.Cells | auto resize chart label shape .NET | column chart data label styling C# | Aspose.Cells set data label appearance | Excel chart label formatting with Aspose.Cells
 
 using System;
 using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The sample creates a workbook, adds a column chart with sample data, enables data labels, applies an Arial Black 14‑point blue bold‑italic font to the labels, and saves the file as CustomFontDataLabels.xlsx, allowing the label shapes to automatically resize to fit the new style.
-class Program
+namespace AsposeCellsCustomDataLabelFont
 {
-    static void Main()
+    // This example creates a workbook, adds sample data, inserts a column chart, enables data labels, and customizes the label font to Arial 14pt bold red using Aspose.Cells for .NET. The library automatically resizes the label shapes to accommodate the new styling, and the workbook is saved as CustomDataLabelFont.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Data";
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate sample data
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("A");
-            sheet.Cells["A3"].PutValue("B");
-            sheet.Cells["A4"].PutValue("C");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["B4"].PutValue(30);
+                // Populate sample data for the chart
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Value");
+                sheet.Cells["A2"].PutValue("Jan");
+                sheet.Cells["A3"].PutValue("Feb");
+                sheet.Cells["A4"].PutValue("Mar");
+                sheet.Cells["B2"].PutValue(30);
+                sheet.Cells["B3"].PutValue(45);
+                sheet.Cells["B4"].PutValue(25);
 
-            // Add a column chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 5);
-            Chart chart = sheet.Charts[chartIndex];
-            chart.Title.Text = "Sample Chart";
+                // Add a column chart to the worksheet
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+                Chart chart = sheet.Charts[chartIndex];
 
-            // Add a series to the chart (values range)
-            int seriesIndex = chart.NSeries.Add("B2:B4", true);
+                // Set the data source for the chart series
+                chart.NSeries.Add("B2:B4", true);
+                // Category data can be inferred; explicit setting is optional and omitted for compatibility
 
-            // Optionally set category (X) axis data if needed
-            // chart.NSeries[seriesIndex].CategoryData = "A2:A4";
+                // Enable data labels for the series
+                chart.NSeries[0].DataLabels.ShowValue = true;
 
-            // Show data labels (values) on the series
-            DataLabels dataLabel = chart.NSeries[seriesIndex].DataLabels;
-            dataLabel.ShowValue = true; // display the value
+                // Apply custom font style to data labels
+                chart.NSeries[0].DataLabels.Font.Name = "Arial";
+                chart.NSeries[0].DataLabels.Font.Size = 14;
+                chart.NSeries[0].DataLabels.Font.Color = Color.Red;
+                chart.NSeries[0].DataLabels.Font.IsBold = true;
+                chart.NSeries[0].DataLabels.Font.IsItalic = false;
 
-            // Apply custom font style to the data labels
-            dataLabel.Font.Name = "Arial Black";
-            dataLabel.Font.Size = 14;
-            dataLabel.Font.Color = Color.Blue;
-            dataLabel.Font.IsBold = true;
-            dataLabel.Font.IsItalic = true;
-
-            // Save the workbook to a file
-            string outputPath = "CustomFontDataLabels.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Save the workbook to a file
+                workbook.Save("CustomDataLabelFont.xlsx");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

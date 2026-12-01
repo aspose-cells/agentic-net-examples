@@ -1,64 +1,39 @@
-// Title: Populate an Excel template using smart markers from a C# DataTable with Aspose.Cells WorkbookDesigner
-// AI Prompts: Write C# code that loads an existing Excel file containing smart markers, creates a DataTable with employee data, binds the DataTable to the "Employees" smart‑marker group via WorkbookDesigner, processes the markers, and saves the populated workbook. | Show how to detect a missing template file, create a new workbook on the fly, then apply smart markers using a DataTable source with Aspose.Cells. | Provide an example of robust error handling while populating an Excel template with smart markers from a DataTable in C#.
-// Common Searches: Aspose.Cells C# example for filling smart markers from a DataTable | How to bind a DataTable to a smart‑marker group in an Excel template using WorkbookDesigner | Populate Excel template with employee data using Aspose.Cells smart markers | C# code to process smart markers in a workbook and save the result | Create Excel file from template when the template file is missing Aspose.Cells
-// Tags: Aspose.Cells WorkbookDesigner smart‑marker population | C# DataTable binding to Excel smart markers | Excel template processing with Aspose.Cells | populate workbook from DataTable Aspose.Cells | handle missing Excel template Aspose.Cells
+// Title: How to populate an Excel template containing smart markers from a DataTable using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells load Excel template with smart markers and fill using DataTable | Using WorkbookDesigner to bind a DataTable to smart markers in an Excel file | Populate smart marker rows in an Excel workbook from a DataTable in .NET | Aspose.Cells process smart markers with DataTable source and save new workbook | Example code for filling smart markers from a DataTable in C#
+// Tags: WorkbookDesigner DataTable binding | smart markers population using Aspose.Cells | Excel template processing with smart markers C# | Aspose.Cells save populated workbook | DataTable as smart marker source
 
 using System;
 using System.Data;
-using System.IO;
 using Aspose.Cells;
 
-// The sample loads an existing Excel template (or creates a new workbook if the file is absent), builds a DataTable with employee information, assigns the table to the "Employees" smart‑marker group via WorkbookDesigner, processes the smart markers to fill the template, and saves the resulting workbook as Result.xlsx.
-class Program
+// The example loads an Excel workbook that contains smart markers, creates a DataTable with employee data, assigns the DataTable as the data source for a WorkbookDesigner, processes the smart markers to generate a populated sheet, and saves the result as a new Excel file.
+class SmartMarkerExample
 {
     static void Main()
     {
-        try
-        {
-            string templatePath = "Template.xlsx";
-            Workbook workbook;
+        // Load the Excel template that contains smart markers
+        string templatePath = "TemplateWithSmartMarkers.xlsx";
+        Workbook workbook = new Workbook(templatePath);
 
-            // Load the template if it exists; otherwise create a new workbook
-            if (File.Exists(templatePath))
-            {
-                workbook = new Workbook(templatePath);
-            }
-            else
-            {
-                workbook = new Workbook();
-                workbook.Worksheets[0].Name = "Sheet1";
-            }
+        // Create and fill a DataTable that will be used as the data source
+        DataTable dt = new DataTable("Employees");
+        dt.Columns.Add("Name", typeof(string));
+        dt.Columns.Add("Age", typeof(int));
+        dt.Columns.Add("Department", typeof(string));
 
-            // Initialize WorkbookDesigner with the workbook
-            WorkbookDesigner designer = new WorkbookDesigner
-            {
-                Workbook = workbook
-            };
+        dt.Rows.Add("John Doe", 30, "Finance");
+        dt.Rows.Add("Jane Smith", 28, "HR");
+        dt.Rows.Add("Bob Johnson", 35, "IT");
 
-            // Create and fill a DataTable for the smart marker group "Employees"
-            DataTable dt = new DataTable();
-            dt.Columns.Add("Name", typeof(string));
-            dt.Columns.Add("Age", typeof(int));
-            dt.Columns.Add("Salary", typeof(double));
+        // Set up the designer and assign the DataTable as a data source
+        WorkbookDesigner designer = new WorkbookDesigner(workbook);
+        designer.SetDataSource(dt);
 
-            dt.Rows.Add("John Doe", 30, 50000);
-            dt.Rows.Add("Jane Smith", 28, 60000);
-            dt.Rows.Add("Bob Johnson", 35, 55000);
+        // Process the smart markers in the template
+        designer.Process();
 
-            // Assign the DataTable to the smart marker group
-            designer.SetDataSource("Employees", dt);
-
-            // Process smart markers and populate the workbook
-            designer.Process();
-
-            // Save the populated workbook
-            string resultPath = "Result.xlsx";
-            designer.Workbook.Save(resultPath);
-            Console.WriteLine($"Workbook saved to {resultPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
+        // Save the populated workbook
+        string outputPath = "PopulatedFromSmartMarkers.xlsx";
+        workbook.Save(outputPath);
     }
 }

@@ -1,51 +1,52 @@
-// Title: How to set every cell’s font size to 12 points in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# change font size for all cells in a workbook | set uniform 12‑point font across entire Excel file with Aspose.Cells | iterate worksheets and apply font size to each cell using Aspose.Cells .NET | bulk update cell style font size Aspose.Cells C# example
-// Tags: bulk cell font size update Aspose.Cells | uniform font size Excel workbook C# | cell style modification Aspose.Cells | apply font size to all cells programmatically | Excel workbook cell formatting Aspose.Cells
+// Title: How to set every row height to 15 points across all worksheets in an existing Excel file using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set row height for all rows in a workbook | change row height to specific points in an existing Excel file with Aspose.Cells | iterate through worksheets and rows to adjust row height using Aspose.Cells .NET | set uniform row height 15 points in each worksheet programmatically | C# Aspose.Cells modify row height after loading workbook
+// Tags: set row height Aspose.Cells .NET | uniform row height Excel workbook | iterate worksheets rows Aspose.Cells | adjust row height points programmatically | modify existing Excel file Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing Excel file, loops through every worksheet and each cell, changes each cell's font size to 12 points by updating its Style, and saves the modified workbook to a new file.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an existing Excel workbook with Aspose.Cells, loops through every worksheet and each row, assigns a Height of 15 points to every row, and saves the updated workbook to a new file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Iterate through all worksheets and cells
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                Cells cells = sheet.Cells;
-                foreach (Cell cell in cells)
+                // Verify that the input workbook exists
+                if (!File.Exists(inputPath))
                 {
-                    // Example modification: set font size to 12 points
-                    Style style = cell.GetStyle();
-                    style.Font.Size = 12;
-                    cell.SetStyle(style);
+                    Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                    return;
                 }
-            }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Load the existing Excel workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Iterate through all worksheets and rows, setting row height to 15 points
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    foreach (Row row in sheet.Cells.Rows)
+                    {
+                        // Set row height (in points)
+                        row.Height = 15;
+                    }
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Handle any unexpected errors
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

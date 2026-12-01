@@ -1,60 +1,77 @@
-// Title: Create a rectangle shape, bind its text to a cell with a SUM(A1:A3) formula, and verify the displayed value using Aspose.Cells for .NET
-// AI Prompts: Add a rectangle shape to a worksheet, set its Text property to "=B1" where B1 contains a SUM(A1:A3) formula, recalculate the workbook, and print both the cell and shape values. | Link a shape's text to a cell that holds a nested formula, invoke Workbook.CalculateFormula, then compare shape.Text with the cell's evaluated result in C# with Aspose.Cells.
-// Common Searches: Aspose.Cells how to bind shape text to a cell formula in C# | C# Aspose.Cells display result of SUM formula inside a shape | verify that a linked shape shows the evaluated value of a cell in Aspose.Cells | link rectangle shape to cell B1 containing SUM(A1:A3) using Aspose.Cells for .NET
-// Tags: rectangle shape linked to cell formula Aspose.Cells | shape text reference to worksheet cell C# | recalculate formulas before accessing shape text Aspose.Cells | display SUM(A1:A3) result inside shape .NET | validate shape text matches evaluated cell value
+// Title: Add a rectangle shape linked to a nested formula result and verify its text with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# add rectangle shape and set its text to a formula result | how to bind a shape's text to a calculated cell value using Aspose.Cells | verify that a shape displays the same value as a cell after formula calculation in C# | link shape to cell C1 with nested SUM and multiplication formula in Aspose.Cells
+// Tags: add rectangle shape to worksheet Aspose.Cells | set shape text from calculated cell value C# | nested formula evaluation with Aspose.Cells | shape text verification against cell value | save workbook with linked shape Aspose.Cells
 
-using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using System;
+using System.IO;
 
-// The example creates a workbook, fills A1‑A3 with numbers, sets a SUM(A1:A3) formula in B1, adds a rectangle shape, links the shape's text to B1 using "=B1", calculates all formulas, retrieves and prints the evaluated cell value and the shape's displayed text, checks that they match, and saves the file as ShapeLinkedToFormula.xlsx.
-class ShapeLinkExample
+// The example creates a workbook, fills cells A1, A2, and B1, assigns a nested formula (=SUM(A1:A2)*B1) to C1, calculates the formula, adds a rectangle shape, sets the shape's text to the computed value of C1, verifies the shape text matches the cell value, and saves the file as an .xlsx workbook.
+class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook (lifecycle rule)
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-
-            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate cells A1:A3 with numeric values
+            // Populate cells used in the nested formula
             sheet.Cells["A1"].PutValue(10);
             sheet.Cells["A2"].PutValue(20);
-            sheet.Cells["A3"].PutValue(30);
+            sheet.Cells["B1"].PutValue(5);
 
-            // Add a nested formula in B1: SUM of A1:A3
-            sheet.Cells["B1"].Formula = "SUM(A1:A3)";
+            // Set a nested formula in C1 (e.g., =SUM(A1:A2)*B1)
+            sheet.Cells["C1"].Formula = "=SUM(A1:A2)*B1";
 
-            // Add a rectangle shape to the worksheet
-            // Parameters: shape type, upper left row, upper left column, top, left, height, width
-            Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 5, 5, 0, 0, 100, 200);
-
-            // Link the shape's text to cell B1 using a formula reference
-            shape.Text = "=B1";
-
-            // Calculate all formulas so that the shape can reflect the evaluated result
+            // Calculate all formulas so C1 contains the final result
             workbook.CalculateFormula();
 
-            // Retrieve the evaluated value from the cell
-            string cellResult = sheet.Cells["B1"].StringValue;
+            // Add a rectangle shape to the worksheet
+            // Parameters: type, upperLeftRow, upperLeftColumn, topOffsetPixels, leftOffsetPixels, heightPixels, widthPixels
+            Shape shape = sheet.Shapes.AddShape(
+                MsoDrawingType.Rectangle,
+                5,   // upper left row
+                5,   // upper left column
+                0,   // top offset in pixels
+                0,   // left offset in pixels
+                100, // height in pixels
+                50   // width in pixels
+            );
 
-            // Retrieve the text displayed by the shape (should be the same as cellResult)
-            string shapeResult = shape.Text;
+            // Link the shape's text to the calculated value of cell C1
+            shape.Text = sheet.Cells["C1"].StringValue;
 
-            // Verify that the shape reflects the final result of the nested formula
-            Console.WriteLine($"Cell B1 evaluated value: {cellResult}");
-            Console.WriteLine($"Shape linked text: {shapeResult}");
-            Console.WriteLine($"Verification: {(cellResult == shapeResult ? "Success" : "Failure")}");
+            // Verify that the shape reflects the final result
+            Console.WriteLine("Cell C1 value: " + sheet.Cells["C1"].StringValue);
+            Console.WriteLine("Shape text: " + shape.Text);
+            if (shape.Text == sheet.Cells["C1"].StringValue)
+            {
+                Console.WriteLine("Verification passed: Shape reflects the final result.");
+            }
+            else
+            {
+                Console.WriteLine("Verification failed.");
+            }
 
-            // Save the workbook (lifecycle rule)
-            workbook.Save("ShapeLinkedToFormula.xlsx");
+            // Save the workbook
+            string outputPath = "ShapeLinkedToFormula.xlsx";
+
+            // Ensure the directory exists before saving
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

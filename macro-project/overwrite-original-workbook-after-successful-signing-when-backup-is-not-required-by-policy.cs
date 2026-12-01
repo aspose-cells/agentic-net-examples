@@ -1,79 +1,73 @@
-// Title: Overwrite the original Excel file after adding a digital signature with Aspose.Cells for .NET (no backup)
-// Common Searches: C# Aspose.Cells save signed workbook over original file without creating backup | How to replace existing Excel workbook after applying digital signature using Aspose.Cells | Aspose.Cells overwrite existing .xlsx after adding SignatureCollection signature | Save signed Excel workbook in place using Aspose.Cells .NET | Avoid backup file when saving signed workbook with Aspose.Cells
-// Tags: overwrite signed workbook Aspose.Cells | Aspose.Cells SignatureCollection add signature | save workbook without backup .NET | digital certificate signing Excel Aspose.Cells | in-place save Excel after signature Aspose.Cells
+// Title: Overwrite the original Excel workbook after adding a digital signature with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells save signed workbook over original file without backup | How to replace an Excel file after applying AddDigitalSignature in .NET | Overwrite existing Excel workbook after digital signing using Aspose.Cells API | Save workbook to same path after digital signature in C# | Aspose.Cells AddDigitalSignature then Save without creating a copy
+// Tags: DigitalSignatureCollection usage Aspose.Cells | Workbook.Save in‑place without backup | X509Certificate2 digital signing for Excel | signed workbook replacement Aspose.Cells | C# Excel digital signature workflow | no backup save option Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using System.Security.Cryptography.X509Certificates;
+using Aspose.Cells;
+using Aspose.Cells.DigitalSignatures;
 
-// The example loads an existing .xlsx file, checks for a digital certificate, uses reflection to invoke the SignatureCollection.Add method when available, and then saves the workbook back to the same path with SaveFormat.Xlsx, overwriting the original file and avoiding any backup creation.
-class WorkbookSigning
+namespace AsposeCellsDigitalSignature
 {
-    static void Main()
+    // The example loads an Excel workbook, reads an X509Certificate2, creates a DigitalSignature, adds it via a DigitalSignatureCollection, and then saves the workbook back to the same path, overwriting the original file without creating a backup. Errors are caught and the overwrite occurs only after successful signing.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Path to the original workbook
-            string workbookPath = @"C:\Docs\Sample.xlsx";
-
-            // Verify that the workbook file exists
-            if (!File.Exists(workbookPath))
+            if (args.Length < 3)
             {
-                Console.WriteLine($"Workbook file not found: {workbookPath}");
+                Console.WriteLine("Insufficient arguments.");
+                Console.WriteLine("Usage: <program> <workbookPath> <certificatePath> <certificatePassword> [comment]");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(workbookPath);
+            string workbookPath = args[0];
+            string certPath = args[1];
+            string certPassword = args[2];
+            string comment = args.Length >= 4 ? args[3] : "Signed by Aspose.Cells";
 
-            // Path to the digital certificate (optional)
-            string certPath = @"C:\Certs\mycert.pfx";
-            string certPassword = "certPassword";
-
-            // Attempt to sign the workbook if the SignatureCollection API is available
-            if (File.Exists(certPath))
+            if (!File.Exists(workbookPath))
             {
-                try
-                {
-                    // Check if the SignatureCollection property exists (for compatibility with older versions)
-                    var signatureProp = typeof(Workbook).GetProperty("SignatureCollection");
-                    if (signatureProp != null)
-                    {
-                        // Use reflection to invoke the Add method
-                        var signatureCollection = signatureProp.GetValue(workbook);
-                        var addMethod = signatureCollection.GetType().GetMethod("Add", new[] { typeof(string), typeof(string), typeof(string), typeof(string) });
-                        if (addMethod != null)
-                        {
-                            addMethod.Invoke(signatureCollection, new object[] { certPath, certPassword, "Document approved", "Company" });
-                            Console.WriteLine("Workbook signed successfully.");
-                        }
-                        else
-                        {
-                            Console.WriteLine("SignatureCollection.Add method not found. Skipping signing.");
-                        }
-                    }
-                    else
-                    {
-                        Console.WriteLine("SignatureCollection API is not available in this Aspose.Cells version. Skipping signing.");
-                    }
-                }
-                catch (Exception signEx)
-                {
-                    Console.WriteLine($"Error while signing the workbook: {signEx.Message}");
-                }
-            }
-            else
-            {
-                Console.WriteLine($"Certificate file not found: {certPath}");
+                Console.WriteLine($"Error: Workbook file not found at '{workbookPath}'.");
+                return;
             }
 
-            // Save the workbook, overwriting the original file.
-            workbook.Save(workbookPath, SaveFormat.Xlsx);
-            Console.WriteLine("Workbook processed and saved successfully.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            if (!File.Exists(certPath))
+            {
+                Console.WriteLine($"Error: Certificate file not found at '{certPath}'.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(workbookPath);
+
+                // Load the certificate
+                X509Certificate2 certificate = new X509Certificate2(certPath, certPassword);
+
+                // Create a digital signature instance
+                DigitalSignature signature = new DigitalSignature(certificate, comment, DateTime.Now);
+
+                // Create a collection and add the signature
+                DigitalSignatureCollection signatureCollection = new DigitalSignatureCollection();
+                signatureCollection.Add(signature);
+
+                // Apply the digital signature to the workbook
+                workbook.AddDigitalSignature(signatureCollection);
+
+                // Overwrite the original file (no backup)
+                workbook.Save(workbookPath);
+
+                Console.WriteLine("Workbook signed and saved successfully, original file overwritten.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during the signing process:");
+                Console.WriteLine(ex.Message);
+                // No overwrite occurs because Save is only called after successful signing.
+            }
         }
     }
 }

@@ -1,28 +1,35 @@
-// Title: How to set column width to 20 characters for columns D‑F using Range.EntireColumn in Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set width of columns D, E, and F to 20 characters | Using Range.EntireColumn to change column widths in a .NET workbook | Programmatically adjust multiple column widths with Aspose.Cells API | Set column width for a range of columns in Aspose.Cells C# example | How to apply the same column width to columns D through F in Aspose.Cells
-// Tags: Range.EntireColumn column width adjustment | Aspose.Cells set multiple column widths | C# set column width for specific columns | column width adjustment Aspose.Cells | define column range D-F Aspose.Cells
+// Title: Set column width to 20 characters for columns D‑F using Range.EntireColumn in Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set width of columns D to F programmatically | How to use Range.EntireColumn to adjust multiple column widths in a .NET workbook | Aspose.Cells example for setting column width to a specific character count | Apply same column width to several columns with Aspose.Cells C# API | Set Excel column width to 20 characters for D, E, and F using Aspose.Cells range
+// Tags: range.entirecolumn set column width c# | aspocells column width adjustment | c# set multiple excel columns width | excel column width via aspocells range | set column width 20 characters aspocells | c# aspocells entirecolumn usage
 
-// Create a new workbook
-var workbook = new Aspose.Cells.Workbook();
+using System;
+using Aspose.Cells;
+using AsposeRange = Aspose.Cells.Range;
 
-// Access the first worksheet
-var worksheet = workbook.Worksheets[0];
-
-// Define a range that covers columns D through F (row 1 is arbitrary, only columns matter)
-Aspose.Cells.Range range = worksheet.Cells.CreateRange("D1:F1");
-
-// Use EntireColumn to get the full columns of the defined range
-Aspose.Cells.Range entireColumns = range.EntireColumn;
-
-// Set each column width to 20 characters
-for (int i = 0; i < entireColumns.ColumnCount; i++)
+// Creates a workbook, defines a range covering D1:F1, uses the EntireColumn property to select columns D, E, and F, sets each column's width to 20 characters, and saves the file as Result.xlsx.
+class Program
 {
-    // Calculate the actual column index (0‑based)
-    int columnIndex = entireColumns.FirstColumn + i;
+    static void Main()
+    {
+        try
+        {
+            // Create a new workbook (or load an existing one)
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-    // Apply the width
-    worksheet.Cells.SetColumnWidth(columnIndex, 20);
+            // Create a range that covers cells D1 to F1
+            AsposeRange range = sheet.Cells.CreateRange("D1:F1");
+
+            // Use EntireColumn to select the whole columns D, E, and F
+            // and set each column width to 20 characters
+            range.EntireColumn.ColumnWidth = 20;
+
+            // Save the workbook
+            workbook.Save("Result.xlsx");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
+        }
+    }
 }
-
-// Save the workbook
-workbook.Save("Result.xlsx");

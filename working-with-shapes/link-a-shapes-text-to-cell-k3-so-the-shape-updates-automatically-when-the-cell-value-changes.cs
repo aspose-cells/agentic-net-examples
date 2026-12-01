@@ -1,47 +1,37 @@
-// Title: Link a rectangle shape’s text to cell K3 for automatic updates with Aspose.Cells for .NET (C#)
-// AI Prompts: Create a rectangle shape on a worksheet and bind its Text property to the formula "=K3" so the shape displays the cell’s current value. | Configure the shape’s TextHorizontalAlignment to Center to align the linked text inside the rectangle. | Save the workbook after setting up the shape‑cell link to produce an Excel file that reflects any change in K3. | Wrap the shape‑linking code in a try‑catch block to handle potential Aspose.Cells exceptions.
-// Common Searches: Aspose.Cells C# how to bind shape text to a cell value | link rectangle shape text to Excel cell K3 using Aspose.Cells for .NET | automatic shape text update when cell changes Aspose.Cells example | set shape text formula =K3 in Aspose.Cells C# | center align text inside a linked shape Aspose.Cells
-// Tags: shape text formula binding Aspose.Cells | rectangle shape cell link C# | horizontal text centering for shape Aspose.Cells | auto updating shape from cell value .NET | save workbook with linked shape Aspose.Cells
+// Title: How to bind a rectangle shape’s text to cell K3 for automatic updates using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set shape text to reference a worksheet cell | link rectangle shape text to Excel cell value with Aspose.Cells .NET | auto‑update shape text when cell K3 changes using Aspose.Cells | assign formula =K3 to shape text in Aspose.Cells C# example | bind shape text to cell in generated Excel file with Aspose.Cells
+// Tags: shape text formula linking Aspose.Cells | rectangle shape cell reference .NET | auto updating shape text Excel | shape linked to worksheet cell value | C# shape text =K3 example
 
-using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The program creates a new workbook, adds a rectangle shape to the first worksheet, links the shape's text to cell K3 using the "=K3" formula, centers the text horizontally, and saves the file as LinkedShape.xlsx.
+// Demonstrates creating a workbook, writing a value to cell K3, adding a rectangle shape, assigning the shape’s Text property to the formula "=K3" so the shape displays the cell’s content and updates automatically, centering the text, and saving the file.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet worksheet = workbook.Worksheets[0];
+        // Create a new workbook (lifecycle rule: create)
+        Workbook workbook = new Workbook();
 
-            // Add a rectangle shape (rows/columns + size in points)
-            // In newer Aspose.Cells versions AddShape returns a Shape object directly
-            Shape shape = worksheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle,
-                2, // upper left row
-                2, // upper left column
-                5, // lower right row
-                5, // lower right column
-                100, // height (points)
-                200  // width (points)
-            );
+        // Access the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
 
-            // Link the shape's text to cell K3
-            shape.Text = "=K3";
+        // Put a sample value into cell K3 (column 10, row 2 zero‑based)
+        sheet.Cells["K3"].PutValue("Initial Text");
 
-            // Center align text inside the shape
-            shape.TextHorizontalAlignment = TextAlignmentType.Center;
+        // Add a rectangle shape to the worksheet
+        // Parameters: upper left row, upper left column, top offset, left offset, height, width
+        Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 5, 10, 0, 0, 100, 200);
 
-            // Save the workbook
-            workbook.Save("LinkedShape.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
+        // Link the shape's text to cell K3 so it updates automatically
+        // Setting the Text property to a formula makes the shape display the cell's value
+        shape.Text = "=K3";
+
+        // Optionally format the shape (e.g., center the text)
+        shape.TextHorizontalAlignment = TextAlignmentType.Center;
+        shape.TextVerticalAlignment = TextAlignmentType.Center;
+
+        // Save the workbook (lifecycle rule: save)
+        workbook.Save("LinkedShape.xlsx");
     }
 }

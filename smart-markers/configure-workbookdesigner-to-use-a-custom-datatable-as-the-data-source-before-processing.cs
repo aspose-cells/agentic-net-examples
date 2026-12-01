@@ -1,43 +1,38 @@
-// Title: How to bind a custom DataTable to WorkbookDesigner for smart‑marker processing in Aspose.Cells for .NET
-// AI Prompts: Write C# code that creates an in‑memory DataTable, loads an Excel template, assigns the DataTable to WorkbookDesigner via SetDataSource, processes smart markers, and saves the resulting workbook. | Explain the steps required to replace WorkbookDesigner’s default data source with a custom DataTable when generating Excel reports using Aspose.Cells. | Show how to populate a DataTable with employee information and use it to fill smart‑marker placeholders in a template workbook through WorkbookDesigner.
-// Common Searches: aspnet bind datatable to workbookdesigner setdatasource aspocells | c# use workbookdesigner to fill smart markers from a datatable | how to generate excel from template using aspocells and custom datatable | set custom data source for workbookdesigner smart markers c# example | aspocells workbookdesigner process template with in‑memory datatable
-// Tags: WorkbookDesigner SetDataSource with DataTable | Aspose.Cells smart markers from DataTable | C# generate Excel from template using WorkbookDesigner | in‑memory DataTable as data source for Aspose.Cells | process Excel template with custom data source
+// Title: How to bind a custom DataTable to WorkbookDesigner for smart marker processing in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells set DataTable as data source for WorkbookDesigner in C# | C# example of using WorkbookDesigner with a custom DataTable for smart markers | process smart markers in an Excel template using a DataTable with Aspose.Cells | assign a DataTable to WorkbookDesigner before calling Process in Aspose.Cells | load Excel template and bind DataTable to WorkbookDesigner for smart marker replacement
+// Tags: WorkbookDesigner set DataTable source | Aspose.Cells smart markers DataTable binding | C# bind DataTable to Excel template | process smart markers using WorkbookDesigner | custom data source for Excel smart markers
 
 using System;
 using System.Data;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+// Creates a DataTable with employee data, loads an Excel template containing smart markers, assigns the DataTable as the data source for WorkbookDesigner, processes the smart markers, and saves the result as output.xlsx.
+class Program
 {
-    // Demonstrates creating a DataTable, loading a template workbook, assigning the DataTable as the data source to WorkbookDesigner, processing smart markers, and saving the resulting workbook.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
-        {
-            // 1. Create a custom DataTable and populate it with sample data
-            DataTable dt = new DataTable("Employees");
-            dt.Columns.Add("Name", typeof(string));
-            dt.Columns.Add("Age", typeof(int));
-            dt.Columns.Add("Department", typeof(string));
+        // Create a custom DataTable and populate it with sample data
+        DataTable dt = new DataTable("Employees");
+        dt.Columns.Add("Name", typeof(string));
+        dt.Columns.Add("Age", typeof(int));
+        dt.Columns.Add("Department", typeof(string));
 
-            dt.Rows.Add("Alice", 30, "HR");
-            dt.Rows.Add("Bob", 45, "IT");
-            dt.Rows.Add("Charlie", 28, "Finance");
+        dt.Rows.Add("Alice", 30, "HR");
+        dt.Rows.Add("Bob", 45, "IT");
+        dt.Rows.Add("Charlie", 28, "Finance");
 
-            // 2. Initialize WorkbookDesigner
-            WorkbookDesigner designer = new WorkbookDesigner();
+        // Load the Excel template that contains smart markers
+        WorkbookDesigner designer = new WorkbookDesigner();
+        designer.Workbook = new Workbook("template.xlsx"); // ensure template.xlsx exists
 
-            // 3. Load the template workbook (replace with your actual template path)
-            designer.Workbook = new Workbook("Template.xlsx");
+        // Assign the custom DataTable as the data source for the designer
+        designer.SetDataSource(dt);
 
-            // 4. Set the custom DataTable as the data source for the designer
-            designer.SetDataSource(dt);
+        // Process the smart markers in the template using the provided data source
+        designer.Process();
 
-            // 5. Process the template to merge data
-            designer.Process();
-
-            // 6. Save the resulting workbook (replace with your desired output path)
-            designer.Workbook.Save("Result.xlsx");
-        }
+        // Save the resulting workbook
+        designer.Workbook.Save("output.xlsx");
     }
 }

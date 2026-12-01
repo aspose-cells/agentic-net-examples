@@ -1,79 +1,86 @@
-// Title: Batch remove a named slicer from multiple XLSX workbooks and save each as PDF using Aspose.Cells for .NET (C#)
-// AI Prompts: Write a C# console application that scans a folder for .xlsx files, deletes a slicer with a given name from every worksheet using the Aspose.Cells.Slicers API, and writes the result as a PDF to an output directory. | Generate C# code that loads each Excel workbook in a directory, removes the slicer called "MySlicer" from all sheets via Aspose.Cells, and exports the cleaned workbook to a PDF file with the same base name.
-// Common Searches: aspnet remove slicer from excel files in bulk using Aspose.Cells | c# batch process to delete a specific slicer and convert workbooks to pdf | how to programmatically remove a named slicer from all worksheets with Aspose.Cells | convert multiple xlsx to pdf after removing slicer using Aspose.Cells C# | automate slicer cleanup and pdf export for a folder of Excel workbooks
-// Tags: Aspose.Cells slicer removal C# | batch convert xlsx to pdf Aspose.Cells | delete specific slicer from worksheets | automate Excel workbook PDF export | process multiple workbooks with Aspose.Cells
+// Title: Batch removal of a named slicer from multiple Excel workbooks and PDF conversion using Aspose.Cells for .NET
+// Common Searches: C# code to delete a specific slicer from all worksheets in a folder of .xlsx files using Aspose.Cells | Aspose.Cells batch processing to remove slicer and export workbooks to PDF | Remove slicer by name from multiple Excel files programmatically with Aspose.Cells .NET | Convert modified Excel workbooks to PDF after deleting slicers using Aspose.Cells | Iterate through worksheets and delete slicer collection items in Aspose.Cells C# | Automate slicer removal and PDF conversion for many Excel files in .NET
+// Tags: Aspose.Cells slicer removal batch | C# delete slicer from worksheet collection | export modified workbook to PDF Aspose.Cells | process multiple XLSX files programmatically | slicer collection iteration Aspose.Cells | automated Excel to PDF conversion .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Slicers; // Correct namespace for Slicer
+using Aspose.Cells.Slicers;   // Required for SlicerCollection and Slicer classes
 
-// The C# utility iterates through every .xlsx file in a specified input folder, loads each workbook with Aspose.Cells, removes a slicer named "MySlicer" from all worksheets, and saves the modified workbook as a PDF in an output folder, handling missing directories and errors gracefully.
-class BatchSlicerRemoval
+namespace SlicerRemovalBatch
 {
-    static void Main()
+    // The example scans an input folder for .xlsx files, loads each workbook with Aspose.Cells, iterates through all worksheets to locate and delete a slicer matching a given name, then saves the updated workbook as a PDF in an output folder, handling missing files and exceptions.
+    class Program
     {
-        // Folder containing the source XLSX workbooks
-        string inputFolder = @"C:\Input";
-
-        // Folder where the resulting PDF files will be saved
-        string outputFolder = @"C:\Output";
-
-        // Name of the slicer to be removed from each workbook
-        string slicerName = "MySlicer";
-
-        // Ensure the output directory exists
-        if (!Directory.Exists(outputFolder))
+        static void Main(string[] args)
         {
-            Directory.CreateDirectory(outputFolder);
-        }
+            // Folder containing the source XLSX workbooks
+            string inputFolder = @"C:\Input";
 
-        // Verify input folder exists
-        if (!Directory.Exists(inputFolder))
-        {
-            Console.WriteLine($"Input folder does not exist: {inputFolder}");
-            return;
-        }
+            // Folder where the resulting PDF files will be saved
+            string outputFolder = @"C:\Output";
 
-        // Process each XLSX file in the input folder
-        foreach (string filePath in Directory.GetFiles(inputFolder, "*.xlsx"))
-        {
-            // Guard against missing files (should not happen in GetFiles loop)
-            if (!File.Exists(filePath))
+            // Name of the slicer to be removed from each workbook
+            string slicerName = "MySlicer";
+
+            // Ensure the input directory exists
+            if (!Directory.Exists(inputFolder))
             {
-                Console.WriteLine($"File not found: {filePath}");
-                continue;
+                Console.WriteLine($"Input folder does not exist: {inputFolder}");
+                return;
             }
 
-            try
+            // Ensure the output directory exists
+            if (!Directory.Exists(outputFolder))
+                Directory.CreateDirectory(outputFolder);
+
+            // Process each XLSX file in the input folder
+            foreach (string filePath in Directory.GetFiles(inputFolder, "*.xlsx"))
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(filePath);
-
-                // Iterate through all worksheets to locate and remove the slicer
-                foreach (Worksheet sheet in workbook.Worksheets)
+                // Verify the file still exists before attempting to load
+                if (!File.Exists(filePath))
                 {
-                    // Attempt to retrieve the slicer by its name
-                    Slicer slicer = sheet.Slicers[slicerName];
-
-                    // If the slicer exists, remove it from the worksheet
-                    if (slicer != null)
-                    {
-                        sheet.Slicers.Remove(slicer);
-                    }
+                    Console.WriteLine($"File not found (skipped): {filePath}");
+                    continue;
                 }
 
-                // Construct the PDF file name (same base name as the source workbook)
-                string pdfPath = Path.Combine(outputFolder, Path.GetFileNameWithoutExtension(filePath) + ".pdf");
+                try
+                {
+                    // Load the workbook
+                    Workbook workbook = new Workbook(filePath);
 
-                // Save the modified workbook as a PDF document
-                workbook.Save(pdfPath, SaveFormat.Pdf);
-                Console.WriteLine($"Processed and saved PDF: {pdfPath}");
+                    // Iterate through all worksheets to locate and remove the named slicer
+                    foreach (Worksheet sheet in workbook.Worksheets)
+                    {
+                        SlicerCollection slicers = sheet.Slicers;
+
+                        // Iterate backwards when removing items from a collection
+                        for (int i = slicers.Count - 1; i >= 0; i--)
+                        {
+                            if (slicers[i].Name.Equals(slicerName, StringComparison.OrdinalIgnoreCase))
+                            {
+                                slicers.RemoveAt(i);
+                                // If only one slicer with this name exists, you can break here
+                            }
+                        }
+                    }
+
+                    // Build the PDF file name (same base name as the source workbook)
+                    string pdfFilePath = Path.Combine(outputFolder,
+                        Path.GetFileNameWithoutExtension(filePath) + ".pdf");
+
+                    // Save the modified workbook as PDF
+                    workbook.Save(pdfFilePath, SaveFormat.Pdf);
+                    Console.WriteLine($"Processed and saved PDF: {pdfFilePath}");
+                }
+                catch (Exception ex)
+                {
+                    // Log the error and continue with the next file
+                    Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                }
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
-            }
+
+            Console.WriteLine("Batch processing completed.");
         }
     }
 }

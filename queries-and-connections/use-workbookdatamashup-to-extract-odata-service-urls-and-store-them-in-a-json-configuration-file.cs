@@ -1,90 +1,107 @@
-// Title: Extract OData service URLs from an Excel workbook using Aspose.Cells Workbook.DataMashup and write them to a JSON configuration file (C#)
-// AI Prompts: Create a C# console application that loads an .xlsx file with Aspose.Cells, uses Workbook.DataMashup (via reflection) to gather all ODataConnectionInfos ServiceUrl values, and outputs the list to a formatted JSON file. | Write a method that iterates over the ODataConnectionInfos collection of a workbook's DataMashup and returns a List<string> containing each OData service URL. | Generate code that serializes a collection of OData URLs into an indented JSON document using System.Text.Json and saves it to a specified path.
-// Common Searches: how to read ODataConnectionInfos ServiceUrl from an Excel file using Aspose.Cells C# | Aspose.Cells Workbook.DataMashup reflection example for extracting OData URLs | C# code to export OData service URLs from an Excel workbook to JSON | save OData connection URLs to a configuration file with System.Text.Json | enumerate OData connections in an .xlsx using Aspose.Cells DataMashup
-// Tags: Aspose.Cells Workbook.DataMashup ODataConnectionInfos extraction | C# reflection OData URLs from Excel workbook | serialize OData service URLs to JSON with System.Text.Json | export OData connection URLs to config file | extract OData URLs from .xlsx using Aspose.Cells
+// Title: Extract OData service URLs from an Excel workbook using Workbook.DataMashup and save them to a JSON file (C# Aspose.Cells)
+// Common Searches: C# Aspose.Cells extract OData URLs from Power Query formulas in an .xlsx file | How to read DataMashup information and get OData service links with Aspose.Cells | Save extracted OData service URLs to a JSON configuration file using Aspose.Cells | Retrieve OData endpoint URLs from Excel workbook DataMashup in .NET | Parse Power Query formula definitions for OData URLs with Aspose.Cells
+// Tags: Workbook.DataMashup OData extraction | Power Query formula URL parsing | C# JSON serialization of URL collection | HashSet deduplication of service URLs | Aspose.Cells query tables connection discovery
 
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.RegularExpressions;
 using System.Text.Json;
 using Aspose.Cells;
+using Aspose.Cells.QueryTables;
 
-namespace ODataExtractorApp
+namespace ODataUrlExtractor
 {
-    // Loads an Excel workbook, uses reflection to read ODataConnectionInfos from Workbook.DataMashup, collects each ServiceUrl, and writes the URLs to an indented JSON configuration file.
-    class ODataExtractor
+    // The example loads an Excel workbook with Aspose.Cells, accesses its DataMashup, iterates through each PowerQueryFormula and its items, extracts HTTP URLs containing "odata" using a regex, stores distinct URLs in a case‑insensitive HashSet, serializes the collection into an indented JSON object, and writes the result to "odata_urls.json".
+    class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
+            // Path to the source workbook – you can pass it as a command‑line argument
+            string workbookPath = args.Length > 0 ? args[0] : "input.xlsx";
+
+            if (!File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Error: Workbook file not found at '{workbookPath}'.");
+                return;
+            }
+
             try
             {
-                const string inputPath = "input.xlsx";
-                const string outputPath = "config.json";
+                // Load the workbook
+                Workbook workbook = new Workbook(workbookPath);
 
-                // Verify that the input workbook exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
+                // Access mashup data
+                DataMashup mashup = workbook.DataMashup;
+                if (mashup == null)
                 {
-                    Console.WriteLine($"Error: Input file '{inputPath}' was not found.");
+                    Console.WriteLine("No DataMashup information found in the workbook.");
                     return;
                 }
 
-                // Load the workbook from the specified file
-                Workbook workbook = new Workbook(inputPath);
+                // Collect OData URLs
+                HashSet<string> odataUrls = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-                // Collect all OData service URLs from the workbook's DataMashup using reflection
-                List<string> odataUrls = new List<string>();
-                try
+                // Iterate through each Power Query formula
+                foreach (PowerQueryFormula formula in mashup.PowerQueryFormulas)
                 {
-                    var mashup = workbook.DataMashup;
-                    if (mashup != null)
+                    // 1. Check the full formula definition text
+                    ExtractUrls(formula.FormulaDefinition, odataUrls);
+
+                    // 2. Check each item value (some URLs are stored in items)
+                    foreach (PowerQueryFormulaItem item in formula.PowerQueryFormulaItems)
                     {
-                        var collectionProp = mashup.GetType().GetProperty("ODataConnectionInfos");
-                        if (collectionProp != null)
+                        if (!string.IsNullOrEmpty(item.Value))
                         {
-                            var collection = collectionProp.GetValue(mashup) as IEnumerable;
-                            if (collection != null)
-                            {
-                                foreach (var connection in collection)
-                                {
-                                    var urlProp = connection.GetType().GetProperty("ServiceUrl");
-                                    if (urlProp != null)
-                                    {
-                                        var url = urlProp.GetValue(connection) as string;
-                                        if (!string.IsNullOrEmpty(url))
-                                        {
-                                            odataUrls.Add(url);
-                                        }
-                                    }
-                                }
-                            }
+                            ExtractUrls(item.Value, odataUrls);
                         }
                     }
                 }
-                catch (Exception ex)
+
+                if (odataUrls.Count == 0)
                 {
-                    Console.WriteLine($"Warning: Unable to extract OData URLs via reflection. {ex.Message}");
+                    Console.WriteLine("No OData service URLs were found in the workbook.");
+                    return;
                 }
 
-                // Prepare a simple configuration object to hold the URLs
-                var config = new
+                // Prepare JSON structure
+                var jsonObject = new
                 {
-                    ODataServiceUrls = odataUrls
+                    ODataUrls = odataUrls
                 };
 
-                // Serialize the configuration to formatted JSON using System.Text.Json
-                var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
-                string json = JsonSerializer.Serialize(config, jsonOptions);
+                // Serialize to JSON with indentation
+                JsonSerializerOptions options = new JsonSerializerOptions
+                {
+                    WriteIndented = true
+                };
+                string json = JsonSerializer.Serialize(jsonObject, options);
 
-                // Write the JSON to a configuration file
+                // Write to configuration file
+                string outputPath = "odata_urls.json";
                 File.WriteAllText(outputPath, json);
-
-                Console.WriteLine($"OData service URLs have been extracted to '{outputPath}'.");
+                Console.WriteLine($"Successfully extracted {odataUrls.Count} OData URL(s) to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                // Log any unexpected errors
                 Console.WriteLine($"An error occurred: {ex.Message}");
+            }
+        }
+
+        private static void ExtractUrls(string text, HashSet<string> collection)
+        {
+            if (string.IsNullOrEmpty(text))
+                return;
+
+            // Simple URL regex – captures until whitespace or a terminating quote
+            const string pattern = @"https?://[^\s'""]+";
+            foreach (Match match in Regex.Matches(text, pattern, RegexOptions.IgnoreCase))
+            {
+                string url = match.Value.TrimEnd(',', ';', ')', ']');
+                if (url.IndexOf("odata", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    collection.Add(url);
+                }
             }
         }
     }

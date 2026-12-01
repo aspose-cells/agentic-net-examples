@@ -1,62 +1,61 @@
-// Title: Create a whole‑number data validation (1‑100) for the entire column C in an Excel workbook using Aspose.Cells for .NET
-// AI Prompts: Generate C# code with Aspose.Cells that adds a validation rule restricting column C to integers from 1 to 100, includes an input prompt and error alert, and saves the workbook. | Write a .NET console example that defines a CellArea covering C:C, sets Validation.Type to WholeNumber, Operator to Between, and configures Formula1/Formula2 for 1 and 100 using Aspose.Cells. | Provide an Aspose.Cells C# snippet that enforces a numeric range of 1 to 100 on every cell in column C, displays a custom input message, and saves the file as DataValidation.xlsx.
-// Common Searches: aspnet how to apply whole number validation to C‑column with Aspose.Cells | c# Aspose.Cells data validation for entire C‑column range | set input message and error handling for numeric validation in Excel using Aspose.Cells | restrict Excel C‑column values between 1 and 100 using Aspose.Cells C# example
-// Tags: Aspose.Cells integer constraint for specific column | C# define validation range across entire column Aspose | Excel numeric range rule via Aspose.Cells API | Aspose.Cells custom input title and error handling | Apply data validation to full column using Aspose.Cells
+// Title: Add a whole-number (1‑100) data validation rule to column C in an Excel worksheet with Aspose.Cells for .NET
+// Common Searches: how to apply whole number validation to column C using Aspose.Cells in C# | Aspose.Cells set data validation range for entire column in .NET | C# create between operator validation for Excel cells with Aspose.Cells | configure custom error and input messages for Aspose.Cells validation | determine last used row and apply validation in Aspose.Cells workbook
+// Tags: Aspose.Cells numeric range validation | Excel column C validation Aspose.Cells | ValidationType WholeNumber operator Between example | CellArea column definition Aspose.Cells | custom validation messages Aspose.Cells
 
 using Aspose.Cells;
 using System;
+using System.IO;
 
-// The example creates a new workbook, defines a validation area covering the whole of column C, adds a whole‑number rule that only permits values from 1 to 100, configures a custom input prompt and error alert, and saves the file as DataValidation.xlsx.
+// The example creates a new workbook, calculates the last populated row, defines a CellArea covering column C, adds a WholeNumber validation with a Between operator limited to 1‑100, sets custom error and input prompts, and saves the workbook as DataValidation.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and get the first worksheet
+            // Create a new workbook (in-memory)
             Workbook workbook = new Workbook();
+
+            // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Define the range for column C (C:C) – rows 0 to 1,048,575 (Excel's max rows)
-            int firstRow = 0;
-            int lastRow = 1048575; // Excel 2007+ max rows
-            int columnC = 2; // Zero‑based index: 0=A, 1=B, 2=C
+            // Determine the last row that contains data (0‑based). If the sheet is empty, use row 0.
+            int lastRow = sheet.Cells.MaxDataRow;
+            if (lastRow < 0) lastRow = 0;
 
-            // Build the cell area for the validation range
+            // Define the range for the entire column C (zero‑based column index 2)
             CellArea area = new CellArea
             {
-                StartRow = firstRow,
-                StartColumn = columnC,
+                StartRow = 0,
                 EndRow = lastRow,
-                EndColumn = columnC
+                StartColumn = 2,
+                EndColumn = 2
             };
 
-            // Add a data validation rule to the specified range
+            // Add a data‑validation rule for whole numbers between 1 and 100
             int validationIndex = sheet.Validations.Add(area);
             Validation validation = sheet.Validations[validationIndex];
+            validation.Type = ValidationType.WholeNumber;   // restrict to whole numbers
+            validation.Operator = OperatorType.Between;    // value must be between two limits
+            validation.Formula1 = "1";                     // lower bound
+            validation.Formula2 = "100";                   // upper bound
 
-            // Restrict input to whole numbers between 1 and 100
-            validation.Type = ValidationType.WholeNumber;
-            validation.Operator = OperatorType.Between;
-            validation.Formula1 = "1";
-            validation.Formula2 = "100";
-
-            // Optional: show an input prompt
-            validation.ShowInput = true;
-            validation.InputTitle = "Enter a number";
-            validation.InputMessage = "Please enter a whole number between 1 and 100.";
-
-            // Optional: show an error alert when the rule is violated
+            // Optional UI settings
             validation.ShowError = true;
-            validation.ErrorTitle = "Invalid input";
-            validation.ErrorMessage = "The value must be a whole number between 1 and 100.";
+            validation.ErrorTitle = "Invalid Input";
+            validation.ErrorMessage = "Please enter a whole number between 1 and 100.";
+            // ShowInputMessage property is not available in this version; setting input message is sufficient
+            validation.InputTitle = "Enter Number";
+            validation.InputMessage = "Enter a whole number from 1 to 100.";
 
             // Save the workbook
-            workbook.Save("DataValidation.xlsx");
+            string outputPath = "DataValidation.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

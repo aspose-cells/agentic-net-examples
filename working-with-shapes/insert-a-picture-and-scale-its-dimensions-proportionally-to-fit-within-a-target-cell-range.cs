@@ -1,14 +1,13 @@
-// Title: Insert a PNG picture into an Excel worksheet and proportionally scale it to fit a B2:D10 cell range using Aspose.Cells for .NET (C#)
-// AI Prompts: Insert a PNG image into a worksheet, compute the pixel dimensions of cells B2 to D10, scale the image while preserving its aspect ratio, and place it at the top‑left corner using Aspose.Cells in C#. | Resize and position a picture so that it fits exactly within a specified cell range in an Excel file with Aspose.Cells, ensuring proportional scaling based on the range's pixel size.
-// Common Searches: Aspose.Cells C# insert image and fit it into a specific cell range preserving aspect ratio | calculate pixel width of Excel cell range with Aspose.Cells | scale picture to match Excel cells B2:D10 using Aspose.Cells .NET | position picture at top left of a cell block in Aspose.Cells workbook
-// Tags: insert picture Aspose.Cells C# | scale image to cell range Aspose.Cells | calculate cell range pixel dimensions Aspose.Cells | preserve aspect ratio picture Aspose.Cells | position picture top left cell range Aspose.Cells
+// Title: Insert a PNG picture and proportionally scale it to fit a target cell range using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells insert image into B2:D10 while preserving aspect ratio | scale picture to match cell range dimensions Aspose.Cells .NET | center an inserted picture inside a worksheet range with Aspose.Cells | calculate pixel width and height of a cell area for image scaling Aspose.Cells | fit PNG into multiple cells without distortion using Aspose.Cells C#
+// Tags: picture insertion into defined cell area Aspose.Cells | aspect‑ratio‑preserving scaling of PNG in worksheet | cell range pixel size calculation for image placement | centered picture positioning within multiple cells | dynamic image resizing based on worksheet dimensions
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// // Inserts a PNG image into a new workbook, determines the pixel size of the B2:D10 range, scales the image proportionally, positions it at the range's top‑left corner, and saves the file as output.xlsx.
+// The example creates a workbook, defines a target cell range (e.g., B2:D10), inserts a PNG image, computes the total pixel width and height of the range, determines a scaling factor that maintains the image's aspect ratio, resizes the picture accordingly, optionally centers it within the range, and saves the result as Result.xlsx while handling missing files and other exceptions.
 class InsertAndScalePicture
 {
     static void Main()
@@ -24,81 +23,75 @@ class InsertAndScalePicture
             // Define the target cell range where the picture should fit (e.g., B2:D10)
             string startCell = "B2";
             string endCell = "D10";
+            CellArea targetArea = CellArea.CreateCellArea(startCell, endCell);
 
-            // Convert the cell addresses to zero‑based row/column indexes using Cells collection
-            Cell start = sheet.Cells[startCell];
-            int startRow = start.Row;
-            int startColumn = start.Column;
+            // Path to the picture file to be inserted
+            string picturePath = "sample.png";
 
-            Cell end = sheet.Cells[endCell];
-            int endRow = end.Row;
-            int endColumn = end.Column;
+            // Ensure the picture file exists
+            if (!File.Exists(picturePath))
+                throw new FileNotFoundException($"Picture file not found: {picturePath}");
 
-            // Calculate the pixel dimensions of the target range
-            int targetWidth = 0;
-            for (int col = startColumn; col <= endColumn; col++)
-            {
-                targetWidth += sheet.Cells.GetColumnWidthPixel(col);
-            }
-
-            int targetHeight = 0;
-            for (int row = startRow; row <= endRow; row++)
-            {
-                targetHeight += sheet.Cells.GetRowHeightPixel(row);
-            }
-
-            // Calculate the top‑left pixel offset of the target range within the worksheet
-            int offsetLeft = 0;
-            for (int col = 0; col < startColumn; col++)
-            {
-                offsetLeft += sheet.Cells.GetColumnWidthPixel(col);
-            }
-
-            int offsetTop = 0;
-            for (int row = 0; row < startRow; row++)
-            {
-                offsetTop += sheet.Cells.GetRowHeightPixel(row);
-            }
-
-            // Path to the image file to be inserted
-            string imagePath = @"C:\Images\sample.png";
-
-            // Ensure the image file exists before attempting to insert
-            if (!File.Exists(imagePath))
-            {
-                Console.WriteLine($"Image file not found: {imagePath}");
-                return;
-            }
-
-            // Insert the picture at the top‑left corner of the worksheet (temporary position)
-            int pictureIndex = sheet.Pictures.Add(0, 0, imagePath);
+            // Insert the picture at the top‑left cell of the target range
+            int pictureIndex = sheet.Pictures.Add(targetArea.StartRow, targetArea.StartColumn, picturePath);
             Picture picture = sheet.Pictures[pictureIndex];
 
-            // Original dimensions of the picture (in pixels)
-            int originalWidth = picture.Width;
-            int originalHeight = picture.Height;
+            // ------------------------------------------------------------
+            // Calculate the total pixel width and height of the target range
+            // ------------------------------------------------------------
+            double targetWidth = 0;
+            for (int col = targetArea.StartColumn; col <= targetArea.EndColumn; col++)
+                targetWidth += sheet.Cells.GetColumnWidthPixel(col);
 
-            // Determine the scaling factor to fit the picture proportionally inside the target range
-            double widthScale = (double)targetWidth / originalWidth;
-            double heightScale = (double)targetHeight / originalHeight;
+            double targetHeight = 0;
+            for (int row = targetArea.StartRow; row <= targetArea.EndRow; row++)
+                targetHeight += sheet.Cells.GetRowHeightPixel(row);
+
+            // ------------------------------------------------------------
+            // Get original picture dimensions (in pixels)
+            // ------------------------------------------------------------
+            double originalWidth = picture.Width;
+            double originalHeight = picture.Height;
+
+            // ------------------------------------------------------------
+            // Compute scaling factor to fit proportionally within the target range
+            // ------------------------------------------------------------
+            double widthScale = targetWidth / originalWidth;
+            double heightScale = targetHeight / originalHeight;
             double scale = Math.Min(widthScale, heightScale); // preserve aspect ratio
 
-            // Apply the scaling factor
+            // Apply scaling (cast to int because Picture properties are int)
             picture.Width = (int)(originalWidth * scale);
             picture.Height = (int)(originalHeight * scale);
 
-            // Position the picture at the calculated offset (top‑left of the target range)
-            picture.Left = offsetLeft;
-            picture.Top = offsetTop;
+            // ------------------------------------------------------------
+            // Optionally, center the picture inside the target range
+            // ------------------------------------------------------------
+            double excessWidth = targetWidth - picture.Width;
+            double excessHeight = targetHeight - picture.Height;
+
+            // Compute left offset: sum of column widths before start column + half of excess width
+            double leftOffset = 0;
+            for (int col = 0; col < targetArea.StartColumn; col++)
+                leftOffset += sheet.Cells.GetColumnWidthPixel(col);
+            leftOffset += excessWidth / 2;
+
+            // Compute top offset: sum of row heights before start row + half of excess height
+            double topOffset = 0;
+            for (int row = 0; row < targetArea.StartRow; row++)
+                topOffset += sheet.Cells.GetRowHeightPixel(row);
+            topOffset += excessHeight / 2;
+
+            // Set position (cast to int)
+            picture.Left = (int)leftOffset;
+            picture.Top = (int)topOffset;
 
             // Save the workbook
-            string outputPath = "output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            workbook.Save("Result.xlsx");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

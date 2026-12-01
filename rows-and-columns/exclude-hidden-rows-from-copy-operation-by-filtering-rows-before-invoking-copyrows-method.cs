@@ -1,83 +1,76 @@
-// Title: Copy only visible rows from a source worksheet to a new sheet using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# copy rows while ignoring hidden rows | How to skip hidden rows when copying data between worksheets in .NET | Copy visible rows to another sheet using Aspose.Cells API | C# example for filtering hidden rows before copying with Aspose.Cells | Transfer only non‑hidden rows from one Excel sheet to another using Aspose.Cells | Aspose.Cells copy rows without hidden rows performance
-// Tags: copy visible rows Aspose.Cells C# | exclude hidden rows during worksheet copy .NET | pre‑filter rows for CopyRows Aspose.Cells | transfer non‑hidden Excel rows C# | Aspose.Cells row visibility handling
+// Title: Copy only visible rows from a source worksheet to a new sheet with Aspose.Cells for .NET (C#)
+// Common Searches: how to copy only visible rows from one Excel sheet to another using Aspose.Cells C# | exclude hidden rows when duplicating worksheet data with Aspose.Cells for .NET | copy rows while preserving cell styles and skipping hidden rows in C# Aspose.Cells | filter rows by IsHidden before using CopyRows method in Aspose.Cells | duplicate Excel sheet without hidden rows using Aspose.Cells API
+// Tags: copy visible rows Aspose.Cells C# | skip hidden rows worksheet copy .NET | preserve cell formatting during row copy Aspose.Cells | filter rows by IsHidden property C# | duplicate worksheet data without hidden rows Excel
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The sample creates a source.xlsx (if missing) with a hidden third row, loads the workbook, adds a destination worksheet, iterates through each source row, skips rows where IsHidden is true, copies each cell's value and style to the new sheet, and saves the result as output.xlsx.
+// The example loads an Excel workbook, creates a new worksheet, iterates through each row of the first sheet, checks the Row.IsHidden flag, and copies only the visible rows' values and styles to the new sheet before saving the result.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string sourcePath = "source.xlsx";
+            const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Ensure the source file exists; create a simple one if missing.
-            if (!File.Exists(sourcePath))
+            // Ensure the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                var tempWb = new Workbook();
-                var tempSheet = tempWb.Worksheets[0];
-                tempSheet.Name = "Sheet1";
-
-                // Populate sample data
-                tempSheet.Cells["A1"].PutValue("Header");
-                tempSheet.Cells["A2"].PutValue("Row 1");
-                tempSheet.Cells["A3"].PutValue("Row 2");
-                // Hide row 2 as an example (row index 2 corresponds to third row)
-                tempSheet.Cells.Rows[2].IsHidden = true;
-
-                tempWb.Save(sourcePath);
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                return;
             }
 
-            // Load the source workbook
-            var workbook = new Workbook(sourcePath);
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Get the source worksheet by name
-            var srcSheet = workbook.Worksheets["Sheet1"];
-            if (srcSheet == null)
-                throw new InvalidOperationException("Worksheet 'Sheet1' not found in the source workbook.");
+            // Source and destination worksheets
+            Worksheet srcSheet = workbook.Worksheets[0];
+            Worksheet destSheet = workbook.Worksheets.Add("Copy");
 
-            // Add a new worksheet to receive the copied rows
-            var destSheet = workbook.Worksheets.Add("Copy");
+            // Determine the range of rows that contain data
+            int startRow = 0;
+            int endRow = srcSheet.Cells.MaxDataRow; // last row with data
 
-            int destRowIndex = 0;
-            int lastRow = srcSheet.Cells.MaxDataRow;
-            int maxCol = srcSheet.Cells.MaxDataColumn;
+            // Destination start row index
+            int destRow = 0;
+
+            // Maximum column index to copy (covers all used columns)
+            int maxColumn = srcSheet.Cells.MaxDataColumn;
 
             // Iterate through each row in the source sheet
-            for (int srcRowIndex = 0; srcRowIndex <= lastRow; srcRowIndex++)
+            for (int i = startRow; i <= endRow; i++)
             {
-                // Skip hidden rows
-                if (srcSheet.Cells.Rows[srcRowIndex].IsHidden)
-                    continue;
-
-                // Copy each cell in the visible row to the destination sheet
-                for (int col = 0; col <= maxCol; col++)
+                // Check if the current row is hidden
+                Row row = srcSheet.Cells.Rows[i];
+                if (row != null && !row.IsHidden)
                 {
-                    var srcCell = srcSheet.Cells[srcRowIndex, col];
-                    var destCell = destSheet.Cells[destRowIndex, col];
-
-                    // Copy value
-                    destCell.PutValue(srcCell.Value);
-
-                    // Copy style (optional, can be omitted for performance)
-                    destCell.SetStyle(srcCell.GetStyle());
+                    // Copy each cell in the visible row to the destination sheet
+                    for (int col = 0; col <= maxColumn; col++)
+                    {
+                        Cell srcCell = srcSheet.Cells[i, col];
+                        if (srcCell != null)
+                        {
+                            Cell destCell = destSheet.Cells[destRow, col];
+                            // Copy value
+                            destCell.PutValue(srcCell.Value);
+                            // Copy style
+                            destCell.SetStyle(srcCell.GetStyle());
+                        }
+                    }
+                    destRow++; // move to next destination row
                 }
-
-                destRowIndex++;
             }
 
-            // Save the workbook with the copied rows
+            // Save the workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Rows copied successfully. Output saved to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

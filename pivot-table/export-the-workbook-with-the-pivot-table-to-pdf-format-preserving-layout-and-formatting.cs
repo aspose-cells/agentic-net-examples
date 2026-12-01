@@ -1,51 +1,71 @@
-// Title: Export an Excel workbook with a pivot table to PDF while preserving column widths and page breaks using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an .xlsx file containing a pivot table and saves it as a PDF with original column widths and multi‑page layout using Aspose.Cells. | Show how to set Aspose.Cells PdfSaveOptions to disable column scaling and one‑page‑per‑sheet behavior when converting a workbook with pivot tables to PDF.
-// Common Searches: asp.net aspose.cells export pivot table to pdf keep original layout | c# pdfsaveoptions allcolumnsinonepageper sheet false example | how to preserve column widths when converting Excel to PDF with Aspose.Cells | export workbook with pivot tables to multi‑page PDF using Aspose.Cells .NET
-// Tags: Aspose.Cells PDF export preserving layout | PdfSaveOptions column width retention | export pivot table to PDF .NET | Excel to PDF conversion with Aspose.Cells
+// Title: Export an Excel workbook containing a pivot table to PDF while preserving layout using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells export workbook with pivot table to PDF preserving column widths | How to keep pivot table formatting when saving Excel as PDF with Aspose.Cells | Aspose.Cells PdfSaveOptions settings to avoid scaling and retain original layout in .NET | Saving an Excel file that includes a pivot table to PDF without forcing one page per sheet | Export Excel pivot table to PDF using Aspose.Cells while maintaining original layout
+// Tags: Aspose.Cells PDFSaveOptions layout preservation | C# export pivot table to PDF | Aspose.Cells preserve column widths PDF | Excel to PDF conversion with pivot table Aspose | disable one-page-per-sheet Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample checks for the input Excel file, loads it with Aspose.Cells, configures PdfSaveOptions to keep original column widths and allow the sheet to span multiple pages, then saves the workbook—including any pivot tables—as a PDF while handling exceptions.
+// Loads an existing Excel workbook that contains a pivot table, configures PdfSaveOptions to prevent one-page-per-sheet scaling and to keep column widths, ensures the output directory exists, and saves the workbook as a PDF while retaining the original layout and formatting.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException.
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
-
         try
         {
-            // Load the workbook that contains the pivot table.
-            Workbook workbook = new Workbook(inputPath);
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.pdf";
 
-            // Configure PDF save options to keep the original layout and formatting.
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            // Verify that the input workbook exists
+            if (!File.Exists(inputPath))
             {
-                // Do not force all columns onto a single page; keep original column widths.
-                AllColumnsInOnePagePerSheet = false,
-                // Allow the sheet to span multiple pages if necessary.
-                OnePagePerSheet = false
-                // Additional options such as grid lines, headings, or compliance can be set
-                // if supported by the current Aspose.Cells version.
+                Console.WriteLine($"Error: Input file '{inputPath}' not found.");
+                return;
+            }
+
+            // Load the workbook that contains the pivot table
+            Workbook workbook;
+            try
+            {
+                workbook = new Workbook(inputPath);
+            }
+            catch (Exception loadEx)
+            {
+                Console.WriteLine($"Failed to load workbook: {loadEx.Message}");
+                return;
+            }
+
+            // NOTE: PrintGridlines property is not available in the current Aspose.Cells version.
+            // If needed, enable gridlines via other means (e.g., page setup) in future revisions.
+
+            // Configure PDF save options
+            var pdfOptions = new PdfSaveOptions
+            {
+                OnePagePerSheet = false,               // Do not force each sheet onto a single page
+                AllColumnsInOnePagePerSheet = false    // Preserve column widths without scaling
             };
 
-            // Export the workbook (including the pivot table) to PDF.
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved as \"{outputPath}\".");
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath) ?? string.Empty;
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Export the workbook (including the pivot table) to PDF
+            try
+            {
+                workbook.Save(outputPath, pdfOptions);
+                Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
+            }
+            catch (Exception saveEx)
+            {
+                Console.WriteLine($"Failed to save PDF: {saveEx.Message}");
+            }
         }
         catch (Exception ex)
         {
-            // Catch any runtime exceptions and display a friendly message.
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
         }
     }
 }

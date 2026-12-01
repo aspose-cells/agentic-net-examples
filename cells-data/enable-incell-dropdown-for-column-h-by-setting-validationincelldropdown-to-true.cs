@@ -1,54 +1,58 @@
-// Title: Enable an in‑cell dropdown list for column H in an Excel workbook with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells add list validation dropdown to column H | how to set Validation.InCellDropDown true for a range using Aspose.Cells | create Excel dropdown list in column H with Aspose.Cells .NET | Aspose.Cells example for in‑cell dropdown list validation | define CellArea H1:H100 and enable dropdown in Aspose.Cells
-// Tags: set Validation.InCellDropDown property | list validation for column H | Aspose.Cells create Excel dropdown list | C# define CellArea range | list validation formula with comma‑separated items
+// Title: How to add an in‑cell dropdown list to the entire column H using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# create list validation for whole column H in Excel | Enable in‑cell dropdown arrow for column H with Aspose.Cells .NET | Set Validation.InCellDropDown true for Excel column using Aspose.Cells C# | Generate workbook with dropdown list in column H using Aspose.Cells | C# Aspose.Cells add data validation list to column H
+// Tags: Aspose.Cells column H dropdown list | C# Excel list validation using Aspose | InCellDropDown property Aspose.Cells | create data validation for entire column C# | Aspose.Cells workbook generation with validation
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The example creates a new workbook, defines the full H column range (H1:H1048576), adds a list‑type validation with predefined options, enables the in‑cell dropdown arrow, ensures the output directory exists, and saves the file as Output.xlsx.
+class Program
 {
-    // The sample creates a new workbook, defines the range H1:H100 using a CellArea, adds a list validation to that range, sets the validation type to List, enables the in‑cell dropdown by setting Validation.InCellDropDown to true, supplies the dropdown items via the Formula1 property, and saves the file as InCellDropdown.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            // Create a new workbook
+            Workbook workbook = new Workbook();
+
+            // Get the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Define the range for column H (all rows)
+            // Using the maximum number of rows in Excel (1,048,576)
+            CellArea range = CellArea.CreateCellArea("H1", "H1048576");
+
+            // Add a list validation for the defined range
+            int validationIndex = sheet.Validations.Add(range);
+            Validation validation = sheet.Validations[validationIndex];
+
+            // Set validation type to List
+            validation.Type = ValidationType.List;
+
+            // Define allowed values (comma‑separated, enclosed in double quotes)
+            validation.Formula1 = "\"Option1,Option2,Option3\"";
+
+            // Enable the in‑cell dropdown arrow
+            validation.InCellDropDown = true;
+
+            // Determine output file path
+            string outputPath = "Output.xlsx";
+
+            // Ensure the directory exists (handle case when outputPath has no directory part)
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
-
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Define the range for column H (H1:H100)
-                CellArea area = new CellArea
-                {
-                    StartRow = 0,
-                    EndRow = 99,
-                    StartColumn = 7,
-                    EndColumn = 7
-                };
-
-                // Add a list validation to the defined range
-                int validationIndex = sheet.Validations.Add(area);
-                Validation validation = sheet.Validations[validationIndex];
-
-                // Set validation type to List and enable in‑cell dropdown
-                validation.Type = ValidationType.List;
-                validation.InCellDropDown = true;
-
-                // Define list items for the dropdown
-                validation.Formula1 = "\"Option1,Option2,Option3\"";
-
-                // Save the workbook
-                string outputPath = "InCellDropdown.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Directory.CreateDirectory(outputDir);
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+
+            // Save the workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

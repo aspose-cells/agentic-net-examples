@@ -1,36 +1,37 @@
-// Title: How to enumerate ThemeColorType enum and print default RGB values with Aspose.Cells for .NET
-// Common Searches: list all ThemeColorType values with their default RGB using Aspose.Cells C# | get default theme colors from a workbook in Aspose.Cells .NET | retrieve RGB components of theme colors via Workbook.GetThemeColor method | enumerate theme color types in Aspose.Cells and output R G B values | C# code to display default theme palette colors in Aspose.Cells
-// Tags: Aspose.Cells ThemeColorType enumeration | Workbook.GetThemeColor usage | default theme color RGB Aspose.Cells | enumerate theme colors .NET | C# Aspose.Cells theme palette extraction
+// Title: How to enumerate all ThemeColorType values and display their default RGB colors using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells list default theme colors and RGB values | GetThemeColor example for all ThemeColorType entries in .NET | Iterate ThemeColorType enum to retrieve Excel theme palette with Aspose.Cells | How to print Excel theme color RGB values using Aspose.Cells API | Aspose.Cells retrieve workbook theme colors programmatically
+// Tags: Aspose.Cells GetThemeColor API | enumerate ThemeColorType enum | default theme color RGB values | C# workbook theme color extraction | list Excel theme colors programmatically
 
 using System;
 using System.Drawing;
 using Aspose.Cells;
-using Aspose.Cells.Drawing; // Required for ThemeColorType
 
-// The example creates a Workbook, iterates through every ThemeColorType enum member, obtains each type's default RGB color using Workbook.GetThemeColor, and writes the ThemeColorType name together with its R, G, B components to the console, handling any exceptions that may occur.
+// The sample creates a Workbook object, loops through every ThemeColorType enum member, calls workbook.GetThemeColor to obtain each theme's default Color, and writes the theme name with its R, G, B components to the console, handling any exceptions that may arise.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook (default theme will be loaded)
+            // Create a new workbook (required by Aspose.Cells lifecycle)
             Workbook workbook = new Workbook();
 
-            // Enumerate all values of the ThemeColorType enum
-            foreach (ThemeColorType colorType in Enum.GetValues(typeof(ThemeColorType)))
+            // Enumerate all ThemeColorType values
+            foreach (ThemeColorType themeType in Enum.GetValues(typeof(ThemeColorType)))
             {
-                // Retrieve the default color for the current theme color type
-                Color rgbColor = workbook.GetThemeColor(colorType);
+                // Retrieve the default color for the current theme type using the workbook instance
+                Color defaultColor = workbook.GetThemeColor(themeType);
 
-                // Output the theme color type and its default RGB components
-                Console.WriteLine($"{colorType}: R={rgbColor.R}, G={rgbColor.G}, B={rgbColor.B}");
+                // Output the theme type name and its default RGB values
+                Console.WriteLine($"{themeType}: R={defaultColor.R}, G={defaultColor.G}, B={defaultColor.B}");
             }
         }
         catch (Exception ex)
         {
-            // Log or display any unexpected errors
+            // Log any unexpected errors
             Console.WriteLine($"Error: {ex.Message}");
         }
+
+        // No saving is needed for this enumeration task
     }
 }

@@ -1,142 +1,250 @@
-// Title: C# Windows service that watches a folder and automatically converts new Excel files to HTML with Aspose.Cells custom options
-// AI Prompts: Write a C# Windows service that uses FileSystemWatcher to monitor a directory and converts any newly created .xls, .xlsx, or .xlsm file to HTML with Aspose.Cells, embedding images as base64 and preserving gridlines. | Add robust retry logic to the watcher’s Created event so the service waits until the Excel file is fully written before loading it with Aspose.Cells. | Show how to configure HtmlSaveOptions to export all worksheets, embed images as base64, and include gridlines while saving the workbook as HTML.
-// Common Searches: how to create a Windows service in C# that converts incoming Excel files to HTML using Aspose.Cells | C# FileSystemWatcher convert new .xlsx files to HTML with embedded images | Aspose.Cells HtmlSaveOptions settings for base64 image embedding and gridlines | retry opening a file in FileSystemWatcher until the copy operation finishes | automate batch conversion of Excel workbooks to HTML in a background service
-// Tags: Aspose.Cells Excel to HTML conversion | FileSystemWatcher monitor folder for Excel files | Windows service automatic Excel HTML export | HtmlSaveOptions embed images base64 | retry file access before Aspose.Cells conversion
+// Title: Create a C# Windows service that watches a folder and converts incoming Excel workbooks to HTML using Aspose.Cells
+// Common Searches: c# windows service file system watcher convert xlsx to html with aspose.cells | how to monitor a directory for new Excel files and export them to html in .net | aspnet cells htmlsaveoptions example for background conversion service | wait for file to be fully written before processing with filewatcher c# | generate unique html filenames when converting multiple Excel files in a service
+// Tags: file system watcher excel to html conversion | Aspose.Cells HtmlSaveOptions configuration | windows service workbook export html | unique html filename handling c# | ensure file ready before processing | export active worksheet only html
 
 using System;
 using System.IO;
 using System.Threading;
+using System.Drawing.Imaging;
 using Aspose.Cells;
 
-namespace ExcelToHtmlService
+namespace ExcelToHtmlWindowsService
 {
-    // Simple application that watches a folder and converts new Excel files to HTML
-    // The example implements a C# Windows service that creates a FileSystemWatcher on a configurable input folder, retries opening newly created .xls/.xlsx/.xlsm files until they are ready, loads each workbook with Aspose.Cells, and saves it as HTML to an output folder using HtmlSaveOptions that embed images as base64, preserve gridlines, and export all worksheets.
-    public class ExcelToHtmlWatcher
+    // Simple service class without inheriting from ServiceBase.
+    // The example implements a lightweight Windows service (or console mode for debugging) that uses a FileSystemWatcher to detect newly created or renamed Excel files in a specified input folder. Detected files are queued to a thread pool, validated for supported extensions, and processed only after the file is fully written. The service loads each workbook with Aspose.Cells, configures HtmlSaveOptions (HTML5, active worksheet only, gridlines, Base64 images, UTF‑8 encoding), and saves the result as a uniquely named HTML file in an output folder. Logging captures start/stop events, processing steps, and errors.
+    public class ExcelToHtmlService
     {
         private FileSystemWatcher? _watcher;
-        private readonly string _inputFolder = @"C:\InputExcel";   // folder to monitor
-        private readonly string _outputFolder = @"C:\OutputHtml"; // folder for HTML output
+        private readonly string _inputFolder = @"C:\ExcelWatch\Input";
+        private readonly string _outputFolder = @"C:\ExcelWatch\Output";
 
-        // Starts the folder monitoring
-        public void Start()
+        public ExcelToHtmlService()
+        {
+            // Constructor kept for possible future extensions.
+        }
+
+        public void OnStart(string[] args)
         {
             try
             {
-                // Ensure the input and output directories exist
-                Directory.CreateDirectory(_inputFolder);
-                Directory.CreateDirectory(_outputFolder);
+                EnsureDirectoriesExist();
 
-                // Set up the file system watcher
-                _watcher = new FileSystemWatcher(_inputFolder)
+                LogInfo("Service starting. Monitoring folder: " + _inputFolder);
+
+                _watcher = new FileSystemWatcher
                 {
-                    Filter = "*.*", // watch all files
-                    NotifyFilter = NotifyFilters.FileName | NotifyFilters.CreationTime
+                    Path = _inputFolder,
+                    Filter = "*.*",
+                    NotifyFilter = NotifyFilters.FileName | NotifyFilters.CreationTime,
+                    IncludeSubdirectories = false,
+                    EnableRaisingEvents = true
                 };
-                _watcher.Created += OnCreated;
-                _watcher.EnableRaisingEvents = true;
 
-                Console.WriteLine($"Watching folder: {_inputFolder}");
+                _watcher.Created += OnCreated;
+                _watcher.Renamed += OnRenamed;
+                _watcher.Error += OnWatcherError;
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"Failed to start watcher: {ex.Message}");
+                LogError("OnStart failed: " + ex.Message);
             }
         }
 
-        // Stops the folder monitoring
-        public void Stop()
+        public void OnStop()
         {
-            if (_watcher != null)
+            try
             {
-                _watcher.EnableRaisingEvents = false;
-                _watcher.Dispose();
-                _watcher = null;
-                Console.WriteLine("Watcher stopped.");
+                LogInfo("Service stopping.");
+                if (_watcher != null)
+                {
+                    _watcher.EnableRaisingEvents = false;
+                    _watcher.Created -= OnCreated;
+                    _watcher.Renamed -= OnRenamed;
+                    _watcher.Error -= OnWatcherError;
+                    _watcher.Dispose();
+                    _watcher = null;
+                }
+            }
+            catch (Exception ex)
+            {
+                LogError("OnStop failed: " + ex.Message);
             }
         }
 
-        // Event handler for new files
         private void OnCreated(object sender, FileSystemEventArgs e)
         {
-            // Simple retry to ensure the file is not still being copied
-            for (int i = 0; i < 5; i++)
+            ThreadPool.QueueUserWorkItem(state => ProcessFile(e.FullPath));
+        }
+
+        private void OnRenamed(object sender, RenamedEventArgs e)
+        {
+            ThreadPool.QueueUserWorkItem(state => ProcessFile(e.FullPath));
+        }
+
+        private void OnWatcherError(object sender, ErrorEventArgs e)
+        {
+            LogError("FileSystemWatcher error: " + e.GetException().Message);
+        }
+
+        private void ProcessFile(string filePath)
+        {
+            try
+            {
+                // Validate extension
+                string ext = Path.GetExtension(filePath).ToLowerInvariant();
+                if (ext != ".xls" && ext != ".xlsx" && ext != ".xlsm" && ext != ".xlsb")
+                {
+                    LogInfo($"Ignored non‑Excel file: {filePath}");
+                    return;
+                }
+
+                // Wait until the file is accessible and fully written
+                if (!WaitForFileReady(filePath, TimeSpan.FromSeconds(30)))
+                {
+                    LogError($"File not ready for processing within timeout: {filePath}");
+                    return;
+                }
+
+                // Ensure the file still exists before loading
+                if (!File.Exists(filePath))
+                {
+                    LogError($"File disappeared before processing could start: {filePath}");
+                    return;
+                }
+
+                LogInfo($"Processing file: {filePath}");
+
+                // Load workbook safely
+                Workbook workbook;
+                try
+                {
+                    workbook = new Workbook(filePath);
+                }
+                catch (Exception loadEx)
+                {
+                    LogError($"Failed to load workbook '{filePath}': {loadEx.Message}");
+                    return;
+                }
+
+                // Configure HTML save options (only properties available in current Aspose.Cells version)
+                HtmlSaveOptions saveOptions = new HtmlSaveOptions
+                {
+                    ExportActiveWorksheetOnly = true,
+                    ExportImagesAsBase64 = true,
+                    ExportGridLines = true,
+                    HtmlVersion = HtmlVersion.Html5,
+                    Encoding = System.Text.Encoding.UTF8
+                };
+
+                // Determine output file name
+                string fileNameWithoutExt = Path.GetFileNameWithoutExtension(filePath);
+                string outputFilePath = Path.Combine(_outputFolder, fileNameWithoutExt + ".html");
+
+                // Ensure unique name if file already exists
+                outputFilePath = GetUniqueFilePath(outputFilePath);
+
+                // Save as HTML
+                try
+                {
+                    workbook.Save(outputFilePath, saveOptions);
+                    LogInfo($"Successfully converted to HTML: {outputFilePath}");
+                }
+                catch (Exception saveEx)
+                {
+                    LogError($"Failed to save HTML for '{filePath}': {saveEx.Message}");
+                }
+            }
+            catch (Exception ex)
+            {
+                LogError($"Error processing file '{filePath}': {ex.Message}\n{ex.StackTrace}");
+            }
+        }
+
+        private bool WaitForFileReady(string filePath, TimeSpan timeout)
+        {
+            DateTime start = DateTime.Now;
+            while (DateTime.Now - start < timeout)
             {
                 try
                 {
-                    using (FileStream stream = File.Open(e.FullPath, FileMode.Open, FileAccess.Read, FileShare.None))
+                    using (FileStream stream = File.Open(filePath, FileMode.Open, FileAccess.Read, FileShare.None))
                     {
-                        // File is ready
-                        break;
+                        if (stream.Length > 0)
+                        {
+                            return true;
+                        }
                     }
                 }
                 catch (IOException)
                 {
-                    Thread.Sleep(500);
+                    // File is still locked; wait a bit and retry
                 }
+                Thread.Sleep(500);
             }
-
-            string ext = Path.GetExtension(e.FullPath).ToLowerInvariant();
-            if (ext == ".xls" || ext == ".xlsx" || ext == ".xlsm")
-            {
-                try
-                {
-                    ConvertExcelToHtml(e.FullPath);
-                }
-                catch (Exception ex)
-                {
-                    Console.Error.WriteLine($"Conversion failed for '{e.FullPath}': {ex.Message}");
-                }
-            }
+            return false;
         }
 
-        // Core conversion logic using Aspose.Cells
-        private void ConvertExcelToHtml(string excelPath)
+        private string GetUniqueFilePath(string basePath)
         {
-            if (!File.Exists(excelPath))
-                throw new FileNotFoundException("Excel file not found.", excelPath);
+            string directory = Path.GetDirectoryName(basePath) ?? string.Empty;
+            string fileName = Path.GetFileNameWithoutExtension(basePath);
+            string extension = Path.GetExtension(basePath);
+            int counter = 1;
+            string candidate = basePath;
 
-            // Load the workbook
-            Workbook workbook = new Workbook(excelPath);
-
-            // Set custom HTML save options
-            HtmlSaveOptions options = new HtmlSaveOptions
+            while (File.Exists(candidate))
             {
-                ExportActiveWorksheetOnly = false, // export all worksheets
-                ExportImagesAsBase64 = true,       // embed images
-                ExportHiddenWorksheet = false,
-                ExportGridLines = true,
-                ExportPrintAreaOnly = false
-                // Note: ExportChartImageFormat and HtmlVersion are not available in the current Aspose.Cells version
-            };
+                candidate = Path.Combine(directory, $"{fileName}_{counter}{extension}");
+                counter++;
+            }
 
-            // Build output HTML file path
-            string fileName = Path.GetFileNameWithoutExtension(excelPath);
-            string htmlPath = Path.Combine(_outputFolder, fileName + ".html");
+            return candidate;
+        }
 
+        private void EnsureDirectoriesExist()
+        {
             try
             {
-                // Save workbook as HTML with the specified options
-                workbook.Save(htmlPath, options);
-                Console.WriteLine($"Converted '{excelPath}' to '{htmlPath}'.");
+                if (!Directory.Exists(_inputFolder))
+                    Directory.CreateDirectory(_inputFolder);
+
+                if (!Directory.Exists(_outputFolder))
+                    Directory.CreateDirectory(_outputFolder);
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"Error saving HTML for '{excelPath}': {ex.Message}");
-                throw;
+                LogError("Failed to ensure directories exist: " + ex.Message);
             }
         }
 
-        // Application entry point
-        public static void Main()
+        private void LogInfo(string message)
         {
-            var watcher = new ExcelToHtmlWatcher();
-            watcher.Start();
+            // Simple console logging; replace with proper logging if needed.
+            Console.WriteLine("INFO: " + message);
+        }
 
-            Console.WriteLine("Press ENTER to exit.");
-            Console.ReadLine();
+        private void LogError(string message)
+        {
+            // Simple console logging; replace with proper logging if needed.
+            Console.WriteLine("ERROR: " + message);
+        }
 
-            watcher.Stop();
+        // Entry point
+        public static void Main(string[] args)
+        {
+            // When running as a console app for debugging, allow manual start/stop.
+            if (Environment.UserInteractive)
+            {
+                ExcelToHtmlService service = new ExcelToHtmlService();
+                Console.WriteLine("Starting service in console mode. Press Enter to stop...");
+                service.OnStart(args);
+                Console.ReadLine();
+                service.OnStop();
+            }
+            else
+            {
+                Console.WriteLine("Non‑interactive mode is not supported in this simplified implementation.");
+            }
         }
     }
 }

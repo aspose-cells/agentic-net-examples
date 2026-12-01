@@ -1,106 +1,144 @@
-// Title: How to set a PivotTable RowHeaderCaption to a localized string using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set pivot table row header caption to Chinese | change RowHeaderCaption of an Excel PivotTable with Aspose.Cells | localize pivot table row header text in .NET using Aspose.Cells | programmatically update PivotTable row header caption in C# | Aspose.Cells example for customizing PivotTable captions for international users
-// Tags: Aspose.Cells PivotTable RowHeaderCaption property | C# Excel pivot table caption localization | custom row header caption Aspose.Cells | international Excel pivot table captions .NET | modify pivot table header text programmatically
+// Title: Setting a localized Row Header caption on an Aspose.Cells PivotTable in C#
+// Common Searches: C# Aspose.Cells set pivot table row header caption based on culture | localize pivot table UI text with PivotGlobalizationSettings in .NET | change 'Row Labels' caption in Aspose.Cells pivot to Spanish | programmatically translate pivot table row labels using CultureInfo Aspose.Cells | Aspose.Cells example for customizing pivot table row header for multilingual workbook
+// Tags: Aspose.Cells pivot row header caption localization | PivotGlobalizationSettings custom row labels | C# set pivot row header text | multilingual pivot table Aspose.Cells | CultureInfo pivot UI translation
 
+using System;
+using System.Globalization;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
-using System;
-using System.IO;
+using Aspose.Cells.Settings;
 
-// The sample loads or creates a workbook, obtains or adds a PivotTable on the first worksheet, assigns a Chinese string to the PivotTable's RowHeaderCaption property, and saves the result, demonstrating how to localize pivot table row headers with Aspose.Cells for .NET.
-class Program
+namespace PivotRowHeaderCaptionDemo
 {
-    static void Main()
+    // The example creates a workbook, adds sample sales data, builds a pivot table, and then uses PivotGlobalizationSettings together with the current UI CultureInfo to assign a translated string to the pivot's RowHeaderCaption (e.g., Spanish, French, German). After refreshing and calculating the pivot, the workbook is saved as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            // Load existing workbook or create a sample one if the file is missing
-            Workbook workbook;
-            if (File.Exists(inputPath))
+            try
             {
-                workbook = new Workbook(inputPath);
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and add sample data
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet dataSheet = workbook.Worksheets[0];
+                dataSheet.Name = "Data";
+
+                // Populate sample data
+                // Header row
+                dataSheet.Cells["A1"].PutValue("Country");
+                dataSheet.Cells["B1"].PutValue("Year");
+                dataSheet.Cells["C1"].PutValue("Sales");
+
+                // Data rows
+                string[,] sample = new string[,]
+                {
+                    { "USA", "2020", "1500" },
+                    { "USA", "2021", "1700" },
+                    { "Germany", "2020", "1200" },
+                    { "Germany", "2021", "1300" },
+                    { "Japan", "2020", "1100" },
+                    { "Japan", "2021", "1150" }
+                };
+
+                for (int i = 0; i < sample.GetLength(0); i++)
+                {
+                    dataSheet.Cells[i + 1, 0].PutValue(sample[i, 0]); // Country
+                    dataSheet.Cells[i + 1, 1].PutValue(sample[i, 1]); // Year
+                    dataSheet.Cells[i + 1, 2].PutValue(sample[i, 2]); // Sales
+                }
+
+                // -----------------------------------------------------------------
+                // 2. Add a worksheet that will host the pivot table
+                // -----------------------------------------------------------------
+                Worksheet pivotSheet = workbook.Worksheets.Add("Pivot");
+
+                // -----------------------------------------------------------------
+                // 3. Create the pivot table
+                // -----------------------------------------------------------------
+                // Source range: Data!A1:C7
+                // Destination top‑left cell: A3 in the pivot sheet
+                int pivotIndex = pivotSheet.PivotTables.Add(
+                    "=Data!A1:C7",   // source data range
+                    "A3",            // destination cell
+                    "SalesPivot");   // pivot table name
+
+                PivotTable pivot = pivotSheet.PivotTables[pivotIndex];
+
+                // Add fields to the pivot table
+                pivot.AddFieldToArea(PivotFieldType.Row, "Country");
+                pivot.AddFieldToArea(PivotFieldType.Column, "Year");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
+
+                // -----------------------------------------------------------------
+                // 4. Localize the Row Header Caption
+                // -----------------------------------------------------------------
+                // Create a PivotGlobalizationSettings instance. This class provides
+                // localized strings for various UI elements of a pivot table.
+                PivotGlobalizationSettings globalization = new PivotGlobalizationSettings();
+
+                // Example: Use the current UI culture to obtain the appropriate text.
+                // If the library does not automatically adapt to CultureInfo, you can
+                // manually select a language. Here we demonstrate Spanish (es‑ES).
+                CultureInfo uiCulture = CultureInfo.CurrentUICulture;
+                Console.WriteLine($"Current UI Culture: {uiCulture.Name}");
+
+                // For demonstration, force Spanish if the current culture is not Spanish.
+                if (!uiCulture.Name.StartsWith("es", StringComparison.OrdinalIgnoreCase))
+                {
+                    uiCulture = new CultureInfo("es-ES");
+                    Console.WriteLine("Switching to Spanish (es-ES) for demonstration.");
+                }
+
+                // Aspose.Cells does not expose a direct method to change the language of
+                // PivotGlobalizationSettings, but you can retrieve the generic "Row Labels"
+                // text and then replace it with a custom translation.
+                // Get the default English text for "Row Labels"
+                string defaultRowLabel = globalization.GetTextOfRowLabels(); // e.g., "Row Labels"
+
+                // Provide a simple translation dictionary (in a real scenario you would
+                // use resource files or a localization framework).
+                string localizedRowHeader;
+                switch (uiCulture.Name)
+                {
+                    case "es-ES":
+                        localizedRowHeader = "Etiquetas de fila"; // Spanish translation
+                        break;
+                    case "fr-FR":
+                        localizedRowHeader = "Étiquettes de ligne"; // French translation
+                        break;
+                    case "de-DE":
+                        localizedRowHeader = "Zeilenbeschriftungen"; // German translation
+                        break;
+                    default:
+                        // Fallback to the default text if no translation is defined
+                        localizedRowHeader = defaultRowLabel;
+                        break;
+                }
+
+                // Assign the localized caption to the pivot table
+                pivot.RowHeaderCaption = localizedRowHeader;
+                Console.WriteLine($"RowHeaderCaption set to: \"{pivot.RowHeaderCaption}\"");
+
+                // -----------------------------------------------------------------
+                // 5. Refresh and calculate the pivot table
+                // -----------------------------------------------------------------
+                pivot.RefreshData();
+                pivot.CalculateData();
+
+                // -----------------------------------------------------------------
+                // 6. Save the workbook
+                // -----------------------------------------------------------------
+                string outputPath = "PivotTable_RowHeaderCaption_Localized.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\"");
             }
-            else
+            catch (Exception ex)
             {
-                workbook = CreateSampleWorkbook();
-                workbook.Save(inputPath);
+                Console.WriteLine("An error occurred while creating the pivot table:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Get the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Retrieve or create a PivotTable
-            PivotTable pivotTable;
-            if (worksheet.PivotTables.Count > 0)
-            {
-                pivotTable = worksheet.PivotTables[0];
-            }
-            else
-            {
-                // Define source data range (A1:C5) for the new PivotTable
-                string sourceData = "A1:C5";
-                string destinationCell = "E1";
-                string pivotName = "PivotTable1";
-
-                // Add a new PivotTable and obtain its index
-                int pivotIndex = worksheet.PivotTables.Add(sourceData, destinationCell, pivotName);
-                pivotTable = worksheet.PivotTables[pivotIndex];
-
-                // Example: add fields to the PivotTable using PivotField objects
-                // Retrieve fields from the source data
-                PivotField categoryField = pivotTable.RowFields[0];
-                PivotField subCategoryField = pivotTable.ColumnFields[0];
-                PivotField amountField = pivotTable.DataFields[0];
-
-                // Add fields to respective collections
-                pivotTable.RowFields.Add(categoryField);      // Category
-                pivotTable.ColumnFields.Add(subCategoryField); // SubCategory
-                pivotTable.DataFields.Add(amountField);       // Amount
-            }
-
-            // Set the RowHeaderCaption to a localized string (Chinese example)
-            string localizedCaption = "行标题";
-            pivotTable.RowHeaderCaption = localizedCaption;
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
-    }
-
-    // Creates a simple workbook with sample data for PivotTable creation
-    private static Workbook CreateSampleWorkbook()
-    {
-        Workbook wb = new Workbook();
-        Worksheet ws = wb.Worksheets[0];
-
-        ws.Cells["A1"].PutValue("Category");
-        ws.Cells["B1"].PutValue("SubCategory");
-        ws.Cells["C1"].PutValue("Amount");
-
-        ws.Cells["A2"].PutValue("Food");
-        ws.Cells["B2"].PutValue("Fruit");
-        ws.Cells["C2"].PutValue(120);
-
-        ws.Cells["A3"].PutValue("Food");
-        ws.Cells["B3"].PutValue("Vegetable");
-        ws.Cells["C3"].PutValue(80);
-
-        ws.Cells["A4"].PutValue("Beverage");
-        ws.Cells["B4"].PutValue("Tea");
-        ws.Cells["C4"].PutValue(50);
-
-        ws.Cells["A5"].PutValue("Beverage");
-        ws.Cells["B5"].PutValue("Coffee");
-        ws.Cells["C5"].PutValue(70);
-
-        return wb;
     }
 }

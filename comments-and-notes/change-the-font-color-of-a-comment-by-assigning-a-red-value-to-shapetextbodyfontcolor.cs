@@ -1,62 +1,51 @@
-// Title: Change an Excel comment’s font color to red using Aspose.Cells for .NET (C#)
-// Common Searches: how to set the font color of an Excel comment using Aspose.Cells in C# | Aspose.Cells C# change comment text color to red | programmatically modify comment shape font color in a .NET workbook | C# code example for changing Excel comment font color with Aspose.Cells | set comment shape Font.Color property Aspose.Cells example
-// Tags: Aspose.Cells comment font color | C# Excel comment shape formatting | set comment text color Aspose.Cells | change comment font color .NET | Excel comment shape Font.Color property | modify comment appearance using Aspose.Cells
+// Title: How to change an Excel comment's font color to red using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set comment text color to red | change font color of a cell comment with Aspose.Cells .NET | C# code to modify Excel comment appearance using Shape.Font.Color | apply red font to comment note in Aspose.Cells workbook | update comment shape color in generated XLSX using Aspose.Cells
+// Tags: Aspose.Cells comment font color C# | Shape.Font.Color Excel comment .NET | set comment text color Aspose.Cells | modify comment appearance XLSX C# | red comment font Aspose.Cells
 
 using System;
 using System.Drawing;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// Loads an existing workbook, ensures a comment exists on cell B2, accesses the comment's shape, sets its Font.Color to red, and saves the updated file.
-class Program
+namespace AsposeCellsCommentFontColor
 {
-    static void Main()
+    // The example creates a workbook, adds a comment to cell B2, retrieves the comment's Shape object, sets its Font.Color property to Color.Red, and saves the file as an XLSX document.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+            const string outputPath = "CommentFontColorDemo.xlsx";
 
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Target cell for the comment (e.g., B2)
-            Cell targetCell = worksheet.Cells["B2"];
-
-            // Retrieve existing comment or add a new one
-            Comment comment = worksheet.Comments[targetCell.Name];
-            if (comment == null)
+            try
             {
-                // Add a new comment to the cell
-                int commentIndex = worksheet.Comments.Add(targetCell.Name);
-                comment = worksheet.Comments[commentIndex];
-                comment.Note = "This is a sample comment.";
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Optional sample data
+                worksheet.Cells["B2"].PutValue("Sample Data");
+
+                // Add a comment to cell B2
+                int commentIndex = worksheet.Comments.Add("B2");
+                Comment comment = worksheet.Comments[commentIndex];
+                comment.Note = "This is a comment whose font color will be changed to red.";
+
+                // Retrieve the shape that represents the comment
+                Shape commentShape = comment.CommentShape;
+
+                // Change the font color of the comment text to red
+                commentShape.Font.Color = Color.Red;
+
+                // Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("The comment's font color has been set to red.");
             }
-
-            // Access the shape that represents the comment
-            CommentShape commentShape = comment.CommentShape;
-
-            // Change the font color of the comment text to red
-            commentShape.Font.Color = Color.Red;
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

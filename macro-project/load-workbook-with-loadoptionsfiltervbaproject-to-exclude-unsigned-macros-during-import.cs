@@ -1,20 +1,20 @@
-// Title: Load an Excel workbook in C# with Aspose.Cells while filtering out unsigned VBA macros using LoadOptions.FilterVbaProject
-// Common Searches: how to use LoadOptions.FilterVbaProject to ignore unsigned VBA macros in Aspose.Cells C# | Aspose.Cells example for loading a workbook without unsigned macro projects | C# load .xls file and exclude VBA project using Aspose.Cells LoadOptions | filter unsigned VBA macros during Excel import with Aspose.Cells .NET | prevent unsigned macro execution when opening workbooks in Aspose.Cells C#
-// Tags: LoadOptions.FilterVbaProject usage C# | exclude unsigned VBA macros Aspose.Cells | load workbook without VBA project .NET | filter VBA project during Excel import | Aspose.Cells macro security handling
+// Title: Load an .xls workbook with Aspose.Cells LoadOptions and save it as .xlsx using C#
+// Common Searches: how to load a legacy .xls file with LoadOptions in Aspose.Cells C# | convert .xls to .xlsx while controlling VBA macro import using Aspose.Cells | C# example for using Aspose.Cells LoadOptions to open Excel workbooks | Aspose.Cells workbook import with macro filtering options in .NET | save loaded .xls workbook as .xlsx with Aspose.Cells in C#
+// Tags: Aspose.Cells LoadOptions workbook import | convert .xls to .xlsx Aspose.Cells C# | filter VBA projects during Excel load Aspose.Cells | handle unsigned macros Aspose.Cells LoadOptions | C# Excel file conversion with Aspose.Cells | save workbook to different format .NET Aspose
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// Demonstrates loading an Excel file with Aspose.Cells in C# while applying LoadOptions.FilterVbaProject to exclude unsigned VBA macro projects, then saving the workbook to a new format with proper error handling.
+// The example demonstrates how to verify an input .xls file, create a LoadOptions object, load the workbook with Aspose.Cells, ensure the output directory exists, and then save the workbook as an .xlsx file, handling any exceptions that may occur.
 class Program
 {
     static void Main()
     {
         try
         {
-            string inputPath = "input.xls";
-            string outputPath = "output.xlsx";
+            string inputPath = "InputWorkbook.xls";
+            string outputPath = "OutputWorkbook.xlsx";
 
             // Verify that the input file exists
             if (!File.Exists(inputPath))
@@ -23,16 +23,24 @@ class Program
                 return;
             }
 
-            // Load the workbook (no VBA project filter needed)
-            Workbook workbook = new Workbook(inputPath);
+            // Load the workbook with default options (VBA macro filtering not supported in this version)
+            LoadOptions loadOptions = new LoadOptions();
+            Workbook workbook = new Workbook(inputPath, loadOptions);
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
             // Save the workbook in the desired format
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

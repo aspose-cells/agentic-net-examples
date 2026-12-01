@@ -1,80 +1,56 @@
-// Title: Batch convert a folder of XLSX workbooks to HTML with Aspose.Cells while excluding document properties
-// AI Prompts: Iterate over every .xlsx file in a source directory, use Aspose.Cells to save each workbook as HTML, and set HtmlSaveOptions.ExportDocumentProperties to false before writing the files to a target folder. | Create a C# utility that loads each Excel file from a given path, converts all worksheets to HTML, disables metadata export, and stores the resulting .html files in a separate output directory.
-// Common Searches: how to batch convert xlsx files to html using aspose.cells c# | c# export excel workbook to html without document properties | aspose.cells hide metadata when saving excel as html | convert all worksheets in multiple Excel files to html folder c# | privacy compliant html export from excel workbooks asp.net
-// Tags: batch xlsx to html conversion Aspose.Cells | HtmlSaveOptions ExportDocumentProperties false | exclude workbook metadata in html export | convert folder of Excel files to html c# | export all worksheets to html Aspose.Cells
+// Title: Convert multiple XLSX workbooks to HTML with Aspose.Cells for .NET while suppressing document properties
+// Common Searches: C# Aspose.Cells batch convert all .xlsx files in a folder to HTML without metadata | How to export Excel to HTML using Aspose.Cells and hide document properties | Aspose.Cells HtmlSaveOptions ExportDocumentProperties false example in .NET | Programmatically convert a directory of XLSX files to HTML in C# | Privacy‑compliant Excel to HTML conversion using Aspose.Cells
+// Tags: Aspose.Cells batch XLSX to HTML conversion | HtmlSaveOptions ExportDocumentProperties false | C# convert Excel workbooks to HTML | privacy compliant Excel HTML export | process multiple Excel files with Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace BatchXlsxToHtml
+namespace BatchConversion
 {
-    // The sample iterates through all .xlsx files in a specified input folder, loads each workbook with Aspose.Cells, and saves it as an HTML file in an output folder using HtmlSaveOptions with ExportDocumentProperties disabled, ensuring no document metadata is included.
+    // The sample scans a given input folder for .xlsx files, loads each workbook with Aspose.Cells, sets HtmlSaveOptions.ExportDocumentProperties to false to omit metadata, and saves the result as .html files in a specified output directory, creating the directory if needed.
     class Program
     {
         static void Main(string[] args)
         {
-            // Input folder containing XLSX files
+            // Example usage:
+            // Provide the folder containing XLSX files and the folder where HTML files will be saved.
             string inputFolder = @"C:\InputXlsx";
-            // Output folder for generated HTML files
             string outputFolder = @"C:\OutputHtml";
 
-            // Verify input folder exists
-            if (!Directory.Exists(inputFolder))
+            BatchConvertXlsxToHtml(inputFolder, outputFolder);
+        }
+
+        /// <param name="inputFolder">Folder containing source XLSX files.</param>
+        /// <param name="outputFolder">Folder where HTML files will be written.</param>
+        static void BatchConvertXlsxToHtml(string inputFolder, string outputFolder)
+        {
+            // Ensure the output directory exists.
+            if (!Directory.Exists(outputFolder))
             {
-                Console.WriteLine($"Input folder not found: {inputFolder}");
-                return;
+                Directory.CreateDirectory(outputFolder);
             }
 
-            // Ensure output directory exists
-            Directory.CreateDirectory(outputFolder);
+            // Get all .xlsx files in the input directory (non-recursive).
+            string[] xlsxFiles = Directory.GetFiles(inputFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
 
-            try
+            foreach (string xlsxPath in xlsxFiles)
             {
-                // Get all .xlsx files in the input folder (non-recursive)
-                string[] xlsxFiles = Directory.GetFiles(inputFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
+                // Load the workbook from the XLSX file.
+                Workbook workbook = new Workbook(xlsxPath);
 
-                foreach (string xlsxPath in xlsxFiles)
+                // Configure HTML save options to exclude document properties.
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
                 {
-                    try
-                    {
-                        // Verify the file exists before loading
-                        if (!File.Exists(xlsxPath))
-                        {
-                            Console.WriteLine($"File not found, skipping: {xlsxPath}");
-                            continue;
-                        }
+                    ExportDocumentProperties = false   // Omit document properties for privacy.
+                };
 
-                        // Load the workbook from the XLSX file
-                        Workbook workbook = new Workbook(xlsxPath);
+                // Determine the output HTML file path.
+                string htmlFileName = Path.GetFileNameWithoutExtension(xlsxPath) + ".html";
+                string htmlPath = Path.Combine(outputFolder, htmlFileName);
 
-                        // Configure HTML save options to omit document properties for privacy
-                        HtmlSaveOptions saveOptions = new HtmlSaveOptions
-                        {
-                            ExportDocumentProperties = false, // Do not include document properties in the HTML
-                            ExportActiveWorksheetOnly = false // Export all worksheets (adjust as needed)
-                        };
-
-                        // Build the output HTML file path (same name, .html extension)
-                        string fileNameWithoutExt = Path.GetFileNameWithoutExtension(xlsxPath);
-                        string htmlPath = Path.Combine(outputFolder, fileNameWithoutExt + ".html");
-
-                        // Save the workbook as HTML using the configured options
-                        workbook.Save(htmlPath, saveOptions);
-
-                        Console.WriteLine($"Converted: {Path.GetFileName(xlsxPath)} -> {Path.GetFileName(htmlPath)}");
-                    }
-                    catch (Exception exFile)
-                    {
-                        Console.WriteLine($"Error processing file '{xlsxPath}': {exFile.Message}");
-                    }
-                }
-
-                Console.WriteLine("Batch conversion completed.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Unexpected error: {ex.Message}");
+                // Save the workbook as HTML using the configured options.
+                workbook.Save(htmlPath, htmlOptions);
             }
         }
     }

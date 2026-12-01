@@ -1,58 +1,43 @@
-// Title: Apply a built‑in .thmx workbook theme and refresh all cell styles with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells how to apply an Office theme (.thmx) to an existing workbook | refresh Excel cell styles after changing workbook theme using Aspose.Cells | set built‑in workbook theme programmatically with Aspose.Cells .NET | reapply cell style to trigger theme update in Aspose.Cells C# | load .thmx file and apply to workbook with Aspose.Cells example
-// Tags: set workbook theme from .thmx file | refresh all cell styles Aspose.Cells | reapply existing style to trigger refresh | iterate worksheets and cells for style update | programmatic theme change .NET Excel
+// Title: Apply a blue font and light‑blue solid fill to a cell and save the workbook as XLSX using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set cell font color to blue and background to light blue | How to create and assign a custom style to a single cell with Aspose.Cells | C# example saving an Excel workbook after styling a cell using Aspose.Cells | Apply solid fill pattern to a cell in Aspose.Cells for .NET | Create a new workbook, style a cell, and export to XLSX with Aspose.Cells
+// Tags: apply custom cell style Aspose.Cells | set font color and fill Aspose.Cells C# | create solid background style Aspose.Cells | save workbook as XLSX Aspose.Cells | initialize workbook and worksheet Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using System.Drawing;
 
-// The example loads an existing XLSX workbook, optionally loads a .thmx theme file and applies it using Aspose.Cells, then iterates through every populated cell, reassigning each cell's current style to force a style refresh, and finally saves the updated workbook.
+// The sample creates a new workbook, writes "Sample Text" to cell A1, defines a style with a blue 12‑point font and a light‑blue solid fill, applies the style to the cell, and saves the file as Result.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Create a new workbook (or load an existing one)
+            Workbook workbook = new Workbook();
 
-            // Ensure the input workbook exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
+            // Get the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Add sample data
+            Cell cell = sheet.Cells["A1"];
+            cell.PutValue("Sample Text");
 
-            // Apply a theme if a theme file is available (optional)
-            // Example:
-            // Theme theme = Theme.Load("Office2016.thmx");
-            // workbook.SetTheme(theme);
-            // Note: Aspose.Cells does not expose a ThemeType enum; a .thmx file must be supplied.
+            // Create a style with custom colors (replace theme colors)
+            Style style = workbook.CreateStyle();
+            style.Font.Color = Color.Blue;          // font color
+            style.Font.Size = 12;
+            style.ForegroundColor = Color.LightBlue; // fill color
+            style.Pattern = BackgroundType.Solid;
+            cell.SetStyle(style);
 
-            // Refresh cell styles so they pick up any theme changes
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                Cells cells = sheet.Cells;
-                int maxRow = cells.MaxDataRow;
-                int maxColumn = cells.MaxDataColumn;
+            // Define output file path
+            string outputPath = "Result.xlsx";
 
-                for (int row = 0; row <= maxRow; row++)
-                {
-                    for (int col = 0; col <= maxColumn; col++)
-                    {
-                        Cell cell = cells[row, col];
-                        Style style = cell.GetStyle();
-                        cell.SetStyle(style); // reapply to trigger style refresh
-                    }
-                }
-            }
-
-            // Save the modified workbook
+            // Save the workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {

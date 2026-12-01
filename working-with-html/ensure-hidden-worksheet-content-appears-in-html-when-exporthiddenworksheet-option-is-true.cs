@@ -1,34 +1,23 @@
-// Title: Include hidden worksheet data when converting an Excel workbook to HTML with Aspose.Cells in C#
-// AI Prompts: Write C# code that builds an Excel workbook, hides a worksheet, populates cells, enables HtmlSaveOptions.ExportHiddenWorksheet, and saves the result as an HTML file. | Show how to set up HtmlSaveOptions in Aspose.Cells so that hidden worksheets are rendered in the generated HTML output. | Create a C# example that converts several hidden worksheets into one HTML document using Aspose.Cells.
-// Common Searches: Aspose.Cells C# export hidden sheets to HTML example | How to include hidden worksheet content in HTML output using Aspose.Cells | HtmlSaveOptions ExportHiddenWorksheet true C# sample code | Convert Excel to HTML with hidden worksheets visible Aspose.Cells
-// Tags: Aspose.Cells HtmlSaveOptions ExportHiddenWorksheet | C# hidden worksheet HTML export | include hidden sheets in HTML conversion Aspose.Cells | Excel to HTML conversion with hidden worksheets C# | HtmlSaveOptions hide worksheet handling
+// Title: How to export hidden worksheets to HTML using Aspose.Cells HtmlSaveOptions in C#
+// Common Searches: Aspose.Cells C# export hidden Excel sheets to HTML | Include hidden worksheets in HTML output with Aspose.Cells | HtmlSaveOptions ExportHiddenWorksheet example C# | Save workbook as HTML while preserving hidden sheet data Aspose | C# generate HTML from Excel that shows hidden sheet content
+// Tags: Aspose.Cells HtmlSaveOptions ExportHiddenWorksheet | Aspose.Cells hidden worksheet HTML export | HTML conversion of hidden Excel sheets C# | preserve hidden sheet data during HTML export | generate HTML with visible hidden worksheets
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The sample creates a workbook, adds a hidden worksheet named "HiddenSheet", writes values to cells A1 and B2, sets HtmlSaveOptions.ExportHiddenWorksheet = true, and saves the workbook as "ExportedWithHidden.html", causing the hidden sheet's content to appear in the generated HTML.
+// Demonstrates loading an Excel workbook, setting HtmlSaveOptions.ExportHiddenWorksheet to true, and saving the file as HTML so that content from hidden worksheets is included in the generated HTML output.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
-
-        // Add a new worksheet and hide it
-        int hiddenSheetIndex = workbook.Worksheets.Add();
-        Worksheet hiddenSheet = workbook.Worksheets[hiddenSheetIndex];
-        hiddenSheet.Name = "HiddenSheet";
-        hiddenSheet.IsVisible = false; // Hide the worksheet
-
-        // Populate hidden worksheet with some data
-        hiddenSheet.Cells["A1"].PutValue("Hidden Data");
-        hiddenSheet.Cells["B2"].PutValue(123);
+        // Load an existing workbook (replace with your file path)
+        Workbook workbook = new Workbook("input.xlsx");
 
         // Configure HTML save options to include hidden worksheets
-        HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
-        htmlOptions.ExportHiddenWorksheet = true;
+        HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
+        htmlOptions.ExportHiddenWorksheet = true; // Export content of hidden sheets
 
-        // Export the workbook to HTML
-        workbook.Save("ExportedWithHidden.html", htmlOptions);
+        // Save the workbook as HTML with the specified options
+        workbook.Save("output.html", htmlOptions);
     }
 }

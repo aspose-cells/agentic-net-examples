@@ -1,72 +1,121 @@
-// Title: Export VBA modules from an Excel workbook to individual .bas files using Aspose.Cells for .NET
-// Common Searches: C# code to extract VBA modules from an .xlsx file with Aspose.Cells | how to save each VBA module as a separate .bas file in .NET | Aspose.Cells export VBA project modules for version control | write VBA module code to files using Aspose.Cells VbaModule class | automate VBA module extraction from Excel workbook using C#
-// Tags: Aspose.Cells VBA module extraction | C# write VBA module to .bas | export .bas files from Excel workbook | version control VBA code with Aspose | VbaModule Codes property usage
+// Title: Export VBA modules from Excel workbooks to individual .bas files using Aspose.Cells for .NET
+// Common Searches: how to extract VBA modules from xlsm files with Aspose.Cells in C# | C# code to save each VBA module as a separate .bas file for version control | batch export VBA code from multiple macro-enabled Excel workbooks using Aspose.Cells | write VBA module source to UTF-8 .bas files with Aspose.Cells .NET library | sanitize workbook and module names when exporting VBA code in C# | Aspose.Cells example for exporting VBA project modules to files
+// Tags: Aspose.Cells VBA module extraction | C# write VBA modules to .bas files | process macro-enabled Excel workbooks Aspose.Cells | file name sanitization for VBA export | batch export VBA project modules .NET | UTF-8 encoding for VBA .bas files
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Vba; // Required for VbaModule
+using Aspose.Cells.Vba;
 
-namespace VbaExportExample
+// The sample scans an input folder for macro‑enabled Excel files (.xlsm, .xlsb, .xls), loads each workbook with Aspose.Cells, checks for an embedded VBA project, iterates through its modules, and writes the source of each non‑empty module to a UTF‑8 .bas file named "WorkbookName_ModuleName.bas" in an output folder. File names are sanitized to avoid invalid characters, and the program reports the number of workbooks processed and modules exported, facilitating version‑control tracking of VBA code.
+class Program
 {
-    // The example loads an Excel workbook with Aspose.Cells, checks for a VBA project, iterates through each VbaModule, and writes the module's source code to uniquely named .bas files in a specified folder, creating the folder if needed and handling errors.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
-        {
-            // Path to the source workbook that contains VBA modules
-            string workbookPath = @"C:\Path\To\YourWorkbook.xlsx";
+        // Resolve input and output directories
+        string exeDir = AppDomain.CurrentDomain.BaseDirectory;
+        string inputFolder = args.Length > 0 ? args[0] : Path.Combine(exeDir, "Input");
+        string outputFolder = args.Length > 1 ? args[1] : Path.Combine(exeDir, "Output");
 
-            // Folder where the exported .bas files will be saved
-            string exportFolder = @"C:\Path\To\ExportedVbaModules";
+        if (!Directory.Exists(inputFolder))
+        {
+            Console.WriteLine($"Input folder does not exist: {inputFolder}");
+            return;
+        }
+
+        Directory.CreateDirectory(outputFolder);
+        Console.WriteLine($"Scanning for workbooks in: {inputFolder}");
+        Console.WriteLine($"Exported .bas files will be placed in: {outputFolder}");
+        Console.WriteLine();
+
+        // Process each Excel file that can contain VBA (xlsm, xlsb, xls)
+        string[] extensions = new[] { ".xlsm", ".xlsb", ".xls" };
+        string[] workbookFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.AllDirectories);
+        int processedWorkbooks = 0;
+        int exportedModules = 0;
+
+        foreach (string filePath in workbookFiles)
+        {
+            if (Array.IndexOf(extensions, Path.GetExtension(filePath).ToLowerInvariant()) < 0)
+                continue; // skip non‑Excel files
+
+            if (!File.Exists(filePath))
+            {
+                Console.WriteLine($"File not found (skipped): {filePath}");
+                continue;
+            }
 
             try
             {
-                // Verify workbook file exists
-                if (!File.Exists(workbookPath))
+                Console.WriteLine($"Loading workbook: {Path.GetFileName(filePath)}");
+
+                // Load workbook; Aspose.Cells automatically preserves VBA for macro‑enabled formats
+                Workbook workbook = new Workbook(filePath);
+
+                VbaProject vbaProject = workbook.VbaProject;
+                if (vbaProject == null)
                 {
-                    Console.WriteLine($"Workbook not found at '{workbookPath}'.");
-                    return;
+                    Console.WriteLine("  No VBA project found. Skipping.");
+                    continue;
                 }
 
-                // Ensure the export folder exists
-                if (!Directory.Exists(exportFolder))
+                VbaModuleCollection modules = vbaProject.Modules;
+                if (modules == null || modules.Count == 0)
                 {
-                    Directory.CreateDirectory(exportFolder);
+                    Console.WriteLine("  VBA project contains no modules. Skipping.");
+                    continue;
                 }
 
-                // Load the workbook using Aspose.Cells
-                Workbook workbook = new Workbook(workbookPath);
-
-                // Check if the workbook contains a VBA project
-                if (workbook.VbaProject == null || workbook.VbaProject.Modules.Count == 0)
+                foreach (VbaModule module in modules)
                 {
-                    Console.WriteLine("No VBA modules found in the workbook.");
-                    return;
+                    string code = module.Codes;
+                    if (string.IsNullOrEmpty(code))
+                    {
+                        Console.WriteLine($"  Module '{module.Name}' has no source code. Skipping.");
+                        continue;
+                    }
+
+                    // Build a safe file name: WorkbookName_ModuleName.bas
+                    string safeModuleName = MakeFileSystemSafe(module.Name);
+                    string safeWorkbookName = MakeFileSystemSafe(Path.GetFileNameWithoutExtension(filePath));
+                    string basFileName = $"{safeWorkbookName}_{safeModuleName}.bas";
+                    string basFilePath = Path.Combine(outputFolder, basFileName);
+
+                    try
+                    {
+                        // Write the code using UTF‑8 (most VBA code is ASCII/UTF‑8 compatible)
+                        File.WriteAllText(basFilePath, code, System.Text.Encoding.UTF8);
+                        Console.WriteLine($"  Exported module '{module.Name}' to '{basFileName}'");
+                        exportedModules++;
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"  Failed to write module '{module.Name}': {ex.Message}");
+                    }
                 }
 
-                // Iterate through each VBA module and export its code to a .bas file
-                foreach (VbaModule module in workbook.VbaProject.Modules)
-                {
-                    // Retrieve the VBA source code from the module
-                    string vbaCode = module.Codes;
-
-                    // Construct a safe file name for the .bas file
-                    string safeModuleName = string.Join("_", module.Name.Split(Path.GetInvalidFileNameChars()));
-                    string basFilePath = Path.Combine(exportFolder, $"{safeModuleName}.bas");
-
-                    // Write the VBA code to the .bas file
-                    File.WriteAllText(basFilePath, vbaCode);
-
-                    Console.WriteLine($"Exported module '{module.Name}' to '{basFilePath}'.");
-                }
-
-                Console.WriteLine("All VBA modules have been exported.");
+                processedWorkbooks++;
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"  Error processing '{Path.GetFileName(filePath)}': {ex.Message}");
             }
+
+            Console.WriteLine();
         }
+
+        Console.WriteLine("=== Summary ===");
+        Console.WriteLine($"Workbooks examined : {processedWorkbooks}");
+        Console.WriteLine($"Modules exported   : {exportedModules}");
+        Console.WriteLine("Operation completed.");
+    }
+
+    private static string MakeFileSystemSafe(string name)
+    {
+        foreach (char c in Path.GetInvalidFileNameChars())
+        {
+            name = name.Replace(c, '_');
+        }
+        return name;
     }
 }

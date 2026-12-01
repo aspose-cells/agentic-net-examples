@@ -1,109 +1,118 @@
-// Title: Refresh Excel worksheet data while keeping number formats and cell colors with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# preserve cell formatting when updating worksheet data | keep number format and background color after importing DataTable into Excel with Aspose.Cells | refresh Excel data programmatically without losing custom cell styles using Aspose.Cells .NET
-// Tags: capture and restore cell style Aspose.Cells | import DataTable without losing formatting Aspose.Cells | retain numeric display format during worksheet refresh Aspose.Cells | preserve cell fill color when updating Excel Aspose.Cells | reapply original cell styles after data import Aspose.Cells
+// Title: How to retain custom number format and font color on Excel cells after refreshing data with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# keep custom number format after updating cell values | preserve cell font color when modifying worksheet data using Aspose.Cells | maintain percentage style on refreshed Excel data with Aspose.Cells .NET | apply StyleFlag to prevent formatting loss during data refresh in Aspose.Cells | C# Aspose.Cells refresh worksheet values without losing custom styles
+// Tags: preserve cell formatting after data refresh Aspose.Cells | custom number format retention C# Aspose.Cells | font color preservation on refreshed cells Aspose.Cells | StyleFlag NumberFormat FontColor usage Aspose.Cells | Excel workbook refresh without losing styles .NET
 
-using Aspose.Cells;
 using System;
-using System.Data;
-using System.IO;
+using System.Drawing;
+using Aspose.Cells;
 
-// The example loads an existing workbook (or creates one), captures each cell's current Style, imports refreshed DataTable values into the same range without altering formatting, then reapplies the saved styles to retain number formats and cell colors before saving the workbook.
-class Program
+namespace PreserveFormattingAfterRefresh
 {
-    static void Main()
+    // The example creates a workbook, adds a Product‑Sales table, applies a custom percentage format ("0.00%") and blue font color to the Sales column using a Style and StyleFlag, then simulates a data refresh by overwriting the sales values, recalculates formulas, and verifies that the custom number format and font color remain unchanged before saving the file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "Input.xlsx";
-            const string outputPath = "Output.xlsx";
+            // Path to the workbook that will be created/processed
+            const string outputPath = "PreserveFormattingAfterRefresh_Output.xlsx";
 
-            // Load existing workbook if it exists; otherwise create a new one.
-            Workbook workbook;
-            if (File.Exists(inputPath))
+            try
             {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook();
-                // Add a default worksheet.
-                workbook.Worksheets.Add("Sheet1");
-            }
+                // ------------------------------------------------------------
+                // 1. Create a new workbook and populate it with sample data
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Obtain refreshed data from an external source.
-            DataTable refreshedData = GetRefreshedData();
+                // Header row
+                cells["A1"].PutValue("Product");
+                cells["B1"].PutValue("Sales");
 
-            // Target worksheet (first sheet in this example).
-            Worksheet sheet = workbook.Worksheets[0];
+                // Sample data
+                string[] products = { "Apple", "Banana", "Cherry", "Date" };
+                double[] sales = { 0.1234, 0.5678, 0.9101, 0.1121 }; // values as fractions (will be shown as percentages)
 
-            // Define where the data starts (row 0, column 0 in this example).
-            int startRow = 0;
-            int startColumn = 0;
-
-            int rows = refreshedData.Rows.Count;
-            int cols = refreshedData.Columns.Count;
-
-            // ------------------------------------------------------------
-            // Preserve formatting: capture the current style of each cell.
-            // ------------------------------------------------------------
-            Style[,] originalStyles = new Style[rows, cols];
-            for (int i = 0; i < rows; i++)
-            {
-                for (int j = 0; j < cols; j++)
+                for (int i = 0; i < products.Length; i++)
                 {
-                    Cell cell = sheet.Cells[startRow + i, startColumn + j];
-                    originalStyles[i, j] = cell.GetStyle();
+                    cells[i + 2, 0].PutValue(products[i]); // Column A
+                    cells[i + 2, 1].PutValue(sales[i]);   // Column B
                 }
-            }
 
-            // ------------------------------------------------------------
-            // Refresh data: import new values without affecting formatting.
-            // ------------------------------------------------------------
-            // Aspose.Cells may not have ImportDataTable in some versions, so we fill manually.
-            for (int i = 0; i < rows; i++)
-            {
-                DataRow dr = refreshedData.Rows[i];
-                for (int j = 0; j < cols; j++)
+                // ------------------------------------------------------------
+                // 2. Apply custom number format and font color to the Sales column
+                // ------------------------------------------------------------
+                // Create a style with a custom number format (percentage with two decimals)
+                // and a blue font color.
+                Style percentStyle = workbook.CreateStyle();
+                percentStyle.Custom = "0.00%";               // Custom number format
+                percentStyle.Font.Color = Color.Blue;       // Font color
+
+                // Apply the style to the entire Sales column (B2:B5)
+                StyleFlag styleFlag = new StyleFlag
                 {
-                    Cell cell = sheet.Cells[startRow + i, startColumn + j];
-                    cell.PutValue(dr[j]);
-                }
-            }
+                    NumberFormat = true,
+                    FontColor = true
+                };
+                cells.CreateRange("B2:B5").ApplyStyle(percentStyle, styleFlag);
 
-            // ------------------------------------------------------------
-            // Reapply the captured styles to keep number formats and colors.
-            // ------------------------------------------------------------
-            for (int i = 0; i < rows; i++)
-            {
-                for (int j = 0; j < cols; j++)
+                Console.WriteLine("Initial data and formatting applied:");
+                PrintColumnValues(cells, "B", 2, 5);
+
+                // ------------------------------------------------------------
+                // 3. Simulate a data refresh: modify the source data values
+                // ------------------------------------------------------------
+                // In a real scenario this could be a PivotTable.RefreshData() call,
+                // but for demonstration we simply change the underlying values.
+                double[] newSales = { 0.2222, 0.3333, 0.4444, 0.5555 };
+                for (int i = 0; i < newSales.Length; i++)
                 {
-                    Cell cell = sheet.Cells[startRow + i, startColumn + j];
-                    cell.SetStyle(originalStyles[i, j]);
+                    cells[i + 2, 1].PutValue(newSales[i]); // Update Column B values
                 }
-            }
 
-            // Save the workbook with refreshed data while preserving formatting.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                // Recalculate formulas (if any) in the workbook
+                workbook.CalculateFormula();
+
+                Console.WriteLine("\nAfter data refresh (values changed):");
+                PrintColumnValues(cells, "B", 2, 5);
+
+                // ------------------------------------------------------------
+                // 4. Verify that the custom formatting and font color are still intact
+                // ------------------------------------------------------------
+                // Retrieve the style of one of the refreshed cells (e.g., B2)
+                Style refreshedStyle = cells["B2"].GetStyle();
+
+                Console.WriteLine("\nVerification of preserved formatting on cell B2:");
+                Console.WriteLine($"Custom Number Format : {(string.IsNullOrEmpty(refreshedStyle.Custom) ? "(none)" : refreshedStyle.Custom)}");
+                Console.WriteLine($"Font Color (ARGB)    : {refreshedStyle.Font.Color.ToArgb():X8}");
+
+                // ------------------------------------------------------------
+                // 5. Save the workbook so the result can be inspected manually
+                // ------------------------------------------------------------
+                workbook.Save(outputPath);
+                Console.WriteLine($"\nWorkbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
-        catch (Exception ex)
+
+        /// <param name="cells">The Cells collection.</param>
+        /// <param name="columnLetter">Column letter (e.g., "B").</param>
+        /// <param name="startRow">1‑based start row index.</param>
+        /// <param name="endRow">1‑based end row index.</param>
+        private static void PrintColumnValues(Cells cells, string columnLetter, int startRow, int endRow)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            for (int row = startRow; row <= endRow; row++)
+            {
+                string address = $"{columnLetter}{row}";
+                Cell cell = cells[address];
+                // StringValue respects the cell's number format, which is what we want to display.
+                Console.WriteLine($"{address}: {cell.StringValue}");
+            }
         }
-    }
-
-    // Mock method that simulates obtaining refreshed data.
-    static DataTable GetRefreshedData()
-    {
-        DataTable dt = new DataTable();
-        dt.Columns.Add("Item", typeof(string));
-        dt.Columns.Add("Quantity", typeof(int));
-        dt.Columns.Add("Price", typeof(double));
-
-        dt.Rows.Add("Apple", 150, 0.55);
-        dt.Rows.Add("Banana", 95, 0.30);
-        dt.Rows.Add("Cherry", 70, 1.20);
-
-        return dt;
     }
 }

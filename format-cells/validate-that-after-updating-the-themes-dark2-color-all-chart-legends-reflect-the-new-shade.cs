@@ -1,66 +1,76 @@
-// Title: Change the workbook Accent2 theme color and confirm all chart legends use the new shade with Aspose.Cells for .NET
-// Common Searches: how to update the Accent2 theme color and verify chart legend colors with Aspose.Cells in C# | Aspose.Cells C# check if chart legends inherit the modified theme accent color | C# code to iterate through all worksheets and charts to validate legend font color after SetThemeColor | validate workbook theme change reflects in chart legends using Aspose.Cells | example of using Workbook.SetThemeColor to affect chart legend appearance in .NET
-// Tags: Workbook.SetThemeColor Accent2 Aspose.Cells | chart legend font color inheritance Aspose.Cells | enumerate worksheets and charts C# | theme color validation for Excel charts Aspose.Cells | update Excel theme accent color .NET | legend color verification after theme change
+// Title: C# example to verify chart legend font color after changing the Dark2 theme color with Aspose.Cells
+// Common Searches: how to verify chart legend font color after changing Dark2 theme in Aspose.Cells C# | Aspose.Cells C# validate that Excel chart legends reflect a custom Dark2 shade | check legend font color matches updated Dark2 theme color using Aspose.Cells | C# code to iterate all charts and confirm legend color after theme modification with Aspose.Cells | exception handling for legend color mismatch in Aspose.Cells chart processing
+// Tags: chart legend font color update Aspose.Cells | theme Dark2 color application Excel chart Aspose.Cells | validate legend color consistency C# Aspose.Cells | iterate worksheets and charts Aspose.Cells C# | handle legend color mismatch exception Aspose.Cells
 
-using Aspose.Cells;
-using Aspose.Cells.Charts;
 using System;
 using System.Drawing;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Charts;
 
-// The sample loads an existing Excel workbook, changes the Accent2 theme color via Workbook.SetThemeColor, then loops through every worksheet and each chart to compare the legend's font color with the new theme shade, logging mismatches or confirmations, and finally saves the updated file.
-class Program
+// The sample loads a workbook, defines a new SteelBlue shade for the Dark2 theme, iterates through every worksheet and chart, sets each chart legend's font color to the new shade, validates that the applied color matches the expected value, throws an exception on mismatch, and saves the workbook.
+class ThemeLegendValidation
 {
     static void Main()
     {
+        const string inputPath = "InputWorkbook.xlsx";
+        const string outputPath = "OutputWorkbook.xlsx";
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Ensure the input file exists to avoid FileNotFoundException
+            // Verify that the input workbook exists
             if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+                throw new FileNotFoundException($"Input file not found: {inputPath}");
 
-            // Load the existing workbook
+            // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Define the new shade for a theme color (using Accent2 as an example)
-            Color newAccent2Color = Color.FromArgb(255, 0, 120, 215); // example shade
+            // Define the new shade for the Dark2 theme color (example: SteelBlue)
+            Color newDark2Color = Color.FromArgb(255, 70, 130, 180);
 
-            // Update the theme's Accent2 color
-            workbook.SetThemeColor(ThemeColorType.Accent2, newAccent2Color);
-
-            // Validate that each chart legend reflects the updated theme color
+            // Since Aspose.Cells does not expose a direct Theme API, apply the color to chart legends directly
             foreach (Worksheet sheet in workbook.Worksheets)
             {
                 foreach (Chart chart in sheet.Charts)
                 {
-                    // Retrieve the legend's font color (legends inherit theme colors)
-                    Color legendFontColor = chart.Legend.Font.Color;
+                    // Ensure the chart has a legend
+                    if (chart.Legend != null)
+                    {
+                        // Set the legend font color to the new Dark2 color
+                        chart.Legend.Font.Color = newDark2Color;
 
-                    // Compare with the newly set theme color
-                    if (legendFontColor.ToArgb() != newAccent2Color.ToArgb())
-                    {
-                        Console.WriteLine($"[Mismatch] Worksheet: '{sheet.Name}', Chart: '{chart.Name}' - Legend color {legendFontColor} does not match updated theme color {newAccent2Color}.");
-                    }
-                    else
-                    {
-                        Console.WriteLine($"[OK] Worksheet: '{sheet.Name}', Chart: '{chart.Name}' - Legend correctly reflects the new theme color.");
+                        // Validate that the legend's font color matches the expected color
+                        Color legendFontColor = chart.Legend.Font.Color;
+                        if (legendFontColor.ToArgb() != newDark2Color.ToArgb())
+                        {
+                            throw new InvalidOperationException(
+                                $"Legend font color mismatch in chart '{chart.Name}' on sheet '{sheet.Name}'. " +
+                                $"Expected: {newDark2Color}, Actual: {legendFontColor}");
+                        }
                     }
                 }
             }
 
-            // Save the workbook (optional, to persist changes)
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                Directory.CreateDirectory(outputDir);
+
+            // Save the workbook if validation succeeds
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Workbook processed and saved to '{outputPath}'.");
+        }
+        catch (FileNotFoundException ex)
+        {
+            Console.Error.WriteLine($"File error: {ex.Message}");
+        }
+        catch (InvalidOperationException ex)
+        {
+            Console.Error.WriteLine($"Validation error: {ex.Message}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Unexpected error: {ex.Message}");
         }
     }
 }

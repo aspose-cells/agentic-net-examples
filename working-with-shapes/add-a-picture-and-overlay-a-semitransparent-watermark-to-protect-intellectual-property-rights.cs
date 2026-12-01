@@ -1,87 +1,132 @@
-// Title: Add a JPEG image to an Excel worksheet and overlay a centered 45‑degree semi‑transparent "CONFIDENTIAL" text watermark using Aspose.Cells for .NET
-// AI Prompts: Generate C# code with Aspose.Cells that inserts a JPEG picture at cell B2, resizes it to 300 × 200 pixels, and overlays a 45‑degree 50% transparent "CONFIDENTIAL" text shape behind the picture. | Write a method that calculates the total worksheet width and height in pixels and positions a transparent text watermark at the sheet center using Aspose.Cells. | Provide a C# snippet that sets the Z‑order of a picture and a text shape so the watermark appears behind the image, then saves the workbook to a given file path.
-// Common Searches: how to insert an image and a text watermark in the same Excel sheet using Aspose.Cells C# | Aspose.Cells C# place semi transparent WordArt watermark behind a picture | center a watermark on an Excel worksheet programmatically with Aspose.Cells | set ZOrderPosition for shapes in Aspose.Cells to control layering | calculate worksheet pixel dimensions Aspose.Cells C# for positioning shapes
-// Tags: add picture to worksheet Aspose.Cells | semi transparent WordArt watermark Aspose.Cells | center watermark on Excel sheet C# | shape ZOrder positioning Aspose.Cells | save workbook with image and watermark .NET
+// Title: Add a PNG logo and a semi‑transparent diagonal CONFIDENTIAL watermark to an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: how to insert a PNG logo into the first worksheet with Aspose.Cells C# | Aspose.Cells C# create a diagonal semi transparent text watermark on an Excel sheet | set rotation and transparency for a shape watermark using Aspose.Cells .NET | add a free‑floating shape watermark to protect an Excel workbook with Aspose.Cells | save workbook with picture and watermark as .xlsx using Aspose.Cells API
+// Tags: insert picture worksheet Aspose.Cells C# | create diagonal text watermark Aspose.Cells | shape transparency Aspose.Cells .NET | rotate watermark shape Excel Aspose.Cells | free floating shape placement Aspose.Cells
 
 using System;
 using System.IO;
-using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// // Creates a new workbook, inserts a JPEG at cell B2, adds a 45‑degree 50% transparent "CONFIDENTIAL" text watermark centered on the sheet behind the image, adjusts Z‑order, and saves the file.
-class AddPictureWithWatermark
+namespace AsposeCellsWatermarkDemo
 {
-    static void Main()
+    // The example loads (or creates) a workbook, inserts a PNG logo at the top‑left cell, adds a text effect shape with the word "CONFIDENTIAL", rotates it -45°, sets its fill transparency to 50% and hides the outline, locks the shape, and saves the result as an XLSX file using Aspose.Cells for .NET.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Path to the picture to be added
-            string picturePath = @"C:\Images\sample.jpg";
+            // Paths – adjust these as needed or pass via command‑line arguments.
+            string inputExcelPath = "input.xlsx";
+            string picturePath = "logo.png";
+            string outputExcelPath = "output.xlsx";
 
-            // Verify that the picture file exists
-            if (!File.Exists(picturePath))
-                throw new FileNotFoundException("Picture file not found.", picturePath);
+            try
+            {
+                // ------------------------------------------------------------
+                // 1. Load or create the workbook.
+                // ------------------------------------------------------------
+                Workbook workbook;
+                if (File.Exists(inputExcelPath))
+                {
+                    workbook = new Workbook(inputExcelPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputExcelPath}\".");
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    Console.WriteLine($"Input file not found. Created a new workbook.");
+                }
 
-            // Initialize a new workbook
-            Workbook workbook = new Workbook();
+                // ------------------------------------------------------------
+                // 2. Get the first worksheet (or create one if none exists).
+                // ------------------------------------------------------------
+                Worksheet sheet = workbook.Worksheets[0];
+                if (sheet == null)
+                {
+                    sheet = workbook.Worksheets[workbook.Worksheets.Add()];
+                }
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // ------------------------------------------------------------
+                // 3. Insert a picture (e.g., a logo) at the top‑left corner.
+                // ------------------------------------------------------------
+                try
+                {
+                    if (!File.Exists(picturePath))
+                    {
+                        Console.WriteLine($"Picture file \"{picturePath}\" not found. Skipping picture insertion.");
+                    }
+                    else
+                    {
+                        using (FileStream picStream = new FileStream(picturePath, FileMode.Open, FileAccess.Read))
+                        {
+                            int pictureIndex = sheet.Pictures.Add(0, 0, picStream);
+                            Picture picture = sheet.Pictures[pictureIndex];
+                            picture.Name = "CompanyLogo";
 
-            // Add the picture to the worksheet at cell B2 (row 1, column 1)
-            int pictureIndex = sheet.Pictures.Add(1, 1, picturePath);
-            Picture picture = sheet.Pictures[pictureIndex];
-            picture.Width = 300;
-            picture.Height = 200;
+                            Console.WriteLine($"Inserted picture \"{picturePath}\" as \"{picture.Name}\".");
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine("Error inserting picture:");
+                    Console.Error.WriteLine(ex.Message);
+                }
 
-            // Add a semi‑transparent text watermark using WordArt
-            Shape watermark = sheet.Shapes.AddTextEffect(
-                MsoPresetTextEffect.TextEffect1,   // preset effect
-                "CONFIDENTIAL",                    // watermark text
-                "Arial",                           // font name
-                48,                                // font size
-                false,                             // bold
-                false,                             // italic
-                0, 0,                              // upper‑left cell (row, column)
-                0, 0,                              // lower‑right cell (row, column)
-                0, 0);                             // offsets
+                // ------------------------------------------------------------
+                // 4. Add a semi‑transparent text watermark.
+                // ------------------------------------------------------------
+                try
+                {
+                    // AddTextEffect requires 12 parameters (including height, width, and offsets).
+                    Shape watermark = sheet.Shapes.AddTextEffect(
+                        MsoPresetTextEffect.TextEffect1, // preset effect
+                        "CONFIDENTIAL",                 // watermark text
+                        "Arial",                        // font name
+                        72,                             // font size
+                        false,                          // bold
+                        false,                          // italic
+                        5,                              // start row (zero‑based)
+                        5,                              // start column (zero‑based)
+                        0,                              // height (ignored for text)
+                        0,                              // width  (ignored for text)
+                        0,                              // upper‑left row offset
+                        0);                             // upper‑left column offset
 
-            // Set placement, rotation and transparency
-            watermark.Placement = PlacementType.FreeFloating;
-            watermark.RotationAngle = -45;
-            watermark.Fill.Transparency = 0.5; // 50% transparent
-            watermark.Font.Color = Color.Gray;
+                    // Approximate placement: row height ≈ 15 points, column width ≈ 64 points.
+                    watermark.Top = 15 * 10;   // approx. row 10
+                    watermark.Left = 64 * 5;   // approx. column 5
 
-            // Position the watermark roughly at the center of the sheet
-            int totalWidth = 0;
-            for (int col = 0; col <= sheet.Cells.MaxColumn; col++)
-                totalWidth += sheet.Cells.GetColumnWidthPixel(col);
+                    // Rotate the watermark for a classic diagonal look.
+                    watermark.RotationAngle = -45;
 
-            int totalHeight = 0;
-            for (int row = 0; row <= sheet.Cells.MaxRow; row++)
-                totalHeight += sheet.Cells.GetRowHeightPixel(row);
+                    // Make the text semi‑transparent.
+                    watermark.Fill.Transparency = 0.5;   // 0 = opaque, 1 = fully transparent
+                    watermark.Line.Transparency = 1.0;  // hide the outline
 
-            watermark.Left = totalWidth / 2 - watermark.Width / 2;
-            watermark.Top = totalHeight / 2 - watermark.Height / 2;
+                    // Ensure the watermark does not interfere with cell editing.
+                    watermark.IsLocked = true;
+                    watermark.Placement = PlacementType.FreeFloating;
 
-            // Ensure the watermark is behind the picture by adjusting Z‑order
-            // Lower ZOrderPosition means farther back
-            watermark.ZOrderPosition = 0;
-            picture.ZOrderPosition = 1;
+                    Console.WriteLine("Added semi‑transparent watermark.");
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine("Error adding watermark:");
+                    Console.Error.WriteLine(ex.Message);
+                }
 
-            // Prepare output path and ensure directory exists
-            string outputPath = @"C:\Output\WorkbookWithPictureAndWatermark.xlsx";
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
-
-            // Save the workbook to a file
-            workbook.Save(outputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+                // ------------------------------------------------------------
+                // 5. Save the workbook.
+                // ------------------------------------------------------------
+                workbook.Save(outputExcelPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputExcelPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

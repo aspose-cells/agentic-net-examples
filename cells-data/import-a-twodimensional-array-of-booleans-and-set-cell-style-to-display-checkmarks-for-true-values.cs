@@ -1,50 +1,57 @@
-// Title: Write a 2D bool[,] array to an Excel worksheet and display checkmarks for true values using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that iterates over a bool[,] matrix, writes a checkmark character to cells with true values, and leaves false cells blank using Aspose.Cells. | Create a Wingdings 2 style in Aspose.Cells and apply it only to cells that represent true entries from a boolean array. | Save the populated workbook as an .xlsx file after inserting checkmark symbols for true values.
-// Common Searches: Aspose.Cells C# write boolean matrix to Excel with checkmark symbols | How to display a checkmark for true values in an Excel file using Aspose.Cells | Create custom cell style with Wingdings 2 font in Aspose.Cells .NET | Import two dimensional bool array into worksheet using Aspose.Cells | Set cell value to 'P' for checkmark in Aspose.Cells example
-// Tags: Aspose.Cells write boolean array to worksheet | Wingdings 2 checkmark style Aspose.Cells | C# bool[,] to Excel with custom font | apply custom style to true cells Aspose.Cells | export boolean matrix as checkmarks .xlsx
+// Title: Import a 2‑D boolean array into an Excel sheet and show true values as checkmarks with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# import bool[,] into worksheet and format as checkmark | display checkmark symbol for true booleans using Aspose.Cells | apply custom number format to a boolean range in an Aspose.Cells workbook | convert two‑dimensional bool array to object[,] for ImportTwoDimensionArray | use StyleFlag to apply only number format in Aspose.Cells C#
+// Tags: ImportTwoDimensionArray boolean array Aspose.Cells | custom number format checkmark Aspose.Cells | StyleFlag number format only Aspose.Cells | bool[,] to object[,] conversion Aspose.Cells | range.ApplyStyle checkmark true values
 
+using System;
 using Aspose.Cells;
-using System.Drawing;
 
-// Sample two‑dimensional boolean array
-bool[,] boolArray = new bool[,]
+// The example creates a 2‑D bool array, converts it to an object[,] required by ImportTwoDimensionArray, imports the data into the first worksheet, defines a style with a custom number format "✔;" that renders true values as checkmarks, applies this style to the imported range using a StyleFlag that limits the change to the number format, and saves the workbook as BooleanCheckmarks.xlsx.
+class Program
 {
-    { true, false, true },
-    { false, true, false },
-    { true, true, false }
-};
-
-// Create a new workbook (Aspose.Cells)
-Workbook workbook = new Workbook();
-Worksheet sheet = workbook.Worksheets[0];
-
-// Create a style that uses a font capable of displaying a checkmark (Wingdings 2)
-Style checkStyle = workbook.CreateStyle();
-checkStyle.Font.Name = "Wingdings 2";
-checkStyle.Font.Size = 12;
-checkStyle.Font.Color = Color.Black;
-checkStyle.HorizontalAlignment = TextAlignmentType.Center;
-checkStyle.VerticalAlignment = TextAlignmentType.Center;
-
-// Iterate over the boolean array and write values to cells
-for (int row = 0; row < boolArray.GetLength(0); row++)
-{
-    for (int col = 0; col < boolArray.GetLength(1); col++)
+    static void Main()
     {
-        Cell cell = sheet.Cells[row, col];
+        try
+        {
+            // Sample two‑dimensional boolean array
+            bool[,] boolData = new bool[,]
+            {
+                { true, false, true },
+                { false, true, false },
+                { true, true, false }
+            };
 
-        if (boolArray[row, col])
-        {
-            // In Wingdings 2 the character 'P' renders as a checkmark
-            cell.PutValue("P");
-            cell.SetStyle(checkStyle);
+            // Convert bool[,] to object[,] because ImportTwoDimensionArray expects object[,]
+            int rows = boolData.GetLength(0);
+            int cols = boolData.GetLength(1);
+            object[,] objData = new object[rows, cols];
+            for (int i = 0; i < rows; i++)
+                for (int j = 0; j < cols; j++)
+                    objData[i, j] = boolData[i, j];
+
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();                     // create rule
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Import the boolean array starting at cell A1 (row 0, column 0)
+            sheet.Cells.ImportTwoDimensionArray(objData, 0, 0);    // import rule
+
+            // Create a style that shows a checkmark (✔) for true values
+            Style checkStyle = workbook.CreateStyle();             // create rule
+            // Custom number format: display a checkmark for positive numbers (true = 1), blank otherwise
+            checkStyle.Custom = "✔;";                               // number format rule
+
+            // Apply the style to the entire imported range
+            Aspose.Cells.Range range = sheet.Cells.CreateRange(0, 0, rows, cols);
+            StyleFlag flag = new StyleFlag();
+            flag.NumberFormat = true;      // apply only the number format part of the style
+            range.ApplyStyle(checkStyle, flag);
+
+            // Save the workbook to a file
+            workbook.Save("BooleanCheckmarks.xlsx");               // save rule
         }
-        else
+        catch (Exception ex)
         {
-            cell.PutValue(string.Empty);
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }
-
-// Save the workbook to a file
-workbook.Save("BooleanCheckmarks.xlsx");

@@ -1,114 +1,96 @@
-// Title: Dynamically update an Excel chart's data range based on a user‑selected date interval using Aspose.Cells for .NET
-// AI Prompts: Write C# code with Aspose.Cells that loads a workbook, scans column A for dates, selects rows between two DateTime variables, and assigns the matching ranges to the XValues and Values of the first chart series. | Create a C# snippet that renames a chart series to show the chosen start and end dates while updating its data source in an existing worksheet using Aspose.Cells. | Add error handling in C# to verify the input Excel file exists, ensure at least one chart is present, and gracefully handle cases where no rows match the date filter before modifying the chart with Aspose.Cells.
-// Common Searches: aspnet c# filter Excel rows by date and update chart series using Aspose.Cells | change chart data source to a dynamic range based on start and end dates in Aspose.Cells | set chart series name to display selected date range programmatically with Aspose.Cells for .NET | validate chart existence before modifying series in Aspose.Cells C# example
-// Tags: dynamic chart source updating Aspose.Cells | date‑range row filtering C# Aspose | configure chart series data ranges Aspose.Cells | programmatic chart series naming Aspose.Cells | ensure chart presence prior to modification Aspose.Cells
+// Title: Update an Excel chart’s data source dynamically for a user‑selected date range using Aspose.Cells for .NET
+// Common Searches: aspnet change chart series range based on start and end dates with Aspose.Cells | c# programmatically set chart XValues to a filtered date range in Excel using Aspose.Cells | how to bind an Excel chart to rows that match a date interval in Aspose.Cells .NET | update Excel chart data source after selecting a date range in a C# application | Aspose.Cells dynamic chart data range from worksheet based on date column
+// Tags: Aspose.Cells modify chart series data | C# filter worksheet by date column | Excel chart XValues assignment using Aspose.Cells | dynamic chart data source in .NET | date‑based chart series selection Aspose.Cells
 
-using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using System;
+using System.IO;
 
-// The program loads an existing workbook, identifies rows where column A dates fall within a user‑provided start and end date, updates the first chart on the first worksheet to use those rows as the X (dates) and Y (values) ranges, renames the series to reflect the selected interval, and saves the modified workbook.
-class DynamicChartUpdater
+// The example loads a workbook, scans the 'Data' sheet for rows whose dates in column A fall within a specified start‑end interval, builds A1‑style range strings for those rows, assigns the ranges to the XValues and Values of the first series of the first chart, and saves the updated file.
+class Program
 {
     static void Main()
     {
         try
         {
-            // User‑selected date range
-            DateTime startDate = new DateTime(2023, 1, 1);
-            DateTime endDate   = new DateTime(2023, 12, 31);
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            const string inputPath = "Input.xlsx";
-            const string outputPath = "Output.xlsx";
-
-            // Verify that the input workbook exists
+            // Verify that the input workbook exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load existing workbook
+            // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Assume data is on the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
-
-            // Determine the rows that fall within the selected date range.
-            // Data is assumed to start at row 2 (index 1) with dates in column A (index 0) and values in column B (index 1).
-            int firstDataRow = 1;                     // zero‑based index of the first data row
-            int lastDataRow  = cells.MaxDataRow;      // last row that contains data
-
-            int startRow = -1;
-            int endRow   = -1;
-
-            for (int row = firstDataRow; row <= lastDataRow; row++)
+            // Worksheet that contains the source data (assumed name "Data")
+            Worksheet dataSheet = workbook.Worksheets["Data"];
+            if (dataSheet == null)
             {
-                // Read the date from column A
-                object dateObj = cells[row, 0].Value;
-                if (dateObj == null) continue;
+                Console.WriteLine("Worksheet named 'Data' was not found.");
+                return;
+            }
 
-                DateTime cellDate;
-                // Try to convert the cell value to DateTime
-                if (dateObj is DateTime)
-                    cellDate = (DateTime)dateObj;
-                else if (!DateTime.TryParse(dateObj.ToString(), out cellDate))
-                    continue; // skip non‑date cells
+            Cells cells = dataSheet.Cells;
 
-                // Find the first row that meets the start condition
-                if (startRow == -1 && cellDate >= startDate)
-                    startRow = row;
+            // User‑selected date range (example values; replace with actual input)
+            DateTime startDate = new DateTime(2023, 1, 1);
+            DateTime endDate   = new DateTime(2023, 12, 31);
 
-                // Update the last row that still meets the end condition
-                if (cellDate <= endDate)
-                    endRow = row;
+            // Determine the first and last rows that fall within the date range
+            int firstRow = -1;
+            int lastRow  = -1;
+            int maxRow   = cells.MaxDataRow; // last row that contains data
+
+            for (int row = 0; row <= maxRow; row++)
+            {
+                object cellValue = cells[row, 0].Value; // Column A holds dates
+                if (cellValue is DateTime dt)
+                {
+                    if (dt >= startDate && dt <= endDate)
+                    {
+                        if (firstRow == -1) firstRow = row;   // mark start
+                        lastRow = row;                        // keep updating end
+                    }
+                }
             }
 
             // If no rows match the criteria, exit
-            if (startRow == -1 || endRow == -1 || endRow < startRow)
+            if (firstRow == -1)
             {
-                Console.WriteLine("No data found for the specified date range.");
+                Console.WriteLine("No data found for the selected date range.");
                 return;
             }
 
-            // Ensure the worksheet contains at least one chart
-            if (sheet.Charts.Count == 0)
+            // Build the range strings for X (dates) and Y (values) axes (1‑based indexing)
+            string sheetName = dataSheet.Name;
+            string xRange = $"'{sheetName}'!A{firstRow + 1}:A{lastRow + 1}";
+            string yRange = $"'{sheetName}'!B{firstRow + 1}:B{lastRow + 1}";
+
+            // Access the chart (assumed first chart on the first worksheet)
+            Worksheet chartSheet = workbook.Worksheets[0];
+            if (chartSheet.Charts.Count == 0)
             {
-                Console.WriteLine("No chart found on the worksheet.");
+                Console.WriteLine("No charts found on the first worksheet.");
                 return;
             }
 
-            // Access the first chart on the worksheet (adjust index if needed)
-            Chart chart = sheet.Charts[0];
+            Chart chart = chartSheet.Charts[0];
 
-            // Update each series in the chart to use the new data range
-            foreach (Series series in chart.NSeries)
+            // Update the chart series to use the new dynamic ranges
+            if (chart.NSeries.Count > 0)
             {
-                // Build the address strings for X (dates) and Y (values) ranges.
-                // Excel addresses are 1‑based, so add 1 to row indices.
-                string xRange = $"{sheet.Name}!A{startRow + 1}:A{endRow + 1}";
-                string yRange = $"{sheet.Name}!B{startRow + 1}:B{endRow + 1}";
-
-                // Set the new data source for the series
-                series.XValues = xRange;
-                series.Values = yRange;
-
-                // Optionally, update the series name (e.g., based on the date range)
-                series.Name = $"Data {startDate:yyyy-MM-dd} to {endDate:yyyy-MM-dd}";
+                chart.NSeries[0].XValues = xRange; // dates on X‑axis
+                chart.NSeries[0].Values  = yRange; // corresponding values
             }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook with the updated chart
+            // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine("Chart data source updated successfully.");
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {

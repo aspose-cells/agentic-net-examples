@@ -1,25 +1,24 @@
-// Title: How to deselect slicer cache items containing a specific keyword in an Excel workbook using Aspose.Cells for .NET
-// AI Prompts: Write C# code with Aspose.Cells that opens a workbook, finds all slicers, and sets Selected = false for any slicer cache item whose text includes a given keyword (case‑insensitive). | Create a reusable method that accepts an input file path, output file path, and keyword, then iterates through each worksheet's slicer caches to deselect matching items and saves the modified workbook. | Show how to add robust error handling for missing files, absent slicers, or empty slicer caches while performing keyword‑based deselection of slicer items in a .NET application.
-// Common Searches: Aspose.Cells C# deselect slicer items that contain a keyword | Programmatically unselect slicer cache entries in Excel using .NET | Iterate through slicer cache items and set Selected false based on text value Aspose.Cells | How to filter slicer selections by keyword in a .xlsx file with Aspose.Cells | Remove specific slicer selections from an Excel workbook via C#
-// Tags: slicer cache item deselection Aspose.Cells | keyword based slicer filtering .NET | iterate slicer cache items C# | update slicer selections Excel workbook | save modified workbook Aspose.Cells
+// Title: Programmatically deselect slicer items containing a specific keyword in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# deselect slicer items that contain a keyword | iterate through SlicerCacheItems and unselect matching values in Excel with Aspose.Cells | remove slicer selections based on text in a workbook using Aspose.Cells .NET | C# code to filter slicer cache items by keyword and set Selected to false | how to clear specific slicer options in an Excel file with Aspose.Cells
+// Tags: slicer cache deselection Aspose.Cells | keyword based slicer filtering C# | Excel slicer automation .NET | programmatic slicer selection control | iterate slicer cache items Aspose.Cells
 
-using Aspose.Cells;
-using Aspose.Cells.Slicers;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Slicers;
 
-// // Loads an Excel workbook, walks through every worksheet and its slicers, deselects any slicer cache items whose value contains the specified keyword (case‑insensitive), and saves the updated workbook to a new file.
-class SlicerCacheDeselector
+// The example loads an existing XLSX workbook with Aspose.Cells, walks through each worksheet's slicers, examines every SlicerCacheItem, and when an item's value contains the given keyword (case‑insensitive) it sets the item's Selected property to false. The modified workbook is then saved to a new file.
+class Program
 {
     static void Main()
     {
-        // Define file paths
-        string inputPath = @"C:\Input\Sample.xlsx";
-        string outputPath = @"C:\Output\Sample_Modified.xlsx";
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
+        string keyword = "YourKeyword";
 
         try
         {
-            // Verify that the input file exists
+            // Verify input file exists
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
@@ -29,32 +28,22 @@ class SlicerCacheDeselector
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Keyword to match slicer items that should be deselected
-            string keyword = "Exclude";
-
             // Iterate through all worksheets and their slicers
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                var slicers = sheet.Slicers;
-                if (slicers == null) continue;
-
-                foreach (Slicer slicer in slicers)
+                foreach (Slicer slicer in sheet.Slicers)
                 {
-                    var cache = slicer.SlicerCache;
+                    SlicerCache cache = slicer.SlicerCache;
                     if (cache == null) continue;
 
-                    var items = cache.SlicerCacheItems;
-                    if (items == null) continue;
-
                     // Iterate over each slicer cache item
-                    foreach (SlicerCacheItem item in items)
+                    foreach (SlicerCacheItem item in cache.SlicerCacheItems)
                     {
-                        // Use the item's value (as string) for comparison
-                        string itemValue = item.Value?.ToString();
-                        if (!string.IsNullOrEmpty(itemValue) &&
-                            itemValue.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0)
+                        // Check if the item's value contains the keyword (case‑insensitive)
+                        if (item.Value != null &&
+                            item.Value.ToString().IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0)
                         {
-                            // Deselect matching items
+                            // Deselect the matching item
                             item.Selected = false;
                         }
                     }
@@ -62,17 +51,19 @@ class SlicerCacheDeselector
             }
 
             // Ensure the output directory exists
-            string outDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
-                Directory.CreateDirectory(outDir);
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to: {outputPath}");
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

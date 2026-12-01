@@ -1,58 +1,74 @@
-// Title: How to programmatically append custom text to an existing TextBox shape in an Excel workbook using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that locates the first TextBox shape on a worksheet and appends a specified string to its current text using Aspose.Cells. | Create a version of the sample that iterates through all TextBox shapes in a worksheet and appends the same text to each one. | Write code that reads the text to be appended from a command‑line argument or external file and updates the TextBox content accordingly.
-// Common Searches: aspnet cells c# append text to textbox shape in existing excel file | how to modify textbox content in excel using Aspose.Cells library | c# iterate worksheet shapes and update textbox text with Aspose.Cells | append string to Excel textbox without overwriting existing text Aspose.Cells | read append text from file and update Excel textbox Aspose.Cells C#
-// Tags: append text to Excel TextBox Aspose.Cells | modify TextBox shape content .NET | iterate worksheet shapes Aspose.Cells | save workbook after textbox update Aspose.Cells | read append string from external file C# Aspose.Cells
+// Title: Append additional text to a TextBox shape in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells add text to an existing textbox shape in Excel | append string to textbox shape using Aspose.Cells .NET API | modify textbox content in an Excel worksheet programmatically with Aspose.Cells | how to update the Text property of a shape in Aspose.Cells C# | concatenate text to a textbox in an existing .xlsx using Aspose.Cells
+// Tags: append text to textbox shape Aspose.Cells .NET | update shape Text property Excel C# | modify textbox content Aspose.Cells workbook | Excel shape manipulation Aspose.Cells | concatenate textbox string Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// // Loads Input.xlsx, finds the first TextBox shape on the first worksheet, appends " - Appended text." to its existing Text, and saves the modified workbook as Output.xlsx.
-class AppendTextToTextbox
+// The example loads an existing .xlsx file, finds the first shape (treated as a TextBox), reads its current Text, appends a predefined string, writes the combined text back to the shape, and saves the workbook as a new file.
+class Program
 {
     static void Main()
     {
-        const string inputPath = "Input.xlsx";
-        const string outputPath = "Output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
-
         try
         {
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
+
             // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet (modify as needed)
-            Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet (adjust index as needed)
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Iterate through all shapes in the worksheet to find a TextBox
-            foreach (Shape shape in sheet.Shapes)
+            // Locate the first shape on the worksheet (assumed to be a TextBox)
+            Shape textBox = null;
+            foreach (Shape shape in worksheet.Shapes)
             {
-                // Use pattern matching to identify a TextBox shape
-                if (shape is TextBox textbox)
-                {
-                    // Append additional text to the existing content
-                    string additionalText = " - Appended text.";
-                    textbox.Text = textbox.Text + additionalText;
+                // Directly take the first shape; Aspose.Cells treats TextBox as a Shape
+                textBox = shape;
+                break;
+            }
 
-                    // If only the first textbox needs modification, exit the loop
-                    break;
+            if (textBox != null)
+            {
+                try
+                {
+                    // Retrieve current text (null‑coalesced to empty string)
+                    string currentText = textBox.Text ?? string.Empty;
+
+                    // Define the text to append
+                    const string additionalText = " Appended text.";
+
+                    // Set the new combined text back to the textbox
+                    textBox.Text = currentText + additionalText;
                 }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error updating textbox text: {ex.Message}");
+                }
+            }
+            else
+            {
+                Console.WriteLine("No shape found on the first worksheet.");
             }
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors gracefully
+            // Log any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

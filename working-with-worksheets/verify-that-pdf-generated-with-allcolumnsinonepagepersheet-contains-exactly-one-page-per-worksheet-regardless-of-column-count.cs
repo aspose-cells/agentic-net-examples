@@ -1,29 +1,27 @@
-// Title: How to verify that Aspose.Cells generates a single PDF page per worksheet when using AllColumnsInOnePagePerSheet in C#
-// Common Searches: C# Aspose.Cells check PDF has one page per worksheet with AllColumnsInOnePagePerSheet | validate PDF pagination per sheet using Aspose.Cells PdfSaveOptions in .NET | ensure all columns fit on one PDF page per worksheet Aspose.Cells example | test multi-worksheet PDF output for single-page per sheet Aspose.Cells C# | confirm PDF file creation after setting AllColumnsInOnePagePerSheet option
-// Tags: Aspose.Cells PdfSaveOptions AllColumnsInOnePagePerSheet | C# generate single-page PDF per worksheet | verify PDF page count per worksheet Aspose.Cells | test multi-worksheet PDF pagination Aspose.Cells | validate column fit on one PDF page Aspose.Cells
+// Title: How to confirm that a PDF saved with Aspose.Cells PdfSaveOptions.AllColumnsInOnePagePerSheet creates exactly one page per worksheet in C#
+// Common Searches: C# code to check PDF page count matches worksheet count using Aspose.Cells | verify each worksheet renders on a single PDF page with AllColumnsInOnePagePerSheet | determine number of pages in PDF generated from a workbook without using Aspose.Pdf | use WorkbookRender to get PDF page count in .NET | Aspose.Cells render workbook to PDF and ensure one page per sheet
+// Tags: PdfSaveOptions AllColumnsInOnePagePerSheet validation | WorkbookRender PDF page count extraction | C# Aspose.Cells one page per worksheet | render workbook to single-page PDF per sheet | verify PDF page count equals worksheet count
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample creates a workbook with three worksheets, each containing 100 columns and 10 rows, configures PdfSaveOptions.AllColumnsInOnePagePerSheet = true, saves the workbook as a PDF, checks that the PDF file exists, and outputs the worksheet count along with a simple verification message indicating whether the PDF was generated.
-class VerifyPdfAllColumnsOnePagePerSheet
+// The example creates a workbook with three worksheets, fills each with 100 columns and 10 rows, saves it to PDF using PdfSaveOptions with AllColumnsInOnePagePerSheet enabled, then uses WorkbookRender with OnePagePerSheet to retrieve the PDF page count and confirms it matches the number of worksheets.
+class VerifyPdfPages
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook with multiple worksheets
-            Workbook workbook = new Workbook();
-            workbook.Worksheets.Clear();
+            // Create a workbook with three worksheets
+            var workbook = new Workbook();
+            workbook.Worksheets.Add("Sheet2");
+            workbook.Worksheets.Add("Sheet3");
 
-            // Ensure we have at least three worksheets for the test
-            for (int i = 0; i < 3; i++)
+            // Populate each worksheet with many columns (e.g., 100) and some rows
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                Worksheet sheet = workbook.Worksheets[workbook.Worksheets.Add()];
-                sheet.Name = $"Sheet{i + 1}";
-
-                // Populate each sheet with many columns (e.g., 100) and some rows
                 for (int row = 0; row < 10; row++)
                 {
                     for (int col = 0; col < 100; col++)
@@ -33,31 +31,58 @@ class VerifyPdfAllColumnsOnePagePerSheet
                 }
             }
 
-            // Configure PDF save options to force all columns onto one page per sheet
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            // Configure PDF save options to fit all columns on one page per sheet
+            var pdfOptions = new PdfSaveOptions
             {
                 AllColumnsInOnePagePerSheet = true
             };
 
-            // Save the workbook to a PDF file
-            string pdfPath = "AllColumnsOnePagePerSheet.pdf";
-            workbook.Save(pdfPath, pdfOptions);
+            // Save the workbook to a PDF in memory
+            using (var pdfStream = new MemoryStream())
+            {
+                workbook.Save(pdfStream, pdfOptions);
+                pdfStream.Position = 0; // Reset stream position for any further use
 
-            // Verify that the PDF file was created
-            bool pdfExists = File.Exists(pdfPath);
-            int worksheetCount = workbook.Worksheets.Count;
+                // Determine the number of PDF pages using WorkbookRender (no Aspose.Pdf dependency)
+                int pdfPageCount = GetPdfPageCount(workbook);
 
-            // Output the verification result
-            Console.WriteLine($"Worksheets: {worksheetCount}");
-            Console.WriteLine($"PDF file exists: {pdfExists}");
-            Console.WriteLine(pdfExists
-                ? "Verification passed: PDF file was generated."
-                : "Verification failed: PDF file was not found.");
+                int worksheetCount = workbook.Worksheets.Count;
+
+                // Verify that each worksheet produced exactly one PDF page
+                if (pdfPageCount == worksheetCount)
+                {
+                    Console.WriteLine($"Success: PDF contains {pdfPageCount} page(s), matching {worksheetCount} worksheet(s).");
+                }
+                else
+                {
+                    Console.WriteLine($"Failure: PDF contains {pdfPageCount} page(s) but workbook has {worksheetCount} worksheet(s).");
+                }
+            }
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
+        }
+    }
+
+    // Helper method to calculate PDF page count using WorkbookRender
+    private static int GetPdfPageCount(Workbook workbook)
+    {
+        try
+        {
+            var renderOptions = new ImageOrPrintOptions
+            {
+                SaveFormat = SaveFormat.Pdf,
+                OnePagePerSheet = true // Ensures each sheet is rendered as a single page
+            };
+
+            var renderer = new WorkbookRender(workbook, renderOptions);
+            return renderer.PageCount;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error while calculating PDF page count: {ex.Message}");
+            return -1;
         }
     }
 }

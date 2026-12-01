@@ -1,104 +1,158 @@
-// Title: Batch convert multiple Excel workbooks to PDF in C# with Aspose.Cells while detecting cell borders to control gridline export
-// Common Searches: c# Aspose.Cells batch convert all .xlsx files in a folder to PDF | how to detect any cell border in an Excel workbook using Aspose.Cells before PDF export | conditionally export gridlines when converting Excel to PDF with Aspose.Cells based on border presence | iterate used range of worksheets to find borders in Aspose.Cells C# example | process multiple workbooks and save PDFs to an output directory using Aspose.Cells
-// Tags: batch excel to pdf conversion Aspose.Cells C# | cell border detection Aspose.Cells workbook | conditional ExportGridLines PdfSaveOptions | scan used range for borders Aspose.Cells | folder based workbook processing Aspose.Cells | error handling during bulk pdf conversion C#
+// Title: Batch convert Excel workbooks to HTML with conditional ExportGridLines based on worksheet border detection using Aspose.Cells for .NET
+// Common Searches: c# Aspose.Cells batch convert xlsx to html exportgridlines only when borders are present | how to detect borders in an Excel worksheet with Aspose.Cells before saving as HTML | save multiple Excel files as HTML using Aspose.Cells and preserve hidden worksheets | set HtmlSaveOptions.ExportGridLines dynamically based on cell border style in C# | convert all workbooks in a folder to HTML with Aspose.Cells and conditional grid lines
+// Tags: batch excel to html conversion Aspose.Cells | conditional ExportGridLines HtmlSaveOptions | worksheet border detection Aspose.Cells | preserve hidden worksheets Aspose.Cells HTML export | export entire workbook Aspose.Cells HtmlSaveOptions
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
 
-// The sample loads each .xlsx file from a specified input directory, scans every worksheet's used range to determine if any cell has a border, and then saves the workbook as a PDF using Aspose.Cells. Gridline export can be toggled via PdfSaveOptions based on the border detection result, and all PDFs are written to an output folder with basic error handling and logging.
-class Program
+namespace BatchWorkbookConversion
 {
-    static void Main()
+    // The program scans an input folder for Excel files, loads each workbook with Aspose.Cells, checks all worksheets for any visible cell borders, sets HtmlSaveOptions.ExportGridLines to true only when borders are found, and saves each workbook as an HTML file in an output folder, preserving hidden sheets and exporting the entire workbook.
+    class Program
     {
-        // Input and output directories
-        string inputDir = @"C:\Input";
-        string outputDir = @"C:\Output";
-
-        // Verify input directory exists
-        if (!Directory.Exists(inputDir))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input directory does not exist: {inputDir}");
-            return;
-        }
-
-        // Ensure output directory exists
-        Directory.CreateDirectory(outputDir);
-
-        // Process each Excel workbook in the input folder
-        foreach (string filePath in Directory.GetFiles(inputDir, "*.xlsx"))
-        {
-            // Verify the file exists before attempting to load
-            if (!File.Exists(filePath))
-            {
-                Console.WriteLine($"File not found: {filePath}");
-                continue;
-            }
-
             try
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(filePath);
-                bool hasBorders = false;
+                // Define input and output directories (modify as needed or pass via args).
+                string inputFolder = @"InputWorkbooks";
+                string outputFolder = @"OutputHtml";
 
-                // Scan worksheets for any cell that has a border
-                foreach (Worksheet sheet in workbook.Worksheets)
+                // Verify input folder exists.
+                if (!Directory.Exists(inputFolder))
                 {
-                    Cells cells = sheet.Cells;
-                    // Determine the used range to limit iteration
-                    AsposeRange usedRange = cells.MaxDisplayRange;
-
-                    if (usedRange != null)
-                    {
-                        int startRow = usedRange.FirstRow;
-                        int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
-                        int startCol = usedRange.FirstColumn;
-                        int endCol = usedRange.FirstColumn + usedRange.ColumnCount - 1;
-
-                        for (int row = startRow; row <= endRow && !hasBorders; row++)
-                        {
-                            for (int col = startCol; col <= endCol && !hasBorders; col++)
-                            {
-                                Style style = cells[row, col].GetStyle();
-                                if (HasAnyBorder(style))
-                                {
-                                    hasBorders = true;
-                                }
-                            }
-                        }
-                    }
-
-                    if (hasBorders) break;
+                    Console.WriteLine($"Input folder '{inputFolder}' does not exist.");
+                    return;
                 }
 
-                // Configure PDF save options (default gridlines are exported)
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                // Ensure output folder exists.
+                Directory.CreateDirectory(outputFolder);
 
-                // Build output file path
-                string outputFile = Path.Combine(outputDir,
-                    Path.GetFileNameWithoutExtension(filePath) + ".pdf");
+                // Retrieve all files in the input folder.
+                string[] excelFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
+                if (excelFiles.Length == 0)
+                {
+                    Console.WriteLine("No files found in the input folder.");
+                    return;
+                }
 
-                // Save the workbook as PDF with the configured options
-                workbook.Save(outputFile, pdfOptions);
-                Console.WriteLine($"Converted: {filePath} -> {outputFile}");
+                foreach (string filePath in excelFiles)
+                {
+                    // Process only supported Excel extensions.
+                    string ext = Path.GetExtension(filePath).ToLowerInvariant();
+                    if (ext != ".xlsx" && ext != ".xls" && ext != ".xlsm")
+                    {
+                        Console.WriteLine($"Skipping unsupported file: {Path.GetFileName(filePath)}");
+                        continue;
+                    }
+
+                    // Ensure the file actually exists before attempting to load.
+                    if (!File.Exists(filePath))
+                    {
+                        Console.WriteLine($"File not found: {filePath}");
+                        continue;
+                    }
+
+                    try
+                    {
+                        Console.WriteLine($"Processing: {Path.GetFileName(filePath)}");
+
+                        // Load the workbook.
+                        Workbook workbook = new Workbook(filePath);
+
+                        // Determine whether any worksheet contains borders.
+                        bool workbookHasBorders = false;
+                        foreach (Worksheet ws in workbook.Worksheets)
+                        {
+                            if (WorksheetContainsBorders(ws))
+                            {
+                                workbookHasBorders = true;
+                                break;
+                            }
+                        }
+
+                        // Configure HTML save options.
+                        HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                        {
+                            // Export grid lines only when borders are present.
+                            ExportGridLines = workbookHasBorders,
+
+                            // Export the whole workbook (not only the active sheet).
+                            ExportActiveWorksheetOnly = false,
+
+                            // Keep hidden worksheets in the output.
+                            ExportHiddenWorksheet = true
+                        };
+
+                        // Build output file name.
+                        string outputFileName = Path.GetFileNameWithoutExtension(filePath) + ".html";
+                        string outputPath = Path.Combine(outputFolder, outputFileName);
+
+                        // Save the workbook as HTML.
+                        workbook.Save(outputPath, htmlOptions);
+
+                        Console.WriteLine($"Saved HTML: {outputFileName} (ExportGridLines = {htmlOptions.ExportGridLines})");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Error processing file '{Path.GetFileName(filePath)}': {ex.Message}");
+                    }
+                }
+
+                Console.WriteLine("Batch conversion completed.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                Console.WriteLine($"Unexpected error: {ex.Message}");
             }
         }
-    }
 
-    // Helper method to determine if a style contains any border
-    static bool HasAnyBorder(Style style)
-    {
-        // Iterate through all BorderType values and check line style
-        foreach (BorderType bt in Enum.GetValues(typeof(BorderType)))
+        /// <param name="worksheet">Worksheet to examine.</param>
+        /// <returns>True if a border is found; otherwise false.</returns>
+        private static bool WorksheetContainsBorders(Worksheet worksheet)
         {
-            if (style.Borders[bt].LineStyle != CellBorderType.None)
-                return true;
+            // Determine the used range to limit iteration.
+            int maxRow = worksheet.Cells.MaxDataRow;
+            int maxCol = worksheet.Cells.MaxDataColumn;
+
+            // Empty sheet – no borders.
+            if (maxRow < 0 || maxCol < 0)
+                return false;
+
+            for (int row = 0; row <= maxRow; row++)
+            {
+                for (int col = 0; col <= maxCol; col++)
+                {
+                    Cell cell = worksheet.Cells[row, col];
+                    Style style = cell.GetStyle();
+
+                    // Examine each border side using the correct BorderType members.
+                    if (HasVisibleBorder(style.Borders[BorderType.LeftBorder]) ||
+                        HasVisibleBorder(style.Borders[BorderType.RightBorder]) ||
+                        HasVisibleBorder(style.Borders[BorderType.TopBorder]) ||
+                        HasVisibleBorder(style.Borders[BorderType.BottomBorder]) ||
+                        HasVisibleBorder(style.Borders[BorderType.DiagonalDown]) ||
+                        HasVisibleBorder(style.Borders[BorderType.DiagonalUp]) ||
+                        HasVisibleBorder(style.Borders[BorderType.Vertical]) ||
+                        HasVisibleBorder(style.Borders[BorderType.Horizontal]))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
-        return false;
+
+        /// <summary>
+        /// Determines whether the specified border is visible.
+        /// </summary>
+        /// <param name="border">Border to evaluate.</param>
+        /// <returns>True if the border is visible; otherwise false.</returns>
+        private static bool HasVisibleBorder(Border border)
+        {
+            return border != null && border.LineStyle != CellBorderType.None;
+        }
     }
 }

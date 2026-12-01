@@ -1,62 +1,108 @@
-// Title: Check for existing workbook theme before applying bulk theme changes with Aspose.Cells for .NET
-// Common Searches: how to verify if an Excel workbook has a theme using Aspose.Cells C# | batch process Excel files to detect theme presence with Aspose.Cells | skip theme modification for workbooks without a theme Aspose.Cells .NET | list .xlsx files and check Theme property in Aspose.Cells | determine if workbook.Theme is set before updating colors Aspose.Cells
-// Tags: workbook theme detection Aspose.Cells | bulk workbook processing C# Aspose.Cells | theme property check Excel .NET | iterate .xlsx files Aspose.Cells | conditional theme update Aspose.Cells
+// Title: Detect workbook theme and apply bulk theme color changes to multiple Excel files using Aspose.Cells for .NET
+// Common Searches: how to check if an Excel workbook has a theme with Aspose.Cells in C# | bulk change Excel theme accent colors across many .xlsx files using Aspose.Cells | apply SetThemeColor only when workbook.Theme is not empty in C# | C# program to update Excel theme colors conditionally for files in a folder | Aspose.Cells detect theme before modifying theme colors
+// Tags: detect workbook theme Aspose.Cells C# | bulk update Excel theme colors Aspose.Cells | conditional SetThemeColor operation | process multiple .xlsx files Aspose.Cells | theme presence check before modification | set accent1 color Aspose.Cells
 
 using System;
 using System.IO;
 using System.Drawing;
 using Aspose.Cells;
 
-// The example iterates over all .xlsx files in a folder, loads each workbook with Aspose.Cells for .NET, checks whether the workbook's Theme property is non‑empty to determine if a theme exists, logs the result, and saves the workbook (unchanged) to an output directory.
-class Program
+namespace BulkThemeUpdater
 {
-    static void Main()
+    // The example loads each .xlsx file from a source folder, checks the Workbook.Theme property to see if a theme exists, and when a theme is present it updates theme colors (e.g., Accent1 and Text1) using SetThemeColor before saving the workbook to an output folder.
+    class Program
     {
-        // Folder containing the workbooks to process
-        string inputFolder = @"C:\InputWorkbooks";
-        // Folder where the updated workbooks will be saved
-        string outputFolder = @"C:\OutputWorkbooks";
-
-        // Ensure the input directory exists
-        if (!Directory.Exists(inputFolder))
+        /// <param name="workbook">The workbook to inspect.</param>
+        /// <returns>True if a theme is present; otherwise false.</returns>
+        private static bool HasTheme(Workbook workbook)
         {
-            Console.WriteLine($"Input folder does not exist: {inputFolder}");
-            return;
+            // The Theme property returns a string with the theme name.
+            // For workbooks created from scratch the default theme name is usually "Office".
+            // If the workbook was created without any theme (unlikely) the property may be null or empty.
+            return !string.IsNullOrEmpty(workbook.Theme);
         }
 
-        // Ensure the output directory exists
-        Directory.CreateDirectory(outputFolder);
-
-        // Process each .xlsx file in the input folder
-        foreach (string filePath in Directory.GetFiles(inputFolder, "*.xlsx"))
+        /// <summary>
+        /// Applies a bulk theme update to the given workbook.
+        /// In this example we change the Accent1 theme color to a custom color.
+        /// </summary>
+        /// <param name="workbook">The workbook to modify.</param>
+        private static void ApplyBulkThemeUpdate(Workbook workbook)
         {
-            try
+            // Example: change Accent1 to a bright orange.
+            Color newAccent1 = Color.FromArgb(255, 165, 0); // Orange
+            workbook.SetThemeColor(ThemeColorType.Accent1, newAccent1);
+
+            // You can add more theme color changes here if needed.
+            // For demonstration we also change Text1 to a dark gray.
+            workbook.SetThemeColor(ThemeColorType.Text1, Color.FromArgb(64, 64, 64));
+        }
+
+        static void Main(string[] args)
+        {
+            // Validate input arguments.
+            if (args.Length < 2)
             {
-                if (!File.Exists(filePath))
+                Console.WriteLine("Usage: BulkThemeUpdater <sourceFolder> <outputFolder>");
+                return;
+            }
+
+            string sourceFolder = args[0];
+            string outputFolder = args[1];
+
+            if (!Directory.Exists(sourceFolder))
+            {
+                Console.WriteLine($"Source folder does not exist: {sourceFolder}");
+                return;
+            }
+
+            // Ensure the output folder exists.
+            Directory.CreateDirectory(outputFolder);
+
+            // Process each .xlsx file in the source folder (non‑recursive for simplicity).
+            string[] files = Directory.GetFiles(sourceFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
+            if (files.Length == 0)
+            {
+                Console.WriteLine("No .xlsx files found in the source folder.");
+                return;
+            }
+
+            foreach (string filePath in files)
+            {
+                try
                 {
-                    Console.WriteLine($"File not found: {filePath}");
-                    continue;
+                    Console.WriteLine($"Processing file: {Path.GetFileName(filePath)}");
+
+                    // Load the workbook.
+                    Workbook workbook = new Workbook(filePath);
+
+                    // Check if the workbook contains a theme.
+                    if (HasTheme(workbook))
+                    {
+                        Console.WriteLine("  Theme detected. Applying bulk theme updates...");
+
+                        // Apply the bulk theme changes.
+                        ApplyBulkThemeUpdate(workbook);
+
+                        // Build the output file path.
+                        string outputFilePath = Path.Combine(outputFolder, Path.GetFileName(filePath));
+
+                        // Save the modified workbook.
+                        workbook.Save(outputFilePath, SaveFormat.Xlsx);
+                        Console.WriteLine($"  Saved updated workbook to: {outputFilePath}");
+                    }
+                    else
+                    {
+                        Console.WriteLine("  No theme found. Skipping bulk update.");
+                    }
                 }
-
-                // Load the workbook (lifecycle rule: load)
-                Workbook workbook = new Workbook(filePath);
-
-                // Determine whether the workbook has a theme defined
-                bool hasTheme = !string.IsNullOrEmpty(workbook.Theme);
-                Console.WriteLine($"{Path.GetFileName(filePath)} - Contains Theme: {hasTheme}");
-
-                // If a theme exists, you could modify it here using the appropriate API.
-                // The ThemeColorScheme property is not available in this version of Aspose.Cells,
-                // so theme modification is omitted.
-
-                // Save the (potentially) modified workbook (lifecycle rule: save)
-                string outputPath = Path.Combine(outputFolder, Path.GetFileName(filePath));
-                workbook.Save(outputPath);
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"  Error processing file '{Path.GetFileName(filePath)}': {ex.Message}");
+                }
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
-            }
+
+            Console.WriteLine("Bulk theme update operation completed.");
         }
     }
 }

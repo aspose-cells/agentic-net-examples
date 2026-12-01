@@ -1,48 +1,54 @@
-// Title: Evaluate only the A1:D20 formulas in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# calculate formulas in a defined range without full workbook recalculation | How to use Worksheet.CalculateFormula to evaluate A1:D20 only | Partial formula evaluation in Excel file with Aspose.Cells .NET API | Limit formula calculation to specific cells using Aspose.Cells C# | Evaluate formulas in range A1:D20 and save workbook with Aspose.Cells
-// Tags: Worksheet.CalculateFormula method .NET | evaluate formulas specific range Aspose.Cells | limit workbook recalculation Excel | range based formula calculation Aspose.Cells | A1:D20 formula evaluation C#
+// Title: How to calculate only formulas in a specific range (A1:D20) using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells calculate formulas in a selected range C# | Partial workbook calculation example with Aspose.Cells .NET | Evaluate formulas only in cells A1 to D20 using Aspose.Cells | C# code to iterate and calculate formulas in a defined cell area with Aspose.Cells | Skip full workbook recalculation when updating formulas in Aspose.Cells
+// Tags: partial formula calculation Aspose.Cells | Cell.Calculate range evaluation C# | Aspose.Cells selective recalculation | evaluate formulas in defined cell area .NET | skip full workbook calculation Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing Excel workbook, selects the first worksheet, defines the cell range A1:D20, and calls Worksheet.CalculateFormula with that range to evaluate only those formulas. The workbook is then saved to a new file, with checks for missing input files and exception handling.
+// The example loads a workbook, defines the cell area A1:D20, iterates through each cell in that range, and calls Cell.Calculate with default CalculationOptions only for cells that contain formulas, then saves the file, avoiding a full workbook recalculation.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Define input and output file paths
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Load the workbook if the file exists; otherwise create a new workbook.
+            Workbook workbook = File.Exists(inputPath) ? new Workbook(inputPath) : new Workbook();
+
+            // Access the first worksheet.
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Define the target range A1:D20.
+            CellArea targetRange = CellArea.CreateCellArea("A1", "D20");
+
+            // Prepare calculation options (default settings).
+            CalculationOptions calcOptions = new CalculationOptions();
+
+            // Iterate through each cell in the defined range.
+            for (int row = targetRange.StartRow; row <= targetRange.EndRow; row++)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                for (int col = targetRange.StartColumn; col <= targetRange.EndColumn; col++)
+                {
+                    Cell cell = worksheet.Cells[row, col];
+
+                    // If the cell contains a formula, calculate only that cell.
+                    if (cell.IsFormula)
+                    {
+                        cell.Calculate(calcOptions); // Evaluate the cell's formula with options
+                    }
+                }
             }
 
-            // Load the workbook from the input file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet (or specify by name/index as needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Define the range to calculate formulas (A1:D20)
-            string range = "A1:D20";
-
-            // Evaluate formulas only within the specified range
-            sheet.CalculateFormula(range);
-
-            // Save the workbook to the output file
+            // Save the workbook after partial calculation.
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Handle unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -1,33 +1,23 @@
-// Title: Read the DocumentVersion built‑in property from an Aspose.Cells workbook in C#
-// Common Searches: C# Aspose.Cells get DocumentVersion from BuiltInDocumentProperties | how to read Excel file version using Aspose.Cells API in .NET | access built‑in document properties of a workbook with Aspose.Cells | retrieve workbook version information programmatically with Aspose.Cells
-// Tags: Aspose.Cells BuiltInDocumentProperties API | read DocumentVersion property C# | retrieve Excel workbook version Aspose.Cells | access built‑in document properties .NET | get workbook version information Aspose.Cells
+// Title: Read the DocumentVersion built-in property from an Aspose.Cells Workbook using C#
+// Common Searches: C# Aspose.Cells how to read the DocumentVersion built-in property from a workbook | Get Excel document version property with Aspose.Cells in .NET | Retrieve built-in DocumentVersion from a new Workbook using Aspose.Cells for C# | Aspose.Cells read built-in properties like DocumentVersion programmatically | Example code to access DocumentVersion property in Aspose.Cells .NET
+// Tags: Aspose.Cells read built-in document version | C# retrieve Excel DocumentVersion property | Workbook built-in properties extraction Aspose | Aspose.Cells DocumentVersion access example | C# get built-in properties from Excel workbook | Aspose.Cells .NET built-in property usage
 
 using Aspose.Cells;
 using System;
 
-// The example creates an empty Workbook, accesses its BuiltInDocumentProperties collection, safely reads the "DocumentVersion" property (defaulting to "Unknown" if missing), and prints the version to the console, with exception handling for unexpected errors.
+// The example creates a Workbook, accesses its BuiltInDocumentProperties collection, reads the "DocumentVersion" property (or reports it as not set), and prints the value to the console.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            // Instantiate a new (empty) workbook
-            Workbook workbook = new Workbook();
+        // Instantiate a new workbook
+        Workbook workbook = new Workbook();
 
-            // Access the built‑in document properties collection
-            var builtInProps = workbook.BuiltInDocumentProperties;
+        // Retrieve the built‑in property "DocumentVersion"
+        var docVersionProp = workbook.BuiltInDocumentProperties["DocumentVersion"];
+        string version = docVersionProp != null ? docVersionProp.Value?.ToString() : "Not set";
 
-            // Retrieve the "DocumentVersion" property value safely
-            string documentVersion = builtInProps["DocumentVersion"]?.Value?.ToString() ?? "Unknown";
-
-            // Display the version information
-            Console.WriteLine("Document Version: " + documentVersion);
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors
-            Console.WriteLine("Error: " + ex.Message);
-        }
+        // Display the version information
+        Console.WriteLine($"DocumentVersion: {version}");
     }
 }

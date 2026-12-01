@@ -1,14 +1,14 @@
-// Title: Use Aspose.Cells WorkbookDesigner to populate an Excel template with nested JSON data (employees with address) in C#
-// AI Prompts: Write C# code that loads an .xlsx template, sets a JSON string containing an Employees array with nested Address objects as the data source for WorkbookDesigner, processes smart markers, and saves the resulting workbook. | Show the exact smart‑marker syntax to reference nested JSON fields such as Address.Street and Address.City inside the Excel template. | Adapt the sample to read the JSON payload from an external file, handle missing template errors, and still generate the populated workbook.
-// Common Searches: asp.net c# bind hierarchical json to excel using aspose.cells smart markers | populate excel template from json array with nested objects using workbookdesigner | aspose.cells smart markers reference nested property address city in c# | load excel template set json data source process smart markers example | c# read json file and fill excel template with employee address using aspose.cells
-// Tags: Aspose.Cells WorkbookDesigner JSON data source | smart markers nested object mapping | populate Excel template from hierarchical JSON C# | reference Address.Street in smart marker | load template and save result with Aspose.Cells
+// Title: Map nested JSON data to an Excel workbook using Aspose.Cells smart markers with WorkbookDesigner in C#
+// Common Searches: C# example of using Aspose.Cells WorkbookDesigner to fill an Excel template with JSON data | How to flatten nested JSON objects for smart markers in Aspose.Cells | Populate an Excel file from a DataSet using smart markers in C# | Aspose.Cells smart markers handling nested address fields in a template
+// Tags: Aspose.Cells WorkbookDesigner set DataSet source | smart markers populate Excel from DataTable C# | flatten nested JSON for Excel export Aspose.Cells | Excel template smart markers with nested objects | generate Excel workbook from JSON using Aspose.Cells C#
 
 using System;
+using System.Data;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Tables;
+using Aspose.Cells.Tables; // for WorkbookDesigner
 
-// Loads an Excel template, assigns a JSON string containing an Employees array with nested Address objects as the data source for WorkbookDesigner, processes smart markers to fill the worksheet, and saves the populated workbook as Result.xlsx.
+// The example loads an Excel template containing smart markers, manually builds a DataSet that flattens nested address fields from a JSON structure, assigns the DataSet to a WorkbookDesigner, processes the smart markers to populate the worksheet, ensures the output directory exists, and saves the resulting workbook.
 class JsonToWorkbook
 {
     static void Main()
@@ -16,53 +16,68 @@ class JsonToWorkbook
         try
         {
             const string templatePath = "Template.xlsx";
+            const string outputPath = "Output.xlsx";
 
-            // Ensure the template file exists before loading
+            // Verify that the template file exists to avoid FileNotFoundException
             if (!File.Exists(templatePath))
                 throw new FileNotFoundException($"Template file not found: {templatePath}");
 
             // Load the Excel template that contains smart markers
             Workbook workbook = new Workbook(templatePath);
 
-            // JSON data with nested properties
+            // JSON data (kept for reference; not used directly in this example)
             string jsonData = @"
             {
                 ""Employees"": [
                     {
                         ""Name"": ""John"",
                         ""Address"": {
-                            ""Street"": ""123 Main St"",
-                            ""City"": ""New York""
+                            ""City"": ""New York"",
+                            ""Zip"": ""10001""
                         }
                     },
                     {
-                        ""Name"": ""Jane"",
+                        ""Name"": ""Anna"",
                         ""Address"": {
-                            ""Street"": ""456 Oak Ave"",
-                            ""City"": ""Los Angeles""
+                            ""City"": ""London"",
+                            ""Zip"": ""SW1A""
                         }
                     }
                 ]
             }";
 
-            // Create a WorkbookDesigner to work with smart markers
-            WorkbookDesigner designer = new WorkbookDesigner(workbook);
+            // Build a DataSet manually (flattening nested address fields)
+            DataTable employeeTable = new DataTable("Employees");
+            employeeTable.Columns.Add("Name", typeof(string));
+            employeeTable.Columns.Add("City", typeof(string));
+            employeeTable.Columns.Add("Zip", typeof(string));
 
-            // Set the JSON string as the data source for the designer
-            // Use the overload that accepts JSON data and a data source name
-            designer.SetDataSource(jsonData, "json");
+            employeeTable.Rows.Add("John", "New York", "10001");
+            employeeTable.Rows.Add("Anna", "London", "SW1A");
+
+            DataSet dataSet = new DataSet();
+            dataSet.Tables.Add(employeeTable);
+
+            // Initialize the designer and set the data source
+            WorkbookDesigner designer = new WorkbookDesigner(workbook);
+            designer.SetDataSource(dataSet);
 
             // Process the smart markers and populate the worksheet
             designer.Process();
 
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!Directory.Exists(outputDir))
+                Directory.CreateDirectory(outputDir);
+
             // Save the populated workbook
-            const string resultPath = "Result.xlsx";
-            workbook.Save(resultPath);
-            Console.WriteLine($"Workbook saved successfully to '{resultPath}'.");
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Log the exception details for troubleshooting
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

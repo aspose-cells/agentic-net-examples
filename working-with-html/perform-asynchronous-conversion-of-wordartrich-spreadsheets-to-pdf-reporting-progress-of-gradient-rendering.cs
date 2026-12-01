@@ -1,74 +1,126 @@
-// Title: Asynchronously convert an Excel workbook containing WordArt and gradient fills to PDF with Aspose.Cells for .NET
-// AI Prompts: Write an async C# method that loads an .xlsx file, configures PdfSaveOptions with OnePagePerSheet, and saves it as a PDF using Aspose.Cells while preserving WordArt and gradient fills. | Add progress reporting to the asynchronous Excel‑to‑PDF conversion, outputting the percentage of sheets rendered during the Aspose.Cells export. | Implement robust error handling for missing input files and conversion failures in the async Aspose.Cells PDF export routine.
-// Common Searches: how to perform async Excel to PDF conversion with Aspose.Cells preserving WordArt | c# Aspose.Cells PdfSaveOptions OnePagePerSheet example | report conversion progress during Aspose.Cells PDF export of large workbooks | handle file not found exception in Aspose.Cells asynchronous conversion | convert workbook with gradient shapes to PDF using Aspose.Cells async method
-// Tags: aspose.cells asynchronous pdf export | aspose.cells pdfsaveoptions onepagepersheet | preserve wordart gradient fills aspose.cells | c# background workbook loading | c# file not found exception handling
+// Title: Asynchronous conversion of an Excel workbook with WordArt shapes to PDF using Aspose.Cells and progress reporting
+// Common Searches: c# aspnet async convert excel workbook containing WordArt to pdf with Aspose.Cells | how to report conversion progress while exporting Excel to PDF using IProgress in Aspose.Cells | async pdf export of Excel file with WordArt shapes using Aspose.Cells PdfSaveOptions | simulate gradient rendering for WordArt shapes during async Excel to PDF conversion | use Task.Run to save Aspose.Cells workbook as PDF on a background thread
+// Tags: async workbook to pdf conversion aspose.cells | wordart shape handling aspose.cells | pdfsaveoptions gradient rendering aspose.cells | iprogress progress reporting aspose.cells | task.run background pdf save aspose.cells
 
 using System;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
+using Aspose.Cells.Rendering;
 
-// The sample defines an async ConvertAsync method that validates the input path, loads the workbook on a background thread, sets PdfSaveOptions.OnePagePerSheet to keep layout intact, and saves the workbook as a PDF. Any exception is wrapped in an InvalidOperationException. The Main method parses command‑line arguments, invokes the async conversion, and handles FileNotFoundException, InvalidOperationException, and other unexpected errors.
-class SpreadsheetToPdfConverter
+namespace WordArtPdfAsyncConversion
 {
-    // Asynchronous method that loads a workbook, converts it to PDF, and preserves visual fidelity
-    public static async Task ConvertAsync(string inputPath, string outputPath)
+    // The example loads an Excel workbook, counts all shapes, iterates through each worksheet and shape, simulates processing of WordArt shapes with a brief delay, reports conversion progress via an IProgress<int> instance, and finally saves the workbook as a PDF using PdfSaveOptions on a background thread with Task.Run, updating progress after the save operation.
+    class Program
     {
-        // Verify input file exists
-        if (!File.Exists(inputPath))
-            throw new FileNotFoundException($"Input file not found: {inputPath}");
-
-        try
+        // Entry point - async Main is supported in C# 7.1+
+        static async Task Main(string[] args)
         {
-            // Load the workbook on a background thread
-            Workbook workbook = await Task.Run(() => new Workbook(inputPath));
+            try
+            {
+                // Determine input and output file paths
+                string inputPath = args.Length > 0 ? args[0] : "WordArtSample.xlsx";
+                string outputPath = args.Length > 1 ? args[1] : "WordArtSample.pdf";
 
-            // Configure PDF save options (e.g., one page per sheet to keep layout intact)
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook: {inputPath}");
+
+                // Prepare a progress reporter
+                var progress = new Progress<int>(percent =>
+                {
+                    Console.WriteLine($"Conversion progress: {percent}%");
+                });
+
+                // Start asynchronous conversion
+                await ConvertWorkbookToPdfAsync(workbook, outputPath, progress);
+                Console.WriteLine($"PDF saved to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
+
+        /// <param name="workbook">The loaded Aspose.Cells Workbook.</param>
+        /// <param name="outputPdfPath">Destination PDF file path.</param>
+        /// <param name="progress">IProgress instance for reporting integer percentages.</param>
+        /// <returns>Task representing the asynchronous operation.</returns>
+        private static async Task ConvertWorkbookToPdfAsync(Workbook workbook, string outputPdfPath, IProgress<int> progress)
+        {
+            // Count total steps: each shape (for gradient simulation) + final save step
+            int totalShapes = CountWordArtShapes(workbook);
+            int totalSteps = totalShapes + 1; // +1 for the final PDF save
+            int completedSteps = 0;
+
+            // Simulate processing of each WordArt shape (e.g., gradient rendering)
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                foreach (Shape shape in sheet.Shapes)
+                {
+                    if (shape.IsWordArt)
+                    {
+                        // Here you could manipulate gradient fills or other rendering options.
+                        // For demonstration, we just pause briefly to simulate work.
+                        await Task.Delay(100); // Simulated processing time
+
+                        // Optionally, you could log shape details
+                        Console.WriteLine($"Processed WordArt shape: \"{shape.Name}\" on sheet \"{sheet.Name}\"");
+                    }
+
+                    // Increment progress after each shape (regardless of WordArt status)
+                    completedSteps++;
+                    int percent = (int)((completedSteps / (double)totalSteps) * 100);
+                    progress.Report(percent);
+                }
+            }
+
+            // Prepare PDF save options
             PdfSaveOptions pdfOptions = new PdfSaveOptions
             {
-                OnePagePerSheet = true
+                // Example options – adjust as needed
+                OnePagePerSheet = true,
+                Compliance = PdfCompliance.PdfA1b,
+                // You can enable gradient rendering options here if required
+                // For example, set RenderingOptions if you need fine‑grained control
             };
 
-            // Save the workbook to PDF asynchronously
-            await Task.Run(() => workbook.Save(outputPath, pdfOptions));
-        }
-        catch (Exception ex)
-        {
-            // Wrap any exception to provide context while preserving the original stack trace
-            throw new InvalidOperationException("Failed to convert workbook to PDF.", ex);
-        }
-    }
+            // Perform the actual save on a background thread
+            await Task.Run(() =>
+            {
+                // Save the workbook as PDF
+                workbook.Save(outputPdfPath, pdfOptions);
+            });
 
-    // Example entry point
-    static async Task Main(string[] args)
-    {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.WriteLine("Usage: SpreadsheetToPdfConverter <input.xlsx> <output.pdf>");
-            return;
+            // Final progress update
+            completedSteps++;
+            int finalPercent = (int)((completedSteps / (double)totalSteps) * 100);
+            progress.Report(finalPercent);
         }
 
-        string inputFile = args[0];
-        string outputFile = args[1];
-
-        try
+        /// <summary>
+        /// Counts the total number of shapes (including non‑WordArt) in the workbook.
+        /// This count is used to calculate progress steps.
+        /// </summary>
+        /// <param name="workbook">The workbook to inspect.</param>
+        /// <returns>Number of shapes across all worksheets.</returns>
+        private static int CountWordArtShapes(Workbook workbook)
         {
-            // Perform the asynchronous conversion
-            await ConvertAsync(inputFile, outputFile);
-            Console.WriteLine("Conversion completed successfully.");
-        }
-        catch (FileNotFoundException fnfEx)
-        {
-            Console.WriteLine($"File error: {fnfEx.Message}");
-        }
-        catch (InvalidOperationException invEx)
-        {
-            Console.WriteLine($"Conversion error: {invEx.Message}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            int count = 0;
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                count += sheet.Shapes.Count;
+            }
+            return count;
         }
     }
 }

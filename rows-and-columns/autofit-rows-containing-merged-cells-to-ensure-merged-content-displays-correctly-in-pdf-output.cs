@@ -1,58 +1,51 @@
-// Title: Auto-fit rows that contain merged cells before exporting an Excel worksheet to PDF using Aspose.Cells for .NET
-// AI Prompts: Create C# code that enumerates all merged cell areas in a worksheet, calls worksheet.AutoFitRow for every row in those areas, and then saves the workbook as a PDF. | Write a reusable C# method with Aspose.Cells that adjusts the height of rows involved in merged ranges and returns a workbook ready for PDF conversion.
-// Common Searches: c# asp.net auto fit rows with merged cells before pdf export using Aspose.Cells | how to adjust row height for merged cells when converting Excel to PDF with Aspose.Cells | Aspose.Cells merged cell row height issue in PDF output | auto fit rows for merged ranges Aspose.Cells .NET example | worksheet.AutoFitRow merged cells PDF conversion problem solution
-// Tags: auto-fit rows merged cells Aspose.Cells | merged cell row height PDF export .NET | worksheet.AutoFitRow merged ranges | Aspose.Cells adjust row height for merged areas | Excel to PDF merged cells handling
+// Title: Auto‑fit rows that contain merged cells before saving an Excel workbook as PDF using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells auto fit row height for merged cells prior to PDF conversion | How to ensure merged cell content displays correctly in PDF with Aspose.Cells .NET | Auto‑fit rows that include merged ranges before exporting to PDF in Aspose.Cells | Adjust row heights of merged cells in an Excel workbook using Aspose.Cells C# | Aspose.Cells .NET PDF export merged cells row height issue fix
+// Tags: auto-fit rows merged cells Aspose.Cells | pdf conversion row height adjustment .NET | worksheet merged range row auto-fit C# | Aspose.Cells export merged rows to PDF | row height handling merged cells Excel
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The example loads an existing XLSX workbook, iterates over each merged cell area in the first worksheet, auto‑fits every row that participates in those merged ranges, and then saves the workbook as a PDF so that merged content is rendered correctly.
+class Program
 {
-    // The example loads an Excel workbook, detects every merged cell range, auto-fits each row that participates in those ranges to ensure proper display, and then saves the result as a PDF, including basic error handling for missing files.
-    class Program
+    static void Main()
     {
-        static void Main()
+        try
         {
-            try
+            const string inputFile = "input.xlsx";
+            const string outputFile = "output.pdf";
+
+            // Verify that the input workbook exists
+            if (!File.Exists(inputFile))
             {
-                string inputFile = "input.xlsx";
-                string outputFile = "output.pdf";
-
-                // Verify that the input file exists
-                if (!File.Exists(inputFile))
-                {
-                    Console.WriteLine($"Input file not found: {inputFile}");
-                    return;
-                }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(inputFile);
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Retrieve merged cell areas
-                CellArea[] mergedAreas = worksheet.Cells.GetMergedAreas();
-
-                // Auto‑fit rows that participate in merged ranges
-                foreach (CellArea area in mergedAreas)
-                {
-                    int firstRow = area.StartRow;
-                    int lastRow = area.EndRow;
-
-                    for (int row = firstRow; row <= lastRow; row++)
-                    {
-                        worksheet.AutoFitRow(row);
-                    }
-                }
-
-                // Save the workbook as PDF
-                workbook.Save(outputFile, SaveFormat.Pdf);
-                Console.WriteLine($"PDF saved successfully: {outputFile}");
+                Console.WriteLine($"Error: Input file \"{inputFile}\" was not found.");
+                return;
             }
-            catch (Exception ex)
+
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputFile);
+
+            // Get the first worksheet (adjust index if needed)
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Iterate through all merged cell areas in the worksheet
+            foreach (CellArea mergedArea in sheet.Cells.MergedCells)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Auto‑fit each row that participates in the merged area
+                for (int row = mergedArea.StartRow; row <= mergedArea.EndRow; row++)
+                {
+                    sheet.AutoFitRow(row);
+                }
             }
+
+            // Save the workbook as PDF; merged content will be displayed correctly
+            workbook.Save(outputFile, SaveFormat.Pdf);
+            Console.WriteLine($"Workbook successfully saved as \"{outputFile}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

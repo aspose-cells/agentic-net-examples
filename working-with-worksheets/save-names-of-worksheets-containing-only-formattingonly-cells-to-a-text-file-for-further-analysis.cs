@@ -1,37 +1,78 @@
-// Title: Write worksheet names that contain only formatting (no data) to a text file with Aspose.Cells for .NET
-// AI Prompts: Generate C# code that scans an Excel workbook using Aspose.Cells, identifies worksheets where MaxDataRow equals -1, and writes each worksheet name to a new line in a .txt file. | Create a reusable C# method with Aspose.Cells that returns a list of sheet names that have only style information and saves the list to a user‑specified text file path. | Provide a C# snippet that records both the index and name of formatting‑only worksheets into a CSV file using Aspose.Cells.
-// Common Searches: Aspose.Cells C# find worksheets with only styles and export their names | how to list Excel sheets that have no data rows but contain formatting using Aspose.Cells | save names of formatting‑only worksheets to a text file in .NET | detect empty worksheets with formatting in Aspose.Cells and write results to file
-// Tags: identify formatting‑only worksheets Aspose.Cells | export worksheet names to txt C# | use MaxDataRow to detect empty sheets | list Excel sheets with styles but no values | save formatting‑only sheet list Aspose.Cells
+// Title: Save names of Excel worksheets that contain only formatting (no data) to a text file with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# find worksheets that have only formatting and no data | How to list Excel sheets without data rows using Aspose.Cells API | Export names of formatting‑only worksheets to a .txt file in .NET | Detect sheets that contain only styles, comments or shapes with Aspose.Cells | Save list of empty‑data Excel worksheets to a text file using C#
+// Tags: worksheet formatting‑only detection Aspose.Cells | export worksheet names to txt C# | use Cells.MaxDataRow MaxDataColumn to check for data | list sheets without data rows Aspose.Cells | save formatting‑only sheet list .NET
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The program loads an Excel workbook, iterates through each worksheet, uses MaxDataRow to detect sheets that contain only formatting (no data), collects their names, and writes the names line‑by‑line to a text file.
-class Program
+namespace WorksheetFormattingOnlyExtractor
 {
-    static void Main()
+    // The example loads an Excel workbook, iterates through each worksheet, uses Cells.MaxDataRow and MaxDataColumn to identify sheets that contain no data (only formatting), collects their names, and writes the list to a specified text file.
+    class Program
     {
-        // Load the workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // List to hold names of worksheets that contain only formatting (no data)
-        List<string> formattingOnlySheets = new List<string>();
-
-        // Iterate through all worksheets in the workbook
-        foreach (Worksheet sheet in workbook.Worksheets)
+        static void Main(string[] args)
         {
-            // MaxDataRow returns -1 when the sheet has no cells with values
-            // Cells that contain only style information are not counted as data
-            if (sheet.Cells.MaxDataRow == -1)
+            // Expect two arguments: input Excel file path and output text file path.
+            if (args.Length < 2)
             {
-                formattingOnlySheets.Add(sheet.Name);
+                Console.WriteLine("Usage: WorksheetFormattingOnlyExtractor <input_excel_path> <output_text_path>");
+                return;
+            }
+
+            string inputPath = args[0];
+            string outputPath = args[1];
+
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                List<string> formattingOnlySheets = new List<string>();
+
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Cells.MaxDataRow and MaxDataColumn return -1 when there is no cell containing data.
+                    // If both are -1, the sheet contains only formatting (styles, comments, shapes, etc.).
+                    if (sheet.Cells.MaxDataRow == -1 && sheet.Cells.MaxDataColumn == -1)
+                    {
+                        formattingOnlySheets.Add(sheet.Name);
+                    }
+                }
+
+                // Write results to the output text file
+                using (StreamWriter writer = new StreamWriter(outputPath, false))
+                {
+                    if (formattingOnlySheets.Count == 0)
+                    {
+                        writer.WriteLine("No worksheets with formatting‑only cells were found.");
+                        Console.WriteLine("No worksheets with formatting‑only cells were found.");
+                    }
+                    else
+                    {
+                        writer.WriteLine("Worksheets containing only formatting cells:");
+                        foreach (string name in formattingOnlySheets)
+                        {
+                            writer.WriteLine(name);
+                        }
+
+                        Console.WriteLine($"Found {formattingOnlySheets.Count} worksheet(s) with formatting‑only cells.");
+                        Console.WriteLine($"Names have been saved to \"{outputPath}\".");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
-
-        // Write the worksheet names to a text file (one name per line)
-        // Replace with your desired output path
-        File.WriteAllLines("FormattingOnlySheets.txt", formattingOnlySheets);
     }
 }

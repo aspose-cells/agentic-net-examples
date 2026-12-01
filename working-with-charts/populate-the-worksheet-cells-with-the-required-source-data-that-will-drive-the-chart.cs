@@ -1,30 +1,45 @@
-// Title: How to fill an Excel worksheet with category and value arrays for chart source data using Aspose.Cells in C#
-// AI Prompts: Write C# code that uses Aspose.Cells to create a new workbook, add a header row (Category, Value), populate columns A and B from a string[] and a double[] array, and save the file. | Generate a loop that iterates over parallel category and numeric arrays and inserts each pair into successive rows of the first worksheet with Aspose.Cells, keeping the header intact. | Modify the example to add extra columns for additional chart series (e.g., "Previous Year") while preserving the existing Category and Value columns, then save the workbook.
-// Common Searches: Aspose.Cells C# write array data to Excel cells for chart source | populate Excel sheet with category and numeric values using Aspose.Cells | C# Aspose.Cells create data table for column chart | how to save chart source data workbook with Aspose.Cells in .NET
-// Tags: Aspose.Cells fill worksheet from arrays | C# create chart source data Excel | Aspose.Cells write header and rows | save Excel workbook with chart data Aspose
+// Title: Populate worksheet cells with source data for an Excel chart using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells write header and data rows for chart source range | How to fill an Excel worksheet with string and double arrays for chart creation using Aspose.Cells | Aspose.Cells example to create chart data range in a new workbook | Saving worksheet with chart source data to .xlsx using Aspose.Cells .NET | Initialize workbook and populate cells for Excel chart with Aspose.Cells
+// Tags: header row insertion Aspose.Cells C# | array data population worksheet Aspose.Cells | excel chart data range creation Aspose.Cells | save workbook to xlsx Aspose.Cells | initialize worksheet cells for chart Aspose.Cells
 
-// Create a new workbook
-Aspose.Cells.Workbook workbook = new Aspose.Cells.Workbook();
+using Aspose.Cells;
+using System;
 
-// Get the first worksheet
-Aspose.Cells.Worksheet sheet = workbook.Worksheets[0];
-
-// Populate header row
-sheet.Cells["A1"].PutValue("Category");
-sheet.Cells["B1"].PutValue("Value");
-
-// Sample source data for the chart
-string[] categories = { "Q1", "Q2", "Q3", "Q4" };
-double[] values = { 120.5, 150.0, 130.75, 160.25 };
-
-// Fill the data rows
-for (int i = 0; i < categories.Length; i++)
+// The sample creates a new Workbook, adds a header row, defines category and sales arrays, iterates to write each value into columns A, B, and C of the first worksheet, and saves the file as ChartData.xlsx, providing the data range required for an Excel chart.
+class Program
 {
-    // Category column (A)
-    sheet.Cells[i + 2, 0].PutValue(categories[i]);   // Row index is i+2 because rows are 1‑based in Excel
-    // Value column (B)
-    sheet.Cells[i + 2, 1].PutValue(values[i]);
-}
+    static void Main()
+    {
+        // Create a new workbook
+        Workbook workbook = new Workbook();
 
-// Save the workbook (adjust the path as needed)
-workbook.Save("ChartSourceData.xlsx");
+        // Get the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
+
+        // Write header row
+        sheet.Cells["A1"].PutValue("Category");
+        sheet.Cells["B1"].PutValue("Sales Q1");
+        sheet.Cells["C1"].PutValue("Sales Q2");
+
+        // Sample source data
+        string[] categories = { "Jan", "Feb", "Mar", "Apr", "May" };
+        double[] salesQ1 = { 1200, 1500, 1100, 1800, 1600 };
+        double[] salesQ2 = { 1300, 1400, 1150, 1750, 1650 };
+
+        // Populate the worksheet with the data
+        for (int i = 0; i < categories.Length; i++)
+        {
+            // Column A: Category
+            sheet.Cells[i + 1, 0].PutValue(categories[i]);
+
+            // Column B: Sales Q1
+            sheet.Cells[i + 1, 1].PutValue(salesQ1[i]);
+
+            // Column C: Sales Q2
+            sheet.Cells[i + 1, 2].PutValue(salesQ2[i]);
+        }
+
+        // Save the workbook (the chart can later reference this data range)
+        workbook.Save("ChartData.xlsx");
+    }
+}

@@ -1,45 +1,71 @@
-// Title: Apply a subtle inner shadow effect to shape text in an Excel worksheet with Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that creates a workbook, adds a rectangle shape with text, and sets the shape's Shadow.PresetType to PresetShadowType.InnerShadow, configuring blur, distance, and transparency. | Show how to adjust the Shadow properties (Blur, Distance, Transparency) of a Shape in Aspose.Cells to achieve an inset shadow appearance on the shape's caption.
-// Common Searches: asp.net aspose.cells set PresetShadowType.InnerShadow on shape text | c# example of inner shadow for Excel shape using Aspose.Cells | how to configure shape shadow blur and distance in Aspose.Cells | Aspose.Cells inner shadow support version check | apply inset shadow to shape caption in Excel with Aspose.Cells .NET
-// Tags: Aspose.Cells shape inner shadow configuration | C# set shape shadow preset Aspose.Cells | Excel rectangle shape text shadow Aspose.Cells | adjust shadow blur distance transparency Aspose.Cells | preset inner shadow effect Aspose.Cells
+// Title: Apply an InsideCenter inner shadow to rectangle shape text in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: how to set an inner shadow on shape text with Aspose.Cells C# | Aspose.Cells PresetShadowType.InsideCenter example for a rectangle shape | add inset shadow effect to an Excel shape using Aspose.Cells .NET | C# code to configure shape shadow transparency and blur in Aspose.Cells | create a shape with custom fill, border and inner shadow in an Aspose.Cells workbook
+// Tags: shape inset shadow preset | PresetShadowType.InsideCenter example | shape shadow properties Aspose.Cells | Excel rectangle shape text styling | C# Aspose.Cells shape fill line configuration
 
 using System;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The sample creates a new Workbook, adds a rectangle shape with the text "Sample Text" to the first worksheet, demonstrates (via commented code) how to apply PresetShadowType.InnerShadow and adjust blur, distance, and transparency on the shape's shadow, and saves the file as ShapeWithInnerShadow.xlsx. It also notes that inner shadow support depends on the Aspose.Cells version.
-class Program
+namespace AsposeCellsInnerShadowDemo
 {
-    static void Main()
+    // The sample creates a new workbook, inserts a rectangle shape with a light‑yellow fill and dark‑gray border, assigns text to the shape, and applies an inner (InsideCenter) shadow using PresetShadowType.InsideCenter. The shadow is configured with 50% transparency, a slight blur, a small distance, and a black color before the workbook is saved as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Path where the output workbook will be saved
+            const string outputPath = "InnerShadowShapeTextDemo.xlsx";
 
-            // Get the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Add a rectangle shape to the worksheet
-            // Parameters: shape type, upper left row, upper left column, top offset, left offset, height, width
-            Shape shape = worksheet.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 2, 0, 0, 100, 200);
-            shape.Text = "Sample Text";
+                // Add a rectangle shape that will contain text
+                // Parameters: upper left row, upper left column, upper left offset X, upper left offset Y, width, height
+                Shape shape = sheet.Shapes.AddRectangle(2, 1, 0, 0, 300, 100);
 
-            // Inner shadow effect is not available in this version of Aspose.Cells.
-            // If supported, you could configure it as follows:
-            // shape.Shadow.Type = ShadowType.InnerShadow;
-            // shape.Shadow.Blur = 5;
-            // shape.Shadow.Distance = 2;
-            // shape.Shadow.Transparency = 0.5;
+                // Set the shape's fill and line to make the inset effect more visible
+                shape.FillFormat.ForeColor = Color.LightYellow;
+                shape.LineFormat.Weight = 0.5;
+                shape.LineFormat.ForeColor = Color.DarkGray;
 
-            // Save the workbook to a file
-            string outputPath = "ShapeWithInnerShadow.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Add text to the shape
+                shape.Text = "Inner Shadow Inset Effect";
+
+                // Configure the shadow effect to use an inner shadow (InsideCenter)
+                ShadowEffect shadow = shape.ShadowEffect;
+                shadow.PresetType = PresetShadowType.InsideCenter; // subtle inset
+                shadow.Transparency = 0.5;   // 50% transparent for a gentle look
+                shadow.Blur = 5;            // slight blur
+                shadow.Distance = 2;        // small distance to keep it inset
+                shadow.Angle = 0;           // angle is ignored for inner shadows but set to default
+                shadow.Size = 0;            // size is meaningless for inner shadows
+                // Set a dark color for the inner shadow
+                CellsColor shadowColor = workbook.CreateCellsColor();
+                shadowColor.Color = Color.Black;
+                shadow.Color = shadowColor;
+
+                // Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Shape details:");
+                Console.WriteLine($"  Text: {shape.Text}");
+                Console.WriteLine($"  Shadow PresetType: {shadow.PresetType}");
+                Console.WriteLine($"  Transparency: {shadow.Transparency}");
+                Console.WriteLine($"  Blur: {shadow.Blur}");
+                Console.WriteLine($"  Distance: {shadow.Distance}");
+            }
+            catch (Exception ex)
+            {
+                // Output any errors that occur during processing
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

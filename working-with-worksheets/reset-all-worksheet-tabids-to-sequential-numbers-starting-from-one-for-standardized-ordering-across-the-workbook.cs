@@ -1,28 +1,75 @@
-// Title: Renumber all worksheet TabId values sequentially starting at 1 using Aspose.Cells for .NET
-// AI Prompts: Loop through each worksheet in a workbook, assign its TabId property an incrementing integer beginning with 1, and save the file with Aspose.Cells in C#. | Update the TabId of every sheet in an Excel workbook to create a continuous sequence (1,2,3…) using Aspose.Cells for .NET.
-// Common Searches: C# Aspose.Cells how to set worksheet TabId sequentially | renumber Excel sheet tabs after deleting worksheets with Aspose.Cells | programmatically reset worksheet tab order using Aspose.Cells .NET | assign incremental TabId to all worksheets in a workbook Aspose.Cells | standardize Excel worksheet TabId values with C# Aspose.Cells
-// Tags: set worksheet TabId Aspose.Cells | sequential TabId assignment .NET | renumber Excel sheet tabs C# | standardize worksheet tab order Aspose.Cells | update worksheet TabId property programmatically
+// Title: Renumber worksheet TabId values sequentially in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set worksheet TabId sequentially starting at 1 | reset Excel sheet tab identifiers programmatically with Aspose.Cells | assign incremental TabId to each worksheet in a workbook using Aspose.Cells | batch update worksheet TabId property in C# Aspose.Cells example | change Excel worksheet tab order by modifying TabId with Aspose.Cells
+// Tags: Aspose.Cells sequential TabId assignment | C# worksheet TabId reset | Excel workbook tab ordering Aspose | programmatic sheet TabId update .NET | modify worksheet TabId property
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// Loads an Excel workbook, iterates over each worksheet to assign TabId values 1, 2, 3…, and saves the modified workbook to a new file.
-class Program
+namespace ResetWorksheetTabIds
 {
-    static void Main()
+    // This C# example loads an Excel file with Aspose.Cells, iterates through all worksheets, assigns each sheet a TabId starting at 1 and incrementing sequentially, logs the changes, and saves the workbook to a new file (or overwrites the original).
+    class Program
     {
-        // Load the workbook from file
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Assign sequential TabIds starting from 1
-        int tabId = 1;
-        foreach (Worksheet sheet in workbook.Worksheets)
+        static void Main(string[] args)
         {
-            sheet.TabId = tabId;
-            tabId++;
-        }
+            try
+            {
+                // Determine input and output file paths
+                string inputPath;
+                string outputPath;
 
-        // Save the modified workbook
-        workbook.Save("output.xlsx");
+                if (args.Length >= 1 && File.Exists(args[0]))
+                {
+                    inputPath = args[0];
+                }
+                else
+                {
+                    Console.Write("Enter the full path to the Excel file to process: ");
+                    inputPath = Console.ReadLine()?.Trim('"');
+
+                    if (string.IsNullOrEmpty(inputPath) || !File.Exists(inputPath))
+                    {
+                        Console.WriteLine("The specified file does not exist. Exiting.");
+                        return;
+                    }
+                }
+
+                // By default, overwrite the original file. User can specify a second argument for a different output.
+                if (args.Length >= 2)
+                {
+                    outputPath = args[1];
+                }
+                else
+                {
+                    // Create a copy with suffix "_TabIdReset" to avoid accidental data loss
+                    string directory = Path.GetDirectoryName(inputPath);
+                    string filenameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
+                    string extension = Path.GetExtension(inputPath);
+                    outputPath = Path.Combine(directory, $"{filenameWithoutExt}_TabIdReset{extension}");
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Reset TabId for each worksheet sequentially starting from 1
+                int nextTabId = 1;
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    sheet.TabId = nextTabId;
+                    Console.WriteLine($"Worksheet \"{sheet.Name}\" assigned TabId = {nextTabId}");
+                    nextTabId++;
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved with updated TabIds to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
+        }
     }
 }

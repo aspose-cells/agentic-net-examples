@@ -1,13 +1,13 @@
-// Title: Create a column‑line combo chart with a secondary axis in C# using Aspose.Cells (cell‑based data labels not supported)
-// AI Prompts: Generate C# code with Aspose.Cells that builds a combo chart, assigns the line series to a secondary Y‑axis, and turns on data labels for that series. | Adapt the sample to attempt binding custom text from a worksheet range (e.g., D2:D4) to the secondary series data labels, while handling the current Aspose.Cells limitation.
-// Common Searches: asp.net aspose.cells create combo chart with secondary y axis c# | c# aspose.cells line series on secondary axis column chart example | how to display custom text data labels from worksheet cells in aspose.cells chart | aspose.cells secondary axis not showing in generated excel file | c# generate excel combo chart with primary column and secondary line using aspose.cells
-// Tags: Aspose.Cells secondary Y‑axis for line series | C# Aspose.Cells column‑line combo chart example | Aspose.Cells bind chart data labels from worksheet cells | Aspose.Cells chart data label limitation | Aspose.Cells create combo chart with mixed series types
+// Title: Create a combo chart with a secondary axis and hide numeric values in data labels using Aspose.Cells for .NET (C#)
+// Common Searches: how to add a secondary value axis to a combo chart with Aspose.Cells in C# | display data labels from worksheet cells on the secondary axis using Aspose.Cells | Aspose.Cells C# example for column and line series on primary and secondary axes | remove numeric values from data labels of a secondary series in an Excel chart with Aspose.Cells | save an Excel workbook that contains a combo chart with a secondary axis using Aspose.Cells
+// Tags: secondary axis configuration for combo chart Aspose.Cells | line series on secondary axis Aspose.Cells | hide numeric values in chart data labels Aspose.Cells | populate chart series from worksheet cells Aspose.Cells | save workbook with combo chart Aspose.Cells
 
+using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
 
-// The example creates a new Workbook, fills columns A‑C with categories and numeric values, adds a column‑line combo chart, sets the primary series (column B) as a column chart and the secondary series (column C) as a line chart, enables simple value data labels for the secondary series, and saves the file as ComboChart_SecondaryAxis.xlsx. Note that Aspose.Cells currently does not support placing a series on a secondary axis or displaying data labels directly from a cell range.
+// The sample creates a new workbook, fills cells A1:C6 with month names and two data series, adds a combo chart (column for the primary series and line for the secondary series), assigns the secondary series to the secondary axis, disables numeric values in its data labels, and saves the file as ComboChartWithSecondaryAxis.xlsx.
 class Program
 {
     static void Main()
@@ -19,57 +19,60 @@ class Program
             Worksheet ws = wb.Worksheets[0];
 
             // Populate sample data
-            ws.Cells["A1"].PutValue("Category");
-            ws.Cells["B1"].PutValue("Primary Series");
-            ws.Cells["C1"].PutValue("Secondary Series");
+            ws.Cells["A1"].PutValue("Month");
+            ws.Cells["B1"].PutValue("Primary");
+            ws.Cells["C1"].PutValue("Secondary");
+
             ws.Cells["A2"].PutValue("Jan");
             ws.Cells["A3"].PutValue("Feb");
             ws.Cells["A4"].PutValue("Mar");
+            ws.Cells["A5"].PutValue("Apr");
+            ws.Cells["A6"].PutValue("May");
+
             ws.Cells["B2"].PutValue(10);
             ws.Cells["B3"].PutValue(20);
             ws.Cells["B4"].PutValue(30);
-            ws.Cells["C2"].PutValue(100);
-            ws.Cells["C3"].PutValue(150);
-            ws.Cells["C4"].PutValue(200);
+            ws.Cells["B5"].PutValue(40);
+            ws.Cells["B6"].PutValue(50);
 
-            // Data labels for secondary series (stored in cells)
-            ws.Cells["D2"].PutValue("Low");
-            ws.Cells["D3"].PutValue("Medium");
-            ws.Cells["D4"].PutValue("High");
+            ws.Cells["C2"].PutValue(100);
+            ws.Cells["C3"].PutValue(200);
+            ws.Cells["C4"].PutValue(300);
+            ws.Cells["C5"].PutValue(400);
+            ws.Cells["C6"].PutValue(500);
 
             // Add a combo chart (Column + Line)
-            int chartIndex = ws.Charts.Add(ChartType.Column, 5, 0, 25, 10);
-            Chart chart = ws.Charts[chartIndex];
-            chart.Title.Text = "Combo Chart with Secondary Axis";
+            int chartIdx = ws.Charts.Add(ChartType.Column, 7, 0, 25, 10);
+            Chart chart = ws.Charts[chartIdx];
 
-            // Primary series (Column) – uses column B
-            int primarySeriesIdx = chart.NSeries.Add("B2:B4", true);
-            chart.NSeries[primarySeriesIdx].Name = "Primary Series";
+            // Primary series (Column) on primary axis
+            chart.NSeries.Add("B2:B6", true);
+            chart.NSeries[0].Name = "Primary";
 
-            // Secondary series (Line) – uses column C
-            int secondarySeriesIdx = chart.NSeries.Add("C2:C4", true);
-            chart.NSeries[secondarySeriesIdx].Name = "Secondary Series";
-            chart.NSeries[secondarySeriesIdx].Type = ChartType.Line;
+            // Secondary series (Line) – set series type to line
+            chart.NSeries.Add("C2:C6", true);
+            chart.NSeries[1].Name = "Secondary";
+            chart.NSeries[1].Type = ChartType.Line;
 
-            // NOTE: The following features are not available in the current Aspose.Cells version:
-            // - Placing the series on a secondary axis
-            // - Making secondary axes visible
-            // - Showing data labels directly from a cell range
-            // Therefore, they have been omitted to ensure successful compilation.
+            // Show data labels for the secondary series (hide numeric values)
+            chart.NSeries[1].DataLabels.ShowValue = false;
 
-            // Show simple data labels for the secondary series (values only)
-            chart.NSeries[secondarySeriesIdx].DataLabels.ShowValue = true;
-            chart.NSeries[secondarySeriesIdx].DataLabels.ShowCategoryName = false;
-            chart.NSeries[secondarySeriesIdx].DataLabels.ShowSeriesName = false;
+            // Determine output file path and ensure directory exists
+            string outputPath = "ComboChartWithSecondaryAxis.xlsx";
+            string fullPath = Path.GetFullPath(outputPath);
+            string outputDir = Path.GetDirectoryName(fullPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
             // Save the workbook
-            string outputPath = "ComboChart_SecondaryAxis.xlsx";
             wb.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

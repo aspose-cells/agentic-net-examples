@@ -1,12 +1,10 @@
-// Title: Export an Excel worksheet to HTML with visible gridlines using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that creates a workbook, populates cells, and saves it as HTML with gridlines enabled via Aspose.Cells HtmlSaveOptions. | Update existing Aspose.Cells C# code to turn on ExportGridLines so the generated HTML file shows cell borders.
-// Common Searches: Aspose.Cells C# export to HTML with gridlines visible | HtmlSaveOptions ExportGridLines property example .NET | Why are gridlines missing in HTML output from Aspose.Cells | Enable cell borders when saving workbook as HTML using Aspose.Cells | C# code to save Excel as HTML with visible gridlines
-// Tags: Aspose.Cells HtmlSaveOptions ExportGridLines | C# export workbook to HTML with gridlines | Aspose.Cells HTML gridlines visibility | Enable cell borders in Aspose.Cells HTML output | Export Excel to HTML using Aspose.Cells .NET
+// Title: How to export an Excel workbook to HTML with visible gridlines using Aspose.Cells in C#
+// Common Searches: Aspose.Cells C# export workbook to HTML with gridlines visible | Enable gridlines in HTML output using HtmlSaveOptions ExportGridLines | C# Aspose.Cells HTML export gridlines not showing | Save Excel as HTML with borders using Aspose.Cells | Configure HtmlSaveOptions to include cell borders in generated HTML
+// Tags: Aspose.Cells HtmlSaveOptions ExportGridLines property | C# generate HTML from Excel with cell borders | HTML gridline rendering using Aspose.Cells | Excel to HTML conversion preserving gridlines | Aspose.Cells HTML export configuration
 
-using System;
 using Aspose.Cells;
 
-// The example creates a new Workbook, fills cells A1‑B4 with sample data, configures HtmlSaveOptions with ExportGridLines = true, and saves the workbook as an HTML file where the gridlines are rendered.
+// The example creates a Workbook, fills cells with data, sets HtmlSaveOptions.ExportGridLines to true, and saves the file as HTML, ensuring that gridlines appear in the generated HTML output.
 class Program
 {
     static void Main()
@@ -18,22 +16,18 @@ class Program
         Worksheet sheet = workbook.Worksheets[0];
 
         // Populate some sample data
-        sheet.Cells["A1"].PutValue("Product");
-        sheet.Cells["B1"].PutValue("Price");
-        sheet.Cells["A2"].PutValue("Apple");
-        sheet.Cells["B2"].PutValue(1.20);
-        sheet.Cells["A3"].PutValue("Banana");
-        sheet.Cells["B3"].PutValue(0.80);
-        sheet.Cells["A4"].PutValue("Cherry");
-        sheet.Cells["B4"].PutValue(2.50);
+        sheet.Cells["A1"].PutValue("Header1");
+        sheet.Cells["B1"].PutValue("Header2");
+        sheet.Cells["A2"].PutValue(10);
+        sheet.Cells["B2"].PutValue(20);
+        sheet.Cells["A3"].PutValue(30);
+        sheet.Cells["B3"].PutValue(40);
 
-        // Set gridlines to be visible in the HTML output
-        HtmlSaveOptions saveOptions = new HtmlSaveOptions
-        {
-            ExportGridLines = true   // Enable gridlines
-        };
+        // Configure HTML save options to export gridlines
+        HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
+        htmlOptions.ExportGridLines = true; // Enable gridlines in the HTML output
 
-        // Save the workbook as an HTML file with gridlines
-        workbook.Save("ExportedWithGridLines.html", saveOptions);
+        // Save the workbook as an HTML file with the specified options
+        workbook.Save("output.html", htmlOptions);
     }
 }

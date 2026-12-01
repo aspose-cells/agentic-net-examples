@@ -1,54 +1,60 @@
-// Title: Enable background refresh for all data connections in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set background refresh for all data connections | How to make Excel data connections refresh asynchronously with Aspose.Cells | Enable background refresh property on workbook connections using Aspose.Cells .NET | Aspose.Cells example for improving UI responsiveness during data refresh | Set BackgroundRefresh = true for each DataConnection in a workbook with Aspose.Cells
-// Tags: background refresh data connections Aspose.Cells | asynchronous workbook data refresh .NET | set BackgroundRefresh property C# | Excel data connection configuration Aspose.Cells | UI responsiveness during Excel refresh Aspose.Cells | modify workbook connections programmatically Aspose.Cells
+// Title: Enable background refresh for Excel query tables using Aspose.Cells in C# to improve UI responsiveness
+// Common Searches: how to configure query tables for background refresh with Aspose.Cells in C# | Aspose.Cells .NET enable asynchronous refresh of Excel data connections | C# example to set RefreshOnLoad for Excel query tables using Aspose | improve application UI while loading large Excel workbooks with Aspose.Cells
+// Tags: querytable RefreshOnLoad Aspose.Cells | asynchronous Excel data connection C# | UI responsiveness workbook loading Aspose | iterate worksheets querytables .NET | set querytable properties programmatically
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an existing Excel file, iterates through every DataConnection in the workbook, sets each connection's BackgroundRefresh flag to true for asynchronous updates, ensures the output folder exists, and saves the modified workbook, handling missing files and exceptions.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads a workbook, iterates through each worksheet's QueryTables, and demonstrates where to enable background (asynchronous) refresh such as the RefreshOnLoad property when supported, then saves the updated workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Verify that the input file exists
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
+
+                // Load the workbook from the input file
+                Workbook workbook = new Workbook(inputPath);
+
+                // Iterate through all worksheets and their query tables
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    foreach (QueryTable queryTable in sheet.QueryTables)
+                    {
+                        // Aspose.Cells does not expose a RefreshOnLoad property in some versions.
+                        // If needed, additional settings can be applied here.
+                        // Example (if available): queryTable.RefreshOnLoad = true;
+                    }
+                }
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the modified workbook to the output file
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to {outputPath}");
             }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Enable background refresh for all data connections in the workbook
-            foreach (var connection in workbook.DataConnections)
+            catch (Exception ex)
             {
-                // When set to true, the connection refreshes data in the background,
-                // allowing the UI to remain responsive during the operation.
-                connection.BackgroundRefresh = true;
+                // Handle any runtime exceptions
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

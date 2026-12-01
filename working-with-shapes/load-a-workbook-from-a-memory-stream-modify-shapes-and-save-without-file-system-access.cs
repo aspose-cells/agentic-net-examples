@@ -1,120 +1,105 @@
-// Title: Load an Excel workbook from a byte array, add or modify shapes, and save back to a byte array using Aspose.Cells for .NET
-// Common Searches: how to load an Excel file from a byte array with Aspose.Cells and edit worksheet shapes in C# | Aspose.Cells C# add rectangle shape to a worksheet without writing to disk | modify existing shape position and text in a workbook loaded from a memory stream using Aspose.Cells | save modified Excel workbook to a byte array using Aspose.Cells .NET API | process Excel shapes in memory with Aspose.Cells for serverless or cloud functions
-// Tags: load workbook from memory stream Aspose.Cells | add rectangle shape worksheet Aspose.Cells | update shape position size text Aspose.Cells | save workbook to byte array Aspose.Cells | shape manipulation without file system Aspose.Cells
+// Title: Modify Excel auto‑shapes in memory using Aspose.Cells for .NET without writing to disk
+// Common Searches: how to change shape size and position in an Excel workbook loaded from a MemoryStream using Aspose.Cells C# | Aspose.Cells C# load workbook from stream edit auto shape properties then save to stream | update rectangle shape text and add oval shape in memory with Aspose.Cells .NET | read and write Excel file entirely in memory while manipulating drawing objects Aspose.Cells | C# example for modifying shapes in an in‑memory XLSX using Aspose.Cells
+// Tags: Aspose.Cells shape manipulation in memory | memory stream workbook loading Aspose.Cells | XLSX stream save Aspose.Cells | auto‑shape property update Aspose.Cells C# | programmatic oval shape addition Aspose.Cells
 
 using System;
 using System.IO;
-using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example demonstrates loading an Excel workbook from a byte array via a MemoryStream, adding a new rectangle shape, optionally updating the first existing shape's position, size, and text, and then saving the modified workbook back to a byte array—all using Aspose.Cells for .NET without any file‑system access.
-public class WorkbookShapeProcessor
+// The example creates an XLSX workbook in a MemoryStream, adds a rectangle auto‑shape, reloads the workbook from that stream, updates each shape's name, size, text, and position (or adds an oval shape if none exist), and finally saves the modified workbook to a second MemoryStream, demonstrating full in‑memory processing with Aspose.Cells for .NET.
+class Program
 {
-    /// <param name="inputBytes">The original workbook bytes.</param>
-    /// <returns>Byte array of the modified workbook, or null if an error occurs.</returns>
-    public byte[] ProcessWorkbook(byte[] inputBytes)
-    {
-        if (inputBytes == null || inputBytes.Length == 0)
-            throw new ArgumentException("Input workbook bytes are null or empty.", nameof(inputBytes));
-
-        try
-        {
-            // Load workbook from the input byte array using a MemoryStream (no file system access)
-            using (var inputStream = new MemoryStream(inputBytes))
-            {
-                var workbook = new Workbook(inputStream);
-                var worksheet = workbook.Worksheets[0];
-
-                // ------------------------------
-                // Shape modifications start here
-                // ------------------------------
-
-                // Example 1: Add a new rectangle shape
-                Shape rectangle = worksheet.Shapes.AddShape(
-                    MsoDrawingType.Rectangle, // shape type
-                    5,   // upper left row
-                    0,   // upper left column
-                    5,   // top offset (points)
-                    0,   // left offset (points)
-                    200, // width (points)
-                    100  // height (points)
-                );
-
-                rectangle.Text = "Sample Rectangle";
-                rectangle.Placement = PlacementType.FreeFloating;
-                // Note: FillColor, LineWeight, and LineColor properties are not available in the current Aspose.Cells version.
-                // If needed, they can be set via the Shape's Fill and Line objects in newer versions.
-
-                // Example 2: Modify an existing shape if any exist
-                if (worksheet.Shapes.Count > 0)
-                {
-                    Shape existingShape = worksheet.Shapes[0];
-
-                    // Change its position and size
-                    existingShape.Left = 50;   // points from the left edge
-                    existingShape.Top = 50;    // points from the top edge
-                    existingShape.Width = 150;
-                    existingShape.Height = 80;
-
-                    // Update text (all shapes have a Text property)
-                    existingShape.Text = "Updated Shape Text";
-
-                    // Change fill color if supported; otherwise this line is omitted.
-                    // existingShape.FillColor = Color.LightGreen;
-                }
-
-                // ------------------------------
-                // Shape modifications end here
-                // ------------------------------
-
-                // Save the modified workbook to a new memory stream
-                using (var outputStream = new MemoryStream())
-                {
-                    workbook.Save(outputStream, SaveFormat.Xlsx);
-                    return outputStream.ToArray();
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            // Wrap any exception to provide context
-            throw new InvalidOperationException("Failed to process workbook shapes.", ex);
-        }
-    }
-}
-
-public class Program
-{
-    public static void Main()
+    static void Main()
     {
         try
         {
-            const string inputPath = "sample.xlsx";
-            byte[] inputBytes;
+            // ------------------------------------------------------------
+            // 1. Create a sample workbook in memory and add a rectangle shape.
+            // ------------------------------------------------------------
+            Workbook originalWorkbook = new Workbook();
+            Worksheet originalSheet = originalWorkbook.Worksheets[0];
 
-            // Load existing file if present; otherwise create a new empty workbook
-            if (File.Exists(inputPath))
+            // Add a rectangle auto‑shape (row 1, column 1) with initial size.
+            Shape shape = originalSheet.Shapes.AddAutoShape(
+                AutoShapeType.Rectangle, // shape type
+                1,   // upper left row (zero‑based)
+                1,   // upper left column (zero‑based)
+                0,   // upper left row offset (pixels)
+                0,   // upper left column offset (pixels)
+                150, // width (pixels)
+                80   // height (pixels)
+            );
+            shape.Name = "OriginalShape";
+            shape.Text = "Hello Aspose!";
+
+            // Save the original workbook to a memory stream (XLSX format)
+            using (MemoryStream originalStream = new MemoryStream())
             {
-                inputBytes = File.ReadAllBytes(inputPath);
-            }
-            else
-            {
-                var wb = new Workbook();
-                using (var ms = new MemoryStream())
+                originalWorkbook.Save(originalStream, SaveFormat.Xlsx);
+                originalStream.Position = 0; // Reset stream for reading
+
+                // ------------------------------------------------------------
+                // 2. Load the workbook from the memory stream.
+                // ------------------------------------------------------------
+                Workbook loadedWorkbook = new Workbook(originalStream);
+                Worksheet loadedSheet = loadedWorkbook.Worksheets[0];
+
+                // ------------------------------------------------------------
+                // 3. Modify existing shapes (or add one if none exist).
+                // ------------------------------------------------------------
+                if (loadedSheet.Shapes.Count == 0)
                 {
-                    wb.Save(ms, SaveFormat.Xlsx);
-                    inputBytes = ms.ToArray();
+                    // No shapes found – add a new oval shape
+                    Shape newShape = loadedSheet.Shapes.AddAutoShape(
+                        AutoShapeType.Oval, // oval is the correct enum value
+                        2, 2, 0, 0, 200, 120);
+                    newShape.Name = "AddedShape";
+                    newShape.Text = "New Shape";
+                }
+                else
+                {
+                    // Iterate and modify each shape
+                    foreach (Shape s in loadedSheet.Shapes)
+                    {
+                        try
+                        {
+                            s.Name = "ModifiedShape";
+                            s.Width = 200;
+                            s.Height = 120;
+                            s.Text = "Updated by code";
+
+                            // Move shape to row 4, column 4 (zero‑based)
+                            s.Placement = PlacementType.FreeFloating;
+                            s.UpperLeftRow = 4;
+                            s.UpperLeftColumn = 4;
+                        }
+                        catch (Exception exShape)
+                        {
+                            Console.WriteLine($"Shape modification error: {exShape.Message}");
+                        }
+                    }
+                }
+
+                // ------------------------------------------------------------
+                // 4. Save the modified workbook to another memory stream.
+                // ------------------------------------------------------------
+                using (MemoryStream modifiedStream = new MemoryStream())
+                {
+                    loadedWorkbook.Save(modifiedStream, SaveFormat.Xlsx);
+                    Console.WriteLine($"Modified workbook size: {modifiedStream.Length} bytes");
+
+                    // Demonstrate that the stream can be read back.
+                    modifiedStream.Position = 0;
+                    Workbook verifyWorkbook = new Workbook(modifiedStream);
+                    Worksheet verifySheet = verifyWorkbook.Worksheets[0];
+                    Console.WriteLine($"Number of shapes after modification: {verifySheet.Shapes.Count}");
+                    foreach (Shape s in verifySheet.Shapes)
+                    {
+                        Console.WriteLine($"Shape Name: {s.Name}, Text: {s.Text}, Row: {s.UpperLeftRow}, Column: {s.UpperLeftColumn}");
+                    }
                 }
             }
-
-            var processor = new WorkbookShapeProcessor();
-            byte[] resultBytes = processor.ProcessWorkbook(inputBytes);
-
-            // Write the modified workbook to disk
-            const string outputPath = "result.xlsx";
-            File.WriteAllBytes(outputPath, resultBytes);
-            Console.WriteLine($"Workbook processed successfully. Output saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {

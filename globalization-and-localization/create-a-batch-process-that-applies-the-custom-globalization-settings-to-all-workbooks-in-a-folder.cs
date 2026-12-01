@@ -1,60 +1,66 @@
-// Title: How to batch apply a custom CultureInfo (e.g., French) to all .xlsx workbooks in a folder using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells set workbook CultureInfo for every file in a directory | batch change Excel workbook locale to fr-FR with Aspose.Cells | process multiple .xlsx files to apply custom globalization settings in .NET | automate Excel globalization settings across a folder of workbooks in C# | apply same CultureInfo to all workbooks in a folder using Aspose.Cells
-// Tags: batch set workbook CultureInfo Aspose.Cells | apply custom locale to .xlsx files C# | globalization settings for multiple Excel workbooks | process folder of workbooks Aspose.Cells | load and save workbooks with CultureInfo C#
+// Title: Batch apply a custom CultureInfo (e.g., French) to all Excel .xlsx workbooks in a folder using Aspose.Cells for .NET
+// Common Searches: C# code to set workbook CultureInfo for every .xlsx file in a directory with Aspose.Cells | batch processing Excel files to change locale to fr-FR using Aspose.Cells .NET | apply custom globalization settings to multiple workbooks programmatically Aspose.Cells | process all Excel workbooks in a folder and set Use1904DateSystem flag with Aspose.Cells | automate applying French culture to Excel files in a folder using Aspose.Cells
+// Tags: Aspose.Cells batch CultureInfo update | C# set workbook locale fr-FR | process multiple .xlsx files Aspose.Cells | overwrite Excel workbooks with custom globalization | automated workbook Settings.CultureInfo assignment
 
 using System;
 using System.Globalization;
 using System.IO;
 using Aspose.Cells;
 
-// The example scans a specified folder for *.xlsx files, loads each workbook with Aspose.Cells, assigns a custom CultureInfo (e.g., fr-FR) to the workbook's Settings, and saves the file back, overwriting the original while handling missing files and exceptions.
+// The example scans a specified folder for .xlsx files, loads each workbook with Aspose.Cells, assigns a French (fr-FR) CultureInfo to the workbook's Settings, optionally prepares the 1904 date system flag, and saves the workbook back, overwriting the original files.
 class GlobalizationBatchProcessor
 {
     static void Main()
     {
         // Folder containing the workbooks to process
-        string sourceFolder = @"C:\InputFolder";
+        string folderPath = @"C:\Workbooks";
 
-        // Verify that the source folder exists
-        if (!Directory.Exists(sourceFolder))
+        // Verify that the folder exists
+        if (!Directory.Exists(folderPath))
         {
-            Console.WriteLine($"Source folder does not exist: {sourceFolder}");
+            Console.WriteLine($"Folder not found: {folderPath}");
             return;
         }
 
-        // Get all Excel files in the folder (you can adjust the pattern as needed)
-        string[] workbookFiles = Directory.GetFiles(sourceFolder, "*.xlsx");
-
         // Define the custom globalization settings
-        CultureInfo customCulture = new CultureInfo("fr-FR"); // Example: French (France)
+        CultureInfo customCulture = new CultureInfo("fr-FR");
+        bool use1904DateSystem = true; // retained for possible future use
+
+        // Get all Excel files in the folder (top‑level only)
+        string[] workbookFiles = Directory.GetFiles(folderPath, "*.xlsx", SearchOption.TopDirectoryOnly);
 
         foreach (string filePath in workbookFiles)
         {
-            // Ensure the file still exists before attempting to load
+            // Ensure the file still exists before processing
             if (!File.Exists(filePath))
             {
-                Console.WriteLine($"File not found, skipping: {filePath}");
+                Console.WriteLine($"File not found (skipped): {filePath}");
                 continue;
             }
 
             try
             {
-                // Load the workbook using Aspose.Cells
+                // Load the workbook
                 Workbook workbook = new Workbook(filePath);
 
                 // Apply custom globalization settings
                 workbook.Settings.CultureInfo = customCulture;
-                // Note: Use1904DateSystem property is not available in the current Aspose.Cells version.
+
+                // NOTE: In recent Aspose.Cells versions the 1904 date system is set via
+                // WorkbookSettings.Use1904DateSystem property, which may not be available.
+                // If needed, uncomment the line below when the property exists.
+                // workbook.Settings.Use1904DateSystem = use1904DateSystem;
 
                 // Save the workbook (overwrites the original file)
                 workbook.Save(filePath, SaveFormat.Xlsx);
-
-                Console.WriteLine($"Processed successfully: {filePath}");
+                Console.WriteLine($"Processed: {filePath}");
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
             }
         }
+
+        Console.WriteLine("Batch processing completed.");
     }
 }

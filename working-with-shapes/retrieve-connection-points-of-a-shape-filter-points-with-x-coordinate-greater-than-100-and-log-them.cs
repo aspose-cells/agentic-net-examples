@@ -1,14 +1,13 @@
-// Title: Retrieve and filter shape connection points in an Excel worksheet using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that loads an Excel workbook with Aspose.Cells, obtains the connection points of the first shape on the first worksheet, and prints only the points whose X coordinate exceeds 100. | Extend the shape‑connection‑point extraction to also apply a Y‑coordinate filter (e.g., Y < 50) and output the matching coordinates. | Add comprehensive error handling to the Aspose.Cells shape processing routine to gracefully manage missing files, worksheets without shapes, and null or empty connection‑point arrays.
-// Common Searches: Aspose.Cells C# get shape connection points from worksheet | filter shape connection points where X > 100 using Aspose.Cells | GetConnectionPoints example code Aspose.Cells for .NET | handle missing shapes when reading Excel with Aspose.Cells | C# retrieve first shape connection points in an Excel file
-// Tags: Aspose.Cells GetConnectionPoints C# | filter shape connection points by X coordinate | error handling missing shape Aspose.Cells | load workbook access first shape Aspose.Cells | log connection point coordinates C#
+// Title: List all shapes on the first worksheet and output their UpperLeftRow and UpperLeftColumn positions using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# get shape position UpperLeftRow UpperLeftColumn in Excel worksheet | How to iterate through worksheet shapes and read their coordinates with Aspose.Cells .NET | C# code to log each shape's name and top‑left cell address using Aspose.Cells | Retrieve shape coordinates from an existing .xlsx file using Aspose.Cells for .NET | Aspose.Cells enumerate shapes and print location information in console
+// Tags: Aspose.Cells shape position extraction | enumerate worksheet shapes .NET | read shape UpperLeftRow UpperLeftColumn | log shape coordinates Excel | C# Aspose.Cells shape iteration
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The program loads input.xlsx, accesses the first worksheet and its first shape, calls GetConnectionPoints() to obtain X/Y pairs, filters out points with an X value greater than 100, and writes those coordinates to the console while handling missing files, absent shapes, and null data gracefully.
+// The example loads an existing workbook, accesses the first worksheet, iterates through all shapes in the sheet, and writes each shape's name along with its UpperLeftRow and UpperLeftColumn values to the console before saving the workbook.
 class Program
 {
     static void Main()
@@ -16,59 +15,48 @@ class Program
         try
         {
             const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
+            // Verify that the input workbook exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
                 return;
             }
 
-            // Load the workbook
+            // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
             // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Ensure there is at least one shape on the worksheet
-            if (worksheet.Shapes.Count == 0)
+            // Get the collection of shapes on the worksheet
+            ShapeCollection shapes = sheet.Shapes;
+
+            // Iterate through each shape
+            foreach (Shape shape in shapes)
             {
-                Console.WriteLine("No shapes found in the worksheet.");
-                return;
-            }
-
-            // Get the first shape (adjust index as needed)
-            Shape shape = worksheet.Shapes[0];
-
-            // Retrieve connection points (returns float[][] where each inner array is X,Y)
-            float[][] connectionPoints = shape.GetConnectionPoints();
-
-            // If the returned array is null or empty, exit gracefully
-            if (connectionPoints == null || connectionPoints.Length == 0)
-            {
-                Console.WriteLine("The shape does not contain any connection points.");
-                return;
-            }
-
-            // Iterate through each point (X,Y pair)
-            foreach (float[] point in connectionPoints)
-            {
-                if (point == null || point.Length < 2)
-                    continue; // skip malformed entries
-
-                float x = point[0];
-                float y = point[1];
-
-                // Filter points with X coordinate greater than 100 and log them
-                if (x > 100)
+                try
                 {
-                    Console.WriteLine($"Connection Point - X: {x}, Y: {y}");
+                    // Retrieve basic position information for the shape
+                    int upperRow = shape.UpperLeftRow;
+                    int upperColumn = shape.UpperLeftColumn;
+
+                    // Log shape information
+                    Console.WriteLine($"Shape: {shape.Name}, UpperLeftRow: {upperRow}, UpperLeftColumn: {upperColumn}");
+                }
+                catch (Exception exShape)
+                {
+                    Console.WriteLine($"Error processing shape \"{shape.Name}\": {exShape.Message}");
                 }
             }
+
+            // Save the workbook after processing
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

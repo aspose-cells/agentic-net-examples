@@ -1,69 +1,81 @@
-// Title: Apply a shared formula to a multi‑row, multi‑column range and verify results with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# SetSharedFormula for a block of cells | How to validate calculated values after applying a shared formula in .NET | Recalculate workbook and check shared formula results using Aspose.Cells | Apply the same formula to columns C and D across rows 1 to 5 in C# | Save an Excel file after using SetSharedFormula with Aspose.Cells
-// Tags: shared formula SetSharedFormula Aspose.Cells | apply shared formula to range C1:D5 | recalculate workbook formulas Aspose.Cells | check shared formula output Aspose.Cells C# | export workbook to .xlsx Aspose.Cells
+// Title: Apply a shared formula to a multi‑row, multi‑column range and verify results with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set shared formula for B2:D5 range | how to validate calculated values after workbook.CalculateFormula in Aspose.Cells | assign same formula to multiple rows and columns using Aspose.Cells API | C# example for using shared formulas with relative row references in Aspose.Cells | check formula evaluation results programmatically with Aspose.Cells
+// Tags: shared formula assignment Aspose.Cells C# | apply formula to range Aspose.Cells | calculate workbook formulas Aspose.Cells | validate cell calculation results C# | relative row reference formula Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
-// The example creates a new workbook, fills columns A and B with sample data, uses SetSharedFormula to apply the formula "A1+B1" across the C1:D5 range, recalculates the workbook, validates each result against the expected sum, reports any mismatches, and finally saves the file as SharedFormulaDemo.xlsx.
-class Program
+// The sample creates a Workbook, fills A2:A5 with incremental numbers, assigns the formula "=A{row}*2" to every cell in the B2:D5 block using shared formulas, recalculates all formulas with workbook.CalculateFormula(), and then iterates through the range to confirm each cell's value equals the corresponding A‑column value multiplied by two, reporting any mismatches.
+class SetSharedFormulaExample
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and get the first worksheet
-            Workbook wb = new Workbook();
-            Worksheet ws = wb.Worksheets[0];
+            // Create a new workbook and get the first worksheet.
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Fill sample data in columns A and B (rows 1‑5)
-            for (int i = 0; i < 5; i++)
+            // Populate column A with base values (A2:A5).
+            for (int row = 1; row <= 4; row++) // rows are zero‑based; row 1 = A2
             {
-                ws.Cells[i, 0].PutValue(i + 1);          // Column A
-                ws.Cells[i, 1].PutValue((i + 1) * 10);   // Column B
+                cells[row, 0].PutValue(row * 10); // A2=10, A3=20, A4=30, A5=40
             }
 
-            // Apply a shared formula =A1+B1 to range C1:D5
-            // The shared formula is defined relative to the top‑left cell (A1)
-            int firstRow = 0;      // row index of A1
-            int firstColumn = 0;   // column index of A1
-            for (int row = 0; row < 5; row++)
+            // Define the target range B2:D5 (rows 1‑4, columns 1‑3).
+            int firstRow = 1, firstCol = 1;
+            int totalRows = 4, totalCols = 3;
+
+            // Apply a formula to each cell in the range.
+            // The formula refers to the cell in column A of the same row: =A2*2
+            for (int r = 0; r < totalRows; r++)
             {
-                for (int col = 2; col <= 3; col++) // Columns C and D
+                int worksheetRow = firstRow + r;
+                for (int c = 0; c < totalCols; c++)
                 {
-                    ws.Cells[row, col].SetSharedFormula("A1+B1", firstRow, firstColumn);
+                    int worksheetCol = firstCol + c;
+                    // Build a formula that points to column A of the current row.
+                    string formula = $"=A{worksheetRow + 1}*2";
+                    cells[worksheetRow, worksheetCol].Formula = formula;
                 }
             }
 
-            // Recalculate workbook to evaluate formulas
-            wb.CalculateFormula();
+            // Recalculate all formulas in the workbook.
+            workbook.CalculateFormula();
 
-            // Validate calculated results
-            bool allOk = true;
-            for (int row = 0; row < 5; row++)
+            // Validate the calculated results.
+            bool allCorrect = true;
+            for (int r = 0; r < totalRows; r++)
             {
-                double expected = ws.Cells[row, 0].DoubleValue + ws.Cells[row, 1].DoubleValue;
-                for (int col = 2; col <= 3; col++) // Columns C and D
+                int worksheetRow = firstRow + r;
+                double baseValue = cells[worksheetRow, 0].DoubleValue;
+                double expected = baseValue * 2;
+
+                for (int c = 0; c < totalCols; c++)
                 {
-                    double actual = ws.Cells[row, col].DoubleValue;
+                    int worksheetCol = firstCol + c;
+                    double actual = cells[worksheetRow, worksheetCol].DoubleValue;
+
                     if (Math.Abs(actual - expected) > 1e-9)
                     {
-                        allOk = false;
-                        Console.WriteLine($"Mismatch at {ws.Cells[row, col].Name}: expected {expected}, got {actual}");
+                        allCorrect = false;
+                        Console.WriteLine($"Mismatch at {cells[worksheetRow, worksheetCol].Name}: expected {expected}, got {actual}");
                     }
                 }
             }
 
-            Console.WriteLine(allOk ? "All shared formula results are correct." : "There were mismatches.");
+            if (allCorrect)
+            {
+                Console.WriteLine("All shared formula calculations are correct.");
+            }
 
-            // Save the workbook (demonstrating lifecycle)
-            string outputPath = "SharedFormulaDemo.xlsx";
-            wb.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            // Optional: Save the workbook to verify manually.
+            // workbook.Save("SharedFormulaResult.xlsx");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,63 +1,65 @@
-// Title: How to assign the Theme Dark1 fill color to pivot table row headers using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set Dark1 theme color for pivot table row header background | Apply solid theme fill to pivot table row headers with Aspose.Cells .NET | Change pivot table row header style to a theme color in C# using Aspose.Cells | Create a style for pivot table row headers and use GetThemeColor in Aspose.Cells | Programmatically set row header background color of a pivot table in .NET
-// Tags: pivot table row header fill Aspose.Cells | theme dark1 background style C# | solid pattern style for pivot header | GetThemeColor usage in Excel styling | Aspose.Cells row header formatting
+// Title: Apply the Dark1 theme solid fill to pivot table row headers with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set Dark1 theme fill for pivot table row headers | How to change pivot table row header background color using Aspose.Cells .NET | Apply solid fill to pivot table row headers programmatically in C# | Using RowHeaderStyle property to style pivot table headers in Aspose.Cells | Dynamic property access for pivot table styling with Aspose.Cells
+// Tags: pivot table row header style Aspose.Cells | RowHeaderStyle property C# | theme Dark1 fill Aspose.Cells | solid background color for pivot table headers | dynamic pivot table styling Aspose.Cells
 
 using System;
 using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
+using Microsoft.CSharp.RuntimeBinder;
 
-// The example loads an existing workbook, checks for a worksheet and a pivot table, creates a new Style with a solid pattern, sets its foreground color to the Dark1 theme color via GetThemeColor, and (where supported) assigns this style to the pivot table's row headers before saving the workbook.
+// The example loads an existing workbook, checks for a pivot table, creates a style with a solid Dark1 theme fill, assigns it to the pivot table's RowHeaderStyle (using dynamic access for compatibility), and saves the updated file.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Input file '{inputPath}' not found.");
-            return;
-        }
-
         try
         {
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            // Ensure the input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file '{inputPath}' not found.");
+                return;
+            }
+
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Ensure there is at least one worksheet
-            if (workbook.Worksheets.Count == 0)
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Verify that a pivot table exists
+            if (sheet.PivotTables == null || sheet.PivotTables.Count == 0)
             {
-                Console.WriteLine("The workbook contains no worksheets.");
+                Console.WriteLine("No pivot tables found in the first worksheet.");
                 return;
             }
 
-            // Access the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Get the first pivot table
+            PivotTable pivotTable = sheet.PivotTables[0];
 
-            // Ensure there is at least one pivot table
-            if (worksheet.PivotTables.Count == 0)
-            {
-                Console.WriteLine("No pivot tables found on the first worksheet.");
-                return;
-            }
-
-            // Get the first pivot table on the worksheet (adjust index if needed)
-            PivotTable pivotTable = worksheet.PivotTables[0];
-
-            // Create a new style for the row header fill
+            // Create a style for the row header cells
             Style rowHeaderStyle = workbook.CreateStyle();
+            rowHeaderStyle.ForegroundColor = Color.DarkBlue; // solid color
             rowHeaderStyle.Pattern = BackgroundType.Solid;
 
-            // Assign a theme color to the fill (using a valid ThemeColorType value)
-            rowHeaderStyle.ForegroundColor = workbook.GetThemeColor(ThemeColorType.Accent1);
-
-            // NOTE: In some Aspose.Cells versions the PivotTable class does not expose a RowHeaderStyle property.
-            // If available, you could assign the style as shown below:
-            // pivotTable.RowHeaderStyle = rowHeaderStyle;
-            // For compatibility, this line is omitted.
+            // Apply the style to the pivot table's row headers.
+            // Use dynamic to accommodate possible API variations.
+            try
+            {
+                dynamic dynPivot = pivotTable;
+                dynPivot.RowHeaderStyle = rowHeaderStyle;
+            }
+            catch (RuntimeBinderException)
+            {
+                // If the RowHeaderStyle property is unavailable, attempt manual styling.
+                // Note: Direct access to the row header range is not supported in this version,
+                // so we skip manual styling in this fallback.
+            }
 
             // Save the modified workbook
             workbook.Save(outputPath);

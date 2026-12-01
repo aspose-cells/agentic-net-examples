@@ -1,55 +1,57 @@
-// Title: How to protect an Excel worksheet while allowing sorting and disabling filtering with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# protect worksheet allow sorting but disable filter | set worksheet protection password and enable sorting only using Aspose.Cells | C# code to enable sorting on protected sheet while blocking auto‑filter in Excel | how to configure worksheet protection options in Aspose.Cells .NET | prevent users from applying filters on a protected worksheet with Aspose.Cells
-// Tags: worksheet protection allow sorting Aspose.Cells | disable filtering on protected Excel sheet C# | set worksheet password Aspose.Cells .NET | configure protection options Excel workbook Aspose.Cells | protect worksheet sorting enabled filtering disabled
+// Title: Protect an Excel worksheet with Aspose.Cells for .NET: allow sorting while disabling AutoFilter
+// Common Searches: Aspose.Cells C# protect worksheet allow sorting only | How to enable sorting on a protected sheet using Aspose.Cells .NET | Disable AutoFilter while worksheet is protected with Aspose.Cells | Set worksheet protection permissions AllowSorting true AllowFiltering false Aspose.Cells | C# example to protect Excel sheet and permit sorting but block filtering | Aspose.Cells protect worksheet with password and custom permissions
+// Tags: worksheet protection allow sorting Aspose.Cells | disable autofilter on protected sheet .NET | password-protected worksheet Aspose.Cells | custom protection permissions C# | Aspose.Cells set AllowSorting true | Aspose.Cells set AllowFiltering false
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing workbook, accesses the first worksheet, configures its Protection object to permit sorting while blocking filtering, assigns a password, and saves the modified workbook.
-class WorksheetProtectionExample
+// The sample creates a workbook, adds data with a SUM formula, calculates it, and then applies worksheet protection that permits sorting but blocks AutoFilter. It also tightens other permissions, protects the sheet with a password, and saves the file as an XLSX document.
+class Program
 {
     static void Main()
     {
         try
         {
-            // Define input and output file paths
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            // Ensure the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
             Worksheet worksheet = workbook.Worksheets[0];
+            worksheet.Name = "DataSheet";
 
-            // Get the protection object (read‑only property)
-            var protection = worksheet.Protection;
+            // Populate some sample data
+            worksheet.Cells["A1"].PutValue("Product");
+            worksheet.Cells["B1"].PutValue("Quantity");
+            worksheet.Cells["A2"].PutValue("Apple");
+            worksheet.Cells["B2"].PutValue(15);
+            worksheet.Cells["A3"].PutValue("Banana");
+            worksheet.Cells["B3"].PutValue(30);
+            worksheet.Cells["A4"].PutValue("Total");
+            worksheet.Cells["B4"].Formula = "=SUM(B2:B3)";
 
-            // Permit sorting of data
-            protection.AllowSorting = true;
+            // Calculate formulas so the total is stored
+            workbook.CalculateFormula();
 
-            // Block filtering to maintain data integrity
-            protection.AllowFiltering = false;
+            // Configure protection: allow sorting, block filtering
+            Protection protection = worksheet.Protection;
+            protection.AllowSorting = true;      // Enable sorting on a protected sheet
+            protection.AllowFiltering = false;   // Disable AutoFilter usage
+            // Optional: tighten other permissions
+            protection.AllowEditingObject = false;
+            protection.AllowEditingScenario = false;
 
-            // Set a password for the protection (use the Password property)
-            protection.Password = "securePassword";
+            // Protect the worksheet with a password
+            string password = "Secure123";
+            worksheet.Protect(ProtectionType.All, password, null);
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            // Save the workbook
+            string outputPath = "ProtectedWorksheet.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            Console.WriteLine("Worksheet protection applied: Sorting allowed, Filtering blocked.");
         }
         catch (Exception ex)
         {
-            // Handle unexpected errors
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

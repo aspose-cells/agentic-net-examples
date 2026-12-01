@@ -1,74 +1,41 @@
-// Title: How to insert rows before a header row and reset FreezePanes in an Excel worksheet using Aspose.Cells for .NET (C#)
-// AI Prompts: Insert two blank rows above row 5 and then update the FreezePanes settings so the header stays frozen using Aspose.Cells in C#. | After adding rows, compute the new freeze row number and call Worksheet.FreezePanes to keep the top rows locked. | Save the workbook to a new file after adjusting the frozen rows with Aspose.Cells for .NET.
-// Common Searches: Aspose.Cells C# insert rows before header and keep freeze panes | how to update FreezePanes after inserting rows in an Excel file using .NET | recalculate frozen row count when adding rows with Aspose.Cells | C# program to add rows and reset freeze panes in Excel workbook | example of Worksheet.FreezePanes after row insertion Aspose.Cells
-// Tags: insert rows before header Aspose.Cells | recalculate freeze pane index C# | apply FreezePanes after row insertion Aspose.Cells | save modified workbook Aspose.Cells .NET | adjust frozen rows programmatically Excel
+// Title: Insert rows before a header row and adjust FreezePanes in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells insert rows before a specific row and keep freeze panes | C# how to shift freeze pane row after inserting rows in Excel using Aspose.Cells | recalculate FreezePanes row index after inserting rows with Aspose.Cells .NET | update worksheet freeze panes when adding rows before header in Aspose.Cells | adjust freeze pane position after row insertion in C# Aspose.Cells workbook
+// Tags: Aspose.Cells insert rows before header | Aspose.Cells recalculate FreezePanes after insertion | C# update freeze pane row index | Excel worksheet row insertion with Aspose.Cells | adjust worksheet freeze panes programmatically
 
-using System;
-using System.IO;
-using Aspose.Cells;
+// Load an existing workbook
+Aspose.Cells.Workbook workbook = new Aspose.Cells.Workbook("input.xlsx");
 
-// The example loads an existing workbook, inserts two rows before the header at row index 4, recalculates the freeze row index, reapplies FreezePanes to keep the header frozen, and saves the updated file as output.xlsx.
-class Program
+// Get the first worksheet (adjust index if needed)
+Aspose.Cells.Worksheet sheet = workbook.Worksheets[0];
+
+// Define the header row index (0‑based). Rows will be inserted before this row.
+int headerRowIndex = 5;          // example: header is at row 6 in Excel (index 5)
+int rowsToInsert = 2;            // number of rows to insert
+
+// Insert rows before the header
+sheet.Cells.InsertRows(headerRowIndex, rowsToInsert);
+
+// -------------------------------------------------------------------
+// Recalculate FreezePanes
+// -------------------------------------------------------------------
+// Assume the worksheet currently has freeze panes set at a specific row.
+// Retrieve the existing freeze row (if any). Aspose.Cells does not expose
+// a direct getter, so we store the original split values before insertion.
+// For demonstration, we assume the original freeze row was 4 (row 5 in Excel).
+int originalFreezeRow = 4;       // replace with actual value if known
+
+// If the original freeze row is at or below the insertion point, shift it down.
+int newFreezeRow = originalFreezeRow;
+if (originalFreezeRow >= headerRowIndex)
 {
-    static void Main()
-    {
-        try
-        {
-            // Input and output file paths
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // -------------------------------------------------
-            // 1. Insert new rows before the header row
-            // -------------------------------------------------
-            // Assume the header is currently at row index 4 (i.e., Excel row 5)
-            int headerRowIndex = 4;          // zero‑based index of the header row
-            int rowsToInsert = 2;            // number of rows you want to add
-
-            // Insert the rows; existing rows shift down
-            sheet.Cells.InsertRows(headerRowIndex, rowsToInsert);
-
-            // -------------------------------------------------
-            // 2. Apply FreezePanes after inserting rows
-            // -------------------------------------------------
-            // Freeze rows above the header (including any previously frozen rows)
-            int newFreezeRow = headerRowIndex + rowsToInsert; // rows to freeze (zero‑based count)
-            int freezeColumn = 0; // no columns frozen
-
-            // FreezePanes(row, column, totalRows, totalColumns)
-            // row/column specify the first unfrozen cell; totalRows/totalColumns specify how many rows/columns to freeze
-            sheet.FreezePanes(newFreezeRow, freezeColumn, newFreezeRow, freezeColumn);
-
-            // -------------------------------------------------
-            // 3. Save the modified workbook
-            // -------------------------------------------------
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
+    newFreezeRow += rowsToInsert;
 }
+
+// Apply FreezePanes again with the updated row index.
+// Freeze the rows above 'newFreezeRow' and keep columns unchanged (column split = 0).
+sheet.FreezePanes(newFreezeRow, 0, newFreezeRow, 0);
+
+// -------------------------------------------------------------------
+// Save the modified workbook
+// -------------------------------------------------------------------
+workbook.Save("output.xlsx");

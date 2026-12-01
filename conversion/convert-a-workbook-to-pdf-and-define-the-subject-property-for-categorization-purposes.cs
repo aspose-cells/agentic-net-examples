@@ -1,22 +1,43 @@
-// Title: Set the Subject built‑in document property and convert an Excel workbook to PDF using Aspose.Cells for .NET
-// Common Searches: how to assign a Subject built‑in document property to an Excel workbook before exporting to PDF with Aspose.Cells C# | Aspose.Cells C# convert XLSX to PDF while adding custom document properties | C# code example for setting Excel file Subject metadata and saving as PDF using Aspose.Cells | set built‑in document property Subject in Aspose.Cells and generate PDF | Aspose.Cells PDF export with custom Subject metadata in .NET
-// Tags: Subject built‑in property API Aspose.Cells | Excel workbook PDF export with custom metadata C# | Aspose.Cells SaveFormat.Pdf with document properties | C# assign Excel Subject metadata prior to PDF export | Aspose.Cells document property handling for PDF categorization
+// Title: Convert an Excel workbook to PDF and define the Subject built-in document property with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set Subject property before saving workbook as PDF | How to add built-in document properties to an Excel file when converting to PDF using Aspose.Cells | Aspose.Cells example for XLSX to PDF conversion with custom metadata in .NET | Set Excel workbook Subject metadata for PDF output with Aspose.Cells C# | Saving an Excel workbook as PDF while preserving document properties using Aspose.Cells
+// Tags: Aspose.Cells workbook subject metadata | Excel to PDF conversion with metadata C# | built-in document properties Aspose.Cells | save workbook as PDF with custom subject | C# convert XLSX to PDF using Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The program loads 'input.xlsx', assigns 'Financial Report Q3' to the Subject built‑in document property, and saves the workbook as 'output.pdf' using the PDF save format.
+// The sample loads an existing XLSX file with Aspose.Cells, assigns a value to the BuiltInDocumentProperties.Subject for categorization, and then saves the workbook as a PDF, handling errors gracefully.
 class Program
 {
     static void Main()
     {
-        // Load the existing Excel workbook
-        Workbook workbook = new Workbook("input.xlsx");
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.pdf";
 
-        // Define the Subject property for categorization
-        workbook.BuiltInDocumentProperties.Subject = "Financial Report Q3";
+        try
+        {
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
 
-        // Convert and save the workbook as a PDF file
-        workbook.Save("output.pdf", SaveFormat.Pdf);
+            // Load the existing workbook from file
+            Workbook workbook = new Workbook(inputPath);
+
+            // Set the Subject property for categorization purposes
+            workbook.BuiltInDocumentProperties.Subject = "Financial Report Q4";
+
+            // Convert and save the workbook as a PDF document
+            workbook.Save(outputPath, SaveFormat.Pdf);
+
+            Console.WriteLine($"Workbook successfully saved as PDF: {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            // Handle any runtime errors
+            Console.WriteLine($"Error: {ex.Message}");
+        }
     }
 }

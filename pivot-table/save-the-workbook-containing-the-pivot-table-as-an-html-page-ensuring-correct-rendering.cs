@@ -1,51 +1,46 @@
-// Title: Save an Excel workbook with a pivot table as an HTML page using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells export workbook containing pivot table to HTML | How to save Excel file with pivot tables as a single HTML file in .NET | How to embed images as Base64 when exporting Excel to HTML with Aspose.Cells | Export all worksheets to HTML preserving pivot table layout using Aspose.Cells | Convert Excel workbook to HTML with pivot tables and base64 images in C#
-// Tags: HtmlSaveOptions ExportActiveWorksheetOnly false Aspose.Cells | pivot table HTML export Aspose.Cells | embed images as Base64 Aspose.Cells HTML | combine multiple worksheets into one HTML file Aspose.Cells | preserve pivot table layout during Excel to HTML conversion C#
+// Title: Save an Excel workbook that contains a pivot table as an HTML page using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells export workbook with pivot tables to HTML | How to keep pivot tables visible when converting Excel to HTML with Aspose.Cells | Aspose.Cells HtmlSaveOptions ExportActiveWorksheetOnly false example code | Saving multiple worksheets and pivot charts to a single HTML file in .NET | Convert Excel file containing a pivot table to HTML using Aspose.Cells API
+// Tags: Aspose.Cells HtmlSaveOptions ExportActiveWorksheetOnly | export pivot table to HTML Aspose.Cells | save workbook as HTML C# | convert Excel to HTML with charts Aspose.Cells | preserve pivot tables in HTML output Aspose.Cells
 
 using System;
 using System.IO;
-using System.Drawing.Imaging;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example loads an existing workbook that contains a pivot table, configures HtmlSaveOptions to export all worksheets and embed images as Base64 strings, and then saves the workbook as a single HTML page, handling missing files and runtime exceptions.
-class PivotTableHtmlExport
+// The sample checks for the presence of 'input.xlsx', loads it with Aspose.Cells, configures HtmlSaveOptions to export all worksheets, and saves the workbook as 'output.html'. Pivot tables, charts, and images are rendered automatically in the HTML output, with error handling for any exceptions.
+class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.html";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException.
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
+        const string inputFile = "input.xlsx";
+        const string outputFile = "output.html";
 
         try
         {
-            // Load the workbook that contains the pivot table.
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure HTML save options.
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+            // Verify that the input workbook exists
+            if (!File.Exists(inputFile))
             {
-                // Export all worksheets.
-                ExportActiveWorksheetOnly = false,
+                Console.WriteLine($"Error: Input file '{inputFile}' was not found.");
+                return;
+            }
 
-                // Preserve images as Base64 strings.
-                ExportImagesAsBase64 = true
+            // Load the workbook that contains the pivot table
+            Workbook workbook = new Workbook(inputFile);
 
-                // Note: ExportChartImageFormat is not required; default format is PNG.
+            // Configure HTML save options
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+            {
+                // Export all worksheets (set to true to export only the active sheet)
+                ExportActiveWorksheetOnly = false
+                // Pivot tables, charts, and images are exported by default in recent Aspose.Cells versions
             };
 
-            // Save the workbook as an HTML page.
-            workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully exported to \"{outputPath}\".");
+            // Save the workbook as an HTML page
+            workbook.Save(outputFile, htmlOptions);
+            Console.WriteLine($"Workbook successfully saved to '{outputFile}'.");
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors.
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

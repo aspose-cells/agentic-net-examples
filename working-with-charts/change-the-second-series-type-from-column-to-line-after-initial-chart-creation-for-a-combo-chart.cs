@@ -1,60 +1,80 @@
-// Title: How to change the second series to a line type in a combo chart using Aspose.Cells for .NET (C#)
-// AI Prompts: Create a workbook with sample data, add a column combo chart, then set the second series to ChartType.Line using Aspose.Cells in C#. | Programmatically modify an existing Aspose.Cells chart to change the second data series from column to line after the chart has been created. | Generate a mixed column‑line combo chart in C# by adding two series and converting the second series to a line series post‑creation.
-// Common Searches: Aspose.Cells C# change series type to line in combo chart after adding series | set second series as line in mixed column line chart using Aspose.Cells .NET | how to convert a column series to line in Aspose.Cells chart programmatically
-// Tags: Aspose.Cells change series type programmatically | combo chart column to line Aspose.Cells | C# Aspose.Cells mixed chart series conversion | modify chart series type after creation .NET | Aspose.Cells chart customization line series
+// Title: Change the second data series from column to line in an Aspose.Cells combo chart using C#
+// Common Searches: C# Aspose.Cells how to convert a combo chart series from column to line | Aspose.Cells change second series chart type after creating combo chart | modify series type in Excel combo chart with Aspose.Cells .NET | set line series for second data series in Aspose.Cells combo chart example | Aspose.Cells programmatically switch column series to line in a combo chart
+// Tags: Aspose.Cells combo chart series type change | C# Aspose.Cells column to line series conversion | modify Excel chart series Aspose.Cells .NET | dynamic chart series type Aspose.Cells | Excel combo chart customization Aspose.Cells
 
-using Aspose.Cells;
-using Aspose.Cells.Charts;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Charts;
 
-// The example creates a new workbook, fills it with sample data, adds a combo chart initially as a column chart with two series, then changes the second series' type to a line chart, and saves the workbook as ComboChart.xlsx.
-class Program
+// The example creates a workbook, adds month labels and two data series, inserts a combo chart with both series initially as columns, then changes the second series to a line type, sets titles, and saves the file as an XLSX workbook.
+class ComboChartExample
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and get the first worksheet
-            Workbook wb = new Workbook();
-            Worksheet ws = wb.Worksheets[0];
+            // Create a new workbook.
+            Workbook workbook = new Workbook();
 
-            // Populate sample data
-            ws.Cells["A1"].PutValue("Category");
-            ws.Cells["B1"].PutValue("Series1");
-            ws.Cells["C1"].PutValue("Series2");
-            ws.Cells["A2"].PutValue("Jan");
-            ws.Cells["A3"].PutValue("Feb");
-            ws.Cells["A4"].PutValue("Mar");
-            ws.Cells["B2"].PutValue(10);
-            ws.Cells["B3"].PutValue(20);
-            ws.Cells["B4"].PutValue(30);
-            ws.Cells["C2"].PutValue(15);
-            ws.Cells["C3"].PutValue(25);
-            ws.Cells["C4"].PutValue(35);
+            // Access the first worksheet.
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Add a combo chart (initially a column chart)
-            int chartIndex = ws.Charts.Add(ChartType.Column, 5, 0, 20, 7);
-            Chart chart = ws.Charts[chartIndex];
+            // Populate sample data.
+            // Category labels.
+            cells["A2"].PutValue("Jan");
+            cells["A3"].PutValue("Feb");
+            cells["A4"].PutValue("Mar");
+            cells["A5"].PutValue("Apr");
 
-            // Add first series (column)
-            chart.NSeries.Add("B2:B4", true);
-            // Add second series (column initially)
-            chart.NSeries.Add("C2:C4", true);
+            // First series (Column).
+            cells["B2"].PutValue(120);
+            cells["B3"].PutValue(150);
+            cells["B4"].PutValue(170);
+            cells["B5"].PutValue(130);
 
-            // Change the second series type from column to line
+            // Second series (will be changed to Line).
+            cells["C2"].PutValue(80);
+            cells["C3"].PutValue(90);
+            cells["C4"].PutValue(100);
+            cells["C5"].PutValue(95);
+
+            // Add a Combo chart (initially both series as Column).
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 7);
+            Chart chart = sheet.Charts[chartIndex];
+
+            // Add the first series (Column).
+            chart.NSeries.Add("B2:B5", true);
+            // Add the second series (Column initially).
+            chart.NSeries.Add("C2:C5", true);
+
+            // Change the second series type from Column to Line.
             chart.NSeries[1].Type = ChartType.Line;
 
-            // Define output file path
-            string outputPath = "ComboChart.xlsx";
+            // Optional: set chart title and axis titles.
+            chart.Title.Text = "Sales Comparison";
+            chart.CategoryAxis.Title.Text = "Month";
+            chart.ValueAxis.Title.Text = "Amount";
 
-            // Save the workbook
-            wb.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            // Define output file path.
+            string outputPath = "ComboChart_Output.xlsx";
+
+            // Ensure the directory exists.
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook to a file.
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred while creating the combo chart:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

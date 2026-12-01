@@ -1,108 +1,69 @@
-// Title: Read a shape's absolute position in points, convert to millimeters, and write the values to hidden cells using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# get shape left and top coordinates | convert shape position from points to millimeters in Aspose.Cells | write shape coordinates to a hidden column in Excel with Aspose.Cells | hide Excel column programmatically after inserting data using Aspose.Cells | retrieve shape by name with fallback to first shape Aspose.Cells C#
-// Tags: shape position points to millimeters Aspose.Cells | write shape coordinates to hidden Excel column | retrieve shape by name Aspose.Cells C# | hide column programmatically Aspose.Cells | points to millimeters conversion C#
+// Title: Read a shape's absolute position in points, convert to millimeters, and store the values in hidden Excel cells using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# get shape top and left coordinates in points | convert shape position from points to millimeters with Aspose.Cells | write shape coordinates to a hidden column in Excel using Aspose.Cells | hide worksheet column after storing shape data programmatically Aspose.Cells | read absolute position of a shape in an Excel workbook with Aspose.Cells
+// Tags: shape absolute position points to millimeters Aspose.Cells | write values to hidden Excel column Aspose.Cells | convert point units to millimeter .NET | access shape Top Left properties Aspose.Cells | hide worksheet column programmatically Aspose.Cells
 
-using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using System;
+using System.IO;
 
-namespace AsposeCellsExample
+// The example loads an existing workbook, retrieves the first shape's Top and Left coordinates in points, converts those measurements to millimeters (1 point = 25.4/72 mm), writes the converted values to hidden cells (Z1 and Z2), hides the column containing those cells, and saves the updated workbook.
+class Program
 {
-    // The example loads an Excel workbook, locates a shape by its name (or uses the first shape if not found), reads the shape's Left and Top properties expressed in points, converts those coordinates to millimeters, writes the X and Y values to hidden cells Z1 and Z2, hides column Z, and saves the updated workbook.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
+        // Verify that the input workbook exists
+        if (!File.Exists(inputPath))
         {
-            try
+            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+            return;
+        }
+
+        try
+        {
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Ensure there is at least one shape on the worksheet
+            if (worksheet.Shapes.Count == 0)
             {
-                // Input and output file paths
-                string inputPath = "input.xlsx";
-                string outputPath = "output.xlsx";
-
-                // Verify input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Access the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Retrieve the shape (by name or first shape as fallback)
-                string shapeName = "MyShape";
-                Shape shape = null;
-
-                // Search for shape by name
-                foreach (Shape s in worksheet.Shapes)
-                {
-                    if (s.Name == shapeName)
-                    {
-                        shape = s;
-                        break;
-                    }
-                }
-
-                // Fallback to first shape if not found
-                if (shape == null && worksheet.Shapes.Count > 0)
-                {
-                    shape = worksheet.Shapes[0];
-                    Console.WriteLine($"Shape \"{shapeName}\" not found. Using first shape \"{shape.Name}\".");
-                }
-
-                if (shape == null)
-                {
-                    Console.WriteLine("No shapes found in the worksheet.");
-                    return;
-                }
-
-                // Get shape position in points (1 point = 1/72 inch)
-                double positionXPoints;
-                double positionYPoints;
-
-                try
-                {
-                    // Aspose.Cells provides Left and Top properties for position in points
-                    positionXPoints = shape.Left;
-                    positionYPoints = shape.Top;
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Unable to retrieve shape position: {ex.Message}");
-                    return;
-                }
-
-                // Convert points to millimeters (1 inch = 25.4 mm)
-                const double mmPerPoint = 25.4 / 72.0;
-                double positionXmm = positionXPoints * mmPerPoint;
-                double positionYmm = positionYPoints * mmPerPoint;
-
-                // Write converted values to hidden cells Z1 and Z2
-                worksheet.Cells["Z1"].PutValue(positionXmm);
-                worksheet.Cells["Z2"].PutValue(positionYmm);
-
-                // Hide column Z (zero‑based index 25)
-                worksheet.Cells.HideColumn(25);
-
-                // Ensure output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                Console.WriteLine("No shapes found on the first worksheet.");
+                return;
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+
+            // Get the first shape (adjust index or name as needed)
+            Shape shape = worksheet.Shapes[0];
+
+            // Read the shape's absolute position in points
+            double topPoints = shape.Top;   // distance from the top edge of the worksheet
+            double leftPoints = shape.Left; // distance from the left edge of the worksheet
+
+            // Convert points to millimeters (1 point = 25.4 / 72 mm)
+            const double pointToMillimeter = 25.4 / 72.0;
+            double topMillimeters = topPoints * pointToMillimeter;
+            double leftMillimeters = leftPoints * pointToMillimeter;
+
+            // Write the converted values to hidden cells (e.g., Z1 for Top, Z2 for Left)
+            Cell topCell = worksheet.Cells["Z1"];
+            topCell.PutValue(topMillimeters);
+            Cell leftCell = worksheet.Cells["Z2"];
+            leftCell.PutValue(leftMillimeters);
+
+            // Hide the column containing the hidden cells
+            int hiddenColumnIndex = topCell.Column;
+            worksheet.Cells.HideColumn(hiddenColumnIndex);
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

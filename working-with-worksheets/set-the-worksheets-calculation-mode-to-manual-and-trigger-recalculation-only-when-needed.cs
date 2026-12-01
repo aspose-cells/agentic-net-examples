@@ -1,46 +1,73 @@
-// Title: Set worksheet calculation mode to manual and recalculate formulas on demand with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells set worksheet calculation mode to manual C# | Recalculate formulas only when needed using Aspose.Cells .NET | Disable automatic formula calculation in Aspose.Cells workbook | Trigger manual calculation after updating cell values with Aspose.Cells | Save workbook after setting manual calculation mode in Aspose.Cells C#
-// Tags: manual calculation mode Aspose.Cells | explicit formula calculation C# | turn off automatic calculation Aspose.Cells | on-demand formula recalculation .NET | set worksheet calculation mode manual
+// Title: Setting workbook calculation to Manual and triggering on‑demand formula evaluation using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells set workbook calculation mode to manual C# | calculate formulas after manual mode Aspose.Cells .NET | disable automatic formula calculation in Aspose.Cells and recalculate later | how to use Workbook.CalculateFormula with manual calculation mode in C# | manual formula evaluation example Aspose.Cells .NET
+// Tags: Workbook.Settings.FormulaSettings.CalculationMode property | on-demand formula calculation with Aspose.Cells | C# manual workbook calculation using Aspose.Cells | Aspose.Cells explicit CalculateFormula call | saving workbook after manual calculation Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example creates a new workbook, writes a value to A1, assigns a formula to B1, sets the worksheet to manual calculation mode, explicitly recalculates formulas, ensures the output directory exists, and saves the file as ManualCalc.xlsx.
-class Program
+namespace ManualCalculationDemo
 {
-    static void Main()
+    // The example creates a workbook, writes values to A1 and A2, adds a SUM formula in B1, switches the calculation mode to Manual, shows that the formula is not evaluated automatically, then calls Workbook.CalculateFormula to compute the result and saves the file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Example modification that affects formulas
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue(10);               // Input value
-            sheet.Cells["B1"].Formula = "=A1*2";          // Formula dependent on A1
-
-            // Recalculate formulas explicitly
-            workbook.CalculateFormula();
-
-            // Define output file path
-            string outputPath = "ManualCalc.xlsx";
-
-            // Ensure the directory exists (in case a relative path with directories is used)
-            string directory = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(directory))
+            try
             {
-                Directory.CreateDirectory(directory);
-            }
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // -----------------------------------------------------------------
+                // 2. Populate some data.
+                // -----------------------------------------------------------------
+                cells["A1"].PutValue(10);
+                cells["A2"].PutValue(20);
+
+                // -----------------------------------------------------------------
+                // 3. Add a formula that sums the two numbers.
+                // -----------------------------------------------------------------
+                cells["B1"].Formula = "=SUM(A1:A2)";
+
+                // -----------------------------------------------------------------
+                // 4. Set calculation mode to Manual.
+                // -----------------------------------------------------------------
+                workbook.Settings.FormulaSettings.CalculationMode = CalcModeType.Manual;
+
+                // -----------------------------------------------------------------
+                // 5. At this point the formula has NOT been evaluated because the
+                //    workbook is in manual mode. Demonstrate this.
+                // -----------------------------------------------------------------
+                Console.WriteLine("Before explicit calculation:");
+                Console.WriteLine($"Cell B1 Formula : {cells["B1"].Formula}");
+                Console.WriteLine($"Cell B1 Value   : {(cells["B1"].Value ?? "null")}");
+
+                // -----------------------------------------------------------------
+                // 6. Perform calculation only when needed.
+                // -----------------------------------------------------------------
+                workbook.CalculateFormula();
+
+                // -----------------------------------------------------------------
+                // 7. Verify that the formula result is now available.
+                // -----------------------------------------------------------------
+                Console.WriteLine("\nAfter calling CalculateFormula():");
+                Console.WriteLine($"Cell B1 Value : {cells["B1"].Value}");
+
+                // -----------------------------------------------------------------
+                // 8. Save the workbook to verify the result persists.
+                // -----------------------------------------------------------------
+                string outFile = "ManualCalcDemo.xlsx";
+                workbook.Save(outFile, SaveFormat.Xlsx);
+                Console.WriteLine($"\nWorkbook saved to '{outFile}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

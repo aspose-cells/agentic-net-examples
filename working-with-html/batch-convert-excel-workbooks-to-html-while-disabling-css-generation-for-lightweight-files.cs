@@ -1,80 +1,74 @@
-// Title: Batch convert multiple Excel (.xls/.xlsx) workbooks to HTML without external CSS using Aspose.Cells for .NET
-// AI Prompts: Generate a C# console program that scans a directory for .xls and .xlsx files and saves each workbook as an HTML file with embedded Base64 images, using Aspose.Cells HtmlSaveOptions. | Adjust the Aspose.Cells HTML export configuration to suppress external CSS file creation while preserving all worksheets and hidden sheets in the output. | Add comprehensive error handling to a bulk Excel‑to‑HTML conversion loop that logs missing or corrupt files and continues processing the remaining workbooks.
-// Common Searches: how to export excel files to html without css using aspose.cells c# | c# batch convert xlsx to html embed images base64 aspose | asp.net console app convert folder of excel workbooks to html aspose.cells | disable css generation in aspose.cells htmlsaveoptions c# | save all worksheets including hidden ones to html with aspose.cells
-// Tags: Aspose.Cells HTML export without external CSS | batch Excel to HTML conversion C# | embed images as Base64 in Aspose.Cells HTML output | export all worksheets including hidden sheets Aspose.Cells | process multiple workbooks in a folder Aspose.Cells
+// Title: Batch convert Excel workbooks to lightweight HTML with embedded images using Aspose.Cells in C#
+// Common Searches: C# code to convert all .xlsx files in a folder to HTML using Aspose.Cells without generating CSS files | How to export Excel worksheets to single HTML files with embedded Base64 images in Aspose.Cells | Batch processing Excel to HTML in .NET while disabling external CSS with Aspose.Cells HtmlSaveOptions
+// Tags: Aspose.Cells HtmlSaveOptions ExportImagesAsBase64 | Aspose.Cells disable CSS generation | C# batch Excel to HTML conversion | Excel to HTML lightweight export | Aspose.Cells save multiple workbooks as HTML
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The program iterates through a specified input folder, loads each .xls or .xlsx workbook with Aspose.Cells, and saves it as an HTML file in an output folder. HtmlSaveOptions are configured to embed images as Base64, include all worksheets (including hidden ones), and suppress external CSS generation, while robust error handling logs any files that cannot be processed.
-class ExcelToHtmlBatchConverter
+// The sample iterates through every .xlsx file in a specified input directory, loads each workbook with Aspose.Cells, configures HtmlSaveOptions to embed images as Base64 and suppress external CSS, then saves each workbook as an individual HTML file in an output folder, creating the folder if needed and logging successes or errors.
+class Program
 {
     static void Main()
     {
-        try
+        // Folder containing the source Excel workbooks
+        string inputFolder = @"C:\InputExcels";
+
+        // Folder where the generated HTML files will be saved
+        string outputFolder = @"C:\OutputHtml";
+
+        // Ensure the output directory exists
+        Directory.CreateDirectory(outputFolder);
+
+        // Verify the input directory exists
+        if (!Directory.Exists(inputFolder))
         {
-            // Folder containing the Excel files to convert
-            string inputFolder = @"C:\ExcelFiles";
-            // Folder where the HTML files will be saved
-            string outputFolder = @"C:\HtmlOutput";
+            Console.WriteLine($"Input folder does not exist: {inputFolder}");
+            return;
+        }
 
-            // Ensure the output directory exists
-            Directory.CreateDirectory(outputFolder);
+        // Retrieve all Excel files (adjust the pattern for .xls if needed)
+        string[] excelFiles = Directory.GetFiles(inputFolder, "*.xlsx");
 
-            // Get all Excel files in the input folder (supports .xls and .xlsx)
-            string[] excelFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
-            foreach (string filePath in excelFiles)
+        foreach (string excelPath in excelFiles)
+        {
+            try
             {
-                string extension = Path.GetExtension(filePath).ToLowerInvariant();
-                if (extension != ".xls" && extension != ".xlsx")
-                    continue; // Skip non‑Excel files
-
-                // Verify the file exists before loading
-                if (!File.Exists(filePath))
+                // Ensure the source file exists before loading
+                if (!File.Exists(excelPath))
                 {
-                    Console.WriteLine($"File not found: {filePath}");
+                    Console.WriteLine($"File not found, skipping: {excelPath}");
                     continue;
                 }
 
-                try
+                // Load the workbook from the file
+                Workbook workbook = new Workbook(excelPath);
+
+                // Configure HTML save options to produce lightweight files
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
                 {
-                    // Load the workbook
-                    Workbook workbook = new Workbook(filePath);
+                    // Embed images as Base64 to keep a single HTML file (optional)
+                    ExportImagesAsBase64 = true,
 
-                    // Configure HTML save options
-                    HtmlSaveOptions saveOptions = new HtmlSaveOptions
-                    {
-                        // ExportImagesAsBase64 = true embeds images directly in the HTML
-                        ExportImagesAsBase64 = true,
-                        // Export all worksheets
-                        ExportActiveWorksheetOnly = false,
-                        // Include hidden worksheets if needed
-                        ExportHiddenWorksheet = true,
-                        // Export the whole sheet(s)
-                        ExportPrintAreaOnly = false
-                    };
+                    // Export all worksheets (set to true if you only need the active sheet)
+                    ExportActiveWorksheetOnly = false
+                };
 
-                    // Build the output HTML file path
-                    string htmlFileName = Path.GetFileNameWithoutExtension(filePath) + ".html";
-                    string htmlFilePath = Path.Combine(outputFolder, htmlFileName);
+                // Build the output HTML file path
+                string fileNameWithoutExt = Path.GetFileNameWithoutExtension(excelPath);
+                string htmlPath = Path.Combine(outputFolder, fileNameWithoutExt + ".html");
 
-                    // Save the workbook as HTML with the specified options
-                    workbook.Save(htmlFilePath, saveOptions);
-
-                    Console.WriteLine($"Converted '{Path.GetFileName(filePath)}' to HTML.");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error processing '{Path.GetFileName(filePath)}': {ex.Message}");
-                }
+                // Save the workbook as HTML using the configured options
+                workbook.Save(htmlPath, htmlOptions);
+                Console.WriteLine($"Converted: {excelPath} -> {htmlPath}");
             }
+            catch (Exception ex)
+            {
+                // Log the error and continue with the next file
+                Console.WriteLine($"Error processing '{excelPath}': {ex.Message}");
+            }
+        }
 
-            Console.WriteLine("Batch conversion completed.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Fatal error: {ex.Message}");
-        }
+        Console.WriteLine("Batch conversion to HTML completed.");
     }
 }

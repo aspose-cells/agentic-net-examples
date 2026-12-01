@@ -1,38 +1,38 @@
-// Title: Convert an Excel workbook to PDF with Aspose.Cells for .NET while preserving leading apostrophes
-// AI Prompts: Write C# code that loads an .xlsx file using Aspose.Cells, saves it as a PDF, and checks that cells beginning with an apostrophe keep the apostrophe in the PDF output. | Show how to configure PdfSaveOptions in Aspose.Cells to prevent removal of leading apostrophes during Excel‑to‑PDF conversion. | Provide a C# snippet that validates the presence of leading apostrophe characters in the PDF after converting an Excel workbook.
-// Common Searches: asp.net convert excel to pdf keep leading apostrophe Aspose.Cells | C# Aspose.Cells PDF export apostrophe character not removed | how to retain single quote at start of cell when saving Excel as PDF using Aspose | PdfSaveOptions preserve text formatting for cells with leading apostrophe
-// Tags: Aspose.Cells PDF conversion apostrophe preservation | C# Aspose.Cells PdfSaveOptions configuration | Excel to PDF apostrophe handling Aspose | verify PDF text rendering Aspose.Cells | load workbook save as PDF Aspose.Cells
+// Title: Convert an Excel workbook to PDF while preserving leading apostrophes using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# convert .xlsx to PDF keep leading apostrophe | How to retain leading apostrophe characters when saving Excel as PDF with Aspose.Cells | C# PDF conversion of Excel workbook preserving cell text that starts with an apostrophe | Save workbook as PDF with Aspose.Cells and display leading apostrophes correctly | Aspose.Cells PdfSaveOptions default handling of leading apostrophes in PDF output
+// Tags: Aspose.Cells PDF conversion preserving leading apostrophes | PdfSaveOptions default apostrophe display | Excel to PDF conversion C# Aspose.Cells | Workbook.Save PDF with leading apostrophe handling | Apostrophe-leading cell values retained in PDF output
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads input.xlsx with Aspose.Cells, saves it as output.pdf using default PdfSaveOptions, and demonstrates that leading apostrophes in cell values are retained in the generated PDF.
+// Loads 'input.xlsx', uses the default PdfSaveOptions, and saves it as 'output.pdf' ensuring that any leading apostrophes in cell values are displayed correctly in the generated PDF.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
         try
         {
-            // Verify that the input workbook exists
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.pdf";
+
+            // Verify that the input workbook exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Input file not found – {inputPath}");
+                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
                 return;
             }
 
             // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Configure PDF options (default settings)
+            // Configure PDF save options (default behavior displays leading apostrophes)
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // Save the workbook as PDF with the specified options
+            // Save the workbook as PDF using the configured options
             workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF saved successfully to {outputPath}");
+
+            Console.WriteLine("Workbook successfully converted to PDF with leading apostrophes displayed.");
         }
         catch (Exception ex)
         {

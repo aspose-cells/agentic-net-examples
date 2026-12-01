@@ -1,23 +1,66 @@
-// Title: Save a modified workbook to a new XLSX file while preserving all original formatting, styles, and textures with Aspose.Cells (C#)
-// AI Prompts: Create C# code that loads an existing .xlsx, applies optional changes, and writes it to a different file using Aspose.Cells, ensuring that cell styles, themes, and embedded images remain unchanged. | Write a function that copies an Excel workbook to a new location with Aspose.Cells, preserving formatting, conditional formatting, and texture fills.
-// Common Searches: asp.net c# aspose.cells save workbook to new file keep original cell styles | preserve background textures when saving modified Excel with Aspose.Cells | copy existing .xlsx and retain conditional formatting using Aspose.Cells C# | how to save workbook without losing embedded pictures aspose.cells | Aspose.Cells SaveFormat.Xlsx keep all formatting and images
-// Tags: save workbook preserving formatting Aspose.Cells | copy Excel file retain cell textures C# | Aspose.Cells SaveFormat.Xlsx keep styles | preserve embedded images when saving workbook | modify and save workbook without losing conditional formatting
+// Title: How to save a modified Excel workbook while preserving original formatting and textures using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells save workbook after editing a cell without losing cell styles | preserve original Excel formatting when saving with Aspose.Cells .NET | keep textures and embedded objects after modifying a worksheet using Aspose.Cells | save workbook to a new file while retaining all formatting with Aspose.Cells | load and save Excel file with Aspose.Cells without affecting existing styles
+// Tags: Aspose.Cells save workbook preserving formatting | C# modify cell value without altering styles Aspose.Cells | Excel Xlsx save options retain textures Aspose.Cells | load workbook default options keep original content Aspose.Cells | output new workbook path Aspose.Cells
 
+using System;
+using System.IO;
 using Aspose.Cells;
 
-// Loads an existing .xlsx with Aspose.Cells, optionally updates cells, and saves it as a new .xlsx file while preserving all formatting, styles, textures, and embedded images.
-class Program
+namespace AsposeCellsSavePreserveFormatting
 {
-    static void Main()
+    // The example loads an existing Excel file with Aspose.Cells, updates the value of cell A1 on the first worksheet, and then saves the workbook to a new file using SaveFormat.Xlsx. The default loading and saving behavior automatically retains all original formatting, styles, textures, and embedded objects, ensuring the output file looks identical to the source except for the changed cell value.
+    class Program
     {
-        // Load the original workbook (all formatting and textures are retained on load)
-        Workbook workbook = new Workbook("original.xlsx");
+        static void Main(string[] args)
+        {
+            // Determine input and output file paths.
+            // If arguments are supplied, use them; otherwise fall back to default names in the executable directory.
+            string inputPath;
+            string outputPath;
 
-        // ---- Place any modifications here ----
-        // Example: workbook.Worksheets[0].Cells["A1"].PutValue("Updated value");
-        // -------------------------------------
+            if (args.Length >= 2)
+            {
+                inputPath = args[0];
+                outputPath = args[1];
+            }
+            else
+            {
+                string exeDir = AppDomain.CurrentDomain.BaseDirectory;
+                inputPath = Path.Combine(exeDir, "input.xlsx");
+                outputPath = Path.Combine(exeDir, "output_preserved.xlsx");
+            }
 
-        // Save the workbook to a new file, preserving the original formatting and textures
-        workbook.Save("modified.xlsx", SaveFormat.Xlsx);
+            // Validate that the input file exists.
+            if (!File.Exists(inputPath))
+            {
+                Console.Error.WriteLine($"Error: Input file not found at \"{inputPath}\".");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook. Using the default LoadOptions preserves all original content.
+                Workbook workbook = new Workbook(inputPath);
+
+                // Example modification: change the value of cell A1 on the first worksheet.
+                // This does NOT affect any existing formatting, styles, or textures applied to the cell.
+                Worksheet firstSheet = workbook.Worksheets[0];
+                firstSheet.Cells["A1"].PutValue("Modified by Aspose.Cells");
+
+                // Save the workbook to a new file while preserving all original formatting, styles, and embedded objects.
+                // The Save method with a file path automatically retains formatting.
+                // If you need explicit control, you can use OoxmlSaveOptions, but the default behavior is sufficient.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook successfully saved to \"{outputPath}\" with original formatting preserved.");
+            }
+            catch (Exception ex)
+            {
+                // Report any unexpected errors without swallowing them.
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

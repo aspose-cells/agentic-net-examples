@@ -1,31 +1,31 @@
-// Title: Decrypt a password‑protected XLSX workbook and save it as an unencrypted file using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells code to open a password‑protected Excel file and save it without encryption | How to remove password protection from an XLSX workbook using Aspose.Cells .NET | Load an encrypted XLSX with LoadOptions and export an unencrypted copy in C# | Example of decrypting a protected Excel workbook with Aspose.Cells and SaveFormat.Xlsx | Programmatically clear workbook password in Aspose.Cells for .NET
-// Tags: encrypted workbook loading LoadOptions Aspose.Cells | clear workbook password Aspose.Cells .NET | save workbook unencrypted SaveFormat.Xlsx | Aspose.Cells decrypt Excel file C# | remove Excel encryption Aspose.Cells API
+// Title: Decrypt a password‑protected XLSX workbook and save it as an unencrypted file using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# load encrypted Excel file with password | remove password from XLSX using Aspose.Cells .NET | how to decrypt a protected workbook programmatically in C# | save unprotected copy of password protected Excel with Aspose.Cells | load workbook with LoadOptions password and export without encryption
+// Tags: Aspose.Cells LoadOptions with password | decrypt encrypted XLSX workbook | clear workbook password setting | save unprotected Excel file C# | open password protected workbook Aspose.Cells
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// The sample checks that the source encrypted.xlsx exists, loads it with a LoadOptions object that supplies the correct password, clears the workbook's password property to strip encryption, and then saves the result as decrypted.xlsx in XLSX format, handling both Aspose.Cells‑specific and general exceptions.
+// The example checks for the encrypted file, loads it using LoadOptions that include the correct password, clears the workbook's password property to remove encryption, and saves a new XLSX file without protection, handling Aspose.Cells‑specific and general exceptions.
 class Program
 {
     static void Main()
     {
         // Path to the encrypted workbook
-        string sourcePath = "encrypted.xlsx";
+        string inputPath = "encrypted.xlsx";
 
         // Password used to encrypt the workbook
         string password = "myPassword";
 
         // Path for the decrypted output workbook
-        string destPath = "decrypted.xlsx";
+        string outputPath = "decrypted.xlsx";
 
         try
         {
-            // Ensure the source file exists
-            if (!File.Exists(sourcePath))
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Source file not found: {sourcePath}");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
@@ -34,21 +34,24 @@ class Program
             {
                 Password = password
             };
-            Workbook workbook = new Workbook(sourcePath, loadOptions);
+            Workbook workbook = new Workbook(inputPath, loadOptions);
 
-            // Remove encryption by clearing the password
-            workbook.Settings.Password = string.Empty;
+            // Remove any password before saving to produce an unencrypted file
+            workbook.Settings.Password = string.Empty; // clears encryption
 
-            // Save the workbook as a new XLSX file without encryption
-            workbook.Save(destPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Decrypted workbook saved to: {destPath}");
+            // Save the workbook as a new XLSX file without password protection
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Decrypted workbook saved to: {outputPath}");
         }
         catch (CellsException ex)
         {
+            // Handles Aspose.Cells specific errors (e.g., invalid password)
             Console.WriteLine($"Aspose.Cells error: {ex.Message}");
         }
         catch (Exception ex)
         {
+            // Handles any other unexpected errors
             Console.WriteLine($"Unexpected error: {ex.Message}");
         }
     }

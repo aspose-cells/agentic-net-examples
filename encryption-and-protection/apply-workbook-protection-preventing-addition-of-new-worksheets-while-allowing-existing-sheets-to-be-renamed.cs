@@ -1,62 +1,43 @@
-// Title: C# example: Protect Excel workbook structure to block new sheets while permitting sheet renaming using Aspose.Cells
-// Common Searches: Aspose.Cells C# protect workbook structure but allow renaming worksheets | How to prevent adding new worksheets in an Excel file with Aspose.Cells .NET | Enable AllowRenameSheets option when protecting a workbook with Aspose.Cells | Use reflection to set AllowRenameSheets in Aspose.Cells workbook protection | Protect Excel workbook without password using Aspose.Cells and keep sheet rename enabled
-// Tags: Aspose.Cells structure protection API | AllowRenameSheets via reflection | block addition of worksheets Aspose.Cells | rename worksheets under protection | password‑less workbook protection Aspose.Cells
+// Title: Apply password‑protected structure protection to an Excel workbook in C# using Aspose.Cells, allowing sheet renaming but preventing new worksheet creation
+// Common Searches: C# Aspose.Cells protect workbook structure with password to stop adding worksheets | How to allow sheet rename while disabling new sheet creation using Aspose.Cells .NET | Aspose.Cells workbook.Protect structure example in C# | Prevent users from inserting new worksheets in Excel via Aspose.Cells API | Set workbook structure protection without locking sheet names Aspose.Cells
+// Tags: Aspose.Cells workbook structural lock | C# password protected Excel workbook | prevent new worksheet addition Aspose.Cells | rename sheets with protected workbook | Excel structure lock .NET
 
-using Aspose.Cells;
 using System;
 using System.IO;
-using System.Reflection;
+using Aspose.Cells;
 
-// Loads an existing XLSX file, uses reflection to turn on the AllowRenameSheets option if available, applies structure protection without a password to stop new worksheets from being added, and saves the protected workbook.
-class WorkbookProtectionExample
+// The sample loads an existing Excel file with Aspose.Cells, applies structure protection using a password so that new worksheets cannot be added while existing sheets can still be renamed, and saves the protected workbook, handling file‑not‑found and runtime errors.
+class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+        const string password = "MyPassword";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists before loading
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
             // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Attempt to allow renaming of worksheets via ProtectionOptions (if available)
-            try
-            {
-                // Use reflection to avoid compile‑time dependency on the property
-                PropertyInfo protectionOptionsProp = workbook.Settings.GetType().GetProperty("ProtectionOptions");
-                if (protectionOptionsProp != null)
-                {
-                    object protectionOptions = protectionOptionsProp.GetValue(workbook.Settings);
-                    PropertyInfo allowRenameProp = protectionOptions?.GetType().GetProperty("AllowRenameSheets");
-                    if (allowRenameProp != null && allowRenameProp.CanWrite)
-                    {
-                        allowRenameProp.SetValue(protectionOptions, true);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"AllowRenameSheets not available: {ex.Message}");
-            }
-
-            // Protect the workbook structure (no password required)
-            workbook.Protect(ProtectionType.Structure, string.Empty);
+            // Protect the workbook structure with a password
+            workbook.Protect(ProtectionType.Structure, password);
 
             // Save the protected workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Protected workbook saved to {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Runtime error: {ex.Message}");
+            // Catch any unexpected errors during processing
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

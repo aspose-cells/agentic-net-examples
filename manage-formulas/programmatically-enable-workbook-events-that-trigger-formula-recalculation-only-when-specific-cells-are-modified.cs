@@ -1,39 +1,50 @@
-// Title: Recalculate workbook formulas only after modifying specific cells using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# recalculate formulas only when certain cells are changed | trigger workbook.CalculateFormula after updating specific cells in .NET | conditional formula recalculation based on cell edits with Aspose.Cells | C# code to recalculate Excel formulas after modifying cell A1 using Aspose.Cells | avoid unnecessary formula calculation in Aspose.Cells workbook
-// Tags: conditional formula recalculation Aspose.Cells | workbook.CalculateFormula C# | cell update trigger formula Aspose.Cells | selective formula evaluation .NET | Excel workbook event handling Aspose.Cells
+// Title: Recalculating workbook formulas only after specific cell updates using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells recalculate formulas after changing cell A3 in C# | C# trigger workbook.CalculateFormula only when certain cells are edited with Aspose.Cells | How to limit formula recalculation to selected cells in Aspose.Cells .NET | Programmatically invoke formula calculation after specific cell modification using Aspose.Cells | Selective formula update in Excel file using Aspose.Cells C# API
+// Tags: selective formula recalculation Aspose.Cells .NET | manual workbook.CalculateFormula invocation C# | cell-specific formula update Aspose.Cells | Excel workbook event simulation Aspose.Cells | conditional formula evaluation C# Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads or creates an Excel workbook, modifies cells A1 and C3 on the first worksheet, then explicitly calls workbook.CalculateFormula() to recalculate all formulas only after those specific cell updates, and finally saves the workbook to output.xlsx, all wrapped in exception handling.
+// The example creates a new Workbook, adds a SUM formula in cell A6 that references A1:A5, modifies cell A3, manually calls workbook.CalculateFormula() to recalculate dependent formulas, and saves the workbook as Result.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Load an existing workbook if it exists; otherwise create a new one
-            string inputPath = "input.xlsx";
-            Workbook workbook = File.Exists(inputPath) ? new Workbook(inputPath) : new Workbook();
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
             // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Example modifications
-            sheet.Cells["A1"].PutValue(10); // Change that would normally trigger recalculation
-            sheet.Cells["C3"].PutValue(5);  // Change that does not affect formulas
+            // Example formula that depends on cells A1:A5
+            sheet.Cells["A6"].Formula = "=SUM(A1:A5)";
 
-            // Manually recalculate all formulas
+            // Change a cell that should cause recalculation (A3)
+            sheet.Cells["A3"].PutValue(15);
+
+            // Manually recalculate formulas after the change
             workbook.CalculateFormula();
 
+            // Define output file path
+            string outputPath = "Result.xlsx";
+
+            // Ensure the directory exists (if any)
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
             // Save the workbook
-            string outputPath = "output.xlsx";
             workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

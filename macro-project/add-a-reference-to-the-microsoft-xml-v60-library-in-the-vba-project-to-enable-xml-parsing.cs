@@ -1,80 +1,67 @@
-// Title: Programmatically add a Microsoft XML 6.0 reference to a VBA project in an .xlsm workbook using Aspose.Cells for .NET (C#)
-// Common Searches: how to add MSXML 6.0 reference to VBA project in an Excel macro file with Aspose.Cells C# | Aspose.Cells C# add VBA reference for Microsoft XML library | C# code to insert MSXML2 reference into .xlsm VBA project using Aspose.Cells | using reflection to create VbaReferenceInfo for MSXML in Aspose.Cells | update VBA project references in Excel workbook via Aspose.Cells .NET
-// Tags: Aspose.Cells add VBA reference | MSXML6 reference in Excel macro workbook | C# VbaReferenceInfo reflection | update VBA project references .NET | save .xlsm with added VBA reference
+// Title: How to add a Microsoft XML 6.0 (MSXML6) reference to a VBA project in a macro‑enabled .xlsm workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to insert MSXML6 type library reference into a VBA project with Aspose.Cells | Aspose.Cells VbaProject add registered reference for Microsoft XML 6.0 in .xlsm file | Create macro‑enabled workbook and attach MSXML6 library using Aspose.Cells for .NET | How to programmatically add a VBA reference to msxml6.dll with Aspose.Cells | Add VBA module and MSXML6 reference to Excel workbook via Aspose.Cells C# example
+// Tags: Aspose.Cells add VBA reference MSXML6 | C# add registered VBA reference to .xlsm workbook | Aspose.Cells VbaProject add type library reference | macro-enabled workbook VBA module creation Aspose.Cells | programmatic MSXML6 library reference Excel VBA C#
 
 using System;
 using System.IO;
-using System.Reflection;
 using Aspose.Cells;
 using Aspose.Cells.Vba;
 
-namespace AsposeCellsVbaReferenceExample
+namespace AsposeCellsVbaReferenceDemo
 {
-    // The example loads an .xlsm workbook, accesses its VbaProject, creates a VbaReferenceInfo object for the MSXML2 (Microsoft XML 6.0) library via reflection, sets the GUID and version, adds it to the VBA project's References collection, and saves the workbook preserving the new reference.
+    // The C# program creates a macro‑enabled workbook, ensures a VBA project exists, adds a simple VBA class module, registers the Microsoft XML 6.0 (MSXML6) type library using its libid, and saves the .xlsm file to the desktop.
     class Program
     {
         static void Main(string[] args)
         {
+            // Path where the output workbook will be saved
+            string outputPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "VbaWithMsXmlReference.xlsm");
+
             try
             {
-                const string inputPath = "input.xlsm";
-                const string outputPath = "output.xlsm";
+                // 1. Create a new workbook (by default it is a macro‑enabled workbook in memory)
+                Workbook workbook = new Workbook();
 
-                // Verify that the input workbook exists
-                if (!File.Exists(inputPath))
+                // 2. Ensure the workbook has a VBA project.
+                // Aspose.Cells creates a VbaProject automatically for macro‑enabled formats.
+                // To guarantee the project exists, we save and reload as .xlsm if necessary.
+                if (workbook.VbaProject == null)
                 {
-                    Console.WriteLine($"Error: Input file '{inputPath}' not found.");
-                    return;
+                    // Save a temporary macro‑enabled file and reload it to get a VbaProject instance.
+                    string tempPath = Path.GetTempFileName().Replace(".tmp", ".xlsm");
+                    workbook.Save(tempPath, SaveFormat.Xlsm);
+                    workbook = new Workbook(tempPath);
+                    File.Delete(tempPath);
                 }
 
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
+                // 3. Add a simple VBA module (optional, just to demonstrate that the project works)
+                int moduleIndex = workbook.VbaProject.Modules.Add(VbaModuleType.Class, "DemoModule");
+                VbaModule demoModule = workbook.VbaProject.Modules[moduleIndex];
+                demoModule.Codes = @"
+Public Sub ShowMessage()
+    MsgBox ""VBA project with MSXML6 reference is ready.""
+End Sub";
 
-                // Access the VBA project in the workbook
-                VbaProject vbaProject = workbook.VbaProject;
-                if (vbaProject == null)
-                {
-                    Console.WriteLine("Warning: The workbook does not contain a VBA project.");
-                }
-                else
-                {
-                    try
-                    {
-                        // Attempt to create a VbaReferenceInfo instance via reflection
-                        Type refInfoType = Type.GetType("Aspose.Cells.Vba.VbaReferenceInfo, Aspose.Cells.Vba");
-                        if (refInfoType != null)
-                        {
-                            object refInfo = Activator.CreateInstance(refInfoType);
-                            refInfoType.GetProperty("Name")?.SetValue(refInfo, "MSXML2");
-                            refInfoType.GetProperty("Guid")?.SetValue(refInfo, new Guid("{88D969C5-F192-11D4-A65F-0040963251E5}"));
-                            refInfoType.GetProperty("Major")?.SetValue(refInfo, 6);
-                            refInfoType.GetProperty("Minor")?.SetValue(refInfo, 0);
-                            refInfoType.GetProperty("IsRegistered")?.SetValue(refInfo, true);
+                // 4. Add a reference to Microsoft XML, v6.0 (MSXML6) library.
+                // The libid string is the type library identifier for MSXML6.
+                // This value works on typical Windows installations (adjust if your system differs).
+                string referenceName = "MSXML6";
+                string libId = "*\\G{88d969c5-f192-11d4-a65f-0040963251e5}#6.0#0#C:\\Windows\\System32\\msxml6.dll#MSXML 6.0";
 
-                            // Add the reference to the VBA project's references collection
-                            MethodInfo addMethod = vbaProject.References.GetType().GetMethod("Add");
-                            addMethod?.Invoke(vbaProject.References, new[] { refInfo });
+                // Add the registered reference to the VBA project.
+                int refIndex = workbook.VbaProject.References.AddRegisteredReference(referenceName, libId);
+                Console.WriteLine($"Added reference '{referenceName}' at index {refIndex}.");
 
-                            Console.WriteLine("VBA reference added successfully.");
-                        }
-                        else
-                        {
-                            Console.WriteLine("VbaReferenceInfo type not found; skipping reference addition.");
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Failed to add VBA reference: {ex.Message}");
-                    }
-                }
-
-                // Save the workbook preserving the VBA project and any added references
+                // 5. Save the workbook as a macro‑enabled file.
                 workbook.Save(outputPath, SaveFormat.Xlsm);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Report any errors that occur during processing.
+                Console.Error.WriteLine("An error occurred while creating the workbook or adding the reference:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

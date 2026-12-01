@@ -1,113 +1,154 @@
-// Title: C# example: Export Excel workbook theme colors and fonts to a JSON file with Aspose.Cells
-// Common Searches: C# Aspose.Cells extract workbook theme colors and save as JSON | How to read Excel theme font names using Aspose.Cells in .NET | Export Excel theme (color scheme and fonts) to JSON with Aspose.Cells | Aspose.Cells .NET retrieve ThemeColorSchemeIndex values programmatically | Convert Excel theme colors to hex strings in C# using Aspose.Cells
-// Tags: aspocells theme color scheme extraction | aspocells theme font scheme retrieval | c# serialize excel theme to json | convert system.drawing.color to hex c# | reflection based access to aspocells theme api
+// Title: Export an Excel workbook's theme (color scheme and font settings) to JSON with Aspose.Cells for .NET (C#)
+// Common Searches: asp.net core export excel theme colors as json using aspose.cells | c# read excel workbook theme font settings with aspose.cells | how to extract theme color scheme from an xlsx file in c# | serialize excel theme information to json file using aspose.cells library | use reflection to access Aspose.Cells Theme object in c# example
+// Tags: Aspose.Cells theme extraction to JSON | C# retrieve Excel theme colors | C# retrieve Excel theme fonts | Reflection usage for Aspose.Cells theme API | Generate JSON schema from workbook theme
 
 using System;
 using System.Collections.Generic;
-using System.Drawing;
 using System.IO;
-using System.Reflection;
+using System.Drawing;
 using System.Text.Json;
+using System.Reflection;
 using Aspose.Cells;
 using Aspose.Cells.Drawing; // Retained for potential future use
 
 namespace ExcelThemeExporter
 {
-    // Represents the extracted theme information.
-    // The ThemeExporter class loads an Excel workbook with Aspose.Cells, uses reflection to obtain the workbook's Theme object, extracts each ThemeColorSchemeIndex color and converts it to a hex string, reads the major and minor font names from the ThemeFontScheme, populates a ThemeInfo model, serializes this model to indented JSON, and writes the result to a specified file while handling missing files and other exceptions.
-    public class ThemeInfo
+    // Represents the JSON schema for an Excel theme.
+    // The ThemeExporter class validates the input Excel file, loads it with Aspose.Cells, and uses reflection to access the workbook's Theme object. It extracts the ThemeColorScheme by invoking GetColor for each enum value, converts colors to hex strings, and stores them in a Colors dictionary. It also extracts the ThemeFontScheme by invoking methods to obtain font name, size, bold, italic, and color for each enum value, populating a Fonts dictionary of FontInfo objects. The collected ThemeSchema is then serialized to an indented JSON file at the specified output path, with comprehensive error handling for file I/O and reflection failures.
+    public class ThemeSchema
     {
         public Dictionary<string, string> Colors { get; set; } = new Dictionary<string, string>();
-        public FontInfo Fonts { get; set; } = new FontInfo();
+        public Dictionary<string, FontInfo> Fonts { get; set; } = new Dictionary<string, FontInfo>();
     }
 
-    // Holds major and minor font names.
+    // Simple DTO for font information.
     public class FontInfo
     {
-        public string Major { get; set; } = string.Empty;
-        public string Minor { get; set; } = string.Empty;
+        public string? Name { get; set; }
+        public double Size { get; set; }
+        public bool Bold { get; set; }
+        public bool Italic { get; set; }
+        public string? Color { get; set; }
     }
 
     public static class ThemeExporter
     {
-        /// <param name="excelFilePath">Path to the source Excel workbook.</param>
-        /// <param name="jsonOutputPath">Path where the JSON schema will be saved.</param>
-        public static void ExportThemeToJson(string excelFilePath, string jsonOutputPath)
+        // Exports the theme of the given Excel file to a JSON file.
+        public static void ExportThemeToJson(string excelPath, string jsonOutputPath)
         {
+            if (!File.Exists(excelPath))
+                throw new FileNotFoundException($"Excel file not found: {excelPath}");
+
+            // Load the workbook.
+            Workbook workbook;
             try
             {
-                // Verify source file exists.
-                if (!File.Exists(excelFilePath))
-                    throw new FileNotFoundException($"Excel file not found: {excelFilePath}");
+                workbook = new Workbook(excelPath);
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException($"Failed to load workbook: {ex.Message}", ex);
+            }
 
-                // Load the workbook.
-                Workbook workbook = new Workbook(excelFilePath);
+            // Prepare schema container.
+            ThemeSchema schema = new ThemeSchema();
 
-                ThemeInfo themeInfo = new ThemeInfo();
-
-                // Use reflection to access theme-related types (compatible with multiple Aspose.Cells versions).
-                object themeObj = workbook.GetType().GetProperty("Theme")?.GetValue(workbook);
-                if (themeObj != null)
+            // Use reflection to access theme information (avoids compile‑time dependency on specific Aspose.Cells versions).
+            try
+            {
+                object? theme = workbook.Theme;
+                if (theme != null)
                 {
                     // ----- Extract color scheme -----
-                    PropertyInfo colorSchemeProp = themeObj.GetType().GetProperty("ThemeColorScheme");
-                    object colorSchemeObj = colorSchemeProp?.GetValue(themeObj);
+                    PropertyInfo? colorSchemeProp = theme.GetType().GetProperty("ThemeColorScheme");
+                    object? colorSchemeObj = colorSchemeProp?.GetValue(theme);
                     if (colorSchemeObj != null)
                     {
-                        // Get the enum type for ThemeColorSchemeIndex.
-                        Type indexEnumType = colorSchemeObj.GetType().Assembly.GetType("Aspose.Cells.Drawing.ThemeColorSchemeIndex");
-                        if (indexEnumType != null)
+                        MethodInfo? getColorMethod = colorSchemeObj.GetType().GetMethod("GetColor");
+                        ParameterInfo[]? parameters = getColorMethod?.GetParameters();
+                        if (parameters?.Length == 1)
                         {
-                            MethodInfo getColorMethod = colorSchemeObj.GetType().GetMethod("GetColor", new[] { indexEnumType });
-                            foreach (object enumValue in Enum.GetValues(indexEnumType))
+                            Type enumType = parameters[0].ParameterType;
+                            foreach (object enumValue in Enum.GetValues(enumType))
                             {
-                                Color color = (Color)getColorMethod.Invoke(colorSchemeObj, new[] { enumValue });
-                                themeInfo.Colors[enumValue.ToString()] = ColorToHex(color);
+                                try
+                                {
+                                    Color color = (Color)getColorMethod!.Invoke(colorSchemeObj, new[] { enumValue })!;
+                                    schema.Colors[enumValue.ToString()] = $"#{color.R:X2}{color.G:X2}{color.B:X2}";
+                                }
+                                catch
+                                {
+                                    // Skip unsupported indexes.
+                                }
                             }
                         }
                     }
 
                     // ----- Extract font scheme -----
-                    PropertyInfo fontSchemeProp = themeObj.GetType().GetProperty("ThemeFontScheme");
-                    object fontSchemeObj = fontSchemeProp?.GetValue(themeObj);
+                    PropertyInfo? fontSchemeProp = theme.GetType().GetProperty("ThemeFontScheme");
+                    object? fontSchemeObj = fontSchemeProp?.GetValue(theme);
                     if (fontSchemeObj != null)
                     {
-                        PropertyInfo majorFontProp = fontSchemeObj.GetType().GetProperty("MajorFont");
-                        PropertyInfo minorFontProp = fontSchemeObj.GetType().GetProperty("MinorFont");
+                        MethodInfo? getFontNameMethod = fontSchemeObj.GetType().GetMethod("GetFontName");
+                        MethodInfo? getFontSizeMethod = fontSchemeObj.GetType().GetMethod("GetFontSize");
+                        MethodInfo? getBoldMethod = fontSchemeObj.GetType().GetMethod("GetBold");
+                        MethodInfo? getItalicMethod = fontSchemeObj.GetType().GetMethod("GetItalic");
+                        MethodInfo? getFontColorMethod = fontSchemeObj.GetType().GetMethod("GetColor");
 
-                        object majorFont = majorFontProp?.GetValue(fontSchemeObj);
-                        object minorFont = minorFontProp?.GetValue(fontSchemeObj);
+                        ParameterInfo[]? parameters = getFontNameMethod?.GetParameters();
+                        if (parameters?.Length == 1)
+                        {
+                            Type enumType = parameters[0].ParameterType;
+                            foreach (object enumValue in Enum.GetValues(enumType))
+                            {
+                                try
+                                {
+                                    FontInfo fontInfo = new FontInfo
+                                    {
+                                        Name = (string?)getFontNameMethod!.Invoke(fontSchemeObj, new[] { enumValue }) ?? string.Empty,
+                                        Size = Convert.ToDouble(getFontSizeMethod!.Invoke(fontSchemeObj, new[] { enumValue }) ?? 0.0),
+                                        Bold = (bool)(getBoldMethod!.Invoke(fontSchemeObj, new[] { enumValue }) ?? false),
+                                        Italic = (bool)(getItalicMethod!.Invoke(fontSchemeObj, new[] { enumValue }) ?? false)
+                                    };
 
-                        PropertyInfo nameProp = typeof(Font).GetProperty("Name");
+                                    Color fontColor = (Color)getFontColorMethod!.Invoke(fontSchemeObj, new[] { enumValue })!;
+                                    fontInfo.Color = $"#{fontColor.R:X2}{fontColor.G:X2}{fontColor.B:X2}";
 
-                        themeInfo.Fonts.Major = majorFont != null ? nameProp.GetValue(majorFont)?.ToString() ?? string.Empty : string.Empty;
-                        themeInfo.Fonts.Minor = minorFont != null ? nameProp.GetValue(minorFont)?.ToString() ?? string.Empty : string.Empty;
+                                    schema.Fonts[enumValue.ToString()] = fontInfo;
+                                }
+                                catch
+                                {
+                                    // Skip unsupported indexes.
+                                }
+                            }
+                        }
                     }
                 }
+            }
+            catch (Exception ex)
+            {
+                // If reflection fails, continue with whatever data has been collected.
+                Console.WriteLine($"Warning: Unable to extract full theme information. {ex.Message}");
+            }
 
-                // Serialize to JSON with indentation.
-                var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
-                string json = JsonSerializer.Serialize(themeInfo, jsonOptions);
+            // Serialize schema to JSON.
+            var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
+            string json = JsonSerializer.Serialize(schema, jsonOptions);
 
-                // Ensure output directory exists.
-                string outputDir = Path.GetDirectoryName(jsonOutputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                    Directory.CreateDirectory(outputDir);
+            // Ensure output directory exists.
+            string? outputDir = Path.GetDirectoryName(jsonOutputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                Directory.CreateDirectory(outputDir);
 
-                // Write JSON to file.
+            // Write JSON to file.
+            try
+            {
                 File.WriteAllText(jsonOutputPath, json);
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"Error exporting theme: {ex.Message}");
-                throw;
+                throw new IOException($"Failed to write JSON file: {ex.Message}", ex);
             }
-        }
-
-        // Helper: converts a System.Drawing.Color to a hex string (including alpha).
-        private static string ColorToHex(Color color)
-        {
-            return $"#{color.A:X2}{color.R:X2}{color.G:X2}{color.B:X2}";
         }
     }
 
@@ -117,17 +158,17 @@ namespace ExcelThemeExporter
         static void Main(string[] args)
         {
             // Adjust paths as needed.
-            string excelPath = @"C:\Data\SampleWorkbook.xlsx";
-            string jsonPath = @"C:\Data\WorkbookTheme.json";
+            string excelFile = @"C:\Input\Sample.xlsx";
+            string jsonFile = @"C:\Output\SampleTheme.json";
 
             try
             {
-                ThemeExporter.ExportThemeToJson(excelPath, jsonPath);
-                Console.WriteLine("Theme exported successfully.");
+                ThemeExporter.ExportThemeToJson(excelFile, jsonFile);
+                Console.WriteLine("Theme exported to JSON successfully.");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"Failed to export theme: {ex.Message}");
+                Console.WriteLine($"Error: {ex.Message}");
             }
         }
     }

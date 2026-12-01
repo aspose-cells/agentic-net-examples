@@ -1,56 +1,71 @@
-// Title: How to set a chart’s data source range and freeze the source rows in an Excel worksheet using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that creates a column chart from cells A2:B4, assigns the series and category ranges, then freezes the first four rows of the worksheet with Aspose.Cells. | Generate a complete Aspose.Cells example that sets NSeries and CategoryData for a chart, applies FreezePanes to keep the chart data rows visible while scrolling, and saves the workbook as an .xlsx file.
-// Common Searches: Aspose.Cells C# set chart series range B2:B4 and category range A2:A4 | Freeze first four rows in an Excel worksheet using Aspose.Cells FreezePanes | How to keep chart source data visible while scrolling in Aspose.Cells | C# example for adding a column chart and freezing rows in the same worksheet with Aspose.Cells | Aspose.Cells chart data source and FreezePanes combined example
-// Tags: Aspose.Cells chart NSeries range C# | Aspose.Cells FreezePanes rows C# | Aspose.Cells column chart data source | Aspose.Cells keep chart source visible | Aspose.Cells workbook save xlsx C#
+// Title: Set chart data source range and freeze source rows in an Excel worksheet with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set chart series range from worksheet cells | How to freeze rows that contain chart source data using Aspose.Cells | C# example for linking column chart to a table and freezing header rows | Freeze panes after creating a chart with Aspose.Cells .NET | Set category labels and values for a column chart in Aspose.Cells
+// Tags: chart series range definition Aspose.Cells | freeze panes rows worksheet Aspose.Cells | column chart data binding Aspose.Cells .NET | set category axis labels Aspose.Cells | save workbook as XLSX Aspose.Cells | populate worksheet table for chart Aspose.Cells
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
 
-// The program creates a new workbook, fills sample data, adds a column chart with its series set to B2:B4 and categories to A2:A4, freezes the first four rows of the worksheet to keep the chart source visible, and saves the file as ChartWithFrozenRows.xlsx.
+// The sample creates a new workbook, fills a table with category and value data, adds a column chart whose series and category axes reference that table, freezes the rows containing the source data to keep them visible while scrolling, and saves the result as an XLSX file using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+            worksheet.Name = "DataSheet";
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // -------------------------------------------------
+            // 1. Populate source data that will feed the chart
+            // -------------------------------------------------
+            // Header row
+            worksheet.Cells["A1"].PutValue("Category");
+            worksheet.Cells["B1"].PutValue("Value");
 
-            // Populate sample data that will be used as the chart source
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("Jan");
-            sheet.Cells["A3"].PutValue("Feb");
-            sheet.Cells["A4"].PutValue("Mar");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["B4"].PutValue(15);
+            // Sample data rows (rows 2‑6)
+            for (int row = 2; row <= 6; row++)
+            {
+                worksheet.Cells[$"A{row}"].PutValue($"Item {row - 1}");
+                worksheet.Cells[$"B{row}"].PutValue(row * 10); // arbitrary numeric value
+            }
 
-            // Add a column chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 5);
-            Chart chart = sheet.Charts[chartIndex];
+            // -------------------------------------------------
+            // 2. Add a chart and set its data source range
+            // -------------------------------------------------
+            // Add a column chart positioned below the data table
+            int chartIndex = worksheet.Charts.Add(ChartType.Column, 8, 0, 25, 8);
+            Chart chart = worksheet.Charts[chartIndex];
 
-            // Set the chart's data source range
-            // Values series: B2:B4, Categories: A2:A4
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
+            // Set the series (Y‑values) range – column B rows 2‑6
+            chart.NSeries.Add("=DataSheet!$B$2:$B$6", true);
 
-            // Freeze the first four rows so they stay visible while scrolling
-            // Use the 4‑parameter overload: row, column, totalRows, totalColumns
-            int totalRows = sheet.Cells.MaxDataRow + 1;
-            int totalColumns = sheet.Cells.MaxDataColumn + 1;
-            sheet.FreezePanes(4, 0, totalRows, totalColumns);
+            // Set the category (X‑axis) labels – column A rows 2‑6
+            chart.NSeries.CategoryData = "=DataSheet!$A$2:$A$6";
 
-            // Save the workbook to a file
-            workbook.Save("ChartWithFrozenRows.xlsx");
+            // Optional: give the chart a title
+            chart.Title.Text = "Sample Column Chart";
+
+            // -------------------------------------------------
+            // 3. Freeze the rows that contain the source data
+            // -------------------------------------------------
+            // Freeze the first 6 rows (rows 1‑6) so they stay visible while scrolling
+            // FreezePanes(string cellName, int totalRows, int totalColumns)
+            // CellName is the top‑left cell of the unfrozen pane; using "A7" freezes rows 1‑6.
+            worksheet.FreezePanes("A7", 6, 0);
+
+            // -------------------------------------------------
+            // 4. Save the workbook
+            // -------------------------------------------------
+            string outputPath = "ChartWithFrozenSource.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

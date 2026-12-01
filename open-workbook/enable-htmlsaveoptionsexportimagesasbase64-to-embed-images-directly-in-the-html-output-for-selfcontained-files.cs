@@ -1,21 +1,23 @@
-// Title: How to embed Excel worksheet images as Base64 in HTML using Aspose.Cells HtmlSaveOptions (C#)
-// Common Searches: Aspose.Cells C# export workbook to HTML with images embedded as Base64 | C# HtmlSaveOptions ExportImagesAsBase64 example for self‑contained HTML output | Save Excel file as a single HTML page with embedded pictures using Aspose.Cells | Embedding worksheet pictures in HTML output from Aspose.Cells C# | Generate HTML from Excel without external image files using Aspose.Cells
-// Tags: Aspose.Cells HtmlSaveOptions ExportImagesAsBase64 | C# export Excel to self-contained HTML | embed Excel images as Base64 in HTML | HTML output with embedded images Aspose.Cells | save workbook as HTML with base64 images C#
+// Title: How to embed Excel images as Base64 in a self‑contained HTML file with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export workbook to HTML with images embedded as Base64 | Set HtmlSaveOptions.ExportImagesAsBase64 to true in .NET | Generate self‑contained HTML from an Excel file using Aspose.Cells | Convert Excel to HTML with embedded images using C# Aspose.Cells | Save Excel workbook as HTML with Base64‑encoded images in C#
+// Tags: HtmlSaveOptions ExportImagesAsBase64 | self-contained HTML output Aspose.Cells | embed images as Base64 in HTML C# | Excel to HTML conversion Aspose.Cells | C# save workbook as HTML with embedded images
 
-// Create a new workbook (or load an existing one)
-Aspose.Cells.Workbook workbook = new Aspose.Cells.Workbook(); // using the create rule
+using Aspose.Cells;
+using Aspose.Cells.Saving;
 
-// (Optional) Add some data or an image to the workbook here
-// For example, insert a picture into the first worksheet
-// Aspose.Cells.Worksheet sheet = workbook.Worksheets[0];
-// int pictureIndex = sheet.Pictures.Add(5, 5, "sample.png");
+// The example loads an Excel workbook, configures HtmlSaveOptions to enable ExportImagesAsBase64, and saves the workbook as a self‑contained HTML file where all images are embedded as Base64 strings.
+class Program
+{
+    static void Main()
+    {
+        // Load an existing workbook (replace with your actual file path)
+        Workbook workbook = new Workbook("input.xlsx");
 
-// Configure HTML save options to embed images as Base64
-Aspose.Cells.HtmlSaveOptions htmlOptions = new Aspose.Cells.HtmlSaveOptions(Aspose.Cells.SaveFormat.Html);
-htmlOptions.ExportImagesAsBase64 = true; // Enable embedding images directly in the HTML
+        // Configure HTML save options to embed images as Base64 strings
+        HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
+        htmlOptions.ExportImagesAsBase64 = true; // Enable self‑contained HTML
 
-// Save the workbook as an HTML file with the specified options
-workbook.Save("output.html", htmlOptions); // using the save rule
-
-// The resulting HTML file will contain images encoded as Base64 strings,
- // making it a self‑contained document without external image files.
+        // Save the workbook to HTML using the configured options
+        workbook.Save("output.html", htmlOptions);
+    }
+}

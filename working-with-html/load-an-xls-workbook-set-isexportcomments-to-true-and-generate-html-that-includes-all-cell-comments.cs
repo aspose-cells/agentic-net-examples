@@ -1,43 +1,34 @@
-// Title: Export all cell comments from an XLS workbook to HTML with Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that loads an .xls file using Aspose.Cells, sets HtmlSaveOptions.IsExportComments to true, and saves the workbook as an HTML file. | Show how to verify the existence of an input XLS file before converting it to HTML while preserving cell comments with Aspose.Cells. | Provide a complete example that configures HtmlSaveOptions for HTML export, ensures comments are included, and implements exception handling in C#.
-// Common Searches: Aspose.Cells C# export cell comments to HTML from XLS | How to include worksheet comments when saving an XLS workbook as HTML using Aspose.Cells | HtmlSaveOptions.IsExportComments true example in .NET | Convert legacy .xls file to .html with comments using Aspose.Cells | C# code to check file existence and export Excel comments to HTML
-// Tags: HtmlSaveOptions.IsExportComments C# | export cell comments to HTML Aspose.Cells | XLS to HTML conversion with comments Aspose.Cells | verify input file existence C# Aspose.Cells | exception handling workbook export Aspose.Cells
+// Title: Export all Excel cell comments to HTML with Aspose.Cells for .NET
+// Common Searches: c# asp.net export excel cell comments to html using aspose.cells | how to include cell comments when saving an xls workbook as html with aspose.cells | set IsExportComments true in HtmlSaveOptions example c# | convert legacy xls file to html preserving comments using aspose.cells | asp.net generate html from workbook with comments using aspose.cells library
+// Tags: cell comment export via HtmlSaveOptions | Aspose.Cells HTML export with comments | IsExportComments option usage | XLS workbook to HTML preserving annotations | C# Aspose.Cells generate HTML with comments
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example verifies that input.xls exists, loads it into an Aspose.Cells Workbook, creates HtmlSaveOptions with IsExportComments enabled, and saves the workbook as output.html, preserving all cell comments while handling potential errors.
+// Loads an XLS workbook, enables the IsExportComments flag in HtmlSaveOptions to include every cell comment, and saves the workbook as an HTML file.
 class Program
 {
     static void Main()
     {
-        try
+        // Path to the source XLS workbook
+        string inputPath = "input.xls";
+
+        // Path where the generated HTML will be saved
+        string outputPath = "output.html";
+
+        // Load the workbook from the specified file
+        Workbook workbook = new Workbook(inputPath);
+
+        // Configure HTML save options to include all cell comments
+        HtmlSaveOptions saveOptions = new HtmlSaveOptions
         {
-            const string inputFile = "input.xls";
-            const string outputFile = "output.html";
+            // Export comments for all cells
+            IsExportComments = true
+        };
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputFile))
-            {
-                Console.WriteLine($"Error: Input file \"{inputFile}\" not found.");
-                return;
-            }
+        // Save the workbook as HTML using the configured options
+        workbook.Save(outputPath, saveOptions);
 
-            // Load the existing XLS workbook
-            Workbook workbook = new Workbook(inputFile);
-
-            // Configure HTML save options (cell comments are exported by default)
-            HtmlSaveOptions saveOptions = new HtmlSaveOptions(SaveFormat.Html);
-
-            // Save the workbook as HTML
-            workbook.Save(outputFile, saveOptions);
-
-            Console.WriteLine($"Workbook successfully saved to \"{outputFile}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+        Console.WriteLine("HTML file generated with comments exported.");
     }
 }

@@ -1,7 +1,6 @@
-// Title: Batch generate Excel files from multiple smart‑marker templates with individual data sources using Aspose.Cells WorkbookDesigner (C#)
-// AI Prompts: Write C# code that loads a list of Excel template paths, creates a WorkbookDesigner for each, sets a unique data source (e.g., DataTable) with SetDataSource, processes the smart markers, and saves the result to a specified folder. | Refactor the batch processor to use a Dictionary<string, object> that maps each template file name to its corresponding data object, then iterate over the dictionary to apply each data source to its WorkbookDesigner. | Add robust error handling and logging to the batch loop so that missing templates or processing exceptions are recorded and the loop continues with the next file.
-// Common Searches: how to use Aspose.Cells WorkbookDesigner to process several Excel templates in one C# program | batch create Excel reports from different DataTables with smart markers using Aspose.Cells | assign different data sources to multiple WorkbookDesigner instances in C# | loop through Excel template files and generate output files with Aspose.Cells smart markers | C# example for processing a collection of Excel templates with separate data sources
-// Tags: batch processing Excel templates with WorkbookDesigner | Aspose.Cells assign distinct data source per template | smart markers multiple workbook generation C# | WorkbookDesigner SetDataSource for each file | generate Excel files from DataTable collection Aspose.Cells
+// Title: Batch process multiple Excel templates with individual DataTable sources using Aspose.Cells WorkbookDesigner in C#
+// Common Searches: C# Aspose.Cells generate reports from several Excel templates each with its own DataTable | How to assign different data sources to WorkbookDesigner instances in a loop | Batch fill smart markers in multiple .xlsx files using Aspose.Cells | Save processed Excel workbooks to a specific output folder with Aspose.Cells C# | Load and process multiple Excel template files with distinct data tables using Aspose.Cells
+// Tags: batch processing Excel templates Aspose.Cells C# | WorkbookDesigner set distinct DataTable per template | smart markers multiple workbooks Aspose.Cells | save processed workbook to output directory C# | assign data source to Excel placeholder Aspose.Cells
 
 using System;
 using System.Collections.Generic;
@@ -10,78 +9,92 @@ using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace BatchTemplateProcessor
+namespace BatchWorkbookDesigner
 {
-    // Iterates over a collection of Excel template files, creates a WorkbookDesigner for each, assigns a unique data source, processes smart markers, and saves the generated workbooks to an output directory.
+    // The example iterates over a collection of Excel template files, loads each into a WorkbookDesigner, retrieves a matching DataTable from a dictionary, assigns it to the "DataSource" smart marker, processes the template, and saves the resulting workbook with a "_Processed.xlsx" suffix to a designated output folder.
     class Program
     {
         static void Main(string[] args)
         {
-            // Define template files and corresponding data sources
-            var templates = new List<string>
+            // Define template files and their corresponding data sources.
+            var templateFiles = new List<string>
             {
-                @"C:\Templates\InvoiceTemplate.xlsx",
-                @"C:\Templates\ReportTemplate.xlsx",
-                @"C:\Templates\SummaryTemplate.xlsx"
+                @"C:\Templates\Report1.xlsx",
+                @"C:\Templates\Report2.xlsx",
+                @"C:\Templates\Report3.xlsx"
             };
 
-            // Example data sources: each entry can be any object (DataTable, List<T>, etc.)
-            var dataSources = new List<object>
+            // Example data sources: each template gets its own DataTable.
+            var dataSources = new Dictionary<string, DataTable>
             {
-                GetInvoiceData(),
-                GetReportData(),
-                GetSummaryData()
+                {
+                    @"C:\Templates\Report1.xlsx",
+                    CreateSampleDataTable("SalesData1")
+                },
+                {
+                    @"C:\Templates\Report2.xlsx",
+                    CreateSampleDataTable("SalesData2")
+                },
+                {
+                    @"C:\Templates\Report3.xlsx",
+                    CreateSampleDataTable("SalesData3")
+                }
             };
 
-            // Output folder
-            string outputFolder = @"C:\GeneratedFiles\";
+            // Output directory for processed workbooks.
+            string outputDir = @"C:\ProcessedReports";
 
-            // Ensure the output directory exists
+            // Ensure the output directory exists.
             try
             {
-                Directory.CreateDirectory(outputFolder);
+                Directory.CreateDirectory(outputDir);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to create output directory '{outputFolder}': {ex.Message}");
+                Console.WriteLine($"Failed to create output directory '{outputDir}': {ex.Message}");
                 return;
             }
 
-            // Process each template with its data source
-            for (int i = 0; i < templates.Count; i++)
+            // Process each template with its distinct data source.
+            foreach (var templatePath in templateFiles)
             {
-                string templatePath = templates[i];
-                object dataSource = dataSources[i];
-
+                // Verify that the template file exists.
                 if (!File.Exists(templatePath))
                 {
-                    Console.WriteLine($"Template file not found: '{templatePath}'. Skipping.");
+                    Console.WriteLine($"Template file not found: {templatePath}");
                     continue;
                 }
 
                 try
                 {
-                    // Load the template workbook
-                    Workbook workbook = new Workbook(templatePath);
+                    // Load the template into a WorkbookDesigner instance.
+                    var designer = new WorkbookDesigner
+                    {
+                        Workbook = new Workbook(templatePath) // Load template
+                    };
 
-                    // Create a WorkbookDesigner for the loaded workbook
-                    WorkbookDesigner designer = new WorkbookDesigner(workbook);
+                    // Retrieve the specific data source for this template.
+                    if (!dataSources.TryGetValue(templatePath, out DataTable dataTable))
+                    {
+                        Console.WriteLine($"No data source found for template: {templatePath}");
+                        continue;
+                    }
 
                     // Assign the data source to the designer.
-                    // The name "DataSource" must match the name used in the template markers.
-                    designer.SetDataSource("DataSource", dataSource);
+                    // The name "DataSource" must match the placeholder used in the template.
+                    designer.SetDataSource("DataSource", dataTable);
 
-                    // Process the template (merge data with markers)
+                    // Process the template (merge data with placeholders).
                     designer.Process();
 
-                    // Build output file name
-                    string outputPath = Path.Combine(outputFolder,
-                        Path.GetFileNameWithoutExtension(templatePath) + "_Result.xlsx");
+                    // Determine output file name.
+                    string fileName = Path.GetFileNameWithoutExtension(templatePath);
+                    string outputPath = Path.Combine(outputDir, $"{fileName}_Processed.xlsx");
 
-                    // Save the processed workbook
-                    workbook.Save(outputPath, SaveFormat.Xlsx);
+                    // Save the processed workbook.
+                    designer.Workbook.Save(outputPath, SaveFormat.Xlsx);
 
-                    Console.WriteLine($"Processed '{templatePath}' and saved to '{outputPath}'.");
+                    Console.WriteLine($"Processed workbook saved to: {outputPath}");
                 }
                 catch (Exception ex)
                 {
@@ -90,49 +103,20 @@ namespace BatchTemplateProcessor
             }
         }
 
-        // Mock methods to provide sample data sources.
-        // Replace these with actual data retrieval logic.
-
-        private static DataTable GetInvoiceData()
+        // Helper method to create a sample DataTable.
+        private static DataTable CreateSampleDataTable(string tableName)
         {
-            DataTable dt = new DataTable("Invoice");
-            dt.Columns.Add("Item", typeof(string));
-            dt.Columns.Add("Quantity", typeof(int));
-            dt.Columns.Add("Price", typeof(decimal));
+            var table = new DataTable(tableName);
+            table.Columns.Add("Product", typeof(string));
+            table.Columns.Add("Quantity", typeof(int));
+            table.Columns.Add("Price", typeof(double));
 
-            dt.Rows.Add("Widget A", 10, 2.5m);
-            dt.Rows.Add("Widget B", 5, 5.0m);
-            dt.Rows.Add("Widget C", 2, 12.0m);
+            // Add sample rows.
+            table.Rows.Add("Apple", 120, 0.5);
+            table.Rows.Add("Banana", 85, 0.3);
+            table.Rows.Add("Cherry", 60, 1.2);
 
-            return dt;
-        }
-
-        private static DataTable GetReportData()
-        {
-            DataTable dt = new DataTable("Report");
-            dt.Columns.Add("Date", typeof(DateTime));
-            dt.Columns.Add("Metric", typeof(string));
-            dt.Columns.Add("Value", typeof(double));
-
-            dt.Rows.Add(DateTime.Today.AddDays(-2), "Sales", 1500.75);
-            dt.Rows.Add(DateTime.Today.AddDays(-1), "Sales", 1720.30);
-            dt.Rows.Add(DateTime.Today, "Sales", 1890.10);
-
-            return dt;
-        }
-
-        private static DataTable GetSummaryData()
-        {
-            DataTable dt = new DataTable("Summary");
-            dt.Columns.Add("Category", typeof(string));
-            dt.Columns.Add("Total", typeof(decimal));
-
-            dt.Rows.Add("North Region", 12500.00m);
-            dt.Rows.Add("South Region", 9800.50m);
-            dt.Rows.Add("East Region", 11200.75m);
-            dt.Rows.Add("West Region", 13450.20m);
-
-            return dt;
+            return table;
         }
     }
 }

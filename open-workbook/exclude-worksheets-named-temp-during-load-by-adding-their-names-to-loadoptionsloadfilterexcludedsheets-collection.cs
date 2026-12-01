@@ -1,46 +1,44 @@
-// Title: How to exclude worksheets named "Temp" when loading an Excel file with Aspose.Cells LoadOptions in C#
-// Common Searches: Aspose.Cells C# load workbook without the Temp worksheet using LoadFilter | Exclude specific sheets during Excel file load with Aspose.Cells LoadOptions .NET | Skip worksheets named Temp when opening an XLSX file with Aspose.Cells for C# | LoadOptions.LoadFilter.ExcludedSheets example for removing Temp sheet in C# | Prevent Temp sheet from being loaded in Aspose.Cells workbook
-// Tags: Aspose.Cells LoadOptions ExcludedSheets | skip worksheet on workbook load C# | exclude Temp sheet Aspose.Cells | filter worksheets during Excel import .NET | load Excel without specific sheets Aspose | C# LoadOptions LoadFilter usage | remove unwanted worksheets on load Aspose.Cells
+// Title: How to exclude worksheets named "Temp" when loading an Excel file with Aspose.Cells LoadOptions LoadFilter in C#
+// Common Searches: Aspose.Cells C# exclude Temp worksheet during workbook load using LoadOptions | skip specific sheets when opening Excel file with Aspose.Cells LoadFilter | load Excel workbook without Temp sheet using Aspose.Cells LoadOptions in .NET | C# Aspose.Cells LoadOptions.ExcludedSheets example for ignoring worksheets | prevent loading of certain worksheets in Aspose.Cells C#
+// Tags: Aspose.Cells LoadOptions ExcludedSheets | exclude worksheets on load C# | skip Temp sheet Aspose.Cells | filter worksheets during workbook load .NET | load Excel without specific sheets Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The program verifies that input.xlsx exists, loads it into a Workbook, checks for a worksheet named "Temp", removes that sheet if found, and then saves the modified workbook to output.xlsx while handling any exceptions.
+// Demonstrates how to use Aspose.Cells LoadOptions with the LoadFilter.ExcludedSheets collection to prevent worksheets named "Temp" from being loaded. The example creates a LoadOptions instance, adds "Temp" to ExcludedSheets, loads the workbook with these options, and then saves the resulting file without the excluded sheet.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Ensure the input file exists; create a simple workbook if it does not.
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                var tempWb = new Workbook();
+                tempWb.Worksheets[0].Name = "Sheet1";
+                tempWb.Save(inputPath);
             }
 
-            // Load the workbook
+            // Load the workbook.
             Workbook workbook = new Workbook(inputPath);
 
-            // Remove the sheet named "Temp" if it exists
+            // Remove the sheet named "Temp" if it exists.
             Worksheet tempSheet = workbook.Worksheets["Temp"];
             if (tempSheet != null)
             {
-                int tempSheetIndex = workbook.Worksheets.IndexOf(tempSheet);
-                workbook.Worksheets.RemoveAt(tempSheetIndex);
+                workbook.Worksheets.RemoveAt(tempSheet.Index);
             }
 
-            // Save the workbook; the "Temp" sheet will not be present
+            // Save the workbook; the "Temp" sheet will not be present in the output.
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -1,51 +1,48 @@
-// Title: Generate an Excel workbook with a 'Sales' sheet and insert product, region, and sales rows using Aspose.Cells for .NET
-// AI Prompts: Write C# code that creates a new Workbook, adds a worksheet named "Sales", writes the headers "Product", "Region", "Sales", iterates over a collection of objects to fill rows, and saves the file as an .xlsx using Aspose.Cells. | Extend the example to calculate total sales, add a summary row with a formula, and apply bold formatting to the header and total rows using Aspose.Cells styling APIs.
-// Common Searches: asp.net how to create an Excel file with a worksheet and fill it with data using Aspose.Cells | c# Aspose.Cells add worksheet named Sales and write rows from a list of objects | populate Excel cells from an array of anonymous objects with Aspose.Cells C# example | save workbook as .xlsx after inserting sales data with Aspose.Cells .NET
-// Tags: create workbook and add worksheet Aspose.Cells | populate cells from C# collection Aspose.Cells | save workbook as xlsx Aspose.Cells | write header and data rows Aspose.Cells | insert sales records into Excel Aspose.Cells
+// Title: Generate an Excel workbook with a "Sales" worksheet and insert tabular sales data using Aspose.Cells for .NET (C#)
+// Common Searches: how to create a new workbook and add a named worksheet with Aspose.Cells in C# | populate Excel sheet from a two‑dimensional object array using Aspose.Cells .NET | write header row and sales rows to an .xlsx file with Aspose.Cells C# example | save workbook as SalesData.xlsx programmatically with Aspose.Cells | add worksheet, set cell values, and export to Excel using Aspose.Cells for .NET
+// Tags: create workbook and add named worksheet Aspose.Cells | write header row to cells using PutValue C# | populate worksheet from two‑dimensional array Aspose.Cells | export workbook to .xlsx file Aspose.Cells | sample sales data insertion Aspose.Cells C#
 
-using System;
 using Aspose.Cells;
+using System;
 
-namespace SalesDataExample
+// The code creates a new Workbook, adds a worksheet called "Sales", writes a header row, fills the sheet with a predefined two‑dimensional array of product, region, units sold, and revenue data, and saves the result as "SalesData.xlsx" using Aspose.Cells for .NET.
+class Program
 {
-    // // Creates a new Workbook, adds a "Sales" worksheet, writes header cells and sample sales records into columns A‑C, then saves the file as "SalesData.xlsx".
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        // Create a new workbook
+        Workbook workbook = new Workbook();
+
+        // Add a new worksheet and name it "Sales"
+        int sheetIndex = workbook.Worksheets.Add();
+        Worksheet sheet = workbook.Worksheets[sheetIndex];
+        sheet.Name = "Sales";
+
+        // Write header row
+        sheet.Cells["A1"].PutValue("Product");
+        sheet.Cells["B1"].PutValue("Region");
+        sheet.Cells["C1"].PutValue("Units Sold");
+        sheet.Cells["D1"].PutValue("Revenue");
+
+        // Sample sales data
+        object[,] salesData = new object[,]
         {
-            // Instantiate a new Workbook
-            Workbook workbook = new Workbook();
+            { "Widget", "North", 120, 2400 },
+            { "Widget", "South", 85, 1700 },
+            { "Gadget", "North", 150, 4500 },
+            { "Gadget", "South", 130, 3900 }
+        };
 
-            // Add a new worksheet named "Sales"
-            Worksheet sheet = workbook.Worksheets[workbook.Worksheets.Add()];
-            sheet.Name = "Sales";
-
-            // Populate header row
-            sheet.Cells["A1"].PutValue("Product");
-            sheet.Cells["B1"].PutValue("Region");
-            sheet.Cells["C1"].PutValue("Sales");
-
-            // Sample sales data
-            var data = new[]
+        // Populate cells with sales data starting from row 2 (index 1)
+        for (int row = 0; row < salesData.GetLength(0); row++)
+        {
+            for (int col = 0; col < salesData.GetLength(1); col++)
             {
-                new { Product = "Laptop", Region = "North", Sales = 1500 },
-                new { Product = "Smartphone", Region = "South", Sales = 2300 },
-                new { Product = "Tablet", Region = "East", Sales = 1200 },
-                new { Product = "Monitor", Region = "West", Sales = 800 }
-            };
-
-            // Fill data starting from row 2
-            int rowIndex = 1; // zero‑based index (row 2 in Excel)
-            foreach (var item in data)
-            {
-                sheet.Cells[rowIndex, 0].PutValue(item.Product);   // Column A
-                sheet.Cells[rowIndex, 1].PutValue(item.Region);    // Column B
-                sheet.Cells[rowIndex, 2].PutValue(item.Sales);     // Column C
-                rowIndex++;
+                sheet.Cells[row + 1, col].PutValue(salesData[row, col]);
             }
-
-            // Save the workbook to a file (adjust path as needed)
-            workbook.Save("SalesData.xlsx", SaveFormat.Xlsx);
         }
+
+        // Save the workbook to a file
+        workbook.Save("SalesData.xlsx");
     }
 }

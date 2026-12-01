@@ -1,60 +1,48 @@
-// Title: How to apply a custom reflection preset (size 40 %, blur 3 pt, distance 6 pt) to a rectangle shape using Aspose.Cells for .NET
-// AI Prompts: Create a new workbook, add a rectangle shape, and set its Reflection.Size to 40, Reflection.Blur to 3, and Reflection.Distance to 6 with Aspose.Cells in C#. | Configure the reflection effect of a worksheet shape by assigning custom size, blur, and distance values in a .NET application using Aspose.Cells.
-// Common Searches: Aspose.Cells C# set rectangle shape reflection size to 40 percent | how to change blur and distance of shape reflection in Excel with Aspose.Cells | C# code for applying custom reflection preset to a worksheet shape using Aspose.Cells | apply reflection effect to Excel shape programmatically Aspose.Cells .NET
-// Tags: Aspose.Cells shape reflection properties | set reflection size blur distance Aspose.Cells | custom reflection preset Excel shape C# | apply reflection effect to worksheet shape .NET
+// Title: Create a rectangle shape and apply a custom reflection preset (size 40%, blur 3pt, distance 6pt) using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set custom reflection size blur distance on a shape | how to add rectangle shape with reflection effect in Aspose.Cells workbook | C# example for configuring shape reflection properties in Aspose.Cells | set reflection transparency and custom preset for worksheet shape using Aspose.Cells | apply custom reflection effect to shape in Aspose.Cells for .NET
+// Tags: Aspose.Cells shape reflection custom preset | C# rectangle shape reflection effect | set reflection size blur distance Aspose.Cells | worksheet shape reflection transparency | Aspose.Cells workbook shape styling
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+// The sample creates a new workbook, inserts a rectangle shape on the first worksheet, switches the shape's ReflectionEffect to a custom preset, and configures the reflection size to 40%, blur radius to 3 points, distance to 6 points, with full opacity, then saves the file as CustomReflectionDemo.xlsx.
+class Program
 {
-    // The example creates a new workbook, inserts a rectangle shape on the first worksheet, configures its reflection effect with a size of 40 %, blur of 3 points, and distance of 6 points, and saves the file as CustomReflection.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main()
+        try
         {
-            try
-            {
-                // Create a new workbook and get the first worksheet
-                Workbook workbook = new Workbook();
-                Worksheet worksheet = workbook.Worksheets[0];
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
-                // Add a rectangle shape to the worksheet
-                Shape shape = worksheet.Shapes.AddShape(
-                    MsoDrawingType.Rectangle, // shape type
-                    1,   // upper-left row
-                    1,   // upper-left column
-                    0,   // upper-left row offset (in pixels)
-                    0,   // upper-left column offset (in pixels)
-                    200, // width (in pixels)
-                    100  // height (in pixels)
-                );
+            // Add a rectangle shape to the worksheet
+            // Parameters: upperLeftRow, upperLeftColumn, upperLeftRowOffset, upperLeftColumnOffset, width, height
+            Shape shape = worksheet.Shapes.AddRectangle(1, 1, 0, 0, 200, 100);
 
-                // Access the reflection effect of the shape
-                ReflectionEffect reflection = shape.Reflection;
+            // Access the reflection effect of the shape
+            ReflectionEffect reflection = shape.Reflection;
 
-                // Apply a custom reflection preset
-                reflection.Size = 40;    // size as a percentage (0‑100)
-                reflection.Blur = 3;     // blur amount in points
-                reflection.Distance = 6; // distance from the object in points
+            // Use a custom reflection preset
+            reflection.Type = ReflectionEffectType.Custom;
 
-                // Save the workbook to a file
-                string outputPath = "CustomReflection.xlsx";
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
+            // Apply the requested custom settings
+            reflection.Size = 40;      // Size in percentage
+            reflection.Blur = 3;       // Blur radius in points
+            reflection.Distance = 6;   // Distance in points
 
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+            // Optional: ensure the reflection is fully opaque (default is 0)
+            reflection.Transparency = 0.0;
+
+            // Save the workbook
+            string outputPath = "CustomReflectionDemo.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

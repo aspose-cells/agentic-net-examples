@@ -1,66 +1,70 @@
-// Title: Bulk import a DataTable into an existing Excel workbook and force full formula recalculation using Aspose.Cells for .NET
-// Common Searches: how to write a DataTable to an existing Excel file with Aspose.Cells in C# | Aspose.Cells bulk data import into worksheet without triggering calculation | recalculate all formulas after inserting rows in an Excel workbook using Aspose.Cells | C# load workbook, add DataTable rows, then call CalculateFormula | disable automatic calculation during data import with Aspose.Cells C#
-// Tags: bulk import DataTable to Excel worksheet Aspose.Cells | calculate all formulas workbook.CalculateFormula Aspose.Cells | load existing workbook and write cells C# Aspose.Cells | disable automatic calculation mode Aspose.Cells | save modified workbook Output.xlsx Aspose.Cells
+// Title: How to load an Excel workbook, bulk insert DataTable rows, and recalculate formulas using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# bulk insert DataTable into an existing worksheet without triggering calculation | disable automatic formula calculation while writing large data sets with Aspose.Cells .NET | recalculate all formulas after programmatically populating a worksheet using Aspose.Cells | load an Excel file, write DataTable rows cell by cell, and save with Aspose.Cells C# example | performance tips for bulk writing cells in Aspose.Cells .NET
+// Tags: bulk write cells Aspose.Cells .NET | disable auto calculation Aspose.Cells | recalculate formulas Aspose.Cells | load and save workbook Aspose.Cells | import DataTable to worksheet Aspose.Cells
 
 using System;
 using System.Data;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing Input.xlsx workbook, creates a DataTable with product information, writes the column headers and rows to the first worksheet starting at cell A1, forces a full recalculation of all formulas using workbook.CalculateFormula(), and saves the updated file as Output.xlsx, handling errors gracefully.
+// Demonstrates loading 'input.xlsx', creating a DataTable, bulk‑writing its rows into the first worksheet cell‑by‑cell, triggering formula recalculation, and saving the updated workbook as 'output.xlsx' using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "Input.xlsx";
-        const string outputPath = "Output.xlsx";
-
-        // Verify that the input workbook exists
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
-
         try
         {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Prepare bulk data (example DataTable)
+            // Verify input file existence
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                return;
+            }
+
+            // Load workbook
+            Workbook workbook = new Workbook(inputPath);
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Prepare sample DataTable
             DataTable table = new DataTable();
             table.Columns.Add("Product", typeof(string));
             table.Columns.Add("Quantity", typeof(int));
             table.Columns.Add("Price", typeof(double));
 
-            // Populate the DataTable with sample rows
-            table.Rows.Add("Apple", 120, 0.5);
-            table.Rows.Add("Banana", 80, 0.3);
-            table.Rows.Add("Orange", 150, 0.4);
-
-            // Perform bulk import into the first worksheet starting at cell A1 (row 0, column 0)
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
+            for (int i = 1; i <= 1000; i++)
+            {
+                table.Rows.Add($"Product {i}", i * 2, i * 1.5);
+            }
 
             // Write header
-            for (int col = 0; col < table.Columns.Count; col++)
+            sheet.Cells[0, 0].PutValue("Product");
+            sheet.Cells[0, 1].PutValue("Quantity");
+            sheet.Cells[0, 2].PutValue("Price");
+
+            // Bulk write data manually (avoids ImportDataTable which may be unavailable)
+            int rowIndex = 1;
+            foreach (DataRow dr in table.Rows)
             {
-                cells[0, col].PutValue(table.Columns[col].ColumnName);
+                sheet.Cells[rowIndex, 0].PutValue(dr["Product"]);
+                sheet.Cells[rowIndex, 1].PutValue(dr["Quantity"]);
+                sheet.Cells[rowIndex, 2].PutValue(dr["Price"]);
+                rowIndex++;
             }
 
-            // Write data rows
-            for (int row = 0; row < table.Rows.Count; row++)
-            {
-                for (int col = 0; col < table.Columns.Count; col++)
-                {
-                    cells[row + 1, col].PutValue(table.Rows[row][col]);
-                }
-            }
-
-            // Force a full recalculation of all formulas
+            // Recalculate formulas
             workbook.CalculateFormula();
 
-            // Save the modified workbook
+            // Ensure output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save workbook
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }

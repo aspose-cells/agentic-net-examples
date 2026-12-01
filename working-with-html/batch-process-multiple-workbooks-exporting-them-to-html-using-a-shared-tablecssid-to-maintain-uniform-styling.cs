@@ -1,84 +1,95 @@
 // Title: Export multiple Excel workbooks to HTML with a shared TableCssId using Aspose.Cells for .NET
-// Common Searches: how to export a list of .xlsx files to HTML with the same table CSS id using Aspose.Cells in C# | batch convert Excel workbooks to HTML while applying a common TableCssId for uniform styling | Aspose.Cells C# export multiple workbooks to HTML with shared TableCssId option | set HtmlSaveOptions.TableCssId for all worksheets during batch HTML export in .NET | C# loop through Excel files and save each as HTML using Aspose.Cells
-// Tags: batch export Excel workbooks to HTML using Aspose.Cells | HtmlSaveOptions TableCssId configuration in C# | apply shared CSS ID to generated HTML tables | iterate workbook list for HTML conversion Aspose.Cells | consistent table styling across multiple HTML exports
+// Common Searches: C# batch convert Excel files to HTML with a common TableCssId using Aspose.Cells | How to apply the same table CSS identifier to all HTML exports from Aspose.Cells | Aspose.Cells HtmlSaveOptions TableCssId example for processing many workbooks | Automate exporting a folder of .xlsx files to HTML with uniform table styling in .NET | Save Excel workbooks as HTML with embedded images and shared CSS id using Aspose.Cells
+// Tags: Aspose.Cells batch HTML export | HtmlSaveOptions TableCssId setting | C# export Excel to HTML with shared CSS id | uniform table styling Aspose.Cells | embed images as Base64 Aspose.Cells HTML
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsBatchHtmlExport
+namespace BatchHtmlExport
 {
-    // The sample iterates over a collection of Excel file paths, creates an output folder, and calls a helper method that loads each workbook, configures HtmlSaveOptions with a common TableCssId and ExportActiveWorksheetOnly = false, then saves the workbook as an HTML file named after the source workbook, ensuring uniform table styling across all exported HTML files.
+    // The program scans a specified input folder for Excel workbooks, loads each file with Aspose.Cells, and saves it as an HTML document using HtmlSaveOptions that assign a common TableCssId, embed images as Base64, and consolidate CSS, enabling consistent table styling across all exported HTML files.
     class Program
     {
         static void Main(string[] args)
         {
-            // Example input: list of workbook file paths
-            List<string> workbookPaths = new List<string>
+            // Define the folder that contains the source workbooks.
+            // Adjust these paths as needed for your environment.
+            string inputFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "InputWorkbooks");
+            string outputFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "OutputHtml");
+
+            // Ensure the output directory exists.
+            if (!Directory.Exists(outputFolder))
             {
-                @"C:\Workbooks\Book1.xlsx",
-                @"C:\Workbooks\Book2.xlsx",
-                @"C:\Workbooks\Book3.xlsx"
-            };
-
-            // Output directory for HTML files
-            string outputDirectory = @"C:\Workbooks\HtmlExport";
-
-            // Shared CSS ID for the HTML tables to ensure uniform styling
-            string sharedTableCssId = "sharedTableStyle";
-
-            // Ensure the output directory exists
-            Directory.CreateDirectory(outputDirectory);
-
-            // Process each workbook
-            foreach (string workbookPath in workbookPaths)
-            {
-                ExportWorkbookToHtml(workbookPath, outputDirectory, sharedTableCssId);
+                Directory.CreateDirectory(outputFolder);
             }
 
-            Console.WriteLine("Batch export completed.");
-        }
-
-        /// <param name="workbookPath">Full path to the source workbook.</param>
-        /// <param name="outputDir">Directory where the HTML file will be saved.</param>
-        /// <param name="tableCssId">The CSS ID to assign to the generated HTML tables.</param>
-        private static void ExportWorkbookToHtml(string workbookPath, string outputDir, string tableCssId)
-        {
-            // Verify the source workbook exists
-            if (!File.Exists(workbookPath))
+            // Verify that the input directory exists.
+            if (!Directory.Exists(inputFolder))
             {
-                Console.WriteLine($"File not found: {workbookPath}");
+                Console.WriteLine($"Input folder does not exist: {inputFolder}");
                 return;
             }
 
-            try
-            {
-                // Load the workbook from file
-                Workbook workbook = new Workbook(workbookPath);
+            // Define a shared TableCssId that will be applied to every exported HTML file.
+            // This ID can be referenced in a custom CSS file to give all tables a uniform style.
+            const string sharedTableCssId = "shared-table-style";
 
-                // Configure HTML save options
-                HtmlSaveOptions saveOptions = new HtmlSaveOptions(SaveFormat.Html)
+            // Get all Excel files in the input folder (supporting common extensions).
+            string[] excelFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
+            if (excelFiles.Length == 0)
+            {
+                Console.WriteLine($"No workbook files found in: {inputFolder}");
+                return;
+            }
+
+            foreach (string workbookPath in excelFiles)
+            {
+                // Filter by known Excel extensions.
+                string extension = Path.GetExtension(workbookPath).ToLowerInvariant();
+                if (extension != ".xlsx" && extension != ".xls" && extension != ".xlsb" && extension != ".xlsm")
                 {
-                    // Use the same CSS ID for all tables to apply uniform styling
-                    TableCssId = tableCssId,
+                    Console.WriteLine($"Skipping unsupported file: {workbookPath}");
+                    continue;
+                }
 
-                    // Export all worksheets (default behavior; explicitly set for clarity)
-                    ExportActiveWorksheetOnly = false
-                };
+                try
+                {
+                    Console.WriteLine($"Processing workbook: {Path.GetFileName(workbookPath)}");
 
-                // Determine the output HTML file name (same as workbook name with .html extension)
-                string htmlFileName = Path.GetFileNameWithoutExtension(workbookPath) + ".html";
-                string htmlFilePath = Path.Combine(outputDir, htmlFileName);
+                    // Load the workbook.
+                    Workbook workbook = new Workbook(workbookPath);
 
-                // Save the workbook as HTML using the configured options
-                workbook.Save(htmlFilePath, saveOptions);
-                Console.WriteLine($"Exported: {htmlFilePath}");
+                    // Configure HTML save options.
+                    HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                    {
+                        // Apply the shared TableCssId to all tables.
+                        TableCssId = sharedTableCssId,
+
+                        // Optional: keep CSS in a single file for easier handling.
+                        ExportWorksheetCSSSeparately = false,
+
+                        // Optional: embed images as Base64 to keep a single HTML file.
+                        ExportImagesAsBase64 = true
+                    };
+
+                    // Determine the output HTML file path.
+                    string outputFileName = Path.GetFileNameWithoutExtension(workbookPath) + ".html";
+                    string outputPath = Path.Combine(outputFolder, outputFileName);
+
+                    // Save the workbook as HTML using the configured options.
+                    workbook.Save(outputPath, htmlOptions);
+
+                    Console.WriteLine($"Successfully exported to: {outputPath}");
+                }
+                catch (Exception ex)
+                {
+                    // Report any failure but continue processing remaining files.
+                    Console.WriteLine($"Error processing '{workbookPath}': {ex.Message}");
+                }
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error processing '{workbookPath}': {ex.Message}");
-            }
+
+            Console.WriteLine("Batch export completed.");
         }
     }
 }

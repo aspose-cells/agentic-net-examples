@@ -1,14 +1,13 @@
-// Title: Enable data labels and increase their font size in a column chart using Aspose.Cells for .NET
-// AI Prompts: Write C# code with Aspose.Cells that creates a column chart, turns on data labels for the first series, and sets the label font size to 14 points. | Update an existing Aspose.Cells chart example to display data label values and enlarge the label text for better readability.
-// Common Searches: Aspose.Cells set data label font size in chart C# | C# Aspose.Cells enable data labels for column chart | increase chart data label text size using Aspose.Cells .NET | how to show values as data labels in Aspose.Cells chart | Aspose.Cells chart data label formatting example
-// Tags: Aspose.Cells chart data label font size | enable data labels Aspose.Cells column chart | C# Aspose.Cells set data label visibility | customize chart data label appearance .NET | Aspose.Cells increase data label text size
+// Title: Resizing data label shapes in a column chart to improve contrast with a transparent background using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells resize data label shape in column chart C# | increase data label box size after setting background color Aspose.Cells | set transparent fill for chart data label background Aspose.Cells .NET | adjust data label dimensions for better contrast in Excel chart using Aspose.Cells | change data label size and font in Aspose.Cells column chart programmatically
+// Tags: resize chart data label shape Aspose.Cells | set data label background color .NET | transparent fill contrast chart labels | column chart data label size adjustment | Aspose.Cells data label font customization
 
 using System;
 using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example creates a new workbook, adds a column chart with sample data, enables data labels for the first series, sets the label font size to 14 points, and saves the workbook as DataLabelResize_Output.xlsx.
+// The example creates a workbook, adds a column chart with sample data, enables data labels, enlarges the label box by increasing the font size to 14 points, and saves the result as ChartWithResizedDataLabels.xlsx, illustrating how to resize data label shapes for better contrast when a background color is applied.
 class Program
 {
     static void Main()
@@ -18,44 +17,41 @@ class Program
             // Create a new workbook
             var workbook = new Workbook();
 
-            // Access the first worksheet
-            var worksheet = workbook.Worksheets[0];
+            // Access the first worksheet and give it a name
+            var sheet = workbook.Worksheets[0];
+            sheet.Name = "Data";
 
             // Populate sample data for the chart
-            worksheet.Cells["A1"].PutValue("Category");
-            worksheet.Cells["B1"].PutValue("Value");
-            worksheet.Cells["A2"].PutValue("A");
-            worksheet.Cells["B2"].PutValue(10);
-            worksheet.Cells["A3"].PutValue("B");
-            worksheet.Cells["B3"].PutValue(20);
-            worksheet.Cells["A4"].PutValue("C");
-            worksheet.Cells["B4"].PutValue(30);
-            worksheet.Cells["A5"].PutValue("D");
-            worksheet.Cells["B5"].PutValue(40);
+            sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["B1"].PutValue("Value");
+            sheet.Cells["A2"].PutValue("A");
+            sheet.Cells["A3"].PutValue("B");
+            sheet.Cells["A4"].PutValue("C");
+            sheet.Cells["B2"].PutValue(30);
+            sheet.Cells["B3"].PutValue(70);
+            sheet.Cells["B4"].PutValue(45);
 
             // Add a column chart
-            int chartIndex = worksheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
-            Chart chart = worksheet.Charts[chartIndex];
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 7);
+            var chart = sheet.Charts[chartIndex];
 
-            // Set series and category data
-            chart.NSeries.Add("B2:B5", true);
-            chart.NSeries.CategoryData = "A2:A5";
+            // Add series (values) – categories are taken from the first column automatically
+            chart.NSeries.Add("B2:B4", true);
 
-            // Enable data labels for the first series
-            var series = chart.NSeries[0];
-            // Show values as data labels
-            series.DataLabels.ShowValue = true;
-            // Increase font size of data labels
-            series.DataLabels.Font.Size = 14;
+            // Enable data labels and show the values
+            var dataLabels = chart.NSeries[0].DataLabels;
+            dataLabels.ShowValue = true;               // Show the values on the labels
+
+            // Adjust label appearance
+            dataLabels.Font.Size = 14;                  // Increase font size to enlarge the label box
+            dataLabels.Font.Color = Color.Black;       // Ensure text is readable
 
             // Save the workbook
-            string outputPath = "DataLabelResize_Output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            workbook.Save("ChartWithResizedDataLabels.xlsx");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

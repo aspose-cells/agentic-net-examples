@@ -1,26 +1,25 @@
-// Title: Generate a PDF from an Excel workbook in C# with Aspose.Cells while keeping cell hyperlinks clickable
-// AI Prompts: Write C# code that loads an .xlsx file with Aspose.Cells, configures PdfSaveOptions to keep hyperlinks active, and saves it as a PDF. | Show how to verify an Excel file exists before converting it to PDF using Aspose.Cells, ensuring hyperlinks remain functional in the output. | Demonstrate setting up Aspose.Cells PdfSaveOptions in a .NET console app to preserve clickable URLs when exporting a workbook to PDF.
-// Common Searches: asp.net convert excel to pdf retain hyperlinks Aspose.Cells | c# Aspose.Cells PdfSaveOptions keep hyperlink active in PDF output | how to export workbook to PDF with clickable links using Aspose.Cells .NET | preserve Excel cell URLs when saving as PDF with Aspose.Cells library
-// Tags: Aspose.Cells PDF conversion hyperlink retention | PdfSaveOptions preserve active links | C# Excel to PDF export preserving URLs | Aspose.Cells workbook save as PDF clickable hyperlinks | Excel hyperlink preservation in PDF using .NET
+// Title: How to keep Excel cell hyperlinks clickable when converting to PDF with Aspose.Cells for .NET (C#)
+// Common Searches: how to retain Excel cell hyperlinks when exporting to PDF using Aspose.Cells C# | Aspose.Cells PDF export keep hyperlinks enabled | C# convert .xlsx to .pdf preserving clickable links | enable hyperlink preservation in Aspose.Cells PDFSaveOptions | why are hyperlinks missing in PDF generated from Excel with Aspose.Cells
+// Tags: Aspose.Cells PDFSaveOptions hyperlink preservation | C# Excel to PDF conversion with active links | IsHyperlinkEnabled property Aspose.Cells | preserve Excel cell hyperlinks in PDF output | XLSX to PDF conversion with active hyperlinks
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
+using Aspose.Cells.Saving;
 
 namespace AsposeCellsExample
 {
-    // The example checks that an input .xlsx file exists, loads it into an Aspose.Cells Workbook, creates a PdfSaveOptions object (default settings keep hyperlinks active), and saves the workbook as a PDF, producing a document where all cell hyperlinks remain clickable.
+    // The example loads an XLSX workbook, configures PdfSaveOptions (noting that hyperlinks are preserved by default or can be explicitly enabled via IsHyperlinkEnabled), and saves the workbook as a PDF while ensuring any cell hyperlinks remain clickable. It also includes basic file existence checks and exception handling.
     class Program
     {
-        static void Main(string[] args)
+        static void Main()
         {
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.pdf";
+
             try
             {
-                string inputPath = "input.xlsx";
-                string outputPath = "output.pdf";
-
-                // Verify that the input file exists before loading
+                // Verify that the input file exists to avoid FileNotFoundException
                 if (!File.Exists(inputPath))
                 {
                     Console.WriteLine($"Input file not found: {inputPath}");
@@ -30,16 +29,22 @@ namespace AsposeCellsExample
                 // Load the Excel workbook
                 Workbook workbook = new Workbook(inputPath);
 
-                // Configure PDF save options (default settings keep hyperlinks active)
+                // Configure PDF save options
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
+
+                // Hyperlinks are preserved by default in recent Aspose.Cells versions.
+                // If using a version that provides the property, enable it as shown below:
+                // pdfOptions.IsHyperlinkEnabled = true;
 
                 // Save the workbook as PDF with the specified options
                 workbook.Save(outputPath, pdfOptions);
-                Console.WriteLine($"PDF saved successfully to {outputPath}");
+
+                Console.WriteLine($"Workbook successfully saved as PDF: {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                // Catch any runtime exceptions and display an informative message
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
     }

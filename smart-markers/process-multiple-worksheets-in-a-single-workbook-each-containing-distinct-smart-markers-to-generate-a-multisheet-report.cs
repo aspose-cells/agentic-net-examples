@@ -1,94 +1,44 @@
-// Title: Generate a multi‑sheet Excel report in C# using Aspose.Cells smart markers with separate data sources per worksheet
-// AI Prompts: Write C# code that loads an Excel template, creates a distinct DataSet for each worksheet, uses WorkbookDesigner to bind the data, processes the smart markers, and saves the final workbook. | Show how to fill Employees, Sales, and Summary sheets with different DataTables via Aspose.Cells smart markers in a single .NET application. | Explain step‑by‑step how to process smart markers sheet‑by‑sheet and produce a combined multi‑sheet Excel file.
-// Common Searches: how to use Aspose.Cells WorkbookDesigner with multiple worksheets in C# | Aspose.Cells smart markers separate dataset for each sheet example | C# generate multi‑sheet Excel report from template using smart markers | populate different Excel sheets with distinct DataTables using Aspose.Cells | process smart markers per worksheet Aspose.Cells .NET
-// Tags: Aspose.Cells WorkbookDesigner per-sheet data binding | smart markers multi-sheet generation C# | generate multi-sheet Excel report Aspose.Cells | assign distinct DataSet to Excel worksheet | process smart markers sheet by sheet
+// Title: Generate a multi‑sheet Excel report by processing smart markers on each worksheet with Aspose.Cells for .NET (C#)
+// Common Searches: c# workbookdesigner setdatasource for each worksheet smart markers | asp.net generate multi‑sheet Excel report using a smart‑marker template | process smart markers across multiple sheets with Aspose.Cells .NET | assign different DataTables to separate worksheets for smart‑marker filling
+// Tags: Aspose.Cells WorkbookDesigner setdatasource per worksheet | process smart markers in all worksheets | generate multi‑sheet Excel report from template | C# DataTable as smart marker source | Excel template with sheet‑specific smart markers
 
-using System;
-using System.Data;
-using System.IO;
-using Aspose.Cells;
+// Load the template workbook that contains smart markers on each worksheet
+Aspose.Cells.WorkbookDesigner designer = new Aspose.Cells.WorkbookDesigner();
+designer.Workbook = new Aspose.Cells.Workbook("Template.xlsx");
 
-// The example loads a template workbook that contains smart markers, builds three separate DataSet objects for Employees, Sales, and Summary data, and uses a dedicated WorkbookDesigner instance for each worksheet to bind its data source and process the markers. After processing all sheets, the workbook is saved as a combined multi‑sheet report (MultiSheetReport.xlsx) with error handling for missing files and runtime exceptions.
-class Program
-{
-    static void Main()
-    {
-        try
-        {
-            const string templatePath = "Template.xlsx";
-            const string outputPath = "MultiSheetReport.xlsx";
+// -------------------------------------------------
+// Prepare data for the first worksheet (e.g., Employees)
+// -------------------------------------------------
+System.Data.DataTable dtEmployees = new System.Data.DataTable("Employees");
+dtEmployees.Columns.Add("Name", typeof(string));
+dtEmployees.Columns.Add("Age", typeof(int));
+dtEmployees.Rows.Add("John Doe", 30);
+dtEmployees.Rows.Add("Jane Smith", 28);
+dtEmployees.Rows.Add("Bob Johnson", 45);
 
-            // Verify that the template file exists.
-            if (!File.Exists(templatePath))
-                throw new FileNotFoundException($"Template file not found: {templatePath}");
+// -------------------------------------------------
+// Prepare data for the second worksheet (e.g., Products)
+// -------------------------------------------------
+System.Data.DataTable dtProducts = new System.Data.DataTable("Products");
+dtProducts.Columns.Add("ProductName", typeof(string));
+dtProducts.Columns.Add("Price", typeof(double));
+dtProducts.Rows.Add("Pen", 1.5);
+dtProducts.Rows.Add("Notebook", 3.0);
+dtProducts.Rows.Add("Eraser", 0.75);
 
-            // Load the template workbook containing smart markers.
-            Workbook workbook = new Workbook(templatePath);
+// -------------------------------------------------
+// Assign data sources to the designer.
+// The smart markers on each sheet must reference these names.
+// -------------------------------------------------
+designer.SetDataSource("Employees", dtEmployees);
+designer.SetDataSource("Products", dtProducts);
 
-            // -------------------------------------------------
-            // Prepare distinct data sources for each worksheet.
-            // -------------------------------------------------
+// -------------------------------------------------
+// Process all smart markers across all worksheets.
+// -------------------------------------------------
+designer.Process();
 
-            // ----- Employees worksheet data -----
-            DataSet employeeDataSet = new DataSet();
-            DataTable employeeTable = new DataTable("Employees");
-            employeeTable.Columns.Add("Name", typeof(string));
-            employeeTable.Columns.Add("Age", typeof(int));
-            employeeTable.Columns.Add("Department", typeof(string));
-            employeeTable.Rows.Add("John Doe", 30, "HR");
-            employeeTable.Rows.Add("Jane Smith", 27, "Finance");
-            employeeTable.Rows.Add("Bob Johnson", 45, "IT");
-            employeeDataSet.Tables.Add(employeeTable);
-
-            // ----- Sales worksheet data -----
-            DataSet salesDataSet = new DataSet();
-            DataTable salesTable = new DataTable("Sales");
-            salesTable.Columns.Add("Product", typeof(string));
-            salesTable.Columns.Add("Quantity", typeof(int));
-            salesTable.Columns.Add("Revenue", typeof(int));
-            salesTable.Rows.Add("Laptop", 120, 150000);
-            salesTable.Rows.Add("Smartphone", 340, 255000);
-            salesTable.Rows.Add("Tablet", 210, 105000);
-            salesDataSet.Tables.Add(salesTable);
-
-            // ----- Summary worksheet data -----
-            DataSet summaryDataSet = new DataSet();
-            DataTable summaryTable = new DataTable("Summary");
-            summaryTable.Columns.Add("ReportDate", typeof(DateTime));
-            summaryTable.Columns.Add("TotalEmployees", typeof(int));
-            summaryTable.Columns.Add("TotalRevenue", typeof(int));
-            summaryTable.Rows.Add(DateTime.Today, 3, 510000);
-            summaryDataSet.Tables.Add(summaryTable);
-
-            // -------------------------------------------------
-            // Process each worksheet individually with its own data source.
-            // -------------------------------------------------
-
-            // Process Employees sheet (index 0).
-            WorkbookDesigner designer0 = new WorkbookDesigner(workbook);
-            designer0.SetDataSource(employeeDataSet);
-            designer0.Process();
-
-            // Process Sales sheet (index 1).
-            WorkbookDesigner designer1 = new WorkbookDesigner(workbook);
-            designer1.SetDataSource(salesDataSet);
-            designer1.Process();
-
-            // Process Summary sheet (index 2).
-            WorkbookDesigner designer2 = new WorkbookDesigner(workbook);
-            designer2.SetDataSource(summaryDataSet);
-            designer2.Process();
-
-            // -------------------------------------------------
-            // Save the generated multi‑sheet report.
-            // -------------------------------------------------
-            workbook.Save(outputPath);
-            Console.WriteLine($"Report generated successfully: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Log or display the error.
-            Console.WriteLine($"Error: {ex.Message}");
-        }
-    }
-}
+// -------------------------------------------------
+// Save the generated multi‑sheet report.
+// -------------------------------------------------
+designer.Workbook.Save("Report.xlsx");

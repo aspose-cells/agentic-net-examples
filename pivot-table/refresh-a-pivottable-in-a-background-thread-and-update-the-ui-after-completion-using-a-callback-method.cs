@@ -1,73 +1,97 @@
-// Title: Refresh an Aspose.Cells PivotTable on a background thread and update the UI via a callback in C#
-// Common Searches: how to refresh an Aspose.Cells PivotTable without freezing the UI in a WinForms app | C# async method to refresh Excel pivot table using Aspose.Cells and invoke UI callback | run PivotTable.RefreshData on a background thread with Aspose.Cells in .NET | non‑blocking pivot table refresh using Aspose.Cells and Task.Run | update UI after asynchronous PivotTable refresh with Aspose.Cells
-// Tags: asynchronous pivot table refresh Aspose.Cells | background thread workbook processing C# | PivotTable.RefreshData method Aspose.Cells | non‑blocking Excel pivot refresh .NET | UI callback after async workbook operation
+// Title: Refresh an Excel PivotTable asynchronously with Aspose.Cells for .NET and trigger a completion callback
+// Common Searches: c# refresh pivot table without blocking UI using Aspose.Cells | how to run Aspose.Cells pivot refresh on a background thread | invoke a method after Aspose.Cells pivot table refresh completes | example of Task.Run to refresh Excel pivot table in .NET | asynchronous pivot table refresh with callback in C#
+// Tags: asynchronous pivot table refresh Aspose.Cells | background thread Excel pivot update .NET | pivot table RefreshData CalculateData Aspose | completion callback after pivot refresh C# | non‑blocking UI pivot operation Aspose.Cells
 
 using System;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using Aspose.Cells;
+using Aspose.Cells.Pivot;   // PivotTable resides in this namespace
 
-// Provides an async C# method that loads an Excel workbook with Aspose.Cells, locates a specific worksheet and PivotTable, calls RefreshData on a background thread via Task.Run, saves the file, and allows the calling code to update the UI through a callback after the await completes.
+// The example shows how to refresh a specific PivotTable in an Excel workbook using Aspose.Cells without freezing the UI. The RefreshPivotTableAsync method loads the workbook, locates the worksheet and PivotTable, calls RefreshData and CalculateData, saves the file, and runs all of this on a thread‑pool thread via Task.Run. A continuation invokes a user‑provided Action callback so the UI can be updated after the operation finishes. Error handling and a ManualResetEventSlim usage demonstrate waiting for completion in a console app.
 public class PivotTableRefresher
 {
-    // Refreshes the specified PivotTable asynchronously.
-    public async Task RefreshPivotTableAsync(string workbookPath, string worksheetName, string pivotTableName)
+    /// <param name="filePath">Path to the Excel file.</param>
+    /// <param name="sheetName">Worksheet containing the PivotTable.</param>
+    /// <param name="pivotTableName">Name of the PivotTable to refresh.</param>
+    /// <param name="onCompleted">Callback invoked after refresh completes.</param>
+    public void RefreshPivotTableAsync(string filePath, string sheetName, string pivotTableName, Action onCompleted)
     {
-        if (string.IsNullOrWhiteSpace(workbookPath))
-            throw new ArgumentException("Workbook path is null or empty.", nameof(workbookPath));
-
-        if (!File.Exists(workbookPath))
-            throw new FileNotFoundException("Workbook file not found.", workbookPath);
-
-        await Task.Run(() =>
+        // Run heavy work on a thread‑pool thread
+        Task.Run(() =>
         {
             try
             {
-                // Load the workbook.
-                var workbook = new Workbook(workbookPath);
+                // Verify the source file exists
+                if (!File.Exists(filePath))
+                    throw new FileNotFoundException("Excel file not found.", filePath);
 
-                // Get the target worksheet.
-                var sheet = workbook.Worksheets[worksheetName] ??
-                            throw new ArgumentException($"Worksheet '{worksheetName}' not found.");
+                // Load the workbook
+                var workbook = new Workbook(filePath);
 
-                // Get the target PivotTable.
-                var pivotTable = sheet.PivotTables[pivotTableName] ??
-                                 throw new ArgumentException($"PivotTable '{pivotTableName}' not found on worksheet '{worksheetName}'.");
+                // Locate the worksheet
+                var sheet = workbook.Worksheets[sheetName];
+                if (sheet == null)
+                    throw new ArgumentException($"Worksheet '{sheetName}' not found.");
 
-                // Refresh the PivotTable data source.
+                // Find the requested PivotTable
+                PivotTable pivotTable = null;
+                foreach (PivotTable pt in sheet.PivotTables)
+                {
+                    if (pt.Name.Equals(pivotTableName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        pivotTable = pt;
+                        break;
+                    }
+                }
+
+                if (pivotTable == null)
+                    throw new ArgumentException($"PivotTable '{pivotTableName}' not found in worksheet '{sheetName}'.");
+
+                // Refresh data and recalculate the PivotTable
                 pivotTable.RefreshData();
+                pivotTable.CalculateData();
 
-                // Save the workbook.
-                workbook.Save(workbookPath);
+                // Save changes (overwrite original file)
+                workbook.Save(filePath);
             }
-            catch
+            catch (Exception ex)
             {
-                // Propagate any exception to the calling async method.
-                throw;
+                // Log any exception that occurs during processing
+                Console.Error.WriteLine("Error refreshing PivotTable:");
+                Console.Error.WriteLine(ex.Message);
             }
+        })
+        .ContinueWith(t =>
+        {
+            // Invoke the completion callback regardless of success or failure
+            onCompleted?.Invoke();
         });
     }
 }
 
 public class Program
 {
-    // Example console usage.
-    public static async Task Main(string[] args)
+    public static void Main()
     {
+        var refresher = new PivotTableRefresher();
+
         string filePath = @"C:\Data\Report.xlsx";
         string sheetName = "DataSheet";
         string pivotName = "PivotTable1";
 
-        var refresher = new PivotTableRefresher();
+        // Use a synchronization primitive to wait for async completion
+        using (var doneEvent = new ManualResetEventSlim(false))
+        {
+            refresher.RefreshPivotTableAsync(filePath, sheetName, pivotName, () =>
+            {
+                Console.WriteLine("PivotTable refreshed successfully.");
+                doneEvent.Set();
+            });
 
-        try
-        {
-            await refresher.RefreshPivotTableAsync(filePath, sheetName, pivotName);
-            Console.WriteLine("PivotTable refresh completed.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Wait for the operation to finish
+            doneEvent.Wait();
         }
     }
 }

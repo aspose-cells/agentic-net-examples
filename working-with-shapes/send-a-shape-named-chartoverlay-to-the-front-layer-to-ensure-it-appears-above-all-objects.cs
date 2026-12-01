@@ -1,65 +1,63 @@
-// Title: Moving the ChartOverlay shape to the front layer in an Excel workbook with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# bring a shape to the front layer in Excel | set Z-order of a named shape (ChartOverlay) using Aspose.Cells .NET | how to reorder shapes in an Excel worksheet with Aspose.Cells API | workaround for bringing a shape to top of stack in Aspose.Cells C# | move chart overlay shape to top of Z-order in Aspose.Cells workbook
-// Tags: Aspose.Cells shape Z-order handling | C# reorder worksheet shapes in Excel | Excel front layer shape manipulation Aspose.Cells | Aspose.Cells workaround re‑add shape for ordering | chart overlay shape ordering Aspose.Cells .NET
+// Title: Bring the rectangle shape named "ChartOverlay" to the front layer in an Excel file using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# move a specific shape to the top of the z-order | How to set a shape as frontmost in an Excel worksheet with Aspose.Cells .NET | C# Aspose.Cells bring overlay rectangle above chart objects | Using ToFrontOrBack method to prioritize a named shape in Aspose.Cells | Aspose.Cells example for ordering shapes in an Excel workbook
+// Tags: Aspose.Cells shape z-order manipulation | C# Aspose.Cells bring shape to front | Aspose.Cells ToFrontOrBack method usage | Excel rectangle overlay positioning Aspose.Cells | Aspose.Cells chart overlay shape front layer
 
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Charts;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+namespace ShapeFrontDemo
 {
-    // The example loads an Excel workbook, accesses the first worksheet, retrieves the shape named "ChartOverlay", and explains that Aspose.Cells does not provide a direct BringToFront method. It suggests using Z‑order workarounds such as re‑adding the shape to place it on the front layer before saving the workbook.
+    // The example creates a workbook, adds a column chart, inserts a rectangle shape named 'ChartOverlay' with a semi‑transparent yellow fill, and calls ToFrontOrBack(1000) to move the shape to the topmost layer before saving the file as ShapeFrontDemo.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
             try
             {
-                // Verify that the input file exists before loading
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Access the first worksheet (adjust index if needed)
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // Retrieve the shape by its name
-                Shape chartOverlay = sheet.Shapes["ChartOverlay"];
+                // Populate some data for a chart
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Value");
+                sheet.Cells["A2"].PutValue("A");
+                sheet.Cells["B2"].PutValue(10);
+                sheet.Cells["A3"].PutValue("B");
+                sheet.Cells["B3"].PutValue(20);
+                sheet.Cells["A4"].PutValue("C");
+                sheet.Cells["B4"].PutValue(30);
 
-                if (chartOverlay != null)
-                {
-                    // Aspose.Cells does not provide a BringToFront method.
-                    // If needed, you can manipulate Z-order by re‑adding the shape or other means.
-                    Console.WriteLine("Shape 'ChartOverlay' found. BringToFront operation is not supported directly.");
-                }
-                else
-                {
-                    Console.WriteLine("Shape 'ChartOverlay' not found.");
-                }
+                // Add a column chart
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 7);
+                Chart chart = sheet.Charts[chartIndex];
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries.CategoryData = "A2:A4";
+                chart.Title.Text = "Sample Chart";
 
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
+                // Add a rectangle shape that will serve as the overlay
+                // Parameters: topRow, top, leftColumn, left, height, width
+                Shape overlayShape = sheet.Shapes.AddRectangle(2, 0, 2, 0, 150, 150);
+                overlayShape.Name = "ChartOverlay";
 
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                // Give the shape a visible fill (semi‑transparent yellow) and hide its border
+                overlayShape.Fill.FillType = FillType.Solid;
+                overlayShape.Fill.SolidFill.Color = System.Drawing.Color.FromArgb(128, System.Drawing.Color.Yellow);
+                overlayShape.HasLine = false; // Hide border
+
+                // Bring the shape to the front layer so it appears above all other objects
+                // Positive value moves the shape forward; a large number guarantees topmost position
+                overlayShape.ToFrontOrBack(1000);
+
+                // Save the workbook
+                workbook.Save("ShapeFrontDemo.xlsx");
+                Console.WriteLine("Workbook saved. Shape 'ChartOverlay' is now on the front layer.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
     }

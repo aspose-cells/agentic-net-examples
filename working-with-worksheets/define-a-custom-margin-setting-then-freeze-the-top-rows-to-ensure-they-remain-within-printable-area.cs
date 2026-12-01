@@ -1,53 +1,60 @@
-// Title: Define custom page margins and freeze the top row in an Excel worksheet with Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code using Aspose.Cells to set left, right, top, bottom, header, and footer margins in inches and freeze the first worksheet row. | Create a .NET example that configures page margins, applies FreezePanes to keep the header row visible, and saves the workbook as an XLSX file.
-// Common Searches: Aspose.Cells C# set page margins in inches and freeze first row | How to freeze top row after defining custom margins with Aspose.Cells .NET | C# example for configuring header and footer margins and FreezePanes in Aspose.Cells | Saving workbook with custom printable area and frozen header using Aspose.Cells | Aspose.Cells page setup margins and freeze panes code sample
-// Tags: page margins Aspose.Cells C# | freeze panes top row Aspose.Cells | header footer margin configuration Aspose.Cells | save workbook as xlsx Aspose.Cells | custom printable area Aspose.Cells | worksheet page setup C# Aspose.Cells
+// Title: Set custom page margins and freeze the first row in an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# how to define custom left and right margins in points | C# freeze the top worksheet row with Aspose.Cells FreezePanes method | Set a print area that includes a frozen header row using Aspose.Cells | Configure page setup margins and freeze panes together in Aspose.Cells .NET
+// Tags: custom margins page setup Aspose.Cells | freeze first row FreezePanes Aspose.Cells | worksheet print area definition Aspose.Cells | page layout configuration Aspose.Cells | Aspose.Cells C# margin and freeze example
 
 using System;
 using Aspose.Cells;
 
-namespace AsposeCellsMarginAndFreezeExample
+// The example creates a new workbook, applies 0.5‑inch left/right and 0.75‑inch top/bottom margins, freezes the first row with FreezePanes, sets the print area to include the frozen row, and saves the worksheet as an XLSX file.
+class Program
 {
-    // The program creates a new workbook, sets custom left, right, top, bottom, header, and footer margins in inches, freezes the first worksheet row with FreezePanes, and saves the file as MarginAndFreezeDemo.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            // Create a new workbook
+            Workbook workbook = new Workbook();
+
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
+            worksheet.Name = "DemoSheet";
+
+            // Fill some sample data so the effect of freezing can be observed
+            for (int row = 0; row < 30; row++)
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
-
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // -------------------------
-                // Define custom page margins (in inches)
-                // -------------------------
-                // Set left, right, top, and bottom margins
-                sheet.PageSetup.LeftMargin = 0.5;    // 0.5 inch left margin
-                sheet.PageSetup.RightMargin = 0.5;   // 0.5 inch right margin
-                sheet.PageSetup.TopMargin = 0.75;    // 0.75 inch top margin
-                sheet.PageSetup.BottomMargin = 0.75; // 0.75 inch bottom margin
-
-                // Optionally set header and footer margins
-                sheet.PageSetup.HeaderMargin = 0.3;
-                sheet.PageSetup.FooterMargin = 0.3;
-
-                // -------------------------
-                // Freeze the top row so it stays visible and within the printable area
-                // -------------------------
-                // FreezePanes(row, column, totalRows, totalColumns)
-                // Freeze the first row (totalRows = 1) and no columns
-                sheet.FreezePanes(1, 0, 1, 0);
-
-                // Save the workbook to a file
-                workbook.Save("MarginAndFreezeDemo.xlsx", SaveFormat.Xlsx);
+                worksheet.Cells[row, 0].PutValue($"Item {row + 1}");
+                worksheet.Cells[row, 1].PutValue((row + 1) * 10);
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+
+            // -------------------------------------------------
+            // 1. Define custom page margins (values are in points; 1 inch = 72 points)
+            // -------------------------------------------------
+            // Left and right margins: 0.5 inch
+            // Top and bottom margins: 0.75 inch
+            worksheet.PageSetup.LeftMargin   = 0.5 * 72; // 36 points
+            worksheet.PageSetup.RightMargin  = 0.5 * 72; // 36 points
+            worksheet.PageSetup.TopMargin    = 0.75 * 72; // 54 points
+            worksheet.PageSetup.BottomMargin = 0.75 * 72; // 54 points
+
+            // -------------------------------------------------
+            // 2. Freeze the top row so it stays visible (and within the printable area)
+            // -------------------------------------------------
+            // FreezePanes(row, column, freezedRows, freezedColumns)
+            // Freeze the first row (index 0) – we pass row=1 because the method expects the
+            // cell just below the frozen pane. No columns are frozen.
+            worksheet.FreezePanes(1, 0, 1, 0);
+
+            // Optional: ensure the frozen row is part of the print area
+            worksheet.PageSetup.PrintArea = "A1:B30";
+
+            // Save the workbook
+            string outputPath = "CustomMarginAndFreeze.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

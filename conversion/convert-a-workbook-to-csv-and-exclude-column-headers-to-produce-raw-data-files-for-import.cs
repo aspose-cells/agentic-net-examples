@@ -1,63 +1,112 @@
-// Title: Export each worksheet of an Excel workbook to separate CSV files with Aspose.Cells for .NET
-// Common Searches: how to save every sheet of an Excel file as an individual CSV using Aspose.Cells in C# | Aspose.Cells C# export multiple worksheets to separate CSV files without using Excel Interop | C# code to iterate through workbook worksheets and generate CSV files with Aspose.Cells | save each Excel worksheet as a CSV file programmatically with Aspose.Cells .NET library | convert Excel workbook to raw CSV data files using Aspose.Cells C#
-// Tags: Aspose.Cells export worksheet to CSV | C# save Excel sheet as separate CSV file | multiple CSV output per workbook Aspose.Cells | iterate workbook worksheets Aspose.Cells C# | create raw CSV data from Excel using Aspose.Cells | remove default sheet when saving worksheet as CSV Aspose.Cells
+// Title: Convert an Excel workbook to individual CSV files per worksheet while omitting the header row using Aspose.Cells for .NET
+// Common Searches: c# aspocells export each worksheet to csv without the first row | how to skip header row when saving Excel sheet as CSV with Aspose.Cells | generate separate CSV files from a workbook using TxtSaveOptions ExportArea | aspocells save worksheets as csv files and remove column titles in C# | create output folder and export sheets to csv with safe file names using Aspose.Cells
+// Tags: Aspose.Cells TxtSaveOptions ExportArea startRow 1 | convert worksheet to CSV without header | save each sheet as individual CSV file | make worksheet name file‑system safe | skip header row during CSV export
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, loops through each worksheet, creates a temporary workbook containing only that sheet, removes the default empty sheet, and saves the sheet as a CSV file named after the worksheet. It includes file‑existence checks and per‑sheet error handling.
-class Program
+namespace WorkbookToCsvNoHeaders
 {
-    static void Main()
+    // The program loads an Excel workbook, creates an output directory, and iterates through each worksheet. Using TxtSaveOptions with an ExportArea that starts at row 1, it skips the header row, sanitizes the worksheet name for a valid file name, and saves each sheet as a separate CSV file.
+    class Program
     {
-        // Path to the source Excel workbook
-        string sourcePath = "input.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(sourcePath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{sourcePath}\" was not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(sourcePath);
-
-            // Iterate through each worksheet in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            if (args.Length == 0)
             {
-                try
+                Console.WriteLine("Usage: WorkbookToCsvNoHeaders <inputWorkbookPath> [outputDirectory]");
+                return;
+            }
+
+            string inputPath = args[0];
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            string outputDir;
+            if (args.Length >= 2)
+            {
+                outputDir = args[1];
+            }
+            else
+            {
+                outputDir = Path.Combine(Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory(), "CsvOutput");
+            }
+
+            try
+            {
+                // Ensure output directory exists
+                Directory.CreateDirectory(outputDir);
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Process each worksheet
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // Create a temporary workbook that contains only the current worksheet
-                    Workbook sheetWorkbook = new Workbook();
+                    // Determine the data range (skip the first row which is assumed to be the header)
+                    int startRow = 1; // zero‑based index; row 0 is the header
+                    int maxDataRow = sheet.Cells.MaxDataRow;
+                    int startColumn = 0;
+                    int maxDataColumn = sheet.Cells.MaxDataColumn;
 
-                    // Add a copy of the current sheet by name
-                    sheetWorkbook.Worksheets.AddCopy(sheet.Name);
+                    // If there is no data beyond the header, skip this sheet
+                    if (maxDataRow < startRow)
+                    {
+                        Console.WriteLine($"Worksheet \"{sheet.Name}\" contains no data rows beyond the header. Skipping.");
+                        continue;
+                    }
 
-                    // Remove the default empty sheet that is created with a new workbook
-                    sheetWorkbook.Worksheets.RemoveAt(0);
+                    // Configure CSV (text) save options
+                    TxtSaveOptions saveOptions = new TxtSaveOptions
+                    {
+                        Separator = ',',                     // Use comma as delimiter
+                        SeparatorString = ",",               // Explicit string version (optional)
+                        ExportAllSheets = false,             // Export only the active sheet
+                        ExportQuotePrefix = false,           // Do not export leading quote prefix
+                        ExportArea = new CellArea
+                        {
+                            StartRow = startRow,
+                            EndRow = maxDataRow,
+                            StartColumn = startColumn,
+                            EndColumn = maxDataColumn
+                        }
+                    };
 
-                    // Create an output file name based on the worksheet name
-                    string outputPath = $"{sheet.Name}.csv";
+                    // Build output file name (sanitize for file system)
+                    string safeSheetName = MakeFileSystemSafe(sheet.Name);
+                    string outputPath = Path.Combine(outputDir, $"{safeSheetName}.csv");
 
-                    // Save the worksheet as a CSV file (comma delimiter is default)
-                    sheetWorkbook.Save(outputPath, SaveFormat.Csv);
-                    Console.WriteLine($"Worksheet \"{sheet.Name}\" saved to \"{outputPath}\".");
+                    // Activate the current sheet before saving
+                    workbook.Worksheets.ActiveSheetIndex = sheet.Index;
+
+                    // Save as CSV
+                    workbook.Save(outputPath, saveOptions);
+                    Console.WriteLine($"Saved worksheet \"{sheet.Name}\" to \"{outputPath}\" (header excluded).");
                 }
-                catch (Exception ex)
-                {
-                    // Handle errors for individual worksheets without stopping the whole process
-                    Console.WriteLine($"Failed to save worksheet \"{sheet.Name}\": {ex.Message}");
-                }
+
+                Console.WriteLine("Conversion completed successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred during conversion: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Replaces characters that are invalid in file names with an underscore.
+        /// </summary>
+        private static string MakeFileSystemSafe(string name)
         {
-            // Catch any unexpected exceptions and display an error message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            foreach (char c in Path.GetInvalidFileNameChars())
+            {
+                name = name.Replace(c, '_');
+            }
+            return name;
         }
     }
 }

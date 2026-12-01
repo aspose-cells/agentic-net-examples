@@ -1,73 +1,74 @@
-// Title: Convert an Excel table to a regular range, keep formatting for the first five rows, and export to ODS using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# convert ListObject to range while preserving first five rows formatting | C# reset cell style to default for rows after the fifth row in an Excel table using Aspose.Cells | How to save a modified worksheet as ODS with Aspose.Cells .NET | Remove table styling beyond a specific row index with Aspose.Cells in C# | Export Excel data to OpenDocument Spreadsheet after converting table to range in C#
-// Tags: convert ListObject to range Aspose.Cells | preserve first five rows formatting Aspose.Cells | reset cell style default Aspose.Cells | export workbook to ODS Aspose.Cells | modify table styling C# Aspose.Cells
+// Title: Convert an Excel ListObject to a regular range, preserve formatting for the first five rows, and save as ODS with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# convert ListObject to range and keep first five rows formatting | How to clear formats after row 5 in a converted table using Aspose.Cells | Save workbook as ODS after table-to-range conversion in C# Aspose.Cells | Retain header and first few rows styling when converting Excel table to range with Aspose.Cells | Aspose.Cells example to export converted table to OpenDocument Spreadsheet
+// Tags: ListObject to range conversion Aspose.Cells | preserve first five rows formatting Aspose.Cells | clear formats beyond specific rows Aspose.Cells | save workbook as ODS Aspose.Cells | C# Excel table conversion Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
+using AsposeRange = Aspose.Cells.Range;
 
-// The example loads an XLSX workbook, checks for a table on the first worksheet, captures its range, clears the style of all rows after the fifth row by applying the workbook's default style, and then saves the result as an ODS file using Aspose.Cells for .NET.
+// The example loads an Excel file, checks for a ListObject on the first worksheet, converts that table to a normal range, clears formatting for rows beyond the first five while keeping it for the initial rows, and finally saves the workbook in ODS format using Aspose.Cells for .NET.
 class TableToRangeConverter
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.ods";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
-
         try
         {
-            // Load the workbook
+            string inputPath = "input.xlsx";
+            string outputPath = "output.ods";
+
+            // Verify input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
+
+            // Load the source workbook
             Workbook workbook = new Workbook(inputPath);
+
+            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Ensure the worksheet contains at least one table (ListObject)
+            // Ensure there is at least one table (ListObject) on the sheet
             if (sheet.ListObjects.Count == 0)
             {
-                Console.WriteLine("No tables found on the worksheet.");
+                Console.WriteLine("No tables (ListObjects) found on the first worksheet.");
                 return;
             }
 
             // Get the first table
             ListObject table = sheet.ListObjects[0];
 
-            // Store the table's range details before any modifications
-            int firstRow = table.DataRange.FirstRow;
-            int firstColumn = table.DataRange.FirstColumn;
-            int totalRows = table.DataRange.RowCount;
-            int totalColumns = table.DataRange.ColumnCount;
+            // Store table dimensions before conversion
+            int firstRow = table.DataRange.FirstRow;          // zero‑based index of first data row
+            int firstColumn = table.DataRange.FirstColumn;    // zero‑based index of first data column
+            int totalRows = table.DataRange.RowCount;         // total number of data rows
+            int totalColumns = table.DataRange.ColumnCount;   // total number of data columns
 
-            // Optionally, convert the table to a normal range.
-            // If Unlist() is unavailable, simply keep the range as is.
+            // Convert the table to a normal range while preserving its data
+            table.ConvertToRange();
 
-            // Retain formatting only for the first five rows of the former table range
-            int startRow = firstRow + 5; // zero‑based index of the 6th row
-            int endRow = firstRow + totalRows - 1;
+            // Create a range object representing the converted data area
+            AsposeRange dataRange = sheet.Cells.CreateRange(firstRow, firstColumn, totalRows, totalColumns);
 
-            // Reset style of rows beyond the first five rows to the default workbook style
-            for (int row = startRow; row <= endRow; row++)
+            // Retain formatting only for the first five rows; clear styles for the rest
+            if (totalRows > 5)
             {
-                for (int col = firstColumn; col < firstColumn + totalColumns; col++)
-                {
-                    // Apply the default style to each cell
-                    sheet.Cells[row, col].SetStyle(workbook.DefaultStyle);
-                }
+                int rowsToClear = totalRows - 5;
+                AsposeRange rowsBeyondFive = sheet.Cells.CreateRange(firstRow + 5, firstColumn, rowsToClear, totalColumns);
+                // Clear only formatting (styles) from the rows beyond the first five
+                rowsBeyondFive.ClearFormats();
             }
 
-            // Save the modified workbook as ODS
+            // Save the workbook as ODS format
             workbook.Save(outputPath, SaveFormat.Ods);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,62 +1,40 @@
-// Title: C# example to compare XLSX file size before and after Workbook.RemoveUnusedStyles using Aspose.Cells
-// Common Searches: how to get Excel file size in bytes with Aspose.Cells before removing unused styles | C# Aspose.Cells remove unused styles and determine resulting workbook size | measure size reduction after calling Workbook.RemoveUnusedStyles in .NET | Aspose.Cells get workbook size without saving to disk using memory stream | detect password protected workbook when cleaning up styles with Aspose.Cells
-// Tags: remove unused styles workbook optimization Aspose.Cells | calculate XLSX byte size C# Aspose.Cells | save workbook to memory stream Aspose.Cells | detect password protected workbook Aspose.Cells | compare original and optimized workbook size Aspose.Cells
+// Title: Calculate Excel workbook size reduction after removing unused styles with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells how to get file size before and after RemoveUnusedStyles | measure XLSX size reduction after cleaning unused styles using Aspose.Cells | Aspose.Cells .NET compare original and optimized workbook file sizes | determine percentage of size saved by removing unused styles in Excel with C# | programmatically check Excel file size change after style cleanup Aspose.Cells
+// Tags: Aspose.Cells RemoveUnusedStyles API | measure Excel file size C# | calculate workbook size reduction | optimize XLSX size by cleaning styles | compare original and cleaned workbook sizes
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an XLSX workbook, records its on‑disk byte size, calls Workbook.RemoveUnusedStyles() to delete styles not referenced by any cell, saves the workbook to a MemoryStream in Xlsx format, and then outputs the new byte count and the reduction amount, while also handling password‑protected files via CellsException.
+// Loads an XLSX workbook, records its original byte size, calls Workbook.RemoveUnusedStyles(), saves the cleaned workbook, then measures the new file size and reports both absolute and percentage reduction.
 class Program
 {
     static void Main()
     {
-        // Path to the source workbook
+        // Paths to the original and the processed workbook
         string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
 
-        // Verify that the input file exists
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+        // Load the workbook from the original file
+        Workbook workbook = new Workbook(inputPath);
 
-        try
-        {
-            // Load the workbook (no password supplied)
-            Workbook workbook = new Workbook(inputPath);
+        // Measure the original file size
+        long originalSize = new FileInfo(inputPath).Length;
+        Console.WriteLine($"Original file size: {originalSize} bytes");
 
-            // Measure original file size on disk
-            long originalSize = new FileInfo(inputPath).Length;
-            Console.WriteLine($"Original file size: {originalSize} bytes");
+        // Remove styles that are not used in the workbook
+        workbook.RemoveUnusedStyles();
 
-            // Remove styles that are not used by any cell
-            workbook.RemoveUnusedStyles();
+        // Save the modified workbook to a new file
+        workbook.Save(outputPath, SaveFormat.Xlsx);
 
-            // Save the modified workbook to a memory stream to obtain its new size
-            using (MemoryStream ms = new MemoryStream())
-            {
-                workbook.Save(ms, SaveFormat.Xlsx);
-                long newSize = ms.Length;
-                Console.WriteLine($"File size after removing unused styles: {newSize} bytes");
-                Console.WriteLine($"Size reduction: {originalSize - newSize} bytes");
-            }
-        }
-        catch (CellsException ex)
-        {
-            // Detect password protection via exception message
-            if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                Console.WriteLine("The workbook is password protected. Please provide a password.");
-            }
-            else
-            {
-                Console.WriteLine($"CellsException: {ex.Message}");
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+        // Measure the new file size after removing unused styles
+        long newSize = new FileInfo(outputPath).Length;
+        Console.WriteLine($"New file size after removing unused styles: {newSize} bytes");
+
+        // Calculate and display the size reduction
+        long reduction = originalSize - newSize;
+        double reductionPercent = originalSize > 0 ? (double)reduction / originalSize * 100 : 0;
+        Console.WriteLine($"Size reduction: {reduction} bytes ({reductionPercent:F2}%)");
     }
 }

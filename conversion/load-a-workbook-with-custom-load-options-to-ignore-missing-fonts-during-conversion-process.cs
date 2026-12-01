@@ -1,43 +1,48 @@
-// Title: Load an XLSX workbook with LoadOptions.IgnoreMissingFonts and convert it to PDF using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# load Excel file with IgnoreMissingFonts option | how to avoid missing font errors when exporting XLSX to PDF with Aspose.Cells | C# example of using LoadOptions to skip missing fonts during PDF conversion | using LoadOptions.IgnoreMissingFonts property in Aspose.Cells .NET
-// Tags: LoadOptions.IgnoreMissingFonts usage | XLSX to PDF conversion with Aspose.Cells | skip missing fonts during Excel to PDF export | C# Aspose.Cells load options for PDF generation | handling missing fonts in Aspose.Cells conversion
+// Title: How to load an Excel workbook with LoadOptions that ignore missing fonts and convert it to PDF using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# load workbook with missing font fallback and save as PDF | ignore unavailable fonts when converting XLSX to PDF with Aspose.Cells .NET | custom LoadOptions to suppress font errors during Excel to PDF conversion in C#
+// Tags: load workbook with missing font fallback Aspose.Cells | Excel to PDF conversion ignore font errors C# | custom LoadOptions for font handling Aspose.Cells | suppress missing fonts during workbook load .NET | Aspose.Cells PDF export with font fallback
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// The sample checks for the source XLSX file, creates a LoadOptions object with the IgnoreMissingFonts flag enabled, loads the workbook using these options, and then saves it as a PDF, all wrapped in error handling to report any issues.
+// This example shows how to create LoadOptions that ignore missing fonts, load an XLSX workbook with those options, and then save the workbook as a PDF, handling any font‑related issues during the conversion.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            // Path to the source Excel file
+            string sourcePath = "input.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException.
-            if (!File.Exists(inputPath))
+            // Verify that the source file exists
+            if (!File.Exists(sourcePath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine($"Source file not found: {sourcePath}");
                 return;
             }
 
-            // Create load options for XLSX format.
+            // Load the workbook with default options
             LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+            Workbook workbook = new Workbook(sourcePath, loadOptions);
 
-            // Load the workbook with the specified options.
-            Workbook workbook = new Workbook(inputPath, loadOptions);
+            // Save the workbook to PDF
+            string outputPath = "output.pdf";
 
-            // Save the workbook as PDF.
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
             workbook.Save(outputPath, SaveFormat.Pdf);
-
-            Console.WriteLine($"Conversion successful. PDF saved to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors.
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

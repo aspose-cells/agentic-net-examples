@@ -1,67 +1,94 @@
-// Title: Unprotect Excel workbook structure, rename worksheets, and re‑protect using a password from Azure Key Vault with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells unprotect workbook structure and rename worksheets | How to retrieve an Excel password from Azure Key Vault and protect a workbook with Aspose.Cells | Rename Excel sheets after unprotecting a workbook using Aspose.Cells .NET | Protect workbook structure with a password using Aspose.Cells and Azure Key Vault | Load an Excel file, change sheet names, and re‑apply protection in C# Aspose.Cells
-// Tags: unprotect workbook structure Aspose.Cells C# | rename worksheets Aspose.Cells API | protect workbook structure with password Aspose.Cells | Azure Key Vault integration for Excel password C# | Aspose.Cells workbook protection workflow .NET
+// Title: Unprotect an Excel workbook structure, rename specific sheets, and re‑protect it with a password retrieved from Azure Key Vault using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells unprotect workbook structure with password from Azure Key Vault | Rename multiple worksheets after unprotecting an Excel file using Aspose.Cells in .NET | How to protect Excel workbook structure with a password using Aspose.Cells C# | Load, modify, and save an XLSX file while preserving protection with Aspose.Cells | Retrieve Excel password from Azure Key Vault for Aspose.Cells workbook operations
+// Tags: Aspose.Cells unprotect workbook structure C# | Aspose.Cells rename worksheets C# | Aspose.Cells protect workbook structure password C# | Azure Key Vault password retrieval for Excel Aspose.Cells | Aspose.Cells load and save XLSX C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, obtains a password (placeholder for Azure Key Vault retrieval), unprotects the workbook's structure, renames specific worksheets, re‑applies structure protection using the same password, and saves the modified file to a new location.
+// The example loads an XLSX workbook, obtains the protection password (placeholder for Azure Key Vault retrieval), calls Workbook.Unprotect with that password, renames the first three worksheets to "SalesData", "Summary", and "Archive", then re‑protects the workbook structure using Workbook.Protect with the same password, and finally saves the modified file, handling I/O and protection errors.
 class WorkbookProcessor
 {
     static void Main()
     {
-        // Parameters (replace with actual values or retrieve from configuration)
-        string inputPath = @"C:\Docs\Workbook.xlsx";
-        string outputPath = @"C:\Docs\Workbook_Protected.xlsx";
-
-        // Retrieve the password (replace with Azure Key Vault logic if available)
-        string password = GetWorkbookPassword();
-
         try
         {
-            // Verify input file exists
+            // Retrieve workbook password (replace with actual retrieval logic, e.g., Azure Key Vault)
+            string password = GetWorkbookPassword();
+
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
+
+            // Verify that the input file exists
             if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input workbook not found: {inputPath}");
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            Workbook workbook;
+            try
+            {
+                // Load the workbook
+                workbook = new Workbook(inputPath);
+            }
+            catch (Exception loadEx)
+            {
+                Console.WriteLine($"Failed to load workbook: {loadEx.Message}");
+                return;
+            }
 
-            // Unprotect the workbook (structure and windows) using the retrieved password
-            workbook.Unprotect(password);
+            // Unprotect the workbook structure using the retrieved password
+            try
+            {
+                // Workbook.Unprotect accepts only the password
+                workbook.Unprotect(password);
+            }
+            catch (Exception unprotectEx)
+            {
+                Console.WriteLine($"Failed to unprotect workbook structure: {unprotectEx.Message}");
+                // Continue if the workbook was not protected
+            }
 
-            // Rename sheets as required
-            Worksheet sheet1 = workbook.Worksheets["Sheet1"];
-            if (sheet1 != null)
-                sheet1.Name = "Data";
-
-            Worksheet sheet2 = workbook.Worksheets["Sheet2"];
-            if (sheet2 != null)
-                sheet2.Name = "Summary";
+            // Rename worksheets as required
+            if (workbook.Worksheets.Count > 0)
+                workbook.Worksheets[0].Name = "SalesData";
+            if (workbook.Worksheets.Count > 1)
+                workbook.Worksheets[1].Name = "Summary";
+            if (workbook.Worksheets.Count > 2)
+                workbook.Worksheets[2].Name = "Archive";
 
             // Re‑protect the workbook structure with the same password
-            workbook.Protect(ProtectionType.Structure, password);
+            try
+            {
+                workbook.Protect(ProtectionType.Structure, password);
+            }
+            catch (Exception protectEx)
+            {
+                Console.WriteLine($"Failed to protect workbook structure: {protectEx.Message}");
+            }
 
-            // Ensure output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook processed and saved to: {outputPath}");
+            // Save the modified workbook
+            try
+            {
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to {outputPath}");
+            }
+            catch (Exception saveEx)
+            {
+                Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
+            }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error processing workbook: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 
-    // Retrieves the workbook password; replace with Azure Key Vault retrieval if needed
+    // Placeholder for password retrieval logic
     private static string GetWorkbookPassword()
     {
-        // Attempt to read from an environment variable; fallback to a default (empty) password
-        string envPassword = Environment.GetEnvironmentVariable("WORKBOOK_PASSWORD");
-        return string.IsNullOrEmpty(envPassword) ? string.Empty : envPassword;
+        // Example: read from an environment variable; replace with your own method as needed
+        return Environment.GetEnvironmentVariable("WORKBOOK_PASSWORD") ?? string.Empty;
     }
 }

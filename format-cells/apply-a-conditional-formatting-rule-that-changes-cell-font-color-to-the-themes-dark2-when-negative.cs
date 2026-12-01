@@ -1,14 +1,11 @@
-// Title: How to apply conditional formatting in Aspose.Cells for .NET to set font color to the theme's Dark2 accent for negative values
-// Common Searches: Aspose.Cells C# conditional formatting set font color for values less than zero | Change font color to theme Accent2 for negative numbers using Aspose.Cells .NET | Apply conditional formatting to range A1:A20 based on negative values in Aspose.Cells | Create style with theme accent color for conditional formatting in Aspose.Cells C# | How to highlight negative numbers with theme Dark2 font color using Aspose.Cells
-// Tags: conditional formatting negative numbers Aspose.Cells | theme accent2 font style Aspose.Cells | apply conditional formatting to range A1:A20 Aspose.Cells | create style with theme color Aspose.Cells .NET | cell value less than zero conditional style .NET
+// Title: Apply conditional formatting to change font color to the Dark2 theme accent for negative values with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# conditional formatting font color Dark2 for values less than zero | set theme accent color for negative numbers using Aspose.Cells conditional format | C# example of applying a less‑than‑zero conditional format with theme color in Aspose.Cells | how to use GetThemeColor to style negative cells in an Aspose.Cells workbook | apply conditional formatting to column A based on negative values in Aspose.Cells .NET
+// Tags: conditional formatting less than zero Aspose.Cells | theme accent Dark2 font color Aspose.Cells | apply style to conditional format C# | negative value conditional format .NET | Aspose.Cells GetThemeColor usage
 
 using System;
-using System.IO;
-using System.Drawing;               // For Color
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
 
-// The example creates a workbook, defines a conditional formatting rule for cells A1:A20 that triggers when the cell value is less than zero, and applies a style that sets the font color to an approximate theme Dark2 (Accent2) color before saving the file.
+// The sample creates a workbook, fills column A with alternating positive and negative numbers, defines a conditional formatting range (A1:A10), adds a CellValue condition for values less than 0, creates a style whose font color uses the workbook's Accent2 (Dark2) theme color, assigns the style to the condition, and saves the file as ConditionalFormatting_Negative_Dark2.xlsx.
 class Program
 {
     static void Main()
@@ -16,49 +13,54 @@ class Program
         try
         {
             // Create a new workbook
-            var workbook = new Workbook();
+            Workbook workbook = new Workbook();
 
-            // Get the first worksheet
-            var worksheet = workbook.Worksheets[0];
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Define the range for conditional formatting (A1:A20)
-            string startCell = "A1";
-            string endCell = "A20";
+            // Populate sample data (positive for even rows, negative for odd rows)
+            for (int i = 0; i < 10; i++)
+            {
+                double value = (i % 2 == 0) ? i + 1 : -(i + 1);
+                sheet.Cells[i, 0].PutValue(value); // Column A
+            }
 
-            // Add a new conditional formatting rule to the worksheet
-            int cfIndex = worksheet.ConditionalFormattings.Add();
-            var cf = worksheet.ConditionalFormattings[cfIndex];
+            // Define the range A1:A10 for conditional formatting
+            CellArea range = new CellArea
+            {
+                StartRow = 0,
+                EndRow = 9,
+                StartColumn = 0,
+                EndColumn = 0
+            };
 
-            // Set the area the rule applies to
-            cf.AddArea(CellArea.CreateCellArea(startCell, endCell));
+            // Add a new ConditionalFormatting collection
+            int cfIndex = sheet.ConditionalFormattings.Add();
+            FormatConditionCollection cfCollection = sheet.ConditionalFormattings[cfIndex];
+            cfCollection.AddArea(range);
 
-            // Add a condition: cell value less than 0 (negative numbers)
-            int conditionIndex = cf.AddCondition(
-                FormatConditionType.CellValue,
-                OperatorType.LessThan,
-                "0",
-                null);
+            // Add a condition based on cell value
+            int conditionIndex = cfCollection.AddCondition(FormatConditionType.CellValue);
+            FormatCondition condition = cfCollection[conditionIndex];
+            condition.Operator = OperatorType.LessThan;
+            condition.Formula1 = "0";
 
-            // Retrieve the created condition object
-            var condition = cf[conditionIndex];
-
-            // Create a style that uses a color similar to the theme's Accent2 for the font
-            var style = workbook.CreateStyle();
-            style.Font.Color = Color.FromArgb(0, 112, 192); // Approximate Accent2 color
+            // Create a style and set the font color to a theme accent color (used as Dark2 equivalent)
+            Style style = workbook.CreateStyle();
+            style.Font.Color = workbook.GetThemeColor(ThemeColorType.Accent2); // Accent2 approximates Dark2
 
             // Apply the style to the condition
             condition.Style = style;
 
-            // Define output file path
-            string outputPath = "ConditionalFormatting_Negative_Accent2.xlsx";
-
             // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            string outputPath = "ConditionalFormatting_Negative_Dark2.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

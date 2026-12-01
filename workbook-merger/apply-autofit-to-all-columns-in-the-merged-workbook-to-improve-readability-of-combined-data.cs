@@ -1,51 +1,51 @@
-// Title: Automatically AutoFit all columns in a merged Excel workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that opens an existing Excel file, iterates through each worksheet, calls AutoFitColumns(), and saves the workbook with Aspose.Cells. | Update a workbook‑merging routine in C# to invoke AutoFitColumns on every worksheet after the merge using Aspose.Cells.
-// Common Searches: C# Aspose.Cells auto fit columns for every sheet after merging workbooks | how to apply AutoFitColumns to all worksheets in an existing Excel file using Aspose.Cells .NET | resize all columns automatically in a merged workbook with Aspose.Cells C#
-// Tags: auto fit columns Aspose.Cells | auto fit all worksheets C# | column width adjustment after workbook merge Aspose.Cells | apply AutoFitColumns to merged Excel file .NET | programmatic column resizing Aspose.Cells
+// Title: AutoFit all columns in each worksheet of a merged Excel workbook using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells how to auto‑fit columns after merging multiple Excel files | apply column AutoFit to every sheet in a combined workbook with Aspose.Cells .NET | auto size all columns in merged.xlsx using Aspose.Cells API | Aspose.Cells .NET iterate worksheets and AutoFitColumn for each column | adjust column widths programmatically after workbook merge in C#
+// Tags: Aspose.Cells AutoFitColumn across worksheets | auto fit columns merged workbook .NET | iterate worksheets adjust column width C# | column width optimization after Excel merge | programmatic column autosizing Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads a merged.xlsx workbook (or creates a new one), loops through each worksheet calling AutoFitColumns() to adjust column widths, and saves the result as merged_autofit.xlsx.
+// The example loads a merged Excel file (merged.xlsx) with Aspose.Cells, loops through every worksheet, determines the last used column, calls AutoFitColumn for each column up to that index, and saves the adjusted workbook as merged_autofit.xlsx, handling missing files and runtime errors.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "merged.xlsx";
-        const string outputPath = "merged_autofit.xlsx";
+        const string inputFile = "merged.xlsx";
+        const string outputFile = "merged_autofit.xlsx";
 
         try
         {
-            Workbook workbook;
-
-            // Load existing workbook if it exists; otherwise create a new one.
-            if (File.Exists(inputPath))
+            // Verify that the input workbook exists
+            if (!File.Exists(inputFile))
             {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                // Create a new workbook with a single worksheet as a fallback.
-                workbook = new Workbook();
-                workbook.Worksheets[0].Name = "Sheet1";
-                // Optional: add sample data to demonstrate AutoFit.
-                workbook.Worksheets[0].Cells["A1"].PutValue("Sample");
-                workbook.Worksheets[0].Cells["B1"].PutValue("Data");
+                Console.WriteLine($"Error: Input file '{inputFile}' not found.");
+                return;
             }
 
-            // Apply AutoFit to all columns in each worksheet.
+            // Load the merged workbook
+            Workbook workbook = new Workbook(inputFile);
+
+            // Apply AutoFit to all columns in each worksheet
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                sheet.AutoFitColumns();
+                // Determine the last used column (zero‑based)
+                int lastColumn = sheet.Cells.MaxColumn;
+
+                // AutoFit each column up to the last used one
+                for (int col = 0; col <= lastColumn; col++)
+                {
+                    sheet.AutoFitColumn(col);
+                }
             }
 
-            // Save the updated workbook.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            // Save the updated workbook
+            workbook.Save(outputFile);
+            Console.WriteLine($"Workbook saved successfully as '{outputFile}'.");
         }
         catch (Exception ex)
         {
+            // Catch any unexpected errors and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

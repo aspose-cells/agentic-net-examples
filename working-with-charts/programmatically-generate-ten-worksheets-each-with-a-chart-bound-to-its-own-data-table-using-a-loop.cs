@@ -1,13 +1,13 @@
-// Title: Generate a workbook with ten worksheets, each containing its own column chart bound to a data table using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that creates a Workbook, loops to add ten worksheets, populates a small data table on each sheet, and inserts a column chart linked to that table with Aspose.Cells. | Produce a C# example that assigns a unique chart title and series name per worksheet while positioning the chart below the data range in a ten‑sheet workbook using Aspose.Cells.
-// Common Searches: how to add a column chart to each worksheet in a loop with Aspose.Cells C# | create multiple sheets with individual charts using Aspose.Cells for .NET | Aspose.Cells generate ten worksheets each with its own chart programmatically | C# loop to add worksheets and bind charts to data ranges in an Excel file | set chart title per worksheet Aspose.Cells example
-// Tags: Aspose.Cells create worksheets with column charts | C# loop add chart to each sheet | bind chart series to data range Aspose.Cells | generate Excel workbook with multiple charts .NET | set chart title per worksheet Aspose.Cells
+// Title: Create ten Excel worksheets each containing a column chart bound to a random data table using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# generate multiple worksheets with individual charts in a loop | how to add a column chart to each sheet programmatically with Aspose.Cells | create ten sheets with random data and bind charts using Aspose.Cells .NET | C# loop to add worksheets and charts to an Excel workbook with Aspose.Cells | save workbook with multiple charted worksheets as .xlsx using Aspose.Cells
+// Tags: create worksheets and column charts Aspose.Cells | bind chart to data range Aspose.Cells C# | generate random numeric data Aspose.Cells | configure chart title and legend Aspose.Cells | export workbook to xlsx Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Charts;
+using Aspose.Cells.Charts; // Required for Chart, ChartType, LegendPositionType
 
-// The sample creates a Workbook, iterates from 1 to 10 (using the default sheet for the first iteration and adding new sheets for the rest), fills cells A1:A5 with item labels and B1:B5 with values offset by the sheet index, adds a column chart positioned below the data, sets a sheet‑specific title and series name, and saves the file as TenSheetsWithCharts.xlsx.
+// The example creates a new workbook, removes the default sheet, then loops to add ten worksheets named Sheet1‑Sheet10. Each sheet receives a 5‑row by 2‑column table filled with random numbers, a column chart bound to that data, a custom title, and a bottom legend. Finally, the workbook is saved as TenSheetsWithCharts.xlsx.
 class Program
 {
     static void Main()
@@ -17,50 +17,74 @@ class Program
             // Create a new workbook (contains one default worksheet)
             Workbook workbook = new Workbook();
 
-            // Generate 10 worksheets, each with its own data table and chart
-            for (int i = 1; i <= 10; i++)
+            // Remove the default worksheet; we will add our own ten worksheets
+            workbook.Worksheets.Clear();
+
+            // Random number generator for sample data
+            Random rnd = new Random();
+
+            for (int i = 0; i < 10; i++)
             {
-                Worksheet sheet;
+                // Add a new worksheet and give it a meaningful name
+                int sheetIndex = workbook.Worksheets.Add();
+                Worksheet sheet = workbook.Worksheets[sheetIndex];
+                sheet.Name = $"Sheet{i + 1}";
 
-                // Use the default worksheet for the first iteration, otherwise add a new one
-                if (i == 1)
-                {
-                    sheet = workbook.Worksheets[0];
-                    sheet.Name = $"Sheet{i}";
-                }
-                else
-                {
-                    sheet = workbook.Worksheets.Add($"Sheet{i}");
-                }
-
-                // Populate sample data in columns A (categories) and B (values) for rows 1‑5
+                // Populate a simple data table (5 rows, 2 columns)
+                // Column A: Category labels (Item 1 .. Item 5)
+                // Column B: Random numeric values
                 for (int row = 0; row < 5; row++)
                 {
-                    sheet.Cells[row, 0].PutValue($"Item {row + 1}"); // Column A
-                    sheet.Cells[row, 1].PutValue(row + i);          // Column B (different per sheet)
+                    sheet.Cells[row, 0].PutValue($"Item {row + 1}");
+                    sheet.Cells[row, 1].PutValue(rnd.Next(10, 100));
                 }
 
-                // Add a column chart positioned below the data table
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 7);
-                Chart chart = sheet.Charts[chartIndex];
+                // Add a column chart that occupies cells F1 to L15 (adjust as needed)
+                int chartUpperLeftRow = 0;      // Row 0 (A1)
+                int chartUpperLeftColumn = 5;   // Column F
+                int chartLowerRightRow = 15;
+                int chartLowerRightColumn = 12; // Column M
 
-                // Set chart title
-                chart.Title.Text = $"Chart for Sheet{i}";
+                // Add the chart and retrieve its object
+                int chartIdx = sheet.Charts.Add(ChartType.Column, chartUpperLeftRow, chartUpperLeftColumn,
+                                                chartLowerRightRow, chartLowerRightColumn);
+                Chart chart = sheet.Charts[chartIdx];
 
-                // Add a series: values from B1:B5 (categories are taken automatically)
-                int seriesIndex = chart.NSeries.Add("B1:B5", true);
-                // Set series name
-                chart.NSeries[seriesIndex].Name = $"Series {i}";
+                // Bind the chart to the data range
+                // Values series (vertical) from B1:B5
+                chart.NSeries.Add("B1:B5", true);
+                // Category (X‑axis) labels from A1:A5
+                chart.NSeries.CategoryData = "A1:A5";
+
+                // Optional: set chart title
+                chart.Title.Text = $"Chart for {sheet.Name}";
+                chart.Title.Font.Size = 12;
+
+                // Optional: set legend position
+                chart.Legend.Position = LegendPositionType.Bottom;
             }
 
             // Save the workbook to a file
             string outputPath = "TenSheetsWithCharts.xlsx";
-            workbook.Save(outputPath);
+
+            // Ensure the directory exists (handle case where outputPath has no directory part)
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (string.IsNullOrEmpty(outputDir))
+            {
+                outputDir = Directory.GetCurrentDirectory();
+            }
+
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            workbook.Save(outputPath, SaveFormat.Xlsx);
             Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

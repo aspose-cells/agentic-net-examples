@@ -1,51 +1,45 @@
-// Title: Convert HTML containing embedded SVG to Excel with scalable vector shapes using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an HTML file with inline SVG using Aspose.Cells HtmlLoadOptions and saves it as an .xlsx workbook while keeping the SVG as vector shapes. | Show how to check for the source HTML file, create the destination folder, and perform an HTML‑to‑Excel conversion that retains SVG graphics in a .NET console application. | Explain which Aspose.Cells settings are required to import SVG elements as editable shapes during HTML import.
-// Common Searches: Aspose.Cells HTML to Excel conversion preserve SVG vector shapes .NET | C# load HTML page with embedded SVG and export to XLSX keeping graphics | How to keep inline SVG images when converting HTML to Excel with Aspose.Cells | HtmlLoadOptions SVG support example Aspose.Cells C#
-// Tags: HTML to Excel conversion with SVG preservation Aspose.Cells | Aspose.Cells HtmlLoadOptions SVG graphics handling | C# load HTML containing SVG and save as XLSX | retain scalable vector shapes in Excel output | error handling for missing HTML file Aspose.Cells conversion
+// Title: Convert HTML with embedded SVG to Excel (XLSX) while preserving SVG as scalable vector shapes using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# convert HTML file containing SVG to XLSX preserving vector graphics | How to keep embedded SVG images as scalable shapes when importing HTML into a workbook with Aspose.Cells | Load HTML with inline SVG into Aspose.Cells workbook and save as Excel without rasterizing images | C# example for converting HTML to Excel while retaining SVG vector quality using Aspose.Cells | Preserve SVG graphics during HTML to XLSX conversion in .NET with Aspose.Cells
+// Tags: HTML to XLSX conversion with SVG preservation | Aspose.Cells HtmlLoadOptions for SVG import | C# workbook creation from HTML containing vector graphics | saving Excel file with scalable SVG shapes | retain vector image quality in Excel output
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// // Loads an HTML file that may include embedded SVG graphics using Aspose.Cells HtmlLoadOptions, converts the content to an Excel workbook, ensures the output directory exists, and saves the result as an .xlsx file while preserving the SVG images as scalable vector shapes.
+// The sample loads an HTML file that includes embedded SVG graphics using Aspose.Cells HtmlLoadOptions, creates a Workbook, and saves it as an XLSX file. The SVG images are kept as scalable vector shapes in the Excel output, ensuring no rasterization and preserving visual quality.
 class Program
 {
     static void Main()
     {
         // Path to the source HTML file that contains embedded SVG graphics
-        string htmlPath = "input.html";
+        string htmlFilePath = "input.html";
 
-        // Desired output Excel file path
-        string excelPath = "output.xlsx";
+        // Path where the resulting Excel file will be saved
+        string excelFilePath = "output.xlsx";
 
         try
         {
             // Verify that the input HTML file exists
-            if (!File.Exists(htmlPath))
+            if (!File.Exists(htmlFilePath))
             {
-                Console.WriteLine($"Error: The HTML file \"{htmlPath}\" was not found.");
+                Console.WriteLine($"Error: The file '{htmlFilePath}' was not found.");
                 return;
             }
 
-            // Configure load options for HTML (default settings)
+            // Load options for HTML import (default options are sufficient for SVG conversion)
             HtmlLoadOptions loadOptions = new HtmlLoadOptions();
 
-            // Load the HTML content (including SVG) into a new workbook
-            Workbook workbook = new Workbook(htmlPath, loadOptions);
+            // Load the HTML document into a new workbook using the specified options
+            Workbook workbook = new Workbook(htmlFilePath, loadOptions);
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(excelPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+            // Save the workbook as an XLSX file, preserving the SVG graphics as vector shapes
+            workbook.Save(excelFilePath, SaveFormat.Xlsx);
 
-            // Save the workbook as an Excel file
-            workbook.Save(excelPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Successfully converted \"{htmlPath}\" to \"{excelPath}\".");
+            Console.WriteLine($"Workbook saved successfully to '{excelFilePath}'.");
         }
         catch (Exception ex)
         {
+            // Handle any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

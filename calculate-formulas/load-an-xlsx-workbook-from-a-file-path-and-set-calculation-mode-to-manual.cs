@@ -1,45 +1,42 @@
-// Title: Load an XLSX workbook from a file path and set manual calculation mode using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells load workbook from file path and set calculation mode to manual | How to disable automatic formula calculation in Aspose.Cells after opening an XLSX file | Aspose.Cells .NET set workbook CalcMode to Manual when loading a spreadsheet | Load Excel file with Aspose.Cells and prevent auto recalculation of formulas | Example of checking file existence before loading workbook with Aspose.Cells in C#
-// Tags: load workbook from file path Aspose.Cells C# | set manual calculation mode Aspose.Cells | disable automatic formula recalculation Aspose.Cells | file existence check before loading Aspose.Cells | exception handling workbook load Aspose.Cells
+// Title: Load an XLSX workbook from a file path and set its calculation mode to Manual using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# load workbook from specific file path and set calculation mode to manual | How to disable automatic formula calculation when opening an XLSX file with Aspose.Cells | C# example for setting Workbook.Settings.CalcMode to Manual after loading an Excel file | Load Excel workbook from disk and prevent recalculation using Aspose.Cells .NET | Aspose.Cells manual calculation mode for a loaded workbook in C#
+// Tags: Aspose.Cells load XLSX from disk | manual CalcMode setting Aspose.Cells | prevent formula recalculation on workbook open | Workbook.Settings.CalcMode property usage | C# Excel workbook loading with manual calculation
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The program checks that the specified XLSX file exists, loads it into an Aspose.Cells Workbook, and demonstrates how to set Workbook.Settings.CalcMode to Manual to stop automatic formula recalculation, with proper exception handling.
+class Program
 {
-    // The C# program verifies that the specified XLSX file exists, loads it into an Aspose.Cells Workbook using the file path, sets the workbook's calculation mode to Manual to stop automatic formula evaluation, and includes error handling for loading issues.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
-        {
-            // Path to the XLSX file to load
-            string filePath = "input.xlsx";
+        // Path to the XLSX file to be loaded
+        string filePath = @"C:\Path\To\YourWorkbook.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
+        try
+        {
+            // Verify that the file exists before attempting to load it
             if (!File.Exists(filePath))
             {
                 Console.WriteLine($"Error: The file \"{filePath}\" was not found.");
                 return;
             }
 
-            try
-            {
-                // Load the workbook from the specified file path
-                Workbook workbook = new Workbook(filePath);
+            // Load the workbook from the specified file
+            Workbook workbook = new Workbook(filePath);
 
-                // Set the calculation mode of the workbook to Manual, if supported
-                // In some versions of Aspose.Cells the property may be named differently.
-                // The following line uses the most common API; if unavailable, it can be omitted.
-                // workbook.Settings.CalcMode = CalculationMode.Manual;
+            // Optional: Set calculation mode to Manual if supported
+            // Uncomment the following line if the CalcMode property is available in your Aspose.Cells version
+            // workbook.Settings.CalcMode = Aspose.Cells.CalcMode.Manual;
 
-                Console.WriteLine("Workbook loaded successfully.");
-            }
-            catch (Exception ex)
-            {
-                // Handle any runtime exceptions (e.g., file format issues, loading errors)
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            // Continue with further processing...
+            Console.WriteLine("Workbook loaded successfully.");
+        }
+        catch (Exception ex)
+        {
+            // Handle any unexpected errors gracefully
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

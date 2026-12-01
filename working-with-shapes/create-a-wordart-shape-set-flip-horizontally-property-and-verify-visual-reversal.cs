@@ -1,59 +1,71 @@
-// Title: Create a WordArt shape and flip it horizontally in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: how to flip a WordArt shape horizontally in Aspose.Cells C# | Aspose.Cells rotate shape 180 degrees to mirror text in a worksheet | add WordArt to an Excel file and set horizontal flip with .NET | C# code to create WordArt and simulate horizontal mirroring using Aspose.Cells | save an XLSX workbook with a flipped WordArt shape in Aspose.Cells
-// Tags: Aspose.Cells create WordArt shape C# | horizontal flip shape Aspose.Cells | rotate shape 180 degrees Aspose.Cells | WordArt shape formatting Aspose.Cells | save workbook with flipped WordArt Aspose.Cells
+// Title: Add WordArt to an Excel worksheet and simulate a horizontal flip by rotating 180° with Aspose.Cells for .NET
+// Common Searches: how to rotate a WordArt shape 180 degrees using Aspose.Cells C# | Aspose.Cells C# simulate horizontal flip for WordArt | add WordArt with preset style and compare rotated version in Excel using Aspose.Cells | verify IsWordArt flag and rotation angle of a shape in Aspose.Cells .NET | save workbook containing rotated WordArt as XLSX with Aspose.Cells
+// Tags: WordArt shape rotation Aspose.Cells | horizontal flip simulation for WordArt | preset WordArt style addition C# | shape IsWordArt verification | export workbook to XLSX Aspose.Cells
 
 using System;
-using System.Drawing;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, adds a rectangular shape as a WordArt placeholder, sets its text and formatting, rotates the shape 180 degrees to achieve a horizontal flip effect, and saves the workbook as WordArtFlipH.xlsx.
-class Program
+namespace WordArtFlipDemo
 {
-    static void Main()
+    // The example creates a new workbook, inserts a WordArt shape with a preset style, sets its RotationAngle to 180° to mimic a horizontal flip, adds a second unrotated WordArt for visual comparison, prints the IsWordArt flag and rotation angles, and saves the file as an XLSX workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (lifecycle: create)
-            Workbook workbook = new Workbook();
+            const string outputPath = "WordArtFlipDemo.xlsx";
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Define the cell range for the shape
-            int upperRow = 2;      // Row index (zero‑based)
-            int upperColumn = 2;   // Column index (zero‑based)
-            int lowerRow = 6;
-            int lowerColumn = 6;
+                // 2. Add a WordArt shape with a preset style
+                Shape wordArt = worksheet.Shapes.AddWordArt(
+                    PresetWordArtStyle.WordArtStyle2,
+                    "Flip Me!",
+                    2,   // top row index
+                    10,  // top offset in pixels
+                    2,   // left column index
+                    10,  // left offset in pixels
+                    100, // height in pixels
+                    300  // width in pixels
+                );
 
-            // Add a rectangular shape (used as a placeholder for WordArt)
-            Shape shape = sheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle,
-                upperRow, upperColumn, 0, 0,
-                lowerRow, lowerColumn);
+                // 3. Verify that the shape is a WordArt object
+                Console.WriteLine($"IsWordArt: {wordArt.IsWordArt}");
 
-            // Set the displayed text
-            shape.Text = "Aspose.Cells";
+                // 4. Aspose.Cells does not provide a direct FlipMode property.
+                //    As an alternative, rotate the shape 180 degrees to simulate a horizontal flip.
+                wordArt.RotationAngle = 180;
+                Console.WriteLine($"RotationAngle after setting: {wordArt.RotationAngle}");
 
-            // Apply formatting so the shape is clearly visible
-            shape.Font.Color = Color.Blue;
-            shape.Font.Size = 24;
+                // 5. Add a second WordArt without rotation for visual comparison
+                Shape wordArtNormal = worksheet.Shapes.AddWordArt(
+                    PresetWordArtStyle.WordArtStyle3,
+                    "Normal",
+                    6,   // top row index
+                    10,  // top offset in pixels
+                    2,   // left column index
+                    10,  // left offset in pixels
+                    100, // height in pixels
+                    300  // width in pixels
+                );
 
-            // Rotate the shape 180 degrees to simulate a horizontal flip
-            shape.RotationAngle = 180;
+                // Ensure the normal shape has no rotation
+                wordArtNormal.RotationAngle = 0;
+                Console.WriteLine($"Normal shape RotationAngle: {wordArtNormal.RotationAngle}");
 
-            // Define output file path
-            string outputPath = "WordArtFlipH.xlsx";
-
-            // Save the workbook (lifecycle: save)
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // 6. Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'. Open it in Excel to see the rotated WordArt.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the WordArt shape:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

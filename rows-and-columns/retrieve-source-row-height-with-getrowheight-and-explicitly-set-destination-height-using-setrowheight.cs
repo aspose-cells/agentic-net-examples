@@ -1,36 +1,36 @@
-// Title: Transfer a specific row’s height from one Excel workbook to another using Aspose.Cells GetRowHeight and SetRowHeight in C#
-// AI Prompts: Write C# code that reads the height of row 5 from source.xlsx with Aspose.Cells and applies the same height to row 5 in target.xlsx using Cells.GetRowHeight and Cells.SetRowHeight. | Create a reusable C# method that accepts source and destination workbook paths, a row index, and transfers the row height from the source sheet to the destination sheet using Aspose.Cells.
-// Common Searches: how to copy row height from one Excel file to another using Aspose.Cells C# | Aspose.Cells GetRowHeight example for transferring row height | C# set row height in destination workbook based on source workbook row | copying Excel row height programmatically with Aspose.Cells
-// Tags: Aspose.Cells row height retrieval | Aspose.Cells row height assignment | replicate row height across Excel workbooks C# | transfer row height between workbooks Aspose | C# programmatic Excel row height setting
+// Title: How to copy a row height from one Excel worksheet to another using GetRowHeight and SetRowHeight in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# copy row height from source workbook to another workbook | GetRowHeight and SetRowHeight example for transferring row size in Excel files | Set row height in destination sheet based on source sheet row height Aspose.Cells | C# code to read row height and apply it to a different worksheet using Aspose.Cells | Transfer Excel row dimensions between workbooks with Aspose.Cells API
+// Tags: Aspose.Cells GetRowHeight method | Aspose.Cells SetRowHeight method | replicate row height across Excel workbooks C# | transfer row dimensions Aspose.Cells | row height adjustment Aspose.Cells .NET
 
 using Aspose.Cells;
 
-// The example loads a source workbook, reads a specific row’s height with Cells.GetRowHeight, opens a destination workbook, and applies the retrieved height to the same row index using Cells.SetRowHeight before saving.
-class RowHeightTransfer
+// The example loads a source workbook and a destination workbook, reads the height of a specific row from the source worksheet using GetRowHeight, applies that height to a row in the destination worksheet with SetRowHeight, and saves the updated file.
+class Program
 {
     static void Main()
     {
-        // Load the source workbook
+        // Load the source workbook containing the row whose height we want to copy
         Workbook sourceWorkbook = new Workbook("source.xlsx");
+        // Load the destination workbook where we will apply the row height
+        Workbook destinationWorkbook = new Workbook("dest.xlsx");
+
+        // Select the first worksheet in each workbook (adjust index as needed)
         Worksheet sourceSheet = sourceWorkbook.Worksheets[0];
-
-        // Specify the row index (0‑based) to copy the height from
-        int sourceRowIndex = 2; // example: third row
-
-        // Retrieve the height of the source row
-        double sourceRowHeight = sourceSheet.Cells.GetRowHeight(sourceRowIndex);
-
-        // Load (or create) the destination workbook
-        Workbook destinationWorkbook = new Workbook("destination.xlsx");
         Worksheet destinationSheet = destinationWorkbook.Worksheets[0];
 
-        // Specify the row index (0‑based) to apply the height to
-        int destinationRowIndex = 2; // example: third row
+        // Define the zero‑based row index in the source sheet
+        int sourceRowIndex = 4; // e.g., 5th row in Excel
 
-        // Explicitly set the destination row height using the retrieved value
+        // Retrieve the height of the source row using GetRowHeight
+        double sourceRowHeight = sourceSheet.Cells.GetRowHeight(sourceRowIndex);
+
+        // Define the zero‑based row index in the destination sheet where the height will be set
+        int destinationRowIndex = 9; // e.g., 10th row in Excel
+
+        // Explicitly set the destination row height using SetRowHeight
         destinationSheet.Cells.SetRowHeight(destinationRowIndex, sourceRowHeight);
 
-        // Save the changes to the destination file
-        destinationWorkbook.Save("destination.xlsx");
+        // Save the updated destination workbook
+        destinationWorkbook.Save("dest_updated.xlsx");
     }
 }

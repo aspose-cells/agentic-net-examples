@@ -1,44 +1,66 @@
-// Title: Load an Excel workbook with French (fr-FR) culture using Aspose.Cells LoadOptions in C#
-// Common Searches: Aspose.Cells C# load workbook with French locale using LoadOptions | How to set CultureInfo to fr-FR when opening an Excel file with Aspose.Cells | C# example for loading Excel file with custom globalization settings in Aspose.Cells | LoadOptions CultureInfo parameter usage in Aspose.Cells for localized data | Reading cell values from a French‑culture workbook with Aspose.Cells in .NET
-// Tags: LoadOptions CultureInfo setup | Aspose.Cells French locale loading | C# Excel workbook load with custom globalization | handling file not found in Aspose.Cells | reading cell A1 after localized load
+// Title: Load an Excel workbook with a custom French (fr-FR) culture using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells load workbook with specific CultureInfo in C# | set workbook.Settings.CultureInfo before opening Excel file using Aspose.Cells | apply French (fr-FR) locale to Aspose.Cells workbook loading | configure thread CurrentCulture for Aspose.Cells Excel import in .NET | load Excel file with custom globalization settings using Aspose.Cells .NET
+// Tags: load workbook custom CultureInfo Aspose.Cells | Aspose.Cells workbook.Settings.CultureInfo usage | French locale Aspose.Cells Excel loading | globalization settings thread culture Aspose.Cells | C# Aspose.Cells workbook loading culture
 
+using Aspose.Cells;
 using System;
 using System.Globalization;
 using System.IO;
-using Aspose.Cells;
+using System.Threading;
 
-// The sample verifies the Excel file exists, configures LoadOptions with a French (fr-FR) CultureInfo, loads the workbook using these options, prints the value of cell A1 from the first worksheet, and gracefully handles any exceptions that may occur.
+// The example shows how to define a French (fr-FR) CultureInfo, assign it to the current thread, verify the Excel file exists, load the file into an Aspose.Cells Workbook, set the same CultureInfo on the workbook's Settings, and properly dispose the workbook.
 class Program
 {
     static void Main()
     {
-        // Path to the Excel file to be loaded
-        string inputPath = @"C:\Data\Sample.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
-
         try
         {
-            // Configure load options with custom globalization settings (e.g., French culture)
-            LoadOptions loadOptions = new LoadOptions
+            // Define a custom culture (e.g., French - France)
+            CultureInfo customCulture = new CultureInfo("fr-FR");
+
+            // Apply the custom culture to the current thread (globalization settings)
+            Thread.CurrentThread.CurrentCulture = customCulture;
+            Thread.CurrentThread.CurrentUICulture = customCulture;
+
+            // Path to the input Excel file
+            string inputPath = "InputWorkbook.xlsx";
+
+            // Ensure the file exists before attempting to load it
+            if (File.Exists(inputPath))
             {
-                CultureInfo = new CultureInfo("fr-FR")
-            };
+                Workbook workbook = null;
 
-            // Load the workbook using the specified load options
-            Workbook workbook = new Workbook(inputPath, loadOptions);
+                try
+                {
+                    // Load the Excel file into the workbook using the appropriate constructor
+                    workbook = new Workbook(inputPath);
+                    // Assign the custom culture to the workbook settings
+                    workbook.Settings.CultureInfo = customCulture;
 
-            // Example: display the value of cell A1 after loading
-            Console.WriteLine("A1 value: " + workbook.Worksheets[0].Cells["A1"].StringValue);
+                    // Further processing can be done here...
+                    Console.WriteLine("Workbook loaded successfully.");
+                }
+                catch (Exception loadEx)
+                {
+                    Console.WriteLine($"Failed to load workbook: {loadEx.Message}");
+                }
+                finally
+                {
+                    // Dispose workbook if needed (Aspose.Cells implements IDisposable in newer versions)
+                    if (workbook is IDisposable disposableWorkbook)
+                    {
+                        disposableWorkbook.Dispose();
+                    }
+                }
+            }
+            else
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+            }
         }
         catch (Exception ex)
         {
-            // Handle any runtime exceptions gracefully
+            // Handle unexpected exceptions
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

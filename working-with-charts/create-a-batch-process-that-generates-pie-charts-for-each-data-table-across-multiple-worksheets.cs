@@ -1,90 +1,134 @@
-// Title: Batch generate pie charts for each worksheet’s data table in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells add a pie chart to each worksheet in a workbook | How to loop through worksheets and create pie charts from columns A and B using Aspose.Cells | Automate batch pie chart creation for multiple sheets in an Excel file with Aspose.Cells .NET | Set chart data range and position for pie charts on every sheet using Aspose.Cells C# | Aspose.Cells generate pie charts for all data tables in an Excel workbook programmatically
-// Tags: Aspose.Cells create pie chart per worksheet | C# batch generate Excel charts | set chart data range using CellsHelper | automated pie chart insertion in workbook | iterate Excel worksheets to add charts
+// Title: Create pie charts for every data table in all worksheets of an Excel workbook using Aspose.Cells for .NET
+// Common Searches: C# generate a pie chart for each worksheet in an existing Excel file with Aspose.Cells | how to loop through worksheets and insert pie charts programmatically using Aspose.Cells .NET | batch add pie charts to multiple sheets based on A2:B range in Aspose.Cells | automate pie chart creation for all tables in an Excel workbook using C# | Aspose.Cells place pie chart below data table for each sheet in a workbook
+// Tags: Aspose.Cells insert pie chart on worksheet | C# loop through worksheets Aspose.Cells | define chart data range A1 notation Aspose.Cells | batch generate Excel charts with .NET | automate chart placement below data table Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example loads an existing Excel workbook, iterates through each worksheet, determines the data range in columns A (categories) and B (values), adds a pie chart positioned at rows 5‑20 and columns 0‑7, binds the values and categories, enables data labels, and saves the modified workbook. It includes file‑existence checks and exception handling for robust batch chart generation.
-class Program
+namespace BatchPieChartGenerator
 {
-    static void Main()
+    // The example loads an existing workbook (or creates a sample one), iterates over every worksheet, checks for sufficient data, defines the range A2:B‑lastRow, adds a pie chart positioned below the table, sets the chart title and data labels, and saves the workbook with a pie chart on each sheet.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+            // Paths for input and output workbooks
+            string inputPath = "input.xlsx";
+            string outputPath = "output_with_pie_charts.xlsx";
 
-        try
-        {
-            // Load the workbook containing multiple worksheets with data tables
-            Workbook workbook = new Workbook(inputPath);
-
-            // Process each worksheet
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                // Determine the last row that contains data in column A (categories)
-                int lastRow = sheet.Cells.MaxDataRow;
-                if (lastRow < 1) continue; // Skip empty sheets
-
-                // Build range addresses for values (column B) and categories (column A)
-                // StartRow = 1 (second row, 0‑based index)
-                int startRow = 1;
-                int rowsCount = lastRow - startRow + 1; // inclusive count
-                if (rowsCount <= 0) continue;
-
-                // Construct address strings in the form "SheetName!A2:B5"
-                string valuesStart = CellsHelper.CellIndexToName(startRow, 1); // column B
-                string valuesEnd = CellsHelper.CellIndexToName(lastRow, 1);
-                string categoriesStart = CellsHelper.CellIndexToName(startRow, 0); // column A
-                string categoriesEnd = CellsHelper.CellIndexToName(lastRow, 0);
-
-                string valuesRange = $"{sheet.Name}!{valuesStart}:{valuesEnd}";
-                string categoriesRange = $"{sheet.Name}!{categoriesStart}:{categoriesEnd}";
-
-                try
-                {
-                    // Add a pie chart to the worksheet (positioned at rows 5‑20, columns 0‑7)
-                    int chartIdx = sheet.Charts.Add(ChartType.Pie, 5, 0, 20, 7);
-                    Chart chart = sheet.Charts[chartIdx];
-
-                    // Set a descriptive title
-                    chart.Title.Text = $"Pie Chart – {sheet.Name}";
-
-                    // Add the data series (values) and bind the category (X) values
-                    int seriesIdx = chart.NSeries.Add(valuesRange, true);
-                    chart.NSeries[seriesIdx].XValues = categoriesRange;
-
-                    // Show data labels (values) on the pie slices
-                    chart.NSeries[seriesIdx].DataLabels.ShowValue = true;
-                }
-                catch (Exception chartEx)
-                {
-                    Console.WriteLine($"Failed to create chart on sheet '{sheet.Name}': {chartEx.Message}");
-                }
-            }
-
-            // Save the workbook with the newly created charts
             try
             {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+                Workbook workbook;
+
+                // Load existing workbook if it exists; otherwise create a sample workbook
+                if (File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a sample workbook.");
+                    workbook = CreateSampleWorkbook();
+                }
+
+                // Process each worksheet
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    try
+                    {
+                        Console.WriteLine($"Processing worksheet \"{sheet.Name}\"...");
+
+                        // Determine the used range
+                        Cells cells = sheet.Cells;
+                        int maxRow = cells.MaxDataRow;      // zero‑based index of last row with data
+                        int maxColumn = cells.MaxDataColumn; // zero‑based index of last column with data
+
+                        // Require at least one data row (header + data) and at least two columns
+                        if (maxRow < 1 || maxColumn < 1)
+                        {
+                            Console.WriteLine($"  Skipping \"{sheet.Name}\" – not enough data for a pie chart.");
+                            continue;
+                        }
+
+                        // Define data range (A1‑style)
+                        int dataStartRow = 2; // first data row (1‑based, after header)
+                        int dataEndRow = maxRow + 1; // convert zero‑based to 1‑based
+                        string dataRange = $"A{dataStartRow}:B{dataEndRow}";
+
+                        // Add a pie chart below the data table
+                        int chartTopRow = maxRow + 3; // one empty row after data
+                        int chartLeftColumn = 0;      // column A
+                        int chartBottomRow = chartTopRow + 15;
+                        int chartRightColumn = chartLeftColumn + 7;
+
+                        int chartIndex = sheet.Charts.Add(ChartType.Pie, chartTopRow, chartLeftColumn, chartBottomRow, chartRightColumn);
+                        Chart pieChart = sheet.Charts[chartIndex];
+
+                        // Set the data source for the chart
+                        pieChart.SetChartDataRange(dataRange, true);
+
+                        // Set chart title
+                        pieChart.Title.Text = $"Pie Chart – {sheet.Name}";
+                        pieChart.Title.IsVisible = true;
+
+                        // Show data labels (value)
+                        if (pieChart.NSeries.Count > 0)
+                        {
+                            pieChart.NSeries[0].DataLabels.ShowValue = true;
+                        }
+
+                        Console.WriteLine($"  Pie chart created for \"{sheet.Name}\" using range {dataRange}.");
+                    }
+                    catch (Exception wsEx)
+                    {
+                        Console.WriteLine($"  Error processing worksheet \"{sheet.Name}\": {wsEx.Message}");
+                    }
+                }
+
+                // Save the workbook with charts
+                Console.WriteLine($"Saving workbook with charts to \"{outputPath}\"...");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine("Process completed successfully.");
             }
-            catch (Exception saveEx)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
-        catch (Exception ex)
+
+        private static Workbook CreateSampleWorkbook()
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Workbook wb = new Workbook();
+
+            // Worksheet 1
+            Worksheet ws1 = wb.Worksheets[0];
+            ws1.Name = "Fruits";
+            ws1.Cells["A1"].PutValue("Category");
+            ws1.Cells["B1"].PutValue("Quantity");
+            ws1.Cells["A2"].PutValue("Apple");
+            ws1.Cells["B2"].PutValue(30);
+            ws1.Cells["A3"].PutValue("Banana");
+            ws1.Cells["B3"].PutValue(45);
+            ws1.Cells["A4"].PutValue("Cherry");
+            ws1.Cells["B4"].PutValue(25);
+
+            // Worksheet 2
+            Worksheet ws2 = wb.Worksheets.Add("Vehicles");
+            ws2.Cells["A1"].PutValue("Category");
+            ws2.Cells["B1"].PutValue("Units");
+            ws2.Cells["A2"].PutValue("Car");
+            ws2.Cells["B2"].PutValue(15);
+            ws2.Cells["A3"].PutValue("Bike");
+            ws2.Cells["B3"].PutValue(40);
+            ws2.Cells["A4"].PutValue("Truck");
+            ws2.Cells["B4"].PutValue(10);
+
+            return wb;
         }
     }
 }

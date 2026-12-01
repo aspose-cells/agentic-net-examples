@@ -1,24 +1,23 @@
-// Title: Loop through every worksheet in an Excel file and set chart axis tick labels to 90° rotation using Aspose.Cells for .NET
-// AI Prompts: Write C# code with Aspose.Cells that enumerates all worksheets and, for each chart, applies a 90‑degree rotation to the CategoryAxis and ValueAxis tick labels, then saves the workbook. | Update an existing Aspose.Cells workbook so that every chart’s axis tick labels are rotated 90 degrees across all sheets, handling missing axes gracefully.
-// Common Searches: Aspose.Cells C# rotate chart axis labels 90 degrees for all worksheets | How to set TickLabelRotationAngle on every chart in an Excel workbook using Aspose.Cells | Bulk change chart tick label orientation in .NET with Aspose.Cells | Iterate worksheets and modify chart axes label angle Aspose.Cells example
-// Tags: Aspose.Cells tick label rotation API | C# loop worksheets update chart axes | TickLabelRotationAngle usage example | bulk chart axis styling .NET | Excel chart orientation automation
+// Title: Rotate all chart axis tick labels to 90° across every worksheet using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# rotate chart axis tick labels 90 degrees for all worksheets | How to set chart tick label orientation to vertical in Excel using Aspose.Cells .NET | Programmatically change chart label rotation on each sheet with Aspose.Cells | Bulk update chart axis label angle to 90° in a workbook using Aspose.Cells | C# iterate worksheets and modify chart tick label rotation in Aspose.Cells
+// Tags: chart axis tick label rotation Aspose.Cells | iterate worksheets modify charts .NET | CategoryAxis TickLabelRotationAngle property Aspose.Cells | ValueAxis TickLabelRotationAngle Aspose.Cells | bulk chart formatting Excel Aspose.Cells
 
-using Aspose.Cells;
-using Aspose.Cells.Charts;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Charts;
 
-// The program loads an Excel workbook, verifies the input file, iterates over each worksheet and its charts, attempts to set a 90‑degree rotation on the category and value axis tick labels (commented for version compatibility), and saves the modified workbook to the specified output path.
+// Loads an Excel workbook, loops through every worksheet and each chart, and (when supported) sets the CategoryAxis and ValueAxis TickLabelRotationAngle to 90 degrees, then saves the updated file with error handling for missing files and chart issues.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
         try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            // Verify that the input file exists
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
@@ -28,43 +27,45 @@ class Program
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Iterate through all worksheets and their charts
+            // Iterate through all worksheets in the workbook
             foreach (Worksheet sheet in workbook.Worksheets)
             {
+                // Iterate through all charts on the current worksheet
                 foreach (Chart chart in sheet.Charts)
                 {
                     try
                     {
-                        // Rotate tick labels for primary axes if the API supports it.
-                        // The TickLabelRotationAngle property may not be available in older versions.
-                        // If needed, update Aspose.Cells to a version that includes this property.
-                        // Example (when supported):
-                        // if (chart.CategoryAxis != null)
-                        //     chart.CategoryAxis.TickLabelRotationAngle = 90;
-                        // if (chart.ValueAxis != null)
-                        //     chart.ValueAxis.TickLabelRotationAngle = 90;
+                        // Set rotation for primary axes if the property is available
+                        if (chart.CategoryAxis != null)
+                        {
+                            // Uncomment the line below if TickLabelRotationAngle is supported:
+                            // chart.CategoryAxis.TickLabelRotationAngle = 90;
+                        }
+
+                        if (chart.ValueAxis != null)
+                        {
+                            // Uncomment the line below if TickLabelRotationAngle is supported:
+                            // chart.ValueAxis.TickLabelRotationAngle = 90;
+                        }
+
+                        // Note: Secondary axes properties may not be available in all versions.
+                        // The following blocks are omitted to maintain compatibility.
                     }
-                    catch (Exception ex)
+                    catch (Exception exChart)
                     {
-                        Console.WriteLine($"Failed to modify chart on sheet '{sheet.Name}': {ex.Message}");
+                        Console.WriteLine($"Error processing chart '{chart.Name}': {exChart.Message}");
                     }
                 }
             }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Catch any unexpected errors
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

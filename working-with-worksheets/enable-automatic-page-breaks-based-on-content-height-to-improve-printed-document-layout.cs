@@ -1,13 +1,13 @@
-// Title: Automatically insert vertical page breaks in an Excel worksheet with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set worksheet to auto‑fit vertical pages for printing | How to let Aspose.Cells calculate page breaks based on row height | Generate Excel file with automatic page breaks using Aspose.Cells .NET | Aspose.Cells FitToPagesTall = 0 example for dynamic pagination | Print‑ready Excel workbook with auto vertical page breaks in C#
-// Tags: FitToPagesTall property automatic pagination Aspose.Cells | vertical page break generation Excel .NET | auto page layout optimization Aspose.Cells C# | dynamic pagination based on content height | Excel workbook printing setup Aspose.Cells
+// Title: Enable automatic page breaks based on content height in an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set page setup to fit width and auto break height | How to enable height-driven page breaks in an Excel file using Aspose.Cells .NET | Aspose.Cells example for automatic pagination with FitToPagesWide = 1 | Set print area and let Aspose.Cells create page breaks automatically | Configure Excel worksheet pagination programmatically with Aspose.Cells
+// Tags: Aspose.Cells automatic pagination | PageSetup fit width height-driven breaks | C# set print area Aspose.Cells | Excel worksheet pagination .NET | FitToPagesWide configuration Aspose
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The sample creates a new workbook, fills 200 rows with data, sets the worksheet's PageSetup.FitToPagesTall property to 0 so Aspose.Cells automatically determines vertical page breaks according to content height, and saves the result as AutomaticPageBreaks.xlsx.
-class Program
+// The sample creates a new workbook, fills the first worksheet with 200 rows of data, configures the PageSetup to fit the content to one page width while allowing unlimited height (FitToPagesTall = 0) so page breaks are generated automatically based on content height, optionally sets a print area, and saves the workbook as an XLSX file.
+class AutomaticPageBreaksExample
 {
     static void Main()
     {
@@ -19,22 +19,29 @@ class Program
             // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate sample data to illustrate page breaks
-            for (int i = 0; i < 200; i++)
+            // Populate the worksheet with sample data to demonstrate page breaks
+            for (int row = 0; row < 200; row++)
             {
-                sheet.Cells[i, 0].PutValue($"Row {i + 1}");
-                sheet.Cells[i, 1].PutValue(i * 10);
+                for (int col = 0; col < 10; col++)
+                {
+                    sheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                }
             }
 
-            // Let Aspose.Cells determine the number of pages vertically
-            sheet.PageSetup.FitToPagesTall = 0; // 0 = automatic
+            // Configure page setup: fit to one page width, unlimited height (automatic breaks)
+            PageSetup pageSetup = sheet.PageSetup;
+            pageSetup.FitToPagesWide = 1; // Fit content to one page width
+            pageSetup.FitToPagesTall = 0; // Allow as many pages tall as needed (height-driven breaks)
 
-            // Define output file path
-            string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "AutomaticPageBreaks.xlsx");
+            // Optional: set print area if you want to limit the range
+            // pageSetup.PrintArea = "A1:J200";
 
-            // Save the workbook
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+            // Determine output path
+            string outputFile = "AutomaticPageBreaks.xlsx";
+
+            // Save the workbook to a file
+            workbook.Save(outputFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputFile)}'.");
         }
         catch (Exception ex)
         {

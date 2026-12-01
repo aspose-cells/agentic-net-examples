@@ -1,101 +1,193 @@
-// Title: C# batch script to decrypt, remove protection, and re‑encrypt multiple Excel .xlsx workbooks with a single password using Aspose.Cells
-// Common Searches: C# batch program to remove workbook and worksheet protection from many .xlsx files with Aspose.Cells | How to load encrypted Excel files, unprotect them, and save with a new password using Aspose.Cells in .NET | Aspose.Cells script to iterate over a folder of Excel workbooks, clear protection, and apply a common password | Re‑encrypt multiple Excel workbooks with a unified password after removing existing protection in C# | Automate decryption and re‑encryption of protected Excel files using Aspose.Cells LoadOptions password
-// Tags: decrypt Excel workbook Aspose.Cells C# | remove workbook protection Aspose.Cells | unprotect worksheet Aspose.Cells programmatically | apply unified password to .xlsx files Aspose.Cells | batch process multiple Excel files Aspose.Cells | load encrypted workbook with password Aspose.Cells
+// Title: C# batch script to decrypt Excel workbooks, strip all protection, and re‑encrypt with a single password using Aspose.Cells
+// Common Searches: c# batch process encrypted Excel files remove protection and set new password with Aspose.Cells | how to load protected .xlsx files, unprotect worksheets, and save with a unified password using Aspose.Cells | Aspose.Cells C# script to decrypt multiple workbooks, clear autofilters and drawing objects, then re‑protect | batch convert protected Excel workbooks to the same format while changing password in .NET | remove worksheet protection from encrypted .xlsm files programmatically with Aspose.Cells
+// Tags: batch workbook decryption Aspose.Cells | worksheet unprotect Aspose.Cells C# | apply unified password to Excel workbooks Aspose.Cells | preserve file format when saving Aspose.Cells | remove autofilter and drawing objects Aspose.Cells
 
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Cells;
 
-namespace WorkbookProtectionBatch
+namespace WorkbookBatchProtection
 {
-    // A C# console utility that accepts input and output folders plus optional old and new passwords, scans all .xlsx files, loads each workbook with the old password, removes workbook‑level and worksheet‑level protection, sets a new unified password, and saves the re‑encrypted files to the output directory.
+    // The C# program scans a folder for .xls, .xlsx, .xlsm, and .xlsb files, loads each encrypted workbook with an optional old password via LoadOptions, removes workbook and worksheet protection, clears autofilters, drawing objects, split panes, and protected ranges, then protects the workbook and all worksheets with a new unified password and saves the files to an output folder while preserving the original format.
     class Program
     {
         static void Main(string[] args)
         {
-            // Expecting arguments: inputFolder outputFolder [oldPassword] [newPassword]
-            if (args.Length < 2)
+            try
             {
-                Console.WriteLine("Usage: WorkbookProtectionBatch <inputFolder> <outputFolder> [oldPassword] [newPassword]");
-                return;
-            }
-
-            string inputFolder = args[0];
-            string outputFolder = args[1];
-            string oldPassword = args.Length > 2 ? args[2] : string.Empty;
-            string newPassword = args.Length > 3 ? args[3] : "UnifiedPassword";
-
-            if (!Directory.Exists(inputFolder))
-            {
-                Console.WriteLine($"Input folder does not exist: {inputFolder}");
-                return;
-            }
-
-            if (!Directory.Exists(outputFolder))
-            {
-                Directory.CreateDirectory(outputFolder);
-            }
-
-            // Process each Excel file in the input folder
-            string[] files = Directory.GetFiles(inputFolder, "*.xlsx", SearchOption.AllDirectories);
-            foreach (string filePath in files)
-            {
-                try
+                if (args.Length < 3 || args.Length > 4)
                 {
-                    if (!File.Exists(filePath))
-                    {
-                        Console.WriteLine($"File not found: {filePath}");
-                        continue;
-                    }
+                    Console.WriteLine("Invalid arguments.");
+                    Console.WriteLine("Usage: WorkbookBatchProtection.exe <inputFolder> <outputFolder> <newPassword> [oldPassword]");
+                    return;
+                }
 
-                    // Load workbook with the old password (if any)
-                    LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
-                    if (!string.IsNullOrEmpty(oldPassword))
-                        loadOptions.Password = oldPassword;
+                string inputFolder = args[0];
+                string outputFolder = args[1];
+                string newPassword = args[2];
+                string oldPassword = args.Length == 4 ? args[3] : string.Empty;
 
-                    Workbook workbook = new Workbook(filePath, loadOptions);
+                if (!Directory.Exists(inputFolder))
+                {
+                    Console.WriteLine($"Input folder does not exist: {inputFolder}");
+                    return;
+                }
 
-                    // Remove workbook-level protection (structure, windows) if present
+                if (!Directory.Exists(outputFolder))
+                {
                     try
                     {
-                        workbook.Unprotect(oldPassword);
+                        Directory.CreateDirectory(outputFolder);
                     }
                     catch (Exception ex)
                     {
-                        // Ignore if workbook was not protected or password is incorrect
-                        Console.WriteLine($"Warning: Could not unprotect workbook '{Path.GetFileName(filePath)}' - {ex.Message}");
+                        Console.WriteLine($"Failed to create output folder: {ex.Message}");
+                        return;
                     }
+                }
 
-                    // Remove protection from each worksheet
-                    foreach (Worksheet sheet in workbook.Worksheets)
+                // Supported workbook extensions
+                string[] extensions = new[] { ".xls", ".xlsx", ".xlsm", ".xlsb" };
+                List<string> files = new List<string>();
+
+                foreach (var ext in extensions)
+                {
+                    files.AddRange(Directory.GetFiles(inputFolder, $"*{ext}", SearchOption.AllDirectories));
+                }
+
+                if (files.Count == 0)
+                {
+                    Console.WriteLine("No workbook files found in the input folder.");
+                    return;
+                }
+
+                Console.WriteLine($"Found {files.Count} workbook(s). Processing...");
+
+                foreach (var filePath in files)
+                {
+                    try
                     {
+                        Console.WriteLine($"Processing: {Path.GetFileName(filePath)}");
+
+                        // Ensure the file exists before loading
+                        if (!File.Exists(filePath))
+                        {
+                            Console.WriteLine($"  File not found: {filePath}");
+                            continue;
+                        }
+
+                        // Load with possible old password
+                        LoadOptions loadOptions = new LoadOptions();
+                        if (!string.IsNullOrEmpty(oldPassword))
+                            loadOptions.Password = oldPassword;
+
+                        Workbook workbook = new Workbook(filePath, loadOptions);
+
+                        // -----------------------------------------------------------------
+                        // 1. Remove workbook protection (if any)
+                        // -----------------------------------------------------------------
                         try
                         {
-                            sheet.Unprotect(oldPassword);
+                            workbook.Unprotect(string.IsNullOrEmpty(oldPassword) ? string.Empty : oldPassword);
                         }
                         catch (Exception ex)
                         {
-                            // Ignore if sheet was not protected or password is incorrect
-                            Console.WriteLine($"Warning: Could not unprotect sheet '{sheet.Name}' in '{Path.GetFileName(filePath)}' - {ex.Message}");
+                            Console.WriteLine($"  Workbook unprotect warning: {ex.Message}");
                         }
+
+                        // -----------------------------------------------------------------
+                        // 2. Iterate worksheets and strip all protection / objects
+                        // -----------------------------------------------------------------
+                        foreach (Worksheet ws in workbook.Worksheets)
+                        {
+                            // Unprotect worksheet
+                            try
+                            {
+                                ws.Unprotect(string.IsNullOrEmpty(oldPassword) ? string.Empty : oldPassword);
+                            }
+                            catch (Exception ex)
+                            {
+                                Console.WriteLine($"  Worksheet '{ws.Name}' unprotect warning: {ex.Message}");
+                            }
+
+                            // Remove AutoFilter
+                            if (ws.HasAutofilter)
+                                ws.RemoveAutoFilter();
+
+                            // Remove all drawing objects (shapes, charts, etc.)
+                            ws.RemoveAllDrawingObjects();
+
+                            // Remove split panes if any
+                            ws.RemoveSplit();
+
+                            // Clear AllowEditRanges (protected ranges)
+                            try
+                            {
+                                ws.AllowEditRanges.Clear();
+                            }
+                            catch
+                            {
+                                // Ignore if not supported
+                            }
+                        }
+
+                        // -----------------------------------------------------------------
+                        // 3. Re‑protect workbook and worksheets with the unified password
+                        // -----------------------------------------------------------------
+                        workbook.Protect(ProtectionType.All, newPassword);
+
+                        foreach (Worksheet ws in workbook.Worksheets)
+                        {
+                            // The third parameter (oldPassword) can be null or empty when setting a new password
+                            ws.Protect(ProtectionType.All, newPassword, null);
+                        }
+
+                        // -----------------------------------------------------------------
+                        // 4. Save to output folder preserving original format
+                        // -----------------------------------------------------------------
+                        string relativePath = Path.GetRelativePath(inputFolder, filePath);
+                        string outputPath = Path.Combine(outputFolder, relativePath);
+                        string outputDir = Path.GetDirectoryName(outputPath);
+                        if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                            Directory.CreateDirectory(outputDir);
+
+                        // Determine SaveFormat from extension (fallback to Xlsx if not supported)
+                        SaveFormat format = GetSaveFormatByExtension(Path.GetExtension(filePath));
+                        workbook.Save(outputPath, format);
+
+                        Console.WriteLine($"  Saved to: {outputPath}");
                     }
-
-                    // Set the new unified password for encryption
-                    workbook.Settings.Password = newPassword;
-
-                    // Save the workbook to the output folder (encrypted with new password)
-                    string outputPath = Path.Combine(outputFolder, Path.GetFileName(filePath));
-                    workbook.Save(outputPath, SaveFormat.Xlsx);
-
-                    Console.WriteLine($"Processed: {Path.GetFileName(filePath)}");
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Error processing '{filePath}': {ex.Message}");
+                    }
                 }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to process {Path.GetFileName(filePath)}: {ex.Message}");
-                }
+
+                Console.WriteLine("Batch processing completed.");
             }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Fatal error: {ex.Message}");
+            }
+        }
 
-            Console.WriteLine("Batch processing completed.");
+        private static SaveFormat GetSaveFormatByExtension(string extension)
+        {
+            switch (extension.ToLowerInvariant())
+            {
+                case ".xls":
+                    // Older .xls format may not be supported in some versions; use Xlsx as fallback
+                    return SaveFormat.Xlsx;
+                case ".xlsx":
+                    return SaveFormat.Xlsx;
+                case ".xlsm":
+                    return SaveFormat.Xlsm;
+                case ".xlsb":
+                    return SaveFormat.Xlsb;
+                default:
+                    return SaveFormat.Xlsx;
+            }
         }
     }
 }

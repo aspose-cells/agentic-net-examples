@@ -1,98 +1,112 @@
-// Title: Implement CancellationToken to abort Excel-to-TIFF conversion with Aspose.Cells in C#
-// Common Searches: how to cancel Aspose.Cells workbook.Save to TIFF in a .NET application | C# example for using CancellationToken with Aspose.Cells image export | abort long running Excel to TIFF conversion using Aspose.Cells and CancellationToken | remove partially created TIFF file when conversion is cancelled in Aspose.Cells | using Task.Run and CancellationToken to stop Aspose.Cells TIFF export
-// Tags: Aspose.Cells cancellation token for TIFF export | C# workbook.Save cancellation handling | Excel to TIFF conversion abort | partial TIFF file cleanup Aspose.Cells | asynchronous image export with Aspose.Cells
+// Title: Implement a user‑controlled CancellationToken to abort a long‑running Aspose.Cells TIFF export in C#
+// Common Searches: how to abort Aspose.Cells ToTiff conversion with a cancellation token in C# | using InterruptMonitor to stop TIFF rendering when user presses a key | c# example for cancelling long running Aspose.Cells image export | handle user‑initiated cancellation of Excel to TIFF conversion with Aspose.Cells | delete partial TIFF file after cancellation in Aspose.Cells C#
+// Tags: cancellation token integration with Aspose.Cells rendering | InterruptMonitor for TIFF conversion cancellation | Aspose.Cells ToTiff abort handling | CellsException Interrupted handling | partial output cleanup Aspose.Cells TIFF
 
 using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+namespace AsposeCellsTiffCancellationDemo
 {
-    // The ConvertToTiff method validates file paths, checks the supplied CancellationToken before and after loading the workbook, runs workbook.Save to TIFF on a background task, waits with the token, and on cancellation deletes any partially written TIFF file while ensuring the workbook is disposed.
-    public class TiffConverter
+    // The sample loads an Excel workbook, sets up an InterruptMonitor, and registers a CancellationToken that triggers the monitor when the user types 'c'. It then renders the first worksheet to a TIFF file using ImageOrPrintOptions. If cancellation occurs, a CellsException with code Interrupted is caught, the partially written TIFF file is removed, and informative messages are displayed.
+    class Program
     {
-        /// <param name="inputPath">Full path to the source Excel file.</param>
-        /// <param name="outputPath">Full path where the TIFF file will be saved.</param>
-        /// <param name="cancellationToken">Token used to request cancellation.</param>
-        public void ConvertToTiff(string inputPath, string outputPath, CancellationToken cancellationToken)
+        static void Main(string[] args)
         {
-            // Validate arguments
-            if (string.IsNullOrEmpty(inputPath))
-                throw new ArgumentException("Input path must be provided.", nameof(inputPath));
-            if (string.IsNullOrEmpty(outputPath))
-                throw new ArgumentException("Output path must be provided.", nameof(outputPath));
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException("Input file not found.", inputPath);
-
-            Workbook workbook = null;
-            try
+            // Validate command‑line arguments
+            if (args.Length < 2)
             {
-                // Check for cancellation before loading
-                cancellationToken.ThrowIfCancellationRequested();
-
-                // Load workbook (potentially long‑running)
-                workbook = new Workbook(inputPath);
-
-                // Check again after loading
-                cancellationToken.ThrowIfCancellationRequested();
-
-                // Save as TIFF on a separate task to observe cancellation
-                var saveTask = Task.Run(() =>
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    workbook.Save(outputPath, SaveFormat.Tiff);
-                }, cancellationToken);
-
-                // Wait for completion, propagating cancellation if requested
-                saveTask.Wait(cancellationToken);
-            }
-            catch (OperationCanceledException)
-            {
-                // Clean up partially written file on cancellation
-                if (File.Exists(outputPath))
-                    File.Delete(outputPath);
-                throw;
-            }
-            finally
-            {
-                // Ensure resources are released
-                workbook?.Dispose();
-            }
-        }
-    }
-
-    public class Program
-    {
-        public static void Main(string[] args)
-        {
-            // Input and output paths can be supplied via command‑line arguments
-            string inputPath = args.Length > 0 ? args[0] : "sample.xlsx";
-            string outputPath = args.Length > 1 ? args[1] : "output.tiff";
-
-            // Verify the input file exists before proceeding
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine("Usage: AsposeCellsTiffCancellationDemo <input.xlsx> <output.tiff>");
                 return;
             }
 
-            var converter = new TiffConverter();
+            string inputPath = args[0];
+            string outputPath = args[1];
+
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            // Create a cancellation token source that will be triggered by user input
             using var cts = new CancellationTokenSource();
+
+            // Start a background task that listens for the 'c' key to cancel the operation
+            Task.Run(() =>
+            {
+                Console.WriteLine("Press 'c' then ENTER at any time to cancel the TIFF conversion.");
+                while (true)
+                {
+                    string line = Console.ReadLine();
+                    if (line != null && line.Equals("c", StringComparison.OrdinalIgnoreCase))
+                    {
+                        Console.WriteLine("Cancellation requested by user.");
+                        cts.Cancel();
+                        break;
+                    }
+                }
+            });
 
             try
             {
-                converter.ConvertToTiff(inputPath, outputPath, cts.Token);
-                Console.WriteLine($"TIFF file saved to: {outputPath}");
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Set up an interrupt monitor and bind it to the workbook
+                InterruptMonitor monitor = new InterruptMonitor();
+                workbook.InterruptMonitor = monitor;
+
+                // Register the cancellation token so that when it is cancelled,
+                // the monitor's Interrupt method is called.
+                cts.Token.Register(() => monitor.Interrupt());
+
+                // Configure TIFF rendering options
+                ImageOrPrintOptions options = new ImageOrPrintOptions
+                {
+                    ImageType = ImageType.Tiff,
+                    TiffCompression = TiffCompression.CompressionLZW,
+                    HorizontalResolution = 300,
+                    VerticalResolution = 300
+                    // Optional: set color depth if needed
+                    // TiffColorDepth = ColorDepth.Format24bpp
+                };
+
+                // Render the first worksheet to TIFF
+                SheetRender renderer = new SheetRender(workbook.Worksheets[0], options);
+
+                Console.WriteLine("Starting TIFF conversion...");
+
+                // The ToTiff method will periodically check the interrupt monitor.
+                renderer.ToTiff(outputPath);
+
+                Console.WriteLine($"TIFF conversion completed successfully. File saved to \"{outputPath}\".");
             }
-            catch (OperationCanceledException)
+            catch (CellsException ex) when (ex.Code == ExceptionType.Interrupted)
             {
-                Console.WriteLine("Conversion was cancelled.");
+                Console.WriteLine("TIFF conversion was interrupted by the user.");
+                // Clean up partially written file if it exists
+                if (File.Exists(outputPath))
+                {
+                    try
+                    {
+                        File.Delete(outputPath);
+                        Console.WriteLine("Partial output file deleted.");
+                    }
+                    catch (Exception deleteEx)
+                    {
+                        Console.WriteLine($"Failed to delete partial file: {deleteEx.Message}");
+                    }
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

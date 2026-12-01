@@ -1,77 +1,89 @@
-// Title: Export all XML maps from an Excel workbook to individual XML files using Aspose.Cells for .NET
-// Common Searches: C# loop through XmlMaps collection in Aspose.Cells and export each map as XML | How to export multiple XML maps from an .xlsx workbook with Aspose.Cells .NET | Using reflection to retrieve XmlMaps property when not directly exposed in Aspose.Cells | Save each XML map to a separate file using Workbook.ExportXml in C# | Example of iterating over workbook XML maps and writing them to disk with Aspose.Cells
-// Tags: Aspose.Cells ExportXml multiple maps | iterate XmlMaps collection C# | export workbook XML maps to files | reflection access XmlMaps Aspose.Cells | save each XML map as separate file
+// Title: Export every XML map from an Excel workbook to separate .xml files using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells loop through XmlMapCollection and export each map to a file | How to save multiple XML maps from an Excel workbook with Aspose.Cells | ExportXml for all XML maps in a workbook using Aspose.Cells .NET | Create individual XML files for each XML map in an Excel file with Aspose.Cells | Batch export of XML maps from Excel using Aspose.Cells C# example
+// Tags: Aspose.Cells ExportXml multiple maps | C# iterate XmlMapCollection | export XML maps from Excel workbook | generate separate XML files per map | batch XML map export Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.Collections;
 using System.IO;
+using Aspose.Cells;
 
-// The sample loads an Excel workbook, creates an output folder, uses reflection to obtain the XmlMaps collection, iterates through each map, retrieves its name, and calls Workbook.ExportXml to write each map to a distinct XML file, handling missing files and runtime errors.
-class ExportXmlMaps
+namespace ExportAllXmlMaps
 {
-    static void Main()
+    // The sample loads an Excel workbook, checks for XML maps, and iterates through the XmlMapCollection. For each map it determines a name, builds an output path in a user‑specified folder, and calls Workbook.ExportXml to write the map's XML data to its own .xml file, handling errors and creating the output directory when needed.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
+            // Expect two arguments: input workbook path and output directory
+            if (args.Length != 2)
+            {
+                Console.WriteLine("Usage: ExportAllXmlMaps <inputWorkbookPath> <outputDirectory>");
+                return;
+            }
 
-            // Verify that the input workbook exists
+            string inputPath = args[0];
+            string outputDir = args[1];
+
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine($"Error: The workbook file '{inputPath}' does not exist.");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Ensure the output directory exists
-            string outputDir = "ExportedXml";
-            Directory.CreateDirectory(outputDir);
-
-            // Use reflection to obtain the XmlMaps collection (avoids compile‑time dependency on the property)
-            var xmlMapsProp = workbook.GetType().GetProperty("XmlMaps");
-            if (xmlMapsProp == null)
-            {
-                Console.WriteLine("The workbook does not support XML maps in the current Aspose.Cells version.");
-                return;
-            }
-
-            var xmlMapsObj = xmlMapsProp.GetValue(workbook) as IEnumerable;
-            if (xmlMapsObj == null)
-            {
-                Console.WriteLine("No XML maps found in the workbook.");
-                return;
-            }
-
-            // Iterate through each XML map and export it
-            foreach (var mapObj in xmlMapsObj)
+            if (!Directory.Exists(outputDir))
             {
                 try
                 {
-                    var nameProp = mapObj.GetType().GetProperty("Name");
-                    string mapName = nameProp?.GetValue(mapObj) as string;
-
-                    if (string.IsNullOrEmpty(mapName))
-                        continue;
-
-                    string xmlPath = Path.Combine(outputDir, mapName + ".xml");
-
-                    // Export the XML map to the specified file
-                    workbook.ExportXml(mapName, xmlPath);
-                    Console.WriteLine($"Exported XML map '{mapName}' to '{xmlPath}'.");
+                    Directory.CreateDirectory(outputDir);
+                    Console.WriteLine($"Created output directory: {outputDir}");
                 }
-                catch (Exception exMap)
+                catch (Exception ex)
                 {
-                    Console.WriteLine($"Failed to export an XML map: {exMap.Message}");
+                    Console.WriteLine($"Error: Unable to create output directory '{outputDir}'. {ex.Message}");
+                    return;
                 }
             }
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine("An error occurred: " + ex.Message);
+
+            try
+            {
+                // Load the workbook
+                using (Workbook workbook = new Workbook(inputPath))
+                {
+                    XmlMapCollection xmlMaps = workbook.Worksheets.XmlMaps;
+
+                    if (xmlMaps.Count == 0)
+                    {
+                        Console.WriteLine("No XML maps found in the workbook.");
+                        return;
+                    }
+
+                    Console.WriteLine($"Found {xmlMaps.Count} XML map(s) in the workbook.");
+
+                    for (int i = 0; i < xmlMaps.Count; i++)
+                    {
+                        XmlMap map = xmlMaps[i];
+                        // Ensure the map has a valid name; if not, generate one
+                        string mapName = string.IsNullOrWhiteSpace(map.Name) ? $"Map_{i}" : map.Name;
+
+                        // Build the output file path
+                        string outputPath = Path.Combine(outputDir, $"{mapName}.xml");
+
+                        try
+                        {
+                            // Export the XML data for the current map
+                            workbook.ExportXml(mapName, outputPath);
+                            Console.WriteLine($"Exported XML map '{mapName}' to '{outputPath}'.");
+                        }
+                        catch (Exception exportEx)
+                        {
+                            Console.WriteLine($"Failed to export map '{mapName}'. {exportEx.Message}");
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+            }
         }
     }
 }

@@ -1,12 +1,11 @@
-// Title: Read the active worksheet's paper height with Aspose.Cells for .NET and output it to the console
-// AI Prompts: Generate C# code that accesses the active worksheet's PageSetup and prints the PaperHeight value in points. | Show how to retrieve the worksheet paper height using Aspose.Cells and display it on the console without loading an external file.
-// Common Searches: aspocells c# get active worksheet page setup paper height | how to print Excel worksheet paper height using Aspose.Cells .NET | retrieve paper height from worksheet PageSetup Aspose.Cells example | display worksheet page dimensions in console with Aspose.Cells | Aspose.Cells get paper size height of active sheet
-// Tags: Aspose.Cells read worksheet PaperHeight | C# PageSetup PaperHeight extraction | output worksheet page dimensions console | active sheet page setup size retrieval | Aspose.Cells paper size height
+// Title: Get the worksheet paper height with Aspose.Cells for .NET and print it to the console
+// Common Searches: Aspose.Cells C# get worksheet page setup paper height | how to read paper height of active sheet using Aspose.Cells | display worksheet paper height in console with Aspose.Cells | retrieve page setup dimensions from workbook in .NET
+// Tags: Aspose.Cells page setup paper height property | C# active worksheet paper size retrieval | output worksheet dimensions to console | paper height points Aspose.Cells API
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The sample creates a Workbook, obtains the active Worksheet, reads its PageSetup.PaperHeight property (in points), and writes the height value to the console.
+// The example creates a Workbook, accesses the active Worksheet, reads the PaperHeight value (in points) from the worksheet's PageSetup, and writes the height to the console.
 class Program
 {
     static void Main()
@@ -17,7 +16,7 @@ class Program
         // Get the active worksheet
         Worksheet activeSheet = workbook.Worksheets[workbook.Worksheets.ActiveSheetIndex];
 
-        // Retrieve the paper height (in points) from the worksheet's PageSetup
+        // Retrieve the paper height (in points) from the worksheet's page setup
         double paperHeight = activeSheet.PageSetup.PaperHeight;
 
         // Display the paper height in the console

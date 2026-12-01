@@ -1,46 +1,47 @@
-// Title: Convert HTML to Excel with French locale (fr-FR) for correct decimal separators using Aspose.Cells in C#
-// AI Prompts: Generate C# code that loads an HTML file into an Aspose.Cells Workbook, sets the workbook's CultureInfo to French (France), and saves it as an XLSX file. | Provide a C# example that checks for the HTML source file, creates the destination folder if missing, applies French locale for number formatting, and handles exceptions during the HTML‑to‑Excel conversion with Aspose.Cells.
-// Common Searches: aspocells c# convert html to xlsx with French number format | how to set workbook culture to fr-FR after loading html in Aspose.Cells | apply French locale decimal separator when exporting html tables to Excel using Aspose.Cells | c# Aspose.Cells HTML to Excel conversion respecting locale settings | error handling for html to xlsx conversion with culture info in Aspose.Cells
-// Tags: HTML to XLSX conversion Aspose.Cells C# | set workbook CultureInfo fr-FR Aspose.Cells | locale‑specific decimal formatting Excel Aspose.Cells | validate input HTML file existence C# | create output directory for Aspose.Cells conversion
+// Title: Convert HTML to Excel (XLSX) and apply French (fr-FR) culture for comma decimal separators using Aspose.Cells for .NET
+// Common Searches: how to load an HTML file with Aspose.Cells and save as XLSX using French locale in C# | Aspose.Cells C# convert HTML table to Excel with comma as decimal separator | set workbook culture to fr-FR when converting HTML to Excel with Aspose.Cells | C# Aspose.Cells load HTML using LoadOptions and apply French number formatting | convert HTML to Excel workbook with French culture settings using Aspose.Cells .NET
+// Tags: html to xlsx conversion aspose.cells | loadoptions html aspose.cells | apply french culture workbook aspose.cells | comma decimal separator excel c# | save workbook as xlsx aspose.cells
 
 using System;
 using System.Globalization;
 using System.IO;
 using Aspose.Cells;
 
-// The program verifies the HTML input file, ensures the output folder exists, loads the HTML into an Aspose.Cells Workbook, sets the workbook's CultureInfo to French (France) so decimal separators follow the French locale, and saves the result as an XLSX file while handling any errors.
-class HtmlToExcelConverter
+// The example verifies the input HTML file, loads it into an Aspose.Cells Workbook with HTML LoadOptions, sets the workbook's CultureInfo to French (fr-FR) to enforce comma decimal separators, and saves the result as an XLSX file, handling any exceptions that may occur.
+class Program
 {
     static void Main()
     {
-        // Paths for input HTML and output Excel files
-        string htmlPath = @"C:\Input\sample.html";
-        string excelPath = @"C:\Output\sample.xlsx";
+        // Path to the source HTML file
+        string htmlFilePath = "input.html";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(htmlFilePath))
+        {
+            Console.WriteLine($"Error: The file \"{htmlFilePath}\" was not found.");
+            return;
+        }
 
         try
         {
-            // Verify that the source HTML file exists
-            if (!File.Exists(htmlPath))
-                throw new FileNotFoundException("HTML input file not found.", htmlPath);
+            // Set load options for HTML format
+            LoadOptions loadOptions = new LoadOptions(LoadFormat.Html);
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(excelPath);
-            if (!Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
+            // Load the HTML file into a new workbook instance
+            Workbook workbook = new Workbook(htmlFilePath, loadOptions);
 
-            // Load the HTML content into a workbook using the appropriate constructor
-            Workbook workbook = new Workbook(htmlPath);
-
-            // Set culture to French (France) for locale‑specific formatting
+            // Set the workbook culture to French (France) to use comma as decimal separator
             workbook.Settings.CultureInfo = new CultureInfo("fr-FR");
 
-            // Save the workbook in XLSX format
-            workbook.Save(excelPath, SaveFormat.Xlsx);
+            // Save the workbook as an Excel file
+            string outputPath = "output.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Log or display the error details
-            Console.WriteLine($"Error: {ex.Message}");
+            // Catch any unexpected errors (including Aspose.Cells specific exceptions)
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

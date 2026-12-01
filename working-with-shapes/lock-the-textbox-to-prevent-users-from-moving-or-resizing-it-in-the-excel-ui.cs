@@ -1,41 +1,56 @@
-// Title: How to lock a TextBox shape in an Excel worksheet to prevent moving or resizing using Aspose.Cells for .NET (C#)
-// AI Prompts: Create a workbook, insert a TextBox at a given cell, set IsLocked = true, and save the file with Aspose.Cells in C#. | Generate an Excel file where the TextBox shape is locked and set to FreeFloating so users cannot adjust its size or position, using the Aspose.Cells .NET API. | Write C# code that adds a TextBox to a worksheet, disables moving and resizing by locking the shape, and keeps it independent of cell changes with Aspose.Cells.
-// Common Searches: Aspose.Cells C# example to prevent textbox movement in Excel UI | how to disable resizing of a shape in Excel using Aspose.Cells .NET | set shape IsLocked property in Aspose.Cells workbook C# | make textbox shape non-editable in Excel with Aspose.Cells | Aspose.Cells lock shape placement FreeFloating C# tutorial
-// Tags: Aspose.Cells IsLocked property for shapes | C# Aspose.Cells textbox shape protection | FreeFloating placement for Aspose.Cells shapes | Excel shape immovable using Aspose.Cells | Aspose.Cells workbook shape lock example
+// Title: Lock a TextBox shape in an Excel workbook to prevent moving or resizing using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# lock textbox shape so it cannot be moved in Excel | prevent users from resizing a textbox in an Excel file created with Aspose.Cells | how to protect worksheet objects to lock shapes using Aspose.Cells .NET API | C# example to make a textbox read‑only in the Excel UI with Aspose.Cells | disable moving of a textbox shape in an Aspose.Cells generated workbook
+// Tags: Aspose.Cells lock textbox shape | worksheet protection objects Aspose.Cells | prevent textbox resizing Excel Aspose.Cells | C# shape locking Aspose.Cells | Excel workbook shape protection .NET
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, adds a TextBox shape at a specified location, assigns text, locks the shape by setting IsLocked to true, optionally sets its placement to FreeFloating, and saves the workbook as LockedTextbox.xlsx.
-class LockTextboxExample
+namespace AsposeCellsLockTextbox
 {
-    static void Main()
+    // The sample creates a new workbook, adds a TextBox shape, sets its text, applies worksheet protection for objects (without a password), and saves the file as LockedTextbox.xlsx. The protection locks the TextBox, preventing users from moving or resizing it in the Excel UI.
+    class Program
     {
-        // Load an existing workbook or create a new one
-        Workbook workbook = new Workbook(); // creates a new workbook
-        Worksheet sheet = workbook.Worksheets[0];
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-        // Add a textbox shape to the worksheet
-        // Parameters: upper left row, upper left column, top offset, left offset, height, width
-        int upperLeftRow = 2;
-        int upperLeftColumn = 2;
-        int top = 5;
-        int left = 5;
-        int height = 50;
-        int width = 150;
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
 
-        // Create the textbox shape
-        TextBox textbox = sheet.Shapes.AddTextBox(upperLeftRow, upperLeftColumn, top, left, height, width);
-        textbox.Text = "Locked TextBox";
+                // Add a TextBox shape to the worksheet
+                // Parameters: type, upperLeftRow, upperLeftColumn, top, left, height, width
+                Shape textBox = sheet.Shapes.AddShape(
+                    MsoDrawingType.TextBox, // Shape type
+                    2,                      // Upper left row (zero‑based)
+                    2,                      // Upper left column (zero‑based)
+                    0,                      // Top offset (in points)
+                    0,                      // Left offset (in points)
+                    100,                    // Height (in points)
+                    200);                   // Width (in points)
 
-        // Lock the textbox to prevent moving or resizing in the Excel UI
-        textbox.IsLocked = true;
+                // Set the text displayed in the TextBox
+                textBox.Text = "This TextBox is locked";
 
-        // Optionally, set the shape's placement to FreeFloating (default) to keep it independent of cells
-        textbox.Placement = PlacementType.FreeFloating;
+                // Protect the worksheet for objects only (no password)
+                // This enforces the default locked setting on shapes
+                sheet.Protect(ProtectionType.Objects);
 
-        // Save the workbook to a file
-        workbook.Save("LockedTextbox.xlsx");
+                // Save the workbook
+                string outputPath = "LockedTextbox.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("The TextBox shape is locked and cannot be moved or resized in Excel UI.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
+        }
     }
 }

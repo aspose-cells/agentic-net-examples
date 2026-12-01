@@ -1,47 +1,107 @@
-// Title: Set the Subject built‑in property of an Excel workbook from the most frequent value in the first column using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set workbook Subject property based on column data | How to automatically assign Excel Subject document property from worksheet content with Aspose.Cells | Find most common string in first column and update Excel built‑in properties using Aspose.Cells | Aspose.Cells example for deriving main topic from worksheet and setting Subject property
-// Tags: Aspose.Cells set workbook subject property | C# extract most frequent column value | Excel built‑in document property automation | derive main topic from worksheet data | update Excel properties programmatically Aspose
+// Title: C# – Set Excel workbook Subject built‑in property to the most frequent word in the first worksheet using Aspose.Cells
+// Common Searches: Aspose.Cells C# set Subject built‑in property from worksheet text | How to update Excel document properties with the most common word in a sheet | Extract most frequent word from Excel cells and assign to Subject using .NET | Programmatically count word frequency in an Excel worksheet with Aspose.Cells | Automatically generate Excel metadata based on sheet content in C#
+// Tags: set Subject built‑in property Aspose.Cells | word frequency analysis Excel worksheet C# | update Excel document properties programmatically | extract most common word from cells Aspose.Cells | auto generate Excel metadata .NET
 
 using Aspose.Cells;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 
-// The sample loads an existing Excel file, scans the first column of the first worksheet to identify the most frequent non‑empty string, treats that string as the main topic (or defaults to "Untitled"), assigns it to the workbook's built‑in Subject property, and saves the updated workbook.
+// The example loads an Excel file (or creates a new workbook if the file is missing or protected), scans all string cells in the first worksheet, counts words longer than three characters, selects the most frequent word (defaulting to "Document"), assigns that word to the workbook's Subject built‑in document property, and saves the workbook, with error handling for loading, property setting, and saving.
 class Program
 {
     static void Main()
     {
-        // Load the existing workbook
-        Workbook workbook = new Workbook("input.xlsx");
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+        Workbook workbook = null;
 
-        // Analyze the first worksheet to determine the main topic
+        // Load workbook safely, handling missing file or password protection
+        try
+        {
+            if (File.Exists(inputPath))
+            {
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                // Create a new workbook if the input file does not exist
+                workbook = new Workbook();
+                workbook.Worksheets[0].Name = "Sheet1";
+            }
+        }
+        catch (CellsException)
+        {
+            // If the file is password‑protected or another CellsException occurs, fall back to a new workbook
+            workbook = new Workbook();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading workbook: {ex.Message}");
+            return;
+        }
+
+        // Ensure workbook is not null (should never happen, but guard anyway)
+        if (workbook == null)
+        {
+            Console.WriteLine("Failed to create or load a workbook.");
+            return;
+        }
+
+        // Analyze the first worksheet
         Worksheet sheet = workbook.Worksheets[0];
         Cells cells = sheet.Cells;
 
-        // Example analysis: find the most frequent non‑empty string in the first column
-        Dictionary<string, int> frequency = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        for (int row = 0; row <= cells.MaxDataRow; row++)
+        var wordCount = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (Cell cell in cells)
         {
-            string text = cells[row, 0].StringValue?.Trim();
-            if (!string.IsNullOrEmpty(text))
+            if (cell.Type == CellValueType.IsString)
             {
-                if (frequency.ContainsKey(text))
-                    frequency[text]++;
-                else
-                    frequency[text] = 1;
+                string[] words = cell.StringValue.Split(
+                    new char[] { ' ', ',', '.', ';', ':', '-', '\t', '\r', '\n' },
+                    StringSplitOptions.RemoveEmptyEntries);
+
+                foreach (string w in words)
+                {
+                    string word = w.Trim();
+                    if (word.Length < 4) continue; // ignore very short words
+
+                    if (wordCount.ContainsKey(word))
+                        wordCount[word]++;
+                    else
+                        wordCount[word] = 1;
+                }
             }
         }
 
-        // Determine the main topic (fallback to "Untitled" if no data)
-        string mainTopic = frequency.OrderByDescending(kv => kv.Value)
-                                    .Select(kv => kv.Key)
-                                    .FirstOrDefault() ?? "Untitled";
+        // Determine the most frequent word as the main topic
+        string mainTopic = "Document";
+        if (wordCount.Count > 0)
+        {
+            mainTopic = wordCount.OrderByDescending(kv => kv.Value).First().Key;
+        }
 
-        // Update the Subject built‑in property with the derived main topic
-        workbook.BuiltInDocumentProperties.Subject = mainTopic;
+        // Update the Subject built‑in property
+        try
+        {
+            workbook.BuiltInDocumentProperties["Subject"].Value = mainTopic;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error setting document property: {ex.Message}");
+        }
 
-        // Save the modified workbook
-        workbook.Save("output.xlsx");
+        // Save the workbook
+        try
+        {
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error saving workbook: {ex.Message}");
+        }
     }
 }

@@ -1,70 +1,71 @@
-// Title: C# example: set the caption of a PivotTable data field to "Sales Amount" using Aspose.Cells
-// Common Searches: Aspose.Cells C# change pivot table data field caption to custom text | set pivot table value field name programmatically in .NET with Aspose.Cells | rename first data field of an Excel PivotTable to Sales Amount using Aspose API | how to modify pivot table column heading before saving workbook in C# | update pivot table data field caption in an existing workbook with Aspose.Cells
-// Tags: set pivot table data field name Aspose.Cells | modify pivot table column heading C# | rename pivot table value field programmatically | update Excel pivot table caption using Aspose | Aspose.Cells pivot table field caption change
+// Title: Programmatically set the first PivotTable data field caption to "Sales Amount" using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# change pivot table data field name to custom caption | set pivot table data field caption programmatically in .NET | rename first data field of an Excel pivot table using Aspose.Cells | update pivot table data caption and refresh pivot in C# | how to assign a custom caption to a pivot table data field with Aspose.Cells
+// Tags: Aspose.Cells set pivot table data field caption | C# rename pivot table data field | refresh pivot table after caption change Aspose.Cells | calculate pivot table data Aspose.Cells C# | modify pivot table field name .NET
 
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 using System;
 using System.IO;
 
-// The sample loads an existing Excel workbook, accesses the first worksheet's PivotTable, and if a data field exists, assigns the name "Sales Amount" to the first data field to change its column caption, then saves the workbook.
+// The example loads an existing workbook, accesses the first worksheet's PivotTable, changes the name of its first data field to "Sales Amount", then refreshes and recalculates the PivotTable before saving the workbook to a new file.
 class Program
 {
     static void Main()
     {
+        const string inputFile = "input.xlsx";
+        const string outputFile = "output.xlsx";
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Verify that the input workbook exists
+            if (!File.Exists(inputFile))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: Input file \"{inputFile}\" not found.");
                 return;
             }
 
-            // Load the existing workbook that contains the PivotTable
-            Workbook workbook = new Workbook(inputPath);
+            // Load the workbook that contains the PivotTable
+            Workbook workbook = new Workbook(inputFile);
 
-            // Access the worksheet where the PivotTable resides (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Get the first worksheet (adjust index if needed)
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Ensure the worksheet contains at least one PivotTable
-            if (worksheet.PivotTables.Count == 0)
+            // Ensure the worksheet has at least one PivotTable
+            if (sheet.PivotTables.Count > 0)
             {
-                Console.WriteLine("No PivotTable found in the first worksheet.");
-                return;
-            }
+                // Retrieve the first PivotTable
+                PivotTable pivotTable = sheet.PivotTables[0];
 
-            // Retrieve the first PivotTable in the worksheet
-            PivotTable pivotTable = worksheet.PivotTables[0];
+                // Set a caption for the first data field, if any
+                if (pivotTable.DataFields.Count > 0)
+                {
+                    pivotTable.DataFields[0].Name = "Sales Amount";
+                }
 
-            // Set a clear column heading for the first data field, if any
-            if (pivotTable.DataFields.Count > 0)
-            {
-                // The Name property of a PivotField defines its caption in the PivotTable
-                pivotTable.DataFields[0].Name = "Sales Amount";
+                // Refresh the PivotTable data (correct API)
+                pivotTable.RefreshData();
+
+                // Recalculate the PivotTable to apply changes
+                pivotTable.CalculateData();
             }
             else
             {
-                Console.WriteLine("PivotTable has no data fields to rename.");
+                Console.WriteLine("No PivotTables found in the first worksheet.");
             }
 
             // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputFile));
             if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
                 Directory.CreateDirectory(outputDir);
             }
 
             // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            workbook.Save(outputFile);
+            Console.WriteLine($"Workbook saved successfully to \"{outputFile}\".");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

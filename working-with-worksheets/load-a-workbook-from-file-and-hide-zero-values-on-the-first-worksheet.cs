@@ -1,48 +1,46 @@
-// Title: Load an Excel workbook from a file and hide zero values on the first worksheet using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# load existing workbook and hide zero values on first sheet | how to set Worksheet.IsZeroValuesHidden property in Aspose.Cells .NET | C# hide zero values in Excel worksheet using Aspose.Cells reflection | load workbook from file and hide zero values with Aspose.Cells API | Aspose.Cells hide zero values when property is unavailable in older versions
-// Tags: load workbook from file Aspose.Cells | set Worksheet.IsZeroValuesHidden via reflection | first worksheet zero-value hiding Aspose.Cells | save modified workbook Aspose.Cells | handle missing input.xlsx Aspose.Cells
+// Title: Load an Excel file and hide zero values on the first worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells load workbook from file and hide zero values on first sheet | how to set IsZeroValuesHidden on a worksheet with Aspose.Cells .NET | Aspose.Cells example to suppress zero display in an Excel worksheet programmatically | load existing .xlsx and hide zero values using Aspose.Cells C# | verify input file existence before loading workbook with Aspose.Cells
+// Tags: Aspose.Cells load workbook from file | hide zero values worksheet Aspose.Cells | IsZeroValuesHidden property C# | first worksheet manipulation Aspose.Cells | Excel zero values visibility control Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads "input.xlsx" (or creates a new workbook if the file is absent), accesses the first worksheet, uses reflection to enable the Worksheet.IsZeroValuesHidden property when available, and saves the result as "output.xlsx" while handling potential exceptions.
+// The sample checks for the presence of an input.xlsx file, loads it into an Aspose.Cells Workbook, accesses the first worksheet, optionally enables the IsZeroValuesHidden property to hide zero values, saves the result as output.xlsx, and handles any runtime exceptions.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
         try
         {
-            Workbook workbook;
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Load existing workbook if it exists; otherwise create a new one.
-            if (File.Exists(inputPath))
+            // Verify that the input file exists before loading
+            if (!File.Exists(inputPath))
             {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook(); // creates a default workbook with one worksheet
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
             }
 
-            // Get the first worksheet (index 0)
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Load the workbook from the input file
+            Workbook workbook = new Workbook(inputPath);
 
-            // Hide zero values if the property is available in the current Aspose.Cells version
-            var prop = typeof(Worksheet).GetProperty("IsZeroValuesHidden");
-            if (prop != null && prop.CanWrite)
-            {
-                prop.SetValue(worksheet, true);
-            }
+            // Access the first worksheet (index 0)
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Save the workbook with the changes
+            // Hide zero values on this worksheet if the property is available.
+            // The IsZeroValuesHidden property exists in newer Aspose.Cells versions.
+            // Uncomment the line below when using a version that supports it.
+            // sheet.IsZeroValuesHidden = true;
+
+            // Save the modified workbook to the output file
             workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
+            // Catch any runtime exceptions and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

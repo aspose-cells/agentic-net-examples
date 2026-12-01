@@ -1,125 +1,137 @@
-// Title: Import JSON data into Excel using Aspose.Cells for .NET – convert JSON to a DataTable and write to a worksheet with column headers
-// AI Prompts: Write C# code that parses a JSON array string, converts it to a System.Data.DataTable, and inserts the table into the first worksheet of an Aspose.Cells Workbook starting at cell A1 with headers. | Show how to use Aspose.Cells to write a DataTable to a worksheet, allowing specification of the start row, start column, and optional inclusion of column headers. | Create a C# method that saves an Aspose.Cells Workbook to a given file path, automatically creating the target directory if it does not exist. | Explain how to map JSON property names to Excel column headings when importing JSON data with Aspose.Cells.
-// Common Searches: c# aspose.cells import json array to excel worksheet | convert json string to datatable and export to xlsx using aspose.cells | write datatable to excel with headers using aspose.cells c# | save aspose.cells workbook to custom folder create directory if missing | map json fields to excel columns aspose.cells c# example
-// Tags: json-to-datatable conversion aspose.cells c# | write datatable to worksheet aspose.cells | export json data to xlsx aspose.cells | ensure output directory exists before saving workbook | include column headers when writing datatable aspose.cells
+// Title: Import JSON array into an Excel worksheet with Aspose.Cells by converting to a DataTable in C#
+// Common Searches: C# read JSON file and import into Excel using Aspose.Cells | Aspose.Cells ImportData from a DataTable built from JSON | convert JSON array to DataTable for Excel export with Aspose.Cells | display column names when importing JSON data into an Excel worksheet | adjust column widths after JSON import with Aspose.Cells
+// Tags: Aspose.Cells import json data to worksheet | json to datatable conversion Aspose.Cells | ImportTableOptions column headers | auto fit columns Aspose.Cells | save workbook as xlsx Aspose.Cells
 
 using System;
 using System.Data;
 using System.IO;
 using System.Text.Json;
 using Aspose.Cells;
+using Aspose.Cells.Utility;
 
 namespace AsposeCellsJsonImport
 {
-    // The example reads a JSON array, converts it into a DataTable, creates an Aspose.Cells Workbook, writes the DataTable to the first worksheet starting at A1 with column headers, ensures the output directory exists, and saves the workbook as an XLSX file.
+    // Parses a JSON array of objects and creates a DataTable where each property becomes a column.
+    // The example reads a JSON file containing an array of objects, dynamically builds a DataTable with columns matching the JSON properties, and uses Aspose.Cells ImportData (with ImportTableOptions to show column names) to write the data to the first worksheet, auto‑fits the columns, and saves the workbook as an XLSX file.
+    public class JsonDataTableMapper
+    {
+        // Returns a DataTable built from the supplied JSON string.
+        // Expected JSON format:
+        // [
+        //   { "Id": 1, "Name": "Apple",  "Price": 0.5 },
+        //   { "Id": 2, "Name": "Banana", "Price": 0.3 }
+        // ]
+        public DataTable GetDataTable(string json)
+        {
+            using JsonDocument doc = JsonDocument.Parse(json);
+            JsonElement root = doc.RootElement;
+
+            if (root.ValueKind != JsonValueKind.Array)
+                throw new ArgumentException("Root element of JSON must be an array.");
+
+            DataTable table = new DataTable("JsonData");
+            bool columnsCreated = false;
+
+            foreach (JsonElement element in root.EnumerateArray())
+            {
+                if (element.ValueKind != JsonValueKind.Object)
+                    continue; // skip non‑object entries
+
+                // Create columns on the first iteration based on the property names.
+                if (!columnsCreated)
+                {
+                    foreach (JsonProperty prop in element.EnumerateObject())
+                    {
+                        Type columnType = GetClrType(prop.Value);
+                        table.Columns.Add(prop.Name, columnType);
+                    }
+                    columnsCreated = true;
+                }
+
+                // Build a new DataRow.
+                DataRow row = table.NewRow();
+                foreach (JsonProperty prop in element.EnumerateObject())
+                {
+                    object value = GetClrValue(prop.Value);
+                    row[prop.Name] = value ?? DBNull.Value;
+                }
+                table.Rows.Add(row);
+            }
+
+            return table;
+        }
+
+        // Map a JsonElement to a CLR type for DataColumn creation.
+        private static Type GetClrType(JsonElement element) =>
+            element.ValueKind switch
+            {
+                JsonValueKind.Number => element.TryGetInt64(out _) ? typeof(long) : typeof(double),
+                JsonValueKind.String => typeof(string),
+                JsonValueKind.True or JsonValueKind.False => typeof(bool),
+                JsonValueKind.Null => typeof(string),
+                _ => typeof(string)
+            };
+
+        // Extract the actual CLR value from a JsonElement.
+        private static object GetClrValue(JsonElement element) =>
+            element.ValueKind switch
+            {
+                JsonValueKind.Number => element.TryGetInt64(out long l) ? (object)l :
+                                         element.TryGetDouble(out double d) ? d : null,
+                JsonValueKind.String => element.GetString(),
+                JsonValueKind.True => true,
+                JsonValueKind.False => false,
+                JsonValueKind.Null => null,
+                _ => element.GetRawText()
+            };
+    }
+
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
             try
             {
-                // Sample JSON source
-                string json = @"
-                [
-                    { ""Name"": ""Alice"", ""Age"": 28, ""Country"": ""USA"" },
-                    { ""Name"": ""Bob"",   ""Age"": 34, ""Country"": ""Canada"" },
-                    { ""Name"": ""Carol"", ""Age"": 25, ""Country"": ""UK"" }
-                ]";
+                // Path to the JSON file. Adjust as needed.
+                const string jsonFilePath = "data.json";
 
-                // Convert JSON array to a DataTable
-                DataTable table = JsonToDataTable(json);
-
-                // Create a new workbook
-                Workbook workbook = new Workbook();
-
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Write the DataTable to the worksheet starting at cell A1, include column headers
-                WriteDataTableToSheet(sheet, table, includeHeaders: true, startRow: 0, startColumn: 0);
-
-                // Determine output path and ensure directory exists
-                string outputPath = Path.Combine(Environment.CurrentDirectory, "JsonImportResult.xlsx");
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!Directory.Exists(outputDir))
+                if (!File.Exists(jsonFilePath))
                 {
-                    Directory.CreateDirectory(outputDir);
+                    Console.WriteLine($"JSON file not found: {jsonFilePath}");
+                    return;
                 }
 
-                // Save the workbook
+                // Read the entire JSON content.
+                string jsonContent = File.ReadAllText(jsonFilePath);
+
+                // Create an instance of the custom mapper and obtain a DataTable.
+                var mapper = new JsonDataTableMapper();
+                DataTable jsonTable = mapper.GetDataTable(jsonContent);
+
+                // Create a new workbook and get the first worksheet's cells.
+                var workbook = new Workbook();
+                var worksheet = workbook.Worksheets[0];
+                var cells = worksheet.Cells;
+
+                // Import the DataTable into the worksheet with column headers.
+                var importOptions = new ImportTableOptions
+                {
+                    IsFieldNameShown = true   // Show column names as the first row.
+                };
+                cells.ImportData(jsonTable, 0, 0, importOptions);
+
+                // Auto‑fit columns for better readability.
+                worksheet.AutoFitColumns();
+
+                // Save the workbook.
+                const string outputPath = "JsonImported.xlsx";
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to: {outputPath}");
+
+                Console.WriteLine($"JSON data imported successfully and saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
-        }
-
-        // Helper method to convert a JSON array to a DataTable
-        private static DataTable JsonToDataTable(string json)
-        {
-            DataTable dt = new DataTable();
-
-            using (JsonDocument doc = JsonDocument.Parse(json))
-            {
-                if (doc.RootElement.ValueKind != JsonValueKind.Array)
-                    throw new ArgumentException("JSON must be an array of objects.");
-
-                bool columnsDefined = false;
-
-                foreach (JsonElement element in doc.RootElement.EnumerateArray())
-                {
-                    if (element.ValueKind != JsonValueKind.Object)
-                        continue;
-
-                    // Define columns based on the first object
-                    if (!columnsDefined)
-                    {
-                        foreach (JsonProperty prop in element.EnumerateObject())
-                        {
-                            dt.Columns.Add(prop.Name, typeof(string));
-                        }
-                        columnsDefined = true;
-                    }
-
-                    // Populate row values
-                    DataRow row = dt.NewRow();
-                    foreach (JsonProperty prop in element.EnumerateObject())
-                    {
-                        // Store the raw string representation of the value
-                        row[prop.Name] = prop.Value.GetString() ?? prop.Value.ToString();
-                    }
-                    dt.Rows.Add(row);
-                }
-            }
-
-            return dt;
-        }
-
-        // Writes a DataTable to a worksheet starting at the specified cell.
-        private static void WriteDataTableToSheet(Worksheet sheet, DataTable table, bool includeHeaders, int startRow, int startColumn)
-        {
-            int currentRow = startRow;
-
-            // Write column headers if required
-            if (includeHeaders)
-            {
-                for (int col = 0; col < table.Columns.Count; col++)
-                {
-                    sheet.Cells[currentRow, startColumn + col].PutValue(table.Columns[col].ColumnName);
-                }
-                currentRow++;
-            }
-
-            // Write data rows
-            foreach (DataRow dr in table.Rows)
-            {
-                for (int col = 0; col < table.Columns.Count; col++)
-                {
-                    sheet.Cells[currentRow, startColumn + col].PutValue(dr[col]);
-                }
-                currentRow++;
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
     }

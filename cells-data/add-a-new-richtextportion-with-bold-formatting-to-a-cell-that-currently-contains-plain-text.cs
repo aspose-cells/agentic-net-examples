@@ -1,14 +1,13 @@
-// Title: Add a bold RichTextPortion to an existing cell using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells add bold text to part of a cell | How to use Characters method for partial formatting in Aspose.Cells | Append rich text with bold formatting to an Excel cell using Aspose.Cells .NET | Set mixed formatting (plain and bold) in a single cell with Aspose.Cells C# | Create a workbook and apply bold style to a substring of cell A1 in Aspose.Cells
-// Tags: add bold rich text portion Aspose.Cells | partial cell formatting using Characters method | mixed text styling Excel cell Aspose.Cells C# | append styled substring to worksheet cell | save workbook with formatted text Aspose.Cells
+// Title: Add a bold RichTextPortion to an existing plain‑text cell with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# apply bold formatting to a substring within a worksheet cell | how to use Cell.Characters to style part of cell text in .NET | add rich text portion with bold style to Excel cell using Aspose.Cells API | partial text formatting in Excel using Aspose.Cells for C# example | set bold on specific characters of a cell value with Aspose.Cells
+// Tags: Aspose.Cells character range bold | RichTextPortion bold formatting .NET | Excel cell substring styling C# | apply bold to cell portion Aspose | partial text styling with Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace RichTextPortionDemo
 {
-    // The example creates a workbook, writes plain text to cell A1, appends a bold segment, and uses the Characters(startIndex, length).Font.IsBold property to apply bold formatting only to the new portion before saving the file.
+    // Creates a workbook, writes "Plain text Bold Portion" to cell A1, calculates the start index and length of the "Bold Portion" substring, and uses the Cell.Characters(startIndex, length).Font.IsBold property to apply bold formatting to that portion before saving the file.
     class Program
     {
         static void Main(string[] args)
@@ -17,41 +16,30 @@ namespace AsposeCellsExample
             {
                 // Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                // Target cell that currently contains plain text
-                Cell cell = sheet.Cells["A1"];
-                cell.PutValue("Plain text "); // set initial plain text
+                // Target cell that will contain plain text followed by a bold formatted portion
+                Cell targetCell = worksheet.Cells["A1"];
+                targetCell.PutValue("Plain text Bold Portion");
 
-                // Retrieve the existing plain text
-                string existingText = cell.StringValue;
+                // Apply bold formatting to the "Bold Portion" substring
+                int startIndex = "Plain text ".Length; // 11
+                int length = "Bold Portion".Length;    // 12
 
-                // Append bold portion text
-                string boldText = "Bold portion";
-                cell.PutValue(existingText + boldText);
-
-                // Apply bold formatting to the newly added portion
-                int startIndex = existingText.Length;
-                // Use the Characters method (start index, length) to get the range
-                cell.Characters(startIndex, boldText.Length).Font.IsBold = true;
-
-                // Define output file path
-                string outputPath = "Output.xlsx";
-
-                // Ensure the directory for the output file exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
+                // Use the Characters method to obtain the specific range and set bold
+                targetCell.Characters(startIndex, length).Font.IsBold = true;
 
                 // Save the workbook
+                string outputPath = "RichTextPortionDemo.xlsx";
                 workbook.Save(outputPath);
+
                 Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Cell A1 now contains plain text followed by a bold formatted portion.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred: " + ex.Message);
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

@@ -1,44 +1,46 @@
-// Title: Create a new workbook, merge cells L5:M7, and apply an italic gray style with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# merge cells L5:M7 and set italic font with gray background | How to apply a custom style to a merged range using Aspose.Cells .NET | Create workbook and style merged cells with solid gray fill in C# | Save an Excel file after merging cells and applying italic text with Aspose.Cells | Example of merging a rectangular range and formatting it with Aspose.Cells for .NET
-// Tags: merge cells range Aspose.Cells C# | apply custom style Aspose.Cells | italic font gray fill Aspose.Cells | save workbook as xlsx Aspose.Cells | create workbook Aspose.Cells .NET
+// Title: Create a new workbook, merge cells L5:M7, apply italic gray style, and save as XLSX using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# merge range L5:M7 and set italic font with gray background | How to apply a solid gray fill to merged cells in a .NET workbook with Aspose.Cells | Saving a workbook with merged cells and custom style to XLSX using Aspose.Cells | C# code to merge cells and apply StyleFlag for font and shading in Aspose.Cells
+// Tags: merge cells range Aspose.Cells C# | apply italic font style Aspose.Cells | solid gray fill background Aspose.Cells | save workbook as XLSX Aspose.Cells | StyleFlag font shading merged range
 
 using System;
 using Aspose.Cells;
 using System.Drawing;
 
-// Alias to avoid conflict with System.Range introduced in C# 8.0
-using AsposeRange = Aspose.Cells.Range;
-
-// The example demonstrates how to instantiate a new Workbook, merge the cell range L5:M7 on the first worksheet, define a custom Style with italic font and a solid gray fill, apply this style to the merged range, and finally save the workbook as an XLSX file using Aspose.Cells for .NET.
+// Creates a new Workbook, merges the range L5:M7 on the first worksheet, defines a custom Style with italic font and a solid gray fill, applies this style to the merged range using a StyleFlag, and saves the file as MergedCellsOutput.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook (lifecycle rule: create)
             Workbook workbook = new Workbook();
 
             // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Merge cells L5:M7 (range "L5:M7")
-            // Row index 4 (zero‑based for L5), column index 11 (L), 3 rows, 2 columns
-            sheet.Cells.Merge(4, 11, 3, 2);
+            // Merge cells L5:M7 (range: L5 to M7)
+            // L = column 12 (0-indexed 11), M = column 13 (0-indexed 12)
+            // Row indices are 0-based, so row 5 => index 4, row 7 => index 6
+            sheet.Cells.Merge(4, 11, 3, 2); // start row, start column, rows, columns
 
-            // Create a custom style: italic font and gray fill
+            // Create a custom style
             Style style = workbook.CreateStyle();
-            style.Font.IsItalic = true;
-            style.ForegroundColor = Color.Gray;
-            style.Pattern = BackgroundType.Solid;
+            style.Font.IsItalic = true;               // italic font
+            style.ForegroundColor = Color.Gray;       // gray fill background
+            style.Pattern = BackgroundType.Solid;     // solid fill
 
             // Apply the style to the merged range
-            StyleFlag styleFlag = new StyleFlag { All = true };
-            AsposeRange mergedRange = sheet.Cells.CreateRange("L5:M7");
-            mergedRange.ApplyStyle(style, styleFlag);
+            // Resolve ambiguity with Aspose.Cells.Range
+            Aspose.Cells.Range mergedRange = sheet.Cells.CreateRange("L5:M7");
+            mergedRange.ApplyStyle(style, new StyleFlag
+            {
+                Font = true,
+                CellShading = true
+            });
 
-            // Save the workbook to a file
-            workbook.Save("output.xlsx", SaveFormat.Xlsx);
+            // Export the workbook (lifecycle rule: save)
+            workbook.Save("MergedCellsOutput.xlsx", SaveFormat.Xlsx);
         }
         catch (Exception ex)
         {

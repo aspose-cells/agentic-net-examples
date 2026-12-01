@@ -1,48 +1,40 @@
-// Title: Convert HTML with external CSS to PDF using Aspose.Cells in C# while preserving stylesheet formatting
-// AI Prompts: Write C# code that loads an HTML file containing linked CSS into an Aspose.Cells Workbook and saves it as a PDF, keeping the original stylesheet applied. | Create a C# example that verifies the source HTML file exists before invoking Aspose.Cells conversion and logs a clear error if it is missing. | Demonstrate how to set HtmlLoadOptions (e.g., BaseUri) in Aspose.Cells so external CSS files are correctly resolved during HTML‑to‑PDF conversion.
-// Common Searches: how to preserve external CSS when converting HTML to PDF with Aspose.Cells C# | Aspose.Cells HTML to PDF conversion keeping linked stylesheet styles | C# convert html file that references external CSS to PDF using Aspose.Cells | handle missing HTML input file error in Aspose.Cells HTML to PDF example | configure base URL for external stylesheets in Aspose.Cells HtmlLoadOptions
-// Tags: Aspose.Cells HTML to PDF conversion with external CSS | HtmlLoadOptions base URL stylesheet resolution | C# workbook save as PDF preserving CSS styles | file existence validation before Aspose.Cells conversion | linked stylesheet handling in Aspose.Cells
+// Title: How to convert an HTML page with external CSS to PDF using Aspose.Cells in C# while preserving stylesheet formatting
+// Common Searches: C# Aspose.Cells convert HTML file that references external CSS to PDF preserving layout | Load HTML with linked stylesheet into Aspose.Cells workbook and export to PDF | Aspose.Cells HtmlLoadOptions example for preserving CSS styles during PDF conversion | Convert HTML with external CSS to PDF using Aspose.Cells SaveFormat.Pdf in C# | Handling missing HTML file error when converting to PDF with Aspose.Cells
+// Tags: Aspose.Cells HtmlLoadOptions CSS handling | HTML to PDF conversion with external stylesheet | C# Aspose.Cells SaveFormat.Pdf preserving styles | Workbook load HTML external CSS | PDF export preserving HTML formatting Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample checks that the HTML source file exists, loads it into an Aspose.Cells Workbook using HtmlLoadOptions, and saves the workbook as a PDF. All linked CSS styles are retained, and basic exception handling reports conversion issues.
+// The sample verifies the input HTML file, loads it into an Aspose.Cells Workbook using HtmlLoadOptions (which automatically processes linked CSS files), and saves the workbook as a PDF with SaveFormat.Pdf, ensuring the original HTML layout and stylesheet rules are retained while handling potential runtime errors.
 class HtmlToPdfConverter
 {
-    // Converts an HTML file (with external CSS) to PDF while preserving stylesheet rules.
-    public static void Convert(string htmlPath, string pdfPath)
+    static void Main()
     {
-        // Verify that the input HTML file exists.
-        if (!File.Exists(htmlPath))
-        {
-            Console.WriteLine($"Input HTML file not found: {htmlPath}");
-            return;
-        }
+        string inputPath = "input.html";
+        string outputPath = "output.pdf";
 
         try
         {
-            // Load the HTML document into a workbook. HtmlLoadOptions can be customized if needed.
-            HtmlLoadOptions loadOptions = new HtmlLoadOptions();
-            Workbook workbook = new Workbook(htmlPath, loadOptions);
+            // Verify that the input HTML file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
 
-            // Save the workbook as PDF. Styles from the HTML/CSS are retained.
-            workbook.Save(pdfPath, SaveFormat.Pdf);
-            Console.WriteLine($"Successfully converted '{htmlPath}' to '{pdfPath}'.");
+            // Load the HTML file into a workbook using HtmlLoadOptions
+            HtmlLoadOptions loadOptions = new HtmlLoadOptions();
+            Workbook workbook = new Workbook(inputPath, loadOptions);
+
+            // Save the workbook as PDF, preserving the HTML formatting
+            workbook.Save(outputPath, SaveFormat.Pdf);
+            Console.WriteLine($"PDF successfully saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Handle any runtime errors gracefully.
-            Console.WriteLine($"Error during conversion: {ex.Message}");
+            // Handle any runtime errors gracefully
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
-    }
-
-    static void Main()
-    {
-        // Example usage
-        string htmlFile = "input.html";   // Path to the source HTML file
-        string pdfFile = "output.pdf";    // Desired output PDF file path
-
-        Convert(htmlFile, pdfFile);
     }
 }

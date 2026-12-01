@@ -1,62 +1,50 @@
-// Title: Using the HTML property in Aspose.Cells smart markers to render bold text with C#
-// Common Searches: C# Aspose.Cells smart marker HTML property to make text bold | How to apply HTML formatting to a smart marker field in Excel using Aspose.Cells | Set bold HTML content in a cell via smart markers with WorkbookDesigner | Aspose.Cells example for rendering <b> tags from a DataSet in smart markers | Insert HTML property smart marker in Aspose.Cells workbook programmatically
-// Tags: Aspose.Cells HTML smart marker | C# set smart marker HTML property | WorkbookDesigner process HTML formatting | Export bold text Excel using smart markers | smart marker HTML property example | DataSet to smart marker HTML content
+// Title: Set the HtmlString property on a smart‑marker result cell to display bold HTML text with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set HtmlString on a processed smart marker cell to show bold text | Render HTML tags inside an Excel cell after smart marker processing using Aspose.Cells | Display formatted bold text from a DataTable in a smart marker cell with Aspose.Cells | WorkbookDesigner HTML string output in Excel cell C# example | How to make a smart marker render HTML content in Aspose.Cells
+// Tags: smart marker html rendering Aspose.Cells | set cell HtmlString property C# | WorkbookDesigner process html data source | excel cell display bold text from html | Aspose.Cells treat cell value as html
 
 using System;
 using System.Data;
-using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsSmartMarkerHtmlExample
+// The example creates a workbook, places a smart marker (<#=HtmlString#>) in cell A1, supplies a DataTable containing "<b>Bold Text</b>", processes the marker with WorkbookDesigner, then assigns the cell's HtmlString property to its string value so the HTML renders as bold text in Excel, calculates formulas, and saves the file as SmartMarkerBoldHtml.xlsx.
+class Program
 {
-    // The sample creates a workbook, places a smart marker that uses the HTML property syntax (&="HTML" &="Text"), provides a DataSet with a '<b>Bold Text</b>' value, processes the marker with WorkbookDesigner, and saves the file. The resulting cell displays the text in bold using HTML formatting.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
-            {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
+            // Place a smart marker in cell A1 that will be replaced by the HTML string
+            sheet.Cells["A1"].PutValue("<#=HtmlString#>");
 
-                // Insert a smart marker that uses the HTML property.
-                // Syntax: &="HTML" &="FieldName"
-                sheet.Cells["A1"].PutValue("&=\"HTML\" &=\"Text\"");
+            // Prepare the data source for the smart marker
+            DataTable dt = new DataTable();
+            dt.Columns.Add("HtmlString", typeof(string));
+            dt.Rows.Add("<b>Bold Text</b>");
 
-                // Prepare the data source as a DataSet with a DataTable.
-                DataTable table = new DataTable();
-                table.Columns.Add("Text", typeof(string));
-                table.Rows.Add("<b>Bold Text</b>");
+            // Process the smart marker using WorkbookDesigner (alternative to SmartMarkerProcessor)
+            WorkbookDesigner designer = new WorkbookDesigner(workbook);
+            designer.SetDataSource(dt);
+            designer.Process();
 
-                DataSet dataSource = new DataSet();
-                dataSource.Tables.Add(table);
+            // After processing, mark the resulting cell as HTML so it renders correctly
+            Cell resultCell = sheet.Cells["A1"];
+            resultCell.HtmlString = resultCell.StringValue; // treat the cell value as HTML
 
-                // Process the smart markers using WorkbookDesigner
-                WorkbookDesigner designer = new WorkbookDesigner(workbook);
-                designer.SetDataSource(dataSource);
-                designer.Process();
+            // Optional: evaluate any formulas
+            workbook.CalculateFormula();
 
-                // Define output file path
-                string outputPath = "SmartMarkerHtmlOutput.xlsx";
-
-                // Ensure the directory exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the resulting workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("An error occurred: " + ex.Message);
-            }
+            // Save the workbook
+            string outputPath = "SmartMarkerBoldHtml.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

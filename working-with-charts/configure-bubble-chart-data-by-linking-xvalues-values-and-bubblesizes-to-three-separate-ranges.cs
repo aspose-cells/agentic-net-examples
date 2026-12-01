@@ -1,78 +1,62 @@
-// Title: Configure a bubble chart in Aspose.Cells for .NET by linking XValues, YValues, and BubbleSizes to separate worksheet ranges
-// AI Prompts: Write C# code with Aspose.Cells that creates a bubble chart, fills worksheet columns with X, Y, and size data, and assigns the series XValues, Values, and BubbleSizes to specific cell ranges. | Demonstrate how to add a bubble chart to a worksheet, bind distinct ranges for the X axis, Y axis, and bubble sizes, and save the workbook as an .xlsx file using Aspose.Cells.
-// Common Searches: Aspose.Cells C# how to set XValues range for a bubble chart | binding bubble size data to a chart series in Aspose.Cells .NET | example linking separate columns to bubble chart series with Aspose.Cells | create bubble chart with custom data ranges Aspose.Cells C# | Aspose.Cells bubble chart series data source from worksheet cells
-// Tags: Aspose.Cells bubble chart data ranges | C# Aspose.Cells set series XValues | Aspose.Cells link bubble sizes to cells | create bubble chart Aspose.Cells .NET | populate worksheet for bubble chart Aspose.Cells
+// Title: Binding XValues, Y Values, and BubbleSizes from separate cell ranges to a bubble chart with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set XValues range for bubble chart series | How to assign bubble sizes from a column in Aspose.Cells chart | Link separate X, Y, and size ranges to a bubble chart using Aspose.Cells .NET | Create bubble chart with custom data ranges in C# Aspose.Cells example
+// Tags: bubble chart series data binding Aspose.Cells C# | set XValues range Aspose.Cells chart | assign bubble sizes series Aspose.Cells | create bubble chart from cell ranges .NET | Aspose.Cells chart series configuration
 
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using System;
 using System.IO;
 
-// The example creates a new workbook, writes X, Y, and bubble size values into columns A‑C, adds a bubble chart, links the series XValues, Values, and BubbleSizes to the ranges A1:A5, B1:B5, and C1:C5, sets a chart title, and saves the workbook as an .xlsx file.
-class BubbleChartExample
+// The sample creates a workbook, fills columns A, B, and C with X, Y, and size values, adds a bubble chart, adds a series using the Y range as Values, then links the XValues and BubbleSizes properties to separate cell ranges before saving the file as BubbleChart.xlsx.
+class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-
-            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
             // Populate sample data for X values, Y values, and bubble sizes
-            double[] xValues = { 1, 2, 3, 4, 5 };
-            double[] yValues = { 10, 20, 30, 40, 50 };
-            double[] bubbleSizes = { 5, 10, 15, 20, 25 };
+            sheet.Cells["A1"].PutValue("X");
+            sheet.Cells["B1"].PutValue("Y");
+            sheet.Cells["C1"].PutValue("Size");
 
-            for (int i = 0; i < xValues.Length; i++)
-            {
-                sheet.Cells[i, 0].PutValue(xValues[i]); // Column A
-                sheet.Cells[i, 1].PutValue(yValues[i]); // Column B
-                sheet.Cells[i, 2].PutValue(bubbleSizes[i]); // Column C
-            }
+            sheet.Cells["A2"].PutValue(1);
+            sheet.Cells["A3"].PutValue(2);
+            sheet.Cells["A4"].PutValue(3);
 
-            // Define chart position
-            int chartUpperLeftRow = 7;
-            int chartUpperLeftColumn = 0;
-            int chartLowerRightRow = 25;
-            int chartLowerRightColumn = 7;
+            sheet.Cells["B2"].PutValue(10);
+            sheet.Cells["B3"].PutValue(20);
+            sheet.Cells["B4"].PutValue(30);
 
-            // Add a bubble chart to the worksheet (returns the chart index)
-            int chartIndex = sheet.Charts.Add(ChartType.Bubble,
-                                              chartUpperLeftRow, chartUpperLeftColumn,
-                                              chartLowerRightRow, chartLowerRightColumn);
-            Chart bubbleChart = sheet.Charts[chartIndex];
+            sheet.Cells["C2"].PutValue(5);
+            sheet.Cells["C3"].PutValue(10);
+            sheet.Cells["C4"].PutValue(15);
 
-            // Add an empty series (Add returns the series index)
-            int seriesIndex = bubbleChart.NSeries.Add("", false);
-            Series series = bubbleChart.NSeries[seriesIndex];
+            // Add a bubble chart to the worksheet (rows 5‑20, columns 0‑10)
+            int chartIndex = sheet.Charts.Add(ChartType.Bubble, 5, 0, 20, 10);
+            Chart chart = sheet.Charts[chartIndex];
 
-            // Link data ranges for X values, Y values, and bubble sizes
-            series.XValues = "A1:A5";        // X axis values
-            series.Values = "B1:B5";        // Y axis values
-            series.BubbleSizes = "C1:C5";   // Bubble size values
+            // Add a series with Y values (Values)
+            int seriesIndex = chart.NSeries.Add("Sheet1!$B$2:$B$4", true);
 
-            // Optional: set chart title
-            bubbleChart.Title.Text = "Sample Bubble Chart";
+            // Link X values and bubble sizes to separate ranges
+            chart.NSeries[seriesIndex].XValues = "Sheet1!$A$2:$A$4";
+            chart.NSeries[seriesIndex].BubbleSizes = "Sheet1!$C$2:$C$4";
 
-            // Save the workbook to a file
-            string outputPath = "BubbleChartOutput.xlsx";
+            // Define output file path
+            string outputPath = "BubbleChart.xlsx";
 
-            // Ensure the directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
+            // Save the workbook
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Log any unexpected errors
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

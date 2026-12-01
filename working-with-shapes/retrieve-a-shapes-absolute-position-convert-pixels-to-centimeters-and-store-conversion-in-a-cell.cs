@@ -1,13 +1,13 @@
-// Title: Get a shape’s absolute position in pixels, convert to centimeters, and write the values to Excel cells using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# retrieve shape upper‑left column and row as pixel offsets | convert shape pixel coordinates to centimeters with Aspose.Cells drawing API | write converted shape X and Y positions to specific cells in an Excel workbook using Aspose.Cells | calculate centimeters from shape pixel offsets based on 96 dpi in .NET | store shape position values as cm in Excel cells with Aspose.Cells
-// Tags: Aspose.Cells shape absolute position extraction | pixel offset to cm conversion using DPI | populate Excel cells with shape coordinates C# | Aspose.Cells drawing API coordinate handling | Excel workbook shape location conversion .NET
+// Title: Retrieve a shape's absolute position in points, convert to centimeters, and write coordinates to Excel cells using Aspose.Cells for .NET
+// Common Searches: how to get the X and Y position of a shape in an Excel worksheet with Aspose.Cells C# | convert shape.Left and shape.Top from points to centimeters in Aspose.Cells | store shape coordinates in cells A1 and B1 using Aspose.Cells for .NET | Aspose.Cells C# example for shape position conversion to metric units | calculate shape location in centimeters from points in an Excel file with Aspose.Cells
+// Tags: convert shape points to centimeters Aspose.Cells | write shape location to worksheet cells C# | retrieve shape left top values Aspose.Cells API | pixel to centimeter conversion using DPI reference | C# metric conversion of Excel shape location
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an existing workbook, accesses the first worksheet, reads the first shape's UpperLeftColumn and UpperLeftRow values (treated as pixel offsets), converts those offsets to centimeters using a 96 dpi to 2.54 cm conversion, writes the X and Y results into cells B2 and B3 with labels in A2 and A3, and saves the modified workbook to a new file.
+// The example loads (or creates) an Excel workbook, accesses the first worksheet, obtains the first shape, converts its Left and Top values from points to centimeters using a 96 dpi reference, writes the rounded X and Y values to cells A1 and B1, and saves the workbook.
 class ShapePositionToCentimeters
 {
     static void Main()
@@ -17,70 +17,52 @@ class ShapePositionToCentimeters
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            // Load workbook if it exists; otherwise create a new one.
+            Workbook workbook;
+            if (File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                workbook = new Workbook();
+                workbook.Worksheets[0].Name = "Sheet1";
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
+            // Access the first worksheet.
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Ensure the worksheet contains at least one shape
+            // Ensure there is at least one shape on the worksheet.
             if (sheet.Shapes.Count == 0)
             {
                 Console.WriteLine("No shapes found on the worksheet.");
+                workbook.Save(outputPath);
                 return;
             }
 
-            // Get the first shape (adjust index if needed)
+            // Get the first shape (adjust index as needed).
             Shape shape = sheet.Shapes[0];
 
-            // Retrieve the shape's position (row/column indices are used as a fallback)
-            int offsetXInPixels = 0;
-            int offsetYInPixels = 0;
+            // Convert shape position from points to centimeters.
+            const double dpi = 96.0;
+            double pointsToPixels = dpi / 72.0;   // 1 point = 1/72 inch.
+            double pixelToCm = 2.54 / dpi;        // 1 pixel = 2.54 / 96 cm.
 
-            try
-            {
-                // UpperLeftColumn and UpperLeftRow are always available
-                offsetXInPixels = shape.UpperLeftColumn;
-                offsetYInPixels = shape.UpperLeftRow;
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Warning: Unable to read shape position ({ex.Message}). Offsets set to 0.");
-            }
+            // Shape.Left and Shape.Top are measured in points.
+            double xPixels = shape.Left * pointsToPixels;
+            double yPixels = shape.Top * pointsToPixels;
 
-            // Convert the (approximate) pixel values to centimeters.
-            // 1 inch = 2.54 cm, 1 inch = 96 pixels (standard screen DPI)
-            const double pixelsPerInch = 96.0;
-            const double cmPerInch = 2.54;
+            double xCentimeters = xPixels * pixelToCm;
+            double yCentimeters = yPixels * pixelToCm;
 
-            double offsetXInCm = offsetXInPixels * cmPerInch / pixelsPerInch;
-            double offsetYInCm = offsetYInPixels * cmPerInch / pixelsPerInch;
+            // Write the converted values to cells A1 (X) and B1 (Y).
+            Cells cells = sheet.Cells;
+            cells["A1"].PutValue(Math.Round(xCentimeters, 4));
+            cells["B1"].PutValue(Math.Round(yCentimeters, 4));
 
-            // Store the conversion results in cells
-            sheet.Cells["B2"].PutValue(offsetXInCm);
-            sheet.Cells["B3"].PutValue(offsetYInCm);
-
-            // Optional labels for clarity
-            sheet.Cells["A2"].PutValue("Shape X (cm):");
-            sheet.Cells["A3"].PutValue("Shape Y (cm):");
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook with the new data
+            // Save the workbook with the new data.
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {

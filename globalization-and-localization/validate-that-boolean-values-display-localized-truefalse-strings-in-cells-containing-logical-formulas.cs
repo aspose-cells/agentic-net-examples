@@ -1,55 +1,51 @@
-// Title: Validate French localized boolean strings from Excel formula cells using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells retrieve French display string for TRUE() formula | Validate that =TRUE() shows VRAI in a French workbook with Aspose.Cells | How to check localized FALSE() value after formula calculation in Aspose.Cells .NET | Aspose.Cells DisplayString for boolean formulas when CultureInfo is fr-FR | Testing French boolean localization in Excel cells using Aspose.Cells API
-// Tags: Aspose.Cells Boolean localization | C# CellValueFormatStrategy DisplayString | Workbook Settings CultureInfo French | Excel formula TRUE FALSE localization | Validate localized boolean strings Aspose.Cells
+// Title: Verify German localized TRUE and FALSE strings for logical formulas with Aspose.Cells in C#
+// Common Searches: Aspose.Cells C# display German WAHR and FALSCH from =TRUE() and =FALSE() formulas | set workbook CultureInfo to de-DE and read StringValue of boolean formulas in C# | validate that calculated cells return localized boolean text using Aspose.Cells | how to get localized boolean string values after workbook.CalculateFormula in C# | check Excel boolean localization with Aspose.Cells when saving as .xlsx
+// Tags: Aspose.Cells workbook culture localization | C# calculate formulas with CultureInfo | Excel boolean localization de-DE | StringValue of logical formula cells | Validate localized TRUE FALSE output
 
+using Aspose.Cells;
 using System;
 using System.Globalization;
-using Aspose.Cells;
 
-// The example creates a Workbook, sets its Settings.CultureInfo to French (fr-FR), writes =TRUE() and =FALSE() formulas into cells A1 and A2, calculates the workbook, retrieves the displayed strings with CellValueFormatStrategy.DisplayString, and verifies they match the French terms "VRAI" and "FAUX", throwing an exception on mismatch and confirming success otherwise.
-class BooleanLocalizationValidator
+// The example creates a new Workbook, sets its CultureInfo to de-DE, inserts =TRUE() and =FALSE() formulas in cells A1 and A2, calculates all formulas, reads the StringValue of each cell expecting the German terms "WAHR" and "FALSCH", validates the localized output, and saves the workbook as LocalizedBoolean.xlsx.
+class Program
 {
     static void Main()
     {
-        try
-        {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+        // Create a new workbook
+        Workbook workbook = new Workbook();
 
-            // Set the workbook culture to French (France) to get localized boolean strings
-            workbook.Settings.CultureInfo = new CultureInfo("fr-FR");
+        // Set the workbook's culture to German (de-DE) for localized Boolean strings
+        workbook.Settings.CultureInfo = new CultureInfo("de-DE");
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+        // Access the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
 
-            // Cell A1: formula that evaluates to TRUE
-            Cell trueCell = sheet.Cells["A1"];
-            trueCell.Formula = "=TRUE()";
+        // Insert a logical formula that evaluates to TRUE
+        Cell trueCell = sheet.Cells["A1"];
+        trueCell.Formula = "=TRUE()";
 
-            // Cell A2: formula that evaluates to FALSE
-            Cell falseCell = sheet.Cells["A2"];
-            falseCell.Formula = "=FALSE()";
+        // Insert a logical formula that evaluates to FALSE
+        Cell falseCell = sheet.Cells["A2"];
+        falseCell.Formula = "=FALSE()";
 
-            // Calculate all formulas in the workbook
-            workbook.CalculateFormula();
+        // Calculate all formulas in the workbook
+        workbook.CalculateFormula();
 
-            // Retrieve the displayed (localized) string values using the DisplayString format strategy
-            string trueDisplay = trueCell.GetStringValue(CellValueFormatStrategy.DisplayString);
-            string falseDisplay = falseCell.GetStringValue(CellValueFormatStrategy.DisplayString);
+        // Retrieve the displayed (localized) string values
+        string trueDisplay = trueCell.StringValue;   // Expected "WAHR"
+        string falseDisplay = falseCell.StringValue; // Expected "FALSCH"
 
-            // Validate the localized strings
-            if (trueDisplay != "VRAI")
-                throw new Exception($"Localized TRUE value mismatch. Expected 'VRAI', got '{trueDisplay}'.");
+        // Output the results
+        Console.WriteLine($"A1 displays: {trueDisplay}");
+        Console.WriteLine($"A2 displays: {falseDisplay}");
 
-            if (falseDisplay != "FAUX")
-                throw new Exception($"Localized FALSE value mismatch. Expected 'FAUX', got '{falseDisplay}'.");
+        // Validate the localization
+        if (trueDisplay != "WAHR")
+            Console.WriteLine("TRUE value is not localized correctly.");
+        if (falseDisplay != "FALSCH")
+            Console.WriteLine("FALSE value is not localized correctly.");
 
-            // If no exception was thrown, validation succeeded
-            Console.WriteLine("Boolean localization validation passed.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
+        // Save the workbook (optional)
+        workbook.Save("LocalizedBoolean.xlsx");
     }
 }

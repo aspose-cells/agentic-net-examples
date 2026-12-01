@@ -1,41 +1,43 @@
-// Title: Read and log all built‑in document properties from an Excel workbook with Aspose.Cells for .NET (C#)
-// Common Searches: C# code to enumerate built‑in Excel document properties using Aspose.Cells | how to list all workbook metadata properties with Aspose.Cells .NET | example of reading Excel built‑in properties and printing them in C# | Aspose.Cells iterate BuiltInDocumentProperties collection tutorial | retrieve and display Excel file properties programmatically with Aspose.Cells
-// Tags: Aspose.Cells retrieve built‑in properties | C# read Excel document metadata | log property name and value Aspose | traverse BuiltInDocumentProperties collection | extract Excel built‑in metadata programmatically
+// Title: Read and log all built‑in document properties from an Excel workbook using Aspose.Cells for .NET
+// Common Searches: c# read built-in document properties from Excel using Aspose.Cells | list all workbook built-in properties Aspose.Cells example | iterate over BuiltInDocumentProperties collection in Aspose.Cells | log Excel file metadata with Aspose.Cells C# console app | handle missing Excel file when reading properties Aspose.Cells
+// Tags: Aspose.Cells BuiltInDocumentProperties enumeration | C# iterate Excel workbook metadata collection | validate input.xlsx existence before Aspose.Cells load | console logging of Excel document properties in .NET | Aspose.Cells workbook loading error handling
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample checks for an input.xlsx file, loads it into an Aspose.Cells Workbook, iterates through the BuiltInDocumentProperties collection, and writes each property's Name and Value to the console while handling potential exceptions.
+// The program verifies that input.xlsx exists, loads it with Aspose.Cells, accesses the BuiltInDocumentProperties collection, iterates through each property, and writes the property name and value to the console while handling any runtime exceptions.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+
+        // Ensure the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Input file not found: {inputPath}");
+            return;
+        }
+
         try
         {
-            string inputPath = "input.xlsx";
+            // Load the Excel workbook
+            var workbook = new Workbook(inputPath);
 
-            // Ensure the input file exists before attempting to load it
-            if (!File.Exists(inputPath))
+            // Get the collection of built‑in document properties
+            var builtInProps = workbook.BuiltInDocumentProperties;
+
+            // Iterate through each property and display its name and value
+            foreach (var prop in builtInProps)
             {
-                Console.WriteLine($"File not found: {inputPath}");
-                return;
-            }
-
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Iterate through all built‑in document properties
-            foreach (var prop in workbook.BuiltInDocumentProperties)
-            {
-                // Output the property name and its value
                 Console.WriteLine($"{prop.Name}: {prop.Value}");
             }
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"Error: {ex.Message}");
+            // Handle any runtime errors gracefully
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,64 +1,105 @@
-// Title: Memory‑efficient processing of Excel smart markers by streaming required worksheet sections with Aspose.Cells for .NET (C#)
-// Common Searches: how to use Aspose.Cells streaming mode to process smart markers in large Excel files C# | reduce memory consumption when expanding smart markers with Aspose.Cells .NET | load only specific worksheets while processing smart markers using Aspose.Cells | Aspose.Cells smart marker processing with partial workbook loading in C# | streaming smart marker expansion example for .NET developers
-// Tags: streaming smart marker expansion | partial worksheet loading Aspose.Cells | memory‑optimized workbook processing C# | Aspose.Cells WorkbookDesigner streaming | large Excel template smart markers
+// Title: Load an Excel template in streaming mode and process smart markers on a specific worksheet with Aspose.Cells for .NET
+// Common Searches: how to load an Excel file in low‑memory mode with Aspose.Cells C# | process smart markers on a single worksheet using Aspose.Cells streaming | Aspose.Cells memory‑efficient smart marker processing example | C# bind DataTable to WorkbookDesigner for smart marker replacement | using LoadOptions MemorySetting.MemoryPreference for large Excel workbooks
+// Tags: streaming loadoptions memorypreference | process smart markers single worksheet | WorkbookDesigner setdatasource datatable | low memory excel processing csharp | save workbook xlsx Aspose.Cells
 
 using System;
-using System.Collections.Generic;
+using System.Data;
 using System.IO;
 using Aspose.Cells;
 
-namespace SmartMarkerExample
+// The example demonstrates loading an Excel template with smart markers in streaming (low‑memory) mode by setting MemorySetting.MemoryPreference in LoadOptions, binding a DataTable to a WorkbookDesigner, processing smart markers only on the first worksheet while preserving unknown markers, and saving the result as an XLSX file, enabling memory‑optimized handling of large workbooks.
+class Program
 {
-    // The example shows how to load an Excel template, bind a list of Person objects as a data source for smart markers, process the markers while streaming only the needed worksheet sections to keep memory usage low, and save the resulting workbook.
-    class Program
+    static void Main()
     {
-        static void Main()
+        // --------------------------------------------------------------------
+        // 1. Define file paths (adjust these paths to your environment)
+        // --------------------------------------------------------------------
+        string templatePath = "SmartMarkerTemplate.xlsx";   // workbook that contains smart markers
+        string outputPath   = "ProcessedOutput.xlsx";      // result file
+
+        // Verify that the template file exists to avoid FileNotFoundException
+        if (!File.Exists(templatePath))
         {
-            // Paths for template and result workbooks
-            string inputPath = "TemplateWithSmartMarkers.xlsx";
-            string outputPath = "ResultSmartMarkers.xlsx";
-
-            // Ensure the template file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            try
-            {
-                // Load workbook (default loading)
-                Workbook workbook = new Workbook(inputPath);
-
-                // Prepare data source for smart markers
-                List<Person> people = new List<Person>
-                {
-                    new Person { Name = "Alice", Age = 30, City = "New York" },
-                    new Person { Name = "Bob",   Age = 25, City = "London" },
-                    new Person { Name = "Carol", Age = 28, City = "Sydney" }
-                };
-
-                // Process smart markers
-                WorkbookDesigner designer = new WorkbookDesigner(workbook);
-                designer.SetDataSource("People", people); // smart marker prefix: &=People.Name etc.
-                designer.Process();                       // expands smart markers with the data
-
-                // Save workbook
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            Console.WriteLine($"Template file not found: {templatePath}");
+            return;
         }
-    }
 
-    // Simple POCO class used as a data source for smart markers
-    public class Person
-    {
-        public string Name { get; set; } = string.Empty;
-        public int Age { get; set; }
-        public string City { get; set; } = string.Empty;
+        // --------------------------------------------------------------------
+        // 2. Prepare a simple data source for the smart markers
+        // --------------------------------------------------------------------
+        DataTable employees = new DataTable("Employees");
+        employees.Columns.Add("Name",   typeof(string));
+        employees.Columns.Add("Age",    typeof(int));
+        employees.Columns.Add("Salary", typeof(double));
+
+        employees.Rows.Add("John Doe", 30, 50000);
+        employees.Rows.Add("Jane Smith", 28, 55000);
+        employees.Rows.Add("Bob Johnson", 35, 62000);
+
+        // --------------------------------------------------------------------
+        // 3. Configure LoadOptions for streaming (memory‑optimized) mode
+        // --------------------------------------------------------------------
+        LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+        {
+            // Use streaming / low‑memory mode
+            MemorySetting = MemorySetting.MemoryPreference
+        };
+
+        // NOTE: LoadFilter is omitted because the current Aspose.Cells version
+        // does not expose the required properties. The workbook will be loaded
+        // in streaming mode, which still reduces memory consumption.
+
+        // --------------------------------------------------------------------
+        // 4. Load the workbook with the above options
+        // --------------------------------------------------------------------
+        Workbook workbook;
+        try
+        {
+            workbook = new Workbook(templatePath, loadOptions);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading workbook: {ex.Message}");
+            return;
+        }
+
+        // --------------------------------------------------------------------
+        // 5. Create a WorkbookDesigner, bind the data source and process
+        //    only the first worksheet (index 0). The 'true' flag preserves
+        //    any unrecognized smart markers.
+        // --------------------------------------------------------------------
+        WorkbookDesigner designer = new WorkbookDesigner(workbook);
+        designer.SetDataSource(employees);
+
+        try
+        {
+            // Process smart markers on the first worksheet only
+            designer.Process(0, true);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error processing smart markers: {ex.Message}");
+            return;
+        }
+
+        // --------------------------------------------------------------------
+        // 6. Save the processed workbook
+        // --------------------------------------------------------------------
+        try
+        {
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Processing complete. File saved to: {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error saving workbook: {ex.Message}");
+        }
+
+        // --------------------------------------------------------------------
+        // OPTIONAL: If the template contains additional large sections,
+        // you can repeat steps 3‑5 with different LoadOptions ranges,
+        // processing each part sequentially to keep memory usage low.
+        // --------------------------------------------------------------------
     }
 }

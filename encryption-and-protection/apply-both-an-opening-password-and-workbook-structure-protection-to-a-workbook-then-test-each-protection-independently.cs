@@ -1,95 +1,121 @@
-// Title: Set an opening password and protect workbook structure, then verify each protection with Aspose.Cells for .NET
-// Common Searches: how to add an opening password to an Excel file using Aspose.Cells C# | protect workbook structure with a password in Aspose.Cells .NET | load a password protected workbook and catch IncorrectPasswordException with Aspose.Cells | check if workbook structure protection prevents adding worksheets in Aspose.Cells | unprotect workbook structure programmatically after opening password in Aspose.Cells
-// Tags: set opening password Aspose.Cells | protect workbook structure Aspose.Cells | load password protected workbook Aspose.Cells | validate structure protection Aspose.Cells | unprotect workbook structure Aspose.Cells | handle IncorrectPasswordException Aspose.Cells
+// Title: Apply an opening password and protect workbook structure in an Excel file with Aspose.Cells for .NET, then verify each protection
+// Common Searches: how to set an opening password on an Excel workbook using Aspose.Cells in C# | protect workbook structure with Aspose.Cells to block adding new worksheets | load a password‑protected XLSX file with LoadOptions in Aspose.Cells .NET | unprotect workbook structure programmatically after Aspose.Cells protection | test that opening password enforcement works when opening a protected workbook with Aspose.Cells
+// Tags: Aspose.Cells opening password protection | Aspose.Cells workbook structure protection | LoadOptions password parameter Aspose.Cells | Unprotect workbook structure Aspose.Cells | prevent worksheet addition after structure protection Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a workbook, assigns an opening password via wb.Settings.Password, applies structure protection with wb.Protect(ProtectionType.Structure, ...), saves the file, attempts to open it without a password to trigger IncorrectPasswordException, reloads it with the correct password, tries to add a worksheet to confirm structure protection throws InvalidOperationException, then unprotects the structure using wb.Unprotect and successfully adds a new sheet before saving the final workbook.
+// The example creates a new workbook, assigns an opening password via Settings.Password, applies structure protection with Protect, saves the file, then attempts to open it without a password to confirm the opening protection. It reloads the workbook using LoadOptions with the correct password, tries to add a worksheet to verify that structure protection blocks the operation, unprotects the structure with Unprotect, adds a new worksheet successfully, and finally saves the modified workbook.
 class WorkbookProtectionDemo
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and add sample data
+            // 1. Create a new workbook and add some sample data
             Workbook wb = new Workbook();
-            Worksheet ws = wb.Worksheets[0];
-            ws.Cells["A1"].PutValue("Sample Data");
+            Worksheet sheet = wb.Worksheets[0];
+            sheet.Name = "DataSheet";
+            sheet.Cells["A1"].PutValue("Hello");
+            sheet.Cells["B1"].PutValue("World");
 
-            // ---------- Apply protections ----------
-            // 1. Set opening password (required to open the file)
-            wb.Settings.Password = "OpenPassword123";
+            // 2. Apply opening password and protect workbook structure
+            wb.Settings.Password = "open123"; // opening password
+            wb.Protect(ProtectionType.Structure, "struct123"); // structure protection
 
-            // 2. Protect workbook structure with a separate password
-            //    This prevents adding, removing, renaming, or moving worksheets.
-            wb.Protect(ProtectionType.Structure, "StructurePwd456");
+            // 3. Save the protected workbook
+            string protectedPath = "ProtectedWorkbook.xlsx";
+            wb.Save(protectedPath);
+            Console.WriteLine($"Protected workbook saved to {protectedPath}");
 
-            // Save the protected workbook
-            string filePath = "ProtectedWorkbook.xlsx";
-            wb.Save(filePath);
-            Console.WriteLine($"Workbook saved to '{filePath}'.");
-
-            // ---------- Test opening password ----------
+            // -------------------------------------------------
+            // 4. Test opening password protection (load without password)
             try
             {
-                // Attempt to load without providing the opening password – should fail
-                Workbook testOpenFail = new Workbook(filePath);
-                Console.WriteLine("ERROR: Workbook opened without password (unexpected).");
-            }
-            catch (Exception ex) when (ex.GetType().Name == "IncorrectPasswordException")
-            {
-                Console.WriteLine("Opening password correctly enforced – cannot open without password.");
+                if (!File.Exists(protectedPath))
+                    throw new FileNotFoundException("Protected workbook file not found.", protectedPath);
+
+                // Attempt to load without providing a password
+                Workbook testLoad = new Workbook(protectedPath);
+                Console.WriteLine("Workbook opened without password (unexpected).");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Unexpected exception while opening without password: {ex.Message}");
+                Console.WriteLine("Opening password protection works: " + ex.Message);
             }
 
-            // Load with the correct opening password
+            // -------------------------------------------------
+            // 5. Load workbook with opening password
             LoadOptions loadOpts = new LoadOptions(LoadFormat.Xlsx)
             {
-                Password = "OpenPassword123"
+                Password = "open123"
             };
 
-            if (!File.Exists(filePath))
-                throw new FileNotFoundException($"The file '{filePath}' was not found.");
-
-            Workbook wbOpened = new Workbook(filePath, loadOpts);
-            Console.WriteLine("Workbook opened successfully with correct opening password.");
-
-            // ---------- Test structure protection ----------
+            Workbook loadedWb;
             try
             {
-                // Attempt to add a new worksheet while structure protection is active – should fail
-                wbOpened.Worksheets.Add("NewSheet");
-                Console.WriteLine("ERROR: Worksheet added despite structure protection (unexpected).");
-            }
-            catch (InvalidOperationException)
-            {
-                Console.WriteLine("Structure protection correctly enforced – cannot add worksheet.");
+                if (!File.Exists(protectedPath))
+                    throw new FileNotFoundException("Protected workbook file not found.", protectedPath);
+
+                loadedWb = new Workbook(protectedPath, loadOpts);
+                Console.WriteLine("Workbook opened with correct opening password.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Unexpected exception while adding worksheet: {ex.Message}");
+                Console.WriteLine("Failed to open workbook with password: " + ex.Message);
+                return;
             }
 
-            // To modify the workbook structure, unprotect it using the structure password
-            wbOpened.Unprotect("StructurePwd456");
+            // 6. Test structure protection (attempt to add a sheet without unprotecting)
+            try
+            {
+                loadedWb.Worksheets.Add("NewSheetWithoutUnprotect");
+                Console.WriteLine("Added sheet without unprotecting structure (unexpected).");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Structure protection works (cannot add sheet): " + ex.Message);
+            }
 
-            // Now adding a worksheet should succeed
-            wbOpened.Worksheets.Add("NewSheet");
-            Console.WriteLine("Worksheet added after unprotecting structure.");
+            // 7. Unprotect workbook structure using the correct password
+            try
+            {
+                loadedWb.Unprotect("struct123");
+                Console.WriteLine("Workbook structure unprotected.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Failed to unprotect workbook structure: " + ex.Message);
+                return;
+            }
 
-            // Save the final workbook (optional)
-            string finalPath = "ProtectedWorkbook_Final.xlsx";
-            wbOpened.Save(finalPath);
-            Console.WriteLine($"Final workbook saved to '{finalPath}'.");
+            // 8. Now adding a new worksheet should succeed
+            try
+            {
+                loadedWb.Worksheets.Add("NewSheetAfterUnprotect");
+                Console.WriteLine("New worksheet added after unprotecting structure.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Failed to add worksheet after unprotecting: " + ex.Message);
+            }
+
+            // 9. Save the modified workbook
+            string modifiedPath = "ModifiedWorkbook.xlsx";
+            try
+            {
+                loadedWb.Save(modifiedPath);
+                Console.WriteLine($"Modified workbook saved to {modifiedPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Failed to save modified workbook: " + ex.Message);
+            }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An unexpected error occurred: " + ex.Message);
         }
     }
 }

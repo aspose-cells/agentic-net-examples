@@ -1,110 +1,115 @@
-// Title: Create a C# program with Aspose.Cells to report Excel workbooks that have optional ContentTypeProperties missing the IsNillable flag
-// Common Searches: C# Aspose.Cells find Excel workbooks where optional ContentTypeProperties are not nillable | how to generate a list of .xlsx files with missing IsNillable flag in ContentTypeProperties using Aspose.Cells | scan directory for Excel files with optional non‑nillable ContentTypeProperties in .NET | Aspose.Cells reflection example to check IsOptional and IsNillable properties in workbooks | report workbooks containing optional ContentTypeProperties without IsNillable flag in C#
-// Tags: Aspose.Cells optional ContentTypeProperties detection | C# reflection inspection of ContentTypeProperties | Excel workbook scanning for missing IsNillable flag | batch processing .xlsx files with Aspose.Cells | generate compliance report for non‑nillable optional properties
+// Title: Create a .NET program that scans .xlsx workbooks and reports optional ContentTypeProperties missing the IsNillable flag using Aspose.Cells
+// Common Searches: how to list optional ContentTypeProperties that are not nillable in Excel files with Aspose.Cells C# | C# batch process .xlsx files and export properties where IsOptional is true and IsNillable is false | using reflection to access the ContentTypeProperties collection in an Aspose.Cells workbook | generate a summary workbook of missing IsNillable flags across multiple Excel documents | Aspose.Cells example for reporting custom content type properties without IsNillable attribute
+// Tags: enumerate workbook ContentTypeProperties via reflection | detect missing IsNillable flag in optional properties | create summary Excel report of property validation results | batch scan .xlsx files with Aspose.Cells for property analysis | export ContentTypeProperties details to a new workbook
 
 using System;
 using System.IO;
-using System.Collections.Generic;
-using System.Reflection;
+using System.Collections;
 using Aspose.Cells;
 
 namespace ContentTypePropertyReport
 {
-    // The C# utility recursively enumerates .xlsx files in a folder, loads each workbook with Aspose.Cells, uses reflection to read the IsOptional and IsNillable attributes of every ContentTypeProperty, records workbooks that contain an optional property where IsNillable is false, and writes the full paths and a total count to a text report.
+    // The C# utility iterates through all .xlsx files in a folder, loads each workbook with Aspose.Cells, uses reflection to read the ContentTypeProperties collection, identifies properties where IsOptional is true and IsNillable is false, and writes the workbook name, property name, value, and flag states into a new Excel report saved to a specified location.
     class Program
     {
         static void Main(string[] args)
         {
-            // Folder containing the workbooks to scan
-            string workbooksFolder = @"C:\Workbooks";
+            // Folder containing the workbooks to analyze
+            string inputFolder = @"C:\Workbooks";
 
-            // Output report file
-            string reportPath = @"C:\Report\WorkbooksWithMissingIsNillable.txt";
+            // Path for the generated report workbook
+            string reportPath = @"C:\Report\OptionalPropertiesWithoutIsNillable.xlsx";
 
-            // Ensure the output directory exists
-            string reportDir = Path.GetDirectoryName(reportPath);
-            if (!string.IsNullOrEmpty(reportDir))
+            // Ensure input folder exists
+            if (!Directory.Exists(inputFolder))
             {
-                Directory.CreateDirectory(reportDir);
+                Console.WriteLine($"Input folder does not exist: {inputFolder}");
+                return;
             }
 
-            // List to hold workbook names that meet the criteria
-            List<string> workbooksWithIssues = new List<string>();
+            // Ensure output directory exists
+            string reportDir = Path.GetDirectoryName(reportPath);
+            if (!Directory.Exists(reportDir))
+                Directory.CreateDirectory(reportDir);
 
-            // Get all Excel files in the specified folder (including subfolders)
-            string[] excelFiles = Directory.GetFiles(workbooksFolder, "*.xlsx", SearchOption.AllDirectories);
+            // Create a new workbook for the report
+            Workbook reportWorkbook = new Workbook();
+            Worksheet reportSheet = reportWorkbook.Worksheets[0];
+            reportSheet.Name = "Report";
 
-            foreach (string filePath in excelFiles)
+            // Write header row
+            reportSheet.Cells[0, 0].PutValue("Workbook");
+            reportSheet.Cells[0, 1].PutValue("Property Name");
+            reportSheet.Cells[0, 2].PutValue("Property Value");
+            reportSheet.Cells[0, 3].PutValue("IsOptional");
+            reportSheet.Cells[0, 4].PutValue("IsNillable");
+
+            int reportRow = 1; // Start writing data from the second row
+
+            // Iterate through all Excel files in the input folder
+            foreach (string filePath in Directory.GetFiles(inputFolder, "*.xlsx"))
             {
-                // Verify the file exists before attempting to load
                 if (!File.Exists(filePath))
-                {
-                    continue;
-                }
+                    continue; // Safety check
 
                 try
                 {
-                    // Load the workbook using Aspose.Cells
-                    Workbook workbook = new Workbook(filePath);
+                    // Load the workbook
+                    Workbook wb = new Workbook(filePath);
 
-                    // Flag to indicate if this workbook has at least one offending property
-                    bool hasIssue = false;
+                    // Use reflection to access ContentTypeProperties without a direct type reference
+                    var propCollectionObj = wb.GetType()
+                                             .GetProperty("ContentTypeProperties")
+                                             ?.GetValue(wb);
 
-                    // Iterate through all ContentTypeProperties of the workbook
-                    foreach (object propObj in workbook.ContentTypeProperties)
+                    if (propCollectionObj is IEnumerable propEnumerable)
                     {
-                        // Use reflection to access IsOptional and IsNillable properties
-                        Type propType = propObj.GetType();
-                        PropertyInfo optionalProp = propType.GetProperty("IsOptional");
-                        PropertyInfo nillableProp = propType.GetProperty("IsNillable");
-
-                        if (optionalProp != null && nillableProp != null)
+                        foreach (var propObj in propEnumerable)
                         {
-                            bool isOptional = Convert.ToBoolean(optionalProp.GetValue(propObj));
-                            bool isNillable = Convert.ToBoolean(nillableProp.GetValue(propObj));
+                            if (propObj == null) continue;
 
-                            // Check for optional properties that are NOT nillable
+                            var propType = propObj.GetType();
+
+                            // Retrieve required property values via reflection
+                            bool isOptional = Convert.ToBoolean(propType.GetProperty("IsOptional")?.GetValue(propObj) ?? false);
+                            bool isNillable = Convert.ToBoolean(propType.GetProperty("IsNillable")?.GetValue(propObj) ?? false);
+
+                            // Check condition: optional and NOT nillable
                             if (isOptional && !isNillable)
                             {
-                                hasIssue = true;
-                                break; // No need to continue scanning this workbook
+                                string name = propType.GetProperty("Name")?.GetValue(propObj)?.ToString() ?? string.Empty;
+                                string value = propType.GetProperty("Value")?.GetValue(propObj)?.ToString() ?? string.Empty;
+
+                                // Write details to the report sheet
+                                reportSheet.Cells[reportRow, 0].PutValue(Path.GetFileName(filePath));
+                                reportSheet.Cells[reportRow, 1].PutValue(name);
+                                reportSheet.Cells[reportRow, 2].PutValue(value);
+                                reportSheet.Cells[reportRow, 3].PutValue(isOptional);
+                                reportSheet.Cells[reportRow, 4].PutValue(isNillable);
+                                reportRow++;
                             }
                         }
-                    }
-
-                    if (hasIssue)
-                    {
-                        // Add the workbook full path to the report list
-                        workbooksWithIssues.Add(filePath);
                     }
                 }
                 catch (Exception ex)
                 {
-                    // Log or handle errors for individual workbooks without stopping the whole process
-                    Console.WriteLine($"Error processing '{filePath}': {ex.Message}");
+                    Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                    // Continue with next file
                 }
             }
 
-            // Write the report
+            // Auto-fit columns for better readability
+            reportSheet.AutoFitColumns();
+
             try
             {
-                using (StreamWriter writer = new StreamWriter(reportPath))
-                {
-                    writer.WriteLine("Workbooks containing optional ContentTypeProperties lacking the IsNillable flag:");
-                    writer.WriteLine("--------------------------------------------------------------------------");
-                    foreach (string wb in workbooksWithIssues)
-                    {
-                        writer.WriteLine(wb);
-                    }
-                    writer.WriteLine("--------------------------------------------------------------------------");
-                    writer.WriteLine($"Total workbooks found: {workbooksWithIssues.Count}");
-                }
-
-                Console.WriteLine("Report generation completed.");
+                // Save the report workbook
+                reportWorkbook.Save(reportPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Report saved to: {reportPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to write report: {ex.Message}");
+                Console.WriteLine($"Failed to save report: {ex.Message}");
             }
         }
     }

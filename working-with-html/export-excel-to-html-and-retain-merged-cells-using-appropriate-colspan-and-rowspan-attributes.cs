@@ -1,48 +1,46 @@
-// Title: Export an Excel workbook to HTML with merged cells preserved using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an .xlsx file with Aspose.Cells and saves it as HTML, ensuring merged cells are rendered with correct colspan and rowspan attributes. | Demonstrate how to configure HtmlSaveOptions in Aspose.Cells so that merged ranges remain intact when converting a workbook to HTML.
-// Common Searches: how to export merged cells from Excel to HTML using Aspose.Cells .NET | C# Aspose.Cells HtmlSaveOptions preserve merged ranges | generate HTML from .xlsx with correct colspan and rowspan attributes | Aspose.Cells export workbook to HTML while keeping cell merges | save Excel file as HTML with merged cells using Aspose.Cells for .NET
-// Tags: Aspose.Cells HtmlSaveOptions merged cells | export Excel to HTML with colspan rowspan | C# Aspose.Cells preserve merged ranges | HTML conversion of .xlsx using Aspose | save workbook as HTML Aspose .NET
+// Title: Export an Excel workbook to HTML while preserving merged cells using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells export .xlsx to .html preserving merged cells | How to keep colspan and rowspan when converting Excel to HTML with Aspose.Cells | Aspose.Cells HtmlSaveOptions example for merged cell support in .NET | Save Excel workbook as HTML with merged ranges using Aspose.Cells C# | Convert Excel file to HTML with merged cells retained using Aspose.Cells library
+// Tags: Aspose.Cells HTML export merged cells | C# HtmlSaveOptions SaveFormat.Html | preserve colspan rowspan Aspose.Cells | convert .xlsx to .html using Aspose.Cells | export Excel to HTML with merged ranges C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Saving;
 
-// Loads an .xlsx workbook with Aspose.Cells, applies HtmlSaveOptions (UTF‑8 encoding), and saves it as HTML; merged cells are automatically emitted with appropriate colspan and rowspan attributes.
-class ExportExcelToHtml
+namespace AsposeCellsExample
 {
-    static void Main()
+    // Demonstrates loading an existing .xlsx file with Aspose.Cells, configuring HtmlSaveOptions (merged cells are retained by default), and saving the workbook as an .html file, including error handling for missing files and runtime exceptions.
+    class Program
     {
-        string inputPath = "input.xlsx";
-        string outputPath = "output.html";
-
-        try
+        static void Main()
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.html";
+
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Verify that the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
+
+                // Load the Excel workbook
+                var workbook = new Workbook(inputPath);
+
+                // Configure HTML save options (merged cells are exported by default)
+                var htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
+
+                // Save the workbook as HTML with the specified options
+                workbook.Save(outputPath, htmlOptions);
+                Console.WriteLine($"Workbook successfully saved to {outputPath}");
             }
-
-            // Load the source Excel workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure HTML save options
-            HtmlSaveOptions saveOptions = new HtmlSaveOptions
+            catch (Exception ex)
             {
-                // Set the encoding for the generated HTML
-                Encoding = System.Text.Encoding.UTF8
-                // ExportMergedCells property is not required; merged cells are handled by default
-            };
-
-            // Save the workbook as an HTML file
-            workbook.Save(outputPath, saveOptions);
-            Console.WriteLine($"Workbook successfully exported to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"Error: {ex.Message}");
+                // Handle any runtime errors gracefully
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

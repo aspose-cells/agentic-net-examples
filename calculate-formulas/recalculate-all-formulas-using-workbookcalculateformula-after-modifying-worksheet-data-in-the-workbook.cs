@@ -1,12 +1,12 @@
-// Title: Recalculate all formulas in an Excel workbook after changing cell values using Aspose.Cells Workbook.CalculateFormula in C#
-// Common Searches: C# Aspose.Cells recalculate workbook formulas after updating cell values | How to force formula recalculation in an Excel file with Aspose.Cells | Using Workbook.CalculateFormula to refresh formulas after modifying worksheet data in .NET | Aspose.Cells update formulas programmatically after cell edit C# | Recompute all Excel formulas in a saved workbook with Aspose.Cells .NET
-// Tags: Workbook.CalculateFormula C# | Aspose.Cells formula recalculation | programmatic Excel formula update | modify worksheet cells Aspose.Cells | recalculate all workbook formulas .NET
+// Title: Recalculate all formulas in an Excel workbook after updating cell values using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# recalculate workbook formulas after changing cell values | force formula evaluation in an Excel file with Workbook.CalculateFormula | update Excel formulas programmatically before saving using Aspose.Cells | recompute all formulas in a .xlsx after modifying cells with Aspose.Cells .NET | C# example to recalc formulas after editing worksheet data with Aspose.Cells
+// Tags: Workbook.CalculateFormula usage | recalculate Excel formulas Aspose.Cells | modify cell values then recalc formulas C# | Aspose.Cells formula evaluation before save | password protected workbook handling Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing Excel file (or creates a new workbook if missing), changes the values of cells A1 and B1 on the first worksheet, calls Workbook.CalculateFormula to recompute every formula in the workbook, and saves the updated file, handling password‑protected workbooks and general exceptions.
+// The sample loads an existing workbook (or creates a new one), changes the values of cells A1 and B1 on the first worksheet, calls Workbook.CalculateFormula to recompute every formula in the workbook, and then saves the updated file. It also demonstrates handling password‑protected files and proper resource disposal.
 class Program
 {
     static void Main()
@@ -18,45 +18,58 @@ class Program
 
         try
         {
-            // Load existing workbook if it exists
+            // Load existing workbook if it exists; otherwise create a new one.
             if (File.Exists(inputPath))
             {
                 try
                 {
-                    // Attempt to load; if the file is password‑protected an exception will be thrown
-                    var loadOptions = new LoadOptions();
-                    workbook = new Workbook(inputPath, loadOptions);
+                    workbook = new Workbook(inputPath);
                 }
-                catch (CellsException ex) when (ex.Message.Contains("password"))
+                catch (CellsException ex)
                 {
-                    Console.WriteLine("The input workbook is password protected. Unable to load it.");
-                    return;
+                    // Handle password‑protected workbook or other loading issues.
+                    if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        Console.WriteLine($"The workbook \"{inputPath}\" is password protected. Unable to open it.");
+                        return;
+                    }
+                    else
+                    {
+                        Console.WriteLine($"Failed to load workbook \"{inputPath}\": {ex.Message}");
+                        return;
+                    }
                 }
             }
             else
             {
-                // Create a new workbook when the input file is missing
+                // No input file – create a new workbook with a default worksheet.
                 workbook = new Workbook();
-                Console.WriteLine("Input file not found. A new workbook has been created.");
+                workbook.Worksheets[0].Name = "Sheet1";
             }
 
-            // Get the first worksheet
+            // Access the first worksheet.
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Modify some cell values
+            // Modify data: set A1 to 10 and B1 to 20.
             sheet.Cells["A1"].PutValue(10);
             sheet.Cells["B1"].PutValue(20);
 
-            // Recalculate all formulas in the workbook
+            // Recalculate all formulas in the workbook.
             workbook.CalculateFormula();
 
-            // Save the workbook with updated values and formulas
+            // Save the updated workbook.
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
+            // Catch any unexpected errors.
             Console.WriteLine($"An error occurred: {ex.Message}");
+        }
+        finally
+        {
+            // Release resources if needed.
+            workbook?.Dispose();
         }
     }
 }

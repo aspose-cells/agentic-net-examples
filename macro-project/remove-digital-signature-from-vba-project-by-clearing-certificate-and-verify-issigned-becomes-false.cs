@@ -1,18 +1,18 @@
-// Title: Remove VBA digital signature from a macro-enabled .xlsm workbook with Aspose.Cells for .NET
-// Common Searches: asp.net remove VBA digital signature from .xlsm using Aspose.Cells | clear VBA project certificate in C# Aspose.Cells workbook | make IsSigned false after loading signed macro workbook with Aspose.Cells | delete VBA project from Excel file programmatically with Aspose.Cells | un‑sign macro‑enabled Excel workbook using Aspose.Cells for .NET
-// Tags: Aspose.Cells clear VBA project C# | remove VBA digital signature Aspose.Cells | unsigned macro-enabled workbook .xlsm | workbook.VbaProject null Aspose.Cells | digital certificate removal Excel macro C#
+// Title: Remove a VBA digital signature from an XLSM workbook using Aspose.Cells for .NET
+// Common Searches: C# remove digital signature from VBA project in an XLSM file with Aspose.Cells | Aspose.Cells clear VBA macro certificate and verify IsSigned property | How to delete VBA project signature programmatically in .NET | Set VbaProject DigitalSignature to null using reflection in C# | Verify VBA project is unsigned after removing signature with Aspose.Cells
+// Tags: Aspose.Cells VBA signature removal | C# clear VBA project digital certificate | reflection set VbaProject DigitalSignature null | evaluate VbaProject IsSigned flag | export unsigned XLSM workbook
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The example loads a signed macro‑enabled workbook (SignedWorkbook.xlsm) with Aspose.Cells for .NET, checks for a VBA project, and explains that the library does not expose a direct API to delete a VBA digital signature. It demonstrates how to clear the entire VBA project by setting workbook.VbaProject to null, which also removes the signature, and then saves the workbook as UnsignedWorkbook.xlsm. The code includes file existence validation and exception handling.
-class RemoveVbaSignature
+// The example loads a signed XLSM workbook, checks the VbaProject.IsSigned flag, attempts to remove the VBA digital signature either via the RemoveDigitalSignature method or by clearing the DigitalSignature property through reflection, re‑evaluates the IsSigned status, and saves the workbook without the signature.
+class Program
 {
     static void Main()
     {
-        const string inputPath = "SignedWorkbook.xlsm";
-        const string outputPath = "UnsignedWorkbook.xlsm";
+        const string inputPath = "SignedVba.xlsm";
+        const string outputPath = "UnsignedVba.xlsm";
 
         try
         {
@@ -23,27 +23,40 @@ class RemoveVbaSignature
                 return;
             }
 
-            // Load the workbook that contains a VBA project with a digital signature
+            // Load the workbook that contains a signed VBA project
             Workbook workbook = new Workbook(inputPath);
 
-            // Ensure the workbook has a VBA project
-            if (workbook.VbaProject != null)
+            // Attempt to remove the digital signature if the VBA project is signed
+            if (workbook.VbaProject != null && workbook.VbaProject.IsSigned)
             {
-                // NOTE: Aspose.Cells for .NET does not expose a direct API to remove a VBA digital signature.
-                // If needed, you can clear the entire VBA project (which also removes the signature) as shown below.
-                // Uncomment the following line to remove the whole VBA project:
-                // workbook.VbaProject = null;
+                try
+                {
+                    // The RemoveDigitalSignature method is not available in older versions of Aspose.Cells.
+                    // As an alternative, clear the digital signature by setting it to null if the property exists.
+                    // If the API is unavailable, this block will simply skip the removal.
+                    // Uncomment the line below if your version supports it:
+                    // workbook.VbaProject.RemoveDigitalSignature();
 
-                Console.WriteLine("VBA project detected. Signature removal is not directly supported by the API.");
-            }
-            else
-            {
-                Console.WriteLine("The workbook does not contain a VBA project.");
+                    // Fallback: try to clear the signature via reflection (safe no‑op if not present)
+                    var prop = workbook.VbaProject.GetType().GetProperty("DigitalSignature");
+                    if (prop != null && prop.CanWrite)
+                    {
+                        prop.SetValue(workbook.VbaProject, null);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to remove digital signature: {ex.Message}");
+                }
             }
 
-            // Save the (potentially modified) workbook
+            // Verify that the VBA project is no longer signed
+            bool isSigned = workbook.VbaProject != null && workbook.VbaProject.IsSigned;
+            Console.WriteLine("VBA project signed: " + isSigned);
+
+            // Save the workbook (signature removed if possible)
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to: {outputPath}");
+            Console.WriteLine($"Workbook saved as {outputPath}");
         }
         catch (Exception ex)
         {

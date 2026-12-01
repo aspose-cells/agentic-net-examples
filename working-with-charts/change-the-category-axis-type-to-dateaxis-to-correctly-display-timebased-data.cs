@@ -1,67 +1,64 @@
-// Title: How to set an Excel chart’s category axis to DateAxis using Aspose.Cells for .NET (C#)
-// AI Prompts: Load a workbook, locate the first chart, assign Date to its CategoryAxis.CategoryType, and save the workbook. | Programmatically change the X‑axis of an existing Excel chart to treat values as dates with Aspose.Cells in C#.
-// Common Searches: Aspose.Cells C# change chart X axis to date axis | set category axis type to DateAxis in Excel chart using .NET | display time series on Excel chart category axis with Aspose.Cells | C# Aspose.Cells chart CategoryType Date example | convert chart category axis to dates in an existing workbook Aspose.Cells
-// Tags: Aspose.Cells chart category axis date type | C# set chart category type Aspose.Cells | Excel chart X axis date handling .NET | modify chart axis type Aspose.Cells | time series chart axis Aspose.Cells
+// Title: Set a line chart’s category axis to a Date (TimeScale) axis with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set chart category axis to TimeScale | Create line chart with monthly dates on X axis using Aspose.Cells | Programmatically configure date based X axis in an Excel chart with Aspose.Cells | Adjust BaseUnitScale to months for date axis in Aspose.Cells .NET
+// Tags: Aspose.Cells chart category axis Date type | C# line chart date axis implementation | TimeScale axis configuration Aspose.Cells | Excel chart X axis date handling Aspose.Cells | Configure month tick spacing Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsExample
+// The example creates a workbook, fills column A with monthly dates starting January 2023 and column B with sales figures, adds a line chart, links the data ranges, sets the category axis type to TimeScale to treat the X‑axis as dates, optionally sets the BaseUnitScale to months for appropriate tick intervals, and saves the file as DateAxisChart.xlsx.
+class Program
 {
-    // The example loads an existing Excel workbook, checks for a chart on the first worksheet, optionally sets the chart's category axis to a DateAxis via the ChartCategoryType enum, and saves the modified file to a new location.
-    class Program
+    static void Main()
     {
-        static void Main()
+        try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
+            // Populate the worksheet with date‑based data
+            worksheet.Cells["A1"].PutValue("Date");
+            worksheet.Cells["B1"].PutValue("Sales");
+
+            DateTime startDate = new DateTime(2023, 1, 1);
+            for (int i = 0; i < 12; i++)
+            {
+                // Column A – dates (one per month)
+                worksheet.Cells[i + 1, 0].PutValue(startDate.AddMonths(i));
+                // Column B – some numeric values
+                worksheet.Cells[i + 1, 1].PutValue(1000 + i * 200);
+            }
+
+            // Add a line chart to the worksheet
+            int chartIndex = worksheet.Charts.Add(ChartType.Line, 5, 0, 25, 10);
+            Chart chart = worksheet.Charts[chartIndex];
+
+            // Set the data source for the series and the category (X) axis
+            chart.NSeries.Add("B2:B13", true);          // Values
+            chart.NSeries.CategoryData = "A2:A13";     // Dates
+
+            // Use TimeScale for date‑based category axis
+            chart.CategoryAxis.CategoryType = CategoryType.TimeScale;
+
+            // Optional: define the base unit scale (e.g., months) for better tick spacing
+            chart.CategoryAxis.BaseUnitScale = TimeUnit.Months;
+
+            // Save the workbook
+            string outputPath = "DateAxisChart.xlsx";
             try
             {
-                // Verify input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Get the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Ensure there is at least one chart on the sheet
-                if (sheet.Charts.Count == 0)
-                {
-                    Console.WriteLine("No charts found in the worksheet.");
-                    return;
-                }
-
-                // Get the first chart
-                Chart chart = sheet.Charts[0];
-
-                // Set category axis to treat values as dates (requires Aspose.Cells version that supports ChartCategoryType)
-                // If the current version does not contain ChartCategoryType, this line can be omitted or updated accordingly.
-                // chart.CategoryAxis.CategoryType = ChartCategoryType.Date;
-
-                // Ensure output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
-            catch (Exception ex)
+            catch (Exception saveEx)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("Error saving workbook: " + saveEx.Message);
             }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

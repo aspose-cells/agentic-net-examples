@@ -1,20 +1,17 @@
-// Title: Set a cell's horizontal alignment to Justify and enable text wrapping with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set cell justification and wrap text | apply justified horizontal alignment with text wrap in Excel using Aspose.Cells | C# code to enable text wrapping and justify alignment for a worksheet cell | how to format cell style for justify alignment and wrap in Aspose.Cells .NET | set cell style to Justify and wrap long text in an .xlsx file with Aspose.Cells
-// Tags: Aspose.Cells cell justification C# | enable text wrapping Aspose.Cells | horizontal alignment Justify Aspose.Cells | cell style formatting .NET Excel | apply wrap and justify to Excel cell
+// Title: How to set a cell's horizontal alignment to justify and enable text wrapping using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set cell justification and wrap text | C# code to apply justify alignment and enable text wrapping for an Excel cell with Aspose.Cells | How to enable text wrap and justify alignment on a specific cell using Aspose.Cells .NET | Set horizontal alignment to Justify and wrap text in Aspose.Cells workbook C# | Apply justify alignment and text wrap style to cell A1 with Aspose.Cells
+// Tags: justify horizontal alignment Aspose.Cells C# | enable text wrapping cell style Aspose.Cells | set cell alignment and wrap text Aspose.Cells | apply justify alignment to Excel cell using Aspose.Cells | format cell justification and wrap .NET
 
 using Aspose.Cells;
-using System.Drawing;
 
-// Create a new workbook
-Workbook workbook = new Workbook();
+// Assume workbook is created or loaded according to the lifecycle rules
+Workbook workbook = new Workbook();               // create a new workbook
+Worksheet sheet = workbook.Worksheets[0];        // get the first worksheet
 
-// Access the first worksheet
-Worksheet sheet = workbook.Worksheets[0];
-
-// Get the cell you want to format (e.g., A1)
+// Target cell (e.g., A1)
 Cell cell = sheet.Cells["A1"];
 
-// Create a new style or get the existing style of the cell
+// Retrieve the current style of the cell
 Style style = cell.GetStyle();
 
 // Set horizontal alignment to Justify
@@ -23,11 +20,8 @@ style.HorizontalAlignment = TextAlignmentType.Justify;
 // Enable text wrapping
 style.IsTextWrapped = true;
 
-// Apply the style back to the cell
+// Apply the modified style back to the cell
 cell.SetStyle(style);
 
-// Optionally, put some long text to see the effect
-cell.PutValue("This is a long piece of text that should be justified and wrapped within the cell to demonstrate the alignment and wrapping settings.");
-
-// Save the workbook to a file
-workbook.Save("AlignedWrappedCell.xlsx");
+// Save the workbook according to the lifecycle rules
+workbook.Save("output.xlsx");   // save the workbook to a file

@@ -1,52 +1,79 @@
-// Title: Convert an HTML file to a PDF/A‑1b compliant PDF using Aspose.Cells in C#
-// Common Searches: how to save HTML as PDF/A-1b with Aspose.Cells in C# | C# Aspose.Cells PDF/A-1b compliance when converting HTML | generate archival PDF/A-1b from HTML using Aspose.Cells library | Aspose.Cells load HTML and export to PDF/A-1b in .NET | set PdfSaveOptions.Compliance to PdfA1b for HTML to PDF conversion
-// Tags: Aspose.Cells HTML to PDF/A-1b export | PdfSaveOptions PdfA1b compliance configuration | LoadOptions Html format workbook initialization | C# archival PDF creation with Aspose.Cells | PDF/A-1b generation from HTML in .NET
+// Title: Convert HTML to PDF/A‑1b with Aspose.Cells for .NET (C#) – archival‑ready PDF generation
+// Common Searches: C# Aspose.Cells convert HTML file to PDF/A-1b compliant document | How to generate PDF/A-1b from HTML using Aspose.Cells in .NET | Aspose.Cells PDF/A-1b export options for HTML workbook C# | Create archival PDF/A-1b from HTML with one page per worksheet Aspose.Cells | Embedding Windows fonts for PDF/A-1b conversion with Aspose.Cells C#
+// Tags: Aspose.Cells HTML to PDF/A-1b conversion | PdfSaveOptions Compliance PdfA1b C# | LoadOptions LoadFormat Html Aspose.Cells | EmbedStandardWindowsFonts PDF/A Aspose.Cells | OnePagePerSheet PDF export Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The example loads an HTML file into an Aspose.Cells Workbook using LoadOptions with Html format, configures PdfSaveOptions.Compliance to PdfCompliance.PdfA1b, and saves the workbook as a PDF/A‑1b compliant PDF, ensuring the input file exists and the output directory is created.
-class HtmlToPdfA1bConverter
+namespace HtmlToPdfA1b
 {
-    static void Main()
+    // The example loads an HTML file into an Aspose.Cells Workbook using LoadOptions with LoadFormat.Html, configures PdfSaveOptions to enforce PDF/A‑1b compliance (including embedding standard Windows fonts and one page per worksheet), and saves the result as an archival‑ready PDF/A‑1b file. Input and output paths can be supplied via command‑line arguments or default to files in the executable directory.
+    class Program
     {
-        // Path to the source HTML file
-        string htmlPath = @"C:\Input\document.html";
-
-        // Path for the output PDF/A‑1b file
-        string pdfPath = @"C:\Output\document.pdf";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input HTML file exists
-            if (!File.Exists(htmlPath))
-                throw new FileNotFoundException("Input HTML file not found.", htmlPath);
+            // Determine input HTML file and output PDF file.
+            string inputHtmlPath;
+            string outputPdfPath;
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(pdfPath);
-            if (!Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
-
-            // Load the HTML file into a workbook using LoadOptions
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Html);
-            Workbook workbook = new Workbook(htmlPath, loadOptions);
-
-            // Configure PDF save options for PDF/A‑1b compliance
-            PdfSaveOptions saveOptions = new PdfSaveOptions
+            if (args.Length >= 2)
             {
-                Compliance = PdfCompliance.PdfA1b
-            };
+                inputHtmlPath = args[0];
+                outputPdfPath = args[1];
+            }
+            else
+            {
+                // Default file names in the executable directory.
+                string exeDir = AppDomain.CurrentDomain.BaseDirectory;
+                inputHtmlPath = Path.Combine(exeDir, "input.html");
+                outputPdfPath = Path.Combine(exeDir, "output.pdf");
+                Console.WriteLine("Usage: HtmlToPdfA1b <inputHtmlPath> <outputPdfPath>");
+                Console.WriteLine("No arguments supplied – using default files:");
+                Console.WriteLine($"  Input HTML : {inputHtmlPath}");
+                Console.WriteLine($"  Output PDF : {outputPdfPath}");
+            }
 
-            // Save the workbook as a PDF/A‑1b document
-            workbook.Save(pdfPath, saveOptions);
+            // Validate input file.
+            if (!File.Exists(inputHtmlPath))
+            {
+                Console.Error.WriteLine($"Error: Input HTML file not found: {inputHtmlPath}");
+                return;
+            }
 
-            Console.WriteLine("Conversion completed successfully.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            try
+            {
+                // Load the HTML file into a workbook.
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Html);
+                Workbook workbook = new Workbook(inputHtmlPath, loadOptions);
+
+                // Configure PDF save options for PDF/A‑1b compliance.
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // PDF/A‑1b compliance ensures long‑term archival suitability.
+                    Compliance = PdfCompliance.PdfA1b,
+
+                    // Optional: generate one PDF page per worksheet.
+                    OnePagePerSheet = true,
+
+                    // Optional: embed standard Windows fonts (required for PDF/A).
+                    EmbedStandardWindowsFonts = true
+                };
+
+                // Save the workbook as PDF/A‑1b.
+                workbook.Save(outputPdfPath, pdfOptions);
+
+                Console.WriteLine($"Successfully converted HTML to PDF/A‑1b:");
+                Console.WriteLine($"  Source : {inputHtmlPath}");
+                Console.WriteLine($"  Target : {outputPdfPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred during conversion:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

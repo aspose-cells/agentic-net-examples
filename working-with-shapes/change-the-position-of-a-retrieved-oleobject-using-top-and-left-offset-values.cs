@@ -1,14 +1,13 @@
-// Title: Shift an OleObject’s position in an Excel worksheet using top and left offsets with Aspose.Cells for .NET
-// AI Prompts: Retrieve the first OleObject from a worksheet, increase its Top by 20 points and Left by 30 points, then save the workbook using Aspose.Cells. | Programmatically adjust the placement of an embedded OLE object in Excel by applying top and left offset values with C# and Aspose.Cells.
-// Common Searches: C# Aspose.Cells how to move an OleObject down and right in Excel | set OleObject Top property Aspose.Cells .NET example | change position of embedded OLE object programmatically using Aspose.Cells | adjust OleObject coordinates worksheet Aspose.Cells C# tutorial | offset OleObject location in Excel file with Aspose.Cells API
-// Tags: oleobject position offset Aspose.Cells | modify oleobject top left C# | adjust embedded OLE object placement .NET | excel worksheet oleobject relocation Aspose | aspocells oleobject coordinate update
+// Title: Move an embedded OLE object to a new top‑left position in an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: how to set OleObject top and left values with Aspose.Cells C# | Aspose.Cells .NET move embedded OLE object to specific coordinates | programmatically change position of OLE object in Excel workbook using Aspose | adjust OLE object offset in worksheet with Aspose.Cells API | C# code to reposition OleObject in Excel file using Aspose.Cells
+// Tags: Aspose.Cells set OleObject position | OleObject Top property .NET | adjust OLE object coordinates Excel | move embedded OLE object Aspose.Cells | change OleObject offset C#
 
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// Loads an Excel workbook, retrieves the first OleObject from the first worksheet, adds 20 points to its Top and 30 points to its Left to reposition it, and saves the updated file.
+// The example loads a workbook, accesses the first worksheet, checks for an embedded OLE object, retrieves it, updates its Top and Left properties with specified offset values, and saves the workbook to a new file.
 class Program
 {
     static void Main()
@@ -18,7 +17,7 @@ class Program
             string inputPath = "input.xlsx";
             string outputPath = "output.xlsx";
 
-            // Verify that the input file exists
+            // Verify input file exists
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
@@ -31,20 +30,23 @@ class Program
             // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Ensure there is at least one OleObject
-            if (sheet.OleObjects.Count > 0)
+            // Ensure there is at least one OLE object
+            if (sheet.OleObjects.Count == 0)
             {
-                // Retrieve the first OleObject
-                OleObject ole = sheet.OleObjects[0];
+                Console.WriteLine("No OLE objects found in the worksheet.");
+                return;
+            }
 
-                // Apply top and left offsets
-                ole.Top += 20;   // move down
-                ole.Left += 30;  // move right
-            }
-            else
-            {
-                Console.WriteLine("No OleObjects found in the worksheet.");
-            }
+            // Retrieve the first OLE object
+            OleObject oleObject = sheet.OleObjects[0];
+
+            // Define new top and left offset values (in points)
+            int newTopOffset = 50;   // example top offset
+            int newLeftOffset = 100; // example left offset
+
+            // Change the position of the OLE object
+            oleObject.Top = newTopOffset;
+            oleObject.Left = newLeftOffset;
 
             // Save the modified workbook
             workbook.Save(outputPath);

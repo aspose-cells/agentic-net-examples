@@ -1,52 +1,48 @@
-// Title: How to apply an AutoFilter to a header row and freeze that row using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that creates a new workbook, adds a header row, defines an AutoFilter over the header range, freezes the header row with FreezePanes, and saves the file using Aspose.Cells. | Show the exact Aspose.Cells API calls required to set an AutoFilter range and to freeze the first worksheet row while keeping filter controls visible.
-// Common Searches: Aspose.Cells C# set AutoFilter on first row and keep filter dropdowns visible | C# freeze top row after applying AutoFilter with Aspose.Cells | How to use FreezePanes together with AutoFilter range in Aspose.Cells for .NET | Apply AutoFilter to header and freeze pane in generated Excel using Aspose.Cells C#
-// Tags: autofilter range definition Aspose.Cells C# | freeze top row panes Aspose.Cells C# | apply autofilter and freeze header Aspose.Cells | Excel .xlsx generation with AutoFilter Aspose.Cells | worksheet FreezePanes usage Aspose.Cells C#
+// Title: Apply an AutoFilter to a header row and freeze the first row using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# example for adding an AutoFilter to the first row and freezing it | how to keep filter dropdowns visible by freezing header row in Aspose.Cells | C# code to set AutoFilter range and freeze panes in an Excel workbook with Aspose.Cells | freeze top row while using AutoFilter in Aspose.Cells for .NET
+// Tags: autofilter header row Aspose.Cells | freeze panes first row C# | set autofilter range Aspose.Cells .NET | keep filter controls visible Aspose.Cells | worksheet freeze top row Aspose.Cells
 
 using Aspose.Cells;
 using System;
 
-// The example creates a new workbook, writes a header and sample data, sets an AutoFilter over the range A1:C3, freezes the first row with FreezePanes to keep filter controls visible, and saves the file as AutoFilterAndFreeze.xlsx.
+// Creates a new workbook, adds a header row with sample data, applies an AutoFilter to the range A1:C4, freezes the first row so filter controls stay visible, and saves the file as AutoFilterAndFreeze.xlsx.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+        // Create a new workbook
+        Workbook workbook = new Workbook();
 
-            // Populate header row
-            sheet.Cells["A1"].PutValue("ID");
-            sheet.Cells["B1"].PutValue("Name");
-            sheet.Cells["C1"].PutValue("Score");
+        // Access the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
 
-            // Add sample data
-            sheet.Cells["A2"].PutValue(1);
-            sheet.Cells["B2"].PutValue("Alice");
-            sheet.Cells["C2"].PutValue(85);
-            sheet.Cells["A3"].PutValue(2);
-            sheet.Cells["B3"].PutValue("Bob");
-            sheet.Cells["C3"].PutValue(92);
-            // Additional rows can be added similarly
+        // Add header row
+        sheet.Cells["A1"].PutValue("Name");
+        sheet.Cells["B1"].PutValue("Age");
+        sheet.Cells["C1"].PutValue("Country");
 
-            // Apply AutoFilter to the header row (first row) covering all data rows
-            sheet.AutoFilter.Range = "A1:C3";
+        // Add sample data
+        sheet.Cells["A2"].PutValue("Alice");
+        sheet.Cells["B2"].PutValue(30);
+        sheet.Cells["C2"].PutValue("USA");
 
-            // Freeze the header row so filter controls stay visible
-            // Freeze rows above row index 1 (i.e., the first row) and no columns
-            // Use the overload that includes total rows and columns to avoid API mismatch
-            int totalRows = sheet.Cells.MaxDataRow + 1;      // total rows in the sheet
-            int totalColumns = sheet.Cells.MaxDataColumn + 1; // total columns in the sheet
-            sheet.FreezePanes(1, 0, totalRows, totalColumns);
+        sheet.Cells["A3"].PutValue("Bob");
+        sheet.Cells["B3"].PutValue(25);
+        sheet.Cells["C3"].PutValue("UK");
 
-            // Save the workbook
-            workbook.Save("AutoFilterAndFreeze.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+        sheet.Cells["A4"].PutValue("Charlie");
+        sheet.Cells["B4"].PutValue(28);
+        sheet.Cells["C4"].PutValue("Canada");
+
+        // Apply AutoFilter to the header row (first row)
+        // The range includes all columns with data
+        sheet.AutoFilter.Range = "A1:C4";
+
+        // Freeze the header row so filter controls stay visible
+        // Freeze first row (row index 1) and no columns
+        sheet.FreezePanes(1, 0, 1, 0);
+
+        // Save the workbook
+        workbook.Save("AutoFilterAndFreeze.xlsx");
     }
 }

@@ -1,63 +1,45 @@
-// Title: How to configure internal padding for a TextBox shape using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set internal padding of a TextBox shape in Excel | example of adjusting textbox margins with Aspose.Cells .NET | C# code to increase text padding inside a shape using Aspose.Cells | how to use TextBox.InternalMargin property in Aspose.Cells | set textbox internal margins in an Excel workbook with Aspose.Cells
-// Tags: Aspose.Cells TextBox internal margin | C# set textbox padding Excel | Aspose.Cells shape margin configuration | Excel textbox padding .NET | Aspose.Cells TextBox margin property example
+// Title: How to add padding to a textbox shape in an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set left and right margins of a textbox shape | adjust padding inside Excel textbox with TextBoxOptions in .NET | disable auto‑size and define internal margins for a shape textbox using Aspose.Cells | set top and bottom margin points for a textbox shape in a generated XLSX file | C# example of configuring textbox padding in Aspose.Cells workbook
+// Tags: Aspose.Cells TextBoxOptions margin settings | C# set textbox shape padding points | Excel shape internal margins Aspose.Cells | textbox autosize off Aspose.Cells | save workbook with padded textbox Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
-using System.Drawing;
+using Aspose.Cells.Drawing.Texts;
 
-namespace AsposeCellsExample
+// The example creates a workbook, inserts a textbox shape, turns off its auto‑size feature, applies left, right, top, and bottom internal margins in points via TextBoxOptions, and saves the result as an XLSX file.
+class Program
 {
-    // The sample creates a new Workbook, adds a TextBox shape to the first worksheet, assigns text and line weight, and saves the file as 'TextboxWithMargins.xlsx'. It demonstrates where to apply the TextBox.InternalMargin property to control the padding around the text inside the shape.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
-            {
-                // Create a new workbook
-                var workbook = new Workbook();
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
-                // Access the first worksheet
-                var sheet = workbook.Worksheets[0];
+            // Add a textbox shape to the worksheet.
+            // Parameters: upper left row, upper left column, row offset (pixels), column offset (pixels), width (points), height (points)
+            Shape textBox = worksheet.Shapes.AddTextBox(1, 1, 0, 0, 200, 100);
+            textBox.Text = "This is a sample text inside the textbox. Adjusting margins adds padding around the text.";
 
-                // Add a textbox shape at cell B2 (row 1, column 1) with size 200x100 points
-                TextBox textbox = sheet.Shapes.AddTextBox(1, 1, 0, 0, 200, 100);
+            // Ensure the textbox does not auto‑size so that the margins are respected
+            textBox.TextBody.TextAlignment.AutoSize = false;
 
-                // Set the text of the textbox
-                textbox.Text = "Sample text with custom padding.";
+            // Set internal margins (padding) in points. 1 point = 1/72 inch.
+            textBox.TextBoxOptions.LeftMarginPt   = 12; // left padding
+            textBox.TextBoxOptions.RightMarginPt  = 12; // right padding
+            textBox.TextBoxOptions.TopMarginPt    = 8;  // top padding
+            textBox.TextBoxOptions.BottomMarginPt = 8;  // bottom padding
 
-                // Set simple line formatting
-                textbox.Line.Weight = 1;
-
-                // Optionally set line dash style if the enum is available
-                // (Commented out to avoid compilation issues on older versions)
-                // textbox.Line.DashStyle = LineDashStyle.Solid;
-
-                // Optionally set fill color if the property exists
-                // (Commented out to avoid compilation issues on older versions)
-                // textbox.FillColor = Color.LightYellow;
-
-                // Define output file path
-                string outputPath = "TextboxWithMargins.xlsx";
-
-                // Ensure the directory exists before saving
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            // Save the workbook to a file.
+            string outputPath = "MarginTextBox.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

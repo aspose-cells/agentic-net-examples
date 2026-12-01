@@ -1,46 +1,31 @@
-// Title: Save an Aspose.Cells workbook as a UTF-8 CSV file with a Byte Order Mark in C#
-// Common Searches: how to export a workbook to CSV with UTF-8 BOM using Aspose.Cells in C# | Aspose.Cells C# save worksheet as CSV with byte order mark | set UTF8Encoding(true) for CSV output in Aspose.Cells .NET | C# TxtSaveOptions CSV encoding with BOM Aspose.Cells example | write CSV file with BOM from Aspose.Cells workbook C#
-// Tags: Aspose.Cells CSV export BOM | TxtSaveOptions CSV UTF-8 encoding | C# workbook to CSV with Byte Order Mark | UTF8Encoding true Aspose.Cells CSV | export workbook as CSV with BOM
+// Title: How to export an Aspose.Cells workbook to CSV with a UTF-8 Byte Order Mark using C#
+// Common Searches: Aspose.Cells C# save workbook as CSV with UTF-8 BOM | C# TxtSaveOptions CSV encoding include byte order mark | Generate CSV with UTF-8 BOM using Aspose.Cells library | Set CSV separator and BOM in Aspose.Cells .NET | Export Excel to CSV with UTF-8 BOM in .NET Core
+// Tags: Aspose.Cells CSV export with UTF-8 BOM | TxtSaveOptions UTF-8 encoding Aspose.Cells | C# workbook to CSV with byte order mark | CSV separator configuration Aspose.Cells | SaveFormat.CSV options Aspose.Cells | UTF8Encoding true BOM Aspose.Cells | Export Excel to CSV .NET
 
-using System;
-using System.IO;
 using System.Text;
 using Aspose.Cells;
 
-// The example creates a Workbook, fills it with sample data, configures TxtSaveOptions to use UTF8Encoding(true) so a Byte Order Mark is written, and saves the workbook as a CSV file named 'output.csv', handling any exceptions.
+// The example creates a Workbook, adds sample data, configures TxtSaveOptions for CSV format with UTF-8 encoding that emits a Byte Order Mark, sets the comma separator, and saves the file as 'output.csv' using Aspose.Cells in C#.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+        // Create a new workbook (or load an existing one)
+        Workbook workbook = new Workbook();
 
-            // Populate the first worksheet with sample data
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Name");
-            sheet.Cells["B1"].PutValue("Age");
-            sheet.Cells["A2"].PutValue("Alice");
-            sheet.Cells["B2"].PutValue(30);
-            sheet.Cells["A3"].PutValue("Bob");
-            sheet.Cells["B3"].PutValue(25);
+        // Populate the first worksheet with sample data
+        Worksheet sheet = workbook.Worksheets[0];
+        sheet.Cells["A1"].PutValue("Name");
+        sheet.Cells["B1"].PutValue("Age");
+        sheet.Cells["A2"].PutValue("Alice");
+        sheet.Cells["B2"].PutValue(30);
 
-            // Set CSV save options to use UTF-8 encoding with a Byte Order Mark (BOM)
-            TxtSaveOptions csvOptions = new TxtSaveOptions(SaveFormat.CSV);
-            csvOptions.Encoding = new UTF8Encoding(true); // 'true' ensures the BOM is written
+        // Configure CSV save options to include a UTF-8 BOM
+        TxtSaveOptions csvOptions = new TxtSaveOptions(SaveFormat.CSV);
+        csvOptions.Encoding = new UTF8Encoding(true); // true => emit BOM
+        csvOptions.Separator = ','; // standard comma separator
 
-            // Define output file path
-            string outputPath = "output.csv";
-
-            // Export the workbook to a CSV file with the specified options
-            workbook.Save(outputPath, csvOptions);
-
-            Console.WriteLine($"Workbook successfully saved to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
-        }
+        // Export the workbook to CSV with the specified options
+        workbook.Save("output.csv", csvOptions);
     }
 }

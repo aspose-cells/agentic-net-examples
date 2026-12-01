@@ -1,80 +1,85 @@
-// Title: How to change the number of points on a star auto shape in an Excel workbook with Aspose.Cells for .NET (C#)
-// AI Prompts: Set a custom point count for a star auto shape by calculating and assigning the first adjustment value using Aspose.Cells in C#. | Convert a rectangle shape to a 5‑point star and then modify its geometry to an 8‑point star via the Adjustments collection. | Implement safe adjustment handling that checks for the Adjustments collection before setting values to prevent runtime errors.
-// Common Searches: Aspose.Cells C# change star shape points programmatically | set star auto shape point count Excel using Aspose.Cells | how to adjust star geometry with adjustment values in Aspose.Cells .NET | convert rectangle to star shape and modify points Aspose.Cells | check Adjustments collection before setting shape properties Aspose.Cells
-// Tags: Aspose.Cells set star shape adjustment value | auto shape point count modification C# | Excel star geometry adjustment Aspose.Cells | dynamic shape conversion rectangle to star Aspose.Cells | safe adjustments collection handling .NET
+// Title: Set a star auto shape's inner radius ratio by adjusting its guide value with Aspose.Cells for .NET (C#)
+// Common Searches: how to change the inner radius of a star auto shape using Aspose.Cells in C# | Aspose.Cells programmatically modify shape adjustment guide values | add an adjustment guide to an auto shape when none exist with Aspose.Cells .NET | C# example for updating star shape geometry in an Excel workbook via Aspose.Cells | adjust star shape points count by setting adjustment guide in Aspose.Cells
+// Tags: Aspose.Cells set shape adjustment guide C# | modify star auto shape geometry Aspose.Cells | add shape guide to auto shape Aspose.Cells | adjust inner radius ratio of star shape .NET | Aspose.Cells shape geometry manipulation | C# update shape adjustment values Excel
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, adds a rectangle shape, converts it to a 5‑point star, computes a normalized adjustment value based on a desired point count, safely assigns the first adjustment when the Adjustments collection is available, and saves the result as StarAdjusted.xlsx.
-class Program
+namespace ShapeAdjustDemo
 {
-    static void Main()
+    // The example creates a new workbook, adds a 5‑point star auto shape, accesses its geometry adjustment guides, updates (or adds) the first guide to change the inner‑radius ratio, and saves the workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet.
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            // Path to output workbook
+            string outputPath = "StarShapeAdjustDemo.xlsx";
 
-            // Add a rectangle shape (will be converted to an auto shape later).
-            Shape shape = sheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle, // base drawing type
-                2,    // upper left row
-                2,    // upper left column
-                0,    // upper left row offset (pixels)
-                0,    // upper left column offset (pixels)
-                200,  // width (pixels)
-                200   // height (pixels)
-            );
-
-            // Use dynamic to access members that may vary between library versions.
-            dynamic starShape = shape;
-
-            // Convert the shape to a 5‑point star.
-            starShape.AutoShapeType = AutoShapeType.Star5;
-
-            // Desired number of points (between 3 and 12). Adjust the first adjustment value accordingly.
-            double desiredPoints = 8; // change as needed
-            double adjustmentValue = (desiredPoints - 3) / (12 - 3); // normalize to 0‑1
-
-            // Apply the adjustment if the Adjustments collection is available at runtime.
             try
             {
-                if (starShape.Adjustments != null && starShape.Adjustments.Count > 0)
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Add a 5‑point star auto shape
+                // Parameters: AutoShapeType, upper left row, upper left column, offset X, offset Y, width, height
+                Shape starShape = worksheet.Shapes.AddAutoShape(
+                    AutoShapeType.Star5,   // 5‑point star
+                    2,                     // row index (zero‑based)
+                    2,                     // column index
+                    0,                     // offset X in pixels
+                    0,                     // offset Y in pixels
+                    200,                   // width in pixels
+                    200);                  // height in pixels
+
+                // Access the geometry of the shape
+                Geometry geometry = starShape.Geometry;
+
+                // Display current adjustment values (if any)
+                Console.WriteLine("Initial adjustment values:");
+                if (geometry.ShapeAdjustValues.Count == 0)
                 {
-                    starShape.Adjustments[0] = adjustmentValue;
+                    Console.WriteLine("  No adjustment guides present.");
                 }
-            }
-            catch
-            {
-                // Adjustments not supported in this version – ignore safely.
-            }
+                else
+                {
+                    for (int i = 0; i < geometry.ShapeAdjustValues.Count; i++)
+                    {
+                        ShapeGuide guide = geometry.ShapeAdjustValues[i];
+                        // ShapeGuide does not expose a Name property; only the value is available
+                        Console.WriteLine($"  Guide {i}: Value = {guide.Value}");
+                    }
+                }
 
-            // Prepare output path.
-            string outputPath = "StarAdjusted.xlsx";
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+                // The star shape typically has one adjustment guide that controls the inner radius ratio.
+                // Modify the first guide (if it exists) to change the star's appearance.
+                if (geometry.ShapeAdjustValues.Count > 0)
+                {
+                    // Set a new ratio (value must be between 0.0 and 1.0)
+                    double newRatio = 0.2; // smaller inner radius makes points longer
+                    geometry.ShapeAdjustValues[0].Value = newRatio;
+                    Console.WriteLine($"\nModified first adjustment guide to value {newRatio}");
+                }
+                else
+                {
+                    // If the collection is empty, add a new guide manually.
+                    // The name "Adj1" is the conventional name for the first adjustment.
+                    double newRatio = 0.2;
+                    geometry.ShapeAdjustValues.Add("Adj1", newRatio);
+                    Console.WriteLine($"\nAdded new adjustment guide 'Adj1' with value {newRatio}");
+                }
 
-            // Save the workbook.
-            try
-            {
+                // Save the workbook
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Console.WriteLine($"\nWorkbook saved successfully to '{outputPath}'.");
             }
-            catch (Exception saveEx)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

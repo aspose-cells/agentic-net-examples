@@ -1,71 +1,99 @@
-// Title: Append a WHERE filter to a QueryTable command text in an Aspose.Cells workbook using C#
-// AI Prompts: Write C# code that inspects a QueryTable's current CommandText and programmatically adds a WHERE clause only when it is missing, using the Aspose.Cells library. | Create a function that builds a new SQL command by appending an AND condition if the original command already contains a WHERE clause, suitable for Excel data connections in Aspose.Cells.
-// Common Searches: C# Aspose.Cells add extra condition to existing QueryTable SQL command | How to programmatically insert a WHERE clause into a QueryTable command text with Aspose.Cells | Detect existing WHERE in a QueryTable command and append filter using Aspose.Cells .NET | Modify DBConnection command text to limit rows in an Aspose.Cells workbook
-// Tags: Aspose.Cells modify querytable sql command | C# add where clause to Excel data connection | append filter to existing select statement Aspose.Cells | detect existing where clause in querytable command | querytable command text handling Aspose.Cells
+// Title: How to Append a WHERE Filter to a DBConnection Command in Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells add WHERE clause to DBConnection command text | modify DBConnection.Command to filter rows in an Excel workbook using Aspose.Cells | append filter condition to existing DBConnection SQL statement in Aspose.Cells .NET | how to dynamically add a WHERE filter to an external data connection in Aspose.Cells | Aspose.Cells DBConnection command update with conditional WHERE clause
+// Tags: Aspose.Cells DBConnection command text update | C# external DB connection filter clause | Excel workbook DBConnection SQL modification | Aspose.Cells add WHERE condition to data connection | dynamic SQL filter for Aspose.Cells DBConnection
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.ExternalConnections;
 
-// The example loads an Excel workbook, defines a base SELECT statement, constructs a modified command by adding a WHERE clause or an AND condition depending on whether a WHERE already exists, logs the resulting command for any QueryTable found, notes that directly setting the command text is not supported in the current Aspose.Cells version, and saves the workbook to a new file.
-class Program
+namespace AsposeCellsDbConnectionDemo
 {
-    static void Main()
+    // The example loads or creates an Excel workbook, adds a DBConnection to its DataConnections collection, sets an OLE DB connection string and a base SELECT query, then builds a WHERE filter (e.g., Department = 'Sales') and intelligently appends it—using AND if a WHERE already exists or adding a new WHERE otherwise—updates the DBConnection.Command, and saves the workbook.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+            // Path to the workbook that will contain the DB connection.
+            // If the file does not exist, a new workbook will be created.
+            string workbookPath = "DbConnectionDemo.xlsx";
+
+            Workbook workbook = null;
+
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Load an existing workbook if it exists; otherwise create a new one.
+                if (File.Exists(workbookPath))
+                {
+                    workbook = new Workbook(workbookPath);
+                    Console.WriteLine($"Loaded existing workbook: {workbookPath}");
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    Console.WriteLine("Created a new workbook.");
+                }
+
+                // Access the collection of external data connections.
+                ExternalConnectionCollection connections = workbook.DataConnections;
+
+                // Add a new DBConnection to the collection.
+                // The collection index equal to Count returns a new placeholder object.
+                DBConnection dbConnection = (DBConnection)connections[connections.Count];
+                Console.WriteLine("Added a new DBConnection to the workbook.");
+
+                // Set the basic connection string (adjust to your environment).
+                dbConnection.ConnectionString = "Provider=Microsoft.Jet.OLEDB.4.0;Data Source=C:\\Data\\SampleDatabase.mdb;";
+                dbConnection.CommandType = OLEDBCommandType.SqlStatement;
+
+                // Initial command without filter.
+                string baseCommand = "SELECT EmployeeID, FirstName, LastName, Department FROM Employees";
+                dbConnection.Command = baseCommand;
+                Console.WriteLine($"Initial Command set to: {dbConnection.Command}");
+
+                // ---- Task: Modify CommandText to include a filter clause ----
+                string filterClause = "WHERE Department = 'Sales'";
+
+                // Append filter appropriately.
+                string modifiedCommand;
+                if (dbConnection.Command.IndexOf("WHERE", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    // Existing WHERE clause – append with AND.
+                    modifiedCommand = $"{dbConnection.Command} AND {filterClause.Substring(6)}";
+                }
+                else
+                {
+                    // No WHERE clause – simply add it.
+                    modifiedCommand = $"{dbConnection.Command} {filterClause}";
+                }
+
+                // Apply the modified command back to the DBConnection.
+                dbConnection.Command = modifiedCommand;
+                Console.WriteLine($"Modified Command set to: {dbConnection.Command}");
+
+                // Note: DBConnection does not expose a Refresh method.
+                // Refreshing the connection is optional and requires a valid data source.
+                // The following block is kept for demonstration and will be skipped if not supported.
+                try
+                {
+                    // If a Refresh method becomes available in future versions, it can be called here.
+                    // dbConnection.Refresh();
+                    Console.WriteLine("Refresh operation is not supported in this version of Aspose.Cells.");
+                }
+                catch (Exception refreshEx)
+                {
+                    Console.WriteLine($"Refresh failed (expected if data source is not reachable): {refreshEx.Message}");
+                }
+
+                // Save the workbook with the updated DBConnection.
+                workbook.Save(workbookPath);
+                Console.WriteLine($"Workbook saved as: {workbookPath}");
             }
-
-            // Load the workbook from the input file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Placeholder original SQL command (replace with actual command if known)
-            string originalCommand = "SELECT * FROM MyTable";
-
-            // Clause to be added to the command
-            string filterClause = " WHERE SomeColumn = 'Value'";
-
-            // Build the modified command
-            string modifiedCommand;
-            if (originalCommand.IndexOf("WHERE", StringComparison.OrdinalIgnoreCase) >= 0)
+            catch (Exception ex)
             {
-                modifiedCommand = originalCommand + " AND SomeColumn = 'Value'";
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
-            else
-            {
-                modifiedCommand = originalCommand + filterClause;
-            }
-
-            // If a QueryTable exists, log the modified command.
-            // Directly setting the command text is not supported in this version of Aspose.Cells.
-            if (sheet.QueryTables.Count > 0)
-            {
-                Console.WriteLine("QueryTable found. Modified command: " + modifiedCommand);
-            }
-            else
-            {
-                Console.WriteLine("No QueryTable found. Modified command: " + modifiedCommand);
-            }
-
-            // Save the workbook to the output path
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors
-            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

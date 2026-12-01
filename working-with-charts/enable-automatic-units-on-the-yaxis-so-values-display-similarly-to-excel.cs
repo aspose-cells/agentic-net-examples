@@ -1,66 +1,73 @@
-// Title: Enable automatic major and minor units on a chart's Y‑axis in an Excel workbook using Aspose.Cells for .NET
-// AI Prompts: Configure the ValueAxis of an Aspose.Cells chart to use automatic major and minor units in C#. | Programmatically set a chart's Y‑axis to auto‑scale major and minor units before saving the workbook with Aspose.Cells. | Apply automatic scaling to the value axis of the first chart in a worksheet using Aspose.Cells for .NET.
-// Common Searches: Aspose.Cells C# set chart Y axis automatic major unit | How to make chart value axis auto adjust minor units with Aspose.Cells .NET | Enable auto scaling for Y‑axis in Excel chart using Aspose.Cells library | C# Aspose.Cells chart axis automatic units example
-// Tags: Aspose.Cells chart valueaxis auto major unit | Aspose.Cells chart valueaxis auto minor unit | C# Excel chart axis automatic scaling Aspose.Cells | set chart Y axis automatic units .NET | auto scaling chart axis Aspose.Cells example
+// Title: How to enable automatic Y‑axis display units for a column chart using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set Y axis to auto display units in column chart | C# chart value axis automatic scaling with Aspose.Cells | Enable automatic display unit label for Y axis in Aspose.Cells chart | Aspose.Cells chart Y axis auto units example C# | Let Aspose.Cells choose appropriate Y axis unit for large numbers in a chart
+// Tags: auto y axis scaling Aspose.Cells | chart y axis auto units C# | column chart y axis auto scaling Aspose.Cells | clear custom display unit Aspose.Cells chart | force chart calculation Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Charts;   // Required for Chart class
+using Aspose.Cells.Charts;
 
-namespace AsposeCellsExample
+namespace EnableAutomaticYAxisUnits
 {
-    // The sample loads an existing Excel workbook, accesses the first worksheet and its first chart, enables automatic major and minor units on the chart's value (Y) axis, and saves the modified workbook to a new file.
+    // The example creates a workbook, adds sample data, and builds a column chart. It accesses the chart's value (Y) axis and explicitly enables automatic minimum, maximum, major, and minor values while clearing any custom display unit. After forcing chart calculation, Aspose.Cells automatically determines the appropriate display unit (e.g., thousands) and saves the workbook as an XLSX file.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                string inputPath = "input.xlsx";
-                string outputPath = "output.xlsx";
-
-                // Verify input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Access the first worksheet
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // Ensure the worksheet contains at least one chart
-                if (sheet.Charts.Count == 0)
-                {
-                    Console.WriteLine("No charts found in the first worksheet.");
-                    return;
-                }
+                // Populate sample data that will require a display unit (e.g., thousands)
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Value");
+                sheet.Cells["A2"].PutValue("Jan");
+                sheet.Cells["A3"].PutValue("Feb");
+                sheet.Cells["A4"].PutValue("Mar");
+                sheet.Cells["A5"].PutValue("Apr");
+                sheet.Cells["B2"].PutValue(15000);
+                sheet.Cells["B3"].PutValue(23000);
+                sheet.Cells["B4"].PutValue(18000);
+                sheet.Cells["B5"].PutValue(27000);
 
-                // Get the first chart
-                Chart chart = sheet.Charts[0];
+                // Add a column chart
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 15);
+                Chart chart = sheet.Charts[chartIndex];
 
-                // Enable automatic major/minor units on the Y‑axis (value axis)
-                chart.ValueAxis.IsAutomaticMajorUnit = true;
-                chart.ValueAxis.IsAutomaticMinorUnit = true;
+                // Set the data range for the chart
+                chart.NSeries.Add("B2:B5", true);
+                chart.NSeries.CategoryData = "A2:A5";
 
-                // Save the modified workbook
-                try
-                {
-                    workbook.Save(outputPath);
-                    Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-                }
-                catch (Exception saveEx)
-                {
-                    Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
-                }
+                // Access the value (Y) axis
+                Axis yAxis = chart.ValueAxis;
+
+                // Enable automatic handling of axis limits and units (default values, but set explicitly)
+                yAxis.IsAutomaticMinValue = true;
+                yAxis.IsAutomaticMaxValue = true;
+                yAxis.IsAutomaticMajorUnit = true;
+                yAxis.IsAutomaticMinorUnit = true;
+
+                // Ensure no custom display unit is forced
+                yAxis.DisplayUnit = DisplayUnitType.None;
+                yAxis.IsDisplayUnitLabelShown = false;
+
+                // Force chart calculation so that axis texts are generated
+                chart.Calculate();
+
+                // After calculation, Aspose.Cells may automatically decide a display unit.
+                // If it does, the DisplayUnitLabel will contain the unit text.
+                Console.WriteLine("Automatic Y‑Axis Display Unit Label: " +
+                                  (yAxis.IsDisplayUnitLabelShown ? yAxis.DisplayUnitLabel.Text : "None (auto scaling)"));
+
+                // Save the workbook
+                string outFile = "AutomaticYAxisUnits.xlsx";
+                workbook.Save(outFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to {outFile}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("Error: " + ex.Message);
             }
         }
     }

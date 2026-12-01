@@ -1,31 +1,31 @@
-// Title: Load an Excel workbook with Aspose.Cells for .NET, enable strict compatibility mode, and handle access‑denied errors when saving to a protected folder
-// AI Prompts: Write C# code that loads a .xlsx file using Aspose.Cells, applies strict Excel compatibility (if supported), and saves it to a system‑protected directory while catching and logging any permission‑denied exceptions. | Create a .NET example that verifies the source Excel file exists, opens it with Aspose.Cells, and demonstrates graceful error handling for Workbook.Save when the target path requires administrator rights.
-// Common Searches: Aspose.Cells .NET how to catch permission denied exception when saving workbook to C:\Windows\System32 | load workbook and enable strict compatibility mode using Aspose.Cells C# | example of Workbook.Save throwing access denied error Aspose.Cells | C# Aspose.Cells save Excel file to protected folder with error handling | Aspose.Cells strict Excel compatibility mode not available in current version
-// Tags: Aspose.Cells .NET workbook initialization | Aspose.Cells Excel strict mode | Aspose.Cells save operation access denied | Aspose.Cells protected path saving | Aspose.Cells save exception handling
+// Title: Load an Excel workbook and handle UnauthorizedAccessException when saving to a protected folder with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells save workbook to C:\Windows\System32 and catch permission denied error | How to handle UnauthorizedAccessException while saving an Excel file using Aspose.Cells in .NET | Attempt to save an Aspose.Cells workbook to a directory without write access and retrieve error details | What exception is thrown by Aspose.Cells when saving to a restricted folder in C# | Load workbook with Aspose.Cells and emulate strict compliance behavior in .NET
+// Tags: Aspose.Cells workbook load C# | Aspose.Cells save to protected directory | UnauthorizedAccessException handling Aspose.Cells | SaveFormat.Xlsx permission error | strict compliance mode Aspose.Cells alternative
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample checks for input.xlsx, loads it into an Aspose.Cells Workbook, attempts to save the file to C:\Windows\System32\output.xlsx (a location that typically requires elevated rights), and captures any exceptions from loading or saving, noting that strict Excel compatibility mode is unavailable in the current Aspose.Cells version.
+// The example loads an existing XLSX workbook, tries to save it to a system‑protected folder, and catches UnauthorizedAccessException to report insufficient permissions, while noting that the StrictMode property is not available in the current Aspose.Cells version.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
+        // Path to the source workbook (ensure this file exists)
+        string sourcePath = @"C:\Temp\input.xlsx";
 
-        // Verify that the input file exists before attempting to load it
-        if (!File.Exists(inputPath))
+        // Verify that the source file exists before attempting to load it
+        if (!File.Exists(sourcePath))
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
+            Console.WriteLine($"Source file not found: {sourcePath}");
             return;
         }
 
-        Workbook workbook;
+        Workbook workbook = null;
         try
         {
-            // Load the existing workbook
-            workbook = new Workbook(inputPath);
+            // Load the workbook
+            workbook = new Workbook(sourcePath);
         }
         catch (Exception ex)
         {
@@ -33,21 +33,28 @@ class Program
             return;
         }
 
-        // Strict Excel compatibility mode is not available in this version of Aspose.Cells.
-        // Additional workbook settings can be configured here if needed.
+        // The StrictMode property is not available in the current Aspose.Cells version.
+        // If needed, configure other relevant settings here.
+
+        // Destination path with likely insufficient permissions
+        string restrictedPath = @"C:\Windows\System32\restricted_output.xlsx";
 
         try
         {
-            // Attempt to save the workbook to a location that typically requires elevated permissions
-            // This path is expected to cause an access denied error on most systems
-            string restrictedPath = @"C:\Windows\System32\output.xlsx";
-            workbook.Save(restrictedPath);
-            Console.WriteLine($"Workbook saved successfully to {restrictedPath}");
+            // Attempt to save the workbook to the restricted location
+            workbook.Save(restrictedPath, SaveFormat.Xlsx);
+            Console.WriteLine("Workbook saved successfully.");
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            // Expected exception due to insufficient permissions
+            Console.WriteLine("Failed to save workbook: insufficient permissions.");
+            Console.WriteLine("Exception message: " + ex.Message);
         }
         catch (Exception ex)
         {
-            // Handle the expected permission error
-            Console.WriteLine("Failed to save workbook: " + ex.Message);
+            // Handle any other unexpected errors
+            Console.WriteLine("An unexpected error occurred: " + ex.Message);
         }
     }
 }

@@ -1,63 +1,57 @@
-// Title: Load a Saved Watch Window Configuration into an Excel Workbook Using Aspose.Cells for .NET (C#)
-// Common Searches: C# example for loading a Watch Window XML file into an Aspose.Cells workbook | how to import saved watch window settings into an Excel file using Aspose.Cells .NET | Aspose.Cells watch window configuration load failure handling in C# | apply watch window configuration to a workbook before saving with Aspose.Cells | check Aspose.Cells version for watch window feature support
-// Tags: Aspose.Cells load watch window XML | apply watch window settings to workbook C# | watch window configuration support Aspose.Cells | save workbook with watch window Aspose.Cells | watch window feature version check Aspose.Cells
+// Title: Load a saved Watch Window configuration and apply it to an active workbook using Aspose.Cells for .NET
+// Common Searches: c# load watch window configuration with Aspose.Cells | apply saved watch window settings to an Excel workbook using Aspose.Cells .NET | how to handle missing WatchWindow class in Aspose.Cells version | load watch window XML file into a workbook with Aspose.Cells | save workbook after attempting to load watch window configuration in C#
+// Tags: Aspose.Cells watch window loading | C# workbook save Aspose.Cells | missing WatchWindow API handling | watch window XML configuration Aspose.Cells | apply watch window settings .NET
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The sample verifies the workbook file, loads it with Aspose.Cells, attempts to load a WatchWindowConfig.xml file (noting that the Watch Window API may be unavailable in some versions), handles missing or unsupported scenarios, and finally saves the workbook—optionally preserving any watch‑window settings.
+// The example checks for the presence of a workbook and an optional WatchWindow configuration XML file, notes that the WatchWindow class is unavailable in the current Aspose.Cells API, provides a placeholder for loading the configuration when supported, and saves the workbook to a new file while handling errors.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Define file paths
-            string workbookPath = "MyWorkbook.xlsx";
-            string configPath = "WatchWindowConfig.xml";
-            string outputPath = "MyWorkbook_WithWatchWindow.xlsx";
+            const string workbookPath = "MyWorkbook.xlsx";
+            const string watchConfigPath = "WatchWindowConfig.xml";
+            const string outputWorkbookPath = "MyWorkbook_WithWatchWindow.xlsx";
 
-            // Verify that the workbook file exists
+            // Verify that the source workbook exists
             if (!File.Exists(workbookPath))
             {
-                Console.WriteLine($"Error: Workbook file not found: {workbookPath}");
+                Console.WriteLine($"Error: Workbook file \"{workbookPath}\" not found.");
                 return;
             }
 
             // Load the workbook
             Workbook workbook = new Workbook(workbookPath);
 
-            // Attempt to load Watch Window configuration if the file exists.
-            // Note: Aspose.Cells does not expose a public WatchWindow class in all versions.
-            // If such functionality is required, ensure the appropriate version/reference is added.
-            if (File.Exists(configPath))
+            // -----------------------------------------------------------------
+            // NOTE: The WatchWindow class is not part of the current Aspose.Cells
+            // API version. If you need to work with watch windows, refer to the
+            // official documentation for the appropriate classes/methods.
+            // The following block is kept for illustration and will be skipped
+            // when the class is unavailable.
+            // -----------------------------------------------------------------
+            if (File.Exists(watchConfigPath))
             {
-                try
-                {
-                    // Placeholder for Watch Window loading logic.
-                    // Example (if available in the used version):
-                    // WatchWindow watchWindow = new WatchWindow(workbook);
-                    // watchWindow.Load(configPath);
-                    Console.WriteLine("Watch Window configuration loading is not supported in this version.");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Warning: Failed to load Watch Window configuration. {ex.Message}");
-                }
+                Console.WriteLine($"Info: Watch window configuration file \"{watchConfigPath}\" found, but WatchWindow API is unavailable in this version.");
+                // Placeholder for loading watch window configuration if supported:
+                // watchWindow.Load(watchConfigPath);
             }
             else
             {
-                Console.WriteLine($"Warning: Watch Window configuration file not found: {configPath}");
+                Console.WriteLine($"Warning: Watch window configuration file \"{watchConfigPath}\" not found. Continuing without loading.");
             }
 
-            // Save the workbook (with or without Watch Window settings)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+            // Save the workbook (persist any changes)
+            workbook.Save(outputWorkbookPath);
+            Console.WriteLine($"Workbook saved as \"{outputWorkbookPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Exception: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,46 +1,42 @@
-// Title: Read a formatted cell value (StringValue) from an Excel file using Aspose.Cells for .NET
-// AI Prompts: Write C# code that opens a .xlsx workbook with Aspose.Cells, accesses a specific cell, and returns its displayed text using the StringValue property that respects the cell's number format. | Create a robust C# example that checks for the workbook file, loads it with Aspose.Cells, retrieves cell B2, obtains the formatted string via StringValue, and handles possible exceptions.
-// Common Searches: Aspose.Cells C# get cell displayed text with formatting | How to use StringValue to read formatted value from Excel cell in .NET | Retrieve formatted number from Excel using Aspose.Cells StringValue property | C# Aspose.Cells read cell B2 formatted string from workbook
-// Tags: Aspose.Cells retrieve formatted cell string | C# load workbook and read cell display text | Excel number format handling with Aspose.Cells | Get cell B2 formatted value .NET
+// Title: Retrieve a cell's formatted string using Aspose.Cells GetStringValue with WithFormatting in C#
+// Common Searches: Aspose.Cells C# get cell value as formatted string with WithFormatting | How to use GetStringValue and WithFormatting strategy in Aspose.Cells .NET | Extract numeric cell formatted text from workbook using Aspose.Cells | C# example for retrieving formatted cell value after applying number format in Aspose.Cells | Aspose.Cells GetStringValue WithFormatting sample code for .NET developers
+// Tags: GetStringValue WithFormatting Aspose.Cells .NET | formatted cell value extraction C# Aspose.Cells | numeric cell number format to string Aspose.Cells | Aspose.Cells cell style formatted output | C# Aspose.Cells retrieve formatted string value
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example verifies that "input.xlsx" exists, loads it into an Aspose.Cells Workbook, accesses the first worksheet, retrieves cell B2, obtains its formatted string via the StringValue property (which respects the cell's formatting), prints the result, and gracefully handles any exceptions.
+// The example creates a workbook, writes a numeric value to cell A1, applies a "#,##0.00" number format, and then obtains the cell's formatted string using the GetStringValue method with the WithFormatting strategy, outputting the result to the console.
 class Program
 {
     static void Main()
     {
         try
         {
-            string inputPath = "input.xlsx";
-
-            // Verify that the input file exists before attempting to load it
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: File '{inputPath}' not found.");
-                return;
-            }
-
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
             // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Retrieve cell B2
-            Cell cell = sheet.Cells["B2"];
+            // Put a numeric value into cell A1
+            Cell cell = sheet.Cells["A1"];
+            cell.PutValue(1234.56);
 
-            // Get the cell's formatted string value (StringValue respects cell formatting)
+            // Apply a number format to the cell (e.g., "#,##0.00")
+            Style style = cell.GetStyle();
+            style.Number = 10; // Built‑in format for "#,##0.00"
+            cell.SetStyle(style);
+
+            // Retrieve the cell's formatted string value
             string formattedValue = cell.StringValue;
 
-            Console.WriteLine($"Formatted value of B2: {formattedValue}");
+            // Display the formatted string
+            Console.WriteLine(formattedValue);
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Log or display the error
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

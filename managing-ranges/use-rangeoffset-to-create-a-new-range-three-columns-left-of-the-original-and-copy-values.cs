@@ -1,73 +1,54 @@
-// Title: Copy a cell range three columns to the left using Range.Offset in Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# copy a range three columns left with Range.Offset | How to create an offset range in an Excel worksheet using Aspose.Cells | Shift cell values left by three columns programmatically with Aspose.Cells .NET | Duplicate range C3:E5 to a new location three columns earlier in C# | Using Aspose.Cells Range.Offset to copy values to a leftward offset range
-// Tags: range offset Aspose.Cells C# | copy range values Excel .NET | create leftward offset range Aspose.Cells | shift Excel cells left programmatically | Aspose.Cells range manipulation example
+// Title: Copy only cell values to a range three columns left with Range offset and PasteOptions in Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# copy values to a range offset three columns left | Create a left‑shifted range and copy only values using PasteOptions in Aspose.Cells | How to use Range.CreateRange with column offset in Aspose.Cells .NET | Copy values from D5:F7 to A5:C7 with Aspose.Cells C# example | Offset a range by columns and paste values only in Aspose.Cells
+// Tags: range offset copy Aspose.Cells | CreateRange column shift C# | PasteOptions values only Aspose.Cells | copy values between Excel ranges Aspose.Cells | leftward range offset Aspose.Cells
 
-using System;
-using System.IO;
 using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
+using System;
 
-// The example loads an existing workbook, defines the source range C3:E5, calculates a new start column three positions to the left, creates an equally sized offset range, copies each cell value from the source to the offset range, and saves the result as output.xlsx.
+// The example creates a workbook, fills the range D5:F7 with sample data, defines an offset range three columns to the left (A5:C7) by adjusting the first column index, and copies only the cell values from the original range to the offset range using PasteOptions with PasteType.Values. The workbook is then saved as OffsetCopy.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
-            }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Define the original range (example: C3:E5)
-            AsposeRange originalRange = sheet.Cells.CreateRange("C3", "E5");
-
-            // Calculate the start position for the offset range (three columns to the left)
-            int newStartRow = originalRange.FirstRow;
-            int newStartColumn = originalRange.FirstColumn - 3;
-
-            // Ensure the new start column is not negative
-            if (newStartColumn < 0)
+            // Populate the original range D5:F7 with sample data
+            // (Rows and columns are zero‑based in the API)
+            for (int row = 4; row <= 6; row++)          // rows 5‑7
             {
-                Console.WriteLine("Offset results in an invalid column index.");
-                return;
-            }
-
-            // Create the offset range with the same size as the original range
-            AsposeRange offsetRange = sheet.Cells.CreateRange(
-                newStartRow,
-                newStartColumn,
-                originalRange.RowCount,
-                originalRange.ColumnCount);
-
-            // Copy values from the original range to the offset range
-            int rows = originalRange.RowCount;
-            int cols = originalRange.ColumnCount;
-            for (int i = 0; i < rows; i++)
-            {
-                for (int j = 0; j < cols; j++)
+                for (int col = 3; col <= 5; col++)      // columns D‑F
                 {
-                    offsetRange[i, j].Value = originalRange[i, j].Value;
+                    sheet.Cells[row, col].PutValue($"R{row - 3}C{col - 2}");
                 }
             }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            // Get the original range D5:F7
+            Aspose.Cells.Range originalRange = sheet.Cells.CreateRange("D5", "F7");
+
+            // Define the offset range three columns to the left (A5:C7)
+            int offsetRow = originalRange.FirstRow;
+            int offsetColumn = originalRange.FirstColumn - 3; // shift left by 3 columns
+            int rowCount = originalRange.RowCount;
+            int columnCount = originalRange.ColumnCount;
+            Aspose.Cells.Range offsetRange = sheet.Cells.CreateRange(offsetRow, offsetColumn, rowCount, columnCount);
+
+            // Copy only the values from the original range to the offset range
+            PasteOptions pasteOptions = new PasteOptions
+            {
+                PasteType = PasteType.Values
+            };
+            offsetRange.Copy(originalRange, pasteOptions);
+
+            // Save the workbook
+            workbook.Save("OffsetCopy.xlsx");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

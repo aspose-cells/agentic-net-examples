@@ -1,34 +1,64 @@
-// Title: Get the formula from cell E3 on the second worksheet with Aspose.Cells for .NET before removing the sheet
-// AI Prompts: Use Aspose.Cells in C# to read the Formula property of cell E3 on the worksheet at index 1, output the string, then delete that worksheet and save the workbook. | Retrieve the Excel formula stored in E3 of the second sheet, capture it before calling Worksheets.RemoveAt, and write the result to the console.
-// Common Searches: aspnet aspose.cells read cell formula before deleting worksheet | c# get formula from E3 on second sheet then remove sheet | how to extract formula from a specific cell using Aspose.Cells before worksheet removal | retrieve Excel cell formula with Aspose.Cells .NET prior to worksheet deletion
-// Tags: aspocells read cell formula c# | aspocells worksheet index access | aspocells delete worksheet after read | excel formula extraction aspocells .net | c# get cell formula before worksheet removal
+// Title: Get the formula of cell E3 from the second worksheet using Aspose.Cells for .NET before deleting the sheet
+// Common Searches: Aspose.Cells C# read formula from cell E3 on second worksheet before removing sheet | how to obtain a cell formula in a specific worksheet with Aspose.Cells .NET | retrieve Excel formula from E3 in sheet index 1 using Aspose.Cells | C# Aspose.Cells get cell formula then delete worksheet | sample code to read formula from a hidden sheet with Aspose.Cells
+// Tags: Aspose.Cells extract cell formula .NET | access second worksheet Aspose.Cells | remove worksheet after data extraction Aspose.Cells | C# get Excel formula before sheet deletion | Aspose.Cells workbook cell formula retrieval
 
+using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, accesses the second worksheet (index 1), reads the formula from cell E3, prints it, removes the second worksheet, and saves the updated file.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an Excel workbook, checks for a second worksheet, reads the formula in cell E3 of that sheet, prints it, then removes the second worksheet and saves the modified file.
+    class Program
     {
-        // Load the workbook (create/load rule)
-        Workbook workbook = new Workbook("input.xlsx");
+        static void Main(string[] args)
+        {
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-        // Access the second worksheet (index 1)
-        Worksheet sheet = workbook.Worksheets[1];
+            try
+            {
+                // Ensure the input file exists; create a sample if missing
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file '{inputPath}' not found. Creating a sample workbook.");
+                    var sampleWb = new Workbook();
+                    // Add a second worksheet
+                    sampleWb.Worksheets.Add();
+                    var secondSheet = sampleWb.Worksheets[1];
+                    // Place a sample formula in E3
+                    secondSheet.Cells["E3"].Formula = "=SUM(A1:A5)";
+                    sampleWb.Save(inputPath);
+                }
 
-        // Get cell E3
-        Cell cell = sheet.Cells["E3"];
+                // Load the workbook from the input file
+                var workbook = new Workbook(inputPath);
 
-        // Retrieve the formula before any deletion
-        string formula = cell.Formula;
+                // Verify that a second worksheet exists
+                if (workbook.Worksheets.Count > 1)
+                {
+                    var secondSheet = workbook.Worksheets[1];
 
-        // Display the formula (optional, for verification)
-        System.Console.WriteLine("Formula in E3 before deletion: " + formula);
+                    // Retrieve the formula from cell E3 before any modification
+                    string e3Formula = secondSheet.Cells["E3"].Formula;
+                    Console.WriteLine($"Formula in E3 before deletion: {e3Formula}");
 
-        // Delete the second worksheet
-        workbook.Worksheets.RemoveAt(1);
+                    // Delete the second worksheet as required
+                    workbook.Worksheets.RemoveAt(1);
+                }
+                else
+                {
+                    Console.WriteLine("The workbook does not contain a second worksheet.");
+                }
 
-        // Save the workbook after deletion (save rule)
-        workbook.Save("output.xlsx");
+                // Save the modified workbook to a new file
+                workbook.Save(outputPath);
+                Console.WriteLine($"Modified workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
+        }
     }
 }

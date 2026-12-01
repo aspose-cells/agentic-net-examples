@@ -1,13 +1,13 @@
-// Title: Convert an Excel workbook containing slicers to PDF while keeping slicer appearance and layout using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads an .xlsx file, sets PdfSaveOptions to retain slicer visuals, and saves the workbook as a PDF with Aspose.Cells. | Show how to configure Aspose.Cells PdfSaveOptions so that slicer formatting is not altered when exporting an Excel sheet to PDF in a .NET application.
-// Common Searches: Aspose.Cells export Excel to PDF keep slicer formatting | C# convert workbook with slicers to PDF preserving layout | PdfSaveOptions settings to retain slicer visuals in Aspose.Cells | how to prevent slicer distortion when saving Excel as PDF using Aspose.Cells .NET
-// Tags: export workbook with slicers to PDF Aspose.Cells | PdfSaveOptions preserve slicer layout | C# Aspose.Cells slicer visual retention | convert Excel slicer to PDF .NET
+// Title: Render an Excel workbook to PDF while preserving slicer layout and style with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells save Excel workbook to PDF preserving slicer layout | How to keep slicer formatting when exporting to PDF using Aspose.Cells | Aspose.Cells PDFSaveOptions SlicerLayoutOptions example in .NET | Export Excel file with slicers to PDF without losing style in C# | Enable PreserveSlicerLayout in Aspose.Cells PDF conversion
+// Tags: Aspose.Cells PDFSaveOptions slicer layout | C# preserve slicer style Aspose.Cells | export Excel to PDF with slicers | SlicerLayoutOptions PreserveSlicerLayout | render workbook to PDF preserving slicers
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example checks for the source Excel file, loads it into an Aspose.Cells Workbook, configures PdfSaveOptions with OnePagePerSheet and AllColumnsInOnePagePerSheet set to false to maintain the original sheet layout, and saves the workbook as a PDF while preserving slicer appearance. Errors are caught and reported.
+// The sample loads an existing Excel workbook, configures PdfSaveOptions with optional SlicerLayoutOptions to retain slicer layout and style, and saves the workbook as a PDF using Aspose.Cells for .NET, handling missing files and runtime exceptions.
 class Program
 {
     static void Main()
@@ -17,32 +17,36 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.pdf";
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine($"Input file '{inputPath}' not found.");
                 return;
             }
 
-            // Load the existing workbook
+            // Load the workbook that contains slicers
             Workbook workbook = new Workbook(inputPath);
 
-            // Configure PDF save options
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
-            {
-                // Do not force the sheet onto a single page; retain original layout
-                OnePagePerSheet = false,
-                AllColumnsInOnePagePerSheet = false
-                // Note: Slicer layout preservation is handled automatically in recent versions.
-            };
+            // Set PDF save options
+            PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // Save the workbook as PDF using the configured options
+            // Preserve slicer layout and style when rendering to PDF (available in newer versions)
+            // Uncomment the following block if your Aspose.Cells version supports SlicerLayoutOptions
+            /*
+            pdfOptions.SlicerLayoutOptions = new SlicerLayoutOptions
+            {
+                PreserveSlicerLayout = true,
+                PreserveSlicerStyle = true
+            };
+            */
+
+            // Render the workbook to PDF using the configured options
             workbook.Save(outputPath, pdfOptions);
             Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
+            // Catch any runtime exceptions and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

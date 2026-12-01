@@ -1,58 +1,74 @@
-// Title: How to offset a cell range upward by two rows and apply italic font style with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# offset range upward by negative rows example | apply italic font to a specific range using Aspose.Cells .NET | create a shifted range above original cells in Aspose.Cells | using StyleFlag to set only italic attribute in Aspose.Cells | prevent out‑of‑bounds when offsetting ranges in Aspose.Cells
-// Tags: negative row offset range Aspose.Cells | italic font style flag Aspose.Cells | range bounds check Aspose.Cells | create range from coordinates Aspose.Cells | apply style to offset range Aspose.Cells
+// Title: How to shift an Excel range upward with a negative row offset and apply italic font using Aspose.Cells for .NET (C#)
+// Common Searches: c# aspocells offset a range upward by one row | aspocells apply italic font to a specific range | create a style flag for italic text in Aspose.Cells C# | move Excel range up using negative row offset in Aspose.Cells | apply formatting to an offset range in an Aspose.Cells workbook
+// Tags: offset range upward Aspose.Cells C# | apply italic font style to range Aspose.Cells | style flag font italic Aspose.Cells | negative row offset Excel range C# | create offset range with CreateRange Aspose.Cells
 
 using System;
 using Aspose.Cells;
 using AsposeRange = Aspose.Cells.Range;
 
-// The example creates a workbook, defines range B3:D5, offsets it two rows upward while staying inside worksheet limits, builds an italic font style, applies only the italic attribute to the offset range using a StyleFlag, and saves the file as Output.xlsx.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example creates a workbook, fills cells A2:B5, defines that range, computes a new range shifted one row upward (handling negative start rows), builds an italic font style, uses a StyleFlag to apply only the italic attribute, applies the style to the offset range, and saves the file as OffsetRangeItalic.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // Fill sample data in the original range (A2:B5)
+                sheet.Cells["A2"].PutValue("Item1");
+                sheet.Cells["B2"].PutValue(10);
+                sheet.Cells["A3"].PutValue("Item2");
+                sheet.Cells["B3"].PutValue(20);
+                sheet.Cells["A4"].PutValue("Item3");
+                sheet.Cells["B4"].PutValue(30);
+                sheet.Cells["A5"].PutValue("Item4");
+                sheet.Cells["B5"].PutValue(40);
 
-            // Define the original range (example: B3:D5)
-            AsposeRange originalRange = sheet.Cells.CreateRange("B3:D5");
+                // Define the original range (A2:B5)
+                AsposeRange originalRange = sheet.Cells.CreateRange("A2:B5");
 
-            // Calculate the offset (‑2 rows, 0 columns)
-            int offsetRows = -2;
-            int offsetColumns = 0;
+                // Calculate the offset range (move up one row, same columns)
+                int rowOffset = -1;
+                int columnOffset = 0;
+                int newFirstRow = originalRange.FirstRow + rowOffset;
+                int newFirstColumn = originalRange.FirstColumn + columnOffset;
 
-            // Determine the new range coordinates
-            int newFirstRow = originalRange.FirstRow + offsetRows;
-            int newFirstColumn = originalRange.FirstColumn + offsetColumns;
-            int rowCount = originalRange.RowCount;
-            int columnCount = originalRange.ColumnCount;
+                // Ensure the new start row is not negative
+                if (newFirstRow < 0) newFirstRow = 0;
 
-            // Ensure the new range stays within worksheet bounds
-            if (newFirstRow < 0) newFirstRow = 0;
-            if (newFirstColumn < 0) newFirstColumn = 0;
+                AsposeRange offsetRange = sheet.Cells.CreateRange(
+                    newFirstRow,
+                    newFirstColumn,
+                    originalRange.RowCount,
+                    originalRange.ColumnCount);
 
-            // Create the offset range
-            AsposeRange offsetRange = sheet.Cells.CreateRange(newFirstRow, newFirstColumn, rowCount, columnCount);
+                // Create an italic style
+                Style italicStyle = workbook.CreateStyle();
+                italicStyle.Font.IsItalic = true;
 
-            // Create a style with italic font
-            Style italicStyle = workbook.CreateStyle();
-            italicStyle.Font.IsItalic = true;
+                // Define which style attributes to apply (only font italic)
+                StyleFlag styleFlag = new StyleFlag
+                {
+                    FontItalic = true
+                };
 
-            // Apply only the italic attribute to the offset range
-            StyleFlag flag = new StyleFlag { FontItalic = true };
-            offsetRange.ApplyStyle(italicStyle, flag);
+                // Apply the italic style to the offset range
+                offsetRange.ApplyStyle(italicStyle, styleFlag);
 
-            // Save the workbook
-            workbook.Save("Output.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Save the workbook
+                string outputPath = "OffsetRangeItalic.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

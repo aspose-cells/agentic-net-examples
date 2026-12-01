@@ -1,72 +1,67 @@
-// Title: Detect duplicate worksheets by comparing SheetId (Index) values across two Excel workbooks with Aspose.Cells for .NET
-// AI Prompts: Write C# code using Aspose.Cells that loads two .xlsx files, extracts each worksheet's Index, and prints the names of sheets whose Index appears in both workbooks. | Create a reusable C# method that takes two Excel file paths and returns a list of worksheet names that share the same SheetId when processed with Aspose.Cells.
-// Common Searches: aspnet compare worksheet indexes between two Excel files to find copied sheets | c# Aspose.Cells detect duplicate sheet IDs after workbook copy | how to check if worksheets have the same SheetId in two workbooks using Aspose.Cells | find overlapping worksheet indexes in source and target Excel workbooks with Aspose.Cells .NET
-// Tags: compare worksheet indexes Aspose.Cells .NET | detect duplicate SheetId across workbooks | worksheet index collision after copy | Aspose.Cells sheet duplication check
+// Title: Detect duplicate worksheet indexes between two Excel workbooks using Aspose.Cells for .NET
+// Common Searches: how to find duplicate worksheet indexes in two Excel files with Aspose.Cells C# | compare worksheet Index property across multiple workbooks using Aspose.Cells | C# code to check for overlapping sheet IDs after copying workbooks with Aspose.Cells | Aspose.Cells detect same worksheet index in different workbooks | identify duplicate sheet indexes when merging Excel workbooks in .NET
+// Tags: worksheet index comparison Aspose.Cells | duplicate sheet detection C# | hashset worksheet index validation Aspose.Cells | compare sheet indexes Excel .NET | Aspose.Cells duplicate worksheet identification
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads a source and a target Excel workbook, stores the Index values of all worksheets from the source in a HashSet, then iterates the target workbook's worksheets to flag any whose Index matches, outputting potential duplicate sheet names.
-class SheetIdComparer
+namespace SheetIdComparison
 {
-    static void Main()
+    // The example loads two Excel workbooks with Aspose.Cells, stores each worksheet's Index from the first workbook in a HashSet, then iterates the second workbook to flag any worksheets that share the same Index, indicating possible duplicate sheet IDs.
+    class SheetIdComparer
     {
-        try
+        static void Main()
         {
-            const string sourcePath = "SourceWorkbook.xlsx";
-            const string targetPath = "TargetWorkbook.xlsx";
-
-            // Verify that the source file exists
-            if (!File.Exists(sourcePath))
+            try
             {
-                Console.WriteLine($"Source file not found: {sourcePath}");
-                return;
-            }
+                string workbookPath1 = "Workbook1.xlsx";
+                string workbookPath2 = "Workbook2.xlsx";
 
-            // Verify that the target file exists
-            if (!File.Exists(targetPath))
-            {
-                Console.WriteLine($"Target file not found: {targetPath}");
-                return;
-            }
-
-            // Load the first workbook
-            Workbook wbSource = new Workbook(sourcePath);
-
-            // Load the second workbook (the one that may contain copied sheets)
-            Workbook wbTarget = new Workbook(targetPath);
-
-            // Collect all worksheet indexes from the source workbook
-            HashSet<int> sourceSheetIndexes = new HashSet<int>();
-            foreach (Worksheet ws in wbSource.Worksheets)
-            {
-                sourceSheetIndexes.Add(ws.Index);
-            }
-
-            // Compare worksheet indexes in the target workbook against the source set
-            bool duplicationFound = false;
-            foreach (Worksheet ws in wbTarget.Worksheets)
-            {
-                if (sourceSheetIndexes.Contains(ws.Index))
+                // Verify that the input files exist
+                if (!File.Exists(workbookPath1))
                 {
-                    duplicationFound = true;
-                    Console.WriteLine($"Potential duplicate sheet detected: \"{ws.Name}\" (Index={ws.Index})");
+                    Console.WriteLine($"File not found: {workbookPath1}");
+                    return;
+                }
+                if (!File.Exists(workbookPath2))
+                {
+                    Console.WriteLine($"File not found: {workbookPath2}");
+                    return;
+                }
+
+                // Load the workbooks
+                Workbook wb1 = new Workbook(workbookPath1);
+                Workbook wb2 = new Workbook(workbookPath2);
+
+                // Collect worksheet indexes from the first workbook
+                HashSet<int> sheetIndexes = new HashSet<int>();
+                foreach (Worksheet ws in wb1.Worksheets)
+                {
+                    sheetIndexes.Add(ws.Index); // Use Index as a unique identifier within a workbook
+                }
+
+                // Compare worksheet indexes in the second workbook against the first workbook
+                bool duplicationFound = false;
+                foreach (Worksheet ws in wb2.Worksheets)
+                {
+                    if (sheetIndexes.Contains(ws.Index))
+                    {
+                        Console.WriteLine($"Potential duplication detected: Sheet '{ws.Name}' in Workbook2 has Index {ws.Index}, which also exists in Workbook1.");
+                        duplicationFound = true;
+                    }
+                }
+
+                if (!duplicationFound)
+                {
+                    Console.WriteLine("No duplicate worksheet indexes were found between the two workbooks.");
                 }
             }
-
-            if (!duplicationFound)
+            catch (Exception ex)
             {
-                Console.WriteLine("No duplicate worksheet indexes were found between the two workbooks.");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Optionally, save any changes or results (not required for comparison)
-            // wbTarget.Save("TargetWorkbook_Analyzed.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

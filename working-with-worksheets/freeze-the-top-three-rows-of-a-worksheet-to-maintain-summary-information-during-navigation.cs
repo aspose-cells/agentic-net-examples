@@ -1,29 +1,37 @@
-// Title: How to freeze the top three rows of an Excel worksheet using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate C# code that applies Worksheet.FreezePanes to lock the first three rows of an Excel sheet and saves the file with Aspose.Cells. | Show the implementation steps for creating a workbook, freezing rows 0‑2, and exporting the result as a frozen‑pane Excel file in C#. | Provide a concise example that demonstrates using Aspose.Cells to keep three header rows static while the user scrolls.
-// Common Searches: aspnet cells freeze top three rows example c# | using Aspose.Cells to lock header rows in an Excel workbook | C# Worksheet.FreezePanes rows 0-2 Aspose.Cells tutorial | how to keep the first few rows visible when scrolling with Aspose.Cells | save Excel file with frozen rows using Aspose.Cells .NET
-// Tags: freeze panes Aspose.Cells C# | lock top rows worksheet Aspose.Cells | Aspose.Cells FreezePanes method example | freeze header rows Excel .NET | save workbook with frozen panes Aspose.Cells
+// Title: Freeze the first three rows of an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to freeze the first three rows in an Excel file with Aspose.Cells | Aspose.Cells FreezePanes method example for freezing header rows | How to keep top rows static while scrolling in Aspose.Cells .NET | Freeze top three rows of worksheet without freezing columns using Aspose.Cells | Set freeze panes for rows only in Aspose.Cells C#
+// Tags: FreezePanes API Aspose.Cells C# | freeze rows only Aspose.Cells workbook | static header rows Excel Aspose.Cells | worksheet freeze panes without columns | Aspose.Cells top rows freeze example
 
-using System;
 using Aspose.Cells;
+using System;
 
-// The example creates a workbook, accesses the first worksheet, freezes rows 0‑2 using Worksheet.FreezePanes(3,0,3,0), and saves the file as FrozenTopRows.xlsx.
+// The sample creates a new Workbook, adds sample data, and then freezes the top three rows (leaving columns unfrozen) by calling the four‑parameter FreezePanes method. The workbook is saved as FrozenTopRows.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook (or load an existing one)
+            // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Access the first worksheet
+            // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Freeze the top three rows (rows 0,1,2).
-            // Parameters: split row index, split column index, number of rows to freeze, number of columns to freeze
-            sheet.FreezePanes(3, 0, 3, 0);
+            // Optional: add some sample data
+            for (int i = 0; i < 10; i++)
+            {
+                sheet.Cells[i, 0].PutValue($"Row {i + 1}");
+                sheet.Cells[i, 1].PutValue(i * 10);
+            }
 
-            // Save the workbook to a file
+            // Freeze the top three rows (no columns frozen)
+            // Use the 4‑parameter overload required by recent Aspose.Cells versions
+            int totalRows = sheet.Cells.MaxDataRow + 1;      // total rows in the pane
+            int totalColumns = sheet.Cells.MaxDataColumn + 1; // total columns in the pane
+            sheet.FreezePanes(3, 0, totalRows, totalColumns);
+
+            // Save the workbook
             workbook.Save("FrozenTopRows.xlsx");
         }
         catch (Exception ex)

@@ -1,78 +1,105 @@
-// Title: Generate a summary worksheet with row‑wise SUM formulas that reference multiple sheets using Aspose.Cells for .NET (C#)
-// Common Searches: how to create a summary sheet that sums rows from multiple worksheets using Aspose.Cells C# | Aspose.Cells C# set formula =SUM(Sheet1!A1,Sheet2!A1,Sheet3!A1) for a column | C# code to add cross‑sheet SUM formulas to a new worksheet with Aspose.Cells | populate a column with formulas that total corresponding rows across sheets in Aspose.Cells | save workbook with cross‑sheet formulas as .xlsx using Aspose.Cells .NET
-// Tags: Aspose.Cells cross-sheet SUM formula C# | generate summary worksheet with row totals Aspose.Cells | populate column A with formulas referencing multiple sheets | save workbook as XLSX using Aspose.Cells .NET | programmatic worksheet creation and formula assignment Aspose.Cells
+// Title: How to apply a SUM array formula across multiple worksheets to total each row using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set SUM formula that references a range of worksheets (Sheet1:Sheet3) for each row | C# code to calculate row-wise totals across several sheets with Aspose.Cells | Using Aspose.Cells .NET to add a summary sheet that sums column A from Sheet1 to Sheet3 | Apply a 3‑sheet array formula in Aspose.Cells and evaluate results programmatically | Save workbook after applying cross‑sheet SUM formulas with Aspose.Cells for .NET
+// Tags: cross-sheet SUM array formula Aspose.Cells | row-wise aggregation across worksheets C# | summary worksheet generation Aspose.Cells .NET | programmatic formula calculation Aspose.Cells | save workbook as XLSX after formula evaluation Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example creates a new workbook, adds three worksheets (Sheet1‑Sheet3) with numeric data in column A, then adds a Summary worksheet where each cell in column A contains a formula like =SUM(Sheet1!A1,Sheet2!A1,Sheet3!A1) to total the corresponding rows across the three sheets, and finally saves the file as ArrayFormulaAcrossSheets.xlsx.
-class Program
+namespace ArrayFormulaAcrossSheetsDemo
 {
-    static void Main()
+    // The example creates a workbook with three data sheets, fills column A with sample numbers, adds a Summary sheet, and programmatically assigns a SUM formula (e.g., =SUM(Sheet1:Sheet3!A2)) to cells B2‑B5 to compute row totals across the sheets. It then calculates all formulas, outputs the results, and saves the file as ArrayFormulaAcrossSheets.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Add three worksheets with sample numeric data
-            for (int i = 0; i < 3; i++)
+            try
             {
-                Worksheet sheet;
-                // Use existing sheet if present, otherwise add a new one
-                if (i < workbook.Worksheets.Count)
+                // Create a new workbook
+                Workbook workbook = new Workbook();
+
+                // -----------------------------------------------------------------
+                // 1. Prepare source worksheets with sample data
+                // -----------------------------------------------------------------
+                // Ensure we have at least three worksheets
+                while (workbook.Worksheets.Count < 3)
                 {
-                    sheet = workbook.Worksheets[i];
-                }
-                else
-                {
-                    // Worksheets.Add() returns the index of the new sheet in some versions,
-                    // so retrieve the sheet by that index.
-                    int newIndex = workbook.Worksheets.Add();
-                    sheet = workbook.Worksheets[newIndex];
+                    workbook.Worksheets.Add();
                 }
 
-                sheet.Name = $"Sheet{i + 1}";
+                // Rename the first three worksheets for clarity
+                workbook.Worksheets[0].Name = "Sheet1";
+                workbook.Worksheets[1].Name = "Sheet2";
+                workbook.Worksheets[2].Name = "Sheet3";
 
-                // Populate cells A1:A5 with values (i+1) * rowIndex
-                for (int row = 0; row < 5; row++)
+                // Fill column A (rows 2‑5) with different numbers on each sheet
+                for (int sheetIdx = 0; sheetIdx < 3; sheetIdx++)
                 {
-                    sheet.Cells[row, 0].PutValue((i + 1) * (row + 1));
+                    Worksheet ws = workbook.Worksheets[sheetIdx];
+                    Cells cells = ws.Cells;
+
+                    // Header
+                    cells["A1"].PutValue("Value");
+
+                    // Sample data
+                    cells["A2"].PutValue(10 + sheetIdx * 1); // 10, 11, 12
+                    cells["A3"].PutValue(20 + sheetIdx * 2); // 20, 22, 24
+                    cells["A4"].PutValue(30 + sheetIdx * 3); // 30, 33, 36
+                    cells["A5"].PutValue(40 + sheetIdx * 4); // 40, 44, 48
                 }
-            }
 
-            // Add a summary worksheet where the formulas will be placed
-            Worksheet summary;
+                // -----------------------------------------------------------------
+                // 2. Add a summary worksheet where the array formula will be placed
+                // -----------------------------------------------------------------
+                Worksheet summarySheet = workbook.Worksheets.Add("Summary");
+                Cells summaryCells = summarySheet.Cells;
+
+                // Header for the summary column
+                summaryCells["B1"].PutValue("Row Sum Across Sheets");
+
+                // Apply a normal formula to each cell in B2:B5.
+                // Each formula sums the values of column A on the corresponding row across the three sheets.
+                for (int row = 2; row <= 5; row++)
+                {
+                    string formula = $"=SUM(Sheet1:Sheet3!A{row})";
+                    summaryCells[$"B{row}"].Formula = formula;
+                }
+
+                // -----------------------------------------------------------------
+                // 3. Calculate all formulas
+                // -----------------------------------------------------------------
+                workbook.CalculateFormula();
+
+                // -----------------------------------------------------------------
+                // 4. Output the results to the console for verification
+                // -----------------------------------------------------------------
+                Console.WriteLine("Formula results (Summary!B2:B5):");
+                for (int row = 2; row <= 5; row++)
+                {
+                    Cell resultCell = summaryCells[$"B{row}"];
+                    Console.WriteLine($"B{row} = {resultCell.Value}");
+                }
+
+                // -----------------------------------------------------------------
+                // 5. Save the workbook
+                // -----------------------------------------------------------------
+                string outFile = "ArrayFormulaAcrossSheets.xlsx";
+
+                // Ensure the directory exists before saving
+                string outDir = Path.GetDirectoryName(Path.GetFullPath(outFile));
+                if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
+                {
+                    Directory.CreateDirectory(outDir);
+                }
+
+                workbook.Save(outFile, SaveFormat.Xlsx);
+                Console.WriteLine($"\nWorkbook saved to \"{outFile}\".");
+            }
+            catch (Exception ex)
             {
-                int summaryIndex = workbook.Worksheets.Add();
-                summary = workbook.Worksheets[summaryIndex];
+                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
-            summary.Name = "Summary";
-
-            // Apply formulas to each cell in A1:A5 that sum the corresponding rows across the three sheets
-            for (int row = 0; row < 5; row++)
-            {
-                // Example: =SUM(Sheet1!A1,Sheet2!A1,Sheet3!A1)
-                summary.Cells[row, 0].Formula = $"=SUM(Sheet1!A{row + 1},Sheet2!A{row + 1},Sheet3!A{row + 1})";
-            }
-
-            // Determine output path and ensure directory exists
-            string outputFile = "ArrayFormulaAcrossSheets.xlsx";
-            string outputPath = Path.GetFullPath(outputFile);
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook to a file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

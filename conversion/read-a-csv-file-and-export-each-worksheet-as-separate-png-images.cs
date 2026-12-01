@@ -1,13 +1,13 @@
-// Title: Export each worksheet of a CSV file to separate PNG images with Aspose.Cells for .NET (C#)
-// Common Searches: c# how to export each worksheet of a csv file to individual png files using aspose.cells | aspose.cells convert csv workbook to png images per sheet c# example | render csv worksheets as png images with aspose.cells .net | save each sheet from a csv as a png image using aspose.cells c# code | asp.net aspose.cells export multiple worksheets to separate png files
-// Tags: Aspose.Cells CSV to PNG conversion | C# SheetRender PNG export | ImageOrPrintOptions OnePagePerSheet usage | export multiple worksheets as images Aspose.Cells | Aspose.Cells render worksheet to PNG file
+// Title: Export each worksheet from a CSV file to individual PNG images using Aspose.Cells for .NET (C#)
+// Common Searches: c# convert csv workbook to png images with Aspose.Cells | how to export each sheet of a csv file as a png using Aspose.Cells | Aspose.Cells render csv worksheets to separate png files in .NET | example code for saving csv sheets as png images with Aspose.Cells C# | load csv into Aspose.Cells and generate png per worksheet
+// Tags: Aspose.Cells CSV workbook PNG export | SheetRender PNG output per worksheet | ImageOrPrintOptions OnePagePerSheet usage | export multiple worksheets as separate images | C# load csv into Aspose.Cells workbook
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The sample loads a CSV file into an Aspose.Cells Workbook, then iterates through all worksheets. For each sheet it configures ImageOrPrintOptions with SaveFormat.Png and OnePagePerSheet=true, creates a SheetRender, and saves the first page as a PNG file named Sheet1.png, Sheet2.png, etc. The code includes file‑existence checking and exception handling.
+// The sample loads a CSV file into an Aspose.Cells Workbook, iterates through all worksheets, sets each as the active sheet, configures ImageOrPrintOptions with OnePagePerSheet, and uses SheetRender to export each worksheet as an individual PNG file named Worksheet_{index}.png. It includes file existence validation and error handling for robust execution.
 class Program
 {
     static void Main()
@@ -15,46 +15,57 @@ class Program
         // Path to the source CSV file
         string csvPath = "input.csv";
 
-        // Verify that the CSV file exists to avoid FileNotFoundException
+        // Verify that the input file exists to avoid FileNotFoundException
         if (!File.Exists(csvPath))
         {
-            Console.WriteLine($"Error: The file \"{csvPath}\" was not found.");
+            Console.WriteLine($"Error: The file '{csvPath}' was not found.");
             return;
         }
 
         try
         {
-            // Load the CSV file into a workbook.
-            // Aspose.Cells automatically creates a single worksheet for the CSV data.
+            // Load the CSV file into a workbook (Aspose.Cells treats CSV as a single‑sheet workbook)
             Workbook workbook = new Workbook(csvPath);
 
-            // Iterate through all worksheets in the workbook.
-            for (int i = 0; i < workbook.Worksheets.Count; i++)
+            // Iterate through all worksheets in the workbook
+            for (int sheetIndex = 0; sheetIndex < workbook.Worksheets.Count; sheetIndex++)
             {
-                Worksheet sheet = workbook.Worksheets[i];
+                // Get the current worksheet
+                Worksheet sheet = workbook.Worksheets[sheetIndex];
 
-                // Configure image export options: PNG format, one page per sheet.
+                // Set the current worksheet as the active sheet (required for rendering)
+                workbook.Worksheets.ActiveSheetIndex = sheetIndex;
+
+                // Configure image export options
                 ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
                 {
-                    SaveFormat = SaveFormat.Png, // Correct property for image format
+                    // Render the entire sheet on a single page
                     OnePagePerSheet = true
+                    // The default image format is PNG, so no explicit ImageFormat assignment is needed
                 };
 
-                // Render the worksheet to an image.
+                // Create a renderer for the worksheet with the specified options
                 SheetRender sheetRender = new SheetRender(sheet, imgOptions);
 
-                // Export the first (and only) page of the sheet to a PNG file.
-                // File name includes the worksheet index (1‑based) for uniqueness.
-                string pngPath = $"Sheet{i + 1}.png";
-                sheetRender.ToImage(0, pngPath);
+                // Export the first (and only) page of the sheet to a PNG file
+                string outputFileName = $"Worksheet_{sheetIndex + 1}.png";
+
+                try
+                {
+                    sheetRender.ToImage(0, outputFileName);
+                    Console.WriteLine($"Exported: {outputFileName}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to export sheet {sheetIndex + 1}: {ex.Message}");
+                }
             }
 
             Console.WriteLine("Export completed.");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors and display a friendly message.
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
         }
     }
 }

@@ -1,59 +1,75 @@
-// Title: Create a rectangle shape, bind its text to a numeric cell value, and verify the link using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# add rectangle shape and set its text from a cell value | Convert cell text to a number and assign it to shape text using Aspose.Cells | Validate that a shape's text matches the numeric value of a worksheet cell in C# | Programmatically link a shape to a worksheet cell value with Aspose.Cells | Example of binding shape text to a cell's numeric conversion in Aspose.Cells for .NET
-// Tags: rectangle shape creation Aspose.Cells C# | binding shape text to worksheet cell value | cell string to double conversion Aspose.Cells | shape text verification against cell numeric value | Aspose.Cells shape-to-cell value linking example
+// Title: Create a rectangle shape linked to a cell with the VALUE function and verify the numeric result using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set shape text to =VALUE(A1) and retrieve evaluated value | how to bind a rectangle shape to a worksheet cell value in Aspose.Cells | verify that a shape formula returns the same number as the source cell in Aspose.Cells | convert text in a cell to a number inside a shape using the VALUE function with Aspose.Cells | save an Excel file after linking a shape to a cell formula using Aspose.Cells .NET
+// Tags: add rectangle shape linked to cell Aspose.Cells | shape text formula VALUE function | calculate workbook formulas Aspose.Cells | verify shape numeric value C# | bind shape to cell value Aspose.Cells | save workbook with linked shape Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// Demonstrates how to create a new workbook, write a text string to cell A1, add a rectangle shape, convert the cell text to a double, set the shape's text to the numeric value, verify the shape text matches the cell value, and save the file as ShapeLink.xlsx.
+// The example creates a new workbook, writes the string "456" to cell A1, adds a rectangle shape, sets its text to the formula "=VALUE(A1)", forces formula calculation, parses the evaluated shape text, compares it to the numeric value of the cell, outputs verification results, and saves the file as ShapeLinkValue.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and get the first worksheet
+            // Create a new workbook.
             Workbook workbook = new Workbook();
+
+            // Access the first worksheet.
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Put a text value in cell A1 (e.g., "123")
-            sheet.Cells["A1"].PutValue("123");
+            // Put a text that looks like a number into cell A1.
+            Cell cell = sheet.Cells["A1"];
+            cell.PutValue("456");
 
-            // Add a rectangle shape to the worksheet and obtain the Shape object directly
-            // Parameters: shape type, upper left row, upper left column, top, left, height, width
-            Shape shape = sheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle, // shape type
-                1,    // upper left row
-                0,    // upper left column
-                0,    // top (in points)
-                100,  // left (in points)
-                50,   // height (in points)
-                100   // width (in points)
-            );
+            // Add a rectangle shape to the worksheet.
+            // Parameters: shape type, upper left row, upper left column, top offset, left offset, width, height.
+            // Use MsoDrawingType for compatibility with older Aspose.Cells versions.
+            Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 2, 0, 0, 100, 30);
 
-            // Convert the text in A1 to a number
-            double numericValue = Convert.ToDouble(sheet.Cells["A1"].StringValue);
+            // Link the shape's displayed text to the numeric conversion of A1 using the VALUE function.
+            shape.Text = "=VALUE(A1)";
 
-            // Set the shape's text to the numeric value
-            shape.Text = numericValue.ToString();
+            // Force calculation of all formulas in the workbook.
+            workbook.CalculateFormula();
 
-            // Verify that the shape's text matches the numeric representation of the cell's text
-            if (double.TryParse(shape.Text, out double result) && result == numericValue)
+            // Retrieve the evaluated text from the shape.
+            string shapeText = shape.Text;
+
+            // Retrieve the numeric value from the cell (as double).
+            double cellNumber = Convert.ToDouble(cell.Value);
+
+            // Verify that the shape's text matches the numeric value from the cell.
+            if (double.TryParse(shapeText, out double shapeNumber))
             {
-                Console.WriteLine("Shape linked correctly. Value: " + result);
+                Console.WriteLine($"Shape value: {shapeNumber}");
+                Console.WriteLine($"Cell numeric value: {cellNumber}");
+                Console.WriteLine(shapeNumber == cellNumber ? "Verification succeeded." : "Verification failed.");
             }
             else
             {
-                Console.WriteLine("Verification failed.");
+                Console.WriteLine("Shape text could not be parsed to a number.");
             }
 
-            // Save the workbook to a file
-            workbook.Save("ShapeLink.xlsx");
+            // Define output file path.
+            string outputPath = "ShapeLinkValue.xlsx";
+
+            // Ensure the directory exists before saving.
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook to a file.
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

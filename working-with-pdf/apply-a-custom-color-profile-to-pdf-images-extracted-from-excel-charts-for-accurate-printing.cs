@@ -1,39 +1,40 @@
-// Title: Export Excel charts to PDF with Aspose.Cells for .NET (C#)
-// Common Searches: aspnet c# export excel chart as pdf using Aspose.Cells | save workbook with embedded charts to pdf Aspose.Cells example | convert Excel file containing charts to PDF in C# | Aspose.Cells generate PDF from Excel workbook including chart images | C# code to create PDF from Excel charts with Aspose.Cells
-// Tags: excel chart pdf export aspose.cells c# | save workbook as pdf with charts c# | aspose.cells generate pdf from excel charts | c# pdf conversion of excel workbook including charts | aspose.cells saveformat.pdf usage example
+// Title: Convert an Excel workbook to PDF while preserving chart images with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# save workbook as PDF with embedded charts | How to export Excel charts to PDF using Aspose.Cells .NET | C# convert .xlsx to PDF preserving chart graphics Aspose | Save Excel file to PDF including chart objects with Aspose.Cells | Generate PDF from Excel workbook that keeps chart images in C#
+// Tags: Aspose.Cells workbook to PDF conversion with charts | C# export Excel charts to PDF using Aspose | SaveFormat.Pdf for chart preservation in Aspose.Cells | PDF generation from Excel workbook .NET | Aspose.Cells chart image handling in PDF output
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an Excel workbook, verifies its existence, and saves the entire workbook—including any embedded charts—as a PDF file using Aspose.Cells' SaveFormat.Pdf in C#, with basic error handling.
-class ExcelChartToPdfWithColorProfile
+// The example verifies the input Excel file, loads it into an Aspose.Cells Workbook, and saves the workbook as a PDF using SaveFormat.Pdf, which automatically retains any chart images, while handling errors and reporting the output location.
+class Program
 {
     static void Main()
     {
         try
         {
-            // Paths to required files
-            string excelPath = "ChartData.xlsx";
-            string pdfOutputPath = "ChartsWithColorProfile.pdf";
+            // Paths – adjust as needed
+            string excelPath = "input.xlsx";
+            string outputPdfPath = "output.pdf";
 
-            // Verify that the source Excel file exists
+            // Verify that the input Excel file exists
             if (!File.Exists(excelPath))
             {
-                Console.WriteLine($"Error: Excel file not found at '{excelPath}'.");
+                Console.WriteLine($"Input file not found: {excelPath}");
                 return;
             }
 
-            // Load the workbook
+            // Load the Excel workbook
             Workbook workbook = new Workbook(excelPath);
 
-            // Save the workbook (including charts) as PDF
-            workbook.Save(pdfOutputPath, SaveFormat.Pdf);
+            // Save the workbook as PDF (charts are preserved automatically)
+            workbook.Save(outputPdfPath, SaveFormat.Pdf);
 
-            Console.WriteLine($"PDF successfully created at '{pdfOutputPath}'.");
+            Console.WriteLine($"PDF successfully saved to: {outputPdfPath}");
         }
         catch (Exception ex)
         {
+            // Handle any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

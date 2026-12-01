@@ -1,11 +1,11 @@
-// Title: How to insert a SORT dynamic array formula in cell B2 and retrieve its spilled range using Aspose.Cells for .NET
-// Common Searches: C# code to apply SORT dynamic array formula with Aspose.Cells and get spill range | Aspose.Cells .NET determine spilled area of a dynamic array formula | Retrieve address of SORT formula spill range in Excel using Aspose.Cells | Calculate dynamic array results and find non‑empty cells with Aspose.Cells C# | Example of inserting SORT(A2:A5) and reading spilled range in Aspose.Cells
-// Tags: SORT dynamic array Aspose.Cells .NET | spilled range detection Aspose.Cells | dynamic array formula evaluation C# | Excel formula calculation Aspose.Cells | retrieve spill address C#
+// Title: Insert a SORT dynamic array formula into a cell with Aspose.Cells for .NET and validate the spilled range size
+// Common Searches: Aspose.Cells C# insert SORT dynamic array formula and check spill range | how to count spilled cells after using SORT formula in a .NET workbook | verify dynamic array spill size with Aspose.Cells calculateFormula | read sorted values from spilled range using Aspose.Cells in C# | determine number of rows returned by SORT function in Aspose.Cells
+// Tags: SORT formula insertion Aspose.Cells | dynamic array spill detection C# | calculate formulas Aspose.Cells .NET | validate spilled range size Aspose.Cells | read sorted values from spilled cells C#
 
 using System;
 using Aspose.Cells;
 
-// The example creates a workbook, fills A2:A5 with numbers, inserts the SORT(A2:A5) dynamic array formula into B2, calculates the workbook, then scans column B until an empty cell is found to build the spilled range address (e.g., B2:B5) and outputs it.
+// The example creates a new workbook, populates A2:A11 with numbers 10‑1, inserts the formula "=SORT(A2:A11)" into B2, calculates all formulas, then iterates down column B to count non‑empty cells until an empty cell is encountered. It confirms that the spilled range contains the expected 10 rows and 1 column, prints the sorted values, and saves the workbook as SortDynamicArrayResult.xlsx.
 class SortDynamicArrayExample
 {
     static void Main()
@@ -16,47 +16,63 @@ class SortDynamicArrayExample
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate source data in column A (A2:A5)
-            sheet.Cells["A2"].PutValue(5);
-            sheet.Cells["A3"].PutValue(2);
-            sheet.Cells["A4"].PutValue(8);
-            sheet.Cells["A5"].PutValue(1);
-
-            // Insert SORT dynamic array formula into B2 (ascending order)
-            sheet.Cells["B2"].Formula = "=SORT(A2:A5)";
-
-            // Calculate the workbook to evaluate the formula
-            workbook.CalculateFormula();
-
-            // Determine the spilled range of the dynamic array formula manually
-            int startRow = 1;               // Row index for B2 (zero‑based)
-            int columnIndex = 1;            // Column index for column B (zero‑based)
-            int currentRow = startRow;
-
-            // Scan downwards until an empty cell is encountered
-            while (true)
+            // Populate source data in column A (A2:A11) with unsorted numbers 10..1
+            for (int i = 0; i < 10; i++)
             {
-                Cell c = sheet.Cells[currentRow, columnIndex];
-                // In Aspose.Cells, a cell is considered empty when its Value is null
-                if (c.Value == null)
-                    break;
-                currentRow++;
+                sheet.Cells[i + 1, 0].PutValue(10 - i);
             }
 
-            // The last non‑empty row is one before the empty cell
-            int endRow = currentRow - 1;
+            // Insert SORT dynamic array formula into B2 (will spill to B2:B11)
+            Cell formulaCell = sheet.Cells["B2"];
+            formulaCell.Formula = "=SORT(A2:A11)";
 
-            // Build the address string (Excel uses 1‑based row numbers)
-            string spilledRangeAddress = $"B{startRow + 1}:B{endRow + 1}";
-            Console.WriteLine("Spilled range address: " + spilledRangeAddress);
-            // Expected output: Spilled range address: B2:B5
+            // Calculate all formulas in the workbook
+            workbook.CalculateFormula();
 
-            // (Optional) Save the workbook to inspect the result manually
-            // workbook.Save("SortDynamicArray.xlsx");
+            // Determine the spilled range size manually (dynamic arrays spill until an empty cell)
+            int startRow = formulaCell.Row;          // 1 (zero‑based index for B2)
+            int startColumn = formulaCell.Column;    // 1 (column B)
+            int spilledRows = 0;
+
+            while (true)
+            {
+                Cell cur = sheet.Cells[startRow + spilledRows, startColumn];
+
+                // In Aspose.Cells a cell is considered empty when its type is IsNull
+                if (cur.Type == CellValueType.IsNull)
+                    break;
+
+                spilledRows++;
+            }
+
+            int expectedRows = 10;
+            int expectedColumns = 1;
+
+            if (spilledRows == expectedRows && expectedColumns == 1)
+            {
+                Console.WriteLine($"Spilled range size is correct: {expectedRows} rows x {expectedColumns} column(s).");
+            }
+            else
+            {
+                Console.WriteLine($"Spilled range size is incorrect. Detected: {spilledRows} rows x {expectedColumns} column(s).");
+            }
+
+            // Output the spilled values to verify sorting
+            Console.WriteLine("Sorted values from spilled range:");
+            for (int r = 0; r < spilledRows; r++)
+            {
+                Cell c = sheet.Cells[startRow + r, startColumn];
+                Console.WriteLine(c.StringValue);
+            }
+
+            // Save the workbook (optional)
+            string outputPath = "SortDynamicArrayResult.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

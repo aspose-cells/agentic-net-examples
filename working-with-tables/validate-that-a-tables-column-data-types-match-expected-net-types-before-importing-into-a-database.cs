@@ -1,155 +1,133 @@
-// Title: How to validate column data types of an Excel ListObject table against .NET types using Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells validate Excel table column data types before importing to database | Check if Excel ListObject column values match expected .NET types with Aspose.Cells | Validate data types of rows in an Excel table using Aspose.Cells in C# | Aspose.Cells column type verification for int, double, DateTime, and string columns | Report mismatched Excel column values when processing with Aspose.Cells
-// Tags: Aspose.Cells column type validation | Excel ListObject data type verification C# | C# .NET type checking for Excel tables | pre‑import Excel data type validation | detect column type mismatches Aspose.Cells
+// Title: Validate Excel table column data types against .NET types using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells validate Excel table column data types before database import | how to check that Excel ListObject columns match expected .NET types with Aspose.Cells | Aspose.Cells C# verify integer columns contain whole numbers in an Excel table | detect type mismatches in Excel table columns using Aspose.Cells for .NET | validate Excel worksheet table data types against a dictionary of .NET types in C# | Aspose.Cells column data type verification for database loading
+// Tags: Aspose.Cells column type validation | Excel ListObject data type checking | C# .NET type verification for Excel columns | integer detection in Aspose.Cells numeric cells | type mismatch reporting with Aspose.Cells | Excel to database column type verification
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Tables;
+using Aspose.Cells.Tables; // Required for ListObject and ListColumn types
+using AsposeRange = Aspose.Cells.Range; // Resolve ambiguity with System.Range
 
-namespace AsposeCellsValidation
+// The example loads an Excel workbook with Aspose.Cells, accesses the first worksheet's first ListObject (table), and validates each column's cell values against a predefined dictionary of expected .NET types. Empty cells are treated as valid, numeric values returned as double are examined for integer expectations, and any type mismatches are collected and reported, providing a clear validation summary before importing data into a database.
+class Program
 {
-    // The example loads an Excel workbook with Aspose.Cells, accesses a specified ListObject table, maps expected .NET types to column names, iterates through each data row, validates each cell against its expected type (int, double, DateTime, string), collects any mismatches, and outputs either a success message or detailed validation errors.
-    class Program
+    // Expected .NET types for each column (column name -> expected Type)
+    static readonly Dictionary<string, Type> ExpectedColumnTypes = new Dictionary<string, Type>(StringComparer.OrdinalIgnoreCase)
     {
-        static void Main(string[] args)
-        {
-            // Path to the Excel file to be validated
-            string excelPath = "input.xlsx";
+        { "Id", typeof(int) },
+        { "Name", typeof(string) },
+        { "Price", typeof(double) },
+        { "CreatedDate", typeof(DateTime) }
+    };
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(excelPath))
+    static void Main()
+    {
+        const string inputPath = "Input.xlsx";
+
+        // Verify that the input file exists before attempting to load it
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: File \"{inputPath}\" not found.");
+            return;
+        }
+
+        try
+        {
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Assume the first worksheet contains the table
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Ensure the worksheet contains at least one table (ListObject)
+            if (sheet.ListObjects.Count == 0)
             {
-                Console.WriteLine($"Error: File '{excelPath}' not found.");
+                Console.WriteLine("No tables found in the worksheet.");
                 return;
             }
 
-            try
+            // Get the first table
+            ListObject table = sheet.ListObjects[0];
+
+            // Data range of the table (excluding header row)
+            AsposeRange dataRange = table.DataRange;
+            int startRow = dataRange.FirstRow;          // zero‑based index of first data row
+            int startColumn = dataRange.FirstColumn;    // zero‑based index of first data column
+            int rowCount = dataRange.RowCount;
+            int columnCount = dataRange.ColumnCount;
+
+            // Collect validation errors
+            List<string> validationErrors = new List<string>();
+
+            // Iterate through each column defined in the table
+            for (int colIndex = 0; colIndex < columnCount; colIndex++)
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(excelPath);
+                ListColumn column = table.ListColumns[colIndex];
+                string columnName = column.Name;
 
-                // Get the first worksheet (adjust index if needed)
-                Worksheet worksheet = workbook.Worksheets[0];
+                // Skip columns that are not defined in the expected type dictionary
+                if (!ExpectedColumnTypes.TryGetValue(columnName, out Type expectedType))
+                    continue;
 
-                // Name of the table (ListObject) inside the worksheet
-                string tableName = "Table1";
+                bool columnValid = true;
 
-                // Retrieve the table; if not found, abort
-                ListObject table = worksheet.ListObjects[tableName];
-                if (table == null)
+                // Scan each data row for the current column
+                for (int rowIndex = 0; rowIndex < rowCount; rowIndex++)
                 {
-                    Console.WriteLine($"Table '{tableName}' not found in the worksheet.");
-                    return;
-                }
+                    // Retrieve the cell value for the current row and column
+                    Cell cell = sheet.Cells[startRow + rowIndex, startColumn + colIndex];
+                    object value = cell.Value;
 
-                // Define the expected .NET types for each column (key = column name, value = expected Type)
-                var expectedColumnTypes = new Dictionary<string, Type>(StringComparer.OrdinalIgnoreCase)
-                {
-                    { "Id", typeof(int) },
-                    { "Name", typeof(string) },
-                    { "BirthDate", typeof(DateTime) },
-                    { "Salary", typeof(double) }
-                };
-
-                // Build a map of column index -> expected Type based on the table header row
-                var columnIndexToExpectedType = new Dictionary<int, Type>();
-                int headerRow = table.DataRange.FirstRow - 1; // Header is one row above the data range
-                for (int col = table.DataRange.FirstColumn; col < table.DataRange.FirstColumn + table.DataRange.ColumnCount; col++)
-                {
-                    string columnName = worksheet.Cells[headerRow, col].StringValue?.Trim();
-                    if (string.IsNullOrEmpty(columnName))
+                    // Treat empty cells as valid (they can be null or empty string)
+                    if (value == null || string.IsNullOrEmpty(value.ToString()))
                         continue;
 
-                    if (expectedColumnTypes.TryGetValue(columnName, out Type expectedType))
+                    Type actualType = value.GetType();
+
+                    // Aspose.Cells returns double for all numeric values; handle integer expectations specially
+                    if (expectedType == typeof(int) && actualType == typeof(double))
                     {
-                        columnIndexToExpectedType[col] = expectedType;
+                        double d = (double)value;
+                        if (d % 1 != 0) // non‑integer value found
+                        {
+                            columnValid = false;
+                            validationErrors.Add($"Column '{columnName}' expects integer but found non‑integer value '{value}' at row {startRow + rowIndex + 2}.");
+                            break;
+                        }
                     }
-                    else
+                    else if (!expectedType.IsAssignableFrom(actualType))
                     {
-                        // Column not defined in expected types; you may choose to ignore or treat as error
-                        Console.WriteLine($"Warning: Column '{columnName}' has no expected type defined.");
-                    }
-                }
-
-                // List to collect validation errors
-                var validationErrors = new List<string>();
-
-                // Iterate through each data row in the table
-                int firstDataRow = table.DataRange.FirstRow;
-                int lastDataRow = table.DataRange.FirstRow + table.DataRange.RowCount - 1;
-
-                for (int row = firstDataRow; row <= lastDataRow; row++)
-                {
-                    foreach (var kvp in columnIndexToExpectedType)
-                    {
-                        int col = kvp.Key;
-                        Type expectedType = kvp.Value;
-
-                        Cell cell = worksheet.Cells[row, col];
-                        object cellValue = cell.Value;
-
-                        // Treat empty cells as null (you may adjust this rule)
-                        if (cellValue == null || string.IsNullOrWhiteSpace(cellValue.ToString()))
-                            continue;
-
-                        bool isValid = false;
-
-                        if (expectedType == typeof(int))
-                        {
-                            if (cellValue is int) isValid = true;
-                            else if (cellValue is double d && d % 1 == 0) isValid = true;
-                            else if (int.TryParse(cellValue.ToString(), out _)) isValid = true;
-                        }
-                        else if (expectedType == typeof(double))
-                        {
-                            if (cellValue is double) isValid = true;
-                            else if (double.TryParse(cellValue.ToString(), out _)) isValid = true;
-                        }
-                        else if (expectedType == typeof(DateTime))
-                        {
-                            if (cellValue is DateTime) isValid = true;
-                            else if (DateTime.TryParse(cellValue.ToString(), out _)) isValid = true;
-                        }
-                        else if (expectedType == typeof(string))
-                        {
-                            // Anything can be represented as string
-                            isValid = true;
-                        }
-                        else
-                        {
-                            // Fallback to direct type check
-                            isValid = expectedType.IsInstanceOfType(cellValue);
-                        }
-
-                        if (!isValid)
-                        {
-                            string columnName = worksheet.Cells[headerRow, col].StringValue;
-                            validationErrors.Add($"Row {row + 1}, Column '{columnName}': Value '{cellValue}' is not of expected type {expectedType.Name}.");
-                        }
+                        columnValid = false;
+                        validationErrors.Add($"Column '{columnName}' expects {expectedType.Name} but found {actualType.Name} value '{value}' at row {startRow + rowIndex + 2}.");
+                        break;
                     }
                 }
 
-                // Output validation results
-                if (validationErrors.Count == 0)
+                if (columnValid)
                 {
-                    Console.WriteLine("All data rows match the expected .NET types.");
-                }
-                else
-                {
-                    Console.WriteLine("Data type validation errors found:");
-                    foreach (string error in validationErrors)
-                    {
-                        Console.WriteLine(error);
-                    }
+                    Console.WriteLine($"Column '{columnName}' passed validation.");
                 }
             }
-            catch (Exception ex)
+
+            // Output validation summary
+            if (validationErrors.Count == 0)
             {
-                // Catch any unexpected errors to prevent the application from crashing
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("All columns match the expected .NET types.");
             }
+            else
+            {
+                Console.WriteLine("Validation errors found:");
+                foreach (string err in validationErrors)
+                {
+                    Console.WriteLine("- " + err);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            // Catch any unexpected errors (e.g., file format issues, Aspose.Cells exceptions)
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

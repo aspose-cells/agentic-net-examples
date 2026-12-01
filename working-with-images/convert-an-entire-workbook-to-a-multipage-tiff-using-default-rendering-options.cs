@@ -1,22 +1,77 @@
-// Title: Convert an entire Excel workbook to a multi‑page TIFF using Aspose.Cells for .NET with default rendering settings
-// AI Prompts: Generate C# code that loads an .xlsx file with Aspose.Cells and saves it as a multi‑page TIFF where each worksheet becomes a separate page, using the default SaveFormat.Tiff behavior. | Explain how to export all worksheets of a workbook to a single TIFF image in C# without customizing rendering options. | Show the minimal steps required to create a multi‑page TIFF from a workbook using Aspose.Cells' Workbook.Save method.
-// Common Searches: Aspose.Cells C# save workbook as multi page TIFF default settings | how to export each Excel sheet to a separate page in a TIFF using Aspose.Cells | C# convert .xlsx to multi‑page TIFF without specifying image options | default rendering options for Workbook.Save to TIFF in Aspose.Cells
-// Tags: Workbook.Save with SaveFormat.Tiff multi-page export | Aspose.Cells automatic TIFF rendering | C# export all worksheets to TIFF | multi-page TIFF generation from Excel | convert Excel workbook to TIFF image
+// Title: How to convert an entire Excel workbook to a multi‑page TIFF file using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells convert whole workbook to multi page TIFF | Aspose.Cells render all worksheets as a single multi‑page TIFF image | Save Excel file as multi‑page TIFF with default options using Aspose.Cells | WorkbookRender ToImage multi‑page TIFF example in .NET | How to generate multi‑page TIFF from Excel using Aspose.Cells C#
+// Tags: Aspose.Cells WorkbookRender to multi‑page TIFF | ImageOrPrintOptions set ImageType Tiff | .NET generate multi‑page TIFF from Excel | default rendering options Aspose.Cells TIFF | C# convert Excel workbook to TIFF image
 
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// Loads 'input.xlsx' into an Aspose.Cells Workbook and calls Workbook.Save with SaveFormat.Tiff, which automatically creates a multi‑page TIFF where each worksheet is rendered as a separate page, using the library's default rendering options.
-class Program
+namespace WorkbookToMultiPageTiff
 {
-    static void Main()
+    // The sample loads an Excel workbook, sets ImageOrPrintOptions.ImageType to Tiff, creates a WorkbookRender object, and calls ToImage to produce a multi‑page TIFF using Aspose.Cells' default rendering settings, while handling file checks and resource cleanup.
+    class Program
     {
-        // Load the source workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
+        static void Main(string[] args)
+        {
+            // Paths for input workbook and output TIFF file.
+            // Adjust these paths as needed for your environment.
+            string inputFile = "input.xlsx";
+            string outputFile = "output.tiff";
 
-        // Convert the entire workbook to a multi‑page TIFF using default rendering options
-        // The Save method with SaveFormat.Tiff automatically creates a multi‑page TIFF
-        // where each worksheet is rendered as a separate page.
-        workbook.Save("output.tiff", SaveFormat.Tiff);
+            try
+            {
+                // Verify that the input workbook exists.
+                if (!File.Exists(inputFile))
+                {
+                    Console.WriteLine($"Error: The input file \"{inputFile}\" was not found.");
+                    return;
+                }
+
+                // Ensure the output directory exists.
+                string outputDir = Path.GetDirectoryName(outputFile);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputFile);
+                Console.WriteLine($"Loaded workbook \"{inputFile}\" successfully.");
+
+                // Configure image/print options for TIFF output.
+                ImageOrPrintOptions options = new ImageOrPrintOptions
+                {
+                    ImageType = Aspose.Cells.Drawing.ImageType.Tiff
+                };
+
+                // Create a WorkbookRender object which will handle the conversion.
+                WorkbookRender renderer = null;
+                try
+                {
+                    renderer = new WorkbookRender(workbook, options);
+                    // Render the entire workbook to a multi‑page TIFF file.
+                    // The ToImage(string) overload creates a multi‑page TIFF when ImageType is Tiff.
+                    renderer.ToImage(outputFile);
+                }
+                finally
+                {
+                    // Dispose the renderer if it implements IDisposable (newer versions do).
+                    if (renderer is IDisposable disposableRenderer)
+                    {
+                        disposableRenderer.Dispose();
+                    }
+                }
+
+                Console.WriteLine($"Workbook has been successfully converted to a multi‑page TIFF file: \"{outputFile}\"");
+            }
+            catch (Exception ex)
+            {
+                // Output any unexpected errors.
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

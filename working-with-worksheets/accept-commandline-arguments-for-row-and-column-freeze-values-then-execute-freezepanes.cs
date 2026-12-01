@@ -1,60 +1,65 @@
-// Title: Freeze rows and columns in an Excel file from command‑line arguments using Aspose.Cells for .NET
-// AI Prompts: Write C# code that reads two integer arguments from the command line, creates a workbook with Aspose.Cells, fills it with sample data, and freezes panes at the supplied row and column indices. | Show how to determine the worksheet's total row and column count and invoke Worksheet.FreezePanes(totalRows, totalColumns, freezeRow, freezeColumn) before saving the workbook as an .xlsx file.
-// Common Searches: aspocells c# freeze panes based on command line input | how to use Worksheet.FreezePanes with dynamic row and column indices in .NET | C# program to freeze top rows and left columns in an Excel file using Aspose.Cells | command line arguments for FreezePanes method Aspose.Cells example | freeze panes at specific cell position Aspose.Cells C# tutorial
-// Tags: Worksheet.FreezePanes with command‑line parameters | Aspose.Cells freeze rows and columns | populate worksheet before freezing panes | save workbook as .xlsx after FreezePanes | calculate total rows columns Aspose.Cells
+// Title: Freeze specific rows and columns in an Excel workbook using Aspose.Cells for .NET via command‑line arguments (C#)
+// Common Searches: c# console app Aspose.Cells freeze panes using row and column parameters from command line | how to set FreezePanes on the first worksheet with dynamic indices in Aspose.Cells .NET | run Aspose.Cells program to freeze top rows and left columns based on user‑provided arguments
+// Tags: Aspose.Cells FreezePanes command line | C# load workbook set freeze panes | Excel freeze rows columns Aspose.Cells | console application dynamic freeze indices | first worksheet FreezePanes method Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
-namespace FreezePanesExample
+// A C# console application that reads input and output Excel file paths plus row and column indices from command‑line arguments, loads the workbook with Aspose.Cells, applies FreezePanes on the first worksheet using the supplied indices, and saves the modified file.
+class Program
 {
-    // The example reads two integers from the command line representing the row and column to freeze, creates a new workbook, populates cells with sample data, computes the worksheet's total rows and columns, applies Worksheet.FreezePanes using those totals and the user‑specified indices, saves the result as FrozenPaneOutput.xlsx, and prints a confirmation message.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        // Expected arguments:
+        // args[0] - input Excel file path
+        // args[1] - output Excel file path
+        // args[2] - row index to freeze (0‑based)
+        // args[3] - column index to freeze (0‑based)
+        if (args.Length < 4)
         {
-            try
-            {
-                // Validate command‑line arguments: first is row index, second is column index.
-                if (args.Length < 2 ||
-                    !int.TryParse(args[0], out int freezeRow) ||
-                    !int.TryParse(args[1], out int freezeColumn))
-                {
-                    Console.WriteLine("Usage: FreezePanesExample <freezeRow> <freezeColumn>");
-                    return;
-                }
-
-                // Create a new workbook.
-                Workbook workbook = new Workbook();
-
-                // Access the first worksheet.
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Fill sample data to visualize the freeze effect.
-                for (int r = 0; r < 20; r++)
-                {
-                    for (int c = 0; c < 10; c++)
-                    {
-                        sheet.Cells[r, c].PutValue($"R{r + 1}C{c + 1}");
-                    }
-                }
-
-                // Apply FreezePanes.
-                // The overload requires total rows/columns of the sheet plus the rows/columns to freeze.
-                int totalRows = sheet.Cells.MaxDataRow + 1;
-                int totalColumns = sheet.Cells.MaxDataColumn + 1;
-                sheet.FreezePanes(totalRows, totalColumns, freezeRow, freezeColumn);
-
-                // Save the workbook.
-                string outputPath = "FrozenPaneOutput.xlsx";
-                workbook.Save(outputPath);
-
-                Console.WriteLine($"Workbook saved with panes frozen at row {freezeRow}, column {freezeColumn}.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            Console.WriteLine("Usage: program.exe <input.xlsx> <output.xlsx> <freezeRow> <freezeColumn>");
+            return;
         }
+
+        string inputPath = args[0];
+        string outputPath = args[1];
+        int freezeRow = int.Parse(args[2]);
+        int freezeColumn = int.Parse(args[3]);
+
+        // Create workbook using the provided rule
+        Workbook workbook = CreateWorkbook();
+
+        // Load workbook using the provided rule
+        workbook = LoadWorkbook(inputPath);
+
+        // Apply FreezePanes on the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
+        // Freeze rows above freezeRow and columns left of freezeColumn
+        // Parameters: row, column, topRow, leftColumn
+        sheet.FreezePanes(freezeRow, freezeColumn, freezeRow, freezeColumn);
+
+        // Save workbook using the provided rule
+        SaveWorkbook(workbook, outputPath);
+    }
+
+    // ---- Lifecycle rule: create workbook ----
+    static Workbook CreateWorkbook()
+    {
+        // {CreateWorkbook}
+        return new Workbook();
+    }
+
+    // ---- Lifecycle rule: load workbook ----
+    static Workbook LoadWorkbook(string path)
+    {
+        // {LoadWorkbook}
+        return new Workbook(path);
+    }
+
+    // ---- Lifecycle rule: save workbook ----
+    static void SaveWorkbook(Workbook wb, string path)
+    {
+        // {SaveWorkbook}
+        wb.Save(path);
     }
 }

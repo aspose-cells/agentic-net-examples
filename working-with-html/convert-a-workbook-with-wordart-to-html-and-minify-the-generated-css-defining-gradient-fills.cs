@@ -1,69 +1,82 @@
-// Title: Convert an Excel workbook containing WordArt to HTML and minify the embedded CSS gradient fills with Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an .xlsx workbook with WordArt, saves it as HTML using Aspose.Cells, extracts the <style> element, and compresses the CSS gradient definitions. | Demonstrate how to replace the original style block in Aspose.Cells‑generated HTML with a whitespace‑optimized version while keeping the document structure intact.
-// Common Searches: how to export WordArt from Excel to HTML using Aspose.Cells .NET | minify CSS inside the style tag of Aspose.Cells generated HTML | remove comments and extra spaces from Aspose.Cells HTML CSS output | compress gradient fill CSS when converting Excel to HTML with Aspose.Cells | C# example for extracting and rewriting style block in Aspose.Cells HTML save
-// Tags: Aspose.Cells WordArt HTML conversion | C# CSS minification Aspose.Cells output | gradient fill CSS compression .NET | modify style element Aspose.Cells HTML | HtmlSaveOptions CSS optimization
+// Title: Export an Excel workbook containing WordArt to HTML and minify the generated CSS gradient fills with Aspose.Cells for .NET
+// Common Searches: how to export Excel WordArt to HTML using Aspose.Cells C# | minify CSS gradient definitions in HTML produced by Aspose.Cells | save Excel workbook as HTML with embedded base64 images in C# | remove whitespace from style tags in Aspose.Cells HTML output | convert workbook with WordArt to HTML and compress CSS with regex
+// Tags: Aspose.Cells WordArt HTML export | C# regex minify CSS in HTML | embed images as base64 in Aspose.Cells HTML | compress gradient fill CSS in exported HTML | MemoryStream handling for Aspose.Cells HTML save
 
 using System;
 using System.IO;
-using System.Text;
 using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-// The program loads an Excel workbook that contains WordArt, saves it to HTML using Aspose.Cells, extracts the generated <style> block, minifies the CSS by stripping comments and excess whitespace, reinserts the compressed style tag, and writes the final HTML to a file.
-class WordArtToHtmlConverter
+// The example loads an Excel workbook that contains WordArt, uses Aspose.Cells HtmlSaveOptions to export all worksheets with images embedded as base64, captures the HTML output via a MemoryStream, then applies a regex routine to collapse whitespace and tighten gradient‑function syntax inside <style> tags, and finally writes the minified HTML to disk.
+class Program
 {
     static void Main()
     {
-        // Load the workbook that contains WordArt.
-        // Replace "input.xlsx" with the path to your source workbook.
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Configure HTML save options.
-        HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-        // Export WordArt as part of the HTML (default behavior).
-        // You can adjust options here if needed, e.g., htmlOptions.ExportChartAsImage = false;
-
-        // Save the workbook to a memory stream to capture the generated HTML.
-        using (MemoryStream htmlStream = new MemoryStream())
+        try
         {
-            workbook.Save(htmlStream, htmlOptions);
-            // Convert the stream content to a UTF‑8 string.
-            string htmlContent = Encoding.UTF8.GetString(htmlStream.ToArray());
+            const string inputPath = "InputWithWordArt.xlsx";
+            const string outputPath = "Output.html";
 
-            // -----------------------------------------------------------------
-            // Minify the CSS that defines gradient fills.
-            // Aspose.Cells embeds CSS inside a <style> tag. We'll extract that
-            // block, minify it (remove whitespace, line‑breaks, comments), and
-            // replace the original block with the minified version.
-            // -----------------------------------------------------------------
+            // Verify that the input workbook exists.
+            if (!File.Exists(inputPath))
+                throw new FileNotFoundException($"Input file not found: {inputPath}");
 
-            // Regex to capture the first <style>...</style> block (single‑line mode).
-            const string stylePattern = @"<style[^>]*>(.*?)</style>";
-            Match styleMatch = Regex.Match(htmlContent, stylePattern, RegexOptions.Singleline | RegexOptions.IgnoreCase);
+            // Load the workbook that contains WordArt.
+            Workbook workbook = new Workbook(inputPath);
 
-            if (styleMatch.Success)
+            // Configure HTML export options.
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
             {
-                string originalCss = styleMatch.Groups[1].Value;
+                ExportActiveWorksheetOnly = false, // Export all worksheets.
+                ExportImagesAsBase64 = true         // Embed images directly.
+                // WordArt is exported by default; no explicit property required.
+                // CSS will be embedded; no separate property needed.
+            };
 
-                // Simple CSS minification:
-                // 1. Remove CSS comments.
-                // 2. Remove line breaks, tabs and excess spaces.
-                // 3. Collapse multiple spaces into a single space.
-                string minifiedCss = Regex.Replace(originalCss, @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
-                minifiedCss = Regex.Replace(minifiedCss, @"\s+", " ");          // collapse whitespace
-                minifiedCss = minifiedCss.Replace(" }", "}").Replace("{ ", "{"); // tidy braces
-                minifiedCss = minifiedCss.Trim();
+            // Save the workbook to a memory stream to obtain the HTML as a string.
+            using (MemoryStream ms = new MemoryStream())
+            {
+                workbook.Save(ms, htmlOptions);
+                ms.Position = 0;
+                string html = new StreamReader(ms).ReadToEnd();
 
-                // Re‑inject the minified CSS back into the HTML.
-                string minifiedStyleTag = $"<style>{minifiedCss}</style>";
-                htmlContent = Regex.Replace(htmlContent, stylePattern, minifiedStyleTag, RegexOptions.Singleline | RegexOptions.IgnoreCase);
+                // Minify the CSS that defines gradient fills.
+                string minifiedHtml = MinifyCssInHtml(html);
+
+                // Write the final HTML to disk.
+                File.WriteAllText(outputPath, minifiedHtml);
             }
 
-            // Save the final HTML with minified CSS to a file.
-            // Replace "output.html" with your desired output path.
-            File.WriteAllText("output.html", htmlContent, Encoding.UTF8);
+            Console.WriteLine($"HTML successfully generated at: {outputPath}");
         }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
+        }
+    }
 
-        Console.WriteLine("Conversion completed. HTML saved to output.html");
+    // Removes unnecessary whitespace from CSS inside <style> tags,
+    // focusing on gradient fill definitions.
+    static string MinifyCssInHtml(string html)
+    {
+        return Regex.Replace(html,
+            @"<style[^>]*>(.*?)</style>",
+            match =>
+            {
+                string css = match.Groups[1].Value;
+
+                // Collapse all whitespace to a single space.
+                css = Regex.Replace(css, @"\s+", " ");
+
+                // Remove spaces around CSS punctuation.
+                css = Regex.Replace(css, @"\s*([{}:;,])\s*", "$1");
+
+                // Tighten gradient function syntax.
+                css = Regex.Replace(css, @"linear-gradient\s*\(\s*", "linear-gradient(");
+                css = Regex.Replace(css, @"\s*\)\s*", ")");
+
+                return $"<style>{css}</style>";
+            },
+            RegexOptions.Singleline | RegexOptions.IgnoreCase);
     }
 }

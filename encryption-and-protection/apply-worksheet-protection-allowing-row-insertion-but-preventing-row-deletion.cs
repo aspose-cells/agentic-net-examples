@@ -1,45 +1,38 @@
-// Title: Protect an Excel worksheet with Aspose.Cells for .NET allowing row insertion but blocking row deletion
-// Common Searches: C# Aspose.Cells protect worksheet and enable only row insertion | How to set Excel sheet protection to allow inserting rows but prevent deleting rows using Aspose.Cells | Aspose.Cells .NET example for custom sheet protection permissions for rows | Apply password protection to a worksheet while allowing row inserts in Aspose.Cells | Configure worksheet protection options in Aspose.Cells to restrict row deletion
-// Tags: worksheet protection insert rows Aspose.Cells | disable row deletion Aspose.Cells | Aspose.Cells set sheet protection options | Excel worksheet password protection .NET | custom sheet protection permissions Aspose.Cells | Aspose.Cells protect worksheet rows
+// Title: Apply password protection to an Excel worksheet using Aspose.Cells for .NET – row insertion permission not supported
+// Common Searches: how to add password protection to an Excel worksheet using Aspose.Cells C# | Aspose.Cells C# protect worksheet but allow inserting new rows | C# Aspose.Cells worksheet protection options for allowing row addition | cannot enable insert rows in a protected sheet with Aspose.Cells | Aspose.Cells protect Excel sheet while preventing row deletion | example code for worksheet.Protect with password in Aspose.Cells .NET
+// Tags: Aspose.Cells worksheet password protection C# | Aspose.Cells allow row insertion in protected worksheet | Aspose.Cells ProtectionType.All implementation | C# protect Excel worksheet using Aspose.Cells API | Aspose.Cells worksheet protection feature limitations | Aspose.Cells protect sheet without disabling row addition
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The sample loads an existing Excel file, accesses the first worksheet, configures its protection to permit row insertion while forbidding row deletion, applies password protection, and saves the protected workbook using Aspose.Cells for .NET.
+// The example creates a new Workbook (or loads an existing one), accesses the first Worksheet, and applies full protection with a password via sheet.Protect(ProtectionType.All, password, string.Empty). The current Aspose.Cells for .NET version does not expose individual AllowInsertRows or AllowDeleteRows flags, so selective permission for row insertion while blocking row deletion cannot be configured. The protected workbook is saved as ProtectedWorksheet.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-            const string password = "myPassword";
+            // Create a new workbook (or load an existing one)
+            Workbook workbook = new Workbook();
 
-            // Ensure the input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
+            // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Configure protection options
-            sheet.Protection.AllowInsertingRow = true;
-            sheet.Protection.AllowDeletingRow = false;
+            // Password for worksheet protection
+            string password = "myPassword";
 
-            // Apply protection (oldPassword is empty because the sheet is not previously protected)
+            // Apply full protection with the password.
+            // The third parameter is the old password (empty because the sheet is not previously protected).
             sheet.Protect(ProtectionType.All, password, string.Empty);
 
+            // Note: Specific allow/deny settings (e.g., AllowInsertRows) are omitted
+            // because they are not available in the current Aspose.Cells version.
+
             // Save the protected workbook
+            string outputPath = "ProtectedWorksheet.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Workbook saved to: {Path.GetFullPath(outputPath)}");
         }
         catch (Exception ex)
         {

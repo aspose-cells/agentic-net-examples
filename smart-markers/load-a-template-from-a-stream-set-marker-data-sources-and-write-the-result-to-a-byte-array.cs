@@ -1,95 +1,95 @@
-// Title: Load an Excel template from a Stream, assign smart‑marker data sources, and retrieve the processed workbook as a byte array using Aspose.Cells for .NET
-// AI Prompts: Read an Excel template from a Stream, assign each smart‑marker data source with WorkbookDesigner.SetDataSource, execute the marker processing, and return the workbook as a byte[] in XLSX format. | Refactor the method to accept a strongly‑typed collection of data source objects, process the smart markers, and write the resulting workbook directly to a MemoryStream without creating an intermediate file.
-// Common Searches: Aspose.Cells how to load an Excel template from a Stream and process smart markers | C# save processed workbook to a byte array using WorkbookDesigner | Set multiple smart marker data sources programmatically with Aspose.Cells .NET | Convert processed Excel workbook to byte[] without writing to disk Aspose.Cells
-// Tags: WorkbookDesigner SetDataSource C# | load workbook from stream Aspose.Cells | process smart markers in memory | save workbook to byte array XLSX | Excel template processing Aspose.Cells .NET
+// Title: C# – Load an Excel template from a Stream, bind a DataTable to smart markers with WorkbookDesigner, and return the processed workbook as a byte array (XLSX) using Aspose.Cells
+// Common Searches: how to bind a DataTable to smart markers in C# using Aspose.Cells WorkbookDesigner | process an Excel smart marker template from a Stream and get a byte[] output in .NET | save a processed smart marker workbook to a memory stream as XLSX with Aspose.Cells | load Excel template from FileStream and generate byte array result using smart markers | Aspose.Cells example for converting a smart marker template to a byte array in C#
+// Tags: WorkbookDesigner SetDataSource DataTable smart markers | load Excel template from stream Aspose.Cells | export processed workbook to byte array XLSX | process smart markers in memory using C# | Aspose.Cells generate byte[] from smart marker template
 
 using System;
-using System.Collections.Generic;
+using System.Data;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The ProcessTemplate method reads an Excel template workbook from a Stream, uses WorkbookDesigner to bind a DataTable named "DataSource" to smart markers, processes the markers, and then saves the resulting workbook to a MemoryStream in XLSX format, returning the content as a byte array. Errors are wrapped in an ApplicationException for clearer reporting.
+public class SmartMarkerExample
 {
-    // The ProcessTemplate method loads an Excel workbook from a Stream, uses WorkbookDesigner to assign smart‑marker data sources from a dictionary, processes all markers, and saves the resulting workbook as an XLSX byte array, enabling in‑memory template handling.
-    public class ExcelProcessor
+    /// <param name="templateStream">Stream of the template workbook.</param>
+    /// <param name="dataSource">DataTable that supplies data for the smart markers.</param>
+    /// <returns>Byte array of the processed workbook (XLSX format).</returns>
+    public byte[] ProcessTemplate(Stream templateStream, DataTable dataSource)
     {
-        /// <param name="templateStream">Stream containing the Excel template.</param>
-        /// <param name="markerDataSources">Dictionary where key is the marker name and value is the data source object.</param>
-        /// <returns>Byte array of the processed workbook.</returns>
-        public byte[] ProcessTemplate(Stream templateStream, Dictionary<string, object> markerDataSources)
+        if (templateStream == null) throw new ArgumentNullException(nameof(templateStream));
+        if (dataSource == null) throw new ArgumentNullException(nameof(dataSource));
+
+        try
         {
-            try
+            // Load the workbook template from the provided stream
+            Workbook workbook = new Workbook(templateStream);
+
+            // Use WorkbookDesigner to bind data and process the smart markers
+            WorkbookDesigner designer = new WorkbookDesigner(workbook);
+            designer.SetDataSource("DataSource", dataSource);
+            designer.Process();
+
+            // Save the processed workbook to a memory stream in XLSX format
+            using (MemoryStream outputStream = new MemoryStream())
             {
-                // Load the workbook from the provided stream
-                Workbook workbook = new Workbook(templateStream);
-
-                // Initialize WorkbookDesigner for smart marker processing
-                WorkbookDesigner designer = new WorkbookDesigner(workbook);
-
-                // Set each marker's data source
-                foreach (KeyValuePair<string, object> entry in markerDataSources)
-                {
-                    designer.SetDataSource(entry.Key, entry.Value);
-                }
-
-                // Process all smart markers in the workbook
-                designer.Process();
-
-                // Save the processed workbook to a memory stream
-                using (MemoryStream outputStream = new MemoryStream())
-                {
-                    workbook.Save(outputStream, SaveFormat.Xlsx);
-                    return outputStream.ToArray();
-                }
-            }
-            catch (Exception ex)
-            {
-                // Wrap and rethrow for caller handling
-                throw new ApplicationException("Error processing the Excel template.", ex);
+                workbook.Save(outputStream, SaveFormat.Xlsx);
+                return outputStream.ToArray();
             }
         }
+        catch (Exception ex)
+        {
+            // Wrap any exception for clearer error reporting
+            throw new ApplicationException("Error processing smart marker template.", ex);
+        }
     }
+}
 
-    class Program
+public class Program
+{
+    public static void Main(string[] args)
     {
-        static void Main(string[] args)
+        try
         {
             // Expect the template file path as the first argument
             if (args.Length == 0)
             {
-                Console.WriteLine("Please provide the path to the Excel template file as an argument.");
+                Console.WriteLine("Usage: SmartMarkerExample <templateFilePath>");
                 return;
             }
 
             string templatePath = args[0];
 
-            // Prevent FileNotFoundException
+            // Prevent FileNotFoundException by checking existence first
             if (!File.Exists(templatePath))
             {
                 Console.WriteLine($"Template file not found: {templatePath}");
                 return;
             }
 
-            try
-            {
-                using (FileStream templateStream = new FileStream(templatePath, FileMode.Open, FileAccess.Read))
-                {
-                    // Example: empty data sources; populate as needed
-                    var dataSources = new Dictionary<string, object>();
+            // Create a sample DataTable as data source
+            DataTable dt = new DataTable("DataSource");
+            dt.Columns.Add("ColumnName", typeof(string));
+            dt.Rows.Add("Value 1");
+            dt.Rows.Add("Value 2");
+            dt.Rows.Add("Value 3");
 
-                    ExcelProcessor processor = new ExcelProcessor();
-                    byte[] processedBytes = processor.ProcessTemplate(templateStream, dataSources);
-
-                    // Save the processed workbook next to the template
-                    string outputPath = Path.Combine(Path.GetDirectoryName(templatePath) ?? string.Empty, "ProcessedOutput.xlsx");
-                    File.WriteAllBytes(outputPath, processedBytes);
-                    Console.WriteLine($"Processed workbook saved to: {outputPath}");
-                }
-            }
-            catch (Exception ex)
+            // Process the template
+            using (FileStream fs = new FileStream(templatePath, FileMode.Open, FileAccess.Read))
             {
-                Console.WriteLine($"An error occurred during processing: {ex.Message}");
+                SmartMarkerExample example = new SmartMarkerExample();
+                byte[] result = example.ProcessTemplate(fs, dt);
+
+                // Write the result to an output file in the same directory
+                string outputPath = Path.Combine(
+                    Path.GetDirectoryName(templatePath) ?? string.Empty,
+                    Path.GetFileNameWithoutExtension(templatePath) + "_Processed.xlsx");
+
+                File.WriteAllBytes(outputPath, result);
+                Console.WriteLine($"Processed file saved to: {outputPath}");
             }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Unhandled exception: {ex.Message}");
         }
     }
 }

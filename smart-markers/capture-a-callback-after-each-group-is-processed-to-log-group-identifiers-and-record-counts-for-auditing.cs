@@ -1,103 +1,92 @@
-// Title: How to log group identifiers and record counts with a callback while iterating Excel rows using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells iterate rows and log each group ID and record count | Aspose.Cells callback after processing a group of rows for audit logging | Capture group boundaries in an Excel sheet with Aspose.Cells and output counts | Implement auditing of grouped rows in Excel using Aspose.Cells smart markers C# | Log group identifier and row count during Excel processing with Aspose.Cells .NET
-// Tags: Aspose.Cells group row iteration callback | C# Excel group processing audit | Aspose.Cells log group identifier | smart markers group count logging | Aspose.Cells callback for row groups
+// Title: Log each group identifier and record count while aggregating rows with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells log group identifier after processing rows | how to audit row groups and counts in an Excel workbook using Aspose.Cells | capture callback after each group is processed with Aspose.Cells smart markers | sum column values per group and record audit details in Aspose.Cells | record count per group logging example Aspose.Cells .NET
+// Tags: group row aggregation Aspose.Cells | excel audit logging C# | post‑group processing callback Aspose.Cells | write group sum to column C Aspose.Cells | smart markers group handling Aspose.Cells
 
-using System;
-using System.IO;
 using Aspose.Cells;
+using System;
+using System.Collections.Generic;
+using System.IO;
 
-// The example creates a workbook if missing, loads it with Aspose.Cells, scans column A to detect changes in group identifiers, and invokes a LogGroup callback that writes each group's ID and the number of rows processed. The workbook is then saved, providing a reusable pattern for auditing grouped data in Excel using Aspose.Cells for .NET.
+// The example loads an Excel file, groups rows by the value in column A, calculates the sum of numeric values in column B for each group, writes the sum to column C of the first row in the group, logs the group ID and the number of records processed, and saves the updated workbook.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
         try
         {
-            // Ensure the input file exists; create a simple workbook if it does not.
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            // Verify input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                var wb = new Workbook();
-                var ws = wb.Worksheets[0];
-                var cells = ws.Cells;
-
-                // Sample data: column A contains group identifiers.
-                cells[0, 0].PutValue("Group1");
-                cells[1, 0].PutValue("Group1");
-                cells[2, 0].PutValue("Group2");
-                cells[3, 0].PutValue("Group2");
-                cells[4, 0].PutValue("Group2");
-                cells[5, 0].PutValue("Group3");
-
-                wb.Save(inputPath);
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                return;
             }
 
-            // Load the workbook (lifecycle rule)
-            var workbook = new Workbook(inputPath);
-            var worksheet = workbook.Worksheets[0];
-            var cellsRef = worksheet.Cells;
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Assume rows are grouped by the value in column A (index 0)
-            int startRow = 0;                         // first data row (zero‑based)
-            int lastRow = cellsRef.MaxDataRow;        // last row that contains data
+            // Get the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-            string currentGroupId = null;             // identifier of the current group
-            int currentGroupCount = 0;                // number of records in the current group
+            // Build groups based on a key column (e.g., column A contains group identifiers)
+            var groups = new Dictionary<string, List<int>>();
+            int headerRow = 0;               // assuming first row is header
+            int startRow = headerRow + 1;    // data starts after header
+            int lastRow = sheet.Cells.MaxDataRow;
 
-            // Iterate through rows to detect group boundaries
             for (int row = startRow; row <= lastRow; row++)
             {
-                // Read the group identifier from column A
-                string groupId = cellsRef[row, 0].StringValue?.Trim();
-
-                // Skip rows without a group identifier
+                string groupId = sheet.Cells[row, 0].StringValue?.Trim() ?? string.Empty;
                 if (string.IsNullOrEmpty(groupId))
-                    continue;
+                    continue; // skip rows without a group identifier
 
-                if (currentGroupId == null)
-                {
-                    // First group encountered
-                    currentGroupId = groupId;
-                    currentGroupCount = 1;
-                }
-                else if (groupId == currentGroupId)
-                {
-                    // Still within the same group
-                    currentGroupCount++;
-                }
-                else
-                {
-                    // Group changed – invoke the callback for the completed group
-                    LogGroup(currentGroupId, currentGroupCount);
+                if (!groups.ContainsKey(groupId))
+                    groups[groupId] = new List<int>();
 
-                    // Start tracking the new group
-                    currentGroupId = groupId;
-                    currentGroupCount = 1;
-                }
+                groups[groupId].Add(row);
             }
 
-            // After the loop, log the final group if any
-            if (currentGroupId != null)
+            // Process each group
+            foreach (var kvp in groups)
             {
-                LogGroup(currentGroupId, currentGroupCount);
+                string groupId = kvp.Key;
+                List<int> rows = kvp.Value;
+
+                // Calculate sum of values in column B for the group
+                double sum = 0;
+                foreach (int r in rows)
+                {
+                    Cell cell = sheet.Cells[r, 1]; // column B
+                    // Safely retrieve numeric value; treat non‑numeric or empty cells as 0
+                    if (cell.Type == CellValueType.IsNumeric)
+                    {
+                        sum += cell.DoubleValue;
+                    }
+                }
+
+                // Write the sum to column C of the first row of the group
+                sheet.Cells[rows[0], 2].PutValue(sum); // column C
+
+                // Log group identifier and record count for auditing
+                LogGroupProcessing(groupId, rows.Count);
             }
 
-            // Save the workbook (lifecycle rule)
+            // Save the workbook
             workbook.Save(outputPath);
+            Console.WriteLine($"Processing completed. Output saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Log unexpected errors without crashing the application
-            Console.WriteLine($"Error: {ex.Message}");
+            // Catch any unexpected exceptions and display a friendly message
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 
-    // Callback that logs the group identifier and the number of records processed
-    static void LogGroup(string groupId, int recordCount)
+    // Simple audit logger; replace with a proper logging framework if needed
+    static void LogGroupProcessing(string groupId, int recordCount)
     {
-        // Replace this with actual auditing logic (e.g., write to a file or database)
-        Console.WriteLine($"Group '{groupId}' processed with {recordCount} records.");
+        Console.WriteLine($"Audit Log - Group ID: {groupId}, Record Count: {recordCount}");
     }
 }

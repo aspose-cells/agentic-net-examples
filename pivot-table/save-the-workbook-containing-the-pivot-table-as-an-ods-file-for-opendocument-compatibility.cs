@@ -1,56 +1,30 @@
-// Title: Convert an Excel workbook with a pivot table to OpenDocument Spreadsheet (ODS) using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells save workbook containing pivot table as .ods file | How to export Excel pivot table to OpenDocument format with Aspose.Cells .NET | Aspose.Cells convert password‑protected XLSX with pivot tables to ODS in C# | Saving pivot table workbook to ODS using SaveFormat.Ods in Aspose.Cells | Load Excel file and export to ODS while preserving pivot tables in .NET
-// Tags: Aspose.Cells save workbook as ODS | export pivot table to OpenDocument Spreadsheet | convert XLSX to ODS with Aspose.Cells | handle password protected workbook Aspose.Cells | SaveFormat.Ods usage in C# | preserve pivot tables when converting to ODS
+// Title: Save an Excel workbook that includes a pivot table as an OpenDocument Spreadsheet (ODS) using Aspose.Cells for .NET
+// Common Searches: how to export an Excel file with pivot tables to ODS format using Aspose.Cells C# | Aspose.Cells .NET save workbook as OpenDocument Spreadsheet preserving pivot tables | convert .xlsx containing pivot tables to .ods with Aspose.Cells example | C# code to save Excel workbook with pivot tables to ODS using SaveFormat.ODS | Aspose.Cells export pivot table data to OpenDocument spreadsheet in .NET application
+// Tags: Aspose.Cells save workbook as ODS | export pivot table to OpenDocument format | convert Excel to ODS using C# | preserve pivot tables when saving as ODS | OpenDocument Spreadsheet export with Aspose.Cells
 
 using Aspose.Cells;
 using System;
-using System.IO;
 
-// The example loads an existing Excel file, verifies its presence, and uses Aspose.Cells to save the workbook—including any pivot tables—to an OpenDocument Spreadsheet (ODS) file. It demonstrates handling of password‑protected workbooks and general exception management.
+// The example loads an existing .xlsx workbook that contains a pivot table, optionally enumerates the pivot tables, and then saves the workbook as an OpenDocument Spreadsheet (ODS) file using Aspose.Cells' SaveFormat.ODS, ensuring the pivot table structure is retained.
 class Program
 {
     static void Main()
     {
-        string inputPath = "input.xlsx";
-        string outputPath = "output.ods";
+        // Load the workbook that already contains a pivot table.
+        // Adjust the file path as needed.
+        Workbook workbook = new Workbook("input.xlsx");
 
-        try
-        {
-            // Verify that the input file exists before attempting to load it.
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+        // (Optional) Verify that the workbook contains at least one pivot table.
+        // This step is not mandatory for saving, but demonstrates access to pivot tables.
+        // foreach (Worksheet sheet in workbook.Worksheets)
+        // {
+        //     foreach (PivotTable pt in sheet.PivotTables)
+        //     {
+        //         Console.WriteLine($"Pivot Table: {pt.Name} in sheet {sheet.Name}");
+        //     }
+        // }
 
-            // Load the workbook. If the file is password‑protected, a CellsException will be thrown.
-            Workbook workbook = new Workbook(inputPath);
-
-            // Save the workbook in OpenDocument Spreadsheet (ODS) format.
-            workbook.Save(outputPath, SaveFormat.Ods);
-            Console.WriteLine($"Workbook successfully saved as {outputPath}");
-        }
-        catch (CellsException ex)
-        {
-            // Handle password‑protected files or other Cells-specific errors.
-            if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                Console.WriteLine("The workbook is password protected. Provide a password to open it.");
-                // Example of loading with a password (uncomment and set the password if known):
-                // string password = "yourPassword";
-                // LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx) { Password = password };
-                // Workbook workbook = new Workbook(inputPath, loadOptions);
-                // workbook.Save(outputPath, SaveFormat.Ods);
-            }
-            else
-            {
-                Console.WriteLine($"Aspose.Cells error: {ex.Message}");
-            }
-        }
-        catch (Exception ex)
-        {
-            // General exception handling.
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+        // Save the workbook in OpenDocument Spreadsheet (ODS) format for compatibility.
+        workbook.Save("output.ods", SaveFormat.ODS);
     }
 }

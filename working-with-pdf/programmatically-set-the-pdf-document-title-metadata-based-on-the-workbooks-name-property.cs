@@ -1,47 +1,46 @@
-// Title: Programmatically embed an Excel workbook's Name as the PDF title metadata with Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an .xlsx file using Aspose.Cells, reads the workbook's Name property, assigns it to PdfSaveOptions.PdfDocumentInfo.Title, and saves the workbook as a PDF. | Demonstrate how to configure Aspose.Cells PdfSaveOptions to add custom document information (Title, Author, Subject) when converting a workbook to PDF.
-// Common Searches: c# aspose.cells set pdf title from workbook name | how to add title metadata when saving excel as pdf using aspose.cells | pdfsaveoptions pdfdocumentinfo title property example c# | embed workbook name into pdf metadata asp.net aspose.cells | custom pdf document properties during excel to pdf conversion
-// Tags: Aspose.Cells PdfSaveOptions.Title | C# set PDF metadata from workbook name | Excel to PDF conversion custom document info | Aspose.Cells embed workbook name in PDF title | PdfDocumentInfo custom properties C#
+// Title: Setting PDF document title metadata from an Excel workbook name using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set PDF title to Excel workbook filename | convert XLSX to PDF with custom title metadata using Aspose.Cells | C# example for assigning BuiltInDocumentProperties.Title before PDF export | how to preserve workbook name as PDF document title in Aspose.Cells | Aspose.Cells PDFSaveOptions custom document properties tutorial
+// Tags: Aspose.Cells PDF title metadata assignment | Workbook BuiltInDocumentProperties Title usage | Excel to PDF conversion with custom document properties | PdfSaveOptions configuration for PDF metadata | C# programmatic PDF metadata from workbook name
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsPdfExample
+// The sample loads an Excel workbook, sets the BuiltInDocumentProperties.Title to the source file name (without extension), configures PdfSaveOptions, and saves the workbook as a PDF, ensuring the resulting PDF carries the workbook's name as its document title.
+class Program
 {
-    // The example loads an Excel workbook, creates a PdfSaveOptions object, assigns the workbook's Name to PdfSaveOptions.PdfDocumentInfo.Title, and saves the workbook as a PDF, resulting in a PDF file whose document title metadata matches the original workbook name.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
-        {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+        string inputPath = "input.xlsx";
+        string outputPath = "output.pdf";
 
-            // Verify that the input Excel file exists to avoid FileNotFoundException
+        try
+        {
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            try
-            {
-                // Load the Excel workbook
-                Workbook workbook = new Workbook(inputPath);
+            // Load the workbook from the specified file
+            Workbook workbook = new Workbook(inputPath);
 
-                // Configure PDF save options (no direct Title property in PdfSaveOptions)
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+            // Set PDF title metadata via workbook's built‑in document properties
+            workbook.BuiltInDocumentProperties.Title = Path.GetFileNameWithoutExtension(inputPath);
 
-                // Save the workbook as PDF
-                workbook.Save(outputPath, pdfOptions);
+            // Configure PDF save options
+            PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-                Console.WriteLine($"Successfully saved PDF to \"{outputPath}\".");
-            }
-            catch (Exception ex)
-            {
-                // Handle any runtime errors gracefully
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            // Save the workbook as a PDF with the specified options
+            workbook.Save(outputPath, pdfOptions);
+
+            Console.WriteLine($"Workbook successfully saved as PDF: {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            // Catch any runtime exceptions and display an error message
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

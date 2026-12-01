@@ -1,64 +1,68 @@
-// Title: How to apply a Light Gray background to every other row in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells example to shade alternate rows with a light gray fill | apply alternating row background color in Excel using Aspose.Cells .NET API | how to use StyleFlag and Range to format every second row in a workbook with Aspose.Cells | set solid light gray background for odd rows in an Excel file with Aspose.Cells C# | Aspose.Cells .NET code to improve table readability by coloring alternate rows
-// Tags: alternating row background Aspose.Cells .NET | solid light gray style Aspose.Cells | apply style to range Aspose.Cells C# | StyleFlag usage for row formatting | Excel table readability formatting Aspose.Cells
+// Title: How to apply the Light1 theme background to alternate rows in an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells apply Light1 theme color to every other row in a worksheet | Create zebra striping with Light1 background in Excel using Aspose.Cells .NET | Apply alternating row style with StyleFlag in Aspose.Cells C# example | Set solid light gray fill for even rows in an Excel file with Aspose.Cells | How to use CreateRange and ApplyStyle for alternate rows in Aspose.Cells
+// Tags: Light1 theme background formatting Aspose.Cells | alternating row shading Excel .NET | StyleFlag usage for range styling Aspose.Cells | CreateRange method for row selection Aspose.Cells | zebra striping implementation Aspose.Cells C#
 
 using System;
-using System.Drawing;
 using System.IO;
 using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
+using System.Drawing;
 
-// The sample loads (or creates) an Excel workbook, defines a solid light‑gray style, and iterates through the used rows, applying the style to every second row via a Range and a StyleFlag, then saves the updated file.
+// The example creates a workbook, fills a 10‑row by 4‑column table, defines a light gray style as a fallback for the Light1 theme, and uses CreateRange with a StyleFlag to apply the style to every even (1‑based) row, producing an alternating‑row background effect before saving the file as AlternateRows.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Create a new workbook (lifecycle: create)
+            var workbook = new Workbook();
+            var sheet = workbook.Worksheets[0];
 
-            // Ensure the input file exists; create a simple workbook if it does not.
-            if (!File.Exists(inputPath))
+            // Populate sample data (optional)
+            for (int r = 0; r < 10; r++)
             {
-                var tempWb = new Workbook();
-                var tempSheet = tempWb.Worksheets[0];
-                tempSheet.Cells["A1"].PutValue("Sample Data");
-                tempWb.Save(inputPath);
+                for (int c = 0; c < 4; c++)
+                {
+                    sheet.Cells[r, c].PutValue($"R{r + 1}C{c + 1}");
+                }
             }
 
-            // Load the workbook.
-            Workbook workbook = new Workbook(inputPath);
-            Worksheet sheet = workbook.Worksheets[0];
+            // Define a style that uses a light background color (approximation of theme's Light1)
+            var style = workbook.CreateStyle();
+            style.ForegroundColor = Color.LightGray;   // fallback to a light gray color
+            style.Pattern = BackgroundType.Solid;      // Solid fill
 
-            // Create a style with a solid light gray background.
-            Style lightStyle = workbook.CreateStyle();
-            lightStyle.ForegroundColor = Color.LightGray; // concrete color
-            lightStyle.Pattern = BackgroundType.Solid;    // solid fill
+            // Apply the style to alternate rows (e.g., rows 2,4,6,...)
+            int startRow = 0;      // zero‑based index of the first row of the table
+            int totalRows = 10;    // total number of rows in the table
+            int totalCols = 4;     // total number of columns in the table
 
-            // Apply all style attributes.
-            StyleFlag flag = new StyleFlag { All = true };
-
-            // Determine the used range of the sheet.
-            int maxRow = sheet.Cells.MaxDataRow;          // zero‑based index of last used row
-            int maxColumn = sheet.Cells.MaxDataColumn;    // zero‑based index of last used column
-
-            // Apply the background to every alternate row (e.g., rows 0,2,4,…).
-            for (int row = 0; row <= maxRow; row += 2)
+            for (int row = startRow; row < startRow + totalRows; row++)
             {
-                // Create a range that spans the entire row within the used columns.
-                AsposeRange rowRange = sheet.Cells.CreateRange(row, 0, 1, maxColumn + 1);
-                // Apply the style to the range.
-                rowRange.ApplyStyle(lightStyle, flag);
+                // Apply to even rows (1‑based even => zero‑based odd)
+                if ((row - startRow) % 2 == 1)
+                {
+                    var range = sheet.Cells.CreateRange(row, 0, 1, totalCols);
+                    var flag = new StyleFlag { All = true };
+                    range.ApplyStyle(style, flag);
+                }
             }
 
-            // Save the modified workbook.
+            // Determine output file path and ensure the directory exists
+            string outputPath = "AlternateRows.xlsx";
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook (lifecycle: save)
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

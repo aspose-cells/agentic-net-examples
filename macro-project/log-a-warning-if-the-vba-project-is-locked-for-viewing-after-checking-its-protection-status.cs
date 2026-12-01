@@ -1,47 +1,54 @@
-// Title: Detect VBA project presence and log a warning with Aspose.Cells for .NET (C#)
-// Common Searches: how to detect a VBA project in an Excel file using Aspose.Cells C# | log a warning when a workbook contains a VBA macro with Aspose.Cells | check workbook.VbaProject null before saving in Aspose.Cells | trace information about VBA project presence in Aspose.Cells .NET | example of handling VBA project detection in Aspose.Cells C# application
-// Tags: detect VBA project presence Aspose.Cells | log warning for VBA macro detection C# | check workbook.VbaProject null Aspose.Cells | trace information Aspose.Cells VBA project | save workbook after VBA check Aspose.Cells
+// Title: C# code to detect and log a warning when an Excel workbook’s VBA project is locked with Aspose.Cells
+// Common Searches: how to check if an Excel VBA project is locked using Aspose.Cells in C# | log a warning in .NET when workbook VBA project protection is enabled | detect protected VBA macro in an .xlsx file with Aspose.Cells C# example | Aspose.Cells C# verify VBA project presence and protection status | C# handle missing VBA project in Excel workbook using Aspose.Cells
+// Tags: Aspose.Cells VBA project protection detection | C# check Excel VBA project locked status | log warning for protected VBA macro | manage absent VBA project in workbook | IsProtected property usage Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.Diagnostics;
 using System.IO;
+using Aspose.Cells;
 
-// The C# program loads an Excel workbook with Aspose.Cells, verifies the file exists, checks whether a VBA project is present via the workbook.VbaProject property, logs an informational message when a VBA project is found, and then saves the workbook to a new file. It demonstrates how to detect VBA macro presence and emit a trace warning before saving.
+// The example loads an Excel file with Aspose.Cells, verifies that a VBA project exists, checks the IsProtected flag, and writes a warning to the console when the VBA project is locked, while also handling cases where no VBA project is present or errors occur.
 class Program
 {
     static void Main()
     {
         const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
 
         // Verify that the input file exists to avoid FileNotFoundException
         if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" was not found.");
+            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
             return;
         }
 
         try
         {
-            // Load the workbook (lifecycle rule: load)
+            // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Check if the workbook contains a VBA project
+            // Verify that the workbook contains a VBA project
             if (workbook.VbaProject != null)
             {
-                // Note: The VbaProject.IsLocked property is not available in this version.
-                // Log that a VBA project is present.
-                Trace.TraceInformation("Info: The workbook contains a VBA project.");
+                // Check if the VBA project is protected (locked)
+                if (workbook.VbaProject.IsProtected)
+                {
+                    Console.WriteLine("Warning: The VBA project is locked.");
+                }
+                else
+                {
+                    Console.WriteLine("The VBA project is not locked.");
+                }
+            }
+            else
+            {
+                Console.WriteLine("No VBA project found in the workbook.");
             }
 
-            // Save the workbook (lifecycle rule: save)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            // Optionally save the workbook if modifications were made
+            // workbook.Save("output.xlsx");
         }
         catch (Exception ex)
         {
-            // Catch any runtime exceptions and log them
+            // Catch any unexpected errors during processing
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

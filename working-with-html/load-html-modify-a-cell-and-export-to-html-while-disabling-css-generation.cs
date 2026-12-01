@@ -1,49 +1,67 @@
-// Title: Load an HTML workbook with Aspose.Cells, change cell A1, and save back to HTML without generating CSS
-// AI Prompts: Read an HTML file into an Aspose.Cells Workbook, set cell A1 to a custom string, and export the workbook to HTML while preventing any CSS stylesheet from being created. | Configure HtmlSaveOptions so that the saved HTML contains only inline styling and no separate CSS files.
-// Common Searches: how to prevent CSS output when saving a workbook to HTML using Aspose.Cells C# | Aspose.Cells load HTML file modify cell and export without CSS | C# Aspose.Cells HtmlSaveOptions disable external stylesheet | change value of A1 in HTML workbook Aspose.Cells .NET example
-// Tags: Aspose.Cells load HTML workbook | update cell A1 HtmlSaveOptions | export workbook to HTML without CSS | HtmlSaveOptions suppress external stylesheet | C# Aspose.Cells HTML import export
+// Title: C# example: Load HTML into Aspose.Cells, update a cell, and export to HTML with inline styles only (no external CSS)
+// Common Searches: how to load an HTML file into an Aspose.Cells workbook using C# | modify a cell value in a workbook imported from HTML with Aspose.Cells | save Aspose.Cells workbook as HTML with only inline CSS, no external stylesheet | disable external CSS generation when exporting to HTML with Aspose.Cells HtmlSaveOptions | update cell A1 in an HTML‑based workbook and export without creating a CSS file using Aspose.Cells
+// Tags: aspocells load html workbook c# | aspocells modify worksheet cell value | htmlsaveoptions inline styles only | aspocells export html without external css | aspocells html import edit export
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Demonstrates loading an HTML file into an Aspose.Cells Workbook, updating cell A1, and saving the workbook back to HTML using HtmlSaveOptions, with CSS generation suppressed.
-class Program
+namespace AsposeCellsHtmlExample
 {
-    static void Main()
+    // The sample checks for an input HTML file, loads it into an Aspose.Cells Workbook, changes the value of cell A1, configures HtmlSaveOptions to use inline styles (the default in recent versions), and saves the workbook back to HTML without generating a separate CSS file, handling errors at each step.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.html";
-            const string outputPath = "output.html";
+            const string inputFile = "input.html";
+            const string outputFile = "output.html";
 
-            // Verify that the input HTML file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Verify that the input HTML file exists.
+            if (!File.Exists(inputFile))
             {
-                Console.WriteLine($"Error: Input file '{inputPath}' was not found.");
+                Console.WriteLine($"Error: Input file '{inputFile}' not found.");
                 return;
             }
 
-            // Load the source HTML file into a workbook
-            Workbook workbook = new Workbook(inputPath);
+            Workbook workbook;
+            try
+            {
+                // Load the source HTML file into a workbook.
+                workbook = new Workbook(inputFile);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error loading workbook: {ex.Message}");
+                return;
+            }
 
-            // Modify a specific cell (e.g., set A1 to a new value)
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("New Value");
+            try
+            {
+                // Access the first worksheet and modify cell A1.
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Cells["A1"].PutValue("New Value");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error modifying worksheet: {ex.Message}");
+                return;
+            }
 
-            // Prepare HTML save options
+            // Prepare HTML save options.
             HtmlSaveOptions saveOptions = new HtmlSaveOptions();
+            // Note: In recent Aspose.Cells versions, inline styles are the default.
+            // If a separate CSS file is generated, adjust the appropriate option here.
 
-            // Note: In the current Aspose.Cells version, CSS export control is handled internally.
-            // If a specific property to disable CSS exists in your version, set it here.
-
-            // Export the modified workbook back to HTML
-            workbook.Save(outputPath, saveOptions);
-            Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // Save the modified workbook back to HTML format.
+                workbook.Save(outputFile, saveOptions);
+                Console.WriteLine($"Workbook saved successfully to '{outputFile}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error saving workbook: {ex.Message}");
+            }
         }
     }
 }

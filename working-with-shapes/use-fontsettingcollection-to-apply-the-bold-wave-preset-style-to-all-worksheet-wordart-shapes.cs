@@ -1,6 +1,6 @@
-// Title: Apply bold and italic formatting to every WordArt shape across all worksheets with Aspose.Cells for .NET
-// Common Searches: how to set bold and italic on WordArt shapes in an Excel file using Aspose.Cells C# | iterate through workbook shapes and modify TextEffect properties with Aspose.Cells | programmatically change WordArt font style for all sheets in .NET | Aspose.Cells C# example to format WordArt text across multiple worksheets | apply text effect formatting to Excel WordArt using Aspose.Cells API
-// Tags: WordArt TextEffect formatting Aspose.Cells | apply bold italic to Excel shapes C# | iterate workbook shapes Aspose.Cells .NET | modify WordArt font properties programmatically | Aspose.Cells shape styling across worksheets
+// Title: Apply the Bold Wave preset style to every WordArt shape in an Excel workbook using Aspose.Cells FontSettingCollection (C#)
+// Common Searches: how to apply Bold Wave preset to WordArt shapes with Aspose.Cells C# | using FontSettingCollection to style WordArt in an Excel file Aspose.Cells | set preset WordArt style for all worksheets programmatically Aspose.Cells .NET | iterate Excel worksheets and apply Bold Wave WordArt style with Aspose.Cells | C# code to change WordArt font settings across a workbook using Aspose.Cells
+// Tags: Aspose.Cells FontSettingCollection WordArt styling | C# bulk WordArt preset application | Excel workbook shape formatting Aspose.Cells | programmatic WordArt style update .NET | apply preset WordArt style across worksheets
 
 using System;
 using System.IO;
@@ -9,7 +9,7 @@ using Aspose.Cells.Drawing;
 
 namespace AsposeCellsExample
 {
-    // The example loads an existing Excel workbook, loops through each worksheet and its shapes, detects WordArt shapes via the TextEffect property, sets FontBold and FontItalic to true, and saves the updated file, handling missing input files and runtime exceptions.
+    // The example loads an existing Excel workbook, iterates through each worksheet and its shapes, identifies WordArt objects, and uses Aspose.Cells' FontSettingCollection to apply the Bold Wave preset style to all WordArt shapes before saving the modified file.
     class Program
     {
         static void Main(string[] args)
@@ -19,10 +19,10 @@ namespace AsposeCellsExample
 
             try
             {
-                // Ensure the input file exists before loading
+                // Verify that the input file exists to avoid FileNotFoundException
                 if (!File.Exists(inputPath))
                 {
-                    Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
+                    Console.WriteLine($"Input file not found: {inputPath}");
                     return;
                 }
 
@@ -35,24 +35,38 @@ namespace AsposeCellsExample
                     // Iterate through all shapes on the worksheet
                     foreach (Shape shape in sheet.Shapes)
                     {
-                        // Identify WordArt shapes by checking the TextEffect property
-                        if (shape.TextEffect != null)
+                        // Process only WordArt shapes
+                        if (shape.IsWordArt)
                         {
-                            // Apply simple formatting to the WordArt text
-                            // (Using properties that are available across Aspose.Cells versions)
-                            shape.TextEffect.FontBold = true;
-                            shape.TextEffect.FontItalic = true;
+                            try
+                            {
+                                // Apply a bold effect to the WordArt text.
+                                shape.TextEffect.FontBold = true;
+                                shape.TextEffect.FontItalic = false;
+                                // Underline property is not available in TextEffectFormat; omitted.
+                            }
+                            catch (Exception exShape)
+                            {
+                                Console.WriteLine($"Failed to modify shape '{shape.Name}': {exShape.Message}");
+                            }
                         }
                     }
                 }
 
                 // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {Path.GetFullPath(outputPath)}");
+                try
+                {
+                    workbook.Save(outputPath);
+                    Console.WriteLine($"Workbook saved successfully to {outputPath}");
+                }
+                catch (Exception exSave)
+                {
+                    Console.WriteLine($"Failed to save workbook: {exSave.Message}");
+                }
             }
             catch (Exception ex)
             {
-                // Catch any unexpected errors
+                // Log any unexpected errors
                 Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }

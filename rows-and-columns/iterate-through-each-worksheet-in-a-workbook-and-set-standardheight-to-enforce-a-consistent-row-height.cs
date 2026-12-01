@@ -1,13 +1,12 @@
-// Title: Set a uniform StandardHeight for every worksheet in an Excel workbook using Aspose.Cells for .NET
-// AI Prompts: Use Aspose.Cells to loop through all worksheets in a .NET workbook, assign the same Cells.StandardHeight value, and save the updated file. | Programmatically enforce a consistent default row height across an entire Excel file by setting Worksheet.Cells.StandardHeight for each sheet with C#. | Apply a global row height of 15 points to every sheet in an existing workbook using Aspose.Cells and output a new workbook.
-// Common Searches: Aspose.Cells C# set same row height for all worksheets in a workbook | How to change default row height for every sheet using Aspose.Cells .NET | Batch update Excel row height across multiple worksheets with Aspose.Cells | Set Cells.StandardHeight property for each worksheet in C# | Apply uniform row height to an existing Excel file using Aspose.Cells
-// Tags: Worksheet.Cells.StandardHeight property Aspose.Cells | global row height for all sheets .NET | batch set default row height Excel workbook C# | uniform row height across worksheets using Aspose.Cells | standard row height 15 points Aspose.Cells
+// Title: How to set a uniform standard row height for all worksheets in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set standard row height for every sheet in a workbook | C# iterate through worksheets and apply same row height with Aspose.Cells | Set default row height across all worksheets using Aspose.Cells .NET | How to change Cells.StandardHeight for multiple worksheets in Aspose.Cells | Batch update row height in Excel file with Aspose.Cells for .NET
+// Tags: Aspose.Cells set worksheet standard row height | C# batch row height update Excel | Iterate worksheets Cells.StandardHeight | Uniform row height Aspose.Cells .NET | Excel workbook default row height C#
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// The C# program loads 'input.xlsx', checks its existence, iterates through each worksheet, sets the Cells.StandardHeight to 15 points, saves the modified workbook as 'output.xlsx', and handles any runtime exceptions.
+// Loads an existing Excel file, defines a 15‑point standard row height, loops through each worksheet in the workbook, assigns the height via the Cells.StandardHeight property, and saves the modified workbook, including file existence checks and exception handling.
 class Program
 {
     static void Main()
@@ -18,32 +17,32 @@ class Program
         // Verify that the input file exists to avoid FileNotFoundException
         if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
+            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
             return;
         }
 
         try
         {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Load the workbook from the specified file
+            var workbook = new Workbook(inputPath);
 
             // Desired standard row height (in points)
             double standardHeight = 15.0;
 
-            // Apply the standard height to each worksheet
+            // Iterate through each worksheet and set the default row height
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Set the default row height for the sheet
+                // Correct API: set the StandardHeight via the Cells collection
                 sheet.Cells.StandardHeight = standardHeight;
             }
 
-            // Save the modified workbook
+            // Save the updated workbook to the desired output path
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Handle any runtime errors gracefully
+            // Catch any unexpected errors and display a message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

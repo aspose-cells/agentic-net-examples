@@ -1,79 +1,84 @@
-// Title: Apply business status‑based theme accent fill colors to Excel cells using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set cell background color based on status string | How to map business status values to Excel cell fill colors with Aspose.Cells | Apply solid theme accent fill to a specific worksheet cell in .NET | Programmatically change Excel cell style using Aspose.Cells based on business logic | Aspose.Cells conditional cell background color for Open, Closed, In Progress statuses
-// Tags: status‑driven cell fill Aspose.Cells | solid background pattern C# Excel | business status color mapping Aspose.Cells | apply style to worksheet cell .NET | theme accent fill Excel Aspose.Cells
+// Title: How to map business status strings to theme accent fill colors for Excel cells using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells set cell background color based on status value | apply theme accent colors to Excel cells with Aspose.Cells .NET | map status text to solid fill color in a worksheet using Aspose.Cells | conditional cell styling by status string in Aspose.Cells for .NET | save Excel file with status‑based cell colors using Aspose.Cells C#
+// Tags: status string to theme accent color Aspose.Cells | apply solid fill background to worksheet cell C# | custom color mapping for Excel cell styling .NET | set cell style foreground and background Aspose.Cells | write status text and color cell Aspose.Cells C# | save workbook with colored status cells .NET
 
 using System;
 using System.Drawing;
 using Aspose.Cells;
 
-// Demonstrates how to assign a solid theme accent fill color to a specific Excel cell by mapping a business status string (e.g., "Open", "Closed", "In Progress") to a System.Drawing.Color and applying the style with the Aspose.Cells API in C#.
-public static class BusinessStatusStyler
+// This example defines a GetColorForStatus method that converts business status strings (Open, Closed, Pending, In Progress, Canceled) into specific theme accent ARGB colors, and an ApplyStatusFill method that writes the status into a cell, applies a solid background fill with the mapped color and white font using Aspose.Cells style objects. The Main routine demonstrates creating a workbook, applying the status‑based fills to several cells, and saving the result as an Excel file.
+public class StatusColorMapper
 {
-    /// <param name="worksheet">The worksheet containing the target cell.</param>
-    /// <param name="cellName">The name of the cell (e.g., "A1") to style.</param>
-    /// <param name="status">The business status value (e.g., "Open", "Closed").</param>
-    public static void ApplyStatusFill(Worksheet worksheet, string cellName, string status)
+    // Maps a business status string to a specific solid fill color.
+    private static Color? GetColorForStatus(string status)
     {
-        if (worksheet == null) throw new ArgumentNullException(nameof(worksheet));
-        if (string.IsNullOrEmpty(cellName)) throw new ArgumentException("Cell name cannot be null or empty.", nameof(cellName));
+        if (string.IsNullOrWhiteSpace(status))
+            return null;
 
-        // Map business status to a concrete color.
-        Color fillColor = status switch
+        switch (status.Trim().ToLower())
         {
-            "Open" => Color.LightGreen,
-            "In Progress" => Color.Khaki,
-            "Closed" => Color.LightCoral,
-            "On Hold" => Color.LightGray,
-            _ => Color.LightBlue // Default color for unknown statuses.
-        };
-
-        try
-        {
-            // Retrieve the cell and its current style.
-            Cell cell = worksheet.Cells[cellName];
-            Style style = cell.GetStyle();
-
-            // Set the fill pattern to solid and apply the chosen color.
-            style.Pattern = BackgroundType.Solid;
-            style.ForegroundColor = fillColor;
-
-            // Apply the modified style back to the cell.
-            cell.SetStyle(style);
-        }
-        catch (Exception ex)
-        {
-            // Log or handle the exception as needed.
-            Console.Error.WriteLine($"Error applying status fill to cell {cellName}: {ex.Message}");
-            throw;
+            case "open":
+                return Color.FromArgb(0, 112, 192);   // Blue (Accent 1)
+            case "closed":
+                return Color.FromArgb(255, 0, 0);     // Red (Accent 2)
+            case "pending":
+                return Color.FromArgb(255, 192, 0);   // Orange (Accent 3)
+            case "in progress":
+                return Color.FromArgb(0, 176, 80);    // Green (Accent 4)
+            case "canceled":
+                return Color.FromArgb(112, 48, 160);  // Purple (Accent 5)
+            default:
+                return null;                         // No specific mapping
         }
     }
-}
 
-public class Program
-{
+    // Applies the mapped solid fill color to the specified cell.
+    public static void ApplyStatusFill(Worksheet sheet, string cellName, string status)
+    {
+        // Write the status text into the cell.
+        var cell = sheet.Cells[cellName];
+        cell.PutValue(status);
+
+        // Retrieve the color for the given status.
+        var fillColor = GetColorForStatus(status);
+        if (!fillColor.HasValue)
+            return; // No color mapping; leave default formatting.
+
+        // Configure the cell style with a solid background using the mapped color.
+        var style = cell.GetStyle();
+        style.Pattern = BackgroundType.Solid;
+        style.ForegroundColor = fillColor.Value;
+
+        // Optional: set font color for better contrast.
+        style.Font.Color = Color.White;
+
+        // Apply the style back to the cell.
+        cell.SetStyle(style);
+    }
+
+    // Example entry point demonstrating usage.
     public static void Main()
     {
         try
         {
-            // Create a new workbook (or load an existing one if needed).
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            // Create a new workbook.
+            var workbook = new Workbook();
+            var sheet = workbook.Worksheets[0];
 
-            // Example usage of the BusinessStatusStyler.
-            sheet.Cells["A1"].PutValue("Task 1");
-            BusinessStatusStyler.ApplyStatusFill(sheet, "A1", "Open");
+            // Apply status-based fill colors to a range of cells.
+            ApplyStatusFill(sheet, "A1", "Open");
+            ApplyStatusFill(sheet, "A2", "Closed");
+            ApplyStatusFill(sheet, "A3", "Pending");
+            ApplyStatusFill(sheet, "A4", "In Progress");
+            ApplyStatusFill(sheet, "A5", "Canceled");
+            ApplyStatusFill(sheet, "A6", "Other"); // No mapping; default style.
 
-            sheet.Cells["B2"].PutValue("Task 2");
-            BusinessStatusStyler.ApplyStatusFill(sheet, "B2", "Closed");
-
-            // Save the workbook to a file.
-            string outputPath = "BusinessStatusDemo.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            // Save the workbook.
+            workbook.Save("StatusColors.xlsx");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Unhandled exception: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

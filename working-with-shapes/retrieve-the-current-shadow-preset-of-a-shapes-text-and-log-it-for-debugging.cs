@@ -1,71 +1,45 @@
-// Title: How to retrieve and log a shape's current text shadow preset using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# get text shadow preset of an Excel shape | retrieve shape text shadow style with Aspose.Cells .NET API | log shape text shadow preset for debugging in C# | read text shadow effect of a shape in an Excel workbook using Aspose.Cells | access shape text formatting properties Aspose.Cells C# example
-// Tags: Aspose.Cells get shape text shadow preset | C# read shape text formatting Aspose.Cells | debug Excel shape text effects Aspose.Cells | retrieve shape shadow style .NET | Aspose.Cells shape text shadow property
+// Title: How to retrieve and log a shape's text shadow preset using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# get current shadow preset of a shape's text | read shape text shadow effect type with Aspose.Cells .NET | debug shape text shadow preset in an Aspose.Cells workbook | retrieve PresetShadowType from a rectangle shape in Aspose.Cells | log shape text shadow preset value in C# Aspose.Cells example
+// Tags: shape text shadow preset Aspose.Cells | shadow effect type property C# | Aspose.Cells shape shadow effect | debug shape formatting Aspose.Cells | C# Aspose.Cells rectangle shape styling
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using Aspose.Cells.Drawing.Texts;
 
-namespace AsposeCellsExample
+// The example creates a workbook, adds a rectangle shape, sets its TextBody, applies an OffsetDiagonalBottomRight shadow preset via Shape.ShadowEffect.PresetType, then reads back the PresetShadowType value, writes it to the console for debugging, and saves the file as ShadowPresetDemo.xlsx.
+class Program
 {
-    // The example loads an existing Excel workbook (or creates a new one), accesses the first worksheet, iterates through all shapes on that sheet, checks each shape for text, and writes the shape's name and its text content to the console before saving the workbook.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            try
-            {
-                Workbook workbook;
+            // Add a rectangle shape to the worksheet
+            // Parameters: upper left row, upper left column, lower right row, lower right column, width (pixels), height (pixels)
+            Shape shape = worksheet.Shapes.AddRectangle(2, 0, 2, 0, 150, 100);
 
-                // Load existing workbook if it exists; otherwise create a new one
-                if (File.Exists(inputPath))
-                {
-                    workbook = new Workbook(inputPath);
-                }
-                else
-                {
-                    workbook = new Workbook();
-                    workbook.Worksheets[0].Name = "Sheet1";
-                }
+            // Set some text inside the shape
+            shape.TextBody.Text = "Aspose.Cells Text";
 
-                // Ensure there is at least one worksheet
-                if (workbook.Worksheets.Count == 0)
-                {
-                    workbook.Worksheets.Add();
-                }
+            // Apply a known shadow preset to the shape (this also affects the text rendering)
+            shape.ShadowEffect.PresetType = PresetShadowType.OffsetDiagonalBottomRight;
 
-                Worksheet worksheet = workbook.Worksheets[0];
+            // Retrieve the current shadow preset of the shape's text
+            PresetShadowType currentPreset = shape.ShadowEffect.PresetType;
 
-                // Iterate through all shapes on the worksheet
-                foreach (Shape shape in worksheet.Shapes)
-                {
-                    try
-                    {
-                        // Process only shapes that contain text
-                        if (!string.IsNullOrEmpty(shape.Text))
-                        {
-                            // Output shape information (name and text)
-                            Console.WriteLine($"Shape Name: {shape.Name}, Text: {shape.Text}");
-                        }
-                    }
-                    catch (Exception exShape)
-                    {
-                        Console.WriteLine($"Error processing shape '{shape.Name}': {exShape.Message}");
-                    }
-                }
+            // Log the retrieved preset for debugging purposes
+            Console.WriteLine($"Current shadow preset of the shape's text: {currentPreset}");
 
-                // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+            // Save the workbook to verify the shape appears as expected
+            workbook.Save("ShadowPresetDemo.xlsx");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

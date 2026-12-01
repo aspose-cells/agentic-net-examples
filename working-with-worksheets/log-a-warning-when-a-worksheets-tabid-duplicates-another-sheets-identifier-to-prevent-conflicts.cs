@@ -1,43 +1,88 @@
-// Title: Log a warning for duplicate worksheet TabId values in an Aspose.Cells workbook (C#)
-// AI Prompts: Generate C# code with Aspose.Cells that iterates every worksheet, identifies repeated TabId values, and writes a console warning showing the conflicting sheet names. | Create a reusable C# method that accepts a Workbook object, checks for duplicate TabId identifiers across all worksheets, and logs each conflict.
-// Common Searches: asp.net aspose.cells detect duplicate worksheet tabid c# | c# code to log warning when two sheets share the same TabId in Aspose.Cells | how to find repeated TabId values across worksheets using Aspose.Cells | check for worksheet TabId collisions in an Excel file with Aspose.Cells C#
-// Tags: detect duplicate worksheet TabId Aspose.Cells | log worksheet TabId conflicts C# | validate unique sheet TabId Aspose.Cells | iterate worksheets TabId map C# | Aspose.Cells duplicate TabId warning
+// Title: Log a warning for duplicate worksheet TabId values in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: how to check for duplicate worksheet TabId in Aspose.Cells C# | C# code to log warnings when Excel sheet TabId is duplicated with Aspose.Cells | detect worksheet TabId conflicts in a .NET workbook using Aspose.Cells | Aspose.Cells example for identifying duplicate sheet TabId values | validate uniqueness of worksheet TabId before saving workbook in C#
+// Tags: duplicate worksheet TabId detection Aspose.Cells | log warning for sheet identifier conflict C# | Aspose.Cells TabId uniqueness validation | C# workbook worksheet TabId mapping | Aspose.Cells worksheet TabId duplicate handling
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, builds a dictionary of TabId to worksheet name, scans each worksheet, and writes a console warning whenever a TabId is already used by another sheet, then saves the workbook.
-class WorksheetTabIdChecker
+namespace WorksheetTabIdValidator
 {
-    static void Main()
+    // The sample loads an Excel workbook with Aspose.Cells, builds a dictionary of each worksheet's TabId to its names, detects any TabId values that appear on multiple sheets, writes warning messages listing the affected worksheets, and optionally saves the unchanged workbook to a specified output path.
+    class Program
     {
-        // Load an existing workbook (replace with your file path)
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Dictionary to keep track of TabId values and the first worksheet that uses each TabId
-        Dictionary<int, string> tabIdMap = new Dictionary<int, string>();
-
-        // Iterate through all worksheets in the workbook
-        foreach (Worksheet sheet in workbook.Worksheets)
+        static void Main(string[] args)
         {
-            int tabId = sheet.TabId;
-
-            // Check if this TabId has already been encountered
-            if (tabIdMap.ContainsKey(tabId))
+            if (args.Length == 0)
             {
-                // Log a warning about the duplicate TabId
-                Console.WriteLine(
-                    $"Warning: Worksheet '{sheet.Name}' has duplicate TabId {tabId} (already used by '{tabIdMap[tabId]}').");
+                Console.WriteLine("Error: No input workbook path provided.");
+                Console.WriteLine("Usage: WorksheetTabIdValidator.exe <inputWorkbookPath> [outputWorkbookPath]");
+                return;
             }
-            else
+
+            string inputPath = args[0];
+            string outputPath = args.Length > 1 ? args[1] : null;
+
+            if (!File.Exists(inputPath))
             {
-                // Record the TabId and associated worksheet name
-                tabIdMap[tabId] = sheet.Name;
+                Console.WriteLine($"Error: The file '{inputPath}' does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                WorksheetCollection sheets = workbook.Worksheets;
+
+                // Dictionary to map TabId -> list of worksheet names that share this TabId
+                Dictionary<int, List<string>> tabIdMap = new Dictionary<int, List<string>>();
+
+                // Populate the map
+                foreach (Worksheet sheet in sheets)
+                {
+                    int tabId = sheet.TabId;
+                    if (!tabIdMap.ContainsKey(tabId))
+                    {
+                        tabIdMap[tabId] = new List<string>();
+                    }
+                    tabIdMap[tabId].Add(sheet.Name);
+                }
+
+                // Detect duplicates and log warnings
+                bool duplicatesFound = false;
+                foreach (var kvp in tabIdMap)
+                {
+                    if (kvp.Value.Count > 1)
+                    {
+                        duplicatesFound = true;
+                        Console.WriteLine($"Warning: Duplicate TabId detected: {kvp.Key}");
+                        Console.WriteLine("  Affected worksheets:");
+                        foreach (string sheetName in kvp.Value)
+                        {
+                            Console.WriteLine($"    - {sheetName}");
+                        }
+                    }
+                }
+
+                if (!duplicatesFound)
+                {
+                    Console.WriteLine("No duplicate TabId values were found.");
+                }
+
+                // Optionally save the workbook (unchanged) if an output path is supplied
+                if (!string.IsNullOrWhiteSpace(outputPath))
+                {
+                    workbook.Save(outputPath);
+                    Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An exception occurred while processing the workbook: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
-
-        // Save the workbook if any changes were made (optional)
-        workbook.Save("output.xlsx");
     }
 }

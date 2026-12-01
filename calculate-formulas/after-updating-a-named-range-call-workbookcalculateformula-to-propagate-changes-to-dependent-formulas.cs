@@ -1,45 +1,51 @@
-// Title: Update a named range and recalculate dependent formulas using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells change defined name reference and refresh formulas | Update Excel named range programmatically and recalculate formulas with Aspose.Cells | Calling Workbook.CalculateFormula after modifying a named range in .NET | Aspose.Cells example for renaming a range and propagating formula changes | How to adjust MyRange reference and recalc dependent cells using Aspose.Cells
-// Tags: update named range Aspose.Cells | recalculate dependent formulas Workbook.CalculateFormula | modify defined name reference C# | propagate named range changes Excel .NET | Workbook.CalculateFormula method Aspose.Cells
+// Title: Updating a named range and refreshing dependent formulas using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# change value in a named range and recalculate workbook formulas | C# code to modify Excel named range and trigger Workbook.CalculateFormula in Aspose.Cells | How to refresh formulas after updating a named range with Aspose.Cells for .NET | Recalculate dependent cells after editing a named range using Aspose.Cells in C# | Aspose.Cells example: update MyRange and recalc formulas programmatically
+// Tags: named range update with Aspose.Cells | Workbook.CalculateFormula method | refresh dependent formulas in Excel using Aspose.Cells | programmatic Excel named range modification C# | Aspose.Cells formula recalculation after cell edit
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Loads an Excel workbook, retrieves the defined name "MyRange", updates its RefersTo reference to a new range, invokes Workbook.CalculateFormula to refresh all formulas that depend on the named range, and saves the result, with error handling for missing files or undefined names.
+// The example loads an existing Excel workbook, accesses the named range "MyRange", sets its first cell to 100, calls Workbook.CalculateFormula to recompute all formulas that depend on the changed cell, and saves the result to a new file.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
         try
         {
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input file not found: {inputPath}");
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Load the workbook from the input file
+            // Verify input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
+
+            // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the collection of defined names (named ranges)
-            NameCollection names = workbook.Worksheets.Names;
-
-            // Retrieve the specific named range
-            Name namedRange = names["MyRange"];
+            // Retrieve the named range
+            Name namedRange = workbook.Worksheets.Names["MyRange"];
             if (namedRange == null)
-                throw new InvalidOperationException("Named range 'MyRange' does not exist.");
+            {
+                Console.WriteLine("Named range 'MyRange' not found.");
+                return;
+            }
 
-            // Update the reference of the named range
-            namedRange.RefersTo = "Sheet1!C1:D2";
+            // Get the actual cell range that the name refers to
+            Aspose.Cells.Range cellRange = namedRange.GetRange();
 
-            // Recalculate all formulas that depend on the named range
+            // Update the first cell of the named range
+            cellRange[0, 0].PutValue(100);
+
+            // Recalculate all formulas
             workbook.CalculateFormula();
 
-            // Save the modified workbook
+            // Save the updated workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {

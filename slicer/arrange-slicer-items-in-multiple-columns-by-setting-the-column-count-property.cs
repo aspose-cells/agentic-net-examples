@@ -1,58 +1,78 @@
-// Title: Create an Excel ListObject table from a range and save as .xlsx using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# example to add a ListObject table to a worksheet from a cell range | how to set a display name for an Excel table using Aspose.Cells in .NET | C# code to populate worksheet cells and export workbook to XLSX with Aspose.Cells | saving a workbook programmatically with Aspose.Cells for .NET | create table with headers in Aspose.Cells C# tutorial
-// Tags: add listobject table Aspose.Cells C# | set table display name Aspose.Cells | populate worksheet cells programmatically C# | save workbook as xlsx Aspose.Cells | create excel table from range Aspose.Cells
+// Title: Display slicer items in multiple columns with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells example for displaying slicer items in two columns | how to configure NumberOfColumns for an Excel slicer using Aspose.Cells .NET | set slicer column count in a pivot table with Aspose.Cells C# code | Aspose.Cells slicer multi‑column layout tutorial | create Excel slicer with multiple columns programmatically in .NET
+// Tags: Aspose.Cells slicer NumberOfColumns property | C# Excel slicer multi‑column configuration | pivot table slicer layout Aspose.Cells | Aspose.Cells .NET slicer column arrangement | Excel slicer column count using Aspose API
 
 using System;
 using Aspose.Cells;
-using Aspose.Cells.Tables; // Required for ListObject class
+using Aspose.Cells.Pivot;
+using Aspose.Cells.Slicers;
 
-namespace SlicerColumnExample
+// The sample creates a workbook, adds sample data and a pivot table, inserts a slicer linked to the Category field, positions it, sets the slicer’s NumberOfColumns to 2 to show items in two columns, and saves the file as SlicerMultipleColumns.xlsx.
+class Program
 {
-    // The sample creates a new Workbook, renames the first worksheet to "Data", fills cells A1:B7 with sample data, adds a ListObject (Excel table) covering that range with headers, assigns the display name "SampleTable" to the table, and saves the workbook as "SlicerMultipleColumns.xlsx" using Aspose.Cells for .NET.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
-            {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-                // Access the first worksheet and rename it
-                Worksheet sheet = workbook.Worksheets[0];
-                sheet.Name = "Data";
+            // Populate sample data for the pivot table
+            cells["A1"].PutValue("Category");
+            cells["B1"].PutValue("Product");
+            cells["C1"].PutValue("Quantity");
 
-                // Populate sample data
-                sheet.Cells["A1"].PutValue("Category");
-                sheet.Cells["B1"].PutValue("Value");
-                sheet.Cells["A2"].PutValue("A");
-                sheet.Cells["B2"].PutValue(10);
-                sheet.Cells["A3"].PutValue("B");
-                sheet.Cells["B3"].PutValue(20);
-                sheet.Cells["A4"].PutValue("C");
-                sheet.Cells["B4"].PutValue(30);
-                sheet.Cells["A5"].PutValue("D");
-                sheet.Cells["B5"].PutValue(40);
-                sheet.Cells["A6"].PutValue("E");
-                sheet.Cells["B6"].PutValue(50);
-                sheet.Cells["A7"].PutValue("F");
-                sheet.Cells["B7"].PutValue(60);
+            cells["A2"].PutValue("Fruits");
+            cells["B2"].PutValue("Apple");
+            cells["C2"].PutValue(10);
 
-                // Create a table (list object) from the data range A1:B7
-                // Parameters: firstRow, firstColumn, totalRows, totalColumns, hasHeaders
-                int tableIndex = sheet.ListObjects.Add(0, 0, 7, 2, true);
-                ListObject table = sheet.ListObjects[tableIndex];
+            cells["A3"].PutValue("Fruits");
+            cells["B3"].PutValue("Banana");
+            cells["C3"].PutValue(15);
 
-                // Set a display name for the table (Name property is not available in this version)
-                table.DisplayName = "SampleTable";
+            cells["A4"].PutValue("Vegetables");
+            cells["B4"].PutValue("Carrot");
+            cells["C4"].PutValue(20);
 
-                // Save the workbook
-                workbook.Save("SlicerMultipleColumns.xlsx");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+            cells["A5"].PutValue("Vegetables");
+            cells["B5"].PutValue("Tomato");
+            cells["C5"].PutValue(12);
+
+            // Add a pivot table based on the data range
+            int pivotIndex = sheet.PivotTables.Add("A1:C5", "E1", "PivotTable1");
+            PivotTable pivot = sheet.PivotTables[pivotIndex];
+
+            // Configure the pivot table fields
+            pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+            pivot.AddFieldToArea(PivotFieldType.Row, "Product");
+            pivot.AddFieldToArea(PivotFieldType.Data, "Quantity");
+            pivot.RefreshData();   // Obsolete but still functional
+            pivot.CalculateData();
+
+            // Add a slicer linked to the "Category" field of the pivot table
+            int slicerIndex = sheet.Slicers.Add(pivot, "Category", "CategorySlicer");
+            Slicer slicer = sheet.Slicers[slicerIndex];
+
+            // Basic visual settings for the slicer (using pixel‑based properties)
+            slicer.Caption = "Category";
+            slicer.TopPixel = 100;    // Position from the top of the worksheet (pixels)
+            slicer.LeftPixel = 400;   // Position from the left of the worksheet (pixels)
+            slicer.WidthPixel = 200;
+            slicer.HeightPixel = 150;
+
+            // Arrange slicer items into multiple columns
+            slicer.NumberOfColumns = 2; // Display items in two columns
+
+            // Save the workbook
+            string outputPath = "SlicerMultipleColumns.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

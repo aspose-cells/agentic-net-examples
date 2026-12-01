@@ -1,34 +1,55 @@
-// Title: Import an ArrayList of uppercase GUID strings into an Excel worksheet and apply Calibri styling with Aspose.Cells for .NET
-// AI Prompts: Generate five GUID values, convert each to an uppercase string, add them to a System.Collections.ArrayList, and import the list into cell A1 of the first worksheet using ImportArrayList. | Create a Calibri font style, apply it to the range that contains the imported GUIDs, and save the workbook as GuidList.xlsx.
-// Common Searches: Aspose.Cells C# ImportArrayList uppercase GUID list into Excel | How to format imported GUID cells as uppercase with Aspose.Cells | Applying custom font style to a range after ImportArrayList in Aspose.Cells | Saving a workbook that contains GUID strings using Aspose.Cells for .NET | ImportArrayList from System.Collections.ArrayList into worksheet Aspose.Cells example
-// Tags: ImportArrayList GUID list Aspose.Cells | uppercase GUID cell formatting Aspose.Cells | apply Calibri style to imported range | save workbook as Excel file Aspose.Cells | generate GUID strings C# Aspose.Cells
+// Title: Import an ArrayList of GUID strings into an Excel column and format them as uppercase with Aspose.Cells for .NET
+// Common Searches: how to import a C# ArrayList of GUIDs into an Excel worksheet using Aspose.Cells | Aspose.Cells C# convert imported string cells to uppercase | populate Excel column from ArrayList and apply uppercase formatting with Aspose.Cells | using ImportArrayList to add GUID values to Excel and change case in .NET | save workbook with uppercase GUIDs using Aspose.Cells C#
+// Tags: ImportArrayList GUID Aspose.Cells | convert cell string to upper case Aspose.Cells | populate column from ArrayList Aspose.Cells | uppercase GUID display Aspose.Cells | save workbook GuidList.xlsx Aspose.Cells
 
-// Create a new workbook
-Aspose.Cells.Workbook workbook = new Aspose.Cells.Workbook();
+using System;
+using System.Collections;
+using System.IO;
+using Aspose.Cells;
 
-// Get the first worksheet
-Aspose.Cells.Worksheet sheet = workbook.Worksheets[0];
-
-// Prepare an ArrayList of GUID strings
-System.Collections.ArrayList guidList = new System.Collections.ArrayList();
-for (int i = 0; i < 5; i++)
+// The example creates a new workbook, generates an ArrayList of lowercase GUID strings, imports the list into the first column of the first worksheet with ImportArrayList, iterates over the imported cells to replace each string with its uppercase version, and saves the workbook as GuidList.xlsx.
+class Program
 {
-    // Generate a new GUID and store it as an uppercase string
-    guidList.Add(System.Guid.NewGuid().ToString().ToUpper());
+    static void Main()
+    {
+        try
+        {
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Prepare an ArrayList of GUID strings (lowercase for demonstration)
+            ArrayList guidList = new ArrayList();
+            for (int i = 0; i < 5; i++)
+            {
+                guidList.Add(Guid.NewGuid().ToString().ToLower());
+            }
+
+            // Import the ArrayList into the worksheet starting at cell A1
+            // Parameters: list, startRow, startColumn, isVertical (false = single column)
+            sheet.Cells.ImportArrayList(guidList, 0, 0, false);
+
+            // Convert each imported GUID to uppercase for display
+            int rowCount = guidList.Count;
+            for (int row = 0; row < rowCount; row++)
+            {
+                Cell cell = sheet.Cells[row, 0];
+                if (cell.Type == CellValueType.IsString)
+                {
+                    cell.PutValue(cell.StringValue.ToUpper());
+                }
+            }
+
+            // Define output file path
+            string outputPath = "GuidList.xlsx";
+
+            // Save the workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
+    }
 }
-
-// Import the ArrayList into the worksheet starting at cell A1 (row 0, column 0)
-sheet.Cells.ImportArrayList(guidList, 0, 0, false);
-
-// Apply a style to the imported range (optional visual formatting)
-Aspose.Cells.Style style = workbook.CreateStyle();
-style.Font.Name = "Calibri";
-style.Font.Size = 11;
-
-// Apply the style to the range that contains the GUIDs
-int rowCount = guidList.Count;
-Aspose.Cells.Range range = sheet.Cells.CreateRange(0, 0, rowCount, 1);
-range.ApplyStyle(style, new Aspose.Cells.StyleFlag() { All = true });
-
-// Save the workbook to a file
-workbook.Save("GuidList.xlsx");

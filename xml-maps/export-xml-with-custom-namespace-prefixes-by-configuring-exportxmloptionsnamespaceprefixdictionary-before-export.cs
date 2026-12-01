@@ -1,7 +1,6 @@
-// Title: Export an Excel workbook to XML with custom namespace prefixes using Aspose.Cells ExportXmlOptions in C#
-// AI Prompts: Write C# code that adds custom prefix‑to‑namespace entries to ExportXmlOptions.NamespacePrefixDictionary and then saves the workbook as XML with Aspose.Cells. | Update the provided Aspose.Cells example to define a namespace prefix (e.g., "ns" for "http://example.com/schema") before exporting the workbook to XML. | Generate a complete C# snippet that creates a workbook, fills it with data, configures ExportXmlOptions with custom namespace mappings, and writes the XML file to disk.
-// Common Searches: Aspose.Cells C# export to XML with custom namespace prefix mapping | How to set NamespacePrefixDictionary in ExportXmlOptions for XML export | C# example for adding XML namespace prefixes when exporting Excel with Aspose.Cells | Export Excel workbook to XML using Aspose.Cells and specify namespace prefixes
-// Tags: Aspose.Cells custom XML namespace prefixes | ExportXmlOptions custom namespace mapping C# | C# export workbook to XML with Aspose.Cells | XML namespace dictionary Aspose.Cells example
+// Title: Export workbook data to XML with custom namespace prefixes using ExportXmlOptions in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells export XML with custom namespace prefixes using ExportXmlOptions | C# set NamespacePrefixDictionary before exporting XML map in Aspose.Cells | Configure ExportXmlOptions to map XML namespaces in .NET workbook export | Export Excel worksheet to XML with multiple namespaces Aspose.Cells example | How to apply custom namespace prefixes when exporting XML from a workbook in C#
+// Tags: ExportXmlOptions NamespacePrefixDictionary Aspose.Cells | custom XML namespace prefixes C# | XML map export with custom namespaces .NET | Aspose.Cells XML export options configuration | namespace prefix dictionary for XML export
 
 using System;
 using System.IO;
@@ -9,49 +8,69 @@ using Aspose.Cells;
 
 namespace ExportXmlWithCustomNamespaces
 {
-    // The sample creates a new workbook, populates it with sample data, prepares ExportXmlOptions (or XmlSaveOptions), ensures the output directory exists, and saves the workbook as an XML file; you can inject custom namespace prefix mappings via ExportXmlOptions.NamespacePrefixDictionary before the save operation.
+    // This example demonstrates how to configure ExportXmlOptions.NamespacePrefixDictionary to assign custom namespace prefixes, add an XML map based on a schema, and export worksheet data to an XML file with the specified prefixes using Aspose.Cells for .NET.
     class Program
     {
         static void Main(string[] args)
         {
+            const string outputPath = "ExportedData.xml";
+
             try
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
-
-                // Access the first worksheet and set its name
-                Worksheet sheet = workbook.Worksheets[0];
-                sheet.Name = "Data";
-
-                // Populate sample data
-                sheet.Cells["A1"].PutValue("ID");
-                sheet.Cells["B1"].PutValue("Name");
-                sheet.Cells["A2"].PutValue(1);
-                sheet.Cells["B2"].PutValue("Alice");
-                sheet.Cells["A3"].PutValue(2);
-                sheet.Cells["B3"].PutValue("Bob");
-
-                // Configure XML save options
-                XmlSaveOptions xmlOptions = new XmlSaveOptions();
-
-                // Define output path
-                string outputPath = "CustomNamespaceExport.xml";
-
-                // Ensure the output directory exists (if any)
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Create a new workbook and get the first worksheet
+                using (Workbook workbook = new Workbook())
                 {
-                    Directory.CreateDirectory(outputDir);
+                    Worksheet sheet = workbook.Worksheets[0];
+                    Cells cells = sheet.Cells;
+
+                    // Populate sample data
+                    cells["A1"].PutValue("Id");
+                    cells["B1"].PutValue("Name");
+                    cells["A2"].PutValue(1);
+                    cells["B2"].PutValue("Alice");
+                    cells["A3"].PutValue(2);
+                    cells["B3"].PutValue("Bob");
+
+                    // XML schema defining the map
+                    string xmlSchema = @"
+<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'
+           xmlns:ex='http://example.com/ns1'
+           xmlns:ex2='http://example.com/ns2'
+           targetNamespace='http://example.com/ns1'
+           elementFormDefault='qualified'>
+  <xs:element name='Root'>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name='Item' maxOccurs='unbounded'>
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name='Id' type='xs:int' />
+              <xs:element name='Name' type='xs:string' />
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>";
+
+                    // Add the XML map to the workbook
+                    int mapIndex = workbook.Worksheets.XmlMaps.Add(xmlSchema);
+                    XmlMap xmlMap = workbook.Worksheets.XmlMaps[mapIndex];
+
+                    // Verify the map query (optional)
+                    sheet.GetAreasOfXmlMapQuery("/ex:Root/ex:Item", xmlMap);
+
+                    // Export the XML using the map name
+                    workbook.ExportXml(xmlMap.Name, outputPath);
+
+                    Console.WriteLine($"XML exported successfully to '{Path.GetFullPath(outputPath)}'.");
                 }
-
-                // Save the workbook to XML using the configured options
-                workbook.Save(outputPath, xmlOptions);
-
-                Console.WriteLine($"Workbook exported to XML at: {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred during XML export:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

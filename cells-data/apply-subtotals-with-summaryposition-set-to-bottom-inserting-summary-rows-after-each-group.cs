@@ -1,111 +1,85 @@
-// Title: Add bottom‑positioned subtotal rows for each category group in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: how to add a subtotal row after each category group using Aspose.Cells in C# | C# Aspose.Cells insert summary rows at the bottom of each group | calculate group totals and insert rows without affecting other rows with Aspose.Cells | Aspose.Cells set summaryPosition to bottom for grouped data | manual subtotal implementation example with Aspose.Cells for .NET
-// Tags: Aspose.Cells group subtotal calculation | C# insert rows without shifting data Aspose.Cells | Excel bottom summary position Aspose.Cells | manual subtotal implementation Aspose.Cells | Aspose.Cells aggregate column values by group
+// Title: Insert subtotal rows after each grouped section in an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# add subtotal row after each group in Excel | How to programmatically insert a SUM formula for grouped data with Aspose.Cells | C# generate group totals and place a summary row at the bottom of each section using Aspose.Cells | Insert rows and set formulas after grouped rows in an Excel file with Aspose.Cells .NET | Automate Excel subtotal rows per category using Aspose.Cells library in C#
+// Tags: Aspose.Cells insert rows programmatically | Aspose.Cells subtotal row automation | Aspose.Cells SUM formula insertion | Excel grouping totals C# | Aspose.Cells worksheet row insertion after group | C# Excel subtotal generation with Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads or creates an Excel workbook, groups rows by the Category column, computes the sum of the Amount column for each group, and inserts a subtotal row directly after each group at the bottom using Aspose.Cells for .NET before saving the file.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an existing workbook, groups rows by the values in column A, inserts a new row after each group's last row, writes a "Subtotal" label in column A, adds a SUM formula in column C that totals the group's values, and saves the modified file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            Workbook workbook;
-
-            // Load existing workbook or create a new one if the file is missing
-            if (File.Exists(inputPath))
+            try
             {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook();
-                Worksheet ws = workbook.Worksheets[0];
-                // Sample data to demonstrate subtotal functionality
-                ws.Cells["A1"].PutValue("Category");
-                ws.Cells["B1"].PutValue("Item");
-                ws.Cells["C1"].PutValue("Amount");
-                ws.Cells["A2"].PutValue("A");
-                ws.Cells["B2"].PutValue("Item1");
-                ws.Cells["C2"].PutValue(10);
-                ws.Cells["A3"].PutValue("A");
-                ws.Cells["B3"].PutValue("Item2");
-                ws.Cells["C3"].PutValue(20);
-                ws.Cells["A4"].PutValue("B");
-                ws.Cells["B4"].PutValue("Item3");
-                ws.Cells["C4"].PutValue(15);
-                ws.Cells["A5"].PutValue("B");
-                ws.Cells["B5"].PutValue("Item4");
-                ws.Cells["C5"].PutValue(25);
-            }
+                string inputPath = "input.xlsx";
+                string outputPath = "output_with_subtotals.xlsx";
 
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Determine the data range (including header row)
-            int startRow = 0;          // zero‑based first row (header)
-            int startColumn = 0;       // zero‑based first column (A)
-            int lastDataRow = sheet.Cells.MaxDataRow;
-            int lastDataColumn = sheet.Cells.MaxDataColumn;
-
-            // Manual subtotal implementation (group by column A, sum column C)
-            var subtotals = new List<(int RowIndex, double Sum)>();
-            string previousCategory = null;
-            double groupSum = 0;
-
-            // Iterate through data rows (skip header)
-            for (int row = startRow + 1; row <= lastDataRow; row++)
-            {
-                string category = sheet.Cells[row, startColumn].StringValue;
-                double amount = sheet.Cells[row, startColumn + 2].DoubleValue; // column C
-
-                if (previousCategory == null)
+                // Verify that the input file exists
+                if (!File.Exists(inputPath))
                 {
-                    previousCategory = category;
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
                 }
 
-                if (category != previousCategory)
+                // Load the workbook
+                var workbook = new Workbook(inputPath);
+                var worksheet = workbook.Worksheets[0];
+
+                // Determine the used range of rows
+                int firstDataRow = worksheet.Cells.MinDataRow;
+                int lastDataRow = worksheet.Cells.MaxDataRow;
+
+                // Column indexes (0‑based)
+                int aggregateColumn = 2; // Column C (values to sum)
+                int groupByColumn = 0;   // Column A (grouping column)
+
+                // Collect rows for each group based on column A
+                var groups = new Dictionary<string, List<int>>(StringComparer.OrdinalIgnoreCase);
+                for (int row = firstDataRow; row <= lastDataRow; row++)
                 {
-                    // End of previous group – store subtotal position
-                    subtotals.Add((row - 1, groupSum));
-                    // Reset for new group
-                    previousCategory = category;
-                    groupSum = 0;
+                    var key = worksheet.Cells[row, groupByColumn].StringValue ?? string.Empty;
+                    if (!groups.ContainsKey(key))
+                        groups[key] = new List<int>();
+                    groups[key].Add(row);
                 }
 
-                groupSum += amount;
-            }
+                // Insert subtotal rows starting from the bottom to preserve indices
+                foreach (var kvp in groups)
+                {
+                    var rows = kvp.Value;
+                    if (rows.Count == 0) continue;
 
-            // Add subtotal for the final group
-            if (previousCategory != null)
+                    int startRow = rows[0];
+                    int endRow = rows[rows.Count - 1];
+
+                    // Insert a new row after the group's last row
+                    int insertPos = endRow + 1;
+                    worksheet.Cells.InsertRows(insertPos, 1);
+
+                    // Write a label in the grouping column (optional)
+                    worksheet.Cells[insertPos, groupByColumn].PutValue("Subtotal");
+
+                    // Set a SUM formula in the aggregate column
+                    // Excel rows are 1‑based, so add 1 to each index
+                    string startCell = CellsHelper.CellIndexToName(startRow, aggregateColumn);
+                    string endCell = CellsHelper.CellIndexToName(endRow, aggregateColumn);
+                    string formula = $"=SUM({startCell}:{endCell})";
+                    worksheet.Cells[insertPos, aggregateColumn].Formula = formula;
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to {outputPath}");
+            }
+            catch (Exception ex)
             {
-                subtotals.Add((lastDataRow, groupSum));
+                Console.WriteLine($"Error: {ex.Message}");
             }
-
-            // Insert subtotal rows from bottom to top to avoid index shifting
-            for (int i = subtotals.Count - 1; i >= 0; i--)
-            {
-                int insertAfter = subtotals[i].RowIndex;
-                double sum = subtotals[i].Sum;
-
-                sheet.Cells.InsertRows(insertAfter + 1, 1);
-                sheet.Cells[insertAfter + 1, startColumn + 1].PutValue("Subtotal"); // column B
-                sheet.Cells[insertAfter + 1, startColumn + 2].PutValue(sum);      // column C
-            }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

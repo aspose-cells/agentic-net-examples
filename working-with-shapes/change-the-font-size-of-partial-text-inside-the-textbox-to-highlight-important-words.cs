@@ -1,14 +1,13 @@
-// Title: Increase the font size of a specific word inside an Aspose.Cells TextBox with C#
-// AI Prompts: Write C# code that creates a TextBox on an Excel worksheet using Aspose.Cells and enlarges only the word "important" while leaving the rest of the text at the default size. | Show how to apply a larger font size to a substring of a TextBox's text in Aspose.Cells for .NET, including setting the text, locating the target word, and adjusting its Font.Size property. | Generate an example that demonstrates partial rich‑text formatting (font size change) for a word inside an Aspose.Cells TextBox shape.
-// Common Searches: Aspose.Cells C# change font size of a single word in a textbox | how to format part of textbox text with larger font using Aspose.Cells .NET | C# Aspose.Cells set different font size for substring in Excel textbox | partial rich text styling in Aspose.Cells TextBox example | increase font size of specific word inside Excel textbox Aspose.Cells
-// Tags: textbox partial font size Aspose.Cells | set substring font size C# Aspose.Cells | highlight word in Excel textbox .NET | rich text formatting Aspose.Cells TextBox | partial text styling Excel .NET
+// Title: Increase the font size of a specific word inside an Excel textbox shape using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# change font size of a single word in a worksheet textbox | How to highlight a word in an Excel textbox using Aspose.Cells Characters method | Set partial text formatting in a textbox shape with Aspose.Cells for .NET | C# code to enlarge font of a substring inside an Aspose.Cells textbox | Apply different font size to part of text in Excel shape using Aspose.Cells
+// Tags: Aspose.Cells textbox character range API | partial font size change in Excel shape C# | substring font styling with Aspose.Cells | C# manipulate textbox text formatting Aspose.Cells | Excel worksheet textbox font adjustment .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The sample creates a new workbook, adds a TextBox shape to the first worksheet, sets its text to "This is important text.", applies a uniform font size of 16 to the entire box, and saves the file as HighlightedTextBox.xlsx. It serves as a basis for applying richer formatting—such as increasing the font size of only the word "important"—by using Aspose.Cells' rich‑text capabilities on character ranges.
+// The sample creates a new workbook, adds a textbox shape to the first worksheet, assigns full text, finds the target word, retrieves its character range via TextBox.Characters(start, length), sets Font.Size to highlight the word, and saves the workbook as HighlightedTextbox.xlsx.
 class Program
 {
     static void Main()
@@ -21,34 +20,46 @@ class Program
             // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Add a textbox shape (row, column, upper‑left row offset, upper‑left column offset, width, height)
-            // In newer Aspose.Cells versions AddTextBox returns a TextBox directly.
-            TextBox textBox = sheet.Shapes.AddTextBox(2, 1, 0, 0, 300, 100);
+            // Add a textbox shape to the worksheet
+            // Parameters: upper left row, upper left column, top offset, left offset, height, width
+            int upperLeftRow = 2;
+            int upperLeftColumn = 1;
+            int top = 5;      // pixels
+            int left = 5;     // pixels
+            int height = 80;  // pixels
+            int width = 300;  // pixels
 
-            if (textBox == null)
-                throw new InvalidOperationException("Failed to create TextBox shape.");
+            TextBox textBox = sheet.Shapes.AddTextBox(upperLeftRow, upperLeftColumn, top, left, height, width);
 
-            // Set the textbox text
-            textBox.Text = "This is important text.";
+            // Set the full text of the textbox
+            string fullText = "Please review the important sections before submission.";
+            textBox.Text = fullText;
 
-            // Apply formatting to the whole text (larger font size to emphasize)
-            textBox.Font.Size = 16;
+            // Define the word to highlight
+            string wordToHighlight = "important";
 
-            // Define output path
-            string outputPath = "HighlightedTextBox.xlsx";
+            // Find the start index of the word within the textbox text
+            int startIndex = fullText.IndexOf(wordToHighlight, StringComparison.Ordinal);
+            if (startIndex >= 0)
+            {
+                // Retrieve the characters range and apply a larger font size
+                var chars = textBox.Characters(startIndex, wordToHighlight.Length);
+                chars.Font.Size = 14; // Highlight by increasing font size
+                // Optional styling:
+                // chars.Font.Color = System.Drawing.Color.Red;
+                // chars.Font.IsBold = true;
+            }
 
-            // Ensure the directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
+            // Define output file path
+            string outputPath = "HighlightedTextbox.xlsx";
 
             // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

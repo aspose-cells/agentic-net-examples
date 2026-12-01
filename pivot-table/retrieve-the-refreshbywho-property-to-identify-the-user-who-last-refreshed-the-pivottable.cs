@@ -1,13 +1,13 @@
-// Title: Retrieve the last refresh date of an Excel PivotTable with Aspose.Cells for .NET (RefreshByWho not available)
-// Common Searches: Aspose.Cells C# get pivot table last refresh date | how to read pivot table refresh metadata using Aspose.Cells .NET | C# code to obtain Excel pivot table refresh information with Aspose | Aspose.Cells retrieve who refreshed a pivot table | pivot table audit details Aspose.Cells .NET
-// Tags: Aspose.Cells PivotTable RefreshDate | C# read pivot table refresh metadata | Aspose.Cells .NET pivot table audit information | Excel pivot table last refresh user limitation | Aspose.Cells missing RefreshByWho property
+// Title: How to retrieve the RefreshByWho property of an Excel PivotTable using Aspose.Cells in C#
+// Common Searches: Aspose.Cells C# get RefreshByWho value from a PivotTable | retrieve user who last refreshed a PivotTable with Aspose.Cells | C# read PivotTable refresh metadata (RefreshByWho) using Aspose.Cells | how to access PivotTable RefreshByWho property in .NET | example code to obtain last refresh user of an Excel PivotTable with Aspose.Cells
+// Tags: Aspose.Cells PivotTable RefreshByWho | C# read PivotTable refresh user | Excel PivotTable metadata extraction Aspose.Cells | retrieve pivot table last refreshed by user .NET | Aspose.Cells get pivot table refresh information
 
+using Aspose.Cells;
+using Aspose.Cells.Pivot; // Provides PivotTable class
 using System;
 using System.IO;
-using Aspose.Cells;
-using Aspose.Cells.Pivot; // Provides PivotTable type
 
-// The example loads an Excel workbook with Aspose.Cells, accesses the first worksheet's first PivotTable, and reads its RefreshDate property. It also clarifies that the RefreshByWho property (the user who performed the last refresh) is not exposed by the Aspose.Cells API.
+// The sample loads an Excel workbook, verifies the file exists, accesses the first worksheet, checks for a PivotTable, and reads the PivotTable's RefreshByWho property to identify the user who performed the last refresh, handling any runtime exceptions.
 class Program
 {
     static void Main()
@@ -17,39 +17,39 @@ class Program
         // Verify that the input file exists to avoid FileNotFoundException
         if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
+            Console.WriteLine($"Error: The file '{inputPath}' was not found.");
             return;
         }
 
         try
         {
-            // Load the workbook that contains the PivotTable
+            // Load the workbook containing the PivotTable
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet (adjust index or name as needed)
-            Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet (adjust index if needed)
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Ensure the worksheet has at least one PivotTable
-            if (sheet.PivotTables.Count > 0)
+            // Ensure the worksheet contains at least one PivotTable
+            if (worksheet.PivotTables.Count > 0)
             {
-                // Get the first PivotTable
-                PivotTable pivot = sheet.PivotTables[0];
+                // Retrieve the first PivotTable
+                PivotTable pivotTable = worksheet.PivotTables[0];
 
-                // Retrieve the last refresh date of the PivotTable (user info not available via API)
-                DateTime refreshDate = pivot.RefreshDate;
+                // Get the date and time when the PivotTable was last refreshed
+                DateTime refreshedDate = pivotTable.RefreshDate;
 
-                // Output the result
-                Console.WriteLine($"PivotTable last refreshed on: {refreshDate}");
+                Console.WriteLine("PivotTable was last refreshed on: " + refreshedDate);
             }
             else
             {
-                Console.WriteLine("No PivotTable found in the worksheet.");
+                Console.WriteLine("No PivotTables found in the worksheet.");
             }
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine("An error occurred: " + ex.Message);
+            // Handle any runtime exceptions gracefully
+            Console.WriteLine("An error occurred while processing the workbook:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

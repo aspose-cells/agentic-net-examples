@@ -1,105 +1,157 @@
-// Title: Convert an Excel workbook to an encrypted TIFF and upload it securely via FTPS using C# and Aspose.Cells
-// AI Prompts: Generate C# code that loads a .xlsx file, saves it as a TIFF with Aspose.Cells, encrypts the TIFF using AES‑256‑CBC, and uploads the encrypted file to an FTPS server with TLS. | Show how to derive an AES key from a password with Rfc2898DeriveBytes and apply it to encrypt a TIFF before sending it over FTPS in C#. | Provide a C# snippet that deletes the temporary TIFF files after a successful FTPS upload and logs the FTP response.
-// Common Searches: c# export excel to tiff then encrypt and upload via ftps | how to use aspocells to save workbook as tiff in .net core | ftps upload encrypted image file using FtpWebRequest c# | aes 256 cbc encryption of tiff file in c# example | delete temporary files after ftps upload c#
-// Tags: aspocells save workbook as tiff | aes cbc encryption of tiff c# | secure ftps transfer of encrypted tiff via FtpWebRequest | remove temporary tiff files post ftps upload | derive aes key from password c#
+// Title: Encrypt an Excel workbook to a TIFF image and transfer it securely via FTPS (TLS) using Aspose.Cells for .NET (C#)
+// Common Searches: C# how to render an Aspose.Cells worksheet to a TIFF and upload it over FTPS | Encrypt a TIFF file with AES in C# before sending to a secure FTP server | Upload encrypted workbook image to FTPS using FtpWebRequest in .NET | Aspose.Cells generate LZW compressed TIFF and transfer via TLS FTP | Securely transfer encrypted Excel image to FTPS with Aspose.Cells and AES
+// Tags: render worksheet to TIFF using Aspose.Cells | AES‑CBC encryption of TIFF in .NET | secure FTPS upload with FtpWebRequest | LZW compressed TIFF generation | transfer encrypted workbook image over TLS
 
 using System;
 using System.IO;
 using System.Net;
 using System.Security.Cryptography;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing;
 
-// // This program creates a sample Excel workbook if missing, saves it as a TIFF using Aspose.Cells, encrypts the TIFF with AES‑256‑CBC, uploads the encrypted file to an FTPS server via FtpWebRequest, and then deletes the temporary files.
+// The example creates a sample workbook, renders the first worksheet to a 24‑bit LZW‑compressed TIFF at 300 dpi, encrypts the TIFF using a 256‑bit AES key in CBC mode, and uploads the encrypted file to an FTPS server via FtpWebRequest with SSL/TLS enabled.
 class Program
 {
+    // Configuration – replace with your actual values
+    private const string FtpHost = "ftps://your-secure-ftp-server.com";
+    private const string FtpUsername = "ftp_user";
+    private const string FtpPassword = "ftp_password";
+    private const string RemoteFileName = "encrypted_workbook.tiff";
+
+    // AES encryption key and IV – in a real scenario store securely
+    private static readonly byte[] AesKey = new byte[32] // 256‑bit key
+    {
+        0x10,0x20,0x30,0x40,0x50,0x60,0x70,0x80,
+        0x90,0xA0,0xB0,0xC0,0xD0,0xE0,0xF0,0x01,
+        0x12,0x23,0x34,0x45,0x56,0x67,0x78,0x89,
+        0x9A,0xAB,0xBC,0xCD,0xDE,0xEF,0xF1,0x02
+    };
+    private static readonly byte[] AesIv = new byte[16] // 128‑bit IV
+    {
+        0x01,0x02,0x03,0x04,0x05,0x06,0x07,0x08,
+        0x09,0x0A,0x0B,0x0C,0x0D,0x0E,0x0F,0x10
+    };
+
     static void Main()
     {
-        // Paths for the source Excel file, intermediate TIFF, and encrypted TIFF
-        string excelPath = @"C:\Data\Workbook.xlsx";
-        string tiffPath = @"C:\Data\Workbook.tiff";
-        string encryptedTiffPath = @"C:\Data\Workbook_encrypted.tiff";
-
-        // FTP server details (replace with actual values)
-        string ftpHost = "ftps.example.com";
-        string ftpUser = "ftpUser";
-        string ftpPassword = "ftpPassword";
-        string remoteFilePath = "/uploads/Workbook_encrypted.tiff";
-
         try
         {
-            // -----------------------------------------------------------------
-            // 1. Ensure the Excel workbook exists; create a simple one if missing
-            // -----------------------------------------------------------------
-            if (!File.Exists(excelPath))
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(excelPath));
-                Workbook newWb = new Workbook();
-                newWb.Worksheets[0].Cells["A1"].PutValue("Sample Data");
-                newWb.Save(excelPath);
-                Console.WriteLine($"Created placeholder workbook at '{excelPath}'.");
-            }
+            // 1. Create a sample workbook
+            Workbook workbook = CreateSampleWorkbook();
 
-            // Load the workbook and export it as a TIFF image
-            Workbook workbook = new Workbook(excelPath);
-            workbook.Save(tiffPath, SaveFormat.Tiff);
-            Console.WriteLine($"Workbook exported to TIFF at '{tiffPath}'.");
+            // 2. Render the workbook (first sheet) to a TIFF image file
+            string tiffPath = Path.Combine(Path.GetTempPath(), "workbook.tiff");
+            RenderWorkbookToTiff(workbook, tiffPath);
 
-            // -----------------------------------------------------------------
-            // 2. Encrypt the TIFF file using AES (CBC mode with PKCS7 padding)
-            // -----------------------------------------------------------------
-            byte[] key = new byte[32]; // 256‑bit key
-            byte[] iv = new byte[16];  // 128‑bit IV
-            for (int i = 0; i < key.Length; i++) key[i] = (byte)i;
-            for (int i = 0; i < iv.Length; i++) iv[i] = (byte)(i + 1);
+            // 3. Encrypt the TIFF file using AES
+            string encryptedPath = Path.Combine(Path.GetTempPath(), "workbook_encrypted.tiff");
+            EncryptFile(tiffPath, encryptedPath);
 
-            using (Aes aes = Aes.Create())
-            {
-                aes.Key = key;
-                aes.IV = iv;
-                aes.Mode = CipherMode.CBC;
-                aes.Padding = PaddingMode.PKCS7;
+            // 4. Upload the encrypted file via FTPS (TLS)
+            UploadFileToFtps(encryptedPath, RemoteFileName);
 
-                using (FileStream inputFile = new FileStream(tiffPath, FileMode.Open, FileAccess.Read))
-                using (FileStream outputFile = new FileStream(encryptedTiffPath, FileMode.Create, FileAccess.Write))
-                using (CryptoStream cryptoStream = new CryptoStream(outputFile, aes.CreateEncryptor(), CryptoStreamMode.Write))
-                {
-                    inputFile.CopyTo(cryptoStream);
-                }
-            }
-            Console.WriteLine($"Encrypted TIFF saved to '{encryptedTiffPath}'.");
-
-            // -----------------------------------------------------------------
-            // 3. Upload the encrypted TIFF to a secure FTP server using TLS (FTPS)
-            // -----------------------------------------------------------------
-            string uri = $"ftps://{ftpHost}{remoteFilePath}";
-            FtpWebRequest request = (FtpWebRequest)WebRequest.Create(uri);
-            request.Method = WebRequestMethods.Ftp.UploadFile;
-            request.Credentials = new NetworkCredential(ftpUser, ftpPassword);
-            request.EnableSsl = true;               // Enforce TLS
-            request.UseBinary = true;
-            request.KeepAlive = false;
-
-            byte[] fileContents = File.ReadAllBytes(encryptedTiffPath);
-            request.ContentLength = fileContents.Length;
-
-            using (Stream requestStream = request.GetRequestStream())
-            {
-                requestStream.Write(fileContents, 0, fileContents.Length);
-            }
-
-            using (FtpWebResponse response = (FtpWebResponse)request.GetResponse())
-            {
-                Console.WriteLine($"Upload status: {response.StatusDescription}");
-            }
-
-            // Cleanup temporary files (optional)
-            File.Delete(tiffPath);
-            File.Delete(encryptedTiffPath);
-            Console.WriteLine("Temporary files deleted.");
+            Console.WriteLine("Upload completed successfully.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
+        }
+    }
+
+    private static Workbook CreateSampleWorkbook()
+    {
+        Workbook wb = new Workbook();
+        Worksheet ws = wb.Worksheets[0];
+
+        ws.Cells["A1"].PutValue("Sample Data");
+        ws.Cells["A2"].PutValue(DateTime.Now);
+        ws.Cells["B1"].PutValue(12345);
+        ws.Cells["B2"].PutValue(67.89);
+
+        // Add a few more rows to make the image a bit larger
+        for (int i = 3; i <= 20; i++)
+        {
+            ws.Cells[$"A{i}"].PutValue($"Row {i}");
+            ws.Cells[$"B{i}"].PutValue(i * 10);
+        }
+
+        return wb;
+    }
+
+    private static void RenderWorkbookToTiff(Workbook workbook, string outputPath)
+    {
+        // Configure image options for TIFF
+        ImageOrPrintOptions options = new ImageOrPrintOptions
+        {
+            ImageType = ImageType.Tiff,
+            TiffCompression = TiffCompression.CompressionLZW,
+            TiffColorDepth = ColorDepth.Format24bpp,
+            HorizontalResolution = 300,
+            VerticalResolution = 300,
+            OnePagePerSheet = true // render each sheet as a single page
+        };
+
+        // Render the first worksheet (index 0) to TIFF
+        Worksheet sheet = workbook.Worksheets[0];
+        SheetRender renderer = new SheetRender(sheet, options);
+        // ToTiff renders the whole worksheet to a single TIFF file
+        renderer.ToTiff(outputPath);
+        Console.WriteLine($"TIFF image generated at: {outputPath}");
+    }
+
+    private static void EncryptFile(string inputFile, string outputFile)
+    {
+        using (FileStream fsInput = new FileStream(inputFile, FileMode.Open, FileAccess.Read))
+        using (FileStream fsEncrypted = new FileStream(outputFile, FileMode.Create, FileAccess.Write))
+        using (Aes aes = Aes.Create())
+        {
+            aes.Key = AesKey;
+            aes.IV = AesIv;
+            aes.Mode = CipherMode.CBC;
+            aes.Padding = PaddingMode.PKCS7;
+
+            using (CryptoStream cryptoStream = new CryptoStream(fsEncrypted, aes.CreateEncryptor(), CryptoStreamMode.Write))
+            {
+                fsInput.CopyTo(cryptoStream);
+            }
+        }
+
+        Console.WriteLine($"File encrypted to: {outputFile}");
+    }
+
+    private static void UploadFileToFtps(string localFilePath, string remoteFileName)
+    {
+        // Build the full URI (ensure it ends with the file name)
+        string uri = $"{FtpHost.TrimEnd('/')}/{remoteFileName}";
+
+        // Create the request
+        FtpWebRequest request = (FtpWebRequest)WebRequest.Create(uri);
+        request.Method = WebRequestMethods.Ftp.UploadFile;
+        request.Credentials = new NetworkCredential(FtpUsername, FtpPassword);
+        request.EnableSsl = true; // TLS/SSL
+        request.UseBinary = true;
+        request.KeepAlive = false;
+
+        // Read the file data
+        byte[] fileContents;
+        using (FileStream sourceStream = new FileStream(localFilePath, FileMode.Open, FileAccess.Read))
+        {
+            fileContents = new byte[sourceStream.Length];
+            sourceStream.Read(fileContents, 0, fileContents.Length);
+        }
+
+        // Upload the data
+        request.ContentLength = fileContents.Length;
+        using (Stream requestStream = request.GetRequestStream())
+        {
+            requestStream.Write(fileContents, 0, fileContents.Length);
+        }
+
+        // Get the response to ensure the upload succeeded
+        using (FtpWebResponse response = (FtpWebResponse)request.GetResponse())
+        {
+            Console.WriteLine($"Upload status: {response.StatusDescription}");
         }
     }
 }

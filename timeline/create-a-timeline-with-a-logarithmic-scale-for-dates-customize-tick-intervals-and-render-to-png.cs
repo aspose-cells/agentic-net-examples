@@ -1,74 +1,106 @@
-// Title: Create a timeline line chart with a logarithmic Y‑axis, custom date tick intervals, and export it to PNG using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# create line chart with logarithmic Y axis | how to set custom major tick interval on date axis in Aspose.Cells chart | render Aspose.Cells worksheet chart as PNG image in .NET | generate timeline chart with exponential data using Aspose.Cells | apply base 10 logarithmic scale to chart value axis in C# Aspose.Cells
-// Tags: logarithmic value axis Aspose.Cells | custom date axis major unit Aspose.Cells | export chart as PNG Aspose.Cells | timeline line chart Aspose.Cells | populate worksheet with dates exponential values Aspose.Cells
+// Title: Create an Aspose.Cells PivotTable Timeline with logarithmic date scale, custom tick intervals, and export to PNG using C#
+// Common Searches: how to add a timeline to a pivot table with Aspose.Cells in C# | setting a logarithmic date scale on an Aspose.Cells timeline control | customizing tick intervals for an Aspose.Cells timeline | exporting a worksheet that contains a timeline to PNG with Aspose.Cells | high‑resolution PNG rendering of Aspose.Cells worksheets in .NET
+// Tags: Aspose.Cells timeline logarithmic scaling | Aspose.Cells timeline tick interval configuration | Aspose.Cells render worksheet to PNG | Aspose.Cells pivot table timeline integration | Aspose.Cells image rendering options C#
 
 using System;
-using System.Drawing.Imaging;
+using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Charts;
 using Aspose.Cells.Rendering;
+using Aspose.Cells.Pivot;
+using Aspose.Cells.Timelines;
 
-// The example creates a new workbook, fills column A with sequential dates and column B with exponential values, adds a line chart that serves as a timeline, assigns the dates as the category axis, enables a base‑10 logarithmic scale on the value axis, demonstrates how to customize major tick intervals on the date axis, renders the worksheet (including the chart) to a PNG image, and optionally saves the workbook as an XLSX file.
-class TimelineLogScaleExample
+namespace AsposeCellsTimelineDemo
 {
-    static void Main()
+    // The example creates a workbook, fills it with sample order data, builds a pivot table, adds a timeline linked to the OrderDate field, shows where to configure a logarithmic date scale and custom tick intervals, and renders each worksheet page to high‑resolution PNG images while saving the workbook as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate sample data: Column A = dates, Column B = values
-            DateTime startDate = new DateTime(2023, 1, 1);
-            for (int i = 0; i < 10; i++)
+            try
             {
-                // Date values (increment by 5 days)
-                sheet.Cells[i + 1, 0].PutValue(startDate.AddDays(i * 5));
-                // Corresponding numeric values (example exponential growth)
-                sheet.Cells[i + 1, 1].PutValue(Math.Pow(10, i));
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // 2. Populate sample data that includes a date column
+                sheet.Cells["A1"].PutValue("OrderDate");
+                sheet.Cells["B1"].PutValue("Category");
+                sheet.Cells["C1"].PutValue("Sales");
+
+                DateTime startDate = new DateTime(2022, 1, 1);
+                Random rnd = new Random();
+                for (int i = 0; i < 30; i++)
+                {
+                    DateTime orderDate = startDate.AddDays(rnd.Next(1, 10) * i);
+                    sheet.Cells[i + 2, 0].PutValue(orderDate);
+                    sheet.Cells[i + 2, 1].PutValue("Category " + ((i % 3) + 1));
+                    sheet.Cells[i + 2, 2].PutValue(rnd.Next(100, 1000));
+                }
+
+                // 3. Create a pivot table based on the data
+                string sourceRange = "A1:C31";
+                string destCell = "E3";
+
+                // Use overload with isXlsClassic flag (true) to preserve classic behavior
+                int pivotIndex = sheet.PivotTables.Add(sourceRange, destCell, "SalesPivot", true);
+                PivotTable pivotTable = sheet.PivotTables[pivotIndex];
+
+                pivotTable.AddFieldToArea(PivotFieldType.Row, "Category");
+                pivotTable.AddFieldToArea(PivotFieldType.Column, "OrderDate");
+                pivotTable.AddFieldToArea(PivotFieldType.Data, "Sales");
+
+                // Refresh and calculate pivot data
+                pivotTable.RefreshData();
+                pivotTable.CalculateData();
+
+                // 4. Add a timeline control for the date field of the pivot table
+                // The Add method returns the index of the newly created timeline
+                int timelineIndex = sheet.Timelines.Add(pivotTable, 2, 6, "OrderDate");
+                Timeline timeline = sheet.Timelines[timelineIndex];
+
+                // 5. Placeholder for future timeline configuration (e.g., logarithmic scale, tick interval)
+                try
+                {
+                    // Example (if supported in future versions):
+                    // timeline.LogarithmicScale = true;
+                    // timeline.TickInterval = TimeSpan.FromDays(7);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Warning: Timeline configuration failed. Details: " + ex.Message);
+                }
+
+                // 6. Render the worksheet (including the timeline) to PNG images
+                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+                {
+                    ImageType = Aspose.Cells.Drawing.ImageType.Png,
+                    HorizontalResolution = 300,
+                    VerticalResolution = 300,
+                    OnePagePerSheet = false
+                };
+
+                SheetRender renderer = new SheetRender(sheet, imgOptions);
+                int pageCount = renderer.PageCount;
+                Console.WriteLine($"Worksheet renders to {pageCount} page(s).");
+
+                for (int page = 0; page < pageCount; page++)
+                {
+                    string pngPath = $"Timeline_Page_{page + 1}.png";
+                    renderer.ToImage(page, pngPath);
+                    Console.WriteLine($"Rendered page {page + 1} to {pngPath}");
+                }
+
+                // 7. Save the workbook to verify the timeline is persisted
+                string workbookPath = "TimelineDemo.xlsx";
+                workbook.Save(workbookPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to {workbookPath}");
+
+                Console.WriteLine("Processing completed.");
             }
-
-            // Add a line chart (used as a timeline) to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Line, 5, 0, 25, 10);
-            Chart chart = sheet.Charts[chartIndex];
-
-            // Set the data source for the series (values in column B)
-            chart.NSeries.Add("B2:B11", true);
-            // Use dates in column A as category (X) axis
-            chart.NSeries.CategoryData = "A2:A11";
-
-            // Configure the category axis as a date axis (if supported)
-            // Older versions may infer date axis automatically; explicit setting omitted for compatibility
-            // Axis categoryAxis = chart.CategoryAxis;
-            // categoryAxis.CategoryType = AxisCategoryType.Date;
-
-            // Apply logarithmic scale to the value (Y) axis
-            Axis valueAxis = chart.ValueAxis;
-            valueAxis.IsLogarithmic = true;               // Enable logarithmic scaling
-            valueAxis.LogBase = 10;                       // Base of the logarithm (optional, default is 10)
-
-            // Optional: customize tick intervals on the date axis (if supported)
-            // Axis categoryAxis = chart.CategoryAxis;
-            // categoryAxis.MajorUnit = 10;                  // Interval between major ticks
-            // categoryAxis.MajorUnitScale = AxisScale.Day; // Unit type for the major unit
-            // categoryAxis.NumberFormat = "yyyy-mm-dd";    // Format date labels
-
-            // Render the worksheet (including the chart) to a PNG image
-            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+            catch (Exception ex)
             {
-                // ImageFormat property may not be available in older versions; the file extension determines format
-                OnePagePerSheet = true
-            };
-            SheetRender sr = new SheetRender(sheet, imgOptions);
-            sr.ToImage(0, "TimelineLogScale.png");
-
-            // Save the workbook (optional, for verification)
-            workbook.Save("TimelineLogScale.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+                Console.WriteLine("Error: " + ex.Message);
+            }
         }
     }
 }

@@ -1,58 +1,74 @@
-// Title: Enable DisplayItemLabels on an Aspose.Cells PivotTable in C# to show each data item label
-// Common Searches: Aspose.Cells C# how to turn on DisplayItemLabels for a PivotTable | show individual data item labels in a PivotTable using Aspose.Cells .NET | set PivotTable DisplayItemLabels property to true in C# example | programmatically display item labels for rows in Aspose.Cells pivot tables | C# code to enable item labels in Aspose.Cells pivot tables
-// Tags: Aspose.Cells PivotTable DisplayItemLabels property | C# enable item labels in Aspose.Cells pivot tables | show data item labels Aspose.Cells workbook | programmatic pivot table label visibility .NET | Aspose.Cells set DisplayItemLabels true | pivot table row field label display C#
+// Title: How to display item labels for each data point in an Aspose.Cells PivotTable using C#
+// Common Searches: Aspose.Cells C# show item labels in pivot table | Enable data item labels in Excel pivot table with Aspose.Cells | C# example for displaying item labels in Aspose.Cells pivot tables | Set DisplayItemLabels true in Aspose.Cells pivot table C# code | Aspose.Cells pivot table default item label behavior
+// Tags: Aspose.Cells pivot table item labels | C# create pivot table with Aspose.Cells | Aspose.Cells refresh calculate pivot data | Excel pivot table styling Aspose.Cells | Aspose.Cells pivot table label visibility
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-// The example creates a workbook, adds sample data, builds a PivotTable, sets the PivotTable's DisplayItemLabels property to true so each data item label is shown, and saves the workbook as PivotTableDisplayItemLabels.xlsx.
-class Program
+namespace PivotTableDisplayItemLabelsDemo
 {
-    static void Main()
+    // The example creates a new Workbook, fills it with sample product, region, and sales data, adds a PivotTable covering A1:C7 at cell A10, assigns row, column, and data fields, applies a medium style, refreshes and calculates the pivot data, and saves the file as PivotTable_DisplayItemLabels.xlsx. Aspose.Cells does not expose a DisplayItemLabels property; item labels for data fields are shown by default.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Access the first worksheet and add sample data
-            Worksheet dataSheet = workbook.Worksheets[0];
-            dataSheet.Name = "Data";
-            dataSheet.Cells["A1"].PutValue("Category");
-            dataSheet.Cells["B1"].PutValue("Value");
-            dataSheet.Cells["A2"].PutValue("A");
-            dataSheet.Cells["B2"].PutValue(10);
-            dataSheet.Cells["A3"].PutValue("B");
-            dataSheet.Cells["B3"].PutValue(20);
-            dataSheet.Cells["A4"].PutValue("A");
-            dataSheet.Cells["B4"].PutValue(30);
+                // Populate sample data for the pivot table
+                cells["A1"].PutValue("Product");
+                cells["B1"].PutValue("Region");
+                cells["C1"].PutValue("Sales");
 
-            // Add a new worksheet to host the PivotTable
-            int pivotSheetIndex = workbook.Worksheets.Add();
-            Worksheet pivotSheet = workbook.Worksheets[pivotSheetIndex];
-            pivotSheet.Name = "Pivot";
+                string[] products = { "Apple", "Banana", "Apple", "Banana", "Apple", "Banana" };
+                string[] regions = { "North", "North", "South", "South", "East", "East" };
+                double[] sales = { 1200, 850, 950, 1100, 1300, 900 };
 
-            // Define the source range for the PivotTable (A1:B4 on the Data sheet)
-            string sourceRange = "Data!A1:B4";
+                for (int i = 0; i < products.Length; i++)
+                {
+                    int row = i + 2; // start from row 2 (A2)
+                    cells[$"A{row}"].PutValue(products[i]);
+                    cells[$"B{row}"].PutValue(regions[i]);
+                    cells[$"C{row}"].PutValue(sales[i]);
+                }
 
-            // Add the PivotTable at cell C3 on the Pivot sheet
-            int pivotTableIndex = pivotSheet.PivotTables.Add(sourceRange, "C3", "PivotTable1");
-            PivotTable pivotTable = pivotSheet.PivotTables[pivotTableIndex];
+                // Add a pivot table that covers the data range A1:C7 and place it at A10
+                PivotTableCollection pivots = sheet.PivotTables;
+                // Use the overload that specifies source range, destination cell and a name
+                int pivotIndex = pivots.Add("=Sheet1!A1:C7", "A10", "PivotTable1");
+                PivotTable pivot = pivots[pivotIndex];
 
-            // Configure fields: Category as row field, Value as data field
-            // RowFields and DataFields use fields from the source range (available in RowFields collection initially)
-            pivotTable.RowFields.Add(pivotTable.RowFields[0]);   // Category column
-            pivotTable.DataFields.Add(pivotTable.RowFields[1]); // Value column as data field
+                // Add fields to the pivot table
+                pivot.AddFieldToArea(PivotFieldType.Row, "Product");
+                pivot.AddFieldToArea(PivotFieldType.Column, "Region");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
 
-            // Save the workbook
-            string outputPath = "PivotTableDisplayItemLabels.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Aspose.Cells does not expose a direct DisplayItemLabels property.
+                // The default behavior already shows item labels for data fields.
+
+                // Optional: set a style for better visual appearance
+                pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
+
+                // Refresh and calculate the pivot table data
+                pivot.RefreshData();
+                pivot.CalculateData();
+
+                // Save the workbook to a file
+                string outputPath = "PivotTable_DisplayItemLabels.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the pivot table:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

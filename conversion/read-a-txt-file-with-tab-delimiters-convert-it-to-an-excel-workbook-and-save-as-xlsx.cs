@@ -1,45 +1,42 @@
-// Title: Convert a tab‑delimited TXT file to an XLSX workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells load tab delimited text file and save as xlsx | How to configure TxtLoadOptions separator for TSV in Aspose.Cells | Convert numeric and date strings from a .txt file to Excel with Aspose.Cells | Example of reading a tab‑separated .txt and exporting to .xlsx using Aspose.Cells .NET | Aspose.Cells code sample for TSV to Excel conversion in C#
-// Tags: TxtLoadOptions separator configuration | Aspose.Cells import TSV to Workbook | Workbook.Save Xlsx format Aspose.Cells | automatic numeric conversion TxtLoadOptions | date time parsing TxtLoadOptions Aspose.Cells
+// Title: How to convert a tab‑delimited TXT file to an XLSX workbook with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells load tab delimited text file and save as xlsx | using TxtLoadOptions to set tab separator in Aspose.Cells | convert .txt with tabs to Excel workbook programmatically in .NET | Aspose.Cells example for reading tab‑separated values and exporting to XLSX | handle missing input file when converting txt to xlsx with Aspose.Cells
+// Tags: Aspose.Cells TxtLoadOptions tab separator | load tab‑delimited text into Workbook C# | save Workbook as Xlsx using Aspose.Cells | convert txt to xlsx programmatically .NET | file existence validation before Aspose.Cells conversion
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// The program uses Aspose.Cells for .NET to load a tab‑delimited TXT (TSV) file with TxtLoadOptions (setting the tab character as the separator and enabling numeric/date conversion), creates a Workbook from the data, and saves the result as an XLSX file.
-class TxtToExcelConverter
+// The sample verifies that the input tab‑delimited text file exists, configures TxtLoadOptions with a tab character as the column separator, loads the file into an Aspose.Cells Workbook, and then saves the workbook as an XLSX file, handling any runtime exceptions.
+class Program
 {
     static void Main()
     {
-        // Path to the source tab‑delimited text file
-        string txtFilePath = "input.txt";
-
-        // Path for the resulting Excel workbook
-        string excelFilePath = "output.xlsx";
+        // Paths for input and output files
+        string inputPath = "input.txt";
+        string outputPath = "output.xlsx";
 
         try
         {
-            // Verify that the input file exists
-            if (!File.Exists(txtFilePath))
-                throw new FileNotFoundException($"Input file not found: {txtFilePath}");
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+                throw new FileNotFoundException($"Input file not found: {inputPath}");
 
-            // Configure load options for a tab‑delimited TXT file
-            TxtLoadOptions loadOptions = new TxtLoadOptions(); // default constructor
-            loadOptions.Separator = '\t';               // Use tab as the column separator
-            loadOptions.ConvertNumericData = true;      // Convert numeric strings to numbers
-            loadOptions.ConvertDateTimeData = true;     // Convert date strings to DateTime
+            // Configure load options for a tab‑delimited text file
+            TxtLoadOptions loadOptions = new TxtLoadOptions
+            {
+                Separator = '\t' // Set tab as the column separator
+            };
 
             // Load the TXT file into a workbook using the specified options
-            Workbook workbook = new Workbook(txtFilePath, loadOptions);
+            Workbook workbook = new Workbook(inputPath, loadOptions);
 
             // Save the workbook as an XLSX file
-            workbook.Save(excelFilePath, SaveFormat.Xlsx);
-
-            Console.WriteLine($"Conversion successful. Excel file saved to: {excelFilePath}");
+            workbook.Save(outputPath, SaveFormat.Xlsx);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error during conversion: {ex.Message}");
+            // Log or display the error details
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

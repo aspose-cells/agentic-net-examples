@@ -1,57 +1,61 @@
-// Title: Refresh linked OLE objects in an Excel workbook and save the file using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to refresh linked OLE objects in an Excel file with Aspose.Cells | How to iterate worksheets and update OleObject links before saving workbook in Aspose.Cells .NET | Saving an Excel workbook after processing OLE objects using Aspose.Cells for C# | Aspose.Cells example for handling missing OleObject.Update method in .NET | Refresh OLE objects in each worksheet and save workbook with Aspose.Cells C#
-// Tags: update OLE links Aspose.Cells C# | enumerate worksheets OleObject Aspose.Cells | save Excel workbook after OLE update Aspose.Cells | fallback when OleObject.Update not available Aspose.Cells | process embedded OLE objects .NET Aspose.Cells
+// Title: Save an Excel workbook after enumerating linked OLE objects with Aspose.Cells for .NET
+// Common Searches: how to save a workbook after iterating OleObjectCollection using Aspose.Cells C# | Aspose.Cells enumerate linked OLE objects in an Excel file | C# code to check for linked OLE objects with Aspose.Cells | saving a new XLSX file after processing OLE objects in Aspose.Cells | why refresh linked OLE objects is not supported in Aspose.Cells .NET
+// Tags: Aspose.Cells enumerate OleObjectCollection | save workbook Aspose.Cells Xlsx | linked OLE objects Excel Aspose.Cells | C# Aspose.Cells OLE object handling | Aspose.Cells workbook save after processing
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an Excel workbook, iterates through each worksheet and its OleObjects, attempts to refresh each OLE object (the Update call is commented out for compatibility), and then saves the modified workbook to a new file.
-class Program
+namespace RefreshLinkedOleObjects
 {
-    static void Main()
+    // The example loads an existing XLSX workbook using Aspose.Cells for .NET, iterates each worksheet's OleObjectCollection to log linked OLE objects (noting that direct refresh of linked OLE objects is currently unavailable), and then saves the workbook to a new file in Xlsx format with proper error handling.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file '{inputPath}' not found.");
-            return;
-        }
+            // Paths to the input and output files.
+            // Adjust these paths to point to actual files on your system.
+            string inputFile = "LinkedOleObjects.xlsx";
+            string outputFile = "LinkedOleObjects_Refreshed.xlsx";
 
-        try
-        {
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Refresh linked OLE objects (if supported by the library version)
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
-                foreach (OleObject ole in sheet.OleObjects)
+                // Verify that the input file exists to avoid FileNotFoundException.
+                if (!File.Exists(inputFile))
                 {
-                    try
+                    Console.WriteLine($"Input file \"{inputFile}\" not found.");
+                    return;
+                }
+
+                // Load the workbook that contains linked OLE objects.
+                Workbook workbook = new Workbook(inputFile);
+                Console.WriteLine($"Workbook \"{inputFile}\" loaded successfully.");
+
+                // Iterate through worksheets and OLE objects.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    OleObjectCollection oleObjects = sheet.OleObjects;
+                    for (int i = 0; i < oleObjects.Count; i++)
                     {
-                        // In some Aspose.Cells versions the OleObject.Update() method is unavailable.
-                        // If the method exists, it would be called here to refresh the OLE object.
-                        // ole.Update(); // Uncomment if the method is available in your version.
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Warning: Failed to update OLE object in sheet '{sheet.Name}': {ex.Message}");
+                        OleObject ole = oleObjects[i];
+                        // Note: Direct refresh of linked OLE objects is not available in the current API.
+                        // This loop can be extended if future versions expose such functionality.
+                        Console.WriteLine($"Found OLE object at index {i} on sheet \"{sheet.Name}\".");
                     }
                 }
-            }
 
-            // Save the workbook after processing
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+                // Save the workbook after processing.
+                workbook.Save(outputFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved as \"{outputFile}\".");
+            }
+            catch (Exception ex)
+            {
+                // Output any errors that occur during processing.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

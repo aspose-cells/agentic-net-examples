@@ -1,68 +1,57 @@
-// Title: Detect encrypted OOXML Excel workbook format without a password using Aspose.Cells for .NET (C#)
-// Common Searches: how to check if an .xlsx file is password protected with Aspose.Cells in C# | detect workbook file format and encryption status using LoadOptions Auto in Aspose.Cells | C# code to determine if an Excel file requires a password without opening it | Aspose.Cells load encrypted workbook without password exception handling example | identify OOXML workbook format and encryption flag in a .NET application
-// Tags: encrypted workbook detection Aspose.Cells | LoadOptions Auto format detection C# | CellsException password handling Aspose.Cells | Workbook.FileFormat extraction C# | load Excel file without password Aspose.Cells
+// Title: Detect whether an OOXML (.xlsx) workbook is password‑protected without a password using Aspose.Cells for .NET
+// Common Searches: how to check if an .xlsx file is encrypted with Aspose.Cells in C# without providing a password | detect password protection on an Excel workbook using LoadOptions Auto in Aspose.Cells | determine if a workbook is encrypted before opening it with Aspose.Cells for .NET | identify encrypted OOXML workbook format without a password using Aspose.Cells C# | use CellsException to find out if an Excel file requires a password in Aspose.Cells
+// Tags: aspocells encrypted file detection | loadoptions auto format usage | cellsexception password required handling | c# write detection result file | xlsx format identification without password
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel file path, creates LoadOptions with LoadFormat.Auto and a null password, attempts to open the workbook using Aspose.Cells, catches a CellsException containing the word "Password" to flag encryption, and then outputs the detected file format (from Workbook.FileFormat or LoadOptions.LoadFormat) together with the encryption status.
-class DetectEncryptedWorkbook
+// The program checks for the presence of an .xlsx file, creates a LoadOptions instance with LoadFormat.Auto, and attempts to load the workbook without a password. If loading succeeds, it records that the file is not encrypted and notes the detected format; if a CellsException indicating a missing password is caught, it records that the workbook is encrypted and specifies the OOXML format. All outcomes are written to result.txt.
+class Program
 {
     static void Main()
     {
-        // Path to the workbook (could be .xlsx, .xlsm, etc.).
-        string workbookPath = "encryptedWorkbook.xlsx";
+        // Path to the encrypted OOXML workbook
+        string filePath = "encrypted.xlsx";
 
-        // Verify that the file exists to avoid FileNotFoundException.
-        if (!File.Exists(workbookPath))
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(filePath))
         {
-            Console.WriteLine($"File not found: {workbookPath}");
+            File.WriteAllText("result.txt", $"Error: File '{filePath}' not found.");
             return;
         }
 
-        // LoadOptions with Auto format detection and no password.
-        LoadOptions loadOptions = new LoadOptions(LoadFormat.Auto)
-        {
-            Password = null
-        };
-
-        bool isEncrypted = false;
-        Workbook workbook = null;
+        // Use LoadOptions with auto detection of the format
+        LoadOptions loadOptions = new LoadOptions(LoadFormat.Auto);
 
         try
         {
-            // Attempt to load the workbook without a password.
-            workbook = new Workbook(workbookPath, loadOptions);
+            // Attempt to load the workbook without providing a password
+            Workbook workbook = new Workbook(filePath, loadOptions);
+
+            // If loading succeeds, the workbook is not encrypted
+            string format = loadOptions.LoadFormat.ToString();
+            File.WriteAllText("result.txt", $"Not encrypted. Format: {format}");
         }
-        catch (CellsException cex)
+        catch (CellsException ex)
         {
-            // If the exception message indicates a password is required, treat it as encrypted.
-            if (!string.IsNullOrEmpty(cex.Message) && cex.Message.IndexOf("Password", StringComparison.OrdinalIgnoreCase) >= 0)
+            // Aspose.Cells throws CellsException when a password is required
+            if (ex.Message != null && ex.Message.IndexOf("Password", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                isEncrypted = true;
+                // The workbook is encrypted; format is OOXML (Xlsx)
+                string format = LoadFormat.Xlsx.ToString();
+                File.WriteAllText("result.txt", $"Encrypted workbook detected. Format: {format}");
             }
             else
             {
-                // Other CellsException errors (corrupt file, unsupported format, etc.).
-                Console.WriteLine($"Error loading workbook: {cex.Message}");
-                return;
+                // Other CellsException errors
+                File.WriteAllText("result.txt", $"CellsException: {ex.Message}");
             }
         }
         catch (Exception ex)
         {
-            // Non‑CellsException errors.
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return;
+            // Any other unexpected error
+            File.WriteAllText("result.txt", $"Error: {ex.Message}");
         }
-
-        // Determine the detected format.
-        string detectedFormat = workbook != null
-            ? workbook.FileFormat.ToString()
-            : loadOptions.LoadFormat.ToString();
-
-        // Output the results.
-        Console.WriteLine("Detected Format: " + detectedFormat);
-        Console.WriteLine("Is Encrypted: " + isEncrypted);
     }
 }

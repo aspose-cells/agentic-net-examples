@@ -1,66 +1,87 @@
-// Title: Calculate the standard deviation of numeric values in a worksheet column using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells calculate standard deviation for a column of numbers | How to iterate over a column with MaxDataRow in Aspose.Cells and compute statistics | Compute variance and standard deviation in Excel using Aspose.Cells API | Sample code for standard deviation calculation on an Excel column with Aspose.Cells .NET | Retrieve numeric cells from a column and get standard deviation using Aspose.Cells
-// Tags: standard deviation Aspose.Cells C# implementation | column iteration using MaxDataRow Aspose.Cells | numeric cell aggregation Aspose.Cells | statistical analysis workbook Aspose.Cells | export standard deviation result to XLSX Aspose.Cells
+// Title: Calculate sample standard deviation of numeric values in a specific Excel column using Aspose.Cells for .NET (C#)
+// Common Searches: asp.net calculate standard deviation of an Excel column with Aspose.Cells | c# read numeric values from the first column of an Excel file and compute sample standard deviation | how to iterate through an Excel column using Aspose.Cells for statistical analysis | sample standard deviation formula implementation with Aspose.Cells worksheet in C#
+// Tags: Aspose.Cells column enumeration for statistical calculations | sample standard deviation computation in C# using Aspose.Cells | extract numeric values from Excel column .NET | worksheet data analysis with Aspose.Cells | calculate variance and standard deviation in Excel via Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using System.Collections.Generic;
+using System.IO;
+using Aspose.Cells;
 
-// The example creates a new workbook, fills column A with numeric data, uses MaxDataRow to enumerate the populated rows, aggregates sum and sum of squares for numeric cells, computes variance and standard deviation, prints the result, and saves the workbook as an XLSX file.
+// The example verifies the presence of an input.xlsx file, loads it with Aspose.Cells, enumerates all rows of the first worksheet's first column, collects numeric cell values, and then computes the sample standard deviation (using the N‑1 denominator) before printing the result to the console.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook (create rule)
-            var workbook = new Workbook();
+            const string inputPath = "input.xlsx";
 
-            // Get the first worksheet
-            var sheet = workbook.Worksheets[0];
-            sheet.Name = "Data";
-
-            // Sample numeric data placed in column A (index 0)
-            double[] sampleValues = { 12.5, 15.0, 9.8, 20.3, 14.1 };
-            for (int i = 0; i < sampleValues.Length; i++)
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                sheet.Cells[i, 0].PutValue(sampleValues[i]);
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
             }
 
-            // Calculate standard deviation for column A
-            double sum = 0;
-            double sumSq = 0;
-            int count = 0;
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Iterate through rows that contain data
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Choose the column to process (e.g., column A -> index 0)
+            int columnIndex = 0;
+
+            // Collect numeric values from the column
+            List<double> values = new List<double>();
+
+            // Determine the last row that contains data
             int maxRow = sheet.Cells.MaxDataRow;
+
             for (int row = 0; row <= maxRow; row++)
             {
-                var cell = sheet.Cells[row, 0];
-                if (cell.Type == CellValueType.IsNumeric)
+                Cell cell = sheet.Cells[row, columnIndex];
+                if (cell == null || cell.Value == null)
+                    continue;
+
+                // Try to convert the cell value to double
+                if (double.TryParse(cell.Value.ToString(), out double numeric))
                 {
-                    double val = cell.DoubleValue;
-                    sum += val;
-                    sumSq += val * val;
-                    count++;
+                    values.Add(numeric);
                 }
             }
 
-            double stdDev = 0;
-            if (count > 1)
+            // Ensure there are enough data points
+            if (values.Count < 2)
             {
-                double variance = (sumSq - (sum * sum) / count) / (count - 1);
-                stdDev = Math.Sqrt(variance);
+                Console.WriteLine("Not enough numeric data to compute standard deviation.");
+                return;
             }
 
-            Console.WriteLine($"Standard Deviation of column A: {stdDev}");
+            // Compute mean
+            double sum = 0;
+            foreach (double v in values)
+                sum += v;
+            double mean = sum / values.Count;
 
-            // Save the workbook (save rule)
-            string outputPath = "StandardDeviationResult.xlsx";
-            workbook.Save(outputPath);
+            // Compute sample variance (denominator N-1)
+            double varianceSum = 0;
+            foreach (double v in values)
+            {
+                double diff = v - mean;
+                varianceSum += diff * diff;
+            }
+            double variance = varianceSum / (values.Count - 1);
+
+            // Standard deviation is the square root of variance
+            double stdDev = Math.Sqrt(variance);
+
+            // Output the result
+            Console.WriteLine($"Standard Deviation of column {columnIndex + 1}: {stdDev}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

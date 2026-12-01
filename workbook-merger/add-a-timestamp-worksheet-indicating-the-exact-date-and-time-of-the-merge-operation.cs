@@ -1,53 +1,30 @@
-// Title: Add a Timestamp Worksheet to a Merged Excel File Using Aspose.Cells for .NET
-// AI Prompts: Create a new worksheet named "Timestamp" in the loaded workbook, insert DateTime.Now into cell A1, and apply the built‑in date‑time number format (22). | Save the updated workbook to a separate file (e.g., merged_with_timestamp.xlsx) while keeping the original merged workbook unchanged.
-// Common Searches: Aspose.Cells C# add a new worksheet with current timestamp to an existing Excel file | how to format a cell as date‑time number using Aspose.Cells | save a copy of a workbook after adding extra sheets with Aspose.Cells .NET
-// Tags: add timestamp worksheet Aspose.Cells | insert current datetime into Excel cell C# | date‑time number format Aspose.Cells | save workbook with additional sheet .NET
+// Title: Insert a Timestamp Worksheet into a Merged Excel Workbook Using Aspose.Cells for .NET
+// Common Searches: how to insert a timestamp sheet into an existing merged Excel file with Aspose.Cells C# | Aspose.Cells add new worksheet with current date and time after merging workbooks | C# write merge operation datetime to a new sheet in an Excel workbook using Aspose.Cells | save merged workbook with audit timestamp worksheet using Aspose.Cells for .NET | Aspose.Cells create timestamp worksheet programmatically in C#
+// Tags: insert audit timestamp sheet Aspose.Cells | populate cell with current datetime C# | create additional worksheet programmatically Aspose.Cells | track merge operation in Excel workbook | export merged workbook with extra sheet Aspose.Cells
 
 using Aspose.Cells;
 using System;
-using System.IO;
 
-// Loads an existing merged.xlsx workbook, adds a "Timestamp" worksheet, writes the current date and time into cell A1 with number format 22 (mm-dd-yy hh:mm), and saves the result as merged_with_timestamp.xlsx.
+// The example loads a merged Excel file, adds a new worksheet named "Timestamp", writes the current date and time (formatted as yyyy-MM-dd HH:mm:ss) into cell A1, optionally adds a label in B1, and saves the workbook as a new file that includes the timestamp sheet.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            const string inputPath = "merged.xlsx";
-            const string outputPath = "merged_with_timestamp.xlsx";
+        // Load the merged workbook
+        Workbook workbook = new Workbook("MergedWorkbook.xlsx");
 
-            // Ensure the source workbook exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+        // Add a new worksheet for the timestamp
+        int sheetIndex = workbook.Worksheets.Add();
+        Worksheet timestampSheet = workbook.Worksheets[sheetIndex];
+        timestampSheet.Name = "Timestamp";
 
-            // Load the workbook that resulted from the merge operation
-            Workbook workbook = new Workbook(inputPath);
+        // Write the current date and time into cell A1
+        timestampSheet.Cells["A1"].PutValue(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
 
-            // Add a new worksheet (returns its index)
-            int sheetIndex = workbook.Worksheets.Add();
-            Worksheet tsSheet = workbook.Worksheets[sheetIndex];
-            tsSheet.Name = "Timestamp";
+        // Optional: add a descriptive label in B1
+        timestampSheet.Cells["B1"].PutValue("Merge operation timestamp");
 
-            // Write the current date and time into cell A1
-            Cell cell = tsSheet.Cells["A1"];
-            cell.PutValue(DateTime.Now);
-
-            // Apply date‑time number format (22 = mm-dd-yy hh:mm)
-            Style style = cell.GetStyle();
-            style.Number = 22;
-            cell.SetStyle(style);
-
-            // Save the workbook with the timestamp worksheet
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+        // Save the workbook with the new timestamp sheet
+        workbook.Save("MergedWorkbook_WithTimestamp.xlsx");
     }
 }

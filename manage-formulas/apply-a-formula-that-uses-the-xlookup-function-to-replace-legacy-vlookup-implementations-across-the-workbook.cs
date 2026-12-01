@@ -1,148 +1,153 @@
-// Title: Convert all VLOOKUP formulas to XLOOKUP in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# replace VLOOKUP formulas with XLOOKUP across workbook | programmatically change Excel VLOOKUP to XLOOKUP using .NET API | bulk conversion of legacy VLOOKUP to XLOOKUP with Aspose.Cells | C# code to scan worksheets and update VLOOKUP formulas to XLOOKUP | regex based detection of VLOOKUP formulas in Aspose.Cells
-// Tags: VLOOKUP to XLOOKUP conversion Aspose.Cells | bulk formula replacement .NET | Excel formula transformation C# | regex VLOOKUP detection Aspose.Cells | column index to letter utility C#
+// Title: Programmatically replace VLOOKUP with XLOOKUP in every worksheet of an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to convert all VLOOKUP formulas to XLOOKUP in an Excel file with Aspose.Cells | How to update legacy VLOOKUP formulas to XLOOKUP across multiple sheets using Aspose.Cells .NET | Automate Excel formula migration from VLOOKUP to XLOOKUP in .NET applications | Replace VLOOKUP with XLOOKUP in a workbook programmatically using Aspose.Cells API | Iterate through worksheets and change VLOOKUP to XLOOKUP in C# with Aspose.Cells
+// Tags: Aspose.Cells VLOOKUP to XLOOKUP conversion | C# iterate workbook cells modify formulas | generate XLOOKUP formula from VLOOKUP arguments | Excel formula migration using Aspose.Cells | replace legacy lookup formulas .NET
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using System.Text.RegularExpressions;
-using Aspose.Cells;
 
-namespace XLookupReplacement
+// The example loads an existing Excel workbook, walks through each worksheet and every used cell, detects VLOOKUP formulas, parses their arguments, builds an equivalent XLOOKUP expression with correct lookup and return ranges and match mode, substitutes the original formula, and saves the updated workbook.
+class Program
 {
-    // The example loads an Excel file with Aspose.Cells, iterates through every worksheet and cell, uses a regular expression to identify VLOOKUP formulas, extracts lookup parameters, computes corresponding XLOOKUP ranges, constructs an XLOOKUP expression, replaces the original formula, and saves the updated workbook.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
+        // Verify that the input workbook exists
+        if (!File.Exists(inputPath))
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+            return;
+        }
 
-            try
+        try
+        {
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Iterate through all worksheets in the workbook
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Verify input file exists
-                if (!File.Exists(inputPath))
+                // Get the used range of the sheet; skip if the sheet is empty
+                Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
+                if (usedRange == null) continue;
+
+                // Loop through each cell in the used range
+                foreach (Cell cell in usedRange)
                 {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Regex to capture VLOOKUP components
-                Regex vlookupRegex = new Regex(
-                    @"=VLOOKUP\(\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^,\)]+)\s*\)",
-                    RegexOptions.IgnoreCase);
-
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    // Iterate through all cells that contain formulas
-                    foreach (Cell cell in sheet.Cells)
+                    // Identify cells that contain a VLOOKUP formula
+                    if (cell.IsFormula && cell.Formula.Contains("VLOOKUP"))
                     {
-                        if (cell.IsFormula && cell.Formula.Contains("VLOOKUP", StringComparison.OrdinalIgnoreCase))
+                        string oldFormula = cell.Formula; // e.g., =VLOOKUP(A2,Sheet2!$A$1:$B$100,2,FALSE)
+
+                        // Extract the arguments inside VLOOKUP(...)
+                        int startIdx = oldFormula.IndexOf('(');
+                        int endIdx = oldFormula.LastIndexOf(')');
+                        if (startIdx < 0 || endIdx < 0 || endIdx <= startIdx + 1) continue;
+
+                        string inner = oldFormula.Substring(startIdx + 1, endIdx - startIdx - 1);
+                        string[] parts = inner.Split(',');
+
+                        // Ensure we have at least the four required arguments
+                        if (parts.Length >= 4)
                         {
-                            Match match = vlookupRegex.Match(cell.Formula);
-                            if (!match.Success) continue;
+                            string lookupValue = parts[0].Trim();          // A2
+                            string tableArray = parts[1].Trim();           // Sheet2!$A$1:$B$100
+                            string colIndexStr = parts[2].Trim();          // 2
+                            string rangeLookup = parts[3].Trim();          // FALSE
 
-                            string lookupValue = match.Groups[1].Value.Trim();
-                            string tableArray = match.Groups[2].Value.Trim();
-                            string colIndexStr = match.Groups[3].Value.Trim();
-                            string rangeLookup = match.Groups[4].Value.Trim();
-
-                            // Parse column index
-                            if (!int.TryParse(colIndexStr, out int colIndex) || colIndex < 1)
-                                continue; // invalid column index
-
-                            // Determine sheet name and range part
-                            string sheetName = sheet.Name; // default
-                            string rangePart = tableArray;
-
-                            int exclPos = tableArray.IndexOf('!');
-                            if (exclPos >= 0)
+                            // Split the table array into start and end addresses
+                            string[] rangeParts = tableArray.Split(':');
+                            if (rangeParts.Length == 2)
                             {
-                                sheetName = tableArray.Substring(0, exclPos).Trim('\'');
-                                rangePart = tableArray.Substring(exclPos + 1);
+                                string startAddr = rangeParts[0];
+                                string endAddr = rangeParts[1];
+
+                                // Determine the first column (lookup column) of the table array
+                                string startCol = GetColumnLetter(startAddr);
+                                string endCol = GetColumnLetter(endAddr);
+
+                                // Build the lookup column range (first column of the table)
+                                string lookupColumnRange = $"{ReplaceColumn(startAddr, startCol)}:{ReplaceColumn(endAddr, startCol)}";
+
+                                // Parse the column index to know which column to return
+                                if (int.TryParse(colIndexStr, out int colIndex) && colIndex > 0)
+                                {
+                                    // Calculate the return column letter based on the index
+                                    string returnCol = ShiftColumn(startCol, colIndex - 1);
+                                    string returnColumnRange = $"{ReplaceColumn(startAddr, returnCol)}:{ReplaceColumn(endAddr, returnCol)}";
+
+                                    // Determine match mode: 0 = exact match (FALSE), -1 = approximate (TRUE)
+                                    string matchMode = (rangeLookup.Equals("FALSE", StringComparison.OrdinalIgnoreCase) ||
+                                                        rangeLookup.Equals("0", StringComparison.OrdinalIgnoreCase))
+                                                        ? "0" : "-1";
+
+                                    // Construct the XLOOKUP formula
+                                    string newFormula = $"=XLOOKUP({lookupValue},{lookupColumnRange},{returnColumnRange},, {matchMode})";
+
+                                    // Apply the new XLOOKUP formula to the cell
+                                    cell.Formula = newFormula;
+                                }
                             }
-
-                            // Split range into start and end cells
-                            string[] rangeBounds = rangePart.Split(':');
-                            if (rangeBounds.Length != 2) continue; // malformed range
-
-                            string startCell = rangeBounds[0];
-                            string endCell = rangeBounds[1];
-
-                            // Extract column letters and row numbers
-                            string startCol = GetColumnLetter(startCell);
-                            string endCol = GetColumnLetter(endCell);
-                            int startRow = GetRowNumber(startCell);
-                            int endRow = GetRowNumber(endCell);
-
-                            // Build lookup_array (first column of the range)
-                            string lookupArray = $"'{sheetName}'!{startCol}{startRow}:{startCol}{endRow}";
-
-                            // Determine return column based on colIndex
-                            int startColIndex = ColumnLetterToNumber(startCol);
-                            int returnColIndex = startColIndex + colIndex - 1;
-                            string returnColLetter = ColumnNumberToLetter(returnColIndex);
-                            string returnArray = $"'{sheetName}'!{returnColLetter}{startRow}:{returnColLetter}{endRow}";
-
-                            // Construct XLOOKUP formula
-                            string xlookupFormula = $"=XLOOKUP({lookupValue}, {lookupArray}, {returnArray}, \"\", 0)";
-
-                            // Apply new formula
-                            cell.Formula = xlookupFormula;
                         }
                     }
                 }
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
             }
-            catch (Exception ex)
-            {
-                // Generic error handling (covers file issues, password protection, etc.)
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
-        }
 
-        // Helper: Extract column letters from a cell reference (e.g., $A$1 -> A)
-        private static string GetColumnLetter(string cellRef)
-        {
-            var match = Regex.Match(cellRef, @"([A-Za-z]+)");
-            return match.Success ? match.Groups[1].Value.ToUpper() : "";
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
+    }
 
-        // Helper: Extract row number from a cell reference (e.g., $A$12 -> 12)
-        private static int GetRowNumber(string cellRef)
-        {
-            var match = Regex.Match(cellRef, @"(\d+)");
-            return match.Success ? int.Parse(match.Groups[1].Value) : 0;
-        }
+    // Helper: Extract column letters from an address (e.g., Sheet2!$A$1 -> A)
+    static string GetColumnLetter(string address)
+    {
+        // Remove sheet name if present
+        int excl = address.IndexOf('!');
+        if (excl >= 0) address = address.Substring(excl + 1);
 
-        // Convert column letter to 1‑based index (A=1, B=2, ...)
-        private static int ColumnLetterToNumber(string column)
-        {
-            int sum = 0;
-            foreach (char c in column.ToUpper())
-            {
-                sum *= 26;
-                sum += (c - 'A' + 1);
-            }
-            return sum;
-        }
+        // Find the first '$' and take characters after it until a digit appears
+        int dollar = address.IndexOf('$');
+        if (dollar >= 0) address = address.Substring(dollar + 1);
+        int i = 0;
+        while (i < address.Length && Char.IsLetter(address[i]))
+            i++;
+        return address.Substring(0, i);
+    }
 
-        // Convert 1‑based column index to letter (1=A, 2=B, ...)
-        private static string ColumnNumberToLetter(int number)
+    // Helper: Replace the column part of an address with a new column letter
+    static string ReplaceColumn(string address, string newCol)
+    {
+        // Preserve sheet name and row number
+        int excl = address.IndexOf('!');
+        string sheetPart = excl >= 0 ? address.Substring(0, excl + 1) : "";
+        int rowStart = address.IndexOfAny(new char[] { '0', '1', '2', '3', '4', '5', '6', '7', '8', '9' });
+        string rowPart = rowStart >= 0 ? address.Substring(rowStart) : "";
+        return $"{sheetPart}${newCol}${rowPart}";
+    }
+
+    // Helper: Shift a column letter by an offset (e.g., A + 1 => B)
+    static string ShiftColumn(string col, int offset)
+    {
+        int number = 0;
+        foreach (char c in col.ToUpperInvariant())
         {
-            string column = "";
-            while (number > 0)
-            {
-                int remainder = (number - 1) % 26;
-                column = (char)('A' + remainder) + column;
-                number = (number - remainder) / 26;
-            }
-            return column;
+            number = number * 26 + (c - 'A' + 1);
         }
+        number += offset;
+        string result = "";
+        while (number > 0)
+        {
+            int rem = (number - 1) % 26;
+            result = (char)('A' + rem) + result;
+            number = (number - 1) / 26;
+        }
+        return result;
     }
 }

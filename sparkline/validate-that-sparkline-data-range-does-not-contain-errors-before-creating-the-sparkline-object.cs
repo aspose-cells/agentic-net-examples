@@ -1,97 +1,114 @@
-// Title: Check for error values in an Excel sparkline source range before creating the sparkline using Aspose.Cells for C#
-// AI Prompts: Generate C# code that iterates over a specified cell range, detects any #N/A or other error types, and adds a line sparkline only when the range is error‑free with Aspose.Cells. | Write a method that loads a workbook, validates the B2:B10 range for error cells, and conditionally creates a sparkline group with markers using the Aspose.Cells Sparkline API. | Provide a C# example that logs the first error cell found in a sparkline data range and skips sparkline creation if any errors exist.
-// Common Searches: Aspose.Cells how to skip sparkline creation if source range contains #N/A | C# validate Excel range for errors before adding sparkline | check for error values in sparkline data range using Aspose.Cells | conditional sparkline generation in .NET based on cell error detection | prevent Aspose.Cells sparkline from failing due to error cells
-// Tags: sparkline source range validation Aspose.Cells | conditional sparkline creation C# | cell error detection Aspose.Cells | excel sparkline error handling C# | Aspose.Cells sparkline data verification
+// Title: How to validate an Excel sparkline data range for error cells before creating the sparkline using Aspose.Cells in C#
+// Common Searches: Aspose.Cells C# check for error values in a sparkline source range | prevent sparkline creation when source range contains #DIV/0! using Aspose.Cells | detect CellValueType.IsError in Excel range before adding sparkline with Aspose.Cells .NET | validate sparkline data range for formula errors in C# Aspose.Cells example | skip sparkline group creation if source cells have errors Aspose.Cells
+// Tags: Aspose.Cells sparkline range validation | C# detect error cells Aspose.Cells | Excel sparkline creation error handling .NET | CellValueType.IsError usage Aspose.Cells | prevent sparkline on error cells C#
 
 using System;
-using System.IO;
 using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
+using Aspose.Cells.Charts;
 
-// The example loads an existing workbook or creates a new one, fills B2:B10 with sample numbers if needed, scans the range for any error cells, and proceeds with sparkline creation only when no errors are detected, finally saving the workbook as output.xlsx.
-class SparklineValidator
+namespace SparklineValidationDemo
 {
-    static void Main()
+    // The example creates a workbook, inserts numeric data and a formula that generates a #DIV/0! error, then scans the defined range (A1:D2) for error cells using CellValueType.IsError. If no errors are found, it adds a line‑type sparkline group to column E, customizes high/low points, and saves the file as SparklineValidationResult.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            try
+            {
+                // Initialize a new workbook
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Load existing workbook or create a new one if the file is missing
-            Workbook workbook;
-            if (File.Exists(inputPath))
-            {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook();
-                Worksheet ws = workbook.Worksheets[0];
-                // Populate sample numeric data in B2:B10
-                for (int i = 0; i < 9; i++)
+                // Populate test data (including an intentional error)
+                // Row 0: valid numeric data
+                cells["A1"].PutValue(10);
+                cells["B1"].PutValue(20);
+                cells["C1"].PutValue(30);
+                cells["D1"].PutValue(40);
+
+                // Row 1: introduce a formula error (#DIV/0!)
+                cells["A2"].Formula = "=1/0"; // This will produce a division by zero error
+                cells["B2"].PutValue(5);
+                cells["C2"].PutValue(15);
+                cells["D2"].PutValue(25);
+
+                // Define the data range for the sparkline (including the error row)
+                string dataRange = "A1:D2";
+
+                // Validate the data range for errors before creating the sparkline
+                if (ContainsError(cells, dataRange))
                 {
-                    ws.Cells[i + 1, 1].PutValue(i + 1);
+                    Console.WriteLine($"The data range \"{dataRange}\" contains error cells. Sparkline will not be created.");
                 }
-                workbook.Save(inputPath);
-            }
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Define the data range for the sparkline (e.g., B2:B10)
-            const string dataRangeAddress = "B2:B10";
-            AsposeRange dataRange = sheet.Cells.CreateRange(dataRangeAddress);
-
-            // Validate that the data range does not contain any error values
-            bool hasError = false;
-            foreach (Cell cell in dataRange)
-            {
-                if (cell.Type == CellValueType.IsError)
+                else
                 {
-                    hasError = true;
-                    Console.WriteLine($"Error found in cell {cell.Name}: {cell.StringValue}");
-                    break; // Stop checking after the first error is found
-                }
-            }
+                    // Define where the sparkline will be placed (column E, rows 1 and 2)
+                    CellArea sparklineArea = new CellArea
+                    {
+                        StartRow = 0,
+                        EndRow = 1,
+                        StartColumn = 4,
+                        EndColumn = 4
+                    };
 
-            // Create the sparkline only if the data range is error‑free
-            if (!hasError)
+                    // Add a sparkline group (Line type) using the validated range
+                    int groupIndex = sheet.SparklineGroups.Add(
+                        SparklineType.Line,   // Sparkline type
+                        dataRange,            // Data range (already validated)
+                        false,                // Do not plot right‑to‑left
+                        sparklineArea);       // Destination cells for the sparklines
+
+                    SparklineGroup group = sheet.SparklineGroups[groupIndex];
+
+                    // Optional: customize the sparkline appearance
+                    group.ShowHighPoint = true;
+                    group.ShowLowPoint = true;
+                    group.HighPointColor.Color = System.Drawing.Color.Green;
+                    group.LowPointColor.Color = System.Drawing.Color.Red;
+                    group.LineWeight = 1.0;
+
+                    Console.WriteLine("Sparkline group created successfully.");
+                }
+
+                // Save the workbook
+                string outputPath = "SparklineValidationResult.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
             {
-                try
-                {
-                    // NOTE: Sparkline APIs require the Aspose.Cells.Sparkline assembly.
-                    // If the assembly is unavailable, this block can be omitted or
-                    // replaced with alternative logic.
-
-                    // Example placeholder for sparkline creation:
-                    // const string sparklineLocation = "C2:C10";
-                    // var sparklineGroup = sheet.SparklineGroups.Add(
-                    //     Aspose.Cells.Sparkline.SparklineType.Line,
-                    //     sparklineLocation,
-                    //     dataRangeAddress);
-                    // sparklineGroup.ShowMarkers = true;
-                    // sparklineGroup.MarkerColor = System.Drawing.Color.Red;
-
-                    Console.WriteLine("Sparkline creation logic would be executed here.");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to create sparkline: {ex.Message}");
-                }
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
             }
-            else
-            {
-                Console.WriteLine("Sparkline creation skipped due to errors in the data range.");
-            }
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
-        catch (Exception ex)
+
+        /// <param name="cells">The Cells collection of the worksheet.</param>
+        /// <param name="range">A string representing the range (e.g., "A1:D5").</param>
+        /// <returns>True if an error is found; otherwise, false.</returns>
+        private static bool ContainsError(Cells cells, string range)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Split the range into start and end cells and create a CellArea
+            string[] parts = range.Split(':');
+            if (parts.Length != 2)
+                throw new ArgumentException("Invalid range format.", nameof(range));
+
+            CellArea area = CellArea.CreateCellArea(parts[0], parts[1]);
+
+            for (int row = area.StartRow; row <= area.EndRow; row++)
+            {
+                for (int col = area.StartColumn; col <= area.EndColumn; col++)
+                {
+                    Cell cell = cells[row, col];
+                    // Cell.Type returns a CellValueType enum; IsError indicates an error cell
+                    if (cell.Type == CellValueType.IsError)
+                    {
+                        Console.WriteLine($"Error found at {cell.Name} with value \"{cell.StringValue}\".");
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
     }
 }

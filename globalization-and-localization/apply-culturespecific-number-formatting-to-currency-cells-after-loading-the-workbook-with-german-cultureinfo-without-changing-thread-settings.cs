@@ -1,91 +1,58 @@
-// Title: Apply German culture‑specific currency formatting to Excel workbook cells using Aspose.Cells for .NET without altering thread culture
-// Common Searches: Aspose.Cells set workbook culture to de-DE for currency formatting only | C# apply German number format to existing Excel file using Aspose.Cells | How to format cells as German Euro currency in Aspose.Cells without changing thread culture | Use built‑in German currency format index 164 in Aspose.Cells .NET example | Iterate through worksheets and apply culture‑specific currency style with Aspose.Cells
-// Tags: Workbook.Settings.CultureInfo de-DE Aspose.Cells | apply built‑in German currency format index 164 | culture‑specific number formatting Excel .NET | iterate cells set currency style Aspose.Cells | format currency cells without thread culture change
+// Title: Apply German (de-DE) currency number format to a cell range in an Excel workbook using Aspose.Cells for .NET without changing thread culture
+// Common Searches: how to format cells as Euro currency with German locale in Aspose.Cells C# | set workbook culture to de-DE for number formatting in Aspose.Cells without modifying thread culture | apply custom number format '#,##0.00 €' to a range of cells using Aspose.Cells .NET | Aspose.Cells C# apply German currency format to B2:B10 range | use Workbook.Settings.CultureInfo to display Excel numbers in German currency format
+// Tags: Workbook.Settings.CultureInfo de-DE | custom number format Euro Aspose.Cells | StyleFlag NumberFormat range B2:B10 | culture-specific currency formatting Excel .NET | German locale Excel workbook Aspose.Cells
 
 using System;
 using System.Globalization;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The example loads an existing Excel file (or creates a new workbook), assigns the German culture (de-DE) to the workbook via Workbook.Settings.CultureInfo, defines a custom number format "#,##0.00 €", and applies this format only to the number format of cells B2:B10 using a StyleFlag. The workbook is then saved, preserving the German currency display without altering the application's thread culture.
+class Program
 {
-    // The example loads an Excel workbook, assigns German (de-DE) culture to Workbook.Settings, scans all worksheets to detect currency cells by built‑in format index 164 or currency symbols, reapplies the German built‑in currency format (index 164) to those cells, and saves the updated workbook—all without modifying the thread's culture.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            // Define input and output file paths (replace placeholders with actual paths)
-            string inputPath = "{InputFilePath}";
-            string outputPath = "{OutputFilePath}";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            try
+            Workbook workbook;
+
+            // Load existing workbook or create a new one if the file is missing
+            if (File.Exists(inputPath))
             {
-                // Verify that the input workbook exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Apply German culture to the workbook settings (does not affect thread culture)
-                workbook.Settings.CultureInfo = new CultureInfo("de-DE");
-
-                // Iterate through all worksheets and cells to adjust currency formatting
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    Cells cells = sheet.Cells;
-                    int maxRow = cells.MaxDataRow;
-                    int maxCol = cells.MaxDataColumn;
-
-                    for (int row = 0; row <= maxRow; row++)
-                    {
-                        for (int col = 0; col <= maxCol; col++)
-                        {
-                            Cell cell = cells[row, col];
-                            Style style = cell.GetStyle();
-
-                            bool isCurrency = false;
-
-                            // Check built‑in currency format index (164 is the built‑in German currency format)
-                            if (style.Number == 164)
-                            {
-                                isCurrency = true;
-                            }
-                            // Check custom format strings that contain typical currency symbols
-                            else if (!string.IsNullOrEmpty(style.Custom) &&
-                                     (style.Custom.Contains("$") || style.Custom.Contains("€") || style.Custom.Contains("£")))
-                            {
-                                isCurrency = true;
-                            }
-
-                            if (isCurrency)
-                            {
-                                // Apply the built‑in German currency format (index 164)
-                                style.Number = 164;
-                                cell.SetStyle(style);
-                            }
-                        }
-                    }
-                }
-
-                // Ensure the directory for the output file exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+                workbook = new Workbook(inputPath);
             }
-            catch (Exception ex)
+            else
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                workbook = new Workbook();
+                workbook.Worksheets[0].Name = "Sheet1";
             }
+
+            // Apply German culture to the workbook
+            workbook.Settings.CultureInfo = new CultureInfo("de-DE");
+
+            // Create a style with German currency format
+            Style currencyStyle = workbook.CreateStyle();
+            currencyStyle.Custom = "#,##0.00 €";
+
+            // Define the range B2:B10 on the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+            Aspose.Cells.Range currencyRange = sheet.Cells.CreateRange("B2:B10");
+
+            // Apply the currency style (only number format flag)
+            StyleFlag flag = new StyleFlag();
+            flag.NumberFormat = true;
+            currencyRange.ApplyStyle(currencyStyle, flag);
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

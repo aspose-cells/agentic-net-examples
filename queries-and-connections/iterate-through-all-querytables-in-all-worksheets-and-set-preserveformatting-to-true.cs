@@ -1,62 +1,29 @@
-// Title: Set QueryTable.PreserveFormatting to true for all worksheets using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set PreserveFormatting on every QueryTable in a workbook | How to enable formatting retention for all external data connections in an Excel file with Aspose.Cells | Iterate through all worksheets and QueryTables to preserve formatting in .NET | Bulk update QueryTable.PreserveFormatting property using Aspose.Cells API | C# code sample for preserving formatting of query tables across all sheets
-// Tags: Aspose.Cells QueryTable PreserveFormatting | C# iterate worksheets QueryTables | bulk set QueryTable formatting retention | Excel external data connection formatting Aspose | Aspose.Cells workbook query table loop
+// Title: Set PreserveFormatting = true for all QueryTables across every worksheet with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set PreserveFormatting on all QueryTables in a workbook | how to enable formatting preservation for each QueryTable when processing Excel files with Aspose.Cells | iterate through worksheets and QueryTables to apply PreserveFormatting using Aspose.Cells .NET API | C# code to preserve Excel query table formatting after import with Aspose.Cells | bulk update QueryTable PreserveFormatting property in multiple sheets using Aspose.Cells
+// Tags: querytable preserveformatting aspnet | aspose.cells bulk querytable formatting | excel workbook iterate querytables c# | aspose.cells set querytable formatting property | c# preserve querytable style aspnet
 
-using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing Excel workbook (or creates a new one if missing or protected), ensures at least one worksheet exists, then loops through every worksheet and each QueryTable, setting the QueryTable.PreserveFormatting property to true before saving the workbook.
+// The example loads an existing Excel workbook, loops through each worksheet and each QueryTable within those sheets, sets the QueryTable's PreserveFormatting property to true, and saves the updated workbook to a new file.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        // Load an existing workbook (replace with your file path)
+        Workbook workbook = new Workbook("input.xlsx");
 
-        try
+        // Loop through each worksheet in the workbook
+        foreach (Worksheet sheet in workbook.Worksheets)
         {
-            Workbook workbook;
-
-            // Load existing workbook if the file exists; otherwise create a new one
-            if (File.Exists(inputPath))
+            // Loop through each QueryTable in the current worksheet
+            foreach (QueryTable queryTable in sheet.QueryTables)
             {
-                try
-                {
-                    workbook = new Workbook(inputPath);
-                }
-                catch (CellsException)
-                {
-                    // If the workbook is password‑protected or cannot be opened, create a new workbook instead
-                    workbook = new Workbook();
-                }
+                // Enable PreserveFormatting for the QueryTable
+                queryTable.PreserveFormatting = true;
             }
-            else
-            {
-                workbook = new Workbook();
-            }
-
-            // Ensure there is at least one worksheet
-            if (workbook.Worksheets.Count == 0)
-            {
-                workbook.Worksheets.Add();
-            }
-
-            // Set PreserveFormatting = true for all query tables in all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                foreach (QueryTable queryTable in sheet.QueryTables)
-                {
-                    queryTable.PreserveFormatting = true;
-                }
-            }
-
-            // Save the workbook to the desired output path
-            workbook.Save(outputPath);
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
+
+        // Save the modified workbook (replace with desired output path)
+        workbook.Save("output.xlsx");
     }
 }

@@ -1,74 +1,57 @@
-// Title: Reorder PivotTable report filters (page fields) to change filter priority with Aspose.Cells for .NET (C#)
-// AI Prompts: Use Aspose.Cells in C# to move a PivotTable page field from index 1 to index 0, changing the filter priority. | Programmatically adjust the order of report filters in an existing Excel PivotTable using the PageFields.Move method. | Rewrite the filter sequence of a PivotTable by reordering its page fields with Aspose.Cells for .NET. | Change the display order of PivotTable page fields in a workbook and save the result using C#.
-// Common Searches: how to change the order of pivot table report filters using Aspose.Cells C# | Aspose.Cells PageFields.Move example for reordering pivot filters | programmatically set pivot table filter priority in .NET | move pivot table page field to first position with Aspose.Cells | reorder Excel pivot table page fields via C# code
-// Tags: Aspose.Cells PageFields.Move | C# reorder pivot table page fields | Excel pivot filter priority .NET | programmatic pivot report filter ordering | modify pivot table filter sequence Aspose.Cells | change pivot table page field index C#
+// Title: Programmatically reorder PivotTable page fields to change filter priority using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to change the order of page fields in an Excel PivotTable with Aspose.Cells | How to set filter priority of PivotTable page fields using Aspose.Cells .NET | Move a PivotTable page field to a different position in a workbook via Aspose.Cells | Reorder Excel PivotTable page filters programmatically in C# | Aspose.Cells example for adjusting PivotTable page field sequence
+// Tags: Aspose.Cells reorder pivot page fields | C# change pivot filter priority | Excel PivotTable page field manipulation .NET | programmatic pivot page field ordering | adjust pivot table filter sequence with Aspose
 
-using Aspose.Cells;
-using Aspose.Cells.Pivot;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Pivot;
 
-// The sample loads an existing workbook, accesses the first worksheet and its first PivotTable, then calls PageFields.Move to shift the page field at index 1 to index 0, thereby changing the filter priority, and finally saves the updated workbook to a new file.
-class Program
+// The sample loads an existing Excel workbook, accesses the first worksheet, retrieves a PivotTable named "PivotTable1", verifies that at least two page fields exist, moves the page field at index 1 to index 0 to change filter priority, and saves the modified workbook as a new file.
+class PivotTablePageFieldReorder
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            string inputPath = "InputWithPivot.xlsx";
 
-            // Verify that the input file exists
+            // Verify input file exists
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the existing workbook
+            // Load the workbook containing the PivotTable
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the worksheet that contains the PivotTable
-            Worksheet worksheet = workbook.Worksheets["Sheet1"];
-            if (worksheet == null)
+            // Access the first worksheet (adjust index if needed)
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Retrieve the PivotTable by its name
+            string pivotName = "PivotTable1";
+            PivotTable pivotTable = sheet.PivotTables[pivotName];
+            if (pivotTable == null)
             {
-                Console.WriteLine("Worksheet 'Sheet1' not found.");
+                Console.WriteLine($"PivotTable '{pivotName}' not found.");
                 return;
             }
 
-            // Ensure there is at least one PivotTable
-            if (worksheet.PivotTables.Count == 0)
+            // Ensure there are at least two page fields to reorder
+            if (pivotTable.PageFields.Count < 2)
             {
-                Console.WriteLine("No PivotTables found in the worksheet.");
+                Console.WriteLine("Not enough page fields to reorder.");
                 return;
             }
 
-            // Get the first PivotTable in the worksheet
-            PivotTable pivotTable = worksheet.PivotTables[0];
+            // Move the page field at index 1 to index 0
+            PivotField fieldToMove = pivotTable.PageFields[1];
+            pivotTable.PageFields.RemoveAt(1);
+            pivotTable.PageFields.Insert(0, fieldToMove);
 
-            // Reorder page fields (report filters) to change filter priority
-            // Example: move the page field currently at index 1 to index 0
-            if (pivotTable.PageFields.Count > 1)
-            {
-                try
-                {
-                    // Use the Move method of the PageFields collection (Position is read‑only)
-                    pivotTable.PageFields.Move(1, 0);
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to reorder page fields: {ex.Message}");
-                }
-            }
-
-            // Ensure the output directory exists (if any)
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the modified workbook
+            // Save the updated workbook
+            string outputPath = "OutputReorderedPivot.xlsx";
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved to {outputPath}");
         }

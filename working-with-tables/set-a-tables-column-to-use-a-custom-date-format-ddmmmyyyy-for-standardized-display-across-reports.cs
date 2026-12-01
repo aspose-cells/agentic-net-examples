@@ -1,62 +1,85 @@
-// Title: Apply a custom 'dd-MMM-yyyy' date format to a column in an Aspose.Cells table using C#
-// Common Searches: C# Aspose.Cells set custom date format for a ListObject column | how to format table column dates as dd-MMM-yyyy with Aspose.Cells .NET | apply number format to specific column of an Excel table using Aspose.Cells | Aspose.Cells style a table column with custom date pattern in C# | create and format date column in Aspose.Cells ListObject example
-// Tags: custom date format ListObject C# | apply number format to table column Aspose.Cells | style range for date cells Aspose.Cells | Excel table column formatting Aspose.Cells .NET | date style custom pattern dd-MMM-yyyy Aspose.Cells
+// Title: How to apply a custom 'dd-MMM-yyyy' date format to a ListObject column in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set custom date format for table column | Apply dd-MMM-yyyy format to ListObject column using Aspose.Cells .NET | Style a date column in an Excel table with Aspose.Cells | Create and format date column in Aspose.Cells workbook programmatically | Set custom date style for table data body range Aspose.Cells C#
+// Tags: Aspose.Cells table column style | Excel table date formatting .NET | Apply date style to range | dd-MMM-yyyy workbook style | SetStyle for table data range
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Tables; // Required for ListObject, ListColumn, TableStyleType
 
-// The example creates a workbook, adds a ListObject (table) with date values, defines a style using the custom format 'dd-MMM-yyyy', builds a range that targets the table's first data column, applies the style with a StyleFlag, and saves the file as FormattedDates.xlsx.
-class Program
+namespace SetCustomDateFormat
 {
-    static void Main()
+    // The example creates a workbook, adds sample data, converts the range into a ListObject table, defines a style with the custom date format "dd-MMM-yyyy", applies this style to the first column's data body range, and saves the file as FormattedTable.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            var workbook = new Workbook();
-            var ws = workbook.Worksheets[0];
+            const string outputPath = "FormattedTable.xlsx";
 
-            // Add header and sample dates in column A
-            ws.Cells["A1"].PutValue("Date");
-            ws.Cells["A2"].PutValue(new DateTime(2023, 1, 15));
-            ws.Cells["A3"].PutValue(new DateTime(2023, 2, 20));
-            ws.Cells["A4"].PutValue(new DateTime(2023, 3, 25));
-
-            // Create a table (ListObject) covering A1:A4 with header
-            int tableIndex = ws.ListObjects.Add(0, 0, 3, 0, true);
-            var table = ws.ListObjects[tableIndex];
-            table.DisplayName = "DateTable";
-
-            // Define custom date format style
-            var dateStyle = workbook.CreateStyle();
-            dateStyle.Custom = "dd-MMM-yyyy";
-
-            // Apply the custom date format to the first column of the table (data rows only)
-            // Build a range that represents the first data column of the table
-            int startRow = table.DataRange.FirstRow;      // first data row (excluding header)
-            int startColumn = table.DataRange.FirstColumn; // first column of the table
-            int rowCount = table.DataRange.RowCount;      // number of data rows
-            var columnRange = ws.Cells.CreateRange(startRow, startColumn, rowCount, 1);
-
-            var styleFlag = new StyleFlag { NumberFormat = true };
-            columnRange.ApplyStyle(dateStyle, styleFlag);
-
-            // Ensure output directory exists
-            string outputPath = "FormattedDates.xlsx";
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath)) ?? Directory.GetCurrentDirectory();
-            if (!Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // 2. Populate sample data (Date column + some numeric values)
+                sheet.Cells["A1"].PutValue("OrderDate");
+                sheet.Cells["B1"].PutValue("Quantity");
+                sheet.Cells["C1"].PutValue("Price");
+
+                sheet.Cells["A2"].PutValue(new DateTime(2023, 1, 15));
+                sheet.Cells["B2"].PutValue(10);
+                sheet.Cells["C2"].PutValue(25.5);
+
+                sheet.Cells["A3"].PutValue(new DateTime(2023, 2, 5));
+                sheet.Cells["B3"].PutValue(7);
+                sheet.Cells["C3"].PutValue(30.0);
+
+                sheet.Cells["A4"].PutValue(new DateTime(2023, 3, 22));
+                sheet.Cells["B4"].PutValue(12);
+                sheet.Cells["C4"].PutValue(22.75);
+
+                // 3. Convert the range into a table (ListObject)
+                int firstRow = 0;          // zero‑based index
+                int firstColumn = 0;
+                int totalRows = 4;
+                int totalColumns = 3;
+
+                int tableIndex = sheet.ListObjects.Add(
+                    firstRow,
+                    firstColumn,
+                    firstRow + totalRows - 1,
+                    firstColumn + totalColumns - 1,
+                    true);
+                ListObject table = sheet.ListObjects[tableIndex];
+                table.DisplayName = "Orders";
+                table.ShowTableStyleFirstColumn = false;
+                table.ShowTableStyleLastColumn = false;
+                table.TableStyleType = TableStyleType.TableStyleMedium9; // built‑in style
+
+                // 4. Create a style with the required custom date format
+                Style dateStyle = workbook.CreateStyle();
+                dateStyle.Custom = "dd-MMM-yyyy"; // e.g., 15-Jan-2023
+
+                // 5. Apply the style to the data body range of the first column
+                // Use Cells.CreateRange to avoid ambiguous Range type and version differences
+                Aspose.Cells.Range firstColumnRange = sheet.Cells.CreateRange(
+                    firstRow + 1,          // start after header row
+                    firstColumn,
+                    totalRows - 1,         // number of data rows
+                    1);                    // single column
+                firstColumnRange.SetStyle(dateStyle);
+
+                // 6. Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                // Report any unexpected errors – do not hide failures
+                Console.Error.WriteLine("An error occurred while creating the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

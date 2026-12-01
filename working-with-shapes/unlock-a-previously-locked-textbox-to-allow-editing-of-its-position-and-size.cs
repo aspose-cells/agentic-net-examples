@@ -1,59 +1,76 @@
-// Title: Unlock a locked textbox shape and disable its aspect‑ratio lock in an Excel worksheet using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# unlock textbox shape to move and resize | How to disable aspect ratio lock for Excel shapes with Aspose.Cells .NET | Unlock locked shape properties in Aspose.Cells workbook via reflection | Change Locked and LockAspectRatio of a textbox using Aspose.Cells C# example
-// Tags: unlock textbox shape Aspose.Cells | disable aspect ratio lock Aspose.Cells | modify Locked property shape .NET | reflection set shape properties Aspose.Cells | edit textbox position size Excel
+// Title: Unlock a locked textbox shape and modify its position and size using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# unlock textbox shape on protected worksheet | change textbox dimensions after unlocking shape in Aspose.Cells | C# code to modify position of a locked textbox in Excel using Aspose.Cells | unprotect worksheet and edit textbox size with Aspose.Cells for .NET | set IsLocked false for textbox shape in Aspose.Cells example
+// Tags: textbox shape IsLocked flag Aspose.Cells | shape Left Top Width Height adjustment Aspose.Cells | worksheet protection handling Aspose.Cells C# | shape dimension editing Aspose.Cells .NET | unlock and move textbox Aspose.Cells sample
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The sample loads an Excel workbook, iterates through all shapes on the first worksheet, and uses reflection to set the Locked and LockAspectRatio properties of each shape to false, unlocking the textbox and allowing its position and size to be edited before saving the workbook.
-class Program
+namespace UnlockTextboxDemo
 {
-    static void Main()
+    // The example loads an Excel workbook, optionally unprotects the first worksheet, iterates through its shapes to locate textbox AutoShape objects, clears the IsLocked flag, and then sets new Left, Top, Width, and Height values before saving the modified file.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Ensure the input file exists before attempting to load it
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+            // Paths to the input and output Excel files.
+            string inputFile = "LockedTextbox.xlsx";
+            string outputFile = "UnlockedTextbox.xlsx";
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Iterate through all shapes on the worksheet
-            foreach (Shape shape in sheet.Shapes)
+            try
             {
-                // Attempt to unlock the shape and disable aspect‑ratio locking using reflection.
-                // This avoids compile‑time errors if the properties are not present in the used version.
-                var lockedProp = shape.GetType().GetProperty("Locked");
-                if (lockedProp != null && lockedProp.CanWrite)
+                // Verify that the input file exists.
+                if (!File.Exists(inputFile))
                 {
-                    lockedProp.SetValue(shape, false);
+                    Console.WriteLine($"Input file \"{inputFile}\" not found.");
+                    return;
                 }
 
-                var lockAspectProp = shape.GetType().GetProperty("LockAspectRatio");
-                if (lockAspectProp != null && lockAspectProp.CanWrite)
-                {
-                    lockAspectProp.SetValue(shape, false);
-                }
-            }
+                // Load the workbook that contains the locked textbox.
+                Workbook workbook = new Workbook(inputFile);
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any runtime exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Work with the first worksheet (adjust index if needed).
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // If the worksheet is protected, unprotect it first.
+                // This is required because a protected sheet can prevent shape modifications.
+                if (worksheet.IsProtected)
+                {
+                    // No password assumed; pass null or empty string if a password was set.
+                    worksheet.Unprotect();
+                }
+
+                // Iterate through all shapes on the worksheet.
+                foreach (Shape shape in worksheet.Shapes)
+                {
+                    // Identify textbox shapes.
+                    if (shape.AutoShapeType == AutoShapeType.TextBox)
+                    {
+                        Console.WriteLine($"Found TextBox shape: Name=\"{shape.Name}\"");
+
+                        // Unlock the shape so its position and size can be edited.
+                        shape.IsLocked = false;
+
+                        // Example: change its position and size to demonstrate that it is now editable.
+                        shape.Left = 100;   // distance from the left edge of the worksheet
+                        shape.Top = 50;     // distance from the top edge of the worksheet
+                        shape.Width = 300;  // width of the textbox
+                        shape.Height = 100; // height of the textbox
+
+                        Console.WriteLine("Textbox unlocked and repositioned.");
+                    }
+                }
+
+                // Save the modified workbook.
+                workbook.Save(outputFile);
+                Console.WriteLine($"Workbook saved to \"{outputFile}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

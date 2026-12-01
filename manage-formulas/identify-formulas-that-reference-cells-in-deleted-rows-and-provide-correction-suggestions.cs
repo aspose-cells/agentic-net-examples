@@ -1,71 +1,176 @@
-// Title: Find and report Excel formulas that return #REF! after rows are deleted using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# detect #REF! errors caused by deleted rows | list cells with broken references after removing rows using Aspose.Cells | how to programmatically identify formulas that reference missing rows in .NET | C# example to scan workbook for #REF! formula errors with Aspose.Cells | detect invalid cell references after row deletion in Excel via Aspose.Cells API
-// Tags: Aspose.Cells detect #REF! formulas | C# scan Excel workbook for broken references | identify deleted row references in Excel formulas | Aspose.Cells iterate worksheets cells errors | handle #REF! errors with Aspose.Cells .NET | Excel formula validation using Aspose.Cells
+// Title: Find and fix Excel formulas that reference deleted rows using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# detect formulas that point to removed rows | how to update Excel formula references after deleting rows with Aspose.Cells | list broken cell references in a workbook after row deletion using Aspose.Cells | C# replace invalid row references in Excel formulas programmatically | identify formulas referencing non‑existent rows in .NET Aspose.Cells
+// Tags: Aspose.Cells detect invalid formula references | C# adjust Excel formula rows after deletion | Aspose.Cells replace deleted row references | Excel formula range correction with Aspose.Cells | identify broken formulas Aspose.Cells .NET
 
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-// The sample loads an Excel file with Aspose.Cells, iterates through all worksheets and cells, checks each formula for a #REF! result caused by deleted rows or columns, and prints the sheet name, cell address, offending formula, and a suggestion to replace the invalid reference.
-class FormulaReferenceChecker
+namespace FormulaReferenceChecker
 {
-    static void Main()
+    // The example loads an Excel workbook with Aspose.Cells, scans each worksheet for formulas, parses cell and range references, checks them against a list of deleted rows, and prints suggestions to replace references with the nearest existing rows.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
+            const string inputPath = "input.xlsx";
 
-        Workbook workbook = null;
+            // Ensure the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
 
-        try
-        {
-            // Load the workbook
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to load workbook: {ex.Message}");
-            return;
-        }
+            Workbook workbook;
+            try
+            {
+                // Load the workbook
+                workbook = new Workbook(inputPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                return;
+            }
 
-        try
-        {
+            // Example: define deleted rows per worksheet (zero‑based index)
+            // Key: worksheet name, Value: list of deleted row indices
+            var deletedRowsMap = new Dictionary<string, List<int>>
+            {
+                { "Sheet1", new List<int> { 2, 5 } }, // rows 3 and 6 were deleted
+                { "Data", new List<int> { 0, 10 } }   // rows 1 and 11 were deleted
+            };
+
+            // Regular expression to capture cell references and ranges (e.g., A3 or B2:C5)
+            var refRegex = new Regex(@"([A-Z]+[0-9]+)(?::([A-Z]+[0-9]+))?", RegexOptions.Compiled);
+
             // Iterate through all worksheets
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                Cells cells = sheet.Cells;
-
-                // Iterate through all cells in the worksheet
-                foreach (Cell cell in cells)
+                // Get the list of deleted rows for this sheet (if any)
+                if (!deletedRowsMap.TryGetValue(sheet.Name, out List<int> deletedRows))
                 {
-                    // Determine if the cell contains a formula
-                    if (!string.IsNullOrEmpty(cell.Formula))
+                    // No deleted rows for this sheet; skip analysis
+                    continue;
+                }
+
+                // Iterate through all cells that contain formulas
+                foreach (Cell cell in sheet.Cells)
+                {
+                    if (!cell.IsFormula) continue;
+
+                    string formula = cell.Formula;
+                    if (string.IsNullOrEmpty(formula)) continue;
+
+                    bool referencesDeletedRow = false;
+                    var suggestions = new List<string>();
+
+                    // Find all references/ranges in the formula
+                    foreach (Match match in refRegex.Matches(formula))
                     {
-                        // Check if the formula result is a #REF! error
-                        // When a formula evaluates to an error, the cell's value is a string like "#REF!"
-                        if (cell.Value != null && cell.Value.ToString().Equals("#REF!", StringComparison.OrdinalIgnoreCase))
+                        string startRef = match.Groups[1].Value;
+                        string endRef = match.Groups[2].Success ? match.Groups[2].Value : null;
+
+                        // Single cell reference
+                        if (endRef == null)
                         {
-                            Console.WriteLine($"Sheet: {sheet.Name}, Cell: {cell.Name}");
-                            Console.WriteLine($"  Formula: {cell.Formula}");
-                            Console.WriteLine("  Issue: Formula references a deleted row/column (produces #REF! error).");
-                            Console.WriteLine("  Suggestion: Review the formula and replace the #REF! reference with a valid cell/range.");
-                            Console.WriteLine();
+                            int referencedRow = CellReferenceHelper.GetRowIndex(startRef);
+                            if (deletedRows.Contains(referencedRow))
+                            {
+                                referencesDeletedRow = true;
+                                int newRow = GetNextExistingRow(referencedRow, deletedRows);
+                                string newRef = CellReferenceHelper.ChangeRow(startRef, newRow);
+                                suggestions.Add($"Replace {startRef} with {newRef}");
+                            }
+                        }
+                        // Range reference
+                        else
+                        {
+                            int startRow = CellReferenceHelper.GetRowIndex(startRef);
+                            int endRow = CellReferenceHelper.GetRowIndex(endRef);
+
+                            bool rangeHasDeletedRow = false;
+                            for (int r = startRow; r <= endRow; r++)
+                            {
+                                if (deletedRows.Contains(r))
+                                {
+                                    rangeHasDeletedRow = true;
+                                    break;
+                                }
+                            }
+
+                            if (rangeHasDeletedRow)
+                            {
+                                referencesDeletedRow = true;
+                                int newStartRow = GetNextExistingRow(startRow, deletedRows);
+                                int newEndRow = GetPreviousExistingRow(endRow, deletedRows);
+                                string newStartRef = CellReferenceHelper.ChangeRow(startRef, newStartRow);
+                                string newEndRef = CellReferenceHelper.ChangeRow(endRef, newEndRow);
+                                suggestions.Add($"Replace {startRef}:{endRef} with {newStartRef}:{newEndRef}");
+                            }
+                        }
+                    }
+
+                    if (referencesDeletedRow)
+                    {
+                        Console.WriteLine($"Worksheet: {sheet.Name}, Cell: {cell.Name}");
+                        Console.WriteLine($"  Original Formula: {formula}");
+                        foreach (string s in suggestions)
+                        {
+                            Console.WriteLine($"  Suggestion: {s}");
                         }
                     }
                 }
             }
 
-            // Optionally, save the workbook after manual corrections (uncomment if needed)
+            // Optionally, save the workbook after applying corrections (not performed here)
             // workbook.Save("output.xlsx");
         }
-        catch (Exception ex)
+
+        // Returns the next row index that is NOT in the deletedRows list.
+        private static int GetNextExistingRow(int startRow, List<int> deletedRows)
         {
-            Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+            int row = startRow + 1;
+            while (deletedRows.Contains(row))
+                row++;
+            return row;
+        }
+
+        // Returns the previous row index that is NOT in the deletedRows list.
+        private static int GetPreviousExistingRow(int startRow, List<int> deletedRows)
+        {
+            int row = startRow - 1;
+            while (row >= 0 && deletedRows.Contains(row))
+                row--;
+            return row >= 0 ? row : 0;
+        }
+    }
+
+    // Helper class for converting between cell references and zero‑based indices.
+    static class CellReferenceHelper
+    {
+        // Converts a cell reference like "C5" to a zero‑based row index (e.g., 4)
+        public static int GetRowIndex(string cellRef)
+        {
+            // Remove column letters
+            string rowPart = Regex.Replace(cellRef, @"[A-Z]+", "");
+            if (int.TryParse(rowPart, out int rowNumber))
+            {
+                return rowNumber - 1; // zero‑based
+            }
+            throw new ArgumentException($"Invalid cell reference: {cellRef}");
+        }
+
+        // Changes the row part of a cell reference to a new zero‑based row index.
+        public static string ChangeRow(string cellRef, int newZeroBasedRow)
+        {
+            // Extract column letters
+            string columnPart = Regex.Match(cellRef, @"[A-Z]+").Value;
+            int newRowNumber = newZeroBasedRow + 1; // convert back to 1‑based
+            return $"{columnPart}{newRowNumber}";
         }
     }
 }

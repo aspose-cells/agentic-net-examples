@@ -1,73 +1,93 @@
-// Title: Highlight merged cells with a yellow background using Aspose.Cells for .NET
-// Common Searches: how to detect merged cells in an Excel worksheet with Aspose.Cells C# | apply a solid background color to a merged range using Aspose.Cells .NET | enumerate worksheet cells and check the IsMerged property in Aspose.Cells | retrieve the full merged range of a cell with Aspose.Cells C# example | set style for merged cells in an Excel file using Aspose.Cells
-// Tags: detect merged cells Aspose.Cells | apply style to merged range Aspose.Cells | highlight merged cells Excel .NET | enumerate cells IsMerged Aspose.Cells | set background color merged range C#
+// Title: Enumerate and list merged cells in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to find all merged cells in an Excel file with Aspose.Cells | Aspose.Cells iterate through cells and detect merged ranges in .NET | How to output addresses and values of merged cells using Aspose.Cells library | Reading a password‑protected Excel workbook and listing merged cells in C# | Using Cell.IsMerged property to identify merged cells in Aspose.Cells
+// Tags: enumerate merged cells Aspose.Cells .NET | Cell.IsMerged detection C# | list merged ranges Aspose.Cells workbook | process password protected Excel Aspose.Cells | save workbook after merged cell enumeration
 
-using Aspose.Cells;
 using System;
-using System.Drawing;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an existing Excel workbook, iterates through each worksheet and all populated cells, identifies cells that belong to merged ranges via the IsMerged flag, obtains the complete merged range, applies a yellow solid background style to the entire range, and saves the modified workbook to a new file.
-class Program
+// The example loads an Excel workbook (prompting for a password when needed), iterates through each worksheet and every cell, checks the Cell.IsMerged flag, writes each merged cell's address and value to the console, ensures the output directory exists, and saves the workbook to a new file.
+class MergedCellsProcessor
 {
     static void Main()
     {
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
+
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Input file not found: {inputPath}");
+            return;
+        }
+
+        Workbook workbook = null;
+
         try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            // Try to load the workbook without a password
+            workbook = new Workbook(inputPath);
+        }
+        catch (CellsException ex) when (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            // Workbook is password‑protected; ask the user for the password
+            Console.Write("Enter password for the workbook: ");
+            string password = Console.ReadLine();
 
-            // Verify that the input file exists before loading
-            if (!File.Exists(inputPath))
+            if (string.IsNullOrWhiteSpace(password))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine("No password entered. Cannot open the workbook.");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            try
+            {
+                LoadOptions loadOptions = new LoadOptions { Password = password };
+                workbook = new Workbook(inputPath, loadOptions);
+            }
+            catch (Exception loadEx)
+            {
+                Console.WriteLine($"Failed to load workbook with password: {loadEx.Message}");
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to load workbook: {ex.Message}");
+            return;
+        }
 
-            // Iterate through each worksheet
+        try
+        {
+            // Iterate through each worksheet and its cells
             foreach (Worksheet sheet in workbook.Worksheets)
             {
                 Cells cells = sheet.Cells;
 
-                // Loop through all cells that contain data
-                for (int row = 0; row <= cells.MaxDataRow; row++)
+                foreach (Cell cell in cells)
                 {
-                    for (int col = 0; col <= cells.MaxDataColumn; col++)
+                    if (cell.IsMerged)
                     {
-                        Cell cell = cells[row, col];
-
-                        // Identify cells that are part of a merged range
-                        if (cell.IsMerged)
-                        {
-                            Console.WriteLine($"Merged cell at {cell.Name} in sheet '{sheet.Name}'");
-
-                            // Retrieve the entire merged range (use fully qualified type to avoid ambiguity)
-                            Aspose.Cells.Range mergedRange = cell.GetMergedRange();
-
-                            // Apply a yellow background to the whole merged range
-                            Style style = workbook.CreateStyle();
-                            style.ForegroundColor = Color.Yellow;
-                            style.Pattern = BackgroundType.Solid;
-
-                            StyleFlag flag = new StyleFlag();
-                            flag.CellShading = true;
-
-                            mergedRange.ApplyStyle(style, flag);
-                        }
+                        // Output merged cell address and value
+                        Console.WriteLine($"Merged Cell: {cell.Name} (Value: {cell.Value})");
                     }
                 }
             }
 
-            // Save the modified workbook
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook (no modifications made in this example)
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"Error during processing: {ex.Message}");
         }
     }
 }

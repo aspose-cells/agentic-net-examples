@@ -1,7 +1,6 @@
-// Title: Throw a custom FreezeRowIndexOutOfRangeException when a requested freeze row index exceeds Excel's maximum row count using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that declares a FreezeRowIndexOutOfRangeException class, verifies a supplied freeze row index against the worksheet's maximum rows, and raises the exception before invoking Worksheet.FreezePanes. | Refactor the example to obtain the worksheet's maximum row count from the Aspose.Cells API instead of a hard‑coded constant, while keeping the custom exception behavior for out‑of‑range values. | Add structured logging that records the message from FreezeRowIndexOutOfRangeException and rethrows it wrapped in a higher‑level ApplicationException.
-// Common Searches: how to validate freeze pane row index with Aspose.Cells before calling FreezePanes | C# custom exception for freeze row index out of range in Excel workbook | retrieve maximum number of rows supported by Aspose.Cells worksheet | prevent FreezePanes error when row index exceeds Excel limit using Aspose.Cells | Aspose.Cells .NET check row index against 1,048,576 limit
-// Tags: freeze row index validation exception Aspose.Cells | freeze panes row limit validation .NET | worksheet row capacity Aspose.Cells | throw out‑of‑range exception before FreezePanes | C# Aspose.Cells FreezePanes parameter validation
+// Title: Throw a custom FreezeRowException in C# when the requested freeze row index exceeds the worksheet’s maximum row count using Aspose.Cells
+// Common Searches: C# Aspose.Cells validate freeze row index before calling FreezePanes | how to create a custom exception for invalid freeze pane row in Aspose.Cells | check worksheet maximum row count with Aspose.Cells before applying freeze panes | Aspose.Cells throw exception when freeze row index is out of range in .NET | example of row index validation for FreezePanes in Aspose.Cells C#
+// Tags: custom FreezeRowException Aspose.Cells | freeze panes row index validation C# | worksheet row count check Aspose.Cells | error handling for FreezePanes Aspose.Cells | Aspose.Cells maximum row limit handling
 
 using System;
 using System.IO;
@@ -10,52 +9,57 @@ using Aspose.Cells;
 namespace FreezeRowExample
 {
     // Custom exception for invalid freeze row index
-    // The sample creates a workbook, defines a requested freeze row index, checks it against Excel's 1,048,576 row limit, throws a custom FreezeRowIndexOutOfRangeException when the index is too high, applies FreezePanes, saves the file, and handles both the custom and generic exceptions.
-    public class FreezeRowIndexOutOfRangeException : Exception
+    // The example defines a FreezeRowException, loads a workbook, retrieves the first worksheet, compares a requested zero‑based freeze row index with the worksheet's total row count (Cells.Rows.Count), throws the custom exception if the index exceeds the maximum, applies FreezePanes when valid, and saves the modified workbook.
+    public class FreezeRowException : Exception
     {
-        public FreezeRowIndexOutOfRangeException(string message) : base(message) { }
+        public FreezeRowException(string message) : base(message) { }
     }
 
-    public class Program
+    class Program
     {
-        public static void Main()
+        static void Main(string[] args)
         {
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            // Verify that the input workbook exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
+
             try
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
+                // Load the existing workbook
+                Workbook workbook = new Workbook(inputPath);
 
                 // Access the first worksheet
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // Example: requested freeze row index (0‑based)
-                int requestedFreezeRowIndex = 1050000; // adjust as needed
+                // Example: requested freeze row index (zero‑based)
+                int requestedFreezeRow = 500000; // adjust as needed
 
-                // Determine the maximum number of rows supported by the worksheet.
-                // Aspose.Cells supports up to 1,048,576 rows (Excel limit).
-                const int maxRowsSupported = 1048576;
-
-                // Validate the requested index against the maximum row count
-                if (requestedFreezeRowIndex >= maxRowsSupported)
+                // Validate the requested index against the worksheet's maximum row count
+                // Cells.Rows.Count returns the total number of rows currently in the sheet
+                int maxRowCount = sheet.Cells.Rows.Count;
+                if (requestedFreezeRow >= maxRowCount)
                 {
-                    throw new FreezeRowIndexOutOfRangeException(
-                        $"Requested freeze row index {requestedFreezeRowIndex} exceeds the worksheet's maximum row count of {maxRowsSupported - 1}.");
+                    throw new FreezeRowException(
+                        $"Requested freeze row index {requestedFreezeRow} exceeds the worksheet's maximum row count of {maxRowCount}.");
                 }
 
-                // Apply freeze panes.
-                // FreezePanes(row, column, totalRows, totalColumns) freezes rows above 'row' and columns left of 'column'.
-                sheet.FreezePanes(requestedFreezeRowIndex, 0, requestedFreezeRowIndex, 0);
+                // Apply freeze panes if the index is valid
+                // Use the overload with four parameters to ensure compatibility
+                sheet.FreezePanes(requestedFreezeRow, 0, requestedFreezeRow, 0);
 
-                // Define output file path
-                string outputPath = "FreezeRowResult.xlsx";
-
-                // Save the workbook
+                // Save the modified workbook
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+                Console.WriteLine($"Workbook saved successfully to {outputPath}");
             }
-            catch (FreezeRowIndexOutOfRangeException ex)
+            catch (FreezeRowException fre)
             {
-                Console.WriteLine($"Validation error: {ex.Message}");
+                Console.WriteLine($"Freeze row error: {fre.Message}");
             }
             catch (Exception ex)
             {

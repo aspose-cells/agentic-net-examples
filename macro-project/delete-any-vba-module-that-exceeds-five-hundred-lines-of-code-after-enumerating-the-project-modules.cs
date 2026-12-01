@@ -1,67 +1,57 @@
-// Title: Delete VBA modules exceeding 500 lines in a macro‑enabled Excel workbook using Aspose.Cells for .NET
-// Common Searches: C# code to delete VBA modules with more than 500 lines using Aspose.Cells | Aspose.Cells example for removing large VBA modules from an XLSM workbook | How to count lines in VBA modules and delete them with Aspose.Cells .NET | Programmatically clean up oversized VBA modules in macro‑enabled Excel files using Aspose.Cells
-// Tags: remove VbaModule over 500 lines Aspose.Cells | list VbaProject modules C# | purge large VBA modules from macro workbook Aspose.Cells | line count based VBA module removal Aspose.Cells | preserve macros while cleaning VBA modules Aspose.Cells
+// Title: Remove VBA modules longer than 500 lines from an Excel workbook using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells delete VBA modules that exceed 500 lines | how to filter and remove large VBA macros from an .xlsx file with Aspose.Cells | enumerate VBA project modules and purge those over a line count limit using Aspose.Cells .NET | example code to drop VBA modules larger than 500 lines in a workbook with Aspose.Cells | Aspose.Cells .NET remove VBA modules based on source code length
+// Tags: remove large VBA modules Aspose.Cells C# | filter VBA modules by line count Aspose.Cells | delete VBA macros exceeding 500 lines .NET | enumerate Excel VBA project modules Aspose.Cells | save workbook after VBA module removal Aspose.Cells
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Vba;
 
-// The sample loads a macro‑enabled XLSM workbook, enumerates its VBA project modules, counts each module's code lines, deletes modules that contain more than 500 lines, and saves the workbook while keeping the remaining macros intact.
-class DeleteLargeVbaModules
+// The sample loads an Excel workbook with Aspose.Cells, checks for a VBA project, enumerates its modules, counts the source code lines of each module, removes any module containing more than 500 lines, and saves the updated workbook to a new file.
+class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsm";
-        const string outputPath = "output.xlsm";
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
 
         try
         {
-            // Verify that the input file exists
+            // Verify input file exists
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the workbook (must be macro‑enabled to retain VBA)
+            // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the VBA project; exit if none exists
-            VbaProject vbaProject = workbook.VbaProject;
-            if (vbaProject == null)
+            // Check for VBA project and modules
+            if (workbook.VbaProject != null && workbook.VbaProject.Modules.Count > 0)
             {
-                Console.WriteLine("No VBA project found in the workbook.");
-                return;
-            }
+                var modulesToRemove = new System.Collections.Generic.List<dynamic>();
 
-            // List to hold names of modules that exceed 500 lines
-            List<string> modulesToDelete = new List<string>();
-
-            // Enumerate all VBA modules in the project
-            foreach (VbaModule vbaModule in vbaProject.Modules)
-            {
-                string code = vbaModule.Codes ?? string.Empty;
-
-                // Count lines handling different newline conventions
-                int lineCount = code.Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.None).Length;
-
-                // Mark module for deletion if it exceeds 500 lines
-                if (lineCount > 500)
+                // Identify modules with more than 500 lines
+                foreach (dynamic vbaModule in workbook.VbaProject.Modules)
                 {
-                    modulesToDelete.Add(vbaModule.Name);
+                    string source = vbaModule.SourceCode ?? string.Empty;
+                    int lineCount = source.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None).Length;
+
+                    if (lineCount > 500)
+                    {
+                        modulesToRemove.Add(vbaModule);
+                    }
+                }
+
+                // Remove the identified modules
+                foreach (dynamic module in modulesToRemove)
+                {
+                    workbook.VbaProject.Modules.Remove(module);
                 }
             }
 
-            // Delete the identified modules from the VBA project
-            foreach (string moduleName in modulesToDelete)
-            {
-                vbaProject.Modules.Remove(moduleName);
-            }
-
-            // Save the modified workbook, preserving macros (XLSM format)
-            workbook.Save(outputPath, SaveFormat.Xlsm);
+            // Save the modified workbook
+            workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)

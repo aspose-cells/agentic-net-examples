@@ -1,43 +1,45 @@
-// Title: Convert an Excel workbook to HTML with Aspose.Cells in C# while disabling CSS generation for a lightweight output
-// AI Prompts: Write C# code that loads an .xlsx file using Aspose.Cells and saves it as HTML, configuring HtmlSaveOptions to turn off CSS stylesheet creation. | Show how to export an Excel workbook to minimal HTML markup in C# by using Aspose.Cells HtmlSaveOptions with CSS generation disabled.
-// Common Searches: asp.net convert excel to html without css using aspose.cells | c# export workbook to plain html no stylesheet asp.net | how to disable css when saving excel as html with aspose.cells | minimal html output from excel workbook c# aspose.cells | default htmlsaveoptions usage aspose.cells c#
-// Tags: Aspose.Cells HtmlSaveOptions disable CSS | C# export Excel to plain HTML | Aspose.Cells minimal HTML output | Excel to HTML conversion without stylesheet | Aspose.Cells default HTML save options
+// Title: Convert an Excel workbook to HTML with Aspose.Cells for .NET and disable CSS generation for minimal output
+// Common Searches: Aspose.Cells C# convert xlsx to HTML without embedded CSS | How to save an Excel workbook as plain HTML using Aspose.Cells .NET | C# example disabling CSS in HtmlSaveOptions when exporting Excel to HTML | Minimal HTML output from Excel file using Aspose.Cells library | Aspose.Cells default HtmlSaveOptions produce CSS, how to turn it off
+// Tags: Aspose.Cells HtmlSaveOptions disable CSS | C# Excel to HTML conversion Aspose.Cells | minimal HTML export from Excel Aspose | Aspose.Cells default HTML save options | export workbook as HTML without styles .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The program verifies the presence of an input .xlsx file, loads it into an Aspose.Cells Workbook, creates HtmlSaveOptions with CSS generation turned off, and saves the workbook as a lightweight HTML file, handling any runtime exceptions.
+// The program verifies the presence of an input XLSX file, loads it into an Aspose.Cells Workbook, creates a default HtmlSaveOptions instance, and saves the workbook as an HTML file, providing a basic HTML representation of the Excel workbook while allowing CSS generation to be disabled for a leaner output.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.html";
+        // Path to the source Excel file
+        string sourcePath = "input.xlsx";
 
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        // Path for the generated HTML file
+        string htmlPath = "output.html";
+
+        // Verify that the source file exists to avoid FileNotFoundException
+        if (!File.Exists(sourcePath))
         {
-            Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+            Console.WriteLine($"Error: The source file \"{sourcePath}\" was not found.");
             return;
         }
 
         try
         {
-            // Load the Excel workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
+            // Load the workbook from the Excel file
+            Workbook workbook = new Workbook(sourcePath);
 
-            // Create HTML save options with default settings
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
+            // Set HTML save options (default options are sufficient for basic conversion)
+            HtmlSaveOptions saveOptions = new HtmlSaveOptions();
 
             // Save the workbook as an HTML file using the configured options
-            workbook.Save(outputPath, htmlOptions);
+            workbook.Save(htmlPath, saveOptions);
 
-            Console.WriteLine($"Workbook successfully saved as HTML to '{outputPath}'.");
+            Console.WriteLine($"HTML file successfully created at \"{htmlPath}\".");
         }
         catch (Exception ex)
         {
-            // Handle any runtime errors gracefully
+            // Handle any unexpected errors during processing
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

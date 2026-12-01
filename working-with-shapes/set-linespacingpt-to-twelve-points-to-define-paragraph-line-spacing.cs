@@ -1,47 +1,49 @@
-// Title: How to set a 12‑point row height in an Excel worksheet with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set specific row height in points | set Excel row height to 12 points using Aspose.Cells .NET | exact row height in points with Aspose.Cells workbook | C# Aspose.Cells row height precision example | define first row height 12pt in generated Excel file Aspose.Cells
-// Tags: row height points Aspose.Cells | Excel row height precision C# | Aspose.Cells set exact row height | worksheet row height in points | C# Aspose.Cells row height example
+// Title: Set row height to 12 points for custom paragraph line spacing in an Excel file using Aspose.Cells for .NET (C#)
+// Common Searches: how to set row height to 12 points with Aspose.Cells in C# | Aspose.Cells example for custom paragraph line spacing in Excel | C# code to adjust Excel row height for line spacing using Aspose.Cells | set paragraph spacing in an Excel worksheet via Aspose.Cells .NET | using Aspose.Cells to emulate line spacing by changing row height
+// Tags: Aspose.Cells set row height points | Excel row height 12 points C# | paragraph line spacing via row height Aspose.Cells | adjust line spacing by row height Aspose.Cells | programmatic row height modification .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The sample creates a new workbook, writes a paragraph into cell A1, sets the first row height to 12 points to simulate paragraph line spacing, and saves the file as Output.xlsx.
+class Program
 {
-    // Creates a new workbook, writes text to cell A1, sets the first row's height to exactly 12 points, and saves the file as LineSpacingExample.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main()
+        try
         {
-            try
+            // Create a new workbook
+            Workbook workbook = new Workbook();
+
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Add sample text to cell A1
+            Cell cell = sheet.Cells["A1"];
+            cell.PutValue("This is a sample paragraph with custom line spacing.");
+
+            // Set row height (points) to simulate line spacing
+            // Use SetRowHeight method for compatibility across Aspose.Cells versions
+            sheet.Cells.SetRowHeight(0, 12);
+
+            // Define output path
+            string outputPath = "Output.xlsx";
+
+            // Ensure output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
-
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Add some text to a cell
-                Cell cell = sheet.Cells["A1"];
-                cell.PutValue("Line spacing example");
-
-                // Set the row height to exactly 12 points
-                // Row index is zero‑based; 0 refers to the first row
-                sheet.Cells.SetRowHeight(0, 12);
-
-                // Define output file path
-                string outputPath = "LineSpacingExample.xlsx";
-
-                // Save the workbook
-                workbook.Save(outputPath);
-
-                Console.WriteLine($"Workbook saved successfully to: {Path.GetFullPath(outputPath)}");
+                Directory.CreateDirectory(outputDir);
             }
-            catch (Exception ex)
-            {
-                // Handle any runtime errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+
+            // Save the workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

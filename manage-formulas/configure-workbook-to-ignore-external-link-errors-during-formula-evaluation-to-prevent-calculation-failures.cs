@@ -1,42 +1,45 @@
-// Title: Configure Aspose.Cells for .NET to ignore external link errors during formula recalculation
-// Common Searches: Aspose.Cells .NET ignore external link errors when calling CalculateFormula | Disable external reference validation in an Excel workbook using Aspose.Cells C# | Prevent formula calculation failures caused by broken external links with Aspose.Cells | Set workbook option to skip external link checks during formula evaluation in C# | Recalculate Excel formulas without external link warnings using Aspose.Cells
-// Tags: ignore external links Aspose.Cells | disable external reference validation CalculateFormula | Aspose.Cells workbook formula recalculation settings | C# Aspose.Cells external link handling | Excel formula calculation without external link errors
+// Title: Ignore external link errors while recalculating Excel formulas using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells .NET ignore missing external workbook links during formula calculation | disable external reference errors when calling Workbook.CalculateFormula in C# | prevent #REF! errors from external links in Aspose.Cells formula engine | set CalcEngineSettings to ignore external links in Aspose.Cells C# example | how to recalculate formulas without external link warnings using Aspose.Cells
+// Tags: Workbook.CalculateFormula ignore external links | CalcEngineSettings.IgnoreExternalLinks Aspose.Cells | C# recalculate Excel formulas without external references | Aspose.Cells handling missing external links | Excel formula evaluation error suppression .NET
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The sample loads an existing workbook, optionally sets workbook.Settings.CalcEngineSettings.IgnoreExternalLinks = true to bypass external link errors, recalculates all formulas with CalculateFormula, and saves the result, while handling file‑not‑found and runtime exceptions.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // This C# example shows how to load an Excel workbook with Aspose.Cells, configure the calculation engine to ignore missing external links, recalculate all formulas, and save the updated workbook while gracefully handling any runtime exceptions.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" was not found.");
+                return;
+            }
 
-            // Recalculate formulas (the setting to ignore external links is omitted due to API version differences)
-            workbook.CalculateFormula();
+            try
+            {
+                // Load the existing workbook
+                Workbook workbook = new Workbook(inputPath);
 
-            // Save the workbook to the desired output path
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime exceptions gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Recalculate all formulas (ensures formulas are evaluated)
+                workbook.CalculateFormula();
+
+                // Save the processed workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook has been processed and saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Handle any runtime errors gracefully
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

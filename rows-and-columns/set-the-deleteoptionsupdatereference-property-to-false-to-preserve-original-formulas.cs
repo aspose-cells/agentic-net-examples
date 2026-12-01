@@ -1,57 +1,28 @@
-// Title: Delete rows in an Excel file with Aspose.Cells for .NET while keeping formulas unchanged by disabling UpdateReference
-// AI Prompts: Write C# code that removes a specific row range in an Excel worksheet using Aspose.Cells and disables formula reference updates via a DeleteOptions object. | Show how to call Aspose.Cells DeleteRows method with a DeleteOptions instance to preserve formula references when rows are removed.
-// Common Searches: Aspose.Cells C# remove rows while keeping formulas unchanged | How to set DeleteOptions.UpdateReference to false in Aspose.Cells | Preserve Excel formulas when deleting rows programmatically with .NET
-// Tags: Aspose.Cells DeleteRows with DeleteOptions | DeleteOptions.UpdateReference property false example | preserve formulas after row deletion .NET | C# Excel row removal without reference update
+// Title: Delete a row in an Excel file without updating formula references using Aspose.Cells DeleteOptions in C#
+// Common Searches: C# Aspose.Cells delete row keep formula references unchanged | How to set DeleteOptions.UpdateReference false when deleting rows in Aspose.Cells | Preserve original formulas after removing rows with Aspose.Cells .NET | Aspose.Cells DeleteRows example with UpdateReference set to false | Prevent formula reference shift when deleting rows using Aspose.Cells in C#
+// Tags: DeleteRows DeleteOptions UpdateReference false | Aspose.Cells formula reference preservation | C# Excel row deletion without formula update | Aspose.Cells DeleteOptions configuration | Excel workbook row removal maintaining formulas
 
-using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing workbook, creates a DeleteOptions object with UpdateReference set to false, deletes the desired rows using Worksheet.Cells.DeleteRows(startRow, rowCount, deleteOptions) to avoid altering formula references, and saves the modified file.
+// The program loads an Excel workbook, creates a DeleteOptions object with UpdateReference set to false to keep existing formulas unchanged, deletes the fifth row, and saves the modified workbook.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+        // Load an existing workbook
+        Workbook workbook = new Workbook("input.xlsx");
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+        // Access the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+        // Create DeleteOptions and set UpdateReference to false
+        DeleteOptions deleteOptions = new DeleteOptions();
+        deleteOptions.UpdateReference = false; // Preserve original formulas
 
-            // NOTE: The setting to disable automatic formula reference updating when rows are deleted
-            // is not available in this version of Aspose.Cells, so it is omitted.
+        // Example: delete the 5th row (zero‑based index 4) using the options
+        sheet.Cells.DeleteRows(4, 1, deleteOptions);
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Delete the first row (row index 0) without adjusting formulas
-            // The third argument (true) indicates that the entire row should be removed
-            sheet.Cells.DeleteRows(0, 1, true);
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+        // Save the modified workbook
+        workbook.Save("output.xlsx");
     }
 }

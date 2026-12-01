@@ -1,73 +1,70 @@
-// Title: Determine whether an Excel .xlsx workbook is protected by a modify password using Aspose.Cells in C#
-// Common Searches: how to detect a modify password on an Excel file using Aspose.Cells in C# | C# Aspose.Cells check if workbook requires a modify password before editing | programmatically verify Excel .xlsx modify protection with Aspose.Cells | using Aspose.Cells Unprotect method to test workbook modify password validity | determine if Excel workbook is locked for modifications in .NET
-// Tags: Aspose.Cells workbook unprotect operation | C# Excel modify password verification | Aspose.Cells workbook protection status query | .xlsx modify password check using .NET | Excel file modification lock detection
+// Title: Determine if an Excel workbook is write‑protected and validate the password with Aspose.Cells for .NET
+// Common Searches: how to check if an Excel file is write protected using Aspose.Cells in C# | validate workbook modification password with Aspose.Cells .NET API | C# program to test if a spreadsheet requires a password to edit | using Aspose.Cells to detect and verify write protection password in Excel workbook | automate password validation for protected Excel workbook with Aspose.Cells
+// Tags: Aspose.Cells write protection validation | C# Excel workbook password check | Aspose.Cells workbook modification protection | detect write‑protected Excel file Aspose | validate Excel write protection password .NET
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace WorkbookPasswordCheckerApp
+namespace WorkbookPasswordCheck
 {
-    // IsModifyPasswordRequired loads the workbook with Aspose.Cells, attempts to unprotect it using the supplied password, and returns true when a modify password exists or the password is incorrect; otherwise it returns false. It throws FileNotFoundException for missing files and wraps loading errors in InvalidOperationException.
-    public class WorkbookPasswordChecker
-    {
-        /// <param name="filePath">Full path to the Excel file.</param>
-        /// <param name="password">Password to test.</param>
-        /// <returns>True if a modify password is required (or the supplied password is incorrect); otherwise false.</returns>
-        public static bool IsModifyPasswordRequired(string filePath, string password)
-        {
-            if (!File.Exists(filePath))
-                throw new FileNotFoundException("Excel file not found.", filePath);
-
-            Workbook workbook;
-            try
-            {
-                // Load the workbook without a password (modify password does not affect opening)
-                workbook = new Workbook(filePath);
-            }
-            catch (Exception ex)
-            {
-                // Wrap loading errors for clearer diagnostics
-                throw new InvalidOperationException("Failed to load workbook.", ex);
-            }
-
-            try
-            {
-                // Attempt to unprotect using the supplied password.
-                workbook.Unprotect(password);
-                // No exception means either no modify password or the password is correct.
-                return false;
-            }
-            catch
-            {
-                // Exception indicates a modify password exists and the supplied password is wrong.
-                return true;
-            }
-        }
-    }
-
+    // Loads an Excel workbook with Aspose.Cells, reads its WriteProtection settings, determines if the workbook is write‑protected, validates a supplied password, outputs the result, and returns a boolean status via the process exit code.
     class Program
     {
+        /// <param name="args">Command‑line arguments.</param>
         static void Main(string[] args)
         {
-            // Example usage: file path and password can be passed via command line arguments.
-            string filePath = args.Length > 0 ? args[0] : "sample.xlsx";
-            string password = args.Length > 1 ? args[1] : string.Empty;
+            // Validate arguments
+            if (args == null || args.Length < 2)
+            {
+                Console.WriteLine("Usage: WorkbookPasswordCheck <workbookPath> <password>");
+                return;
+            }
+
+            string workbookPath = args[0];
+            string passwordToTest = args[1];
+
+            // Verify that the file exists
+            if (!System.IO.File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Error: File not found – \"{workbookPath}\"");
+                return;
+            }
 
             try
             {
-                bool isRequired = WorkbookPasswordChecker.IsModifyPasswordRequired(filePath, password);
-                Console.WriteLine(isRequired
-                    ? "A modify password is required (or the supplied password is incorrect)."
-                    : "No modify password required or the supplied password is correct.");
-            }
-            catch (FileNotFoundException fnfEx)
-            {
-                Console.WriteLine($"Error: {fnfEx.Message}");
+                // Load the workbook
+                Workbook workbook = new Workbook(workbookPath);
+
+                // Access write‑protection settings
+                WriteProtection writeProtection = workbook.Settings.WriteProtection;
+
+                // Determine if the workbook is write‑protected
+                bool isWriteProtected = writeProtection.IsWriteProtected;
+                Console.WriteLine($"Workbook write‑protected: {isWriteProtected}");
+
+                // If it is protected, validate the supplied password
+                bool isPasswordValid = false;
+                if (isWriteProtected)
+                {
+                    isPasswordValid = writeProtection.ValidatePassword(passwordToTest);
+                    Console.WriteLine($"Password \"{passwordToTest}\" valid: {isPasswordValid}");
+                }
+                else
+                {
+                    Console.WriteLine("No password is required to modify this workbook.");
+                }
+
+                // Return the boolean result via exit code (0 = false, 1 = true) for automation scenarios
+                // Here we consider "true" as the password being required and correct.
+                int exitCode = (isWriteProtected && isPasswordValid) ? 1 : 0;
+                Environment.Exit(exitCode);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Unexpected error: {ex.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                // Non‑zero exit code to indicate failure
+                Environment.Exit(-1);
             }
         }
     }

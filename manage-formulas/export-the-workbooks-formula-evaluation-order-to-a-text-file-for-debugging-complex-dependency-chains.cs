@@ -1,22 +1,23 @@
-// Title: Export Excel formula evaluation order to a text file using Aspose.Cells for .NET
-// Common Searches: how to list all formula cells in an Excel workbook with Aspose.Cells C# | export Aspose.Cells formula evaluation sequence to txt for debugging | C# write formula evaluation order of workbook to a text file using Aspose.Cells | retrieve formula dependency order from Excel file with Aspose.Cells .NET
-// Tags: Aspose.Cells export formula order to text | enumerate formula cells Aspose.Cells .NET | write Excel formula list to txt C# | debug formula dependency chain Aspose.Cells | iterate worksheets cells Aspose.Cells API
+// Title: Export the order of formula cells from an Aspose.Cells workbook to a text file using C#
+// Common Searches: C# Aspose.Cells export list of formula cell addresses to txt | How to get formula evaluation sequence from an Excel file with Aspose.Cells | Debugging Excel formula dependencies by writing cell order to a file in C# | Retrieve formula cells in worksheet order using Aspose.Cells API | Save Aspose.Cells formula cell addresses for troubleshooting complex formulas
+// Tags: Aspose.Cells export formula addresses to text | C# retrieve formula cell order from workbook | debug Excel formula dependency chain Aspose | write formula cell list using Aspose.Cells | iterate worksheets for formulas Aspose.Cells
 
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Cells;
 
-// The example loads an existing Excel workbook with Aspose.Cells, iterates through each worksheet and cell, detects cells that contain formulas, and writes the worksheet name and cell reference to a text file (FormulaEvaluationOrder.txt) to help debug complex formula dependency chains.
-class ExportFormulaEvaluationOrder
+// The example loads an Excel workbook with Aspose.Cells, scans each worksheet in row‑major order, collects the A1‑style addresses of all formula cells (including the sheet name), and writes these addresses to a text file (FormulaEvaluationOrder.txt). This output helps developers debug complex formula dependency chains by revealing the approximate evaluation order.
+class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "FormulaEvaluationOrder.txt";
+
         try
         {
-            // Input workbook path
-            string inputPath = "input.xlsx";
-
-            // Ensure the input file exists to avoid FileNotFoundException
+            // Verify that the input workbook exists
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Error: The file '{inputPath}' was not found.");
@@ -26,29 +27,36 @@ class ExportFormulaEvaluationOrder
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Output file path
-            string outputPath = "FormulaEvaluationOrder.txt";
+            // Collect formula cells in evaluation order (approximate by worksheet order then row/column)
+            List<string> formulaEntries = new List<string>();
 
-            // Write the evaluation order (cells containing formulas) to the text file
-            using (StreamWriter writer = new StreamWriter(outputPath))
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                writer.WriteLine("Formula Evaluation Order (cells containing formulas):");
-                writer.WriteLine("------------------------------------------------------");
+                // Get the maximum used row and column to limit the scan
+                int maxRow = sheet.Cells.MaxDataRow;
+                int maxCol = sheet.Cells.MaxDataColumn;
 
-                int index = 1;
-                foreach (Worksheet sheet in workbook.Worksheets)
+                for (int row = 0; row <= maxRow; row++)
                 {
-                    // Iterate through all cells in the worksheet
-                    foreach (Cell cell in sheet.Cells)
+                    for (int col = 0; col <= maxCol; col++)
                     {
-                        // Check if the cell contains a formula
-                        if (!string.IsNullOrEmpty(cell.Formula))
+                        Cell cell = sheet.Cells[row, col];
+                        if (cell != null && cell.IsFormula)
                         {
-                            string line = $"{index}: Worksheet=\"{sheet.Name}\", Cell=\"{cell.Name}\"";
-                            writer.WriteLine(line);
-                            index++;
+                            // Convert row/column to A1 style address
+                            string cellAddress = CellsHelper.CellIndexToName(row, col);
+                            formulaEntries.Add($"{sheet.Name}!{cellAddress}");
                         }
                     }
+                }
+            }
+
+            // Write the collected formula addresses to the output file
+            using (StreamWriter writer = new StreamWriter(outputPath))
+            {
+                foreach (string entry in formulaEntries)
+                {
+                    writer.WriteLine(entry);
                 }
             }
 
@@ -56,7 +64,7 @@ class ExportFormulaEvaluationOrder
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
+            // Catch any unexpected errors and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -1,41 +1,65 @@
-// Title: Convert an Excel workbook to PDF and embed custom document properties using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells add custom document properties before saving workbook as PDF | How to include custom metadata in PDF generated from Excel with Aspose.Cells | Aspose.Cells PDF export with custom properties like author and report ID in C# | Embedding application‑specific data into PDF metadata during Excel to PDF conversion using Aspose.Cells | Save Excel workbook as PDF with custom fields using Aspose.Cells .NET API
-// Tags: add custom document properties Aspose.Cells PDF | save workbook as PDF with metadata C# | Aspose.Cells PDF conversion custom properties | embed application specific data PDF Aspose.Cells | C# Excel to PDF custom metadata
+// Title: Convert an Excel workbook to PDF and embed custom document properties with Aspose.Cells for .NET (C#)
+// Common Searches: how to add custom document properties to an Excel file before converting to PDF using Aspose.Cells C# | Aspose.Cells export workbook to PDF with custom metadata example | C# save .xlsx as PDF and include custom properties via Aspose.Cells | set custom document properties in Aspose.Cells workbook then convert to PDF | Aspose.Cells PDF conversion with custom metadata in .NET
+// Tags: Aspose.Cells workbook custom metadata addition | PDF export of Excel with Aspose.Cells C# | using SaveFormat.Pdf in Aspose.Cells | pre-conversion file existence check | ensure output folder before saving PDF
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The sample creates a Workbook, fills it with sample data, adds custom document properties (ReportAuthor, ReportId, IsConfidential, GeneratedOn), and saves the workbook as a PDF where those properties are embedded in the PDF metadata.
-class WorkbookToPdfWithCustomProperties
+namespace MyApp
 {
-    static void Main()
+    // The sample loads an XLSX workbook, adds custom document properties (ProjectId and Version), verifies the input file and creates the output directory if needed, then saves the workbook as a PDF using Aspose.Cells' SaveFormat.Pdf, with handling for password‑protected files and general errors.
+    class Program
     {
-        // Load an existing workbook or create a new one
-        // Here we create a new workbook for demonstration
-        Workbook workbook = new Workbook();
+        static void Main()
+        {
+            string inputPath = "input.xlsx";
+            string outputPath = "output.pdf";
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
-        sheet.Name = "Data";
+            try
+            {
+                // Verify that the input file exists
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
 
-        // Populate some sample data
-        sheet.Cells["A1"].PutValue("Product");
-        sheet.Cells["B1"].PutValue("Quantity");
-        sheet.Cells["A2"].PutValue("Apples");
-        sheet.Cells["B2"].PutValue(120);
-        sheet.Cells["A3"].PutValue("Oranges");
-        sheet.Cells["B3"].PutValue(85);
+                // Load the workbook (no password supplied)
+                Workbook workbook = new Workbook(inputPath);
 
-        // Add custom document properties (application‑specific data)
-        // Example: add a property for the report author and a custom ID
-        workbook.CustomDocumentProperties.Add("ReportAuthor", "John Doe");
-        workbook.CustomDocumentProperties.Add("ReportId", 20231001);
-        workbook.CustomDocumentProperties.Add("IsConfidential", true);
-        workbook.CustomDocumentProperties.Add("GeneratedOn", DateTime.Now);
+                // Add custom document properties
+                workbook.CustomDocumentProperties.Add("ProjectId", "PRJ-2023-001");
+                workbook.CustomDocumentProperties.Add("Version", 3);
 
-        // Save the workbook as PDF; custom properties are embedded in the PDF metadata
-        workbook.Save("ReportWithProperties.pdf", SaveFormat.Pdf);
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
 
-        Console.WriteLine("Workbook converted to PDF with custom document properties.");
+                // Save the workbook as PDF
+                workbook.Save(outputPath, SaveFormat.Pdf);
+                Console.WriteLine($"Workbook successfully saved as PDF: {outputPath}");
+            }
+            catch (CellsException ex)
+            {
+                // Handle password‑protected files or other Cells-specific errors
+                if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    Console.WriteLine("The workbook is password protected. Provide a valid password to load it.");
+                }
+                else
+                {
+                    Console.WriteLine($"Aspose.Cells error: {ex.Message}");
+                }
+            }
+            catch (Exception ex)
+            {
+                // General error handling
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
+        }
     }
 }

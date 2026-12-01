@@ -1,74 +1,64 @@
-// Title: Replace RAND formulas with a seeded static value in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells replace volatile RAND formula with a constant value | How to make Excel RAND reproducible with a seeded random generator in Aspose.Cells | Iterate all worksheets and cells to convert RAND() to a fixed number using Aspose.Cells | Set a static seed for RAND() function in an Excel file with Aspose.Cells .NET | Replace random formulas with deterministic values in a workbook via Aspose.Cells
-// Tags: replace RAND formula with static value Aspose.Cells | seeded random generator Excel .NET | iterate worksheets cells Aspose.Cells C# | convert volatile Excel formulas to constants | reproducible RAND function Aspose.Cells | fallback workbook creation Aspose.Cells
+// Title: How to replace RAND() formulas with a fixed value in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells replace RAND() function with constant value in C# | Make Excel random formulas deterministic with Aspose.Cells .NET | Iterate through cells and change RAND() to 0.5 using Aspose.Cells | Recalculate workbook after modifying formulas in Aspose.Cells C# | Load workbook, replace RAND() formulas and save with Aspose.Cells
+// Tags: RAND() formula replacement Aspose.Cells | static seed for Excel random function .NET | deterministic random calculation C# | cell iteration for formula modification Aspose | formula recalculation after edit Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing Excel file (or creates a new one), initializes a seeded Random instance, walks through every worksheet and cell, detects formulas containing RAND, replaces each with a deterministic double from the seeded generator, and saves the modified workbook.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an Excel file with Aspose.Cells, walks through every worksheet and cell, substitutes any RAND() occurrence in formulas with a fixed value (e.g., 0.5), forces a full formula recalculation, and saves the workbook to produce reproducible results.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        Workbook workbook = null;
-
-        try
+        static void Main(string[] args)
         {
-            // Load existing workbook if it exists; otherwise create a new one.
-            if (File.Exists(inputPath))
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
+
+            try
             {
-                try
+                // Verify that the input file exists
+                if (!File.Exists(inputPath))
                 {
-                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Input file '{inputPath}' not found.");
+                    return;
                 }
-                catch (CellsException ex)
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // If the file is password‑protected or corrupted, fall back to a new workbook.
-                    Console.WriteLine($"Warning: Unable to load '{inputPath}'. Reason: {ex.Message}");
-                    workbook = new Workbook();
-                }
-            }
-            else
-            {
-                // No input file – create a fresh workbook with a sample RAND formula.
-                workbook = new Workbook();
-                Worksheet ws = workbook.Worksheets[0];
-                ws.Name = "Sample";
-                ws.Cells["A1"].Formula = "=RAND()";
-            }
+                    Cells cells = sheet.Cells;
 
-            // Seeded random generator for reproducible results.
-            Random seededRandom = new Random(12345);
-
-            // Iterate through all worksheets.
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                Cells cells = sheet.Cells;
-
-                // Iterate through all cells in the worksheet.
-                foreach (Cell cell in cells)
-                {
-                    // Process only cells that contain a RAND formula.
-                    if (cell.IsFormula && cell.Formula.IndexOf("RAND", StringComparison.OrdinalIgnoreCase) >= 0)
+                    // Iterate through all used cells in the worksheet
+                    foreach (Cell cell in cells)
                     {
-                        double staticValue = seededRandom.NextDouble();
-                        cell.PutValue(staticValue); // Replace formula with static value.
+                        // Process only formula cells
+                        if (cell.IsFormula && !string.IsNullOrEmpty(cell.Formula))
+                        {
+                            // Replace RAND() with a static value (e.g., 0.5)
+                            if (cell.Formula.Contains("RAND()"))
+                            {
+                                cell.Formula = cell.Formula.Replace("RAND()", "0.5");
+                            }
+                        }
                     }
                 }
-            }
 
-            // Save the modified workbook.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // General exception handling to prevent crashes.
-            Console.WriteLine($"Error: {ex.Message}");
+                // Recalculate formulas after modifications
+                workbook.CalculateFormula();
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

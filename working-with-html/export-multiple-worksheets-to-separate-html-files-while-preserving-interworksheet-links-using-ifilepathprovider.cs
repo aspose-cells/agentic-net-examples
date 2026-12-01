@@ -1,80 +1,103 @@
-// Title: Export each worksheet of an Excel workbook to separate HTML5 files while preserving inter‑worksheet hyperlinks using a custom IFilePathProvider in Aspose.Cells for .NET
-// Common Searches: how to save each worksheet as an individual HTML file with Aspose.Cells C# | preserve worksheet hyperlinks when exporting worksheets to separate HTML pages using Aspose.Cells | use IFilePathProvider to control HTML file names in Aspose.Cells .NET | export active worksheet only to HTML5 with HtmlSaveOptions in Aspose.Cells | iterate through workbook worksheets and generate separate HTML files in C#
-// Tags: custom IFilePathProvider HTML file naming Aspose.Cells | ExportActiveWorksheetOnly HtmlSaveOptions | separate HTML files per worksheet Aspose.Cells | inter‑worksheet hyperlink preservation HTML export | HTML5 output Aspose.Cells C#
+// Title: Export Excel worksheets to separate HTML files while preserving inter‑sheet links using Aspose.Cells IFilePathProvider in C#
+// Common Searches: c# Aspose.Cells export each worksheet to its own html file preserving sheet links | how to implement IFilePathProvider for custom worksheet html filenames in Aspose.Cells | save workbook as multiple html pages with clickable links between sheets using Aspose.Cells | Aspose.Cells HtmlSaveOptions keep full‑path hyperlinks when exporting to html | generate safe file names for worksheet html export with Aspose.Cells C#
+// Tags: Aspose.Cells HtmlSaveOptions export multiple worksheets | IFilePathProvider custom file naming Aspose.Cells | preserve inter‑worksheet hyperlinks HTML export | generate worksheet‑specific html files C# | safe worksheet name to file name conversion
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example implements a WorksheetLinkProvider that ensures each generated file name ends with .html, loads an Excel workbook, loops through all worksheets, sets each as the active sheet, configures HtmlSaveOptions with ExportActiveWorksheetOnly = true and HtmlVersion = Html5, and saves each sheet to its own HTML file named after the worksheet while logging success or error messages.
-class WorksheetLinkProvider : IFilePathProvider
+namespace ExportWorksheetsToHtml
 {
-    // Ensures that links between worksheets point to the correct HTML files.
-    public string GetFullName(string fileName)
+    // Implements IFilePathProvider to control the file name of each worksheet HTML file.
+    // The GetFilePath method receives the worksheet name and its zero‑based index.
+    // It must return a unique file path (relative or absolute) for the HTML file.
+    // The example shows how to implement a custom IFilePathProvider that creates safe, sheet‑name‑based HTML file names, configure HtmlSaveOptions to export all worksheets, enable full‑path links so hyperlinks between sheets remain functional, and save the workbook as a main index HTML file plus one HTML file per worksheet using Aspose.Cells for .NET.
+    public class CustomFilePathProvider : IFilePathProvider
     {
-        // Aspose.Cells may pass the worksheet name without extension; enforce .html.
-        if (!fileName.EndsWith(".html", StringComparison.OrdinalIgnoreCase))
+        // Return a simple file name based on the worksheet name.
+        // You can customize the naming scheme as needed.
+        public string GetFilePath(string sheetName, int sheetIndex)
         {
-            fileName = $"{fileName}.html";
+            // Ensure the sheet name is a valid file name.
+            string safeName = MakeFileSystemSafe(sheetName);
+            return $"{safeName}.html";
         }
-        return fileName;
-    }
-}
 
-class ExportWorksheetsToHtml
-{
-    static void Main()
-    {
-        try
+        // Required by IFilePathProvider – returns the full path for a given file name.
+        public string GetFullName(string fileName)
         {
-            const string inputPath = "InputWorkbook.xlsx";
+            // Resolve to an absolute path; this helps Aspose.Cells locate the file.
+            return Path.GetFullPath(fileName);
+        }
 
-            // Verify that the input workbook exists to avoid FileNotFoundException.
-            if (!File.Exists(inputPath))
+        // Helper to replace characters that are illegal in file names.
+        private static string MakeFileSystemSafe(string name)
+        {
+            foreach (char c in Path.GetInvalidFileNameChars())
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                name = name.Replace(c, '_');
+            }
+            return name;
+        }
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            // Path to the source workbook. Adjust as necessary.
+            const string inputFile = "input.xlsx";
+
+            // Verify that the input file exists before proceeding.
+            if (!File.Exists(inputFile))
+            {
+                Console.WriteLine($"Error: The file \"{inputFile}\" was not found.");
                 return;
             }
 
-            // Load the workbook.
-            Workbook workbook = new Workbook(inputPath);
-
-            // Create a single instance of the custom file path provider (not used in this version).
-            IFilePathProvider pathProvider = new WorksheetLinkProvider();
-
-            // Iterate through each worksheet and export it to a separate HTML file.
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
-                try
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputFile);
+
+                // Configure HTML save options.
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
+
+                // Export all worksheets (default is false, but set explicitly for clarity).
+                htmlOptions.ExportActiveWorksheetOnly = false;
+
+                // Preserve hyperlinks that point to other worksheets.
+                // When true, the generated HTML will contain links like "Sheet2.html#A1".
+                htmlOptions.IsFullPathLink = true;
+
+                // Assign our custom file‑path provider so each worksheet gets its own HTML file.
+                htmlOptions.FilePathProvider = new CustomFilePathProvider();
+
+                // The main HTML file (index) name. It will contain links to each worksheet file.
+                const string mainHtmlFile = "WorkbookIndex.html";
+
+                // Save the workbook as HTML. This will create the main file plus one HTML file per worksheet.
+                workbook.Save(mainHtmlFile, htmlOptions);
+
+                Console.WriteLine("Export completed successfully.");
+                Console.WriteLine($"Main index file: {Path.GetFullPath(mainHtmlFile)}");
+                Console.WriteLine("Generated worksheet files:");
+
+                // List the generated files using the same naming logic as the provider.
+                var provider = new CustomFilePathProvider();
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // Set the current worksheet as active for ExportActiveWorksheetOnly.
-                    workbook.Worksheets.ActiveSheetIndex = sheet.Index;
-
-                    // Configure HTML save options for the current worksheet.
-                    HtmlSaveOptions options = new HtmlSaveOptions(SaveFormat.Html)
-                    {
-                        ExportActiveWorksheetOnly = true, // Export only the active worksheet.
-                        HtmlVersion = HtmlVersion.Html5   // Use HTML5 output.
-                        // Note: ExportWorksheetNavigation and CustomFilePathProvider are not available
-                        // in the current Aspose.Cells version, so they are omitted.
-                    };
-
-                    // Define the output HTML file name (one file per worksheet).
-                    string outputFile = $"{sheet.Name}.html";
-
-                    // Save the current worksheet as HTML.
-                    workbook.Save(outputFile, options);
-                    Console.WriteLine($"Worksheet '{sheet.Name}' exported to '{outputFile}'.");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to export worksheet '{sheet.Name}': {ex.Message}");
+                    string sheetFile = provider.GetFilePath(sheet.Name, sheet.Index);
+                    Console.WriteLine($" - {Path.GetFullPath(sheetFile)}");
                 }
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Any exception (e.g., loading, saving) is reported to the console.
+                Console.WriteLine("An error occurred during export:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

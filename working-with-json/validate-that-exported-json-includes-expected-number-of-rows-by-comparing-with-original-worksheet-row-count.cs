@@ -1,77 +1,125 @@
-// Title: Validate that the row count exported to JSON matches the original Excel worksheet using Aspose.Cells in C#
-// AI Prompts: Write a C# console application that opens an Excel workbook with Aspose.Cells, determines the data row count of the first worksheet, saves that worksheet as a JSON file, parses the JSON to count the entries in the "Rows" array, and prints whether the two counts are equal. | Create a .NET method that takes an Excel file path, uses Aspose.Cells to export the first sheet to JSON, reads the generated JSON, compares the JSON row count to the worksheet's MaxDataRow+1, and returns a boolean indicating a match.
-// Common Searches: how to compare Excel worksheet row count with exported JSON rows using Aspose.Cells C# | Aspose.Cells verify row count after saving sheet as JSON | C# count rows in Aspose.Cells JSON output | validate that JSON export from Excel retains same number of rows Aspose.Cells | check MaxDataRow against JSON Rows array Aspose.Cells .NET
-// Tags: Aspose.Cells export worksheet to JSON | compare worksheet row count with JSON rows | validate JSON row count Aspose.Cells | C# MaxDataRow row count verification | JSON Rows array length Aspose.Cells
+// Title: Validate that JSON exported from an Excel worksheet matches the worksheet row count using Aspose.Cells for .NET
+// Common Searches: how to verify row count after exporting an Excel worksheet to JSON with Aspose.Cells in C# | compare Excel worksheet MaxDataRow with JSON array length using Aspose.Cells .NET | C# code to validate that exported JSON rows equal original Excel data rows
+// Tags: Aspose.Cells export worksheet to JSON | row count validation between Excel and JSON | System.Text.Json parse JSON array length in C# | JsonSaveOptions usage with Aspose.Cells | compare Excel data rows with JSON rows
 
 using System;
 using System.IO;
-using Aspose.Cells;
 using System.Text.Json;
-using System.Text.Json.Nodes;
+using Aspose.Cells;
+using Aspose.Cells.Json;
 
-// The example loads an Excel file, calculates the number of data rows in the first worksheet using MaxDataRow+1, saves that worksheet as a JSON file with Aspose.Cells, reads and parses the JSON to count the objects in the "Rows" array, and then compares the two counts, outputting a success or mismatch message while handling missing files and exceptions.
-class JsonRowCountValidator
+namespace AsposeCellsJsonRowValidator
 {
-    static void Main()
+    // The example loads the first worksheet of an Excel file, determines the number of data rows using MaxDataRow, exports the used range to JSON with Aspose.Cells, parses the JSON with System.Text.Json to count rows, and validates that the JSON row count matches the original worksheet row count.
+    class Program
     {
-        try
+        static int Main(string[] args)
         {
-            // Path to the source Excel file
-            string excelPath = "input.xlsx";
+            // Input Excel file – change the path as needed or pass as first argument
+            string excelPath = args.Length > 0 ? args[0] : "input.xlsx";
+            // Output JSON file (optional, for inspection)
+            string jsonPath = "exported.json";
 
-            // Verify that the Excel file exists
             if (!File.Exists(excelPath))
             {
-                Console.WriteLine($"Error: Excel file not found at '{excelPath}'.");
-                return;
+                Console.Error.WriteLine($"Error: Excel file not found at '{excelPath}'.");
+                return 1;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(excelPath);
-
-            // Get the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Determine the number of rows that contain data in the worksheet
-            // MaxDataRow is zero‑based, so add 1 to get the count
-            int originalRowCount = sheet.Cells.MaxDataRow + 1;
-
-            // Export the worksheet to JSON format
-            string jsonPath = "output.json";
-
-            // Save only the first worksheet as JSON
-            workbook.Save(jsonPath, SaveFormat.Json);
-
-            // Verify that the JSON file was created
-            if (!File.Exists(jsonPath))
+            try
             {
-                Console.WriteLine($"Error: Failed to create JSON file at '{jsonPath}'.");
-                return;
+                // Load the workbook
+                Workbook workbook = new Workbook(excelPath);
+                // Use the first worksheet (index 0)
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Determine the number of rows that actually contain data
+                // MaxDataRow is zero‑based; add 1 to get a count
+                int dataRowCount = worksheet.Cells.MaxDataRow + 1;
+                Console.WriteLine($"Worksheet '{worksheet.Name}' contains {dataRowCount} data rows.");
+
+                // Create a range that covers the used area of the worksheet
+                int maxRow = worksheet.Cells.MaxDataRow;
+                int maxCol = worksheet.Cells.MaxDataColumn;
+                Aspose.Cells.Range usedRange = worksheet.Cells.CreateRange(0, 0, maxRow + 1, maxCol + 1);
+
+                // Export the range to a JSON string
+                string json;
+                try
+                {
+                    JsonSaveOptions jsonOptions = new JsonSaveOptions();
+                    json = usedRange.ToJson(jsonOptions);
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"Error exporting range to JSON: {ex.Message}");
+                    return 3;
+                }
+
+                // Optionally write JSON to a file for manual inspection
+                try
+                {
+                    File.WriteAllText(jsonPath, json);
+                    Console.WriteLine($"Exported JSON written to '{jsonPath}'.");
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"Error writing JSON to file: {ex.Message}");
+                }
+
+                // Parse the JSON to count rows
+                int jsonRowCount = CountRowsInExportedJson(json);
+                Console.WriteLine($"JSON export contains {jsonRowCount} rows.");
+
+                // Validate
+                if (jsonRowCount == dataRowCount)
+                {
+                    Console.WriteLine("Validation succeeded: row counts match.");
+                    return 0;
+                }
+                else
+                {
+                    Console.Error.WriteLine($"Validation failed: worksheet rows = {dataRowCount}, JSON rows = {jsonRowCount}.");
+                    return 2;
+                }
             }
-
-            // Read the generated JSON file
-            string jsonContent = File.ReadAllText(jsonPath);
-
-            // Parse the JSON; Aspose.Cells writes an array of row objects under the "Rows" property
-            JsonNode rootNode = JsonNode.Parse(jsonContent);
-            JsonArray rowsArray = rootNode?["Rows"]?.AsArray();
-
-            // Count the rows present in the exported JSON
-            int jsonRowCount = rowsArray?.Count ?? 0;
-
-            // Validate that the row counts match
-            if (originalRowCount == jsonRowCount)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Success: Row count matches ({originalRowCount} rows).");
-            }
-            else
-            {
-                Console.WriteLine($"Mismatch: Original worksheet has {originalRowCount} rows, but JSON contains {jsonRowCount} rows.");
+                Console.Error.WriteLine($"Unexpected error: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+                return 3;
             }
         }
-        catch (Exception ex)
+
+        private static int CountRowsInExportedJson(string json)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            try
+            {
+                using JsonDocument doc = JsonDocument.Parse(json);
+                JsonElement root = doc.RootElement;
+
+                // If the root is an array, each element represents a row
+                if (root.ValueKind == JsonValueKind.Array)
+                {
+                    return root.GetArrayLength();
+                }
+
+                // If the root is an object, look for a "Rows" array property
+                if (root.ValueKind == JsonValueKind.Object &&
+                    root.TryGetProperty("Rows", out JsonElement rowsElement) &&
+                    rowsElement.ValueKind == JsonValueKind.Array)
+                {
+                    return rowsElement.GetArrayLength();
+                }
+
+                Console.Error.WriteLine("Warning: JSON does not contain a recognizable rows array. Assuming zero rows.");
+                return 0;
+            }
+            catch (JsonException je)
+            {
+                Console.Error.WriteLine($"Error parsing JSON: {je.Message}");
+                return 0;
+            }
         }
     }
 }

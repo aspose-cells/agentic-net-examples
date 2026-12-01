@@ -1,13 +1,12 @@
-// Title: Hide columns K‑M in an Excel worksheet and export to PDF with Aspose.Cells for .NET (handling hidden column visibility)
-// AI Prompts: Generate C# code that uses Aspose.Cells to hide columns K through M in a workbook and then saves the worksheet as a PDF file. | Demonstrate how to set PdfSaveOptions in Aspose.Cells so that hidden columns are either excluded or included during Excel‑to‑PDF conversion.
-// Common Searches: Aspose.Cells C# hide specific columns before converting Excel to PDF | How to keep hidden columns visible in PDF output using Aspose.Cells | C# example for hiding columns K-M and creating a PDF from an Excel file with Aspose.Cells
-// Tags: hide columns Aspose.Cells C# | Excel to PDF conversion hidden columns Aspose.Cells | PdfSaveOptions HideHiddenColumns property | column visibility handling Aspose.Cells PDF export
+// Title: Hide columns K to M in an Excel worksheet and export to PDF using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# hide specific columns and export to PDF | How to render hidden columns in PDF using Aspose.Cells .NET | C# code to hide columns K-M in Excel and generate PDF with Aspose.Cells | Export Excel worksheet to PDF while keeping hidden columns visible with Aspose.Cells | PdfSaveOptions RenderHiddenColumns property usage in Aspose.Cells C#
+// Tags: hide column range Aspose.Cells | export worksheet to PDF Aspose.Cells | PdfSaveOptions render hidden columns | C# hide Excel columns before PDF conversion | Aspose.Cells column visibility handling
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an existing Excel workbook, hides columns K through M on the first worksheet with the HideColumns method, configures PdfSaveOptions, and saves the result as a PDF. By default hidden columns are omitted in the PDF, and the code notes how newer Aspose.Cells versions can control this behavior via HideHiddenColumns settings.
+// The example loads an existing Excel file, hides columns K through M on the first worksheet using Aspose.Cells, configures PDF save options, and saves the workbook as a PDF while handling missing files and runtime exceptions.
 class Program
 {
     static void Main()
@@ -17,30 +16,37 @@ class Program
             const string inputPath = "input.xlsx";
             const string outputPath = "output.pdf";
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
             // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            var workbook = new Workbook(inputPath);
 
-            // Get the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet (adjust index if needed)
+            var sheet = workbook.Worksheets[0];
 
-            // Hide columns K (index 10) through M (index 12) – total 3 columns
-            sheet.Cells.HideColumns(10, 3);
+            // Hide columns K (index 10) through M (index 12) inclusive
+            for (int col = 10; col <= 12; col++)
+            {
+                sheet.Cells.HideColumn(col);
+            }
 
             // Configure PDF save options
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-            // Note: In this version of Aspose.Cells, hidden columns/rows are omitted by default.
-            // If a newer version provides HideHiddenColumns/HideHiddenRows properties, they can be set here.
+            var pdfOptions = new PdfSaveOptions
+            {
+                // In older Aspose.Cells versions RenderHiddenColumns/Rows may not be available.
+                // If needed, these properties can be set when supported.
+                // RenderHiddenColumns = true,
+                // RenderHiddenRows = true
+            };
 
-            // Save the workbook as PDF with the specified options
+            // Save the workbook as a PDF
             workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF saved successfully to '{outputPath}'.");
+            Console.WriteLine($"PDF saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {

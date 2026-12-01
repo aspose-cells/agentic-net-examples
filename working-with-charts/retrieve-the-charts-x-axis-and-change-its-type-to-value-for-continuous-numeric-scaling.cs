@@ -1,60 +1,58 @@
-// Title: How to retrieve an Excel chart's X axis and set it to a value axis for continuous numeric scaling using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that accesses a chart's X (category) axis and changes its type to a value axis with Aspose.Cells. | Show the step‑by‑step process to convert a category axis into a value axis for numeric scaling in an Excel chart using Aspose.Cells .NET. | Explain how to modify the Axis object so the X axis behaves as a value axis for continuous numeric data in Aspose.Cells.
-// Common Searches: Aspose.Cells set chart X axis to value axis C# example | change Excel chart category axis to numeric axis using Aspose.Cells .NET | continuous numeric scaling on chart axis Aspose.Cells C# | how to make chart X axis treat data as values in Aspose.Cells
-// Tags: chart axis type adjustment Aspose.Cells | C# modify Excel chart X axis | chart axis scaling settings Aspose.Cells | retrieve category axis Aspose.Cells | value axis configuration example
+// Title: Change an Excel chart's X‑axis to a value axis by converting it to a scatter chart with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells change chart X axis to numeric value axis | How to convert an existing Excel chart to scatter type using Aspose.Cells .NET | Aspose.Cells set chart X axis scaling to continuous numbers in C# | Retrieve and modify chart axis type in a workbook with Aspose.Cells | Programmatically change Excel chart axis type to value axis using Aspose.Cells
+// Tags: Aspose.Cells scatter chart conversion C# | Excel chart numeric X axis Aspose.Cells | change chart type to scatter Aspose.Cells | adjust chart axis scaling .NET | continuous numeric axis Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example loads an existing workbook, accesses the first worksheet and its first chart, retrieves the chart's CategoryAxis (X axis), and notes that Aspose.Cells for .NET does not expose a direct property to switch the axis to a value axis, so the code only demonstrates axis retrieval and saves the workbook unchanged.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an existing workbook, accesses its first worksheet and chart, changes the chart type to Scatter (which converts the X‑axis to a value axis for continuous numeric scaling), and saves the modified workbook to a new file.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" was not found.");
-            return;
-        }
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one chart
-            if (worksheet.Charts.Count == 0)
+            // Verify that the input workbook exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine("Error: No charts found on the first worksheet.");
+                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
                 return;
             }
 
-            // Access the first chart
-            Chart chart = worksheet.Charts[0];
+            try
+            {
+                // Load the existing workbook
+                Workbook workbook = new Workbook(inputPath);
 
-            // Retrieve the X (category) axis
-            Axis xAxis = chart.CategoryAxis;
+                // Access the first worksheet (adjust index if needed)
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // NOTE: Aspose.Cells for .NET does not expose an IsValueAxis property.
-            // If axis type adjustment is required, use appropriate Axis properties
-            // available in the version you are using.
+                // Retrieve the first chart on the worksheet (adjust index if needed)
+                if (worksheet.Charts.Count == 0)
+                {
+                    Console.WriteLine("No charts found in the worksheet.");
+                    return;
+                }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                Chart chart = worksheet.Charts[0];
+
+                // Change the chart type to a scatter chart so the X axis becomes a value axis
+                chart.Type = ChartType.Scatter;
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Catch any runtime exceptions and display a friendly message
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

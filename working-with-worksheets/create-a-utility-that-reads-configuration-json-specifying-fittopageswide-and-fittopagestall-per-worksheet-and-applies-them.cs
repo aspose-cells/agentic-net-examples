@@ -1,6 +1,6 @@
-// Title: C# utility to apply worksheet‑specific FitToPagesWide and FitToPagesTall values from a JSON file using Aspose.Cells
-// Common Searches: how to programmatically set FitToPagesWide and FitToPagesTall for each sheet with Aspose.Cells in C# | read Excel page‑setup configuration from JSON and apply it using Aspose.Cells .NET | apply per‑worksheet page fit settings from a JSON configuration file in a .NET application | Aspose.Cells example for updating worksheet PageSetup based on external JSON data | C# code to load JSON list of worksheets and set FitToPagesWide/FitToPagesTall in an Excel workbook
-// Tags: Aspose.Cells set worksheet FitToPagesWide | Aspose.Cells set worksheet FitToPagesTall | C# deserialize JSON to configure Excel page setup | apply per‑sheet page fit settings with Aspose.Cells | Excel workbook page layout automation using Aspose.Cells
+// Title: Command‑line utility to set worksheet FitToPagesWide and FitToPagesTall from a JSON file using Aspose.Cells for .NET
+// Common Searches: how to set worksheet page fit (FitToPagesWide/FitToPagesTall) from a JSON config with Aspose.Cells C# | Aspose.Cells C# read JSON mapping sheet names to page setup and apply FitToPages settings | C# command line tool to update Excel print scaling per sheet using a JSON file and Aspose.Cells | load workbook and apply per‑sheet FitToPagesWide/FitToPagesTall values from configuration file in .NET | using System.Text.Json to configure Aspose.Cells page setup for multiple worksheets
+// Tags: Aspose.Cells worksheet FitToPagesWide configuration | Aspose.Cells worksheet FitToPagesTall configuration | JSON based page setup update for Excel using Aspose.Cells | C# command‑line tool for Excel print scaling per sheet | System.Text.Json deserialization for Aspose.Cells page settings
 
 using System;
 using System.Collections.Generic;
@@ -8,98 +8,102 @@ using System.IO;
 using System.Text.Json;
 using Aspose.Cells;
 
-namespace AsposeCellsFitToPagesUtility
+namespace FitToPagesUtility
 {
-    // Model representing configuration for a worksheet
-    // The sample loads an Excel workbook with Aspose.Cells, deserializes a JSON file that maps worksheet names to FitToPagesWide and FitToPagesTall values, updates each matching worksheet's PageSetup accordingly, and saves the modified workbook while handling missing files or worksheets.
+    // Model representing the configuration for a single worksheet
+    // A C# console application that accepts an Excel file path and a JSON configuration file, deserializes the JSON into a dictionary of worksheet names with FitToPagesWide and FitToPagesTall values, loads the workbook with Aspose.Cells, applies the specified page‑fit settings to each matching worksheet via PageSetup, and saves the workbook, handling missing sheets and I/O errors.
     public class WorksheetFitConfig
     {
-        public string WorksheetName { get; set; }
         public int FitToPagesWide { get; set; }
         public int FitToPagesTall { get; set; }
     }
 
-    public static class FitToPagesApplier
+    // Model representing the whole configuration JSON
+    // Expected format:
+    // {
+    //   "Sheet1": { "FitToPagesWide": 1, "FitToPagesTall": 0 },
+    //   "Sheet2": { "FitToPagesWide": 2, "FitToPagesTall": 2 }
+    // }
+    public class FitConfig : Dictionary<string, WorksheetFitConfig>
     {
-        /// <param name="inputWorkbookPath">Path to the source Excel file.</param>
-        /// <param name="configJsonPath">Path to the JSON configuration file.</param>
-        /// <param name="outputWorkbookPath">Path where the modified Excel file will be saved.</param>
-        public static void ApplyFitToPages(string inputWorkbookPath, string configJsonPath, string outputWorkbookPath)
-        {
-            try
-            {
-                // Verify input files exist
-                if (!File.Exists(inputWorkbookPath))
-                {
-                    Console.WriteLine($"Input workbook not found: {inputWorkbookPath}");
-                    return;
-                }
-
-                if (!File.Exists(configJsonPath))
-                {
-                    Console.WriteLine($"Configuration file not found: {configJsonPath}");
-                    return;
-                }
-
-                // Load the workbook (using Aspose.Cells)
-                Workbook workbook = new Workbook(inputWorkbookPath);
-
-                // Read and deserialize the JSON configuration
-                string jsonContent = File.ReadAllText(configJsonPath);
-                List<WorksheetFitConfig> configs = JsonSerializer.Deserialize<List<WorksheetFitConfig>>(jsonContent);
-
-                if (configs == null)
-                {
-                    Console.WriteLine("No configuration data found in the JSON file.");
-                    return;
-                }
-
-                // Apply settings per worksheet
-                foreach (WorksheetFitConfig cfg in configs)
-                {
-                    // Find the worksheet by name; if not found, skip to next config
-                    Worksheet sheet = workbook.Worksheets[cfg.WorksheetName];
-                    if (sheet == null)
-                    {
-                        Console.WriteLine($"Worksheet \"{cfg.WorksheetName}\" not found. Skipping.");
-                        continue;
-                    }
-
-                    // Apply FitToPagesWide and FitToPagesTall
-                    sheet.PageSetup.FitToPagesWide = cfg.FitToPagesWide;
-                    sheet.PageSetup.FitToPagesTall = cfg.FitToPagesTall;
-                }
-
-                // Save the modified workbook
-                workbook.Save(outputWorkbookPath);
-                Console.WriteLine($"Workbook saved successfully to: {outputWorkbookPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred while applying FitToPages settings: {ex.Message}");
-            }
-        }
     }
 
-    // Example usage
     class Program
     {
         static void Main(string[] args)
         {
+            // Expect two arguments: path to the Excel file and path to the JSON config file
+            if (args.Length != 2)
+            {
+                Console.WriteLine("Usage: FitToPagesUtility <excelFilePath> <configJsonPath>");
+                return;
+            }
+
+            string excelPath = args[0];
+            string jsonPath = args[1];
+
+            // Load configuration JSON
+            FitConfig config;
             try
             {
-                // Paths can be adjusted as needed
-                string inputPath = "input.xlsx";
-                string configPath = "fitConfig.json";
-                string outputPath = "output.xlsx";
-
-                FitToPagesApplier.ApplyFitToPages(inputPath, configPath, outputPath);
-
-                Console.WriteLine("FitToPages settings applied successfully.");
+                string jsonContent = File.ReadAllText(jsonPath);
+                config = JsonSerializer.Deserialize<FitConfig>(jsonContent, new JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true
+                });
+                if (config == null)
+                {
+                    Console.WriteLine("Configuration file is empty or invalid.");
+                    return;
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Unhandled exception: {ex.Message}");
+                Console.WriteLine($"Failed to read configuration: {ex.Message}");
+                return;
+            }
+
+            // Load the workbook using Aspose.Cells
+            Workbook workbook;
+            try
+            {
+                workbook = new Workbook(excelPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                return;
+            }
+
+            // Apply FitToPages settings per worksheet
+            foreach (var kvp in config)
+            {
+                string sheetName = kvp.Key;
+                WorksheetFitConfig sheetConfig = kvp.Value;
+
+                // Find the worksheet by name; if not found, skip
+                Worksheet sheet = workbook.Worksheets[sheetName];
+                if (sheet == null)
+                {
+                    Console.WriteLine($"Worksheet \"{sheetName}\" not found in workbook. Skipping.");
+                    continue;
+                }
+
+                // Apply the FitToPages settings
+                sheet.PageSetup.FitToPagesWide = sheetConfig.FitToPagesWide;
+                sheet.PageSetup.FitToPagesTall = sheetConfig.FitToPagesTall;
+                Console.WriteLine($"Applied FitToPagesWide={sheetConfig.FitToPagesWide}, FitToPagesTall={sheetConfig.FitToPagesTall} to \"{sheetName}\".");
+            }
+
+            // Save the modified workbook (overwrite original)
+            try
+            {
+                workbook.Save(excelPath);
+                Console.WriteLine("Workbook saved successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
             }
         }
     }

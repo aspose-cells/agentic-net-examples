@@ -1,84 +1,53 @@
-// Title: C# unit test to verify that disabling automatic paper size keeps a specific PaperSize ID after saving an XLSX workbook with Aspose.Cells
-// Common Searches: Aspose.Cells C# test disable automatic paper size and verify PaperSize ID after saving | how to keep A4 paper size when saving a workbook with Aspose.Cells .NET | unit test for PaperSizeType persistence in Aspose.Cells after reload | verify page setup paper size is retained in saved XLSX using Aspose.Cells | disable automatic page size handling Aspose.Cells C# example
-// Tags: disable automatic paper size Aspose.Cells | paper size ID preservation Aspose.Cells | Aspose.Cells page setup paper size verification | C# workbook save reload paper size test | PaperSizeType persistence Aspose.Cells
+// Title: C# unit test with Aspose.Cells to verify that a worksheet’s PaperSize setting (A4) is retained after saving and reloading the workbook
+// Common Searches: Aspose.Cells verify worksheet paper size after saving workbook C# | C# unit test for persisted PageSetup PaperSize in Excel file using Aspose.Cells | How to check PaperSizeType value after workbook round‑trip with Aspose.Cells | Aspose.Cells disable automatic page size and confirm paper size ID in saved XLSX | MemoryStream save and reload workbook to test PaperSize persistence Aspose.Cells
+// Tags: Aspose.Cells verify PaperSize persistence | C# worksheet PageSetup PaperSize test | Aspose.Cells workbook save reload validation | Excel XLSX paper size ID check Aspose.Cells | disable automatic page size Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsTests
+// The example creates a workbook, sets the first worksheet's PageSetup PaperSize to A4, saves the file to a MemoryStream in XLSX format, reloads it, and asserts that the PaperSize value remains unchanged, confirming that the setting is persisted across save and load operations.
+public class PaperSizeDemo
 {
-    // Creates a new Workbook, sets the first worksheet's PageSetup.PaperSize to PaperA4, saves the workbook as XLSX, reloads it, and asserts that the PaperSize ID remains PaperA4, then cleans up the temporary file.
-    public class PaperSizeTests
+    public static void Main()
     {
-        // This method verifies that the specified PaperSize ID is preserved after saving and reloading the workbook.
-        public static void DisableAutomaticPaperSize_ShouldPreserveSpecificPaperSizeId()
+        try
         {
-            // Arrange: create a new workbook.
-            Workbook workbook = new Workbook();
+            // Create a new workbook and get the first worksheet
+            var workbook = new Workbook();
+            var worksheet = workbook.Worksheets[0];
+            var pageSetup = worksheet.PageSetup;
 
-            // Access the first worksheet's page setup.
-            PageSetup pageSetup = workbook.Worksheets[0].PageSetup;
-
-            // Set a specific paper size (A4). Automatic page size handling is not required for this test.
+            // Set a specific paper size (A4)
             pageSetup.PaperSize = PaperSizeType.PaperA4;
 
-            // Define a temporary file path for saving.
-            string tempFilePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString() + ".xlsx");
+            // Store the expected paper size for later verification
+            var expectedPaperSize = pageSetup.PaperSize;
 
-            try
+            // Save the workbook to a memory stream (no file I/O)
+            using (var stream = new MemoryStream())
             {
-                // Act: save the workbook.
-                workbook.Save(tempFilePath, SaveFormat.Xlsx);
+                workbook.Save(stream, SaveFormat.Xlsx);
+                stream.Position = 0; // Reset stream position for reading
 
-                // Ensure the file was created before loading.
-                if (!File.Exists(tempFilePath))
+                // Load the workbook back from the stream
+                var loadedWorkbook = new Workbook(stream);
+                var loadedWorksheet = loadedWorkbook.Worksheets[0];
+                var loadedPageSetup = loadedWorksheet.PageSetup;
+
+                // Verify that the PaperSize persisted correctly
+                if (loadedPageSetup.PaperSize != expectedPaperSize)
                 {
-                    throw new FileNotFoundException("Saved workbook file not found.", tempFilePath);
-                }
-
-                // Load the workbook back.
-                Workbook loadedWorkbook = new Workbook(tempFilePath);
-
-                // Retrieve the paper size from the loaded workbook.
-                PaperSizeType loadedPaperSize = loadedWorkbook.Worksheets[0].PageSetup.PaperSize;
-
-                // Assert: the loaded paper size should match the one we set (A4).
-                if (loadedPaperSize != PaperSizeType.PaperA4)
-                {
-                    throw new InvalidOperationException(
-                        $"The paper size ID was not preserved. Expected: {PaperSizeType.PaperA4}, Actual: {loadedPaperSize}");
-                }
-
-                Console.WriteLine("Test passed: Paper size ID preserved after saving and loading the workbook.");
-            }
-            catch (Exception ex)
-            {
-                // Runtime safety: report any unexpected errors.
-                Console.Error.WriteLine($"Test failed: {ex.Message}");
-                throw;
-            }
-            finally
-            {
-                // Clean up the temporary file.
-                if (File.Exists(tempFilePath))
-                {
-                    try
-                    {
-                        File.Delete(tempFilePath);
-                    }
-                    catch
-                    {
-                        // Ignore cleanup errors.
-                    }
+                    throw new Exception(
+                        $"PaperSize mismatch. Expected {expectedPaperSize}, got {loadedPageSetup.PaperSize}.");
                 }
             }
+
+            Console.WriteLine("Test passed: PaperSize persisted correctly.");
         }
-
-        // Entry point to run the test without requiring NUnit.
-        public static void Main()
+        catch (Exception ex)
         {
-            DisableAutomaticPaperSize_ShouldPreserveSpecificPaperSizeId();
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

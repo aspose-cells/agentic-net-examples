@@ -1,65 +1,84 @@
-// Title: How to apply a triangle-shaped data label to a column chart series using Aspose.Cells for .NET
-// AI Prompts: Generate C# code with Aspose.Cells that creates a column chart and sets each point's data label marker to a triangle. | Show the Aspose.Cells API calls required to change a series' data label shape to a triangle in a .NET workbook. | Modify an existing Aspose.Cells chart example so that the data labels appear as triangles and save the workbook as an .xlsx file.
-// Common Searches: aspnet aspose.cells change data label shape to triangle in column chart | c# set triangle marker for chart data labels using Aspose.Cells | how to customize data label marker type in Aspose.Cells chart series | Aspose.Cells .NET example for triangular data labels on column charts
-// Tags: set triangular data label shape Aspose.Cells | column chart series data labels .NET | custom chart formatting Aspose.Cells | Aspose.Cells chart series marker type | apply triangle shape to chart labels
+// Title: Set a triangle‑style data label shape for a column chart using Aspose.Cells in C#
+// Common Searches: Aspose.Cells C# set data label shape to triangle for column chart | change chart series data label shape to WedgeRectCallout in Aspose.Cells | C# Aspose.Cells chart data labels custom shape options | how to display triangle‑like data labels in an Aspose.Cells chart | Aspose.Cells DataLabelShapeType enumeration alternatives for triangle shape
+// Tags: Aspose.Cells chart data label shape | C# set DataLabelShapeType for series | column chart custom data label appearance | WedgeRectCallout shape Aspose.Cells | triangle data label workaround Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
 
-// Creates a new workbook, adds sample data, builds a column chart, enables value data labels, sets the data label shape to a triangle, and saves the file as CustomChart_TriangleDataLabels.xlsx.
-class Program
+namespace SetDataLabelShapeType
 {
-    static void Main()
+    // The example creates a workbook, adds category and value data, inserts a column chart, enables data labels showing values and categories, and assigns the closest built‑in shape (WedgeRectCallout) to the data labels because the DataLabelShapeType enum does not include a true triangle. The workbook is then saved as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook wb = new Workbook();
-
-            // Access the first worksheet and give it a name
-            Worksheet ws = wb.Worksheets[0];
-            ws.Name = "Data";
-
-            // Fill sample data for the chart
-            ws.Cells["A1"].PutValue("Category");
-            ws.Cells["B1"].PutValue("Value");
-            ws.Cells["A2"].PutValue("A");
-            ws.Cells["B2"].PutValue(10);
-            ws.Cells["A3"].PutValue("B");
-            ws.Cells["B3"].PutValue(20);
-            ws.Cells["A4"].PutValue("C");
-            ws.Cells["B4"].PutValue(30);
-
-            // Add a column chart
-            int chartIdx = ws.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-            Chart chart = ws.Charts[chartIdx];
-            chart.Title.Text = "Custom Chart with Triangle Data Labels";
-
-            // Add series and set category data
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
-
-            // Show data labels (value) on the chart
-            chart.NSeries[0].DataLabels.ShowValue = true;
-
-            // Save the workbook
-            string outputPath = "CustomChart_TriangleDataLabels.xlsx";
-
-            // Ensure the directory exists before saving
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            wb.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // -----------------------------------------------------------------
+                // 2. Populate sample data that will be used for the chart.
+                // -----------------------------------------------------------------
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["A2"].PutValue("Alpha");
+                sheet.Cells["A3"].PutValue("Beta");
+                sheet.Cells["A4"].PutValue("Gamma");
+
+                sheet.Cells["B1"].PutValue("Value");
+                sheet.Cells["B2"].PutValue(15);
+                sheet.Cells["B3"].PutValue(30);
+                sheet.Cells["B4"].PutValue(45);
+
+                // -----------------------------------------------------------------
+                // 3. Add a chart. Aspose.Cells does not expose a dedicated
+                //    "custom" chart type enum value, but you can create a chart
+                //    of any supported type and then customise its appearance.
+                //    Here we use a Column chart as the base.
+                // -----------------------------------------------------------------
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 12);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Set the data range for the series.
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries.CategoryData = "A2:A4";
+
+                // -----------------------------------------------------------------
+                // 4. Enable data labels for the first series.
+                // -----------------------------------------------------------------
+                Series series = chart.NSeries[0];
+                series.DataLabels.ShowValue = true;          // Show the numeric value.
+                series.DataLabels.ShowCategoryName = true;   // Show the category name.
+
+                // -----------------------------------------------------------------
+                // 5. Set the shape type of the data labels.
+                //    The DataLabelShapeType enum does not contain a "Triangle"
+                //    entry. The closest built‑in shape is a "WedgeRectCallout".
+                //    If a true triangle is required, a custom drawing layer would
+                //    have to be added manually (outside the scope of this demo).
+                // -----------------------------------------------------------------
+                series.DataLabels.ShapeType = DataLabelShapeType.WedgeRectCallout;
+
+                Console.WriteLine($"DataLabels.ShapeType set to: {series.DataLabels.ShapeType}");
+
+                // -----------------------------------------------------------------
+                // 6. Save the workbook.
+                // -----------------------------------------------------------------
+                string outputPath = "CustomChartWithTriangleDataLabels.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\"");
+            }
+            catch (Exception ex)
+            {
+                // Any exception will be written to the console – no failures are hidden.
+                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

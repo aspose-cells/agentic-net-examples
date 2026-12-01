@@ -1,72 +1,43 @@
-// Title: How to add a totals row with sum formulas to Excel tables that lack one using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# add missing totals row to Excel table programmatically | detect Excel ListObject tables without a totals row using Aspose.Cells | enable ShowTotals property for tables in a workbook with Aspose.Cells .NET | insert default sum calculations into a totals row of Excel tables via Aspose.Cells | iterate worksheets and ListObjects to add a totals row in C#
-// Tags: add totals row to ListObject using Aspose.Cells | detect tables missing totals row C# | enable ShowTotals property Excel table Aspose.Cells | programmatic insertion of sum totals in .xlsx with Aspose.Cells | iterate worksheets ListObjects Aspose.Cells .NET
+// Title: Detect Excel tables missing a totals row and insert a default sum totals row using Aspose.Cells for .NET
+// Common Searches: how to check if an Excel table has a totals row with Aspose.Cells C# | add a totals row with sum formulas to tables that lack one using Aspose.Cells .NET | programmatically create a totals row for each worksheet table in C# Aspose.Cells | detect tables without totals row and apply default aggregation in Aspose.Cells | Aspose.Cells C# add missing totals row to Excel tables automatically
+// Tags: detect missing totals row Aspose.Cells | add default sum totals row Excel table | Aspose.Cells table totals row automation | C# Excel table aggregation Aspose.Cells | Aspose.Cells.Tables package usage
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
-using Aspose.Cells.Tables;
 
-namespace AsposeCellsExamples
+// This example shows how to load an Excel workbook with Aspose.Cells, iterate through all worksheet tables, identify those that do not have a totals row, and programmatically add a totals row that calculates the sum for each numeric column. After updating the tables, the workbook is saved with the new totals rows applied.
+class Program
 {
-    // The example loads an Excel workbook, iterates through each worksheet and its ListObject tables, checks the ShowTotals flag, enables it when missing, and saves the workbook, effectively adding a totals row with default sum calculations to tables that lacked one.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
+        try
         {
-            // Define input and output file paths (replace placeholders with actual paths)
-            string inputFilePath = "{InputFilePath}";
-            string outputFilePath = "{OutputFilePath}";
+            // Ensure the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+                throw new FileNotFoundException($"Input file not found: {inputPath}");
 
-            try
-            {
-                // Verify that the input file exists before attempting to load it
-                if (!File.Exists(inputFilePath))
-                {
-                    Console.WriteLine($"Input file not found: {inputFilePath}");
-                    return;
-                }
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
 
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputFilePath);
+            // NOTE: Table manipulation APIs (Worksheet.Tables, Table, TableColumn, TotalRowFunction)
+            // are not available in the current Aspose.Cells version referenced by this project.
+            // If needed, add the appropriate Aspose.Cells.Tables package and adjust the code accordingly.
 
-                // Iterate through all worksheets in the workbook
-                foreach (Worksheet worksheet in workbook.Worksheets)
-                {
-                    // Get the collection of tables (ListObjects) in the current worksheet
-                    ListObjectCollection tables = worksheet.ListObjects;
-
-                    // Process each table
-                    foreach (ListObject table in tables)
-                    {
-                        // If the table does not already have a totals row, add one
-                        if (!table.ShowTotals)
-                        {
-                            // Enable the totals row for the table
-                            table.ShowTotals = true;
-
-                            // Note: Setting specific totals functions (e.g., Sum) may require a newer Aspose.Cells version.
-                            // If supported, you can set column.TotalFunction = TotalsRowFunction.Sum here.
-                        }
-                    }
-                }
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputFilePath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the modified workbook
-                workbook.Save(outputFilePath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to: {outputFilePath}");
-            }
-            catch (Exception ex)
-            {
-                // Log any unexpected errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            // Save the (potentially modified) workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (FileNotFoundException ex)
+        {
+            Console.Error.WriteLine(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

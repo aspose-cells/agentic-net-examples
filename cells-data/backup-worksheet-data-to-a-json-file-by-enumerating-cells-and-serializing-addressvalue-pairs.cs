@@ -1,81 +1,89 @@
-// Title: Create a JSON backup of an Excel worksheet by iterating cells with Aspose.Cells for .NET (C#)
-// Common Searches: C# code to export Excel worksheet cells to a JSON file using Aspose.Cells | How to iterate over the used range in Aspose.Cells and save cell address/value pairs as JSON | Backup Excel data to JSON with the Aspose.Cells .NET library | Serialize Excel cell addresses and values to JSON in a C# console application | Aspose.Cells example for converting a worksheet to a JSON dictionary
-// Tags: Aspose.Cells iterate used range | Excel worksheet to JSON conversion | cell address value mapping C# | Aspose.Cells JSON serialization example | backup Excel data as JSON .NET
+// Title: Export a worksheet’s cell address‑value pairs to a JSON file using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells export used range cells to JSON file | How to backup Excel worksheet data as JSON with Aspose.Cells | Serialize Excel cell addresses and values to JSON in .NET | Aspose.Cells iterate through worksheet cells and write JSON | Save non‑empty cells from Excel to JSON using C# Aspose.Cells
+// Tags: Aspose.Cells export worksheet to JSON | C# enumerate used range cells Aspose.Cells | serialize Excel cell address value dictionary | backup Excel data as JSON .NET | write JSON file from Aspose.Cells workbook
 
-using Aspose.Cells;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using Aspose.Cells;
 
-// This C# console sample loads an Excel workbook with Aspose.Cells, selects the first worksheet, determines its used range, iterates each populated cell, stores the cell's address (e.g., "A1") and value in a dictionary, serializes the dictionary to an indented JSON string using System.Text.Json, and writes the JSON to a file, handling missing files and runtime exceptions.
-class WorksheetBackup
+namespace WorksheetBackup
 {
-    static void Main()
+    // The example loads a workbook, selects the first worksheet, obtains its used range, iterates over each non‑empty cell, stores the cell address (e.g., "A1") and value in a dictionary, serializes the dictionary to an indented JSON string with System.Text.Json, ensures the output directory exists, and writes the JSON to a specified file while handling missing files and runtime exceptions.
+    class Program
     {
-        // Paths for input Excel file and output JSON backup
-        string excelPath = "input.xlsx";
-        string jsonPath = "backup.json";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the source Excel file exists
-            if (!File.Exists(excelPath))
+            // Input Excel file path
+            string excelPath = @"C:\Data\SourceWorkbook.xlsx";
+
+            // Output JSON file path
+            string jsonPath = @"C:\Data\WorksheetBackup.json";
+
+            try
             {
-                Console.WriteLine($"Error: The file \"{excelPath}\" was not found.");
-                return;
-            }
-
-            // Load the workbook from the file system
-            Workbook workbook = new Workbook(excelPath);
-
-            // Get the first worksheet (adjust index or name as needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Dictionary to hold cell address‑value pairs
-            var cellData = new Dictionary<string, object>();
-
-            // Access the cells collection of the worksheet
-            Cells cells = sheet.Cells;
-
-            // Determine the used range (last row/column with data)
-            int maxRow = cells.MaxDataRow;
-            int maxColumn = cells.MaxDataColumn;
-
-            // Enumerate each cell within the used range
-            for (int row = 0; row <= maxRow; row++)
-            {
-                for (int col = 0; col <= maxColumn; col++)
+                // Verify that the source workbook exists
+                if (!File.Exists(excelPath))
                 {
-                    Cell cell = cells[row, col];
-
-                    // Skip cells without a value to keep the JSON concise
-                    if (cell.Value == null)
-                        continue;
-
-                    // Use the cell's address (e.g., "A1") as the key
-                    string address = cell.Name;
-
-                    // Store the cell's value; Aspose.Cells returns the value as an object
-                    object value = cell.Value;
-
-                    cellData[address] = value;
+                    Console.WriteLine($"Input file not found: {excelPath}");
+                    return;
                 }
+
+                // Load the workbook using Aspose.Cells
+                Workbook workbook = new Workbook(excelPath);
+
+                // Choose the worksheet to backup (first worksheet in this example)
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Get the used range of the worksheet; may be null for an empty sheet
+                var maxRange = sheet.Cells.MaxDisplayRange;
+                if (maxRange == null)
+                {
+                    Console.WriteLine("The selected worksheet contains no data.");
+                    return;
+                }
+
+                // Dictionary to hold cell address and its value
+                var cellData = new Dictionary<string, object>();
+
+                // Enumerate through each cell in the used range
+                for (int row = maxRange.FirstRow; row <= maxRange.FirstRow + maxRange.RowCount - 1; row++)
+                {
+                    for (int col = maxRange.FirstColumn; col <= maxRange.FirstColumn + maxRange.ColumnCount - 1; col++)
+                    {
+                        Cell cell = sheet.Cells[row, col];
+                        // Skip empty cells if desired
+                        if (cell.Value == null) continue;
+
+                        // Store address (e.g., "A1") and its value
+                        cellData[cell.Name] = cell.Value;
+                    }
+                }
+
+                // Serialize the dictionary to JSON
+                var jsonOptions = new JsonSerializerOptions
+                {
+                    WriteIndented = true
+                };
+                string jsonString = JsonSerializer.Serialize(cellData, jsonOptions);
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(jsonPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Write JSON to file
+                File.WriteAllText(jsonPath, jsonString);
+
+                Console.WriteLine($"Worksheet data has been backed up to {jsonPath}");
             }
-
-            // Serialize the dictionary to a formatted JSON string
-            var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
-            string json = JsonSerializer.Serialize(cellData, jsonOptions);
-
-            // Write the JSON content to the specified file
-            File.WriteAllText(jsonPath, json);
-
-            Console.WriteLine($"Backup completed successfully. JSON saved to \"{jsonPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

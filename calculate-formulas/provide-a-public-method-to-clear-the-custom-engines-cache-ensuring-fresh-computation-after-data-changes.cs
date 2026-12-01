@@ -1,77 +1,69 @@
-// Title: C# method to clear Aspose.Cells calculation engine cache and force workbook formula recomputation
-// Common Searches: C# clear Aspose.Cells calculation cache before recalculating formulas | reset formula cache in Aspose.Cells workbook programmatically | how to invalidate Aspose.Cells calculation engine cache after data changes | Aspose.Cells recalculate all formulas after clearing cache using C# | force fresh formula evaluation in Aspose.Cells by clearing cache
-// Tags: Aspose.Cells calculation cache invalidation C# | Aspose.Cells formula cache reset | force formula recomputation Aspose.Cells | custom calculation engine clear Aspose.Cells | Workbook.CalculateFormula cache refresh
+// Title: Clear the calculation cache in Aspose.Cells with C# to force fresh formula evaluation
+// Common Searches: C# Aspose.Cells how to reset the formula calculation cache | programmatically clear cached formula results in a workbook using Aspose.Cells | force all formulas to recalculate after data changes with Aspose.Cells .NET | Aspose.Cells clear calculation cache before saving workbook | recalculate formulas without opening Excel using Aspose.Cells C#
+// Tags: Aspose.Cells calculation cache reset | Workbook.CalculateFormula usage | clear formula cache C# | force formula recomputation Aspose.Cells | clear cache before workbook save
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Provides a static ClearCustomEngineCache method that validates the Workbook instance and invokes CalculateFormula inside a try‑catch block to discard any cached formula results. The example demonstrates loading a workbook, clearing the calculation engine cache, forcing a full formula recomputation, and saving the updated file.
-public static class AsposeCellsHelper
+namespace Example
 {
-    /// <param name="workbook">The Aspose.Cells Workbook instance.</param>
-    public static void ClearCustomEngineCache(Workbook workbook)
+    // The example defines a SpreadsheetHelper class with a ClearCalculationCache method that calls Workbook.CalculateFormula inside a try‑catch block, forcing all formulas to be recomputed and clearing any cached results. The program loads or creates a workbook, invokes this method, and saves the file.
+    public class SpreadsheetHelper
     {
-        if (workbook == null)
-            throw new ArgumentNullException(nameof(workbook));
+        private readonly Workbook _workbook;
 
-        try
+        public SpreadsheetHelper(Workbook workbook)
         {
-            // Recalculate all formulas to force the engine to discard previous cached values.
-            workbook.CalculateFormula();
+            _workbook = workbook ?? throw new ArgumentNullException(nameof(workbook));
         }
-        catch (Exception ex)
+
+        public void ClearCalculationCache()
         {
-            Console.WriteLine($"Failed to clear calculation cache: {ex.Message}");
-        }
-    }
-}
-
-public class Program
-{
-    public static void Main(string[] args)
-    {
-        try
-        {
-            // Determine the input file path (use a default if none provided)
-            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
-
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            Workbook workbook;
             try
             {
-                // Load the workbook from the specified file
-                workbook = new Workbook(inputPath);
+                // Recalculate all formulas to clear any cached results.
+                _workbook.CalculateFormula();
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to load workbook: {ex.Message}");
-                return;
+                Console.WriteLine($"Error recalculating formulas: {ex.Message}");
             }
-
-            // Clear the calculation engine cache
-            AsposeCellsHelper.ClearCustomEngineCache(workbook);
-
-            // Recalculate all formulas after clearing the cache
-            workbook.CalculateFormula();
-
-            // Prepare output path and ensure directory exists
-            string outputDirectory = Path.GetDirectoryName(inputPath) ?? string.Empty;
-            Directory.CreateDirectory(outputDirectory);
-            string outputPath = Path.Combine(outputDirectory, "output.xlsx");
-
-            // Save the processed workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook processed and saved to: {outputPath}");
         }
-        catch (Exception ex)
+    }
+
+    class Program
+    {
+        static void Main()
         {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            const string inputPath = "sample.xlsx";
+            const string outputPath = "output.xlsx";
+
+            try
+            {
+                Workbook workbook;
+
+                // Load existing workbook if present; otherwise create a new one.
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    workbook = new Workbook();
+                }
+
+                var helper = new SpreadsheetHelper(workbook);
+                helper.ClearCalculationCache();
+
+                // Save the workbook to verify the process completed.
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unhandled exception: {ex.Message}");
+            }
         }
     }
 }

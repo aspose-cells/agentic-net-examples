@@ -1,55 +1,74 @@
-// Title: Create a PDF that contains only a worksheet‑scoped named range using Aspose.Cells for .NET (C#)
-// Common Searches: how to export only a worksheet scoped named range to PDF with Aspose.Cells in C# | Aspose.Cells C# set print area from a named range before saving as PDF | C# generate PDF from a specific Excel named range using Aspose.Cells | save Excel worksheet as PDF limited to a named range with Aspose.Cells | Aspose.Cells .NET define print area using worksheet scoped name for PDF output
-// Tags: Aspose.Cells set print area from worksheet scoped name | C# PDF export of Excel named range using Aspose.Cells | define print area via named range Aspose.Cells .NET | save workbook as PDF limited to specific range C# | Aspose.Cells worksheet scoped named range PDF generation
+// Title: Create a PDF containing only a worksheet‑scoped named range with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells export only a specific worksheet‑scoped named range to PDF | How to set print area from a worksheet‑scoped named range before saving as PDF using Aspose.Cells | Aspose.Cells .NET generate PDF from Excel named range without exporting the whole sheet | Save selected range as PDF in C# with Aspose.Cells workbook.Save | Retrieve worksheet‑scoped named range and convert to PDF using Aspose.Cells API
+// Tags: worksheet scoped named range print area Aspose.Cells | export selected Excel range to PDF C# | Aspose.Cells set print area from named range | save workbook as PDF using print area .NET | C# generate PDF from Excel named range
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel workbook, retrieves a worksheet‑scoped named range, assigns its reference to the worksheet's print area, and saves the workbook as a PDF so that only the defined range appears in the output, with basic file checks and exception handling.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example loads an Excel workbook, obtains a worksheet‑scoped named range, assigns its address to the worksheet's print area, and saves the workbook as a PDF so that only the defined range is exported.
+    class Program
     {
-        try
+        static void Main()
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
-            const string rangeName = "MyRange";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file \"{inputPath}\" was not found.");
-                return;
+                const string inputPath = "input.xlsx";
+                const string outputPath = "output.pdf";
+                const string sheetName = "Sheet1";
+                const string rangeName = "MyRange";
+
+                // Verify that the input file exists
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
+
+                // Load the workbook
+                Workbook workbook;
+                try
+                {
+                    workbook = new Workbook(inputPath);
+                }
+                catch (Exception loadEx)
+                {
+                    Console.WriteLine($"Failed to load workbook: {loadEx.Message}");
+                    return;
+                }
+
+                // Get the target worksheet
+                Worksheet sheet = workbook.Worksheets[sheetName];
+                if (sheet == null)
+                {
+                    Console.WriteLine($"Worksheet '{sheetName}' not found.");
+                    return;
+                }
+
+                // Retrieve the named range (worksheet‑scoped) from the workbook's Names collection
+                Name scopedRange = workbook.Worksheets.Names[rangeName];
+                if (scopedRange == null)
+                {
+                    Console.WriteLine($"Named range '{rangeName}' not found.");
+                    return;
+                }
+
+                // Set the print area to the range address (remove leading '=' if present)
+                string area = scopedRange.RefersTo;
+                if (area.StartsWith("="))
+                    area = area.Substring(1);
+                sheet.PageSetup.PrintArea = area;
+
+                // Save the workbook as PDF (only the print area will be exported)
+                workbook.Save(outputPath, SaveFormat.Pdf);
+                Console.WriteLine("PDF generated successfully.");
             }
-
-            // Load the source workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index or name as needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Retrieve the named range from the workbook's Names collection
-            // This collection includes both workbook‑scoped and worksheet‑scoped names
-            Name scopedRange = workbook.Worksheets.Names[rangeName];
-
-            if (scopedRange == null)
+            catch (Exception ex)
             {
-                Console.WriteLine($"The specified named range \"{rangeName}\" was not found.");
-                return;
+                Console.WriteLine($"Error: {ex.Message}");
             }
-
-            // Set the worksheet's print area to the range referenced by the named range
-            sheet.PageSetup.PrintArea = scopedRange.RefersTo;
-
-            // Save the workbook as PDF; only the defined print area will be included
-            workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"PDF saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

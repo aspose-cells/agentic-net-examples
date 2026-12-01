@@ -1,6 +1,6 @@
-// Title: Merge cells D8:E10, apply a fraction number format, and export the first worksheet chart to PNG using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# merge cells D8:E10 and set custom fraction format | How to export an Excel chart to PNG with Aspose.Cells .NET | Apply '# ?/?' number format to a merged range using Aspose.Cells in C# | Save workbook after merging cells and rendering chart image with Aspose.Cells | Create fraction style and apply to merged cells Aspose.Cells example
-// Tags: merge cells D8:E10 Aspose.Cells C# | fraction custom number format Aspose.Cells | export chart to PNG Aspose.Cells .NET | apply style to merged range Aspose.Cells | chart rendering image Aspose.Cells | save workbook after cell merge Aspose.Cells
+// Title: Merge cells D8:E10, apply a fraction number format, and export a chart as PNG using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# merge D8:E10 and set custom fraction format | Export first worksheet chart to PNG with Aspose.Cells .NET | Apply '# ?/?' number format to a merged range in Excel using Aspose.Cells | Create a sample column chart when none exists and save as PNG with Aspose.Cells | Configure ImageOrPrintOptions for one page per sheet while exporting chart
+// Tags: merge cells range Aspose.Cells C# | fraction number format style Aspose.Cells | chart export PNG Aspose.Cells | configure ImageOrPrintOptions for chart export | add column chart programmatically Aspose.Cells
 
 using System;
 using System.IO;
@@ -8,68 +8,75 @@ using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Rendering;
 
-// Alias to avoid conflict with System.Range
-using AsposeRange = Aspose.Cells.Range;
-
-// The C# program loads an existing Excel workbook, merges the range D8:E10 on the first worksheet, creates a custom fraction number format "# ?/?" and applies it to the merged cells, checks for a chart on the sheet and, if present, renders the first chart to a PNG image, and finally saves the modified workbook.
+// The example loads an existing workbook, merges the range D8:E10 on the first worksheet, applies a custom fraction number format ("# ?/?") to the merged cells, creates a sample column chart if the sheet has none, exports the first chart to a PNG image, and saves the updated workbook.
 class Program
 {
     static void Main()
     {
+        const string inputFile = "input.xlsx";
+        const string outputFile = "output.xlsx";
+        const string chartImageFile = "chart.png";
+
+        // Verify that the input workbook exists
+        if (!File.Exists(inputFile))
+        {
+            Console.WriteLine($"Error: Input file \"{inputFile}\" not found.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-            const string chartImagePath = "chart.png";
-
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputFile);
 
             // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Merge cells D8:E10 (zero‑based indices: row 7, column 3)
-            sheet.Cells.Merge(7, 3, 3, 2); // firstRow, firstColumn, totalRows, totalColumns
+            // Merge cells D8:E10 (row index 7, column index 3, height 3 rows, width 2 columns)
+            sheet.Cells.Merge(7, 3, 3, 2);
 
-            // Create a fraction number format style
+            // Create a style with fraction number format
             Style fractionStyle = workbook.CreateStyle();
-            fractionStyle.Custom = "# ?/?";
+            fractionStyle.Custom = "# ?/?"; // fraction format
 
             // Apply the style to the merged range
-            AsposeRange mergedRange = sheet.Cells.CreateRange("D8:E10");
+            Aspose.Cells.Range mergedRange = sheet.Cells.CreateRange("D8:E10");
             StyleFlag flag = new StyleFlag { NumberFormat = true };
             mergedRange.ApplyStyle(fractionStyle, flag);
 
-            // Export the first chart (if any) to a PNG image
-            if (sheet.Charts.Count > 0)
+            // Prepare image export options for PNG (default format is PNG when file extension is .png)
+            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
             {
-                try
+                OnePagePerSheet = true
+            };
+
+            // Export the first chart to PNG if it exists; otherwise create a simple chart and export it
+            try
+            {
+                if (sheet.Charts.Count > 0)
                 {
-                    Chart chart = sheet.Charts[0];
-                    ImageOrPrintOptions imgOptions = new ImageOrPrintOptions(); // defaults to PNG
-                    chart.ToImage(chartImagePath, imgOptions);
-                    Console.WriteLine($"Chart exported to '{chartImagePath}'.");
+                    Chart existingChart = sheet.Charts[0];
+                    existingChart.ToImage(chartImageFile, imgOptions);
                 }
-                catch (Exception ex)
+                else
                 {
-                    Console.WriteLine($"Failed to export chart: {ex.Message}");
+                    // Create a sample column chart using data from A1:B5
+                    int chartIdx = sheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
+                    Chart newChart = sheet.Charts[chartIdx];
+                    newChart.NSeries.Add("B1:B5", true);
+                    newChart.NSeries.CategoryData = "A1:A5";
+                    newChart.Title.Text = "Sample Chart";
+                    newChart.ToImage(chartImageFile, imgOptions);
                 }
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine("No charts found in the worksheet.");
+                Console.WriteLine($"Chart export error: {ex.Message}");
             }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved as '{outputPath}'.");
+            // Save the workbook if further changes need to be persisted
+            workbook.Save(outputFile);
+            Console.WriteLine("Processing completed successfully.");
         }
         catch (Exception ex)
         {

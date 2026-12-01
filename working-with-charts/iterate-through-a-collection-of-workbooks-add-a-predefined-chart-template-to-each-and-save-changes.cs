@@ -1,83 +1,86 @@
-// Title: Add the same column chart to multiple Excel workbooks and overwrite them using Aspose.Cells for .NET
-// AI Prompts: Write C# code that loads each .xlsx file from a supplied list, inserts a column chart with a fixed data range on the first worksheet, sets a custom title and legend, and saves the workbook back to its original location using Aspose.Cells. | Create a .NET batch routine that iterates over a collection of workbook paths, applies a predefined column chart template to each workbook's first sheet, and overwrites the existing files with the updated version.
-// Common Searches: how to add the same chart to many Excel files using Aspose.Cells C# | batch process Excel workbooks to insert a column chart Aspose.Cells | C# loop to add column chart to multiple .xlsx files and save changes | Aspose.Cells add chart to first worksheet programmatically | overwrite existing Excel workbook after adding chart with Aspose.Cells
-// Tags: add column chart to multiple workbooks Aspose.Cells | batch chart insertion .NET Excel | programmatic chart data range Aspose.Cells | overwrite original workbook after chart Aspose.Cells | iterate workbook list Aspose.Cells C#
+// Title: Batch add a column chart to multiple Excel workbooks using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells add column chart to each workbook in a folder | How to programmatically insert the same chart into many .xlsx files using Aspose.Cells | Iterate over Excel files and apply a chart template with Aspose.Cells .NET | Batch processing Excel workbooks to add charts in C# | Save modified workbooks to a different directory using Aspose.Cells
+// Tags: Aspose.Cells batch chart insertion C# | add column chart to Excel workbook using Aspose.Cells | process multiple .xlsx files programmatically Aspose.Cells | save modified workbooks to separate folder Aspose.Cells | apply chart template to worksheets Aspose.Cells .NET
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example iterates over a list of Excel file paths, loads each workbook with Aspose.Cells, adds a column chart to the first worksheet using a predefined data range, customizes the chart title and legend, and saves the workbook back to the original file, effectively overwriting it.
+// The C# program scans a directory for .xlsx files, loads each workbook with Aspose.Cells, adds a column chart to the first worksheet using a fixed data range, optionally sets a title and legend, and saves the updated workbook to a designated output folder.
 class Program
 {
     static void Main()
     {
-        // Collection of workbook file paths to process
-        List<string> workbookPaths = new List<string>
-        {
-            @"C:\Workbooks\Report1.xlsx",
-            @"C:\Workbooks\Report2.xlsx",
-            // add more paths as needed
-        };
+        // Folder containing the workbooks to process
+        string sourceFolder = @"C:\Workbooks";
+        // Optional: folder to save the modified workbooks (can be same as sourceFolder to overwrite)
+        string outputFolder = @"C:\Workbooks\Modified";
 
-        foreach (string path in workbookPaths)
+        // Ensure source folder exists
+        if (!Directory.Exists(sourceFolder))
         {
-            // Verify that the file exists before attempting to load
-            if (!File.Exists(path))
-            {
-                Console.WriteLine($"File not found: {path}");
-                continue;
-            }
+            Console.WriteLine($"Source folder does not exist: {sourceFolder}");
+            return;
+        }
 
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
+
+        // Get all Excel files in the source folder
+        string[] workbookFiles = Directory.GetFiles(sourceFolder, "*.xlsx");
+
+        foreach (string filePath in workbookFiles)
+        {
             try
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(path);
+                // Verify the file still exists before loading
+                if (!File.Exists(filePath))
+                {
+                    Console.WriteLine($"File not found (skipped): {filePath}");
+                    continue;
+                }
 
-                // Get the first worksheet (or specify the target worksheet)
+                // Load the workbook
+                Workbook workbook = new Workbook(filePath);
+
+                // Use the first worksheet (adjust index if needed)
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // Define the position and size of the chart (in cells)
-                int upperLeftRow = 5;      // row index where chart starts
-                int upperLeftColumn = 1;   // column index where chart starts
-                int height = 15;           // number of rows the chart occupies
-                int width = 10;            // number of columns the chart occupies
+                // Define chart placement
+                int upperLeftRow = 5;
+                int upperLeftColumn = 0;
+                int lowerRightRow = 20;
+                int lowerRightColumn = 10;
 
-                // Add a column chart
-                int chartIndex = sheet.Charts.Add(ChartType.Column, upperLeftRow, upperLeftColumn, height, width);
+                // Add a column chart and obtain its index
+                int chartIndex = sheet.Charts.Add(ChartType.Column, upperLeftRow, upperLeftColumn, lowerRightRow, lowerRightColumn);
+                // Retrieve the chart object
                 Chart chart = sheet.Charts[chartIndex];
 
-                // Set chart title
-                chart.Title.Text = "Sales Summary";
+                // Define the data range for the chart (adjust as needed)
+                // Here we assume data is in cells A1:B5 on the same worksheet
+                chart.NSeries.Add("A1:B5", true);
 
-                // Example data range for the chart (adjust to your data layout)
-                // Assuming data is in A1:B5 (A column = categories, B column = values)
-                int dataFirstRow = 0;
-                int dataFirstColumn = 0;
-                int dataLastRow = 4;
-                int dataLastColumn = 1;
+                // Optional: set chart title
+                chart.Title.Text = "Sample Chart";
 
-                // Build the range string (e.g., Sheet1!$A$1:$B$5)
-                string range = $"{sheet.Name}!${CellsHelper.ColumnIndexToName(dataFirstColumn)}${dataFirstRow + 1}:${CellsHelper.ColumnIndexToName(dataLastColumn)}${dataLastRow + 1}";
-
-                // Add a series to the chart using the data range
-                int seriesIndex = chart.NSeries.Add(range, true);
-                chart.NSeries[seriesIndex].Name = "Quarterly Sales";
-
-                // Optional: customize axes, legend, etc.
-                chart.ShowLegend = true;
+                // Optional: set legend position
                 chart.Legend.Position = LegendPositionType.Right;
 
-                // Save changes back to the original file
-                workbook.Save(path, SaveFormat.Xlsx);
-                Console.WriteLine($"Chart added and workbook saved: {path}");
+                // Save the modified workbook (overwrites original or saves to new location)
+                string fileName = Path.GetFileName(filePath);
+                string outputPath = Path.Combine(outputFolder, fileName);
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Processed and saved: {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error processing file '{path}': {ex.Message}");
+                Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
             }
         }
+
+        Console.WriteLine("All workbooks have been processed.");
     }
 }

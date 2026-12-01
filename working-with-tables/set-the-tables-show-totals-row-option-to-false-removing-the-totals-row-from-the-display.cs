@@ -1,41 +1,39 @@
-// Title: Hide the totals row of an Excel table using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code with Aspose.Cells that loads a workbook, accesses the first ListObject in the first worksheet, sets its ShowTotals property to false, and saves the updated file. | Show how to programmatically disable the totals row of an Excel table in a .NET application by using the Aspose.Cells ListObject API.
-// Common Searches: C# Aspose.Cells hide totals row in Excel table | How to set ShowTotals false for a ListObject with Aspose.Cells | Remove totals row from Excel worksheet programmatically using Aspose.Cells .NET | Aspose.Cells disable table totals row without affecting data | Set ShowTotals property to false for first table in workbook Aspose.Cells
-// Tags: Aspose.Cells ListObject ShowTotals false | C# disable Excel table totals row | Aspose.Cells modify table display options | Excel table totals row removal .NET | Aspose.Cells suppress table totals row
+// Title: Disable the totals row of an Excel table with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# hide totals row in Excel ListObject | remove totals row from Excel table using Aspose.Cells .NET | set ShowTotals false for worksheet table in C# | how to turn off totals row display in Aspose.Cells workbook | programmatically hide Excel table totals row with Aspose.Cells API
+// Tags: Aspose.Cells ShowTotals property | C# hide Excel table totals row | disable worksheet ListObject totals row | Aspose.Cells table display settings | Excel table totals row removal .NET
 
-using Aspose.Cells;
-using Aspose.Cells.Tables;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Tables;
 
-// The example loads Input.xlsx, checks for a ListObject in the first worksheet, sets its ShowTotals property to false to hide the totals row, and saves the result as Output.xlsx, handling missing files and runtime errors.
+// The example loads a workbook, checks the first worksheet for a ListObject, sets its ShowTotals property to false to hide the totals row, and saves the result, demonstrating how to disable the totals row display in an Excel table using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
         try
         {
-            const string inputPath = "Input.xlsx";
-            const string outputPath = "Output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Verify that the input file exists
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the existing workbook
+            // Load the workbook from the input file
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Ensure the worksheet contains at least one table (ListObject)
-            if (sheet.ListObjects.Count > 0)
+            // If the worksheet contains at least one table (ListObject)
+            if (worksheet.ListObjects.Count > 0)
             {
-                // Get the first table in the worksheet
-                ListObject table = sheet.ListObjects[0];
+                ListObject table = worksheet.ListObjects[0];
 
                 // Disable the display of the totals row
                 table.ShowTotals = false;
@@ -45,14 +43,14 @@ class Program
                 Console.WriteLine("No tables found in the worksheet.");
             }
 
-            // Save the modified workbook
+            // Save the modified workbook to the output file
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Handle any runtime errors gracefully
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

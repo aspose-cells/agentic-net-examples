@@ -1,63 +1,89 @@
-// Title: Export every worksheet from a merged Excel workbook to individual CSV files using Aspose.Cells for .NET
-// Common Searches: C# code to save each sheet of a merged workbook as separate CSV with Aspose.Cells | How to loop through worksheets and export to CSV using Aspose.Cells .NET | Extract worksheets to CSV files from a combined Excel file in C# | Aspose.Cells export multiple sheets to CSV programmatically | Create one‑sheet workbook per worksheet and save as CSV in .NET
-// Tags: export worksheets to CSV Aspose.Cells | iterate workbook sheets C# | single-sheet workbook creation Aspose.Cells | save worksheet as CSV .NET | merged Excel workbook processing Aspose.Cells
+// Title: Export each worksheet from a merged Excel workbook to separate CSV files using Aspose.Cells for .NET
+// Common Searches: C# code to save every sheet of a merged .xlsx as individual CSV files with Aspose.Cells | How to iterate worksheets in Aspose.Cells and export them to CSV in .NET | Aspose.Cells .NET export multiple worksheets to separate CSV files with UTF-8 encoding | Create CSV files for each worksheet after merging workbooks using Aspose.Cells | Save each worksheet as CSV using TxtSaveOptions in Aspose.Cells C#
+// Tags: Aspose.Cells TxtSaveOptions CSV export | C# iterate workbook worksheets | save single-sheet workbook as CSV | UTF-8 encoding for CSV with Aspose.Cells | output folder for CSV exports in .NET | export merged workbook sheets to separate CSV files
 
 using System;
 using System.IO;
+using System.Text;
 using Aspose.Cells;
 
-// The example loads a merged Excel workbook, iterates through all its worksheets, creates a new one‑sheet workbook for each sheet, copies the original content while preserving the sheet name, and saves each workbook as a CSV file named after the worksheet, handling missing files and export errors.
-class ExportWorksheetsToCsv
+namespace ExportWorksheetsToCsv
 {
-    static void Main()
+    // The example loads a merged Excel file, ensures an output directory exists, loops through all worksheets, copies each sheet into a new single‑sheet workbook, builds a safe CSV filename, configures TxtSaveOptions with UTF‑8 encoding, and saves each sheet as an individual CSV file while logging successes and errors.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Path to the merged workbook file (XLSX, XLS, etc.)
-            string workbookPath = "MergedWorkbook.xlsx";
+            // Path to the merged workbook (adjust as needed)
+            string workbookPath = "merged.xlsx";
 
             // Verify that the source workbook exists
             if (!File.Exists(workbookPath))
             {
-                Console.WriteLine($"Error: Workbook file \"{workbookPath}\" not found.");
+                Console.WriteLine($"Error: The workbook file '{workbookPath}' was not found.");
                 return;
             }
 
-            // Load the workbook using Aspose.Cells
-            Workbook workbook = new Workbook(workbookPath);
+            // Directory where CSV files will be saved
+            string outputDirectory = "CsvExports";
 
-            // Iterate through all worksheets in the workbook
+            // Ensure the output directory exists
+            if (!Directory.Exists(outputDirectory))
+            {
+                Directory.CreateDirectory(outputDirectory);
+            }
+
+            Workbook workbook = null;
+            try
+            {
+                // Load the merged workbook
+                workbook = new Workbook(workbookPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                return;
+            }
+
+            // Iterate through each worksheet in the workbook
             foreach (Worksheet sheet in workbook.Worksheets)
             {
                 try
                 {
-                    // Create a new workbook that will contain only the current worksheet
+                    // Create a new workbook containing only the current worksheet
                     Workbook singleSheetWorkbook = new Workbook();
 
-                    // The new workbook contains one default sheet; copy the source sheet into it
-                    Worksheet destSheet = singleSheetWorkbook.Worksheets[0];
-                    destSheet.Name = sheet.Name;          // Preserve original sheet name
-                    destSheet.Copy(sheet);                // Copy contents and formatting
+                    // Get the default (first) worksheet in the new workbook
+                    Worksheet newSheet = singleSheetWorkbook.Worksheets[0];
 
-                    // Define CSV file name based on worksheet name
-                    string csvFileName = $"{sheet.Name}.csv";
+                    // Copy the source worksheet's content into the new workbook
+                    newSheet.Copy(sheet);
+                    newSheet.Name = sheet.Name;
 
-                    // Save the single‑sheet workbook as CSV
-                    singleSheetWorkbook.Save(csvFileName, SaveFormat.Csv);
+                    // Build a safe CSV file name (replace invalid file chars)
+                    string safeSheetName = string.Join("_", sheet.Name.Split(Path.GetInvalidFileNameChars()));
+                    string csvFilePath = Path.Combine(outputDirectory, $"{safeSheetName}.csv");
 
-                    Console.WriteLine($"Exported \"{sheet.Name}\" to \"{csvFileName}\".");
+                    // Configure CSV save options
+                    TxtSaveOptions saveOptions = new TxtSaveOptions(SaveFormat.Csv)
+                    {
+                        // Example: set delimiter and encoding if needed
+                        // Separator = ',',
+                        Encoding = Encoding.UTF8
+                    };
+
+                    // Save the single-sheet workbook as CSV
+                    singleSheetWorkbook.Save(csvFilePath, saveOptions);
+
+                    Console.WriteLine($"Exported worksheet '{sheet.Name}' to CSV: {csvFilePath}");
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Failed to export sheet \"{sheet.Name}\": {ex.Message}");
+                    Console.WriteLine($"Failed to export worksheet '{sheet.Name}': {ex.Message}");
                 }
             }
 
-            Console.WriteLine("Export completed.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("All worksheets have been processed.");
         }
     }
 }

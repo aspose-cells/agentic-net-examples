@@ -1,59 +1,51 @@
-// Title: Load only custom XML parts from an Excel workbook with Aspose.Cells LoadOptions in C# (skip worksheet data)
-// Common Searches: Aspose.Cells C# load workbook without reading cell values to extract custom XML parts | How to use LoadOptions to retrieve only custom XML parts from an XLSX file in .NET | Extract Excel file metadata while avoiding loading worksheets with Aspose.Cells | C# example for loading only custom XML parts from a spreadsheet using Aspose.Cells | Skip worksheet data when opening an Excel workbook with Aspose.Cells LoadOptions
-// Tags: Aspose.Cells LoadOptions custom XML extraction | load workbook without cell data C# | Excel custom XML parts retrieval Aspose | metadata extraction from XLSX using LoadOptions | skip worksheet loading Aspose.Cells
+// Title: Load only custom XML parts from an Excel workbook using Aspose.Cells LoadOptions in C# (skip worksheet data)
+// Common Searches: C# Aspose.Cells load workbook without loading worksheets | How to read custom XML parts from an XLSX file with Aspose.Cells | Extract Excel custom XML parts without loading cell data in .NET | LoadOptions to skip sheet data when opening an Excel file using Aspose.Cells | Retrieve workbook metadata only with Aspose.Cells in C#
+// Tags: Aspose.Cells LoadOptions custom XML extraction | C# load workbook without worksheet data | extract custom XML parts from XLSX | metadata‑only workbook loading Aspose.Cells | skip cell data using LoadOptions
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using System.Text;
-using Aspose.Cells;
 
-// The sample checks for the input XLSX file, creates a LoadOptions instance, opens the workbook, and iterates through its CustomXmlParts collection. For each part it reads the byte[] data, converts it to a UTF‑8 string, and outputs the character length, allowing metadata extraction without loading worksheet cell data.
+// Demonstrates how to create a LoadOptions object for an XLSX file, open the workbook with Aspose.Cells, and iterate the CustomXmlParts collection to obtain each part's ID and XML content. The example notes that the current Aspose.Cells API does not provide a dedicated flag to load only custom XML parts, so the workbook is opened normally while cell data is effectively ignored for metadata extraction.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
+        // Path to the source workbook
+        string sourcePath = "input.xlsx";
 
-        // Verify that the input file exists before attempting to load it.
-        if (!File.Exists(inputPath))
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(sourcePath))
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
+            Console.WriteLine($"Error: The file \"{sourcePath}\" was not found.");
             return;
         }
 
         try
         {
-            // Load the workbook with default load options.
+            // Load the workbook (no special option for loading only custom XML parts in current API)
             LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
-            Workbook workbook = new Workbook(inputPath, loadOptions);
+            Workbook workbook = new Workbook(sourcePath, loadOptions);
 
-            // Iterate through custom XML parts and display their content size.
-            for (int i = 0; i < workbook.CustomXmlParts.Count; i++)
+            // Extract and display custom XML parts
+            if (workbook.CustomXmlParts.Count == 0)
             {
-                try
+                Console.WriteLine("No custom XML parts found in the workbook.");
+            }
+            else
+            {
+                foreach (object obj in workbook.CustomXmlParts)
                 {
-                    // Use dynamic to avoid compile‑time dependency on the CustomXmlPart type.
-                    dynamic xmlPart = workbook.CustomXmlParts[i];
-                    byte[] data = xmlPart.Data as byte[];
-                    if (data != null)
-                    {
-                        string xmlContent = Encoding.UTF8.GetString(data);
-                        Console.WriteLine($"Custom XML part size: {xmlContent.Length} characters");
-                    }
-                    else
-                    {
-                        Console.WriteLine("Custom XML part data is null or not a byte array.");
-                    }
-                }
-                catch (Exception innerEx)
-                {
-                    Console.WriteLine($"Error processing XML part at index {i}: {innerEx.Message}");
+                    // Use dynamic to access properties of the custom XML part at runtime
+                    dynamic part = obj;
+                    Console.WriteLine($"Part ID: {part.Id}");
+                    Console.WriteLine($"XML Content: {part.Data}");
                 }
             }
         }
         catch (Exception ex)
         {
-            // Handle any runtime errors gracefully.
+            // Catch any runtime exceptions and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

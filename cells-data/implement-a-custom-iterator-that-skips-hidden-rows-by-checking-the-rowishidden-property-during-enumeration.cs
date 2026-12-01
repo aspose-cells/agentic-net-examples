@@ -1,74 +1,88 @@
-// Title: C# custom iterator to enumerate only visible rows in an Aspose.Cells worksheet
-// AI Prompts: Generate a C# GetVisibleRows method that yields each Row from a Worksheet where Row.IsHidden is false using Aspose.Cells. | Write code that creates a VisibleRowEnumerator class for an Aspose.Cells worksheet and prints the index of every non‑hidden row. | Show how to implement an iterator that skips hidden rows while looping through Worksheet.Cells.Rows in a .NET Excel processing routine.
-// Common Searches: how to iterate over only visible rows in an Aspose.Cells worksheet using C# | C# example for filtering out hidden rows with Aspose.Cells | enumerate non‑hidden rows in Excel file with Aspose.Cells for .NET | custom iterator to skip hidden rows in Aspose.Cells workbook | retrieve visible row indices from a worksheet using Aspose.Cells API
-// Tags: enumerate visible rows Aspose.Cells | skip hidden rows iterator C# | filter worksheet rows by IsHidden | custom Excel row enumerator .NET | process non‑hidden rows Aspose.Cells
+// Title: Create a C# custom iterator that enumerates only visible rows in an Aspose.Cells worksheet
+// Common Searches: C# how to skip hidden rows when looping through Aspose.Cells worksheet rows | custom IEnumerable to filter visible rows in an Excel file using Aspose.Cells | enumerate only non‑hidden rows with Aspose.Cells API in C# | iterate over visible rows in a workbook worksheet without processing hidden rows | Aspose.Cells C# example for Row.IsHidden based row filtering
+// Tags: visible rows iterator Aspose.Cells | skip hidden rows C# enumerable | filter worksheet rows by Row.IsHidden | custom IEnumerable for Excel rows | process only visible rows in workbook
 
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The example defines a VisibleRowEnumerator class with a GetVisibleRows method that yields only rows whose IsHidden property is false from a given Worksheet. It loads an Excel workbook, creates the enumerator, and writes each visible row's index to the console.
-public class VisibleRowEnumerator
+namespace AsposeCellsHiddenRowIterator
 {
-    private readonly Worksheet _worksheet;
-
-    public VisibleRowEnumerator(Worksheet worksheet)
+    // Custom enumerable that iterates only over visible rows in a worksheet
+    // The sample defines a VisibleRowEnumerable that implements IEnumerable<Row> and yields rows from a worksheet only when Row.IsHidden is false. It demonstrates loading a workbook, obtaining a worksheet, and using the custom iterator to process each visible row (e.g., printing its index) before optionally saving the file.
+    public class VisibleRowEnumerable : IEnumerable<Row>
     {
-        _worksheet = worksheet;
-    }
+        private readonly Worksheet _worksheet;
 
-    // Iterator that yields rows which are not hidden
-    public IEnumerable<Row> GetVisibleRows()
-    {
-        // Iterate through all rows in the worksheet
-        foreach (Row row in _worksheet.Cells.Rows)
+        public VisibleRowEnumerable(Worksheet worksheet)
         {
-            // Skip rows that are hidden
-            if (row.IsHidden)
-                continue;
-
-            yield return row;
-        }
-    }
-}
-
-public class Program
-{
-    public static void Main(string[] args)
-    {
-        // Path to the input workbook
-        string inputPath = "input.xlsx";
-
-        // Verify that the file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-            return;
+            _worksheet = worksheet;
         }
 
-        try
+        public IEnumerator<Row> GetEnumerator()
         {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet (index 0)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Create the visible row enumerator
-            var enumerator = new VisibleRowEnumerator(sheet);
-
-            // Process each visible row
-            foreach (Row visibleRow in enumerator.GetVisibleRows())
+            // Iterate through all rows in the worksheet's Cells collection
+            foreach (Row row in _worksheet.Cells.Rows)
             {
-                // Example processing: output the row index
-                Console.WriteLine($"Visible Row Index: {visibleRow.Index}");
+                // Skip rows that are hidden
+                if (!row.IsHidden)
+                {
+                    yield return row;
+                }
             }
         }
-        catch (Exception ex)
+
+        IEnumerator IEnumerable.GetEnumerator()
         {
-            // Catch any runtime exceptions and display an error message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            return GetEnumerator();
+        }
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            // Verify that the input file exists before attempting to load it
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook (no password supplied). If the file is password‑protected,
+                // a CellsException will be thrown and handled in the catch block.
+                Workbook workbook = new Workbook(inputPath);
+
+                // Get the first worksheet (or any specific worksheet)
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Use the custom iterator to process only visible rows
+                foreach (Row visibleRow in new VisibleRowEnumerable(worksheet))
+                {
+                    // Example processing: print the row index
+                    Console.WriteLine($"Processing visible row: {visibleRow.Index}");
+                    // Additional logic can be placed here
+                }
+
+                // Save the workbook if any modifications were made (optional)
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (CellsException ex) when (ex.Message.Contains("password"))
+            {
+                Console.WriteLine("Error: The workbook is password protected. Provide a valid password to open it.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            }
         }
     }
 }

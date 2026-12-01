@@ -1,23 +1,23 @@
-// Title: Counting comments per author in an Excel worksheet with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells count how many comments each author has in an Excel sheet | retrieve comment author statistics from a workbook using Aspose.Cells | aggregate Excel comment authors with Aspose.Cells comment collection | load Excel file and tally comment authors in .NET
-// Tags: Aspose.Cells comment author counting | C# iterate worksheet CommentCollection | Excel comment aggregation using Aspose.Cells | case-insensitive dictionary for author tally | load workbook and process comments Aspose
+// Title: C# code to count comments per author in an Excel worksheet using Aspose.Cells
+// Common Searches: Aspose.Cells C# count how many comments each author has in an Excel sheet | Get comment author statistics from a .xlsx file with Aspose.Cells for .NET | Iterate worksheet comments and group by author using Aspose.Cells API | C# example to tally Excel cell comments per author with Aspose.Cells | How to handle missing comment author values when counting comments in Aspose.Cells
+// Tags: Aspose.Cells comment author counting | enumerate worksheet comments .NET | group Excel comments by author C# | case‑insensitive dictionary for comment aggregation | load workbook and process comments Aspose.Cells | error handling for missing Excel file Aspose.Cells
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, accesses the first worksheet's CommentCollection, and uses a case‑insensitive dictionary to count how many comments each author has made, then outputs the totals to the console.
+// The sample loads an .xlsx workbook, selects the first worksheet, iterates through its Comments collection, and uses a case‑insensitive dictionary to tally the number of comments each author made. It prints each author with their comment count and includes checks for missing files and load errors.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
+        const string inputFile = "input.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        // Verify that the input file exists before attempting to load it
+        if (!File.Exists(inputFile))
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
+            Console.WriteLine($"Error: The file \"{inputFile}\" was not found.");
             return;
         }
 
@@ -25,27 +25,24 @@ class Program
         try
         {
             // Load the workbook
-            workbook = new Workbook(inputPath);
+            workbook = new Workbook(inputFile);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Failed to load workbook: {ex.Message}");
+            Console.WriteLine($"Error loading workbook: {ex.Message}");
             return;
         }
 
+        // Choose the first worksheet for processing
+        Worksheet worksheet = workbook.Worksheets[0];
+
+        // Dictionary to store comment count per author (case‑insensitive)
+        var authorCommentCount = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
         try
         {
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Use regular comments collection (ThreadedComments may not be available in older versions)
-            CommentCollection comments = sheet.Comments;
-
-            // Dictionary to hold author name and comment count (case‑insensitive)
-            Dictionary<string, int> authorCommentCount = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-
-            // Iterate through all comments
-            foreach (Comment comment in comments)
+            // Iterate through all regular comments in the worksheet
+            foreach (Comment comment in worksheet.Comments)
             {
                 string author = comment.Author ?? "Unknown";
 
@@ -54,20 +51,17 @@ class Program
                 else
                     authorCommentCount[author] = 1;
             }
-
-            // Output the result
-            Console.WriteLine("Comment count per author:");
-            foreach (var kvp in authorCommentCount)
-            {
-                Console.WriteLine($"{kvp.Key}: {kvp.Value}");
-            }
-
-            // (Optional) Save the workbook if any changes were made
-            // workbook.Save("output.xlsx");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred while processing the worksheet: {ex.Message}");
+            Console.WriteLine($"Error processing comments: {ex.Message}");
+            return;
+        }
+
+        // Output the results
+        foreach (KeyValuePair<string, int> kvp in authorCommentCount)
+        {
+            Console.WriteLine($"Author: {kvp.Key}, Comments: {kvp.Value}");
         }
     }
 }

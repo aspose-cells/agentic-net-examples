@@ -1,65 +1,107 @@
-// Title: How to remove a named slicer from every worksheet in an Excel file with Aspose.Cells for .NET
-// AI Prompts: Generate C# code that opens an .xlsx file, finds a slicer called 'MySlicer' on any worksheet, deletes it, and saves the workbook as a new file using Aspose.Cells. | Write a method that verifies the input Excel file exists, iterates through all worksheets, removes slicers matching a supplied name, and returns a status message while handling exceptions with Aspose.Cells. | Create a console application that logs which worksheets contained the target slicer, removes those slicers, and writes the updated workbook to a specified output path using Aspose.Cells for .NET.
-// Common Searches: aspnet remove slicer by name from Excel workbook using Aspose.Cells | c# delete specific slicer from all sheets in .xlsx with Aspose.Cells | how to programmatically remove slicer to stop pivot refresh in Aspose.Cells | sample code for removing slicer and saving workbook in Aspose.Cells for .NET | Aspose.Cells example to iterate worksheets and delete slicer
-// Tags: Aspose.Cells remove slicer by name | C# delete Excel slicer programmatically | iterate worksheets to delete slicer Aspose.Cells | save workbook after slicer removal | handle missing slicer exception Aspose.Cells
+// Title: Detach a slicer from its pivot table in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# remove slicer pivot connection example | How to disconnect a slicer from a pivot table with Aspose.Cells | C# code to stop slicer updates on a pivot table in Aspose.Cells | RemovePivotConnection method usage in Aspose.Cells slicer | Detach slicer from pivot table in Excel using Aspose.Cells .NET
+// Tags: aspnet cells slicer remove pivot connection | c# aspose.cells detach slicer from pivot | aspose.cells removepivotconnection method | excel slicer pivot unlink aspose.cells | aspose.cells slicer manipulation c#
 
-using Aspose.Cells;
-using Aspose.Cells.Slicers;
 using System;
-using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Pivot;
+using Aspose.Cells.Slicers;
 
-// The example loads an existing workbook, checks that the input .xlsx file is present, iterates through each worksheet, removes any slicer whose Name matches the specified value, logs the removal actions, and saves the modified workbook to a new file while handling potential errors.
-class RemoveSlicerPivotConnection
+namespace RemoveSlicerPivotConnectionDemo
 {
-    static void Main()
+    // The example creates a workbook, adds sample data, builds a pivot table, inserts a slicer linked to the pivot, then calls RemovePivotConnection to detach the slicer, preventing automatic pivot updates, and finally saves the Excel file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-            const string slicerName = "MySlicer";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and populate it with sample data.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet dataSheet = workbook.Worksheets[0];
+                dataSheet.Name = "Data";
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+                // Header row
+                dataSheet.Cells["A1"].PutValue("Product");
+                dataSheet.Cells["B1"].PutValue("Region");
+                dataSheet.Cells["C1"].PutValue("Sales");
 
-            bool slicerRemoved = false;
-
-            // Iterate through all worksheets and remove slicers with the specified name
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                // Iterate backwards because we may remove items while iterating
-                for (int i = sheet.Slicers.Count - 1; i >= 0; i--)
+                // Sample data
+                string[,] sample = new string[,]
                 {
-                    Slicer slicer = sheet.Slicers[i];
-                    if (slicer.Name.Equals(slicerName, StringComparison.OrdinalIgnoreCase))
-                    {
-                        // Remove the slicer from the worksheet
-                        sheet.Slicers.RemoveAt(i);
-                        slicerRemoved = true;
-                        Console.WriteLine($"Removed slicer '{slicerName}' from worksheet '{sheet.Name}'.");
-                    }
+                    { "Apple",  "North", "1200" },
+                    { "Apple",  "South", "850"  },
+                    { "Banana", "North", "950"  },
+                    { "Banana", "South", "770"  },
+                    { "Cherry", "North", "430"  },
+                    { "Cherry", "South", "610"  }
+                };
+
+                for (int i = 0; i < sample.GetLength(0); i++)
+                {
+                    dataSheet.Cells[i + 2, 0].PutValue(sample[i, 0]); // Product
+                    dataSheet.Cells[i + 2, 1].PutValue(sample[i, 1]); // Region
+                    dataSheet.Cells[i + 2, 2].PutValue(Convert.ToDouble(sample[i, 2])); // Sales
                 }
-            }
 
-            if (!slicerRemoved)
+                // -----------------------------------------------------------------
+                // 2. Add a PivotTable based on the data range.
+                // -----------------------------------------------------------------
+                Worksheet pivotSheet = workbook.Worksheets.Add("Pivot");
+                PivotTableCollection pivotTables = pivotSheet.PivotTables;
+
+                // Define the source range (including headers)
+                string sourceRange = "=Data!A1:C7";
+
+                // Destination cell for the pivot table
+                string destCell = "A3";
+
+                int pivotIndex = pivotTables.Add(sourceRange, destCell, "SalesPivot");
+                PivotTable pivotTable = pivotTables[pivotIndex];
+
+                // Configure the pivot fields
+                pivotTable.AddFieldToArea(PivotFieldType.Row, "Product");
+                pivotTable.AddFieldToArea(PivotFieldType.Column, "Region");
+                pivotTable.AddFieldToArea(PivotFieldType.Data, "Sales");
+
+                // Refresh and calculate the pivot data
+                pivotTable.RefreshData();
+                pivotTable.CalculateData();
+
+                // -----------------------------------------------------------------
+                // 3. Add a slicer that is initially connected to the pivot table.
+                // -----------------------------------------------------------------
+                // The correct overload is Add(PivotTable pivot, string destCellName, int baseFieldIndex)
+                // "Product" is the first field (index 0) in the source data.
+                int slicerIndex = pivotSheet.Slicers.Add(pivotTable, "E3", 0);
+                Slicer slicer = pivotSheet.Slicers[slicerIndex];
+
+                Console.WriteLine("Slicer created and connected to pivot table.");
+
+                // -----------------------------------------------------------------
+                // 4. Remove the pivot connection from the slicer.
+                //    After this call the slicer will no longer trigger automatic
+                //    updates of the pivot table when its selection changes.
+                // -----------------------------------------------------------------
+                slicer.RemovePivotConnection(pivotTable);
+                Console.WriteLine("Pivot connection removed from slicer.");
+
+                // -----------------------------------------------------------------
+                // 5. Save the workbook to verify the result.
+                // -----------------------------------------------------------------
+                string outputPath = "RemovePivotConnectionDemo.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
             {
-                Console.WriteLine($"Slicer '{slicerName}' not found in the workbook.");
+                Console.Error.WriteLine("An error occurred:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+                Environment.ExitCode = 1;
             }
-
-            // Save the workbook with the slicer removed
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved as '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

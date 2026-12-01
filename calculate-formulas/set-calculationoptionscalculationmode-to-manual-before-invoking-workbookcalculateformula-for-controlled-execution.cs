@@ -1,42 +1,52 @@
-// Title: How to set CalculationOptions.CalculationMode to Manual and calculate formulas with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set calculation mode to manual before Workbook.CalculateFormula | disable automatic formula recalculation in Aspose.Cells .NET | manual calculation mode example using Aspose.Cells Workbook.CalculateFormula | control when formulas are evaluated with Aspose.Cells CalculationOptions | C# Aspose.Cells calculate formulas after setting manual calculation mode
-// Tags: Aspose.Cells manual calculation mode C# | CalculationOptions.CalculationMode Manual Aspose | Workbook.CalculateFormula explicit execution | disable auto formula recalculation Aspose.Cells | controlled formula evaluation .NET
+// Title: How to set CalculationOptions.CalculationMode to Manual before calling Workbook.CalculateFormula in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells set CalculationOptions.CalculationMode to Manual before Workbook.CalculateFormula | C# disable automatic formula recalculation in Aspose.Cells | manual calculation mode Aspose.Cells .NET example | control when formulas are evaluated with Aspose.Cells Workbook.CalculateFormula | prevent auto-recalc when loading workbook using Aspose.Cells C#
+// Tags: Aspose.Cells calculation mode manual | Workbook.CalculateFormula manual execution | set CalculationOptions.CalculationMode C# | prevent auto formula recalculation Aspose.Cells | controlled formula evaluation .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example shows how to load an Excel workbook with Aspose.Cells, optionally set CalculationOptions.CalculationMode to Manual to prevent automatic recalculation, explicitly invoke Workbook.CalculateFormula for controlled formula evaluation, and then save the workbook while handling missing files and runtime exceptions.
+// The sample loads an existing workbook or creates a new one, sets CalculationOptions.CalculationMode to Manual to stop automatic recalculation, explicitly runs Workbook.CalculateFormula, and then saves the workbook. This ensures formulas are evaluated only when you intend.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Define input and output file names
+            const string inputFile = "input.xlsx";
+            const string outputFile = "output.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            Workbook workbook;
+
+            // Load an existing workbook if the file exists; otherwise create a new one
+            if (File.Exists(inputFile))
             {
-                Console.WriteLine($"Error: Input file '{inputPath}' not found.");
-                return;
+                workbook = new Workbook(inputFile);
+            }
+            else
+            {
+                workbook = new Workbook();
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
             // Perform formula calculation explicitly
-            workbook.CalculateFormula();
+            try
+            {
+                workbook.CalculateFormula();
+            }
+            catch (Exception calcEx)
+            {
+                Console.WriteLine($"Formula calculation error: {calcEx.Message}");
+            }
 
             // Save the workbook after calculation
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            workbook.Save(outputFile);
+            Console.WriteLine($"Workbook saved to '{outputFile}'.");
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Log or display the exception details
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,47 +1,47 @@
-// Title: How to create a diagonal stripe background style and apply it to cells V1:V10 using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set diagonal stripe pattern for a specific cell range | Apply a custom background style to the range V1 V10 with Aspose.Cells .NET | Create an Excel style with foreground and background colors in C# using Aspose.Cells | Use StyleFlag.All to apply a style to multiple cells in Aspose.Cells | Save a workbook after styling cells with diagonal stripes in C#
-// Tags: diagonal stripe background style Aspose.Cells | apply style to range V1 V10 C# | foreground background color settings Aspose.Cells | StyleFlag All usage Aspose.Cells | export styled workbook to Excel .NET
+// Title: Create and apply a diagonal stripe background style to range V1:V10 using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set diagonal stripe pattern for a specific range | Apply custom background style to cells V1 through V10 in a .NET workbook | Create style with BackgroundType.DiagonalStripe and use ApplyStyle on a range | How to use CreateRange and ApplyStyle to format cells in Aspose.Cells | Set black diagonal stripes on yellow fill for a column in Aspose.Cells
+// Tags: diagonal stripe style Aspose.Cells | apply style to specific range C# | BackgroundType.DiagonalStripe pattern | CreateRange V1 V10 Aspose.Cells | Workbook.Save Excel workbook Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.Drawing;
+using Aspose.Cells;
 
-// Alias to avoid conflict with System.Range
-using AsposeRange = Aspose.Cells.Range;
-
-// The example creates a new workbook, defines a style with a diagonal stripe pattern (LightBlue foreground on White background), applies the style to cells V1 through V10 on the first worksheet, and saves the workbook as Output.xlsx.
-class Program
+namespace AsposeCellsDiagonalStripeExample
 {
-    static void Main()
+    // The example creates a new workbook, defines a style with a diagonal stripe pattern (black stripes on a yellow fill), creates the cell range V1:V10, applies the custom style to that range, and saves the workbook as DiagonalStripe_V1_V10.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // Create a new style and set diagonal stripe pattern
+                Style diagonalStripeStyle = workbook.CreateStyle();
+                diagonalStripeStyle.Pattern = BackgroundType.DiagonalStripe;
+                diagonalStripeStyle.ForegroundColor = Color.Black;   // Stripe color
+                diagonalStripeStyle.BackgroundColor = Color.Yellow; // Base fill color
 
-            // Create a new style
-            Style style = workbook.CreateStyle();
+                // Create the target range V1:V10 (use var to avoid ambiguity with System.Range)
+                var targetRange = worksheet.Cells.CreateRange("V1", "V10");
 
-            // Set diagonal stripe pattern
-            style.Pattern = BackgroundType.DiagonalStripe;
+                // Apply the style to the entire range
+                targetRange.ApplyStyle(diagonalStripeStyle, null);
 
-            // Define foreground and background colors for the pattern
-            style.ForegroundColor = Color.LightBlue;
-            style.BackgroundColor = Color.White;
+                // Save the workbook
+                string outputPath = "DiagonalStripe_V1_V10.xlsx";
+                workbook.Save(outputPath);
 
-            // Apply the style to the range V1:V10
-            AsposeRange range = sheet.Cells.CreateRange("V1", "V10");
-            range.ApplyStyle(style, new StyleFlag() { All = true });
-
-            // Save the workbook
-            workbook.Save("Output.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

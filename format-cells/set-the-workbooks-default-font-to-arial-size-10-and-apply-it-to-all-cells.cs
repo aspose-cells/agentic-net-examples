@@ -1,29 +1,31 @@
-// Title: How to set the default workbook font to Arial 10 and apply it to every cell using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set workbook default font to Arial size 10 | Apply a single style to all cells in an Aspose.Cells worksheet | How to change the default style and propagate it to the entire sheet with Aspose.Cells | Aspose.Cells default font for a new workbook in .NET | Use StyleFlag to apply default style to all cells in Aspose.Cells
-// Tags: Aspose.Cells default style configuration C# | StyleFlag All usage Aspose.Cells | set workbook default font Arial Aspose.Cells | bulk apply style to worksheet cells Aspose.Cells | export workbook to Output.xlsx Aspose.Cells
+// Title: How to set the default workbook font to Arial 10pt and apply it to every cell with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set workbook default font to Arial 10 point | apply a global font style to all cells in an Excel file using Aspose.Cells | C# code to change default cell font and propagate to existing worksheets in Aspose.Cells | using StyleFlag to apply default style to every cell in Aspose.Cells workbook | set default style font for new and existing worksheets Aspose.Cells .NET
+// Tags: default workbook font Aspose.Cells .NET | global cell style application Aspose.Cells | StyleFlag All property usage | set Arial 10pt font workbook default | propagate default style across worksheets
 
 using Aspose.Cells;
-using System;
 
-// The example creates a new Workbook, modifies its DefaultStyle to use Arial size 10, uses a StyleFlag with All=true to apply that style to every cell in the first worksheet, and saves the file as Output.xlsx.
+// The example creates a Workbook, sets its DefaultStyle font to Arial 10 pt, configures a StyleFlag with All=true, and applies the default style to every cell in all worksheets before saving the file.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
+        // create workbook (use provided create rule)
         Workbook workbook = new Workbook();
 
-        // Set the workbook's default font to Arial, size 10
-        Style defaultStyle = workbook.DefaultStyle;
-        defaultStyle.Font.Name = "Arial";
-        defaultStyle.Font.Size = 10;
-        workbook.DefaultStyle = defaultStyle; // optional, defaultStyle is a reference
+        // set default font to Arial, size 10
+        workbook.DefaultStyle.Font.Name = "Arial";
+        workbook.DefaultStyle.Font.Size = 10;
 
-        // Apply the default style to all cells in the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
-        sheet.Cells.ApplyStyle(defaultStyle, new StyleFlag() { All = true });
+        // apply the default style to all cells in every worksheet
+        StyleFlag flag = new StyleFlag();
+        flag.All = true;
 
-        // Save the workbook
-        workbook.Save("Output.xlsx");
+        foreach (Worksheet sheet in workbook.Worksheets)
+        {
+            sheet.Cells.ApplyStyle(workbook.DefaultStyle, flag);
+        }
+
+        // save workbook (use provided save rule)
+        workbook.Save("output.xlsx");
     }
 }

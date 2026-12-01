@@ -1,25 +1,38 @@
-// Title: Configure Aspose.Cells worksheet to fit printed output to 1 page wide and 2 pages tall (single‑column layout) in C#
-// Common Searches: Aspose.Cells C# set FitToPagesWide = 1 and FitToPagesTall = 2 | how to create a single‑column print layout for a worksheet using Aspose.Cells | page scaling example with Aspose.Cells workbook in .NET | set worksheet page setup to fit to specific number of pages Aspose.Cells | print Excel sheet as 1 page wide by 2 pages tall with Aspose.Cells API
-// Tags: worksheet page setup fit to pages Aspose.Cells | FitToPagesWide property C# | FitToPagesTall property Aspose.Cells | worksheet printing page count control | Aspose.Cells print scaling options
+// Title: Set worksheet print scaling to fit 1 page wide and 2 pages tall using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set worksheet to fit 1 page wide and 2 pages tall | How to configure page setup scaling in Aspose.Cells .NET | C# example for FitToPagesWide = 1 and FitToPagesTall = 2 with Aspose.Cells | Print layout single column across page using Aspose.Cells workbook | Aspose.Cells page setup fit to pages code sample
+// Tags: Aspose.Cells page setup scaling | FitToPagesWide property C# | FitToPagesTall property .NET | worksheet print layout fit to pages | save workbook as xlsx Aspose.Cells
 
+using System;
 using Aspose.Cells;
 
-// The sample creates a new Workbook, accesses its first Worksheet, configures the PageSetup to fit the printed output to 1 page wide and 2 pages tall (creating a single‑column layout), and saves the file as FitToPages.xlsx.
+// The sample creates or loads a workbook, accesses the first worksheet, sets its PageSetup to fit the printed output to one page wide and two pages tall, and saves the file as an XLSX document.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        try
+        {
+            // Create a new workbook (or load an existing one)
+            Workbook workbook = new Workbook();
 
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-        // Set single‑column layout: 1 page wide, 2 pages tall
-        sheet.PageSetup.FitToPagesWide = 1;   // Fit to 1 page wide
-        sheet.PageSetup.FitToPagesTall = 2;   // Fit to 2 pages tall
+            // Get the PageSetup object for the worksheet
+            PageSetup pageSetup = sheet.PageSetup;
 
-        // Save the workbook
-        workbook.Save("FitToPages.xlsx");
+            // Set the print layout to fit to 1 page wide and 2 pages tall
+            pageSetup.FitToPagesWide = 1;   // one column across the page
+            pageSetup.FitToPagesTall = 2;   // two rows down the page
+
+            // Save the workbook to a file
+            string outputPath = "Output.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
+        }
     }
 }

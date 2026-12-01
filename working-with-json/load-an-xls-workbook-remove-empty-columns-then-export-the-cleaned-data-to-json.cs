@@ -1,19 +1,19 @@
-// Title: Clean an XLS workbook by deleting fully empty columns and save the result as JSON with Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads an .xls file using Aspose.Cells, scans each worksheet, removes columns that contain only null cells, and writes the workbook to a JSON file. | Show how to safely verify the input file, iterate backwards through columns to avoid index shifts, and call Workbook.Save with SaveFormat.Json after the column removal process. | Provide a robust example that includes try‑catch exception handling and logs a confirmation message when the JSON export finishes successfully.
-// Common Searches: C# Aspose.Cells remove fully blank columns prior to JSON export | How to remove blank columns from every sheet in an XLS file using Aspose.Cells .NET | Save cleaned Excel workbook as JSON with Aspose.Cells after column pruning | Aspose.Cells .NET example for removing columns with no data and converting XLS to JSON
-// Tags: Aspose.Cells delete empty columns C# | XLS to JSON conversion after column cleanup | remove blank columns workbook Aspose.Cells | Aspose.Cells column pruning before JSON export | C# Aspose.Cells save workbook as JSON
+// Title: C# Example: Delete Empty Columns from an XLS Workbook and Export Cleaned Data to JSON using Aspose.Cells
+// Common Searches: how to programmatically remove blank columns from an XLS file in C# with Aspose.Cells | Aspose.Cells C# code to clean Excel worksheets and save as JSON | delete empty columns in each worksheet before converting Excel to JSON in .NET | remove columns with no data using Aspose.Cells and export workbook to JSON | C# Aspose.Cells example for XLS to JSON conversion after column cleanup
+// Tags: remove empty columns Aspose.Cells C# | XLS workbook column cleanup Aspose.Cells | Aspose.Cells export workbook to JSON | delete blank columns Excel worksheet .NET | Aspose.Cells save as JSON after cleanup
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// // Loads an XLS workbook, removes any columns that consist solely of null values from each worksheet, and saves the cleaned data as a JSON file using Aspose.Cells.
+// The program checks that the input XLS file exists, loads it with Aspose.Cells, iterates through each worksheet, scans columns from right to left, deletes any column where all cells are null or have no value, and then saves the cleaned workbook as a JSON file.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xls";
-        const string outputPath = "output.json";
+        // Paths for input workbook and output JSON
+        string inputPath = "input.xls";
+        string outputPath = "output.json";
 
         try
         {
@@ -24,50 +24,48 @@ class Program
                 return;
             }
 
-            // Load the XLS workbook
+            // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
             // Iterate through each worksheet in the workbook
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                Cells cells = sheet.Cells;
+                // Determine the current maximum column index
+                int maxColumn = sheet.Cells.MaxColumn;
 
-                // Determine the maximum column index that contains data
-                int maxColumn = cells.MaxColumn;
-
-                // Loop backwards to avoid index shift when deleting columns
+                // Scan columns from right to left to safely delete empty columns
                 for (int col = maxColumn; col >= 0; col--)
                 {
-                    bool isEmptyColumn = true;
+                    bool columnIsEmpty = true;
 
                     // Check each cell in the current column
-                    for (int row = 0; row <= cells.MaxRow; row++)
+                    for (int row = 0; row <= sheet.Cells.MaxRow; row++)
                     {
-                        Cell cell = cells[row, col];
+                        Cell cell = sheet.Cells[row, col];
 
-                        // Determine if the cell contains any data
-                        if (cell.Type != CellValueType.IsNull)
+                        // Determine if the cell is empty (no value and type is Null)
+                        if (cell.Value != null || cell.Type != CellValueType.IsNull)
                         {
-                            isEmptyColumn = false;
-                            break;
+                            columnIsEmpty = false;
+                            break; // No need to continue scanning this column
                         }
                     }
 
-                    // Delete the column if it is completely empty
-                    if (isEmptyColumn)
+                    // Delete the column if it contains no data
+                    if (columnIsEmpty)
                     {
-                        cells.DeleteColumn(col);
+                        sheet.Cells.DeleteColumn(col);
                     }
                 }
             }
 
-            // Export the cleaned workbook data to JSON format
+            // Export the cleaned workbook to JSON format
             workbook.Save(outputPath, SaveFormat.Json);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            Console.WriteLine($"Workbook successfully saved as JSON to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Handle unexpected errors gracefully
+            // Catch any unexpected errors and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

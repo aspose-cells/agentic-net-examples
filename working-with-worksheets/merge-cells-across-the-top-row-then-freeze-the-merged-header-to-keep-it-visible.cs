@@ -1,13 +1,12 @@
-// Title: How to merge the top row cells and freeze the header row in an Excel workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that creates a new Workbook, merges cells A1 through D1, sets a header text, and freezes the first row with Aspose.Cells. | Show how to make the merge range and freeze row configurable so the same method can be applied to any worksheet using Aspose.Cells for .NET. | Generate a reusable C# function that accepts a Worksheet, a cell range string, a header string, and a freeze row index, then merges the cells, writes the header, applies FreezePanes, and saves the file.
-// Common Searches: Aspose.Cells C# merge cells in first row and keep header visible while scrolling | How to freeze top row after merging cells with Aspose.Cells .NET | C# example for merging A1:D1 and applying FreezePanes in Aspose.Cells | Set frozen header for merged cells using Aspose.Cells for .NET
-// Tags: Aspose.Cells merge cells top row | Aspose.Cells FreezePanes C# | merged header row Excel Aspose | create workbook with frozen header Aspose.Cells | C# Aspose.Cells set header value merged cells
+// Title: How to merge the top row cells and freeze the header row using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# merge A1:D1 and keep header visible with FreezePanes | C# code to create a merged header row and freeze the first row in Excel using Aspose.Cells | Freeze top row after merging cells in an Aspose.Cells .NET workbook | Set merged cell value and apply FreezePanes on the first worksheet with Aspose.Cells | Programmatically create a merged header and freeze panes in Aspose.Cells for .NET
+// Tags: merge cells top row Aspose.Cells C# | freeze panes first row Aspose.Cells | set merged cell value Aspose.Cells | create merged header worksheet Aspose.Cells | Aspose.Cells workbook save Excel
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// // Demonstrates creating a new workbook, merging cells A1:D1, inserting a header text, and freezing the first row so the merged header stays visible while scrolling, using Aspose.Cells for .NET.
+// The example creates a new workbook, merges cells A1 through D1 on the first worksheet, writes "Header" into the merged cell, freezes the top row so the header stays visible while scrolling, and saves the file as MergedHeader.xlsx.
 class Program
 {
     static void Main()
@@ -21,18 +20,25 @@ class Program
             Worksheet sheet = workbook.Worksheets[0];
 
             // Merge cells across the top row (A1 to D1)
-            // Parameters: start row, start column, total rows, total columns
+            // Parameters: startRow, startColumn, totalRows, totalColumns
             sheet.Cells.Merge(0, 0, 1, 4);
 
             // Set header text in the merged cell
             sheet.Cells["A1"].PutValue("Header");
 
             // Freeze the top row so the merged header stays visible while scrolling
-            // Freeze row 0 (i.e., rows above row index 1) and no columns
-            sheet.FreezePanes(1, 0, 1, 0);
+            // Freeze rows above row index 1 (i.e., freeze row 1)
+            sheet.FreezePanes(1, 0, 0, 0);
 
             // Define output file path
             string outputPath = "MergedHeader.xlsx";
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
             // Save the workbook to a file
             workbook.Save(outputPath);
@@ -40,7 +46,8 @@ class Program
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Log any unexpected errors
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

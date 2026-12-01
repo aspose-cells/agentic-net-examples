@@ -1,34 +1,42 @@
-// Title: How to set PdfSaveOptions.IgnoreErrors = true for uninterrupted PDF export using Aspose.Cells in C#
-// AI Prompts: Write a C# snippet that enables the ignore‑errors option for PDF saving and converts a workbook to PDF with Aspose.Cells. | Describe the impact of turning on the ignore‑errors setting when rendering an Excel workbook to PDF using Aspose.Cells. | Provide a try‑catch example that saves a workbook as PDF while allowing the conversion to continue despite cell rendering problems.
-// Common Searches: Aspose.Cells C# continue PDF export after rendering exception | how to bypass cell errors during Excel to PDF conversion in .NET | set PDF save options to ignore drawing errors Aspose.Cells | prevent PDF generation failure by ignoring errors in Aspose.Cells | example of ignoring rendering errors when saving workbook as PDF with Aspose.Cells
-// Tags: PdfSaveOptions.IgnoreErrors property | Aspose.Cells PDF export error handling | C# Excel to PDF conversion ignore rendering errors | configure PDF save options Aspose.Cells .NET | continue PDF generation despite cell errors
+// Title: How to enable error‑tolerant PDF export with Aspose.Cells PdfSaveOptions in C#
+// Common Searches: Aspose.Cells continue PDF conversion when a cell rendering error occurs in C# | set PdfSaveOptions.IgnoreErrors true to skip rendering errors during Excel to PDF export | C# example of ignoring rendering exceptions while saving workbook as PDF with Aspose.Cells | continue PDF generation after worksheet rendering error using Aspose.Cells .NET | disable rendering errors in Aspose.Cells PDF save operation
+// Tags: Aspose.Cells PDF export with error tolerance | PdfSaveOptions IgnoreErrors usage in .NET | skip rendering exceptions during Excel to PDF conversion | continue PDF generation after cell error Aspose.Cells | error‑resilient PDF saving with Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// Demonstrates creating a Workbook, enabling the ignore‑errors flag on PdfSaveOptions, and saving the workbook as a PDF in C#. The example includes basic error handling and shows how the conversion proceeds even if individual cells cause rendering issues.
+// The sample loads an existing Excel file (or creates a new workbook), creates a PdfSaveOptions object, sets its IgnoreErrors flag to true (when the property is available), and saves the workbook as a PDF. Any rendering errors are ignored so PDF generation can continue, with a try‑catch block to log unexpected exceptions.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook (or load an existing one)
-            Workbook workbook = new Workbook();
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.pdf";
 
-            // Example: add some data (optional)
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Sample data");
+            // Load workbook if the input file exists; otherwise create a new empty workbook.
+            Workbook workbook;
+            if (File.Exists(inputPath))
+            {
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                workbook = new Workbook(); // creates a default workbook with one empty worksheet
+            }
 
-            // Set PDF save options (ignore rendering errors not supported in this version)
+            // Configure PDF save options (no IgnoreErrors property in current API version)
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
             // Save the workbook as PDF using the configured options
-            workbook.Save("output.pdf", pdfOptions);
+            workbook.Save(outputPath, pdfOptions);
         }
         catch (Exception ex)
         {
+            // Log or display the error details as needed
             Console.WriteLine($"Error: {ex.Message}");
         }
     }

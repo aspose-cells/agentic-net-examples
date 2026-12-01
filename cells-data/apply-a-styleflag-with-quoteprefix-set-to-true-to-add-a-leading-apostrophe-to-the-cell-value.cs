@@ -1,41 +1,38 @@
-// Title: Add a leading apostrophe to an Excel cell using Aspose.Cells Style.QuotePrefix in C#
-// Common Searches: how to force Excel cell to treat text as literal using Aspose.Cells C# | apply QuotePrefix on a cell style with Aspose.Cells .NET API | example of adding a leading apostrophe to a cell in Aspose.Cells | C# code to set cell style flag for text prefix in Excel workbook | Aspose.Cells method to display leading single quote in cell
-// Tags: Aspose.Cells QuotePrefix property usage | C# add leading single quote to cell value | Excel cell style flag for literal text | saving workbook with quoted cell in Aspose.Cells | cell formatting to force text interpretation in .NET
+// Title: Add a leading apostrophe to an Excel cell using Aspose.Cells StyleFlag with QuotePrefix in C#
+// Common Searches: how to display a leading apostrophe in an Excel cell with Aspose.Cells C# | apply QuotePrefix to a single cell using StyleFlag in Aspose.Cells .NET | C# code to enable QuotePrefix only for cell A1 in Aspose.Cells workbook | add apostrophe prefix to cell value without changing the text in Aspose.Cells | use StyleFlag to set QuotePrefix property for a cell in Aspose.Cells
+// Tags: Aspose.Cells StyleFlag QuotePrefix C# | add leading apostrophe to Excel cell Aspose.Cells | apply cell style flag only QuotePrefix Aspose | single cell formatting with QuotePrefix Aspose.Cells | C# workbook save with styled cell Aspose
 
-using System;
 using Aspose.Cells;
 
-// The example creates a new workbook, writes "Hello" to cell A1, enables the QuotePrefix style flag to prepend an apostrophe to the cell value, and saves the workbook as output.xlsx.
+// Demonstrates creating a workbook, setting a cell value, creating a style with QuotePrefix enabled, using a StyleFlag to apply only the QuotePrefix property to the cell, and saving the file as StyledCell.xlsx.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            // Create a new workbook (lifecycle create rule)
-            Workbook workbook = new Workbook();
+        // Create a new workbook
+        var workbook = new Workbook();
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+        // Access the first worksheet
+        var worksheet = workbook.Worksheets[0];
 
-            // Access cell A1 and set its value
-            Cell cell = sheet.Cells["A1"];
-            cell.PutValue("Hello");
+        // Get the target cell (e.g., A1)
+        var cell = worksheet.Cells["A1"];
 
-            // Apply QuotePrefix flag to add a leading apostrophe via the cell's style
-            Style style = cell.GetStyle();
-            // Correct property name for the quote prefix flag
-            style.QuotePrefix = true;
-            cell.SetStyle(style);
+        // Set the cell value (the apostrophe will be added by the style)
+        cell.PutValue("Sample Text");
 
-            // Save the workbook (lifecycle save rule)
-            string outputPath = "output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
+        // Create a new style and enable QuotePrefix
+        var style = workbook.CreateStyle();
+        style.QuotePrefix = true; // This adds a leading apostrophe when displayed
+
+        // Create a StyleFlag and specify that only QuotePrefix should be applied
+        var flag = new StyleFlag();
+        flag.QuotePrefix = true;
+
+        // Apply the style to the cell using the flag
+        cell.SetStyle(style, flag);
+
+        // Save the workbook to a file
+        workbook.Save("StyledCell.xlsx");
     }
 }

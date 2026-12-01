@@ -1,63 +1,49 @@
-// Title: C# performance benchmark for exporting a 500‑worksheet workbook to a single HTML file with Aspose.Cells (ExportAllWorksheets = true)
-// AI Prompts: Create a C# console program that builds a workbook with 500 worksheets, fills each sheet with sample data, enables HtmlSaveOptions.ExportAllWorksheets, measures the elapsed time while saving to HTML, and prints the duration and output path. | Enhance the benchmark to record peak memory usage during the HTML export using Process.GetCurrentProcess(), and display both time and memory statistics in the console. | Rewrite the example to export the same 500‑sheet workbook to PDF while preserving the timing logic, then output a side‑by‑side comparison of HTML vs PDF export performance.
-// Common Searches: Aspose.Cells export 500 worksheets to a single HTML file performance test | C# benchmark converting large multi‑sheet Excel workbook to HTML with ExportAllWorksheets true | measure time and memory for Aspose.Cells HTML conversion of 500‑sheet workbook .NET
-// Tags: exportallworksheets html aspose.cells | performance benchmark multi‑sheet html conversion c# | measure export latency aspose.cells html | scalable html generation from large workbook | c# large workbook export timing aspose.cells
+// Title: How to benchmark PDF export time for a 500‑sheet workbook using Aspose.Cells for .NET
+// Common Searches: measure Aspose.Cells PDF save performance for a workbook with 500 worksheets in C# | C# benchmark exporting all worksheets to PDF with Aspose.Cells | how long does Aspose.Cells take to convert a 500‑sheet Excel file to PDF | performance test for Aspose.Cells PdfSaveOptions ExportAllWorksheets flag | timing large workbook PDF conversion using Aspose.Cells .NET API
+// Tags: Aspose.Cells PDF export performance | benchmark large workbook conversion | PdfSaveOptions ExportAllWorksheets usage | C# timing workbook to PDF | 500 worksheet scalability test
 
 using System;
 using System.Diagnostics;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The sample creates a new Workbook, adds 500 worksheets each populated with 100 rows and 20 columns of sample data, configures HtmlSaveOptions with ExportAllWorksheets set to true, uses a Stopwatch to time the workbook.Save call to a single HTML file, and writes the elapsed seconds and file location to the console.
-class PerformanceBenchmark
+// The sample creates a workbook containing 500 worksheets, writes a simple value to each sheet, configures PdfSaveOptions (ExportAllWorksheets is true by default), measures the elapsed time with Stopwatch while saving the workbook to a PDF file, and outputs the duration and file path.
+class WorkbookExportBenchmark
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook (contains one default worksheet)
             Workbook workbook = new Workbook();
 
-            // Add 500 worksheets and populate each with sample data
-            for (int i = 0; i < 500; i++)
+            // Add additional worksheets up to a total of 500
+            for (int i = 1; i < 500; i++)
             {
-                // Use the first worksheet if i == 0, otherwise add a new one
-                Worksheet sheet = i == 0 ? workbook.Worksheets[0] : workbook.Worksheets.Add($"Sheet{i + 1}");
-
-                // Fill the worksheet with sample data
-                Cells cells = sheet.Cells;
-                for (int row = 0; row < 100; row++)
-                {
-                    for (int col = 0; col < 20; col++)
-                    {
-                        cells[row, col].PutValue($"R{row}C{col}");
-                    }
-                }
+                Worksheet sheet = workbook.Worksheets[workbook.Worksheets.Add()];
+                // Populate each sheet with minimal data to avoid completely empty sheets
+                sheet.Cells["A1"].PutValue($"Sheet {i + 1}");
             }
 
-            // Configure PDF save options (all sheets are saved by default)
-            PdfSaveOptions saveOptions = new PdfSaveOptions
-            {
-                OnePagePerSheet = false,               // Keep sheets continuous in the PDF
-                Compliance = PdfCompliance.PdfA1b      // PDF/A-1b compliance
-            };
+            // Configure PDF save options. By default all worksheets are exported.
+            PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
             // Measure the time taken to export the workbook to PDF
-            Stopwatch stopwatch = new Stopwatch();
-            stopwatch.Start();
+            Stopwatch sw = Stopwatch.StartNew();
 
-            // Save the workbook as PDF using the configured options
-            string outputPath = "BenchmarkOutput.pdf";
-            workbook.Save(outputPath, saveOptions);
+            // Save the workbook as PDF
+            string outputPath = "ExportAllWorksheetsBenchmark.pdf";
+            workbook.Save(outputPath, pdfOptions);
 
-            stopwatch.Stop();
+            sw.Stop();
 
-            Console.WriteLine($"Export of 500 worksheets completed in {stopwatch.Elapsed.TotalSeconds:F2} seconds.");
+            Console.WriteLine($"Exporting 500 worksheets took {sw.Elapsed.TotalSeconds:F2} seconds.");
             Console.WriteLine($"PDF saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Log any unexpected errors
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

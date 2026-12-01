@@ -1,45 +1,37 @@
-// Title: How to import a two‑dimensional double[,] array into an Aspose.Cells worksheet starting at row 5, column 2 in C#
-// AI Prompts: Convert a double[,] matrix to an object[,] and use ImportTwoDimensionArray to place it at row index 4, column index 1. | Write C# code that imports a numeric double[,] array into an Aspose.Cells worksheet beginning at cell B5. | Generate a complete example that saves the workbook after importing the double array with a custom start position.
-// Common Searches: Aspose.Cells C# import double[,] array starting at B5 | ImportTwoDimensionArray with offset row 5 column 2 example | How to place a numeric matrix into specific cells using Aspose.Cells for .NET | C# convert double[,] to object[,] for Aspose.Cells import
-// Tags: ImportTwoDimensionArray start cell offset | double[,] to object[,] conversion Aspose.Cells | write numeric matrix to Excel C# | custom start row column Aspose.Cells import | Aspose.Cells workbook save after data import
+// Title: Import a 2‑D double array into a worksheet at row 5, column 2 using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# ImportTwoDimensionArray starting at row 5 column 2 | How to load a double[,] into an Excel sheet at a specific cell range with Aspose.Cells | C# example for inserting a 2D array into a worksheet and overwriting existing cells | Using Worksheet.Cells.ImportTwoDimensionArray to write numeric data in .NET | Saving an Excel file after importing a 2D array with Aspose.Cells
+// Tags: Worksheet.Cells.ImportTwoDimensionArray method | import 2d double array Aspose.Cells C# | specify start row and column for data import | overwrite existing cells during array import | save workbook after importing data Aspose.Cells
 
 using Aspose.Cells;
 using System;
 
-// Creates a workbook, converts a double[,] to object[,], imports the data into the first worksheet beginning at row 5 column 2 (cell B5) using ImportTwoDimensionArray, and saves the file as Output.xlsx.
+// The sample creates a new Workbook, accesses the first Worksheet, defines a 3×3 double array (as object[,]), imports it beginning at row 5, column 2 (zero‑based indices 4 and 1) with the overwrite flag set to false, and then saves the workbook as 'ImportedArray.xlsx', handling any exceptions.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook (lifecycle rule)
             Workbook workbook = new Workbook();
 
             // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Define a two‑dimensional double array
-            double[,] data = new double[,]
+            // Two‑dimensional data to import (as object[,] because Aspose.Cells expects object array)
+            object[,] data = new object[,]
             {
                 { 1.1, 2.2, 3.3 },
                 { 4.4, 5.5, 6.6 },
                 { 7.7, 8.8, 9.9 }
             };
 
-            // Convert double[,] to object[,] because ImportTwoDimensionArray expects object[,]
-            int rows = data.GetLength(0);
-            int cols = data.GetLength(1);
-            object[,] objData = new object[rows, cols];
-            for (int i = 0; i < rows; i++)
-                for (int j = 0; j < cols; j++)
-                    objData[i, j] = data[i, j];
+            // Import the array starting at row 5 (index 4) and column 2 (index 1)
+            // The last parameter 'false' indicates that existing cells will be overwritten
+            worksheet.Cells.ImportTwoDimensionArray(data, 4, 1, false);
 
-            // Import the array starting at row 5 (zero‑based index 4) and column 2 (zero‑based index 1)
-            sheet.Cells.ImportTwoDimensionArray(objData, 4, 1);
-
-            // Save the workbook to a file
-            workbook.Save("Output.xlsx");
+            // Save the workbook (lifecycle rule)
+            workbook.Save("ImportedArray.xlsx");
         }
         catch (Exception ex)
         {

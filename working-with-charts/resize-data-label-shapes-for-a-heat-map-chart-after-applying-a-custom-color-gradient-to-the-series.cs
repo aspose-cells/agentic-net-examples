@@ -1,72 +1,102 @@
-// Title: Resize data label shapes on a Surface3D heat‑map chart after applying a vertical two‑color gradient with Aspose.Cells for .NET
-// AI Prompts: Generate C# code using Aspose.Cells that creates a Surface3D heat‑map chart, applies a vertical two‑color gradient to the series, enables data labels, and then sets a custom width and height for each data label shape. | Show how to programmatically adjust the size (width and height) of data label shapes on a heat‑map chart after a gradient fill is applied, using the Aspose.Cells Chart and Shape APIs in .NET.
-// Common Searches: C# Aspose.Cells how to change size of data label shapes on a Surface3D chart | adjust data label dimensions after applying gradient fill in Aspose.Cells | resize heat map chart data labels programmatically with Aspose.Cells .NET | set custom width and height for chart data labels in Aspose.Cells workbook
-// Tags: chart data label shape resizing Aspose.Cells | surface3d heat map gradient fill Aspose.Cells | two-color vertical gradient series .NET | data label shape scaling Aspose.Cells | heat map chart label dimension customization
+// Title: Resize data label shapes in a heat‑map chart after applying a custom gradient using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set fixed width and height for chart data labels | how to apply a two‑color gradient to a series and keep data label size | disable automatic resizing of data label shapes in a heat map chart Aspose.Cells | center bold data labels on a column chart with custom gradient Aspose.Cells
+// Tags: two‑color gradient fill series Aspose.Cells | fixed data label width height Aspose.Cells | disable data label auto‑resize Aspose.Cells | heat map chart data label formatting C# | column chart gradient series Aspose.Cells
 
 using System;
-using System.IO;
 using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using Aspose.Cells.Drawing; // For GradientStyleType
+using Aspose.Cells.Drawing;
 
-namespace HeatMapExample
+namespace HeatMapDataLabelResize
 {
-    // // This program creates a new workbook, fills a 5x5 range with sample values, adds a Surface3D chart to represent a heat map, applies a vertical two‑color gradient to the series, enables data labels to show values, and saves the workbook as an Excel file.
+    // The example creates a workbook, populates a 4×4 matrix, adds a column chart used as a heat‑map, applies a vertical two‑color gradient to the series, enables centered data labels, disables their automatic resizing, sets each label to a fixed 40 × 20 point size with bold black text, and saves the file as an XLSX workbook.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook
+                // Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
-
-                // Access the first worksheet
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // Fill sample data for the heat map (5x5 matrix)
-                for (int row = 0; row < 5; row++)
+                // ------------------------------------------------------------
+                // 1. Populate sample data for the heat map (a 4x4 matrix)
+                // ------------------------------------------------------------
+                // Header row
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Q1");
+                sheet.Cells["C1"].PutValue("Q2");
+                sheet.Cells["D1"].PutValue("Q3");
+                sheet.Cells["E1"].PutValue("Q4");
+
+                // Category column
+                sheet.Cells["A2"].PutValue("Product A");
+                sheet.Cells["A3"].PutValue("Product B");
+                sheet.Cells["A4"].PutValue("Product C");
+                sheet.Cells["A5"].PutValue("Product D");
+
+                // Random numeric values
+                Random rnd = new Random();
+                for (int row = 2; row <= 5; row++)
                 {
-                    for (int col = 0; col < 5; col++)
+                    for (int col = 2; col <= 5; col++)
                     {
-                        sheet.Cells[row, col].PutValue(row * 5 + col + 1);
+                        sheet.Cells[row, col].PutValue(rnd.Next(10, 100));
                     }
                 }
 
-                // Add a Surface3D chart (used as a heat‑map representation) covering the data range
-                int chartIndex = sheet.Charts.Add(ChartType.Surface3D, 7, 0, 20, 10);
+                // ------------------------------------------------------------
+                // 2. Add a chart (using Column chart as a substitute for HeatMap)
+                // ------------------------------------------------------------
+                // Parameters: type, upper left row, upper left column, lower right row, lower right column
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
                 Chart chart = sheet.Charts[chartIndex];
 
-                // Define the series (the whole data range)
-                chart.NSeries.Add("A1:E5", true);
+                // Set the data source for the chart (numeric matrix B2:E5)
+                chart.NSeries.Add("B2:E5", true);
+                // Category data (optional for heat map, but we set it for completeness)
+                chart.NSeries.CategoryData = "A2:A5";
 
-                // Get the first (and only) series
+                // ------------------------------------------------------------
+                // 3. Apply a custom linear color gradient to the series
+                // ------------------------------------------------------------
                 Series series = chart.NSeries[0];
+                // Use SetTwoColorGradient to define a linear gradient fill
+                // GradientStyleType.Vertical with a variant of 1 creates a vertical gradient
+                series.Area.FillFormat.SetTwoColorGradient(Color.LightYellow, Color.OrangeRed, GradientStyleType.Vertical, 1);
 
-                // Apply a custom two‑color gradient to the series fill (vertical)
-                series.Area.FillFormat.SetTwoColorGradient(
-                    Color.LightBlue,
-                    Color.DarkBlue,
-                    GradientStyleType.Vertical,
-                    1);
-
-                // Enable data labels and show the cell values
+                // ------------------------------------------------------------
+                // 4. Enable data labels and resize their shapes
+                // ------------------------------------------------------------
+                // Show the numeric value inside each cell of the chart
                 series.DataLabels.ShowValue = true;
+                series.DataLabels.Position = LabelPositionType.Center;
 
-                // Determine output file path
-                string outputFile = "HeatMapWithResizedDataLabels.xlsx";
-
-                // Ensure the directory exists (if a directory part is present)
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputFile));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Iterate over each point (cell) in the series and adjust the label shape
+                foreach (ChartPoint point in series.Points)
                 {
-                    Directory.CreateDirectory(outputDir);
+                    // Prevent the label shape from auto‑resizing to fit the text
+                    point.DataLabels.IsResizeShapeToFitText = false;
+
+                    // Set a fixed size that works well with the chart cells
+                    point.DataLabels.Width = 40;   // width in points
+                    point.DataLabels.Height = 20;  // height in points
+
+                    // Optional: center the text and make it bold for readability
+                    point.DataLabels.Font.IsBold = true;
+                    point.DataLabels.Font.Color = Color.Black;
+                    point.DataLabels.TextHorizontalAlignment = TextAlignmentType.Center;
+                    point.DataLabels.TextVerticalAlignment = TextAlignmentType.Center;
                 }
 
-                // Save the workbook to a file
-                workbook.Save(outputFile);
-                Console.WriteLine($"Workbook saved successfully to '{outputFile}'.");
+                // ------------------------------------------------------------
+                // 5. Save the workbook
+                // ------------------------------------------------------------
+                string outFile = "HeatMap_With_Resized_DataLabels.xlsx";
+                workbook.Save(outFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outFile}'.");
             }
             catch (Exception ex)
             {

@@ -1,26 +1,25 @@
-// Title: Apply Page Break Preview view to every worksheet in an Excel workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that loads an .xlsx file with Aspose.Cells, sets ViewType to PageBreakPreview for each worksheet, and saves the workbook. | Show how to loop through Workbook.Worksheets and change the view mode to PageBreakPreview before exporting the file. | Demonstrate enabling page break preview on all sheets in a workbook programmatically with Aspose.Cells for .NET.
-// Common Searches: how to enable page break preview for all sheets using Aspose.Cells C# | Aspose.Cells set view type to PageBreakPreview for every worksheet in a workbook | C# code to apply page break preview mode to an entire Excel file before saving | batch change worksheet view to PageBreakPreview with Aspose.Cells .NET
-// Tags: Aspose.Cells set worksheet view to PageBreakPreview | C# loop through workbook worksheets change view type | enable page break preview before workbook save | batch update worksheet view mode Aspose.Cells | change Excel sheet view to PageBreakPreview .NET
+// Title: Apply Page Break Preview view to all worksheets in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set page break preview for every worksheet in a workbook | How to change worksheet view to PageBreakPreview before saving with Aspose.Cells .NET | Batch update view type to PageBreakPreview for all sheets using Aspose.Cells API | Prepare Excel file for printing by enabling Page Break Preview on all worksheets in C# | Set ViewType.PageBreakPreview for each worksheet in Aspose.Cells
+// Tags: Aspose.Cells set worksheet viewtype | page break preview view Aspose.Cells | apply viewtype to all worksheets .NET | prepare Excel workbook for printing Aspose | batch worksheet view update Aspose.Cells
 
 using Aspose.Cells;
 using System;
 
-// // Loads an Excel workbook, iterates over each worksheet, sets its ViewType to PageBreakPreview, and saves the updated file.
+// The example loads an existing Excel workbook, iterates through every worksheet, sets each sheet's ViewType to PageBreakPreview, and saves the file, enabling a print‑ready layout across the entire workbook.
 class Program
 {
     static void Main()
     {
-        // Load an existing workbook (replace with your file path)
+        // Load the workbook from a file
         Workbook workbook = new Workbook("input.xlsx");
 
-        // Apply Page Break Preview to every worksheet in the workbook
+        // Set each worksheet to Page Break Preview view
         foreach (Worksheet sheet in workbook.Worksheets)
         {
             sheet.ViewType = ViewType.PageBreakPreview;
         }
 
-        // Save the modified workbook (replace with desired output path)
+        // Save the workbook with the updated view settings
         workbook.Save("output.xlsx");
     }
 }

@@ -1,66 +1,47 @@
-// Title: Create a PDF/A‑1a compliant PDF from an Aspose.Cells workbook in C# using PdfSaveOptions.Compliance
-// AI Prompts: Write C# code that saves an Aspose.Cells workbook as a PDF/A‑1a file by setting PdfSaveOptions.Compliance to PdfA1a. | Show how to use reflection in C# to assign the Compliance property on PdfSaveOptions only when the property exists in the current Aspose.Cells version. | Add directory creation and comprehensive error handling to ensure the workbook is saved as an archival PDF even if PDF/A support is unavailable.
-// Common Searches: C# Aspose.Cells export workbook to PDF/A-1a compliance | how to set PdfSaveOptions.Compliance to PdfA1a in Aspose.Cells | using reflection to set PdfSaveOptions.Compliance when property is missing | save Excel file as archival PDF/A-1a with Aspose.Cells C# | fallback handling for missing PDF/A support in Aspose.Cells PDF export
-// Tags: Aspose.Cells PDF/A‑1a export C# | PdfSaveOptions compliance property | reflection set PdfSaveOptions.Compliance | archival PDF generation from Excel | fallback handling for missing PDF/A support Aspose.Cells
+// Title: Create a PDF/A‑1a compliant PDF from an Excel workbook using Aspose.Cells PdfSaveOptions in C#
+// Common Searches: how to generate PDF/A-1a from Excel using Aspose.Cells in C# | set PdfSaveOptions.Compliance to PdfA1a for archival PDF with Aspose.Cells | C# Aspose.Cells embed fonts when saving workbook as PDF/A-1a
+// Tags: Aspose.Cells PDF/A-1a generation | PdfSaveOptions compliance setting | standard Windows font embedding PDF/A | ISO 19005-1 compliance with Aspose.Cells | C# Excel to PDF/A conversion
 
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-namespace AsposeCellsPdfAExample
+// The example loads an Excel workbook, configures PdfSaveOptions with PdfCompliance.PdfA1a and explicit font embedding, then saves the file as a PDF/A‑1a compliant document suitable for long‑term archival.
+class Program
 {
-    // The example creates an Aspose.Cells workbook, adds sample data, configures PdfSaveOptions, uses reflection to set the Compliance property to PdfA1a when available, ensures the output directory exists, and saves the workbook as a PDF/A‑1a compliant archival PDF with graceful fallback if the feature is unsupported.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
-            {
-                // Create a new workbook (or load an existing one)
-                Workbook workbook = new Workbook(); // creates an empty workbook
+            // Path to the source Excel workbook.
+            // Replace with an existing file path or ensure the file exists in the working directory.
+            string sourceFile = "input.xlsx";
 
-                // Add some data to the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-                sheet.Cells["A1"].PutValue("Sample data");
+            // Path for the generated PDF/A‑1a compliant document.
+            string outputFile = "output_PdfA1a.pdf";
 
-                // Configure PDF save options
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+            // Load the workbook.
+            Workbook workbook = new Workbook(sourceFile);
 
-                // Attempt to set PDF/A‑1a compliance if the property exists in this version
-                try
-                {
-                    var complianceProp = typeof(PdfSaveOptions).GetProperty("Compliance");
-                    if (complianceProp != null && complianceProp.CanWrite)
-                    {
-                        Type enumType = complianceProp.PropertyType;
-                        object enumValue = Enum.Parse(enumType, "PdfA1a");
-                        complianceProp.SetValue(pdfOptions, enumValue);
-                    }
-                }
-                catch (Exception)
-                {
-                    // If any reflection or parsing error occurs, ignore and continue without PDF/A compliance
-                }
+            // Create PDF save options.
+            PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-                string outputPath = "ArchivedDocument.pdf";
+            // Set the compliance level to PDF/A‑1a (ISO 19005‑1).
+            pdfOptions.Compliance = PdfCompliance.PdfA1a;
 
-                // Determine output directory; if none, use current directory
-                string outputDir = Path.GetDirectoryName(outputPath) ?? Directory.GetCurrentDirectory();
+            // PDF/A requires fonts to be embedded. This property is true by default for PDF/A,
+            // but we set it explicitly for clarity.
+            pdfOptions.EmbedStandardWindowsFonts = true;
 
-                // Ensure the output directory exists
-                if (!Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
+            // Save the workbook as a PDF/A‑1a compliant file.
+            workbook.Save(outputFile, pdfOptions);
 
-                // Save the workbook as a PDF (PDF/A compliance if supported)
-                workbook.Save(outputPath, pdfOptions);
-                Console.WriteLine($"PDF file saved successfully to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Error: {ex.Message}");
-            }
+            Console.WriteLine($"PDF/A‑1a file created successfully: {outputFile}");
+        }
+        catch (Exception ex)
+        {
+            // Output any errors that occur during processing.
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,11 +1,11 @@
-// Title: Merge cells X1:Y3, apply a custom Euro number format, and save as ODS with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells merge X1:Y3 and set Euro currency format | How to apply custom '#,##0.00 €' number format to merged cells before exporting to ODS using Aspose.Cells | Saving a merged cell range with custom Euro formatting to ODS in Aspose.Cells .NET | Aspose.Cells example for merging cells and applying Euro number format prior to ODS export | Create an ODS file with merged cells and a custom Euro number format using Aspose.Cells C#
-// Tags: merge cell range X1:Y3 Aspose.Cells | custom Euro currency format Aspose.Cells | export workbook to ODS format Aspose.Cells | apply number format to merged cells Aspose.Cells | style merged range Aspose.Cells C#
+// Title: Merge cells X1:Y3, apply a custom Euro number format, and save the workbook as ODS using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# merge range X1:Y3 and set custom number format '#,##0.00 €' before saving as ODS | C# code to apply Euro currency format to merged cells and export to OpenDocument Spreadsheet with Aspose.Cells | Saving a workbook with merged cells and custom number format to .ods using Aspose.Cells for .NET | How to create a merged cell range and custom style in Aspose.Cells then save as ODS file | Apply custom Euro number format to a merged range and generate ODS with Aspose.Cells in C#
+// Tags: merge cells range Aspose.Cells | custom Euro number format Aspose.Cells C# | export workbook to ODS Aspose.Cells | apply style to merged range Aspose.Cells | create custom style Aspose.Cells C#
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example creates a new workbook, merges the range X1:Y3, applies the custom number format "#,##0.00 €" to the merged cells, and saves the workbook as an ODS file using Aspose.Cells for .NET.
+// The example creates a new workbook, merges the cells from X1 to Y3 on the first worksheet, defines a custom number format "#,##0.00 €" for Euro currency, applies this style to the merged range, and saves the workbook as an ODS file using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
@@ -15,24 +15,28 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Access the first worksheet
+            // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Merge cells from X1 to Y3 (rows 0-2, columns 23-24)
-            sheet.Cells.Merge(0, 23, 2, 24);
+            // Merge cells from X1 to Y3 (columns X=23, Y=24; rows 1-3 => 0‑based indices)
+            // startRow, startColumn, totalRows, totalColumns
+            sheet.Cells.Merge(0, 23, 3, 2);
 
-            // Create a style with the custom number format "#,##0.00 €"
+            // Create a style with the custom number format
             Style customStyle = workbook.CreateStyle();
             customStyle.Custom = "#,##0.00 €";
 
             // Apply the style to the merged range
-            Aspose.Cells.Range mergedRange = sheet.Cells.CreateRange("X1:Y3");
-            StyleFlag flag = new StyleFlag();
-            flag.NumberFormat = true;
+            // Use fully qualified Aspose.Cells.Range to avoid conflict with System.Range
+            Aspose.Cells.Range mergedRange = sheet.Cells.CreateRange("X1", "Y3");
+            StyleFlag flag = new StyleFlag
+            {
+                NumberFormat = true
+            };
             mergedRange.ApplyStyle(customStyle, flag);
 
-            // Save the workbook as ODS (use the updated enum value)
-            workbook.Save("output.ods", SaveFormat.Ods);
+            // Save the workbook as ODS (use the non‑obsolete enum value)
+            workbook.Save("MergedCells.ods", SaveFormat.Ods);
         }
         catch (Exception ex)
         {

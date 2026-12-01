@@ -1,37 +1,38 @@
-// Title: Hide the third worksheet and save an Excel workbook as XLSX using Aspose.Cells for .NET (TabBarWidth not supported)
-// Common Searches: how to hide a specific worksheet in Aspose.Cells for .NET | Aspose.Cells .NET hide third sheet programmatically | save workbook to xlsx after hiding worksheets using Aspose.Cells C# | set tab bar width in Excel with Aspose.Cells .NET | does Aspose.Cells .NET support TabBarWidth property
-// Tags: worksheet visibility management Aspose.Cells .NET | export workbook to xlsx using Aspose.Cells C# | TabBarWidth property unsupported Aspose.Cells .NET | Excel UI customization limitations Aspose.Cells | control sheet visibility Aspose.Cells example
+// Title: Hide the third worksheet, note TabBarWidth limitation, and save the workbook using Aspose.Cells for .NET
+// Common Searches: how to hide a specific worksheet in an Aspose.Cells workbook using C# | does Aspose.Cells provide an API to set Excel tab bar width programmatically | save a workbook after changing worksheet visibility with Aspose.Cells .NET | Aspose.Cells C# example to hide the third sheet and export to XLSX | workaround for missing TabBarWidth property in Aspose.Cells
+// Tags: worksheet visibility control Aspose.Cells | tab bar width unsupported Aspose.Cells | export workbook to XLSX Aspose.Cells | Excel UI customization limitations Aspose.Cells | C# hide worksheet using Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
-// The example creates a new Workbook, notes that the TabBarWidth property is unavailable in the .NET API, hides the third worksheet (index 2) when at least three sheets exist, and saves the workbook as Result.xlsx.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    // The example creates a new Workbook, hides the third worksheet (index 2) by setting its IsVisible property to false, documents that the TabBarWidth property is not available in the current Aspose.Cells API, and then saves the workbook as Result.xlsx.
+    class Program
     {
-        try
+        static void Main()
         {
-            // Create a new workbook
-            var workbook = new Workbook();
-
-            // NOTE: The TabBarWidth property is not available in the .NET API.
-            // If needed, adjust UI settings via other means or omit this step.
-
-            // Hide the third worksheet (zero‑based index 2) if it exists
-            if (workbook.Worksheets.Count > 2)
+            try
             {
-                workbook.Worksheets[2].IsVisible = false;
-            }
+                // Create a new workbook (contains three default worksheets)
+                Workbook workbook = new Workbook();
 
-            // Save the workbook to a file
-            string outputPath = "Result.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                // Hide the third worksheet (index 2, zero‑based)
+                Worksheet thirdSheet = workbook.Worksheets[2];
+                thirdSheet.IsVisible = false; // or thirdSheet.Visibility = WorksheetVisibility.Hidden;
+
+                // The TabBarWidth property is not available in the current Aspose.Cells API.
+                // If required, adjust related settings using supported properties.
+
+                // Save the workbook to a file
+                string outputPath = "Result.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

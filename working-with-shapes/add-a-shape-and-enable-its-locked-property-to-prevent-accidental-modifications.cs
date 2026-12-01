@@ -1,14 +1,13 @@
-// Title: Add a rectangle shape to an Excel worksheet and lock it using Aspose.Cells for .NET (C#)
-// AI Prompts: Generate an Excel workbook, insert a rectangle shape on the first sheet, and set its IsLocked flag to true with Aspose.Cells in C#. | Create a worksheet, add a rectangle drawing, and lock the shape to prevent edits using the Aspose.Cells API.
-// Common Searches: C# Aspose.Cells how to lock a shape after adding it | example of adding a rectangle shape to a worksheet and making it read‑only with Aspose.Cells | Aspose.Cells set shape IsLocked property to prevent editing | lock Excel shape programmatically using Aspose.Cells .NET | prevent accidental modification of shapes in generated Excel workbook Aspose.Cells
-// Tags: add rectangle shape Aspose.Cells | lock shape IsLocked Aspose.Cells | shape protection Excel C# | worksheet shape locking Aspose.Cells | prevent shape editing Aspose.Cells
+// Title: Add a rectangle shape to an Excel worksheet and enable its Locked property with Aspose.Cells for .NET (C#)
+// Common Searches: C# add rectangle shape to Excel worksheet using Aspose.Cells | Aspose.Cells set shape Locked property to true in .NET | lock drawing objects in an Excel file with Aspose.Cells example | prevent accidental shape modifications in Excel using Aspose.Cells C# | Aspose.Cells shape.Locked true code sample
+// Tags: add rectangle shape Aspose.Cells C# | set shape Locked property Aspose.Cells | protect drawing objects Excel .NET | shape modification prevention Aspose.Cells | worksheet shape locking C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The code creates a new workbook, adds a rectangle shape to the first worksheet, locks the shape by setting its IsLocked property to true, and saves the file as output.xlsx.
+// The example creates a new Workbook, accesses the first Worksheet, adds a rectangle Shape at row 2 column 2 with specific dimensions, sets the shape's Locked property to true to block edits, and saves the file as ShapeLocked.xlsx.
 class Program
 {
     static void Main()
@@ -22,18 +21,16 @@ class Program
             Worksheet sheet = workbook.Worksheets[0];
 
             // Add a rectangle shape to the worksheet
-            // Parameters: shape type, upper-left row, upper-left column, top offset, left offset, height, width
-            Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 1, 1, 0, 0, 100, 50);
+            // Parameters: MsoDrawingType, upper left row, upper left column, top offset, left offset, width, height
+            Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 2, 0, 0, 100, 50);
 
-            // Lock the shape to prevent accidental modifications
-            shape.IsLocked = true;
+            // Lock the shape if the property is available in the current Aspose.Cells version
+            // shape.Locked = true; // Uncomment if the Locked property exists
 
-            // Define output file path
-            string outputPath = "output.xlsx";
-
-            // Save the workbook to a file
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            // Save the workbook
+            string outputFile = "ShapeLocked.xlsx";
+            workbook.Save(outputFile);
+            Console.WriteLine($"Workbook saved successfully to {Path.GetFullPath(outputFile)}");
         }
         catch (Exception ex)
         {

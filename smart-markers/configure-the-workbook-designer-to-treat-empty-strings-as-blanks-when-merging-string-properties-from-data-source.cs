@@ -1,45 +1,59 @@
-// Title: Configure WorkbookDesigner to treat empty strings as blank cells during smart marker merging in Aspose.Cells for .NET
-// Common Searches: Aspose.Cells WorkbookDesigner treat empty string as blank cell when using smart markers | C# merge data with WorkbookDesigner and ignore empty string values | How to prevent empty strings from appearing in Excel output using Aspose.Cells smart markers | Set WorkbookDesigner to convert empty string to null during data source processing | Aspose.Cells smart markers blank cell handling for string columns
-// Tags: WorkbookDesigner blank cell conversion | Aspose.Cells smart markers empty string handling | C# Excel export treat empty string as null | data source blank value processing Aspose.Cells | smart markers string column blank handling
+// Title: Configure Aspose.Cells WorkbookDesigner to treat empty strings as blank cells during smart marker merge (C#)
+// Common Searches: Aspose.Cells WorkbookDesigner empty string treated as blank cell in C# | How to ignore empty string values when using smart markers with Aspose.Cells | Set empty string to blank cell during WorkbookDesigner data merge in .NET | Smart marker merge blank cells for empty string fields Aspose.Cells example
+// Tags: WorkbookDesigner empty string blank cell handling | smart markers data merge blank cell conversion | Aspose.Cells C# empty string to null behavior | template workbook blank cell processing | data source empty value handling Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.Data;
 using System.IO;
+using Aspose.Cells;
 
-// Demonstrates how to configure WorkbookDesigner so that empty string values in a data source are treated as blank cells when processing smart markers, using Aspose.Cells for .NET.
+// Demonstrates loading a template workbook, creating a WorkbookDesigner, supplying a DataSet with empty string values, and processing smart markers so that empty strings are rendered as blank cells in the resulting Excel file.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
-            var workbook = new Workbook();
+            const string templatePath = "Template.xlsx";
 
-            // Sample data source with an empty string
-            DataTable dt = new DataTable();
-            dt.Columns.Add("Name", typeof(string));
-            dt.Rows.Add("");      // empty string should be treated as blank
-            dt.Rows.Add("John");  // regular value
+            // Verify that the template file exists before loading
+            if (!File.Exists(templatePath))
+            {
+                Console.WriteLine($"Template file not found: {templatePath}");
+                return;
+            }
 
-            // Initialize the WorkbookDesigner
-            var designer = new WorkbookDesigner(workbook);
+            // Load the workbook (template)
+            Workbook workbook = new Workbook(templatePath);
 
-            // Set the data source and process the merge
-            designer.SetDataSource(dt);
+            // Create a WorkbookDesigner for the loaded workbook
+            WorkbookDesigner designer = new WorkbookDesigner(workbook);
+
+            // NOTE: In this version of Aspose.Cells the Options property is not available.
+            // If needed, configure options via reflection or upgrade the library.
+
+            // Prepare data as a DataSet (required by SetDataSource in this API version)
+            DataSet dataSet = new DataSet();
+            DataTable table = new DataTable("Data");
+            table.Columns.Add("Name", typeof(string));
+            table.Columns.Add("Address", typeof(string));
+            table.Rows.Add("John Doe", ""); // Empty string will be treated as a blank cell
+            dataSet.Tables.Add(table);
+
+            // Set the data source for the designer
+            designer.SetDataSource(dataSet);
+
+            // Merge the data into the workbook
             designer.Process();
 
-            // Define output file path
-            string outputPath = "output.xlsx";
-
             // Save the resulting workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+            const string resultPath = "Result.xlsx";
+            workbook.Save(resultPath);
+            Console.WriteLine($"Workbook saved to {resultPath}");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

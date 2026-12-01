@@ -1,85 +1,65 @@
-// Title: Unmerge cells B1:B4 and apply thin black borders using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# unmerge cells in column B and set individual borders | C# code to split merged range B1:B4 and apply thin black borders with Aspose.Cells | How to restore cell borders after unmerging cells using Aspose.Cells for .NET | Unmerge specific range B1:B4 in an Excel workbook with Aspose.Cells and format borders | Aspose.Cells example for unmerging cells and applying border style in C#
-// Tags: Aspose.Cells unmerge specific range | Aspose.Cells set thin borders | Excel unmerge cells with Aspose.Cells | C# apply cell borders after unmerge | Aspose.Cells range unmerge example
+// Title: Unmerge cells B1:B4 and apply thin borders to each cell with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# unmerge a specific range and set cell borders | C# code to unmerge B1:B4 in an Excel file and apply thin borders using Aspose | How to restore individual cell borders after unmerging cells with Aspose.Cells .NET | Remove merged cells in range B1:B4 and add borders with Aspose.Cells library | Aspose.Cells example for unmerging cells and applying border style in .NET
+// Tags: Aspose.Cells unmerge range cells | Aspose.Cells apply thin borders | C# set cell borders after unmerge | Excel workbook modify merged cells Aspose | Aspose.Cells range style application
 
-using Aspose.Cells;
 using System;
-using System.Drawing;
 using System.IO;
+using Aspose.Cells;
 
-// Alias to avoid conflict with System.Range
-using AsposeRange = Aspose.Cells.Range;
-
-// The C# program loads an existing Excel workbook, checks for the file, defines the B1:B4 range, unmerges any merged cells within that range, applies thin black borders to each individual cell, and saves the modified workbook while handling potential errors.
+// The example loads an existing Excel workbook, creates a range for cells B1:B4, unmerges any merged cells within that range, defines a thin border style for all sides, applies the style to each cell in the range, ensures the output directory exists, and saves the modified workbook to a new file.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Input file \"{inputPath}\" not found.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
             // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Define the range B1:B4 (zero‑based indices)
-            int startRow = 0;      // B1
-            int endRow = 3;        // B4
-            int column = 1;        // Column B
+            // Define the range B1:B4
+            Aspose.Cells.Range range = sheet.Cells.CreateRange("B1:B4");
 
-            // Unmerge the cells in the specified range if they are merged
-            for (int row = startRow; row <= endRow; row++)
+            // Unmerge any merged cells within the range (no need to check IsMerged)
+            range.UnMerge();
+
+            // Create a style with thin borders on all sides
+            Style borderStyle = workbook.CreateStyle();
+            borderStyle.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Thin;
+            borderStyle.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thin;
+            borderStyle.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Thin;
+            borderStyle.Borders[BorderType.RightBorder].LineStyle = CellBorderType.Thin;
+
+            // Apply the border style to each cell in the range
+            foreach (Cell cell in range)
             {
-                Cell cell = sheet.Cells[row, column];
-                if (cell.IsMerged)
-                {
-                    // Unmerge the merged range that this cell belongs to
-                    AsposeRange mergedRange = cell.GetMergedRange();
-                    mergedRange.UnMerge();
-                }
+                cell.SetStyle(borderStyle);
             }
 
-            // Apply thin black borders to each individual cell in the range
-            for (int row = startRow; row <= endRow; row++)
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
-                Cell cell = sheet.Cells[row, column];
-                Style style = cell.GetStyle();
-
-                // Top border
-                style.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Thin;
-                style.Borders[BorderType.TopBorder].Color = Color.Black;
-
-                // Bottom border
-                style.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thin;
-                style.Borders[BorderType.BottomBorder].Color = Color.Black;
-
-                // Left border
-                style.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Thin;
-                style.Borders[BorderType.LeftBorder].Color = Color.Black;
-
-                // Right border
-                style.Borders[BorderType.RightBorder].LineStyle = CellBorderType.Thin;
-                style.Borders[BorderType.RightBorder].Color = Color.Black;
-
-                cell.SetStyle(style);
+                Directory.CreateDirectory(outputDir);
             }
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
+            // Handle any runtime errors gracefully
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

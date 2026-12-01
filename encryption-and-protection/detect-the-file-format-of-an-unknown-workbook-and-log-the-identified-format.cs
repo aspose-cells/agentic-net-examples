@@ -1,43 +1,46 @@
-// Title: Identify and log the file format of an unknown Excel workbook using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells detect unknown Excel workbook format programmatically | How to retrieve workbook file format type with Aspose.Cells .NET | Log the detected Excel file format after loading with Aspose.Cells | Determine if a file is XLS, XLSX, CSV, or ODS using Aspose.Cells in C# | Example of using Workbook.FileFormat property to identify Excel file type
-// Tags: Aspose.Cells workbook file format detection | Workbook.FileFormat property C# | detect Excel file type Aspose.Cells | log workbook format .NET console | auto-detect spreadsheet format Aspose.Cells
+// Title: Detect the format of an unknown Excel workbook and log it using Aspose.Cells for .NET
+// Common Searches: how to automatically detect Excel file format with Aspose.Cells in C# | using LoadOptions with LoadFormat.Auto to identify workbook type in .NET | retrieve workbook.FileFormat after loading unknown spreadsheet with Aspose.Cells | C# code to log detected spreadsheet format when opening unknown file | handle missing file and default workbook format using Aspose.Cells
+// Tags: Aspose.Cells LoadOptions automatic detection | Workbook.FileFormat retrieval | identify unknown Excel workbook .NET | log spreadsheet format C# | missing file handling Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample verifies the file exists, loads it with Aspose.Cells (which auto‑detects the spreadsheet format), reads the Workbook.FileFormat property to get the identified format, and writes that format to the console while handling any loading errors.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main(string[] args)
+    // The example checks whether a specified file exists; if not, it creates an empty Workbook and prints its default format. When the file is present, it loads the workbook with LoadOptions set to LoadFormat.Auto, reads the detected format via the Workbook.FileFormat property, and writes the result to the console, with exception handling for load errors.
+    class Program
     {
-        // Path to the workbook whose format is unknown.
-        // If a path is provided as a command‑line argument it will be used,
-        // otherwise a default placeholder path is used.
-        string filePath = args.Length > 0 ? args[0] : "unknownWorkbook";
-
-        // Verify that the file exists before attempting to load it.
-        if (!File.Exists(filePath))
+        static void Main()
         {
-            Console.WriteLine($"File not found: {filePath}");
-            return;
-        }
+            // Path to the workbook file (replace with a valid path if available)
+            string filePath = "unknownWorkbook";
 
-        try
-        {
-            // Load the workbook. Aspose.Cells automatically detects the format.
-            Workbook workbook = new Workbook(filePath);
+            // Verify that the file exists before attempting to load it
+            if (!File.Exists(filePath))
+            {
+                Console.WriteLine($"File not found: {filePath}");
+                // Optionally create an empty workbook to demonstrate default format handling
+                Workbook emptyWorkbook = new Workbook();
+                Console.WriteLine($"Created an empty workbook. Default format: {emptyWorkbook.FileFormat}");
+                return;
+            }
 
-            // Retrieve the detected file format.
-            FileFormatType detectedFormat = workbook.FileFormat;
+            try
+            {
+                // Load the workbook with automatic format detection
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Auto);
+                Workbook workbook = new Workbook(filePath, loadOptions);
 
-            // Log the identified format.
-            Console.WriteLine($"Detected file format: {detectedFormat}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors during loading or processing.
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Retrieve and display the detected file format
+                FileFormatType detectedFormat = workbook.FileFormat;
+                Console.WriteLine($"Detected workbook format: {detectedFormat}");
+            }
+            catch (Exception ex)
+            {
+                // Handle any runtime errors gracefully
+                Console.WriteLine($"Error loading workbook: {ex.Message}");
+            }
         }
     }
 }

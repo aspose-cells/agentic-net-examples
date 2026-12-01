@@ -1,145 +1,105 @@
-// Title: Generate multiple Excel reports from different templates with individual DataTable sources using Aspose.Cells for .NET
-// AI Prompts: Write C# code that iterates over a list of Excel template files, loads each with Aspose.Cells, inserts the matching DataTable into the first worksheet, and saves the workbook with a filename that combines the template name and the table name. | Refactor the batch example to employ Aspose.Cells smart markers so the DataTable is mapped automatically instead of using manual cell loops. | Add robust error handling to the batch processor: skip missing template files, log each step, and continue processing remaining items after any exception.
-// Common Searches: c# Aspose.Cells batch generate reports from multiple templates with separate data tables | how to use Aspose.Cells to fill different Excel templates with DataTable in a loop | save Aspose.Cells workbook with dynamic filename based on template and data source | Aspose.Cells smart markers batch processing multiple workbooks .NET | error handling for missing Excel template files Aspose.Cells batch
-// Tags: batch workbook generation Aspose.Cells | populate Excel template from DataTable Aspose.Cells | dynamic output filename Aspose.Cells | smart markers data insertion Aspose.Cells | error handling missing template Aspose.Cells
+// Title: Batch processing multiple Excel templates with smart markers using Aspose.Cells in C#
+// Common Searches: c# batch generate Excel reports from a list of template files using Aspose.Cells WorkbookDesigner | load several Excel templates and apply smart markers with different DataTables in Aspose.Cells | process multiple workbook templates programmatically and save populated files to a folder | use Aspose.Cells to bind DataTable collections to templates for monthly report generation
+// Tags: batch workbook processing with WorkbookDesigner | smart markers population for multiple Excel templates | Aspose.Cells generate reports from DataTable collection | save populated workbooks as Xlsx programmatically | C# load template workbook and bind data source
 
 using System;
 using System.Collections.Generic;
 using System.Data;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
 namespace BatchWorkbookProcessor
 {
-    // The program loops through a collection of Excel template paths, loads each workbook with Aspose.Cells, clears the first worksheet, writes the associated DataTable (including column headers) into the sheet, and saves the result to an output folder using a filename that merges the template name and the DataTable name.
+    // The example iterates over a list of Excel template paths, creates matching DataTable objects, loads each template into a Workbook, binds the DataTable to a WorkbookDesigner to process smart markers, and saves the populated workbook with a month‑based filename to a specified output directory.
     class Program
     {
         static void Main(string[] args)
         {
-            // Define template files and corresponding data sources
-            var templates = new List<string>
-            {
-                @"C:\Templates\ReportTemplate1.xlsx",
-                @"C:\Templates\ReportTemplate2.xlsx",
-                @"C:\Templates\ReportTemplate3.xlsx"
-            };
-
-            // Example data sources – in real scenarios these could come from a database, service, etc.
-            var dataSources = new List<DataTable>
-            {
-                CreateSampleDataTable("Sales Q1"),
-                CreateSampleDataTable("Sales Q2"),
-                CreateSampleDataTable("Sales Q3")
-            };
-
-            // Output folder
-            string outputFolder = @"C:\GeneratedReports\";
-
-            // Ensure output directory exists
             try
             {
-                if (!Directory.Exists(outputFolder))
+                // Define template files and corresponding data sources
+                var templates = new List<string>
                 {
-                    Directory.CreateDirectory(outputFolder);
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to create output directory: {ex.Message}");
-                return;
-            }
+                    @"C:\Templates\ReportTemplate1.xlsx",
+                    @"C:\Templates\ReportTemplate2.xlsx",
+                    @"C:\Templates\ReportTemplate3.xlsx"
+                };
 
-            // Process each template with its data source
-            for (int i = 0; i < templates.Count; i++)
-            {
-                string templatePath = templates[i];
-                DataTable data = dataSources[i];
-
-                // Verify template file exists
-                if (!File.Exists(templatePath))
+                // Example data sources – in real scenarios these could come from a database, service, etc.
+                var dataSources = new List<DataTable>
                 {
-                    Console.WriteLine($"Template not found: {templatePath}");
-                    continue;
-                }
+                    CreateSampleDataTable("January"),
+                    CreateSampleDataTable("February"),
+                    CreateSampleDataTable("March")
+                };
 
-                try
+                // Output folder for populated workbooks
+                string outputFolder = @"C:\GeneratedReports";
+
+                // Ensure the output folder exists
+                Directory.CreateDirectory(outputFolder);
+
+                // Process each template with its matching data source
+                for (int i = 0; i < templates.Count; i++)
                 {
-                    // Load the workbook template
-                    Workbook workbook = new Workbook(templatePath);
+                    string templatePath = templates[i];
+                    DataTable data = dataSources[i];
 
-                    // Ensure there is at least one worksheet
-                    if (workbook.Worksheets.Count == 0)
+                    if (!File.Exists(templatePath))
                     {
-                        Console.WriteLine($"No worksheets found in template: {templatePath}");
-                        continue;
+                        Console.WriteLine($"Template not found: {templatePath}");
+                        continue; // Skip to next iteration
                     }
 
-                    // Assume the first worksheet is the target for data import
-                    Worksheet sheet = workbook.Worksheets[0];
-
-                    // Clear existing data (optional, depending on template design)
-                    sheet.Cells.Clear();
-
-                    // Write DataTable to worksheet manually (headers + rows)
                     try
                     {
-                        int rowIndex = 0;
+                        // Load the workbook template
+                        Workbook workbook = new Workbook(templatePath);
 
-                        // Write column headers
-                        for (int col = 0; col < data.Columns.Count; col++)
-                        {
-                            sheet.Cells[rowIndex, col].PutValue(data.Columns[col].ColumnName);
-                        }
-                        rowIndex++;
+                        // Use WorkbookDesigner to bind the data source and process smart markers
+                        WorkbookDesigner designer = new WorkbookDesigner(workbook);
+                        designer.SetDataSource(data);
+                        designer.Process(); // Populates the workbook with data
 
-                        // Write each data row
-                        foreach (DataRow dr in data.Rows)
-                        {
-                            for (int col = 0; col < data.Columns.Count; col++)
-                            {
-                                sheet.Cells[rowIndex, col].PutValue(dr[col]);
-                            }
-                            rowIndex++;
-                        }
+                        // Build the output file name (e.g., Report_January.xlsx)
+                        string monthName = data.Rows[0]["Month"].ToString();
+                        string outputPath = Path.Combine(outputFolder, $"Report_{monthName}.xlsx");
+
+                        // Save the populated workbook
+                        workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                        Console.WriteLine($"Generated report: {outputPath}");
                     }
                     catch (Exception ex)
                     {
-                        Console.WriteLine($"Failed to write data into worksheet: {ex.Message}");
-                        continue;
+                        Console.WriteLine($"Error processing template '{templatePath}': {ex.Message}");
                     }
-
-                    // Build the output file name (e.g., ReportTemplate1_Sales Q1.xlsx)
-                    string templateFileName = Path.GetFileNameWithoutExtension(templatePath);
-                    string outputFileName = $"{templateFileName}_{data.TableName}.xlsx";
-                    string outputPath = Path.Combine(outputFolder, outputFileName);
-
-                    // Save the populated workbook
-                    workbook.Save(outputPath, SaveFormat.Xlsx);
-
-                    Console.WriteLine($"Generated: {outputPath}");
                 }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error processing template '{templatePath}': {ex.Message}");
-                }
+
+                Console.WriteLine("Batch processing completed.");
             }
-
-            Console.WriteLine("Batch processing completed.");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unexpected error: {ex.Message}");
+            }
         }
 
         // Helper method to create a sample DataTable for demonstration purposes
-        private static DataTable CreateSampleDataTable(string tableName)
+        private static DataTable CreateSampleDataTable(string month)
         {
-            DataTable dt = new DataTable(tableName);
-            dt.Columns.Add("Product", typeof(string));
-            dt.Columns.Add("Quantity", typeof(int));
-            dt.Columns.Add("Price", typeof(decimal));
+            DataTable table = new DataTable("SalesData");
+            table.Columns.Add("Month", typeof(string));
+            table.Columns.Add("Product", typeof(string));
+            table.Columns.Add("Quantity", typeof(int));
+            table.Columns.Add("Revenue", typeof(double));
 
-            dt.Rows.Add("Widget A", 120, 9.99m);
-            dt.Rows.Add("Widget B", 85, 14.50m);
-            dt.Rows.Add("Widget C", 60, 7.25m);
+            // Add sample rows
+            table.Rows.Add(month, "Product A", 120, 1500.00);
+            table.Rows.Add(month, "Product B", 85, 1120.50);
+            table.Rows.Add(month, "Product C", 60, 780.25);
 
-            return dt;
+            return table;
         }
     }
 }

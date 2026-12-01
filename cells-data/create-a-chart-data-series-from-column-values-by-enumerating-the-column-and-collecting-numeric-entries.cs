@@ -1,15 +1,15 @@
-// Title: Generate a column chart in Aspose.Cells for .NET by extracting only numeric values from a mixed worksheet column
-// AI Prompts: Write C# code that reads a specific column, filters out non‑numeric cells, writes the numeric values to another column, and adds that range as a series to a column chart using Aspose.Cells. | Show how to build a dynamic data range for an Aspose.Cells column chart based on the count of numeric entries in a source column.
-// Common Searches: how to create a column chart in Aspose.Cells using only numeric cells from a column | filter non‑numeric Excel cells before adding to chart with Aspose.Cells C# | Aspose.Cells dynamic chart series range based on numeric values in column A | C# extract numeric values from worksheet column and plot with Aspose.Cells chart | ignore text cells when building chart data series in Aspose.Cells .NET
-// Tags: Aspose.Cells column chart from numeric cells | filter numeric values worksheet column Aspose.Cells | dynamic chart data range Aspose.Cells .NET | extract numeric entries Excel using Aspose.Cells | create chart series from worksheet column C#
+// Title: Create a column chart from numeric cells in a worksheet column using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# create column chart using only numeric cells from a worksheet column | How to filter out text values when building a chart series with Aspose.Cells .NET | Extract numeric values from column A and use them as a data range for a chart in C# | Generate dynamic chart series from a list of doubles in an Excel file with Aspose.Cells
+// Tags: filter numeric cells Aspose.Cells | dynamic chart series range C# | column chart from worksheet data Aspose.Cells | extract numeric values column Aspose.Cells | build chart data range programmatically .NET | create chart series from list of doubles Aspose.Cells
 
-using System;
-using System.Collections.Generic;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using System;
+using System.Collections.Generic;
+using System.IO;
 
-// The example creates a workbook, populates column A with mixed data, collects only numeric cells, writes them to column B, adds that range as a series to a column chart, sets a chart title, and saves the file as ChartFromColumn.xlsx.
-class ChartSeriesFromColumn
+// The example creates a workbook, fills column A with mixed data, iterates the column to collect only numeric values, writes those numbers to column B, adds a column chart whose series references the B column range, sets a chart title, and saves the file as ChartFromColumn.xlsx.
+class Program
 {
     static void Main()
     {
@@ -19,64 +19,60 @@ class ChartSeriesFromColumn
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate column A with mixed data (numeric and non‑numeric)
-            sheet.Cells["A1"].PutValue(10);
-            sheet.Cells["A2"].PutValue("Text");
-            sheet.Cells["A3"].PutValue(25.5);
-            sheet.Cells["A4"].PutValue(40);
-            sheet.Cells["A5"].PutValue("Another");
-            sheet.Cells["A6"].PutValue(15);
-            sheet.Cells["A7"].PutValue(null);
-            sheet.Cells["A8"].PutValue(30);
-            sheet.Cells["A9"].PutValue("100"); // string that looks numeric, will be ignored
-            sheet.Cells["A10"].PutValue(5);
+            // Sample data in column A (index 0) – includes numeric and non‑numeric entries
+            sheet.Cells["A1"].PutValue("Header");
+            sheet.Cells["A2"].PutValue(10);
+            sheet.Cells["A3"].PutValue("Text");
+            sheet.Cells["A4"].PutValue(20.5);
+            sheet.Cells["A5"].PutValue(15);
+            sheet.Cells["A6"].PutValue(null);
+            sheet.Cells["A7"].PutValue(30);
 
-            // Enumerate column A and collect only numeric entries
+            // Enumerate column A and collect only numeric values
             List<double> numericValues = new List<double>();
-            int lastRow = sheet.Cells.MaxDataRow; // last row with any data in the sheet
-            for (int row = 0; row <= lastRow; row++)
+            int lastRow = sheet.Cells.MaxDataRow; // last row with data in the sheet
+            for (int row = 1; row <= lastRow; row++) // start at row 1 to skip header
             {
-                Cell cell = sheet.Cells[row, 0]; // column 0 = A
+                Cell cell = sheet.Cells[row, 0]; // column A
                 if (cell.Type == CellValueType.IsNumeric)
                 {
                     numericValues.Add(cell.DoubleValue);
                 }
             }
 
-            // Write numeric values to column B (used as the series data source)
+            // Write numeric values to column B so they can be used as a data range for the chart
+            int dataStartRow = 1; // zero‑based index (row 2 in Excel)
             for (int i = 0; i < numericValues.Count; i++)
             {
-                sheet.Cells[i, 1].PutValue(numericValues[i]); // B column
-            }
-
-            // Write simple index labels to column C (optional, not used for categories here)
-            for (int i = 0; i < numericValues.Count; i++)
-            {
-                sheet.Cells[i, 2].PutValue(i + 1); // C column
+                sheet.Cells[dataStartRow + i, 1].PutValue(numericValues[i]); // column B (index 1)
             }
 
             // Add a column chart to the worksheet
-            // Parameters: chart type, upper‑left row, upper‑left column, lower‑right row, lower‑right column
-            int chartUpperRow = 12;
-            int chartUpperColumn = 0;
-            int chartLowerRow = 30;
-            int chartLowerColumn = 7;
-            int chartIndex = sheet.Charts.Add(ChartType.Column, chartUpperRow, chartUpperColumn, chartLowerRow, chartLowerColumn);
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 1, 25, 10);
             Chart chart = sheet.Charts[chartIndex];
 
-            // Add the collected numeric values as a series (vertical orientation)
-            string seriesRange = $"B1:B{numericValues.Count}";
-            chart.NSeries.Add(seriesRange, true);
+            // Define the data range for the series (e.g., B2:B{n})
+            string dataRange = $"B{dataStartRow + 1}:B{dataStartRow + numericValues.Count}";
+            chart.NSeries.Add(dataRange, true);
+            chart.NSeries[0].Name = "Series1";
 
-            // Set a title for the chart
+            // Set a title for the chart (optional)
             chart.Title.Text = "Numeric Values from Column A";
 
-            // Save the workbook to a file
-            workbook.Save("ChartFromColumn.xlsx");
+            // Determine output path and ensure directory exists
+            string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "ChartFromColumn.xlsx");
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

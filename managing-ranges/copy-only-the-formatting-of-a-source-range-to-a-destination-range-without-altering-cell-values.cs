@@ -1,60 +1,21 @@
-// Title: Copy only cell formatting from source range A1:C3 to destination range E1:G3 using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# copy only formatting from a source range to a destination range | How to transfer cell styles without changing values using Aspose.Cells .NET | Copy Excel range formatting to another area while keeping original data in C# | Range.CopyStyle method example for non‑adjacent ranges in Aspose.Cells | Preserve cell values when copying styles with Aspose.Cells for .NET
-// Tags: Aspose.Cells Range.CopyStyle method example | Excel range formatting transfer C# | copy cell style without data modification | nonadjacent range style copy .NET | preserve data during style copy Aspose.Cells
+// Title: Copy only the formatting of a source range to a destination range with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# copy range formatting without changing cell values | How to transfer cell styles between two ranges in an Excel workbook using Aspose.Cells | Copy only styles from A1:C3 to E1:G3 with Aspose.Cells for .NET | Preserve data while applying source range formatting to another range in C# Excel library | Use CopyStyle method to duplicate formatting between ranges in Aspose.Cells
+// Tags: Aspose.Cells CopyStyle API | Excel range style duplication .NET | preserve data while copying styles Aspose | duplicate formatting from source to target range C# | apply source range styles to another range Aspose.Cells
 
-using System;
-using System.IO;
-using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
+// Load an existing workbook
+Aspose.Cells.Workbook workbook = new Aspose.Cells.Workbook("input.xlsx");
 
-// The sample creates or loads an Excel workbook, defines a source range (A1:C3) and a destination range (E1:G3) on the first worksheet, and uses the Range.CopyStyle method to copy only the formatting while leaving cell values unchanged, then saves the result to output.xlsx.
-class Program
-{
-    static void Main()
-    {
-        try
-        {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+// Get the first worksheet (you can change the index or name as needed)
+Aspose.Cells.Worksheet worksheet = workbook.Worksheets[0];
 
-            // Ensure the input file exists; create a sample workbook if it does not.
-            if (!File.Exists(inputPath))
-            {
-                var sampleWorkbook = new Workbook();
-                var ws = sampleWorkbook.Worksheets[0];
-                ws.Cells["A1"].PutValue("Header1");
-                ws.Cells["B1"].PutValue("Header2");
-                ws.Cells["C1"].PutValue("Header3");
-                ws.Cells["A2"].PutValue(1);
-                ws.Cells["B2"].PutValue(2);
-                ws.Cells["C2"].PutValue(3);
-                ws.Cells["A3"].PutValue(4);
-                ws.Cells["B3"].PutValue(5);
-                ws.Cells["C3"].PutValue(6);
-                sampleWorkbook.Save(inputPath);
-            }
+// Define the source range whose formatting will be copied
+Aspose.Cells.Range sourceRange = worksheet.Cells.CreateRange("A1:C3");
 
-            // Load the workbook.
-            var workbook = new Workbook(inputPath);
+// Define the destination range that will receive the formatting
+Aspose.Cells.Range destinationRange = worksheet.Cells.CreateRange("E1:G3");
 
-            // Get the first worksheet.
-            var sheet = workbook.Worksheets[0];
+// Copy only the formatting (styles) from the source range to the destination range
+destinationRange.CopyStyle(sourceRange);
 
-            // Define the source range (A1:C3).
-            AsposeRange sourceRange = sheet.Cells.CreateRange("A1", "C3");
-
-            // Define the destination range (E1:G3).
-            AsposeRange destinationRange = sheet.Cells.CreateRange("E1", "G3");
-
-            // Copy only the formatting from source to destination.
-            sourceRange.CopyStyle(destinationRange);
-
-            // Save the modified workbook.
-            workbook.Save(outputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
-}
+// Save the workbook with the applied formatting changes
+workbook.Save("output.xlsx");

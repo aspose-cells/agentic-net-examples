@@ -1,74 +1,60 @@
-// Title: Interrupt Aspose.Cells workbook calculation in C# with the BeforeCalculate event when a cell exceeds a threshold
-// Common Searches: how to stop Aspose.Cells calculation when cell B2 is greater than 500 in C# | using BeforeCalculate event to interrupt formula evaluation in Aspose.Cells .NET | conditional workbook calculation interruption example with Aspose.Cells | prevent CalculateFormula from running based on a numeric cell condition in C# | Aspose.Cells C# example to halt calculation if a cell meets a specific criteria
-// Tags: Aspose.Cells BeforeCalculate interrupt | conditional workbook calculation stop | cell value threshold interrupt | C# Aspose.Cells calculation control | interrupt formula evaluation based on cell value
+// Title: Read cell B2 after CalculateFormula and conditionally skip further processing when value exceeds 500 using Aspose.Cells for .NET
+// Common Searches: how to get cell value after workbook.CalculateFormula in Aspose.Cells C# | conditionally stop processing based on B2 value after formula calculation Aspose.Cells | C# Aspose.Cells example to check numeric result of a cell after calculation | skip additional steps when a cell exceeds a threshold after CalculateFormula Aspose.Cells | read and evaluate cell value after full formula recalculation using Aspose.Cells for .NET
+// Tags: CalculateFormula method Aspose.Cells | read cell value after calculation C# | conditional workflow based on cell content Aspose.Cells | skip further processing when threshold exceeded Aspose.Cells | save workbook after formula evaluation .NET | load and verify input file Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The program loads input.xlsx, runs a full formula calculation, reads the numeric value of cell B2, logs a message and skips further actions if the value is greater than 500, then saves the workbook as output.xlsx.
+class Program
 {
-    // The example loads or creates an Excel workbook, ensures cell B2 exists, assigns a numeric value, checks if the value exceeds 500, and uses the BeforeCalculate event to call Interrupt() to halt the workbook.CalculateFormula() call, otherwise it proceeds with calculation and saves the workbook.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
             {
-                // Define input and output file paths
-                string inputPath = "input.xlsx";
-                string outputPath = "output.xlsx";
-
-                Workbook workbook;
-
-                // Load existing workbook if it exists; otherwise create a new one
-                if (File.Exists(inputPath))
-                {
-                    workbook = new Workbook(inputPath);
-                }
-                else
-                {
-                    workbook = new Workbook(); // creates a default workbook with one worksheet
-                }
-
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Ensure the target cell exists (creates it if necessary)
-                Cell targetCell = sheet.Cells["B2"];
-
-                // Example: set a value for demonstration purposes
-                // Remove or modify this line as needed
-                targetCell.PutValue(600);
-
-                // Check the condition before performing calculation
-                bool interrupt = false;
-                if (targetCell.Value != null &&
-                    targetCell.Type == CellValueType.IsNumeric &&
-                    targetCell.IntValue > 500)
-                {
-                    interrupt = true;
-                }
-
-                if (!interrupt)
-                {
-                    // Perform full workbook calculation
-                    workbook.CalculateFormula();
-                }
-                else
-                {
-                    Console.WriteLine("Calculation interrupted because B2 > 500.");
-                }
-
-                // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
             }
-            catch (Exception ex)
+
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Perform full calculation of all formulas
+            workbook.CalculateFormula();
+
+            // Check the value of cell B2 after calculation
+            Worksheet sheet = workbook.Worksheets[0];
+            Cell cell = sheet.Cells["B2"];
+            if (double.TryParse(cell.Value?.ToString() ?? "0", out double cellValue))
             {
-                // Handle any unexpected errors
-                Console.WriteLine($"Error: {ex.Message}");
+                if (cellValue > 500)
+                {
+                    // No interrupt API exists; simply skip any further processing
+                    Console.WriteLine("Calculation result indicates B2 exceeds 500; further processing will be skipped.");
+                }
             }
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

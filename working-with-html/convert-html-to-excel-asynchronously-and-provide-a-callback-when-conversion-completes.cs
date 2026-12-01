@@ -1,7 +1,6 @@
-// Title: Convert an HTML string to XLSX asynchronously with Aspose.Cells and receive a callback on completion (C#)
-// AI Prompts: Write a C# async method that accepts an HTML string, loads it into an Aspose.Cells Workbook using HtmlLoadOptions, saves the workbook as an XLSX file, and invokes an Action<Exception?> callback after the operation finishes. | Create a console application that calls the asynchronous HTML‑to‑Excel conversion, awaits its completion, and implements a callback method to log success or error information.
-// Common Searches: c# aspocells async html to xlsx conversion with callback | how to load html from string into workbook using Aspose.Cells .NET | save workbook as xlsx from memory stream aspnet core async | aspocells HtmlLoadOptions example converting html tables to excel | run html to excel conversion in background task and handle errors c#
-// Tags: asynchronous conversion of HTML to XLSX with Aspose.Cells | HtmlLoadOptions for loading HTML from memory stream | callback pattern using Action<Exception?> after async operation | programmatic creation of output directory before workbook save | saving Aspose.Cells Workbook as SaveFormat.Xlsx
+// Title: Convert HTML string to XLSX workbook asynchronously with a callback using Aspose.Cells for .NET
+// Common Searches: asp.net convert html string to excel file asynchronously with Aspose.Cells | c# async html to xlsx conversion callback Aspose.Cells | how to use HtmlLoadOptions for async HTML to Excel conversion in .NET | run Aspose.Cells HTML to workbook conversion on background thread c# | save workbook to specific path after async conversion Aspose.Cells | handle errors in async Aspose.Cells HTML conversion callback
+// Tags: async html to xlsx conversion Aspose.Cells | HtmlLoadOptions memory stream workbook creation | background task workbook generation C# | callback error handling for Aspose.Cells conversion | save workbook to file path using Aspose.Cells
 
 using System;
 using System.IO;
@@ -9,81 +8,75 @@ using System.Text;
 using System.Threading.Tasks;
 using Aspose.Cells;
 
-// The example defines an async ConvertAsync method that validates an HTML string, loads it into an Aspose.Cells Workbook via a MemoryStream and HtmlLoadOptions, ensures the output folder exists, saves the workbook as an XLSX file, and calls a provided Action<Exception?> callback to report success (null) or any exception.
+// The HtmlToExcelConverter class offers a ConvertAsync method that loads an HTML string into a Workbook via HtmlLoadOptions using a MemoryStream, saves it as an XLSX file to a specified path, and invokes a provided callback with any exception, all executed on a background Task.
 public class HtmlToExcelConverter
 {
-    // Asynchronously converts an HTML string to an Excel file and invokes a callback upon completion.
-    public static async Task ConvertAsync(string htmlContent, string outputFilePath, Action<Exception?> callback)
+    /// <param name="htmlContent">The HTML string to convert.</param>
+    /// <param name="outputFilePath">Full path where the Excel file will be saved.</param>
+    /// <param name="callback">
+    /// Callback invoked after conversion completes.
+    /// Parameter is null on success, otherwise contains the exception that occurred.
+    /// </param>
+    public void ConvertAsync(string htmlContent, string outputFilePath, Action<Exception?> callback)
     {
-        try
+        // Run the conversion on a background thread.
+        Task.Run(() =>
         {
-            await Task.Run(() =>
+            try
             {
-                if (string.IsNullOrEmpty(htmlContent))
-                    throw new ArgumentException("HTML content cannot be null or empty.", nameof(htmlContent));
-
-                // Load the HTML content from a memory stream using HtmlLoadOptions.
-                var loadOptions = new HtmlLoadOptions();
-                using (var stream = new MemoryStream(Encoding.UTF8.GetBytes(htmlContent)))
+                // Convert HTML string to a workbook using HtmlLoadOptions.
+                byte[] htmlBytes = Encoding.UTF8.GetBytes(htmlContent);
+                using (var stream = new MemoryStream(htmlBytes))
                 {
-                    // Workbook constructor can accept a stream and load options.
+                    var loadOptions = new HtmlLoadOptions();
                     var workbook = new Workbook(stream, loadOptions);
 
                     // Ensure the output directory exists.
-                    var outputDir = Path.GetDirectoryName(outputFilePath);
-                    if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                    string? directory = Path.GetDirectoryName(outputFilePath);
+                    if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
                     {
-                        Directory.CreateDirectory(outputDir);
+                        Directory.CreateDirectory(directory);
                     }
 
-                    // Save the workbook to the desired Excel format (XLSX in this case).
+                    // Save the workbook to the specified file in XLSX format.
                     workbook.Save(outputFilePath, SaveFormat.Xlsx);
                 }
-            });
 
-            // Conversion succeeded; invoke callback with null exception.
-            callback?.Invoke(null);
-        }
-        catch (Exception ex)
-        {
-            // An error occurred; pass the exception to the callback.
-            callback?.Invoke(ex);
-        }
+                // Invoke callback indicating success.
+                callback?.Invoke(null);
+            }
+            catch (Exception ex)
+            {
+                // Invoke callback with the caught exception.
+                callback?.Invoke(ex);
+            }
+        });
     }
 }
 
-// Example usage.
-class Program
+// Entry point for the console application.
+public class Program
 {
-    static void Main()
+    public static void Main()
     {
-        string html = @"
-            <html>
-                <body>
-                    <table border='1'>
-                        <tr><th>Name</th><th>Age</th></tr>
-                        <tr><td>Alice</td><td>30</td></tr>
-                        <tr><td>Bob</td><td>25</td></tr>
-                    </table>
-                </body>
-            </html>";
+        string htmlContent = "<html><body><table><tr><td>Hello</td><td>World</td></tr></table></body></html>";
+        string outputPath = Path.Combine(Environment.CurrentDirectory, "Converted.xlsx");
 
-        string outputPath = "ConvertedFromHtml.xlsx";
-
-        // Start the asynchronous conversion and wait for it to finish.
-        HtmlToExcelConverter.ConvertAsync(html, outputPath, ConversionFinished).Wait();
-    }
-
-    // Callback method invoked after conversion completes.
-    static void ConversionFinished(Exception? ex)
-    {
-        if (ex == null)
+        var converter = new HtmlToExcelConverter();
+        converter.ConvertAsync(htmlContent, outputPath, (Exception? ex) =>
         {
-            Console.WriteLine("HTML successfully converted to Excel.");
-        }
-        else
-        {
-            Console.WriteLine($"Conversion failed: {ex.Message}");
-        }
+            if (ex == null)
+            {
+                Console.WriteLine($"Conversion succeeded. File saved at: {outputPath}");
+            }
+            else
+            {
+                Console.WriteLine($"Conversion failed: {ex.Message}");
+            }
+        });
+
+        // Keep the console open until the user decides to close it.
+        Console.WriteLine("Press any key to exit...");
+        Console.ReadKey();
     }
 }

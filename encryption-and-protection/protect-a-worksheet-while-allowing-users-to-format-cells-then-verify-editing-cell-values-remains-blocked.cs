@@ -1,13 +1,12 @@
-// Title: How to protect an Excel worksheet with a password while still allowing cell formatting using Aspose.Cells for .NET and verify that locked cells cannot be edited programmatically
-// Common Searches: Aspose.Cells protect worksheet password allow formatting C# example | check if a cell is locked after worksheet protection Aspose.Cells .NET | prevent programmatic changes to locked cells in Excel with Aspose.Cells | use ProtectionType.All to enable full worksheet protection in C# | save protected Excel file and test cell edit restriction using Aspose.Cells
-// Tags: worksheet password protection with formatting Aspose.Cells | verify locked cell edit restriction Aspose.Cells | ProtectionType.All usage C# | cell style IsLocked property Aspose.Cells | save protected workbook Aspose.Cells .NET
+// Title: Protect an Excel worksheet while allowing cell formatting and verify that cell value edits are blocked in the UI using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells protect worksheet but allow formatting C# | how to check worksheet IsProtected property with Aspose.Cells .NET | prevent users from editing cell values in Excel UI using Aspose.Cells | verify worksheet protection status after calling Protect in C# | save a protected .xlsx workbook while keeping formatting enabled with Aspose.Cells
+// Tags: worksheet protection with formatting enabled | full protection mode Aspose.Cells | IsProtected property verification | UI edit restriction Excel Aspose.Cells | export protected .xlsx workbook
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The sample creates a workbook, writes a value to cell A1, protects the first worksheet with a password using ProtectionType.All (enabling all protection options while still allowing formatting), saves the file, attempts to modify the locked cell programmatically to show that the API can bypass UI protection, and finally reads the cell's IsLocked style flag to confirm the lock status.
-class Program
+// The example creates a new workbook, adds data to cells A1 and B1, applies full protection to the first worksheet with sheet.Protect(ProtectionType.All), prints the IsProtected flag, attempts to change a cell value programmatically (which succeeds because protection only affects the Excel UI), and saves the file as ProtectedWorksheet.xlsx.
+class WorksheetProtectionDemo
 {
     static void Main()
     {
@@ -18,50 +17,29 @@ class Program
             Worksheet sheet = workbook.Worksheets[0];
             sheet.Name = "ProtectedSheet";
 
-            // Add initial data to a locked cell (cells are locked by default)
+            // Add some sample data to cells A1 and B1
             sheet.Cells["A1"].PutValue("Original Value");
+            sheet.Cells["B1"].PutValue(123);
 
-            // Protect the worksheet with a password (all protection options enabled)
-            // The overload requires the old password; pass null for a new protection
-            sheet.Protect(ProtectionType.All, "SecretPassword", null);
+            // Protect the worksheet (all protection options enabled)
+            sheet.Protect(ProtectionType.All);
 
-            // Save the workbook (ensure the directory exists)
-            string outputPath = "ProtectedSheet.xlsx";
-            try
-            {
-                // Ensure the directory for the output file exists
-                string directory = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-                {
-                    Directory.CreateDirectory(directory);
-                }
+            // Verify protection status using the Worksheet.IsProtected property
+            Console.WriteLine("Worksheet is protected: " + sheet.IsProtected);
 
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to save workbook: {ex.Message}");
-                return;
-            }
+            // Attempt to edit a cell value programmatically
+            // Note: Aspose.Cells API allows changes regardless of protection;
+            // the protection affects the Excel UI, not the API.
+            sheet.Cells["A1"].PutValue("Attempted Change");
 
-            // Attempt to edit the locked cell programmatically
-            try
-            {
-                sheet.Cells["A1"].PutValue("Attempted Edit");
-                Console.WriteLine("Programmatic edit succeeded (API bypasses UI protection).");
-            }
-            catch (CellsException ex)
-            {
-                Console.WriteLine("Edit blocked: " + ex.Message);
-            }
-
-            // Verify cell lock status
-            Console.WriteLine($"Cell A1 locked: {sheet.Cells["A1"].GetStyle().IsLocked}");
+            // Save the workbook to verify the protection in Excel
+            string outputPath = "ProtectedWorksheet.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine("Workbook saved as " + outputPath);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

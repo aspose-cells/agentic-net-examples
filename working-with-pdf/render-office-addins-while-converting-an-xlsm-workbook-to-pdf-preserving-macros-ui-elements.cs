@@ -1,22 +1,22 @@
-// Title: Convert an XLSM workbook with Office Add‑Ins to PDF while preserving macro UI elements using Aspose.Cells for .NET
-// AI Prompts: Generate C# code that loads a macro‑enabled XLSM file with Aspose.Cells, sets EnableMacros = true, and saves it as a PDF using PdfSaveOptions that keep the original sheet layout. | Show how to configure PdfSaveOptions in Aspose.Cells to disable OnePagePerSheet and AllColumnsInOnePagePerSheet for XLSM‑to‑PDF conversion. | Write robust error handling that verifies the input XLSM file exists before conversion and logs success or failure messages.
-// Common Searches: Aspose.Cells C# convert macro enabled XLSM to PDF preserving ActiveX controls | How to keep original sheet layout when saving XLSM as PDF with Aspose.Cells | Enable macros on workbook load Aspose.Cells .NET example | PdfSaveOptions OnePagePerSheet false usage in C# | Check file existence before XLSM to PDF conversion Aspose.Cells
-// Tags: XLSM to PDF conversion with macro UI preservation | Aspose.Cells PdfSaveOptions layout configuration | render Office Add‑Ins as static graphics Aspose.Cells | enable macros on workbook load Aspose.Cells | C# file existence validation for Aspose.Cells conversion
+// Title: Convert an XLSM workbook to PDF while rendering Office Add‑In UI elements using Aspose.Cells for .NET
+// Common Searches: how to keep macro‑generated buttons visible when exporting XLSM to PDF with Aspose.Cells C# | Aspose.Cells render embedded ActiveX controls in PDF output from a macro‑enabled workbook | C# code to enable macros and recalculate formulas before saving XLSM as PDF using Aspose.Cells | preserve Office Add‑In UI layout during XLSM to PDF conversion with Aspose.Cells | Aspose.Cells PdfSaveOptions settings for rendering macro UI in PDF
+// Tags: macro‑enabled XLSM PDF export Aspose.Cells | render Office Add‑In UI in PDF with Aspose.Cells | PdfSaveOptions OnePagePerSheet false setting | recalculate workbook formulas before PDF conversion | preserve ActiveX controls during PDF generation Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example checks that the XLSM file exists, loads it with macros enabled, configures PdfSaveOptions to retain the original sheet layout (OnePagePerSheet = false, AllColumnsInOnePagePerSheet = false), and saves the workbook as a PDF, handling any exceptions that may occur.
+// Loads a macro‑enabled XLSM workbook, enables macro execution, recalculates formulas, and saves it as a PDF while preserving the visual appearance of Office Add‑In UI elements such as ActiveX controls using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsm";
+        const string outputPath = "output.pdf";
+
         try
         {
-            const string inputPath = "input.xlsm";
-            const string outputPath = "output.pdf";
-
             // Verify that the input workbook exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
@@ -24,29 +24,31 @@ class Program
                 return;
             }
 
-            // Load the macro‑enabled workbook (XLSM)
-            Workbook workbook = new Workbook(inputPath);
+            // Load the workbook; Aspose.Cells auto‑detects the format, so explicit LoadFormat is not required
+            LoadOptions loadOptions = new LoadOptions();
+            Workbook workbook = new Workbook(inputPath, loadOptions);
 
-            // Preserve macros during load (prevents their removal)
+            // Enable macro execution so that any UI changes made by macros are reflected
             workbook.Settings.EnableMacros = true;
+
+            // Recalculate formulas and any UI‑related code before rendering
+            workbook.CalculateFormula();
 
             // Configure PDF save options
             PdfSaveOptions pdfOptions = new PdfSaveOptions
             {
-                // Keep the original sheet layout (do not force one page per sheet)
-                OnePagePerSheet = false,
-                AllColumnsInOnePagePerSheet = false
-                // Note: RenderActiveXControls and RenderFormControls are not available in this version;
-                // the default behavior renders them as static graphics.
+                // Render each sheet as it appears (including embedded controls)
+                OnePagePerSheet = false
             };
 
-            // Save the workbook as PDF
+            // Save the workbook as PDF while preserving the visual representation of macros' UI
             workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF saved successfully to '{outputPath}'.");
+
+            Console.WriteLine($"PDF successfully saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
+            // Catch any unexpected errors and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

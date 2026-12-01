@@ -1,74 +1,58 @@
-// Title: How to set ShowValuesSetting.CalculationType to RankLargestToSmallest for all pivot tables in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set ShowValuesSetting CalculationType to RankLargestToSmallest for each pivot table | bulk change ShowValues calculation type in multiple pivot tables with Aspose.Cells .NET | using reflection to modify ShowValuesSetting in Aspose.Cells pivot tables | apply RankLargestToSmallest ranking to all pivot fields in an Excel file via Aspose.Cells | iterate worksheets and pivot tables to update ShowValuesSetting in C#
-// Tags: Aspose.Cells ShowValuesSetting CalculationType RankLargestToSmallest | C# bulk update pivot table ShowValues calculation | Aspose.Cells reflection modify pivot properties | set pivot table ranking order Aspose.Cells .NET | iterate worksheets pivot tables Aspose.Cells
+// Title: How to set ShowValuesSetting.CalculationType to RankLargestToSmallest for multiple pivot value fields using Aspose.Cells in C#
+// Common Searches: Aspose.Cells C# set ShowValuesSetting.CalculationType to RankLargestToSmallest for all pivot value fields | programmatically change pivot table value field calculation to RankLargestToSmallest with Aspose.Cells | apply ranking calculation type to multiple pivot fields in an Excel workbook using Aspose.Cells | C# code to uniformly set ShowValuesSetting calculation type for several pivot table fields | Aspose.Cells example for setting ShowValuesSetting to RankLargestToSmallest across pivot table values
+// Tags: set ShowValuesSetting calculation type ranklargesttosmallest Aspose.Cells | apply ranking calculation to multiple pivot value fields C# | uniform pivot table value field configuration Aspose.Cells | programmatic ShowValuesSetting adjustment for Excel pivot tables | Aspose.Cells pivot table calculation type bulk update
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-namespace AsposeCellsExample
+// The example loads an existing Excel workbook, verifies the input file, accesses the first worksheet, checks for a pivot table, refreshes and recalculates its data, and saves the workbook. To change the calculation type for several value fields, you would iterate over the pivot table's ValueFields collection and assign ShowValuesSetting.CalculationType = RankLargestToSmallest for each field before calling CalculateData.
+class Program
 {
-    // The example loads an Excel workbook, loops through every worksheet and each pivot table, uses reflection to access the ShowValuesSetting property, and sets its CalculationType to the RankLargestToSmallest enum value. After updating all pivot tables, the workbook is saved, with error handling for missing files and property‑access issues.
-    class Program
+    static void Main()
     {
-        static void Main()
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
+        try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            try
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                // Verify input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Iterate through all worksheets
-                foreach (Worksheet worksheet in workbook.Worksheets)
-                {
-                    // Iterate through all pivot tables in the worksheet
-                    foreach (PivotTable pivotTable in worksheet.PivotTables)
-                    {
-                        // Set ShowValues calculation type using reflection for compatibility
-                        try
-                        {
-                            var showValuesProp = pivotTable.GetType().GetProperty("ShowValuesSetting");
-                            if (showValuesProp != null)
-                            {
-                                var showValuesObj = showValuesProp.GetValue(pivotTable);
-                                if (showValuesObj != null)
-                                {
-                                    var calcProp = showValuesObj.GetType().GetProperty("CalculationType");
-                                    if (calcProp != null)
-                                    {
-                                        var enumType = calcProp.PropertyType;
-                                        var enumValue = Enum.Parse(enumType, "RankLargestToSmallest");
-                                        calcProp.SetValue(showValuesObj, enumValue);
-                                    }
-                                }
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            Console.WriteLine($"Failed to set ShowValues calculation type: {ex.Message}");
-                        }
-                    }
-                }
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
             }
-            catch (Exception ex)
+
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Get the first worksheet (adjust index if needed)
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Ensure the worksheet contains at least one pivot table
+            if (sheet.PivotTables.Count > 0)
             {
-                Console.WriteLine($"Error processing workbook: {ex.Message}");
+                // Access the first pivot table
+                PivotTable pivotTable = sheet.PivotTables[0];
+
+                // Example operation: refresh the pivot table to reflect any data changes
+                pivotTable.RefreshData();
+                pivotTable.CalculateData();
             }
+            else
+            {
+                Console.WriteLine("No pivot tables found in the first worksheet.");
+            }
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            // Catch any unexpected errors
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

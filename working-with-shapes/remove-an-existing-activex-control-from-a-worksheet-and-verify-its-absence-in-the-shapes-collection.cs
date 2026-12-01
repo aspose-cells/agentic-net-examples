@@ -1,91 +1,92 @@
-// Title: Remove a specific ActiveX control from an Excel worksheet and confirm its removal using Aspose.Cells for .NET
-// Common Searches: how to delete an ActiveX control from an Excel worksheet using Aspose.Cells C# | Aspose.Cells remove shape by name and verify it no longer exists | C# code to remove a checkbox ActiveX control from a workbook and check Shapes collection | remove specific ActiveX control from worksheet and save workbook with Aspose.Cells | verify that an ActiveX control has been removed from Excel using Aspose.Cells API
-// Tags: delete ActiveX shape by name Aspose.Cells | verify shape absence in worksheet Aspose.Cells | remove checkbox control from Excel using Aspose.Cells | save workbook after shape removal Aspose.Cells | iterate Shapes collection to find control Aspose.Cells
+// Title: Remove an ActiveX CommandButton from a worksheet and confirm its removal from the Shapes collection using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# remove ActiveX CommandButton from worksheet | how to delete an ActiveX control shape with Aspose.Cells .NET | verify that no ActiveX controls remain in a worksheet's Shapes collection using Aspose.Cells | remove ActiveX control from a shape and save the workbook in C# | check for remaining ActiveX shapes after removal with Aspose.Cells
+// Tags: remove ActiveX control Aspose.Cells | ActiveX CommandButton shape deletion .NET | verify absence of ActiveX shapes Aspose.Cells | worksheet shapes collection check C# | Aspose.Cells shape ActiveXControl removal
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using Aspose.Cells.Drawing.ActiveXControls;
 
-// The example loads an existing Excel file, searches the first worksheet's Shapes collection for a shape named "CheckBox1", removes that ActiveX control with Shapes.RemoveAt, then iterates the collection again to confirm the control is no longer present before saving the modified workbook to a new file.
-class RemoveActiveXControl
+namespace RemoveActiveXControlDemo
 {
-    static void Main()
+    // The example creates a workbook, adds an ActiveX CommandButton to the first worksheet, saves the file, removes the control from the shape, validates that the shape's ActiveXControl property is null, iterates through all worksheet shapes to ensure no ActiveX controls remain, and finally saves the workbook after removal.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Input and output file paths
-            string inputPath = "InputWorkbook.xlsx";
-            string outputPath = "OutputWorkbook.xlsx";
-
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                return;
-            }
+                // 1. Create a new workbook and get the first worksheet.
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+                // 2. Add an ActiveX CommandButton control to the worksheet.
+                // Parameters: ControlType, upper left row, upper left column,
+                // upper left row offset, upper left column offset, width, height
+                Shape axShape = worksheet.Shapes.AddActiveXControl(
+                    ControlType.CommandButton,
+                    2, 2,   // upper left row, column
+                    0, 0,   // row offset, column offset (pixels)
+                    120, 30 // width, height (pixels)
+                );
 
-            // Access the first worksheet (or specify by name/index)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Name of the ActiveX control to remove (adjust as needed)
-            string targetControlName = "CheckBox1";
-
-            // Find the index of the shape with the specified name
-            int shapeIndexToRemove = -1;
-            for (int i = 0; i < worksheet.Shapes.Count; i++)
-            {
-                Shape shape = worksheet.Shapes[i];
-                if (shape.Name == targetControlName)
+                // Verify that the control was added.
+                if (axShape.ActiveXControl == null)
                 {
-                    shapeIndexToRemove = i;
-                    break;
+                    Console.WriteLine("Failed to add ActiveX control.");
+                    return;
                 }
-            }
-
-            // Remove the shape if it was found
-            if (shapeIndexToRemove != -1)
-            {
-                worksheet.Shapes.RemoveAt(shapeIndexToRemove);
-                Console.WriteLine($"ActiveX control \"{targetControlName}\" removed.");
-            }
-            else
-            {
-                Console.WriteLine($"ActiveX control \"{targetControlName}\" not found.");
-            }
-
-            // Verify that the control is no longer present
-            bool stillExists = false;
-            foreach (Shape shape in worksheet.Shapes)
-            {
-                if (shape.Name == targetControlName)
+                else
                 {
-                    stillExists = true;
-                    break;
+                    Console.WriteLine("ActiveX control added successfully.");
                 }
+
+                // Optionally save the workbook before removal for inspection.
+                workbook.Save("ActiveXControl_BeforeRemoval.xlsx", SaveFormat.Xlsx);
+
+                // 3. Remove the ActiveX control from the shape.
+                axShape.RemoveActiveXControl();
+
+                // 4. Verify that the shape no longer contains an ActiveX control.
+                if (axShape.ActiveXControl == null)
+                {
+                    Console.WriteLine("ActiveX control removed successfully from the shape.");
+                }
+                else
+                {
+                    Console.WriteLine("ActiveX control removal failed.");
+                }
+
+                // 5. Verify that no shape in the worksheet's Shapes collection contains an ActiveX control.
+                bool anyActiveX = false;
+                foreach (Shape shape in worksheet.Shapes)
+                {
+                    if (shape.ActiveXControl != null)
+                    {
+                        anyActiveX = true;
+                        // Shape does not expose an Index property; use Type for identification.
+                        Console.WriteLine($"Found remaining ActiveX control in shape: Type={shape.Type}");
+                    }
+                }
+
+                if (!anyActiveX)
+                {
+                    Console.WriteLine("No ActiveX controls remain in the worksheet's Shapes collection.");
+                }
+                else
+                {
+                    Console.WriteLine("There are still ActiveX controls present after removal.");
+                }
+
+                // 6. Save the final workbook.
+                workbook.Save("ActiveXControl_AfterRemoval.xlsx", SaveFormat.Xlsx);
+                Console.WriteLine("Workbook saved as 'ActiveXControl_AfterRemoval.xlsx'.");
             }
-
-            Console.WriteLine(stillExists
-                ? $"Verification failed: \"{targetControlName}\" still exists."
-                : $"Verification succeeded: \"{targetControlName}\" is absent.");
-
-            // Ensure output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine("An error occurred: " + ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

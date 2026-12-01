@@ -1,36 +1,51 @@
-// Title: How to retrieve shape objects and their bounding rectangles inside a DrawObjectEventHandler in Aspose.Cells for .NET
-// AI Prompts: Generate C# code that registers a DrawObjectEventHandler on a worksheet, extracts each shape's type and its bounding cell coordinates from the event arguments, and writes the information to the console. | Update the sample to capture the rectangle added to the worksheet, obtain its Bounds property within the DrawObjectEventHandler, and store the coordinates in a List<Rectangle> for later custom processing.
-// Common Searches: Aspose.Cells .NET get shape bounds in DrawObjectEventHandler | How to access rectangle dimensions during worksheet drawing event Aspose.Cells | Custom processing of drawing objects when saving workbook using Aspose.Cells | Retrieve MsoDrawingType and bounding box from DrawObjectEventArgs Aspose.Cells
-// Tags: aspnet-cells drawobjecteventhandler shape bounds extraction | aspnet-cells retrieve drawing object coordinates | aspnet-cells custom shape processing during save | aspnet-cells rectangle shape bounds property | aspnet-cells worksheet drawing event handling
+// Title: C# example for obtaining shape bounds and type from a worksheet using Aspose.Cells
+// Common Searches: Aspose.Cells C# get rectangle shape dimensions from a worksheet | how to read shape upper left row and column in Aspose.Cells | retrieve shape width and height programmatically with Aspose.Cells .NET | access worksheet shape properties before saving workbook Aspose.Cells | C# Aspose.Cells example to list shape type and bounds
+// Tags: Aspose.Cells retrieve worksheet shape bounds | C# get shape dimensions Aspose.Cells | Aspose.Cells shape property extraction | worksheet shape information Aspose.Cells .NET | Aspose.Cells add rectangle shape example
 
 using System;
+using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new Workbook, adds a rectangle shape to the first worksheet at row 2, column 2 with a size of 100 × 50 points, and saves the file as Result.xlsx. It serves as a starting point for attaching a DrawObjectEventHandler to capture shape objects and their bounding rectangles for custom processing.
+// The sample loads an existing Excel file, adds a rectangle shape to the first worksheet, outputs the shape's type, upper‑left row and column, width, and height, and then saves the workbook, demonstrating how to obtain shape bounds and properties with Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet worksheet = workbook.Worksheets[0];
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Add a rectangle shape to the worksheet
-            // Parameters: drawing type, upper left row, upper left column, top offset, left offset, height, width
-            worksheet.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 2, 0, 0, 100, 50);
+            // Verify that the input workbook exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                return;
+            }
 
-            // Save the workbook
-            string outputPath = "Result.xlsx";
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Add a rectangle shape to the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+            // Parameters: drawing type, upper left row, upper left column, row offset, column offset, width, height
+            Shape rect = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 1, 1, 0, 0, 100, 50);
+
+            // Output basic information about the created shape
+            Console.WriteLine($"Shape Type: {rect.GetType().Name}");
+            Console.WriteLine($"UpperLeftRow: {rect.UpperLeftRow}, UpperLeftColumn: {rect.UpperLeftColumn}");
+            Console.WriteLine($"Width: {rect.Width}, Height: {rect.Height}");
+
+            // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Catch any unexpected errors and display a friendly message
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

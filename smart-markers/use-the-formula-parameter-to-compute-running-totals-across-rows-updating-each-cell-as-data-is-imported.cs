@@ -1,50 +1,52 @@
-// Title: Generate a running total column with a cumulative SUM formula while importing rows using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that imports a list of numbers into column A and assigns a cumulative SUM formula to column B for each row using Aspose.Cells. | Adjust the formula so the running total always starts from the first data row, regardless of the header position. | Add steps to recalculate all formulas after data import and save the workbook as an Excel file.
-// Common Searches: Aspose.Cells C# how to create a cumulative sum column while importing data row by row | set running total formula with absolute start reference in Aspose.Cells workbook | calculate running totals in Excel using Aspose.Cells Formula property in .NET | dynamic SUM range for each row using Aspose.Cells smart markers | C# example of cumulative total column generation with Aspose.Cells
-// Tags: set cell formula Aspose.Cells C# | Excel column cumulative total generation | import numeric list Aspose.Cells smart markers | recalculate workbook formulas Aspose.Cells | dynamic SUM range per row Aspose.Cells
+// Title: Calculate a running total with Aspose.Cells Formula property while importing rows in C#
+// Common Searches: C# Aspose.Cells set SUM formula for each row to compute cumulative total | How to add a running total column in Excel using Aspose.Cells during data import | Aspose.Cells Formula property example for cumulative sum in a worksheet | Create running total column programmatically with Aspose.Cells C# | Update Excel cells with dynamic SUM formula while looping through data in C#
+// Tags: Aspose.Cells set cell formula C# | Workbook.CalculateFormula method C# | Excel SUM formula generation Aspose.Cells | Data import loop Aspose.Cells | Formula property usage C#
 
 using System;
 using System.Collections.Generic;
 using Aspose.Cells;
 
-// The example creates a new workbook, adds headers, imports a list of numeric values into column A, assigns a cumulative SUM formula to column B using an absolute start reference (A$2) and a relative end row, recalculates all formulas, and saves the file as RunningTotal.xlsx.
-class RunningTotalExample
+namespace RunningTotalExample
 {
-    static void Main()
+    // The example creates a new workbook, adds headers, iterates over a list of amounts, writes each amount to column A, assigns a SUM formula in column B that references all previous rows to produce a running total, forces formula recalculation, and saves the file as RunningTotal.xlsx.
+    class Program
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
-
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
-        Cells cells = sheet.Cells;
-
-        // Sample data to import (could be from any source)
-        List<double> values = new List<double> { 10, 20, 15, 30, 25 };
-
-        // Header row
-        cells["A1"].PutValue("Value");
-        cells["B1"].PutValue("Running Total");
-
-        // Import data row by row and set running total formula
-        for (int i = 0; i < values.Count; i++)
+        static void Main(string[] args)
         {
-            int rowIndex = i + 1; // +1 because row 0 is the header
+            // Create a new workbook (lifecycle rule)
+            Workbook workbook = new Workbook();
 
-            // Import the value into column A
-            cells[rowIndex, 0].PutValue(values[i]);
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Set the running total formula in column B
-            // Formula: =SUM(A$2:A{currentRow})
-            // Using absolute reference for the start row (A$2) and relative end row
-            string formula = $"=SUM(A$2:A{rowIndex + 1})";
-            cells[rowIndex, 1].Formula = formula;
+            // Sample data to be imported row by row
+            List<double> data = new List<double> { 120.5, 85.0, 150.75, 60.25, 200.0 };
+
+            // Header row
+            cells["A1"].PutValue("Amount");
+            cells["B1"].PutValue("Running Total");
+
+            // Import data and set running total formula for each row
+            for (int i = 0; i < data.Count; i++)
+            {
+                int rowIndex = i + 1; // +1 because row 0 is the header
+
+                // Insert the amount value in column A
+                cells[rowIndex, 0].PutValue(data[i]);
+
+                // Set the running total formula in column B
+                // Formula: =SUM($A$2:A{currentRow})
+                // Excel uses 1‑based indexing, so we add 1 to rowIndex for the cell address
+                string formula = $"SUM($A$2:A{rowIndex + 1})";
+                cells[rowIndex, 1].Formula = formula;
+            }
+
+            // Recalculate all formulas so that running totals are materialized
+            workbook.CalculateFormula();
+
+            // Save the workbook (lifecycle rule)
+            workbook.Save("RunningTotal.xlsx");
         }
-
-        // Calculate all formulas in the workbook
-        workbook.CalculateFormula();
-
-        // Save the workbook to a file
-        workbook.Save("RunningTotal.xlsx");
     }
 }

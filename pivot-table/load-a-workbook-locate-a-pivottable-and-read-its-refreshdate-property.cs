@@ -1,13 +1,13 @@
-// Title: Read PivotTable RefreshDate property from an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells get pivot table refresh date from Excel file | How to read the RefreshDate of a PivotTable using Aspose.Cells .NET | Retrieve last refreshed timestamp of Excel pivot tables with Aspose.Cells in C# | Iterate worksheets to find pivot tables and obtain RefreshDate using Aspose.Cells | Aspose.Cells example for reading PivotTable RefreshDate property
-// Tags: Aspose.Cells read PivotTable RefreshDate | C# load workbook and access pivot tables | Excel pivot table last refresh timestamp Aspose | Iterate worksheets for pivot tables Aspose.Cells | Handle missing input file Aspose.Cells example
+// Title: Read a PivotTable's RefreshDate from an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: c# Aspose.Cells get pivot table refresh date from Excel file | how to retrieve PivotTable RefreshDate property with Aspose.Cells in .NET | read last refreshed timestamp of an Excel pivot table using C# | Aspose.Cells iterate worksheets and access pivot table metadata C# | check if pivot table was refreshed after loading workbook with Aspose.Cells
+// Tags: Aspose.Cells read PivotTable RefreshDate | C# load Excel workbook Aspose.Cells | iterate worksheets Aspose.Cells C# | access PivotTable collection Aspose.Cells | handle missing Excel file C# Aspose.Cells | output pivot refresh timestamp .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;
+using Aspose.Cells.Pivot; // Required for PivotTable types
 
-// The sample loads an existing Excel file (input.xlsx) with Aspose.Cells, iterates through each worksheet to locate any PivotTable collections, and for each PivotTable reads its RefreshDate property. It outputs the worksheet name, pivot table name, and refresh date to the console while handling missing files and runtime exceptions.
+// The example verifies that the input Excel file exists, loads it into an Aspose.Cells Workbook, loops through each worksheet and its PivotTableCollection, reads the RefreshDate property of every pivot table, and writes the pivot name, worksheet name, and refresh timestamp to the console, with exception handling for runtime errors.
 class Program
 {
     static void Main()
@@ -17,7 +17,7 @@ class Program
         // Verify that the input file exists to avoid FileNotFoundException
         if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
+            Console.WriteLine($"Error: The file '{inputPath}' was not found.");
             return;
         }
 
@@ -26,24 +26,21 @@ class Program
             // Load the workbook from the specified file
             Workbook workbook = new Workbook(inputPath);
 
-            // Iterate through all worksheets to locate pivot tables
+            // Iterate through all worksheets in the workbook
             foreach (Worksheet sheet in workbook.Worksheets)
             {
                 // Get the collection of pivot tables on the current worksheet
                 PivotTableCollection pivotTables = sheet.PivotTables;
 
-                // Skip worksheets without pivot tables
-                if (pivotTables == null || pivotTables.Count == 0)
-                    continue;
-
-                // Process each pivot table
+                // Loop through each pivot table
                 foreach (PivotTable pivot in pivotTables)
                 {
-                    // Retrieve the RefreshDate property
+                    // Read the RefreshDate property of the pivot table
                     DateTime refreshDate = pivot.RefreshDate;
 
-                    // Output the refresh date
-                    Console.WriteLine($"Worksheet: {sheet.Name}, PivotTable: {pivot.Name}, RefreshDate: {refreshDate}");
+                    // Output the pivot table name, worksheet name, and its refresh date
+                    Console.WriteLine(
+                        $"Pivot Table '{pivot.Name}' in worksheet '{sheet.Name}' was refreshed on: {refreshDate}");
                 }
             }
         }

@@ -1,77 +1,139 @@
-// Title: How to expand an Aspose.Cells WordArt shape to cover the full worksheet in C#
-// Common Searches: C# Aspose.Cells set WordArt shape size to worksheet dimensions | Resize WordArt to fill entire Excel sheet using Aspose.Cells API | Calculate total worksheet width and height for shape positioning in Aspose.Cells | Aspose.Cells WordArt top left zero full sheet coverage example | Programmatically make WordArt span whole worksheet in .NET
-// Tags: Aspose.Cells WordArt full worksheet sizing | C# calculate worksheet dimensions points Aspose | set shape top left width height Aspose.Cells | resize WordArt to match sheet size .NET | shape positioning Excel using Aspose.Cells
+// Title: Resize a WordArt shape to fill the entire worksheet with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set WordArt shape dimensions to cover whole sheet | How to anchor WordArt from first to last cell using Aspose.Cells .NET | Programmatically stretch WordArt to match worksheet size in Aspose.Cells | Apply MoveAndSize placement to WordArt and span all rows and columns Aspose.Cells | Calculate pixel width and height for WordArt shape in Aspose.Cells C#
+// Tags: WordArt shape resizing Aspose.Cells | cell‑based anchoring UpperLeftRow LowerRightRow Aspose.Cells | pixel‑based sizing Top Left Width Height Aspose.Cells | shape placement MoveAndSize Aspose.Cells | calculate total column width pixels Aspose.Cells
 
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The example loads a workbook, adds a WordArt shape, computes the worksheet's total width and height in points by iterating over columns and rows, sets the shape's Top and Left to zero, assigns its Width and Height to the calculated totals, and saves the workbook so the WordArt covers the entire sheet.
-class Program
+namespace WordArtFullWorksheet
 {
-    static void Main()
+    // The example loads or creates a workbook, adds a WordArt shape, and expands it to cover the entire worksheet by setting UpperLeftRow/Column and LowerRightRow/Column. It also sets the shape's Placement to MoveAndSize, optionally computes the total pixel width and height of the target range, applies Top, Left, Width, and Height, and saves the workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Path to the input workbook (if it does not exist we will create a new one)
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
-            }
+            Workbook workbook = null;
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Add a WordArt shape (provide required width and height parameters)
-            Shape wordArt;
             try
             {
-                wordArt = sheet.Shapes.AddWordArt(
-                    PresetWordArtStyle.WordArtStyle1, // any preset style
-                    "WordArt Text",
-                    0, 0,               // upper‑left cell
-                    0, 0,               // lower‑right cell (same as upper‑left for positioning)
-                    100, 30);           // initial width and height in points
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    Console.WriteLine($"Input file not found. Created a new workbook.");
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to add WordArt: {ex.Message}");
+                Console.WriteLine($"Failed to load or create workbook: {ex.Message}");
                 return;
             }
 
-            // Approximate total worksheet width in points (1 character ≈ 7 points)
-            double totalWidthPt = 0;
-            for (int col = 0; col <= sheet.Cells.MaxColumn; col++)
+            // Get the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Ensure there is at least one cell so that the worksheet has a defined grid
+            worksheet.Cells["A1"].PutValue("Placeholder");
+
+            // Add a WordArt shape with minimal initial size (it will be resized later)
+            // Signature: AddWordArt(PresetWordArtStyle style, string text,
+            //                         int topRow, int top, int leftColumn, int left,
+            //                         int height, int width)
+            Shape wordArt = worksheet.Shapes.AddWordArt(
+                PresetWordArtStyle.WordArtStyle1,
+                "Full Worksheet WordArt",
+                0,      // topRow
+                0,      // top offset (pixels)
+                0,      // leftColumn
+                0,      // left offset (pixels)
+                10,     // height (pixels) – temporary
+                10);    // width (pixels) – temporary
+
+            Console.WriteLine("WordArt shape added.");
+
+            // ------------------------------------------------------------
+            // Option 1 – Use cell‑based anchoring (UpperLeft/LowerRight)
+            // ------------------------------------------------------------
+            // Determine the furthest occupied row and column.
+            // If you want to cover the *entire* sheet regardless of data,
+            // you could use the maximum possible rows/columns (e.g., 0‑65535 and 0‑255).
+            // Here we use the last used row/column to keep the file size reasonable.
+            int maxRow = worksheet.Cells.MaxDataRow;      // zero‑based index of last row with data
+            int maxCol = worksheet.Cells.MaxDataColumn;   // zero‑based index of last column with data
+
+            // If the sheet is empty, fall back to a default range (e.g., rows 0‑20, cols 0‑10)
+            if (maxRow < 0) maxRow = 20;
+            if (maxCol < 0) maxCol = 10;
+
+            // Stretch the WordArt to cover the range from (0,0) to (maxRow, maxCol)
+            wordArt.UpperLeftRow = 0;
+            wordArt.UpperLeftColumn = 0;
+            wordArt.LowerRightRow = maxRow;
+            wordArt.LowerRightColumn = maxCol;
+
+            // Ensure the shape moves and resizes with the cells
+            wordArt.Placement = PlacementType.MoveAndSize;
+
+            Console.WriteLine($"WordArt anchored from row 0, column 0 to row {maxRow}, column {maxCol} (cell‑based).");
+
+            // ------------------------------------------------------------
+            // Option 2 – Use pixel‑based dimensions (Top/Left/Width/Height)
+            // ------------------------------------------------------------
+            // Calculate total pixel width and height of the selected range.
+            // This is optional; you can comment out this block if you prefer
+            // the cell‑based anchoring above.
+            try
             {
-                totalWidthPt += sheet.Cells.GetColumnWidth(col) * 7.0;
+                double totalWidthPixels = 0;
+                for (int col = 0; col <= maxCol; col++)
+                {
+                    // GetColumnWidthPixel returns the width of a column in pixels.
+                    totalWidthPixels += worksheet.Cells.GetColumnWidthPixel(col);
+                }
+
+                double totalHeightPixels = 0;
+                for (int row = 0; row <= maxRow; row++)
+                {
+                    // GetRowHeightPixel returns the height of a row in pixels.
+                    totalHeightPixels += worksheet.Cells.GetRowHeightPixel(row);
+                }
+
+                // Apply pixel‑based positioning
+                wordArt.Top = 0;
+                wordArt.Left = 0;
+                wordArt.Width = (int)Math.Ceiling(totalWidthPixels);
+                wordArt.Height = (int)Math.Ceiling(totalHeightPixels);
+
+                Console.WriteLine($"WordArt resized to {wordArt.Width}x{wordArt.Height} pixels (pixel‑based).");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Pixel‑based sizing failed: {ex.Message}");
+                // Continue – the cell‑based anchoring is already applied.
             }
 
-            // Total worksheet height in points (row height is already in points)
-            double totalHeightPt = 0;
-            for (int row = 0; row <= sheet.Cells.MaxRow; row++)
+            // ------------------------------------------------------------
+            // Save the workbook
+            // ------------------------------------------------------------
+            try
             {
-                totalHeightPt += sheet.Cells.GetRowHeight(row);
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
-
-            // Position the WordArt at the top‑left corner and size it to cover the whole sheet
-            wordArt.Top = 0;
-            wordArt.Left = 0;
-            wordArt.Width = (int)totalWidthPt;
-            wordArt.Height = (int)totalHeightPt;
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
         }
     }
 }

@@ -1,35 +1,26 @@
-// Title: Set FitToPagesWide and FitToPagesTall to 1 for single‑page printing of a worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# how to fit an entire worksheet on one printed page | set FitToPagesWide = 1 and FitToPagesTall = 1 with Aspose.Cells .NET | single page print layout for Excel using Aspose.Cells API | C# code to configure page setup for one‑page print in Aspose.Cells | Aspose.Cells page setup example for printing to a single page
-// Tags: Aspose.Cells page setup fit to one page | C# set FitToPagesWide property | C# set FitToPagesTall property | single page printing Excel Aspose.Cells | worksheet page layout configuration Aspose.Cells
+// Title: Set worksheet to print on a single page using FitToPagesWide and FitToPagesTall in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set worksheet to fit on one printed page | How to use FitToPagesWide and FitToPagesTall properties in Aspose.Cells | Print Excel sheet as single page with Aspose.Cells .NET API | C# code to configure page scaling to one page in Aspose.Cells workbook | Aspose.Cells page setup example for single-page printing
+// Tags: Aspose.Cells page setup scaling | FitToPagesWide Aspose.Cells C# | FitToPagesTall Aspose.Cells C# | Excel worksheet one-page print layout Aspose.Cells | C# Aspose.Cells print layout configuration
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example creates or loads a Workbook, accesses its first Worksheet, and configures the PageSetup by setting FitToPagesWide and FitToPagesTall to 1, forcing the worksheet to print on a single page. The workbook is then saved as an XLSX file.
+// The example creates a workbook, accesses the first worksheet, sets PageSetup.FitToPagesWide and FitToPagesTall to 1 to force the sheet to print on a single page, and saves the file as SinglePagePrint.xlsx.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            // Create a new workbook (or load an existing one)
-            Workbook workbook = new Workbook(); // default workbook with one worksheet
+        // Create a new workbook (or load an existing one)
+        Workbook workbook = new Workbook();
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+        // Access the first worksheet (index 0)
+        Worksheet sheet = workbook.Worksheets[0];
 
-            // Configure the page setup to print the entire sheet on a single page
-            sheet.PageSetup.FitToPagesWide = 1;   // fit to 1 page wide
-            sheet.PageSetup.FitToPagesTall = 1;   // fit to 1 page tall
+        // Set the page setup to fit the entire sheet on a single page
+        sheet.PageSetup.FitToPagesWide = 1;   // Fit to 1 page wide
+        sheet.PageSetup.FitToPagesTall = 1;   // Fit to 1 page tall
 
-            // Save the workbook
-            string outputPath = "SinglePagePrint.xlsx";
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
+        // Save the workbook to a file
+        workbook.Save("SinglePagePrint.xlsx");
     }
 }

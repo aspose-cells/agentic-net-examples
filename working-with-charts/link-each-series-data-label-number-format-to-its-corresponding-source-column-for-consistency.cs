@@ -1,90 +1,122 @@
-// Title: Synchronize Excel chart series data label number format with its source column using Aspose.Cells for .NET
-// AI Prompts: Write C# code that iterates over all charts in a workbook, reads the number format of the first column in each series' source range, and sets series.DataLabels.NumberFormat to that format with Aspose.Cells. | Show how to enable data labels for every series in a worksheet chart and apply the source cells' custom or built‑in number format to the labels using Aspose.Cells for .NET. | Provide a snippet that logs any errors while processing chart series and ensures the workbook is saved after updating data label formats with Aspose.Cells.
-// Common Searches: Aspose.Cells how to copy number format from source cells to chart data labels in C# | C# set Excel chart series data label format based on source column using Aspose | Apply cell number format to Excel chart data labels programmatically with Aspose.Cells | Synchronize chart data label formatting with underlying worksheet data in .NET
-// Tags: chart series data label formatting Aspose.Cells | extract source column number format C# | map cell number format to chart labels | enable data labels for worksheet charts Aspose | consistent chart formatting with source cells .NET
+// Title: How to link a chart series' data label number format to its source column using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set data label number format from source cell format | programmatically copy custom number format from a column to chart series labels in .NET | retrieve number format of a range and apply it to Excel chart data labels with Aspose.Cells | link chart series values to data label formatting using Aspose.Cells API | C# example for syncing chart data label format with source cells in Aspose.Cells
+// Tags: chart series data label formatting Aspose.Cells | apply source cell number format to chart labels C# | sync data label format with column values Aspose.Cells | retrieve custom number format from range Aspose.Cells | disable data label number format linking Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The program loads an Excel workbook, iterates through each chart and its series, enables data labels, extracts the number format from the first column of the series' source range, assigns that format to the series' DataLabels.NumberFormat, and saves the modified workbook.
-class Program
+namespace AsposeCellsSeriesDataLabelNumberFormat
 {
-    static void Main()
+    // The example creates a workbook with a custom number format on a data column, adds a column chart, then loads the workbook, iterates through worksheets, charts, and series, extracts each series' source range, reads the first cell's style to obtain its custom or built‑in number format, assigns that format to the series' data labels (turning off automatic linking), and saves the updated workbook.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Assume the chart is on the first worksheet; adjust index if needed
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Iterate through all charts on the worksheet
-            foreach (Chart chart in worksheet.Charts)
+            try
             {
-                // Process each series in the chart
-                foreach (Series series in chart.NSeries)
+                // Ensure the input file exists; if not, create a simple workbook for demonstration.
+                if (!File.Exists(inputPath))
                 {
-                    try
+                    var demoWb = new Workbook();
+                    var demoSheet = demoWb.Worksheets[0];
+                    demoSheet.Name = "Demo";
+
+                    // Sample data
+                    demoSheet.Cells["A1"].PutValue("Category");
+                    demoSheet.Cells["A2"].PutValue("A");
+                    demoSheet.Cells["A3"].PutValue("B");
+                    demoSheet.Cells["A4"].PutValue("C");
+
+                    demoSheet.Cells["B1"].PutValue("Value");
+                    demoSheet.Cells["B2"].PutValue(10);
+                    demoSheet.Cells["B3"].PutValue(20);
+                    demoSheet.Cells["B4"].PutValue(30);
+
+                    // Apply a custom number format to the value column
+                    var style = demoWb.CreateStyle();
+                    style.Custom = "#,##0.00";
+                    var flag = new StyleFlag { NumberFormat = true };
+                    demoSheet.Cells.CreateRange("B2:B4").ApplyStyle(style, flag);
+
+                    // Add a chart
+                    int chartIdx = demoSheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
+                    Chart chart = demoSheet.Charts[chartIdx];
+                    chart.NSeries.Add("B2:B4", true);
+                    chart.NSeries.CategoryData = "A2:A4";
+
+                    demoWb.Save(inputPath);
+                    Console.WriteLine($"Demo workbook created at \"{inputPath}\".");
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Iterate through all charts on the worksheet
+                    foreach (Chart chart in sheet.Charts)
                     {
-                        // Enable data labels for the series
-                        series.DataLabels.ShowValue = true;
+                        // Iterate through each series in the chart
+                        foreach (Series series in chart.NSeries)
+                        {
+                            // Obtain the source range for the series values.
+                            // The Series.Values property holds the source range string (e.g., "B2:B10").
+                            string valuesRange = series.Values;
 
-                        // The series.Values property contains the source range formula (e.g., "Sheet1!$B$2:$B$5")
-                        string sourceRangeFormula = series.Values;
-                        if (string.IsNullOrEmpty(sourceRangeFormula))
-                            continue;
+                            if (string.IsNullOrEmpty(valuesRange))
+                            {
+                                Console.WriteLine($"[Warning] Could not determine source range for series \"{series.Name}\" in chart \"{chart.Name}\". Skipping.");
+                                continue;
+                            }
 
-                        // Extract the address part (remove sheet name if present)
-                        string address = sourceRangeFormula;
-                        int exclPos = sourceRangeFormula.IndexOf('!');
-                        if (exclPos >= 0 && exclPos < sourceRangeFormula.Length - 1)
-                            address = sourceRangeFormula.Substring(exclPos + 1);
+                            // Create a range object for the source cells
+                            Aspose.Cells.Range sourceRange;
+                            try
+                            {
+                                sourceRange = sheet.Cells.CreateRange(valuesRange);
+                            }
+                            catch (Exception ex)
+                            {
+                                Console.WriteLine($"[Error] Invalid range \"{valuesRange}\" for series \"{series.Name}\": {ex.Message}");
+                                continue;
+                            }
 
-                        // Create a Range object from the address (fully qualified to avoid ambiguity)
-                        Aspose.Cells.Range sourceRange = worksheet.Cells.CreateRange(address);
+                            // Retrieve the number format from the first cell of the range.
+                            Cell firstCell = sourceRange[0, 0];
+                            Style cellStyle = firstCell.GetStyle();
 
-                        // Determine the first column of the source range
-                        int sourceColumnIndex = sourceRange.FirstColumn;
+                            // Prefer custom format; fall back to built‑in format number.
+                            string numberFormat = cellStyle.Custom;
+                            if (string.IsNullOrEmpty(numberFormat))
+                            {
+                                numberFormat = cellStyle.Number.ToString();
+                            }
 
-                        // Retrieve the style of the first cell in the source column
-                        Style sourceStyle = worksheet.Cells[sourceRange.FirstRow, sourceColumnIndex].GetStyle();
+                            // Apply the retrieved format to the series data labels.
+                            DataLabels dataLabels = series.DataLabels;
+                            dataLabels.NumberFormat = numberFormat;
+                            dataLabels.NumberFormatLinked = false;
 
-                        // Extract the number format string from the source style
-                        string numberFormat = !string.IsNullOrEmpty(sourceStyle.Custom)
-                            ? sourceStyle.Custom
-                            : sourceStyle.Number.ToString();
-
-                        // Apply the extracted number format to the data labels of the series
-                        series.DataLabels.NumberFormat = numberFormat;
-                    }
-                    catch (Exception exSeries)
-                    {
-                        Console.WriteLine($"Error processing series: {exSeries.Message}");
+                            Console.WriteLine($"Series \"{series.Name}\" in chart \"{chart.Name}\" on sheet \"{sheet.Name}\" linked to number format \"{numberFormat}\".");
+                        }
                     }
                 }
-            }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime exceptions
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Fatal] An unexpected error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

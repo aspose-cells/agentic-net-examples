@@ -1,15 +1,14 @@
-// Title: How to clear all data fields from the first PivotTable in an Excel workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Write a C# program that loads an .xlsx file with Aspose.Cells, checks the first worksheet for a PivotTable, removes every DataField from that PivotTable, and saves the result to a new file. | Generate Aspose.Cells code that validates the existence of a PivotTable, calls the DataFields.Clear() method to strip all aggregated values, and outputs a cleaned workbook.
-// Common Searches: Aspose.Cells C# remove data fields from a pivot table in an existing workbook | How to delete all values from a PivotTable using Aspose.Cells .NET | Clear pivot table data fields programmatically with Aspose.Cells for Excel files | Convert a pivot table to only row and column labels using Aspose.Cells C#
-// Tags: Aspose.Cells clear pivot data fields | C# Aspose.Cells remove pivot values | Aspose.Cells pivot table cleanup | Excel pivot table row column summary Aspose | Aspose.Cells DataFields.Clear example
+// Title: Remove all data fields from an Excel PivotTable using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# how to clear data fields in a PivotTable | Delete every data field from an Excel PivotTable programmatically with Aspose.Cells | Convert a PivotTable to a simple row and column summary using Aspose.Cells .NET | Remove pivot table data items without affecting layout in C# Aspose.Cells | Iterate backward to remove PivotTable data fields with Aspose.Cells API
+// Tags: Aspose.Cells remove pivot data fields | C# clear Excel PivotTable data collection | Aspose.Cells convert pivot to row column summary | modify PivotTable data fields .NET | programmatic pivot data field deletion Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot; // Ensure PivotTable type is available
+using Aspose.Cells.Pivot;
 
-// The sample loads an Excel workbook, verifies that the first worksheet contains a PivotTable, clears the PivotTable's DataFields collection to leave only row and column headings, and saves the modified workbook to a new file.
-class PivotTableCleaner
+// The code loads an Excel workbook, accesses the first worksheet's first PivotTable, removes all entries from its DataFields collection by iterating backwards, and saves the modified workbook to a new file.
+class Program
 {
     static void Main()
     {
@@ -25,33 +24,36 @@ class PivotTableCleaner
 
         try
         {
-            // Load the workbook
+            // Load the workbook that contains the PivotTable
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet (adjust index if needed)
+            // Access the first worksheet (assumed to contain the PivotTable)
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Ensure the worksheet contains at least one pivot table
+            // Ensure the worksheet has at least one PivotTable
             if (sheet.PivotTables.Count == 0)
             {
-                Console.WriteLine("No pivot tables found on the first worksheet.");
+                Console.WriteLine("No PivotTables found in the worksheet.");
                 return;
             }
 
-            // Get the first pivot table on the sheet
+            // Get the first PivotTable in the worksheet
             PivotTable pivotTable = sheet.PivotTables[0];
 
-            // Remove all data fields from the pivot table
-            // This converts it into a pure row/column summary without any aggregated values
-            pivotTable.DataFields.Clear();
+            // Remove all data fields from the PivotTable
+            // Iterate backwards because removing items changes the collection size
+            for (int i = pivotTable.DataFields.Count - 1; i >= 0; i--)
+            {
+                pivotTable.DataFields.RemoveAt(i);
+            }
 
-            // Save the modified workbook
+            // Save the workbook with the modified PivotTable
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors during processing
+            // Catch any unexpected errors and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

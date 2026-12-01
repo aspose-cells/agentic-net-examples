@@ -1,51 +1,63 @@
-// Title: Capture start and end timestamps for each worksheet enumeration pass using Aspose.Cells in C#
-// AI Prompts: Insert DateTime.Now calls before and after the inner cell loop of each worksheet and add the values to a List<(string sheet, DateTime start, DateTime end)>. | Create a console output that formats the sheet name, start time, end time, and elapsed milliseconds for every entry in the performance list. | Modify the enumeration code to record timing information without altering any cell values or saving changes.
-// Common Searches: how to measure worksheet enumeration time with Aspose.Cells in C# | record start and end DateTime for each sheet loop using Aspose.Cells .NET | performance logging of cell traversal per worksheet in Excel file via Aspose.Cells | benchmark sheet processing duration with Aspose.Cells API in C#
-// Tags: sheet loop timing Aspose.Cells | cell iteration duration measurement .NET | worksheet processing time logging C# | excel workbook timestamp tracking Aspose.Cells | performance analysis of sheet enumeration
+// Title: How to log start and end timestamps for each worksheet and cell enumeration pass using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells log timestamps for worksheet enumeration passes | measure performance of worksheet and cell loops with Aspose.Cells .NET | record start and end time of each enumeration pass in an Excel workbook using Aspose.Cells | Aspose.Cells performance logging example for multiple enumeration passes | write UTC timestamps to a log file during Aspose.Cells workbook processing
+// Tags: Aspose.Cells enumeration timing | worksheet iteration performance logging C# | cell enumeration duration Aspose.Cells | UTC timestamp logging Aspose.Cells workbook | performance measurement Aspose.Cells .NET
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Aspose.Cells;
 
-// The example records DateTime.Now before and after iterating each worksheet's cells, stores the sheet name with start and end timestamps in a list, and prints the duration in milliseconds for performance analysis.
-class Program
+namespace AsposeCellsPerformanceLog
 {
-    static void Main()
+    // The sample loads an Excel workbook with Aspose.Cells, clears a log file, iterates through all worksheets and then through all cells of the first worksheet, and records UTC timestamps for the start and end of each enumeration pass to a text file while also printing them to the console.
+    class Program
     {
-        // Load the workbook from a file
-        Workbook workbook = new Workbook("input.xlsx");
+        // Path to the Excel file to be processed
+        private const string InputFilePath = @"C:\Data\Sample.xlsx";
 
-        // List to store start and end timestamps for each enumeration pass
-        List<(string SheetName, DateTime Start, DateTime End)> performanceLog = new List<(string, DateTime, DateTime)>();
+        // Path to the log file where timestamps will be recorded
+        private const string LogFilePath = @"C:\Data\PerformanceLog.txt";
 
-        // Enumerate each worksheet in the workbook
-        foreach (Worksheet sheet in workbook.Worksheets)
+        static void Main()
         {
-            // Record the start time of the enumeration pass
-            DateTime startTime = DateTime.Now;
+            // Ensure the log file exists and clear previous content
+            File.WriteAllText(LogFilePath, string.Empty);
 
-            // Example enumeration: iterate through all used cells in the worksheet
-            foreach (Cell cell in sheet.Cells)
+            // Load the workbook (creation/loading must follow provided lifecycle rules)
+            Workbook workbook = new Workbook(InputFilePath);
+
+            // Example enumeration pass: iterate through all worksheets
+            LogTimestamp("Enumeration Pass 1 - Start");
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Perform a lightweight operation (e.g., read the cell value)
+                // Simulate some processing per worksheet (e.g., reading cell values)
+                var cellValue = sheet.Cells["A1"].Value;
+                // (Processing logic can be expanded as needed)
+            }
+            LogTimestamp("Enumeration Pass 1 - End");
+
+            // Second enumeration pass: iterate through all cells in the first worksheet
+            LogTimestamp("Enumeration Pass 2 - Start");
+            Worksheet firstSheet = workbook.Worksheets[0];
+            foreach (Cell cell in firstSheet.Cells)
+            {
+                // Simulate processing each cell
                 var value = cell.Value;
             }
+            LogTimestamp("Enumeration Pass 2 - End");
 
-            // Record the end time of the enumeration pass
-            DateTime endTime = DateTime.Now;
+            // Additional enumeration passes can be added here following the same pattern
 
-            // Store the timestamps along with the sheet name
-            performanceLog.Add((sheet.Name, startTime, endTime));
+            // Save the workbook if any modifications were made (must use provided save rule)
+            // workbook.Save(@"C:\Data\Sample_Processed.xlsx");
         }
 
-        // Output the performance log
-        foreach (var entry in performanceLog)
+        /// <param name="message">Description of the event being logged.</param>
+        private static void LogTimestamp(string message)
         {
-            TimeSpan duration = entry.End - entry.Start;
-            Console.WriteLine($"Sheet: {entry.SheetName}, Start: {entry.Start:O}, End: {entry.End:O}, Duration: {duration.TotalMilliseconds} ms");
+            string entry = $"{DateTime.UtcNow:O} - {message}";
+            Console.WriteLine(entry);
+            File.AppendAllLines(LogFilePath, new[] { entry });
         }
-
-        // Save the workbook if any modifications were made
-        workbook.Save("output.xlsx");
     }
 }

@@ -1,73 +1,29 @@
-// Title: Rename Excel named ranges that start with 'Temp' to 'Archive_' using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to rename Excel defined names that begin with Temp using Aspose.Cells | How to add a prefix to specific named ranges in a workbook with Aspose.Cells | Loop through workbook Names collection and change Name.Text in Aspose.Cells C# | Batch rename temporary named ranges to archive format in .NET Excel processing | Rename named ranges with a certain prefix in an existing XLSX file using Aspose.Cells
-// Tags: rename defined names Aspose.Cells C# | prefix named ranges Excel Aspose.Cells | iterate workbook names collection .NET | modify Name.Text property Aspose.Cells | batch rename temporary ranges XLSX
+// Title: How to rename Excel named ranges that start with "Temp" by adding an "Archive_" prefix using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells rename all named ranges beginning with Temp | Add Archive_ prefix to specific Excel named ranges programmatically | Loop through workbook defined names and change Name.Text in .NET | Batch rename temporary named ranges in an Excel file using Aspose.Cells | Programmatically update Excel named range prefixes with C#
+// Tags: rename defined names with Aspose.Cells | add prefix to Excel defined names .NET | iterate workbook names Aspose.Cells | update Name.Text property for Excel ranges C# | batch rename temporary names Aspose.Cells
 
 using Aspose.Cells;
 using System;
-using System.IO;
 
-// The example loads an Excel workbook with Aspose.Cells, iterates over all defined names, and for each name that starts with "Temp" it replaces the prefix with "Archive_" by setting the Name.Text property, then saves the updated file.
+// The example loads an Excel workbook, iterates over all defined names, and for each name whose Text starts with "Temp" it prepends "Archive_" to the name before saving the workbook.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        // Load the workbook
+        Workbook workbook = new Workbook("input.xlsx");
 
-        Workbook workbook = null;
-
-        // Ensure the input file exists; otherwise create a new workbook.
-        if (File.Exists(inputPath))
+        // Loop through all defined names in the workbook
+        foreach (Name name in workbook.Worksheets.Names)
         {
-            try
+            // If the name starts with "Temp", rename it by adding the "Archive_" prefix
+            if (name.Text.StartsWith("Temp", StringComparison.Ordinal))
             {
-                // Try loading the workbook normally.
-                workbook = new Workbook(inputPath);
-            }
-            catch (Exception)
-            {
-                try
-                {
-                    // Attempt to load with an empty password (for password‑protected files).
-                    var loadOptions = new LoadOptions(LoadFormat.Xlsx) { Password = "" };
-                    workbook = new Workbook(inputPath, loadOptions);
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error loading workbook: {ex.Message}");
-                    return;
-                }
+                name.Text = "Archive_" + name.Text;
             }
         }
-        else
-        {
-            // Create a new workbook with a default worksheet.
-            workbook = new Workbook();
-            workbook.Worksheets[0].Name = "Sheet1";
-        }
 
-        try
-        {
-            // Iterate over all defined names in the workbook.
-            for (int i = 0; i < workbook.Worksheets.Names.Count; i++)
-            {
-                Name definedName = workbook.Worksheets.Names[i];
-
-                // Rename names that start with "Temp" by prefixing "Archive_".
-                if (definedName.Text.StartsWith("Temp", StringComparison.Ordinal))
-                {
-                    string newName = "Archive_" + definedName.Text.Substring(4);
-                    definedName.Text = newName;
-                }
-            }
-
-            // Save the updated workbook.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error processing workbook: {ex.Message}");
-        }
+        // Save the updated workbook
+        workbook.Save("output.xlsx");
     }
 }

@@ -1,11 +1,12 @@
-// Title: Set Times New Roman as the default font when saving a workbook to HTML with Aspose.Cells in C#
-// Common Searches: Aspose.Cells C# set default font for HTML export | Save workbook as HTML using Times New Roman with Aspose.Cells | How to apply a default font to HTML output in Aspose.Cells .NET | HtmlSaveOptions missing DefaultFont property in Aspose.Cells | Workaround for setting default font during HTML conversion in Aspose.Cells
-// Tags: Aspose.Cells HtmlSaveOptions default font | HTML export font styling Aspose.Cells | C# Times New Roman for HTML output | Aspose.Cells workbook to HTML custom font | missing DefaultFont property workaround Aspose.Cells
+// Title: Set Times New Roman as the default font for HTML export using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# how to change default font when saving workbook as HTML | set default font to Times New Roman in HtmlSaveOptions Aspose.Cells | C# export Excel to HTML with a specific default font using Aspose.Cells | HtmlSaveOptions DefaultFontName property example in .NET | Aspose.Cells render HTML with Times New Roman as fallback font
+// Tags: HtmlSaveOptions default font configuration | Aspose.Cells HTML export custom font | C# set default font for HTML output | Aspose.Cells rendering options Times New Roman | export workbook to HTML with specific font
 
 using System;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example creates a workbook, adds data, and demonstrates how to configure HTML export with Aspose.Cells. Since the HtmlSaveOptions class does not expose a DefaultFont property, the code suggests applying a default font (e.g., Times New Roman) via style settings before calling workbook.Save("output.html", htmlOptions).
+// The example creates a Workbook, writes "Hello, World!" to cell A1, configures HtmlSaveOptions by setting DefaultFontName to "Times New Roman", and saves the workbook as an HTML file (output.html) while handling potential exceptions.
 class Program
 {
     static void Main()
@@ -15,16 +16,15 @@ class Program
             // Create a new workbook (or load an existing one)
             Workbook workbook = new Workbook();
 
-            // Add some data to the first worksheet
+            // Example: add some data to the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Sample text");
+            sheet.Cells["A1"].PutValue("Hello, World!");
 
-            // Configure HTML save options
+            // Configure HTML save options with the desired default font
             HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-            // The DefaultFont property is not available in the current Aspose.Cells version.
-            // If needed, set the default font via other means (e.g., style settings) before saving.
+            htmlOptions.DefaultFontName = "Times New Roman";
 
-            // Save the workbook as HTML using the configured options
+            // Save the workbook as an HTML file using the specified options
             workbook.Save("output.html", htmlOptions);
         }
         catch (Exception ex)

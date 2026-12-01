@@ -1,101 +1,92 @@
-// Title: Create a pivot table with a linked column chart and export both to an ODS workbook using Aspose.Cells for .NET (C#)
-// AI Prompts: Write C# code that builds a pivot table from sample sales data, adds a column chart linked to the pivot data, and saves the workbook as an ODS file using Aspose.Cells. | Show how to programmatically generate a pivot chart tied to a pivot table and export the result to ODS format with Aspose.Cells for .NET.
-// Common Searches: aspocells c# create pivot table and column chart in same worksheet | export pivot table with chart to ODS using Aspose.Cells .NET | how to link a chart to a pivot table programmatically with Aspose.Cells | sample code for pivot chart generation in Aspose.Cells for .NET | save workbook as ODS file containing pivot table and chart Aspose.Cells
-// Tags: aspocells create pivot table c# | aspocells add column chart to pivot data | aspocells export workbook to ods format | aspocells linked pivot chart generation | aspocells pivot table chart integration
+// Title: Create a linked pivot chart and export the workbook as ODS using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# create a pivot chart linked to an existing pivot table and save as ODS | How to export a workbook containing a pivot chart to ODS format with Aspose.Cells | Linking a chart to a pivot table in Aspose.Cells and generating an ODS file | C# code example for adding a column pivot chart and exporting to ODS using Aspose.Cells | Saving pivot table and pivot chart together in ODS with Aspose.Cells for .NET
+// Tags: create linked pivot chart Aspose.Cells C# | export workbook to ODS Aspose.Cells | add column pivot chart Aspose.Cells | set Chart.PivotSource property Aspose.Cells | apply pivot table style Aspose.Cells
 
 using System;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Pivot;
 
-// The example creates a workbook, fills it with sample sales data, builds a pivot table on a separate sheet, adds a column chart that references the same source range, and saves the entire workbook as an ODS file using Aspose.Cells for .NET.
-class Program
+namespace PivotChartToOdsDemo
 {
-    static void Main()
+    // Demonstrates building sample data, creating a pivot table, adding a column pivot chart linked via the Chart.PivotSource property, applying a style, and saving the workbook as an ODS file with Aspose.Cells for .NET.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook.
-            Workbook workbook = new Workbook();
-
-            // -------------------------------------------------
-            // 1. Fill sample data that will be used for the pivot table.
-            // -------------------------------------------------
-            Worksheet dataSheet = workbook.Worksheets[0];
-            dataSheet.Name = "Data";
-
-            // Header row.
-            dataSheet.Cells["A1"].PutValue("Category");
-            dataSheet.Cells["B1"].PutValue("Product");
-            dataSheet.Cells["C1"].PutValue("Sales");
-
-            // Sample data rows.
-            string[,] rows = new string[,]
+            try
             {
-                {"Beverages","Tea","120"},
-                {"Beverages","Coffee","150"},
-                {"Beverages","Juice","90"},
-                {"Food","Bread","200"},
-                {"Food","Butter","80"},
-                {"Food","Cheese","130"},
-                {"Snacks","Chips","110"},
-                {"Snacks","Cookies","95"}
-            };
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            for (int i = 0; i < rows.GetLength(0); i++)
-            {
-                dataSheet.Cells[i + 1, 0].PutValue(rows[i, 0]); // Category
-                dataSheet.Cells[i + 1, 1].PutValue(rows[i, 1]); // Product
-                dataSheet.Cells[i + 1, 2].PutValue(Convert.ToDouble(rows[i, 2])); // Sales
+                // -------------------------------------------------
+                // 1. Fill sample data that will be used for the pivot
+                // -------------------------------------------------
+                cells["A1"].PutValue("Fruit");
+                cells["B1"].PutValue("Year");
+                cells["C1"].PutValue("Amount");
+
+                string[] fruits = { "Apple", "Banana", "Cherry", "Apple", "Banana", "Cherry", "Apple", "Banana", "Cherry" };
+                int[] years =   { 2020,   2020,   2020,   2021,   2021,   2021,   2022,   2022,   2022 };
+                int[] amounts = { 50,    60,    70,    80,    90,    100,   110,   120,   130 };
+
+                for (int i = 0; i < fruits.Length; i++)
+                {
+                    int row = i + 2; // data starts at row 2 (1‑based)
+                    cells[$"A{row}"].PutValue(fruits[i]);
+                    cells[$"B{row}"].PutValue(years[i]);
+                    cells[$"C{row}"].PutValue(amounts[i]);
+                }
+
+                // -------------------------------------------------
+                // 2. Create a PivotTable based on the data range
+                // -------------------------------------------------
+                string sourceDataRange = "=Sheet1!$A$1:$C$10";
+
+                // Use the overload that accepts source range, destination cell and name
+                PivotTableCollection pivots = sheet.PivotTables;
+                int pivotIndex = pivots.Add(sourceDataRange, "E3", "FruitPivot");
+                PivotTable pivot = pivots[pivotIndex];
+
+                // Add fields to the pivot table
+                pivot.AddFieldToArea(PivotFieldType.Row, "Fruit");
+                pivot.AddFieldToArea(PivotFieldType.Column, "Year");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
+
+                // Apply a style
+                pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
+
+                // Refresh the cache and calculate data (using correct API)
+                pivot.RefreshData();
+                pivot.CalculateData();
+
+                // -------------------------------------------------
+                // 3. Create a Pivot Chart linked to the PivotTable
+                // -------------------------------------------------
+                // Add a column chart positioned between rows 15‑30 and columns B‑I
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 15, 1, 30, 8);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Link the chart to the pivot table
+                chart.PivotSource = pivot.Name; // setting PivotSource makes it a pivot chart
+
+                // Optional title
+                chart.Title.Text = "Fruit Sales by Year";
+
+                // -------------------------------------------------
+                // 4. Save the workbook as an ODS file
+                // -------------------------------------------------
+                string outputPath = "PivotChartDemo.ods";
+                workbook.Save(outputPath, SaveFormat.Ods);
+
+                Console.WriteLine($"Workbook with pivot table and linked pivot chart saved successfully to '{outputPath}'.");
             }
-
-            // -------------------------------------------------
-            // 2. Create a pivot table on a new worksheet.
-            // -------------------------------------------------
-            int pivotSheetIdx = workbook.Worksheets.Add();
-            Worksheet pivotSheet = workbook.Worksheets[pivotSheetIdx];
-            pivotSheet.Name = "Pivot";
-
-            // Define the source data range (including header).
-            int totalRows = rows.GetLength(0) + 1; // +1 for header row
-            string sourceRange = $"=Data!$A$1:$C${totalRows}";
-
-            // Add the pivot table (placed starting at cell A3).
-            int pivotTableIdx = pivotSheet.PivotTables.Add(sourceRange, "A3", "PivotTable1");
-            PivotTable pivotTable = pivotSheet.PivotTables[pivotTableIdx];
-
-            // Add fields to the pivot table.
-            pivotTable.AddFieldToArea(PivotFieldType.Row, 0);      // Category
-            pivotTable.AddFieldToArea(PivotFieldType.Column, 1);   // Product
-            pivotTable.AddFieldToArea(PivotFieldType.Data, 2);     // Sales
-
-            // Rename the data field (default aggregation is Sum).
-            pivotTable.DataFields[0].Name = "Total Sales";
-
-            // Refresh and calculate the pivot table.
-            pivotTable.RefreshData();
-            pivotTable.CalculateData();
-
-            // -------------------------------------------------
-            // 3. Create a chart linked to the pivot table data.
-            // -------------------------------------------------
-            // Add a column chart to the same worksheet.
-            int chartIdx = pivotSheet.Charts.Add(ChartType.Column, 10, 0, 25, 10);
-            Chart chart = pivotSheet.Charts[chartIdx];
-
-            // Use the original source data range for the chart series.
-            // (Aspose.Cells does not expose a direct DataRange property for PivotTable.)
-            chart.NSeries.Add(sourceRange, true);
-            chart.Title.Text = "Sales by Category and Product";
-
-            // -------------------------------------------------
-            // 4. Save the workbook as an ODS file.
-            // -------------------------------------------------
-            workbook.Save("PivotChartOutput.ods", SaveFormat.Ods);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred: " + ex.Message);
+            }
         }
     }
 }

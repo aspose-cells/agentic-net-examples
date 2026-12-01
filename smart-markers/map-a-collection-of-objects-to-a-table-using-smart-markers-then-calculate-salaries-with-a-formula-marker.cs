@@ -1,67 +1,60 @@
-// Title: Create an Excel employee report with Aspose.Cells smart markers and a formula marker to compute total compensation in C#
-// AI Prompts: Write C# code that binds a List<Employee> to WorkbookDesigner, inserts smart markers for Name, Position, Salary, and Bonus, adds a formula smart marker to calculate Salary+Bonus, processes the markers, and saves the workbook as an .xlsx file. | Show how to combine Aspose.Cells smart markers and a formula marker to generate a table and a computed Total Compensation column from a collection of objects.
-// Common Searches: how to use Aspose.Cells smart markers with a List<T> in C# | Aspose.Cells formula smart marker calculate column value | generate Excel report from collection using WorkbookDesigner C# | smart markers total compensation column Aspose.Cells example | binding employee list to Excel template Aspose.Cells
-// Tags: Aspose.Cells WorkbookDesigner smart markers C# | smart marker formula marker total compensation | populate Excel table from List<Employee> Aspose | calculate column value with formula marker Aspose.Cells | export employee data to XLSX using smart markers
+// Title: Generate an Excel employee salary report from a C# List using Aspose.Cells smart markers and a formula marker
+// Common Searches: C# Aspose.Cells populate Excel rows from List<Employee> using smart markers | How to calculate total salary column with a formula marker in Aspose.Cells WorkbookDesigner | Aspose.Cells example for generating employee salary table with smart markers and formulas | Binding a collection to an Excel worksheet and evaluating formulas with WorkbookDesigner in C# | Create an XLSX employee report with base salary, bonus, and total using smart markers
+// Tags: smart markers collection binding Aspose.Cells | formula marker total salary calculation Aspose.Cells | WorkbookDesigner data source binding C# | export employee report to XLSX Aspose.Cells | dynamic row generation with smart markers
 
+// Import Aspose.Cells namespace
+using Aspose.Cells;
 using System;
 using System.Collections.Generic;
-using Aspose.Cells;
 
-namespace SmartMarkerExample
+// Define a simple Employee class
+// The sample creates a workbook, adds header cells, inserts smart markers for Name, BaseSalary, and Bonus, places a formula marker to compute Total Salary, binds a List<Employee> as the "Employees" data source, processes the markers with WorkbookDesigner to generate rows and evaluate the formula, and saves the result as EmployeesReport.xlsx.
+public class Employee
 {
-    // Simple POCO representing an employee
-    // // Generates EmployeesReport.xlsx containing a table of employee Name, Position, Salary, Bonus, and a computed Total Compensation column using a formula smart marker, by binding a List<Employee> to WorkbookDesigner and processing the smart markers.
-    public class Employee
-    {
-        public string Name { get; set; }
-        public string Position { get; set; }
-        public double Salary { get; set; }
-        public double Bonus { get; set; }
-    }
+    public string Name { get; set; }
+    public double BaseSalary { get; set; }
+    public double Bonus { get; set; }
+}
 
-    class Program
+// Main execution
+public class Program
+{
+    public static void Main()
     {
-        static void Main()
+        // 1. Create a new workbook
+        Workbook workbook = new Workbook();
+
+        // 2. Get the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
+
+        // 3. Set header titles
+        sheet.Cells["A1"].PutValue("Name");
+        sheet.Cells["B1"].PutValue("Base Salary");
+        sheet.Cells["C1"].PutValue("Bonus");
+        sheet.Cells["D1"].PutValue("Total Salary");
+
+        // 4. Insert smart markers for the data rows (starting at row 2)
+        sheet.Cells["A2"].PutValue("&=Employees.Name");
+        sheet.Cells["B2"].PutValue("&=Employees.BaseSalary");
+        sheet.Cells["C2"].PutValue("&=Employees.Bonus");
+        // 5. Insert a formula marker that will calculate total salary for each row
+        //    The formula uses relative references; Aspose.Cells will adjust it for each populated row.
+        sheet.Cells["D2"].Formula = "=B2+C2";
+
+        // 6. Prepare a collection of Employee objects
+        List<Employee> employeeList = new List<Employee>()
         {
-            // Prepare sample data
-            List<Employee> employees = new List<Employee>
-            {
-                new Employee { Name = "John Doe", Position = "Developer", Salary = 60000, Bonus = 5000 },
-                new Employee { Name = "Jane Smith", Position = "Designer", Salary = 55000, Bonus = 4000 },
-                new Employee { Name = "Bob Johnson", Position = "Manager", Salary = 80000, Bonus = 10000 }
-            };
+            new Employee() { Name = "Alice", BaseSalary = 5000, Bonus = 500 },
+            new Employee() { Name = "Bob",   BaseSalary = 4500, Bonus = 300 },
+            new Employee() { Name = "Carol", BaseSalary = 6000, Bonus = 800 }
+        };
 
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Employees";
+        // 7. Use WorkbookDesigner to process smart markers
+        WorkbookDesigner designer = new WorkbookDesigner(workbook);
+        designer.SetDataSource("Employees", employeeList);
+        designer.Process(); // Populates the table and evaluates the formula marker
 
-            // Write table headers
-            sheet.Cells["A1"].PutValue("Name");
-            sheet.Cells["B1"].PutValue("Position");
-            sheet.Cells["C1"].PutValue("Salary");
-            sheet.Cells["D1"].PutValue("Bonus");
-            sheet.Cells["E1"].PutValue("Total Compensation");
-
-            // Insert smart markers for the data rows (starting at row 2)
-            // Smart markers are enclosed in &= & and reference the collection name "Employees"
-            sheet.Cells["A2"].PutValue("&=Employees.Name&");
-            sheet.Cells["B2"].PutValue("&=Employees.Position&");
-            sheet.Cells["C2"].PutValue("&=Employees.Salary&");
-            sheet.Cells["D2"].PutValue("&=Employees.Bonus&");
-            // Formula marker to calculate Salary + Bonus for each employee
-            sheet.Cells["E2"].PutValue("&=Employees.Salary+Employees.Bonus&");
-
-            // Set the smart marker range (optional, Aspose.Cells can infer it)
-            // Here we let the designer process the whole sheet.
-
-            // Bind the data source to the workbook designer
-            WorkbookDesigner designer = new WorkbookDesigner(workbook);
-            designer.SetDataSource("Employees", employees);
-            designer.Process(); // This replaces smart markers with actual data and evaluates formulas
-
-            // Save the result
-            workbook.Save("EmployeesReport.xlsx", SaveFormat.Xlsx);
-        }
+        // 8. Save the resulting workbook to a file
+        workbook.Save("EmployeesReport.xlsx", SaveFormat.Xlsx);
     }
 }

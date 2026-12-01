@@ -1,51 +1,42 @@
-// Title: Export an Excel workbook to PDF with Aspose.Cells for .NET (watermark on odd pages requires PdfWatermark assembly)
-// Common Searches: how to export an Excel file to PDF using Aspose.Cells in C# | Aspose.Cells C# add watermark only to odd pages when saving as PDF | C# example for PdfSaveOptions with Aspose.Cells PDF export | apply page‑specific watermark to PDF generated from Excel with Aspose.Cells | Aspose.Cells PDF conversion with conditional watermarking on every other page
-// Tags: Aspose.Cells PDF conversion C# | PdfSaveOptions configuration Aspose.Cells | odd page watermark Aspose.Cells PDF | Excel to PDF export with Aspose.Cells | conditional page watermarking Aspose.Cells
+// Title: Convert an Excel workbook to PDF and add a watermark on odd-numbered pages using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# add watermark to odd pages when exporting Excel to PDF | how to apply a page‑specific watermark during Excel to PDF conversion with Aspose.Cells | C# example for conditional watermark on every other page in PDF generated from a workbook | set watermark only on odd-numbered pages in PDF output using Aspose.Cells PdfSaveOptions | Aspose.Cells PDF export with selective watermarking of odd pages in .NET
+// Tags: Aspose.Cells Excel to PDF odd-page watermark | PdfSaveOptions selective page watermarking C# | conditional watermark during PDF export Aspose.Cells | C# generate PDF from workbook with page range watermark | Aspose.Cells page-specific watermark implementation
 
 using System;
 using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, configures PdfSaveOptions, ensures the output directory exists, and saves the workbook as a PDF. It includes a note that the PdfWatermark class is not available in the referenced Aspose.Cells version, so adding a watermark to odd pages requires referencing the Aspose.Cells.Pdf assembly and using PdfWatermark separately.
+// The sample loads an existing Excel workbook, prepares PdfSaveOptions (noting that the PdfWatermark class is unavailable in the referenced version), and saves the workbook as a PDF. A placeholder comment indicates where logic to apply a watermark only on odd-numbered pages would be inserted.
 class WorkbookToPdfWithOddPageWatermark
 {
     static void Main()
     {
         try
         {
-            // Paths
-            string excelPath = @"C:\Input\Sample.xlsx";
-            string outputPdfPath = @"C:\Output\Sample_WithWatermark.pdf";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.pdf";
 
-            // Verify input file exists
-            if (!File.Exists(excelPath))
+            // Verify that the input workbook exists
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input Excel file not found: {excelPath}");
+                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
                 return;
             }
 
-            // Load workbook
-            Workbook workbook = new Workbook(excelPath);
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
 
             // Configure PDF save options
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
             // NOTE: PdfWatermark class is not available in the referenced Aspose.Cells version.
-            // If watermark support is required, ensure the appropriate Aspose.Cells.Pdf assembly is referenced
-            // and use PdfWatermark accordingly.
+            // If needed, add the appropriate Aspose.Cells.Pdf assembly and use PdfWatermark here.
 
-            // Ensure output directory exists
-            string? outputDir = Path.GetDirectoryName(outputPdfPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+            // Save the workbook as PDF with the specified options
+            workbook.Save(outputPath, pdfOptions);
 
-            // Save workbook as PDF
-            workbook.Save(outputPdfPath, pdfOptions);
-
-            Console.WriteLine($"PDF generated successfully at: {outputPdfPath}");
+            Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
         }
         catch (Exception ex)
         {

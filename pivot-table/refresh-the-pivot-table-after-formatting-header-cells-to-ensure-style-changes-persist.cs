@@ -1,85 +1,66 @@
-// Title: Refresh an Aspose.Cells PivotTable after applying a custom header style in C#
-// Common Searches: C# Aspose.Cells how to keep pivot table header formatting after RefreshData | apply bold gray style to pivot table headers and persist with Aspose.Cells | refresh and recalculate pivot table after styling cells using Aspose.Cells .NET | Aspose.Cells pivot table header style not saved until table is refreshed | C# code to style pivot table header row and update pivot data
-// Tags: Aspose.Cells pivot table header styling | refresh pivot table after style change | C# Aspose.Cells pivot table formatting | persist pivot table style changes | calculate pivot data after formatting
+// Title: How to refresh an Aspose.Cells PivotTable after applying a custom header style in C#
+// Common Searches: Aspose.Cells C# refresh pivot table after setting header cell style | preserve custom header formatting in Aspose.Cells pivot tables | apply style to pivot table header row and refresh data using Aspose.Cells | C# code to style pivot table headers and call RefreshData with Aspose.Cells | Aspose.Cells pivot table header style not retained without RefreshData
+// Tags: Aspose.Cells RefreshData pivot table | C# Aspose.Cells header style pivot table | pivot table header formatting Aspose.Cells | Aspose.Cells workbook save after pivot refresh | apply custom style to pivot table header C#
 
 using System;
-using System.IO;
 using System.Drawing;
+using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot; // PivotTable class resides in this namespace
+using Aspose.Cells.Pivot;   // Required for PivotTable class
 
-// The example loads an existing workbook, creates a bold light‑gray style, applies it to each header cell of the first pivot table, then calls RefreshData() and CalculateData() to ensure the formatting persists before saving the file.
+// The example loads an existing workbook, checks for a pivot table on the first worksheet, creates a custom style (white bold font on dark blue background), applies the style to the pivot table's header row cells, calls RefreshData to update cached data and keep the formatting, and saves the modified workbook.
 class Program
 {
     static void Main()
     {
         try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Ensure the input file exists
+            // Verify that the input workbook exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+                throw new FileNotFoundException($"The input file '{inputPath}' was not found.");
 
-            // Load the workbook
+            // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
-            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Verify that a pivot table exists
-            if (worksheet.PivotTables == null || worksheet.PivotTables.Count == 0)
-            {
-                Console.WriteLine("No pivot tables found in the worksheet.");
-                return;
-            }
+            // Access the first worksheet (adjust index if needed)
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Get the first pivot table
-            PivotTable pivotTable = worksheet.PivotTables[0];
+            // Ensure the worksheet contains at least one pivot table
+            if (sheet.PivotTables == null || sheet.PivotTables.Count == 0)
+                throw new InvalidOperationException("No pivot tables were found on the first worksheet.");
 
-            // Determine the top‑left cell of the pivot table
-            int headerRow = pivotTable.RowRange.StartRow;
-            int headerColumn = pivotTable.RowRange.StartColumn;
+            // Retrieve the first pivot table on the worksheet
+            PivotTable pivotTable = sheet.PivotTables[0];
 
-            // Calculate the number of columns in the pivot table using its column range
-            int columnCount = pivotTable.ColumnRange.EndColumn - pivotTable.ColumnRange.StartColumn + 1;
-
-            // Create a style for the header row
+            // Create a style for the header cells
             Style headerStyle = workbook.CreateStyle();
+            headerStyle.Font.Color = Color.White;
             headerStyle.Font.IsBold = true;
-            headerStyle.ForegroundColor = Color.LightGray;
+            headerStyle.ForegroundColor = Color.DarkBlue;
             headerStyle.Pattern = BackgroundType.Solid;
 
-            // Apply the style to each header cell of the pivot table
-            for (int col = 0; col < columnCount; col++)
+            // Determine the header row range of the pivot table (first row of the table range)
+            CellArea tableRange = pivotTable.TableRange1;
+            int headerRow = tableRange.StartRow;
+            int startCol = tableRange.StartColumn;
+            int endCol = tableRange.EndColumn;
+
+            // Apply the style to each cell in the header row
+            for (int col = startCol; col <= endCol; col++)
             {
-                try
-                {
-                    Cell cell = worksheet.Cells[headerRow, headerColumn + col];
-                    cell.SetStyle(headerStyle);
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to style cell at ({headerRow}, {headerColumn + col}): {ex.Message}");
-                }
+                Cell cell = sheet.Cells[headerRow, col];
+                cell.SetStyle(headerStyle);
             }
 
-            // Refresh and recalculate the pivot table to persist style changes
+            // Refresh the pivot table to ensure any cached data is up‑to‑date
             pivotTable.RefreshData();
-            pivotTable.CalculateData();
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {

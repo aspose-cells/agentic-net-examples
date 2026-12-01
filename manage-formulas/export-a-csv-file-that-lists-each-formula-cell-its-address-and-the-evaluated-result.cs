@@ -1,109 +1,65 @@
-// Title: Export formula cells with their addresses and evaluated results to a CSV file using Aspose.Cells for .NET
-// Common Searches: how to generate a CSV of all formula cells with addresses and results using Aspose.Cells in C# | C# Aspose.Cells export worksheet name, cell address, formula and calculated value to CSV | list Excel formula cells and evaluated results to a CSV file with the Aspose.Cells .NET library
-// Tags: Aspose.Cells export formula cells CSV | Aspose.Cells retrieve cell address and value .NET | Aspose.Cells iterate worksheets to extract formulas C# | Aspose.Cells calculate workbook formulas before export | CSV field escaping for Excel data Aspose.Cells
+// Title: Export Excel formula cells with their addresses and evaluated values to a CSV file using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells export cells that contain formulas to CSV with cell address | How to write formula results and their A1 addresses to a CSV using Aspose.Cells | Aspose.Cells iterate worksheets and save evaluated formula values to CSV in .NET | Generate CSV list of formula cells from an XLSX workbook with Aspose.Cells C# | Export calculated formula results with sheet name to CSV using Aspose.Cells API
+// Tags: export formula cells to CSV Aspose.Cells | retrieve evaluated formula values .NET | cell address extraction Aspose.Cells | calculate workbook formulas before export | CSV generation for Excel formulas C#
 
 using Aspose.Cells;
 using System;
 using System.IO;
+using System.Text;
 
-// The example loads an Excel workbook, forces calculation of all formulas, walks through each worksheet and cell, captures the worksheet name, cell address, formula text, and the evaluated result for every formula cell, applies RFC‑4180 CSV escaping, and writes the information to a CSV file with a header row.
+// The example loads an Excel workbook, forces formula calculation, scans each worksheet's used range, identifies cells that contain formulas, builds their A1-style addresses prefixed with the sheet name, captures the evaluated results, escapes them for CSV compliance, and writes all entries to a CSV file named FormulaResults.csv.
 class Program
 {
     static void Main()
     {
-        // Path to the source workbook
-        string inputPath = "input.xlsx";
+        // Load the workbook (replace with your actual file path)
+        Workbook workbook = new Workbook("input.xlsx");
 
-        // Path where the CSV will be saved
-        string outputCsvPath = "formula_cells.csv";
+        // Ensure all formulas are evaluated
+        workbook.CalculateFormula();
 
-        // Verify that the input file exists before attempting to load it
-        if (!File.Exists(inputPath))
+        // Prepare a StringBuilder for CSV content
+        StringBuilder csvBuilder = new StringBuilder();
+
+        // Write CSV header
+        csvBuilder.AppendLine("Address,Result");
+
+        // Iterate through each worksheet in the workbook
+        foreach (Worksheet sheet in workbook.Worksheets)
         {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
+            Cells cells = sheet.Cells;
 
-        Workbook workbook;
+            // Determine the used range to limit iteration
+            int maxRow = cells.MaxDataRow;
+            int maxColumn = cells.MaxDataColumn;
 
-        try
-        {
-            // Load the workbook (no password supplied)
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            // Detect password‑protected file via exception message
-            if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
+            // Scan each cell within the used range
+            for (int row = 0; row <= maxRow; row++)
             {
-                Console.WriteLine($"Error: The workbook \"{inputPath}\" is password protected.");
-            }
-            else
-            {
-                Console.WriteLine($"Error loading workbook: {ex.Message}");
-            }
-            return;
-        }
-
-        try
-        {
-            // Ensure all formulas are evaluated
-            workbook.CalculateFormula();
-
-            // Open a StreamWriter for the CSV output
-            using (StreamWriter writer = new StreamWriter(outputCsvPath))
-            {
-                // Write CSV header
-                writer.WriteLine("Worksheet,Address,Formula,Value");
-
-                // Iterate through each worksheet in the workbook
-                foreach (Worksheet sheet in workbook.Worksheets)
+                for (int col = 0; col <= maxColumn; col++)
                 {
-                    Cells cells = sheet.Cells;
+                    Cell cell = cells[row, col];
 
-                    // Iterate through all cells in the worksheet
-                    foreach (Cell cell in cells)
+                    // Check if the cell contains a formula
+                    if (!string.IsNullOrEmpty(cell.Formula))
                     {
-                        // Process only cells that contain a formula
-                        if (cell.IsFormula)
-                        {
-                            // Get cell address (e.g., A1)
-                            string address = cell.Name;
+                        // Build the cell address in A1 style, prefixed with sheet name
+                        string address = $"{sheet.Name}!{cell.Name}";
 
-                            // Get the formula string
-                            string formula = cell.Formula;
+                        // Get the evaluated result as a string (handle nulls)
+                        string result = cell.Value?.ToString() ?? string.Empty;
 
-                            // Get the evaluated result as a string
-                            string value = cell.Value?.ToString() ?? string.Empty;
+                        // Escape double quotes in the result for CSV compliance
+                        result = result.Replace("\"", "\"\"");
 
-                            // Escape fields that may contain commas or quotes
-                            address = EscapeCsv(address);
-                            formula = EscapeCsv(formula);
-                            value = EscapeCsv(value);
-
-                            // Write a line to the CSV file
-                            writer.WriteLine($"{sheet.Name},{address},{formula},{value}");
-                        }
+                        // Append the line to the CSV (quote the result to preserve commas)
+                        csvBuilder.AppendLine($"{address},\"{result}\"");
                     }
                 }
             }
+        }
 
-            Console.WriteLine($"CSV file \"{outputCsvPath}\" has been created successfully.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Runtime error: {ex.Message}");
-        }
-    }
-
-    // Helper method to escape CSV fields according to RFC 4180
-    static string EscapeCsv(string field)
-    {
-        if (field.Contains(",") || field.Contains("\"") || field.Contains("\n"))
-        {
-            field = field.Replace("\"", "\"\"");
-            return $"\"{field}\"";
-        }
-        return field;
+        // Write the CSV content to a file (replace with desired output path)
+        File.WriteAllText("FormulaResults.csv", csvBuilder.ToString());
     }
 }

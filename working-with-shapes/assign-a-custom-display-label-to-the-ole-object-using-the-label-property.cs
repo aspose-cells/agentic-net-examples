@@ -1,70 +1,60 @@
-// Title: How to set a custom display label for an embedded OLE object in Excel using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set OleObject label after embedding a Word file | how to change the display name of an OLE object in an Excel workbook with Aspose.Cells | Aspose.Cells .NET assign custom label to embedded OLE object example | set OleObject.Label property in Aspose.Cells C# code | embed DOCX as OLE in Excel and customize its label using Aspose.Cells
-// Tags: Aspose.Cells set OleObject.Label C# | embed Word document as OLE in Excel using Aspose.Cells | custom display label for Excel OLE object | Aspose.Cells OLE object properties manipulation | C# add OLE object to worksheet with label
+// Title: How to set a custom display label for an OLE object in an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set custom label for embedded OLE object in Excel | change OLE object caption programmatically with Aspose.Cells .NET | assign display name to OLE object added to worksheet using Aspose.Cells | set OleObject.Label property after adding DOCX as OLE in C# | update OLE object label in existing workbook with Aspose.Cells API
+// Tags: Aspose.Cells OLE object label assignment | C# OleObject.Label usage | embed DOCX as OLE with Aspose.Cells | customize OLE object caption in Excel | Aspose.Cells worksheet OLE manipulation
 
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, embeds a Word document (sample.docx) as an OLE object within a defined cell range, assigns a custom display label via the OleObject.Label property, and saves the file as Output.xlsx.
+// The example loads an existing workbook, reads a DOCX file into a byte array, adds it as an OLE object to the first worksheet, assigns a custom display label via the OleObject.Label property, and saves the modified workbook.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Paths for the workbook and the OLE source file
+            string workbookPath = "input.xlsx";
+            string oleSourcePath = @"C:\Docs\sample.docx";
+            string outputPath = "output.xlsx";
+
+            // Verify that the required files exist
+            if (!File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Workbook file not found: {workbookPath}");
+                return;
+            }
+
+            if (!File.Exists(oleSourcePath))
+            {
+                Console.WriteLine($"OLE source file not found: {oleSourcePath}");
+                return;
+            }
+
+            // Load the existing workbook
+            Workbook workbook = new Workbook(workbookPath);
 
             // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Define the cell range where the OLE object will be placed (zero‑based indices)
-            int upperLeftRow = 2;
-            int upperLeftColumn = 1;
-            int lowerRightRow = 10;
-            int lowerRightColumn = 5;
+            // Read the OLE object data as a byte array
+            byte[] oleData = File.ReadAllBytes(oleSourcePath);
 
-            // Path to the file that will be embedded as an OLE object
-            string oleFilePath = "sample.docx";
-
-            // Ensure the OLE source file exists
-            if (!File.Exists(oleFilePath))
-                throw new FileNotFoundException($"The OLE source file '{oleFilePath}' was not found.");
-
-            // Read the file into a byte array (required by the Add method)
-            byte[] oleData = File.ReadAllBytes(oleFilePath);
-
-            // Approximate height and width in pixels based on the cell range
-            // (Aspose.Cells expects height and width, not lower‑right cell indices)
-            int height = (lowerRightRow - upperLeftRow + 1) * 15;   // 15 points per row (approx.)
-            int width = (lowerRightColumn - upperLeftColumn + 1) * 64; // 64 points per column (approx.)
-
-            // Add the OLE object to the worksheet.
-            // The Add method returns the index of the newly added object.
-            int oleIndex = sheet.OleObjects.Add(
-                upperLeftRow,
-                upperLeftColumn,
-                height,
-                width,
-                oleData,
-                Path.GetExtension(oleFilePath));
-
-            // Retrieve the OleObject instance using the returned index
+            // Add the OLE object to the sheet (upper left row, column, lower right row, column, data)
+            int oleIndex = sheet.OleObjects.Add(1, 1, 10, 5, oleData);
             OleObject ole = sheet.OleObjects[oleIndex];
 
             // Assign a custom display label to the OLE object
-            ole.Label = "My Custom Document";
+            ole.Label = "Custom Document";
 
-            // Save the workbook
-            string outputPath = "Output.xlsx";
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            // Save the workbook with the updated OLE object
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

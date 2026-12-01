@@ -1,57 +1,56 @@
-// Title: Rename the first workbook data connection to a custom name (e.g., SalesDataConnection) using Aspose.Cells for .NET
-// AI Prompts: Use Aspose.Cells C# API to change the Name property of the first DataConnection in an Excel workbook to "SalesDataConnection" and save the file. | Programmatically update a workbook's DB connection identifier with Aspose.Cells, then persist the changes to a new .xlsx file.
-// Common Searches: C# Aspose.Cells how to change the name of a data connection in an existing Excel file | rename Excel workbook data connection programmatically with Aspose.Cells .NET | set custom identifier for first DB connection in workbook using Aspose.Cells API | Aspose.Cells update DataConnection.Name and save workbook example
-// Tags: aspocells rename dataconnection | c# aspocells set connection name | excel workbook data connection update | aspocells modify dbconnection identifier | save workbook after connection rename aspocells
+// Title: Rename the first data connection in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# rename first workbook data connection to custom name | set data connection name in Excel file with Aspose.Cells .NET | change Excel data connection identifier programmatically using Aspose.Cells | C# update DBConnection.Name property in Aspose.Cells workbook | how to modify data connection name in an existing .xlsx using Aspose.Cells
+// Tags: rename workbook data connection Aspose.Cells | set data connection name C# | modify Excel data connections programmatically | Aspose.Cells data connection API | update DBConnection.Name .NET
 
 using Aspose.Cells;
 using System;
 using System.IO;
 
-// The example loads an Excel workbook, checks for existing data connections, renames the first connection to "SalesDataConnection", saves the modified workbook to a new file, and includes basic error handling.
+// The example loads an existing Excel workbook, checks for any data connections, renames the first connection to "SalesDataConnection", ensures the output directory exists, and saves the modified workbook, while handling errors and reporting status to the console.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
+        // Verify that the input workbook exists
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
-            }
-
-            // Load the workbook
+            // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Ensure there is at least one worksheet
-            if (workbook.Worksheets.Count == 0)
+            // Rename the first data connection if any exist
+            if (workbook.DataConnections != null && workbook.DataConnections.Count > 0)
             {
-                Console.WriteLine("Error: No worksheets found in the workbook.");
-                return;
-            }
-
-            // Rename the first data connection if it exists (Workbook-level collection)
-            if (workbook.DataConnections.Count > 0)
-            {
-                workbook.DataConnections[0].Name = "SalesDataConnection";
-                Console.WriteLine("Database connection renamed successfully.");
+                var conn = workbook.DataConnections[0]; // Use var to avoid explicit type issues
+                conn.Name = "SalesDataConnection";
+                Console.WriteLine($"Renamed data connection to \"{conn.Name}\".");
             }
             else
             {
                 Console.WriteLine("No data connections found in the workbook.");
             }
 
-            // Save the updated workbook
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook with the updated connection name
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -1,66 +1,63 @@
-// Title: Copy a selected cell range from an existing workbook to a new workbook and save it as XLSX using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# copy A1:C10 to a new workbook while preserving formatting | How to duplicate a range of cells into a separate XLSX file with Aspose.Cells | C# example for copying a block of cells from one Excel file to another using Aspose.Cells | Preserve cell styles when copying a range to a new workbook in Aspose.Cells .NET | Create a new Excel file from a specific range of an existing file with Aspose.Cells
-// Tags: copy cell range Aspose.Cells | preserve cell styles Aspose.Cells | create new workbook from range C# | save workbook as XLSX Aspose.Cells | transfer Excel range between workbooks .NET
+// Title: Copy a specific cell range to a new workbook and save as XLSX using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# copy A1:C3 range to a new workbook and export as XLSX | How to duplicate a range of cells into a separate Excel file with Aspose.Cells .NET | C# code to copy a worksheet range to another workbook and save as .xlsx using Aspose.Cells | Create a new workbook from a selected range in an existing Excel file with Aspose.Cells | Copy Excel range to new file programmatically in .NET
+// Tags: Aspose.Cells range.Copy method | copy range to new workbook C# | export selected Excel range as XLSX Aspose.Cells | create destination workbook programmatically Aspose.Cells | C# copy cells between workbooks Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using AsposeRange = Aspose.Cells.Range; // Alias to avoid conflict with System.Range
 
-// The example loads a source XLSX file, defines a cell block (e.g., A1:C10), creates a new workbook, copies each cell's value and style from the source to the destination sheet, and saves the result as a new XLSX file.
-class Program
+namespace CopyRangeToNewWorkbook
 {
-    static void Main()
+    // The example loads a source workbook, defines a cell range (e.g., A1:C3), creates an empty destination workbook, creates a matching target range, copies the source range into the target using the Range.Copy method, and saves the new workbook as an XLSX file, with error handling for missing files or runtime exceptions.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string sourcePath = "source.xlsx";
-            const string resultPath = "result.xlsx";
+            // Paths for the source and destination files.
+            string sourcePath = "source.xlsx";
+            string destinationPath = "copied_range.xlsx";
 
-            // Verify that the source file exists to avoid FileNotFoundException
-            if (!File.Exists(sourcePath))
+            try
             {
-                Console.WriteLine($"Source file not found: {sourcePath}");
-                return;
-            }
-
-            // Load the source workbook
-            Workbook sourceWorkbook = new Workbook(sourcePath);
-            Worksheet sourceSheet = sourceWorkbook.Worksheets[0];
-
-            // Define the range to copy (e.g., A1:C10)
-            int startRow = 0;      // Row 1 (zero‑based)
-            int startColumn = 0;   // Column A (zero‑based)
-            int endRow = 9;        // Row 10
-            int endColumn = 2;     // Column C
-
-            int rowCount = endRow - startRow + 1;
-            int columnCount = endColumn - startColumn + 1;
-
-            // Create a new workbook for the destination
-            Workbook destinationWorkbook = new Workbook();
-            Worksheet destinationSheet = destinationWorkbook.Worksheets[0];
-
-            // Copy the defined range from the source sheet to the destination sheet
-            for (int i = 0; i < rowCount; i++)
-            {
-                for (int j = 0; j < columnCount; j++)
+                // Verify that the source file exists.
+                if (!File.Exists(sourcePath))
                 {
-                    // Copy individual cell value and style
-                    Cell sourceCell = sourceSheet.Cells[startRow + i, startColumn + j];
-                    Cell destCell = destinationSheet.Cells[i, j];
-                    destCell.PutValue(sourceCell.Value);
-                    destCell.SetStyle(sourceCell.GetStyle());
+                    Console.WriteLine($"Source file not found: {sourcePath}");
+                    return;
                 }
-            }
 
-            // Save the new workbook as an XLSX file
-            destinationWorkbook.Save(resultPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Result workbook saved to: {resultPath}");
-        }
-        catch (Exception ex)
-        {
-            // Log or display the exception details for troubleshooting
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Load the source workbook.
+                Workbook sourceWorkbook = new Workbook(sourcePath);
+                Worksheet sourceSheet = sourceWorkbook.Worksheets[0]; // First worksheet
+
+                // Define the range to copy (e.g., A1:C3).
+                string rangeAddress = "A1:C3";
+                AsposeRange sourceRange = sourceSheet.Cells.CreateRange(rangeAddress);
+
+                // Create a new workbook that will receive the copied range.
+                Workbook destWorkbook = new Workbook(); // Empty workbook with one default sheet
+                Worksheet destSheet = destWorkbook.Worksheets[0]; // Destination worksheet
+
+                // Create a target range in the destination sheet starting at cell A1.
+                AsposeRange targetRange = destSheet.Cells.CreateRange(
+                    0, // start row
+                    0, // start column
+                    sourceRange.RowCount,
+                    sourceRange.ColumnCount);
+
+                // Copy the source range to the target range.
+                sourceRange.Copy(targetRange);
+
+                // Save the new workbook as XLSX.
+                destWorkbook.Save(destinationPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Range \"{rangeAddress}\" copied successfully to \"{destinationPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while copying the range:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

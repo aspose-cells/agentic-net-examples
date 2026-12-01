@@ -1,61 +1,70 @@
-// Title: Apply a custom reflection effect with opacity and size to a picture shape using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set custom reflection opacity for an inserted picture | How to change the reflection size of a picture shape in an Excel workbook with Aspose.Cells | C# code to apply a reflection effect with transparency to a worksheet image using Aspose.Cells | Adjust picture shape reflection distance and blur in Aspose.Cells for .NET
-// Tags: picture shape reflection opacity Aspose.Cells | custom reflection size Excel image C# | set picture reflection properties Aspose.Cells | adjust reflection distance blur worksheet picture | Aspose.Cells reflection effect on picture shape
+// Title: Apply a custom reflection gradient with opacity, size, blur, and direction to a picture shape using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set custom reflection gradient on a worksheet picture | how to adjust reflection opacity and size for a picture shape in Aspose.Cells | configure reflection blur and distance for an Excel image using Aspose.Cells | C# example of applying custom reflection effect with direction and fade to a picture | set reflection direction and fade direction for a picture shape in Aspose.Cells workbook
+// Tags: reflection size transparency Aspose.Cells | reflection blur distance Aspose.Cells | reflection direction fade Aspose.Cells | picture shape reflection customization Aspose.Cells | Excel image reflection C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, inserts a picture into a worksheet, accesses its ReflectionEffect, sets the reflection's Transparency to 0.3 and Size to 0.5 (with optional Distance and Blur adjustments), and saves the workbook as an XLSX file.
+// The sample creates a temporary 1x1 red PNG, inserts it as a picture into the first worksheet of a new workbook, and configures the picture's ReflectionEffect to Custom with specific size, transparency, blur, distance, direction, fade direction, and rotation settings before saving the workbook as an .xlsx file.
 class Program
 {
     static void Main()
     {
+        // Path for the temporary image file (a 1x1 red PNG)
+        string tempImagePath = Path.Combine(Path.GetTempPath(), "tempImage.png");
+
+        // Base64 representation of a 1x1 red pixel PNG
+        const string base64Png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+XK6cAAAAASUVORK5CYII=";
+
         try
         {
-            // Verify that the picture file exists to avoid FileNotFoundException
-            string picturePath = "image.png";
-            if (!File.Exists(picturePath))
-            {
-                Console.WriteLine($"Picture file not found: {picturePath}");
-                return;
-            }
+            // Write the image to disk
+            File.WriteAllBytes(tempImagePath, Convert.FromBase64String(base64Png));
 
-            // Create a new workbook (lifecycle rule: create)
+            // Verify that the image file was created
+            if (!File.Exists(tempImagePath))
+                throw new FileNotFoundException("Temporary image file was not created.", tempImagePath);
+
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Add a picture shape to the worksheet (upper left row/column, lower right row/column)
-            // Adjust the cell range as needed for the picture size
-            int pictureIndex = sheet.Pictures.Add(2, 2, 10, 10, picturePath);
-            Picture picture = sheet.Pictures[pictureIndex];
+            // Add the picture to the worksheet using the file path overload
+            int pictureIndex = worksheet.Pictures.Add(1, 1, tempImagePath);
+            Picture pictureShape = worksheet.Pictures[pictureIndex];
 
-            // Apply a custom reflection effect to the picture
-            ReflectionEffect reflection = picture.Reflection;
+            // Apply a custom reflection gradient
+            ReflectionEffect reflection = pictureShape.Reflection;
+            reflection.Type = ReflectionEffectType.Custom;   // Enable custom reflection
+            reflection.Size = 80;                           // End position of the alpha ramp (percentage)
+            reflection.Transparency = 0.3;                  // Starting transparency (0 = opaque, 1 = fully transparent)
+            reflection.Blur = 5;                            // Blur radius in points
+            reflection.Distance = 10;                       // Distance from the shape in points
+            reflection.Direction = 90;                      // Direction of the alpha gradient ramp (degrees)
+            reflection.FadeDirection = 90;                  // Direction to offset the reflection (degrees)
+            reflection.RotWithShape = true;                 // Make reflection rotate with the shape
 
-            // Set the reflection type to Custom if the enum is available.
-            // If the enum is not present in the referenced version, the default type is already Custom.
-            // reflection.Type = Aspose.Cells.Drawing.ReflectionType.Custom;
+            // Save the workbook
+            string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "CustomReflectionGradient.xlsx");
+            workbook.Save(outputPath);
 
-            // Adjust opacity (Transparency) – value between 0 (opaque) and 1 (fully transparent)
-            reflection.Transparency = 0.3; // 30% transparent
-
-            // Adjust size – value between 0 (no reflection) and 1 (full size of the original shape)
-            reflection.Size = 0.5; // 50% of the original shape's height
-
-            // Optional: fine‑tune other reflection properties if desired
-            reflection.Distance = 0.0; // distance from the original shape
-            reflection.Blur = 0.0;     // blur amount
-
-            // Save the workbook (lifecycle rule: save)
-            string outputPath = "output.xlsx";
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully as {outputPath}");
+            Console.WriteLine("Workbook saved successfully to:");
+            Console.WriteLine(outputPath);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
+        }
+        finally
+        {
+            // Clean up the temporary image file
+            if (File.Exists(tempImagePath))
+            {
+                try { File.Delete(tempImagePath); } catch { /* ignore cleanup errors */ }
+            }
         }
     }
 }

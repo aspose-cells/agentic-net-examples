@@ -1,69 +1,117 @@
-// Title: Delete slicers that are linked to pivot tables from an Excel workbook using Aspose.Cells for .NET
-// AI Prompts: Write a C# program with Aspose.Cells that loads an Excel file, iterates each worksheet's SlicerCollection, removes any slicer whose SlicerCache is not null, and saves the result to a new file. | Generate C# code that checks every slicer in a workbook for a linked pivot table (non‑null SlicerCache), deletes those slicers, and writes the updated workbook to a specified output path.
-// Common Searches: Aspose.Cells C# delete slicers linked to pivot tables in Excel | how to remove Excel slicers programmatically with Aspose.Cells .NET | filter slicer collection by SlicerCache property using Aspose.Cells | C# example to clean up pivot table slicers in a workbook | Aspose.Cells remove slicer objects before saving workbook
-// Tags: Aspose.Cells remove slicer linked to pivot table | C# delete slicer collection Aspose.Cells | filter slicers by SlicerCache property | iterate worksheet slicers Aspose.Cells | save workbook after slicer removal Aspose.Cells
+// Title: Remove slicers linked to pivot tables with more than 100 rows using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells remove slicer when linked pivot table exceeds 100 rows | Delete Excel slicers based on pivot table size with Aspose.Cells .NET | How to filter slicers by pivot table row count using Aspose.Cells in C# | Programmatically remove slicers attached to large pivot tables with Aspose.Cells | Iterate worksheets and delete slicers linked to big pivot tables in C#
+// Tags: Aspose.Cells remove slicer by pivot row count | C# slicer collection manipulation Aspose.Cells | pivot table DataBodyRange evaluation Aspose.Cells | Excel workbook slicer deletion .NET | filter slicers linked to large pivot tables C# | Aspose.Cells worksheet iteration for slicer removal
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Pivot;
 using Aspose.Cells.Slicers;
 
-// The code loads an Excel workbook, loops through each worksheet's slicer collection, removes any slicer that has a non‑null SlicerCache (indicating a link to a pivot table), and then saves the modified workbook to the designated output file.
-class Program
+namespace RemoveLargePivotSlicers
 {
-    static void Main()
+    // The example loads an Excel workbook, walks through each worksheet, checks every slicer against the pivot tables on that sheet, and removes the slicer if any linked pivot table's DataBodyRange contains more than 100 rows, then saves the updated workbook.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+            // Input and output file paths (use defaults if not provided)
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
 
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Iterate through each worksheet
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
             {
-                // Access slicers on the current worksheet
-                SlicerCollection slicers = sheet.Slicers;
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                return;
+            }
 
-                // Iterate backwards to safely remove slicers
-                for (int i = slicers.Count - 1; i >= 0; i--)
+            // Load the workbook
+            Workbook workbook;
+            try
+            {
+                workbook = new Workbook(inputPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook \"{inputPath}\": {ex.Message}");
+                return;
+            }
+
+            // Iterate through all worksheets
+            foreach (Worksheet worksheet in workbook.Worksheets)
+            {
+                SlicerCollection slicers = worksheet.Slicers;
+                if (slicers == null || slicers.Count == 0)
+                    continue;
+
+                // Get all pivot tables on the worksheet once
+                PivotTableCollection worksheetPivots = worksheet.PivotTables;
+
+                // Iterate backwards so that removal does not affect the index order
+                for (int s = slicers.Count - 1; s >= 0; s--)
                 {
-                    Slicer slicer = slicers[i];
+                    Slicer slicer = slicers[s];
+                    bool shouldRemove = false;
 
-                    // In Aspose.Cells, a slicer linked to a pivot table has a non‑null SlicerCache.
-                    // Remove slicer if it is linked to a pivot table.
-                    bool hasLinkedPivot = slicer.SlicerCache != null;
-
-                    if (hasLinkedPivot)
+                    // Evaluate each pivot table on the worksheet
+                    foreach (PivotTable pivot in worksheetPivots)
                     {
-                        slicers.RemoveAt(i);
+                        try
+                        {
+                            // DataBodyRange may be null for empty pivots; guard against it
+                            CellArea? dataArea = pivot.DataBodyRange;
+                            if (dataArea.HasValue)
+                            {
+                                int rowCount = dataArea.Value.EndRow - dataArea.Value.StartRow + 1;
+                                if (rowCount > 100)
+                                {
+                                    shouldRemove = true;
+                                    break;
+                                }
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Error evaluating pivot \"{pivot.Name}\": {ex.Message}");
+                            // Continue with next pivot
+                        }
+                    }
+
+                    // Remove the slicer if any linked pivot table exceeds 100 rows
+                    if (shouldRemove)
+                    {
+                        slicers.RemoveAt(s);
+                        Console.WriteLine($"Removed slicer \"{slicer.Name}\" from worksheet \"{worksheet.Name}\".");
                     }
                 }
             }
 
             // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to prepare output directory: {ex.Message}");
+                return;
             }
 
             // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
         }
     }
 }

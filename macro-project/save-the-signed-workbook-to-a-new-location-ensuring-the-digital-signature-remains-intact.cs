@@ -1,43 +1,48 @@
-// Title: Copy a digitally signed Excel workbook to a new location while preserving the signature with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# save workbook without removing existing digital signature | How to duplicate a signed .xlsx file using Aspose.Cells .NET API | Preserve Excel digital signature when copying file programmatically in C# | Copy signed workbook to another path with Aspose.Cells while keeping signature intact | Save signed Excel workbook to new file location using Aspose.Cells SaveFormat.Xlsx
-// Tags: Aspose.Cells preserve digital signature on save | C# copy signed Excel workbook | Workbook.Save preserving signature | SaveFormat.Xlsx digital signature retention | Aspose.Cells workbook cloning without signature loss
+// Title: Copy a digitally signed Excel workbook to a new folder while preserving its signature using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# save a signed Excel file to another path without losing the signature | how to copy an .xlsx that has a digital signature using Aspose.Cells API | duplicate a digitally signed workbook while keeping the signature intact in .NET | C# example for preserving digital signature when moving an Excel workbook with Aspose.Cells | save signed workbook to new location preserving signature Aspose.Cells
+// Tags: Aspose.Cells copy signed workbook | SaveFormat.Xlsx digital signature handling | Aspose.Cells signed workbook export | retain workbook signature on save | C# preserve signed Excel file with Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace WorkbookSignatureExample
+// The sample loads a digitally signed Excel workbook, ensures the target directory exists, and saves the workbook to a new location using SaveFormat.Xlsx. The operation keeps the original digital signature intact and includes basic file existence checks and exception handling.
+class Program
 {
-    // The example loads an existing .xlsx file that may contain a digital signature, then saves it to a different path using Workbook.Save with SaveFormat.Xlsx, ensuring the original signature remains intact. If the source file is missing, a placeholder workbook is created first.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        // Path to the signed workbook
+        string sourcePath = @"C:\Input\SignedWorkbook.xlsx";
+
+        // Destination path where the signed workbook will be saved
+        string destinationPath = @"C:\Output\SignedWorkbook_Copy.xlsx";
+
+        try
         {
-            string inputPath = @"C:\Path\SignedWorkbook.xlsx";
-            string outputPath = @"C:\Path\SignedWorkbook_Copy.xlsx";
-
-            try
+            // Verify that the source file exists
+            if (!File.Exists(sourcePath))
             {
-                // Ensure the input file exists; create a placeholder if it does not.
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    Workbook placeholder = new Workbook();
-                    placeholder.Save(inputPath, SaveFormat.Xlsx);
-                    Console.WriteLine($"Created placeholder workbook at {inputPath}");
-                }
-
-                // Load the workbook (which may already contain a digital signature)
-                Workbook workbook = new Workbook(inputPath);
-
-                // Save without modifications to preserve any existing digital signature
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook successfully saved to {outputPath}");
+                Console.WriteLine($"Source file not found: {sourcePath}");
+                return;
             }
-            catch (Exception ex)
+
+            // Load the signed workbook
+            Workbook workbook = new Workbook(sourcePath);
+
+            // Ensure the destination directory exists
+            string destDir = Path.GetDirectoryName(destinationPath);
+            if (!Directory.Exists(destDir))
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Directory.CreateDirectory(destDir);
             }
+
+            // Save the workbook to the new location, preserving the digital signature
+            workbook.Save(destinationPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook copied successfully to {destinationPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

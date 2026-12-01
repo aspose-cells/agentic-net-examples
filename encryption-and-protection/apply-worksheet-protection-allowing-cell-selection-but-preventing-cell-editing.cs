@@ -1,44 +1,51 @@
-// Title: Protect an Excel worksheet with a password while still allowing cell selection using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells protect worksheet with password but keep cells selectable | How to enable cell selection on a password‑protected sheet using Aspose.Cells | Aspose.Cells set worksheet protection allow cell selection .NET | Protect Excel sheet with password in C# without disabling cell selection | Aspose.Cells worksheet protection options for selecting cells
-// Tags: Aspose.Cells worksheet protection with password | enable cell selection on protected sheet C# | prevent editing of cells using Aspose.Cells Protect | ProtectionType.All usage Aspose.Cells .NET
+// Title: Protect an Excel worksheet with Aspose.Cells for .NET while permitting selection of locked and unlocked cells
+// Common Searches: Aspose.Cells C# protect worksheet but still allow selecting locked cells | How to enable cell selection on a protected Excel sheet using Aspose.Cells | Set AllowSelectingLockedCell and AllowSelectingUnlockedCell in Aspose.Cells .NET | Save a password‑protected workbook with selectable cells using Aspose.Cells | C# example for worksheet protection with selectable cells in Excel
+// Tags: Aspose.Cells worksheet protection allow selecting cells | C# protect Excel sheet with password using ProtectionType.All | Aspose.Cells set AllowSelectingLockedCell property | Excel workbook save with selectable locked cells Aspose.Cells | Aspose.Cells Protect method configuration .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a new Workbook, accesses the first Worksheet, applies full protection with a password via sheet.Protect(ProtectionType.All, "myPassword", null) which blocks editing while still permitting cell selection, ensures the output directory exists, saves the file as ProtectedWorksheet.xlsx, and includes basic exception handling.
+// The sample creates a new workbook, applies password‑protected worksheet protection using ProtectionType.All, enables selection of both locked and unlocked cells via the AllowSelectingLockedCell and AllowSelectingUnlockedCell flags, and saves the file as ProtectedWorksheet.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook (lifecycle: create)
             Workbook workbook = new Workbook();
 
             // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Protect the entire sheet with a password.
-            // The third argument (oldPassword) is not required, so pass null.
-            sheet.Protect(ProtectionType.All, "myPassword", null);
+            // Protect the worksheet with a password (prevents editing)
+            // ProtectionType.All protects the entire sheet.
+            // The third parameter is the old password; pass null when not required.
+            sheet.Protect(ProtectionType.All, "SecurePassword", null);
 
-            // Determine output path and ensure the directory exists
+            // Allow users to select both locked and unlocked cells while editing remains disabled
+            sheet.Protection.AllowSelectingLockedCell = true;
+            sheet.Protection.AllowSelectingUnlockedCell = true;
+
+            // Define output file path
             string outputPath = "ProtectedWorksheet.xlsx";
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
 
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            // Ensure the directory exists (if a directory part is present)
+            string directory = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
             {
-                Directory.CreateDirectory(outputDir);
+                Directory.CreateDirectory(directory);
             }
 
-            // Save the workbook
+            // Save the workbook (lifecycle: save)
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Log or handle exceptions as needed
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

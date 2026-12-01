@@ -1,12 +1,13 @@
-// Title: Export rows from an Excel workbook to a CSV file using Aspose.Cells in C#
-// Common Searches: Aspose.Cells C# write each Excel row to a CSV file | C# export used range of an Excel worksheet to CSV with Aspose.Cells | How to escape commas and quotes when converting Excel to CSV using Aspose.Cells | Save large Excel data as CSV line by line in .NET with Aspose.Cells | Convert Excel workbook to CSV without loading the whole sheet into memory Aspose
-// Tags: Aspose.Cells export worksheet to CSV | C# iterate Excel rows with Aspose.Cells | CSV field escaping Aspose.Cells conversion | MaxDataRow MaxDataColumn used range Aspose.Cells | StreamWriter write CSV from Excel Aspose.Cells
+// Title: Export each row of an Excel worksheet to a CSV file with proper escaping using Aspose.Cells for .NET (C#)
+// Common Searches: how to write Excel worksheet rows to a CSV file with Aspose.Cells in C# | Aspose.Cells export used range to CSV with custom field escaping | C# iterate over worksheet cells and generate CSV using Aspose.Cells | save Excel data as CSV handling commas and quotes with Aspose.Cells .NET | Aspose.Cells stream rows to CSV without loading the whole workbook
+// Tags: Aspose.Cells export worksheet to CSV | C# iterate worksheet rows Aspose.Cells | CSV field escaping Aspose.Cells | used range extraction Aspose.Cells .NET | streaming Excel rows to CSV C#
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, determines the used rows and columns via MaxDataRow/MaxDataColumn, iterates each cell, applies CSV‑compatible escaping for commas, quotes, and newlines, wraps fields in double quotes when needed, and writes each row as a comma‑separated line to a CSV file using StreamWriter, while handling missing files and runtime exceptions.
+// The example loads an Excel workbook with Aspose.Cells, accesses the first worksheet, determines the used row and column range, and iterates each cell row‑by‑row. For every cell it retrieves the string value, applies CSV escaping rules (doubling quotes and wrapping fields that contain commas, newlines, or quotes), and writes the assembled line to a CSV file via StreamWriter. It also ensures the output directory exists and handles missing input files or runtime exceptions.
 class Program
 {
     static void Main()
@@ -14,60 +15,69 @@ class Program
         const string inputPath = "input.xlsx";
         const string outputPath = "output.csv";
 
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+            return;
+        }
+
         try
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input file not found: {inputPath}");
-
-            // Load the source Excel workbook
+            // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Select the first worksheet (adjust index if needed)
+            // Get the first worksheet (adjust index if needed)
             Worksheet worksheet = workbook.Worksheets[0];
-            Cells cells = worksheet.Cells;
 
             // Determine the used range
-            int maxRow = cells.MaxDataRow;
-            int maxCol = cells.MaxDataColumn;
+            int maxRow = worksheet.Cells.MaxDataRow;
+            int maxCol = worksheet.Cells.MaxDataColumn;
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
             // Open a StreamWriter for the CSV output
-            using (StreamWriter csvWriter = new StreamWriter(outputPath))
+            using (StreamWriter writer = new StreamWriter(outputPath))
             {
-                // Iterate over each used row
+                // Iterate through each row in the used range
                 for (int row = 0; row <= maxRow; row++)
                 {
-                    string[] csvFields = new string[maxCol + 1];
+                    List<string> csvFields = new List<string>();
 
-                    // Iterate over each used column in the current row
+                    // Loop through all columns in the current row
                     for (int col = 0; col <= maxCol; col++)
                     {
-                        object cellValue = cells[row, col]?.Value;
-                        string field = cellValue?.ToString() ?? string.Empty;
+                        // Retrieve the cell value (can be null)
+                        Cell cell = worksheet.Cells[row, col];
+                        string text = cell?.StringValue ?? string.Empty;
 
                         // Escape double quotes by doubling them
-                        if (field.Contains("\""))
-                            field = field.Replace("\"", "\"\"");
+                        if (text.Contains("\""))
+                            text = text.Replace("\"", "\"\"");
 
-                        // Wrap the field in double quotes if it contains commas, quotes, or newlines
-                        if (field.Contains(",") || field.Contains("\"") || field.Contains("\n"))
-                            field = $"\"{field}\"";
+                        // If the field contains commas, newlines or quotes, wrap it in quotes
+                        if (text.Contains(",") || text.Contains("\n") || text.Contains("\r") || text.Contains("\""))
+                            text = $"\"{text}\"";
 
-                        csvFields[col] = field;
+                        csvFields.Add(text);
                     }
 
                     // Write the CSV line
-                    string csvLine = string.Join(",", csvFields);
-                    csvWriter.WriteLine(csvLine);
+                    writer.WriteLine(string.Join(",", csvFields));
                 }
             }
 
-            Console.WriteLine($"Conversion completed successfully. CSV saved to '{outputPath}'.");
+            Console.WriteLine("CSV export completed.");
         }
         catch (Exception ex)
         {
-            // Log the exception details for troubleshooting
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Catch any runtime exceptions and display a friendly message
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

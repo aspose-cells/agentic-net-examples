@@ -1,47 +1,117 @@
-// Title: Convert an Excel workbook with WordArt and gradient fills to a single‑file HTML page using Aspose.Cells for .NET
-// AI Prompts: Write C# that loads an .xlsx workbook, validates the file path, and saves it as a self‑contained HTML document with all images encoded in Base64 using Aspose.Cells. | Demonstrate configuring HtmlSaveOptions to keep WordArt objects and translate Excel gradient fills into CSS linear‑gradient rules during HTML export. | Provide error‑handling code for the conversion process and log the location of the generated HTML file.
-// Common Searches: asp.net convert Excel file containing WordArt to a single HTML page with embedded images | c# aspose.cells export gradient fill as css linear-gradient in html output | how to preserve shapes and WordArt when saving workbook as html using aspose.cells | save workbook as html with base64 encoded pictures using aspose.cells .net
-// Tags: Aspose.Cells HtmlSaveOptions Base64 image embedding | WordArt preservation in HTML export Aspose.Cells | gradient fill to CSS linear-gradient conversion Aspose.Cells | single-file HTML generation from Excel C# | shape and drawing object export to HTML Aspose.Cells
+// Title: Convert Excel WordArt with gradient fills to HTML and embed CSS linear‑gradient backgrounds using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# export WordArt shapes with gradient fill to HTML | How to translate Excel gradient fill into CSS linear‑gradient in C# | Replace Aspose generated <img> tags with background‑gradient style in HTML output | Save workbook as HTML and preserve WordArt gradient colors using Aspose.Cells | Build CSS linear‑gradient string from FillFormat in Aspose.Cells example
+// Tags: Aspose.Cells convert WordArt gradient to CSS | C# export Excel shapes to HTML with CSS backgrounds | HTMLSaveOptions gradient fill handling Aspose | Build CSS linear-gradient from FillFormat C# | Inject CSS gradient into Aspose HTML output | WordArt shape processing Aspose.Cells .NET
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The program checks for the presence of input.xlsx, loads it with Aspose.Cells, configures HtmlSaveOptions to embed images as Base64, and saves the workbook as a self‑contained HTML file that retains WordArt and converts Excel gradient fills into CSS linear‑gradient styles.
+// The sample loads an Excel workbook, scans each worksheet for WordArt shapes that use gradient fills, converts those fills into CSS linear‑gradient strings, saves the workbook to HTML in memory, and then injects the generated gradient as a style attribute on the corresponding <img> elements before writing the final HTML file.
 class Program
 {
     static void Main()
     {
-        const string inputFile = "input.xlsx";
-        const string outputFile = "output.html";
-
         try
         {
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputFile))
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.html";
+
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputFile}' was not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the source workbook
-            Workbook workbook = new Workbook(inputFile);
+            // Load the workbook
+            var workbook = new Workbook(inputPath);
 
-            // Configure HTML export options (using properties available in the current API)
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+            // Store CSS gradient definitions for each WordArt shape
+            var shapeGradients = new Dictionary<string, string>();
+
+            // Iterate through all worksheets and their shapes
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Example option: export images as Base64 to keep everything in a single HTML file
-                ExportImagesAsBase64 = true
-            };
+                foreach (Shape shape in sheet.Shapes)
+                {
+                    // Process only WordArt shapes
+                    if (shape.IsWordArt)
+                    {
+                        FillFormat fill = shape.Fill;
 
-            // Save the workbook as an HTML file with the specified options
-            workbook.Save(outputFile, htmlOptions);
-            Console.WriteLine($"Workbook successfully saved as HTML to '{outputFile}'.");
+                        // Check if the fill is a gradient
+                        if (fill != null && fill.FillType == FillType.Gradient)
+                        {
+                            try
+                            {
+                                // Convert the Aspose gradient to a CSS linear‑gradient string
+                                string cssGradient = BuildCssLinearGradient(fill);
+                                // Use the shape's name as a unique identifier
+                                shapeGradients[shape.Name] = cssGradient;
+                            }
+                            catch (Exception ex)
+                            {
+                                Console.WriteLine($"Failed to process gradient for shape '{shape.Name}': {ex.Message}");
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Save the workbook to HTML in memory
+            var htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
+            using (var ms = new MemoryStream())
+            {
+                workbook.Save(ms, htmlOptions);
+                ms.Position = 0;
+                string html = new StreamReader(ms).ReadToEnd();
+
+                // Inject the CSS gradient definitions into the generated HTML
+                foreach (var kvp in shapeGradients)
+                {
+                    // Aspose renders shapes as <img> tags with an id attribute equal to the shape name
+                    // Example: <img id="WordArt_0" ...>
+                    // Replace the id attribute with a style attribute that contains the gradient
+                    string idPattern = $"id=\"{kvp.Key}\"";
+                    string replacement = $"id=\"{kvp.Key}\" style=\"background:{kvp.Value};\"";
+                    html = html.Replace(idPattern, replacement);
+                }
+
+                // Write the final HTML to disk
+                File.WriteAllText(outputPath, html);
+                Console.WriteLine($"HTML output written to: {outputPath}");
+            }
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Log any unexpected errors
+            Console.WriteLine($"Error: {ex.Message}");
         }
+    }
+
+    // Helper method: converts an Aspose gradient fill into a CSS linear‑gradient definition
+    private static string BuildCssLinearGradient(FillFormat fill)
+    {
+        // Determine gradient direction
+        string direction = "to bottom";
+
+        // Prefer explicit degree if set
+        if (fill.GradientDegree > 0)
+        {
+            direction = $"{fill.GradientDegree}deg";
+        }
+        // If no explicit degree, fallback to a generic direction (could be enhanced with more mapping)
+        else
+        {
+            direction = "to bottom";
+        }
+
+        // Use the two gradient colors provided by FillFormat
+        string color1 = $"#{fill.GradientColor1.R:X2}{fill.GradientColor1.G:X2}{fill.GradientColor1.B:X2}";
+        string color2 = $"#{fill.GradientColor2.R:X2}{fill.GradientColor2.G:X2}{fill.GradientColor2.B:X2}";
+
+        return $"linear-gradient({direction}, {color1}, {color2})";
     }
 }

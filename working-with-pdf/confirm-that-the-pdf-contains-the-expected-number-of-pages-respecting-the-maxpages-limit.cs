@@ -1,67 +1,70 @@
-// Title: Check Excel workbook worksheet count against a maximum limit using Aspose.Cells in a C# console app
-// AI Prompts: Create a C# method that loads an Excel file with Aspose.Cells, counts its worksheets, and throws an InvalidOperationException when the count exceeds a supplied maxSheets value. | Write a C# console program that accepts a file path and a maximum sheet count, calls the worksheet‑validation method, and logs either a success message or the caught exception.
-// Common Searches: aspnet aspose.cells enforce maximum number of worksheets in an Excel file | c# console application validate workbook sheet count does not exceed limit | how to throw error if Excel workbook contains more sheets than allowed using Aspose.Cells
-// Tags: Aspose.Cells worksheet count validation | C# enforce max worksheets | Excel workbook sheet limit check | console app workbook validation | InvalidOperationException on excess sheets
+// Title: Validate that an Excel workbook contains no more than a specified number of worksheets using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells check worksheet count against a maximum limit | how to enforce a maximum number of sheets in an Excel file with Aspose.Cells | validate Excel workbook sheet count programmatically using .NET | Aspose.Cells example to limit number of worksheets in a workbook | C# code to verify Excel file does not exceed allowed sheet count
+// Tags: worksheet count validation Aspose.Cells | limit Excel workbook sheets C# | Aspose.Cells workbook sheet enumeration | Excel file sheet count constraint .NET | validate workbook sheet limit programmatically
 
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The example shows how to use Aspose.Cells for .NET to load an Excel workbook, retrieve its Worksheets.Count, and compare it with a user‑defined maximum. The ValidateSheetCount method returns true when the sheet count is within the limit, and the sample Main method demonstrates handling missing files, reporting the result, and catching exceptions.
+public class ExcelSheetValidator
 {
-    // The example defines a PdfPageValidator (misnamed) class that uses Aspose.Cells to load an Excel workbook, compares the total number of worksheets to a user‑provided maximum, throws an InvalidOperationException if the limit is exceeded, and writes a confirmation message when the count is within bounds.
-    class PdfPageValidator
+    // Checks if the Excel file at the given path has a worksheet count within the specified limit.
+    public static bool ValidateSheetCount(string excelFilePath, int maxSheets)
     {
-        // Validates that the Excel file at the given path does not exceed the specified maximum number of worksheets.
-        public static void Validate(string excelPath, int maxSheets)
+        try
         {
-            // Ensure the file exists to avoid FileNotFoundException.
-            if (!File.Exists(excelPath))
-                throw new FileNotFoundException($"The file \"{excelPath}\" was not found.");
-
-            try
+            if (!File.Exists(excelFilePath))
             {
-                // Load the Excel workbook.
-                Workbook workbook = new Workbook(excelPath);
-
-                // Retrieve the total number of worksheets in the workbook.
-                int sheetCount = workbook.Worksheets.Count;
-
-                // Compare the sheet count with the allowed maximum.
-                if (sheetCount > maxSheets)
-                {
-                    // Throw an exception if the workbook exceeds the limit.
-                    throw new InvalidOperationException(
-                        $"Workbook contains {sheetCount} worksheets, which exceeds the maximum allowed {maxSheets} worksheets.");
-                }
-
-                // If within limit, optionally inform the caller.
-                Console.WriteLine($"Workbook worksheet count ({sheetCount}) is within the allowed limit of {maxSheets} worksheets.");
+                Console.WriteLine($"File not found: {excelFilePath}");
+                return false;
             }
-            catch (Exception ex) when (!(ex is FileNotFoundException))
-            {
-                // Wrap any unexpected exceptions with additional context.
-                throw new InvalidOperationException($"Failed to validate the workbook at \"{excelPath}\": {ex.Message}", ex);
-            }
+
+            // Load the Excel workbook.
+            Workbook workbook = new Workbook(excelFilePath);
+            // Retrieve the total number of worksheets.
+            int sheetCount = workbook.Worksheets.Count;
+            // Return true if the sheet count does not exceed the limit.
+            return sheetCount <= maxSheets;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error validating sheet count: {ex.Message}");
+            return false;
         }
     }
 
-    class Program
+    // Example usage.
+    public static void Main()
     {
-        static void Main(string[] args)
-        {
-            // Example usage: provide excel file path and max sheets via command line or defaults.
-            string excelPath = args.Length > 0 ? args[0] : "sample.xlsx";
-            int maxSheets = (args.Length > 1 && int.TryParse(args[1], out int parsed)) ? parsed : 5;
+        string excelPath = "sample.xlsx";
+        int maxSheets = 5;
 
-            try
+        bool isWithinLimit = ValidateSheetCount(excelPath, maxSheets);
+
+        try
+        {
+            if (!File.Exists(excelPath))
             {
-                PdfPageValidator.Validate(excelPath, maxSheets);
+                Console.WriteLine($"File not found: {excelPath}");
+                return;
             }
-            catch (Exception ex)
+
+            Workbook workbook = new Workbook(excelPath);
+            int totalSheets = workbook.Worksheets.Count;
+
+            if (isWithinLimit)
             {
-                Console.Error.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"Excel file has {totalSheets} worksheets, which is within the allowed maximum of {maxSheets}.");
             }
+            else
+            {
+                Console.WriteLine($"Excel file has {totalSheets} worksheets, exceeding the allowed maximum of {maxSheets}.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error processing Excel file: {ex.Message}");
         }
     }
 }
